@@ -3059,6 +3059,27 @@ await test("Reiseformular: Neue Reise und Bearbeiten in gleicher Reihenfolge (Re
   await rp(`tdraft = null; renderSheet(); true`);
 });
 
+await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {
+  await seed();
+  await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(400);
+  await rp(`document.body.classList.add("mouse"); tab = "day"; renderAll(); true`); await page.waitForTimeout(300);
+  ok(!(await visible("#rail")), "Tagesleiste auf der Karte trotz Tag im Kopf der Planung");
+  ok(await visible("#sheet .dh, #sheet [data-act=daypick], #sheet .dhx"), "Tag-Auswahl in der Planung fehlt");
+  const r = await rp(`(function(){ var sh = document.getElementById("sheet").getBoundingClientRect(); return {left:insets().left, sr:sh.right}; })()`);
+  ok(r.left >= r.sr, "Einpassen legt Punkte unter die Planung: "+JSON.stringify(r));
+  // Wunschliste: Tagesleiste bleibt (dort gibt es keinen Tageskopf)
+  await rp(`tab = "wish"; renderAll(); true`); await page.waitForTimeout(200);
+  ok(await visible("#rail"), "Tagesleiste fehlt außerhalb des Tagesplans");
+  await rp(`tab = "day"; renderAll(); true`);
+  // Profil: mehrere Spalten
+  await rp(`openProfile(); true`);
+  await page.waitForTimeout(400);
+  const cols = await rp(`(function(){ var g = document.querySelector(".pf-grid"); return g ? getComputedStyle(g).gridTemplateColumns.split(" ").length : 0; })()`);
+  ok(cols >= 3, "Profil am Rechner nur "+cols+" Spalten");
+  await rp(`document.body.classList.remove("mouse"); true`);
+  await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300);
+});
+
 await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der Suche", async () => {
   await seed();
   globalThis.PHOTONREQ = [];

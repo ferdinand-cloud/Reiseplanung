@@ -4236,6 +4236,9 @@ body.ro .navtools [data-act="addpop"]{display:none}
   body:not(.side-off):not(.profopen) .top{padding-left:12px}
   body.side-off .top{left:0} /* der Ausklapp-Griff sitzt mittig am Rand, oben ist frei */
 }
+/* Rechner mit Maus: Tag wird im Kopf der Planung gewählt – Tagesleiste auf der Karte nicht doppelt; Profil nutzt die Breite */
+@media (min-width:900px) and (min-height:501px){ body.mouse.tabday:not(.side-off):not(.zsel) #rail{display:none} }
+@media (min-width:1100px) and (min-height:501px){ body.mouse .pf{max-width:1080px} body.mouse .pf-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))} }
 @media (min-width:900px) and (max-width:1199px) and (min-height:501px){ body:not(.side-off) .top .trip span{display:none} body:not(.side-off) .tabbar .tb{flex-basis:40px;width:40px} } /* neben der Planung ist es eng: nur der Reisename */
 /* Löschen/Entfernen überall gedämpft rot markiert, damit es sich von anderen Funktionen abhebt */
 :root{--del:#C4462F}
@@ -14140,7 +14143,9 @@ function insets(){
   var bottom = desktop.matches ? 0 : sheetVisible();
   // Telefon: offene Karte des Ortes liegt über der Karte → Punkte darüber zeigen
   var cd = $("card"); if(!desktop.matches && cd && !cd.hidden && cd.getClientRects().length){ var cdr = cd.getBoundingClientRect(); if(cdr.top > mr.top + mr.height/3) bottom = Math.max(bottom, mr.bottom - cdr.top + 4); }
-  return {top:top, left: rail.right + 4, bottom: bottom, right: right};
+  var left = rail.width ? rail.right + 4 : 4;
+  if(desktop.matches){ var sh = $("sheet") && $("sheet").getBoundingClientRect(); if(sh && sh.width && !document.body.classList.contains("side-off")) left = Math.max(left, sh.right + 4); }
+  return {top:top, left: left, bottom: bottom, right: right};
 }
 var fitLater = false;
 function visCenterOffset(){ var ins = insets(); return [ (ins.left - ins.right)/2, (ins.top - ins.bottom)/2 ]; }
@@ -18231,6 +18236,7 @@ function renderSheet(){
   wishTab();
   if(sorting){ sheetPending = true; return; }
   if(tab==="day" || tab==="wish" || tab==="stay") sheetTab = tab;
+  document.body.classList.toggle("tabday", sheetTab==="day");
   $("tabDay").setAttribute("aria-selected", sheetTab==="day");
   $("tabWish").setAttribute("aria-selected", sheetTab==="wish");
   $("tabStay").setAttribute("aria-selected", sheetTab==="stay");
@@ -19470,6 +19476,10 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
+/* Maus und Tastatur (Rechner): eigene Klasse, damit Bedienung und Layout darauf eingehen können */
+var mouseMQ = window.matchMedia("(hover:hover) and (pointer:fine)");
+function syncMouse(){ document.body.classList.toggle("mouse", mouseMQ.matches); }
+syncMouse(); if(mouseMQ.addEventListener) mouseMQ.addEventListener("change", function(){ syncMouse(); resize(); });
 desktop.addEventListener("change", function(){ syncSide(); resize(); setTimeout(fitDay, 120); });
 // Drehen: iOS meldet die neuen Maße teils erst nach dem resize-Ereignis, daher kurz danach noch einmal alles neu setzen
 quer.addEventListener("change", function(){ resize(); tbPillSync(); });
