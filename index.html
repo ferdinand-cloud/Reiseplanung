@@ -1799,9 +1799,9 @@ body.tro .lrow:has(#lSub),body.tro .lrow:has(#lBus),body.ro label:has(#lWish),bo
 .addmenu.jpmenu .rp-tgs > button.rp-ov.sel{background:color-mix(in srgb,#C2185B 20%,transparent)}
 .addmenu.jpmenu .rp-sep{height:1px;margin:0 6px 4px;background:color-mix(in srgb,var(--muted) 30%,transparent)}
 .addmenu.jpmenu .rp-sep + .rp::before{display:none}
-.jq-r:has(.jq-rt){flex:0 0 auto;display:inline-flex;gap:5px;padding:0 10px 0 8px}
+.jq-r:has(.jq-rt){flex:0 1 auto;min-width:32px;overflow:hidden;display:inline-flex;gap:5px;padding:0 10px 0 8px}
 .jq-r svg{flex:0 0 auto}
-.jq-rt{font:600 12.5px/1 var(--f-body);white-space:nowrap}
+.jq-rt{min-width:0;overflow:hidden;text-overflow:ellipsis;font:600 12.5px/1 var(--f-body);white-space:nowrap}
 .cchips{display:flex;align-items:center;gap:6px}
 .cph{margin-left:auto;position:relative;display:flex;align-items:center;border:0;background:none;padding:0 4px 0 0;cursor:pointer}
 .cph img{width:38px;height:38px;border-radius:9px;object-fit:cover;background:var(--fill);border:2px solid var(--sheet);box-shadow:0 1px 4px rgba(0,0,0,.25)}
