@@ -585,6 +585,7 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .tf-t i{font-style:normal}
 .tf-t i.ok{color:#2e9b5a}
 .tf-t i.miss{color:#FF3B30;font-weight:600}
+.tf-t i.opt{color:var(--muted);font-weight:500}
 .tf-item.open{background:color-mix(in srgb,var(--ink) 3%,transparent)}
 .tf-body{display:grid;gap:10px;padding:2px 14px 14px}
 .tf-body .geo input{width:100%;border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:10px;background:var(--sheet);font:inherit;font-size:16px;padding:9px 11px;color:inherit}
@@ -9736,7 +9737,7 @@ function openPfMore(id, btn){
   var cvNow = isViewerOf(id) && !coverOwn(id) && t.cover ? "Wie von den Reisenden gewählt" : c.ph ? "Eigenes Foto" : c.txt ? "Buchstaben "+esc(tripInitials(t.name)) : "Automatisch: neuestes Foto";
   var h = row("pfcvopen", I("<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14.5l4-4 3 3 2-2 4 3.5\"/>"), "Titelbild ändern", cvNow);
   if(!isViewerOf(id)){
-    h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Reise bearbeiten", "Name, Zeitraum, Hotels, Orte");
+    h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Reise bearbeiten", "Reiseziel, Zeitraum, Name, Unterkünfte");
     h += row("pfshare", I("<circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/>"), "Mitreisende &amp; Beobachter", "Freunde einladen, Rollen verwalten");
     if(tripStatus(t)==="done") h += row("pffin", I(IC.again), "Wieder öffnen", "Gilt wieder als aktuell oder in Planung");
     else h += row("pffin", I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.8 10.2l2.2 2.2 4.2-4.6\"/>"), "Reise abschließen", "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“");
@@ -18100,10 +18101,12 @@ function renderTrip(){
   var h2 = "<form class=\"tf\" id=\"tForm\" novalidate><div class=\"tf-head\"><h2>"+(d.mode==="new"?"Neue Reise":"Reise bearbeiten")+"</h2></div>";
   // Option: Reise ohne Termin, nur Name und mindestens ein Ort
   h2 += "<div class=\"tf-grp tf-optg\"><button type=\"button\" class=\"tf-row tf-opt\" data-act=\"topt\" role=\"switch\" aria-checked=\""+!!d.opt+"\"><span class=\"tf-t\"><b>Option</b><small>"+(d.opt ? (d.mode==="edit" && T() && Object.keys(T().order||{}).some(function(k){ return (T().order[k]||[]).length; }) ? "Ohne Termin – geplante Tage wandern beim Speichern zurück in die Wunschliste" : "Ohne Termin – nur Name und Reiseziel nötig") : "Noch nicht fest? Ohne Termin anlegen")+"</small></span><span class=\"sw2\" aria-hidden=\"true\"></span></button></div>";
-  h2 += "<div class=\"tf-lbl\">Reise</div><div class=\"tf-grp\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\" maxlength=\"60\" placeholder=\"z. B. Boston &amp; New York\" autocomplete=\"off\"></label></div>";
+  // Reihenfolge wie man denkt: wohin → wann → Name (aus dem Reiseziel übernommen) → Unterkunft (optional) – in „Neue Reise“ und „Reise bearbeiten“ gleich
+  var nameBlk = "<div class=\"tf-lbl\">Name</div><div class=\"tf-grp\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\" maxlength=\"60\" placeholder=\"wird vom Reiseziel übernommen\" autocomplete=\"off\"></label></div>";
   function pill(f, typ, ph, al){ var v = d[f] || "";
     if(typ==="d") return "<button type=\"button\" class=\"tf-pill d"+(v?" on":"")+"\" data-act=\"rngopen\" data-f=\""+f+"\" aria-label=\""+al+(v ? ": "+esc(tfPillTxt("d", v)) : "")+"\" aria-haspopup=\"dialog\"><b>"+esc(v ? tfPillTxt("d", v) : ph)+"</b></button>"; return "<label class=\"tf-pill "+typ+(v?" on":"")+"\"><b data-ph=\""+ph+"\">"+esc(v ? tfPillTxt(typ, v) : ph)+"</b><input type=\""+(typ==="d"?"date":"time")+"\" data-f=\""+f+"\" value=\""+esc(v)+"\" aria-label=\""+al+"\"></label>"; }
-  if(!d.opt) h2 += "<div class=\"tf-lbl\">Zeitraum<small id=\"tfNights\">"+esc(tfNights(d))+"</small></div><div class=\"tf-grp\">"+
+  var zeitBlk = "";
+  if(!d.opt) zeitBlk = "<div class=\"tf-lbl\">Zeitraum<small id=\"tfNights\">"+esc(tfNights(d))+"</small></div><div class=\"tf-grp\">"+
     "<div class=\"tf-row tf-span\"><span>Anreise</span>"+pill("start", "d", "Datum", "Anreisedatum")+pill("arr", "t", "Uhrzeit", "Ankunftszeit")+"</div>"+
     "<div class=\"tf-row tf-span\"><span>Abreise</span>"+pill("end", "d", "Datum", "Abreisedatum")+pill("dep", "t", "Uhrzeit", "Abflugzeit")+"</div></div>";
   function dbtn(f, v, ph){ return "<button type=\"button\" class=\"tf-pill d"+(v?" on":"")+"\" data-act=\"rngopen\" data-f=\""+f+"\" aria-haspopup=\"dialog\"><b>"+esc(v ? tfPillTxt("d", v) : ph)+"</b></button>"; }
@@ -18118,7 +18121,7 @@ function renderTrip(){
         out += "</div>"; return;
       }
       var sub = d.opt ? "" : (x.from ? shortD(x.from)+"–"+shortD(x.to||x.from) : (kind==="orte" ? "ganze Reise" : "")) ;
-      out += "<div class=\"tf-item"+(open?" open":"")+"\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tfopen\" data-k=\""+k+"\" aria-expanded=\""+open+"\"><span class=\"tf-ic\">"+icon+"</span><span class=\"tf-t\"><b>"+esc(nm || (kind==="hotels" ? "Neues Hotel" : "Neuer Ort"))+"</b><small>"+esc(sub)+(sub?" · ":"")+(has ? "<i class=\"ok\">Lage gesetzt</i>" : "<i class=\"miss\">Lage fehlt</i>")+"</small></span><em class=\"chev\">"+(open?"⌄":"›")+"</em></button>";
+      out += "<div class=\"tf-item"+(open?" open":"")+"\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tfopen\" data-k=\""+k+"\" aria-expanded=\""+open+"\"><span class=\"tf-ic\">"+icon+"</span><span class=\"tf-t\"><b>"+esc(nm || (kind==="hotels" ? "Neues Hotel" : "Neuer Ort"))+"</b><small>"+esc(sub)+(sub?" · ":"")+(has ? "<i class=\"ok\">Lage gesetzt</i>" : kind==="hotels" && !nm ? "<i class=\"opt\">optional</i>" : "<i class=\"miss\">Lage fehlt</i>")+"</small></span><em class=\"chev\">"+(open?"⌄":"›")+"</em></button>";
       if(open){
         out += "<div class=\"tf-body\">"+geoField(k, searchPh)+
           "<label class=\"tf-f\"><span>Name</span><input type=\"text\" data-f=\""+k+".n\" value=\""+esc(x.n)+"\" maxlength=\"80\" autocomplete=\"off\"></label>"+
@@ -18131,11 +18134,12 @@ function renderTrip(){
     out += "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tadd\" data-path=\""+kind+"\">+ "+addLbl+"</button></div>";
     return out;
   }
-  if(!d.opt) h2 += d.mode==="edit" ? tfStayRow() : items("hotels", "Hotels", "Hotel hinzufügen", "Hotel oder Adresse suchen …", "H");
-  h2 += items("orte", d.mode==="new" ? "Reiseziel" : "Orte", "Ort hinzufügen", "Stadt suchen, z. B. Boston …", ic("pin", "ii"));
+  h2 += items("orte", d.orte.length > 1 ? "Reiseziele" : "Reiseziel", "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
+  h2 += zeitBlk + nameBlk;
+  if(!d.opt) h2 += d.mode==="edit" ? tfStayRow() : items("hotels", "Unterkunft<small>optional</small>", "Unterkunft hinzufügen", "Hotel oder Adresse suchen …", "H");
+  if(d.mode==="edit") h2 += "<div class=\"tf-lbl\">Teilen</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"shopen\"><span class=\"tf-ic\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/></svg>"+"</span><span class=\"tf-t\"><b>Mitreisende &amp; Beobachter</b><small>"+shSummary()+"</small></span><em class=\"chev\">›</em></button></div>";
   if(d.err) h2 += "<p class=\"err\" role=\"alert\">"+esc(d.err)+"</p>";
   h2 += "<div class=\"tf-foot\"><button class=\"btn g\" type=\"button\" data-act=\"tcancel\">Abbrechen</button><button class=\"btn\" type=\"submit\">"+(d.mode==="new"?"Reise anlegen":"Speichern")+"</button></div></form>";
-  if(d.mode==="edit") h2 += "<div class=\"tf-lbl\">Teilen</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"shopen\"><span class=\"tf-ic\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/></svg>"+"</span><span class=\"tf-t\"><b>Mitreisende &amp; Beobachter</b><small>"+shSummary()+"</small></span><em class=\"chev\">›</em></button></div>";
   // Löschen immer ganz unten, über die volle Breite
   h2 += (d.mode==="edit" && canDelTrip(S.cur) ? "<div class=\"row tf-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>" : "");
   return h2;

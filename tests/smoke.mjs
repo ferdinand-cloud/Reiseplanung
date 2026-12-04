@@ -3038,6 +3038,27 @@ await test("Karte folgt der Planung: nach „Ans Ende“ ist der ganze Tag sicht
   ok(r.right > 56, "Kartenknöpfe rechts werden beim Einpassen nicht berücksichtigt: "+r.right);
 });
 
+await test("Reiseformular: Neue Reise und Bearbeiten in gleicher Reihenfolge (Reiseziel → Zeitraum → Name → Unterkunft), Unterkunft optional ohne Rot", async () => {
+  await seed();
+  await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
+  const ord = async () => (await page.locator("#tForm .tf-lbl").allInnerTexts()).map(x => x.split("\n")[0].trim().toLowerCase());
+  let o = await ord();
+  const iz = o.findIndex(x => x.startsWith("reiseziel")), it = o.findIndex(x => x.startsWith("zeitraum")), iN = o.findIndex(x => x==="name"), iu = o.findIndex(x => x.startsWith("unterkunft"));
+  ok(iz > -1 && iz < it && it < iN && iN < iu, "Reihenfolge Neue Reise falsch: "+o.join(" | "));
+  const html = await page.locator("#tForm").innerHTML();
+  ok(!html.includes("Boston"), "Platzhalter noch mit Boston");
+  ok(!(await page.locator("#tForm [data-k='hotels.0'] .miss").count()) && await page.locator("#tForm [data-k='hotels.0'] .opt").count()===1, "Leere Unterkunft rot statt „optional“");
+  // Bearbeiten: gleiche Reihenfolge, Abbrechen/Speichern nach „Teilen“, Löschen ganz unten
+  await rp(`closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
+  o = await ord();
+  const jz = o.findIndex(x => x.startsWith("reiseziel")), jt = o.findIndex(x => x.startsWith("zeitraum")), jN = o.findIndex(x => x==="name"), ju = o.findIndex(x => x.startsWith("unterk"));
+  ok(jz > -1 && jz < jt && jt < jN && jN < ju, "Reihenfolge Bearbeiten falsch: "+o.join(" | "));
+  const pos = await rp(`(function(){ var f = document.querySelector("#tForm .tf-foot"), sh = document.querySelector("[data-act=shopen]"), dl = document.querySelector("[data-act=deltrip]");
+    return {sh: !sh || !!(sh.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING), dl: !dl || !!(f.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING)}; })()`);
+  ok(pos.sh && pos.dl, "Fußleiste nicht zwischen Teilen und Löschen: "+JSON.stringify(pos));
+  await rp(`tdraft = null; renderSheet(); true`);
+});
+
 await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der Suche", async () => {
   await seed();
   globalThis.PHOTONREQ = [];
@@ -4193,7 +4214,7 @@ await test("Neue Reise: Zeitraum kompakt mit Datum/Uhrzeit nebeneinander und Nä
   ok(await rp(`tdraft.start==="${k0}" && tdraft.end==="${k1}"`), "Früheres Datum nicht als neue Anreise genommen");
   await click("#tForm [data-act=rngopen][data-f=start]"); await click(`#rngPop [data-r="${k1}"]`); await click(`#rngPop [data-r="${k2}"]`); await page.waitForTimeout(500);
   await page.fill("[data-f=arr]", "14:30");
-  ok((await page.locator("#tForm .tf-pill.d").first().innerText()).includes("10."), "Datum nicht lesbar angezeigt");
+  ok((await page.locator("#tForm .tf-pill.d[data-f=start]").innerText()).includes("10."), "Datum nicht lesbar angezeigt");
   ok((await page.locator("#tForm .tf-pill.t").first().innerText()).trim()==="14:30", "Uhrzeit nicht angezeigt");
   ok((await page.locator("#tfNights").innerText()).includes("4 Nächte"), "Nächte fehlen");
   ok(await rp(`tdraft.arr==="14:30"`), "Uhrzeit nicht übernommen");
