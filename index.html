@@ -633,6 +633,7 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .tseg{display:flex;gap:3px;padding:3px;margin:4px 0 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .tseg button{flex:1 1 0;min-width:0;border:0;background:none;border-radius:9px;padding:8px 6px;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted)}
 .tseg button[aria-selected="true"]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.srsrc{margin:10px 0 6px}
 .ag-row .curtag,.curtag{font-style:normal;font-size:11px;font-weight:700;color:#fff !important;background:#2e9b5a;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 .toast .tgo{font-weight:700}
 .toast .tmsg{cursor:pointer}
@@ -10840,6 +10841,10 @@ var SRCAT = {essen:["amenity:restaurant","amenity:fast_food","amenity:food_court
   kultur:["tourism:museum","tourism:gallery","amenity:theatre","amenity:arts_centre","amenity:cinema"], aussicht:["tourism:viewpoint"], sight:["tourism:attraction","historic:monument","historic:memorial","amenity:place_of_worship","tourism:artwork"],
   park:["leisure:park","leisure:garden","tourism:zoo"], shop:["shop"], erlebnis:["leisure:sports_centre","leisure:fitness_centre","amenity:spa","leisure:water_park","tourism:theme_park","leisure:bowling_alley"], hotel:["tourism:hotel","tourism:hostel","tourism:guest_house","tourism:motel","tourism:apartment"]};
 function srchCatOk(r){ return !srch.cat || r.kind==="web" || r.c===srch.cat; }
+/* Worin gesucht wird: Alle · Meine Reise (Plan & Wunschliste) · Neu entdecken (Karte & weitere Orte); gemerkt auf diesem Gerät */
+srch.src = (function(){ var v = lsGet("rp-sr-src")||""; return v==="mine" || v==="neu" ? v : ""; })();
+function srKindOk(r){ return srch.src==="mine" ? r.kind==="place" : srch.src==="neu" ? r.kind!=="place" : true; }
+function srSrcHTML(){ return [["","Alle"],["mine", isRO() ? "Diese Reise" : "Meine Reise"],["neu","Neu entdecken"]].map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"srsrc\" data-v=\""+x[0]+"\" aria-selected=\""+(srch.src===x[0])+"\">"+x[1]+"</button>"; }).join(""); }
 function openSearch(){ var el = $("srchPop"); el.hidden = false; document.body.classList.add("glass"); renderSearch(true); }
 function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
@@ -10927,7 +10932,7 @@ function srchLocal(q){
   return out;
 }
 function srchWeb(q){
-  clearTimeout(srchT); if(q.trim().length < 3){ srch.web = []; return; }
+  clearTimeout(srchT); if(q.trim().length < 3 || srch.src==="mine"){ srch.web = []; return; }
   srchT = setTimeout(function(){
     var C = srchCenter(), qq = q, rad0 = srch.rad, bb = "";
     if(rad0){ var dla = rad0/111320, dlo = rad0/(111320*Math.cos(C.la*Math.PI/180)); bb = "&bbox="+[(C.lo-dlo).toFixed(4), (C.la-dla).toFixed(4), (C.lo+dlo).toFixed(4), (C.la+dla).toFixed(4)].join(","); }
@@ -10947,22 +10952,24 @@ function srchWeb(q){
 function renderSearch(focus){
   var el = $("srchPop"), q = srch.q;
   var head = "<div class=\"ag-card srch\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Suchen\"><button type=\"button\" class=\"ag-x\" data-act=\"srchclose\" aria-label=\"Schließen\">×</button><h3 class=\"ag-title\">Suchen</h3>"+
-    "<input type=\"search\" id=\"srchIn\" class=\"frq\" placeholder=\"Ort, Café, Adresse, Notiz …\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"search\" value=\""+esc(q)+"\"><div class=\"srloc\" id=\"srLoc\"></div><div class=\"srcats\" id=\"srCats\" role=\"tablist\" aria-label=\"Kategorie\"></div><div id=\"srchRes\"></div></div>";
+    "<input type=\"search\" id=\"srchIn\" class=\"frq\" placeholder=\"Ort, Café, Adresse, Notiz …\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"search\" value=\""+esc(q)+"\"><div class=\"tseg srsrc\" id=\"srSrc\" role=\"tablist\" aria-label=\"Suchen in\"></div><div class=\"srloc\" id=\"srLoc\"></div><div class=\"srcats\" id=\"srCats\" role=\"tablist\" aria-label=\"Kategorie\"></div><div id=\"srchRes\"></div></div>";
   if(!el.querySelector("#srchIn")){ el.innerHTML = head; hsFix($("srCats")); }
+  var ss = $("srSrc"); if(ss) ss.innerHTML = srSrcHTML();
   var sl = $("srLoc"); if(sl){ var rl = (SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"Unbegrenzt"])[1];
     sl.innerHTML = "<button type=\"button\" data-act=\"srlocpick\" aria-haspopup=\"menu\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 18s5.5-5.2 5.5-9.5a5.5 5.5 0 0 0-11 0C4.5 12.8 10 18 10 18z\"/><circle cx=\"10\" cy=\"8.5\" r=\"2\"/></svg><span>Bei <b>"+esc(srLocName())+"</b></span></button>"+
       "<button type=\"button\" data-act=\"srradpick\" aria-haspopup=\"menu\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"7\" stroke-dasharray=\"2.5 2.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/></svg><span>Umkreis <b>"+rl+"</b></span></button>"; }
   var cats = $("srCats"); if(cats) cats.innerHTML = "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\"\" aria-selected=\""+(!srch.cat)+"\">Alle</button>"+CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\""+c[0]+"\" aria-selected=\""+(srch.cat===c[0])+"\" style=\"--cc:"+catCol(c[0])+"\">"+icon(c[0])+"<span>"+esc(c[1])+"</span></button>"; }).join("");
   var all = srch.res.concat(srch.web), h = "";
-  if(!q.trim() && srch.cat){ var near = all.map(function(r, i){ return {r:r, i:i}; });
+  if(!q.trim() && srch.cat){ var near = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return srKindOk(x.r); });
     h = near.length ? "<div class=\"srlbl\">"+esc(CATNAME[srch.cat])+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
       : "<p class=\"note\">Keine "+esc(CATNAME[srch.cat])+" im aktuellen Kartenausschnitt oder in deinem Plan. Gib einen Suchbegriff ein, um weiter zu suchen.</p>";
   }
-  else if(!q.trim()) h = "<p class=\"note\">Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, die Wunschliste")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.</p>";
+  else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und die Wunschliste")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, die Wunschliste")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
   else {
-    var grp = function(kind, title){ var xs = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return x.r.kind===kind; }); if(!xs.length) return "";
+    var grp = function(kind, title){ var xs = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return x.r.kind===kind && srKindOk(x.r); }); if(!xs.length) return "";
       return "<div class=\"srlbl\">"+title+" · "+xs.length+"</div><ul class=\"srlist\">"+xs.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+hlq(r.n, q)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"; };
     h = grp("place", isRO() ? "Orte der Reise" : "Dein Plan & Wunschliste") + grp("poi", "Auf der Karte") + grp("web", "Weitere Orte");
+    if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und der Wunschliste")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
     if(!h) h = "<p class=\"note\">"+(q.trim().length < 3 ? "Weiter tippen …" : "Suche läuft … (im Umkreis von "+esc((SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"–"])[1])+" um „"+esc(srLocName())+"“)")+"</p>";
   }
   $("srchRes").innerHTML = h;
@@ -18871,6 +18878,7 @@ document.addEventListener("click", function(e){
     case "srchclose": closeSearch(); break;
     case "srcat": srch.cat = t.getAttribute("data-v") || ""; srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
     case "srchgo": srchGo(+t.getAttribute("data-i")); break;
+    case "srsrc": srch.src = t.getAttribute("data-v") || ""; lsSet("rp-sr-src", srch.src); srSet(); break;
     case "dayall": closeCatPop(); allD = S.cur; sel = null; legSel = -1; if(tab==="trip") tab = "day"; renderAll(); fitAll(); break;
     case "daypick": closeCatPop(); allD = ""; cur = t.getAttribute("data-day"); sel = null; legSel = -1; if(tab==="trip") tab = "day"; renderAll(); fitDay(); break;
     case "day": allD = ""; cur = t.getAttribute("data-day"); sel = null; legSel = -1; if(tab==="trip") tab = "day"; renderAll(); fitDay(); break;

@@ -3021,6 +3021,35 @@ await test("Suche: Ort und Umkreis einstellbar, weit entfernte Treffer ausgeblen
   await rp(`lsSet("rp-sr-loc", ""); lsSet("rp-sr-rad", "")`);
 });
 
+await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der Suche", async () => {
+  await seed();
+  globalThis.PHOTONREQ = [];
+  await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:13}); lsSet("rp-sr-rad", "10000"); srch.rad = 10000; srch.loc = {k:"map"}; lsSet("rp-sr-src", ""); srch.src = ""; openSearch();`); await page.waitForTimeout(150);
+  ok(await page.locator("#srSrc [data-act=srsrc]").count()===3, "Auswahl Alle/Meine Reise/Neu entdecken fehlt");
+  ok((await page.locator("#srSrc").innerText()).replace(/\s+/g," ").includes("Alle Meine Reise Neu entdecken"), "Beschriftung falsch: "+await page.locator("#srSrc").innerText());
+  // Meine Reise: nur Plan & Wunschliste, keine Websuche
+  await click("#srSrc [data-act=srsrc][data-v=mine]");
+  ok((await page.locator("#srchRes").innerText()).includes("nur deinen Plan und die Wunschliste"), "Hinweis für Meine Reise fehlt");
+  await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(700);
+  let res = await page.locator("#srchRes").innerText();
+  ok(res.includes("Katz Deli") && !res.includes("Weitere Orte") && !res.includes("Auf der Karte"), "Meine Reise zeigt fremde Treffer: "+res.slice(0, 200));
+  PHOTONREQ = [];
+  await page.locator("#srchIn").fill("on store"); await page.waitForTimeout(900);
+  res = await page.locator("#srchRes").innerText();
+  ok(!res.includes("On Store") && res.includes("Nichts in deinem Plan"), "Meine Reise zeigt neue Orte: "+res.slice(0, 200));
+  ok(!PHOTONREQ.length, "Meine Reise fragt trotzdem die Websuche ab");
+  ok(await rp(`lsGet("rp-sr-src")`)==="mine", "Auswahl wird nicht gemerkt");
+  // Knopf „Neu entdecken“ im Leerzustand wechselt und sucht neue Orte
+  await click("#srchRes [data-act=srsrc][data-v=neu]"); await page.waitForTimeout(900);
+  ok(await rp(`srch.src==="neu"`), "Wechsel auf Neu entdecken klappt nicht");
+  ok((await page.locator("#srchRes").innerText()).includes("On Store Midtown"), "Neu entdecken findet keine neuen Orte");
+  // Neu entdecken: keine Orte aus Plan/Wunschliste
+  await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(700);
+  ok(!(await page.locator("#srchRes").innerText()).includes("Dein Plan"), "Neu entdecken zeigt Plan-Treffer");
+  await shot("suche-auswahl");
+  await rp(`lsSet("rp-sr-src", ""); srch.src = ""; lsSet("rp-sr-loc", ""); lsSet("rp-sr-rad", "")`);
+});
+
 await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt", async () => {
   await seed();
   await page.waitForFunction(() => window.__rp("busReady"), null, {timeout:15000}).catch(() => {});
