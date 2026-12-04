@@ -15899,6 +15899,9 @@ function placeFloating(){
   });
   function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.clientY, !onTab); }
   grab.addEventListener("pointerup", pend); grab.addEventListener("pointercancel", pend);
+  // Maus: schnelles Ziehen verlässt den Griff sofort – Bewegung und Loslassen auch außerhalb verfolgen
+  window.addEventListener("pointermove", function(e){ if(g && e.pointerId===pid && e.pointerType==="mouse" && !grab.contains(e.target)) move(e.clientY); });
+  window.addEventListener("pointerup", function(e){ if(g && e.pointerId===pid && e.pointerType==="mouse" && !grab.contains(e.target)){ if(!g.moved && Math.abs(e.clientY - g.y) > 10) move(e.clientY); pend(e); } });
   grab.addEventListener("click", function(e){ if(Date.now() - noClick < 350){ e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 
@@ -19476,6 +19479,41 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
+/* Escape am Rechner: schließt das oberste Menü oder Fenster – wie ein Tipp daneben bzw. auf × (Formulare mit Eingaben bleiben offen) */
+document.addEventListener("keydown", function(e){
+  if(e.key!=="Escape" || e.defaultPrevented || e.isComposing) return;
+  var vis = function(el){ return el && !el.hidden && el.getClientRects().length > 0; };
+  var xBtn = function(el){ return el && el.querySelector(".ag-x, [data-act=close], [data-act$=close], .x"); };
+  var done = true;
+  if($("jpMenu")) closeJpMore();
+  else if(vis($("planPop"))){ PLANCTX = null; planPopClose(); }
+  else if(["tripMenu","addMenu","mainMenu","layers"].some(function(id){ return vis($(id)); })) closeMenus();
+  else { var pop = ["zPop","srchPop","jPop","acctPop"].map($).filter(vis)[0], b = pop && xBtn(pop);
+    if(b) b.click(); else if(vis($("card")) && xBtn($("card"))) xBtn($("card")).click(); else done = false; }
+  if(done) e.preventDefault();
+});
+/* Rechner: Symbolknöpfe zeigen beim Darüberfahren ihren Namen (aus aria-label) */
+document.addEventListener("mouseover", function(e){
+  if(!document.body.classList.contains("mouse")) return;
+  var b = e.target && e.target.closest && e.target.closest("button,[role=button],a"); if(!b || b.title) return;
+  var al = b.getAttribute("aria-label"); if(al && (b.textContent||"").trim().length <= 3) b.title = al;
+}, true);
+/* Entdecken am Rechner: Mausrad/Trackpad und Pfeiltasten springen genau einen Beitrag weiter */
+function dcStep(d){ var f = $("dcFeed"); if(!f || !f.getClientRects().length) return false; var h = Math.max(1, f.clientHeight), n = f.children.length, i = Math.max(0, Math.min(n - 1, Math.round(f.scrollTop / h) + d));
+  f.scrollTo({top:i*h, behavior: reduceMotion ? "auto" : "smooth"}); return true; }
+var dcWheelLast = 0;
+document.addEventListener("wheel", function(e){
+  var f = $("dcFeed"); if(!f || !f.contains(e.target) || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.ctrlKey) return;
+  if(e.target.closest && e.target.closest(".dc-more-txt,textarea,[data-scroll]")) return;
+  e.preventDefault(); var now = Date.now(), fresh = now - dcWheelLast > 260; dcWheelLast = now;
+  if(fresh && Math.abs(e.deltaY) >= 2) dcStep(e.deltaY > 0 ? 1 : -1);
+}, {passive:false});
+document.addEventListener("keydown", function(e){
+  if(e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  var ae = document.activeElement; if(ae && (/INPUT|TEXTAREA|SELECT/.test(ae.tagName) || ae.isContentEditable)) return;
+  var d = e.key==="ArrowDown" || e.key==="PageDown" ? 1 : e.key==="ArrowUp" || e.key==="PageUp" ? -1 : 0;
+  if(d && !$("jpMenu") && dcStep(d)) e.preventDefault();
+});
 /* Maus und Tastatur (Rechner): eigene Klasse, damit Bedienung und Layout darauf eingehen können */
 var mouseMQ = window.matchMedia("(hover:hover) and (pointer:fine)");
 function syncMouse(){ document.body.classList.toggle("mouse", mouseMQ.matches); }

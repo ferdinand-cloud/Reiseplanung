@@ -3080,6 +3080,59 @@ await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, E
   await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300);
 });
 
+await test("Rechner: Escape schließt Menü, Ortskarte und Suche; Symbolknöpfe mit Namen beim Darüberfahren", async () => {
+  await seed();
+  await rp(`document.body.classList.add("mouse"); true`);
+  // Menü (z. B. Verkehrsmittel/Ort-Menü) per jpPopover
+  await rp(`jpPopover("x", document.getElementById("zin"), "<button type='button'>Test</button>", "esc-test"); true`); await page.waitForTimeout(100);
+  ok(await rp(`!!document.getElementById("jpMenu")`), "Testmenü nicht offen");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(250);
+  ok(await rp(`!document.getElementById("jpMenu")`), "Escape schließt das Menü nicht");
+  // Ortskarte
+  await rp(`select("p1"); true`); await page.waitForTimeout(300);
+  ok(await visible("#card"), "Ortskarte nicht offen");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  ok(!(await visible("#card")) || await rp(`sel===null`), "Escape schließt die Ortskarte nicht");
+  // Suche
+  await rp(`openSearch(); true`); await page.waitForTimeout(200);
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  ok(!(await visible("#srchPop")), "Escape schließt die Suche nicht");
+  // Tooltip aus aria-label
+  const t = await rp(`(function(){ var b = document.getElementById("zin"); b.removeAttribute("title"); b.dispatchEvent(new MouseEvent("mouseover", {bubbles:true})); return b.title; })()`);
+  ok(t && t.length > 2, "Symbolknopf ohne Namen beim Darüberfahren: "+t);
+  await rp(`document.body.classList.remove("mouse"); true`);
+});
+
+await test("Entdecken am Rechner: Mausrad und Pfeiltasten springen genau einen Beitrag weiter", async () => {
+  await seed();
+  await rp(`(function(){ var mk = function(k, n){ return {key:"u_anna/"+k, by:"u_anna", fname:"anna", n:n, c:"essen", la:40.7223, lo:-73.9874, photos:[], note:"", cm:[], at:Date.now()}; };
+    DC.items = [mk("r1", "Katz Deli"), mk("r2", "MoMA Café"), mk("r3", "Joe's Pizza")]; DC.byKey = {}; DC.items.forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now(); dcScope = "all"; openDcPage(); })()`);
+  await page.waitForTimeout(400);
+  const n = await rp(`document.getElementById("dcFeed").querySelectorAll(".dc-reel").length`);
+  ok(n >= 2, "Zu wenige Beiträge im Test: "+n);
+  const idx = () => rp(`(function(){ var f = document.getElementById("dcFeed"); return Math.round(f.scrollTop / f.clientHeight); })()`);
+  // kleiner Mausrad-Schritt reicht für einen Beitrag
+  await rp(`(function(){ var f = document.getElementById("dcFeed"), r = f.getBoundingClientRect(); f.querySelector(".dc-reel").dispatchEvent(new WheelEvent("wheel", {deltaY:30, bubbles:true, cancelable:true, clientX:r.left+20, clientY:r.top+100})); return true; })()`);
+  const at = async (i) => { await page.waitForFunction(i => window.__rp(`(function(){ var f = document.getElementById("dcFeed"); return Math.abs(f.scrollTop - ${i}*f.clientHeight) < 4; })()`), i, {timeout:4000}).catch(() => {}); await page.waitForTimeout(150); };
+  await at(1);
+  ok(await idx()===1, "Mausrad springt nicht genau einen Beitrag: "+await idx());
+  await page.keyboard.press("ArrowDown"); await at(2);
+  ok(await idx()===2, "Pfeil nach unten springt nicht weiter: "+await idx());
+  await page.keyboard.press("ArrowUp"); await at(1);
+  ok(await idx()===1, "Pfeil nach oben springt nicht zurück: "+await idx());
+});
+
+await test("Planung lässt sich mit der Maus hochziehen, auch mit schneller Bewegung", async () => {
+  await seed();
+  await rp(`setSheet("peek"); true`); await page.waitForTimeout(400);
+  const v0 = await rp(`sheetVisible()`);
+  const b = await page.locator("#grab").boundingBox();
+  await page.mouse.move(b.x + b.width/2, b.y + 6); await page.mouse.down();
+  await page.mouse.move(b.x + b.width/2, 160, {steps:1}); await page.mouse.up(); await page.waitForTimeout(500);
+  const v1 = await rp(`sheetVisible()`);
+  ok(v1 > v0 + 150, "Planung lässt sich mit der Maus nicht hochziehen: "+v0+" → "+v1);
+});
+
 await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der Suche", async () => {
   await seed();
   globalThis.PHOTONREQ = [];
