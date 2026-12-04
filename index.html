@@ -14133,12 +14133,19 @@ function drawOverlay(){
 var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function insets(){
   var top = document.querySelector(".top").getBoundingClientRect().bottom + 8;
-  var rail = $("rail").getBoundingClientRect();
-  return {top:top, left: rail.right + 4, bottom: desktop.matches ? 0 : sheetVisible(), right:56};
+  var rail = $("rail").getBoundingClientRect(), mr = mapEl.getBoundingClientRect();
+  // rechts: Kartenknöpfe (KI, Zoom, Ebenen …) plus Platz für den Namen am Punkt
+  var cr = $("ctrl") && $("ctrl").getBoundingClientRect(), right = cr && cr.width ? Math.max(56, mr.right - cr.left + 8) : 56;
+  var bottom = desktop.matches ? 0 : sheetVisible();
+  // Telefon: offene Karte des Ortes liegt über der Karte → Punkte darüber zeigen
+  var cd = $("card"); if(!desktop.matches && cd && !cd.hidden && cd.getClientRects().length){ var cdr = cd.getBoundingClientRect(); if(cdr.top > mr.top + mr.height/3) bottom = Math.max(bottom, mr.bottom - cdr.top + 4); }
+  return {top:top, left: rail.right + 4, bottom: bottom, right: right};
 }
+var fitLater = false;
 function visCenterOffset(){ var ins = insets(); return [ (ins.left - ins.right)/2, (ins.top - ins.bottom)/2 ]; }
 function fitPoints(pts, minM){
   if(!pts.length || !map) return;
+  if(W < 80 || H < 80){ fitLater = true; return; } // Karte noch ohne Fläche (ausgeblendetes Fenster): beim ersten resize nachholen
   var minLa=90,maxLa=-90,minLo=180,maxLo=-180;
   pts.forEach(function(p){ minLa=Math.min(minLa,p.la); maxLa=Math.max(maxLa,p.la); minLo=Math.min(minLo,p.lo); maxLo=Math.max(maxLo,p.lo); });
   var ins = insets(), mg = 30;
@@ -14228,7 +14235,7 @@ function revealFree(p, z, always, mr, els){
   if(!best) return;
   map.easeTo({center:[p.lo, p.la], zoom:zz, offset:[Math.round(best[0] - (mr.left + mr.width/2)), Math.round(best[1] - (mr.top + mr.height/2))], duration: reduceMotion?0:500});
 }
-function resize(){ var r = mapEl.getBoundingClientRect(); W = r.width; H = r.height; applySheet(); if(map) map.resize(); placeFloating(); scheduleOverlay(); }
+function resize(){ var r = mapEl.getBoundingClientRect(); W = r.width; H = r.height; applySheet(); if(map) map.resize(); placeFloating(); scheduleOverlay(); if(fitLater && W >= 80 && H >= 80){ fitLater = false; fitDay(); } }
 $("zin").addEventListener("click", function(){ map.zoomIn(); });
 $("zout").addEventListener("click", function(){ map.zoomOut(); });
 $("zfit").addEventListener("click", fitDay);
@@ -18491,6 +18498,8 @@ function planDo(at){
   var id = c.pid; if(!P(id)) return;
   if(dayOf(id) && dayOf(id)!==k) revisit(id, k, at); else plan(id, k, at);
   sel = id; renderAll();
+  // Karte zeigt danach den ganzen Tag mit dem neuen Stopp – nicht nur den letzten Ort
+  if(k===cur) setTimeout(fitDay, 60);
 }
 function planNodes(){
   var k = (PLANCTX && PLANCTX.k) || cur, D = dayByKey(k), H = D && hRim(D), HS = D && hRimS(D), o = ord(k), nodes = [];
@@ -19457,7 +19466,7 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
-desktop.addEventListener("change", function(){ syncSide(); resize(); });
+desktop.addEventListener("change", function(){ syncSide(); resize(); setTimeout(fitDay, 120); });
 // Drehen: iOS meldet die neuen Maße teils erst nach dem resize-Ereignis, daher kurz danach noch einmal alles neu setzen
 quer.addEventListener("change", function(){ resize(); tbPillSync(); });
 window.addEventListener("orientationchange", function(){ [350, 900].forEach(function(t){ setTimeout(function(){ resize(); tbPillSync(); }, t); }); });

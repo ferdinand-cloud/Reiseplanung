@@ -3021,6 +3021,23 @@ await test("Suche: Ort und Umkreis einstellbar, weit entfernte Treffer ausgeblen
   await rp(`lsSet("rp-sr-loc", ""); lsSet("rp-sr-rad", "")`);
 });
 
+await test("Karte folgt der Planung: nach „Ans Ende“ ist der ganze Tag sichtbar, frei von Kartenknöpfen und Ortskarte", async () => {
+  await seed();
+  const w = await rp(`(function(){ var id = Object.keys(T().places).filter(function(k){ var p = P(k); return p && !dayOf(k) && hasLoc(p) && p.k!=="hotel"; })[0]; return id || null; })()`);
+  ok(w, "Kein Wunsch-Ort im Testplan");
+  await rp(`(function(){ var p = P(${JSON.stringify(w)}); map.jumpTo({center:[p.lo, p.la], zoom:18}); select(${JSON.stringify(w)}); PLANCTX = {pid:${JSON.stringify(w)}, k:cur, name:p.n}; planDo(null); return true; })()`);
+  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:8000}).catch(() => {});
+  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:8000}).catch(() => {});
+  const r = await rp(`(function(){ var ins = insets(), mr = mapEl.getBoundingClientRect(), bad = [];
+    var pts = routePts(cur); pts.forEach(function(p){ var q = map.project([p.lo, p.la]); if(q.x < ins.left - mr.left - 2 || q.x > W - ins.right + 2 || q.y < ins.top - mr.top - 2 || q.y > H - ins.bottom + 2) bad.push(p.n); });
+    return {n:pts.length, bad:bad, inDay:dayOf(${JSON.stringify(w)})===cur, right:ins.right}; })()`);
+  ok(r.inDay, "Ort nicht eingeplant");
+  ok(r.n >= 2 && !r.bad.length, "Nach dem Einplanen nicht der ganze Tag frei sichtbar: "+JSON.stringify(r));
+  ok(r.right > 56, "Kartenknöpfe rechts werden beim Einpassen nicht berücksichtigt: "+r.right);
+});
+
 await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der Suche", async () => {
   await seed();
   globalThis.PHOTONREQ = [];
