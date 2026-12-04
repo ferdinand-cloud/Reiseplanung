@@ -278,7 +278,7 @@ await test("Neuer Ort (POI): Kacheln, Freunde/Öffentlich, keine Weg-Zeile", asy
   ["Zur Planung","Wunschliste","Route","Mehr"].forEach(x => ok(tiles.some(t => t.includes(x)), "Kachel fehlt: "+x));
   ok(await page.locator("#card .rvchips").count()===1, "Freunde/Öffentlich fehlt");
   const rvTxt = await page.locator("#card .rvc").allInnerTexts();
-  ok(rvTxt.length===2 && !rvTxt.some(t => /Freunde|Öffentlich/.test(t)), "Bewertungs-Kapseln zeigen noch Text statt nur Symbol: "+rvTxt.join(" | "));
+  ok(rvTxt.length===2 && !rvTxt.some(t => /^\s*(keine|bald)\s*$/.test(t)), "Bewertungs-Kapseln ohne Erklärung (Freunde: keine / Öffentlich: bald): "+rvTxt.join(" | "));
   ok(await page.locator("#card .rvc[data-v=friends] .rvi svg").count()===1 && await page.locator("#card .rvc[data-v=public] .rvi svg").count()===1, "Symbol in Bewertungs-Kapsel fehlt");
   ok(await page.locator("#card .mecard").count()===0, "Weg-Zeile ist wieder da");
   await click("#card [data-act=poimore]");
@@ -2778,7 +2778,7 @@ await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzei
       ev("E2", "Knicks – Celtics", N, "20:00", "Madison Square Garden", 40.7505, -73.9934, "Sports")]}}) }); });
   await rp(`(function(){ select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(200);
   // ohne Schlüssel: Erklärung und Eingabe direkt im Fenster, falscher Schlüssel wird abgelehnt
-  await click(".dh [data-act=evday]");
+  await click(".dh [data-act=daymore]"); await click("#jpMenu [data-act=evday]");
   ok(await visible("#catPop .evpop #evKeyIn"), "Schlüssel-Eingabe fehlt");
   await page.locator("#evKeyIn").fill("falsch"); await click("#catPop [data-act=evkeysave]");
   await page.waitForFunction(() => /lehnt/.test(document.querySelector("#catPop").innerText), null, {timeout:5000});
@@ -2815,7 +2815,7 @@ await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzei
   await click("#catPop [data-act=evclose]");
   // neuer Veranstaltungsort: wird als Ort angelegt und am Event-Tag mit Uhrzeit eingeplant
   await rp(`(function(){ select(null); cur = "${N}"; setSheet("full"); renderAll(); })()`); await page.waitForTimeout(200);
-  await click(".dh [data-act=evday]"); await page.waitForSelector("#catPop .evrow", {timeout:5000});
+  await click(".dh [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await page.waitForSelector("#catPop .evrow", {timeout:5000});
   await click("#catPop .evrow [data-act=evplan]");
   const msg = await rp(`(function(){ var id = ord("${N}").filter(function(x){ return P(x).ev==="E2"; })[0], l = id && P(P(id).loc); return id && l ? [P(id).c, l.n, l.c, !!dayOf(l.id), timeOf(id), tkOn("p:"+id).length].join("|") : ""; })()`);
   ok(msg==="event|Madison Square Garden|erlebnis|false|20:00|1", "Neuer Veranstaltungsort nicht richtig eingeplant: "+msg);
@@ -2872,7 +2872,7 @@ await test("Events: eigenes Event mit Location – Bewertung und Notiz bleiben b
   ok(await rp(`(function(){ var q = evLocQ({n:"Jazz im Park", c:"event", la:1, lo:2, addr:"in Washington Square Park · Teststraße 1"}); return q.n==="Washington Square Park" && q.c!=="event" && q.addr==="Teststraße 1"; })()`), "evLocQ falsch");
   // Tageskopf: eigenes Event mit Location-Suche
   await rp(`(function(){ select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(200);
-  await click(".dh [data-act=evday]"); await click("#catPop [data-act=evnew]");
+  await click(".dh [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await click("#catPop [data-act=evnew]");
   await page.locator("#evLocQ").fill("katz"); await page.waitForTimeout(100);
   ok(await page.locator("#catPop .evlocs .evloc:visible").count()===1, "Location-Suche filtert nicht");
   // nur vorgeschlagen ist nicht gewählt: Hinweis + Kreis, erst Antippen wählt (dann Häkchen und „Ändern“)
@@ -2887,7 +2887,7 @@ await test("Events: eigenes Event mit Location – Bewertung und Notiz bleiben b
   ok(await rp(`(function(){ var id = Object.keys(T().places).filter(function(x){ return P(x).n==="Pastrami-Tasting"; })[0]; return !!id && P(id).loc==="p1" && dayOf(id)===cur && timeOf(id)==="12:00"; })()`), "Event aus dem Tageskopf falsch");
   // Location noch unklar: Event steht im Tagesplan und auf der Karte (beim Hotel, gekennzeichnet), nicht in der Route; später eintragen
   await click("#catPop [data-act=evclose]");
-  await click(".dh [data-act=evday]"); await click("#catPop [data-act=evnew]");
+  await click(".dh [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await click("#catPop [data-act=evnew]");
   await page.locator("#evfN").fill("Geheimkonzert");
   await click("#catPop [data-act=evfsave]");
   ok((await page.locator("#catPop .err").innerText()).includes("Noch unklar"), "Ohne Location kein Hinweis auf „Noch unklar“");
@@ -3101,6 +3101,99 @@ await test("Rechner: Escape schließt Menü, Ortskarte und Suche; Symbolknöpfe 
   const t = await rp(`(function(){ var b = document.getElementById("zin"); b.removeAttribute("title"); b.dispatchEvent(new MouseEvent("mouseover", {bubbles:true})); return b.title; })()`);
   ok(t && t.length > 2, "Symbolknopf ohne Namen beim Darüberfahren: "+t);
   await rp(`document.body.classList.remove("mouse"); true`);
+});
+
+await test("Leerer Tag: „Ort hinzufügen“ öffnet die Suche in „Neu entdecken“, „Aus Wunschliste“ öffnet die Wunschliste; Plus-Menü beginnt mit „Ort hinzufügen“", async () => {
+  await seed();
+  const has = await rp(`(function(){ var d = days().filter(function(D){ return !ord(D.key).filter(function(x){ return !isHStop(x); }).length; })[0]; if(!d) return false; cur = d.key; tab = "day"; renderSheet(); return true; })()`);
+  ok(has, "Kein leerer Tag in den Testdaten");
+  await page.waitForTimeout(150);
+  ok(await visible("#body .dempty [data-act=dayadd]"), "Knopf „Ort hinzufügen“ im leeren Tag fehlt");
+  ok(await rp(`wishes().length > 0`) === (await page.locator("#body .dempty [data-tab=wish]").count() === 1), "„Aus Wunschliste“ passt nicht zu den offenen Wünschen");
+  await click("#body .dempty [data-act=dayadd]"); await page.waitForTimeout(250);
+  ok(await visible("#srchPop") && await rp(`srch.src==="neu"`), "Suche nicht in „Neu entdecken“ geöffnet");
+  ok((await page.locator("#srCats [data-act=srcat]").first().innerText()).trim()==="Alle Arten", "Kategorie-Chip heißt nicht „Alle Arten“");
+  await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
+  if(await page.locator("#body .dempty [data-tab=wish]").count()){ await click("#body .dempty [data-tab=wish]"); await page.waitForTimeout(200); ok(await rp(`tab==="wish"`), "„Aus Wunschliste“ öffnet die Wunschliste nicht"); }
+  // Plus oben: erste Zeile „Ort hinzufügen“
+  await rp(`tab = "day"; renderSheet(); openAddPop(); true`); await page.waitForTimeout(150);
+  const first = page.locator("#addMenu > button").first();
+  ok(await first.getAttribute("data-act")==="dayadd" && (await first.innerText()).includes("Ort hinzufügen"), "Plus-Menü beginnt nicht mit „Ort hinzufügen“");
+  await click("#addMenu [data-act=dayadd]"); await page.waitForTimeout(200);
+  ok(await visible("#srchPop") && !(await visible("#addMenu")), "Plus → „Ort hinzufügen“ öffnet die Suche nicht");
+  await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
+  // Wunschliste: Sortier-Knopf klar benannt
+  await rp(`tab = "wish"; renderSheet(); true`); await page.waitForTimeout(150);
+  ok((await page.locator("#body .fchip.sort").innerText()).includes("Sortiert:"), "Sortier-Knopf heißt nicht „Sortiert: …“");
+});
+
+await test("Bewertung: Highlight/Overrated als eigene Schalter über der Skala, Stufe als Text am Stern, Kapseln mit Erklärung", async () => {
+  await seed();
+  await rp(`T().done.p4 = true; T().rate = T().rate || {}; save(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(300);
+  await click("#jPop [data-act=ratepick]"); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu .rp-tgs [data-act=jphl]").count()===1 && await page.locator("#jpMenu .rp-tgs [data-act=rateover]").count()===1, "Highlight/Overrated nicht als eigene Schalter-Zeile");
+  ok(await page.locator("#jpMenu .rp-tgs + .rp-sep + .rp").count()===1, "Trennlinie zwischen Schaltern und Skala fehlt");
+  await shot("bewertung-menue");
+  await click("#jpMenu [data-act=rate][data-v=\"2\"]"); await page.waitForTimeout(300);
+  await rp(`closeJpMore(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(250);
+  const rt = await page.locator("#jPop .jq-r .jq-rt").innerText().catch(() => "");
+  ok(rt.length > 2, "Gewählte Stufe steht nicht als Text am Stern: "+rt);
+  await rp(`closeJPop(); true`);
+});
+
+await test("Tageskopf: Events und „Tag im Chat schicken“ im ⋯-Menü mit Text; „Zu welchem Tag“ verrutscht nicht", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; tab = "day"; renderSheet(); true`); await page.waitForTimeout(150);
+  ok(await page.locator(".dh [data-act=dayshare], .dh [data-act=evday]").count()===0, "Seltene Aktionen stehen noch als Symbole im Tageskopf");
+  if(await page.locator(".dh [data-act=daymore]").count()){
+    await click(".dh [data-act=daymore]"); await page.waitForTimeout(150);
+    const tx = await page.locator("#jpMenu").innerText();
+    ok(/Tag im Chat schicken|Events/.test(tx), "⋯-Menü ohne Text: "+tx);
+    await rp(`closeJpMore(); true`);
+  }
+  // Einplanen-Dialog: „Ans Ende“ bleibt beim Tageswechsel an derselben Stelle
+  const ds = await rp(`(function(){ var a = days().filter(function(D){ return ord(D.key).filter(function(x){ return !T().done[x]; }).length; })[0], b = days().filter(function(D){ return !ord(D.key).length; })[0]; return a && b ? [a.key, b.key] : null; })()`);
+  if(ds){
+    await rp(`PLANCTX = {pid:"w_x", k:"${ds[0]}", name:"Testort"}; planAsk(); true`); await page.waitForTimeout(150); await page.waitForFunction(() => { const e = document.getElementById("planPop"); return e && !e.getAnimations({subtree:true}).length; }, null, {timeout:4000});
+    const y1 = (await page.locator("#planPop [data-act=planend]").boundingBox()).y;
+    await rp(`PLANCTX.k = "${ds[1]}"; planAsk(); true`); await page.waitForTimeout(150); await page.waitForFunction(() => { const e = document.getElementById("planPop"); return e && !e.getAnimations({subtree:true}).length; }, null, {timeout:4000});
+    const y2 = (await page.locator("#planPop [data-act=planend]").boundingBox()).y;
+    ok(Math.abs(y1 - y2) < 2, "„Ans Ende“ verrutscht beim Tageswechsel: "+y1+" → "+y2);
+    ok(await page.locator("#planPop .plan-opt[disabled]").count()===1, "„Dazwischen“ bei leerem Tag nicht ausgegraut");
+    await rp(`planPopClose(); PLANCTX = null; true`);
+  }
+});
+
+await test("Kleinigkeiten: Reiter „Besucht“, Beispielfoto-Titel umgebrochen, Mitteilungen ohne einzelnes „Alle“, Glas unter der Kopfleiste", async () => {
+  await seed();
+  ok(await page.locator("#tbList").getAttribute("aria-label")==="Besucht", "Reiter heißt nicht „Besucht“");
+  ok(await rp(`JSON.stringify(dcDemoLines("Miradouro da Senhora do Monte"))===JSON.stringify(["Miradouro da","Senhora do …"]) && dcDemoLines("Pantheon").length===1`), "Titel im Beispielfoto wird nicht umgebrochen");
+  await rp(`NT.items = [{id:"nt_a", type:"like", trip:S.cur, pid:"p4", text:"@anna gefällt dein Foto", at:Date.now()}]; ntUid = ntUid || "u_nt"; ntSave(); openNtPage(); true`); await page.waitForTimeout(250);
+  ok(await page.locator("#ntView .nt-kinds").count()===0, "Einzelner Filter „Alle“ steht noch da");
+  await rp(`NT.items.push({id:"nt_c", type:"friend", text:"@bob möchte dir folgen", at:Date.now()-2000}); renderNt(); true`);
+  ok(await page.locator("#ntView .nt-kinds").count()===1, "Filter fehlen bei zwei Arten");
+  await rp(`closeNtPage(); NT.items = []; ntSave(); openProfile(); true`); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => { const c = getComputedStyle(document.querySelector(".top"), "::before"); return c.content!=="none" && /blur/.test(c.backdropFilter || c.webkitBackdropFilter || ""); }), "Kopfleiste im Profil ohne Glas");
+  await rp(`closeProfile(); true`);
+});
+
+await test("Chat am Rechner: Liste links, Gespräch rechts", async () => {
+  await seed();
+  await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(300);
+  await rp(`document.body.classList.add("mouse"); acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var n = Date.now(); CHPROF.u1 = {name:"anna", photo:""}; CHPROF.u2 = {name:"bert", photo:""};
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:n, last:{t:"Hallo", from:"u1", at:n}, read:{}}, u2_u_me:{id:"u2_u_me", members:["u2","u_me"], at:n - 9e4, last:{t:"Hi", from:"u_me", at:n - 9e4}, read:{u_me:n}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me]; CH.got = true; openChPage(); true`);
+  await page.waitForTimeout(300);
+  ok(await visible("#chSide .ch-list") && await visible("#chView .ch-pick0"), "Kein zweispaltiger Chat am Rechner");
+  await click('#chSide [data-act=chopen][data-v="u1_u_me"]'); await page.waitForTimeout(300);
+  ok(await visible("#chSide .ch-list") && await visible("#chView .ch-comp"), "Gespräch öffnet nicht neben der Liste");
+  ok(await page.locator('#chSide .ls-row.cur[data-v="u1_u_me"]').count()===1, "Offener Chat in der Liste nicht markiert");
+  const bx = await page.evaluate(() => [document.getElementById("chSide").getBoundingClientRect().right, document.getElementById("chView").getBoundingClientRect().left]);
+  ok(bx[1] >= bx[0] - 1, "Gespräch liegt über der Liste: "+bx);
+  await shot("chat-rechner");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; document.body.classList.remove("mouse"); true`);
+  ok(await rp(`document.getElementById("chSide").hidden && !document.body.classList.contains("chwide")`), "Chatliste bleibt nach dem Schließen stehen");
+  await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300);
 });
 
 await test("Entdecken am Rechner: Mausrad und Pfeiltasten springen genau einen Beitrag weiter", async () => {
@@ -4238,15 +4331,15 @@ await test("Ziele: neue Reise bietet gemerkte Orte an, Besuch erscheint sofort i
     tdraft = {mode:"new", name:"Rom im Frühling", start:dk(0), end:dk(3), arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"Rom", loc:"41.9000, 12.5000", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); })()`);
   await page.waitForTimeout(150);
   await rp(`document.getElementById("tForm").requestSubmit()`); await page.waitForTimeout(800);
-  ok(await visible("#cfPop"), "Frage zum Übernehmen fehlt");
-  ok((await page.locator("#cfPop").innerText()).includes("2 gemerkte Orte"), "Falsche Anzahl im Angebot");
-  ok((await page.locator("#cfPop .cf-no").innerText()).includes("Erstmal nicht") && (await page.locator("#cfPop .cf-no").innerText()).includes("später noch möglich"), "„Erstmal nicht“ mit Hinweis fehlt");
-  ok(await page.locator("#cfPop .cf-ok").evaluate(e => { const m = getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number); return !(m[0] > m[1] + 60 && m[0] > m[2] + 60); }), "„Übernehmen“ ist rot (rot nur für Löschen)");
-  // „Erstmal nicht“: später in der Wunschliste übernehmen
-  await click("#cfPop .cf-no"); await page.waitForTimeout(150);
+  // kein Dialog über der neuen Reise, sondern ein Hinweis unten mit „Übernehmen“
+  ok(!(await visible("#cfPop")), "Übernehmen-Dialog verdeckt die neue Reise");
+  ok(await visible("#toast [data-act=zofferhint]"), "Hinweis mit „Übernehmen“ fehlt");
+  ok((await page.locator("#toast").innerText()).includes("2 gemerkte Orte"), "Falsche Anzahl im Hinweis");
+  // nicht übernehmen: später in der Wunschliste übernehmen
+  await rp(`document.getElementById("toast").hidden = true; true`);
   await rp(`tab = "wish"; renderSheet(); true`); await page.waitForTimeout(150);
   const zt = await page.locator("#body .wtiles [data-act=zoffer]").innerText();
-  ok(zt.includes("2") && zt.includes("Gemerkt"), "Kachel „Gemerkt“ in der Wunschliste fehlt");
+  ok(zt.includes("2") && zt.includes("Im Ziel gemerkt"), "Kachel „Im Ziel gemerkt“ in der Wunschliste fehlt");
   await shot("wunsch-kacheln");
   await click("#body [data-act=zoffer]"); await page.waitForTimeout(150);
   await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
@@ -5298,7 +5391,7 @@ await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übern
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} true`);
   // Tageskopf: Knopf „Tag im Chat schicken“ → Freund wählen → Chat mit Tageskarte als Entwurf
-  await page.tap("#sheet [data-act=dayshare]"); await page.waitForTimeout(250);
+  await page.tap("#sheet [data-act=daymore]"); await page.tap("#jpMenu [data-act=dayshare]"); await page.waitForTimeout(250);
   ok(await rp(`!!document.querySelector("[data-act=chdayto][data-uid=u1]")`), "Freunde-Auswahl für den Tag fehlt");
   await page.tap("[data-act=chdayto][data-uid=u1]");
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chDraftBox .ch-dy")`), null, {timeout:4000});
