@@ -3133,6 +3133,30 @@ await test("Planung lässt sich mit der Maus hochziehen, auch mit schneller Bewe
   ok(v1 > v0 + 150, "Planung lässt sich mit der Maus nicht hochziehen: "+v0+" → "+v1);
 });
 
+await test("Reise löschen über das Menü der Reisekachel; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {
+  await seed();
+  const id = await rp(`S.cur`), nm = await rp(`T().name`);
+  await rp(`openProfile(); true`); await page.waitForTimeout(300);
+  await click(`#profView [data-act=pfmore][data-trip="${id}"]`);
+  ok(await visible("#jpMenu [data-act=pfdel]"), "„Reise löschen“ fehlt im Menü der Reisekachel");
+  await click("#jpMenu [data-act=pfdel]"); await page.waitForTimeout(200);
+  ok(await visible("#cfPop"), "Keine Rückfrage vor dem Löschen");
+  const t1 = await page.locator("#cfPop #cfT").innerText(), p1 = await page.locator("#cfPop p").innerText();
+  ok(t1.includes(nm), "Dialog nennt die Reise nicht: "+t1);
+  ok(!p1.includes("Menü →") && p1.includes("Gelöschte Reisen"), "Hinweis verweist nicht auf „Gelöschte Reisen“: "+p1);
+  await click("#cfPop .cf-ok"); await page.waitForTimeout(400);
+  ok(await rp(`!!S.trips[${JSON.stringify(id)}].arch`), "Reise nicht gelöscht");
+  ok(await visible("#profView .pf-arch"), "„Gelöschte Reisen“ fehlt im Profil");
+  await click("#profView .pf-arch"); await page.waitForTimeout(300);
+  ok(await visible(`#acctPop [data-act=triprestore][data-trip="${id}"]`), "Gelöschte Reise nicht im Archiv");
+  await click(`#acctPop [data-act=trippurge][data-trip="${id}"]`); await page.waitForTimeout(200);
+  ok((await page.locator("#cfPop #cfT").innerText()).includes(nm), "Endgültig-löschen-Dialog nennt die Reise nicht");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(150);
+  await click(`#acctPop [data-act=triprestore][data-trip="${id}"]`); await page.waitForTimeout(300);
+  ok(await rp(`!S.trips[${JSON.stringify(id)}].arch && S.cur===${JSON.stringify(id)}`), "Wiederherstellen klappt nicht");
+  ok(!(await rp(`document.documentElement.innerHTML.indexOf("Menü → Reisen") > -1`)), "Noch Verweis auf „Menü → Reisen“");
+});
+
 await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der Suche", async () => {
   await seed();
   globalThis.PHOTONREQ = [];

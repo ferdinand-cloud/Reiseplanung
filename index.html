@@ -1915,6 +1915,8 @@ body.profopen .toprow{display:none}
 .pf-seg button .ii{margin-right:1px;opacity:.85}
 .pf-seg button[aria-selected="true"]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pf-arch{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:none;font:inherit;color:var(--muted);text-align:left;cursor:pointer}
+.pf-arch span{flex:1 1 auto;font-weight:600}.pf-arch small{font-size:13px}.pf-arch .ii{width:18px;height:18px}
 .pf-tw{position:relative;min-width:0}
 .pf-share{position:absolute;top:8px;right:8px;z-index:1;width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer}
 .pf-share svg{width:18px;height:18px}
@@ -4246,8 +4248,8 @@ body.ro .navtools [data-act="addpop"]{display:none}
 :root[data-theme="dark"]{--del:#F0766A}
 :is([data-act="zdel"],[data-act="zareadel"],[data-act="zpldel"],[data-act="zmrem"],[data-act="zinvdel"],[data-act="trippurge"],[data-act="folrm"],[data-act="fgdel"],[data-act="avdel"],[data-act="offdel"],[data-act="tlkeydel"],[data-act="mremove"],[data-act="minvdel"],[data-act="mleave"],[data-act="cmdel"],[data-act="ntclear"],[data-act="gkeydel"],[data-act="evkeydel"],[data-act="viadel"],[data-act="viaclear"],[data-act="grpdel"],[data-act="tdel"],[data-act="moredel"],[data-act="phdel"],[data-ai="del"],.btn.warn,.tf-link.warn){color:var(--del) !important}
 .btn:is([data-act="zdel"],[data-act="zareadel"],[data-act="zpldel"],[data-act="zmrem"],[data-act="zinvdel"],[data-act="trippurge"],[data-act="folrm"],[data-act="fgdel"],[data-act="avdel"],[data-act="offdel"],[data-act="tlkeydel"],[data-act="mremove"],[data-act="minvdel"],[data-act="mleave"],[data-act="cmdel"],[data-act="ntclear"],[data-act="gkeydel"],[data-act="evkeydel"],[data-act="viadel"],[data-act="viaclear"],[data-act="grpdel"],[data-act="tdel"],[data-act="moredel"],[data-act="phdel"],.warn){background:color-mix(in srgb,var(--del) 13%,transparent) !important;border-color:color-mix(in srgb,var(--del) 30%,transparent) !important}
-:is([data-act="moredel"],[data-act="phdel"],[data-act="viadel"],[data-act="viaclear"]) :is(b,.ai){color:var(--del) !important}
-:is([data-act="moredel"],[data-act="phdel"],[data-act="viadel"],[data-act="viaclear"]) .ai{background:color-mix(in srgb,var(--del) 12%,transparent) !important}
+:is([data-act="moredel"],[data-act="phdel"],[data-act="viadel"],[data-act="viaclear"],[data-act="pfdel"]) :is(b,.ai){color:var(--del) !important}
+:is([data-act="moredel"],[data-act="phdel"],[data-act="viadel"],[data-act="viaclear"],[data-act="pfdel"]) .ai{background:color-mix(in srgb,var(--del) 12%,transparent) !important}
 
 /* Tageskopf kompakt: Tag, Vorschau und Vorschläge in einer Zeile */
 .dh.dhx{display:flex;align-items:center;gap:8px;cursor:default}
@@ -4858,7 +4860,7 @@ function noTrip(){ var ks = S && S.trips ? Object.keys(S.trips).filter(function(
 function noTripHTML(){
   return "<div class=\"notrip\"><div class=\"nt-ic\" aria-hidden=\"true\">🧳</div><h2>Noch keine eigene Reise erstellt</h2><p>Lege deine erste Reise an – mit Reiseziel, Zeitraum und Hotel. Danach füllst du deine Wunschliste und planst die Tage.</p>"+
     "<button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button>"+
-    (INVITES.length ? "<button type=\"button\" class=\"btn g\" data-act=\"opentrips\" data-v=\"req\">"+INVITES.length+(INVITES.length===1?" Einladung":" Einladungen")+" ansehen</button>" : "<p class=\"note\">Hat dich jemand zu einer Reise eingeladen? Die Einladung erscheint unter Menü → Reisen → Anfragen.</p>")+"</div>";
+    (INVITES.length ? "<button type=\"button\" class=\"btn g\" data-act=\"opentrips\" data-v=\"req\">"+INVITES.length+(INVITES.length===1?" Einladung":" Einladungen")+" ansehen</button>" : "<p class=\"note\">Hat dich jemand zu einer Reise eingeladen? Die Einladung erscheint bei den Mitteilungen und oben im Profil.</p>")+"</div>";
 }
 var wasNoTrip = false;
 function applyNoTrip(){
@@ -6216,7 +6218,7 @@ function shareBlock(){
     var cand = FR.friends.filter(function(f){ return f.email && (m.members||[]).indexOf(f.uid)<0 && (m.invites||[]).indexOf(f.email)<0; });
     if(FR.friends.length) h += "<div class=\"ag-grp ls-list frs-wrap\">"+frsPopBtn("Freunde einladen", "invtrippop", "")+"</div>";
     h += "<form class=\"gnew\" id=\"invForm\"><input type=\"email\" id=\"invMail\" inputmode=\"email\" placeholder=\"oder E-Mail der Person\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>";
-    h += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App unter Menü → Reisen → Anfragen.</p>";
+    h += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
   }
   // Einladen steht oben, die Personen darunter
   h += (viewer ? "" : "<div class=\"ag-lbl invlbl\">Dabei</div>")+lst;
@@ -9745,6 +9747,7 @@ function openPfMore(id, btn){
     if(tripStatus(t)==="done") h += row("pffin", I(IC.again), "Wieder öffnen", "Gilt wieder als aktuell oder in Planung");
     else h += row("pffin", I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.8 10.2l2.2 2.2 4.2-4.6\"/>"), "Reise abschließen", "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“");
   }
+  if(canDelTrip(id)) h += row("pfdel", I("<path d=\"M4 6h12M8 6V4.5h4V6M6 6l.7 10h6.6L14 6\"/>"), "Reise löschen", "Kommt unter „Gelöschte Reisen“, wiederherstellbar");
   jpPopover(id, btn, h, "pfmore");
 }
 var CVP = null;
@@ -9921,8 +9924,11 @@ function renderProfile(){
          "<span class=\"pf-tt\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small></span></button>"+
          "<button type=\"button\" class=\"pf-more\" data-act=\"pfmore\" data-trip=\""+esc(id)+"\" aria-haspopup=\"menu\" aria-label=\"Optionen für "+esc(t.name||"Reise")+"\">"+MORE+"</button></div>";
   });
+  var nArch = profTab==="mine" ? archIds().filter(canDelTrip).length : 0;
   if(profTab==="mine" && list.length) h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-new\" data-act=\"pfnew\"><span class=\"pf-plus\" aria-hidden=\"true\">＋</span><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button></div>";
-  h += "</div>"; }
+  h += "</div>";
+  if(nArch) h += "<button type=\"button\" class=\"pf-arch\" data-act=\"opentrips\" data-v=\"arch\">"+ic("del", "ii")+"<span>Gelöschte Reisen</span><small>"+nArch+"</small><em class=\"chev\">›</em></button>";
+  }
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Anfrage zum Folgen" : " Anfragen zum Folgen")+" ›</button>";
   h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
@@ -15762,7 +15768,8 @@ var CONFIRM = {
   phdel:["Foto löschen?", "Das Foto wird aus der Reise entfernt, auch für alle Mitreisenden.", "Löschen"],
   cmdel:["Kommentar löschen?", "", "Löschen"],
   mremove:["Mitglied entfernen?", "Die Person verliert den Zugriff auf diese Reise.", "Entfernen"],
-  deltrip:["Reise löschen?", "Die Reise kommt ins Archiv (Menü → Reisen → Archiv) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden.", "Löschen"],
+  deltrip:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden.", "Löschen"],
+  pfdel:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden.", "Löschen"],
   trippurge:["Endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen"],
   mleave:["Reise verlassen?", "Die Reise verschwindet von deinen Geräten. Wieder hinein kommst du nur mit einer neuen Einladung.", "Verlassen"],
   minvdel:["Einladung zurückziehen?", "", "Zurückziehen"],
@@ -18676,7 +18683,9 @@ document.addEventListener("click", function(e){
   // Löschen u. Ä. erst nach Bestätigung (Wischen hat stattdessen „Rückgängig“)
   var cf = CONFIRM[act];
   if(cf){
-    if(t.getAttribute("data-ok")!=="1"){ e.preventDefault(); askConfirm(cf[0], cf[1], cf[2], function(){ t.setAttribute("data-ok", "1"); if(document.body.contains(t)) t.click(); else { t.hidden = true; document.body.appendChild(t); t.click(); t.remove(); } }); return; }
+    var cfT = cf[0], cfTrip = act==="deltrip" ? S.trips[S.cur] : t.getAttribute("data-trip") ? S.trips[t.getAttribute("data-trip")] : null;
+    if(cfTrip && /^(deltrip|pfdel|trippurge)$/.test(act)) cfT = "„"+(cfTrip.name||"Reise")+"“ "+(act==="trippurge" ? "endgültig löschen?" : "löschen?");
+    if(t.getAttribute("data-ok")!=="1"){ e.preventDefault(); askConfirm(cfT, cf[1], cf[2], function(){ t.setAttribute("data-ok", "1"); if(document.body.contains(t)) t.click(); else { t.hidden = true; document.body.appendChild(t); t.click(); t.remove(); } }); return; }
     t.removeAttribute("data-ok");
   }
   var holder = t.closest("[data-id]"), id = holder ? holder.getAttribute("data-id") : null;
@@ -18885,6 +18894,9 @@ document.addEventListener("click", function(e){
     case "cvletters": if(CVP){ var cvid2 = CVP.id, cvc = CVP.col; $("cvPop").hidden = true; CVP = null; coverSave(cvid2, {txt:1, col:cvc}); toast("Titelbild gespeichert", false); } break;
     case "cvauto": if(CVP){ var cva = CVP.id; $("cvPop").hidden = true; CVP = null; coverSave(cva, null); toast("Titelbild: automatisch", false); } break;
     case "pfcvopen": closeJpMore(); openCoverPick(t.getAttribute("data-trip")); break;
+    case "pfdel": closeJpMore(); var pdid = t.getAttribute("data-trip"), pdt = S.trips[pdid]; if(!pdt || !canDelTrip(pdid)) break;
+      undoSnap = snapshot(); pdt.arch = Date.now(); if(pdid===S.cur){ ensureLive(); sel = null; tdraft = null; tab = "day"; pickDefaultDay(); }
+      save(); dirty(); toast("Reise „"+pdt.name+"“ gelöscht – unten im Profil unter „Gelöschte Reisen“", true); renderAll(); if(profOpen) renderProfile(); if(pdid===S.cur || !S.trips[S.cur].arch) fitDay(); break;
     case "pfedit": closeJpMore(); tripEditFrom(t.getAttribute("data-trip"), true); break;
     case "pfshare": closeJpMore(); shOpen(t.getAttribute("data-trip")); break;
     case "shopen": shOpen(S.cur); break;
