@@ -10,7 +10,7 @@ const URL0 = `http://127.0.0.1:${srv.address().port}/index.html?rptest`;
 fs.mkdirSync(OUT, {recursive:true});
 const browser = await pw.launch({ executablePath: process.env.CHROME, headless: true, args:["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const SPOTS = [["eastvillage", -73.9855, 40.7275], ["midtown", -73.9840, 40.7560]];
-for(const scheme of ["dark", "light"]){
+for(const scheme of (process.env.SCHEMES || "dark").split(",")){
   const ctx = await browser.newContext({ viewport:{width:390, height:844}, deviceScaleFactor:2, isMobile:true, hasTouch:true, serviceWorkers:"block", locale:"de-DE", colorScheme:scheme });
   await ctx.route(/firebase|googleapis|gstatic\.com\/firebasejs/, rt => rt.abort());
   const page = await ctx.newPage();
@@ -24,6 +24,7 @@ for(const scheme of ["dark", "light"]){
     await page.evaluate(() => new Promise(res => { const m = window.__rp("map"); if(m.loaded() && m.areTilesLoaded()) return setTimeout(res, 300); m.once("idle", () => setTimeout(res, 300)); setTimeout(res, 15000); }));
     const n = await page.evaluate(() => window.__rp(`map.queryRenderedFeatures({layers:["poi-dot","poi-lbl"].filter(function(l){ return map.getLayer(l); })}).length`));
     console.log(PFX, scheme, nm, z, "Orte sichtbar:", n);
+    if(scheme==="dark" && z===15.5) console.log("RANG", await page.evaluate(() => window.__rp(`(function(){ var s = Object.keys(map.getStyle().sources).filter(function(k){ return map.getStyle().sources[k].type==="vector"; })[0]; var h = {}, ex = null; map.querySourceFeatures(s, {sourceLayer:"poi"}).forEach(function(f){ var r = f.properties.rank; ex = ex || f.properties; h[r] = (h[r]||0) + 1; }); return JSON.stringify({h:h, ex:ex}); })()`)));
     await page.screenshot({ path: path.join(OUT, `${PFX}-${scheme}-${nm}-z${z}.png`) });
   }
   await ctx.close();

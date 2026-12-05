@@ -3,6 +3,9 @@ name: POI-Entwurf
 on:
   push:
     branches: [claude/project-thread-cyo741]
+    paths-ignore: ['entwurf-bilder/**']
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -19,6 +22,8 @@ jobs:
           cp tools/poi-entwurf/shots.mjs tests/poi-shots.mjs
           CHROME=$(command -v google-chrome) node tests/poi-shots.mjs ../vorher shots vorher
           CHROME=$(command -v google-chrome) node tests/poi-shots.mjs . shots nachher
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: poi-shots, path: shots, if-no-files-found: ignore }
+      - name: Bilder in den Zweig legen
+        run: |
+          rm -rf entwurf-bilder && mkdir entwurf-bilder && cp shots/*.png entwurf-bilder/
+          git config user.name "poi-entwurf" && git config user.email "actions@users.noreply.github.com"
+          git add entwurf-bilder && git commit -qm "Entwurf-Bilder" && git pull -q --no-rebase origin ${GITHUB_REF_NAME} && git push -q origin HEAD:${GITHUB_REF_NAME}
