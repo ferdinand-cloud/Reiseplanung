@@ -15442,7 +15442,7 @@ function addFerryLayers(){
 /* Orte der Grundkarte wie Apple Karten: gedämpfter Kreis mit Kategorie-Symbol, gestaffelt nach Wichtigkeit (OpenMapTiles „rank“ = Rang im
    Beschriftungsraster, 1 = wichtigster) und Zoom, Kollisionsprüfung statt Überdecken, Name in Kategoriefarbe erst ab hohem Zoom.
    Bilder bei Bedarf (styleimagemissing): pi|Gruppe|d|g = nur Symbol · pn|Gruppe|d|g|Name = Symbol + Name rechts (d = dunkel, g = grau/außerhalb Viertel) */
-var POIR = 8.5, POIMIN = 14;
+var POIR = 9.5, POIMIN = 14;
 var POIFAM = {sight:1, kultur:1, park:1};
 function poiGrp(){ // Ausdruck: Kartenklasse → Gruppe
   var m = ["match", ["get","class"]]; POIGROUPS.forEach(function(g){ if(g[0]!=="food") m.push(g[3], g[0]); }); m.push("sight");
@@ -15450,11 +15450,11 @@ function poiGrp(){ // Ausdruck: Kartenklasse → Gruppe
 }
 var POIRK = ["coalesce", ["to-number", ["get","rank"]], 99];
 function poiZoomF(base){ // weit draußen nur Sehenswertes/Museen/Parks, ab z14 alle – wie viele es sind, regelt die Kollisionsprüfung (Abstand je Zoom)
-  return zStep(base, [[13, ["in", poiGrp(), ["literal", Object.keys(POIFAM)]]], [POIMIN, null]]);
+  return zStep(base, [[13, ["all", ["in", poiGrp(), ["literal", Object.keys(POIFAM)]], ["!=", ["get","subclass"], "place_of_worship"]]], [POIMIN, null]]);
 }
 function poiImgX(grey){ var d = isDark() ? "d" : "l", g = grey ? "g" : "";
   var ic = ["concat", "pi|", poiGrp(), "|"+d+"|"+g], nm = ["concat", "pn|", poiGrp(), "|"+d+"|"+g+"|", ["coalesce",["get","name:latin"],["get","name"],""]];
-  return ["step", ["zoom"], ic, 16.3, nm]; }
+  return ["step", ["zoom"], ic, 16, nm]; } // Layout-Zoom zählt je ganze Stufe → Namen ab z16
 function poiCol(grp){ var g = POIGROUPS.filter(function(x){ return x[0]===grp; })[0]; return g ? g[2] : "#8a949e"; }
 function poiImg(id){
   if(!/^p[in]\|/.test(id)) return false;
@@ -15484,8 +15484,8 @@ function addPoiLayers(){
   Object.keys(srcs).forEach(function(k){ if(!src && srcs[k].type==="vector") src = k; });
   if(!src) return;
   var lay = function(grey){ return {visibility: poiOn ? "visible" : "none", "icon-image":poiImgX(grey), "icon-anchor":"left", "icon-offset":[-(POIR + 1.5), 0],
-    "icon-size":["interpolate", ["linear"], ["zoom"], 13, .78, 15, .9, 17, 1], "icon-allow-overlap":false, "icon-padding":["step", ["zoom"], 26, 14, 20, 15, 13, 16, 7, 16.3, 3],
-    "symbol-sort-key":["+", POIRK, ["case", ["in", poiGrp(), ["literal", Object.keys(POIFAM)]], 0, 1000]],
+    "icon-size":["interpolate", ["linear"], ["zoom"], 13, .82, 15, .92, 16, 1], "icon-allow-overlap":false, "icon-padding":["step", ["zoom"], 26, 14, 20, 15, 12, 16, 4],
+    "symbol-sort-key":["+", POIRK, ["case", ["==", ["get","subclass"], "place_of_worship"], 300, ["in", poiGrp(), ["literal", Object.keys(POIFAM)]], 0, 20]],
     "icon-rotation-alignment":"viewport", "icon-pitch-alignment":"viewport"}; };
   map.addLayer({id:"poi-dot-g", type:"symbol", source:src, "source-layer":"poi", minzoom:13, filter:poiZoomF(poiFilter(true)), layout:lay(true)});
   map.addLayer({id:"poi-dot", type:"symbol", source:src, "source-layer":"poi", minzoom:13, filter:poiZoomF(poiFilter()), layout:lay(false)});
