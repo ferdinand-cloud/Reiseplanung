@@ -403,4 +403,4 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 
 **Lösung:** Nur noch ein Bild je Gruppe und Farbschema (höchstens 16, beim Anlegen gezeichnet), Namen als Kartentext mit den Glyphen der Grundkarte (`poiTxt()`, ab Zoom 16, optional). Gemessen: konstant 280 Bilder / ~2 MB bei Zoom 14–18. Design unverändert.
 
-**Commit/Version:** 88e921e (v524, Fehler) · f3a7bfd (v525, zurückgenommen) · Korrektur siehe unten · **Test:** „Orte der Karte wie Apple Karten … nur wenige Bilder (iPhone-Speicher)“ prüft, dass der Bildname nicht vom Ortsnamen abhängt und höchstens 16 Bilder angelegt werden.
+**Commit/Version:** 88e921e (v524, Fehler) · f3a7bfd (v525, zurückgenommen) · e937252 (v526, Korrektur) · **Test:** „Orte der Karte wie Apple Karten … nur wenige Bilder (iPhone-Speicher)“ prüft, dass der Bildname nicht vom Ortsnamen abhängt und höchstens 16 Bilder angelegt werden.
