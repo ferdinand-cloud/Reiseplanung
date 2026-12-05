@@ -15449,13 +15449,12 @@ function poiGrp(){ // Ausdruck: Kartenklasse → Gruppe
   return ["case", ["in", ["coalesce",["get","subclass"],""], ["literal", FOODSUB]], "food", m];
 }
 var POIRK = ["coalesce", ["to-number", ["get","rank"]], 99];
-function poiZoomF(base){ // wichtige Orte früh, alles erst nah: z13 nur Top-Sehenswertes, z14 Rang 1, z15 ≤ 2, z16 ≤ 4, ab z17 alle
-  var fam = ["in", poiGrp(), ["literal", Object.keys(POIFAM)]];
-  return zStep(base, [[13, ["all", fam, ["<=", POIRK, 1]]], [POIMIN, ["<=", POIRK, 1]], [15, ["<=", POIRK, 2]], [16, ["<=", POIRK, 4]], [17, null]]);
+function poiZoomF(base){ // weit draußen nur Sehenswertes/Museen/Parks, ab z14 alle – wie viele es sind, regelt die Kollisionsprüfung (Abstand je Zoom)
+  return zStep(base, [[13, ["in", poiGrp(), ["literal", Object.keys(POIFAM)]]], [POIMIN, null]]);
 }
 function poiImgX(grey){ var d = isDark() ? "d" : "l", g = grey ? "g" : "";
   var ic = ["concat", "pi|", poiGrp(), "|"+d+"|"+g], nm = ["concat", "pn|", poiGrp(), "|"+d+"|"+g+"|", ["coalesce",["get","name:latin"],["get","name"],""]];
-  return ["step", ["zoom"], ic, 16, ["case", ["<=", POIRK, 2], nm, ic], 16.8, nm]; }
+  return ["step", ["zoom"], ic, 16.3, nm]; }
 function poiCol(grp){ var g = POIGROUPS.filter(function(x){ return x[0]===grp; })[0]; return g ? g[2] : "#8a949e"; }
 function poiImg(id){
   if(!/^p[in]\|/.test(id)) return false;
@@ -15485,8 +15484,8 @@ function addPoiLayers(){
   Object.keys(srcs).forEach(function(k){ if(!src && srcs[k].type==="vector") src = k; });
   if(!src) return;
   var lay = function(grey){ return {visibility: poiOn ? "visible" : "none", "icon-image":poiImgX(grey), "icon-anchor":"left", "icon-offset":[-(POIR + 1.5), 0],
-    "icon-size":["interpolate", ["linear"], ["zoom"], 13, .78, 15, .9, 17, 1], "icon-allow-overlap":false, "icon-padding":3,
-    "symbol-sort-key":["+", ["*", POIRK, 10], ["case", ["in", poiGrp(), ["literal", Object.keys(POIFAM)]], 0, 5]],
+    "icon-size":["interpolate", ["linear"], ["zoom"], 13, .78, 15, .9, 17, 1], "icon-allow-overlap":false, "icon-padding":["step", ["zoom"], 26, 14, 20, 15, 13, 16, 7, 16.3, 3],
+    "symbol-sort-key":["+", POIRK, ["case", ["in", poiGrp(), ["literal", Object.keys(POIFAM)]], 0, 1000]],
     "icon-rotation-alignment":"viewport", "icon-pitch-alignment":"viewport"}; };
   map.addLayer({id:"poi-dot-g", type:"symbol", source:src, "source-layer":"poi", minzoom:13, filter:poiZoomF(poiFilter(true)), layout:lay(true)});
   map.addLayer({id:"poi-dot", type:"symbol", source:src, "source-layer":"poi", minzoom:13, filter:poiZoomF(poiFilter()), layout:lay(false)});

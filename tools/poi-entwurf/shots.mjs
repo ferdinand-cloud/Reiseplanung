@@ -18,7 +18,7 @@ for(const scheme of (process.env.SCHEMES || "dark").split(",")){
   await page.goto(URL0);
   await page.waitForFunction(() => typeof window.__rp === "function" && window.__rp("mapReady"), null, { timeout: 60000 });
   await page.evaluate(() => window.__rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; acct.state = "ok"; renderGate(); renderAll(); setSheet && setSheet("min"); poiOn = true; poiOff = {shop:1}; applyPoi(); 1`));
-  for(const [nm, lo, la] of SPOTS) for(const z of [13.5, 14.5, 15.5, 16.5, 17.5]){
+  for(const [nm, lo, la] of SPOTS) for(const z of [13.5, 14.5, 15.5, 16, 16.5, 17.5]){
     await page.evaluate(([lo, la, z]) => window.__rp(`map.jumpTo({center:[${lo}, ${la}], zoom:${z}, pitch:0, bearing:28}); 1`), [lo, la, z]);
     await page.waitForTimeout(800);
     await page.evaluate(() => new Promise(res => { const m = window.__rp("map"); if(m.loaded() && m.areTilesLoaded()) return setTimeout(res, 300); m.once("idle", () => setTimeout(res, 300)); setTimeout(res, 15000); }));
