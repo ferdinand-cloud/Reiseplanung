@@ -5128,6 +5128,7 @@ await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up 
   ok(mt.includes("Lissabon") && !mt.includes("Tokio"), "Pop-up zeigt falsche Reise: "+mt);
   if(real){ const mb = await page.locator("#jpMenu").boundingBox(); ok(Math.abs(mb.y - pt[1]) < 80 || Math.abs(mb.y + mb.height - pt[1]) < 80, "Pop-up sitzt nicht am Punkt"); }
   await shot("weltkarte-punkt-popup");
+  ok(await page.locator("#jpMenu [data-act=wmshare]").count()===1 && await page.locator("#jpMenu [data-act=wmmates]").count()===1 && await page.locator("#jpMenu [data-act=wmjour]").count()===1, "Symbol-Knöpfe Teilen/Mitreisende/Tagebuch fehlen");
   await click("#jpMenu [data-act=wmopen]");
   ok(await rp(`!profOpen && S.cur==="t_lis"`), "Reise nicht geöffnet bzw. Profil noch offen");
   await page.waitForFunction(() => window.__rp(`!map.isMoving() && map.getZoom() > 10`), null, {timeout:5000}).catch(() => {});
@@ -5135,6 +5136,17 @@ await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up 
   const fr = await rp(`var q = map.project([-9.1393, 38.7223]), ins = insets(); [q.x, q.y, ins.top, H - ins.bottom, map.getZoom()]`);
   ok(fr[4] > 10 && fr[1] > fr[2] && fr[1] < fr[3] && fr[0] > 20 && fr[0] < 370, "Planungskarte nicht dorthin gezoomt bzw. Punkt verdeckt: "+JSON.stringify(fr));
   await shot("weltkarte-reise-geoeffnet");
+  // Teilen: nur eingeplante/besuchte Orte, private nie
+  await rp(`var a = S.trips.t_lis; a.places.q2 = {id:"q2", n:"Geheimtipp", c:"sight", la:38.71, lo:-9.14, list:"l_main"}; a.done.q2 = 1; a.privP = {q2:1};
+    a.places.q3 = {id:"q3", n:"Nur Wunsch", c:"sight", la:38.72, lo:-9.15, list:"l_main"}; window.__sh = null;
+    Object.defineProperty(navigator, "share", {configurable:true, value:function(d){ window.__sh = d; return Promise.resolve(); }}); wmShare("t_lis"); true`);
+  await page.waitForFunction(() => window.__rp(`!!window.__sh`), null, {timeout:3000}).catch(() => {});
+  const sh = await rp(`window.__sh && window.__sh.text`);
+  ok(sh && sh.includes("Lissabon") && /1 Ort\b/.test(sh), "Teilen enthält falsche Orte: "+sh);
+  // Tagebuch & Fotos: öffnet „Alle Tage“ der Reise
+  await rp(`openProfile(); profTab = "welt"; renderProfile(); S.cur = "t_test"; true`);
+  await rp(`wmJour("t_lis"); true`); await page.waitForTimeout(300);
+  ok(await rp(`!profOpen && S.cur==="t_lis" && allD==="t_lis" && tab==="day"`), "Tagebuch & Fotos öffnet nicht alle Tage der Reise");
 });
 
 await test("Öffentlich: Ort für alle freigeben, in pub speichern, in Entdecken zeigen und melden", async () => {

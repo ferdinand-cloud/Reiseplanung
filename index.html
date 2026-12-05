@@ -1764,6 +1764,12 @@ body.tro .lrow:has(#lSub),body.tro .lrow:has(#lBus),body.ro label:has(#lWish),bo
 .trbody .tline{margin:6px 0 0}
 .addmenu.jpmenu{z-index:90;min-width:230px}
 .addmenu.jpmenu .ai{font-size:15px}
+.jpmenu .wm-acts{display:flex;gap:6px;padding:0 10px 8px 52px}
+.jpmenu .wm-acts button{width:38px;height:32px;padding:0;border:0;border-radius:9px;background:var(--fill);color:var(--ink);display:grid;place-items:center}
+.jpmenu .wm-acts button:active{opacity:.6}
+.jpmenu .wm-acts svg{width:18px;height:18px}
+.addmenu > .wm-acts + button{position:relative}
+.addmenu > .wm-acts + button::before{content:"";position:absolute;left:52px;right:8px;top:-1px;border-top:.5px solid var(--sep)}
 .addmenu.jpmenu .ai .lk{margin:0;width:16px;height:16px;color:currentColor}
 .addmenu.jpmenu .ai.on{background:var(--ink);color:var(--sheet)}
 .addmenu.jpmenu > button > span:nth-child(2){flex:1}
@@ -9968,8 +9974,27 @@ function wmTap(pt){
   a.style.left = Math.round(r.left + pt.x - 1)+"px"; a.style.top = Math.round(r.top + pt.y - 1)+"px";
   var GO = "<span class=\"ai\">"+MAPGO+"</span>";
   var h = rows.map(function(x){ var t = x.t, sub = t.ziel ? "Ziel" : [TSTAT[tripStatus(t)], t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : ""].filter(Boolean).join(" · ");
-    return "<button type=\"button\" role=\"menuitem\" data-act=\"wmopen\" data-trip=\""+esc(x.tid)+"\" data-la=\""+x.la+"\" data-lo=\""+x.lo+"\" data-z=\""+(x.ly==="wmv" ? 15 : 12)+"\" aria-label=\""+esc((t.ziel ? "Ziel" : "Reise")+" öffnen: "+(t.name||""))+"\">"+GO+"<span class=\"cm-t\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc(sub)+"</small></span></button>"; }).join("");
+    return "<button type=\"button\" role=\"menuitem\" data-act=\"wmopen\" data-trip=\""+esc(x.tid)+"\" data-la=\""+x.la+"\" data-lo=\""+x.lo+"\" data-z=\""+(x.ly==="wmv" ? 15 : 12)+"\" aria-label=\""+esc((t.ziel ? "Ziel" : "Reise")+" öffnen: "+(t.name||""))+"\">"+GO+"<span class=\"cm-t\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc(sub)+"</small></span></button>"+wmActs(x.tid, t); }).join("");
   jpPopover("", a, h, "wmpt");
+}
+// Symbol-Knöpfe unter der Reise: Teilen (Orte als Link, ohne private), Mitreisende & Beobachter, Tagebuch & Fotos
+function wmActs(tid, t){
+  var b = function(act, icn, lbl){ return "<button type=\"button\" data-act=\""+act+"\" data-trip=\""+esc(tid)+"\" aria-label=\""+lbl+"\" title=\""+lbl+"\">"+ic(icn)+"</button>"; };
+  return "<div class=\"wm-acts\" role=\"group\" aria-label=\"Aktionen für "+esc(t.name||"Reise")+"\">"+b("wmshare", "share", "Teilen")+(t.ziel ? "" : b("wmmates", "friends", "Mitreisende &amp; Beobachter")+b("wmjour", "note", "Tagebuch &amp; Fotos"))+"</div>";
+}
+// Orte der Reise (eingeplant oder besucht; beim Ziel alle) als Link teilen – private Orte nie
+function wmShare(tid){
+  var t = S.trips[tid]; if(!t) return; closeJpMore();
+  var pl = t.places || {}, pv = t.privP || {}, inT = {};
+  Object.keys(t.order||{}).forEach(function(k){ (t.order[k]||[]).forEach(function(id){ inT[id] = 1; }); }); Object.keys(t.done||{}).forEach(function(id){ inT[id] = 1; });
+  var root = function(id){ var p = pl[id]; return p && p.of && pl[p.of] ? p.of : id; }, seen = {}, ps = [];
+  Object.keys(pl).forEach(function(id){ if(!t.ziel && !inT[id]) return; var r = root(id), p = pl[r]; if(!p || seen[r] || p.k==="photo" || pv[r] || pv[id]) return; seen[r] = 1; ps.push(p); });
+  lkShare(t.name || "Reise", ps);
+}
+function wmJour(tid){
+  var t = S.trips[tid]; if(!t) return; wmOpen(tid);
+  allD = tid; tab = "day"; sel = null; legSel = -1; renderAll(); fitAll();
+  if(!desktop.matches && sheetState==="min") setSheet("mid");
 }
 function wmOpen(tid, la, lo, z){
   var t = S.trips[tid]; if(!t) return; closeJpMore(); closeProfile(); closeSettings();
@@ -19011,6 +19036,9 @@ document.addEventListener("click", function(e){
     case "navfollow": if(NAV){ NAV.follow = true; navRender(); navFollow(true); } break;
     case "navdone": if(NAV && NAV.tgt.id && P(NAV.tgt.id)){ var ndid = NAV.tgt.id; T().done[ndid] = true; doneMove(ndid); save(); renderSheet(); scheduleOverlay(); toast("„"+P(ndid).n+"“ abgehakt", false); } navEnd(true); break;
     case "cbrefresh": cbLoad(true); break;
+    case "wmshare": wmShare(t.getAttribute("data-trip")); break;
+    case "wmmates": closeJpMore(); shOpen(t.getAttribute("data-trip")); break;
+    case "wmjour": wmJour(t.getAttribute("data-trip")); break;
     case "wmopen": wmOpen(t.getAttribute("data-trip"), +t.getAttribute("data-la"), +t.getAttribute("data-lo"), +t.getAttribute("data-z")); break;
     case "pfmore": openPfMore(t.getAttribute("data-trip"), t); break;
     case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || isViewerOf(pft.id)) break;
