@@ -3167,6 +3167,7 @@ await test("Tageskopf: Events und „Tag im Chat schicken“ im ⋯-Menü mit Te
 await test("Kleinigkeiten: Reiter „Besucht“, Beispielfoto-Titel umgebrochen, Mitteilungen ohne einzelnes „Alle“, Glas unter der Kopfleiste", async () => {
   await seed();
   ok(await page.locator("#tbList").getAttribute("aria-label")==="Besucht", "Reiter heißt nicht „Besucht“");
+  ok(await page.locator("#tbList svg circle").count()===3 && await page.locator("#tbList svg path").count()===1, "Reiter „Besucht“ zeigt kein Listen-Symbol");
   ok(await rp(`JSON.stringify(dcDemoLines("Miradouro da Senhora do Monte"))===JSON.stringify(["Miradouro da","Senhora do …"]) && dcDemoLines("Pantheon").length===1`), "Titel im Beispielfoto wird nicht umgebrochen");
   await rp(`NT.items = [{id:"nt_a", type:"like", trip:S.cur, pid:"p4", text:"@anna gefällt dein Foto", at:Date.now()}]; ntUid = ntUid || "u_nt"; ntSave(); openNtPage(); true`); await page.waitForTimeout(250);
   ok(await page.locator("#ntView .nt-kinds").count()===0, "Einzelner Filter „Alle“ steht noch da");
