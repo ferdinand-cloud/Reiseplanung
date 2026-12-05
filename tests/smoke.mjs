@@ -2154,6 +2154,27 @@ await test("Ebenen-Reihenfolge: ÖPNV-Linien über Flächen/Straßen und 3D-Geb�
   ok(d.ok, "3D-Gebäude über den ÖPNV-Linien (dunkler Stil): "+JSON.stringify(d));
 });
 
+await test("Orte der Karte wie Apple Karten: Symbol im Kreis statt Punkt, Kollisionsprüfung, Staffelung nach Zoom, Namen erst nah", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){
+    if(!Object.keys(map.getStyle().sources).some(function(k){ return map.getStyle().sources[k].type==="vector"; })) map.addSource("tvec", {type:"vector", tiles:[location.origin+"/__none/{z}/{x}/{y}.pbf"]}); // Grundkarte des Tests hat keine Vektorquelle
+    if(!map.getLayer("poi-dot")) addPoiLayers(); poiOn = true; applyPoi();
+    var L = map.getLayer("poi-dot"), lay = function(k){ return map.getLayoutProperty("poi-dot", k); }, fl = JSON.stringify(map.getFilter("poi-dot")), im = JSON.stringify(lay("icon-image"));
+    var a = poiImg("pi|essen|d|"), b = poiImg("pn|essen|d||Joe's Pizza"), ia = map.getImage("pi|essen|d|"), ib = map.getImage("pn|essen|d||Joe's Pizza");
+    return JSON.stringify({type:L && L.type, ov:lay("icon-allow-overlap"), pad:JSON.stringify(lay("icon-padding")), vis:lay("visibility"), fl:fl, im:im, sk:!!lay("symbol-sort-key"),
+      g:map.getLayer("poi-dot-g") && map.getLayer("poi-dot-g").type, lbl:!!map.getLayer("poi-lbl"), a:a, b:b, wa:ia && ia.data.width, wb:ib && ib.data.width, x:poiImg("tl|4|#fff")}); })()`));
+  ok(r.type==="symbol" && r.g==="symbol", "Orte noch als Kreis-Punkte: "+JSON.stringify(r));
+  ok(r.ov===false && /step/.test(r.pad) && r.sk, "Orte dürfen sich überdecken / kein Abstand je Zoom: "+JSON.stringify(r));
+  ok(r.vis==="visible", "Orte-Ebene nicht sichtbar nach Einschalten");
+  ok(/^\["step",\["zoom"\],false,13,/.test(r.fl) && r.fl.includes("place_of_worship"), "Keine Staffelung nach Zoom (erst ab 13, weit draußen nur Sehenswertes): "+r.fl.slice(0, 120));
+  ok(/"step",\["zoom"\],\["concat","pi\|"/.test(r.im) && r.im.includes('16,["concat","pn|"'), "Namen nicht erst ab Zoom 16: "+r.im.slice(0, 160));
+  ok(!r.lbl, "alte Text-Ebene poi-lbl noch da");
+  ok(r.a && r.b && r.wb > r.wa * 2, "Bilder Symbol/Symbol+Name fehlen oder Name fehlt: "+JSON.stringify(r));
+  ok(r.x===false, "poiImg greift fremde Bilder ab");
+  await rp(`poiOn = false; applyPoi(); 1`);
+  ok(await rp(`map.getLayoutProperty("poi-dot", "visibility")`)==="none", "Ausschalten blendet Orte nicht aus");
+});
+
 await test("Stationsmarker: je Verkehrsmittel weißer Punkt mit farbigem Rand, Größe wächst mit dem Zoom", async () => {
   await seed();
   const r = JSON.parse(await rp(`(function(){ var J = JSON.stringify, P = function(l, k){ return map.getPaintProperty(l, k); };
