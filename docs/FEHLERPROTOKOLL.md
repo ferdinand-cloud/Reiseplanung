@@ -20,7 +20,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Test:** Der Weltkarten-Test misst jetzt die Anordnung: Breite ≤ 280 px, alle Knöpfe gleich breit, in einer Zeile, Abstand ≤ 8 px, Reihe füllt die ganze Breite. Das gilt für Reise (4 Knöpfe) und Ziel (2 Knöpfe). Screenshots hell und dunkel liegen in /weltkarte-popup/.
 
-**Commit/Version:** COMMIT · SW v529
+**Commit/Version:** cccdf49 · SW v529
 
 ---
 
