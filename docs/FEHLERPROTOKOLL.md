@@ -392,3 +392,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Neue Hilfsfunktion `coverOwn()`; `coverSet()` = eigene Wahl des Beobachters, sonst Titelbild der Reisenden. Im ⋯-Menü steht dann „Wie von den Reisenden gewählt“; „Automatisch“ in der Auswahl löscht nur die eigene Wahl und führt zurück zum Titelbild der Reisenden. `pubOf()` entfernt `cover`, wenn das Foto nicht im öffentlichen Teil vorkommt (privates Foto oder Foto eines privaten Orts) – Beobachter sehen dann das automatische Titelbild. Keine neuen Firestore-Regeln nötig.
 
 **Commit/Version:** 54c6055 · SW v506 · **Test:** „Titelbild der Reisenden gilt auch für Beobachter, private Fotos bleiben verborgen“ (schlägt mit altem Stand fehl).
+
+---
+
+## 2026-12-05 · Absturz beim Hineinzoomen nach dem Umbau der Orte (Cafés, Lokale, Sehenswertes)
+
+**Meldung (Ferdinand):** Nach v524 lässt sich die Karte kaum noch bedienen, beim Hineinzoomen stürzt die App auf dem iPhone ab.
+
+**Ursache:** v524 (88e921e) zeichnete ab Zoom 16 für JEDEN Ort ein eigenes Bild (Symbol + Name als Leinwand, Bildname enthielt den Ortsnamen). MapLibre fordert Bilder für alle Orte der geladenen Kacheln an, nicht nur für die sichtbaren – in Manhattan Tausende. Gemessen mit echter Karte (GitHub Action, Bildschirmdichte 2): East Village 271 → 5.148 Kartenbilder (~222 MB), Midtown danach 6.864 Bilder (~302 MB). Auf dem iPhone (Dichte 3) gut doppelt so viel Speicher; dazu Tausende Leinwände im Hauptthread → Bedienung hängt, Safari beendet die Seite. Die Klicktests sahen das nicht, weil sie keine echte Vektorkarte haben.
+
+**Lösung:** Nur noch ein Bild je Gruppe und Farbschema (höchstens 16, beim Anlegen gezeichnet), Namen als Kartentext mit den Glyphen der Grundkarte (`poiTxt()`, ab Zoom 16, optional). Gemessen: konstant 280 Bilder / ~2 MB bei Zoom 14–18. Design unverändert.
+
+**Commit/Version:** 88e921e (v524, Fehler) · f3a7bfd (v525, zurückgenommen) · Korrektur siehe unten · **Test:** „Orte der Karte wie Apple Karten … nur wenige Bilder (iPhone-Speicher)“ prüft, dass der Bildname nicht vom Ortsnamen abhängt und höchstens 16 Bilder angelegt werden.

@@ -2154,6 +2154,29 @@ await test("Ebenen-Reihenfolge: ÖPNV-Linien über Flächen/Straßen und 3D-Geb�
   ok(d.ok, "3D-Gebäude über den ÖPNV-Linien (dunkler Stil): "+JSON.stringify(d));
 });
 
+await test("Orte der Karte wie Apple Karten: Symbol im Kreis statt Punkt, Kollisionsprüfung, Staffelung nach Zoom, Namen als Kartentext, nur wenige Bilder (iPhone-Speicher)", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){
+    if(!Object.keys(map.getStyle().sources).some(function(k){ return map.getStyle().sources[k].type==="vector"; })) map.addSource("tvec", {type:"vector", tiles:[location.origin+"/__none/{z}/{x}/{y}.pbf"]}); // Grundkarte des Tests hat keine Vektorquelle
+    var n0 = map.listImages().length;
+    if(!map.getLayer("poi-dot")) addPoiLayers(); poiOn = true; applyPoi();
+    var L = map.getLayer("poi-dot"), lay = function(k){ return map.getLayoutProperty("poi-dot", k); }, fl = JSON.stringify(map.getFilter("poi-dot")), im = JSON.stringify(lay("icon-image"));
+    // Bildname hängt nur von Gruppe/Farbschema ab, nie vom Namen (v524: ein Bild je Ort → Absturz beim Hineinzoomen auf dem iPhone)
+    return JSON.stringify({type:L && L.type, ov:lay("icon-allow-overlap"), pad:JSON.stringify(lay("icon-padding")), vis:lay("visibility"), fl:fl, im:im, sk:!!lay("symbol-sort-key"),
+      g:map.getLayer("poi-dot-g") && map.getLayer("poi-dot-g").type, lbl:!!map.getLayer("poi-lbl"), nImg:map.listImages().length - n0, pi:map.listImages().filter(function(x){ return /^pi\|/.test(x); }).length,
+      x:poiImg("tl|4|#fff"), pn:poiImg("pn|essen|d||Joe")}); })()`));
+  ok(r.type==="symbol" && r.g==="symbol", "Orte noch als Kreis-Punkte: "+JSON.stringify(r));
+  ok(r.ov===false && /step/.test(r.pad) && r.sk, "Orte dürfen sich überdecken / kein Abstand je Zoom: "+JSON.stringify(r));
+  ok(r.vis==="visible", "Orte-Ebene nicht sichtbar nach Einschalten");
+  ok(/^\["step",\["zoom"\],false,13,/.test(r.fl) && r.fl.includes("place_of_worship"), "Keine Staffelung nach Zoom: "+r.fl.slice(0, 120));
+  ok(!/name/.test(r.im), "Bildname hängt vom Ortsnamen ab (ein Bild je Ort): "+r.im);
+  ok(r.pi > 0 && r.pi <= 32 && r.nImg <= 16, "Zu viele oder keine Orte-Bilder: "+JSON.stringify(r));
+  ok(!r.lbl && r.x===false && r.pn===false, "alte Ebene/Bilder je Name noch da: "+JSON.stringify(r));
+  // mit Glyphen: Name als Kartentext erst ab Zoom 16, optional (Symbol bleibt, wenn der Name keinen Platz hat)
+  const t = JSON.parse(await rp(`(function(){ var o = poiTxt(); return JSON.stringify({tf:JSON.stringify(o["text-field"]), op:o["text-optional"]}); })()`));
+  ok(/"step",\["zoom"\],"",16,/.test(t.tf) && t.op===true, "Name nicht als Kartentext ab Zoom 16: "+JSON.stringify(t));
+});
+
 await test("Stationsmarker: je Verkehrsmittel weißer Punkt mit farbigem Rand, Größe wächst mit dem Zoom", async () => {
   await seed();
   const r = JSON.parse(await rp(`(function(){ var J = JSON.stringify, P = function(l, k){ return map.getPaintProperty(l, k); };
