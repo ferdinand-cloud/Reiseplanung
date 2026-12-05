@@ -9887,13 +9887,13 @@ var PFMAP = null, PFMAPEL = null, WMCC = null, WMQ = {};
 function wmData(){
   var tk = todayKeySafe(), vis = [], cities = {}, trips = 0, plan = [], zs = [];
   Object.keys(S.trips).forEach(function(tid){
-    var t = S.trips[tid]; if(!t || isViewerOf(tid)) return;
-    if(t.ziel){ if(!t.arch) (t.orte||[]).filter(hasLoc).forEach(function(o){ zs.push({la:+o.la, lo:+o.lo, n:t.name}); }); return; }
+    var t = S.trips[tid]; if(!t || isViewerOf(tid) || t.arch || (t.starter && t.seed)) return; // gelöschte Reisen (unter „Gelöschte Reisen“) und Beispielreise nicht zeigen, auch nicht zählen
+    if(t.ziel){ (t.orte||[]).filter(hasLoc).forEach(function(o){ zs.push({la:+o.la, lo:+o.lo, n:t.name, tid:tid}); }); return; }
     var past = t.start && (!tk || t.start <= tk);
-    Object.keys(t.places||{}).forEach(function(pid){ var p = t.places[pid]; if(!p || !(t.done||{})[pid]) return; var q = p.of ? t.places[p.of] || p : p; if(hasLoc(q) && q.k!=="photo") vis.push({la:+q.la, lo:+q.lo, n:q.n}); });
+    Object.keys(t.places||{}).forEach(function(pid){ var p = t.places[pid]; if(!p || !(t.done||{})[pid]) return; var q = p.of ? t.places[p.of] || p : p; if(hasLoc(q) && q.k!=="photo") vis.push({la:+q.la, lo:+q.lo, n:q.n, tid:tid}); });
     var os = (t.orte||[]).filter(hasLoc).concat((t.hotels||[]).filter(hasLoc).slice(0, 1));
-    if(past){ trips++; (t.orte||[]).filter(hasLoc).forEach(function(o){ cities[norm(o.n||t.name)] = {la:+o.la, lo:+o.lo, n:o.n||t.name}; }); if(!(t.orte||[]).some(hasLoc) && os[0]) cities[norm(t.name)] = {la:+os[0].la, lo:+os[0].lo, n:t.name}; }
-    else os.slice(0, 1).forEach(function(o){ plan.push({la:+o.la, lo:+o.lo, n:t.name}); });
+    if(past){ trips++; (t.orte||[]).filter(hasLoc).forEach(function(o){ cities[norm(o.n||t.name)] = {la:+o.la, lo:+o.lo, n:o.n||t.name, tid:tid}; }); if(!(t.orte||[]).some(hasLoc) && os[0]) cities[norm(t.name)] = {la:+os[0].la, lo:+os[0].lo, n:t.name, tid:tid}; }
+    else os.slice(0, 1).forEach(function(o){ plan.push({la:+o.la, lo:+o.lo, n:t.name, tid:tid}); });
   });
   return {vis:vis, cities:Object.keys(cities).map(function(k){ return cities[k]; }), trips:trips, plan:plan, zs:zs};
 }
@@ -9922,7 +9922,7 @@ function wmHTML(){
   else if(!D.cities.length) h += "<p class=\"note pf-empty\">Noch keine Reise begonnen. Besuchte Orte erscheinen hier auf der Karte.</p>";
   return h+"</div>";
 }
-function wmGeo(list){ return {type:"FeatureCollection", features:list.map(function(p){ return {type:"Feature", properties:{n:p.n||""}, geometry:{type:"Point", coordinates:[p.lo, p.la]}}; })}; }
+function wmGeo(list){ return {type:"FeatureCollection", features:list.map(function(p){ return {type:"Feature", properties:{n:p.n||"", tid:p.tid||""}, geometry:{type:"Point", coordinates:[p.lo, p.la]}}; })}; }
 var WMFULL = false;
 function wmFull(on){ WMFULL = on; var b = document.querySelector("#profView .wm-box"); if(!b) return;
   b.classList.toggle("full", on); document.body.classList.toggle("wmfull", on);
@@ -9940,6 +9940,8 @@ function wmMount(){
   } catch(e){ PFMAP = null; return; }
   PFMAPEL = el;
   PFMAP.on("load", function(){ try { PFMAP.resize(); } catch(e){} wmFill(); });
+  PFMAP.on("click", function(e){ wmTap(e.point); });
+  WMLY.forEach(function(l){ PFMAP.on("mouseenter", l, function(){ PFMAP.getCanvas().style.cursor = "pointer"; }); PFMAP.on("mouseleave", l, function(){ PFMAP.getCanvas().style.cursor = ""; }); });
   setTimeout(function(){ if(PFMAP) try { PFMAP.resize(); } catch(e){} }, 60);
 }
 function wmFill(){
@@ -9949,6 +9951,32 @@ function wmFill(){
     m.addSource(x[0], {type:"geojson", data:wmGeo(x[1])});
     m.addLayer({id:x[0], type:"circle", source:x[0], paint:{"circle-radius":x[3], "circle-color":x[2], "circle-opacity":x[4] || .9, "circle-stroke-color":"#fff", "circle-stroke-width":x[0]==="wmv" ? 0 : 1.5}});
   });
+}
+/* Punkt der Weltkarte antippen: kleines Pop-up am Punkt mit den Reisen dort; „Reise öffnen“ → Planungskarte, dorthin gezoomt */
+var WMLY = ["wmv", "wmc", "wmp", "wmz"];
+function wmTap(pt){
+  var m = PFMAP; if(!m) return; var fs = [];
+  try { fs = m.queryRenderedFeatures([[pt.x - 14, pt.y - 14], [pt.x + 14, pt.y + 14]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}); } catch(e){ fs = []; }
+  var seen = {}, rows = [], dd = function(f){ var q = m.project(f.geometry.coordinates); return Math.hypot(q.x - pt.x, q.y - pt.y); };
+  fs.sort(function(a, b){ return dd(a) - dd(b); }); // je Reise der Punkt, der dem Finger am nächsten ist
+  fs.forEach(function(f){ var tid = f.properties && f.properties.tid, t = tid && S.trips[tid]; if(!t || seen[tid]) return; seen[tid] = 1;
+    var c = f.geometry.coordinates; rows.push({tid:tid, t:t, lo:c[0], la:c[1], ly:f.layer.id}); });
+  if(!rows.length){ closeJpMore(); return; }
+  rows = rows.slice(0, 5);
+  var r = m.getContainer().getBoundingClientRect(), a = $("wmAnc");
+  if(!a){ a = document.createElement("i"); a.id = "wmAnc"; a.setAttribute("aria-hidden", "true"); a.style.cssText = "position:fixed;width:2px;height:2px;pointer-events:none;"; document.body.appendChild(a); }
+  a.style.left = Math.round(r.left + pt.x - 1)+"px"; a.style.top = Math.round(r.top + pt.y - 1)+"px";
+  var GO = "<span class=\"ai\">"+MAPGO+"</span>";
+  var h = rows.map(function(x){ var t = x.t, sub = t.ziel ? "Ziel" : [TSTAT[tripStatus(t)], t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : ""].filter(Boolean).join(" · ");
+    return "<button type=\"button\" role=\"menuitem\" data-act=\"wmopen\" data-trip=\""+esc(x.tid)+"\" data-la=\""+x.la+"\" data-lo=\""+x.lo+"\" data-z=\""+(x.ly==="wmv" ? 15 : 12)+"\" aria-label=\""+esc((t.ziel ? "Ziel" : "Reise")+" öffnen: "+(t.name||""))+"\">"+GO+"<span class=\"cm-t\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc(sub)+"</small></span></button>"; }).join("");
+  jpPopover("", a, h, "wmpt");
+}
+function wmOpen(tid, la, lo, z){
+  var t = S.trips[tid]; if(!t) return; closeJpMore(); closeProfile(); closeSettings();
+  if(t.ziel){ zsSet(tid); closeMenus(); renderAll(); }
+  else { zsSet(""); if(tid!==S.cur){ grpSel = ""; S.cur = tid; save(); activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); } closeMenus(); sel = null; tdraft = null; renderAll(); }
+  if(map && isFinite(la) && isFinite(lo)){ var ins = insets(); // Punkt in die Mitte der freien Kartenfläche (nicht unter Blatt/Kopf)
+    try { map.stop(); map.flyTo({center:[lo, la], zoom:z || 12, offset:[Math.round((ins.left - ins.right)/2), Math.round((ins.top - ins.bottom)/2)], duration:reduceMotion ? 0 : 900, essential:true}); } catch(e){ try { map.jumpTo({center:[lo, la], zoom:z || 12}); } catch(x){} } }
 }
 // Profil: nach Reise-Status filtern (Mehrfachauswahl, leer = alle)
 var pfStat = {}, PFSTCNT = {}, PFSTK = ["now","plan","opt","done"];
@@ -18983,6 +19011,7 @@ document.addEventListener("click", function(e){
     case "navfollow": if(NAV){ NAV.follow = true; navRender(); navFollow(true); } break;
     case "navdone": if(NAV && NAV.tgt.id && P(NAV.tgt.id)){ var ndid = NAV.tgt.id; T().done[ndid] = true; doneMove(ndid); save(); renderSheet(); scheduleOverlay(); toast("„"+P(ndid).n+"“ abgehakt", false); } navEnd(true); break;
     case "cbrefresh": cbLoad(true); break;
+    case "wmopen": wmOpen(t.getAttribute("data-trip"), +t.getAttribute("data-la"), +t.getAttribute("data-lo"), +t.getAttribute("data-z")); break;
     case "pfmore": openPfMore(t.getAttribute("data-trip"), t); break;
     case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || isViewerOf(pft.id)) break;
       var pfDone = tripStatus(pft)==="done"; delete pft.fin; delete pft.reo;

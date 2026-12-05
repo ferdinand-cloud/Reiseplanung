@@ -5103,6 +5103,40 @@ await test("Profil: Weltkarte mit besuchten Orten und Städten", async () => {
   ok(await rp(`PFMAP===null`), "Karte bleibt nach Tabwechsel im Speicher");
 });
 
+await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen zoomt die Planungskarte dorthin", async () => {
+  await seed();
+  // zweite Reise (Lissabon, vergangen) und eine gelöschte (Tokio, unter „Gelöschte Reisen“)
+  await rp(`var a = newTripObj({id:"t_lis", name:"Lissabon", start:"2025-05-01", end:"2025-05-05", orte:[{id:"o1", n:"Lissabon", la:38.7223, lo:-9.1393, from:"2025-05-01", to:"2025-05-05"}]});
+    a.places.q1 = {id:"q1", n:"Belém", c:"sight", la:38.6916, lo:-9.2160, list:"l_main", note:""}; a.done = {q1:1}; S.trips.t_lis = a;
+    var d = newTripObj({id:"t_tok", name:"Tokio", start:"2025-03-01", end:"2025-03-05", orte:[{id:"o1", n:"Tokio", la:35.6762, lo:139.6503, from:"2025-03-01", to:"2025-03-05"}]});
+    d.places.q1 = {id:"q1", n:"Shibuya", c:"sight", la:35.6595, lo:139.7005, list:"l_main", note:""}; d.done = {q1:1}; d.arch = Date.now(); S.trips.t_tok = d; renderAll(); true`);
+  ok(await rp(`var D = wmData(), all = D.vis.concat(D.cities, D.plan, D.zs); !all.some(function(p){ return p.tid==="t_tok"; }) && all.some(function(p){ return p.tid==="t_lis"; }) && D.cities.length===2 && D.vis.length===3`),
+    "Gelöschte Reise noch auf der Weltkarte/in den Zahlen: "+await rp(`JSON.stringify(wmData())`));
+  await rp(`openProfile(); profTab = "welt"; renderProfile(); true`);
+  await page.waitForFunction(() => window.__rp(`!!PFMAP && PFMAP.isStyleLoaded() && !!PFMAP.getLayer("wmc")`), null, {timeout:8000}).catch(() => {});
+  const st = await page.locator("#profView .wm-stats").innerText();
+  ok(/2\s*Städte/.test(st) && /3\s*Orte/.test(st), "Zahlen zählen die gelöschte Reise mit: "+st.replace(/\s+/g, " "));
+  // Lissabon (Stadtpunkt) antippen: echte Ebene, wenn die Karte geladen ist; sonst direkt über wmTap
+  await rp(`PFMAP.jumpTo({center:[-9.1393, 38.7223], zoom:5}); true`); await page.waitForTimeout(400);
+  const pt = await rp(`var r = PFMAP.getContainer().getBoundingClientRect(), q = PFMAP.project([-9.1393, 38.7223]); [r.left + q.x, r.top + q.y]`);
+  const real = await rp(`!!PFMAP.getLayer("wmc") && PFMAP.queryRenderedFeatures({layers:["wmc"]}).length > 0`);
+  if(real) await page.mouse.click(pt[0], pt[1]);
+  else await rp(`(function(){ var q = PFMAP.project([-9.1393, 38.7223]); var x = {la:38.7223, lo:-9.1393}; jpPopover("", document.body, "<button type=\\"button\\" data-act=\\"wmopen\\" data-trip=\\"t_lis\\" data-la=\\"38.7223\\" data-lo=\\"-9.1393\\" data-z=\\"12\\"><span class=\\"cm-t\\"><b>Lissabon</b></span></button>", "wmpt"); return true; })()`);
+  await page.waitForTimeout(300);
+  ok(await visible("#jpMenu[data-kind=wmpt]"), "Kein Pop-up am Punkt");
+  const mt = await page.locator("#jpMenu").innerText();
+  ok(mt.includes("Lissabon") && !mt.includes("Tokio"), "Pop-up zeigt falsche Reise: "+mt);
+  if(real){ const mb = await page.locator("#jpMenu").boundingBox(); ok(Math.abs(mb.y - pt[1]) < 80 || Math.abs(mb.y + mb.height - pt[1]) < 80, "Pop-up sitzt nicht am Punkt"); }
+  await shot("weltkarte-punkt-popup");
+  await click("#jpMenu [data-act=wmopen]");
+  ok(await rp(`!profOpen && S.cur==="t_lis"`), "Reise nicht geöffnet bzw. Profil noch offen");
+  await page.waitForFunction(() => window.__rp(`!map.isMoving() && map.getZoom() > 10`), null, {timeout:5000}).catch(() => {});
+  // Lissabon liegt in der freien Kartenfläche (zwischen Kopf und Blatt), nicht darunter
+  const fr = await rp(`var q = map.project([-9.1393, 38.7223]), ins = insets(); [q.x, q.y, ins.top, H - ins.bottom, map.getZoom()]`);
+  ok(fr[4] > 10 && fr[1] > fr[2] && fr[1] < fr[3] && fr[0] > 20 && fr[0] < 370, "Planungskarte nicht dorthin gezoomt bzw. Punkt verdeckt: "+JSON.stringify(fr));
+  await shot("weltkarte-reise-geoeffnet");
+});
+
 await test("Öffentlich: Ort für alle freigeben, in pub speichern, in Entdecken zeigen und melden", async () => {
   await seed();
   await rp(`window.__log = []; var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); },
