@@ -5,6 +5,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-05 · Gelöschte Reisen erscheinen weiter auf der Profil-Weltkarte
+
+**Meldung (Ferdinand, Screenshot Profil › Karte):** Gelöschte Reisen (z. B. Lissabon, Tokio unter „Gelöschte Reisen“) werden auf der Karte noch angezeigt.
+
+**Ursache (Code geprüft):** Löschen setzt nur `t.arch` (Papierkorb, wiederherstellbar); alle Listen filtern über `liveIds()` (`!t.arch`). Die Weltkarte (`wmData()`) lief dagegen direkt über alle `S.trips` und prüfte `t.arch` nur bei Zielen, nicht bei Reisen. Dadurch kamen besuchte Orte, Städte und geplante Orte gelöschter Reisen auf die Karte und in die Zähler (Länder/Städte/Orte). Die Beispielreise (`starter && seed`) wurde dort ebenfalls nicht ausgefiltert.
+
+**Lösung (v527):** `wmData()` überspringt gelöschte Reisen und die Beispielreise wie `liveIds()`. Zusätzlich (Wunsch im selben Auftrag): Punkte sind anklickbar, Pop-up am Punkt mit der/den Reisen dort; „Reise öffnen“ öffnet die Planungskarte und fliegt dorthin.
+
+**Commit/Version:** 4fe6926 · SW v527 · **Test:** „Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen …“ (schlägt mit altem Stand fehl: Zahlen zählen Tokio mit).
+
+---
+
 ## 2026-11-06 · Konto ohne Benutzernamen: falscher Name statt Mailadresse; Registrierung ohne Benutzernamen möglich
 
 **Meldung:** Ferdinand (Screenshot Mitteilungen 14:53): „@Ferdinand ist „New York“ beigetreten (als Beobachter)“ – das Konto hatte keinen Benutzernamen, erwartet war die Mailadresse. Außerdem: Benutzername soll schon bei der Registrierung Pflicht sein.
