@@ -1,0 +1,24 @@
+# Entwurf „Orte wie Apple Karten“: Screenshots vorher (main) / nachher (dieser Zweig) mit echter Karte. Nur auf dem Entwurfszweig.
+name: POI-Entwurf
+on:
+  push:
+    branches: [claude/project-thread-cyo741]
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Screenshots
+        run: |
+          git worktree add ../vorher origin/main
+          cd tests && npm ci && cd ..
+          cp tools/poi-entwurf/shots.mjs tests/poi-shots.mjs
+          CHROME=$(command -v google-chrome) node tests/poi-shots.mjs ../vorher shots vorher
+          CHROME=$(command -v google-chrome) node tests/poi-shots.mjs . shots nachher
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: poi-shots, path: shots, if-no-files-found: ignore }
