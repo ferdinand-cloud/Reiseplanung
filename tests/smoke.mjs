@@ -3255,10 +3255,14 @@ await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der 
   await seed();
   globalThis.PHOTONREQ = [];
   await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:13}); lsSet("rp-sr-rad", "10000"); srch.rad = 10000; srch.loc = {k:"map"}; lsSet("rp-sr-src", ""); srch.src = ""; openSearch();`); await page.waitForTimeout(150);
-  ok(await page.locator("#srSrc [data-act=srsrc]").count()===3, "Auswahl Alle/Meine Reise/Neu entdecken fehlt");
-  ok((await page.locator("#srSrc").innerText()).replace(/\s+/g," ").includes("Alle Meine Reise Neu entdecken"), "Beschriftung falsch: "+await page.locator("#srSrc").innerText());
+  // kompakt: Kapsel in der Zeile mit Ort und Umkreis, keine eigene Zeile
+  ok((await page.locator("#srSrc").innerText()).includes("Alle"), "Kapsel „Alle“ fehlt");
+  ok(await page.evaluate(() => { const a = document.getElementById("srSrc").getBoundingClientRect(), b = document.querySelector("#srLoc [data-act=srradpick]").getBoundingClientRect(); return Math.abs(a.top - b.top) < 4 && a.height < 40; }), "„Suchen in“ steht nicht kompakt neben Ort/Umkreis");
+  await click("#srSrc");
+  ok(await page.locator("#jpMenu [data-act=srsrc]").count()===3 && (await page.locator("#jpMenu").innerText()).replace(/\s+/g," ").includes("Neu entdecken"), "Auswahl Alle/Meine Reise/Neu entdecken fehlt");
   // Meine Reise: nur Plan & Wunschliste, keine Websuche
-  await click("#srSrc [data-act=srsrc][data-v=mine]");
+  await click("#jpMenu [data-act=srsrc][data-v=mine]");
+  ok(await page.locator("#srLoc [data-act=srradpick]").count()===0 && (await page.locator("#srSrc").innerText()).includes("Meine Reise"), "Bei „Meine Reise“ noch Ort/Umkreis oder falsche Beschriftung");
   ok((await page.locator("#srchRes").innerText()).includes("nur deinen Plan und die Wunschliste"), "Hinweis für Meine Reise fehlt");
   await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(700);
   let res = await page.locator("#srchRes").innerText();
