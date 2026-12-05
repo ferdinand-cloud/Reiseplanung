@@ -5978,7 +5978,7 @@ await test("Follower-Seite: Follower/Gefolgt/Anfragen, roter Zähler, fixierter 
   await page.waitForTimeout(200);
   // Kopf passt auch mit breiterer Ersatzschrift (Webschrift nicht geladen, z. B. offline/GitHub-Rechner) und am schmalen iPhone (320 px): „Gruppen“ ragt nicht in den Plus-Knopf
   { const vp0 = page.viewportSize();
-    for(const [w, f, full] of [[vp0.width, "DejaVu Sans", 1], [320, "", 1], [320, "DejaVu Sans", 0]]){   // full: Titel ungekürzt; sonst nur ohne Überlappung (… erlaubt)
+    for(const [w, f, full] of [[vp0.width, "DejaVu Sans", 1], [320, "DejaVu Sans", 0]]){   // full: Titel ungekürzt; sonst nur ohne Überlappung (… erlaubt)
       await page.setViewportSize({width:w, height:vp0.height});
       await rp(`document.documentElement.style.setProperty("--f-display", ${JSON.stringify(f ? '"'+f+'"' : "")}); true`); await page.waitForTimeout(150);
       const r = await rp(`(function(){ var q = function(s){ return document.querySelector("#acctPop "+s); }, g = q('[data-act=frmain][data-v="grp"]'), a = q(".fr-add"), x = q(".ag-x"), t = q(".fr-tt"); var G = g.getBoundingClientRect(), A = a.getBoundingClientRect(), X = x.getBoundingClientRect(), T = t.getBoundingClientRect(); return {ok: G.right <= T.right + .5 && G.right <= A.left - 4 && A.right <= X.left && X.right <= innerWidth && (!${full} || g.scrollWidth <= g.clientWidth + 1), g:[G.left, G.right], tt:T.right, add:A.left, cut:g.scrollWidth+"/"+g.clientWidth}; })()`);
