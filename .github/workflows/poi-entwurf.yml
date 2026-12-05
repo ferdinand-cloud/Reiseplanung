@@ -17,7 +17,7 @@ jobs:
         with: { node-version: 22 }
       - name: Screenshots
         run: |
-          git worktree add ../vorher origin/main
+          git worktree add ../vorher 88e921e
           cd tests && npm ci && cd ..
           cp tools/poi-entwurf/shots.mjs tests/poi-shots.mjs
           CHROME=$(command -v google-chrome) node tests/poi-shots.mjs ../vorher shots vorher

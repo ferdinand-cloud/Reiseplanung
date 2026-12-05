@@ -15439,56 +15439,49 @@ function addFerryLayers(){
       paint:{"text-color":FERRYC, "text-halo-color":isDark()?"#111a22":"#ffffff", "text-halo-width":1.4}});
   } catch(e){}
 }
-/* Orte der Grundkarte wie Apple Karten: gedämpfter Kreis mit Kategorie-Symbol, gestaffelt nach Wichtigkeit (OpenMapTiles „rank“ = Rang im
-   Beschriftungsraster, 1 = wichtigster) und Zoom, Kollisionsprüfung statt Überdecken, Name in Kategoriefarbe erst ab hohem Zoom.
-   Bilder bei Bedarf (styleimagemissing): pi|Gruppe|d|g = nur Symbol · pn|Gruppe|d|g|Name = Symbol + Name rechts (d = dunkel, g = grau/außerhalb Viertel) */
-var POIR = 9.5, POIMIN = 14;
-var POIFAM = {sight:1, kultur:1, park:1};
+/* Orte der Grundkarte wie Apple Karten: gedämpfter Kreis mit Kategorie-Symbol, Kollisionsprüfung statt Überdecken (Abstand je Zoom),
+   weit draußen nur Sehenswertes/Museen/Parks, Name in Kategoriefarbe erst ab Zoom 16.
+   Speicher (iPhone): nur ein Bild je Gruppe und Farbschema (pi|Gruppe|d/l|g, beim Anlegen gezeichnet) – Namen als Kartentext (Glyphen), NIE ein Bild je Ort
+   (v524 zeichnete je Name ein Bild → Tausende Bilder beim Hineinzoomen, Absturz). */
+var POIR = 9.5, POIMIN = 14, POIFAM = {sight:1, kultur:1, park:1};
 function poiGrp(){ // Ausdruck: Kartenklasse → Gruppe
   var m = ["match", ["get","class"]]; POIGROUPS.forEach(function(g){ if(g[0]!=="food") m.push(g[3], g[0]); }); m.push("sight");
   return ["case", ["in", ["coalesce",["get","subclass"],""], ["literal", FOODSUB]], "food", m];
 }
 var POIRK = ["coalesce", ["to-number", ["get","rank"]], 99];
-function poiZoomF(base){ // weit draußen nur Sehenswertes/Museen/Parks, ab z14 alle – wie viele es sind, regelt die Kollisionsprüfung (Abstand je Zoom)
+function poiZoomF(base){ // weit draußen nur Sehenswertes/Museen/Parks (ohne Kirchen), ab z14 alle – wie viele, regelt die Kollisionsprüfung
   return zStep(base, [[13, ["all", ["in", poiGrp(), ["literal", Object.keys(POIFAM)]], ["!=", ["get","subclass"], "place_of_worship"]]], [POIMIN, null]]);
 }
-function poiImgX(grey){ var d = isDark() ? "d" : "l", g = grey ? "g" : "";
-  var ic = ["concat", "pi|", poiGrp(), "|"+d+"|"+g], nm = ["concat", "pn|", poiGrp(), "|"+d+"|"+g+"|", ["coalesce",["get","name:latin"],["get","name"],""]];
-  return ["step", ["zoom"], ic, 16, nm]; } // Layout-Zoom zählt je ganze Stufe → Namen ab z16
 function poiCol(grp){ var g = POIGROUPS.filter(function(x){ return x[0]===grp; })[0]; return g ? g[2] : "#8a949e"; }
 function poiImg(id){
-  if(!/^p[in]\|/.test(id)) return false;
-  var p = id.split("|"), grp = p[1], dark = p[2]==="d", grey = p[3]==="g", name = p[0]==="pn" ? p.slice(4).join("|") : "";
-  var col = grey ? (dark ? "#55626e" : "#aab3bb") : poiCol(grp), R = POIR, F = "600 11.5px -apple-system, BlinkMacSystemFont, system-ui, sans-serif";
-  var cv = document.createElement("canvas").getContext("2d"); cv.font = F;
-  var words = name.split(" ").filter(Boolean), lines = [""], maxW = 118;
-  words.forEach(function(w){ var t = lines[lines.length-1] ? lines[lines.length-1]+" "+w : w; if(cv.measureText(t).width > maxW && lines[lines.length-1]) lines.push(w); else lines[lines.length-1] = t; });
-  lines = lines.filter(Boolean); if(lines.length > 2){ lines = lines.slice(0, 2); lines[1] += "…"; }
-  var LH = 13.5, tw = Math.max.apply(null, [0].concat(lines.map(function(l){ return cv.measureText(l).width; })));
-  var W = Math.ceil(2*R + 3 + (lines.length ? tw + 7 : 0)), H = Math.ceil(Math.max(2*R + 4, lines.length*LH + 3));
-  mkImg(id, W, H, function(g, cx, cy){ var x = R + 1.5;
+  if(!/^pi\|/.test(id)) return false;
+  var p = id.split("|"), grp = p[1], dark = p[2]==="d", grey = p[3]==="g", col = grey ? (dark ? "#55626e" : "#aab3bb") : poiCol(grp), R = POIR;
+  mkImg(id, 2*R + 4, 2*R + 5, function(g, x, cy){ cy -= .5;
     g.save(); g.globalAlpha = .28; g.beginPath(); g.arc(x, cy + .9, R + .6, 0, 7); g.fillStyle = "#06090d"; g.fill(); g.restore();
     g.beginPath(); g.arc(x, cy, R + .9, 0, 7); g.fillStyle = dark ? "rgba(20,28,36,.9)" : "#fff"; g.fill();
     g.beginPath(); g.arc(x, cy, R, 0, 7); g.fillStyle = mkCol(col); g.fill();
-    mkIcon(g, grp==="food" ? "shop" : grp, x, cy, R*1.12, "#fff");
-    if(!lines.length) return;
-    g.font = F; g.textBaseline = "middle"; g.lineJoin = "round"; var tc = grey ? (dark ? "#7d8994" : "#8d969e") : mkCol(col);
-    lines.forEach(function(l, i){ var y = cy + (i - (lines.length - 1)/2)*LH, tx = 2*R + 6;
-      g.lineWidth = 3; g.strokeStyle = dark ? "rgba(17,26,34,.9)" : "rgba(255,255,255,.95)"; g.strokeText(l, tx, y);
-      g.fillStyle = tc; if(dark){ g.fillText(l, tx, y); g.globalAlpha = .35; g.fillStyle = "#fff"; } g.fillText(l, tx, y); g.globalAlpha = 1; });
-  });
+    mkIcon(g, grp==="food" ? "shop" : grp, x, cy, R*1.12, "#fff"); });
   return true;
 }
+function poiTxt(){ // Name als Kartentext (Glyphen der Grundkarte) erst ab Zoom 16, optional: hat er keinen Platz, bleibt das Symbol
+  return {"text-field":["step", ["zoom"], "", 16, ["coalesce",["get","name:latin"],["get","name"],""]], "text-font":["Noto Sans Bold"], "text-size":11,
+    "text-anchor":"left", "text-offset":[1.05, 0], "text-justify":"left", "text-max-width":9, "text-optional":true, "text-padding":2}; }
 function addPoiLayers(){
   var srcs = map.getStyle().sources, src = null;
   Object.keys(srcs).forEach(function(k){ if(!src && srcs[k].type==="vector") src = k; });
   if(!src) return;
-  var lay = function(grey){ return {visibility: poiOn ? "visible" : "none", "icon-image":poiImgX(grey), "icon-anchor":"left", "icon-offset":[-(POIR + 1.5), 0],
+  var d = isDark() ? "d" : "l", gl = !!map.getStyle().glyphs;
+  POIGROUPS.forEach(function(g){ poiImg("pi|"+g[0]+"|"+d+"|"); poiImg("pi|"+g[0]+"|"+d+"|g"); }); // alle Bilder vorab (≤ 16 Stück)
+  var tcol = ["match", poiGrp()]; POIGROUPS.forEach(function(g){ tcol.push(g[0], g[2]); }); tcol.push("#8a949e");
+  var lay = function(grey){ var o = {visibility: poiOn ? "visible" : "none", "icon-image":["concat", "pi|", poiGrp(), "|"+d+"|"+(grey ? "g" : "")],
     "icon-size":["interpolate", ["linear"], ["zoom"], 13, .82, 15, .92, 16, 1], "icon-allow-overlap":false, "icon-padding":["step", ["zoom"], 26, 14, 20, 15, 12, 16, 4],
     "symbol-sort-key":["+", POIRK, ["case", ["==", ["get","subclass"], "place_of_worship"], 300, ["in", poiGrp(), ["literal", Object.keys(POIFAM)]], 0, 20]],
-    "icon-rotation-alignment":"viewport", "icon-pitch-alignment":"viewport"}; };
-  map.addLayer({id:"poi-dot-g", type:"symbol", source:src, "source-layer":"poi", minzoom:13, filter:poiZoomF(poiFilter(true)), layout:lay(true)});
-  map.addLayer({id:"poi-dot", type:"symbol", source:src, "source-layer":"poi", minzoom:13, filter:poiZoomF(poiFilter()), layout:lay(false)});
+    "icon-rotation-alignment":"viewport", "icon-pitch-alignment":"viewport"};
+    if(gl) Object.assign(o, poiTxt());
+    return o; };
+  var paint = function(grey){ return {"text-color": grey ? (isDark() ? "#7d8994" : "#8d969e") : tcol, "text-halo-color": isDark() ? "rgba(17,26,34,.9)" : "rgba(255,255,255,.95)", "text-halo-width":1.4}; };
+  map.addLayer({id:"poi-dot-g", type:"symbol", source:src, "source-layer":"poi", minzoom:13, filter:poiZoomF(poiFilter(true)), layout:lay(true), paint:gl ? paint(true) : {}});
+  map.addLayer({id:"poi-dot", type:"symbol", source:src, "source-layer":"poi", minzoom:13, filter:poiZoomF(poiFilter()), layout:lay(false), paint:gl ? paint(false) : {}});
 }
 function applyPoi(){
   $("lPoi").checked = poiOn; renderPoiCats(); renderWishCats();
