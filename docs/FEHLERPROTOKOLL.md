@@ -5,6 +5,25 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-05 · Pop-up am Punkt der Profil-Weltkarte unaufgeräumt (v528)
+
+**Meldung (Ferdinand, Screenshot Ziel „Lissabon“ im Vollbild, dunkel):** Nicht gut gelöst: Knöpfe weit auseinander, keine erkennbare Logik. Wie kann so etwas passieren?
+
+**Ursache:** Mein Fehler bei Bau und Prüfung (v527/v528):
+1. Gebaut aus dem vorhandenen Listen-Menü (`.addmenu`, min. 230 px breit, Zeilen mit Symbolkasten links). Die Aktionen kamen als zusätzliche Zeile darunter mit festen 38-px-Knöpfen und 52 px Einzug links. Sie füllten die Breite nicht aus, sondern klebten links unter dem Text. Bei einem Ziel blieb ein einzelner Knopf übrig, und rechts war viel leerer Platz.
+2. Das Kartensymbol links sah wie ein eigener Knopf aus, war aber nur Deko der ganzen Zeile. „Öffnen“ und die übrigen Aktionen hatten verschiedene Formen, deshalb war keine Ordnung erkennbar. Die Symbole hatten kein Wort, also blieb unklar, was sie tun.
+3. Geprüft habe ich nur einen Screenshot: hell, eine abgeschlossene Reise, vier Elemente. Ziel und dunkle Darstellung habe ich nicht angesehen. Der Test prüfte nur, ob es die Knöpfe gibt, nicht wie sie angeordnet sind.
+
+**Zur Frage „Lissabon“:** Im Screenshot steht „Lissabon · Ziel“ (lila = gemerkt). Das ist ein Ziel aus Profil › Ziele, nicht die gelöschte Reise. Gelöschte Reisen und archivierte Ziele filtert `wmData()` seit v527 heraus. Ein Ziel bleibt bestehen, wenn eine Reise gelöscht wird.
+
+**Lösung (v529):** Pop-up neu als kleine Karte, 272 px breit. Oben stehen Titelbild bzw. Ziel-Symbol in Reisefarbe, Name und „Status · Datum“ (beim Ziel „Ziel · n gemerkt“), nur zur Info. Darunter folgt eine gleichmäßige Reihe gleich breiter Knöpfe über die ganze Breite, je Symbol + kurzes Wort: **Öffnen** (zuerst, blau hervorgehoben) · Teilen · Personen · Tagebuch. Beim Ziel gibt es Öffnen · Teilen. Teilen erscheint nur, wenn es teilbare Orte gibt. Jede Aktion gibt es genau einmal, es gibt keinen doppelten Öffnen-Weg mehr über die Kopfzeile.
+
+**Test:** Der Weltkarten-Test misst jetzt die Anordnung: Breite ≤ 280 px, alle Knöpfe gleich breit, in einer Zeile, Abstand ≤ 8 px, Reihe füllt die ganze Breite. Das gilt für Reise (4 Knöpfe) und Ziel (2 Knöpfe). Screenshots hell und dunkel liegen in /weltkarte-popup/.
+
+**Commit/Version:** COMMIT · SW v529
+
+---
+
 ## 2026-12-05 · Gelöschte Reisen erscheinen weiter auf der Profil-Weltkarte
 
 **Meldung (Ferdinand, Screenshot Profil › Karte):** Gelöschte Reisen (z. B. Lissabon, Tokio unter „Gelöschte Reisen“) werden auf der Karte noch angezeigt.

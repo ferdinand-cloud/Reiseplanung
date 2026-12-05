@@ -5129,6 +5129,11 @@ await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up 
   if(real){ const mb = await page.locator("#jpMenu").boundingBox(); ok(Math.abs(mb.y - pt[1]) < 80 || Math.abs(mb.y + mb.height - pt[1]) < 80, "Pop-up sitzt nicht am Punkt"); }
   await shot("weltkarte-punkt-popup");
   ok(await page.locator("#jpMenu [data-act=wmshare]").count()===1 && await page.locator("#jpMenu [data-act=wmmates]").count()===1 && await page.locator("#jpMenu [data-act=wmjour]").count()===1, "Symbol-Knöpfe Teilen/Mitreisende/Tagebuch fehlen");
+  // Gestaltung: kompakt, Aktionen als gleichmäßige Reihe über die ganze Breite (gleich breit, gleiche Abstände, eine Zeile)
+  const lay = await rp(`var m = $("jpMenu"), r = m.getBoundingClientRect(), bs = [].slice.call(m.querySelectorAll(".wmc-a button")).map(function(b){ return b.getBoundingClientRect(); }), row = m.querySelector(".wmc-a").getBoundingClientRect();
+    ({w:r.width, n:bs.length, ws:bs.map(function(b){ return Math.round(b.width); }), tops:bs.map(function(b){ return Math.round(b.top); }), gaps:bs.slice(1).map(function(b, i){ return Math.round(b.left - bs[i].right); }), fill:Math.round(bs[bs.length-1].right - bs[0].left - row.width)})`);
+  ok(lay.w <= 280 && lay.n===4 && Math.max(...lay.ws) - Math.min(...lay.ws) <= 1 && new Set(lay.tops).size===1 && Math.max(...lay.gaps) <= 8 && Math.abs(lay.fill) <= 1, "Aktionsreihe ungleichmäßig: "+JSON.stringify(lay));
+  if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(150); await shot("weltkarte-punkt-popup-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
   await click("#jpMenu [data-act=wmopen]");
   ok(await rp(`!profOpen && S.cur==="t_lis"`), "Reise nicht geöffnet bzw. Profil noch offen");
   await page.waitForFunction(() => window.__rp(`!map.isMoving() && map.getZoom() > 10`), null, {timeout:5000}).catch(() => {});
@@ -5143,6 +5148,17 @@ await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up 
   await page.waitForFunction(() => window.__rp(`!!window.__sh`), null, {timeout:3000}).catch(() => {});
   const sh = await rp(`window.__sh && window.__sh.text`);
   ok(sh && sh.includes("Lissabon") && /1 Ort\b/.test(sh), "Teilen enthält falsche Orte: "+sh);
+  // Ziel: nur Öffnen + Teilen, ebenfalls über die volle Breite
+  await rp(`var zid = zielNew("Porto", {id:"o1", n:"Porto", la:41.1579, lo:-8.6291}); S.trips[zid].places.zp1 = {id:"zp1", n:"Livraria Lello", c:"sight", la:41.1469, lo:-8.6149}; window.__zid = zid; openProfile(); profTab = "welt"; renderProfile(); true`);
+  await page.waitForFunction(() => window.__rp(`!!PFMAP && PFMAP.isStyleLoaded() && !!PFMAP.getLayer("wmz")`), null, {timeout:8000}).catch(() => {});
+  await rp(`PFMAP.jumpTo({center:[-8.6291, 41.1579], zoom:5}); true`); await page.waitForTimeout(500);
+  if(await rp(`PFMAP.queryRenderedFeatures({layers:["wmz"]}).length > 0`)){
+    await rp(`var q = PFMAP.project([-8.6291, 41.1579]); wmTap(q); true`); await page.waitForTimeout(250);
+    const zl = await rp(`var bs = [].slice.call(document.querySelectorAll("#jpMenu .wmc-a button")).map(function(b){ return b.getBoundingClientRect(); }), row = document.querySelector("#jpMenu .wmc-a").getBoundingClientRect(); [bs.length, Math.round(bs[bs.length-1].right - bs[0].left - row.width), document.querySelector("#jpMenu").innerText]`);
+    ok(zl[0]===2 && Math.abs(zl[1]) <= 1 && zl[2].includes("Porto"), "Ziel-Pop-up falsch: "+JSON.stringify(zl));
+    await shot("weltkarte-ziel-popup");
+    await rp(`closeJpMore(); true`);
+  }
   // Tagebuch & Fotos: öffnet „Alle Tage“ der Reise
   await rp(`openProfile(); profTab = "welt"; renderProfile(); S.cur = "t_test"; true`);
   await rp(`wmJour("t_lis"); true`); await page.waitForTimeout(300);
