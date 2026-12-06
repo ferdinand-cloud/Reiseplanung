@@ -5416,6 +5416,34 @@ await test("Mitverfolgen per Link: Besitzer schaltet Link ein, Empfänger fragt 
   await rp(`if(VL.unsub){ VL.unsub(); VL.unsub = null; } VL.req = []; shClose(); fbDb = null; true`);
 });
 
+await test("PDF-Export: Auswahl A5/A4, Fotos wenige/viele, private Inhalte nur auf Wunsch; Druckseite mit Titel, Übersicht, Tagen, Lieblingsorten", async () => {
+  await seed();
+  await rp(`var t = T(); t.rating = {p4:1, p5:2}; t.notes = {p4:"Früh hingehen", p5:"Geheime Notiz"}; t.privN = {p5:1}; t.privPh = {ph_c:1}; t.journal = t.journal || {}; t.journal[dayOf("p4")] = {text:"Über die Brücke.", hl:"Brooklyn Bridge"}; window.__pdfNoPrint = true; renderAll(); openTripRecap(); true`);
+  await page.waitForTimeout(400);
+  ok(await page.locator("#trc [data-trc=pdf]").count()===1, "PDF-Knopf im Rückblick fehlt");
+  await click("#trc [data-trc=pdf]"); await page.waitForTimeout(200);
+  ok(await visible("#cfPop [data-pdf=ok]"), "Auswahl-Dialog fehlt");
+  ok(await rp(`document.querySelector("#cfPop [data-pdf=A5]").getAttribute("aria-pressed")==="true"`), "A5 ist nicht Standard");
+  await shot("pdf-auswahl");
+  await click("#cfPop [data-pdf=many]"); await click("#cfPop [data-pdf=ok]");
+  await page.waitForFunction(() => document.body.classList.contains("pdfing"), null, {timeout:6000}).catch(() => {});
+  ok(await rp(`document.body.classList.contains("pdfing") && !!document.getElementById("pdfp")`), "Druckseite nicht erstellt");
+  const r = await rp(`var e = document.getElementById("pdfp"); ({pages:e.querySelectorAll(".pg").length, size:/size:A5/.test(e.innerHTML), txt:e.innerText, imgs:e.querySelectorAll("img[src]").length, phs:[].map.call(e.querySelectorAll("img[data-ph]"), function(i){ return i.getAttribute("data-ph"); })})`);
+  ok(r.size, "Seitenformat A5 fehlt");
+  ok(r.pages >= 4, "Zu wenige Seiten: "+r.pages);
+  ok(r.txt.includes("Testreise") && r.txt.includes("Übersicht") && r.txt.includes("Lieblingsorte") && r.txt.includes("Früh hingehen") && r.txt.includes("Über die Brücke"), "Inhalt fehlt: "+r.txt.slice(0, 200));
+  ok(!r.txt.includes("Geheime Notiz") && r.phs.indexOf("ph_c") < 0, "Private Notiz/Foto ohne Wunsch im PDF");
+  ok(r.imgs >= 2, "Fotos nicht geladen: "+r.imgs);
+  if(SHOTS){ await page.emulateMedia({media:"print"}); await page.waitForTimeout(200); await shot("pdf-druckansicht"); await page.emulateMedia({media:"screen"}); }
+  await rp(`window.dispatchEvent(new Event("afterprint")); true`); await page.waitForTimeout(100);
+  ok(await rp(`!document.body.classList.contains("pdfing") && !document.getElementById("pdfp")`), "Druckseite bleibt nach dem Drucken stehen");
+  // mit privaten Inhalten
+  await rp(`PDF.priv = true; PDF.fmt = "A4"; pdfMake(); true`);
+  await page.waitForFunction(() => document.body.classList.contains("pdfing"), null, {timeout:6000}).catch(() => {});
+  ok(await rp(`var e = document.getElementById("pdfp"); /size:A4/.test(e.innerHTML) && e.innerText.indexOf("Geheime Notiz") > -1`), "Private Inhalte auf Wunsch fehlen / A4 fehlt");
+  await rp(`window.dispatchEvent(new Event("afterprint")); PDF.priv = false; PDF.fmt = "A5"; PDF.many = false; window.__pdfNoPrint = false; true`);
+});
+
 await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen zoomt die Planungskarte dorthin", async () => {
   await seed();
   // zweite Reise (Lissabon, vergangen) und eine gelöschte (Tokio, unter „Gelöschte Reisen“)

@@ -2950,6 +2950,47 @@ body.wmfull .tabbar{display:none}
 .vl-rq{align-items:center;gap:10px}.vl-rq .ls-t{flex:1;min-width:0}
 .vl-no,.vl-ok{width:32px;height:32px;flex:0 0 32px;border-radius:50%;border:0;display:grid;place-items:center;font-size:14px;cursor:pointer;padding:0}
 .vl-no{background:var(--fill);color:var(--muted);margin-right:22px}.vl-ok{background:#0A84FF;color:#fff}
+/* PDF-Export: eigene Druckseite, beim Drucken nur sie */
+#pdfp{display:none}
+@media print{
+  body.pdfing>*:not(#pdfp){display:none !important}
+  body.pdfing{background:#fff !important;margin:0}
+  body.pdfing #pdfp{display:block;color:#111;font:10.5pt/1.45 -apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif}
+}
+#pdfp .pg{break-after:page;page-break-after:always;position:relative}
+#pdfp .pg:last-child{break-after:auto;page-break-after:auto}
+#pdfp .cv{height:calc(var(--ph) - 2px);display:flex;flex-direction:column;justify-content:flex-end;position:relative;overflow:hidden;border-radius:4mm;background:#1b2230;color:#fff;padding:10mm}
+#pdfp .cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#pdfp .cv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.7))}
+#pdfp .cv div{position:relative;z-index:1}
+#pdfp .cv h1{font-size:30pt;line-height:1;margin:0 0 3mm;letter-spacing:-.02em}
+#pdfp .cv p{margin:0;font-size:12pt;opacity:.9}
+#pdfp h2{font-size:17pt;margin:0 0 1mm;letter-spacing:-.01em}
+#pdfp .sub{color:#666;margin:0 0 4mm}
+#pdfp .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:4mm 0}
+#pdfp .nums div{border:.3mm solid #ddd;border-radius:3mm;padding:3mm;text-align:center}
+#pdfp .nums b{display:block;font-size:15pt}
+#pdfp .nums span{font-size:8.5pt;color:#666}
+#pdfp .map{border:.3mm solid #e3e3e3;border-radius:3mm;background:#f6f7f9;margin:3mm 0}
+#pdfp .map svg{display:block;width:100%;height:auto}
+#pdfp .st{display:flex;gap:3mm;padding:1.6mm 0;border-bottom:.2mm solid #eee;break-inside:avoid}
+#pdfp .st .no{width:6mm;height:6mm;border-radius:50%;color:#fff;font-size:8pt;font-weight:700;display:grid;place-items:center;flex:0 0 6mm}
+#pdfp .st b{font-size:10.5pt}
+#pdfp .st small{color:#777;font-size:8.5pt}
+#pdfp .st .rt{font-size:8pt;font-weight:700;border-radius:2mm;padding:.4mm 1.6mm;color:#fff;margin-left:1.5mm}
+#pdfp .st p{margin:.6mm 0 0;font-size:9.5pt;color:#333}
+#pdfp .jr{margin:3mm 0;padding:3mm 4mm;border-left:.8mm solid #0A84FF;background:#f5f8fc;font-style:italic;break-inside:avoid}
+#pdfp .gr{display:grid;grid-template-columns:repeat(var(--gc,2),1fr);gap:2mm;margin-top:3mm}
+#pdfp .gr img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:2mm;break-inside:avoid;display:block}
+#pdfp .fav{display:flex;align-items:center;gap:3mm;padding:2mm 0;border-bottom:.2mm solid #eee;break-inside:avoid}
+#pdfp .fav img{width:14mm;height:14mm;object-fit:cover;border-radius:2mm}
+#pdfp .ft{color:#999;font-size:8pt;margin-top:6mm}
+.pdf-opt{display:flex;flex-direction:column;gap:10px;text-align:left;margin-top:12px}
+.pdf-opt .seg2{display:flex;background:var(--fill);border-radius:9px;padding:2px}
+.pdf-opt .seg2 button{flex:1;border:0;background:none;border-radius:7px;padding:7px 0;font:600 13px var(--f-body);color:var(--ink);cursor:pointer}
+.pdf-opt .seg2 button[aria-pressed=true]{background:var(--sheet,#fff);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pdf-opt label{font-size:12px;color:var(--muted);font-weight:600}
+.pdf-opt .ck{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;font-size:14px;color:var(--ink);font-weight:500}
 .wm-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
 .wm-nums div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;background:var(--fill)}
 .wm-nums b{font:700 18px/1.1 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -5991,6 +6032,83 @@ function vlCheck(){
         .then(function(){ toast("Anfrage gesendet – du siehst die Reise, sobald "+on.replace(/^Der /, "der ")+" bestätigt", false); }, function(e){ toast("Anfrage fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }); };
     fbDb.collection("profiles").doc(v.owner).get().then(function(p){ var pv = p.exists && p.data(); ask(pv && pv.name ? atn(pv.name) : "Der Besitzer"); }, function(){ ask("Der Besitzer"); });
   }).catch(function(){ toast("Link konnte nicht geöffnet werden", false); });
+}
+/* ---------- PDF-Export: Druckseite (A5 wie ein Buch, A4 wählbar) mit Titel, Übersicht, je Tag Stationen/Tagebuch/Fotos, Lieblingsorte.
+   Gedruckt wird über den Druckdialog (iPhone: Drucken → Teilen → Als PDF sichern). Nur Besitzer und Mitreisende. ---------- */
+var PDF = {fmt:"A5", many:false, priv:false, busy:false};
+function pdfCan(){ return !!T() && !T().ziel && !isViewer(); }
+function pdfAsk(){
+  if(!pdfCan()){ toast("Nur Reisende können die Reise als PDF sichern", false); return; }
+  var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var draw = function(){ var x = tripStats(T());
+    el.innerHTML = "<div class=\"cf-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pdfT\"><b id=\"pdfT\">Reise als PDF</b><p>"+esc(T().name||"Reise")+" · "+x.days+(x.days===1 ? " Tag" : " Tage")+" · "+x.photos+(x.photos===1 ? " Foto" : " Fotos")+"</p>"+
+      "<div class=\"pdf-opt\"><label>Format</label><div class=\"seg2\"><button type=\"button\" data-pdf=\"A5\" aria-pressed=\""+(PDF.fmt==="A5")+"\">A5 wie ein Buch</button><button type=\"button\" data-pdf=\"A4\" aria-pressed=\""+(PDF.fmt==="A4")+"\">A4</button></div>"+
+      "<label>Fotos je Tag</label><div class=\"seg2\"><button type=\"button\" data-pdf=\"few\" aria-pressed=\""+!PDF.many+"\">Wenige (bis 2)</button><button type=\"button\" data-pdf=\"many\" aria-pressed=\""+PDF.many+"\">Viele (bis 6)</button></div>"+
+      "<button type=\"button\" class=\"ck\" data-pdf=\"priv\" style=\"border:0;background:none;padding:4px 0;cursor:pointer\"><em class=\"sw-mini"+(PDF.priv ? " on" : "")+"\" aria-hidden=\"true\"></em>Private Notizen und Fotos mitnehmen</button></div>"+
+      "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-pdf=\"no\">Abbrechen</button><button type=\"button\" class=\"cf-ok\" data-pdf=\"ok\">PDF erstellen</button></div></div>"; };
+  draw(); el.hidden = false;
+  el.onclick = function(e){ var b = e.target.closest("[data-pdf]"); if(!b){ if(e.target===el){ el.hidden = true; el.innerHTML = ""; el.onclick = null; } return; } var a = b.getAttribute("data-pdf");
+    if(a==="A5" || a==="A4") PDF.fmt = a; else if(a==="few") PDF.many = false; else if(a==="many") PDF.many = true; else if(a==="priv") PDF.priv = !PDF.priv;
+    else { el.hidden = true; el.innerHTML = ""; el.onclick = null; if(a==="ok") pdfMake(); return; }
+    draw(); };
+}
+/* Route als SVG (druckt scharf, braucht keine Kartenkacheln) */
+function pdfRoute(pts, W, H){
+  if(pts.length < 2) return "";
+  var la0 = Math.min.apply(null, pts.map(function(p){ return p.la; })), la1 = Math.max.apply(null, pts.map(function(p){ return p.la; })), lo0 = Math.min.apply(null, pts.map(function(p){ return p.lo; })), lo1 = Math.max.apply(null, pts.map(function(p){ return p.lo; }));
+  var kx = Math.cos((la0 + la1)/2*Math.PI/180), w = Math.max(1e-4, (lo1 - lo0)*kx), h = Math.max(1e-4, la1 - la0), sc = Math.min((W - 24)/w, (H - 24)/h);
+  var X = function(p){ return (W/2 + (p.lo - (lo0 + lo1)/2)*kx*sc).toFixed(1); }, Y = function(p){ return (H/2 - (p.la - (la0 + la1)/2)*sc).toFixed(1); };
+  var g = {}; pts.forEach(function(p){ (g[p.k] = g[p.k] || {c:p.c, p:[]}).p.push(p); });
+  var o = "<svg viewBox=\"0 0 "+W+" "+H+"\" xmlns=\"http://www.w3.org/2000/svg\">";
+  Object.keys(g).forEach(function(k){ var x = g[k]; if(x.p.length > 1) o += "<polyline points=\""+x.p.map(function(p){ return X(p)+","+Y(p); }).join(" ")+"\" fill=\"none\" stroke=\""+x.c+"\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"; });
+  pts.forEach(function(p){ o += "<circle cx=\""+X(p)+"\" cy=\""+Y(p)+"\" r=\"3.6\" fill=\""+p.c+"\" stroke=\"#fff\" stroke-width=\"1.2\"/>"; });
+  return o+"</svg>";
+}
+function pdfHTML(){
+  var t = T(), x = tripStats(t), ds = days(), mates = trcMates(S.cur), favs = trcFavs(), hero = trcHero(), priv = PDF.priv && !isRO(), n = PDF.many ? 6 : 2;
+  var okPh = function(ph, pid){ return priv || !isPrivPh(ph, pid); }, okP = function(id){ return priv || !isPrivP(id); };
+  var all = [];
+  var h = "<section class=\"pg\"><div class=\"cv\">"+(hero && okPh(hero) ? "<img data-ph=\""+hero+"\" alt=\"\">" : "")+"<div><h1>"+esc(t.name||"Reise")+"</h1><p>"+esc(trcRange(t))+"</p>"+(mates.length ? "<p>mit "+esc(mates.join(", "))+"</p>" : "")+"</div></div></section>";
+  ds.forEach(function(D){ rcStops(D.key).list.forEach(function(id){ var p = P(id); if(p && t.done[id] && hasLoc(p) && okP(id)) all.push({la:+p.la, lo:+p.lo, k:D.key, c:rcColor(D)}); }); });
+  var g = function(b, l){ return "<div><b>"+b+"</b><span>"+l+"</span></div>"; };
+  h += "<section class=\"pg\"><h2>Übersicht</h2><p class=\"sub\">"+esc(trcRange(t))+"</p>"+(all.length > 1 ? "<div class=\"map\">"+pdfRoute(all, 400, 300)+"</div>" : "")+
+    "<div class=\"nums\">"+g(x.days, x.days===1 ? "Tag" : "Tage")+g(x.places, "besuchte Orte")+g(x.km ? "≈ "+fmtN(x.km) : "–", "km unterwegs")+g(x.photos, "Fotos")+(x.flights ? g(x.flights, x.flights===1 ? "Flug" : "Flüge") : g(x.cities, x.cities===1 ? "Ziel" : "Ziele"))+g(x.favs, "Lieblingsorte")+"</div>"+
+    ((t.flights||[]).length ? "<p>"+(t.flights||[]).filter(function(f){ return f && f.a && f.b; }).map(function(f){ return "Flug "+esc(f.a.c||"")+" → "+esc(f.b.c||"")+(f.no ? " ("+esc(f.no)+")" : "")+(f.dd ? ", "+esc(shortD(f.dd)) : ""); }).join("<br>")+"</p>" : "")+"</section>";
+  ds.forEach(function(D){
+    var s = rcStops(D.key), list = s.pre ? [] : s.list.filter(okP), J = (t.journal||{})[D.key] || {}, ph = trsDayPhotos(D, n + 4).filter(function(q){ return okPh(q.ph, q.id); }).slice(0, n);
+    if(!list.length && !J.text && !ph.length) return;
+    var pts = list.map(P).filter(hasLoc).map(function(p){ return {la:+p.la, lo:+p.lo, k:D.key, c:rcColor(D)}; });
+    h += "<section class=\"pg\"><h2>Tag "+D.n+"</h2><p class=\"sub\">"+esc(D.title||"")+(D.ort && D.ort.n ? " · "+esc(D.ort.n) : "")+(J.hl ? " · ★ "+esc(J.hl) : "")+"</p>"+(pts.length > 1 ? "<div class=\"map\">"+pdfRoute(pts, 400, 180)+"</div>" : "")+
+      list.map(function(id, i){ var p = P(id), r = rateDef(rateOf(id)), nt = noteOf(id), tm = timeOf(id), showN = nt && (priv || !((t.privN||{})[rootOf(id)]));
+        return "<div class=\"st\"><span class=\"no\" style=\"background:"+rcColor(D)+"\">"+(i+1)+"</span><div><b>"+esc(p.n)+"</b>"+(r ? "<span class=\"rt\" style=\"background:"+r[2]+"\">"+esc(r[1])+"</span>" : "")+"<br><small>"+esc([tm, CATNAME[p.c]||""].filter(Boolean).join(" · "))+"</small>"+(showN ? "<p>"+esc(nt)+"</p>" : "")+"</div></div>"; }).join("")+
+      (J.text ? "<div class=\"jr\">"+esc(J.text)+"</div>" : "")+
+      (ph.length ? "<div class=\"gr\" style=\"--gc:"+(ph.length===1 ? 1 : 2)+"\">"+ph.map(function(q){ return "<img data-ph=\""+q.ph+"\" alt=\"\">"; }).join("")+"</div>" : "")+"</section>";
+  });
+  var fv = favs.filter(okP);
+  if(fv.length) h += "<section class=\"pg\"><h2>Lieblingsorte</h2><p class=\"sub\">Mit Outstanding oder Must Have bewertet</p>"+fv.map(function(id){ var p = P(id), r = rateDef(rateOf(id)), q = photosAll(id).filter(function(z){ return okPh(z, id); })[0], D = dayByKey(dayOf(id));
+    return "<div class=\"fav\">"+(q ? "<img data-ph=\""+q+"\" alt=\"\">" : "")+"<div><b>"+esc(p.n)+"</b>"+(r ? " <span style=\"color:"+r[2]+";font-weight:700;font-size:8.5pt\">"+esc(r[1])+"</span>" : "")+"<br><small style=\"color:#777\">"+esc([CATNAME[p.c]||"", D ? "Tag "+D.n : ""].filter(Boolean).join(" · "))+"</small></div></div>"; }).join("")+
+    "<p class=\"ft\">Erstellt mit Reiseplan</p></section>";
+  return h;
+}
+function pdfMake(){
+  if(PDF.busy) return; PDF.busy = true;
+  var old = $("pdfp"); if(old) old.remove();
+  var el = document.createElement("div"); el.id = "pdfp"; var A5 = PDF.fmt==="A5";
+  el.style.setProperty("--ph", A5 ? "186mm" : "273mm");
+  el.innerHTML = "<style>@page{size:"+(A5 ? "A5" : "A4")+";margin:"+(A5 ? "12mm" : "12mm 14mm")+"}</style>"+pdfHTML();
+  document.body.appendChild(el);
+  var ims = [].slice.call(el.querySelectorAll("img[data-ph]")); toast("PDF wird vorbereitet …", false);
+  // Fotos nacheinander laden (Speicher am iPhone), dann drucken
+  var i = 0, next = function(){ if(i >= ims.length) return Promise.resolve(); var im = ims[i++];
+    return phGet(im.getAttribute("data-ph")).then(function(d){ if(d) im.src = d; else im.remove(); }, function(){ im.remove(); }).then(next); };
+  next().then(function(){ return Promise.all(ims.filter(function(im){ return im.src && !im.complete; }).map(function(im){ return new Promise(function(r){ im.onload = im.onerror = r; }); })); }).then(function(){
+    PDF.busy = false; document.body.classList.add("pdfing");
+    var done = function(){ document.body.classList.remove("pdfing"); var e = $("pdfp"); if(e) e.remove(); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    if(window.__pdfNoPrint) return; // Tests: nicht wirklich drucken
+    try { window.print(); } catch(e){ done(); toast("Drucken geht hier nicht", false); }
+    if(!("onafterprint" in window)) setTimeout(done, 1500);
+  });
 }
 var accView = "main";
 var tripsTab = "priv";
@@ -20453,7 +20571,7 @@ function trcHTML(){
   var t = T(), x = tripStats(t), ds = days(), mates = trcMates(S.cur), favs = trcFavs(), hero = trcHero();
   var big = String(t.name||"Reise"), fs = big.length > 14 ? ";font-size:clamp(36px,10.5vw,64px)" : big.length > 7 ? ";font-size:clamp(44px,14vw,84px)" : "";
   var stat = function(n, lbl, dec, pre, dl){ return "<div class=\"rc-stat rc-glass rc-rv\" style=\"--dl:"+dl+"s\"><b"+(pre ? "" : " data-cu=\""+n+"\"")+">"+(pre ? pre : "0")+"</b><span>"+lbl+"</span></div>"; };
-  var h = "<div class=\"rc-bar\"><button type=\"button\" class=\"rc-x rc-glass\" data-trc=\"close\" aria-label=\"Schließen\">×</button><span style=\"flex:1\"></span><button type=\"button\" class=\"trs-play rc-glass\" data-trc=\"story\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg>Als Story</button></div>";
+  var h = "<div class=\"rc-bar\"><button type=\"button\" class=\"rc-x rc-glass\" data-trc=\"close\" aria-label=\"Schließen\">×</button><span style=\"flex:1\"></span>"+(pdfCan() ? "<button type=\"button\" class=\"trs-play rc-glass\" data-trc=\"pdf\" aria-label=\"Als PDF sichern\">PDF</button>" : "")+"<button type=\"button\" class=\"trs-play rc-glass\" data-trc=\"story\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg>Als Story</button></div>";
   h += "<section class=\"rc-hero"+(hero?" ph":"")+"\">"+(hero ? "<div class=\"rc-hbg\"><img data-ph=\""+hero+"\" alt=\"\"></div>" : "")+
     "<div class=\"rc-in\"><div class=\"rc-kick rc-rv\"><i></i>Rückblick · Reise</div><div class=\"rc-big rc-rv\" style=\"--dl:.08s"+fs+"\">"+esc(big)+"</div>"+
     "<div class=\"rc-date rc-rv\" style=\"--dl:.14s\">"+esc(trcRange(t))+"</div>"+
@@ -20495,7 +20613,7 @@ function openTripRecap(){
   var el = $("trc");
   if(!el){ el = document.createElement("div"); el.id = "trc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Rückblick"); el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", function(e){ var b = e.target.closest("[data-trc]"); if(!b) return; var a = b.getAttribute("data-trc");
-      if(a==="close") closeTripRecap(); else if(a==="story") openStory(); else if(a==="day"){ var k = b.getAttribute("data-day"); if(k && dayByKey(k)) openRecap(k); } }); }
+      if(a==="close") closeTripRecap(); else if(a==="story") openStory(); else if(a==="pdf") pdfAsk(); else if(a==="day"){ var k = b.getAttribute("data-day"); if(k && dayByKey(k)) openRecap(k); } }); }
   closeMenus && closeMenus(); document.body.classList.add("rc-on");
   el.style.setProperty("--dc", "#0A84FF"); el.innerHTML = trcHTML(); el.scrollTop = 0; el.hidden = false;
   fillPhotos(el); trcObserve(el); setTimeout(function(){ rcCountUp(el); }, 250);
@@ -20569,7 +20687,7 @@ function trsHTML(S0){
   return "<div class=\"trs-s gg trs-mid\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#30D158;box-shadow:0 0 12px #30D158\"></i>"+(c.length ? "Gib deine Tipps weiter" : "Ende der Reise")+"</div>"+
     (c.length ? "<div class=\"trs-t\" style=\"font:800 30px/1.12 var(--f-body,system-ui);letter-spacing:-.02em;margin-top:14px\">"+c.length+(c.length===1 ? " Lieblingsort ist" : " Lieblingsorte sind")+" noch nicht veröffentlicht.</div><div class=\"trs-sub\" style=\"font-size:16px;line-height:1.4;margin-top:10px\">Für Freunde veröffentlichen, damit sie deine Tipps bei ihrer Reise finden?</div>"+
       "<button type=\"button\" class=\"trs-btn pri\" data-trs=\"pub\" style=\"margin-top:24px\">Orte auswählen und veröffentlichen</button>" : "<div class=\"trs-t\" style=\"font:800 30px/1.12 var(--f-body,system-ui);margin-top:14px\">"+esc(t.name||"Reise")+"</div>")+
-    "<button type=\"button\" class=\"trs-btn sec\" data-trs=\"again\">Nochmal ansehen</button><button type=\"button\" class=\"trs-btn sec\" data-trs=\"close\">Zum Rückblick</button>"+
+    (pdfCan() ? "<button type=\"button\" class=\"trs-btn sec\" data-trs=\"pdf\">Als PDF sichern</button>" : "")+"<button type=\"button\" class=\"trs-btn sec\" data-trs=\"again\">Nochmal ansehen</button><button type=\"button\" class=\"trs-btn sec\" data-trs=\"close\">Zum Rückblick</button>"+
     (c.length ? "<div class=\"trs-note\">Nichts wird automatisch veröffentlicht.</div>" : "")+"</div>";
 }
 function trsBars(){ var b = TRS.box.querySelector(".trs-bars"); b.innerHTML = TRS.sl.map(function(x, i){ return "<i class=\""+(i < TRS.i ? "d" : "")+"\"><b></b></i>"; }).join(""); }
@@ -20610,7 +20728,7 @@ function openStory(){
       if(e.type==="pointercancel") return; if(d.x < el.clientWidth*0.3) trsShow(TRS.i - 1); else if(TRS.i < TRS.sl.length - 1) trsShow(TRS.i + 1); };
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
     el.addEventListener("click", function(e){ var b = e.target.closest("[data-trs]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-trs");
-      if(a==="close") closeStory(); else if(a==="again") trsShow(0); else if(a==="pub") trsPubAsk();
+      if(a==="close") closeStory(); else if(a==="again") trsShow(0); else if(a==="pub") trsPubAsk(); else if(a==="pdf"){ trsPause(true); pdfAsk(); }
       else if(a==="day"){ var k = b.getAttribute("data-day"); trsPause(true); if(k && dayByKey(k)){ closeStory(); if(!trcOpen()) openTripRecap(); openRecap(k); } } });
     el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
   }
