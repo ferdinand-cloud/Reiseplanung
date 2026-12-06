@@ -3136,6 +3136,40 @@ await test("Flüge im Tagesplan und Tagebuch: Hinflug oben (mit Weg zur Unterkun
   ok(/Newark → Frankfurt am Main/.test(await rp(`journalBlock(dayByKey(T().end))`)), "Flug fehlt im Tagebuch");
 });
 
+await test("Flugbogen auf der Karte: Großkreis gestrichelt mit Flugzeug, am Flugtag/„Alle Tage“ immer, sonst nur weit draußen; antippen zeigt Flug; Weltkarte im Profil", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(), A = {c:"FRA", n:"Frankfurt am Main Airport", ci:"Frankfurt am Main", cc:"DE", la:50.0333, lo:8.5706}, B = {c:"EWR", n:"Newark Liberty International Airport", ci:"Newark", cc:"US", la:40.6925, lo:-74.1687};
+    var C = {c:"NRT", n:"Narita International Airport", ci:"Tokyo", cc:"JP", la:35.7647, lo:140.3864}, L = {c:"LAX", n:"Los Angeles International Airport", ci:"Los Angeles", cc:"US", la:33.9425, lo:-118.408};
+    t.flights = [{id:"f1", a:A, b:B, dd:t.start, ad:t.start, dt:"10:15", at:"13:05", no:"LH 400"}, {id:"f2", a:L, b:C, dd:t.end, ad:addD(t.end, 1), dt:"11:00", at:"15:00"}];
+    dirty(); cur = T().start; allD = ""; tab = "day"; renderAll(); return true; })()`);
+  await page.waitForFunction(() => window.__rp(`!!(map.getSource("fl") && FLKEY)`), null, {timeout:8000});
+  let r = JSON.parse(await rp(`(function(){ var d = map.getSource("fl")._data || {}, fs = d.features || [];
+    var ln = fs.filter(function(f){ return f.geometry.type==="LineString"; }), pt = fs.filter(function(f){ return f.geometry.type==="Point"; });
+    var pac = ln.filter(function(f){ return f.properties.id==="f2"; })[0], jump = 0;
+    if(pac) for(var i = 1; i < pac.geometry.coordinates.length; i++) jump = Math.max(jump, Math.abs(pac.geometry.coordinates[i][0] - pac.geometry.coordinates[i-1][0]));
+    var atl = ln.filter(function(f){ return f.properties.id==="f1"; })[0], mid = atl && atl.geometry.coordinates[32];
+    return JSON.stringify({n:ln.length, p:pt.length, z:ln.map(function(f){ return f.properties.id+":"+f.properties.z; }).join(","), jump:jump, midLa:mid && mid[1],
+      lay:FLLY.every(function(l){ return !!map.getLayer(l); }), dash:!!map.getPaintProperty("fl-line", "line-dasharray"), mz:map.getLayer("fl-line-z").maxzoom, img:map.hasImage("flplane")}); })()`));
+  ok(r.n===2 && r.p===2 && r.lay && r.img, "Bogen/Flugzeug fehlen: "+JSON.stringify(r));
+  ok(r.z==="f1:0,f2:1", "Flugtag nicht hervorgehoben bzw. andere Flüge nicht nur weit draußen: "+r.z);
+  ok(r.dash && r.mz===6, "Bogen nicht gestrichelt oder in der Stadt sichtbar: "+JSON.stringify(r));
+  ok(r.midLa > 50.5, "Kein Großkreis (Mitte Frankfurt–Newark muss nördlich liegen): "+r.midLa);
+  ok(r.jump < 20, "Pazifikflug springt über die Datumsgrenze: "+r.jump);
+  await rp(`allD = S.cur; renderAll(); true`); await page.waitForTimeout(300);
+  ok(await rp(`map.getSource("fl")._data.features.every(function(f){ return f.properties.z===0; })`), "„Alle Tage“ zeigt nicht alle Flüge");
+  // Flugzeug antippen → Pop-up mit Strecke und „Im Tagesplan zeigen“
+  await rp(`allD = ""; renderAll(); map.jumpTo({center:[-30, 48], zoom:2.2}); true`); await page.waitForTimeout(800);
+  const pos = JSON.parse(await rp(`(function(){ var f = map.getSource("fl")._data.features.filter(function(x){ return x.properties.id==="f1" && x.geometry.type==="Point"; })[0], q = map.project(f.geometry.coordinates), r = map.getContainer().getBoundingClientRect(); return JSON.stringify({x:r.left + q.x, y:r.top + q.y}); })()`));
+  await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(400);
+  const pop = await page.locator("#jpMenu[data-kind=flpop]").innerText().catch(() => "");
+  ok(/FRA → EWR/.test(pop) && /LH 400/.test(pop) && /Tagesplan/.test(pop), "Flug-Pop-up fehlt: "+pop);
+  await shot("flug-karte");
+  await click("#jpMenu [data-act=flday]");
+  ok(await rp(`cur===T().start && !allOn()`), "„Im Tagesplan zeigen“ springt nicht zum Flugtag");
+  // Profil-Weltkarte: eigene Flüge
+  ok(await rp(`wmData().fl.length===2`), "Weltkarte kennt die Flüge nicht");
+});
+
 await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {
   await seed();
   await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(400);

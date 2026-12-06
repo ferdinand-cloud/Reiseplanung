@@ -610,6 +610,8 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .fl-go svg{width:17px;height:17px}
 .jfl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
 .jfl .sub{color:var(--muted);font-size:13px}
+.fl-pop{display:flex;align-items:center;gap:6px}
+.fl-pp{margin:0 12px 8px;font-size:13.5px;color:var(--muted);line-height:1.4}
 .ap-sel{display:flex;align-items:baseline;gap:8px;padding:6px 0}
 .ap-sel b{font-size:16px;letter-spacing:.02em}
 .ap-sel span{flex:1;min-width:0;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -9931,7 +9933,8 @@ function wmData(){
     if(past){ trips++; (t.orte||[]).filter(hasLoc).forEach(function(o){ cities[norm(o.n||t.name)] = {la:+o.la, lo:+o.lo, n:o.n||t.name, tid:tid}; }); if(!(t.orte||[]).some(hasLoc) && os[0]) cities[norm(t.name)] = {la:+os[0].la, lo:+os[0].lo, n:t.name, tid:tid}; }
     else os.slice(0, 1).forEach(function(o){ plan.push({la:+o.la, lo:+o.lo, n:t.name, tid:tid}); });
   });
-  return {vis:vis, cities:Object.keys(cities).map(function(k){ return cities[k]; }), trips:trips, plan:plan, zs:zs};
+  var fl = []; Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed)) return; (t.flights||[]).forEach(function(f){ fl.push({f:f, tid:tid}); }); });
+  return {vis:vis, cities:Object.keys(cities).map(function(k){ return cities[k]; }), trips:trips, plan:plan, zs:zs, fl:fl};
 }
 function wmCC(){ if(!WMCC){ try { WMCC = JSON.parse(lsGet("rp-cc") || "{}") || {}; } catch(e){ WMCC = {}; } } return WMCC; }
 function wmCKey(p){ return (+p.la).toFixed(1)+","+(+p.lo).toFixed(1); }
@@ -9982,6 +9985,7 @@ function wmMount(){
 }
 function wmFill(){
   var m = PFMAP; if(!m || !m.isStyleLoaded || !m.isStyleLoaded()) return; var D = wmData();
+  if(!m.getSource("fl")) flAddLayers(m); var fsrc = m.getSource("fl"); if(fsrc) fsrc.setData(flGeo(D.fl, function(){ return true; }));
   [["wmz", D.zs, "#AF52DE", 4, 0], ["wmp", D.plan, "#007AFF", 5, 0], ["wmc", D.cities, "#5E9970", 7, .35], ["wmv", D.vis, "#5E9970", 3.5, .9]].forEach(function(x){
     var src = m.getSource(x[0]); if(src){ src.setData(wmGeo(x[1])); return; }
     m.addSource(x[0], {type:"geojson", data:wmGeo(x[1])});
@@ -9992,6 +9996,8 @@ function wmFill(){
 var WMLY = ["wmv", "wmc", "wmp", "wmz"];
 function wmTap(pt){
   var m = PFMAP; if(!m) return; var fs = [];
+  var fpr = flAt(m, pt.x, pt.y), fx = fpr && S.trips[fpr.tid], ff = fx && (fx.flights||[]).filter(function(q){ return q.id===fpr.id; })[0];
+  if(ff && !m.queryRenderedFeatures([[pt.x - 10, pt.y - 10], [pt.x + 10, pt.y + 10]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}).length){ flPop(ff, fpr.tid, pt.x, pt.y, m.getContainer()); return; }
   try { fs = m.queryRenderedFeatures([[pt.x - 14, pt.y - 14], [pt.x + 14, pt.y + 14]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}); } catch(e){ fs = []; }
   var seen = {}, rows = [], dd = function(f){ var q = m.project(f.geometry.coordinates); return Math.hypot(q.x - pt.x, q.y - pt.y); };
   fs.sort(function(a, b){ return dd(a) - dd(b); }); // je Reise der Punkt, der dem Finger am nächsten ist
@@ -10908,7 +10914,7 @@ function addLayers(){
   map.addLayer({id:"nb-hi", type:"line", source:"nb", paint:{"line-color":token("--hi")||"#6d28d9", "line-width":2.4}, filter:["in", ["get","n"], ["literal", []]]}, firstSym);
   map.addLayer({id:"bus", type:"line", source:"bus", minzoom:BUSZ, paint:{"line-color":token("--bus")||OV.col.bus, "line-width":ovZ(OV.w.busNyc), "line-opacity":OV.op.busNyc}, layout:ovLay("none")}, ovBelow());
   map.addLayer({id:"sub", type:"line", source:"sub", minzoom:MZ.metro, paint:{"line-color":["get","c"], "line-width":lnWidth("metro")}, layout:ovLay("none")}, ovBelow()); ovCase("sub"); // Versatz in der Form (subForm)
-  addPoiLayers(); addFerryLayers(); dAddLayers(); dData(); rtAddLayers();
+  addPoiLayers(); addFerryLayers(); dAddLayers(); dData(); rtAddLayers(); flAddLayers(map, LBLB);
   mapReady = true; globeSet();
   apply3d(true); applyPoi(); applyLayers(); applyLines(); applyNb(); onMove();
 }
@@ -13910,6 +13916,66 @@ function rtSet(){
   var k = JSON.stringify(RTF); if(k===RTKEY) return; RTKEY = k;
   src.setData({type:"FeatureCollection", features:RTF});
 }
+/* ---------- Flugbögen: Großkreis, dünn gestrichelt mit kleinem Flugzeug (ein Flug ist kein Bodenweg, daher bewusst keine „Luftlinie“ im Sinne der Wege).
+   Gewählter Tag bzw. „Alle Tage“: immer sichtbar; übrige Flüge der Reise nur weit rausgezoomt (bis Zoom 6), damit sie die Stadtansicht nicht kreuzen ---------- */
+function flArc(a, b, n){
+  n = n || 64; var R = Math.PI/180, la1 = a.la*R, lo1 = a.lo*R, la2 = b.la*R, lo2 = b.lo*R;
+  var d = 2*Math.asin(Math.sqrt(Math.pow(Math.sin((la2-la1)/2), 2) + Math.cos(la1)*Math.cos(la2)*Math.pow(Math.sin((lo2-lo1)/2), 2)));
+  if(!(d > 1e-6)) return [[a.lo, a.la], [b.lo, b.la]];
+  var out = [], prev = null;
+  for(var i = 0; i <= n; i++){ var f = i/n, A = Math.sin((1-f)*d)/Math.sin(d), B = Math.sin(f*d)/Math.sin(d);
+    var x = A*Math.cos(la1)*Math.cos(lo1) + B*Math.cos(la2)*Math.cos(lo2), y = A*Math.cos(la1)*Math.sin(lo1) + B*Math.cos(la2)*Math.sin(lo2), z = A*Math.sin(la1) + B*Math.sin(la2);
+    var lo = Math.atan2(y, x)/R, la = Math.atan2(z, Math.sqrt(x*x + y*y))/R;
+    if(prev!==null){ while(lo - prev > 180) lo -= 360; while(prev - lo > 180) lo += 360; } // über die Datumsgrenze ohne Sprung
+    prev = lo; out.push([Math.round(lo*1e5)/1e5, Math.round(la*1e5)/1e5]); }
+  return out;
+}
+function flBear(p, q){ var R = Math.PI/180, y = Math.sin((q[0]-p[0])*R)*Math.cos(q[1]*R), x = Math.cos(p[1]*R)*Math.sin(q[1]*R) - Math.sin(p[1]*R)*Math.cos(q[1]*R)*Math.cos((q[0]-p[0])*R); return Math.atan2(y, x)/R; }
+function flGeo(list, near){
+  var fs = [];
+  list.forEach(function(x){ var f = x.f, c = flArc(f.a, f.b), m = Math.floor(c.length/2), z = near && near(f) ? 0 : 1, pr = {id:f.id, tid:x.tid || "", z:z};
+    fs.push({type:"Feature", properties:pr, geometry:{type:"LineString", coordinates:c}});
+    fs.push({type:"Feature", properties:Object.assign({r:Math.round(flBear(c[m-1], c[m+1]))}, pr), geometry:{type:"Point", coordinates:c[m]}}); });
+  return {type:"FeatureCollection", features:fs};
+}
+function flImg(m){ if(m.hasImage && m.hasImage("flplane")) return;
+  var S2 = 2, c = document.createElement("canvas"); c.width = c.height = 20*S2; var g = c.getContext("2d"); if(!g || !window.Path2D) return;
+  g.scale(S2, S2); var pa = new Path2D((IC.plane.match(/d=\\?"([^"\\]+)/) || [])[1] || "");
+  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#111a22" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
+  try { m.addImage("flplane", {width:c.width, height:c.height, data:new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer)}, {pixelRatio:S2}); } catch(e){}
+}
+var FLLY = ["fl-line", "fl-line-z", "fl-pl", "fl-pl-z"];
+function flAddLayers(m, before){
+  if(m.getSource("fl")) return; FLKEY = "";
+  m.addSource("fl", {type:"geojson", data:{type:"FeatureCollection", features:[]}}); flImg(m);
+  var col = token("--ink") || "#17212C", line = {"line-color":col, "line-opacity":.55, "line-width":["interpolate", ["linear"], ["zoom"], 1, 1.2, 8, 1.8], "line-dasharray":[3, 2.5]};
+  var sym = {"icon-image":"flplane", "icon-size":["interpolate", ["linear"], ["zoom"], 1, .8, 8, 1.05], "icon-rotate":["-", ["get", "r"], 45], "icon-rotation-alignment":"map", "icon-allow-overlap":true, "icon-ignore-placement":true};
+  [["fl-line", 0], ["fl-line-z", 1]].forEach(function(x){ m.addLayer(Object.assign({id:x[0], type:"line", source:"fl", filter:["all", ["==", ["geometry-type"], "LineString"], ["==", ["get", "z"], x[1]]], layout:{"line-cap":"round"}, paint:line}, x[1] ? {maxzoom:6} : {}), before); });
+  [["fl-pl", 0], ["fl-pl-z", 1]].forEach(function(x){ m.addLayer(Object.assign({id:x[0], type:"symbol", source:"fl", filter:["all", ["==", ["geometry-type"], "Point"], ["==", ["get", "z"], x[1]]], layout:sym}, x[1] ? {maxzoom:6} : {}), before); });
+}
+var FLKEY = "";
+function flSet(){
+  var src = mapReady && map.getSource("fl"); if(!src) return;
+  var t = S && S.trips && T(), fl = t && !t.ziel && !zsOn() ? t.flights || [] : [], ad = allOn();
+  var k = JSON.stringify([fl, ad ? "" : cur]); if(k===FLKEY) return; FLKEY = k;
+  src.setData(flGeo(fl.map(function(f){ return {f:f}; }), function(f){ return ad || f.dd===cur || f.ad===cur; }));
+}
+/* Bogen/Flugzeug antippen: Pop-up mit Strecke, Zeiten, Flugnummer und „Im Tagesplan zeigen“ */
+function flAt(m, x, y){ var ls = FLLY.filter(function(l){ return m.getLayer(l); }); if(!ls.length) return null; var fs = [];
+  try { fs = m.queryRenderedFeatures([[x-12, y-12], [x+12, y+12]], {layers:ls}); } catch(e){} return fs[0] ? fs[0].properties : null; }
+function flPop(f, tid, x, y, cont){
+  var r = cont.getBoundingClientRect(), a = $("flAnc");
+  if(!a){ a = document.createElement("i"); a.id = "flAnc"; a.setAttribute("aria-hidden", "true"); a.style.cssText = "position:fixed;width:2px;height:2px;pointer-events:none;"; document.body.appendChild(a); }
+  a.style.left = Math.round(r.left + x - 1)+"px"; a.style.top = Math.round(r.top + y - 1)+"px";
+  var h = "<div class=\"vp-h fl-pop\">"+ic("plane", "ii")+" "+esc(f.a.c+" → "+f.b.c)+"</div><p class=\"fl-pp\">"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"<br>"+esc(flSub(f))+"</p>"+
+    (tid===S.cur && dayByKey(f.dd) ? "<button type=\"button\" role=\"menuitem\" data-act=\"flday\" data-day=\""+f.dd+"\"><span class=\"ai\">"+ic("cal")+"</span><span>Im Tagesplan zeigen</span></button>" : "");
+  jpPopover("", a, h, "flpop");
+}
+function flTap(x, y){
+  if(!map || !mapReady) return false; var pr = flAt(map, x, y); if(!pr) return false;
+  var f = (T().flights || []).filter(function(q){ return q.id===pr.id; })[0]; if(!f) return false;
+  flPop(f, S.cur, x, y, map.getContainer()); return true;
+}
 function rtAddLayers(){
   RTKEY = ""; CSSC = {};
   if(map.getSource("rt")) return;
@@ -14329,7 +14395,7 @@ function drawOverlay(){
     });
     s += labels;
   });
-  rtSet();
+  rtSet(); flSet();
   // Hotels der Reise (das Hotel des Tages kräftig)
   if(!zs && !far) T().hotels.filter(hasLoc).forEach(function(h){
     var on = ALL || (D && ((D.hotel && D.hotel.id===h.id) || (D.hotelS && D.hotelS.id===h.id)));
@@ -15217,6 +15283,7 @@ function tap(x, y){
     viaBanner(); scheduleOverlay(); renderSheetSoon(); return;
   }
   var lhit = LOCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; })[0];
+  if(!lhit && flTap(x, y)) return;
   if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
   if(TCMK.length && farTap(x, y)) return;
   var vhit = !isRO() && VIAMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 16; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
@@ -19501,6 +19568,7 @@ document.addEventListener("click", function(e){
     case "tripclose": closeTrip(); break;
     case "acsync": acctPull(); break;
     case "geopick": geoPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
+    case "flday": closeJpMore(); var fdk = t.getAttribute("data-day"); if(dayByKey(fdk)){ allD = ""; cur = fdk; tab = "day"; renderAll(); if(!desktop.matches) setSheet("mid"); } break;
     case "flhotel": var fhD = dayByKey(t.getAttribute("data-day")); if(fhD && fhD.hotel) navPick(fhD.hotel, t, "noext"); break;
     case "appick": apPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
     case "apclr": apClear(t.getAttribute("data-path")); break;
