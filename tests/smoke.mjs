@@ -6039,6 +6039,38 @@ await test("Tastatur im Pop-up: Feld weiter unten (Neue Reise) wird über Tastat
   await shot("tastatur-neue-reise");
   await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
 });
+await test("Neue Reise (Bereich von unten): Tastatur – Fläche bleibt unten angedockt, wächst nur um die Tastatur, kein bunter Hintergrund; hell und dunkel", async () => {
+  for(const scheme of ["dark", "light"]){
+    await page.emulateMedia({colorScheme:scheme});
+    await seed(); await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`);
+    await page.waitForTimeout(450); await kbSettle();
+    const H = await page.evaluate(() => innerHeight), VH = H - 380;
+    const card = "#tripPop .ag-card", b0 = await page.locator(card).boundingBox();
+    const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("tripPop")), c = getComputedStyle(document.querySelector("#tripPop .ag-card")), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
+      return {obf:o.backdropFilter || o.webkitBackdropFilter || "none", cbg:c.backgroundColor, hbg:h.backgroundColor}; });
+    ok(/none/.test(st.obf) && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(st.cbg) && st.cbg===st.hbg, scheme+": Hintergrund unscharf oder Fläche durchsichtig/zweifarbig "+JSON.stringify(st));
+    ok(Math.abs(b0.y + b0.height - H) <= 1, scheme+": Fläche nicht unten angedockt");
+    await shot("neue-reise-sheet-"+scheme);
+    await page.locator("#tForm [data-f=name]").focus();
+    await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+    await page.waitForTimeout(500); await kbSettle();
+    const b1 = await page.locator(card).boundingBox(), f = await page.locator("#tForm [data-f=name]").boundingBox(), ov = await page.locator("#tripPop").boundingBox();
+    const info = JSON.stringify({b0:[b0.y, b0.height], b1:[b1.y, b1.height], f:[f.y, f.height], VH, H});
+    ok(Math.abs(b1.y + b1.height - H) <= 1, scheme+": Fläche löst sich vom unteren Rand "+info);
+    ok(f.y >= b1.y && f.y + f.height <= VH - 8, scheme+": Feld unter der Tastatur "+info);
+    ok(Math.abs((b1.height - b0.height) - 380) <= 30 || b1.y <= 60, scheme+": Fläche wächst nicht um die Tastatur "+info);
+    ok(ov.y <= 0.5 && ov.y + ov.height >= H - 0.5 && await page.evaluate(() => getComputedStyle(document.getElementById("tripPop")).paddingBottom)==="0px", scheme+": Hintergrund verschoben");
+    await shot("neue-reise-sheet-tastatur-"+scheme);
+    await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(150);
+    const b2 = await page.locator(card).boundingBox();
+    ok(Math.abs(b2.y - b1.y) <= 1, scheme+": Fläche ändert sich, bevor die Tastatur zu ist");
+    await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(500); await kbSettle();
+    const b3 = await page.locator(card).boundingBox();
+    ok(Math.abs(b3.y - b0.y) <= 1, scheme+": Fläche kehrt nicht zurück "+JSON.stringify([b0.y, b3.y]));
+  }
+  await page.emulateMedia({colorScheme:null});
+});
+
 await test("Tastatur im Pop-up: Querformat", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-quer"); }, QUER);
 
 // Chat-Attrappe für neue Chat-Funktionen: __M = Verlauf, __sent = gesendete Nachrichten, __upd = Updates (msgs und chats)

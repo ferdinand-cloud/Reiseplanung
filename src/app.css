@@ -485,7 +485,7 @@ body.kb-sheet .sheet{padding-top:env(safe-area-inset-top,0px)}
 body.kb-sheet .top,body.kb-sheet #rail,body.kb-sheet .rail,body.kb-sheet .ctrl,body.kb-sheet .menubtn,body.kb-sheet .tripmenu{visibility:hidden}
 /* Tastatur offen: Pop-up-Hintergrund deckt fest die ganze Seite ab (auch unter der Tastatur durchgehend unscharf). Die Karte wird
    per JS (kbpin) platziert: --pint = Oberkante, --pmax = Höhe bis knapp über die Tastatur. */
-body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0px) !important}
+body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin):not(.sh-on){padding-bottom:var(--kbh,0px) !important}
 .pop.kbpin,.acctpop.kbpin,.supop.kbpin{place-items:start center !important;align-items:flex-start !important;padding-top:var(--pint,0px) !important}
 .pop.kbpin > *,.acctpop.kbpin > *,.supop.kbpin > *{max-height:var(--pmax,calc(var(--vvh,100vh) - var(--pint,0px) - 10px)) !important}
 .wdist{display:inline-block;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:2px}
@@ -991,9 +991,27 @@ img.loading{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .sh-t{min-width:0;text-align:center}.sh-t h2{margin:0;font:700 17.5px/1.2 var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sh-t p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
 .sh-go{height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--ink);color:var(--sheet);font:700 15px/1 var(--f-body);cursor:pointer}
 .sh-card .nw-steps{margin:0 2px 14px}
+/* Bereich von unten wie iOS: ruhig abgedunkelter Hintergrund ohne Unschärfe, eine deckende Fläche (Kopf gleiche Farbe),
+   Tastatur: Fläche bleibt unten angedockt und wächst nur um die Tastaturhöhe (--shkb), Inhalt gleitet mit */
+.trippop.sh-on{background:rgba(0,0,0,.38);-webkit-backdrop-filter:none;backdrop-filter:none}
+.ag-card.sh-card{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none;border:0;box-shadow:0 -8px 40px rgba(0,0,0,.25)}
+.sh-card .sh-head{background:var(--sheet);-webkit-backdrop-filter:none;backdrop-filter:none;padding:14px 16px 12px}
+.sh-card .sh-x{background:var(--chip);border:0;width:36px;height:36px}.sh-card .sh-x svg{width:16px;height:16px}
+.sh-card .sh-sp{width:36px}
+.sh-card .sh-t h2{font:600 17px/1.25 var(--f-body);letter-spacing:-.01em}
+.sh-card .sh-go{height:36px;padding:0 16px;border-radius:18px;font:600 15px/1 var(--f-body)}
+.sh-card .nw-steps{gap:4px;margin:2px 2px 16px}.sh-card .nw-steps i{height:3px;border-radius:2px;background:var(--chip)}.sh-card .nw-steps i.on{background:var(--accent,var(--ink))}
+.sh-card .nw-name span{font:600 13px/1.2 var(--f-body);letter-spacing:0;text-transform:none;margin:0 4px 6px}
+.sh-card .nw-name input{background:var(--chip);border-radius:12px;padding:13px 14px;font:500 17px/1.25 var(--f-body)}
+.sh-card .nw-name input:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,var(--ink)) 55%,transparent)}
+.sh-card .nw-seg{background:var(--chip);border-radius:10px;padding:2px;margin:16px 0 10px}
+.sh-card .nw-rng{background:var(--chip);border-radius:12px}
+.sh-card .nw-seg button{border-radius:8px;padding:8px 6px;font-size:14px}.sh-card .nw-seg button[aria-checked=true]{background:color-mix(in srgb,var(--ink) 16%,var(--chip));box-shadow:0 1px 3px rgba(0,0,0,.18)}
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .sh-card .nw-seg button[aria-checked=true]{background:var(--sheet)} }
+:root[data-theme="light"] .sh-card .nw-seg button[aria-checked=true]{background:var(--sheet)}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   .trippop.sh-on{place-items:end stretch;padding:calc(env(safe-area-inset-top) + 40px) 0 0}
-  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;max-height:calc(var(--vvh,100vh) - env(safe-area-inset-top) - 40px);border-radius:28px 28px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));animation:shup .32s cubic-bezier(.2,.8,.2,1)}
+  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;max-height:calc(100vh - env(safe-area-inset-top) - 40px);border-radius:22px 22px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px) + var(--shkb,0px));transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1);animation:shup .32s cubic-bezier(.2,.8,.2,1)}
 } }
 @keyframes shup{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 .acctpop{inset:0}
