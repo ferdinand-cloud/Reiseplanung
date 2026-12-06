@@ -4682,7 +4682,7 @@ await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Or
   ok(await rp(`(NEWINV[S.cur]||[]).join()==="hannah@example.com" || ((META[S.cur]||{}).invites||[]).indexOf("hannah@example.com") > -1`), "Einladung nicht vorgemerkt");
 });
 
-await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten (−/+), Etappe mit Verkehrsmittel, Unterkünfte, Tage; Einstellungen getrennt", async () => {
+await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten (−/+), Etappe mit Verkehrsmittel, Unterkünfte, Tage aufklappbar mit Stopps ziehen; Einstellungen getrennt", async () => {
   await seed();
   await rp(`var t = T(); t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 3)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 3), to:t.end}]; save(); renderAll(); true`);
   await click("#tripBtn"); await page.waitForTimeout(150);
@@ -4724,8 +4724,20 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await shot("planer-einstellungen");
   await click("#plView [data-act=plclose]"); await page.waitForTimeout(150);
   ok(await page.locator("#plView .pl-zb").count()===3, "× in den Einstellungen führt nicht zurück in den Planer");
-  // Tag antippen: Planer zu, Tag offen
-  const k = await rp(`days()[1].key`);
+  // Tag aufklappen: Stopps mit Griff; Stopp auf einen anderen (zugeklappten) Tag ziehen
+  const [k0, k] = await rp(`(function(){ var ds = days(), f = function(D){ return ord(D.key).some(function(id){ return P(id) && !isHStop(id); }); }, a = ds.filter(f)[0]; return [a.key, ds[a.i===0 ? 1 : a.i - 1].key]; })()`);
+  const n0 = await rp(`ord("${k0}").filter(function(id){ return P(id) && !isHStop(id); }).length`);
+  await click(`#plView [data-act=pltog][data-day="${k0}"]`); await page.waitForTimeout(150);
+  ok(await page.locator(`#plView .pl-dw.open[data-day="${k0}"] .pl-st`).count()===n0 && n0 > 0, "Aufgeklappter Tag zeigt die Stopps nicht ("+n0+")");
+  await shot("planer-tag-offen");
+  const sid = await page.locator(`#plView .pl-dw[data-day="${k0}"] .pl-st`).first().getAttribute("data-id");
+  const g = await page.locator(`#plView .pl-dw[data-day="${k0}"] .pl-sg`).first().boundingBox(), dst = await page.locator(`#plView .pl-dw[data-day="${k}"] .pl-day`).boundingBox();
+  await page.mouse.move(g.x + g.width/2, g.y + g.height/2); await page.mouse.down();
+  for(let i = 1; i <= 8; i++){ await page.mouse.move(g.x + g.width/2, g.y + (dst.y + dst.height/2 - g.y) * i / 8, {steps:2}); }
+  await page.mouse.up(); await page.waitForTimeout(250);
+  ok(await rp(`dayOf("${sid}")`)===k, "Stopp nicht auf den anderen Tag gezogen");
+  ok(await page.locator(`#plView .pl-dw.open[data-day="${k}"] .pl-st[data-id="${sid}"]`).count()===1, "Ziel-Tag zeigt den Stopp nicht");
+  // „Tag auf der Karte planen“: Planer zu, Tag offen
   await click(`#plView [data-act=plday][data-day="${k}"]`); await page.waitForTimeout(250);
   ok(!(await visible("#plView")) && await rp(`cur`)===k, "Tag aus dem Planer nicht geöffnet");
 });

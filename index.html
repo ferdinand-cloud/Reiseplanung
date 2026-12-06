@@ -690,6 +690,18 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .pl-day b{font-weight:600}
 .pl-day small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-day small.empty{color:#d9902f}
+.pl-dchev{transition:transform .2s}.pl-dw.open .pl-dchev{transform:rotate(90deg)}
+.pl-dw.drop{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:12px}
+.pl-sl{padding:0 12px 4px 52px}
+.pl-st{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--ink) 6%,transparent);font-size:14px;background:inherit}
+.pl-st:first-child{border-top:0}.pl-st.done .pl-sn b{color:var(--muted)}.pl-st.ph{opacity:.3}
+.pl-sg{flex:0 0 22px;width:22px;height:28px;display:grid;place-items:center;color:var(--muted);cursor:grab;touch-action:none;margin-left:-30px}
+.pl-sg svg{width:16px;height:16px}
+.pl-si{flex:0 0 26px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--cc);color:#fff}.pl-si svg{width:15px;height:15px;fill:currentColor}
+.pl-sn{flex:1;min-width:0;display:flex;flex-direction:column}.pl-sn b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-sn small{color:var(--muted);font-size:12px}
+.pl-se{margin:2px 0 6px;color:var(--muted);font-size:13px}
+.pl-dmap{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;font:600 13.5px/1.2 var(--f-body);color:var(--accent);padding:8px 12px 11px 52px;cursor:pointer;text-align:left}.pl-dmap .ii{width:16px;height:16px}.pl-dmap .chev{margin-left:auto;color:var(--muted)}
+.pl-ghost{position:fixed;z-index:200;pointer-events:none;padding:7px 12px;border-radius:12px;background:var(--sheet);box-shadow:0 12px 30px rgba(0,0,0,.35);border:0}.pl-ghost .pl-sg{margin-left:0}
 .pl-first{padding:14px;border-radius:16px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .pl-addz{justify-content:center;margin:10px 0 0;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);font-weight:600}
 .pl-addz.g{background:none;color:var(--muted);font-weight:500;gap:6px}.pl-addz svg{width:17px;height:17px}
@@ -17514,7 +17526,7 @@ function renderAllDays(){
 function zielHint(){ var t = T(); if(isRO() || !t || (t.orte||[]).some(function(o){ return (o.n||"").trim(); })) return "";
   return "<button type=\"button\" class=\"zhint\" data-act=\"zieladd\">"+ic("pin", "ii")+"<span><b>Reiseziele eintragen</b><small>Städte mit Nächten, danach Flüge und Unterkünfte</small></span><em class=\"chev\">›</em></button>"; }
 /* ---------- Planer: eigene Seite als Zeitleiste (Zeitraum, Ziele mit Nächten, Etappen, Flüge, Unterkünfte, Tage) und Einstellungen ---------- */
-var PL = {open:false, v:"plan", leg:-1, from:""};
+var PL = {open:false, v:"plan", leg:-1, from:"", days:{}};
 var PLGEAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>";
 var LMTRAIN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"3\" width=\"12\" height=\"14\" rx=\"3\"/><path d=\"M6 10h12M9 20.5l1.5-3.5M15 20.5l-1.5-3.5\"/><circle cx=\"9.3\" cy=\"13.6\" r=\".7\" fill=\"currentColor\"/><circle cx=\"14.7\" cy=\"13.6\" r=\".7\" fill=\"currentColor\"/></svg>";
 var LMBUS = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3.5\" width=\"14\" height=\"14\" rx=\"2.5\"/><path d=\"M5 11h14M8 17.5V20M16 17.5V20M9 3.5v7.5\"/><circle cx=\"8.4\" cy=\"14.4\" r=\".7\" fill=\"currentColor\"/><circle cx=\"15.6\" cy=\"14.4\" r=\".7\" fill=\"currentColor\"/></svg>";
@@ -17613,9 +17625,48 @@ function plHTML(t){
   return h+"</div>";
 }
 function plDayRow(t, D){
-  var ids = (t.order[D.key]||[]).filter(function(id){ return P(id); }), nm = ids.slice(0, 3).map(function(id){ return P(id).n; }).join(", ");
-  return "<button type=\"button\" class=\"pl-day\" data-act=\"plday\" data-day=\""+D.key+"\"><span class=\"b"+yel(D)+"\" style=\"background:"+dayColor(D)+"\">"+D.n+"</span><span><b>"+esc(D.wd+" "+shortD(D.key))+"</b><small"+(ids.length ? "" : " class=\"empty\"")+">"+esc(ids.length ? ids.length+(ids.length===1 ? " Stopp" : " Stopps")+" · "+nm : "noch leer")+"</small></span><em class=\"chev\">›</em></button>";
+  var ids = (t.order[D.key]||[]).filter(function(id){ return P(id) && !isHStop(id); }), nm = ids.slice(0, 3).map(function(id){ return P(id).n; }).join(", "), op = !!PL.days[D.key], RO = isRO();
+  var h = "<div class=\"pl-dw"+(op ? " open" : "")+"\" data-day=\""+D.key+"\"><button type=\"button\" class=\"pl-day\" data-act=\"pltog\" data-day=\""+D.key+"\" aria-expanded=\""+op+"\"><span class=\"b"+yel(D)+"\" style=\"background:"+dayColor(D)+"\">"+D.n+"</span><span><b>"+esc(D.wd+" "+shortD(D.key))+"</b><small"+(ids.length ? "" : " class=\"empty\"")+">"+esc(ids.length ? ids.length+(ids.length===1 ? " Stopp" : " Stopps")+(op ? "" : " · "+nm) : "noch leer")+"</small></span><em class=\"chev pl-dchev\">›</em></button>";
+  if(op){
+    h += "<div class=\"pl-sl\">"+ids.map(function(id){ var p = P(id), tm = timeOf(id), dn = t.done[id];
+      return "<div class=\"pl-st"+(dn ? " done" : "")+"\" data-id=\""+esc(id)+"\">"+(RO ? "" : "<span class=\"pl-sg\" aria-label=\"Ziehen, um den Stopp zu verschieben\">"+GRIPSVG+"</span>")+"<span class=\"pl-si\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><span class=\"pl-sn\"><b>"+esc(p.n)+"</b>"+(tm ? "<small>"+esc(tm)+"</small>" : "")+"</span></div>"; }).join("")+
+      (ids.length ? "" : "<p class=\"pl-se\">Noch keine Stopps"+(RO ? "" : " – Stopps aus anderen Tagen hierher ziehen")+"</p>")+"</div>"+
+      "<button type=\"button\" class=\"pl-dmap\" data-act=\"plday\" data-day=\""+D.key+"\">"+ic("pin", "ii")+"Tag auf der Karte planen<em class=\"chev\">›</em></button>";
+  }
+  return h+"</div>";
 }
+/* Stopp im Planer verschieben: gleicher Tag = Reihenfolge, anderer Tag = moveToDay und dann an die gezogene Stelle */
+function plMoveStop(id, to, idx){
+  var from = dayOf(id); if(!from || !dayByKey(to) || isRO()) return false;
+  if(from===to){ var a = ord(to), i0 = a.indexOf(id); a.splice(i0, 1); a.splice(Math.max(0, Math.min(idx, a.length)), 0, id); save(); }
+  else { if(!moveToDay(id, to)) return false; var b = ord(to); b.splice(b.indexOf(id), 1); b.splice(Math.max(0, Math.min(idx, b.length)), 0, id); save(); PL.days[to] = true; }
+  dirty(); renderAll(); return true;
+}
+/* Ziehen am Griff: schwebende Kopie folgt dem Finger, Ziel ist der Tag unter dem Finger (auch zugeklappt), Rand scrollt */
+var SDRAG = null;
+document.addEventListener("pointerdown", function(ev){
+  var g = ev.target.closest && ev.target.closest("#plView .pl-sg"); if(!g) return; var row = g.closest(".pl-st"); if(!row) return;
+  ev.preventDefault(); var r = row.getBoundingClientRect(), gh = row.cloneNode(true);
+  gh.className = "pl-st pl-ghost"; gh.style.width = r.width+"px"; gh.style.left = r.left+"px"; gh.style.top = r.top+"px"; document.body.appendChild(gh);
+  SDRAG = {id:row.getAttribute("data-id"), pid:ev.pointerId, row:row, gh:gh, dy:ev.clientY - r.top, tgt:null, idx:0};
+  row.classList.add("ph"); try{ g.setPointerCapture(ev.pointerId); }catch(e){}
+}, true);
+document.addEventListener("pointermove", function(ev){
+  var D = SDRAG; if(!D || ev.pointerId!==D.pid) return; ev.preventDefault();
+  D.gh.style.top = (ev.clientY - D.dy)+"px";
+  var pv = $("plView"), pr = pv.getBoundingClientRect(); if(ev.clientY < pr.top + 70) pv.scrollTop -= 10; else if(ev.clientY > pr.bottom - 70) pv.scrollTop += 10;
+  D.gh.style.visibility = "hidden"; var el = document.elementFromPoint(ev.clientX, ev.clientY); D.gh.style.visibility = "";
+  var dw = el && el.closest && el.closest("#plView .pl-dw");
+  if(D.tgt && D.tgt!==dw) D.tgt.classList.remove("drop"); D.tgt = dw || null; if(!dw) return; dw.classList.add("drop");
+  var rows = [].slice.call(dw.querySelectorAll(".pl-st:not(.ph)")), n = 0; rows.forEach(function(x){ var q = x.getBoundingClientRect(); if(ev.clientY > q.top + q.height/2) n++; });
+  D.idx = dw.classList.contains("open") ? n : 1e3;
+}, true);
+function sdragEnd(ev){
+  var D = SDRAG; if(!D || (ev && ev.pointerId!==D.pid)) return; SDRAG = null; D.gh.remove(); D.row.classList.remove("ph");
+  if(D.tgt){ D.tgt.classList.remove("drop"); if(ev && ev.type==="pointerup") plMoveStop(D.id, D.tgt.getAttribute("data-day"), D.idx); }
+}
+document.addEventListener("pointerup", sdragEnd, true);
+document.addEventListener("pointercancel", sdragEnd, true);
 function plSetHTML(t){
   var id = S.cur, RO = isViewerOf(id);
   var h = plHead(t, "Einstellungen", t.name || "Reise", false);
@@ -20239,6 +20290,7 @@ document.addEventListener("click", function(e){
     case "pladd": if(isRO()) break; plAddPop(t, +t.getAttribute("data-i")); break;
     case "plfl": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.back = "pl"; tab = "trip"; renderSheet(); flAdd(); break;
     case "plstay": if(t.getAttribute("data-hid")) stayOpen({hid:t.getAttribute("data-hid")}); else stayOpen({f:t.getAttribute("data-f"), t:t.getAttribute("data-t")}); break;
+    case "pltog": var dk = t.getAttribute("data-day"); if(PL.days[dk]) delete PL.days[dk]; else PL.days[dk] = true; plRender(); break;
     case "plday": closePl(); closeCatPop(); cur = t.getAttribute("data-day"); tab = "day"; if(!desktop.matches) setSheet("mid"); renderAll(); fitDay(); break;
     case "tback": tdraft.step = 1; tdraft.err = ""; renderSheet(); break;
     case "nwzt": tdraft.zt = !tdraft.zt; renderSheet(); break;
