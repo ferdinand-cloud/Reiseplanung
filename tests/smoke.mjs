@@ -6600,7 +6600,7 @@ await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D ki
 });
 
 await test("Rauszoomen: je Ziel ein Fotokreis statt Punkthaufen; alle eigenen Reisen + Ziele; gewählte antippen zoomt, andere Pop-up", async () => {
-  await seed();
+  await seed(); await rp(`FARZ = 9; true`);
   await rp(`var a = newTripObj({id:"t_lis", name:"Lissabon", start:"2025-05-01", end:"2025-05-05", orte:[{id:"o1", n:"Lissabon", la:38.7223, lo:-9.1393, from:"2025-05-01", to:"2025-05-05"}]}); S.trips.t_lis = a;
     var r = newTripObj({id:"t_rt", name:"Ostküste", start:"2025-08-01", end:"2025-08-09", orte:[{id:"o1", n:"Boston", la:42.3601, lo:-71.0589, from:"2025-08-01", to:"2025-08-04"}, {id:"o2", n:"Washington", la:38.9072, lo:-77.0369, from:"2025-08-05", to:"2025-08-09"}]}); S.trips.t_rt = r;
     var d = newTripObj({id:"t_del", name:"Tokio", start:"2025-03-01", end:"2025-03-05", orte:[{id:"o1", n:"Tokio", la:35.6762, lo:139.6503, from:"2025-03-01", to:"2025-03-05"}]}); d.arch = Date.now(); S.trips.t_del = d;

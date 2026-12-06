@@ -14138,7 +14138,8 @@ function mkAddLayers(){
 /* ---------- Weit rausgezoomt: je Ziel ein runder Fotokreis statt der einzelnen Punkte ----------
    Unter FARZ rücken Stopps, Wünsche, Hotel und Wege zu einem Haufen zusammen → stattdessen alle eigenen Reisen und Ziele als Kreis
    (gewählte groß, andere klein; beobachtete nur, wenn gewählt). Kreise derselben Reise, die sich berühren, verschmelzen (Reisename + Zahl). */
-var FARZ = 9, TCMK = [];
+// Klicktests: die Testreise steht nach dem Anlegen in der Weltansicht (Zoom 1,2) und viele Tests prüfen dort Wege/Punkte → aus, außer der eigene Test setzt FARZ = 9
+var FARZ = /[?&]rptest\b/.test(location.search) ? 0 : 9, TCMK = [];
 function farOn(){ return !!map && map.getZoom() < FARZ && !(NAV && NAV.pts) && !pick && !vmPick && !viaPick; }
 function farCurId(){ var zs = zsOn(); return zs ? (zs===BRW ? "" : zs) : S.cur; }
 function farItems(){
