@@ -3061,21 +3061,28 @@ await test("Karte folgt der Planung: nach „Ans Ende“ ist der ganze Tag sicht
   ok(r.right > 56, "Kartenknöpfe rechts werden beim Einpassen nicht berücksichtigt: "+r.right);
 });
 
-await test("Reiseformular: Neue Reise und Bearbeiten in gleicher Reihenfolge (Reiseziel → Zeitraum → Name → Unterkunft), Unterkunft optional ohne Rot", async () => {
+await test("Reiseformular: Neue Reise und Bearbeiten in gleicher Reihenfolge (Name → Reiseziele → Zeitraum → Unterkunft), Unterkunft optional ohne Rot; neue Reise mit mehreren Zielen, Nächte gleichmäßig", async () => {
   await seed();
   await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
   const ord = async () => (await page.locator("#tForm .tf-lbl").allInnerTexts()).map(x => x.split("\n")[0].trim().toLowerCase());
   let o = await ord();
   const iz = o.findIndex(x => x.startsWith("reiseziel")), it = o.findIndex(x => x.startsWith("zeitraum")), iN = o.findIndex(x => x==="name"), iu = o.findIndex(x => x.startsWith("unterkunft"));
-  ok(iz > -1 && iz < it && it < iN && iN < iu, "Reihenfolge Neue Reise falsch: "+o.join(" | "));
+  ok(iN > -1 && iN < iz && iz < it && it < iu, "Reihenfolge Neue Reise falsch: "+o.join(" | "));
   const html = await page.locator("#tForm").innerHTML();
   ok(!html.includes("Boston"), "Platzhalter noch mit Boston");
+  // mehrere Ziele schon beim Anlegen: Ziel wählen klappt zu, „+ Weiteres Reiseziel“ direkt darunter; Zeitraum danach verteilt die Nächte gleichmäßig
+  const nz = JSON.parse(await rp(`(function(){ geoRes["orte.0"] = [{n:"Lissabon", sub:"", la:38.72, lo:-9.14}]; geoPick("orte.0", 0); var c1 = tdraft.ok, nm = tdraft.name;
+    ortAdd(); geoRes["orte.1"] = [{n:"Porto", sub:"", la:41.15, lo:-8.61}]; geoPick("orte.1", 0); ortAdd(); geoRes["orte.2"] = [{n:"Faro", sub:"", la:37.02, lo:-7.93}]; geoPick("orte.2", 0);
+    tdraft.start = "2027-05-01"; tdraft.end = "2027-05-08"; renderSheet();
+    return JSON.stringify({c1:c1, nm:nm, nn:tdraft.orte.map(function(o){ return o.nn; }), fr:tdraft.orte.map(function(o){ return o.from; }), prog:(document.querySelector("#tForm .nn-prog")||{}).textContent||""}); })()`));
+  ok(nz.c1==="" && nz.nm==="Lissabon" && JSON.stringify(nz.nn)==="[3,2,2]" && nz.fr[1]==="2027-05-04" && nz.prog==="7/7 Nächte geplant", "Neue Reise mit mehreren Zielen falsch: "+JSON.stringify(nz));
+  await rp(`tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; renderSheet(); true`);
   ok(!(await page.locator("#tForm [data-k='hotels.0'] .miss").count()) && await page.locator("#tForm [data-k='hotels.0'] .opt").count()===1, "Leere Unterkunft rot statt „optional“");
   // Bearbeiten: gleiche Reihenfolge, Abbrechen/Speichern nach „Teilen“, Löschen ganz unten
   await rp(`closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
   o = await ord();
   const jz = o.findIndex(x => x.startsWith("reiseziel")), jt = o.findIndex(x => x.startsWith("zeitraum")), jN = o.findIndex(x => x==="name"), ju = o.findIndex(x => x.startsWith("unterk"));
-  ok(jz > -1 && jz < jt && jt < jN && jN < ju, "Reihenfolge Bearbeiten falsch: "+o.join(" | "));
+  ok(jN > -1 && jN < jz && jz < jt && jt < ju, "Reihenfolge Bearbeiten falsch: "+o.join(" | "));
   const pos = await rp(`(function(){ var f = document.querySelector("#tForm .tf-foot"), sh = document.querySelector("[data-act=shopen]"), dl = document.querySelector("[data-act=deltrip]");
     return {sh: !sh || !!(sh.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING), dl: !dl || !!(f.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING)}; })()`);
   ok(pos.sh && pos.dl, "Fußleiste nicht zwischen Teilen und Löschen: "+JSON.stringify(pos));
