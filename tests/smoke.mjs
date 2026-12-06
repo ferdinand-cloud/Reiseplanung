@@ -5293,7 +5293,13 @@ await test("Reise-Zahlen: Tage, besuchte Orte, Fotos, km, Flüge, Lieblingsorte 
   await rp(`openProfile(); profTab = "welt"; renderProfile(); true`);
   const nums = (await page.locator("#profView .wm-nums").innerText()).replace(/\s+/g, " ");
   ok(/Tage unterwegs/.test(nums) && /km/.test(nums) && /Fl(ug|üge)/.test(nums), "Zahlenreihe im Profil fehlt: "+nums);
-  const lay = await rp(`var bs = [].slice.call(document.querySelectorAll("#profView .wm-nums > div")).map(function(b){ return b.getBoundingClientRect(); }); ({n:bs.length, tops:bs.map(function(b){ return Math.round(b.top); }), r:Math.round(bs[2].right), W:innerWidth})`);
+  // gezielt warten, bis das Profil-Blatt ausgefahren ist (sonst misst der Test mitten in der Bewegung)
+  let lay;
+  for(let i = 0; i < 20; i++){
+    lay = await rp(`var bs = [].slice.call(document.querySelectorAll("#profView .wm-nums > div")).map(function(b){ return b.getBoundingClientRect(); }); ({n:bs.length, tops:bs.map(function(b){ return Math.round(b.top); }), r:Math.round(bs[2].right), W:innerWidth})`);
+    if(lay.n===3 && new Set(lay.tops).size===1 && lay.r <= lay.W) break;
+    await page.waitForTimeout(100);
+  }
   ok(lay.n===3 && new Set(lay.tops).size===1 && lay.r <= lay.W, "Zahlenreihe nicht in einer Zeile: "+JSON.stringify(lay));
   await shot("profil-reise-zahlen");
 });
