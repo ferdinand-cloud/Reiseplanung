@@ -3209,6 +3209,21 @@ await test("Mehrere Ziele: „Tag wählen“ nach Ziel gruppiert (Wechseltag „
   ok(r.g.length===1 && /Lücke/.test(r.g[0]) && /Lücke/.test(r.txt), "Lücke nicht genannt: "+JSON.stringify(r));
 });
 
+await test("Roadtrip-Fahrtag: Wechseltag ohne Stopps fährt von Unterkunft A nach B, lange Strecke standardmäßig mit dem Auto; mit Flug entfällt die Bodenstrecke", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){ var t = T(), w = addD(t.start, 2);
+    t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:w}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:w, to:t.end}];
+    t.hotels = [{id:"h1", n:"Hotel Test", la:40.7561, lo:-73.9930, from:t.start, to:w}, {id:"h2", n:"Hotel Boston", la:42.3554, lo:-71.0605, from:w, to:t.end}];
+    Object.keys(t.order).forEach(function(k){ if(k===w) t.order[k] = []; }); t.flights = []; dirty(); cur = w; allD = ""; tab = "day"; renderAll();
+    var L = dayLegs(w), m = L[0] ? legMode(L[0][0], L[0][1]) : "", car = !!document.querySelector("#sheet li.lcar");
+    t.flights = [{id:"f9", a:{c:"LGA", n:"LaGuardia", ci:"New York", cc:"US", la:40.7769, lo:-73.874}, b:{c:"BOS", n:"Logan", ci:"Boston", cc:"US", la:42.3656, lo:-71.0096}, dd:w, ad:w, dt:"09:00", at:"10:15"}]; dirty();
+    var L2 = dayLegs(w).length; t.flights = []; dirty(); renderAll();
+    return JSON.stringify({n:L.length, a:L[0] && L[0][0].n, b:L[0] && L[0][1].n, m:m, car:car, L2:L2}); })()`));
+  ok(r.n===1 && r.a==="Hotel Test" && r.b==="Hotel Boston", "Wechseltag ohne Fahrt zwischen den Unterkünften: "+JSON.stringify(r));
+  ok(r.m==="car" && r.car, "Lange Strecke nicht mit dem Auto: "+JSON.stringify(r));
+  ok(r.L2===0, "Mit Flug bleibt die Bodenstrecke: "+JSON.stringify(r));
+});
+
 await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {
   await seed();
   await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(400);

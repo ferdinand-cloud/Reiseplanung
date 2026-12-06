@@ -12536,7 +12536,7 @@ function evKeySave(){
 }
 var routeMode = "walk"; // nicht mehr global; jede Etappe hat ihre eigene Wahl
 function legKey(a, b){ return (a.id||((+a.la).toFixed(4)+","+(+a.lo).toFixed(4)))+">"+(b.id||((+b.la).toFixed(4)+","+(+b.lo).toFixed(4))); }
-function legMode(a, b){ var m = legGet("legMode", b); if(m) return m; if(dist(a, b) < 1100) return "walk"; var tr = transit(a, b, cur, legXq(a, b)); return tr.walk && !((tr.load || tr.none || tr.err) && dist(a, b) > 3000) ? "walk" : "oepnv"; }
+function legMode(a, b){ var m = legGet("legMode", b); if(m) return m; if(dist(a, b) < 1100) return "walk"; if(dist(a, b) > 40000) return "car"; /* Fahrt zwischen zwei Zielen (Roadtrip): Auto vorgeschlagen, ÖPNV/Zug wählbar */ var tr = transit(a, b, cur, legXq(a, b)); return tr.walk && !((tr.load || tr.none || tr.err) && dist(a, b) > 3000) ? "walk" : "oepnv"; }
 function setLegMode(a, b, m){ legSet("legMode", b, m); }
 var legOpen = {}, legSel = -1;
 /* Einzelne Etappen auf der Karte ein-/ausblenden (pro Tag, gemerkt auf diesem Gerät) */
@@ -12591,8 +12591,12 @@ function dayLegs(k){
     prevOpen = p; lastAny = p;
   });
   if(HT && prevOpen) out.push([prevOpen, HT]);
+  // Wechseltag ohne Stopps (Roadtrip): Fahrt von der alten zur neuen Unterkunft
+  else if(HT && HS && HS!==HT && !live && dist(HS, HT) > 1100 && !ord(k).some(function(id){ var p = P(id); return hasLoc(p) && !p.nl; })) out.push([HS, HT]);
   // heute alles erledigt: Weg zurück zum Hotel (vom Standort, sonst vom letzten Ziel) weiter anzeigen
   else if(HT && !prevOpen && k===todayKey() && lastAny && lastAny!==HT){ var home = live || lastAny; if(dist(home, HT) > 60) out.push([home, HT]); }
+  // Flug an diesem Tag: lange Bodenstrecken (über 150 km) entfallen – der Flug steht als eigene Zeile im Plan, der Bogen auf der Karte
+  if(flOn(k).some(function(f){ return f.dd===k; })) out = out.filter(function(pr){ return dist(pr[0], pr[1]) < 150000; });
   return out;
 }
 
