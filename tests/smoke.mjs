@@ -5444,6 +5444,28 @@ await test("PDF-Export: Auswahl A5/A4, Fotos wenige/viele, private Inhalte nur a
   await rp(`window.dispatchEvent(new Event("afterprint")); PDF.priv = false; PDF.fmt = "A5"; PDF.many = false; window.__pdfNoPrint = false; true`);
 });
 
+await test("Jahresrückblick: Profil › Karte „Dein Reisejahr“ startet Story über alle Reisen des Jahres mit Fotos und Outstanding-Orten", async () => {
+  await seed();
+  await rp(`var Y = todayKey().slice(0, 4); var a = newTripObj({id:"t_y2", name:"Lissabon", start:Y+"-01-10", end:Y+"-01-12", orte:[{id:"o1", n:"Lissabon", la:38.7223, lo:-9.1393, from:Y+"-01-10", to:Y+"-01-12"}]});
+    a.places.q1 = {id:"q1", n:"Belém", c:"sight", la:38.6916, lo:-9.2160, list:"l_main"}; a.done = {q1:1}; a.order = {}; a.order[Y+"-01-10"] = ["q1"]; a.rating = {q1:1}; a.photos = {q1:["ph_a"]};
+    var o = newTripObj({id:"t_old", name:"Alt", start:"2019-05-01", end:"2019-05-02"}); S.trips.t_y2 = a; S.trips.t_old = o; T().photos = {p4:["ph_b","ph_c"]}; renderAll(); openProfile(); profTab = "welt"; renderProfile(); true`);
+  await page.waitForTimeout(300);
+  const yr = await rp(`yrYear()`);
+  ok(await page.locator("#profView [data-act=yrstory]").count()===1, "Knopf „Dein Reisejahr“ fehlt");
+  await shot("jahr-knopf");
+  await click("#profView [data-act=yrstory]"); await page.waitForTimeout(400);
+  ok(await visible("#trs") && await rp(`TRS.yr===${yr}`), "Jahres-Story öffnet nicht");
+  const ks = await rp(`TRS.sl.map(function(x){ return x.k+(x.tid ? ":"+x.tid : ""); }).join(",")`);
+  ok(/^ytitle,ynums,ytrip:t_y2/.test(ks) && ks.includes("ytrip:t_test") && !ks.includes("t_old") && ks.includes("yphoto") && /yfavs,yend$/.test(ks), "Folien falsch: "+ks);
+  ok((await page.locator("#trs .trs-top").innerText()).includes("Reisejahr"), "Kopf nennt das Jahr nicht");
+  await rp(`trsShow(1); true`); await page.waitForTimeout(300);
+  const nt = (await page.locator("#trs .trs-st").innerText()).replace(/\s+/g, " ");
+  ok(/2 Reisen/.test(nt), "Zahlen falsch: "+nt);
+  await shot("jahr-zahlen");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+  ok(!(await visible("#trs")), "Jahres-Story schließt nicht");
+});
+
 await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen zoomt die Planungskarte dorthin", async () => {
   await seed();
   // zweite Reise (Lissabon, vergangen) und eine gelöschte (Tokio, unter „Gelöschte Reisen“)

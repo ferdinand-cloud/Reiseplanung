@@ -2991,6 +2991,9 @@ body.wmfull .tabbar{display:none}
 .pdf-opt .seg2 button[aria-pressed=true]{background:var(--sheet,#fff);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .pdf-opt label{font-size:12px;color:var(--muted);font-weight:600}
 .pdf-opt .ck{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;font-size:14px;color:var(--ink);font-weight:500}
+.wm-yr{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0 4px;padding:12px 14px;border:0;border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,#0A84FF 16%,var(--fill)),color-mix(in srgb,#BF5AF2 14%,var(--fill)));color:var(--ink);text-align:left;cursor:pointer}
+.wm-yr svg{width:28px;height:28px;padding:8px;border-radius:50%;background:#0A84FF;color:#fff;flex:0 0 28px}
+.wm-yr b{display:block;font:600 15px/1.2 var(--f-body)}.wm-yr small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .wm-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
 .wm-nums div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;background:var(--fill)}
 .wm-nums b{font:700 18px/1.1 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -10266,6 +10269,7 @@ function wmHTML(){
     "<button type=\"button\" class=\"wm-fs\" data-act=\"wmfull\" aria-pressed=\""+WMFULL+"\" aria-label=\""+(WMFULL ? "Vollbild verlassen" : "Karte im Vollbild")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+FS+"</svg></button>"+
     "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>besucht</span><span><i class=\"wm-d p\"></i>geplant</span><span><i class=\"wm-d z\"></i>gemerkt</span></div></div>";
   var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+fmtN(AS.km) : "–")+"</b><span>km</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";
+  var YR = yrYear(); if(YR) h += "<button type=\"button\" class=\"wm-yr\" data-act=\"yrstory\" data-v=\""+YR+"\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg><span><b>Dein Reisejahr "+YR+"</b><small>Alle Reisen des Jahres als Story</small></span></button>";
   if(cn.length) h += "<div class=\"ag-grp ls-list wm-co\">"+cn.map(function(c){ return "<div class=\"ls-row\"><span class=\"ls-th wm-fl\">"+wmFlag(co[c].cc)+"</span><span class=\"ls-t\"><b>"+esc(c)+"</b><small>"+esc(co[c].n.join(", "))+"</small></span></div>"; }).join("")+"</div>";
   else if(!D.cities.length) h += "<p class=\"note pf-empty\">Noch keine Reise begonnen. Besuchte Orte erscheinen hier auf der Karte.</p>";
   return h+"</div>";
@@ -19776,6 +19780,7 @@ document.addEventListener("click", function(e){
     case "vltoggle": vlSet(S.cur, !(META[S.cur] && META[S.cur].vlink)); break;
     case "vlnew": askConfirm("Neuen Link erstellen?", "Der bisherige Link funktioniert dann nicht mehr. Bestehende Beobachter bleiben.", "Neuer Link", function(){ vlSet(S.cur, true); }); break;
     case "vlshare": vlShare(S.cur); break;
+    case "yrstory": openYearStory(+t.getAttribute("data-v")); break;
     case "vlyes": vlAnswer(t.getAttribute("data-id"), true); break;
     case "vlno": vlAnswer(t.getAttribute("data-id"), false); break;
     case "mrole": var mu = t.getAttribute("data-uid"), mv = t.getAttribute("data-v")==="viewer", FV3 = window.firebase.firestore.FieldValue;
@@ -20652,6 +20657,7 @@ function trsSlides(){
 }
 function trsPubCands(){ if(isRO() || !acct.user) return []; return trcFavs().filter(function(id){ var ro = rootOf(id); return visOf(ro)==="trip" && wasVisited(ro); }); }
 function trsHTML(S0){
+  if(S0.k.charAt(0)==="y") return yrHTML(S0);
   var t = T(), x = tripStats(t), I = function(ph){ return ph ? "<div class=\"trs-bg\"><img data-ph=\""+ph+"\" alt=\"\"></div>" : "<div class=\"trs-bg\"></div>"; };
   var du = " style=\"--du:"+Math.round((S0.du||5000)*TRS.f)+"ms"+(S0.D ? ";--dc:"+rcColor(S0.D) : "")+"\"";
   if(S0.k==="title"){ var m = trcMates(S.cur);
@@ -20690,6 +20696,47 @@ function trsHTML(S0){
     (pdfCan() ? "<button type=\"button\" class=\"trs-btn sec\" data-trs=\"pdf\">Als PDF sichern</button>" : "")+"<button type=\"button\" class=\"trs-btn sec\" data-trs=\"again\">Nochmal ansehen</button><button type=\"button\" class=\"trs-btn sec\" data-trs=\"close\">Zum Rückblick</button>"+
     (c.length ? "<div class=\"trs-note\">Nichts wird automatisch veröffentlicht.</div>" : "")+"</div>";
 }
+/* ---------- Jahresrückblick „Dein Reisejahr“ als Story: alle eigenen, begonnenen Reisen des Jahres ---------- */
+function yrTrips(y){ var tk = todayKeySafe() || todayKey();
+  return Object.keys(S.trips).filter(function(tid){ var t = S.trips[tid]; return t && !t.ziel && !isViewerOf(tid) && !t.arch && !(t.starter && t.seed) && t.start && t.start.slice(0, 4)===String(y) && t.start <= tk; })
+    .sort(function(a, b){ return S.trips[a].start < S.trips[b].start ? -1 : 1; }); }
+function yrYear(){ var y = +(todayKey().slice(0, 4)); return yrTrips(y).length ? y : yrTrips(y - 1).length ? y - 1 : 0; }
+function yrPick(arr, n){ if(arr.length <= n) return arr.slice(); var out = [], st = arr.length / n; for(var i=0;i<n;i++) out.push(arr[Math.floor(i*st + st/2)]); return out; }
+function yrSlides(y){
+  var ids = yrTrips(y), out = [], tot = {days:0, places:0, km:0, flights:0, photos:0, cities:{}}, favs = [];
+  var tk = todayKeySafe();
+  ids.forEach(function(tid){ var t = S.trips[tid], x = tripStats(t), d = x.days;
+    if(tk && t.end && t.end > tk){ var A = parseD(t.start), B = parseD(tk); if(A && B) d = Math.max(0, Math.round((B - A)/864e5) + 1); } // laufende Reise: bisherige Tage (wie im Profil)
+    tot.days += d; tot.places += x.places; tot.km += x.km + x.flKm; tot.flights += x.flights; tot.photos += x.photos;
+    (t.orte||[]).forEach(function(o){ if(o && o.n) tot.cities[norm(o.n)] = 1; });
+    Object.keys(t.rating||{}).forEach(function(pid){ var p = t.places[pid]; if(p && !p.of && t.rating[pid]===1) favs.push({tid:tid, pid:pid, n:p.n, c:p.c, ph:((t.photos||{})[pid]||[])[0] || ""}); }); });
+  var all = []; ids.forEach(function(tid){ tripPhotos(tid).forEach(function(ph){ all.push(ph); }); });
+  out.push({k:"ytitle", du:5000, ph:yrPick(all, 1)[0] || "", y:y, n:ids.length});
+  out.push({k:"ynums", du:6500, tot:tot, n:ids.length});
+  ids.forEach(function(tid){ var t = S.trips[tid], phs = tripPhotos(tid), cv = tripCover(tid);
+    out.push({k:"ytrip", du:5000, tid:tid, ph:cv || "", col:tripColor(tid)});
+    yrPick(phs.filter(function(x){ return x!==cv; }), 3).forEach(function(ph){ out.push({k:"yphoto", du:4000, tid:tid, ph:ph}); }); });
+  if(favs.length) out.push({k:"yfavs", du:6500, favs:favs});
+  out.push({k:"yend", du:0, y:y});
+  return out;
+}
+function yrHTML(S0){
+  var I = function(ph){ return ph ? "<div class=\"trs-bg\"><img data-ph=\""+ph+"\" alt=\"\"></div>" : "<div class=\"trs-bg\"></div>"; }, du = " style=\"--du:"+Math.round((S0.du||5000)*TRS.f)+"ms\"";
+  if(S0.k==="ytitle") return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Dein Reisejahr</div><div class=\"trs-big\">"+S0.y+"</div><div class=\"trs-t\">"+S0.n+(S0.n===1 ? " Reise" : " Reisen")+"</div></div>";
+  if(S0.k==="ynums"){ var x = S0.tot, g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; }, nc = Object.keys(x.cities).length;
+    return "<div class=\"trs-s gl\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>Dein Jahr in Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
+      g(S0.n, S0.n===1 ? "Reise" : "Reisen")+g(nc || "–", nc===1 ? "Ziel" : "Ziele")+g(x.places, "besuchte Orte")+g(x.km ? "≈ "+fmtN(x.km) : "–", "km")+g(x.flights, x.flights===1 ? "Flug" : "Flüge")+g(x.photos, "Fotos")+"</div></div>"; }
+  if(S0.k==="ytrip"){ var t = S.trips[S0.tid] || {}, x2 = tripStats(t);
+    return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i style=\"background:"+S0.col+";box-shadow:0 0 12px "+S0.col+"\"></i>"+esc(trcRange(t))+"</div><div class=\"trs-big\" style=\"font-size:clamp(36px,12vw,64px)\">"+esc(t.name||"Reise")+"</div><div class=\"trs-sub\">"+x2.days+(x2.days===1 ? " Tag" : " Tage")+" · "+x2.places+(x2.places===1 ? " Ort" : " Orte")+" · "+x2.photos+(x2.photos===1 ? " Foto" : " Fotos")+"</div></div>"; }
+  if(S0.k==="yphoto"){ var t3 = S.trips[S0.tid] || {}, pid = Object.keys(t3.photos||{}).filter(function(k){ return (t3.photos[k]||[]).indexOf(S0.ph) > -1; })[0], pn = pid && t3.places && t3.places[pid] ? t3.places[pid].n : "";
+    return "<div class=\"trs-s ph\""+du+">"+I(S0.ph)+"<div class=\"trs-cap\">"+esc(pn || t3.name || "")+"<small>"+esc(t3.name||"")+"</small></div></div>"; }
+  if(S0.k==="yfavs") return "<div class=\"trs-s gd\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 100px)\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#FFD60A;box-shadow:0 0 12px #FFD60A\"></i>Deine Outstanding-Orte</div><div style=\"height:12px\"></div>"+
+    S0.favs.slice(0, 6).map(function(f){ return "<div class=\"trs-fav rc-glass\" style=\"--cc:"+catCol(f.c)+"\"><span class=\"th\">"+(f.ph ? "<img data-ph=\""+f.ph+"\" alt=\"\">" : "")+"</span><span><b>"+esc(f.n)+"</b><small>"+esc((S.trips[f.tid]||{}).name||"")+"</small></span></div>"; }).join("")+
+    (S0.favs.length > 6 ? "<div class=\"trs-note\">+ "+(S0.favs.length - 6)+" weitere</div>" : "")+"</div>";
+  return "<div class=\"trs-s gg trs-mid\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#30D158;box-shadow:0 0 12px #30D158\"></i>Das war "+S0.y+"</div><div class=\"trs-t\" style=\"font:800 30px/1.12 var(--f-body,system-ui);margin-top:14px\">Wohin geht es als Nächstes?</div>"+
+    "<button type=\"button\" class=\"trs-btn sec\" data-trs=\"again\" style=\"margin-top:24px\">Nochmal ansehen</button><button type=\"button\" class=\"trs-btn sec\" data-trs=\"close\">Schließen</button></div>";
+}
+function openYearStory(y){ y = y || yrYear(); if(!y || !yrTrips(y).length){ toast("Noch keine Reise in diesem Jahr", false); return; } openStory(y); }
 function trsBars(){ var b = TRS.box.querySelector(".trs-bars"); b.innerHTML = TRS.sl.map(function(x, i){ return "<i class=\""+(i < TRS.i ? "d" : "")+"\"><b></b></i>"; }).join(""); }
 function trsShow(i){
   TRS.i = Math.max(0, Math.min(TRS.sl.length - 1, i)); TRS.el = 0; TRS.t0 = performance.now(); TRS.wait = false;
@@ -20716,8 +20763,8 @@ function trsTick(){
   })(performance.now());
 }
 function trsPause(on){ TRS.pz = on; if(TRS.box) TRS.box.classList.toggle("pz", on); }
-function openStory(){
-  if(!T() || T().ziel) return;
+function openStory(yr){
+  if(!yr && (!T() || T().ziel)) return;
   var el = $("trs");
   if(!el){ el = document.createElement("div"); el.id = "trs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Story"); el.hidden = true; document.body.appendChild(el);
     el.innerHTML = "<div class=\"trs-st\"></div><div class=\"trs-bars\"></div><div class=\"trs-top\"><span class=\"av\"></span><span class=\"trs-n\"></span><span class=\"trs-p\"></span><button type=\"button\" class=\"trs-x\" data-trs=\"close\" aria-label=\"Story schließen\">×</button></div>"+
@@ -20732,8 +20779,9 @@ function openStory(){
       else if(a==="day"){ var k = b.getAttribute("data-day"); trsPause(true); if(k && dayByKey(k)){ closeStory(); if(!trcOpen()) openTripRecap(); openRecap(k); } } });
     el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
   }
-  TRS.box = el; TRS.sl = trsSlides(); trsPause(false);
-  var t = T(); el.querySelector(".trs-n").textContent = "Reise-Story · "+(t.name||"Reise"); var av = el.querySelector(".trs-top .av"); av.textContent = tripInitials(t.name); av.style.background = tripColor(S.cur);
+  TRS.box = el; TRS.yr = yr || 0; TRS.sl = yr ? yrSlides(yr) : trsSlides(); trsPause(false);
+  var t = T() || {}, av = el.querySelector(".trs-top .av"); el.querySelector(".trs-n").textContent = yr ? "Dein Reisejahr "+yr : "Reise-Story · "+(t.name||"Reise");
+  av.textContent = yr ? String(yr).slice(2) : tripInitials(t.name); av.style.background = yr ? "#0A84FF" : tripColor(S.cur);
   closeMenus && closeMenus(); document.body.classList.add("rc-on"); el.hidden = false; trsShow(0);
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add("on"); }); });
 }
