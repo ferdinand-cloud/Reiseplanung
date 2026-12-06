@@ -3082,6 +3082,39 @@ await test("Reiseformular: Neue Reise und Bearbeiten in gleicher Reihenfolge (Re
   await rp(`tdraft = null; renderSheet(); true`);
 });
 
+await test("Flüge: im Reiseformular eintragen (Flughafensuche aus der Liste, Ortszeiten, Flugnummer), gespeichert in der Reise, Übersicht zeigt Strecke", async () => {
+  await seed();
+  await rp(`closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
+  ok(await page.locator("#tForm [data-act=tadd][data-path=flights]").count()===1, "Knopf „Flug hinzufügen“ fehlt");
+  await click("#tForm [data-act=tadd][data-path=flights]");
+  ok(await page.locator("#tForm [data-apq='flights.0.a']").count()===1, "Flughafensuche „Von“ fehlt");
+  // Suche nach Code und nach Stadt
+  await page.locator("#tForm [data-apq='flights.0.a']").fill("fra");
+  await page.waitForFunction(() => document.querySelector("#ap-flights-0-a [data-act=appick]"), null, {timeout:8000});
+  ok(/^FRA/.test(await page.locator("#ap-flights-0-a [data-act=appick]").first().innerText()), "Code FRA nicht zuerst gefunden");
+  await click("#ap-flights-0-a [data-act=appick]");
+  await page.locator("#tForm [data-apq='flights.0.b']").fill("Newark");
+  await page.waitForFunction(() => document.querySelector("#ap-flights-0-b [data-act=appick]"), null, {timeout:8000});
+  await click("#ap-flights-0-b [data-act=appick]");
+  ok(await page.locator("#tForm .ap-sel").count()===2, "Gewählte Flughäfen nicht angezeigt");
+  await page.locator("#tForm [data-f='flights.0.dt']").fill("10:15");
+  await page.locator("#tForm [data-f='flights.0.at']").fill("13:05");
+  await page.locator("#tForm [data-f='flights.0.no']").fill("lh 400");
+  // ohne Abflugdatum? Standard ist Reisebeginn
+  ok(await rp(`tdraft.flights[0].dd===T().start`), "Abflugdatum nicht mit Reisebeginn vorbelegt");
+  await rp(`document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(500);
+  const f = await rp(`JSON.stringify(T().flights)`), fl = JSON.parse(f);
+  ok(fl.length===1 && fl[0].a.c==="FRA" && fl[0].b.c==="EWR" && fl[0].dt==="10:15" && fl[0].at==="13:05" && fl[0].no==="LH 400" && fl[0].ad===fl[0].dd && typeof fl[0].b.la==="number", "Flug falsch gespeichert: "+f);
+  // Übersicht der Reise zeigt den Flug; Fehler bei gleichem Flughafen
+  await rp(`tab = "trip"; tdraft = null; renderSheet(); true`); await page.waitForTimeout(150);
+  ok(/FRA → EWR/.test(await page.locator(".fl-ov").first().innerText()), "Flug fehlt in der Reiseübersicht");
+  const e = await rp(`(function(){ tdraft = tripToDraft(T(), "edit"); tdraft.flights[0].b = tdraft.flights[0].a; var r = saveTrip(); tdraft = null; return r; })()`);
+  ok(/gleich/.test(e || ""), "Gleicher Flughafen nicht abgelehnt: "+e);
+  // Nachtflug: Ankunft vor Abflugzeit ohne Datum → Folgetag
+  const n = await rp(`(function(){ tdraft = tripToDraft(T(), "edit"); var f = tdraft.flights[0]; f.ad = ""; f.dt = "22:00"; f.at = "06:00"; var r = saveTrip(); var x = T().flights[0]; tdraft = null; renderSheet(); return JSON.stringify({r:r, ad:x.ad, dd:x.dd, sub:flSub(x)}); })()`);
+  const nn = JSON.parse(n); ok(!nn.r && nn.ad > nn.dd && /\(\+1\)/.test(nn.sub), "Nachtflug nicht auf Folgetag: "+n);
+});
+
 await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {
   await seed();
   await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(400);

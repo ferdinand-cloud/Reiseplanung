@@ -601,6 +601,10 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .tf-acts{display:flex;justify-content:space-between;gap:10px}
 .tf-link{border:0;background:none;padding:4px 0;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .tf-link.warn{color:#FF3B30;text-decoration:none}
+.ap-sel{display:flex;align-items:baseline;gap:8px;padding:6px 0}
+.ap-sel b{font-size:16px;letter-spacing:.02em}
+.ap-sel span{flex:1;min-width:0;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-it .tf-ic svg{width:18px;height:18px}
 .tf-add{justify-content:center;font-weight:600;color:var(--ink);cursor:pointer}
 .tf .err{margin:12px 4px 0;color:#FF3B30;font-weight:600;font-size:14px}
 .tf-foot{position:sticky;bottom:-18px;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin:18px -18px -18px;padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));z-index:2;isolation:isolate;background:none}
@@ -4577,7 +4581,8 @@ var IC = {
   voice:"<rect x=\"7\" y=\"2.5\" width=\"6\" height=\"10\" rx=\"3\"/><path d=\"M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5\"/>", // Sprachnachricht aufnehmen (Mikrofon; im Chat gibt es kein Diktieren, Wellen = Sprach-KI)
   play:"<path d=\"M6.5 4.3v11.4l9.3-5.7z\"/>", // Abspielen (gefüllt per icf)
   poll:"<path d=\"M4.5 16.5v-6M10 16.5v-13M15.5 16.5v-9\"/>", // Abstimmung
-  pause:"<path d=\"M5.8 4.5h2.8v11H5.8zM11.4 4.5h2.8v11h-2.8z\"/>" // Anhalten (gefüllt per icf)
+  pause:"<path d=\"M5.8 4.5h2.8v11H5.8zM11.4 4.5h2.8v11h-2.8z\"/>", // Anhalten (gefüllt per icf)
+  plane:"<path d=\"M17.2 3.2c-.7-.7-1.9-.6-2.6.1l-3 3-7.1-2-1.4 1.4 5.8 3.5-2.9 3-2.3-.4-1.1 1.1 2.9 1.7 1.7 2.9 1.1-1.1-.4-2.3 3-2.9 3.5 5.8 1.4-1.4-2-7.1 3-3c.7-.7.8-1.9.1-2.6z\"/>" // Flug
 };
 // ic("send") – Linie; icf("like") – gefüllt (aktiv); cls z. B. "ii" für Symbole im Fließtext
 function ic(n, cls, fill){ return "<svg"+(cls ? " class=\""+cls+"\"" : "")+" viewBox=\"0 0 20 20\" fill=\""+(fill||"none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+IC[n]+"</svg>"; }
@@ -4947,6 +4952,7 @@ function normTrip(t){
   if(!t.lists.length) t.lists = [{id:"l_main", name:"Wunschliste"}];
   t.hotels = Array.isArray(t.hotels) ? t.hotels.filter(function(x){ return x && typeof x.n==="string"; }) : [];
   t.orte = Array.isArray(t.orte) ? t.orte.filter(function(x){ return x && typeof x.n==="string"; }) : [];
+  if(t.flights!==undefined) t.flights = Array.isArray(t.flights) ? t.flights.filter(flOk) : [];
   // Abschnitts-Listen aus dem PDF (doppelten die Kategorien) zu einer Liste zusammenführen
   var SECT = {}; SEED_LISTS.forEach(function(l){ SECT[l[0]] = 1; });
   if(t.lists.some(function(l){ return SECT[l.id]; })){
@@ -18202,11 +18208,74 @@ function locStr(p){ return hasLoc(p) ? p.la.toFixed(5)+", "+p.lo.toFixed(5) : ""
 function tripToDraft(t, mode){
   return {mode:mode, opt:!!t.opt, name:t.name, start:t.start, end:t.end, arr:t.arr, dep:t.dep, err:"",
     hotels:t.hotels.map(function(h){ var o = {id:h.id, n:h.n, loc:locStr(h), from:h.from, to:h.to}; if(h.src) o.src = h.src; return o; }),
-    orte:t.orte.map(function(o){ return {id:o.id, n:o.n, loc:locStr(o), from:o.from||"", to:o.to||""}; })};
+    orte:t.orte.map(function(o){ return {id:o.id, n:o.n, loc:locStr(o), from:o.from||"", to:o.to||""}; }),
+    flights:(t.flights||[]).map(function(f){ return {id:f.id, a:f.a, b:f.b, dd:f.dd||"", dt:f.dt||"", ad:f.ad||"", at:f.at||"", no:f.no||""}; })};
 }
 function setPath(obj, path, v){ var p = path.split("."), o = obj; for(var i=0;i<p.length-1;i++) o = o[p[i]]; o[p[p.length-1]] = v; }
 function fld(path, label, type, val, extra){
   return "<label><span>"+label+"</span><input type=\""+type+"\" data-f=\""+path+"\" value=\""+esc(val)+"\" autocomplete=\"off\""+(extra||"")+"></label>";
+}
+/* ---------- Flüge: Flughäfen aus OurAirports (gemeinfrei, airports.json: [Code, Name, Stadt, Land, Breite, Länge, Größe 3/2/1]) ---------- */
+var APS = null, APP = null, apRes = {};
+function apLoad(){ if(APS) return Promise.resolve(APS); if(!APP) APP = fetch("airports.json").then(function(r){ if(!r.ok) throw r.status; return r.json(); }).then(function(j){ APS = j; return j; }).catch(function(e){ APP = null; throw e; }); return APP; }
+function apObj(r){ return {c:r[0], n:r[1], ci:r[2] || "", cc:r[3] || "", la:r[4], lo:r[5]}; }
+function apFind(q){
+  q = norm(q || "").trim(); if(q.length < 2 || !APS) return [];
+  var U = q.toUpperCase(), out = [];
+  APS.forEach(function(r){ var sc = 0, ci = norm(r[2] || ""), nm = norm(r[1]);
+    if(r[0]===U) sc = 100; else if(ci===q) sc = 60; else if(ci.indexOf(q)===0) sc = 40; else if(nm.indexOf(q)===0) sc = 35; else if(nm.indexOf(q) > -1 || ci.indexOf(q) > -1) sc = 15;
+    if(sc) out.push([sc + r[6]*3, r]); });
+  return out.sort(function(a, b){ return b[0] - a[0]; }).slice(0, 6).map(function(x){ return apObj(x[1]); });
+}
+function apLbl(a){ return a ? a.c+" · "+(a.ci || a.n) : ""; }
+function flOk(f){ var ok = function(a){ return a && typeof a.c==="string" && typeof a.la==="number" && typeof a.lo==="number"; }; return !!(f && typeof f.id==="string" && ok(f.a) && ok(f.b) && parseD(f.dd)); }
+function flSub(f){ var t = shortD(f.dd)+(f.dt ? " · "+f.dt : "")+(f.at ? "–"+f.at+(f.ad && f.ad!==f.dd ? " (+"+Math.round((parseD(f.ad) - parseD(f.dd))/864e5)+")" : "") : ""); return t+(f.no ? " · "+f.no : ""); }
+function flSort(a, b){ return (a.dd+(a.dt||"")).localeCompare(b.dd+(b.dt||"")); }
+function flAdd(){ var fl = tdraft.flights = tdraft.flights || [], last = fl[fl.length - 1];
+  fl.push({id:"", a:last ? last.b : null, b:null, dd:fl.length ? tdraft.end || "" : tdraft.start || "", dt:"", ad:"", at:"", no:""});
+  tdraft.ok = "flights."+(fl.length - 1); renderSheet(); }
+function apField(path, a, ph){
+  if(a) return "<div class=\"ap-sel\"><b>"+esc(a.c)+"</b><span>"+esc(a.n)+(a.ci && a.n.indexOf(a.ci) < 0 ? ", "+esc(a.ci) : "")+"</span><button type=\"button\" class=\"tf-link\" data-act=\"apclr\" data-path=\""+path+"\">Ändern</button></div>";
+  return "<div class=\"geo\"><input type=\"search\" data-apq=\""+path+"\" placeholder=\""+ph+"\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"search\" aria-label=\""+ph+"\"><div class=\"geores\" id=\"ap-"+path.replace(/\./g, "-")+"\"></div></div>";
+}
+function apInput(path, q){
+  var box = $("ap-"+path.replace(/\./g, "-")); if(!box) return;
+  apLoad().then(function(){ var res = apFind(q); apRes[path] = res;
+    box.innerHTML = res.length ? res.map(function(a, i){ return "<button type=\"button\" data-act=\"appick\" data-path=\""+path+"\" data-i=\""+i+"\"><b>"+esc(a.c+" · "+a.n)+"</b><small>"+esc([a.ci, a.cc].filter(Boolean).join(", "))+"</small></button>"; }).join("") : (q.trim().length < 2 ? "" : "<p class=\"note\">Kein Flughafen gefunden. Versuch den Code (z. B. FRA) oder die Stadt.</p>"); })
+  .catch(function(){ box.innerHTML = "<p class=\"note\">Flughafenliste gerade nicht ladbar (keine Verbindung?).</p>"; });
+}
+function apPick(path, i){ var a = (apRes[path]||[])[i]; if(!a || !tdraft) return; setPath(tdraft, path, a); apRes[path] = []; tdraft.err = ""; renderSheet(); }
+function apClear(path){ if(!tdraft) return; setPath(tdraft, path, null); renderSheet(); setTimeout(function(){ var el = document.querySelector("[data-apq=\""+path+"\"]"); if(el) el.focus(); }, 30); }
+function flFormBlk(d){
+  var fl = d.flights = d.flights || [], out = "<div class=\"tf-lbl\">Flüge<small>optional</small></div><div class=\"tf-grp\">";
+  fl.forEach(function(f, i){
+    var k = "flights."+i, open = d.ok===k, t = f.a || f.b ? (f.a ? f.a.c : "?")+" → "+(f.b ? f.b.c : "?") : "Neuer Flug";
+    out += "<div class=\"tf-item fl-it"+(open?" open":"")+"\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tfopen\" data-k=\""+k+"\" aria-expanded=\""+open+"\"><span class=\"tf-ic\">"+ic("plane")+"</span><span class=\"tf-t\"><b>"+esc(t)+"</b><small>"+esc(f.dd ? flSub(f) : "Datum fehlt")+"</small></span><em class=\"chev\">"+(open?"⌄":"›")+"</em></button>";
+    if(open) out += "<div class=\"tf-body\"><div class=\"tf-f\"><span>Von</span>"+apField(k+".a", f.a, "Flughafen, Stadt oder Code")+"</div><div class=\"tf-f\"><span>Nach</span>"+apField(k+".b", f.b, "Flughafen, Stadt oder Code")+"</div>"+
+      "<div class=\"tf-two\"><label class=\"tf-f\"><span>Abflug</span><input type=\"date\" data-f=\""+k+".dd\" value=\""+esc(f.dd)+"\"></label><label class=\"tf-f\"><span>Uhrzeit (Ortszeit)</span><input type=\"time\" data-f=\""+k+".dt\" value=\""+esc(f.dt)+"\"></label></div>"+
+      "<div class=\"tf-two\"><label class=\"tf-f\"><span>Ankunft</span><input type=\"date\" data-f=\""+k+".ad\" value=\""+esc(f.ad)+"\"></label><label class=\"tf-f\"><span>Uhrzeit (Ortszeit)</span><input type=\"time\" data-f=\""+k+".at\" value=\""+esc(f.at)+"\"></label></div>"+
+      "<label class=\"tf-f\"><span>Flugnummer</span><input type=\"text\" data-f=\""+k+".no\" value=\""+esc(f.no)+"\" maxlength=\"10\" placeholder=\"z. B. LH 400\" autocomplete=\"off\" autocapitalize=\"characters\"></label>"+
+      "<div class=\"tf-acts\"><button type=\"button\" class=\"tf-link warn\" data-act=\"tdel\" data-path=\"flights\" data-i=\""+i+"\">Entfernen</button></div></div>";
+    out += "</div>";
+  });
+  return out+"<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tadd\" data-path=\"flights\">+ Flug hinzufügen</button></div>";
+}
+/* Formular → gespeicherte Flüge; Text = Fehlermeldung */
+function flFromDraft(d){
+  var out = [], err = null;
+  (d.flights||[]).forEach(function(f, i){
+    if(err) return; if(!f.a && !f.b && !f.dd && !f.no) return;
+    var w = "Flug "+(i+1)+": ";
+    if(!f.a || !f.b){ err = w+"Bitte Abflug- und Zielflughafen wählen."; return; }
+    if(f.a.c===f.b.c){ err = w+"Abflug- und Zielflughafen sind gleich."; return; }
+    if(!parseD(f.dd)){ err = w+"Bitte das Abflugdatum eintragen."; return; }
+    var ad = parseD(f.ad) ? f.ad : f.dd; if(ad < f.dd){ err = w+"Die Ankunft liegt vor dem Abflug."; return; }
+    if(!parseD(f.ad) && f.dt && f.at && f.at < f.dt) ad = addD(f.dd, 1); // ohne Ankunftsdatum: Ankunft nach Mitternacht = Folgetag
+    var o = {id:f.id || uid("f"), a:f.a, b:f.b, dd:f.dd, ad:ad}; if(f.dt) o.dt = f.dt; if(f.at) o.at = f.at;
+    var no = (f.no||"").toUpperCase().replace(/\s+/g, " ").trim().slice(0, 10); if(no) o.no = no;
+    out.push(o);
+  });
+  return err || out.sort(flSort);
 }
 /* ---------- Orte suchen (Photon/OpenStreetMap, ohne Schlüssel) ---------- */
 var geoRes = {}, geoTimer = null, geoSeq = 0;
@@ -18263,6 +18332,7 @@ function renderTrip(){
     if(!t.opt) h += "<div class=\"tf-row\"><span>Abreise</span><b>"+esc(dayByKey(t.end) ? dayByKey(t.end).title : t.end)+(t.dep?" · "+esc(t.dep):"")+"</b></div>";
     (t.hotels.length ? t.hotels : t.opt ? [] : [null]).forEach(function(x, i){ h += "<div class=\"tf-row\"><span>"+(i===0?(t.hotels.length>1?"Hotels":"Hotel"):"")+"</span><b>"+(x ? esc(x.n)+"<small>"+shortD(x.from)+"–"+shortD(x.to)+"</small>" : "noch keins")+"</b></div>"; });
     t.orte.forEach(function(x, i){ h += "<div class=\"tf-row\"><span>"+(i===0?(t.orte.length>1?"Orte":"Ort"):"")+"</span><b>"+esc(x.n)+(x.from?"<small>"+shortD(x.from)+"–"+shortD(x.to)+"</small>":"")+"</b></div>"; });
+    (t.flights||[]).forEach(function(f, i){ h += "<div class=\"tf-row fl-ov\"><span>"+(i===0?(t.flights.length>1?"Flüge":"Flug"):"")+"</span><b>"+esc(f.a.c+" → "+f.b.c)+"<small>"+esc(flSub(f))+"</small></b></div>"; });
     if(!ro) h += finRO() ? "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"finedit\">Bearbeitungsmodus</button>" : "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tripedit\">Reise bearbeiten</button>";
     h += "</div>";
     h += shareBlock();
@@ -18321,7 +18391,7 @@ function renderTrip(){
     return out;
   }
   h2 += items("orte", d.orte.length > 1 ? "Reiseziele" : "Reiseziel", "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
-  h2 += zeitBlk + nameBlk;
+  h2 += zeitBlk + (d.opt ? "" : flFormBlk(d)) + nameBlk;
   if(!d.opt) h2 += d.mode==="edit" ? tfStayRow() : items("hotels", "Unterkunft<small>optional</small>", "Unterkunft hinzufügen", "Hotel oder Adresse suchen …", "H");
   if(d.mode==="edit") h2 += "<div class=\"tf-lbl\">Teilen</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"shopen\"><span class=\"tf-ic\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/></svg>"+"</span><span class=\"tf-t\"><b>Mitreisende &amp; Beobachter</b><small>"+shSummary()+"</small></span><em class=\"chev\">›</em></button></div>";
   if(d.err) h2 += "<p class=\"err\" role=\"alert\">"+esc(d.err)+"</p>";
@@ -18335,7 +18405,7 @@ function tfStayRow(){
   var hs = T().hotels || [], ns = stayNights(), nb = ns.filter(function(D){ return nightAny(D.key); }).length;
   return "<div class=\"tf-lbl\">Unterkünfte</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tstay\"><span class=\"tf-ic\">"+icon("hotel", "ii")+"</span><span class=\"tf-t\"><b>"+(hs.length ? esc(hs.map(function(h){ return h.n; }).join(", ")) : "Noch keine Unterkunft")+"</b><small>"+nb+" von "+ns.length+" Nächten geplant · im Reiter „Unterkünfte“</small></span><em class=\"chev\">›</em></button></div>";
 }
-function tfDirty(){ var d = tdraft, o = tripToDraft(T(), "edit"); if(!d) return false; var pick = function(x){ return JSON.stringify([x.name, x.start, x.end, x.arr||"", x.dep||"", !!x.opt, x.orte.map(function(q){ return [q.n, q.loc, q.from, q.to]; })]); }; return pick(d)!==pick(o); }
+function tfDirty(){ var d = tdraft, o = tripToDraft(T(), "edit"); if(!d) return false; var pick = function(x){ return JSON.stringify([x.name, x.start, x.end, x.arr||"", x.dep||"", !!x.opt, x.orte.map(function(q){ return [q.n, q.loc, q.from, q.to]; }), (x.flights||[]).map(function(f){ return [f.a && f.a.c, f.b && f.b.c, f.dd, f.dt, f.ad, f.at, f.no]; })]); }; return pick(d)!==pick(o); }
 function tfToStay(){ if(tfDirty()){ toast("Erst speichern oder abbrechen, dann Unterkünfte planen", false); return; } tdraft = null; tab = "stay"; renderSheet(); scheduleOverlay(); if(sheetState==="peek" || sheetState==="min") setSheet("mid"); }
 function saveTrip(){
   var d = tdraft, name = (d.name||"").trim();
@@ -18363,13 +18433,16 @@ function saveTrip(){
     orte.push(o);
   });
   if(err) return err;
+  var fls = flFromDraft(d); if(typeof fls==="string") return fls;
   if(d.mode==="new"){
     var t = newTripObj({name:name.slice(0,60), start:d.start, end:d.end, arr:d.arr, dep:d.dep, hotels:hotels, orte:orte});
+    if(fls.length) t.flights = fls;
     Object.keys(S.trips).forEach(function(k){ if(S.trips[k].starter && S.trips[k].seed) delete S.trips[k]; });
     S.trips[t.id] = t; S.cur = t.id;
   } else {
     var t2 = T();
     delete t2.opt; t2.name = name.slice(0,60); t2.start = d.start; t2.end = d.end; t2.arr = d.arr; t2.dep = d.dep; t2.orte = orte;
+    if(fls.length || t2.flights) t2.flights = fls;
     t2.hotels.forEach(function(h){ if(h.from < d.start) h.from = d.start; if(h.to > d.end) h.to = d.end; }); // Unterkünfte bleiben, Nächte im neuen Zeitraum
     Object.keys(t2.order).forEach(function(k){ if(k < d.start || k > d.end) delete t2.order[k]; }); // Stopps außerhalb wandern zurück in die Wunschliste
   }
@@ -19104,7 +19177,7 @@ document.addEventListener("click", function(e){
     case "tripnew": closeMenus(); closeSettings(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); var fn = document.querySelector("[data-geo='orte.0']") || document.querySelector("[data-f=name]"); if(fn) fn.focus(); break;
     case "topt": if(tdraft){ tdraft.opt = !tdraft.opt; tdraft.err = ""; if(tdraft.opt && /^hotels/.test(tdraft.ok||"")) tdraft.ok = ""; renderSheet(); } break;
     case "tcancel": if(noTrip() || (tdraft && (tdraft.mode==="new" || tdraft.back))){ closeTrip(); break; } tdraft = null; if(!desktop.matches) setSheet("mid"); renderSheet(); break;
-    case "tadd": var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
+    case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
     case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; renderSheet(); break;
     case "tfopen": var tk2 = t.getAttribute("data-k"); tdraft.ok = tdraft.ok===tk2 ? "" : tk2; renderSheet(); break;
     case "close": if(!evLocBack()) select(null); break;
@@ -19325,6 +19398,8 @@ document.addEventListener("click", function(e){
     case "tripclose": closeTrip(); break;
     case "acsync": acctPull(); break;
     case "geopick": geoPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
+    case "appick": apPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
+    case "apclr": apClear(t.getAttribute("data-path")); break;
     case "tropen": trOpen = !trOpen; renderCard(); break;
     case "htbd": var hx = tdraft && tdraft.hotels[+t.getAttribute("data-i")]; if(hx){ hx.tbd = !hx.tbd; tdraft.ok = hx.tbd ? "" : "hotels."+t.getAttribute("data-i"); tdraft.err = ""; renderSheet(); } break;
     case "zoffer": zOffer(S.cur); break;
@@ -19566,6 +19641,7 @@ document.addEventListener("input", function(e){
   if(t.id==="srchIn"){ srch.q = t.value; srch.res = srchLocal(t.value); srch.web = []; renderSearch(false); srchWeb(t.value); return; }
   if(t.id==="frQ"){ var fq = t.value; clearTimeout(frTimer); frTimer = setTimeout(function(){ frDoSearch(fq); }, 300); return; }
   if(t.hasAttribute && t.hasAttribute("data-note")){ var np = t.getAttribute("data-note"), tn = T(); tn.notes = tn.notes || {}; if(t.value) tn.notes[np] = t.value; else delete tn.notes[np]; clearTimeout(jTimer); jTimer = setTimeout(save, 400); return; }
+  if(t.hasAttribute && t.hasAttribute("data-apq")){ apInput(t.getAttribute("data-apq"), t.value); return; }
   if(t.hasAttribute && t.hasAttribute("data-geo")){ var gp = t.getAttribute("data-geo"), gv = t.value; clearTimeout(geoTimer); geoTimer = setTimeout(function(){ geoSearch(gp, gv); }, 350); return; }
   if(t.id==="wSearch"){ wishQuery = t.value; var wr = $("wishRes"); if(wr) wr.innerHTML = wishResults(); wishTab(); var sb = t.parentNode.querySelector("button"); if(!!wishQuery !== !!sb){ if(sb) sb.remove(); else t.insertAdjacentHTML("afterend","<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>"); } scheduleOverlay(); return; }
   if(t.id==="wName") draft.n = t.value;
@@ -19668,6 +19744,7 @@ document.addEventListener("submit", function(e){
 });
 
 document.addEventListener("keydown", function(e){
+  if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-apq")){ e.preventDefault(); var apq = e.target.getAttribute("data-apq"); if((apRes[apq]||[]).length) apPick(apq, 0); else apInput(apq, e.target.value); return; }
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
