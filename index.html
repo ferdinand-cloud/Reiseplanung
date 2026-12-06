@@ -690,7 +690,8 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .pl-day b{font-weight:600}
 .pl-day small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-day small.empty{color:#d9902f}
-.pl-dchev{transition:transform .2s}.pl-dw.open .pl-dchev{transform:rotate(90deg)}
+.pl-dchev{transition:transform .2s}.pl-dw.open .pl-dchev,.pl-gmw.open .pl-dchev{transform:rotate(90deg)}
+.pl-gm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-gm>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}
 .pl-dw.drop{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:12px}
 .pl-sl{padding:0 12px 4px 52px}
 .pl-st{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid color-mix(in srgb,var(--ink) 6%,transparent);font-size:14px;background:inherit}
@@ -17529,7 +17530,7 @@ function renderAllDays(){
 function zielHint(){ var t = T(); if(isRO() || !t || (t.orte||[]).some(function(o){ return (o.n||"").trim(); })) return "";
   return "<button type=\"button\" class=\"zhint\" data-act=\"zieladd\">"+ic("pin", "ii")+"<span><b>Reiseziele eintragen</b><small>Städte mit Nächten, danach Flüge und Unterkünfte</small></span><em class=\"chev\">›</em></button>"; }
 /* ---------- Planer: eigene Seite als Zeitleiste (Zeitraum, Ziele mit Nächten, Etappen, Flüge, Unterkünfte, Tage) und Einstellungen ---------- */
-var PL = {open:false, v:"plan", leg:-1, from:"", days:{}};
+var PL = {open:false, v:"plan", leg:-1, from:"", days:{}, gm:{}};
 var PLGEAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>";
 var LMTRAIN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"3\" width=\"12\" height=\"14\" rx=\"3\"/><path d=\"M6 10h12M9 20.5l1.5-3.5M15 20.5l-1.5-3.5\"/><circle cx=\"9.3\" cy=\"13.6\" r=\".7\" fill=\"currentColor\"/><circle cx=\"14.7\" cy=\"13.6\" r=\".7\" fill=\"currentColor\"/></svg>";
 var LMBUS = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3.5\" width=\"14\" height=\"14\" rx=\"2.5\"/><path d=\"M5 11h14M8 17.5V20M16 17.5V20M9 3.5v7.5\"/><circle cx=\"8.4\" cy=\"14.4\" r=\".7\" fill=\"currentColor\"/><circle cx=\"15.6\" cy=\"14.4\" r=\".7\" fill=\"currentColor\"/></svg>";
@@ -17616,6 +17617,7 @@ function plHTML(t){
       else if(!RO) h += "<button type=\"button\" class=\"pl-zr miss\" data-act=\"plstay\" data-f=\""+s.from+"\" data-t=\""+s.to+"\"><span class=\"pl-mi\">"+icon("hotel", "ii")+"</span><span><b>"+(a1===b1 ? "Nacht "+a1 : "Nacht "+a1+"–"+b1)+": noch keine Unterkunft</b></span><em class=\"chev\">›</em></button>";
     });
     (inZ[i]||[]).forEach(function(f){ h += plFlRow(f); });
+    if(!RO) h += plGmHTML(o, i, os);
     // Tage des Ziels (kompakt, antippen öffnet den Tag)
     days().filter(function(D){ return n===1 || own[D.key]===o.id; }).forEach(function(D){ h += plDayRow(t, D); });
     h += "</div>";
@@ -17638,9 +17640,20 @@ function plDayRow(t, D){
   }
   return h+"</div>";
 }
+/* Gemerkt je Ziel: offene Wünsche gehören zum nächsten Ziel (≤ 100 km); bei nur einem Ziel alle */
+function plGm(o, os){
+  return wishes().filter(function(p){ if(os.length===1) return true; if(!hasLoc(p) || !hasLoc(o)) return false; var best = null, bd = 100000; os.forEach(function(x){ if(!hasLoc(x)) return; var d = dist(x, p); if(d < bd){ bd = d; best = x; } }); return best===o; });
+}
+function plGmHTML(o, i, os){
+  var ws = plGm(o, os), key = o.id || "i"+i, op = !!PL.gm[key]; if(!ws.length) return "";
+  var h = "<div class=\"pl-gmw"+(op ? " open" : "")+"\"><button type=\"button\" class=\"pl-zr pl-gm\" data-act=\"plgm\" data-k=\""+esc(key)+"\" aria-expanded=\""+op+"\"><span class=\"pl-mi\">"+ic("save", "ii")+"</span><span><b>Gemerkt in "+esc((o.n||"").trim() || "diesem Ziel")+" · "+ws.length+"</b><small>"+(op ? "Am Griff auf einen Tag ziehen" : esc(ws.slice(0, 3).map(function(p){ return p.n; }).join(", ")))+"</small></span><em class=\"chev pl-dchev\">›</em></button>";
+  if(op) h += "<div class=\"pl-sl pl-gml\">"+ws.map(function(p){ return "<div class=\"pl-st wish\" data-id=\""+esc(p.id)+"\"><span class=\"pl-sg\" aria-label=\"Auf einen Tag ziehen\">"+GRIPSVG+"</span><span class=\"pl-si\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><span class=\"pl-sn\"><b>"+esc(p.n)+"</b></span></div>"; }).join("")+"</div>";
+  return h+"</div>";
+}
 /* Stopp im Planer verschieben: gleicher Tag = Reihenfolge, anderer Tag = moveToDay und dann an die gezogene Stelle */
 function plMoveStop(id, to, idx){
-  var from = dayOf(id); if(!from || !dayByKey(to) || isRO()) return false;
+  var from = dayOf(id); if(!dayByKey(to) || isRO() || !P(id)) return false;
+  if(!from){ plan(id, to, idx >= 1e3 ? null : Math.min(idx, ord(to).length)); PL.days[to] = true; dirty(); renderAll(); return dayOf(id)===to; }
   if(from===to){ var a = ord(to), i0 = a.indexOf(id); a.splice(i0, 1); a.splice(Math.max(0, Math.min(idx, a.length)), 0, id); save(); }
   else { if(!moveToDay(id, to)) return false; var b = ord(to); b.splice(b.indexOf(id), 1); b.splice(Math.max(0, Math.min(idx, b.length)), 0, id); save(); PL.days[to] = true; }
   dirty(); renderAll(); return true;
@@ -20293,6 +20306,7 @@ document.addEventListener("click", function(e){
     case "pladd": if(isRO()) break; plAddPop(t, +t.getAttribute("data-i")); break;
     case "plfl": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.back = "pl"; tab = "trip"; renderSheet(); flAdd(); break;
     case "plstay": if(t.getAttribute("data-hid")) stayOpen({hid:t.getAttribute("data-hid")}); else stayOpen({f:t.getAttribute("data-f"), t:t.getAttribute("data-t")}); break;
+    case "plgm": var gk = t.getAttribute("data-k"); if(PL.gm[gk]) delete PL.gm[gk]; else PL.gm[gk] = true; plRender(); break;
     case "pltog": var dk = t.getAttribute("data-day"); if(PL.days[dk]) delete PL.days[dk]; else PL.days[dk] = true; plRender(); break;
     case "plday": closePl(); closeCatPop(); cur = t.getAttribute("data-day"); tab = "day"; if(!desktop.matches) setSheet("mid"); renderAll(); fitDay(); break;
     case "tback": tdraft.step = 1; tdraft.err = ""; renderSheet(); break;

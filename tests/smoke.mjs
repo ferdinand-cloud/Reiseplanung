@@ -4684,7 +4684,7 @@ await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Or
   ok(await rp(`(NEWINV[S.cur]||[]).join()==="hannah@example.com" || ((META[S.cur]||{}).invites||[]).indexOf("hannah@example.com") > -1`), "Einladung nicht vorgemerkt");
 });
 
-await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten (−/+), Etappe mit Verkehrsmittel, Unterkünfte, Tage aufklappbar mit Stopps ziehen; Einstellungen getrennt", async () => {
+await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten (−/+), Etappe mit Verkehrsmittel, Unterkünfte, Tage aufklappbar mit Stopps ziehen, Gemerkt je Ziel; Einstellungen getrennt", async () => {
   await seed();
   await rp(`var t = T(); t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 3)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 3), to:t.end}]; save(); renderAll(); true`);
   await click("#tripBtn"); await page.waitForTimeout(150);
@@ -4739,6 +4739,18 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await page.mouse.up(); await page.waitForTimeout(250);
   ok(await rp(`dayOf("${sid}")`)===k, "Stopp nicht auf den anderen Tag gezogen");
   ok(await page.locator(`#plView .pl-dw.open[data-day="${k}"] .pl-st[data-id="${sid}"]`).count()===1, "Ziel-Tag zeigt den Stopp nicht");
+  // Gemerkt je Ziel: Wunsch bei Boston steht im Boston-Block, am Griff auf einen Boston-Tag ziehen = eingeplant
+  await rp(`T().places.wB = {id:"wB", n:"Fenway Park", c:"sight", la:42.346, lo:-71.097, list:null, note:""}; save(); plRender(); true`);
+  const bi = await rp(`T().orte.map(function(o){ return o.n; }).indexOf("Boston")`), gmb = `#plView .pl-zb[data-i='${bi}'] [data-act=plgm]`;
+  ok((await page.locator(gmb).innerText()).includes("Gemerkt in Boston · 1") && (await page.locator("#plView .pl-zb[data-i='0'] [data-act=plgm]").innerText()).includes("Manhattan"), "Gemerkt nicht beim passenden Ziel");
+  await click(gmb); await page.waitForTimeout(150);
+  const kb = await rp(`(function(){ var o = T().orte[${bi}]; return o.from; })()`);
+  const g2 = await page.locator(`#plView .pl-st.wish[data-id=wB] .pl-sg`).boundingBox(), d2 = await page.locator(`#plView .pl-dw[data-day="${kb}"] .pl-day`).boundingBox();
+  await shot("planer-gemerkt");
+  await page.mouse.move(g2.x + g2.width/2, g2.y + g2.height/2); await page.mouse.down();
+  for(let i = 1; i <= 8; i++){ await page.mouse.move(g2.x + g2.width/2, g2.y + (d2.y + d2.height/2 - g2.y) * i / 8, {steps:2}); }
+  await page.mouse.up(); await page.waitForTimeout(250);
+  ok(await rp(`dayOf("wB")`)===kb && (await page.locator(gmb).count())===0, "Gemerkter Ort nicht auf den Tag gezogen");
   // „Tag auf der Karte planen“: Planer zu, Tag offen
   await click(`#plView [data-act=plday][data-day="${k}"]`); await page.waitForTimeout(250);
   ok(!(await visible("#plView")) && await rp(`cur`)===k, "Tag aus dem Planer nicht geöffnet");
