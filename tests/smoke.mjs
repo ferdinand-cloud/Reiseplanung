@@ -3137,11 +3137,13 @@ await test("Reiseformular: Neue Reise nur Name + Zeitraum oder „Weiß ich noch
   ok((await page.locator("#tForm .tf-ctx").innerText()).includes("Portugal-Rundreise"), "Schritt 2 nennt die Reise nicht");
   await click("#tForm [data-act=tback]"); await page.waitForTimeout(150);
   ok(await rp(`tdraft.step===1`) && await page.locator("#tForm .nw-name input").inputValue()==="Portugal-Rundreise", "Zurück verliert Schritt 1");
+  ok(await page.locator("#tabbar").evaluate(e=>getComputedStyle(e).opacity)==="0", "Leiste schaut hinter dem Bereich hervor");
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(250);
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(500);
   await rp(`closePl(); true`);
   ok(await rp(`!tdraft && T().name==="Portugal-Rundreise" && T().orte.length===0 && tab==="day"`), "Reise nicht angelegt oder nicht im Planer");
   ok(await page.locator("#body [data-act=zieladd]").count()===1, "Planer bietet „Reiseziele eintragen“ nicht an");
+  ok(await page.locator("#tabbar").evaluate(e=>getComputedStyle(e).opacity)==="1" && await rp(`!$("tripPop").classList.contains("sh-on")`), "Leiste oben nach dem Anlegen verschwunden");
   let o;
   // Bearbeiten: gleiche Reihenfolge, Abbrechen/Speichern nach „Teilen“, Löschen ganz unten
   await rp(`closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);

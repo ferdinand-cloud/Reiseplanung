@@ -1062,7 +1062,7 @@ function renderSheet(){
     tp.hidden = false; document.body.classList.add("glass");
     card = tp.querySelector(".ag-card"); if(wasOpen) card.scrollTop = tst;
     fillPhotos(tp);
-  } else if(!tp.hidden){ tp.hidden = true; tp.innerHTML = ""; if($("acctPop").hidden) document.body.classList.remove("glass"); }
+  } else if(!tp.hidden){ tp.hidden = true; tp.innerHTML = ""; tp.classList.remove("sh-on"); if($("acctPop").hidden) document.body.classList.remove("glass"); }
   if(PL.open) plRenderSoon();
   if(fk){ var ne = $(fk.id); if(ne){ if(ne.value!==fk.v && /TEXTAREA|INPUT/.test(ne.tagName)) ne.value = fk.v; try { ne.focus({preventScroll:true}); ne.setSelectionRange(fk.a, fk.b); } catch(e){} } }
   renderWishPop(); shRender();
