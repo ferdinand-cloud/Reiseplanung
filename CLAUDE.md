@@ -10,3 +10,4 @@
 - Für jede neue Funktion oder jeden behobenen Fehler einen passenden Test in `tests/smoke.mjs` ergänzen.
 - Testzugang: Mit `?rptest` in der Adresse stellt die App `window.__rp(code)` bereit (Code läuft im App-Scope). Nur für Tests verwenden.
 - Die Tests laufen in einem Chromium im iPhone-Format. iOS-Safari-Eigenheiten (Gesten, Speichergrenzen) bilden sie nicht vollständig ab – solche Änderungen besonders sparsam halten (z. B. wenige große Bilder gleichzeitig im DOM).
+- Umbau Schritt 3 (Vite + TypeScript) läuft in Etappen. Stand 3a: `package.json`/`vite.config.mjs`/`tsconfig.json` im Hauptordner bauen nur `native/www` für die iPhone-App (`npm install && npm run bauen`, Prüfung `npm run pruefen`). GitHub Pages und die Tests nutzen weiterhin `index.html` direkt – an der Arbeitsweise ändert sich bis zur nächsten Etappe nichts. Neue Dateien, die die App zur Laufzeit nachlädt, in `vite.config.mjs` → `STATIC` eintragen.

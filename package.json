@@ -1,0 +1,16 @@
+{
+  "name": "reiseplan",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Reiseplan-App. GitHub Pages liefert index.html direkt aus; der Vite-Bau erzeugt daraus native/www für die iPhone-App (Capacitor).",
+  "type": "module",
+  "scripts": {
+    "bauen": "vite build",
+    "pruefen": "tsc -p tsconfig.json --noEmit",
+    "vorschau": "vite preview --outDir native/www"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,0 +1,20 @@
+# Umbau Schritt 3: prüft bei Änderungen am App-Code, dass der Vite-Bau (native/www für die iPhone-App) und die TypeScript-Prüfung durchlaufen.
+# GitHub Pages hängt davon nicht ab (liefert index.html direkt aus).
+name: Bauen
+on:
+  push:
+    branches: [main]
+    paths: ["index.html", "sw.js", "src/**", "vite.config.mjs", "tsconfig.json", "package.json", "package-lock.json"]
+  workflow_dispatch:
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run pruefen
+      - run: npm run bauen
