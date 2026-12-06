@@ -1392,7 +1392,8 @@ await test("Profil: Kacheln mit ⋯-Menü, Titelbild wählen, Neue Reise als Kac
   await click("#tripPop [data-act=tcancel]"); await page.waitForTimeout(200);
   ok(!(await visible("#tripPop")) && await visible("#profView"), "Neue Reise abbrechen führt nicht zurück zum Profil");
   await click("#profView [data-act=pfnew]"); await page.waitForTimeout(200);
-  await rp(`tdraft.name = "Porto"; tdraft.start = "2027-06-01"; tdraft.end = "2027-06-03"; tdraft.orte = [{n:"Porto", loc:"41.1500, -8.6100", from:"", to:""}]; document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(600);
+  await rp(`tdraft.name = "Porto"; tdraft.start = "2027-06-01"; tdraft.end = "2027-06-03"; tdraft.orte = [{n:"Porto", loc:"41.1500, -8.6100", from:"", to:""}]; document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(300);
+  await rp(`document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(600);
   ok(!(await visible("#profView")) && await rp(`T().name==="Porto"`), "Nach dem Anlegen nicht auf der Karte");
 });
 
@@ -3073,6 +3074,13 @@ await test("Reiseformular: Neue Reise nur Name + Zeitraum oder „Weiß ich noch
   ok(/Weiß ich noch nicht/.test(await page.locator("#tForm .err").innerText()), "Zeitraum nicht verlangt");
   await rp(`tdraft.start = "2027-05-01"; tdraft.end = "2027-05-08"; renderSheet(); true`);
   ok(/7 Nächte/.test(await page.locator("#tForm .nw-n").innerText()), "Nächte nicht genannt");
+  ok((await page.locator("#tForm [type=submit]").innerText()).includes("Weiter"), "Schritt 1 heißt nicht „Weiter“");
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(250);
+  ok(await rp(`tdraft && tdraft.step===2`) && await page.locator("#tForm [data-geo='orte.0']").count()===1 && await page.locator("#tForm .nw-steps i.on").count()===2, "Schritt 2 (Reiseziele) fehlt");
+  ok((await page.locator("#tForm .tf-ctx").innerText()).includes("Portugal-Rundreise"), "Schritt 2 nennt die Reise nicht");
+  await click("#tForm [data-act=tback]"); await page.waitForTimeout(150);
+  ok(await rp(`tdraft.step===1`) && await page.locator("#tForm .nw-name input").inputValue()==="Portugal-Rundreise", "Zurück verliert Schritt 1");
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(250);
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(500);
   ok(await rp(`!tdraft && T().name==="Portugal-Rundreise" && T().orte.length===0 && tab==="day"`), "Reise nicht angelegt oder nicht im Planer");
   ok(await page.locator("#body [data-act=zieladd]").count()===1, "Planer bietet „Reiseziele eintragen“ nicht an");
@@ -4628,6 +4636,27 @@ await test("Ziele: „Reise planen“ öffnet Formular ohne Datumswähler", asyn
   ok(await rp(`!document.activeElement || document.activeElement.type!=="date"`), "Datumsfeld hat sofort den Fokus (iOS öffnet den Datumswähler)");
 });
 
+await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Orte des Ziels übernehmen", async () => {
+  await noTripUser();
+  await rp(`var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); Z(z).places.zA = {id:"zA", n:"Pastéis de Belém", c:"cafe", la:38.6975, lo:-9.2033}; Z(z).places.zB = {id:"zB", n:"LX Factory", c:"sight", la:38.7036, lo:-9.1787}; save(); true`);
+  await rp(`closeMenus(); tdraft = {mode:"new", name:"Lissabon-Test", start:"2027-05-01", end:"2027-05-04", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(150);
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(250);
+  ok(await page.locator("#tForm [data-act=nwzt]").count()===0, "Gemerkte Orte ohne Reiseziel angeboten");
+  await rp(`tdraft.orte[0].n = "Lissabon"; tdraft.orte[0].loc = "38.7223, -9.1393"; tdraft.inv = [{mail:"hannah@example.com", name:"Hannah_zim"}]; renderSheet(); true`); await page.waitForTimeout(150);
+  const zt = await page.locator("#tForm [data-act=nwzt]").innerText();
+  ok(/2 gemerkte Orte übernehmen/.test(zt) && zt.includes("2 in Lissabon"), "Gemerkte Orte nicht angeboten: "+zt);
+  ok(await page.locator("#tForm [data-act=nwzt][aria-checked=true]").count()===1, "Übernehmen nicht vorausgewählt");
+  ok((await page.locator("#tForm .nw-inv").innerText()).includes("Hannah_zim"), "Vorgemerkte Mitreisende fehlt");
+  await shot("neue-reise-schritt2");
+  await click("#tForm [data-act=nwinvdel]"); await page.waitForTimeout(100);
+  ok(await rp(`tdraft.inv.length===0`), "Mitreisende nicht entfernt");
+  await rp(`tdraft.inv = [{mail:"hannah@example.com", name:"Hannah_zim"}]; true`);
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(500);
+  ok(await rp(`T().name==="Lissabon-Test" && T().orte.length===1`), "Reise nicht angelegt");
+  ok(await rp(`Object.keys(T().places).filter(function(k){ return T().places[k].zl; }).length`)===2, "Gemerkte Orte nicht übernommen");
+  ok(await rp(`(NEWINV[S.cur]||[]).join()==="hannah@example.com" || ((META[S.cur]||{}).invites||[]).indexOf("hannah@example.com") > -1`), "Einladung nicht vorgemerkt");
+});
+
 await test("Neue Reise: nur Name und Zeitraum (ein Feld An- → Abreise, Uhrzeit später) mit Nächten", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
@@ -4670,6 +4699,7 @@ await test("Reise-Status und Option: abgeschlossen/aktuell/in Planung, Option oh
   ok(await page.locator("#tForm .nw-rng").count()===0 && await page.locator("#tForm [data-path=hotels]").count()===0, "Zeitraum/Hotels bei Option noch sichtbar");
   await shot("neue-reise-option");
   await page.fill("#tForm [data-f=name]", "Lissabon irgendwann");
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(250);
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(400);
   ok(await rp(`T().name==="Lissabon irgendwann" && T().opt===true && !T().start && !T().end && T().orte.length===0 && days().length===0`), "Option-Reise ohne Ort nicht angelegt");
   ok(await page.locator("#body [data-act=zieladd]").count()===1, "Planer zeigt „Reiseziele eintragen“ nicht");
