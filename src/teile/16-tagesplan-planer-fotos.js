@@ -21,7 +21,7 @@ function renderAllDays(){
 function zielHint(){ var t = T(); if(isRO() || !t || (t.orte||[]).some(function(o){ return (o.n||"").trim(); })) return "";
   return "<button type=\"button\" class=\"zhint\" data-act=\"zieladd\">"+ic("pin", "ii")+"<span><b>Reiseziele eintragen</b><small>Städte mit Nächten, danach Flüge und Unterkünfte</small></span><em class=\"chev\">›</em></button>"; }
 /* ---------- Planer: eigene Seite als Zeitleiste (Zeitraum, Ziele mit Nächten, Etappen, Flüge, Unterkünfte, Tage) und Einstellungen ---------- */
-var PL = {open:false, v:"plan", leg:-1, from:"", days:{}, gm:{}};
+var PL = {open:false, v:"plan", leg:-1, from:"", days:{}, gm:{}, add:null};
 var PLGEAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>";
 var LMTRAIN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"3\" width=\"12\" height=\"14\" rx=\"3\"/><path d=\"M6 10h12M9 20.5l1.5-3.5M15 20.5l-1.5-3.5\"/><circle cx=\"9.3\" cy=\"13.6\" r=\".7\" fill=\"currentColor\"/><circle cx=\"14.7\" cy=\"13.6\" r=\".7\" fill=\"currentColor\"/></svg>";
 var LMBUS = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3.5\" width=\"14\" height=\"14\" rx=\"2.5\"/><path d=\"M5 11h14M8 17.5V20M16 17.5V20M9 3.5v7.5\"/><circle cx=\"8.4\" cy=\"14.4\" r=\".7\" fill=\"currentColor\"/><circle cx=\"15.6\" cy=\"14.4\" r=\".7\" fill=\"currentColor\"/></svg>";
@@ -53,13 +53,15 @@ function plFit(){
   if(os.length===1){ var c = os[0]; return fitPoints([{la:c.la+0.08, lo:c.lo+0.08}, {la:c.la-0.08, lo:c.lo-0.08}], 1.6); }
   fitDay();
 }
-function closePl(){ if(!PL.open) return; PL.open = false; if(PL.fit){ PL.fit = false; setTimeout(function(){ if(!PL.open) fitDay(); }, 0); } // Karte zeigt wieder den Tag statt aller Ziele
+function closePl(){ if(!PL.open) return; PL.open = false; PL.add = null; if(PL.fit){ PL.fit = false; setTimeout(function(){ if(!PL.open) fitDay(); }, 0); } // Karte zeigt wieder den Tag statt aller Ziele
   var el = $("plView"); el.hidden = true; el.innerHTML = ""; if(!ntPage && !profOpen) document.body.classList.remove("profopen"); navActive(); }
 var plRT = 0;
 function plRenderSoon(){ if(!PL.open || plRT) return; plRT = requestAnimationFrame(function(){ plRT = 0; var ae = document.activeElement; if(ae && $("plView").contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName)) return; plRender(); }); }
 function plRender(){
   var el = $("plView"); if(!el || !PL.open) return; var t = T(); if(!t || t.ziel || noTrip()){ closePl(); return; }
+  var ae = document.activeElement, gp = ae && el.contains(ae) && ae.getAttribute && ae.getAttribute("data-geo"), gv = gp ? ae.value : "", gr = gp && $("geo-"+gp.replace(".","-")) ? $("geo-"+gp.replace(".","-")).innerHTML : "";
   var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(PL.v==="set" ? plSetHTML(t) : PL.v==="stay" ? plStayHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el);
+  if(gp){ var g2 = el.querySelector("[data-geo='"+gp+"']"); if(g2){ g2.value = gv; var r2 = $("geo-"+gp.replace(".","-")); if(r2) r2.innerHTML = gr; try { g2.focus({preventScroll:true}); } catch(e){ g2.focus(); } } }
 }
 function plHead(t, title, sub, gear){
   var back = PL.v!=="plan" && PL.from==="plan";
@@ -96,7 +98,7 @@ function plHTML(t){
   });
   h += "<div class=\"pl-tl\">";
   top.forEach(function(f){ h += "<div class=\"pl-li\">"+plFlRow(f)+"</div>"; });
-  if(!n) h += RO ? "<p class=\"empty\">Noch keine Reiseziele.</p>" : "<button type=\"button\" class=\"pl-first\" data-act=\"pladd\" data-i=\"0\">"+ic("pin", "ii")+"<span><b>Erstes Reiseziel eintragen</b><small>Stadt suchen, Nächte verteilen</small></span></button>";
+  if(!n) h += RO ? "<p class=\"empty\">Noch keine Reiseziele.</p>" : PL.add===0 ? plAddIn(0) : "<button type=\"button\" class=\"pl-first\" data-act=\"pladd\" data-i=\"0\">"+ic("pin", "ii")+"<span><b>Erstes Reiseziel eintragen</b><small>Stadt suchen, Nächte verteilen</small></span></button>";
   var own = (!t.opt && n) ? ortOwn(os.map(function(o){ return {id:o.id, from:o.from || t.start, to:o.to || t.end}; }), t.start, t.end) : {};
   os.forEach(function(o, i){
     if(i > 0){ // Etappe zwischen zwei Zielen
@@ -107,6 +109,7 @@ function plHTML(t){
           (RO ? "" : "<button type=\"button\" class=\"pl-plus\" data-act=\"pladd\" data-i=\""+i+"\" aria-label=\"Ziel dazwischen einfügen\">+</button>")+"</div>";
         if(PL.leg===i && !RO) h += "<div class=\"pl-modes\" role=\"group\" aria-label=\"Verkehrsmittel\">"+PLMODES.map(function(x){ return "<button type=\"button\" data-act=\"plmode\" data-i=\""+i+"\" data-v=\""+x[0]+"\" aria-pressed=\""+(x[0]===m)+"\">"+plModeIc(x[0])+"<span>"+x[1]+"</span></button>"; }).join("")+"</div>"; }
     }
+    if(i > 0 && PL.add===i && !RO) h += plAddIn(i);
     var from = o.from || t.start, to = o.to || t.end, nn = t.opt ? 0 : Math.max(0, nCount(from, to)), full = chain && used >= N;
     h += "<div class=\"pl-zb\" data-i=\""+i+"\"><span class=\"pl-dot\" style=\"background:"+tripColor(S.cur)+"\"></span><div class=\"pl-zh\">"+
       (chain && !RO ? "<span class=\"tf-grip\" role=\"button\" aria-label=\"Ziehen zum Umsortieren\" title=\"Ziehen zum Umsortieren\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M4 6.5h12M4 10h12M4 13.5h12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg></span>" : "")+
@@ -126,7 +129,7 @@ function plHTML(t){
   });
   var rest = n > 1 ? days().filter(function(D){ return !own[D.key]; }) : [];
   if(rest.length) h += "<div class=\"pl-box pl-rest\"><div class=\"pl-zh\"><span class=\"pl-zn\"><b>Noch ohne Ziel</b><small>Nächte mit + bei einem Ziel verteilen</small></span></div>"+rest.map(function(D){ return plDayRow(t, D); }).join("")+"</div>";
-  if(n && !RO) h += "<button type=\"button\" class=\"pl-addz\" data-act=\"pladd\" data-i=\""+n+"\">+ Reiseziel hinzufügen</button>";
+  if(n && !RO) h += PL.add===n ? plAddIn(n) : "<button type=\"button\" class=\"pl-addz\" data-act=\"pladd\" data-i=\""+n+"\">+ Reiseziel hinzufügen</button>";
   bot.forEach(function(f){ h += "<div class=\"pl-li\">"+plFlRow(f)+"</div>"; });
   if(!RO) h += "<button type=\"button\" class=\"pl-addz g\" data-act=\"plfl\">"+ic("plane", "ii")+" Flug eintragen</button>";
   return h+"</div>";
@@ -217,10 +220,12 @@ function plCommit(d){
 }
 /* Ziel im Planer einfügen: kleines Suchfeld am Knopf; Stadt wählen = sofort an Position i speichern.
    Nächte: offene Nächte gehen ans neue Ziel, sonst Rückfrage (verlängern · vom vorigen Ziel abgeben · ohne Nächte) */
+function plAddIn(i){ // Suchfeld entsteht an der Stelle des Knopfs (Ferdinand 07.12.: kein Pop-up)
+  return "<div class=\"pl-addin\" data-i=\""+i+"\">"+geoField("plz."+i, i ? "Stadt suchen, z. B. Porto" : "Stadt suchen, z. B. Lissabon")+"<button type=\"button\" class=\"pl-addx\" data-act=\"pladdx\">Abbrechen</button></div>";
+}
 function plAddPop(btn, i){
-  var path = "plz."+i, ph = "Stadt suchen, z. B. Porto";
-  jpPopover("pl", btn, "<div class=\"pl-addpop fg-keep\"><div class=\"dc-dh\">"+(i ? "Reiseziel einfügen" : "Reiseziel eintragen")+"</div>"+geoField(path, ph)+"</div>", "pladd");
-  var m = $("jpMenu"); if(m){ m.classList.add("pl-addm"); var g = m.querySelector("[data-geo]"); if(g) g.focus(); }
+  PL.add = i; plRender();
+  var g = document.querySelector("#plView [data-geo='plz."+i+"']"); if(g){ try { g.focus({preventScroll:true}); } catch(e){ g.focus(); } var b = g.closest(".pl-addin"); if(b && b.scrollIntoView) b.scrollIntoView({block:"nearest"}); }
 }
 function plAddOrt(i, r){
   var t = T(); if(!t || isRO()) return; var d = tripToDraft(t, "edit"); d.orte = d.orte.filter(function(o){ return (o.n||"").trim(); }); ortInit(d, true);

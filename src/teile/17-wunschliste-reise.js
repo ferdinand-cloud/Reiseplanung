@@ -804,7 +804,7 @@ function geoSearch(path, q){
   });
 }
 function geoPick(path, i){
-  var r = (geoRes[path]||[])[i]; if(r && path.indexOf("plz")===0){ geoRes[path] = []; closeJpMore(); plAddOrt(+path.split(".")[1], r); return; } if(!r || !tdraft) return;
+  var r = (geoRes[path]||[])[i]; if(r && path.indexOf("plz")===0){ geoRes[path] = []; closeJpMore(); PL.add = null; plAddOrt(+path.split(".")[1], r); return; } if(!r || !tdraft) return;
   var pp = path.split("."), item = tdraft[pp[0]][+pp[1]];
   item.n = r.n; item.loc = r.la.toFixed(6)+", "+r.lo.toFixed(6);
   if(pp[0]==="orte" && !(tdraft.name||"").trim()) tdraft.name = r.n;

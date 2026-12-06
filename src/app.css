@@ -629,7 +629,7 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin):not(.sh-on){padding-bottom
 .addmenu.pl-addm{width:min(330px,calc(100vw - 20px));max-height:min(420px,70vh);overflow:auto}.pl-addpop .geo input{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink);font:500 16px/1.2 var(--f-body)}
 .profview.plview{top:calc(env(safe-area-inset-top,0px) + 262px);padding-top:10px;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
 .plview .sh-head{top:-10px;margin:-10px -16px 12px;padding-top:18px;border-radius:24px 24px 0 0}
-@media (min-width: 900px), (orientation:landscape) and (max-height:500px){ .profview.plview{top:0;right:auto;width:min(460px,46vw);border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 76px);box-shadow:6px 0 24px rgba(0,0,0,.18)} .plview .sh-head{top:-8px;margin-top:-8px;border-radius:0} .plview .sh-grip{display:none} }
+@media (min-width: 900px) and (min-height: 501px){ .profview.plview{top:0;right:auto;width:min(460px,46vw);border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 76px);box-shadow:6px 0 24px rgba(0,0,0,.18)} .plview .sh-head{top:-8px;margin-top:-8px;border-radius:0} .plview .sh-grip{display:none} }
 .pl-ht{flex:1;min-width:0}.pl-ht h2{margin:0;font:700 24px/1.15 var(--f-display);overflow-wrap:anywhere}.pl-ht p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
 .pl-ib{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:.5px solid var(--glass-bd,var(--line));background:var(--glass,var(--fill));color:var(--ink);display:grid;place-items:center;font-size:20px;line-height:1;cursor:pointer;padding:0}
 .pl-ib svg{width:19px;height:19px}
@@ -4759,3 +4759,18 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .nw-a2 .nw-srch .geores button{width:100%;border-radius:0;background:none;padding:11px 16px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .nw-a2 .nw-srch .geores button b{font-size:16px}.nw-a2 .nw-srch .geores button small{font-size:13px}
 .nw-a2 .nw-srch .tf-acts{padding:2px 16px 12px}
+
+/* Planer auf dem Telefon: ganze Seite ohne Karte (Ferdinand 07.12.), Karte daneben nur am Laptop */
+@media not all and (min-width: 900px) and (min-height: 501px){
+  .profview.plview{top:0;left:0;right:0;width:auto;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px);background:var(--sheet)}
+  .plview .sh-head{top:0;margin:0 -16px 12px;padding-top:10px;border-radius:0}
+  .plview .sh-grip{display:none}
+  body:has(#plView:not([hidden])) .top{visibility:hidden;pointer-events:none}
+  .profview.plview{z-index:30}
+}
+/* Reiseziel im Planer: Suchfeld an der Stelle des Knopfs */
+.pl-addin{display:grid;gap:8px;margin:10px 0;padding:10px;border-radius:16px;background:var(--fill,var(--chip))}
+.pl-addin .geo input{width:100%;box-sizing:border-box;margin:0;padding:12px 14px;border:0;border-radius:12px;background:var(--sheet);color:var(--ink);font:500 17px/1.25 var(--f-body);-webkit-appearance:none;appearance:none;outline:none}
+.pl-addin .geores{display:grid;gap:0;margin-top:4px}
+.pl-addin .geores button{width:100%;border-radius:0;background:none;padding:10px 6px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.pl-addx{justify-self:start;border:0;background:none;color:var(--accent,#0a84ff);font:600 15px/1.2 var(--f-body);padding:4px 6px;cursor:pointer}

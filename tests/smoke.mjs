@@ -4789,10 +4789,8 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
   ok((await page.locator("#plView [data-act=plrng]").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
-  // Routenkarte: Hauptkarte im Streifen über dem Planer, beide Ziele dort im Bild
-  await page.waitForTimeout(900);
-  const dbg = await rp(`JSON.stringify({top:$("plView").getBoundingClientRect().top, ins:insets(), H:innerHeight, z:map.getZoom(), pts:T().orte.map(function(o){ var q = map.project([o.lo, o.la]); return [o.n, o.la, Math.round(q.x), Math.round(q.y)]; })})`);
-  ok(await rp(`(function(){ var top = $("plView").getBoundingClientRect().top; return top > 200 && T().orte.every(function(o){ var q = map.project([o.lo, o.la]); return q.y > 60 && q.y < top && q.x > 0 && q.x < innerWidth; }); })()`), "Ziele nicht in der Karte über dem Planer "+dbg);
+  // Telefon: Planer als ganze Seite ohne Karte darüber (Karte nur am Laptop daneben)
+  ok(await rp(`(function(){ var r = $("plView").getBoundingClientRect(); return r.top <= 1 && r.left <= 1 && r.width >= innerWidth - 1; })()`), "Planer auf dem Telefon nicht als ganze Seite");
   let lg = await page.locator("#plView .pl-leg").innerText();
   ok(lg.includes("Manhattan → Boston") && lg.includes("Auto") && /ca\. /.test(lg), "Etappe fehlt: "+lg);
   await click("#plView [data-act=plleg]"); await page.waitForTimeout(100);
@@ -4809,16 +4807,27 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click("#plView .pl-zb[data-i='1'] [data-act=plnn][data-d='1']"); await page.waitForTimeout(250);
   if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); }
   ok(await rp(`T().orte[1].to===T().end`), "Nächte +1 nicht übernommen");
-  // Ziel dazwischen einfügen: kleines Suchfeld am „+“ (kein Formular), Stadt wählen → Rückfrage Nächte → gespeichert
+  // Ziel dazwischen einfügen: Suchfeld entsteht im Planer an der Stelle (kein Pop-up), mit Fokus (Tastatur); Stadt wählen → Rückfrage Nächte → gespeichert
   await click("#plView .pl-plus[data-i='1']"); await page.waitForTimeout(150);
-  ok(await visible("#jpMenu.pl-addm [data-geo='plz.1']") && !(await visible("#tripPop")), "„+“ öffnet kein Suchfeld am Knopf");
+  ok(await visible("#plView .pl-addin [data-geo='plz.1']") && !(await visible("#jpMenu")) && !(await visible("#tripPop")) && await rp(`document.activeElement && document.activeElement.getAttribute("data-geo")==="plz.1"`), "„+“ öffnet kein Suchfeld im Planer");
+  const ab = await page.locator("#plView .pl-addin").boundingBox(), pv = await page.locator("#plView").boundingBox();
+  ok(ab.x >= pv.x && ab.x + ab.width <= pv.x + pv.width + 1, "Suchfeld ragt aus dem Planer");
+  // Neuzeichnen (z. B. Abgleich) behält Eingabe und Fokus
+  await page.locator("#plView [data-geo='plz.1']").fill("Phil"); await rp(`plRender(); true`);
+  ok(await page.locator("#plView [data-geo='plz.1']").inputValue()==="Phil" && await rp(`document.activeElement.getAttribute("data-geo")==="plz.1"`), "Neuzeichnen verliert die Eingabe");
+  await shot("planer-suchfeld");
   await rp(`geoRes["plz.1"] = [{n:"Philadelphia", sub:"USA", la:39.95, lo:-75.16}]; document.getElementById("geo-plz-1").innerHTML = '<button type="button" data-act="geopick" data-path="plz.1" data-i="0"><b>Philadelphia</b></button>'; true`);
-  await click("#jpMenu [data-act=geopick]"); await page.waitForTimeout(200);
+  await click("#plView [data-act=geopick]"); await page.waitForTimeout(200);
   ok(await visible("#cfPop .cf-card") && (await page.locator("#cfPop").innerText()).includes("Manhattan"), "Keine Rückfrage, woher die Nacht kommt");
   await click("#cfPop [data-ci='1']"); await page.waitForTimeout(250);
   if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); }
   ok(await rp(`T().orte.map(function(o){ return o.n; }).join()`)==="Manhattan,Philadelphia,Boston" && await rp(`nCount(T().orte[1].from, T().orte[1].to)`)===1 && await rp(`T().orte[2].to===T().end`), "Ziel nicht an der Stelle mit 1 Nacht eingefügt");
-  ok(await page.locator("#plView .pl-zb").count()===3 && !(await visible("#jpMenu")), "Planer zeigt das neue Ziel nicht");
+  ok(await page.locator("#plView .pl-zb").count()===3 && !(await visible("#plView .pl-addin")), "Planer zeigt das neue Ziel nicht");
+  // Abbrechen: Suchfeld wird wieder zum Knopf
+  await click("#plView .pl-addz"); await page.waitForTimeout(150);
+  ok(await visible("#plView .pl-addin"), "„+ Reiseziel hinzufügen“ öffnet kein Suchfeld");
+  await click("#plView [data-act=pladdx]"); await page.waitForTimeout(150);
+  ok(!(await visible("#plView .pl-addin")) && await visible("#plView .pl-addz"), "Abbrechen schließt das Suchfeld nicht");
   // Einstellungen über das Zahnrad: Name ändern, Status, Löschen; × zurück in den Planer
   await click("#plView [data-act=plset]"); await page.waitForTimeout(150);
   ok(await page.locator("#plView [data-plname]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=deltrip]").count()===1 && await page.locator("#plView .pl-zb").count()===0, "Einstellungen unvollständig oder mit Planer vermischt");
