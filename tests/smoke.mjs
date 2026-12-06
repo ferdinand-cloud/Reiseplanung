@@ -6039,7 +6039,7 @@ await test("Tastatur im Pop-up: Feld weiter unten (Neue Reise) wird über Tastat
   await shot("tastatur-neue-reise");
   await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
 });
-await test("Neue Reise (Bereich von unten): Tastatur – Fläche bleibt unten angedockt, wächst nur um die Tastatur, kein bunter Hintergrund; hell und dunkel", async () => {
+await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voller Höhe, nichts bewegt sich beim Tippen, kein bunter Hintergrund; hell und dunkel", async () => {
   for(const scheme of ["dark", "light"]){
     await page.emulateMedia({colorScheme:scheme});
     await seed(); await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`);
@@ -6051,6 +6051,8 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche bleibt unten an
     ok(/none/.test(st.obf) && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(st.cbg) && st.cbg===st.hbg, scheme+": Hintergrund unscharf oder Fläche durchsichtig/zweifarbig "+JSON.stringify(st));
     ok(Math.abs(b0.y + b0.height - H) <= 1, scheme+": Fläche nicht unten angedockt");
     await shot("neue-reise-sheet-"+scheme);
+    ok(b0.y <= 120, scheme+": Fläche öffnet nicht in voller Höhe "+JSON.stringify(b0));
+    const f0 = await page.locator("#tForm [data-f=name]").boundingBox();
     await page.locator("#tForm [data-f=name]").focus();
     await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
     await page.waitForTimeout(500); await kbSettle();
@@ -6058,7 +6060,8 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche bleibt unten an
     const info = JSON.stringify({b0:[b0.y, b0.height], b1:[b1.y, b1.height], f:[f.y, f.height], VH, H});
     ok(Math.abs(b1.y + b1.height - H) <= 1, scheme+": Fläche löst sich vom unteren Rand "+info);
     ok(f.y >= b1.y && f.y + f.height <= VH - 8, scheme+": Feld unter der Tastatur "+info);
-    ok(Math.abs((b1.height - b0.height) - 380) <= 30 || b1.y <= 60, scheme+": Fläche wächst nicht um die Tastatur "+info);
+    ok(Math.abs(b1.y - b0.y) <= 1 && Math.abs(b1.height - b0.height) <= 1, scheme+": Fläche bewegt sich beim Öffnen der Tastatur "+info);
+    ok(Math.abs(f.y - f0.y) <= 1, scheme+": Namensfeld springt beim Öffnen der Tastatur "+info);
     ok(ov.y <= 0.5 && ov.y + ov.height >= H - 0.5 && await page.evaluate(() => getComputedStyle(document.getElementById("tripPop")).paddingBottom)==="0px", scheme+": Hintergrund verschoben");
     await shot("neue-reise-sheet-tastatur-"+scheme);
     await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(150);
