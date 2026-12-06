@@ -5368,6 +5368,54 @@ await test("Reise-Story: läuft von selbst weiter, Foto-Folien je Tag, tippen li
   ok(!(await visible("#trs")) && await visible("#trc"), "Story schließt nicht zurück in den Rückblick");
 });
 
+await test("Mitverfolgen per Link: Besitzer schaltet Link ein, Empfänger fragt nach Anmeldung an, Besitzer bestätigt → Beobachter; nichts ohne Bestätigung", async () => {
+  await seed();
+  // kleiner Firestore-Ersatz im Speicher (doc get/set/update/delete, where(==).onSnapshot)
+  await rp(`window.__fs = {}; window.__upd = []; var L = [];
+    var emit = function(c){ L.forEach(function(l){ if(l.c!==c) return; var C = __fs[c] || {}; l.fn({docs:Object.keys(C).filter(function(id){ return C[id][l.f]===l.v; }).map(function(id){ return {id:id, data:function(){ return C[id]; }}; })}); }); };
+    var Q = function(){ var q = {get:function(){ return Promise.resolve({docs:[], empty:true, forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }}; q.where = q.orderBy = q.limit = q.startAfter = function(){ return q; }; return q; };
+    var COL = function(c){ __fs[c] = __fs[c] || {}; var q = Q(); return Object.assign(q, {
+      doc:function(id){ return {collection:function(sc){ return COL(c+"/"+id+"/"+sc); }, onSnapshot:function(){ return function(){}; },
+        get:function(){ var v = __fs[c][id]; return Promise.resolve({exists:!!v, data:function(){ return v; }}); },
+        set:function(v){ __fs[c][id] = Object.assign({}, v); emit(c); return Promise.resolve(); },
+        update:function(v){ __upd.push({c:c, id:id, v:v}); return Promise.resolve(); },
+        delete:function(){ delete __fs[c][id]; emit(c); return Promise.resolve(); }}; },
+      where:function(f, op, v){ return {onSnapshot:function(fn){ var l = {c:c, f:f, v:v, fn:fn}; L.push(l); emit(c); return function(){ L.splice(L.indexOf(l), 1); }; }, get:function(){ return Promise.resolve({docs:[], empty:true, forEach:function(){}}); }, where:function(){ return this; }, orderBy:function(){ return this; }, limit:function(){ return this; }}; }}); };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }, collection:COL};
+    META.t_test = {owner:"u_me", members:["u_me"], memberEmails:{u_me:"me@test.de"}, invites:[], viewers:[], viewInvites:[], vlink:""}; PROF = {name:"ich", nameLower:"ich"}; shOpen("t_test"); true`);
+  await page.waitForTimeout(200);
+  ok(await page.locator("#shPop [data-act=vltoggle]").count()===1, "Schalter „Link zum Mitverfolgen“ fehlt");
+  ok(await page.locator("#shPop [data-act=vlshare]").count()===0, "„Link teilen“ obwohl der Link aus ist");
+  await click("#shPop [data-act=vltoggle]"); await page.waitForTimeout(200);
+  const key = await rp(`META.t_test.vlink`);
+  ok(/^[a-z0-9]{16}$/.test(key) && await rp(`__fs.vlinks["${key}"] && __fs.vlinks["${key}"].trip==="t_test" && __fs.vlinks["${key}"].owner==="u_me"`), "Link nicht angelegt: "+key);
+  ok(await rp(`__upd.some(function(u){ return u.c==="trips" && u.id==="t_test" && u.v.vlink==="${key}"; })`), "Reise kennt den Link nicht");
+  ok(await page.locator("#shPop [data-act=vlshare]").count()===1, "„Link teilen“ fehlt");
+  ok((await rp(`vlUrl("${key}")`)).endsWith("?reise="+key), "Link-Adresse falsch");
+  await shot("link-mitverfolgen-an");
+  // Empfänger (anderes Konto, kennt die Reise nicht): Link öffnen → Anfrage
+  await rp(`shClose(); window.__me = {u:acct.user, S:S}; acct.user = {uid:"u_anna", email:"anna@test.de", emailVerified:true}; S = {trips:{}, cur:""}; PROF = {name:"anna"}; VLIN = "${key}"; vlCheck(); true`);
+  await page.waitForTimeout(300);
+  ok(await visible("#cfPop .cf-ok"), "Keine Frage beim Empfänger");
+  const q = await page.locator("#cfPop").innerText();
+  ok(q.includes("Testreise") && /mitverfolgen/i.test(q), "Frage falsch: "+q);
+  ok(await rp(`Object.keys(__fs.vreqs||{}).length===0`), "Anfrage schon vor dem Bestätigen gesendet");
+  await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
+  ok(await rp(`var r = (__fs.vreqs||{})["t_test_u_anna"]; !!r && r.owner==="u_me" && r.from==="u_anna" && r.name==="anna"`), "Anfrage nicht gespeichert: "+await rp(`JSON.stringify(__fs.vreqs)`));
+  // Besitzer: Anfrage erscheint, Bestätigen macht anna zur Beobachterin
+  await rp(`acct.user = __me.u; S = __me.S; PROF = {name:"ich"}; VL.unsub = null; vlWatch(); shOpen("t_test"); true`); await page.waitForTimeout(200);
+  ok(await page.locator("#shPop .vl-rq").count()===1, "Anfrage nicht beim Besitzer");
+  ok(await rp(`META.t_test.members.indexOf("u_anna") < 0`), "anna ist schon vor dem Bestätigen dabei");
+  await shot("link-mitverfolgen-anfrage");
+  await click("#shPop [data-act=vlyes]"); await page.waitForTimeout(300);
+  ok(await rp(`__upd.some(function(u){ return u.c==="trips" && u.v.viewers && u.v.members; }) && META.t_test.viewers.indexOf("u_anna") > -1 && !(__fs.vreqs||{})["t_test_u_anna"]`), "Bestätigen macht anna nicht zur Beobachterin");
+  ok(await page.locator("#shPop .vl-rq").count()===0, "Anfrage bleibt nach dem Bestätigen stehen");
+  // Link ausschalten löscht ihn
+  await click("#shPop [data-act=vltoggle]"); await page.waitForTimeout(200);
+  ok(await rp(`!META.t_test.vlink && !__fs.vlinks["${key}"]`), "Ausschalten löscht den Link nicht");
+  await rp(`if(VL.unsub){ VL.unsub(); VL.unsub = null; } VL.req = []; shClose(); fbDb = null; true`);
+});
+
 await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen zoomt die Planungskarte dorthin", async () => {
   await seed();
   // zweite Reise (Lissabon, vergangen) und eine gelöschte (Tokio, unter „Gelöschte Reisen“)

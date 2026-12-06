@@ -2945,6 +2945,11 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .wm-box .wm-map{position:absolute;inset:0;height:auto;margin:0;border-radius:0}
 .wm-box.full{position:fixed;inset:0;height:auto;margin:0;border-radius:0;z-index:95}
 body.wmfull .tabbar{display:none}
+.vl-acts{display:flex;gap:8px;padding:8px 12px 10px}.vl-acts .btn{flex:1}
+.vl-n{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:#FF3B30;color:#fff;font:700 11px/18px var(--f-body);text-align:center;padding:0 5px;margin-left:4px;letter-spacing:0}
+.vl-rq{align-items:center;gap:10px}.vl-rq .ls-t{flex:1;min-width:0}
+.vl-no,.vl-ok{width:32px;height:32px;flex:0 0 32px;border-radius:50%;border:0;display:grid;place-items:center;font-size:14px;cursor:pointer;padding:0}
+.vl-no{background:var(--fill);color:var(--muted);margin-right:22px}.vl-ok{background:#0A84FF;color:#fff}
 .wm-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
 .wm-nums div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;background:var(--fill)}
 .wm-nums b{font:700 18px/1.1 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -5561,7 +5566,7 @@ function acctPush(){
   });
 }
 function fbRows(qs){ setTimeout(function(){ lsSet("rp-meta", JSON.stringify(META)); if(ntUid){ ntMembers(); ntSyncTrips(); } }, 0); return qs.docs.map(function(d){ var v = d.data()||{}, data = null; try { data = v.json ? JSON.parse(v.json) : null; } catch(e){}
-  META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[]};
+  META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[], vlink:v.vlink||""};
   if(data && !v.deleted && !isViewerOf(d.id)) data = pvCombine(data, v.updatedAt||0, PVD[d.id], S.trips[d.id]);
   else if(data && !v.deleted && SHD[d.id]) data = shareMerge(data, SHD[d.id]);
   return {id:d.id, data:data, deleted:!!v.deleted || !data, updated_at:new Date(v.updatedAt||0).toISOString()}; }); }
@@ -5626,7 +5631,7 @@ function acctLive(){
   if(fbUnsub || !fbDb || !acct.user) return;
   var firstServer = false;
   renameLocal();
-  invWatch();
+  invWatch(); vlWatch();
   blog("Abruf Reisen startet");
   // includeMetadataChanges: bestätigt der Server nur den gespeicherten Stand (keine Datenänderung), meldet Firestore sonst nichts –
   // dann kam der „echte“ Stand erst mit der nächsten Änderung (bei Ferdinand über eine Minute Ladeanzeige)
@@ -5724,7 +5729,7 @@ function authApply(u){
       if(u && was!==u.uid && noTrip()) bootWait(u); else if(!u) bootDone(true);
       if(u) tlCfgLoad(); // bei jedem Start, nicht nur bei neuer Anmeldung (die Anmeldung bleibt über Neustarts bestehen)
       if(u && was!==u.uid){ acctMigrate().then(function(){ acctLive(); setTimeout(phFlush, 1500); cmWatch(); frWatch(); ntStart(); }); }
-      if(!u){ pvStopAll(); if(fbUnsub){ fbUnsub(); fbUnsub = null; } if(invUnsub){ invUnsub(); invUnsub = null; } if(cmUnsub){ cmUnsub(); cmUnsub = null; } frStop(); ntStop(); acct.state = "off"; INVITES = []; invBadge(); }
+      if(!u){ pvStopAll(); if(fbUnsub){ fbUnsub(); fbUnsub = null; } if(invUnsub){ invUnsub(); invUnsub = null; } if(VL.unsub){ VL.unsub(); VL.unsub = null; VL.req = []; } if(cmUnsub){ cmUnsub(); cmUnsub = null; } frStop(); ntStop(); acct.state = "off"; INVITES = []; invBadge(); }
       acct.ready = true; renderGate(); refreshSettings();
     })();
 }
@@ -5744,7 +5749,7 @@ function folRef(a, b){ return fbDb.collection("follows").doc(a+"_"+b); }
 function frWatch(){
   if(!fbDb || !acct.user || frUnsub.length) return;
   var uid0 = acct.user.uid;
-  fbDb.collection("profiles").doc(uid0).get().then(function(d){ PROF = d.exists ? d.data() : null; refreshSettings(); navAv(); if(profOpen) renderProfile(); setTimeout(invCheck, 1200); }, function(){});
+  fbDb.collection("profiles").doc(uid0).get().then(function(d){ PROF = d.exists ? d.data() : null; refreshSettings(); navAv(); if(profOpen) renderProfile(); setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); }, function(){});
   var A = [], B = [], FI = [], FO = [], NAMES = FRNAMES, asked = {}, gotA = false, gotB = false, gotI = false, gotO = false, folOk = null, migDone = {}, mailDone = {};
   var nameOf = function(u, alt){ if(u && !asked[u]){ asked[u] = 1; fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ NAMES[u] = v.name; upd(); } }, function(){}); } return NAMES[u] || alt || ""; };
   var upd = function(){
@@ -5920,6 +5925,72 @@ function invCheck(){
       else askConfirm(atn(nm)+" folgen?", (st==="follower" ? atn(nm)+" folgt dir schon. " : "Du hast den Einladungslink von "+atn(nm)+" geöffnet. ")+"Nimmt "+atn(nm)+" deine Anfrage an, folgst du. Folgt ihr euch gegenseitig, seht ihr eure Empfehlungen und könnt euch schreiben.", "Anfrage senden", function(){ folFollow(u, nm); });
     });
   }).catch(function(){ toast("Einladung konnte nicht geöffnet werden", false); });
+}
+/* ---------- Mitverfolgen per Link (nur mit Konto): Besitzer teilt …/?reise=<Schlüssel>; wer ihn angemeldet öffnet, fragt an;
+   der Besitzer bestätigt jede Person, erst dann ist sie Beobachter. vlinks/{Schlüssel} = {trip, owner, name}, vreqs/{Reise}_{Person} = Anfrage ---------- */
+var VL = {req:[], unsub:null};
+var VLIN = (function(){ var m = /[?&]reise=([A-Za-z0-9]{8,40})/.exec(location.search), v = "";
+  if(m){ v = m[1]; lsSet("rp-vlink", v); try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])reise=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+  return v || lsGet("rp-vlink") || ""; })();
+function vlUrl(k){ return location.origin+location.pathname+"?reise="+encodeURIComponent(k); }
+function vlKey(){ var a = new Uint8Array(16), o = ""; (window.crypto || window.msCrypto).getRandomValues(a); for(var i=0;i<a.length;i++) o += "abcdefghijkmnpqrstuvwxyz23456789".charAt(a[i] % 32); return o; }
+function vlFV(){ return window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue; }
+function vlBlock(id, m){
+  var on = !!m.vlink, rq = VL.req.filter(function(r){ return r.trip===id; });
+  var h = "<div class=\"ag-lbl invlbl\">Mitverfolgen per Link</div><div class=\"ag-grp vl-grp\">"+
+    "<button type=\"button\" class=\"ag-row vl-row\" data-act=\"vltoggle\" role=\"switch\" aria-checked=\""+on+"\"><span><b>Link zum Mitverfolgen</b><small>Wer den Link öffnet, braucht ein Konto und fragt an. Du bestätigst jede Person, erst dann ist sie Beobachter.</small></span><em class=\"sw-mini"+(on ? " on" : "")+"\" aria-hidden=\"true\"></em></button>"+
+    (on ? "<div class=\"vl-acts\"><button type=\"button\" class=\"btn g s\" data-act=\"vlshare\">Link teilen</button><button type=\"button\" class=\"btn g s\" data-act=\"vlnew\">Neuer Link</button></div>" : "")+"</div>";
+  if(rq.length) h += "<div class=\"ag-lbl invlbl\">Anfragen <span class=\"vl-n\">"+rq.length+"</span></div><div class=\"ag-grp ls-list\">"+rq.map(function(r){ var nm = r.name ? atn(r.name) : (r.email || "Unbekannt");
+    return "<div class=\"ls-row vl-rq\"><span class=\"mav\">"+esc((nm.replace("@","")[0]||"?").toUpperCase())+"</span><span class=\"ls-t\"><b>"+esc(nm)+"</b><small>fragt über den Link an</small></span>"+
+      "<button type=\"button\" class=\"vl-no\" data-act=\"vlno\" data-id=\""+esc(r.id)+"\" aria-label=\"Ablehnen\">✕</button><button type=\"button\" class=\"vl-ok\" data-act=\"vlyes\" data-id=\""+esc(r.id)+"\" aria-label=\"Annehmen\">✓</button></div>"; }).join("")+"</div>";
+  return h;
+}
+function vlRedraw(){ if(typeof shIsOpen!=="undefined" && shIsOpen) shRender(); if(tab==="trip") renderSheet(); }
+function vlSet(id, on){
+  var m = META[id], t = S.trips[id]; if(!m || !t || !fbDb || !acct.user || m.owner!==acct.user.uid) return Promise.resolve();
+  var old = m.vlink, jobs = [];
+  if(old) jobs.push(fbDb.collection("vlinks").doc(old).delete().catch(function(){}));
+  var k = on ? vlKey() : "";
+  return Promise.all(jobs).then(function(){ return on ? fbDb.collection("vlinks").doc(k).set({trip:id, owner:acct.user.uid, name:t.name||"Reise", at:Date.now()}) : null; })
+    .then(function(){ return tripRef(id).update({vlink:k}); })
+    .then(function(){ m.vlink = k; vlRedraw(); if(on && old) toast("Neuer Link erstellt – der alte gilt nicht mehr", false); else if(!on) toast("Link ausgeschaltet – bestehende Beobachter bleiben", false); },
+      function(e){ toast("Link konnte nicht geändert werden"+(e && e.message ? ": "+e.message : ""), false); });
+}
+function vlShare(id){ var m = META[id], t = S.trips[id]; if(!m || !m.vlink) return;
+  var u = vlUrl(m.vlink), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Reiseplan.";
+  if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
+  else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link kopiert", false); }, function(){ toast(u, false); });
+  else toast(u, false); }
+function vlWatch(){
+  if(VL.unsub || !fbDb || !acct.user) return; var me = acct.user.uid, first = true;
+  VL.unsub = fbDb.collection("vreqs").where("owner", "==", me).onSnapshot(function(qs){
+    var was = {}; VL.req.forEach(function(r){ was[r.id] = 1; });
+    VL.req = qs.docs.map(function(d){ var v = d.data() || {}; return {id:d.id, trip:v.trip, from:v.from, name:v.name||"", email:v.email||"", tname:v.tname||"", at:v.at||0}; }).filter(function(r){ return r.trip && r.from && S.trips[r.trip]; });
+    VL.req.forEach(function(r){ if(!was[r.id] && typeof ntAdd==="function") ntAdd({id:"vreq:"+r.id, type:"vreq", trip:r.trip, text:(r.name ? atn(r.name) : "Jemand")+" möchte „"+(r.tname || tripName(r.trip))+"“ mitverfolgen"}, !first); });
+    first = false; vlRedraw();
+  }, function(){ VL.unsub = null; });
+}
+function vlAnswer(rid, yes){
+  var r = VL.req.filter(function(x){ return x.id===rid; })[0]; if(!r || !fbDb) return; var m = META[r.trip] || {};
+  var done = function(){ return fbDb.collection("vreqs").doc(rid).delete().then(function(){ VL.req = VL.req.filter(function(x){ return x.id!==rid; }); vlRedraw(); }); };
+  if(!yes){ askConfirm("Anfrage ablehnen?", (r.name ? atn(r.name) : "Die Person")+" sieht die Reise dann nicht.", "Ablehnen", function(){ done().catch(function(){ toast("Ablehnen fehlgeschlagen", false); }); }); return; }
+  var FV = vlFV(), u = {}; u.members = FV ? FV.arrayUnion(r.from) : (m.members||[]).concat([r.from]); u.viewers = FV ? FV.arrayUnion(r.from) : (m.viewers||[]).concat([r.from]); if(r.email) u["memberEmails."+r.from] = r.email;
+  tripRef(r.trip).update(u).then(function(){ if((m.members||[]).indexOf(r.from) < 0){ m.members = (m.members||[]).concat([r.from]); m.viewers = (m.viewers||[]).concat([r.from]); } if(r.name) INVN[r.from] = r.name; return done(); })
+    .then(function(){ toast((r.name ? atn(r.name) : "Die Person")+" ist jetzt Beobachter", false); }, function(e){ toast("Annehmen fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); });
+}
+/* Empfänger: nach der Anmeldung einmal fragen */
+function vlCheck(){
+  var k = VLIN; if(!k || !acct.user || !fbDb) return;
+  VLIN = ""; try { localStorage.removeItem("rp-vlink"); } catch(e){}
+  fbDb.collection("vlinks").doc(k).get().then(function(d){
+    var v = d.exists && d.data(); if(!v || !v.trip){ toast("Dieser Link gilt nicht mehr – frag nach einem neuen", false); return; }
+    if(v.owner===acct.user.uid) return;
+    if(S.trips[v.trip]){ toast("Du verfolgst „"+(v.name||"die Reise")+"“ schon", false); return; }
+    var ask = function(on){ askConfirm("Reise „"+(v.name||"Reise")+"“ mitverfolgen?", on+" hat dir einen Link geschickt. Nach deiner Anfrage entscheidet "+on.replace(/^Der /, "der ")+", ob du die Reise als Beobachter sehen kannst.", "Anfragen", function(){
+      fbDb.collection("vreqs").doc(v.trip+"_"+acct.user.uid).set({trip:v.trip, owner:v.owner, from:acct.user.uid, key:k, name:(PROF && PROF.name) || "", email:myMail(), tname:v.name||"", at:Date.now()})
+        .then(function(){ toast("Anfrage gesendet – du siehst die Reise, sobald "+on.replace(/^Der /, "der ")+" bestätigt", false); }, function(e){ toast("Anfrage fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }); };
+    fbDb.collection("profiles").doc(v.owner).get().then(function(p){ var pv = p.exists && p.data(); ask(pv && pv.name ? atn(pv.name) : "Der Besitzer"); }, function(){ ask("Der Besitzer"); });
+  }).catch(function(){ toast("Link konnte nicht geöffnet werden", false); });
 }
 var accView = "main";
 var tripsTab = "priv";
@@ -6374,6 +6445,7 @@ function shareBlock(){
     h += "<form class=\"gnew\" id=\"invForm\"><input type=\"email\" id=\"invMail\" inputmode=\"email\" placeholder=\"oder E-Mail der Person\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>";
     h += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
   }
+  if(own && !viewer) h += vlBlock(id, m);
   // Einladen steht oben, die Personen darunter
   h += (viewer ? "" : "<div class=\"ag-lbl invlbl\">Dabei</div>")+lst;
   if(!own) h += "<div class=\"row\"><button type=\"button\" class=\"btn g s warn\" data-act=\"mleave\">Reise verlassen</button></div>";
@@ -9748,6 +9820,7 @@ function ntOpen(id){
   it.read = true; ntSave(); ntBadge(); if(ntPage) renderNt();
   if(it.type==="friend"){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; }
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
+  if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
   if(it.trip && S.trips[it.trip] && S.cur!==it.trip){
     grpSel = ""; S.cur = it.trip; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay();
@@ -19582,6 +19655,11 @@ document.addEventListener("click", function(e){
     case "fginv": fgInvite(t.getAttribute("data-g")); break;
     case "invfriend": t.disabled = true; var fe = t.getAttribute("data-mail"); tripRef(S.cur).update(invUpd(fe)).then(function(){ invLocal(fe); toast(atn(t.getAttribute("data-name"))+" eingeladen", false); renderSheet(); frsPopRender(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); }); break;
     case "invrole": invRole = t.getAttribute("data-v"); renderSheet(); break;
+    case "vltoggle": vlSet(S.cur, !(META[S.cur] && META[S.cur].vlink)); break;
+    case "vlnew": askConfirm("Neuen Link erstellen?", "Der bisherige Link funktioniert dann nicht mehr. Bestehende Beobachter bleiben.", "Neuer Link", function(){ vlSet(S.cur, true); }); break;
+    case "vlshare": vlShare(S.cur); break;
+    case "vlyes": vlAnswer(t.getAttribute("data-id"), true); break;
+    case "vlno": vlAnswer(t.getAttribute("data-id"), false); break;
     case "mrole": var mu = t.getAttribute("data-uid"), mv = t.getAttribute("data-v")==="viewer", FV3 = window.firebase.firestore.FieldValue;
       tripRef(S.cur).update({viewers: mv ? FV3.arrayUnion(mu) : FV3.arrayRemove(mu)}).then(function(){ var m3 = META[S.cur]; if(m3){ m3.viewers = (m3.viewers||[]).filter(function(x){ return x!==mu; }); if(mv) m3.viewers.push(mu); } toast(mv ? "Jetzt Beobachter" : "Jetzt Mitreisende/r", false); renderSheet(); }, function(e3){ toast("Ändern fehlgeschlagen: "+(e3 && e3.message), false); }); break;
     case "invacc": invAccept(t.getAttribute("data-trip")); break;
