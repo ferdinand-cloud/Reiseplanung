@@ -3142,7 +3142,7 @@ await test("Flugbogen auf der Karte: Großkreis gestrichelt mit Flugzeug, am Flu
     var C = {c:"NRT", n:"Narita International Airport", ci:"Tokyo", cc:"JP", la:35.7647, lo:140.3864}, L = {c:"LAX", n:"Los Angeles International Airport", ci:"Los Angeles", cc:"US", la:33.9425, lo:-118.408};
     t.flights = [{id:"f1", a:A, b:B, dd:t.start, ad:t.start, dt:"10:15", at:"13:05", no:"LH 400"}, {id:"f2", a:L, b:C, dd:t.end, ad:addD(t.end, 1), dt:"11:00", at:"15:00"}];
     dirty(); cur = T().start; allD = ""; tab = "day"; renderAll(); return true; })()`);
-  await page.waitForFunction(() => window.__rp(`!!(map.getSource("fl") && FLKEY)`), null, {timeout:8000});
+  await page.waitForFunction(() => window.__rp(`!!(map.getSource("fl") && ((map.getSource("fl")._data||{}).features||[]).length===4)`), null, {timeout:8000}).catch(() => {});
   let r = JSON.parse(await rp(`(function(){ var d = map.getSource("fl")._data || {}, fs = d.features || [];
     var ln = fs.filter(function(f){ return f.geometry.type==="LineString"; }), pt = fs.filter(function(f){ return f.geometry.type==="Point"; });
     var pac = ln.filter(function(f){ return f.properties.id==="f2"; })[0], jump = 0;
@@ -3155,8 +3155,9 @@ await test("Flugbogen auf der Karte: Großkreis gestrichelt mit Flugzeug, am Flu
   ok(r.dash && r.mz===6, "Bogen nicht gestrichelt oder in der Stadt sichtbar: "+JSON.stringify(r));
   ok(r.midLa > 50.5, "Kein Großkreis (Mitte Frankfurt–Newark muss nördlich liegen): "+r.midLa);
   ok(r.jump < 20, "Pazifikflug springt über die Datumsgrenze: "+r.jump);
-  await rp(`allD = S.cur; renderAll(); true`); await page.waitForTimeout(300);
-  ok(await rp(`map.getSource("fl")._data.features.every(function(f){ return f.properties.z===0; })`), "„Alle Tage“ zeigt nicht alle Flüge");
+  await rp(`allD = S.cur; renderAll(); true`);
+  await page.waitForFunction(() => window.__rp(`map.getSource("fl")._data.features.every(function(f){ return f.properties.z===0; })`), null, {timeout:5000}).catch(() => {});
+  ok(await rp(`allOn() && map.getSource("fl")._data.features.length===4 && map.getSource("fl")._data.features.every(function(f){ return f.properties.z===0; })`), "„Alle Tage“ zeigt nicht alle Flüge");
   // Flugzeug antippen → Pop-up mit Strecke und „Im Tagesplan zeigen“
   await rp(`allD = ""; renderAll(); map.jumpTo({center:[-30, 48], zoom:2.2}); true`); await page.waitForTimeout(800);
   const pos = JSON.parse(await rp(`(function(){ var f = map.getSource("fl")._data.features.filter(function(x){ return x.properties.id==="f1" && x.geometry.type==="Point"; })[0], q = map.project(f.geometry.coordinates), r = map.getContainer().getBoundingClientRect(); return JSON.stringify({x:r.left + q.x, y:r.top + q.y}); })()`));
@@ -3222,6 +3223,20 @@ await test("Roadtrip-Fahrtag: Wechseltag ohne Stopps fährt von Unterkunft A nac
   ok(r.n===1 && r.a==="Hotel Test" && r.b==="Hotel Boston", "Wechseltag ohne Fahrt zwischen den Unterkünften: "+JSON.stringify(r));
   ok(r.m==="car" && r.car, "Lange Strecke nicht mit dem Auto: "+JSON.stringify(r));
   ok(r.L2===0, "Mit Flug bleibt die Bodenstrecke: "+JSON.stringify(r));
+});
+
+await test("Roadtrip-Gesamtroute: „Alle Tage“ zeichnet auch den Fahrtag ohne Stopps; Reisemitte ist das aktuelle Ziel statt des Durchschnitts", async () => {
+  await seed();
+  const r = JSON.parse(await rp(`(function(){ var t = T(), w = todayKey();
+    t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:w}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:w, to:t.end}];
+    t.hotels = [{id:"h1", n:"Hotel Test", la:40.7561, lo:-73.9930, from:t.start, to:w}, {id:"h2", n:"Hotel Boston", la:42.3554, lo:-71.0605, from:w, to:t.end}];
+    t.order[w] = []; dirty(); var C = tripCenter(t);
+    t.orte[0].to = addD(w, -1); t.orte[1].from = addD(w, -1); var C2 = tripCenter(t); t.orte[0].to = w; t.orte[1].from = w;
+    allD = S.cur; layers.route = true; renderAll(); drawOverlay();
+    var far = RTF.filter(function(f){ var c = f.geometry.coordinates; return c.some(function(q){ return q[1] > 41.5; }) && c.some(function(q){ return q[1] < 41; }); }).length;
+    allD = ""; renderAll(); return JSON.stringify({C:C, C2:C2, far:far}); })()`));
+  ok(Math.abs(r.C.la - 42.36) < .01 && Math.abs(r.C2.la - 42.36) < .01, "Reisemitte nicht beim aktuellen Ziel: "+JSON.stringify(r));
+  ok(r.far >= 1, "„Alle Tage“ ohne Fahrt New York → Boston: "+JSON.stringify(r));
 });
 
 await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {

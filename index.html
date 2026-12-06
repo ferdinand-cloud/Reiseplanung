@@ -6709,7 +6709,10 @@ function dcReportGo(k, i){
     .then(function(){ toast("Danke – gemeldet. Der Beitrag ist für dich ausgeblendet.", false); }, function(){ toast("Ausgeblendet. Die Meldung konnte nicht gesendet werden.", false); });
 }
 function tripCenter(t){
-  t = t || T(); if(!t) return null; var pts = (t.hotels||[]).filter(hasLoc).concat((t.orte||[]).filter(hasLoc));
+  t = t || T(); if(!t) return null;
+  // mehrere Ziele (Roadtrip): nicht der Durchschnitt (läge irgendwo dazwischen), sondern das aktuelle – vorher das erste, danach das letzte
+  if(!t.ziel && zMulti(t)){ var tk = todayKeySafe(), zs = (t.orte||[]).filter(function(o){ return o && o.from && hasLoc(o); }).sort(function(a, b){ return a.from.localeCompare(b.from); });
+    var zo = zs.filter(function(o){ return o.from <= tk && (!o.to || tk <= o.to); }).pop() || (tk && tk > (t.end||"") ? zs[zs.length-1] : zs[0]); if(zo) return {la:zo.la, lo:zo.lo}; } var pts = (t.hotels||[]).filter(hasLoc).concat((t.orte||[]).filter(hasLoc));
   if(!pts.length) pts = Object.keys(t.places).map(function(k){ return t.places[k]; }).filter(function(p){ return p && hasLoc(p); });
   if(!pts.length) return null;
   return {la: pts.reduce(function(a, p){ return a + p.la; }, 0)/pts.length, lo: pts.reduce(function(a, p){ return a + p.lo; }, 0)/pts.length};
@@ -14355,7 +14358,7 @@ function drawOverlay(){
   if(far || zs || !layers.route || isRO() || (NAV && NAV.pts)){ /* Route ausgeblendet; Beobachter sehen keine Routen; während der Navigation (auch ausgeblendet) nur deren Weg */ }
   else mapDays().forEach(function(cur){ // Gesamtansicht: Wege aller Tage in ihrer Tagesfarbe
     var DD = dayByKey(cur), HT = DD && hRim(DD), HS = DD && hRimS(DD), pts = routePts(cur), col = dayColor(cur);
-    if(!pts.length) return;
+    if(!pts.length && !dayLegs(cur).length) return; // Fahrtag ohne Stopps (Roadtrip): Fahrt A → B trotzdem zeichnen
     var labels = "";
     if(vmPick){ var vmz = pt({la:vmPick.q[0], lo:vmPick.q[1]}); viaSvg += "<circle class=\"vmring\" cx=\""+f1(vmz[0])+"\" cy=\""+f1(vmz[1])+"\" r=\"13\" fill=\"none\" stroke=\"#FF9F0A\" stroke-width=\"3\"/>";
       if(vmPick.first){ var vf = vmNode(vmPick.first); if(vf && hasLoc(vf)){ var vfz = pt(vf); viaSvg += "<circle cx=\""+f1(vfz[0])+"\" cy=\""+f1(vfz[1])+"\" r=\"19\" fill=\"rgba(255,159,10,.18)\" stroke=\"#FF9F0A\" stroke-width=\"3\"/>"; } } }
