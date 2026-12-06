@@ -645,7 +645,7 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .nw-opt{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .nw-opt p{margin:0;display:flex;flex-direction:column;gap:2px}
 .nw-opt small{color:var(--muted);font-size:13px}
-.nw-steps{display:flex;gap:6px;margin:0 2px 12px}.nw-steps i{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}.nw-steps i.on{background:var(--ink)}
+.nw-steps{display:flex;gap:6px;margin:6px 46px 12px 2px}.nw-steps i{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}.nw-steps i.on{background:var(--ink)}
 .nw-inv .mav{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:0 0 30px;background:color-mix(in srgb,var(--ink) 14%,transparent);font-weight:700;font-size:13px}
 .nw-inv .tf-t,.nw-zt .tf-t{flex:1;min-width:0;display:flex;flex-direction:column}.nw-inv small,.nw-zt small{color:var(--muted);font-size:12.5px}
 .nw-inv .x{border:0;background:none;color:var(--muted);font-size:20px;padding:0 4px;cursor:pointer}
@@ -18828,11 +18828,11 @@ function ortChain(d){
 function ortStep(i, dlt){
   var d = tdraft; if(!ortChainOn(d)) return; ortInit(d); var o = d.orte[i]; if(!o) return;
   if(dlt > 0 && ortUsed(d) >= ortTotal(d)){ toast("Alle Nächte sind vergeben. Erst bei einem anderen Ziel eine Nacht abziehen.", false); return; }
-  o.nn = Math.max(0, (o.nn || 0) + dlt); ortChain(d); renderSheet();
+  o.nn = Math.max(0, (o.nn || 0) + dlt); d.nnMan = true; ortChain(d); renderSheet();
 }
 /* Datum am Ziel antippen: Ankunft verschiebt die Nächte des vorigen Ziels, Abreise setzt die eigenen */
 function ortDates(i, from, to){
-  var d = tdraft, o = d.orte[i]; if(!o) return;
+  var d = tdraft, o = d.orte[i]; if(!o) return; d.nnMan = true;
   if(i > 0 && from && from!==o.from){ var p = d.orte[i-1]; p.nn = Math.max(0, nCount(p.from, from)); }
   ortChain(d); if(to) o.nn = Math.max(0, nCount(o.from, to));
   var over = ortUsed(d) - ortTotal(d); if(over > 0){ o.nn = Math.max(0, o.nn - over); }
@@ -18852,9 +18852,14 @@ function askChoice(title, text, opts){
   setTimeout(function(){ var b = el.querySelector(".cf-no"); if(b) b.focus(); }, 0);
 }
 /* weiteres Reiseziel: bekommt alle offenen Nächte; sind keine offen, wird gefragt (nie still eine Nacht wegnehmen) */
+/* Anlegen: solange keine Nächte von Hand gesetzt wurden, werden sie gleichmäßig auf die Ziele verteilt (Rest vorne) */
+function nwSplit(d){ if(!d || d.mode!=="new" || d.nnMan || d.opt || !parseD(d.start) || !parseD(d.end)) return false;
+  d.orte.forEach(function(o){ delete o.nn; o.from = ""; o.to = ""; }); if(d.orte.length > 1) ortInit(d, true); return true; }
 function ortAdd(){
   var d = tdraft, os = d.orte;
   var push = function(nn){ var o = {n:"", loc:"", from:"", to:""}; if(nn!=null) o.nn = nn; d.orte.push(o); d.ok = "orte."+(d.orte.length - 1); ortChain(d); renderSheet(); };
+  if(d.mode==="new" && !d.nnMan && os.length && (os[os.length - 1].n||"").trim()){ d.orte.push({n:"", loc:"", from:"", to:""}); d.ok = "orte."+(d.orte.length - 1); nwSplit(d); renderSheet(); return; }
+  if(d.mode==="new" && os.length && !(os[os.length - 1].n||"").trim()){ d.ok = "orte."+(os.length - 1); renderSheet(); return; } // leeres Suchfeld steht schon da
   if(d.opt || !parseD(d.start) || !parseD(d.end) || d.end < d.start || !os.length){ push(); return; }
   ortInit(d, true); os = d.orte;
   var rest = ortTotal(d) - ortUsed(d); if(rest > 0){ push(rest); return; }
@@ -18941,6 +18946,7 @@ function tfSubmit(){
     if(!e1){ var g0 = document.querySelector("#tripPop [data-geo='orte.0']"); if(g0 && d1.ok) g0.focus(); }
     return; }
   var nwI = tdraft.mode==="new" ? (tdraft.inv||[]).slice() : [], nwZ = tdraft.mode==="new" && tdraft.step===2 && tdraft.zt;
+  if(tdraft.mode==="new"){ var dn = tdraft, n0 = dn.orte.length; dn.orte = dn.orte.filter(function(o){ return (o.n||"").trim() || (o.loc||"").trim(); }); if(dn.orte.length < n0 && !nwSplit(dn)) ortChain(dn); }
   var d = tdraft, mp = d.mvOk ? d.mvP : ortMovePlan(d);
   if(mp && !d.mvOk && (mp.lost.length || mp.hs.length)){
     var tx = "Tagespläne wandern mit ihren Zielen.";
@@ -19157,6 +19163,8 @@ function renderTrip(){
         if(open) out += "<div class=\"tf-body\"><div class=\"tf-acts\"><button type=\"button\" class=\"tf-link\" data-act=\"htbd\" data-i=\""+i+"\">Hotel jetzt eintragen</button><button type=\"button\" class=\"tf-link warn\" data-act=\"tdel\" data-path=\"hotels\" data-i=\""+i+"\">Entfernen</button></div></div>";
         out += "</div>"; return;
       }
+      if(kind==="orte" && d.mode==="new" && !has && !nm){ // Anlegen: leeres Ziel nur als Suchfeld (Name, Daten, Lage erst nach der Auswahl)
+        out += "<div class=\"tf-item nw-srch\"><div class=\"tf-body\">"+geoField(k, searchPh)+(d.orte.length > 1 ? "<div class=\"tf-acts\"><button type=\"button\" class=\"tf-link warn\" data-act=\"tdel\" data-path=\"orte\" data-i=\""+i+"\">Entfernen</button></div>" : "")+"</div></div>"; return; }
       var sub = d.opt ? "" : (x.from ? shortD(x.from)+"–"+shortD(x.to||x.from) : (kind==="orte" ? (d.orte.length > 1 ? "Nächte nach dem Zeitraum" : "ganze Reise") : "")) ;
       if(zc){ // Nächte je Ziel: Griff links, Zusammenfassung, −/+ rechts
         var nn = x.nn || 0, full = ortUsed(d) >= ortTotal(d);
@@ -19997,7 +20005,7 @@ document.addEventListener("click", function(e){
     case "topt": if(tdraft){ tdraft.opt = !tdraft.opt; tdraft.err = ""; if(tdraft.opt && /^hotels/.test(tdraft.ok||"")) tdraft.ok = ""; renderSheet(); } break;
     case "tcancel": if(noTrip() || (tdraft && (tdraft.mode==="new" || tdraft.back))){ closeTrip(); break; } tdraft = null; if(!desktop.matches) setSheet("mid"); renderSheet(); break;
     case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } if(t.getAttribute("data-path")==="orte"){ ortAdd(); break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
-    case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; if(t.getAttribute("data-path")==="orte"){ if(tdraft.orte.length < 2) tdraft.orte.forEach(function(o){ if(o.nn!=null){ delete o.nn; o.from = ""; o.to = ""; } }); else ortChain(tdraft); } renderSheet(); break;
+    case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; if(t.getAttribute("data-path")==="orte" && nwSplit(tdraft)){} else if(t.getAttribute("data-path")==="orte"){ if(tdraft.orte.length < 2) tdraft.orte.forEach(function(o){ if(o.nn!=null){ delete o.nn; o.from = ""; o.to = ""; } }); else ortChain(tdraft); } renderSheet(); break;
     case "tunk": tdraft.opt = t.getAttribute("data-v")==="1"; tdraft.err = ""; renderSheet(); break;
     case "tback": tdraft.step = 1; tdraft.err = ""; renderSheet(); break;
     case "nwzt": tdraft.zt = !tdraft.zt; renderSheet(); break;

@@ -4651,8 +4651,15 @@ await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Or
   await click("#tForm [data-act=nwinvdel]"); await page.waitForTimeout(100);
   ok(await rp(`tdraft.inv.length===0`), "Mitreisende nicht entfernt");
   await rp(`tdraft.inv = [{mail:"hannah@example.com", name:"Hannah_zim"}]; true`);
+  // zweites Ziel beim Anlegen: Nächte gleichmäßig verteilt, keine Rückfrage; leeres Suchfeld statt Formular
+  await rp(`ortAdd(); true`); await page.waitForTimeout(120);
+  ok(!(await visible("#cfPop .cf-card")) && await page.locator("#tForm .nw-srch [data-geo='orte.1']").count()===1 && await page.locator("#tForm .nw-srch [data-f='orte.1.n']").count()===0, "Zweites Ziel fragt nach oder zeigt das ganze Formular");
+  await rp(`tdraft.orte[1].n = "Porto"; tdraft.orte[1].loc = "41.15, -8.61"; renderSheet(); true`);
+  ok(await rp(`tdraft.orte.map(function(o){ return o.nn; }).join()`)==="2,1", "Nächte nicht gleichmäßig verteilt: "+await rp(`tdraft.orte.map(function(o){ return o.nn; }).join()`));
+  await rp(`ortAdd(); true`); await page.waitForTimeout(120);
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(500);
-  ok(await rp(`T().name==="Lissabon-Test" && T().orte.length===1`), "Reise nicht angelegt");
+  ok(await rp(`T().orte.map(function(o){ return o.n+":"+o.from+">"+o.to; }).join()`)==="Lissabon:2027-05-01>2027-05-03,Porto:2027-05-03>2027-05-04", "Leeres Ziel verfälscht die Nächte: "+await rp(`T().orte.map(function(o){ return o.n+":"+o.from+">"+o.to; }).join()`));
+  ok(await rp(`T().name==="Lissabon-Test" && T().orte.length===2`), "Reise nicht angelegt");
   ok(await rp(`Object.keys(T().places).filter(function(k){ return T().places[k].zl; }).length`)===2, "Gemerkte Orte nicht übernommen");
   ok(await rp(`(NEWINV[S.cur]||[]).join()==="hannah@example.com" || ((META[S.cur]||{}).invites||[]).indexOf("hannah@example.com") > -1`), "Einladung nicht vorgemerkt");
 });
