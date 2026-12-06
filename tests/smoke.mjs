@@ -3082,6 +3082,115 @@ await test("Reiseformular: Neue Reise und Bearbeiten in gleicher Reihenfolge (Re
   await rp(`tdraft = null; renderSheet(); true`);
 });
 
+await test("Flüge: im Reiseformular eintragen (Flughafensuche aus der Liste, Ortszeiten, Flugnummer), gespeichert in der Reise, Übersicht zeigt Strecke", async () => {
+  await seed();
+  await rp(`closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
+  ok(await page.locator("#tForm [data-act=tadd][data-path=flights]").count()===1, "Knopf „Flug hinzufügen“ fehlt");
+  await click("#tForm [data-act=tadd][data-path=flights]");
+  ok(await page.locator("#tForm [data-apq='flights.0.a']").count()===1, "Flughafensuche „Von“ fehlt");
+  // Suche nach Code und nach Stadt
+  await page.locator("#tForm [data-apq='flights.0.a']").fill("fra");
+  await page.waitForFunction(() => document.querySelector("#ap-flights-0-a [data-act=appick]"), null, {timeout:8000});
+  ok(/^FRA/.test(await page.locator("#ap-flights-0-a [data-act=appick]").first().innerText()), "Code FRA nicht zuerst gefunden");
+  await click("#ap-flights-0-a [data-act=appick]");
+  await page.locator("#tForm [data-apq='flights.0.b']").fill("Newark");
+  await page.waitForFunction(() => document.querySelector("#ap-flights-0-b [data-act=appick]"), null, {timeout:8000});
+  await click("#ap-flights-0-b [data-act=appick]");
+  ok(await page.locator("#tForm .ap-sel").count()===2, "Gewählte Flughäfen nicht angezeigt");
+  await shot("flug-formular-auswahl");
+  await page.locator("#tForm [data-f='flights.0.dt']").fill("10:15");
+  await page.locator("#tForm [data-f='flights.0.at']").fill("13:05");
+  await page.locator("#tForm [data-f='flights.0.no']").fill("lh 400");
+  // ohne Abflugdatum? Standard ist Reisebeginn
+  ok(await rp(`tdraft.flights[0].dd===T().start`), "Abflugdatum nicht mit Reisebeginn vorbelegt");
+  await rp(`document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(500);
+  const f = await rp(`JSON.stringify(T().flights)`), fl = JSON.parse(f);
+  ok(fl.length===1 && fl[0].a.c==="FRA" && fl[0].b.c==="EWR" && fl[0].dt==="10:15" && fl[0].at==="13:05" && fl[0].no==="LH 400" && fl[0].ad===fl[0].dd && typeof fl[0].b.la==="number", "Flug falsch gespeichert: "+f);
+  // Übersicht der Reise zeigt den Flug; Fehler bei gleichem Flughafen
+  await rp(`tab = "trip"; tdraft = null; renderSheet(); true`); await page.waitForTimeout(150);
+  ok(/FRA → EWR/.test(await page.locator(".fl-ov").first().innerText()), "Flug fehlt in der Reiseübersicht");
+  const e = await rp(`(function(){ tdraft = tripToDraft(T(), "edit"); tdraft.flights[0].b = tdraft.flights[0].a; var r = saveTrip(); tdraft = null; return r; })()`);
+  ok(/gleich/.test(e || ""), "Gleicher Flughafen nicht abgelehnt: "+e);
+  // Nachtflug: Ankunft vor Abflugzeit ohne Datum → Folgetag
+  const n = await rp(`(function(){ tdraft = tripToDraft(T(), "edit"); var f = tdraft.flights[0]; f.ad = ""; f.dt = "22:00"; f.at = "06:00"; var r = saveTrip(); var x = T().flights[0]; tdraft = null; renderSheet(); return JSON.stringify({r:r, ad:x.ad, dd:x.dd, sub:flSub(x)}); })()`);
+  const nn = JSON.parse(n); ok(!nn.r && nn.ad > nn.dd && /\(\+1\)/.test(nn.sub), "Nachtflug nicht auf Folgetag: "+n);
+});
+
+await test("Flüge im Tagesplan und Tagebuch: Hinflug oben (mit Weg zur Unterkunft), Rückflug unten, Tageshinweis, Tagebuch-Zeile auch in der Ansicht", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(), A = {c:"FRA", n:"Frankfurt am Main Airport", ci:"Frankfurt am Main", cc:"DE", la:50.0333, lo:8.5706}, B = {c:"EWR", n:"Newark Liberty International Airport", ci:"Newark", cc:"US", la:40.6925, lo:-74.1687};
+    t.flights = [{id:"f1", a:A, b:B, dd:t.start, ad:t.start, dt:"10:15", at:"13:05", no:"LH 400"}, {id:"f2", a:B, b:A, dd:t.end, ad:addD(t.end, 1), dt:"18:00", at:"07:40", no:"LH 401"}];
+    dirty(); cur = t.start; tab = "day"; renderAll(); return true; })()`); await page.waitForTimeout(300);
+  let r = JSON.parse(await rp(`(function(){ var li = Array.from(document.querySelectorAll("#sheet li.ht, #sheet li.st")), i = li.findIndex(function(x){ return x.matches(".fl"); });
+    return JSON.stringify({i:i, n:document.querySelectorAll("#sheet li.fl").length, txt:i > -1 ? li[i].innerText : "", go:!!document.querySelector("#sheet li.fl [data-act=flhotel]"), hint:dayByKey(T().start).hint}); })()`));
+  ok(r.n===1 && r.i===0 && /FRA → EWR/.test(r.txt) && /LH 400/.test(r.txt), "Hinflug nicht oben im ersten Tag: "+JSON.stringify(r));
+  ok(r.go, "Knopf „Zur Unterkunft“ fehlt am Hinflug");
+  await rp(`setSheet("full"); true`); await page.waitForTimeout(400); await shot("flug-tagesplan");
+  ok(/Flug FRA → EWR 10:15/.test(r.hint), "Tageshinweis ohne Flug: "+r.hint);
+  await click("#sheet li.fl [data-act=flhotel]");
+  ok(await page.locator("[data-act=navgo]").count() > 0, "Weg zur Unterkunft öffnet keine Navigation");
+  await rp(`closeJpMore(); cur = T().end; renderAll(); true`); await page.waitForTimeout(250);
+  r = JSON.parse(await rp(`(function(){ var li = Array.from(document.querySelectorAll("#sheet ol li")), f = document.querySelector("#sheet li.fl"); return JSON.stringify({last:li.length && li[li.length-1]===f, txt:f ? f.innerText : "", go:!!document.querySelector("#sheet li.fl [data-act=flhotel]")}); })()`));
+  ok(r.last && /EWR → FRA/.test(r.txt) && /\(\+1\)/.test(r.txt) && !r.go, "Rückflug nicht unten am letzten Tag: "+JSON.stringify(r));
+  // Tagebuch (auch in der Ansicht abgeschlossener Reisen) nennt den Flug
+  ok(/Newark → Frankfurt am Main/.test(await rp(`journalBlock(dayByKey(T().end))`)), "Flug fehlt im Tagebuch");
+});
+
+await test("Flugbogen auf der Karte: Großkreis gestrichelt mit Flugzeug, am Flugtag/„Alle Tage“ immer, sonst nur weit draußen; antippen zeigt Flug; Weltkarte im Profil", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(), A = {c:"FRA", n:"Frankfurt am Main Airport", ci:"Frankfurt am Main", cc:"DE", la:50.0333, lo:8.5706}, B = {c:"EWR", n:"Newark Liberty International Airport", ci:"Newark", cc:"US", la:40.6925, lo:-74.1687};
+    var C = {c:"NRT", n:"Narita International Airport", ci:"Tokyo", cc:"JP", la:35.7647, lo:140.3864}, L = {c:"LAX", n:"Los Angeles International Airport", ci:"Los Angeles", cc:"US", la:33.9425, lo:-118.408};
+    t.flights = [{id:"f1", a:A, b:B, dd:t.start, ad:t.start, dt:"10:15", at:"13:05", no:"LH 400"}, {id:"f2", a:L, b:C, dd:t.end, ad:addD(t.end, 1), dt:"11:00", at:"15:00"}];
+    dirty(); cur = T().start; allD = ""; tab = "day"; renderAll(); return true; })()`);
+  await page.waitForFunction(() => window.__rp(`!!(map.getSource("fl") && FLKEY)`), null, {timeout:8000});
+  let r = JSON.parse(await rp(`(function(){ var d = map.getSource("fl")._data || {}, fs = d.features || [];
+    var ln = fs.filter(function(f){ return f.geometry.type==="LineString"; }), pt = fs.filter(function(f){ return f.geometry.type==="Point"; });
+    var pac = ln.filter(function(f){ return f.properties.id==="f2"; })[0], jump = 0;
+    if(pac) for(var i = 1; i < pac.geometry.coordinates.length; i++) jump = Math.max(jump, Math.abs(pac.geometry.coordinates[i][0] - pac.geometry.coordinates[i-1][0]));
+    var atl = ln.filter(function(f){ return f.properties.id==="f1"; })[0], mid = atl && atl.geometry.coordinates[32];
+    return JSON.stringify({n:ln.length, p:pt.length, z:ln.map(function(f){ return f.properties.id+":"+f.properties.z; }).join(","), jump:jump, midLa:mid && mid[1],
+      lay:FLLY.every(function(l){ return !!map.getLayer(l); }), dash:!!map.getPaintProperty("fl-line", "line-dasharray"), mz:map.getLayer("fl-line-z").maxzoom, img:map.hasImage("flplane")}); })()`));
+  ok(r.n===2 && r.p===2 && r.lay && r.img, "Bogen/Flugzeug fehlen: "+JSON.stringify(r));
+  ok(r.z==="f1:0,f2:1", "Flugtag nicht hervorgehoben bzw. andere Flüge nicht nur weit draußen: "+r.z);
+  ok(r.dash && r.mz===6, "Bogen nicht gestrichelt oder in der Stadt sichtbar: "+JSON.stringify(r));
+  ok(r.midLa > 50.5, "Kein Großkreis (Mitte Frankfurt–Newark muss nördlich liegen): "+r.midLa);
+  ok(r.jump < 20, "Pazifikflug springt über die Datumsgrenze: "+r.jump);
+  await rp(`allD = S.cur; renderAll(); true`); await page.waitForTimeout(300);
+  ok(await rp(`map.getSource("fl")._data.features.every(function(f){ return f.properties.z===0; })`), "„Alle Tage“ zeigt nicht alle Flüge");
+  // Flugzeug antippen → Pop-up mit Strecke und „Im Tagesplan zeigen“
+  await rp(`allD = ""; renderAll(); map.jumpTo({center:[-30, 48], zoom:2.2}); true`); await page.waitForTimeout(800);
+  const pos = JSON.parse(await rp(`(function(){ var f = map.getSource("fl")._data.features.filter(function(x){ return x.properties.id==="f1" && x.geometry.type==="Point"; })[0], q = map.project(f.geometry.coordinates), r = map.getContainer().getBoundingClientRect(); return JSON.stringify({x:r.left + q.x, y:r.top + q.y}); })()`));
+  await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(400);
+  const pop = await page.locator("#jpMenu[data-kind=flpop]").innerText().catch(() => "");
+  ok(/FRA → EWR/.test(pop) && /LH 400/.test(pop) && /Tagesplan/.test(pop), "Flug-Pop-up fehlt: "+pop);
+  await shot("flug-karte");
+  await click("#jpMenu [data-act=flday]");
+  ok(await rp(`cur===T().start && !allOn()`), "„Im Tagesplan zeigen“ springt nicht zum Flugtag");
+  // Profil-Weltkarte: eigene Flüge
+  ok(await rp(`wmData().fl.length===2`), "Weltkarte kennt die Flüge nicht");
+});
+
+await test("Flüge privat: Buchungscode und Sitz nur für Mitreisende (privater Teil), Beobachter sehen Strecke, Zeiten und Flugnummer", async () => {
+  await seed();
+  await rp(`closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
+  await click("#tForm [data-act=tadd][data-path=flights]");
+  ok(await page.locator("#tForm [data-f='flights.0.bc']").count()===1 && await page.locator("#tForm .fl-priv").count()===1, "Felder Buchungscode/Sitz oder Hinweis fehlen");
+  await rp(`(function(){ var f = tdraft.flights[0]; f.a = {c:"FRA", n:"Frankfurt am Main Airport", ci:"Frankfurt am Main", cc:"DE", la:50.0333, lo:8.5706}; f.b = {c:"EWR", n:"Newark Liberty International Airport", ci:"Newark", cc:"US", la:40.6925, lo:-74.1687}; f.dt = "10:15"; f.no = "LH 400"; f.bc = "abc123"; f.seat = "23a"; renderSheet(); return true; })()`);
+  await rp(`document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(500);
+  const r = JSON.parse(await rp(`(function(){ var t = T(), f = t.flights[0], pub = pubOf(t); cur = t.start; tab = "day"; renderAll();
+    var row = document.querySelector("#sheet li.fl"), own = row ? row.innerText : "";
+    var d2 = tripToDraft(t, "edit").flights[0];
+    return JSON.stringify({bk:t.flB && t.flB[f.id], inF:"bk" in f || JSON.stringify(t.flights).indexOf("ABC123") > -1, pubF:(pub.flights||[]).length, pubNo:pub.flights && pub.flights[0].no, pubBk:JSON.stringify(pub).indexOf("ABC123") > -1, own:own, d2:[d2.bc, d2.seat], priv:privOf(t)}); })()`));
+  ok(r.bk && r.bk.bc==="ABC123" && r.bk.seat==="23A" && !r.inF && r.priv, "Buchungsdaten nicht privat gespeichert: "+JSON.stringify(r));
+  ok(r.pubF===1 && r.pubNo==="LH 400" && !r.pubBk, "Beobachter-Stand falsch (Flug fehlt oder Buchung sichtbar): "+JSON.stringify(r));
+  ok(/Sitz 23A/.test(r.own) && /ABC123/.test(r.own), "Mitreisende sehen Buchung im Tagesplan nicht: "+r.own);
+  ok(r.d2[0]==="ABC123" && r.d2[1]==="23A", "Bearbeiten lädt Buchungsdaten nicht: "+r.d2);
+  // als Beobachter: Flug im Tagebuch, keine Buchung, kein „Zur Unterkunft“
+  const v = JSON.parse(await rp(`(function(){ var t = T(); META.t_test = {owner:"u_x", members:["u_x"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; delete t.flB; cur = t.start; renderAll();
+    var h = document.getElementById("sheet").innerText; var o = JSON.stringify({ro:isRO(), fl:/FRA|Frankfurt/.test(h), bk:/ABC123|Sitz 23A/.test(h), go:!!document.querySelector("[data-act=flhotel]")}); delete META.t_test; metaSig = ""; renderAll(); return o; })()`));
+  ok(v.ro && v.fl && !v.bk && !v.go, "Beobachter-Ansicht falsch: "+JSON.stringify(v));
+});
+
 await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {
   await seed();
   await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(400);
