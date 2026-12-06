@@ -601,10 +601,23 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .tf-acts{display:flex;justify-content:space-between;gap:10px}
 .tf-link{border:0;background:none;padding:4px 0;font:inherit;font-size:14px;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .tf-link.warn{color:#FF3B30;text-decoration:none}
+#sheet li.fl{align-items:center}
+.fl-h{background:color-mix(in srgb,var(--ink) 10%,transparent) !important;color:var(--ink) !important}
+.fl-h svg{width:15px;height:15px}
+.fl-t{flex:1;min-width:0}
+.fl-t small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-go{flex:0 0 34px;height:34px;border:0;border-radius:50%;background:var(--chip);color:var(--ink);display:grid;place-items:center}
+.fl-go svg{width:17px;height:17px}
+.jfl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
+.jfl .sub{color:var(--muted);font-size:13px}
 .ap-sel{display:flex;align-items:baseline;gap:8px;padding:6px 0}
 .ap-sel b{font-size:16px;letter-spacing:.02em}
 .ap-sel span{flex:1;min-width:0;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fl-it .tf-ic svg{width:18px;height:18px}
+.fl-it .tf-f,.fl-it .tf-two > *{min-width:0}
+.fl-it .tf-two input{width:100%;box-sizing:border-box}
+.ap-sel{min-width:0}
+.ap-sel button{flex:0 0 auto}
 .tf-add{justify-content:center;font-weight:600;color:var(--ink);cursor:pointer}
 .tf .err{margin:12px 4px 0;color:#FF3B30;font-weight:600;font-size:14px}
 .tf-foot{position:sticky;bottom:-18px;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin:18px -18px -18px;padding:12px 18px calc(14px + env(safe-area-inset-bottom,0px));z-index:2;isolation:isolate;background:none}
@@ -10471,8 +10484,10 @@ function days(){
   while(k <= t.end && i < 60){
     var d = parseD(k), last = k===t.end, first = i===0;
     var hint = [];
-    if(first && t.arr) hint.push("Ankunft "+t.arr);
-    if(last && t.dep) hint.push("Abreise "+t.dep);
+    var fd = flOn(k);
+    fd.forEach(function(f){ if(f.ad===k && f.dd!==k) hint.push("Landung "+f.b.c+(f.at ? " "+f.at : "")); else if(f.dd===k) hint.push("Flug "+f.a.c+" → "+f.b.c+(f.dt ? " "+f.dt : "")); });
+    if(first && t.arr && !fd.some(function(f){ return f.ad===k; })) hint.push("Ankunft "+t.arr);
+    if(last && t.dep && !fd.some(function(f){ return f.dd===k; })) hint.push("Abreise "+t.dep);
     out.push({key:k, i:i, n:i+1, wd:WD[d.getUTCDay()], lbl:WD[d.getUTCDay()]+" "+shortD(k), title:WDL[d.getUTCDay()]+", "+d.getUTCDate()+". "+MON[d.getUTCMonth()], hint:hint.join(" · "), hotel:hotelFor(k), hotelS:hotelStart(k), ort:ortFor(k)});
     k = addD(k,1); i++;
   }
@@ -17057,6 +17072,8 @@ function renderDay(){
   var legLi = function(a, b, i){ if(legsList) return legLi0(a, b, i); return a.id==="me" ? "<li class=\"ht me\"><span class=\"h\" style=\"background:#007AFF\">●</span><span><b>Mein Standort</b></span></li>" : ""; };
   // Start- und End-Hotel der Vorlage lassen sich wie Stopps ziehen (data-id @hs/@he)
   var hRow = function(tok, lbl){ var hs = tok==="@hs", sub = lbl+(hs && HS!==HT ? " · Check-out" : !hs && HS!==HT ? " · Check-in" : ""), tm = stayTime(hs ? HS : HT, hs ? "co" : "ci"); return "<li class=\"ht hx\" data-id=\""+tok+"\"><span class=\"h\">H</span><span><b>"+(hs ? hnS : hn)+"</b> <span class=\"sub\">"+sub+(tm ? " "+esc(tm) : "")+"</span></span>"+(isRO() ? "" : "<button type=\"button\" class=\"grip\" aria-label=\"Hotel ziehen zum Verschieben (oder Pfeiltasten)\" title=\"Ziehen zum Verschieben – Ziele können auch nach dem Hotel stehen\">"+GRIPSVG+"</button>")+"</li>"; };
+  var FD = flOn(cur), FT = FD.filter(function(f){ return flTop(f, cur); }), FB = FD.filter(function(f){ return FT.indexOf(f) < 0; });
+  FT.forEach(function(f){ h += flRow(f, cur, true); });
   if(HS && (!LG.length || LG[0][0]===HS)) h += hRow("@hs", "Start");
   var prev = HS, n = 0;
   var nHid = 0, shown = 0, dgPrev = "";
@@ -17086,6 +17103,7 @@ function renderDay(){
   else { h += hidLi; if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); }
   if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Wunschliste</button>" : "")+"</div></li>";
   if(HT) h += hRow("@he", "Ziel");
+  FB.forEach(function(f){ h += flRow(f, cur, false); });
   h += "</ol></div>";
   h += journalBlock(D);
   return h;
@@ -17170,6 +17188,7 @@ function journalBlock(D){
   var h = "<div class=\"sec\"><button type=\"button\" class=\"fold\" data-act=\"jtoggle\" aria-expanded=\""+jOpen+"\"><h4>Tagebuch · "+esc(D.lbl)+"</h4><span class=\"cnt\">"+info+"</span>"+CHEV+"</button>";
   if(!jOpen) return h+"</div>";
   h += "<div class=\"jr\">";
+  flOn(D.key).forEach(function(f){ if(f.ad===D.key && f.dd!==D.key) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   h += done.length ? "<ul class=\"jlist\">"+jItems(done, D.key)+"</ul>"
                    : "<p class=\"note\">Hake Stopps im Tagesplan ab. Dann erscheinen sie hier, und du kannst zu jedem Notizen und Fotos festhalten.</p>";
@@ -18306,6 +18325,15 @@ function apLbl(a){ return a ? a.c+" · "+(a.ci || a.n) : ""; }
 function flOk(f){ var ok = function(a){ return a && typeof a.c==="string" && typeof a.la==="number" && typeof a.lo==="number"; }; return !!(f && typeof f.id==="string" && ok(f.a) && ok(f.b) && parseD(f.dd)); }
 function flSub(f){ var t = shortD(f.dd)+(f.dt ? " · "+f.dt : "")+(f.at ? "–"+f.at+(f.ad && f.ad!==f.dd ? " (+"+Math.round((parseD(f.ad) - parseD(f.dd))/864e5)+")" : "") : ""); return t+(f.no ? " · "+f.no : ""); }
 function flSort(a, b){ return (a.dd+(a.dt||"")).localeCompare(b.dd+(b.dt||"")); }
+/* Flüge eines Tages (Abflug oder Ankunft); oben = Ankunft am Tag (Hinflug, Nachtflug), unten = Weiterflug/Rückflug am Tagesende */
+function flOn(k, t){ t = t || T(); return ((t && t.flights) || []).filter(function(f){ return f.dd===k || f.ad===k; }); }
+function flTop(f, k){ var t = T(); return (f.ad===k && f.dd < k) || (f.dd===k && t.flights[0]===f && f.dd <= t.start); }
+function flRow(f, k, top){
+  var H = top ? dayByKey(k) && dayByKey(k).hotel : null, land = f.ad===k && f.dd!==k;
+  var tm = land ? "Landung"+(f.at ? " "+f.at : "") : (f.dt ? f.dt : "")+(f.at ? "–"+f.at+(f.ad!==f.dd ? " (+1)" : "") : "");
+  return "<li class=\"ht fl\" data-fl=\""+esc(f.id)+"\"><span class=\"h fl-h\">"+ic("plane")+"</span><span class=\"fl-t\"><b>"+esc(f.a.c+" → "+f.b.c)+"</b> <span class=\"sub\">"+esc([tm, f.no].filter(Boolean).join(" · "))+"</span><small>"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"</small></span>"+
+    (top && H && hasLoc(H) && !isRO() ? "<button type=\"button\" class=\"fl-go\" data-act=\"flhotel\" data-day=\""+k+"\" aria-label=\"Weg vom Flughafen zur Unterkunft\" title=\"Zur Unterkunft\">"+ic("route")+"</button>" : "")+"</li>";
+}
 function flAdd(){ var fl = tdraft.flights = tdraft.flights || [], last = fl[fl.length - 1];
   fl.push({id:"", a:last ? last.b : null, b:null, dd:fl.length ? tdraft.end || "" : tdraft.start || "", dt:"", ad:"", at:"", no:""});
   tdraft.ok = "flights."+(fl.length - 1); renderSheet(); }
@@ -19473,6 +19501,7 @@ document.addEventListener("click", function(e){
     case "tripclose": closeTrip(); break;
     case "acsync": acctPull(); break;
     case "geopick": geoPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
+    case "flhotel": var fhD = dayByKey(t.getAttribute("data-day")); if(fhD && fhD.hotel) navPick(fhD.hotel, t, "noext"); break;
     case "appick": apPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
     case "apclr": apClear(t.getAttribute("data-path")); break;
     case "tropen": trOpen = !trOpen; renderCard(); break;
