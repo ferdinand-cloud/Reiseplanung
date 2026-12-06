@@ -5298,6 +5298,34 @@ await test("Reise-Zahlen: Tage, besuchte Orte, Fotos, km, Flüge, Lieblingsorte 
   await shot("profil-reise-zahlen");
 });
 
+await test("Reise-Rückblick: Profil ⋯ → Rückblick zeigt Titel, Zahlen, Tage, Lieblingsorte, Tagebuch; Tag öffnet Tagesrückblick darüber, Schließen führt zurück", async () => {
+  await seed();
+  await rp(`var t = T(); t.rating = {p4:1, p5:2, p1:4}; t.journal = t.journal || {}; t.journal[dayOf("p4")] = {text:"Über die Brücke bei Sonnenaufgang, danach Kaffee in Dumbo.", hl:"Brooklyn Bridge"}; renderAll(); true`);
+  await rp(`openProfile(); profTab = "reisen"; renderProfile(); openPfMore("t_test", document.body); true`); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu [data-act=pfrecap]").count()===1, "Menüpunkt „Rückblick“ fehlt");
+  await click("#jpMenu [data-act=pfrecap]"); await page.waitForTimeout(700);
+  ok(await visible("#trc") && await rp(`!profOpen`), "Reise-Rückblick öffnet nicht");
+  const tx = (await page.locator("#trc").innerText()).replace(/\s+/g, " ");
+  ok(tx.includes("Testreise") && /Rückblick/i.test(tx), "Titel fehlt: "+tx.slice(0, 120));
+  ok(await page.locator("#trc .rc-stat").count()===6, "Nicht sechs Zahlen");
+  await page.waitForTimeout(1500);
+  const nums = await page.locator("#trc .rc-stat b").allInnerTexts();
+  ok(nums[0]==="2" && nums[2]==="3", "Zahlen falsch (Orte, Fotos): "+nums.join("|"));
+  ok(await page.locator("#trc .trc-day").count()===await rp(`days().length`), "Nicht alle Tage als Kachel");
+  const fv = await page.locator("#trc .trc-fav").allInnerTexts();
+  ok(fv.length===2 && fv[0].includes("Brooklyn Bridge") && fv[0].includes("Outstanding") && fv[1].includes("Must Have"), "Lieblingsorte falsch: "+fv.join(" | "));
+  ok(tx.includes("Sonnenaufgang"), "Tagebuch fehlt");
+  const ov = await rp(`var r = document.querySelector("#trc .rc-big").getBoundingClientRect(); r.right <= innerWidth + 1`);
+  ok(ov, "Reisename läuft über den Rand");
+  await shot("reise-rueckblick");
+  await page.locator("#trc .trc-fav").first().click(); await page.waitForTimeout(700);
+  ok(await visible("#rc") && await rp(`RC.key===dayOf("p4")`), "Tag öffnet nicht den Tagesrückblick");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(500);
+  ok(!(await visible("#rc")) && await visible("#trc"), "Nach dem Tagesrückblick nicht zurück im Reise-Rückblick");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(500);
+  ok(!(await visible("#trc")) && await rp(`!document.body.classList.contains("rc-on")`), "Reise-Rückblick schließt nicht sauber");
+});
+
 await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen zoomt die Planungskarte dorthin", async () => {
   await seed();
   // zweite Reise (Lissabon, vergangen) und eine gelöschte (Tokio, unter „Gelöschte Reisen“)

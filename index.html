@@ -3384,10 +3384,10 @@ body.dyn .layers .nyc{display:none!important}
 #avCrop{z-index:99}
 
 /* ---------- Tagesrückblick: immersive Tagesansicht mit Karte, Route, Fotos und Tagebuch ---------- */
-#rc{position:fixed;inset:0;z-index:90;background:#06080c;color:#f3f5f9;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;--dc:#0A84FF;opacity:0;transform:scale(1.04);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
-#rc.on{opacity:1;transform:none}
-#rc[hidden]{display:none}
-#rc *{box-sizing:border-box}
+#rc,#trc{position:fixed;inset:0;z-index:90;background:#06080c;color:#f3f5f9;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;--dc:#0A84FF;opacity:0;transform:scale(1.04);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+#rc.on,#trc.on{opacity:1;transform:none}
+#rc[hidden],#trc[hidden]{display:none}
+#rc *,#trc *{box-sizing:border-box}
 .rc-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:linear-gradient(180deg,rgba(6,8,12,.75),rgba(6,8,12,0));-webkit-backdrop-filter:blur(0);pointer-events:none}
 .rc-bar>*{pointer-events:auto}
 .rc-glass{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:.5px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 24px rgba(0,0,0,.35)}
@@ -3498,7 +3498,24 @@ body.rc-on .addmenu.jpmenu{z-index:99}
 .dcv-by{display:block;font-size:12px;font-weight:500;opacity:.75}
 .dcv-cm p{margin:0 0 8px}
 .rc-pg{will-change:auto}
-#rc{overflow-x:hidden}
+#rc,#trc{overflow-x:hidden}
+#trc{z-index:89}
+.trc-days{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px 6px;scroll-snap-type:x mandatory}
+.trc-days::-webkit-scrollbar{display:none}
+.trc-day{position:relative;flex:0 0 132px;height:172px;border-radius:20px;overflow:hidden;border:0;padding:0;color:#fff;text-align:left;scroll-snap-align:start;background:linear-gradient(160deg,color-mix(in srgb,var(--dc) 70%,#000),#11151c);cursor:pointer}
+.trc-day img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.trc-day::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.72))}
+.trc-day span{position:absolute;left:10px;right:10px;bottom:10px;z-index:1;font:700 15px/1.15 var(--f-body,system-ui)}
+.trc-day small{display:block;font-weight:500;font-size:12px;opacity:.8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trc-fav{display:flex;align-items:center;gap:12px;border-radius:18px;padding:10px 12px;margin-bottom:8px;width:100%;border:0;color:#fff;text-align:left;cursor:pointer}
+.trc-fav .th{width:46px;height:46px;flex:0 0 46px;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--cc) 55%,#11151c);display:grid;place-items:center}
+.trc-fav .th img{width:100%;height:100%;object-fit:cover}
+.trc-fav b{display:block;font-size:15px}.trc-fav small{display:block;font-size:12px;color:rgba(255,255,255,.6);margin-top:2px}
+.trc-fav .rb{margin-left:auto;flex:0 0 auto;font:700 11px/1 var(--f-body,system-ui);padding:5px 8px;border-radius:999px;background:var(--rc);color:#fff}
+.trc-j{border-radius:18px;padding:14px;margin-bottom:8px;width:100%;border:0;color:#fff;text-align:left;font:15px/1.45 var(--f-body,system-ui);cursor:pointer}
+.trc-j small{display:block;font:700 12px/1 var(--f-body,system-ui);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-bottom:6px}
+.rc-stats.six .rc-stat b{font-size:26px}
+
 .rc-flash{outline:2.5px solid var(--dc,#0A84FF);outline-offset:2px;border-radius:12px;transition:outline-color .6s ease}
 .rc-lbx{position:fixed;z-index:96;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px}
 
@@ -3521,7 +3538,7 @@ body.rc-on .addmenu.jpmenu{z-index:99}
 @keyframes rcPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.5}}
 @keyframes rcSpin{to{--rca:360deg}}
 @keyframes rcFade{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion: reduce){ #rc,#rc *,.rc-open,.rc-open::before,.rc-open::after{animation:none !important;transition:none !important} .rc-rv{opacity:1;transform:none;filter:none} .rc-mk{transform:scale(1)} }
+@media (prefers-reduced-motion: reduce){ #rc,#rc *,#trc,#trc *,.rc-open,.rc-open::before,.rc-open::after{animation:none !important;transition:none !important} .rc-rv{opacity:1;transform:none;filter:none} .rc-mk{transform:scale(1)} }
 @media (min-width:900px), (orientation:landscape) and (max-height:500px){ .rc-in{max-width:760px;margin:0 auto} .rc-hero{min-height:70vh} }
 
 /* Auswahl- und Menü-Pop-ups überall als schwebende Karte in der Mitte – nicht mehr als Blatt von unten */
@@ -4285,7 +4302,7 @@ body.ro .navtools [data-act="addpop"]{display:none}
   .grab,.body{padding-right:16px}
   .layers{max-height:none}
   .toast{max-width:min(520px,calc(100% - 24px))}
-  #rc{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  #rc,#trc{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
   /* Dialoge: weniger Rand, bei Bedarf scrollen; Einplanen-Optionen nebeneinander */
   .cfpop{padding:10px max(16px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
   .cf-card{max-height:100%;overflow-y:auto}
@@ -9864,7 +9881,7 @@ function openPfMore(id, btn){
   var I = function(d){ return "<span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };
   var row = function(act, ic, tx, sub, v, on){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(v ? " data-v=\""+v+"\"" : "")+">"+ic+"<span class=\"cm-t\"><b>"+tx+"</b>"+(sub?"<small>"+sub+"</small>":"")+"</span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
   var cvNow = isViewerOf(id) && !coverOwn(id) && t.cover ? "Wie von den Reisenden gewählt" : c.ph ? "Eigenes Foto" : c.txt ? "Buchstaben "+esc(tripInitials(t.name)) : "Automatisch: neuestes Foto";
-  var h = row("pfcvopen", I("<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14.5l4-4 3 3 2-2 4 3.5\"/>"), "Titelbild ändern", cvNow);
+  var h = (!t.ziel && t.start && t.start <= todayKey() ? row("pfrecap", I("<path d=\"M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3zM14.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/>"), "Rückblick", "Die ganze Reise: Zahlen, Tage, Lieblingsorte") : "") + row("pfcvopen", I("<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14.5l4-4 3 3 2-2 4 3.5\"/>"), "Titelbild ändern", cvNow);
   if(!isViewerOf(id)){
     h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Reise bearbeiten", "Reiseziel, Zeitraum, Name, Unterkünfte");
     h += row("pfshare", I("<circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/>"), "Mitreisende &amp; Beobachter", "Freunde einladen, Rollen verwalten");
@@ -19420,6 +19437,7 @@ document.addEventListener("click", function(e){
       save(); dirty(); toast("Reise „"+pdt.name+"“ gelöscht – unten im Profil unter „Gelöschte Reisen“", true); renderAll(); if(profOpen) renderProfile(); if(pdid===S.cur || !S.trips[S.cur].arch) fitDay(); break;
     case "pfedit": closeJpMore(); tripEditFrom(t.getAttribute("data-trip"), true); break;
     case "pfshare": closeJpMore(); shOpen(t.getAttribute("data-trip")); break;
+    case "pfrecap": closeJpMore(); var prt = t.getAttribute("data-trip"); if(S.trips[prt]){ wmOpen(prt, NaN, NaN); openTripRecap(); } break;
     case "shopen": shOpen(S.cur); break;
     case "shclose": shClose(); break;
     case "cvclose": $("cvPop").hidden = true; CVP = null; break;
@@ -20153,7 +20171,7 @@ function rcHTML(k){
   // weiter
   var nx = ds[D.i+1];
   h += "<section class=\"rc-sec\">"+(nx ? "<button type=\"button\" class=\"rc-next rc-glass rc-rv\" data-rc=\"day\" data-day=\""+nx.key+"\"><span><small>Nächster Tag</small><b>Tag "+nx.n+" · "+esc(nx.title)+"</b></span><span class=\"ar\">→</span></button>"
-    : "<button type=\"button\" class=\"rc-next rc-glass rc-rv\" data-rc=\"close\"><span><small>Ende der Reise</small><b>Zurück zur Karte</b></span><span class=\"ar\">✓</span></button>")+"</section><div class=\"rc-end\"></div></div>";
+    : "<button type=\"button\" class=\"rc-next rc-glass rc-rv\" data-rc=\"trip\"><span><small>Ende der Reise</small><b>Rückblick auf die ganze Reise</b></span><span class=\"ar\">→</span></button>")+"</section><div class=\"rc-end\"></div></div>";
   RC.ph = ph.map(function(x){ return x.ph; });
   return h;
 }
@@ -20273,9 +20291,82 @@ function openRecap(k){
 }
 function closeRecap(){
   var el = $("rc"); if(!el || el.hidden) return; rcLbClose();
-  if(RC.io) RC.io.disconnect(); el.classList.remove("on"); document.body.classList.remove("rc-on");
+  if(RC.io) RC.io.disconnect(); el.classList.remove("on"); if(!trcOpen()) document.body.classList.remove("rc-on");
   setTimeout(function(){ rcMapStop(); el.hidden = true; el.innerHTML = ""; }, reduceMotion ? 0 : 360);
 }
+/* ---------- Reise-Rückblick: ganze Reise auf einer Seite (Zahlen, Tage, Lieblingsorte, Tagebuch); Tage öffnen den Tagesrückblick darüber ---------- */
+var TRC = {io:null, ph:[]};
+function trcOpen(){ var el = $("trc"); return !!(el && !el.hidden); }
+function trcRange(t){ var A = parseD(t.start), B = parseD(t.end); if(!A || !B) return "";
+  var M = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  if(A.getUTCFullYear()!==B.getUTCFullYear()) return A.getUTCDate()+". "+M[A.getUTCMonth()]+" "+A.getUTCFullYear()+" – "+B.getUTCDate()+". "+M[B.getUTCMonth()]+" "+B.getUTCFullYear();
+  if(A.getUTCMonth()!==B.getUTCMonth()) return A.getUTCDate()+". "+M[A.getUTCMonth()]+" – "+B.getUTCDate()+". "+M[B.getUTCMonth()]+" "+B.getUTCFullYear();
+  return (A.getUTCDate()===B.getUTCDate() ? "" : A.getUTCDate()+".–")+B.getUTCDate()+". "+M[B.getUTCMonth()]+" "+B.getUTCFullYear(); }
+/* Mitreisende (ohne mich, ohne Beobachter) als @Namen */
+function trcMates(id){ var m = META[id]; if(!m || !acct.user) return [];
+  return (m.members||[]).filter(function(u){ return u!==acct.user.uid && (m.viewers||[]).indexOf(u) < 0; }).map(function(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[0]; var n = (f && f.name) || INVN[u]; return n ? atn(n) : ""; }).filter(Boolean); }
+/* Lieblingsorte: Outstanding, dann Must Have; je Ort einmal (Wiederholungsbesuche zählen zum ersten) */
+function trcFavs(){ var t = T(), rt = t.rating||{}, out = [];
+  Object.keys(rt).forEach(function(id){ var p = t.places[id]; if(p && !p.of && (rt[id]===1 || rt[id]===2)) out.push(id); });
+  return out.sort(function(a, b){ return rateRank(rt[a]) - rateRank(rt[b]) || (dayOf(a)||"~").localeCompare(dayOf(b)||"~"); }); }
+/* Titelbild: gewähltes Titelbild, sonst Foto des ersten Lieblingsorts, sonst neuestes Foto */
+function trcHero(){ var c = coverSet(S.cur); if(c && c.ph && tripPhotos(S.cur).indexOf(c.ph) > -1) return c.ph;
+  var fv = trcFavs().filter(function(id){ return photosAll(id).length; })[0]; return fv ? photosAll(fv)[0] : tripCover(S.cur); }
+function trcHTML(){
+  var t = T(), x = tripStats(t), ds = days(), mates = trcMates(S.cur), favs = trcFavs(), hero = trcHero();
+  var big = String(t.name||"Reise"), fs = big.length > 14 ? ";font-size:clamp(36px,10.5vw,64px)" : big.length > 7 ? ";font-size:clamp(44px,14vw,84px)" : "";
+  var stat = function(n, lbl, dec, pre, dl){ return "<div class=\"rc-stat rc-glass rc-rv\" style=\"--dl:"+dl+"s\"><b"+(pre ? "" : " data-cu=\""+n+"\"")+">"+(pre ? pre : "0")+"</b><span>"+lbl+"</span></div>"; };
+  var h = "<div class=\"rc-bar\"><button type=\"button\" class=\"rc-x rc-glass\" data-trc=\"close\" aria-label=\"Schließen\">×</button><span style=\"flex:1\"></span></div>";
+  h += "<section class=\"rc-hero"+(hero?" ph":"")+"\">"+(hero ? "<div class=\"rc-hbg\"><img data-ph=\""+hero+"\" alt=\"\"></div>" : "")+
+    "<div class=\"rc-in\"><div class=\"rc-kick rc-rv\"><i></i>Rückblick · Reise</div><div class=\"rc-big rc-rv\" style=\"--dl:.08s"+fs+"\">"+esc(big)+"</div>"+
+    "<div class=\"rc-date rc-rv\" style=\"--dl:.14s\">"+esc(trcRange(t))+"</div>"+
+    "<div class=\"rc-sub rc-rv\" style=\"--dl:.18s\">"+esc([x.days+(x.days===1?" Tag":" Tage"), mates.length ? "mit "+mates.join(", ") : ""].filter(Boolean).join(" · "))+"</div>"+
+    "<div class=\"rc-stats six\">"+
+      stat(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte", 0, "", .22)+
+      stat(0, "km unterwegs", 0, x.km ? "≈ "+fmtN(x.km) : "–", .26)+
+      stat(x.photos, x.photos===1 ? "Foto" : "Fotos", 0, "", .3)+
+      (x.flights ? stat(0, (x.flights===1 ? "Flug" : x.flights+" Flüge")+" · km", 0, fmtN(x.flKm), .34) : stat(x.cities, x.cities===1 ? "Ziel" : "Ziele", 0, "", .34))+
+      stat(x.days, x.days===1 ? "Tag" : "Tage", 0, "", .38)+
+      stat(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte", 0, "", .42)+
+    "</div></div></section><div class=\"rc-in\">";
+  // Tage
+  if(ds.length){
+    h += "<section class=\"rc-sec\"><h2 class=\"rc-h rc-rv\">Tage <small>"+ds.length+"</small></h2><div class=\"trc-days rc-rv\">"+ds.map(function(D){
+      var s = rcStops(D.key), ph = rcPhotos(s.list)[0], J = (t.journal||{})[D.key] || {};
+      var sub = J.hl || (D.ort && D.ort.n) || (s.list[0] && P(s.list[0]) ? P(s.list[0]).n : D.wd+" "+D.title);
+      return "<button type=\"button\" class=\"trc-day\" data-trc=\"day\" data-day=\""+D.key+"\" style=\"--dc:"+rcColor(D)+"\">"+(ph ? "<img data-ph=\""+ph.ph+"\" alt=\"\" loading=\"lazy\">" : "")+"<span>Tag "+D.n+"<small>"+esc(sub||"")+"</small></span></button>"; }).join("")+"</div></section>";
+  }
+  // Lieblingsorte
+  if(favs.length) h += "<section class=\"rc-sec\"><h2 class=\"rc-h rc-rv\">Lieblingsorte <small>"+favs.length+"</small></h2>"+favs.slice(0, 12).map(function(id){
+    var p = P(id), ph = photosAll(id)[0], r = rateDef(rateOf(id)), dk = dayOf(id);
+    return "<button type=\"button\" class=\"trc-fav rc-glass rc-rv\" data-trc=\"day\" data-day=\""+dk+"\" style=\"--cc:"+catCol(p.c)+"\"><span class=\"th\">"+(ph ? "<img data-ph=\""+ph+"\" alt=\"\" loading=\"lazy\">" : "")+"</span><span><b>"+esc(p.n)+"</b><small>"+esc(CATNAME[p.c]||"")+"</small></span>"+(r ? "<span class=\"rb\" style=\"--rc:"+r[2]+"\">"+esc(r[1])+"</span>" : "")+"</button>"; }).join("")+(favs.length > 12 ? "<p class=\"rc-empty\">und "+(favs.length - 12)+" weitere</p>" : "")+"</section>";
+  // Tagebuch
+  var jd = ds.filter(function(D){ var J = (t.journal||{})[D.key]; return J && J.text; });
+  if(jd.length) h += "<section class=\"rc-sec\"><h2 class=\"rc-h rc-rv\">Tagebuch</h2>"+jd.map(function(D){ var tx = String(t.journal[D.key].text);
+    return "<button type=\"button\" class=\"trc-j rc-glass rc-rv\" data-trc=\"day\" data-day=\""+D.key+"\"><small>Tag "+D.n+" · "+esc(D.title)+"</small>"+esc(tx.length > 220 ? tx.slice(0, 217).replace(/\s+\S*$/, "")+" …" : tx)+"</button>"; }).join("")+"</section>";
+  h += "<section class=\"rc-sec\"><button type=\"button\" class=\"rc-next rc-glass rc-rv\" data-trc=\"close\"><span><small>Ende des Rückblicks</small><b>Zurück zur Reise</b></span><span class=\"ar\">✓</span></button></section><div class=\"rc-end\"></div></div>";
+  return h;
+}
+function trcObserve(root){
+  if(TRC.io) TRC.io.disconnect();
+  if(!("IntersectionObserver" in window) || reduceMotion){ root.querySelectorAll(".rc-rv").forEach(function(x){ x.classList.add("in"); }); return; }
+  TRC.io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); TRC.io.unobserve(e.target); } }); }, {root:root, threshold:.12});
+  root.querySelectorAll(".rc-rv").forEach(function(x){ TRC.io.observe(x); });
+}
+function openTripRecap(){
+  if(!T() || T().ziel) return;
+  var el = $("trc");
+  if(!el){ el = document.createElement("div"); el.id = "trc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Rückblick"); el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", function(e){ var b = e.target.closest("[data-trc]"); if(!b) return; var a = b.getAttribute("data-trc");
+      if(a==="close") closeTripRecap(); else if(a==="day"){ var k = b.getAttribute("data-day"); if(k && dayByKey(k)) openRecap(k); } }); }
+  closeMenus && closeMenus(); document.body.classList.add("rc-on");
+  el.style.setProperty("--dc", "#0A84FF"); el.innerHTML = trcHTML(); el.scrollTop = 0; el.hidden = false;
+  fillPhotos(el); trcObserve(el); setTimeout(function(){ rcCountUp(el); }, 250);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add("on"); }); });
+}
+function closeTripRecap(){ var el = $("trc"); if(!el || el.hidden) return; if(TRC.io) TRC.io.disconnect(); el.classList.remove("on");
+  if(!$("rc") || $("rc").hidden) document.body.classList.remove("rc-on");
+  setTimeout(function(){ el.hidden = true; el.innerHTML = ""; }, reduceMotion ? 0 : 360); }
 function rcLb(ph){
   var i = Math.max(0, RC.ph.indexOf(ph)), lb = document.createElement("div"); lb.className = "rc-lb"; lb.id = "rcLb";
   lb.innerHTML = RC.ph.map(function(x, j){ return "<figure><img data-ph=\""+x+"\" alt=\"\"><figcaption>"+(j+1)+" / "+RC.ph.length+"</figcaption></figure>"; }).join("");
@@ -20425,6 +20516,7 @@ function rcClick(e){
   var t = e.target.closest("[data-rc]"); if(!t) return;
   var a = t.getAttribute("data-rc");
   if(a==="close") closeRecap();
+  else if(a==="trip"){ if(trcOpen()) closeRecap(); else { closeRecap(); openTripRecap(); } }
   else if(a==="day"){ var k = t.getAttribute("data-day"); if(k!==RC.key) renderRecap(k); }
   else if(a==="ph"){ e.stopPropagation(); RC.lbFrom = t; var rph = t.getAttribute("data-ph"), rpid = phPlace(rph) || (t.closest("[data-pid]") && t.closest("[data-pid]").getAttribute("data-pid"));
     if(!rpid || !P(rpid)) return; pvCm = false; jp = {pid:rpid, dk:dayOf(rpid) || RC.key, view:rph, list:RC.ph.slice(), ret:"recap"}; renderJPop(); }
@@ -20441,7 +20533,7 @@ function rcClick(e){
     RC.map.flyTo({center:[p.lo, p.la], zoom:16.2, pitch:50, speed:.9, essential:true});
   }
 }
-document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defaultPrevented) return; if(pvOpen() || ($("cfPop") && !$("cfPop").hidden) || $("jpMenu")) return; if($("rcLb")){ e.stopPropagation(); rcLbClose(); return; } var el = $("rc"); if(el && !el.hidden){ e.stopPropagation(); closeRecap(); } }, true);
+document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defaultPrevented) return; if(pvOpen() || ($("cfPop") && !$("cfPop").hidden) || $("jpMenu")) return; if($("rcLb")){ e.stopPropagation(); rcLbClose(); return; } var el = $("rc"); if(el && !el.hidden){ e.stopPropagation(); closeRecap(); return; } if(trcOpen()){ e.stopPropagation(); closeTripRecap(); } }, true);
 /* Tipp-Schutz: Hintergrund-Aktualisierungen (Standort, Sync, Timer) bauen die Oberfläche nicht neu auf,
    während ein Finger liegt oder gerade abgehoben wurde – sonst wird der Knopf unter dem Finger ersetzt und der Tipp geht verloren */
 (function(){
