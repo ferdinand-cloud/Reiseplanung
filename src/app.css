@@ -4746,3 +4746,6 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 .sh-card.nw-a2 .tf-ctx,.nw-a2 .tf-ctx{margin:9.5px 0 0;gap:0}
 .nw-a2 .tf-ctx b{display:block;padding:0 2px;font:700 30px/1.2 var(--f-display,var(--f-body));letter-spacing:-.02em;color:var(--ink)}
 .nw-a2 .tf-ctx span{margin:6px 2px 0;font-size:15px}
+/* Ansichtsmodus (abgeschlossene/beobachtete Reise, body.ro) blendet Bearbeiten-Knöpfe aus – aber nicht im Reiseformular (neue Reise, Reise bearbeiten) */
+body.ro #tForm [data-act="tadd"]{display:flex !important}
+body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline-block !important}

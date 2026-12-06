@@ -235,7 +235,7 @@ document.addEventListener("click", function(e){
   if(!t) return;
   if(t.hasAttribute("data-tab") && !t.hasAttribute("data-act")){ tab = t.getAttribute("data-tab"); renderSheet(); scheduleOverlay(); if(sheetState==="peek") setSheet("mid"); return; }
   var act = t.getAttribute("data-act");
-  if(RO_ACTS[act] && isRO()){ e.preventDefault(); toast(isViewer() ? "Als Beobachter kannst du nur ansehen." : "Abgeschlossene Reise: zum Ändern „Reise bearbeiten“ antippen.", false); return; }
+  if(RO_ACTS[act] && isRO() && !(t.closest && t.closest("#tForm"))){ /* Reiseformular (neue Reise / Reise bearbeiten) gehört nicht zur gerade angezeigten, abgeschlossenen Reise */ e.preventDefault(); toast(isViewer() ? "Als Beobachter kannst du nur ansehen." : "Abgeschlossene Reise: zum Ändern „Reise bearbeiten“ antippen.", false); return; }
   // Löschen u. Ä. erst nach Bestätigung (Wischen hat stattdessen „Rückgängig“)
   var cf = CONFIRM[act];
   if(cf){

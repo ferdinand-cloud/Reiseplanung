@@ -4697,6 +4697,22 @@ await test("Ziele: „Reise planen“ öffnet Formular ohne Datumswähler", asyn
   ok(await rp(`!document.activeElement || document.activeElement.type!=="date"`), "Datumsfeld hat sofort den Fokus (iOS öffnet den Datumswähler)");
 });
 
+await test("Neue Reise bei abgeschlossener Reise in der Ansicht: „+ Reiseziel hinzufügen“ sichtbar und antippbar (Ansichtsmodus gilt nicht fürs Formular)", async () => {
+  await seed();
+  await rp(`T().fin = 1; save(); renderAll(); true`); await page.waitForTimeout(200);
+  ok(await rp(`isRO() && document.body.classList.contains("ro")`), "Ansichtsmodus nicht aktiv");
+  await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(300);
+  await page.locator("#tForm .nw-name input").fill("Test");
+  const ks = await page.locator("#tForm [data-act=nwday]").evaluateAll(b=>b.map(x=>x.getAttribute("data-k")));
+  await click(`#tForm [data-act=nwday][data-k="${ks[3]}"]`); await click(`#tForm [data-act=nwday][data-k="${ks[10]}"]`);
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(300);
+  const b = page.locator("#tForm [data-act=tadd][data-path=orte]");
+  ok(await b.count()===1 && await b.isVisible(), "„+ Reiseziel hinzufügen“ im Ansichtsmodus ausgeblendet");
+  await shot("neue-reise-schritt2-ro");
+  await b.click(); await page.waitForTimeout(200);
+  ok(await page.locator("#tForm [data-geo='orte.0']").isVisible(), "Antippen im Ansichtsmodus gesperrt");
+  await rp(`tdraft = null; T().fin = 0; save(); true`);
+});
 await test("Neue Reise Schritt 2: Reisename gleich groß und an gleicher Stelle wie in Schritt 1; Reiseziele nie leere Gruppe (Knopf oder Suchfeld)", async () => {
   await noTripUser();
   await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(300);
