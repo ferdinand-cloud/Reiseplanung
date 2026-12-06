@@ -6599,6 +6599,53 @@ await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D ki
   await rp(`map.jumpTo({zoom:12, pitch:0}); reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; true`);
 });
 
+await test("Rauszoomen: je Ziel ein Fotokreis statt Punkthaufen; alle eigenen Reisen + Ziele; gewählte antippen zoomt, andere Pop-up", async () => {
+  await seed();
+  await rp(`var a = newTripObj({id:"t_lis", name:"Lissabon", start:"2025-05-01", end:"2025-05-05", orte:[{id:"o1", n:"Lissabon", la:38.7223, lo:-9.1393, from:"2025-05-01", to:"2025-05-05"}]}); S.trips.t_lis = a;
+    var r = newTripObj({id:"t_rt", name:"Ostküste", start:"2025-08-01", end:"2025-08-09", orte:[{id:"o1", n:"Boston", la:42.3601, lo:-71.0589, from:"2025-08-01", to:"2025-08-04"}, {id:"o2", n:"Washington", la:38.9072, lo:-77.0369, from:"2025-08-05", to:"2025-08-09"}]}); S.trips.t_rt = r;
+    var d = newTripObj({id:"t_del", name:"Tokio", start:"2025-03-01", end:"2025-03-05", orte:[{id:"o1", n:"Tokio", la:35.6762, lo:139.6503, from:"2025-03-01", to:"2025-03-05"}]}); d.arch = Date.now(); S.trips.t_del = d;
+    zielNew("Island", {n:"Island", la:64.1466, lo:-21.9426}); renderAll(); true`);
+  const view = async (lo, la, z) => { await rp(`map.jumpTo({center:[${lo}, ${la}], zoom:${z}, pitch:0, bearing:0}); map.panBy([0, mapEl.getBoundingClientRect().height/2 - 270], {duration:0}); drawOverlay(); true`); await page.waitForTimeout(250); };
+  // Stadtzoom: normale Punkte, keine Kreise
+  await view(-73.99, 40.74, 13);
+  ok(await rp(`TCMK.length===0 && MKF.some(function(f){ return /^stop\\|/.test(f.properties.i); })`), "Bei Stadtzoom fehlen die Stopps oder Kreise erscheinen schon");
+  // weit draußen: keine Stopps/Wünsche/Hotel mehr, je Ziel ein Kreis; gelöschte Reise nie
+  await view(-74, 40.73, 5);
+  const st = await rp(`({tc:TCMK.map(function(m){ return m.tid+":"+m.pts.length+(m.cur ? "*" : ""); }), stops:MKF.filter(function(f){ return /^(stop|pin|hotel|dot|ph)\\|/.test(f.properties.i); }).length, trip:MKF.filter(function(f){ return /^trip\\|/.test(f.properties.i); }).length, all:farItems().map(function(i){ return i.tid; })})`);
+  ok(st.stops===0, "Einzelpunkte trotz Rauszoomen noch da: "+JSON.stringify(st));
+  ok(st.tc.indexOf("t_test:1*")>-1 && st.tc.some(x => x.startsWith("t_rt:1")) && st.all.indexOf("t_del")<0 && st.all.indexOf("t_lis")>-1 && st.all.some(x => /^z/.test(x)), "Kreise falsch: "+JSON.stringify(st));
+  ok(st.tc.filter(x => x.startsWith("t_rt")).length===2, "Roadtrip soll bei Zoom 5 zwei Kreise haben: "+JSON.stringify(st));
+  await shot("rauszoomen-kreise");
+  // Welt: Roadtrip-Ziele verschmelzen zu einem Kreis mit Zahl
+  await view(-40, 40, 1.4);
+  ok(await rp(`TCMK.filter(function(m){ return m.tid==="t_rt"; }).map(function(m){ return m.pts.length; }).join()`)==="2", "Roadtrip-Ziele nicht verschmolzen: "+await rp(`JSON.stringify(TCMK)`));
+  ok(await rp(`MKF.some(function(f){ return /^trip\\|.*\\|2\\|[dh]$/.test(f.properties.i); })`), "Zahl am verschmolzenen Kreis fehlt");
+  // keine Reise verdeckt die gewählte: Kreise anderer Reisen rücken daneben
+  ok(await rp(`var c = TCMK.filter(function(m){ return m.cur; })[0]; TCMK.every(function(m){ return m.cur || Math.hypot(m.x - c.x, m.y - c.y) >= c.r + m.r + 6; })`), "Kreis einer anderen Reise liegt unter der gewählten: "+await rp(`JSON.stringify(TCMK)`));
+  await shot("rauszoomen-welt");
+  // Hell/Dunkel-Wechsel bei offener App (iPhone „Automatisch“ abends): Karte baut ihre Ebenen neu auf, Kreise bleiben
+  await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(300);
+  ok(await page.waitForFunction(() => window.__rp(`mapReady && !!map.getLayer("mk") && isDark()`), null, {timeout:8000}).then(() => true).catch(() => false), "Nach Wechsel auf Dunkel fehlen die Kartenebenen (Punkte)");
+  await rp(`drawOverlay(); true`); await page.waitForTimeout(300); await shot("rauszoomen-welt-dunkel");
+  await page.emulateMedia({colorScheme:"light"}); await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.__rp(`mapReady && !!map.getLayer("mk")`), null, {timeout:8000}).catch(() => {}); await view(-40, 40, 1.4);
+  // andere Reise antippen → Pop-up, Öffnen wechselt die Reise
+  const li = await rp(`var m = TCMK.filter(function(m){ return m.tid==="t_lis"; })[0]; m ? [m.x, m.y] : null`);
+  ok(li, "Lissabon-Kreis nicht im Bild");
+  await rp(`tap(${li[0]}, ${li[1]}); true`); await page.waitForTimeout(250);
+  ok(await visible("#jpMenu[data-kind=wmpt]") && (await page.locator("#jpMenu").innerText()).includes("Lissabon"), "Kein Pop-up an der anderen Reise");
+  ok(await rp(`S.cur==="t_test"`), "Reise ohne Öffnen gewechselt");
+  await click("#jpMenu [data-act=wmopen]");
+  ok(await rp(`S.cur==="t_lis"`), "Öffnen hat die Reise nicht gewechselt");
+  // gewählte Reise antippen → zoomt sofort hinein, kein Pop-up
+  await rp(`S.cur = "t_test"; renderAll(); true`); await view(-74, 40.73, 5);
+  const me = await rp(`var m = TCMK.filter(function(m){ return m.cur; })[0]; m ? [m.x, m.y] : null`);
+  ok(me, "Kreis der gewählten Reise fehlt");
+  await rp(`reduceMotion = true; tap(${me[0]}, ${me[1]}); true`); await page.waitForTimeout(400);
+  ok(!await visible("#jpMenu[data-kind=wmpt]"), "Gewählte Reise öffnet ein Pop-up statt zu zoomen");
+  ok(await rp(`map.getZoom() >= 9`), "Nicht hineingezoomt: "+await rp(`map.getZoom()`));
+});
+
 await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der Rückseite verdeckt, Stadtzoom flach", async () => {
   await seed(); await rp(`GLOBE = true; globeSet(); map.jumpTo({center:[-74, 40.7], zoom:1.5, pitch:0, bearing:0}); true`);
   await page.waitForTimeout(300);
