@@ -610,6 +610,8 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .fl-go svg{width:17px;height:17px}
 .jfl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
 .jfl .sub{color:var(--muted);font-size:13px}
+.fl-bk{display:flex !important;align-items:center;gap:4px}
+.fl-priv{display:flex;align-items:center;gap:5px;margin:2px 0 6px}
 .fl-pop{display:flex;align-items:center;gap:6px}
 .fl-pp{margin:0 12px 8px;font-size:13.5px;color:var(--muted);line-height:1.4}
 .ap-sel{display:flex;align-items:baseline;gap:8px;padding:6px 0}
@@ -5050,12 +5052,12 @@ function renameLocal(){
 var BASE = {}; try { BASE = JSON.parse(lsGet("rp-base")||"{}") || {}; } catch(e){ BASE = {}; }
 function saveBase(){ lsSet("rp-base", JSON.stringify(BASE)); }
 function setBase(id, t){ if(t) BASE[id] = JSON.parse(JSON.stringify(t)); else delete BASE[id]; saveBase(); }
-var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB"];
+var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB"];
 /* ---------- Privat: Orte, Notizen und Fotos, die Beobachter nicht bekommen ----------
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
 function jclone(o){ return o===undefined ? undefined : JSON.parse(JSON.stringify(o)); }
-function privOf(t){ return !!(t && ["privP","privN","privPh","tickets","stayB"].some(function(k){ return t[k] && Object.keys(t[k]).length; })); }
+function privOf(t){ return !!(t && ["privP","privN","privPh","tickets","stayB","flB"].some(function(k){ return t[k] && Object.keys(t[k]).length; })); }
 function privSet(t){ var P0 = t.privP || {}, out = Object.keys(P0).filter(function(id){ return t.places && t.places[id]; });
   Object.keys(t.places||{}).forEach(function(id){ var q = t.places[id]; if(q && q.of && P0[q.of] && out.indexOf(id)<0) out.push(id); }); return out; }
 function pubOf(M){
@@ -5077,14 +5079,14 @@ function pubOf(M){
   }
   // Titelbild nur weitergeben, wenn das Foto für Beobachter sichtbar ist (sonst sehen sie das automatische)
   if(c.cover && c.cover.ph){ var cvok = false; Object.keys(c.photos||{}).forEach(function(pid){ if((c.photos[pid]||[]).indexOf(c.cover.ph)>-1) cvok = true; }); if(!cvok) delete c.cover; }
-  delete c.privP; delete c.privN; delete c.privPh; delete c.privTo; delete c.tickets; delete c.stayB; // Tickets und Buchungsdaten nur für Mitreisende
+  delete c.privP; delete c.privN; delete c.privPh; delete c.privTo; delete c.tickets; delete c.stayB; delete c.flB; // Tickets und Buchungsdaten (Unterkünfte, Flüge) nur für Mitreisende
   return c;
 }
 // private Teile aus „full“ in einen öffentlichen Stand zurückholen (falls jemand nur den öffentlichen Teil geschrieben hat)
 function privReadd(pub, full){
   var r = jclone(pub);
   if(!full || !privOf(full)) return r;
-  ["privP","privN","privPh","privTo","tickets","stayB"].forEach(function(k){ if(full[k]) r[k] = Object.assign({}, full[k], r[k]||{}); });
+  ["privP","privN","privPh","privTo","tickets","stayB","flB"].forEach(function(k){ if(full[k]) r[k] = Object.assign({}, full[k], r[k]||{}); });
   r.places = r.places || {}; r.order = r.order || {};
   privSet(full).forEach(function(pid){
     if(!full.places[pid] || r.places[pid]) return;
@@ -13967,7 +13969,7 @@ function flPop(f, tid, x, y, cont){
   var r = cont.getBoundingClientRect(), a = $("flAnc");
   if(!a){ a = document.createElement("i"); a.id = "flAnc"; a.setAttribute("aria-hidden", "true"); a.style.cssText = "position:fixed;width:2px;height:2px;pointer-events:none;"; document.body.appendChild(a); }
   a.style.left = Math.round(r.left + x - 1)+"px"; a.style.top = Math.round(r.top + y - 1)+"px";
-  var h = "<div class=\"vp-h fl-pop\">"+ic("plane", "ii")+" "+esc(f.a.c+" → "+f.b.c)+"</div><p class=\"fl-pp\">"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"<br>"+esc(flSub(f))+"</p>"+
+  var h = "<div class=\"vp-h fl-pop\">"+ic("plane", "ii")+" "+esc(f.a.c+" → "+f.b.c)+"</div><p class=\"fl-pp\">"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"<br>"+esc(flSub(f))+"</p>"+(tid===S.cur ? flBkLine(f).replace("<small", "<p").replace("</small>", "</p>").replace("fl-bk", "fl-bk fl-pp") : "")+
     (tid===S.cur && dayByKey(f.dd) ? "<button type=\"button\" role=\"menuitem\" data-act=\"flday\" data-day=\""+f.dd+"\"><span class=\"ai\">"+ic("cal")+"</span><span>Im Tagesplan zeigen</span></button>" : "");
   jpPopover("", a, h, "flpop");
 }
@@ -18370,7 +18372,7 @@ function tripToDraft(t, mode){
   return {mode:mode, opt:!!t.opt, name:t.name, start:t.start, end:t.end, arr:t.arr, dep:t.dep, err:"",
     hotels:t.hotels.map(function(h){ var o = {id:h.id, n:h.n, loc:locStr(h), from:h.from, to:h.to}; if(h.src) o.src = h.src; return o; }),
     orte:t.orte.map(function(o){ return {id:o.id, n:o.n, loc:locStr(o), from:o.from||"", to:o.to||""}; }),
-    flights:(t.flights||[]).map(function(f){ return {id:f.id, a:f.a, b:f.b, dd:f.dd||"", dt:f.dt||"", ad:f.ad||"", at:f.at||"", no:f.no||""}; })};
+    flights:(t.flights||[]).map(function(f){ var B = flBk(f.id, t); return {id:f.id, a:f.a, b:f.b, dd:f.dd||"", dt:f.dt||"", ad:f.ad||"", at:f.at||"", no:f.no||"", bc:B.bc||"", seat:B.seat||""}; })};
 }
 function setPath(obj, path, v){ var p = path.split("."), o = obj; for(var i=0;i<p.length-1;i++) o = o[p[i]]; o[p[p.length-1]] = v; }
 function fld(path, label, type, val, extra){
@@ -18391,14 +18393,18 @@ function apFind(q){
 function apLbl(a){ return a ? a.c+" · "+(a.ci || a.n) : ""; }
 function flOk(f){ var ok = function(a){ return a && typeof a.c==="string" && typeof a.la==="number" && typeof a.lo==="number"; }; return !!(f && typeof f.id==="string" && ok(f.a) && ok(f.b) && parseD(f.dd)); }
 function flSub(f){ var t = shortD(f.dd)+(f.dt ? " · "+f.dt : "")+(f.at ? "–"+f.at+(f.ad && f.ad!==f.dd ? " (+"+Math.round((parseD(f.ad) - parseD(f.dd))/864e5)+")" : "") : ""); return t+(f.no ? " · "+f.no : ""); }
+/* Buchungsdaten (Code, Sitz) privat in T().flB[id] – wie Unterkunfts-Buchungen nur im privaten Teil (pubOf entfernt flB) */
+function flBk(id, t){ var o = (t || T()).flB; return (o && o[id]) || {}; }
+function flSplitBk(t, fls){ var B = {}; fls.forEach(function(f){ if(f.bk) B[f.id] = f.bk; delete f.bk; }); if(Object.keys(B).length) t.flB = B; else delete t.flB; return fls; }
 function flSort(a, b){ return (a.dd+(a.dt||"")).localeCompare(b.dd+(b.dt||"")); }
 /* Flüge eines Tages (Abflug oder Ankunft); oben = Ankunft am Tag (Hinflug, Nachtflug), unten = Weiterflug/Rückflug am Tagesende */
 function flOn(k, t){ t = t || T(); return ((t && t.flights) || []).filter(function(f){ return f.dd===k || f.ad===k; }); }
 function flTop(f, k){ var t = T(); return (f.ad===k && f.dd < k) || (f.dd===k && t.flights[0]===f && f.dd <= t.start); }
+function flBkLine(f){ if(isRO()) return ""; var B = flBk(f.id), a = [B.seat ? "Sitz "+B.seat : "", B.bc ? "Buchung "+B.bc : ""].filter(Boolean); return a.length ? "<small class=\"fl-bk\">"+ic("lock", "ii")+esc(a.join(" · "))+"</small>" : ""; }
 function flRow(f, k, top){
   var H = top ? dayByKey(k) && dayByKey(k).hotel : null, land = f.ad===k && f.dd!==k;
   var tm = land ? "Landung"+(f.at ? " "+f.at : "") : (f.dt ? f.dt : "")+(f.at ? "–"+f.at+(f.ad!==f.dd ? " (+1)" : "") : "");
-  return "<li class=\"ht fl\" data-fl=\""+esc(f.id)+"\"><span class=\"h fl-h\">"+ic("plane")+"</span><span class=\"fl-t\"><b>"+esc(f.a.c+" → "+f.b.c)+"</b> <span class=\"sub\">"+esc([tm, f.no].filter(Boolean).join(" · "))+"</span><small>"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"</small></span>"+
+  return "<li class=\"ht fl\" data-fl=\""+esc(f.id)+"\"><span class=\"h fl-h\">"+ic("plane")+"</span><span class=\"fl-t\"><b>"+esc(f.a.c+" → "+f.b.c)+"</b> <span class=\"sub\">"+esc([tm, f.no].filter(Boolean).join(" · "))+"</span><small>"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"</small>"+flBkLine(f)+"</span>"+
     (top && H && hasLoc(H) && !isRO() ? "<button type=\"button\" class=\"fl-go\" data-act=\"flhotel\" data-day=\""+k+"\" aria-label=\"Weg vom Flughafen zur Unterkunft\" title=\"Zur Unterkunft\">"+ic("route")+"</button>" : "")+"</li>";
 }
 function flAdd(){ var fl = tdraft.flights = tdraft.flights || [], last = fl[fl.length - 1];
@@ -18425,6 +18431,8 @@ function flFormBlk(d){
       "<div class=\"tf-two\"><label class=\"tf-f\"><span>Abflug</span><input type=\"date\" data-f=\""+k+".dd\" value=\""+esc(f.dd)+"\"></label><label class=\"tf-f\"><span>Uhrzeit (Ortszeit)</span><input type=\"time\" data-f=\""+k+".dt\" value=\""+esc(f.dt)+"\"></label></div>"+
       "<div class=\"tf-two\"><label class=\"tf-f\"><span>Ankunft</span><input type=\"date\" data-f=\""+k+".ad\" value=\""+esc(f.ad)+"\"></label><label class=\"tf-f\"><span>Uhrzeit (Ortszeit)</span><input type=\"time\" data-f=\""+k+".at\" value=\""+esc(f.at)+"\"></label></div>"+
       "<label class=\"tf-f\"><span>Flugnummer</span><input type=\"text\" data-f=\""+k+".no\" value=\""+esc(f.no)+"\" maxlength=\"10\" placeholder=\"z. B. LH 400\" autocomplete=\"off\" autocapitalize=\"characters\"></label>"+
+      "<div class=\"tf-two\"><label class=\"tf-f\"><span>Buchungscode</span><input type=\"text\" data-f=\""+k+".bc\" value=\""+esc(f.bc||"")+"\" maxlength=\"12\" autocomplete=\"off\" autocapitalize=\"characters\"></label><label class=\"tf-f\"><span>Sitzplatz</span><input type=\"text\" data-f=\""+k+".seat\" value=\""+esc(f.seat||"")+"\" maxlength=\"8\" autocomplete=\"off\" autocapitalize=\"characters\"></label></div>"+
+      "<p class=\"note fl-priv\">"+ic("lock", "ii")+" Buchungscode und Sitzplatz sehen nur Mitreisende, nie Beobachter.</p>"+
       "<div class=\"tf-acts\"><button type=\"button\" class=\"tf-link warn\" data-act=\"tdel\" data-path=\"flights\" data-i=\""+i+"\">Entfernen</button></div></div>";
     out += "</div>";
   });
@@ -18443,6 +18451,7 @@ function flFromDraft(d){
     if(!parseD(f.ad) && f.dt && f.at && f.at < f.dt) ad = addD(f.dd, 1); // ohne Ankunftsdatum: Ankunft nach Mitternacht = Folgetag
     var o = {id:f.id || uid("f"), a:f.a, b:f.b, dd:f.dd, ad:ad}; if(f.dt) o.dt = f.dt; if(f.at) o.at = f.at;
     var no = (f.no||"").toUpperCase().replace(/\s+/g, " ").trim().slice(0, 10); if(no) o.no = no;
+    var bc = (f.bc||"").toUpperCase().trim().slice(0, 12), se = (f.seat||"").toUpperCase().trim().slice(0, 8); if(bc || se){ o.bk = {}; if(bc) o.bk.bc = bc; if(se) o.bk.seat = se; }
     out.push(o);
   });
   return err || out.sort(flSort);
@@ -18575,7 +18584,7 @@ function tfStayRow(){
   var hs = T().hotels || [], ns = stayNights(), nb = ns.filter(function(D){ return nightAny(D.key); }).length;
   return "<div class=\"tf-lbl\">Unterkünfte</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tstay\"><span class=\"tf-ic\">"+icon("hotel", "ii")+"</span><span class=\"tf-t\"><b>"+(hs.length ? esc(hs.map(function(h){ return h.n; }).join(", ")) : "Noch keine Unterkunft")+"</b><small>"+nb+" von "+ns.length+" Nächten geplant · im Reiter „Unterkünfte“</small></span><em class=\"chev\">›</em></button></div>";
 }
-function tfDirty(){ var d = tdraft, o = tripToDraft(T(), "edit"); if(!d) return false; var pick = function(x){ return JSON.stringify([x.name, x.start, x.end, x.arr||"", x.dep||"", !!x.opt, x.orte.map(function(q){ return [q.n, q.loc, q.from, q.to]; }), (x.flights||[]).map(function(f){ return [f.a && f.a.c, f.b && f.b.c, f.dd, f.dt, f.ad, f.at, f.no]; })]); }; return pick(d)!==pick(o); }
+function tfDirty(){ var d = tdraft, o = tripToDraft(T(), "edit"); if(!d) return false; var pick = function(x){ return JSON.stringify([x.name, x.start, x.end, x.arr||"", x.dep||"", !!x.opt, x.orte.map(function(q){ return [q.n, q.loc, q.from, q.to]; }), (x.flights||[]).map(function(f){ return [f.a && f.a.c, f.b && f.b.c, f.dd, f.dt, f.ad, f.at, f.no, f.bc||"", f.seat||""]; })]); }; return pick(d)!==pick(o); }
 function tfToStay(){ if(tfDirty()){ toast("Erst speichern oder abbrechen, dann Unterkünfte planen", false); return; } tdraft = null; tab = "stay"; renderSheet(); scheduleOverlay(); if(sheetState==="peek" || sheetState==="min") setSheet("mid"); }
 function saveTrip(){
   var d = tdraft, name = (d.name||"").trim();
@@ -18606,13 +18615,13 @@ function saveTrip(){
   var fls = flFromDraft(d); if(typeof fls==="string") return fls;
   if(d.mode==="new"){
     var t = newTripObj({name:name.slice(0,60), start:d.start, end:d.end, arr:d.arr, dep:d.dep, hotels:hotels, orte:orte});
-    if(fls.length) t.flights = fls;
+    if(fls.length) t.flights = flSplitBk(t, fls);
     Object.keys(S.trips).forEach(function(k){ if(S.trips[k].starter && S.trips[k].seed) delete S.trips[k]; });
     S.trips[t.id] = t; S.cur = t.id;
   } else {
     var t2 = T();
     delete t2.opt; t2.name = name.slice(0,60); t2.start = d.start; t2.end = d.end; t2.arr = d.arr; t2.dep = d.dep; t2.orte = orte;
-    if(fls.length || t2.flights) t2.flights = fls;
+    if(fls.length || t2.flights) t2.flights = flSplitBk(t2, fls);
     t2.hotels.forEach(function(h){ if(h.from < d.start) h.from = d.start; if(h.to > d.end) h.to = d.end; }); // Unterkünfte bleiben, Nächte im neuen Zeitraum
     Object.keys(t2.order).forEach(function(k){ if(k < d.start || k > d.end) delete t2.order[k]; }); // Stopps außerhalb wandern zurück in die Wunschliste
   }

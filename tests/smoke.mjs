@@ -3170,6 +3170,27 @@ await test("Flugbogen auf der Karte: Großkreis gestrichelt mit Flugzeug, am Flu
   ok(await rp(`wmData().fl.length===2`), "Weltkarte kennt die Flüge nicht");
 });
 
+await test("Flüge privat: Buchungscode und Sitz nur für Mitreisende (privater Teil), Beobachter sehen Strecke, Zeiten und Flugnummer", async () => {
+  await seed();
+  await rp(`closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
+  await click("#tForm [data-act=tadd][data-path=flights]");
+  ok(await page.locator("#tForm [data-f='flights.0.bc']").count()===1 && await page.locator("#tForm .fl-priv").count()===1, "Felder Buchungscode/Sitz oder Hinweis fehlen");
+  await rp(`(function(){ var f = tdraft.flights[0]; f.a = {c:"FRA", n:"Frankfurt am Main Airport", ci:"Frankfurt am Main", cc:"DE", la:50.0333, lo:8.5706}; f.b = {c:"EWR", n:"Newark Liberty International Airport", ci:"Newark", cc:"US", la:40.6925, lo:-74.1687}; f.dt = "10:15"; f.no = "LH 400"; f.bc = "abc123"; f.seat = "23a"; renderSheet(); return true; })()`);
+  await rp(`document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(500);
+  const r = JSON.parse(await rp(`(function(){ var t = T(), f = t.flights[0], pub = pubOf(t); cur = t.start; tab = "day"; renderAll();
+    var row = document.querySelector("#sheet li.fl"), own = row ? row.innerText : "";
+    var d2 = tripToDraft(t, "edit").flights[0];
+    return JSON.stringify({bk:t.flB && t.flB[f.id], inF:"bk" in f || JSON.stringify(t.flights).indexOf("ABC123") > -1, pubF:(pub.flights||[]).length, pubNo:pub.flights && pub.flights[0].no, pubBk:JSON.stringify(pub).indexOf("ABC123") > -1, own:own, d2:[d2.bc, d2.seat], priv:privOf(t)}); })()`));
+  ok(r.bk && r.bk.bc==="ABC123" && r.bk.seat==="23A" && !r.inF && r.priv, "Buchungsdaten nicht privat gespeichert: "+JSON.stringify(r));
+  ok(r.pubF===1 && r.pubNo==="LH 400" && !r.pubBk, "Beobachter-Stand falsch (Flug fehlt oder Buchung sichtbar): "+JSON.stringify(r));
+  ok(/Sitz 23A/.test(r.own) && /ABC123/.test(r.own), "Mitreisende sehen Buchung im Tagesplan nicht: "+r.own);
+  ok(r.d2[0]==="ABC123" && r.d2[1]==="23A", "Bearbeiten lädt Buchungsdaten nicht: "+r.d2);
+  // als Beobachter: Flug im Tagebuch, keine Buchung, kein „Zur Unterkunft“
+  const v = JSON.parse(await rp(`(function(){ var t = T(); META.t_test = {owner:"u_x", members:["u_x"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; delete t.flB; cur = t.start; renderAll();
+    var h = document.getElementById("sheet").innerText; var o = JSON.stringify({ro:isRO(), fl:/FRA|Frankfurt/.test(h), bk:/ABC123|Sitz 23A/.test(h), go:!!document.querySelector("[data-act=flhotel]")}); delete META.t_test; metaSig = ""; renderAll(); return o; })()`));
+  ok(v.ro && v.fl && !v.bk && !v.go, "Beobachter-Ansicht falsch: "+JSON.stringify(v));
+});
+
 await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {
   await seed();
   await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(400);
