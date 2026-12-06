@@ -648,6 +648,7 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 /* Planer (Zeitleiste) und Einstellungen */
 .pl{padding-bottom:30px}
 .pl-head{display:flex;align-items:flex-start;gap:8px;margin:0 -16px 12px;padding:8px 16px 10px;position:sticky;top:-8px;z-index:4;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
+.addmenu.pl-addm{width:min(330px,calc(100vw - 20px));max-height:min(420px,70vh);overflow:auto}.pl-addpop .geo input{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink);font:500 16px/1.2 var(--f-body)}
 .pl-ht{flex:1;min-width:0}.pl-ht h2{margin:0;font:700 24px/1.15 var(--f-display);overflow-wrap:anywhere}.pl-ht p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
 .pl-ib{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:.5px solid var(--glass-bd,var(--line));background:var(--glass,var(--fill));color:var(--ink);display:grid;place-items:center;font-size:20px;line-height:1;cursor:pointer;padding:0}
 .pl-ib svg{width:19px;height:19px}
@@ -697,7 +698,7 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .pl-box{border-radius:18px;background:color-mix(in srgb,var(--ink) 6%,transparent)}.pl-grp .pl-zr{border-top:0;padding:12px 14px}
 .pl .share{margin-top:18px}
 .pl-del{margin-top:22px}
-.tripmenu .tm-ic{display:flex;align-items:center;gap:10px}.tripmenu .tm-ic svg{width:19px;height:19px;flex:0 0 19px}
+.tripmenu .tm-ic{display:flex;align-items:center;justify-content:flex-start;gap:10px}.tripmenu .tm-ic svg{width:19px;height:19px;flex:0 0 19px}
 .nw-steps{display:flex;gap:6px;margin:6px 46px 12px 2px}.nw-steps i{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 12%,transparent)}.nw-steps i.on{background:var(--ink)}
 .nw-inv .mav{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:0 0 30px;background:color-mix(in srgb,var(--ink) 14%,transparent);font-weight:700;font-size:13px}
 .nw-inv .tf-t,.nw-zt .tf-t{flex:1;min-width:0;display:flex;flex-direction:column}.nw-inv small,.nw-zt small{color:var(--muted);font-size:12.5px}
@@ -17521,10 +17522,10 @@ var PLMODES = [["car", "Auto"], ["train", "Zug"], ["bus", "Bus"], ["plane", "Flu
 function plModeIc(m){ return m==="train" ? LMTRAIN : m==="bus" ? LMBUS : m==="plane" ? ic("plane") : m==="ferry" ? LMFERRY : LMCAR; }
 function plModeName(m){ var r = PLMODES.filter(function(x){ return x[0]===m; })[0]; return r ? r[1] : "Auto"; }
 function plLegMode(a, b){ return b.v || (hasLoc(a) && hasLoc(b) && dist(a, b) > 800e3 ? "plane" : "car"); }
-/* grobe Dauer einer Etappe (keine Luftlinie gezeichnet, nur geschätzt): Straße/Schiene ≈ 1,25 × Entfernung */
+/* grobe Dauer einer Etappe (keine Luftlinie gezeichnet, nur geschätzt): Straße/Schiene ≈ 1,2 × Entfernung */
 function plDur(a, b, m){
   if(!hasLoc(a) || !hasLoc(b)) return ""; var km = dist(a, b) / 1000, h;
-  if(m==="plane") h = 1.5 + km / 700; else h = km * 1.25 / ({train:100, bus:65, ferry:30}[m] || 80);
+  if(m==="plane") h = 1.5 + km / 700; else h = km * 1.2 / ({train:110, bus:70, ferry:30}[m] || (km < 60 ? 50 : 95));
   if(h < 1) return Math.max(10, Math.round(h * 6) * 10)+" min";
   var r = Math.round(h * 2) / 2; return String(r).replace(".", ",")+" h";
 }
@@ -17644,6 +17645,26 @@ function plCommit(d){
   d.mv = mp; var keep = tdraft; tdraft = d; var err = saveTrip(); tdraft = keep;
   if(err){ toast(err, false); plRender(); return; }
   save(); dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); plRender();
+}
+/* Ziel im Planer einfügen: kleines Suchfeld am Knopf; Stadt wählen = sofort an Position i speichern.
+   Nächte: offene Nächte gehen ans neue Ziel, sonst Rückfrage (verlängern · vom vorigen Ziel abgeben · ohne Nächte) */
+function plAddPop(btn, i){
+  var path = "plz."+i, ph = "Stadt suchen, z. B. Porto";
+  jpPopover("pl", btn, "<div class=\"pl-addpop fg-keep\"><div class=\"dc-dh\">"+(i ? "Reiseziel einfügen" : "Reiseziel eintragen")+"</div>"+geoField(path, ph)+"</div>", "pladd");
+  var m = $("jpMenu"); if(m){ m.classList.add("pl-addm"); var g = m.querySelector("[data-geo]"); if(g) g.focus(); }
+}
+function plAddOrt(i, r){
+  var t = T(); if(!t || isRO()) return; var d = tripToDraft(t, "edit"); d.orte = d.orte.filter(function(o){ return (o.n||"").trim(); }); ortInit(d, true);
+  var at = Math.max(0, Math.min(i, d.orte.length)), o = {n:r.n, loc:r.la.toFixed(6)+", "+r.lo.toFixed(6), from:"", to:""};
+  var put = function(nn){ if(nn!=null) o.nn = nn; d.orte.splice(at, 0, o); ortChain(d); plCommit(d); };
+  if(d.opt || !parseD(d.start) || !parseD(d.end) || d.end < d.start || !d.orte.length){ put(); return; }
+  var rest = ortTotal(d) - ortUsed(d); if(rest > 0){ put(rest); return; }
+  var giver = d.orte[at - 1] && (d.orte[at - 1].nn||0) >= 1 ? d.orte[at - 1] : null;
+  if(!giver) for(var k = d.orte.length - 1; k >= 0; k--) if((d.orte[k].nn || 0) >= 1){ giver = d.orte[k]; break; }
+  var opts = [{lbl:"Reise um 1 Nacht verlängern", sub:"Abreise "+tfPillTxt("d", addD(d.end, 1)), fn:function(){ d.end = addD(d.end, 1); put(1); }}];
+  if(giver) opts.push({lbl:"1 Nacht von „"+giver.n.trim()+"“ abgeben", fn:function(){ giver.nn--; put(1); }});
+  opts.push({lbl:"Ohne Nächte anlegen", sub:"Tagesausflug, Nächte später mit + verteilen", fn:function(){ put(0); }});
+  askChoice("Alle Nächte sind vergeben", "Woher soll die Nacht für „"+r.n+"“ kommen?", opts);
 }
 document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return;
   var v = (i.value||"").trim().slice(0, 60); if(!v){ i.value = T().name; return; } if(v===T().name) return; T().name = v; save(); dirty(); renderAll(); toast("Name gespeichert", false); });
@@ -19276,7 +19297,7 @@ function geoLabel(p){
 function geoSearch(path, q){
   var box = $("geo-"+path.replace(".","-")); if(!box) return;
   q = q.trim(); if(q.length < 2){ box.innerHTML = ""; return; }
-  var isOrt = path.indexOf("orte")===0, my = ++geoSeq, bias = "";
+  var isOrt = /^(orte|plz)/.test(path), my = ++geoSeq, bias = "";
   if(!isOrt && tdraft){ var o = tdraft.orte.map(function(x){ return parseLoc(x.loc); }).filter(function(l){ return l; })[0] || (map && {la:map.getCenter().lat, lo:map.getCenter().lng}); if(o) bias = "&lat="+o.la.toFixed(4)+"&lon="+o.lo.toFixed(4); }
   box.innerHTML = "<p class=\"note\">Suche …</p>";
   var u = "https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=6&lang=de"+(isOrt ? "&osm_tag=place" : "")+bias;
@@ -19297,7 +19318,7 @@ function geoSearch(path, q){
   });
 }
 function geoPick(path, i){
-  var r = (geoRes[path]||[])[i]; if(!r || !tdraft) return;
+  var r = (geoRes[path]||[])[i]; if(r && path.indexOf("plz")===0){ geoRes[path] = []; closeJpMore(); plAddOrt(+path.split(".")[1], r); return; } if(!r || !tdraft) return;
   var pp = path.split("."), item = tdraft[pp[0]][+pp[1]];
   item.n = r.n; item.loc = r.la.toFixed(6)+", "+r.lo.toFixed(6);
   if(pp[0]==="orte" && !(tdraft.name||"").trim()) tdraft.name = r.n;
@@ -20215,7 +20236,7 @@ document.addEventListener("click", function(e){
     case "plnn": var pi = +t.getAttribute("data-i"), pdl = +t.getAttribute("data-d"); plEdit(function(d){ var u0 = ortUsed(d); ortStep(pi, pdl); return ortUsed(d)!==u0 || pdl < 0 ? true : false; }); break;
     case "plleg": var li = +t.getAttribute("data-i"); PL.leg = PL.leg===li ? -1 : li; plRender(); break;
     case "plmode": var mi = +t.getAttribute("data-i"), mo = T().orte[mi]; if(mo && !isRO()){ mo.v = t.getAttribute("data-v"); save(); dirty(); } PL.leg = -1; plRender(); break;
-    case "pladd": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.back = "pl"; tdraft.insAt = +t.getAttribute("data-i"); tab = "trip"; ortInit(tdraft); ortAdd(); renderSheet(); setTimeout(function(){ var g = tdraft && document.querySelector("#tripPop [data-geo='"+tdraft.ok+"']"); if(g) g.focus(); }, 80); break;
+    case "pladd": if(isRO()) break; plAddPop(t, +t.getAttribute("data-i")); break;
     case "plfl": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.back = "pl"; tab = "trip"; renderSheet(); flAdd(); break;
     case "plstay": if(t.getAttribute("data-hid")) stayOpen({hid:t.getAttribute("data-hid")}); else stayOpen({f:t.getAttribute("data-f"), t:t.getAttribute("data-t")}); break;
     case "plday": closePl(); closeCatPop(); cur = t.getAttribute("data-day"); tab = "day"; if(!desktop.matches) setSheet("mid"); renderAll(); fitDay(); break;
