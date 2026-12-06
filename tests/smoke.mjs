@@ -5279,6 +5279,25 @@ await test("Profil: Weltkarte mit besuchten Orten und Städten", async () => {
   ok(await rp(`PFMAP===null`), "Karte bleibt nach Tabwechsel im Speicher");
 });
 
+await test("Reise-Zahlen: Tage, besuchte Orte, Fotos, km, Flüge, Lieblingsorte je Reise; Profil-Karte zeigt Tage/km/Flüge", async () => {
+  await seed();
+  await rp(`var a = newTripObj({id:"t_st", name:"Lissabon", start:"2025-05-01", end:"2025-05-03", orte:[{id:"o1", n:"Lissabon", la:38.7223, lo:-9.1393, from:"2025-05-01", to:"2025-05-03"}]});
+    a.places.q1 = {id:"q1", n:"Belém", c:"sight", la:38.6916, lo:-9.2160, list:"l_main"}; a.places.q2 = {id:"q2", n:"Alfama", c:"sight", la:38.7114, lo:-9.1300, list:"l_main"};
+    a.places.q3 = {id:"q3", n:"Nicht besucht", c:"sight", la:38.70, lo:-9.14, list:"l_main"}; a.places.q4 = {id:"q4", n:"Belém", of:"q1", c:"sight", la:38.6916, lo:-9.2160, list:"l_main"};
+    a.order = {"2025-05-01":["q1","q2","q3"], "2025-05-02":["q4"]}; a.done = {q1:1, q2:1, q4:1}; a.rating = {q1:1, q2:3}; a.photos = {q1:["p1","p2"], q4:["p2","p3"]};
+    a.flights = [{id:"f1", a:{c:"FRA", la:50.0379, lo:8.5622}, b:{c:"LIS", la:38.7742, lo:-9.1342}, dd:"2025-05-01"}]; S.trips.t_st = a; renderAll(); true`);
+  const st = await rp(`JSON.stringify(tripStats(S.trips.t_st))`), o = JSON.parse(st);
+  // Belém→Alfama ≈ 7,7 km Luftlinie; Wiederholungsbesuch q4 zählt nicht doppelt; Fotos ohne Doppelte; FRA–LIS ≈ 1.880 km
+  ok(o.days===3 && o.places===2 && o.photos===3 && o.km>=7 && o.km<=9 && o.flights===1 && o.flKm>1800 && o.flKm<1950 && o.favs===1 && o.cities===1, "Zahlen falsch: "+st);
+  ok(await rp(`var x = allStats(); x.trips>=1 && x.days>=3 && x.flights>=1 && x.km>=x.flKm`), "Summe falsch: "+await rp(`JSON.stringify(allStats())`));
+  await rp(`openProfile(); profTab = "welt"; renderProfile(); true`);
+  const nums = (await page.locator("#profView .wm-nums").innerText()).replace(/\s+/g, " ");
+  ok(/Tage unterwegs/.test(nums) && /km/.test(nums) && /Fl(ug|üge)/.test(nums), "Zahlenreihe im Profil fehlt: "+nums);
+  const lay = await rp(`var bs = [].slice.call(document.querySelectorAll("#profView .wm-nums > div")).map(function(b){ return b.getBoundingClientRect(); }); ({n:bs.length, tops:bs.map(function(b){ return Math.round(b.top); }), r:Math.round(bs[2].right), W:innerWidth})`);
+  ok(lay.n===3 && new Set(lay.tops).size===1 && lay.r <= lay.W, "Zahlenreihe nicht in einer Zeile: "+JSON.stringify(lay));
+  await shot("profil-reise-zahlen");
+});
+
 await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen zoomt die Planungskarte dorthin", async () => {
   await seed();
   // zweite Reise (Lissabon, vergangen) und eine gelöschte (Tokio, unter „Gelöschte Reisen“)

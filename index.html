@@ -2945,6 +2945,10 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .wm-box .wm-map{position:absolute;inset:0;height:auto;margin:0;border-radius:0}
 .wm-box.full{position:fixed;inset:0;height:auto;margin:0;border-radius:0;z-index:95}
 body.wmfull .tabbar{display:none}
+.wm-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+.wm-nums div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;background:var(--fill)}
+.wm-nums b{font:700 18px/1.1 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wm-nums span{font-size:12px;color:var(--muted);text-align:center}
 .wm-stats{position:absolute;top:10px;left:10px;display:flex;gap:2px;padding:6px 4px;border-radius:14px;background:var(--glass-hi,var(--sheet));-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:.5px solid var(--glass-bd,var(--line));box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .wm-stats div{display:flex;flex-direction:column;align-items:center;padding:0 10px;background:none !important;border-radius:0 !important}
 .wm-stats div + div{border-left:.5px solid var(--sep,var(--line))}
@@ -9947,6 +9951,32 @@ function wmData(){
   var fl = []; Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed)) return; (t.flights||[]).forEach(function(f){ fl.push({f:f, tid:tid}); }); });
   return {vis:vis, cities:Object.keys(cities).map(function(k){ return cities[k]; }), trips:trips, plan:plan, zs:zs, fl:fl};
 }
+/* Reise-Zahlen (Rückblick, Profil): nur aus vorhandenen Daten, nichts gespeichert. km = Luftlinie zwischen besuchten Stopps je Tag (geschätzt), Flüge als Großkreis */
+function tripStats(t){
+  var o = {days:0, places:0, photos:0, km:0, flights:0, flKm:0, favs:0, cities:0}; if(!t) return o;
+  var a = parseD(t.start), b = parseD(t.end); if(a && b) o.days = Math.max(0, Math.round((b - a)/864e5) + 1);
+  var pl = t.places||{}, dn = t.done||{}, rt = t.rating||{}, seen = {}, ph = {};
+  var root = function(id){ var p = pl[id]; return p && p.of && pl[p.of] ? p.of : id; };
+  Object.keys(pl).forEach(function(id){ var p = pl[id]; if(!p || !dn[id] || p.k==="photo") return; var r = root(id); if(!seen[r] && hasLoc(pl[r] || p)){ seen[r] = 1; o.places++; } });
+  Object.keys(t.photos||{}).forEach(function(id){ (t.photos[id]||[]).forEach(function(x){ ph[x] = 1; }); }); o.photos = Object.keys(ph).length;
+  Object.keys(rt).forEach(function(id){ if((rt[id]===1 || rt[id]===2) && pl[id] && !pl[id].of) o.favs++; });
+  var m = 0; Object.keys(t.order||{}).forEach(function(k){ var pts = (t.order[k]||[]).filter(function(id){ return pl[id] && dn[id] && hasLoc(pl[id]); }).map(function(id){ return pl[id]; });
+    for(var i=0;i<pts.length-1;i++) m += dist({la:+pts[i].la, lo:+pts[i].lo}, {la:+pts[i+1].la, lo:+pts[i+1].lo}); });
+  o.km = Math.round(m/1000);
+  (t.flights||[]).forEach(function(f){ if(!f || !f.a || !f.b) return; o.flights++; if(hasLoc(f.a) && hasLoc(f.b)) o.flKm += Math.round(dist({la:+f.a.la, lo:+f.a.lo}, {la:+f.b.la, lo:+f.b.lo})/1000); });
+  var cs = {}; (t.orte||[]).forEach(function(x){ if(x && (x.n || hasLoc(x))) cs[norm(x.n || "")] = 1; }); o.cities = Object.keys(cs).length;
+  return o;
+}
+/* Summe über alle eigenen, begonnenen Reisen (wie die Weltkarte: ohne Beobachtete, Gelöschte, Ziele, Beispielreise) */
+function allStats(){
+  var tk = todayKeySafe(), o = {trips:0, days:0, km:0, flights:0, flKm:0, photos:0};
+  Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed) || !t.start || (tk && t.start > tk)) return;
+    var x = tripStats(t), d = x.days;
+    if(tk && t.end && t.end > tk){ var a = parseD(t.start), b = parseD(tk); if(a && b) d = Math.max(0, Math.round((b - a)/864e5) + 1); } // laufende Reise: nur bisherige Tage
+    o.trips++; o.days += d; o.km += x.km + x.flKm; o.flights += x.flights; o.flKm += x.flKm; o.photos += x.photos; });
+  return o;
+}
+function fmtN(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
 function wmCC(){ if(!WMCC){ try { WMCC = JSON.parse(lsGet("rp-cc") || "{}") || {}; } catch(e){ WMCC = {}; } } return WMCC; }
 function wmCKey(p){ return (+p.la).toFixed(1)+","+(+p.lo).toFixed(1); }
 function wmCountry(p){
@@ -9968,6 +9998,7 @@ function wmHTML(){
     "<div class=\"wm-stats\"><div><b>"+(cn.length || "–")+"</b><span>"+(cn.length===1 ? "Land" : "Länder")+"</span></div><div><b>"+D.cities.length+"</b><span>"+(D.cities.length===1 ? "Stadt" : "Städte")+"</span></div><div><b>"+D.vis.length+"</b><span>Orte</span></div></div>"+
     "<button type=\"button\" class=\"wm-fs\" data-act=\"wmfull\" aria-pressed=\""+WMFULL+"\" aria-label=\""+(WMFULL ? "Vollbild verlassen" : "Karte im Vollbild")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+FS+"</svg></button>"+
     "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>besucht</span><span><i class=\"wm-d p\"></i>geplant</span><span><i class=\"wm-d z\"></i>gemerkt</span></div></div>";
+  var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+fmtN(AS.km) : "–")+"</b><span>km</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";
   if(cn.length) h += "<div class=\"ag-grp ls-list wm-co\">"+cn.map(function(c){ return "<div class=\"ls-row\"><span class=\"ls-th wm-fl\">"+wmFlag(co[c].cc)+"</span><span class=\"ls-t\"><b>"+esc(c)+"</b><small>"+esc(co[c].n.join(", "))+"</small></span></div>"; }).join("")+"</div>";
   else if(!D.cities.length) h += "<p class=\"note pf-empty\">Noch keine Reise begonnen. Besuchte Orte erscheinen hier auf der Karte.</p>";
   return h+"</div>";
