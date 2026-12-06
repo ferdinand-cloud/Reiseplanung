@@ -646,7 +646,7 @@ function tfSubmit(){
     else if(!d1.opt && (!parseD(d1.start) || !parseD(d1.end))) e1 = "Bitte wähle den Zeitraum – oder „Weiß ich noch nicht“.";
     else if(!d1.opt && d1.end < d1.start) e1 = "Die Abreise liegt vor der Anreise.";
     else if(!d1.opt && nCount(d1.start, d1.end) > 59) e1 = "Eine Reise kann im Prototyp höchstens 60 Tage haben.";
-    d1.err = e1; if(!e1){ d1.step = 2; if(d1.zt==null) d1.zt = true; d1.orte.forEach(function(o){ delete o.nn; }); d1.ok = d1.orte.length===1 && !(d1.orte[0].n||"").trim() ? "orte.0" : ""; }
+    d1.err = e1; if(!e1){ d1.step = 2; if(d1.zt==null) d1.zt = true; d1.orte.forEach(function(o){ delete o.nn; }); d1.ok = ""; /* Reiseziel erst über „+ Reiseziel hinzufügen“ (keine Tastatur beim Wechsel) */ }
     renderSheet(); var sc = document.querySelector("#tripPop .ag-card"); if(sc) sc.scrollTop = 0;
     if(!e1){ var g0 = document.querySelector("#tripPop [data-geo='orte.0']"); if(g0 && d1.ok) g0.focus(); }
     return; }
@@ -893,6 +893,7 @@ function renderTrip(){
         out += "</div>"; return;
       }
       if(kind==="orte" && d.mode==="new" && !has && !nm){ // Anlegen: leeres Ziel nur als Suchfeld (Name, Daten, Lage erst nach der Auswahl)
+        if(d.ok!==k) return; // erst nach „+ Reiseziel hinzufügen“ (Tastatur geht erst dann auf)
         out += "<div class=\"tf-item nw-srch\"><div class=\"tf-body\">"+geoField(k, searchPh)+(d.orte.length > 1 ? "<div class=\"tf-acts\"><button type=\"button\" class=\"tf-link warn\" data-act=\"tdel\" data-path=\"orte\" data-i=\""+i+"\">Entfernen</button></div>" : "")+"</div></div>"; return; }
       var sub = d.opt ? "" : (x.from ? shortD(x.from)+"–"+shortD(x.to||x.from) : (kind==="orte" ? (d.orte.length > 1 ? "Nächte nach dem Zeitraum" : "ganze Reise") : "")) ;
       if(zc){ // Nächte je Ziel: Griff links, Zusammenfassung, −/+ rechts
@@ -911,11 +912,14 @@ function renderTrip(){
       }
       out += "</div>";
     });
-    out += "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tadd\" data-path=\""+kind+"\">+ "+addLbl+"</button></div>";
+    var srchOpen = kind==="orte" && d.mode==="new" && d.orte.some(function(o, i){ return d.ok==="orte."+i && !(o.n||"").trim() && !parseLoc(o.loc||""); });
+    if(kind==="orte" && d.mode==="new" && !d.orte.some(function(o){ return (o.n||"").trim() || parseLoc(o.loc||""); })) addLbl = "Reiseziel hinzufügen";
+    if(!srchOpen) out += "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tadd\" data-path=\""+kind+"\">+ "+addLbl+"</button>";
+    out += "</div>";
     return out;
   }
   if(d.mode==="new" && d.step===2){ // Neue Reise, Schritt 2 (alles optional): Reiseziele mit Nächten, Mitreisende, gemerkte Orte übernehmen
-    var h4 = "<form class=\"tf tf-new\" id=\"tForm\" novalidate>"+shHead(shBtn("tback", true), "Neue Reise", "Schritt 2 von 2", shGo("Anlegen"))+"<div class=\"nw-steps\" aria-label=\"Schritt 2 von 2\"><i class=\"on\"></i><i class=\"on\"></i></div>";
+    var h4 = "<form class=\"tf tf-new nw-a nw-a2\" id=\"tForm\" novalidate>"+shHead(shBtn("tback", true), "Neue Reise", "Schritt 2 von 2", shGo("Anlegen"))+"<div class=\"nw-steps\" aria-label=\"Schritt 2 von 2\"><i class=\"on\"></i><i class=\"on\"></i></div>";
     h4 += "<p class=\"tf-ctx\"><b>"+esc(d.name)+"</b><span>"+esc(d.opt ? "Option ohne Termin" : rangeLabel(d.start, d.end)+" · "+tfNights(d))+"</span></p>";
     h4 += items("orte", "Reiseziele"+(ortChainOn(d) ? "" : "<small>optional</small>"), "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
     h4 += nwInvHTML(d) + nwZHTML(d);

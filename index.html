@@ -4748,6 +4748,23 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 .sh-card .nw-g .nw-d{display:flex;align-items:center;justify-content:center;padding:0;margin:0;min-width:0;height:40px;border-radius:0;font:500 16px/1 var(--f-body)}
 .sh-card .nw-g .nw-d.s,.sh-card .nw-g .nw-d.e{font-weight:700}
 .sh-card .nw-sum{margin:12px 6px 0;font-size:inherit}.sh-card .nw-sum b{color:var(--ink)}
+/* Neue Reise Schritt 2 im Stil A: großer Kopf, ruhige Überschriften, ein Suchfeld ohne Doppelrahmen, „Hinzufügen“-Zeilen links in Akzentfarbe */
+.nw-a2 .tf-ctx{margin:6px 2px 4px}.nw-a2 .tf-ctx b{font:700 28px/1.2 var(--f-display,var(--f-body));letter-spacing:-.02em}.nw-a2 .tf-ctx span{font-size:15px;margin-top:2px}
+.nw-a2 .tf-lbl{margin:26px 4px 8px;font:600 15px/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink)}
+.nw-a2 .tf-grp{background:var(--chip);border-radius:14px}
+.nw-a2 .nw-srch .tf-body{padding:0;margin:0;border:0}
+.nw-a2 .nw-srch .geo{position:relative}
+.nw-a2 .nw-srch .geo::before{content:"";position:absolute;left:14px;top:15px;width:18px;height:18px;opacity:.55;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+.nw-a2 .nw-srch .geo input,.nw-a2 .nw-srch .geo input:focus{display:block;width:100%;box-sizing:border-box;margin:0;border:0;border-radius:14px;background:none;box-shadow:none;outline:none;padding:14px 14px 14px 42px;font:500 17px/1.25 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none}
+.nw-a2 .nw-srch .geo input::-webkit-search-decoration{-webkit-appearance:none}
+.nw-a2 .tf-grp:has(.nw-srch input:focus){box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#0a84ff) 55%,transparent) inset}
+.nw-a2 .tf-add{justify-content:flex-start;padding:14px 16px;color:var(--accent,#0a84ff);font:600 16px/1.2 var(--f-body);background:none}
+.nw-a2 .tf-grp > * + *{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+/* hinter dem Bereich keine Leiste hervorblitzen lassen (wie iOS: nur abgedunkelter Hintergrund) */
+@media (max-width:700px){ body:has(.trippop.sh-on) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
+.nw-a2 .tf-ctx b{color:var(--ink)}
+.nw-a2 .tf-grp .note.tf-later{margin:0;padding:14px 16px;font-size:14.5px;line-height:1.35;color:var(--muted)}
+.nw-a2 .nw-inv{padding:10px 14px}.nw-a2 .nw-inv .mav{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;font-weight:700}
 /*@@ ende @@*/
 </style>
 </head>
@@ -19338,7 +19355,7 @@ function tfSubmit(){
     else if(!d1.opt && (!parseD(d1.start) || !parseD(d1.end))) e1 = "Bitte wähle den Zeitraum – oder „Weiß ich noch nicht“.";
     else if(!d1.opt && d1.end < d1.start) e1 = "Die Abreise liegt vor der Anreise.";
     else if(!d1.opt && nCount(d1.start, d1.end) > 59) e1 = "Eine Reise kann im Prototyp höchstens 60 Tage haben.";
-    d1.err = e1; if(!e1){ d1.step = 2; if(d1.zt==null) d1.zt = true; d1.orte.forEach(function(o){ delete o.nn; }); d1.ok = d1.orte.length===1 && !(d1.orte[0].n||"").trim() ? "orte.0" : ""; }
+    d1.err = e1; if(!e1){ d1.step = 2; if(d1.zt==null) d1.zt = true; d1.orte.forEach(function(o){ delete o.nn; }); d1.ok = ""; /* Reiseziel erst über „+ Reiseziel hinzufügen“ (keine Tastatur beim Wechsel) */ }
     renderSheet(); var sc = document.querySelector("#tripPop .ag-card"); if(sc) sc.scrollTop = 0;
     if(!e1){ var g0 = document.querySelector("#tripPop [data-geo='orte.0']"); if(g0 && d1.ok) g0.focus(); }
     return; }
@@ -19585,6 +19602,7 @@ function renderTrip(){
         out += "</div>"; return;
       }
       if(kind==="orte" && d.mode==="new" && !has && !nm){ // Anlegen: leeres Ziel nur als Suchfeld (Name, Daten, Lage erst nach der Auswahl)
+        if(d.ok!==k) return; // erst nach „+ Reiseziel hinzufügen“ (Tastatur geht erst dann auf)
         out += "<div class=\"tf-item nw-srch\"><div class=\"tf-body\">"+geoField(k, searchPh)+(d.orte.length > 1 ? "<div class=\"tf-acts\"><button type=\"button\" class=\"tf-link warn\" data-act=\"tdel\" data-path=\"orte\" data-i=\""+i+"\">Entfernen</button></div>" : "")+"</div></div>"; return; }
       var sub = d.opt ? "" : (x.from ? shortD(x.from)+"–"+shortD(x.to||x.from) : (kind==="orte" ? (d.orte.length > 1 ? "Nächte nach dem Zeitraum" : "ganze Reise") : "")) ;
       if(zc){ // Nächte je Ziel: Griff links, Zusammenfassung, −/+ rechts
@@ -19603,11 +19621,14 @@ function renderTrip(){
       }
       out += "</div>";
     });
-    out += "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tadd\" data-path=\""+kind+"\">+ "+addLbl+"</button></div>";
+    var srchOpen = kind==="orte" && d.mode==="new" && d.orte.some(function(o, i){ return d.ok==="orte."+i && !(o.n||"").trim() && !parseLoc(o.loc||""); });
+    if(kind==="orte" && d.mode==="new" && !d.orte.some(function(o){ return (o.n||"").trim() || parseLoc(o.loc||""); })) addLbl = "Reiseziel hinzufügen";
+    if(!srchOpen) out += "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tadd\" data-path=\""+kind+"\">+ "+addLbl+"</button>";
+    out += "</div>";
     return out;
   }
   if(d.mode==="new" && d.step===2){ // Neue Reise, Schritt 2 (alles optional): Reiseziele mit Nächten, Mitreisende, gemerkte Orte übernehmen
-    var h4 = "<form class=\"tf tf-new\" id=\"tForm\" novalidate>"+shHead(shBtn("tback", true), "Neue Reise", "Schritt 2 von 2", shGo("Anlegen"))+"<div class=\"nw-steps\" aria-label=\"Schritt 2 von 2\"><i class=\"on\"></i><i class=\"on\"></i></div>";
+    var h4 = "<form class=\"tf tf-new nw-a nw-a2\" id=\"tForm\" novalidate>"+shHead(shBtn("tback", true), "Neue Reise", "Schritt 2 von 2", shGo("Anlegen"))+"<div class=\"nw-steps\" aria-label=\"Schritt 2 von 2\"><i class=\"on\"></i><i class=\"on\"></i></div>";
     h4 += "<p class=\"tf-ctx\"><b>"+esc(d.name)+"</b><span>"+esc(d.opt ? "Option ohne Termin" : rangeLabel(d.start, d.end)+" · "+tfNights(d))+"</span></p>";
     h4 += items("orte", "Reiseziele"+(ortChainOn(d) ? "" : "<small>optional</small>"), "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
     h4 += nwInvHTML(d) + nwZHTML(d);
@@ -20429,7 +20450,7 @@ document.addEventListener("click", function(e){
     case "tripnew": closeMenus(); closeSettings(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); var fn = document.querySelector("[data-geo='orte.0']") || document.querySelector("[data-f=name]"); if(fn) fn.focus(); break;
     case "topt": if(tdraft){ tdraft.opt = !tdraft.opt; tdraft.err = ""; if(tdraft.opt && /^hotels/.test(tdraft.ok||"")) tdraft.ok = ""; renderSheet(); } break;
     case "tcancel": if(noTrip() || (tdraft && (tdraft.mode==="new" || tdraft.back))){ closeTrip(); break; } tdraft = null; if(!desktop.matches) setSheet("mid"); renderSheet(); break;
-    case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } if(t.getAttribute("data-path")==="orte"){ ortAdd(); break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
+    case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } if(t.getAttribute("data-path")==="orte"){ ortAdd(); if(tdraft && tdraft.mode==="new" && tdraft.ok){ var gq = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gq) try{ gq.focus({preventScroll:true}); }catch(e){ gq.focus(); } } break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
     case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; if(t.getAttribute("data-path")==="orte" && nwSplit(tdraft)){} else if(t.getAttribute("data-path")==="orte"){ if(tdraft.orte.length < 2) tdraft.orte.forEach(function(o){ if(o.nn!=null){ delete o.nn; o.from = ""; o.to = ""; } }); else ortChain(tdraft); } renderSheet(); break;
     case "nwday": nwDay(t.getAttribute("data-k")); break;
     case "nwmon": var cm = tdraft && tdraft.cm; if(cm){ cm.m += +t.getAttribute("data-d"); if(cm.m < 0){ cm.m = 11; cm.y--; } if(cm.m > 11){ cm.m = 0; cm.y++; } renderSheet(); } break;

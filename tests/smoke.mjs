@@ -3133,7 +3133,7 @@ await test("Reiseformular: Neue Reise nur Name + Zeitraum oder „Weiß ich noch
   ok(/7 Nächte/.test(await page.locator("#tForm .nw-n").innerText()), "Nächte nicht genannt");
   ok((await page.locator("#tForm [type=submit]").innerText()).includes("Weiter"), "Schritt 1 heißt nicht „Weiter“");
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(250);
-  ok(await rp(`tdraft && tdraft.step===2`) && await page.locator("#tForm [data-geo='orte.0']").count()===1 && await page.locator("#tForm .nw-steps i.on").count()===2, "Schritt 2 (Reiseziele) fehlt");
+  ok(await rp(`tdraft && tdraft.step===2`) && await page.locator("#tForm [data-act=tadd][data-path=orte]").count()===1 && await page.locator("#tForm [data-geo]").count()===0, "Schritt 2 (Reiseziele) fehlt");
   ok((await page.locator("#tForm .tf-ctx").innerText()).includes("Portugal-Rundreise"), "Schritt 2 nennt die Reise nicht");
   await click("#tForm [data-act=tback]"); await page.waitForTimeout(150);
   ok(await rp(`tdraft.step===1`) && await page.locator("#tForm .nw-name input").inputValue()==="Portugal-Rundreise", "Zurück verliert Schritt 1");
@@ -4693,7 +4693,7 @@ await test("Ziele: „Reise planen“ öffnet Formular ohne Datumswähler", asyn
   await noTripUser();
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
   await click("#zPop [data-act=zplan]"); await page.waitForTimeout(200);
-  ok(await page.locator("[data-f=start]").count()===1, "Reiseformular nicht geöffnet");
+  ok(await page.locator("#tForm .nw-cal").count()===1, "Reiseformular nicht geöffnet");
   ok(await rp(`!document.activeElement || document.activeElement.type!=="date"`), "Datumsfeld hat sofort den Fokus (iOS öffnet den Datumswähler)");
 });
 
@@ -4703,6 +4703,12 @@ await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Or
   await rp(`closeMenus(); tdraft = {mode:"new", name:"Lissabon-Test", start:"2027-05-01", end:"2027-05-04", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(150);
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(250);
   ok(await page.locator("#tForm [data-act=nwzt]").count()===0, "Gemerkte Orte ohne Reiseziel angeboten");
+  // Reiseziel erst über „+ Reiseziel hinzufügen“: kein offenes Suchfeld, Tippen öffnet Suche mit Fokus (Tastatur)
+  ok(await page.locator("#tForm [data-geo]").count()===0 && /Reiseziel hinzufügen/.test(await page.locator("#tForm [data-act=tadd][data-path=orte]").innerText()), "Suchfeld steht schon offen statt Knopf");
+  await shot("neue-reise-schritt2-leer");
+  await click("#tForm [data-act=tadd][data-path=orte]"); await page.waitForTimeout(150);
+  ok(await rp(`document.activeElement && document.activeElement.getAttribute("data-geo")==="orte.0"`) && await page.locator("#tForm [data-act=tadd][data-path=orte]").count()===0, "Suche nach Tippen nicht offen/fokussiert");
+  await shot("neue-reise-schritt2-suche");
   await rp(`tdraft.orte[0].n = "Lissabon"; tdraft.orte[0].loc = "38.7223, -9.1393"; tdraft.inv = [{mail:"hannah@example.com", name:"Hannah_zim"}]; renderSheet(); true`); await page.waitForTimeout(150);
   const zt = await page.locator("#tForm [data-act=nwzt]").innerText();
   ok(/2 gemerkte Orte übernehmen/.test(zt) && zt.includes("2 in Lissabon"), "Gemerkte Orte nicht angeboten: "+zt);
