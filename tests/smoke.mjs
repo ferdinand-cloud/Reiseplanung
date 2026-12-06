@@ -7094,7 +7094,8 @@ await test("Bewegung: Pop-up geht am Knopf auf, schließt sofort ohne Zucken, Se
 await test("Bewegung: Foto fliegt aus dem Vorschaubild ins Vollbild und zurück, Ränder mit weichem Foto", async () => {
   await seed();
   await rp(`openJPop("p4", dayOf("p4"))`); await page.waitForTimeout(500);
-  const rec = () => page.evaluate(() => new Promise(res => { const ws = []; const t0 = performance.now(); (function f(){ const e = document.querySelector(".fx-fly"); if(e) ws.push(Math.round(e.getBoundingClientRect().width)); if(performance.now() - t0 < 900) requestAnimationFrame(f); else res(ws); })(); }));
+  // bis der Flug vorbei ist (höchstens 3 s) – unter Last (Action) begann er erst nach den früher festen 900 ms
+  const rec = () => page.evaluate(() => new Promise(res => { const ws = []; const t0 = performance.now(); (function f(){ const e = document.querySelector(".fx-fly"); if(e) ws.push(Math.round(e.getBoundingClientRect().width)); const t = performance.now() - t0; if(t < 3000 && !(ws.length && !e)) requestAnimationFrame(f); else res(ws); })(); }));
   let r = rec(); await page.locator("#jPop [data-act=phview]").first().click(); let ws = await r, la = await rp(`FX.last`);
   ok(ws.length && la && la.d==="in" && la.from < 120 && la.to > 300, "Foto fliegt nicht aus dem Vorschaubild: "+JSON.stringify(la)+" "+ws.join(","));
   // unter Last (parallele Testprozesse) kann der Flug länger dauern: auf das Aufräumen warten statt fester Zeit
