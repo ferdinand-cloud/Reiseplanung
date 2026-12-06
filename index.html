@@ -3500,6 +3500,65 @@ body.rc-on .addmenu.jpmenu{z-index:99}
 .rc-pg{will-change:auto}
 #rc,#trc{overflow-x:hidden}
 #trc{z-index:89}
+/* Reise-Story: Folie für Folie, läuft von selbst; Fotos im Mittelpunkt */
+#trs{position:fixed;inset:0;z-index:92;background:#000;color:#f3f5f9;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;opacity:0;transition:opacity .3s ease}
+#trs.on{opacity:1}#trs[hidden]{display:none}#trs *{box-sizing:border-box}
+.trs-bars{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;display:flex;gap:3px}
+.trs-bars i{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden;min-width:2px}
+.trs-bars i b{display:block;height:100%;width:0;background:#fff}
+.trs-bars i.d b{width:100%}
+.trs-top{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 18px);left:12px;right:8px;display:flex;align-items:center;gap:9px;font:600 13px/1.2 var(--f-body,system-ui);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.trs-top .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:11px;color:#fff;flex:0 0 28px}
+.trs-top span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trs-top .trs-p{font-size:11px;opacity:.75;flex:0 0 auto}
+.trs-x{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:24px;line-height:40px;padding:0;cursor:pointer}
+.trs-st{position:absolute;inset:0}
+.trs-s{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0 22px calc(env(safe-area-inset-bottom,0px) + 54px);animation:trsIn .35s ease both}
+@keyframes trsIn{from{opacity:0}to{opacity:1}}
+.trs-bg{position:absolute;inset:0;z-index:-2;overflow:hidden;background:#0b0e14}
+.trs-bg img{width:100%;height:100%;object-fit:cover;display:block;transform-origin:50% 40%;animation:trsKen var(--du,5s) linear both}
+#trs.pz .trs-bg img{animation-play-state:paused}
+@keyframes trsKen{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+.trs-s.ph .trs-bg::after,.trs-s.dk .trs-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 55%,rgba(0,0,0,.78) 100%)}
+.trs-s.gl .trs-bg{background:radial-gradient(60% 40% at 20% 20%,rgba(10,132,255,.55),transparent 70%),radial-gradient(50% 40% at 90% 62%,rgba(191,90,242,.42),transparent 70%),#06080c}
+.trs-s.gd .trs-bg{background:radial-gradient(60% 40% at 80% 14%,rgba(255,214,10,.32),transparent 70%),#06080c}
+.trs-s.gg .trs-bg{background:radial-gradient(60% 45% at 30% 25%,rgba(10,132,255,.5),transparent 70%),radial-gradient(50% 40% at 85% 70%,rgba(48,209,88,.28),transparent 70%),#06080c}
+.trs-k{display:flex;align-items:center;gap:8px;font:700 12px/1.2 var(--f-body,system-ui);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+.trs-k i{width:8px;height:8px;border-radius:50%;background:var(--dc,#0A84FF);box-shadow:0 0 12px var(--dc,#0A84FF);flex:0 0 8px}
+.trs-big{font:800 clamp(44px,15vw,84px)/.95 var(--f-body,system-ui);letter-spacing:-.04em;margin:12px 0 6px;overflow-wrap:anywhere}
+.trs-t{font:600 20px/1.25 var(--f-body,system-ui)}
+.trs-sub{color:rgba(255,255,255,.72);font-size:15px;margin-top:6px}
+.trs-cap{font:600 17px/1.25 var(--f-body,system-ui);text-shadow:0 1px 10px rgba(0,0,0,.6)}
+.trs-cap small{display:block;font:500 13px/1.3 var(--f-body,system-ui);opacity:.75;margin-top:3px}
+.trs-num{font:800 96px/1 var(--f-body,system-ui);letter-spacing:-.05em;margin-top:16px}
+.trs-g{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px}
+.trs-g div{border-radius:20px;padding:14px 12px 12px}
+.trs-g b{display:block;font:800 26px/1 var(--f-body,system-ui);letter-spacing:-.03em;white-space:nowrap}
+.trs-g span{display:block;margin-top:6px;font-size:12px;color:rgba(255,255,255,.7);font-weight:600}
+.trs-mid{justify-content:center;padding-top:90px}
+.trs-map{position:absolute;inset:90px 18px 170px;z-index:-1}
+.trs-map svg{width:100%;height:100%;overflow:visible}
+.trs-fl{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.trs-fl span{font:600 12px/1 var(--f-body,system-ui);padding:7px 10px;border-radius:999px}
+.trs-fav{display:flex;align-items:center;gap:12px;border-radius:18px;padding:10px 12px;margin-top:8px}
+.trs-fav .th{width:44px;height:44px;flex:0 0 44px;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--cc) 55%,#11151c)}
+.trs-fav .th img{width:100%;height:100%;object-fit:cover}
+.trs-fav b{display:block;font-size:15px}.trs-fav small{display:block;font-size:12px;opacity:.6;margin-top:2px}
+.trs-fav .rb{margin-left:auto;font:700 11px/1 var(--f-body,system-ui);padding:5px 8px;border-radius:999px;background:var(--rc);color:#fff;white-space:nowrap}
+.trs-btn{display:block;width:100%;border:0;border-radius:999px;padding:14px 18px;font:600 15px var(--f-body,system-ui);color:#fff;text-align:center;margin-top:10px;cursor:pointer}
+.trs-btn.pri{background:#0A84FF;box-shadow:0 8px 24px rgba(10,132,255,.45)}
+.trs-btn.sec{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:.5px solid rgba(255,255,255,.22)}
+.trs-note{font-size:12.5px;color:rgba(255,255,255,.55);text-align:center;margin-top:12px}
+.trs-hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);text-align:center;font-size:12px;color:rgba(255,255,255,.5);pointer-events:none}
+.trs-pz{position:absolute;z-index:6;top:50%;left:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:rgba(0,0,0,.35);display:none;place-items:center;pointer-events:none}
+#trs.pz .trs-pz{display:grid}
+.trs-pub{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:20px}
+.trs-pub .cf-card{max-width:360px;width:100%;text-align:left;max-height:80vh;display:flex;flex-direction:column}
+.trs-pub .tp-list{overflow:auto;margin:10px -4px;padding:0 4px}
+.trs-pub .cf-ok:disabled{opacity:.4}
+.trs-pub label{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:.5px solid var(--sep,var(--line));font-size:15px}
+.trs-pub label input{width:20px;height:20px;accent-color:#0A84FF;flex:0 0 20px}
+.trs-pub label small{display:block;color:var(--muted);font-size:12px}
+.trs-play{display:inline-flex;align-items:center;gap:6px;border-radius:999px;color:#fff;padding:0 14px;height:40px;font:600 14px/1 var(--f-body,system-ui);border:0;cursor:pointer}
 .trc-days{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px 6px;scroll-snap-type:x mandatory}
 .trc-days::-webkit-scrollbar{display:none}
 .trc-day{position:relative;flex:0 0 132px;height:172px;border-radius:20px;overflow:hidden;border:0;padding:0;color:#fff;text-align:left;scroll-snap-align:start;background:linear-gradient(160deg,color-mix(in srgb,var(--dc) 70%,#000),#11151c);cursor:pointer}
@@ -20316,7 +20375,7 @@ function trcHTML(){
   var t = T(), x = tripStats(t), ds = days(), mates = trcMates(S.cur), favs = trcFavs(), hero = trcHero();
   var big = String(t.name||"Reise"), fs = big.length > 14 ? ";font-size:clamp(36px,10.5vw,64px)" : big.length > 7 ? ";font-size:clamp(44px,14vw,84px)" : "";
   var stat = function(n, lbl, dec, pre, dl){ return "<div class=\"rc-stat rc-glass rc-rv\" style=\"--dl:"+dl+"s\"><b"+(pre ? "" : " data-cu=\""+n+"\"")+">"+(pre ? pre : "0")+"</b><span>"+lbl+"</span></div>"; };
-  var h = "<div class=\"rc-bar\"><button type=\"button\" class=\"rc-x rc-glass\" data-trc=\"close\" aria-label=\"Schließen\">×</button><span style=\"flex:1\"></span></div>";
+  var h = "<div class=\"rc-bar\"><button type=\"button\" class=\"rc-x rc-glass\" data-trc=\"close\" aria-label=\"Schließen\">×</button><span style=\"flex:1\"></span><button type=\"button\" class=\"trs-play rc-glass\" data-trc=\"story\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg>Als Story</button></div>";
   h += "<section class=\"rc-hero"+(hero?" ph":"")+"\">"+(hero ? "<div class=\"rc-hbg\"><img data-ph=\""+hero+"\" alt=\"\"></div>" : "")+
     "<div class=\"rc-in\"><div class=\"rc-kick rc-rv\"><i></i>Rückblick · Reise</div><div class=\"rc-big rc-rv\" style=\"--dl:.08s"+fs+"\">"+esc(big)+"</div>"+
     "<div class=\"rc-date rc-rv\" style=\"--dl:.14s\">"+esc(trcRange(t))+"</div>"+
@@ -20358,7 +20417,7 @@ function openTripRecap(){
   var el = $("trc");
   if(!el){ el = document.createElement("div"); el.id = "trc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Rückblick"); el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", function(e){ var b = e.target.closest("[data-trc]"); if(!b) return; var a = b.getAttribute("data-trc");
-      if(a==="close") closeTripRecap(); else if(a==="day"){ var k = b.getAttribute("data-day"); if(k && dayByKey(k)) openRecap(k); } }); }
+      if(a==="close") closeTripRecap(); else if(a==="story") openStory(); else if(a==="day"){ var k = b.getAttribute("data-day"); if(k && dayByKey(k)) openRecap(k); } }); }
   closeMenus && closeMenus(); document.body.classList.add("rc-on");
   el.style.setProperty("--dc", "#0A84FF"); el.innerHTML = trcHTML(); el.scrollTop = 0; el.hidden = false;
   fillPhotos(el); trcObserve(el); setTimeout(function(){ rcCountUp(el); }, 250);
@@ -20367,6 +20426,144 @@ function openTripRecap(){
 function closeTripRecap(){ var el = $("trc"); if(!el || el.hidden) return; if(TRC.io) TRC.io.disconnect(); el.classList.remove("on");
   if(!$("rc") || $("rc").hidden) document.body.classList.remove("rc-on");
   setTimeout(function(){ el.hidden = true; el.innerHTML = ""; }, reduceMotion ? 0 : 360); }
+/* ---------- Reise-Story: Folien laufen von selbst weiter (Instagram-artig), Fotos im Mittelpunkt.
+   Rechts tippen = weiter, links = zurück, halten = Pause. Nur die aktuelle Folie im DOM, das nächste Foto wird vorgeladen (Speicher am iPhone). ---------- */
+var TRS = {sl:[], i:0, t0:0, el:0, raf:0, pz:false, f:1, hold:0, held:false, wait:false};
+/* Fotos eines Tages: Highlight des Tages zuerst, dann Lieblingsorte, dann gleichmäßig verteilt; private Fotos nur für Mitreisende (pubOf filtert bei Beobachtern ohnehin) */
+function trsDayPhotos(D, n){
+  var t = T(), s = rcStops(D.key), J = (t.journal||{})[D.key] || {}, rt = t.rating||{};
+  var all = rcPhotos(s.list); if(!all.length) return [];
+  var sc = function(x){ var p = P(x.id) || {}, r = rt[rootOf(x.id)] || 0; return (J.hl && p.n===J.hl ? 0 : r===1 ? 1 : r===2 ? 2 : 3); };
+  var first = [], rest = [];
+  all.forEach(function(x, i){ (sc(x) < 3 ? first : rest).push(x); });
+  first.sort(function(a, b){ return sc(a) - sc(b); });
+  var out = first.slice(0, n), k = n - out.length;
+  if(k > 0 && rest.length){ var step = rest.length / k; for(var i=0;i<k && i<rest.length;i++) out.push(rest[Math.min(rest.length - 1, Math.floor(i*step))]); }
+  var seen = {}; return out.filter(function(x){ if(seen[x.ph]) return false; seen[x.ph] = 1; return true; });
+}
+function trsSlides(){
+  var t = T(), x = tripStats(t), ds = days(), favs = trcFavs(), hero = trcHero(), out = [];
+  out.push({k:"title", du:5000, ph:hero});
+  out.push({k:"nums", du:6000});
+  var pts = []; ds.forEach(function(D){ rcStops(D.key).list.forEach(function(id){ var p = P(id); if(p && T().done[id] && hasLoc(p)) pts.push({la:+p.la, lo:+p.lo, d:D}); }); });
+  if(pts.length > 1) out.push({k:"route", du:6000, pts:pts});
+  ds.forEach(function(D){ var ph = trsDayPhotos(D, 5), s = rcStops(D.key); if(!ph.length && s.pre) return;
+    out.push({k:"day", du:5000, D:D, ph:ph[0] && ph[0].ph});
+    ph.slice(1).forEach(function(q){ out.push({k:"photo", du:4000, D:D, ph:q.ph, id:q.id}); }); });
+  if(favs.length) out.push({k:"favs", du:6500, favs:favs});
+  out.push({k:"end", du:0});
+  return out;
+}
+function trsPubCands(){ if(isRO() || !acct.user) return []; return trcFavs().filter(function(id){ var ro = rootOf(id); return visOf(ro)==="trip" && wasVisited(ro); }); }
+function trsHTML(S0){
+  var t = T(), x = tripStats(t), I = function(ph){ return ph ? "<div class=\"trs-bg\"><img data-ph=\""+ph+"\" alt=\"\"></div>" : "<div class=\"trs-bg\"></div>"; };
+  var du = " style=\"--du:"+Math.round((S0.du||5000)*TRS.f)+"ms"+(S0.D ? ";--dc:"+rcColor(S0.D) : "")+"\"";
+  if(S0.k==="title"){ var m = trcMates(S.cur);
+    return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Eure Reise</div><div class=\"trs-big\">"+esc(t.name||"Reise")+"</div><div class=\"trs-t\">"+esc(trcRange(t))+"</div>"+(m.length ? "<div class=\"trs-sub\">mit "+esc(m.join(", "))+"</div>" : "")+"</div>"; }
+  if(S0.k==="nums"){ var g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; };
+    return "<div class=\"trs-s gl trs-mid\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>In Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
+      g(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte")+g(x.km ? "≈ "+fmtN(x.km)+" km" : "–", "unterwegs")+g(x.photos, x.photos===1 ? "Foto" : "Fotos")+
+      (x.flights ? g(x.flights, (x.flights===1 ? "Flug · " : "Flüge · ")+fmtN(x.flKm)+" km") : g(x.cities, x.cities===1 ? "Ziel" : "Ziele"))+g(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte")+g((t.orte||[]).length || 1, (t.orte||[]).length > 1 ? "Ziele" : "Ziel")+
+      "</div>"+(x.km ? "<div class=\"trs-note\" style=\"margin-top:16px\">km geschätzt aus den besuchten Orten</div>" : "")+"</div>"; }
+  if(S0.k==="route"){
+    var P0 = S0.pts, la0 = Math.min.apply(null, P0.map(function(p){ return p.la; })), la1 = Math.max.apply(null, P0.map(function(p){ return p.la; })), lo0 = Math.min.apply(null, P0.map(function(p){ return p.lo; })), lo1 = Math.max.apply(null, P0.map(function(p){ return p.lo; }));
+    var kx = Math.cos((la0 + la1)/2*Math.PI/180), w = Math.max(1e-4, (lo1 - lo0)*kx), h = Math.max(1e-4, la1 - la0), sc = Math.min(100/w, 140/h);
+    var X = function(p){ return 50 + ((p.lo - (lo0 + lo1)/2)*kx)*sc; }, Y = function(p){ return 70 - (p.la - (la0 + la1)/2)*sc; };
+    var path = "", lines = "", dots = "", tot = 0, last = null;
+    P0.forEach(function(p, i){ if(i && last){ tot += Math.hypot(X(p) - X(last), Y(p) - Y(last)); } last = p; });
+    var segs = {}; P0.forEach(function(p){ var k = p.d.key; (segs[k] = segs[k] || {c:rcColor(p.d), p:[]}).p.push(p); });
+    Object.keys(segs).forEach(function(k){ var sg = segs[k]; if(sg.p.length > 1) lines += "<polyline points=\""+sg.p.map(function(p){ return X(p).toFixed(2)+","+Y(p).toFixed(2); }).join(" ")+"\" fill=\"none\" stroke=\""+sg.c+"\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" pathLength=\"1\" class=\"trs-ln\"/>";
+      dots += sg.p.map(function(p){ return "<circle cx=\""+X(p).toFixed(2)+"\" cy=\""+Y(p).toFixed(2)+"\" r=\"1.5\" fill=\""+sg.c+"\" stroke=\"#fff\" stroke-width=\".5\"/>"; }).join(""); });
+    var fl = (t.flights||[]).filter(function(f){ return f && f.a && f.b; }).map(function(f){ return "<span class=\"rc-glass\">Flug "+esc(f.a.c||"")+" → "+esc(f.b.c||"")+"</span>"; }).join("");
+    var nd = Object.keys(segs).length;
+    return "<div class=\"trs-s gl\""+du+">"+I("")+"<div class=\"trs-map\"><svg viewBox=\"0 0 100 140\" preserveAspectRatio=\"xMidYMid meet\" aria-hidden=\"true\">"+lines+dots+"</svg></div><div class=\"trs-k\"><i></i>Eure Route</div><div class=\"trs-t\" style=\"font-size:24px;margin-top:10px\">"+nd+(nd===1 ? " Tag, " : " Tage, ")+x.places+(x.places===1 ? " Ort" : " Orte")+"</div>"+(fl ? "<div class=\"trs-fl\">"+fl+"</div>" : "")+"</div>"; }
+  if(S0.k==="day"){ var D = S0.D, J = (t.journal||{})[D.key] || {}, s = rcStops(D.key), nm = (D.ort && (t.orte||[]).length > 1 ? D.ort.n : "") || J.hl || (s.list[0] && P(s.list[0]) ? P(s.list[0]).n : ""), ld = D.title || "";
+    return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Tag "+D.n+" · "+esc(ld)+"</div><div class=\"trs-big\" style=\"font-size:clamp(34px,11vw,56px)\">"+esc(nm || "Tag "+D.n)+"</div>"+
+      (J.hl ? "<div class=\"trs-fav rc-glass\" style=\"--cc:#FFD60A\"><span style=\"color:#FFD60A;font-size:18px\">★</span><span><b>"+esc(J.hl)+"</b><small>Highlight des Tages</small></span></div>" : "")+
+      "<button type=\"button\" class=\"trs-btn sec\" data-trs=\"day\" data-day=\""+D.key+"\">Tag ansehen</button></div>"; }
+  if(S0.k==="photo"){ var p = P(S0.id) || {}, D2 = S0.D;
+    return "<div class=\"trs-s ph\""+du+">"+I(S0.ph)+"<div class=\"trs-cap\">"+esc(p.n||"")+"<small>Tag "+D2.n+" · "+esc(D2.title||"")+"</small></div></div>"; }
+  if(S0.k==="favs"){ return "<div class=\"trs-s gd\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 100px)\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#FFD60A;box-shadow:0 0 12px #FFD60A\"></i>Eure Lieblingsorte</div><div style=\"height:12px\"></div>"+
+      S0.favs.slice(0, 5).map(function(id){ var p = P(id), ph = photosAll(id)[0], r = rateDef(rateOf(id)); return "<div class=\"trs-fav rc-glass\" style=\"--cc:"+catCol(p.c)+"\"><span class=\"th\">"+(ph ? "<img data-ph=\""+ph+"\" alt=\"\">" : "")+"</span><span><b>"+esc(p.n)+"</b><small>"+esc(CATNAME[p.c]||"")+"</small></span>"+(r ? "<span class=\"rb\" style=\"--rc:"+r[2]+"\">"+esc(r[1])+"</span>" : "")+"</div>"; }).join("")+
+      (S0.favs.length > 5 ? "<div class=\"trs-note\">+ "+(S0.favs.length - 5)+" weitere</div>" : "")+"</div>"; }
+  // Schluss: Empfehlungen weitergeben (bewusst, einzeln wählbar); Story bleibt hier stehen
+  var c = trsPubCands();
+  return "<div class=\"trs-s gg trs-mid\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#30D158;box-shadow:0 0 12px #30D158\"></i>"+(c.length ? "Gib deine Tipps weiter" : "Ende der Reise")+"</div>"+
+    (c.length ? "<div class=\"trs-t\" style=\"font:800 30px/1.12 var(--f-body,system-ui);letter-spacing:-.02em;margin-top:14px\">"+c.length+(c.length===1 ? " Lieblingsort ist" : " Lieblingsorte sind")+" noch nicht veröffentlicht.</div><div class=\"trs-sub\" style=\"font-size:16px;line-height:1.4;margin-top:10px\">Für Freunde veröffentlichen, damit sie deine Tipps bei ihrer Reise finden?</div>"+
+      "<button type=\"button\" class=\"trs-btn pri\" data-trs=\"pub\" style=\"margin-top:24px\">Orte auswählen und veröffentlichen</button>" : "<div class=\"trs-t\" style=\"font:800 30px/1.12 var(--f-body,system-ui);margin-top:14px\">"+esc(t.name||"Reise")+"</div>")+
+    "<button type=\"button\" class=\"trs-btn sec\" data-trs=\"again\">Nochmal ansehen</button><button type=\"button\" class=\"trs-btn sec\" data-trs=\"close\">Zum Rückblick</button>"+
+    (c.length ? "<div class=\"trs-note\">Nichts wird automatisch veröffentlicht.</div>" : "")+"</div>";
+}
+function trsBars(){ var b = TRS.box.querySelector(".trs-bars"); b.innerHTML = TRS.sl.map(function(x, i){ return "<i class=\""+(i < TRS.i ? "d" : "")+"\"><b></b></i>"; }).join(""); }
+function trsShow(i){
+  TRS.i = Math.max(0, Math.min(TRS.sl.length - 1, i)); TRS.el = 0; TRS.t0 = performance.now(); TRS.wait = false;
+  var S0 = TRS.sl[TRS.i], st = TRS.box.querySelector(".trs-st"); st.innerHTML = trsHTML(S0); fillPhotos(st);
+  TRS.box.querySelector(".trs-p").textContent = (TRS.i + 1)+" / "+TRS.sl.length;
+  // Foto-Folie: Zeit läuft erst, wenn das Foto da ist (höchstens 2 s warten)
+  var im = st.querySelector(".trs-bg img"); if(im && !im.complete){ TRS.wait = true; var go = function(){ if(TRS.wait){ TRS.wait = false; TRS.t0 = performance.now(); } }; im.addEventListener("load", go); setTimeout(go, 2000); }
+  // nächstes Foto vorladen (nur eins)
+  var nx = TRS.sl[TRS.i + 1]; if(nx && nx.ph && typeof phGet==="function") phGet(nx.ph).catch(function(){});
+  trsBars(); trsTick();
+}
+function trsTick(){
+  cancelAnimationFrame(TRS.raf);
+  var S0 = TRS.sl[TRS.i], bar = TRS.box && TRS.box.querySelectorAll(".trs-bars i")[TRS.i]; if(!S0 || !bar) return;
+  var du = (S0.du||0)*TRS.f;
+  (function step(now){
+    if(!TRS.box || TRS.box.hidden) return;
+    if(TRS.pz || TRS.wait || document.hidden){ TRS.t0 = now - TRS.el; TRS.raf = requestAnimationFrame(step); return; }
+    TRS.el = now - TRS.t0;
+    if(!du){ bar.firstChild.style.width = "100%"; return; } // Schluss-Folie bleibt stehen
+    bar.firstChild.style.width = Math.min(100, TRS.el/du*100)+"%";
+    if(TRS.el >= du){ if(TRS.i < TRS.sl.length - 1) trsShow(TRS.i + 1); return; }
+    TRS.raf = requestAnimationFrame(step);
+  })(performance.now());
+}
+function trsPause(on){ TRS.pz = on; if(TRS.box) TRS.box.classList.toggle("pz", on); }
+function openStory(){
+  if(!T() || T().ziel) return;
+  var el = $("trs");
+  if(!el){ el = document.createElement("div"); el.id = "trs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Story"); el.hidden = true; document.body.appendChild(el);
+    el.innerHTML = "<div class=\"trs-st\"></div><div class=\"trs-bars\"></div><div class=\"trs-top\"><span class=\"av\"></span><span class=\"trs-n\"></span><span class=\"trs-p\"></span><button type=\"button\" class=\"trs-x\" data-trs=\"close\" aria-label=\"Story schließen\">×</button></div>"+
+      "<div class=\"trs-pz\"><svg viewBox=\"0 0 20 20\" width=\"26\" height=\"26\" fill=\"#fff\" aria-hidden=\"true\"><rect x=\"5\" y=\"4\" width=\"3.2\" height=\"12\" rx=\"1\"/><rect x=\"11.8\" y=\"4\" width=\"3.2\" height=\"12\" rx=\"1\"/></svg></div>";
+    var down = null;
+    el.addEventListener("pointerdown", function(e){ if(e.target.closest("[data-trs],.trs-pub")) return; down = {x:e.clientX, t:Date.now()}; TRS.held = false; clearTimeout(TRS.hold); TRS.hold = setTimeout(function(){ TRS.held = true; trsPause(true); }, 220); });
+    var up = function(e){ clearTimeout(TRS.hold); if(!down) return; var d = down; down = null; if(TRS.held){ TRS.held = false; trsPause(false); return; }
+      if(e.type==="pointercancel") return; if(d.x < el.clientWidth*0.3) trsShow(TRS.i - 1); else if(TRS.i < TRS.sl.length - 1) trsShow(TRS.i + 1); };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    el.addEventListener("click", function(e){ var b = e.target.closest("[data-trs]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-trs");
+      if(a==="close") closeStory(); else if(a==="again") trsShow(0); else if(a==="pub") trsPubAsk();
+      else if(a==="day"){ var k = b.getAttribute("data-day"); trsPause(true); if(k && dayByKey(k)){ closeStory(); if(!trcOpen()) openTripRecap(); openRecap(k); } } });
+    el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  }
+  TRS.box = el; TRS.sl = trsSlides(); trsPause(false);
+  var t = T(); el.querySelector(".trs-n").textContent = "Reise-Story · "+(t.name||"Reise"); var av = el.querySelector(".trs-top .av"); av.textContent = tripInitials(t.name); av.style.background = tripColor(S.cur);
+  closeMenus && closeMenus(); document.body.classList.add("rc-on"); el.hidden = false; trsShow(0);
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.classList.add("on"); }); });
+}
+function closeStory(){ var el = $("trs"); if(!el || el.hidden) return; cancelAnimationFrame(TRS.raf); clearTimeout(TRS.hold); el.classList.remove("on"); var p = el.querySelector(".trs-pub"); if(p) p.remove();
+  if(!trcOpen() && (!$("rc") || $("rc").hidden)) document.body.classList.remove("rc-on");
+  setTimeout(function(){ el.hidden = true; el.querySelector(".trs-st").innerHTML = ""; }, reduceMotion ? 0 : 300); }
+function trsOpen(){ var el = $("trs"); return !!(el && !el.hidden); }
+/* Lieblingsorte für Freunde veröffentlichen: bewusst, einzeln abwählbar; Fotos und Notizen bleiben in der Reise */
+function trsPubAsk(){
+  var c = trsPubCands(); if(!c.length) return; trsPause(true);
+  var d = document.createElement("div"); d.className = "trs-pub";
+  d.innerHTML = "<div class=\"cf-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"trsPubT\"><b id=\"trsPubT\">Für Freunde veröffentlichen</b><p>Deine Freunde sehen diese Orte mit deiner Bewertung und bekommen sie vorgeschlagen. Fotos und Notizen bleiben in der Reise, die gibst du im Ort einzeln frei.</p><div class=\"tp-list\">"+
+    c.map(function(id){ var p = P(id), r = rateDef(rateOf(id)); return "<label><input type=\"checkbox\" checked data-id=\""+id+"\"><span>"+esc(p.n)+"<small>"+esc(r ? r[1] : "")+" · "+esc(CATNAME[p.c]||"")+"</small></span></label>"; }).join("")+
+    "</div><div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-tp=\"no\">Abbrechen</button><button type=\"button\" class=\"cf-ok\" data-tp=\"ok\">Veröffentlichen</button></div></div>";
+  TRS.box.appendChild(d);
+  var upd = function(){ var n = d.querySelectorAll("input:checked").length; var b = d.querySelector("[data-tp=ok]"); b.disabled = !n; b.textContent = n ? "Veröffentlichen ("+n+")" : "Veröffentlichen"; };
+  d.addEventListener("change", upd); upd();
+  d.addEventListener("click", function(e){ e.stopPropagation(); var b = e.target.closest("[data-tp]"); if(!b && e.target!==d) return; var a = b ? b.getAttribute("data-tp") : "no";
+    if(a==="ok"){ var t = T(), pb = (acct.user && acct.user.uid) || 1, ids = [].slice.call(d.querySelectorAll("input:checked")).map(function(x){ return x.getAttribute("data-id"); });
+      t.privP = t.privP || {}; t.pubP = t.pubP || {};
+      ids.forEach(function(id){ var ro = rootOf(id); visitIds(ro).forEach(function(k){ delete t.privP[k]; delete t.pubP[k]; }); t.pubP[ro] = pb; });
+      save(); ids.forEach(function(id){ phPrivSync(photosAll(rootOf(id))); }); cmResync(); pubCmSyncSoon(); recSyncSoon();
+      toast(ids.length===1 ? "1 Ort für Freunde veröffentlicht" : ids.length+" Orte für Freunde veröffentlicht", false); d.remove(); trsShow(TRS.i); return; }
+    d.remove(); trsPause(false); });
+  d.addEventListener("pointerdown", function(e){ e.stopPropagation(); }); d.addEventListener("pointerup", function(e){ e.stopPropagation(); });
+}
 function rcLb(ph){
   var i = Math.max(0, RC.ph.indexOf(ph)), lb = document.createElement("div"); lb.className = "rc-lb"; lb.id = "rcLb";
   lb.innerHTML = RC.ph.map(function(x, j){ return "<figure><img data-ph=\""+x+"\" alt=\"\"><figcaption>"+(j+1)+" / "+RC.ph.length+"</figcaption></figure>"; }).join("");
@@ -20533,7 +20730,7 @@ function rcClick(e){
     RC.map.flyTo({center:[p.lo, p.la], zoom:16.2, pitch:50, speed:.9, essential:true});
   }
 }
-document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defaultPrevented) return; if(pvOpen() || ($("cfPop") && !$("cfPop").hidden) || $("jpMenu")) return; if($("rcLb")){ e.stopPropagation(); rcLbClose(); return; } var el = $("rc"); if(el && !el.hidden){ e.stopPropagation(); closeRecap(); return; } if(trcOpen()){ e.stopPropagation(); closeTripRecap(); } }, true);
+document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defaultPrevented) return; if(pvOpen() || ($("cfPop") && !$("cfPop").hidden) || $("jpMenu")) return; if($("rcLb")){ e.stopPropagation(); rcLbClose(); return; } if(trsOpen()){ e.stopPropagation(); var tp = document.querySelector("#trs .trs-pub"); if(tp){ tp.remove(); trsPause(false); } else closeStory(); return; } var el = $("rc"); if(el && !el.hidden){ e.stopPropagation(); closeRecap(); return; } if(trcOpen()){ e.stopPropagation(); closeTripRecap(); } }, true);
 /* Tipp-Schutz: Hintergrund-Aktualisierungen (Standort, Sync, Timer) bauen die Oberfläche nicht neu auf,
    während ein Finger liegt oder gerade abgehoben wurde – sonst wird der Knopf unter dem Finger ersetzt und der Tipp geht verloren */
 (function(){

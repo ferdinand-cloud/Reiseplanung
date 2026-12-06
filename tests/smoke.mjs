@@ -5326,6 +5326,48 @@ await test("Reise-Rückblick: Profil ⋯ → Rückblick zeigt Titel, Zahlen, Tag
   ok(!(await visible("#trc")) && await rp(`!document.body.classList.contains("rc-on")`), "Reise-Rückblick schließt nicht sauber");
 });
 
+await test("Reise-Story: läuft von selbst weiter, Foto-Folien je Tag, tippen links/rechts, halten pausiert; Schluss veröffentlicht Lieblingsorte nur nach Auswahl", async () => {
+  await seed();
+  await rp(`var t = T(); t.rating = {p4:1, p5:2}; t.journal = t.journal || {}; t.journal[dayOf("p4")] = {text:"Brücke", hl:"Brooklyn Bridge"}; renderAll(); openTripRecap(); true`);
+  await page.waitForTimeout(500);
+  await click("#trc [data-trc=story]"); await page.waitForTimeout(400);
+  ok(await visible("#trs"), "Story öffnet nicht");
+  const kinds = await rp(`TRS.sl.map(function(x){ return x.k; }).join(",")`);
+  ok(/^title,nums,route,day,photo,photo/.test(kinds) && /favs,end$/.test(kinds), "Folienfolge falsch: "+kinds);
+  ok(await rp(`TRS.sl.filter(function(x){ return x.k==="photo"; }).map(function(x){ return x.ph; }).sort().join()==="ph_b,ph_c" && TRS.sl.filter(function(x){ return x.k==="day"; })[0].ph==="ph_a"`), "Fotos nicht als eigene Folien: "+await rp(`JSON.stringify(TRS.sl.map(function(x){ return [x.k, x.ph||""]; }))`));
+  ok(await page.locator("#trs .trs-bars i").count()===await rp(`TRS.sl.length`), "Fortschrittsbalken passen nicht zur Folienzahl");
+  await shot("story-titel");
+  // läuft von selbst weiter
+  await rp(`TRS.f = 0.05; trsShow(0); true`); await page.waitForTimeout(700);
+  ok(await rp(`TRS.i >= 1`), "Story läuft nicht von selbst weiter");
+  // halten = Pause
+  await rp(`TRS.f = 1; trsShow(1); true`);
+  const box = await page.locator("#trs").boundingBox();
+  await page.mouse.move(box.x + box.width*0.7, box.y + box.height*0.5); await page.mouse.down(); await page.waitForTimeout(500);
+  ok(await rp(`TRS.pz===true && document.getElementById("trs").classList.contains("pz")`), "Halten pausiert nicht");
+  await page.mouse.up(); await page.waitForTimeout(100);
+  ok(await rp(`TRS.pz===false && TRS.i===1`), "Nach dem Halten springt die Story oder bleibt pausiert");
+  // tippen rechts = weiter, links = zurück
+  await page.mouse.click(box.x + box.width*0.8, box.y + box.height*0.5); await page.waitForTimeout(150);
+  ok(await rp(`TRS.i===2`), "Tippen rechts geht nicht weiter");
+  await page.mouse.click(box.x + box.width*0.1, box.y + box.height*0.5); await page.waitForTimeout(150);
+  ok(await rp(`TRS.i===1`), "Tippen links geht nicht zurück");
+  await rp(`trsShow(TRS.sl.map(function(x){ return x.k; }).indexOf("photo")); true`); await page.waitForTimeout(400); await shot("story-foto");
+  ok(await rp(`!!document.querySelector("#trs .trs-bg img[src]")`), "Foto-Folie zeigt kein Foto");
+  // Schluss: bleibt stehen, veröffentlicht erst nach Auswahl
+  await rp(`trsShow(TRS.sl.length - 1); true`); await page.waitForTimeout(600);
+  ok(await rp(`TRS.i===TRS.sl.length - 1`), "Schluss-Folie läuft weiter");
+  ok(await rp(`!isPubP("p4") && !isPubP("p5")`), "Etwas wurde ohne Auswahl veröffentlicht");
+  await shot("story-schluss");
+  await click("#trs [data-trs=pub]"); await page.waitForTimeout(200);
+  ok(await page.locator("#trs .trs-pub input[type=checkbox]").count()===2, "Auswahl zeigt nicht beide Lieblingsorte");
+  await page.locator("#trs .trs-pub input[data-id=p5]").uncheck();
+  await click("#trs .trs-pub [data-tp=ok]"); await page.waitForTimeout(200);
+  ok(await rp(`isPubP("p4") && !isPubP("p5")`), "Veröffentlichen übernimmt die Auswahl nicht");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(400);
+  ok(!(await visible("#trs")) && await visible("#trc"), "Story schließt nicht zurück in den Rückblick");
+});
+
 await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen zoomt die Planungskarte dorthin", async () => {
   await seed();
   // zweite Reise (Lissabon, vergangen) und eine gelöschte (Tokio, unter „Gelöschte Reisen“)
