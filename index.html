@@ -614,6 +614,8 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .fl-priv{display:flex;align-items:center;gap:5px;margin:2px 0 6px}
 .fl-pop{display:flex;align-items:center;gap:6px}
 .fl-pp{margin:0 12px 8px;font-size:13.5px;color:var(--muted);line-height:1.4}
+.dp-z{display:flex;align-items:center;gap:5px;margin:10px 4px 2px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+.tf-gap{margin:-4px 6px 10px;color:#B7791F}
 .ap-sel{display:flex;align-items:baseline;gap:8px;padding:6px 0}
 .ap-sel b{font-size:16px;letter-spacing:.02em}
 .ap-sel span{flex:1;min-width:0;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -10519,6 +10521,10 @@ function ortFor(k){
   var os = T().orte.filter(hasLoc);
   return os.filter(function(o){ return (!o.from || o.from<=k) && (!o.to || k<=o.to); })[0] || os[0] || null;
 }
+/* mehrere Ziele (Roadtrip): Ziele mit Zeitraum; Wechseltag gehört zu beiden („New York → Boston“) */
+function zMulti(t){ t = t || T(); return !!t && (t.orte||[]).filter(function(o){ return o && o.from; }).length > 1; }
+function ortsOn(k, t){ t = t || T(); return (t.orte||[]).filter(function(o){ return o && o.from && o.from <= k && (!o.to || k <= o.to); }).sort(function(a, b){ return a.from.localeCompare(b.from); }); }
+function ortLbl(k){ return zMulti() ? ortsOn(k).map(function(o){ return o.n; }).join(" → ") : ""; }
 function dayByKey(k){ var ds = days(); for(var i=0;i<ds.length;i++) if(ds[i].key===k) return ds[i]; return null; }
 function dayColor(k){ var d = typeof k==="object" ? k : dayByKey(k); return d ? "var(--c"+((d.i%10)+1)+")" : "var(--c10)"; }
 function yel(k){ var d = typeof k==="object" ? k : dayByKey(k); return d && ((d.i%10)===5 || (d.i%10)===8) ? " y" : ""; }
@@ -17080,6 +17086,7 @@ function renderDay(){
   var nDone = sIds.filter(function(x){ return T().done[x]; }).length;
   if(sIds.length) meta.push(nDone+"/"+sIds.length+" erledigt");
   if(pts.length) meta.push(fmtDist(km));
+  var zl = ortLbl(D.key); if(zl) meta.unshift(zl);
   if(D.hint) meta.push(D.hint);
   // Eine kompakte Zeile: Tag (mit Fortschrittsring) · Vorschau/Rückblick · Vorschläge
   var dd = parseD(D.key), pct = sIds.length ? Math.round(nDone/sIds.length*100) : 0;
@@ -18407,6 +18414,27 @@ function flRow(f, k, top){
   return "<li class=\"ht fl\" data-fl=\""+esc(f.id)+"\"><span class=\"h fl-h\">"+ic("plane")+"</span><span class=\"fl-t\"><b>"+esc(f.a.c+" → "+f.b.c)+"</b> <span class=\"sub\">"+esc([tm, f.no].filter(Boolean).join(" · "))+"</span><small>"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"</small>"+flBkLine(f)+"</span>"+
     (top && H && hasLoc(H) && !isRO() ? "<button type=\"button\" class=\"fl-go\" data-act=\"flhotel\" data-day=\""+k+"\" aria-label=\"Weg vom Flughafen zur Unterkunft\" title=\"Zur Unterkunft\">"+ic("route")+"</button>" : "")+"</li>";
 }
+/* weiteres Reiseziel: beginnt am Abreisetag des vorigen (Wechseltag), endet mit der Reise; hatte das vorige keinen Zeitraum, bekommt es den ersten Teil */
+function ortAdd(){
+  var d = tdraft, os = d.orte, last = os[os.length - 1], s0 = d.start || "", e0 = d.end || "", f = "";
+  if(last && s0 && e0 && !d.opt){
+    if(!last.from && !last.to && os.length===1){ var n = Math.round((parseD(e0) - parseD(s0))/864e5), mid = addD(s0, Math.max(1, Math.floor(n/2))); if(n >= 1){ last.from = s0; last.to = mid; f = mid; } }
+    else if(last.to && last.to < e0) f = last.to;
+  }
+  os.push({n:"", loc:"", from:f, to:f ? e0 : ""}); d.ok = "orte."+(os.length - 1); renderSheet();
+}
+/* Zeiträume der Ziele prüfen: Tage ohne Ziel und Überschneidungen (mehr als der Wechseltag) – Hinweis, kein Fehler */
+function ortGaps(d){
+  if(d.opt || !d.start || !d.end) return [];
+  var os = d.orte.filter(function(o){ return o.from && (o.n||"").trim(); }).slice().sort(function(a, b){ return a.from.localeCompare(b.from); }), out = [];
+  if(os.length < 2) return out;
+  if(os[0].from > d.start) out.push("Bis "+shortD(os[0].from)+" kein Ziel");
+  for(var i = 1; i < os.length; i++){ var a = os[i-1], b = os[i], at = a.to || d.end;
+    if(b.from > addD(at, 1)) out.push("Lücke "+shortD(addD(at, 1))+(addD(at, 1) < addD(b.from, -1) ? "–"+shortD(addD(b.from, -1)) : "")+" zwischen "+a.n+" und "+b.n);
+    else if(b.from < at) out.push(a.n+" und "+b.n+" überschneiden sich ("+shortD(b.from)+"–"+shortD(at)+")"); }
+  var lt = os[os.length-1].to; if(lt && lt < d.end) out.push("Ab "+shortD(addD(lt, 1))+" kein Ziel");
+  return out;
+}
 function flAdd(){ var fl = tdraft.flights = tdraft.flights || [], last = fl[fl.length - 1];
   fl.push({id:"", a:last ? last.b : null, b:null, dd:fl.length ? tdraft.end || "" : tdraft.start || "", dt:"", ad:"", at:"", no:""});
   tdraft.ok = "flights."+(fl.length - 1); renderSheet(); }
@@ -18570,6 +18598,7 @@ function renderTrip(){
     return out;
   }
   h2 += items("orte", d.orte.length > 1 ? "Reiseziele" : "Reiseziel", "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
+  var og = ortGaps(d); if(og.length) h2 += "<p class=\"note tf-gap\" role=\"status\">"+og.map(esc).join("<br>")+"</p>";
   h2 += zeitBlk + (d.opt ? "" : flFormBlk(d)) + nameBlk;
   if(!d.opt) h2 += d.mode==="edit" ? tfStayRow() : items("hotels", "Unterkunft<small>optional</small>", "Unterkunft hinzufügen", "Hotel oder Adresse suchen …", "H");
   if(d.mode==="edit") h2 += "<div class=\"tf-lbl\">Teilen</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"shopen\"><span class=\"tf-ic\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/></svg>"+"</span><span class=\"tf-t\"><b>Mitreisende &amp; Beobachter</b><small>"+shSummary()+"</small></span><em class=\"chev\">›</em></button></div>";
@@ -19013,7 +19042,9 @@ function openDayPop(forId, mv){
   var tk = todayKey(), h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\"><div class=\"pop-head\"><h4>"+(dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list daylist\">";
   var ao = allOn();
   if(!dayPopFor) h += "<button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage anzeigen</button>";
+  var zl0 = null;
   days().forEach(function(d){
+    var zl = ortLbl(d.key); if(zMulti() && zl!==zl0){ h += "<h5 class=\"dp-z\">"+ic("pin", "ii")+esc(zl || "ohne Ziel")+"</h5>"; zl0 = zl; }
     var ids = T().order[d.key]||[], dn = ids.filter(function(x){ return T().done[x]; }).length;
     var here = dayPopMove && d.key===mvFrom, already = rv.indexOf(d.key) > -1 && !here;
     h += "<button type=\"button\" data-act=\""+(dayPopMove?"movepick":dayPopFor?"revpick":"daypick")+"\" data-day=\""+d.key+"\" aria-pressed=\""+(dayPopMove ? here : dayPopFor ? already : !ao && cur===d.key)+"\""+(already?" disabled":"")+"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><span class=\"dt\"><b>"+esc(d.title)+(d.key===tk?" <em>Heute</em>":"")+"</b><small>"+(here ? "aktueller Tag · " : already ? "schon eingeplant · " : "")+(ids.length ? ids.length+(ids.length===1?" Stopp":" Stopps")+(dn?" · "+dn+" erledigt":"") : "noch leer")+(d.hint?" · "+esc(d.hint):"")+"</small></span></button>";
@@ -19356,7 +19387,7 @@ document.addEventListener("click", function(e){
     case "tripnew": closeMenus(); closeSettings(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); var fn = document.querySelector("[data-geo='orte.0']") || document.querySelector("[data-f=name]"); if(fn) fn.focus(); break;
     case "topt": if(tdraft){ tdraft.opt = !tdraft.opt; tdraft.err = ""; if(tdraft.opt && /^hotels/.test(tdraft.ok||"")) tdraft.ok = ""; renderSheet(); } break;
     case "tcancel": if(noTrip() || (tdraft && (tdraft.mode==="new" || tdraft.back))){ closeTrip(); break; } tdraft = null; if(!desktop.matches) setSheet("mid"); renderSheet(); break;
-    case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
+    case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } if(t.getAttribute("data-path")==="orte"){ ortAdd(); break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
     case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; renderSheet(); break;
     case "tfopen": var tk2 = t.getAttribute("data-k"); tdraft.ok = tdraft.ok===tk2 ? "" : tk2; renderSheet(); break;
     case "close": if(!evLocBack()) select(null); break;

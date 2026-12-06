@@ -3191,6 +3191,24 @@ await test("Flüge privat: Buchungscode und Sitz nur für Mitreisende (privater 
   ok(v.ro && v.fl && !v.bk && !v.go, "Beobachter-Ansicht falsch: "+JSON.stringify(v));
 });
 
+await test("Mehrere Ziele: „Tag wählen“ nach Ziel gruppiert (Wechseltag „A → B“), Ziel im Tageskopf, neues Ziel beginnt am Ende des vorigen, Lücken werden genannt", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:addD(t.start, 2)}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 2), to:t.end}]; dirty(); cur = addD(t.start, 2); allD = ""; tab = "day"; renderAll(); return true; })()`);
+  ok(/New York → Boston/.test(await page.locator(".dh").first().innerText()), "Tageskopf am Wechseltag ohne „New York → Boston“");
+  await rp(`openDayPop(); true`); await page.waitForTimeout(200);
+  const hs = await page.locator("#catPop .dp-z").allTextContents();
+  ok(hs.length===3 && hs[0].trim()==="New York" && /New York → Boston/.test(hs[1]) && hs[2].trim()==="Boston", "Tag wählen nicht nach Ziel gruppiert: "+JSON.stringify(hs));
+  await rp(`closeCatPop(); true`);
+  // Formular: zweites Ziel teilt die Reise, drittes startet am Ende des zweiten
+  const r = JSON.parse(await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:"", to:""}]; tdraft = tripToDraft(t, "edit"); tab = "trip"; ortAdd();
+    var a = JSON.stringify(tdraft.orte.map(function(o){ return [o.from, o.to]; })); tdraft.orte[1].n = "Boston"; tdraft.orte[1].to = addD(tdraft.orte[1].from, 1); ortAdd(); tdraft.orte[2].n = "Philadelphia";
+    var b = JSON.stringify(tdraft.orte.map(function(o){ return [o.from, o.to]; })); tdraft.orte[2].from = addD(tdraft.orte[1].to, 2); renderSheet(); var g = ortGaps(tdraft), txt = (document.querySelector("#tForm .tf-gap")||{}).textContent || "";
+    tdraft = null; renderSheet(); return JSON.stringify({a:JSON.parse(a), b:JSON.parse(b), g:g, txt:txt, s:t.start, e:t.end}); })()`));
+  ok(r.a[0][0]===r.s && r.a[1][0]===r.a[0][1] && r.a[1][1]===r.e, "Zweites Ziel teilt die Reise nicht: "+JSON.stringify(r));
+  ok(r.b[2][0]===r.b[1][1] && r.b[2][1]===r.e, "Drittes Ziel beginnt nicht am Ende des vorigen: "+JSON.stringify(r));
+  ok(r.g.length===1 && /Lücke/.test(r.g[0]) && /Lücke/.test(r.txt), "Lücke nicht genannt: "+JSON.stringify(r));
+});
+
 await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {
   await seed();
   await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(400);
