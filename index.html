@@ -649,6 +649,9 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .pl{padding-bottom:30px}
 .pl-head{display:flex;align-items:flex-start;gap:8px;margin:0 -16px 12px;padding:8px 16px 10px;position:sticky;top:-8px;z-index:4;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
 .addmenu.pl-addm{width:min(330px,calc(100vw - 20px));max-height:min(420px,70vh);overflow:auto}.pl-addpop .geo input{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink);font:500 16px/1.2 var(--f-body)}
+.profview.plview{top:calc(env(safe-area-inset-top,0px) + 262px);padding-top:10px;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+.plview .pl-head{top:-10px;border-radius:24px 24px 0 0}
+@media (min-width: 900px), (orientation:landscape) and (max-height:500px){ .profview.plview{top:0;right:auto;width:min(460px,46vw);border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 76px);box-shadow:6px 0 24px rgba(0,0,0,.18)} .plview .pl-head{top:-8px;border-radius:0} }
 .pl-ht{flex:1;min-width:0}.pl-ht h2{margin:0;font:700 24px/1.15 var(--f-display);overflow-wrap:anywhere}.pl-ht p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
 .pl-ib{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:.5px solid var(--glass-bd,var(--line));background:var(--glass,var(--fill));color:var(--ink);display:grid;place-items:center;font-size:20px;line-height:1;cursor:pointer;padding:0}
 .pl-ib svg{width:19px;height:19px}
@@ -14924,6 +14927,7 @@ function insets(){
   var cd = $("card"); if(!desktop.matches && cd && !cd.hidden && cd.getClientRects().length){ var cdr = cd.getBoundingClientRect(); if(cdr.top > mr.top + mr.height/3) bottom = Math.max(bottom, mr.bottom - cdr.top + 4); }
   var left = rail.width ? rail.right + 4 : 4;
   if(desktop.matches){ var sh = $("sheet") && $("sheet").getBoundingClientRect(); if(sh && sh.width && !document.body.classList.contains("side-off")) left = Math.max(left, sh.right + 4); }
+  if(PL.open){ var pr = $("plView").getBoundingClientRect(); if(desktop.matches) left = Math.max(left, pr.right + 4); else bottom = Math.max(bottom, mr.bottom - pr.top + 4); } // Planer: Karte im freien Streifen darüber bzw. daneben
   return {top:top, left: left, bottom: bottom, right: right};
 }
 var fitLater = false;
@@ -17560,6 +17564,14 @@ function plOpen(v){
   if(tab==="trip"){ tdraft = null; tab = sheetTab; renderSheet(); }
   PL.open = true; PL.v = v || "plan"; PL.from = v==="set" ? "menu" : "plan"; PL.leg = -1;
   plRender(); var el = $("plView"); el.hidden = false; el.scrollTop = 0; document.body.classList.add("profopen"); navActive();
+  setTimeout(plFit, 30);
+}
+/* Routenkarte des Planers = die Hauptkarte im Streifen über (Telefon) bzw. neben (Rechner) dem Planer: alle Ziele im Bild */
+function plFit(){
+  if(!PL.open || !map) return; var t = T(), os = (t.orte||[]).filter(hasLoc);
+  if(os.length > 1) return fitPoints(os, 1.6);
+  if(os.length===1){ var c = os[0]; return fitPoints([{la:c.la+0.08, lo:c.lo+0.08}, {la:c.la-0.08, lo:c.lo-0.08}], 1.6); }
+  fitDay();
 }
 function closePl(){ if(!PL.open) return; PL.open = false; var el = $("plView"); el.hidden = true; el.innerHTML = ""; if(!ntPage && !profOpen) document.body.classList.remove("profopen"); navActive(); }
 var plRT = 0;
@@ -17718,7 +17730,7 @@ function plCommit(d){
   if(mp && !d.mvOk && (mp.lost.length || mp.hs.length)){ plRender(); askConfirm("Ziele verschoben", plMoveText(mp), "Übernehmen", function(){ d.mvOk = true; d.mvP = mp; plCommit(d); }); return; }
   d.mv = mp; var keep = tdraft; tdraft = d; var err = saveTrip(); tdraft = keep;
   if(err){ toast(err, false); plRender(); return; }
-  save(); dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); plRender();
+  save(); dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); plRender(); setTimeout(plFit, 30);
 }
 /* Ziel im Planer einfügen: kleines Suchfeld am Knopf; Stadt wählen = sofort an Position i speichern.
    Nächte: offene Nächte gehen ans neue Ziel, sonst Rückfrage (verlängern · vom vorigen Ziel abgeben · ohne Nächte) */
@@ -20305,7 +20317,7 @@ document.addEventListener("click", function(e){
     case "plopen": closeMenus(); plOpen("plan"); break;
     case "plsetopen": closeMenus(); plOpen("set"); break;
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
-    case "plclose": if(PL.v==="set" && PL.from==="plan"){ PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else closePl(); break;
+    case "plclose": if(PL.v==="set" && PL.from==="plan"){ PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { closePl(); fitDay(); } break;
     case "plrng": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.pl = 1; ortInit(tdraft); rngOpen("start"); break;
     case "plnn": var pi = +t.getAttribute("data-i"), pdl = +t.getAttribute("data-d"); plEdit(function(d){ var u0 = ortUsed(d); ortStep(pi, pdl); return ortUsed(d)!==u0 || pdl < 0 ? true : false; }); break;
     case "plleg": var li = +t.getAttribute("data-i"); PL.leg = PL.leg===li ? -1 : li; plRender(); break;

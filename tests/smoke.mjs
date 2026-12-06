@@ -118,6 +118,17 @@ async function newPage(vp, safe){
 }
 const rp = (code) => page.evaluate(c => window.__rp(c), code);
 function ok(cond, msg){ if(!cond) throw new Error(msg); }
+/* Planer: am Griff ziehen bis über das Ziel – Ziel wird je Schritt neu gemessen (Rand scrollt mit) */
+async function plDrag(from, to){
+  await page.locator(from).first().evaluate(e => e.scrollIntoView({block:"center"})); await page.waitForTimeout(80);
+  const g = await page.locator(from).first().boundingBox(); let x = g.x + g.width/2, y = g.y + g.height/2;
+  await page.mouse.move(x, y); await page.mouse.down();
+  for(let i = 0; i < 60; i++){
+    const d = await page.locator(to).boundingBox(), ty = d.y + d.height/2;
+    if(Math.abs(ty - y) < 6) break; y += Math.max(-25, Math.min(25, ty - y)); await page.mouse.move(x, y); await page.waitForTimeout(30);
+  }
+  await page.mouse.up(); await page.waitForTimeout(250);
+}
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
 async function click(sel){ const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); await page.locator(sel).first().click(); await page.waitForTimeout(250); }
@@ -4716,6 +4727,10 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
   ok((await page.locator("#plView .pl-sum").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
+  // Routenkarte: Hauptkarte im Streifen über dem Planer, beide Ziele dort im Bild
+  await page.waitForTimeout(900);
+  const dbg = await rp(`JSON.stringify({top:$("plView").getBoundingClientRect().top, ins:insets(), H:innerHeight, z:map.getZoom(), pts:T().orte.map(function(o){ var q = map.project([o.lo, o.la]); return [o.n, o.la, Math.round(q.x), Math.round(q.y)]; })})`);
+  ok(await rp(`(function(){ var top = $("plView").getBoundingClientRect().top; return top > 200 && T().orte.every(function(o){ var q = map.project([o.lo, o.la]); return q.y > 60 && q.y < top && q.x > 0 && q.x < innerWidth; }); })()`), "Ziele nicht in der Karte über dem Planer "+dbg);
   let lg = await page.locator("#plView .pl-leg").innerText();
   ok(lg.includes("Manhattan → Boston") && lg.includes("Auto") && /ca\. /.test(lg), "Etappe fehlt: "+lg);
   await click("#plView [data-act=plleg]"); await page.waitForTimeout(100);
@@ -4757,10 +4772,7 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   ok(await page.locator(`#plView .pl-dw.open[data-day="${k0}"] .pl-st`).count()===n0 && n0 > 0, "Aufgeklappter Tag zeigt die Stopps nicht ("+n0+")");
   await shot("planer-tag-offen");
   const sid = await page.locator(`#plView .pl-dw[data-day="${k0}"] .pl-st`).first().getAttribute("data-id");
-  const g = await page.locator(`#plView .pl-dw[data-day="${k0}"] .pl-sg`).first().boundingBox(), dst = await page.locator(`#plView .pl-dw[data-day="${k}"] .pl-day`).boundingBox();
-  await page.mouse.move(g.x + g.width/2, g.y + g.height/2); await page.mouse.down();
-  for(let i = 1; i <= 8; i++){ await page.mouse.move(g.x + g.width/2, g.y + (dst.y + dst.height/2 - g.y) * i / 8, {steps:2}); }
-  await page.mouse.up(); await page.waitForTimeout(250);
+  await plDrag(`#plView .pl-dw[data-day="${k0}"] .pl-sg`, `#plView .pl-dw[data-day="${k}"] .pl-day`);
   ok(await rp(`dayOf("${sid}")`)===k, "Stopp nicht auf den anderen Tag gezogen");
   ok(await page.locator(`#plView .pl-dw.open[data-day="${k}"] .pl-st[data-id="${sid}"]`).count()===1, "Ziel-Tag zeigt den Stopp nicht");
   // Gemerkt je Ziel: Wunsch bei Boston steht im Boston-Block, am Griff auf einen Boston-Tag ziehen = eingeplant
@@ -4769,11 +4781,8 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   ok((await page.locator(gmb).innerText()).includes("Gemerkt in Boston · 1") && (await page.locator("#plView .pl-zb[data-i='0'] [data-act=plgm]").innerText()).includes("Manhattan"), "Gemerkt nicht beim passenden Ziel");
   await click(gmb); await page.waitForTimeout(150);
   const kb = await rp(`(function(){ var o = T().orte[${bi}]; return o.from; })()`);
-  const g2 = await page.locator(`#plView .pl-st.wish[data-id=wB] .pl-sg`).boundingBox(), d2 = await page.locator(`#plView .pl-dw[data-day="${kb}"] .pl-day`).boundingBox();
   await shot("planer-gemerkt");
-  await page.mouse.move(g2.x + g2.width/2, g2.y + g2.height/2); await page.mouse.down();
-  for(let i = 1; i <= 8; i++){ await page.mouse.move(g2.x + g2.width/2, g2.y + (d2.y + d2.height/2 - g2.y) * i / 8, {steps:2}); }
-  await page.mouse.up(); await page.waitForTimeout(250);
+  await plDrag(`#plView .pl-st.wish[data-id=wB] .pl-sg`, `#plView .pl-dw[data-day="${kb}"] .pl-day`);
   ok(await rp(`dayOf("wB")`)===kb && (await page.locator(gmb).count())===0, "Gemerkter Ort nicht auf den Tag gezogen");
   // „Tag auf der Karte planen“: Planer zu, Tag offen
   await click(`#plView [data-act=plday][data-day="${k}"]`); await page.waitForTimeout(250);
