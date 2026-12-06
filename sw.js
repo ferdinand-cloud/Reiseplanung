@@ -1,5 +1,5 @@
 // Reiseplan – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v555";
+const VERSION = "reiseplan-v556";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 const TILES = "reiseplan-tiles";
@@ -42,9 +42,9 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match("./index.html")));
     return;
   }
-  // NYC-Busse/Fähren (bus.json, 1,6 MB): nicht bei jedem Update vorab laden, sondern erst bei Bedarf;
+  // NYC-Busse/Fähren (bus.json, 1,6 MB) und U-Bahn-Fahrplan (nyc-sched.json): nicht bei jedem Update vorab laden, sondern erst bei Bedarf;
   // dann wie Stadtpakete versionsunabhängig speichern (offline verfügbar); älter als 7 Tage → im Hintergrund auffrischen
-  if (url.origin === location.origin && url.pathname.endsWith("/bus.json")) {
+  if (url.origin === location.origin && (url.pathname.endsWith("/bus.json") || url.pathname.endsWith("/nyc-sched.json"))) {
     e.respondWith(caches.open(CITY).then(async (c) => {
       const hit = await c.match(req, { ignoreSearch: true });
       const at = hit ? +hit.headers.get("x-sw-at") || 0 : 0;
