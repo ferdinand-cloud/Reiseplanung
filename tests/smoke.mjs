@@ -3192,7 +3192,7 @@ await test("Flüge privat: Buchungscode und Sitz nur für Mitreisende (privater 
   ok(v.ro && v.fl && !v.bk && !v.go, "Beobachter-Ansicht falsch: "+JSON.stringify(v));
 });
 
-await test("Mehrere Ziele: „Tag wählen“ nach Ziel gruppiert (Wechseltag „A → B“), Ziel im Tageskopf, neues Ziel beginnt am Ende des vorigen, Lücken werden genannt", async () => {
+await test("Mehrere Ziele: „Tag wählen“ nach Ziel gruppiert (Wechseltag „A → B“), Ziel im Tageskopf, Lücken werden genannt", async () => {
   await seed();
   await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:addD(t.start, 2)}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 2), to:t.end}]; dirty(); cur = addD(t.start, 2); allD = ""; tab = "day"; renderAll(); return true; })()`);
   ok(/New York → Boston/.test(await page.locator(".dh").first().innerText()), "Tageskopf am Wechseltag ohne „New York → Boston“");
@@ -3200,14 +3200,55 @@ await test("Mehrere Ziele: „Tag wählen“ nach Ziel gruppiert (Wechseltag „
   const hs = await page.locator("#catPop .dp-z").allTextContents();
   ok(hs.length===3 && hs[0].trim()==="New York" && /New York → Boston/.test(hs[1]) && hs[2].trim()==="Boston", "Tag wählen nicht nach Ziel gruppiert: "+JSON.stringify(hs));
   await rp(`closeCatPop(); true`);
-  // Formular: zweites Ziel teilt die Reise, drittes startet am Ende des zweiten
-  const r = JSON.parse(await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:"", to:""}]; tdraft = tripToDraft(t, "edit"); tab = "trip"; ortAdd();
-    var a = JSON.stringify(tdraft.orte.map(function(o){ return [o.from, o.to]; })); tdraft.orte[1].n = "Boston"; tdraft.orte[1].to = addD(tdraft.orte[1].from, 1); ortAdd(); tdraft.orte[2].n = "Philadelphia";
-    var b = JSON.stringify(tdraft.orte.map(function(o){ return [o.from, o.to]; })); tdraft.orte[2].from = addD(tdraft.orte[1].to, 2); renderSheet(); var g = ortGaps(tdraft), txt = (document.querySelector("#tForm .tf-gap")||{}).textContent || "";
-    tdraft = null; renderSheet(); return JSON.stringify({a:JSON.parse(a), b:JSON.parse(b), g:g, txt:txt, s:t.start, e:t.end}); })()`));
-  ok(r.a[0][0]===r.s && r.a[1][0]===r.a[0][1] && r.a[1][1]===r.e, "Zweites Ziel teilt die Reise nicht: "+JSON.stringify(r));
-  ok(r.b[2][0]===r.b[1][1] && r.b[2][1]===r.e, "Drittes Ziel beginnt nicht am Ende des vorigen: "+JSON.stringify(r));
-  ok(r.g.length===1 && /Lücke/.test(r.g[0]) && /Lücke/.test(r.txt), "Lücke nicht genannt: "+JSON.stringify(r));
+  // Formular ohne Nächte-Kette (Option ohne Termin): Lücken-Hinweis bleibt für alte Daten
+  const g = JSON.parse(await rp(`(function(){ var t = T(); var d = {start:t.start, end:t.end, orte:[{n:"A", from:t.start, to:addD(t.start, 1)}, {n:"B", from:addD(t.start, 3), to:t.end}]}; return JSON.stringify(ortGaps(d)); })()`));
+  ok(g.length===1 && /Lücke/.test(g[0]), "Lücke nicht genannt: "+JSON.stringify(g));
+});
+
+await test("Nächte je Ziel: −/+ mit Fortschritt, neues Ziel bekommt offene Nächte oder fragt (3 Knöpfe), Griff links sortiert um, Tagesplan und Unterkunft ziehen mit (Rückfrage), Flug-Hinweis", async () => {
+  await seed();
+  // ein Ziel über die ganze Reise → zweites Ziel: keine Nacht frei → Frage mit drei Knöpfen
+  const N = JSON.parse(await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:"", to:""}]; tdraft = tripToDraft(t, "edit"); tab = "trip"; renderSheet(); ortAdd(); return JSON.stringify(nCount(t.start, t.end)); })()`));
+  await page.waitForSelector("#cfPop:not([hidden]) .cf-col");
+  const bt = await page.locator("#cfPop .cf-col button").allTextContents();
+  ok(bt.length===4 && /verlängern/.test(bt[0]) && /New York.*abgeben/.test(bt[1]) && /Ohne Nächte/.test(bt[2]), "Frage ohne die drei Wege: "+JSON.stringify(bt));
+  await page.locator("#cfPop .cf-col button", {hasText:"abgeben"}).click();
+  let st = JSON.parse(await rp(`JSON.stringify({nn:tdraft.orte.map(function(o){ return o.nn; }), fr:tdraft.orte.map(function(o){ return [o.from, o.to]; }), s:T().start, e:T().end, prog:(document.querySelector("#tForm .nn-prog")||{}).textContent||"", n:document.querySelectorAll("#tForm .tf-item.zc .tf-grip").length})`));
+  ok(st.nn[0]===N-1 && st.nn[1]===1 && st.fr[1][0]===st.fr[0][1] && st.fr[1][1]===st.e && st.prog===N+"/"+N+" Nächte geplant" && st.n===2, "Nacht abgeben falsch: "+JSON.stringify(st));
+  // − am ersten Ziel: Fortschritt zeigt offene Nacht, folgendes Ziel rückt nach vorn
+  await page.locator('#tForm [data-act="nnstep"][data-i="0"][data-d="-1"]').click();
+  st = JSON.parse(await rp(`JSON.stringify({nn:tdraft.orte.map(function(o){ return o.nn; }), fr:tdraft.orte.map(function(o){ return [o.from, o.to]; }), prog:(document.querySelector("#tForm .nn-prog.open")||{}).textContent||"", plus:document.querySelector('#tForm [data-act="nnstep"][data-i="1"][data-d="1"]').disabled})`));
+  ok(st.nn[0]===N-2 && st.fr[1][0]===st.fr[0][1] && st.prog===(N-1)+"/"+N+" Nächte geplant" && !st.plus, "−/+ oder Fortschritt falsch: "+JSON.stringify(st));
+  // drittes Ziel: bekommt die offene Nacht, keine Frage
+  await rp(`ortAdd(); tdraft.orte[2].n = "Boston"; renderSheet(); true`);
+  st = JSON.parse(await rp(`JSON.stringify({nn:tdraft.orte.map(function(o){ return o.nn; }), cf:!!document.querySelector("#cfPop:not([hidden]) .cf-card")})`));
+  ok(st.nn[2]===1 && !st.cf, "Neues Ziel bekommt offene Nacht nicht: "+JSON.stringify(st));
+  // Griff links: drittes Ziel nach oben ziehen
+  const gl = await page.locator("#tForm .tf-item.zc").first().boundingBox(), gr = await page.locator("#tForm .tf-item.zc .tf-grip").first().boundingBox();
+  ok(gr.x - gl.x < 20, "Griff nicht links: "+JSON.stringify({gl, gr}));
+  const g3 = await page.locator("#tForm .tf-item.zc .tf-grip").nth(2).boundingBox();
+  await page.mouse.move(g3.x + g3.width/2, g3.y + g3.height/2); await page.mouse.down();
+  for(let i = 1; i <= 8; i++) await page.mouse.move(g3.x + g3.width/2, g3.y + g3.height/2 - (g3.y - gl.y + 10) * i / 8);
+  await page.mouse.up();
+  st = JSON.parse(await rp(`JSON.stringify({n:tdraft.orte.map(function(o){ return o.n; }), fr:tdraft.orte.map(function(o){ return o.from; }), s:T().start})`));
+  ok(st.n[0]==="Boston" && st.fr[0]===st.s, "Umsortieren am Griff ging nicht: "+JSON.stringify(st));
+  await rp(`tdraft = null; renderSheet(); true`);
+  // Speichern: Tagesplan und Unterkunft ziehen mit dem Ziel, vorher Rückfrage wegen der Unterkunft
+  const r0 = JSON.parse(await rp(`(function(){ var t = T(), ids = Object.keys(t.places).slice(0, 2), b = addD(t.start, 3); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:b}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:b, to:t.end}];
+    t.order = {}; t.order[t.start] = [ids[0]]; t.order[b] = [ids[1]]; t.hotels = [{id:"hB", n:"Hotel Boston", la:42.36, lo:-71.06, from:b, to:t.end}]; dirty();
+    tdraft = tripToDraft(t, "edit"); tab = "trip"; renderSheet(); var o = tdraft.orte.splice(1, 1)[0]; tdraft.orte.unshift(o); ortChain(tdraft); renderSheet(); tfSubmit();
+    return JSON.stringify({ids:ids, s:t.start, e:t.end, b:b, nb:nCount(b, t.end)}); })()`));
+  await page.waitForSelector("#cfPop:not([hidden]) .cf-ok");
+  ok(/Hotel Boston/.test(await page.locator("#cfPop .cf-card").innerText()), "Rückfrage nennt die Unterkunft nicht");
+  await page.locator("#cfPop .cf-ok").click();
+  const r1 = JSON.parse(await rp(`(function(){ var t = T(); return JSON.stringify({o:t.order, h:[t.hotels[0].from, t.hotels[0].to], orte:t.orte.map(function(o){ return [o.n, o.from, o.to]; }), form:!!tdraft}); })()`));
+  const nyStart = r1.orte[1][1];
+  ok(!r1.form && r1.orte[0][0]==="Boston" && r1.orte[0][1]===r0.s, "Neue Reihenfolge nicht gespeichert: "+JSON.stringify(r1));
+  ok((r1.o[r0.s]||[])[0]===r0.ids[1] && (r1.o[nyStart]||[])[0]===r0.ids[0], "Tagesplan ist nicht mit dem Ziel gewandert: "+JSON.stringify({r0, r1}));
+  ok(r1.h[0]===r0.s && r1.h[1]===r1.orte[0][2], "Unterkunft ist nicht mitgezogen: "+JSON.stringify(r1));
+  // Flug passt nicht zur Reihenfolge: Ankunft in Boston an einem New-York-Tag
+  const fo = await rp(`flOff({a:{c:"FRA", la:50.03, lo:8.57}, b:{c:"BOS", la:42.36, lo:-71.0}, dd:addD(T().start, 4), ad:addD(T().start, 4)}, T().orte) + "|" + flOff({a:{c:"FRA", la:50.03, lo:8.57}, b:{c:"BOS", la:42.36, lo:-71.0}, dd:T().start, ad:T().start}, T().orte)`);
+  ok(/Ankunft passt nicht/.test(fo.split("|")[0]) && fo.split("|")[1]==="", "Flug-Hinweis falsch: "+fo);
 });
 
 await test("Roadtrip-Fahrtag: Wechseltag ohne Stopps fährt von Unterkunft A nach B, lange Strecke standardmäßig mit dem Auto; mit Flug entfällt die Bodenstrecke", async () => {

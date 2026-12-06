@@ -620,6 +620,24 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .zf-d{font-weight:500;color:var(--muted);margin-left:4px}
 .dp-z{display:flex;align-items:center;gap:5px;margin:10px 4px 2px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
 .tf-gap{margin:-4px 6px 10px;color:#B7791F}
+/* Nächte je Ziel: Griff links, −/+ rechts, Fortschritt im Titel */
+.tf-zh{display:flex;align-items:center}
+.tf-zh > .tf-sum{flex:1;min-width:0;padding-left:2px}
+.tf-grip{flex:0 0 34px;align-self:stretch;display:grid;place-items:center;color:var(--muted);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.tf-grip svg{width:18px;height:18px}
+.tf-item.zc{position:relative;transition:transform .18s ease}
+.tf-item.zc.drag{transition:none;z-index:2;background:var(--sheet);box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:grabbing}
+.nn-st{display:flex;align-items:center;gap:2px;padding-right:10px}
+.nn-st button{width:32px;height:32px;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);font:600 18px/1 var(--f-body);cursor:pointer;display:grid;place-items:center}
+.nn-st button:disabled{opacity:.35;cursor:default}
+.nn-st b{min-width:46px;text-align:center;font-weight:700;font-size:15px;display:flex;flex-direction:column;line-height:1.1}
+.nn-st b small{font-size:10.5px;font-weight:500;color:var(--muted)}
+.tf-lbl small.nn-prog.open{color:#B7791F}
+.cf-row.cf-col{flex-direction:column}
+.cf-alt{background:var(--fill);color:var(--ink)}
+.cf-col button small{display:block;font-weight:500;font-size:12px;opacity:.72;margin-top:2px}
+.tf-t i.fl-off,small.fl-off{color:#B7791F;font-weight:600}
+small.fl-off{display:block}
 .ap-sel{display:flex;align-items:baseline;gap:8px;padding:6px 0}
 .ap-sel b{font-size:16px;letter-spacing:.02em}
 .ap-sel span{flex:1;min-width:0;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -7593,15 +7611,19 @@ function rngPick(k){
 }
 function rngClose(apply){
   var el = $("rngPop"); if(el){ el.hidden = true; el.innerHTML = ""; }
-  if(apply && rng && tdraft){ var oe = rngGet(rng.fe); setPath(tdraft, rng.fs, rng.s); setPath(tdraft, rng.fe, rng.e || (rng.s && oe && oe >= rng.s ? oe : ""));
-    if(!rng.it && tfClampItems()) toast("Zeiträume von Hotels/Orten an die Reise angepasst", false);
+  var zm = apply && rng && tdraft && /^orte\.(\d+)$/.exec(rng.it);
+  if(zm && ortChainOn(tdraft)){ ortDates(+zm[1], rng.s, rng.e); renderSheet(); }
+  else if(apply && rng && tdraft){ var oe = rngGet(rng.fe); setPath(tdraft, rng.fs, rng.s); setPath(tdraft, rng.fe, rng.e || (rng.s && oe && oe >= rng.s ? oe : ""));
+    if(!rng.it && ortChainOn(tdraft) && tdraft.orte.every(function(o){ return o.nn!=null; })){ ortChain(tdraft); if(tfClampItemsK("hotels")) toast("Zeiträume von Hotels an die Reise angepasst", false); }
+    else if(!rng.it && tfClampItems()) toast("Zeiträume von Hotels/Orten an die Reise angepasst", false);
     renderSheet(); }
   rng = null;
 }
 /* Von/Bis von Hotels und Orten in den Reisezeitraum ziehen; ganz außerhalb: leeren (= ganze Reise) */
-function tfClampItems(){
+function tfClampItems(){ return tfClampItemsK("hotels", "orte"); }
+function tfClampItemsK(){
   var d = tdraft, a = d && d.start, b = d && d.end, ch = false; if(!a || !b) return false;
-  ["hotels","orte"].forEach(function(kind){ (d[kind]||[]).forEach(function(x){
+  [].slice.call(arguments).forEach(function(kind){ (d[kind]||[]).forEach(function(x){
     var f = x.from || "", t = x.to || "", f2 = f, t2 = t;
     if((f && f > b) || (t && t < a)){ f2 = ""; t2 = ""; }
     else { if(f && f < a) f2 = a; if(t && t > b) t2 = b; }
@@ -11761,7 +11783,7 @@ function renderStay(){
     var nb = 0; h += "<div class=\"sn-bar\" role=\"list\" aria-label=\"Nächte\">"+ns.map(function(D){ var H = nightAny(D.key); if(H) nb++;
       return "<button type=\"button\" role=\"listitem\" class=\"sn"+(H ? "" : " gap")+"\" data-act=\"staynight\" data-k=\""+D.key+"\""+(H ? " style=\"--sc:"+stayCol(H)+"\"" : "")+" title=\""+esc(D.lbl+(H ? ": "+H.n : ": noch offen"))+"\"><i></i><small>"+esc(D.wd)+"</small></button>"; }).join("")+"</div>";
     var gs = stayGaps();
-    h += "<p class=\"sn-leg\">"+nb+" von "+ns.length+(ns.length===1 ? " Nacht" : " Nächten")+" geplant"+(gs.length ? " · "+gs.map(function(g){ return dLbl(g.from)+(nCount(g.from, g.to) > 1 ? "–"+dLbl(g.to) : ""); }).join(", ")+" noch offen" : "")+"</p>";
+    h += "<p class=\"sn-leg\">"+nb+" von "+ns.length+(ns.length===1 ? " Nacht" : " Nächten")+" gebucht"+(gs.length ? " · "+gs.map(function(g){ return dLbl(g.from)+(nCount(g.from, g.to) > 1 ? "–"+dLbl(g.to) : ""); }).join(", ")+" noch offen" : "")+"</p>";
   }
   // Gebucht, dazwischen die offenen Nächte in zeitlicher Reihenfolge
   var rows = hs.map(function(x){ return {k:x.from||"", h:x}; }).concat(ns.length ? stayGaps().map(function(g){ return {k:g.from, g:g}; }) : []).sort(function(a, b){ return a.k.localeCompare(b.k) || (a.g ? 1 : -1); });
@@ -18737,18 +18759,164 @@ function flBkLine(f){ if(isRO()) return ""; var B = flBk(f.id), a = [B.seat ? "S
 function flRow(f, k, top){
   var H = top ? dayByKey(k) && dayByKey(k).hotel : null, land = f.ad===k && f.dd!==k;
   var tm = land ? "Landung"+(f.at ? " "+f.at : "") : (f.dt ? f.dt : "")+(f.at ? "–"+f.at+(f.ad!==f.dd ? " (+1)" : "") : "");
-  return "<li class=\"ht fl\" data-fl=\""+esc(f.id)+"\"><span class=\"h fl-h\">"+ic("plane")+"</span><span class=\"fl-t\"><b>"+esc(f.a.c+" → "+f.b.c)+"</b> <span class=\"sub\">"+esc([tm, f.no].filter(Boolean).join(" · "))+"</span><small>"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"</small>"+flBkLine(f)+"</span>"+
+  return "<li class=\"ht fl\" data-fl=\""+esc(f.id)+"\"><span class=\"h fl-h\">"+ic("plane")+"</span><span class=\"fl-t\"><b>"+esc(f.a.c+" → "+f.b.c)+"</b> <span class=\"sub\">"+esc([tm, f.no].filter(Boolean).join(" · "))+"</span><small>"+esc((f.a.ci || f.a.n)+" → "+(f.b.ci || f.b.n))+"</small>"+(flOff(f, T().orte) ? "<small class=\"fl-off\">"+esc(flOff(f, T().orte))+"</small>" : "")+flBkLine(f)+"</span>"+
     (top && H && hasLoc(H) && !isRO() ? "<button type=\"button\" class=\"fl-go\" data-act=\"flhotel\" data-day=\""+k+"\" aria-label=\"Weg vom Flughafen zur Unterkunft\" title=\"Zur Unterkunft\">"+ic("route")+"</button>" : "")+"</li>";
 }
-/* weiteres Reiseziel: beginnt am Abreisetag des vorigen (Wechseltag), endet mit der Reise; hatte das vorige keinen Zeitraum, bekommt es den ersten Teil */
-function ortAdd(){
-  var d = tdraft, os = d.orte, last = os[os.length - 1], s0 = d.start || "", e0 = d.end || "", f = "";
-  if(last && s0 && e0 && !d.opt){
-    if(!last.from && !last.to && os.length===1){ var n = Math.round((parseD(e0) - parseD(s0))/864e5), mid = addD(s0, Math.max(1, Math.floor(n/2))); if(n >= 1){ last.from = s0; last.to = mid; f = mid; } }
-    else if(last.to && last.to < e0) f = last.to;
-  }
-  os.push({n:"", loc:"", from:f, to:f ? e0 : ""}); d.ok = "orte."+(os.length - 1); renderSheet();
+/* ---------- Nächte je Ziel (ab 2 Zielen mit Termin): Reihenfolge = Liste, Von/Bis rechnet die App aus den Nächten.
+   Reiseende bleibt fest; offene Nächte zeigt der Fortschritt „6/8 Nächte geplant“. ---------- */
+function ortChainOn(d){ return !!d && !d.opt && !!parseD(d.start) && !!parseD(d.end) && d.end >= d.start && (d.orte||[]).length > 1; }
+function ortTotal(d){ return Math.max(0, nCount(d.start, d.end)); }
+function ortUsed(d){ return d.orte.reduce(function(s, o){ return s + (o.nn || 0); }, 0); }
+/* Nächte aus den bisherigen Daten ableiten (einmalig): nach Ankunft sortiert, ohne Zeitraum = ganze Reise, Summe höchstens Reiselänge */
+function ortInit(d, force){
+  if(!d || d.opt || !parseD(d.start) || !parseD(d.end) || !(force || ortChainOn(d))) return;
+  if(d.orte.every(function(o){ return o.nn!=null; })) return;
+  var N = ortTotal(d), left = N;
+  d.orte = d.orte.map(function(o, i){ return {o:o, i:i}; }).sort(function(a, b){ return (a.o.from||"~").localeCompare(b.o.from||"~") || a.i - b.i; }).map(function(x){ return x.o; });
+  d.orte.forEach(function(o){
+    var n = o.nn!=null ? o.nn : (o.from && o.to ? Math.max(0, nCount(o.from, o.to)) : (o.from ? Math.max(0, nCount(o.from, d.end)) : left));
+    n = Math.max(0, Math.min(n, left)); o.nn = n; left -= n;
+  });
+  ortChain(d);
 }
+function ortChain(d){
+  if(!ortChainOn(d)) return; var N = ortTotal(d), k = d.start, left = N;
+  d.orte.forEach(function(o){ if(o.nn==null) o.nn = 0; o.nn = Math.max(0, Math.min(o.nn, left)); left -= o.nn; o.from = k; o.to = addD(k, o.nn); k = o.to; });
+}
+function ortStep(i, dlt){
+  var d = tdraft; if(!ortChainOn(d)) return; ortInit(d); var o = d.orte[i]; if(!o) return;
+  if(dlt > 0 && ortUsed(d) >= ortTotal(d)){ toast("Alle Nächte sind vergeben. Erst bei einem anderen Ziel eine Nacht abziehen.", false); return; }
+  o.nn = Math.max(0, (o.nn || 0) + dlt); ortChain(d); renderSheet();
+}
+/* Datum am Ziel antippen: Ankunft verschiebt die Nächte des vorigen Ziels, Abreise setzt die eigenen */
+function ortDates(i, from, to){
+  var d = tdraft, o = d.orte[i]; if(!o) return;
+  if(i > 0 && from && from!==o.from){ var p = d.orte[i-1]; p.nn = Math.max(0, nCount(p.from, from)); }
+  ortChain(d); if(to) o.nn = Math.max(0, nCount(o.from, to));
+  var over = ortUsed(d) - ortTotal(d); if(over > 0){ o.nn = Math.max(0, o.nn - over); }
+  ortChain(d);
+}
+/* Auswahl mit mehreren Knöpfen (untereinander), Abbrechen unten */
+function askChoice(title, text, opts){
+  var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  el.innerHTML = "<div class=\"cf-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"cfT\"><b id=\"cfT\">"+esc(title)+"</b>"+(text ? "<p>"+esc(text)+"</p>" : "")+
+    "<div class=\"cf-row cf-col\">"+opts.map(function(o, i){ return "<button type=\"button\" class=\""+(i===0 ? "cf-ok" : "cf-alt")+"\" data-ci=\""+i+"\">"+esc(o.lbl)+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</button>"; }).join("")+
+    "<button type=\"button\" class=\"cf-no\">Abbrechen</button></div></div>";
+  el.hidden = false;
+  var close = function(){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); };
+  var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } };
+  document.addEventListener("keydown", key, true);
+  el.onclick = function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-ci]"); if(ev.target===el || ev.target.closest(".cf-no")){ close(); return; } if(b){ close(); opts[+b.getAttribute("data-ci")].fn(); } };
+  setTimeout(function(){ var b = el.querySelector(".cf-no"); if(b) b.focus(); }, 0);
+}
+/* weiteres Reiseziel: bekommt alle offenen Nächte; sind keine offen, wird gefragt (nie still eine Nacht wegnehmen) */
+function ortAdd(){
+  var d = tdraft, os = d.orte;
+  var push = function(nn){ var o = {n:"", loc:"", from:"", to:""}; if(nn!=null) o.nn = nn; d.orte.push(o); d.ok = "orte."+(d.orte.length - 1); ortChain(d); renderSheet(); };
+  if(d.opt || !parseD(d.start) || !parseD(d.end) || d.end < d.start || !os.length){ push(); return; }
+  ortInit(d, true); os = d.orte;
+  var rest = ortTotal(d) - ortUsed(d); if(rest > 0){ push(rest); return; }
+  var giver = null; for(var i = os.length - 1; i >= 0; i--) if((os[i].nn || 0) >= 1){ giver = os[i]; break; }
+  var opts = [{lbl:"Reise um 1 Nacht verlängern", sub:"Abreise "+tfPillTxt("d", addD(d.end, 1)), fn:function(){ d.end = addD(d.end, 1); push(1); }}];
+  if(giver) opts.push({lbl:(giver.n||"").trim() ? "1 Nacht von „"+giver.n.trim()+"“ abgeben" : "1 Nacht vom vorigen Ziel abgeben", fn:function(){ giver.nn--; push(1); }});
+  opts.push({lbl:"Ohne Nächte anlegen", sub:"Tagesausflug, Nächte später mit + verteilen", fn:function(){ push(0); }});
+  askChoice("Alle Nächte sind vergeben", "Woher soll die Nacht für das neue Ziel kommen?", opts);
+}
+/* Ziel am Griff (links) ziehen: Reihenfolge ändern, Nächte bleiben, Daten rechnen neu */
+var ODRAG = null;
+document.addEventListener("pointerdown", function(ev){
+  var g = ev.target.closest && ev.target.closest(".tf-grip"); if(!g || !tdraft) return;
+  var it = g.closest(".tf-item"), list = it && it.parentNode; if(!it || !list) return;
+  ev.preventDefault();
+  var items = [].slice.call(list.querySelectorAll(":scope > .tf-item.zc"));
+  ODRAG = {id:ev.pointerId, it:it, items:items, from:items.indexOf(it), to:items.indexOf(it), y0:ev.clientY, mids:items.map(function(x){ var r = x.getBoundingClientRect(); return r.top + r.height/2; }), h:it.getBoundingClientRect().height};
+  try{ g.setPointerCapture(ev.pointerId); }catch(e){}
+  it.classList.add("drag");
+}, true);
+document.addEventListener("pointermove", function(ev){
+  var D = ODRAG; if(!D || ev.pointerId!==D.id) return; ev.preventDefault();
+  var dy = ev.clientY - D.y0, y = ev.clientY, to = 0;
+  D.mids.forEach(function(m, j){ if(j!==D.from && y > m) to++; }); D.to = to;
+  D.it.style.transform = "translateY("+dy+"px)";
+  D.items.forEach(function(x, j){ if(j===D.from) return; var s = 0; if(D.from < D.to && j > D.from && j <= D.to) s = -D.h; if(D.from > D.to && j < D.from && j >= D.to) s = D.h; x.style.transform = s ? "translateY("+s+"px)" : ""; });
+}, true);
+function odragEnd(ev){
+  var D = ODRAG; if(!D || (ev && ev.pointerId!==D.id)) return; ODRAG = null;
+  D.items.forEach(function(x){ x.style.transform = ""; x.classList.remove("drag"); });
+  if(D.to!==D.from && tdraft){ var os = tdraft.orte, o = os.splice(D.from, 1)[0]; os.splice(D.to, 0, o); tdraft.ok = ""; ortChain(tdraft); renderSheet(); }
+}
+document.addEventListener("pointerup", odragEnd, true);
+document.addEventListener("pointercancel", odragEnd, true);
+/* Speichern: Tagesplan und Unterkünfte wandern mit ihrem Ziel („Tag 2 Lissabon“ bleibt Tag 2 Lissabon).
+   Tag gehört dem Ziel, in dem man übernachtet (from ≤ Tag < to); der Abreisetag der Reise dem letzten Ziel. */
+function ortOwn(orte, start, end){
+  var m = {}; orte.forEach(function(o){ if(!o.id || !o.from) return; for(var k = o.from; k < (o.to || end) && k <= end; k = addD(k, 1)) if(!m[k]) m[k] = o.id; });
+  var last = orte.filter(function(o){ return o.id && o.from; }).slice(-1)[0]; if(last && !m[end] && (last.to || end)===end) m[end] = last.id;
+  return m;
+}
+var DAYF = ["order", "journal", "hfree", "dg"];
+function ortMovePlan(d){
+  var t = T(); if(!d || d.mode!=="edit" || !t || t.opt || !ortChainOn(d)) return null;
+  var old = t.orte.map(function(o){ return {id:o.id, from:o.from || t.start, to:o.to || t.end}; }).sort(function(a, b){ return a.from.localeCompare(b.from); });
+  var nw = d.orte.filter(function(o){ return o.id; }).map(function(o){ return {id:o.id, from:o.from, to:o.to}; });
+  var oOwn = ortOwn(old, t.start, t.end), nOwn = ortOwn(nw, d.start, d.end), byO = {}, byN = {}, M = {}, moved = false;
+  old.forEach(function(o){ byO[o.id] = o; }); nw.forEach(function(o){ byN[o.id] = o; });
+  Object.keys(oOwn).forEach(function(k){ var id = oOwn[k], a = byO[id], b = byN[id]; if(!b) return;
+    var nk = addD(b.from, nCount(a.from, k)); if(nOwn[nk]===id){ M[k] = nk; if(nk!==k) moved = true; } });
+  var tg = {}; Object.keys(M).forEach(function(k){ tg[M[k]] = 1; });
+  var stays = function(k){ return !(k in M) && !tg[k] && k >= d.start && k <= d.end; };
+  var lost = Object.keys(t.order||{}).filter(function(k){ return (t.order[k]||[]).length && !(k in M) && !stays(k); }).sort();
+  // Unterkünfte, deren Nächte ganz in einem Ziel liegen, ziehen mit (auf die neuen Nächte des Ziels begrenzt)
+  var hs = [];
+  (t.hotels||[]).forEach(function(h){ if(!h.from || !h.to) return; var id = oOwn[h.from], ok = !!id;
+    for(var k = h.from; k < h.to; k = addD(k, 1)) if(oOwn[k]!==id){ ok = false; break; }
+    var a = byO[id], b = byN[id]; if(!ok || !a || !b) return;
+    var f = addD(h.from, nCount(a.from, b.from)), to = addD(h.to, nCount(a.from, b.from)); if(f < b.from) f = b.from; if(to > b.to) to = b.to;
+    if(to <= f || (f===h.from && to===h.to)) return; hs.push({id:h.id, n:h.n, from:f, to:to}); });
+  if(!moved && !lost.length && !hs.length) return null;
+  return {M:M, stays:stays, lost:lost, hs:hs};
+}
+function ortMoveApply(t, mp){
+  DAYF.forEach(function(f){ var src = t[f]; if(!src) return; var out = {};
+    Object.keys(src).forEach(function(k){ if(k in mp.M) out[mp.M[k]] = src[k]; else if(mp.stays(k)) out[k] = src[k];
+      else if(f==="journal" && src[k] && src[k].text){ var ks = Object.keys(mp.M).filter(function(x){ return x < k; }).sort(), tk = ks.length ? mp.M[ks[ks.length-1]] : null; // Tagebuchtext nie verlieren
+        if(tk){ var J = out[tk] = Object.assign({}, out[tk] || src[tk] || {}); J.text = (J.text ? J.text+"\n\n" : "")+src[k].text; } } });
+    t[f] = out; });
+  if(t.via){ var v2 = {}; Object.keys(t.via).forEach(function(k){ var p = k.indexOf("|"), dk = p > 0 ? k.slice(0, p) : k;
+    if(dk in mp.M) v2[mp.M[dk]+k.slice(dk.length)] = t.via[k]; else if(mp.stays(dk)) v2[k] = t.via[k]; }); t.via = v2; }
+  mp.hs.forEach(function(x){ var h = (t.hotels||[]).filter(function(y){ return y.id===x.id; })[0]; if(h){ h.from = x.from; h.to = x.to; } });
+  if(cur in mp.M) cur = mp.M[cur];
+}
+function tfSubmit(){
+  var d = tdraft, mp = d.mvOk ? d.mvP : ortMovePlan(d);
+  if(mp && !d.mvOk && (mp.lost.length || mp.hs.length)){
+    var tx = "Tagespläne wandern mit ihren Zielen.";
+    if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück in die Wunschliste.";
+    if(mp.hs.length) tx += " "+(mp.hs.length===1 ? "Die Unterkunft" : "Die Unterkünfte")+" "+mp.hs.map(function(x){ return "„"+x.n+"“"; }).join(", ")+" "+(mp.hs.length===1 ? "zieht" : "ziehen")+" mit ("+mp.hs.map(function(x){ return shortD(x.from)+"–"+shortD(x.to); }).join(", ")+"). Deine echte Buchung ändert sich dadurch nicht.";
+    askConfirm("Ziele verschoben", tx, "Speichern", function(){ if(tdraft===d){ d.mvOk = true; d.mvP = mp; tfSubmit(); } });
+    return;
+  }
+  d.mv = mp;
+  var err = saveTrip();
+  if(err){ tdraft.err = err; delete tdraft.mvOk; delete tdraft.mvP; renderSheet(); return; }
+  var wasNew = tdraft.mode==="new"; tdraft = null; save(); dirty(); if(wasNew) setTripMode("edit");
+  if(wasNew) closeProfile(); // angelegt: direkt zur Karte; Bearbeiten bleibt über der Ursprungsansicht
+  if(wasNew || !dayByKey(cur)) pickDefaultDay();
+  tab = "day"; activeList = "open"; catFilter = {}; sel = null;
+  if(!desktop.matches) setSheet("mid");
+  renderAll(); fitDay(); toast(wasNew ? "Reise angelegt" : "Reise gespeichert", false);
+  if(wasNew) setTimeout(function(){ zOfferHint(S.cur); }, 400);
+}
+/* Flug passt nicht zur Route: ein Flughafen nahe einem Ziel (≤ 250 km) muss zu einem Ziel an diesem Tag passen; Heimatflughäfen bleiben frei */
+function flOff(f, orte){
+  var os = (orte||[]).filter(function(o){ return o.la!=null && o.from; }); if(!os.length || !f) return "";
+  var near = function(p){ return p && p.la!=null && os.some(function(o){ return dist(p, o) <= 250e3; }); };
+  var fits = function(p, k){ return !k || os.some(function(o){ return o.from <= k && k <= (o.to || o.from) && dist(p, o) <= 250e3; }); };
+  if(near(f.a) && !fits(f.a, f.dd)) return "Abflug passt nicht zur Reihenfolge der Ziele";
+  if(near(f.b) && !fits(f.b, f.ad || f.dd)) return "Ankunft passt nicht zur Reihenfolge der Ziele";
+  return "";
+}
+function flOffDraft(f, d){ return flOff(f, (d.orte||[]).map(function(o){ var L = parseLoc(o.loc||""); return L ? {la:L.la, lo:L.lo, from:o.from, to:o.to} : {}; })); }
 /* Zeiträume der Ziele prüfen: Tage ohne Ziel und Überschneidungen (mehr als der Wechseltag) – Hinweis, kein Fehler */
 function ortGaps(d){
   if(d.opt || !d.start || !d.end) return [];
@@ -18780,7 +18948,7 @@ function flFormBlk(d){
   var fl = d.flights = d.flights || [], out = "<div class=\"tf-lbl\">Flüge<small>optional</small></div><div class=\"tf-grp\">";
   fl.forEach(function(f, i){
     var k = "flights."+i, open = d.ok===k, t = f.a || f.b ? (f.a ? f.a.c : "?")+" → "+(f.b ? f.b.c : "?") : "Neuer Flug";
-    out += "<div class=\"tf-item fl-it"+(open?" open":"")+"\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tfopen\" data-k=\""+k+"\" aria-expanded=\""+open+"\"><span class=\"tf-ic\">"+ic("plane")+"</span><span class=\"tf-t\"><b>"+esc(t)+"</b><small>"+esc(f.dd ? flSub(f) : "Datum fehlt")+"</small></span><em class=\"chev\">"+(open?"⌄":"›")+"</em></button>";
+    out += "<div class=\"tf-item fl-it"+(open?" open":"")+"\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tfopen\" data-k=\""+k+"\" aria-expanded=\""+open+"\"><span class=\"tf-ic\">"+ic("plane")+"</span><span class=\"tf-t\"><b>"+esc(t)+"</b><small>"+esc(f.dd ? flSub(f) : "Datum fehlt")+(flOffDraft(f, d) ? " · <i class=\"miss fl-off\">"+esc(flOffDraft(f, d))+"</i>" : "")+"</small></span><em class=\"chev\">"+(open?"⌄":"›")+"</em></button>";
     if(open) out += "<div class=\"tf-body\"><div class=\"tf-f\"><span>Von</span>"+apField(k+".a", f.a, "Flughafen, Stadt oder Code")+"</div><div class=\"tf-f\"><span>Nach</span>"+apField(k+".b", f.b, "Flughafen, Stadt oder Code")+"</div>"+
       "<div class=\"tf-two\"><label class=\"tf-f\"><span>Abflug</span><input type=\"date\" data-f=\""+k+".dd\" value=\""+esc(f.dd)+"\"></label><label class=\"tf-f\"><span>Uhrzeit (Ortszeit)</span><input type=\"time\" data-f=\""+k+".dt\" value=\""+esc(f.dt)+"\"></label></div>"+
       "<div class=\"tf-two\"><label class=\"tf-f\"><span>Ankunft</span><input type=\"date\" data-f=\""+k+".ad\" value=\""+esc(f.ad)+"\"></label><label class=\"tf-f\"><span>Uhrzeit (Ortszeit)</span><input type=\"time\" data-f=\""+k+".at\" value=\""+esc(f.at)+"\"></label></div>"+
@@ -18885,7 +19053,7 @@ function renderTrip(){
     h += "<div class=\"row\">"+confirmBtn("reset", "Prototyp zurücksetzen", "Wirklich alles zurücksetzen?", "reset")+"</div>";
     return h;
   }
-  var d = tdraft;
+  var d = tdraft; ortInit(d);
   if(d.ok===undefined){ d.ok = d.mode==="new" ? "orte.0" : ""; d.hotels.forEach(function(x,i){ if(!d.ok && !x.tbd && (!(x.n||"").trim() || !(x.loc||"").trim())) d.ok = "hotels."+i; }); }
   var h2 = "<form class=\"tf\" id=\"tForm\" novalidate><div class=\"tf-head\"><h2>"+(d.mode==="new"?"Neue Reise":"Reise bearbeiten")+"</h2></div>";
   // Option: Reise ohne Termin, nur Name und mindestens ein Ort
@@ -18900,6 +19068,8 @@ function renderTrip(){
     "<div class=\"tf-row tf-span\"><span>Abreise</span>"+pill("end", "d", "Datum", "Abreisedatum")+pill("dep", "t", "Uhrzeit", "Abflugzeit")+"</div></div>";
   function dbtn(f, v, ph){ return "<button type=\"button\" class=\"tf-pill d"+(v?" on":"")+"\" data-act=\"rngopen\" data-f=\""+f+"\" aria-haspopup=\"dialog\"><b>"+esc(v ? tfPillTxt("d", v) : ph)+"</b></button>"; }
   function items(kind, title, addLbl, searchPh, icon){
+    var zc = kind==="orte" && ortChainOn(d);
+    if(zc){ var nU = ortUsed(d), nT = ortTotal(d); title += "<small class=\"nn-prog"+(nU < nT ? " open" : "")+"\">"+nU+"/"+nT+" Nächte geplant</small>"; }
     var out = "<div class=\"tf-lbl\">"+title+"</div><div class=\"tf-grp\">";
     d[kind].forEach(function(x, i){
       var k = kind+"."+i, open = d.ok===k, has = !!parseLoc(x.loc||""), nm = (x.n||"").trim();
@@ -18910,11 +19080,17 @@ function renderTrip(){
         out += "</div>"; return;
       }
       var sub = d.opt ? "" : (x.from ? shortD(x.from)+"–"+shortD(x.to||x.from) : (kind==="orte" ? "ganze Reise" : "")) ;
+      if(zc){ // Nächte je Ziel: Griff links, Zusammenfassung, −/+ rechts
+        var nn = x.nn || 0, full = ortUsed(d) >= ortTotal(d);
+        out += "<div class=\"tf-item zc"+(open?" open":"")+"\" data-i=\""+i+"\"><div class=\"tf-zh\"><span class=\"tf-grip\" role=\"button\" aria-label=\"Ziehen zum Umsortieren\" title=\"Ziehen zum Umsortieren\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M4 6.5h12M4 10h12M4 13.5h12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg></span>"+
+          "<button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tfopen\" data-k=\""+k+"\" aria-expanded=\""+open+"\"><span class=\"tf-t\"><b>"+esc(nm || "Neuer Ort")+"</b><small>"+esc(nn ? shortD(x.from)+"–"+shortD(x.to) : "ohne Nacht · "+shortD(x.from))+(has ? "" : " · <i class=\"miss\">Lage fehlt</i>")+"</small></span></button>"+
+          "<span class=\"nn-st\"><button type=\"button\" data-act=\"nnstep\" data-i=\""+i+"\" data-d=\"-1\" aria-label=\"Eine Nacht weniger\""+(nn ? "" : " disabled")+">−</button><b aria-live=\"polite\">"+nn+"<small>"+(nn===1 ? "Nacht" : "Nächte")+"</small></b><button type=\"button\" data-act=\"nnstep\" data-i=\""+i+"\" data-d=\"1\" aria-label=\"Eine Nacht mehr\""+(full ? " disabled" : "")+">+</button></span></div>";
+      } else
       out += "<div class=\"tf-item"+(open?" open":"")+"\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tfopen\" data-k=\""+k+"\" aria-expanded=\""+open+"\"><span class=\"tf-ic\">"+icon+"</span><span class=\"tf-t\"><b>"+esc(nm || (kind==="hotels" ? "Neues Hotel" : "Neuer Ort"))+"</b><small>"+esc(sub)+(sub?" · ":"")+(has ? "<i class=\"ok\">Lage gesetzt</i>" : kind==="hotels" && !nm ? "<i class=\"opt\">optional</i>" : "<i class=\"miss\">Lage fehlt</i>")+"</small></span><em class=\"chev\">"+(open?"⌄":"›")+"</em></button>";
       if(open){
         out += "<div class=\"tf-body\">"+geoField(k, searchPh)+
           "<label class=\"tf-f\"><span>Name</span><input type=\"text\" data-f=\""+k+".n\" value=\""+esc(x.n)+"\" maxlength=\"80\" autocomplete=\"off\"></label>"+
-          (d.opt ? "" : "<div class=\"tf-two\"><div class=\"tf-f\"><span>"+(kind==="hotels"?"Check-in":"Von")+"</span>"+dbtn(k+".from", x.from, kind==="hotels" ? "Datum" : "Reisebeginn")+"</div><div class=\"tf-f\"><span>"+(kind==="hotels"?"Check-out":"Bis")+"</span>"+dbtn(k+".to", x.to, kind==="hotels" ? "Datum" : "Reiseende")+"</div></div>")+
+          (d.opt ? "" : "<div class=\"tf-two\"><div class=\"tf-f\"><span>"+(kind==="hotels"?"Check-in":zc?"Ankunft":"Von")+"</span>"+dbtn(k+".from", x.from, kind==="hotels" ? "Datum" : "Reisebeginn")+"</div><div class=\"tf-f\"><span>"+(kind==="hotels"?"Check-out":zc?"Abreise":"Bis")+"</span>"+dbtn(k+".to", x.to, kind==="hotels" ? "Datum" : "Reiseende")+"</div></div>")+
           "<details class=\"tf-loc\""+(has?"":" open")+"><summary>Lage "+(has?"<small>"+esc(x.loc)+"</small>":"eingeben")+"</summary><input type=\"text\" data-f=\""+k+".loc\" value=\""+esc(x.loc)+"\" placeholder=\"Maps-Link oder Koordinaten, z. B. 40.7561, -73.9930\" autocomplete=\"off\"></details>"+
           "<div class=\"tf-acts\"><button type=\"button\" class=\"tf-link\" data-act=\"pick\" data-target=\""+k+".loc\">Auf der Karte wählen</button>"+(kind==="hotels" && !has ? "<button type=\"button\" class=\"tf-link\" data-act=\"htbd\" data-i=\""+i+"\">Noch unklar</button>" : "")+"<button type=\"button\" class=\"tf-link warn\" data-act=\"tdel\" data-path=\""+kind+"\" data-i=\""+i+"\">Entfernen</button></div></div>";
       }
@@ -18924,7 +19100,7 @@ function renderTrip(){
     return out;
   }
   h2 += items("orte", d.orte.length > 1 ? "Reiseziele" : "Reiseziel", "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
-  var og = ortGaps(d); if(og.length) h2 += "<p class=\"note tf-gap\" role=\"status\">"+og.map(esc).join("<br>")+"</p>";
+  var og = ortChainOn(d) ? [] : ortGaps(d); if(og.length) h2 += "<p class=\"note tf-gap\" role=\"status\">"+og.map(esc).join("<br>")+"</p>";
   h2 += zeitBlk + (d.opt ? "" : flFormBlk(d)) + nameBlk;
   if(!d.opt) h2 += d.mode==="edit" ? tfStayRow() : items("hotels", "Unterkunft<small>optional</small>", "Unterkunft hinzufügen", "Hotel oder Adresse suchen …", "H");
   if(d.mode==="edit") h2 += "<div class=\"tf-lbl\">Teilen</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"shopen\"><span class=\"tf-ic\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/></svg>"+"</span><span class=\"tf-t\"><b>Mitreisende &amp; Beobachter</b><small>"+shSummary()+"</small></span><em class=\"chev\">›</em></button></div>";
@@ -18937,7 +19113,7 @@ function renderTrip(){
 // Reise bearbeiten: Unterkünfte nur noch als Verweis auf den eigenen Reiter (keine doppelte Eingabe)
 function tfStayRow(){
   var hs = T().hotels || [], ns = stayNights(), nb = ns.filter(function(D){ return nightAny(D.key); }).length;
-  return "<div class=\"tf-lbl\">Unterkünfte</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tstay\"><span class=\"tf-ic\">"+icon("hotel", "ii")+"</span><span class=\"tf-t\"><b>"+(hs.length ? esc(hs.map(function(h){ return h.n; }).join(", ")) : "Noch keine Unterkunft")+"</b><small>"+nb+" von "+ns.length+" Nächten geplant · im Reiter „Unterkünfte“</small></span><em class=\"chev\">›</em></button></div>";
+  return "<div class=\"tf-lbl\">Unterkünfte</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"tstay\"><span class=\"tf-ic\">"+icon("hotel", "ii")+"</span><span class=\"tf-t\"><b>"+(hs.length ? esc(hs.map(function(h){ return h.n; }).join(", ")) : "Noch keine Unterkunft")+"</b><small>"+nb+" von "+ns.length+" Nächten gebucht · im Reiter „Unterkünfte“</small></span><em class=\"chev\">›</em></button></div>";
 }
 function tfDirty(){ var d = tdraft, o = tripToDraft(T(), "edit"); if(!d) return false; var pick = function(x){ return JSON.stringify([x.name, x.start, x.end, x.arr||"", x.dep||"", !!x.opt, x.orte.map(function(q){ return [q.n, q.loc, q.from, q.to]; }), (x.flights||[]).map(function(f){ return [f.a && f.a.c, f.b && f.b.c, f.dd, f.dt, f.ad, f.at, f.no, f.bc||"", f.seat||""]; })]); }; return pick(d)!==pick(o); }
 function tfToStay(){ if(tfDirty()){ toast("Erst speichern oder abbrechen, dann Unterkünfte planen", false); return; } tdraft = null; tab = "stay"; renderSheet(); scheduleOverlay(); if(sheetState==="peek" || sheetState==="min") setSheet("mid"); }
@@ -18976,6 +19152,7 @@ function saveTrip(){
   } else {
     var t2 = T();
     delete t2.opt; t2.name = name.slice(0,60); t2.start = d.start; t2.end = d.end; t2.arr = d.arr; t2.dep = d.dep; t2.orte = orte;
+    if(d.mv) ortMoveApply(t2, d.mv); // Tagesplan und Unterkünfte ziehen mit ihrem Ziel
     if(fls.length || t2.flights) t2.flights = flSplitBk(t2, fls);
     t2.hotels.forEach(function(h){ if(h.from < d.start) h.from = d.start; if(h.to > d.end) h.to = d.end; }); // Unterkünfte bleiben, Nächte im neuen Zeitraum
     Object.keys(t2.order).forEach(function(k){ if(k < d.start || k > d.end) delete t2.order[k]; }); // Stopps außerhalb wandern zurück in die Wunschliste
@@ -19720,7 +19897,8 @@ document.addEventListener("click", function(e){
     case "topt": if(tdraft){ tdraft.opt = !tdraft.opt; tdraft.err = ""; if(tdraft.opt && /^hotels/.test(tdraft.ok||"")) tdraft.ok = ""; renderSheet(); } break;
     case "tcancel": if(noTrip() || (tdraft && (tdraft.mode==="new" || tdraft.back))){ closeTrip(); break; } tdraft = null; if(!desktop.matches) setSheet("mid"); renderSheet(); break;
     case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } if(t.getAttribute("data-path")==="orte"){ ortAdd(); break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
-    case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; renderSheet(); break;
+    case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; if(t.getAttribute("data-path")==="orte"){ if(tdraft.orte.length < 2) tdraft.orte.forEach(function(o){ if(o.nn!=null){ delete o.nn; o.from = ""; o.to = ""; } }); else ortChain(tdraft); } renderSheet(); break;
+    case "nnstep": ortStep(parseInt(t.getAttribute("data-i"), 10), parseInt(t.getAttribute("data-d"), 10)); break;
     case "tfopen": var tk2 = t.getAttribute("data-k"); tdraft.ok = tdraft.ok===tk2 ? "" : tk2; renderSheet(); break;
     case "close": if(!evLocBack()) select(null); break;
     // Handy: Planung ganz einklappen, auf den Punkt zoomen und dessen Pop-up zeigen – Punkt mit Abstand oberhalb des Pop-ups
@@ -20262,18 +20440,7 @@ document.addEventListener("submit", function(e){
     window.firebase.auth().signInWithEmailAndPassword(cl.email, cl.password).then(function(){ acct.msg = ""; toast("Angemeldet", false); }, function(e){ setAcct("off", acctErr(e)); });
     return;
   }
-  if(id==="tForm"){
-    var err = saveTrip();
-    if(err){ tdraft.err = err; renderSheet(); return; }
-    var wasNew = tdraft.mode==="new"; tdraft = null; save(); dirty(); if(wasNew) setTripMode("edit");
-    if(wasNew) closeProfile(); // angelegt: direkt zur Karte; Bearbeiten bleibt über der Ursprungsansicht
-    if(wasNew || !dayByKey(cur)) pickDefaultDay();
-    tab = "day"; activeList = "open"; catFilter = {}; sel = null;
-    if(!desktop.matches) setSheet("mid");
-    renderAll(); fitDay(); toast(wasNew ? "Reise angelegt" : "Reise gespeichert", false);
-    if(wasNew) setTimeout(function(){ zOfferHint(S.cur); }, 400);
-    return;
-  }
+  if(id==="tForm"){ tfSubmit(); return; }
   if(id==="nlForm"){
     var name = newList.name.trim(); if(!name){ var el = $("nlName"); if(el) el.focus(); return; }
     var lid = uid("l"); T().lists.push({id:lid, name:name.slice(0,40)}); newList.open = false; activeList = lid; save(); renderAll();
