@@ -10989,7 +10989,7 @@ function initMap(){
   lpInit();
   map.on("error", function(e){ if(!navigator.onLine) setNet(false); tlError(e); });
   map.on("sourcedata", function(e){ if((e.sourceId==="tl-r" || e.sourceId==="tl-s") && e.tile) TL.nst = 0; if(e.sourceId==="tl-r" && e.isSourceLoaded) tlSoon(); }); // geladene Kachel: Netzfehler zählen nur hintereinander (Funkloch ≠ blockiert)
-  darkMQ.addEventListener && darkMQ.addEventListener("change", function(){ mapReady = false; map.setStyle(STYLE_URL); });
+  darkMQ.addEventListener && darkMQ.addEventListener("change", function(){ mapReady = false; map.setStyle(STYLE_URL, {diff:false}); }); // ohne diff:false gleicht MapLibre die gleiche Stil-Adresse nur ab: entfernt dabei alle eigenen Ebenen (Punkte, Wege, ÖPNV) und meldet kein style.load → Karte nach Hell/Dunkel-Wechsel leer
 }
 
 /* ---------- Allgemeine Suche: Plan, Wunschliste, Punkte auf der Karte, weitere Orte ---------- */
@@ -14141,6 +14141,79 @@ function mkAddLayers(){
   // Punkte über den Beschriftungen, immer alle sichtbar (Bildränder samt Schatten wären als Sperrfläche zu groß; Beschriftungen weichen nur einander aus)
   map.addLayer({id:"mk", type:"symbol", source:"mk", filter:["==", ["get","t"], "m"], layout:Object.assign({"icon-allow-overlap":true, "icon-ignore-placement":true}, base)});
 }
+/* ---------- Weit rausgezoomt: je Ziel ein runder Fotokreis statt der einzelnen Punkte ----------
+   Unter FARZ rücken Stopps, Wünsche, Hotel und Wege zu einem Haufen zusammen → stattdessen alle eigenen Reisen und Ziele als Kreis
+   (gewählte groß, andere klein; beobachtete nur, wenn gewählt). Kreise derselben Reise, die sich berühren, verschmelzen (Reisename + Zahl). */
+var FARZ = 9, TCMK = [];
+function farOn(){ return !!map && map.getZoom() < FARZ && !(NAV && NAV.pts) && !pick && !vmPick && !viaPick; }
+function farCurId(){ var zs = zsOn(); return zs ? (zs===BRW ? "" : zs) : S.cur; }
+function farItems(){
+  var out = [], cid = farCurId();
+  Object.keys(S.trips||{}).forEach(function(tid){
+    var t = S.trips[tid]; if(!t || t.arch || (t.starter && t.seed) || (isViewerOf(tid) && tid!==cid)) return;
+    var os = (t.orte||[]).filter(hasLoc).map(function(o){ return {la:+o.la, lo:+o.lo, n:o.n || t.name}; });
+    if(!os.length){ var h = (t.hotels||[]).filter(hasLoc)[0], pl = t.places || {}, k = h ? null : Object.keys(pl).filter(function(id){ return hasLoc(pl[id]); })[0];
+      if(h) os = [{la:+h.la, lo:+h.lo, n:t.name}]; else if(k) os = [{la:+pl[k].la, lo:+pl[k].lo, n:t.name}]; }
+    os.forEach(function(o){ out.push({tid:tid, t:t, la:o.la, lo:o.lo, n:o.n, cur:tid===cid, all:os.length}); });
+  });
+  return out;
+}
+function mkiTrip(th, r, col, ini, ziel, badge){
+  var key = th ? (MKPH.get(th) || (MKPH.set(th, "f"+(++MKPHN)), MKPH.get(th))) : "";
+  var name = "trip|"+key+"|"+r+"|"+mkCol(col)+"|"+(ziel ? "z" : ini)+"|"+(badge || "")+"|"+(isDark() ? "d" : "h"), h = r + 14;
+  var draw = function(img){ return function(g, x, y){
+    mkS(g, x, y, r + 3); mkC(g, x, y, r + 3, "#fff");
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, 2*Math.PI); g.clip();
+    if(img && img.naturalWidth){ var k = Math.max(2*r/img.naturalWidth, 2*r/img.naturalHeight), w = img.naturalWidth*k, hh = img.naturalHeight*k; g.drawImage(img, x - w/2, y - hh/2, w, hh); }
+    else if(ziel){ g.fillStyle = "#fff"; g.fill(); }
+    else { g.fillStyle = mkCol(col); g.fill(); mkT(g, x, y + r*.36, ini, r*.95, "#fff"); }
+    g.restore();
+    if(ziel && !(img && img.naturalWidth)){ var sc = r/11; g.save(); g.translate(x - 10*sc, y - 10*sc); g.scale(sc, sc); g.strokeStyle = mkCol(col); g.lineWidth = 1.9; g.lineJoin = "round"; g.stroke(new Path2D("M6 3.5h8v13l-4-3-4 3z")); g.restore(); }
+    if(badge){ var bx = x + r*.74, by = y - r*.74; mkC(g, bx, by, 10, "#fff"); mkC(g, bx, by, 8.3, "#007AFF"); mkT(g, bx, by + 4, String(badge), 11.5, "#fff"); } }; };
+  if(MKIM[name]) return name;
+  mkImg(name, 2*h, 2*h, draw(null));
+  if(th){ var im = new Image(); im.decoding = "async"; im.onload = function(){ if(!MKIM[name]) return; delete MKIM[name]; mkImg(name, 2*h, 2*h, draw(im)); map.triggerRepaint(); }; im.src = th; }
+  return name;
+}
+function farDraw(MK){
+  var its = farItems(), groups = [];
+  its.forEach(function(it){ var q = pt(it); it.q = q; it.r = it.cur ? 22 : 15;
+    var g = groups.filter(function(g){ return g.tid===it.tid && Math.hypot(g.q[0]-q[0], g.q[1]-q[1]) < 2*it.r + 8; })[0];
+    if(g) g.its.push(it); else groups.push({tid:it.tid, t:it.t, q:q, la:it.la, lo:it.lo, r:it.r, cur:it.cur, its:[it]}); });
+  groups.sort(function(a, b){ return a.cur - b.cur; }); // gewählte Reise zuletzt = oben
+  // andere Reise liegt unter dem Kreis der gewählten (z. B. Roadtrip um dieselbe Stadt): daneben rücken statt verdecken
+  groups.filter(function(g){ return g.cur; }).forEach(function(c){ groups.forEach(function(g){ if(g.cur) return;
+    var dx = g.q[0] - c.q[0], dy = g.q[1] - c.q[1], d = Math.hypot(dx, dy), need = c.r + g.r + 8; if(d >= need) return;
+    if(d < 1){ dx = .7; dy = .7; d = Math.hypot(dx, dy); }
+    var q = [c.q[0] + dx/d*need, c.q[1] + dy/d*need]; try { var ll = map.unproject(q); g.q = q; g.la = ll.lat; g.lo = ll.lng; } catch(e){} }); });
+  groups.forEach(function(g){
+    var t = g.t, n = g.its.length, ph = t.ziel ? null : tripCover(g.tid), th = ph && thumbOf(ph);
+    var nm = n > 1 || g.its[0].all < 2 ? (t.name || g.its[0].n) : g.its[0].n;
+    mkPt(g, mkiTrip(th, g.r, t.ziel ? "#17212c" : tripColor(g.tid), tripInitials(t.name), !!t.ziel, n > 1 ? n : 0), g.cur ? 22 : 8);
+    mkLbl(g, nm, g.r + 9, g.cur, g.cur ? 9 : 4);
+    if(!onScreen(g.q, 40)) return;
+    TCMK.push({x:g.q[0], y:g.q[1], r:g.r, tid:g.tid, cur:g.cur, la:g.la, lo:g.lo, pts:g.its.map(function(i){ return {la:i.la, lo:i.lo}; }), all:g.its[0].all});
+    MK.push({x0:g.q[0]-g.r, y0:g.q[1]-g.r, x1:g.q[0]+g.r, y1:g.q[1]+g.r});
+  });
+}
+// Kreis antippen: gewählte Reise → hineinzoomen; andere Reise/Ziel → Pop-up wie auf der Profil-Weltkarte (Öffnen · Teilen …)
+function farTap(x, y){
+  var h = TCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < m.r + 8; }).sort(function(a, b){ return (b.cur - a.cur) || (Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y)); })[0];
+  if(!h) return false;
+  var t = S.trips[h.tid]; if(!t) return false;
+  if(h.cur){
+    if(t.ziel){ zsFit(h.tid); return true; }
+    if(h.pts.length > 1) fitPoints(h.pts, 1.6);
+    else if(h.all < 2){ fitAll(); }
+    else { var ins = insets(); try { map.stop(); map.flyTo({center:[h.lo, h.la], zoom:12, offset:[Math.round((ins.left - ins.right)/2), Math.round((ins.top - ins.bottom)/2)], duration:reduceMotion ? 0 : 900, essential:true}); } catch(e){} }
+    return true;
+  }
+  var r = mapEl.getBoundingClientRect(), a = $("wmAnc");
+  if(!a){ a = document.createElement("i"); a.id = "wmAnc"; a.setAttribute("aria-hidden", "true"); a.style.cssText = "position:fixed;width:2px;height:2px;pointer-events:none;"; document.body.appendChild(a); }
+  a.style.left = Math.round(r.left + h.x - 1)+"px"; a.style.top = Math.round(r.top + h.y - 1)+"px";
+  jpPopover("", a, wmCard({tid:h.tid, t:t, la:h.la, lo:h.lo, ly:""}), "wmpt"); var mm = $("jpMenu"); if(mm) fillPhotos(mm);
+  return true;
+}
 function drawOverlay(){
   if(!map) return;
   var s = "", zoomed = V.m < 3.6, rdeg = V.r*180/Math.PI, D = dayByKey(cur);
@@ -14157,8 +14230,8 @@ function drawOverlay(){
   // Wünsche (dezent) – als Kartenpunkte auf der Grafikkarte; Tipp-Positionen weiter nur für sichtbare
   var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; LBLQ = []; MKF = [];
   // Ziel-Ansicht: nur die Orte des Ziels (gemerkt: weiß mit Symbol, besucht: grau mit Haken), keine Reise-Inhalte
-  var zs = zsOn(); ZSMK = [];
-  if(zs && Z(zs)) zsItems(zs).forEach(function(x, i){
+  var zs = zsOn(), far = farOn(); ZSMK = []; TCMK = [];
+  if(zs && Z(zs) && !far) zsItems(zs).forEach(function(x, i){
     if(!hasLoc(x.p)) return; var cc = catCol(x.p.c);
     mkPt(x.p, x.k==="m" ? mkiPin(CATNAME[x.p.c] ? x.p.c : "sight", cc, 11.5, 2.2, cc, 1) : mkiSeen(), 1);
     if(zoomed) mkLbl(x.p, x.p.n, 16, false, x.k==="m" ? 2 : 1);
@@ -14166,7 +14239,7 @@ function drawOverlay(){
     ZSMK.push({x:q[0], y:q[1], i:i}); MK.push({x0:q[0]-14, y0:q[1]-14, x1:q[0]+14, y1:q[1]+14});
   });
   if(tab==="day" && sugOpen && D) suggest(cur,3).forEach(function(x){ sugIds[x.w.id] = 1; });
-  if(wishOn() && !isRO() && !zs){
+  if(wishOn() && !isRO() && !zs && !far){
     mapWishes().forEach(function(w){
       if(!hasLoc(w)) return;
       if(((!catOk(w.c) && w.c!=="hotel") || (tab==="wish" && (!nbMatch(w) || !qMatch(w) || !grpOk(w)))) && sel!==w.id) return;
@@ -14185,7 +14258,7 @@ function drawOverlay(){
   }
   // Route des Tages: Hotel → Stopps → Hotel (Fußweg oder ÖPNV)
   var ALL = allOn(), viaSvg = ""; VIAMK = []; RTMK = []; RTF = [];
-  if(zs || !layers.route || isRO() || (NAV && NAV.pts)){ /* Route ausgeblendet; Beobachter sehen keine Routen; während der Navigation (auch ausgeblendet) nur deren Weg */ }
+  if(far || zs || !layers.route || isRO() || (NAV && NAV.pts)){ /* Route ausgeblendet; Beobachter sehen keine Routen; während der Navigation (auch ausgeblendet) nur deren Weg */ }
   else mapDays().forEach(function(cur){ // Gesamtansicht: Wege aller Tage in ihrer Tagesfarbe
     var DD = dayByKey(cur), HT = DD && hRim(DD), HS = DD && hRimS(DD), pts = routePts(cur), col = dayColor(cur);
     if(!pts.length) return;
@@ -14243,7 +14316,7 @@ function drawOverlay(){
   });
   rtSet();
   // Hotels der Reise (das Hotel des Tages kräftig)
-  if(!zs) T().hotels.filter(hasLoc).forEach(function(h){
+  if(!zs && !far) T().hotels.filter(hasLoc).forEach(function(h){
     var on = ALL || (D && ((D.hotel && D.hotel.id===h.id) || (D.hotelS && D.hotelS.id===h.id)));
     mkPt(h, mkiHotel(on ? 1 : .6), sel===h.id ? 20 : 4);
     if(zoomed || sel===h.id) mkLbl(h, h.n, 18, sel===h.id, sel===h.id ? 10 : 2);
@@ -14251,7 +14324,7 @@ function drawOverlay(){
   s += viaSvg;
   // Stopps
   var n = 0, ancIds = {}, slabels = "";
-  if(!zs) mapDays().forEach(function(dk){ var n = 0, col = dayColor(dk), yl = yel(dk); ord(dk).forEach(function(id){
+  if(!zs && !far) mapDays().forEach(function(dk){ var n = 0, col = dayColor(dk), yl = yel(dk); ord(dk).forEach(function(id){
     var p = P(id); if(p && p.k==="hotel") return; n++;
     if(!hasLoc(p) || mapHid(id)) return;
     var q = pt(p); MK.push({x0:q[0]-15, y0:q[1]-15, x1:q[0]+15, y1:q[1]+15});
@@ -14263,7 +14336,7 @@ function drawOverlay(){
   }); });
   // Fotos aller anderen Punkte (andere Tage, ausgeblendete erledigte Stopps): kleine Foto-Marker, damit Erinnerungen immer auf der Karte sind
   PHMK = [];
-  if(visOn() && !zs) (function(){
+  if(visOn() && !zs && !far) (function(){
     var allP = allPOn() || ALL, mds = mapDays();
     var shown = {}, ps = T().photos || {};
     mapDays().forEach(function(dk){ ord(dk).forEach(function(id){ if(!mapHid(id) && !(P(id) && P(id).k==="hotel")) shown[id] = 1; }); });
@@ -14278,6 +14351,7 @@ function drawOverlay(){
       PHMK.push(pid); MK.push({x0:qq[0]-r2, y0:qq[1]-r2, x1:qq[0]+r2, y1:qq[1]+r2});
     });
   })();
+  if(far) farDraw(MK);
   mkSet();
   s += drawLocs(); ghostBtn();
   s += flushLabels(MK);
@@ -15129,6 +15203,7 @@ function tap(x, y){
   }
   var lhit = LOCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; })[0];
   if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
+  if(TCMK.length && farTap(x, y)) return;
   var vhit = !isRO() && VIAMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 16; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
   if(vhit){ openViaPop(vhit.li, vhit.vi); return; }
   // Ein- und Ausstieg einer ÖPNV-Etappe: Stationskarte mit „Navigieren“
@@ -15137,11 +15212,11 @@ function tap(x, y){
   var zsm = zsOn();
   if(zsm){ var zh = ZSMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
     if(zh){ var zit = zsItems(zsm)[zh.i]; if(zit){ zsShow(zsm, zit); return; } } }
-  var best = null, bd = 24, D = zsm ? null : dayByKey(cur);
+  var best = null, bd = 24, fz = farOn(), D = zsm || fz ? null : dayByKey(cur);
   function test(id, p, rad){ if(!hasLoc(p)) return; var q = pt(p), d = Math.hypot(q[0]-x, q[1]-y); if(d < Math.max(rad, bd) && (!best || d < bd)){ best = id; bd = d; } }
   if(D) mapDays().forEach(function(dk){ ord(dk).forEach(function(id){ test(id, P(id), 20); }); });
-  if(!zsm) T().hotels.forEach(function(h){ test(h.id, h, 18); });
-  if(!best && wishOn() && !isRO() && !zsm) mapWishes().forEach(function(w){ test(w.id, w, 16); });
+  if(!zsm && !fz) T().hotels.forEach(function(h){ test(h.id, h, 18); });
+  if(!best && wishOn() && !isRO() && !zsm && !fz) mapWishes().forEach(function(w){ test(w.id, w, 16); });
   if(!best) PHMK.forEach(function(pid){ test(pid, P(pid), 14); });
   if(!best && layers.sub && !trRO()){ var sb = -1, sd = 16; TRANSIT.stations.forEach(function(st, si){ if(!stationOn(st)) return; var q = toS(st[1], st[2]), d = Math.hypot(q[0]-x, q[1]-y); if(d < sd){ sd = d; sb = si; } }); if(sb > -1){ select("sub:"+sb); return; } }
   if(!best && !trRO()){ var dh = dstAt(x, y); if(dh){ RTST = dh; select("rtst"); return; } }
