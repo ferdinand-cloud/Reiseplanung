@@ -536,7 +536,7 @@ function phMetaHTML(ph){
   if(soc && pvCm){
     var others = L.filter(function(c){ return c.by!==acct.user.uid; });
     var who = mine ? (others.length ? "dir und "+(others.length===1 ? phWho(others[0]) : others.length+" anderen") : "dir") : others.length===1 ? phWho(others[0]) : others.length ? others.length+" Personen" : "";
-    h += "<div class=\"pv-panel\"><div class=\"pv-ph\"><b>Kommentare"+(C.length ? " · "+C.length : "")+"</b><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button></div>"+
+    h += "<div class=\"pv-panel kbdock\"><div class=\"pv-ph\"><b>Kommentare"+(C.length ? " · "+C.length : "")+"</b><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button></div>"+
          (who ? "<p class=\"pv-who\">Gefällt "+esc(who)+"</p>" : "")+
          "<div id=\"pvCm\" class=\"cmlist\">"+(C.length ? cmListHTML("ph:"+ph) : "<p class=\"note\">Noch keine Kommentare zu diesem Foto.</p>")+"</div>"+
          "<form class=\"gnew\" id=\"phcForm\"><input type=\"text\" id=\"phcIn\" maxlength=\"1000\" placeholder=\"Kommentieren · @ erwähnt\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Senden</button></form></div>";

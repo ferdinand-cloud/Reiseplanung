@@ -765,6 +765,10 @@ function ensureVis(el){
     document.querySelectorAll(".sh-card.sh-kb").forEach(function(c){
       if(kb && c.contains(ae)) c.style.setProperty("--shkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px");
       else if(!(kbh > 120)){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu erst, wenn die Tastatur wirklich weg ist
+    // Eingabebereiche, die unten an einer Vollbild-Ebene kleben (.kbdock, z. B. Kommentare in der Foto-Ansicht): Unterkante an die Tastatur
+    var dk = ae && isTypeField(ae) && ae.closest && ae.closest(".kbdock");
+    if(kb && dk){ body.classList.add("kb-dock"); de.style.setProperty("--dkkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px"); }
+    else if((!dk && !(kbh > 120)) || (ae && isTypeField(ae) && !dk)){ body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // erst, wenn die Tastatur wirklich zu ist
     body.classList.toggle("kb-sheet", kb && !!(ae && ae.closest && ae.closest(".sheet")));
     if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
   }
@@ -788,7 +792,11 @@ function ensureVis(el){
     return pmax;
   }
   // Pop-up beim Antippen eines Felds an seiner jetzigen Stelle festhalten, damit es beim Öffnen der Tastatur nicht springt
-  function kbPin(el){ var ov = el.closest && el.closest(".pop,.acctpop,.supop"); if(!ov || ov.classList.contains("kbpin")) return;
+  function kbPin(el){
+    // angedockter Eingabebereich außerhalb der Pop-ups: schon beim Antippen über die (vorhergesagte) Tastatur, damit iOS nichts verschieben muss
+    if(el.closest && el.closest(".kbdock")){ if(!body.classList.contains("kb-dock")){ body.classList.add("kb-dock");
+      de.style.setProperty("--dkkb", (KBPRED && !body.classList.contains("kb") ? Math.max(0, window.innerHeight - kbPredH()) : 0)+"px"); } return; }
+    var ov = el.closest && el.closest(".pop,.acctpop,.supop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
     var shc = ov.classList.contains("sh-on") && el.closest(".sh-card"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
@@ -816,7 +824,7 @@ function ensureVis(el){
   // auch Textfelder in Pop-ups: deren Lage regelt kbPin/kbPlace (Karte knapp über der Tastatur), iOS muss nichts verschieben.
   // Nur Texteingaben – Auswahl- und Datumsfelder öffnen ihren iOS-Wähler nur beim echten Antippen.
   function textish(el){ return el.tagName==="TEXTAREA" || (el.tagName==="INPUT" && !/^(date|time|datetime-local|month|week|color|range|file|checkbox|radio|button|submit|hidden)$/.test(el.type)); }
-  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop")))); }
+  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop, .kbdock")))); }
   document.addEventListener("touchstart", function(e){ var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, {passive:true, capture:true});
   document.addEventListener("touchmove", function(e){ var t = e.touches[0]; if(Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true; }, {passive:true, capture:true});
   document.addEventListener("touchend", function(e){ var el = e.target;

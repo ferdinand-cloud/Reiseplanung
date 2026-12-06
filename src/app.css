@@ -932,6 +932,10 @@ body.pvfull.rc-on #rc{visibility:hidden}
 .pv-panel .pv-who{margin:0;font-size:13px;color:var(--muted)}
 .pv-panel .cmlist{overflow-y:auto;min-height:0;flex:1}
 .pv-panel .gnew{margin:0}
+/* Tastatur offen: angedockte Eingabebereiche (.kbdock) sitzen direkt über der Tastatur und bleiben unter dem Kopf (×) */
+.kbdock{transition:bottom .25s cubic-bezier(.2,.8,.2,1),padding-bottom .25s}
+body.kb-dock .kbdock{bottom:var(--dkkb,0px);padding-bottom:12px}
+body.kb-dock .pv-panel{max-height:calc(100% - var(--dkkb,0px) - env(safe-area-inset-top,0px) - 64px)}
 .pv-track.zoomed{overflow-x:hidden;touch-action:none}
 .pv-track.zoomed .pv-slide{touch-action:none}
 .pv-arr{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font:600 22px/1 var(--f-body);display:grid;place-items:center;padding:0 0 2px;cursor:pointer}
