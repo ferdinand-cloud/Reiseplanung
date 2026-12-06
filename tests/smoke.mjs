@@ -1431,9 +1431,9 @@ await test("Profil: Kacheln mit ⋯-Menü, Titelbild wählen, Neue Reise als Kac
   await click("#shPop [data-act=shclose]");
   await click("#tripPop [data-act=tcancel]"); await page.waitForTimeout(200);
   ok(!(await visible("#tripPop")) && await visible("#profView"), "Abbrechen führt nicht zurück zum Profil");
-  for(const how of ["#tripPop [data-act=tripclose]", "backdrop"]){
+  for(const how of ["#tripPop [data-act=tcancel]", "backdrop"]){
     await page.locator("#profView [data-act=pfmore][data-trip=t_mal]").click(); await click("#jpMenu [data-act=pfedit]"); await page.waitForTimeout(200);
-    if(how==="backdrop"){ await page.mouse.click(5, 5); await page.waitForTimeout(150); ok(await visible("#tripPop #tForm"), "Tipp daneben verwirft das Formular"); await click("#tripPop [data-act=tripclose]"); } else await click(how);
+    if(how==="backdrop"){ await page.mouse.click(5, 5); await page.waitForTimeout(150); ok(await visible("#tripPop #tForm"), "Tipp daneben verwirft das Formular"); await click("#tripPop [data-act=tcancel]"); } else await click(how);
     await page.waitForTimeout(200);
     ok(!(await visible("#tripPop")) && await visible("#profView") && await rp(`profTab`)==="mine", how+": nicht zurück zum Profil");
   }
@@ -3142,9 +3142,9 @@ await test("Reiseformular: Neue Reise nur Name + Zeitraum oder „Weiß ich noch
   o = await ord();
   const jz = o.findIndex(x => x.startsWith("reiseziel")), jt = o.findIndex(x => x.startsWith("zeitraum")), jN = o.findIndex(x => x==="name"), ju = o.findIndex(x => x.startsWith("unterk"));
   ok(jN > -1 && jN < jz && jz < jt && jt < ju, "Reihenfolge Bearbeiten falsch: "+o.join(" | "));
-  const pos = await rp(`(function(){ var f = document.querySelector("#tForm .tf-foot"), sh = document.querySelector("[data-act=shopen]"), dl = document.querySelector("[data-act=deltrip]");
-    return {sh: !sh || !!(sh.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING), dl: !dl || !!(f.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING)}; })()`);
-  ok(pos.sh && pos.dl, "Fußleiste nicht zwischen Teilen und Löschen: "+JSON.stringify(pos));
+  const pos = await rp(`(function(){ var f = document.querySelector("#tForm .sh-head"), dl = document.querySelector("[data-act=deltrip]");
+    return {head: !!f && f===document.querySelector("#tForm").firstElementChild && !!f.querySelector("[type=submit]"), dl: !dl || !!(f.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING)}; })()`);
+  ok(pos.head && pos.dl, "Kopf mit Sichern nicht oben bzw. Löschen nicht unten: "+JSON.stringify(pos));
   await rp(`tdraft = null; renderSheet(); true`);
 });
 
@@ -4882,7 +4882,7 @@ await test("Reise bearbeiten: „Reise löschen“ ganz unten, volle Breite, ged
   await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me"], roles:{u_me:"owner"}}; tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
   ok(await page.locator("#tripPop [data-act=deltrip]").count()===1, "Reise löschen fehlt");
   ok(await rp(`(function(){ var b = document.querySelector("#tripPop [data-act=deltrip]"), all = document.querySelectorAll("#tripPop button, #tripPop input, #tripPop select"), last = all[all.length-1]; return last===b || b.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_PRECEDING; })()`), "Reise löschen steht nicht ganz unten");
-  ok(await rp(`(function(){ var b = document.querySelector("#tripPop [data-act=deltrip]").getBoundingClientRect(), f = document.querySelector("#tripPop .tf-foot").getBoundingClientRect(); return b.width >= f.width - 50; })()`), "Reise löschen nicht über die volle Breite");
+  ok(await rp(`(function(){ var b = document.querySelector("#tripPop [data-act=deltrip]").getBoundingClientRect(), f = document.querySelector("#tripPop #tForm").getBoundingClientRect(); return b.width >= f.width - 50; })()`), "Reise löschen nicht über die volle Breite");
   ok(await page.locator("#tripPop [data-act=deltrip]").evaluate(e => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number); return m.length===4 && m[3] < 0.5; }), "Reise löschen knallrot statt gedämpft");
   await page.locator("#tripPop [data-act=deltrip]").scrollIntoViewIfNeeded(); await shot("reise-loeschen-unten");
 });
@@ -4923,7 +4923,7 @@ await test("Neue Reise: Von/Bis bei Ort und Hotel über den Kalender, Eingaben b
 await test("Ziele: „Reise planen“ schließen (× oder Abbrechen) führt zurück zum Ziel", async () => {
   await seed(); // mit bestehender Reise: Abbrechen darf nicht deren Bearbeiten zeigen
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
-  for(const how of ["#tripPop [data-act=tripclose]", "#tripPop [data-act=tcancel]"]){
+  for(const how of ["#tripPop [data-act=tcancel]"]){
     await click("#zPop [data-act=zplan]"); await page.waitForTimeout(200);
     ok(await visible("#tripPop #tForm"), "Reiseformular nicht offen");
     await click(how); await page.waitForTimeout(250);
@@ -6016,17 +6016,17 @@ await test("Tastatur im Pop-up: Feld weiter unten (Neue Reise) wird über Tastat
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
   await page.waitForTimeout(900); await kbSettle();
   // wie im Screenshot: Feld liegt genau hinter der festen Fußleiste („Abbrechen · Reise anlegen“), aber noch innerhalb der Karte
-  const id = await page.evaluate(() => { const f = document.querySelector("#tripPop input[type=search]"), c = document.querySelector("#tripPop .ag-card"), ft = document.querySelector("#tripPop .tf-foot"); if(!f || !c || !ft) return "";
-    c.scrollTop += f.getBoundingClientRect().top - (ft.getBoundingClientRect().top + 6);
+  const id = await page.evaluate(() => { const f = document.querySelector("#tripPop input[type=search]"), c = document.querySelector("#tripPop .ag-card"), ft = document.querySelector("#tripPop .sh-head"); if(!f || !c || !ft) return "";
+    c.scrollTop += f.getBoundingClientRect().top - (c.getBoundingClientRect().bottom - 30);
     f.id = f.id || "kbLow"; f.focus({preventScroll:true}); return document.activeElement===f ? f.id : ""; });
   ok(id, "kein Textfeld in „Neue Reise“");
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
   await page.waitForTimeout(1100); await kbSettle();
   const r = await page.evaluate(([id, vh]) => { const f = document.getElementById(id), b = f.getBoundingClientRect(), x = b.left + Math.min(b.width/2, 40), y = b.top + b.height/2, hit = document.elementFromPoint(x, y);
-    const foot = document.querySelector("#tripPop .tf-foot"), fr = foot ? foot.getBoundingClientRect() : null;
-    return {top:b.top, bot:b.bottom, hit:!!hit && (hit===f || f.contains(hit) || hit.contains(f)), hitDesc:hit ? (hit.className || hit.tagName) : "", footTop:fr ? fr.top : null, vh}; }, [id, VH]);
+    const hd = document.querySelector("#tripPop .sh-head"), hr = hd ? hd.getBoundingClientRect() : null;
+    return {top:b.top, bot:b.bottom, hit:!!hit && (hit===f || f.contains(hit) || hit.contains(f)), hitDesc:hit ? (hit.className || hit.tagName) : "", headBot:hr ? hr.bottom : null, vh}; }, [id, VH]);
   ok(r.bot <= VH && r.top >= 0, "Feld nicht über der Tastatur: "+JSON.stringify(r));
-  ok(r.footTop===null || r.bot <= r.footTop + 1, "Feld hinter der Fußleiste: "+JSON.stringify(r));
+  ok(r.headBot===null || r.top >= r.headBot - 1, "Feld hinter dem Kopf: "+JSON.stringify(r));
   ok(r.hit, "Feld verdeckt (getroffen: "+r.hitDesc+") "+JSON.stringify(r));
   await shot("tastatur-neue-reise");
   await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
@@ -7279,18 +7279,17 @@ await test("Detail-Pop-up passt mit vielen Fotos ins Fenster, × erreichbar (sch
   }
 });
 
-await test("Reise bearbeiten: Fußleiste Abbrechen/Speichern ohne deckenden Hintergrund (Glas wie das Pop-up)", async () => {
+await test("Reise bearbeiten: öffnet als Bereich von unten (Griff, × links, Titel mittig, Sichern rechts)", async () => {
   await seed();
-  await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me"], roles:{u_me:"owner"}}; tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(300);
-  ok(await visible("#tripPop .tf-foot"), "Fußleiste fehlt");
-  const st = await page.evaluate(() => { const f = document.querySelector("#tripPop .tf-foot"), cs = getComputedStyle(f), b = getComputedStyle(f, "::before");
-    return {bg:cs.backgroundColor, img:cs.backgroundImage, bt:cs.borderTopWidth, pos:cs.position, bf:b.backdropFilter || b.webkitBackdropFilter, mask:b.maskImage || b.webkitMaskImage}; });
-  ok(/rgba\(0, 0, 0, 0\)|transparent/.test(st.bg) && st.img==="none", "Fußleiste hat deckenden Hintergrund: "+JSON.stringify(st));
-  ok(st.bt==="0px" && st.pos==="sticky", "Trennlinie/Sticky falsch: "+JSON.stringify(st));
-  ok(/blur/.test(st.bf) && /gradient/.test(st.mask), "Keine Unschärfe mit weichem Übergang: "+JSON.stringify(st));
-  // Knöpfe bleiben bedienbar (Unschärfe-Schicht liegt dahinter)
-  const hit = await page.evaluate(() => { const b = document.querySelector("#tripPop .tf-foot [data-act=tcancel]"), r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); return e===b || [e && e.className, e && e.id, r.top, innerHeight]; });
-  ok(hit===true, "Abbrechen ist verdeckt: "+JSON.stringify(hit));
+  await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me"], roles:{u_me:"owner"}}; tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(500);
+  ok(await visible("#tripPop .sh-head") && await page.locator("#tripPop .ag-x").count()===0, "Kopf fehlt oder doppeltes ×");
+  const st = await page.evaluate(() => { const c = document.querySelector("#tripPop .ag-card").getBoundingClientRect(), x = document.querySelector("#tripPop .sh-head [data-act=tcancel]").getBoundingClientRect(), g = document.querySelector("#tripPop .sh-head [type=submit]").getBoundingClientRect(), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
+    return {bot:Math.round(innerHeight - c.bottom), w:Math.round(c.width), W:innerWidth, xl:x.left < c.left + c.width/3, gr:g.right > c.right - c.width/3, pos:h.position, foot:document.querySelectorAll("#tripPop .tf-foot").length}; });
+  ok(st.bot <= 1 && st.w===st.W, "Nicht unten über die volle Breite: "+JSON.stringify(st));
+  ok(st.xl && st.gr && st.pos==="sticky" && st.foot===0, "× links / Sichern rechts / fester Kopf falsch: "+JSON.stringify(st));
+  await shot("reise-bearbeiten-sheet");
+  const hit = await page.evaluate(() => { const b = document.querySelector("#tripPop .sh-head [data-act=tcancel]"), r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); return e===b || b.contains(e) || [e && e.className, e && e.id, r.top, innerHeight]; });
+  ok(hit===true, "× ist verdeckt: "+JSON.stringify(hit));
   await click("#tripPop [data-act=tcancel]"); await page.waitForTimeout(200);
   ok(!(await visible("#tripPop #tForm")), "Abbrechen schließt das Formular nicht");
 });

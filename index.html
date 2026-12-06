@@ -650,8 +650,8 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .pl-head{display:flex;align-items:flex-start;gap:8px;margin:0 -16px 12px;padding:8px 16px 10px;position:sticky;top:-8px;z-index:4;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)}
 .addmenu.pl-addm{width:min(330px,calc(100vw - 20px));max-height:min(420px,70vh);overflow:auto}.pl-addpop .geo input{width:100%;box-sizing:border-box;margin:4px 0 6px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink);font:500 16px/1.2 var(--f-body)}
 .profview.plview{top:calc(env(safe-area-inset-top,0px) + 262px);padding-top:10px;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18)}
-.plview .pl-head{top:-10px;border-radius:24px 24px 0 0}
-@media (min-width: 900px), (orientation:landscape) and (max-height:500px){ .profview.plview{top:0;right:auto;width:min(460px,46vw);border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 76px);box-shadow:6px 0 24px rgba(0,0,0,.18)} .plview .pl-head{top:-8px;border-radius:0} }
+.plview .sh-head{top:-10px;margin:-10px -16px 12px;padding-top:18px;border-radius:24px 24px 0 0}
+@media (min-width: 900px), (orientation:landscape) and (max-height:500px){ .profview.plview{top:0;right:auto;width:min(460px,46vw);border-radius:0;padding-top:calc(env(safe-area-inset-top,0px) + 76px);box-shadow:6px 0 24px rgba(0,0,0,.18)} .plview .sh-head{top:-8px;margin-top:-8px;border-radius:0} .plview .sh-grip{display:none} }
 .pl-ht{flex:1;min-width:0}.pl-ht h2{margin:0;font:700 24px/1.15 var(--f-display);overflow-wrap:anywhere}.pl-ht p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
 .pl-ib{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:.5px solid var(--glass-bd,var(--line));background:var(--glass,var(--fill));color:var(--ink);display:grid;place-items:center;font-size:20px;line-height:1;cursor:pointer;padding:0}
 .pl-ib svg{width:19px;height:19px}
@@ -1006,6 +1006,18 @@ img.loading{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .trippop{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 14px)}
 .trippop .ag-card{width:min(560px,100%);max-height:calc(var(--vvh,100vh) - env(safe-area-inset-top) - 28px);padding-top:18px}
 .trippop .ag-card > .dh{padding-right:44px;cursor:default}
+.sh-head{position:sticky;top:-18px;z-index:5;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:-18px -18px 10px;padding:16px 14px 10px;background:color-mix(in srgb,var(--sheet) 88%,transparent);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%)}
+.sh-grip{position:absolute;top:6px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.sh-x{width:40px;height:40px;border-radius:50%;border:.5px solid var(--glass-bd,var(--line));background:var(--glass,var(--fill));color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}.sh-x svg{width:18px;height:18px}
+.sh-sp{width:40px}
+.sh-t{min-width:0;text-align:center}.sh-t h2{margin:0;font:700 17.5px/1.2 var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sh-t p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.sh-go{height:40px;padding:0 16px;border-radius:20px;border:0;background:var(--ink);color:var(--sheet);font:700 15px/1 var(--f-body);cursor:pointer}
+.sh-card .nw-steps{margin:0 2px 14px}
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  .trippop.sh-on{place-items:end stretch;padding:calc(env(safe-area-inset-top) + 40px) 0 0}
+  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;max-height:calc(var(--vvh,100vh) - env(safe-area-inset-top) - 40px);border-radius:28px 28px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));animation:shup .32s cubic-bezier(.2,.8,.2,1)}
+} }
+@keyframes shup{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 .acctpop{inset:0}
 .acctpop.agtop{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 14px)}
 .acctpop .ag-card{max-height:calc(var(--vvh,100vh) - 40px)}
@@ -17581,9 +17593,8 @@ function plRender(){
   var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(PL.v==="set" ? plSetHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el);
 }
 function plHead(t, title, sub, gear){
-  return "<div class=\"pl-head\"><div class=\"pl-ht\"><h2>"+esc(title)+"</h2><p>"+esc(sub)+"</p></div>"+
-    (gear ? "<button type=\"button\" class=\"pl-ib\" data-act=\"plset\" aria-label=\"Einstellungen\" title=\"Einstellungen\">"+PLGEAR+"</button>" : "")+
-    "<button type=\"button\" class=\"pl-ib\" data-act=\"plclose\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
+  var back = PL.v==="set" && PL.from==="plan";
+  return shHead(shBtn("plclose", back), esc(title), esc(sub), gear ? "<button type=\"button\" class=\"sh-x\" data-act=\"plset\" aria-label=\"Einstellungen\" title=\"Einstellungen\">"+PLGEAR+"</button>" : "");
 }
 /* Nächte eines Bereichs nach Unterkunft gruppieren: gebuchte Abschnitte und Lücken */
 function plStaySegs(from, to){
@@ -19413,6 +19424,14 @@ function geoPick(path, i){
   renderSheet();
   if(map) map.easeTo({center:[r.lo, r.la], zoom: pp[0]==="orte" ? 11 : 15, duration: reduceMotion?0:600});
 }
+/* Kopf eines Bereichs, der sich von unten öffnet (wie Polarsteps): Griff, × links, Titel mittig, Aktion rechts */
+var SHX = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 5l10 10M15 5L5 15\"/></svg>";
+var SHBACK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.5 4.5 7 10l5.5 5.5\"/></svg>";
+function shHead(left, title, sub, right){
+  return "<div class=\"sh-head\"><i class=\"sh-grip\" aria-hidden=\"true\"></i>"+left+"<div class=\"sh-t\"><h2>"+title+"</h2>"+(sub ? "<p>"+sub+"</p>" : "")+"</div>"+(right || "<span class=\"sh-sp\"></span>")+"</div>";
+}
+function shBtn(act, back){ return "<button type=\"button\" class=\"sh-x\" data-act=\""+act+"\" aria-label=\""+(back ? "Zurück" : "Schließen")+"\">"+(back ? SHBACK : SHX)+"</button>"; }
+function shGo(lbl){ return "<button type=\"submit\" class=\"sh-go\">"+lbl+"</button>"; }
 function renderTrip(){
   var t = T();
   if(!tdraft){
@@ -19445,7 +19464,7 @@ function renderTrip(){
   }
   var d = tdraft; ortInit(d);
   if(d.ok===undefined){ d.ok = d.mode==="new" ? "orte.0" : ""; d.hotels.forEach(function(x,i){ if(!d.ok && !x.tbd && (!(x.n||"").trim() || !(x.loc||"").trim())) d.ok = "hotels."+i; }); }
-  var h2 = "<form class=\"tf\" id=\"tForm\" novalidate><div class=\"tf-head\"><h2>"+(d.mode==="new"?"Neue Reise":"Reise bearbeiten")+"</h2></div>";
+  var h2 = "<form class=\"tf\" id=\"tForm\" novalidate>"+shHead(shBtn("tcancel"), d.mode==="new" ? "Neue Reise" : "Reise bearbeiten", "", shGo(d.mode==="new" ? "Anlegen" : "Sichern"));
   // Option: Reise ohne Termin, nur Name und mindestens ein Ort
   h2 += "<div class=\"tf-grp tf-optg\"><button type=\"button\" class=\"tf-row tf-opt\" data-act=\"topt\" role=\"switch\" aria-checked=\""+!!d.opt+"\"><span class=\"tf-t\"><b>Option</b><small>"+(d.opt ? (d.mode==="edit" && T() && Object.keys(T().order||{}).some(function(k){ return (T().order[k]||[]).length; }) ? "Ohne Termin – geplante Tage wandern beim Speichern zurück in die Wunschliste" : "Ohne Termin – nur Name und Reiseziel nötig") : "Noch nicht fest? Ohne Termin anlegen")+"</small></span><span class=\"sw2\" aria-hidden=\"true\"></span></button></div>";
   // Reihenfolge (Ferdinand 06.12.): Name → Reiseziele (mehrere) → Zeitraum → Flüge → Unterkunft (optional); Name leer = vom ersten Ziel übernommen – in „Neue Reise“ und „Reise bearbeiten“ gleich
@@ -19492,23 +19511,23 @@ function renderTrip(){
     return out;
   }
   if(d.mode==="new" && d.step===2){ // Neue Reise, Schritt 2 (alles optional): Reiseziele mit Nächten, Mitreisende, gemerkte Orte übernehmen
-    var h4 = "<form class=\"tf tf-new\" id=\"tForm\" novalidate><div class=\"nw-steps\" aria-label=\"Schritt 2 von 2\"><i class=\"on\"></i><i class=\"on\"></i></div>";
+    var h4 = "<form class=\"tf tf-new\" id=\"tForm\" novalidate>"+shHead(shBtn("tback", true), "Neue Reise", "Schritt 2 von 2", shGo("Anlegen"))+"<div class=\"nw-steps\" aria-label=\"Schritt 2 von 2\"><i class=\"on\"></i><i class=\"on\"></i></div>";
     h4 += "<p class=\"tf-ctx\"><b>"+esc(d.name)+"</b><span>"+esc(d.opt ? "Option ohne Termin" : rangeLabel(d.start, d.end)+" · "+tfNights(d))+"</span></p>";
     h4 += items("orte", "Reiseziele"+(ortChainOn(d) ? "" : "<small>optional</small>"), "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
     h4 += nwInvHTML(d) + nwZHTML(d);
     if(d.err) h4 += "<p class=\"err\" role=\"alert\">"+esc(d.err)+"</p>";
-    h4 += "<div class=\"tf-foot\"><button class=\"btn g\" type=\"button\" data-act=\"tback\">Zurück</button><button class=\"btn\" type=\"submit\">Reise anlegen</button></div></form>";
+    h4 += "</form>";
     return h4;
   }
   if(d.mode==="new" && d.step){ // Neue Reise, Schritt 1: nur Name und Zeitraum (oder „Weiß ich noch nicht“)
-    var rg = !d.opt && d.start && d.end, h3 = "<form class=\"tf tf-new\" id=\"tForm\" novalidate><div class=\"nw-steps\" aria-label=\"Schritt 1 von 2\"><i class=\"on\"></i><i></i></div><div class=\"tf-head\"><h2>Neue Reise</h2></div>";
+    var rg = !d.opt && d.start && d.end, h3 = "<form class=\"tf tf-new\" id=\"tForm\" novalidate>"+shHead(shBtn("tcancel"), "Neue Reise", "Schritt 1 von 2", shGo("Weiter"))+"<div class=\"nw-steps\" aria-label=\"Schritt 1 von 2\"><i class=\"on\"></i><i></i></div>";
     h3 += "<label class=\"nw-name\"><span>Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\" maxlength=\"60\" placeholder=\"Wie heißt die Reise?\" autocomplete=\"off\" enterkeyhint=\"done\"></label>";
     h3 += "<div class=\"nw-seg\" role=\"radiogroup\" aria-label=\"Termin\"><button type=\"button\" role=\"radio\" data-act=\"tunk\" data-v=\"0\" aria-checked=\""+!d.opt+"\">Termin steht</button><button type=\"button\" role=\"radio\" data-act=\"tunk\" data-v=\"1\" aria-checked=\""+!!d.opt+"\">Weiß ich noch nicht</button></div>";
     if(d.opt) h3 += "<div class=\"nw-opt\">"+ic("cal", "ii")+"<p><b>Als Option anlegen</b><small>Sammle schon Orte. Den Termin trägst du später ein.</small></p></div>";
     else h3 += "<button type=\"button\" class=\"nw-rng"+(rg ? " on" : "")+"\" data-act=\"rngopen\" data-f=\"start\" aria-haspopup=\"dialog\"><span class=\"nw-d\"><small>Anreise</small><b>"+esc(d.start ? tfPillTxt("d", d.start) : "Datum")+"</b></span><span class=\"nw-ar\" aria-hidden=\"true\">→</span><span class=\"nw-d\"><small>Abreise</small><b>"+esc(d.end ? tfPillTxt("d", d.end) : "Datum")+"</b></span></button>"+
       "<p class=\"nw-n\" id=\"tfNights\">"+esc(rg ? tfNights(d) : "Zeitraum im Kalender wählen")+"</p>";
     if(d.err) h3 += "<p class=\"err\" role=\"alert\">"+esc(d.err)+"</p>";
-    h3 += "<div class=\"tf-foot\"><button class=\"btn g\" type=\"button\" data-act=\"tcancel\">Abbrechen</button><button class=\"btn\" type=\"submit\">Weiter</button></div></form>";
+    h3 += "</form>";
     return h3;
   }
   h2 += nameBlk;
@@ -19518,7 +19537,7 @@ function renderTrip(){
   if(!d.opt) h2 += d.mode==="edit" ? tfStayRow() : items("hotels", "Unterkunft<small>optional</small>", "Unterkunft hinzufügen", "Hotel oder Adresse suchen …", "H");
   if(d.mode==="edit") h2 += "<div class=\"tf-lbl\">Teilen</div><div class=\"tf-grp\"><button type=\"button\" class=\"tf-row tf-sum\" data-act=\"shopen\"><span class=\"tf-ic\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/></svg>"+"</span><span class=\"tf-t\"><b>Mitreisende &amp; Beobachter</b><small>"+shSummary()+"</small></span><em class=\"chev\">›</em></button></div>";
   if(d.err) h2 += "<p class=\"err\" role=\"alert\">"+esc(d.err)+"</p>";
-  h2 += "<div class=\"tf-foot\"><button class=\"btn g\" type=\"button\" data-act=\"tcancel\">Abbrechen</button><button class=\"btn\" type=\"submit\">"+(d.mode==="new"?"Reise anlegen":"Speichern")+"</button></div></form>";
+  h2 += "</form>";
   // Löschen immer ganz unten, über die volle Breite
   h2 += (d.mode==="edit" && canDelTrip(S.cur) ? "<div class=\"row tf-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>" : "");
   return h2;
@@ -19629,7 +19648,8 @@ function renderSheet(){
   // Reise-Ansicht als eigenes Fenster
   if(tab==="trip" && !pick){
     var wasOpen = !tp.hidden;
-    tp.innerHTML = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\"><button type=\"button\" class=\"ag-x\" data-act=\"tripclose\" aria-label=\"Schließen\">×</button>"+renderTrip()+"</div>";
+    tp.innerHTML = "<div class=\"ag-card"+(tdraft ? " sh-card" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\">"+(tdraft ? "" : "<button type=\"button\" class=\"ag-x\" data-act=\"tripclose\" aria-label=\"Schließen\">×</button>")+renderTrip()+"</div>";
+    tp.classList.toggle("sh-on", !!tdraft);
     tp.hidden = false; document.body.classList.add("glass");
     card = tp.querySelector(".ag-card"); if(wasOpen) card.scrollTop = tst;
     fillPhotos(tp);
