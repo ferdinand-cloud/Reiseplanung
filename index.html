@@ -620,6 +620,12 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .zf-d{font-weight:500;color:var(--muted);margin-left:4px}
 .dp-z{display:flex;align-items:center;gap:5px;margin:10px 4px 2px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
 .tf-gap{margin:-4px 6px 10px;color:#B7791F}
+.tf-steps{margin:2px 0 0;color:var(--muted);font-size:13px;font-weight:600}
+.tf-ctx{margin:14px 4px 0;display:flex;flex-direction:column;gap:2px}
+.tf-ctx b{font-size:17px}
+.tf-ctx span{color:var(--muted);font-size:13.5px}
+.tf-later{margin:10px 6px 0;color:var(--muted)}
+.tf-unk{color:var(--muted);font-weight:600}
 /* Nächte je Ziel: Griff links, −/+ rechts, Fortschritt im Titel */
 .tf-zh{display:flex;align-items:center}
 .tf-zh > .tf-sum{flex:1;min-width:0;padding-left:2px}
@@ -7673,7 +7679,7 @@ function tfPillSync(t){
 function zPlanTrip(zid){
   var z = Z(zid); if(!z) return; closeProfile();
   var o = (z.orte||[]).filter(hasLoc).map(function(x){ return {n:x.n || z.name, loc:locStr(x), from:"", to:""}; });
-  tdraft = {mode:"new", name:z.name, start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:o.length ? o : [{n:"", loc:"", from:"", to:""}], err:"", back:zid};
+  tdraft = {mode:"new", name:z.name, start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:o.length ? o : [{n:"", loc:"", from:"", to:""}], err:"", back:zid, step:1};
   closeMenus(); closeSettings(); tab = "trip"; renderSheet(); if(!desktop.matches) setSheet("mid");
   /* kein Fokus aufs Datumsfeld: iOS öffnet sonst sofort den Datumswähler */
 }
@@ -18890,6 +18896,13 @@ function ortMoveApply(t, mp){
   if(cur in mp.M) cur = mp.M[cur];
 }
 function tfSubmit(){
+  if(tdraft && tdraft.mode==="new" && tdraft.step===1){ var d1 = tdraft; // Schritt 1 prüfen, dann zu den Reisezielen
+    if(!(d1.name||"").trim()) d1.err = "Bitte gib der Reise einen Namen.";
+    else if(!d1.opt && (!parseD(d1.start) || !parseD(d1.end))) d1.err = "Bitte wähle An- und Abreise – oder „Weiß ich noch nicht“.";
+    else if(!d1.opt && d1.end < d1.start) d1.err = "Die Abreise liegt vor der Anreise.";
+    else if(!d1.opt && nCount(d1.start, d1.end) > 59) d1.err = "Eine Reise kann im Prototyp höchstens 60 Tage haben.";
+    else { d1.err = ""; d1.step = 2; d1.ok = d1.orte.length===1 && !(d1.orte[0].n||"").trim() ? "orte.0" : ""; d1.orte.forEach(function(o){ delete o.nn; }); }
+    renderSheet(); var sc = document.querySelector("#tripPop .ag-card"); if(sc && d1.step===2) sc.scrollTop = 0; return; }
   var d = tdraft, mp = d.mvOk ? d.mvP : ortMovePlan(d);
   if(mp && !d.mvOk && (mp.lost.length || mp.hs.length)){
     var tx = "Tagespläne wandern mit ihren Zielen.";
@@ -19101,6 +19114,22 @@ function renderTrip(){
     });
     out += "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tadd\" data-path=\""+kind+"\">+ "+addLbl+"</button></div>";
     return out;
+  }
+  if(d.mode==="new" && d.step){ // Neue Reise in Schritten (wie Polarsteps): 1 Name + Zeitraum, 2 Reiseziele (optional), danach weiter im Planer
+    var st = d.step, h3 = "<form class=\"tf\" id=\"tForm\" novalidate><div class=\"tf-head\"><h2>Neue Reise</h2><p class=\"tf-steps\">Schritt "+st+" von 2</p></div>";
+    if(st===1){
+      h3 += nameBlk + "<div class=\"tf-lbl\">Zeitraum<small id=\"tfNights\">"+esc(d.opt ? "" : tfNights(d))+"</small></div><div class=\"tf-grp\">";
+      h3 += d.opt ? "<div class=\"tf-row tf-span\"><span>Termin</span><b>noch offen<small>als Option anlegen, Daten später</small></b></div>" :
+        "<div class=\"tf-row tf-span\"><span>Anreise</span>"+pill("start", "d", "Datum", "Anreisedatum")+"</div><div class=\"tf-row tf-span\"><span>Abreise</span>"+pill("end", "d", "Datum", "Abreisedatum")+"</div>";
+      h3 += "<button type=\"button\" class=\"tf-row tf-add tf-unk\" data-act=\"tunk\" aria-pressed=\""+!!d.opt+"\">"+(d.opt ? "Doch mit Datum" : "Weiß ich noch nicht")+"</button></div>";
+    } else {
+      h3 += "<p class=\"tf-ctx\"><b>"+esc(d.name)+"</b><span>"+esc(d.opt ? "Option ohne Termin" : rangeLabel(d.start, d.end)+" · "+tfNights(d))+"</span></p>";
+      h3 += items("orte", "Reiseziele"+(ortChainOn(d) ? "" : "<small>"+(d.opt ? "mindestens eins" : "optional")+"</small>"), "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
+      h3 += "<p class=\"note tf-later\">Flüge und Unterkünfte trägst du danach im Planer ein.</p>";
+    }
+    if(d.err) h3 += "<p class=\"err\" role=\"alert\">"+esc(d.err)+"</p>";
+    h3 += "<div class=\"tf-foot\">"+(st===1 ? "<button class=\"btn g\" type=\"button\" data-act=\"tcancel\">Abbrechen</button><button class=\"btn\" type=\"submit\">Weiter</button>" : "<button class=\"btn g\" type=\"button\" data-act=\"tback\">Zurück</button><button class=\"btn\" type=\"submit\">Reise anlegen</button>")+"</div></form>";
+    return h3;
   }
   h2 += nameBlk;
   h2 += items("orte", d.orte.length > 1 ? "Reiseziele" : "Reiseziel", "Weiteres Reiseziel", "Stadt suchen, z. B. Lissabon …", ic("pin", "ii"));
@@ -19897,11 +19926,13 @@ document.addEventListener("click", function(e){
       var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;
     case "tripedit": closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); break;
-    case "tripnew": closeMenus(); closeSettings(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); var fn = document.querySelector("[data-geo='orte.0']") || document.querySelector("[data-f=name]"); if(fn) fn.focus(); break;
+    case "tripnew": closeMenus(); closeSettings(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); var fn = document.querySelector("[data-geo='orte.0']") || document.querySelector("[data-f=name]"); if(fn) fn.focus(); break;
     case "topt": if(tdraft){ tdraft.opt = !tdraft.opt; tdraft.err = ""; if(tdraft.opt && /^hotels/.test(tdraft.ok||"")) tdraft.ok = ""; renderSheet(); } break;
     case "tcancel": if(noTrip() || (tdraft && (tdraft.mode==="new" || tdraft.back))){ closeTrip(); break; } tdraft = null; if(!desktop.matches) setSheet("mid"); renderSheet(); break;
     case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } if(t.getAttribute("data-path")==="orte"){ ortAdd(); break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
     case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; if(t.getAttribute("data-path")==="orte"){ if(tdraft.orte.length < 2) tdraft.orte.forEach(function(o){ if(o.nn!=null){ delete o.nn; o.from = ""; o.to = ""; } }); else ortChain(tdraft); } renderSheet(); break;
+    case "tunk": tdraft.opt = !tdraft.opt; tdraft.err = ""; renderSheet(); break;
+    case "tback": tdraft.step = 1; tdraft.err = ""; renderSheet(); break;
     case "nnstep": ortStep(parseInt(t.getAttribute("data-i"), 10), parseInt(t.getAttribute("data-d"), 10)); break;
     case "tfopen": var tk2 = t.getAttribute("data-k"); tdraft.ok = tdraft.ok===tk2 ? "" : tk2; renderSheet(); break;
     case "close": if(!evLocBack()) select(null); break;

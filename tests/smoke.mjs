@@ -1392,7 +1392,8 @@ await test("Profil: Kacheln mit ⋯-Menü, Titelbild wählen, Neue Reise als Kac
   await click("#tripPop [data-act=tcancel]"); await page.waitForTimeout(200);
   ok(!(await visible("#tripPop")) && await visible("#profView"), "Neue Reise abbrechen führt nicht zurück zum Profil");
   await click("#profView [data-act=pfnew]"); await page.waitForTimeout(200);
-  await rp(`tdraft.name = "Porto"; tdraft.start = "2027-06-01"; tdraft.end = "2027-06-03"; tdraft.orte = [{n:"Porto", loc:"41.1500, -8.6100", from:"", to:""}]; document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(600);
+  await rp(`tdraft.name = "Porto"; tdraft.start = "2027-06-01"; tdraft.end = "2027-06-03"; tdraft.orte = [{n:"Porto", loc:"41.1500, -8.6100", from:"", to:""}]; document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(300);
+  await rp(`document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(600);
   ok(!(await visible("#profView")) && await rp(`T().name==="Porto"`), "Nach dem Anlegen nicht auf der Karte");
 });
 
@@ -3061,23 +3062,38 @@ await test("Karte folgt der Planung: nach „Ans Ende“ ist der ganze Tag sicht
   ok(r.right > 56, "Kartenknöpfe rechts werden beim Einpassen nicht berücksichtigt: "+r.right);
 });
 
-await test("Reiseformular: Neue Reise und Bearbeiten in gleicher Reihenfolge (Name → Reiseziele → Zeitraum → Unterkunft), Unterkunft optional ohne Rot; neue Reise mit mehreren Zielen, Nächte gleichmäßig", async () => {
+await test("Reiseformular: Neue Reise in 2 Schritten (1 Name + Zeitraum oder „Weiß ich noch nicht“, 2 Reiseziele mit Nächten), Bearbeiten Name → Reiseziele → Zeitraum → Unterkunft", async () => {
   await seed();
-  await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
+  await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
   const ord = async () => (await page.locator("#tForm .tf-lbl").allInnerTexts()).map(x => x.split("\n")[0].trim().toLowerCase());
   let o = await ord();
-  const iz = o.findIndex(x => x.startsWith("reiseziel")), it = o.findIndex(x => x.startsWith("zeitraum")), iN = o.findIndex(x => x==="name"), iu = o.findIndex(x => x.startsWith("unterkunft"));
-  ok(iN > -1 && iN < iz && iz < it && it < iu, "Reihenfolge Neue Reise falsch: "+o.join(" | "));
-  const html = await page.locator("#tForm").innerHTML();
-  ok(!html.includes("Boston"), "Platzhalter noch mit Boston");
-  // mehrere Ziele schon beim Anlegen: Ziel wählen klappt zu, „+ Weiteres Reiseziel“ direkt darunter; Zeitraum danach verteilt die Nächte gleichmäßig
-  const nz = JSON.parse(await rp(`(function(){ geoRes["orte.0"] = [{n:"Lissabon", sub:"", la:38.72, lo:-9.14}]; geoPick("orte.0", 0); var c1 = tdraft.ok, nm = tdraft.name;
-    ortAdd(); geoRes["orte.1"] = [{n:"Porto", sub:"", la:41.15, lo:-8.61}]; geoPick("orte.1", 0); ortAdd(); geoRes["orte.2"] = [{n:"Faro", sub:"", la:37.02, lo:-7.93}]; geoPick("orte.2", 0);
-    tdraft.start = "2027-05-01"; tdraft.end = "2027-05-08"; renderSheet();
-    return JSON.stringify({c1:c1, nm:nm, nn:tdraft.orte.map(function(o){ return o.nn; }), fr:tdraft.orte.map(function(o){ return o.from; }), prog:(document.querySelector("#tForm .nn-prog")||{}).textContent||""}); })()`));
-  ok(nz.c1==="" && nz.nm==="Lissabon" && JSON.stringify(nz.nn)==="[3,2,2]" && nz.fr[1]==="2027-05-04" && nz.prog==="7/7 Nächte geplant", "Neue Reise mit mehreren Zielen falsch: "+JSON.stringify(nz));
-  await rp(`tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; renderSheet(); true`);
-  ok(!(await page.locator("#tForm [data-k='hotels.0'] .miss").count()) && await page.locator("#tForm [data-k='hotels.0'] .opt").count()===1, "Leere Unterkunft rot statt „optional“");
+  ok(JSON.stringify(o)==='["name","zeitraum"]' && /Schritt 1 von 2/.test(await page.locator("#tForm .tf-steps").innerText()), "Schritt 1 nicht nur Name + Zeitraum: "+o.join(" | "));
+  ok(!(await page.locator("#tForm").innerHTML()).includes("Boston"), "Platzhalter noch mit Boston");
+  // Weiter ohne Name/Datum: Fehler; „Weiß ich noch nicht“ = Option
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(150);
+  ok(/Namen/.test(await page.locator("#tForm .err").innerText()), "Name nicht verlangt");
+  await page.fill("#tForm [data-f=name]", "Portugal-Rundreise");
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(150);
+  ok(/Weiß ich noch nicht/.test(await page.locator("#tForm .err").innerText()), "Zeitraum nicht verlangt");
+  await click("#tForm [data-act=tunk]"); await page.waitForTimeout(100);
+  ok(await rp(`tdraft.opt===true`) && await page.locator("#tForm .tf-pill.d").count()===0, "„Weiß ich noch nicht“ macht keine Option");
+  await click("#tForm [data-act=tunk]"); await page.waitForTimeout(100);
+  await rp(`tdraft.start = "2027-05-01"; tdraft.end = "2027-05-08"; renderSheet(); true`);
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(200);
+  o = await ord();
+  ok(o[0].startsWith("reiseziele") && o.length===1 && await page.locator("#tForm [data-act=tback]").count()===1 && /Portugal-Rundreise/.test(await page.locator("#tForm .tf-ctx").innerText()), "Schritt 2 nicht nur Reiseziele: "+o.join(" | "));
+  // mehrere Ziele: Ziel wählen klappt zu, Nächte gleichmäßig, −/+ vorhanden
+  const nz = JSON.parse(await rp(`(function(){ function give(){ var b = document.querySelector("#cfPop:not([hidden]) .cf-col [data-ci='1']"); if(b) b.click(); return !!b; }
+    geoRes["orte.0"] = [{n:"Lissabon", sub:"", la:38.72, lo:-9.14}]; geoPick("orte.0", 0); var c1 = tdraft.ok, nm = tdraft.name;
+    ortAdd(); var cf = give(); geoRes["orte.1"] = [{n:"Porto", sub:"", la:41.15, lo:-8.61}]; geoPick("orte.1", 0); ortAdd(); give(); geoRes["orte.2"] = [{n:"Faro", sub:"", la:37.02, lo:-7.93}]; geoPick("orte.2", 0);
+    return JSON.stringify({c1:c1, nm:nm, cf:cf, n:tdraft.orte.map(function(o){ return o.n; }), nn:tdraft.orte.map(function(o){ return o.nn; }), prog:(document.querySelector("#tForm .nn-prog")||{}).textContent||"", st:document.querySelectorAll("#tForm .nn-st").length}); })()`));
+  ok(nz.c1==="" && nz.nm==="Portugal-Rundreise" && nz.cf && nz.n.join()==="Lissabon,Porto,Faro" && nz.nn.reduce((a,b)=>a+b,0)===7 && nz.st===3 && nz.prog==="7/7 Nächte geplant", "Mehrere Ziele in Schritt 2 falsch: "+JSON.stringify(nz));
+  // Zurück behält alles, Anlegen geht direkt in den Planer
+  await click("#tForm [data-act=tback]"); await page.waitForTimeout(100);
+  ok(await rp(`tdraft.step===1 && tdraft.orte.length===3 && tdraft.name==="Portugal-Rundreise"`), "Zurück verliert Eingaben");
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(150);
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(500);
+  ok(await rp(`!tdraft && T().name==="Portugal-Rundreise" && T().orte.length===3 && tab==="day"`), "Reise nicht angelegt oder nicht im Planer");
   // Bearbeiten: gleiche Reihenfolge, Abbrechen/Speichern nach „Teilen“, Löschen ganz unten
   await rp(`closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
   o = await ord();
@@ -4580,7 +4596,7 @@ await test("Ziele: neue Reise bietet gemerkte Orte an, Besuch erscheint sofort i
   await noTripUser();
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); zielAdd(z, {n:"Trattoria Roma", c:"essen", la:41.9, lo:12.5}); zielAdd(z, {n:"Pantheon", c:"sight", la:41.8986, lo:12.4769}); save(); true`);
   await rp(`(function(){ function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-    tdraft = {mode:"new", name:"Rom im Frühling", start:dk(0), end:dk(3), arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"Rom", loc:"41.9000, 12.5000", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); })()`);
+    tdraft = {mode:"new", name:"Rom im Frühling", start:dk(0), end:dk(3), arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"Rom", loc:"41.9000, 12.5000", from:"", to:""}], err:"", step:2}; tab = "trip"; renderSheet(); })()`);
   await page.waitForTimeout(150);
   await rp(`document.getElementById("tForm").requestSubmit()`); await page.waitForTimeout(800);
   // kein Dialog über der neuen Reise, sondern ein Hinweis unten mit „Übernehmen“
@@ -4629,12 +4645,12 @@ await test("Ziele: „Reise planen“ öffnet Formular ohne Datumswähler", asyn
   ok(await rp(`!document.activeElement || document.activeElement.type!=="date"`), "Datumsfeld hat sofort den Fokus (iOS öffnet den Datumswähler)");
 });
 
-await test("Neue Reise: Zeitraum kompakt mit Datum/Uhrzeit nebeneinander und Nächten", async () => {
+await test("Neue Reise: Zeitraum kompakt (Schritt 1 nur Datum, Uhrzeit später) und Nächten", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
   await click("#zPop [data-act=zplan]"); await page.waitForTimeout(200);
   ok(await page.locator("#tForm .tf-span").count()===2, "Zeitraum nicht in zwei Zeilen");
-  ok((await page.locator("#tForm .tf-pill.t").first().innerText()).trim()==="Uhrzeit", "Platzhalter Uhrzeit fehlt");
+  ok(await page.locator("#tForm .tf-pill.t").count()===0, "Uhrzeit schon in Schritt 1");
   // Zeitraum-Kalender: erster Tipp Anreise, zweiter Tipp Abreise
   const [k1, k2, k0] = await rp(`(function(){ var d = new Date(); function k(n){ return rngKey(new Date(d.getFullYear(), d.getMonth(), n, 12)); } return [k(10), k(14), k(5)]; })()`);
   await click("#tForm [data-act=rngopen][data-f=start]"); await page.waitForTimeout(150);
@@ -4656,11 +4672,8 @@ await test("Neue Reise: Zeitraum kompakt mit Datum/Uhrzeit nebeneinander und Nä
   await click(`#rngPop [data-r="${k2}"]`); await click(`#rngPop [data-r="${k0}"]`); await click(`#rngPop [data-r="${k1}"]`); await page.waitForTimeout(500);
   ok(await rp(`tdraft.start==="${k0}" && tdraft.end==="${k1}"`), "Früheres Datum nicht als neue Anreise genommen");
   await click("#tForm [data-act=rngopen][data-f=start]"); await click(`#rngPop [data-r="${k1}"]`); await click(`#rngPop [data-r="${k2}"]`); await page.waitForTimeout(500);
-  await page.fill("[data-f=arr]", "14:30");
   ok((await page.locator("#tForm .tf-pill.d[data-f=start]").innerText()).includes("10."), "Datum nicht lesbar angezeigt");
-  ok((await page.locator("#tForm .tf-pill.t").first().innerText()).trim()==="14:30", "Uhrzeit nicht angezeigt");
   ok((await page.locator("#tfNights").innerText()).includes("4 Nächte"), "Nächte fehlen");
-  ok(await rp(`tdraft.arr==="14:30"`), "Uhrzeit nicht übernommen");
   await shot("neue-reise-zeitraum");
 });
 
@@ -4668,14 +4681,14 @@ await test("Reise-Status und Option: abgeschlossen/aktuell/in Planung, Option oh
   await seed();
   ok(await rp(`(function(){ var tk = todayKey(); function k(n){ return addD(tk, n); }
     return tripStatus({start:k(-9), end:k(-1)})==="done" && tripStatus({start:k(-2), end:k(0)})==="now" && tripStatus({start:k(1), end:k(5)})==="plan" && tripStatus({opt:true, start:"", end:""})==="opt"; })()`), "Status falsch berechnet");
-  // Neue Reise als Option: ohne Zeitraum und Hotels, Name + Ort nötig
-  await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:""}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
-  ok(await rp(`(function(){ var o = document.querySelector("#tForm .tf-opt"), n = document.querySelector("#tForm [data-f=name]"); return !!o && !!(o.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING); })()`), "Schieberegler Option fehlt oder nicht am Anfang");
-  await click("#tForm [data-act=topt]"); await page.waitForTimeout(150);
-  ok(await page.locator("#tForm [data-act=topt][aria-checked=true]").count()===1, "Option nicht eingeschaltet");
-  ok(await page.locator("#tForm .tf-span").count()===0 && await page.locator("#tForm [data-path=hotels]").count()===0, "Zeitraum/Hotels bei Option noch sichtbar");
+  // Neue Reise als Option: Schritt 1 „Weiß ich noch nicht“ statt Datum, Schritt 2 verlangt einen Ort
+  await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
+  await click("#tForm [data-act=tunk]"); await page.waitForTimeout(150);
+  ok(await page.locator("#tForm [data-act=tunk][aria-pressed=true]").count()===1, "Option nicht eingeschaltet");
+  ok(await page.locator("#tForm .tf-pill.d").count()===0 && await page.locator("#tForm [data-path=hotels]").count()===0, "Zeitraum/Hotels bei Option noch sichtbar");
   await shot("neue-reise-option");
   await page.fill("#tForm [data-f=name]", "Lissabon irgendwann");
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(200);
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(200);
   ok((await page.locator("#tForm .err").innerText()).includes("mindestens einen Ort"), "Ort wird bei Option nicht verlangt");
   await rp(`tdraft.orte[0].n = "Lissabon"; tdraft.orte[0].loc = "38.72, -9.14"; true`);
@@ -4738,7 +4751,7 @@ await test("Mitreisende & Beobachter: Einladen steht vor der Liste der Personen"
 
 await test("Neue Reise: Von/Bis bei Ort und Hotel über den Kalender, Eingaben bleiben erhalten", async () => {
   await noTripUser();
-  await rp(`tdraft = {mode:"new", name:"Lissabon", start:"2026-11-02", end:"2026-11-08", arr:"", dep:"", hotels:[{n:"Hotel Avenida", loc:"", from:"", to:""}], orte:[{n:"Lissabon", loc:"38.7200, -9.1400", from:"", to:""}], err:"", ok:"orte.0"}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(150);
+  await rp(`tdraft = {mode:"new", name:"Lissabon", start:"2026-11-02", end:"2026-11-08", arr:"", dep:"", hotels:[{n:"Hotel Avenida", loc:"", from:"", to:""}], orte:[{n:"Lissabon", loc:"38.7200, -9.1400", from:"", to:""}], err:"", ok:"orte.0", step:2}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(150);
   ok(await page.locator("#tripPop input[type=date]").count()===0, "Noch native Datumsfelder im Formular");
   ok((await page.locator("#tripPop [data-act=rngopen][data-f='orte.0.from']").innerText()).includes("Reisebeginn"), "Von zeigt keinen Platzhalter");
   await click("#tripPop [data-act=rngopen][data-f='orte.0.from']"); await page.waitForTimeout(150);
@@ -4751,24 +4764,15 @@ await test("Neue Reise: Von/Bis bei Ort und Hotel über den Kalender, Eingaben b
   await click("#tripPop [data-act=rngopen][data-f='orte.0.to']"); await page.waitForTimeout(150);
   ok(await rp(`document.querySelector('#rngPop [data-r="2026-11-01"]').disabled && document.querySelector('#rngPop [data-r="2026-11-09"]').disabled && !document.querySelector('#rngPop [data-r="2026-11-08"]').disabled`), "Tage außerhalb der Reise wählbar");
   await rp(`rngClose(false); true`);
+  await rp(`tdraft.step = 1; renderSheet(); true`);
   await click("#tripPop [data-act=rngopen][data-f=start]"); await click(`#rngPop [data-r="2026-11-04"]`); await click(`#rngPop [data-r="2026-11-06"]`); await page.waitForTimeout(500);
   ok(await rp(`tdraft.orte[0].from==="2026-11-04" && tdraft.orte[0].to==="2026-11-05"`), "Ortsdaten nicht an verkürzte Reise angepasst: "+await rp(`JSON.stringify(tdraft.orte[0])`));
+  await rp(`tdraft.step = 2; renderSheet(); true`);
   // Fehltipp: Finger setzt im Formular auf, lässt auf dem Hintergrund los – Formular bleibt
   await rp(`document.querySelector("#tripPop [data-f='orte.0.n']").dispatchEvent(new PointerEvent("pointerdown", {bubbles:true})); document.getElementById("tripPop").click(); true`);
   await page.mouse.click(5, 5); await page.waitForTimeout(200);
   ok(await visible("#tripPop #tForm") && await rp(`tdraft && tdraft.name==="Lissabon"`), "Tipp neben das Formular verwirft die Eingaben");
   await shot("ort-von-bis");
-});
-
-await test("Neue Reise: Hotel „noch unklar“ ohne Fehler, später nachtragbar", async () => {
-  await noTripUser();
-  await rp(`tdraft = {mode:"new", name:"Lissabon", start:"2026-11-02", end:"2026-11-06", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"Lissabon", loc:"38.7200, -9.1400", from:"", to:""}], err:"", ok:"hotels.0"}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(150);
-  await click("#tForm [data-act=htbd]"); await page.waitForTimeout(100);
-  const tx = await page.locator("#tForm .tf-item.tbd").innerText();
-  ok(tx.includes("noch unklar") && !(await page.locator("#tForm .tf-item.tbd .miss").count()), "„Noch unklar“ fehlt oder zeigt „Lage fehlt“");
-  await shot("hotel-unklar");
-  await rp(`document.getElementById("tForm").requestSubmit()`); await page.waitForTimeout(600);
-  ok(await rp(`!noTrip() && T().name==="Lissabon" && T().hotels.length===0`), "Reise mit unklarem Hotel nicht angelegt");
 });
 
 await test("Ziele: „Reise planen“ schließen (× oder Abbrechen) führt zurück zum Ziel", async () => {
@@ -5684,7 +5688,7 @@ await test("Textfelder: Text hat Abstand zum Rand (Ziel, Reise, Suche, Konto)", 
   await rp(`openSearch(); true`); await page.waitForTimeout(250); await scan("Suche"); await rp(`closeSearch(); true`);
   await rp(`openSettings(); true`); await page.waitForTimeout(250); await scan("Konto"); await rp(`closeSettings(); true`);
   await rp(`accView = "profile"; openSettings(); true`); await page.waitForTimeout(250); await scan("Profil bearbeiten"); await rp(`closeSettings(); accView = ""; true`);
-  await rp(`zPlanTrip(zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000})); true`); await page.waitForTimeout(300); await scan("Neue Reise");
+  await rp(`zPlanTrip(zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000})); tdraft.step = 2; tdraft.ok = "orte.0"; renderSheet(); true`); await page.waitForTimeout(300); await scan("Neue Reise");
   await rp(`tdraft = null; openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(300); await scan("Tagebuch"); await rp(`closeJPop(); true`);
   await rp(`openChPage(); true`); await page.waitForTimeout(300); await scan("Chat"); await rp(`closeChPage(); true`);
   await rp(`openDcPage(); true`); await page.waitForTimeout(300); await scan("Entdecken"); await rp(`closeDcPage(); true`);
@@ -5859,7 +5863,7 @@ await test("Tastatur im Pop-up: Antippen fokussiert ohne iOS-Verschiebung (preve
   ok(await page.evaluate(() => document.activeElement.id)==="unIn", "Erneutes Tippen ins aktive Feld verliert den Fokus");
 });
 await test("Tastatur im Pop-up: Feld weiter unten (Neue Reise) wird über Tastatur und Fußleiste gescrollt", async () => {
-  await seed(); await rp(`zPlanTrip(zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000})); true`); await page.waitForTimeout(300); await kbSettle();
+  await seed(); await rp(`zPlanTrip(zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000})); tdraft.step = 2; tdraft.ok = "orte.0"; renderSheet(); true`); await page.waitForTimeout(300); await kbSettle();
   const H = await page.evaluate(() => innerHeight), VH = H - 380;
   // Suchfeld fürs Reiseziel – liegt wie in Ferdinands Fall unten in der Karte, unter den Hotels
   // Tastatur ist schon offen (Wechsel aus einem anderen Feld), Karte entsprechend niedrig
