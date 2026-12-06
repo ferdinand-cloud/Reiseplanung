@@ -614,6 +614,10 @@ body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin){padding-bottom:var(--kbh,0
 .fl-priv{display:flex;align-items:center;gap:5px;margin:2px 0 6px}
 .fl-pop{display:flex;align-items:center;gap:6px}
 .fl-pp{margin:0 12px 8px;font-size:13.5px;color:var(--muted);line-height:1.4}
+.dp-fit{display:flex;align-items:center;gap:5px;margin:4px 4px 2px}
+.plan-days .pd.fit{box-shadow:inset 0 -3px 0 var(--accent)}
+#catPop .dp-ok{box-shadow:inset 3px 0 0 var(--accent)}
+.zf-d{font-weight:500;color:var(--muted);margin-left:4px}
 .dp-z{display:flex;align-items:center;gap:5px;margin:10px 4px 2px;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
 .tf-gap{margin:-4px 6px 10px;color:#B7791F}
 .ap-sel{display:flex;align-items:baseline;gap:8px;padding:6px 0}
@@ -17930,7 +17934,13 @@ var jTimer = null;
 function inList(p, lid){ return p.c!=="hotel" && (p.list||"none")===lid; }
 function openCount(lid){ return wishes().filter(function(w){ return inList(w, lid); }).length; }
 function nbKeys(){ return Object.keys(nbSel); }
-function nbMatch(p){ var k = nbKeys(); return !k.length || !!nbSel[nbOf(p)]; }
+function nbMatch(p){ if(!zfOk(p)) return false; var k = nbKeys(); return !k.length || !!nbSel[nbOf(p)]; }
+/* Roadtrip: Wunschliste nach Ziel filtern – ein Ort gehört zum nächstgelegenen Ziel der Reise (bis 100 km) */
+var wZiel = "";
+function zDated(t){ t = t || T(); return (t.orte||[]).filter(function(o){ return o && o.from && hasLoc(o); }).sort(function(a, b){ return a.from.localeCompare(b.from); }); }
+function zielOfP(p){ if(!p || !hasLoc(p)) return null; var best = null, bd = 100000; zDated().forEach(function(o){ var d = dist(o, p); if(d < bd){ bd = d; best = o; } }); return best; }
+function zfOn(){ if(wZiel && (!zMulti() || !zDated().some(function(o){ return o.id===wZiel; }))) wZiel = ""; return wZiel; }
+function zfOk(p){ var z = zfOn(); if(!z) return true; var o = zielOfP(p); return !!o && o.id===z; }
 function listPool(){ var t = T(); return activeList==="open" ? wishes() : Object.keys(t.places).map(P).filter(function(p){ return !p.of && !(p.park && !dayOf(p.id)) && inList(p, activeList); }); }
 /* ---------- Listen per Link teilen: Orte stecken komprimiert im Link (#liste=…), nichts wird auf einem Server gespeichert ---------- */
 var LKIN = null;
@@ -18056,13 +18066,14 @@ function renderWish(){
   var chip = function(k, lbl, on){ return "<button type=\"button\" class=\"fchip"+(on?" on":"")+"\" data-act=\"wfilt\" data-k=\""+k+"\" aria-haspopup=\"dialog\">"+esc(lbl)+CHEV+"</button>"; };
   h += "<div class=\"fchips\" role=\"group\" aria-label=\"Filter\">"+
     (multi ? chip("list", activeList==="open" ? "Liste" : activeList==="none" ? "Ohne Liste" : activeList==="stay" ? "Unterkünfte" : listName(activeList), activeList!=="open") : "")+
+    (zMulti() ? chip("zf", zfOn() ? (zDated().filter(function(o){ return o.id===wZiel; })[0] || {}).n || "Ziel" : "Ziel", !!zfOn()) : "")+
     chip("nb", !keys.length ? "Bezirke" : keys.length===1 ? keys[0] : keys.length+" Bezirke", keys.length>0)+
     chip("cat", catLbl, ck.length>0)+
     (gs.length ? chip("grp", grpLbl, !!grpSel) : "")+
     "<button type=\"button\" class=\"fchip sort\" data-act=\"wfilt\" data-k=\"sort\" aria-haspopup=\"dialog\">"+ic("sort", "ii")+" Sortiert: "+esc(sortLbl)+CHEV+"</button>"+
     (!isRO() && days().length > 1 ? "<button type=\"button\" class=\"fchip dschip\" data-act=\"dsopen\" aria-haspopup=\"dialog\" title=\"Wünsche nach Nähe auf die Tage verteilen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3M7 12h2M11 12h2\"/></svg>Auf Tage verteilen</button>" : "")+
     "<button type=\"button\" class=\"fchip dschip\" data-act=\"lkshare\" title=\"Angezeigte Wünsche als Link teilen\" aria-label=\"Angezeigte Wünsche als Link teilen\">"+ic("share")+"Teilen</button></div>";
-  var anyF = keys.length || ck.length || grpSel || activeList!=="open" || wishQuery.trim();
+  var anyF = keys.length || ck.length || grpSel || activeList!=="open" || wishQuery.trim() || zfOn();
   if(anyF){
     var wAll = wishes().length, wShown = listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }).length;
     h += "<div class=\"fstat\"><span><b>"+wShown+"</b> von "+wAll+" Wünschen</span><button type=\"button\" class=\"tf-link\" data-act=\"wreset\">Filter zurücksetzen</button>"+(keys.length ? "<button type=\"button\" class=\"tf-link\" data-act=\"nbfit\">Auf Karte</button>" : "")+"</div>";
@@ -18079,10 +18090,15 @@ function renderWish(){
 var wfiltK = "";
 function openWFilt(k){
   wfiltK = k; if(k==="nb"){ openNbPop(); return; }
-  var pool = listPool().filter(function(p){ return !dayOf(p.id); }), titles = {cat:"Kategorie", grp:"Gruppe", list:"Liste", sort:"Sortieren nach"};
+  var pool = listPool().filter(function(p){ return !dayOf(p.id); }), titles = {cat:"Kategorie", grp:"Gruppe", list:"Liste", sort:"Sortieren nach", zf:"Ziel"};
   var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+titles[k]+"\"><div class=\"pop-head\"><h4>"+titles[k]+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list wfl\">";
   var row = function(act, attr, on, lbl, cnt, ic){ return "<button type=\"button\" data-act=\""+act+"\" "+attr+" aria-pressed=\""+on+"\">"+(ic||"<span class=\"box\"></span>")+"<span>"+lbl+"</span>"+(cnt!=null ? "<small>"+cnt+"</small>" : "")+"</button>"; };
-  if(k==="cat"){
+  if(k==="zf"){
+    var zb = pool.filter(function(p){ return catOk(p.c) && grpOk(p) && qMatch(p); }), zc = {}; zb.forEach(function(p){ var o = zielOfP(p); if(o) zc[o.id] = (zc[o.id]||0)+1; });
+    h += row("wzf", "data-z=\"\"", !zfOn(), "Alle Ziele", zb.length);
+    zDated().forEach(function(o){ h += row("wzf", "data-z=\""+esc(o.id)+"\"", wZiel===o.id, ic("pin", "ii")+" "+esc(o.n)+" <small class=\"zf-d\">"+esc(shortD(o.from)+(o.to ? "–"+shortD(o.to) : ""))+"</small>", zc[o.id]||0); });
+    h += "</div></div>";
+  } else if(k==="cat"){
     var base = pool.filter(function(p){ return nbMatch(p) && grpOk(p) && qMatch(p); }), cc = {}; base.forEach(function(p){ cc[p.c] = (cc[p.c]||0)+1; });
     h += row("wcat", "data-cat=\"\"", !catAny(), "Alle Kategorien", base.length);
     CATS.forEach(function(c){ if(cc[c[0]] || catFilter[c[0]]) h += row("wcat", "data-cat=\""+c[0]+"\"", !!catFilter[c[0]], icon(c[0],"ci")+" "+esc(c[1]), cc[c[0]]||0); });
@@ -18950,13 +18966,16 @@ function revisitAsk(id, k){
   PLANCTX = {rev:r, k:k, pid:r, name:p.n}; planAsk(); return true;
 }
 function planAsk(){
-  var c = PLANCTX, k = c.k || cur, D = dayByKey(k); if(!D){ PLANCTX = null; return; }
+  var c = PLANCTX, zf = !c.rev && zMulti() ? zielOfP(P(c.pid) || (c.lp && hasLoc(c.lp) ? c.lp : null)) : null;
+  // Roadtrip: Ort liegt bei einem anderen Ziel als der Kartentag → ersten passenden Tag vorschlagen
+  if(zf && !c.k && ortsOn(cur).indexOf(zf) < 0){ var fd = days().filter(function(d){ return ortsOn(d.key).indexOf(zf) > -1; })[0]; if(fd) c.k = fd.key; }
+  var k = c.k || cur, D = dayByKey(k); if(!D){ PLANCTX = null; return; }
   var n = ord(k).filter(function(id){ return !T().done[id]; }).length, N = ord(k).filter(function(id){ var q = P(id); return !(q && q.k==="hotel"); }).length;
   var el = $("planPop"); if(!el){ el = document.createElement("div"); el.id = "planPop"; el.className = "cfpop"; document.body.appendChild(el); el.addEventListener("click", function(e){ if(e.target===el){ el.hidden = true; PLANCTX = null; } }); }
   // Tag wählbar (außer bei „Nochmal besuchen“, dort ist der Tag schon gewählt); Kartentag und heute gekennzeichnet
   var tk0 = todayKey(), dl = days(), chips = (!c.rev && dl.length > 1) ? "<div class=\"plan-days\" role=\"radiogroup\" aria-label=\"Tag\">"+dl.map(function(d){
-      var on = d.key===k, tags = (d.key===cur ? "<em class=\"pd-map\">Karte</em>" : "")+(d.key===tk0 ? "<em class=\"pd-today\">Heute</em>" : "");
-      return "<button type=\"button\" role=\"radio\" aria-checked=\""+on+"\" class=\"pd"+(on ? " on" : "")+"\" data-act=\"plankday\" data-day=\""+d.key+"\" style=\"--dc:"+dayColor(d)+"\"><i>"+d.n+"</i><b>"+esc(d.lbl)+"</b>"+(tags ? "<span>"+tags+"</span>" : "")+"</button>"; }).join("")+"</div>" : "";
+      var on = d.key===k, tags = (d.key===cur ? "<em class=\"pd-map\">Karte</em>" : "")+(d.key===tk0 ? "<em class=\"pd-today\">Heute</em>" : ""), fit = zf && ortsOn(d.key).indexOf(zf) > -1;
+      return "<button type=\"button\" role=\"radio\" aria-checked=\""+on+"\" class=\"pd"+(on ? " on" : "")+(fit ? " fit" : "")+"\""+(fit ? " title=\"Tag in "+esc(zf.n)+"\"" : "")+" data-act=\"plankday\" data-day=\""+d.key+"\" style=\"--dc:"+dayColor(d)+"\"><i>"+d.n+"</i><b>"+esc(d.lbl)+"</b>"+(tags ? "<span>"+tags+"</span>" : "")+"</button>"; }).join("")+"</div>" : "";
   el.innerHTML = "<div class=\"cf-card plan-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Einplanen\"><b>„"+esc(PLANCTX.name || "Ort")+"“</b><p>"+(chips ? "Zu welchem Tag – und wohin im Tagesplan?" : "Zu "+esc(D.lbl)+" hinzufügen – wohin im Tagesplan?")+"</p>"+chips+
     "<button type=\"button\" class=\"plan-opt\" data-act=\"planend\"><span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h9M4 9h9M4 13h5M15 11v6M12 14h6\"/></svg></span><span><b>Ans Ende</b><small>als Stopp "+(N+1)+"</small></span></button>"+
     // „Dazwischen“ steht immer da (bei leerem Tag ausgegraut), damit „Ans Ende“ beim Tageswechsel nicht verrutscht
@@ -19050,12 +19069,14 @@ function openDayPop(forId, mv){
   var tk = todayKey(), h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\"><div class=\"pop-head\"><h4>"+(dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list daylist\">";
   var ao = allOn();
   if(!dayPopFor) h += "<button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage anzeigen</button>";
-  var zl0 = null;
+  var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null;
+  if(zfit) h += "<p class=\"note dp-fit\">"+ic("pin", "ii")+"Passend: Tage in "+esc(zfit.n)+"</p>";
   days().forEach(function(d){
     var zl = ortLbl(d.key); if(zMulti() && zl!==zl0){ h += "<h5 class=\"dp-z\">"+ic("pin", "ii")+esc(zl || "ohne Ziel")+"</h5>"; zl0 = zl; }
     var ids = T().order[d.key]||[], dn = ids.filter(function(x){ return T().done[x]; }).length;
     var here = dayPopMove && d.key===mvFrom, already = rv.indexOf(d.key) > -1 && !here;
-    h += "<button type=\"button\" data-act=\""+(dayPopMove?"movepick":dayPopFor?"revpick":"daypick")+"\" data-day=\""+d.key+"\" aria-pressed=\""+(dayPopMove ? here : dayPopFor ? already : !ao && cur===d.key)+"\""+(already?" disabled":"")+"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><span class=\"dt\"><b>"+esc(d.title)+(d.key===tk?" <em>Heute</em>":"")+"</b><small>"+(here ? "aktueller Tag · " : already ? "schon eingeplant · " : "")+(ids.length ? ids.length+(ids.length===1?" Stopp":" Stopps")+(dn?" · "+dn+" erledigt":"") : "noch leer")+(d.hint?" · "+esc(d.hint):"")+"</small></span></button>";
+    var fit = zfit && ortsOn(d.key).indexOf(zfit) > -1;
+    h += "<button type=\"button\""+(fit ? " class=\"dp-ok\"" : "")+" data-act=\""+(dayPopMove?"movepick":dayPopFor?"revpick":"daypick")+"\" data-day=\""+d.key+"\" aria-pressed=\""+(dayPopMove ? here : dayPopFor ? already : !ao && cur===d.key)+"\""+(already?" disabled":"")+"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><span class=\"dt\"><b>"+esc(d.title)+(d.key===tk?" <em>Heute</em>":"")+"</b><small>"+(here ? "aktueller Tag · " : already ? "schon eingeplant · " : "")+(ids.length ? ids.length+(ids.length===1?" Stopp":" Stopps")+(dn?" · "+dn+" erledigt":"") : "noch leer")+(d.hint?" · "+esc(d.hint):"")+"</small></span></button>";
   });
   $("catPop").innerHTML = h+"</div></div>"; $("catPop").hidden = false;
   var b = $("catPop").querySelector("[aria-pressed=true]"); if(b) b.focus();
@@ -19475,6 +19496,7 @@ document.addEventListener("click", function(e){
     case "grpset": setGroup(grpTarget, t.getAttribute("data-g")); openGrpPop(grpTarget); renderSheet(); renderCard(); scheduleOverlay(); if(jp && !$("jPop").hidden) renderJPop(); break;
     case "grpedit": grpEdit = grpEdit===t.getAttribute("data-g") ? null : t.getAttribute("data-g"); openGrpPop(grpTarget); var gi = $("grpRenIn"); if(gi) gi.focus(); break;
     case "grpdel": var dg = t.getAttribute("data-g"), tg = T(); undoSnap = snapshot(); delete (tg.groups||{})[dg]; Object.keys(tg.places).forEach(function(k){ var q = tg.places[k]; if(inGrp(q, dg)) setGids(q, (Array.isArray(q.g) ? q.g : [q.g]).filter(function(x){ return x!==dg; })); }); if(grpSel===dg) grpSel = ""; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); toast("Gruppe gelöscht – die Orte bleiben in der Wunschliste", true); break;
+    case "wzf": wZiel = t.getAttribute("data-z") || ""; renderSheet(); scheduleOverlay(); if(!$("catPop").hidden) closeCatPop(); break;
     case "wgrp": grpSel = t.getAttribute("data-g"); renderSheet(); scheduleOverlay(); if(wfiltK==="grp" && !$("catPop").hidden) closeCatPop(); break;
     case "wfilt": openWFilt(t.getAttribute("data-k")); break;
     case "dsopen": closeMenus(); openDaySug(); break;
@@ -19494,7 +19516,7 @@ document.addEventListener("click", function(e){
     case "offdel": askConfirm("Offline-Karte löschen?", "Die gespeicherten Kacheln dieser Reise werden vom Gerät entfernt. Die Reise selbst bleibt.", "Löschen", offDel); break;
     case "wlist": activeList = t.getAttribute("data-l"); closeCatPop(); renderSheet(); scheduleOverlay(); break;
     case "wsort": var sv = t.getAttribute("data-v").split(":"); wView = sv[0]; if(sv[1]){ wDistDir = sv[1]; lsSet("rp-wdir", wDistDir); } lsSet("rp-wview", wView); closeCatPop(); renderSheet(); break;
-    case "wreset": catFilter = {}; grpSel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
+    case "wreset": catFilter = {}; grpSel = ""; wZiel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
     case "wview": var wv = t.getAttribute("data-v"); if(wv==="dist" && wView==="dist"){ wDistDir = wDistDir==="asc" ? "desc" : "asc"; lsSet("rp-wdir", wDistDir); } wView = wv; lsSet("rp-wview", wView); renderSheet(); break;
     case "recap": openRecap(t.getAttribute("data-day") || cur); break;
     case "jopen": var jop = t.getAttribute("data-pid"), jod = t.getAttribute("data-day");

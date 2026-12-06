@@ -3239,6 +3239,25 @@ await test("Roadtrip-Gesamtroute: „Alle Tage“ zeichnet auch den Fahrtag ohne
   ok(r.far >= 1, "„Alle Tage“ ohne Fahrt New York → Boston: "+JSON.stringify(r));
 });
 
+await test("Roadtrip-Wunschliste: Filter „Ziel“ (nächstes Ziel bis 100 km), Einplanen schlägt einen Tag des passenden Ziels vor und markiert diese Tage", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(), w = addD(t.start, 2);
+    t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:w}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:w, to:t.end}];
+    t.places.pb = {id:"pb", n:"Fenway Park", c:"sight", la:42.3467, lo:-71.0972, list:"l_main", note:"", addr:""};
+    dirty(); cur = t.start; allD = ""; tab = "wish"; wZiel = ""; renderAll(); return true; })()`); await page.waitForTimeout(200);
+  ok(await page.locator("#sheet [data-act=wfilt][data-k=zf]").count()===1, "Filter „Ziel“ fehlt in der Wunschliste");
+  await click("#sheet [data-act=wfilt][data-k=zf]");
+  await click("#catPop [data-act=wzf][data-z=o2]");
+  const r = JSON.parse(await rp(`(function(){ var vis = listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }).map(function(p){ return p.id; });
+    var chip = document.querySelector("#sheet [data-act=wfilt][data-k=zf]").textContent; wZiel = ""; renderSheet(); return JSON.stringify({vis:vis, chip:chip}); })()`));
+  ok(r.vis.length===1 && r.vis[0]==="pb" && /Boston/.test(r.chip), "Filter Boston falsch: "+JSON.stringify(r));
+  // Einplanen von Fenway Park vom ersten Tag (New York) aus → Vorschlag: erster Boston-Tag, Boston-Tage markiert
+  const q = JSON.parse(await rp(`(function(){ PLANCTX = {pid:"pb", name:"Fenway Park"}; planAsk(); var on = document.querySelector("#planPop .pd.on"), fit = document.querySelectorAll("#planPop .pd.fit").length;
+    var o = JSON.stringify({k:PLANCTX.k, w:addD(T().start, 2), on:on && on.getAttribute("data-day"), fit:fit, n:days().length}); PLANCTX = null; planPopClose(); return o; })()`));
+  ok(q.k===q.w && q.on===q.w, "Einplanen schlägt keinen Boston-Tag vor: "+JSON.stringify(q));
+  ok(q.fit===q.n - 2, "Passende Tage nicht markiert: "+JSON.stringify(q));
+});
+
 await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, Einpassen neben der Planung, Profil mehrspaltig", async () => {
   await seed();
   await page.setViewportSize({width:1440, height:900}); await page.waitForTimeout(400);
