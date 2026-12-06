@@ -3123,7 +3123,7 @@ await test("Reiseformular: Neue Reise nur Name + Zeitraum oder „Weiß ich noch
   await seed();
   await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
   const ord = async () => (await page.locator("#tForm .tf-lbl").allInnerTexts()).map(x => x.split("\n")[0].trim().toLowerCase());
-  ok(await page.locator("#tForm .nw-name input").count()===1 && await page.locator("#tForm .nw-seg [role=radio]").count()===2 && await page.locator("#tForm .nw-rng").count()===1 && await page.locator("#tForm [data-geo], #tForm [data-path=hotels], #tForm [data-path=flights]").count()===0, "Anlegen zeigt mehr als Name + Zeitraum");
+  ok(await page.locator("#tForm .nw-name input").count()===1 && await page.locator("#tForm .nw-seg [role=radio]").count()===2 && await page.locator("#tForm .nw-cal").count()===1 && await page.locator("#tForm [data-geo], #tForm [data-path=hotels], #tForm [data-path=flights]").count()===0, "Anlegen zeigt mehr als Name + Zeitraum");
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(150);
   ok(/Namen/.test(await page.locator("#tForm .err").innerText()), "Name nicht verlangt");
   await page.fill("#tForm [data-f=name]", "Portugal-Rundreise");
@@ -4797,35 +4797,29 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   ok(!(await visible("#plView")) && await rp(`cur`)===k, "Tag aus dem Planer nicht geöffnet");
 });
 
-await test("Neue Reise: nur Name und Zeitraum (ein Feld An- → Abreise, Uhrzeit später) mit Nächten", async () => {
+await test("Neue Reise: großer Name, Kalender direkt im Bereich (erster Tipp Anreise, zweiter Abreise) mit Nächten", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
   await click("#zPop [data-act=zplan]"); await page.waitForTimeout(200);
-  ok(await page.locator("#tForm .nw-rng").count()===1 && await page.locator("#tForm .tf-pill.t").count()===0 && await page.locator("#tForm [data-geo]").count()===0, "Anlegen nicht nur Name + Zeitraum");
-  // Zeitraum-Kalender: erster Tipp Anreise, zweiter Tipp Abreise
+  ok(await page.locator("#tForm .nw-cal").count()===1 && await page.locator("#tForm .tf-pill.t").count()===0 && await page.locator("#tForm [data-geo]").count()===0, "Anlegen nicht nur Name + Zeitraum");
+  ok(await rp(`document.activeElement.type!=="date"`) && await page.locator("#tForm input[type=date]").count()===0, "Natives Datumsfeld statt Kalender");
   const [k1, k2, k0] = await rp(`(function(){ var d = new Date(); function k(n){ return rngKey(new Date(d.getFullYear(), d.getMonth(), n, 12)); } return [k(10), k(14), k(5)]; })()`);
-  await click("#tForm [data-act=rngopen][data-f=start]"); await page.waitForTimeout(150);
-  ok(await visible("#rngPop .rng"), "Kalender öffnet nicht");
-  ok(await rp(`document.activeElement.type!=="date"`), "Natives Datumsfeld statt Kalender");
-  await click(`#rngPop [data-r="${k1}"]`); await page.waitForTimeout(80);
-  ok(await visible("#rngPop .rng"), "Kalender schließt schon nach dem ersten Tipp");
-  await click(`#rngPop [data-r="${k2}"]`); await page.waitForTimeout(500);
-  ok(!(await visible("#rngPop")), "Kalender schließt nach dem zweiten Tipp nicht");
+  await click(`#tForm [data-act=nwday][data-k="${k1}"]`); await page.waitForTimeout(100);
+  ok(await rp(`tdraft.start==="${k1}" && !tdraft.end`) && /Abreise/.test(await page.locator("#tfNights").innerText()), "Erster Tipp nicht als Anreise");
+  await click(`#tForm [data-act=nwday][data-k="${k2}"]`); await page.waitForTimeout(100);
   ok(await rp(`tdraft.start==="${k1}" && tdraft.end==="${k2}"`), "Zeitraum nicht übernommen");
-  // erneut öffnen: Bereich markiert; früheres Datum als 2. Tipp wird neue Anreise
-  await click("#tForm [data-act=rngopen][data-f=start]"); await page.waitForTimeout(150);
-  ok(await page.locator("#rngPop .rng-d.in").count()===3, "Bereich zwischen An- und Abreise nicht markiert");
-  await shot("zeitraum-kalender");
+  ok(await page.locator("#tForm .nw-d.in").count()===3 && await page.locator("#tForm .nw-d.s").count()===1 && await page.locator("#tForm .nw-d.e").count()===1, "Bereich nicht markiert");
+  ok((await page.locator("#tfNights").innerText()).includes("4 Nächte") && (await page.locator("#tfNights").innerText()).includes("10."), "Datum/Nächte fehlen");
+  await shot("neue-reise-kalender");
+  // neuer Bereich: Tipp nach fertigem Zeitraum beginnt neu; früheres Datum als 2. Tipp wird neue Anreise
+  await click(`#tForm [data-act=nwday][data-k="${k1}"]`); await click(`#tForm [data-act=nwday][data-k="${k0}"]`); await click(`#tForm [data-act=nwday][data-k="${k2}"]`); await page.waitForTimeout(100);
+  ok(await rp(`tdraft.start==="${k0}" && tdraft.end==="${k2}"`), "Früheres Datum nicht als neue Anreise genommen");
+  // Monat blättern
+  const m0 = await rp(`tdraft.cm.m`); await click("#tForm [data-act=nwmon][data-d='1']"); await page.waitForTimeout(100);
+  ok(await rp(`tdraft.cm.m`)===(m0 + 1) % 12, "Monat blättert nicht");
   await page.setViewportSize({width:844, height:390}); await page.waitForTimeout(400);
-  ok(await rp(`(function(){ var r = document.querySelector("#rngPop .rng").getBoundingClientRect(), b = document.querySelector("#rngPop .rng-ok").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && b.bottom <= r.bottom; })()`), "Kalender passt quer nicht ins Bild");
-  await shot("zeitraum-kalender-quer");
-  await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(400);
-  await click(`#rngPop [data-r="${k2}"]`); await click(`#rngPop [data-r="${k0}"]`); await click(`#rngPop [data-r="${k1}"]`); await page.waitForTimeout(500);
-  ok(await rp(`tdraft.start==="${k0}" && tdraft.end==="${k1}"`), "Früheres Datum nicht als neue Anreise genommen");
-  await click("#tForm [data-act=rngopen][data-f=start]"); await click(`#rngPop [data-r="${k1}"]`); await click(`#rngPop [data-r="${k2}"]`); await page.waitForTimeout(500);
-  ok((await page.locator("#tForm .nw-rng").innerText()).includes("10."), "Datum nicht lesbar angezeigt");
-  ok((await page.locator("#tfNights").innerText()).includes("4 Nächte"), "Nächte fehlen");
-  await shot("neue-reise-zeitraum");
+  await shot("neue-reise-kalender-quer");
+  await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300);
 });
 
 await test("Reise-Status und Option: abgeschlossen/aktuell/in Planung, Option ohne Termin anlegen", async () => {
@@ -4836,7 +4830,7 @@ await test("Reise-Status und Option: abgeschlossen/aktuell/in Planung, Option oh
   await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
   await click("#tForm [data-act=tunk][data-v='1']"); await page.waitForTimeout(150);
   ok(await page.locator("#tForm [data-act=tunk][aria-checked=true]").count()===1, "Option nicht eingeschaltet");
-  ok(await page.locator("#tForm .nw-rng").count()===0 && await page.locator("#tForm [data-path=hotels]").count()===0, "Zeitraum/Hotels bei Option noch sichtbar");
+  ok(await page.locator("#tForm .nw-cal").count()===0 && await page.locator("#tForm [data-path=hotels]").count()===0, "Zeitraum/Hotels bei Option noch sichtbar");
   await shot("neue-reise-option");
   await page.fill("#tForm [data-f=name]", "Lissabon irgendwann");
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(250);

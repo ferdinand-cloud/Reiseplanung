@@ -821,6 +821,21 @@ function shHead(left, title, sub, right){
 }
 function shBtn(act, back){ return "<button type=\"button\" class=\"sh-x\" data-act=\""+act+"\" aria-label=\""+(back ? "Zurück" : "Schließen")+"\">"+(back ? SHBACK : SHX)+"</button>"; }
 function shGo(lbl){ return "<button type=\"submit\" class=\"sh-go\">"+lbl+"</button>"; }
+/* Kalender direkt im Bereich „Neue Reise“: erster Tipp Anreise, zweiter Abreise (früher: eigenes Fenster) */
+function nwCalHTML(d){
+  var c = d.cm || (function(){ var b = new Date((d.start || rngKey(new Date()))+"T12:00"); return d.cm = {y:b.getFullYear(), m:b.getMonth()}; })();
+  var first = new Date(c.y, c.m, 1, 12), lead = (first.getDay() + 6) % 7, nd = new Date(c.y, c.m + 1, 0, 12).getDate(), today = rngKey(new Date());
+  var g = ["Mo","Di","Mi","Do","Fr","Sa","So"].map(function(w){ return "<i>"+w+"</i>"; }).join("");
+  for(var i = 0; i < lead; i++) g += "<span></span>";
+  for(var x = 1; x <= nd; x++){ var k = rngKey(new Date(c.y, c.m, x, 12)), cl = "nw-d";
+    if(k===d.start) cl += " s"; if(k===d.end) cl += " e"; if(d.start && d.end && k > d.start && k < d.end) cl += " in";
+    if(d.start && d.end && d.start!==d.end) cl += k===d.start ? " rs" : k===d.end ? " re" : ""; if(k===today) cl += " today";
+    g += "<button type=\"button\" class=\""+cl+"\" data-act=\"nwday\" data-k=\""+k+"\" aria-pressed=\""+(k===d.start || k===d.end)+"\">"+x+"</button>"; }
+  return "<div class=\"nw-cal\"><div class=\"nw-cm\"><b>"+esc(first.toLocaleDateString("de-DE", {month:"long", year:"numeric"}))+"</b><span><button type=\"button\" data-act=\"nwmon\" data-d=\"-1\" aria-label=\"Voriger Monat\">‹</button><button type=\"button\" data-act=\"nwmon\" data-d=\"1\" aria-label=\"Nächster Monat\">›</button></span></div><div class=\"nw-g\">"+g+"</div></div>";
+}
+function nwDay(k){ var d = tdraft; if(!d) return; d.err = "";
+  if(!d.start || d.end){ d.start = k; d.end = ""; } else if(k < d.start) d.start = k; else d.end = k;
+  renderSheet(); }
 function renderTrip(){
   var t = T();
   if(!tdraft){
@@ -908,13 +923,12 @@ function renderTrip(){
     h4 += "</form>";
     return h4;
   }
-  if(d.mode==="new" && d.step){ // Neue Reise, Schritt 1: nur Name und Zeitraum (oder „Weiß ich noch nicht“)
-    var rg = !d.opt && d.start && d.end, h3 = "<form class=\"tf tf-new\" id=\"tForm\" novalidate>"+shHead(shBtn("tcancel"), "Neue Reise", "Schritt 1 von 2", shGo("Weiter"))+"<div class=\"nw-steps\" aria-label=\"Schritt 1 von 2\"><i class=\"on\"></i><i></i></div>";
-    h3 += "<label class=\"nw-name\"><span>Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\" maxlength=\"60\" placeholder=\"Wie heißt die Reise?\" autocomplete=\"off\" enterkeyhint=\"done\"></label>";
-    h3 += "<div class=\"nw-seg\" role=\"radiogroup\" aria-label=\"Termin\"><button type=\"button\" role=\"radio\" data-act=\"tunk\" data-v=\"0\" aria-checked=\""+!d.opt+"\">Termin steht</button><button type=\"button\" role=\"radio\" data-act=\"tunk\" data-v=\"1\" aria-checked=\""+!!d.opt+"\">Weiß ich noch nicht</button></div>";
+  if(d.mode==="new" && d.step){ // Neue Reise, Schritt 1: großer Name, Termin-Umschalter, Kalender direkt im Bereich (zwei Tipps)
+    var rg = !d.opt && d.start && d.end, h3 = "<form class=\"tf tf-new nw-a\" id=\"tForm\" novalidate>"+shHead(shBtn("tcancel"), "Neue Reise", "", shGo("Weiter"))+"<div class=\"nw-steps\" aria-label=\"Schritt 1 von 2\"><i class=\"on\"></i><i></i></div>";
+    h3 += "<label class=\"nw-name nw-big\"><span class=\"nw-vh\">Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\" maxlength=\"60\" placeholder=\"Wie heißt die Reise?\" autocomplete=\"off\" enterkeyhint=\"done\"></label><p class=\"nw-hint\">z. B. Portugal im Dezember</p>";
+    h3 += "<div class=\"nw-seg nw-chips\" role=\"radiogroup\" aria-label=\"Termin\"><button type=\"button\" role=\"radio\" data-act=\"tunk\" data-v=\"0\" aria-checked=\""+!d.opt+"\">Termin steht</button><button type=\"button\" role=\"radio\" data-act=\"tunk\" data-v=\"1\" aria-checked=\""+!!d.opt+"\">Weiß ich noch nicht</button></div>";
     if(d.opt) h3 += "<div class=\"nw-opt\">"+ic("cal", "ii")+"<p><b>Als Option anlegen</b><small>Sammle schon Orte. Den Termin trägst du später ein.</small></p></div>";
-    else h3 += "<button type=\"button\" class=\"nw-rng"+(rg ? " on" : "")+"\" data-act=\"rngopen\" data-f=\"start\" aria-haspopup=\"dialog\"><span class=\"nw-d\"><small>Anreise</small><b>"+esc(d.start ? tfPillTxt("d", d.start) : "Datum")+"</b></span><span class=\"nw-ar\" aria-hidden=\"true\">→</span><span class=\"nw-d\"><small>Abreise</small><b>"+esc(d.end ? tfPillTxt("d", d.end) : "Datum")+"</b></span></button>"+
-      "<p class=\"nw-n\" id=\"tfNights\">"+esc(rg ? tfNights(d) : "Zeitraum im Kalender wählen")+"</p>";
+    else h3 += nwCalHTML(d)+"<p class=\"nw-n nw-sum\" id=\"tfNights\"><b>"+esc(d.start ? tfPillTxt("d", d.start)+" – "+(d.end ? tfPillTxt("d", d.end) : "…") : "Anreise antippen")+"</b><small>"+esc(rg ? tfNights(d) : d.start ? "Jetzt Abreise antippen" : "dann Abreise")+"</small></p>";
     if(d.err) h3 += "<p class=\"err\" role=\"alert\">"+esc(d.err)+"</p>";
     h3 += "</form>";
     return h3;

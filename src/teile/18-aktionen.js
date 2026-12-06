@@ -492,6 +492,8 @@ document.addEventListener("click", function(e){
     case "tcancel": if(noTrip() || (tdraft && (tdraft.mode==="new" || tdraft.back))){ closeTrip(); break; } tdraft = null; if(!desktop.matches) setSheet("mid"); renderSheet(); break;
     case "tadd": if(t.getAttribute("data-path")==="flights"){ flAdd(); break; } if(t.getAttribute("data-path")==="orte"){ ortAdd(); break; } var arr = tdraft[t.getAttribute("data-path")]; arr.push({n:"", loc:"", from:tdraft.start||"", to:tdraft.end||""}); tdraft.ok = t.getAttribute("data-path")+"."+(arr.length-1); renderSheet(); var gi = document.querySelector("#tripPop [data-geo=\""+tdraft.ok+"\"]"); if(gi) gi.focus(); break;
     case "tdel": tdraft[t.getAttribute("data-path")].splice(parseInt(t.getAttribute("data-i"),10),1); tdraft.ok = ""; if(t.getAttribute("data-path")==="orte" && nwSplit(tdraft)){} else if(t.getAttribute("data-path")==="orte"){ if(tdraft.orte.length < 2) tdraft.orte.forEach(function(o){ if(o.nn!=null){ delete o.nn; o.from = ""; o.to = ""; } }); else ortChain(tdraft); } renderSheet(); break;
+    case "nwday": nwDay(t.getAttribute("data-k")); break;
+    case "nwmon": var cm = tdraft && tdraft.cm; if(cm){ cm.m += +t.getAttribute("data-d"); if(cm.m < 0){ cm.m = 11; cm.y--; } if(cm.m > 11){ cm.m = 0; cm.y++; } renderSheet(); } break;
     case "tunk": tdraft.opt = t.getAttribute("data-v")==="1"; tdraft.err = ""; renderSheet(); break;
     case "plopen": closeMenus(); plOpen("plan"); break;
     case "plsetopen": closeMenus(); plOpen("set"); break;

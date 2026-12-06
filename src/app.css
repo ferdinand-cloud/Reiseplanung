@@ -4693,3 +4693,35 @@ button.tf-pill{border:0;font:inherit;color:inherit}
 body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen #rail,body.profopen #card,body.profopen #edgeBtn,body.profopen #mapnote,body.profopen #attr,body.profopen .navtools{visibility:hidden}
 .pl-stays{margin-top:8px}.pl-stays .ii{width:20px;height:20px}
 .plview .stay-tt b{display:none}
+/* Neue Reise, Entwurf A (Ferdinand 06.12.): großer Name ohne Kasten, Termin als Chips, Kalender direkt im Bereich */
+.sh-card .sh-go{background:none;color:var(--accent,#0a84ff);padding:0 4px;height:36px;font:600 17px/1 var(--f-body)}
+.sh-card .sh-x{color:var(--muted)}
+.nw-a .nw-steps{display:none}
+.nw-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sh-card .nw-big{margin:8px 0 0}
+.sh-card .nw-big input{background:none;border-radius:0;padding:4px 2px;font:700 30px/1.2 var(--f-display,var(--f-body));letter-spacing:-.02em;color:var(--ink)}
+.sh-card .nw-big input::placeholder{color:var(--muted);opacity:.75}
+.sh-card .nw-big input:focus{box-shadow:none}
+.nw-hint{margin:2px 2px 18px;color:var(--muted);font-size:13.5px}
+.sh-card .nw-chips{display:flex;gap:8px;background:none;padding:0;margin:0 0 16px;grid-template-columns:none}
+.sh-card .nw-chips button{border-radius:18px;padding:8px 14px;background:var(--chip);color:var(--muted);font:600 14px/1.2 var(--f-body);box-shadow:none}
+.sh-card .nw-chips button[aria-checked=true],:root .sh-card .nw-chips button[aria-checked=true]{background:var(--ink);color:var(--sheet);box-shadow:none}
+.nw-cal{background:var(--chip);border-radius:16px;padding:12px 10px 10px}
+.nw-cm{display:flex;align-items:center;justify-content:space-between;padding:0 6px 8px}.nw-cm b{font:600 16px/1.2 var(--f-body)}
+.nw-cm span{display:flex;gap:4px}.nw-cm button{width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--accent,#0a84ff);font:600 22px/1 var(--f-body);cursor:pointer}
+.nw-g{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px}
+.nw-g i{font-style:normal;text-align:center;font-size:11px;font-weight:600;color:var(--muted);padding:2px 0 6px}
+.nw-d{position:relative;height:40px;border:0;background:none;color:var(--ink);font:500 16px/1 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:0}
+.nw-d.today{color:var(--accent,#0a84ff);font-weight:700}
+.nw-d.in{background:color-mix(in srgb,var(--accent,#0a84ff) 20%,transparent)}
+.nw-d.rs{background:linear-gradient(90deg,transparent 50%,color-mix(in srgb,var(--accent,#0a84ff) 20%,transparent) 50%)}
+.nw-d.re{background:linear-gradient(90deg,color-mix(in srgb,var(--accent,#0a84ff) 20%,transparent) 50%,transparent 50%)}
+.nw-d.s,.nw-d.e{color:#fff;font-weight:700}
+.nw-d.s::before,.nw-d.e::before{content:"";position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:var(--accent,#0a84ff);z-index:-1}
+.nw-sum{display:flex;justify-content:space-between;align-items:baseline;margin:12px 4px 0;color:var(--ink)}.nw-sum b{font:600 15px/1.3 var(--f-body)}.nw-sum small{color:var(--muted);font-size:13.5px}
+/* Neue Reise A: Feinschliff (Pille hell sichtbar, Kreise mittig, feste Abstände) */
+.sh-card .nw-hint{margin:2px 2px 18px}
+:root .sh-card .nw-seg.nw-chips button[aria-checked=true]{background:var(--ink);color:var(--sheet);box-shadow:none}
+.sh-card .nw-g .nw-d{display:flex;align-items:center;justify-content:center;padding:0;margin:0;min-width:0;height:40px;border-radius:0;font:500 16px/1 var(--f-body)}
+.sh-card .nw-g .nw-d.s,.sh-card .nw-g .nw-d.e{font-weight:700}
+.sh-card .nw-sum{margin:12px 6px 0;font-size:inherit}.sh-card .nw-sum b{color:var(--ink)}
