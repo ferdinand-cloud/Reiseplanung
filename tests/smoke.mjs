@@ -4733,6 +4733,15 @@ await test("Neue Reise Schritt 2: Reisename gleich groß und an gleicher Stelle 
   ok(await grp() > 30 && await page.locator("#tForm [data-geo]").count()===1, "Suchfeld nach Tippen fehlt");
   await page.locator("#tForm [data-geo]").evaluate(e=>e.blur()); await page.waitForTimeout(300);
   ok(await grp() > 30, "Gruppe nach Verlassen des Suchfelds leer");
+  // zwei Ziele + weiteres: „Entfernen“ mit Abstand zum Rand, Treffer bündig ohne Fokus-Zacken
+  await rp(`tdraft.orte = [{n:"Lissabon", loc:"38.72, -9.14", from:"", to:""}, {n:"Porto", loc:"41.15, -8.61", from:"", to:""}, {n:"", loc:"", from:"", to:""}]; ortChain(tdraft); tdraft.ok = "orte.2"; renderSheet(); true`); await page.waitForTimeout(150);
+  const gb = await page.locator("#tForm .nw-srch").evaluate(e=>e.closest(".tf-grp").getBoundingClientRect().left);
+  const eb = await page.locator("#tForm .nw-srch [data-act=tdel]").evaluate(e=>e.getBoundingClientRect().left);
+  ok(eb - gb >= 12, "„Entfernen“ klebt am Rand: "+(eb-gb));
+  await page.locator("#tForm [data-geo='orte.2']").fill("Algarve"); await page.waitForTimeout(1800);
+  const gr = await rp(`(function(){ var g = document.querySelector("#tForm .nw-srch").closest(".tf-grp"), r = g.getBoundingClientRect(), b = document.querySelector("#tForm .nw-srch .geores button"); return {sh:getComputedStyle(g).boxShadow, l: b ? b.getBoundingClientRect().left - r.left : 0, w: b ? r.width - b.getBoundingClientRect().width : 0}; })()`);
+  ok(gr.sh==="none" && gr.l===0 && gr.w < 1, "Treffer nicht bündig / Fokusrahmen: "+JSON.stringify(gr));
+  await shot("neue-reise-schritt2-treffer");
 });
 await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Orte des Ziels übernehmen", async () => {
   await noTripUser();
