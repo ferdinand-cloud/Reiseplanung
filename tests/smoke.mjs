@@ -193,6 +193,30 @@ await test("NYC-Busdaten (bus.json) und U-Bahn-Fahrplan (nyc-sched.json) nur bei
   ok(await rp(`(function(){ var si = -1; NET.s.forEach(function(s, i){ if(si < 0 && /Times Sq-42 St/.test(s[0])) si = i; }); return si > -1 && departures(si, "2026-10-22", 8*3600, 5).length > 0; })()`), "Keine Abfahrten nach dem Laden des Fahrplans");
 });
 
+await test("Fehlerfänger: Fehler und abgelehnte Promises landen im Fehlerprotokoll (Einstellungen, Kopieren, Senden-Schalter)", async () => {
+  await seed();
+  await rp(`localStorage.removeItem("rp-err"); setTimeout(function(){ throw new Error("Testfehler A"); }, 0); Promise.reject(new Error("Testfehler B")); true`);
+  await page.waitForFunction(() => window.__rp("errList().length >= 2"), null, {timeout:3000}).catch(() => {});
+  errs.length = 0; // absichtlich ausgelöst
+  const l = await rp(`errList().map(function(e){ return e.src+":"+e.msg; })`);
+  ok(l.some(x => /^error:.*Testfehler A/.test(x)) && l.some(x => x==="promise:Testfehler B"), "Fehler nicht im Ringpuffer: "+JSON.stringify(l));
+  ok(await rp(`errList()[0].stack.length > 0 && errList()[0].at > 0`), "Stack/Zeit fehlen");
+  // Ringpuffer begrenzt auf 20, gleiche Meldung direkt hintereinander nur einmal
+  await rp(`for(var i = 0; i < 25; i++) errNote("Fehler "+i, "", "x"); errNote("Fehler 24", "", "x"); true`);
+  ok(await rp(`errList().length`)===20, "Ringpuffer nicht auf 20 begrenzt");
+  // Einstellungen: Eintrag aufklappen, Kopieren/Leeren, Schalter
+  await rp(`closeMenus(); errOpen = false; openSettings(); true`); await page.waitForTimeout(200);
+  ok(await visible("#acctPop [data-act=errtoggle]"), "Fehlerprotokoll fehlt in den Einstellungen");
+  await click("#acctPop [data-act=errtoggle]");
+  ok(await visible("#acctPop [data-act=errcopy]"), "Kopieren fehlt");
+  ok(await rp(`localStorage.getItem("rp-errsend")===null && errSendOn()`), "Senden ist nicht standardmäßig an");
+  await click("#acctPop [data-act=errsend]");
+  ok(await rp(`!errSendOn() && document.querySelector("#acctPop [data-act=errsend]").getAttribute("aria-checked")==="false"`), "Schalter wirkt nicht");
+  await click("#acctPop [data-act=errclear]");
+  ok(await rp(`errList().length`)===0, "Leeren wirkt nicht");
+  ok(await rp(`typeof startSync==="undefined"`), "Toter Code startSync noch da");
+});
+
 await test("Wunsch-Pop-up → Zur Planung: Tagesauswahl vollständig im Bild", async () => {
   await seed(); await rp(`select("p6")`); await page.waitForTimeout(200);
   ok(await visible("#card"), "Orts-Pop-up nicht sichtbar");

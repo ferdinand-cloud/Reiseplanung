@@ -4804,6 +4804,34 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 <script>
 (function(){
 "use strict";
+/* ---------- Fehlerfänger: unerwartete Fehler sichtbar machen ----------
+   Jeder Fehler (auch abgelehnte Promises) kommt in einen Ringpuffer der letzten 20 auf dem Gerät (rp-err, Einstellungen › Fehlerprotokoll).
+   Angemeldet und „Fehler automatisch senden“ an: gebündelt nach 10 s, höchstens 5 je Stunde, als errors/{id} in Firestore (nur anlegen, lesen nur in der Konsole). */
+var ERR = {v:"", q:[], t:0, sent:[], last:""};
+try { caches.keys().then(function(ks){ ks.forEach(function(k){ var m = /^reiseplan-(v\d+)$/.exec(k); if(m) ERR.v = m[1]; }); }).catch(function(){}); } catch(e){}
+function errList(){ try { return JSON.parse(localStorage.getItem("rp-err") || "[]") || []; } catch(e){ return []; } }
+function errSendOn(){ try { return localStorage.getItem("rp-errsend")!=="0"; } catch(e){ return true; } }
+function errCtx(){ try { return [typeof S!=="undefined" && S ? "trip:"+(S.cur||"") : "", typeof accView!=="undefined" && $("acctPop") && !$("acctPop").hidden ? "acc:"+accView : "", document.body ? (document.body.className||"").slice(0, 120) : ""].filter(Boolean).join(" · "); } catch(e){ return ""; } }
+function errNote(msg, stack, src){
+  msg = String(msg || "Unbekannter Fehler").slice(0, 500); stack = String(stack || "").slice(0, 1000);
+  var key = msg+"|"+stack.slice(0, 200); if(key===ERR.last) return; ERR.last = key; // dieselbe Meldung im Takt (z. B. je Bild) nur einmal
+  var e = {at:Date.now(), v:ERR.v, msg:msg, stack:stack, src:src||"", ctx:errCtx()};
+  try { var l = errList(); l.unshift(e); localStorage.setItem("rp-err", JSON.stringify(l.slice(0, 20))); } catch(x){}
+  if(/^Script error\.?$/.test(msg) || !errSendOn()) return;
+  ERR.q.push(e); if(!ERR.t) ERR.t = setTimeout(errFlush, 10000);
+}
+function errFlush(){
+  ERR.t = 0; var q = ERR.q; ERR.q = [];
+  var u = typeof acct!=="undefined" && acct.user, db = typeof fbDb!=="undefined" && fbDb; if(!u || !db || !q.length) return;
+  var now = Date.now(); try { ERR.sent = JSON.parse(localStorage.getItem("rp-errsent") || "[]").filter(function(t){ return now - t < 36e5; }); } catch(x){ ERR.sent = []; }
+  q.slice(0, Math.max(0, 5 - ERR.sent.length)).forEach(function(e){ ERR.sent.push(now);
+    db.collection("errors").add({by:u.uid, at:e.at, v:e.v || "", msg:e.msg, stack:e.stack, ctx:e.ctx.slice(0, 300), ua:String(navigator.userAgent||"").slice(0, 300)}).catch(function(){}); });
+  try { localStorage.setItem("rp-errsent", JSON.stringify(ERR.sent)); } catch(x){}
+}
+window.addEventListener("error", function(ev){ if(ev && ev.target && ev.target!==window && !ev.error) return; // Lade-Fehler von Bildern/Skripten sind kein Programmfehler
+  errNote(ev.message || (ev.error && ev.error.message), ev.error && ev.error.stack || (ev.filename ? ev.filename.split("/").pop()+":"+ev.lineno+":"+ev.colno : ""), "error"); });
+window.addEventListener("unhandledrejection", function(ev){ var r = ev && ev.reason; if(r==null || r===0) return; // bewusst ohne Grund abgelehnt (z. B. throw 0 als Abbruch)
+  errNote(r && r.message || (typeof r==="object" ? JSON.stringify(r).slice(0, 300) : String(r)), r && r.stack, "promise"); });
 
 /* ---------- Bedien-Symbole: eine Funktion = ein Symbol, überall gleich (Linien, 20er-Raster) ---------- */
 var IC = {
@@ -10101,7 +10129,17 @@ function renderAcct(){
   h += "<div class=\"sec\"><h4>Sicherung</h4><div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"export\">Plan als Datei sichern</button><label class=\"btn g s\" for=\"impFile\">Sicherung laden</label><input type=\"file\" id=\"impFile\" accept=\"application/json,.json\"></div></div>";
   return h;
 }
-var gOpen = false, tlOpen = false, tlMsg = "";
+var gOpen = false, tlOpen = false, tlMsg = "", errOpen = false;
+/* Einstellungen › Fehlerprotokoll: letzte Fehler auf diesem Gerät, Kopieren zum Melden, Schalter fürs automatische Senden */
+function errText(l){ return l.map(function(e){ return new Date(e.at).toLocaleString("de-DE")+(e.v ? " · "+e.v : "")+"\n"+e.msg+(e.stack ? "\n"+e.stack : "")+(e.ctx ? "\n("+e.ctx+")" : ""); }).join("\n\n"); }
+function errBlock(){
+  var l = errList(), on = errSendOn();
+  var h = "<div class=\"ag-lbl\">Fehlerprotokoll</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"errtoggle\" aria-expanded=\""+errOpen+"\"><span><b>Letzte Fehler</b><small>"+(l.length ? l.length+(l.length===1 ? " Eintrag" : " Einträge")+" auf diesem Gerät" : "Keine Fehler aufgetreten")+"</small></span><em class=\"chev\">›</em></button>";
+  if(errOpen && l.length) h += "<div class=\"ag-in err-log\">"+l.slice(0, 5).map(function(e){ return "<p class=\"note\"><b>"+esc(new Date(e.at).toLocaleString("de-DE"))+"</b> "+esc(e.msg)+"</p>"; }).join("")+
+    "<div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"errcopy\">Kopieren</button><button type=\"button\" class=\"btn g s\" data-act=\"errclear\">Leeren</button></div></div>";
+  h += "<button type=\"button\" class=\"ag-row\" data-act=\"errsend\" role=\"switch\" aria-checked=\""+on+"\"><span><b>Fehler automatisch senden</b><small>Hilft, Abstürze schnell zu beheben. Gesendet werden nur Fehlermeldung, Ansicht und Gerätetyp, keine Inhalte.</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button></div>";
+  return h;
+}
 function acctHTML(){
   var u = acct.user, mail = u ? (u.email||"") : "", ini = (mail[0]||"?").toUpperCase();
   var st = !u ? ["off","Nicht angemeldet"] : acct.state==="sync" ? ["sync","Gleiche ab …"] : acct.state==="error" ? ["err","Abgleich fehlgeschlagen – wird erneut versucht"] : !navigator.onLine ? ["off","Offline – Änderungen folgen später"] : ["ok","Synchronisiert"+(acct.at ? " um "+new Date(acct.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "")];
@@ -10132,6 +10170,7 @@ function acctHTML(){
   if(u) h += "<div class=\"ag-lbl\">Empfehlungen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button></div>";
   // Sicherung
   h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";
+  h += errBlock();
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
   return h+"</div>";
@@ -10880,38 +10919,6 @@ function onPushErr(e){
   else setSync("error");
 }
 function typing(){ var a = document.activeElement; return a && (a.tagName==="TEXTAREA" || (a.tagName==="INPUT" && a.type!=="checkbox")); }
-function startSync(){
-  if(!window.claude || !window.claude.use){ setSync("local"); return; }
-  window.claude.use("db").then(function(d){
-    if(!d){ setSync("local"); return; }
-    db = d; setSync("loading");
-    db.collection("trips").onSnapshot(function(qs){
-      if(!gotRemote){
-        gotRemote = true;
-        if(qs.empty){ lastPushed = {}; pushAll(); setSync("ok"); return; } // erster Start: Stand dieses Browsers übernehmen
-      }
-      var changed = false, remote = {};
-      qs.docs.forEach(function(doc){
-        if(doc.metadata.hasPendingWrites) return;
-        var v = doc.data() || {}, t = v.trip && normTrip(JSON.parse(JSON.stringify(v.trip)));
-        if(!t || t.id!==doc.id) return;
-        remote[doc.id] = 1;
-        var body = JSON.stringify(t);
-        if(lastPushed[doc.id]===body) return; // eigenes Echo
-        if(JSON.stringify(S.trips[doc.id])!==body){ S.trips[doc.id] = t; changed = true; }
-        lastPushed[doc.id] = body;
-      });
-      Object.keys(S.trips).forEach(function(id){ if(!remote[id] && lastPushed[id]!==undefined && !qs.docs.some(function(x){ return x.id===id; })){ delete S.trips[id]; delete lastPushed[id]; changed = true; } });
-      if(syncState==="loading"){ setSync("ok"); if(Object.keys(S.trips).some(function(id){ return !remote[id]; })) pushSoon(); }
-      if(!changed) return;
-      if(!S.trips[S.cur]) S.cur = Object.keys(S.trips)[0];
-      lsSet(KEY, JSON.stringify(S)); dirty();
-      if(!dayByKey(cur)) pickDefaultDay();
-      if(typing()){ renderTop(); scheduleOverlay(); } else renderAll();
-    }, function(){ setSync("error"); });
-  });
-}
-
 function T(){ return S.trips[S.cur]; }
 /* Archiv: gelöschte Reisen bleiben mit Zeitstempel „arch“ erhalten und lassen sich wiederherstellen */
 function liveIds(all){ return Object.keys(S.trips).filter(function(k){ var t = S.trips[k]; return !t.arch && !t.ziel && (all || !(t.starter && t.seed)); }); }
@@ -20481,6 +20488,10 @@ document.addEventListener("click", function(e){
       delPhoto(phPlace(dph) || jp.pid, dph); jp.view = rest.length ? rest[Math.min(di, rest.length-1)] : null; if(jp.list && jp.view && phPlace(jp.view)) jp.pid = phPlace(jp.view); if(lsPage) renderLs(); if(!jp.view && !!jp.ret){ closeJPop(); break; } renderJPop(); break;
     case "gtoggle": gOpen = !gOpen; openSettings(); break;
     case "tltoggle": tlOpen = !tlOpen; openSettings(); break;
+    case "errtoggle": errOpen = !errOpen; openSettings(); break;
+    case "errsend": try { localStorage.setItem("rp-errsend", errSendOn() ? "0" : "1"); } catch(e){} openSettings(); break;
+    case "errclear": try { localStorage.removeItem("rp-err"); } catch(e){} ERR.last = ""; openSettings(); break;
+    case "errcopy": (function(){ var t = errText(errList()); try { navigator.clipboard.writeText(t).then(function(){ toast("Fehlerprotokoll kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); }); } catch(e){ toast("Kopieren nicht möglich", false); } })(); break;
     case "tlkeysave":
       var tv = ($("tlKeyIn").value||"").trim(); if(!tv){ $("tlKeyIn").focus(); break; }
       tlMsg = "Prüfe Schlüssel …"; refreshSettings();
@@ -21577,7 +21588,7 @@ syncSide();
 initMap();
 resize();
 map.once("load", function(){ fitDay(); });
-startSync();
+setSync("local");
 acctStart();
 document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && acct.user) acctPull(); });
 window.addEventListener("online", function(){ if(acct.user){ acctPull(); phFlush(); } });
