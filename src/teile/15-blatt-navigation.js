@@ -19,7 +19,7 @@ function setSheet(s, px){ sheetPx = px || 0; sheetState = s; document.body.class
 // Wünsche auf der Karte ohne Ebene „Wünsche“ nur, solange die Wunschliste wirklich offen ist (eingeklappt zählt die Ebene)
 function planOpen(){ return desktop.matches ? sideOpen : sheetState!=="min"; }
 function wishView(){ return tab==="wish" && planOpen(); }
-function stayView(){ return tab==="stay" && planOpen(); }
+function stayView(){ return PL.open && PL.v==="stay"; } // Unterkünfte stehen nur noch im Planer
 var lastPlanOpen = null;
 function syncSide(){
   document.body.classList.toggle("side-off", desktop.matches && !sideOpen);

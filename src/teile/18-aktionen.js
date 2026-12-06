@@ -496,7 +496,8 @@ document.addEventListener("click", function(e){
     case "plopen": closeMenus(); plOpen("plan"); break;
     case "plsetopen": closeMenus(); plOpen("set"); break;
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
-    case "plclose": if(PL.v==="set" && PL.from==="plan"){ PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { closePl(); fitDay(); } break;
+    case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
+    case "plclose": if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { closePl(); fitDay(); } break;
     case "plrng": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.pl = 1; ortInit(tdraft); rngOpen("start"); break;
     case "plnn": var pi = +t.getAttribute("data-i"), pdl = +t.getAttribute("data-d"); plEdit(function(d){ var u0 = ortUsed(d); ortStep(pi, pdl); return ortUsed(d)!==u0 || pdl < 0 ? true : false; }); break;
     case "plleg": var li = +t.getAttribute("data-i"); PL.leg = PL.leg===li ? -1 : li; plRender(); break;

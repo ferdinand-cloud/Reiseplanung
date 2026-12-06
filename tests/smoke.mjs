@@ -4107,7 +4107,7 @@ await test("Fürs nächste Mal merken: besuchter Ort und Wunschliste-Ort aus der
   ok(nt===2, "Neue Reise bietet die gemerkten Orte nicht an ("+nt+")");
 });
 
-await test("Unterkünfte: eigener Reiter – vormerken, Nächte-Leiste, einplanen, Wechseltag, nicht mehr gebucht", async () => {
+await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-Leiste, einplanen, Wechseltag, nicht mehr gebucht", async () => {
   const d = await seed();
   // Park aus der Suche: keine Unterkunft-Option; selbst gesetzter Ort (z. B. Ferienwohnung): Option da
   await rp(`select("p7")`); await page.waitForTimeout(200);
@@ -4125,25 +4125,27 @@ await test("Unterkünfte: eigener Reiter – vormerken, Nächte-Leiste, einplane
   ok(await page.locator("#catPop [data-act=wlist][data-l=stay]").count()===0, "Liste „Unterkünfte“ noch in der Wunschliste");
   await rp(`closeCatPop()`);
   // eigener Reiter mit Nächte-Leiste: Hotel Test deckt alle 5 Nächte
-  await click("#tabStay"); await page.waitForTimeout(250);
-  ok(await rp(`tab==="stay" && $("tabStay").getAttribute("aria-selected")==="true"`), "Reiter Unterkünfte öffnet nicht");
-  ok(await page.locator("#body .sn").count()===5 && await page.locator("#body .sn.gap").count()===0, "Nächte-Leiste falsch: "+await page.locator("#body .sn").count());
-  ok(await page.locator('#body .scard.cand[data-pid="p7"]').count()===1, "Kandidat fehlt im Reiter");
-  ok(await rp(`$("tabStay").textContent==="Unterkünfte2"`), "Anzahl am Reiter falsch: "+await rp(`$("tabStay").textContent`));
+  ok(!(await visible("#tabStay")), "Reiter Unterkünfte unten noch da");
+  await rp(`plOpen("plan")`); await page.waitForTimeout(200);
+  ok((await page.locator("#plView [data-act=plstays]").innerText()).includes("1 Kandidat"), "Planer ohne Zeile Unterkünfte");
+  await click("#plView [data-act=plstays]"); await page.waitForTimeout(250);
+  ok(await rp(`PL.v==="stay" && stayView()`), "Unterkünfte im Planer öffnen nicht");
+  ok(await page.locator("#plView .sn").count()===5 && await page.locator("#plView .sn.gap").count()===0, "Nächte-Leiste falsch: "+await page.locator("#plView .sn").count());
+  ok(await page.locator('#plView .scard.cand[data-pid="p7"]').count()===1, "Kandidat fehlt im Reiter");
   // Hotel Test nur bis zur 3. Nacht: zwei Nächte offen
-  await rp(`T().hotels[0].to = days()[3].key; dirty(); renderSheet();`); await page.waitForTimeout(150);
-  ok(await page.locator("#body .sn.gap").count()===2 && await page.locator("#body .sgap").count()===1, "Offene Nächte werden nicht gezeigt");
+  await rp(`T().hotels[0].to = days()[3].key; dirty(); renderAll();`); await page.waitForTimeout(150);
+  ok(await page.locator("#plView .sn.gap").count()===2 && await page.locator("#plView .sgap").count()===1, "Offene Nächte werden nicht gezeigt");
   // Booking.com-Link: Name + Ort, offene Nächte als Check-in/-out, Personen der Reise
   await rp(`window.__bk = []; window.open = function(u){ window.__bk.push(u); return null; }`);
-  await click('#body .scard.cand[data-pid="p7"] [data-act=staybk]');
+  await click('#plView .scard.cand[data-pid="p7"] [data-act=staybk]');
   const bk1 = await rp(`window.__bk[0]||""`), d3 = await rp(`days()[3].key`), d5 = await rp(`days()[5].key`);
   ok(bk1.startsWith("https://www.booking.com/searchresults.html?ss=") && bk1.includes("checkin="+d3) && bk1.includes("checkout="+d5) && bk1.includes("group_adults=1") && bk1.includes(encodeURIComponent(await rp(`T().places.p7.n`))), "Booking-Link Kandidat falsch: "+bk1);
   const hb = await rp(`T().hotels[0].id`);
-  await click(`#body .scard [data-act=staybk][data-h="${hb}"]`);
+  await click(`#plView .scard [data-act=staybk][data-h="${hb}"]`);
   const bk2 = await rp(`window.__bk[1]||""`);
   ok(bk2.includes("ss="+encodeURIComponent("Hotel Test")) && bk2.includes("checkin="+await rp(`T().hotels[0].from`)) && bk2.includes("checkout="+d3), "Booking-Link gebucht falsch: "+bk2);
   // Kandidat einplanen: Vorschlag = offene Nächte; Preis und Buchung eintragen
-  await click('#body .scard.cand[data-pid="p7"] [data-act=staybook]'); await page.waitForTimeout(200);
+  await click('#plView .scard.cand[data-pid="p7"] [data-act=staybook]'); await page.waitForTimeout(200);
   ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Nächte-Wähler schlägt nicht die offenen Nächte vor: "+await rp(`JSON.stringify(STAY)`));
   await page.fill("#syCi", "15:00"); await page.fill("#syPr", "240"); await page.fill("#syNr", "AB12");
   await click("#catPop [data-act=staybkpop]");
@@ -4152,14 +4154,14 @@ await test("Unterkünfte: eigener Reiter – vormerken, Nächte-Leiste, einplane
   await click("#catPop [data-act=staysave]"); await page.waitForTimeout(250);
   const H2 = await rp(`(function(){ var h = T().hotels.filter(function(x){ return x.src==="p7"; })[0]; return h ? {from:h.from, to:h.to, ci:h.ci, nr:stayB(h.id).nr, pr:stayB(h.id).pr} : null; })()`);
   ok(H2 && H2.ci==="15:00" && H2.nr==="AB12" && H2.pr==="240", "Einplanen speichert nicht: "+JSON.stringify(H2));
-  ok(await page.locator("#body .sn.gap").count()===0 && await page.locator("#body .scard.cand").count()===0, "Nach dem Einplanen noch Lücke oder Kandidat");
+  ok(await page.locator("#plView .sn.gap").count()===0 && await page.locator("#plView .scard.cand").count()===0, "Nach dem Einplanen noch Lücke oder Kandidat");
   await shot("unterkuenfte-reiter");
   // Buchungsdaten privat: nicht im öffentlichen Teil
   ok(await rp(`!pubOf(T()).stayB && !!privReadd(pubOf(T()), T()).stayB`), "Buchungsdaten landen im öffentlichen Teil");
   // Wechseltag: Start im alten Hotel (Check-out), Ende im neuen (Check-in)
   const sw = await rp(`(function(){ var k = days()[3].key, D = dayByKey(k); return [hRimS(D) && hRimS(D).n, hRim(D) && hRim(D).n]; })()`);
   ok(sw[0]==="Hotel Test" && sw[1]==="High Line", "Wechseltag falsch: "+sw);
-  await rp(`cur = days()[3].key; tab = "day"; renderSheet();`); await page.waitForTimeout(200);
+  await rp(`closePl(); cur = days()[3].key; tab = "day"; renderSheet();`); await page.waitForTimeout(200);
   const hx = await page.locator("#body li.hx").allTextContents();
   ok(hx.length===2 && hx[0].includes("Hotel Test") && hx[0].includes("Check-out") && hx[1].includes("High Line") && hx[1].includes("Check-in 15:00"), "Tagesplan am Wechseltag: "+hx.join(" | "));
   // Reise bearbeiten: keine Hotel-Eingabe mehr, nur Verweis auf den Reiter
@@ -4169,17 +4171,17 @@ await test("Unterkünfte: eigener Reiter – vormerken, Nächte-Leiste, einplane
   ok(await rp(`T().hotels.length===2 && T().hotels.some(function(h){ return h.src==="p7" && h.ci==="15:00"; })`), "Speichern der Reise verliert Unterkünfte");
   await rp(`tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet();`); await page.waitForTimeout(200);
   await click("#tripPop [data-act=tstay]"); await page.waitForTimeout(250);
-  ok(await rp(`tab==="stay" && !tdraft && $("tripPop").hidden`), "Verweis führt nicht zum Reiter");
+  ok(await rp(`PL.open && PL.v==="stay" && !tdraft && $("tripPop").hidden`), "Verweis führt nicht zu den Unterkünften im Planer");
   // nicht mehr gebucht → wieder Kandidat
   const hid = await rp(`T().hotels.filter(function(x){ return x.src==="p7"; })[0].id`);
-  await click(`#body [data-act=stayedit][data-h="${hid}"]`); await page.waitForTimeout(200);
+  await click(`#plView [data-act=stayedit][data-h="${hid}"]`); await page.waitForTimeout(200);
   await click("#catPop [data-act=stayunbook]"); await page.waitForTimeout(150);
   await click("#cfPop .cf-ok"); await page.waitForTimeout(250);
   ok(await rp(`!T().hotels.some(function(x){ return x.src==="p7"; }) && !!T().places.p7 && T().places.p7.c==="hotel"`), "Nicht mehr gebucht entfernt nicht oder löscht den Ort");
-  ok(await page.locator('#body .scard.cand[data-pid="p7"]').count()===1 && await page.locator("#body .sgap").count()===1, "Nach dem Entfernen kein Kandidat bzw. keine Lücke");
+  ok(await page.locator('#plView .scard.cand[data-pid="p7"]').count()===1 && await page.locator("#plView .sgap").count()===1, "Nach dem Entfernen kein Kandidat bzw. keine Lücke");
   // Beobachter-Ansicht: nur Gebucht, ohne Knöpfe
   await rp(`finEd = S.cur; finM = "view"; renderAll();`); await page.waitForTimeout(200);
-  ok(await rp(`tab==="stay"`) && await page.locator("#body [data-act=staybook],#body [data-act=staygap],#body [data-act=stayadd],#body .scard.cand").count()===0, "Ansicht zeigt Planungs-Knöpfe");
+  ok(await rp(`PL.v==="stay"`) && await page.locator("#plView [data-act=staybook],#plView [data-act=staygap],#plView [data-act=stayadd],#plView .scard.cand").count()===0, "Ansicht zeigt Planungs-Knöpfe");
   await rp(`finEd = ""; finM = ""; stayMark("p7")`);
   ok(await rp(`T().places.p7.c==="park" && !T().places.p7.c0`), "Markierung lässt sich nicht zurücknehmen");
 });
@@ -4732,7 +4734,7 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   ok(await page.locator("#tripMenu [data-act=plopen]").count()===1 && await page.locator("#tripMenu [data-act=plsetopen]").count()===1 && await page.locator("#tripMenu [data-act=tripedit]").count()===0, "Reise-Menü ohne „Planer“/„Einstellungen“");
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
-  ok((await page.locator("#plView .pl-sum").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
+  ok((await page.locator("#plView [data-act=plrng]").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
   // Routenkarte: Hauptkarte im Streifen über dem Planer, beide Ziele dort im Bild
   await page.waitForTimeout(900);
   const dbg = await rp(`JSON.stringify({top:$("plView").getBoundingClientRect().top, ins:insets(), H:innerHeight, z:map.getZoom(), pts:T().orte.map(function(o){ var q = map.project([o.lo, o.la]); return [o.n, o.la, Math.round(q.x), Math.round(q.y)]; })})`);
@@ -4748,7 +4750,7 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click("#plView .pl-zb[data-i='0'] [data-act=plnn][data-d='-1']"); await page.waitForTimeout(250);
   if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); }
   ok(await rp(`nCount(T().orte[0].from, T().orte[0].to)`)===2 && await rp(`T().orte[1].from===addD(T().start, 2)`), "Nächte −1 nicht übernommen");
-  ok(await visible("#plView .pl-prog") && (await page.locator("#plView .pl-sum").innerText()).includes("4 von 5"), "Offene Nacht nicht als Fortschritt gezeigt");
+  ok(await visible("#plView .pl-prog") && (await page.locator("#plView [data-act=plrng]").innerText()).includes("4 von 5"), "Offene Nacht nicht als Fortschritt gezeigt");
   await shot("planer-zeitleiste");
   await click("#plView .pl-zb[data-i='1'] [data-act=plnn][data-d='1']"); await page.waitForTimeout(250);
   if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); }
