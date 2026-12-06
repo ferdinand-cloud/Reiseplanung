@@ -5,13 +5,14 @@
    Vorgehen je Linie: alle Fahrwege (shapes) der Linie nach Anzahl Fahrten; der häufigste zuerst, von jedem weiteren nur die noch nicht abgedeckten
    Abschnitte (> 25 m neben dem Bisherigen). Ein neuer Abschnitt beginnt/endet exakt auf der bisherigen Linie (Lot-Fußpunkt) → Abzweige ohne Lücke.
    Koordinaten wie in der App: x = (lon+74)·cos(40,73°)·111320 m, y = (40,73−lat)·111320 m, ganze Meter, Differenzen kodiert. */
+import { execFileSync } from "node:child_process";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const GS = process.argv.slice(2); if(!GS.length) throw new Error("GTFS-Ordner fehlt (erst U-Bahn, dann Bus)");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const HTML = path.join(ROOT, "index.html");
+const HTML = path.join(ROOT, "src", "teile", "02-nyc-daten.js"); // seit Umbau 3b: TRANSIT steht hier; danach `node tools/bauen.mjs`
 const LAT0 = 40.73, COS = Math.cos(LAT0*Math.PI/180), KM = 111320;
 const TOL = 4, NEAR = 25, MINRUN = 60;   // Vereinfachung (m), Abstand „schon abgedeckt“ (m), kürzester neuer Abschnitt (m)
 
@@ -76,4 +77,5 @@ T.subway.forEach(t => { const rid = t.r!=="S" ? t.r : (t.l[0][1] > 5000 ? "FS" :
 if(GS.length > 1) T.bus.forEach(b => { b.l = build("bus:"+b.r).map(enc); });
 html = html.replace(m[0], "var TRANSIT = "+JSON.stringify(T)+";");
 fs.writeFileSync(HTML, html);
+execFileSync(process.execPath, [path.join(ROOT, "tools", "bauen.mjs")], {stdio: "inherit"}); // index.html neu zusammensetzen
 console.log(T.subway.concat(T.bus).map(t => t.r+":"+t.l.length+"/"+t.l.reduce((s, a) => s + a.length/2, 0)).join(" "), "·", JSON.stringify(T.subway).length, "+", JSON.stringify(T.bus).length, "Zeichen");

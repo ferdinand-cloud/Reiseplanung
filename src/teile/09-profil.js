@@ -1,0 +1,1000 @@
+/* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
+var rvTab = "friends";
+function friendRecs(p){
+  if(!p || !hasLoc(p)) return [];
+  if(acct.user && FR.friends.length && !DC.busy && Date.now() - DC.at > 300000) dcLoad();
+  var nm = (p.n||"").toLowerCase().slice(0, 6);
+  return DC.items.filter(function(r){ if(!r.la || recFromMyTrip(r)) return false; var d = dist(p, r); return d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm); });
+}
+function rvChips(p){
+  var fr = friendRecs(p), best = fr.reduce(function(m, r){ return r.rating && (!m || rateRank(r.rating) < rateRank(m)) ? r.rating : m; }, 0), RR = RATES.filter(function(x){ return x[0]===best; })[0];
+  var g = gKey && gInfo[gK(p)], gr = g && g.d && g.d.rating, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
+  return "<div class=\"rvchips\"><button type=\"button\" class=\"rvc"+(fr.length?" on":"")+"\" data-act=\"rvopen\" data-v=\"friends\" aria-label=\"Bewertungen von Freunden\" title=\"Freunde\"><span class=\"rvi\">"+ic("friends", "ii")+"</span><span><small>"+(fr.length ? (RR ? fr.length+" · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : fr.length+(fr.length===1?" Empfehlung":" Empfehlungen")) : "Freunde: keine")+"</small></span></button>"+
+    "<button type=\"button\" class=\"rvc\" data-act=\"rvopen\" data-v=\"public\" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
+}
+/* „3 Freunde empfehlen das“: verschiedene Freunde mit guter Bewertung (ab „Nice“, Highlight oder ohne Bewertung veröffentlicht) */
+function frWho(p){
+  var seen = {}, out = [];
+  friendRecs(p).forEach(function(r){ var u = r.by || r.key.split("/")[0]; if(seen[u]) return; if(r.rating && rateRank(r.rating) > 4 && !r.hl) return; seen[u] = 1; out.push({uid:u, name:r.fname || r.name || "Freund", rating:r.rating, hl:r.hl}); });
+  return out;
+}
+function frLine(p){
+  var w = frWho(p); if(!w.length) return "";
+  var nm = w.map(function(x){ return atn(x.name); }), txt = w.length===1 ? nm[0]+" empfiehlt das" : w.length===2 ? nm[0]+" und "+nm[1]+" empfehlen das" : "<b>"+w.length+" Freunde</b> empfehlen das";
+  return "<button type=\"button\" class=\"frl\" data-act=\"rvopen\" data-v=\"friends\"><span class=\"frl-av\">"+w.slice(0, 3).map(function(x){ return chAv(x.uid, "frl-a"); }).join("")+"</span><span class=\"frl-t\">"+(w.length===1 ? "<b>"+esc(nm[0])+"</b> empfiehlt das" : w.length===2 ? "<b>"+esc(nm[0])+"</b> und <b>"+esc(nm[1])+"</b> empfehlen das" : txt+"<small>"+esc(nm.slice(0, 3).join(", ")+(w.length > 3 ? " …" : ""))+"</small>")+"</span></button>";
+}
+function rvSection(p){
+  var fr = friendRecs(p);
+  var h = "<div class=\"jp-sec rvsec\"><div class=\"jp-lbl\">Bewertungen</div><div class=\"pf-seg rvseg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"rvtab\" data-v=\"friends\" aria-selected=\""+(rvTab==="friends")+"\">"+ic("friends", "ii")+" Freunde"+(fr.length ? " · "+fr.length : "")+"</button><button type=\"button\" role=\"tab\" data-act=\"rvtab\" data-v=\"public\" aria-selected=\""+(rvTab==="public")+"\">"+ic("globe", "ii")+" Öffentlich</button></div>";
+  if(rvTab==="friends"){
+    if(!acct.user) h += "<p class=\"note\">Melde dich an, um Bewertungen deiner Freunde zu sehen.</p>";
+    else if(!fr.length) h += "<p class=\"note\">"+(DC.busy ? "Lädt …" : FR.friends.length ? "Keiner deiner Freunde hat diesen Ort bisher bewertet." : "Folgt euch gegenseitig, um die Bewertungen deiner Freunde zu sehen.")+"</p>";
+    fr.forEach(function(r){ var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];
+      h += "<div class=\"rvrow\"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><div class=\"rvt\"><b>"+esc(atn(r.fname||"Freund"))+"</b>"+(RR ? " <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.hl ? " <span class=\"rvhl\">★ Highlight</span>" : "")+
+        "<small>"+esc([r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.note ? "<p>„"+esc(r.note)+"“</p>" : "")+recCmHTML(r, "")+
+        (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+u+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; });
+  } else {
+    var gb = gBlock(p);
+    h += gb || "<div class=\"rvsoon\"><b>Öffentliche Bewertungen</b><p>Hier erscheinen künftig Bewertungen aller Nutzer zu diesem Ort – getrennt von denen deiner Freunde.</p></div>";
+  }
+  return h+"</div>";
+}
+/* ---------- Listenansicht: besuchte Orte, Highlights und Fotos einer Reise ---------- */
+var lsPage = false, lsTab = "places", lsFilter = "all", lsVis = "all";
+function openLsPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeDcPage(); lsPage = true; renderLs(); $("lsView").hidden = false; navActive(); }
+function closeLsPage(){ if(!lsPage) return; lsPage = false; $("lsView").hidden = true; navActive(); }
+function lsGoMap(pid){
+  closeLsPage(); var p = P(pid); if(!p) return;
+  var dk = dayOf(pid); if(dk) cur = dk; tab = dk ? "day" : "wish"; renderAll(); select(pid);
+  // wie im Tagesplan: Planung ganz einklappen, Pop-up offen, Punkt mit Abstand darüber
+  if(!desktop.matches && hasLoc(p)){ setSheet("min"); setTimeout(function(){ revealPoint(p, 16, true); }, 60); } else revealPoint(p, 16, true);
+}
+/* Reise-Auswahl der Liste: ein Dropdown statt Chips nebeneinander (bei 30+ Reisen sonst unübersichtlich), ab 6 Reisen mit Suche */
+function lsTripIds(){ return liveIds().filter(function(id){ return !isViewerOf(id); }).sort(function(a, b){ var A = S.trips[a]||{}, B = S.trips[b]||{}; return nowFirst(A, B) || (B.opt?1:0) - (A.opt?1:0) || (B.start||"").localeCompare(A.start||""); }); }
+function lsTripSub(t){ return TSTAT[tripStatus(t)]+(!t.opt && t.start && t.end ? " · "+shortD(t.start)+"–"+shortD(t.end)+(t.end.slice(0, 4) ? " "+t.end.slice(0, 4) : "") : ""); }
+function lsTripDD(cur){ var t = cur && S.trips[cur], zz = t && t.ziel, sub = t ? (zz ? "Ziel" : lsTripSub(t)) : "";
+  return "<div class=\"ls-dds ls-tripdds\"><button type=\"button\" class=\"ls-dd ls-tripdd\" data-act=\"lstrippick\" aria-haspopup=\"menu\" aria-label=\"Reise wählen\">"+
+    (t ? (zz ? "<span class=\"dc-tz\" style=\"--cc:"+tripColor(cur)+"\">"+ZBM+"</span>" : "<i class=\"dc-tdot\" style=\"--cc:"+tripColor(cur)+"\"></i>")+"<span class=\"ls-ddn\">"+esc(t.name||"Reise")+"</span>"+(sub ? "<small>"+esc(sub)+"</small>" : "") : "<span class=\"ls-ddn\">Reise wählen</span>")+CHEV+"</button></div>"; }
+function lsTripMenu(btn){ var ids = scopeNow("ls").filter(function(k){ return k!==scopeCur("ls"); }), zs = zsOn();
+  var h = (ids.length > 5 ? frPickHead("Reise", "Reise suchen", "Keine Reise gefunden") : "<div class=\"vp-h\">Reise</div>")+curTopHTML("ls")+finRow()+ids.map(function(id){ var t = S.trips[id], on = id===S.cur && !isViewerOf(S.cur) && (!zs || zs===BRW);
+    return "<button type=\"button\" data-act=\"lstrip\" data-trip=\""+esc(id)+"\" data-frn=\""+esc(((t.name||"")+" "+(t.start||"").slice(0, 4)).toLowerCase())+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"ai\"><i class=\"dc-tdot\" style=\"--cc:"+tripColor(id)+"\"></i></span><span>"+esc(t.name||"Reise")+(lsTripSub(t) ? "<small class=\"ls-tsub\">"+esc(lsTripSub(t))+"</small>" : "")+"</span>"+(on ? "<span class=\"ck\">✓</span>" : "")+"</button>"; }).join("")+scopeBtns("ls");
+  jpPopover("lst", btn, h, "lstrip"); }
+function renderLs(){
+  var el = $("lsView"); if(!el) return;
+  var t = T(), ds = days(), ids = liveIds().filter(function(id){ return !isViewerOf(id); }); // nur eigene Reisen, keine beobachteten
+  var h = "<div class=\"pf ls-page\"><div class=\"ls-head\">";
+  if(!ids.length){ el.innerHTML = h+"</div><p class=\"note nt-empty\">„Besucht“ gibt es für deine eigenen Reisen. Du hast noch keine.</p></div>"; return; }
+  if(zsOn() && !brwOn()){ h += lsTripDD(zSel); el.innerHTML = h+"</div>"+zsListHTML(zSel, "ls")+"</div>"; return; }
+  if(isViewerOf(S.cur)){
+    h += lsTripDD(null);
+    el.innerHTML = h+"</div><p class=\"note nt-empty\">„Besucht“ gibt es nur für deine eigenen Reisen. Wähle oben eine aus.</p></div>"; return;
+  }
+  if(ids.length > 1 || zielIds().length) h += lsTripDD(S.cur);
+  else h += "<p class=\"ls-trip1\"><b>"+esc(t.name||"Reise")+"</b>"+(!t.opt && t.start && t.end ? " · "+shortD(t.start)+"–"+shortD(t.end) : "")+" "+tstatHTML(t)+"</p>";
+  // besuchte Orte je Tag
+  var visited = [], nPh = 0;
+  ds.forEach(function(D){ (t.order[D.key]||[]).forEach(function(id){ var p = P(id); if(p && t.done[id] && p.k!=="hotel") visited.push({id:id, D:D}); }); });
+  var hls = ds.map(function(D){ var J = (t.journal||{})[D.key] || {}; if(!J.hl) return null; var hid = (t.order[D.key]||[]).filter(function(id){ return P(id) && P(id).n===J.hl; })[0]; return {D:D, n:J.hl, id:hid}; }).filter(Boolean);
+  var tops = visited.filter(function(v){ var r = rateOf(v.id); return r===1 || r===2; });
+  var phs = []; ds.forEach(function(D){ (t.order[D.key]||[]).forEach(function(id){ (photosOf(id)||[]).forEach(function(ph){ phs.push({ph:ph, id:id, D:D}); }); }); });
+  Object.keys(t.photos||{}).forEach(function(id){ if(!dayOf(id) && !isRO()) (t.photos[id]||[]).forEach(function(ph){ phs.push({ph:ph, id:id, D:null}); }); });
+  h += "<div class=\"pf-seg\" role=\"tablist\">"+[["places","Orte · "+visited.length, ic("pin", "ii")],["hl","Highlights · "+(hls.length+tops.length), icf("star", "ii")],["photos","Fotos · "+phs.length, ic("camera", "ii")]].map(function(x){
+    return "<button type=\"button\" role=\"tab\" data-act=\"lstab\" data-v=\""+x[0]+"\" aria-selected=\""+(lsTab===x[0])+"\">"+x[2]+" "+x[1]+"</button>"; }).join("")+"</div>";
+  var unr0 = visited.filter(function(v){ return !rateOf(v.id); });
+  // Filter in einer Zeile als zwei Dropdowns: Status (alle / noch nicht bewertet) und Sichtbarkeit
+  if(lsTab==="places" && visited.length){
+    var vc = {priv:0, trip:0, pub:0}; (lsFilter==="unrated" ? unr0 : visited).forEach(function(v){ vc[visOf(v.id)]++; });
+    LSCNT = {all:visited.length, unrated:unr0.length, vis:vc};
+    h += "<div class=\"ls-dds\"><button type=\"button\" class=\"ls-dd"+(lsFilter==="unrated" ? " on" : "")+"\" data-act=\"lsfiltpick\" aria-haspopup=\"menu\">"+(lsFilter==="unrated" ? "Noch nicht bewertet" : "Alle besuchten")+(lsFilter!=="unrated" && unr0.length ? " <b class=\"ls-badge\">"+unr0.length+"</b>" : "")+CHEV+"</button>"+
+      (canPriv() ? "<button type=\"button\" class=\"ls-dd"+(lsVis!=="all" ? " on" : "")+"\" data-act=\"lsvispick\" aria-haspopup=\"menu\">"+(lsVis==="all" ? "Sichtbarkeit: Alle" : visIco(lsVis)+VISLBL[lsVis])+CHEV+"</button>" : "")+"</div>";
+  }
+  h += "</div>";
+  var row = function(id, sub){ var p = P(id), r = rateDef(rateOf(id)), ph = photosAll(id);
+    return "<button type=\"button\" class=\"ls-row\" data-act=\"lsopen\" data-pid=\""+id+"\">"+(ph.length ? "<img class=\"ls-th\" data-ph=\""+ph[ph.length-1]+"\" alt=\"\">" : "<span class=\"ls-th ico\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span>")+
+      "<span class=\"ls-t\"><b>"+esc(p.n)+"</b><small>"+esc(sub || [timeOf(id), CATNAME[p.c]].filter(Boolean).join(" · "))+(r ? " · <i style=\"color:"+r[2]+"\">"+r[1]+"</i>" : "")+(ph.length ? " · "+ph.length+(ph.length===1?" Foto":" Fotos") : "")+"</small></span>"+
+      visBtn(id, "ls-vis")+"<span class=\"ls-go\" role=\"button\" data-act=\"lsgo\" data-pid=\""+id+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</span></button>"; };
+  if(lsTab==="places"){
+    var unr = unr0;
+    var shownV = lsFilter==="unrated" ? unr : visited, vOn = canPriv() && lsVis!=="all";
+    if(vOn) shownV = shownV.filter(function(v){ return visOf(v.id)===lsVis; });
+    if(!visited.length) h += "<p class=\"note nt-empty\">Noch keine besuchten Orte. Abgehakte Stopps erscheinen hier.</p>";
+    else if(vOn && !shownV.length) h += "<p class=\"note nt-empty\">Keine "+(lsFilter==="unrated" ? "unbewerteten " : "")+"Orte mit Sichtbarkeit „"+VISLBL[lsVis]+"“.</p>";
+    else if(!shownV.length) h += "<p class=\"note nt-empty\">Alle besuchten Orte sind bewertet. 🎉</p>";
+    var lastD = null;
+    shownV.forEach(function(v){
+      if(v.D!==lastD){ if(lastD) h += "</div>"; lastD = v.D; h += "<div class=\"nt-sec ls-dh\"><span>Tag "+v.D.n+" · "+esc(v.D.lbl)+"</span><button type=\"button\" class=\"ls-dmap\" data-act=\"lsday\" data-day=\""+v.D.key+"\">Auf der Karte ›</button></div><div class=\"ag-grp ls-list\">"; }
+      if(lsFilter==="unrated" && !isRO()){
+        var rh = row(v.id).replace('<button type="button" class="ls-row" data-act="lsgo"', '<button type="button" class="ls-row ls-in" data-act="lsgo"');
+        h += "<div class=\"ls-wrap\" data-id=\""+v.id+"\">"+rh+"<button type=\"button\" class=\"ls-rate\" data-act=\"ratepick\" aria-haspopup=\"menu\">"+ic("star", "ii")+" Bewerten</button></div>";
+      } else h += row(v.id);
+    });
+    if(lastD) h += "</div>";
+  } else if(lsTab==="hl"){
+    if(!hls.length && !tops.length) h += "<p class=\"note nt-empty\">Noch keine Highlights. Markiere in der Bewertung eines Ortes „★ Highlight des Tages“ oder bewerte Orte mit Outstanding oder Must Have.</p>";
+    if(hls.length){ h += "<div class=\"nt-sec\">★ Highlights der Tage</div><div class=\"ag-grp ls-list\">"+hls.map(function(x){ return x.id ? row(x.id, "Tag "+x.D.n+" · "+x.D.lbl) : "<div class=\"ls-row\"><span class=\"ls-t\"><b>"+esc(x.n)+"</b><small>Tag "+x.D.n+" · "+esc(x.D.lbl)+"</small></span></div>"; }).join("")+"</div>"; }
+    if(tops.length){ h += "<div class=\"nt-sec\">Bestbewertet</div><div class=\"ag-grp ls-list\">"+tops.sort(function(a, b){ return rateRank(rateOf(a.id)) - rateRank(rateOf(b.id)); }).map(function(v){ return row(v.id, "Tag "+v.D.n+" · "+v.D.lbl); }).join("")+"</div>"; }
+  } else {
+    if(!phs.length) h += "<p class=\"note nt-empty\">Noch keine Fotos in dieser Reise.</p>";
+    var lastG = undefined;
+    phs.forEach(function(x){
+      var g = x.D ? x.D.key : "";
+      if(g!==lastG){ if(lastG!==undefined) h += "</div>"; lastG = g; h += "<div class=\"nt-sec\">"+(x.D ? "Tag "+x.D.n+" · "+esc(x.D.lbl) : "Ohne Tag")+"</div><div class=\"ls-grid\">"; }
+      h += "<button type=\"button\" class=\"ls-ph\" data-act=\"lsph\" data-pid=\""+x.id+"\" data-ph=\""+x.ph+"\" aria-label=\"Foto von "+esc(P(x.id).n)+"\"><img data-ph=\""+x.ph+"\" alt=\"\"></button>";
+    });
+    if(lastG!==undefined) h += "</div>";
+  }
+  el.innerHTML = h+"</div>"; fillPhotos(el);
+}
+var MAPICO = ic("map");
+var MAPGO = ic("map");
+/* Mitteilungen als eigene Seite, nach Art filterbar */
+var ntPage = false, ntKind = "all";
+var NTKINDS = [["all","Alle"],["mention","Erwähnungen"],["reply","Antworten"],["comment","Kommentare"],["like","Gefällt mir"],["friend","Follower"],["invite","Einladungen"],["join","Mitreisende"]];
+function openNtPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeLsPage(); closeDcPage(); ntPage = true; renderNt(); $("ntView").hidden = false; document.body.classList.add("profopen"); navActive(); }
+function closeNtPage(){ if(!ntPage) return; ntPage = false; $("ntView").hidden = true; if(!profOpen) document.body.classList.remove("profopen"); navActive(); }
+function renderNt(){
+  var el = $("ntView"); if(!el) return;
+  var items = NT.items, cnt = {}; items.forEach(function(x){ if(!x.read){ cnt[x.type] = (cnt[x.type]||0) + 1; cnt.all = (cnt.all||0) + 1; } });
+  var has = {}; items.forEach(function(x){ has[x.type] = 1; });
+  var h = "<div class=\"pf nt-page\"><h2 class=\"nt-h\">Mitteilungen</h2>";
+  // Filter-Chips erst, wenn es mindestens zwei Arten gibt – ein einzelnes „Alle“ wäre ohne Auswahl
+  var kinds = NTKINDS.filter(function(k){ return k[0]!=="all" && has[k[0]]; });
+  if(kinds.length < 2) ntKind = "all";
+  else h += "<div class=\"nt-kinds\" role=\"tablist\">"+NTKINDS.filter(function(k){ return k[0]==="all" || has[k[0]]; }).map(function(k){
+    return "<button type=\"button\" role=\"tab\" data-act=\"ntkind\" data-v=\""+k[0]+"\" aria-selected=\""+(ntKind===k[0])+"\">"+k[1]+(cnt[k[0]] ? " <b>"+cnt[k[0]]+"</b>" : "")+"</button>"; }).join("")+"</div>";
+  var list = items.filter(function(x){ return ntKind==="all" || x.type===ntKind; });
+  if(!list.length){
+    h += "<p class=\"note nt-empty\">"+(items.length ? "Keine Mitteilungen dieser Art." : "Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Follower, Einladungen und neue Mitreisende.")+"</p>";
+  } else {
+    var today = new Date(); today.setHours(0,0,0,0); var t0 = today.getTime(), t1 = t0 - 86400000, t7 = t0 - 6*86400000, grp = "";
+    list.forEach(function(x){
+      var g = x.at >= t0 ? "Heute" : x.at >= t1 ? "Gestern" : x.at >= t7 ? "Diese Woche" : "Früher";
+      if(g!==grp){ if(grp) h += "</div>"; grp = g; h += "<div class=\"nt-sec\">"+g+"</div><div class=\"ag-grp nt-list\">"; }
+      h += ntRow(x, " nt-"+esc(x.type));
+    });
+    h += "</div>";
+  }
+  if(items.length) h += "<div class=\"pf-acts\">"+(ntUnread() ? "<button type=\"button\" class=\"btn g\" data-act=\"ntread\">Alle als gelesen markieren</button>" : "")+"<button type=\"button\" class=\"btn g\" data-act=\"ntclear\">Alle entfernen</button></div>";
+  el.innerHTML = h+"</div>";
+}
+// Mitteilung antippen: Foto, Ort-Pop-up und Fenster öffnen ÜBER der aktuellen Seite (Mitteilungen bleiben darunter offen),
+// Schließen/Wischen führt dorthin zurück. Nur echte Wechsel zur Karte (Mitreisende, Reise) schließen die Seite.
+function ntOpen(id){
+  var it = NT.items.filter(function(x){ return x.id===id; })[0];
+  $("toast").hidden = true;
+  if(!it){ accView = "notifs"; openSettings(); return; }
+  it.read = true; ntSave(); ntBadge(); if(ntPage) renderNt();
+  if(it.type==="friend"){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; }
+  if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
+  if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
+  closeSettings(); closeMenus();
+  if(it.trip && S.trips[it.trip] && S.cur!==it.trip){
+    grpSel = ""; S.cur = it.trip; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay();
+  }
+  if(it.trip && !S.trips[it.trip]){ toast("Diese Reise ist nicht mehr verfügbar", false); renderAll(); return; }
+  if((it.type==="comment" || it.type==="like" || it.type==="mention" || it.type==="reply") && P(it.pid)){
+    var dk = dayOf(it.pid); if(dk) cur = dk;
+    tab = dk ? "day" : "wish"; renderAll(); cmWatch(); select(it.pid); if(hasLoc(P(it.pid))) revealPoint(P(it.pid), 15, true);
+    var nph = it.ph && photosOf(it.pid).indexOf(it.ph) > -1 ? it.ph : null;
+    openJPop(it.pid, dk || "", nph); if(jp && nph) jp.ret = "nt"; // Foto zu (Wischen/×): ganz zurück, nicht zum Ort-Pop-up
+    setTimeout(function(){ var c = $(it.ph ? "pvCm" : "cmList"); if(c) c.scrollIntoView({block:"center"}); }, 350);
+    return;
+  }
+  if(it.type==="join"){ tab = "trip"; }
+  closeNtPage(); renderAll(); fitDay();
+}
+function acctBlock(){
+  if(!acct.user) return "";
+  return "<div class=\"sec acct\"><h4>Konto</h4><p>Angemeldet als <b>"+esc(acct.user.email||"")+"</b></p><p class=\"note\" id=\"acctNote\" role=\"status\">"+acctNote()+"</p><div class=\"row\"><button type=\"button\" class=\"btn g s\" data-act=\"acsync\">Jetzt abgleichen</button><button type=\"button\" class=\"btn g s\" data-act=\"acout\">Abmelden</button></div></div>";
+}
+function renderAcct(){
+  var h = "<div class=\"dh\"><div><h2>Mein Konto</h2><p>"+(acct.user ? esc(acct.user.email||"") : "Nicht angemeldet")+"</p></div></div>";
+  h += acctBlock();
+  var n = liveIds().length;
+  h += "<div class=\"sec\"><h4>Meine Reisen</h4><div class=\"tripsum\">"+liveIds().map(function(k){ return S.trips[k]; }).sort(tripCmp).map(function(x){ return "<div><b>"+esc(x.name)+"</b> · "+esc(tripRange(x))+(x.id===S.cur?" · <span class=\"sub\">gerade geöffnet</span>":"")+"</div>"; }).join("")+"</div><p class=\"note\">"+n+(n===1?" Reise":" Reisen")+" in deinem Konto. Wechseln über den Reisenamen oben.</p></div>";
+  h += googleBlock();
+  h += "<div class=\"sec\"><h4>Sicherung</h4><div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"export\">Plan als Datei sichern</button><label class=\"btn g s\" for=\"impFile\">Sicherung laden</label><input type=\"file\" id=\"impFile\" accept=\"application/json,.json\"></div></div>";
+  return h;
+}
+var gOpen = false, tlOpen = false, tlMsg = "", errOpen = false;
+/* Einstellungen › Fehlerprotokoll: letzte Fehler auf diesem Gerät, Kopieren zum Melden, Schalter fürs automatische Senden */
+function errText(l){ return l.map(function(e){ return new Date(e.at).toLocaleString("de-DE")+(e.v ? " · "+e.v : "")+"\n"+e.msg+(e.stack ? "\n"+e.stack : "")+(e.ctx ? "\n("+e.ctx+")" : ""); }).join("\n\n"); }
+function errBlock(){
+  var l = errList(), on = errSendOn();
+  var h = "<div class=\"ag-lbl\">Fehlerprotokoll</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"errtoggle\" aria-expanded=\""+errOpen+"\"><span><b>Letzte Fehler</b><small>"+(l.length ? l.length+(l.length===1 ? " Eintrag" : " Einträge")+" auf diesem Gerät" : "Keine Fehler aufgetreten")+"</small></span><em class=\"chev\">›</em></button>";
+  if(errOpen && l.length) h += "<div class=\"ag-in err-log\">"+l.slice(0, 5).map(function(e){ return "<p class=\"note\"><b>"+esc(new Date(e.at).toLocaleString("de-DE"))+"</b> "+esc(e.msg)+"</p>"; }).join("")+
+    "<div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"errcopy\">Kopieren</button><button type=\"button\" class=\"btn g s\" data-act=\"errclear\">Leeren</button></div></div>";
+  h += "<button type=\"button\" class=\"ag-row\" data-act=\"errsend\" role=\"switch\" aria-checked=\""+on+"\"><span><b>Fehler automatisch senden</b><small>Hilft, Abstürze schnell zu beheben. Gesendet werden nur Fehlermeldung, Ansicht und Gerätetyp, keine Inhalte.</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button></div>";
+  return h;
+}
+function acctHTML(){
+  var u = acct.user, mail = u ? (u.email||"") : "", ini = (mail[0]||"?").toUpperCase();
+  var st = !u ? ["off","Nicht angemeldet"] : acct.state==="sync" ? ["sync","Gleiche ab …"] : acct.state==="error" ? ["err","Abgleich fehlgeschlagen – wird erneut versucht"] : !navigator.onLine ? ["off","Offline – Änderungen folgen später"] : ["ok","Synchronisiert"+(acct.at ? " um "+new Date(acct.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "")];
+  var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mein Konto\">";
+  h += "<button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
+  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+PROF.photo+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+(u ? "<button type=\"button\" class=\"ag-edit\" data-act=\"accview\" data-v=\"profile\" aria-label=\"Profil bearbeiten\" title=\"Profil bearbeiten\">"+ic("edit")+"</button>" : "")+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
+
+  if(u && !PROF) h += "<p class=\"note\">Tipp: Über den Stift oben legst du einen Benutzernamen fest, damit dich andere finden.</p>";
+
+  // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
+  if(gKey || keyAdmin()){
+  h += "<div class=\"ag-lbl\">Bewertungen &amp; Fotos</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"gtoggle\" aria-expanded=\""+gOpen+"\"><span><b>Google-Schlüssel</b><small>"+(gKey ? "Aktiv – nur auf diesem Gerät" : "Nicht eingerichtet")+"</small></span><em class=\"chev\">"+(gOpen?"⌄":"›")+"</em></button>";
+  if(gOpen) h += "<div class=\"ag-in\"><div class=\"gkey\"><input type=\"password\" id=\"gKeyIn\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\""+(gKey?"••••••••"+esc(gKey.slice(-4)):"AIza…")+"\" aria-label=\"Google-API-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"gkeysave\">Speichern</button>"+(gKey?"<button type=\"button\" class=\"btn g s\" data-act=\"gkeydel\">Entfernen</button>":"")+"</div>"+(gMsg?"<p class=\"note\">"+esc(gMsg)+"</p>":"")+"</div>";
+  h += "</div>";
+  }
+  // ÖPNV-Karte (Transitland): Schlüssel nur auf dem Gerät, nicht im öffentlichen Code
+  var tk = lsGet("rp-tlkey") || "";
+  // Gemeinsamer Schlüssel aktiv: Zeile nur für den Verwalter (Ferdinand) bzw. wenn auf dem Gerät ein eigener Schlüssel liegt
+  if(tk || !TL.cfg || TL.bad || keyAdmin()){
+  h += "<div class=\"ag-lbl\">ÖPNV-Karte</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"tltoggle\" aria-expanded=\""+tlOpen+"\"><span><b>Transitland-Schlüssel</b><small>"+(tk ? (TL.bad ? "Abgelehnt – ÖPNV aus OpenStreetMap" : "Eigener Schlüssel – nur auf diesem Gerät") : TL.cfg ? (TL.bad ? "Abgelehnt – ÖPNV aus OpenStreetMap" : "Aktiv – für alle eingerichtet") : "Nicht eingerichtet – ÖPNV aus OpenStreetMap")+"</small></span><em class=\"chev\">"+(tlOpen?"⌄":"›")+"</em></button>";
+  if(tlOpen && (TL.bad || TL.cfgSt)) h += "<div class=\"ag-in\"><p class=\"note\">"+esc([TL.bad ? TL.why : "", TL.cfgSt || ""].filter(Boolean).join(" · "))+"</p></div>";
+  if(tlOpen) h += "<div class=\"ag-in\"><div class=\"gkey\"><input type=\"password\" id=\"tlKeyIn\" autocomplete=\"off\" spellcheck=\"false\" autocapitalize=\"off\" placeholder=\""+(tk?"••••••••"+esc(tk.slice(-4)):"iwa_live_…")+"\" aria-label=\"Transitland-API-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"tlkeysave\">Speichern</button>"+(tk?"<button type=\"button\" class=\"btn g s\" data-act=\"tlkeydel\">Entfernen</button>":"")+"</div>"+(tlMsg?"<p class=\"note\">"+esc(tlMsg)+"</p>":"")+"</div>";
+  h += "</div>";
+  }
+  // Events (Ticketmaster): Schlüssel wird im Events-Fenster eingetragen, hier nur Status und Entfernen
+  if(tmKey) h += "<div class=\"ag-lbl\">Events</div><div class=\"ag-grp\"><div class=\"ag-row\"><span><b>Ticketmaster-Schlüssel</b><small>Aktiv – nur auf diesem Gerät</small></span><button type=\"button\" class=\"btn g s\" data-act=\"evkeydel\">Entfernen</button></div></div>";
+  // Empfehlungen
+  if(u) h += "<div class=\"ag-lbl\">Empfehlungen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button></div>";
+  // Sicherung
+  h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";
+  h += errBlock();
+  if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
+  if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
+  return h+"</div>";
+}
+/* ---------- Konto löschen: mit Passwort bestätigen; Inhalte bleiben als „Gelöschter Nutzer“ ---------- */
+function acdelOpen(msg, busy){
+  var el = $("adPop"); if(!el){ el = document.createElement("div"); el.id = "adPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var pw = $("adPw"), keep = pw ? pw.value : "";
+  el.innerHTML = "<form class=\"cf-card ad-card\" id=\"adForm\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"adT\"><b id=\"adT\">Konto endgültig löschen?</b>"+
+    "<p>Dein Konto, dein Benutzername, dein Profilbild und deine Freundesliste werden gelöscht. Kommentare, Empfehlungen, Fotos und Chat-Nachrichten bleiben für andere sichtbar – als „"+DELN+"“.</p>"+
+    "<p>Gemeinsame Reisen gehen an deine Mitreisenden über, Reisen nur für dich werden gelöscht. Das lässt sich nicht rückgängig machen.</p>"+
+    "<input type=\"password\" id=\"adPw\" autocomplete=\"current-password\" placeholder=\"Passwort zur Bestätigung\" aria-label=\"Passwort zur Bestätigung\""+(busy ? " disabled" : "")+">"+
+    (msg ? "<p class=\"ad-msg\" role=\"status\">"+esc(msg)+"</p>" : "")+
+    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-act=\"adno\""+(busy ? " disabled" : "")+">Abbrechen</button><button type=\"submit\" class=\"cf-ok del\""+(busy ? " disabled" : "")+">"+(busy ? "Lösche …" : "Löschen")+"</button></div></form>";
+  el.hidden = false; $("adPw").value = keep;
+  el.onclick = function(ev){ ev.stopPropagation(); if(busy) return; if(ev.target===el || ev.target.closest("[data-act=adno]")) acdelClose(); };
+  el.querySelector("form").onsubmit = function(ev){ ev.preventDefault(); if(!busy) acctDelete($("adPw").value); };
+  if(!busy) setTimeout(function(){ var i = $("adPw"); if(i) i.focus(); }, 0);
+}
+function acdelClose(){ var el = $("adPop"); if(el){ el.hidden = true; el.innerHTML = ""; } }
+document.addEventListener("keydown", function(ev){ var el = $("adPop"); if(ev.key==="Escape" && el && !el.hidden && !el.querySelector("[disabled]")){ ev.stopPropagation(); acdelClose(); } }, true);
+// räumt ein Konto ab, ohne fremde Inhalte zu berühren: nur eigene Einträge ändern, die die Regeln schon erlauben
+function acctWipe(me){
+  var FV = window.firebase.firestore.FieldValue, quiet = function(p){ return p.catch(function(){}); }, low = PROF && PROF.nameLower;
+  var each = function(q, fn){ return quiet(q.get().then(function(qs){ return Promise.all(qs.docs.map(function(d){ return quiet(fn(d)); })); })); };
+  // Reisen: eigene Kommentare ohne E-Mail, Standort weg; danach übergeben, löschen oder verlassen
+  var trips = quiet(myTrips().get().then(function(qs){ return Promise.all(qs.docs.map(function(d){
+    var v = d.data() || {}, id = d.id, ref = tripRef(id), mem = (v.members||[]).filter(function(x){ return x!==me; }), vw = v.viewers||[];
+    var prep = Promise.all(["comments", "pcomments"].map(function(c){ return each(ref.collection(c).where("by", "==", me), function(x){ return x.ref.update({email:FV.delete()}); }); }).concat([quiet(ref.collection("loc").doc(me).delete())]));
+    return prep.then(function(){
+      var up = {members:FV.arrayRemove(me), viewers:FV.arrayRemove(me)}; up["memberEmails."+me] = FV.delete();
+      if(v.owner!==me) return quiet(ref.update(up));
+      if(!mem.length) return quiet(ref.set({json:"", deleted:true, updatedAt:Date.now()}, {merge:true})).then(function(){ return quiet(privRef(id).delete()); });
+      var next = mem.filter(function(x){ return vw.indexOf(x) < 0; })[0] || mem[0];
+      up.owner = next; up.members = mem; up.viewers = vw.filter(function(x){ return x!==me && x!==next; });
+      return quiet(ref.update(up));
+    });
+  })); }));
+  var inv = myMail() ? each(fbDb.collection("trips").where("invites", "array-contains", myMail()), function(d){ return d.ref.update({invites:FV.arrayRemove(myMail()), viewInvites:FV.arrayRemove(myMail())}); }) : Promise.resolve();
+  var fol = Promise.all(["from", "to"].map(function(k){ return each(fbDb.collection("follows").where(k, "==", me), function(d){ return d.ref.delete(); }); }));
+  var frq = Promise.all(["from", "to"].map(function(k){ return each(fbDb.collection("friendReqs").where(k, "==", me), function(d){ return d.ref.delete(); }); }));
+  var pub = each(pubCol().where("by", "==", me), function(d){ return d.ref.update({name:DELN}); });
+  return Promise.all([trips, inv, fol, frq, pub]).then(function(){
+    // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
+    return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
+      return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});
+    });
+  });
+}
+function acctDelete(pw){
+  var u = window.firebase.auth().currentUser;
+  if(!u || !acct.user){ acdelOpen("Nicht angemeldet."); return; }
+  if(!pw){ acdelOpen("Bitte dein Passwort eingeben."); return; }
+  if(!navigator.onLine){ acdelOpen("Zum Löschen bitte online gehen."); return; }
+  acdelOpen("", true);
+  var me = u.uid, step = "auth";
+  u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
+    step = "data"; return acctWipe(me);
+  }).then(function(){ step = "user"; return u.delete(); }).then(function(){
+    acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
+  }, function(e){
+    var c = e && e.code || "";
+    acdelOpen(step==="auth" ? (/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : acctErr(e))
+      : "Löschen fehlgeschlagen: "+((e && e.message) || "unbekannter Fehler")+". Bitte erneut versuchen.");
+  });
+}
+// lokale Kopie entfernen (Abmelden und Konto löschen)
+function acctLocalClear(msg){
+  try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
+  pend = {}; delPend = {}; S = fresh(); acctInitSigs(); pickDefaultDay(); renderAll(); acct.user = null; acct.msg = msg; renderGate();
+}
+/* ---------- Leiste oben & Profilseite ---------- */
+var profOpen = false, profTab = "mine";
+function setNavDot(on){ var a = $("menuBtn"); if(a) a.classList.toggle("dot", !!on); var b = $("tbProf"); if(b) b.classList.toggle("dot", !!on); }
+function tbPillSync(){
+  var bar = $("tabbar"), pill = $("tbPill"); if(!bar || !pill || bar.classList.contains("drag")) return;
+  var on = bar.querySelector(".tb.on"); if(!on || !on.offsetWidth){ pill.classList.remove("ready"); return; }
+  pill.style.width = on.offsetWidth+"px"; pill.style.setProperty("--x", on.offsetLeft+"px");
+  if(!pill.classList.contains("ready")) requestAnimationFrame(function(){ pill.classList.add("ready"); });
+}
+window.addEventListener("resize", function(){ tbPillSync(); });
+try { new MutationObserver(function(){ setTimeout(tbPillSync, 30); }).observe(document.body, {attributes:true, attributeFilter:["class"]}); } catch(e){}
+setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTimeout(tbPillSync, 100); });
+/* Leiste: mit dem Finger hin und her ziehen, beim Loslassen wechselt der Reiter */
+(function(){
+  var bar = $("tabbar"); if(!bar) return; var g = null, eat = 0;
+  var tabs = function(){ return Array.prototype.filter.call(bar.querySelectorAll(".tb"), function(b){ return b.offsetWidth && getComputedStyle(b).visibility!=="hidden"; }); };
+  var at = function(x){ var best = null, bd = 1e9; tabs().forEach(function(b){ var r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width/2 - x); if(d < bd){ bd = d; best = b; } }); return best; };
+  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), w = pill.offsetWidth || 44, L = Math.max(4, Math.min(br.width - w - 4, x - br.left - w/2));
+    pill.style.setProperty("--x", L+"px"); var h = at(x); tabs().forEach(function(b){ b.classList.toggle("hov", b===h); }); };
+  bar.addEventListener("pointerdown", function(e){ if(e.button > 0) return; g = {x:e.clientX, id:e.pointerId, drag:false}; });
+  bar.addEventListener("pointermove", function(e){ if(!g || e.pointerId!==g.id) return;
+    if(!g.drag && Math.abs(e.clientX - g.x) > 8){ g.drag = true; bar.classList.add("drag"); try { bar.setPointerCapture(g.id); } catch(_){} if(navigator.vibrate) navigator.vibrate(5); }
+    if(g.drag){ e.preventDefault(); place(e.clientX); } });
+  var end = function(e, cancel){ if(!g || e.pointerId!==g.id) return; var G = g; g = null; if(!G.drag) return;
+    bar.classList.remove("drag"); tabs().forEach(function(b){ b.classList.remove("hov"); }); eat = Date.now();
+    var b = !cancel && at(e.clientX); if(b && !b.classList.contains("on")) b.click(); tbPillSync(); };
+  bar.addEventListener("pointerup", function(e){ end(e, false); });
+  bar.addEventListener("pointercancel", function(e){ end(e, true); });
+  bar.addEventListener("click", function(e){ if(Date.now() - eat < 350 && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+function navActive(){ var pm = profOpen, np = ntPage, lp = lsPage, dp = dcPage, gp = gsPage || chPage; $("tbChat").classList.toggle("on", chPage); $("tbSearch").classList.toggle("on", gsPage); $("tbMap").classList.toggle("on", !pm && !np && !lp && !dp && !gp); $("tbProf").classList.toggle("on", pm); $("bellBtn").classList.toggle("on", np); $("tbList").classList.toggle("on", lp); $("tbDisc").classList.toggle("on", dp);
+  document.body.classList.toggle("profopen", pm || np || lp || dp || gp || PL.open);
+  if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); }
+function avHTML(cls){ var ph = PROF && PROF.photo, nm = (PROF && PROF.name) || myMail() || "?";
+  return ph ? "<img class=\""+cls+"\" src=\""+ph+"\" alt=\"\">" : "<span class=\""+cls+" init\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
+function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? avHTML("tbimg") : "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.2 18.4a7 7 0 0 1 11.6 0\"/></svg>"; }
+// Erneutes Antippen eines Leisten-Knopfs: in der Seite bleiben, Seite und innere Listen (z. B. Entdecken) nach oben scrollen
+function pageTop(id){ var v = $(id); if(!v) return; var l = [v].concat([].slice.call(v.querySelectorAll("*")));
+  l.forEach(function(e){ if(e.scrollTop > 0 && e.scrollHeight > e.clientHeight){ try { e.scrollTo({top:0, behavior:"smooth"}); } catch(x){ e.scrollTop = 0; } } }); }
+function openProfile(){ closeMenus(); closePl(); closeChPage(); closeGsPage(); closeNtPage(); closeLsPage(); closeDcPage(); profOpen = true; renderProfile(); $("profView").hidden = false; document.body.classList.add("profopen"); navActive(); }
+function closeProfile(){ closePl(); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
+/* Titelbild einer Reise: gewähltes Foto, nur Buchstaben oder automatisch (neuestes Foto).
+   Mitreisende speichern die Wahl in der Reise (für alle gleich), Beobachter nur auf ihrem Gerät. */
+var CV_COLS = ["#0A84FF","#5E5CE6","#BF5AF2","#FF375F","#FF9F0A","#30B0C7","#34C759","#8E8E93"];
+// Beobachter: eigene Wahl auf dem Gerät hat Vorrang, sonst gilt das Titelbild der Reisenden
+function coverOwn(id){ if(!isViewerOf(id)) return null; try { return JSON.parse(lsGet("rp-cover-"+id)||"null"); } catch(e){ return null; } }
+function coverSet(id){ var t = S.trips[id]; if(!t) return null; return coverOwn(id) || t.cover || null; }
+function tripPhotos(id){ var t = S.trips[id], ps = (t && t.photos) || {}, out = []; Object.keys(ps).forEach(function(k){ (ps[k]||[]).forEach(function(x){ if(out.indexOf(x) < 0) out.push(x); }); }); return out; }
+function tripCover(id){ var c = coverSet(id), all = tripPhotos(id); if(c && c.txt) return null; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; return all.length ? all[all.length-1] : null; }
+function tripInitials(n){ var w = String(n||"?").trim().split(/[\s\-–]+/).filter(Boolean); return (w.length > 1 ? w[0][0]+w[1][0] : (w[0]||"?")[0]).toUpperCase(); }
+function tripColor(id){ var c = coverSet(id); if(c && c.col) return c.col; var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
+function coverSave(id, v){
+  if(isViewerOf(id)){ if(v) lsSet("rp-cover-"+id, JSON.stringify(v)); else try { localStorage.removeItem("rp-cover-"+id); } catch(e){} }
+  else { var t = S.trips[id]; if(!t) return; if(v) t.cover = v; else delete t.cover; save(); }
+  if(profOpen) renderProfile();
+}
+function openPfMore(id, btn){
+  var t = S.trips[id]; if(!t) return; var c = coverSet(id) || {}, nph = tripPhotos(id).length;
+  var I = function(d){ return "<span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };
+  var row = function(act, ic, tx, sub, v, on){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(v ? " data-v=\""+v+"\"" : "")+">"+ic+"<span class=\"cm-t\"><b>"+tx+"</b>"+(sub?"<small>"+sub+"</small>":"")+"</span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
+  var cvNow = isViewerOf(id) && !coverOwn(id) && t.cover ? "Wie von den Reisenden gewählt" : c.ph ? "Eigenes Foto" : c.txt ? "Buchstaben "+esc(tripInitials(t.name)) : "Automatisch: neuestes Foto";
+  var h = (!t.ziel && t.start && t.start <= todayKey() ? row("pfrecap", I("<path d=\"M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3zM14.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/>"), "Rückblick", "Die ganze Reise: Zahlen, Tage, Lieblingsorte") : "") + row("pfcvopen", I("<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14.5l4-4 3 3 2-2 4 3.5\"/>"), "Titelbild ändern", cvNow);
+  if(!isViewerOf(id)){
+    h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Reise bearbeiten", "Reiseziel, Zeitraum, Name, Unterkünfte");
+    h += row("pfshare", I("<circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/>"), "Mitreisende &amp; Beobachter", "Freunde einladen, Rollen verwalten");
+    if(tripStatus(t)==="done") h += row("pffin", I(IC.again), "Wieder öffnen", "Gilt wieder als aktuell oder in Planung");
+    else h += row("pffin", I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.8 10.2l2.2 2.2 4.2-4.6\"/>"), "Reise abschließen", "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“");
+  }
+  if(canDelTrip(id)) h += row("pfdel", I("<path d=\"M4 6h12M8 6V4.5h4V6M6 6l.7 10h6.6L14 6\"/>"), "Reise löschen", "Kommt unter „Gelöschte Reisen“, wiederherstellbar");
+  jpPopover(id, btn, h, "pfmore");
+}
+var CVP = null;
+function openCoverPick(id, mode){
+  closeJpMore(); var t = S.trips[id]; if(!t) return;
+  var c = coverSet(id) || {}; CVP = {id:id, mode:mode || (c.ph ? "photo" : c.txt ? "letters" : "auto"), col:c.col || tripColor(id)};
+  var el = $("cvPop"); if(!el){ el = document.createElement("div"); el.id = "cvPop"; el.className = "cfpop"; document.body.appendChild(el);
+    el.addEventListener("click", function(e){ if(e.target===el){ el.hidden = true; CVP = null; } }); }
+  renderCoverPick();
+}
+function renderCoverPick(){
+  var el = $("cvPop"); if(!el || !CVP) return; var t = S.trips[CVP.id], c = coverSet(CVP.id) || {};
+  var h = "<div class=\"cf-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\"><div class=\"cv-h\"><b>Titelbild</b><button type=\"button\" class=\"x\" data-act=\"cvclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<div class=\"pf-seg cv-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"auto\" aria-selected=\""+(CVP.mode==="auto")+"\">Automatisch</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"photo\" aria-selected=\""+(CVP.mode==="photo")+"\">Foto</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"letters\" aria-selected=\""+(CVP.mode==="letters")+"\">Buchstaben</button></div>";
+  if(CVP.mode==="auto"){
+    var la = tripPhotos(CVP.id).slice(-1)[0], on = !c.ph && !c.txt;
+    h += "<p class=\"note cv-note\">Das Titelbild ist immer das neueste Foto der Reise und wechselt mit jedem neuen Foto.</p>"+
+      (la ? "<div class=\"cv-grid cv-one\"><button type=\"button\" class=\"on\" data-act=\"cvauto\"><img data-cvth=\""+la+"\" alt=\"\"></button></div>" : "<div class=\"cv-prev\" style=\"--cc:"+tripColor(CVP.id)+"\"><i>"+esc(tripInitials(t.name))+"</i><b>Noch keine Fotos – bis dahin Buchstaben</b></div>")+
+      "<button type=\"button\" class=\"btn cv-ok\" data-act=\"cvauto\""+(on ? " disabled" : "")+">"+(on ? "Ist eingestellt" : "Automatisch verwenden")+"</button>";
+  } else if(CVP.mode==="photo"){
+    var all = tripPhotos(CVP.id).slice().reverse();
+    h += all.length ? "<div class=\"cv-grid\">"+all.map(function(x){ return "<button type=\"button\" data-act=\"cvph\" data-ph=\""+x+"\""+(c.ph===x ? " class=\"on\"" : "")+"><img data-cvth=\""+x+"\" alt=\"\"></button>"; }).join("")+"</div>"
+      : "<p class=\"note\">In dieser Reise gibt es noch keine Fotos. Wähle stattdessen Buchstaben.</p>";
+  } else {
+    h += "<div class=\"cv-prev\" style=\"--cc:"+CVP.col+"\"><i>"+esc(tripInitials(t.name))+"</i><b>"+esc(t.name||"Reise")+"</b></div>"+
+      "<div class=\"cv-cols\" role=\"radiogroup\" aria-label=\"Farbe\">"+CV_COLS.map(function(k){ return "<button type=\"button\" role=\"radio\" data-act=\"cvcol\" data-v=\""+k+"\" aria-checked=\""+(k===CVP.col)+"\" style=\"background:"+k+"\" aria-label=\"Farbe\"></button>"; }).join("")+"</div>"+
+      "<button type=\"button\" class=\"btn cv-ok\" data-act=\"cvletters\">Übernehmen</button>";
+  }
+  el.innerHTML = h+"</div>"; el.hidden = false; cvThumbs(el);
+}
+/* Vorschaubilder für die Titelbild-Auswahl: 200 px, höchstens zwei gleichzeitig, nur was sichtbar ist.
+   Originalfotos, die nur dafür geladen wurden, werden gleich wieder aus dem Speicher genommen (sonst Absturz bei vielen Fotos). */
+var CVTH = {}, cvQ = [], cvRun = 0, cvIO = null;
+function cvThumb(ph){
+  return new Promise(function(res){
+    if(CVTH[ph]) return res(CVTH[ph]);
+    var had = !!PHC[ph];
+    (PHC[ph] ? Promise.resolve(PHC[ph]) : phGet(ph)).then(function(d){
+      if(!d) return res(null);
+      var im = new Image(); im.onerror = function(){ res(null); };
+      im.onload = function(){ var z = 200, w = im.naturalWidth, h = im.naturalHeight, k = z/Math.min(w, h), c = document.createElement("canvas"); c.width = z; c.height = z;
+        c.getContext("2d").drawImage(im, (z - w*k)/2, (z - h*k)/2, w*k, h*k); CVTH[ph] = c.toDataURL("image/jpeg", .8); c.width = c.height = 0; im.src = "";
+        if(!had && ph!==(CVP && coverSet(CVP.id) || {}).ph) delete PHC[ph];
+        res(CVTH[ph]); };
+      im.src = d;
+    }, function(){ res(null); });
+  });
+}
+function cvPump(){
+  while(cvRun < 2 && cvQ.length){
+    var img = cvQ.shift(); if(!img.isConnected || img.getAttribute("src")) continue;
+    cvRun++;
+    cvThumb(img.getAttribute("data-cvth")).then(function(img){ return function(u){ cvRun--; if(u && img.isConnected) img.src = u; else if(img.isConnected) img.classList.add("missing"); cvPump(); }; }(img));
+  }
+}
+function cvThumbs(root){
+  if(cvIO) cvIO.disconnect(); cvQ = [];
+  var imgs = root.querySelectorAll("img[data-cvth]"), grid = root.querySelector(".cv-grid");
+  imgs.forEach(function(im){ var u = CVTH[im.getAttribute("data-cvth")]; if(u) im.src = u; });
+  if(!("IntersectionObserver" in window) || !grid){ imgs.forEach(function(im){ if(!im.getAttribute("src")) cvQ.push(im); }); cvPump(); return; }
+  cvIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && !e.target.getAttribute("src")){ cvQ.push(e.target); cvIO.unobserve(e.target); } }); cvPump(); }, {root:grid, rootMargin:"120px 0px"});
+  imgs.forEach(function(im){ if(!im.getAttribute("src")) cvIO.observe(im); });
+}
+/* ---------- Weltkarte im Profil: besuchte Orte (abgehakt), Reiseorte, gemerkte Ziele; Länder über Photon (zwischengespeichert) ---------- */
+var PFMAP = null, PFMAPEL = null, WMCC = null, WMQ = {};
+function wmData(){
+  var tk = todayKeySafe(), vis = [], cities = {}, trips = 0, plan = [], zs = [];
+  Object.keys(S.trips).forEach(function(tid){
+    var t = S.trips[tid]; if(!t || isViewerOf(tid) || t.arch || (t.starter && t.seed)) return; // gelöschte Reisen (unter „Gelöschte Reisen“) und Beispielreise nicht zeigen, auch nicht zählen
+    if(t.ziel){ (t.orte||[]).filter(hasLoc).forEach(function(o){ zs.push({la:+o.la, lo:+o.lo, n:t.name, tid:tid}); }); return; }
+    var past = t.start && (!tk || t.start <= tk);
+    Object.keys(t.places||{}).forEach(function(pid){ var p = t.places[pid]; if(!p || !(t.done||{})[pid]) return; var q = p.of ? t.places[p.of] || p : p; if(hasLoc(q) && q.k!=="photo") vis.push({la:+q.la, lo:+q.lo, n:q.n, tid:tid}); });
+    var os = (t.orte||[]).filter(hasLoc).concat((t.hotels||[]).filter(hasLoc).slice(0, 1));
+    if(past){ trips++; (t.orte||[]).filter(hasLoc).forEach(function(o){ cities[norm(o.n||t.name)] = {la:+o.la, lo:+o.lo, n:o.n||t.name, tid:tid}; }); if(!(t.orte||[]).some(hasLoc) && os[0]) cities[norm(t.name)] = {la:+os[0].la, lo:+os[0].lo, n:t.name, tid:tid}; }
+    else os.slice(0, 1).forEach(function(o){ plan.push({la:+o.la, lo:+o.lo, n:t.name, tid:tid}); });
+  });
+  var fl = []; Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed)) return; (t.flights||[]).forEach(function(f){ fl.push({f:f, tid:tid}); }); });
+  return {vis:vis, cities:Object.keys(cities).map(function(k){ return cities[k]; }), trips:trips, plan:plan, zs:zs, fl:fl};
+}
+/* Reise-Zahlen (Rückblick, Profil): nur aus vorhandenen Daten, nichts gespeichert. km = Luftlinie zwischen besuchten Stopps je Tag (geschätzt), Flüge als Großkreis */
+function tripStats(t){
+  var o = {days:0, places:0, photos:0, km:0, flights:0, flKm:0, favs:0, cities:0}; if(!t) return o;
+  var a = parseD(t.start), b = parseD(t.end); if(a && b) o.days = Math.max(0, Math.round((b - a)/864e5) + 1);
+  var pl = t.places||{}, dn = t.done||{}, rt = t.rating||{}, seen = {}, ph = {};
+  var root = function(id){ var p = pl[id]; return p && p.of && pl[p.of] ? p.of : id; };
+  Object.keys(pl).forEach(function(id){ var p = pl[id]; if(!p || !dn[id] || p.k==="photo") return; var r = root(id); if(!seen[r] && hasLoc(pl[r] || p)){ seen[r] = 1; o.places++; } });
+  Object.keys(t.photos||{}).forEach(function(id){ (t.photos[id]||[]).forEach(function(x){ ph[x] = 1; }); }); o.photos = Object.keys(ph).length;
+  Object.keys(rt).forEach(function(id){ if((rt[id]===1 || rt[id]===2) && pl[id] && !pl[id].of) o.favs++; });
+  var m = 0; Object.keys(t.order||{}).forEach(function(k){ var pts = (t.order[k]||[]).filter(function(id){ return pl[id] && dn[id] && hasLoc(pl[id]); }).map(function(id){ return pl[id]; });
+    for(var i=0;i<pts.length-1;i++) m += dist({la:+pts[i].la, lo:+pts[i].lo}, {la:+pts[i+1].la, lo:+pts[i+1].lo}); });
+  o.km = Math.round(m/1000);
+  (t.flights||[]).forEach(function(f){ if(!f || !f.a || !f.b) return; o.flights++; if(hasLoc(f.a) && hasLoc(f.b)) o.flKm += Math.round(dist({la:+f.a.la, lo:+f.a.lo}, {la:+f.b.la, lo:+f.b.lo})/1000); });
+  var cs = {}; (t.orte||[]).forEach(function(x){ if(x && (x.n || hasLoc(x))) cs[norm(x.n || "")] = 1; }); o.cities = Object.keys(cs).length;
+  return o;
+}
+/* Summe über alle eigenen, begonnenen Reisen (wie die Weltkarte: ohne Beobachtete, Gelöschte, Ziele, Beispielreise) */
+function allStats(){
+  var tk = todayKeySafe(), o = {trips:0, days:0, km:0, flights:0, flKm:0, photos:0};
+  Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed) || !t.start || (tk && t.start > tk)) return;
+    var x = tripStats(t), d = x.days;
+    if(tk && t.end && t.end > tk){ var a = parseD(t.start), b = parseD(tk); if(a && b) d = Math.max(0, Math.round((b - a)/864e5) + 1); } // laufende Reise: nur bisherige Tage
+    o.trips++; o.days += d; o.km += x.km + x.flKm; o.flights += x.flights; o.flKm += x.flKm; o.photos += x.photos; });
+  return o;
+}
+function fmtN(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+function wmCC(){ if(!WMCC){ try { WMCC = JSON.parse(lsGet("rp-cc") || "{}") || {}; } catch(e){ WMCC = {}; } } return WMCC; }
+function wmCKey(p){ return (+p.la).toFixed(1)+","+(+p.lo).toFixed(1); }
+function wmCountry(p){
+  var C = wmCC(), k = wmCKey(p); if(C[k]) return C[k];
+  if(WMQ[k] || !navigator.onLine) return null; WMQ[k] = 1;
+  fetch("https://photon.komoot.io/reverse?lat="+p.la+"&lon="+p.lo+"&lang=de&limit=1").then(function(r){ return r.json(); }).then(function(j){
+    var pr = (j && j.features && j.features[0] || {}).properties || {}; if(!pr.country) return;
+    C[k] = {c:pr.country, cc:String(pr.countrycode||"").toUpperCase().slice(0, 2)}; lsSet("rp-cc", JSON.stringify(C)); if(profOpen && profTab==="welt") renderProfile();
+  }).catch(function(){});
+  return null;
+}
+function wmFlag(cc){ return /^[A-Z]{2}$/.test(cc||"") ? String.fromCodePoint(0x1F1E6 + cc.charCodeAt(0) - 65, 0x1F1E6 + cc.charCodeAt(1) - 65) : "🌍"; }
+function wmHTML(){
+  var D = wmData(), co = {};
+  D.cities.forEach(function(c){ var x = wmCountry(c); if(x){ if(!co[x.c]) co[x.c] = {cc:x.cc, n:[]}; co[x.c].n.push(c.n); } });
+  var cn = Object.keys(co).sort(function(a, b){ return co[b].n.length - co[a].n.length || a.localeCompare(b); });
+  var FS = WMFULL ? "<path d=\"M8 3.5v4.5H3.5M12 3.5v4.5h4.5M8 16.5V12H3.5M12 16.5V12h4.5\"/>" : "<path d=\"M3.5 8V3.5H8M16.5 8V3.5H12M3.5 12v4.5H8M16.5 12v4.5H12\"/>";
+  var h = "<div class=\"wm\"><div class=\"wm-box"+(WMFULL ? " full" : "")+"\"><div class=\"wm-map\" id=\"pfMap\" role=\"img\" aria-label=\"Weltkarte deiner Reisen\"></div>"+
+    "<div class=\"wm-stats\"><div><b>"+(cn.length || "–")+"</b><span>"+(cn.length===1 ? "Land" : "Länder")+"</span></div><div><b>"+D.cities.length+"</b><span>"+(D.cities.length===1 ? "Stadt" : "Städte")+"</span></div><div><b>"+D.vis.length+"</b><span>Orte</span></div></div>"+
+    "<button type=\"button\" class=\"wm-fs\" data-act=\"wmfull\" aria-pressed=\""+WMFULL+"\" aria-label=\""+(WMFULL ? "Vollbild verlassen" : "Karte im Vollbild")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+FS+"</svg></button>"+
+    "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>besucht</span><span><i class=\"wm-d p\"></i>geplant</span><span><i class=\"wm-d z\"></i>gemerkt</span></div></div>";
+  var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+fmtN(AS.km) : "–")+"</b><span>km</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";
+  var YR = yrYear(); if(YR) h += "<button type=\"button\" class=\"wm-yr\" data-act=\"yrstory\" data-v=\""+YR+"\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg><span><b>Dein Reisejahr "+YR+"</b><small>Alle Reisen des Jahres als Story</small></span></button>";
+  if(cn.length) h += "<div class=\"ag-grp ls-list wm-co\">"+cn.map(function(c){ return "<div class=\"ls-row\"><span class=\"ls-th wm-fl\">"+wmFlag(co[c].cc)+"</span><span class=\"ls-t\"><b>"+esc(c)+"</b><small>"+esc(co[c].n.join(", "))+"</small></span></div>"; }).join("")+"</div>";
+  else if(!D.cities.length) h += "<p class=\"note pf-empty\">Noch keine Reise begonnen. Besuchte Orte erscheinen hier auf der Karte.</p>";
+  return h+"</div>";
+}
+function wmGeo(list){ return {type:"FeatureCollection", features:list.map(function(p){ return {type:"Feature", properties:{n:p.n||"", tid:p.tid||""}, geometry:{type:"Point", coordinates:[p.lo, p.la]}}; })}; }
+var WMFULL = false;
+function wmFull(on){ WMFULL = on; var b = document.querySelector("#profView .wm-box"); if(!b) return;
+  b.classList.toggle("full", on); document.body.classList.toggle("wmfull", on);
+  var fb = b.querySelector(".wm-fs"); if(fb){ fb.setAttribute("aria-pressed", on); fb.setAttribute("aria-label", on ? "Vollbild verlassen" : "Karte im Vollbild");
+    fb.querySelector("svg").innerHTML = on ? "<path d=\"M8 3.5v4.5H3.5M12 3.5v4.5h4.5M8 16.5V12H3.5M12 16.5V12h4.5\"/>" : "<path d=\"M3.5 8V3.5H8M16.5 8V3.5H12M3.5 12v4.5H8M16.5 12v4.5H12\"/>"; }
+  if(PFMAP) setTimeout(function(){ try { PFMAP.resize(); } catch(e){} }, 30); }
+function wmStop(){ if(WMFULL){ WMFULL = false; document.body.classList.remove("wmfull"); } if(PFMAP){ try { PFMAP.remove(); } catch(e){} } PFMAP = null; PFMAPEL = null; }
+function wmMount(){
+  var el = $("pfMap"); if(!el || !window.maplibregl) return;
+  if(PFMAP && PFMAPEL){ el.replaceWith(PFMAPEL); try { PFMAP.resize(); } catch(e){} wmFill(); return; } // Karte beim Neuzeichnen des Profils behalten
+  var D = wmData(), all = D.vis.concat(D.cities, D.plan, D.zs);
+  var b = all.length ? all.reduce(function(a, p){ return [Math.min(a[0], p.lo), Math.min(a[1], p.la), Math.max(a[2], p.lo), Math.max(a[3], p.la)]; }, [180, 90, -180, -90]) : [-150, -50, 170, 70];
+  try {
+    PFMAP = new maplibregl.Map({container:el, style:STYLE_URL, bounds:[[b[0], b[1]], [b[2], b[3]]], fitBoundsOptions:{padding:40, maxZoom:4}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:true, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
+  } catch(e){ PFMAP = null; return; }
+  PFMAPEL = el;
+  PFMAP.on("load", function(){ try { PFMAP.resize(); } catch(e){} wmFill(); });
+  PFMAP.on("click", function(e){ wmTap(e.point); });
+  WMLY.forEach(function(l){ PFMAP.on("mouseenter", l, function(){ PFMAP.getCanvas().style.cursor = "pointer"; }); PFMAP.on("mouseleave", l, function(){ PFMAP.getCanvas().style.cursor = ""; }); });
+  setTimeout(function(){ if(PFMAP) try { PFMAP.resize(); } catch(e){} }, 60);
+}
+function wmFill(){
+  var m = PFMAP; if(!m || !m.isStyleLoaded || !m.isStyleLoaded()) return; var D = wmData();
+  if(!m.getSource("fl")) flAddLayers(m); var fsrc = m.getSource("fl"); if(fsrc) fsrc.setData(flGeo(D.fl, function(){ return true; }));
+  [["wmz", D.zs, "#AF52DE", 4, 0], ["wmp", D.plan, "#007AFF", 5, 0], ["wmc", D.cities, "#5E9970", 7, .35], ["wmv", D.vis, "#5E9970", 3.5, .9]].forEach(function(x){
+    var src = m.getSource(x[0]); if(src){ src.setData(wmGeo(x[1])); return; }
+    m.addSource(x[0], {type:"geojson", data:wmGeo(x[1])});
+    m.addLayer({id:x[0], type:"circle", source:x[0], paint:{"circle-radius":x[3], "circle-color":x[2], "circle-opacity":x[4] || .9, "circle-stroke-color":"#fff", "circle-stroke-width":x[0]==="wmv" ? 0 : 1.5}});
+  });
+}
+/* Punkt der Weltkarte antippen: kleines Pop-up am Punkt mit den Reisen dort; „Reise öffnen“ → Planungskarte, dorthin gezoomt */
+var WMLY = ["wmv", "wmc", "wmp", "wmz"];
+function wmTap(pt){
+  var m = PFMAP; if(!m) return; var fs = [];
+  var fpr = flAt(m, pt.x, pt.y), fx = fpr && S.trips[fpr.tid], ff = fx && (fx.flights||[]).filter(function(q){ return q.id===fpr.id; })[0];
+  if(ff && !m.queryRenderedFeatures([[pt.x - 10, pt.y - 10], [pt.x + 10, pt.y + 10]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}).length){ flPop(ff, fpr.tid, pt.x, pt.y, m.getContainer()); return; }
+  try { fs = m.queryRenderedFeatures([[pt.x - 14, pt.y - 14], [pt.x + 14, pt.y + 14]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}); } catch(e){ fs = []; }
+  var seen = {}, rows = [], dd = function(f){ var q = m.project(f.geometry.coordinates); return Math.hypot(q.x - pt.x, q.y - pt.y); };
+  fs.sort(function(a, b){ return dd(a) - dd(b); }); // je Reise der Punkt, der dem Finger am nächsten ist
+  fs.forEach(function(f){ var tid = f.properties && f.properties.tid, t = tid && S.trips[tid]; if(!t || seen[tid]) return; seen[tid] = 1;
+    var c = f.geometry.coordinates; rows.push({tid:tid, t:t, lo:c[0], la:c[1], ly:f.layer.id}); });
+  if(!rows.length){ closeJpMore(); return; }
+  rows = rows.slice(0, 5);
+  var r = m.getContainer().getBoundingClientRect(), a = $("wmAnc");
+  if(!a){ a = document.createElement("i"); a.id = "wmAnc"; a.setAttribute("aria-hidden", "true"); a.style.cssText = "position:fixed;width:2px;height:2px;pointer-events:none;"; document.body.appendChild(a); }
+  a.style.left = Math.round(r.left + pt.x - 1)+"px"; a.style.top = Math.round(r.top + pt.y - 1)+"px";
+  var h = rows.map(function(x){ return wmCard(x); }).join("<i class=\"wmc-sep\" role=\"separator\"></i>");
+  jpPopover("", a, h, "wmpt"); var mm = $("jpMenu"); if(mm) fillPhotos(mm);
+}
+/* Karte einer Reise im Pop-up: Kopf (Bild, Name, Status · Datum) nur zur Info; darunter eine gleichmäßige Reihe Aktionen (Symbol + kurzes Wort), „Öffnen“ zuerst und hervorgehoben – jede Aktion genau einmal */
+function wmCard(x){
+  var t = x.t, tid = x.tid, zz = !!t.ziel, cov = zz ? null : tripCover(tid), nm = t.name || (zz ? "Ziel" : "Reise");
+  var sub = zz ? "Ziel · "+zOpenPl(tid).length+" gemerkt" : [TSTAT[tripStatus(t)], t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : ""].filter(Boolean).join(" · ");
+  var go = " data-trip=\""+esc(tid)+"\" data-la=\""+x.la+"\" data-lo=\""+x.lo+"\" data-z=\""+(x.ly==="wmv" ? 15 : 12)+"\"";
+  var th = "<span class=\"wmc-th"+(zz ? " zic" : "")+"\" style=\"--cc:"+tripColor(tid)+"\">"+(zz ? ZBM : cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(nm))+"</i>")+"</span>";
+  var b = function(act, icn, lbl, aria, more){ return "<button type=\"button\" data-act=\""+act+"\""+(more || " data-trip=\""+esc(tid)+"\"")+" aria-label=\""+aria+"\">"+ic(icn)+"<span>"+lbl+"</span></button>"; };
+  var acts = [b("wmopen", "map", "Öffnen", (zz ? "Ziel" : "Reise")+" auf der Karte öffnen", go)];
+  if(wmSharePl(tid).length) acts.push(b("wmshare", "share", "Teilen", "Orte als Link teilen"));
+  if(!zz) acts.push(b("wmmates", "friends", "Personen", "Mitreisende &amp; Beobachter"), b("wmjour", "note", "Tagebuch", "Tagebuch &amp; Fotos"));
+  return "<div class=\"wmc\"><div class=\"wmc-h\">"+th+"<span class=\"wmc-t\"><b>"+esc(nm)+"</b><small>"+esc(sub)+"</small></span></div>"+
+    "<div class=\"wmc-a n"+acts.length+"\" role=\"group\" aria-label=\"Aktionen\">"+acts.join("")+"</div></div>";
+}
+// Orte der Reise (eingeplant oder besucht; beim Ziel alle) als Link teilen – private Orte nie
+function wmShare(tid){ var t = S.trips[tid]; if(!t) return; closeJpMore(); lkShare(t.name || "Reise", wmSharePl(tid)); }
+function wmSharePl(tid){
+  var t = S.trips[tid]; if(!t) return [];
+  var pl = t.places || {}, pv = t.privP || {}, inT = {};
+  Object.keys(t.order||{}).forEach(function(k){ (t.order[k]||[]).forEach(function(id){ inT[id] = 1; }); }); Object.keys(t.done||{}).forEach(function(id){ inT[id] = 1; });
+  var root = function(id){ var p = pl[id]; return p && p.of && pl[p.of] ? p.of : id; }, seen = {}, ps = [];
+  Object.keys(pl).forEach(function(id){ if(!t.ziel && !inT[id]) return; var r = root(id), p = pl[r]; if(!p || seen[r] || p.k==="photo" || pv[r] || pv[id]) return; seen[r] = 1; if(hasLoc(p)) ps.push(p); });
+  return ps;
+}
+function wmJour(tid){
+  var t = S.trips[tid]; if(!t) return; wmOpen(tid);
+  allD = tid; tab = "day"; sel = null; legSel = -1; renderAll(); fitAll();
+  if(!desktop.matches && sheetState==="min") setSheet("mid");
+}
+function wmOpen(tid, la, lo, z){
+  var t = S.trips[tid]; if(!t) return; closeJpMore(); closeProfile(); closeSettings();
+  if(t.ziel){ zsSet(tid); closeMenus(); renderAll(); }
+  else { zsSet(""); if(tid!==S.cur){ grpSel = ""; S.cur = tid; save(); activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); } closeMenus(); sel = null; tdraft = null; renderAll(); }
+  if(map && isFinite(la) && isFinite(lo)){ var ins = insets(); // Punkt in die Mitte der freien Kartenfläche (nicht unter Blatt/Kopf)
+    try { map.stop(); map.flyTo({center:[lo, la], zoom:z || 12, offset:[Math.round((ins.left - ins.right)/2), Math.round((ins.top - ins.bottom)/2)], duration:reduceMotion ? 0 : 900, essential:true}); } catch(e){ try { map.jumpTo({center:[lo, la], zoom:z || 12}); } catch(x){} } }
+}
+// Profil: nach Reise-Status filtern (Mehrfachauswahl, leer = alle)
+var pfStat = {}, PFSTCNT = {}, PFSTK = ["now","plan","opt","done"];
+function pfStatSel(){ return PFSTK.filter(function(k){ return pfStat[k]; }); }
+function pfStatLbl(sel){ return !sel.length ? "Status: Alle" : sel.length===1 ? TSTAT[sel[0]] : sel.length+" Status"; }
+function pfStatMenu(){ var sel = pfStatSel();
+  return "<div class=\"vp-h\">Status</div><button type=\"button\" class=\"fg-keep\" role=\"menuitemcheckbox\" data-act=\"pfstat\" data-v=\"\" aria-checked=\""+!sel.length+"\"><span class=\"cm-t\"><b>Alle</b></span>"+(!sel.length ? "<b class=\"ck\">✓</b>" : "")+"</button>"+
+    PFSTK.map(function(k){ var on = !!pfStat[k]; return "<button type=\"button\" class=\"fg-keep\" role=\"menuitemcheckbox\" data-act=\"pfstat\" data-v=\""+k+"\" aria-checked=\""+on+"\"><span class=\"ai\"><i class=\"pf-dot pfs-"+k+"\"></i></span><span class=\"cm-t\"><b>"+TSTAT[k]+"</b></span><small class=\"ls-n\">"+(PFSTCNT[k]||0)+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""); }
+function renderProfile(){
+  var el = $("profView"); if(!el) return; if(profTab!=="welt") wmStop();
+  var h = "<div class=\"pf\">";
+  if(!acct.user){
+    h += "<div class=\"pf-head\">"+avHTML("pf-av")+"<div class=\"pf-id\"><b>Nicht angemeldet</b><small>Melde dich an, um ein Profil zu haben und Reisen zu teilen.</small></div></div>";
+    h += "<button type=\"button\" class=\"btn\" data-act=\"openacct\">Anmelden</button></div>";
+    el.innerHTML = h; return;
+  }
+  var ids = liveIds(), mine = ids.filter(function(id){ return !isViewerOf(id); }), obs = ids.filter(function(id){ return isViewerOf(id); });
+  var cnt = function(n){ return " <small class=\"pf-n\">"+n+"</small>"; }, tb = function(v, l, n){ return "<button type=\"button\" role=\"tab\" data-act=\"pftab\" data-v=\""+v+"\" aria-selected=\""+(profTab===v)+"\">"+l+(n==null ? "" : cnt(n))+"</button>"; };
+  // Profilkopf: Bild, Name, Follower-Kapsel, Zahnrad; Reisen/Beobachtet zählen in den Reitern (keine Zahlenzeile)
+  h += "<div class=\"pf-head\">"+avHTML("pf-av")+
+       "<div class=\"pf-side\"><div class=\"pf-id\"><b>"+(PROF && PROF.name ? esc(atn(PROF.name)) : "Kein Benutzername")+"</b></div>"+
+       "<div class=\"pf-stats\">"+ic("friends", "pf-fi")+"<button type=\"button\" data-act=\"openfriends\" data-v=\"fol\"><b>"+FR.followers.length+"</b><span>Follower</span></button><i></i>"+
+       "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+FR.following.length+"</b><span>Gefolgt</span></button></div></div>"+
+       "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
+  h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
+  if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
+  var list = profTab==="obs" ? obs : mine, all0 = list.length;
+  list.sort(function(a, b){ return nowFirst(S.trips[a], S.trips[b]) || ((S.trips[b]||{}).start||"").localeCompare((S.trips[a]||{}).start||""); });
+  PFSTCNT = {}; list.forEach(function(id){ var k = tripStatus(S.trips[id]); PFSTCNT[k] = (PFSTCNT[k]||0) + 1; });
+  var stSel = pfStatSel();
+  if(all0 > 1 || stSel.length) h += "<div class=\"ls-dds pf-filt\"><button type=\"button\" class=\"ls-dd"+(stSel.length ? " on" : "")+"\" data-act=\"pfstatpick\" aria-haspopup=\"menu\">"+esc(pfStatLbl(stSel))+CHEV+"</button></div>";
+  if(stSel.length) list = list.filter(function(id){ return pfStat[tripStatus(S.trips[id])]; });
+  h += "<div class=\"pf-grid\">";
+  if(all0 && !list.length) h += "<p class=\"note pf-empty\">Keine Reisen mit diesem Status.</p>";
+  if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" && !all0 ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button></div>" : "");
+  var MORE = ic("more");
+  list.forEach(function(id){
+    var t = S.trips[id], m = META[id], cov = tripCover(id), n = m ? (m.members||[]).length : 1, own = m && acct.user && m.owner===acct.user.uid, vw = isViewerOf(id);
+    var role = vw ? "Beobachter" : own || !m ? (n > 1 ? "mit "+(n-1)+(n===2?" Person":" Personen") : "Privat") : "Mitreisende/r";
+    h += "<div class=\"pf-tw\">"+
+         "<button type=\"button\" class=\"pf-trip"+(id===S.cur?" cur":"")+"\" data-act=\"pfopen\" data-trip=\""+esc(id)+"\">"+
+         "<span class=\"pf-cov"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+"</span>"+
+         "<span class=\"pf-bdg\"><em class=\"pf-st pfs-"+tripStatus(t)+"\">"+TSTAT[tripStatus(t)]+"</em>"+(id===S.cur ? "<em class=\"pf-act\">Aktiv</em>" : "")+"</span>"+
+         "<span class=\"pf-tt\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small></span></button>"+
+         "<button type=\"button\" class=\"pf-more\" data-act=\"pfmore\" data-trip=\""+esc(id)+"\" aria-haspopup=\"menu\" aria-label=\"Optionen für "+esc(t.name||"Reise")+"\">"+MORE+"</button></div>";
+  });
+  var nArch = profTab==="mine" ? archIds().filter(canDelTrip).length : 0;
+  if(profTab==="mine" && list.length) h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-new\" data-act=\"pfnew\"><span class=\"pf-plus\" aria-hidden=\"true\">＋</span><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button></div>";
+  h += "</div>";
+  if(nArch) h += "<button type=\"button\" class=\"pf-arch\" data-act=\"opentrips\" data-v=\"arch\">"+ic("del", "ii")+"<span>Gelöschte Reisen</span><small>"+nArch+"</small><em class=\"chev\">›</em></button>";
+  }
+  if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
+  var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Anfrage zum Folgen" : " Anfragen zum Folgen")+" ›</button>";
+  h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
+  h += "</div>";
+  el.innerHTML = h; fillPhotos(el);
+  if(profTab==="welt") wmMount();
+  zRenderPop();
+  if(profTab==="ziele") zLinkRender();
+}
+// Profilbild: nach der Auswahl runder Zuschneide-Rahmen (wie die Anzeige); ein Finger verschiebt, zwei Finger oder Mausrad zoomen
+var AVZ = 480;
+function setAvatar(file){
+  if(!acct.user || !fbDb) return;
+  if(!PROF || !PROF.name){ toast("Lege zuerst einen Benutzernamen fest (Profil bearbeiten).", false); return; }
+  var url = URL.createObjectURL(file), im = new Image();
+  im.onload = function(){ avCrop(im, url); };
+  im.onerror = function(){ URL.revokeObjectURL(url); toast("Bild konnte nicht gelesen werden.", false); };
+  im.src = url;
+}
+function avSave(d){
+  fbDb.collection("profiles").doc(acct.user.uid).set({photo:d}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {photo:d}); navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild gespeichert", false); },
+    function(e){ toast("Profilbild nicht gespeichert: "+(e && e.message), false); });
+}
+function avCrop(im, url){
+  var el = $("avCrop"); if(!el){ el = document.createElement("div"); el.id = "avCrop"; el.className = "cfpop avc"; document.body.appendChild(el); }
+  el.innerHTML = "<div class=\"cf-card avc-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"avcT\"><b id=\"avcT\">Ausschnitt wählen</b>"+
+    "<div class=\"avc-st\" id=\"avcSt\"><img id=\"avcImg\" alt=\"\" draggable=\"false\"><i class=\"avc-m\" aria-hidden=\"true\"></i></div>"+
+    "<p>Mit einem Finger verschieben, mit zwei Fingern zoomen.</p>"+
+    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\">Abbrechen</button><button type=\"button\" class=\"cf-ok\">Fertig</button></div></div>";
+  el.hidden = false;
+  var st = $("avcSt"), img = $("avcImg"), W = im.naturalWidth, H = im.naturalHeight, z = 0, s0 = 1, s = 1, x = 0, y = 0, P = {}, g = null;
+  img.style.width = W+"px"; img.style.height = H+"px"; img.src = url;
+  function fit(){ var z1 = st.clientWidth || 1, cx = z ? (z/2 - x)/s : W/2, cy = z ? (z/2 - y)/s : H/2, k = z ? s/s0 : 1;
+    z = z1; s0 = z/Math.min(W, H); s = s0*k; x = z/2 - cx*s; y = z/2 - cy*s; draw(); }
+  function zs(v){ return Math.max(s0, Math.min(v, s0*8)); }
+  function draw(){ x = Math.min(0, Math.max(z - W*s, x)); y = Math.min(0, Math.max(z - H*s, y)); img.style.transform = "translate("+x+"px,"+y+"px) scale("+s+")"; }
+  function pt(ev){ var r = st.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+  function two(){ var k = Object.keys(P), a = P[k[0]], b = P[k[1]] || a; return {n:k.length, mx:(a[0]+b[0])/2, my:(a[1]+b[1])/2, d:Math.hypot(a[0]-b[0], a[1]-b[1]) || 1}; }
+  function base(){ g = Object.keys(P).length ? Object.assign(two(), {s:s, x:x, y:y}) : null; }
+  st.onpointerdown = function(ev){ ev.preventDefault(); try { st.setPointerCapture(ev.pointerId); } catch(e){} P[ev.pointerId] = pt(ev); base(); };
+  st.onpointermove = function(ev){ if(!P[ev.pointerId] || !g) return; ev.preventDefault(); P[ev.pointerId] = pt(ev); var c = two(), ns = zs(c.n > 1 && g.n > 1 ? g.s*c.d/g.d : g.s);
+    x = c.mx - (g.mx - g.x)*ns/g.s; y = c.my - (g.my - g.y)*ns/g.s; s = ns; draw(); };
+  st.onpointerup = st.onpointercancel = function(ev){ if(!P[ev.pointerId]) return; delete P[ev.pointerId]; base(); };
+  st.onwheel = function(ev){ ev.preventDefault(); var p = pt(ev), ns = zs(s*Math.exp(-ev.deltaY/300)); x = p[0] - (p[0] - x)*ns/s; y = p[1] - (p[1] - y)*ns/s; s = ns; draw(); };
+  var noG = function(ev){ ev.preventDefault(); };
+  st.addEventListener("gesturestart", noG); st.addEventListener("gesturechange", noG);
+  var close = function(){ el.hidden = true; el.innerHTML = ""; URL.revokeObjectURL(url); document.removeEventListener("keydown", key, true); window.removeEventListener("resize", fit); };
+  var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } };
+  document.addEventListener("keydown", key, true); window.addEventListener("resize", fit);
+  el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest(".cf-no")){ close(); return; }
+    if(!ev.target.closest(".cf-ok")) return;
+    var c = document.createElement("canvas"); c.width = AVZ; c.height = AVZ; var cx = c.getContext("2d"); cx.imageSmoothingQuality = "high";
+    cx.drawImage(im, -x/s, -y/s, z/s, z/s, 0, 0, AVZ, AVZ); var d = c.toDataURL("image/jpeg", .82); close(); avSave(d); };
+  fit();
+}
+// Profilbild antippen: im Vollbild ansehen (eigenes und das anderer); Ändern geht über den eigenen Knopf in „Profil bearbeiten“
+var AVTAP = "img.pf-av, img.pe-img, .ag-av img, .ch-head img.ch-av, .gsav img";
+function avFull(src){
+  var el = $("avFull"); if(!el){ el = document.createElement("div"); el.id = "avFull"; el.className = "avfull"; document.body.appendChild(el); }
+  el.innerHTML = "<button type=\"button\" class=\"avf-x\" aria-label=\"Schließen\">×</button><div class=\"avf-lb\"><img src=\""+esc(src)+"\" alt=\"Profilbild\"></div>";
+  el.hidden = false;
+  var lb = el.querySelector(".avf-lb"), close = function(){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); };
+  dragDownClose(lb, function(){ return [el.querySelector(".avf-x")].filter(Boolean); }, close, function(){ return lb.querySelector("img"); });
+  var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } };
+  document.addEventListener("keydown", key, true);
+  el.onclick = function(ev){ ev.stopPropagation(); close(); };
+}
+document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest(AVTAP); if(!t || !t.getAttribute("src")) return; e.preventDefault(); e.stopPropagation(); avFull(t.getAttribute("src")); }, true);
+document.addEventListener("change", function(e){ if(e.target.id==="avIn" && e.target.files && e.target.files[0]){ setAvatar(e.target.files[0]); e.target.value = ""; } });
+// Neuaufbau bei offenem Fenster (z. B. neue Daten): gleiche Ansicht ohne erneutes Aufklappen und ohne Sprung nach oben
+function openSettings(){ if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), c0 = !el.hidden && el.getAttribute("data-v")===accView && el.querySelector(".ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
+  el.innerHTML = accView==="profile" ? profileHTML() : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : acctHTML(); var c1 = el.querySelector(".ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
+  el.setAttribute("data-v", accView); el.classList.toggle("agtop", accView==="profile" || accView==="search"); el.hidden = false; document.body.classList.add("glass"); }
+/* Tastatur: alles am sichtbaren Bereich ausrichten und das aktive Feld im Blick halten */
+var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), KBVH = [0, 0], VVBASE = [0, 0];
+// erwartete sichtbare Höhe bei offener Tastatur: vom letzten Öffnen, sonst vorsichtig geschätzt (lieber zu klein als zu groß)
+function kbPredH(){ var q = innerWidth > innerHeight ? 1 : 0; return KBVH[q] || Math.round(innerHeight * (q ? 0.4 : 0.5)); }
+// Die App-Seite selbst scrollt nie. Schiebt iOS sie für die Tastatur hoch, sofort zurück – sonst rutschen Leiste und Köpfe aus dem Bild.
+window.addEventListener("scroll", function(){ if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); }, {passive:true});
+function isTypeField(el){ if(!el || !el.tagName) return false; var tg = el.tagName; if(tg==="TEXTAREA" || tg==="SELECT") return true; if(tg!=="INPUT") return false; return !/^(checkbox|radio|button|submit|range|file|color|hidden)$/.test(el.type); }
+function scrollParent(el){ for(var n = el.parentElement; n && n!==document.body; n = n.parentElement){ var oy = getComputedStyle(n).overflowY; if((oy==="auto" || oy==="scroll") && n.scrollHeight > n.clientHeight) return n; } return null; }
+/* feste Kopf-/Fußleisten (position:sticky) im Scrollbereich – sie verdecken oben/unten einen Streifen (z. B. „Abbrechen · Reise anlegen“) */
+function stickyInsets(c, el){ var r = {top:0, bot:0};
+  [].forEach.call(c.querySelectorAll("*"), function(n){ if(n.contains(el) || !n.offsetHeight) return; var cs = getComputedStyle(n); if(cs.position!=="sticky") return;
+    if(cs.bottom!=="auto") r.bot = Math.max(r.bot, n.offsetHeight); else if(cs.top!=="auto") r.top = Math.max(r.top, n.offsetHeight); });
+  return r; }
+function ensureVis(el){
+  if(!el || !document.contains(el)) return;
+  var vv = window.visualViewport, vt = vv ? vv.offsetTop : 0, vb = vv ? vv.offsetTop + vv.height : window.innerHeight;
+  var c = scrollParent(el); if(!c) return;
+  var si = stickyInsets(c, el), cr = c.getBoundingClientRect(), top = Math.max(cr.top + si.top, vt) + 12, bot = Math.min(cr.bottom - si.bot, vb) - 12, er = el.getBoundingClientRect();
+  if(er.top >= top && er.bottom <= bot) return;
+  var want = (er.top + Math.min(er.height, 140)/2) - (top + Math.min(bot-top, 400)/2), to = c.scrollTop + want;
+  if(c.scrollTo && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) c.scrollTo({top:to, behavior:"smooth"}); else c.scrollTop = to;
+}
+(function(){ var vv = window.visualViewport, de = document.documentElement, body = document.body;
+  function upd(){
+    if(vv){ de.style.setProperty("--vvh", vv.height+"px"); de.style.setProperty("--vvt", vv.offsetTop+"px"); }
+    // Tastaturhöhe gegen die volle Höhe ohne Tastatur messen. Nicht nur innerHeight: iOS verkleinert innerHeight teils mit,
+    // dann wäre die Differenz 0 und die Tastatur bliebe unerkannt. Grundwert = größte sichtbare Höhe ohne aktives Feld (je Ausrichtung);
+    // nur wachsen lassen, sonst würde er beim Schließen (Feld schon weg, Tastatur noch da) zu klein.
+    var ae = document.activeElement, q = innerWidth > innerHeight ? 1 : 0;
+    if(vv && (!isTypeField(ae) || !VVBASE[q])) VVBASE[q] = Math.max(VVBASE[q], vv.height);
+    var kbh = vv ? Math.max(0, Math.max(window.innerHeight, VVBASE[q]) - vv.height) : 0;
+    var kb = kbh > 120 && isTypeField(ae);
+    body.classList.toggle("kb", kb); de.style.setProperty("--kbh", (kb ? Math.max(0, kbh - (vv ? vv.offsetTop : 0)) : 0)+"px");
+    if(kb && vv) KBVH[innerWidth > innerHeight ? 1 : 0] = vv.height;   // für die Vorhersage beim nächsten Antippen
+    // iOS schiebt die ganze Seite hoch, wenn das Feld sonst unter der Tastatur läge: dann rutschen die Hauptleiste und Köpfe aus dem Bild.
+    // Die App-Seite selbst scrollt nie – also sofort zurück; Pop-ups und Chat sitzen ohnehin über der Tastatur.
+    if(kbh > 120 && (window.scrollY > 0 || window.pageYOffset > 0)) window.scrollTo(0, 0);
+    document.querySelectorAll(".kbpin").forEach(function(ov){
+      var card = ov._kbc;
+      // Feld verlassen: festhalten, bis die Tastatur wirklich zu ist – dann Lage und Größe in EINER Bewegung zurück
+      var open = kbh > 120, inOv = ae && ov.contains(ae) && isTypeField(ae), other = ae && isTypeField(ae) && !inOv;
+      if(!card || card.parentElement!==ov || other || (!inOv && !open)){ kbMove(ov, card, function(){ ov.classList.remove("kbpin"); }); return; }
+      if(kb) kbPlace(ov, card, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
+    });
+    body.classList.toggle("kb-sheet", kb && !!(ae && ae.closest && ae.closest(".sheet")));
+    if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
+  }
+  if(vv){ vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); }
+  var satEl = null;
+  function safeTop(){ if(!satEl){ satEl = document.createElement("div"); satEl.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; body.appendChild(satEl); } return satEl.offsetHeight; }
+  // Karte gleitet an die neue Stelle, statt zu springen
+  function kbMove(ov, card, change){ var a = card && card.parentElement===ov ? card.getBoundingClientRect().top : null; change();
+    if(a===null || !card.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    var d = a - card.getBoundingClientRect().top; if(Math.abs(d) > 1) card.animate([{transform:"translateY("+d+"px)"}, {transform:"none"}], {duration:240, easing:"cubic-bezier(.2,.8,.2,1)"}); }
+  /* Karte bei offener Tastatur platzieren. Alles in BILDSCHIRM-Koordinaten des sichtbaren Bereichs (visualViewport):
+     iOS verschiebt die Seite beim Fokus oft um offsetTop nach oben – die Karte wird um genau diesen Betrag gegengerechnet.
+     Regel: passt die Karte an ihrer bisherigen Stelle über die Tastatur, bleibt sie dort. Sonst sitzt ihre Unterkante knapp über
+     der Tastatur und sie wächst nach oben, höchstens bis unter die Statusleiste; was dann nicht passt, scrollt innen. */
+  function kbPlace(ov, card, vt, vh){
+    var top0 = +ov.dataset.pin0 || 0, bot = vh - 10, need = card.scrollHeight + card.offsetHeight - card.clientHeight, minS = safeTop() + 8;
+    var S = top0 + need <= bot ? top0 : Math.max(minS, Math.min(top0, bot - need));
+    var pint = Math.round(S + vt), pmax = Math.max(80, Math.round(bot - S));
+    if(Math.abs(pint - (parseFloat(ov.style.getPropertyValue("--pint")) || 0)) > 1 || Math.abs(pmax - (parseFloat(ov.style.getPropertyValue("--pmax")) || 0)) > 1)
+      kbMove(ov, card, function(){ ov.style.setProperty("--pint", pint+"px"); ov.style.setProperty("--pmax", pmax+"px"); });
+    return pmax;
+  }
+  // Pop-up beim Antippen eines Felds an seiner jetzigen Stelle festhalten, damit es beim Öffnen der Tastatur nicht springt
+  function kbPin(el){ var ov = el.closest && el.closest(".pop,.acctpop,.supop"); if(!ov || ov.classList.contains("kbpin")) return;
+    var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
+    var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)
+    var vt = vv ? vv.offsetTop : 0, vh = vv ? vv.height : window.innerHeight;
+    t = Math.max(0, Math.round(t)); ov.dataset.pin0 = t - vt; ov._kbc = card;
+    ov.style.setProperty("--pint", t+"px"); ov.style.setProperty("--pmax", Math.max(80, Math.round(vh - (t - vt) - 10))+"px"); ov.classList.add("kbpin");
+    // iOS: Tastatur kommt gleich. Karte schon jetzt dorthin, wo sie mit Tastatur hingehört – dann ist das Feld frei und iOS muss
+    // die Seite nicht verschieben (das war der Doppelsprung). Höhe aus dem letzten Öffnen, sonst geschätzt; korrigiert wird beim echten resize.
+    if(KBPRED && !body.classList.contains("kb")){
+      var pmax = kbPlace(ov, card, vt, kbPredH());
+      // Feld innerhalb der Karte gleich in den künftig sichtbaren Teil scrollen (Abstände relativ zur Karte, Animation egal)
+      var rel = el.getBoundingClientRect().top - card.getBoundingClientRect().top, fh = Math.min(el.offsetHeight, 140);
+      var si = stickyInsets(card, el), lo = pmax - 16 - si.bot, hi = 8 + si.top;
+      if(rel + fh > lo) card.scrollTop += rel + fh - lo; else if(rel < hi) card.scrollTop += rel - hi; } }
+  document.addEventListener("focusin", function(e){ if(!isTypeField(e.target)) return; var el = e.target; kbPin(el); setTimeout(function(){ upd(); ensureVis(el); }, 320); setTimeout(function(){ ensureVis(el); }, 700); });
+  document.addEventListener("focusout", function(){ setTimeout(upd, 80); });
+  upd(); })();
+/* Felder auf der Anmeldeseite und die Chat-Eingabe selbst fokussieren, ohne dass iOS die Seite verschiebt. Gemessen am iPhone
+   (?kbdiag): beim Wechsel E-Mail → Passwort schob iOS die Seite um 48 pt hoch (innerHeight 714→666, offsetTop 48) und 30 ms später
+   zurück, obwohl das Feld frei über der Tastatur lag – das war das Springen. Die Lage stimmt hier schon von selbst
+   (Anmeldung: Karte oben; Chat: Eingabe über der Tastatur), also braucht es das Verschieben nicht. */
+(function(){ var sx = 0, sy = 0, moved = false;
+  // auch Textfelder in Pop-ups: deren Lage regelt kbPin/kbPlace (Karte knapp über der Tastatur), iOS muss nichts verschieben.
+  // Nur Texteingaben – Auswahl- und Datumsfelder öffnen ihren iOS-Wähler nur beim echten Antippen.
+  function textish(el){ return el.tagName==="TEXTAREA" || (el.tagName==="INPUT" && !/^(date|time|datetime-local|month|week|color|range|file|checkbox|radio|button|submit|hidden)$/.test(el.type)); }
+  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop")))); }
+  document.addEventListener("touchstart", function(e){ var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", function(e){ var t = e.touches[0]; if(Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true; }, {passive:true, capture:true});
+  document.addEventListener("touchend", function(e){ var el = e.target;
+    if(moved || e.touches.length || !mine(el) || document.activeElement===el) return;   // schon aktiv: normal (Cursor setzen, Text markieren)
+    e.preventDefault(); try { el.focus({preventScroll:true}); } catch(x){ el.focus(); } }, {passive:false, capture:true});
+})();
+/* Diagnose für echte iPhones: mit ?kbdiag in der Adresse zeigt die App oben links, was iOS beim Tippen meldet (Zeit seit Fokus,
+   Fensterhöhe, sichtbare Höhe/Oberkante, Seiten-Scroll, Lage des aktiven Felds). Nur zum Fehlersuchen. */
+if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewport, box = document.createElement("pre"), L = [], f0 = Date.now();
+  box.style.cssText = "position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:99999;margin:0;padding:4px 6px;max-width:72vw;font:10px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:6px;pointer-events:none;white-space:pre";
+  document.body.appendChild(box);
+  function log(ev){ var ae = document.activeElement, r = ae && ae!==document.body && ae.getBoundingClientRect ? ae.getBoundingClientRect() : null, vt = vv ? vv.offsetTop : 0;
+    if(ev==="focusin") f0 = Date.now();
+    L.push(((Date.now() - f0)+"").padStart(5)+" "+ev.padEnd(8)+" iH"+innerHeight+" vH"+(vv ? Math.round(vv.height) : "-")+" vT"+Math.round(vt)+" sY"+Math.round(scrollY)+(r ? " f"+Math.round(r.top - vt)+"–"+Math.round(r.bottom - vt) : ""));
+    if(L.length > 18) L.shift(); box.textContent = L.join("\n"); }
+  ["focusin", "focusout"].forEach(function(n){ document.addEventListener(n, function(){ log(n); }, true); });
+  window.addEventListener("scroll", function(){ log("wscroll"); }, {passive:true});
+  if(vv){ vv.addEventListener("resize", function(){ log("vresize"); }); vv.addEventListener("scroll", function(){ log("vscroll"); }); }
+  window.addEventListener("resize", function(){ log("wresize"); });
+  // ändert sich die sichtbare Höhe ohne Ereignis (z. B. Wechsel auf die Emoji-Tastatur), erscheint eine Zeile „poll“
+  var lk = ""; setInterval(function(){ if(!vv) return; var k = Math.round(vv.height)+"/"+Math.round(vv.offsetTop)+"/"+innerHeight; if(k!==lk){ if(lk) log("poll"); lk = k; } }, 250);
+  log("start"); })();
+/* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
+var ACCSTK = [];
+function accGo(v){ if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
+function closeSettings(){ ACCSTK = []; accView = "main"; unameMsg = ""; $("acctPop").hidden = true; if($("tripPop").hidden) document.body.classList.remove("glass"); }
+function refreshSettings(){
+  if($("acctPop").hidden) return;
+  var ae = document.activeElement;
+  if(ae && (ae.id==="frQ" || ae.id==="unIn" || ae.id==="gKeyIn")){ renderFrRes(); var um = $("unMsg"); if(um && unameMsg) um.textContent = unameMsg; return; }
+  openSettings();
+}
+/* Anmeldefenster vor der App */
+// Ladeanzeige (Start und direkt nach der Anmeldung): gleiches Aussehen, damit nichts wechselt
+var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><h1>Reiseplan</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
+// Fehler beim ersten Abruf (z. B. Anmelde-Token noch nicht bestätigt) beenden das Warten nicht – nur echte Daten oder spätestens 40 s
+/* Diagnose Ladeablauf: mit ?bootdiag in der Adresse zeigt die App unten, was beim Anmelden passiert (Zeit, Abruf, Fehler, Anzahl Reisen) */
+var BOOTDIAG = /[?&]bootdiag/.test(location.search), BL0 = Date.now(), BLOG = [], BLSHOW = BOOTDIAG;
+// Protokoll läuft immer mit (letzte Anmeldung, im Gerät gespeichert); sichtbar mit ?bootdiag oder automatisch, wenn kurz nach der Anmeldung „Noch keine Reise“ erscheint
+function blog(t){ BLOG.push(((Date.now() - BL0)/1000).toFixed(1)+"s "+t); if(BLOG.length > 80) BLOG.shift(); lsSet("rp-bootlog", BLOG.join("\n")); blLog(); if(BLSHOW) blShow(); }
+function blShow(){ var b = $("bootDiag"); if(!b){ b = document.createElement("pre"); b.id = "bootDiag"; b.title = "Antippen schließt"; b.style.cssText = "position:fixed;left:6px;right:6px;bottom:90px;z-index:99999;max-height:45vh;overflow:auto;margin:0;padding:8px;font:11px/1.35 ui-monospace,monospace;background:rgba(0,0,0,.82);color:#fff;border-radius:10px;white-space:pre-wrap";
+    b.addEventListener("click", function(){ BLSHOW = BOOTDIAG; b.remove(); }); document.body.appendChild(b); }
+  b.textContent = "Ladeprotokoll (Antippen schließt)\n"+BLOG.join("\n"); b.scrollTop = b.scrollHeight; }
+// Warten endet nur mit echten Reisen; ein neues Konto (jünger als 2 Tage) ohne Reisen sieht nach kurzem Nachwarten „Noch keine Reise“.
+// Dauert es länger, bleibt die Ladeanzeige und bietet „Ohne Reisen fortfahren“ samt Ladeprotokoll an – nie automatisch eine leere Startseite.
+function bootWait(u){ var ct = u && u.metadata && Date.parse(u.metadata.creationTime); acct.bootNew = !!ct && Date.now() - ct < 2*864e5;
+  blog("Warten auf Reisen"+(acct.bootNew ? " (neues Konto)" : "")); acct.boot = true; acct.bootSlow = false; clearTimeout(bootT); clearTimeout(bootE); bootE = null; bootT = setTimeout(bootSlow, 12000); }
+function bootSlow(){ if(!acct.boot) return; acct.bootSlow = true; blog("Dauert länger als 12 s");
+  var c = document.querySelector("#gate .gate-load"); if(!c) return;
+  c.insertAdjacentHTML("beforeend", "<p class=\"note\">Das dauert länger als sonst. Deine Reisen werden weiter geladen.</p><button type=\"button\" class=\"btn g s\" data-act=\"bootgo\">Ohne Reisen fortfahren</button><details class=\"gate-log\"><summary>Ladeprotokoll</summary><pre id=\"gateLog\"></pre></details>");
+  blLog(); try { caches.keys().then(function(ks){ var v = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).join(", "); blog("App-Stand: "+(v || "unbekannt")); }); } catch(e){} }
+function blLog(){ var g = $("gateLog"); if(g) g.textContent = BLOG.join("\n"); }
+function bootDone(quiet){ clearTimeout(bootT); clearTimeout(bootE); bootE = null; if(!acct.boot) return; blog("Ladeanzeige weg, Reisen: "+liveIds(true).length+", noTrip "+noTrip()); acct.boot = false; if(!quiet) renderGate(); }
+function renderGate(force){
+  var g = $("gate"); if(!g) return; setTimeout(lkCheck, 400);
+  if(acct.verify){
+    g.hidden = false; document.body.classList.add("gated");
+    g.innerHTML = "<div class=\"gate-card\"><h1>E-Mail bestätigen</h1><p class=\"sub\">Wir haben dir einen Bestätigungslink an <b>"+esc(acct.verify.email)+"</b> geschickt. Tippe auf den Link in der E-Mail – danach geht es hier automatisch weiter.</p>"+
+      "<p class=\"note\">Keine E-Mail da? Schau auch im Spam-Ordner nach.</p>"+
+      "<button type=\"button\" class=\"btn\" data-act=\"vcheck\">Ich habe bestätigt</button>"+
+      "<div class=\"row\"><button type=\"button\" class=\"btn g s\" data-act=\"vresend\">E-Mail erneut senden</button><button type=\"button\" class=\"btn g s\" data-act=\"vout\">Abmelden</button></div>"+
+      "<p class=\"note\" id=\"acctNote\" role=\"status\">"+esc(acct.vmsg||"")+"</p></div>";
+    return;
+  }
+  if(acct.user && !acct.boot && !g.hidden){ blog("Gate weg (noTrip "+noTrip()+")");
+    // Diagnose: leere Startseite kurz nach der Anmeldung → Protokoll zeigen
+    if(noTrip() && !acct.bootNew && BLOG.join().indexOf("Ohne Reisen") < 0 && Date.now() - BL0 < 180000 && !/[?&]rptest/.test(location.search)){ BLSHOW = true; setTimeout(blShow, 300); } }
+  if(acct.user && acct.boot){ g.hidden = false; document.body.classList.add("gated"); if(!g.querySelector(".gate-load")) g.innerHTML = GATELOAD; return; }
+  if(acct.state==="unconf" || acct.user){ g.hidden = true; document.body.classList.remove("gated"); return; }
+  g.hidden = false; document.body.classList.add("gated");
+  if(!acct.ready){ if(!g.querySelector(".gate-load")) g.innerHTML = GATELOAD; return; }
+  if(g.querySelector("#acForm") && !force){ var n = $("acctNote"); if(n) n.innerHTML = acctNote(); return; }
+  g.innerHTML = "<div class=\"gate-card\"><h1>Reiseplan</h1><p class=\"sub\">Melde dich an, um deine Reisen zu planen. Deine Pläne sind auf allen deinen Geräten gleich.</p>"+
+    "<form class=\"af\" id=\"acForm\"><label><span>E-Mail</span><input type=\"email\" id=\"acMail\" autocomplete=\"email\" inputmode=\"email\" required></label><label><span>Passwort</span><input type=\"password\" id=\"acPw\" autocomplete=\"current-password\" minlength=\"8\"></label>"+
+    "<button type=\"submit\" class=\"btn\">Anmelden</button><div class=\"row\"><button type=\"button\" class=\"btn g s\" data-act=\"acsignup\">Konto erstellen</button><button type=\"button\" class=\"btn g s\" data-act=\"acforgot\">Passwort vergessen</button></div></form>"+
+    "<p class=\"note\" id=\"acctNote\" role=\"status\">"+acctNote()+"</p></div>";
+}
+function openSignup(){
+  var g = $("gate"); if(!g) return; var old = $("suPop"); if(old) old.remove();
+  var d = document.createElement("div"); d.className = "supop"; d.id = "suPop";
+  d.innerHTML = "<div class=\"su-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"suT\"><button type=\"button\" class=\"ag-x\" data-act=\"suclose\" aria-label=\"Schließen\">×</button><h2 id=\"suT\">Konto erstellen</h2>"+
+    "<form class=\"af\" id=\"suForm\" novalidate><label><span>E-Mail</span><input type=\"email\" id=\"suMail\" autocomplete=\"email\" inputmode=\"email\" required></label>"+
+    "<label><span>Benutzername</span><input type=\"text\" id=\"suName\" maxlength=\"20\" placeholder=\"3–20 Zeichen: a–z, 0–9 . _ -\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" required></label>"+
+    "<label><span>Passwort</span><input type=\"password\" id=\"suPw\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"mindestens 8 Zeichen\"></label>"+
+    "<label><span>Passwort bestätigen</span><input type=\"password\" id=\"suPw2\" autocomplete=\"new-password\" minlength=\"8\"></label>"+
+    "<p class=\"su-err\" id=\"suErr\" role=\"alert\"></p><button type=\"submit\" class=\"btn\">Konto erstellen</button></form></div>";
+  g.appendChild(d);
+  var m = $("acMail"); $("suMail").value = m ? m.value.trim() : "";
+  (($("suMail").value) ? $("suPw") : $("suMail")).focus();
+}
+// Konto erstellen: erst das Konto, dann sofort den Benutzernamen belegen. Ist der Name vergeben (oder klappt das Belegen nicht),
+// wird das eben erstellte Konto wieder gelöscht – es gibt kein neues Konto ohne Benutzernamen. Solange bleibt das Formular stehen (acct.suBusy).
+function suCreate(sm, sn, p1, sb){
+  var fail = function(msg, nm){ sb.disabled = false; sb.textContent = "Konto erstellen"; suErr(msg); var i = $(nm ? "suName" : "suMail"); if(i && nm) i.focus(); };
+  acct.suBusy = true;
+  window.firebase.auth().createUserWithEmailAndPassword(sm, p1).then(function(cr){
+    var u = cr && cr.user;
+    return nameClaim(u.uid, sn, "").then(function(){
+      acct.suBusy = false; closeSignup(); acct.msg = "";
+      return sendVerify(u).then(function(){ acct.vmsg = ""; }, function(er2){ acct.vmsg = "Bestätigungs-E-Mail konnte nicht gesendet werden: "+acctErr(er2); }).then(function(){ authApply(u); });
+    }, function(e){
+      var taken = e && e.message==="taken";
+      return Promise.resolve().then(function(){ return u.delete(); }).catch(function(){}).then(function(){ acct.suBusy = false;
+        fail(taken ? "Der Benutzername @"+sn+" ist schon vergeben. Bitte wähle einen anderen." : "Benutzername konnte nicht gespeichert werden ("+acctErr(e)+"). Bitte versuche es noch einmal.", true); });
+    });
+  }, function(er){ acct.suBusy = false; fail(acctErr(er)); });
+}
+function closeSignup(){ var d = $("suPop"); if(d){ FX.out(d); d.remove(); } }
+function suErr(msg){ var e = $("suErr"); if(e) e.textContent = msg || ""; }
+function suCheck(final){
+  var p1 = $("suPw").value, p2 = $("suPw2").value, b = $("suPw2");
+  var bad = p2 && (final || p2.length >= p1.length) && p1!==p2;
+  b.classList.toggle("bad", !!bad); suErr(bad ? "Die Passwörter stimmen nicht überein." : "");
+  return !bad;
+}
+function acctCreds(){ var m = ($("acMail")||{}).value||"", p = ($("acPw")||{}).value||""; return {email:m.trim(), password:p}; }
+function acctErr(e){ var c = e && e.code || "", m = e && e.message || String(e);
+  if(/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)) return "E-Mail oder Passwort stimmt nicht.";
+  if(/email-already-in-use/.test(c)) return "Für diese E-Mail gibt es schon ein Konto – melde dich an.";
+  if(/weak-password/.test(c)) return "Das Passwort ist zu schwach (mindestens 8 Zeichen).";
+  if(/invalid-email/.test(c)) return "Die E-Mail-Adresse ist ungültig.";
+  if(/network-request-failed/.test(c)) return "Keine Verbindung. Versuch es gleich noch einmal.";
+  if(/too-many-requests/.test(c)) return "Zu viele Versuche. Bitte kurz warten."; if(/Invalid login/i.test(m)) return "E-Mail oder Passwort stimmt nicht."; if(/not confirmed/i.test(m)) return "Bitte bestätige zuerst deine E-Mail-Adresse über den Link in der Mail."; if(/already registered/i.test(m)) return "Für diese E-Mail gibt es schon ein Konto – melde dich an."; if(/at least|Password should/i.test(m)) return "Das Passwort ist zu kurz (mindestens 8 Zeichen)."; return m; }
+function appURL(){ return location.origin + location.pathname.replace(/index\.html$/, ""); }
+/* Geprüfte Adressen: korrigiert gespeicherte Einträge, solange die alte Adresse noch unverändert drin steht */
+var ADDR_FIX = {"a29": {"n": "Domino Park", "from": "River St, Williamsburg", "addr": "15 River St, Brooklyn", "la": 40.716628, "lo": -73.966468}, "e02": {"n": "Old Friend Photobooth", "from": "Allen St (145 laut deiner Liste, eine Quelle nennt 45)", "addr": "145 Allen St", "la": 40.720501, "lo": -73.9901}, "m02": {"n": "Fellini Cafe", "from": "7th Ave S, neben Fellini Cucina (176 7th Ave S)", "addr": "176 7th Ave S", "la": 40.735975, "lo": -74.001676, "note": "Coffee. Direkt neben Fellini Cucina. Weitere Filiale SoHo, 120 Thompson St."}, "m08": {"n": "Pantry (Madhappy)", "from": "Im Madhappy-Store, Nolita", "addr": "207 Mulberry St (im Madhappy-Store)", "la": 40.721769, "lo": -73.996407}, "m11": {"n": "Rok", "from": "unklar", "addr": "156 7th Ave S", "la": 40.735301, "lo": -74.002071}, "m12": {"n": "Cia Vagante", "from": "unklar", "addr": "Fort Greene Park, Washington Park & DeKalb Ave, Brooklyn", "la": 40.689631, "lo": -73.97313, "note": "Wohl „Ciao Vagante“: mobiler Kaffee aus einem Vintage-Fiat-Panda, kein fester Laden. Meist Sa 10–16 Uhr am Fort Greene Park (Brooklyn)."}, "r04": {"n": "Jupiter", "from": "1 Rockefeller Plaza", "addr": "20 W 50th St (Rink Level, Rockefeller Center)", "la": 40.758833, "lo": -73.97833}, "r33": {"n": "Jack's Wife Freda (Original)", "from": "224 Mulberry St", "addr": "226 Lafayette St", "la": 40.722256, "lo": -73.997464}, "r38": {"n": "From Lucie", "from": "64 Avenue B", "addr": "263 E 10th St", "la": 40.728508, "lo": -73.983279}, "s01": {"n": "Sephora Times Square", "from": "1500 Broadway", "addr": "1535 Broadway", "la": 40.758423, "lo": -73.985599}, "s02": {"n": "Sephora SoHo", "from": "555 Broadway", "addr": "557 Broadway", "la": 40.72396, "lo": -73.998229}, "s07": {"n": "Kujten Flagship", "from": "Madison Avenue", "addr": "831 Madison Ave", "la": 40.769949, "lo": -73.966512}, "m10": {"n": "Cafe Habit", "from": "unklar", "addr": "unklar", "note": "Coffee. Online kein New Yorker Café dieses Namens gefunden – bitte Ort bestätigen."}, "s04": {"n": "Kujten (SoHo)", "from": "92 Greene St", "addr": "92 Greene St", "note": "Cashmere (Paris). Stand Mitte Oktober 2026 noch nicht eröffnet (geplant Q4 2026) – vorher prüfen. Flagship: 831 Madison Ave."}}; // geprüft am 22.10.2026
+function applyAddrFix(st){
+  var n = 0;
+  Object.keys(st.trips||{}).forEach(function(tk){
+    var pl = st.trips[tk].places || {};
+    Object.keys(ADDR_FIX).forEach(function(id){
+      var f = ADDR_FIX[id], p = pl[id];
+      if(!p || p.n!==f.n || (p.addr||"")!==f.from) return;
+      var before = JSON.stringify([p.addr, p.la, p.lo, p.note]);
+      p.addr = f.addr;
+      if(typeof f.la==="number" && typeof f.lo==="number"){ p.la = f.la; p.lo = f.lo; }
+      if(f.note!=null) p.note = f.note;
+      if(JSON.stringify([p.addr, p.la, p.lo, p.note])!==before) n++;
+    });
+  });
+  return n;
+}
+
+/* ---------- Dauerhaft speichern: gemeinsamer Speicher des Claude-Kontos ----------
+   Jede Reise ist ein Dokument trips/<id>. Der Browser-Speicher bleibt als schneller Zwischenstand. */
+var db = null, syncState = "local", pushTimer = null, lastPushed = {}, gotRemote = false;
+function setSync(st){ syncState = st; var el = $("syncNote"); if(el) el.innerHTML = syncText(); }
+function syncText(){
+  return syncState==="ok" ? "<b>Gespeichert in deinem Claude-Konto.</b> Der Plan bleibt erhalten, auch auf anderen Geräten und für alle, mit denen du die Seite teilst."
+       : syncState==="loading" ? "Gemeinsamer Speicher wird geladen …"
+       : syncState==="readonly" ? "<b>Nur Lesezugriff.</b> Du siehst den gemeinsamen Plan, kannst ihn aber nicht ändern."
+       : syncState==="error" ? "<b>Speichern fehlgeschlagen.</b> Deine Änderungen liegen vorerst nur in diesem Browser. Lade die Seite neu, um es erneut zu versuchen."
+       : "<b>Gespeichert auf diesem Gerät.</b> Sichere den Plan ab und zu als Datei, damit nichts verloren geht, falls du Website-Daten löschst.";
+}
+function pushSoon(){ if(!db || !gotRemote || syncState==="readonly") return; clearTimeout(pushTimer); pushTimer = setTimeout(pushAll, 500); }
+function pushAll(){
+  Object.keys(S.trips).forEach(function(id){
+    var body = JSON.stringify(S.trips[id]);
+    if(lastPushed[id]===body) return;
+    lastPushed[id] = body;
+    db.doc("trips/"+id).set({trip: JSON.parse(body), at: Date.now()}).then(function(){ if(syncState!=="ok") setSync("ok"); }, onPushErr);
+  });
+  Object.keys(lastPushed).forEach(function(id){
+    if(S.trips[id]) return;
+    delete lastPushed[id];
+    db.doc("trips/"+id).delete().catch(onPushErr);
+  });
+}
+function onPushErr(e){
+  if(e && e.code==="invalid_argument") setSync("readonly");
+  else if(e && e.code==="unavailable"){ lastPushed = {}; setTimeout(pushAll, 1500); }
+  else setSync("error");
+}
+function typing(){ var a = document.activeElement; return a && (a.tagName==="TEXTAREA" || (a.tagName==="INPUT" && a.type!=="checkbox")); }
+function T(){ return S.trips[S.cur]; }
+/* Archiv: gelöschte Reisen bleiben mit Zeitstempel „arch“ erhalten und lassen sich wiederherstellen */
+function liveIds(all){ return Object.keys(S.trips).filter(function(k){ var t = S.trips[k]; return !t.arch && !t.ziel && (all || !(t.starter && t.seed)); }); }
+function archIds(){ return Object.keys(S.trips).filter(function(k){ return !!S.trips[k].arch && !S.trips[k].ziel; }).sort(function(a,b){ return S.trips[b].arch - S.trips[a].arch; }); }
+function canDelTrip(id){ if(acct.user && isViewerOf(id)) return false; var m = META[id]; return !acct.user || !m || !m.owner || m.owner===acct.user.uid; }
+function ensureLive(){
+  if(S.trips[S.cur] && !S.trips[S.cur].arch && !S.trips[S.cur].ziel) return false;
+  var l = liveIds(true).sort(function(a,b){ return S.trips[a].start < S.trips[b].start ? -1 : 1; });
+  if(l.length) S.cur = l[0]; else { var f = fresh(); Object.keys(f.trips).forEach(function(id){ S.trips[id] = f.trips[id]; }); S.cur = f.cur; }
+  return true;
+}
+

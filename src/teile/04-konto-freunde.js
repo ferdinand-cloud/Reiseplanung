@@ -1,0 +1,886 @@
+/* ---------- Konto & Abgleich (Firebase: Anmeldung + Firestore) ----------
+   Öffentliche Web-Konfiguration; der Zugriff ist über Firestore-Regeln pro Benutzer abgesichert. */
+var FB_CFG = {apiKey:"AIzaSyB_s5aiUlwGJXDbte2-ZvvjbhdN1m5BwY0", authDomain:"reiseplan-849ef.firebaseapp.com", projectId:"reiseplan-849ef", storageBucket:"reiseplan-849ef.firebasestorage.app", messagingSenderId:"300621654307", appId:"1:300621654307:web:d62bdc04a06e981bde4496"};
+var fb = null, fbDb = null, acct = {user:null, state:"off", msg:"", at:0}, lastLocal = {}, pend = {}, delPend = {}, pushT = null, fbUnsub = null, fbFirst = false;
+function tripSig(t){ var c = {}; Object.keys(t).forEach(function(k){ if(k!=="updatedAt") c[k] = t[k]; }); return JSON.stringify(c); }
+function acctInitSigs(){ lastLocal = {}; Object.keys(S.trips).forEach(function(id){ lastLocal[id] = tripSig(S.trips[id]); }); }
+function acctTrack(){
+  if(!S) return;
+  var now = Date.now(), changed = false;
+  Object.keys(S.trips).forEach(function(id){ var t = S.trips[id], sg = tripSig(t); if(lastLocal[id]!==sg){ if(t.seed && tripHasContent(t)){ delete t.seed; sg = tripSig(t); } lastLocal[id] = sg; t.updatedAt = now; if(!t.seed){ pend[id] = 1; delete delPend[id]; } changed = true; } });
+  Object.keys(lastLocal).forEach(function(id){ if(!S.trips[id]){ delete lastLocal[id]; if(KNOWN[id]) delPend[id] = now; delete pend[id]; changed = true; } });
+  if(changed){ lsSet(KEY, JSON.stringify(S)); lsSet("rp-pend", JSON.stringify({p:pend, d:delPend})); acctPushSoon(); }
+}
+function acctPushSoon(){ if(!acct.user) return; clearTimeout(pushT); pushT = setTimeout(acctPush, 600); }
+/* Geteilte Reisen: trips/{id} mit Mitgliedern; jedes Mitglied darf lesen und bearbeiten */
+function tripRef(id){ return fbDb.collection("trips").doc(id); }
+var META = {}, KNOWN = {}, INVITES = [], invUnsub = null;
+try { META = JSON.parse(lsGet("rp-meta")||"{}") || {}; } catch(e){ META = {}; } // letzter bekannter Stand (Mitglieder, Rollen), bis der Server antwortet
+try { KNOWN = JSON.parse(lsGet("rp-known")||"{}") || {}; } catch(e){ KNOWN = {}; }
+function saveKnown(){ lsSet("rp-known", JSON.stringify(KNOWN)); }
+function myMail(){ return ((acct.user && acct.user.email) || "").toLowerCase(); }
+function gidFor(id){ return id==="t_nyc" ? "t_nyc_"+acct.user.uid.slice(0, 10) : id; }
+function renameLocal(){
+  Object.keys(S.trips).forEach(function(id){
+    var nid = gidFor(id); if(nid===id) return;
+    var t = S.trips[id]; delete S.trips[id];
+    if(S.trips[nid]) return; // schon vorhanden (z. B. vom Konto)
+    t.id = nid; S.trips[nid] = t;
+    if(S.cur===id) S.cur = nid;
+    [lastLocal, pend, BASE].forEach(function(o){ if(o[id]!==undefined){ o[nid] = o[id]; delete o[id]; } });
+  });
+  saveBase(); lsSet(KEY, JSON.stringify(S)); lsSet("rp-pend", JSON.stringify({p:pend, d:delPend}));
+}
+/* Zusammenführen: Basis = letzter gemeinsamer Stand; Änderungen beider Seiten bleiben erhalten */
+var BASE = {}; try { BASE = JSON.parse(lsGet("rp-base")||"{}") || {}; } catch(e){ BASE = {}; }
+function saveBase(){ lsSet("rp-base", JSON.stringify(BASE)); }
+function setBase(id, t){ if(t) BASE[id] = JSON.parse(JSON.stringify(t)); else delete BASE[id]; saveBase(); }
+var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB"];
+/* ---------- Privat: Orte, Notizen und Fotos, die Beobachter nicht bekommen ----------
+   Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
+   das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
+function jclone(o){ return o===undefined ? undefined : JSON.parse(JSON.stringify(o)); }
+function privOf(t){ return !!(t && ["privP","privN","privPh","tickets","stayB","flB"].some(function(k){ return t[k] && Object.keys(t[k]).length; })); }
+function privSet(t){ var P0 = t.privP || {}, out = Object.keys(P0).filter(function(id){ return t.places && t.places[id]; });
+  Object.keys(t.places||{}).forEach(function(id){ var q = t.places[id]; if(q && q.of && P0[q.of] && out.indexOf(id)<0) out.push(id); }); return out; }
+function pubOf(M){
+  var c = jclone(M);
+  if(privOf(M)){
+    var S0 = privSet(M), N0 = M.privN || {}, H0 = M.privPh || {};
+    if(c.capt){ var hid0 = Object.keys(H0); S0.forEach(function(pid){ hid0 = hid0.concat((M.photos||{})[pid] || []); }); hid0.forEach(function(x){ delete c.capt[x]; }); }
+    S0.forEach(function(pid){
+      var nm = (c.places[pid]||{}).n || "";
+      delete c.places[pid];
+      ["done","times","rating","notes","photos"].forEach(function(k){ if(c[k]) delete c[k][pid]; });
+      Object.keys(c.order||{}).forEach(function(dk){ c.order[dk] = c.order[dk].filter(function(x){ return x!==pid; }); });
+      ["legMode","legAlt","legOpt","legLine","via"].forEach(function(k){ Object.keys(c[k]||{}).forEach(function(lk){ if(lk.indexOf(pid)>-1) delete c[k][lk]; }); });
+      if(nm) Object.keys(c.journal||{}).forEach(function(dk){ var J = c.journal[dk]; if(!J) return; if(J.hl===nm) delete J.hl;
+        if(typeof J.text==="string") J.text = J.text.split("\n").filter(function(l){ return l.indexOf("• "+nm)!==0; }).join("\n"); });
+    });
+    Object.keys(N0).forEach(function(pid){ if(c.notes) delete c.notes[pid]; });
+    Object.keys(c.photos||{}).forEach(function(pid){ c.photos[pid] = (c.photos[pid]||[]).filter(function(x){ return !H0[x]; }); if(!c.photos[pid].length) delete c.photos[pid]; });
+  }
+  // Titelbild nur weitergeben, wenn das Foto für Beobachter sichtbar ist (sonst sehen sie das automatische)
+  if(c.cover && c.cover.ph){ var cvok = false; Object.keys(c.photos||{}).forEach(function(pid){ if((c.photos[pid]||[]).indexOf(c.cover.ph)>-1) cvok = true; }); if(!cvok) delete c.cover; }
+  delete c.privP; delete c.privN; delete c.privPh; delete c.privTo; delete c.tickets; delete c.stayB; delete c.flB; // Tickets und Buchungsdaten (Unterkünfte, Flüge) nur für Mitreisende
+  return c;
+}
+// private Teile aus „full“ in einen öffentlichen Stand zurückholen (falls jemand nur den öffentlichen Teil geschrieben hat)
+function privReadd(pub, full){
+  var r = jclone(pub);
+  if(!full || !privOf(full)) return r;
+  ["privP","privN","privPh","privTo","tickets","stayB","flB"].forEach(function(k){ if(full[k]) r[k] = Object.assign({}, full[k], r[k]||{}); });
+  r.places = r.places || {}; r.order = r.order || {};
+  privSet(full).forEach(function(pid){
+    if(!full.places[pid] || r.places[pid]) return;
+    r.places[pid] = jclone(full.places[pid]);
+    ["done","times","rating","notes","photos"].forEach(function(k){ if(full[k] && full[k][pid]!==undefined){ r[k] = r[k] || {}; r[k][pid] = jclone(full[k][pid]); } });
+    Object.keys(full.order||{}).forEach(function(dk){ var fo = full.order[dk], i = fo.indexOf(pid); if(i<0) return; var ro = r.order[dk] = r.order[dk] || []; if(ro.indexOf(pid)>-1) return;
+      var j = i-1; while(j>=0 && ro.indexOf(fo[j])<0) j--; ro.splice(j<0 ? 0 : ro.indexOf(fo[j])+1, 0, pid); });
+  });
+  var pn = {}; privSet(full).forEach(function(pid){ if(full.places[pid]) pn[full.places[pid].n] = 1; });
+  Object.keys(full.journal||{}).forEach(function(dk){ var F = full.journal[dk]; if(!F) return; r.journal = r.journal || {}; var J = r.journal[dk] = r.journal[dk] || {};
+    if(F.hl && pn[F.hl] && !J.hl) J.hl = F.hl;
+    if(typeof F.text==="string"){ var miss = F.text.split("\n").filter(function(l){ return Object.keys(pn).some(function(n){ return l.indexOf("• "+n)===0; }) && (J.text||"").indexOf(l)<0; }); if(miss.length) J.text = (J.text ? J.text+"\n" : "")+miss.join("\n"); } });
+  Object.keys(full.privN||{}).forEach(function(pid){ if(full.notes && full.notes[pid]!=null && r.places[pid] && (!r.notes || r.notes[pid]==null)){ r.notes = r.notes || {}; r.notes[pid] = full.notes[pid]; } });
+  if(full.capt){ var sp = {}; privSet(full).forEach(function(pid){ ((full.photos||{})[pid]||[]).forEach(function(x){ sp[x] = 1; }); }); Object.keys(full.privPh||{}).forEach(function(x){ sp[x] = 1; });
+    Object.keys(sp).forEach(function(x){ if(full.capt[x] && !(r.capt && r.capt[x])){ r.capt = r.capt || {}; r.capt[x] = full.capt[x]; } }); }
+  Object.keys(full.photos||{}).forEach(function(pid){ var add = (full.photos[pid]||[]).filter(function(x){ return (full.privPh||{})[x]; }); if(!add.length || !r.places[pid]) return;
+    r.photos = r.photos || {}; var a = r.photos[pid] = (r.photos[pid]||[]).slice(); add.forEach(function(x){ if(a.indexOf(x)<0) a.push(x); }); });
+  return r;
+}
+// Stand für Mitreisende: privater Komplettstand, wenn er zum öffentlichen passt, sonst öffentlich + private Teile
+function pvCombine(pub, pubUpd, pv, local){
+  if(!pub) return pub;
+  if(pv && pv.exists && pv.data){ return (pv.updatedAt||0) >= (pubUpd||0) ? jclone(pv.data) : privReadd(pub, pv.data); }
+  if(local && privOf(local)) return privReadd(pub, local);
+  return pub;
+}
+var VISTRIP = ic("trip");
+var VISPUB = ic("friends");
+var ILOCK = ic("lock", "lk");
+function rootPid(pid){ var q = T().places[pid]; return q && q.of && T().places[q.of] ? q.of : pid; }
+function isPrivP(pid){ var t = T(); return !!(t.privP && (t.privP[pid] || t.privP[rootPid(pid)])); }
+function isPrivN(pid){ var pn = T().privN||{}; return isPrivP(pid) || !!(pn[rootOf(pid)] || pn[pid]); }
+function phPlace(ph){ var ps = T().photos || {}, r = ""; Object.keys(ps).forEach(function(k){ if((ps[k]||[]).indexOf(ph)>-1) r = k; }); return r; }
+function isPrivPh(ph, pid){ return !!((T().privPh||{})[ph]) || isPrivP(pid || phPlace(ph)); }
+function canPriv(){ return !!acct.user && !isRO(); }
+// Sichtbarkeit sehen (nicht ändern): Besitzer und Mitreisende, auch im Ansichtsmodus abgeschlossener Reisen
+function privSee(){ return !!acct.user && !isViewer(); }
+/* Sichtbarkeit eines Orts in drei Stufen:
+   privat (nur Mitreisende) · Reise (Standard: Mitreisende und Beobachter) · veröffentlicht (zusätzlich alle Freunde, wird ihnen vorgeschlagen)
+   Privat und Veröffentlichen sind beide bewusste Schritte; ein Ort ist nie beides zugleich. */
+function isPubP(pid){ return !!((T().pubP||{})[rootOf(pid)]); }
+// zusätzlich öffentlich (alle Nutzer, in Entdecken): nur zusammen mit „Freunde“
+function isPubA(pid){ return isPubP(pid) && !!((T().pubA||{})[rootOf(pid)]); }
+function visOf4(pid){ return isPubA(pid) ? "all" : visOf(pid); }
+function wasVisited(pid){ var t = T(); return visitIds(pid).some(function(k){ return !!t.done[k]; }); }
+function visOf(pid){ return isPrivP(pid) ? "priv" : isPubP(pid) ? "pub" : "trip"; }
+var VRANK = {priv:0, trip:1, pub:2};
+/* Inhalte (Notiz "n", Foto "ph") haben eine eigene Stufe, nie höher als die des Orts. Standard ist „Reise“;
+   „Freunde“ (pubItem) muss man bewusst wählen und geht nur, wenn der Ort selbst veröffentlicht ist. */
+function itemVisRaw(kind, key){ var t = T(); if(kind==="n" ? (t.privN||{})[key] : (t.privPh||{})[key]) return "priv"; if((t.pubItem||{})[kind+":"+key]) return "pub"; return "trip"; }
+function itemVis(kind, key, pid){ var a = itemVisRaw(kind, key), b = visOf(pid); return VRANK[a] < VRANK[b] ? a : b; }
+var VISLBL = {priv:"Privat", trip:"Reise", pub:"Freunde", all:"Alle"};
+var VISALL = ic("globe");
+var IEYE = ic("eye");
+function visIco(v){ return v==="priv" ? ILOCK : v==="trip" ? VISTRIP : v==="all" ? VISALL : VISPUB; }
+function setItemVis(kind, key, pid, v){
+  var t = T(), was = itemVis(kind, key, pid), pk = kind==="n" ? "privN" : "privPh";
+  if(VRANK[v] > VRANK[visOf(pid)]){ toast(v==="pub" ? "Erst den Ort unter „Sichtbarkeit“ für Freunde veröffentlichen" : "Der ganze Ort ist privat", false); return; }
+  var apply = function(){
+    t[pk] = t[pk] || {}; t.pubItem = t.pubItem || {};
+    if(v==="priv") t[pk][key] = 1; else delete t[pk][key];
+    if(v==="pub") t.pubItem[kind+":"+key] = 1; else delete t.pubItem[kind+":"+key];
+    if(typeof CAPPV!=="undefined" && kind==="ph" && CAPQ.indexOf(key) > -1){ CAPPV[key] = v==="priv"; if($("capPop") && !$("capPop").hidden) captPrompt([], capEditFlag); }
+    save(); if(kind==="ph") phPrivSync([key]); cmResync();
+    toast((kind==="n" ? "Notiz" : "Foto")+": "+(v==="priv" ? "privat – nur Mitreisende" : v==="trip" ? "Reise – Mitreisende und Beobachter" : "auch für Freunde sichtbar"), false);
+    if(jp && !$("jPop").hidden) renderJPop(); if(typeof phMetaRefresh==="function" && pvOpen && pvOpen()) phMetaRefresh();
+  };
+  if(was==="priv" && v!=="priv"){ askConfirm("Privat aufheben?", (kind==="n" ? "Die Notiz" : "Das Foto")+" ist dann für "+(v==="pub" ? "Beobachter und Freunde" : "Beobachter der Reise")+" sichtbar.", "Aufheben", apply); return; }
+  apply();
+}
+/* Veröffentlichen: in einem Schritt auswählen, welche Fotos (und ob die Notiz) Freunde sehen */
+function pubPrompt(ro, cur0, apply, toAll){
+  var t = T(), phs = photosAll(ro).filter(function(x){ return !(t.privPh||{})[x]; }), note = noteOf(ro) && !(t.privN||{})[ro];
+  var sel0 = {}; phs.forEach(function(x){ if((t.pubItem||{})["ph:"+x]) sel0[x] = 1; }); var noteOn = !!(t.pubItem||{})["n:"+ro];
+  // eigene Kommentare zum Ort (alle Besuche); Kommentare von Mitreisenden bleiben in der Reise
+  var me0 = acct.user && acct.user.uid, vids = [ro].concat(Object.keys(t.places).filter(function(k){ return t.places[k] && t.places[k].of===ro; }));
+  var cms = [].concat.apply([], vids.map(function(k){ return CMTS[k] || []; })).filter(function(c){ return c.by===me0 && (c.text||"").trim() && c.col==="comments"; });
+  var cmSel = {}; cms.forEach(function(c){ if(c.share===true) cmSel[c.id] = 1; });
+  var el = $("pubPop"); if(!el){ el = document.createElement("div"); el.id = "pubPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var draw = function(){
+    var n = Object.keys(sel0).length, all = phs.length && n===phs.length;
+    el.innerHTML = "<div class=\"cf-card pub-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pubT\"><b id=\"pubT\">"+(toAll ? "Öffentlich teilen" : "Für Freunde veröffentlichen")+"</b>"+
+      "<p>"+(toAll ? "Alle Nutzer der App sehen den Ort mit deiner Bewertung in „Entdecken“ – nicht nur deine Freunde." : "Deine Freunde sehen den Ort mit deiner Bewertung und bekommen ihn vorgeschlagen, wenn sie in der Nähe planen.")+(cur0==="priv" ? " Der Ort ist dann nicht mehr privat." : "")+"</p>"+
+      (phs.length ? "<div class=\"pub-h\"><span>Welche Fotos sollen "+(toAll ? "alle" : "Freunde")+" sehen?</span><button type=\"button\" data-pub=\"all\">"+(all ? "Keine" : "Alle")+"</button></div><div class=\"pub-grid\">"+
+        phs.map(function(x){ var on = !!sel0[x]; return "<button type=\"button\" data-pubph=\""+x+"\" aria-pressed=\""+on+"\" class=\""+(on?"on":"")+"\"><img data-ph=\""+x+"\" alt=\"\"><i>"+(on ? "✓" : "")+"</i></button>"; }).join("")+"</div>"+
+        "<small class=\"pub-n\">"+(n ? n+" von "+phs.length+" Fotos ausgewählt" : "Keine Fotos ausgewählt – Freunde sehen nur Ort und Bewertung")+(photosAll(ro).length > phs.length ? " · private Fotos sind ausgeblendet" : "")+"</small>" : "")+
+      (note ? "<button type=\"button\" class=\"pub-note"+(noteOn?" on":"")+"\" data-pub=\"note\" aria-pressed=\""+noteOn+"\"><i>"+(noteOn ? "✓" : "")+"</i><span><b>Notiz auch zeigen</b><small>"+esc(noteOf(ro).slice(0, 80))+(noteOf(ro).length > 80 ? " …" : "")+"</small></span></button>" : "")+
+      (cms.length ? "<div class=\"pub-h\"><span>Welche Kommentare sollen Freunde sehen?</span>"+(cms.length > 1 ? "<button type=\"button\" data-pub=\"cmall\">"+(cms.every(function(c){ return cmSel[c.id]; }) ? "Keine" : "Alle")+"</button>" : "")+"</div>"+
+        cms.map(function(c){ var on = !!cmSel[c.id]; return "<button type=\"button\" class=\"pub-note pub-cm"+(on?" on":"")+"\" data-pubcm=\""+esc(c.id)+"\" aria-pressed=\""+on+"\"><i>"+(on ? "✓" : "")+"</i><span><b>"+esc(c.text.slice(0, 120))+(c.text.length > 120 ? " …" : "")+"</b><small>"+(c.at ? new Date(c.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}) : "")+"</small></span></button>"; }).join("")+
+        "<small class=\"pub-n\">Deine eigenen Kommentare. Wer sonst schon kommentiert hat, wird beim nächsten Öffnen der Reise selbst gefragt.</small>" : "")+
+      "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\">Abbrechen</button><button type=\"button\" class=\"cf-ok pub-ok\">Veröffentlichen</button></div></div>";
+    fillPhotos(el);
+  };
+  var close = function(){ el.hidden = true; el.innerHTML = ""; };
+  el.onclick = function(ev){ ev.stopPropagation();
+    var ph = ev.target.closest("[data-pubph]"), pb = ev.target.closest("[data-pub]");
+    if(ph){ var k = ph.getAttribute("data-pubph"); if(sel0[k]) delete sel0[k]; else sel0[k] = 1; draw(); return; }
+    if(pb && pb.getAttribute("data-pub")==="all"){ if(Object.keys(sel0).length===phs.length) sel0 = {}; else phs.forEach(function(x){ sel0[x] = 1; }); draw(); return; }
+    if(pb && pb.getAttribute("data-pub")==="note"){ noteOn = !noteOn; draw(); return; }
+    var pc = ev.target.closest("[data-pubcm]"); if(pc){ var ck = pc.getAttribute("data-pubcm"); if(cmSel[ck]) delete cmSel[ck]; else cmSel[ck] = 1; draw(); return; }
+    if(pb && pb.getAttribute("data-pub")==="cmall"){ var allOn = cms.every(function(c){ return cmSel[c.id]; }); cmSel = {}; if(!allOn) cms.forEach(function(c){ cmSel[c.id] = 1; }); draw(); return; }
+    if(ev.target===el || ev.target.closest(".cf-no")){ close(); return; }
+    if(ev.target.closest(".pub-ok")){
+      t.pubItem = t.pubItem || {};
+      phs.forEach(function(x){ if(sel0[x]) t.pubItem["ph:"+x] = 1; else delete t.pubItem["ph:"+x]; });
+      if(note){ if(noteOn) t.pubItem["n:"+ro] = 1; else delete t.pubItem["n:"+ro]; }
+      // eigene Kommentare: Auswahl am Kommentar speichern (die Kopie für Freunde entsteht daraus); andere werden selbst gefragt
+      var shOn = cms.filter(function(c){ return cmSel[c.id] && c.share!==true; }), shOff = cms.filter(function(c){ return !cmSel[c.id] && c.share!==false; });
+      if(shOn.length) cmSetShare(shOn, true); if(shOff.length) cmSetShare(shOff, false);
+      close(); apply();
+    }
+  };
+  el.hidden = false; draw();
+}
+function visBtn(pid, cls, label){ if(!privSee() || !P(pid) || P(pid).k==="hotel") return ""; var v = visOf4(pid), ro = !canPriv();
+  return "<"+(ro ? "span role=\"img\"" : cls==="ls-vis" ? "span role=\"button\" tabindex=\"0\"" : "button type=\"button\"")+" class=\""+cls+" vlv-"+v+(ro ? " vis-ro" : "")+"\""+(ro ? "" : " data-act=\"placevispick\" data-pid=\""+pid+"\" aria-haspopup=\"menu\"")+" aria-label=\"Sichtbarkeit: "+VISLBL[v]+"\" title=\"Sichtbarkeit: "+VISLBL[v]+"\">"+visIco(v)+(label ? "<span>"+VISLBL[v]+(v==="priv" && privToOf("p", pid).length ? " · "+privToOf("p", pid).length+" Beob." : "")+"</span>" : "")+"</"+(ro || cls==="ls-vis" ? "span" : "button")+">"; }
+function openPlaceVis(pid, btn){
+  var cur0 = visOf4(pid), vis1 = wasVisited(pid);
+  var pb = (T().pubP||{})[rootOf(pid)], me = acct.user && acct.user.uid;
+  var who = (cur0==="pub" || cur0==="all") && typeof pb==="string" ? (pb===me ? "Von dir veröffentlicht" : "Veröffentlicht von "+atn(chName(pb)||"Mitreisende/r")) : "";
+  var h = "<div class=\"vp-h\">Ort sichtbar für</div>"+(who ? "<div class=\"vp-who\">"+esc(who)+"</div>" : "")+["priv","trip","pub","all"].map(function(v){
+    var dis = (v==="pub" || v==="all") && !vis1, sub = v==="priv" ? "nur Mitreisende" : v==="trip" ? "Mitreisende + Beobachter" : dis ? "erst nach dem Besuch" : v==="all" ? "+ alle Nutzer, öffentlich" : "+ Freunde, als Vorschlag";
+    return "<button type=\"button\" role=\"menuitemradio\" data-act=\"placevis\" data-pid=\""+pid+"\" data-v=\""+v+"\" aria-checked=\""+(cur0===v)+"\""+(dis ? " class=\"dis\"" : "")+"><span class=\"ai vlc-"+v+"\">"+visIco(v)+"</span><span class=\"cm-t\"><b>"+VISLBL[v]+"</b><small>"+sub+"</small></span>"+(cur0===v ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+(cur0==="priv" ? privToHTML("p", pid) : "");
+  jpPopover(pid, btn, h, "vis-place");
+}
+function openItemVis(kind, key, pid, btn){
+  var cur0 = itemVis(kind, key, pid), top = visOf(pid);
+  var h = "<div class=\"vp-h\">"+(kind==="n" ? "Notiz" : "Foto")+" sichtbar für</div>"+["priv","trip","pub"].map(function(v){
+    var dis = VRANK[v] > VRANK[top], sub = v==="priv" ? "nur Mitreisende" : v==="trip" ? "Mitreisende + Beobachter" : (dis ? "Ort ist nicht veröffentlicht" : "+ Freunde");
+    return "<button type=\"button\" role=\"menuitemradio\" data-act=\"itemvis\" data-k=\""+kind+"\" data-key=\""+esc(key)+"\" data-v=\""+v+"\" aria-checked=\""+(cur0===v)+"\""+(dis ? " class=\"dis\"" : "")+"><span class=\"ai\">"+visIco(v)+"</span><span class=\"cm-t\"><b>"+VISLBL[v]+"</b><small>"+sub+"</small></span>"+(cur0===v ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+(itemVisRaw(kind, key)==="priv" && !isPrivP(pid) ? privToHTML(kind, key) : "");
+  jpPopover(pid, btn, h, "vis-"+kind);
+}
+function setVis(pid, v){
+  var t = T(), ro = rootOf(pid), cur0 = visOf4(pid); if(v===cur0) return;
+  var apply = function(){
+    t.privP = t.privP || {}; t.pubP = t.pubP || {}; t.pubA = t.pubA || {};
+    visitIds(ro).forEach(function(k){ delete t.privP[k]; delete t.pubP[k]; delete t.pubA[k]; });
+    // pubP merkt sich, wer veröffentlicht hat: nur dessen Gerät gibt den Ort als Empfehlung weiter (nicht jeder Mitreisende)
+    var pb = (acct.user && acct.user.uid) || 1;
+    if(v==="priv") t.privP[ro] = 1; else if(v==="pub") t.pubP[ro] = pb; else if(v==="all"){ t.pubP[ro] = pb; t.pubA[ro] = 1; }
+    save(); phPrivSync(photosAll(ro)); cmResync(); pubCmSyncSoon(); recSyncSoon();
+    toast(v==="priv" ? "Privat – nur Mitreisende sehen den Ort" : v==="all" ? "Öffentlich – alle Nutzer sehen den Ort in Entdecken" : v==="pub" ? "Veröffentlicht – deine Freunde sehen den Ort mit Bewertung" : "Nur für diese Reise sichtbar (Mitreisende und Beobachter)", false);
+    if(jp && !$("jPop").hidden) renderJPop(); renderSheet(); if(sel) renderCard(); if(lsPage) renderLs();
+  };
+  if(v==="pub" || v==="all"){
+    if(!wasVisited(ro)){ toast("Veröffentlichen geht, sobald du den Ort besucht hast", false); return; }
+    if(v==="all" && cur0==="pub"){ askConfirm("Öffentlich zeigen?", "Alle Nutzer der App sehen den Ort dann mit deiner Bewertung und den für Freunde freigegebenen Notizen und Fotos. Du kannst das jederzeit zurücknehmen.", "Öffentlich zeigen", apply); return; }
+    if(v==="pub" && cur0==="all"){ askConfirm("Nicht mehr öffentlich?", "Nur noch deine Freunde sehen den Ort.", "Nur Freunde", apply); return; }
+    pubPrompt(ro, cur0, apply, v==="all"); return;
+  }
+  if(cur0==="all"){ askConfirm(v==="priv" ? "Privat machen?" : "Veröffentlichung zurücknehmen?", "Weder deine Freunde noch andere Nutzer sehen den Ort dann.", v==="priv" ? "Privat machen" : "Zurücknehmen", apply); return; }
+  if(cur0==="pub"){ askConfirm(v==="priv" ? "Privat machen?" : "Veröffentlichung zurücknehmen?", "Deine Freunde sehen den Ort dann nicht mehr.", v==="priv" ? "Privat machen" : "Zurücknehmen", apply); return; }
+  if(cur0==="priv"){ askConfirm("Privat aufheben?", "Beobachter der Reise sehen den Ort dann mit Notizen, Fotos und Kommentaren.", "Aufheben", apply); return; }
+  apply();
+}
+// Sichtbarkeit bereits hochgeladener Fotos im Konto nachziehen
+function phPrivSync(ids){
+  if(!fbDb || !acct.user) return; var q = phQueue(), tid = gidFor(S.cur); if(!KNOWN[tid]) return;
+  ids.forEach(function(ph){ if(q.up.indexOf(ph)>-1) return; phCol(tid).doc(ph).set({priv:isPrivPh(ph), shareTo:phShareTo(ph)}, {merge:true}).catch(function(){}); });
+}
+function togglePriv(kind, key, after){
+  var t0 = T(), k0 = kind==="p" ? "privP" : kind==="n" ? "privN" : "privPh";
+  if(t0[k0] && t0[k0][key]){
+    var what = kind==="p" ? ["Privat aufheben?", "Beobachter der Reise sehen den Ort dann mit allen Notizen, Fotos und Kommentaren."] : kind==="n" ? ["Privat aufheben?", "Beobachter der Reise können die Notiz dann lesen."] : ["Foto öffentlich machen?", "Beobachter sehen das Foto dann samt Kommentaren und Likes."];
+    askConfirm(what[0], what[1], "Aufheben", function(){ togglePrivDo(kind, key); if(after) after(); });
+    return;
+  }
+  togglePrivDo(kind, key); if(after) after();
+}
+function togglePrivDo(kind, key){
+  var t = T(), k = kind==="p" ? "privP" : kind==="n" ? "privN" : "privPh"; t[k] = t[k] || {};
+  var on = !t[k][key]; if(on) t[k][key] = 1; else delete t[k][key];
+  if(on && kind==="p" && t.pubP) delete t.pubP[rootOf(key)];
+  save();
+  if(kind==="p") phPrivSync(photosOf(key)); else if(kind==="ph") phPrivSync([key]);
+  if(kind!=="n") cmResync();
+  toast(on ? (kind==="p" ? "Ort ist jetzt privat – Beobachter sehen ihn nicht" : kind==="n" ? "Notiz ist jetzt privat" : "Foto ist jetzt privat")
+           : (kind==="p" ? "Ort ist wieder für die Reise sichtbar" : kind==="n" ? "Notiz ist wieder für die Reise sichtbar" : "Foto ist wieder für die Reise sichtbar"), false);
+}
+function privRef(id){ return tripRef(id).collection("priv").doc("data"); }
+/* ---------- Private Inhalte für einzelne Beobachter freigeben ----------
+   T().privTo = {"p:<Ort>":[uid…], "n:<Ort>":[uid…], "ph:<Foto>":[uid…]} (nur im privaten Stand).
+   Für jeden Beobachter schreiben Besitzer/Mitreisende ein eigenes Dokument trips/{id}/share/{uid} mit genau den
+   freigegebenen Inhalten; laut Regeln liest jeder Beobachter nur sein eigenes. Fotos erhalten die Liste shareTo. */
+function shareRef(id, u){ return tripRef(id).collection("share").doc(u); }
+function privToKey(kind, key){ return (kind==="p" ? "p:"+rootOf(key) : kind==="n" ? "n:"+key : "ph:"+key); }
+function privToOf(kind, key){ var a = (T().privTo||{})[privToKey(kind, key)]; return Array.isArray(a) ? a : []; }
+function tripViewers(){ var m = META[gidFor(S.cur)] || META[S.cur]; return (m && m.viewers || []).filter(function(u){ return !acct.user || u!==acct.user.uid; }); }
+function viewerName(u){ var m = META[gidFor(S.cur)] || META[S.cur] || {}, f = FR.friends.filter(function(x){ return x.uid===u; })[0], e = (m.memberEmails||{})[u];
+  return (CHPROF[u] && CHPROF[u].name) ? atn(CHPROF[u].name) : f && f.name ? atn(f.name) : e || "Beobachter"; }
+function setPrivTo(kind, key, u, on){
+  var t = T(), k = privToKey(kind, key); t.privTo = t.privTo || {}; var a = (t.privTo[k]||[]).filter(function(x){ return x!==u; });
+  if(on) a.push(u); if(a.length) t.privTo[k] = a; else delete t.privTo[k];
+  save(); phPrivSync(kind==="p" ? photosAll(rootOf(key)) : kind==="ph" ? [key] : []);
+}
+function phShareTo(ph){ var t = T(), pt = t.privTo || {}, pid = phPlace(ph);
+  if((t.privPh||{})[ph]) return (pt["ph:"+ph] || []).slice();
+  if(pid && isPrivP(pid)) return (pt["p:"+rootPid(pid)] || []).slice();
+  return []; }
+function privToHTML(kind, key){
+  var vs = tripViewers(); if(!vs.length || isRO() || !canPriv()) return "";
+  var on = privToOf(kind, key);
+  return "<div class=\"frp-h vp-share\"><div class=\"vp-h\">Trotzdem freigeben für</div>"+vs.map(function(u){ var c = on.indexOf(u) > -1;
+    return "<button type=\"button\" role=\"menuitemcheckbox\" data-act=\"privto\" data-k=\""+kind+"\" data-key=\""+esc(key)+"\" data-uid=\""+esc(u)+"\" aria-checked=\""+c+"\"><span class=\"pt-cb\" aria-hidden=\"true\">"+(c ? "✓" : "")+"</span>"+chAv(u, "ch-av xs")+"<span class=\"pt-n\">"+esc(viewerName(u))+"</span></button>"; }).join("")+
+    "<p class=\"vp-note\">Nur die Ausgewählten sehen "+(kind==="p" ? "den Ort mit Notiz und Fotos" : kind==="n" ? "die Notiz" : "das Foto")+".</p></div>";
+}
+// im Orts-Fenster: eine Zeile „Freigeben für …“, Auswahl als Dropdown mit Mehrfachauswahl
+function privToInline(kind, key){
+  if(isRO() || !canPriv()) return "";
+  var vs = tripViewers(); if(!vs.length) return "";
+  var on = privToOf(kind, key).filter(function(u){ return vs.indexOf(u) > -1; });
+  var lbl = !on.length ? "niemandem" : on.length===1 ? viewerName(on[0]) : on.length+" Beobachtern";
+  return "<button type=\"button\" class=\"pt-dd\" data-act=\"privtopick\" data-k=\""+kind+"\" data-key=\""+esc(key)+"\" aria-haspopup=\"menu\"><span class=\"pt-l\">Freigegeben für</span><b>"+esc(lbl)+"</b>"+CHEV+"</button>";
+}
+// Ausschnitt für einen Beobachter: freigegebene private Orte (mit Notiz, Fotos, Bewertung), Notizen und Fotos
+function shareFor(M, u){
+  var PT = M.privTo || {}, has = function(k){ return (PT[k]||[]).indexOf(u) > -1; }, H = M.privPh || {}, NN = M.privN || {}, n = 0;
+  var out = {places:{}, notes:{}, photos:{}, capt:{}, done:{}, times:{}, rating:{}, order:{}};
+  var rootM = function(pid){ var q = M.places[pid]; return q && q.of && M.places[q.of] ? q.of : pid; };
+  privSet(M).forEach(function(pid){ var ro = rootM(pid); if(!has("p:"+ro)) return;
+    out.places[pid] = jclone(M.places[pid]); n++;
+    ["done","times","rating"].forEach(function(k){ if(M[k] && M[k][pid]!=null) out[k][pid] = jclone(M[k][pid]); });
+    if(M.notes && M.notes[pid]!=null && (!(NN[pid] || NN[ro]) || has("n:"+ro) || has("n:"+pid))) out.notes[pid] = M.notes[pid];
+    var ph = ((M.photos||{})[pid]||[]).filter(function(x){ return !H[x] || has("ph:"+x); }); if(ph.length) out.photos[pid] = ph;
+  });
+  Object.keys(NN).forEach(function(k){ if(!has("n:"+k) || !M.notes) return; [k].concat(Object.keys(M.places||{}).filter(function(x){ return M.places[x] && M.places[x].of===k; })).forEach(function(pid){
+    if(out.places[pid] || M.notes[pid]==null || (M.privP||{})[rootM(pid)]) return; out.notes[pid] = M.notes[pid]; n++; }); });
+  Object.keys(H).forEach(function(x){ if(!has("ph:"+x)) return; var pid = ""; Object.keys(M.photos||{}).forEach(function(k){ if(!pid && (M.photos[k]||[]).indexOf(x) > -1) pid = k; });
+    if(!pid || out.places[pid] || (M.privP||{})[rootM(pid)]) return; (out.photos[pid] = out.photos[pid] || []).push(x); n++; });
+  Object.keys(out.photos).forEach(function(pid){ out.photos[pid].forEach(function(x){ if(M.capt && M.capt[x]) out.capt[x] = M.capt[x]; }); });
+  if(!n) return null;
+  var pub = pubOf(M);
+  Object.keys(M.order||{}).forEach(function(dk){ var o = M.order[dk] || []; if(!o.some(function(id){ return out.places[id]; })) return;
+    out.order[dk] = o.filter(function(id){ return out.places[id] || (pub.places && pub.places[id]); }); });
+  return out;
+}
+function shareMerge(pub, sh){
+  if(!pub || !sh) return pub; var r = jclone(pub);
+  ["places","notes","capt","done","times","rating"].forEach(function(k){ Object.keys(sh[k]||{}).forEach(function(x){ r[k] = r[k] || {}; if(r[k][x]==null) r[k][x] = jclone(sh[k][x]); }); });
+  Object.keys(sh.photos||{}).forEach(function(pid){ if(!r.places || !r.places[pid]) return; r.photos = r.photos || {}; var a = r.photos[pid] = (r.photos[pid]||[]).slice(); sh.photos[pid].forEach(function(x){ if(a.indexOf(x) < 0) a.push(x); }); });
+  Object.keys(sh.order||{}).forEach(function(dk){ r.order = r.order || {}; var o = sh.order[dk].filter(function(id){ return r.places[id]; }); (r.order[dk]||[]).forEach(function(id){ if(o.indexOf(id) < 0) o.push(id); }); r.order[dk] = o; });
+  r.sharedMe = Object.keys(sh.places||{}).concat(Object.keys(sh.notes||{}));
+  return r;
+}
+var SHW = (function(){ try { return JSON.parse(lsGet("rp-shw")||"{}") || {}; } catch(e){ return {}; } })();
+function shareSync(id, M){
+  if(!fbDb || !acct.user || !M) return; var m = META[id]; if(!m || isViewerOf(id)) return;
+  (m.viewers||[]).forEach(function(u){
+    var sh = shareFor(M, u), js = sh ? JSON.stringify(sh) : "", k = id+"|"+u;
+    if(SHW[k]===js || (SHW[k]===undefined && !js)) return;
+    shareRef(id, u).set({json:js, updatedAt:Date.now()}).then(function(){ SHW[k] = js; try { lsSet("rp-shw", JSON.stringify(SHW)); } catch(e){} }, function(){});
+  });
+}
+var SHD = {}, shUnsub = {}, shWait = {};
+function shWatch(id){
+  if(shWait[id]) return shWait[id];
+  shWait[id] = new Promise(function(res){
+    var first = true, done = function(){ if(first){ first = false; res(); } else if(pvLastQs) pvApply(pvLastQs); };
+    setTimeout(function(){ if(first){ first = false; res(); } }, 6000);
+    try {
+      shUnsub[id] = shareRef(id, acct.user.uid).onSnapshot(function(sn){ var v = sn.exists ? sn.data() : null, d = null; try { d = v && v.json ? JSON.parse(v.json) : null; } catch(e){} SHD[id] = d; done(); },
+        function(){ SHD[id] = null; if(first){ first = false; res(); } });
+    } catch(e){ SHD[id] = null; first = false; res(); }
+  });
+  return shWait[id];
+}
+var PVD = {}, pvUnsub = {}, pvWait = {}, pvLastQs = null, pvSeq = 0;
+function pvRow(snap){ var v = snap && snap.exists ? snap.data() : null, d = null; try { d = v && v.json ? JSON.parse(v.json) : null; } catch(e){} return {exists:!!(v && d), data:d, updatedAt:(v && v.updatedAt)||0, ready:true}; }
+function pvWatch(id){
+  if(pvWait[id]) return pvWait[id];
+  pvWait[id] = new Promise(function(res){
+    var first = true, done = function(){ if(first){ first = false; res(); } else if(pvLastQs) pvApply(pvLastQs); };
+    setTimeout(function(){ if(first){ PVD[id] = PVD[id] || {exists:false, ready:true, err:true}; first = false; res(); } }, 8000);
+    try {
+      pvUnsub[id] = privRef(id).onSnapshot(function(sn){ if(sn.metadata && sn.metadata.hasPendingWrites) return; PVD[id] = pvRow(sn); done(); },
+        function(){ PVD[id] = {exists:false, ready:true, err:true}; if(first){ first = false; res(); } });
+    } catch(e){ PVD[id] = {exists:false, ready:true, err:true}; first = false; res(); }
+  });
+  return pvWait[id];
+}
+function pvStopAll(){ Object.keys(pvUnsub).forEach(function(k){ try { pvUnsub[k](); } catch(e){} }); pvUnsub = {}; pvWait = {}; PVD = {}; pvLastQs = null;
+  Object.keys(shUnsub).forEach(function(k){ try { shUnsub[k](); } catch(e){} }); shUnsub = {}; shWait = {}; SHD = {}; }
+// vor dem Übernehmen eines Server-Stands die privaten Teile aller Reisen abwarten, in denen ich mitplane
+function pvGate(qs){
+  var me = acct.user && acct.user.uid;
+  var ids = qs.docs.filter(function(d){ var v = d.data()||{}; return me && (v.members||[]).indexOf(me)>-1 && (v.viewers||[]).indexOf(me)<0 && !v.deleted; }).map(function(d){ return d.id; });
+  // Beobachter: das eigene Freigabe-Dokument abwarten
+  var vids = qs.docs.filter(function(d){ var v = d.data()||{}; return me && (v.viewers||[]).indexOf(me)>-1 && !v.deleted; }).map(function(d){ return d.id; });
+  return Promise.all(ids.map(pvWatch).concat(vids.map(shWatch)));
+}
+function pvApply(qs){ pvLastQs = qs; var seq = ++pvSeq; blog("Warte auf private Teile ("+qs.size+")"); pvGate(qs).then(function(){ blog("Private Teile da"+(seq===pvSeq ? "" : " (veraltet)")); if(seq===pvSeq) acctApply(fbRows(qs)); }); }
+function jeq(a, b){ return JSON.stringify(a===undefined?null:a) === JSON.stringify(b===undefined?null:b); }
+function mergeOrder(b, l, r, preferLocal){
+  b = b||[]; l = l||[]; r = r||[];
+  var win = (preferLocal ? l : r).slice(), oth = preferLocal ? r : l;
+  oth.forEach(function(id){ if(b.indexOf(id)<0 && win.indexOf(id)<0) win.push(id); });            // dort neu hinzugefügt
+  return win.filter(function(id){ return !(b.indexOf(id)>-1 && oth.indexOf(id)<0); });              // dort entfernt
+}
+function merge3(B, L, R){
+  var out = {}, preferLocal = (L.updatedAt||0) >= (R.updatedAt||0);
+  var keys = {}; [B, L, R].forEach(function(o){ Object.keys(o||{}).forEach(function(k){ keys[k] = 1; }); });
+  Object.keys(keys).forEach(function(k){
+    if(k==="updatedAt") return;
+    var b = B[k], l = L[k], r = R[k];
+    if(MAPK.indexOf(k) > -1){
+      var m = {}, sk = {}; [b, l, r].forEach(function(o){ Object.keys(o||{}).forEach(function(x){ sk[x] = 1; }); });
+      Object.keys(sk).forEach(function(x){
+        var bv = (b||{})[x], lv = (l||{})[x], rv = (r||{})[x], v;
+        if(jeq(lv, bv)) v = rv; else if(jeq(rv, bv)) v = lv; else if(jeq(lv, rv)) v = lv;
+        else v = k==="order" ? mergeOrder(bv, lv, rv, preferLocal) : (preferLocal ? lv : rv);
+        if(v!==undefined) m[x] = v;
+      });
+      out[k] = m;
+    } else {
+      var v2 = jeq(l, b) ? r : jeq(r, b) ? l : (preferLocal ? l : r);
+      if(v2!==undefined) out[k] = v2;
+    }
+  });
+  out.updatedAt = Math.max(L.updatedAt||0, R.updatedAt||0);
+  return normTrip(out) || L;
+}
+function rowTrip(snap){ var v = snap && snap.exists ? snap.data() : null; if(!v) return {exists:false}; var d = null; try { d = v.json ? JSON.parse(v.json) : null; } catch(e){} return {exists:true, deleted:!!v.deleted || !d, data:d, updatedAt:v.updatedAt||0}; }
+var pushing = false;
+function acctPush(){
+  if(!fbDb || !acct.user || pushing || !navigator.onLine) return;
+  Object.keys(pend).forEach(function(id){ if(isViewerOf(id) || (S.trips[id] && S.trips[id].seed)) delete pend[id]; }); // Platzhalter nie ins Konto
+  var ids = Object.keys(pend), dels = Object.keys(delPend); if(!ids.length && !dels.length) return;
+  pushing = true; setAcct("sync");
+  var changedLocal = false, Lsnap = {};
+  // je Reise eine Transaktion: Server-Stand lesen, mit eigener Änderung zusammenführen, schreiben
+  var jobs = ids.map(function(id){
+    var usePv = !!S.trips[id] && (privOf(S.trips[id]) || privOf(BASE[id]) || !!(PVD[id] && PVD[id].exists));
+    return fbDb.runTransaction(function(tx){
+      var ref = tripRef(id);
+      return (usePv ? tx.get(privRef(id)) : Promise.resolve(null)).then(function(psnap){ return tx.get(ref).then(function(snap){
+        var L = S.trips[id]; if(!L) return null;
+        Lsnap[id] = JSON.parse(JSON.stringify(L));
+        var R = rowTrip(snap), B = BASE[id], M = Lsnap[id], isNew = !R.exists;
+        if(usePv && R.exists && !R.deleted && R.data) R.data = pvCombine(R.data, R.updatedAt, psnap ? pvRow(psnap) : null, L);
+        if(R.exists && !R.deleted && B && tripSig(R.data)!==tripSig(B)) M = merge3(B, L, R.data);
+        else if(R.exists && !R.deleted && !B && (R.updatedAt||0) > (L.updatedAt||0)) M = merge3({}, L, R.data);
+        M.updatedAt = Math.max(Date.now(), (R.updatedAt||0)+1);
+        var doc = {json:JSON.stringify(pubOf(M)), deleted:false, updatedAt:M.updatedAt, name:M.name||""};
+        if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
+        tx.set(ref, doc, {merge:true});
+        if(usePv){ tx.set(privRef(id), {json:JSON.stringify(M), updatedAt:M.updatedAt}); }
+        if(isNew){ META[id] = {owner:acct.user.uid, members:[acct.user.uid], memberEmails:doc.memberEmails, invites:doc.invites.slice(), viewers:[], viewInvites:[]}; delete NEWINV[id]; }
+        return M;
+      }); });
+    }).then(function(M){
+      if(!M) return;
+      if(usePv) PVD[id] = {exists:true, data:jclone(M), updatedAt:M.updatedAt, ready:true};
+      shareSync(id, M);
+      KNOWN[id] = 1; saveKnown();
+      var C = S.trips[id], Ls = Lsnap[id];
+      setBase(id, M);
+      if(!C){ return; }
+      if(tripSig(C)===tripSig(Ls)){
+        // während des Hochladens nichts geändert: Ergebnis übernehmen
+        if(tripSig(M)!==tripSig(C)){ S.trips[id] = M; changedLocal = true; } else C.updatedAt = M.updatedAt;
+        lastLocal[id] = tripSig(S.trips[id]); delete pend[id];
+      } else {
+        // inzwischen weiter bearbeitet (z. B. beim Tippen): neue Eingaben behalten und erneut hochladen
+        var N = merge3(Ls, C, M); N.updatedAt = Math.max(C.updatedAt||0, M.updatedAt);
+        if(tripSig(N)!==tripSig(C)){ S.trips[id] = N; changedLocal = true; }
+        lastLocal[id] = tripSig(S.trips[id]); pend[id] = 1;
+      }
+    });
+  }).concat(dels.map(function(id){
+    var m = META[id], FV = window.firebase.firestore.FieldValue;
+    // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
+    var job = (!m || m.owner===acct.user.uid) ? tripRef(id).set({json:"", deleted:true, updatedAt:delPend[id]}, {merge:true})
+            : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); return u; })());
+    if(!m || m.owner===acct.user.uid) privRef(id).delete().catch(function(){});
+    return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); });
+  }));
+  Promise.all(jobs).then(function(){
+    pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend})); lsSet(KEY, JSON.stringify(S));
+    if(changedLocal){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
+    acct.at = Date.now(); setAcct("ok");
+    if(Object.keys(pend).length || Object.keys(delPend).length) acctPushSoon();
+  }, function(e){
+    pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend}));
+    setAcct("error", navigator.onLine ? (e && e.message) : "offline");
+    setTimeout(acctPush, 15000);
+  });
+}
+function fbRows(qs){ setTimeout(function(){ lsSet("rp-meta", JSON.stringify(META)); if(ntUid){ ntMembers(); ntSyncTrips(); } }, 0); return qs.docs.map(function(d){ var v = d.data()||{}, data = null; try { data = v.json ? JSON.parse(v.json) : null; } catch(e){}
+  META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[], vlink:v.vlink||""};
+  if(data && !v.deleted && !isViewerOf(d.id)) data = pvCombine(data, v.updatedAt||0, PVD[d.id], S.trips[d.id]);
+  else if(data && !v.deleted && SHD[d.id]) data = shareMerge(data, SHD[d.id]);
+  return {id:d.id, data:data, deleted:!!v.deleted || !data, updated_at:new Date(v.updatedAt||0).toISOString()}; }); }
+var metaSig = "";
+function acctApply(rows){
+  blog("Übernehme "+rows.length+" Reisen ("+rows.filter(function(r){ return !r.deleted; }).length+" gültig)");
+  var lk = "rp-linked-"+acct.user.uid, first = lsGet(lk)!=="1";
+  var m = acctMerge(rows, first);
+  var cloud = rows.filter(function(r){ return !r.deleted; }).length;
+  Object.keys(S.trips).forEach(function(id){
+    if(m.seen[id]) { KNOWN[id] = 1; return; }
+    var t = S.trips[id];
+    if(KNOWN[id] && !pend[id]){ delete S.trips[id]; delete lastLocal[id]; setBase(id, null); delete KNOWN[id]; m.changed = true; return; } // nicht mehr Mitglied oder entfernt
+    if(t.seed){ if(cloud){ delete S.trips[id]; delete lastLocal[id]; m.changed = true; } return; }       // unveränderter Ausgangsplan
+    pend[id] = 1;
+  });
+  saveKnown();
+  if(first) lsSet(lk, "1");
+  cmWatch();
+  var cleaned = false;
+  Object.keys(S.trips).forEach(function(id){ var t = S.trips[id], mm = META[id];
+    if(!t || !t.starter || t.seed || tripHasContent(t) || t.name!=="Meine Reise") return;
+    if(mm && ((mm.owner && mm.owner!==acct.user.uid) || (mm.members||[]).length > 1 || (mm.viewers||[]).length || (mm.invites||[]).length || (mm.viewInvites||[]).length)) return;
+    delete S.trips[id]; cleaned = true; m.changed = true; });
+  if(!Object.keys(S.trips).length){ var f = fresh(); Object.keys(f.trips).forEach(function(id){ S.trips[id] = f.trips[id]; lastLocal[id] = tripSig(f.trips[id]); }); }
+  if(!S.trips[S.cur]){ var lv = liveIds(true); S.cur = lv.filter(function(k){ return !S.trips[k].seed; })[0] || lv[0] || Object.keys(S.trips)[0]; }
+  if(cleaned) acctTrack();
+  lsSet(KEY, JSON.stringify(S));
+  if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
+  else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
+  acct.at = Date.now(); setAcct("ok"); acctPush();
+  // Ladeanzeige erst weg, wenn Reisen da sind; meldet der Server (noch) keine, kurz auf einen weiteren Stand warten (neues Konto: dann „Noch keine Reise“)
+  if(acct.boot){ if(!noTrip()) bootDone(); else if(acct.bootNew && !bootE) bootE = setTimeout(function(){ bootDone(); }, 4000); else blog("Server meldet keine Reise – warte weiter"); }
+  if(Object.keys(PHERR).length && Date.now() - (window.__phR||0) > 30000){ window.__phR = Date.now(); phRetry(); }
+  refreshSettings(); // z. B. „Reisen“: privat/gemeinsam nach neuem Stand
+}
+function acctPull(){
+  if(!fbDb || !acct.user) return; blog("Neuabruf vom Server");
+  setAcct("sync");
+  myTrips().get({source:"server"}).then(function(qs){ var seq = ++pvSeq; return pvGate(qs).then(function(){ if(seq===pvSeq) acctApply(fbRows(qs)); }); }, function(e){ setAcct("error", navigator.onLine ? (e && e.message) : "offline"); });
+}
+function myTrips(){ return fbDb.collection("trips").where("members", "array-contains", acct.user.uid); }
+/* einmalig: Reisen aus dem früheren Speicherort (users/{uid}/trips) übernehmen */
+function acctMigrate(){
+  var mk = "rp-mig2-"+acct.user.uid; blog("Übernahme alter Speicher "+(lsGet(mk)==="1" ? "erledigt" : "läuft"));
+  if(lsGet(mk)==="1") return Promise.resolve();
+  return fbDb.collection("users").doc(acct.user.uid).collection("trips").get().then(function(qs){
+    var jobs = [];
+    qs.docs.forEach(function(d){
+      var v = d.data()||{}; if(v.deleted || !v.json) return;
+      var nid = gidFor(d.id), t; try { t = JSON.parse(v.json); } catch(e){ return; }
+      t.id = nid;
+      var doc = {json:JSON.stringify(t), deleted:false, updatedAt:v.updatedAt||Date.now(), name:t.name||"", owner:acct.user.uid, members:[acct.user.uid], memberEmails:{}, invites:[]};
+      doc.memberEmails[acct.user.uid] = myMail();
+      jobs.push(fbDb.runTransaction(function(tx){ return tx.get(tripRef(nid)).then(function(sn){ if(!sn.exists) tx.set(tripRef(nid), doc); }); }).catch(function(){}));
+    });
+    return Promise.all(jobs);
+  }).then(function(){ lsSet(mk, "1"); }, function(){ lsSet(mk, "1"); });
+}
+var liveTry = 0;
+function acctLive(){
+  if(fbUnsub || !fbDb || !acct.user) return;
+  var firstServer = false;
+  renameLocal();
+  invWatch(); vlWatch();
+  blog("Abruf Reisen startet");
+  // includeMetadataChanges: bestätigt der Server nur den gespeicherten Stand (keine Datenänderung), meldet Firestore sonst nichts –
+  // dann kam der „echte“ Stand erst mit der nächsten Änderung (bei Ferdinand über eine Minute Ladeanzeige)
+  var cacheUsed = false;
+  fbUnsub = myTrips().onSnapshot({includeMetadataChanges:true}, function(qs){
+    var meta = !qs.docChanges().length;
+    if(!meta || !firstServer) blog("Stand: "+qs.size+" Reisen, Cache "+qs.metadata.fromCache+", offen "+qs.metadata.hasPendingWrites);
+    if(qs.metadata.hasPendingWrites) return;
+    if(qs.metadata.fromCache && !firstServer){
+      // beim Anmelden: Reisen aus dem Gerätespeicher sofort zeigen, der Serverstand wird danach abgeglichen
+      if(acct.boot && qs.size && !cacheUsed){ cacheUsed = true; pvApply(qs); }
+      return; }
+    if(firstServer && meta) return; // nur Verbindungsstatus geändert
+    firstServer = true; liveTry = 0; pvApply(qs);
+  }, function(e){
+    // Verbindung abgelehnt (z. B. veraltetes Anmelde-Token): Token erneuern und neu verbinden
+    setAcct("error", e && e.message); fbUnsub = null; blog("Fehler: "+(e && (e.code || e.message)));
+    var u = window.firebase && window.firebase.auth().currentUser, wait = Math.min(60000, 2000 * Math.pow(2, liveTry++));
+    var again = function(){ setTimeout(function(){ if(acct.user && !fbUnsub) acctLive(); }, wait); };
+    if(u) u.getIdToken(true).then(again, again); else again();
+  });
+}
+function acctMerge(rows, first){
+  var changed = false, seen = {};
+  rows.forEach(function(r){
+    seen[r.id] = 1;
+    var L = S.trips[r.id], B = BASE[r.id], ru = Date.parse(r.updated_at) || 0;
+    if(r.deleted){
+      if(L && (first || !B || tripSig(L)===tripSig(B))){ delete S.trips[r.id]; delete lastLocal[r.id]; delete pend[r.id]; changed = true; }
+      setBase(r.id, null); return;
+    }
+    var R = normTrip(JSON.parse(JSON.stringify(r.data))); if(!R) return; R.updatedAt = ru;
+    var take = function(t){ S.trips[r.id] = t; lastLocal[r.id] = tripSig(t); changed = true; };
+    if(!L || first){ take(R); setBase(r.id, R); delete pend[r.id]; return; }
+    if(B && tripSig(R)===tripSig(B)){ if(tripSig(L)!==tripSig(B)) pend[r.id] = 1; return; } // nur hier geändert
+    if(tripSig(L)===tripSig(R)){ setBase(r.id, R); delete pend[r.id]; return; }
+    if(B && tripSig(L)===tripSig(B)){ take(R); setBase(r.id, R); delete pend[r.id]; return; } // nur dort geändert
+    // beide Seiten geändert: zusammenführen und das Ergebnis hochladen
+    var M = merge3(B || {}, L, R); take(M); setBase(r.id, R); pend[r.id] = 1;
+  });
+  return {changed:changed, seen:seen};
+}
+// Abgleich-Status steht nur in „Mein Konto“ – andere offene Ansichten (Freunde, Reisen …) nicht bei jedem Abgleich neu aufbauen
+function setAcct(st, msg){ acct.state = st; if(msg!=null) acct.msg = msg; if(!$("acctPop").hidden){ if(accView==="main") openSettings(); return; } var el = $("acctNote"); if(el) el.innerHTML = acctNote(); }
+function acctNote(){
+  if(!acct.user) return acct.msg ? esc(acct.msg) : "";
+  return acct.state==="sync" ? "Gleiche ab …" : acct.state==="error" ? "<b>Abgleich fehlgeschlagen:</b> "+esc(acct.msg||"")+" – wird erneut versucht." :
+    !navigator.onLine ? "Offline – Änderungen werden später hochgeladen." :
+    "Synchronisiert"+(acct.at ? " um "+new Date(acct.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "")+". Deine Reisen sind auf allen Geräten gleich.";
+}
+function fbLoad(cb){
+  if(window.firebase && window.firebase.firestore) return cb();
+  var sc = document.createElement("script"); sc.src = "firebase.js"; sc.onload = cb; sc.onerror = function(){ setAcct("error", "Konto-Modul konnte nicht geladen werden."); }; document.head.appendChild(sc);
+}
+function acctStart(){
+  if(!FB_CFG){ acct.state = "unconf"; renderGate(); return; }
+  renderGate();
+  try { var pp = JSON.parse(lsGet("rp-pend")||"{}"); pend = pp.p || {}; delPend = pp.d || {}; } catch(e){}
+  fbLoad(function(){
+    fb = window.firebase.initializeApp(FB_CFG);
+    fbDb = window.firebase.firestore();
+    try { fbDb.enablePersistence({synchronizeTabs:true}).catch(function(){}); } catch(e){}
+    window.firebase.auth().onAuthStateChanged(authApply);
+  });
+}
+// E-Mail muss bestätigt sein, bevor das Konto genutzt wird
+function sendVerify(u){
+  u = u || window.firebase.auth().currentUser; if(!u) return Promise.reject(new Error("no user"));
+  return u.sendEmailVerification({url: appURL()}).catch(function(e){ if(/continue-uri|unauthorized/.test(e && e.code || "")) return u.sendEmailVerification(); throw e; });
+}
+var verifyTimer = null;
+function verifyCheck(manual){
+  var u = window.firebase && window.firebase.auth().currentUser; if(!u || !acct.verify) return;
+  u.reload().then(function(){ var u2 = window.firebase.auth().currentUser;
+    if(u2 && u2.emailVerified){ toast("E-Mail bestätigt – willkommen!", false); u2.getIdToken(true).then(function(){ authApply(u2); }, function(){ authApply(u2); }); }
+    else if(manual){ acct.vmsg = "Noch nicht bestätigt. Tippe zuerst auf den Link in der E-Mail."; renderGate(true); } }, function(e){ if(manual){ acct.vmsg = acctErr(e); renderGate(true); } });
+}
+function authApply(u){
+    if(u && !u.emailVerified && acct.suBusy) return; // Konto wird gerade erstellt: erst Benutzername belegen (suCreate)
+    if(u && !u.emailVerified){
+      acct.verify = {email:u.email}; acct.ready = true; renderGate(true);
+      clearInterval(verifyTimer); verifyTimer = setInterval(function(){ if(document.visibilityState==="visible") verifyCheck(false); }, 5000);
+      return;
+    }
+    clearInterval(verifyTimer); acct.verify = null; acct.vmsg = "";
+    // Anmelde-Token kann noch „unbestätigt“ enthalten: dann erneuern, sonst blockieren die Regeln den Zugriff
+    if(u && u.getIdTokenResult){ u.getIdTokenResult().then(function(r){ if(r && r.claims && r.claims.email_verified===false) return u.getIdToken(true).then(function(){ acctPull(); phRetry(); phFlush(); }); }).catch(function(){}); }
+    (function(){
+      var was = acct.user && acct.user.uid;
+      acct.user = u ? {uid:u.uid, id:u.uid, email:u.email} : null;
+      if(u && was!==u.uid) demoMaybe(u);
+      // Neu angemeldet und noch keine Reise auf dem Gerät: Ladeanzeige statt „Noch keine Reise“, bis der Serverstand da ist
+      if(u && was!==u.uid){ BL0 = Date.now(); BLOG = []; }
+      blog("Anmeldung: "+(u ? "ja" : "nein")+", vorher "+(was ? "angemeldet" : "nicht")+", noTrip "+noTrip());
+      if(u && was!==u.uid && noTrip()) bootWait(u); else if(!u) bootDone(true);
+      if(u) tlCfgLoad(); // bei jedem Start, nicht nur bei neuer Anmeldung (die Anmeldung bleibt über Neustarts bestehen)
+      if(u && was!==u.uid){ acctMigrate().then(function(){ acctLive(); setTimeout(phFlush, 1500); cmWatch(); frWatch(); ntStart(); }); }
+      if(!u){ pvStopAll(); if(fbUnsub){ fbUnsub(); fbUnsub = null; } if(invUnsub){ invUnsub(); invUnsub = null; } if(VL.unsub){ VL.unsub(); VL.unsub = null; VL.req = []; } if(cmUnsub){ cmUnsub(); cmUnsub = null; } frStop(); ntStop(); acct.state = "off"; INVITES = []; invBadge(); }
+      acct.ready = true; renderGate(); refreshSettings();
+    })();
+}
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible" && acct.verify) verifyCheck(false); });
+function googleBlock(){
+  return "<div class=\"sec\"><h4>Google-Bewertungen &amp; Fotos</h4><p class=\"note\" style=\"margin-bottom:6px\">"+(gKey ? "Aktiv. Bewertungen und Fotos erscheinen, wenn du einen Ort antippst. Der Schlüssel ist nur auf diesem Gerät gespeichert." : "Trage einen Google-Maps-API-Schlüssel ein (Places API (New)). Er wird nur auf diesem Gerät gespeichert, nicht im öffentlichen Code.")+"</p>"+
+         "<div class=\"gkey\"><input type=\"password\" id=\"gKeyIn\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\""+(gKey?"••••••••"+esc(gKey.slice(-4)):"AIza…")+"\" aria-label=\"Google-API-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"gkeysave\">Speichern</button>"+(gKey?"<button type=\"button\" class=\"btn g s\" data-act=\"gkeydel\">Entfernen</button>":"")+"</div>"+(gMsg?"<p class=\"note\" role=\"status\">"+esc(gMsg)+"</p>":"")+"</div>";
+}
+/* ---------- Benutzername & Freunde ---------- */
+/* ---------- Folgen: follows/{von}_{an} = {from, to, at, fromEmail?, mig?}. Wer mir folgt = Follower, wem ich folge = Gefolgt.
+   Freunde = ihr folgt euch gegenseitig (nur sie sehen „Freunde“-Inhalte, chatten, werden eingeladen, kommen in Gruppen).
+   Die E-Mail steht nur im eigenen Folgen-Dokument und nur, solange ihr euch gegenseitig folgt.
+   Frühere Freundschaften (friendReqs) werden einmalig zu gegenseitigem Folgen; die Anfrage bleibt unverändert,
+   fmig/{Anfrage-Kennung} merkt, dass sie umgewandelt ist. ---------- */
+var PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
+function folRef(a, b){ return fbDb.collection("follows").doc(a+"_"+b); }
+function frWatch(){
+  if(!fbDb || !acct.user || frUnsub.length) return;
+  var uid0 = acct.user.uid;
+  fbDb.collection("profiles").doc(uid0).get().then(function(d){ PROF = d.exists ? d.data() : null; refreshSettings(); navAv(); if(profOpen) renderProfile(); setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); }, function(){});
+  var A = [], B = [], FI = [], FO = [], NAMES = FRNAMES, asked = {}, gotA = false, gotB = false, gotI = false, gotO = false, folOk = null, migDone = {}, mailDone = {};
+  var nameOf = function(u, alt){ if(u && !asked[u]){ asked[u] = 1; fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ NAMES[u] = v.name; upd(); } }, function(){}); } return NAMES[u] || alt || ""; };
+  var upd = function(){
+    if(folOk===false){
+      // Regeln für „follows“ noch nicht veröffentlicht: bisherige Freundschaften weiter nutzen
+      FR.friends = A.concat(B).filter(function(r){ return r.status==="accepted"; }).map(function(r){ var me1 = r.from===uid0, u = me1 ? r.to : r.from; return {uid:u, name:nameOf(u, me1 ? r.toName : r.fromName), email:me1 ? r.toEmail : r.fromEmail}; });
+      FR.followers = FR.friends.slice(); FR.following = FR.friends.slice(); FR.inc = []; FR.out = [];
+    } else {
+      // st:"req" = Anfrage zum Folgen, noch nicht angenommen
+      var FOk = FO.filter(function(r){ return r.st!=="req"; }), FIk = FI.filter(function(r){ return r.st!=="req"; }), fo = {}; FOk.forEach(function(r){ fo[r.to] = 1; });
+      FR.following = FOk.map(function(r){ return {uid:r.to, name:nameOf(r.to), at:r.at||0, id:r.id}; });
+      FR.followers = FIk.map(function(r){ return {uid:r.from, name:nameOf(r.from), email:r.fromEmail||"", at:r.at||0, id:r.id, mutual:!!fo[r.from]}; });
+      FR.friends = FR.followers.filter(function(f){ return f.mutual; });
+      FR.inc = FI.filter(function(r){ return r.st==="req"; }).map(function(r){ return {uid:r.from, name:nameOf(r.from), at:r.at||0, id:r.id+":"+(r.at||0)}; });
+      FR.out = FO.filter(function(r){ return r.st==="req"; }).map(function(r){ return {uid:r.to, name:nameOf(r.to), at:r.at||0, id:r.id}; });
+      [FR.following, FR.followers].forEach(function(l){ l.sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); }); });
+      FR.inc.sort(function(a, b){ return b.at - a.at; });
+      folMail(); folMigrate();
+    }
+    setNavDot(INVITES.length > 0 || frUnread() > 0);
+    var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
+    frNotify();
+    refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
+    var sig = [FR.followers.length, FR.following.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
+  };
+  // E-Mail nur im eigenen Folgen-Dokument und nur bei gegenseitigem Folgen (für Einladungen zu Reisen)
+  var folMail = function(){
+    var mm = myMail(), fi = {}; FI.forEach(function(r){ if(r.st!=="req") fi[r.from] = 1; });
+    FO.forEach(function(r){ if(r.st==="req") return; var want = fi[r.to] ? mm : "", k = r.id+":"+want; if((r.fromEmail||"")===want || mailDone[k]) return; mailDone[k] = 1;
+      folRef(uid0, r.to).update({fromEmail:want || firebase.firestore.FieldValue.delete()}).catch(function(){}); });
+  };
+  // Einmalige Umwandlung: Freundschaft → beide folgen sich; offene Freundschaftsanfrage → Anfrage zum Folgen
+  var folMigrate = function(){
+    if(!gotA || !gotB || !gotI || !gotO) return;
+    var fi = {}, fo = {}; FI.forEach(function(r){ fi[r.from] = 1; }); FO.forEach(function(r){ fo[r.to] = 1; });
+    A.concat(B).forEach(function(r){
+      if(migDone[r.id] || !r.from || !r.to) return; migDone[r.id] = 1;
+      var mig = fbDb.collection("fmig").doc(r.id);
+      mig.get().then(function(d){
+        if(d.exists) return;
+        var b = fbDb.batch(), now = Date.now(), n = 0;
+        var put = function(a, c, mail, st){ if(a===uid0 ? fo[c] : fi[a]) return; var v = {from:a, to:c, at:r.at || now, mig:r.id}; if(mail) v.fromEmail = String(mail).toLowerCase(); if(st) v.st = st; b.set(folRef(a, c), v); n++; };
+        if(r.status==="accepted"){ put(r.from, r.to, r.fromEmail); put(r.to, r.from, r.toEmail); }
+        else put(r.from, r.to, "", "req");
+        b.set(mig, {by:uid0, at:now});
+        return b.commit();
+      }).catch(function(){ migDone[r.id] = 0; });
+    });
+  };
+  // Meldungen: neue Anfrage zum Folgen an mich / meine Anfrage wurde angenommen – je Anfrage nur einmal
+  var SK = "rp-folseen2-"+uid0, seen = null; try { seen = JSON.parse(localStorage.getItem(SK)||"null"); } catch(e){}
+  var first = !seen; seen = seen || {};
+  var frNotify = function(){
+    if(!gotI || !gotO || folOk===false) return;
+    var msgs = [];
+    FI.forEach(function(r){ if(r.st!=="req") return; var k = "r:"+r.from+":"+(r.at||0); if(seen[k]) return; seen[k] = 1; msgs.push({u:r.from, at:r.at, t:" möchte dir folgen"}); });
+    FO.forEach(function(r){ var k = "p:"+r.to; if(r.st==="req"){ seen[k] = 1; return; } if(!seen[k]) return; delete seen[k]; if(!first) msgs.push({u:r.to, at:Date.now(), t:" hat deine Anfrage angenommen – du folgst jetzt"}); });
+    Object.keys(seen).forEach(function(k){ if(k.indexOf("p:")===0 && !FO.some(function(r){ return "p:"+r.to===k; })) delete seen[k]; });
+    first = false; lsSet(SK, JSON.stringify(seen));
+    msgs.forEach(function(m, i){ setTimeout(function(){ var show = function(nm){ ntAdd({id:"fol:"+m.u+":"+(m.at||0)+":"+m.t.length, type:"friend", text:atn(nm)+m.t, at:m.at}); };
+      if(NAMES[m.u]) show(NAMES[m.u]); else fbDb.collection("profiles").doc(m.u).get().then(function(d){ var v = d.exists && d.data(); show(v && v.name || "?"); }, function(){ show("?"); }); }, i*5200); });
+  };
+  var rows = function(qs){ return qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }); };
+  var bad = function(){ if(folOk!==true){ folOk = false; upd(); } };
+  frUnsub.push(fbDb.collection("follows").where("to", "==", uid0).onSnapshot(function(qs){ folOk = true; FI = rows(qs); gotI = true; upd(); }, bad));
+  frUnsub.push(fbDb.collection("follows").where("from", "==", uid0).onSnapshot(function(qs){ folOk = true; FO = rows(qs); gotO = true; upd(); }, bad));
+  // frühere Freundschaftsanfragen: nur noch zum Umwandeln (und solange die neuen Regeln fehlen)
+  frUnsub.push(fbDb.collection("friendReqs").where("to", "==", uid0).onSnapshot(function(qs){ A = rows(qs); gotA = true; upd(); }, function(){ gotA = true; upd(); }));
+  frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
+  chWatch(); fgWatch();
+}
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; fgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
+// Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
+function nameClaim(uid0, n, old){
+  var low = n.toLowerCase();
+  return fbDb.runTransaction(function(tx){
+    var ref = fbDb.collection("usernames").doc(low);
+    return tx.get(ref).then(function(sn){
+      if(sn.exists && sn.data().uid!==uid0) throw new Error("taken");
+      if(!sn.exists) tx.set(ref, {uid:uid0});
+      if(old && old!==low) tx.delete(fbDb.collection("usernames").doc(old));
+      tx.set(fbDb.collection("profiles").doc(uid0), {name:n, nameLower:low});
+    });
+  });
+}
+function setUsername(n){
+  n = (n||"").trim().replace(/^@/, "");
+  if(!validName(n)){ unameMsg = "3–20 Zeichen: Buchstaben, Zahlen, Punkt, Minus oder Unterstrich."; refreshSettings(); return; }
+  var low = n.toLowerCase(), uid0 = acct.user.uid, old = PROF && PROF.nameLower;
+  unameMsg = "Wird gespeichert …"; refreshSettings();
+  nameClaim(uid0, n, old).then(function(){ PROF = Object.assign({}, PROF||{}, {name:n, nameLower:low}); navAv(); setTimeout(invCheck, 800); if(profOpen) renderProfile(); unameEdit = false; unameMsg = ""; if(accView!=="search") accView = "main"; if(document.activeElement) document.activeElement.blur(); refreshSettings(); toast("Benutzername @"+n+" gespeichert", false); },
+    function(e){ unameMsg = e && e.message==="taken" ? "@"+n+" ist schon vergeben." : "Speichern fehlgeschlagen."; refreshSettings(); });
+}
+var frTimer = null;
+function frDoSearch(q){
+  q = (q||"").trim().replace(/^@/, "").toLowerCase(); frSearch.q = q;
+  if(q.length < 2){ frSearch.res = []; renderFrRes(); return; }
+  frSearch.busy = true; renderFrRes();
+  fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"").orderBy("nameLower").limit(8).get().then(function(qs){
+    if(frSearch.q!==q) return;
+    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ return {uid:d.id, name:d.data().name}; });
+    frSearch.busy = false; renderFrRes();
+  }, function(){ frSearch.busy = false; frSearch.res = []; renderFrRes(); });
+}
+function frState(uid1){
+  var has = function(l){ return (l||[]).some(function(f){ return f.uid===uid1; }); }, fo = has(FR.following), fi = has(FR.followers);
+  return fo && fi ? "friend" : fo ? "following" : has(FR.out) ? "requested" : has(FR.inc) ? "inc" : fi ? "follower" : "";
+}
+function frStLbl(st){ return st==="friend" ? "Ihr folgt euch" : st==="following" ? "Du folgst" : st==="requested" ? "Anfrage gesendet" : st==="inc" ? "möchte dir folgen" : st==="follower" ? "Folgt dir" : ""; }
+function folBtn(st, uid1, name1){
+  return st==="friend" || st==="following" ? "<button type=\"button\" class=\"btn g s\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\">Gefolgt</button>"
+    : st==="requested" ? "<button type=\"button\" class=\"btn g s\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\">Angefragt</button>"
+    : st==="inc" ? "<button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(uid1)+"\">Annehmen</button>"
+    : "<button type=\"button\" class=\"btn s\" data-act=\"folfol\" data-uid=\""+esc(uid1)+"\" data-name=\""+esc(name1||"")+"\">Folgen</button>";
+}
+function frResHTML(){
+  if(frSearch.busy) return "<p class=\"note\">Suche …</p>";
+  if(frSearch.q.length >= 2 && !frSearch.res.length) return "<p class=\"note\">Niemand mit diesem Namen gefunden.</p>";
+  return frSearch.res.map(function(r){ var st = frState(r.uid);
+    return "<div class=\"ag-row\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+frStLbl(st)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
+}
+function renderFrRes(){ var el = $("frRes"); if(el) el.innerHTML = frResHTML(); }
+function frName(uid1){ var f = FR.followers.concat(FR.following, FR.inc, FR.out).filter(function(x){ return x.uid===uid1; })[0]; return (f && f.name) || FRNAMES[uid1] || ""; }
+function folFollow(uid1, name1){
+  if(!PROF){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
+  if(!uid1 || uid1===acct.user.uid) return; name1 = name1 || frName(uid1); if(name1) FRNAMES[uid1] = name1;
+  folRef(acct.user.uid, uid1).set({from:acct.user.uid, to:uid1, at:Date.now(), st:"req"})
+    .then(function(){ toast("Anfrage zum Folgen an @"+name1+" gesendet", false); renderFrRes(); if(gsPage) renderGs(); }, function(e){ toast("Anfrage fehlgeschlagen: "+(e && e.message), false); });
+}
+function folAccept(uid1){
+  var nm = frName(uid1);
+  folRef(uid1, acct.user.uid).update({st:"ok"}).then(function(){ toast(atn(nm)+" folgt dir jetzt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
+}
+function folDecline(uid1){
+  var nm = frName(uid1);
+  askConfirm("Anfrage von "+atn(nm)+" ablehnen?", atn(nm)+" folgt dir dann nicht und erfährt davon nichts.", "Ablehnen", function(){
+    folRef(uid1, acct.user.uid).delete().then(function(){ toast("Anfrage abgelehnt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+}
+function folUnfollow(uid1){
+  var nm = frName(uid1), st0 = frState(uid1), mu = st0==="friend";
+  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(acct.user.uid, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); renderFrRes(); if(gsPage) renderGs(); }, function(){}); }); return; }
+  askConfirm(atn(nm)+" nicht mehr folgen?", mu ? "Ihr folgt euch dann nicht mehr gegenseitig: kein Chat, keine Einladungen, keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben." : "Du siehst dann nichts mehr von "+atn(nm)+" in Entdecken.", "Nicht mehr folgen", function(){
+    folRef(acct.user.uid, uid1).delete().then(function(){ toast("Du folgst @"+nm+" nicht mehr", false); renderFrRes(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+}
+function folRemove(uid1){
+  var nm = frName(uid1);
+  askConfirm("Follower "+atn(nm)+" entfernen?", atn(nm)+" folgt dir dann nicht mehr und sieht keine „Freunde“-Inhalte mehr. Es gibt keine Benachrichtigung.", "Entfernen", function(){
+    folRef(uid1, acct.user.uid).delete().then(function(){ toast(atn(nm)+" entfernt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+}
+/* ---------- Einladungslink: …/?freund=name öffnet nach dem Anmelden die Frage, ob man der Person folgen will ---------- */
+var INVFR = (function(){ var m = /[?&]freund=([^&#]+)/.exec(location.search), v = "";
+  if(m){ try { v = decodeURIComponent(m[1]).replace(/^@/, "").toLowerCase(); } catch(e){} if(validName(v)) lsSet("rp-invfr", v); else v = "";
+    try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])freund=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+  return v || lsGet("rp-invfr") || ""; })();
+function invLink(){ return location.origin+location.pathname+"?freund="+encodeURIComponent((PROF && PROF.nameLower) || ""); }
+function invShare(){
+  if(!PROF || !PROF.nameLower){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
+  var u = invLink(), txt = "Folge mir in Reiseplan – dann siehst du meine Empfehlungen. Folgen wir uns gegenseitig, können wir Reisen zusammen planen.";
+  if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
+  else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Einladungslink kopiert", false); }, function(){ toast(u, false); });
+  else toast(u, false);
+}
+function invCheck(){
+  var v = INVFR; if(!v || !acct.user || !fbDb || !PROF) return;
+  INVFR = ""; try { localStorage.removeItem("rp-invfr"); } catch(e){}
+  if(v===PROF.nameLower) return;
+  fbDb.collection("usernames").doc(v).get().then(function(d){
+    var u = d.exists && d.data().uid; if(!u){ toast("@"+v+" wurde nicht gefunden", false); return; }
+    return fbDb.collection("profiles").doc(u).get().then(function(p){ var nm = (p.exists && p.data().name) || v, st = frState(u);
+      if(st==="friend" || st==="following") toast("Du folgst @"+nm+" schon", false);
+      else if(st==="requested") toast("Anfrage an @"+nm+" ist schon gesendet", false);
+      else askConfirm(atn(nm)+" folgen?", (st==="follower" ? atn(nm)+" folgt dir schon. " : "Du hast den Einladungslink von "+atn(nm)+" geöffnet. ")+"Nimmt "+atn(nm)+" deine Anfrage an, folgst du. Folgt ihr euch gegenseitig, seht ihr eure Empfehlungen und könnt euch schreiben.", "Anfrage senden", function(){ folFollow(u, nm); });
+    });
+  }).catch(function(){ toast("Einladung konnte nicht geöffnet werden", false); });
+}
+/* ---------- Mitverfolgen per Link (nur mit Konto): Besitzer teilt …/?reise=<Schlüssel>; wer ihn angemeldet öffnet, fragt an;
+   der Besitzer bestätigt jede Person, erst dann ist sie Beobachter. vlinks/{Schlüssel} = {trip, owner, name}, vreqs/{Reise}_{Person} = Anfrage ---------- */
+var VL = {req:[], unsub:null};
+var VLIN = (function(){ var m = /[?&]reise=([A-Za-z0-9]{8,40})/.exec(location.search), v = "";
+  if(m){ v = m[1]; lsSet("rp-vlink", v); try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])reise=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+  return v || lsGet("rp-vlink") || ""; })();
+function vlUrl(k){ return location.origin+location.pathname+"?reise="+encodeURIComponent(k); }
+function vlKey(){ var a = new Uint8Array(16), o = ""; (window.crypto || window.msCrypto).getRandomValues(a); for(var i=0;i<a.length;i++) o += "abcdefghijkmnpqrstuvwxyz23456789".charAt(a[i] % 32); return o; }
+function vlFV(){ return window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue; }
+function vlBlock(id, m){
+  var on = !!m.vlink, rq = VL.req.filter(function(r){ return r.trip===id; });
+  var h = "<div class=\"ag-lbl invlbl\">Mitverfolgen per Link</div><div class=\"ag-grp vl-grp\">"+
+    "<button type=\"button\" class=\"ag-row vl-row\" data-act=\"vltoggle\" role=\"switch\" aria-checked=\""+on+"\"><span><b>Link zum Mitverfolgen</b><small>Wer den Link öffnet, braucht ein Konto und fragt an. Du bestätigst jede Person, erst dann ist sie Beobachter.</small></span><em class=\"sw-mini"+(on ? " on" : "")+"\" aria-hidden=\"true\"></em></button>"+
+    (on ? "<div class=\"vl-acts\"><button type=\"button\" class=\"btn g s\" data-act=\"vlshare\">Link teilen</button><button type=\"button\" class=\"btn g s\" data-act=\"vlnew\">Neuer Link</button></div>" : "")+"</div>";
+  if(rq.length) h += "<div class=\"ag-lbl invlbl\">Anfragen <span class=\"vl-n\">"+rq.length+"</span></div><div class=\"ag-grp ls-list\">"+rq.map(function(r){ var nm = r.name ? atn(r.name) : (r.email || "Unbekannt");
+    return "<div class=\"ls-row vl-rq\"><span class=\"mav\">"+esc((nm.replace("@","")[0]||"?").toUpperCase())+"</span><span class=\"ls-t\"><b>"+esc(nm)+"</b><small>fragt über den Link an</small></span>"+
+      "<button type=\"button\" class=\"vl-no\" data-act=\"vlno\" data-id=\""+esc(r.id)+"\" aria-label=\"Ablehnen\">✕</button><button type=\"button\" class=\"vl-ok\" data-act=\"vlyes\" data-id=\""+esc(r.id)+"\" aria-label=\"Annehmen\">✓</button></div>"; }).join("")+"</div>";
+  return h;
+}
+function vlRedraw(){ if(typeof shIsOpen!=="undefined" && shIsOpen) shRender(); if(tab==="trip") renderSheet(); }
+function vlSet(id, on){
+  var m = META[id], t = S.trips[id]; if(!m || !t || !fbDb || !acct.user || m.owner!==acct.user.uid) return Promise.resolve();
+  var old = m.vlink, jobs = [];
+  if(old) jobs.push(fbDb.collection("vlinks").doc(old).delete().catch(function(){}));
+  var k = on ? vlKey() : "";
+  return Promise.all(jobs).then(function(){ return on ? fbDb.collection("vlinks").doc(k).set({trip:id, owner:acct.user.uid, name:t.name||"Reise", at:Date.now()}) : null; })
+    .then(function(){ return tripRef(id).update({vlink:k}); })
+    .then(function(){ m.vlink = k; vlRedraw(); if(on && old) toast("Neuer Link erstellt – der alte gilt nicht mehr", false); else if(!on) toast("Link ausgeschaltet – bestehende Beobachter bleiben", false); },
+      function(e){ toast("Link konnte nicht geändert werden"+(e && e.message ? ": "+e.message : ""), false); });
+}
+function vlShare(id){ var m = META[id], t = S.trips[id]; if(!m || !m.vlink) return;
+  var u = vlUrl(m.vlink), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Reiseplan.";
+  if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
+  else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link kopiert", false); }, function(){ toast(u, false); });
+  else toast(u, false); }
+function vlWatch(){
+  if(VL.unsub || !fbDb || !acct.user) return; var me = acct.user.uid, first = true;
+  VL.unsub = fbDb.collection("vreqs").where("owner", "==", me).onSnapshot(function(qs){
+    var was = {}; VL.req.forEach(function(r){ was[r.id] = 1; });
+    VL.req = qs.docs.map(function(d){ var v = d.data() || {}; return {id:d.id, trip:v.trip, from:v.from, name:v.name||"", email:v.email||"", tname:v.tname||"", at:v.at||0}; }).filter(function(r){ return r.trip && r.from && S.trips[r.trip]; });
+    VL.req.forEach(function(r){ if(!was[r.id] && typeof ntAdd==="function") ntAdd({id:"vreq:"+r.id, type:"vreq", trip:r.trip, text:(r.name ? atn(r.name) : "Jemand")+" möchte „"+(r.tname || tripName(r.trip))+"“ mitverfolgen"}, !first); });
+    first = false; vlRedraw();
+  }, function(){ VL.unsub = null; });
+}
+function vlAnswer(rid, yes){
+  var r = VL.req.filter(function(x){ return x.id===rid; })[0]; if(!r || !fbDb) return; var m = META[r.trip] || {};
+  var done = function(){ return fbDb.collection("vreqs").doc(rid).delete().then(function(){ VL.req = VL.req.filter(function(x){ return x.id!==rid; }); vlRedraw(); }); };
+  if(!yes){ askConfirm("Anfrage ablehnen?", (r.name ? atn(r.name) : "Die Person")+" sieht die Reise dann nicht.", "Ablehnen", function(){ done().catch(function(){ toast("Ablehnen fehlgeschlagen", false); }); }); return; }
+  var FV = vlFV(), u = {}; u.members = FV ? FV.arrayUnion(r.from) : (m.members||[]).concat([r.from]); u.viewers = FV ? FV.arrayUnion(r.from) : (m.viewers||[]).concat([r.from]); if(r.email) u["memberEmails."+r.from] = r.email;
+  tripRef(r.trip).update(u).then(function(){ if((m.members||[]).indexOf(r.from) < 0){ m.members = (m.members||[]).concat([r.from]); m.viewers = (m.viewers||[]).concat([r.from]); } if(r.name) INVN[r.from] = r.name; return done(); })
+    .then(function(){ toast((r.name ? atn(r.name) : "Die Person")+" ist jetzt Beobachter", false); }, function(e){ toast("Annehmen fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); });
+}
+/* Empfänger: nach der Anmeldung einmal fragen */
+function vlCheck(){
+  var k = VLIN; if(!k || !acct.user || !fbDb) return;
+  VLIN = ""; try { localStorage.removeItem("rp-vlink"); } catch(e){}
+  fbDb.collection("vlinks").doc(k).get().then(function(d){
+    var v = d.exists && d.data(); if(!v || !v.trip){ toast("Dieser Link gilt nicht mehr – frag nach einem neuen", false); return; }
+    if(v.owner===acct.user.uid) return;
+    if(S.trips[v.trip]){ toast("Du verfolgst „"+(v.name||"die Reise")+"“ schon", false); return; }
+    var ask = function(on){ askConfirm("Reise „"+(v.name||"Reise")+"“ mitverfolgen?", on+" hat dir einen Link geschickt. Nach deiner Anfrage entscheidet "+on.replace(/^Der /, "der ")+", ob du die Reise als Beobachter sehen kannst.", "Anfragen", function(){
+      fbDb.collection("vreqs").doc(v.trip+"_"+acct.user.uid).set({trip:v.trip, owner:v.owner, from:acct.user.uid, key:k, name:(PROF && PROF.name) || "", email:myMail(), tname:v.name||"", at:Date.now()})
+        .then(function(){ toast("Anfrage gesendet – du siehst die Reise, sobald "+on.replace(/^Der /, "der ")+" bestätigt", false); }, function(e){ toast("Anfrage fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }); }); };
+    fbDb.collection("profiles").doc(v.owner).get().then(function(p){ var pv = p.exists && p.data(); ask(pv && pv.name ? atn(pv.name) : "Der Besitzer"); }, function(){ ask("Der Besitzer"); });
+  }).catch(function(){ toast("Link konnte nicht geöffnet werden", false); });
+}

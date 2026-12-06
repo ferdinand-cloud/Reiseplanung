@@ -182,6 +182,12 @@ async function test(name, fn, opt){
 }
 
 /* ------------------------------------------------------------------ Tests */
+await test("Aufbau: index.html entspricht genau dem Bau aus src/ (Teile, CSS, Hülle)", async () => {
+  const r = (await import("child_process")).spawnSync(process.execPath, [path.join(ROOT, "tools", "bauen.mjs"), "--pruefen"], {encoding:"utf8"});
+  ok(r.status===0, "index.html weicht von src/ ab – `node tools/bauen.mjs` ausführen: "+(r.stderr||"").trim());
+  ok(await rp(`typeof renderAll==="function" && typeof errNote==="function" && typeof nycNeed==="function"`), "Teile fehlen im Skript");
+});
+
 await test("Start ohne Reise: Hinweis statt „Meine Reise“", async () => {
   ok(await rp(`liveIds().length`)===0, "Platzhalter-Reise erscheint als Reise");
   ok(await rp(`noTrip()`), "noTrip() ist falsch");

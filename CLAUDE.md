@@ -1,6 +1,6 @@
 # Arbeitsregeln für dieses Repository
 
-- Die App ist `index.html` (ein Skript in einer IIFE, `"use strict"`). Nach jeder Änderung an der App `sw.js` → `VERSION` hochzählen.
+- Die App ist `index.html` (ein Skript in einer IIFE, `"use strict"`), erzeugt aus `src/` (siehe unten). Nach jeder Änderung an der App `sw.js` → `VERSION` hochzählen.
 - **Klicktests blockieren die Arbeit nicht – erst live, dann Volltest:**
   1. Vor dem Push nur die betroffenen Tests (Sekunden): `cd tests && npm install && node smoke.mjs "Stichwort"` (Teil des Testnamens, z. B. `"Rückblick"`, `"Ziele"`). Bei Fehlern dort: erst beheben.
   2. Sofort auf `main` pushen (vorher mit Serverstand mergen).
@@ -10,4 +10,9 @@
 - Für jede neue Funktion oder jeden behobenen Fehler einen passenden Test in `tests/smoke.mjs` ergänzen.
 - Testzugang: Mit `?rptest` in der Adresse stellt die App `window.__rp(code)` bereit (Code läuft im App-Scope). Nur für Tests verwenden.
 - Die Tests laufen in einem Chromium im iPhone-Format. iOS-Safari-Eigenheiten (Gesten, Speichergrenzen) bilden sie nicht vollständig ab – solche Änderungen besonders sparsam halten (z. B. wenige große Bilder gleichzeitig im DOM).
-- Umbau Schritt 3 (Vite + TypeScript) läuft in Etappen. Stand 3a: `package.json`/`vite.config.mjs`/`tsconfig.json` im Hauptordner bauen nur `native/www` für die iPhone-App (`npm install && npm run bauen`, Prüfung `npm run pruefen`). GitHub Pages und die Tests nutzen weiterhin `index.html` direkt – an der Arbeitsweise ändert sich bis zur nächsten Etappe nichts. Neue Dateien, die die App zur Laufzeit nachlädt, in `vite.config.mjs` → `STATIC` eintragen.
+- **Quelle der App ist `src/` (seit Umbau 3b), nicht `index.html`:** `src/huelle.html` (HTML-Gerüst), `src/app.css` (Gestaltung), `src/teile/NN-bereich.js` (Programm, Teile einer gemeinsamen IIFE in Dateireihenfolge, z. B. `08-chat.js`, `16-tagesplan-planer-fotos.js`, `18-aktionen.js`). Bereich mit `grep -n "Suchbegriff" src/teile/*.js` finden.
+  - Nach jeder Änderung in `src/`: `node tools/bauen.mjs` → schreibt `index.html` neu. `index.html` und `src/` gemeinsam committen (die Klicktests und GitHub Pages nutzen `index.html`).
+  - `index.html` nie direkt bearbeiten. Falls doch geschehen (oder beim Mergen nur `index.html` geändert): `node tools/bauen.mjs --zurueck` übernimmt sie nach `src/`. Die Zeilen `/*@@ … @@*/` in `index.html` sind die Grenzen der Teile – nicht entfernen.
+  - Merge-Konflikte: in `src/` lösen, dann `node tools/bauen.mjs --erzwingen` (index.html immer neu erzeugen, nie von Hand mergen).
+  - GitHub Action „Bauen“ prüft `node tools/bauen.mjs --pruefen` (index.html = Bau aus src/), TypeScript (`npm run pruefen`) und den Vite-Bau für die iPhone-App (`npm run bauen` → `native/www`).
+  - Neue Dateien, die die App zur Laufzeit nachlädt, in `vite.config.mjs` → `STATIC` eintragen.

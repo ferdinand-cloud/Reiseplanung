@@ -5,6 +5,7 @@
    Bestehende Stationen bleiben unverändert und an ihrer Stelle (Nummern werden in der App als „sub:Nummer“ verwendet); neue werden hinten angehängt.
    Eine Station gilt als vorhanden, wenn es eine gleichnamige im Umkreis von 120 m gibt. Linien je Station aus den Fahrten (stop_times);
    Express-Varianten (6X, 7X, FX) zählen zur Grundlinie, Shuttles GS/FS als „S“; H (Rockaway-Shuttle) und SI (Staten Island) gibt es in der App nicht. */
+import { execFileSync } from "node:child_process";
 import fs from "fs";
 import path from "path";
 import readline from "readline";
@@ -12,7 +13,7 @@ import { fileURLToPath } from "url";
 
 const G = process.argv[2]; if(!G) throw new Error("GTFS-Ordner fehlt");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const HTML = path.join(ROOT, "index.html");
+const HTML = path.join(ROOT, "src", "teile", "02-nyc-daten.js"); // seit Umbau 3b: TRANSIT steht hier; danach `node tools/bauen.mjs`
 const LAT0 = 40.73, COS = Math.cos(LAT0*Math.PI/180), KM = 111320;
 const xy = (la, lo) => [Math.round((lo+74)*COS*KM), Math.round((LAT0-la)*KM)];
 function csv(f){ const t = fs.readFileSync(path.join(G, f), "utf8").split(/\r?\n/).filter(Boolean), h = t[0].split(","); return t.slice(1).map(l => { const v = l.split(","), o = {}; h.forEach((k, i) => o[k] = v[i]); return o; }); }
@@ -38,4 +39,5 @@ Object.values(st).forEach(s => { const lines = ORDER.filter(r => s.r.has(r)); if
   T.stations.push([s.n, x, y, lines.join("")]); add++; });
 html = html.replace(m[0], "var TRANSIT = "+JSON.stringify(T)+";");
 fs.writeFileSync(HTML, html);
+execFileSync(process.execPath, [path.join(ROOT, "tools", "bauen.mjs")], {stdio: "inherit"}); // index.html neu zusammensetzen
 console.log("Stationen ergänzt:", add, "· jetzt", T.stations.length);

@@ -1,5 +1,8 @@
-# src/ – Module der App (Umbau Schritt 3)
+# src/ – Quelle der App (seit Umbau Schritt 3b)
 
-Hier landen Bereich für Bereich Teile aus `index.html` als Module (TypeScript möglich, `allowJs`).
-Bis zur ersten Etappe ist der Ordner leer; die App läuft unverändert aus `index.html`.
-Bauen für die iPhone-App: `npm install && npm run bauen` (Ergebnis in `native/www`).
+- `huelle.html` – HTML-Gerüst mit den Markierungen `/*@@ pfad @@*/`, an denen die Teile eingesetzt werden
+- `app.css` – Gestaltung (steht im `<style>` von index.html)
+- `teile/NN-bereich.js` – Programm: Teile einer gemeinsamen IIFE, in Reihenfolge der Dateinamen
+- `etappe.ts` – Platzhalter für die TypeScript-Prüfung
+
+Nach Änderungen: `node tools/bauen.mjs` (schreibt index.html). Details: CLAUDE.md.

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reiseplan</title>
+<meta name="description" content="Reisen planen mit Karte, Wunschliste, Tagesrouten und U-Bahn-Verbindungen.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141d26" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Reiseplan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<script src="maplibre-gl.js"></script>
+<script src="pmtiles.js"></script>
+<style>
+/*@@ src/app.css @@*/
+/*@@ ende @@*/
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hdgGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-44"><stop offset="0" stop-color="#007AFF" stop-opacity=".55"/><stop offset="1" stop-color="#007AFF" stop-opacity="0"/></linearGradient>
+<symbol id="i-essen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.2 1.2-3.5 3.6-3.5 7v3.5h3.5"/></symbol>
+<symbol id="i-cafe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9h12v4.5A5.5 5.5 0 0 1 10.5 19h-1A5.5 5.5 0 0 1 4 13.5zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5c0 1.5 1 1.5 1 3M12 3.5c0 1.5 1 1.5 1 3M5 21h10"/></symbol>
+<symbol id="i-bar" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 4h16l-8 9zM12 13v7M7.5 20h9M7 7.5h10"/></symbol>
+<symbol id="i-kultur" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 9l9-5 9 5zM5.5 10v8M10 10v8M14 10v8M18.5 10v8M3 20.5h18"/></symbol>
+<symbol id="i-aussicht" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 21V10h3V6h3v15M9 21V3h5v18M14 21v-9h3V8h2v13M2 21h20"/></symbol>
+<symbol id="i-hotel" viewBox="0 0 20 20"><path d="M2.5 15.5v-10M2.5 12.5h15v3M17.5 12.5V10a2 2 0 0 0-2-2H9v4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5.8" cy="9.6" r="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+<symbol id="i-sight" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8h3.5l2-3h6l2 3h3.5v11.5h-17zM12 10.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"/></symbol>
+<symbol id="i-park" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3l5.5 8H14l4.5 6.5h-13L10 11H6.5zM12 17.5V21"/></symbol>
+<symbol id="i-erlebnis" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 8.5A2 2 0 0 0 5 6.5h14a2 2 0 0 0 2 2V10a2 2 0 0 0 0 4v1.5a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2V14a2 2 0 0 0 0-4zM10 6.5v11"/></symbol>
+<symbol id="i-event" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6.5h16v13H4zM4 10.5h16M8.5 4v4M15.5 4v4M12 12.6l1.1 2.2 2.4.35-1.75 1.7.4 2.4-2.15-1.15-2.15 1.15.4-2.4-1.75-1.7 2.4-.35z"/></symbol>
+<symbol id="i-shop" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 8h14l-1 12.5H6zM9 10V6.5a3 3 0 0 1 6 0V10"/></symbol>
+</defs></svg>
+<div id="map" aria-label="Karte" role="application">
+  <div id="gl"></div>
+  <svg id="ov" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</div>
+
+<div class="top"><button type="button" class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menü" hidden></button>
+<nav class="tabbar" id="tabbar" aria-label="Navigation"><span class="tbpill" id="tbPill" aria-hidden="true"></span>
+<button type="button" class="tb on" id="tbMap" data-act="navmap" aria-label="Karte" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg></button>
+<button type="button" class="tb" id="tbList" data-act="navlist" aria-label="Besucht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg></button>
+<button type="button" class="tb" id="tbDisc" data-act="navdisc" aria-label="Entdecken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg></button>
+<button type="button" class="tb" id="tbSearch" data-act="navsrch" aria-label="Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg></button>
+<button type="button" class="tb" id="tbChat" data-act="navchat" aria-label="Chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z"/></svg><b class="tbcnt" id="chBadge" hidden></b></button>
+<button type="button" class="tb" id="bellBtn" data-act="bell" aria-label="Mitteilungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.8a6 6 0 0 1 12 0c0 4.3 1.7 6 2.3 6.7H3.7C4.3 15.8 6 14.1 6 9.8z"/><path d="M9.8 19.6a2.3 2.3 0 0 0 4.4 0"/></svg><b class="bell-n" id="bellN" hidden></b></button>
+<button type="button" class="tb" id="tbProf" data-act="navprof" aria-label="Profil"><span class="tbav" id="tbAv"></span></button>
+</nav>
+<div class="toprow"><button type="button" class="trip" id="tripBtn" aria-haspopup="true" aria-expanded="false"></button><button type="button" class="menubtn b3d" id="b3dBtn" aria-pressed="false" aria-label="2D-Ansicht – tippen für 3D" title="2D" hidden>2D</button><button type="button" class="menubtn" id="srchBtn" data-act="srchopen" aria-label="Orte suchen" title="Orte suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></button><button type="button" class="menubtn" id="camBtn" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Foto oder Standort"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div></div>
+<div class="profview" id="profView" hidden></div>
+<div class="profview plview" id="plView" hidden></div>
+<div class="profview ntview" id="ntView" hidden></div>
+<div class="profview lsview" id="lsView" hidden></div>
+<div class="profview dcview" id="dcView" hidden></div>
+<div class="profview gsview" id="gsView" hidden></div>
+<div class="profview chview chside" id="chSide" hidden></div>
+<div class="profview chview" id="chView" hidden></div>
+<input type="file" id="avIn" accept="image/*" hidden>
+<div class="tripmenu" id="tripMenu" hidden></div>
+<div class="addmenu" id="addMenu" role="dialog" aria-label="Hinzufügen" hidden></div>
+<div class="tripmenu" id="mainMenu" hidden><button type="button" data-act="opentrips"><span>Reisen <b class="mbadge" id="invBadge" hidden></b></span><small>Private, gemeinsame Reisen, Anfragen</small></button><button type="button" data-act="openfriends"><span>Follower <b class="mbadge" id="frBadge" hidden></b></span><small>Follower, Gefolgt, Leute suchen</small></button><button type="button" data-act="openacct"><span>Mein Konto</span><small>Anmeldung, Abgleich, Einstellungen</small></button></div>
+
+<nav class="rail" id="rail" aria-label="Reisetage"></nav>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="libIn" accept="image/*,image/heic,image/heif" multiple hidden>
+<div class="ctrl" id="ctrl">
+  <div class="cg cg-ai"><button type="button" id="aiBtn" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><span class="ai-lbl">KI</span></button></div>
+  <div class="cg cg-zoom"><button type="button" id="zin" aria-label="Hineinzoomen">+</button><button type="button" id="zout" aria-label="Herauszoomen">−</button></div>
+  <div class="cg">
+  <button type="button" id="compass" aria-label="Karte nach Norden ausrichten" title="Nach Norden ausrichten"><svg viewBox="0 0 20 20"><path d="M10 2l3.2 8H6.8z" fill="var(--c1)"/><path d="M10 18l-3.2-8h6.4z" fill="currentColor" opacity=".55"/></svg></button>
+  <button type="button" id="layersBtn" aria-label="Kartenebenen" aria-expanded="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 3l7 4-7 4-7-4z"/><path d="M3 11l7 4 7-4"/></svg></button></div>
+  <div class="cg">
+  <button type="button" id="locBtn" aria-label="Meinen Standort zeigen" aria-pressed="false"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M17.6 2.4 2.9 8.7c-.6.3-.5 1.1.1 1.3l5.6 1.6 1.6 5.6c.2.6 1 .7 1.3.1l6.3-14.7c.2-.5-.3-1-.8-.8z"/></svg></button>
+  <button type="button" id="ghostBtn" aria-pressed="false" aria-label="Privatsphäre-Modus" hidden><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z"/><circle cx="8" cy="9" r=".9" fill="currentColor"/><circle cx="12" cy="9" r=".9" fill="currentColor"/></svg></button>
+  <button type="button" id="zfit" aria-label="Tagesroute zeigen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3"/></svg></button></div>
+</div>
+<div class="ctrl navtools" id="navTools" aria-label="Suche, Hinzufügen und KI während der Navigation"><div class="cg">
+  <button type="button" data-act="srchopen" aria-label="Orte suchen" title="Orte suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></button>
+  <button type="button" id="navAdd" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Foto oder Standort"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+  <button type="button" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><span class="ai-lbl">KI</span></button></div></div>
+<div class="layers" id="layers" hidden>
+  <h4>Auf der Karte</h4>
+  <div class="lrow"><label><input type="checkbox" id="lTr"><span class="sw" style="background:linear-gradient(90deg,#ee352e 0 25%,var(--bus) 25% 50%,#1BA1E2 50% 75%,#0A6CDB 75%)"></span>ÖPNV <small class="ltr-n" id="lTrN"></small></label><button type="button" class="lfbtn lchev" id="lTrBtn" data-act="trgrp" aria-expanded="false" aria-controls="lTrGrp" aria-label="Verkehrsmittel auswählen" title="Verkehrsmittel auswählen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
+  <div class="lgrp" id="lTrGrp" hidden>
+  <div class="lrow nyc"><label><input type="checkbox" id="lSub"><span class="sw" style="background:linear-gradient(90deg,#ee352e 0 25%,#00933c 25% 50%,#0062cf 50% 75%,#fccc0a 75%)"></span>U-Bahn (Subway) <small class="ltr-n" id="lnN-sub"></small></label><button type="button" class="lfbtn lchev" id="lnBtn-sub" data-act="lnfold" data-k="sub" aria-expanded="false" aria-controls="subLines" aria-label="U-Bahn-Linien auswählen" title="U-Bahn-Linien auswählen" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
+  <div class="lines nyc" id="subLines" hidden></div>
+  <div class="lrow nyc"><label><input type="checkbox" id="lBus"><span class="sw" style="background:var(--bus)"></span>Buslinien <small class="ltr-n" id="lnN-bus"></small></label><button type="button" class="lfbtn lchev" id="lnBtn-bus" data-act="lnfold" data-k="bus" aria-expanded="false" aria-controls="busLines" aria-label="Buslinien auswählen" title="Buslinien auswählen" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
+  <div class="lines nyc" id="busLines" hidden></div>
+  <label class="nyc"><input type="checkbox" id="lFerry"><span class="sw" style="background:#1BA1E2"></span>Fähren</label>
+  <div id="lTrDyn"></div>
+  <label><input type="checkbox" id="lBike"><span class="sw" style="background:#0A6CDB;border-radius:50%"></span>Bike Share</label>
+  </div>
+  <input type="checkbox" id="lRoute" checked hidden aria-hidden="true" tabindex="-1">
+  <label><input type="checkbox" id="lWish" checked><span class="sw" style="background:var(--wish)"></span>Wünsche</label>
+  <div class="lines lcats" id="wishCats"></div>
+  <label><input type="checkbox" id="lVis" checked><span class="sw" style="background:linear-gradient(135deg,#7d8a96 0 50%,#5E9970 50%)"></span>Besuchte Orte &amp; Fotospots</label>
+  <label><input type="checkbox" id="lAllP"><span class="sw" style="background:conic-gradient(var(--c1) 0 25%,var(--c2) 25% 50%,var(--c3) 50% 75%,var(--c4) 75%)"></span>Alle Orte der Reise</label>
+  <label><input type="checkbox" id="lPoi"><span class="sw" style="background:conic-gradient(#D08A45 0 25%,#A07D5E 25% 50%,#8C78AE 50% 75%,#5E9970 75%)"></span>Cafés, Lokale &amp; Sehenswertes</label>
+  <div class="lines" id="poiCats" hidden></div>
+  <label><input type="checkbox" id="lNb"><span class="sw" style="background:repeating-linear-gradient(90deg,var(--hi) 0 4px,transparent 4px 7px)"></span>Bezirke</label>
+  <h4 style="margin-top:4px">Bezirk hervorheben</h4>
+  <select id="nbAdd" aria-label="Bezirk hervorheben"></select>
+  <p class="note dnote" id="nbErr" hidden></p>
+  <div class="hl-list" id="nbList"></div>
+</div>
+<input type="file" id="cphIn" accept="image/*,image/heic,image/heif" multiple hidden>
+<div class="banner" id="pick" hidden><span>Tippe auf die Karte, um den Ort zu setzen.</span><button type="button" id="pickCancel">Abbrechen</button></div>
+<div class="mapnote" id="mapnote" hidden></div>
+<div class="offline" id="offline" hidden>Offline: Plan und Routen gehen weiter, neue Kartenbereiche laden erst wieder mit Netz.</div>
+<div class="card" id="card" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<div class="pop" id="zPop" hidden></div>
+<div class="pop" id="catPop" hidden></div>
+<div class="attr" id="attr" onclick="this.classList.toggle('open')" title="Kartendaten">© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende · ÖPNV: MTA</div>
+
+<button type="button" class="edge" id="edgeBtn" aria-label="Planung einklappen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L5 8l5 5"/></svg></button>
+<div class="pop" id="wishPop" hidden></div>
+<div class="gate" id="gate" hidden></div>
+<div class="acctpop" id="acctPop" hidden></div>
+<div class="acctpop trippop" id="tripPop" hidden></div>
+<div class="acctpop trippop" id="srchPop" hidden></div>
+<div class="acctpop" id="jPop" hidden></div>
+<input type="file" id="impFileG" accept="application/json,.json" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+<input type="file" id="ziFile" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+<section class="sheet" id="sheet" aria-label="Planung">
+  <div class="grab" id="grab">
+    <div class="handle"></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabDay" data-tab="day">Tagesplan</button>
+      <button type="button" role="tab" id="tabWish" data-tab="wish">Wunschliste</button>
+      <button type="button" role="tab" id="tabStay" data-tab="stay">Unterkünfte</button>
+    </div>
+  </div>
+  <div class="body" id="body"></div>
+</section>
+<button type="button" id="sheetOpen" aria-label="Planung öffnen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg><span>Planung</span></button>
+
+<script>
+(function(){
+"use strict";
+/*@@ src/teile/01-grund.js @@*/
+/*@@ src/teile/02-nyc-daten.js @@*/
+/*@@ src/teile/03-kategorien-zustand.js @@*/
+/*@@ src/teile/04-konto-freunde.js @@*/
+/*@@ src/teile/05-export-offline.js @@*/
+/*@@ src/teile/06-kommentare-entdecken.js @@*/
+/*@@ src/teile/07-ziele-suche.js @@*/
+/*@@ src/teile/08-chat.js @@*/
+/*@@ src/teile/09-profil.js @@*/
+/*@@ src/teile/10-karte.js @@*/
+/*@@ src/teile/11-oepnv.js @@*/
+/*@@ src/teile/12-kartenebenen.js @@*/
+/*@@ src/teile/13-kartenpunkte.js @@*/
+/*@@ src/teile/14-wege-orte.js @@*/
+/*@@ src/teile/15-blatt-navigation.js @@*/
+/*@@ src/teile/16-tagesplan-planer-fotos.js @@*/
+/*@@ src/teile/17-wunschliste-reise.js @@*/
+/*@@ src/teile/18-aktionen.js @@*/
+/*@@ src/teile/19-start-rueckblick.js @@*/
+/*@@ ende @@*/
+})();
+</script>
+</body>
+</html>
