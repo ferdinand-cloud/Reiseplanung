@@ -177,6 +177,20 @@ await test("Start ohne Reise: Hinweis statt „Meine Reise“", async () => {
   ok(await rp(`noTripHTML().indexOf("Noch keine eigene Reise erstellt") > -1`), "Hinweistext fehlt");
 });
 
+await test("NYC-Busdaten (bus.json) nur bei Bedarf laden", async () => {
+  const busReq = () => page.evaluate(() => performance.getEntriesByType("resource").filter(e => e.name.includes("bus.json")).length);
+  // Start ohne Reise und Reise nach Lissabon: keine 1,6 MB NYC-Busdaten
+  await page.waitForTimeout(600);
+  ok(await busReq()===0 && !(await rp(`busReady || busLoading`)), "bus.json beim Start ohne NYC geladen");
+  await rp(`(function(){ var t = newTripObj({id:"t_lis", name:"Lissabon", start:"2026-11-02", end:"2026-11-06", hotels:[], orte:[{id:"o1", n:"Lissabon", la:38.72, lo:-9.14, from:"2026-11-02", to:"2026-11-06"}]}); S.trips.t_lis = t; S.cur = "t_lis"; renderAll(); return tripInNYC(); })()`);
+  await page.waitForTimeout(400);
+  ok(await busReq()===0 && !(await rp(`tripInNYC() || busReady || busLoading`)), "bus.json für Lissabon geladen");
+  // Ort in New York öffnen bzw. Route im NYC-Netz: jetzt nachladen
+  ok(await rp(`busLine({la:40.7561, lo:-73.9930})===""`), "Bus-Zeile ohne Daten nicht leer");
+  await page.waitForFunction(() => window.__rp("busReady"), null, {timeout:15000}).catch(() => {});
+  ok(await rp(`busReady`) && await busReq()===1, "bus.json für Ort in NYC nicht geladen");
+});
+
 await test("Wunsch-Pop-up → Zur Planung: Tagesauswahl vollständig im Bild", async () => {
   await seed(); await rp(`select("p6")`); await page.waitForTimeout(200);
   ok(await visible("#card"), "Orts-Pop-up nicht sichtbar");

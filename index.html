@@ -11942,6 +11942,10 @@ function lineKind(ri){ return isFerry(ri) ? "ferry" : isBus(ri) ? "bus" : "sub";
 var WAITFERRY = 900;
 function waitOf(ri){ return ri < NR0 ? WAIT : isFerry(ri) ? WAITFERRY : WAITBUS; }
 function isBusStop(si){ return si >= NS0; }
+/* Busse/Fähren (bus.json, 1,6 MB) nur laden, wenn New York gebraucht wird: Route im NYC-Netz, Ort in NYC, Reise mit NYC-Ziel (beim Start) */
+function nycNeed(){ loadBus(); }
+function tripInNYC(){ var t = T(); if(!t) return false; var os = (t.orte||[]).filter(function(o){ return o && (hasLoc(o) || o.bb); });
+  var cs = os.length > 1 ? os.map(function(o){ return destNow(o, true); }) : [destNow(null, true)]; return cs.some(function(C){ return C && inNYC(C); }); }
 function loadBus(){
   if(busReady || busLoading) return; busLoading = true;
   fetch("bus.json").then(function(r){ if(!r.ok) throw r.status; return r.json(); }).then(mergeBus).catch(function(){ busLoading = false; setTimeout(loadBus, 30000); });
@@ -11989,6 +11993,7 @@ function dayMask(k){ var d = parseD(k); if(!d) return 1; var w = d.getUTCDay(); 
 var TRCACHE = {};
 function transit(a, b, k, xq){ var X = extAlts(a, b, k, xq); return X ? X[0] : transitCore(a, b, k, null); }
 function transitCore(a, b, k, opt){
+  nycNeed(); // Routing im NYC-Netz: Busse/Fähren nachladen (Ergebnis wird nach dem Laden neu berechnet)
   var ban = opt && opt.ban || {}, xp = opt && opt.xp || 0, pf = opt && opt.pf || 0, pref = opt && opt.pref || "", force = !!(opt && opt.force);
   var mask = dayMask(k), key = [a.la,a.lo,b.la,b.lo,mask, Object.keys(ban).join("."), xp, pf, force?1:0, pref].join(",");
   if(TRCACHE[key]) return TRCACHE[key];
@@ -15990,7 +15995,8 @@ function stationLineFull(p){
   return "<p class=\"tline\"><span class=\"tic\" title=\"Nächste U-Bahn\" aria-label=\"Nächste U-Bahn\">"+TICSUB+"</span><span class=\"tlx\"><b>"+esc(x.st[0])+"</b> "+bullets(x.st[3])+" <span class=\"tdist\">· "+fmtDist(x.d)+"</span> <button type=\"button\" class=\"tdet\" data-act=\"depopen\" data-st=\""+si+"\" aria-expanded=\""+open+"\">"+(open?"Abfahrten ausblenden":"Abfahrten")+"</button>"+(sti > -1 ? " <button type=\"button\" class=\"tdet tnav\" data-act=\"navsub\" data-sub=\""+sti+"\">"+NAVGOICO+"Hinlaufen</button>" : "")+"</span></p>"+(open && sis.length ? stationDeps(sis) : "")+busLine(p);
 }
 function busLine(p){
-  if(!busReady || !hasLoc(p)) return "";
+  if(!hasLoc(p)) return "";
+  if(!busReady){ if(inNYC(p)) nycNeed(); return ""; }
   var x0 = wx(p.lo), y0 = wy(p.la), near = [];
   for(var i=NS0;i<NET.s.length;i++){ var d = Math.hypot(NET.s[i][1]-x0, NET.s[i][2]-y0); if(d < 250) near.push([i, d]); }
   if(!near.length) return "";
@@ -20634,7 +20640,6 @@ if(window.ResizeObserver) new ResizeObserver(function(){ var r = mapEl.getBoundi
 /* ---------- Start ---------- */
 var hadData = !!lsGet(KEY);
 try { var wc0 = localStorage.getItem("nyc-walk-cache"); if(wc0 && wc0.length > 300000) walkSave(); } catch(e){}
-loadBus();
 S = load();
 var addrFixed = applyAddrFix(S);
 acctInitSigs();
@@ -20644,6 +20649,7 @@ applyLayers();
 applyLines();
 applyNb();
 renderAll();
+try { if(tripInNYC()) nycNeed(); } catch(e){}
 /* Verbindungs-Pille: nur wenn sie wirklich nicht passt, rechts sanft ausblenden statt umbrechen */
 function markLegOverflow(){ Array.prototype.forEach.call(document.querySelectorAll(".tl > .tsum"), function(x){ x.classList.toggle("ovf", x.scrollWidth > x.clientWidth + 1); }); }
 var renderSheet0 = renderSheet; renderSheet = function(){ var r = renderSheet0.apply(this, arguments); markLegOverflow(); return r; };
