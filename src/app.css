@@ -4742,3 +4742,7 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 .nw-a2 .tf-ctx b{color:var(--ink)}
 .nw-a2 .tf-grp .note.tf-later{margin:0;padding:14px 16px;font-size:14.5px;line-height:1.35;color:var(--muted)}
 .nw-a2 .nw-inv{padding:10px 14px}.nw-a2 .nw-inv .mav{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;font-weight:700}
+/* Schritt 2: Reisename exakt wie in Schritt 1 (gleiche Größe, gleiche Lage) */
+.sh-card.nw-a2 .tf-ctx,.nw-a2 .tf-ctx{margin:9.5px 0 0;gap:0}
+.nw-a2 .tf-ctx b{display:block;padding:0 2px;font:700 30px/1.2 var(--f-display,var(--f-body));letter-spacing:-.02em;color:var(--ink)}
+.nw-a2 .tf-ctx span{margin:6px 2px 0;font-size:15px}

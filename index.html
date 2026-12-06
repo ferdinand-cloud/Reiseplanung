@@ -4765,6 +4765,10 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 .nw-a2 .tf-ctx b{color:var(--ink)}
 .nw-a2 .tf-grp .note.tf-later{margin:0;padding:14px 16px;font-size:14.5px;line-height:1.35;color:var(--muted)}
 .nw-a2 .nw-inv{padding:10px 14px}.nw-a2 .nw-inv .mav{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;font-weight:700}
+/* Schritt 2: Reisename exakt wie in Schritt 1 (gleiche Größe, gleiche Lage) */
+.sh-card.nw-a2 .tf-ctx,.nw-a2 .tf-ctx{margin:9.5px 0 0;gap:0}
+.nw-a2 .tf-ctx b{display:block;padding:0 2px;font:700 30px/1.2 var(--f-display,var(--f-body));letter-spacing:-.02em;color:var(--ink)}
+.nw-a2 .tf-ctx span{margin:6px 2px 0;font-size:15px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -19592,7 +19596,7 @@ function renderTrip(){
   function items(kind, title, addLbl, searchPh, icon){
     var zc = kind==="orte" && ortChainOn(d);
     if(zc){ var nU = ortUsed(d), nT = ortTotal(d); title += "<small class=\"nn-prog"+(nU < nT ? " open" : "")+"\">"+nU+"/"+nT+" Nächte geplant</small>"; }
-    var out = "<div class=\"tf-lbl\">"+title+"</div><div class=\"tf-grp\">";
+    var out = "<div class=\"tf-lbl\">"+title+"</div><div class=\"tf-grp\">", srchShown = false;
     d[kind].forEach(function(x, i){
       var k = kind+"."+i, open = d.ok===k, has = !!parseLoc(x.loc||""), nm = (x.n||"").trim();
       if(kind==="hotels" && x.tbd){
@@ -19603,6 +19607,7 @@ function renderTrip(){
       }
       if(kind==="orte" && d.mode==="new" && !has && !nm){ // Anlegen: leeres Ziel nur als Suchfeld (Name, Daten, Lage erst nach der Auswahl)
         if(d.ok!==k) return; // erst nach „+ Reiseziel hinzufügen“ (Tastatur geht erst dann auf)
+        srchShown = true;
         out += "<div class=\"tf-item nw-srch\"><div class=\"tf-body\">"+geoField(k, searchPh)+(d.orte.length > 1 ? "<div class=\"tf-acts\"><button type=\"button\" class=\"tf-link warn\" data-act=\"tdel\" data-path=\"orte\" data-i=\""+i+"\">Entfernen</button></div>" : "")+"</div></div>"; return; }
       var sub = d.opt ? "" : (x.from ? shortD(x.from)+"–"+shortD(x.to||x.from) : (kind==="orte" ? (d.orte.length > 1 ? "Nächte nach dem Zeitraum" : "ganze Reise") : "")) ;
       if(zc){ // Nächte je Ziel: Griff links, Zusammenfassung, −/+ rechts
@@ -19621,7 +19626,7 @@ function renderTrip(){
       }
       out += "</div>";
     });
-    var srchOpen = kind==="orte" && d.mode==="new" && d.orte.some(function(o, i){ return d.ok==="orte."+i && !(o.n||"").trim() && !parseLoc(o.loc||""); });
+    var srchOpen = srchShown; /* Knopf nur weglassen, wenn das Suchfeld wirklich dasteht – nie eine leere Gruppe */
     if(kind==="orte" && d.mode==="new" && !d.orte.some(function(o){ return (o.n||"").trim() || parseLoc(o.loc||""); })) addLbl = "Reiseziel hinzufügen";
     if(!srchOpen) out += "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tadd\" data-path=\""+kind+"\">+ "+addLbl+"</button>";
     out += "</div>";

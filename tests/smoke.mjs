@@ -4697,6 +4697,27 @@ await test("Ziele: „Reise planen“ öffnet Formular ohne Datumswähler", asyn
   ok(await rp(`!document.activeElement || document.activeElement.type!=="date"`), "Datumsfeld hat sofort den Fokus (iOS öffnet den Datumswähler)");
 });
 
+await test("Neue Reise Schritt 2: Reisename gleich groß und an gleicher Stelle wie in Schritt 1; Reiseziele nie leere Gruppe (Knopf oder Suchfeld)", async () => {
+  await noTripUser();
+  await rp(`closeMenus(); tdraft = {mode:"new", name:"", start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:[{n:"", loc:"", from:"", to:""}], err:"", step:1}; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(300);
+  await page.locator("#tForm .nw-name input").fill("Spanien");
+  const ks = await page.locator("#tForm [data-act=nwday]").evaluateAll(b=>b.map(x=>x.getAttribute("data-k")));
+  await click(`#tForm [data-act=nwday][data-k="${ks[18]}"]`); await click(`#tForm [data-act=nwday][data-k="${ks[25]}"]`);
+  const pos = (sel) => page.locator(sel).evaluate(e=>{ const r=e.getBoundingClientRect(), cs=getComputedStyle(e); return [r.x+parseFloat(cs.paddingLeft), r.y+parseFloat(cs.paddingTop), cs.fontSize, cs.fontWeight]; });
+  const m1 = await pos("#tForm .nw-name input");
+  await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(300);
+  const m2 = await pos("#tForm .tf-ctx b");
+  ok(Math.abs(m1[0]-m2[0]) <= 1 && Math.abs(m1[1]-m2[1]) <= 1 && m1[2]===m2[2] && m1[3]===m2[3], "Reisename springt zwischen Schritt 1 und 2: "+JSON.stringify([m1, m2]));
+  const grp = () => rp(`(function(){ var l = [].slice.call(document.querySelectorAll("#tForm .tf-lbl")).filter(function(x){ return /Reiseziele/.test(x.textContent); })[0]; var g = l && l.nextElementSibling; return g && g.classList.contains("tf-grp") ? g.getBoundingClientRect().height : -1; })()`);
+  ok(await grp() > 30, "Reiseziele ohne Knopf/Suchfeld (leere Gruppe)");
+  // Zustand mit offenem Ziel, aber Feld nicht gezeigt (z. B. alter Entwurf): Knopf muss trotzdem dastehen
+  await rp(`tdraft.ok = "orte.5"; renderSheet(); true`); await page.waitForTimeout(100);
+  ok(await grp() > 30 && await page.locator("#tForm [data-act=tadd][data-path=orte]").count()===1, "Leere Gruppe bei unpassendem offenem Eintrag");
+  await click("#tForm [data-act=tadd][data-path=orte]"); await page.waitForTimeout(150);
+  ok(await grp() > 30 && await page.locator("#tForm [data-geo]").count()===1, "Suchfeld nach Tippen fehlt");
+  await page.locator("#tForm [data-geo]").evaluate(e=>e.blur()); await page.waitForTimeout(300);
+  ok(await grp() > 30, "Gruppe nach Verlassen des Suchfelds leer");
+});
 await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Orte des Ziels übernehmen", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); Z(z).places.zA = {id:"zA", n:"Pastéis de Belém", c:"cafe", la:38.6975, lo:-9.2033}; Z(z).places.zB = {id:"zB", n:"LX Factory", c:"sight", la:38.7036, lo:-9.1787}; save(); true`);
