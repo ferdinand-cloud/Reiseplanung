@@ -4974,8 +4974,11 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await rp(`geoRes["plz.1"] = [{n:"Philadelphia", sub:"USA", la:39.95, lo:-75.16}]; document.getElementById("geo-plz-1").innerHTML = '<button type="button" data-act="geopick" data-path="plz.1" data-i="0"><b>Philadelphia</b></button>'; true`);
   await click("#plView [data-act=geopick]"); await page.waitForTimeout(200);
   ok(await visible("#cfPop .cf-card") && (await page.locator("#cfPop").innerText()).includes("Manhattan"), "Keine Rückfrage, woher die Nacht kommt");
-  await click("#cfPop [data-ci='1']"); await page.waitForTimeout(250);
-  if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); }
+  await click("#cfPop [data-ci='1']");
+  // gezielt warten: entweder die Rückfrage „Ziele verschoben“ oder das eingefügte Ziel (unter Last in der Action dauerte es länger als 250 ms)
+  await page.waitForFunction(() => { const c = document.querySelector("#cfPop .cf-ok"); return (c && !document.getElementById("cfPop").hidden) || window.__rp("T().orte.length")===3; }, null, {timeout:5000}).catch(() => {});
+  if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); }
+  await page.waitForFunction(() => window.__rp("T().orte.length")===3, null, {timeout:5000}).catch(() => {});
   ok(await rp(`T().orte.map(function(o){ return o.n; }).join()`)==="Manhattan,Philadelphia,Boston" && await rp(`nCount(T().orte[1].from, T().orte[1].to)`)===1 && await rp(`T().orte[2].to===T().end`), "Ziel nicht an der Stelle mit 1 Nacht eingefügt");
   ok(await page.locator("#plView .pl-zb").count()===3 && !(await visible("#plView .pl-addin")), "Planer zeigt das neue Ziel nicht");
   // Abbrechen: Suchfeld wird wieder zum Knopf
