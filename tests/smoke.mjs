@@ -7186,6 +7186,26 @@ await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegense
   ok(await rp(`__sets.some(function(d){ return d.typ && d.typ.u_me===0; })`), "Senden setzt Tipp-Signal nicht zurück");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Chat: Online-Status im Kopf („online“ / „zuletzt online …“), gegenseitig abschaltbar", async () => {
+  await seed();
+  await rp(`PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-120000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chView .ch-conv .ch-head")`), null, {timeout:4000});
+  ok(await rp(`PRS.u==="u1"`), "Status der anderen Person wird nicht beobachtet");
+  await rp(`PRS.d = {t:Date.now(), v:true}; presShow(); true`);
+  ok(await rp(`var e = document.querySelector("#chView .ch-head .ch-ost"); !!e && e.textContent==="online"`), "„online“ fehlt");
+  await shot("chat-online");
+  // Kopf neu gebaut: Status bleibt
+  await rp(`renderCh(true); true`);
+  ok(await rp(`var e = document.querySelector("#chView .ch-head .ch-ost"); !!e && e.textContent==="online"`), "Status verschwindet beim Neuzeichnen des Kopfs");
+  await rp(`var d = new Date(); d.setHours(Math.max(0, d.getHours()-1), 5, 0, 0); PRS.d = {t:d.getTime(), v:false}; presShow(); true`);
+  ok(await rp(`/^zuletzt online heute um \\d\\d:\\d\\d$/.test(document.querySelector("#chView .ch-head .ch-ost").textContent)`), "„zuletzt online heute um …“ falsch: "+await rp(`(document.querySelector("#chView .ch-head .ch-ost")||{}).textContent`));
+  await rp(`var d = new Date(); d.setDate(d.getDate()-1); PRS.d = {t:d.getTime(), v:true}; presShow(); true`);
+  ok(await rp(`document.querySelector("#chView .ch-head .ch-ost").textContent.indexOf("zuletzt online gestern um")===0`), "Veraltetes v:true gilt als online");
+  // selbst aus → keine Beobachtung, kein Status (gegenseitig)
+  await rp(`PROF = Object.assign({}, PROF, {pv:{on:false}}); presWatch(true); true`);
+  ok(await rp(`!PRS.un && !PRS.d && !document.querySelector("#chView .ch-head .ch-ost")`), "Eigene Abschaltung wirkt nicht gegenseitig: "+await rp(`JSON.stringify([!!PRS.un, PRS.d, PRS.u, onOn(), !!document.querySelector("#chView .ch-head .ch-ost")])`));
+  await rp(`PROF = Object.assign({}, PROF, {pv:{}}); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Ortsnamen und Karten-Links im Text werden als Ort-Karte vorgeschlagen, empfangene Links zeigen eine Karte", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Schau mal https://www.google.com/maps/place/Russ+%26+Daughters/@40.7224,-73.9882,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d40.72246!4d-73.98823", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
@@ -8224,6 +8244,10 @@ await test("Einstellungen › Privatsphäre: Nachrichten/Einladungen Freunde ode
   ok(await rp(`canMsg("u_x", {pv:{msg:"a"}}) && !canMsg("u_y", {pv:{msg:"f"}})`), "canMsg falsch");
   await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#acctPop [data-act=hideset]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
   ok(await rp(`PROF.hide===true && document.querySelector('#acctPop [data-act=hideset]').getAttribute("aria-checked")==="false" && !srchOk("u_z", {hide:true}) && srchOk("u_z", {})`), "Auffindbar aus klappt nicht");
+  // Chats: Lesebestätigungen und Online-Status (Standard an, aus speichert pv.rd/pv.on = false, msg bleibt)
+  ok(await rp(`$("rdSet").getAttribute("aria-checked")==="true" && $("onSet").getAttribute("aria-checked")==="true"`), "Lesebestätigungen/Online-Status nicht standardmäßig an");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { $("rdSet").click(); $("onSet").click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`PROF.pv.rd===false && PROF.pv.on===false && PROF.pv.msg==="a" && $("rdSet").getAttribute("aria-checked")==="false" && $("onSet").getAttribute("aria-checked")==="false" && window.__w.some(function(x){ return x[1]==="profiles/u_me" && x[2].pv && x[2].pv.on===false && x[2].pv.rd===false; })`), "Schalter Chats speichern nicht: "+await rp(`JSON.stringify(PROF.pv)`));
   // Blockieren über das Profil-Menü-Logik
   await rp(`var d0 = fbDb; fbDb = window.__db; try { blkSet("u_bad", "Böse", true); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
   ok(await visible("#cfPop .cf-ok.del"), "Keine Rückfrage vor dem Blockieren");

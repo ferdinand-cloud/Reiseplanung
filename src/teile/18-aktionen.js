@@ -437,6 +437,7 @@ document.addEventListener("click", function(e){
     case "pvset": pvSet(t.getAttribute("data-k"), t.getAttribute("data-v")); break;
     case "hideset": hideSet(!hideOn()); break;
     case "rdset": rdSet(!rdOn()); break;
+    case "onset": onSet(!onOn()); break;
     case "blkoff": blkSet(t.getAttribute("data-id"), "", false, function(){ refreshSettings(); }); break;
     case "avmenu": avMenu(); break;
     case "editprof": closeMenus(); accView = "s-konto"; openSettings(); break;   // Zurück führt aufs Profil, woher man kam (nicht zur Konto-Hauptseite)
