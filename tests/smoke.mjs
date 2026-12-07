@@ -6298,6 +6298,10 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   // Treffer wählen → beim nächsten Öffnen unter „Zuletzt gesucht“, Antippen springt wieder hin
   await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(600);
   ok(await page.locator("#srchRes [data-act=srchgo]").count() > 0, "Kein Treffer für „katz“");
+  // beim Tippen: Arten-Reihe weg, erster Treffer liegt über der Tastatur (Platz für Treffer)
+  ok(!(await visible("#srCats")), "Arten-Reihe nimmt beim Tippen den Platz der Treffer");
+  const t1 = await page.locator("#srchRes [data-act=srchgo]").first().boundingBox();
+  ok(t1 && t1.y + t1.height <= VH - 60, "Erster Treffer nicht deutlich über der Tastatur "+JSON.stringify({t1, VH}));
   await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(300);
   // Treffer können durch nachkommende Web-Ergebnisse neu gezeichnet werden: direkt im Seitenkontext antippen statt auf ein festes Element zu warten
   await page.waitForFunction(() => !!document.querySelector("#srchRes [data-act=srchgo]"), null, {timeout:8000});
