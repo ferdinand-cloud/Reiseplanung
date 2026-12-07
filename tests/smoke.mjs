@@ -7649,6 +7649,35 @@ await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, S
   await rp(`pfoClose(true); chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
+await test("Chat-Info: Herunterziehen über den Anfang hinaus – Zurück-Knopf bleibt auf seiner Höhe (Ferdinand 07.12.)", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await page.tap("#chView .ch-head [data-act=chinfo]");
+  await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  // iOS meldet beim Gummiband-Ziehen negatives scrollTop – nachgestellt am scrollenden Behälter
+  const R = JSON.parse(await rp(`var x = document.querySelector("#chInfo .chi-x"), t = x.closest(".chi-top"), c = t.parentElement;
+    while(c && !(c.scrollHeight > c.clientHeight + 1 || /auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentElement;
+    Object.defineProperty(c, "scrollTop", {configurable:true, get:function(){ return -60; }}); c.dispatchEvent(new Event("scroll"));
+    var a = t.style.transform; delete c.scrollTop; Object.defineProperty(c, "scrollTop", {configurable:true, get:function(){ return 0; }}); c.dispatchEvent(new Event("scroll")); delete c.scrollTop;
+    JSON.stringify({a:a, b:t.style.transform})`));
+  ok(R.a==="translate3d(0px, -60px, 0px)" || R.a==="translate3d(0,-60px,0)", "Kopf mit Zurück-Knopf wird beim Herunterziehen nicht gegengerechnet: "+JSON.stringify(R));
+  ok(R.b==="", "Kopf bleibt nach dem Zurückfedern verschoben: "+JSON.stringify(R));
+  await rp(`chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+  // dasselbe auf Profilseite und Reiseseite
+  const pull = (sel) => rp(`var x = document.querySelector("${sel} .chi-x"); if(!x) "fehlt"; else { var t = x.closest(".chi-top"), c = t.parentElement;
+    while(c && !(c.scrollHeight > c.clientHeight + 1 || /auto|scroll/.test(getComputedStyle(c).overflowY))) c = c.parentElement;
+    Object.defineProperty(c, "scrollTop", {configurable:true, get:function(){ return -40; }}); c.dispatchEvent(new Event("scroll")); delete c.scrollTop;
+    var a = t.style.transform; c.dispatchEvent(new Event("scroll")); a + "|" + t.style.transform; }`);
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_z = {name:"zieh"}; fbDb = null; pfoOpen("u_z"); true`); await page.waitForTimeout(800);
+  let P = await pull("#pfoView"); ok(/-40px/.test(P.split("|")[0]) && P.split("|")[1]==="", "Profilseite: Zurück-Knopf nicht fest: "+P);
+  await rp(`pfoClose(true); openProfile(); rspOpen("t_test"); true`); await page.waitForTimeout(700);
+  P = await pull("#rspView"); ok(/-40px/.test(P.split("|")[0]) && P.split("|")[1]==="", "Reiseseite: Zurück-Knopf nicht fest: "+P);
+  await rp(`typeof rspClose==="function" && rspClose(true); closeProfile && closeProfile(); true`).catch(()=>{});
+  await rp(KB_PROFIL); await page.waitForTimeout(900);
+  P = await pull("#acctPop"); ok(/-40px/.test(P.split("|")[0]) && P.split("|")[1]==="", "Konto: Zurück-Knopf nicht fest: "+P);
+});
+
 await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"}; fbDb = null; pfoOpen("u_bild"); true`); await page.waitForTimeout(800);

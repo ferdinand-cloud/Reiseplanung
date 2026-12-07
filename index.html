@@ -12783,6 +12783,17 @@ function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i; CHS.list = false;
 function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var r = $("chsRes"), bar = $("chsBar"); if(r) r.remove(); if(bar) bar.remove();
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
   if(silent) return; var hd = document.querySelector("#chView .ch-head"); if(hd){ hd.classList.remove("srch"); hd.innerHTML = chHeadIn(chOpen ? chPartner(chOpen) : ""); } }
+/* Herunterziehen am oberen Rand (iOS federt die Seite nach): die ganze Seite darf mitgehen, die Kopfzeile mit Zurück-Knopf bleibt
+   aber an ihrem Platz (Ferdinand 07.12.2026). Klebende Köpfe ganz oben im Inhalt werden um die negative Scrollhöhe gegengeschoben.
+   Gilt für alle Seiten mit solchen Köpfen (Chat-Info, Profilseiten, Unterseiten, Bereiche mit .sh-head/.rc-bar …). */
+var OVSTK = ".chi-top,.chi-stick,.rc-bar,.fr-head,.frp-h,.ls-head,.sh-head,.pl-head,.zhead";
+document.addEventListener("scroll", function(e){ var c = e.target; if(!c || c.nodeType!==1) return; var st = c.scrollTop;
+  if(st >= 0){ if(c.__ovs){ c.__ovs.forEach(function(x){ x.style.transform = x.__ovt || ""; }); c.__ovs = null; } return; }
+  if(!c.__ovs){ var cr = c.getBoundingClientRect();
+    c.__ovs = [].filter.call(c.querySelectorAll(OVSTK), function(x){ if(x.parentElement && x.parentElement.closest(".chi-stick") && x.classList.contains("chi-top")) return false;
+      var cs = getComputedStyle(x); if(cs.position!=="sticky" && !(cs.position==="absolute" && x.classList.contains("chi-top"))) return false;   /* Reise-/Zielseite: Kopf liegt absolut im Titelbild */ var y = x.getBoundingClientRect().top - cr.top + st; return y < 6; });
+    c.__ovs.forEach(function(x){ x.__ovt = x.style.transform || ""; }); }
+  c.__ovs.forEach(function(x){ x.style.transform = "translate3d(0,"+st+"px,0)"; }); }, true);
 /*@@ src/teile/08c-chat-hinweis.js @@*/
 /* ---------- Hinweis bei neuer Chat-Nachricht: Glas-Banner oben (Entwurf A, Ferdinand 07.12.2026) ----------
    Profilbild links, Name oben daneben, darunter bis zu zwei Zeilen Text. Gruppe: Gruppenbild mit kleinem Absenderbild, Text „@Ludwig: …“.
