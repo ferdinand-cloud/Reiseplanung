@@ -6427,6 +6427,8 @@ const pfStatsSide = async (n) => {
   await page.$eval('#profView .pfo-tb[data-v="ph"]', e => e.scrollIntoView({block:"center"})); await tapS('#profView .pfo-tb[data-v="ph"]'); await page.waitForTimeout(150);
   ok(await rp(`document.querySelectorAll("#profView .pfo-g").length===1`), "Reiter Fotos zeigt die eigenen Fotos nicht");
   await shot("profil-eigen-fotos-"+n);
+  await rp(`var f = fbDb; fbDb = null; PFME = null; profTab = "tips"; renderProfile(); window.__pfm = document.querySelector("#profView .pf").textContent; fbDb = f; true`);
+  ok(await rp(`!/Lädt/.test(window.__pfm)`), "Tipps ohne Verbindung bleiben bei „Lädt …“ stehen");
   await rp(`profTab = "mine"; renderProfile(); true`); await page.waitForTimeout(100);
   await tapS('#profView .pf-stats [data-v="fol"]'); await page.waitForTimeout(250);
   ok(await visible("#acctPop"), "Freunde-Zähler öffnet nichts");
