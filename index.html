@@ -6631,6 +6631,16 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 /* Online-Punkt in der Chat-Übersicht (v735): grün unten rechts am Profilbild */
 .ch-avw{position:relative;flex:0 0 auto;display:block}
 .ch-ondot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#34c759;box-shadow:0 0 0 2.5px var(--sheet)}
+/* Profilbild im Chatkopf etwa 22 % größer (Ferdinand 07.12.2026; Übersicht bleibt) */
+.ch-head .ch-gh .ch-av.sm{width:39px;height:39px;flex:0 0 39px;font-size:17px}
+.ch-head .ch-gh .ch-av.sm.ch-gav>*{font-size:14.5px}
+.ch-send svg.ch-plane{transform:translate(-1px,1px)}
+/* Seite unter dem Chat: kein filter (sonst keine Glas-Unschärfe im Kopf), Abdunkeln über .ch-udim (chUDim) */
+.ch-under,.ch-under.ch-slund{filter:none!important;animation:none}
+.ch-under>.ch-udim{position:fixed;inset:0;z-index:5;background:#000;opacity:calc(var(--d,1) * .14);pointer-events:none}
+.ch-under.ch-slund>.ch-udim{animation:chUDim var(--slide,.5s) ease both}
+@keyframes chUDim{from{opacity:0}to{opacity:.14}}
+.ch-under.ch-unmap>.ch-udim{display:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -10956,7 +10966,7 @@ function chOpenConv(cid){
   // „Neue Nachrichten“: Trennlinie über der ersten ungelesenen fremden Nachricht, beim Öffnen dorthin springen
   var c0 = CH.byId[cid], me0 = acct.user && acct.user.uid; chNewMk = c0 && chUnread(c0) ? {cid:cid, at:chMyRead(c0), jump:true} : null;
   var fromList = !!(cv && chPage && !chOpen && !chNewOn && !cv.classList.contains("conv") && !reduceMotion && !chWide()), under = null;
-  if(fromList){ under = document.createElement("div"); under.className = "ch-under ch-slund"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); under.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); }
+  if(fromList){ under = document.createElement("div"); under.className = "ch-under ch-slund"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); under.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); chUDim(under); }
   chNewOn = false; chNewQ = ""; chOpen = cid; chMsgs = (CHMC[cid] || []).slice(); chMsgErr = false; chPickOn = false; chRe = null; rdOthersWatch(cid); renderCh(true); chDrLoad(cid); presWatch();
   // Chat schiebt sich von rechts herein, die Übersicht bleibt darunter stehen (Ferdinand 07.12.2026)
   // aus dem Profil: der Chat schiebt sich über das Profil herein
@@ -11349,7 +11359,8 @@ function renderCh0(full){
   var cvg = el.querySelector(".ch-conv"); if(cvg) cvg.classList.toggle("gone", chGone(u));
   var pk = $("chPick"); if(pk){ pk.hidden = !chPickOn; if(chPickOn) $("chPickRes").innerHTML = chPickHTML(); }
 }
-var CHSENDIC = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 19V5M5.5 11.5 12 5l6.5 6.5\"/></svg>";
+// Senden = Papierflieger (Ferdinand 07.12.2026, wie Schnellantwort und Story-Antwort), leicht nach links unten gerückt, damit er im Kreis mittig wirkt
+var CHSENDIC = "<svg class=\"ch-plane\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 3.2 10.4 13.8\"/><path d=\"M21 3.2 14.3 20.8l-3.9-7L3.3 9.9z\"/></svg>";
 var CHBACK = "<button type=\"button\" class=\"ch-back\" data-act=\"chback\" aria-label=\"Zurück zu den Chats\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.5 4.5 7 10l5.5 5.5\"/></svg></button>";
 function chPartner(cid){ var me = acct.user && acct.user.uid, c = CH.byId[cid]; if(chIsGrp(cid)) return ""; return c ? chOther(c) : String(cid).split("_").filter(function(x){ return x!==me; })[0]; }
 // Kopf: im neuen Chat das Empfängerfeld („An:“), sonst Bild und Name
@@ -12201,7 +12212,11 @@ document.addEventListener("keydown", function(e){
 var CHBK = null;
 function chBkOn(){ return !!(CHBK && chOpen && CHBK.to===chOpen && !chNewOn); }
 // Was beim Wischen/Hereinschieben unter dem Chat liegt: das Profil, aus dem man kam, sonst die Übersicht
-function chUnder(){ var u = document.createElement("div"); u.setAttribute("aria-hidden", "true");
+/* Abdunkeln der Seite unter dem Chat als eigene Schicht statt filter: ein filter am Behälter schaltet die Glas-Unschärfe
+   (backdrop-filter) von Kopf „Chats“ + Suche ab – dann schienen beim Öffnen/Zurückwischen die Chats durch den Kopf (Ferdinand 07.12.2026) */
+function chUDim(u){ var d = document.createElement("div"); d.className = "ch-udim"; u.appendChild(d); return u; }
+function chUnder(){ return chUDim(chUnder0()); }
+function chUnder0(){ var u = document.createElement("div"); u.setAttribute("aria-hidden", "true");
   if(chBkOn() && CHBK.pg){ u.className = "ch-under ch-unpf"+(CHBK.html ? "" : " ch-unmap"); if(CHBK.html){ var pp = document.createElement("div"); pp.className = CHBK.cls; pp.innerHTML = CHBK.html;
       pp.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); u.appendChild(pp); u.__pg = pp; }
     chTopCopy(u); return u; }

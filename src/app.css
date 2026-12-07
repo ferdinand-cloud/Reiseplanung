@@ -6608,3 +6608,13 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 /* Online-Punkt in der Chat-Übersicht (v735): grün unten rechts am Profilbild */
 .ch-avw{position:relative;flex:0 0 auto;display:block}
 .ch-ondot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#34c759;box-shadow:0 0 0 2.5px var(--sheet)}
+/* Profilbild im Chatkopf etwa 22 % größer (Ferdinand 07.12.2026; Übersicht bleibt) */
+.ch-head .ch-gh .ch-av.sm{width:39px;height:39px;flex:0 0 39px;font-size:17px}
+.ch-head .ch-gh .ch-av.sm.ch-gav>*{font-size:14.5px}
+.ch-send svg.ch-plane{transform:translate(-1px,1px)}
+/* Seite unter dem Chat: kein filter (sonst keine Glas-Unschärfe im Kopf), Abdunkeln über .ch-udim (chUDim) */
+.ch-under,.ch-under.ch-slund{filter:none!important;animation:none}
+.ch-under>.ch-udim{position:fixed;inset:0;z-index:5;background:#000;opacity:calc(var(--d,1) * .14);pointer-events:none}
+.ch-under.ch-slund>.ch-udim{animation:chUDim var(--slide,.5s) ease both}
+@keyframes chUDim{from{opacity:0}to{opacity:.14}}
+.ch-under.ch-unmap>.ch-udim{display:none}

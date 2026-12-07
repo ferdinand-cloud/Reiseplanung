@@ -509,6 +509,11 @@ await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", asyn
   const hd = await page.evaluate(() => { const h = document.querySelector("#chView .ch-head"); return {t:h.querySelector("b").textContent, y:h.getBoundingClientRect().top}; });
   ok(hd.t === "anna", "Name im Kopf: "+hd.t);
   ok(hd.y < 40, "Chatkopf nicht oben: "+hd.y);
+  // Profilbild im Chatkopf ~22 % größer als in der Übersicht-Größe „sm“ (32 → 39 px, Ferdinand 07.12.2026)
+  const avW = await page.evaluate(() => Math.round(document.querySelector("#chView .ch-head .ch-av").getBoundingClientRect().width));
+  ok(avW >= 38 && avW <= 41, "Profilbild im Chatkopf nicht größer: "+avW);
+  // Senden = Papierflieger, kein Pfeil nach oben (Ferdinand 07.12.2026)
+  ok(await page.evaluate(() => { const p = document.querySelector("#chView .ch-send svg path"); return !!p && p.getAttribute("d").indexOf("M21 3.2")===0; }), "Senden-Knopf zeigt keinen Papierflieger");
   await rp(`closeChPage(); true`); await page.waitForTimeout(200);
   ok(await topVis(), "Leiste kommt nach Schließen nicht zurück");
   // auch in der Übersicht nur der Benutzername, ohne „@“ (Ferdinand 07.12.2026)
@@ -550,6 +555,7 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   const uRow = await page.evaluate(() => { const r = document.querySelector('#chView .ch-under [data-v="u_me_u5"]').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
   // obere Leiste liegt schon beim Wischen fest an ihrem Platz in der Übersicht darunter (taucht nicht erst danach auf)
   const uTop = await page.evaluate(() => { const t = document.querySelector("#chView .ch-under > .ch-utop"); if(!t) return null; const b = (t.querySelector(".tabbar") || t).getBoundingClientRect(); return {vis:getComputedStyle(t).visibility, l:Math.round(b.left), t:Math.round(b.top), h:Math.round(b.height)}; });
+  const uF = await page.evaluate(() => { const u = document.querySelector("#chView .ch-under"); return {f:getComputedStyle(u).filter, dim:!!u.querySelector(".ch-udim")}; });
   ok(mid.x > 100 && mid.under, "Chat folgt dem Finger nicht oder keine Übersicht darunter: "+JSON.stringify(mid));
   await shot("chat-zurueckwischen");
   for(const x of [260, 320]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
@@ -559,6 +565,8 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   ok(await rp(`chPage && !chOpen && !!document.querySelector("#chView .ch-list")`), "Wischen führt nicht zur Übersicht");
   const fRow = await page.evaluate(() => { const r = document.querySelector('#chView [data-v="u_me_u5"]').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
   const fTop = await page.evaluate(() => { const t = document.querySelector("body > .top"), b = (t.querySelector(".tabbar") || t).getBoundingClientRect(); return {vis:getComputedStyle(t).visibility, l:Math.round(b.left), t:Math.round(b.top), h:Math.round(b.height)}; });
+  // darunter kein filter (der schaltet die Glas-Unschärfe im Kopf „Chats“/Suche ab, dann scheinen Chats durch), Abdunkeln als eigene Schicht
+  ok(uF.f==="none" && uF.dim, "Übersicht unter dem Chat mit filter (Kopf ohne Glas, Chats scheinen durch): "+JSON.stringify(uF));
   ok(uTop && uTop.vis==="visible" && fTop.vis==="visible" && uTop.h > 0 && Math.abs(uTop.t - fTop.t) <= 1 && Math.abs(uTop.l - fTop.l) <= 1, "Obere Leiste nicht schon beim Wischen fest an ihrem Platz: "+JSON.stringify([uTop, fTop]));
   ok(Math.abs(uRow[0] - fRow[0]) <= 1 && Math.abs(uRow[1] - fRow[1]) <= 1, "Übersicht unter dem Chat steht nicht fest (springt nach dem Wischen): "+uRow+" → "+fRow);
   ok(Math.abs(st.sc - sc0) <= 2, "Scrollposition der Übersicht nicht erhalten: "+sc0+" → "+st.sc);
@@ -748,6 +756,8 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   const tMove = async (x, y) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y}]}); await page.waitForTimeout(16); };
   const tEnd = () => cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
   const box0 = (id) => page.evaluate(id => { const b = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub').getBoundingClientRect(); return {l:b.left, r:b.right, y:(b.top + b.bottom) / 2}; }, id);
+  // erst messen, wenn der Chat fertig hereingeschoben ist und der Verlauf still steht (Neuzeichnen/Scrollen nach dem Öffnen)
+  await page.waitForFunction(() => !document.querySelector("#chView .ch-slin, #chView .ch-under"), null, {timeout:3000}).catch(() => {});
   // erst messen, wenn der Verlauf still steht (Neuzeichnen/Scrollen nach dem Öffnen)
   const box = async (id) => { let a = "", b = null; for(let k = 0; k < 25; k++){ b = await box0(id); const v = JSON.stringify(b); if(v===a) break; a = v; await page.waitForTimeout(60); } return b; };
   // fremde Nachricht nach rechts ziehen: folgt dem Finger, Antwort-Symbol erscheint, federt zurück, Zitatleiste über der Eingabe
