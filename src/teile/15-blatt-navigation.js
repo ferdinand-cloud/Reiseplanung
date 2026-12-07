@@ -955,13 +955,7 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
   tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
   m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
   var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
-// Bereich von unten (Entwurf C1): am Griff/Kopf nach unten ziehen schließt
-(function(){ var y0 = null, m = null;
-  document.addEventListener("pointerdown", function(e){ var g = e.target.closest && e.target.closest("#tripMenu .tm-grip"); if(!g || !k2()) return; m = $("tripMenu"); y0 = e.clientY; m.style.transition = "none"; }, true);
-  document.addEventListener("pointermove", function(e){ if(y0===null) return; var dy = Math.max(0, e.clientY - y0); m.style.transform = "translateY("+dy+"px)"; }, true);
-  function end(e){ if(y0===null) return; var dy = e.clientY - y0; y0 = null; m.style.transition = ""; m.style.transform = ""; if(dy > 70) closeMenus(); }
-  document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
-})();
+// Bereich von unten (Entwurf C1): Wegwischen nach unten übernimmt die gemeinsame Funktion WEG (15c-wegwischen.js)
 var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 6l4 4 4-4\"/></svg>";
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);

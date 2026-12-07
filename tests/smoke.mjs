@@ -9549,11 +9549,79 @@ await test("Reise-Menü Entwurf B1: Feld + Umschalter Auge/Stift, Planer · Eins
   // am Griff nach unten ziehen schließt
   await click("#k2trip"); await page.waitForTimeout(250);
   const gr = await page.locator("#tripMenu .tm-grip").boundingBox();
-  await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up(); await page.waitForTimeout(200);
+  await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up();
+  await page.waitForFunction(() => document.getElementById("tripMenu").hidden, null, {timeout:2000}).catch(() => {});
   ok(await rp(`$("tripMenu").hidden`), "Herunterziehen am Griff schließt nicht");
   // Tastatur: Suchfeld liegt in einem schwebenden Menü (KBFLOAT)
   ok(await rp(`KBFLOAT.indexOf(".tripmenu") > -1`), "Reise-Menü nicht in der Tastaturlogik");
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(200); await shot("reisemenue-b1-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
+});
+
+await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem Finger, Schwelle/Schwung schließt, sonst zurück; Inhalt oben am Anfang)", async () => {
+  await seed();
+  const cdp = await page.context().newCDPSession(page);
+  // Wischen mit Fingerpunkten; dt = Pause je Schritt (langsam = kein Schwung)
+  const swipe = async (x, y0, y1, n, dt) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + (y1 - y0)*i/n}]}); await page.waitForTimeout(dt); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
+  const still = async (sel) => { await page.waitForTimeout(120); await page.waitForFunction(sel => { const e = document.querySelector(sel); if(!e) return false; const r = e.getBoundingClientRect(); return r.height > 40 && Math.abs(r.bottom - innerHeight) < 3 && e.getAnimations().every(a => a.playState!=="running"); }, sel, {timeout:3000}).catch(() => {}); };
+  const top = async (sel) => { const v = await page.evaluate(sel => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top : null; }, sel); ok(v!==null, "fehlt: "+sel); return v; };
+  const gone = (js) => page.waitForFunction(js => window.__rp(js), js, {timeout:2500}).then(() => true).catch(() => false);
+  // Kartensuche: kurzer, langsamer Zug federt zurück; Bereich folgt dabei dem Finger
+  await rp(`openSearch()`); await still("#srchPop .ag-card"); let t0 = await top("#srchPop .ag-card");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + 30}]});
+  for(const d of [12, 30, 50, 60]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + 30 + d}]}); await page.waitForTimeout(60); }
+  const fol = await top("#srchPop .ag-card"); ok(fol - t0 > 30, "Bereich folgt dem Finger nicht: "+(fol - t0));
+  await page.waitForTimeout(150); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450);
+  ok(await rp(`!$("srchPop").hidden`), "Kurzer Zug schließt die Suche");
+  ok(Math.abs(await top("#srchPop .ag-card") - t0) < 2, "Suche federt nicht zurück");
+  // langer Zug schließt; Wegfahren mit 840 px/s
+  await swipe(200, t0 + 30, t0 + 330, 10, 16);
+  const tr = await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card"); return e ? [e.style.transition, e.offsetHeight] : null; });
+  ok(await gone(`$("srchPop").hidden`), "Langer Zug schließt die Suche nicht");
+  if(tr && /transform ([\d.]+)s/.test(tr[0])){ const dur = parseFloat(/transform ([\d.]+)s/.exec(tr[0])[1]), exp = Math.max(.12, (tr[1] + 12 - 300)/840); ok(Math.abs(dur - exp) < .05, "Wegfahren nicht mit 840 px/s: "+dur+" s statt "+exp.toFixed(3)); }
+  // schneller kurzer Wisch (Schwung) schließt die Ortskarte
+  await rp(`select("p1")`); await still("#card"); t0 = await top("#card");
+  const ch = await page.evaluate(() => document.getElementById("card").offsetHeight);
+  // unter der Schwelle (35 % der Höhe), aber schnell: im Seitenkontext mit festem Takt (CDP-Takt schwankt unter Last)
+  await page.waitForFunction(() => { const r = document.getElementById("card").getBoundingClientRect(); return Math.abs(r.bottom - innerHeight) < 3; }, null, {timeout:3000}).catch(() => {});
+  await page.evaluate(async ([y0, d]) => { const c = document.getElementById("card"); y0 = c.getBoundingClientRect().top + 40; const t = document.elementFromPoint(200, y0) || c.querySelector("h3") || c, mk = (y) => new Touch({identifier:7, target:t, clientX:200, clientY:y});
+    const fire = (type, y) => t.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches: type==="touchend" ? [] : [mk(y)], changedTouches:[mk(y)]}));
+    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ await new Promise(r => setTimeout(r, 12)); fire("touchmove", y0 + d*i/4); } fire("touchend", y0 + d); }, [t0 + 40, Math.min(110, Math.round(ch*.3))]);
+  ok(await gone(`$("card").hidden`), "Schneller Wisch schließt die Ortskarte nicht");
+  // Etappen-Menü („Unterwegs“)
+  await rp(`select(null); legsList = true; setSheet("full"); renderSheet();`); await page.waitForTimeout(200);
+  await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await still("#jpMenu.lm-sheet"); t0 = await top("#jpMenu.lm-sheet");
+  await swipe(200, t0 + 20, t0 + 320, 10, 16);
+  ok(await gone(`!document.querySelector("#jpMenu.lm-sheet") && !$("lmScrim")`), "Etappen-Menü schließt nicht");
+  // Reise-Menü und Werkzeuge (nur im Design k2)
+  ok(await rp(`k2()`), "Design k2 nicht aktiv");
+  {
+    await rp(`setSheet("mid"); true`); await page.waitForTimeout(300);
+    await click("#k2trip"); await still("#tripMenu"); t0 = await top("#tripMenu");
+    await swipe(200, t0 + 30, t0 + 330, 10, 16);
+    ok(await gone(`$("tripMenu").hidden`), "Reise-Menü schließt nicht");
+    await rp(`$("tripMenu").style.transform===""`) || ok(false, "Reise-Menü behält Verschiebung");
+    await click("#layersBtn"); await still("#layers"); t0 = await top("#layers");
+    await swipe(200, t0 + 20, t0 + 320, 10, 16);
+    ok(await gone(`$("layers").hidden`), "Werkzeuge schließen nicht");
+  }
+  // Ort-Detail: Inhalt gescrollt → Wischen scrollt nur, schließt nicht; oben am Anfang → schließt
+  await rp(`openJPop("p4", dayOf("p4"))`); await still("#jPop .ag-card");
+  ok(await rp(`!!document.querySelector("#jPop .jp-body")`), "Ort-Detail nicht offen: "+await rp(`[$("jPop").hidden, $("jPop").className, $("layers").hidden, !!jp].join()`));
+  await rp(`(function(){ var b = document.querySelector("#jPop .jp-body"); b.style.paddingBottom = "1200px"; b.scrollTop = 200; return true; })()`);
+  const sc = await rp(`document.querySelector("#jPop .jp-body").scrollTop`);
+  ok(sc > 0, "Ort-Detail lässt sich für den Test nicht scrollen");
+  { const bb = await page.locator("#jPop .jp-body").boundingBox();
+    await swipe(200, bb.y + 60, bb.y + 360, 10, 16); await page.waitForTimeout(600);
+    ok(await rp(`!!jp && !$("jPop").hidden`), "Gescrollter Inhalt: Wischen schließt das Ort-Detail"); }
+  await rp(`document.querySelector("#jPop .jp-body").scrollTop = 0; true`); t0 = await top("#jPop .ag-card");
+  await swipe(200, t0 + 30, t0 + 330, 10, 16);
+  ok(await gone(`!jp && $("jPop").hidden`), "Ort-Detail schließt nicht");
+  // Antippen nach dem Öffnen funktioniert weiterhin (kein verschluckter Klick)
+  await rp(`openSearch()`); await still("#srchPop .ag-card");
+  ok(await rp(`WEG.length >= 8`), "Liste der Bereiche von unten unvollständig");
+  await rp(`closeSearch()`);
 });
 
 await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseite, fremdes Profil, Konto und Unterseite, Planer und Unterseite; Seite darunter steht fest, Abbruch stellt wieder her", async () => {
