@@ -35,12 +35,13 @@ function toggleSide(){
 }
 function placeFloating(){
   var sv = desktop.matches ? 0 : sheetVisible();
-  $("card").style.bottom = (desktop.matches ? 16 : sv + 12)+"px";
+  // Telefon: Ortskarte als Bereich von unten (Ferdinand 07.12.2026) – unten angedockt, Höhe fest nach Inhalt (nicht verschiebbar), höchstens 60 %
+  $("card").style.bottom = desktop.matches ? "16px" : "";
   var topB = document.querySelector(".top").getBoundingClientRect().bottom;
   // Karte nach oben begrenzen: nie hinter die Leiste oben rutschen, Inhalt scrollt stattdessen
   var tr = document.querySelector(".toprow"), cardTop = Math.max(topB, tr && tr.offsetParent ? tr.getBoundingClientRect().bottom : 0);
-  var cmax = window.innerHeight - (desktop.matches ? 16 : sv + 12) - (cardTop + 10);
-  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.56)); // oberhalb bleibt Platz für den Punkt
+  var cmax = window.innerHeight - (desktop.matches ? 16 : 0) - (cardTop + 10);
+  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.6)); // oberhalb bleibt Platz für den Punkt
   $("card").style.maxHeight = Math.max(160, cmax)+"px";
   $("ctrl").style.top = (topB + 10)+"px"; navPlace();
   $("layers").style.top = Math.round($("layersBtn").getBoundingClientRect().top)+"px";

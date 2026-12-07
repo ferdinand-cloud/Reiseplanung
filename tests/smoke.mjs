@@ -7932,6 +7932,36 @@ await test("Karte warm wie im Design Papier (auch im bisherigen Design): Land cr
   await rp(`document.documentElement.removeAttribute("data-theme")`);
 });
 
+await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Höhe fest (1–3 Fotos, langer Name)", async () => {
+  // Ferdinand 07.12.: statt Pop-up unten angedockt; im Design Papier stand der Titel links neben den Fotos und das × lag hinter einem Foto
+  await seed();
+  await rp(`T().places.p4.n = "Katz's Delicatessen and the Very Long Name Lower East Side Pastrami Corner"; true`);
+  for(const vp of [{width:360, height:780}, {width:428, height:926}]){
+    await page.setViewportSize(vp); await page.waitForTimeout(150);
+    for(const n of [1, 2, 3]){
+      await rp(`T().photos.p4 = ${JSON.stringify(["ph_a","ph_b","ph_c"].slice(0, n))}; sel = null; renderCard(); select("p4"); true`);
+      await page.waitForSelector("#card:not([hidden]) .cphrow img[src]", {timeout:3000}).catch(() => {});
+      await page.waitForTimeout(320); await shot("ortskarte-"+vp.width+"-"+n+"fotos");
+      const r = await page.evaluate(() => { const c = document.querySelector("#card"), cr = c.getBoundingClientRect(), h = c.querySelector(".cht h3").getBoundingClientRect(), x = c.querySelector(".x").getBoundingClientRect();
+        const ims = [...c.querySelectorAll(".cphrow .cphi")].map(e => e.getBoundingClientRect()), top = document.elementFromPoint(x.left + x.width/2, x.top + x.height/2);
+        return {l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
+          n:ims.length, imTop:Math.min(...ims.map(i => i.top)), imL:Math.min(...ims.map(i => i.left)), imR:Math.max(...ims.map(i => i.right)), sw:c.scrollWidth, cw:c.clientWidth, maxH:parseFloat(c.style.maxHeight)}; });
+      const m = vp.width+"/"+n+": "+JSON.stringify(r);
+      ok(r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5, "nicht unten über die volle Breite angedockt "+m);
+      ok(r.n===n, "Fotoanzahl stimmt nicht "+m);
+      ok(r.imTop >= r.hBot, "Titel steht nicht über den Fotos "+m);
+      ok(r.hW > r.W*0.5 && r.hR <= r.xl + 1, "Titel zu schmal oder unter dem × "+m);
+      ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
+      ok(r.imL >= 8 && r.imR <= r.W - 8 && r.sw <= r.cw + 1, "Fotos zu breit "+m);
+      ok(r.maxH <= Math.round(r.H*0.6) + 1, "Höhe nicht begrenzt "+m);
+    }
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector("#card"), "::before").content!=="none"), "Griff fehlt");
+    await page.locator("#card .x").click(); await page.waitForTimeout(250);
+    ok(!(await visible("#card")), "× schließt die Ortskarte nicht");
+  }
+  await page.setViewportSize({width:390, height:844});
+});
+
 /* ------------------------------------------------------------------ Ergebnis */
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

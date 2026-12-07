@@ -4796,3 +4796,28 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
 } }
+/* Ortskarte als Bereich von unten (Ferdinand 07.12.2026, Logik aus dem Design Papier, ohne dessen Fehler):
+   Titel/Kategorie immer oben in voller Breite, Fotos als eigene Reihe darunter, × oben rechts frei (nichts liegt darüber), Höhe fest (kein Ziehen). */
+.card .cphrow{display:flex;gap:6px;margin:2px 0 0}
+.card .cphi{position:relative;flex:1 1 0;min-width:0;height:104px;padding:0;border:0;background:var(--fill);border-radius:6px;overflow:hidden;cursor:pointer}
+.card .cphi:first-child{border-radius:14px 6px 6px 14px}
+.card .cphi:last-child{border-radius:6px 14px 14px 6px}
+.card .cphi:only-child{border-radius:14px}
+.card .cphrow.n1 .cphi{height:150px}
+.card .cphi img{display:block;width:100%;height:100%;object-fit:cover}
+.card .cphi b{position:absolute;right:8px;bottom:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font:600 12px/22px var(--f-body);text-align:center}
+.card .ch .cphadd{margin-left:auto;align-self:center}
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  .card{left:0 !important;right:0 !important;bottom:0 !important;max-width:none !important;z-index:19;border:0 !important;border-radius:22px 22px 0 0 !important;
+    padding:8px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px)) !important;
+    box-shadow:0 -6px 28px rgba(0,0,0,.14) !important;background:var(--sheet) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;
+    animation:cardup .26s cubic-bezier(.2,.8,.2,1) !important}
+  .card::before{content:"";justify-self:center;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;margin:0 0 2px}
+  .card .x{top:16px !important;right:max(14px,env(safe-area-inset-right,0px)) !important;z-index:2}
+  .card .ch,.card > h3{padding-right:40px !important}
+  .card .cphrow.n1 .cphi{height:132px}
+  /* solange die Ortskarte offen ist, treten Planung/Knopf „Planung“ darunter zurück (kein zweiter Bereich, der oben herausschaut) */
+  body:has(#card:not([hidden])):not(.sheetfull) .sheet,body:has(#card:not([hidden])):not(.sheetfull) #sheetOpen{opacity:0;pointer-events:none}
+}}
+@keyframes cardup{from{transform:translateY(100%)}to{transform:none}}
+@media (prefers-reduced-motion: reduce){ .card{animation:none !important} }
