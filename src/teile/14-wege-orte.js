@@ -726,6 +726,9 @@ function renderGo(live){
   goSt.html = h; cp.innerHTML = h; cp.hidden = false;
   if(open){ var nc = cp.querySelector(".pop-card"); if(nc){ nc.style.setProperty("animation", "none", "important"); nc.scrollTop = st; } }
 }
+function cphLazy(el){ var r = el.querySelector(".cphs"); if(!r || !r.querySelector("img[data-phl]")) return;
+  var go = function(){ var lim = r.scrollLeft + r.clientWidth*2; [].forEach.call(r.querySelectorAll("img[data-phl]"), function(im){ if(im.parentNode.offsetLeft < lim){ im.setAttribute("data-ph", im.getAttribute("data-phl")); im.removeAttribute("data-phl"); } }); fillPhotos(r); };
+  r.addEventListener("scroll", go, { passive:true }); }
 function renderCard(){
   var el = $("card");
   if(!sel){ el.hidden = true; return; }
@@ -772,7 +775,8 @@ function renderCard(){
   tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"cardmore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
   tl += "</div>";
   c += tl;
-  if(cph.length || cadd) c += "<div class=\"cphrow n"+Math.min(3, cph.length)+"\">"+cph.slice(0,3).map(function(x, k){ return "<button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+x+"\" aria-label=\""+(k===0 ? cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen" : "Foto "+(k+1)+" ansehen")+"\"><img data-ph=\""+x+"\" alt=\"\">"+(k===Math.min(3, cph.length)-1 && cph.length>1 ? "<b>"+cph.length+"</b>" : "")+"</button>"; }).join("")+cadd+"</div>";
+  // Fotos in EINER Zeile; mehr als 3 → Reihe seitlich wischbar (scroll-snap x, 4. Foto schaut an), Fotos ab dem 5. laden erst beim Wischen (iOS-Speicher)
+  if(cph.length || cadd) c += "<div class=\"cphrow n"+Math.min(3, cph.length)+(cph.length>3 ? " many" : "")+"\">"+(cph.length ? "<div class=\"cphs\">"+cph.map(function(x, k){ return "<button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+x+"\" aria-label=\""+(k===0 ? cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen" : "Foto "+(k+1)+" ansehen")+"\"><img "+(k<4 ? "data-ph" : "data-phl")+"=\""+x+"\" alt=\"\"></button>"; }).join("")+"</div>" : "")+cadd+"</div>";
   // Adresse/Notiz, Öffnungszeiten, Freunde/Öffentlich und ÖPNV in EINER hellen Insel (platzsparend, Entwurf 1 · Knopfleiste)
   var inf = "";
   var cad = evLoc(p) ? (evLoc(p).addr||"") : p.addr;
@@ -781,7 +785,7 @@ function renderCard(){
   if(hasLoc(p) && !p.nl) inf += frLine(p)+rvChips(p);
   if(hasLoc(p) && !p.nl) inf += stationLine(p);
   if(inf) c += "<div class=\"cisl\">"+inf+"</div>";
-  el.innerHTML = c; el.hidden = false; fillPhotos(el); placeFloating();
+  el.innerHTML = c; el.hidden = false; fillPhotos(el); cphLazy(el); placeFloating();
 }
 /* weitere Aktionen zu einem Ort als Pop-up-Menü – dasselbe Menü für „Mehr“ an der Ortskarte und „⋯“ im Detail-Fenster:
    thematische Gruppen (Planen · Zuordnen · Teilen · Infos), je Zeile ein kurzer Titel,
