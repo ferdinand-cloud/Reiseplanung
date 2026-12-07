@@ -6030,6 +6030,8 @@ body.k2e #layers #lTrGrp input[type=checkbox]:checked::before{transform:translat
 body.k2e #layers #lTrGrp label{display:flex;align-items:center;gap:10px;min-height:44px;font:500 15px/1.25 var(--f-body)}
 body.k2e #layers #nbAdd{height:46px;border:0;border-radius:23px;background:rgba(118,118,128,.12);padding:0 16px;font:500 15.5px/1 var(--f-body);color:var(--ink)}
 body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}
+/* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
+.ag-card,.chi,.acctpop{overflow-x:hidden;overscroll-behavior-x:none}
 /*@@ ende @@*/
 </style>
 </head>
