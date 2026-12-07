@@ -415,7 +415,7 @@ function trsPause(on){ TRS.pz = on; if(TRS.box) TRS.box.classList.toggle("pz", o
 function openStory(yr){
   if(!yr && (!T() || T().ziel)) return;
   var el = $("trs");
-  if(!el){ el = document.createElement("div"); el.id = "trs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Story"); el.hidden = true; document.body.appendChild(el);
+  if(!el){ el = document.createElement("div"); el.id = "trs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Story"); el.hidden = true; document.body.appendChild(el); noPinch(el);
     el.innerHTML = "<div class=\"trs-st\"></div><div class=\"trs-bars\"></div><div class=\"trs-top\"><span class=\"av\"></span><span class=\"trs-n\"></span><span class=\"trs-p\"></span><button type=\"button\" class=\"trs-x\" data-trs=\"close\" aria-label=\"Story schließen\">×</button></div>"+
       "<div class=\"trs-pz\"><svg viewBox=\"0 0 20 20\" width=\"26\" height=\"26\" fill=\"#fff\" aria-hidden=\"true\"><rect x=\"5\" y=\"4\" width=\"3.2\" height=\"12\" rx=\"1\"/><rect x=\"11.8\" y=\"4\" width=\"3.2\" height=\"12\" rx=\"1\"/></svg></div>";
     var down = null;
