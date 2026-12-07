@@ -386,6 +386,25 @@ await test("Foto-Ansicht als Beobachter: kein Sichern, kein ⋯", async () => {
   ok(await page.locator("#pvLayer [data-act=phmap]").count()===1, "Karten-Button fehlt für Beobachter");
 });
 
+await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; CH.byId = {}; CH.list = []; CH.got = true;
+    CH.byId.u_me_u1 = {id:"u_me_u1", members:["u_me","u1"], names:{u1:"anna"}, at:1000, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}; CH.list.push(CH.byId.u_me_u1);
+    openChPage(); true`);
+  await page.waitForTimeout(300);
+  const topVis = () => page.evaluate(() => { const t = document.querySelector(".top"); return !!t && getComputedStyle(t).visibility !== "hidden"; });
+  ok(await topVis(), "Übersicht ohne obere Leiste");
+  await page.tap('#chView [data-act=chopen][data-v="u_me_u1"]');
+  await page.waitForFunction(() => document.querySelector("#chView.conv .ch-head"), null, {timeout:5000});
+  await page.waitForTimeout(200);
+  ok(!(await topVis()), "obere Leiste im offenen Chat sichtbar");
+  const hd = await page.evaluate(() => { const h = document.querySelector("#chView .ch-head"); return {t:h.querySelector("b").textContent, y:h.getBoundingClientRect().top}; });
+  ok(hd.t === "anna", "Name im Kopf: "+hd.t);
+  ok(hd.y < 40, "Chatkopf nicht oben: "+hd.y);
+  await rp(`closeChPage(); true`); await page.waitForTimeout(200);
+  ok(await topVis(), "Leiste kommt nach Schließen nicht zurück");
+});
+
 await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position und Chat bleiben erhalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; CH.byId = {}; CH.list = []; CH.got = true;
@@ -715,6 +734,8 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   ok(await rp(`var u = __upd[__upd.length-1]; u[0]==="u1_u_me" && u[1].pin && u[1].pin.id==="m25" && !$("chPinBox").hidden && $("chPinBox").textContent.includes("Nachricht 25")`), "Fixieren zeigt keine Leiste");
   await shot("chat-fixiert");
   await page.evaluate(() => { const b = document.getElementById("chMsgs"); b.scrollTop = b.scrollHeight; });
+  // Vollbild-Chat: der Hinweis „Fixiert“ liegt kurz über der Leiste – erst abwarten
+  await page.waitForFunction(() => { const b = document.getElementById("chPinBox").getBoundingClientRect(), e = document.elementFromPoint(b.left+b.width/2, b.top+b.height/2); return e && e.closest("#chPinBox"); }, null, {timeout:8000}).catch(() => {});
   await tp("#chPinBox"); await page.waitForTimeout(800);
   ok(await rp(`document.querySelector('#chMsgs .ch-msg[data-mid="m25"]').classList.contains("rhl")`), "Fixierte Leiste springt nicht zur Nachricht");
   await hold("m25"); ok((await page.locator("#chAct .cha-menu").innerText()).includes("Fixierung lösen"), "Fixierte Nachricht bietet kein Lösen"); await cha("pin"); await page.waitForTimeout(250);

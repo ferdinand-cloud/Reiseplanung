@@ -503,7 +503,7 @@ function chPartner(cid){ var me = acct.user && acct.user.uid, c = CH.byId[cid]; 
 // Kopf: im neuen Chat das Empfängerfeld („An:“), sonst Bild und Name
 function chHeadIn(u){ var gc = !chNewOn && chOpen && chIsGrp(chOpen) ? (CH.byId[chOpen] || {id:chOpen, grp:true, members:[]}) : null;
   if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chgrpinfo\" aria-label=\"Gruppe: Mitglieder und Einstellungen\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+" Mitglieder</small></span></button>"+CHPLBTN;
-  return CHBACK+(chNewOn ? "<div class=\"ch-to\"><label for=\"chNewIn\">An:</label><input type=\"text\" id=\"chNewIn\" placeholder=\"Name\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"next\" value=\""+esc(chNewQ)+"\"></div>" : chAv(u, "ch-av sm")+"<b>"+esc(atn(chName(u)))+"</b>"+CHPLBTN); }
+  return CHBACK+(chNewOn ? "<div class=\"ch-to\"><label for=\"chNewIn\">An:</label><input type=\"text\" id=\"chNewIn\" placeholder=\"Name\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"next\" value=\""+esc(chNewQ)+"\"></div>" : chAv(u, "ch-av sm")+"<b>"+esc(chName(u))+"</b>"+CHPLBTN); }
 var CHPLBTN = "<button type=\"button\" class=\"ch-hbtn\" data-act=\"chplaces\" aria-label=\"Geteilte Orte auf der Karte\" title=\"Geteilte Orte\">"+ic("map")+"</button>";
 /* Neuer Chat: wer infrage kommt – Freunde und alle, mit denen es schon einen Chat gibt */
 function chCands(){ var seen = {}, out = [];
