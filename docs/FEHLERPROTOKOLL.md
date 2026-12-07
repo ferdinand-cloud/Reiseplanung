@@ -447,3 +447,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Status-Knöpfe heißen jetzt `pl-stb` (JS + CSS), `pl-st` gehört wieder nur den Stopp-Zeilen.
 
 **Commit/Version:** SW v619 · **Test:** „Planer: eigene Seite als Zeitleiste …“ prüft jetzt, dass eine Stopp-Zeile waagrecht liegt (Titel rechts neben dem Symbol, gleiche Höhe).
+
+---
+
+## 2026-12-07 · Freundesgruppen verschwinden, sobald ein Fährweg berechnet wurde (gefunden beim Bau der Stories)
+
+**Meldung:** Keine – beim Einbau der Story-Sichtbarkeit „Freundesgruppe“ aufgefallen.
+
+**Ursache:** Zwei Programmteile nutzten dieselbe Variable `FG` in der gemeinsamen IIFE: die Freundesgruppen (05-export-offline.js, Liste) und der Fährwege-Graph (14-wege-orte.js, `FG = {n, nodes, adj}`). Beim Laden setzte 14 `FG = null`, und jede Fährweg-Suche überschrieb die Gruppenliste mit dem Graphen (umgekehrt baute die Fährsuche nach dem Laden der Gruppen den Graphen unnötig neu). Folge: Gruppen-Auswahl leer oder Fehler bei `FG.filter`.
+
+**Lösung:** Fährwege-Graph heißt jetzt `FERRYG`; `FG` gehört nur den Freundesgruppen.
+
+**Commit/Version:** siehe Stories-Commit (SW v695) · **Test:** „Stories: …“ nutzt die Gruppen-Auswahl; Freundesgruppen-Test unverändert grün.

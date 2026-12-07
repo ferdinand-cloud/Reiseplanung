@@ -921,6 +921,10 @@ function cbCard(id){
 var tmPick = false, tmTab = "now", tmQ = "";
 function tmLists(){ return {now:scopeNow("map"), z:zielIds(), past:scopePast("map"), obs:scopeObs("map")}; }
 function tmTabOf(id){ var L = tmLists(); return ["z", "past", "obs"].filter(function(k){ return L[k].indexOf(id) > -1; })[0] || "now"; }
+// Reise ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js): nur eigene, nicht abgeschlossene Reisen
+function tmAnBtn(cur){ if(typeof anCanFor!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); if(!anCanFor(cur) && !b.id) return "";
+  return b.on || b.old ? "<button type=\"button\" class=\"tm-ic\" data-act=\"antips\" data-v=\""+esc(b.id)+"\">"+ic("bulb", "ii")+"<span>Tipps</span>"+(b.n ? "<i class=\"tm-n\">"+b.n+"</i>" : "<small>"+(b.on ? "angekündigt" : "beendet")+"</small>")+"</button>" :
+    "<button type=\"button\" class=\"tm-ic\" data-act=\"anopen\" data-v=\""+esc(cur)+"\">"+ic("send", "ii")+"<span>Ankündigen</span><small>Tipps sammeln</small></button>"; }
 function tmHTML(){
   var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
   var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
@@ -931,7 +935,7 @@ function tmHTML(){
   if(!tmPick){
     if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
     var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
-      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>";
+      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>"+tmAnBtn(cur);
     if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
     if(zs!==BRW) h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
     return h+"</div>";
@@ -955,13 +959,7 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
   tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
   m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
   var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
-// Bereich von unten (Entwurf C1): am Griff/Kopf nach unten ziehen schließt
-(function(){ var y0 = null, m = null;
-  document.addEventListener("pointerdown", function(e){ var g = e.target.closest && e.target.closest("#tripMenu .tm-grip"); if(!g || !k2()) return; m = $("tripMenu"); y0 = e.clientY; m.style.transition = "none"; }, true);
-  document.addEventListener("pointermove", function(e){ if(y0===null) return; var dy = Math.max(0, e.clientY - y0); m.style.transform = "translateY("+dy+"px)"; }, true);
-  function end(e){ if(y0===null) return; var dy = e.clientY - y0; y0 = null; m.style.transition = ""; m.style.transform = ""; if(dy > 70) closeMenus(); }
-  document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
-})();
+// Bereich von unten (Entwurf C1): Wegwischen nach unten übernimmt die gemeinsame Funktion WEG (15c-wegwischen.js)
 var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 6l4 4 4-4\"/></svg>";
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);

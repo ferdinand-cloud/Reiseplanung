@@ -1,11 +1,13 @@
 /* ---------- Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts, Vollbild ohne Kopfleiste.
    Geöffnet aus Chat-Info › Profil (pfoOpen(uid)). Kopf: Bild links, Name daneben, darunter Zahlen
-   (Freunde bzw. bei Creatorn Abonnenten · Reisen · Länder · Tipps), Knöpfe je Beziehung, Reise-Kreise (blau = gemeinsame Reise),
+   (Freunde bzw. bei Creatorn Abonnenten · Reisen · Länder · Tipps), Knöpfe je Beziehung, Highlight-Kreise (nur selbst erstellte, 09c-highlights.js),
    fünf Symbol-Reiter: Reisen (Reisepass + Zeitleiste) · Tipps · Fotos · Karte · Gemeinsam (nur Freunde).
    Zeigt NUR Veröffentlichtes: Freunde → recs/{uid}/items (Sichtbarkeit Freunde + Alle), sonst → pub (by == uid, nur „Alle“).
    Nie: Privates, Wunschliste, Pläne/Routen, Abos, Freundesliste – diese Daten werden gar nicht geladen.
    Eine „Reise“ der Person = ihre veröffentlichten Orte mit demselben Reisenamen. Freunde-Zahl: jede Person schreibt ihre eigene
    Anzahl in profiles/{uid}.nFr (pfoMyCount), die Liste bleibt privat. ---------- */
+// Überall, wo eine Person steht: Antippen öffnet ihr Profil (Ferdinand 07.12.2026). Liefert die Attribute für das antippbare Element.
+function pfoA(u){ return u && u!=="_" && !chGone(u) ? " data-act=\"pfoopen\" data-uid=\""+esc(u)+"\"" : ""; }
 var PFO = null;   // {uid, tab, trip:null|Name, cat, items:[], busy, err, src:"recs"|"pub", prof:{}, subs}
 var PFOTABS = [["trips", "trip", "Reisen"], ["tips", "pin", "Tipps"], ["ph", "grid", "Fotos"], ["map", "globe", "Karte"], ["gem", "friends", "Gemeinsam"]];
 IC.grid = IC.grid || "<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/>";
@@ -37,6 +39,18 @@ function pfoLoad(){ var u = PFO && PFO.uid; if(!u || !fbDb) return;
   var fail = function(){ if(!PFO || PFO.uid!==u) return; PFO.busy = false; PFO.err = "Inhalte konnten nicht geladen werden."; pfoRender(); };
   if(pfoIsFriend(u)) recCol(u).orderBy("at", "desc").limit(300).get().then(function(qs){ done(qs.docs.map(function(d){ return mk(d.id, d.data(), "recs"); }), "recs"); }, function(){ pub().catch(fail); });
   else pub().catch(fail); }
+// Eigenes Profil (D1, Ferdinand 07.12.2026): Tipps/Fotos = eigene veröffentlichte Orte (recs/{ich}), so wie Freunde sie sehen
+var PFME = null; // {uid, items, cat, at, busy}
+function pfmLoad(force){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
+  if(PFME && PFME.uid===me && (PFME.busy || !force && Date.now() - PFME.at < 60000)) return;
+  var cat = PFME && PFME.uid===me ? PFME.cat : ""; PFME = {uid:me, items:PFME && PFME.uid===me ? PFME.items : null, cat:cat, at:Date.now(), busy:true};
+  recCol(me).orderBy("at", "desc").limit(300).get().then(function(qs){ if(!PFME || PFME.uid!==me) return;
+    PFME.items = qs.docs.map(function(d){ var v = Object.assign({}, d.data()); v.id = d.id; v.src = "recs"; v.key = "pfo:"+me+"/"+d.id; v.fname = v.name || (PROF && PROF.name) || ""; v.cm = v.cm || []; v.photos = v.photos || []; DC.byKey[v.key] = v; return v; });
+    PFME.busy = false; PFME.at = Date.now(); if(typeof profTab!=="undefined" && (profTab==="tips" || profTab==="ph")) renderProfile(); },
+    function(){ if(PFME){ PFME.busy = false; PFME.items = PFME.items || []; PFME.err = true; } if(profTab==="tips" || profTab==="ph") renderProfile(); }); }
+function pfmPubHTML(tab){ if(!PFME || !PFME.items) return fbDb ? "<p class=\"note chi-none\">Lädt …</p>" : chiEmpty("Ohne Verbindung lassen sich deine veröffentlichten Orte nicht laden.");
+  if(!PFME.items.length) return chiEmpty(PFME.err ? "Inhalte konnten nicht geladen werden." : "Du hast noch keine Orte veröffentlicht. Veröffentlichte Orte (Freunde oder Alle) erscheinen hier so, wie andere sie sehen.");
+  var keep = PFO; PFO = PFME; try { return "<div class=\"pfo-body\">"+(tab==="ph" ? pfoPhHTML() : pfoTipsHTML())+"</div>"; } finally { PFO = keep; } }
 // Reisen der Person: Orte nach Reisename gruppiert (öffentliche Orte ohne Reisenamen → eine Gruppe „Weitere Orte“)
 function pfoTrips(){ var g = {}, out = []; (PFO.items||[]).forEach(function(r){ var n = r.trip || ""; if(!g[n]){ g[n] = {n:n, items:[], at:0, at0:Infinity, mit:false}; out.push(g[n]); }
     var x = g[n]; x.items.push(r); x.at = Math.max(x.at, r.at||0); x.at0 = Math.min(x.at0, r.at||Infinity); if(r.mit) x.mit = true; });
@@ -56,10 +70,10 @@ function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = es
   if(st==="friend") return pfoPill("", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
   if(st==="inc") return pfoPill("ok", "Annehmen", "pfoacc", "on")+pfoPill("close", "Ablehnen", "pforej")+more;
   var sub = cr ? (typeof aboOn==="function" && aboOn(u) ? pfoPill("bell", "Abonniert", "pfosub") : pfoPill("bell", "Abonnieren", "pfosub", "on")) : "";
-  if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
-  return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
+  if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(canMsg(u, PFO && PFO.prof) ? pfoPill("comment", "Nachricht", "pfochat") : cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
+  return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(canMsg(u, PFO && PFO.prof) ? pfoPill("comment", "Nachricht", "pfochat") : cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
 function pfoNum(n){ return typeof fmtCount==="function" ? fmtCount(n) : n >= 10000 ? (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd." : n.toLocaleString("de-DE"); }
-function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; });
+function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; }); // G: Anzahl Reisen im Kopf
   var cnt = function(n, l){ return "<span class=\"pfo-n\"><b>"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
   var nc = PFO.busy ? 0 : pfoCountries().length;
   var first = cr ? cnt(PFO.subs==null ? null : pfoNum(PFO.subs), "Abonnenten") : cnt(typeof p.nFr==="number" ? pfoNum(p.nFr) : null, "Freunde");
@@ -71,8 +85,8 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
       (chGone(u) ? "" : "<div class=\"pfo-cnt\">"+first+cnt(PFO.busy ? null : G.length, "Reisen")+cnt(PFO.busy ? null : nc, "Länder")+cnt(PFO.busy ? null : PFO.items.length, "Tipps")+"</div>")+"</div></div>"+
     (p.bio ? "<p class=\"pfo-bio\">"+esc(p.bio)+"</p>" : "")+
     "<div class=\"pfo-pls\">"+pfoBtns(u, st)+"</div>"+
-    (G.length ? "<div class=\"pfo-hls\">"+G.map(function(g){ var cov = pfoCover(g.items);
-      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span><i>"+esc(g.n)+"</i></button>"; }).join("")+"</div>" : ""); }
+    // Kreis-Reihe: nur selbst erstellte Highlights der Person (Ferdinand 07.12.: keine automatischen aus Reisen), siehe 09c-highlights.js
+    (typeof pfoHlRow==="function" ? pfoHlRow(PFO) : ""); }
 function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
   return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
@@ -149,9 +163,9 @@ function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(
   var h = "<div class=\"pop-card pfo-menu\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mehr\"><div class=\"pop-head\"><h4>"+esc(nm)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list\">"+
     sub+soon("Profil teilen")+
     (st==="friend" ? "<button type=\"button\" class=\"del\" data-act=\"pfounf\">Freundschaft beenden</button>" : st==="requested" || st==="following" ? "<button type=\"button\" data-act=\"pfounf\">Anfrage zurückziehen</button>" : "")+
-    soon("Blockieren")+soon("Melden")+"</div></div>";
+    "<button type=\"button\" class=\"del\" data-act=\"pfoblk\">"+(isBlocked(u) ? "Nicht mehr blockieren" : "Blockieren")+"</button>"+soon("Melden")+"</div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; }
-function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(frState(u)!=="friend"){ toast("Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
+function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(!canMsg(u, PFO.prof)){ toast(isBlocked(u) ? "Du hast diese Person blockiert." : "Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
   var cid = chWith(u); if(!cid) return;
   // Zurück aus diesem Chat führt wieder auf dieses Profil (Ferdinand 07.12.2026), samt Chat und Chat-Info darunter
   var el = $("pfoView"), bk = {to:cid, uid:u, prev:chOpen || null, info:!!CHI, pfo:PFO, html:el ? el.innerHTML : "", cls:el ? el.className : "chi pfo on", sc:el ? el.scrollTop : 0};
@@ -161,7 +175,12 @@ function pfoUnf(){ var u = PFO && PFO.uid, st = u && frState(u); if(!u) return; 
   if(st==="friend") askConfirm("Freundschaft mit "+atn(chName(u))+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben.", "Beenden", function(){ folUnfollow(u); pfoLater(u); });
   else { folUnfollow(u); pfoLater(u); } }
 function pfoLater(u){ [700, 1800].forEach(function(ms){ setTimeout(function(){ if(PFO && PFO.uid===u){ var want = pfoIsFriend(u) ? "recs" : "pub"; if(!PFO.busy && PFO.src && PFO.src!==want){ PFO.busy = true; pfoLoad(); } pfoRender(true); } }, ms); }); }
-function pfoAct(a, t){ var u = PFO && PFO.uid; if(!u) return;
+function pfoAct(a, t){ var u = PFO && PFO.uid;
+  if(!u){ // eigenes Profil (Reiter Tipps/Fotos nutzen dieselben Bausteine)
+    if(a==="pfocat" && PFME){ PFME.cat = t.getAttribute("data-v"); renderProfile(); }
+    else if(a==="pfoph") dcFull(t.getAttribute("data-k"), t.getAttribute("data-i"));
+    else if(a==="pfoitem"){ var r = DC.byKey[t.getAttribute("data-k")]; if(r && !(r.photos||[]).length) closeProfile(); pfoItem(t.getAttribute("data-k")); }
+    return; }
   switch(a){
     case "pfoback": pfoClose(); break;
     case "pfoup": pfoGo(null); break;
@@ -176,6 +195,7 @@ function pfoAct(a, t){ var u = PFO && PFO.uid; if(!u) return;
     case "pfoacc": folAccept(u); pfoLater(u); break;
     case "pforej": folDecline(u); pfoLater(u); break;
     case "pfounf": pfoUnf(); break;
+    case "pfoblk": closeCatPop(); blkSet(u, chName(u), !isBlocked(u), function(){ pfoLater(u); }); break;
     case "pfosub": closeCatPop(); if(typeof aboSet==="function" && typeof aboOn==="function"){ var on = !aboOn(u); aboSet(u, on); pfoLater(u); } else toast("Noch nicht verfügbar", false); break;
     case "pfomytrip": var tid = t.getAttribute("data-trip"); pfoClose(true); chiClose(true); closeChPage(); if(S.trips[tid] && tid!==S.cur){ grpSel = ""; S.cur = tid; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "pfoinv": case "pfosoon": toast("Noch nicht verfügbar", false); break;

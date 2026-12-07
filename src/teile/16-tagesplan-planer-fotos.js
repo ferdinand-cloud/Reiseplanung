@@ -359,6 +359,7 @@ function renderDay(){
   var dd = parseD(D.key), dv = dViewOf(), RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var mshort = zl ? [zl] : []; mshort = mshort.concat([sIds.length ? (dv==="j" || RO ? sIds.length+(sIds.length===1 ? " Ort" : " Orte") : nDone+"/"+sIds.length+" erledigt") : "noch leer"]); if(pts.length && !zl) mshort.push(fmtDist(km));
   var h = zielHint()+"<div class=\"dh dhx dh2\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\" title=\""+esc(meta.join(" · "))+"\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(mshort.join(" · "))+"</p></button>";
+  h += edPen("dhi dpen");
   if(!k2() && dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
   h += dayKbs(D, "day");
@@ -592,14 +593,14 @@ function pvSV(k, fill){ return "<svg viewBox=\"0 0 24 24\" fill=\""+(fill||"none
 function renderJPop(){
   var el = $("jPop"); if(!jp || !P(jp.pid)){ el.hidden = true; return; }
   var p = P(jp.pid), J = (T().journal||{})[jp.dk] || {}, isHl = J.hl===p.n, ph = photosAll(jp.pid), D = dayByKey(jp.dk);
-  var h = "<div class=\"ag-card jp sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(p.n)+"\" data-id=\""+jp.pid+"\"><button type=\"button\" class=\"ag-x\" data-act=\"jclose\" aria-label=\"Schließen\">×</button>";
+  var h = "<div class=\"ag-card jp sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(p.n)+"\" data-id=\""+jp.pid+"\"><button type=\"button\" class=\"ag-x\" data-act=\"jclose\" aria-label=\"Schließen\">×</button>"+edPen("jpen");
   if(jp.view){
     if(jp.list && jp.list.length) ph = jp.list.slice();
     if(ph.indexOf(jp.view) < 0) ph = [jp.view];
     var vi = ph.indexOf(jp.view), Lr = pvLayer();
     Lr.innerHTML = "<img class=\"pv-amb\" alt=\"\" aria-hidden=\"true\"><div class=\"pv-wrap full\" id=\"pvWrap\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto\"><div class=\"pv-track\" id=\"pvTrack\">"+ph.map(function(x){ return "<div class=\"pv-slide\" data-v=\""+x+"\"><img data-lz=\""+x+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
       (ph.length > 1 ? "<button type=\"button\" class=\"pv-arr l\" data-act=\"phstep\" data-v=\"-1\" aria-label=\"Vorheriges Foto\">‹</button><button type=\"button\" class=\"pv-arr r\" data-act=\"phstep\" data-v=\"1\" aria-label=\"Nächstes Foto\">›</button>" : "")+
-      "<div class=\"pv-head\"><span class=\"pv-ttl\" id=\"pvTtl\">"+esc(p.n)+"</span><button type=\"button\" class=\"pv-fs\" data-act=\"phback\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
+      "<div class=\"pv-head\"><span class=\"pv-ttl\" id=\"pvTtl\">"+esc(p.n)+"</span>"+edPen("pv-fs pvpen")+"<button type=\"button\" class=\"pv-fs\" data-act=\"phback\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
       pvBarsHTML(vi, ph.length)+
       "<div id=\"pvMeta\">"+phMetaHTML(jp.view)+"</div></div>";
     Lr.hidden = false; document.body.classList.add("pvfull"); pvWindow(vi); fillPhotos(Lr); pvInit(vi); return;
@@ -661,7 +662,7 @@ function renderJPop(){
   if(was){ var jc0 = el.querySelector(".ag-card"), jb = el.querySelector(".jp-body"); if(jc0) jc0.style.animation = "none"; if(jb) jb.scrollTop = st0; }
   jpGrow($("nText"));
   // × außerhalb der scrollenden Fläche: sitzt fest oben rechts
-  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); }
+  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); var jpn = jcd.querySelector(":scope > .edpen"); if(jpn) jw.appendChild(jpn); }
   if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
 /* Notiz wächst mit dem Text – nie abgeschnitten (Ferdinand 07.12.) */
@@ -735,7 +736,7 @@ function phMetaHTML(ph){
     var stk = L.slice().sort(function(x, y){ return (y.by===acct.user.uid) - (x.by===acct.user.uid); }).slice(0, 3);
     h += "<div class=\"pv-panel kbdock"+(PVFULL ? " full" : "")+"\" role=\"dialog\" aria-label=\"Kommentare\"><div class=\"pv-grip\" aria-hidden=\"true\"></div>"+
          "<div class=\"pv-ph\"><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button><b>Kommentare</b><span class=\"pv-sp\"></span></div>"+
-         (who ? "<p class=\"pv-who\"><span class=\"pv-stk\">"+stk.map(function(c){ return cmAv(c.by, "cmav s"); }).join("")+"</span>Gefällt "+esc(who)+"</p>" : "")+
+         (who ? "<p class=\"pv-who\"><span class=\"pv-stk\">"+stk.map(function(c){ return "<span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, "cmav s")+"</span>"; }).join("")+"</span><span"+(!mine && others.length===1 ? pfoA(others[0].by) : "")+">Gefällt "+esc(who)+"</span></p>" : "")+
          "<div id=\"pvCm\" class=\"cmlist ig\">"+(C.length ? cmIgHTML("ph:"+ph) : "<p class=\"note pv-none\"><b>Noch keine Kommentare</b>Schreib den ersten.</p>")+"</div>"+
          "<div class=\"pv-quick\" role=\"group\" aria-label=\"Emoji einfügen\">"+PVEMO.map(function(e){ return "<button type=\"button\" data-act=\"cmemoji\" data-v=\""+e+"\" aria-label=\"Emoji "+e+" einfügen\">"+e+"</button>"; }).join("")+"</div>"+
          "<form class=\"pv-in\" id=\"phcForm\"><div class=\"pv-re\" id=\"pvRe\""+(REPLY && REPLY.pid==="ph:"+ph ? "" : " hidden")+">"+(REPLY && REPLY.pid==="ph:"+ph ? pvReTxt() : "")+"</div><div class=\"pv-inr\">"+cmAv(acct.user.uid, "cmav")+
@@ -757,8 +758,8 @@ function cmIgOne(c, re){
   var me = acct.user && acct.user.uid, mine = c.by===me, nm = personName(c.by) || (CHPROF[c.by] && CHPROF[c.by].name) || "", who = nm || c.email || "Jemand";
   var L = cmLikes(c.id), on = L.some(function(x){ return x.by===me; });
   var HP = "<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>";
-  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\">"+cmAv(c.by, re ? "cmav s" : "cmav")+
-    "<div class=\"cm-b\"><p><b>"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
+  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
+    "<div class=\"cm-b\"><p><b"+pfoA(c.by)+">"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
     (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
     (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+
     (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
@@ -1061,7 +1062,7 @@ function addPhotos(pid, files){
   var tid = S.cur, ok = 0, bad = 0, noDev = 0, ids = [];
   return list.reduce(function(pr, f){ return pr.then(function(){ return shrink(f).then(function(d){
     var id = uid("ph"); PHC[id] = d; PHMEM[id] = {id:id, data:d, place:pid, trip:tid};
-    var add = function(){ var t = T(); t.photos = t.photos || {}; t.photos[pid] = (t.photos[pid]||[]).concat([id]); var q = phQueue(); q.up.push(id); phSaveQ(q); ok++; ids.push(id); if(list.length===1 && CAMF.pending===f){ CAMF[id] = f; CAMF.pending = null; } };
+    var add = function(){ var t = T(); t.photos = t.photos || {}; t.photos[pid] = (t.photos[pid]||[]).concat([id]); if(defVisPriv()){ t.privPh = t.privPh || {}; t.privPh[id] = 1; } var q = phQueue(); q.up.push(id); phSaveQ(q); ok++; ids.push(id); if(list.length===1 && CAMF.pending===f){ CAMF[id] = f; CAMF.pending = null; } };
     return idbDo("readwrite", function(st){ st.put({id:id, data:d, place:pid, trip:tid}); }).then(add, function(){ noDev++; add(); });
   }, function(){ bad++; }); }); }, Promise.resolve()).then(function(){
     save(); if(jp && !$("jPop").hidden) renderJPop(); renderSheet();

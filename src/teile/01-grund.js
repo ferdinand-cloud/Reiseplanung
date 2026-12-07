@@ -50,6 +50,8 @@ var IC = {
   trip:"<rect x=\"3\" y=\"6.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M7.5 6.5V5A1.5 1.5 0 0 1 9 3.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 11h14\"/>", // Reise (Sichtbarkeit)
   globe:"<circle cx=\"10\" cy=\"10\" r=\"7.2\"/><path d=\"M2.8 10h14.4M10 2.8c2 2.1 2.9 4.5 2.9 7.2s-.9 5.1-2.9 7.2c-2-2.1-2.9-4.5-2.9-7.2s.9-5.1 2.9-7.2z\"/>", // Alle, öffentlich
   lock:"<rect x=\"4.5\" y=\"9\" width=\"11\" height=\"8\" rx=\"2\"/><path d=\"M7 9V6.5a3 3 0 0 1 6 0V9\"/>", // Privat
+  clock:"<circle cx=\"10\" cy=\"10\" r=\"7.2\"/><path d=\"M10 6v4.3l2.8 1.7\"/>", // Dauer, Uhrzeit
+  chev:"<path d=\"M8 5l5 5-5 5\"/>", // Weiter (Pfeil rechts)
   eye:"<path d=\"M1.5 10s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z\"/><circle cx=\"10\" cy=\"10\" r=\"2.5\"/>", // Beobachten, Anzeigen
   cal:"<rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3\"/>", // Einplanen, Tag
   add:"<path d=\"M10 4.5v11M4.5 10h11\"/>", // Hinzufügen, zur Planung
@@ -105,9 +107,10 @@ var FX = (function(){
   document.addEventListener("pointerdown", function(e){ tap = {x:e.clientX, y:e.clientY, t:Date.now()}; }, true);
   // Seiten der Leiste → Reiter (für die Richtung beim Wechsel)
   var PAGES = {lsView:"tbList", dcView:"tbDisc", gsView:"tbSearch", chView:"tbChat", ntView:"bellBtn", profView:"tbProf"};
-  function off(){ return RM.matches; }
+  var hold = 0;   // > 0: Übergänge kurz aus (Zurückwischen stellt Seiten ohne Bewegung um, siehe swbQuiet)
+  function off(){ return RM.matches || hold > 0; }
   function kind(el){ var c = el.classList; if(!c) return "";
-    if(c.contains("acpg-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
+    if(c.contains("acpg-gh") || c.contains("swb-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
     if(c.contains("pop") || c.contains("acctpop") || c.contains("supop") || c.contains("cfpop")) return "ov";
     if(c.contains("tripmenu") || c.contains("addmenu") || c.contains("layers")) return "menu";
     if(PAGES[el.id]) return "page";
@@ -314,7 +317,11 @@ var FX = (function(){
   var api = {
     out:function(el){ try { var k = kind(el) || (el.classList && el.classList.contains("addmenu") ? "menu" : "ov"); out(el, k); } catch(e){} },   // vor remove() aufrufen
     into:function(el){ try { into(el, kind(el) || "ov"); } catch(e){} },
-    off:off, last:null
+    off:off, last:null,
+    hold:function(d){ hold = Math.max(0, hold + d); },
+    // Reiter-Wischen und Zurückwischen (swb): nach rechts gewischt und links gibt es noch einen Reiter → der Reiter gewinnt; sonst Zurück
+    tabPrev:function(){ return !!(sg && sg.i > 0); },
+    tabStop:function(){ if(sg) swEnd(true); }
   };
   return api;
 })();

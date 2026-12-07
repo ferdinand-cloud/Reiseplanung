@@ -120,6 +120,7 @@ function renderLs(){
   LSCNT = {all:visited.length, unrated:unr0.length, vis:vc, art:LSART};
   var la = LSART[lsTab] || LSART.places, nF = (lsFilter!=="all" ? 1 : 0) + (canPriv() && lsVis!=="all" ? 1 : 0);
   h += "<button type=\"button\" class=\"ls-cap ls-art\" data-act=\"lsartpick\" aria-haspopup=\"menu\" aria-label=\"Anzeigen: "+la[0]+"\">"+la[2]+"<span>"+la[0]+"</span><small>"+la[1]+"</small>"+CHEV+"</button>";
+  h += edPen("ls-pen"); // Stift im Ansichtsmodus
   h += "<button type=\"button\" class=\"ls-fbtn"+(nF ? " on" : "")+"\" data-act=\"lsfiltpick\" aria-haspopup=\"menu\" aria-label=\"Filter"+(nF ? " ("+nF+" aktiv)" : "")+"\""+(lsTab==="places" && visited.length ? "" : " hidden")+">"+ic("filter")+(nF ? "<b class=\"ls-fn\">"+nF+"</b>" : "")+"</button></div>";
   h += "</div>";
   // Zeile nach Designsprache: Foto oder graues Symbol, Bewertung grau, rechts nur ›; Karte und Sichtbarkeit durch Wischen nach links
@@ -239,6 +240,8 @@ function ntOpen(id){
   it.read = true; ntSave(); ntBadge(); if(ntPage) renderNt();
   if(it.type==="friend"){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; }
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
+  if(it.type==="plan"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function" && ntPage) closeNtPage(); anShow(it.key); return; }
+  if(it.type==="tip"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function" && ntPage) closeNtPage(); anTipsOpen(it.pid); return; }
   if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
   if(it.trip && S.trips[it.trip] && S.cur!==it.trip){
@@ -287,9 +290,9 @@ function accMainHTML(){
   // Konto = eigene Seite von rechts (wie Chat-Info): Kopf mit Zurück-Pfeil und Titel
   var h = "<div class=\"ag-card ag-pg\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mein Konto\">";
   h += "<div class=\"chi-top ag-pgtop\"><button type=\"button\" class=\"chi-x\" data-act=\"acctclose\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">Konto</b><span class=\"chi-sp\"></span></div>";
-  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+PROF.photo+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+(u ? "<button type=\"button\" class=\"ag-edit\" data-act=\"accview\" data-v=\"profile\" aria-label=\"Profil bearbeiten\" title=\"Profil bearbeiten\">"+ic("edit")+"</button>" : "")+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
+  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+PROF.photo+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
 
-  if(u && !PROF) h += "<p class=\"note\">Tipp: Über den Stift oben legst du einen Benutzernamen fest, damit dich andere finden.</p>";
+  if(u && !PROF) h += "<p class=\"note\">Tipp: Unter „Konto“ legst du einen Benutzernamen fest, damit dich andere finden.</p>";
 
   // Hauptseite kurz (Ferdinand 07.12., Entwurf B): je Bereich eine Zeile, Unterseite fährt von rechts herein
   var nav = function(v, i, sub){ return "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\""+v+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(ACCPG[v])+"</b><small>"+esc(sub)+"</small></span><em class=\"chev\">›</em></button>"; };
@@ -299,26 +302,142 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-uname":"Benutzername", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
+/* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
+var MAPSETS = [["v3d", "map", "3D beim Hineinzoomen", "Karte kippt nah ran und zeigt Gebäude"], ["nav3d", "route", "Navigation in 3D", "Schräge Sicht beim Navigieren"], ["navrot", "compass", "Karte in Gehrichtung drehen", "Beim Navigieren; aus = Norden oben"]];
+function mapSetOn(k){ return k==="v3d" ? v3d : k==="nav3d" ? nav3d : k==="navrot" ? navRotOn : false; }
+function mapSetTgl(k){
+  if(k==="v3d"){ v3d = !v3d; v3dDone = false; lsSet("rp-3dv", v3d ? "1" : "0"); if(!v3d && map && !NAV && map.getPitch() > 1) map.easeTo({pitch:0, duration: reduceMotion?0:400}); return v3d; }
+  // ohne laufende Navigation nur merken (kein Hinweis, der Schalter zeigt den Stand)
+  if(k==="nav3d"){ if(NAV) nav3dToggle(); else { nav3d = !nav3d; lsSet("rp-nav-3d", nav3d ? "1" : "0"); } return nav3d; }
+  if(k==="navrot"){ if(NAV) navRotToggle(); else { navRotOn = !navRotOn; lsSet("rp-nav-rot", navRotOn ? "1" : "0"); } return navRotOn; }
+}
+/* Einstellungen › Daten › Alle Daten herunterladen: alles, was zu dir gehört, als eine JSON-Datei (nur lesen, nichts wird verändert) */
+var ACCDL = "";
+function dlAllData(){
+  if(ACCDL==="busy") return; var me = acct.user && acct.user.uid; if(!me) return;
+  ACCDL = "busy"; refreshSettings(); var miss = [];
+  var out = {app:"reiseplan", art:"alle-daten", v:1, at:new Date().toISOString(), konto:{uid:me, email:acct.user.email||""}, profil:PROF || null,
+    reisen:S, freunde:(FR.friends||[]).map(function(f){ return {uid:f.uid, name:f.name||""}; }), mitteilungen:(NT.items||[]).slice(),
+    einstellungen:{}, fotos:{}, chats:[]};
+  for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(/^rp-/.test(k) && !/key|token|esricfg/i.test(k)) out.einstellungen[k] = localStorage.getItem(k); }
+  var jobs = [];
+  if(fbDb){
+    Object.keys(S.trips||{}).forEach(function(id){ if(isViewerOf(id)) return;
+      jobs.push(tripRef(id).collection("photos").where("by", "==", me).get().then(function(qs){ if(qs.size) out.fotos[id] = qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }); }, function(){ miss.push("Fotos „"+tripName(id)+"“"); })); });
+    (typeof CH!=="undefined" ? CH.list : []).forEach(function(c){
+      jobs.push(fbDb.collection("chats").doc(c.id).collection("msgs").orderBy("at").get().then(function(qs){
+        out.chats.push({id:c.id, name:c.grp ? chGrpName(c) : atn(chName(chOther(c))), gruppe:!!c.grp, nachrichten:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}); }, function(){ miss.push("Chat"); })); });
+  }
+  Promise.all(jobs).then(function(){
+    if(miss.length) out.fehlt = miss;
+    var blob = new Blob([JSON.stringify(out, null, 1)], {type:"application/json"}), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "reiseplan-alle-daten-"+todayKey()+".json"; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    ACCDL = "Heruntergeladen: "+accMB(blob.size)+(miss.length ? " · nicht alles erreichbar ("+miss.length+")" : ""); refreshSettings();
+  });
+}
+/* Einstellungen › App und Karte › Gerätezugriff: Stand der Berechtigungen (nur anzeigen; ändern geht nur in den Geräte-Einstellungen) */
+var ACCDEV = null;
+function accDevLoad(){
+  var q = function(n){ try { return navigator.permissions && navigator.permissions.query ? navigator.permissions.query({name:n}).then(function(r){ return r.state; }, function(){ return ""; }) : Promise.resolve(""); } catch(e){ return Promise.resolve(""); } };
+  Promise.all([q("geolocation"), q("camera"), q("microphone")]).then(function(r){ ACCDEV = {geo:r[0], cam:r[1], mic:r[2]}; if(accView==="s-geraet" && !$("acctPop").hidden) refreshSettings(); });
+}
+function accDevHTML(){
+  if(!ACCDEV){ accDevLoad(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geprüft …</b></span></div></div>"; }
+  var st = function(s){ return s==="granted" ? ["Erlaubt", "ok"] : s==="denied" ? ["Nicht erlaubt", "no"] : s==="prompt" ? ["Noch nicht gefragt", ""] : ["Bei Bedarf", ""]; };
+  var row = function(i, t, use, s){ var x = st(s); return "<div class=\"ag-row ag-dev\" data-k=\""+s+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(use)+"</small></span><em class=\"ag-st"+(x[1] ? " "+x[1] : "")+"\">"+esc(x[0])+"</em></div>"; };
+  var h = "<div class=\"ag-grp\" id=\"devList\">"+row("pin", "Standort", "Blauer Punkt, Navigation, „In der Nähe“", ACCDEV.geo)+row("camera", "Kamera", "Fotos direkt aufnehmen", ACCDEV.cam)+row("voice", "Mikrofon", "Sprachnachrichten, Diktieren", ACCDEV.mic)+
+    "<div class=\"ag-row ag-dev\"><span class=\"ag-ic\">"+ic("camera")+"</span><span><b>Fotos</b><small>Du wählst beim Hinzufügen selbst aus – kein Zugriff auf die ganze Mediathek</small></span></div></div>";
+  h += "<p class=\"ag-note\">Ändern kannst du das in den Einstellungen deines iPhones unter Safari (bzw. bei der App selbst). Die App fragt nur, wenn du die Funktion benutzt.</p>";
+  return h;
+}
+/* Einstellungen › Hilfe und Info › Datenschutz: kurz und verständlich, wie die App mit Daten umgeht (keine vollständige Erklärung) */
+function accDschHTML(){
+  var it = function(i, t, x){ return "<div class=\"ag-row ag-txt\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(x)+"</small></span></div>"; };
+  var h = "<div class=\"ag-lbl\">Was andere sehen</div><div class=\"ag-grp\">"+
+    it("lock", "Privat ist privat", "Was du auf „Privat“ stellst, sieht nur du – das prüft der Server, nicht nur die App.")+
+    it("eye", "Du wählst die Sichtbarkeit", "Privat, Reise (nur Mitreisende), Freunde oder Alle. „Alle“ nur nach Rückfrage. Ein Inhalt ist nie sichtbarer als sein Ort.")+
+    it("share", "Veröffentlichen nur bewusst", "Orte erscheinen bei Freunden erst, wenn du sie selbst veröffentlichst. Private Notizen und Fotos nie.")+
+    it("friends", "Beobachter sehen weniger", "Keine Routen, keine Wunschliste, kein Bearbeiten, kein Herunterladen von Fotos.")+"</div>";
+  h += "<div class=\"ag-lbl\">Was die App verwendet</div><div class=\"ag-grp\">"+
+    it("pin", "Standort", "Für Karte und Navigation. Geteilt nur während einer laufenden gemeinsamen Reise – abschaltbar unter Privatsphäre.")+
+    it("camera", "Fotos", "Nur die, die du auswählst. Der Ort eines Fotos kommt nur aus seinen eigenen Angaben.")+
+    it("user", "Konto", "E-Mail und Passwort zur Anmeldung. Deine Daten liegen in einer Firebase-Datenbank (Google).")+
+    it("map", "Karten und Suche", "Kartenausschnitte, Suchbegriffe und Routen gehen an die Kartendienste (z. B. OpenFreeMap, OpenStreetMap), ohne deinen Namen.")+
+    it("send", "Fehlerberichte", "Nur wenn eingeschaltet: Fehlermeldung, Ansicht und Gerät – keine Inhalte. Unter Daten abschaltbar.")+"</div>";
+  h += "<div class=\"ag-lbl\">Deine Rechte</div><div class=\"ag-grp\">"+
+    "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-daten\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Alle Daten herunterladen</b><small>Unter Daten</small></span><em class=\"chev\">›</em></button>"+
+    "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-konto\"><span class=\"ag-ic\">"+ic("del")+"</span><span><b>Konto löschen</b><small>Unter Konto. Deine Beiträge erscheinen danach als „Gelöschter Nutzer“.</small></span><em class=\"chev\">›</em></button></div>";
+  h += "<p class=\"ag-note\">Eine vollständige Datenschutzerklärung folgt vor dem Start im App Store.</p>";
+  return h;
+}
+/* Hilfe und Feedback (Ferdinand 07.12.): alle schicken Feedback, nur der Verwalter (Benutzername „ferdinand“) sieht es unter „Eingegangenes Feedback“.
+   Firestore feedback/{id}: anlegen alle Angemeldeten, lesen/ändern (st)/löschen nur der Besitzer von usernames/ferdinand. */
+var FB = {kind:"frage", txt:"", busy:false, msg:"", ok:false}, FBIN = null;
+var FBKIND = [["frage", "Frage"], ["fehler", "Fehler"], ["idee", "Idee"]];
+function fbKindName(k){ var o = FBKIND.filter(function(x){ return x[0]===k; })[0]; return o ? o[1] : "Feedback"; }
+function fbFormHTML(){
+  var h = "<div class=\"ag-grp\"><div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Worum geht’s?</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Art\">"+FBKIND.map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"fbkind\" data-v=\""+o[0]+"\" aria-checked=\""+(FB.kind===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+    "<div class=\"ag-in\"><textarea id=\"fbTxt\" class=\"fb-ta\" rows=\"6\" maxlength=\"3000\" placeholder=\""+(FB.kind==="fehler" ? "Was ist passiert? Wo in der App?" : FB.kind==="idee" ? "Was wünschst du dir?" : "Deine Frage")+"\" aria-label=\"Nachricht\">"+esc(FB.txt)+"</textarea></div></div>";
+  if(FB.msg) h += "<p class=\"ag-note"+(FB.ok ? " ok" : " err")+"\" id=\"fbMsg\">"+esc(FB.msg)+"</p>";
+  h += "<button type=\"button\" class=\"btn fb-send\" data-act=\"fbsend\""+(FB.busy ? " disabled" : "")+">"+(FB.busy ? "Wird gesendet …" : "Senden")+"</button>";
+  h += "<p class=\"ag-note\">Mitgeschickt werden dein Benutzername, die App-Version und das Gerät – damit wir antworten und Fehler finden können.</p>";
+  return h;
+}
+function fbSend(){
+  var ta = $("fbTxt"); if(ta) ta.blur(); var t = (ta ? ta.value : FB.txt).trim(); FB.txt = ta ? ta.value : FB.txt;
+  if(!acct.user || !fbDb){ FB.msg = "Bitte erst anmelden."; FB.ok = false; refreshSettings(); return; }
+  if(t.length < 3){ FB.msg = "Bitte schreib kurz, worum es geht."; FB.ok = false; refreshSettings(); return; }
+  FB.busy = true; FB.msg = ""; refreshSettings();
+  fbDb.collection("feedback").add({by:acct.user.uid, name:(PROF && PROF.name) || "", kind:FB.kind, text:t.slice(0, 3000), at:Date.now(), v:String(ACCVER || "").slice(0, 60), ua:navigator.userAgent.slice(0, 300), st:"neu"})
+    .then(function(){ FB = {kind:FB.kind, txt:"", busy:false, msg:"Danke! Dein Feedback ist angekommen.", ok:true}; refreshSettings(); },
+      function(e){ FB.busy = false; FB.ok = false; FB.msg = "Senden fehlgeschlagen"+(e && e.code==="permission-denied" ? " (keine Berechtigung)" : "")+" – bitte später nochmal."; refreshSettings(); });
+}
+function fbInLoad(){
+  if(!fbDb){ FBIN = {err:"Nicht verbunden", items:[]}; return; }
+  fbDb.collection("feedback").orderBy("at", "desc").limit(200).get().then(function(qs){ FBIN = {items:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}; if(accView==="s-fbin" && !$("acctPop").hidden) refreshSettings(); },
+    function(e){ FBIN = {err:e && e.code==="permission-denied" ? "Keine Berechtigung – ist die neue Firestore-Regel veröffentlicht?" : "Laden fehlgeschlagen", items:[]}; if(accView==="s-fbin" && !$("acctPop").hidden) refreshSettings(); });
+}
+function fbInHTML(){
+  if(!FBIN){ fbInLoad(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geladen …</b></span></div></div>"; }
+  if(FBIN.err) return "<p class=\"ag-note err\">"+esc(FBIN.err)+"</p>";
+  if(!FBIN.items.length) return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Noch nichts eingegangen</b></span></div></div>";
+  var neu = FBIN.items.filter(function(x){ return x.st!=="ok"; }), alt = FBIN.items.filter(function(x){ return x.st==="ok"; });
+  var row = function(x){ var d = new Date(x.at || 0);
+    return "<div class=\"ag-row ag-txt fb-it"+(x.st==="ok" ? " done" : "")+"\" data-id=\""+esc(x.id)+"\"><span class=\"ag-ic\">"+ic(x.kind==="fehler" ? "flag" : x.kind==="idee" ? "star" : "help")+"</span><span><b>"+esc(fbKindName(x.kind))+" · "+esc(x.name ? atn(x.name) : "Unbekannt")+"</b><small class=\"fb-meta\">"+esc(d.toLocaleDateString("de-DE")+" "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})+(x.v ? " · "+x.v : ""))+"</small><span class=\"fb-tx\">"+esc(x.text||"")+"</span>"+
+      "<span class=\"fb-acts\"><button type=\"button\" class=\"btn g s\" data-act=\"fbst\" data-id=\""+esc(x.id)+"\">"+(x.st==="ok" ? "Wieder offen" : "Erledigt")+"</button><button type=\"button\" class=\"btn g s fb-del\" data-act=\"fbdel\" data-id=\""+esc(x.id)+"\">Löschen</button></span></span></div>"; };
+  var h = "<div class=\"ag-lbl\">Offen ("+neu.length+")</div><div class=\"ag-grp\" id=\"fbOpen\">"+(neu.length ? neu.map(row).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("ok")+"</span><span><b>Alles erledigt</b></span></div>")+"</div>";
+  if(alt.length) h += "<div class=\"ag-lbl\">Erledigt ("+alt.length+")</div><div class=\"ag-grp\">"+alt.map(row).join("")+"</div>";
+  return h;
+}
+function fbSetSt(id){ var x = FBIN && FBIN.items.filter(function(i){ return i.id===id; })[0]; if(!x || !fbDb) return; var st = x.st==="ok" ? "neu" : "ok", old = x.st;
+  x.st = st; refreshSettings(); fbDb.collection("feedback").doc(id).update({st:st}).catch(function(){ x.st = old; refreshSettings(); toast("Ändern fehlgeschlagen", false); }); }
+function fbDel(id){ askChoice("Feedback löschen?", "Es ist danach weg.", [{lbl:"Löschen", cls:"del", fn:function(){ if(!fbDb) return;
+  fbDb.collection("feedback").doc(id).delete().then(function(){ if(FBIN) FBIN.items = FBIN.items.filter(function(i){ return i.id!==id; }); refreshSettings(); }, function(){ toast("Löschen fehlgeschlagen", false); }); }}]); }
 // geplante Einstellung (Ferdinand 07.12.: schon zeigen, grau mit „noch nicht verfügbar“)
 function accSoon(i, t, sub){ return "<div class=\"ag-row ag-soon\" aria-disabled=\"true\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(sub ? sub+" · " : "")+"noch nicht verfügbar</small></span></div>"; }
 function accSubHTML(v){
   var u = acct.user, h = "<div class=\"ag-card ag-pg\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(ACCPG[v])+"\">";
   h += "<div class=\"chi-top ag-pgtop\"><button type=\"button\" class=\"chi-x\" data-act=\"acctclose\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(ACCPG[v])+"</b><span class=\"chi-sp\"></span></div>";
   if(v==="s-konto"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"profile\"><span class=\"ag-ic\">"+ic("edit")+"</span><span><b>Profil bearbeiten</b><small>Bild, Benutzername</small></span><em class=\"chev\">›</em></button>"+
+    if(u) h += "<div class=\"ag-avtop\"><button type=\"button\" class=\"ag-avbtn\" data-act=\"avmenu\" aria-haspopup=\"dialog\" aria-label=\"Profilbild ändern\">"+avHTML("ag-avbig")+"</button><button type=\"button\" class=\"ag-avlnk\" data-act=\"avmenu\">"+(PROF && PROF.photo ? "Profilbild ändern" : "Profilbild hinzufügen")+"</button></div>";
+    h += "<div class=\"ag-grp\">"+(u ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-uname\"><span class=\"ag-ic\">"+ic("user")+"</span><span><b>Benutzername</b><small>"+esc(PROF && PROF.name ? atn(PROF.name) : "Noch keiner – jetzt festlegen")+"</small></span><em class=\"chev\">›</em></button>" : "")+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>E-Mail</b><small>"+esc(u ? u.email||"" : "")+"</small></span></div>"+
-      "<button type=\"button\" class=\"ag-row\" data-act=\"pwopen\"><span class=\"ag-ic\">"+ic("lock")+"</span><span><b>Passwort ändern</b></span><em class=\"chev\">›</em></button>"+accSoon("mail", "E-Mail ändern")+"</div>";
+      "<button type=\"button\" class=\"ag-row\" data-act=\"pwopen\"><span class=\"ag-ic\">"+ic("lock")+"</span><span><b>Passwort ändern</b></span><em class=\"chev\">›</em></button>"+"</div>";
     if(u && PROF) h += "<div class=\"ag-lbl\">Creator</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"creatortgl\" role=\"switch\" aria-checked=\""+(PROF.creator===true)+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Creator-Konto</b><small>Auch Leute, mit denen du nicht befreundet bist, können dich abonnieren und sehen deine öffentlichen Beiträge in Entdecken. Deine Abonnenten-Zahl ist dann für alle sichtbar.</small></span><em class=\"sw-mini"+(PROF.creator===true ? " on" : "")+"\"></em></button></div>";
     if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
   } else if(v==="s-priv"){
-    h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
+    if(u) h += "<div class=\"ag-lbl\">Stories</div><div class=\"ag-grp\"><div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("clock")+"</span><span><b>Stories sichtbar</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Stories sichtbar\">"+[[24, "24 h"], [48, "48 h"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"stdur\" data-v=\""+o[0]+"\" aria-checked=\""+(stDur()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+      "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"staropen\"><span class=\"ag-ic\">"+ic("save")+"</span><span><b>Story-Archiv</b><small>Abgelaufene Stories, nur für dich</small></span><em class=\"chev\">›</em></button></div>";
+    h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+(u ? "<div class=\"ag-row ag-theme\" id=\"defVis\"><span class=\"ag-ic\">"+ic("eye")+"</span><span><b>Neues startet als</b><small>Orte, Fotos, Notizen</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Standard-Sichtbarkeit\">"+[["trip","Reise"],["priv","Privat"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"defvis\" data-v=\""+o[0]+"\" aria-checked=\""+((lsGet("rp-defvis")==="priv" ? "priv" : "trip")===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>" : "");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
-    h += accSoon("pin", "Standort teilen", "Aus, nur unterwegs, immer")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
-    h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
-    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
+    h += (u ? "<button type=\"button\" class=\"ag-row\" data-act=\"locshareset\" role=\"switch\" aria-checked=\""+!ghostOn()+"\"><span class=\"ag-ic\">"+ic("pin")+"</span><span><b>Standort teilen</b><small>Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.</small></span><em class=\"sw-mini"+(!ghostOn()?" on":"")+"\"></em></button>" : "")+(u ? "<button type=\"button\" class=\"ag-row\" data-act=\"hideset\" role=\"switch\" aria-checked=\""+!hideOn()+"\"><span class=\"ag-ic\">"+ic("compass")+"</span><span><b>In der Suche auffindbar</b><small>Andere finden dich über deinen Benutzernamen. Aus: nur noch über deinen Einladungslink; Freunde sehen dich weiter.</small></span><em class=\"sw-mini"+(!hideOn()?" on":"")+"\"></em></button>" : "")+"</div>";
+    h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+(u ? (function(k, i, t, sub){ var v = pvGet(k); return "<div class=\"ag-row ag-theme\" id=\"pv-"+k+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+t+"</b><small>"+sub+"</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\""+t+"\">"+[["f","Freunde"],["a","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"pvset\" data-k=\""+k+"\" data-v=\""+o[0]+"\" aria-checked=\""+(v===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"; })("msg", "comment", "Nachrichten", "Wer dir schreiben darf")+(function(k, i, t, sub){ var v = pvGet(k); return "<div class=\"ag-row ag-theme\" id=\"pv-"+k+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+t+"</b><small>"+sub+"</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\""+t+"\">"+[["f","Freunde"],["a","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"pvset\" data-k=\""+k+"\" data-v=\""+o[0]+"\" aria-checked=\""+(v===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"; })("inv", "plane", "Einladungen", "Wer dich zu Reisen einladen darf") : "")+"<div class=\"ag-row ag-txt\"><span class=\"ag-ic\">"+ic("note")+"</span><span><b>Kommentare</b><small>Kommentieren können nur Personen in deiner Reise (Mitreisende und Beobachter), die du selbst einlädst.</small></span></div>"+"</div>";
+    if(u) h += "<div class=\"ag-lbl\">Chats</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" id=\"rdSet\" data-act=\"rdset\" role=\"switch\" aria-checked=\""+rdOn()+"\"><span class=\"ag-ic\">"+ic("ok")+"</span><span><b>Lesebestätigungen</b><small>Blaue Haken zeigen, dass eine Nachricht gelesen wurde. Aus gilt in beide Richtungen: Andere sehen es bei dir nicht, und du siehst es bei anderen nicht – auch in Gruppen. Zugestellt bleibt sichtbar.</small></span><em class=\"sw-mini"+(rdOn()?" on":"")+"\"></em></button></div>";
+    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-blk\"><span class=\"ag-ic\">"+ic("ban")+"</span><span><b>Blockiert</b><small>"+(BLK.got ? (BLK.list.length ? BLK.list.length+(BLK.list.length===1 ? " Person" : " Personen") : "Niemand") : "Personen, die dich nicht erreichen")+"</small></span><em class=\"chev\">›</em></button>"+"</div>";
   } else if(v==="s-mitt"){
     h += "<div class=\"ag-lbl\">Hinweise in der App</div><div class=\"ag-grp\" id=\"ntKinds\">"+NTK.map(function(k){ var on = ntOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"ntgrp\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
     h += "<p class=\"ag-note\">Aus heißt: kein Hinweis oben im Bild. Unter „Mitteilungen“ im Profil steht alles weiterhin.</p>";
@@ -326,8 +445,10 @@ function accSubHTML(v){
     h += "<div class=\"ag-lbl\">Stummgeschaltet</div><div class=\"ag-grp\" id=\"ntMuted\">"+(mu.length ? mu.map(function(c){ var nm = c.grp ? chGrpName(c) : atn(chName(chOther(c))); return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic(c.grp ? "group" : "user")+"</span><span><b>"+esc(nm)+"</b><small>Chat stumm</small></span><button type=\"button\" class=\"btn g s\" data-act=\"ntunmute\" data-id=\""+esc(c.id)+"\">Wieder an</button></div>"; }).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mute")+"</span><span><b>Keine stummen Chats</b><small>Stumm schaltest du im Chat über den Namen oben</small></span></div>")+"</div>";
     h += "<div class=\"ag-grp\">"+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-off\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Offline und Speicher</b><small>Offline-Karten, Stadtpakete, Kartenbereiche</small></span><em class=\"chev\">›</em></button>"+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
-    h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-off\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Offline und Speicher</b><small>Offline-Karten, Stadtpakete, Kartenbereiche</small></span><em class=\"chev\">›</em></button>"+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-geraet\"><span class=\"ag-ic\">"+ic("phone")+"</span><span><b>Gerätezugriff</b><small>Standort, Kamera, Fotos, Mikrofon</small></span><em class=\"chev\">›</em></button>"+"</div>";
+    h += "<div class=\"ag-lbl\">Karte</div><div class=\"ag-grp\" id=\"mapSets\">"+MAPSETS.map(function(k){ var on = mapSetOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"mapset\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
+    h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\" id=\"dcSet\"><span class=\"ag-ic\">"+ic("globe")+"</span><span><b>Entdecken zeigt</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entdecken zeigt\">"+[["abos","Abos"],["friends","Freunde"],["all","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"dcsrcset\" data-v=\""+o[0]+"\" aria-checked=\""+(dcSrc===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+      "<button type=\"button\" class=\"ag-row\" data-act=\"dcdemoset\" role=\"switch\" aria-checked=\""+dcDemoOn()+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Beispiele in Entdecken</b><small>Beispiel-Orte, solange noch wenig von Freunden kommt</small></span><em class=\"sw-mini"+(dcDemoOn()?" on":"")+"\"></em></button>"+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
   h += "<div class=\"ag-lbl\">Bewertungen &amp; Fotos</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"gtoggle\" aria-expanded=\""+gOpen+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Google-Schlüssel</b><small>"+(gKey ? "Aktiv – nur auf diesem Gerät" : "Nicht eingerichtet")+"</small></span><em class=\"chev\">"+(gOpen?"⌄":"›")+"</em></button>";
@@ -348,12 +469,25 @@ function accSubHTML(v){
   } else if(v==="s-daten"){
   // Sicherung
   h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span class=\"ag-ic\">"+ic("imp")+"</span><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";
-    h += "<div class=\"ag-grp ag-mt\">"+accSoon("download", "Alle Daten herunterladen", "Reisen, Fotos, Chats als Archiv")+"</div>";
+    if(acct.user) h += "<div class=\"ag-grp ag-mt\"><button type=\"button\" class=\"ag-row\" data-act=\"dlall\""+(ACCDL==="busy" ? " disabled" : "")+"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Alle Daten herunterladen</b><small>"+(ACCDL==="busy" ? "Wird gesammelt …" : ACCDL ? esc(ACCDL) : "Reisen, eigene Fotos, Chats, Profil, Freunde, Mitteilungen als eine Datei")+"</small></span>"+(ACCDL==="busy" ? "<span class=\"ag-wait\"></span>" : "<em class=\"chev\">›</em>")+"</button></div>";
     h += errBlock();
   } else if(v==="s-off"){
     h += accOffHTML();
+  } else if(v==="s-uname"){
+    h += "<form class=\"gnew ag-unf\" id=\"unForm\"><input type=\"text\" id=\"unIn\" maxlength=\"20\" value=\""+esc(PROF ? PROF.name : "")+"\" placeholder=\"z. B. ferdinand\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" aria-label=\"Benutzername\"><button type=\"submit\" class=\"btn s\">Speichern</button></form>";
+    h += "<p class=\"ag-note\" id=\"unMsg\">"+esc(unameMsg || "3–20 Zeichen: Buchstaben, Zahlen, Punkt, Minus oder Unterstrich. Unter diesem Namen finden dich andere.")+"</p>";
+  } else if(v==="s-blk"){
+    h += blkPageHTML();
+  } else if(v==="s-fb"){
+    h += fbFormHTML();
+  } else if(v==="s-fbin"){
+    h += fbInHTML();
+  } else if(v==="s-dsch"){
+    h += accDschHTML();
+  } else if(v==="s-geraet"){
+    h += accDevHTML();
   } else if(v==="s-hilfe"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+accSoon("shield", "Datenschutz", "Was privat bleibt, was andere sehen")+
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fb\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Hilfe und Feedback</b><small>Frage stellen, Fehler melden, Idee schicken</small></span><em class=\"chev\">›</em></button>"+(keyAdmin() ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fbin\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Eingegangenes Feedback</b><small>Nur für dich sichtbar</small></span><em class=\"chev\">›</em></button>" : "")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
     if(!ACCVER) try { caches.keys().then(function(ks){ ACCVER = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).map(function(k){ return k.replace("reiseplan-", ""); }).join(", ") || "unbekannt"; var e = $("accVer"); if(e) e.textContent = ACCVER; }); } catch(e){ ACCVER = "unbekannt"; }
   }
@@ -714,6 +848,8 @@ function wmHTML(){
 function wmGeo(list){ return {type:"FeatureCollection", features:list.map(function(p){ return {type:"Feature", properties:{n:p.n||"", tid:p.tid||""}, geometry:{type:"Point", coordinates:[p.lo, p.la]}}; })}; }
 var WMFULL = false;
 function wmFull(on){ WMFULL = on; var b = document.querySelector("#profView .wm-box"); if(!b) return;
+  // #profView ist mattes Glas (backdrop-filter) und damit Bezug für position:fixed → im Vollbild nach oben, danach zurück an die alte Stelle
+  var pv = $("profView"); if(pv){ if(on){ wmFull.sc = pv.scrollTop; pv.scrollTop = 0; } else setTimeout(function(){ pv.scrollTop = wmFull.sc || 0; }, 0); }
   b.classList.toggle("full", on); document.body.classList.toggle("wmfull", on);
   var fb = b.querySelector(".wm-fs"); if(fb){ fb.setAttribute("aria-pressed", on); fb.setAttribute("aria-label", on ? "Vollbild verlassen" : "Karte im Vollbild");
     fb.querySelector("svg").innerHTML = on ? "<path d=\"M8 3.5v4.5H3.5M12 3.5v4.5h4.5M8 16.5V12H3.5M12 16.5V12h4.5\"/>" : "<path d=\"M3.5 8V3.5H8M16.5 8V3.5H12M3.5 12v4.5H8M16.5 12v4.5H12\"/>"; }
@@ -814,14 +950,25 @@ function renderProfile(){
   var ids = liveIds(), mine = ids.filter(function(id){ return !isViewerOf(id); }), obs = ids.filter(function(id){ return isViewerOf(id); });
   var cnt = function(n){ return " <small class=\"pf-n\">"+n+"</small>"; }, tb = function(v, l, n){ return "<button type=\"button\" role=\"tab\" data-act=\"pftab\" data-v=\""+v+"\" aria-selected=\""+(profTab===v)+"\">"+l+(n==null ? "" : cnt(n))+"</button>"; };
   if(PROF && PROF.creator===true) setTimeout(function(){ subCount(acct.user.uid, function(n){ var e = $("pfSubN"), l = $("pfSubL"); if(e) e.textContent = fmtCount(n); if(l) l.textContent = n===1 ? "Abonnent" : "Abonnenten"; }); }, 0);
-  // Profilkopf: Bild, Name, Kapsel Freunde | Abos (| Abonnenten bei Creator-Konten), Zahnrad; Reisen/Beobachtet zählen in den Reitern (keine Zahlenzeile)
-  h += "<div class=\"pf-head\">"+avHTML("pf-av")+
-       "<div class=\"pf-side\"><div class=\"pf-id\"><b>"+(PROF && PROF.name ? esc(atn(PROF.name)) : "Kein Benutzername")+"</b></div>"+
-       "<div class=\"pf-stats\">"+ic("friends", "pf-fi")+"<button type=\"button\" data-act=\"openfriends\" data-v=\"fol\"><b>"+FR.friends.length+"</b><span>"+(FR.friends.length===1 ? "Freund" : "Freunde")+"</span></button><i></i>"+
-       "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+aboCreators().length+"</b><span>Abos</span></button>"+
-       "</div>"+(PROF && PROF.creator===true ? "<button type=\"button\" class=\"pf-subn\" data-act=\"sublist\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span> ›</button>" : "")+"</div>"+
-       "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
-  h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
+  // Eigenes Profil im Aufbau der fremden Profilseite (Ferdinand 07.12.2026, D1): Bild links, Name, Zahlen, Knöpfe für den Inhaber,
+  // eigene Highlights, Symbol-Reiter Reisen · Tipps · Fotos · Karte. Im Reiter Reisen nur für dich: alle Reisen, Beobachtet, Ziele. Tipps/Fotos = deine veröffentlichten Orte (wie andere sie sehen).
+  var cr = PROF && PROF.creator===true, me = acct.user.uid; pfmLoad();
+  var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b"+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
+  h += "<div class=\"pf-head pfo-hd pf-me\">"+avHTML("pf-av pfo-av")+
+       "<div class=\"pf-side pfo-id\"><b class=\"pfo-nm\">"+(PROF && PROF.name ? esc(PROF.name) : "Kein Benutzername")+"</b>"+
+       "<small>"+esc([PROF && PROF.nameLower ? "@"+PROF.nameLower : "", cr ? "Creator" : ""].filter(Boolean).join(" · "))+"</small>"+
+       "<div class=\"pf-stats pfo-cnt\">"+(cr ? n1("sublist", "", SUBN[me] ? fmtCount(SUBN[me].n) : "–", SUBN[me] && SUBN[me].n===1 ? "Abonnent" : "Abonnenten", "pfSubN") : "")+
+         n1("openfriends", "fol", FR.friends.length, FR.friends.length===1 ? "Freund" : "Freunde")+n1("openfriends", "ing", aboCreators().length, "Abos")+
+         (cr ? "" : n1("pftab", "mine", mine.length, mine.length===1 ? "Reise" : "Reisen"))+"</div></div></div>"+
+       "<div class=\"pfo-pls\"><button type=\"button\" class=\"pfo-pl\" data-act=\"editprof\"><span>Profil bearbeiten</span></button>"+
+         "<button type=\"button\" class=\"pfo-pl\" data-act=\"invshare\"><span>Profil teilen</span></button>"+
+         "<button type=\"button\" class=\"pfo-pl ic pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\">"+"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>"+"</button></div>";
+  h += hlOwnRow(); // eigene Highlights (09c-highlights.js)
+  var RT = {mine:1, obs:1, ziele:1}, mt = function(v, i, l){ var on = v==="trips" ? !!RT[profTab] : profTab===v;
+    return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pftab\" data-v=\""+(v==="trips" ? "mine" : v)+"\" aria-selected=\""+on+"\" aria-label=\""+l+"\">"+ic(i)+"</button>"; };
+  h += "<div class=\"pfo-tabs pf-tabs\" role=\"tablist\">"+mt("trips", "trip", "Reisen")+mt("tips", "pin", "Tipps")+mt("ph", "grid", "Fotos")+mt("welt", "globe", "Karte")+"</div>";
+  if(RT[profTab]) h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+"</div>";
+  if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
   list.sort(function(a, b){ return nowFirst(S.trips[a], S.trips[b]) || ((S.trips[b]||{}).start||"").localeCompare((S.trips[a]||{}).start||""); });
@@ -850,9 +997,9 @@ function renderProfile(){
   }
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
-  h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
+  if(RT[profTab]) h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el);
+  el.innerHTML = h; fillPhotos(el); hlThumbs(el);
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();
@@ -863,9 +1010,23 @@ function setAvatar(file){
   if(!acct.user || !fbDb) return;
   if(!PROF || !PROF.name){ toast("Lege zuerst einen Benutzernamen fest (Profil bearbeiten).", false); return; }
   var url = URL.createObjectURL(file), im = new Image();
-  im.onload = function(){ avCrop(im, url); };
+  im.onload = function(){ avSrcKeep(im); avCrop(im, url); };
   im.onerror = function(){ URL.revokeObjectURL(url); toast("Bild konnte nicht gelesen werden.", false); };
   im.src = url;
+}
+/* Profilbild unter Konto (Ferdinand 07.12.): Kreis antippen → Ausschnitt bearbeiten, austauschen, entfernen.
+   Für „Ausschnitt bearbeiten“ merkt sich das Gerät das gewählte Bild verkleinert (rp-avsrc-<uid>); sonst dient das gespeicherte Profilbild. */
+function avSrcKey(){ return "rp-avsrc-"+(acct.user ? acct.user.uid : ""); }
+function avSrcKeep(im){ try { var k = Math.min(1, 900/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var d = c.toDataURL("image/jpeg", .82); c.width = c.height = 0; if(!lsSet(avSrcKey(), d)) localStorage.removeItem(avSrcKey()); } catch(e){} }
+function avEdit(){ var src = lsGet(avSrcKey()) || (PROF && PROF.photo); if(!src) return; var im = new Image();
+  im.onload = function(){ avCrop(im, src); }; im.onerror = function(){ toast("Bild konnte nicht gelesen werden.", false); }; im.src = src; }
+function avDel(){ if(!acct.user || !fbDb) return; fbDb.collection("profiles").doc(acct.user.uid).set({photo:window.firebase.firestore.FieldValue.delete()}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF); delete PROF.photo; try { localStorage.removeItem(avSrcKey()); } catch(e){} navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild entfernt", false); }, function(){ toast("Entfernen fehlgeschlagen", false); }); }
+function avMenu(){
+  if(!PROF || !PROF.name){ toast("Lege zuerst einen Benutzernamen fest.", false); accGo("s-uname"); openSettings(); return; }
+  var pick = function(){ var avi = $("avIn"); if(avi) avi.click(); };
+  if(!PROF.photo){ pick(); return; }
+  askChoice("Profilbild", "", [{lbl:"Ausschnitt bearbeiten", fn:avEdit}, {lbl:"Anderes Bild wählen", fn:pick}, {lbl:"Entfernen", cls:"del", fn:function(){ askConfirm("Profilbild entfernen?", "", "Entfernen", avDel); }}]);
 }
 function avSave(d){
   fbDb.collection("profiles").doc(acct.user.uid).set({photo:d}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {photo:d}); navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild gespeichert", false); },
@@ -904,7 +1065,7 @@ function avCrop(im, url){
   fit();
 }
 // Profilbild antippen: im Vollbild ansehen (eigenes und das anderer); Ändern geht über den eigenen Knopf in „Profil bearbeiten“
-var AVTAP = "img.pf-av, img.pe-img, .ag-av img, .ch-head img.ch-av, .gsav img";
+var AVTAP = "img.pf-av, img.pfo-av, img.pe-img, .ag-av img, .ch-head img.ch-av, .gsav img";
 function avFull(src){
   var el = $("avFull"); if(!el){ el = document.createElement("div"); el.id = "avFull"; el.className = "avfull"; document.body.appendChild(el); }
   el.innerHTML = "<button type=\"button\" class=\"avf-x\" aria-label=\"Schließen\">×</button><div class=\"avf-lb\"><img src=\""+esc(src)+"\" alt=\"Profilbild\"></div>";
@@ -923,11 +1084,11 @@ function accPageHTML(v){ return v==="main" ? accMainHTML() : accSubHTML(v); }
 function accGhost(el, cls){ var gh = el.cloneNode(true); gh.removeAttribute("id"); gh.removeAttribute("hidden"); gh.classList.remove("fx-in", "fx-fade"); gh.className += " acpg-gh "+cls; gh.setAttribute("aria-hidden", "true"); gh.inert = true;
   [].forEach.call(gh.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); var oc = el.querySelector(":scope > .ag-card"), sc = oc ? oc.scrollTop : 0;
   document.body.appendChild(gh); var gc = gh.querySelector(":scope > .ag-card"); if(gc) gc.scrollTop = sc; return gh; }
-function openSettings(){ if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), wasHid = el.hidden, prevV = el.getAttribute("data-v"), c0 = !el.hidden && prevV===accView && el.querySelector(":scope > .ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
+function openSettings(){ if(accView==="profile") accView = "s-konto"; if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), wasHid = el.hidden, prevV = el.getAttribute("data-v"), c0 = !el.hidden && prevV===accView && el.querySelector(":scope > .ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
   // Konto-Seiten (Hauptseite + Unterseiten): von rechts herein, zurück nach rechts weg. Andere Ansichten (z. B. Profil bearbeiten) als Fenster über der stehenbleibenden Seite
   var pg = accIsPg(accView), lastPg = ACCSTK.filter(accIsPg).pop(), pgBg = !pg && !!lastPg, gh = null, fwd = false;
   if(!wasHid && pg && accIsPg(prevV) && prevV!==accView && !reduceMotion && el.classList.contains("acpg")){ fwd = ACCSTK[ACCSTK.length-1]===prevV; gh = accGhost(el, fwd ? "under" : "over"); }
-  el.innerHTML = (pgBg ? "<div class=\"acpg-bg\" aria-hidden=\"true\" inert>"+accPageHTML(lastPg)+"</div>" : "")+(pg ? accPageHTML(accView) : accView==="profile" ? profileHTML() : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : accMainHTML());
+  el.innerHTML = (pgBg ? "<div class=\"acpg-bg\" aria-hidden=\"true\" inert>"+accPageHTML(lastPg)+"</div>" : "")+(pg ? accPageHTML(accView) : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : accMainHTML());
   if(pgBg){ var bgw = el.querySelector(".acpg-bg"), bgc = bgw.querySelector(".ag-card"); [].forEach.call(bgw.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); if(bgc) bgc.scrollTop = ACCSC[lastPg] || 0; }
   el.classList.toggle("acpg", pg); el.classList.toggle("acpg-sub", pgBg); var c1 = el.querySelector(":scope > .ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } else if(pg && c1 && !wasHid) c1.scrollTop = fwd ? 0 : ACCSC[accView] || 0; if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
   if(gh){ if(fwd && c1) c1.classList.add("acpg-fwd"); else { void gh.offsetWidth; gh.classList.add("out"); }
@@ -1084,7 +1245,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(v==="s-off") ACCOFF = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -1093,6 +1254,7 @@ function closeSettings(){ var el = $("acctPop");
 function refreshSettings(){
   if($("acctPop").hidden) return;
   var ae = document.activeElement;
+  if(ae && ae.id==="fbTxt"){ FB.txt = ae.value; return; }   // nicht beim Schreiben neu zeichnen
   if(ae && (ae.id==="frQ" || ae.id==="unIn" || ae.id==="gKeyIn")){ renderFrRes(); var um = $("unMsg"); if(um && unameMsg) um.textContent = unameMsg; return; }
   openSettings();
 }

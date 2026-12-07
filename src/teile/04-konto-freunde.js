@@ -204,6 +204,16 @@ function openItemVis(kind, key, pid, btn){
     return "<button type=\"button\" role=\"menuitemradio\" data-act=\"itemvis\" data-k=\""+kind+"\" data-key=\""+esc(key)+"\" data-v=\""+v+"\" aria-checked=\""+(cur0===v)+"\""+(dis ? " class=\"dis\"" : "")+"><span class=\"ai\">"+visIco(v)+"</span><span class=\"cm-t\"><b>"+VISLBL[v]+"</b><small>"+sub+"</small></span>"+(cur0===v ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+(itemVisRaw(kind, key)==="priv" && !isPrivP(pid) ? privToHTML(kind, key) : "");
   jpPopover(pid, btn, h, "vis-"+kind);
 }
+/* Standard-Sichtbarkeit (Einstellungen › Privatsphäre, Ferdinand 07.12.: wählbar „Reise“ oder „Privat“, nie automatisch Freunde).
+   „Privat“: neu angelegte Orte (NEWIDS) und neue Fotos (addPhotos) starten privat; Notizen folgen dem Ort. */
+function defVisPriv(){ return lsGet("rp-defvis")==="priv" && canPriv(); }
+function defVisApply(){
+  var ids = Object.keys(NEWIDS); if(!ids.length) return; var t = S.trips[S.cur];
+  if(!defVisPriv() || !t || isViewerOf(S.cur)){ NEWIDS = {}; return; }
+  ids.forEach(function(id){ var q = t.places && t.places[id]; if(!q) return; delete NEWIDS[id];
+    if(q.of || q.k || (t.pubP||{})[id]) return; t.privP = t.privP || {}; t.privP[id] = 1; });
+  if(ids.length > 200) NEWIDS = {};
+}
 function setVis(pid, v){
   var t = T(), ro = rootOf(pid), cur0 = visOf4(pid); if(v===cur0) return;
   var apply = function(){
@@ -527,7 +537,7 @@ function acctLive(){
   if(fbUnsub || !fbDb || !acct.user) return;
   var firstServer = false;
   renameLocal();
-  invWatch(); vlWatch();
+  invWatch(); vlWatch(); blkWatch();
   blog("Abruf Reisen startet");
   // includeMetadataChanges: bestätigt der Server nur den gespeicherten Stand (keine Datenänderung), meldet Firestore sonst nichts –
   // dann kam der „echte“ Stand erst mit der nächsten Änderung (bei Ferdinand über eine Minute Ladeanzeige)
@@ -665,7 +675,7 @@ function frWatch(){
       FR.followers = FR.friends; FR.following = FR.friends;
       FR.inc.sort(function(a, b){ return b.at - a.at; });
       FRIN = {}; FI.forEach(function(r){ FRIN[r.from] = r.st||"ok"; }); FROUT = {}; FO.forEach(function(r){ FROUT[r.to] = r.st||"ok"; });
-      FRREADY = gotI && gotO; folMail(); folMigrate(); aboSync();
+      FRREADY = gotI && gotO; folMail(); folMigrate(); aboSync(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     }
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
@@ -717,9 +727,9 @@ function frWatch(){
   // frühere Freundschaftsanfragen: nur noch zum Umwandeln (und solange die neuen Regeln fehlen)
   frUnsub.push(fbDb.collection("friendReqs").where("to", "==", uid0).onSnapshot(function(qs){ A = rows(qs); gotA = true; upd(); }, function(){ gotA = true; upd(); }));
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
-  chWatch(); fgWatch(); aboWatch();
+  chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -749,7 +759,7 @@ function frDoSearch(q){
   frSearch.busy = true; renderFrRes();
   fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"").orderBy("nameLower").limit(8).get().then(function(qs){
     if(frSearch.q!==q) return;
-    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; return {uid:d.id, name:v.name}; });
+    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted && srchOk(d.id, d.data()); }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; return {uid:d.id, name:v.name}; });
     frSearch.busy = false; renderFrRes();
   }, function(){ frSearch.busy = false; frSearch.res = []; renderFrRes(); });
 }
