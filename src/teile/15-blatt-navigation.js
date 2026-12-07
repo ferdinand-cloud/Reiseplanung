@@ -1,6 +1,9 @@
 /* ---------- Blatt ---------- */
 var sheet = $("sheet"), grab = $("grab");
-function sheetFullH(){ var h = window.innerHeight, t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.9, h - tb - 10)); }
+/* Zwei feste Höhen (Ferdinand 07.12.2026): halbhoch beim Öffnen und fast Vollbild knapp unter der Leiste oben (kleiner Abstand, Karte bleibt sichtbar) */
+var SHEET_GAP = 14;
+function sheetFullH(){ var h = window.innerHeight, t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
+function sheetMidH(){ return Math.round(window.innerHeight*0.5); }
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
 var sheetPx = 0;
 function safeBottom(){ var p = $("sbProbe"); if(!p){ p = document.createElement("div"); p.id = "sbProbe"; p.style.cssText = "position:fixed;bottom:0;left:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none"; document.body.appendChild(p); } return p.offsetHeight || 0; }
@@ -11,11 +14,15 @@ function applySheet(){
   var body = $("body");
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
   var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - sheetVisible());
+  // gleiche Geschwindigkeit wie alles von unten (UPV px/s): Dauer nach Strecke
+  var m = /,(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
+  sheet.style.transitionDuration = d ? Math.max(.18, Math.min(1.2, d/UPV)).toFixed(3)+"s" : "";
   sheet.style.transform = "translate3d(0,"+off+"px,0)";
   var pb = "calc("+(off+28)+"px + env(safe-area-inset-bottom,0px))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
-function setSheet(s, px){ sheetPx = px || 0; sheetState = s; document.body.classList.toggle("sheetfull", s==="full"); document.body.classList.toggle("sheetmin", s==="min"); if(s!=="min") sideOpen = true; syncSide(); applySheet(); placeFloating(); }
+function setSheet(s, px){ if(s==="peek" && !desktop.matches) s = "min"; // nur noch zwei Höhen: die frühere kleine Stufe klappt ein
+  sheetPx = px || 0; sheetState = s; document.body.classList.toggle("sheetfull", s==="full"); document.body.classList.toggle("sheetmin", s==="min"); if(s!=="min") sideOpen = true; syncSide(); applySheet(); placeFloating(); }
 // Wünsche auf der Karte ohne Ebene „Wünsche“ nur, solange die Wunschliste wirklich offen ist (eingeklappt zählt die Ebene)
 function planOpen(){ return desktop.matches ? sideOpen : sheetState!=="min"; }
 function wishView(){ return tab==="wish" && planOpen(); }
@@ -62,12 +69,21 @@ function placeFloating(){
   $("attr").style.left = "";
   k2Place();
 }
+/* Loslassen: nur zwei Höhen. Schwung oder deutliches Ziehen = eine Stufe weiter (fast Vollbild ↔ halbhoch, halbhoch → schließen),
+   sonst die nächstgelegene Stufe; ganz nach unten gezogen schließt immer. */
+function sheetSnap(from, vis, v){
+  var F = sheetFullH(), M = sheetMidH();
+  if(v < -0.5) return "full";
+  if(v > 0.5) return from==="full" && vis > M*0.6 ? "mid" : "min";
+  var c = [["min", 0], ["mid", M], ["full", F]].sort(function(a, b){ return Math.abs(vis - a[1]) - Math.abs(vis - b[1]); });
+  return c[0][0];
+}
 (function(){
   /* Ziehen am Blatt: über Griff und Reiter (Maus/Finger) und aus der Liste heraus (Finger) */
   var g = null, raf = 0, nextY = 0, noClick = 0;
   function start(y){
     var hh = sheet.offsetHeight, off = Math.max(0, hh - sheetVisible());
-    g = {y:y, t0:off, hh:hh, moved:false, last:y, lt:performance.now(), v:0};
+    g = {y:y, t0:off, hh:hh, moved:false, last:y, lt:performance.now(), v:0, from:sheetState==="full" ? "full" : "mid"};
     sheet.classList.add("dragging");
   }
   function paint(){ raf = 0; if(g) sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; }
@@ -75,22 +91,16 @@ function placeFloating(){
     if(!g) return;
     var dy = y - g.y; if(Math.abs(dy) > 10) g.moved = true;
     var now = performance.now(), dt = now - g.lt; if(dt > 0){ g.v = .7*((y - g.last)/dt) + .3*g.v; g.last = y; g.lt = now; }
-    nextY = Math.max(Math.max(0, g.hh - sheetFullH()), Math.min(g.hh - Math.max(24, sheetLow() - 60), g.t0 + dy));
+    nextY = Math.max(Math.max(0, g.hh - sheetFullH()), Math.min(g.hh, g.t0 + dy)); // nur bis „fast Vollbild“, nach unten bis ganz weg
     if(!raf) raf = requestAnimationFrame(paint);
   }
   function end(y, tapToggles){
     if(!g) return; sheet.classList.remove("dragging");
     if(raf){ cancelAnimationFrame(raf); raf = 0; }
     var G = g; g = null;
-    if(!G.moved){ if(tapToggles){ if(sheetVisible() > sheetLow() + 40) setSheet("peek", sheetLow()); else setSheet("mid"); } else applySheet(); return; }
+    if(!G.moved){ if(tapToggles) setSheet(sheetState==="full" ? "mid" : "full"); else applySheet(); return; }
     noClick = Date.now();
-    var h = window.innerHeight, vis = G.hh - Math.max(0, G.t0 + (y - G.y));
-    // unter die Mindesthöhe gezogen (oder kräftig nach unten gewischt): einklappen, dann erscheint der Knopf
-    if(vis < sheetLow() - 25 || (G.v > 0.9 && vis < sheetLow() + 60)){ setSheet("min"); return; }
-    // stufenlos: dort bleiben, wo losgelassen wurde (zwischen kleinster Höhe und ganz oben)
-    vis = Math.max(sheetLow(), Math.min(sheetFullH(), vis));
-    var near = vis >= sheetFullH() - 24 ? "full" : vis >= h*0.5 ? "mid" : "peek";
-    setSheet(near, near==="full" ? 0 : vis);
+    setSheet(sheetSnap(G.from, G.hh - Math.max(0, G.t0 + (y - G.y)), G.v));
   }
   // Knopf im eingeklappten Zustand: Tippen oder Hochwischen öffnet die Planung
   var so = $("sheetOpen"), soY = null;
@@ -109,11 +119,12 @@ function placeFloating(){
     move(e.clientY);
     if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} }
   });
-  function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.clientY, !onTab); }
+  function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.type==="pointercancel" ? g.last : e.clientY, !onTab); } // abgebrochen: letzte bekannte Fingerposition
   grab.addEventListener("pointerup", pend); grab.addEventListener("pointercancel", pend);
   // Maus: schnelles Ziehen verlässt den Griff sofort – Bewegung und Loslassen auch außerhalb verfolgen
   window.addEventListener("pointermove", function(e){ if(g && e.pointerId===pid && e.pointerType==="mouse" && !grab.contains(e.target)) move(e.clientY); });
   window.addEventListener("pointerup", function(e){ if(g && e.pointerId===pid && e.pointerType==="mouse" && !grab.contains(e.target)){ if(!g.moved && Math.abs(e.clientY - g.y) > 10) move(e.clientY); pend(e); } });
+  window.addEventListener("pointercancel", function(e){ if(g && e.pointerId===pid && !grab.contains(e.target)) pend(e); }); // sonst bliebe das Blatt zwischen zwei Höhen hängen
   grab.addEventListener("click", function(e){ if(Date.now() - noClick < 350){ e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 

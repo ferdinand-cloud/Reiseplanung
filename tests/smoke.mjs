@@ -3894,13 +3894,58 @@ await test("Entdecken am Rechner: Mausrad und Pfeiltasten springen genau einen B
 
 await test("Planung lässt sich mit der Maus hochziehen, auch mit schneller Bewegung", async () => {
   await seed();
-  await rp(`setSheet("peek"); true`); await page.waitForTimeout(400);
+  await rp(`setSheet("mid"); true`); await page.waitForTimeout(500);
   const v0 = await rp(`sheetVisible()`);
   const b = await page.locator("#grab").boundingBox();
   await page.mouse.move(b.x + b.width/2, b.y + 6); await page.mouse.down();
   await page.mouse.move(b.x + b.width/2, 160, {steps:1}); await page.mouse.up(); await page.waitForTimeout(500);
   const v1 = await rp(`sheetVisible()`);
   ok(v1 > v0 + 150, "Planung lässt sich mit der Maus nicht hochziehen: "+v0+" → "+v1);
+});
+
+await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, hochwischen = fast Vollbild unter der Leiste, runter = Stufe zurück bzw. schließen", async () => {
+  await seed();
+  const H = await rp(`window.innerHeight`);
+  const top = () => rp(`Math.round(document.getElementById("sheet").getBoundingClientRect().top)`);
+  const barB = await rp(`Math.round(document.querySelector(".top").getBoundingClientRect().bottom)`);
+  const st = () => rp(`sheetState`);
+  const settle = () => page.waitForTimeout(1300);
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await click("#sheetOpen"); await settle();
+  ok(await st()==="mid", "Öffnen ergibt nicht die Öffnungshöhe: "+await st());
+  ok(Math.abs(await rp(`sheetVisible()`) - Math.round(H*0.5)) <= 2, "Öffnungshöhe nicht halbhoch");
+  const drag = async (fromY, toY, slow) => {
+    const g = await page.locator("#grab").boundingBox(), x = g.x + g.width/2;
+    await page.mouse.move(x, fromY); await page.mouse.down();
+    await page.mouse.move(x, toY, {steps: slow ? 12 : 2});
+    if(slow){ await page.waitForTimeout(250); await page.mouse.move(x, toY + 1); await page.waitForTimeout(250); await page.mouse.move(x, toY); await page.waitForTimeout(250); }
+    await page.mouse.up(); await settle();
+  };
+  // langsam auf eine Zwischenhöhe gezogen: rastet auf eine der beiden Höhen ein (nicht stufenlos)
+  let g = await page.locator("#grab").boundingBox();
+  await drag(g.y + 8, g.y + 8 - Math.round(H*0.12), true);
+  ok(await st()==="mid", "Zwischenhöhe bleibt stehen statt einzurasten: "+await st()+" "+await rp(`sheetVisible()`));
+  ok(await rp(`sheetPx`)===0, "Blatt merkt sich eine freie Höhe");
+  // hochwischen: fast Vollbild knapp unter der Leiste, Karte oben noch sichtbar
+  g = await page.locator("#grab").boundingBox();
+  await drag(g.y + 8, g.y - 120, false);
+  ok(await st()==="full", "Hochwischen ergibt nicht fast Vollbild: "+await st());
+  const t = await top();
+  ok(t > barB + 6 && t < barB + 30, "Vollbild nicht knapp unter der Leiste: Blatt oben "+t+", Leiste unten "+barB);
+  // Ziehen über „fast Vollbild“ hinaus geht nicht
+  g = await page.locator("#grab").boundingBox();
+  await drag(g.y + 8, 20, false);
+  ok(Math.abs(await top() - t) <= 2, "Blatt lässt sich über fast Vollbild hinaus ziehen");
+  // runterwischen: zurück auf die Öffnungshöhe, dann schließen
+  g = await page.locator("#grab").boundingBox();
+  await drag(g.y + 8, g.y + 130, false);
+  ok(await st()==="mid", "Runterwischen von Vollbild ergibt nicht die Öffnungshöhe: "+await st());
+  g = await page.locator("#grab").boundingBox();
+  await drag(g.y + 8, g.y + 130, false);
+  ok(await st()==="min", "Runterwischen von der Öffnungshöhe schließt nicht: "+await st());
+  // die frühere kleine Stufe gibt es auf dem Telefon nicht mehr
+  await rp(`setSheet("peek"); true`);
+  ok(await st()==="min", "Kleine Zwischenstufe existiert noch: "+await st());
 });
 
 await test("Reise löschen über das Menü der Reisekachel; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {
