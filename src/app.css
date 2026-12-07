@@ -6229,3 +6229,5 @@ body.swb-q *,body.swb-q *::before,body.swb-q *::after{transition:none!important;
 .ag-pg .ag-row > .ag-st{flex:none;margin-left:auto;font-style:normal;font-size:13px;color:var(--muted);text-align:right;max-width:40%}
 .ag-pg .ag-row > .ag-st.ok{color:var(--ok)}
 .ag-pg .ag-row > .ag-st.no{color:var(--del)}
+.ag-pg .ag-row.ag-txt{align-items:flex-start}
+.ag-pg .ag-row.ag-txt small{white-space:normal}
