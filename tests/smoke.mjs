@@ -6910,6 +6910,7 @@ await test("Chat: geteilte Orte des Chats (Info › Orte-Karte) auf einer Karte 
   const r = await rp(`var rows = [].map.call(document.querySelectorAll("#chInfo [data-act=chplsgo] .chi-rt"), function(b){ return b.firstChild.textContent; }); JSON.stringify({rows:rows, map:!!$("chiMap"), mk:document.querySelectorAll("#chiMap .ch-plsmk").length})`);
   const o = JSON.parse(r);
   ok(o.rows.length===3 && o.rows.includes("Russ & Daughters") && o.rows.includes("Empire State") && o.rows.includes("Katz Deli") && o.map && o.mk===3, "Liste/Karte falsch (doppelte Orte zusammengefasst?): "+r);
+  ok(await rp(`var e = $("chInfo"), m = $("chiMap"), y0 = m.getBoundingClientRect().top; e.scrollTop = 400; var y1 = m.getBoundingClientRect().top; e.scrollTop = 0; Math.abs(y1 - y0) < 2 && !!m.closest(".chi-stick")`), "Karte bleibt beim Scrollen der Liste nicht stehen");
   ok(await rp(`document.querySelector("#chInfo .chi-seg .on").textContent.includes("Orte 3") && $("chInfo").textContent.includes("in deiner Reise")`), "Hinweis „in deiner Reise“ fehlt bei Katz Deli");
   await shot("chat-geteilte-orte");
   await page.tap('#chInfo [data-act=chplsgo]:has-text("Empire State")'); await page.waitForTimeout(300);
