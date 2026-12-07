@@ -111,19 +111,19 @@ function tripsPageHTML(){
 }
 var frTab = "fol", frMain = "fol", FRRMICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"7\" r=\"3\"/><path d=\"M2.5 16.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M12.5 8.5h5\"/></svg>";
 function friendsPageHTML(){
-  var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Follower und Gefolgt\" data-fr=\"1\"><div class=\"fr-head\">";
+  var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde und Abos\" data-fr=\"1\"><div class=\"fr-head\">";
   var x = "<button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
-  if(!acct.user) return h+"<div class=\"fr-top\"><h3 class=\"ag-title\">Follower</h3>"+x+"</div></div><p class=\"note\">Melde dich an, um anderen zu folgen.</p></div>";
+  if(!acct.user) return h+"<div class=\"fr-top\"><h3 class=\"ag-title\">Freunde</h3>"+x+"</div></div><p class=\"note\">Melde dich an, um Freunde zu finden.</p></div>";
   var gr = frMain==="grp";
-  h += "<div class=\"fr-top\"><div class=\"fr-tt\" role=\"tablist\"><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"fol\" aria-selected=\""+!gr+"\">Follower</button><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"grp\" aria-selected=\""+gr+"\">Gruppen</button></div>"+
+  h += "<div class=\"fr-top\"><div class=\"fr-tt\" role=\"tablist\"><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"fol\" aria-selected=\""+!gr+"\">Freunde</button><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"grp\" aria-selected=\""+gr+"\">Gruppen</button></div>"+
     (gr ? (FR.friends.length ? "<button type=\"button\" class=\"fr-add\" data-act=\"fgnew\" aria-label=\"Neue Gruppe\" title=\"Neue Gruppe\">"+ic("plus")+"</button>" : "")
         : "<button type=\"button\" class=\"fr-add\" data-act=\"accview\" data-v=\"search\" aria-label=\"Leute hinzufügen\" title=\"Leute hinzufügen\">"+ic("useradd")+"</button>")+x+"</div>";
   if(gr) return h+"</div>"+fgListHTML(1)+"<p class=\"note\">Gruppen sind nur für dich sichtbar.</p></div>";
   return h+frTilesHTML()+frFiltHTML()+"</div>"+friendsHTML()+"</div>";
 }
-function frList(){ return frTab==="ing" ? FR.following : frTab==="req" ? FR.inc : FR.followers; }
+function frList(){ return frTab==="ing" ? aboCreators().map(function(u){ return {uid:u, name:FRNAMES[u] || ""}; }).sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); }) : frTab==="req" ? FR.inc : FR.friends; }
 function frFiltHTML(){
-  var ing = frTab==="ing", rq = frTab==="req", ph = ing ? "Gefolgt durchsuchen" : rq ? "Anfragen durchsuchen" : "Follower durchsuchen";
+  var ing = frTab==="ing", rq = frTab==="req", ph = ing ? "Abos durchsuchen" : rq ? "Anfragen durchsuchen" : "Freunde durchsuchen";
   return frList().length > 1 ? "<label class=\"frs-q fr-filt\">"+FRSICO+"<input type=\"search\" id=\"frFilt\" value=\""+esc(frFilt)+"\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>" : "";
 }
 function friendsHTML(){
@@ -131,20 +131,20 @@ function friendsHTML(){
   var h = "";
   if(frTab==="req"){
     h += "<div class=\"ag-grp\">";
-    if(!list.length) h += "<p class=\"note\">Keine offenen Anfragen. Wer dir folgen möchte, erscheint hier.</p>";
-    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte dir folgen</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
+    if(!list.length) h += "<p class=\"note\">Keine offenen Anfragen. Wer mit dir befreundet sein möchte, erscheint hier.</p>";
+    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
     if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
     return h+"</div>";
   }
   h += "<div class=\"ag-grp\">";
-  if(!list.length) h += "<p class=\"note\">"+(ing ? "Du folgst noch niemandem. Such Leute über ihren Benutzernamen." : "Dir folgt noch niemand. Schick deinen Einladungslink.")+"</p>";
-  list.forEach(function(f){ var mu = frState(f.uid)==="friend", gs = mu ? fgOf(f.uid) : [], fn = norm(f.name||"");
-    var sub = gs.length ? gs.map(function(g){ return g.n; }).join(" · ") : mu ? "Freund · ihr folgt euch" : ing ? "folgt dir nicht" : "folgt dir";
-    h += "<div class=\"ag-row\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((f.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(f.name))+"</b><small>"+esc(sub)+"</small></span>"+
-      (mu && !ing ? "<button type=\"button\" class=\"fg-for"+(gs.length ? " on" : "")+"\" data-act=\"fgfor\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Gruppen für "+esc(atn(f.name))+"\">"+FGICO+"</button>" : "")+
-      (ing ? folBtn("following", f.uid, f.name) : (mu ? "" : folBtn(frState(f.uid)==="requested" ? "requested" : "follower", f.uid, f.name))+"<button type=\"button\" class=\"fg-for fr-rm\" data-act=\"folrm\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Follower "+esc(atn(f.name))+" entfernen\" title=\"Follower entfernen\">"+FRRMICO+"</button>")+"</div>"; });
+  if(!list.length) h += "<p class=\"note\">"+(ing ? "Du hast noch keine Creator abonniert. Creator findest du über die Suche – ihre öffentlichen Beiträge erscheinen dann in Entdecken." : "Noch keine Freunde. Such Leute über ihren Benutzernamen oder schick deinen Einladungslink.")+"</p>";
+  list.forEach(function(f){ var gs = ing ? [] : fgOf(f.uid), fn = norm(f.name||""), off = !ing && !aboOn(f.uid);
+    var sub = ing ? "Creator · abonniert" : [gs.map(function(g){ return g.n; }).join(" · ") || "Freund", off ? "nicht abonniert" : ""].filter(Boolean).join(" · ");
+    h += "<div class=\"ag-row\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((f.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
+      (ing ? aboBtn(f.uid) : "<button type=\"button\" class=\"fg-for"+(gs.length ? " on" : "")+"\" data-act=\"fgfor\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Gruppen für "+esc(atn(f.name))+"\">"+FGICO+"</button>"+
+        "<button type=\"button\" class=\"fg-for fr-more\" data-act=\"frmenu\" data-uid=\""+esc(f.uid)+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu "+esc(atn(f.name))+"\" title=\"Abonniert · Freundschaft beenden\">"+ic("more")+"</button>")+"</div>"; });
   if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
-  return h+"</div><p class=\"note\">Freunde = ihr folgt euch gegenseitig. Nur Freunde sehen Inhalte mit der Sichtbarkeit „Freunde“, können mit dir chatten und zu Reisen eingeladen werden.</p>";
+  return h+"</div><p class=\"note\">"+(ing ? "Wen du abonniert hast, sieht nur du. Abonnierte siehst du in Entdecken, ihr könnt aber nicht zusammen Reisen planen oder chatten." : "Nur Freunde sehen Inhalte mit der Sichtbarkeit „Freunde“, können mit dir chatten und zu Reisen eingeladen werden. Abonnierte Freunde erscheinen in Entdecken – ob du jemanden abonniert hast, sieht nur du.")+"</p>";
 }
 function profileHTML(){
   var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Profil bearbeiten\"><button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
@@ -159,7 +159,7 @@ function profileHTML(){
 }
 function searchHTML(){
   var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Leute suchen\"><button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
-  h += "<button type=\"button\" class=\"back\" data-act=\"accview\" data-v=\"friends\">‹ Follower</button><h3 class=\"ag-title\">Leute suchen</h3>";
+  h += "<button type=\"button\" class=\"back\" data-act=\"accview\" data-v=\"friends\">‹ Freunde</button><h3 class=\"ag-title\">Leute suchen</h3>";
   if(!PROF){
     h += "<div class=\"ag-lbl\">Schritt 1: Dein eigener Name</div><p class=\"note\">Bevor du suchen kannst, brauchst du selbst einen Benutzernamen. Unter ihm finden und sehen dich andere – trag hier also <b>deinen</b> Namen ein, nicht den der gesuchten Person.</p>";
     h += "<form class=\"gnew\" id=\"unForm\"><input type=\"text\" id=\"unIn\" maxlength=\"20\" placeholder=\"z. B. ferdinand\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"><button type=\"submit\" class=\"btn s\">Festlegen</button></form>";
@@ -167,7 +167,7 @@ function searchHTML(){
     return h+"</div>";
   }
   h += "<input type=\"search\" id=\"frQ\" class=\"frq\" placeholder=\"Benutzername eingeben\" autocomplete=\"off\" autocapitalize=\"off\" value=\""+esc(frSearch.q)+"\"><div id=\"frRes\" class=\"ag-grp frres\">"+frResHTML()+"</div>";
-  h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"invshare\"><span><b>Per Link einladen</b><small>Wer den Link öffnet, kann dir gleich eine Anfrage schicken</small></span><em class=\"chev\">›</em></button></div>";
+  h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"invshare\"><span><b>Per Link einladen</b><small>Wer den Link öffnet, kann dir gleich eine Freundschaftsanfrage schicken</small></span><em class=\"chev\">›</em></button></div>";
   return h+"</div>";
 }
 
@@ -216,14 +216,14 @@ function frUnread(){ var rd = {}; try { rd = JSON.parse(lsGet(frReadKey())||"{}"
 function frMarkRead(){ var rd = {}; FR.inc.forEach(function(r){ rd[r.id] = 1; }); lsSet(frReadKey(), JSON.stringify(rd)); }
 function frTilesHTML(){
   var u = frUnread(), ing = frTab==="ing", n = FR.inc.length;
-  return "<div class=\"pf-seg fr-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"fol\" aria-selected=\""+(frTab==="fol")+"\">Follower <em>"+FR.followers.length+"</em></button><button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"ing\" aria-selected=\""+ing+"\">Gefolgt <em>"+FR.following.length+"</em></button>"+
+  return "<div class=\"pf-seg fr-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"fol\" aria-selected=\""+(frTab==="fol")+"\">Freunde <em>"+FR.friends.length+"</em></button><button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"ing\" aria-selected=\""+ing+"\">Abos <em>"+aboCreators().length+"</em></button>"+
     "<button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"req\" aria-selected=\""+(frTab==="req")+"\" aria-label=\"Anfragen"+(n ? " · "+n+" offen" : "")+"\">Anfragen "+(u ? "<i class=\"fr-badge\">"+u+"</i>" : n ? "<em>"+n+"</em>" : "")+"</button></div>";
 }
 function frReqHTML(){
-  var h = "<div class=\"pop-card fr-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Anfragen zum Folgen\"><div class=\"pop-head\"><h4>Anfragen zum Folgen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
+  var h = "<div class=\"pop-card fr-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freundschaftsanfragen\"><div class=\"pop-head\"><h4>Freundschaftsanfragen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
   if(!FR.inc.length) return h+"<p class=\"note\">Keine offenen Anfragen.</p></div>";
   h += "<div class=\"ag-grp\">";
-  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte dir folgen</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
+  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
   return h+"</div></div>";
 }
 function openFrPop(kind){ FRPOP = kind; if(kind==="req") frMarkRead(); frPopRender(true); refreshSettings(); }
@@ -239,7 +239,7 @@ document.addEventListener("input", function(e){ var q = e.target; if(q.id!=="frF
   card.querySelectorAll("[data-frn]").forEach(function(r){ var on = !v || r.getAttribute("data-frn").indexOf(v) > -1; r.hidden = !on; if(on) n++; });
   var e0 = card.querySelector(".fr-none"); if(e0) e0.hidden = !!n; });
 function fgListHTML(top){
-  if(!FR.friends.length) return "<p class=\"note\">Gruppen gibt es für Freunde – Leute, denen du folgst und die dir folgen.</p>";
+  if(!FR.friends.length) return "<p class=\"note\">Gruppen gibt es für Freunde.</p>";
   var h = "<div class=\"ag-grp fg-grp\">";
   FG.forEach(function(g){ var n = fgMem(g).length;
     h += "<button type=\"button\" class=\"ag-row fg-row\" data-act=\"fgopen\" data-g=\""+esc(g.id)+"\"><span class=\"fg-ic\">"+FGICO+"</span><span class=\"fn\"><b>"+esc(g.n)+"</b><small>"+(n===1 ? "1 Person" : n+" Personen")+"</small></span><em class=\"chev\">›</em></button>"; });

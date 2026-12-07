@@ -121,7 +121,7 @@ function chOpenConv(cid){
   if(fromList){ under = document.createElement("div"); under.className = "ch-under ch-slund"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); under.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); }
   chNewOn = false; chNewQ = ""; chOpen = cid; chMsgs = (CHMC[cid] || []).slice(); chMsgErr = false; chPickOn = false; chRe = null; renderCh(true);
   // Chat schiebt sich von rechts herein, die Übersicht bleibt darunter stehen (Ferdinand 07.12.2026)
-  if(under && cv.classList.contains("conv")){ var cvn = cv.querySelector(".ch-conv"); cv.insertBefore(under, cv.firstChild); under.scrollTop = CHRET.sc || 0;
+  if(under && cv.classList.contains("conv")){ var cvn = cv.querySelector(".ch-conv"); cv.insertBefore(under, cv.firstChild); under.scrollTop = CHRET.sc || 0; chTopCopy(under);
     if(cvn){ cvn.classList.add("ch-slin"); setTimeout(function(){ cvn.classList.remove("ch-slin"); under.remove(); }, 540); } else under.remove(); }
   chSubMsgs(cid);
 }
@@ -165,7 +165,7 @@ function chSendText(u, txt){
 }
 function openAsk(name, zid){
   if(!acct.user){ toast("Melde dich an, um Freunde zu fragen", false); return; }
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   ASK = {name:name, zid:zid || "", sel:{}, txt:"Ich plane gerade „"+name+"“ – hast du Tipps für mich? Schick mir gern Orte hier im Chat, ich merke sie mir direkt. 🙏"};
   renderAsk(true);
 }
@@ -195,7 +195,7 @@ var FRS = {}, FRSICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"curren
 // key: Name des Felds · cand: Freunde · act: Aktion beim Antippen · attrs: weitere data-Attribute · sel: ausgewählte uids (Häkchen)
 function frSearchHTML(key, cand, act, attrs, sel, big){
   var o = FRS[key] = Object.assign(FRS[key] || {q:""}, {cand:cand, act:act, attrs:attrs || "", sel:sel || null, big:!!big});
-  if(!FR.friends.length) return "<p class=\"note zhint\">Noch keine Freunde. Freunde sind Leute, denen du folgst und die dir folgen.</p>";
+  if(!FR.friends.length) return "<p class=\"note zhint\">Noch keine Freunde. Schick eine Freundschaftsanfrage über die Suche.</p>";
   return "<div class=\"frs\" data-frs=\""+key+"\"><label class=\"frs-q\">"+FRSICO+"<input type=\"search\" class=\"frs-in\" data-frs=\""+key+"\" value=\""+esc(o.q)+"\" placeholder=\"Freunde suchen ("+FR.friends.length+")\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><div class=\"frs-res\">"+frSearchRes(key)+"</div></div>";
 }
 function frSearchRes(key){
@@ -235,7 +235,7 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
   var e0 = m.querySelector(".frp-none"); if(!n){ if(!e0){ e0 = document.createElement("p"); e0.className = "frp-none"; e0.textContent = q.getAttribute("data-none") || "Keine Freunde gefunden"; m.appendChild(e0); } } else if(e0) e0.remove(); });
 function chPhSendMenu(ph, btn){
   if(!acct.user){ toast("Melde dich an, um Fotos zu schicken", false); return; }
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
   jpPopover("ph", btn, frPickHead("Foto im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chphto\" data-uid=\""+esc(f.uid)+"\" data-ph=\""+esc(ph)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chph");
 }
@@ -447,7 +447,7 @@ function chListBody(){ var me = acct.user && acct.user.uid, h = "";
   if(CH.list.length){
     h += "<div class=\"ls-list ch-list\">"+CH.list.filter(function(c){ return !chDelHid(c); }).map(function(c, i){ return chListRow(c, i); }).join("")+"</div>";
   } else if(CH.got) h += "<div class=\"ch-none\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg><b>Noch keine Chats</b><small>Tippe auf Plus, um mit einem Freund zu schreiben.</small></div>";
-  if(!FR.friends.length) h += "<p class=\"note nt-empty\">Chatten kannst du mit Freunden – Leuten, denen du folgst und die dir folgen.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>";
+  if(!FR.friends.length) h += "<p class=\"note nt-empty\">Chatten kannst du mit Freunden.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>";
   return h; }
 function chListHTML(){ return "<div class=\"pf ch-page"+(chLsQ ? " sq" : "")+"\">"+chListHead()+"<div class=\"ch-res\">"+chListBody()+"</div></div>"; }
 // Übersicht in einen Behälter schreiben: gleicher Kopf → nur die Liste tauschen (Suchfeld bleibt), sonst alles; Feldinhalt danach setzen
@@ -529,7 +529,7 @@ function renderChNew(){
   if(chOpen){ r.hidden = true; if(box) box.hidden = false; renderChMsgs(true); return; }
   r.hidden = false; if(box) box.hidden = true;
   var cands = chCands(), fr = cands.filter(function(u){ return !q || norm(chName(u)).indexOf(q) > -1; });
-  if(!cands.length){ r.innerHTML = "<p class=\"note ch-newnote\">Du hast noch keine Freunde. Chatten kannst du nur mit Leuten, denen du folgst und die dir folgen.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>"; return; }
+  if(!cands.length){ r.innerHTML = "<p class=\"note ch-newnote\">Du hast noch keine Freunde. Chatten kannst du nur mit Freunden.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>"; return; }
   var gb = FR.friends.length >= 2 ? "<button type=\"button\" class=\"ls-row ch-grpnew\" data-act=\"chgrpnew\"><span class=\"ch-av sm init gi\">"+ic("friends")+"</span><span class=\"ls-t\"><b>Neue Gruppe</b><small>Mit mehreren Freunden chatten</small></span></button>" : "";
   if(!q){ r.innerHTML = (gb ? "<div class=\"ag-grp ls-list ch-newlist\">"+gb+"</div>" : "")+"<p class=\"note ch-newnote\">Gib den Namen eines Freundes ein.</p>"; return; }
   r.innerHTML = fr.length ? "<div class=\"ag-grp ls-list ch-newlist\">"+fr.slice(0, 30).map(function(u){ var ex = CH.byId[chId(me, u)];
@@ -1047,7 +1047,7 @@ function chActDo(k, b){ var o = chActM; if(!o) return; var id = o.id, m = chMsgB
 }
 // Weiterleiten: Freund wählen (Suche), Nachricht samt Ort/Foto geht als neue Nachricht in dessen Chat
 var chFwd = null;
-function chFwdOpen(id){ var m = chMsgById(id); if(!m) return; if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+function chFwdOpen(id){ var m = chMsgById(id); if(!m) return; if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   chFwd = {t:m.t || "", place:m.place || null, photo:m.photo || null, day:m.day || null};
   var cp = $("catPop"); cp.innerHTML = "<div class=\"pop-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Weiterleiten\"><div class=\"pop-head\"><h4>Weiterleiten an</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     frSearchHTML("fwd", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chfwdto", "", null, true)+"</div>";
@@ -1330,6 +1330,11 @@ document.addEventListener("keydown", function(e){
   if(e.target && e.target.id==="chNewIn" && e.key==="Enter" && !e.isComposing){ e.preventDefault(); var rows = document.querySelectorAll("#chNewRes [data-act=chnew]"), m = $("chIn");
     if(chOpen){ if(m) try { m.focus({preventScroll:true}); } catch(x){} } else if(rows.length===1) chNewPick(rows[0].getAttribute("data-uid")); return; }
   if(e.target && e.target.id==="chIn" && e.key==="Enter" && !e.shiftKey && !e.isComposing && !("ontouchstart" in window)){ e.preventDefault(); chSend(); } });
+/* Obere Leiste als Kopie in die Übersicht unter dem Chat (Hereinschieben/Wischen): Sie liegt schon fest an ihrem Platz,
+   statt erst nach dem Wischen aufzutauchen (Ferdinand 07.12.2026). Im Vollbild-Chat ist die echte Leiste ausgeblendet. */
+function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!u || !t || chWide()) return;
+  // ids bleiben (Gestaltung hängt daran); die Kopie steht im DOM hinter dem Original, getElementById findet weiter das Original
+  var c = t.cloneNode(true); c.classList.add("ch-utop"); c.setAttribute("aria-hidden", "true"); c.inert = true; c.style.top = (u.scrollTop || 0)+"px"; u.appendChild(c); }
 /* Zurück zur Chat-Übersicht: dieselbe Scrollposition wie vorher, der Chat, aus dem man kommt, ist sichtbar und kurz markiert */
 var CHRET = {sc:0}, chPopIgn = false, chPopping = false, chSwOn = false;
 function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid = nw ? null : chOpen; if(!el || !chPage || (!cid && !nw)) return;
@@ -1347,7 +1352,7 @@ function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid 
   if(r.top < top) el.scrollTop += r.top - top - 8; else if(r.bottom > bot) el.scrollTop += r.bottom - bot; }
 window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false; return; } if(chPage && (chOpen || chNewOn) && !(e.state && e.state.rpch)) chBackToList(true); });
 /* Im Chat von links nach rechts wischen = zurück. Der Chat folgt dem Finger, darunter liegt schon die Übersicht.
-   In Safari bleibt der äußerste linke Rand frei: dort wischt Safari selbst zurück (führt dank Verlaufseintrag ebenfalls zur Übersicht).
+   Auch am äußersten linken Rand wischt die App selbst (Safaris Rand-Geste wird dort abgefangen, damit die Übersicht dahinter fest steht).
    Eine Nachricht zur Mitte ziehen (eigene nach links, fremde nach rechts) = Antworten: sie folgt dem Finger (ab der Schwelle gebremst),
    das Antwort-Symbol erscheint, beim Loslassen federt sie zurück. Fremde Nachricht nach rechts = Antworten statt Zurück (Zurück bleibt am Rand). */
 (function(){ var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, conv = null, under = null, rm = null, rmine = false, ric = null, rhit = false, RTH = 56, lpT = 0, lpOn = false;
@@ -1368,8 +1373,10 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     lpStop(); lpOn = false; var lm = chOpen && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
     tgOn(mm || lm ? e.target : null);
     if(lm) lpT = setTimeout(function(){ lpT = 0; if(!lm.isConnected) lm = document.querySelector("#chMsgs .ch-msg[data-mid=\""+lm.getAttribute("data-mid")+"\"]") || lm; if(mode!==0 || !lm.isConnected) return; mode = -1; rm = null; lpOn = true; chActOpen(lm); }, 430);
-    if(!rm && !standalone() && t.clientX < 24){ mode = -1; return; }
-    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; }, {passive:true, capture:true});
+    // Safari-Rand: Safaris eigenes Zurück-Wischen verschiebt auch die Übersicht dahinter (Ferdinand 07.12.2026: sie soll fest stehen).
+    // Darum dort Safaris Geste abfangen und selbst wischen – außer auf Knöpfen/Links, deren Antippen sonst verloren ginge.
+    if(!rm && !standalone() && t.clientX < 24 && e.cancelable && !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; }, {passive:false, capture:true});
   // Wird die berührte Nachricht neu gezeichnet, gehen weitere Touch-Ereignisse nur noch an das alte (losgelöste) Element –
   // daher hängen die Handler zusätzlich direkt am berührten Element (doppelte Ereignisse werden übersprungen)
   var tgEl = null;
@@ -1392,7 +1399,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
       return; }
     if(!mode){
       if(ddx > 12 && ddx > Math.abs(ddy) * 1.5){ var el = $("chView"); mode = 1; chSwOn = true; x0 = t.clientX; conv = el.querySelector(".ch-conv");
-        under = document.createElement("div"); under.className = "ch-under"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); var usi = under.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } el.insertBefore(under, el.firstChild); under.scrollTop = CHRET.sc || 0;
+        under = document.createElement("div"); under.className = "ch-under"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); var usi = under.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } el.insertBefore(under, el.firstChild); under.scrollTop = CHRET.sc || 0; chTopCopy(under);
         if(conv) conv.classList.add("sw"); } else return; }
     if(e.cancelable) e.preventDefault();
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
@@ -1410,7 +1417,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
 /* Ort aus dem Ort-Fenster im Chat teilen: erst Freund wählen */
 function chShareMenu(pid, btn){
   if(!acct.user){ toast("Melde dich an, um Orte zu teilen", false); return; }
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
   jpPopover(pid, btn, frPickHead("Im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chshareto\" data-uid=\""+esc(f.uid)+"\" data-pid=\""+esc(pid)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chshare");
 }
@@ -1473,7 +1480,7 @@ function openDayMore(dk, btn){
 }
 function chDayMenu(dk, btn){
   if(!acct.user){ toast("Melde dich an, um Tage zu teilen", false); return; }
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   if(!chDayFrom(dk)){ toast("An diesem Tag gibt es noch keine Stopps zum Teilen", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
   jpPopover("day", btn, frPickHead("Tag im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chdayto\" data-uid=\""+esc(f.uid)+"\" data-day=\""+esc(dk)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chdayshare");

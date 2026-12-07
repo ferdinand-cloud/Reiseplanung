@@ -515,8 +515,8 @@ body.kb-sheet .top,body.kb-sheet #rail,body.kb-sheet .rail,body.kb-sheet .ctrl,b
 /* Tastatur offen: Pop-up-Hintergrund deckt fest die ganze Seite ab (auch unter der Tastatur durchgehend unscharf). Die Karte wird
    per JS (kbpin) platziert: --pint = Oberkante, --pmax = Höhe bis knapp über die Tastatur. */
 body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin):not(.sh-on){padding-bottom:var(--kbh,0px) !important}
-.pop.kbpin,.acctpop.kbpin,.supop.kbpin{place-items:start center !important;align-items:flex-start !important;padding-top:var(--pint,0px) !important}
-.pop.kbpin > *,.acctpop.kbpin > *,.supop.kbpin > *{max-height:var(--pmax,calc(var(--vvh,100vh) - var(--pint,0px) - 10px)) !important}
+.pop.kbpin,.acctpop.kbpin,.supop.kbpin,.cfpop.kbpin{place-items:start center !important;align-items:flex-start !important;padding-top:var(--pint,0px) !important}
+.pop.kbpin > *,.acctpop.kbpin > *,.supop.kbpin > *,.cfpop.kbpin > *{max-height:var(--pmax,calc(var(--vvh,100vh) - var(--pint,0px) - 10px)) !important}
 .wdist{display:inline-block;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:2px}
 .wref{margin:4px 2px 2px}
 /* Reise: Übersicht & Bearbeiten */
@@ -2662,7 +2662,8 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 #dcView .dc-page{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .dc-bar{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .dc-bar .dc-src{flex:1 1 auto;margin:0;min-width:0}
-.dc-bar .dc-src button{white-space:nowrap}
+.dc-bar .dc-src button{white-space:nowrap;padding:7px 6px;flex:1 1 auto}
+.dc-bar .dc-tgt{min-width:0}
 .dc-tgt{flex:0 1 auto;max-width:52%;display:flex;align-items:center;gap:7px;height:36px;padding:0 10px 0 8px;border:.5px solid var(--glass-bd);border-radius:999px;background:var(--glass-hi);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);color:var(--ink);font:600 14px/1 var(--f-body);cursor:pointer;box-shadow:var(--sh1)}
 .dc-tgt > svg{width:15px;height:15px;flex:0 0 15px;color:var(--muted)}
 .dc-cat{position:relative;flex:0 0 36px;width:36px;height:36px;padding:0;display:grid;place-items:center;border:.5px solid var(--glass-bd);border-radius:50%;background:var(--glass-hi);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);color:var(--ink);cursor:pointer;box-shadow:var(--sh1)}
@@ -5934,7 +5935,7 @@ body.k2e #layers .l-hd b{text-align:center;font:600 17px/1.2 var(--f-body);color
 body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rgba(20,22,28,.38);pointer-events:none;animation:lmFade var(--in-dim,.4s) ease}
 /* Konto als eigene Seite: fährt von rechts herein und beim Zurück nach rechts weg (wie Chat und Chat-Info) */
 .acctpop.acpg{padding:0;place-items:stretch;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
-.acctpop.acpg > .ag-card.ag-pg,.acctpop.acpg-gh > .ag-card.ag-pg,.acpg-bg > .ag-card.ag-pg{width:100%;max-width:none;height:100%;max-height:none !important;margin:0;border:0;border-radius:0;padding:0 max(16px,calc(env(safe-area-inset-right,0px) + 10px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(16px,calc(env(safe-area-inset-left,0px) + 10px));box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+.acctpop.acpg > .ag-card.ag-pg,.acctpop.acpg-gh > .ag-card.ag-pg,.acpg-bg > .ag-card.ag-pg{width:100%;max-width:none;height:100%;max-height:none !important;margin:0;border:0;border-radius:0;--pl:max(16px,calc(env(safe-area-inset-left,0px) + 10px));--pr:max(16px,calc(env(safe-area-inset-right,0px) + 10px));padding:0 var(--pr) calc(env(safe-area-inset-bottom,0px) + 28px) var(--pl);box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   background:color-mix(in srgb,var(--ink) 4%,var(--sheet));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 .ag-pg > .ag-pgtop{margin:0 0 6px;padding-left:0;padding-right:0;background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 .ag-pg > .ag-head{margin:4px 2px 14px}
@@ -5957,7 +5958,7 @@ body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rg
 }
 /* Tempo aller Seitenübergänge von rechts (Chat, Chat-Info, Unterseiten): Ferdinand 07.12.2026 „langsamer“ → .5s (vorher .32s) */
 :root{--slide:.5s}
-.ag-pg > .ag-pgtop::before{content:"";position:absolute;top:0;bottom:0;left:-60px;right:-60px;background:inherit;z-index:-1}
+.ag-pg > .ag-pgtop::before{content:"";position:absolute;top:0;bottom:0;left:calc(-1 * var(--pl,16px));right:calc(-1 * var(--pr,16px));background:inherit;z-index:-1}
 
 /* Reise-Auswahl der Liste wie Reise-Menü C1: gleiche Suche, Reiter und Zeilen (07.12.2026) */
 #jpMenu[data-kind=lstrip] .tm-isl,#jpMenu[data-kind=lstrip] .tm-list{background:var(--pg-isl,var(--card));border-radius:16px;overflow:hidden;margin-top:10px;flex:none}
@@ -6038,6 +6039,130 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.mapspace{--lg-bg:inherit;--lg-bd:inherit;--lg-sh:inherit} :root:not([data-theme="light"]) body.mapspace .k2dock .k2t small{color:var(--muted)} }
 :root[data-theme="dark"] body.mapspace{--lg-bg:inherit;--lg-bd:inherit;--lg-sh:inherit}
 :root[data-theme="dark"] body.mapspace .k2dock .k2t small{color:var(--muted)}
+/* Freunde und Abos (v663): Abonnenten-Zahl im Profil (nur Creator), Freund-Menü, Abo-Knopf */
+.pf-side .pf-subn{display:block;margin:6px 0 0 4px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.pf-side .pf-subn b{font-weight:600;color:var(--ink)}
+.btn.fr-addi{width:34px;padding:0;display:inline-grid;place-items:center;flex:0 0 34px}
+.btn.fr-addi svg{width:18px;height:18px}
+#jpMenu .frm-s{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:1px}
+#jpMenu .frm-end{color:var(--danger,#C25450)}
+.ag-row .abo-b{margin-left:6px}
+.fr-more svg{width:20px;height:20px}
+/* Sprechblasen wie WhatsApp (Ferdinand 07.12.2026): letzte Blase einer Gruppe mit Zipfel unten zur Seite des Absenders,
+   eigene in Akzentblau rechts, fremde hell links. Der Zipfel erbt die Farbe der Blase (Maske). */
+.ch-msg>.ch-bub{position:relative;border-radius:18px}
+.ch-msg.tail>.ch-bub{border-bottom-left-radius:6px}
+.ch-msg.me.tail>.ch-bub{border-bottom-left-radius:18px;border-bottom-right-radius:6px}
+.ch-msg.tail>.ch-bub::after{content:"";position:absolute;bottom:0;left:-7px;width:13px;height:15px;background:inherit;pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.2-3.4 6.8-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.2-3.4 6.8-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.ch-msg.me.tail>.ch-bub::after{left:auto;right:-7px;transform:scaleX(-1)}
+.ch-msg:not(.me)>.ch-bub{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}   /* deckend, damit der Zipfel keine dunklere Naht bildet */
+/* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
+.ag-card,.chi,.acctpop{overflow-x:hidden;overscroll-behavior-x:none}
+/* Obere Leiste in der Übersicht unter dem Chat (Kopie, chTopCopy): fest oben, dimmt mit der Übersicht */
+.ch-under>.ch-utop{position:absolute;left:0;right:0;visibility:visible!important;pointer-events:none!important;z-index:3}
+/* Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts über der Chat-Info */
+.chi.pfo{z-index:47}
+.chi.pfo.chi-gh.under{z-index:46}
+.chi.pfo.chi-gh.over{z-index:48}
+.pfo-hd{display:flex;align-items:center;gap:16px;padding:2px 18px 0}
+.pfo-hd .pfo-av{width:84px;height:84px;flex:none;box-shadow:0 0 0 2px var(--sheet),0 3px 10px rgba(0,0,0,.10)}
+.pfo-hd .pfo-av.init{font-size:32px}
+.pfo-id{flex:1;min-width:0;display:flex;flex-direction:column}
+.pfo-nm{font:600 20px/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfo-id>small{font:400 13.5px/1.3 var(--f-body);color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfo-id>small:empty{display:none}
+.pfo-cnt{display:flex;gap:14px;margin-top:8px}
+.pfo-n{display:flex;flex-direction:column;font:400 12.5px/1.15 var(--f-body);color:var(--muted);min-width:0}
+.pfo-n b{font:600 16px/1.2 var(--f-body);color:var(--ink);font-variant-numeric:tabular-nums}
+.pfo-bio{margin:10px 18px 0;font:400 14.5px/1.35 var(--f-body);color:var(--ink)}
+.pfo-pls{display:flex;gap:8px;padding:0 16px;margin-top:14px}
+.pfo-pl{all:unset;box-sizing:border-box;flex:1;min-width:0;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;
+  font:500 14px/1 var(--f-body);color:var(--ink);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.06);cursor:pointer;white-space:nowrap}
+.pfo-pl svg{width:17px;height:17px;flex:none}
+.pfo-pl span{overflow:hidden;text-overflow:ellipsis}
+.pfo-pl.ic{flex:0 0 38px;padding:0}
+.pfo-pl.on{background:var(--accent);color:var(--onac)}
+.pfo-pl.dim{color:var(--muted)}
+.pfo-pl.off{opacity:.45}
+.pfo-pl:active{filter:brightness(.94)}
+.pfo-hls{display:flex;gap:14px;padding:16px 16px 4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pfo-hls::-webkit-scrollbar{display:none}
+.pfo-hc{all:unset;flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:5px;font:400 11.5px/1.2 var(--f-body);color:var(--ink);text-align:center;cursor:pointer;min-width:0}
+.pfo-hc>span{width:60px;height:60px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted);box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--sep)}
+.pfo-hc.mit>span{box-shadow:0 0 0 2px var(--sheet),0 0 0 3.5px var(--accent)}
+.pfo-hc img{width:100%;height:100%;object-fit:cover;display:block}
+.pfo-hc svg{width:22px;height:22px}
+.pfo-hc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:66px}
+.pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
+.pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
+.pfo-tb svg{width:21px;height:21px}
+.pfo-tb.on{color:var(--ink)}
+.pfo-tb.on::after{content:"";position:absolute;left:24%;right:24%;bottom:-.5px;height:2px;border-radius:1px;background:var(--ink)}
+.pfo-body{padding-top:12px}
+.pfo-pass{margin:0 16px 4px;border-radius:16px;background:var(--pg-isl,var(--sheet));padding:12px 14px}
+.pfo-pl1{font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+.pfo-stps{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pfo-stp{width:48px;height:48px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,var(--muted));display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font:600 12.5px/1.05 var(--f-body);color:color-mix(in srgb,var(--accent) 60%,var(--ink));transform:rotate(-8deg);box-sizing:border-box}
+.pfo-stp:nth-child(2n){transform:rotate(6deg)}
+.pfo-stp small{font:500 9.5px/1 var(--f-body);opacity:.8}
+.pfo-tl{position:relative;margin:14px 16px 0;padding-left:22px}
+.pfo-tl::before{content:"";position:absolute;left:6px;top:6px;bottom:4px;width:2px;border-radius:1px;background:var(--sep)}
+.pfo-yr{font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:0 0 8px}
+.pfo-ti{all:unset;box-sizing:border-box;display:block;width:100%;position:relative;margin-bottom:16px;cursor:pointer}
+.pfo-ti::before{content:"";position:absolute;left:-21px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--sheet);border:2.5px solid var(--accent);box-sizing:border-box}
+.pfo-ti b{display:block;font:600 15.5px/1.25 var(--f-body)}
+.pfo-ti small{display:block;font:400 13.5px/1.3 var(--f-body);color:var(--muted);margin:1px 0 7px}
+.pfo-strip{display:flex;gap:6px}
+.pfo-strip>span{flex:0 0 76px;height:76px;border-radius:12px;overflow:hidden;background:var(--fill)}
+.pfo-strip img{width:100%;height:100%;object-fit:cover;display:block}
+.pfo-strip .pl{display:grid;place-items:center;font:600 13px/1 var(--f-body);color:var(--muted)}
+.pfo-chips{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.pfo-chips::-webkit-scrollbar{display:none}
+.pfo-chip{all:unset;flex:none;padding:6px 12px;border-radius:15px;font:500 13px/1.2 var(--f-body);background:var(--fill);color:var(--ink);cursor:pointer;white-space:nowrap}
+.pfo-chip.on{background:var(--ink);color:var(--sheet)}
+.pfo-tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 14px}
+.pfo-tc{all:unset;box-sizing:border-box;display:flex;flex-direction:column;min-width:0;border-radius:14px;overflow:hidden;background:var(--pg-isl,var(--sheet));cursor:pointer}
+.pfo-tcv{position:relative;height:104px;background:var(--fill);display:grid;place-items:center;color:var(--muted)}
+.pfo-tcv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pfo-tcv>svg{width:26px;height:26px}
+.pfo-tcv .pfo-rt{position:absolute;left:7px;top:7px;background:rgba(255,255,255,.92);color:#1C1C1E}
+.pfo-tcv .pfo-rt.hl{color:#4F74B3}
+.pfo-tct{padding:7px 9px 9px;min-width:0}
+.pfo-tct b{display:block;font:600 13.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfo-tct small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:400 12px/1.3 var(--f-body);color:var(--muted);margin-top:1px}
+.pfo-rt{flex:none;font:600 11.5px/1 var(--f-body);padding:4px 7px;border-radius:8px;background:var(--fill);color:var(--ink);white-space:nowrap}
+.pfo-rt.hl{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pfo-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:-12px}
+.pfo-g{all:unset;aspect-ratio:3/4;background:var(--fill);overflow:hidden;cursor:pointer}
+.pfo-g img{width:100%;height:100%;object-fit:cover;display:block}
+.pfo-map{height:min(440px,55vh)}
+.pfo-mk{width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0;cursor:pointer}
+.pfo-th{flex:0 0 40px;width:40px;height:40px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
+.pfo-th img{width:100%;height:100%;object-fit:cover}
+.pfo-th svg{width:18px;height:18px}
+.pfo-none{margin:0 32px 14px}
+.pfo-hint{display:block;margin:6px 24px 10px;text-align:center}
+.pfo-hint svg{width:14px;height:14px;vertical-align:-2px;margin-right:5px}
+.pfo-menu .pfo-soon{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted)}
+.pfo-menu .pfo-soon small{font-size:12px}
+.pfo-menu .pop-list button svg{width:18px;height:18px;color:var(--accent)}
+.pfo-menu .pop-list button.del{color:var(--del,#C4584F)}
+.ag-pg .ag-theme > span:not(.ag-ic):not(.ag-seg){flex:1}
+.ag-seg{flex:none;display:flex;padding:2px;border-radius:9px;background:var(--fill)}
+.ag-seg button{border:0;background:none;padding:5px 10px;border-radius:7px;font:500 13px/1.1 var(--f-body);color:var(--ink);cursor:pointer}
+.ag-seg button[aria-checked="true"]{background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.ag-pg .ag-row > .ag-seg{flex:none}
+.ag-pg .ag-row > .ag-seg{display:flex;flex-direction:row;gap:0}
+.ag-pg .ag-seg > button{flex:none;width:auto;display:block;margin:0}
+.ag-pg .ag-seg > button{padding:5px 9px;font-size:12.5px}
+.ag-pg .ag-theme{gap:10px}
+.ag-pg .ag-theme > span:not(.ag-ic):not(.ag-seg){min-width:0}
+.ag-pg .ag-row > span.ag-seg{flex:none;min-width:auto}
+.ag-pg .ag-theme{gap:8px}
+.ag-pg .ag-seg > button{padding:5px 8px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6202,6 +6327,7 @@ window.addEventListener("unhandledrejection", function(ev){ var r = ev && ev.rea
 
 /* ---------- Bedien-Symbole: eine Funktion = ein Symbol, überall gleich (Linien, 20er-Raster) ---------- */
 var IC = {
+  ruler:"<rect x=\"2\" y=\"6.5\" width=\"16\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 6.5v2.5M9 6.5v3.5M12.5 6.5v2.5M16 6.5v3.5\"/>", // Einheiten
   bell:"<path d=\"M5 13.5V9a5 5 0 0 1 10 0v4.5l1.5 1.5h-13z\"/><path d=\"M8.5 17.5h3\"/>", // Mitteilungen
   mute:"<path d=\"M5 13.5V9a5 5 0 0 1 7.5-4.3M15 9v4.5l1.5 1.5H7\"/><path d=\"M3 3l14 14\"/>", // Stummgeschaltet
   ban:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M4.7 4.7l10.6 10.6\"/>", // Blockiert
@@ -6279,6 +6405,7 @@ var FX = (function(){
   var PAGES = {lsView:"tbList", dcView:"tbDisc", gsView:"tbSearch", chView:"tbChat", ntView:"bellBtn", profView:"tbProf"};
   function off(){ return RM.matches; }
   function kind(el){ var c = el.classList; if(!c) return "";
+    if(c.contains("acpg-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
     if(c.contains("pop") || c.contains("acctpop") || c.contains("supop") || c.contains("cfpop")) return "ov";
     if(c.contains("tripmenu") || c.contains("addmenu") || c.contains("layers")) return "menu";
     if(PAGES[el.id]) return "page";
@@ -7343,36 +7470,38 @@ function googleBlock(){
    Die E-Mail steht nur im eigenen Folgen-Dokument und nur, solange ihr euch gegenseitig folgt.
    Frühere Freundschaften (friendReqs) werden einmalig zu gegenseitigem Folgen; die Anfrage bleibt unverändert,
    fmig/{Anfrage-Kennung} merkt, dass sie umgewandelt ist. ---------- */
-var PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
+var FRIN = {}, FROUT = {}, FRREADY = false, PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
 function folRef(a, b){ return fbDb.collection("follows").doc(a+"_"+b); }
 function frWatch(){
   if(!fbDb || !acct.user || frUnsub.length) return;
   var uid0 = acct.user.uid;
   fbDb.collection("profiles").doc(uid0).get().then(function(d){ PROF = d.exists ? d.data() : null; refreshSettings(); navAv(); if(profOpen) renderProfile(); setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); }, function(){});
   var A = [], B = [], FI = [], FO = [], NAMES = FRNAMES, asked = {}, gotA = false, gotB = false, gotI = false, gotO = false, folOk = null, migDone = {}, mailDone = {};
-  var nameOf = function(u, alt){ if(u && !asked[u]){ asked[u] = 1; fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ NAMES[u] = v.name; upd(); } }, function(){}); } return NAMES[u] || alt || ""; };
+  var nameOf = function(u, alt){ if(u && !asked[u]){ asked[u] = 1; fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CREATOR[u] = v.creator===true; } if(v && v.name){ NAMES[u] = v.name; upd(); } }, function(){}); } return NAMES[u] || alt || ""; };
   var upd = function(){
     if(folOk===false){
       // Regeln für „follows“ noch nicht veröffentlicht: bisherige Freundschaften weiter nutzen
       FR.friends = A.concat(B).filter(function(r){ return r.status==="accepted"; }).map(function(r){ var me1 = r.from===uid0, u = me1 ? r.to : r.from; return {uid:u, name:nameOf(u, me1 ? r.toName : r.fromName), email:me1 ? r.toEmail : r.fromEmail}; });
       FR.followers = FR.friends.slice(); FR.following = FR.friends.slice(); FR.inc = []; FR.out = [];
     } else {
-      // st:"req" = Anfrage zum Folgen, noch nicht angenommen
-      var FOk = FO.filter(function(r){ return r.st!=="req"; }), FIk = FI.filter(function(r){ return r.st!=="req"; }), fo = {}; FOk.forEach(function(r){ fo[r.to] = 1; });
-      FR.following = FOk.map(function(r){ return {uid:r.to, name:nameOf(r.to), at:r.at||0, id:r.id}; });
-      FR.followers = FIk.map(function(r){ return {uid:r.from, name:nameOf(r.from), email:r.fromEmail||"", at:r.at||0, id:r.id, mutual:!!fo[r.from]}; });
-      FR.friends = FR.followers.filter(function(f){ return f.mutual; });
-      FR.inc = FI.filter(function(r){ return r.st==="req"; }).map(function(r){ return {uid:r.from, name:nameOf(r.from), at:r.at||0, id:r.id+":"+(r.at||0)}; });
-      FR.out = FO.filter(function(r){ return r.st==="req"; }).map(function(r){ return {uid:r.to, name:nameOf(r.to), at:r.at||0, id:r.id}; });
-      [FR.following, FR.followers].forEach(function(l){ l.sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); }); });
+      // Freunde = beide Dokumente angenommen (st fehlt oder "ok"). Jedes einseitige Dokument (st "req" oder früheres
+      // einseitiges Folgen) ist eine offene Freundschaftsanfrage an die andere Person.
+      var oi = {}, oo = {}; FI.forEach(function(r){ if(r.st!=="req") oi[r.from] = 1; }); FO.forEach(function(r){ if(r.st!=="req") oo[r.to] = 1; });
+      FR.friends = FI.filter(function(r){ return oi[r.from] && oo[r.from]; }).map(function(r){ return {uid:r.from, name:nameOf(r.from), email:r.fromEmail||"", at:r.at||0, id:r.id, mutual:true}; });
+      FR.inc = FI.filter(function(r){ return !(oi[r.from] && oo[r.from]); }).map(function(r){ return {uid:r.from, name:nameOf(r.from), at:r.at||0, id:r.id+":"+(r.at||0)}; });
+      var incU = {}; FR.inc.forEach(function(r){ incU[r.uid] = 1; });
+      FR.out = FO.filter(function(r){ return !(oi[r.to] && oo[r.to]) && !incU[r.to]; }).map(function(r){ return {uid:r.to, name:nameOf(r.to), at:r.at||0, id:r.id}; });
+      FR.friends.sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); });
+      FR.followers = FR.friends; FR.following = FR.friends;
       FR.inc.sort(function(a, b){ return b.at - a.at; });
-      folMail(); folMigrate();
+      FRIN = {}; FI.forEach(function(r){ FRIN[r.from] = r.st||"ok"; }); FROUT = {}; FO.forEach(function(r){ FROUT[r.to] = r.st||"ok"; });
+      FRREADY = gotI && gotO; folMail(); folMigrate(); aboSync();
     }
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify();
+    frNotify(); pfoMyCount(folOk!==false);
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
-    var sig = [FR.followers.length, FR.following.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
+    var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
   // E-Mail nur im eigenen Folgen-Dokument und nur bei gegenseitigem Folgen (für Einladungen zu Reisen)
   var folMail = function(){
@@ -7404,8 +7533,8 @@ function frWatch(){
   var frNotify = function(){
     if(!gotI || !gotO || folOk===false) return;
     var msgs = [];
-    FI.forEach(function(r){ if(r.st!=="req") return; var k = "r:"+r.from+":"+(r.at||0); if(seen[k]) return; seen[k] = 1; msgs.push({u:r.from, at:r.at, t:" möchte dir folgen"}); });
-    FO.forEach(function(r){ var k = "p:"+r.to; if(r.st==="req"){ seen[k] = 1; return; } if(!seen[k]) return; delete seen[k]; if(!first) msgs.push({u:r.to, at:Date.now(), t:" hat deine Anfrage angenommen – du folgst jetzt"}); });
+    FI.forEach(function(r){ if(r.st!=="req") return; var k = "r:"+r.from+":"+(r.at||0); if(seen[k]) return; seen[k] = 1; msgs.push({u:r.from, at:r.at, t:" möchte mit dir befreundet sein"}); });
+    FO.forEach(function(r){ var k = "p:"+r.to; if(r.st==="req"){ seen[k] = 1; return; } if(!seen[k]) return; delete seen[k]; if(!first) msgs.push({u:r.to, at:Date.now(), t:" hat deine Freundschaftsanfrage angenommen – ihr seid jetzt Freunde"}); });
     Object.keys(seen).forEach(function(k){ if(k.indexOf("p:")===0 && !FO.some(function(r){ return "p:"+r.to===k; })) delete seen[k]; });
     first = false; lsSet(SK, JSON.stringify(seen));
     msgs.forEach(function(m, i){ setTimeout(function(){ var show = function(nm){ ntAdd({id:"fol:"+m.u+":"+(m.at||0)+":"+m.t.length, type:"friend", text:atn(nm)+m.t, at:m.at}); };
@@ -7418,9 +7547,9 @@ function frWatch(){
   // frühere Freundschaftsanfragen: nur noch zum Umwandeln (und solange die neuen Regeln fehlen)
   frUnsub.push(fbDb.collection("friendReqs").where("to", "==", uid0).onSnapshot(function(qs){ A = rows(qs); gotA = true; upd(); }, function(){ gotA = true; upd(); }));
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
-  chWatch(); fgWatch();
+  chWatch(); fgWatch(); aboWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; fgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -7431,7 +7560,7 @@ function nameClaim(uid0, n, old){
       if(sn.exists && sn.data().uid!==uid0) throw new Error("taken");
       if(!sn.exists) tx.set(ref, {uid:uid0});
       if(old && old!==low) tx.delete(fbDb.collection("usernames").doc(old));
-      tx.set(fbDb.collection("profiles").doc(uid0), {name:n, nameLower:low});
+      tx.set(fbDb.collection("profiles").doc(uid0), {name:n, nameLower:low}, {merge:true});
     });
   });
 }
@@ -7450,54 +7579,141 @@ function frDoSearch(q){
   frSearch.busy = true; renderFrRes();
   fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"").orderBy("nameLower").limit(8).get().then(function(qs){
     if(frSearch.q!==q) return;
-    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ return {uid:d.id, name:d.data().name}; });
+    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; return {uid:d.id, name:v.name}; });
     frSearch.busy = false; renderFrRes();
   }, function(){ frSearch.busy = false; frSearch.res = []; renderFrRes(); });
 }
 function frState(uid1){
-  var has = function(l){ return (l||[]).some(function(f){ return f.uid===uid1; }); }, fo = has(FR.following), fi = has(FR.followers);
-  return fo && fi ? "friend" : fo ? "following" : has(FR.out) ? "requested" : has(FR.inc) ? "inc" : fi ? "follower" : "";
+  var has = function(l){ return (l||[]).some(function(f){ return f.uid===uid1; }); };
+  return has(FR.friends) ? "friend" : has(FR.inc) ? "inc" : has(FR.out) ? "requested" : "";
 }
-function frStLbl(st){ return st==="friend" ? "Ihr folgt euch" : st==="following" ? "Du folgst" : st==="requested" ? "Anfrage gesendet" : st==="inc" ? "möchte dir folgen" : st==="follower" ? "Folgt dir" : ""; }
+function frStLbl(st, uid1){
+  var cr = uid1 && CREATOR[uid1], ab = uid1 && st!=="friend" && aboOn(uid1);
+  var t = st==="friend" ? "Freund" : st==="requested" ? "Anfrage gesendet" : st==="inc" ? "möchte mit dir befreundet sein" : "";
+  if(cr && st!=="friend") t = [ab ? "Abonniert" : "Creator", t].filter(Boolean).join(" · ");
+  return t;
+}
+// Knopf Freundschaft: Freund → Menü (Abonniert an/aus, Freundschaft beenden); sonst Anfrage senden/zurückziehen/annehmen
 function folBtn(st, uid1, name1){
-  return st==="friend" || st==="following" ? "<button type=\"button\" class=\"btn g s\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\">Gefolgt</button>"
+  return (st==="friend" ? "<button type=\"button\" class=\"btn g s\" data-act=\"frmenu\" data-uid=\""+esc(uid1)+"\" aria-haspopup=\"menu\">Freunde</button>"
     : st==="requested" ? "<button type=\"button\" class=\"btn g s\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\">Angefragt</button>"
     : st==="inc" ? "<button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(uid1)+"\">Annehmen</button>"
-    : "<button type=\"button\" class=\"btn s\" data-act=\"folfol\" data-uid=\""+esc(uid1)+"\" data-name=\""+esc(name1||"")+"\">Folgen</button>";
+    : CREATOR[uid1] ? "<button type=\"button\" class=\"btn g s fr-addi\" data-act=\"folfol\" data-uid=\""+esc(uid1)+"\" data-name=\""+esc(name1||"")+"\" aria-label=\"Freundschaftsanfrage senden\" title=\"Freundschaftsanfrage senden\">"+ic("useradd")+"</button>"
+    : "<button type=\"button\" class=\"btn s\" data-act=\"folfol\" data-uid=\""+esc(uid1)+"\" data-name=\""+esc(name1||"")+"\">Freund +</button>")+(st==="friend" ? "" : aboBtn(uid1));
+}
+// Abonnieren ohne Freundschaft: nur bei Creator-Konten
+function aboBtn(uid1){
+  if(!uid1 || !CREATOR[uid1] || frState(uid1)==="friend") return "";
+  var on = aboOn(uid1);
+  return "<button type=\"button\" class=\"btn s"+(on ? " g" : "")+" abo-b\" data-act=\"abotgl\" data-uid=\""+esc(uid1)+"\" aria-pressed=\""+on+"\">"+(on ? "Abonniert" : "Abonnieren")+"</button>";
+}
+function frMenuHTML(uid1){
+  var on = aboOn(uid1);
+  return "<div class=\"dc-dh\">"+esc(atn(chName(uid1) || frName(uid1)))+"</div>"+
+    "<button type=\"button\" class=\"fg-keep\" data-act=\"abotgl\" data-uid=\""+esc(uid1)+"\" role=\"menuitemcheckbox\" aria-checked=\""+on+"\"><span class=\"ai"+(on ? " on" : "")+"\">"+(on ? "✓" : "")+"</span><span>Abonniert<small class=\"frm-s\">Beiträge in Entdecken – nur du siehst das</small></span></button>"+
+    "<button type=\"button\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\" role=\"menuitem\" class=\"frm-end\"><span class=\"ai\">"+FRRMICO+"</span><span>Freundschaft beenden</span></button>";
 }
 function frResHTML(){
   if(frSearch.busy) return "<p class=\"note\">Suche …</p>";
   if(frSearch.q.length >= 2 && !frSearch.res.length) return "<p class=\"note\">Niemand mit diesem Namen gefunden.</p>";
-  return frSearch.res.map(function(r){ var st = frState(r.uid);
-    return "<div class=\"ag-row\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+frStLbl(st)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
+  return frSearch.res.map(function(r){ var st = frState(r.uid), lb = frStLbl(st, r.uid);
+    return "<div class=\"ag-row\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(lb ? "<small>"+esc(lb)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
 }
 function renderFrRes(){ var el = $("frRes"); if(el) el.innerHTML = frResHTML(); }
-function frName(uid1){ var f = FR.followers.concat(FR.following, FR.inc, FR.out).filter(function(x){ return x.uid===uid1; })[0]; return (f && f.name) || FRNAMES[uid1] || ""; }
+function frName(uid1){ var f = FR.friends.concat(FR.inc, FR.out).filter(function(x){ return x.uid===uid1; })[0]; return (f && f.name) || FRNAMES[uid1] || ""; }
+function frAfter(){ renderFrRes(); if(typeof gsPage!=="undefined" && gsPage) renderGs(); refreshSettings(); if(profOpen) renderProfile(); }
 function folFollow(uid1, name1){
   if(!PROF){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
   if(!uid1 || uid1===acct.user.uid) return; name1 = name1 || frName(uid1); if(name1) FRNAMES[uid1] = name1;
+  if(frState(uid1)==="inc"){ folAccept(uid1); return; }
   folRef(acct.user.uid, uid1).set({from:acct.user.uid, to:uid1, at:Date.now(), st:"req"})
-    .then(function(){ toast("Anfrage zum Folgen an @"+name1+" gesendet", false); renderFrRes(); if(gsPage) renderGs(); }, function(e){ toast("Anfrage fehlgeschlagen: "+(e && e.message), false); });
+    .then(function(){ toast("Freundschaftsanfrage an @"+name1+" gesendet", false); frAfter(); }, function(e){ toast("Anfrage fehlgeschlagen: "+(e && e.message), false); });
 }
+// Annehmen: Anfrage der anderen Person auf "ok" und eigenes Dokument "ok" – ab dann seid ihr Freunde (neue Freunde sind abonniert)
 function folAccept(uid1){
-  var nm = frName(uid1);
-  folRef(uid1, acct.user.uid).update({st:"ok"}).then(function(){ toast(atn(nm)+" folgt dir jetzt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
+  var nm = frName(uid1), me = acct.user.uid, b = fbDb.batch();
+  if(FRIN[uid1]==="req") b.update(folRef(uid1, me), {st:"ok"});
+  if(FROUT[uid1]) b.update(folRef(me, uid1), {st:"ok", at:Date.now()}); else b.set(folRef(me, uid1), {from:me, to:uid1, at:Date.now(), st:"ok"});
+  b.commit().then(function(){ if(ABO.off.indexOf(uid1) > -1){ ABO.off = ABO.off.filter(function(u){ return u!==uid1; }); aboSave(); } toast(nm ? "Du und "+atn(nm)+" seid jetzt Freunde" : "Ihr seid jetzt Freunde", false); frAfter(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
 }
 function folDecline(uid1){
   var nm = frName(uid1);
-  askConfirm("Anfrage von "+atn(nm)+" ablehnen?", atn(nm)+" folgt dir dann nicht und erfährt davon nichts.", "Ablehnen", function(){
-    folRef(uid1, acct.user.uid).delete().then(function(){ toast("Anfrage abgelehnt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+  askConfirm("Anfrage von "+atn(nm)+" ablehnen?", atn(nm)+" erfährt davon nichts.", "Ablehnen", function(){
+    folRef(uid1, acct.user.uid).delete().then(function(){ toast("Anfrage abgelehnt", false); frAfter(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
 }
+// Zurückziehen (eigene Anfrage) oder Freundschaft beenden (beide Dokumente löschen, sonst bliebe eine Anfrage übrig)
 function folUnfollow(uid1){
-  var nm = frName(uid1), st0 = frState(uid1), mu = st0==="friend";
-  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(acct.user.uid, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); renderFrRes(); if(gsPage) renderGs(); }, function(){}); }); return; }
-  askConfirm(atn(nm)+" nicht mehr folgen?", mu ? "Ihr folgt euch dann nicht mehr gegenseitig: kein Chat, keine Einladungen, keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben." : "Du siehst dann nichts mehr von "+atn(nm)+" in Entdecken.", "Nicht mehr folgen", function(){
-    folRef(acct.user.uid, uid1).delete().then(function(){ toast("Du folgst @"+nm+" nicht mehr", false); renderFrRes(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+  var nm = frName(uid1), st0 = frState(uid1), me = acct.user.uid; closeJpMore();
+  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){}); }); return; }
+  if(st0!=="friend") return;
+  askConfirm("Freundschaft mit "+atn(nm)+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben. "+atn(nm)+" wird nicht benachrichtigt.", "Beenden", function(){
+    var b = fbDb.batch(); b.delete(folRef(me, uid1)); b.delete(folRef(uid1, me));
+    b.commit().then(function(){ toast("Freundschaft mit @"+nm+" beendet", false); frAfter(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
 }
-function folRemove(uid1){
-  var nm = frName(uid1);
-  askConfirm("Follower "+atn(nm)+" entfernen?", atn(nm)+" folgt dir dann nicht mehr und sieht keine „Freunde“-Inhalte mehr. Es gibt keine Benachrichtigung.", "Entfernen", function(){
-    folRef(uid1, acct.user.uid).delete().then(function(){ toast(atn(nm)+" entfernt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+function folRemove(uid1){ folUnfollow(uid1); }
+
+/* ---------- Abonnieren (privat): abos/{uid} = {c: abonnierte Creator (keine Freunde), off: Freunde, die ich NICHT abonniert habe,
+   cnt: Creator, bei denen ich in der Abonnenten-Zahl mitgezählt bin}. Nur ich kann das Dokument lesen.
+   Abonnenten-Zahl: subs/{Creator} = {n}, Merker subs/{Creator}/by/{uid} (nur für mich lesbar), Zahl und Merker nur gemeinsam ±1.
+   Freunde sind standardmäßig abonniert; Nicht-Freunde lassen sich nur abonnieren, wenn sie ein Creator-Konto haben. ---------- */
+var ABO = {c:[], off:[], cnt:[]}, aboUnsub = null, aboReady = false, CREATOR = {}, SUBN = {}, aboBusy = {};
+function aboKey(){ return "rp-abo-"+(acct.user ? acct.user.uid : ""); }
+function aboNorm(v){ v = v || {}; var l = function(x){ return Array.isArray(x) ? x.filter(function(u){ return typeof u==="string" && u; }) : []; }; return {c:l(v.c), off:l(v.off), cnt:l(v.cnt)}; }
+function aboRef(){ return fbDb.collection("abos").doc(acct.user.uid); }
+function aboWatch(){
+  if(aboUnsub || !fbDb || !acct.user) return;
+  try { ABO = aboNorm(JSON.parse(lsGet(aboKey())||"null")); } catch(e){ ABO = aboNorm(); }
+  aboUnsub = aboRef().onSnapshot(function(d){ ABO = aboNorm(d.exists ? d.data() : null); aboReady = true; lsSet(aboKey(), JSON.stringify(ABO)); aboProfiles(); aboSync(); aboRefresh(); }, function(){ aboReady = false; });
+}
+function aboStop(){ if(aboUnsub) aboUnsub(); aboUnsub = null; aboReady = false; ABO = {c:[], off:[], cnt:[]}; }
+function aboSave(){ if(!acct.user) return; lsSet(aboKey(), JSON.stringify(ABO)); if(fbDb) aboRef().set({c:ABO.c, off:ABO.off, cnt:ABO.cnt, at:Date.now()}).catch(function(e){ toast("Abo nicht gespeichert: "+(e && e.message), false); }); }
+function isFriendU(u){ return FR.friends.some(function(f){ return f.uid===u; }); }
+function aboOn(u){ return isFriendU(u) ? ABO.off.indexOf(u) < 0 : ABO.c.indexOf(u) > -1; }
+// abonnierte Freunde / abonnierte Creator (ohne Freunde)
+function aboFriends(){ return FR.friends.filter(function(f){ return f.uid && ABO.off.indexOf(f.uid) < 0; }); }
+function aboCreators(){ return ABO.c.filter(function(u){ return !isFriendU(u); }); }
+function aboSet(u, on){
+  if(!acct.user || !u || u===acct.user.uid) return;
+  if(isFriendU(u)){ ABO.off = ABO.off.filter(function(x){ return x!==u; }); if(!on) ABO.off.push(u); }
+  else { if(on && !CREATOR[u]){ toast("Abonnieren geht nur bei Creator-Konten – oder werdet Freunde", false); return; } ABO.c = ABO.c.filter(function(x){ return x!==u; }); if(on) ABO.c.push(u); }
+  aboSave(); aboSync(); aboRefresh(); if(typeof DC!=="undefined"){ DC.at = 0; ABP.at = 0; }
+}
+function aboRefresh(){
+  var mm = $("jpMenu"); if(mm && mm.getAttribute("data-kind")==="frmenu" && mm.getAttribute("data-uid")) mm.innerHTML = frMenuHTML(mm.getAttribute("data-uid"));
+  renderFrRes(); refreshSettings(); if(typeof gsPage!=="undefined" && gsPage) renderGs(); if(typeof dcPage!=="undefined" && dcPage) renderDc(); if(profOpen) renderProfile();
+}
+// Profile der Abonnierten nachladen (Name, Creator-Kennzeichen)
+var aboAsked = {};
+function aboProfiles(){
+  if(!fbDb) return; ABO.c.concat(ABO.cnt).forEach(function(u){ if(aboAsked[u]) return; aboAsked[u] = 1;
+    fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CREATOR[u] = v.creator===true; if(v.name) FRNAMES[u] = v.name; } aboSync(); aboRefresh(); }, function(){}); });
+}
+// Abonnenten-Zahl abgleichen: bei jedem abonnierten Creator genau einmal mitgezählt
+function aboSync(){
+  if(!fbDb || !acct.user || !aboReady || !FRREADY) return; var me = acct.user.uid;
+  var cand = {}; aboFriends().forEach(function(f){ cand[f.uid] = 1; }); aboCreators().forEach(function(u){ cand[u] = 1; });
+  Object.keys(cand).forEach(function(u){ if(CREATOR[u]===true && ABO.cnt.indexOf(u) < 0) subStep(u, 1); });
+  ABO.cnt.forEach(function(u){ if(!cand[u]) subStep(u, -1); });
+}
+function subRef(u){ return fbDb.collection("subs").doc(u); }
+function subStep(u, d){
+  if(aboBusy[u]) return; aboBusy[u] = 1; var me = acct.user.uid, s = subRef(u), m = s.collection("by").doc(me);
+  fbDb.runTransaction(function(tx){
+    return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ var n = sd.exists ? (sd.data().n||0) : 0;
+      if(d > 0 && !md.exists){ tx.set(s, {n:n + 1}); tx.set(m, {at:Date.now()}); }
+      if(d < 0 && md.exists){ tx.set(s, {n:Math.max(0, n - 1)}); tx.delete(m); } }); });
+  }).then(function(){ aboBusy[u] = 0; ABO.cnt = ABO.cnt.filter(function(x){ return x!==u; }); if(d > 0) ABO.cnt.push(u); delete SUBN[u]; aboSave(); }, function(){ aboBusy[u] = 0; });
+}
+// Abonnenten-Zahl lesen (nur bei Creator-Konten angezeigt)
+function subCount(u, cb){
+  if(!fbDb || !u) return; if(SUBN[u] && Date.now() - SUBN[u].at < 60000){ if(cb) cb(SUBN[u].n); return; }
+  subRef(u).get().then(function(d){ SUBN[u] = {n:d.exists ? (d.data().n||0) : 0, at:Date.now()}; if(cb) cb(SUBN[u].n); }, function(){});
+}
+function fmtCount(n){ n = +n || 0; if(n < 1000) return String(n); if(n < 1000000) return (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd."; return (Math.round(n/100000)/10).toLocaleString("de-DE")+" Mio."; }
+function creatorSet(on){
+  if(!fbDb || !acct.user || !PROF){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
+  fbDb.collection("profiles").doc(acct.user.uid).set({creator:!!on}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {creator:!!on}); refreshSettings(); if(profOpen) renderProfile();
+    toast(on ? "Creator-Konto an – andere können dich abonnieren, deine Abonnenten-Zahl ist sichtbar" : "Creator-Konto aus", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
 }
 /* ---------- Einladungslink: …/?freund=name öffnet nach dem Anmelden die Frage, ob man der Person folgen will ---------- */
 var INVFR = (function(){ var m = /[?&]freund=([^&#]+)/.exec(location.search), v = "";
@@ -7507,7 +7723,7 @@ var INVFR = (function(){ var m = /[?&]freund=([^&#]+)/.exec(location.search), v 
 function invLink(){ return location.origin+location.pathname+"?freund="+encodeURIComponent((PROF && PROF.nameLower) || ""); }
 function invShare(){
   if(!PROF || !PROF.nameLower){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
-  var u = invLink(), txt = "Folge mir in Reiseplan – dann siehst du meine Empfehlungen. Folgen wir uns gegenseitig, können wir Reisen zusammen planen.";
+  var u = invLink(), txt = "Lass uns in Reiseplan Freunde sein – dann sehen wir unsere Empfehlungen und können Reisen zusammen planen.";
   if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
   else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Einladungslink kopiert", false); }, function(){ toast(u, false); });
   else toast(u, false);
@@ -7519,9 +7735,10 @@ function invCheck(){
   fbDb.collection("usernames").doc(v).get().then(function(d){
     var u = d.exists && d.data().uid; if(!u){ toast("@"+v+" wurde nicht gefunden", false); return; }
     return fbDb.collection("profiles").doc(u).get().then(function(p){ var nm = (p.exists && p.data().name) || v, st = frState(u);
-      if(st==="friend" || st==="following") toast("Du folgst @"+nm+" schon", false);
+      if(st==="friend") toast("Ihr seid schon Freunde", false);
       else if(st==="requested") toast("Anfrage an @"+nm+" ist schon gesendet", false);
-      else askConfirm(atn(nm)+" folgen?", (st==="follower" ? atn(nm)+" folgt dir schon. " : "Du hast den Einladungslink von "+atn(nm)+" geöffnet. ")+"Nimmt "+atn(nm)+" deine Anfrage an, folgst du. Folgt ihr euch gegenseitig, seht ihr eure Empfehlungen und könnt euch schreiben.", "Anfrage senden", function(){ folFollow(u, nm); });
+      else if(st==="inc") askConfirm("Mit "+atn(nm)+" befreundet sein?", atn(nm)+" hat dir schon eine Anfrage geschickt.", "Annehmen", function(){ folAccept(u); });
+      else askConfirm("Mit "+atn(nm)+" befreundet sein?", "Du hast den Einladungslink von "+atn(nm)+" geöffnet. Nimmt "+atn(nm)+" deine Anfrage an, seid ihr Freunde: Ihr seht eure Empfehlungen, könnt euch schreiben und Reisen zusammen planen.", "Anfrage senden", function(){ folFollow(u, nm); });
     });
   }).catch(function(){ toast("Einladung konnte nicht geöffnet werden", false); });
 }
@@ -7705,19 +7922,19 @@ function tripsPageHTML(){
 }
 var frTab = "fol", frMain = "fol", FRRMICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"7\" r=\"3\"/><path d=\"M2.5 16.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M12.5 8.5h5\"/></svg>";
 function friendsPageHTML(){
-  var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Follower und Gefolgt\" data-fr=\"1\"><div class=\"fr-head\">";
+  var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde und Abos\" data-fr=\"1\"><div class=\"fr-head\">";
   var x = "<button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
-  if(!acct.user) return h+"<div class=\"fr-top\"><h3 class=\"ag-title\">Follower</h3>"+x+"</div></div><p class=\"note\">Melde dich an, um anderen zu folgen.</p></div>";
+  if(!acct.user) return h+"<div class=\"fr-top\"><h3 class=\"ag-title\">Freunde</h3>"+x+"</div></div><p class=\"note\">Melde dich an, um Freunde zu finden.</p></div>";
   var gr = frMain==="grp";
-  h += "<div class=\"fr-top\"><div class=\"fr-tt\" role=\"tablist\"><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"fol\" aria-selected=\""+!gr+"\">Follower</button><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"grp\" aria-selected=\""+gr+"\">Gruppen</button></div>"+
+  h += "<div class=\"fr-top\"><div class=\"fr-tt\" role=\"tablist\"><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"fol\" aria-selected=\""+!gr+"\">Freunde</button><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"grp\" aria-selected=\""+gr+"\">Gruppen</button></div>"+
     (gr ? (FR.friends.length ? "<button type=\"button\" class=\"fr-add\" data-act=\"fgnew\" aria-label=\"Neue Gruppe\" title=\"Neue Gruppe\">"+ic("plus")+"</button>" : "")
         : "<button type=\"button\" class=\"fr-add\" data-act=\"accview\" data-v=\"search\" aria-label=\"Leute hinzufügen\" title=\"Leute hinzufügen\">"+ic("useradd")+"</button>")+x+"</div>";
   if(gr) return h+"</div>"+fgListHTML(1)+"<p class=\"note\">Gruppen sind nur für dich sichtbar.</p></div>";
   return h+frTilesHTML()+frFiltHTML()+"</div>"+friendsHTML()+"</div>";
 }
-function frList(){ return frTab==="ing" ? FR.following : frTab==="req" ? FR.inc : FR.followers; }
+function frList(){ return frTab==="ing" ? aboCreators().map(function(u){ return {uid:u, name:FRNAMES[u] || ""}; }).sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); }) : frTab==="req" ? FR.inc : FR.friends; }
 function frFiltHTML(){
-  var ing = frTab==="ing", rq = frTab==="req", ph = ing ? "Gefolgt durchsuchen" : rq ? "Anfragen durchsuchen" : "Follower durchsuchen";
+  var ing = frTab==="ing", rq = frTab==="req", ph = ing ? "Abos durchsuchen" : rq ? "Anfragen durchsuchen" : "Freunde durchsuchen";
   return frList().length > 1 ? "<label class=\"frs-q fr-filt\">"+FRSICO+"<input type=\"search\" id=\"frFilt\" value=\""+esc(frFilt)+"\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>" : "";
 }
 function friendsHTML(){
@@ -7725,20 +7942,20 @@ function friendsHTML(){
   var h = "";
   if(frTab==="req"){
     h += "<div class=\"ag-grp\">";
-    if(!list.length) h += "<p class=\"note\">Keine offenen Anfragen. Wer dir folgen möchte, erscheint hier.</p>";
-    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte dir folgen</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
+    if(!list.length) h += "<p class=\"note\">Keine offenen Anfragen. Wer mit dir befreundet sein möchte, erscheint hier.</p>";
+    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
     if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
     return h+"</div>";
   }
   h += "<div class=\"ag-grp\">";
-  if(!list.length) h += "<p class=\"note\">"+(ing ? "Du folgst noch niemandem. Such Leute über ihren Benutzernamen." : "Dir folgt noch niemand. Schick deinen Einladungslink.")+"</p>";
-  list.forEach(function(f){ var mu = frState(f.uid)==="friend", gs = mu ? fgOf(f.uid) : [], fn = norm(f.name||"");
-    var sub = gs.length ? gs.map(function(g){ return g.n; }).join(" · ") : mu ? "Freund · ihr folgt euch" : ing ? "folgt dir nicht" : "folgt dir";
-    h += "<div class=\"ag-row\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((f.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(f.name))+"</b><small>"+esc(sub)+"</small></span>"+
-      (mu && !ing ? "<button type=\"button\" class=\"fg-for"+(gs.length ? " on" : "")+"\" data-act=\"fgfor\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Gruppen für "+esc(atn(f.name))+"\">"+FGICO+"</button>" : "")+
-      (ing ? folBtn("following", f.uid, f.name) : (mu ? "" : folBtn(frState(f.uid)==="requested" ? "requested" : "follower", f.uid, f.name))+"<button type=\"button\" class=\"fg-for fr-rm\" data-act=\"folrm\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Follower "+esc(atn(f.name))+" entfernen\" title=\"Follower entfernen\">"+FRRMICO+"</button>")+"</div>"; });
+  if(!list.length) h += "<p class=\"note\">"+(ing ? "Du hast noch keine Creator abonniert. Creator findest du über die Suche – ihre öffentlichen Beiträge erscheinen dann in Entdecken." : "Noch keine Freunde. Such Leute über ihren Benutzernamen oder schick deinen Einladungslink.")+"</p>";
+  list.forEach(function(f){ var gs = ing ? [] : fgOf(f.uid), fn = norm(f.name||""), off = !ing && !aboOn(f.uid);
+    var sub = ing ? "Creator · abonniert" : [gs.map(function(g){ return g.n; }).join(" · ") || "Freund", off ? "nicht abonniert" : ""].filter(Boolean).join(" · ");
+    h += "<div class=\"ag-row\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((f.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
+      (ing ? aboBtn(f.uid) : "<button type=\"button\" class=\"fg-for"+(gs.length ? " on" : "")+"\" data-act=\"fgfor\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Gruppen für "+esc(atn(f.name))+"\">"+FGICO+"</button>"+
+        "<button type=\"button\" class=\"fg-for fr-more\" data-act=\"frmenu\" data-uid=\""+esc(f.uid)+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu "+esc(atn(f.name))+"\" title=\"Abonniert · Freundschaft beenden\">"+ic("more")+"</button>")+"</div>"; });
   if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
-  return h+"</div><p class=\"note\">Freunde = ihr folgt euch gegenseitig. Nur Freunde sehen Inhalte mit der Sichtbarkeit „Freunde“, können mit dir chatten und zu Reisen eingeladen werden.</p>";
+  return h+"</div><p class=\"note\">"+(ing ? "Wen du abonniert hast, sieht nur du. Abonnierte siehst du in Entdecken, ihr könnt aber nicht zusammen Reisen planen oder chatten." : "Nur Freunde sehen Inhalte mit der Sichtbarkeit „Freunde“, können mit dir chatten und zu Reisen eingeladen werden. Abonnierte Freunde erscheinen in Entdecken – ob du jemanden abonniert hast, sieht nur du.")+"</p>";
 }
 function profileHTML(){
   var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Profil bearbeiten\"><button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
@@ -7753,7 +7970,7 @@ function profileHTML(){
 }
 function searchHTML(){
   var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Leute suchen\"><button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
-  h += "<button type=\"button\" class=\"back\" data-act=\"accview\" data-v=\"friends\">‹ Follower</button><h3 class=\"ag-title\">Leute suchen</h3>";
+  h += "<button type=\"button\" class=\"back\" data-act=\"accview\" data-v=\"friends\">‹ Freunde</button><h3 class=\"ag-title\">Leute suchen</h3>";
   if(!PROF){
     h += "<div class=\"ag-lbl\">Schritt 1: Dein eigener Name</div><p class=\"note\">Bevor du suchen kannst, brauchst du selbst einen Benutzernamen. Unter ihm finden und sehen dich andere – trag hier also <b>deinen</b> Namen ein, nicht den der gesuchten Person.</p>";
     h += "<form class=\"gnew\" id=\"unForm\"><input type=\"text\" id=\"unIn\" maxlength=\"20\" placeholder=\"z. B. ferdinand\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"><button type=\"submit\" class=\"btn s\">Festlegen</button></form>";
@@ -7761,7 +7978,7 @@ function searchHTML(){
     return h+"</div>";
   }
   h += "<input type=\"search\" id=\"frQ\" class=\"frq\" placeholder=\"Benutzername eingeben\" autocomplete=\"off\" autocapitalize=\"off\" value=\""+esc(frSearch.q)+"\"><div id=\"frRes\" class=\"ag-grp frres\">"+frResHTML()+"</div>";
-  h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"invshare\"><span><b>Per Link einladen</b><small>Wer den Link öffnet, kann dir gleich eine Anfrage schicken</small></span><em class=\"chev\">›</em></button></div>";
+  h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"invshare\"><span><b>Per Link einladen</b><small>Wer den Link öffnet, kann dir gleich eine Freundschaftsanfrage schicken</small></span><em class=\"chev\">›</em></button></div>";
   return h+"</div>";
 }
 
@@ -7810,14 +8027,14 @@ function frUnread(){ var rd = {}; try { rd = JSON.parse(lsGet(frReadKey())||"{}"
 function frMarkRead(){ var rd = {}; FR.inc.forEach(function(r){ rd[r.id] = 1; }); lsSet(frReadKey(), JSON.stringify(rd)); }
 function frTilesHTML(){
   var u = frUnread(), ing = frTab==="ing", n = FR.inc.length;
-  return "<div class=\"pf-seg fr-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"fol\" aria-selected=\""+(frTab==="fol")+"\">Follower <em>"+FR.followers.length+"</em></button><button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"ing\" aria-selected=\""+ing+"\">Gefolgt <em>"+FR.following.length+"</em></button>"+
+  return "<div class=\"pf-seg fr-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"fol\" aria-selected=\""+(frTab==="fol")+"\">Freunde <em>"+FR.friends.length+"</em></button><button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"ing\" aria-selected=\""+ing+"\">Abos <em>"+aboCreators().length+"</em></button>"+
     "<button type=\"button\" role=\"tab\" data-act=\"frtab\" data-v=\"req\" aria-selected=\""+(frTab==="req")+"\" aria-label=\"Anfragen"+(n ? " · "+n+" offen" : "")+"\">Anfragen "+(u ? "<i class=\"fr-badge\">"+u+"</i>" : n ? "<em>"+n+"</em>" : "")+"</button></div>";
 }
 function frReqHTML(){
-  var h = "<div class=\"pop-card fr-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Anfragen zum Folgen\"><div class=\"pop-head\"><h4>Anfragen zum Folgen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
+  var h = "<div class=\"pop-card fr-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freundschaftsanfragen\"><div class=\"pop-head\"><h4>Freundschaftsanfragen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
   if(!FR.inc.length) return h+"<p class=\"note\">Keine offenen Anfragen.</p></div>";
   h += "<div class=\"ag-grp\">";
-  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte dir folgen</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
+  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
   return h+"</div></div>";
 }
 function openFrPop(kind){ FRPOP = kind; if(kind==="req") frMarkRead(); frPopRender(true); refreshSettings(); }
@@ -7833,7 +8050,7 @@ document.addEventListener("input", function(e){ var q = e.target; if(q.id!=="frF
   card.querySelectorAll("[data-frn]").forEach(function(r){ var on = !v || r.getAttribute("data-frn").indexOf(v) > -1; r.hidden = !on; if(on) n++; });
   var e0 = card.querySelector(".fr-none"); if(e0) e0.hidden = !!n; });
 function fgListHTML(top){
-  if(!FR.friends.length) return "<p class=\"note\">Gruppen gibt es für Freunde – Leute, denen du folgst und die dir folgen.</p>";
+  if(!FR.friends.length) return "<p class=\"note\">Gruppen gibt es für Freunde.</p>";
   var h = "<div class=\"ag-grp fg-grp\">";
   FG.forEach(function(g){ var n = fgMem(g).length;
     h += "<button type=\"button\" class=\"ag-row fg-row\" data-act=\"fgopen\" data-g=\""+esc(g.id)+"\"><span class=\"fg-ic\">"+FGICO+"</span><span class=\"fn\"><b>"+esc(g.n)+"</b><small>"+(n===1 ? "1 Person" : n+" Personen")+"</small></span><em class=\"chev\">›</em></button>"; });
@@ -8585,7 +8802,7 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
   recCol(me).get().then(function(qs){ qs.docs.forEach(function(d){ d.ref.delete(); }); lsSet("rp-recs-"+me, "{}"); toast("Deine Empfehlungen sind nicht mehr für Freunde sichtbar.", false); }, function(){}); }
 
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
-var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = lsGet("rp-dcsrc") || "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
+var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
 function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); if(Date.now() - DC.at > 120000) dcLoad(); }
 function closeDcPage(){ if(!dcPage) return; dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
 function dcLoad(){
@@ -8611,6 +8828,22 @@ function pubLoad(force){
     PUB.items = out; PUB.at = Date.now(); PUB.busy = false; out.forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); if(dcPage) renderDc();
   }, function(e){ if(PUB.key!==key) return; PUB.busy = false; PUB.err = "Öffentliche Empfehlungen konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; if(dcPage) renderDc(); });
 }
+/* Abos in Entdecken: öffentliche Beiträge (pub) der abonnierten Creator, mit denen man nicht befreundet ist */
+var ABP = {items:[], key:"", busy:false, err:"", at:0};
+function abpLoad(force){
+  if(!fbDb || !acct.user) return; var us = aboCreators().slice().sort(), key = us.join(",");
+  if(!us.length){ ABP.items = []; ABP.key = key; ABP.busy = false; return; }
+  if(!force && ABP.key===key && Date.now() - ABP.at < 120000) return;
+  ABP.key = key; ABP.busy = true; ABP.err = ""; var parts = []; for(var i = 0; i < us.length; i += 30) parts.push(us.slice(i, i + 30));
+  Promise.all(parts.map(function(p){ return pubCol().where("by", "in", p).limit(150).get(); })).then(function(res){
+    if(ABP.key!==key) return; var out = [];
+    res.forEach(function(q){ q.docs.forEach(function(d){ var v = d.data(); if(!v || !v.by) return; v.pid = d.id; v.key = v.by+"/"+d.id.slice(v.by.length + 1); v.fname = FRNAMES[v.by] || v.name || ""; v.pub = 1; v.cm = v.cm || []; if(!recFromMyTrip(v)) out.push(v); }); });
+    ABP.items = out; ABP.at = Date.now(); ABP.busy = false; out.forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); if(dcPage) renderDc();
+  }, function(e){ if(ABP.key!==key) return; ABP.busy = false; ABP.err = "Abos konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; if(dcPage) renderDc(); });
+}
+// Wessen Beitrag? (Schlüssel beginnt mit der Konto-ID) – nicht abonnierte Freunde erscheinen in Entdecken nirgends
+function dcBy(r){ return r.by || String(r.key||"").split("/")[0]; }
+function dcShowFriend(r){ var u = dcBy(r); return !isFriendU(u) || aboOn(u); }
 var DCREP = ["Unangemessen oder beleidigend", "Werbung oder Spam", "Falscher Ort oder falsche Angaben", "Persönliche Daten anderer"];
 function dcReport(k){
   var r = DC.byKey[k]; if(!r || !r.pub) return;
@@ -8777,10 +9010,9 @@ function dcCatMenu(){
     CATS.filter(function(c){ return cc[c[0]] || dcCat[c[0]]; }).map(function(c){ return row(c[0], "<span style=\"display:grid;color:"+catCol(c[0])+"\">"+icon(c[0])+"</span>", c[1], cc[c[0]]||0, !!dcCat[c[0]]); }).join("");
 }
 function dcList(allCats){
-  var tg = dcTgt(), list = DC.items.slice(), hid = pubHidden();
-  if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && !DC.items.some(function(x){ return x.key===r.key; })) list.push(r); });
-  if(!FR.friends.length && dcSrc!=="all") list = [];
-  if(dcDemoOn()) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || !r.pub) list.push(r); });
+  var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by); }) : DC.items.filter(dcShowFriend);
+  if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && dcShowFriend(r) && !list.some(function(x){ return x.key===r.key; })) list.push(r); });
+  if(dcDemoOn()) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
   if(tg && tg.z) list = list.filter(function(r){ return r.la && zielHas(tg.t, {la:+r.la, lo:+r.lo}); });
   else if(tg && tg.C) list = list.filter(function(r){ return r.la && dist(tg.C, r) < 40000; });
   if(!allCats) list = list.filter(function(r){ return dcCatOk(r.c); });
@@ -8843,11 +9075,11 @@ function renderDc(){
   var tg = dcTgt(), tc = tg ? tripColor(tg.id) : "var(--accent)";
   var head = "<div class=\"dc-bar\"><button type=\"button\" class=\"dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\"><span class=\"dc-tgd"+(tg ? (tg.z ? " z" : "") : " in")+"\" style=\"--cc:"+tc+"\">"+(tg ? (tg.z ? ZBM : "") : ic("compass"))+"</span><span class=\"dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+dcSV("<path d=\"m7 10 5 5 5-5\"/>")+"</button>"+
     (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+
-    "<div class=\"pf-seg dc-src\" role=\"tablist\" aria-label=\"Quelle\"><button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\"all\" aria-selected=\""+(dcSrc==="all")+"\">"+ic("globe", "ii")+" Alle</button><button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\"friends\" aria-selected=\""+(dcSrc==="friends")+"\">"+ic("friends", "ii")+" Freunde</button></div></div>";
+    "<div class=\"pf-seg dc-src\" role=\"tablist\" aria-label=\"Quelle\">"+[["abos", "Abos"], ["friends", "Freunde"], ["all", "Alle"]].map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" aria-selected=\""+(dcSrc===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</div></div>";
   if(!acct.user){ DCSIG = ""; el.innerHTML = "<div class=\"dc-page\">"+head+"<p class=\"note nt-empty\">Melde dich an, um Vorschläge zu sehen.</p></div>"; return; }
-  if(dcSrc==="all") pubLoad();
-  var list = dcList(), busy = DC.busy || (dcSrc==="all" && PUB.busy);
-  var sig = [dcSrc, dcScope, tg && tg.id, dcCatSel().join(","), list.map(function(r){ return r.key+":"+r.also.length; }).join("|"), !list.length && busy, PUB.err, FR.friends.length].join("#"), f = $("dcFeed");
+  if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad();
+  var list = dcList(), busy = dcSrc==="abos" ? ABP.busy : DC.busy || (dcSrc==="all" && PUB.busy), err = dcSrc==="all" ? PUB.err : dcSrc==="abos" ? ABP.err : "";
+  var sig = [dcSrc, dcScope, tg && tg.id, dcCatSel().join(","), list.map(function(r){ return r.key+":"+r.also.length; }).join("|"), !list.length && busy, err, FR.friends.length, aboFriends().length, aboCreators().length].join("#"), f = $("dcFeed");
   DCL = list;
   if(f && sig===DCSIG){ list.forEach(function(r){ dcReelRefresh(r.key); }); return; }
   var keep = f && DCSIG.split("#").slice(0, 4).join("#")===sig.split("#").slice(0, 4).join("#") ? f.scrollTop : 0;
@@ -8860,10 +9092,10 @@ function renderDc(){
       "<div class=\"dc-grad\"></div><div class=\"dc-info"+(DCX[r.key] ? " open" : "")+"\">"+dcInfoHTML(r)+"</div><div class=\"dc-side\">"+dcSideHTML(r)+"</div></div></article>";
   });
   var cf = dcCatSel().length > 0;
-  var msg = busy && !list.length ? "Lädt Vorschläge …" : !list.length && cf ? "Keine Vorschläge in "+(dcCatSel().length===1 ? "der Kategorie „"+CATNAME[dcCatSel()[0]]+"“" : "diesen Kategorien")+(tg ? " für „"+dcTgtName(tg)+"“" : "")+"." : !list.length ? (dcSrc!=="all" && !FR.friends.length ? "Noch keine Freunde. Folgt euch gegenseitig – dann erscheinen ihre veröffentlichten Orte hier." : tg ? "Für „"+dcTgtName(tg)+"“ gibt es noch keine Vorschläge"+(dcSrc==="friends" ? " von Freunden" : "")+". Schau unter „Inspiration“." : "Noch keine Vorschläge.") : "Das war’s"+(tg ? " für „"+dcTgtName(tg)+"“" : "")+".";
-  h += "<div class=\"dc-end\"><p class=\"note\">"+esc(msg)+(PUB.err && dcSrc==="all" ? "<br>"+esc(PUB.err) : "")+"</p><div class=\"pf-acts\">"+
+  var msg = busy && !list.length ? "Lädt Vorschläge …" : !list.length && cf ? "Keine Vorschläge in "+(dcCatSel().length===1 ? "der Kategorie „"+CATNAME[dcCatSel()[0]]+"“" : "diesen Kategorien")+(tg ? " für „"+dcTgtName(tg)+"“" : "")+"." : !list.length ? (dcSrc==="abos" && !aboCreators().length ? "Noch keine Abos. Creator findest du über die Suche – abonnierst du sie, erscheinen ihre öffentlichen Beiträge hier." : dcSrc==="friends" && !FR.friends.length ? "Noch keine Freunde. Schick eine Freundschaftsanfrage – dann erscheinen ihre veröffentlichten Orte hier." : dcSrc==="friends" && !aboFriends().length ? "Du hast keine Freunde abonniert. Im Menü eines Freundes schaltest du „Abonniert“ ein." : tg ? "Für „"+dcTgtName(tg)+"“ gibt es noch keine Vorschläge"+(dcSrc==="friends" ? " von Freunden" : dcSrc==="abos" ? " aus deinen Abos" : "")+". Schau unter „Inspiration“." : "Noch keine Vorschläge.") : "Das war’s"+(tg ? " für „"+dcTgtName(tg)+"“" : "")+".";
+  h += "<div class=\"dc-end\"><p class=\"note\">"+esc(msg)+(err ? "<br>"+esc(err) : "")+"</p><div class=\"pf-acts\">"+
     (cf ? "<button type=\"button\" class=\"btn g\" data-act=\"dccat\" data-v=\"\">"+ic("filter", "ii")+" Alle Kategorien</button>" : "")+
-    (dcSrc!=="all" && !FR.friends.length ? "<button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button>" : "")+
+    ((dcSrc==="friends" && !FR.friends.length) || (dcSrc==="abos" && !aboCreators().length) ? "<button type=\"button\" class=\"btn g\" data-act=\"openfriends\""+(dcSrc==="abos" ? " data-v=\"ing\"" : "")+">Leute finden</button>" : "")+
     (tg ? "<button type=\"button\" class=\"btn g\" data-act=\"dcscopeset\" data-v=\"all\">"+ic("compass", "ii")+" Inspiration</button>" : "")+
     (tg && FR.friends.length ? "<button type=\"button\" class=\"btn g\" data-act=\"askopen\""+(tg.z ? " data-z=\""+esc(tg.id)+"\"" : "")+">Freunde nach Tipps fragen</button>" : "")+
     (list.length ? "<button type=\"button\" class=\"btn g\" data-act=\"dcreload\">Aktualisieren</button>" : "")+
@@ -9645,7 +9877,7 @@ function zShareHTML(zid){
   if(rows.length) h += "<div class=\"ag-grp ls-list\">"+rows.join("")+"</div>";
   var cand = FR.friends.filter(function(f){ return f.email && (m.members||[]).indexOf(f.uid) < 0 && inv.indexOf(f.email) < 0; });
   if(FR.friends.length) h += "<div class=\"ag-grp ls-list\">"+frsPopBtn("Freunde einladen", "zinvpop", " data-z=\""+esc(zid)+"\"")+"</div>";
-  else h += "<p class=\"note zhint\">Noch keine Freunde. Ziele teilst du mit Leuten, denen du folgst und die dir folgen.</p>";
+  else h += "<p class=\"note zhint\">Noch keine Freunde. Ziele teilst du mit Freunden.</p>";
   return h;
 }
 function zInvite(zid, mail, name){
@@ -9711,7 +9943,7 @@ function dcFull(key, i){
 function dcvClose(){ DCV = null; closeJpMore(); pvHide(); }
 function dcvSendMenu(btn){
   var r = DCV && DC.byKey[DCV.key]; if(!r) return;
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
   jpPopover("dcv", btn, frPickHead("Im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"dcvto\" data-uid=\""+esc(f.uid)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "dcvsend");
 }
@@ -9742,7 +9974,7 @@ function gsPeopleSearch(q){
   gsT = setTimeout(function(){
     fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"\uf8ff").orderBy("nameLower").limit(8).get().then(function(qs){
       if(gsQ.replace(/^@/, "").toLowerCase()!==q) return;
-      gsPeople = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ var v = d.data(); return {uid:d.id, name:v.name, photo:v.photo||""}; }); gsBusy = false; renderGs();
+      gsPeople = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; if(v.creator===true) subCount(d.id, function(){ if(gsPage) renderGs(); }); return {uid:d.id, name:v.name, photo:v.photo||""}; }); gsBusy = false; renderGs();
     }, function(){ gsBusy = false; gsPeople = []; renderGs(); });
   }, 280);
 }
@@ -9757,7 +9989,7 @@ function renderGs(full){
     var recs = DC.items.filter(function(r){ return hit([r.n, r.addr, r.note, r.fname, r.trip, CATNAME[r.c]].join(" ")); });
     var sec = function(title, n, body){ return n ? "<div class=\"nt-sec\">"+title+" · "+n+"</div><div class=\"ag-grp ls-list\">"+body+"</div>" : ""; };
     res += sec("Personen", ppl.length, ppl.map(function(x){ var st = frState(x.uid);
-      return "<div class=\"ls-row\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+x.photo+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+frStLbl(st)+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
+      return "<div class=\"ls-row\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+x.photo+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
     res += sec("Reisen", trips.length, trips.map(function(id){ var t = S.trips[id], cov = tripCover(id);
       return "<button type=\"button\" class=\"ls-row\" data-act=\"gstrip\" data-trip=\""+esc(id)+"\">"+(cov ? "<img class=\"ls-th\" data-ph=\""+cov+"\" alt=\"\">" : "<span class=\"ls-th gsav\">"+esc(((t.name||"?")[0]).toUpperCase())+"</span>")+"<span class=\"ls-t\"><b>"+esc(t.name)+"</b><small>"+esc([rangeLabel(t.start, t.end), isViewerOf(id) ? "beobachtet" : ""].filter(Boolean).join(" · "))+"</small></span></button>"; }).join(""));
     res += sec("Ziele", zls.length, zls.map(function(id){ var z = S.trips[id]; return "<button type=\"button\" class=\"ls-row\" data-act=\"zopen\" data-z=\""+esc(id)+"\"><span class=\"ls-th ico zic\" style=\"--cc:"+tripColor(id)+"\">"+ZBM+"</span><span class=\"ls-t\"><b>"+esc(z.name)+"</b><small>"+zOpenPl(id).length+" gemerkt</small></span></button>"; }).join(""));
@@ -10053,7 +10285,7 @@ function renderSug(first){
   if(SUG.tab==="pub" && SUG.busy) h += "<p class=\"note nt-empty\">Suche Orte entlang des Wegs …</p>";
   else if(SUG.tab==="pub" && SUG.err) h += "<p class=\"note nt-empty\">"+esc(SUG.err)+"</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"sugretry\">Nochmal versuchen</button></div>";
   else if(SUG.tab==="fr" && !acct.user) h += "<p class=\"note nt-empty\">Melde dich an, um Empfehlungen deiner Freunde zu sehen.</p>";
-  else if(SUG.tab==="fr" && !FR.friends.length) h += "<p class=\"note nt-empty\">Folge Leuten und lass dir zurückfolgen – die besuchten und gut bewerteten Orte deiner Freunde erscheinen dann hier.</p>";
+  else if(SUG.tab==="fr" && !FR.friends.length) h += "<p class=\"note nt-empty\">Schick Freundschaftsanfragen – die besuchten und gut bewerteten Orte deiner Freunde erscheinen dann hier.</p>";
   else if(SUG.tab==="fr" && DC.busy && !DC.items.length) h += "<p class=\"note nt-empty\">Lädt Empfehlungen deiner Freunde …</p>";
   else if(!list.length) h += "<p class=\"note nt-empty\">"+(SUG.tab==="fr" ? "Deine Freunde haben entlang dieses Wegs noch nichts empfohlen." : SUG.tab==="wish" ? "Keine Wünsche"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : SUG.tab==="zl" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : "Keine öffentlichen Orte"+(SUG.cat ? " dieser Kategorie" : "")+" direkt am Weg gefunden.")+"</p>";
   else h += "<ul class=\"srlist\">"+list.slice(0, 60).map(function(r, i){
@@ -10199,7 +10431,7 @@ function chOpenConv(cid){
   if(fromList){ under = document.createElement("div"); under.className = "ch-under ch-slund"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); under.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); }
   chNewOn = false; chNewQ = ""; chOpen = cid; chMsgs = (CHMC[cid] || []).slice(); chMsgErr = false; chPickOn = false; chRe = null; renderCh(true);
   // Chat schiebt sich von rechts herein, die Übersicht bleibt darunter stehen (Ferdinand 07.12.2026)
-  if(under && cv.classList.contains("conv")){ var cvn = cv.querySelector(".ch-conv"); cv.insertBefore(under, cv.firstChild); under.scrollTop = CHRET.sc || 0;
+  if(under && cv.classList.contains("conv")){ var cvn = cv.querySelector(".ch-conv"); cv.insertBefore(under, cv.firstChild); under.scrollTop = CHRET.sc || 0; chTopCopy(under);
     if(cvn){ cvn.classList.add("ch-slin"); setTimeout(function(){ cvn.classList.remove("ch-slin"); under.remove(); }, 540); } else under.remove(); }
   chSubMsgs(cid);
 }
@@ -10243,7 +10475,7 @@ function chSendText(u, txt){
 }
 function openAsk(name, zid){
   if(!acct.user){ toast("Melde dich an, um Freunde zu fragen", false); return; }
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   ASK = {name:name, zid:zid || "", sel:{}, txt:"Ich plane gerade „"+name+"“ – hast du Tipps für mich? Schick mir gern Orte hier im Chat, ich merke sie mir direkt. 🙏"};
   renderAsk(true);
 }
@@ -10273,7 +10505,7 @@ var FRS = {}, FRSICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"curren
 // key: Name des Felds · cand: Freunde · act: Aktion beim Antippen · attrs: weitere data-Attribute · sel: ausgewählte uids (Häkchen)
 function frSearchHTML(key, cand, act, attrs, sel, big){
   var o = FRS[key] = Object.assign(FRS[key] || {q:""}, {cand:cand, act:act, attrs:attrs || "", sel:sel || null, big:!!big});
-  if(!FR.friends.length) return "<p class=\"note zhint\">Noch keine Freunde. Freunde sind Leute, denen du folgst und die dir folgen.</p>";
+  if(!FR.friends.length) return "<p class=\"note zhint\">Noch keine Freunde. Schick eine Freundschaftsanfrage über die Suche.</p>";
   return "<div class=\"frs\" data-frs=\""+key+"\"><label class=\"frs-q\">"+FRSICO+"<input type=\"search\" class=\"frs-in\" data-frs=\""+key+"\" value=\""+esc(o.q)+"\" placeholder=\"Freunde suchen ("+FR.friends.length+")\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><div class=\"frs-res\">"+frSearchRes(key)+"</div></div>";
 }
 function frSearchRes(key){
@@ -10313,7 +10545,7 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
   var e0 = m.querySelector(".frp-none"); if(!n){ if(!e0){ e0 = document.createElement("p"); e0.className = "frp-none"; e0.textContent = q.getAttribute("data-none") || "Keine Freunde gefunden"; m.appendChild(e0); } } else if(e0) e0.remove(); });
 function chPhSendMenu(ph, btn){
   if(!acct.user){ toast("Melde dich an, um Fotos zu schicken", false); return; }
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
   jpPopover("ph", btn, frPickHead("Foto im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chphto\" data-uid=\""+esc(f.uid)+"\" data-ph=\""+esc(ph)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chph");
 }
@@ -10525,7 +10757,7 @@ function chListBody(){ var me = acct.user && acct.user.uid, h = "";
   if(CH.list.length){
     h += "<div class=\"ls-list ch-list\">"+CH.list.filter(function(c){ return !chDelHid(c); }).map(function(c, i){ return chListRow(c, i); }).join("")+"</div>";
   } else if(CH.got) h += "<div class=\"ch-none\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg><b>Noch keine Chats</b><small>Tippe auf Plus, um mit einem Freund zu schreiben.</small></div>";
-  if(!FR.friends.length) h += "<p class=\"note nt-empty\">Chatten kannst du mit Freunden – Leuten, denen du folgst und die dir folgen.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>";
+  if(!FR.friends.length) h += "<p class=\"note nt-empty\">Chatten kannst du mit Freunden.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>";
   return h; }
 function chListHTML(){ return "<div class=\"pf ch-page"+(chLsQ ? " sq" : "")+"\">"+chListHead()+"<div class=\"ch-res\">"+chListBody()+"</div></div>"; }
 // Übersicht in einen Behälter schreiben: gleicher Kopf → nur die Liste tauschen (Suchfeld bleibt), sonst alles; Feldinhalt danach setzen
@@ -10607,7 +10839,7 @@ function renderChNew(){
   if(chOpen){ r.hidden = true; if(box) box.hidden = false; renderChMsgs(true); return; }
   r.hidden = false; if(box) box.hidden = true;
   var cands = chCands(), fr = cands.filter(function(u){ return !q || norm(chName(u)).indexOf(q) > -1; });
-  if(!cands.length){ r.innerHTML = "<p class=\"note ch-newnote\">Du hast noch keine Freunde. Chatten kannst du nur mit Leuten, denen du folgst und die dir folgen.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>"; return; }
+  if(!cands.length){ r.innerHTML = "<p class=\"note ch-newnote\">Du hast noch keine Freunde. Chatten kannst du nur mit Freunden.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>"; return; }
   var gb = FR.friends.length >= 2 ? "<button type=\"button\" class=\"ls-row ch-grpnew\" data-act=\"chgrpnew\"><span class=\"ch-av sm init gi\">"+ic("friends")+"</span><span class=\"ls-t\"><b>Neue Gruppe</b><small>Mit mehreren Freunden chatten</small></span></button>" : "";
   if(!q){ r.innerHTML = (gb ? "<div class=\"ag-grp ls-list ch-newlist\">"+gb+"</div>" : "")+"<p class=\"note ch-newnote\">Gib den Namen eines Freundes ein.</p>"; return; }
   r.innerHTML = fr.length ? "<div class=\"ag-grp ls-list ch-newlist\">"+fr.slice(0, 30).map(function(u){ var ex = CH.byId[chId(me, u)];
@@ -11125,7 +11357,7 @@ function chActDo(k, b){ var o = chActM; if(!o) return; var id = o.id, m = chMsgB
 }
 // Weiterleiten: Freund wählen (Suche), Nachricht samt Ort/Foto geht als neue Nachricht in dessen Chat
 var chFwd = null;
-function chFwdOpen(id){ var m = chMsgById(id); if(!m) return; if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+function chFwdOpen(id){ var m = chMsgById(id); if(!m) return; if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   chFwd = {t:m.t || "", place:m.place || null, photo:m.photo || null, day:m.day || null};
   var cp = $("catPop"); cp.innerHTML = "<div class=\"pop-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Weiterleiten\"><div class=\"pop-head\"><h4>Weiterleiten an</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     frSearchHTML("fwd", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chfwdto", "", null, true)+"</div>";
@@ -11408,6 +11640,11 @@ document.addEventListener("keydown", function(e){
   if(e.target && e.target.id==="chNewIn" && e.key==="Enter" && !e.isComposing){ e.preventDefault(); var rows = document.querySelectorAll("#chNewRes [data-act=chnew]"), m = $("chIn");
     if(chOpen){ if(m) try { m.focus({preventScroll:true}); } catch(x){} } else if(rows.length===1) chNewPick(rows[0].getAttribute("data-uid")); return; }
   if(e.target && e.target.id==="chIn" && e.key==="Enter" && !e.shiftKey && !e.isComposing && !("ontouchstart" in window)){ e.preventDefault(); chSend(); } });
+/* Obere Leiste als Kopie in die Übersicht unter dem Chat (Hereinschieben/Wischen): Sie liegt schon fest an ihrem Platz,
+   statt erst nach dem Wischen aufzutauchen (Ferdinand 07.12.2026). Im Vollbild-Chat ist die echte Leiste ausgeblendet. */
+function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!u || !t || chWide()) return;
+  // ids bleiben (Gestaltung hängt daran); die Kopie steht im DOM hinter dem Original, getElementById findet weiter das Original
+  var c = t.cloneNode(true); c.classList.add("ch-utop"); c.setAttribute("aria-hidden", "true"); c.inert = true; c.style.top = (u.scrollTop || 0)+"px"; u.appendChild(c); }
 /* Zurück zur Chat-Übersicht: dieselbe Scrollposition wie vorher, der Chat, aus dem man kommt, ist sichtbar und kurz markiert */
 var CHRET = {sc:0}, chPopIgn = false, chPopping = false, chSwOn = false;
 function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid = nw ? null : chOpen; if(!el || !chPage || (!cid && !nw)) return;
@@ -11425,7 +11662,7 @@ function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid 
   if(r.top < top) el.scrollTop += r.top - top - 8; else if(r.bottom > bot) el.scrollTop += r.bottom - bot; }
 window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false; return; } if(chPage && (chOpen || chNewOn) && !(e.state && e.state.rpch)) chBackToList(true); });
 /* Im Chat von links nach rechts wischen = zurück. Der Chat folgt dem Finger, darunter liegt schon die Übersicht.
-   In Safari bleibt der äußerste linke Rand frei: dort wischt Safari selbst zurück (führt dank Verlaufseintrag ebenfalls zur Übersicht).
+   Auch am äußersten linken Rand wischt die App selbst (Safaris Rand-Geste wird dort abgefangen, damit die Übersicht dahinter fest steht).
    Eine Nachricht zur Mitte ziehen (eigene nach links, fremde nach rechts) = Antworten: sie folgt dem Finger (ab der Schwelle gebremst),
    das Antwort-Symbol erscheint, beim Loslassen federt sie zurück. Fremde Nachricht nach rechts = Antworten statt Zurück (Zurück bleibt am Rand). */
 (function(){ var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, conv = null, under = null, rm = null, rmine = false, ric = null, rhit = false, RTH = 56, lpT = 0, lpOn = false;
@@ -11446,8 +11683,10 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     lpStop(); lpOn = false; var lm = chOpen && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
     tgOn(mm || lm ? e.target : null);
     if(lm) lpT = setTimeout(function(){ lpT = 0; if(!lm.isConnected) lm = document.querySelector("#chMsgs .ch-msg[data-mid=\""+lm.getAttribute("data-mid")+"\"]") || lm; if(mode!==0 || !lm.isConnected) return; mode = -1; rm = null; lpOn = true; chActOpen(lm); }, 430);
-    if(!rm && !standalone() && t.clientX < 24){ mode = -1; return; }
-    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; }, {passive:true, capture:true});
+    // Safari-Rand: Safaris eigenes Zurück-Wischen verschiebt auch die Übersicht dahinter (Ferdinand 07.12.2026: sie soll fest stehen).
+    // Darum dort Safaris Geste abfangen und selbst wischen – außer auf Knöpfen/Links, deren Antippen sonst verloren ginge.
+    if(!rm && !standalone() && t.clientX < 24 && e.cancelable && !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; }, {passive:false, capture:true});
   // Wird die berührte Nachricht neu gezeichnet, gehen weitere Touch-Ereignisse nur noch an das alte (losgelöste) Element –
   // daher hängen die Handler zusätzlich direkt am berührten Element (doppelte Ereignisse werden übersprungen)
   var tgEl = null;
@@ -11470,7 +11709,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
       return; }
     if(!mode){
       if(ddx > 12 && ddx > Math.abs(ddy) * 1.5){ var el = $("chView"); mode = 1; chSwOn = true; x0 = t.clientX; conv = el.querySelector(".ch-conv");
-        under = document.createElement("div"); under.className = "ch-under"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); var usi = under.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } el.insertBefore(under, el.firstChild); under.scrollTop = CHRET.sc || 0;
+        under = document.createElement("div"); under.className = "ch-under"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); var usi = under.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } el.insertBefore(under, el.firstChild); under.scrollTop = CHRET.sc || 0; chTopCopy(under);
         if(conv) conv.classList.add("sw"); } else return; }
     if(e.cancelable) e.preventDefault();
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
@@ -11488,7 +11727,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
 /* Ort aus dem Ort-Fenster im Chat teilen: erst Freund wählen */
 function chShareMenu(pid, btn){
   if(!acct.user){ toast("Melde dich an, um Orte zu teilen", false); return; }
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
   jpPopover(pid, btn, frPickHead("Im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chshareto\" data-uid=\""+esc(f.uid)+"\" data-pid=\""+esc(pid)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chshare");
 }
@@ -11551,7 +11790,7 @@ function openDayMore(dk, btn){
 }
 function chDayMenu(dk, btn){
   if(!acct.user){ toast("Melde dich an, um Tage zu teilen", false); return; }
-  if(!FR.friends.length){ toast("Folgt euch zuerst gegenseitig – dann seid ihr Freunde", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   if(!chDayFrom(dk)){ toast("An diesem Tag gibt es noch keine Stopps zum Teilen", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
   jpPopover("day", btn, frPickHead("Tag im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chdayto\" data-uid=\""+esc(f.uid)+"\" data-day=\""+esc(dk)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chdayshare");
@@ -11674,10 +11913,6 @@ function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir
 function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }
-function chiProf(){ var u = chPartner(CHI && CHI.cid); if(!u) return; var cp = $("catPop"), st = frState(u), p = CHPROF[u] || {};
-  cp.innerHTML = "<div class=\"pop-card chi-pf\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Profil\"><div class=\"pop-head\"><h4></h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<div class=\"chi-pfb\">"+chAv(u, "chi-av")+"<b>"+esc(atn(chName(u)))+"</b>"+(p.bio ? "<p>"+esc(p.bio)+"</p>" : "")+"<small>"+esc(frStLbl(st) || "")+"</small>"+(chGone(u) ? "" : folBtn(st, u, chName(u)))+"</div></div>";
-  cp.hidden = false; }
 function chiMute(){ var me = chMe(), c = CH.byId[CHI && CHI.cid]; if(!me || !c || !fbDb) return; var on = !chMuted(c);
   c.mute = Object.assign({}, c.mute || {}); c.mute[me] = on; var o = {}; o["mute."+me] = on; chiRender();
   toast(on ? "Stumm: keine Hinweise mehr für diesen Chat" : "Hinweise für diesen Chat wieder an", false);
@@ -11921,7 +12156,7 @@ var MAPICO = ic("map");
 var MAPGO = ic("map");
 /* Mitteilungen als eigene Seite, nach Art filterbar */
 var ntPage = false, ntKind = "all";
-var NTKINDS = [["all","Alle"],["mention","Erwähnungen"],["reply","Antworten"],["comment","Kommentare"],["like","Gefällt mir"],["friend","Follower"],["invite","Einladungen"],["join","Mitreisende"]];
+var NTKINDS = [["all","Alle"],["mention","Erwähnungen"],["reply","Antworten"],["comment","Kommentare"],["like","Gefällt mir"],["friend","Freunde"],["invite","Einladungen"],["join","Mitreisende"]];
 function openNtPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeLsPage(); closeDcPage(); ntPage = true; renderNt(); $("ntView").hidden = false; document.body.classList.add("profopen"); navActive(); }
 function closeNtPage(){ if(!ntPage) return; ntPage = false; $("ntView").hidden = true; if(!profOpen) document.body.classList.remove("profopen"); navActive(); }
 function renderNt(){
@@ -11936,7 +12171,7 @@ function renderNt(){
     return "<button type=\"button\" role=\"tab\" data-act=\"ntkind\" data-v=\""+k[0]+"\" aria-selected=\""+(ntKind===k[0])+"\">"+k[1]+(cnt[k[0]] ? " <b>"+cnt[k[0]]+"</b>" : "")+"</button>"; }).join("")+"</div>";
   var list = items.filter(function(x){ return ntKind==="all" || x.type===ntKind; });
   if(!list.length){
-    h += "<p class=\"note nt-empty\">"+(items.length ? "Keine Mitteilungen dieser Art." : "Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Follower, Einladungen und neue Mitreisende.")+"</p>";
+    h += "<p class=\"note nt-empty\">"+(items.length ? "Keine Mitteilungen dieser Art." : "Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende.")+"</p>";
   } else {
     var today = new Date(); today.setHours(0,0,0,0); var t0 = today.getTime(), t1 = t0 - 86400000, t7 = t0 - 6*86400000, grp = "";
     list.forEach(function(x){
@@ -12029,18 +12264,19 @@ function accSubHTML(v){
   if(v==="s-konto"){
     h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"profile\"><span class=\"ag-ic\">"+ic("edit")+"</span><span><b>Profil bearbeiten</b><small>Bild, Benutzername</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>E-Mail</b><small>"+esc(u ? u.email||"" : "")+"</small></span></div>"+
-      accSoon("lock", "Passwort ändern")+accSoon("mail", "E-Mail ändern")+"</div>";
+      "<button type=\"button\" class=\"ag-row\" data-act=\"pwopen\"><span class=\"ag-ic\">"+ic("lock")+"</span><span><b>Passwort ändern</b></span><em class=\"chev\">›</em></button>"+accSoon("mail", "E-Mail ändern")+"</div>";
+    if(u && PROF) h += "<div class=\"ag-lbl\">Creator</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"creatortgl\" role=\"switch\" aria-checked=\""+(PROF.creator===true)+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Creator-Konto</b><small>Auch Leute, mit denen du nicht befreundet bist, können dich abonnieren und sehen deine öffentlichen Beiträge in Entdecken. Deine Abonnenten-Zahl ist dann für alle sichtbar.</small></span><em class=\"sw-mini"+(PROF.creator===true ? " on" : "")+"\"></em></button></div>";
     if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
   } else if(v==="s-priv"){
     h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
     h += accSoon("pin", "Standort teilen", "Aus, nur unterwegs, immer")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
     h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
-    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Follower und Gruppen</b><small>Wer dir folgt, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
+    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
   } else if(v==="s-mitt"){
-    h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Folgen")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
+    h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Freundschaften")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+accSoon("sun", "Erscheinungsbild", "Hell, Dunkel, wie das Gerät")+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("route", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("ruler", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
@@ -12072,6 +12308,20 @@ function accSubHTML(v){
   return h+"</div>";
 }
 var ACCVER = "";
+/* Erscheinungsbild (Einstellungen › App und Karte): Auto (wie das Gerät), Hell, Dunkel – nur auf diesem Gerät.
+   Die Dunkel-Regeln stehen in @media (prefers-color-scheme: dark); bei fester Wahl wird deren Bedingung im CSSOM
+   auf immer wahr/falsch gestellt (Reihenfolge der Regeln bleibt), dazu data-theme für die :root-Wächter. */
+function themeMode(){ var m = lsGet("rp-theme"); return m==="light" || m==="dark" ? m : "auto"; }
+function themeApply(){ var m = themeMode(), de = document.documentElement, was = typeof darkMQ!=="undefined" ? isDark() : null;
+  if(m==="auto") de.removeAttribute("data-theme"); else de.setAttribute("data-theme", m);
+  [].forEach.call(document.styleSheets, function(sh){ var rs; try { rs = sh.cssRules; } catch(e){ return; } if(!rs) return;
+    [].forEach.call(rs, function(r){ if(!r.media || r.type!==4) return; if(r._th==null){ if(!/prefers-color-scheme/.test(r.media.mediaText)) return; r._th = r.media.mediaText; }
+      var t = r._th; if(m!=="auto") t = t.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, function(_, k){ return k===m ? "(min-width: 0px)" : "(max-width: 0px)"; });
+      if(r.media.mediaText!==t) r.media.mediaText = t; }); });
+  document.querySelectorAll("meta[name=theme-color]").forEach(function(mt){ if(mt._m==null) mt._m = mt.getAttribute("media") || ""; var d = /dark/.test(mt._m);
+    if(m==="auto") mt.setAttribute("media", mt._m); else mt.setAttribute("media", (d ? m==="dark" : m==="light") ? "all" : "not all"); });
+  if(was!==null && was!==isDark() && typeof map!=="undefined" && map && map.setStyle){ mapReady = false; map.setStyle(STYLE_URL, {diff:false}); } }
+themeApply();
 /* ---------- Konto löschen: mit Passwort bestätigen; Inhalte bleiben als „Gelöschter Nutzer“ ---------- */
 function acdelOpen(msg, busy){
   var el = $("adPop"); if(!el){ el = document.createElement("div"); el.id = "adPop"; el.className = "cfpop"; document.body.appendChild(el); }
@@ -12112,7 +12362,12 @@ function acctWipe(me){
   var fol = Promise.all(["from", "to"].map(function(k){ return each(fbDb.collection("follows").where(k, "==", me), function(d){ return d.ref.delete(); }); }));
   var frq = Promise.all(["from", "to"].map(function(k){ return each(fbDb.collection("friendReqs").where(k, "==", me), function(d){ return d.ref.delete(); }); }));
   var pub = each(pubCol().where("by", "==", me), function(d){ return d.ref.update({name:DELN}); });
-  return Promise.all([trips, inv, fol, frq, pub]).then(function(){
+  // Abos: aus den Abonnenten-Zahlen austragen, eigene Abo-Liste löschen; Creator-Konto aus
+  var abo = quiet(fbDb.collection("abos").doc(me).get().then(function(d){ var cnt = (d.exists && d.data().cnt) || [];
+    return Promise.all(cnt.map(function(u){ var s = subRef(u), m = s.collection("by").doc(me);
+      return quiet(fbDb.runTransaction(function(tx){ return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ if(md.exists){ tx.set(s, {n:Math.max(0, (sd.exists ? sd.data().n||0 : 0) - 1)}); tx.delete(m); } }); }); })); }));
+  }).then(function(){ return fbDb.collection("abos").doc(me).delete(); }));
+  return Promise.all([trips, inv, fol, frq, pub, abo]).then(function(){
     // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
     return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
       return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});
@@ -12134,6 +12389,39 @@ function acctDelete(pw){
     var c = e && e.code || "";
     acdelOpen(step==="auth" ? (/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : acctErr(e))
       : "Löschen fehlgeschlagen: "+((e && e.message) || "unbekannter Fehler")+". Bitte erneut versuchen.");
+  });
+}
+/* ---------- Passwort ändern (Einstellungen › Konto): aktuelles Passwort bestätigen, neues zweimal ---------- */
+function pwOpen(msg, busy, ok){
+  var el = $("pwPop"); if(!el){ el = document.createElement("div"); el.id = "pwPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var keep = ["pwOld", "pwNew", "pwNew2"].map(function(id){ var i = $(id); return i ? i.value : ""; });
+  if(ok){ el.innerHTML = "<div class=\"cf-card ad-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort geändert</b><p>Ab jetzt meldest du dich mit dem neuen Passwort an.</p><div class=\"cf-row\"><button type=\"button\" class=\"cf-ok\" data-act=\"pwno\">Fertig</button></div></div>"; }
+  else el.innerHTML = "<form class=\"cf-card ad-card\" id=\"pwForm\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort ändern</b>"+
+    "<input type=\"password\" id=\"pwOld\" autocomplete=\"current-password\" placeholder=\"Aktuelles Passwort\" aria-label=\"Aktuelles Passwort\""+(busy ? " disabled" : "")+">"+
+    "<input type=\"password\" id=\"pwNew\" autocomplete=\"new-password\" placeholder=\"Neues Passwort (mind. 6 Zeichen)\" aria-label=\"Neues Passwort\""+(busy ? " disabled" : "")+">"+
+    "<input type=\"password\" id=\"pwNew2\" autocomplete=\"new-password\" placeholder=\"Neues Passwort wiederholen\" aria-label=\"Neues Passwort wiederholen\""+(busy ? " disabled" : "")+">"+
+    (msg ? "<p class=\"ad-msg\" role=\"status\">"+esc(msg)+"</p>" : "")+
+    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-act=\"pwno\""+(busy ? " disabled" : "")+">Abbrechen</button><button type=\"submit\" class=\"cf-ok\""+(busy ? " disabled" : "")+">"+(busy ? "Ändere …" : "Ändern")+"</button></div></form>";
+  el.hidden = false; ["pwOld", "pwNew", "pwNew2"].forEach(function(id, i){ var f = $(id); if(f) f.value = keep[i]; });
+  el.onclick = function(ev){ ev.stopPropagation(); if(busy) return; if(ev.target===el || ev.target.closest("[data-act=pwno]")) pwClose(); };
+  var fm = el.querySelector("form"); if(fm) fm.onsubmit = function(ev){ ev.preventDefault(); if(!busy) pwChange($("pwOld").value, $("pwNew").value, $("pwNew2").value); };
+  if(!busy && !ok && !msg) setTimeout(function(){ var i = $("pwOld"); if(i) i.focus(); }, 0);
+}
+function pwClose(){ var el = $("pwPop"); if(el){ el.hidden = true; el.innerHTML = ""; } }
+document.addEventListener("keydown", function(ev){ var el = $("pwPop"); if(ev.key==="Escape" && el && !el.hidden && !el.querySelector("[disabled]")){ ev.stopPropagation(); pwClose(); } }, true);
+function pwChange(old, nw, nw2){
+  var u = window.firebase.auth().currentUser;
+  if(!u || !acct.user){ pwOpen("Nicht angemeldet."); return; }
+  if(!old){ pwOpen("Bitte dein aktuelles Passwort eingeben."); return; }
+  if((nw||"").length < 6){ pwOpen("Das neue Passwort braucht mindestens 6 Zeichen."); return; }
+  if(nw!==nw2){ pwOpen("Die beiden neuen Passwörter sind nicht gleich."); return; }
+  if(nw===old){ pwOpen("Das neue Passwort ist dasselbe wie das alte."); return; }
+  if(!navigator.onLine){ pwOpen("Zum Ändern bitte online gehen."); return; }
+  pwOpen("", true);
+  var step = "auth";
+  u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, old)).then(function(){ step = "set"; return u.updatePassword(nw); }).then(function(){ pwOpen("", false, true); }, function(e){
+    var c = e && e.code || "";
+    pwOpen(/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das aktuelle Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : /weak-password/.test(c) ? "Das neue Passwort ist zu schwach." : acctErr(e));
   });
 }
 // lokale Kopie entfernen (Abmelden und Konto löschen)
@@ -12448,11 +12736,13 @@ function renderProfile(){
   }
   var ids = liveIds(), mine = ids.filter(function(id){ return !isViewerOf(id); }), obs = ids.filter(function(id){ return isViewerOf(id); });
   var cnt = function(n){ return " <small class=\"pf-n\">"+n+"</small>"; }, tb = function(v, l, n){ return "<button type=\"button\" role=\"tab\" data-act=\"pftab\" data-v=\""+v+"\" aria-selected=\""+(profTab===v)+"\">"+l+(n==null ? "" : cnt(n))+"</button>"; };
-  // Profilkopf: Bild, Name, Follower-Kapsel, Zahnrad; Reisen/Beobachtet zählen in den Reitern (keine Zahlenzeile)
+  if(PROF && PROF.creator===true) setTimeout(function(){ subCount(acct.user.uid, function(n){ var e = $("pfSubN"), l = $("pfSubL"); if(e) e.textContent = fmtCount(n); if(l) l.textContent = n===1 ? "Abonnent" : "Abonnenten"; }); }, 0);
+  // Profilkopf: Bild, Name, Kapsel Freunde | Abos (| Abonnenten bei Creator-Konten), Zahnrad; Reisen/Beobachtet zählen in den Reitern (keine Zahlenzeile)
   h += "<div class=\"pf-head\">"+avHTML("pf-av")+
        "<div class=\"pf-side\"><div class=\"pf-id\"><b>"+(PROF && PROF.name ? esc(atn(PROF.name)) : "Kein Benutzername")+"</b></div>"+
-       "<div class=\"pf-stats\">"+ic("friends", "pf-fi")+"<button type=\"button\" data-act=\"openfriends\" data-v=\"fol\"><b>"+FR.followers.length+"</b><span>Follower</span></button><i></i>"+
-       "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+FR.following.length+"</b><span>Gefolgt</span></button></div></div>"+
+       "<div class=\"pf-stats\">"+ic("friends", "pf-fi")+"<button type=\"button\" data-act=\"openfriends\" data-v=\"fol\"><b>"+FR.friends.length+"</b><span>"+(FR.friends.length===1 ? "Freund" : "Freunde")+"</span></button><i></i>"+
+       "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+aboCreators().length+"</b><span>Abos</span></button>"+
+       "</div>"+(PROF && PROF.creator===true ? "<small class=\"pf-subn\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span></small>" : "")+"</div>"+
        "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
   h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
@@ -12482,7 +12772,7 @@ function renderProfile(){
   if(nArch) h += "<button type=\"button\" class=\"pf-arch\" data-act=\"opentrips\" data-v=\"arch\">"+ic("del", "ii")+"<span>Gelöschte Reisen</span><small>"+nArch+"</small><em class=\"chev\">›</em></button>";
   }
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
-  var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Anfrage zum Folgen" : " Anfragen zum Folgen")+" ›</button>";
+  var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
   el.innerHTML = h; fillPhotos(el);
@@ -12663,7 +12953,7 @@ function ensureVis(el){
     if(el.closest && el.closest(".kbdock")){ if(!body.classList.contains("kb-dock")){ body.classList.add("kb-dock");
       de.style.setProperty("--dkkb", (KBPRED && !body.classList.contains("kb") ? Math.max(0, window.innerHeight - kbPredH()) : 0)+"px"); } return; }
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
-    var ov = el.closest && el.closest(".pop,.acctpop,.supop"); if(!ov || ov.classList.contains("kbpin")) return;
+    var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
     var shc = ov.classList.contains("sh-on") && el.closest(".sh-card"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
@@ -12883,6 +13173,183 @@ function ensureLive(){
   return true;
 }
 
+/*@@ src/teile/09b-profil-fremd.js @@*/
+/* ---------- Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts, Vollbild ohne Kopfleiste.
+   Geöffnet aus Chat-Info › Profil (pfoOpen(uid)). Kopf: Bild links, Name daneben, darunter Zahlen
+   (Freunde bzw. bei Creatorn Abonnenten · Reisen · Länder · Tipps), Knöpfe je Beziehung, Reise-Kreise (blau = gemeinsame Reise),
+   fünf Symbol-Reiter: Reisen (Reisepass + Zeitleiste) · Tipps · Fotos · Karte · Gemeinsam (nur Freunde).
+   Zeigt NUR Veröffentlichtes: Freunde → recs/{uid}/items (Sichtbarkeit Freunde + Alle), sonst → pub (by == uid, nur „Alle“).
+   Nie: Privates, Wunschliste, Pläne/Routen, Abos, Freundesliste – diese Daten werden gar nicht geladen.
+   Eine „Reise“ der Person = ihre veröffentlichten Orte mit demselben Reisenamen. Freunde-Zahl: jede Person schreibt ihre eigene
+   Anzahl in profiles/{uid}.nFr (pfoMyCount), die Liste bleibt privat. ---------- */
+var PFO = null;   // {uid, tab, trip:null|Name, cat, items:[], busy, err, src:"recs"|"pub", prof:{}, subs}
+var PFOTABS = [["trips", "trip", "Reisen"], ["tips", "pin", "Tipps"], ["ph", "grid", "Fotos"], ["map", "globe", "Karte"], ["gem", "friends", "Gemeinsam"]];
+IC.grid = IC.grid || "<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/>";
+function pfoEl(){ var el = $("pfoView"); if(!el){ el = document.createElement("div"); el.id = "pfoView"; el.hidden = true; document.body.appendChild(el); } return el; }
+function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClose(true); closeChPage(); openProfile(); return; }
+  var el = pfoEl(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); closeCatPop();
+  PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null};
+  el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Profil"); pfoRender(); el.scrollTop = 0;
+  clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); pfoLoad(); }
+function pfoClose(now){ var el = $("pfoView"); pfoMapStop(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
+  if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!PFO){ el.hidden = true; el.innerHTML = ""; } }, 520); }
+function pfoIsFriend(u){ return frState(u)==="friend"; }
+function pfoCreator(){ var p = PFO && PFO.prof || {}; return !!(p.creator || (typeof CREATOR!=="undefined" && CREATOR[PFO.uid])); }
+// eigene Freunde-Zahl ins Profil schreiben (nur wenn sie sich geändert hat); andere sehen nur die Zahl, nie die Namen
+function pfoMyCount(ok){ if(!ok || !fbDb || !acct.user || !PROF) return; var n = FR.friends.length; if(PROF.nFr===n) return; PROF.nFr = n;
+  fbDb.collection("profiles").doc(acct.user.uid).set({nFr:n}, {merge:true}).catch(function(){}); }
+function pfoLoad(){ var u = PFO && PFO.uid; if(!u || !fbDb) return;
+  fbDb.collection("profiles").doc(u).get().then(function(d){ if(!PFO || PFO.uid!==u) return; var v = d.exists && d.data(); if(!v) return;
+    PFO.prof = v; CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(typeof CREATOR!=="undefined" && v.creator===true) CREATOR[u] = true;
+    if(v.creator===true) fbDb.collection("subs").doc(u).get().then(function(s){ if(PFO && PFO.uid===u){ PFO.subs = s.exists ? +(s.data().n||0) : 0; pfoRender(); } }, function(){});
+    pfoRender(); }, function(){});
+  var mk = function(id, v, src){ v = Object.assign({}, v); v.id = id; v.src = src; v.key = "pfo:"+u+"/"+id; v.fname = v.name || chName(u); v.cm = v.cm || []; v.photos = v.photos || [];
+      v.mit = src==="recs" && recFromMyTrip({key:u+"/"+id}); DC.byKey[v.key] = v; return v; };
+  var done = function(list, src){ if(!PFO || PFO.uid!==u) return; list.sort(function(a, b){ return (b.at||0) - (a.at||0); }); PFO.items = list; PFO.src = src; PFO.busy = false; pfoRender(); };
+  var pub = function(){ return pubCol().where("by", "==", u).limit(300).get().then(function(qs){ done(qs.docs.map(function(d){ return mk(d.id.slice(u.length+1), d.data(), "pub"); }), "pub"); }); };
+  var fail = function(){ if(!PFO || PFO.uid!==u) return; PFO.busy = false; PFO.err = "Inhalte konnten nicht geladen werden."; pfoRender(); };
+  if(pfoIsFriend(u)) recCol(u).orderBy("at", "desc").limit(300).get().then(function(qs){ done(qs.docs.map(function(d){ return mk(d.id, d.data(), "recs"); }), "recs"); }, function(){ pub().catch(fail); });
+  else pub().catch(fail); }
+// Reisen der Person: Orte nach Reisename gruppiert (öffentliche Orte ohne Reisenamen → eine Gruppe „Weitere Orte“)
+function pfoTrips(){ var g = {}, out = []; (PFO.items||[]).forEach(function(r){ var n = r.trip || ""; if(!g[n]){ g[n] = {n:n, items:[], at:0, at0:Infinity, mit:false}; out.push(g[n]); }
+    var x = g[n]; x.items.push(r); x.at = Math.max(x.at, r.at||0); x.at0 = Math.min(x.at0, r.at||Infinity); if(r.mit) x.mit = true; });
+  out.sort(function(a, b){ return (!a.n) - (!b.n) || b.at - a.at; }); return out; }
+function pfoCover(L){ for(var i = 0; i < L.length; i++){ if((L[i].photos||[]).length) return L[i].photos[L[i].photos.length-1]; } return ""; }
+function pfoPhotos(L){ return [].concat.apply([], (L||[]).map(function(r){ return (r.photos||[]).map(function(x, i){ return {r:r, i:i, u:x}; }); })); }
+// Länder aus den Koordinaten (gleicher Zwischenspeicher wie die eigene Weltkarte); fehlende werden nachgeladen und die Seite neu gezeichnet
+function pfoCountries(){ var C = {}, miss = 0; (PFO.items||[]).forEach(function(r){ if(!isFinite(r.la) || !isFinite(r.lo)) return; var c = wmCountry(r);
+    if(!c){ miss++; return; } var k = c.cc || c.c; if(!C[k]) C[k] = {cc:c.cc, c:c.c, n:0}; C[k].n++; });
+  if(miss && !pfoCountries.t) pfoCountries.t = setTimeout(function(){ pfoCountries.t = 0; if(PFO && !PFO.busy && (PFO.tab==="trips") && PFO.trip==null) pfoRender(true); }, 1600);
+  return Object.keys(C).map(function(k){ return C[k]; }).sort(function(a, b){ return b.n - a.n; }); }
+function pfoShared(u){ return Object.keys(S.trips).filter(function(id){ var t = S.trips[id]; if(!t || t.ziel || t.del || t.arch) return false; var m = META[gidFor(id)] || {}; return (m.members||[]).indexOf(u) > -1; }); }
+function pfoMon(t){ if(!t || !isFinite(t)) return ""; var d = new Date(t); return MON[d.getMonth()].slice(0, 3)+(MON[d.getMonth()].length > 3 ? "." : ""); }
+function pfoRate(r, cls){ var d = rateDef(r.rating); return d ? "<span class=\"pfo-rt"+(r.hl || r.rating===1 ? " hl" : "")+(cls ? " "+cls : "")+"\">"+esc(d[1])+"</span>" : r.hl ? "<span class=\"pfo-rt hl"+(cls ? " "+cls : "")+"\">Highlight</span>" : ""; }
+function pfoPill(icn, label, act, cls, attrs){ return "<button type=\"button\" class=\"pfo-pl"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+(label ? "" : " aria-label=\""+esc(icn)+"\"")+">"+ic(icn)+(label ? "<span>"+esc(label)+"</span>" : "")+"</button>"; }
+function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = esc(chName(u)||""), more = pfoPill("more", "", "pfomore", "ic", " aria-label=\"Mehr\"");
+  if(st==="friend") return pfoPill("friends", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
+  if(st==="inc") return pfoPill("ok", "Annehmen", "pfoacc", "on")+pfoPill("close", "Ablehnen", "pforej")+more;
+  var sub = cr ? (typeof aboOn==="function" && aboOn(u) ? pfoPill("bell", "Abonniert", "pfosub") : pfoPill("bell", "Abonnieren", "pfosub", "on")) : "";
+  if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
+  return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
+function pfoNum(n){ return typeof fmtCount==="function" ? fmtCount(n) : n >= 10000 ? (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd." : n.toLocaleString("de-DE"); }
+function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; });
+  var cnt = function(n, l){ return "<span class=\"pfo-n\"><b>"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
+  var nc = PFO.busy ? 0 : pfoCountries().length;
+  var first = cr ? cnt(PFO.subs==null ? null : pfoNum(PFO.subs), "Abonnenten") : cnt(typeof p.nFr==="number" ? pfoNum(p.nFr) : null, "Freunde");
+  var stl = st==="requested" || st==="following" ? "Anfrage gesendet" : st==="inc" ? "Möchte mit dir befreundet sein" : "";
+  return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"pfoback\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-tt\"></span>"+
+      (chGone(u) ? "<span class=\"chi-sp\"></span>" : "<button type=\"button\" class=\"chi-x\" data-act=\"pfomore\" aria-label=\"Mehr\">"+ic("more")+"</button>")+"</div>"+
+    "<div class=\"pfo-hd\">"+chAv(u, "chi-av pfo-av")+"<div class=\"pfo-id\"><b class=\"pfo-nm\">"+esc(nm || "…")+"</b>"+
+      "<small>"+esc([p.nameLower ? "@"+p.nameLower : "", cr ? "Creator" : "", stl].filter(Boolean).join(" · "))+"</small>"+
+      (chGone(u) ? "" : "<div class=\"pfo-cnt\">"+first+cnt(PFO.busy ? null : G.length, "Reisen")+cnt(PFO.busy ? null : nc, "Länder")+cnt(PFO.busy ? null : PFO.items.length, "Tipps")+"</div>")+"</div></div>"+
+    (p.bio ? "<p class=\"pfo-bio\">"+esc(p.bio)+"</p>" : "")+
+    "<div class=\"pfo-pls\">"+pfoBtns(u, st)+"</div>"+
+    (G.length ? "<div class=\"pfo-hls\">"+G.map(function(g){ var cov = pfoCover(g.items);
+      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span>"+esc(g.n)+"</button>"; }).join("")+"</div>" : ""); }
+function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
+  return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
+    return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
+function pfoStrip(g){ var P = pfoPhotos(g.items); if(!P.length) return "";
+  return "<span class=\"pfo-strip\">"+P.slice(0, 3).map(function(x){ return "<span><img src=\""+x.u+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>"; }
+function pfoTripsHTML(){ var C = pfoCountries(), G = pfoTrips(), h = "";
+  if(C.length) h += "<div class=\"pfo-pass\"><div class=\"pfo-pl1\"><span>Reisepass · "+C.length+(C.length===1 ? " Land" : " Länder")+"</span></div><div class=\"pfo-stps\">"+
+    C.map(function(c){ return "<span class=\"pfo-stp\" title=\""+esc(c.c)+"\">"+esc(c.cc || c.c.slice(0, 3).toUpperCase())+"<small>"+c.n+"</small></span>"; }).join("")+"</div></div>";
+  var yr = "";
+  h += "<div class=\"pfo-tl\">"+G.map(function(g){ var y = g.at ? String(new Date(g.at).getFullYear()) : "", out = "";
+    if(y && y!==yr){ out += "<div class=\"pfo-yr\">"+y+"</div>"; yr = y; }
+    return out+"<button type=\"button\" class=\"pfo-ti\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><b>"+esc(g.n || "Weitere Orte")+"</b><small>"+esc([pfoMon(g.at), g.items.length+(g.items.length===1 ? " Ort" : " Orte"), g.mit ? "mit dir" : ""].filter(Boolean).join(" · "))+"</small>"+pfoStrip(g)+"</button>"; }).join("")+"</div>";
+  return h; }
+function pfoCard(r){ var th = (r.photos||[])[r.photos.length-1];
+  return "<button type=\"button\" class=\"pfo-tc\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-tcv\">"+(th ? "<img src=\""+th+"\" alt=\"\">" : icon(r.c||"sight"))+pfoRate(r)+"</span>"+
+    "<span class=\"pfo-tct\"><b>"+esc(r.n||"Ort")+"</b><small>"+esc([r.trip||"", r.note ? "„"+r.note.slice(0, 60)+"“" : CATNAME[r.c]||""].filter(Boolean).join(" · "))+"</small></span></button>"; }
+function pfoTipsHTML(){ var L = PFO.items, cs = {}; L.forEach(function(r){ if(r.c) cs[r.c] = (cs[r.c]||0) + 1; });
+  var cats = CATS.map(function(c){ return c[0]; }).filter(function(k){ return cs[k]; }), cat = cs[PFO.cat] ? PFO.cat : "";
+  var chip = function(k, l){ return "<button type=\"button\" class=\"pfo-chip"+(cat===k ? " on" : "")+"\" data-act=\"pfocat\" data-v=\""+k+"\">"+esc(l)+"</button>"; };
+  return (cats.length > 1 ? "<div class=\"pfo-chips\">"+chip("", "Alle")+cats.map(function(k){ return chip(k, CATNAME[k]); }).join("")+"</div>" : "")+
+    "<div class=\"pfo-tgrid\">"+L.filter(function(r){ return !cat || r.c===cat; }).map(pfoCard).join("")+"</div>"; }
+function pfoPhHTML(){ var P = pfoPhotos(PFO.items);
+  return P.length ? "<div class=\"pfo-g3\">"+P.map(function(x){ return "<button type=\"button\" class=\"pfo-g\" data-act=\"pfoph\" data-k=\""+esc(x.r.key)+"\" data-i=\""+x.i+"\" aria-label=\""+esc(x.r.n||"Foto")+"\"><img src=\""+x.u+"\" alt=\"\"></button>"; }).join("")+"</div>"
+    : chiEmpty("Noch keine Fotos veröffentlicht."); }
+function pfoGemHTML(){ var u = PFO.uid, T0 = pfoShared(u), B = PFO.items.filter(function(r){ return isFinite(r.la) && chMatch({n:r.n, la:r.la, lo:r.lo}); }), h = "";
+  h += "<div class=\"chi-lb\">Gemeinsame Reisen</div>"+(T0.length ? "<div class=\"chi-isl\">"+T0.map(function(id){ var t = S.trips[id];
+      return "<button type=\"button\" class=\"chi-row\" data-act=\"pfomytrip\" data-trip=\""+esc(id)+"\"><span class=\"chi-ri\">"+ic("trip")+"</span><span class=\"chi-rt\">"+esc(t.name||"Reise")+"<small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>"
+    : "<p class=\"note pfo-none\">Ihr wart noch auf keiner gemeinsamen Reise.</p>");
+  h += "<div class=\"chi-lb\">Ihr beide wart hier</div>"+(B.length ? "<div class=\"chi-isl\">"+B.map(function(r){ var th = (r.photos||[])[r.photos.length-1];
+      return "<button type=\"button\" class=\"chi-row\" data-act=\"pfoitem\" data-k=\""+esc(r.key)+"\"><span class=\"pfo-th\">"+(th ? "<img src=\""+th+"\" alt=\"\">" : icon(r.c||"sight"))+"</span><span class=\"chi-rt\">"+esc(r.n||"Ort")+"<small>"+esc(r.trip||CATNAME[r.c]||"")+"</small></span>"+pfoRate(r)+"</button>"; }).join("")+"</div>"
+    : "<p class=\"note pfo-none\">Noch kein Ort, an dem ihr beide wart.</p>");
+  return h; }
+function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
+  if(chGone(u)) return chiEmpty("Dieses Konto wurde gelöscht.");
+  if(tab==="gem" && !pfoIsFriend(u)) tab = PFO.tab = "trips";
+  h += pfoTabs();
+  if(PFO.busy) return h+"<p class=\"note chi-none\">Lädt …</p>";
+  if(PFO.err) return h+chiEmpty(PFO.err);
+  var hint = PFO.src==="pub" ? "<p class=\"note pfo-hint\">"+ic("globe")+"<span>Nur öffentliche Orte."+(pfoIsFriend(u) ? "" : " Werdet Freunde, um mehr zu sehen.")+"</span></p>" : "";
+  if(tab==="gem") return h+"<div class=\"pfo-body\">"+pfoGemHTML()+"</div>";
+  if(!L.length) return h+chiEmpty(atn(chName(u) || "Diese Person")+" hat noch keine Orte veröffentlicht.")+hint;
+  h += "<div class=\"pfo-body\">"+(tab==="trips" ? pfoTripsHTML() : tab==="tips" ? pfoTipsHTML() : tab==="ph" ? pfoPhHTML() : "<div class=\"chi-map pfo-map\" id=\"pfoMap\"></div>")+"</div>";
+  return h+hint; }
+function pfoTripHTML(){ var g = pfoTrips().filter(function(x){ return x.n===PFO.trip; })[0] || {n:PFO.trip, items:[]};
+  return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"pfoup\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(g.n || "Weitere Orte")+"</b><span class=\"chi-sp\"></span></div>"+
+    "<div class=\"chi-lb\">"+esc([g.items.length+(g.items.length===1 ? " Ort" : " Orte"), g.mit ? "gemeinsame Reise" : ""].filter(Boolean).join(" · "))+"</div><div class=\"pfo-tgrid\">"+g.items.map(pfoCard).join("")+"</div>"; }
+function pfoRender(keep){ var el = $("pfoView"); if(!el || !PFO) return; var sc = el.scrollTop; pfoMapStop();
+  el.className = "chi pfo"+(PFO.trip==null ? " main" : "")+(el.classList.contains("on") ? " on" : "");
+  el.innerHTML = "<div class=\"chi-in\">"+(PFO.trip!=null ? pfoTripHTML() : pfoHead()+pfoBody())+"</div>";
+  if(keep) el.scrollTop = sc;
+  if(PFO.trip==null && PFO.tab==="map" && !PFO.busy) pfoMap(); }
+// Unterseite (eine Reise): von rechts herein, zurück nach rechts weg – wie die Chat-Info
+function pfoGo(trip){ if(!PFO) return; var el = $("pfoView"), dir = reduceMotion ? 0 : trip!=null ? 1 : -1, gh = null, sc = el.scrollTop;
+  if(dir){ var old = el.querySelector(".chi-in"); gh = document.createElement("div"); gh.className = "chi pfo on chi-gh "+(dir > 0 ? "under" : "over"); gh.setAttribute("aria-hidden", "true");
+    if(old){ old.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); gh.appendChild(old); } document.body.appendChild(gh); gh.scrollTop = sc; }
+  if(trip!=null) PFO.sc = sc; PFO.trip = trip; pfoRender(); el.scrollTop = trip!=null ? 0 : (PFO.sc || 0);
+  if(gh){ el.classList.remove("chi-fwd"); void el.offsetWidth; if(dir > 0) el.classList.add("chi-fwd"); else gh.classList.add("out");
+    clearTimeout(pfoGo.t); pfoGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".pfo.chi-gh").forEach(function(g){ g.remove(); }); }, 540); } }
+var PFOMAP = null;
+function pfoMapStop(){ if(PFOMAP){ try { PFOMAP.remove(); } catch(e){} PFOMAP = null; } }
+function pfoMap(){ var el = $("pfoMap"), L = (PFO.items||[]).filter(function(r){ return isFinite(r.la) && isFinite(r.lo); }); if(!el || !window.maplibregl || !L.length) return;
+  var b = new maplibregl.LngLatBounds(); L.forEach(function(r){ b.extend([r.lo, r.la]); });
+  try { var m = PFOMAP = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:14}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
+    L.forEach(function(r){ var e = document.createElement("button"); e.type = "button"; e.className = "pfo-mk"; e.setAttribute("aria-label", r.n || "Ort");
+      e.addEventListener("click", function(ev){ ev.stopPropagation(); pfoItem(r.key); });
+      new maplibregl.Marker({element:e}).setLngLat([r.lo, r.la]).addTo(m); });
+  } catch(e){ el.remove(); } }
+// Ort antippen: mit Fotos → Vollbild (wie Entdecken), sonst auf der Karte zeigen
+function pfoItem(k){ var r = DC.byKey[k]; if(!r) return; if((r.photos||[]).length){ dcFull(k, 0); return; }
+  pfoClose(true); chiClose(true); closeChPage(); poiSel = {n:r.n, cls:"", sub:"", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:r.la, lo:r.lo}, 16, true); }
+function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(chName(u) || ""), cr = pfoCreator();
+  var soon = function(t){ return "<button type=\"button\" class=\"pfo-soon\" data-act=\"pfosoon\" aria-disabled=\"true\"><span>"+esc(t)+"</span><small>noch nicht verfügbar</small></button>"; };
+  var sub = (st==="friend" || cr) && typeof aboOn==="function" ? "<button type=\"button\" data-act=\"pfosub\"><span>"+(aboOn(u) ? "Abonniert" : "Abonnieren")+"</span>"+(aboOn(u) ? ic("ok") : "")+"</button>" : "";
+  var h = "<div class=\"pop-card pfo-menu\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mehr\"><div class=\"pop-head\"><h4>"+esc(nm)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list\">"+
+    sub+soon("Profil teilen")+
+    (st==="friend" ? "<button type=\"button\" class=\"del\" data-act=\"pfounf\">Freundschaft beenden</button>" : st==="requested" || st==="following" ? "<button type=\"button\" data-act=\"pfounf\">Anfrage zurückziehen</button>" : "")+
+    soon("Blockieren")+soon("Melden")+"</div></div>";
+  var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; }
+function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(frState(u)!=="friend"){ toast("Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
+  var cid = chWith(u); if(CHI && CHI.cid===cid){ pfoClose(); chiClose(); return; } pfoClose(true); chiClose(true); openChPage(cid); }
+function pfoUnf(){ var u = PFO && PFO.uid, st = u && frState(u); if(!u) return; closeCatPop();
+  if(st==="friend") askConfirm("Freundschaft mit "+atn(chName(u))+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben.", "Beenden", function(){ folUnfollow(u); pfoLater(u); });
+  else { folUnfollow(u); pfoLater(u); } }
+function pfoLater(u){ [700, 1800].forEach(function(ms){ setTimeout(function(){ if(PFO && PFO.uid===u){ var want = pfoIsFriend(u) ? "recs" : "pub"; if(!PFO.busy && PFO.src && PFO.src!==want){ PFO.busy = true; pfoLoad(); } pfoRender(true); } }, ms); }); }
+function pfoAct(a, t){ var u = PFO && PFO.uid; if(!u) return;
+  switch(a){
+    case "pfoback": pfoClose(); break;
+    case "pfoup": pfoGo(null); break;
+    case "pfotab": PFO.tab = t.getAttribute("data-v"); pfoRender(true); break;
+    case "pfocat": PFO.cat = t.getAttribute("data-v"); pfoRender(true); break;
+    case "pfotrip": pfoGo(t.getAttribute("data-v")); break;
+    case "pfoitem": pfoItem(t.getAttribute("data-k")); break;
+    case "pfoph": dcFull(t.getAttribute("data-k"), t.getAttribute("data-i")); break;
+    case "pfomore": case "pfofr": pfoMore(); break;
+    case "pfochat": pfoChat(); break;
+    case "pfofol": folFollow(u, chName(u)); pfoLater(u); break;
+    case "pfoacc": folAccept(u); pfoLater(u); break;
+    case "pforej": folDecline(u); pfoLater(u); break;
+    case "pfounf": pfoUnf(); break;
+    case "pfosub": closeCatPop(); if(typeof aboSet==="function" && typeof aboOn==="function"){ var on = !aboOn(u); aboSet(u, on); pfoLater(u); } else toast("Noch nicht verfügbar", false); break;
+    case "pfomytrip": var tid = t.getAttribute("data-trip"); pfoClose(true); chiClose(true); closeChPage(); if(S.trips[tid] && tid!==S.cur){ grpSel = ""; S.cur = tid; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
+    case "pfoinv": case "pfosoon": toast("Noch nicht verfügbar", false); break;
+  }
+}
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
 var DAYCACHE = null;
@@ -17168,7 +17635,7 @@ var DM_ROLES = {
     {ch:"share", s:"share", t:"Gemeinsam reisen", p:"Lade Freunde als Mitreisende ein – sie planen mit. Beobachter sehen die Reise mit Fotos und Rückblick, können aber nichts ändern.", ring:".mx-seg", f:[75,193], real:{v:"trip", el:"#tripPop .sec.share"}},
     {ch:"comm", s:"reels", t:"Entdecken: Tipps zum Durchwischen", p:"Wische nach oben durch Fotos und Bewertungen von Freunden und der Community – passend zu deiner Reise. Mit dem Herz gefällt dir ein Ort, das Lesezeichen übernimmt ihn in deine Wunschliste.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
     {ch:"comm", s:"insp", t:"Inspiration für später", p:"Unter „Inspiration“ siehst du Orte aus aller Welt. Übernimmst du einen, landet er in einem Ziel – auch ohne geplante Reise. Fährst du später hin, liegt alles schon bereit.", ring:".mi-z", f:[112,212], real:{v:"disc", el:"#dcView .dc-tgt"}},
-    {ch:"comm", s:"fol", t:"Folgen mit Anfrage", p:"Schick Leuten eine Anfrage zum Folgen – sie entscheiden, ob sie annehmen. Folgt ihr euch gegenseitig, seid ihr Freunde: Ihr seht Freunde-Inhalte, chattet und ladet euch zu Reisen ein.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
+    {ch:"comm", s:"fol", t:"Freunde und Abos", p:"Schick Leuten eine Freundschaftsanfrage – nehmen sie an, seid ihr Freunde: Ihr seht Freunde-Inhalte, chattet und ladet euch zu Reisen ein. Creator kannst du auch ohne Freundschaft abonnieren.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
     {ch:"comm", s:"grp", t:"Gruppen für deine Leute", p:"Fasse Freunde in Gruppen zusammen, etwa Familie oder Lauftreff. Gruppen siehst nur du. Beim Einladen, Teilen oder Tipps-Fragen wählst du eine ganze Gruppe mit einem Tipp.", ring:".mg-q", f:[70,250], real:{v:"friends", el:"#acctPop [data-act=frmain][data-v=grp]"}},
     {ch:"comm", s:"prof", t:"Dein Profil", p:"Hier liegen deine Reisen als Kacheln mit Status, beobachtete Reisen, deine Ziele und eine Karte aller Orte. Oben siehst du, wer dir folgt und wem du folgst.", ring:".mp-cap", f:[120,62], real:{v:"prof", el:"#profView .pf-stats"}},
     {ch:"end", t:"Bereit für die nächste Reise?", p:"Bald hilft dir der KI-Assistent beim Planen, per Text oder Sprache. Diese Einführung findest du jederzeit wieder in deinem Profil.", on:".m-ki", ring:".m-ki", f:[205,78], real:{v:"map", el:"#aiBtn"}}
@@ -17185,7 +17652,7 @@ var DM_ROLES = {
     {ch:"share", s:"recap", t:"Tagesrückblick", p:"Für jeden Tag gibt es einen Rückblick mit Route, Stationen und Momenten. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body .dkbs [data-act=recap]"}},
     {ch:"share", s:"chat", t:"Chatten & teilen", p:"Schick ein Foto oder einen Ort mit dem Papierflieger an Freunde und schreib den Reisenden direkt im Chat.", ring:".mh-card", f:[160,68], real:{v:"map", el:"#tbChat"}},
     {ch:"comm", s:"reels", t:"Entdecken", p:"Wische durch die Tipps von Freunden und der Community. Gefällt dir ein Ort, merkst du ihn dir mit dem Lesezeichen für deine eigene nächste Reise.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
-    {ch:"comm", s:"fol", t:"Folgen mit Anfrage", p:"Folge den Reisenden – sie bestätigen deine Anfrage. Folgt ihr euch gegenseitig, seid ihr Freunde und könnt chatten.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
+    {ch:"comm", s:"fol", t:"Freundschaftsanfrage", p:"Schick den Reisenden eine Freundschaftsanfrage – nehmen sie an, seid ihr Freunde und könnt chatten.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
     {ch:"end", t:"Viel Spaß beim Mitreisen!", p:"Beobachtete Reisen findest du im Profil unter „Beobachtet“. Diese Einführung findest du dort jederzeit wieder.", on:".m-bar", ring:".m-bar .av", f:[200,21], real:{v:"map", el:"#tbProf"}}
   ]
 };
@@ -17295,12 +17762,12 @@ function dmScreensHTML(){
       "<div class=\"mzr-tx\"><div class=\"w\">"+dmAv("#8C78AE", "C")+"<b>@Clara</b><small>öffentlich · Lissabon</small></div><b class=\"t\">Miradouro da Graça</b><small>Aussicht · Graça, Lissabon</small><span class=\"r\">Ø Outstanding · 5 Bewertungen</span></div></div></div>"+
     "<div class=\"mk mi-z\"><span class=\"ok\">"+SAVE+"</span><span><b>Im Ziel „Lissabon“ gemerkt</b><small>Liegt bereit, wenn du dorthin reist</small></span></div></div>"+
   // Follower & Gefolgt mit Anfragen
-  "<div class=\"ms mz mz-fol\" data-sc=\"fol\"><div class=\"mz-pop\"><div class=\"mzk-h\"><b>Follower &amp; Gefolgt</b><span class=\"x\">✕</span></div>"+
+  "<div class=\"ms mz mz-fol\" data-sc=\"fol\"><div class=\"mz-pop\"><div class=\"mzk-h\"><b>Freunde &amp; Abos</b><span class=\"x\">✕</span></div>"+
     "<div class=\"mzf-pills\"><span>"+I("friends")+"Gruppen <em>2</em></span><span>"+FRREQICO+"Anfragen <i class=\"bd\">1</i></span></div>"+
-    "<div class=\"mzf-seg\"><b>Follower <em>12</em></b><span>Gefolgt <em>9</em></span></div>"+
-    "<div class=\"mzf-req\">"+dmAv("#8C78AE", "C")+"<span><b>@Clara</b><small>möchte dir folgen</small></span><em class=\"mk mf-ok\">Annehmen</em><em class=\"no\">✕</em></div>"+
+    "<div class=\"mzf-seg\"><b>Freunde <em>12</em></b><span>Abos <em>9</em></span></div>"+
+    "<div class=\"mzf-req\">"+dmAv("#8C78AE", "C")+"<span><b>@Clara</b><small>möchte mit dir befreundet sein</small></span><em class=\"mk mf-ok\">Annehmen</em><em class=\"no\">✕</em></div>"+
     "<div class=\"mzf-p\">"+dmAv("#E5A100", "A")+"<span><b>@anna</b><small>Ihr folgt euch · Freunde</small></span></div>"+
-    "<div class=\"mzf-p\">"+dmAv("#5E9970", "L")+"<span><b>@Ludwig</b><small>Folgt dir</small></span><em class=\"fb\">Folgen</em></div></div></div>"+
+    "<div class=\"mzf-p\">"+dmAv("#5E9970", "L")+"<span><b>@Ludwig</b><small>Creator</small></span><em class=\"fb\">Abonnieren</em></div></div></div>"+
   // Freundesgruppen
   "<div class=\"ms mz mz-grp\" data-sc=\"grp\"><div class=\"mz-pop\"><div class=\"mzk-h\"><b>Gruppen</b><span class=\"x\">✕</span></div>"+
     "<div class=\"mzf-p\"><span class=\"gi\">"+I("friends")+"</span><span><b>Familie</b><small>4 Personen</small></span></div>"+
@@ -17308,7 +17775,7 @@ function dmScreensHTML(){
     "<div class=\"mzf-p\"><span class=\"gi add\">+</span><span><b>Neue Gruppe</b><small>Nur für dich sichtbar</small></span></div></div>"+
     "<div class=\"mz-pop mzg-ask\"><div class=\"mzo-l\">Freunde nach Tipps fragen · An</div><div class=\"mzg-q\"><span class=\"mk mg-q y\">"+I("friends")+"Familie <small>4</small></span><span>"+I("friends")+"Lauftreff <small>6</small></span></div></div></div>"+
   // Profil
-  "<div class=\"ms mz mz-prof\" data-sc=\"prof\"><div class=\"mzq-h\"><span class=\"mzq-av\">F</span><span class=\"mzq-n\"><b>Ferdinand</b><span class=\"mk mp-cap\">"+I("friends")+"<b>12</b> Follower <i></i><b>9</b> Gefolgt</span></span><span class=\"mzq-g\">⚙</span></div>"+
+  "<div class=\"ms mz mz-prof\" data-sc=\"prof\"><div class=\"mzq-h\"><span class=\"mzq-av\">F</span><span class=\"mzq-n\"><b>Ferdinand</b><span class=\"mk mp-cap\">"+I("friends")+"<b>12</b> Freunde <i></i><b>9</b> Abos</span></span><span class=\"mzq-g\">⚙</span></div>"+
     "<div class=\"mzq-seg\"><b>Reisen <em>4</em></b><span>Beobachtet <em>1</em></span><span>Ziele</span><span>Karte</span></div>"+
     "<div class=\"mzq-tiles\"><span style=\"--a:#3a6fd6;--b:#12224a\"><em class=\"pfs-now\">Aktuell</em><b>New York</b><small>21.–27.10.</small></span><span style=\"--a:#d9a24a;--b:#6b3f12\"><em class=\"pfs-plan\">In Planung</em><b>Lissabon</b><small>14.–20.5.</small></span>"+
       "<span style=\"--a:#b07ad6;--b:#3b1d57\"><em class=\"pfs-opt\">Option</em><b>Japan</b><small>ohne Termin</small></span><span style=\"--a:#8d8d93;--b:#2b2b30\"><em class=\"pfs-done\">Abgeschlossen</em><b>Rom</b><small>Apr. 2026</small></span></div></div>";
@@ -20081,7 +20548,7 @@ function rateAll(t, tid, id){ var ro = rateRootT(t, id), seen = {}, out = [];
   return out; }
 function closeJpMore(){ var m = $("jpMenu"), sr = $("lmScrim"); if(sr) sr.remove(); if(m){ FX.out(m); m.remove(); } document.removeEventListener("click", jpMoreOut, true); }
 function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lsartpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
-  if(m.getAttribute("data-kind")==="fgfor"){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter
+  if(/^(fgfor|frmenu)$/.test(m.getAttribute("data-kind"))){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter
   closeJpMore(); }
 function jpPopover(id, btn, html, kind){
   var was = $("jpMenu"), same = was && was.getAttribute("data-kind")===kind; closeJpMore(); if(same) return;
@@ -22758,7 +23225,8 @@ document.addEventListener("click", function(e){
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
-    case "chiprof": chiProf(); break;
+    case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
+    case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
     case "chidel": chiClear(true); break;
@@ -22871,7 +23339,7 @@ document.addEventListener("click", function(e){
     case "dcplan": var dk0 = t.getAttribute("data-k"); jpPopover("dc", t, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); break;
     case "dcday": dcAdd(t.getAttribute("data-k"), t.getAttribute("data-day")); break;
     case "dcmap": var dcr = DC.byKey[t.getAttribute("data-k")]; if(dcr){ closeDcPage(); poiSel = {n:dcr.n, cls:"", sub:"", c:dcr.c || "sight", la:dcr.la, lo:dcr.lo, addr:dcr.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:dcr.la, lo:dcr.lo}, 16, true); } break;
-    case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); break;
+    case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
     case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
@@ -23030,6 +23498,7 @@ document.addEventListener("click", function(e){
     case "poimore": openPoiMore(t); break;
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
+    case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;
     case "ntgo": ntOpen(t.getAttribute("data-v")); break;
@@ -23040,6 +23509,8 @@ document.addEventListener("click", function(e){
     case "folfol": folFollow(t.getAttribute("data-uid"), t.getAttribute("data-name")); if(gsPage) setTimeout(renderGs, 600); break;
     case "folunf": folUnfollow(t.getAttribute("data-uid")); break;
     case "folrm": folRemove(t.getAttribute("data-uid")); break;
+    case "frmenu": jpPopover("", t, frMenuHTML(t.getAttribute("data-uid")), "frmenu"); var frmm = $("jpMenu"); if(frmm) frmm.setAttribute("data-uid", t.getAttribute("data-uid")); break;
+    case "abotgl": var abu = t.getAttribute("data-uid"); aboSet(abu, !aboOn(abu)); break;
     case "folacc": folAccept(t.getAttribute("data-uid")); break;
     case "folrej": folDecline(t.getAttribute("data-uid")); break;
     case "frmain": frMain = t.getAttribute("data-v")==="grp" ? "grp" : "fol"; frFilt = ""; refreshSettings(); var fmc = $("acctPop").querySelector(".ag-card"); if(fmc) fmc.scrollTop = 0; break;
@@ -23184,6 +23655,7 @@ document.addEventListener("click", function(e){
     case "gtoggle": gOpen = !gOpen; openSettings(); break;
     case "tltoggle": tlOpen = !tlOpen; openSettings(); break;
     case "errtoggle": errOpen = !errOpen; openSettings(); break;
+    case "creatortgl": creatorSet(!(PROF && PROF.creator===true)); break;
     case "errsend": try { localStorage.setItem("rp-errsend", errSendOn() ? "0" : "1"); } catch(e){} openSettings(); break;
     case "errclear": try { localStorage.removeItem("rp-err"); } catch(e){} ERR.last = ""; openSettings(); break;
     case "errcopy": (function(){ var t = errText(errList()); try { navigator.clipboard.writeText(t).then(function(){ toast("Fehlerprotokoll kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); }); } catch(e){ toast("Kopieren nicht möglich", false); } })(); break;
@@ -23236,6 +23708,7 @@ document.addEventListener("click", function(e){
         acctLocalClear("Abgemeldet.");
       }); break;
     case "acdel": acdelOpen(""); break;
+    case "pwopen": pwOpen(""); break;
     case "settings": case "openacct": closeMenus(); accView = "main"; openSettings(); break;
     case "opentrips": closeMenus(); $("toast").hidden = true; accView = "trips"; if(t.getAttribute("data-v")) tripsTab = t.getAttribute("data-v"); else tripsTab = isShared(S.cur) ? "shared" : "priv"; openSettings(); break;
     case "tripstab": tripsTab = t.getAttribute("data-v"); openSettings(); break;

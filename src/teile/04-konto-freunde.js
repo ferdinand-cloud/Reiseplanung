@@ -640,36 +640,38 @@ function googleBlock(){
    Die E-Mail steht nur im eigenen Folgen-Dokument und nur, solange ihr euch gegenseitig folgt.
    Frühere Freundschaften (friendReqs) werden einmalig zu gegenseitigem Folgen; die Anfrage bleibt unverändert,
    fmig/{Anfrage-Kennung} merkt, dass sie umgewandelt ist. ---------- */
-var PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
+var FRIN = {}, FROUT = {}, FRREADY = false, PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
 function folRef(a, b){ return fbDb.collection("follows").doc(a+"_"+b); }
 function frWatch(){
   if(!fbDb || !acct.user || frUnsub.length) return;
   var uid0 = acct.user.uid;
   fbDb.collection("profiles").doc(uid0).get().then(function(d){ PROF = d.exists ? d.data() : null; refreshSettings(); navAv(); if(profOpen) renderProfile(); setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); }, function(){});
   var A = [], B = [], FI = [], FO = [], NAMES = FRNAMES, asked = {}, gotA = false, gotB = false, gotI = false, gotO = false, folOk = null, migDone = {}, mailDone = {};
-  var nameOf = function(u, alt){ if(u && !asked[u]){ asked[u] = 1; fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v && v.name){ NAMES[u] = v.name; upd(); } }, function(){}); } return NAMES[u] || alt || ""; };
+  var nameOf = function(u, alt){ if(u && !asked[u]){ asked[u] = 1; fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CREATOR[u] = v.creator===true; } if(v && v.name){ NAMES[u] = v.name; upd(); } }, function(){}); } return NAMES[u] || alt || ""; };
   var upd = function(){
     if(folOk===false){
       // Regeln für „follows“ noch nicht veröffentlicht: bisherige Freundschaften weiter nutzen
       FR.friends = A.concat(B).filter(function(r){ return r.status==="accepted"; }).map(function(r){ var me1 = r.from===uid0, u = me1 ? r.to : r.from; return {uid:u, name:nameOf(u, me1 ? r.toName : r.fromName), email:me1 ? r.toEmail : r.fromEmail}; });
       FR.followers = FR.friends.slice(); FR.following = FR.friends.slice(); FR.inc = []; FR.out = [];
     } else {
-      // st:"req" = Anfrage zum Folgen, noch nicht angenommen
-      var FOk = FO.filter(function(r){ return r.st!=="req"; }), FIk = FI.filter(function(r){ return r.st!=="req"; }), fo = {}; FOk.forEach(function(r){ fo[r.to] = 1; });
-      FR.following = FOk.map(function(r){ return {uid:r.to, name:nameOf(r.to), at:r.at||0, id:r.id}; });
-      FR.followers = FIk.map(function(r){ return {uid:r.from, name:nameOf(r.from), email:r.fromEmail||"", at:r.at||0, id:r.id, mutual:!!fo[r.from]}; });
-      FR.friends = FR.followers.filter(function(f){ return f.mutual; });
-      FR.inc = FI.filter(function(r){ return r.st==="req"; }).map(function(r){ return {uid:r.from, name:nameOf(r.from), at:r.at||0, id:r.id+":"+(r.at||0)}; });
-      FR.out = FO.filter(function(r){ return r.st==="req"; }).map(function(r){ return {uid:r.to, name:nameOf(r.to), at:r.at||0, id:r.id}; });
-      [FR.following, FR.followers].forEach(function(l){ l.sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); }); });
+      // Freunde = beide Dokumente angenommen (st fehlt oder "ok"). Jedes einseitige Dokument (st "req" oder früheres
+      // einseitiges Folgen) ist eine offene Freundschaftsanfrage an die andere Person.
+      var oi = {}, oo = {}; FI.forEach(function(r){ if(r.st!=="req") oi[r.from] = 1; }); FO.forEach(function(r){ if(r.st!=="req") oo[r.to] = 1; });
+      FR.friends = FI.filter(function(r){ return oi[r.from] && oo[r.from]; }).map(function(r){ return {uid:r.from, name:nameOf(r.from), email:r.fromEmail||"", at:r.at||0, id:r.id, mutual:true}; });
+      FR.inc = FI.filter(function(r){ return !(oi[r.from] && oo[r.from]); }).map(function(r){ return {uid:r.from, name:nameOf(r.from), at:r.at||0, id:r.id+":"+(r.at||0)}; });
+      var incU = {}; FR.inc.forEach(function(r){ incU[r.uid] = 1; });
+      FR.out = FO.filter(function(r){ return !(oi[r.to] && oo[r.to]) && !incU[r.to]; }).map(function(r){ return {uid:r.to, name:nameOf(r.to), at:r.at||0, id:r.id}; });
+      FR.friends.sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); });
+      FR.followers = FR.friends; FR.following = FR.friends;
       FR.inc.sort(function(a, b){ return b.at - a.at; });
-      folMail(); folMigrate();
+      FRIN = {}; FI.forEach(function(r){ FRIN[r.from] = r.st||"ok"; }); FROUT = {}; FO.forEach(function(r){ FROUT[r.to] = r.st||"ok"; });
+      FRREADY = gotI && gotO; folMail(); folMigrate(); aboSync();
     }
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify();
+    frNotify(); pfoMyCount(folOk!==false);
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
-    var sig = [FR.followers.length, FR.following.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
+    var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
   // E-Mail nur im eigenen Folgen-Dokument und nur bei gegenseitigem Folgen (für Einladungen zu Reisen)
   var folMail = function(){
@@ -701,8 +703,8 @@ function frWatch(){
   var frNotify = function(){
     if(!gotI || !gotO || folOk===false) return;
     var msgs = [];
-    FI.forEach(function(r){ if(r.st!=="req") return; var k = "r:"+r.from+":"+(r.at||0); if(seen[k]) return; seen[k] = 1; msgs.push({u:r.from, at:r.at, t:" möchte dir folgen"}); });
-    FO.forEach(function(r){ var k = "p:"+r.to; if(r.st==="req"){ seen[k] = 1; return; } if(!seen[k]) return; delete seen[k]; if(!first) msgs.push({u:r.to, at:Date.now(), t:" hat deine Anfrage angenommen – du folgst jetzt"}); });
+    FI.forEach(function(r){ if(r.st!=="req") return; var k = "r:"+r.from+":"+(r.at||0); if(seen[k]) return; seen[k] = 1; msgs.push({u:r.from, at:r.at, t:" möchte mit dir befreundet sein"}); });
+    FO.forEach(function(r){ var k = "p:"+r.to; if(r.st==="req"){ seen[k] = 1; return; } if(!seen[k]) return; delete seen[k]; if(!first) msgs.push({u:r.to, at:Date.now(), t:" hat deine Freundschaftsanfrage angenommen – ihr seid jetzt Freunde"}); });
     Object.keys(seen).forEach(function(k){ if(k.indexOf("p:")===0 && !FO.some(function(r){ return "p:"+r.to===k; })) delete seen[k]; });
     first = false; lsSet(SK, JSON.stringify(seen));
     msgs.forEach(function(m, i){ setTimeout(function(){ var show = function(nm){ ntAdd({id:"fol:"+m.u+":"+(m.at||0)+":"+m.t.length, type:"friend", text:atn(nm)+m.t, at:m.at}); };
@@ -715,9 +717,9 @@ function frWatch(){
   // frühere Freundschaftsanfragen: nur noch zum Umwandeln (und solange die neuen Regeln fehlen)
   frUnsub.push(fbDb.collection("friendReqs").where("to", "==", uid0).onSnapshot(function(qs){ A = rows(qs); gotA = true; upd(); }, function(){ gotA = true; upd(); }));
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
-  chWatch(); fgWatch();
+  chWatch(); fgWatch(); aboWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; fgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -728,7 +730,7 @@ function nameClaim(uid0, n, old){
       if(sn.exists && sn.data().uid!==uid0) throw new Error("taken");
       if(!sn.exists) tx.set(ref, {uid:uid0});
       if(old && old!==low) tx.delete(fbDb.collection("usernames").doc(old));
-      tx.set(fbDb.collection("profiles").doc(uid0), {name:n, nameLower:low});
+      tx.set(fbDb.collection("profiles").doc(uid0), {name:n, nameLower:low}, {merge:true});
     });
   });
 }
@@ -747,54 +749,141 @@ function frDoSearch(q){
   frSearch.busy = true; renderFrRes();
   fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"").orderBy("nameLower").limit(8).get().then(function(qs){
     if(frSearch.q!==q) return;
-    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ return {uid:d.id, name:d.data().name}; });
+    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; return {uid:d.id, name:v.name}; });
     frSearch.busy = false; renderFrRes();
   }, function(){ frSearch.busy = false; frSearch.res = []; renderFrRes(); });
 }
 function frState(uid1){
-  var has = function(l){ return (l||[]).some(function(f){ return f.uid===uid1; }); }, fo = has(FR.following), fi = has(FR.followers);
-  return fo && fi ? "friend" : fo ? "following" : has(FR.out) ? "requested" : has(FR.inc) ? "inc" : fi ? "follower" : "";
+  var has = function(l){ return (l||[]).some(function(f){ return f.uid===uid1; }); };
+  return has(FR.friends) ? "friend" : has(FR.inc) ? "inc" : has(FR.out) ? "requested" : "";
 }
-function frStLbl(st){ return st==="friend" ? "Ihr folgt euch" : st==="following" ? "Du folgst" : st==="requested" ? "Anfrage gesendet" : st==="inc" ? "möchte dir folgen" : st==="follower" ? "Folgt dir" : ""; }
+function frStLbl(st, uid1){
+  var cr = uid1 && CREATOR[uid1], ab = uid1 && st!=="friend" && aboOn(uid1);
+  var t = st==="friend" ? "Freund" : st==="requested" ? "Anfrage gesendet" : st==="inc" ? "möchte mit dir befreundet sein" : "";
+  if(cr && st!=="friend") t = [ab ? "Abonniert" : "Creator", t].filter(Boolean).join(" · ");
+  return t;
+}
+// Knopf Freundschaft: Freund → Menü (Abonniert an/aus, Freundschaft beenden); sonst Anfrage senden/zurückziehen/annehmen
 function folBtn(st, uid1, name1){
-  return st==="friend" || st==="following" ? "<button type=\"button\" class=\"btn g s\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\">Gefolgt</button>"
+  return (st==="friend" ? "<button type=\"button\" class=\"btn g s\" data-act=\"frmenu\" data-uid=\""+esc(uid1)+"\" aria-haspopup=\"menu\">Freunde</button>"
     : st==="requested" ? "<button type=\"button\" class=\"btn g s\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\">Angefragt</button>"
     : st==="inc" ? "<button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(uid1)+"\">Annehmen</button>"
-    : "<button type=\"button\" class=\"btn s\" data-act=\"folfol\" data-uid=\""+esc(uid1)+"\" data-name=\""+esc(name1||"")+"\">Folgen</button>";
+    : CREATOR[uid1] ? "<button type=\"button\" class=\"btn g s fr-addi\" data-act=\"folfol\" data-uid=\""+esc(uid1)+"\" data-name=\""+esc(name1||"")+"\" aria-label=\"Freundschaftsanfrage senden\" title=\"Freundschaftsanfrage senden\">"+ic("useradd")+"</button>"
+    : "<button type=\"button\" class=\"btn s\" data-act=\"folfol\" data-uid=\""+esc(uid1)+"\" data-name=\""+esc(name1||"")+"\">Freund +</button>")+(st==="friend" ? "" : aboBtn(uid1));
+}
+// Abonnieren ohne Freundschaft: nur bei Creator-Konten
+function aboBtn(uid1){
+  if(!uid1 || !CREATOR[uid1] || frState(uid1)==="friend") return "";
+  var on = aboOn(uid1);
+  return "<button type=\"button\" class=\"btn s"+(on ? " g" : "")+" abo-b\" data-act=\"abotgl\" data-uid=\""+esc(uid1)+"\" aria-pressed=\""+on+"\">"+(on ? "Abonniert" : "Abonnieren")+"</button>";
+}
+function frMenuHTML(uid1){
+  var on = aboOn(uid1);
+  return "<div class=\"dc-dh\">"+esc(atn(chName(uid1) || frName(uid1)))+"</div>"+
+    "<button type=\"button\" class=\"fg-keep\" data-act=\"abotgl\" data-uid=\""+esc(uid1)+"\" role=\"menuitemcheckbox\" aria-checked=\""+on+"\"><span class=\"ai"+(on ? " on" : "")+"\">"+(on ? "✓" : "")+"</span><span>Abonniert<small class=\"frm-s\">Beiträge in Entdecken – nur du siehst das</small></span></button>"+
+    "<button type=\"button\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\" role=\"menuitem\" class=\"frm-end\"><span class=\"ai\">"+FRRMICO+"</span><span>Freundschaft beenden</span></button>";
 }
 function frResHTML(){
   if(frSearch.busy) return "<p class=\"note\">Suche …</p>";
   if(frSearch.q.length >= 2 && !frSearch.res.length) return "<p class=\"note\">Niemand mit diesem Namen gefunden.</p>";
-  return frSearch.res.map(function(r){ var st = frState(r.uid);
-    return "<div class=\"ag-row\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+frStLbl(st)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
+  return frSearch.res.map(function(r){ var st = frState(r.uid), lb = frStLbl(st, r.uid);
+    return "<div class=\"ag-row\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(lb ? "<small>"+esc(lb)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
 }
 function renderFrRes(){ var el = $("frRes"); if(el) el.innerHTML = frResHTML(); }
-function frName(uid1){ var f = FR.followers.concat(FR.following, FR.inc, FR.out).filter(function(x){ return x.uid===uid1; })[0]; return (f && f.name) || FRNAMES[uid1] || ""; }
+function frName(uid1){ var f = FR.friends.concat(FR.inc, FR.out).filter(function(x){ return x.uid===uid1; })[0]; return (f && f.name) || FRNAMES[uid1] || ""; }
+function frAfter(){ renderFrRes(); if(typeof gsPage!=="undefined" && gsPage) renderGs(); refreshSettings(); if(profOpen) renderProfile(); }
 function folFollow(uid1, name1){
   if(!PROF){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
   if(!uid1 || uid1===acct.user.uid) return; name1 = name1 || frName(uid1); if(name1) FRNAMES[uid1] = name1;
+  if(frState(uid1)==="inc"){ folAccept(uid1); return; }
   folRef(acct.user.uid, uid1).set({from:acct.user.uid, to:uid1, at:Date.now(), st:"req"})
-    .then(function(){ toast("Anfrage zum Folgen an @"+name1+" gesendet", false); renderFrRes(); if(gsPage) renderGs(); }, function(e){ toast("Anfrage fehlgeschlagen: "+(e && e.message), false); });
+    .then(function(){ toast("Freundschaftsanfrage an @"+name1+" gesendet", false); frAfter(); }, function(e){ toast("Anfrage fehlgeschlagen: "+(e && e.message), false); });
 }
+// Annehmen: Anfrage der anderen Person auf "ok" und eigenes Dokument "ok" – ab dann seid ihr Freunde (neue Freunde sind abonniert)
 function folAccept(uid1){
-  var nm = frName(uid1);
-  folRef(uid1, acct.user.uid).update({st:"ok"}).then(function(){ toast(atn(nm)+" folgt dir jetzt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
+  var nm = frName(uid1), me = acct.user.uid, b = fbDb.batch();
+  if(FRIN[uid1]==="req") b.update(folRef(uid1, me), {st:"ok"});
+  if(FROUT[uid1]) b.update(folRef(me, uid1), {st:"ok", at:Date.now()}); else b.set(folRef(me, uid1), {from:me, to:uid1, at:Date.now(), st:"ok"});
+  b.commit().then(function(){ if(ABO.off.indexOf(uid1) > -1){ ABO.off = ABO.off.filter(function(u){ return u!==uid1; }); aboSave(); } toast(nm ? "Du und "+atn(nm)+" seid jetzt Freunde" : "Ihr seid jetzt Freunde", false); frAfter(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
 }
 function folDecline(uid1){
   var nm = frName(uid1);
-  askConfirm("Anfrage von "+atn(nm)+" ablehnen?", atn(nm)+" folgt dir dann nicht und erfährt davon nichts.", "Ablehnen", function(){
-    folRef(uid1, acct.user.uid).delete().then(function(){ toast("Anfrage abgelehnt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+  askConfirm("Anfrage von "+atn(nm)+" ablehnen?", atn(nm)+" erfährt davon nichts.", "Ablehnen", function(){
+    folRef(uid1, acct.user.uid).delete().then(function(){ toast("Anfrage abgelehnt", false); frAfter(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
 }
+// Zurückziehen (eigene Anfrage) oder Freundschaft beenden (beide Dokumente löschen, sonst bliebe eine Anfrage übrig)
 function folUnfollow(uid1){
-  var nm = frName(uid1), st0 = frState(uid1), mu = st0==="friend";
-  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(acct.user.uid, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); renderFrRes(); if(gsPage) renderGs(); }, function(){}); }); return; }
-  askConfirm(atn(nm)+" nicht mehr folgen?", mu ? "Ihr folgt euch dann nicht mehr gegenseitig: kein Chat, keine Einladungen, keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben." : "Du siehst dann nichts mehr von "+atn(nm)+" in Entdecken.", "Nicht mehr folgen", function(){
-    folRef(acct.user.uid, uid1).delete().then(function(){ toast("Du folgst @"+nm+" nicht mehr", false); renderFrRes(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+  var nm = frName(uid1), st0 = frState(uid1), me = acct.user.uid; closeJpMore();
+  if(st0==="requested"){ askConfirm("Anfrage an @"+nm+" zurückziehen?", "", "Zurückziehen", function(){ folRef(me, uid1).delete().then(function(){ toast("Anfrage zurückgezogen", false); frAfter(); }, function(){}); }); return; }
+  if(st0!=="friend") return;
+  askConfirm("Freundschaft mit "+atn(nm)+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben. "+atn(nm)+" wird nicht benachrichtigt.", "Beenden", function(){
+    var b = fbDb.batch(); b.delete(folRef(me, uid1)); b.delete(folRef(uid1, me));
+    b.commit().then(function(){ toast("Freundschaft mit @"+nm+" beendet", false); frAfter(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
 }
-function folRemove(uid1){
-  var nm = frName(uid1);
-  askConfirm("Follower "+atn(nm)+" entfernen?", atn(nm)+" folgt dir dann nicht mehr und sieht keine „Freunde“-Inhalte mehr. Es gibt keine Benachrichtigung.", "Entfernen", function(){
-    folRef(uid1, acct.user.uid).delete().then(function(){ toast(atn(nm)+" entfernt", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); }); });
+function folRemove(uid1){ folUnfollow(uid1); }
+
+/* ---------- Abonnieren (privat): abos/{uid} = {c: abonnierte Creator (keine Freunde), off: Freunde, die ich NICHT abonniert habe,
+   cnt: Creator, bei denen ich in der Abonnenten-Zahl mitgezählt bin}. Nur ich kann das Dokument lesen.
+   Abonnenten-Zahl: subs/{Creator} = {n}, Merker subs/{Creator}/by/{uid} (nur für mich lesbar), Zahl und Merker nur gemeinsam ±1.
+   Freunde sind standardmäßig abonniert; Nicht-Freunde lassen sich nur abonnieren, wenn sie ein Creator-Konto haben. ---------- */
+var ABO = {c:[], off:[], cnt:[]}, aboUnsub = null, aboReady = false, CREATOR = {}, SUBN = {}, aboBusy = {};
+function aboKey(){ return "rp-abo-"+(acct.user ? acct.user.uid : ""); }
+function aboNorm(v){ v = v || {}; var l = function(x){ return Array.isArray(x) ? x.filter(function(u){ return typeof u==="string" && u; }) : []; }; return {c:l(v.c), off:l(v.off), cnt:l(v.cnt)}; }
+function aboRef(){ return fbDb.collection("abos").doc(acct.user.uid); }
+function aboWatch(){
+  if(aboUnsub || !fbDb || !acct.user) return;
+  try { ABO = aboNorm(JSON.parse(lsGet(aboKey())||"null")); } catch(e){ ABO = aboNorm(); }
+  aboUnsub = aboRef().onSnapshot(function(d){ ABO = aboNorm(d.exists ? d.data() : null); aboReady = true; lsSet(aboKey(), JSON.stringify(ABO)); aboProfiles(); aboSync(); aboRefresh(); }, function(){ aboReady = false; });
+}
+function aboStop(){ if(aboUnsub) aboUnsub(); aboUnsub = null; aboReady = false; ABO = {c:[], off:[], cnt:[]}; }
+function aboSave(){ if(!acct.user) return; lsSet(aboKey(), JSON.stringify(ABO)); if(fbDb) aboRef().set({c:ABO.c, off:ABO.off, cnt:ABO.cnt, at:Date.now()}).catch(function(e){ toast("Abo nicht gespeichert: "+(e && e.message), false); }); }
+function isFriendU(u){ return FR.friends.some(function(f){ return f.uid===u; }); }
+function aboOn(u){ return isFriendU(u) ? ABO.off.indexOf(u) < 0 : ABO.c.indexOf(u) > -1; }
+// abonnierte Freunde / abonnierte Creator (ohne Freunde)
+function aboFriends(){ return FR.friends.filter(function(f){ return f.uid && ABO.off.indexOf(f.uid) < 0; }); }
+function aboCreators(){ return ABO.c.filter(function(u){ return !isFriendU(u); }); }
+function aboSet(u, on){
+  if(!acct.user || !u || u===acct.user.uid) return;
+  if(isFriendU(u)){ ABO.off = ABO.off.filter(function(x){ return x!==u; }); if(!on) ABO.off.push(u); }
+  else { if(on && !CREATOR[u]){ toast("Abonnieren geht nur bei Creator-Konten – oder werdet Freunde", false); return; } ABO.c = ABO.c.filter(function(x){ return x!==u; }); if(on) ABO.c.push(u); }
+  aboSave(); aboSync(); aboRefresh(); if(typeof DC!=="undefined"){ DC.at = 0; ABP.at = 0; }
+}
+function aboRefresh(){
+  var mm = $("jpMenu"); if(mm && mm.getAttribute("data-kind")==="frmenu" && mm.getAttribute("data-uid")) mm.innerHTML = frMenuHTML(mm.getAttribute("data-uid"));
+  renderFrRes(); refreshSettings(); if(typeof gsPage!=="undefined" && gsPage) renderGs(); if(typeof dcPage!=="undefined" && dcPage) renderDc(); if(profOpen) renderProfile();
+}
+// Profile der Abonnierten nachladen (Name, Creator-Kennzeichen)
+var aboAsked = {};
+function aboProfiles(){
+  if(!fbDb) return; ABO.c.concat(ABO.cnt).forEach(function(u){ if(aboAsked[u]) return; aboAsked[u] = 1;
+    fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CREATOR[u] = v.creator===true; if(v.name) FRNAMES[u] = v.name; } aboSync(); aboRefresh(); }, function(){}); });
+}
+// Abonnenten-Zahl abgleichen: bei jedem abonnierten Creator genau einmal mitgezählt
+function aboSync(){
+  if(!fbDb || !acct.user || !aboReady || !FRREADY) return; var me = acct.user.uid;
+  var cand = {}; aboFriends().forEach(function(f){ cand[f.uid] = 1; }); aboCreators().forEach(function(u){ cand[u] = 1; });
+  Object.keys(cand).forEach(function(u){ if(CREATOR[u]===true && ABO.cnt.indexOf(u) < 0) subStep(u, 1); });
+  ABO.cnt.forEach(function(u){ if(!cand[u]) subStep(u, -1); });
+}
+function subRef(u){ return fbDb.collection("subs").doc(u); }
+function subStep(u, d){
+  if(aboBusy[u]) return; aboBusy[u] = 1; var me = acct.user.uid, s = subRef(u), m = s.collection("by").doc(me);
+  fbDb.runTransaction(function(tx){
+    return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ var n = sd.exists ? (sd.data().n||0) : 0;
+      if(d > 0 && !md.exists){ tx.set(s, {n:n + 1}); tx.set(m, {at:Date.now()}); }
+      if(d < 0 && md.exists){ tx.set(s, {n:Math.max(0, n - 1)}); tx.delete(m); } }); });
+  }).then(function(){ aboBusy[u] = 0; ABO.cnt = ABO.cnt.filter(function(x){ return x!==u; }); if(d > 0) ABO.cnt.push(u); delete SUBN[u]; aboSave(); }, function(){ aboBusy[u] = 0; });
+}
+// Abonnenten-Zahl lesen (nur bei Creator-Konten angezeigt)
+function subCount(u, cb){
+  if(!fbDb || !u) return; if(SUBN[u] && Date.now() - SUBN[u].at < 60000){ if(cb) cb(SUBN[u].n); return; }
+  subRef(u).get().then(function(d){ SUBN[u] = {n:d.exists ? (d.data().n||0) : 0, at:Date.now()}; if(cb) cb(SUBN[u].n); }, function(){});
+}
+function fmtCount(n){ n = +n || 0; if(n < 1000) return String(n); if(n < 1000000) return (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd."; return (Math.round(n/100000)/10).toLocaleString("de-DE")+" Mio."; }
+function creatorSet(on){
+  if(!fbDb || !acct.user || !PROF){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
+  fbDb.collection("profiles").doc(acct.user.uid).set({creator:!!on}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {creator:!!on}); refreshSettings(); if(profOpen) renderProfile();
+    toast(on ? "Creator-Konto an – andere können dich abonnieren, deine Abonnenten-Zahl ist sichtbar" : "Creator-Konto aus", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
 }
 /* ---------- Einladungslink: …/?freund=name öffnet nach dem Anmelden die Frage, ob man der Person folgen will ---------- */
 var INVFR = (function(){ var m = /[?&]freund=([^&#]+)/.exec(location.search), v = "";
@@ -804,7 +893,7 @@ var INVFR = (function(){ var m = /[?&]freund=([^&#]+)/.exec(location.search), v 
 function invLink(){ return location.origin+location.pathname+"?freund="+encodeURIComponent((PROF && PROF.nameLower) || ""); }
 function invShare(){
   if(!PROF || !PROF.nameLower){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
-  var u = invLink(), txt = "Folge mir in Reiseplan – dann siehst du meine Empfehlungen. Folgen wir uns gegenseitig, können wir Reisen zusammen planen.";
+  var u = invLink(), txt = "Lass uns in Reiseplan Freunde sein – dann sehen wir unsere Empfehlungen und können Reisen zusammen planen.";
   if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
   else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Einladungslink kopiert", false); }, function(){ toast(u, false); });
   else toast(u, false);
@@ -816,9 +905,10 @@ function invCheck(){
   fbDb.collection("usernames").doc(v).get().then(function(d){
     var u = d.exists && d.data().uid; if(!u){ toast("@"+v+" wurde nicht gefunden", false); return; }
     return fbDb.collection("profiles").doc(u).get().then(function(p){ var nm = (p.exists && p.data().name) || v, st = frState(u);
-      if(st==="friend" || st==="following") toast("Du folgst @"+nm+" schon", false);
+      if(st==="friend") toast("Ihr seid schon Freunde", false);
       else if(st==="requested") toast("Anfrage an @"+nm+" ist schon gesendet", false);
-      else askConfirm(atn(nm)+" folgen?", (st==="follower" ? atn(nm)+" folgt dir schon. " : "Du hast den Einladungslink von "+atn(nm)+" geöffnet. ")+"Nimmt "+atn(nm)+" deine Anfrage an, folgst du. Folgt ihr euch gegenseitig, seht ihr eure Empfehlungen und könnt euch schreiben.", "Anfrage senden", function(){ folFollow(u, nm); });
+      else if(st==="inc") askConfirm("Mit "+atn(nm)+" befreundet sein?", atn(nm)+" hat dir schon eine Anfrage geschickt.", "Annehmen", function(){ folAccept(u); });
+      else askConfirm("Mit "+atn(nm)+" befreundet sein?", "Du hast den Einladungslink von "+atn(nm)+" geöffnet. Nimmt "+atn(nm)+" deine Anfrage an, seid ihr Freunde: Ihr seht eure Empfehlungen, könnt euch schreiben und Reisen zusammen planen.", "Anfrage senden", function(){ folFollow(u, nm); });
     });
   }).catch(function(){ toast("Einladung konnte nicht geöffnet werden", false); });
 }

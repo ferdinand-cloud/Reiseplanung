@@ -202,7 +202,7 @@ var MAPICO = ic("map");
 var MAPGO = ic("map");
 /* Mitteilungen als eigene Seite, nach Art filterbar */
 var ntPage = false, ntKind = "all";
-var NTKINDS = [["all","Alle"],["mention","Erwähnungen"],["reply","Antworten"],["comment","Kommentare"],["like","Gefällt mir"],["friend","Follower"],["invite","Einladungen"],["join","Mitreisende"]];
+var NTKINDS = [["all","Alle"],["mention","Erwähnungen"],["reply","Antworten"],["comment","Kommentare"],["like","Gefällt mir"],["friend","Freunde"],["invite","Einladungen"],["join","Mitreisende"]];
 function openNtPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeLsPage(); closeDcPage(); ntPage = true; renderNt(); $("ntView").hidden = false; document.body.classList.add("profopen"); navActive(); }
 function closeNtPage(){ if(!ntPage) return; ntPage = false; $("ntView").hidden = true; if(!profOpen) document.body.classList.remove("profopen"); navActive(); }
 function renderNt(){
@@ -217,7 +217,7 @@ function renderNt(){
     return "<button type=\"button\" role=\"tab\" data-act=\"ntkind\" data-v=\""+k[0]+"\" aria-selected=\""+(ntKind===k[0])+"\">"+k[1]+(cnt[k[0]] ? " <b>"+cnt[k[0]]+"</b>" : "")+"</button>"; }).join("")+"</div>";
   var list = items.filter(function(x){ return ntKind==="all" || x.type===ntKind; });
   if(!list.length){
-    h += "<p class=\"note nt-empty\">"+(items.length ? "Keine Mitteilungen dieser Art." : "Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Follower, Einladungen und neue Mitreisende.")+"</p>";
+    h += "<p class=\"note nt-empty\">"+(items.length ? "Keine Mitteilungen dieser Art." : "Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende.")+"</p>";
   } else {
     var today = new Date(); today.setHours(0,0,0,0); var t0 = today.getTime(), t1 = t0 - 86400000, t7 = t0 - 6*86400000, grp = "";
     list.forEach(function(x){
@@ -310,18 +310,19 @@ function accSubHTML(v){
   if(v==="s-konto"){
     h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"profile\"><span class=\"ag-ic\">"+ic("edit")+"</span><span><b>Profil bearbeiten</b><small>Bild, Benutzername</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>E-Mail</b><small>"+esc(u ? u.email||"" : "")+"</small></span></div>"+
-      accSoon("lock", "Passwort ändern")+accSoon("mail", "E-Mail ändern")+"</div>";
+      "<button type=\"button\" class=\"ag-row\" data-act=\"pwopen\"><span class=\"ag-ic\">"+ic("lock")+"</span><span><b>Passwort ändern</b></span><em class=\"chev\">›</em></button>"+accSoon("mail", "E-Mail ändern")+"</div>";
+    if(u && PROF) h += "<div class=\"ag-lbl\">Creator</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"creatortgl\" role=\"switch\" aria-checked=\""+(PROF.creator===true)+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Creator-Konto</b><small>Auch Leute, mit denen du nicht befreundet bist, können dich abonnieren und sehen deine öffentlichen Beiträge in Entdecken. Deine Abonnenten-Zahl ist dann für alle sichtbar.</small></span><em class=\"sw-mini"+(PROF.creator===true ? " on" : "")+"\"></em></button></div>";
     if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
   } else if(v==="s-priv"){
     h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
     h += accSoon("pin", "Standort teilen", "Aus, nur unterwegs, immer")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
     h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
-    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Follower und Gruppen</b><small>Wer dir folgt, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
+    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
   } else if(v==="s-mitt"){
-    h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Folgen")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
+    h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Freundschaften")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+accSoon("sun", "Erscheinungsbild", "Hell, Dunkel, wie das Gerät")+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("route", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("ruler", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
@@ -353,6 +354,20 @@ function accSubHTML(v){
   return h+"</div>";
 }
 var ACCVER = "";
+/* Erscheinungsbild (Einstellungen › App und Karte): Auto (wie das Gerät), Hell, Dunkel – nur auf diesem Gerät.
+   Die Dunkel-Regeln stehen in @media (prefers-color-scheme: dark); bei fester Wahl wird deren Bedingung im CSSOM
+   auf immer wahr/falsch gestellt (Reihenfolge der Regeln bleibt), dazu data-theme für die :root-Wächter. */
+function themeMode(){ var m = lsGet("rp-theme"); return m==="light" || m==="dark" ? m : "auto"; }
+function themeApply(){ var m = themeMode(), de = document.documentElement, was = typeof darkMQ!=="undefined" ? isDark() : null;
+  if(m==="auto") de.removeAttribute("data-theme"); else de.setAttribute("data-theme", m);
+  [].forEach.call(document.styleSheets, function(sh){ var rs; try { rs = sh.cssRules; } catch(e){ return; } if(!rs) return;
+    [].forEach.call(rs, function(r){ if(!r.media || r.type!==4) return; if(r._th==null){ if(!/prefers-color-scheme/.test(r.media.mediaText)) return; r._th = r.media.mediaText; }
+      var t = r._th; if(m!=="auto") t = t.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, function(_, k){ return k===m ? "(min-width: 0px)" : "(max-width: 0px)"; });
+      if(r.media.mediaText!==t) r.media.mediaText = t; }); });
+  document.querySelectorAll("meta[name=theme-color]").forEach(function(mt){ if(mt._m==null) mt._m = mt.getAttribute("media") || ""; var d = /dark/.test(mt._m);
+    if(m==="auto") mt.setAttribute("media", mt._m); else mt.setAttribute("media", (d ? m==="dark" : m==="light") ? "all" : "not all"); });
+  if(was!==null && was!==isDark() && typeof map!=="undefined" && map && map.setStyle){ mapReady = false; map.setStyle(STYLE_URL, {diff:false}); } }
+themeApply();
 /* ---------- Konto löschen: mit Passwort bestätigen; Inhalte bleiben als „Gelöschter Nutzer“ ---------- */
 function acdelOpen(msg, busy){
   var el = $("adPop"); if(!el){ el = document.createElement("div"); el.id = "adPop"; el.className = "cfpop"; document.body.appendChild(el); }
@@ -393,7 +408,12 @@ function acctWipe(me){
   var fol = Promise.all(["from", "to"].map(function(k){ return each(fbDb.collection("follows").where(k, "==", me), function(d){ return d.ref.delete(); }); }));
   var frq = Promise.all(["from", "to"].map(function(k){ return each(fbDb.collection("friendReqs").where(k, "==", me), function(d){ return d.ref.delete(); }); }));
   var pub = each(pubCol().where("by", "==", me), function(d){ return d.ref.update({name:DELN}); });
-  return Promise.all([trips, inv, fol, frq, pub]).then(function(){
+  // Abos: aus den Abonnenten-Zahlen austragen, eigene Abo-Liste löschen; Creator-Konto aus
+  var abo = quiet(fbDb.collection("abos").doc(me).get().then(function(d){ var cnt = (d.exists && d.data().cnt) || [];
+    return Promise.all(cnt.map(function(u){ var s = subRef(u), m = s.collection("by").doc(me);
+      return quiet(fbDb.runTransaction(function(tx){ return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ if(md.exists){ tx.set(s, {n:Math.max(0, (sd.exists ? sd.data().n||0 : 0) - 1)}); tx.delete(m); } }); }); })); }));
+  }).then(function(){ return fbDb.collection("abos").doc(me).delete(); }));
+  return Promise.all([trips, inv, fol, frq, pub, abo]).then(function(){
     // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
     return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
       return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});
@@ -415,6 +435,39 @@ function acctDelete(pw){
     var c = e && e.code || "";
     acdelOpen(step==="auth" ? (/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : acctErr(e))
       : "Löschen fehlgeschlagen: "+((e && e.message) || "unbekannter Fehler")+". Bitte erneut versuchen.");
+  });
+}
+/* ---------- Passwort ändern (Einstellungen › Konto): aktuelles Passwort bestätigen, neues zweimal ---------- */
+function pwOpen(msg, busy, ok){
+  var el = $("pwPop"); if(!el){ el = document.createElement("div"); el.id = "pwPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var keep = ["pwOld", "pwNew", "pwNew2"].map(function(id){ var i = $(id); return i ? i.value : ""; });
+  if(ok){ el.innerHTML = "<div class=\"cf-card ad-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort geändert</b><p>Ab jetzt meldest du dich mit dem neuen Passwort an.</p><div class=\"cf-row\"><button type=\"button\" class=\"cf-ok\" data-act=\"pwno\">Fertig</button></div></div>"; }
+  else el.innerHTML = "<form class=\"cf-card ad-card\" id=\"pwForm\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort ändern</b>"+
+    "<input type=\"password\" id=\"pwOld\" autocomplete=\"current-password\" placeholder=\"Aktuelles Passwort\" aria-label=\"Aktuelles Passwort\""+(busy ? " disabled" : "")+">"+
+    "<input type=\"password\" id=\"pwNew\" autocomplete=\"new-password\" placeholder=\"Neues Passwort (mind. 6 Zeichen)\" aria-label=\"Neues Passwort\""+(busy ? " disabled" : "")+">"+
+    "<input type=\"password\" id=\"pwNew2\" autocomplete=\"new-password\" placeholder=\"Neues Passwort wiederholen\" aria-label=\"Neues Passwort wiederholen\""+(busy ? " disabled" : "")+">"+
+    (msg ? "<p class=\"ad-msg\" role=\"status\">"+esc(msg)+"</p>" : "")+
+    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-act=\"pwno\""+(busy ? " disabled" : "")+">Abbrechen</button><button type=\"submit\" class=\"cf-ok\""+(busy ? " disabled" : "")+">"+(busy ? "Ändere …" : "Ändern")+"</button></div></form>";
+  el.hidden = false; ["pwOld", "pwNew", "pwNew2"].forEach(function(id, i){ var f = $(id); if(f) f.value = keep[i]; });
+  el.onclick = function(ev){ ev.stopPropagation(); if(busy) return; if(ev.target===el || ev.target.closest("[data-act=pwno]")) pwClose(); };
+  var fm = el.querySelector("form"); if(fm) fm.onsubmit = function(ev){ ev.preventDefault(); if(!busy) pwChange($("pwOld").value, $("pwNew").value, $("pwNew2").value); };
+  if(!busy && !ok && !msg) setTimeout(function(){ var i = $("pwOld"); if(i) i.focus(); }, 0);
+}
+function pwClose(){ var el = $("pwPop"); if(el){ el.hidden = true; el.innerHTML = ""; } }
+document.addEventListener("keydown", function(ev){ var el = $("pwPop"); if(ev.key==="Escape" && el && !el.hidden && !el.querySelector("[disabled]")){ ev.stopPropagation(); pwClose(); } }, true);
+function pwChange(old, nw, nw2){
+  var u = window.firebase.auth().currentUser;
+  if(!u || !acct.user){ pwOpen("Nicht angemeldet."); return; }
+  if(!old){ pwOpen("Bitte dein aktuelles Passwort eingeben."); return; }
+  if((nw||"").length < 6){ pwOpen("Das neue Passwort braucht mindestens 6 Zeichen."); return; }
+  if(nw!==nw2){ pwOpen("Die beiden neuen Passwörter sind nicht gleich."); return; }
+  if(nw===old){ pwOpen("Das neue Passwort ist dasselbe wie das alte."); return; }
+  if(!navigator.onLine){ pwOpen("Zum Ändern bitte online gehen."); return; }
+  pwOpen("", true);
+  var step = "auth";
+  u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, old)).then(function(){ step = "set"; return u.updatePassword(nw); }).then(function(){ pwOpen("", false, true); }, function(e){
+    var c = e && e.code || "";
+    pwOpen(/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das aktuelle Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : /weak-password/.test(c) ? "Das neue Passwort ist zu schwach." : acctErr(e));
   });
 }
 // lokale Kopie entfernen (Abmelden und Konto löschen)
@@ -729,11 +782,13 @@ function renderProfile(){
   }
   var ids = liveIds(), mine = ids.filter(function(id){ return !isViewerOf(id); }), obs = ids.filter(function(id){ return isViewerOf(id); });
   var cnt = function(n){ return " <small class=\"pf-n\">"+n+"</small>"; }, tb = function(v, l, n){ return "<button type=\"button\" role=\"tab\" data-act=\"pftab\" data-v=\""+v+"\" aria-selected=\""+(profTab===v)+"\">"+l+(n==null ? "" : cnt(n))+"</button>"; };
-  // Profilkopf: Bild, Name, Follower-Kapsel, Zahnrad; Reisen/Beobachtet zählen in den Reitern (keine Zahlenzeile)
+  if(PROF && PROF.creator===true) setTimeout(function(){ subCount(acct.user.uid, function(n){ var e = $("pfSubN"), l = $("pfSubL"); if(e) e.textContent = fmtCount(n); if(l) l.textContent = n===1 ? "Abonnent" : "Abonnenten"; }); }, 0);
+  // Profilkopf: Bild, Name, Kapsel Freunde | Abos (| Abonnenten bei Creator-Konten), Zahnrad; Reisen/Beobachtet zählen in den Reitern (keine Zahlenzeile)
   h += "<div class=\"pf-head\">"+avHTML("pf-av")+
        "<div class=\"pf-side\"><div class=\"pf-id\"><b>"+(PROF && PROF.name ? esc(atn(PROF.name)) : "Kein Benutzername")+"</b></div>"+
-       "<div class=\"pf-stats\">"+ic("friends", "pf-fi")+"<button type=\"button\" data-act=\"openfriends\" data-v=\"fol\"><b>"+FR.followers.length+"</b><span>Follower</span></button><i></i>"+
-       "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+FR.following.length+"</b><span>Gefolgt</span></button></div></div>"+
+       "<div class=\"pf-stats\">"+ic("friends", "pf-fi")+"<button type=\"button\" data-act=\"openfriends\" data-v=\"fol\"><b>"+FR.friends.length+"</b><span>"+(FR.friends.length===1 ? "Freund" : "Freunde")+"</span></button><i></i>"+
+       "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+aboCreators().length+"</b><span>Abos</span></button>"+
+       "</div>"+(PROF && PROF.creator===true ? "<small class=\"pf-subn\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span></small>" : "")+"</div>"+
        "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
   h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
@@ -763,7 +818,7 @@ function renderProfile(){
   if(nArch) h += "<button type=\"button\" class=\"pf-arch\" data-act=\"opentrips\" data-v=\"arch\">"+ic("del", "ii")+"<span>Gelöschte Reisen</span><small>"+nArch+"</small><em class=\"chev\">›</em></button>";
   }
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
-  var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Anfrage zum Folgen" : " Anfragen zum Folgen")+" ›</button>";
+  var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
   el.innerHTML = h; fillPhotos(el);
@@ -944,7 +999,7 @@ function ensureVis(el){
     if(el.closest && el.closest(".kbdock")){ if(!body.classList.contains("kb-dock")){ body.classList.add("kb-dock");
       de.style.setProperty("--dkkb", (KBPRED && !body.classList.contains("kb") ? Math.max(0, window.innerHeight - kbPredH()) : 0)+"px"); } return; }
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
-    var ov = el.closest && el.closest(".pop,.acctpop,.supop"); if(!ov || ov.classList.contains("kbpin")) return;
+    var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
     var shc = ov.classList.contains("sh-on") && el.closest(".sh-card"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }

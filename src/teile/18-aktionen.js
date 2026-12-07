@@ -306,7 +306,8 @@ document.addEventListener("click", function(e){
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
-    case "chiprof": chiProf(); break;
+    case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
+    case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
     case "chidel": chiClear(true); break;
@@ -419,7 +420,7 @@ document.addEventListener("click", function(e){
     case "dcplan": var dk0 = t.getAttribute("data-k"); jpPopover("dc", t, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); break;
     case "dcday": dcAdd(t.getAttribute("data-k"), t.getAttribute("data-day")); break;
     case "dcmap": var dcr = DC.byKey[t.getAttribute("data-k")]; if(dcr){ closeDcPage(); poiSel = {n:dcr.n, cls:"", sub:"", c:dcr.c || "sight", la:dcr.la, lo:dcr.lo, addr:dcr.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:dcr.la, lo:dcr.lo}, 16, true); } break;
-    case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); break;
+    case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
     case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
@@ -578,6 +579,7 @@ document.addEventListener("click", function(e){
     case "poimore": openPoiMore(t); break;
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
+    case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;
     case "ntgo": ntOpen(t.getAttribute("data-v")); break;
@@ -588,6 +590,8 @@ document.addEventListener("click", function(e){
     case "folfol": folFollow(t.getAttribute("data-uid"), t.getAttribute("data-name")); if(gsPage) setTimeout(renderGs, 600); break;
     case "folunf": folUnfollow(t.getAttribute("data-uid")); break;
     case "folrm": folRemove(t.getAttribute("data-uid")); break;
+    case "frmenu": jpPopover("", t, frMenuHTML(t.getAttribute("data-uid")), "frmenu"); var frmm = $("jpMenu"); if(frmm) frmm.setAttribute("data-uid", t.getAttribute("data-uid")); break;
+    case "abotgl": var abu = t.getAttribute("data-uid"); aboSet(abu, !aboOn(abu)); break;
     case "folacc": folAccept(t.getAttribute("data-uid")); break;
     case "folrej": folDecline(t.getAttribute("data-uid")); break;
     case "frmain": frMain = t.getAttribute("data-v")==="grp" ? "grp" : "fol"; frFilt = ""; refreshSettings(); var fmc = $("acctPop").querySelector(".ag-card"); if(fmc) fmc.scrollTop = 0; break;
@@ -732,6 +736,7 @@ document.addEventListener("click", function(e){
     case "gtoggle": gOpen = !gOpen; openSettings(); break;
     case "tltoggle": tlOpen = !tlOpen; openSettings(); break;
     case "errtoggle": errOpen = !errOpen; openSettings(); break;
+    case "creatortgl": creatorSet(!(PROF && PROF.creator===true)); break;
     case "errsend": try { localStorage.setItem("rp-errsend", errSendOn() ? "0" : "1"); } catch(e){} openSettings(); break;
     case "errclear": try { localStorage.removeItem("rp-err"); } catch(e){} ERR.last = ""; openSettings(); break;
     case "errcopy": (function(){ var t = errText(errList()); try { navigator.clipboard.writeText(t).then(function(){ toast("Fehlerprotokoll kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); }); } catch(e){ toast("Kopieren nicht möglich", false); } })(); break;
@@ -784,6 +789,7 @@ document.addEventListener("click", function(e){
         acctLocalClear("Abgemeldet.");
       }); break;
     case "acdel": acdelOpen(""); break;
+    case "pwopen": pwOpen(""); break;
     case "settings": case "openacct": closeMenus(); accView = "main"; openSettings(); break;
     case "opentrips": closeMenus(); $("toast").hidden = true; accView = "trips"; if(t.getAttribute("data-v")) tripsTab = t.getAttribute("data-v"); else tripsTab = isShared(S.cur) ? "shared" : "priv"; openSettings(); break;
     case "tripstab": tripsTab = t.getAttribute("data-v"); openSettings(); break;
