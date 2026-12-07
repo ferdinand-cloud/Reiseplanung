@@ -504,7 +504,7 @@ function chNorm(m){ if(m && m.photo && !chIsPhoto(m.photo)){ m.place = m.place |
 function chIsPhoto(o){ return !!(o && o.ph && typeof o.ph==="string" && o.ph.indexOf("data:")!==0 && o.ph.indexOf("http")!==0 && o.ph.indexOf("/")<0 && o.pid); }
 function chPlaceFrom(tid, pid){
   var t = S.trips[tid], p = t && t.places[pid]; if(!p) return Promise.resolve(null);
-  var pl = {n:p.n, c:p.c, la:+p.la, lo:+p.lo, addr:p.addr||"", trip:t.name||""}, r = (t.rating||{})[(p.of && t.places[p.of]) ? p.of : pid] || (t.rating||{})[pid]; if(r) pl.rating = r;
+  var pl = {n:p.n, c:p.c, la:+p.la, lo:+p.lo, addr:p.addr||"", trip:t.name||""}, r = rateOfT(t, tid, pid); if(r) pl.rating = r;
   var phs = ((t.photos||{})[pid]||[]).filter(function(x){ return !(t.privPh||{})[x]; });
   pl.pid = pid; pl.gid = gidFor(tid); if(phs.length) pl.phs = phs.slice(-30); // Galerie beim Empfänger (Zugriff regeln die Firestore-Regeln)
   return phs.length ? recThumb(phs[phs.length-1]).then(function(th){ if(th) pl.ph = th; return pl; }, function(){ return pl; }) : Promise.resolve(pl);

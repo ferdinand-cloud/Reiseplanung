@@ -195,15 +195,18 @@ function sdragEnd(ev){
 document.addEventListener("pointerup", sdragEnd, true);
 document.addEventListener("pointercancel", sdragEnd, true);
 function plSetHTML(t){
-  var id = S.cur, RO = isViewerOf(id);
-  var h = plHead(t, "Einstellungen", t.name || "Reise", false);
-  if(!RO) h += "<div class=\"tf-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\"></label>";
+  var id = S.cur, RO = isViewerOf(id), man = canManage(id), m = META[id];
+  var h = plHead(t, "Reise-Einstellungen", t.name || "Reise", false);
+  h += "<div class=\"tf-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\""+(man ? "" : " disabled")+"></label>";
   h += shareBlock();
-  if(!RO){
-    var dn = tripStatus(t)==="done";
-    h += "<div class=\"tf-lbl\">Status</div><div class=\"pl-box pl-grp\"><button type=\"button\" class=\"pl-zr\" data-act=\"pffin\" data-trip=\""+esc(id)+"\"><span><b>"+(dn ? "Wieder öffnen" : "Reise abschließen")+"</b><small>"+(dn ? "Gilt wieder als aktuell oder in Planung" : "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“")+"</small></span><em class=\"chev\">›</em></button></div>";
-  }
+  // Status: Planung aktiv oder abgeschlossen (ändern nur Besitzer und Admins)
+  var dn = tripStatus(t)==="done", sb = function(v, lbl, sub){ var on = (v==="done")===dn;
+    return "<button type=\"button\" class=\"pl-st\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b><small>"+sub+"</small></button>"; };
+  h += "<div class=\"tf-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv", "Planung läuft")+sb("done", "Abgeschlossen", "Unter „Vergangene Reisen“")+"</div>";
+  if(!man && !RO) h += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
+  // ganz unten: Besitzer löscht die Reise (Papierkorb für alle), alle anderen verlassen sie
   if(canDelTrip(id)) h += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";
+  else if(acct.user && m && m.owner && !isOwnerOf(id)) h += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
   return h;
 }
 /* Änderung im Planer: Entwurf aus der Reise, ändern, wie „Speichern“ übernehmen (Tagespläne/Unterkünfte wandern mit, vorher Rückfrage) */
@@ -246,7 +249,7 @@ function plAddOrt(i, r){
   opts.push({lbl:"Ohne Nächte anlegen", sub:"Tagesausflug, Nächte später mit + verteilen", fn:function(){ put(0); }});
   askChoice("Alle Nächte sind vergeben", "Woher soll die Nacht für „"+r.n+"“ kommen?", opts);
 }
-document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return;
+document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return; if(!canManage(S.cur)){ i.value = T().name; return; }
   var v = (i.value||"").trim().slice(0, 60); if(!v){ i.value = T().name; return; } if(v===T().name) return; T().name = v; save(); dirty(); renderAll(); toast("Name gespeichert", false); });
 /* Runde Knöpfe des Tages (Entwurf S2): Plan, Tagebuch, Wunschliste, Vorschläge, Karte, Rückblick – auf dem Telefon (Aufbau 2E) auch in der Wunschliste,
    dort führen Plan/Tagebuch/Vorschläge zurück in den Tagesplan; „Mehr“ (⋯ des Tages) ist dort ein eigener runder Knopf */
@@ -379,9 +382,36 @@ var RATES = [[1,"Outstanding","#b8860b"],[2,"Must Have","#5E9970"],[6,"Very Good
 // „Overrated“ ist keine Stufe mehr, sondern wie „Highlight des Tages“ eine eigene Markierung (T().overrated); alter Wert 5 nur noch zur Anzeige fremder Empfehlungen
 var RATE_OLD = [5,"Overrated","#C2185B"];
 function rateDef(v){ return RATES.filter(function(x){ return x[0]===v; })[0] || (v===5 ? RATE_OLD : null); }
-function isOver(id){ var o = T().overrated||{}; return !!(o[rootOf(id)] || o[id]); }
 function rateRank(v){ for(var i=0;i<RATES.length;i++) if(RATES[i][0]===v) return i+1; return 99; }
-function rateOf(id){ var rt = T().rating||{}, ro = rootOf(id); return rt[ro] || rt[id] || 0; } // eine Bewertung je Ort, auch bei mehreren Besuchen
+/* Bewertung je Person (seit v608): jeder Mitreisende bewertet selbst, die anderen sehen es unter „Freunde“.
+   t.rateU[uid][Ort] = Stufe (0 = bewusst keine), t.overU[uid][Ort] = 1/0 (Overrated). Eine Bewertung je Ort, auch bei mehreren Besuchen.
+   Die alte gemeinsame Bewertung (t.rating, t.overrated) bleibt unverändert liegen und gehört dem, der den Ort veröffentlicht hat
+   (pubP-uid), sonst dem Besitzer der Reise. Beobachter sehen in der Reise die Bewertung des Besitzers. */
+function rateMe(){ return acct.user ? acct.user.uid : "_"; }
+function rateTid(t){ if(t===S.trips[S.cur]) return S.cur; var r = ""; Object.keys(S.trips).some(function(k){ return S.trips[k]===t && (r = k); }); return r; }
+function rateOwner(tid){ var m = META[tid]; return (m && m.owner) || rateMe(); }
+function rateOldBy(tid, t, ro){ var pb = (t.pubP||{})[ro]; return typeof pb==="string" ? pb : rateOwner(tid); }
+function rateRootT(t, id){ var q = (t.places||{})[id]; return q && q.of && t.places[q.of] ? q.of : id; }
+function rateWho(tid){ return tid && isViewerOf(tid) ? rateOwner(tid) : rateMe(); }
+function rpGet(t, tid, id, uid, nk, ok){
+  var ro = rateRootT(t, id), U = t[nk] || {}, u = U[uid];
+  if((!u || u[ro]===undefined) && uid===rateMe() && uid!=="_") u = U._; // vor der Anmeldung gesetzt
+  if(u && u[ro]!==undefined) return u[ro] || 0;
+  var o = t[ok] || {}, v = o[ro] || o[id] || 0; return v && (uid==="_" || rateOldBy(tid, t, ro)===uid) ? v : 0; } // abgemeldet: alles lokal ist die eigene Bewertung
+function rateOfT(t, tid, id, uid){ return t ? rpGet(t, tid, id, uid || rateWho(tid), "rateU", "rating") : 0; }
+function overOfT(t, tid, id, uid){ return !!(t && rpGet(t, tid, id, uid || rateWho(tid), "overU", "overrated")); }
+function rateOf(id){ return rateOfT(T(), S.cur, id); }
+function isOver(id){ return overOfT(T(), S.cur, id); }
+function rateSet(t, id, nk, v){ var me = rateMe(), M = t[nk] = t[nk] || {}, u = M[me] = Object.assign({}, M[me]||{}); u[rateRootT(t, id)] = v; }
+// eigene Bewertungen einer Reise als {Ort: Stufe} (nur Hauptorte)
+function rateMap(t, tid){ var out = {}; if(!t) return out; tid = tid || rateTid(t);
+  Object.keys(t.places||{}).forEach(function(id){ var q = t.places[id]; if(!q || (q.of && t.places[q.of])) return; var v = rateOfT(t, tid, id); if(v) out[id] = v; }); return out; }
+// Bewertungen aller Personen der Reise an einem Ort: [{uid, v, ov}]
+function rateAll(t, tid, id){ var ro = rateRootT(t, id), seen = {}, out = [];
+  var us = Object.keys(t.rateU||{}).concat(Object.keys(t.overU||{}));
+  if((t.rating||{})[ro] || (t.overrated||{})[ro]) us.push(rateOldBy(tid, t, ro));
+  us.forEach(function(u){ if(u==="_" || seen[u]) return; seen[u] = 1; var v = rpGet(t, tid, ro, u, "rateU", "rating"), ov = !!rpGet(t, tid, ro, u, "overU", "overrated"); if(v || ov) out.push({uid:u, v:v, ov:ov}); });
+  return out; }
 function closeJpMore(){ var m = $("jpMenu"); if(m){ FX.out(m); m.remove(); } document.removeEventListener("click", jpMoreOut, true); }
 function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
   if(m.getAttribute("data-kind")==="fgfor"){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter

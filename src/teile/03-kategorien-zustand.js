@@ -167,6 +167,14 @@ function load(){
 }
 var saveWarned = false;
 function isViewerOf(id){ var m = META[id]; return !!(acct.user && m && (m.viewers||[]).indexOf(acct.user.uid) > -1); }
+/* Rollen einer gemeinsamen Reise: Besitzer · Admin (verwaltet Personen, Name, Status; löscht nicht) · Mitreisende/r · Beobachter */
+function isOwnerOf(id){ var m = META[id]; return !!(acct.user && m && m.owner===acct.user.uid); }
+function isAdminOf(id){ var m = META[id]; return !!(acct.user && m && !isViewerOf(id) && (m.admins||[]).indexOf(acct.user.uid) > -1); }
+// Name, Status, Mitreisende einladen, Rollen: Besitzer und Admins (eigene Reise ohne Konto/Abgleich: immer)
+function canManage(id){ var m = META[id]; if(!acct.user || !m || !m.owner) return !(acct.user && isViewerOf(id)); return isOwnerOf(id) || isAdminOf(id); }
+// Person u entfernen/Rolle ändern: Besitzer alle außer sich; Admins nur normale Mitreisende und Beobachter
+function canManageUid(id, u){ var m = META[id]; if(!acct.user || !m || u===acct.user.uid || u===m.owner) return false; if(isOwnerOf(id)) return true; return isAdminOf(id) && (m.admins||[]).indexOf(u) < 0; }
+function roleOf(id, u){ var m = META[id] || {}; return u===m.owner ? "owner" : (m.viewers||[]).indexOf(u) > -1 ? "viewer" : (m.admins||[]).indexOf(u) > -1 ? "admin" : "member"; }
 function save(){
   // Beobachter dürfen nichts ändern: eigene Änderung an der Reise zurücknehmen
   if(acct.user && isViewerOf(S.cur) && BASE[S.cur] && tripSig(S.trips[S.cur]||{})!==tripSig(BASE[S.cur])){

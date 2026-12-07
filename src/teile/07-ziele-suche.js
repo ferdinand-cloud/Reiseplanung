@@ -112,7 +112,7 @@ function zRefs(zid, p){
   Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || t.arch || t.seed) return;
     Object.keys(t.places||{}).some(function(k){ var q = t.places[k]; if(!q || q.of) return false;
       if(q.zl!==ref && !samePl(q, p)) return false;
-      var vs = zVisits(t, k); out.push({tid:tid, pid:k, done:vs.some(function(x){ return (t.done||{})[x]; }), planned:vs.some(function(x){ return zPlanned(t, x); }), rating:(t.rating||{})[k] || 0});
+      var vs = zVisits(t, k); out.push({tid:tid, pid:k, done:vs.some(function(x){ return (t.done||{})[x]; }), planned:vs.some(function(x){ return zPlanned(t, x); }), rating:rateOfT(t, tid, k)});
       return true; }); });
   return out;
 }
@@ -131,7 +131,7 @@ function zVisited(zid){
       if(q.zl && q.zl.indexOf(zid+"/")===0 && z.places[q.zl.slice(zid.length+1)]) return;
       if(!zVisits(t, k).some(function(x){ return (t.done||{})[x]; })) return;
       if(Object.keys(z.places).some(function(x){ return samePl(z.places[x], q); })) return;
-      out.push({tid:tid, p:q, rating:(t.rating||{})[k] || 0}); }); });
+      out.push({tid:tid, p:q, rating:rateOfT(t, tid, k)}); }); });
   Object.keys(z.places).forEach(function(pid){ var p = z.places[pid]; if(p.of || !zIsVis(zid, p)) return;
     var r = zRefs(zid, p).filter(function(x){ return x.done; }).pop(), t = S.trips[r.tid]; out.push({tid:r.tid, p:t.places[r.pid], rating:r.rating, zp:pid}); });
   return out;

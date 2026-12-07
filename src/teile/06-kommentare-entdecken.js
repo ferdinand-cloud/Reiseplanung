@@ -318,7 +318,7 @@ function recCollect(){
       if(!vs.some(function(k){ return t.done[k]; })) return;
       if(!(t.pubP && t.pubP[pid])) return; // nur bewusst veröffentlichte Orte
       if(!pubMine(tid, t.pubP[pid], me)) return; // nur selbst veröffentlichte Orte, nicht die der Mitreisenden
-      var r = (t.rating||{})[pid] || 0, isHl = !!hl[p.n];
+      var r = rateOfT(t, tid, pid, me || "_"), isHl = !!hl[p.n];
       var note = (!(t.privN||{})[pid] && (t.pubItem||{})["n:"+pid]) ? ((t.notes||{})[pid] || "") : "";
       var phs = [].concat.apply([], vs.map(function(k){ return (t.photos||{})[k] || []; })).filter(function(x){ return !(t.privPh||{})[x] && (t.pubItem||{})["ph:"+x]; }).slice(-12);
       var key = tid.replace(/[^A-Za-z0-9_-]/g, "")+"_"+pid;
