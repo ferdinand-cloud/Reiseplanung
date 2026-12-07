@@ -118,9 +118,10 @@ function anOpen(src){
 }
 function anEdit(src, id){
   var I0 = anSrcInfo(src), x = id ? anGet(id) : null; if(!I0) return;
+  var back = ANT && ANT.id || ""; // aus den Tipps geöffnet: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   ANT = null; ANS = null;
   ANED = {id:x ? x.id : "", src:src, z:I0.z, name:I0.name, o:I0.o, tname:I0.t.name, d:x ? !!x.from : true, from:x ? x.from : (I0.z ? "" : I0.t.start||""), to:x ? x.to : (I0.z ? "" : I0.t.end||""),
-          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, step:"main", q:""};
+          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, step:"main", q:"", back:back};
   if(!I0.z && !I0.t.start) ANED.d = false;
   anRender();
 }
@@ -357,7 +358,7 @@ function anAct(a, t){
   switch(a){
     case "anopen": anOpen(v); break;
     case "annew": anEdit(v, null); break;
-    case "anclose": anClose(); break;
+    case "anclose": if(ANED && ANED.back && ANED.step==="main" && anGet(ANED.back)) anTipsOpen(ANED.back); else anClose(); break;
     case "andate": if(ANED){ ANED.d = !ANED.d; anRender(); } break;
     case "anaud": if(ANED){ ANED.aud = v; anRender(); } break;
     case "ansel": if(ANED){ ANED.step = "sel"; ANED.q = ""; anRender(); } break;

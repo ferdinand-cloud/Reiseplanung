@@ -79,7 +79,7 @@ function stOpen(u, only){ // only = eine bestimmte Story (Archiv)
   else if(u===me){ Q = [{u:me, L:stOwnLive()}]; }
   else { var R = stRowList(), i = R.map(function(x){ return x.u; }).indexOf(u); if(i < 0) return; Q = R.slice(i).filter(function(x, k){ return k===0 || !x.seen; }).map(function(x){ return {u:x.u, L:x.L}; }); }
   if(!Q.length || !Q[0].L.length) return;
-  var el = $("stV"); if(!el){ el = document.createElement("div"); el.id = "stV"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.hidden = true; document.body.appendChild(el); stBind(el); }
+  var el = $("stV"); if(!el){ el = document.createElement("div"); el.id = "stV"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.hidden = true; document.body.appendChild(el); stBind(el); noPinch(el); }
   STV = {Q:Q, q:0, i:0, el:0, t0:0, pause:false, raf:0, seq:0, arch:!!only};
   var L0 = Q[0].L, f = 0; if(Q[0].u!==me && !only){ for(var k = 0; k < L0.length; k++){ if(!STSEEN[L0[k].id]){ f = k; break; } } } STV.i = f;
   el.hidden = false; void el.offsetWidth; el.classList.add("on"); document.body.classList.add("st-open"); stShow(); }
@@ -91,7 +91,7 @@ function stShow(){
   el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
   el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
-    (mine ? "<button type=\"button\" class=\"stv-b\" data-sv=\"more\" aria-label=\"Mehr\">"+ic("more")+"</button>" : "")+"<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
+    "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
     "<div class=\"stv-sh\"></div>"+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
     (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
@@ -119,15 +119,19 @@ function stClose(now){ var el = $("stV"); if(STV) cancelAnimationFrame(STV.raf);
 function stBind(el){
   var y0 = null, x0 = 0, dy = 0;
   el.addEventListener("pointerdown", function(e){ if(e.target.closest("input,button,.stv-vw")) return; y0 = e.clientY; x0 = e.clientX; dy = 0; if(STV) STV.pause = true; });
+  // kein „Foto sichern/teilen“ beim langen Drücken (iOS-Menü), kein Rechtsklick-Speichern
+  el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  el.addEventListener("dragstart", function(e){ e.preventDefault(); });
   el.addEventListener("pointermove", function(e){ if(y0==null) return; dy = Math.max(0, e.clientY - y0); if(dy > 6) el.style.transform = "translateY("+dy+"px)"; });
   var up = function(e){ if(y0==null) return; var moved = dy; y0 = null; el.style.transform = ""; if(STV && !STVW) STV.pause = false;
+    if(STVW){ if(moved > 8 || e.type==="pointercancel") return; stViewsClose(); return; } // offener Bereich: Tipp aufs Bild schließt nur ihn
     if(moved > 90){ stClose(); return; } if(moved > 8 || !STV || e.type==="pointercancel") return;
     var a = document.activeElement; if(a && a.id==="stRe"){ a.blur(); return; }
     var r = el.getBoundingClientRect(); stStep(e.clientX - r.left < r.width/3 ? -1 : 1); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-sv]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-sv"), x = stCur();
     if(a==="close") stClose(); else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
-    else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlMenu(b); else if(a==="more") stHlMenu(b, true);
+    else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlPanel(); else if(a==="hladd") stHlAdd(x && x.id, b.getAttribute("data-v")); else if(a==="hlnew") stHlNew(x && x.id);
     else if(a==="del") stDel(x && x.id); });
 }
 function stMarkSeen(u, x){ if(STSEEN[x.id]) return; STSEEN[x.id] = Date.now();
@@ -147,27 +151,32 @@ function stReply(){ var inp = $("stRe"), x = stCur(); if(!inp || !x || !acct.use
 function stPlace(x){ var p = x && x.pl; if(!p || !isFinite(p.la) || !isFinite(p.lo)) return; stClose(true); if(typeof closeDcPage==="function") closeDcPage();
   poiSel = {n:p.n, cls:"", sub:x.tr || "", c:p.c || "sight", la:p.la, lo:p.lo, addr:p.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:p.la, lo:p.lo}, 16, true); }
 // Wer hat gesehen (nur Besitzer): Bereich von unten in der Story
-function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) return; STV.pause = true; STVW = {id:x.id, L:null};
-  var box = document.createElement("div"); box.className = "stv-vw"; el.appendChild(box); stViewsRender();
+function stPanelBox(){ var el = $("stV"), box = el && el.querySelector(".stv-vw"); if(el && !box){ box = document.createElement("div"); box.className = "stv-vw"; el.appendChild(box); } return box; }
+function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) return; STV.pause = true; STVW = {id:x.id, L:null, k:"views"};
+  stPanelBox(); stViewsRender();
   stCol(acct.user.uid).doc(x.id).collection("v").get().then(function(qs){ if(!STVW || STVW.id!==x.id) return;
     STVW.L = qs.docs.map(function(d){ var v = d.data()||{}; return {u:d.id, at:+v.at||0, n:v.name||"", lk:!!v.lk}; }).sort(function(a, b){ return b.at - a.at; }); stViewsRender(); }, function(){ if(STVW){ STVW.L = []; stViewsRender(); } }); }
-function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; var L = STVW.L;
+function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; if(STVW.k==="hl"){ stHlRender(); return; } var L = STVW.L;
   box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>"+ic("eye")+(L ? L.length+" gesehen" : "Gesehen")+"</b><button type=\"button\" class=\"stv-x ac\" data-sv=\"hl\" aria-label=\"Zu Highlight hinzufügen\">"+ic("plus")+"</button></div>"+
     (!L ? "<p class=\"note\">Lädt …</p>" : !L.length ? "<p class=\"note\">Noch hat niemand deine Story gesehen.</p>" :
       "<div class=\"ag-grp hl-isl st-vl\">"+L.map(function(v){ return "<div class=\"hl-row1\"><span class=\"hl-ri\">"+chAv(v.u, "st-av")+"</span><span class=\"hl-rt\">"+esc(v.n || chName(v.u))+"<small>"+esc(stAgo(v.at))+"</small></span>"+(v.lk ? "<em class=\"st-lk\">"+icf("like")+"</em>" : "")+"</div>"; }).join("")+"</div>"); }
 function stViewsClose(){ var b = document.querySelector("#stV .stv-vw"); if(b) b.remove(); STVW = null; if(STV) STV.pause = false; }
 // Zu Highlight hinzufügen: vorhandenes Highlight wählen oder neues anlegen (Story-Einträge im Highlight: {t:"st", p:sid, ph:sid})
-function stHlMenu(btn, more){ var x = stCur(); if(!x) return; STV.pause = true;
-  var it = function(act, icn, n, v, cls){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-v=\""+esc(v||"")+"\" data-s=\""+esc(x.id)+"\""+(cls ? " class=\""+cls+"\"" : "")+"><span class=\"ai\">"+icn+"</span><span>"+esc(n)+"</span></button>"; };
-  var h = "<div class=\"vp-h\">Zu Highlight hinzufügen</div>"+it("sthlnew", ic("plus"), "Neues Highlight")+HL.map(function(h){ var has = h.it.some(function(y){ return y.t==="st" && y.p===x.id; }); return it("sthladd", has ? "✓" : ic("star"), h.n, h.id); }).join("");
-  if(more) h += it("stdel", ic("del"), "Story löschen", "", "del");
-  jpPopover("sthl", btn, h, "sthl"); }
-function stHlAdd(sid, hid){ closeJpMore(); var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x){ if(STV) STV.pause = false; return; }
+function stHlPanel(){ var x = stCur(); if(!x || !stMine()) return; STV.pause = true; STVW = Object.assign(STVW || {id:x.id, L:null}, {k:"hl"}); stPanelBox(); stHlRender(); }
+function stHlRender(){ var box = document.querySelector("#stV .stv-vw"), x = stCur(); if(!box || !x) return;
+  box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>Zu Highlight hinzufügen</b><span class=\"stv-x0\"></span></div>"+
+    "<div class=\"ag-grp hl-isl st-vl\"><button type=\"button\" class=\"hl-row1\" data-sv=\"hlnew\"><span class=\"hl-ri\">"+ic("plus")+"</span><span class=\"hl-rt\">Neues Highlight</span></button>"+
+    HL.map(function(h){ var has = h.it.some(function(y){ return y.t==="st" && y.p===x.id; }), c = h.it.filter(hlOk), cv = c.filter(function(y){ return y.ph===h.cov; })[0] || c[0], u = cv && CVTH[cv.ph];
+      return "<button type=\"button\" class=\"hl-row1\" data-sv=\"hladd\" data-v=\""+esc(h.id)+"\" aria-pressed=\""+has+"\"><span class=\"hl-ri\">"+(u ? "<img src=\""+u+"\" alt=\"\">" : ic("star"))+"</span><span class=\"hl-rt\">"+esc(h.n)+"<small>"+c.length+(c.length===1 ? " Foto" : " Fotos")+"</small></span>"+(has ? "<em class=\"st-ck\">"+ic("ok")+"</em>" : "")+"</button>"; }).join("")+"</div>"; }
+function stHlAdd(sid, hid){ var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x) return;
   if(!h.it.some(function(y){ return y.t==="st" && y.p===sid; })){ h.it.push({t:"st", p:sid, ph:sid}); h.upd = Date.now();
     lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL)); hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(){}); hlPub(h); }
-  toast("Zu „"+h.n+"“ hinzugefügt", false); if(STV) STV.pause = false; }
-function stHlNew(sid){ closeJpMore(); if(!stOwnGet(sid)) return; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
-function stDel(sid){ closeJpMore(); var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
+  toast("Zu „"+h.n+"“ hinzugefügt", false); if(STVW && STVW.k==="hl") stHlRender(); hlRefresh(); }
+// Neues Highlight aus der Story/dem Archiv: Fertig/× führt dorthin zurück (Story an derselben Stelle bzw. Archiv) – Regel „zurück, wo man herkam“
+function stHlNew(sid){ if(!stOwnGet(sid)) return; var fr = {sv:STV ? sid : "", one:!!(STV && STV.arch), ar:!!STAR}; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.from = fr; HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+function stBackTo(fr){ if(!fr || !acct.user) return; var me = acct.user.uid; if(fr.ar) stArOpen();
+  if(fr.sv && stOwnGet(fr.sv)){ if(fr.one) stOpen(me, fr.sv); else { stOpen(me); if(STV){ var k = STV.Q[0].L.map(function(x){ return x.id; }).indexOf(fr.sv); if(k > 0){ STV.i = k; stShow(); } } } } }
+function stDel(sid){ var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
   askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
     var me = acct.user.uid, c = stCol(me).doc(sid);
     c.collection("img").doc("0").delete().catch(function(){}); c.delete().catch(function(){});

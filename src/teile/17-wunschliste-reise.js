@@ -678,16 +678,19 @@ function tfSubmit(){
   d.mv = mp;
   var err = saveTrip();
   if(err){ tdraft.err = err; delete tdraft.mvOk; delete tdraft.mvP; renderSheet(); return; }
-  var wasNew = tdraft.mode==="new"; tdraft = null; save(); dirty(); if(wasNew) setTripMode("edit");
-  if(wasNew) closeProfile(); // angelegt: direkt zur Karte; Bearbeiten bleibt über der Ursprungsansicht
+  var wasNew = tdraft.mode==="new", zBk = wasNew && tdraft.back && Z(tdraft.back) && profOpen && $("zsView") && !$("zsView").hidden ? tdraft.back : "";
+  tdraft = null; save(); dirty(); if(wasNew) setTripMode("edit");
+  // aus der Zielseite angelegt: Profil bleibt, danach direkt auf die neue Reiseseite (Ferdinand 07.12.2026)
+  if(wasNew && !zBk) closeProfile(); // angelegt: direkt zur Karte; Bearbeiten bleibt über der Ursprungsansicht
   if(wasNew || !dayByKey(cur)) pickDefaultDay();
   tab = "day"; activeList = "open"; catFilter = {}; sel = null;
-  if(!desktop.matches) setSheet("mid");
+  if(!desktop.matches && !zBk) setSheet("mid");
   renderAll(); fitDay(); toast(wasNew ? "Reise angelegt" : "Reise gespeichert", false);
   if(wasNew && nwI.length){ NEWINV[S.cur] = nwI.map(function(x){ return x.mail; }); }
   if(wasNew && nwZ){ var zi = zOfferItems(S.cur); if(zi.length) zTake(S.cur, zi); }
   else if(wasNew) setTimeout(function(){ zOfferHint(S.cur); }, 400);
-  if(wasNew) plOpen("plan"); // nach dem Anlegen direkt in den Planer
+  if(zBk){ zClosePop(); rspOpen(S.cur); }
+  else if(wasNew) plOpen("plan"); // nach dem Anlegen direkt in den Planer
 }
 /* Neue Reise, Schritt 2: Mitreisende vormerken (Einladung geht beim ersten Hochladen der Reise mit) */
 var NEWINV = {};

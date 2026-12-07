@@ -96,21 +96,22 @@ function chRefresh(){
   el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
 })();
 function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; chBadge(); }
-function openChPage(cid, after){
+function openChPage(cid, after, force){
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
-  if(cid && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
-    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after); }); return; }
+  // höchstens 2,5 s warten (chPre), danach öffnen, auch wenn der Verlauf noch fehlt – er kommt über chSubMsgs nach (sonst Endlosschleife, s. Fehlerprotokoll 07.12. v744)
+  if(cid && !force && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
+    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after, true); }); return; }
   chPendId = null; if(cid && CBN.cid===cid) chBanHide(); if(cid && CBN.cid2===cid) chBan2Hide();
   // Verlauf (Ferdinand 07.12.2026): Chat von außerhalb der Übersicht geöffnet → Zurück führt dorthin zurück, wo man herkam
   if(cid && !chPage && !CHBK) CHBK = pgFrom(cid);
   rspClose(true);
-  chPage0(cid); if(after) after(); }
+  chPage0(cid, force); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
-function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
+function chPage0(cid, force){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid, force); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
 function closeChPage(){ CHBK = null; if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); presListSync(); closeJpMore(); navActive(); }
-function chOpenConv(cid){
-  if(!CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
-    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid); }); return; }
+function chOpenConv(cid, force){
+  if(!force && !CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
+    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid, true); }); return; }
   chPendId = null; if(CHBK && CHBK.to!==cid) CHBK = null; var bkIn = !!(CHBK && CHBK.to===cid && chOpen!==cid && !reduceMotion && !chWide()); chiClose(true); chsEnd(true);
   if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; }
   var cv = $("chView"); CHRET.sc = cv && chPage && !chOpen && !cv.classList.contains("conv") ? cv.scrollTop : CHRET.sc;
@@ -173,21 +174,30 @@ function openAsk(name, zid){
   ASK = {name:name, zid:zid || "", sel:{}, txt:"Ich plane gerade „"+name+"“ – hast du Tipps für mich? Schick mir gern Orte hier im Chat, ich merke sie mir direkt. 🙏"};
   renderAsk(true);
 }
+/* „Tipps holen“ (Freunde fragen) als Bereich von unten (Ferdinand 07.12.2026) statt Pop-up: Griff, × links, Titel, „Senden“ rechts;
+   fährt mit UPV ein und lässt sich nach unten wegwischen (WEG in 15c-wegwischen.js) */
+function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop plhpop askpop"; el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", function(e){ if(e.target===el) askClose(); }); } return el; }
+function askClose(){ var el = $("askPop"); ASK = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 function renderAsk(first){
-  if(!ASK) return; var n = Object.keys(ASK.sel).length, all = FR.friends.length && n===FR.friends.length;
-  var h = "<div class=\"pop-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\"><div class=\"pop-head\"><h4>Freunde fragen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<textarea id=\"askT\" rows=\"3\" maxlength=\"1000\" aria-label=\"Nachricht\">"+esc(ASK.txt)+"</textarea>"+
-    "<div class=\"ask-h\"><span>An</span><button type=\"button\" class=\"tf-link\" data-act=\"askall\">"+(all ? "Keinen" : "Alle")+" auswählen</button></div>"+
+  if(!ASK) return; var n = Object.keys(ASK.sel).length, all = FR.friends.length && n===FR.friends.length, el = askEl();
+  var card = el.querySelector(".ag-card"), st = card && !first ? card.scrollTop : 0, res = el.querySelector(".frs-big"), rst = res && !first ? res.scrollTop : 0, ae = document.activeElement, kf = !first && ae && el.contains(ae) && ae.classList.contains("frs-in");
+  var h = shHead("<button type=\"button\" class=\"sh-x\" data-act=\"askclose\" aria-label=\"Schließen\">"+SHX+"</button>", "Tipps holen", esc(ASK.name),
+      "<button type=\"button\" class=\"sh-go\" data-act=\"asksend\""+(n ? "" : " disabled")+">Senden</button>")+
+    "<div class=\"ask-b\"><textarea id=\"askT\" rows=\"3\" maxlength=\"1000\" aria-label=\"Nachricht\">"+esc(ASK.txt)+"</textarea>"+
+    "<div class=\"ask-h\"><span>An"+(n ? " · "+n+(n===1 ? " Freund" : " Freunde") : "")+"</span><button type=\"button\" class=\"tf-link\" data-act=\"askall\">"+(all ? "Keinen" : "Alle")+" auswählen</button></div>"+
     fgQuickHTML(FR.friends, "askgrp", ASK.sel)+
     (n ? "<div class=\"frs-sel\">"+Object.keys(ASK.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"askpick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
-    frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+
-    "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"asksend\""+(n ? "" : " disabled")+">"+(n ? "An "+n+(n===1 ? " Freund" : " Freunde")+" senden" : "Freunde auswählen")+"</button></div></div>";
-  if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
+    frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+"</div>";
+  el.innerHTML = "<div class=\"ag-card sh-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\">"+h+"</div>";
+  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  var c2 = el.querySelector(".ag-card"); if(c2) c2.scrollTop = st; var r2 = el.querySelector(".frs-big"); if(r2) r2.scrollTop = rst;
+  if(kf){ var i = el.querySelector(".frs-in"); if(i) i.focus(); }
 }
 function askKeep(){ var t = $("askT"); if(t && ASK) ASK.txt = t.value; }
 function askSend(){
   askKeep(); if(!ASK || !fbDb || !acct.user) return; var us = Object.keys(ASK.sel), txt = ASK.txt.trim().slice(0, 1000); if(!us.length || !txt) return;
-  closeCatPop(); var n = us.length;
+  askClose(); var n = us.length;
   Promise.all(us.map(function(u){ return chSendText(u, txt).then(function(){ return 1; }, function(){ return 0; }); })).then(function(r){
     var ok = r.reduce(function(a, b){ return a + b; }, 0);
     toast(ok===n ? "Frage an "+n+(n===1 ? " Freund" : " Freunde")+" geschickt – Antworten kommen im Chat" : "Nur "+ok+" von "+n+" Nachrichten gesendet", false); });
@@ -1310,7 +1320,7 @@ function chTyping(){ var el = $("chView"), ae = document.activeElement; return !
 /* Höhe des Chat-Inhalts setzen – gleitend wie die iOS-Tastatur statt in einem Sprung. Beim ersten Antippen steht die Zielhöhe
    im selben Moment fest (iOS misst das Feld beim Fokus und verschiebt die Seite nur, wenn es unter der Tastatur läge);
    gezeichnet wird ab dem nächsten Bild die Bewegung von der alten zur neuen Höhe. */
-function chSetH(el, h, dur, done, pre){ cancelAnimationFrame(CHKB.raf); CHKB.anim = false;
+function chSetH(el, h, dur, done, pre){ cancelAnimationFrame(CHKB.raf); CHKB.anim = false; CHKB.shOn = false;
   var box = $("chMsgs"), end = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 80, from = CHKB.cur || (el.clientHeight - chSafeB());
   var put = function(v){ CHKB.cur = v; el.style.setProperty("--chh", Math.round(v)+"px"); if(box && end) box.scrollTop = box.scrollHeight; };
   if(pre || !dur) put(h);   // pre: Zielhöhe sofort festlegen (für die Messung von iOS), gezeichnet wird trotzdem ab der alten
@@ -1337,8 +1347,23 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   el.classList.add("kbt"); document.body.classList.add("chkb");
   el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px");
-  if(Math.abs((CHKB.cur || 0) - h) >= 1) chSetH(el, h, first ? 300 : 200, null, first);
+  if(Math.abs((CHKB.cur || 0) - h) >= 1){ if(first || (CHKB.anim && !CHKB.shOn) || !CHKB.cur) chSetH(el, h, first ? 300 : 200, null, first); else chShift(el, h); }
   if(el.scrollTop) el.scrollTop = 0; }
+/* Tastatur ändert bei offener Eingabe ihre Höhe (Emoji-/Genmoji-Tastatur, Wortvorschläge): Höhe sofort setzen und die untere Leiste
+   (Eingabe, Antwort-/Vorschlagsleisten, bei Verlauf am Ende auch die Nachrichten) nur per transform weich nachführen – kein Neuaufbau
+   des Verlaufs in jedem Bild, das hat auf dem iPhone gezuckt (Ferdinand 07.12.2026). Kommt mitten in der Bewegung eine neue Höhe,
+   geht es von der gerade sichtbaren Lage aus weiter. */
+function chShift(el, h){ var from = CHKB.cur, d = from - h, box = $("chMsgs"), conv = el.querySelector(".ch-conv"); if(!conv) return;
+  var end = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 80, kids = [].slice.call(conv.children), i = kids.indexOf(box);
+  var els = kids.slice(i + 1).filter(function(x){ return !x.hidden; }); if(end) els.push(box);
+  var cur = els.map(function(x){ try { return new DOMMatrix(getComputedStyle(x).transform).m42 || 0; } catch(e){ return 0; } });
+  CHKB.cur = h; el.style.setProperty("--chh", Math.round(h)+"px"); if(end) box.scrollTop = box.scrollHeight;
+  if(reduceMotion || Math.abs(d) < 2){ els.forEach(function(x){ x.style.transition = ""; x.style.transform = ""; }); return; }
+  els.forEach(function(x, k){ x.style.transition = "none"; x.style.transform = "translate3d(0,"+(d + cur[k]).toFixed(1)+"px,0)"; });
+  void conv.offsetWidth;
+  els.forEach(function(x){ x.style.transition = "transform .28s cubic-bezier(.25,.8,.3,1)"; x.style.transform = ""; });
+  CHKB.anim = CHKB.shOn = true;   // „in Bewegung“ (Abfrage alle 200 ms wartet, Tests warten darauf)
+  clearTimeout(CHKB.st); CHKB.st = setTimeout(function(){ els.forEach(function(x){ x.style.transition = ""; }); if(CHKB.shOn){ CHKB.shOn = false; CHKB.anim = false; } }, 320); }
 // iOS scrollt beim Fokus auch Behälter mit overflow:hidden, um das Feld zu zeigen – die Chat-Fläche selbst bleibt immer oben
 document.addEventListener("scroll", function(e){ var el = e.target; if(el && el.id==="chView" && el.classList.contains("conv") && el.scrollTop) el.scrollTop = 0; }, true);
 if(window.visualViewport){ ["resize", "scroll"].forEach(function(n){ window.visualViewport.addEventListener(n, function(){ if(CHKB.on) chVV(); }); }); }
