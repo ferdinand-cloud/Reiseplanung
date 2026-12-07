@@ -6045,6 +6045,47 @@ body.k2e #layers #lTrGrp input[type=checkbox]:checked::before{transform:translat
 body.k2e #layers #lTrGrp label{display:flex;align-items:center;gap:10px;min-height:44px;font:500 15px/1.25 var(--f-body)}
 body.k2e #layers #nbAdd{height:46px;border:0;border-radius:23px;background:rgba(118,118,128,.12);padding:0 16px;font:500 15.5px/1 var(--f-body);color:var(--ink)}
 body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}
+/* Untermenüs (Ferdinand 07.12. IMG_3281): Kachel mit offenem Untermenü leicht hervorgehoben; Untermenü bündig unter den Kacheln (volle Breite, mittig, kein Einzug);
+   Schalter stehen immer an derselben Stelle – Platz für den Pfeil zum weiteren Untermenü ist in jeder Zeile fest reserviert */
+body.k2e .lyk.sub{background:rgba(118,118,128,.12);border-radius:16px;box-shadow:0 0 0 6px rgba(118,118,128,.12)}
+body.k2e .lyk.sub .lyk-s{background:var(--accent);color:var(--onac,#fff)}
+:root[data-theme="dark"] body.k2e .lyk.sub{background:rgba(118,118,128,.24);box-shadow:0 0 0 6px rgba(118,118,128,.24)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e .lyk.sub{background:rgba(118,118,128,.24);box-shadow:0 0 0 6px rgba(118,118,128,.24)} }
+body.k2e #layers #lTrGrp,body.k2e #layers #wishCats,body.k2e #layers #poiCats{margin:14px 0 6px !important;border-left:0}
+body.k2e #layers #lTrGrp .lrow{gap:6px}
+body.k2e #layers #lTrGrp .lrow:has(> .lfbtn[hidden]){padding-right:38px}
+body.k2e #layers #lTrGrp > label{padding-right:38px}
+/* tiefere Untermenüs (Linien, Kategorien) in der Designsprache (Ferdinand 08.12.): kein Einzug, Kapseln statt Umrandung, große Tippflächen,
+   „Alle · Keine“ als leise Textknöpfe rechts, Zähler/Hinweis links; Zeilen der Verkehrsmittel durch Haarlinien getrennt */
+body.k2e #layers #lTrGrp{gap:0;padding:2px 14px}
+body.k2e #layers #lTrGrp :is(.lrow,label){min-height:48px}
+body.k2e #layers #lTrGrp :is(.lrow,#lTrGrp > label):not(:first-child){border-top:.5px solid rgba(60,60,67,.14)}
+body.k2e #layers #lTrGrp > .lrow:first-child,body.k2e #layers #lTrGrp > label.nyc:first-child{border-top:0}
+body.k2e #layers #lTrGrp .lfbtn{width:32px;height:32px;background:rgba(118,118,128,.12);color:var(--ink)}
+body.k2e #layers #lTrGrp .lfbtn svg{width:14px;height:14px;transition:transform .2s}
+body.k2e #layers #lTrGrp .lfbtn.open svg{transform:rotate(180deg)}
+body.k2e #layers #lTrGrp .ltr-n{margin-left:6px;color:var(--muted);font:400 13px/1.2 var(--f-body)}
+body.k2e #layers .lines{display:grid;gap:12px;padding:4px 0 14px;margin:0}
+body.k2e #layers .lines .la,body.k2e #layers .lcats .la{display:flex;align-items:center;gap:16px;margin:0;min-height:32px}
+body.k2e #layers :is(.lines,.lcats) .la > button:first-of-type{margin-left:auto}
+body.k2e #layers :is(.lines,.lcats) .la .cnt{order:-1;color:var(--muted);font:400 13px/1.3 var(--f-body)}
+body.k2e #layers :is(.lines,.lcats) .la button{border:0;background:none;padding:6px 0;color:var(--accent);font:600 14px/1.2 var(--f-body);cursor:pointer;white-space:nowrap}
+body.k2e #layers :is(.lines,.lcats) .la input{flex:1;min-width:0;height:36px;border:0;border-radius:18px;background:rgba(118,118,128,.12);padding:0 14px;font:400 15px/1 var(--f-body);color:var(--ink)}
+body.k2e #layers .lines .lb{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:8px;justify-items:center}
+body.k2e #layers .lines .lb button{width:36px;height:36px;display:grid;place-items:center}
+body.k2e #layers .lines .lb button .bul{width:32px;height:32px;font-size:14.5px}
+body.k2e #layers .lines .lb button .bul.bus,body.k2e #layers .lines .lb button .bul.ext{width:auto;min-width:32px;height:28px;border-radius:8px;font-size:12.5px}
+body.k2e #layers .lines .bb{gap:8px;max-height:176px}
+body.k2e #layers .lines .bb button{height:32px;min-width:44px;padding:0 10px;border:0;border-radius:16px;background:var(--bus);color:#fff;font:600 13px/1 var(--f-body)}
+body.k2e #layers .lines .bb button[aria-pressed="false"]{background:rgba(118,118,128,.12);color:var(--muted)}
+body.k2e #layers #wishCats,body.k2e #layers #poiCats{padding:12px 14px 14px}
+body.k2e #layers .lcats .pc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+body.k2e #layers .lcats .pc button{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 13px 0 11px;border:0;border-radius:17px;background:rgba(118,118,128,.12);color:var(--ink);font:500 14px/1 var(--f-body);opacity:1;cursor:pointer}
+body.k2e #layers .lcats .pc button i{width:9px;height:9px;border-radius:50%;flex:none}
+body.k2e #layers .lcats .pc button small{color:var(--muted);font:400 12.5px/1 var(--f-body)}
+body.k2e #layers .lcats .pc button[aria-pressed="false"]{background:transparent;box-shadow:inset 0 0 0 1px rgba(60,60,67,.16);color:var(--muted)}
+body.k2e #layers .lcats .pc button[aria-pressed="false"] i{background:rgba(60,60,67,.25) !important}
+:root[data-theme="dark"] body.k2e #layers .lcats .pc button[aria-pressed="false"]{box-shadow:inset 0 0 0 1px rgba(235,235,245,.18)}
 
 /* Helles Design über dem Weltraum (Globus weit rausgezoomt): Glas der Kartenknöpfe und Leisten deckender, damit es nicht grau-dunkel wirkt. Über heller Karte unverändert. */
 body.mapspace{--lg-bg:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.32)),color-mix(in srgb,var(--sheet) 78%,transparent);--lg-bd:rgba(255,255,255,.8);
@@ -6247,10 +6288,12 @@ body.swb-q *,body.swb-q *::before,body.swb-q *::after{transition:none!important;
 .hl-ri{width:32px;height:32px;border-radius:50%;background:var(--chip);display:grid;place-items:center;flex:none;color:var(--muted)}.hl-ri svg{width:17px;height:17px}
 .hl-rt{flex:1;font:500 15.5px/1.25 var(--f-body);color:var(--ink)}.hl-rt small{display:block;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
 .hl-del{all:unset;display:block;box-sizing:border-box;margin:22px 16px 6px;width:calc(100% - 32px);text-align:center;padding:14px;border-radius:25px;background:color-mix(in srgb,#C4584F 9%,transparent);color:#C4584F;font:500 15px/1 var(--f-body);cursor:pointer}
-#hlSt{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;opacity:0;transition:opacity .25s;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#hlSt{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;opacity:0;transition:opacity .25s;touch-action:none;-webkit-user-select:none;user-select:none}
 #hlSt.on{opacity:1}
 #hlSt[hidden]{display:none}
 #hlSt .hls-img{position:absolute;inset:0;display:grid;place-items:center}
+#hlSt .hls-img,#hlSt .hls-img img{touch-action:none}
+#hlSt .hls-miss{margin:0 32px;text-align:center;color:rgba(255,255,255,.85);font:400 14px/1.4 var(--f-body)}#hlSt .hls-miss svg{width:34px;height:34px;display:block;margin:0 auto 10px;opacity:.7}#hlSt .hls-miss b{display:block;font-weight:600;font-size:15.5px}#hlSt .hls-miss small{display:block;opacity:.7;margin-top:4px}
 #hlSt .hls-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 #hlSt .hls-bars{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:3px}
 #hlSt .hls-bars i{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
@@ -6364,7 +6407,10 @@ img.an-av{background:var(--fill)}
 #stV.on{opacity:1}
 #stV[hidden]{display:none}
 #stV .stv-img{position:absolute;inset:0;overflow:hidden;background:#111}
-#stV .stv-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#stV .stv-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+/* Stories: kein Sichern/Teilen des Fotos per langem Drücken (iOS) oder Ziehen */
+#stV,#stV img,#hlSt,#hlSt img{-webkit-touch-callout:none;-webkit-user-drag:none}
+#hlSt .hls-img img{pointer-events:none}
 /* Verlauf oben und unten, damit Kopf, Text und Antwortzeile auf hellen Fotos lesbar bleiben */
 #stV .stv-sh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.32),transparent 18%,transparent 62%,rgba(0,0,0,.5))}
 #stV .stv-tx{position:absolute;left:22px;right:22px;top:50%;transform:translateY(-50%);text-align:center;font:600 21px/1.3 var(--f-body);color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.55);overflow-wrap:anywhere;pointer-events:none}
@@ -6396,6 +6442,11 @@ img.an-av{background:var(--fill)}
 @keyframes stvUp{from{transform:translateY(100%)}to{transform:none}}
 #stV .stv-vw .hl-isl{margin:4px 16px 0}
 #stV .stv-vw .hl-ri{overflow:hidden}
+#stV .stv-vw .hl-ri img{width:100%;height:100%;object-fit:cover}
+#stV .stv-vw .st-ck{margin-left:auto;color:var(--accent,#4F74B3)}#stV .stv-vw .st-ck svg{width:18px;height:18px}
+.stv-x0{width:32px}
+/* Löschen-Rückfrage über dem Story-Vollbild */
+body.st-open #cfPop,body.st-open .cfpop{z-index:9100}
 .stv-gr{width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.22);margin:7px auto 0}
 .stv-vh{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 8px}
 .stv-vh b{display:flex;align-items:center;gap:6px;font:600 17px/1.2 var(--f-body)}.stv-vh b svg{width:18px;height:18px}
@@ -14642,8 +14693,9 @@ function hlThumbs(root){ if(!root) return; var imgs = root.querySelectorAll("img
 /* ---------- Erstellen / Bearbeiten: Bereich von unten, Schritt 1 Fotos wählen, Schritt 2 Titel · Titelbild · Sichtbarkeit ---------- */
 function hlEl(){ var el = $("hlPop"); if(!el){ el = document.createElement("div"); el.id = "hlPop"; el.className = "acctpop trippop hlpop"; el.hidden = true; document.body.appendChild(el); } return el; }
 function hlNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); HLED = {step:1, id:"", sel:[], trip:"", cat:"", top:false, n:"", cov:"", vis:hlCreator() ? "all" : "fr"}; hlRender(); }
-function hlEdit(id){ var h = hlGet(id); if(!h) return; closeMenus(); HLED = {step:2, id:id, sel:h.it.filter(hlOk).map(hlKey), trip:"", cat:"", top:false, n:h.n, cov:h.cov, vis:h.vis}; hlRender(); }
-function hlClose(){ var el = $("hlPop"); HLED = null; if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function hlEdit(id, from){ var h = hlGet(id); if(!h) return; closeMenus(); HLED = {from:from||null, step:2, id:id, sel:h.it.filter(hlOk).map(hlKey), trip:"", cat:"", top:false, n:h.n, cov:h.cov, vis:h.vis}; hlRender(); }
+// Schließen/Fertig führt dorthin zurück, wo man herkam (Ferdinand 07.12.): aus der Story geöffnet → wieder in die Story, an dasselbe Foto
+function hlClose(noRet){ var el = $("hlPop"), fr = HLED && HLED.from; HLED = null; if(fr && !noRet && fr.st && hlGet(fr.st)) setTimeout(function(){ hlStOwn(fr.st, fr.i); }, 0); if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 // alle eigenen Fotos (neueste Reise zuerst), gefiltert nach Reise, Kategorie, Top-Bewertung
 function hlAll(){ var me = acct.user && acct.user.uid, out = [];
   hlMine().sort(function(a, b){ return hlTripTime(S.trips[b]) - hlTripTime(S.trips[a]); }).forEach(function(tid){ var t = S.trips[tid], hlN = {};
@@ -14706,12 +14758,12 @@ function hlSave(){ var U = HLED; if(!U || !acct.user) return;
   var i = HL.map(function(x){ return x.id; }).indexOf(h.id); if(i > -1) HL[i] = h; else HL.push(h);
   lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL));
   if(fbDb) hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(e){ toast("Highlight nicht gespeichert: "+(e && e.message), false); });
-  hlPub(h); hlClose(); hlRefresh(); toast(old ? "Highlight gespeichert" : "Highlight „"+h.n+"“ erstellt", false); }
+  hlPub(h); hlRefresh(); hlClose(); toast(old ? "Highlight gespeichert" : "Highlight „"+h.n+"“ erstellt", false); }
 function hlDel(id){ var h = hlGet(id); if(!h) return;
   askConfirm("Highlight „"+h.n+"“ löschen?", "Die Fotos bleiben in deinen Reisen.", "Löschen", function(){
     HL = HL.filter(function(x){ return x.id!==id; }); if(acct.user) lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL));
     if(fbDb && acct.user){ hlCol().doc(id).delete().catch(function(){}); hlPubCol(acct.user.uid).doc(id+"_f").delete().catch(function(){}); hlPubCol(acct.user.uid).doc(id+"_a").delete().catch(function(){}); }
-    hlClose(); hlStClose(); hlRefresh(); toast("Highlight gelöscht", false); }); }
+    hlClose(true); hlStClose(); hlRefresh(); toast("Highlight gelöscht", false); }); }
 // Veröffentlichen: Vorschaubilder je Stufe; was im Original nicht so sichtbar ist, kommt gar nicht erst auf den Server
 function hlPub(h){ if(!fbDb || !acct.user) return; var me = acct.user.uid, C = hlPubCol(me);
   var put = function(lv, L){ var id = h.id+"_"+lv; if(!L.length) return C.doc(id).delete().catch(function(){});
@@ -14739,24 +14791,45 @@ function pfoHlRow(P){ var u = P && P.uid; if(!u) return ""; hlFLoad(u); var F = 
   return "<div class=\"pfo-hls\">"+an+L.map(function(x){ return x.h; }).join("")+"</div>"; }
 /* ---------- Story im Vollbild: Fotos laufen nacheinander durch (5 s), Tipp links = zurück, rechts = weiter ---------- */
 var HLDUR = 5000;
+/* Kein Zwei-Finger-Zoom in Stories/Highlights (Ferdinand 07.12.: Zoomen ließ Safari die ganze Seite zoomen → verzogen, Absturz).
+   Wie bei Instagram-Stories: Zwei Finger halten die Story nur an. Safari-Seitenzoom (gesture*) und Mehrfinger-Bewegungen werden abgefangen. */
+function noPinch(el){ if(!el || el.__np) return; el.__np = 1;
+  ["gesturestart","gesturechange","gestureend"].forEach(function(n){ el.addEventListener(n, function(e){ e.preventDefault(); }, {passive:false}); });
+  ["touchstart","touchmove"].forEach(function(n){ el.addEventListener(n, function(e){ if(e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false}); });
+  el.addEventListener("dblclick", function(e){ e.preventDefault(); }); }
 function hlStOpen(o){ // o = {n, slides:[{ph|u, n, sub}], own:id|""}
   if(!o || !o.slides.length) return; hlStClose(true);
-  var el = $("hlSt"); if(!el){ el = document.createElement("div"); el.id = "hlSt"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el);
+  var el = $("hlSt"); if(!el){ el = document.createElement("div"); el.id = "hlSt"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); noPinch(el);
     el.addEventListener("click", function(e){ var b = e.target.closest("[data-hls]"); if(b){ e.stopPropagation(); var a = b.getAttribute("data-hls");
-        if(a==="close") hlStClose(); else if(a==="edit"){ var id = HLST && HLST.own; hlStClose(); hlEdit(id); } else if(a==="del"){ var d = HLST && HLST.own; hlStClose(true); hlDel(d); } return; }
+        if(a==="close") hlStClose(); else if(a==="edit"){ var id = HLST && HLST.own, si = HLST ? HLST.i : 0; hlStClose(true); hlEdit(id, {st:id, i:si}); } else if(a==="del"){ var d = HLST && HLST.own; hlStClose(true); hlDel(d); } return; }
       if(!HLST) return; var r = el.getBoundingClientRect(); hlStGo(HLST.i + (e.clientX - r.left < r.width/3 ? -1 : 1)); });
+    el.addEventListener("contextmenu", function(e){ e.preventDefault(); }); el.addEventListener("dragstart", function(e){ e.preventDefault(); });
     el.addEventListener("pointerdown", function(){ hlStPause(true); }); el.addEventListener("pointerup", function(){ hlStPause(false); }); el.addEventListener("pointercancel", function(){ hlStPause(false); }); }
   el.setAttribute("aria-label", "Highlight "+o.n);
   el.innerHTML = "<div class=\"hls-img\"></div><div class=\"hls-bars\">"+o.slides.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"hls-top\"><span class=\"hls-n\">"+esc(o.n)+"</span>"+(o.own ? "<button type=\"button\" class=\"hls-b\" data-hls=\"edit\" aria-label=\"Highlight bearbeiten\">"+ic("edit")+"</button><button type=\"button\" class=\"hls-b\" data-hls=\"del\" aria-label=\"Highlight löschen\">"+ic("del")+"</button>" : "")+
     "<button type=\"button\" class=\"hls-b\" data-hls=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div><div class=\"hls-cap\"></div>";
   HLST = {o:o, own:o.own||"", i:0, t0:0, el:0, pause:false, raf:0};
-  el.hidden = false; void el.offsetWidth; el.classList.add("on"); hlStGo(0); }
+  el.hidden = false; void el.offsetWidth; el.classList.add("on"); hlStGo(Math.min(o.slides.length-1, Math.max(0, +o.i||0))); }
 function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n = S1.o.slides.length;
   if(i < 0) i = 0; if(i >= n){ hlStClose(); return; } S1.i = i; S1.el = 0; S1.t0 = performance.now();
   var x = S1.o.slides[i], box = el.querySelector(".hls-img"), seq = (S1.seq = (S1.seq||0) + 1);
-  box.innerHTML = ""; var show = function(u){ if(!HLST || HLST.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc(x.n||"Foto")+"\">"; };
-  if(x.u) show(x.u); else if(x.st) stImg(acct.user.uid, x.st).then(show); else phGet(x.ph).then(show);
+  box.innerHTML = "";
+  // Ferdinand 07.12.: schwarzer Bildschirm, wenn das Foto nicht kam. Jetzt: Ersatz-Vorschaubild, sonst sichtbarer Hinweis mit Grund (und Fehlerbericht);
+  // sehr große Fotos werden fürs Vollbild verkleinert (Speichergrenze iOS).
+  var stale = function(){ return !HLST || HLST.seq!==seq; }, done = false;
+  var fail = function(why){ if(stale() || done) return; var th = x.st ? (stOwnGet(x.st)||{}).th || CVTH[x.st] : x.ph ? CVTH[x.ph] : "";
+    if(th && !fail.th){ fail.th = 1; put(th, true); return; } done = true;
+    box.innerHTML = "<p class=\"hls-miss\">"+ic("camera")+"<b>Foto konnte nicht geladen werden</b>"+(why ? "<small>"+esc(why)+"</small>" : "")+"</p>";
+    try { errNote("Highlight-Foto fehlt: "+(why||"?"), (x.st ? "st:"+x.st : "ph:"+(x.ph||"")+" "+(PHERR[x.ph]||"")), "hl"); } catch(e){} };
+  var put = function(u, isTh){ if(stale() || done) return; var im = new Image();
+    im.onload = function(){ if(stale() || done) return; var w = im.naturalWidth, h = im.naturalHeight; if(!w || !h){ fail("Bild leer"); return; } done = true; var src = u;
+      if(Math.max(w, h) > 2400){ try { var k = 2048/Math.max(w, h), c = document.createElement("canvas"); c.width = Math.round(w*k); c.height = Math.round(h*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); src = c.toDataURL("image/jpeg", .86); c.width = c.height = 0; } catch(e){} }
+      box.innerHTML = "<img src=\""+src+"\" alt=\""+esc(x.n||"Foto")+"\""+(isTh ? " class=\"th\"" : "")+">"; };
+    im.onerror = function(){ fail("Bild lässt sich nicht anzeigen"); }; im.src = u; };
+  var show = function(u){ if(stale()) return; if(!u){ fail(x.ph && PHERR[x.ph] || "Foto nicht gefunden"); return; } put(u); };
+  setTimeout(function(){ if(!done && !stale() && !box.querySelector("img")) fail("Zeitüberschreitung beim Laden"); }, 9000);
+  if(x.u) show(x.u); else if(x.st) stImg(acct.user.uid, x.st).then(show, function(){ fail("Story-Foto nicht erreichbar"); }); else phGet(x.ph).then(show, function(){ fail("Foto nicht erreichbar"); });
   var nx = S1.o.slides[i+1]; if(nx && nx.ph && !PHC[nx.ph]) phGet(nx.ph);
   el.querySelector(".hls-cap").innerHTML = (x.n ? "<b>"+esc(x.n)+"</b>" : "")+(x.sub ? "<small>"+esc(x.sub)+"</small>" : "");
   el.querySelectorAll(".hls-bars b").forEach(function(b, k){ b.style.width = k < i ? "100%" : "0%"; });
@@ -14767,8 +14840,8 @@ function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n 
 function hlStPause(on){ if(HLST) HLST.pause = !!on; }
 function hlStClose(now){ var el = $("hlSt"); if(HLST) cancelAnimationFrame(HLST.raf); HLST = null; if(!el || el.hidden) return; el.classList.remove("on");
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!HLST){ el.hidden = true; el.innerHTML = ""; } }, 300); }
-function hlStOwn(id){ var h = hlGet(id); if(!h) return; var it = h.it.filter(hlOk); if(!it.length){ toast("Keine Fotos mehr in diesem Highlight", false); hlEdit(id); return; }
-  hlStOpen({n:h.n, own:id, slides:it.map(function(x){ var p = hlPlace(x); return x.t==="st" ? {st:x.p, n:p.n||"", sub:(stOwnGet(x.p)||{}).tr||"Story"} : {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
+function hlStOwn(id, i0){ var h = hlGet(id); if(!h) return; var it = h.it.filter(hlOk); if(!it.length){ toast("Keine Fotos mehr in diesem Highlight", false); hlEdit(id); return; }
+  hlStOpen({n:h.n, own:id, i:i0||0, slides:it.map(function(x){ var p = hlPlace(x); return x.t==="st" ? {st:x.p, n:p.n||"", sub:(stOwnGet(x.p)||{}).tr||"Story"} : {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
 function hlStForeign(u, id){ var x = ((HLF[hlFKey(u)]||{}).list||[]).filter(function(h){ return h.id===id; })[0]; if(!x) return;
   hlStOpen({n:x.n, slides:x.ph.map(function(p){ return {u:p.u, n:p.n, sub:p.tr}; })}); }
 function hlAct(a, t){
@@ -14874,7 +14947,7 @@ function stOpen(u, only){ // only = eine bestimmte Story (Archiv)
   else if(u===me){ Q = [{u:me, L:stOwnLive()}]; }
   else { var R = stRowList(), i = R.map(function(x){ return x.u; }).indexOf(u); if(i < 0) return; Q = R.slice(i).filter(function(x, k){ return k===0 || !x.seen; }).map(function(x){ return {u:x.u, L:x.L}; }); }
   if(!Q.length || !Q[0].L.length) return;
-  var el = $("stV"); if(!el){ el = document.createElement("div"); el.id = "stV"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.hidden = true; document.body.appendChild(el); stBind(el); }
+  var el = $("stV"); if(!el){ el = document.createElement("div"); el.id = "stV"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.hidden = true; document.body.appendChild(el); stBind(el); noPinch(el); }
   STV = {Q:Q, q:0, i:0, el:0, t0:0, pause:false, raf:0, seq:0, arch:!!only};
   var L0 = Q[0].L, f = 0; if(Q[0].u!==me && !only){ for(var k = 0; k < L0.length; k++){ if(!STSEEN[L0[k].id]){ f = k; break; } } } STV.i = f;
   el.hidden = false; void el.offsetWidth; el.classList.add("on"); document.body.classList.add("st-open"); stShow(); }
@@ -14886,7 +14959,7 @@ function stShow(){
   el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
   el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
-    (mine ? "<button type=\"button\" class=\"stv-b\" data-sv=\"more\" aria-label=\"Mehr\">"+ic("more")+"</button>" : "")+"<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
+    "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
     "<div class=\"stv-sh\"></div>"+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
     (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
@@ -14914,15 +14987,19 @@ function stClose(now){ var el = $("stV"); if(STV) cancelAnimationFrame(STV.raf);
 function stBind(el){
   var y0 = null, x0 = 0, dy = 0;
   el.addEventListener("pointerdown", function(e){ if(e.target.closest("input,button,.stv-vw")) return; y0 = e.clientY; x0 = e.clientX; dy = 0; if(STV) STV.pause = true; });
+  // kein „Foto sichern/teilen“ beim langen Drücken (iOS-Menü), kein Rechtsklick-Speichern
+  el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  el.addEventListener("dragstart", function(e){ e.preventDefault(); });
   el.addEventListener("pointermove", function(e){ if(y0==null) return; dy = Math.max(0, e.clientY - y0); if(dy > 6) el.style.transform = "translateY("+dy+"px)"; });
   var up = function(e){ if(y0==null) return; var moved = dy; y0 = null; el.style.transform = ""; if(STV && !STVW) STV.pause = false;
+    if(STVW){ if(moved > 8 || e.type==="pointercancel") return; stViewsClose(); return; } // offener Bereich: Tipp aufs Bild schließt nur ihn
     if(moved > 90){ stClose(); return; } if(moved > 8 || !STV || e.type==="pointercancel") return;
     var a = document.activeElement; if(a && a.id==="stRe"){ a.blur(); return; }
     var r = el.getBoundingClientRect(); stStep(e.clientX - r.left < r.width/3 ? -1 : 1); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-sv]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-sv"), x = stCur();
     if(a==="close") stClose(); else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
-    else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlMenu(b); else if(a==="more") stHlMenu(b, true);
+    else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlPanel(); else if(a==="hladd") stHlAdd(x && x.id, b.getAttribute("data-v")); else if(a==="hlnew") stHlNew(x && x.id);
     else if(a==="del") stDel(x && x.id); });
 }
 function stMarkSeen(u, x){ if(STSEEN[x.id]) return; STSEEN[x.id] = Date.now();
@@ -14942,27 +15019,29 @@ function stReply(){ var inp = $("stRe"), x = stCur(); if(!inp || !x || !acct.use
 function stPlace(x){ var p = x && x.pl; if(!p || !isFinite(p.la) || !isFinite(p.lo)) return; stClose(true); if(typeof closeDcPage==="function") closeDcPage();
   poiSel = {n:p.n, cls:"", sub:x.tr || "", c:p.c || "sight", la:p.la, lo:p.lo, addr:p.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:p.la, lo:p.lo}, 16, true); }
 // Wer hat gesehen (nur Besitzer): Bereich von unten in der Story
-function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) return; STV.pause = true; STVW = {id:x.id, L:null};
-  var box = document.createElement("div"); box.className = "stv-vw"; el.appendChild(box); stViewsRender();
+function stPanelBox(){ var el = $("stV"), box = el && el.querySelector(".stv-vw"); if(el && !box){ box = document.createElement("div"); box.className = "stv-vw"; el.appendChild(box); } return box; }
+function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) return; STV.pause = true; STVW = {id:x.id, L:null, k:"views"};
+  stPanelBox(); stViewsRender();
   stCol(acct.user.uid).doc(x.id).collection("v").get().then(function(qs){ if(!STVW || STVW.id!==x.id) return;
     STVW.L = qs.docs.map(function(d){ var v = d.data()||{}; return {u:d.id, at:+v.at||0, n:v.name||"", lk:!!v.lk}; }).sort(function(a, b){ return b.at - a.at; }); stViewsRender(); }, function(){ if(STVW){ STVW.L = []; stViewsRender(); } }); }
-function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; var L = STVW.L;
+function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; if(STVW.k==="hl"){ stHlRender(); return; } var L = STVW.L;
   box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>"+ic("eye")+(L ? L.length+" gesehen" : "Gesehen")+"</b><button type=\"button\" class=\"stv-x ac\" data-sv=\"hl\" aria-label=\"Zu Highlight hinzufügen\">"+ic("plus")+"</button></div>"+
     (!L ? "<p class=\"note\">Lädt …</p>" : !L.length ? "<p class=\"note\">Noch hat niemand deine Story gesehen.</p>" :
       "<div class=\"ag-grp hl-isl st-vl\">"+L.map(function(v){ return "<div class=\"hl-row1\"><span class=\"hl-ri\">"+chAv(v.u, "st-av")+"</span><span class=\"hl-rt\">"+esc(v.n || chName(v.u))+"<small>"+esc(stAgo(v.at))+"</small></span>"+(v.lk ? "<em class=\"st-lk\">"+icf("like")+"</em>" : "")+"</div>"; }).join("")+"</div>"); }
 function stViewsClose(){ var b = document.querySelector("#stV .stv-vw"); if(b) b.remove(); STVW = null; if(STV) STV.pause = false; }
 // Zu Highlight hinzufügen: vorhandenes Highlight wählen oder neues anlegen (Story-Einträge im Highlight: {t:"st", p:sid, ph:sid})
-function stHlMenu(btn, more){ var x = stCur(); if(!x) return; STV.pause = true;
-  var it = function(act, icn, n, v, cls){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-v=\""+esc(v||"")+"\" data-s=\""+esc(x.id)+"\""+(cls ? " class=\""+cls+"\"" : "")+"><span class=\"ai\">"+icn+"</span><span>"+esc(n)+"</span></button>"; };
-  var h = "<div class=\"vp-h\">Zu Highlight hinzufügen</div>"+it("sthlnew", ic("plus"), "Neues Highlight")+HL.map(function(h){ var has = h.it.some(function(y){ return y.t==="st" && y.p===x.id; }); return it("sthladd", has ? "✓" : ic("star"), h.n, h.id); }).join("");
-  if(more) h += it("stdel", ic("del"), "Story löschen", "", "del");
-  jpPopover("sthl", btn, h, "sthl"); }
-function stHlAdd(sid, hid){ closeJpMore(); var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x){ if(STV) STV.pause = false; return; }
+function stHlPanel(){ var x = stCur(); if(!x || !stMine()) return; STV.pause = true; STVW = Object.assign(STVW || {id:x.id, L:null}, {k:"hl"}); stPanelBox(); stHlRender(); }
+function stHlRender(){ var box = document.querySelector("#stV .stv-vw"), x = stCur(); if(!box || !x) return;
+  box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>Zu Highlight hinzufügen</b><span class=\"stv-x0\"></span></div>"+
+    "<div class=\"ag-grp hl-isl st-vl\"><button type=\"button\" class=\"hl-row1\" data-sv=\"hlnew\"><span class=\"hl-ri\">"+ic("plus")+"</span><span class=\"hl-rt\">Neues Highlight</span></button>"+
+    HL.map(function(h){ var has = h.it.some(function(y){ return y.t==="st" && y.p===x.id; }), c = h.it.filter(hlOk), cv = c.filter(function(y){ return y.ph===h.cov; })[0] || c[0], u = cv && CVTH[cv.ph];
+      return "<button type=\"button\" class=\"hl-row1\" data-sv=\"hladd\" data-v=\""+esc(h.id)+"\" aria-pressed=\""+has+"\"><span class=\"hl-ri\">"+(u ? "<img src=\""+u+"\" alt=\"\">" : ic("star"))+"</span><span class=\"hl-rt\">"+esc(h.n)+"<small>"+c.length+(c.length===1 ? " Foto" : " Fotos")+"</small></span>"+(has ? "<em class=\"st-ck\">"+ic("ok")+"</em>" : "")+"</button>"; }).join("")+"</div>"; }
+function stHlAdd(sid, hid){ var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x) return;
   if(!h.it.some(function(y){ return y.t==="st" && y.p===sid; })){ h.it.push({t:"st", p:sid, ph:sid}); h.upd = Date.now();
     lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL)); hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(){}); hlPub(h); }
-  toast("Zu „"+h.n+"“ hinzugefügt", false); if(STV) STV.pause = false; }
-function stHlNew(sid){ closeJpMore(); if(!stOwnGet(sid)) return; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
-function stDel(sid){ closeJpMore(); var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
+  toast("Zu „"+h.n+"“ hinzugefügt", false); if(STVW && STVW.k==="hl") stHlRender(); hlRefresh(); }
+function stHlNew(sid){ if(!stOwnGet(sid)) return; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+function stDel(sid){ var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
   askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
     var me = acct.user.uid, c = stCol(me).doc(sid);
     c.collection("img").doc("0").delete().catch(function(){}); c.delete().catch(function(){});
@@ -27000,7 +27079,7 @@ function trsPause(on){ TRS.pz = on; if(TRS.box) TRS.box.classList.toggle("pz", o
 function openStory(yr){
   if(!yr && (!T() || T().ziel)) return;
   var el = $("trs");
-  if(!el){ el = document.createElement("div"); el.id = "trs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Story"); el.hidden = true; document.body.appendChild(el);
+  if(!el){ el = document.createElement("div"); el.id = "trs"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Reise-Story"); el.hidden = true; document.body.appendChild(el); noPinch(el);
     el.innerHTML = "<div class=\"trs-st\"></div><div class=\"trs-bars\"></div><div class=\"trs-top\"><span class=\"av\"></span><span class=\"trs-n\"></span><span class=\"trs-p\"></span><button type=\"button\" class=\"trs-x\" data-trs=\"close\" aria-label=\"Story schließen\">×</button></div>"+
       "<div class=\"trs-pz\"><svg viewBox=\"0 0 20 20\" width=\"26\" height=\"26\" fill=\"#fff\" aria-hidden=\"true\"><rect x=\"5\" y=\"4\" width=\"3.2\" height=\"12\" rx=\"1\"/><rect x=\"11.8\" y=\"4\" width=\"3.2\" height=\"12\" rx=\"1\"/></svg></div>";
     var down = null;
@@ -27321,7 +27400,7 @@ function k2LayKbs(){
   var h = K2LK.map(function(k){ var inp = $(k[0]); if(!inp) return ""; var lab = inp.closest("label"); if(lab && lab.hidden) return "";
     var on = inp.checked || inp.indeterminate, sub = k[1]==="tr" ? true : k[1]==="wish" ? on && !isRO() : k[1]==="poi" ? on : false;
     var exp = k[1]==="tr" ? !$("lTrGrp").hidden : k[1] ? !!lcatOpen[k[1]] : false, n = k[1]==="tr" && $("lTrN") ? $("lTrN").textContent.trim() : "";
-    return "<div class=\"lyk\"><button type=\"button\" class=\"lyk-b\" data-act=\"k2lk\" data-in=\""+k[0]+"\" aria-pressed=\""+on+"\"><span class=\"lyk-c\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+k[3]+"</svg></span><span class=\"lyk-t\">"+k[2]+"</span>"+(n ? "<small>"+esc(n)+"</small>" : "")+"</button>"+
+    return "<div class=\"lyk"+(sub && exp ? " sub" : "")+"\"><button type=\"button\" class=\"lyk-b\" data-act=\"k2lk\" data-in=\""+k[0]+"\" aria-pressed=\""+on+"\"><span class=\"lyk-c\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+k[3]+"</svg></span><span class=\"lyk-t\">"+k[2]+"</span>"+(n ? "<small>"+esc(n)+"</small>" : "")+"</button>"+
       (sub ? "<button type=\"button\" class=\"lyk-s"+(exp ? " open" : "")+"\" data-act=\"k2lsub\" data-k=\""+k[1]+"\" aria-expanded=\""+exp+"\" aria-label=\""+(k[1]==="tr" ? "Verkehrsmittel auswählen" : "Kategorien filtern")+"\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\"/></svg></button>" : "")+"</div>"; }).join("");
   if(el.innerHTML!==h) el.innerHTML = h;
 }

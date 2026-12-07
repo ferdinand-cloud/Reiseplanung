@@ -55,8 +55,9 @@ function hlThumbs(root){ if(!root) return; var imgs = root.querySelectorAll("img
 /* ---------- Erstellen / Bearbeiten: Bereich von unten, Schritt 1 Fotos wählen, Schritt 2 Titel · Titelbild · Sichtbarkeit ---------- */
 function hlEl(){ var el = $("hlPop"); if(!el){ el = document.createElement("div"); el.id = "hlPop"; el.className = "acctpop trippop hlpop"; el.hidden = true; document.body.appendChild(el); } return el; }
 function hlNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); HLED = {step:1, id:"", sel:[], trip:"", cat:"", top:false, n:"", cov:"", vis:hlCreator() ? "all" : "fr"}; hlRender(); }
-function hlEdit(id){ var h = hlGet(id); if(!h) return; closeMenus(); HLED = {step:2, id:id, sel:h.it.filter(hlOk).map(hlKey), trip:"", cat:"", top:false, n:h.n, cov:h.cov, vis:h.vis}; hlRender(); }
-function hlClose(){ var el = $("hlPop"); HLED = null; if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function hlEdit(id, from){ var h = hlGet(id); if(!h) return; closeMenus(); HLED = {from:from||null, step:2, id:id, sel:h.it.filter(hlOk).map(hlKey), trip:"", cat:"", top:false, n:h.n, cov:h.cov, vis:h.vis}; hlRender(); }
+// Schließen/Fertig führt dorthin zurück, wo man herkam (Ferdinand 07.12.): aus der Story geöffnet → wieder in die Story, an dasselbe Foto
+function hlClose(noRet){ var el = $("hlPop"), fr = HLED && HLED.from; HLED = null; if(fr && !noRet && fr.st && hlGet(fr.st)) setTimeout(function(){ hlStOwn(fr.st, fr.i); }, 0); if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 // alle eigenen Fotos (neueste Reise zuerst), gefiltert nach Reise, Kategorie, Top-Bewertung
 function hlAll(){ var me = acct.user && acct.user.uid, out = [];
   hlMine().sort(function(a, b){ return hlTripTime(S.trips[b]) - hlTripTime(S.trips[a]); }).forEach(function(tid){ var t = S.trips[tid], hlN = {};
@@ -119,12 +120,12 @@ function hlSave(){ var U = HLED; if(!U || !acct.user) return;
   var i = HL.map(function(x){ return x.id; }).indexOf(h.id); if(i > -1) HL[i] = h; else HL.push(h);
   lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL));
   if(fbDb) hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(e){ toast("Highlight nicht gespeichert: "+(e && e.message), false); });
-  hlPub(h); hlClose(); hlRefresh(); toast(old ? "Highlight gespeichert" : "Highlight „"+h.n+"“ erstellt", false); }
+  hlPub(h); hlRefresh(); hlClose(); toast(old ? "Highlight gespeichert" : "Highlight „"+h.n+"“ erstellt", false); }
 function hlDel(id){ var h = hlGet(id); if(!h) return;
   askConfirm("Highlight „"+h.n+"“ löschen?", "Die Fotos bleiben in deinen Reisen.", "Löschen", function(){
     HL = HL.filter(function(x){ return x.id!==id; }); if(acct.user) lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL));
     if(fbDb && acct.user){ hlCol().doc(id).delete().catch(function(){}); hlPubCol(acct.user.uid).doc(id+"_f").delete().catch(function(){}); hlPubCol(acct.user.uid).doc(id+"_a").delete().catch(function(){}); }
-    hlClose(); hlStClose(); hlRefresh(); toast("Highlight gelöscht", false); }); }
+    hlClose(true); hlStClose(); hlRefresh(); toast("Highlight gelöscht", false); }); }
 // Veröffentlichen: Vorschaubilder je Stufe; was im Original nicht so sichtbar ist, kommt gar nicht erst auf den Server
 function hlPub(h){ if(!fbDb || !acct.user) return; var me = acct.user.uid, C = hlPubCol(me);
   var put = function(lv, L){ var id = h.id+"_"+lv; if(!L.length) return C.doc(id).delete().catch(function(){});
@@ -152,24 +153,45 @@ function pfoHlRow(P){ var u = P && P.uid; if(!u) return ""; hlFLoad(u); var F = 
   return "<div class=\"pfo-hls\">"+an+L.map(function(x){ return x.h; }).join("")+"</div>"; }
 /* ---------- Story im Vollbild: Fotos laufen nacheinander durch (5 s), Tipp links = zurück, rechts = weiter ---------- */
 var HLDUR = 5000;
+/* Kein Zwei-Finger-Zoom in Stories/Highlights (Ferdinand 07.12.: Zoomen ließ Safari die ganze Seite zoomen → verzogen, Absturz).
+   Wie bei Instagram-Stories: Zwei Finger halten die Story nur an. Safari-Seitenzoom (gesture*) und Mehrfinger-Bewegungen werden abgefangen. */
+function noPinch(el){ if(!el || el.__np) return; el.__np = 1;
+  ["gesturestart","gesturechange","gestureend"].forEach(function(n){ el.addEventListener(n, function(e){ e.preventDefault(); }, {passive:false}); });
+  ["touchstart","touchmove"].forEach(function(n){ el.addEventListener(n, function(e){ if(e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false}); });
+  el.addEventListener("dblclick", function(e){ e.preventDefault(); }); }
 function hlStOpen(o){ // o = {n, slides:[{ph|u, n, sub}], own:id|""}
   if(!o || !o.slides.length) return; hlStClose(true);
-  var el = $("hlSt"); if(!el){ el = document.createElement("div"); el.id = "hlSt"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el);
+  var el = $("hlSt"); if(!el){ el = document.createElement("div"); el.id = "hlSt"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); noPinch(el);
     el.addEventListener("click", function(e){ var b = e.target.closest("[data-hls]"); if(b){ e.stopPropagation(); var a = b.getAttribute("data-hls");
-        if(a==="close") hlStClose(); else if(a==="edit"){ var id = HLST && HLST.own; hlStClose(); hlEdit(id); } else if(a==="del"){ var d = HLST && HLST.own; hlStClose(true); hlDel(d); } return; }
+        if(a==="close") hlStClose(); else if(a==="edit"){ var id = HLST && HLST.own, si = HLST ? HLST.i : 0; hlStClose(true); hlEdit(id, {st:id, i:si}); } else if(a==="del"){ var d = HLST && HLST.own; hlStClose(true); hlDel(d); } return; }
       if(!HLST) return; var r = el.getBoundingClientRect(); hlStGo(HLST.i + (e.clientX - r.left < r.width/3 ? -1 : 1)); });
+    el.addEventListener("contextmenu", function(e){ e.preventDefault(); }); el.addEventListener("dragstart", function(e){ e.preventDefault(); });
     el.addEventListener("pointerdown", function(){ hlStPause(true); }); el.addEventListener("pointerup", function(){ hlStPause(false); }); el.addEventListener("pointercancel", function(){ hlStPause(false); }); }
   el.setAttribute("aria-label", "Highlight "+o.n);
   el.innerHTML = "<div class=\"hls-img\"></div><div class=\"hls-bars\">"+o.slides.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"hls-top\"><span class=\"hls-n\">"+esc(o.n)+"</span>"+(o.own ? "<button type=\"button\" class=\"hls-b\" data-hls=\"edit\" aria-label=\"Highlight bearbeiten\">"+ic("edit")+"</button><button type=\"button\" class=\"hls-b\" data-hls=\"del\" aria-label=\"Highlight löschen\">"+ic("del")+"</button>" : "")+
     "<button type=\"button\" class=\"hls-b\" data-hls=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div><div class=\"hls-cap\"></div>";
   HLST = {o:o, own:o.own||"", i:0, t0:0, el:0, pause:false, raf:0};
-  el.hidden = false; void el.offsetWidth; el.classList.add("on"); hlStGo(0); }
+  el.hidden = false; void el.offsetWidth; el.classList.add("on"); hlStGo(Math.min(o.slides.length-1, Math.max(0, +o.i||0))); }
 function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n = S1.o.slides.length;
   if(i < 0) i = 0; if(i >= n){ hlStClose(); return; } S1.i = i; S1.el = 0; S1.t0 = performance.now();
   var x = S1.o.slides[i], box = el.querySelector(".hls-img"), seq = (S1.seq = (S1.seq||0) + 1);
-  box.innerHTML = ""; var show = function(u){ if(!HLST || HLST.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc(x.n||"Foto")+"\">"; };
-  if(x.u) show(x.u); else if(x.st) stImg(acct.user.uid, x.st).then(show); else phGet(x.ph).then(show);
+  box.innerHTML = "";
+  // Ferdinand 07.12.: schwarzer Bildschirm, wenn das Foto nicht kam. Jetzt: Ersatz-Vorschaubild, sonst sichtbarer Hinweis mit Grund (und Fehlerbericht);
+  // sehr große Fotos werden fürs Vollbild verkleinert (Speichergrenze iOS).
+  var stale = function(){ return !HLST || HLST.seq!==seq; }, done = false;
+  var fail = function(why){ if(stale() || done) return; var th = x.st ? (stOwnGet(x.st)||{}).th || CVTH[x.st] : x.ph ? CVTH[x.ph] : "";
+    if(th && !fail.th){ fail.th = 1; put(th, true); return; } done = true;
+    box.innerHTML = "<p class=\"hls-miss\">"+ic("camera")+"<b>Foto konnte nicht geladen werden</b>"+(why ? "<small>"+esc(why)+"</small>" : "")+"</p>";
+    try { errNote("Highlight-Foto fehlt: "+(why||"?"), (x.st ? "st:"+x.st : "ph:"+(x.ph||"")+" "+(PHERR[x.ph]||"")), "hl"); } catch(e){} };
+  var put = function(u, isTh){ if(stale() || done) return; var im = new Image();
+    im.onload = function(){ if(stale() || done) return; var w = im.naturalWidth, h = im.naturalHeight; if(!w || !h){ fail("Bild leer"); return; } done = true; var src = u;
+      if(Math.max(w, h) > 2400){ try { var k = 2048/Math.max(w, h), c = document.createElement("canvas"); c.width = Math.round(w*k); c.height = Math.round(h*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); src = c.toDataURL("image/jpeg", .86); c.width = c.height = 0; } catch(e){} }
+      box.innerHTML = "<img src=\""+src+"\" alt=\""+esc(x.n||"Foto")+"\""+(isTh ? " class=\"th\"" : "")+">"; };
+    im.onerror = function(){ fail("Bild lässt sich nicht anzeigen"); }; im.src = u; };
+  var show = function(u){ if(stale()) return; if(!u){ fail(x.ph && PHERR[x.ph] || "Foto nicht gefunden"); return; } put(u); };
+  setTimeout(function(){ if(!done && !stale() && !box.querySelector("img")) fail("Zeitüberschreitung beim Laden"); }, 9000);
+  if(x.u) show(x.u); else if(x.st) stImg(acct.user.uid, x.st).then(show, function(){ fail("Story-Foto nicht erreichbar"); }); else phGet(x.ph).then(show, function(){ fail("Foto nicht erreichbar"); });
   var nx = S1.o.slides[i+1]; if(nx && nx.ph && !PHC[nx.ph]) phGet(nx.ph);
   el.querySelector(".hls-cap").innerHTML = (x.n ? "<b>"+esc(x.n)+"</b>" : "")+(x.sub ? "<small>"+esc(x.sub)+"</small>" : "");
   el.querySelectorAll(".hls-bars b").forEach(function(b, k){ b.style.width = k < i ? "100%" : "0%"; });
@@ -180,8 +202,8 @@ function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n 
 function hlStPause(on){ if(HLST) HLST.pause = !!on; }
 function hlStClose(now){ var el = $("hlSt"); if(HLST) cancelAnimationFrame(HLST.raf); HLST = null; if(!el || el.hidden) return; el.classList.remove("on");
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!HLST){ el.hidden = true; el.innerHTML = ""; } }, 300); }
-function hlStOwn(id){ var h = hlGet(id); if(!h) return; var it = h.it.filter(hlOk); if(!it.length){ toast("Keine Fotos mehr in diesem Highlight", false); hlEdit(id); return; }
-  hlStOpen({n:h.n, own:id, slides:it.map(function(x){ var p = hlPlace(x); return x.t==="st" ? {st:x.p, n:p.n||"", sub:(stOwnGet(x.p)||{}).tr||"Story"} : {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
+function hlStOwn(id, i0){ var h = hlGet(id); if(!h) return; var it = h.it.filter(hlOk); if(!it.length){ toast("Keine Fotos mehr in diesem Highlight", false); hlEdit(id); return; }
+  hlStOpen({n:h.n, own:id, i:i0||0, slides:it.map(function(x){ var p = hlPlace(x); return x.t==="st" ? {st:x.p, n:p.n||"", sub:(stOwnGet(x.p)||{}).tr||"Story"} : {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
 function hlStForeign(u, id){ var x = ((HLF[hlFKey(u)]||{}).list||[]).filter(function(h){ return h.id===id; })[0]; if(!x) return;
   hlStOpen({n:x.n, slides:x.ph.map(function(p){ return {u:p.u, n:p.n, sub:p.tr}; })}); }
 function hlAct(a, t){
