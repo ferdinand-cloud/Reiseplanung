@@ -7824,6 +7824,8 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await rp(`/1,2 Tsd\\.\\s*Abonnenten/.test(document.querySelector("#profView .pf-side").textContent)`), "Creator-Profil zeigt Abonnenten-Zahl nicht: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   ok(await rp(`var a = document.querySelector("#profView .pf-stats").getBoundingClientRect(), p = document.querySelector("#profView .pf").getBoundingClientRect(), n = document.querySelector("#profView .pf-subn").getBoundingClientRect(); a.right <= p.right + 1 && n.top >= a.bottom - 1 && [].every.call(document.querySelectorAll("#profView .pf-stats button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Profil-Zahlen ragen über den Rand oder überlappen");
   await shot("profil-creator");
+  await rp(`SUBN.u_me = {n:1, at:Date.now()}; FR.friends = FR.friends.slice(0, 1); renderProfile(); true`); await page.waitForTimeout(150);
+  ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/1\\s*Freunde/.test(t) && /1\\s*Abonnent(?!en)/.test(t)`), "Einzahl Freund/Abonnent fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
   await rp(`closeProfile(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRIN = {}; FROUT = {}; true`);
 });
 await test("Abos: Abonnenten-Zahl nur bei Creator, je Konto genau einmal, Freunde zählen mit, Entabo zählt runter", async () => {

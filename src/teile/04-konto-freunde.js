@@ -804,7 +804,7 @@ function folAccept(uid1){
   var nm = frName(uid1), me = acct.user.uid, b = fbDb.batch();
   if(FRIN[uid1]==="req") b.update(folRef(uid1, me), {st:"ok"});
   if(FROUT[uid1]) b.update(folRef(me, uid1), {st:"ok", at:Date.now()}); else b.set(folRef(me, uid1), {from:me, to:uid1, at:Date.now(), st:"ok"});
-  b.commit().then(function(){ if(ABO.off.indexOf(uid1) > -1){ ABO.off = ABO.off.filter(function(u){ return u!==uid1; }); aboSave(); } toast("Ihr seid jetzt Freunde: "+atn(nm), false); frAfter(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
+  b.commit().then(function(){ if(ABO.off.indexOf(uid1) > -1){ ABO.off = ABO.off.filter(function(u){ return u!==uid1; }); aboSave(); } toast(nm ? "Du und "+atn(nm)+" seid jetzt Freunde" : "Ihr seid jetzt Freunde", false); frAfter(); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
 }
 function folDecline(uid1){
   var nm = frName(uid1);
