@@ -458,6 +458,10 @@ await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", asyn
   ok(hd.y < 40, "Chatkopf nicht oben: "+hd.y);
   await rp(`closeChPage(); true`); await page.waitForTimeout(200);
   ok(await topVis(), "Leiste kommt nach Schließen nicht zurück");
+  // auch in der Übersicht nur der Benutzername, ohne „@“ (Ferdinand 07.12.2026)
+  await rp(`openChPage(); true`); await page.waitForTimeout(300);
+  const lsN = await page.evaluate(() => [].map.call(document.querySelectorAll("#chView .ch-list .ls-row b"), b => b.textContent));
+  ok(lsN.length && !lsN.some(t => t.indexOf("@") > -1), "Übersicht zeigt Namen mit @: "+lsN.join(", "));
 });
 
 await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position und Chat bleiben erhalten", async () => {
@@ -756,7 +760,10 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   const cdp = await page.context().newCDPSession(page);
   const box = (id) => page.evaluate(id => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'); if(!e) return null; const b = e.getBoundingClientRect(); return {x:(b.left + b.right) / 2, y:(b.top + b.bottom) / 2}; }, id);
   const hold = async (id, ms = 650) => { await page.evaluate(id => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"]'), bx = document.getElementById("chMsgs"), r = e.getBoundingClientRect(); if(r.top < 300 || r.bottom > bx.getBoundingClientRect().bottom - 20) bx.scrollTop += r.top - 420; }, id);
-    let st = -1; for(let k = 0; k < 20; k++){ await page.waitForTimeout(60); const v = JSON.stringify(await box(id)); if(v===st) break; st = v; }
+    // warten, bis die Nachricht still steht und an ihrer Mitte wirklich sie liegt (nach Fokuswechsel ordnet sich der Chat unter Last verzögert neu)
+    let st = -1; for(let k = 0; k < 40; k++){ await page.waitForTimeout(60); const bb = await box(id), v = JSON.stringify(bb);
+      const hit = await page.evaluate(([x, y, id]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest('#chMsgs .ch-msg[data-mid="'+id+'"]')); }, [bb.x, bb.y, id]);
+      if(v===st && hit) break; st = v; }
     const b = await box(id); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:b.x, y:b.y}]}); await page.waitForTimeout(ms); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
     if(!(await rp(`!!$("chAct")`))) throw new Error("Gedrückt halten auf "+id+" öffnet kein Menü"); };
   const tp = async (sel) => { try { await page.tap(sel, {timeout:3000}); } catch(e){ throw new Error("Antippen fehlgeschlagen: "+sel+" – "+e.message.split("\n")[0]); } };
@@ -801,13 +808,25 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   await hold("m25"); await cha("reply"); await page.waitForTimeout(250);
   ok(await rp(`chRe && chRe.id==="m25" && !$("chReBox").hidden`), "Antworten aus dem Menü markiert nicht");
   await page.click("#chReBox [data-act=chrex]"); await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(500);
-  // Tastatur offen (Eingabe fokussiert): Gedrückthalten schließt sie erst, Leiste, Nachricht und Menü liegen ganz im Bild
-  await rp(`$("chIn").focus(); true`); await page.waitForTimeout(200);
-  await hold("m28", 650); await page.waitForTimeout(200);
+  // Tastatur offen (Ferdinand 07.12.2026, wie WhatsApp): Menü und Reaktionen kommen SOFORT, die Nachricht bleibt an ihrer Stelle,
+  // dann darf die Tastatur zugehen; nach dem Schließen ist sie wieder offen
+  await rp(`$("chIn").focus(); true`); await page.waitForFunction(() => window.__rp(`!CHKB.on || CHKB.got`), null, {timeout:5000}).catch(() => {}); await page.waitForTimeout(450);   // Testbrowser ohne Tastatur: Chat nimmt erst nach der Ersatzzeit die volle Höhe
+  const m28 = await page.evaluate(() => Math.round(document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').getBoundingClientRect().top));
+  await hold("m28", 1000); await page.waitForTimeout(60);
+  const K0 = await page.evaluate(() => !!document.querySelector("#chAct .cha-rx") && !!document.querySelector("#chAct .cha-menu") && Math.round(document.querySelector("#chAct .cha-msg").getBoundingClientRect().top));
+  ok(K0, "Mit offener Tastatur kommt das Menü nicht sofort");
+  await page.waitForTimeout(300);
   const K = await page.evaluate(() => { const a = document.getElementById("chAct"), r = (s) => a.querySelector(s).getBoundingClientRect();
     return {foc:document.activeElement && document.activeElement.id, rxT:r(".cha-rx").top, rxB:r(".cha-rx").bottom, mT:r(".cha-msg").top, mnB:r(".cha-menu").bottom, H:innerHeight}; });
-  ok(K.foc!=="chIn" && K.rxT >= 0 && K.rxB <= K.mT + 12 && K.mnB <= K.H, "Mit offener Tastatur fehlt Leiste/Nachricht/Menü im Bild: "+JSON.stringify(K));
+  ok(K.foc!=="chIn" && K.rxT >= 0 && K.rxB <= K.mT + 12 && K.mnB <= K.H && Math.abs(K.mT - K0) <= 1, "Mit offener Tastatur: Nachricht springt oder Leiste/Menü fehlt: "+JSON.stringify(K)+" vorher "+m28+" / "+K0);
   await page.touchscreen.tap(380, 150); await page.waitForTimeout(300);
+  ok(await rp(`document.activeElement===$("chIn")`), "Tastatur geht nach dem Schließen nicht wieder auf");
+  await page.waitForFunction(() => window.__rp(`!CHKB.on || CHKB.got`), null, {timeout:5000}).catch(() => {}); await page.waitForTimeout(450);   // Testbrowser ohne Tastatur: Chat nimmt erst nach der Ersatzzeit die volle Höhe
+  // Reaktion bei offener Tastatur: danach wieder offen
+  await hold("m28", 1000);
+  await page.locator("#chAct [data-cha=rx]").first().tap(); await page.waitForTimeout(300);
+  ok(await rp(`document.activeElement===$("chIn") && !document.getElementById("chAct")`), "Nach der Reaktion ist die Tastatur nicht wieder offen");
+  await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(300);
   // Fixieren: Leiste oben, Antippen springt hin; erneut = lösen
   await hold("m25"); await cha("pin"); await page.waitForTimeout(250);
   ok(await rp(`var u = __upd[__upd.length-1]; u[0]==="u1_u_me" && u[1].pin && u[1].pin.id==="m25" && !$("chPinBox").hidden && $("chPinBox").textContent.includes("Nachricht 25")`), "Fixieren zeigt keine Leiste");
@@ -7094,7 +7113,7 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   await rp(`hlClose(); PROF.creator = false; closeProfile && closeProfile(); true`);
 });
 
-await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit Ort/Antwort/Herz, erstellen aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {
+await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im Vollbild ohne Rand mit Ort/Text/Antwort/Herz, erstellen als Vollbildseite (Text, Zurückwischen) aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {
   await seed();
   await rp(`(function(){ window.__sets = []; window.__sent = [];
     var PX = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
@@ -7104,7 +7123,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); if(d && d.from && d.at) __sent.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; PROF = {name:"tester"};
     var now = Date.now();
-    ST.by = {u1:[{id:"s1", by:"u1", lv:"f", to:[], at:now-3600000, exp:now+3600000*40, th:PX, pl:{n:"Joe's Pizza", c:"essen", la:40.7305, lo:-74.0021}, tr:"New York", name:"Anna"}],
+    ST.by = {u1:[{id:"s1", by:"u1", lv:"f", to:[], at:now-3600000, exp:now+3600000*40, th:PX, pl:{n:"Joe's Pizza", c:"essen", la:40.7305, lo:-74.0021}, tr:"New York", name:"Anna", tx:"Bester Slice der Stadt"}],
       u2:[{id:"s2", by:"u2", lv:"f", to:[], at:now-7200000, exp:now+3600000*20, th:PX, pl:null, tr:"", name:"Bert"}, {id:"s3", by:"u2", lv:"f", to:[], at:now-9000000, exp:now-1000, th:PX, pl:null, tr:"", name:"Bert"}]};
     ST.at = now; ST.own = []; STSEEN = {s2:now}; openDcPage(); })(); true`);
   await page.waitForTimeout(250);
@@ -7115,7 +7134,8 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit
   await shot("stories-leiste");
   // Ansehen: Antippen öffnet Vollbild mit Balken, Ort, Antwortfeld (Freund)
   await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
-  ok(await rp(`!$("stV").hidden && $("stV").querySelectorAll(".stv-bars i").length===1 && $("stV").querySelector(".stv-pl").textContent.indexOf("Joe's Pizza")===0 && !!$("stRe")`), "Story-Ansicht falsch");
+  ok(await rp(`!$("stV").hidden && $("stV").querySelectorAll(".stv-bars i").length===1 && $("stV").querySelector(".stv-pl").textContent.indexOf("Joe's Pizza")===0 && !!$("stRe") && $("stV").querySelector(".stv-tx").textContent==="Bester Slice der Stadt"`), "Story-Ansicht falsch");
+  ok(await rp(`var r = $("stV").querySelector(".stv-img").getBoundingClientRect(), i = $("stV").querySelector(".stv-img img"); r.top===0 && Math.abs(r.bottom - innerHeight) < 1 && r.width===innerWidth && (!i || getComputedStyle(i).objectFit==="cover")`), "Story füllt den Bildschirm nicht (schwarzer Rand)");
   ok(await rp(`!!STSEEN.s1 && __sets.some(function(x){ return /s1\\/v$/.test(x[0]) === false && x[1] && x[1].name==="tester"; })`), "Gesehen nicht vermerkt");
   await shot("stories-ansehen");
   await page.tap("#stV [data-sv=like]"); await page.waitForTimeout(80);
@@ -7126,16 +7146,26 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit
   await rp(`stClose(true); true`);
   ok(await rp(`$("stV").hidden && document.querySelector("#stRowBox [data-u=u1]").closest(".st-c").classList.contains("seen")`), "Nach Ansehen nicht als gesehen markiert");
   // Erstellen: Bereich von unten, Reiter, Foto aus der Mediathek, Teilen
-  await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(250);
-  ok(await rp(`!$("stPop").hidden && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: Bereich falsch");
+  await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(650);
+  ok(await rp(`var r = $("stPop").getBoundingClientRect(); !$("stPop").hidden && r.left===0 && r.top===0 && r.width===innerWidth && r.height===innerHeight && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: keine Vollbildseite");
+  // Zurückwischen (Regel Vollbildseiten): Seite folgt dem Finger, darunter das Entdecken
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (x0, x1) => { const y = 430; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1 - x0) * i / 10, y:y + i}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(650); };
+  await swipe(60, 330);
+  ok(await rp(`!STED && $("stPop").hidden && dcPage && !document.querySelector(".swb-gh")`), "Zurückwischen schließt „Neue Story“ nicht");
+  await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(650);
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAYAAAC56t6BAAAAEklEQVR42mP8z8DwnwEJMBJlAAAhOgP9Rfd6WQAAAABJRU5ErkJggg==", "base64");
   await page.setInputFiles("#stFile", {name:"a.png", mimeType:"image/png", buffer:png});
   await page.waitForFunction(() => window.__rp(`!!(STED && STED.img && !STED.busy)`), null, {timeout:4000});
   ok(await rp(`!$("stPop").querySelector("[data-act=stpost]").disabled && STED.lv==="f" && $("stPop").textContent.indexOf("48 h") > -1`), "Vorschau/Standard Freunde/48 h fehlt");
   await rp(`STED.pl = {n:"Brooklyn Bridge", c:"sight", la:40.7061, lo:-73.9969, tr:"Testreise"}; stRender(); true`);
+  await page.fill("#stTx", "Abendlicht"); await page.waitForTimeout(60);
+  ok(await rp(`STED.tx==="Abendlicht" && $("stPop").querySelector(".st-prev .st-ptx").textContent==="Abendlicht"`), "Text erscheint nicht auf der Vorschau");
   await shot("stories-erstellen");
-  await page.tap("#stPop [data-act=stpost]"); await page.waitForTimeout(250);
-  ok(await rp(`$("stPop").hidden && ST.own.length===1 && ST.own[0].lv==="f" && ST.own[0].pl.n==="Brooklyn Bridge" && Math.abs(ST.own[0].exp - ST.own[0].at - 48*3600000) < 1000`), "Story nicht gespeichert");
+  await page.tap("#stPop [data-act=stpost]"); await page.waitForTimeout(700);
+  ok(await rp(`$("stPop").hidden && ST.own.length===1 && ST.own[0].lv==="f" && ST.own[0].tx==="Abendlicht" && ST.own[0].pl.n==="Brooklyn Bridge" && Math.abs(ST.own[0].exp - ST.own[0].at - 48*3600000) < 1000`), "Story nicht gespeichert");
   ok(await rp(`__sets.some(function(x){ return x[1] && Array.isArray(x[1].l) && x[1].l.length===1; }) && __sets.some(function(x){ return x[1] && typeof x[1].d==="string"; })`), "Verzeichnis/Bild nicht geschrieben");
   ok(await rp(`document.querySelector("#stRowBox .st-me").classList.contains("has")`), "Eigener Kreis ohne Ring");
   // Eigene Story: Gesehen, Zu Highlight, Löschen
@@ -9650,19 +9680,31 @@ await test("Stift im Ansichtsmodus: Ortskarte, Details und Tageskopf starten das
   await shot("stift-foto");
   ok(await page.locator("#pvWrap .pv-head .edpen").count()===1 && await page.locator("#pvWrap [data-act=phmore]").count()===0, "Stift in der Foto-Ansicht fehlt");
   await page.locator("#pvWrap .pv-head .edpen").click(); await page.waitForTimeout(500);
-  ok(await page.locator("#pvWrap").isVisible() && await page.locator("#pvWrap [data-act=phmore]").count()>0 && await page.locator("#pvWrap .edpen").count()===0, "Stift in der Foto-Ansicht schaltet nicht um");
+  ok(await page.locator("#pvWrap").isVisible() && await page.locator("#pvWrap [data-act=phmore]").count()>0 && await page.locator("#pvWrap .pv-head .edeye").count()===1, "Stift in der Foto-Ansicht schaltet nicht um (oder kein Auge)");
+  await page.locator("#pvWrap .pv-head .edeye").click(); await page.waitForTimeout(500);
+  ok(await rp(`tripMode()`)==="view" && await page.locator("#pvWrap .pv-head .edpen:not(.edeye)").count()===1, "Auge in der Foto-Ansicht schaltet nicht zurück");
   await rp(`pvHide && pvHide(); jp.view = null; closeJPop(); setTripMode("view"); renderAll(); true`); await page.waitForTimeout(300);
   // Liste „Besucht“: Stift neben dem Filter
   await rp(`$("toast").hidden = true; openLsPage(); true`); await page.waitForTimeout(350);
   await shot("stift-liste");
   ok(await page.locator("#lsView .ls-pen").count()===1, "Stift in der Listenansicht fehlt");
   await page.locator("#lsView .ls-pen").click(); await page.waitForTimeout(300);
-  ok(await rp(`tripMode()`)==="edit" && await page.locator("#lsView .ls-pen").count()===0, "Stift in der Listenansicht schaltet nicht um");
+  ok(await rp(`tripMode()`)==="edit" && await page.locator("#lsView .ls-pen.edeye").count()===1, "Stift in der Listenansicht schaltet nicht um (oder kein Auge)");
+  await shot("auge-liste");
+  await page.locator("#lsView .ls-pen.edeye").click(); await page.waitForTimeout(300);
+  ok(await rp(`tripMode()`)==="view" && await page.locator("#lsView .ls-pen:not(.edeye)").count()===1, "Auge in der Listenansicht schaltet nicht zurück");
   await rp(`closeLsPage ? closeLsPage() : 0; setTripMode("view"); renderAll(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(450);
   await page.locator("#jPop .jp-wrap > .edpen").click(); await page.waitForTimeout(400);
   await shot("stift-details-bearbeiten");
-  const e = await page.evaluate(() => ({open:!document.querySelector("#jPop").hidden, add:document.querySelectorAll("#jPop .jp-add").length, pen:[...document.querySelectorAll(".edpen")].filter(x => x.getClientRects().length).length, ro:document.body.classList.contains("ro"), nt:!!document.querySelector("#nText:not([readonly])")}));
-  ok(e.open && e.add===1 && e.pen===0 && !e.ro && e.nt && await rp(`tripMode()`)==="edit", "Stift schaltet nicht an Ort und Stelle auf Bearbeiten "+JSON.stringify(e));
+  await rp(`$("toast").hidden = true; true`);
+  const e = await page.evaluate(() => ({open:!document.querySelector("#jPop").hidden, add:document.querySelectorAll("#jPop .jp-add").length, pen:[...document.querySelectorAll(".edpen:not(.edeye)")].filter(x => x.getClientRects().length).length, eye:[...document.querySelectorAll("#jPop .jp-wrap > .edeye")].filter(x => x.getClientRects().length).length, ro:document.body.classList.contains("ro"), nt:!!document.querySelector("#nText:not([readonly])")}));
+  ok(e.open && e.add===1 && e.pen===0 && e.eye===1 && !e.ro && e.nt && await rp(`tripMode()`)==="edit", "Stift schaltet nicht an Ort und Stelle auf Bearbeiten "+JSON.stringify(e));
+  // Auge an derselben Stelle: zurück zur Ansicht, Stift wieder da
+  await page.locator("#jPop .jp-wrap > .edeye").click(); await page.waitForTimeout(400);
+  ok(await rp(`tripMode()`)==="view" && await page.locator("#jPop .jp-wrap > .edpen:not(.edeye)").count()===1 && await page.locator("#jPop .jp-add").count()===0, "Auge schaltet nicht zurück in die Ansicht");
+  // Bearbeiten über das Reise-Menü (nicht über den Stift): kein Auge
+  await rp(`setTripMode("edit"); renderAll(); renderJPop(); true`); await page.waitForTimeout(300);
+  ok(await page.locator(".edpen").filter({visible:true}).count()===0, "Auge erscheint, obwohl nicht über den Stift bearbeitet");
   // Beobachter: kein Stift
   await rp(`closeJPop(); META.t_test = {owner:"u_o", members:["u_o"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; renderAll(); select("p4"); true`); await page.waitForTimeout(300);
   ok(await page.locator(".edpen:visible").count()===0 && await page.locator("#card[hidden]").count()===0, "Beobachter sieht den Stift");
