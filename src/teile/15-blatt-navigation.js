@@ -927,14 +927,14 @@ function tmHTML(){
   var sub = zs===BRW ? "Keine Reise" : !t ? "" : t.ziel ? "Ziel" : ob ? esc(obsSub(cur)) : tstatHTML(t)+esc(t.opt ? "" : " · "+rangeLabel(t.start, t.end));
   var fld = "<button type=\"button\" class=\"tm-cur tm-fld"+(ob ? " tm-obs" : "")+"\" data-act=\"tmpick\" aria-current=\"true\" aria-expanded=\""+tmPick+"\" aria-label=\"Reise wählen: "+esc(nm)+"\">"+
     (ob ? "<span class=\"tm-oi\">"+ic("eye")+"</span>" : zs===BRW ? "<span class=\"tm-oi\">"+ic("roam")+"</span>" : "")+"<span class=\"tm-cn\"><b>"+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span><span class=\"tm-chev"+(tmPick ? " up" : "")+"\">"+CHEV+"</span></button>";
-  var h = "<div class=\"tm-top\">"+fld+finRow()+"</div>";
+  var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\">"+fld+finRow()+"</div><div class=\"tm-body\">";
   if(!tmPick){
     if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
     var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
       "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>";
     if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
     if(zs!==BRW) h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
-    return h;
+    return h+"</div>";
   }
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
@@ -947,7 +947,7 @@ function tmHTML(){
     return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
   var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
   h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
-  return h;
+  return h+"</div>";
 }
 function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); placeFloating(); } }
 // Suche im Reise-Menü: filtert die Liste des gewählten Reiters, ohne das Menü neu zu bauen (Tastatur bleibt offen)
@@ -955,6 +955,13 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
   tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
   m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
   var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
+// Bereich von unten (Entwurf C1): am Griff/Kopf nach unten ziehen schließt
+(function(){ var y0 = null, m = null;
+  document.addEventListener("pointerdown", function(e){ var g = e.target.closest && e.target.closest("#tripMenu .tm-grip"); if(!g || !k2()) return; m = $("tripMenu"); y0 = e.clientY; m.style.transition = "none"; }, true);
+  document.addEventListener("pointermove", function(e){ if(y0===null) return; var dy = Math.max(0, e.clientY - y0); m.style.transform = "translateY("+dy+"px)"; }, true);
+  function end(e){ if(y0===null) return; var dy = e.clientY - y0; y0 = null; m.style.transition = ""; m.style.transform = ""; if(dy > 70) closeMenus(); }
+  document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
+})();
 var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 6l4 4 4-4\"/></svg>";
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);

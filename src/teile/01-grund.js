@@ -308,3 +308,13 @@ var FX = (function(){
   return api;
 })();
 
+/* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
+   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s → UPV px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
+var UPV = 700, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+document.addEventListener("animationstart", function(e){
+  var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
+  // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
+  (function set(n){ var h = el.getBoundingClientRect().height;
+    if(!(h > 0)){ if(n < 30) requestAnimationFrame(function(){ set(n + 1); }); return; }
+    el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, f*h/UPV)).toFixed(3)+"s", "important"); })(0);
+}, true);
