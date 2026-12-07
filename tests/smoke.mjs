@@ -7852,6 +7852,12 @@ await test("Design Papier: cremeweiße Flächen, Terrakotta-Akzent, Newsreader-T
   await rp(`document.documentElement.setAttribute("data-theme", "dark")`);
   ok((await v("--sheet")).toUpperCase()==="#262624" && (await v("--accent")).toUpperCase()==="#D97757" && (await v("--chip")).toUpperCase()==="#30302E", "dunkle Papier-Farben fehlen: "+await v("--sheet")+" "+await v("--accent"));
   await rp(`document.documentElement.removeAttribute("data-theme")`);
+  // ohne festes Thema (Geräte-Einstellung): dieselben Werte – eine ältere Schicht setzte hell noch dunkelblaue Schrift (#1b2433)
+  await page.emulateMedia({colorScheme:"light"});
+  ok((await v("--ink")).toUpperCase()==="#1F1E1D" && (await v("--muted")).toUpperCase()==="#73726C" && (await v("--sheet")).toUpperCase()==="#FAF9F5", "hell nach Geräte-Einstellung: Schriftfarbe nicht aus Design Papier: "+await v("--ink")+" "+await v("--muted"));
+  await page.emulateMedia({colorScheme:"dark"});
+  ok((await v("--ink")).toUpperCase()==="#F5F4EE" && (await v("--sheet")).toUpperCase()==="#262624" && (await v("--chip")).toUpperCase()==="#30302E", "dunkel nach Geräte-Einstellung: Farben nicht aus Design Papier: "+await v("--ink")+" "+await v("--sheet"));
+  await page.emulateMedia({colorScheme:null});
   ok((await v("--f-display")).indexOf("Newsreader")===1 && (await v("--f-body")).indexOf("Inter")===1, "Schriften nicht Newsreader/Inter");
   // Schriftdateien liegen im Repo (kein Google-Fonts-Abruf) und laden wirklich
   ok(!fs.readFileSync(path.join(ROOT, "index.html"), "utf8").includes("fonts.googleapis.com"), "Schrift wird noch von Google geladen");

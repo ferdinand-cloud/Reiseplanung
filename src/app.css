@@ -4357,18 +4357,7 @@ body.rc-on .addmenu.jpmenu{z-index:99}
   --f-body:"Figtree",-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
   --f-round:"Figtree",ui-rounded,-apple-system,system-ui,sans-serif;
 }
-:root[data-theme="light"]{
-  --ink:#1b2433; --muted:#5f6b7d;
-  --glass:rgba(236,243,250,.66); --glass-hi:rgba(243,248,253,.80); --glass-bd:rgba(110,135,165,.30);
-  --sh1:0 1px 2px rgba(20,40,70,.05),0 4px 14px rgba(20,40,70,.07);
-  --sh2:0 1px 2px rgba(20,40,70,.06),0 10px 30px rgba(20,40,70,.11);
-}
-@media not (prefers-color-scheme: dark){ :root:not([data-theme="dark"]){
-  --ink:#1b2433; --muted:#5f6b7d;
-  --glass:rgba(236,243,250,.66); --glass-hi:rgba(243,248,253,.80); --glass-bd:rgba(110,135,165,.30);
-  --sh1:0 1px 2px rgba(20,40,70,.05),0 4px 14px rgba(20,40,70,.07);
-  --sh2:0 1px 2px rgba(20,40,70,.06),0 10px 30px rgba(20,40,70,.11);
-} }
+/* (helle Farbwerte dieser Schicht entfallen: Design Papier am Dateiende setzt sie) */
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --glass:rgba(26,31,38,.66); --glass-hi:rgba(28,33,41,.82); --glass-bd:rgba(255,255,255,.13);
   --sh1:0 1px 2px rgba(0,0,0,.25),0 4px 14px rgba(0,0,0,.28);
@@ -5028,7 +5017,7 @@ body.wmfull .toprow{display:none !important}
 .ai-av{box-shadow:none !important}
 .ai-orb i:nth-child(1){box-shadow:0 10px 40px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 -10px 30px rgba(255,255,255,.2) !important}
 .dhi.rc-open:not(.ph){background:var(--acs) !important;color:var(--accent) !important}
-.ag-out .ag-row b{color:color-mix(in srgb,#C0392B 78%,var(--ink)) !important;font-weight:500}
+.ag-out .ag-row b{color:var(--del) !important;font-weight:500}
 
 /* Ort-Detail am Telefon als Sheet von unten: Griff, × links, großer Titel (wie Ort-Karte) */
 @media (max-width:600px){
