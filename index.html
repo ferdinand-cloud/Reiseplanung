@@ -18101,14 +18101,13 @@ function openLegModes(li, btn, keep){
   var html = "<div class=\"vp-h\">Unterwegs auf dieser Etappe</div>"+seg+"<div class=\"lm-body\">"+body+"</div>";
   var M = $("jpMenu");
   if(keep && M && M.getAttribute("data-kind")==="lmodes"){
-    // an Ort und Stelle ersetzen: Menü über dem Knopf wächst nach oben, sonst nach unten; nie aus dem Bildschirm
-    var r0 = M.getBoundingClientRect(), up = M.getAttribute("data-up")==="1"; M.innerHTML = html;
-    var h = M.offsetHeight, top = up ? r0.bottom - h : r0.top; top = Math.max(10, Math.min(window.innerHeight - h - 10, top));
-    M.style.top = Math.round(top)+"px"; return;
+    // an Ort und Stelle ersetzen: Kopf und Umschalter bleiben stehen (oberer Rand fest), nur der Inhalt darunter ändert sich;
+    // passt er nicht mehr bis zum unteren Rand, scrollt das Menü statt zu springen
+    var top0 = M.getBoundingClientRect().top; M.innerHTML = html;
+    M.style.top = Math.round(top0)+"px"; M.style.maxHeight = Math.round(window.innerHeight - top0 - 10)+"px"; M.style.overflowY = "auto"; return;
   }
   if(!btn) return;
   jpPopover("lm"+li, btn, html, "lmodes");
-  M = $("jpMenu"); if(M && M.getAttribute("data-kind")==="lmodes") M.setAttribute("data-up", M.getBoundingClientRect().top < btn.getBoundingClientRect().top ? "1" : "0");
 }
 var CB_BASE = "https://gbfs.lyft.com/gbfs/1.1/bkn/en/", CBCOL = OV.col.bike, BIKE = 4.2; // Fahrgeschwindigkeit in m/s (ca. 15 km/h)
 var CBNYC = [{n:"Citi Bike", by:"Citi Bike (Lyft)", web:"https://citibikenyc.com/how-it-works", info:CB_BASE+"station_information.json", stat:CB_BASE+"station_status.json"}];

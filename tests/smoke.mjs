@@ -3870,14 +3870,18 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok(await sel()==="oepnv", "ÖPNV nicht vorausgewählt");
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1 && await page.locator("#jpMenu .lm-body [data-mode=ferry]").count()===1, "ÖPNV ohne Fähre/Routenoptionen");
   await shot("etappen-menue-oepnv");
+  const segY = async () => await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
+  const y0 = await segY();
   await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(200);
   ok(await visible("#jpMenu"), "Menü schließt beim Umschalten");
+  ok(await segY()===y0, "Umschalter springt in der Höhe ("+y0+" → "+await segY()+")");
   ok(await sel()==="walk" && await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="walk", "Zu Fuß nicht gewählt");
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen], #jpMenu .lm-body [data-act=tkleg]").count()===0, "Zu Fuß zeigt ÖPNV-Optionen");
   ok((await page.locator("#jpMenu .lm-body").innerText()).includes("Min."), "Zu Fuß ohne Zeit");
   const inView = await page.evaluate(() => { const r = document.getElementById("jpMenu").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
   ok(inView, "Menü ragt aus dem Bildschirm");
   await page.locator("#jpMenu .lm-seg [data-mode=bike]").click(); await page.waitForTimeout(200);
+  ok(await segY()===y0, "Umschalter springt beim Wechsel auf Rad");
   ok(await page.locator("#jpMenu .lm-body [data-act=tkleg]").count()===0 && await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===0, "Rad: keine Tickets, keine Routenoptionen");
   // Fähre gewählt → ÖPNV bleibt bei Fähre
   await rp(`setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "ferry")`);
