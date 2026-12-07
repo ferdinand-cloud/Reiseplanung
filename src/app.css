@@ -4871,7 +4871,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .cm-t b,#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) > button > b:not(.ck){font:500 15px/1.25 var(--f-body);color:var(--ink)}
 #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
 #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
-#jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
+#jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
 body.srch-open .top{z-index:61}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){

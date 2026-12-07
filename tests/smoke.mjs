@@ -6312,6 +6312,33 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await rp(`lsSet("rp-sr-hist", ""); true`);
 });
 
+await test("Tastatur: Feld in einem schwebenden Menü („Anderen Ort suchen“ in der Suche) liegt mit seinen Vorschlägen über der Tastatur, danach wieder an seiner Stelle", async () => {
+  await seed(); await rp(`closeMenus(); openSearch(); true`); await page.waitForTimeout(400);
+  await click("#srchPop [data-act=srlocpick]"); await page.waitForTimeout(300);
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  const m0 = await page.locator("#jpMenu").boundingBox();
+  await page.locator("#srLocQ").focus();
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(450);
+  let f = await page.locator("#srLocQ").boundingBox(), m = await page.locator("#jpMenu").boundingBox();
+  ok(await rp(`document.body.classList.contains("kb")`), "Tastatur nicht erkannt");
+  ok(f.y + f.height <= VH - 4 && f.y >= 0, "Feld unter der Tastatur "+JSON.stringify({f, VH}));
+  ok(m.y + m.height <= VH + 1, "Menü reicht unter die Tastatur "+JSON.stringify({m, VH}));
+  // Vorschläge kommen: Menü wächst, bleibt aber über der Tastatur, Feld bleibt sichtbar
+  await page.evaluate(() => { document.getElementById("srLocRes").innerHTML = Array.from({length:6}, (_, i) => '<button type="button" role="menuitem"><span class="cm-t"><b>Ort '+i+'</b><small>Stadt, Land</small></span></button>').join(""); });
+  await page.waitForTimeout(300);
+  f = await page.locator("#srLocQ").boundingBox(); m = await page.locator("#jpMenu").boundingBox();
+  const r0 = await page.locator("#srLocRes button").first().boundingBox();
+  ok(m.y + m.height <= VH + 1 && m.y >= 0, "Menü mit Vorschlägen unter der Tastatur "+JSON.stringify({m, VH}));
+  ok(f.y >= m.y - 1 && f.y + f.height <= VH - 4, "Feld mit Vorschlägen verdeckt "+JSON.stringify({f, m, VH}));
+  ok(r0.y + r0.height <= VH, "Erster Vorschlag unter der Tastatur "+JSON.stringify({r0, VH}));
+  await shot("tastatur-menue-ort");
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(400);
+  const m2 = await page.locator("#jpMenu").boundingBox();
+  ok(Math.abs(m2.y - m0.y) <= 1, "Menü kehrt nicht an seine Stelle zurück "+JSON.stringify([m0.y, m2.y]));
+  await rp(`closeJpMore(); closeSearch(); true`);
+});
+
 await test("Tastatur im Pop-up: Querformat", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-quer"); }, QUER);
 
 // Chat-Attrappe für neue Chat-Funktionen: __M = Verlauf, __sent = gesendete Nachrichten, __upd = Updates (msgs und chats)
