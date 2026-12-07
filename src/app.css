@@ -5606,3 +5606,6 @@ body.k2e #tripMenu .tm-ic svg{color:var(--muted)}
 .lm-body > button > span:nth-child(2){flex:1}
 .lm-body > button.lm-info{cursor:default}
 #jpMenu .lm-body .ck{margin-left:10px;color:var(--accent);font-weight:600}
+/* Offener Chat im Vollbild (Ferdinand 07.12.2026): obere Navigationsleiste aus, Chatkopf rückt an die Safe-Area. Übersicht behält die Leiste. */
+body:not(.chwide):has(#chView.conv:not([hidden])) .top{visibility:hidden;pointer-events:none}
+body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px) + 4px)}
