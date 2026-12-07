@@ -7458,6 +7458,17 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   await rp(`closeCatPop(); closeSettings(); fbDb = null; FR.friends = []; FR.followers = []; FR.following = []; FG = []; true`);
 });
 
+await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
+  const side = `(function(){ var r = []; document.querySelectorAll("body *").forEach(function(e){ if(!e.offsetWidth || e.closest(".maplibregl-map")) return; var cs = getComputedStyle(e); if(!/auto|scroll/.test(cs.overflowY) || e.clientHeight < 200 || /x|both/.test(cs.scrollSnapType)) return;
+    if(e.scrollWidth > e.clientWidth + 1){ var a = e.scrollLeft; e.scrollLeft = 40; if(e.scrollLeft > a || cs.overflowX!=="hidden") r.push((e.id ? "#"+e.id : "")+"."+String(e.className).split(" ").slice(0,2).join(".")+" "+e.scrollWidth+">"+e.clientWidth); e.scrollLeft = a; } }); return r.join(" | "); })()`;
+  const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-mitt","s-app","s-daten","s-hilfe"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
+    ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`], ["Chat", `closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`], ["Entdecken", `closeNtPage(); openDcPage()`]];
+  for(const [n, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const bad = await rp(side); ok(!bad, n+": seitlich verschiebbar: "+bad); }
+  await rp(`closeDcPage(); PROF = window.__p0; true`);
+});
+
 await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bearbeiten über der Seite", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; closeMenus(); closeSettings(); accView = "main"; true`);
