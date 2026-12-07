@@ -7449,6 +7449,31 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   await rp(`closeCatPop(); closeSettings(); fbDb = null; FR.friends = []; FR.followers = []; FR.following = []; FG = []; true`);
 });
 
+await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bearbeiten über der Seite", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; closeMenus(); closeSettings(); accView = "main"; true`);
+  await page.waitForTimeout(400);
+  await rp(`openSettings(); true`); await page.waitForTimeout(40);
+  ok(await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); $("acctPop").classList.contains("acpg") && !!c && getComputedStyle(c).animationName==="acpgIn"`), "Konto kommt nicht als Seite von rechts");
+  await page.waitForTimeout(450);
+  ok(await rp(`var r = document.querySelector("#acctPop > .ag-card").getBoundingClientRect(); r.left===0 && r.top===0 && Math.round(r.width)===innerWidth && Math.round(r.height)===innerHeight`), "Konto-Seite füllt nicht den Bildschirm");
+  ok(await rp(`var t = document.querySelector("#acctPop .ag-pgtop"); !!t && !!t.querySelector("[data-act=acctclose] svg") && /Konto/.test(t.textContent) && !document.querySelector("#acctPop .ag-x")`), "Kopf mit Zurück-Pfeil und Titel fehlt (oder altes × noch da)");
+  ok(await visible("#acctPop [data-act=errsend]") || await rp(`!!document.querySelector("#acctPop [data-act=errsend]")`), "Inhalt (Fehlerprotokoll) fehlt");
+  await shot("konto-seite");
+  // Profil bearbeiten: Fenster über der stehenbleibenden Seite, Zurück führt auf die Seite (ohne erneutes Hereinfahren)
+  await rp(`document.querySelector("#acctPop > .ag-card").scrollTop = 80; document.querySelector("#acctPop [data-act=accview][data-v=profile]").click(); true`); await page.waitForTimeout(250);
+  ok(await rp(`accView==="profile" && !!document.querySelector("#acctPop > .acpg-bg .ag-pg") && $("acctPop").classList.contains("acpg-sub") && document.querySelectorAll("#acctNote").length<=1`), "Profil bearbeiten liegt nicht über der Konto-Seite");
+  await shot("konto-seite-profil");
+  ok(await rp(`document.querySelector(".acpg-bg").getBoundingClientRect().height===innerHeight`), "Seite dahinter nicht in voller Höhe");
+  await rp(`accBack(); true`); await page.waitForTimeout(60);
+  ok(await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); accView==="main" && !!c && getComputedStyle(c).animationName!=="acpgIn" && c.scrollTop > 40`), "Zurück aus Profil bearbeiten: Seite fährt neu herein oder Scrollstelle verloren: "+await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); [accView, !!c, c && getComputedStyle(c).animationName, c && c.scrollTop, c && c.scrollHeight, c && c.clientHeight, accPgSc].join()`));
+  // Zurück: Seite fährt nach rechts weg
+  await click("#acctPop [data-act=acctclose]"); await page.waitForTimeout(60);
+  ok(await rp(`$("acctPop").hidden && !!document.querySelector(".acctpop.acpg-gh.out")`), "Zurück: Seite geht nicht nach rechts weg");
+  await page.waitForTimeout(450);
+  ok(await rp(`!document.querySelector(".acpg-gh")`), "Kopie bleibt liegen");
+  await rp(`PROF = window.__p0; true`);
+});
 await test("Konto löschen: Bestätigung mit Passwort, Reisen übergeben/löschen/verlassen, Inhalte bleiben als „Gelöschter Nutzer“", async () => {
   await seed();
   await rp(`window.__upd = []; window.__udel = 0;

@@ -5909,3 +5909,26 @@ body.k2e #layers .l-grip{grid-column:1/-1;justify-self:center;display:block;widt
 body.k2e #layers .l-x{width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;font:500 19px/1 var(--f-body);color:var(--ink);padding:0;cursor:pointer}
 body.k2e #layers .l-hd b{text-align:center;font:600 17px/1.2 var(--f-body);color:var(--ink)}
 body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rgba(20,22,28,.38);pointer-events:none;animation:lmFade var(--in-dim,.4s) ease}
+/* Konto als eigene Seite: fährt von rechts herein und beim Zurück nach rechts weg (wie Chat und Chat-Info) */
+.acctpop.acpg{padding:0;place-items:stretch;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
+.acctpop.acpg > .ag-card.ag-pg,.acctpop.acpg-gh > .ag-card.ag-pg,.acpg-bg > .ag-card.ag-pg{width:100%;max-width:none;height:100%;max-height:none !important;margin:0;border:0;border-radius:0;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 28px);box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  background:color-mix(in srgb,var(--ink) 4%,var(--sheet));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+.ag-pg > .ag-pgtop{margin:0 -16px 6px;background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
+.ag-pg > .ag-head{margin:4px 2px 14px}
+.acctpop.acpg.fx-in > .ag-card.ag-pg{animation:acpgIn var(--in-side,.32s) cubic-bezier(.32,.72,0,1) both !important;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+@keyframes acpgIn{from{transform:translateX(100%)}to{transform:none}}
+.acctpop.acpg-gh{display:grid;padding:0;place-items:stretch;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none;pointer-events:none;z-index:60;transition:transform var(--in-side,.32s) cubic-bezier(.32,.72,0,1)}
+.acctpop.acpg-gh > .ag-card{animation:none !important;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+.acctpop.acpg-gh.out{transform:translateX(100%)}
+/* Unteransicht über der Konto-Seite: Seite bleibt stehen, abgedunkelt dahinter */
+.acctpop.acpg-sub{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+.acpg-bg{position:fixed;inset:0;z-index:0;pointer-events:none;display:grid}
+.acctpop.acpg-sub > .acpg-bg{max-height:none !important}
+.acctpop.acpg.kbpin{padding:0 !important}
+.acpg-bg::after{content:"";position:absolute;inset:0;z-index:9;background:rgba(10,15,20,.18);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.acctpop.acpg-sub > .ag-card{position:relative;z-index:1}
+@media (min-width:700px){
+  .acctpop.acpg,.acctpop.acpg-gh{left:auto;width:min(440px,100%)}
+  .acctpop.acpg > .ag-card.ag-pg,.acctpop.acpg-gh > .ag-card.ag-pg{box-shadow:-10px 0 40px rgba(0,0,0,.12)}
+  .acpg-bg{left:auto;width:min(440px,100%)}
+}

@@ -263,8 +263,9 @@ function errBlock(){
 function acctHTML(){
   var u = acct.user, mail = u ? (u.email||"") : "", ini = (mail[0]||"?").toUpperCase();
   var st = !u ? ["off","Nicht angemeldet"] : acct.state==="sync" ? ["sync","Gleiche ab …"] : acct.state==="error" ? ["err","Abgleich fehlgeschlagen – wird erneut versucht"] : !navigator.onLine ? ["off","Offline – Änderungen folgen später"] : ["ok","Synchronisiert"+(acct.at ? " um "+new Date(acct.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "")];
-  var h = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mein Konto\">";
-  h += "<button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
+  // Konto = eigene Seite von rechts (wie Chat-Info): Kopf mit Zurück-Pfeil und Titel
+  var h = "<div class=\"ag-card ag-pg\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mein Konto\">";
+  h += "<div class=\"chi-top ag-pgtop\"><button type=\"button\" class=\"chi-x\" data-act=\"acctclose\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">Konto</b><span class=\"chi-sp\"></span></div>";
   h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+PROF.photo+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+(u ? "<button type=\"button\" class=\"ag-edit\" data-act=\"accview\" data-v=\"profile\" aria-label=\"Profil bearbeiten\" title=\"Profil bearbeiten\">"+ic("edit")+"</button>" : "")+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
 
   if(u && !PROF) h += "<p class=\"note\">Tipp: Über den Stift oben legst du einen Benutzernamen fest, damit dich andere finden.</p>";
@@ -774,8 +775,12 @@ function avFull(src){
 document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest(AVTAP); if(!t || !t.getAttribute("src")) return; e.preventDefault(); e.stopPropagation(); avFull(t.getAttribute("src")); }, true);
 document.addEventListener("change", function(e){ if(e.target.id==="avIn" && e.target.files && e.target.files[0]){ setAvatar(e.target.files[0]); e.target.value = ""; } });
 // Neuaufbau bei offenem Fenster (z. B. neue Daten): gleiche Ansicht ohne erneutes Aufklappen und ohne Sprung nach oben
-function openSettings(){ if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), c0 = !el.hidden && el.getAttribute("data-v")===accView && el.querySelector(".ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
-  el.innerHTML = accView==="profile" ? profileHTML() : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : acctHTML(); var c1 = el.querySelector(".ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
+function openSettings(){ if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), wasHid = el.hidden, c0 = !el.hidden && el.getAttribute("data-v")===accView && el.querySelector(":scope > .ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
+  // Konto-Seite: Unteransichten (z. B. Profil bearbeiten) erscheinen als Fenster über der stehenbleibenden Seite
+  var pg = accView==="main", pgBg = !pg && ACCSTK.indexOf("main") > -1;
+  el.innerHTML = (pgBg ? "<div class=\"acpg-bg\" aria-hidden=\"true\" inert>"+acctHTML()+"</div>" : "")+(accView==="profile" ? profileHTML() : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : acctHTML());
+  if(pgBg){ var bgw = el.querySelector(".acpg-bg"), bgc = bgw.querySelector(".ag-card"); [].forEach.call(bgw.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); if(bgc) bgc.scrollTop = accPgSc; }
+  el.classList.toggle("acpg", pg); el.classList.toggle("acpg-sub", pgBg); var c1 = el.querySelector(":scope > .ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } else if(pg && c1 && !wasHid) c1.scrollTop = accPgSc; if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
   el.setAttribute("data-v", accView); el.classList.toggle("agtop", accView==="profile" || accView==="search"); el.hidden = false; document.body.classList.add("glass"); }
 /* Tastatur: alles am sichtbaren Bereich ausrichten und das aktive Feld im Blick halten */
 var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), KBVH = [0, 0], VVBASE = [0, 0];
@@ -927,9 +932,15 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
   log("start"); })();
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
-function accGo(v){ if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+var accPgSc = 0;   // Scrollstelle der Konto-Seite, solange eine Unteransicht darüber liegt
+function accGo(v){ if(accView==="main" && v!=="main"){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); accPgSc = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
-function closeSettings(){ ACCSTK = []; accView = "main"; unameMsg = ""; $("acctPop").hidden = true; if($("tripPop").hidden) document.body.classList.remove("glass"); }
+function closeSettings(){ var el = $("acctPop");
+  // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
+  if(!el.hidden && el.classList.contains("acpg") && !reduceMotion){ var gh = el.cloneNode(true); gh.removeAttribute("id"); gh.classList.remove("fx-in", "fx-fade"); gh.classList.add("acpg-gh"); gh.setAttribute("aria-hidden", "true"); gh.inert = true;
+    [].forEach.call(gh.querySelectorAll("[id]"), function(n){ n.removeAttribute("id"); }); var oc = el.querySelector(":scope > .ag-card"), sc = oc ? oc.scrollTop : 0;
+    document.body.appendChild(gh); var gc = gh.querySelector(":scope > .ag-card"); if(gc) gc.scrollTop = sc; void gh.offsetWidth; gh.classList.add("out"); var rm = function(){ gh.remove(); }; gh.addEventListener("transitionend", function(e){ if(e.target===gh) rm(); }); setTimeout(rm, 1500); }
+  ACCSTK = []; accView = "main"; unameMsg = ""; el.hidden = true; el.classList.remove("acpg", "acpg-sub"); if($("tripPop").hidden) document.body.classList.remove("glass"); }
 function refreshSettings(){
   if($("acctPop").hidden) return;
   var ae = document.activeElement;
