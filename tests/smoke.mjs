@@ -8109,6 +8109,10 @@ await test("Ortskarte als Bereich von unten: Titel über Knöpfen und Fotos, × 
       ok(pt.y > 60 && pt.y < pt.top - 10 && pt.x > 0 && pt.x < pt.W, "gewählter Punkt nicht oberhalb der Ortskarte sichtbar "+m+" "+JSON.stringify(pt));
     }
     ok(await page.evaluate(() => getComputedStyle(document.querySelector("#card"), "::before").content!=="none"), "Griff fehlt");
+    // kein angeschnittener Text: lange Adresse + Notiz und langer Titel laufen ganz aus (iPhone zeigte die 3. Zeile halb)
+    await rp(`P("p4").addr = "Start Hudson Yards (W 34th St), Ende Gansevoort St"; P("p4").note = "Spaziergang. Danach über die Washington St ins West Village und dort einen Kaffee trinken"; renderCard(); true`); await page.waitForTimeout(150);
+    const cut = await page.evaluate(() => [...document.querySelectorAll("#card .cnote, #card .cht h3, #card .cht p, #card .trt")].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).webkitLineClamp!=="none" && getComputedStyle(e).webkitLineClamp!=="" || getComputedStyle(e).textOverflow==="ellipsis").map(e => e.className || e.tagName));
+    ok(!cut.length, "Text in der Ortskarte angeschnitten: "+cut.join(", "));
     // ohne Fotos: eine breite Kachel „Foto hinzufügen“; Beobachter: keine Kachel
     await rp(`T().photos.p4 = []; renderCard(); true`); await page.waitForTimeout(100);
     ok(await rp(`(function(){ var a = document.querySelector("#card .cphrow.n0 .cphadd"); return !!a && a.textContent.trim()==="Foto hinzufügen" && a.getBoundingClientRect().width > innerWidth*0.7; })()`), "ohne Fotos fehlt die breite Kachel „Foto hinzufügen“");
