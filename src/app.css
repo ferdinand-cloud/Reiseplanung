@@ -5855,6 +5855,20 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 #jpMenu.lm-sheet{background:#FBFBFD}
 :root[data-theme="dark"] #jpMenu.lm-sheet{background:#1C1C1E}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu.lm-sheet{background:#1C1C1E} }
+
+/* ===== Reise-Menü Entwurf C1 (Ferdinand 07.12.2026): Bereich von unten in fester Höhe, Kopf fest, Inhalt darunter scrollt ===== */
+#tripMenu .tm-grip{display:none}
+#tripMenu .tm-body{display:flex;flex-direction:column}
+body.k2e #tripMenu{left:0 !important;right:0 !important;bottom:0 !important;width:auto !important;max-width:none !important;max-height:none !important;height:auto;transform:none;border-radius:24px 24px 0 0;padding:0 12px;overflow:hidden;display:flex;flex-direction:column;background:var(--pg-sheet-top,rgba(255,255,255,.80));border:0;box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),0 -6px 30px rgba(0,0,0,.12);transition:transform .2s ease}
+body.k2e #tripMenu .tm-grip{display:block;flex:none;width:36px;height:5px;border-radius:3px;background:rgba(118,118,128,.28);margin:7px auto 10px;touch-action:none;position:relative}
+body.k2e #tripMenu .tm-grip::after{content:"";position:absolute;left:-60px;right:-60px;top:-10px;bottom:-10px}
+body.k2e #tripMenu .tm-top{flex:none}
+body.k2e #tripMenu .tm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:k2up .26s cubic-bezier(.2,.8,.2,1) backwards !important}
+@keyframes k2up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.92)} }
+:root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.92)}
+@media (prefers-reduced-motion: reduce){ body.k2e #tripMenu,body.k2e #tripMenu.fx-in{animation:none !important} }
 #jpMenu[data-kind=lsf] .ai,#jpMenu[data-kind=lsa] .ai{color:var(--muted)}
 /* Routenoptionen als zweite Seite im Bereich „Unterwegs“ (statt eigenem Pop-up) */
 #jpMenu.lm-sheet .lo-sheet .pop-card{width:auto !important;max-width:none;max-height:calc(var(--vvh,100vh) - 90px) !important;overflow-y:auto;background:none !important;-webkit-backdrop-filter:none;backdrop-filter:none;border:0 !important;border-radius:0 !important;box-shadow:none !important;padding:0 !important;animation:none !important}
@@ -5871,6 +5885,14 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .chi-stick{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));padding-bottom:2px}
 .chi-stick .chi-top{position:static}
 .chi-stick .chi-map{height:min(220px,28vh)}
+/* Chat-Info-Unterseiten: von rechts herein, zurück nach rechts weg */
+.chi.chi-fwd{animation:chiFwd .32s cubic-bezier(.32,.72,0,1) both;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+@keyframes chiFwd{from{transform:translateX(100%)}to{transform:none}}
+.chi.chi-gh{pointer-events:none;transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.chi.chi-gh.under{z-index:44;animation:chiDim .32s ease both}
+@keyframes chiDim{to{filter:brightness(.88)}}
+.chi.chi-gh.over{z-index:46;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+.chi.chi-gh.over.out{transform:translateX(100%)}
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
    Neue Bereiche von unten nutzen var(--in-up) / var(--in-dim). */
 :root{--in-up:.52s;--in-dim:.4s}

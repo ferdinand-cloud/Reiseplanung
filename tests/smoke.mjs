@@ -1600,7 +1600,7 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await click("#sheetOpen"); await page.waitForTimeout(400);
   ok(await rp(`sheetState==="mid"`), "Knopf unten öffnet das Blatt nicht halbhoch: "+await rp(`sheetState`));
   await click("#k2trip");
-  ok(await rp(`var m = $("tripMenu"), a = m.children[0], f = a.children[0], b = a.children[1]; a.classList.contains("tm-top") && f.classList.contains("tm-cur") && f.textContent.indexOf("Testreise") > -1 && b.classList.contains("tm-mode")`), "Gewählte Reise nicht oben im Feld, Umschalter nicht rechts daneben");
+  ok(await rp(`var m = $("tripMenu"), a = m.querySelector(".tm-top"), f = a.children[0], b = a.children[1]; a.classList.contains("tm-top") && f.classList.contains("tm-cur") && f.textContent.indexOf("Testreise") > -1 && b.classList.contains("tm-mode")`), "Gewählte Reise nicht oben im Feld, Umschalter nicht rechts daneben");
   ok(await rp(`$("tripMenu").querySelector("[data-act=tripmode][data-v=view]").getAttribute("aria-pressed")==="true"`) && await page.locator("#tripMenu [data-act=tripedit]").count()===0, "Umschalter zeigt nicht „Ansicht“");
   await shot("abgeschlossen-ansicht");
   // Bearbeiten: volle Ansicht wie bei aktiven Reisen
@@ -6954,14 +6954,19 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[5]==="Abstimmungen1 offen" && I.rows[6]==="Chat leeren" && I.rows[7]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
   await shot("chat-info");
   // Geteilt: Reiter
-  await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(150);
+  await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(40);
+  ok(await rp(`$("chInfo").classList.contains("chi-fwd") && !!document.querySelector(".chi-gh.under .chi-cs")`), "Unterseite kommt nicht von rechts (alte Seite darunter fehlt)");
+  await page.waitForTimeout(400);
+  ok(await rp(`!document.querySelector(".chi-gh") && !$("chInfo").classList.contains("chi-fwd")`), "Rest der Bewegung bleibt stehen");
   ok(await rp(`document.querySelectorAll("#chInfo .chi-grid .chi-gc").length===2 && document.querySelector("#chInfo .chi-seg .on").textContent==="Fotos 2"`), "Fotos-Reiter falsch");
   await shot("chat-info-geteilt");
   await page.tap("#chInfo [data-act=chitab][data-tab=ln]"); await page.waitForTimeout(150);
   ok(await rp(`var a = document.querySelectorAll("#chInfo a.chi-row"); a.length===2 && a[0].textContent.indexOf("timeout.com") > -1 && a[0].target==="_blank"`), "Links-Reiter falsch");
   await page.tap("#chInfo [data-act=chitab][data-tab=dy]"); await page.waitForTimeout(150);
   ok(await rp(`$("chInfo").textContent.includes("Tag 2 · Dienstag")`), "Tage-Reiter falsch");
-  await page.tap("#chInfo [data-act=chiup]"); await page.waitForTimeout(150);
+  await page.tap("#chInfo [data-act=chiup]"); await page.waitForTimeout(40);
+  ok(await rp(`!!document.querySelector(".chi-gh.over.out .chi-seg") && !!document.querySelector("#chInfo .chi-cs")`), "Zurück: Unterseite geht nicht nach rechts weg");
+  await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chipolls]"); await page.waitForTimeout(150);
   ok(await rp(`$("chInfo").textContent.includes("Wohin abends?")`), "Abstimmungen fehlen");
   await page.tap("#chInfo [data-act=chijump]"); await page.waitForTimeout(400);
@@ -8691,13 +8696,15 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   const tmf = await page.evaluate(() => new Promise(res => { document.getElementById("k2trip").click(); const m = document.getElementById("tripMenu"), out = []; let n = 0;
     (function f(){ const r = m.getBoundingClientRect(); if(!m.hidden && r.width) out.push(Math.round(r.left)+"/"+Math.round(r.top)); if(++n < 30) requestAnimationFrame(f); else res(out); })(); }));
   const tmL = tmf.slice(-1)[0] || "0/0";
-  ok(tmf.length > 5 && tmf.every(v => v.split("/").every((x, i) => Math.abs(+x - +tmL.split("/")[i]) < 12)), "Reiseauswahl springt beim Aufgehen: "+tmf.join(" "));
+  // Entwurf C1: Bereich gleitet von unten hoch – links immer gleich, oben nur kleiner werdend (kein Sprung zurück)
+  ok(tmf.length > 5 && tmf.every((v, i) => +v.split("/")[0]===+tmL.split("/")[0] && (i===0 || +v.split("/")[1] <= +tmf[i-1].split("/")[1] + 1)), "Reiseauswahl springt beim Aufgehen: "+tmf.join(" "));
   ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
   // Reiseauswahl ganz im Bild (auch mit vielen Reisen: innen scrollbar), Karte abgedunkelt
   await rp(`(function(){ for(var i = 0; i < 12; i++){ var t = newTripObj({id:"t_x"+i, name:"Reise Nummer "+i, start:"2027-0"+(1+i%9)+"-01", end:"2027-0"+(1+i%9)+"-05", hotels:[], orte:[]}); S.trips[t.id] = t; } renderAll(); return true; })()`); await page.waitForTimeout(100);
   await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(250);
   const tm = await page.evaluate(() => { const m = document.getElementById("tripMenu"), r = m.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top, b:r.bottom, W:innerWidth, H:innerHeight, sc:m.scrollHeight > m.clientHeight + 1, ov:getComputedStyle(m).overflowY, dim:getComputedStyle(document.body, "::after").content}; });
-  ok(tm.l >= 8 && tm.r <= tm.W - 8 && tm.t >= 8 && tm.b <= tm.H - 8 && (!tm.sc || tm.ov==="auto") && tm.dim!=="none", "Reiseauswahl nicht ganz im Bild: "+JSON.stringify(tm));
+  ok(tm.l >= 0 && tm.r <= tm.W && tm.t >= 8 && tm.b <= tm.H + 1 && tm.dim!=="none", "Reiseauswahl nicht ganz im Bild: "+JSON.stringify(tm));
+  ok(await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-body"); return b.scrollHeight <= b.clientHeight + 1 || getComputedStyle(b).overflowY==="auto"; }), "Lange Reiseliste im Bereich nicht scrollbar");
   await shot("k2e-reiseauswahl");
   // Ferdinand 07.12.: nach dem Schließen (Tipp daneben) darf die Abdunklung nicht stehen bleiben
   await page.mouse.click(195, 300); await page.waitForTimeout(250);
@@ -8947,14 +8954,20 @@ await test("Reise-Menü Entwurf B1: Feld + Umschalter Auge/Stift, Planer · Eins
   ok(acts==="plopen,plsetopen,brw", "Reihenfolge nicht Planer, Einstellungen, Stöbern: "+acts);
   ok(await page.locator("#tripMenu [data-act=tripnew]").count()===0 && !(await page.locator("#tripMenu").innerText()).includes("Neue Reise"), "„Neue Reise anlegen“ steht noch im Reise-Menü");
   ok(await page.locator("#tripMenu [data-act=scopepop]").count()===0, "Ziele/Vergangene/Beobachtete stehen noch als eigene Menüpunkte da");
-  // geht direkt unter „Reise ⌄“ auf, ganz im Bild, ohne Sprung
-  const pos = await page.evaluate(() => { const k = document.getElementById("k2trip").getBoundingClientRect(), m = document.getElementById("tripMenu").getBoundingClientRect(); return {k:k.bottom, kt:k.top, t:m.top, b:m.bottom, l:m.left, r:m.right, W:innerWidth, H:innerHeight}; });
-  ok((pos.t >= pos.k && pos.t - pos.k < 20 || pos.b <= pos.kt && pos.kt - pos.b < 20) && pos.l >= 8 && pos.r <= pos.W - 8 && pos.b <= pos.H, "Menü nicht an „Reise ⌄“ oder nicht im Bild: "+JSON.stringify(pos));
+  // Entwurf C1: Bereich von unten in fester Höhe, volle Breite, mit Griff
+  await page.waitForFunction(() => document.getElementById("tripMenu").getAnimations().every(x => x.playState!=="running"), null, {timeout:3000}).catch(() => {});
+  const pos = await page.evaluate(() => { const m = document.getElementById("tripMenu").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-fld").getBoundingClientRect(); return {t:m.top, b:m.bottom, l:m.left, r:m.right, f:f.top, W:innerWidth, H:innerHeight}; });
+  ok(pos.l <= 1 && pos.r >= pos.W - 1 && Math.abs(pos.b - pos.H) <= 1 && pos.t > 60 && pos.t < pos.H/2 && await visible("#tripMenu .tm-grip"), "Menü nicht als Bereich von unten: "+JSON.stringify(pos));
   await shot("reisemenue-b1-menue");
   // Feld antippen: Suche + 4 Reiter, Aktuell zeigt laufende/geplante
   await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(250);
   ok(!(await rp(`$("tripMenu").hidden`)) && await visible("#tripMenu .tm-q") && await page.locator("#tripMenu [data-act=tmtab]").count()===4, "Feld öffnet keine Suche mit 4 Reitern");
   ok(await page.locator("#tripMenu .tm-isl").count()===0, "Planer/Einstellungen/Stöbern nicht eingeklappt, während die Auswahl offen ist");
+  const pos2 = await page.evaluate(() => { const m = document.getElementById("tripMenu").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-fld").getBoundingClientRect(); return {t:m.top, b:m.bottom, f:f.top}; });
+  ok(Math.abs(pos2.t - pos.t) < 1 && Math.abs(pos2.b - pos.b) < 1 && Math.abs(pos2.f - pos.f) < 1, "Kopf oder Bereich springt beim Aufklappen: "+JSON.stringify([pos, pos2]));
+  await click("#tripMenu [data-act=tmtab][data-k=z]"); await page.waitForTimeout(100);
+  ok(await page.evaluate((f) => Math.abs(document.querySelector("#tripMenu .tm-fld").getBoundingClientRect().top - f) < 1, pos.f), "Kopf springt beim Reiterwechsel");
+  await click("#tripMenu [data-act=tmtab][data-k=now]"); await page.waitForTimeout(100);
   const tabs = await page.evaluate(() => [...document.querySelectorAll("#tripMenu [data-act=tmtab]")].map(b => b.textContent+(b.getAttribute("aria-selected")==="true" ? "*" : "")).join("|"));
   ok(tabs.startsWith("Aktuell") && tabs.includes("*") && tabs.split("|")[0].endsWith("*") && tabs.includes("Ziele2") && tabs.includes("Vergangen1") && tabs.includes("Beobachtet0"), "Reiter falsch: "+tabs);
   ok(await page.locator("#tripMenu .tm-list [data-trip=t_cal]").count()===1 && await page.locator("#tripMenu .tm-list [data-trip=t_rom]").count()===0, "Aktuell zeigt nicht nur laufende/geplante Reisen");
@@ -8979,6 +8992,11 @@ await test("Reise-Menü Entwurf B1: Feld + Umschalter Auge/Stift, Planer · Eins
   await click("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(150);
   await click("#tripMenu .tm-list [data-trip=t_rom]"); await page.waitForTimeout(300);
   ok(await rp(`S.cur==="t_rom" && !zsOn() && $("tripMenu").hidden`), "Vergangene Reise wählen klappt nicht");
+  // am Griff nach unten ziehen schließt
+  await click("#k2trip"); await page.waitForTimeout(250);
+  const gr = await page.locator("#tripMenu .tm-grip").boundingBox();
+  await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up(); await page.waitForTimeout(200);
+  ok(await rp(`$("tripMenu").hidden`), "Herunterziehen am Griff schließt nicht");
   // Tastatur: Suchfeld liegt in einem schwebenden Menü (KBFLOAT)
   ok(await rp(`KBFLOAT.indexOf(".tripmenu") > -1`), "Reise-Menü nicht in der Tastaturlogik");
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(200); await shot("reisemenue-b1-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
