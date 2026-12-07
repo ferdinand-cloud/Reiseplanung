@@ -6312,6 +6312,17 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   ok(!(await visible("#srCats")), "Arten-Reihe nimmt beim Tippen den Platz der Treffer");
   const t1 = await page.locator("#srchRes [data-act=srchgo]").first().boundingBox();
   ok(t1 && t1.y + t1.height <= VH - 60, "Erster Treffer nicht deutlich über der Tastatur "+JSON.stringify({t1, VH}));
+  // statt der Reihe: Art als Menü neben dem Umkreis, gleiche Bedienung wie Umkreis
+  ok(await visible("#srCatBtn") && (await page.locator("#srCatBtn").innerText()).includes("Alle Arten"), "Menü „Art“ fehlt beim Tippen");
+  const cb = await page.locator("#srCatBtn").boundingBox(), rb = await page.locator("#srLoc [data-act=srradpick]").boundingBox();
+  ok(Math.abs(cb.y - rb.y) <= 2 && cb.x > rb.x, "„Art“ steht nicht neben dem Umkreis");
+  await page.evaluate(() => document.getElementById("srCatBtn").click()); await page.waitForTimeout(250);
+  ok(await page.locator("#jpMenu[data-kind=srcatm] [data-act=srcatset]").count() >= 8, "Art-Menü ohne Arten");
+  await page.evaluate(() => document.querySelector("#jpMenu [data-act=srcatset][data-v=essen]").click()); await page.waitForTimeout(300);
+  ok(await rp(`srch.cat==="essen"`) && (await page.locator("#srCatBtn").innerText()).includes("Essen") && !(await visible("#srCats")), "Art aus dem Menü wird nicht übernommen");
+  await page.evaluate(() => document.getElementById("srCatBtn").click()); await page.waitForTimeout(250);
+  await page.evaluate(() => document.querySelector("#jpMenu [data-act=srcatset][data-v='']").click()); await page.waitForTimeout(300);
+  ok(await rp(`srch.cat===""`), "„Alle Arten“ im Menü setzt nicht zurück");
   await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(300);
   // Treffer können durch nachkommende Web-Ergebnisse neu gezeichnet werden: direkt im Seitenkontext antippen statt auf ein festes Element zu warten
   await page.waitForFunction(() => !!document.querySelector("#srchRes [data-act=srchgo]"), null, {timeout:8000});

@@ -826,6 +826,8 @@ document.addEventListener("click", function(e){
       break;
     case "srlocpick": openSrLoc(t); break;
     case "srradpick": openSrRad(t); break;
+    case "srcatpick": openSrCat(t); break;
+    case "srcatset": srch.cat = t.getAttribute("data-v") || ""; closeJpMore(); srSet(); break;
     case "srsrcpick": openSrSrc(t); break;
     case "srlocset": var slc = srLocCands()[parseInt(t.getAttribute("data-i"),10)]; if(slc) setSrLoc({k:slc.k, n:slc.n, la:slc.la, lo:slc.lo}); break;
     case "srlocq": var slq = srLocHits[parseInt(t.getAttribute("data-i"),10)]; if(slq) setSrLoc({k:"q:"+slq.n, n:slq.n, sub:slq.sub, la:slq.la, lo:slq.lo}); break;

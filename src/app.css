@@ -4859,22 +4859,26 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .srch .note{margin:14px 6px 0;font-size:13px}
 /* Auswahlmenüs der Suche (Suchen in · Ort · Umkreis) im selben Glas wie die Suche: matte Fläche, weiche Ecken, ruhige Überschrift,
    Einträge leicht, Haken statt fetter Schrift; Ortssuche als graue Kapsel wie das Suchfeld */
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]){--sr-fill:rgba(118,118,128,.12);min-width:250px;max-width:min(320px,calc(100vw - 20px));padding:6px;border-radius:22px;border:.5px solid color-mix(in srgb,#fff 45%,transparent);background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06)}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)} }
-:root[data-theme="dark"] #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .vp-h{padding:8px 12px 4px;font:600 12px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) > button{border-radius:14px;padding:10px 12px;gap:10px;background:none;border:0;box-shadow:none}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) > button + button::before{display:none}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) > button + button{margin-top:2px}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) > button:active{background:var(--sr-fill)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) > button[aria-checked=true]{background:var(--sr-fill)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .cm-t b,#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) > button > b:not(.ck){font:500 15px/1.25 var(--f-body);color:var(--ink)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.12);min-width:250px;max-width:min(320px,calc(100vw - 20px));padding:6px;border-radius:22px;border:.5px solid color-mix(in srgb,#fff 45%,transparent);background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)} }
+:root[data-theme="dark"] #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .vp-h{padding:8px 12px 4px;font:600 12px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button{border-radius:14px;padding:10px 12px;gap:10px;background:none;border:0;box-shadow:none}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button + button::before{display:none}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button + button{margin-top:2px}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button:active{background:var(--sr-fill)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button[aria-checked=true]{background:var(--sr-fill)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .cm-t b,#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button > b:not(.ck){font:500 15px/1.25 var(--f-body);color:var(--ink)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
 #jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
 body.srch-open .top{z-index:61}
 .ag-card.srch.sr-typing #srCats{display:none}
+.ag-card.srch.sr-typing .srloc{gap:14px}
+#jpMenu[data-kind=srcatm]{max-height:min(60vh,430px);overflow-y:auto;overscroll-behavior:contain}
+#jpMenu[data-kind=srcatm] > button{padding:7px 12px}
+.sr-mic{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--cc,var(--ink)) 13%,transparent);color:var(--cc,var(--ink))}.sr-mic svg{width:16px;height:16px}
 .ag-card.srch.sr-typing .srlbl:first-child{margin-top:12px}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
