@@ -813,7 +813,7 @@ document.addEventListener("click", function(e){
       var mtg = P(sel) || (sel==="poi" && poiSel); if(meRoute && me && mtg && hasLoc(mtg)){ var mr = transit(me, mtg, todayKey()), fp = [me, mtg]; mr.legs.forEach(function(l){ if(l.t==="ride") l.stops.forEach(function(si){ fp.push(stLL(si)); }); }); fitPoints(fp, 1); }
       break;
     case "export": exportPlan(); break;
-    case "legslist": legsList = !legsList; lsSet("rp-legs", legsList ? "1" : "0"); renderSheet(); break;
+    case "legslist": closeJpMore(); legsList = !legsList; lsSet("rp-legs", legsList ? "1" : "0"); renderSheet(); break;
     case "rtoggle": // zentral: alle Etappen des Tages ein- oder ausblenden
       var showAll = !routeAnyVisible();
       dayLegs(cur).forEach(function(pr){ var k3 = legKey(pr[0], pr[1]); if(showAll) delete legHid[k3]; else legHid[k3] = 1; });

@@ -256,14 +256,23 @@ function renderDay(){
   if(pts.length) meta.push(fmtDist(km));
   var zl = ortLbl(D.key); if(zl) meta.unshift(zl);
   if(D.hint) meta.push(D.hint);
-  // Tageskopf (Entwurf A1, Ferdinand 07.12.2026): Datum + Kennzahlen, Umschalter Plan/Tagebuch als Symbole, ⋯ (Rückblick, Events, Teilen)
-  var dd = parseD(D.key), dv = dViewOf();
-  var h = zielHint()+"<div class=\"dh dhx dh1\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\"><span class=\"dht\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(meta.join(" · "))+"</p></span></button>";
-  h += "<div class=\"dvseg\" role=\"group\" aria-label=\"Ansicht des Tages\"><button type=\"button\" data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(dv==="p")+"\" title=\"Plan\" aria-label=\"Plan\">"+ic("stops")+"</button><button type=\"button\" data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(dv==="j")+"\" title=\"Tagebuch\" aria-label=\"Tagebuch\">"+ic("note")+"</button></div>";
-  var RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
-  // seltene Aktionen (Rückblick, Events, Tag im Chat schicken) mit Text im ⋯-Menü
+  // Tageskopf (Entwurf S2 „Runde Knöpfe“ im Stil der Suche, Ferdinand 07.12.2026): Tag als graues Feld (antippen = Tag wechseln) + rundes ⋯,
+  // darunter die Funktionen des Tages als runde Knöpfe mit Beschriftung (Plan, Tagebuch, Vorschläge, Wunschliste, Karte, Rückblick)
+  var dd = parseD(D.key), dv = dViewOf(), RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
+  var mshort = zl ? [zl] : []; mshort = mshort.concat([sIds.length ? (dv==="j" || RO ? sIds.length+(sIds.length===1 ? " Ort" : " Orte") : nDone+"/"+sIds.length+" erledigt") : "noch leer"]); if(pts.length && !zl) mshort.push(fmtDist(km));
+  var h = zielHint()+"<div class=\"dh dhx dh2\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\" title=\""+esc(meta.join(" · "))+"\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(mshort.join(" · "))+"</p></button>";
   if(dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
+  var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
+  var rcs = rcStops(D.key);
+  h += "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
+    kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(dv==="p")+"\"", dv==="p", ic("stops"), "Plan")+
+    kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(dv==="j")+"\"", dv==="j", ic("note"), "Tagebuch")+
+    (RO ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
+    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\"", false, ic("save"), "Wunschliste"))+
+    (RO || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
+    (rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
+    "</div>";
   if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
   if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   if(!RO && sugOpen){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
@@ -283,9 +292,7 @@ function renderDay(){
   }
 
   var hn = HT ? esc(HT.n) : "", hnS = HS ? esc(HS.n) : "";
-  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4>"+(isRO() ? "" : "<button type=\"button\" class=\"rtog\" data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" title=\"Route auf der Karte\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\">"+(routeAnyVisible()?EYE:EYEOFF)+"</button>"+
-       "<button type=\"button\" class=\"rtog\" data-act=\"legslist\" role=\"switch\" aria-checked=\""+legsList+"\" title=\"Wege zwischen den Stopps\" aria-label=\"Wege zwischen den Stopps im Tagesplan ein- oder ausblenden\">"+ic("walk")+"</button>"+
-       "<button type=\"button\" class=\"rtog dsug\" data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\">"+SUGICO+"<b>"+sug.length+"</b></button>")+"</div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
+  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4></div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
   var LG = isRO() ? [] : dayLegs(cur); // Beobachter sehen keine Etappen und Verbindungen
   var legLi0 = function(a, b, i){
     var m = legMode(a, b);
