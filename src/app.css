@@ -3421,13 +3421,10 @@ body.navon .top,body.navon #rail{visibility:hidden}
 .lo-list [aria-checked="true"] .sw2{background:#34c759}
 .lo-list [aria-checked="true"] .sw2::after{transform:translateX(18px)}
 .lo-note{font-size:12.5px;color:var(--muted);margin:8px 4px 14px}
-.tkpop .lo-leg{margin-top:-4px}
-.tk-seg{grid-template-columns:repeat(2,1fr);margin:4px 0 10px}
 .tkform .tf-row > input{background:var(--fill);border:0;border-radius:10px}
 .tkform .tf-row > input[type=date],.tkform .tf-row > input[type=time]{-webkit-appearance:none;appearance:none;text-align:left;min-height:38px}
 .tkic{--cc:var(--muted)}
 .tkic svg{width:20px;height:20px}
-.tkrow.ok .tkic{--cc:#0b8a4b}
 a.ls-row{text-decoration:none}
 .tkopen{display:grid;place-items:center;color:var(--accent,#0a84ff)}
 .evlist{max-height:min(60vh,520px);overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
@@ -3456,11 +3453,7 @@ a.ls-row{text-decoration:none}
 .evat{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .devt svg{width:20px;height:20px}
 .tkopen svg{width:18px;height:18px}
-.tkna small{font-style:italic}
-.tkempty{margin:0 4px 4px;font-size:13px}
 .pf-acts .btn .ii{width:16px;height:16px;vertical-align:-3px}
-.lm button.tk{position:relative}
-.lm button.tk::after{content:"";position:absolute;top:1px;right:1px;width:7px;height:7px;border-radius:50%;background:#0b8a4b;box-shadow:0 0 0 1.5px var(--sheet)}
 .lo-reset{width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-size:16px;font-weight:600;color:#0a84ff;background:color-mix(in srgb,var(--ink) 7%,transparent);cursor:pointer}
 .srloc{display:flex;gap:6px;margin:8px 0 2px;flex-wrap:wrap}
 .srloc button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 11px 6px 9px;font:inherit;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent);cursor:pointer;max-width:100%}
@@ -4312,16 +4305,6 @@ body.rc-on .addmenu.jpmenu{z-index:99}
 .mzs-r > i{flex:0 0 auto;width:16px;height:16px;border-radius:5px;display:grid;place-items:center;background:#17212c;color:#fff}
 .mzs-r > span{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0;white-space:nowrap;overflow:hidden}
 .mzs-r em{position:relative !important;font-style:normal;font-weight:600;font-size:6.5px;padding:3px 6px;border-radius:999px;background:var(--ink);color:var(--sheet)}
-/* Tickets */
-.mz-tk{background:rgba(8,12,18,.35)}
-.mz-tk .mz-pop{top:62px}
-.mzk-s{display:block;text-align:center;margin-top:2px}
-.mzk-r,.mzk-t{display:flex;align-items:center;gap:6px;padding:6px;border-radius:9px;background:var(--sheet);border:.5px solid var(--line)}
-.mzk-r i{width:18px;height:18px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.mzk-r span,.mzk-t span{display:flex;flex-direction:column;gap:1px;flex:1}
-.mzk-r em{font-style:italic}
-.mzk-t > em{font-style:normal;font-weight:600;font-size:6.5px;color:#2e9b5a;padding:2px 5px;border-radius:5px;background:rgba(46,155,90,.12)}
-.mk-add{position:relative !important;display:block;margin-top:8px;padding:6px;border-radius:999px;background:var(--ink);color:var(--sheet);text-align:center;font-weight:600}
 /* Kartenebenen */
 .mz-lay{background:var(--land,#eceeec)}
 .mzl-map{position:absolute;inset:0;width:100%;height:100%;opacity:.8}
@@ -5353,8 +5336,7 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 .pf-act{background:var(--accent);color:var(--onac)}
 .pf-demo{background:var(--pg-isl);box-shadow:0 0 0 .5px var(--line)}
 .pf-demo-ic{background:var(--fill);color:var(--ink)}
-/* Erledigt / Abfahrt / Tickets: kein Grün mehr */
-.tkrow.ok .tkic{--cc:var(--accent)}
+/* Erledigt / Abfahrt: kein Grün mehr */
 .evrow.ok .tkic,.evplan[aria-pressed="true"]{--cc:var(--accent);color:var(--accent)}
 /* Zähler = Akzent (statt Orange/Rot) */
 #body .dkn,.tbadge,.bell-n,.mbadge,.fr-badge,.vl-n,.ls-badge{background:var(--accent);color:var(--onac)}

@@ -1302,7 +1302,7 @@ await test("App-Demo: Einstieg mit Ziel und Nutzen, Kapitel, alle Schritte durch
     if(s && await page.locator("#demo .ms[data-sc='"+s+"']").count()) ok(await visible("#demo .ms[data-sc='"+s+"'].cur"), "Bildschirm nicht sichtbar: "+s);
     await page.locator("#demo .dm-next").click(); await page.waitForTimeout(40);
   }
-  ["hero","why","pillars","trips","opt","stay","card","tk","lay","bike","off","photo","comment","vis","send","chat","recap","share","reels","insp","fol","grp","prof"].forEach(x => ok(seen.has(x), "Reisende-Demo zeigt Bildschirm nicht: "+x));
+  ["hero","why","pillars","trips","opt","stay","card","lay","bike","off","photo","comment","vis","send","chat","recap","share","reels","insp","fol","grp","prof"].forEach(x => ok(seen.has(x), "Reisende-Demo zeigt Bildschirm nicht: "+x));
   ok((await page.locator("#demo .dm-next").innerText()).includes("Los"), "Letzter Schritt ohne „Los geht’s“");
   await page.locator("#demo .dm-role [data-r=obs]").click(); await page.waitForTimeout(150);
   const nO = await rp(`DM_STEPS_NOW().length`);
@@ -1381,7 +1381,7 @@ await test("App-Demo: Mini-Bildschirme entsprechen den echten Ansichten", async 
   ok(await page.locator("#demo .ms[data-sc=reels] .mzr-c").first().locator(".mzr-side > span").count()===await rp(`(dcSideHTML(dcDemo()[0]).match(/class="dc-sb/g)||[]).length`), "Entdecken-Knöpfe in der Demo passen nicht zum Feed");
   // Bezeichnungen aus der Demo, die es in der App (außerhalb der Demo) geben muss
   const src = await page.evaluate(() => { const s = [...document.scripts].map(x => x.textContent).join("\n"), a = s.indexOf("/* ---------- App-Demo"), b = s.indexOf("// Neues Konto (höchstens"); return s.slice(0, a)+s.slice(b); });
-  for(const w of ["Gruppen", "Anfragen zum Folgen", "Annehmen", "Ticket hinterlegen", "Tickets in der App buchen", "Noch nicht verfügbar", "Als Hotel der Reise übernehmen", "Unterkünfte", "Offline verfügbar", "Bike Share", "Metro / U-Bahn", "Tram", "Seilbahnen", "Navigieren", "So geht’s", "Aktualisieren", "Inspiration – aus aller Welt", "Noch nicht fest? Ohne Termin anlegen", "Neue Reise anlegen", "Beobachtet", "Follower", "Gefolgt", "Zur Planung"])
+  for(const w of ["Gruppen", "Anfragen zum Folgen", "Annehmen", "Als Hotel der Reise übernehmen", "Unterkünfte", "Offline verfügbar", "Bike Share", "Metro / U-Bahn", "Tram", "Seilbahnen", "Navigieren", "So geht’s", "Aktualisieren", "Inspiration – aus aller Welt", "Noch nicht fest? Ohne Termin anlegen", "Neue Reise anlegen", "Beobachtet", "Follower", "Gefolgt", "Zur Planung"])
     ok(src.includes(w) || (await page.evaluate(() => document.body.innerHTML)).includes(w), "Begriff aus der Demo gibt es in der App nicht: "+w);
   await rp(`closeDemo()`);
 });
@@ -2987,57 +2987,34 @@ await test("ÖPNV über NYC hinaus (Transitous): Etappe zum Flughafen Newark mit
   ok(await rp(`!!(NAV && NAV.segs && NAV.segs.some(function(sg){ return sg.kind==="ride" && sg.ride.from==="New York Penn Station"; }))`), "Navigation nutzt die Verbindung nicht");
 });
 
-await test("Tickets: Fahrkarte je Etappe und Event-Ticket je Ort hinterlegen (Buchen noch nicht verfügbar)", async () => {
+await test("Tickets entfernt: kein Ticket-Eintrag an Etappe, Ort und in der Demo; alte Ticket-Daten bleiben erhalten", async () => {
   await seed();
-  await page.waitForFunction(() => window.__rp("busReady"), null, {timeout:15000}).catch(() => {});
-  await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Domino Park", c:"park", la:40.7144, lo:-73.9680, list:"l_main", note:"", addr:"River St"}; t.places.p9 = {id:"p9", n:"Kips Bay", c:"sight", la:40.7470, lo:-73.9760, list:"l_main", note:"", addr:"2nd Ave"}; t.order[cur] = ["p9","p8","p3"]; legsList = true; select(null); setSheet("full"); renderSheet(); })()`);
+  await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Domino Park", c:"park", la:40.7144, lo:-73.9680, list:"l_main", note:"", addr:"River St"}; t.places.p9 = {id:"p9", n:"Kips Bay", c:"sight", la:40.7470, lo:-73.9760, list:"l_main", note:"", addr:"2nd Ave"}; t.order[cur] = ["p9","p8","p3"];
+    t.tickets = {tkAlt:{on:"p:p3", k:"event", n:"Altes Ticket", code:"X1", st:"ok", at:1}}; legsList = true; select(null); setSheet("full"); renderSheet(); })()`);
   await page.waitForTimeout(200);
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p9" && L[i][1] && L[i][1].id==="p8") return i; } return -1; })()`);
   ok(li > -1, "Etappe nicht gefunden");
-  await rp(`(function(){ var L = dayLegs(cur)[${li}]; setLegMode(L[0], L[1], "oepnv"); renderSheet(); })()`);
-  await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  await click("#jpMenu [data-act=tkleg]");
-  ok(await visible("#catPop .tkpop"), "Ticket-Fenster fehlt");
-  ok((await page.locator("#catPop a.tkbook").getAttribute("href")).indexOf("omny.info") > -1, "OMNY-Link fehlt");
-  await click("#catPop [data-act=tkna]");
-  ok((await page.locator("#toast").innerText()).includes("noch nicht verfügbar"), "Hinweis „noch nicht verfügbar“ fehlt");
-  await click("#catPop [data-act=tknew]");
-  await page.locator("#tkN").fill("7-Tage-Pass"); await page.locator("#tkC").fill("ABC123"); await page.locator("#tkU").fill("omny.info");
-  await click("#catPop [data-act=tkst][data-v=ok]");
-  ok(await page.locator("#tkN").inputValue()==="7-Tage-Pass", "Eingabe geht beim Statuswechsel verloren");
-  await page.mouse.click(5, 5);
-  ok(await visible("#catPop .tkform"), "Tippen daneben verwirft das Formular");
-  await shot("ticket-form");
-  await click("#catPop [data-act=tksave]");
-  ok(await visible("#catPop .tkrow.ok"), "Gespeichertes Ticket fehlt in der Liste");
-  ok((await page.locator("#catPop a.tkopen").getAttribute("href"))==="https://omny.info", "Link zum Ticket fehlt");
-  const tk = await rp(`JSON.stringify(tkOn(tkLegOn(dayLegs(cur)[${li}][1])).map(function(x){ return [x.k, x.n, x.code, x.st, x.d===cur]; }))`);
-  ok(tk===JSON.stringify([["transit","7-Tage-Pass","ABC123","ok",true]]), "Ticket falsch gespeichert: "+tk);
-  ok(await rp(`privOf(T()) && pubOf(T()).tickets===undefined`), "Tickets dürfen nicht im öffentlichen Teil der Reise stehen");
-  await click("#catPop [data-act=tkclose]");
-  ok(await page.locator("#catPop").isHidden(), "Fenster schließt nicht");
-  ok(await page.locator(`[data-act=lmpick][data-leg="${li}"].tk`).count()===1, "Etappe zeigt nicht, dass ein Ticket hinterlegt ist");
-  // Ort: Event-Ticket über „Mehr“
+  // Etappe: Menü mit ÖPNV und Rad ohne Tickets
+  for(const m of ["oepnv", "bike"]){
+    await rp(`(function(){ var L = dayLegs(cur)[${li}]; setLegMode(L[0], L[1], "${m}"); closeJpMore(); renderSheet(); })()`);
+    await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForSelector("#jpMenu .lm-seg", {timeout:3000});
+    ok(await page.locator("#jpMenu [data-act=tkleg]").count()===0 && !/Ticket/.test(await page.locator("#jpMenu").innerText()), "Etappen-Menü zeigt noch Tickets ("+m+")");
+    ok(await page.locator(`[data-act=lmpick][data-leg="${li}"].tk`).count()===0, "Etappe zeigt noch Ticket-Punkt");
+  }
+  await rp(`closeJpMore()`);
+  // Ort → Mehr: kein Ticket-Eintrag (Events bleiben)
   await rp(`(function(){ setSheet("mid"); select("p3"); })()`); await page.waitForTimeout(250);
   await click("#card [data-act=cardmore]");
-  await click("#jpMenu [data-act=tkplace]");
-  ok(await page.locator("#catPop a.tkbook").count()===0, "Bei Orten keine ÖPNV-Links");
-  await click("#catPop [data-act=tknew]");
-  await page.locator("#tkN").fill("Eintritt"); await page.locator("#tkT").fill("14:00");
-  await click("#catPop [data-act=tksave]");
-  ok(await rp(`tkOn("p:p3").length===1 && tkOn("p:p3")[0].k==="event" && tkOn("p:p3")[0].tm==="14:00"`), "Event-Ticket nicht gespeichert");
-  // Abbrechen führt zur Liste zurück, Löschen mit Rückfrage
-  await click("#catPop [data-act=tkedit]");
-  await click("#catPop .pf-acts [data-act=tkback]");
-  ok(await visible("#catPop [data-act=tknew]"), "Abbrechen führt nicht zur Liste zurück");
-  await click("#catPop [data-act=tkedit]"); await click("#catPop [data-act=tkdel]");
-  await click("#cfPop .cf-ok");
-  ok(await rp(`tkOn("p:p3").length===0 && tkOn(tkLegOn(dayLegs(cur)[${li}][1])).length===1`), "Löschen entfernt das falsche Ticket");
-  ok(await visible("#catPop .tkempty"), "Leere Liste nach dem Löschen fehlt");
-  await shot("ticket-liste");
+  ok(await page.locator("#jpMenu [data-act=tkplace]").count()===0 && !/Tickets/.test(await page.locator("#jpMenu").innerText()), "Ort-Menü zeigt noch Tickets");
+  ok(await page.locator("#jpMenu [data-act=evplace]").count()===1, "Events fehlen im Ort-Menü");
+  await shot("ohne-tickets-ort");
+  // Daten unverändert, weiter privat
+  ok(await rp(`T().tickets.tkAlt.code==="X1" && pubOf(T()).tickets===undefined`), "Alte Ticket-Daten verändert oder öffentlich");
+  // App-Demo ohne Ticket-Bildschirm
+  ok(await rp(`!JSON.stringify(DM_STEPS_NOW()).includes("Ticket")`), "Demo erklärt noch Tickets");
 });
 
-await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzeit und Ticket", async () => {
+await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzeit (ohne Ticket)", async () => {
   await seed();
   const H = await rp(`cur`), N = await rp(`addD(cur, 1)`), REQ = [];
   await rp(`(function(){ tmKey = ""; EVC = {}; try { localStorage.removeItem("rp-tmkey"); } catch(e){} })()`);
@@ -3073,10 +3050,8 @@ await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzei
   const eid = await rp(`Object.keys(T().places).filter(function(x){ return P(x).ev==="E1"; })[0] || ""`);
   ok(eid && await rp(`P("${eid}").c==="event" && P("${eid}").loc==="p3" && dayOf("${eid}")===cur && timeOf("${eid}")==="19:30"`), "Event-Eintrag falsch");
   ok(await rp(`Object.keys(T().places).length===${np}+1 && !timeOf("p3")`), "Location wurde verändert oder doppelt angelegt");
-  const tk = await rp(`JSON.stringify(tkOn("p:${eid}").map(function(x){ return [x.k, x.n, x.tm, x.st, x.ev, x.prov]; }))`);
-  ok(tk===JSON.stringify([["event","Konzert im MoMA","19:30","plan","E1","Ticketmaster"]]), "Ticket falsch: "+tk);
+  ok(await rp(`!Object.keys(tkAll()).length && P("${eid}").url==="https://www.ticketmaster.com/event/E1"`), "Einplanen legt noch ein Ticket an oder Link fehlt");
   ok(await page.locator("#catPop .evrow.ok [data-act=evplan][aria-pressed=true]").count()===1, "Eingeplant wird nicht angezeigt");
-  ok(await rp(`pubOf(T()).tickets===undefined`), "Event-Ticket im öffentlichen Teil");
   await click("#catPop [data-act=evclose]");
   ok(await page.locator("#catPop").isHidden(), "Fenster schließt nicht");
   // Ort → Mehr → Events: nur Termine an diesem Ort, im ganzen Reisezeitraum
@@ -3091,8 +3066,8 @@ await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzei
   await rp(`(function(){ select(null); cur = "${N}"; setSheet("full"); renderAll(); })()`); await page.waitForTimeout(200);
   await click(".dkbs [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await page.waitForSelector("#catPop .evrow", {timeout:5000});
   await click("#catPop .evrow [data-act=evplan]");
-  const msg = await rp(`(function(){ var id = ord("${N}").filter(function(x){ return P(x).ev==="E2"; })[0], l = id && P(P(id).loc); return id && l ? [P(id).c, l.n, l.c, !!dayOf(l.id), timeOf(id), tkOn("p:"+id).length].join("|") : ""; })()`);
-  ok(msg==="event|Madison Square Garden|erlebnis|false|20:00|1", "Neuer Veranstaltungsort nicht richtig eingeplant: "+msg);
+  const msg = await rp(`(function(){ var id = ord("${N}").filter(function(x){ return P(x).ev==="E2"; })[0], l = id && P(P(id).loc); return id && l ? [P(id).c, l.n, l.c, !!dayOf(l.id), timeOf(id), Object.keys(tkAll()).length].join("|") : ""; })()`);
+  ok(msg==="event|Madison Square Garden|erlebnis|false|20:00|0", "Neuer Veranstaltungsort nicht richtig eingeplant: "+msg);
   ok((await page.locator("#toast").innerText()).includes("20:00"), "Hinweis mit Uhrzeit fehlt");
   await click("#toast [data-act=undo]");
   ok(await rp(`!Object.keys(T().places).some(function(x){ return P(x).n==="Madison Square Garden" || P(x).ev==="E2"; })`), "Rückgängig lässt Event oder Location stehen");
@@ -3842,7 +3817,7 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   const inView = await page.evaluate(() => { const r = document.getElementById("jpMenu").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
   ok(inView, "Menü ragt aus dem Bildschirm");
   await page.locator("#jpMenu .lm-seg [data-mode=bike]").click(); await page.waitForTimeout(200);
-  ok(await page.locator("#jpMenu .lm-body [data-act=tkleg]").count()===1 && await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===0, "Rad: Tickets ja, Routenoptionen nein");
+  ok(await page.locator("#jpMenu .lm-body [data-act=tkleg]").count()===0 && await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===0, "Rad: keine Tickets, keine Routenoptionen");
   // Fähre gewählt → ÖPNV bleibt bei Fähre
   await rp(`setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "ferry")`);
   await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(150);
