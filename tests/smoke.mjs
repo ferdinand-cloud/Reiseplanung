@@ -7866,6 +7866,44 @@ await test("Hauptseite und Neu-Seite nebeneinander: neu/ hat eigenen Service Wor
   ok(await page.evaluate(() => !document.getElementById("askBar")), "Hauptseite zeigt das neue Design");
 });
 
+await test("Seitliche Kartenknöpfe als Kapseln wie im Design Papier: KI einzeln rund mit Funken, Gruppen hell mit Trennlinie (hell und dunkel)", async () => {
+  await seed();
+  ok((await page.locator("#aiBtn svg.ai-spark").count())===1 && !/KI/.test(await page.locator("#aiBtn").innerText()), "KI-Knopf ist kein Funken-Symbol");
+  ok((await page.locator('#navTools [data-act=navai] svg.ai-spark').count())===1, "KI in der Navigation ohne Funken");
+  const mess = () => page.evaluate(() => [...document.querySelectorAll("#ctrl .cg")].filter(g => g.getBoundingClientRect().width).map(g => { const cs = getComputedStyle(g), r = g.getBoundingClientRect(), b = g.querySelector("button + button");
+    return {w:Math.round(r.width), h:Math.round(r.height), rad:parseFloat(cs.borderTopLeftRadius), bg:cs.backgroundColor, bf:cs.backdropFilter, sep:b ? getComputedStyle(b).borderTopWidth : null, ink:getComputedStyle(g.querySelector("button")).color}; }));
+  for(const th of ["light", "dark", null]){
+    await rp(th ? `document.documentElement.setAttribute("data-theme", "${th}"); 1` : `document.documentElement.removeAttribute("data-theme"); 1`); await page.waitForTimeout(150);
+    const g = await mess();
+    ok(g.length >= 3, "zu wenige Knopfgruppen: "+g.length);
+    const ki = g[0]; ok(Math.abs(ki.w - ki.h) <= 1 && ki.rad >= ki.w/2 - 3, "KI-Knopf nicht rund: "+JSON.stringify(ki));
+    g.forEach(x => { ok(x.rad >= 20, "Gruppe nicht als Kapsel gerundet: "+JSON.stringify(x)); ok(/^rgb\(/.test(x.bg) && (x.bf==="none" || !x.bf), "Kapsel nicht deckend: "+JSON.stringify(x)); });
+    ok(g.slice(1).every(x => x.sep && parseFloat(x.sep) >= 1), "Trennlinie in der Gruppe fehlt");
+    const want = th==="dark" ? "rgb(38, 38, 36)" : "rgb(250, 249, 245)"; ok(g[0].bg===want, "Kapselfarbe "+(th||"Gerät")+": "+g[0].bg);
+  }
+  await rp(`document.documentElement.removeAttribute("data-theme")`);
+});
+
+await test("Karte warm wie im Design Papier (auch im bisherigen Design): Land cremefarben, Wasser gedämpft graublau, Parks blassgrün; dunkel warmes Anthrazit statt Nachtblau", async () => {
+  await seed();
+  const lies = () => rp(`(function(){ var g = function(id, k){ try { return map.getLayer(id) ? String(map.getPaintProperty(id, k)).toUpperCase() : ""; } catch(e){ return ""; } };
+    return JSON.stringify({bg:g("background", "background-color"), w:g("water", "fill-color"), p:g("park", "fill-color")}); })()`).then(JSON.parse);
+  // die Test-Grundkarte hat nur eine Fläche – Ebenen mit den Namen der echten Grundkarte ergänzen
+  await rp(`(function(){ var u = map.getStyle().layers[0].id; map.addLayer({id:"background", type:"background", paint:{"background-color":"#dde"}}, u);
+    map.addLayer({id:"water", type:"fill", source:"tlbl", paint:{"fill-color":"#00f"}}); map.addLayer({id:"park", type:"fill", source:"tlbl", paint:{"fill-color":"#0f0"}}); })()`);
+  await rp(`document.documentElement.setAttribute("data-theme", "light"); colorStyle(); 1`);
+  let r = await lies();
+  ok(r.bg==="#EFEDE6" && r.w==="#D5DEDF" && r.p==="#DCE3CF", "helle Karte nicht warm: "+JSON.stringify(r));
+  await rp(`document.documentElement.setAttribute("data-theme", "dark"); colorStyle(); 1`);
+  r = await lies();
+  ok(r.bg==="#2C2B28" && r.w==="#1D2426" && r.p==="#2F3529", "dunkle Karte nicht warmes Anthrazit: "+JSON.stringify(r));
+  // ÖPNV-Linien behalten ihre echten Farben (Farbe kommt aus den Liniendaten, nicht aus dem Design)
+  ok(await rp(`JSON.stringify(map.getPaintProperty("sub", "line-color"))`)===JSON.stringify(["get","c"]), "ÖPNV-Linienfarbe wurde vom Design überschrieben");
+  const v = (n) => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toUpperCase(), n);
+  ok(await v("--water")==="#1D2426" && await v("--land")==="#2C2B28", "Kartenfläche vor dem Laden noch nachtblau: "+await v("--water"));
+  await rp(`document.documentElement.removeAttribute("data-theme")`);
+});
+
 /* ------------------------------------------------------------------ Ergebnis */
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

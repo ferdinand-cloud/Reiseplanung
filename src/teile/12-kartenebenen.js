@@ -502,7 +502,7 @@ function tlSetup(){
   if(!mapReady || !tlKey()) return;
   if(map.getSource("tl-r")){ if(TL.k!==tlKey()){ TL.k = tlKey(); ["tl-r","tl-s"].forEach(function(s){ var src = map.getSource(s); if(src && src.setTiles) src.setTiles([tlUrl(s==="tl-r" ? "routes" : "stops")]); }); } return; }
   TL.k = tlKey();
-  var gl = !!map.getStyle().glyphs, halo = isDark() ? "#111a22" : "#ffffff", none = ovLay("none"), bef = map.getLayer("dtr") ? "dtr" : undefined;
+  var gl = !!map.getStyle().glyphs, halo = isDark() ? "#2C2B28" : "#ffffff", none = ovLay("none"), bef = map.getLayer("dtr") ? "dtr" : undefined;
   map.addSource("tl-r", {type:"vector", tiles:[tlUrl("routes")], minzoom:0, maxzoom:14, attribution:"ÖPNV: Transitland"});
   map.addSource("tl-s", {type:"vector", tiles:[tlUrl("stops")], minzoom:0, maxzoom:14});
   // unsichtbare Linie: lädt die Kacheln, damit das Menü die Linien im Ausschnitt kennt, auch wenn noch nichts eingeschaltet ist
@@ -1152,7 +1152,7 @@ function stLblZ(base){ return zStep(base, [[12, [">=", SR, 3]], [13, [">=", SR, 
 // Bushaltestellen wie Apple Karten nur Symbol + Linien, ohne Namen (Namen stehen im Pop-up; sonst verdrängen sich gegenüberliegende Haltestellen)
 function dstImg(p){ var dl = isDark() ? "d" : "l", n = ["case", ["==", ["get","m"], "bus"], "", ["get","n"]]; return ["step", ["zoom"], ["concat", "tn|", n, "||", dl], 14.5, ["concat", "tn|", n, "|", ["get","lb"], "|", dl], BSTZ, ["concat", "tn|", n, "|", ["coalesce", ["get", p], ["get","lb"]], "|", dl]]; }
 function dAddLayers(){
-  var e = {type:"FeatureCollection", features:[]}, gl = !!map.getStyle().glyphs, halo = isDark() ? "#111a22" : "#ffffff";
+  var e = {type:"FeatureCollection", features:[]}, gl = !!map.getStyle().glyphs, halo = isDark() ? "#2C2B28" : "#ffffff";
   DSET = {}; ["dtr","dbus","dst","dbike","ddot"].forEach(function(s){ if(!map.getSource(s)) map.addSource(s, {type:"geojson", data:e}); });
   var W = function(a, b){ return ["interpolate",["linear"],["zoom"],10,["match",["get","m"],"tram",1,"funi",1.4,a],16,["match",["get","m"],"tram",3,"funi",3.5,b]]; };
   // Grundgerüst: Gleise aus den Kartenkacheln (überall, ohne Abfrage, offline mit dem Kartenpaket), grau unter den farbigen Linien

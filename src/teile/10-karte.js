@@ -376,28 +376,28 @@ function darkenStyle(){
   map.getStyle().layers.forEach(function(l){
     var id = l.id;
     try {
-      if(l.type==="background") map.setPaintProperty(id, "background-color", "#111a22");
+      if(l.type==="background") map.setPaintProperty(id, "background-color", "#2C2B28");
       else if(l.type==="fill"){
-        if(/water/.test(id)) map.setPaintProperty(id, "fill-color", "#0b1620");
-        else if(/park|wood|grass|landcover/.test(id)) map.setPaintProperty(id, "fill-color", "#16251c");
-        else if(/building/.test(id)) map.setPaintProperty(id, "fill-color", "#1f2a34");
-        else map.setPaintProperty(id, "fill-color", "#151f28");
+        if(/water/.test(id)) map.setPaintProperty(id, "fill-color", "#1D2426");
+        else if(/park|wood|grass|landcover/.test(id)) map.setPaintProperty(id, "fill-color", "#2F3529");
+        else if(/building/.test(id)) map.setPaintProperty(id, "fill-color", "#353430");
+        else map.setPaintProperty(id, "fill-color", "#2C2B28");
       }
       else if(l.type==="line"){
-        if(/water/.test(id)) map.setPaintProperty(id, "line-color", "#0b1620");
-        else if(/boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#33414d");
-        else map.setPaintProperty(id, "line-color", /casing/.test(id) ? "#111a22" : "#2c3946");
+        if(/water/.test(id)) map.setPaintProperty(id, "line-color", "#1D2426");
+        else if(/boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#4A4843");
+        else map.setPaintProperty(id, "line-color", /casing/.test(id) ? "#2C2B28" : "#3F3E3A");
       }
-      else if(l.type==="symbol"){ map.setPaintProperty(id, "text-color", "#b7c2cc"); map.setPaintProperty(id, "text-halo-color", "#111a22"); }
+      else if(l.type==="symbol"){ map.setPaintProperty(id, "text-color", "#A6A39A"); map.setPaintProperty(id, "text-halo-color", "#2C2B28"); }
     } catch(e){}
   });
 }
-/* Farbige Karte: Wasser blau, Grün für Parks/Wald/Wiesen, dezente Töne für Strand, Kliniken, Schulen … (ähnlich Apple Karten) */
+/* Farbige Karte im Design Papier: Land cremefarben, Wasser gedämpft graublau, Parks blassgrün (dunkel: warmes Anthrazit), dezente Töne für Strand, Kliniken, Schulen … (ähnlich Apple Karten) */
 var colorOn = true; // farbige Karte ist Standard (kein Schalter mehr)
 function colorStyle(){
   var dk = isDark(), C = dk
-    ? {bg:"#121a21", water:"#173349", park:"#173226", wood:"#163023", grass:"#183427", sand:"#3a3527", wet:"#173229", hosp:"#3b2629", school:"#352f22", cem:"#1c2c22", sport:"#1a3325", ind:"#1f2028", com:"#1d2025", bld:"#212c36"}
-    : {bg:"#F5F4F0", water:"#A9D3F2", park:"#C9E7C1", wood:"#B6DCAB", grass:"#D3EBC9", sand:"#F3EBCB", wet:"#C9E3D6", hosp:"#F7DADA", school:"#F2EBD4", cem:"#D5E5CF", sport:"#C3E5BD", ind:"#ECE8EF", com:"#F4EEE8", bld:"#E8E6E1"};
+    ? {bg:"#2C2B28", water:"#1D2426", park:"#2F3529", wood:"#2C3327", grass:"#303629", sand:"#3A3629", wet:"#283230", hosp:"#3A2D2B", school:"#37332A", cem:"#2D3329", sport:"#2E3628", ind:"#2E2D2B", com:"#302F2C", bld:"#353430"}
+    : {bg:"#EFEDE6", water:"#D5DEDF", park:"#DCE3CF", wood:"#D3DCC5", grass:"#E0E6D4", sand:"#EEE6CC", wet:"#D6E0D8", hosp:"#F0DDD8", school:"#EEE7D3", cem:"#DDE3D3", sport:"#D8E1CB", ind:"#E8E5E1", com:"#EFEAE2", bld:"#E6E3DA"};
   var set = function(id, k, v){ try { if(map.getLayer(id)) map.setPaintProperty(id, k, v); } catch(e){} };
   set("background", "background-color", C.bg);
   set("water", "fill-color", C.water); set("waterway", "line-color", C.water);

@@ -23,7 +23,7 @@
 /*@@ src/app.css @@*/
 /* Layout: Karte füllt den ganzen Bildschirm; Tagesplan und Wunschliste liegen als ziehbares Blatt darüber (Desktop: Seitenleiste). */
 :root{
-  --water:#c3d6e2; --land:#eceeec; --land-far:#e2e5e2; --park:#cfe2c4; --coast:#9fb8c7;
+  --water:#D5DEDF; --land:#EFEDE6; --land-far:#E8E5DC; --park:#DCE3CF; --coast:#BCC8C9; /* warme Karte wie Design Papier (v576) */
   --road:#ffffff; --road-major:#ffffff; --casing:#d2d7dc; --road-label:#5d6a77; --bus:#2F6BC8;
   --ink:#17212c; --muted:#5d6a77; --line:#dde2e7; --sheet:#ffffff; --chip:#edf0f3; --wish:#53606d; --scrim:rgba(23,33,44,.08);
   --err:#c62828; --hi:#6d28d9; --hi-fill:rgba(109,40,217,.13); --nb-line:rgba(23,33,44,.28);
@@ -34,14 +34,14 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --water:#0d1821; --land:#1b252f; --land-far:#161f28; --park:#1d3124; --coast:#2b4050;
+    --water:#1D2426; --land:#2C2B28; --land-far:#272623; --park:#2F3529; --coast:#3A4446;
     --road:#29353f; --road-major:#36444f; --casing:#131b22; --road-label:#8d9aa7; --bus:#6fa0ea;
     --ink:#e8eef3; --muted:#9ba9b6; --line:#2a3744; --sheet:#141d26; --chip:#22303d; --wish:#a9b6c2; --scrim:rgba(0,0,0,.3);
     --err:#ff7a70; color-scheme:dark; --hi:#b794ff; --hi-fill:rgba(183,148,255,.16); --nb-line:rgba(232,238,243,.22);
   }
 }
 :root[data-theme="dark"]{
-  --water:#0d1821; --land:#1b252f; --land-far:#161f28; --park:#1d3124; --coast:#2b4050;
+  --water:#1D2426; --land:#2C2B28; --land-far:#272623; --park:#2F3529; --coast:#3A4446;
   --road:#29353f; --road-major:#36444f; --casing:#131b22; --road-label:#8d9aa7; --bus:#6fa0ea;
   --ink:#e8eef3; --muted:#9ba9b6; --line:#2a3744; --sheet:#141d26; --chip:#22303d; --wish:#a9b6c2; --scrim:rgba(0,0,0,.3);
   --err:#ff7a70; color-scheme:dark; --hi:#b794ff; --hi-fill:rgba(183,148,255,.16); --nb-line:rgba(232,238,243,.22);
@@ -4797,6 +4797,17 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .pl-addin .geores{display:grid;gap:0;margin-top:4px}
 .pl-addin .geores button{width:100%;border-radius:0;background:none;padding:10px 6px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .pl-addx{justify-self:start;border:0;background:none;color:var(--accent,#0a84ff);font:600 15px/1.2 var(--f-body);padding:4px 6px;cursor:pointer}
+/* ===== Seitliche Kartenknöpfe als Kapseln (Form aus Design Papier v576, 07.12.2026): KI einzeln rund, Kompass+Ebenen und Standort-Knöpfe als Gruppen,
+   deckend hell (dunkel: warmes Anthrazit), feine Trennlinie. Eigene Variablen, damit ältere Farbschichten nichts überschreiben. ===== */
+:root{--kn-bg:#FAF9F5;--kn-bd:rgba(31,30,29,.08);--kn-ink:#1F1E1D;--kn-ai:#C96442;--kn-sh:0 1px 2px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.12)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--kn-bg:#262624;--kn-bd:rgba(245,244,238,.08);--kn-ink:#F5F4EE;--kn-ai:#D97757;--kn-sh:0 1px 2px rgba(0,0,0,.34),0 12px 34px rgba(0,0,0,.46)} }
+:root[data-theme="dark"]{--kn-bg:#262624;--kn-bd:rgba(245,244,238,.08);--kn-ink:#F5F4EE;--kn-ai:#D97757;--kn-sh:0 1px 2px rgba(0,0,0,.34),0 12px 34px rgba(0,0,0,.46)}
+.ctrl .cg{background:var(--kn-bg) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:1px solid var(--kn-bd) !important;box-shadow:var(--kn-sh) !important;border-radius:21px !important;overflow:hidden}
+.ctrl .cg::before{display:none !important}
+.ctrl .cg button{color:var(--kn-ink)}
+.ctrl .cg button + button{border-top:1px solid rgba(127,127,135,.22)}
+#aiBtn,.navtools [data-act=navai]{color:var(--kn-ai) !important}
+.ctrl .ai-spark{width:21px;height:21px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -4848,7 +4859,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="libIn" accept="image/*,image/heic,image/heif" multiple hidden>
 <div class="ctrl" id="ctrl">
-  <div class="cg cg-ai"><button type="button" id="aiBtn" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><span class="ai-lbl">KI</span></button></div>
+  <div class="cg cg-ai"><button type="button" id="aiBtn" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button></div>
   <div class="cg cg-zoom"><button type="button" id="zin" aria-label="Hineinzoomen">+</button><button type="button" id="zout" aria-label="Herauszoomen">−</button></div>
   <div class="cg">
   <button type="button" id="compass" aria-label="Karte nach Norden ausrichten" title="Nach Norden ausrichten"><svg viewBox="0 0 20 20"><path d="M10 2l3.2 8H6.8z" fill="var(--c1)"/><path d="M10 18l-3.2-8h6.4z" fill="currentColor" opacity=".55"/></svg></button>
@@ -4861,7 +4872,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 <div class="ctrl navtools" id="navTools" aria-label="Suche, Hinzufügen und KI während der Navigation"><div class="cg">
   <button type="button" data-act="srchopen" aria-label="Orte suchen" title="Orte suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></button>
   <button type="button" id="navAdd" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Foto oder Standort"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
-  <button type="button" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><span class="ai-lbl">KI</span></button></div></div>
+  <button type="button" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button></div></div>
 <div class="layers" id="layers" hidden>
   <h4>Auf der Karte</h4>
   <div class="lrow"><label><input type="checkbox" id="lTr"><span class="sw" style="background:linear-gradient(90deg,#ee352e 0 25%,var(--bus) 25% 50%,#1BA1E2 50% 75%,#0A6CDB 75%)"></span>ÖPNV <small class="ltr-n" id="lTrN"></small></label><button type="button" class="lfbtn lchev" id="lTrBtn" data-act="trgrp" aria-expanded="false" aria-controls="lTrGrp" aria-label="Verkehrsmittel auswählen" title="Verkehrsmittel auswählen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
@@ -11451,28 +11462,28 @@ function darkenStyle(){
   map.getStyle().layers.forEach(function(l){
     var id = l.id;
     try {
-      if(l.type==="background") map.setPaintProperty(id, "background-color", "#111a22");
+      if(l.type==="background") map.setPaintProperty(id, "background-color", "#2C2B28");
       else if(l.type==="fill"){
-        if(/water/.test(id)) map.setPaintProperty(id, "fill-color", "#0b1620");
-        else if(/park|wood|grass|landcover/.test(id)) map.setPaintProperty(id, "fill-color", "#16251c");
-        else if(/building/.test(id)) map.setPaintProperty(id, "fill-color", "#1f2a34");
-        else map.setPaintProperty(id, "fill-color", "#151f28");
+        if(/water/.test(id)) map.setPaintProperty(id, "fill-color", "#1D2426");
+        else if(/park|wood|grass|landcover/.test(id)) map.setPaintProperty(id, "fill-color", "#2F3529");
+        else if(/building/.test(id)) map.setPaintProperty(id, "fill-color", "#353430");
+        else map.setPaintProperty(id, "fill-color", "#2C2B28");
       }
       else if(l.type==="line"){
-        if(/water/.test(id)) map.setPaintProperty(id, "line-color", "#0b1620");
-        else if(/boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#33414d");
-        else map.setPaintProperty(id, "line-color", /casing/.test(id) ? "#111a22" : "#2c3946");
+        if(/water/.test(id)) map.setPaintProperty(id, "line-color", "#1D2426");
+        else if(/boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#4A4843");
+        else map.setPaintProperty(id, "line-color", /casing/.test(id) ? "#2C2B28" : "#3F3E3A");
       }
-      else if(l.type==="symbol"){ map.setPaintProperty(id, "text-color", "#b7c2cc"); map.setPaintProperty(id, "text-halo-color", "#111a22"); }
+      else if(l.type==="symbol"){ map.setPaintProperty(id, "text-color", "#A6A39A"); map.setPaintProperty(id, "text-halo-color", "#2C2B28"); }
     } catch(e){}
   });
 }
-/* Farbige Karte: Wasser blau, Grün für Parks/Wald/Wiesen, dezente Töne für Strand, Kliniken, Schulen … (ähnlich Apple Karten) */
+/* Farbige Karte im Design Papier: Land cremefarben, Wasser gedämpft graublau, Parks blassgrün (dunkel: warmes Anthrazit), dezente Töne für Strand, Kliniken, Schulen … (ähnlich Apple Karten) */
 var colorOn = true; // farbige Karte ist Standard (kein Schalter mehr)
 function colorStyle(){
   var dk = isDark(), C = dk
-    ? {bg:"#121a21", water:"#173349", park:"#173226", wood:"#163023", grass:"#183427", sand:"#3a3527", wet:"#173229", hosp:"#3b2629", school:"#352f22", cem:"#1c2c22", sport:"#1a3325", ind:"#1f2028", com:"#1d2025", bld:"#212c36"}
-    : {bg:"#F5F4F0", water:"#A9D3F2", park:"#C9E7C1", wood:"#B6DCAB", grass:"#D3EBC9", sand:"#F3EBCB", wet:"#C9E3D6", hosp:"#F7DADA", school:"#F2EBD4", cem:"#D5E5CF", sport:"#C3E5BD", ind:"#ECE8EF", com:"#F4EEE8", bld:"#E8E6E1"};
+    ? {bg:"#2C2B28", water:"#1D2426", park:"#2F3529", wood:"#2C3327", grass:"#303629", sand:"#3A3629", wet:"#283230", hosp:"#3A2D2B", school:"#37332A", cem:"#2D3329", sport:"#2E3628", ind:"#2E2D2B", com:"#302F2C", bld:"#353430"}
+    : {bg:"#EFEDE6", water:"#D5DEDF", park:"#DCE3CF", wood:"#D3DCC5", grass:"#E0E6D4", sand:"#EEE6CC", wet:"#D6E0D8", hosp:"#F0DDD8", school:"#EEE7D3", cem:"#DDE3D3", sport:"#D8E1CB", ind:"#E8E5E1", com:"#EFEAE2", bld:"#E6E3DA"};
   var set = function(id, k, v){ try { if(map.getLayer(id)) map.setPaintProperty(id, k, v); } catch(e){} };
   set("background", "background-color", C.bg);
   set("water", "fill-color", C.water); set("waterway", "line-color", C.water);
@@ -13701,7 +13712,7 @@ function tlSetup(){
   if(!mapReady || !tlKey()) return;
   if(map.getSource("tl-r")){ if(TL.k!==tlKey()){ TL.k = tlKey(); ["tl-r","tl-s"].forEach(function(s){ var src = map.getSource(s); if(src && src.setTiles) src.setTiles([tlUrl(s==="tl-r" ? "routes" : "stops")]); }); } return; }
   TL.k = tlKey();
-  var gl = !!map.getStyle().glyphs, halo = isDark() ? "#111a22" : "#ffffff", none = ovLay("none"), bef = map.getLayer("dtr") ? "dtr" : undefined;
+  var gl = !!map.getStyle().glyphs, halo = isDark() ? "#2C2B28" : "#ffffff", none = ovLay("none"), bef = map.getLayer("dtr") ? "dtr" : undefined;
   map.addSource("tl-r", {type:"vector", tiles:[tlUrl("routes")], minzoom:0, maxzoom:14, attribution:"ÖPNV: Transitland"});
   map.addSource("tl-s", {type:"vector", tiles:[tlUrl("stops")], minzoom:0, maxzoom:14});
   // unsichtbare Linie: lädt die Kacheln, damit das Menü die Linien im Ausschnitt kennt, auch wenn noch nichts eingeschaltet ist
@@ -14351,7 +14362,7 @@ function stLblZ(base){ return zStep(base, [[12, [">=", SR, 3]], [13, [">=", SR, 
 // Bushaltestellen wie Apple Karten nur Symbol + Linien, ohne Namen (Namen stehen im Pop-up; sonst verdrängen sich gegenüberliegende Haltestellen)
 function dstImg(p){ var dl = isDark() ? "d" : "l", n = ["case", ["==", ["get","m"], "bus"], "", ["get","n"]]; return ["step", ["zoom"], ["concat", "tn|", n, "||", dl], 14.5, ["concat", "tn|", n, "|", ["get","lb"], "|", dl], BSTZ, ["concat", "tn|", n, "|", ["coalesce", ["get", p], ["get","lb"]], "|", dl]]; }
 function dAddLayers(){
-  var e = {type:"FeatureCollection", features:[]}, gl = !!map.getStyle().glyphs, halo = isDark() ? "#111a22" : "#ffffff";
+  var e = {type:"FeatureCollection", features:[]}, gl = !!map.getStyle().glyphs, halo = isDark() ? "#2C2B28" : "#ffffff";
   DSET = {}; ["dtr","dbus","dst","dbike","ddot"].forEach(function(s){ if(!map.getSource(s)) map.addSource(s, {type:"geojson", data:e}); });
   var W = function(a, b){ return ["interpolate",["linear"],["zoom"],10,["match",["get","m"],"tram",1,"funi",1.4,a],16,["match",["get","m"],"tram",3,"funi",3.5,b]]; };
   // Grundgerüst: Gleise aus den Kartenkacheln (überall, ohne Abfrage, offline mit dem Kartenpaket), grau unter den farbigen Linien
@@ -14551,7 +14562,7 @@ function flGeo(list, near){
 function flImg(m){ if(m.hasImage && m.hasImage("flplane")) return;
   var S2 = 2, c = document.createElement("canvas"); c.width = c.height = 20*S2; var g = c.getContext("2d"); if(!g || !window.Path2D) return;
   g.scale(S2, S2); var pa = new Path2D((IC.plane.match(/d=\\?"([^"\\]+)/) || [])[1] || "");
-  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#111a22" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
+  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#2C2B28" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
   try { m.addImage("flplane", {width:c.width, height:c.height, data:new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer)}, {pixelRatio:S2}); } catch(e){}
 }
 var FLLY = ["fl-line", "fl-line-z", "fl-pl", "fl-pl-z"];
@@ -16284,7 +16295,7 @@ function addFerryLayers(){
       paint:{"circle-color":FERRYC, "circle-radius":["interpolate",["linear"],["zoom"],11,3,16,6], "circle-stroke-color":"#fff", "circle-stroke-width":1.5}, layout:{visibility:vis}});
     if(map.getStyle().glyphs) map.addLayer({id:"ferry-lbl", type:"symbol", source:src, "source-layer":"poi", minzoom:12.5, filter:["any",["==",["get","class"],"ferry_terminal"],["==",["get","subclass"],"ferry_terminal"]],
       layout:{visibility:vis, "text-field":["concat","⛴ ",["coalesce",["get","name:latin"],["get","name"]]], "text-font":["Noto Sans Regular"], "text-size":11, "text-anchor":"top", "text-offset":[0,.8], "text-max-width":9, "text-optional":true},
-      paint:{"text-color":FERRYC, "text-halo-color":isDark()?"#111a22":"#ffffff", "text-halo-width":1.4}});
+      paint:{"text-color":FERRYC, "text-halo-color":isDark()?"#2C2B28":"#ffffff", "text-halo-width":1.4}});
   } catch(e){}
 }
 /* Orte der Grundkarte wie Apple Karten: gedämpfter Kreis mit Kategorie-Symbol, Kollisionsprüfung statt Überdecken (Abstand je Zoom),

@@ -80,7 +80,7 @@ function flGeo(list, near){
 function flImg(m){ if(m.hasImage && m.hasImage("flplane")) return;
   var S2 = 2, c = document.createElement("canvas"); c.width = c.height = 20*S2; var g = c.getContext("2d"); if(!g || !window.Path2D) return;
   g.scale(S2, S2); var pa = new Path2D((IC.plane.match(/d=\\?"([^"\\]+)/) || [])[1] || "");
-  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#111a22" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
+  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#2C2B28" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
   try { m.addImage("flplane", {width:c.width, height:c.height, data:new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer)}, {pixelRatio:S2}); } catch(e){}
 }
 var FLLY = ["fl-line", "fl-line-z", "fl-pl", "fl-pl-z"];

@@ -1,6 +1,6 @@
 /* Layout: Karte füllt den ganzen Bildschirm; Tagesplan und Wunschliste liegen als ziehbares Blatt darüber (Desktop: Seitenleiste). */
 :root{
-  --water:#c3d6e2; --land:#eceeec; --land-far:#e2e5e2; --park:#cfe2c4; --coast:#9fb8c7;
+  --water:#D5DEDF; --land:#EFEDE6; --land-far:#E8E5DC; --park:#DCE3CF; --coast:#BCC8C9; /* warme Karte wie Design Papier (v576) */
   --road:#ffffff; --road-major:#ffffff; --casing:#d2d7dc; --road-label:#5d6a77; --bus:#2F6BC8;
   --ink:#17212c; --muted:#5d6a77; --line:#dde2e7; --sheet:#ffffff; --chip:#edf0f3; --wish:#53606d; --scrim:rgba(23,33,44,.08);
   --err:#c62828; --hi:#6d28d9; --hi-fill:rgba(109,40,217,.13); --nb-line:rgba(23,33,44,.28);
@@ -11,14 +11,14 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --water:#0d1821; --land:#1b252f; --land-far:#161f28; --park:#1d3124; --coast:#2b4050;
+    --water:#1D2426; --land:#2C2B28; --land-far:#272623; --park:#2F3529; --coast:#3A4446;
     --road:#29353f; --road-major:#36444f; --casing:#131b22; --road-label:#8d9aa7; --bus:#6fa0ea;
     --ink:#e8eef3; --muted:#9ba9b6; --line:#2a3744; --sheet:#141d26; --chip:#22303d; --wish:#a9b6c2; --scrim:rgba(0,0,0,.3);
     --err:#ff7a70; color-scheme:dark; --hi:#b794ff; --hi-fill:rgba(183,148,255,.16); --nb-line:rgba(232,238,243,.22);
   }
 }
 :root[data-theme="dark"]{
-  --water:#0d1821; --land:#1b252f; --land-far:#161f28; --park:#1d3124; --coast:#2b4050;
+  --water:#1D2426; --land:#2C2B28; --land-far:#272623; --park:#2F3529; --coast:#3A4446;
   --road:#29353f; --road-major:#36444f; --casing:#131b22; --road-label:#8d9aa7; --bus:#6fa0ea;
   --ink:#e8eef3; --muted:#9ba9b6; --line:#2a3744; --sheet:#141d26; --chip:#22303d; --wish:#a9b6c2; --scrim:rgba(0,0,0,.3);
   --err:#ff7a70; color-scheme:dark; --hi:#b794ff; --hi-fill:rgba(183,148,255,.16); --nb-line:rgba(232,238,243,.22);
@@ -4774,3 +4774,14 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .pl-addin .geores{display:grid;gap:0;margin-top:4px}
 .pl-addin .geores button{width:100%;border-radius:0;background:none;padding:10px 6px;border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 .pl-addx{justify-self:start;border:0;background:none;color:var(--accent,#0a84ff);font:600 15px/1.2 var(--f-body);padding:4px 6px;cursor:pointer}
+/* ===== Seitliche Kartenknöpfe als Kapseln (Form aus Design Papier v576, 07.12.2026): KI einzeln rund, Kompass+Ebenen und Standort-Knöpfe als Gruppen,
+   deckend hell (dunkel: warmes Anthrazit), feine Trennlinie. Eigene Variablen, damit ältere Farbschichten nichts überschreiben. ===== */
+:root{--kn-bg:#FAF9F5;--kn-bd:rgba(31,30,29,.08);--kn-ink:#1F1E1D;--kn-ai:#C96442;--kn-sh:0 1px 2px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.12)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--kn-bg:#262624;--kn-bd:rgba(245,244,238,.08);--kn-ink:#F5F4EE;--kn-ai:#D97757;--kn-sh:0 1px 2px rgba(0,0,0,.34),0 12px 34px rgba(0,0,0,.46)} }
+:root[data-theme="dark"]{--kn-bg:#262624;--kn-bd:rgba(245,244,238,.08);--kn-ink:#F5F4EE;--kn-ai:#D97757;--kn-sh:0 1px 2px rgba(0,0,0,.34),0 12px 34px rgba(0,0,0,.46)}
+.ctrl .cg{background:var(--kn-bg) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:1px solid var(--kn-bd) !important;box-shadow:var(--kn-sh) !important;border-radius:21px !important;overflow:hidden}
+.ctrl .cg::before{display:none !important}
+.ctrl .cg button{color:var(--kn-ink)}
+.ctrl .cg button + button{border-top:1px solid rgba(127,127,135,.22)}
+#aiBtn,.navtools [data-act=navai]{color:var(--kn-ai) !important}
+.ctrl .ai-spark{width:21px;height:21px}
