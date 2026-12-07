@@ -5676,3 +5676,100 @@ body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px)
 .ch-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);border-radius:4px;padding:0 1px}
 .ch-mpv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-snone{padding-top:40px}
+/* ===== Chat-Info (Ferdinand 07.12.2026, Entwurf M2): Seite von rechts, oben weich unscharf das Profilbild, Bild + Name mittig,
+   vier runde Knöpfe mit Text darunter, darunter ruhige Inseln. Seite „Geteilt“ mit Reitern, Suche im Chat mit Trefferliste + Pfeilen. ===== */
+.chi{position:fixed;inset:0;z-index:45;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));color:var(--ink);
+  transform:translateX(100%);transition:transform .32s cubic-bezier(.32,.72,0,1);padding:0 0 calc(env(safe-area-inset-bottom,0px) + 28px);box-sizing:border-box}
+.chi.on{transform:none}
+.chi[hidden]{display:none}
+@media (min-width:700px){ .chi{left:auto;width:min(440px,100%);box-shadow:-10px 0 40px rgba(0,0,0,.12)} }
+.chi-in{position:relative;max-width:560px;margin:0 auto}
+.chi-bg{position:absolute;left:0;right:0;top:0;height:330px;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.chi-bg::before{content:"";position:absolute;inset:-60px;background:var(--chibg) center/cover;filter:blur(40px) saturate(140%);opacity:.55}
+.chi-bg.none::before{background:hsl(var(--avh,210) 45% 70%);opacity:.35}
+.chi-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px}
+.chi:not(.main) .chi-top{background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
+.chi-x{flex:0 0 40px;width:40px;height:40px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--pg-btn,var(--fill));color:var(--ink);cursor:pointer;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
+.chi-x svg{width:20px;height:20px}
+.chi-tt{flex:1;text-align:center;font:600 16px/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chi-sp{flex:0 0 40px}
+.chi-hd{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 24px;margin-top:-6px}
+.chi-av{width:96px;height:96px;border-radius:50%;object-fit:cover;flex:none}
+.chi-av.init{display:grid;place-items:center;font:600 38px/1 var(--f-body);color:#fff;background:hsl(var(--avh,210) 30% 62%)}
+.chi-hd .chi-av:not(img):not(.init){display:grid;place-items:center}
+.chi-nm{font:600 21px/1.25 var(--f-body);margin-top:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chi-hd small{font:400 13.5px/1.3 var(--f-body);color:var(--muted);margin-top:2px}
+.chi-cs{position:relative;display:flex;justify-content:space-evenly;margin:16px 12px 20px}
+.chi-c{all:unset;display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;font:500 12.5px/1.2 var(--f-body);color:var(--ink);cursor:pointer;text-align:center}
+.chi-c>span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.05)}
+.chi-c svg{width:22px;height:22px}
+.chi-c.on>span{background:var(--accent);color:var(--onac)}
+.chi-isl{position:relative;margin:0 16px 14px;border-radius:16px;background:var(--pg-isl,var(--sheet));overflow:hidden}
+.chi-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:10px 14px;position:relative;cursor:pointer;color:var(--ink);text-decoration:none}
+.chi-row+.chi-row::before{content:"";position:absolute;left:58px;right:0;top:0;border-top:.5px solid var(--sep)}
+.chi-row:active{background:var(--fill2,var(--fill))}
+.chi-row.hl{animation:chiHl 1.4s ease}
+@keyframes chiHl{0%,40%{background:color-mix(in srgb,var(--accent) 14%,transparent)}100%{background:transparent}}
+.chi-ri{flex:0 0 32px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
+.chi-ri svg{width:18px;height:18px}
+.chi-ri.n{font:600 13px/1 var(--f-body);color:#fff;background:#8E9099}
+.chi-rt{flex:1;min-width:0;font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis}
+.chi-rt small{display:block;font:400 13.5px/1.3 var(--f-body);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chi-rv{display:flex;align-items:center;gap:4px;font:400 15px/1 var(--f-body);color:var(--muted);flex:none}
+.chi-rv svg{width:15px;height:15px}
+.chi-row.del,.chi-row.del .chi-ri{color:var(--del,#C4584F)}
+.chi-row.del .chi-ri{background:color-mix(in srgb,var(--del,#C4584F) 11%,transparent)}
+.chi-seg{display:flex;gap:2px;margin:4px 16px 14px;padding:2px;border-radius:10px;background:var(--fill)}
+.chi-sg{all:unset;flex:1;text-align:center;padding:7px 0;border-radius:8px;font:500 13.5px/1.2 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.chi-sg.on{background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.chi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 16px 14px;border-radius:16px;overflow:hidden}
+.chi-gc{all:unset;aspect-ratio:1;background:var(--fill);display:grid;place-items:center;color:var(--muted);cursor:pointer;overflow:hidden}
+.chi-gc img{width:100%;height:100%;object-fit:cover;display:block}
+.chi-map{height:220px;margin:0 16px 14px;border-radius:16px;overflow:hidden;background:var(--fill)}
+.chi-mk{width:26px;height:26px;border-radius:50%;background:#7E8088;color:#fff;font:600 12px/1 var(--f-body)}
+.chi-none{text-align:center;padding:36px 24px}
+.chi-lb{font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:4px 32px 7px}
+.chi-pfb{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:0 10px 16px}
+.chi-pfb b{font:600 19px/1.25 var(--f-body);margin-top:6px}
+.chi-pfb small{color:var(--muted);font-size:13.5px}
+.chi-pfb p{margin:0;font-size:14.5px;color:var(--ink)}
+.chi-pfb .btn{margin-top:8px}
+.ch-head .ch-gh .ch-av{flex:none}
+.ch-mu{display:inline-grid;color:var(--muted);margin-left:6px;flex:none}
+.ch-mu svg{width:14px;height:14px}
+/* Suche im Chat */
+.ch-conv>.ch-head.srch{display:flex;align-items:center;gap:10px;padding-left:16px;padding-right:16px}
+.ch-head.srch .chs-f{flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:46px;border-radius:23px;padding:0 14px 0 16px;color:var(--muted);background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
+.ch-head.srch .chs-f svg{width:19px;height:19px;flex:0 0 19px}
+.ch-head.srch .chs-x{display:grid;background:var(--pg-btn,var(--fill));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.chs-res{position:absolute;left:0;right:0;bottom:0;top:0;z-index:2;overflow-y:auto;-webkit-overflow-scrolling:touch;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));padding:calc(var(--chhd) + 64px) 0 calc(env(safe-area-inset-bottom,0px) + 20px)}
+.chs-res[hidden]{display:none}
+.ch-conv.chs-on>.ch-comp{visibility:hidden}
+.chs-row{align-items:flex-start}
+.chs-av{width:32px;height:32px;border-radius:50%;flex:0 0 32px;object-fit:cover;font-size:13px}
+.chs-av.init{display:grid;place-items:center;color:#fff;font-weight:600;background:hsl(var(--avh,210) 30% 62%)}
+.chs-l1{display:flex;justify-content:space-between;gap:8px;font:500 13.5px/1.3 var(--f-body)}
+.chs-l1 small{color:var(--muted);font-weight:400;flex:none}
+.chs-tx{display:block;font:400 15px/1.35 var(--f-body);white-space:normal;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.ch-msg.chs-cur .ch-bub{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--accent) 55%,transparent)}
+.chs-bar{position:absolute;z-index:5;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);height:58px;border-radius:29px;display:flex;align-items:center;gap:8px;padding:0 8px 0 20px;
+  background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 4px 18px rgba(0,0,0,.10)}
+.chs-bar>span{flex:1;font:500 15px/1 var(--f-body)}
+.chs-b{width:42px;height:42px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--fill);color:var(--accent);cursor:pointer}
+.chs-b:last-child{color:var(--ink)}
+.chs-b[disabled]{opacity:.35}
+.chs-b svg{width:20px;height:20px}
+.ch-conv:has(.chs-bar)>.ch-comp{visibility:hidden}
+.chs-f .chs-in{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font:400 17px/1.2 var(--f-body);color:var(--ink);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
+.chs-f .chs-in::placeholder{color:var(--muted)}
+.chs-x{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;padding:0;color:var(--ink);place-items:center;cursor:pointer}
+.chs-x svg{width:15px;height:15px}
+/* Chat öffnen/schließen (Ferdinand 07.12.2026): Übersicht ohne Einblenden; Chat schiebt sich von rechts herein und beim Zurück nach rechts weg */
+.ch-conv.ch-slin{position:relative;z-index:1;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);animation:chSlIn .32s cubic-bezier(.32,.72,0,1) both}
+@keyframes chSlIn{from{transform:translateX(100%)}to{transform:none}}
+.ch-under.ch-slund{animation:chSlDim .32s ease both}
+@keyframes chSlDim{from{filter:none}to{filter:brightness(.86)}}
+.ch-ghost{position:fixed;z-index:22;overflow:hidden;pointer-events:none;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);transition:transform .3s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column}
+.ch-ghost>.ch-conv{height:100%}
+.ch-ghost.out{transform:translateX(100%)}
+.chview.ch-fx .ch-list .ls-row,.ch-list .ls-row.ch-ret{animation:none}

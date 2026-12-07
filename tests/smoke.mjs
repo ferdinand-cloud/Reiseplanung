@@ -443,15 +443,24 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
     return {sc:v.scrollTop, ret:!!e && e.classList.contains("ch-ret"), foc:document.activeElement===e, vis:!!b && b.top >= 0 && b.bottom <= innerHeight}; }, row);
   ok(await rp(`chPage && !chOpen && !!document.querySelector("#chView .ch-list")`), "Wischen führt nicht zur Übersicht");
   ok(Math.abs(st.sc - sc0) <= 2, "Scrollposition der Übersicht nicht erhalten: "+sc0+" → "+st.sc);
-  ok(st.ret && st.foc && st.vis, "Chat, aus dem man kam, nicht sichtbar/markiert/fokussiert: "+JSON.stringify(st));
+  ok(!st.ret && st.vis, "Chat, aus dem man kam, nicht sichtbar oder blau markiert (soll nur zurück, ohne Markierung): "+JSON.stringify(st));
   ok(await rp(`!(history.state && history.state.rpch)`), "Verlaufseintrag des Chats bleibt stehen");
   // Safari-Zurück (Rand-Wischen) = Verlauf zurück: ebenfalls zur Übersicht
   await page.tap(row); await page.waitForTimeout(300);
   await page.evaluate(() => history.back()); await page.waitForTimeout(400);
   ok(await rp(`chPage && !chOpen && !!document.querySelector("#chView .ch-list")`), "Safari-Zurück führt nicht zur Übersicht");
   // Zurück-Knopf: gleiche Wiederherstellung
-  await page.tap(row); await page.waitForTimeout(300); await page.tap("#chView [data-act=chback]"); await page.waitForTimeout(400);
-  ok(await rp(`!chOpen && document.querySelector('#chView [data-v="u_me_u9"]').classList.contains("ch-ret")`), "Zurück-Knopf markiert den Chat nicht");
+  // Öffnen: Chat schiebt sich von rechts herein, Übersicht bleibt darunter; Zurück-Knopf: Chat geht nach rechts weg, keine Markierung
+  await page.tap(row); await page.waitForTimeout(60);
+  const sl = await page.evaluate(() => { const c = document.querySelector("#chView .ch-conv"); return {cls:c.classList.contains("ch-slin"), under:!!document.querySelector("#chView .ch-under .ch-list"), x:c.getBoundingClientRect().left}; });
+  ok(sl.cls && sl.under && sl.x > 20, "Chat kommt nicht von rechts: "+JSON.stringify(sl));
+  await page.waitForTimeout(400);
+  ok(await rp(`!document.querySelector("#chView .ch-under") && document.querySelector("#chView .ch-conv").getBoundingClientRect().left===0`), "Übersicht darunter bleibt nach dem Hereinschieben stehen");
+  await page.tap("#chView [data-act=chback]"); await page.waitForTimeout(60);
+  const go = await page.evaluate(() => { const g = document.querySelector(".ch-ghost"); return {g:!!g, out:!!g && g.classList.contains("out"), list:!!document.querySelector("#chView .ch-list"), ids:!!g && !!g.querySelector("[id]")}; });
+  ok(go.g && go.out && go.list && !go.ids, "Chat geht nicht nach rechts weg: "+JSON.stringify(go));
+  await page.waitForTimeout(400);
+  ok(await rp(`!chOpen && !document.querySelector(".ch-ghost") && !document.querySelector('#chView [data-v="u_me_u9"]').classList.contains("ch-ret")`), "Zurück-Knopf: Rest bleibt stehen oder Chat blau markiert");
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; true`);
 });
 
@@ -472,7 +481,7 @@ await test("Chat-Übersicht: ohne Kasten, Zeit neben Name, Ungelesen hervorgehob
   ok(r.un && r.tcol, "Ungelesen nicht hervorgehoben: "+JSON.stringify(r));
   ok(r.pin, "Ort-Vorschau mit Emoji statt Symbol");
   ok(r.hue, "Buchstaben-Kreise ohne eigene Farbe je Person");
-  ok(r.fx, "Kein sanftes Einblenden beim Öffnen");
+  ok(!r.fx, "Übersicht blendet beim Öffnen noch ein (soll ohne Effekt erscheinen)");
   await shot("chat-uebersicht");
   // unveränderte Daten: Zeilen bleiben dieselben Elemente (nichts zuckt); Änderung zeichnet neu, ohne erneutes Einblenden
   await page.evaluate(() => { window.__row = document.querySelector('#chView [data-v="u1_u_me"]'); });
@@ -6840,21 +6849,83 @@ await test("Chat: Ortsnamen und Karten-Links im Text werden als Ort-Karte vorges
     a && a.n==="Eiffelturm" && a.la===48.8584 && b && b.q==="Katz's Delicatessen" && !c`), "Link-Erkennung falsch");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
-await test("Chat: geteilte Orte des Chats auf einer Karte mit Liste, Antippen zeigt den Ort", async () => {
+await test("Chat: geteilte Orte des Chats (Info › Orte-Karte) auf einer Karte mit Liste, Antippen zeigt den Ort", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-300000, place:{n:"Russ & Daughters", c:"essen", la:40.7224, lo:-73.9882, addr:"Houston St"}},
     {id:"m2", from:"u_me", t:"https://maps.apple.com/?ll=40.7484,-73.9857&q=Empire%20State", at:Date.now()-200000},
     {id:"m3", from:"u1", t:"", at:Date.now()-100000, day:{dn:2, dt:"Dienstag, 2. Juni", trip:"X", km:0, st:[{n:"Russ & Daughters", c:"essen", la:40.7224, lo:-73.9882}, {n:"Katz Deli", c:"essen", la:40.7223, lo:-73.9874}]}}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===3`), null, {timeout:4000});
-  await page.tap("#chView .ch-head [data-act=chplaces]"); await page.waitForTimeout(400);
-  const r = await rp(`var rows = [].map.call(document.querySelectorAll("#catPop .ch-plsl .ls-row b"), function(b){ return b.textContent; }); JSON.stringify({rows:rows, map:!!$("chPlsMap"), mk:document.querySelectorAll("#chPlsMap .ch-plsmk").length})`);
+  await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
+  await page.tap("#chInfo [data-act=chiplaces]"); await page.waitForTimeout(400);
+  const r = await rp(`var rows = [].map.call(document.querySelectorAll("#chInfo [data-act=chplsgo] .chi-rt"), function(b){ return b.firstChild.textContent; }); JSON.stringify({rows:rows, map:!!$("chiMap"), mk:document.querySelectorAll("#chiMap .ch-plsmk").length})`);
   const o = JSON.parse(r);
   ok(o.rows.length===3 && o.rows.includes("Russ & Daughters") && o.rows.includes("Empire State") && o.rows.includes("Katz Deli") && o.map && o.mk===3, "Liste/Karte falsch (doppelte Orte zusammengefasst?): "+r);
-  ok(await rp(`document.querySelector("#catPop .ch-plsl").textContent.includes("in deiner Reise")`), "Hinweis „in deiner Reise“ fehlt bei Katz Deli");
+  ok(await rp(`document.querySelector("#chInfo .chi-seg .on").textContent.includes("Orte 3") && $("chInfo").textContent.includes("in deiner Reise")`), "Hinweis „in deiner Reise“ fehlt bei Katz Deli");
   await shot("chat-geteilte-orte");
-  await page.tap('#catPop .ch-plsl .ls-row:has-text("Empire State")'); await page.waitForTimeout(300);
-  ok(await rp(`$("catPop").hidden && !chPage && sel==="poi" && poiSel.n==="Empire State" && !CHPLS.map`), "Antippen zeigt den Ort nicht auf der Karte oder Pop-up/Karte bleibt");
+  await page.tap('#chInfo [data-act=chplsgo]:has-text("Empire State")'); await page.waitForTimeout(300);
+  ok(await rp(`$("chInfo").hidden && !CHI && !chPage && sel==="poi" && poiSel.n==="Empire State" && !CHPLS.map`), "Antippen zeigt den Ort nicht auf der Karte oder Pop-up/Karte bleibt");
   await rp(`CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Lass uns zu den Pastéis gehen", at:Date.now()-500000},
+    {id:"m2", from:"u_me", t:"Schau mal https://www.timeout.com/lisbon und https://example.org/x", at:Date.now()-400000},
+    {id:"m3", from:"u1", t:"", at:Date.now()-300000, al:[{id:"f1", th:"TH", w:10, h:10}, {id:"f2", th:"TH", w:10, h:10}]},
+    {id:"m4", from:"u1", t:"", at:Date.now()-250000, place:{n:"Pastéis de Belém", c:"essen", la:38.6975, lo:-9.2032}},
+    {id:"m5", from:"u_me", t:"", at:Date.now()-200000, day:{dn:2, dt:"Dienstag", trip:"Lissabon", km:0, st:[{n:"LX Factory", c:"sehen", la:38.703, lo:-9.178}]}},
+    {id:"m6", from:"u1", t:"", at:Date.now()-150000, poll:{q:"Wohin abends?", o:[{t:"Fado"}, {t:"Bar"}], mu:false}},
+    {id:"m7", from:"u_me", t:"Die Pastéis waren super", at:Date.now()-100000}]; ${CHMOCK} openChPage("u1_u_me"); true`.replace(/TH/g, "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="));
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===7`), null, {timeout:4000});
+  ok(await rp(`!document.querySelector("#chView .ch-head [data-act=chplaces]") && document.querySelector("#chView .ch-head [data-act=chinfo]").textContent.includes("Anna")`), "Kopf: Karten-Knopf noch da oder Name nicht antippbar");
+  await page.tap("#chView .ch-head [data-act=chinfo]");
+  await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  const I = JSON.parse(await rp(`var e = $("chInfo"); JSON.stringify({nm:e.querySelector(".chi-nm").textContent, cs:[].map.call(e.querySelectorAll(".chi-c"), function(b){ return b.textContent; }),
+    rows:[].map.call(e.querySelectorAll(".chi-row"), function(b){ return b.textContent; })})`));
+  ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Orte-Karte,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
+  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[5]==="Abstimmungen1 offen" && I.rows[6]==="Chat leeren" && I.rows[7]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
+  await shot("chat-info");
+  // Geteilt: Reiter
+  await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#chInfo .chi-grid .chi-gc").length===2 && document.querySelector("#chInfo .chi-seg .on").textContent==="Fotos 2"`), "Fotos-Reiter falsch");
+  await shot("chat-info-geteilt");
+  await page.tap("#chInfo [data-act=chitab][data-tab=ln]"); await page.waitForTimeout(150);
+  ok(await rp(`var a = document.querySelectorAll("#chInfo a.chi-row"); a.length===2 && a[0].textContent.indexOf("timeout.com") > -1 && a[0].target==="_blank"`), "Links-Reiter falsch");
+  await page.tap("#chInfo [data-act=chitab][data-tab=dy]"); await page.waitForTimeout(150);
+  ok(await rp(`$("chInfo").textContent.includes("Tag 2 · Dienstag")`), "Tage-Reiter falsch");
+  await page.tap("#chInfo [data-act=chiup]"); await page.waitForTimeout(150);
+  await page.tap("#chInfo [data-act=chipolls]"); await page.waitForTimeout(150);
+  ok(await rp(`$("chInfo").textContent.includes("Wohin abends?")`), "Abstimmungen fehlen");
+  await page.tap("#chInfo [data-act=chijump]"); await page.waitForTimeout(400);
+  ok(await rp(`$("chInfo").hidden && document.querySelector('#chMsgs .ch-msg[data-mid="m6"]').classList.contains("rhl")`), "Abstimmung antippen springt nicht in den Chat");
+  // Stumm
+  await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
+  await page.tap("#chInfo [data-act=chimute]"); await page.waitForTimeout(150);
+  ok(await rp(`__upd.some(function(u){ return u[0]==="u1_u_me" && u[1]["mute.u_me"]===true; }) && document.querySelector("#chInfo [data-act=chimute]").classList.contains("on")`), "Stumm wird nicht gespeichert/angezeigt");
+  // Suche: Trefferliste → Sprung → Pfeile
+  await page.tap("#chInfo [data-act=chisearch]"); await page.waitForTimeout(250);
+  ok(await rp(`$("chInfo").hidden && document.activeElement && document.activeElement.id==="chsIn"`), "Suchfeld nicht aktiv");
+  await page.type("#chsIn", "pasteis"); await page.waitForTimeout(150);
+  const H = JSON.parse(await rp(`JSON.stringify([].map.call(document.querySelectorAll("#chsRes .chs-row"), function(b){ return b.querySelector(".chs-tx").textContent; }))`));
+  ok(H.length===3 && H[0].indexOf("waren super") > -1 && H[2].indexOf("Lass uns") > -1, "Treffer falsch (Akzente/Reihenfolge): "+JSON.stringify(H));
+  await shot("chat-suche-treffer");
+  await page.tap("#chsRes .chs-row[data-i='2']"); await page.waitForTimeout(400);
+  ok(await rp(`$("chsRes").hidden && $("chsBar").textContent.indexOf("3 von 3") === 0 && document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur") && !!document.querySelector('#chMsgs .ch-msg[data-mid="m1"] mark')`), "Sprung/Leiste falsch");
+  await shot("chat-suche-sprung");
+  await page.tap("#chsBar [data-d='-1']"); await page.waitForTimeout(300);
+  ok(await rp(`$("chsBar").textContent.indexOf("2 von 3") === 0 && document.querySelector('#chMsgs .ch-msg[data-mid="m4"]').classList.contains("chs-cur") && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]').classList.contains("chs-cur")`), "Pfeil springt nicht zum nächsten Treffer");
+  await page.tap("#chsBar [data-act=chslist]"); await page.waitForTimeout(150);
+  ok(await rp(`!$("chsRes").hidden && !$("chsBar")`), "Liste kommt nicht zurück");
+  await page.tap("#chView .ch-head [data-act=chsx]"); await page.waitForTimeout(150);
+  ok(await rp(`!CHS && !$("chsRes") && !!document.querySelector("#chView .ch-head [data-act=chinfo]")`), "Suche endet nicht sauber");
+  // Leeren
+  await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
+  await page.tap("#chInfo [data-act=chiclear]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(250);
+  ok(await rp(`__upd.some(function(u){ return u[1]["clr.u_me"] > 0; }) && document.querySelectorAll("#chMsgs .ch-msg").length===0 && document.querySelector("#chInfo .chi-row").textContent==="Fotos0"`), "Leeren blendet nicht aus");
+  // Löschen: aus der Liste, kommt mit neuer Nachricht wieder
+  await page.tap("#chInfo [data-act=chidel]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(300);
+  ok(await rp(`!chOpen && $("chInfo").hidden && !document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"]') && __upd.some(function(u){ return u[1]["del.u_me"] > 0; })`), "Löschen entfernt den Chat nicht aus der Liste");
+  ok(await rp(`var c = CH.byId.u1_u_me; c.last = {t:"Neu", from:"u1", at:Date.now()+5}; renderCh(); !!document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"]')`), "Gelöschter Chat kommt bei neuer Nachricht nicht wieder: "+await rp(`JSON.stringify([chPage, chOpen, CH.list.length, CH.byId.u1_u_me.del, CH.byId.u1_u_me.last, $("chView").innerHTML.slice(0,300)])`));
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos einzeln ohne at), Raster, Galerie", async () => {
   await seed();
@@ -6966,11 +7037,11 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   ok(await rp(`var d = __sets[__sets.length-2]; d && d.last && d.last.t==="Passt" && !("members" in d) && !("names" in d)`), "Senden überschreibt Mitglieder: "+await rp(`JSON.stringify(__sets.slice(-2))`));
   await shot("chat-gruppe");
   // Gruppeninfo: umbenennen, entfernen (mit Bestätigung), verlassen
-  await page.tap("#chView .ch-head [data-act=chgrpinfo]"); await page.waitForTimeout(200);
+  await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400); await page.tap("#chInfo [data-act=chgrpinfo]"); await page.waitForTimeout(200);
   ok(await rp(`document.querySelectorAll("#catPop .ch-grpl .ls-row").length===3 && document.querySelector("#catPop .ch-grpl").textContent.includes("Ersteller")`), "Mitgliederliste falsch");
   await page.fill("#grpRen", "NYC 2026"); await page.tap("#catPop [data-act=chgrpren]"); await page.waitForTimeout(150);
   ok(await rp(`__sets.some(function(d){ return d.name==="NYC 2026"; }) && __sent.some(function(d){ return d.sys && d.sys.k==="ren"; }) && document.querySelector("#chView .ch-head").textContent.includes("NYC 2026")`), "Umbenennen klappt nicht");
-  await page.tap("#chView .ch-head [data-act=chgrpinfo]"); await page.waitForTimeout(200);
+  await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400); await page.tap("#chInfo [data-act=chgrpinfo]"); await page.waitForTimeout(200);
   await page.tap('#catPop [data-act=chgrprm][data-uid="u2"]'); await page.waitForTimeout(150);
   await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(150);
   ok(await rp(`__sets.some(function(d){ return d.members && d.members.join()==="u_me,u1" && !d.grp; }) && __sent.some(function(d){ return d.sys && d.sys.k==="rm" && d.sys.u[0]==="u2"; })`), "Entfernen klappt nicht");
@@ -6996,7 +7067,7 @@ await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) er
   ok(await rp(`var h = document.querySelector("#chView .ch-head").textContent; h.includes("Testreise") && h.includes("Reisechat · 3 Mitglieder")`), "Kopf zeigt Reise/Reisechat nicht: "+await rp(`document.querySelector("#chView .ch-head").textContent`));
   await shot("reisechat-kopf");
   // Info: Mitglieder ohne Hinzufügen/Entfernen/Verlassen, Hinweis auf Abgleich
-  await page.tap("#chView .ch-head [data-act=chgrpinfo]"); await page.waitForTimeout(200);
+  await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400); await page.tap("#chInfo [data-act=chgrpinfo]"); await page.waitForTimeout(200);
   ok(await rp(`document.querySelectorAll("#catPop .ch-grpl .ls-row").length===3 && !document.querySelector("#catPop [data-act=chgrpleave], #catPop [data-act=chgrpadd], #catPop [data-act=chgrprm]") && document.querySelector("#catPop .rc-note").textContent.includes("automatisch")`), "Reisechat-Info falsch");
   await shot("reisechat-info");
   await rp(`closeCatPop(); true`);
@@ -7092,7 +7163,7 @@ await test("Chat: Zurück zur Übersicht zeigt den Chat als normale Zeile", asyn
   await page.tap("#chView .ch-back"); await page.waitForTimeout(300);
   await shot("chat-zurueck");
   const r = await page.evaluate(() => { const a = document.querySelector('#chView [data-v="u1_u_me"]').getBoundingClientRect(), b = document.querySelector('#chView [data-v="u2_u_me"]').getBoundingClientRect(); return {a:Math.round(a.height), b:Math.round(b.height), ret:document.querySelector('#chView [data-v="u1_u_me"]').classList.contains("ch-ret")}; });
-  ok(r.ret && Math.abs(r.a - r.b) <= 2, "Zurückgekehrter Chat nicht als normale Zeile: "+JSON.stringify(r));
+  ok(!r.ret && Math.abs(r.a - r.b) <= 2, "Zurückgekehrter Chat nicht als normale Zeile: "+JSON.stringify(r));
 });
 
 await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitzt über der Tastatur", async () => {

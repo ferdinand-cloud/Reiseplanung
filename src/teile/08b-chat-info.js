@@ -1,0 +1,136 @@
+/* ---------- Chat-Info (Ferdinand 07.12.2026, Entwurf M2): Tipp auf Bild/Name im Chatkopf öffnet eine Seite von rechts.
+   Oben weich unscharf das Profilbild, Bild + Name mittig, vier Kreise (Suchen, Profil bzw. Gruppe, Orte-Karte, Stumm),
+   darunter Inseln: Fotos · Orte · Links · Tage (je mit Anzahl → Seite „Geteilt“ mit Reitern), Gemeinsame Reisen + Abstimmungen,
+   Chat leeren + Chat löschen. Gilt für Einzel- und Gruppenchats.
+   Felder im Chat-Dokument (je Person, bestehende Regeln erlauben sie): mute.{uid} = true (keine Hinweise),
+   clr.{uid} = Zeitpunkt (ältere Nachrichten nur für mich ausgeblendet), del.{uid} = Zeitpunkt (Chat aus meiner Liste, bis eine neue Nachricht kommt).
+   Suche im Chat: Feld ersetzt den Kopf, Trefferliste (neueste zuerst); Antippen springt hin, unten „k von n“ mit Pfeilen. ---------- */
+Object.assign(IC, {
+  search:"<circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/>",
+  user:"<circle cx=\"10\" cy=\"6.8\" r=\"3.2\"/><path d=\"M3.8 17c.7-3.2 3.2-5.2 6.2-5.2s5.5 2 6.2 5.2\"/>",
+  mute:"<path d=\"M5 13.5V9.5a5 5 0 0 1 8-4M15 9.5v4l1.3 1.7H7\"/><path d=\"M8.3 17.3a1.8 1.8 0 0 0 3.4 0M3.5 3.5l13 13\"/>",
+  bell:"<path d=\"M5 13.5V9.5a5 5 0 0 1 10 0v4l1.3 1.7H3.7z\"/><path d=\"M8.3 17.3a1.8 1.8 0 0 0 3.4 0\"/>",
+  link:"<path d=\"M8.5 11.5a3.3 3.3 0 0 0 4.7 0l2.5-2.5a3.3 3.3 0 0 0-4.7-4.7l-.8.8\"/><path d=\"M11.5 8.5a3.3 3.3 0 0 0-4.7 0l-2.5 2.5a3.3 3.3 0 0 0 4.7 4.7l.8-.8\"/>",
+  broom:"<path d=\"M12 3 8.3 9M6 9.5h6l2 7H4z\"/><path d=\"M7.5 13.5v3M10.5 13.5v3\"/>",
+  up:"<path d=\"M5 12.5 10 7.5l5 5\"/>", down:"<path d=\"M5 7.5l5 5 5-5\"/>", list:"<path d=\"M7.5 5.5h9M7.5 10h9M7.5 14.5h9\"/><circle cx=\"3.8\" cy=\"5.5\" r=\".6\"/><circle cx=\"3.8\" cy=\"10\" r=\".6\"/><circle cx=\"3.8\" cy=\"14.5\" r=\".6\"/>",
+  chev:"<path d=\"M8 5l5 5-5 5\"/>"
+});
+var CHI = null;   // {cid, v:"info"|"shared"|"trips"|"polls", tab:"ph"|"pl"|"ln"|"dy"}
+function chMe(){ return acct.user && acct.user.uid; }
+function chMuted(c){ var me = chMe(); return !!(c && me && c.mute && c.mute[me]); }
+function chClrAt(c){ var me = chMe(); return (c && me && c.clr && c.clr[me]) || 0; }
+function chDelHid(c){ var me = chMe(), d = c && me && c.del && c.del[me]; return !!d && ((c.last||{}).at||0) <= d; }
+function chiMsgs(){ var hid = chHidden(); return chMsgs.filter(function(m){ return !hid[m.id] && !m.sys; }); }
+function chiWho(m){ return m.from===chMe() ? "von dir" : "von "+atn(chName(m.from)); }
+function chiPhotos(){ var out = []; chiMsgs().forEach(function(m){
+    if(m.al) m.al.forEach(function(it, i){ out.push({m:m, i:i, th:it.th}); });
+    if(m.photo) out.push({m:m, ph:m.photo}); }); return out.reverse(); }
+var CHURL = /https?:\/\/[^\s<>"']+/g;
+function chiLinks(){ var out = []; chiMsgs().slice().reverse().forEach(function(m){ (String(m.t||"").match(CHURL) || []).forEach(function(u){ out.push({m:m, u:u.replace(/[.,;:!?)]+$/, "")}); }); }); return out; }
+function chiDays(){ return chiMsgs().filter(function(m){ return m.day && m.day.st; }).reverse(); }
+function chiPolls(){ return chiMsgs().filter(function(m){ return m.poll; }).reverse(); }
+function chiMembers(c){ var me = chMe(); return c.grp ? (c.members||[]).filter(function(u){ return u!==me; }) : [chPartner(c.id)]; }
+// Gemeinsame Reisen: alle anderen Mitglieder sind Mitreisende oder Beobachter derselben Reise (Reisechat: seine Reise)
+function chiTrips(c){ if(c.trip){ var lid = rcLocal(c.trip); return lid ? [lid] : []; } var us = chiMembers(c).filter(Boolean); if(!us.length) return [];
+  return Object.keys(S.trips).filter(function(id){ var t = S.trips[id]; if(!t || t.ziel || t.del) return false; var m = META[gidFor(id)] || {}, all = m.members || [];
+    return us.every(function(u){ return all.indexOf(u) > -1; }); }); }
+function chiDomain(u){ try { return new URL(u).hostname.replace(/^www\./, ""); } catch(e){ return u; } }
+function chiRow(icn, label, val, act, attrs, cls){ return "<button type=\"button\" class=\"chi-row"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+"><span class=\"chi-ri\">"+ic(icn)+"</span><span class=\"chi-rt\">"+label+"</span>"+
+  (cls==="del" ? "" : "<span class=\"chi-rv\">"+(val!=null ? esc(String(val)) : "")+ic("chev")+"</span>")+"</button>"; }
+function chiBg(c){ var u = c.grp ? "" : chPartner(c.id), p = u && CHPROF[u]; return p && p.photo ? p.photo : ""; }
+function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, grp = chIsGrp(CHI.cid), u = grp ? "" : chPartner(CHI.cid), nm = grp ? chGrpName(c) : chName(u);
+  var trips = chiTrips(c), polls = chiPolls(), open = polls.filter(function(m){ return !m.poll.end; }).length, mu = chMuted(c), bg = chiBg(c);
+  var sub = grp ? (c.trip ? "Reisechat · " : "")+(c.members||[]).length+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
+  var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
+  return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
+    "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
+    "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : chAv(u, "chi-av"))+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
+    "<div class=\"chi-cs\">"+cir("search", "Suchen", "chisearch")+(grp ? cir("group", "Gruppe", "chgrpinfo") : cir("user", "Profil", "chiprof"))+cir("map", "Orte-Karte", "chiplaces")+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
+    "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
+      chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+"</div>"+
+    "<div class=\"chi-isl\">"+chiRow("trip", "Gemeinsame Reisen", trips.length, "chitrips")+chiRow("poll", "Abstimmungen", open ? open+" offen" : polls.length, "chipolls")+"</div>"+
+    "<div class=\"chi-isl\">"+chiRow("broom", "Chat leeren", null, "chiclear")+chiRow("del", "Chat löschen", null, "chidel", "", "del")+"</div>"; }
+function chiSubHead(title){ return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiup\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(title)+"</b><span class=\"chi-sp\"></span></div>"; }
+function chiEmpty(t){ return "<p class=\"note chi-none\">"+esc(t)+"</p>"; }
+function chiSharedHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid}, grp = chIsGrp(CHI.cid), nm = grp ? chGrpName(c) : chName(chPartner(CHI.cid));
+  var P0 = chiPhotos(), L = chPlsList(), K = chiLinks(), D = chiDays(), tab = CHI.tab || "ph", body = "";
+  var seg = function(k, label, n){ return "<button type=\"button\" class=\"chi-sg"+(tab===k ? " on" : "")+"\" data-act=\"chitab\" data-tab=\""+k+"\" aria-pressed=\""+(tab===k)+"\">"+label+" "+n+"</button>"; };
+  if(tab==="ph") body = P0.length ? "<div class=\"chi-grid\">"+P0.map(function(x){ var k = esc(x.m.id);
+      if(x.th) return "<button type=\"button\" class=\"chi-gc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+x.i+"\" aria-label=\"Foto ansehen\"><img src=\""+x.th+"\" alt=\"\"></button>";
+      return "<button type=\"button\" class=\"chi-gc\" data-act=\"chphfull\" data-k=\""+k+"\" aria-label=\"Foto ansehen\">"+(x.ph.th ? "<img src=\""+x.ph.th+"\" alt=\"\">" : x.ph.ph ? "<img data-ph=\""+esc(x.ph.ph)+"\" alt=\"\">" : ic("camera"))+"</button>"; }).join("")+"</div>" : chiEmpty("Noch keine Fotos geteilt.");
+  else if(tab==="pl") body = L.length ? "<div class=\"chi-map\" id=\"chiMap\"></div><div class=\"chi-isl\">"+L.map(function(x, i){ var inT = chMatch(x.pl);
+      return "<button type=\"button\" class=\"chi-row\" data-act=\"chplsgo\" data-k=\""+esc(x.key)+"\"><span class=\"chi-ri n\">"+(i+1)+"</span><span class=\"chi-rt\">"+esc(x.pl.n)+"<small>"+esc(chiWho({from:x.from})+" · "+chTime(x.at))+(inT ? " · in deiner Reise" : "")+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>" : chiEmpty("Noch keine Orte geteilt.");
+  else if(tab==="ln") body = K.length ? "<div class=\"chi-isl\">"+K.map(function(x){ return "<a class=\"chi-row\" href=\""+esc(x.u)+"\" target=\"_blank\" rel=\"noopener noreferrer\"><span class=\"chi-ri\">"+ic("link")+"</span><span class=\"chi-rt\">"+esc(chiDomain(x.u))+"<small>"+esc(chiWho(x.m)+" · "+chTime(x.m.at))+"</small></span><span class=\"chi-rv\">"+ic("ext")+"</span></a>"; }).join("")+"</div>" : chiEmpty("Noch keine Links geteilt.");
+  else body = D.length ? "<div class=\"chi-isl\">"+D.map(function(m){ var d = m.day; return "<button type=\"button\" class=\"chi-row\" data-act=\"chijump\" data-k=\""+esc(m.id)+"\"><span class=\"chi-ri\">"+ic("cal")+"</span><span class=\"chi-rt\">Tag "+esc(String(d.dn||""))+(d.dt ? " · "+esc(d.dt) : "")+"<small>"+esc([d.trip, d.st.length+" Stopps", chiWho(m), chTime(m.at)].filter(Boolean).join(" · "))+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>" : chiEmpty("Noch keine Tage geteilt.");
+  return chiSubHead("Geteilt mit "+nm)+"<div class=\"chi-seg\">"+seg("ph", "Fotos", P0.length)+seg("pl", "Orte", L.length)+seg("ln", "Links", K.length)+seg("dy", "Tage", D.length)+"</div>"+body; }
+function chiTripsHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid}, L = chiTrips(c);
+  return chiSubHead("Gemeinsame Reisen")+(L.length ? "<div class=\"chi-isl\">"+L.map(function(id){ var t = S.trips[id];
+    return "<button type=\"button\" class=\"chi-row\" data-act=\"chitrip\" data-trip=\""+esc(id)+"\"><span class=\"chi-ri\">"+ic("trip")+"</span><span class=\"chi-rt\">"+esc(t.name||"Reise")+"<small>"+esc([rangeLabel(t.start, t.end), isViewerOf(id) ? "beobachtet" : ""].filter(Boolean).join(" · "))+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>"
+    : chiEmpty("Ihr seid noch auf keiner gemeinsamen Reise.")); }
+function chiPollsHTML(){ var L = chiPolls();
+  return chiSubHead("Abstimmungen")+(L.length ? "<div class=\"chi-isl\">"+L.map(function(m){ var n = Object.keys(m.pv||{}).length;
+    return "<button type=\"button\" class=\"chi-row\" data-act=\"chijump\" data-k=\""+esc(m.id)+"\"><span class=\"chi-ri\">"+ic("poll")+"</span><span class=\"chi-rt\">"+esc(m.poll.q||"Abstimmung")+"<small>"+esc([m.poll.end ? "beendet" : "offen", n===1 ? "1 Stimme" : n+" Stimmen", chTime(m.at)].join(" · "))+"</small></span><span class=\"chi-rv\">"+ic("chev")+"</span></button>"; }).join("")+"</div>"
+    : chiEmpty("In diesem Chat gab es noch keine Abstimmung.")); }
+function chiRender(){ var el = $("chInfo"); if(!el || !CHI) return; chPlsStop();
+  el.className = "chi"+(CHI.v==="info" ? " main" : "")+(el.classList.contains("on") ? " on" : "");
+  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="shared" ? chiSharedHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
+  fillPhotos(el); if(CHI.v==="shared" && CHI.tab==="pl") chiMap(); }
+function chiMap(){ var el = $("chiMap"), L = chPlsList(); if(!el || !window.maplibregl || !L.length) return;
+  var b = new maplibregl.LngLatBounds(); L.forEach(function(x){ b.extend([x.pl.lo, x.pl.la]); });
+  try { var m = CHPLS.map = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:15}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
+    L.forEach(function(x, i){ var e = document.createElement("button"); e.type = "button"; e.className = "ch-plsmk chi-mk"; e.textContent = i+1; e.setAttribute("aria-label", x.pl.n);
+      e.addEventListener("click", function(ev){ ev.stopPropagation(); var r = document.querySelector("#chInfo [data-k=\""+x.key+"\"]"); if(r){ r.scrollIntoView({block:"nearest", behavior:reduceMotion ? "auto" : "smooth"}); r.classList.remove("hl"); void r.offsetWidth; r.classList.add("hl"); } });
+      CHPLS.mks.push(new maplibregl.Marker({element:e}).setLngLat([x.pl.lo, x.pl.la]).addTo(m)); });
+  } catch(e){ el.remove(); } }
+function chiOpen(){ if(!chOpen || chNewOn) return; var el = $("chInfo"); if(!el){ el = document.createElement("div"); el.id = "chInfo"; document.body.appendChild(el); }
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  CHI = {cid:chOpen, v:"info", tab:"ph"}; el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Chat-Info"); chiRender(); el.scrollTop = 0;
+  clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
+function chiClose(now){ var el = $("chInfo"); chPlsStop(); if(!CHI && (!el || el.hidden)) return; CHI = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
+  if(now || reduceMotion) { el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!CHI){ el.hidden = true; el.innerHTML = ""; } }, 320); }
+function chiGo(v, tab){ if(!CHI) return; CHI.v = v; if(tab) CHI.tab = tab; chiRender(); var el = $("chInfo"); if(el) el.scrollTop = 0; }
+function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
+function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
+function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }
+function chiProf(){ var u = chPartner(CHI && CHI.cid); if(!u) return; var cp = $("catPop"), st = frState(u), p = CHPROF[u] || {};
+  cp.innerHTML = "<div class=\"pop-card chi-pf\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Profil\"><div class=\"pop-head\"><h4></h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<div class=\"chi-pfb\">"+chAv(u, "chi-av")+"<b>"+esc(atn(chName(u)))+"</b>"+(p.bio ? "<p>"+esc(p.bio)+"</p>" : "")+"<small>"+esc(frStLbl(st) || "")+"</small>"+(chGone(u) ? "" : folBtn(st, u, chName(u)))+"</div></div>";
+  cp.hidden = false; }
+function chiMute(){ var me = chMe(), c = CH.byId[CHI && CHI.cid]; if(!me || !c || !fbDb) return; var on = !chMuted(c);
+  c.mute = Object.assign({}, c.mute || {}); c.mute[me] = on; var o = {}; o["mute."+me] = on; chiRender();
+  toast(on ? "Stumm: keine Hinweise mehr für diesen Chat" : "Hinweise für diesen Chat wieder an", false);
+  fbDb.collection("chats").doc(c.id).update(o).catch(function(){ c.mute[me] = !on; chiUpd(); toast("Ändern fehlgeschlagen", false); }); }
+function chiClear(del){ var me = chMe(), cid = CHI && CHI.cid, c = CH.byId[cid]; if(!me || !c || !fbDb) return;
+  askConfirm(del ? "Chat löschen?" : "Chat leeren?", del ? "Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf." : "Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.", del ? "Löschen" : "Leeren", function(){
+    var now = Date.now(), o = {}; c.clr = Object.assign({}, c.clr || {}); c.clr[me] = now; o["clr."+me] = now;
+    if(del){ c.del = Object.assign({}, c.del || {}); c.del[me] = now; o["del."+me] = now; }
+    fbDb.collection("chats").doc(cid).update(o).catch(function(){ toast(del ? "Löschen fehlgeschlagen" : "Leeren fehlgeschlagen", false); });
+    if(del){ chiClose(true); chBackToList(); renderCh(); toast("Chat gelöscht", false); }
+    else { chMetaUpd.sig = ""; chMetaUpd(); chiRender(); toast("Chat geleert", false); } }); }
+
+/* ---------- Suche im Chat ---------- */
+var CHS = null;   // {q, hits:[Nachricht], i, list}
+function chsText(m){ return [m.t, m.poll && m.poll.q, m.poll && m.poll.o.map(function(o){ return o.t; }).join(" "), m.place && m.place.n, m.photo && m.photo.n, m.day && m.day.st.map(function(s){ return s.n; }).join(" ")].filter(Boolean).join(" · "); }
+function chsStart(){ if(!chOpen) return; chiClose(true); CHS = {q:"", hits:[], i:-1, list:true};
+  var hd = document.querySelector("#chView .ch-head"); if(!hd) return; hd.classList.add("srch");
+  hd.innerHTML = "<label class=\"chs-f\">"+ic("search")+"<input type=\"text\" id=\"chsIn\" class=\"chs-in\" placeholder=\"Im Chat suchen\" aria-label=\"Im Chat suchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label><button type=\"button\" class=\"chs-x\" data-act=\"chsx\" aria-label=\"Suche beenden\">"+ic("close")+"</button>";
+  var cv = document.querySelector("#chView .ch-conv"); if(cv && !$("chsRes")){ var r = document.createElement("div"); r.id = "chsRes"; r.className = "chs-res"; cv.appendChild(r); }
+  chsList(); var i = $("chsIn"); if(i){ i.addEventListener("input", function(){ chsSet(i.value); }); try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } }
+function chsSet(v){ if(!CHS) return; CHS.q = v; var q = norm(v.trim()); CHS.hits = q ? chiMsgs().filter(function(m){ return norm(chsText(m)).indexOf(q) > -1; }).reverse() : []; CHS.i = -1; CHS.list = true; chsList(); }
+function chsList(){ var r = $("chsRes"), bar = $("chsBar"); if(bar) bar.remove(); chsMarkOff(); var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.toggle("chs-on", !!CHS && CHS.list); if(!r || !CHS) return;
+  r.hidden = !CHS.list; if(!CHS.list) return; var q = norm(CHS.q.trim()), me = chMe();
+  if(!q){ r.innerHTML = "<p class=\"note chi-none\">Suche nach Wörtern, Orten oder Abstimmungen in diesem Chat.</p>"; return; }
+  if(!CHS.hits.length){ r.innerHTML = "<p class=\"note chi-none\">Keine Treffer für „"+esc(CHS.q.trim())+"“.</p>"; return; }
+  r.innerHTML = "<div class=\"chi-lb\">"+CHS.hits.length+(CHS.hits.length===1 ? " Treffer" : " Treffer")+"</div><div class=\"chi-isl\">"+CHS.hits.map(function(m, i){
+    return "<button type=\"button\" class=\"chi-row chs-row\" data-act=\"chsgo\" data-i=\""+i+"\">"+(m.from===me ? "<span class=\"chi-ri\">"+ic("user")+"</span>" : chAv(m.from, "chs-av"))+"<span class=\"chi-rt\"><span class=\"chs-l1\"><span>"+esc(m.from===me ? "Du" : chName(m.from))+"</span><small>"+esc(chTime(m.at))+"</small></span><span class=\"chs-tx\">"+chHl(chsText(m), q, 90)+"</span></span></button>"; }).join("")+"</div>"; }
+function chsMarkOff(){ document.querySelectorAll("#chMsgs .ch-msg.chs-cur").forEach(function(e){ e.classList.remove("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && b.__t != null){ b.innerHTML = b.__t; b.__t = null; } }); }
+function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i; CHS.list = false; var r = $("chsRes"); if(r) r.hidden = true; var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  var m = CHS.hits[i]; chsMarkOff(); chReJump(m.id); var e = document.querySelector("#chMsgs .ch-msg[data-mid=\""+m.id+"\"]");
+  if(e){ e.classList.add("chs-cur"); var b = e.querySelector(".ch-bub"); if(b && m.t){ b.__t = b.innerHTML; b.innerHTML = chHl(m.t, norm(CHS.q.trim())).replace(/\n/g, "<br>"); } }
+  var bar = $("chsBar"); if(!bar && cv){ bar = document.createElement("div"); bar.id = "chsBar"; bar.className = "chs-bar"; cv.appendChild(bar); }
+  if(bar) bar.innerHTML = "<span>"+(i+1)+" von "+CHS.hits.length+"</span><button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"1\" aria-label=\"Älterer Treffer\""+(i >= CHS.hits.length-1 ? " disabled" : "")+">"+ic("up")+"</button>"+
+    "<button type=\"button\" class=\"chs-b\" data-act=\"chsnext\" data-d=\"-1\" aria-label=\"Neuerer Treffer\""+(i <= 0 ? " disabled" : "")+">"+ic("down")+"</button><button type=\"button\" class=\"chs-b\" data-act=\"chslist\" aria-label=\"Alle Treffer\">"+ic("list")+"</button>"; }
+function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var r = $("chsRes"), bar = $("chsBar"); if(r) r.remove(); if(bar) bar.remove();
+  var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
+  if(silent) return; var hd = document.querySelector("#chView .ch-head"); if(hd){ hd.classList.remove("srch"); hd.innerHTML = chHeadIn(chOpen ? chPartner(chOpen) : ""); } }
