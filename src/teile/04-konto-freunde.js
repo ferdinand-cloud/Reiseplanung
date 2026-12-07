@@ -825,7 +825,8 @@ function folRemove(uid1){ folUnfollow(uid1); }
 /* ---------- Abonnieren (privat): abos/{uid} = {c: abonnierte Creator (keine Freunde), off: Freunde, die ich NICHT abonniert habe,
    cnt: Creator, bei denen ich in der Abonnenten-Zahl mitgezählt bin}. Nur ich kann das Dokument lesen.
    Abonnenten-Zahl: subs/{Creator} = {n}, Merker subs/{Creator}/by/{uid} (nur für mich lesbar), Zahl und Merker nur gemeinsam ±1.
-   Freunde sind standardmäßig abonniert; Nicht-Freunde lassen sich nur abonnieren, wenn sie ein Creator-Konto haben. ---------- */
+   Freunde sind standardmäßig abonniert; Nicht-Freunde lassen sich nur abonnieren, wenn sie ein Creator-Konto haben.
+   Abonnenten-Zahl eines Creators = Freunde (subs.f, schreibt der Creator) + Abonnenten ohne Freundschaft (subs.n). ---------- */
 var ABO = {c:[], off:[], cnt:[]}, aboUnsub = null, aboReady = false, CREATOR = {}, SUBN = {}, aboBusy = {};
 function aboKey(){ return "rp-abo-"+(acct.user ? acct.user.uid : ""); }
 function aboNorm(v){ v = v || {}; var l = function(x){ return Array.isArray(x) ? x.filter(function(u){ return typeof u==="string" && u; }) : []; }; return {c:l(v.c), off:l(v.off), cnt:l(v.cnt)}; }
@@ -861,28 +862,58 @@ function aboProfiles(){
 // Abonnenten-Zahl abgleichen: bei jedem abonnierten Creator genau einmal mitgezählt
 function aboSync(){
   if(!fbDb || !acct.user || !aboReady || !FRREADY) return; var me = acct.user.uid;
-  var cand = {}; aboFriends().forEach(function(f){ cand[f.uid] = 1; }); aboCreators().forEach(function(u){ cand[u] = 1; });
+  // gezählt werden nur Abos ohne Freundschaft – Freunde eines Creators gelten immer als Abonnenten (Zahl = Freunde + n)
+  var cand = {}; aboCreators().forEach(function(u){ cand[u] = 1; });
   Object.keys(cand).forEach(function(u){ if(CREATOR[u]===true && ABO.cnt.indexOf(u) < 0) subStep(u, 1); });
   ABO.cnt.forEach(function(u){ if(!cand[u]) subStep(u, -1); });
+  subFriendsSync();
+}
+// Creator: Anzahl Freunde in subs/{ich}.f, damit andere die ganze Abonnenten-Zahl sehen
+var subFSent = -1;
+function subFriendsSync(){
+  if(!fbDb || !acct.user || !FRREADY || !PROF || PROF.creator!==true) return; var f = FR.friends.length; if(f===subFSent) return; subFSent = f;
+  subRef(acct.user.uid).set({f:f}, {merge:true}).then(function(){ delete SUBN[acct.user.uid]; }, function(){ subFSent = -1; });
 }
 function subRef(u){ return fbDb.collection("subs").doc(u); }
 function subStep(u, d){
   if(aboBusy[u]) return; aboBusy[u] = 1; var me = acct.user.uid, s = subRef(u), m = s.collection("by").doc(me);
   fbDb.runTransaction(function(tx){
     return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ var n = sd.exists ? (sd.data().n||0) : 0;
-      if(d > 0 && !md.exists){ tx.set(s, {n:n + 1}); tx.set(m, {at:Date.now()}); }
-      if(d < 0 && md.exists){ tx.set(s, {n:Math.max(0, n - 1)}); tx.delete(m); } }); });
+      if(d > 0 && !md.exists){ tx.set(s, {n:n + 1}, {merge:true}); tx.set(m, {at:Date.now()}); }
+      if(d < 0 && md.exists){ tx.set(s, {n:Math.max(0, n - 1)}, {merge:true}); tx.delete(m); } }); });
   }).then(function(){ aboBusy[u] = 0; ABO.cnt = ABO.cnt.filter(function(x){ return x!==u; }); if(d > 0) ABO.cnt.push(u); delete SUBN[u]; aboSave(); }, function(){ aboBusy[u] = 0; });
 }
-// Abonnenten-Zahl lesen (nur bei Creator-Konten angezeigt)
+// Abonnenten-Zahl lesen (nur bei Creator-Konten angezeigt): Abonnenten ohne Freundschaft (n) + Freunde (f; bei mir selbst live)
 function subCount(u, cb){
   if(!fbDb || !u) return; if(SUBN[u] && Date.now() - SUBN[u].at < 60000){ if(cb) cb(SUBN[u].n); return; }
-  subRef(u).get().then(function(d){ SUBN[u] = {n:d.exists ? (d.data().n||0) : 0, at:Date.now()}; if(cb) cb(SUBN[u].n); }, function(){});
+  subRef(u).get().then(function(d){ var v = d.exists ? d.data() : {}, me = acct.user && u===acct.user.uid; SUBN[u] = {n:(v.n||0) + (me ? FR.friends.length : (v.f||0)), at:Date.now()}; if(cb) cb(SUBN[u].n); }, function(){});
+}
+// Abonnenten-Liste: nur der Creator selbst darf subs/{ich}/by lesen; Freunde + Abonnenten ohne Freundschaft (Ferdinand 07.12.)
+var SUBL = {busy:false, list:[], err:""};
+function subListOpen(){
+  if(!fbDb || !acct.user) return; var me = acct.user.uid; SUBL.busy = true; SUBL.err = ""; subListRender(true);
+  subRef(me).collection("by").orderBy("at", "desc").limit(500).get().then(function(qs){
+    // Freunde stehen immer in der Liste (gelten als abonniert), dazu alle Abonnenten ohne Freundschaft
+    var us = FR.friends.map(function(f){ return f.uid; }).concat(qs.docs.map(function(d){ return d.id; }).filter(function(u){ return !isFriendU(u); }));
+    return Promise.all(us.map(function(u){ var nm0 = frName(u); return nm0 ? Promise.resolve({uid:u, name:nm0}) : fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data() || {}; if(v.name) FRNAMES[u] = v.name; CREATOR[u] = v.creator===true; return {uid:u, name:v.name || "", del:!!v.deleted}; }, function(){ return {uid:u, name:""}; }); }));
+  }).then(function(l){ SUBL.list = l.filter(function(x){ return x.name && !x.del; }); SUBL.busy = false; subListRender(); }, function(e){ SUBL.busy = false; SUBL.err = "Liste konnte nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; subListRender(); });
+}
+function subListRender(first){
+  var cp = $("catPop"); if(!first && (cp.hidden || !cp.querySelector(".sub-pop"))) return;
+  var n = SUBN[acct.user.uid] ? SUBN[acct.user.uid].n : null;
+  var h = "<div class=\"pop-card fr-pop sub-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Abonnenten\"><div class=\"pop-head\"><h4>Abonnenten"+(n!=null ? " · "+fmtCount(n) : "")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
+  if(SUBL.busy && !SUBL.list.length) h += "<p class=\"note\">Lädt …</p>";
+  else if(SUBL.err) h += "<p class=\"note\">"+esc(SUBL.err)+"</p>";
+  else if(!SUBL.list.length) h += "<p class=\"note\">Noch niemand hat dich abonniert.</p>";
+  else h += "<div class=\"ag-grp\">"+SUBL.list.map(function(r){ var st = frState(r.uid);
+    return "<div class=\"ag-row\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+esc(frStLbl(st, r.uid))+"</small>" : "")+"</span>"+(st==="friend" ? "" : folBtn(st, r.uid, r.name))+"</div>"; }).join("")+"</div>";
+  h += "<p class=\"note\">Nur du siehst, wer dich abonniert hat.</p></div>";
+  cp.innerHTML = h; cp.hidden = false;
 }
 function fmtCount(n){ n = +n || 0; if(n < 1000) return String(n); if(n < 1000000) return (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd."; return (Math.round(n/100000)/10).toLocaleString("de-DE")+" Mio."; }
 function creatorSet(on){
   if(!fbDb || !acct.user || !PROF){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
-  fbDb.collection("profiles").doc(acct.user.uid).set({creator:!!on}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {creator:!!on}); refreshSettings(); if(profOpen) renderProfile();
+  fbDb.collection("profiles").doc(acct.user.uid).set({creator:!!on}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {creator:!!on}); subFSent = -1; subFriendsSync(); refreshSettings(); if(profOpen) renderProfile();
     toast(on ? "Creator-Konto an – andere können dich abonnieren, deine Abonnenten-Zahl ist sichtbar" : "Creator-Konto aus", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
 }
 /* ---------- Einladungslink: …/?freund=name öffnet nach dem Anmelden die Frage, ob man der Person folgen will ---------- */
