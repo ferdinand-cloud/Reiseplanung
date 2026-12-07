@@ -537,7 +537,7 @@ function acctLive(){
   if(fbUnsub || !fbDb || !acct.user) return;
   var firstServer = false;
   renameLocal();
-  invWatch(); vlWatch();
+  invWatch(); vlWatch(); blkWatch();
   blog("Abruf Reisen startet");
   // includeMetadataChanges: bestätigt der Server nur den gespeicherten Stand (keine Datenänderung), meldet Firestore sonst nichts –
   // dann kam der „echte“ Stand erst mit der nächsten Änderung (bei Ferdinand über eine Minute Ladeanzeige)
@@ -729,7 +729,7 @@ function frWatch(){
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
   chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -759,7 +759,7 @@ function frDoSearch(q){
   frSearch.busy = true; renderFrRes();
   fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"").orderBy("nameLower").limit(8).get().then(function(qs){
     if(frSearch.q!==q) return;
-    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; return {uid:d.id, name:v.name}; });
+    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted && srchOk(d.id, d.data()); }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; return {uid:d.id, name:v.name}; });
     frSearch.busy = false; renderFrRes();
   }, function(){ frSearch.busy = false; frSearch.res = []; renderFrRes(); });
 }

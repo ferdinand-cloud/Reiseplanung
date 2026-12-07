@@ -7657,7 +7657,7 @@ function acctLive(){
   if(fbUnsub || !fbDb || !acct.user) return;
   var firstServer = false;
   renameLocal();
-  invWatch(); vlWatch();
+  invWatch(); vlWatch(); blkWatch();
   blog("Abruf Reisen startet");
   // includeMetadataChanges: bestätigt der Server nur den gespeicherten Stand (keine Datenänderung), meldet Firestore sonst nichts –
   // dann kam der „echte“ Stand erst mit der nächsten Änderung (bei Ferdinand über eine Minute Ladeanzeige)
@@ -7849,7 +7849,7 @@ function frWatch(){
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
   chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -7879,7 +7879,7 @@ function frDoSearch(q){
   frSearch.busy = true; renderFrRes();
   fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"").orderBy("nameLower").limit(8).get().then(function(qs){
     if(frSearch.q!==q) return;
-    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; return {uid:d.id, name:v.name}; });
+    frSearch.res = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted && srchOk(d.id, d.data()); }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; return {uid:d.id, name:v.name}; });
     frSearch.busy = false; renderFrRes();
   }, function(){ frSearch.busy = false; frSearch.res = []; renderFrRes(); });
 }
@@ -8459,7 +8459,7 @@ function invBadge(){ var b = $("invBadge"); if(b){ b.hidden = !INVITES.length; b
 function invWatch(){
   if(invUnsub || !myMail()) return;
   invUnsub = fbDb.collection("trips").where("invites", "array-contains", myMail()).onSnapshot(function(qs){
-    INVITES = qs.docs.filter(function(d){ var v = d.data()||{}; return !v.deleted && (v.members||[]).indexOf(acct.user.uid) < 0; }).map(function(d){ var v = d.data(); var om = (v.memberEmails||{})[v.owner] || "", rg = "";
+    INVITES = qs.docs.filter(function(d){ var v = d.data()||{}; return !v.deleted && (v.members||[]).indexOf(acct.user.uid) < 0 && invOk(v.owner); }).map(function(d){ var v = d.data(); var om = (v.memberEmails||{})[v.owner] || "", rg = "";
       var zl0 = false; try { var tj = JSON.parse(v.json||"{}"); if(tj.start) rg = rangeLabel(tj.start, tj.end); zl0 = !!tj.ziel; } catch(e){}
       return {id:d.id, name:v.name || "Reise", from:om, owner:v.owner, fromName:INVN[v.owner]||"", range:zl0 ? "Ziel" : rg, ziel:zl0, viewer:(v.viewInvites||[]).indexOf(myMail()) > -1}; });
     INVITES.forEach(function(x){ if(x.owner && !(x.owner in INVN)){ INVN[x.owner] = ""; fbDb.collection("profiles").doc(x.owner).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ INVN[x.owner] = pv.name; INVITES.forEach(function(y){ if(y.owner===x.owner) y.fromName = pv.name; }); refreshSettings(); } }, function(){ invUnsub = null; setTimeout(function(){ if(acct.user) invWatch(); }, 15000); }); } });
@@ -10315,7 +10315,7 @@ function gsPeopleSearch(q){
   gsT = setTimeout(function(){
     fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"\uf8ff").orderBy("nameLower").limit(8).get().then(function(qs){
       if(gsQ.replace(/^@/, "").toLowerCase()!==q) return;
-      gsPeople = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted; }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; if(v.creator===true) subCount(d.id, function(){ if(gsPage) renderGs(); }); return {uid:d.id, name:v.name, photo:v.photo||""}; }); gsBusy = false; renderGs();
+      gsPeople = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted && srchOk(d.id, d.data()); }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; if(v.creator===true) subCount(d.id, function(){ if(gsPage) renderGs(); }); return {uid:d.id, name:v.name, photo:v.photo||""}; }); gsBusy = false; renderGs();
     }, function(){ gsBusy = false; gsPeople = []; renderGs(); });
   }, 280);
 }
@@ -12627,7 +12627,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
@@ -12758,9 +12758,9 @@ function accSubHTML(v){
       "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"staropen\"><span class=\"ag-ic\">"+ic("save")+"</span><span><b>Story-Archiv</b><small>Abgelaufene Stories, nur für dich</small></span><em class=\"chev\">›</em></button></div>";
     h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+(u ? "<div class=\"ag-row ag-theme\" id=\"defVis\"><span class=\"ag-ic\">"+ic("eye")+"</span><span><b>Neues startet als</b><small>Orte, Fotos, Notizen</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Standard-Sichtbarkeit\">"+[["trip","Reise"],["priv","Privat"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"defvis\" data-v=\""+o[0]+"\" aria-checked=\""+((lsGet("rp-defvis")==="priv" ? "priv" : "trip")===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>" : "");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
-    h += (u ? "<button type=\"button\" class=\"ag-row\" data-act=\"locshareset\" role=\"switch\" aria-checked=\""+!ghostOn()+"\"><span class=\"ag-ic\">"+ic("pin")+"</span><span><b>Standort teilen</b><small>Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.</small></span><em class=\"sw-mini"+(!ghostOn()?" on":"")+"\"></em></button>" : "")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
-    h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
-    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
+    h += (u ? "<button type=\"button\" class=\"ag-row\" data-act=\"locshareset\" role=\"switch\" aria-checked=\""+!ghostOn()+"\"><span class=\"ag-ic\">"+ic("pin")+"</span><span><b>Standort teilen</b><small>Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.</small></span><em class=\"sw-mini"+(!ghostOn()?" on":"")+"\"></em></button>" : "")+(u ? "<button type=\"button\" class=\"ag-row\" data-act=\"hideset\" role=\"switch\" aria-checked=\""+!hideOn()+"\"><span class=\"ag-ic\">"+ic("compass")+"</span><span><b>In der Suche auffindbar</b><small>Andere finden dich über deinen Benutzernamen. Aus: nur noch über deinen Einladungslink; Freunde sehen dich weiter.</small></span><em class=\"sw-mini"+(!hideOn()?" on":"")+"\"></em></button>" : "")+"</div>";
+    h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+(u ? (function(k, i, t, sub){ var v = pvGet(k); return "<div class=\"ag-row ag-theme\" id=\"pv-"+k+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+t+"</b><small>"+sub+"</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\""+t+"\">"+[["f","Freunde"],["a","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"pvset\" data-k=\""+k+"\" data-v=\""+o[0]+"\" aria-checked=\""+(v===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"; })("msg", "comment", "Nachrichten", "Wer dir schreiben darf")+(function(k, i, t, sub){ var v = pvGet(k); return "<div class=\"ag-row ag-theme\" id=\"pv-"+k+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+t+"</b><small>"+sub+"</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\""+t+"\">"+[["f","Freunde"],["a","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"pvset\" data-k=\""+k+"\" data-v=\""+o[0]+"\" aria-checked=\""+(v===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"; })("inv", "plane", "Einladungen", "Wer dich zu Reisen einladen darf") : "")+"<div class=\"ag-row ag-txt\"><span class=\"ag-ic\">"+ic("note")+"</span><span><b>Kommentare</b><small>Kommentieren können nur Personen in deiner Reise (Mitreisende und Beobachter), die du selbst einlädst.</small></span></div>"+"</div>";
+    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-blk\"><span class=\"ag-ic\">"+ic("ban")+"</span><span><b>Blockiert</b><small>"+(BLK.got ? (BLK.list.length ? BLK.list.length+(BLK.list.length===1 ? " Person" : " Personen") : "Niemand") : "Personen, die dich nicht erreichen")+"</small></span><em class=\"chev\">›</em></button>"+"</div>";
   } else if(v==="s-mitt"){
     h += "<div class=\"ag-lbl\">Hinweise in der App</div><div class=\"ag-grp\" id=\"ntKinds\">"+NTK.map(function(k){ var on = ntOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"ntgrp\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
     h += "<p class=\"ag-note\">Aus heißt: kein Hinweis oben im Bild. Unter „Mitteilungen“ im Profil steht alles weiterhin.</p>";
@@ -12796,6 +12796,8 @@ function accSubHTML(v){
     h += errBlock();
   } else if(v==="s-off"){
     h += accOffHTML();
+  } else if(v==="s-blk"){
+    h += blkPageHTML();
   } else if(v==="s-fb"){
     h += fbFormHTML();
   } else if(v==="s-fbin"){
@@ -13789,8 +13791,8 @@ function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = es
   if(st==="friend") return pfoPill("", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
   if(st==="inc") return pfoPill("ok", "Annehmen", "pfoacc", "on")+pfoPill("close", "Ablehnen", "pforej")+more;
   var sub = cr ? (typeof aboOn==="function" && aboOn(u) ? pfoPill("bell", "Abonniert", "pfosub") : pfoPill("bell", "Abonnieren", "pfosub", "on")) : "";
-  if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
-  return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
+  if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(canMsg(u, PFO && PFO.prof) ? pfoPill("comment", "Nachricht", "pfochat") : cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
+  return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(canMsg(u, PFO && PFO.prof) ? pfoPill("comment", "Nachricht", "pfochat") : cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
 function pfoNum(n){ return typeof fmtCount==="function" ? fmtCount(n) : n >= 10000 ? (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd." : n.toLocaleString("de-DE"); }
 function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; }); // G: Anzahl Reisen im Kopf
   var cnt = function(n, l){ return "<span class=\"pfo-n\"><b>"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
@@ -13882,9 +13884,9 @@ function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(
   var h = "<div class=\"pop-card pfo-menu\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mehr\"><div class=\"pop-head\"><h4>"+esc(nm)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list\">"+
     sub+soon("Profil teilen")+
     (st==="friend" ? "<button type=\"button\" class=\"del\" data-act=\"pfounf\">Freundschaft beenden</button>" : st==="requested" || st==="following" ? "<button type=\"button\" data-act=\"pfounf\">Anfrage zurückziehen</button>" : "")+
-    soon("Blockieren")+soon("Melden")+"</div></div>";
+    "<button type=\"button\" class=\"del\" data-act=\"pfoblk\">"+(isBlocked(u) ? "Nicht mehr blockieren" : "Blockieren")+"</button>"+soon("Melden")+"</div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; }
-function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(frState(u)!=="friend"){ toast("Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
+function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(!canMsg(u, PFO.prof)){ toast(isBlocked(u) ? "Du hast diese Person blockiert." : "Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
   var cid = chWith(u); if(!cid) return;
   // Zurück aus diesem Chat führt wieder auf dieses Profil (Ferdinand 07.12.2026), samt Chat und Chat-Info darunter
   var el = $("pfoView"), bk = {to:cid, uid:u, prev:chOpen || null, info:!!CHI, pfo:PFO, html:el ? el.innerHTML : "", cls:el ? el.className : "chi pfo on", sc:el ? el.scrollTop : 0};
@@ -13914,6 +13916,7 @@ function pfoAct(a, t){ var u = PFO && PFO.uid;
     case "pfoacc": folAccept(u); pfoLater(u); break;
     case "pforej": folDecline(u); pfoLater(u); break;
     case "pfounf": pfoUnf(); break;
+    case "pfoblk": closeCatPop(); blkSet(u, chName(u), !isBlocked(u), function(){ pfoLater(u); }); break;
     case "pfosub": closeCatPop(); if(typeof aboSet==="function" && typeof aboOn==="function"){ var on = !aboOn(u); aboSet(u, on); pfoLater(u); } else toast("Noch nicht verfügbar", false); break;
     case "pfomytrip": var tid = t.getAttribute("data-trip"); pfoClose(true); chiClose(true); closeChPage(); if(S.trips[tid] && tid!==S.cur){ grpSel = ""; S.cur = tid; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "pfoinv": case "pfosoon": toast("Noch nicht verfügbar", false); break;
@@ -14768,6 +14771,58 @@ function anAct(a, t){
     case "anhit": anHit(+v); break;
     case "anpost": anPost(); break;
   }
+}
+/*@@ src/teile/09f-kontakt.js @@*/
+/* ---------- Kontakt und Blockieren (Ferdinand 07.12.2026, Einstellungen › Privatsphäre) ----------
+   profiles/{uid}.pv = {msg:'f'|'a', inv:'f'|'a'}: wer dir schreiben (Standard Freunde) bzw. dich zu Reisen einladen darf (Standard Alle).
+   profiles/{uid}.hide = true: nicht in der Namenssuche (Einladungslink und Freunde finden dich weiter).
+   blocks/{ich}_{person} = {by, to, at, name}: nur ich lese es; die Firestore-Regeln prüfen es beim Chat-Anlegen, bei Nachrichten,
+   Freundschaftsanfragen, Abos und beim Öffnen des Profils. Blockieren beendet eine Freundschaft. Nachrichten prüft der Server,
+   Einladungen und die Suche filtert die App (Einladungen kommen per E-Mail-Adresse). */
+var BLK = {list:[], by:{}, got:false}, blkUn = null;
+function blkWatch(){
+  if(blkUn || !fbDb || !acct.user) return; var me = acct.user.uid;
+  blkUn = fbDb.collection("blocks").where("by", "==", me).onSnapshot(function(qs){
+    BLK.list = qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
+    BLK.by = {}; BLK.list.forEach(function(x){ BLK.by[x.to] = 1; }); BLK.got = true;
+    if(accView==="s-blk" && !$("acctPop").hidden) refreshSettings();
+  }, function(){ BLK.got = true; });
+}
+function blkStop(){ if(blkUn){ blkUn(); blkUn = null; } BLK = {list:[], by:{}, got:false}; }
+function isBlocked(u){ return !!(u && BLK.by[u]); }
+function blkRef(u){ return fbDb.collection("blocks").doc(acct.user.uid+"_"+u); }
+function blkSet(u, name, on, done){
+  if(!fbDb || !acct.user || !u || u===acct.user.uid) return; var me = acct.user.uid, nm = atn(name || chName(u) || "");
+  if(!on){ blkRef(u).delete().then(function(){ delete BLK.by[u]; BLK.list = BLK.list.filter(function(x){ return x.to!==u; }); toast(nm+" ist nicht mehr blockiert", false); if(done) done(); }, function(){ toast("Freigeben fehlgeschlagen", false); }); return; }
+  askChoice(nm+" blockieren?", nm+" kann dir dann nicht mehr schreiben, dich nicht anfragen oder abonnieren und dein Profil nicht öffnen. Eine Freundschaft endet. "+nm+" wird nicht benachrichtigt.", [{lbl:"Blockieren", cls:"del", fn:function(){
+    var b = fbDb.batch(); b.set(blkRef(u), {by:me, to:u, at:Date.now(), name:String(name || chName(u) || "").slice(0, 60)});
+    b.delete(folRef(me, u)); b.delete(folRef(u, me));
+    b.commit().then(function(){ BLK.by[u] = 1; if(typeof aboOn==="function" && aboOn(u) && typeof aboSet==="function") aboSet(u, false); if(typeof frAfter==="function") frAfter(); toast(nm+" ist blockiert", false); if(done) done(); },
+      function(e){ toast("Blockieren fehlgeschlagen"+(e && e.code==="permission-denied" ? " (Regeln noch nicht veröffentlicht?)" : ""), false); });
+  }}]);
+}
+function pvGet(k){ var v = PROF && PROF.pv && PROF.pv[k]; return v==="a" || v==="f" ? v : (k==="msg" ? "f" : "a"); }
+function pvSet(k, v){
+  if(!fbDb || !acct.user || !PROF) return; var pv = Object.assign({}, PROF.pv || {}); pv[k] = v==="a" ? "a" : "f";
+  var old = PROF.pv; PROF = Object.assign({}, PROF, {pv:pv}); refreshSettings();
+  fbDb.collection("profiles").doc(acct.user.uid).set({pv:pv}, {merge:true}).catch(function(){ PROF = Object.assign({}, PROF, {pv:old}); refreshSettings(); toast("Ändern fehlgeschlagen", false); });
+}
+function hideOn(){ return !!(PROF && PROF.hide===true); }
+function hideSet(on){
+  if(!fbDb || !acct.user || !PROF) return; var old = PROF.hide; PROF = Object.assign({}, PROF, {hide:!!on}); refreshSettings();
+  fbDb.collection("profiles").doc(acct.user.uid).set({hide:!!on}, {merge:true}).catch(function(){ PROF = Object.assign({}, PROF, {hide:old}); refreshSettings(); toast("Ändern fehlgeschlagen", false); });
+}
+// Suche: Unauffindbare (außer Freunden) und Blockierte nicht zeigen
+function srchOk(id, v){ return !(v && v.hide===true && frState(id)!=="friend") && !isBlocked(id); }
+// Darf ich dieser Person schreiben? (Server prüft dasselbe)
+function canMsg(u, prof){ if(isBlocked(u)) return false; if(frState(u)==="friend") return true; return !!(prof && prof.pv && prof.pv.msg==="a"); }
+// Einladung anzeigen? Blockierte nie; „nur Freunde“ nur von Freunden
+function invOk(owner){ if(isBlocked(owner)) return false; return pvGet("inv")==="a" || frState(owner)==="friend"; }
+function blkPageHTML(){
+  if(!BLK.got){ blkWatch(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geladen …</b></span></div></div>"; }
+  if(!BLK.list.length) return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-ic\">"+ic("ban")+"</span><span><b>Niemand blockiert</b><small>Blockieren geht auf dem Profil einer Person über „…“</small></span></div></div>";
+  return "<div class=\"ag-grp\" id=\"blkList\">"+BLK.list.map(function(x){ return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("ban")+"</span><span><b>"+esc(x.name ? atn(x.name) : "Unbekannt")+"</b><small>Blockiert seit "+esc(new Date(x.at||0).toLocaleDateString("de-DE"))+"</small></span><button type=\"button\" class=\"btn g s\" data-act=\"blkoff\" data-id=\""+esc(x.to)+"\">Freigeben</button></div>"; }).join("")+"</div>"+
+    "<p class=\"ag-note\">Blockierte erfahren nichts davon. Gemeinsame Reisen bleiben, bis du sie dort entfernst.</p>";
 }
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
@@ -24745,7 +24800,7 @@ document.addEventListener("click", function(e){
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
     case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
     case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
-    case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
+    case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfoblk": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
     case "chidel": chiClear(true); break;
@@ -24867,6 +24922,9 @@ document.addEventListener("click", function(e){
     case "fbst": fbSetSt(t.getAttribute("data-id")); break;
     case "fbdel": fbDel(t.getAttribute("data-id")); break;
     case "defvis": lsSet("rp-defvis", t.getAttribute("data-v")==="priv" ? "priv" : "trip"); NEWIDS = {}; refreshSettings(); break;
+    case "pvset": pvSet(t.getAttribute("data-k"), t.getAttribute("data-v")); break;
+    case "hideset": hideSet(!hideOn()); break;
+    case "blkoff": blkSet(t.getAttribute("data-id"), "", false, function(){ refreshSettings(); }); break;
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;

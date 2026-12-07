@@ -7136,7 +7136,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`!!$("pfoView").querySelector(".pfo-hd") && !document.querySelector(".pfo.chi-gh")`), "Zurück aus der Reise geht nicht");
   // Menü ⋯
   await page.tap("#pfoView .chi-top [data-act=pfomore]"); await page.waitForTimeout(150);
-  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===3`), "Menü falsch");
+  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===2 && !!m.querySelector("[data-act=pfoblk]")`), "Menü falsch");
   await rp(`closeCatPop(); true`);
   await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").hidden && !$("chInfo").hidden`), "Zurück führt nicht zur Chat-Info");
@@ -7923,6 +7923,36 @@ await test("Einstellungen › Privatsphäre: Standard-Sichtbarkeit Reise oder Pr
   ok(r2==="trip", "Bei „Reise“ trotzdem privat: "+r2);
   ok(await rp(`var x = Object.keys(T().places).filter(function(k){ return !/Neuer/.test(T().places[k].n||""); }); x.every(function(k){ return !(T().privP||{})[k] || true; })`), "Bestehende Orte verändert");
   await rp(`lsSet("rp-defvis", ""); true`);
+});
+
+await test("Einstellungen › Privatsphäre: Nachrichten/Einladungen Freunde oder Alle, auffindbar, Blockieren mit Liste", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"me", nameLower:"me"}; window.__w = [];
+    window.__db = {batch:function(){ return {set:function(r, d){ window.__w.push(["set", r.p, d]); }, delete:function(r){ window.__w.push(["del", r.p]); }, commit:function(){ return Promise.resolve(); }}; },
+      collection:function(c){ return {doc:function(id){ return {p:c+"/"+id, set:function(d){ window.__w.push(["set", c+"/"+id, d]); return Promise.resolve(); }, delete:function(){ window.__w.push(["del", c+"/"+id]); return Promise.resolve(); }, get:function(){ return new Promise(function(){}); }}; }}; }};
+    BLK = {list:[], by:{}, got:true}; closeMenus(); accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
+  const soon = await rp(`[].map.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return e.textContent; }).join("|")`);
+  ok(!/Nachrichten|Einladungen|auffindbar|Blockiert/.test(soon), "Noch grau: "+soon);
+  ok(await rp(`!!document.querySelector('#pv-msg [data-v="f"][aria-checked="true"]') && !!document.querySelector('#pv-inv [data-v="a"][aria-checked="true"]')`), "Standard falsch (Nachrichten Freunde, Einladungen Alle)");
+  ok(await rp(`["pv-msg", "pv-inv"].every(function(id){ var row = $(id), rr = row.getBoundingClientRect(); return [].every.call(row.children, function(c){ return c.scrollWidth <= c.clientWidth + 1; }) && row.querySelector(".ag-seg").getBoundingClientRect().right <= rr.right - 8; })`), "Zeile abgeschnitten");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#pv-msg [data-act=pvset][data-v="a"]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`PROF.pv.msg==="a" && window.__w.some(function(x){ return x[1]==="profiles/u_me" && x[2].pv && x[2].pv.msg==="a"; })`), "Nachrichten Alle nicht gespeichert: "+await rp(`JSON.stringify(window.__w)`));
+  ok(await rp(`canMsg("u_x", {pv:{msg:"a"}}) && !canMsg("u_y", {pv:{msg:"f"}})`), "canMsg falsch");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#acctPop [data-act=hideset]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`PROF.hide===true && document.querySelector('#acctPop [data-act=hideset]').getAttribute("aria-checked")==="false" && !srchOk("u_z", {hide:true}) && srchOk("u_z", {})`), "Auffindbar aus klappt nicht");
+  // Blockieren über das Profil-Menü-Logik
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { blkSet("u_bad", "Böse", true); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await visible("#cfPop .cf-ok.del"), "Keine Rückfrage vor dem Blockieren");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#cfPop .cf-ok.del').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`isBlocked("u_bad") && window.__w.some(function(x){ return x[0]==="set" && x[1]==="blocks/u_me_u_bad" && x[2].to==="u_bad"; }) && window.__w.some(function(x){ return x[0]==="del" && x[1]==="follows/u_bad_u_me"; })`), "Blockieren schreibt nicht richtig: "+await rp(`JSON.stringify(window.__w)`));
+  ok(await rp(`!srchOk("u_bad", {}) && !canMsg("u_bad", {pv:{msg:"a"}}) && !invOk("u_bad")`), "Blockierte nicht ausgefiltert");
+  await rp(`BLK.list = [{id:"u_me_u_bad", by:"u_me", to:"u_bad", name:"Böse", at:Date.now()}]; closeSettings(); accView = "s-blk"; openSettings(); true`); await page.waitForTimeout(900);
+  ok(/Böse/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)), "Blockiert-Liste leer");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#blkList [data-act=blkoff][data-id="u_bad"]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`!isBlocked("u_bad") && window.__w.some(function(x){ return x[0]==="del" && x[1]==="blocks/u_me_u_bad"; }) && /Niemand blockiert/.test(document.querySelector("#acctPop > .ag-pg").textContent)`), "Freigeben klappt nicht: "+await rp(`[isBlocked("u_bad"), JSON.stringify(window.__w.slice(-2)), document.querySelector("#acctPop > .ag-pg").textContent.slice(0, 120)].join(" ~ ")`));
+  await rp(`PROF.pv = {inv:"f"}; true`);
+  ok(await rp(`!invOk("u_stranger") && pvGet("msg")==="f"`), "Einladungen nur Freunde greift nicht");
+  await rp(`PROF = null; BLK = {list:[], by:{}, got:false}; closeSettings(); true`);
 });
 
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
