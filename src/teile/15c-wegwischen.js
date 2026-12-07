@@ -16,7 +16,6 @@ var WEG = [
   {m:"#jPop.jpsh .ag-card.jp", close:function(){ closeJPop(); }},
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
-  {m:"#stPop.sh-on > .ag-card", close:function(){ stEdClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];

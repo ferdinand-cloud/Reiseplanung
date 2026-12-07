@@ -7013,7 +7013,7 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   await rp(`hlClose(); PROF.creator = false; closeProfile && closeProfile(); true`);
 });
 
-await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit Ort/Antwort/Herz, erstellen aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {
+await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im Vollbild ohne Rand mit Ort/Text/Antwort/Herz, erstellen als Vollbildseite (Text, Zurückwischen) aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {
   await seed();
   await rp(`(function(){ window.__sets = []; window.__sent = [];
     var PX = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
@@ -7023,7 +7023,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); if(d && d.from && d.at) __sent.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; PROF = {name:"tester"};
     var now = Date.now();
-    ST.by = {u1:[{id:"s1", by:"u1", lv:"f", to:[], at:now-3600000, exp:now+3600000*40, th:PX, pl:{n:"Joe's Pizza", c:"essen", la:40.7305, lo:-74.0021}, tr:"New York", name:"Anna"}],
+    ST.by = {u1:[{id:"s1", by:"u1", lv:"f", to:[], at:now-3600000, exp:now+3600000*40, th:PX, pl:{n:"Joe's Pizza", c:"essen", la:40.7305, lo:-74.0021}, tr:"New York", name:"Anna", tx:"Bester Slice der Stadt"}],
       u2:[{id:"s2", by:"u2", lv:"f", to:[], at:now-7200000, exp:now+3600000*20, th:PX, pl:null, tr:"", name:"Bert"}, {id:"s3", by:"u2", lv:"f", to:[], at:now-9000000, exp:now-1000, th:PX, pl:null, tr:"", name:"Bert"}]};
     ST.at = now; ST.own = []; STSEEN = {s2:now}; openDcPage(); })(); true`);
   await page.waitForTimeout(250);
@@ -7034,7 +7034,8 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit
   await shot("stories-leiste");
   // Ansehen: Antippen öffnet Vollbild mit Balken, Ort, Antwortfeld (Freund)
   await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
-  ok(await rp(`!$("stV").hidden && $("stV").querySelectorAll(".stv-bars i").length===1 && $("stV").querySelector(".stv-pl").textContent.indexOf("Joe's Pizza")===0 && !!$("stRe")`), "Story-Ansicht falsch");
+  ok(await rp(`!$("stV").hidden && $("stV").querySelectorAll(".stv-bars i").length===1 && $("stV").querySelector(".stv-pl").textContent.indexOf("Joe's Pizza")===0 && !!$("stRe") && $("stV").querySelector(".stv-tx").textContent==="Bester Slice der Stadt"`), "Story-Ansicht falsch");
+  ok(await rp(`var r = $("stV").querySelector(".stv-img").getBoundingClientRect(), i = $("stV").querySelector(".stv-img img"); r.top===0 && Math.abs(r.bottom - innerHeight) < 1 && r.width===innerWidth && (!i || getComputedStyle(i).objectFit==="cover")`), "Story füllt den Bildschirm nicht (schwarzer Rand)");
   ok(await rp(`!!STSEEN.s1 && __sets.some(function(x){ return /s1\\/v$/.test(x[0]) === false && x[1] && x[1].name==="tester"; })`), "Gesehen nicht vermerkt");
   await shot("stories-ansehen");
   await page.tap("#stV [data-sv=like]"); await page.waitForTimeout(80);
@@ -7045,16 +7046,26 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit
   await rp(`stClose(true); true`);
   ok(await rp(`$("stV").hidden && document.querySelector("#stRowBox [data-u=u1]").closest(".st-c").classList.contains("seen")`), "Nach Ansehen nicht als gesehen markiert");
   // Erstellen: Bereich von unten, Reiter, Foto aus der Mediathek, Teilen
-  await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(250);
-  ok(await rp(`!$("stPop").hidden && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: Bereich falsch");
+  await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(650);
+  ok(await rp(`var r = $("stPop").getBoundingClientRect(); !$("stPop").hidden && r.left===0 && r.top===0 && r.width===innerWidth && r.height===innerHeight && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: keine Vollbildseite");
+  // Zurückwischen (Regel Vollbildseiten): Seite folgt dem Finger, darunter das Entdecken
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (x0, x1) => { const y = 430; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1 - x0) * i / 10, y:y + i}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(650); };
+  await swipe(60, 330);
+  ok(await rp(`!STED && $("stPop").hidden && dcPage && !document.querySelector(".swb-gh")`), "Zurückwischen schließt „Neue Story“ nicht");
+  await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(650);
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAYAAAC56t6BAAAAEklEQVR42mP8z8DwnwEJMBJlAAAhOgP9Rfd6WQAAAABJRU5ErkJggg==", "base64");
   await page.setInputFiles("#stFile", {name:"a.png", mimeType:"image/png", buffer:png});
   await page.waitForFunction(() => window.__rp(`!!(STED && STED.img && !STED.busy)`), null, {timeout:4000});
   ok(await rp(`!$("stPop").querySelector("[data-act=stpost]").disabled && STED.lv==="f" && $("stPop").textContent.indexOf("48 h") > -1`), "Vorschau/Standard Freunde/48 h fehlt");
   await rp(`STED.pl = {n:"Brooklyn Bridge", c:"sight", la:40.7061, lo:-73.9969, tr:"Testreise"}; stRender(); true`);
+  await page.fill("#stTx", "Abendlicht"); await page.waitForTimeout(60);
+  ok(await rp(`STED.tx==="Abendlicht" && $("stPop").querySelector(".st-prev .st-ptx").textContent==="Abendlicht"`), "Text erscheint nicht auf der Vorschau");
   await shot("stories-erstellen");
-  await page.tap("#stPop [data-act=stpost]"); await page.waitForTimeout(250);
-  ok(await rp(`$("stPop").hidden && ST.own.length===1 && ST.own[0].lv==="f" && ST.own[0].pl.n==="Brooklyn Bridge" && Math.abs(ST.own[0].exp - ST.own[0].at - 48*3600000) < 1000`), "Story nicht gespeichert");
+  await page.tap("#stPop [data-act=stpost]"); await page.waitForTimeout(700);
+  ok(await rp(`$("stPop").hidden && ST.own.length===1 && ST.own[0].lv==="f" && ST.own[0].tx==="Abendlicht" && ST.own[0].pl.n==="Brooklyn Bridge" && Math.abs(ST.own[0].exp - ST.own[0].at - 48*3600000) < 1000`), "Story nicht gespeichert");
   ok(await rp(`__sets.some(function(x){ return x[1] && Array.isArray(x[1].l) && x[1].l.length===1; }) && __sets.some(function(x){ return x[1] && typeof x[1].d==="string"; })`), "Verzeichnis/Bild nicht geschrieben");
   ok(await rp(`document.querySelector("#stRowBox .st-me").classList.contains("has")`), "Eigener Kreis ohne Ring");
   // Eigene Story: Gesehen, Zu Highlight, Löschen
