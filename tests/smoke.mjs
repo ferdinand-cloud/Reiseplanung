@@ -7651,6 +7651,7 @@ await test("Bewertung je Mitreisendem: jeder bewertet selbst, Mitreisende ersche
   ok(await rp(`rateOf("p4")===1 && !isOver("p4")`), "Bewertung der Mitreisenden überschreibt meine");
   const fr = await page.evaluate(() => (document.querySelector("#jPop .rvsec") || {}).textContent || "");
   ok(/Hannah_zim/.test(fr) && /Not So Good/.test(fr) && /Overrated/.test(fr) && /Mitreisend/.test(fr), "Freunde-Bereich im Ort-Detail zeigt Hannahs Bewertung nicht: "+fr.slice(0, 160));
+  await page.evaluate(() => { const e = document.querySelector("#jPop .rvsec"); if(e) e.scrollIntoView({block:"center"}); }); await page.waitForTimeout(200); await shot("bewertung-mitreisende-freunde");
   ok(/1\s*·\s*Not So Good/.test(await page.evaluate(() => (document.querySelector("#jPop .rvc[data-v=friends]") || {}).textContent || "")), "Freunde-Knopf zählt die Mitreisende nicht");
   // Bewertung wieder entfernen = bewusst keine (0), die alte fällt nicht zurück
   await rp(`closeJPop(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(300);
