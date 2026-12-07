@@ -4990,3 +4990,8 @@ body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none}
 #body .jlist .jcard .jc-t{font-size:14.5px;line-height:1.4;color:color-mix(in srgb,var(--ink) 80%,transparent);margin-top:3px}
 #body .jlist .jcard .jc-ph img{width:64px;height:64px;border-radius:10px}
 #body .jlist .rbadge{background:none !important;color:var(--rc) !important;padding:0 0 0 4px !important;font-size:12.5px;font-weight:600;border:0 !important;box-shadow:none !important}
+/* Planer: Ziel ein-/ausklappen (Name antippen) */
+button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0 0 0 4px;-webkit-tap-highlight-color:transparent}
+.pl-zn b{display:flex;align-items:center;gap:6px}
+.pl-zch{display:inline-grid;place-items:center;width:18px;height:18px;color:var(--muted);transition:transform .2s ease}.pl-zch svg{width:14px;height:14px}
+.pl-zb.zcl .pl-zch{transform:rotate(-90deg)}

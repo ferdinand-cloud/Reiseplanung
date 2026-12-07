@@ -4821,6 +4821,15 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
   ok((await page.locator("#plView [data-act=plrng]").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
+  // Ziel ein-/ausklappen: Name antippen blendet Unterkunft, Gemerkt und Tage aus, Kopf zeigt Zusammenfassung; erneut = wieder da
+  const zb0 = "#plView .pl-zb[data-i='0']", nIn = await page.locator(zb0+" .pl-day").count();
+  ok(nIn > 0, "Ziel ohne Tage");
+  await click(zb0+" [data-act=plzt]"); await page.waitForTimeout(150);
+  ok(await page.locator(zb0+" .pl-day").count()===0 && await page.locator(zb0+" .pl-zr").count()===0 && /Tag/.test(await page.locator(zb0+" .pl-zn small").innerText()) && await page.locator(zb0+" [data-act=plzt][aria-expanded=false]").count()===1, "Einklappen blendet nicht aus");
+  ok(await page.locator("#plView .pl-zb[data-i='1'] .pl-day").count() > 0, "Einklappen trifft auch andere Ziele");
+  await shot("planer-ziel-eingeklappt");
+  await click(zb0+" [data-act=plzt]"); await page.waitForTimeout(150);
+  ok(await page.locator(zb0+" .pl-day").count()===nIn, "Ausklappen zeigt die Tage nicht wieder");
   // Telefon: Planer als ganze Seite ohne Karte darüber (Karte nur am Laptop daneben)
   ok(await rp(`(function(){ var r = $("plView").getBoundingClientRect(); return r.top <= 1 && r.left <= 1 && r.width >= innerWidth - 1; })()`), "Planer auf dem Telefon nicht als ganze Seite");
   let lg = await page.locator("#plView .pl-leg").innerText();
