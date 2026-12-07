@@ -1061,7 +1061,7 @@ function addPhotos(pid, files){
   var tid = S.cur, ok = 0, bad = 0, noDev = 0, ids = [];
   return list.reduce(function(pr, f){ return pr.then(function(){ return shrink(f).then(function(d){
     var id = uid("ph"); PHC[id] = d; PHMEM[id] = {id:id, data:d, place:pid, trip:tid};
-    var add = function(){ var t = T(); t.photos = t.photos || {}; t.photos[pid] = (t.photos[pid]||[]).concat([id]); var q = phQueue(); q.up.push(id); phSaveQ(q); ok++; ids.push(id); if(list.length===1 && CAMF.pending===f){ CAMF[id] = f; CAMF.pending = null; } };
+    var add = function(){ var t = T(); t.photos = t.photos || {}; t.photos[pid] = (t.photos[pid]||[]).concat([id]); if(defVisPriv()){ t.privPh = t.privPh || {}; t.privPh[id] = 1; } var q = phQueue(); q.up.push(id); phSaveQ(q); ok++; ids.push(id); if(list.length===1 && CAMF.pending===f){ CAMF[id] = f; CAMF.pending = null; } };
     return idbDo("readwrite", function(st){ st.put({id:id, data:d, place:pid, trip:tid}); }).then(add, function(){ noDev++; add(); });
   }, function(){ bad++; }); }); }, Promise.resolve()).then(function(){
     save(); if(jp && !$("jPop").hidden) renderJPop(); renderSheet();

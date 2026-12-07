@@ -432,6 +432,7 @@ document.addEventListener("click", function(e){
     case "fbsend": fbSend(); break;
     case "fbst": fbSetSt(t.getAttribute("data-id")); break;
     case "fbdel": fbDel(t.getAttribute("data-id")); break;
+    case "defvis": lsSet("rp-defvis", t.getAttribute("data-v")==="priv" ? "priv" : "trip"); NEWIDS = {}; refreshSettings(); break;
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;

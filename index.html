@@ -6965,7 +6965,8 @@ function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){retur
 function $(id){ return document.getElementById(id); }
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function lsSet(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
-function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+var NEWIDS = {};   // auf diesem Gerät neu angelegte Orte (für die Standard-Sichtbarkeit, defVisApply)
+function uid(p){ var id = p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); if(p==="w" || p==="p") NEWIDS[id] = 1; return id; }
 
 /* ---------- Datum ---------- */
 function parseD(s){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s||""); return m ? new Date(Date.UTC(+m[1], +m[2]-1, +m[3])) : null; }
@@ -7105,6 +7106,7 @@ function save(){
     toast("Du bist Beobachter dieser Reise und kannst nur ansehen und kommentieren.", false);
     setTimeout(function(){ dirty(); renderAll(); }, 0);
   }
+  defVisApply();
   var js = JSON.stringify(S);
   if(!lsSet(KEY, js)){
     // Speicher voll: zwischengespeicherte Fußwege opfern, der Plan hat Vorrang
@@ -7321,6 +7323,16 @@ function openItemVis(kind, key, pid, btn){
     var dis = VRANK[v] > VRANK[top], sub = v==="priv" ? "nur Mitreisende" : v==="trip" ? "Mitreisende + Beobachter" : (dis ? "Ort ist nicht veröffentlicht" : "+ Freunde");
     return "<button type=\"button\" role=\"menuitemradio\" data-act=\"itemvis\" data-k=\""+kind+"\" data-key=\""+esc(key)+"\" data-v=\""+v+"\" aria-checked=\""+(cur0===v)+"\""+(dis ? " class=\"dis\"" : "")+"><span class=\"ai\">"+visIco(v)+"</span><span class=\"cm-t\"><b>"+VISLBL[v]+"</b><small>"+sub+"</small></span>"+(cur0===v ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+(itemVisRaw(kind, key)==="priv" && !isPrivP(pid) ? privToHTML(kind, key) : "");
   jpPopover(pid, btn, h, "vis-"+kind);
+}
+/* Standard-Sichtbarkeit (Einstellungen › Privatsphäre, Ferdinand 07.12.: wählbar „Reise“ oder „Privat“, nie automatisch Freunde).
+   „Privat“: neu angelegte Orte (NEWIDS) und neue Fotos (addPhotos) starten privat; Notizen folgen dem Ort. */
+function defVisPriv(){ return lsGet("rp-defvis")==="priv" && canPriv(); }
+function defVisApply(){
+  var ids = Object.keys(NEWIDS); if(!ids.length) return; var t = S.trips[S.cur];
+  if(!defVisPriv() || !t || isViewerOf(S.cur)){ NEWIDS = {}; return; }
+  ids.forEach(function(id){ var q = t.places && t.places[id]; if(!q) return; delete NEWIDS[id];
+    if(q.of || q.k || (t.pubP||{})[id]) return; t.privP = t.privP || {}; t.privP[id] = 1; });
+  if(ids.length > 200) NEWIDS = {};
 }
 function setVis(pid, v){
   var t = T(), ro = rootOf(pid), cur0 = visOf4(pid); if(v===cur0) return;
@@ -12744,7 +12756,7 @@ function accSubHTML(v){
   } else if(v==="s-priv"){
     if(u) h += "<div class=\"ag-lbl\">Stories</div><div class=\"ag-grp\"><div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("clock")+"</span><span><b>Stories sichtbar</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Stories sichtbar\">"+[[24, "24 h"], [48, "48 h"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"stdur\" data-v=\""+o[0]+"\" aria-checked=\""+(stDur()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
       "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"staropen\"><span class=\"ag-ic\">"+ic("save")+"</span><span><b>Story-Archiv</b><small>Abgelaufene Stories, nur für dich</small></span><em class=\"chev\">›</em></button></div>";
-    h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
+    h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+(u ? "<div class=\"ag-row ag-theme\" id=\"defVis\"><span class=\"ag-ic\">"+ic("eye")+"</span><span><b>Neues startet als</b><small>Orte, Fotos, Notizen</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Standard-Sichtbarkeit\">"+[["trip","Reise"],["priv","Privat"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"defvis\" data-v=\""+o[0]+"\" aria-checked=\""+((lsGet("rp-defvis")==="priv" ? "priv" : "trip")===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>" : "");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
     h += (u ? "<button type=\"button\" class=\"ag-row\" data-act=\"locshareset\" role=\"switch\" aria-checked=\""+!ghostOn()+"\"><span class=\"ag-ic\">"+ic("pin")+"</span><span><b>Standort teilen</b><small>Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.</small></span><em class=\"sw-mini"+(!ghostOn()?" on":"")+"\"></em></button>" : "")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
     h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
@@ -22625,7 +22637,7 @@ function addPhotos(pid, files){
   var tid = S.cur, ok = 0, bad = 0, noDev = 0, ids = [];
   return list.reduce(function(pr, f){ return pr.then(function(){ return shrink(f).then(function(d){
     var id = uid("ph"); PHC[id] = d; PHMEM[id] = {id:id, data:d, place:pid, trip:tid};
-    var add = function(){ var t = T(); t.photos = t.photos || {}; t.photos[pid] = (t.photos[pid]||[]).concat([id]); var q = phQueue(); q.up.push(id); phSaveQ(q); ok++; ids.push(id); if(list.length===1 && CAMF.pending===f){ CAMF[id] = f; CAMF.pending = null; } };
+    var add = function(){ var t = T(); t.photos = t.photos || {}; t.photos[pid] = (t.photos[pid]||[]).concat([id]); if(defVisPriv()){ t.privPh = t.privPh || {}; t.privPh[id] = 1; } var q = phQueue(); q.up.push(id); phSaveQ(q); ok++; ids.push(id); if(list.length===1 && CAMF.pending===f){ CAMF[id] = f; CAMF.pending = null; } };
     return idbDo("readwrite", function(st){ st.put({id:id, data:d, place:pid, trip:tid}); }).then(add, function(){ noDev++; add(); });
   }, function(){ bad++; }); }); }, Promise.resolve()).then(function(){
     save(); if(jp && !$("jPop").hidden) renderJPop(); renderSheet();
@@ -24854,6 +24866,7 @@ document.addEventListener("click", function(e){
     case "fbsend": fbSend(); break;
     case "fbst": fbSetSt(t.getAttribute("data-id")); break;
     case "fbdel": fbDel(t.getAttribute("data-id")); break;
+    case "defvis": lsSet("rp-defvis", t.getAttribute("data-v")==="priv" ? "priv" : "trip"); NEWIDS = {}; refreshSettings(); break;
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;

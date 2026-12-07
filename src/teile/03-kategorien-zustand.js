@@ -46,7 +46,8 @@ function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){retur
 function $(id){ return document.getElementById(id); }
 function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
 function lsSet(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
-function uid(p){ return p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+var NEWIDS = {};   // auf diesem Gerät neu angelegte Orte (für die Standard-Sichtbarkeit, defVisApply)
+function uid(p){ var id = p + Date.now().toString(36) + Math.random().toString(36).slice(2,6); if(p==="w" || p==="p") NEWIDS[id] = 1; return id; }
 
 /* ---------- Datum ---------- */
 function parseD(s){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s||""); return m ? new Date(Date.UTC(+m[1], +m[2]-1, +m[3])) : null; }
@@ -186,6 +187,7 @@ function save(){
     toast("Du bist Beobachter dieser Reise und kannst nur ansehen und kommentieren.", false);
     setTimeout(function(){ dirty(); renderAll(); }, 0);
   }
+  defVisApply();
   var js = JSON.stringify(S);
   if(!lsSet(KEY, js)){
     // Speicher voll: zwischengespeicherte Fußwege opfern, der Plan hat Vorrang

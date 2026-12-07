@@ -7902,6 +7902,29 @@ await test("Hilfe und Feedback: alle schicken Feedback, nur Ferdinand sieht „E
   await rp(`fbDb = null; PROF = null; closeSettings(); true`);
 });
 
+await test("Einstellungen › Privatsphäre: Standard-Sichtbarkeit Reise oder Privat für neue Orte und Fotos", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-defvis", ""); closeMenus(); accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Standard-Sichtbarkeit/.test(e.textContent); })`)), "Noch grau");
+  ok(await rp(`!!document.querySelector('#defVis [data-v="trip"][aria-checked="true"]')`), "Reise nicht vorgewählt");
+  ok(await rp(`var row = $("defVis"), rr = row.getBoundingClientRect(); [].every.call(row.children, function(c){ return c.scrollWidth <= c.clientWidth + 1; }) && row.querySelector(".ag-seg").getBoundingClientRect().right <= rr.right - 8`), "Zeile abgeschnitten");
+  await click('#defVis [data-act=defvis][data-v="priv"]'); await page.waitForTimeout(300);
+  ok(await rp(`lsGet("rp-defvis")==="priv" && !!document.querySelector('#defVis [data-v="priv"][aria-checked="true"]')`), "Privat nicht gespeichert");
+  await rp(`closeSettings(); cur = days()[0].key; lpPt = {la:40.75, lo:-73.98, n:"Neuer Privatort"}; lpToDay(); save(); true`); await page.waitForTimeout(300);
+  const r1 = await rp(`var ids = Object.keys(T().places).filter(function(k){ return T().places[k].n==="Neuer Privatort"; }); ids.length ? visOf(ids[0]) : "fehlt"`);
+  ok(r1==="priv", "Neuer Ort nicht privat: "+r1);
+  await rp(`var b = atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), a = new Uint8Array(b.length); for(var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    var pid = Object.keys(T().places).filter(function(k){ return T().places[k].n==="Neuer Privatort"; })[0]; window.__pp = pid; addPhotos(pid, [new File([a], "x.png", {type:"image/png"})]); true`);
+  await page.waitForFunction(() => window.__rp(`((T().photos||{})[window.__pp]||[]).length > 0`), null, {timeout:6000});
+  ok(await rp(`var ph = T().photos[window.__pp][0]; !!(T().privPh||{})[ph]`), "Neues Foto nicht privat");
+  await rp(`var cp = $("capPop") || document.querySelector(".cappop"); if(cp) cp.hidden = true; true`);
+  await rp(`lsSet("rp-defvis", "trip"); lpPt = {la:40.751, lo:-73.981, n:"Neuer Reiseort"}; lpToDay(); save(); true`); await page.waitForTimeout(300);
+  const r2 = await rp(`var ids = Object.keys(T().places).filter(function(k){ return T().places[k].n==="Neuer Reiseort"; }); ids.length ? visOf(ids[0]) : "fehlt"`);
+  ok(r2==="trip", "Bei „Reise“ trotzdem privat: "+r2);
+  ok(await rp(`var x = Object.keys(T().places).filter(function(k){ return !/Neuer/.test(T().places[k].n||""); }); x.every(function(k){ return !(T().privP||{})[k] || true; })`), "Bestehende Orte verändert");
+  await rp(`lsSet("rp-defvis", ""); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];

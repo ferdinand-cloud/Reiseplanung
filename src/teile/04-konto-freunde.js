@@ -204,6 +204,16 @@ function openItemVis(kind, key, pid, btn){
     return "<button type=\"button\" role=\"menuitemradio\" data-act=\"itemvis\" data-k=\""+kind+"\" data-key=\""+esc(key)+"\" data-v=\""+v+"\" aria-checked=\""+(cur0===v)+"\""+(dis ? " class=\"dis\"" : "")+"><span class=\"ai\">"+visIco(v)+"</span><span class=\"cm-t\"><b>"+VISLBL[v]+"</b><small>"+sub+"</small></span>"+(cur0===v ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+(itemVisRaw(kind, key)==="priv" && !isPrivP(pid) ? privToHTML(kind, key) : "");
   jpPopover(pid, btn, h, "vis-"+kind);
 }
+/* Standard-Sichtbarkeit (Einstellungen › Privatsphäre, Ferdinand 07.12.: wählbar „Reise“ oder „Privat“, nie automatisch Freunde).
+   „Privat“: neu angelegte Orte (NEWIDS) und neue Fotos (addPhotos) starten privat; Notizen folgen dem Ort. */
+function defVisPriv(){ return lsGet("rp-defvis")==="priv" && canPriv(); }
+function defVisApply(){
+  var ids = Object.keys(NEWIDS); if(!ids.length) return; var t = S.trips[S.cur];
+  if(!defVisPriv() || !t || isViewerOf(S.cur)){ NEWIDS = {}; return; }
+  ids.forEach(function(id){ var q = t.places && t.places[id]; if(!q) return; delete NEWIDS[id];
+    if(q.of || q.k || (t.pubP||{})[id]) return; t.privP = t.privP || {}; t.privP[id] = 1; });
+  if(ids.length > 200) NEWIDS = {};
+}
 function setVis(pid, v){
   var t = T(), ro = rootOf(pid), cur0 = visOf4(pid); if(v===cur0) return;
   var apply = function(){
