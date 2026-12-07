@@ -4830,6 +4830,15 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
   ok((await page.locator("#plView [data-act=plrng]").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
+  // Ziel ein-/ausklappen: Name antippen blendet Unterkunft, Gemerkt und Tage aus, Kopf zeigt Zusammenfassung; erneut = wieder da
+  const zb0 = "#plView .pl-zb[data-i='0']", nIn = await page.locator(zb0+" .pl-day").count();
+  ok(nIn > 0, "Ziel ohne Tage");
+  await click(zb0+" [data-act=plzt]"); await page.waitForTimeout(150);
+  ok(await page.locator(zb0+" .pl-day").count()===0 && await page.locator(zb0+" .pl-zr").count()===0 && /Tag/.test(await page.locator(zb0+" .pl-zn small").innerText()) && await page.locator(zb0+" [data-act=plzt][aria-expanded=false]").count()===1, "Einklappen blendet nicht aus");
+  ok(await page.locator("#plView .pl-zb[data-i='1'] .pl-day").count() > 0, "Einklappen trifft auch andere Ziele");
+  await shot("planer-ziel-eingeklappt");
+  await click(zb0+" [data-act=plzt]"); await page.waitForTimeout(150);
+  ok(await page.locator(zb0+" .pl-day").count()===nIn, "Ausklappen zeigt die Tage nicht wieder");
   // Telefon: Planer als ganze Seite ohne Karte darüber (Karte nur am Laptop daneben)
   ok(await rp(`(function(){ var r = $("plView").getBoundingClientRect(); return r.top <= 1 && r.left <= 1 && r.width >= innerWidth - 1; })()`), "Planer auf dem Telefon nicht als ganze Seite");
   let lg = await page.locator("#plView .pl-leg").innerText();
@@ -8118,6 +8127,10 @@ await test("Ortskarte als Bereich von unten: Titel über Knöpfen und Fotos, × 
       ok(pt.y > 60 && pt.y < pt.top - 10 && pt.x > 0 && pt.x < pt.W, "gewählter Punkt nicht oberhalb der Ortskarte sichtbar "+m+" "+JSON.stringify(pt));
     }
     ok(await page.evaluate(() => getComputedStyle(document.querySelector("#card"), "::before").content!=="none"), "Griff fehlt");
+    // kein angeschnittener Text: lange Adresse + Notiz und langer Titel laufen ganz aus (iPhone zeigte die 3. Zeile halb)
+    await rp(`P("p4").addr = "Start Hudson Yards (W 34th St), Ende Gansevoort St"; P("p4").note = "Spaziergang. Danach über die Washington St ins West Village und dort einen Kaffee trinken"; renderCard(); true`); await page.waitForTimeout(150);
+    const cut = await page.evaluate(() => [...document.querySelectorAll("#card .cnote, #card .cht h3, #card .cht p, #card .trt")].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).webkitLineClamp!=="none" && getComputedStyle(e).webkitLineClamp!=="" || getComputedStyle(e).textOverflow==="ellipsis").map(e => e.className || e.tagName));
+    ok(!cut.length, "Text in der Ortskarte angeschnitten: "+cut.join(", "));
     // ohne Fotos: eine breite Kachel „Foto hinzufügen“; Beobachter: keine Kachel
     await rp(`T().photos.p4 = []; renderCard(); true`); await page.waitForTimeout(100);
     ok(await rp(`(function(){ var a = document.querySelector("#card .cphrow.n0 .cphadd"); return !!a && a.textContent.trim()==="Foto hinzufügen" && a.getBoundingClientRect().width > innerWidth*0.7; })()`), "ohne Fotos fehlt die breite Kachel „Foto hinzufügen“");
