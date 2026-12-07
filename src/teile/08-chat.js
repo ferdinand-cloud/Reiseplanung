@@ -38,7 +38,8 @@ function chWatch(){
   chUn = (fbDb.collection("chats").where("members", "array-contains", me).onSnapshot(function(qs){
     var first = !CH.got;
     qs.docChanges().forEach(function(ch){
-      var c = ch.doc.data(), L = c.last || {}; if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
+      var c = ch.doc.data(), L = c.last || {}; if(!first && ch.type!=="removed") chEvSeen(ch.doc.id, c, me);   // Reaktion/Stimme auf eigene Nachricht (08c-chat-hinweis.js)
+      if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
       delete CHMC[ch.doc.id]; chPre(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
@@ -793,6 +794,7 @@ function chVote(id, i){ var me = acct.user && acct.user.uid, m = chMsgById(id); 
   var a = ((m.pv || {})[me] || []).slice(), j = a.indexOf(i);
   if(m.poll.mu){ if(j > -1) a.splice(j, 1); else a.push(i); a.sort(); } else a = j > -1 ? [] : [i];
   m.pv = Object.assign({}, m.pv); m.pv[me] = a; renderChMsgs(false);
+  if(a.length && m.from && m.from!==me) chEvSend(chOpen, {k:"pv", to:m.from, mid:id, t:String(m.poll.q||"").slice(0, 80), o:a.map(function(k){ var x = (m.poll.o||[])[k]; return x && typeof x==="object" ? x.t : x; }).filter(Boolean).join(", ").slice(0, 80)});
   var o = {}; o["pv."+me] = a; fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update(o).catch(function(e){ toast("Stimme nicht gespeichert"+((e && e.code)==="permission-denied" ? " (Firestore-Regeln für Abstimmungen fehlen)" : ""), false); }); }
 function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !fbDb) return; m.poll = Object.assign({}, m.poll, {end:true}); renderChMsgs(false);
   fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){}); }
@@ -992,6 +994,7 @@ function chRxHTML(m){ var rx = m.rx || {}, me = acct.user && acct.user.uid, cnt 
 function chReact(id, e){ var me = acct.user && acct.user.uid, m = chMsgById(id); if(!me || !m || !chOpen || !fbDb) return;
   var cur = (m.rx || {})[me] || "", nv = cur===e ? "" : e, old = Object.assign({}, m.rx || {}); m.rx = Object.assign({}, m.rx || {}); if(nv) m.rx[me] = nv; else delete m.rx[me];
   renderChMsgs(false); var o = {}; o["rx."+me] = nv;
+  if(nv && m.from && m.from!==me) chEvSend(chOpen, {k:"rx", to:m.from, mid:id, e:nv, t:chEvSnip(m)});   // Hinweis für die Person, deren Nachricht es ist
   fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update(o).catch(function(err){ m.rx = old; renderChMsgs(false);
     toast((err && err.code)==="permission-denied" ? "Reaktion nicht gespeichert: Firestore-Regeln für Reaktionen noch nicht veröffentlicht" : "Reaktion nicht gespeichert", false); }); }
 function chMetaUpd(){ var c = CH.byId[chOpen] || {}, sig = JSON.stringify(chHidden())+"|"+JSON.stringify(c.pin || null)+"|"+rdSig()+"|"+(c.grp ? (c.name||"")+(c.members||[]).join() : "");
