@@ -6539,3 +6539,5 @@ body.k2e .k2h .k2day>svg{margin-left:0}
 body.k2e .k2h .k2x{width:36px;height:36px;font-size:21px;margin:0}
 body.k2e .k2h .k2m{width:36px;height:36px;margin:0}
 body.k2e .k2h .k2pen + .k2m{margin-left:0}
+body.k2e .k2h .k2trip .k2tn .tb-obs{display:inline-grid;vertical-align:-2px;margin-right:5px;color:var(--muted)}
+body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
