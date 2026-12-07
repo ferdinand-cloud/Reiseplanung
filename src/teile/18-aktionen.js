@@ -699,6 +699,7 @@ document.addEventListener("click", function(e){
     case "askpick": askKeep(); if(ASK){ var au = t.getAttribute("data-uid"); if(ASK.sel[au]) delete ASK.sel[au]; else ASK.sel[au] = 1; renderAsk(); } break;
     case "askall": askKeep(); if(ASK){ var aa = Object.keys(ASK.sel).length===FR.friends.length; ASK.sel = {}; if(!aa) FR.friends.forEach(function(f){ ASK.sel[f.uid] = 1; }); renderAsk(); } break;
     case "asksend": askSend(); break;
+    case "askclose": askClose(); break;
     case "invshare": invShare(); break;
     case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Wunschliste"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); })); break;
     case "lkzshare": { var lz = Z(t.getAttribute("data-z")); if(lz) lkShare(lz.name, Object.keys(lz.places).map(function(k){ return lz.places[k]; }).filter(function(p){ return !p.of; })); break; }
@@ -1193,7 +1194,7 @@ document.addEventListener("keydown", function(e){
   if($("jpMenu")) closeJpMore();
   else if(vis($("planPop"))){ PLANCTX = null; planPopClose(); }
   else if(["tripMenu","addMenu","mainMenu","layers"].some(function(id){ return vis($(id)); })) closeMenus();
-  else { var pop = ["rspView","zsView","srchPop","jPop","acctPop"].map($).filter(vis)[0], b = pop && xBtn(pop);
+  else { var pop = ["askPop","rspView","zsView","srchPop","jPop","acctPop"].map($).filter(vis)[0], b = pop && xBtn(pop);
     if(b) b.click(); else if(vis($("card")) && xBtn($("card"))) xBtn($("card")).click(); else done = false; }
   if(done) e.preventDefault();
 });

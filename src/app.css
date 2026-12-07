@@ -6687,3 +6687,8 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 .zsp .rs-cvchg.zs-cvchg{position:relative;display:flex;align-items:center;gap:6px;margin:-52px 12px 16px auto;z-index:3;height:36px;padding:0 14px 0 11px;border:0;border-radius:18px;font:500 14px var(--f-body);color:#1C1C1E;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);cursor:pointer}
 .zsp .rs-cvchg.zs-cvchg svg{width:18px;height:18px}
 .zsp .zs-del{margin-top:24px}
+/* „Tipps holen“ und „Neue Reise“ als Bereich von unten über der Zielseite (07.12.2026) */
+#askPop{z-index:64}
+#tripPop.sh-on{z-index:64}
+.ask-b{padding:4px 2px 0}
+.ask-card .frs-big{height:min(30vh,260px)}

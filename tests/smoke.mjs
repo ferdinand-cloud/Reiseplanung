@@ -705,6 +705,24 @@ await test("Chat: Plus öffnet neuen Chat mit Empfängerfeld, bekannter Name zei
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; FR.friends = []; true`);
 });
 
+await test("Chat: öffnet auch, wenn der Verlauf nach dem Neuladen lange nicht kommt (höchstens 2,5 s warten, Verlauf kommt nach)", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}];
+    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return Object.assign({}, m); }}; })}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, commit:function(){ return new Promise(function(){}); }}; }, collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(){ return Promise.resolve(); },
+      collection:function(){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, limit:function(){ return q; }, where:function(){ return q; }, doc:function(){ return {set:function(){ return Promise.resolve(); }, onSnapshot:function(){ return function(){}; }}; },
+        get:function(){ return new Promise(function(){}); },
+        onSnapshot:function(cb){ window.__snap = function(){ cb(qs()); }; return function(){}; }}; return q; }}; }}; }};
+    CHMC = {}; CHPRE = {}; CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;
+    openChPage(); true`);
+  await page.waitForTimeout(250);
+  await page.tap('#chView [data-act=chopen][data-v="u1_u_me"]');
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chView .ch-conv")`), null, {timeout:4500}).catch(() => {});
+  ok(await rp(`chOpen==="u1_u_me"`), "Chat öffnet nicht, solange der Verlauf hängt (Endlosschleife)");
+  await rp(`__snap(); true`); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#chMsgs .ch-msg").length===1`), "Verlauf kommt nicht nach");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: öffnet erst mit geladenem Verlauf, Aktualisieren hält die gelesene Stelle", async () => {
   await seed();
   await rp(`window.__gets = []; window.__M = []; for(var i = 0; i < 40; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (40 - i)*60000});
@@ -6253,18 +6271,40 @@ await test("Social: Freunde nach Tipps für ein Ziel fragen", async () => {
     var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`);
   await page.waitForTimeout(200);
   await click("#zsView [data-act=askopen]");
+  ok(await rp(`var a = $("askPop"); !!a && !a.hidden && a.classList.contains("sh-on") && !!a.querySelector(".sh-card .sh-head")`), "„Tipps holen“ ist kein Bereich von unten");
+  ok(await rp(`getComputedStyle($("askPop")).zIndex > getComputedStyle($("zsView")).zIndex && $("catPop").hidden`), "„Tipps holen“ nicht über der Zielseite");
+  await click("#askPop [data-act=askclose]"); await page.waitForTimeout(150);
+  ok(await rp(`$("askPop").hidden && !$("zsView").hidden && !ASK`), "Schließen führt nicht zurück auf die Zielseite");
+  await click("#zsView [data-act=askopen]");
   ok((await page.locator("#askT").inputValue()).includes("„Rom“"), "Nachricht nennt das Ziel nicht");
-  ok(await page.locator("#catPop [data-act=asksend][disabled]").count()===1, "Senden ohne Auswahl möglich");
-  await page.fill("#catPop .frs-in", "ann"); await page.waitForTimeout(150);
-  await click("#catPop [data-act=askpick][data-uid=u_anna]");
-  ok(await page.locator("#catPop .frs-chip[data-uid=u_anna]").count()===1, "Ausgewählter Freund nicht oben angezeigt");
-  await page.fill("#catPop .frs-in", "cla"); await page.waitForTimeout(150);
-  await click("#catPop [data-act=askpick][data-uid=u_clara]");
+  ok(await page.locator("#askPop [data-act=asksend][disabled]").count()===1, "Senden ohne Auswahl möglich");
+  await page.fill("#askPop .frs-in", "ann"); await page.waitForTimeout(150);
+  await click("#askPop [data-act=askpick][data-uid=u_anna]");
+  ok(await page.locator("#askPop .frs-chip[data-uid=u_anna]").count()===1, "Ausgewählter Freund nicht oben angezeigt");
+  await page.fill("#askPop .frs-in", "cla"); await page.waitForTimeout(150);
+  await click("#askPop [data-act=askpick][data-uid=u_clara]");
   await shot("social-fragen");
-  await click("#catPop [data-act=asksend]"); await page.waitForTimeout(250);
+  await click("#askPop [data-act=asksend]"); await page.waitForTimeout(250);
   ok(await rp(`window.__msgs.length===2 && window.__msgs.every(function(m){ return /Rom/.test(m.t) && !m.place; })`), "Nicht an beide Freunde gesendet");
   ok((await page.locator("#toast").innerText()).includes("2 Freunde"), "Bestätigung fehlt");
   await rp(`fbDb = null; true`);
+});
+await test("Zielseite: Reise planen kommt von unten und bleibt auf der Zielseite", async () => {
+  await seed();
+  await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); window.__z = z; save(); openZiele(z); true`);
+  await page.waitForTimeout(300);
+  await click("#zsView [data-act=zplan]"); await page.waitForTimeout(400);
+  ok(await rp(`profOpen && !$("zsView").hidden && !$("tripPop").hidden && $("tripPop").classList.contains("sh-on")`), "„Reise planen“ verlässt die Zielseite");
+  ok(await rp(`+getComputedStyle($("tripPop")).zIndex > +getComputedStyle($("zsView")).zIndex`), "Bereich „Neue Reise“ liegt unter der Zielseite");
+  await rp(`closeTrip(); true`); await page.waitForTimeout(300);
+  ok(await rp(`profOpen && !$("zsView").hidden && zOpen===window.__z && $("tripPop").hidden`), "Schließen führt nicht zurück auf die Zielseite");
+  // anlegen → direkt Reiseseite der neuen Reise
+  await click("#zsView [data-act=zplan]"); await page.waitForTimeout(400);
+  const n0 = await rp(`Object.keys(S.trips).length`);
+  await rp(`tdraft.start = "2027-05-01"; tdraft.end = "2027-05-04"; tfSubmit(); if(tdraft && tdraft.step===2) tfSubmit(); true`); await page.waitForTimeout(700);
+  ok(await rp(`Object.keys(S.trips).length`)===n0 + 1, "Reise nicht angelegt");
+  ok(await rp(`profOpen && !!RSP && RSP.id===S.cur && !$("rspView").hidden && $("zsView").hidden && !PL.open`), "Nach dem Anlegen nicht auf der Reiseseite");
+  await rp(`rspClose(true); closeProfile(); true`);
 });
 await test("Social: Einladungslink fragt nach Freundschaft", async () => {
   await seed();
@@ -7294,7 +7334,8 @@ await test("Chat: Ortsnamen und Karten-Links im Text werden als Ort-Karte vorges
   await page.tap('#chMsgs .ch-msg[data-mid="m1"] [data-act=chwish]'); await page.waitForTimeout(200);
   ok(await rp(`Object.keys(T().places).some(function(k){ var p = T().places[k]; return p.n==="Russ & Daughters" && p.rec && p.rec.by==="u1"; })`), "Ort aus Link nicht gemerkt");
   // Ortsname aus eigener Reise beim Schreiben → Vorschlag, Antippen hängt die Karte an
-  await page.type("#chIn", "Treffen wir uns bei katz deli?"); await page.waitForTimeout(450);
+  await page.type("#chIn", "Treffen wir uns bei katz deli?");
+  await page.waitForFunction(() => window.__rp(`!$("chSugBox").hidden`), null, {timeout:3000}).catch(() => {});   // Suche läuft 250 ms nach dem letzten Zeichen, unter Last später
   ok(await rp(`!$("chSugBox").hidden && $("chSugBox").textContent.includes("Katz Deli")`), "Kein Vorschlag für Ortsnamen");
   await shot("chat-ort-vorschlag");
   await page.tap("#chSugBox [data-act=chsugok]"); await page.waitForTimeout(300);
@@ -7573,7 +7614,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
     var Q = function(L, nm){ var q = {where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, get:function(){ __asked.push(nm); return Promise.resolve({docs:L.map(function(x){ return {id:x.id, data:function(){ return JSON.parse(JSON.stringify(x.d)); }}; })}); }}; return q; };
     var oc = fbDb.collection;
     fbDb.collection = function(n){ if(n==="profiles") return {doc:function(){ return {get:function(){ return Promise.resolve({exists:true, data:function(){ return {name:"Anna", nameLower:"anna", nFr:12, bio:"Kaffee und Städte"}; }}); }, set:function(){ return Promise.resolve(); }}; }};
-      if(n==="hls") return {doc:function(){ return {collection:function(){ var q = {where:function(k, o, v){ q.lv = v; return q; }, get:function(){ return Promise.resolve({docs:__hls.filter(function(x){ return x.d.lv===q.lv; }).map(function(x){ return {id:x.id, data:function(){ return x.d; }}; })}); }}; return q; }}; }};
+      if(n==="hls") return {doc:function(){ return {collection:function(){ var q = {where:function(k, o, v){ q.lv = v; return q; }, get:function(){ return Promise.resolve({docs:__hls.filter(function(x){ return x.d.lv===q.lv; }).map(function(x){ return {id:x.id, data:function(){ return x.d; }}; })}); }, onSnapshot:function(fn){ q.get().then(fn); return function(){}; }}; return q;   /* fremde Highlights hören live */ }}; }};
       if(n==="recs") return {doc:function(){ return {collection:function(){ return Q(__recs, "recs"); }}; }}; if(n==="pub") return Q(__pub, "pub"); return oc.apply(this, arguments); };
     // selbst erstellte Highlights der Person (keine automatischen Reise-Kreise mehr, Ferdinand 07.12.2026)
     var px = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
@@ -8081,6 +8122,13 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); }, VH);
   for(let i = 0; i < 30 && Math.abs((await pos()).inp.b - VH) > 1; i++) await page.waitForTimeout(50);
   p = await pos(); ok(Math.abs(p.inp.b - VH) <= 1, "Eingabe kehrt nach Rückwechsel zur normalen Tastatur nicht zurück: "+JSON.stringify(p.inp));
+  // 4c) Wechsel mit Ereignis: Eingabe gleitet weich (kein Sprung, kein Zucken hin und her) zur neuen Lage (Ferdinand 07.12.2026)
+  const em = await page.evaluate(async (h) => { const c = document.querySelector("#chView .ch-comp"), ys = [Math.round(c.getBoundingClientRect().bottom)];
+    Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize"));
+    for(let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(c.getBoundingClientRect().bottom)); } return ys; }, VH - 60);
+  { const a = em[0], z = VH - 60; let mono = true, mid = 0; for(let i = 1; i < em.length; i++){ if(em[i] > em[i-1] + 1) mono = false; if(Math.abs(em[i] - a) > 6 && Math.abs(em[i] - z) > 6) mid++; }
+    ok(Math.abs(em[1] - a) <= 30 && mono && mid >= 2 && Math.abs(em[em.length-1] - z) <= 1, "Emoji-Tastatur: Eingabe springt oder zuckt statt zu gleiten: "+em.join(",")); }
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(400);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
   ok(await page.evaluate(() => window.__md), "Senden-Knopf nimmt dem Feld den Fokus (Tastatur ginge zu)");
@@ -8191,13 +8239,13 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   ok(await rp(`/Enger Kreis · Familie/.test(document.querySelector('#acctPop [data-uid="u_clara"]').closest(".ag-row").textContent)`), "Gruppen stehen nicht beim Freund");
   // Schnellauswahl: Freunde fragen
   await rp(`closeSettings(); openAsk("Rom"); true`); await page.waitForTimeout(200);
-  ok(await page.locator("#catPop .ask-card .fg-chip").count()===2, "Gruppen fehlen beim Freunde-Fragen");
+  ok(await page.locator("#askPop .ask-card .fg-chip").count()===2, "Gruppen fehlen beim Freunde-Fragen");
   await shot("fg-fragen");
-  await tapS('#catPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
+  await tapS('#askPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
   ok(await rp(`Object.keys(ASK.sel).sort().join()==="u_anna,u_clara,u_ludwig"`), "Gruppe wählt nicht alle aus");
-  await tapS('#catPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
+  await tapS('#askPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
   ok(await rp(`Object.keys(ASK.sel).length===0`), "Zweites Antippen hebt die Auswahl nicht auf");
-  await rp(`closeCatPop(); ASK = null; true`);
+  await rp(`askClose(); true`);
   // Schnellauswahl: Ziel teilen (einladen) mit Rückfrage
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); META[z] = {owner:"u_me", members:["u_me"], invites:["a@x.de"]}; window.__z = z; save(); openZiele(z); true`);
   await page.waitForTimeout(300); await zSet();
