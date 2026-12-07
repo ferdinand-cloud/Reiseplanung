@@ -4785,14 +4785,44 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .ctrl .cg button + button{border-top:1px solid rgba(127,127,135,.22)}
 #aiBtn,.navtools [data-act=navai]{color:var(--kn-ai) !important}
 .ctrl .ai-spark{width:21px;height:21px}
-/* Suche als Bereich von unten (Ferdinand 07.12.2026): oben bleibt ein Stück Karte sichtbar (nur leicht abgedunkelt, nicht unscharf).
-   Feste Höhe; Kopf, Feld, Filter und Arten stehen, nur die Treffer scrollen. Tastatur: Fläche bleibt unten, wächst nur innen (--shkb). */
-#srchPop.sh-on{background:rgba(0,0,0,.14)}
-.ag-card.srch.sh-card{display:flex;flex-direction:column;overflow:hidden}
+/* Suche als Bereich von unten, Design „Ruhig · Glas“ (Ferdinand 07.12.2026): kein Titel, Fläche aus mattem Glas (Karte schimmert durch),
+   Feld mit × daneben, Filter als leise Textzeile, Arten als runde Knöpfe zum Wischen, Listen als helle Inseln.
+   Feste Höhe; Feld, Filter und Arten stehen, nur die Treffer scrollen. Tastatur: Fläche bleibt unten, wächst nur innen (--shkb). */
+#srchPop.sh-on{background:rgba(0,0,0,.08)}
+#srchPop{--sr-fill:rgba(118,118,128,.12);--sr-isl:rgba(255,255,255,.72);--sr-btn:rgba(255,255,255,.82)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #srchPop{--sr-fill:rgba(118,118,128,.24);--sr-isl:rgba(255,255,255,.06);--sr-btn:rgba(255,255,255,.09)} }
+:root[data-theme="dark"] #srchPop{--sr-fill:rgba(118,118,128,.24);--sr-isl:rgba(255,255,255,.06);--sr-btn:rgba(255,255,255,.09)}
+#srchPop .ag-card.srch.sh-card{display:flex;flex-direction:column;overflow:hidden;padding-top:24px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border-top:.5px solid color-mix(in srgb,#fff 45%,transparent)}
 .ag-card.srch.sh-card > *{flex:0 0 auto}
-.ag-card.srch.sh-card .sh-head{position:relative;top:0;margin-bottom:8px}
-.ag-card.srch.sh-card .frq{background:var(--fill);border:0;border-radius:12px;padding:11px 14px;margin:0}
+.srch .sh-grip{top:7px}
+.sr-top{display:flex;gap:10px;align-items:center}
+.sr-fld{flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:46px;border-radius:23px;background:var(--sr-fill);padding:0 14px 0 16px;color:var(--muted);cursor:text}
+.sr-fld > svg{width:19px;height:19px;flex:0 0 19px}
+.ag-card.srch .sr-fld .frq{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font-size:17px;color:var(--ink);outline:none;box-shadow:none}
+.ag-card.srch.sh-card .sr-x{flex:0 0 46px;width:46px;height:46px;background:var(--sr-fill);border:0;color:var(--ink)}.ag-card.srch .sr-x svg{width:15px;height:15px}
+.srch .srloc{gap:16px;margin:12px 6px 0;flex-wrap:nowrap;overflow:hidden}
+.srch .srloc button{background:none;padding:2px 0;gap:3px;font-size:13px;color:var(--muted);border-radius:0;min-width:0}
+.srch .srloc button > svg:first-child{display:none}
+.srch .srloc button b{font-weight:500}.srch #srSrc b{font-weight:600;color:var(--ink)}
+.srch .sr-chev{width:12px;height:12px;flex:0 0 12px;opacity:.6}
+.srch .srcats{gap:12px;margin:16px -18px 0;padding:0 18px 2px}
+.srch .srcats button{flex:0 0 56px;flex-direction:column;gap:5px;padding:0;background:none;border-radius:0;font:500 11px/1.15 var(--f-body);color:var(--ink);opacity:.85}
+.srch .srcats button i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--sr-btn);box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--cc,var(--ink))}
+.srch .srcats button svg{width:23px;height:23px;color:inherit}
+.srch .srcats button span{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srch .srcats button[aria-selected="true"]{background:none;color:var(--ink);opacity:1}.srch .srcats button[aria-selected="true"] span{font-weight:600}
+.srch .srcats button[aria-selected="true"] i{background:var(--cc,var(--ink));color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--cc,#000) 35%,transparent)}
+.srch .srcats button[aria-selected="true"] svg{color:#fff}
+.srch .srcats button[aria-selected="true"]:not([style]) i,.srch .srcats button[aria-selected="true"]:not([style]) svg{color:var(--sheet)}
 .ag-card.srch.sh-card #srchRes{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -18px;padding:2px 18px 8px}
+.srch .srlbl{margin:18px 6px 6px;font:600 12px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
+.srch .srlist{background:var(--sr-isl);border-radius:16px;overflow:hidden}
+.srch .srlist li + li{border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.srch .srow{padding:10px 14px;gap:12px}
+.srch .sric{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--cc,var(--ink)) 13%,transparent);color:var(--cc,var(--ink))}
+.srch .sric.sr-clock{background:var(--sr-fill);color:var(--muted)}
+.srch .srt b{font-weight:500}.srch .srt b mark{text-decoration:none;font-weight:700}
+.srch .note{margin:14px 6px 0;font-size:13px}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
 } }

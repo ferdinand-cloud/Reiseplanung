@@ -3435,7 +3435,7 @@ await test("Leerer Tag: „Ort hinzufügen“ öffnet die Suche in „Neu entdec
   ok(await rp(`wishes().length > 0`) === (await page.locator("#body .dempty [data-tab=wish]").count() === 1), "„Aus Wunschliste“ passt nicht zu den offenen Wünschen");
   await click("#body .dempty [data-act=dayadd]"); await page.waitForTimeout(250);
   ok(await visible("#srchPop") && await rp(`srch.src==="neu"`), "Suche nicht in „Neu entdecken“ geöffnet");
-  ok((await page.locator("#srCats [data-act=srcat]").first().innerText()).trim()==="Alle Arten", "Kategorie-Chip heißt nicht „Alle Arten“");
+  ok((await page.locator("#srCats [data-act=srcat]").first().getAttribute("aria-label"))==="Alle Arten", "Erster Arten-Knopf ist nicht „Alle Arten“");
   await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
   if(await page.locator("#body .dempty [data-tab=wish]").count()){ await click("#body .dempty [data-tab=wish]"); await page.waitForTimeout(200); ok(await rp(`tab==="wish"`), "„Aus Wunschliste“ öffnet die Wunschliste nicht"); }
   // Plus oben: erste Zeile „Ort hinzufügen“
@@ -3579,7 +3579,7 @@ await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der 
   globalThis.PHOTONREQ = [];
   await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:13}); lsSet("rp-sr-rad", "10000"); srch.rad = 10000; srch.loc = {k:"map"}; lsSet("rp-sr-src", ""); srch.src = ""; openSearch();`); await page.waitForTimeout(150);
   // kompakt: Kapsel in der Zeile mit Ort und Umkreis, keine eigene Zeile
-  ok((await page.locator("#srSrc").innerText()).includes("Alle"), "Kapsel „Alle“ fehlt");
+  ok((await page.locator("#srSrc").innerText()).includes("Überall"), "Kapsel „Überall“ fehlt");
   ok(await page.evaluate(() => { const a = document.getElementById("srSrc").getBoundingClientRect(), b = document.querySelector("#srLoc [data-act=srradpick]").getBoundingClientRect(); return Math.abs(a.top - b.top) < 4 && a.height < 40; }), "„Suchen in“ steht nicht kompakt neben Ort/Umkreis");
   await click("#srSrc");
   ok(await page.locator("#jpMenu [data-act=srsrc]").count()===3 && (await page.locator("#jpMenu").innerText()).replace(/\s+/g," ").includes("Neu entdecken"), "Auswahl Alle/Meine Reise/Neu entdecken fehlt");
@@ -6169,20 +6169,23 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
   await page.emulateMedia({colorScheme:null});
 });
 
-await test("Suche als Bereich von unten: Griff, × links, Titel mittig, oben Karte sichtbar; Tastatur – nichts springt, Treffer bleiben sichtbar", async () => {
-  await seed(); await rp(`closeMenus(); openSearch(); document.activeElement && document.activeElement.blur(); true`);
+await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld mit × daneben, Filterzeile, runde Arten-Knöpfe, oben Karte sichtbar; Tastatur – nichts springt; Zuletzt gesucht", async () => {
+  await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); openSearch(); document.activeElement && document.activeElement.blur(); true`);
   await page.waitForTimeout(450); await kbSettle();
   const H = await page.evaluate(() => innerHeight), VH = H - 380, card = "#srchPop .ag-card";
-  ok(await rp(`$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-head .sh-grip") && !!document.querySelector("#srchPop .sh-head .sh-x[data-act=srchclose]")`), "Kein Kopf mit Griff und ×");
-  ok((await page.locator("#srchPop .sh-t h2").innerText()).trim()==="Suchen", "Titel fehlt");
-  const b0 = await page.locator(card).boundingBox(), x = await page.locator("#srchPop .sh-x").boundingBox(), t = await page.locator("#srchPop .sh-t h2").boundingBox();
+  ok(await rp(`$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-grip") && !document.querySelector("#srchPop h2, #srchPop h3, #srchPop .sh-head")`), "Griff fehlt oder noch ein Titel");
+  const b0 = await page.locator(card).boundingBox(), x = await page.locator("#srchPop .sr-x").boundingBox(), f = await page.locator("#srchPop .sr-fld").boundingBox();
   ok(Math.abs(b0.y + b0.height - H) <= 1, "Fläche nicht unten angedockt "+JSON.stringify(b0));
   ok(b0.y >= 140 && b0.y <= H*0.35, "Oben keine Karte sichtbar oder Fläche zu klein "+JSON.stringify(b0));
-  ok(x.x < b0.x + 40 && Math.abs((t.x + t.width/2) - (b0.x + b0.width/2)) <= 4, "× nicht links / Titel nicht mittig");
-  ok(await page.evaluate(() => { const o = getComputedStyle(document.getElementById("srchPop")); return /none/.test(o.backdropFilter || o.webkitBackdropFilter || "none"); }), "Karte oben unscharf");
+  ok(x.x > f.x + f.width && Math.abs((x.y + x.height/2) - (f.y + f.height/2)) <= 2, "× steht nicht rechts neben dem Feld");
+  const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("srchPop")), c = getComputedStyle(document.querySelector("#srchPop .ag-card")); return {o:o.backdropFilter || o.webkitBackdropFilter || "none", c:c.backdropFilter || c.webkitBackdropFilter || "none", bg:c.backgroundColor}; });
+  ok(/none/.test(st.o) && /blur/.test(st.c) && /(rgba|color\(srgb).*0\.[5-9]/.test(st.bg), "Kein mattes Glas / Karte oben unscharf "+JSON.stringify(st));
   for(const s of ["#srSrc", "[data-act=srlocpick]", "[data-act=srradpick]", "#srCats [data-act=srcat][data-v='']"]) ok(await visible("#srchPop "+s), "Bedienelement fehlt: "+s);
+  ok((await page.locator("#srSrc").innerText()).includes("Überall"), "Filterzeile zeigt nicht „Überall“");
+  const c0 = await page.locator("#srCats [data-act=srcat][data-v=essen] i").boundingBox();
+  ok(c0 && Math.abs(c0.width - c0.height) <= 1 && c0.width >= 44, "Arten nicht als runde Knöpfe "+JSON.stringify(c0));
   await shot("suche-sheet");
-  // Tastatur: Fläche und Feld bleiben stehen, Ergebnisse liegen über der Tastatur und scrollen innen
+  // Tastatur: Fläche und Feld bleiben stehen, Treffer liegen über der Tastatur und scrollen innen
   const f0 = await page.locator("#srchIn").boundingBox();
   await page.locator("#srchIn").focus();
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
@@ -6192,9 +6195,23 @@ await test("Suche als Bereich von unten: Griff, × links, Titel mittig, oben Kar
   ok(Math.abs(b1.y - b0.y) <= 1 && Math.abs(b1.height - b0.height) <= 1, "Fläche bewegt sich mit Tastatur "+info);
   ok(Math.abs(f1.y - f0.y) <= 1, "Suchfeld springt "+info);
   ok(r1.y + r1.height <= VH + 1 && r1.height >= 60, "Trefferbereich unter der Tastatur oder zu klein "+info);
-  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(400);
-  await click("#srchPop .sh-x"); await page.waitForTimeout(200);
+  // Treffer wählen → beim nächsten Öffnen unter „Zuletzt gesucht“, Antippen springt wieder hin
+  await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(600);
+  ok(await page.locator("#srchRes [data-act=srchgo]").count() > 0, "Kein Treffer für „katz“");
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(300);
+  // Treffer können durch nachkommende Web-Ergebnisse neu gezeichnet werden: direkt im Seitenkontext antippen statt auf ein festes Element zu warten
+  await page.waitForFunction(() => !!document.querySelector("#srchRes [data-act=srchgo]"), null, {timeout:8000});
+  await page.evaluate(() => document.querySelector("#srchRes [data-act=srchgo]").click()); await page.waitForTimeout(300);
+  ok(!(await visible("#srchPop")) && await rp(`sel==="p1"`), "Treffer öffnet den Ort nicht");
+  await rp(`select(null); srch.q = ""; openSearch(); true`); await page.waitForTimeout(300);
+  ok((await page.locator("#srchRes").innerText()).includes("Zuletzt gesucht") && (await page.locator("#srchRes [data-act=srhist]").first().innerText()).includes("Katz"), "„Zuletzt gesucht“ fehlt");
+  await shot("suche-sheet-zuletzt");
+  await page.evaluate(() => document.querySelector("#srchRes [data-act=srhist]").click()); await page.waitForTimeout(300);
+  ok(!(await visible("#srchPop")) && await rp(`sel==="p1"`), "„Zuletzt gesucht“ springt nicht zum Ort");
+  await rp(`select(null); openSearch(); true`); await page.waitForTimeout(200);
+  await click("#srchPop .sr-x"); await page.waitForTimeout(200);
   ok(!(await visible("#srchPop")), "× schließt die Suche nicht");
+  await rp(`lsSet("rp-sr-hist", ""); true`);
 });
 
 await test("Tastatur im Pop-up: Querformat", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-quer"); }, QUER);

@@ -475,6 +475,7 @@ document.addEventListener("click", function(e){
     case "srchclose": closeSearch(); break;
     case "srcat": srch.cat = t.getAttribute("data-v") || ""; srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
     case "srchgo": srchGo(+t.getAttribute("data-i")); break;
+    case "srhist": srHistGo(+t.getAttribute("data-i")); break;
     case "srsrc": srch.src = t.getAttribute("data-v") || ""; lsSet("rp-sr-src", srch.src); srSet(); break;
     case "dayall": closeCatPop(); allD = S.cur; sel = null; legSel = -1; if(tab==="trip") tab = "day"; renderAll(); fitAll(); break;
     case "daypick": closeCatPop(); allD = ""; cur = t.getAttribute("data-day"); sel = null; legSel = -1; if(tab==="trip") tab = "day"; renderAll(); fitDay(); break;
