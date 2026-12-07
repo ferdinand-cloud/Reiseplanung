@@ -4769,6 +4769,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
   --f-body:"Inter",-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
   --f-round:"Inter",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --ink:#1F1E1D; --muted:#73726C; --line:#E7E4DB; --sheet:#FAF9F5; --chip:#F0EEE6; --card:#FFFFFF; --wish:#8A887F;
+  --water:#D5DEDF; --land:#EFEDE6; --land-far:#E8E5DC; --park:#DCE3CF; --coast:#BCC8C9;
   --accent:#C96442; --acs:#F5E6DC; --onac:#FFFFFF;
   --fill:rgba(31,30,29,.07); --fill2:rgba(31,30,29,.045); --sep:rgba(31,30,29,.13); --hair:rgba(31,30,29,.09);
   --glass:rgba(250,249,245,.88); --glass-hi:rgba(250,249,245,.95); --glass-bd:rgba(31,30,29,.08);
@@ -4778,6 +4779,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --ink:#F5F4EE; --muted:#A6A39A; --line:#3B3A37; --sheet:#262624; --chip:#30302E; --card:#30302E; --wish:#A6A39A;
+  --water:#1D2426; --land:#2C2B28; --land-far:#272623; --park:#2F3529; --coast:#3A4446;
   --accent:#D97757; --acs:#3E2F28; --onac:#1F1E1D;
   --fill:rgba(245,244,238,.09); --fill2:rgba(245,244,238,.06); --sep:rgba(245,244,238,.14); --hair:rgba(245,244,238,.08);
   --glass:rgba(38,38,36,.88); --glass-hi:rgba(38,38,36,.95); --glass-bd:rgba(245,244,238,.08);
@@ -4787,6 +4789,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 } }
 :root[data-theme="dark"]{
   --ink:#F5F4EE; --muted:#A6A39A; --line:#3B3A37; --sheet:#262624; --chip:#30302E; --card:#30302E; --wish:#A6A39A;
+  --water:#1D2426; --land:#2C2B28; --land-far:#272623; --park:#2F3529; --coast:#3A4446;
   --accent:#D97757; --acs:#3E2F28; --onac:#1F1E1D;
   --fill:rgba(245,244,238,.09); --fill2:rgba(245,244,238,.06); --sep:rgba(245,244,238,.14); --hair:rgba(245,244,238,.08);
   --glass:rgba(38,38,36,.88); --glass-hi:rgba(38,38,36,.95); --glass-bd:rgba(245,244,238,.08);
@@ -5014,3 +5017,32 @@ body:not(.sheetmin) .askbar #sheetOpen{background:var(--chip)}
 /* Weltkarte im Vollbild: Kopfzeile weg (der Vollbild-Knopf der Karte sitzt oben rechts) */
 body.wmfull .toprow{display:none !important}
 @media (min-width:1100px) and (min-height:501px){ body.sb-fix.mouse.chwide #chView{left:calc(var(--nw) + 380px)} }
+
+/* ----- Feinschliff Papier: nur Titel in Newsreader (ruhig, 500), alles Kleine (Nummern, Plaketten, Stopp-Namen) in Inter ----- */
+.day .b,.dh .b,.nm,.no,.rd-day .b,.adh .b,.daylist .b,.jp-day .b,.zs-head .zs-t b,.cv-prev i,.dm-tip b,.mzh-brand b,.mzo-h b,.mzk-h b,.mzf-t,.mzr-tx .t,.ms-rc .rb,.ms-dc .dh,.ms-nt .dh,.ms-sh .dh,#aiBtn .ai-lbl,.shpop .ag-card .sh-t{font-family:var(--f-body) !important}
+.nm{font-weight:600 !important;letter-spacing:-.005em}
+.dh h2,.pop-head h4,.notrip h2,.jp-ht b,.jp-name,.tf-head h2,.pl-ht h2,.ag-title,.sh-t h2,.su-card h2,.gate-card h1,.ai-tt b,.ai-vs b,.lo-head h4,.dm-txt h3,.sh-card .nw-big input,.nw-a2 .tf-ctx b,.brand,.nt-h,.ch-title b{font-family:var(--f-display) !important;font-weight:500 !important;letter-spacing:-.01em !important}
+.nt-h,.ch-title b{font-size:30px !important;line-height:1.15 !important}
+/* KI und Rückblick: Terrakotta statt Blau-Lila-Verlauf */
+.pop-card.ai-chat{--ai-g:linear-gradient(135deg,var(--accent),var(--accent))}
+.ai-av{box-shadow:none !important}
+.ai-orb i:nth-child(1){box-shadow:0 10px 40px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 -10px 30px rgba(255,255,255,.2) !important}
+.dhi.rc-open:not(.ph){background:var(--acs) !important;color:var(--accent) !important}
+.ag-out .ag-row b{color:color-mix(in srgb,#C0392B 78%,var(--ink)) !important;font-weight:500}
+
+/* Ort-Detail am Telefon als Sheet von unten: Griff, × links, großer Titel (wie Ort-Karte) */
+@media (max-width:600px){
+  #jPop.acctpop{place-items:end stretch !important;padding:0 !important}
+  #jPop .jp-wrap{width:100%;max-height:calc(var(--vvh,100vh) - env(safe-area-inset-top,0px) - 28px);box-sizing:border-box;padding-top:62px;background:var(--sheet);border-radius:26px 26px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.2)}
+  #jPop .jp-wrap.in{animation:jpup .28s cubic-bezier(.2,.8,.2,1)}
+  #jPop .jp-wrap::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:color-mix(in srgb,var(--ink) 20%,transparent)}
+  #jPop .jp-wrap::after{content:"Ort";position:absolute;top:27px;left:70px;right:70px;text-align:center;color:var(--muted);font:400 15px/1 var(--f-body);pointer-events:none}
+  #jPop .jp-wrap > .ag-x{top:16px;left:16px;right:auto;width:38px;height:38px;background:var(--chip);box-shadow:none;font-size:22px}
+  #jPop .jp-wrap > .ag-card{flex:1 1 auto;min-height:0;max-height:none;border:0 !important;border-radius:0;background:none !important;box-shadow:none !important;padding:2px 18px calc(22px + env(safe-area-inset-bottom,0px));animation:none}
+  #jPop .jp-head{padding-right:0}
+  #jPop .jp-ic{display:none}
+  #jPop .jp-name,#jPop .jp-ht b{font-size:27px !important;line-height:1.14 !important;padding:0 !important;background:none !important;border-radius:0 !important}
+  #jPop .jp-ht small{display:block;margin-top:4px;font-size:14.5px}
+}
+@keyframes jpup{from{transform:translateY(48px);opacity:.5}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){ #jPop .jp-wrap{animation:none} }

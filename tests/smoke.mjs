@@ -7403,7 +7403,7 @@ await test("Detail-Pop-up passt mit vielen Fotos ins Fenster, × erreichbar (sch
     await rp(`openJPop("p4", dayOf("p4"))`); await page.waitForTimeout(400);
     const r = await page.evaluate(() => { const w = document.querySelector("#jPop .jp-wrap"), c = w.querySelector(".ag-card"), x = w.querySelector(".ag-x"); const a = w.getBoundingClientRect(), b = x.getBoundingClientRect();
       return {l:a.left, r:a.right, xl:b.left, xr:b.right, W:innerWidth, sw:c.scrollWidth, cw:c.clientWidth}; });
-    ok(r.l >= 8 && r.r <= r.W - 8, vp.width+": Fenster ragt über den Rand: "+JSON.stringify(r));
+    ok(r.l >= -1 && r.r <= r.W + 1, vp.width+": Sheet ragt über den Rand: "+JSON.stringify(r)); // seit Design Papier: Sheet über die volle Breite
     ok(Math.abs(r.l - (r.W - r.r)) <= 2, vp.width+": Fenster nicht mittig: "+JSON.stringify(r));
     ok(r.xl >= 0 && r.xr <= r.W, vp.width+": × nicht erreichbar: "+JSON.stringify(r));
     ok(r.sw <= r.cw + 1, vp.width+": Inhalt breiter als das Fenster: "+JSON.stringify(r));
@@ -7959,6 +7959,51 @@ await test("Laptop: Seitenleiste dauerhaft offen, auf Symbolspalte einklappbar, 
     await click("#tbMap"); await click("#sbBtn"); await page.waitForTimeout(400);
     ok(!(await page.evaluate(() => document.body.classList.contains("sb-mini"))) && await rp(`lsGet("rp-sb-mini")`)==="0", "Ausklappen geht nicht");
   } finally { await rp(`sbMini = false; lsSet("rp-sb-mini", "0"); 1`).catch(() => {}); await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300); }
+});
+
+await test("Karte warm im Design Papier: Land cremefarben, Wasser gedämpft graublau, Parks blassgrün; dunkel warmes Anthrazit statt Nachtblau", async () => {
+  await seed();
+  const lies = () => rp(`(function(){ var g = function(id, k){ try { return map.getLayer(id) ? String(map.getPaintProperty(id, k)).toUpperCase() : ""; } catch(e){ return ""; } };
+    return JSON.stringify({bg:g("background", "background-color"), w:g("water", "fill-color"), p:g("park", "fill-color")}); })()`).then(JSON.parse);
+  // die Test-Grundkarte hat nur eine Fläche – Ebenen mit den Namen der echten Grundkarte ergänzen
+  await rp(`(function(){ var u = map.getStyle().layers[0].id; map.addLayer({id:"background", type:"background", paint:{"background-color":"#dde"}}, u);
+    map.addLayer({id:"water", type:"fill", source:"tlbl", paint:{"fill-color":"#00f"}}); map.addLayer({id:"park", type:"fill", source:"tlbl", paint:{"fill-color":"#0f0"}}); })()`);
+  await rp(`document.documentElement.setAttribute("data-theme", "light"); colorStyle(); 1`);
+  let r = await lies();
+  ok(r.bg==="#EFEDE6" && r.w==="#D5DEDF" && r.p==="#DCE3CF", "helle Karte nicht warm: "+JSON.stringify(r));
+  await rp(`document.documentElement.setAttribute("data-theme", "dark"); colorStyle(); 1`);
+  r = await lies();
+  ok(r.bg==="#2C2B28" && r.w==="#1D2426" && r.p==="#2F3529", "dunkle Karte nicht warmes Anthrazit: "+JSON.stringify(r));
+  // ÖPNV-Linien behalten ihre echten Farben (Farbe kommt aus den Liniendaten, nicht aus dem Design)
+  ok(await rp(`JSON.stringify(map.getPaintProperty("sub", "line-color"))`)===JSON.stringify(["get","c"]), "ÖPNV-Linienfarbe wurde vom Design überschrieben");
+  const v = (n) => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toUpperCase(), n);
+  ok(await v("--water")==="#1D2426" && await v("--land")==="#2C2B28", "Kartenfläche vor dem Laden noch nachtblau: "+await v("--water"));
+  await rp(`document.documentElement.removeAttribute("data-theme")`);
+});
+
+await test("Ort-Detail am Telefon als Sheet von unten: volle Breite am unteren Rand, Griff, × links, Titel in Newsreader; am Laptop weiter als Fenster", async () => {
+  await seed();
+  await rp(`openJPop("p1")`); await page.waitForSelector("#jPop .jp-wrap");
+  await page.waitForFunction(() => { const w = document.querySelector("#jPop .jp-wrap"); return !!w && !w.getAnimations().length && Math.abs(innerHeight - w.getBoundingClientRect().bottom) <= 2; }, null, {timeout:5000}).catch(() => {}); // Einfahren abwarten
+  let r = await page.evaluate(() => { const w = document.querySelector("#jPop .jp-wrap"), b = w.getBoundingClientRect(), x = w.querySelector(":scope > .ag-x").getBoundingClientRect(), g = getComputedStyle(w, "::before"), n = w.querySelector(".jp-name, .jp-ht b");
+    return {l:b.left, r:innerWidth - b.right, u:innerHeight - b.bottom, top:b.top, xl:x.left - b.left, xt:x.top - b.top, griff:g.content!=="none" && parseFloat(g.width) > 20, f:getComputedStyle(n).fontFamily, fs:parseFloat(getComputedStyle(n).fontSize)}; });
+  ok(r.l <= 1 && r.r <= 1 && Math.abs(r.u) <= 2 && r.top > 20, "Ort-Detail liegt nicht als Sheet am unteren Rand: "+JSON.stringify(r));
+  ok(r.griff && r.xl < 30 && r.xt < 30, "Griff fehlt oder × steht nicht oben links: "+JSON.stringify(r));
+  ok(r.f.includes("Newsreader") && r.fs >= 24, "Titel nicht groß in Newsreader: "+JSON.stringify(r));
+  // Neuzeichnen (z. B. nach Abhaken) lässt das Sheet nicht erneut einfahren
+  await rp(`renderJPop()`);
+  ok(await page.evaluate(() => !document.querySelector("#jPop .jp-wrap").classList.contains("in") && !document.querySelector("#jPop .jp-wrap").getAnimations().length), "Sheet fährt beim Neuzeichnen erneut ein (Flackern)");
+  // × schließt
+  await page.locator("#jPop .jp-wrap > .ag-x").click(); await page.waitForTimeout(350);
+  ok(!(await visible("#jPop")), "× schließt das Ort-Detail nicht");
+  // Laptop: Fenster in der Mitte, nicht am unteren Rand
+  await page.setViewportSize({width:1280, height:800}); await page.waitForTimeout(400);
+  try {
+    await rp(`openJPop("p1")`); await page.waitForSelector("#jPop .jp-wrap"); await page.waitForTimeout(350);
+    r = await page.evaluate(() => { const b = document.querySelector("#jPop .jp-wrap").getBoundingClientRect(); return {w:b.width, u:innerHeight - b.bottom}; });
+    ok(r.w <= 560 && r.u > 20, "Ort-Detail am Laptop nicht als Fenster: "+JSON.stringify(r));
+    await rp(`jp = null; renderJPop()`);
+  } finally { await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300); }
 });
 
 /* ------------------------------------------------------------------ Ergebnis */

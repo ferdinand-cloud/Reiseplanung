@@ -4791,6 +4791,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
   --f-body:"Inter",-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
   --f-round:"Inter",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --ink:#1F1E1D; --muted:#73726C; --line:#E7E4DB; --sheet:#FAF9F5; --chip:#F0EEE6; --card:#FFFFFF; --wish:#8A887F;
+  --water:#D5DEDF; --land:#EFEDE6; --land-far:#E8E5DC; --park:#DCE3CF; --coast:#BCC8C9;
   --accent:#C96442; --acs:#F5E6DC; --onac:#FFFFFF;
   --fill:rgba(31,30,29,.07); --fill2:rgba(31,30,29,.045); --sep:rgba(31,30,29,.13); --hair:rgba(31,30,29,.09);
   --glass:rgba(250,249,245,.88); --glass-hi:rgba(250,249,245,.95); --glass-bd:rgba(31,30,29,.08);
@@ -4800,6 +4801,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --ink:#F5F4EE; --muted:#A6A39A; --line:#3B3A37; --sheet:#262624; --chip:#30302E; --card:#30302E; --wish:#A6A39A;
+  --water:#1D2426; --land:#2C2B28; --land-far:#272623; --park:#2F3529; --coast:#3A4446;
   --accent:#D97757; --acs:#3E2F28; --onac:#1F1E1D;
   --fill:rgba(245,244,238,.09); --fill2:rgba(245,244,238,.06); --sep:rgba(245,244,238,.14); --hair:rgba(245,244,238,.08);
   --glass:rgba(38,38,36,.88); --glass-hi:rgba(38,38,36,.95); --glass-bd:rgba(245,244,238,.08);
@@ -4809,6 +4811,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 } }
 :root[data-theme="dark"]{
   --ink:#F5F4EE; --muted:#A6A39A; --line:#3B3A37; --sheet:#262624; --chip:#30302E; --card:#30302E; --wish:#A6A39A;
+  --water:#1D2426; --land:#2C2B28; --land-far:#272623; --park:#2F3529; --coast:#3A4446;
   --accent:#D97757; --acs:#3E2F28; --onac:#1F1E1D;
   --fill:rgba(245,244,238,.09); --fill2:rgba(245,244,238,.06); --sep:rgba(245,244,238,.14); --hair:rgba(245,244,238,.08);
   --glass:rgba(38,38,36,.88); --glass-hi:rgba(38,38,36,.95); --glass-bd:rgba(245,244,238,.08);
@@ -5036,6 +5039,35 @@ body:not(.sheetmin) .askbar #sheetOpen{background:var(--chip)}
 /* Weltkarte im Vollbild: Kopfzeile weg (der Vollbild-Knopf der Karte sitzt oben rechts) */
 body.wmfull .toprow{display:none !important}
 @media (min-width:1100px) and (min-height:501px){ body.sb-fix.mouse.chwide #chView{left:calc(var(--nw) + 380px)} }
+
+/* ----- Feinschliff Papier: nur Titel in Newsreader (ruhig, 500), alles Kleine (Nummern, Plaketten, Stopp-Namen) in Inter ----- */
+.day .b,.dh .b,.nm,.no,.rd-day .b,.adh .b,.daylist .b,.jp-day .b,.zs-head .zs-t b,.cv-prev i,.dm-tip b,.mzh-brand b,.mzo-h b,.mzk-h b,.mzf-t,.mzr-tx .t,.ms-rc .rb,.ms-dc .dh,.ms-nt .dh,.ms-sh .dh,#aiBtn .ai-lbl,.shpop .ag-card .sh-t{font-family:var(--f-body) !important}
+.nm{font-weight:600 !important;letter-spacing:-.005em}
+.dh h2,.pop-head h4,.notrip h2,.jp-ht b,.jp-name,.tf-head h2,.pl-ht h2,.ag-title,.sh-t h2,.su-card h2,.gate-card h1,.ai-tt b,.ai-vs b,.lo-head h4,.dm-txt h3,.sh-card .nw-big input,.nw-a2 .tf-ctx b,.brand,.nt-h,.ch-title b{font-family:var(--f-display) !important;font-weight:500 !important;letter-spacing:-.01em !important}
+.nt-h,.ch-title b{font-size:30px !important;line-height:1.15 !important}
+/* KI und Rückblick: Terrakotta statt Blau-Lila-Verlauf */
+.pop-card.ai-chat{--ai-g:linear-gradient(135deg,var(--accent),var(--accent))}
+.ai-av{box-shadow:none !important}
+.ai-orb i:nth-child(1){box-shadow:0 10px 40px color-mix(in srgb,var(--accent) 40%,transparent),inset 0 -10px 30px rgba(255,255,255,.2) !important}
+.dhi.rc-open:not(.ph){background:var(--acs) !important;color:var(--accent) !important}
+.ag-out .ag-row b{color:color-mix(in srgb,#C0392B 78%,var(--ink)) !important;font-weight:500}
+
+/* Ort-Detail am Telefon als Sheet von unten: Griff, × links, großer Titel (wie Ort-Karte) */
+@media (max-width:600px){
+  #jPop.acctpop{place-items:end stretch !important;padding:0 !important}
+  #jPop .jp-wrap{width:100%;max-height:calc(var(--vvh,100vh) - env(safe-area-inset-top,0px) - 28px);box-sizing:border-box;padding-top:62px;background:var(--sheet);border-radius:26px 26px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.2)}
+  #jPop .jp-wrap.in{animation:jpup .28s cubic-bezier(.2,.8,.2,1)}
+  #jPop .jp-wrap::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:color-mix(in srgb,var(--ink) 20%,transparent)}
+  #jPop .jp-wrap::after{content:"Ort";position:absolute;top:27px;left:70px;right:70px;text-align:center;color:var(--muted);font:400 15px/1 var(--f-body);pointer-events:none}
+  #jPop .jp-wrap > .ag-x{top:16px;left:16px;right:auto;width:38px;height:38px;background:var(--chip);box-shadow:none;font-size:22px}
+  #jPop .jp-wrap > .ag-card{flex:1 1 auto;min-height:0;max-height:none;border:0 !important;border-radius:0;background:none !important;box-shadow:none !important;padding:2px 18px calc(22px + env(safe-area-inset-bottom,0px));animation:none}
+  #jPop .jp-head{padding-right:0}
+  #jPop .jp-ic{display:none}
+  #jPop .jp-name,#jPop .jp-ht b{font-size:27px !important;line-height:1.14 !important;padding:0 !important;background:none !important;border-radius:0 !important}
+  #jPop .jp-ht small{display:block;margin-top:4px;font-size:14.5px}
+}
+@keyframes jpup{from{transform:translateY(48px);opacity:.5}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){ #jPop .jp-wrap{animation:none} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -11698,28 +11730,28 @@ function darkenStyle(){
   map.getStyle().layers.forEach(function(l){
     var id = l.id;
     try {
-      if(l.type==="background") map.setPaintProperty(id, "background-color", "#111a22");
+      if(l.type==="background") map.setPaintProperty(id, "background-color", "#2C2B28");
       else if(l.type==="fill"){
-        if(/water/.test(id)) map.setPaintProperty(id, "fill-color", "#0b1620");
-        else if(/park|wood|grass|landcover/.test(id)) map.setPaintProperty(id, "fill-color", "#16251c");
-        else if(/building/.test(id)) map.setPaintProperty(id, "fill-color", "#1f2a34");
-        else map.setPaintProperty(id, "fill-color", "#151f28");
+        if(/water/.test(id)) map.setPaintProperty(id, "fill-color", "#1D2426");
+        else if(/park|wood|grass|landcover/.test(id)) map.setPaintProperty(id, "fill-color", "#2F3529");
+        else if(/building/.test(id)) map.setPaintProperty(id, "fill-color", "#353430");
+        else map.setPaintProperty(id, "fill-color", "#2C2B28");
       }
       else if(l.type==="line"){
-        if(/water/.test(id)) map.setPaintProperty(id, "line-color", "#0b1620");
-        else if(/boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#33414d");
-        else map.setPaintProperty(id, "line-color", /casing/.test(id) ? "#111a22" : "#2c3946");
+        if(/water/.test(id)) map.setPaintProperty(id, "line-color", "#1D2426");
+        else if(/boundary|admin/.test(id)) map.setPaintProperty(id, "line-color", "#4A4843");
+        else map.setPaintProperty(id, "line-color", /casing/.test(id) ? "#2C2B28" : "#3F3E3A");
       }
-      else if(l.type==="symbol"){ map.setPaintProperty(id, "text-color", "#b7c2cc"); map.setPaintProperty(id, "text-halo-color", "#111a22"); }
+      else if(l.type==="symbol"){ map.setPaintProperty(id, "text-color", "#A6A39A"); map.setPaintProperty(id, "text-halo-color", "#2C2B28"); }
     } catch(e){}
   });
 }
-/* Farbige Karte: Wasser blau, Grün für Parks/Wald/Wiesen, dezente Töne für Strand, Kliniken, Schulen … (ähnlich Apple Karten) */
+/* Farbige Karte im Design Papier: Land cremefarben, Wasser gedämpft graublau, Parks blassgrün (dunkel: warmes Anthrazit), dezente Töne für Strand, Kliniken, Schulen … (ähnlich Apple Karten) */
 var colorOn = true; // farbige Karte ist Standard (kein Schalter mehr)
 function colorStyle(){
   var dk = isDark(), C = dk
-    ? {bg:"#121a21", water:"#173349", park:"#173226", wood:"#163023", grass:"#183427", sand:"#3a3527", wet:"#173229", hosp:"#3b2629", school:"#352f22", cem:"#1c2c22", sport:"#1a3325", ind:"#1f2028", com:"#1d2025", bld:"#212c36"}
-    : {bg:"#F5F4F0", water:"#A9D3F2", park:"#C9E7C1", wood:"#B6DCAB", grass:"#D3EBC9", sand:"#F3EBCB", wet:"#C9E3D6", hosp:"#F7DADA", school:"#F2EBD4", cem:"#D5E5CF", sport:"#C3E5BD", ind:"#ECE8EF", com:"#F4EEE8", bld:"#E8E6E1"};
+    ? {bg:"#2C2B28", water:"#1D2426", park:"#2F3529", wood:"#2C3327", grass:"#303629", sand:"#3A3629", wet:"#283230", hosp:"#3A2D2B", school:"#37332A", cem:"#2D3329", sport:"#2E3628", ind:"#2E2D2B", com:"#302F2C", bld:"#353430"}
+    : {bg:"#EFEDE6", water:"#D5DEDF", park:"#DCE3CF", wood:"#D3DCC5", grass:"#E0E6D4", sand:"#EEE6CC", wet:"#D6E0D8", hosp:"#F0DDD8", school:"#EEE7D3", cem:"#DDE3D3", sport:"#D8E1CB", ind:"#E8E5E1", com:"#EFEAE2", bld:"#E6E3DA"};
   var set = function(id, k, v){ try { if(map.getLayer(id)) map.setPaintProperty(id, k, v); } catch(e){} };
   set("background", "background-color", C.bg);
   set("water", "fill-color", C.water); set("waterway", "line-color", C.water);
@@ -13948,7 +13980,7 @@ function tlSetup(){
   if(!mapReady || !tlKey()) return;
   if(map.getSource("tl-r")){ if(TL.k!==tlKey()){ TL.k = tlKey(); ["tl-r","tl-s"].forEach(function(s){ var src = map.getSource(s); if(src && src.setTiles) src.setTiles([tlUrl(s==="tl-r" ? "routes" : "stops")]); }); } return; }
   TL.k = tlKey();
-  var gl = !!map.getStyle().glyphs, halo = isDark() ? "#111a22" : "#ffffff", none = ovLay("none"), bef = map.getLayer("dtr") ? "dtr" : undefined;
+  var gl = !!map.getStyle().glyphs, halo = isDark() ? "#2C2B28" : "#ffffff", none = ovLay("none"), bef = map.getLayer("dtr") ? "dtr" : undefined;
   map.addSource("tl-r", {type:"vector", tiles:[tlUrl("routes")], minzoom:0, maxzoom:14, attribution:"ÖPNV: Transitland"});
   map.addSource("tl-s", {type:"vector", tiles:[tlUrl("stops")], minzoom:0, maxzoom:14});
   // unsichtbare Linie: lädt die Kacheln, damit das Menü die Linien im Ausschnitt kennt, auch wenn noch nichts eingeschaltet ist
@@ -14598,7 +14630,7 @@ function stLblZ(base){ return zStep(base, [[12, [">=", SR, 3]], [13, [">=", SR, 
 // Bushaltestellen wie Apple Karten nur Symbol + Linien, ohne Namen (Namen stehen im Pop-up; sonst verdrängen sich gegenüberliegende Haltestellen)
 function dstImg(p){ var dl = isDark() ? "d" : "l", n = ["case", ["==", ["get","m"], "bus"], "", ["get","n"]]; return ["step", ["zoom"], ["concat", "tn|", n, "||", dl], 14.5, ["concat", "tn|", n, "|", ["get","lb"], "|", dl], BSTZ, ["concat", "tn|", n, "|", ["coalesce", ["get", p], ["get","lb"]], "|", dl]]; }
 function dAddLayers(){
-  var e = {type:"FeatureCollection", features:[]}, gl = !!map.getStyle().glyphs, halo = isDark() ? "#111a22" : "#ffffff";
+  var e = {type:"FeatureCollection", features:[]}, gl = !!map.getStyle().glyphs, halo = isDark() ? "#2C2B28" : "#ffffff";
   DSET = {}; ["dtr","dbus","dst","dbike","ddot"].forEach(function(s){ if(!map.getSource(s)) map.addSource(s, {type:"geojson", data:e}); });
   var W = function(a, b){ return ["interpolate",["linear"],["zoom"],10,["match",["get","m"],"tram",1,"funi",1.4,a],16,["match",["get","m"],"tram",3,"funi",3.5,b]]; };
   // Grundgerüst: Gleise aus den Kartenkacheln (überall, ohne Abfrage, offline mit dem Kartenpaket), grau unter den farbigen Linien
@@ -14798,7 +14830,7 @@ function flGeo(list, near){
 function flImg(m){ if(m.hasImage && m.hasImage("flplane")) return;
   var S2 = 2, c = document.createElement("canvas"); c.width = c.height = 20*S2; var g = c.getContext("2d"); if(!g || !window.Path2D) return;
   g.scale(S2, S2); var pa = new Path2D((IC.plane.match(/d=\\?"([^"\\]+)/) || [])[1] || "");
-  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#111a22" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
+  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#2C2B28" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
   try { m.addImage("flplane", {width:c.width, height:c.height, data:new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer)}, {pixelRatio:S2}); } catch(e){}
 }
 var FLLY = ["fl-line", "fl-line-z", "fl-pl", "fl-pl-z"];
@@ -16535,7 +16567,7 @@ function addFerryLayers(){
       paint:{"circle-color":FERRYC, "circle-radius":["interpolate",["linear"],["zoom"],11,3,16,6], "circle-stroke-color":"#fff", "circle-stroke-width":1.5}, layout:{visibility:vis}});
     if(map.getStyle().glyphs) map.addLayer({id:"ferry-lbl", type:"symbol", source:src, "source-layer":"poi", minzoom:12.5, filter:["any",["==",["get","class"],"ferry_terminal"],["==",["get","subclass"],"ferry_terminal"]],
       layout:{visibility:vis, "text-field":["concat","⛴ ",["coalesce",["get","name:latin"],["get","name"]]], "text-font":["Noto Sans Regular"], "text-size":11, "text-anchor":"top", "text-offset":[0,.8], "text-max-width":9, "text-optional":true},
-      paint:{"text-color":FERRYC, "text-halo-color":isDark()?"#111a22":"#ffffff", "text-halo-width":1.4}});
+      paint:{"text-color":FERRYC, "text-halo-color":isDark()?"#2C2B28":"#ffffff", "text-halo-width":1.4}});
   } catch(e){}
 }
 /* Orte der Grundkarte wie Apple Karten: gedämpfter Kreis mit Kategorie-Symbol, Kollisionsprüfung statt Überdecken (Abstand je Zoom),
@@ -18429,9 +18461,10 @@ function renderJPop(){
       (isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid) ? "<div class=\"cmshrow\" role=\"radiogroup\" aria-label=\"Sichtbarkeit des Kommentars\"><button type=\"button\" role=\"radio\" data-act=\"cmshare\" data-v=\"0\" aria-checked=\""+!CMSHARE+"\">"+ic("trip", "ii")+" Nur Reise</button><button type=\"button\" role=\"radio\" data-act=\"cmshare\" data-v=\"1\" aria-checked=\""+CMSHARE+"\">"+ic("friends", "ii")+" Auch für Freunde</button></div>" : "")+"</div>";
   }
   h += "<p class=\"note\" id=\"jpNote\" hidden></p></div>";
+  var jOld = el.querySelector(".ag-card.jp"), jNeu = el.hidden || !jOld || jOld.getAttribute("data-id")!==jp.pid, jSc = jNeu ? 0 : jOld.scrollTop; // Sheet nur beim Öffnen einfahren, beim Neuzeichnen Stelle halten
   el.innerHTML = h; el.hidden = false; document.body.classList.add("glass"); fillPhotos(el);
   // × außerhalb der scrollenden Karte: sitzt fest in der oberen rechten Ecke, halb über dem Rand
-  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); }
+  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"+(jNeu ? " in" : ""); el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); if(jSc) jcd.scrollTop = jSc; }
 }
 /* Tag-Chip: zeigt den zugeordneten Tag; Antippen ordnet den Punkt einem anderen Tag zu */
 function dayChip(pid, noTime, short){
