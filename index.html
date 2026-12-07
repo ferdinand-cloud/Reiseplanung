@@ -6173,6 +6173,12 @@ html,body{-webkit-tap-highlight-color:transparent}
 .chi-c>span{transition:transform .15s ease,background .15s ease}
 .chi-c:active>span{transform:scale(.92);background:color-mix(in srgb,var(--ink) 10%,var(--pg-btn,var(--fill)))}
 .chi-c.on:active>span{background:var(--accent)}
+/* Zurückwischen auf Vollbildseiten (21-zurueckwischen.js): Kopie der oberen Seite folgt dem Finger, darunter die vorige Seite leicht abgedunkelt */
+body.swb-q *,body.swb-q *::before,body.swb-q *::after{transition:none!important;animation:none!important}
+.swb-gh{position:fixed;pointer-events:none!important;will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.22)}
+.swb-gh.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
+.swb-dim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none}
+.swb-dim.swb-end{transition:opacity .22s ease}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6413,9 +6419,10 @@ var FX = (function(){
   document.addEventListener("pointerdown", function(e){ tap = {x:e.clientX, y:e.clientY, t:Date.now()}; }, true);
   // Seiten der Leiste → Reiter (für die Richtung beim Wechsel)
   var PAGES = {lsView:"tbList", dcView:"tbDisc", gsView:"tbSearch", chView:"tbChat", ntView:"bellBtn", profView:"tbProf"};
-  function off(){ return RM.matches; }
+  var hold = 0;   // > 0: Übergänge kurz aus (Zurückwischen stellt Seiten ohne Bewegung um, siehe swbQuiet)
+  function off(){ return RM.matches || hold > 0; }
   function kind(el){ var c = el.classList; if(!c) return "";
-    if(c.contains("acpg-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
+    if(c.contains("acpg-gh") || c.contains("swb-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
     if(c.contains("pop") || c.contains("acctpop") || c.contains("supop") || c.contains("cfpop")) return "ov";
     if(c.contains("tripmenu") || c.contains("addmenu") || c.contains("layers")) return "menu";
     if(PAGES[el.id]) return "page";
@@ -6622,7 +6629,11 @@ var FX = (function(){
   var api = {
     out:function(el){ try { var k = kind(el) || (el.classList && el.classList.contains("addmenu") ? "menu" : "ov"); out(el, k); } catch(e){} },   // vor remove() aufrufen
     into:function(el){ try { into(el, kind(el) || "ov"); } catch(e){} },
-    off:off, last:null
+    off:off, last:null,
+    hold:function(d){ hold = Math.max(0, hold + d); },
+    // Reiter-Wischen und Zurückwischen (swb): nach rechts gewischt und links gibt es noch einen Reiter → der Reiter gewinnt; sonst Zurück
+    tabPrev:function(){ return !!(sg && sg.i > 0); },
+    tabStop:function(){ if(sg) swEnd(true); }
   };
   return api;
 })();
@@ -24962,6 +24973,94 @@ document.addEventListener("click", function(e){
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});
 if(k2() && sheetState==="peek") setSheet("min"); // Start: Karte oben frei, unten nur die Leiste
 k2Head(); k2Bar();
+/*@@ src/teile/21-zurueckwischen.js @@*/
+/* ---------- Zurückwischen auf Vollbildseiten (Regel Ferdinand 07.12.2026) ----------
+   Auf jeder Seite ohne Leiste (Vollbild) bringt Wischen von links nach rechts eine Ebene zurück – Schritt für Schritt,
+   bis wieder eine Seite mit Leiste zu sehen ist. Wie beim Chat (08-chat.js, eigenes Wischen): die obere Seite folgt dem Finger,
+   die Seite darunter steht fest und ist schon zu sehen.
+   Ablauf: Sobald die Geste waagerecht nach rechts geht, wird eine Kopie der oberen Seite gelegt und still (ohne Übergänge)
+   ihr eigener Zurück-Knopf gedrückt – darunter liegt damit die echte vorige Seite. Die Kopie folgt dem Finger; beim Loslassen
+   fährt sie nach rechts weg oder zurück (dann wird der Zustand von vorher wiederhergestellt).
+   Neue Vollbildseiten: mit swbAdd() eintragen (Element, offen?, Zurück-Knopf, Zustand merken/wiederherstellen) und
+   im Test „Regel: Zurückwischen …“ ergänzen. Der offene Chat hat sein eigenes Wischen (Übersicht darunter, Antworten-Geste). */
+var SWB = {L:[], g:null};
+function swbAdd(o){ SWB.L.push(o); }
+// Seite deckt den ganzen Bildschirm (am Laptop liegen manche Seiten neben der Karte, dort gibt es die Leiste)
+function swbFull(el){ if(!el || el.hidden || !el.isConnected) return false; var r = el.getBoundingClientRect();
+  return r.left <= 1 && r.top <= 1 && r.width >= innerWidth - 1 && r.height >= innerHeight - 1 && getComputedStyle(el).visibility!=="hidden"; }
+// Zustand ohne Übergänge umstellen (Seiten-JS prüft reduceMotion, FX blendet nichts ein, CSS-Übergänge aus)
+function swbQuiet(fn){ var rm = reduceMotion, b = document.body; reduceMotion = true; FX.hold(1); b.classList.add("swb-q");
+  try { fn(); } finally { void b.offsetWidth; b.classList.remove("swb-q"); FX.hold(-1); reduceMotion = rm; } }
+function swbBtn(L){ var bs = L.el().querySelectorAll(L.btn); for(var i = 0; i < bs.length; i++){ if(bs[i].offsetWidth && !bs[i].closest("[hidden],.chi-gh,.acpg-gh,.acpg-bg")) return bs[i]; } return null; }
+// Kopie der Seite: gleiche Klassen (und die ID des Wurzelelements für die Gestaltung), Eingaben und Scrollstellen wie im Original
+function swbGhost(el){ var g = el.cloneNode(true), all = el.querySelectorAll("*"), gal = g.querySelectorAll("*"), sc = [];
+  g.removeAttribute("hidden"); g.classList.remove("fx-in", "fx-fade", "chi-fwd"); g.classList.add("swb-gh"); g.setAttribute("aria-hidden", "true"); g.inert = true;
+  for(var i = 0; i < all.length && i < gal.length; i++){ var o = all[i], n = gal[i]; if(n.id) n.removeAttribute("id"); if(n.hasAttribute("for")) n.removeAttribute("for");
+    n.classList.remove("acpg-fwd"); if(o.scrollTop || o.scrollLeft) sc.push([n, o.scrollTop, o.scrollLeft]);
+    if(o.tagName==="INPUT" || o.tagName==="TEXTAREA"){ try { if(o.type==="checkbox" || o.type==="radio") n.checked = o.checked; else if(o.type!=="file") n.value = o.value; } catch(e){} } }
+  return {el:g, sc:sc, top:el.scrollTop, z:getComputedStyle(el).zIndex}; }
+// Wo die Geste nicht zurückführt: Eingaben, Karten, Schieber, Griffe (touch-action:none), Zeilen mit eigenem Wischen, waagerecht gescrollte Leisten
+function swbBlocked(t, root, edge){ if(t.closest("input,textarea,select,[contenteditable],canvas,.maplibregl-map,[role=slider],.swc,.stc,.nt-sw,.ls-sw")) return true;
+  for(var n = t; n && n!==root; n = n.parentElement){ var cs = getComputedStyle(n); if(cs.touchAction==="none") return true;
+    if(!edge && n.scrollLeft > 0 && (cs.overflowX==="auto" || cs.overflowX==="scroll")) return true; }
+  return false; }
+function swbTop(t){ for(var i = 0; i < SWB.L.length; i++){ var L = SWB.L[i], el = L.el(); if(el && L.on() && el.contains(t) && swbFull(L.full ? L.full() : el)) return L; } return null; }
+
+/* Die Vollbildseiten (obere zuerst) */
+swbAdd({id:"pfo", el:function(){ return $("pfoView"); }, on:function(){ return !!PFO; }, btn:".chi-top > .chi-x",
+  snap:function(){ var p = PFO, tr = p.trip, ps = p.sc, el = $("pfoView"), st = el.scrollTop;
+    return function(){ var e = pfoEl(); PFO = p; p.trip = tr; p.sc = ps; e.hidden = false; e.classList.add("on"); clearTimeout(e.__t); pfoRender(); e.scrollTop = st; }; }});
+swbAdd({id:"chinfo", el:function(){ return $("chInfo"); }, on:function(){ return !!CHI; }, btn:".chi-top > .chi-x",
+  snap:function(){ var c = Object.assign({}, CHI), el = $("chInfo"), st = el.scrollTop;
+    return function(){ if(!CHI){ if(chOpen!==c.cid) return; chiOpen(); } Object.assign(CHI, c); chiRender(); var e = $("chInfo"); clearTimeout(e.__t); e.scrollTop = st; }; }});
+swbAdd({id:"konto", el:function(){ return $("acctPop"); }, on:function(){ return accIsPg(accView) && $("acctPop").classList.contains("acpg") && !$("acctPop").classList.contains("acpg-sub"); },
+  full:function(){ return $("acctPop").querySelector(":scope > .ag-card.ag-pg"); }, btn:".ag-pgtop > .chi-x",
+  snap:function(){ var v = accView, stk = ACCSTK.slice(), scs = Object.assign({}, ACCSC), c = $("acctPop").querySelector(":scope > .ag-card"), st = c ? c.scrollTop : 0;
+    return function(){ accView = v; openSettings(); ACCSTK = stk; ACCSC = scs; var c1 = $("acctPop").querySelector(":scope > .ag-card"); if(c1) c1.scrollTop = st; }; }});
+swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return PL.open; }, btn:"[data-act=plclose]",
+  snap:function(){ var s = {v:PL.v, from:PL.from, q:PL.q, ir:PL.ir, leg:PL.leg}, st = $("plView").scrollTop;
+    return function(){ if(!PL.open) plOpen(s.v); Object.assign(PL, s); plRender(); $("plView").scrollTop = st; }; }});
+
+(function(){ var G = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, L = null, edge = false;
+  var standalone = function(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; };
+  // Geste beginnt: Kopie über die Seite legen, darunter still eine Ebene zurück
+  function begin(){ var el = L.el(), b = swbBtn(L); if(!b) return false;
+    var gh = swbGhost(el), redo = L.snap(); swbQuiet(function(){ b.click(); });
+    var dim = document.createElement("div"); dim.className = "swb-dim"; dim.setAttribute("aria-hidden", "true"); dim.style.zIndex = gh.z;
+    gh.el.style.zIndex = gh.z; document.body.appendChild(dim); document.body.appendChild(gh.el);
+    gh.el.scrollTop = gh.top; gh.sc.forEach(function(s){ s[0].scrollTop = s[1]; s[0].scrollLeft = s[2]; });
+    G = {gh:gh.el, dim:dim, redo:redo}; SWB.g = G; return true; }
+  function move(d){ if(!G) return; G.gh.style.translate = d+"px 0"; G.dim.style.opacity = Math.max(0, 1 - d / innerWidth).toFixed(3); }
+  function finish(go){ var g = G; G = null; mode = 0; L = null; if(!g) return; var w = innerWidth;
+    g.gh.classList.add("swb-end"); g.dim.classList.add("swb-end"); void g.gh.offsetWidth;
+    g.gh.style.translate = (go ? w : 0)+"px 0"; g.dim.style.opacity = go ? "0" : "1";
+    setTimeout(function(){ if(!go) swbQuiet(function(){ try { g.redo(); } catch(e){} }); g.gh.remove(); g.dim.remove(); if(SWB.g===g) SWB.g = null; }, 240); }
+  document.addEventListener("touchstart", function(e){ mode = 0; L = null; if(G || e.touches.length!==1) return; var t = e.touches[0];
+    L = swbTop(e.target); if(!L){ mode = -1; return; } edge = t.clientX < 24;
+    if(swbBlocked(e.target, L.el(), edge)){ mode = -1; L = null; return; }
+    // Safari-Rand: Safaris eigene Zurück-Geste verschöbe die Seite darunter mit – dort selbst wischen (außer auf Knöpfen, sonst ginge das Antippen verloren)
+    if(edge && !standalone() && e.cancelable && !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; tgOn(e.target); }, {passive:false, capture:true});
+  // Das Zurück baut die Seite um – der berührte Knoten ist danach losgelöst und seine Ereignisse erreichen document nicht mehr.
+  // Darum hängen die Handler zusätzlich direkt am berührten Element (doppelte Ereignisse werden übersprungen).
+  var tg = null;
+  function tgOff(){ if(tg){ tg.removeEventListener("touchmove", onMove, {passive:false}); tg.removeEventListener("touchend", onEnd); tg.removeEventListener("touchcancel", onCancel); tg = null; } }
+  function tgOn(el){ tgOff(); if(!el || !el.addEventListener) return; tg = el; el.addEventListener("touchmove", onMove, {passive:false}); el.addEventListener("touchend", onEnd); el.addEventListener("touchcancel", onCancel); }
+  function onMove(e){ if(e.__swb) return; e.__swb = 1; if(mode < 0 || !L) return; var t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if(!mode){ if(Math.abs(ddy) > 10 && Math.abs(ddy) > Math.abs(ddx)){ mode = -1; return; }
+      if(ddx < -10){ mode = -1; return; }
+      if(!(ddx > 12 && ddx > Math.abs(ddy) * 1.5)) return;
+      if(!edge && FX.tabPrev()){ mode = -1; return; }   // Reiter links daneben: Reiter wechseln statt zurück
+      FX.tabStop(); if(!begin()){ mode = -1; return; } mode = 1; x0 = t.clientX; }
+    if(e.cancelable) e.preventDefault();
+    dx = Math.max(0, t.clientX - x0); move(dx); }
+  document.addEventListener("touchmove", onMove, {passive:false, capture:true});
+  function end(cancel){ if(mode!==1){ mode = 0; L = null; return; } var w = innerWidth, v = dx / Math.max(1, Date.now() - t0);
+    finish(!cancel && (dx > w * 0.33 || (v > 0.45 && dx > 50))); }
+  function onEnd(e){ if(e.__swb) return; e.__swb = 1; tgOff(); if(mode===1 && e.cancelable) e.preventDefault(); end(false); }
+  function onCancel(e){ if(e.__swb) return; e.__swb = 1; tgOff(); end(true); }
+  document.addEventListener("touchend", onEnd, {passive:false, capture:true}); document.addEventListener("touchcancel", onCancel, {capture:true});
+})();
 /*@@ ende @@*/
 })();
 </script>
