@@ -5911,9 +5911,9 @@ body.k2e #layers .l-hd b{text-align:center;font:600 17px/1.2 var(--f-body);color
 body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rgba(20,22,28,.38);pointer-events:none;animation:lmFade var(--in-dim,.4s) ease}
 /* Konto als eigene Seite: fährt von rechts herein und beim Zurück nach rechts weg (wie Chat und Chat-Info) */
 .acctpop.acpg{padding:0;place-items:stretch;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
-.acctpop.acpg > .ag-card.ag-pg,.acctpop.acpg-gh > .ag-card.ag-pg,.acpg-bg > .ag-card.ag-pg{width:100%;max-width:none;height:100%;max-height:none !important;margin:0;border:0;border-radius:0;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 28px);box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+.acctpop.acpg > .ag-card.ag-pg,.acctpop.acpg-gh > .ag-card.ag-pg,.acpg-bg > .ag-card.ag-pg{width:100%;max-width:none;height:100%;max-height:none !important;margin:0;border:0;border-radius:0;padding:0 max(16px,calc(env(safe-area-inset-right,0px) + 10px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(16px,calc(env(safe-area-inset-left,0px) + 10px));box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   background:color-mix(in srgb,var(--ink) 4%,var(--sheet));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-.ag-pg > .ag-pgtop{margin:0 -16px 6px;background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
+.ag-pg > .ag-pgtop{margin:0 0 6px;padding-left:0;padding-right:0;background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 .ag-pg > .ag-head{margin:4px 2px 14px}
 .acctpop.acpg.fx-in > .ag-card.ag-pg{animation:acpgIn var(--slide,.5s) cubic-bezier(.32,.72,0,1) both !important;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
 @keyframes acpgIn{from{transform:translateX(100%)}to{transform:none}}
@@ -5934,6 +5934,7 @@ body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rg
 }
 /* Tempo aller Seitenübergänge von rechts (Chat, Chat-Info, Unterseiten): Ferdinand 07.12.2026 „langsamer“ → .5s (vorher .32s) */
 :root{--slide:.5s}
+.ag-pg > .ag-pgtop::before{content:"";position:absolute;top:0;bottom:0;left:-60px;right:-60px;background:inherit;z-index:-1}
 
 /* Reise-Auswahl der Liste wie Reise-Menü C1: gleiche Suche, Reiter und Zeilen (07.12.2026) */
 #jpMenu[data-kind=lstrip] .tm-isl,#jpMenu[data-kind=lstrip] .tm-list{background:var(--pg-isl,var(--card));border-radius:16px;overflow:hidden;margin-top:10px;flex:none}
