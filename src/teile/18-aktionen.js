@@ -503,7 +503,8 @@ document.addEventListener("click", function(e){
     case "plsetopen": closeMenus(); plOpen("set"); break;
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
-    case "plclose": if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { closePl(); fitDay(); } break;
+    case "plclose": if(/^set[mvli]$/.test(PL.v)){ PL.v = PL.v==="seti" ? (PL.ir==="viewer" ? "setv" : "setm") : "set"; PL.q = ""; plRender(); $("plView").scrollTop = 0; break; }
+      if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { closePl(); fitDay(); } break;
     case "plrng": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.pl = 1; ortInit(tdraft); rngOpen("start"); break;
     case "plnn": var pi = +t.getAttribute("data-i"), pdl = +t.getAttribute("data-d"); plEdit(function(d){ var u0 = ortUsed(d); ortStep(pi, pdl); return ortUsed(d)!==u0 || pdl < 0 ? true : false; }); break;
     case "plleg": var li = +t.getAttribute("data-i"); PL.leg = PL.leg===li ? -1 : li; plRender(); break;
@@ -577,7 +578,7 @@ document.addEventListener("click", function(e){
     case "fgset": fgSet(t.getAttribute("data-g"), t.getAttribute("data-uid")); break;
     case "askgrp": askKeep(); askGrp(t.getAttribute("data-g")); break;
     case "fginv": fgInvite(t.getAttribute("data-g")); break;
-    case "invfriend": t.disabled = true; var fe = t.getAttribute("data-mail"); tripRef(S.cur).update(invUpd(fe)).then(function(){ invLocal(fe); toast(atn(t.getAttribute("data-name"))+" eingeladen", false); shRefresh(); frsPopRender(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); }); break;
+    case "invfriend": t.disabled = true; if(PL.open && PL.v==="seti") invRole = PL.ir || "member"; var fe = t.getAttribute("data-mail"); tripRef(S.cur).update(invUpd(fe)).then(function(){ invLocal(fe); toast(atn(t.getAttribute("data-name"))+" eingeladen", false); shRefresh(); frsPopRender(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); }); break;
     case "invrole": invRole = t.getAttribute("data-v"); renderSheet(); break;
     case "vltoggle": vlSet(S.cur, !(META[S.cur] && META[S.cur].vlink)); break;
     case "vlnew": askConfirm("Neuen Link erstellen?", "Der bisherige Link funktioniert dann nicht mehr. Bestehende Beobachter bleiben.", "Neuer Link", function(){ vlSet(S.cur, true); }); break;
@@ -589,9 +590,14 @@ document.addEventListener("click", function(e){
       tripRef(S.cur).update({viewers: mv ? FV3.arrayUnion(mu) : FV3.arrayRemove(mu)}).then(function(){ var m3 = META[S.cur]; if(m3){ m3.viewers = (m3.viewers||[]).filter(function(x){ return x!==mu; }); if(mv) m3.viewers.push(mu); } toast(mv ? "Jetzt Beobachter" : "Jetzt Mitreisende/r", false); renderSheet(); }, function(e3){ toast("Ändern fehlgeschlagen: "+(e3 && e3.message), false); }); break;
     case "invacc": invAccept(t.getAttribute("data-trip")); break;
     case "invdec": invDecline(t.getAttribute("data-trip")); break;
-    case "minvdel": tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m){ m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==t.getAttribute("data-mail"); }); } shRefresh(); }, function(e4){ toast("Zurückziehen fehlgeschlagen: "+(e4 && e4.message), false); }); break;
-    case "mremove": memberRemove(S.cur, t.getAttribute("data-uid")); break;
-    case "madmin": memberAdmin(S.cur, t.getAttribute("data-uid"), t.getAttribute("data-v")==="admin"); break;
+    case "minvdel": closeJpMore(); tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m){ m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==t.getAttribute("data-mail"); }); } shRefresh(); }, function(e4){ toast("Zurückziehen fehlgeschlagen: "+(e4 && e4.message), false); }); break;
+    case "rsgo": PL.v = t.getAttribute("data-v"); plRender(); $("plView").scrollTop = 0; break;
+    case "rsinv": var rsv = t.getAttribute("data-v")==="viewer" ? "viewer" : "member"; if(rsv==="member" ? !canManage(S.cur) : isViewerOf(S.cur)) break; invRole = rsv; PL.ir = rsv; PL.q = ""; PL.v = "seti"; plRender(); $("plView").scrollTop = 0; break;
+    case "rsrole": rsRoleMenu(t.getAttribute("data-uid"), t); break;
+    case "rsinvm": rsInvMenu(t.getAttribute("data-mail"), t); break;
+    case "rsmail": var rsm = (PL.q||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsm)){ invRole = PL.ir || "member"; invSend(rsm); } else { var rq0 = $("rsQ"); if(rq0) rq0.focus(); } break;
+    case "mremove": closeJpMore(); memberRemove(S.cur, t.getAttribute("data-uid")); break;
+    case "madmin": closeJpMore(); memberAdmin(S.cur, t.getAttribute("data-uid"), t.getAttribute("data-v")==="admin"); break;
     case "mleave": closeJpMore(); leaveAsk(t.getAttribute("data-trip") || S.cur); break;
     case "deltrip": delTripNow(); break;
     case "cmshare": CMSHARE = t.getAttribute("data-v")==="1"; t.parentNode.querySelectorAll("[data-act=cmshare]").forEach(function(b){ b.setAttribute("aria-checked", String(b===t)); }); if(t.closest("#jpMenu")) closeJpMore(); var cshb = document.querySelector("#jPop .jp-cmsh"); if(cshb) cshb.innerHTML = cmshLbl(); break;
@@ -1025,9 +1031,10 @@ document.addEventListener("submit", function(e){
     invRole = id==="invFormV" ? "viewer" : "member"; if(invRole==="member" && !canManage(S.cur)) return;
     var im = ($(id==="invFormV" ? "invMailV" : "invMail").value||"").trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(im)){ toast("Bitte eine gültige E-Mail eingeben", false); return; }
     if(im===myMail()){ toast("Das bist du selbst", false); return; }
-    tripRef(S.cur).update(invUpd(im)).then(function(){ invLocal(im); toast("Einladung an "+im+" gesendet", false); shRefresh(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); });
+    invSend(im);
     return;
   }
+  if(id==="rsForm"){ var rsq = ($("rsQ").value||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsq)){ invRole = PL.ir || "member"; invSend(rsq); } return; }
   if(id==="locForm"){ locSave(); return; }
   if(id==="phcForm"){
     var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view) return;

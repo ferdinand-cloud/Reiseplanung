@@ -1544,7 +1544,7 @@ await test("Profil: Kacheln mit ⋯-Menü, Titelbild wählen, Neue Reise als Kac
   // Mitreisende & Beobachter als eigenes Pop-up
   await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
   await click("#jpMenu [data-act=pfshare]"); await page.waitForTimeout(200);
-  ok(await visible("#plView .share") && await rp(`PL.v`)==="set", "Reise-Einstellungen öffnen nicht aus dem ⋯-Menü");
+  ok(await visible("#plView .rs-isl") && await rp(`PL.v`)==="set", "Reise-Einstellungen öffnen nicht aus dem ⋯-Menü");
   await click("#plView [data-act=plclose]"); await page.waitForTimeout(200); ok(!(await visible("#plView")), "Reise-Einstellungen schließen nicht");
   await rp(`openProfile(); true`); await page.waitForTimeout(250);
   // Reise bearbeiten aus dem Menü: Knopf statt Liste, Schließen führt zurück zum Profil
@@ -5107,50 +5107,61 @@ await test("Reise bearbeiten: „Reise löschen“ ganz unten, volle Breite, ged
   await page.locator("#tripPop [data-act=deltrip]").scrollIntoViewIfNeeded(); await shot("reise-loeschen-unten");
 });
 
-await test("Reise-Einstellungen: Mitreisende und Beobachter getrennt, Admin-Rolle, Rechte je Rolle", async () => {
+await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je Bereich, Rolle per Menü, Einladen mit einem Feld, Rechte je Rolle", async () => {
   await seed();
   const stub = `window.__upd = []; tripRef = function(){ return {update:function(u){ window.__upd.push(u); return Promise.resolve(); }}; };
     if(!(window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue)){ window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }}; }`;
   const meta = (me) => `acct.user = {uid:"${me}", email:"${me}@test.de", emailVerified:true}; INVN.u_me = "ferdi"; INVN.u_a = "anna"; INVN.u_b = "bert"; INVN.u_v = "vera";
-    META[S.cur] = {owner:"u_me", members:["u_me","u_a","u_b","u_v"], viewers:["u_v"], admins:["u_a"], memberEmails:{}, invites:["c@test.de","d@test.de"], viewInvites:["d@test.de"]}; plOpen("set"); true`;
-  // Besitzer: alles, getrennte Bereiche
+    META[S.cur] = {owner:"u_me", members:["u_me","u_a","u_b","u_v"], viewers:["u_v"], admins:["u_a"], memberEmails:{}, invites:["c@test.de"], viewInvites:[]}; closePl(); plOpen("set"); true`;
+  const go = async (v) => { await click(`#plView [data-act=rsgo][data-v=${v}]`); await page.waitForTimeout(150); };
+  const back = async () => { await click("#plView [data-act=plclose]"); await page.waitForTimeout(150); };
+  // Besitzer: Übersicht ohne Personenlisten
   await rp(stub+meta("u_me")); await page.waitForTimeout(250);
-  ok(await page.locator("#plView .sh-mates .mlist li").count()===4 && await page.locator("#plView .sh-obs .mlist li").count()===2, "Mitreisende/Beobachter nicht getrennt aufgelistet");
-  ok(await page.locator("#plView #invForm").count()===1 && await page.locator("#plView #invFormV").count()===1, "Einladen je Bereich fehlt");
-  ok(await page.locator("#plView [data-act=madmin][data-uid=u_a]").count()===2 && await page.locator("#plView [data-act=madmin][data-uid=u_b]").count()===2 && await page.locator("#plView [data-act=madmin][data-uid=u_v]").count()===0, "Admin-Umschalter falsch");
-  ok(await page.locator("#plView [data-act=mremove]").count()===3, "Entfernen fehlt beim Besitzer");
+  ok(await page.locator("#plView [data-act=rsgo]").count()===3 && await page.locator("#plView .mlist, #plView #invForm").count()===0, "Übersicht zeigt Listen/Formulare statt Zeilen");
+  ok((await page.locator("#plView [data-act=rsgo][data-v=setm]").innerText()).includes("3 Personen · 1 eingeladen"), "Anzahl Mitreisende fehlt");
   ok(await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=deltrip]").count()===1 && await page.locator("#plView [data-act=mleave]").count()===0, "Status/Löschen beim Besitzer falsch");
-  ok(await rp(`(function(){ var a = document.querySelector("#plView .sh-mates"), d = document.querySelector("#plView [data-act=deltrip]"); return !!(a.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); })()`), "Reise löschen steht nicht unten");
-  await shot("reise-einstellungen-besitzer");
-  // Rolle ändern: bert wird Admin
-  await click("#plView [data-act=madmin][data-uid=u_b][data-v=admin]"); await page.waitForTimeout(200);
-  ok(await rp(`JSON.stringify(window.__upd[0])`)==='{"admins":{"u":"u_b"}}' || await rp(`!!(window.__upd[0] && window.__upd[0].admins)`), "Admin-Rolle nicht geschrieben");
-  ok(await rp(`META[S.cur].admins.indexOf("u_b") > -1`), "Admin-Rolle nicht übernommen");
-  // Entfernen mit Rückfrage, Inhalte bleiben
-  await click("#plView [data-act=mremove][data-uid=u_v]");
+  await shot("reise-einstellungen-uebersicht");
+  // Mitreisende: Rolle rechts, Menü
+  await go("setm");
+  ok(await page.locator("#plView .rs-list .rs-li").count()===4 && await page.locator("#plView [data-act=rsrole]").count()===2 && await page.locator("#plView .rs-plus").count()===1, "Liste Mitreisende falsch");
+  await shot("reise-einstellungen-mitreisende");
+  await click("#plView [data-act=rsrole][data-uid=u_b]");
+  ok(await page.locator("#jpMenu [data-act=madmin]").count()===2 && await page.locator("#jpMenu [data-act=mremove]").count()===1, "Rollen-Menü unvollständig");
+  await shot("reise-einstellungen-rolle");
+  await click("#jpMenu [data-act=madmin][data-v=admin]"); await page.waitForTimeout(200);
+  ok(await rp(`META[S.cur].admins.indexOf("u_b") > -1`) && (await page.locator("#plView [data-act=rsrole][data-uid=u_b]").innerText()).includes("Admin"), "Admin-Rolle nicht übernommen");
+  await back(); ok(await rp(`PL.v`)==="set", "Zurück führt nicht zur Übersicht");
+  // Beobachter: entfernen mit Rückfrage
+  await go("setv");
+  await click("#plView [data-act=rsrole][data-uid=u_v]");
+  ok(await page.locator("#jpMenu [data-act=madmin]").count()===0, "Beobachter mit Admin-Rolle im Menü");
+  await click("#jpMenu [data-act=mremove]");
   ok(await visible("#cfPop") && (await page.locator("#cfPop p").innerText()).includes("bleiben"), "Entfernen ohne Rückfrage/Hinweis");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
-  ok(await rp(`META[S.cur].members.indexOf("u_v") < 0`) && await page.locator("#plView .sh-obs .mlist li").count()===1, "Beobachter nicht entfernt");
-  // Admin: verwaltet normale Mitreisende, aber nicht andere Admins/Besitzer; kein Löschen, sondern Verlassen
-  await rp(`closePl(); true`);
+  ok(await rp(`META[S.cur].members.indexOf("u_v") < 0`), "Beobachter nicht entfernt");
+  // Einladen: ein Feld, E-Mail-Zeile
+  await click("#plView .rs-plus"); await page.waitForTimeout(150);
+  ok(await rp(`PL.v==="seti" && PL.ir==="viewer"`) && await page.locator("#plView #rsQ").count()===1, "Einladen öffnet nicht");
+  await page.fill("#plView #rsQ", "neu@test.de"); await page.waitForTimeout(100);
+  ok((await page.locator("#rsMailSub").innerText())==="neu@test.de", "E-Mail-Zeile zeigt die Adresse nicht");
+  await shot("reise-einstellungen-einladen");
+  await click("#plView [data-act=rsmail]"); await page.waitForTimeout(200);
+  ok(await rp(`META[S.cur].invites.indexOf("neu@test.de") > -1 && META[S.cur].viewInvites.indexOf("neu@test.de") > -1`), "E-Mail-Einladung als Beobachter nicht gesendet");
+  await back(); ok(await rp(`PL.v`)==="setv", "Zurück aus Einladen nicht zur Liste");
+  // Admin
   await rp(stub+meta("u_a")); await page.waitForTimeout(250);
-  ok(await page.locator("#plView [data-act=mremove]").count()===2 && await page.locator("#plView [data-act=mremove][data-uid=u_me]").count()===0, "Admin darf Besitzer entfernen oder normale nicht");
-  ok(await page.locator("#plView #invForm").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1 && !(await rp(`document.querySelector("#plView [data-plname]").disabled`)), "Admin darf Name/Status/Einladen nicht");
-  ok(await page.locator("#plView [data-act=deltrip]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1, "Admin sieht Löschen statt Verlassen");
-  await rp(`META[S.cur].admins = ["u_a","u_b"]; plRender(); true`); await page.waitForTimeout(150);
-  ok(await page.locator("#plView [data-act=mremove][data-uid=u_b]").count()===0 && await page.locator("#plView [data-act=madmin][data-uid=u_b]").count()===0, "Admin darf anderen Admin verwalten");
-  // normale Mitreisende: nur Beobachter einladen, Name/Status gesperrt
-  await rp(`closePl(); true`);
+  ok(await page.locator("#plView [data-act=deltrip]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1, "Admin: Löschen/Verlassen/Status falsch");
+  await go("setm");
+  ok(await page.locator("#plView [data-act=rsrole]").count()===1 && await page.locator("#plView [data-act=rsrole][data-uid=u_b]").count()===1 && await page.locator("#plView .rs-plus").count()===1, "Admin verwaltet falsche Personen");
+  // normale Mitreisende
   await rp(stub+meta("u_b")); await page.waitForTimeout(250);
-  ok(await page.locator("#plView #invForm").count()===0 && await page.locator("#plView #invFormV").count()===1, "Normale Mitreisende: Einladen falsch");
-  ok(await page.locator("#plView [data-act=mremove]").count()===0 && await page.locator("#plView [data-act=madmin]").count()===0, "Normale Mitreisende dürfen verwalten");
-  ok(await rp(`document.querySelector("#plView [data-plname]").disabled`) && await page.locator("#plView [data-act=pffin]").count()===0, "Name/Status für normale Mitreisende nicht gesperrt");
-  ok(await page.locator("#plView [data-act=mleave]").count()===1, "Verlassen fehlt");
-  await shot("reise-einstellungen-mitreisende");
-  // Beobachter: nichts einladen, aber verlassen
-  await rp(`closePl(); true`);
+  ok(await rp(`document.querySelector("#plView [data-plname]").disabled`) && await page.locator("#plView [data-act=pffin]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1, "Normale Mitreisende: Name/Status/Verlassen falsch");
+  await go("setm"); ok(await page.locator("#plView .rs-plus, #plView [data-act=rsrole]").count()===0, "Normale Mitreisende dürfen Mitreisende verwalten");
+  await back(); await go("setv"); ok(await page.locator("#plView .rs-plus").count()===1, "Normale Mitreisende können keine Beobachter einladen");
+  // Beobachter
   await rp(stub+meta("u_v")); await page.waitForTimeout(250);
-  ok(await page.locator("#plView #invForm, #plView #invFormV").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1, "Beobachter: Einladen/Verlassen falsch");
+  ok(await page.locator("#plView [data-act=mleave]").count()===1, "Beobachter: Verlassen fehlt");
+  await go("setv"); ok(await page.locator("#plView .rs-plus").count()===0, "Beobachter kann einladen");
   await rp(`closePl(); true`);
 });
 

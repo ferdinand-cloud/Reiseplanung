@@ -5476,3 +5476,38 @@ body.k2e .k2dock #sheetOpen:active{transform:scale(.98)}
 .k2r:active{transform:scale(.94)}
 body.profopen .k2dock,body.navon .k2dock,body.srch-open .k2dock{visibility:hidden}
 body:has(#card:not([hidden])):not(.sheetfull) .k2dock{opacity:0;pointer-events:none}
+
+/* Reise-Einstellungen Entwurf A: Einstellungsliste wie iOS (07.12.2026) */
+.pl .rs-lbl{margin:18px 6px 7px;font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.rs-isl{border-radius:16px;overflow:hidden;background:var(--pg-isl,color-mix(in srgb,var(--ink) 6%,transparent))}
+.rs-li{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 14px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;-webkit-tap-highlight-color:transparent}
+button.rs-li{cursor:pointer}button.rs-li:active{background:rgba(118,118,128,.12)}
+.rs-li + .rs-li{border-top:.5px solid rgba(60,60,67,.14)}
+.rs-li[hidden]{display:none}
+.rs-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.rs-tx b{font-size:15.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-tx small{font-size:13.5px;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-du{font-size:13.5px;font-weight:400;color:var(--muted)}
+.rs-ic{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:rgba(118,118,128,.12);color:var(--muted)}
+.rs-ic svg{width:18px;height:18px}
+.rs-av{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;background:var(--accent,#4F74B3);color:#fff;font-weight:600;font-size:14px}
+.rs-stack{display:flex;flex:0 0 auto}.rs-stack .rs-av{width:26px;height:26px;flex-basis:26px;font-size:11px;margin-left:-8px;box-shadow:0 0 0 2px var(--pg-isl,#fff)}.rs-stack .rs-av:first-child{margin-left:0}
+.rs-v{font-size:15px;color:var(--muted);flex:0 0 auto}
+.rs-ch{font-style:normal;font-size:20px;line-height:1;color:color-mix(in srgb,var(--muted) 70%,transparent);flex:0 0 auto}
+.rs-plus{background:var(--accent,#4F74B3) !important;color:var(--onac,#fff) !important}
+.rs-fld{display:flex;align-items:center;gap:8px;height:46px;border-radius:23px;padding:0 16px;margin-top:4px;background:rgba(118,118,128,.12);color:var(--muted)}
+.rs-fld svg{width:18px;height:18px;flex:0 0 18px}
+.rs-fld input{flex:1;min-width:0;border:0 !important;background:none !important;padding:0;font:inherit;font-size:16px;color:var(--ink);outline:none;-webkit-appearance:none}
+.rs-add,.rs-ok{width:28px;height:28px;flex:0 0 28px;border-radius:50%;display:grid;place-items:center;background:rgba(118,118,128,.12);color:var(--muted)}
+.rs-ok{background:color-mix(in srgb,var(--accent,#4F74B3) 14%,transparent);color:var(--accent,#4F74B3)}
+.rs-add svg,.rs-ok svg{width:15px;height:15px}
+[data-act=rsmail]:not(.rs-on) b{color:var(--muted)}
+[data-act=rsmail].rs-on .rs-ic{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
+.rs-none{margin:6px 6px 0}
+.pl-st b{font-size:15px}
+#jpMenu[data-kind="rsrole"] [data-act="mremove"] b,#jpMenu[data-kind="rsinv"] [data-act="minvdel"] b{color:var(--del)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)} }
+:root[data-theme="dark"] .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)}
+.pl .rs-isl{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.rs-stack .rs-av{box-shadow:0 0 0 2px var(--sheet,#fff)}
+.rs-nofr{margin:10px 6px 0}
