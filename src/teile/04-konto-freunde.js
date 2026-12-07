@@ -492,7 +492,7 @@ function acctApply(rows){
   if(cleaned) acctTrack();
   lsSet(KEY, JSON.stringify(S));
   if(m.changed){ dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); }
-  else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
+  else { var ms = JSON.stringify(META); if(ms!==metaSig){ metaSig = ms; renderAll(); rcSyncAll(); } } // Mitglieder/Rollen geändert: auch Reise-Menü, Modus und Leseschutz neu
   acct.at = Date.now(); setAcct("ok"); acctPush();
   // Ladeanzeige erst weg, wenn Reisen da sind; meldet der Server (noch) keine, kurz auf einen weiteren Stand warten (neues Konto: dann „Noch keine Reise“)
   if(acct.boot){ if(!noTrip()) bootDone(); else if(acct.bootNew && !bootE) bootE = setTimeout(function(){ bootDone(); }, 4000); else blog("Server meldet keine Reise – warte weiter"); }

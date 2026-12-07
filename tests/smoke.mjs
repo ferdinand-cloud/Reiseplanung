@@ -6878,6 +6878,35 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   ok(await rp(`__sent.some(function(d){ return d.sys && d.sys.k==="leave"; }) && __upd.some(function(x){ return x[1].members && x[1].members.join()==="u1"; }) && !chOpen`), "Verlassen klappt nicht: "+await rp(`JSON.stringify(__upd)`));
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) erstellen, Mitglieder folgen der Reise", async () => {
+  await seed();
+  await rp(`window.__M = []; ${CHMOCK} acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true};
+    window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = window.firebase.firestore.FieldValue || {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }};
+    META.t_test = {owner:"u_me", members:["u_me","u1","u2","u_v"], viewers:["u_v"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; INVN.u_v = "vera";
+    closePl(); plOpen("set"); true`); await page.waitForTimeout(250);
+  const row = "#plView [data-act=rcopen]";
+  ok(await page.locator(row).count()===1 && (await page.locator(row).innerText()).includes("Erstellen – mit allen 3 Mitreisenden"), "Zeile „Reisechat“ in den Reise-Einstellungen fehlt/falsch");
+  await shot("reisechat-einstellungen");
+  await click(row);
+  await page.waitForFunction(() => window.__rp(`chOpen==="gtttest"`), null, {timeout:4000}).catch(async () => { throw new Error("chOpen="+await rp(`chOpen+" toast="+$("toast").textContent+" sets="+JSON.stringify(__sets)`)); });
+  const d = JSON.parse(await rp(`JSON.stringify(__sets.filter(function(x){ return x.trip; })[0] || null)`));
+  ok(d && d.grp===true && d.trip==="t_test" && d.members.join()==="u_me,u1,u2" && d.admin==="u_me", "Reisechat-Dokument falsch: "+JSON.stringify(d));
+  ok(await rp(`__sets.some(function(x){ return x.sys && x.sys.k==="trip"; }) && !$("plView").offsetParent`), "Systemzeile fehlt oder Planer bleibt offen");
+  ok(await rp(`var h = document.querySelector("#chView .ch-head").textContent; h.includes("Testreise") && h.includes("Reisechat · 3 Mitglieder")`), "Kopf zeigt Reise/Reisechat nicht: "+await rp(`document.querySelector("#chView .ch-head").textContent`));
+  await shot("reisechat-kopf");
+  // Info: Mitglieder ohne Hinzufügen/Entfernen/Verlassen, Hinweis auf Abgleich
+  await page.tap("#chView .ch-head [data-act=chgrpinfo]"); await page.waitForTimeout(200);
+  ok(await rp(`document.querySelectorAll("#catPop .ch-grpl .ls-row").length===3 && !document.querySelector("#catPop [data-act=chgrpleave], #catPop [data-act=chgrpadd], #catPop [data-act=chgrprm]") && document.querySelector("#catPop .rc-note").textContent.includes("automatisch")`), "Reisechat-Info falsch");
+  await shot("reisechat-info");
+  await rp(`closeCatPop(); true`);
+  // Abgleich: neue Mitreisende rein, Ausgetretene und Beobachter raus
+  await rp(`__upd = []; META.t_test = Object.assign({}, META.t_test, {members:["u_me","u1","u3","u_v"]}); rcSyncAll(); true`); await page.waitForTimeout(100);
+  ok(await rp(`__upd.some(function(x){ return x[0]==="gtttest" && x[1].members && x[1].members.join()==="u_me,u1,u3"; })`), "Abgleich der Mitglieder fehlt: "+await rp(`JSON.stringify(__upd)`));
+  // Beobachter sehen den Reisechat nicht
+  await rp(`closeChPage(); META.t_test = Object.assign({}, META.t_test, {viewers:["u_me"]}); closePl(); plOpen("set"); true`); await page.waitForTimeout(200);
+  ok(await page.locator(row).count()===0, "Beobachter sieht den Reisechat");
+  await rp(`closePl(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet oben weich aus, Knöpfe als Glas-Kreise", async () => {
   await seed();
   await rp(`window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht Nummer "+i+" mit etwas mehr Text, damit sie umbricht", at:Date.now() - (30 - i)*60000});
@@ -8396,13 +8425,22 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await shot("k2e-bereich");
   await click("#k2h .k2day"); ok(await visible("#catPop [data-act=daypick]"), "Tag-Feld öffnet „Tag wählen“ nicht");
   await rp(`closeCatPop(); true`); await page.waitForTimeout(150);
-  await click("#k2trip"); ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
+  // Ferdinand 07.12.: Pop-up darf beim Aufgehen nicht erst unten rechts erscheinen und dann in die Mitte springen → jedes Bild der Animation mittig
+  const tmf = await page.evaluate(() => new Promise(res => { document.getElementById("k2trip").click(); const m = document.getElementById("tripMenu"), out = []; let n = 0;
+    (function f(){ const r = m.getBoundingClientRect(); if(!m.hidden && r.width) out.push(Math.round((r.left + r.right)/2 - innerWidth/2)+"/"+Math.round((r.top + r.bottom)/2 - innerHeight/2)); if(++n < 30) requestAnimationFrame(f); else res(out); })(); }));
+  ok(tmf.length > 5 && tmf.every(v => v.split("/").every(x => Math.abs(+x) < 30)), "Reiseauswahl springt beim Aufgehen: "+tmf.join(" "));
+  ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
   // Reiseauswahl als Pop-up in der Mitte, ganz im Bild (auch mit vielen Reisen: innen scrollbar)
   await rp(`(function(){ for(var i = 0; i < 12; i++){ var t = newTripObj({id:"t_x"+i, name:"Reise Nummer "+i, start:"2027-0"+(1+i%9)+"-01", end:"2027-0"+(1+i%9)+"-05", hotels:[], orte:[]}); S.trips[t.id] = t; } renderAll(); placeFloating(); return true; })()`); await page.waitForTimeout(250);
   const tm = await page.evaluate(() => { const m = document.getElementById("tripMenu"), r = m.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top, b:r.bottom, W:innerWidth, H:innerHeight, sc:m.scrollHeight > m.clientHeight + 1, ov:getComputedStyle(m).overflowY, dim:getComputedStyle(document.body, "::after").content}; });
   ok(tm.l >= 8 && tm.r <= tm.W - 8 && tm.t >= 8 && tm.b <= tm.H - 8 && Math.abs((tm.l + tm.r)/2 - tm.W/2) < 2 && (!tm.sc || tm.ov==="auto") && tm.dim!=="none", "Reiseauswahl nicht als Pop-up ganz im Bild: "+JSON.stringify(tm));
   await shot("k2e-reiseauswahl");
+  // Ferdinand 07.12.: nach dem Schließen (Tipp daneben) darf die Abdunklung nicht stehen bleiben
+  await page.mouse.click(195, 300); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => document.getElementById("tripMenu").hidden && getComputedStyle(document.body, "::after").content==="none"), "Abdunklung bleibt nach dem Schließen der Reiseauswahl");
+  await click("#k2trip"); await page.waitForTimeout(150); ok(await visible("#tripMenu"), "Reiseauswahl geht nicht wieder auf");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => getComputedStyle(document.body, "::after").content==="none"), "Abdunklung bleibt nach closeMenus");
   await click("#k2h .k2x"); ok(await rp(`sheetState==="min"`) && await visible("#k2dock"), "× schließt den Bereich nicht");
   // Werkzeugknopf: Glas-Menü mit Kartenart, 3D, Tagesroute; geht über dem Knopf auf
   await click("#layersBtn"); ok(await visible("#layers") && await insideViewport("#layers"), "Werkzeug-Menü öffnet nicht im Bild");
