@@ -309,6 +309,7 @@ document.addEventListener("click", function(e){
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
+    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;

@@ -239,6 +239,8 @@ function ntOpen(id){
   it.read = true; ntSave(); ntBadge(); if(ntPage) renderNt();
   if(it.type==="friend"){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; }
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
+  if(it.type==="plan"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function" && ntPage) closeNtPage(); anShow(it.key); return; }
+  if(it.type==="tip"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function" && ntPage) closeNtPage(); anTipsOpen(it.pid); return; }
   if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
   if(it.trip && S.trips[it.trip] && S.cur!==it.trip){

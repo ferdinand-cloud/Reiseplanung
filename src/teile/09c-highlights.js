@@ -41,7 +41,7 @@ function hlOwnRow(){
   if(!acct.user) return "";
   var L = HL.map(function(h){ var it = h.it.filter(hlOk); return {k:"h", id:h.id, n:h.n, cov:it.some(function(x){ return x.ph===h.cov; }) ? h.cov : (it[0]||{}).ph, ts:h.upd||h.at, vis:h.vis}; });
   L.sort(function(a, b){ return b.ts - a.ts; });
-  return "<div class=\"pfo-hls hl-row\" role=\"list\" aria-label=\"Highlights\"><button type=\"button\" class=\"pfo-hc hl-new\" data-act=\"hlnew\" role=\"listitem\"><span>"+ic("plus")+"</span><i>Neu</i></button>"+
+  return "<div class=\"pfo-hls hl-row\" role=\"list\" aria-label=\"Highlights\"><button type=\"button\" class=\"pfo-hc hl-new\" data-act=\"hlnew\" role=\"listitem\"><span>"+ic("plus")+"</span><i>Neu</i></button>"+(typeof anOwnCircles==="function" ? anOwnCircles() : "")+
     L.map(function(x){ return "<button type=\"button\" class=\"pfo-hc\" role=\"listitem\" data-act=\"hlopen\" data-v=\""+esc(x.id)+"\"><span>"+(x.cov ? "<img data-cvth=\""+esc(x.cov)+"\" alt=\"\">" : ic("trip"))+"</span><i>"+esc(x.n)+"</i></button>"; }).join("")+"</div>";
 }
 function hlThumbs(root){ if(!root) return; var imgs = root.querySelectorAll("img[data-cvth]");
@@ -142,8 +142,9 @@ function hlFLoad(u){ var K = hlFKey(u); if(!fbDb || !acct.user || !u || HLF[K]) 
 // Kreis-Reihe der fremden Profilseite: nur selbst erstellte Highlights der Person, neueste links (Ferdinand 07.12.: keine automatischen aus Reisen)
 function pfoHlRow(P){ var u = P && P.uid; if(!u) return ""; hlFLoad(u); var F = (HLF[hlFKey(u)] && HLF[hlFKey(u)].list) || [];
   var L = F.map(function(x){ var c = x.ph.filter(function(p){ return p.cov; })[0] || x.ph[0]; return {k:"h", ts:x.upd, h:"<button type=\"button\" class=\"pfo-hc\" data-act=\"hlfopen\" data-u=\""+esc(u)+"\" data-v=\""+esc(x.id)+"\"><span><img src=\""+c.u+"\" alt=\"\"></span><i>"+esc(x.n)+"</i></button>"}; });
-  if(!L.length) return ""; L.sort(function(a, b){ return b.ts - a.ts; });
-  return "<div class=\"pfo-hls\">"+L.map(function(x){ return x.h; }).join("")+"</div>"; }
+  var an = typeof anFriendCircles==="function" ? anFriendCircles(u) : "";
+  if(!L.length && !an) return ""; L.sort(function(a, b){ return b.ts - a.ts; });
+  return "<div class=\"pfo-hls\">"+an+L.map(function(x){ return x.h; }).join("")+"</div>"; }
 /* ---------- Story im Vollbild: Fotos laufen nacheinander durch (5 s), Tipp links = zurück, rechts = weiter ---------- */
 var HLDUR = 5000;
 function hlStOpen(o){ // o = {n, slides:[{ph|u, n, sub}], own:id|""}

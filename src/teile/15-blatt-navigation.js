@@ -921,6 +921,10 @@ function cbCard(id){
 var tmPick = false, tmTab = "now", tmQ = "";
 function tmLists(){ return {now:scopeNow("map"), z:zielIds(), past:scopePast("map"), obs:scopeObs("map")}; }
 function tmTabOf(id){ var L = tmLists(); return ["z", "past", "obs"].filter(function(k){ return L[k].indexOf(id) > -1; })[0] || "now"; }
+// Reise ankündigen bzw. Tipps-Eingang (09d-ankuendigen.js): nur eigene, nicht abgeschlossene Reisen
+function tmAnBtn(cur){ if(typeof anCanFor!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); if(!anCanFor(cur) && !b.id) return "";
+  return b.on || b.old ? "<button type=\"button\" class=\"tm-ic\" data-act=\"antips\" data-v=\""+esc(b.id)+"\">"+ic("bulb", "ii")+"<span>Tipps</span>"+(b.n ? "<i class=\"tm-n\">"+b.n+"</i>" : "<small>"+(b.on ? "angekündigt" : "beendet")+"</small>")+"</button>" :
+    "<button type=\"button\" class=\"tm-ic\" data-act=\"anopen\" data-v=\""+esc(cur)+"\">"+ic("send", "ii")+"<span>Ankündigen</span><small>Tipps sammeln</small></button>"; }
 function tmHTML(){
   var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
   var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
@@ -931,7 +935,7 @@ function tmHTML(){
   if(!tmPick){
     if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
     var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
-      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>";
+      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>"+tmAnBtn(cur);
     if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
     if(zs!==BRW) h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
     return h+"</div>";

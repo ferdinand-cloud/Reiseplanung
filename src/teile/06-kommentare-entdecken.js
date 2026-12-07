@@ -139,8 +139,8 @@ function ntBadge(){
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */
 /* Mitteilungen je Art (Einstellungen › Mitteilungen): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste */
-var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"]];
-function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t || ""; }
+var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"]];
+function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t==="plan" || t==="tip" ? "plan" : t || ""; }
 function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } catch(e){ return {}; } }
 function ntOn(k){ return !ntOff()[k]; }
 function ntSetOn(k, on){ var o = ntOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntoff", JSON.stringify(o)); }
@@ -654,12 +654,12 @@ function renderDc(){
   if(!acct.user){ DCSIG = ""; el.innerHTML = "<div class=\"dc-page\">"+head+"<p class=\"note nt-empty\">Melde dich an, um Vorschläge zu sehen.</p></div>"; return; }
   if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad();
   var list = dcList(), busy = dcSrc==="abos" ? ABP.busy : DC.busy || (dcSrc==="all" && PUB.busy), err = dcSrc==="all" ? PUB.err : dcSrc==="abos" ? ABP.err : "";
-  var sig = [dcSrc, dcScope, tg && tg.id, dcCatSel().join(","), list.map(function(r){ return r.key+":"+r.also.length; }).join("|"), !list.length && busy, err, FR.friends.length, aboFriends().length, aboCreators().length].join("#"), f = $("dcFeed");
+  var sig = [dcSrc, dcScope, tg && tg.id, dcCatSel().join(","), list.map(function(r){ return r.key+":"+r.also.length; }).join("|"), !list.length && busy, err, FR.friends.length, aboFriends().length, aboCreators().length, typeof anSig==="function" ? anSig() : ""].join("#"), f = $("dcFeed");
   DCL = list;
   if(f && sig===DCSIG){ list.forEach(function(r){ dcReelRefresh(r.key); }); return; }
   var keep = f && DCSIG.split("#").slice(0, 4).join("#")===sig.split("#").slice(0, 4).join("#") ? f.scrollTop : 0;
   DCSIG = sig;
-  var h = "<div class=\"dc-page\">"+head+"<div class=\"dc-feed\" id=\"dcFeed\">";
+  var h = "<div class=\"dc-page\">"+head+"<div class=\"dc-feed\" id=\"dcFeed\">"+(typeof anDcHTML==="function" ? anDcHTML(dcSrc) : "");
   list.forEach(function(r){
     var n = Math.min(6, (r.photos||[]).length);
     h += "<article class=\"dc-card dc-reel\" data-k=\""+esc(r.key)+"\"><div class=\"dc-rc"+(n ? "" : " noph")+"\" style=\"--cc:"+catCol(r.c)+"\">"+

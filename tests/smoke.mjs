@@ -9593,6 +9593,89 @@ await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseit
   ok(await rp(`!PL.open && $("acctPop").hidden`) && await gone(), "Wischen auf der Karte löst etwas aus");
 });
 
+await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl mit Gruppe), Tipps-Eingang mit Merken/Ausblenden, Entdecken-Leiste, Profil-Kreise, Tipp schicken (eigene Orte + Notiz), Beenden", async () => {
+  await seed();
+  await rp(`FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"carla"}]; FG = [{id:"g1", n:"Familie", m:["u2"]}]; PROF = {name:"ferdi"}; AN = {mine:[], inbox:[], tips:[], sent:{}}; true`);
+  // Reise-Menü bietet „Ankündigen“
+  ok(await rp(`tmHTML().indexOf('data-act="anopen"') > -1`), "Reise-Menü: „Ankündigen“ fehlt");
+  await rp(`anOpen("t_test"); true`); await page.waitForTimeout(250);
+  ok(await rp(`!$("anPop").hidden && $("anPop").querySelector(".sh-t h2").textContent==="Reise ankündigen" && $("anPop").textContent.indexOf("New York") > -1`), "Ankündigen-Bereich öffnet nicht richtig");
+  ok(await rp(`$("anPop").textContent.indexOf("Endet automatisch am") > -1 && !$("anPop").querySelector("[data-act=ansubs]")`), "Ende-Hinweis falsch oder Abonnenten-Schalter ohne Creator");
+  await shot("ankuendigen");
+  await page.tap("#anPop [data-act=anaud][data-v=sel]"); await page.waitForTimeout(120);
+  ok(await rp(`$("anPop").querySelector("[data-act=ansave]").disabled`), "Auswahl leer: Ankündigen müsste gesperrt sein");
+  await page.tap("#anPop [data-act=ansel]"); await page.waitForTimeout(150);
+  await page.tap("#anPop [data-act=angrp][data-v=g1]"); await page.tap("#anPop [data-act=anfr][data-v=u1]"); await page.waitForTimeout(120);
+  ok(await rp(`$("anPop").querySelectorAll(".an-chk.on").length===2 && $("anPop").querySelector("[data-v=u2] small").textContent==="über Gruppe"`), "Auswahl: Gruppe/Freund nicht markiert");
+  await page.fill("#anSelQ", "car"); await page.waitForTimeout(80);
+  ok(await rp(`$("anSelList").querySelectorAll(".an-fr").length===1 && document.activeElement.id==="anSelQ"`), "Freunde-Suche filtert nicht oder verliert den Fokus");
+  await shot("ankuendigen-auswahl");
+  await page.tap("#anPop .sh-go[data-act=anselback]"); await page.waitForTimeout(120);
+  await page.fill("#anMsg", "Hat jemand Tipps?");
+  await page.tap("#anPop [data-act=ansave]"); await page.waitForTimeout(250);
+  ok(await rp(`AN.mine.length===1 && AN.mine[0].rcp.join()==="u1,u2" && AN.mine[0].msg==="Hat jemand Tipps?" && AN.mine[0].until===S.trips.t_test.end && AN.mine[0].z==="New York"`), "Ankündigung falsch gespeichert");
+  ok(await rp(`!$("anPop").hidden && $("anPop").querySelector(".sh-t h2").textContent==="Tipps · New York" && $("anPop").textContent.indexOf("Noch keine Tipps") > -1`), "Danach öffnet nicht der Tipps-Eingang");
+  ok(await rp(`tmHTML().indexOf('data-act="antips"') > -1 && hlOwnRow().indexOf('data-act="antips"') > -1`), "Reise-Menü/Profil zeigen die Ankündigung nicht");
+  // eingehende Tipps
+  await rp(`var p = AN.mine[0].id; AN.tips = [{id:"tp1", from:"u1", fromN:"anna", pid:p, kind:"p", n:"Russ & Daughters", c:"essen", la:40.7224, lo:-73.9882, addr:"Houston St", rate:"Must Have", note:"Früh hingehen", at:Date.now()-60000, st:""},
+    {id:"tp2", from:"u2", fromN:"bert", pid:p, kind:"t", note:"MetroCard am Flughafen kaufen", at:Date.now()-120000, st:""}]; anRender(); true`); await page.waitForTimeout(120);
+  ok(await rp(`$("anPop").querySelectorAll(".an-tip").length===2 && $("anPop").querySelectorAll(".an-who").length===2 && $("anPop").querySelector(".an-q2").textContent==="Früh hingehen"`), "Tipps werden nicht je Person gezeigt");
+  ok(await rp(`hlOwnRow().indexOf('an-n">2<') > -1`), "Profil-Kreis zeigt die Zahl neuer Tipps nicht");
+  await shot("tipps-eingang");
+  await page.tap("#anPop [data-tip=tp1] [data-st=m]"); await page.waitForTimeout(120);
+  ok(await rp(`var t = S.trips.t_test, k = Object.keys(t.places).filter(function(k){ return t.places[k].n==="Russ & Daughters"; })[0]; !!k && t.places[k].rec.by==="u1" && t.places[k].list==="l_main" && t.places[k].note.indexOf("Früh hingehen") > -1 && AN.tips[0].st==="m"`), "Merken legt den Ort nicht in die Wunschliste der Reise");
+  ok(await rp(`$("anPop").querySelector("[data-tip=tp1] .an-pill.ok").textContent==="Gemerkt"`), "„Gemerkt“ fehlt");
+  await page.tap("#anPop [data-tip=tp2] [data-st=h]"); await page.waitForTimeout(120);
+  ok(await rp(`AN.tips[1].st==="h" && $("anPop").querySelectorAll(".an-tip").length===1 && $("anPop").querySelector("[data-act=anhid]").textContent.indexOf("1 ausgeblendet")===0`), "Ausblenden klappt nicht");
+  ok(await rp(`!!$("anPop").querySelector("[data-act=antipchat][data-v=u1]")`), "Chat-Knopf beim Freund fehlt");
+  // Ankündigung eines Freundes: Entdecken-Leiste, Profil-Kreis, Pop-up, Tipp schicken
+  await rp(`anClose(); function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.toISOString().slice(0, 10); }
+    AN.inbox = [{key:"u3_an9", by:"u3", byn:"carla", pid:"an9", z:"New York", o:[{n:"New York", la:NYC.la, lo:NYC.lo, r:30000}], from:dk(20), to:dk(25), msg:"Erstes Mal NYC!", until:dk(25), at:Date.now()},
+      {key:"u1_an0", by:"u1", byn:"anna", pid:"an0", z:"Rom", o:[], from:dk(-9), to:dk(-3), msg:"", until:dk(-3), at:Date.now()-9e8}];
+    S.trips.t_test.rateU = {u_me:{p4:2}}; dcSrc = "friends"; DCSIG = ""; openDcPage(); true`); await page.waitForTimeout(300);
+  ok(await rp(`document.querySelectorAll("#dcFeed .an-dcc").length===1 && $("dcFeed").querySelector(".an-dct b").textContent==="New York"`), "Entdecken: Leiste „Freunde planen“ falsch (abgelaufene dürfen nicht erscheinen)");
+  await shot("entdecken-freunde-planen");
+  ok(await rp(`anFriendCircles("u3").indexOf("anshow") > -1 && anFriendCircles("u1")===""`), "Profil-Kreis beim Freund falsch");
+  await page.tap("#dcFeed .an-dct"); await page.waitForTimeout(200);
+  ok(await rp(`!$("catPop").hidden && $("catPop").querySelector(".an-sh b").textContent==="Fährt nach New York" && $("catPop").querySelector(".an-msg").textContent.indexOf("Erstes Mal NYC!") > -1`), "Pop-up der Ankündigung falsch");
+  await shot("ankuendigung-freund");
+  await page.tap("#catPop [data-act=ansend]"); await page.waitForTimeout(250);
+  ok(await rp(`$("catPop").hidden && !$("anPop").hidden && $("anPop").querySelector(".sh-t h2").textContent==="Tipp für @carla"`), "Tipp schicken öffnet nicht");
+  ok(await rp(`var r = $("anPop").querySelectorAll(".an-pl"); r.length===2 && r[0].textContent.indexOf("Brooklyn Bridge") > -1 && r[0].querySelector(".an-rate").textContent==="Must Have" && $("anSendBtn").disabled`), "Eigene besuchte Orte fehlen oder falsch sortiert");
+  await page.tap("#anPop [data-act=anpick][data-v='o:t_test:p4']"); await page.waitForTimeout(120);
+  await page.fill("#anPop textarea[data-note]", "Bei Sonnenaufgang!");
+  ok(await rp(`!$("anSendBtn").disabled && $("anSendBtn").textContent==="Tipp schicken"`), "Senden-Knopf nicht bereit");
+  await shot("tipp-schicken");
+  await page.tap("#anPop [data-act=anpost]"); await page.waitForTimeout(200);
+  ok(await rp(`$("anPop").hidden && AN.sentDocs.length===1 && AN.sentDocs[0].n==="Brooklyn Bridge" && AN.sentDocs[0].note==="Bei Sonnenaufgang!" && AN.sentDocs[0].rate==="Must Have" && AN.sentDocs[0].pid==="an9" && AN.sent.u3_an9===1`), "Tipp nicht richtig gesendet");
+  // Text-Tipp
+  await rp(`anSendOpen("u3_an9"); true`); await page.waitForTimeout(150);
+  await page.tap("#anPop [data-act=antab][data-v=t]"); await page.waitForTimeout(100);
+  await page.fill("#anTxt", "Unbedingt Fähre nach Staten Island");
+  await page.tap("#anPop [data-act=anpost]"); await page.waitForTimeout(150);
+  ok(await rp(`AN.sentDocs.length===2 && AN.sentDocs[1].kind==="t" && AN.sentDocs[1].note.indexOf("Fähre") > -1`), "Text-Tipp nicht gesendet");
+  // Mitteilung führt zur Ankündigung
+  await rp(`closeDcPage && closeDcPage(); ntUid = "u_me"; ntAdd({id:"an:test", type:"plan", key:"u3_an9", text:"carla fährt nach New York", sub:""}, false); ntOpen("an:test"); true`); await page.waitForTimeout(200);
+  ok(await rp(`!$("catPop").hidden && !!$("catPop").querySelector(".an-show")`), "Mitteilung öffnet die Ankündigung nicht");
+  await rp(`closeCatPop(); true`);
+  // Beenden
+  await rp(`anTipsOpen(AN.mine[0].id); true`); await page.waitForTimeout(150);
+  await page.tap("#anPop [data-act=anend]"); await page.waitForTimeout(150);
+  await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(150);
+  ok(await rp(`AN.mine[0].end===true && !AN.mine[0].rcp.length && !anActive(AN.mine[0]) && $("anPop").textContent.indexOf("Ankündigung beendet") > -1`), "Beenden klappt nicht");
+  ok(await rp(`tmHTML().indexOf('data-act="antips"') > -1 && hlOwnRow().indexOf("antips")===-1`), "Nach dem Ende: Tipps bleiben erreichbar, Profil-Kreis weg");
+  // Ziel: Kachel „Ankündigen“, Datum optional (ohne Datum: bleibt bis zum Beenden)
+  await rp(`anClose(); S.trips.z1 = newTripObj({id:"z1", name:"Porto", start:"", end:"", orte:[{id:"oz", n:"Porto", la:41.15, lo:-8.61, r:30000}]}); S.trips.z1.ziel = 1; true`);
+  ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");
+  await rp(`anOpen("z1"); true`); await page.waitForTimeout(200);
+  ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("aus deinem Ziel") > -1`), "Ziel: Datumsfelder fehlen");
+  await page.tap("#anPop [data-act=andate]"); await page.waitForTimeout(100);
+  ok(await rp(`!$("anFrom") && $("anPop").textContent.indexOf("Bleibt, bis du sie beendest") > -1`), "Ziel ohne Datum: Hinweis falsch");
+  await page.tap("#anPop [data-act=ansave]"); await page.waitForTimeout(200);
+  ok(await rp(`var x = anFor("z1"); !!x && x.kind==="z" && !x.from && !x.until && x.rcp.length===3 && anActive(x) && zDetailHTML("z1").indexOf('data-act="antips"') > -1`), "Ziel-Ankündigung ohne Datum falsch");
+  await rp(`anClose(); delete S.trips.z1; AN = {mine:[], inbox:[], tips:[], sent:{}}; FG = []; true`);
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

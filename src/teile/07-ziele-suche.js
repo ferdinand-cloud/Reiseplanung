@@ -481,6 +481,10 @@ function zCatPop(){
   h += "</div><p class=\"note\" style=\"margin:8px 2px 0\">Mehrere möglich.</p><div class=\"row\" style=\"margin-top:8px\"><button type=\"button\" class=\"btn\" data-act=\"catclose\">Fertig</button></div></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
+// Ziel ankündigen bzw. Tipps-Eingang (09d-ankuendigen.js)
+function zAnTile(zid){ if(typeof anCanFor!=="function" || !anCanFor(zid)) return ""; var b = anBtnInfo(zid);
+  return b.on || b.old ? "<button type=\"button\" class=\"jp-tile\" data-act=\"antips\" data-v=\""+esc(b.id)+"\" aria-label=\"Tipps\">"+ic("bulb")+"<span>Tipps"+(b.n ? " · "+b.n : "")+"</span></button>" :
+    "<button type=\"button\" class=\"jp-tile\" data-act=\"anopen\" data-v=\""+esc(zid)+"\" aria-label=\"Ankündigen\">"+ic("send")+"<span>Ankündigen</span></button>"; }
 function zDetailHTML(zid){
   if(zCatZ!==zid){ zCat = {}; zCatZ = zid; zImpF = false; }
   var z = S.trips[zid], ps0 = zOpenPl(zid), hasImp = ps0.some(function(p){ return p.imp; }); if(!hasImp) zImpF = false;
@@ -492,7 +496,7 @@ function zDetailHTML(zid){
   if(zLk.zid!==zid) zLk = {q:"", res:[], msg:"", src:"", busy:false, zid:zid};
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   h += "<div class=\"jp-tiles zacts\"><button type=\"button\" class=\"jp-tile pri\" data-act=\"zplan\" data-z=\""+esc(zid)+"\" aria-label=\"Reise hierhin planen\">"+I(IC.cal)+"<span>Reise planen</span></button>"+
-    (acct.user && FR.friends.length ? "<button type=\"button\" class=\"jp-tile\" data-act=\"askopen\" data-z=\""+esc(zid)+"\" aria-label=\"Freunde nach Tipps fragen\">"+I("<path d=\"M4 4.5h12v8.5H9l-3.5 3v-3H4z\"/><path d=\"M8.6 7.6a1.5 1.5 0 1 1 1.9 1.5c-.4.1-.5.4-.5.8\"/><circle cx=\"10\" cy=\"11.3\" r=\".5\" fill=\"currentColor\"/>")+"<span>Tipps holen</span></button>" : "")+
+    (acct.user && FR.friends.length ? "<button type=\"button\" class=\"jp-tile\" data-act=\"askopen\" data-z=\""+esc(zid)+"\" aria-label=\"Freunde nach Tipps fragen\">"+I("<path d=\"M4 4.5h12v8.5H9l-3.5 3v-3H4z\"/><path d=\"M8.6 7.6a1.5 1.5 0 1 1 1.9 1.5c-.4.1-.5.4-.5.8\"/><circle cx=\"10\" cy=\"11.3\" r=\".5\" fill=\"currentColor\"/>")+"<span>Tipps holen</span></button>" : "")+zAnTile(zid)+
     (Object.keys(z.places).some(function(k){ return hasLoc(z.places[k]); }) ? "<button type=\"button\" class=\"jp-tile\" data-act=\"lkzshare\" data-z=\""+esc(zid)+"\" aria-label=\"Als Link teilen\">"+I(IC.share)+"<span>Link teilen</span></button>" : "")+"<label class=\"jp-tile\" for=\"ziFile\" data-act=\"zimp\" data-z=\""+esc(zid)+"\" aria-label=\"Liste importieren (Google Maps, KML, GPX, CSV)\">"+I(IC.imp)+"<span>Importieren</span></label></div>";
   h += zLinkHTML();
   var zck = Object.keys(zCat), zcl = !zck.length ? "Kategorie" : zck.length===1 ? CATNAME[zck[0]] : zck.length+" Kategorien";
