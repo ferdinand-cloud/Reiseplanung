@@ -118,14 +118,18 @@ function stClose(now){ var el = $("stV"); if(STV) cancelAnimationFrame(STV.raf);
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!STV){ el.hidden = true; el.innerHTML = ""; } }, 280); }
 function stBind(el){
   var y0 = null, x0 = 0, dy = 0;
+  // Wischen nach unten schließt (gemeinsame Funktion pullDown: Bild folgt dem Finger, wird kleiner, Hintergrund blendet aus)
+  pullDown(el, {mover:function(){ return el.querySelector(".stv-img"); }, fade:function(){ return [].slice.call(el.querySelectorAll(".stv-bars,.stv-top,.stv-sh,.stv-own,.stv-rp,.stv-tx,.stv-pl")); },
+    skip:function(e){ return !!STVW || !!(e.target.closest && e.target.closest("input,textarea,.stv-vw")); }, begin:function(){ if(STV) STV.pause = true; }, cancel:function(){ if(STV && !STVW) STV.pause = false; },
+    done:function(){ stClose(true); }});
   el.addEventListener("pointerdown", function(e){ if(e.target.closest("input,button,.stv-vw")) return; y0 = e.clientY; x0 = e.clientX; dy = 0; if(STV) STV.pause = true; });
   // kein „Foto sichern/teilen“ beim langen Drücken (iOS-Menü), kein Rechtsklick-Speichern
   el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
   el.addEventListener("dragstart", function(e){ e.preventDefault(); });
-  el.addEventListener("pointermove", function(e){ if(y0==null) return; dy = Math.max(0, e.clientY - y0); if(dy > 6) el.style.transform = "translateY("+dy+"px)"; });
-  var up = function(e){ if(y0==null) return; var moved = dy; y0 = null; el.style.transform = ""; if(STV && !STVW) STV.pause = false;
+  el.addEventListener("pointermove", function(e){ if(y0==null) return; dy = Math.max(dy, Math.hypot(e.clientX - x0, e.clientY - y0)); });
+  var up = function(e){ if(y0==null) return; var moved = dy; y0 = null; if(STV && !STVW) STV.pause = false; if(pulledRecently(el)) return;
     if(STVW){ if(moved > 8 || e.type==="pointercancel") return; stViewsClose(); return; } // offener Bereich: Tipp aufs Bild schließt nur ihn
-    if(moved > 90){ stClose(); return; } if(moved > 8 || !STV || e.type==="pointercancel") return;
+    if(moved > 8 || !STV || e.type==="pointercancel") return;
     var a = document.activeElement; if(a && a.id==="stRe"){ a.blur(); return; }
     var r = el.getBoundingClientRect(); stStep(e.clientX - r.left < r.width/3 ? -1 : 1); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);

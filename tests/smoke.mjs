@@ -7397,6 +7397,18 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   ok(await rp(`!$("hlSt").hidden && $("hlSt").querySelectorAll(".hls-bars i").length===2 && $("hlSt").querySelector(".hls-cap").textContent.indexOf("Brooklyn Bridge")===0`), "Story öffnet nicht richtig");
   await shot("highlight-story");
   // kein Seitenzoom in der Story (Ferdinand 07.12.: Zoomen → verzogen/Absturz)
+  // Wischen nach unten: kurz und langsam → federt zurück, Story bleibt; weit → schließt (gemeinsame Funktion pullDown)
+  const cdpH = await page.context().newCDPSession(page);
+  const drag = async (ys, wait) => { await cdpH.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:300}]});
+    for(const y of ys){ await cdpH.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:202, y}]}); await page.waitForTimeout(wait); }
+    await page.waitForTimeout(200); await cdpH.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
+  await drag([310, 320, 330, 340], 30);
+  await page.waitForTimeout(500);
+  ok(await rp(`!$("hlSt").hidden && !!HLST && !document.querySelector("#hlSt .hls-img").style.transform`), "Kurzes Ziehen schließt die Story oder federt nicht zurück");
+  await drag([320, 360, 420, 480, 540, 600], 16);
+  await page.waitForTimeout(500);
+  ok(await rp(`$("hlSt").hidden && !HLST`), "Wischen nach unten schließt das Highlight nicht");
+  await page.tap("#profView .hl-row [data-act=hlopen]"); await page.waitForTimeout(250);
   // fehlt ein Foto, steht ein Hinweis da statt schwarzem Bild (Ferdinand 07.12.)
   await rp(`hlStClose(true); hlStOpen({n:"Test", slides:[{ph:"gibtsnicht", n:"X"}]}); true`); await page.waitForTimeout(300);
   ok(await rp(`!!$("hlSt").querySelector(".hls-miss") && $("hlSt").textContent.indexOf("Foto konnte nicht geladen werden") > -1`), "Fehlendes Foto: kein Hinweis (schwarzer Bildschirm)");
