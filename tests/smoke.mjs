@@ -7046,6 +7046,8 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
     hint:(e.querySelector(".pfo-hint")||{}).textContent, asked:__asked, n:[].map.call(e.querySelectorAll(".pfo-n"), function(x){ return x.textContent; })})`));
   ok(Q2.asked.join()==="pub" && Q2.tabs===4 && Q2.pl[0]==="Anfragen" && /Werdet Freunde/.test(Q2.hint||"") && Q2.n[3]==="1Tipps", "Nicht-Freund falsch: "+JSON.stringify(Q2));
   await page.waitForTimeout(600); await shot("profil-fremd-oeffentlich");
+  // Überall, wo eine Person steht: Kommentar (Bild + Name), Entdecken-Autor, Chat-Info-Bild tragen den Profil-Link
+  ok(await rp(`var h = cmIgOne({id:"c1", by:"u1", text:"Hi", at:1}); (h.match(/data-act="pfoopen" data-uid="u1"/g)||[]).length===2 && dcInfoHTML({by:"u1", fname:"Anna", n:"X", c:"essen", photos:[], also:[], cm:[]}).indexOf('data-act="pfoopen" data-uid="u1"') > -1`), "Profil-Links in Kommentaren/Entdecken fehlen");
   // Suche: Person antippen öffnet ihr Profil; der Knopf in der Zeile bleibt eigener Knopf
   await rp(`pfoClose(true); chiClose(true); closeChPage(); openGsPage(); gsQ = "ann"; gsPeople = [{uid:"u1", name:"Anna"}]; renderGs(); true`);
   await page.waitForTimeout(200);

@@ -6063,10 +6063,11 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 /* Obere Leiste in der Übersicht unter dem Chat (Kopie, chTopCopy): fest oben, dimmt mit der Übersicht */
 .ch-under>.ch-utop{position:absolute;left:0;right:0;visibility:visible!important;pointer-events:none!important;z-index:3}
 /* Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts über der Chat-Info */
-.chi.pfo{z-index:66}
-.chi.pfo.chi-gh.under{z-index:65}
-.chi.pfo.chi-gh.over{z-index:67}
+.chi.pfo{z-index:69}
+.chi.pfo.chi-gh.under{z-index:68}
+.chi.pfo.chi-gh.over{z-index:69}
 [data-act=pfoopen]{cursor:pointer}
+.pfo-lk{display:inline-flex;flex:none;border-radius:50%}
 .pfo-hd{display:flex;align-items:center;gap:16px;padding:2px 18px 0}
 .pfo-hd .pfo-av{width:84px;height:84px;flex:none;box-shadow:0 0 0 2px var(--sheet),0 3px 10px rgba(0,0,0,.10)}
 .pfo-hd .pfo-av.init{font-size:32px}
@@ -7995,7 +7996,7 @@ function friendsHTML(){
   if(frTab==="req"){
     h += "<div class=\"ag-grp\">";
     if(!list.length) h += "<p class=\"note\">Keine offenen Anfragen. Wer mit dir befreundet sein möchte, erscheint hier.</p>";
-    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
+    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\""+pfoA(r.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
     if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
     return h+"</div>";
   }
@@ -8003,7 +8004,7 @@ function friendsHTML(){
   if(!list.length) h += "<p class=\"note\">"+(ing ? "Du hast noch keine Creator abonniert. Creator findest du über die Suche – ihre öffentlichen Beiträge erscheinen dann in Entdecken." : "Noch keine Freunde. Such Leute über ihren Benutzernamen oder schick deinen Einladungslink.")+"</p>";
   list.forEach(function(f){ var gs = ing ? [] : fgOf(f.uid), fn = norm(f.name||""), off = !ing && !aboOn(f.uid);
     var sub = ing ? "Creator · abonniert" : [gs.map(function(g){ return g.n; }).join(" · ") || "Freund", off ? "nicht abonniert" : ""].filter(Boolean).join(" · ");
-    h += "<div class=\"ag-row\" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((f.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
+    h += "<div class=\"ag-row\""+pfoA(f.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((f.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
       (ing ? aboBtn(f.uid) : "<button type=\"button\" class=\"fg-for"+(gs.length ? " on" : "")+"\" data-act=\"fgfor\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Gruppen für "+esc(atn(f.name))+"\">"+FGICO+"</button>"+
         "<button type=\"button\" class=\"fg-for fr-more\" data-act=\"frmenu\" data-uid=\""+esc(f.uid)+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu "+esc(atn(f.name))+"\" title=\"Abonniert · Freundschaft beenden\">"+ic("more")+"</button>")+"</div>"; });
   if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
@@ -8086,7 +8087,7 @@ function frReqHTML(){
   var h = "<div class=\"pop-card fr-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freundschaftsanfragen\"><div class=\"pop-head\"><h4>Freundschaftsanfragen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
   if(!FR.inc.length) return h+"<p class=\"note\">Keine offenen Anfragen.</p></div>";
   h += "<div class=\"ag-grp\">";
-  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
+  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\""+pfoA(r.uid)+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
   return h+"</div></div>";
 }
 function openFrPop(kind){ FRPOP = kind; if(kind==="req") frMarkRead(); frPopRender(true); refreshSettings(); }
@@ -9091,7 +9092,7 @@ function dcSideHTML(r){
 }
 function dcInfoHTML(r){
   var tg = dcTgt(), A = dcAvg(r), RR = RATES.filter(function(x){ return x[0]===r.rating; })[0], dd = tg && tg.C && r.la ? dist(tg.C, r) : null;
-  return "<div class=\"dc-who\"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(r.fname||"Freund"))+"</b><small>"+esc([r.pub ? "öffentlich" : "Freund", r.demo ? "" : r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
+  return "<div class=\"dc-who\""+pfoA(r.by)+"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(r.fname||"Freund"))+"</b><small>"+esc([r.pub ? "öffentlich" : "Freund", r.demo ? "" : r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
     (r.demo ? "<span class=\"dc-demo\">Beispiel – nur zum Ausprobieren</span>" : "")+"<div class=\"dc-name\"><span class=\"cic\" style=\"--cc:"+catCol(r.c)+"\">"+icon(r.c)+"</span><b>"+esc(r.n)+"</b></div>"+
     "<small class=\"dc-sub\">"+esc([CATNAME[r.c], r.addr, dd!=null && dd > 2000 && !tg.z ? fmtDist(dd)+" vom Reiseziel" : ""].filter(Boolean).join(" · "))+"</small>"+
     (A ? "<button type=\"button\" class=\"dc-avg\" data-act=\"dcrate\" data-k=\""+esc(r.key)+"\"><span>Ø</span><i style=\"--rc:"+A.R[2]+"\">"+A.R[1]+"</i>"+(A.n > 1 ? "<small>"+A.n+" Bewertungen</small>" : "")+"</button>" : RR ? "<i class=\"dc-rt\" style=\"--rc:"+RR[2]+"\">"+RR[1]+"</i>" : "")+
@@ -9191,7 +9192,7 @@ function dcRatings(key){
     "<div class=\"dc-rbars\">"+RATES.map(function(R){ var c = cnt[R[0]]||0, w = A ? Math.round(100*c/A.n) : 0; return "<div class=\"dc-rbar\"><span>"+R[1]+"</span><i><em style=\"width:"+w+"%;background:"+R[2]+"\"></em></i><small>"+(c||"")+"</small></div>"; }).join("")+"</div></div>";
   h += "<p class=\"dc-rstat\">"+icf("like", "ii")+" "+(s.likes||0)+" · "+icf("save", "ii")+" "+(s.adds||0)+"× in Wunschlisten übernommen</p><div class=\"dc-rlist\">";
   revs.forEach(function(x){ var R = RATES.filter(function(y){ return y[0]===x.rating; })[0];
-    h += "<div class=\"dc-rv\"><div class=\"dc-rvh\"><span class=\"dc-av\">"+esc(((x.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(x.fname||"Freund"))+"</b>"+(R ? "<i style=\"color:"+R[2]+"\">"+R[1]+"</i>" : "<i class=\"mu\">ohne Bewertung</i>")+(x.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
+    h += "<div class=\"dc-rv\"><div class=\"dc-rvh\""+pfoA(x.by)+"><span class=\"dc-av\">"+esc(((x.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(x.fname||"Freund"))+"</b>"+(R ? "<i style=\"color:"+R[2]+"\">"+R[1]+"</i>" : "<i class=\"mu\">ohne Bewertung</i>")+(x.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
       "<small>"+esc([x.pub ? "öffentlich" : "Freund", x.trip, x.at ? new Date(x.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+
       (x.note ? "<p>„"+esc(x.note)+"“</p>" : "")+recCmHTML(x, "dc-rcm")+"</div>"; });
   h += "</div></div>";
@@ -9991,7 +9992,7 @@ function dcFull(key, i){
   L.innerHTML = "<img class=\"pv-amb\" alt=\"\" aria-hidden=\"true\"><div class=\"pv-wrap full\" id=\"pvWrap\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto\"><div class=\"pv-track\" id=\"pvTrack\">"+
     r.photos.map(function(u){ return "<div class=\"pv-slide\"><img src=\""+u+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
     (n > 1 ? "<button type=\"button\" class=\"pv-arr l\" data-act=\"phstep\" data-v=\"-1\" aria-label=\"Vorheriges Foto\">‹</button><button type=\"button\" class=\"pv-arr r\" data-act=\"phstep\" data-v=\"1\" aria-label=\"Nächstes Foto\">›</button>" : "")+
-    "<div class=\"pv-head\"><span class=\"pv-ttl\">"+esc(r.n)+"<small class=\"dcv-by\">"+esc(atn(r.fname||"Freund"))+"</small></span><button type=\"button\" class=\"pv-fs\" data-act=\"dcvclose\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
+    "<div class=\"pv-head\"><span class=\"pv-ttl\">"+esc(r.n)+"<small class=\"dcv-by\""+pfoA(r.by)+">"+esc(atn(r.fname||"Freund"))+"</small></span><button type=\"button\" class=\"pv-fs\" data-act=\"dcvclose\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
     pvBarsHTML(i, n)+"<div id=\"dcvMeta\">"+dcvMeta()+"</div></div>";
   L.hidden = false; document.body.classList.add("pvfull");
   var tr = $("pvTrack"), tmr = 0;
@@ -11138,7 +11139,7 @@ function chPollWho(id){ var m = chMsgById(id); if(!m || !m.poll) return; var me 
   cp.innerHTML = "<div class=\"pop-card ask-card ch-pollwho\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Stimmen\"><div class=\"pop-head\"><h4>Stimmen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<p class=\"ch-pwq\">"+esc(m.poll.q)+"</p>"+m.poll.o.map(function(o, i){ var L = who[i].sort(function(a, b){ return (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
       return "<div class=\"ch-pws\"><div class=\"poll-lb\"><span>"+esc(o.t)+"</span><span>"+L.length+(L.length===1 ? " Stimme" : " Stimmen")+"</span></div>"+
-        (L.length ? "<div class=\"ls-list ch-pwl\">"+L.map(function(u){ return "<div class=\"ls-row\">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>" : "<p class=\"note ch-pwn\">Noch niemand</p>")+"</div>"; }).join("")+"</div>";
+        (L.length ? "<div class=\"ls-list ch-pwl\">"+L.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>" : "<p class=\"note ch-pwn\">Noch niemand</p>")+"</div>"; }).join("")+"</div>";
   cp.hidden = false; }
 function chVote(id, i){ var me = acct.user && acct.user.uid, m = chMsgById(id); if(!me || !m || !m.poll || m.poll.end || !chOpen || !fbDb) return;
   var a = ((m.pv || {})[me] || []).slice(), j = a.indexOf(i);
@@ -11187,14 +11188,14 @@ function chGrpInfo(){ var c = CH.byId[chOpen]; if(!c || !c.grp) return; var me =
     cp.innerHTML = "<div class=\"pop-card ask-card ch-grpc rc-info\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reisechat\"><div class=\"pop-head\"><h4>Reisechat</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
       "<div class=\"ch-grpn\"><input type=\"text\" id=\"grpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\""+esc(rcTripName(c))+"\" value=\""+esc(c.name||"")+"\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></div>"+
       "<div class=\"ask-h\"><span>"+rms.length+" Mitglieder</span></div>"+
-      "<div class=\"ls-list ch-grpl\">"+rms.map(function(u){ return "<div class=\"ls-row\">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>"+
+      "<div class=\"ls-list ch-grpl\">"+rms.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>"+
       "<p class=\"note rc-note\">Alle Mitreisenden von „"+esc(rcTripName(c))+"“ sind automatisch dabei. Wer die Reise verlässt, ist auch hier raus. Beobachter sind nicht im Reisechat.</p></div>";
     cp.hidden = false; return; }
   var ms = (c.members||[]).slice().sort(function(a, b){ return (b===c.admin) - (a===c.admin) || String(chName(a)).localeCompare(chName(b)); });
   cp.innerHTML = "<div class=\"pop-card ask-card ch-grpc\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>Gruppe</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"ch-grpn\"><input type=\"text\" id=\"grpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\"Name der Gruppe\" value=\""+esc(c.name||"")+"\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></div>"+
     "<div class=\"ask-h\"><span>"+ms.length+" Mitglieder</span>"+(adm && ms.length < CHGMAX ? "<button type=\"button\" class=\"tf-link\" data-act=\"chgrpadd\">"+ic("useradd", "ii")+" Hinzufügen</button>" : "")+"</div>"+
-    "<div class=\"ls-list ch-grpl\">"+ms.map(function(u){ return "<div class=\"ls-row\">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b>"+(u===c.admin ? "<small>Ersteller</small>" : "")+"</span>"+(adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
+    "<div class=\"ls-list ch-grpl\">"+ms.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b>"+(u===c.admin ? "<small>Ersteller</small>" : "")+"</span>"+(adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
     "<button type=\"button\" class=\"btn deltrip\" data-act=\"chgrpleave\">"+ic("close")+"Gruppe verlassen</button></div>";
   cp.hidden = false; }
 function chGrpRename(){ var i = $("grpRen"), c = CH.byId[chOpen]; if(!i || !c || !fbDb) return; var n = i.value.trim().slice(0, 60); if(n===(c.name||"")){ closeCatPop(); return; }
@@ -11940,7 +11941,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
-    "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : chAv(u, "chi-av"))+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
+    "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
     "<div class=\"chi-cs\">"+cir("search", "Suchen", "chisearch")+(grp ? cir("group", "Gruppe", "chgrpinfo") : cir("user", "Profil", "chiprof"))+cir("map", "Orte-Karte", "chiplaces")+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+"</div>"+
@@ -13334,6 +13335,8 @@ function ensureLive(){
    Nie: Privates, Wunschliste, Pläne/Routen, Abos, Freundesliste – diese Daten werden gar nicht geladen.
    Eine „Reise“ der Person = ihre veröffentlichten Orte mit demselben Reisenamen. Freunde-Zahl: jede Person schreibt ihre eigene
    Anzahl in profiles/{uid}.nFr (pfoMyCount), die Liste bleibt privat. ---------- */
+// Überall, wo eine Person steht: Antippen öffnet ihr Profil (Ferdinand 07.12.2026). Liefert die Attribute für das antippbare Element.
+function pfoA(u){ return u && u!=="_" && !chGone(u) ? " data-act=\"pfoopen\" data-uid=\""+esc(u)+"\"" : ""; }
 var PFO = null;   // {uid, tab, trip:null|Name, cat, items:[], busy, err, src:"recs"|"pub", prof:{}, subs}
 var PFOTABS = [["trips", "trip", "Reisen"], ["tips", "pin", "Tipps"], ["ph", "grid", "Fotos"], ["map", "globe", "Karte"], ["gem", "friends", "Gemeinsam"]];
 IC.grid = IC.grid || "<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/>";
@@ -20955,7 +20958,7 @@ function phMetaHTML(ph){
     var stk = L.slice().sort(function(x, y){ return (y.by===acct.user.uid) - (x.by===acct.user.uid); }).slice(0, 3);
     h += "<div class=\"pv-panel kbdock"+(PVFULL ? " full" : "")+"\" role=\"dialog\" aria-label=\"Kommentare\"><div class=\"pv-grip\" aria-hidden=\"true\"></div>"+
          "<div class=\"pv-ph\"><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button><b>Kommentare</b><span class=\"pv-sp\"></span></div>"+
-         (who ? "<p class=\"pv-who\"><span class=\"pv-stk\">"+stk.map(function(c){ return cmAv(c.by, "cmav s"); }).join("")+"</span>Gefällt "+esc(who)+"</p>" : "")+
+         (who ? "<p class=\"pv-who\"><span class=\"pv-stk\">"+stk.map(function(c){ return "<span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, "cmav s")+"</span>"; }).join("")+"</span><span"+(!mine && others.length===1 ? pfoA(others[0].by) : "")+">Gefällt "+esc(who)+"</span></p>" : "")+
          "<div id=\"pvCm\" class=\"cmlist ig\">"+(C.length ? cmIgHTML("ph:"+ph) : "<p class=\"note pv-none\"><b>Noch keine Kommentare</b>Schreib den ersten.</p>")+"</div>"+
          "<div class=\"pv-quick\" role=\"group\" aria-label=\"Emoji einfügen\">"+PVEMO.map(function(e){ return "<button type=\"button\" data-act=\"cmemoji\" data-v=\""+e+"\" aria-label=\"Emoji "+e+" einfügen\">"+e+"</button>"; }).join("")+"</div>"+
          "<form class=\"pv-in\" id=\"phcForm\"><div class=\"pv-re\" id=\"pvRe\""+(REPLY && REPLY.pid==="ph:"+ph ? "" : " hidden")+">"+(REPLY && REPLY.pid==="ph:"+ph ? pvReTxt() : "")+"</div><div class=\"pv-inr\">"+cmAv(acct.user.uid, "cmav")+
@@ -20977,8 +20980,8 @@ function cmIgOne(c, re){
   var me = acct.user && acct.user.uid, mine = c.by===me, nm = personName(c.by) || (CHPROF[c.by] && CHPROF[c.by].name) || "", who = nm || c.email || "Jemand";
   var L = cmLikes(c.id), on = L.some(function(x){ return x.by===me; });
   var HP = "<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>";
-  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\">"+cmAv(c.by, re ? "cmav s" : "cmav")+
-    "<div class=\"cm-b\"><p><b>"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
+  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
+    "<div class=\"cm-b\"><p><b"+pfoA(c.by)+">"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
     (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
     (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+
     (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+

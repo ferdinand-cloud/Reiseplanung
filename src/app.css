@@ -6040,10 +6040,11 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 /* Obere Leiste in der Übersicht unter dem Chat (Kopie, chTopCopy): fest oben, dimmt mit der Übersicht */
 .ch-under>.ch-utop{position:absolute;left:0;right:0;visibility:visible!important;pointer-events:none!important;z-index:3}
 /* Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts über der Chat-Info */
-.chi.pfo{z-index:66}
-.chi.pfo.chi-gh.under{z-index:65}
-.chi.pfo.chi-gh.over{z-index:67}
+.chi.pfo{z-index:69}
+.chi.pfo.chi-gh.under{z-index:68}
+.chi.pfo.chi-gh.over{z-index:69}
 [data-act=pfoopen]{cursor:pointer}
+.pfo-lk{display:inline-flex;flex:none;border-radius:50%}
 .pfo-hd{display:flex;align-items:center;gap:16px;padding:2px 18px 0}
 .pfo-hd .pfo-av{width:84px;height:84px;flex:none;box-shadow:0 0 0 2px var(--sheet),0 3px 10px rgba(0,0,0,.10)}
 .pfo-hd .pfo-av.init{font-size:32px}

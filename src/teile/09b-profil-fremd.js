@@ -6,6 +6,8 @@
    Nie: Privates, Wunschliste, Pläne/Routen, Abos, Freundesliste – diese Daten werden gar nicht geladen.
    Eine „Reise“ der Person = ihre veröffentlichten Orte mit demselben Reisenamen. Freunde-Zahl: jede Person schreibt ihre eigene
    Anzahl in profiles/{uid}.nFr (pfoMyCount), die Liste bleibt privat. ---------- */
+// Überall, wo eine Person steht: Antippen öffnet ihr Profil (Ferdinand 07.12.2026). Liefert die Attribute für das antippbare Element.
+function pfoA(u){ return u && u!=="_" && !chGone(u) ? " data-act=\"pfoopen\" data-uid=\""+esc(u)+"\"" : ""; }
 var PFO = null;   // {uid, tab, trip:null|Name, cat, items:[], busy, err, src:"recs"|"pub", prof:{}, subs}
 var PFOTABS = [["trips", "trip", "Reisen"], ["tips", "pin", "Tipps"], ["ph", "grid", "Fotos"], ["map", "globe", "Karte"], ["gem", "friends", "Gemeinsam"]];
 IC.grid = IC.grid || "<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/>";

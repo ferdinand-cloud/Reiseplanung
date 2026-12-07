@@ -735,7 +735,7 @@ function phMetaHTML(ph){
     var stk = L.slice().sort(function(x, y){ return (y.by===acct.user.uid) - (x.by===acct.user.uid); }).slice(0, 3);
     h += "<div class=\"pv-panel kbdock"+(PVFULL ? " full" : "")+"\" role=\"dialog\" aria-label=\"Kommentare\"><div class=\"pv-grip\" aria-hidden=\"true\"></div>"+
          "<div class=\"pv-ph\"><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button><b>Kommentare</b><span class=\"pv-sp\"></span></div>"+
-         (who ? "<p class=\"pv-who\"><span class=\"pv-stk\">"+stk.map(function(c){ return cmAv(c.by, "cmav s"); }).join("")+"</span>Gefällt "+esc(who)+"</p>" : "")+
+         (who ? "<p class=\"pv-who\"><span class=\"pv-stk\">"+stk.map(function(c){ return "<span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, "cmav s")+"</span>"; }).join("")+"</span><span"+(!mine && others.length===1 ? pfoA(others[0].by) : "")+">Gefällt "+esc(who)+"</span></p>" : "")+
          "<div id=\"pvCm\" class=\"cmlist ig\">"+(C.length ? cmIgHTML("ph:"+ph) : "<p class=\"note pv-none\"><b>Noch keine Kommentare</b>Schreib den ersten.</p>")+"</div>"+
          "<div class=\"pv-quick\" role=\"group\" aria-label=\"Emoji einfügen\">"+PVEMO.map(function(e){ return "<button type=\"button\" data-act=\"cmemoji\" data-v=\""+e+"\" aria-label=\"Emoji "+e+" einfügen\">"+e+"</button>"; }).join("")+"</div>"+
          "<form class=\"pv-in\" id=\"phcForm\"><div class=\"pv-re\" id=\"pvRe\""+(REPLY && REPLY.pid==="ph:"+ph ? "" : " hidden")+">"+(REPLY && REPLY.pid==="ph:"+ph ? pvReTxt() : "")+"</div><div class=\"pv-inr\">"+cmAv(acct.user.uid, "cmav")+
@@ -757,8 +757,8 @@ function cmIgOne(c, re){
   var me = acct.user && acct.user.uid, mine = c.by===me, nm = personName(c.by) || (CHPROF[c.by] && CHPROF[c.by].name) || "", who = nm || c.email || "Jemand";
   var L = cmLikes(c.id), on = L.some(function(x){ return x.by===me; });
   var HP = "<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>";
-  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\">"+cmAv(c.by, re ? "cmav s" : "cmav")+
-    "<div class=\"cm-b\"><p><b>"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
+  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
+    "<div class=\"cm-b\"><p><b"+pfoA(c.by)+">"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
     (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
     (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+
     (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
