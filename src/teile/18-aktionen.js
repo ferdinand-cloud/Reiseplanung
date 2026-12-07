@@ -489,6 +489,8 @@ document.addEventListener("click", function(e){
     case "gotoday": closeCatPop(); closeJpMore(); if(jp) closeJPop(); cur = t.getAttribute("data-day"); tab = "day"; renderAll(); fitDay(); break;
     case "trip": closeSettings(); zsSet(""); grpSel = ""; S.cur = t.getAttribute("data-trip"); save(); closeMenus(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); break;
     case "tmcur": closeMenus(); closeJpMore(); break;
+    case "tmpick": tmPick = !tmPick; tmQ = ""; if(tmPick) tmTab = tmTabOf(scopeCur("map")); tmRefresh(); break;
+    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
       var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;

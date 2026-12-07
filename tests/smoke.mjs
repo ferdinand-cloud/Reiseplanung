@@ -1381,7 +1381,7 @@ await test("App-Demo: Mini-Bildschirme entsprechen den echten Ansichten", async 
   ok(await page.locator("#demo .ms[data-sc=reels] .mzr-c").first().locator(".mzr-side > span").count()===await rp(`(dcSideHTML(dcDemo()[0]).match(/class="dc-sb/g)||[]).length`), "Entdecken-Knöpfe in der Demo passen nicht zum Feed");
   // Bezeichnungen aus der Demo, die es in der App (außerhalb der Demo) geben muss
   const src = await page.evaluate(() => { const s = [...document.scripts].map(x => x.textContent).join("\n"), a = s.indexOf("/* ---------- App-Demo"), b = s.indexOf("// Neues Konto (höchstens"); return s.slice(0, a)+s.slice(b); });
-  for(const w of ["Gruppen", "Anfragen zum Folgen", "Annehmen", "Als Hotel der Reise übernehmen", "Unterkünfte", "Offline verfügbar", "Bike Share", "Metro / U-Bahn", "Tram", "Seilbahnen", "Navigieren", "So geht’s", "Aktualisieren", "Inspiration – aus aller Welt", "Noch nicht fest? Ohne Termin anlegen", "Neue Reise anlegen", "Beobachtet", "Follower", "Gefolgt", "Zur Planung"])
+  for(const w of ["Gruppen", "Anfragen zum Folgen", "Annehmen", "Als Hotel der Reise übernehmen", "Unterkünfte", "Offline verfügbar", "Bike Share", "Metro / U-Bahn", "Tram", "Seilbahnen", "Navigieren", "So geht’s", "Aktualisieren", "Inspiration – aus aller Welt", "Noch nicht fest? Ohne Termin anlegen", "Beobachtet", "Follower", "Gefolgt", "Zur Planung"])
     ok(src.includes(w) || (await page.evaluate(() => document.body.innerHTML)).includes(w), "Begriff aus der Demo gibt es in der App nicht: "+w);
   await rp(`closeDemo()`);
 });
@@ -1428,22 +1428,24 @@ await test("Beobachtete Reisen: eigener Knopf, kein Ansicht/Bearbeiten-Umschalte
   ok(await page.locator("#body ol.plan").count()===0 && await page.locator("#body .rhead").count()===0, "Beobachter sieht Stopps statt nur Tagebuch");
   await click("#k2trip"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu .tm-mode").count()===0, "Umschalter Ansicht/Bearbeiten für Beobachter sichtbar");
-  const top = await page.locator("#tripMenu .tm-cur").innerText();
-  ok(await page.locator("#tripMenu .tm-cur.tm-obs svg").count()===1 && top.includes("Beobachtet · von @ferdinand"), "Gewählte beobachtete Reise nicht erkennbar: "+top);
+  const top = await page.locator("#tripMenu .tm-cur").textContent();
+  ok(await page.locator("#tripMenu .tm-cur.tm-obs .tm-oi svg").count()===1 && top.includes("Beobachtet · von @ferdinand"), "Gewählte beobachtete Reise nicht erkennbar: "+top);
   ok(await page.locator("#k2trip .tb-obs svg").isVisible(), "Reise-Knopf zeigt kein Auge für beobachtete Reise");
   await shot("beobachtet-menue");
-  ok(await page.locator("#tripMenu [data-act=scopepop][data-k=obs]").count()===1, "Knopf „Beobachtete Reisen“ fehlt");
-  ok(await page.locator("#tripMenu [data-act=scopepop][data-k=past]").count()===0, "Beobachtete Reise zählt bei „Vergangene Reisen“");
-  // zur eigenen Reise wechseln: beobachtete steht nicht zwischen den eigenen, nur hinter dem Knopf
+  await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(150);
+  ok(await page.locator("#tripMenu [data-act=tmtab][data-k=obs][aria-selected=true]").count()===1 && (await page.locator("#tripMenu [data-act=tmtab][data-k=obs]").innerText()).includes("1"), "Reiter „Beobachtet“ fehlt oder ist nicht gewählt");
+  ok((await page.locator("#tripMenu [data-act=tmtab][data-k=past]").innerText()).includes("0"), "Beobachtete Reise zählt bei „Vergangen“");
+  // zur eigenen Reise wechseln: beobachtete steht nicht zwischen den eigenen, nur im eigenen Reiter
+  await click("#tripMenu [data-act=tmtab][data-k=now]"); await page.waitForTimeout(150);
   await click("#tripMenu [data-act=trip][data-trip=t_own]"); await page.waitForTimeout(200);
   ok(await rp(`S.cur==="t_own" && !isViewer() && ownTrip()`), "Wechsel zur eigenen Reise klappt nicht");
   await click("#k2trip"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu .tm-mode").count()===1 && await page.locator("#tripMenu .tm-obs").count()===0, "Eigene Reise sieht aus wie beobachtete");
+  await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu [data-act=trip][data-trip=t_test]").count()===0, "Beobachtete Reise steht zwischen den eigenen");
-  await click("#tripMenu [data-act=scopepop][data-k=obs]"); await page.waitForTimeout(150);
-  ok((await page.locator("#catPop .scpop h4").innerText()).includes("Beobachtete Reisen"), "Pop-up „Beobachtete Reisen“ fehlt");
-  ok((await page.locator("#catPop [data-act=scopeset][data-v=t_test]").innerText()).includes("von @ferdinand"), "Besitzer fehlt im Pop-up");
-  await click("#catPop [data-act=scopeset][data-v=t_test]"); await page.waitForTimeout(200);
+  await click("#tripMenu [data-act=tmtab][data-k=obs]"); await page.waitForTimeout(150);
+  ok((await page.locator("#tripMenu .tm-list [data-trip=t_test]").innerText()).includes("von @ferdinand"), "Besitzer fehlt im Reiter „Beobachtet“");
+  await click("#tripMenu .tm-list [data-trip=t_test]"); await page.waitForTimeout(200);
   ok(await rp(`S.cur==="t_test" && isViewer()`), "Auswahl der beobachteten Reise klappt nicht");
   // Rollen kommen später vom Server: Menü und Leseschutz müssen sich anpassen
   await rp(`META.t_own = {owner:"u_x", members:["u_x"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; S.cur = "t_own"; renderAll(); delete META.t_own; metaSig = ""; true`);
@@ -1529,9 +1531,8 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await click("#sheetOpen"); await page.waitForTimeout(400);
   ok(await rp(`sheetState==="mid"`), "Knopf unten öffnet das Blatt nicht halbhoch: "+await rp(`sheetState`));
   await click("#k2trip");
-  ok(await rp(`var m = $("tripMenu"), a = m.children[0], b = m.children[1]; a.classList.contains("tm-cur") && a.getAttribute("aria-current")==="true" && a.textContent.indexOf("Testreise") > -1 && a.textContent.indexOf("✓") > -1 && b.classList.contains("tm-mode")`), "Gewählte Reise (mit Haken) nicht oben, Umschalter nicht direkt darunter");
+  ok(await rp(`var m = $("tripMenu"), a = m.children[0], f = a.children[0], b = a.children[1]; a.classList.contains("tm-top") && f.classList.contains("tm-cur") && f.textContent.indexOf("Testreise") > -1 && b.classList.contains("tm-mode")`), "Gewählte Reise nicht oben im Feld, Umschalter nicht rechts daneben");
   ok(await rp(`$("tripMenu").querySelector("[data-act=tripmode][data-v=view]").getAttribute("aria-pressed")==="true"`) && await page.locator("#tripMenu [data-act=tripedit]").count()===0, "Umschalter zeigt nicht „Ansicht“");
-  ok(await page.locator("#tripMenu .sc-b.on").count()===0, "„Vergangene Reisen“ ist noch hervorgehoben");
   await shot("abgeschlossen-ansicht");
   // Bearbeiten: volle Ansicht wie bei aktiven Reisen
   await click("#tripMenu [data-act=tripmode][data-v=edit]");
@@ -5161,7 +5162,8 @@ await test("Reise-Status und Option: abgeschlossen/aktuell/in Planung, Option oh
   ok(await rp(`$("tripBtn").textContent.includes("Option")`), "Kopfzeile zeigt nicht „Option“: "+await rp(`$("tripBtn").textContent+" / "+getComputedStyle($("tripBtn")).display`));
   ok(await rp(`lsTripSub(T())==="Option" && lsTripIds()[1]===S.cur`), "Liste: Reise-Auswahl zeigt Status nicht");
   await click("#k2trip"); await page.waitForTimeout(150);
-  ok((await page.locator("#tripMenu").innerText()).includes("Option") && (await page.locator("#tripMenu .tst").count()) >= 2, "Reise-Menü zeigt den Status nicht");
+  await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(150);
+  ok((await page.locator("#tripMenu").innerText()).includes("Option") && (await page.locator("#tripMenu .tm-list .tst").count()) >= 2, "Reise-Menü zeigt den Status nicht");
   await shot("reise-status-menue");
   await rp(`closeMenus(); true`);
   // Bearbeiten: Option aus → Zeitraum wieder da, ohne Datum Fehler; mit Datum wird es eine geplante Reise
@@ -7591,15 +7593,15 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
   await click("#k2trip");
   const tm = await page.locator("#tripMenu").innerText();
   ok(tm.includes("Testreise") && !tm.includes("Rom 2020"), "Reise-Menü: abgeschlossene Reise steht direkt in der Liste: "+tm);
-  ok(await page.locator("#tripMenu [data-act=scopepop][data-k=z]").count()===1 && await page.locator("#tripMenu [data-act=scopepop][data-k=past]").count()===1, "Knöpfe „Ziele“/„Vergangene Reisen“ fehlen im Reise-Menü");
+  await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(150);
+  ok(!(await page.locator("#tripMenu .tm-list").innerText()).includes("Rom 2020") && (await page.locator("#tripMenu [data-act=tmtab][data-k=past]").innerText()).includes("1"), "Reiter „Aktuell“ zeigt abgeschlossene Reise oder „Vergangen“ zählt sie nicht");
   await shot("ziele-reisemenue");
-  await click("#tripMenu [data-act=scopepop][data-k=z]");
-  ok(await visible("#catPop .scpop") && await rp(`$("tripMenu").hidden`), "Ziele-Pop-up öffnet nicht");
-  ok(await page.locator("#catPop [data-act=scopeset]").count()===2, "nicht alle Ziele im Pop-up");
-  await page.locator("#catPop .sc-q").fill("rom"); await page.waitForTimeout(100);
+  await click("#tripMenu [data-act=tmtab][data-k=z]"); await page.waitForTimeout(150);
+  ok(await page.locator("#tripMenu .tm-list [data-act=scopeset]").count()===2, "nicht alle Ziele im Reiter „Ziele“");
+  await page.locator("#tripMenu .tm-q").fill("rom"); await page.waitForTimeout(100);
   await shot("ziele-popup");
-  ok(await page.evaluate(() => [].slice.call(document.querySelectorAll("#catPop [data-act=scopeset]")).filter(b => !b.hidden).length)===1, "Ziel-Suche filtert nicht");
-  await page.locator("#catPop [data-act=scopeset]:not([hidden])").click(); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => [].slice.call(document.querySelectorAll("#tripMenu .tm-list [data-act=scopeset]")).filter(b => !b.hidden).length)===1, "Ziel-Suche filtert nicht");
+  await page.locator("#tripMenu .tm-list [data-act=scopeset]:not([hidden])").click(); await page.waitForTimeout(400);
   ok(await rp(`zsOn()===zielIds().filter(function(id){ return S.trips[id].name==="Rom"; })[0] && S.cur==="t_test"`), "Ziel nicht gewählt oder aktive Reise verändert");
   ok((await page.locator("#k2trip").innerText()).includes("Rom"), "Kopfzeile zeigt das Ziel nicht");
   const sb = await page.locator("#body").textContent();
@@ -8491,15 +8493,17 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await shot("k2e-bereich");
   await click("#k2h .k2day"); ok(await visible("#catPop [data-act=daypick]"), "Tag-Feld öffnet „Tag wählen“ nicht");
   await rp(`closeCatPop(); true`); await page.waitForTimeout(150);
-  // Ferdinand 07.12.: Pop-up darf beim Aufgehen nicht erst unten rechts erscheinen und dann in die Mitte springen → jedes Bild der Animation mittig
+  // Ferdinand 07.12.: Menü springt beim Aufgehen nicht; geht an „Reise ⌄“ auf (Entwurf B1)
   const tmf = await page.evaluate(() => new Promise(res => { document.getElementById("k2trip").click(); const m = document.getElementById("tripMenu"), out = []; let n = 0;
-    (function f(){ const r = m.getBoundingClientRect(); if(!m.hidden && r.width) out.push(Math.round((r.left + r.right)/2 - innerWidth/2)+"/"+Math.round((r.top + r.bottom)/2 - innerHeight/2)); if(++n < 30) requestAnimationFrame(f); else res(out); })(); }));
-  ok(tmf.length > 5 && tmf.every(v => v.split("/").every(x => Math.abs(+x) < 30)), "Reiseauswahl springt beim Aufgehen: "+tmf.join(" "));
+    (function f(){ const r = m.getBoundingClientRect(); if(!m.hidden && r.width) out.push(Math.round(r.left)+"/"+Math.round(r.top)); if(++n < 30) requestAnimationFrame(f); else res(out); })(); }));
+  const tmL = tmf.slice(-1)[0] || "0/0";
+  ok(tmf.length > 5 && tmf.every(v => v.split("/").every((x, i) => Math.abs(+x - +tmL.split("/")[i]) < 12)), "Reiseauswahl springt beim Aufgehen: "+tmf.join(" "));
   ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
-  // Reiseauswahl als Pop-up in der Mitte, ganz im Bild (auch mit vielen Reisen: innen scrollbar)
-  await rp(`(function(){ for(var i = 0; i < 12; i++){ var t = newTripObj({id:"t_x"+i, name:"Reise Nummer "+i, start:"2027-0"+(1+i%9)+"-01", end:"2027-0"+(1+i%9)+"-05", hotels:[], orte:[]}); S.trips[t.id] = t; } renderAll(); placeFloating(); return true; })()`); await page.waitForTimeout(250);
+  // Reiseauswahl ganz im Bild (auch mit vielen Reisen: innen scrollbar), Karte abgedunkelt
+  await rp(`(function(){ for(var i = 0; i < 12; i++){ var t = newTripObj({id:"t_x"+i, name:"Reise Nummer "+i, start:"2027-0"+(1+i%9)+"-01", end:"2027-0"+(1+i%9)+"-05", hotels:[], orte:[]}); S.trips[t.id] = t; } renderAll(); return true; })()`); await page.waitForTimeout(100);
+  await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(250);
   const tm = await page.evaluate(() => { const m = document.getElementById("tripMenu"), r = m.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top, b:r.bottom, W:innerWidth, H:innerHeight, sc:m.scrollHeight > m.clientHeight + 1, ov:getComputedStyle(m).overflowY, dim:getComputedStyle(document.body, "::after").content}; });
-  ok(tm.l >= 8 && tm.r <= tm.W - 8 && tm.t >= 8 && tm.b <= tm.H - 8 && Math.abs((tm.l + tm.r)/2 - tm.W/2) < 2 && (!tm.sc || tm.ov==="auto") && tm.dim!=="none", "Reiseauswahl nicht als Pop-up ganz im Bild: "+JSON.stringify(tm));
+  ok(tm.l >= 8 && tm.r <= tm.W - 8 && tm.t >= 8 && tm.b <= tm.H - 8 && (!tm.sc || tm.ov==="auto") && tm.dim!=="none", "Reiseauswahl nicht ganz im Bild: "+JSON.stringify(tm));
   await shot("k2e-reiseauswahl");
   // Ferdinand 07.12.: nach dem Schließen (Tipp daneben) darf die Abdunklung nicht stehen bleiben
   await page.mouse.click(195, 300); await page.waitForTimeout(250);
@@ -8734,6 +8738,56 @@ await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges
   // dunkel: Akzent hell-blau
   await rp(`document.documentElement.setAttribute("data-theme","dark"); true`);
   ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase()))==="#8BA9DD", "Dunkel: Akzent nicht #8BA9DD");
+});
+
+await test("Reise-Menü Entwurf B1: Feld + Umschalter Auge/Stift, Planer · Einstellungen, Stöbern unten, kein „Neue Reise anlegen“; Feld öffnet Suche + Reiter Aktuell/Ziele/Vergangen/Beobachtet; geht unter „Reise ⌄“ auf", async () => {
+  await seed();
+  await rp(`(function(){ S.trips.t_cal = newTripObj({id:"t_cal", name:"Californian Roadtrip", start:"2027-01-12", end:"2027-01-26"});
+    var r = newTripObj({id:"t_rom", name:"Rom 2020", start:"2020-05-01", end:"2020-05-05"}); S.trips.t_rom = r;
+    zielNew("Lissabon", {id:"o2", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); zielNew("Tokio", {id:"o3", n:"Tokio", la:35.68, lo:139.7, r:20000}); save(); renderAll(); return true; })()`);
+  await rp(`setSheet("mid"); true`); await page.waitForTimeout(400);
+  await click("#k2trip"); await page.waitForTimeout(300);
+  ok(await visible("#tripMenu .tm-top .tm-fld") && await visible("#tripMenu .tm-top .tm-mode"), "Feld und Umschalter nicht nebeneinander oben");
+  ok((await page.locator("#tripMenu .tm-fld").innerText()).includes("Testreise"), "Feld zeigt die gewählte Reise nicht");
+  const acts = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-isl [data-act]")].map(b => b.getAttribute("data-act")).join(","));
+  ok(acts==="plopen,plsetopen,brw", "Reihenfolge nicht Planer, Einstellungen, Stöbern: "+acts);
+  ok(await page.locator("#tripMenu [data-act=tripnew]").count()===0 && !(await page.locator("#tripMenu").innerText()).includes("Neue Reise"), "„Neue Reise anlegen“ steht noch im Reise-Menü");
+  ok(await page.locator("#tripMenu [data-act=scopepop]").count()===0, "Ziele/Vergangene/Beobachtete stehen noch als eigene Menüpunkte da");
+  // geht direkt unter „Reise ⌄“ auf, ganz im Bild, ohne Sprung
+  const pos = await page.evaluate(() => { const k = document.getElementById("k2trip").getBoundingClientRect(), m = document.getElementById("tripMenu").getBoundingClientRect(); return {k:k.bottom, kt:k.top, t:m.top, b:m.bottom, l:m.left, r:m.right, W:innerWidth, H:innerHeight}; });
+  ok((pos.t >= pos.k && pos.t - pos.k < 20 || pos.b <= pos.kt && pos.kt - pos.b < 20) && pos.l >= 8 && pos.r <= pos.W - 8 && pos.b <= pos.H, "Menü nicht an „Reise ⌄“ oder nicht im Bild: "+JSON.stringify(pos));
+  await shot("reisemenue-b1-menue");
+  // Feld antippen: Suche + 4 Reiter, Aktuell zeigt laufende/geplante
+  await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(250);
+  ok(!(await rp(`$("tripMenu").hidden`)) && await visible("#tripMenu .tm-q") && await page.locator("#tripMenu [data-act=tmtab]").count()===4, "Feld öffnet keine Suche mit 4 Reitern");
+  ok(await page.locator("#tripMenu .tm-isl").count()===0, "Planer/Einstellungen/Stöbern nicht eingeklappt, während die Auswahl offen ist");
+  const tabs = await page.evaluate(() => [...document.querySelectorAll("#tripMenu [data-act=tmtab]")].map(b => b.textContent+(b.getAttribute("aria-selected")==="true" ? "*" : "")).join("|"));
+  ok(tabs.startsWith("Aktuell") && tabs.includes("*") && tabs.split("|")[0].endsWith("*") && tabs.includes("Ziele2") && tabs.includes("Vergangen1") && tabs.includes("Beobachtet0"), "Reiter falsch: "+tabs);
+  ok(await page.locator("#tripMenu .tm-list [data-trip=t_cal]").count()===1 && await page.locator("#tripMenu .tm-list [data-trip=t_rom]").count()===0, "Aktuell zeigt nicht nur laufende/geplante Reisen");
+  ok(await page.locator("#tripMenu .tm-list [aria-current=true] .ck").count()===1, "Gewählte Reise ohne Haken");
+  const fit = await page.evaluate(() => { const m = document.getElementById("tripMenu"), r = m.getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0 && (m.scrollHeight <= m.clientHeight + 1 || getComputedStyle(m).overflowY==="auto"); });
+  ok(fit, "Offene Auswahl nicht ganz im Bild");
+  await shot("reisemenue-b1-auswahl");
+  // Reiter Ziele + Suche filtert
+  await click("#tripMenu [data-act=tmtab][data-k=z]"); await page.waitForTimeout(150);
+  ok(await page.locator("#tripMenu .tm-list [data-act=scopeset]").count()===2 && (await page.locator("#tripMenu .tm-q").getAttribute("placeholder")).includes("Zielen"), "Reiter Ziele zeigt die Ziele nicht");
+  await page.locator("#tripMenu .tm-q").fill("tok"); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-list [data-act=scopeset]")].filter(b => !b.hidden).length)===1, "Suche filtert nicht");
+  await rp(`renderTop(); true`); ok(await page.locator("#tripMenu .tm-q").inputValue()==="tok", "Neuaufbau während der Eingabe löscht die Suche");
+  await shot("reisemenue-b1-ziele");
+  await page.locator("#tripMenu .tm-list [data-act=scopeset]:not([hidden])").click(); await page.waitForTimeout(300);
+  ok(await rp(`Z(zsOn()) && Z(zsOn()).name==="Tokio" && $("tripMenu").hidden`), "Ziel wählen klappt nicht");
+  // wieder öffnen: eingeklappt, Reiter des gewählten Ziels
+  await click("#k2trip"); await page.waitForTimeout(200);
+  ok(await page.locator("#tripMenu .tm-q").count()===0, "Menü öffnet nicht wieder eingeklappt");
+  await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(150);
+  ok(await page.locator("#tripMenu [data-act=tmtab][data-k=z][aria-selected=true]").count()===1, "Reiter des gewählten Ziels nicht vorausgewählt");
+  await click("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(150);
+  await click("#tripMenu .tm-list [data-trip=t_rom]"); await page.waitForTimeout(300);
+  ok(await rp(`S.cur==="t_rom" && !zsOn() && $("tripMenu").hidden`), "Vergangene Reise wählen klappt nicht");
+  // Tastatur: Suchfeld liegt in einem schwebenden Menü (KBFLOAT)
+  ok(await rp(`KBFLOAT.indexOf(".tripmenu") > -1`), "Reise-Menü nicht in der Tastaturlogik");
+  if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(200); await shot("reisemenue-b1-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
 });
 
 srv.close();

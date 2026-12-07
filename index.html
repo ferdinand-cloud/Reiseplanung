@@ -5557,10 +5557,10 @@ button.rs-li{cursor:pointer}button.rs-li:active{background:rgba(118,118,128,.12)
 body.k2e .ctrl .cg-k2s{display:grid !important}
 /* Aufbau 2E: Reiseauswahl (Reise ⌄) als Pop-up in der Mitte im Glas der Suche, Karte dahinter leicht abgedunkelt */
 body.k2e.k2tm::after{content:"";position:fixed;inset:0;z-index:21;background:rgba(8,12,18,.28);pointer-events:none}
-body.k2e #tripMenu{left:50% !important;top:50% !important;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 32px));min-width:0;max-width:none;max-height:min(80vh,calc(100dvh - 120px));overflow-y:auto;overscroll-behavior:contain;padding:8px;gap:2px;border-radius:22px;border:.5px solid var(--glass-bd,var(--line));background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.14))}
+body.k2e #tripMenu{transform:none;width:min(400px,calc(100vw - 24px));min-width:0;max-width:none;max-height:min(80vh,calc(100dvh - 120px));overflow-y:auto;overscroll-behavior:contain;padding:8px;gap:2px;border-radius:22px;border:.5px solid var(--glass-bd,var(--line));background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.14))}
 /* Aufgehen ohne Sprung (Ferdinand 07.12.): die allgemeine Animation fxIn setzt transform auf none und hob damit die Mitte (translate -50 %) auf → erst unten rechts, dann Sprung. Eigene Animation behält die Mitte. */
 body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:k2pop .22s cubic-bezier(.2,.8,.2,1) backwards !important}
-@keyframes k2pop{from{opacity:0;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%)}}
+@keyframes k2pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:none !important} }
 body.k2e #tripMenu > button{padding:11px 12px;border-radius:14px;font:500 15.5px/1.25 var(--f-body);align-items:center}
 body.k2e #tripMenu > button span{min-width:0}
@@ -5629,6 +5629,57 @@ body.k2e #tripMenu .tm-ic svg{color:var(--muted)}
 .lm-body > button > span:nth-child(2){flex:1}
 .lm-body > button.lm-info{cursor:default}
 #jpMenu .lm-body .ck{margin-left:10px;color:var(--accent);font-weight:600}
+
+/* ===== Reise-Menü Entwurf B1 (Ferdinand 07.12.2026): Feld + Umschalter Auge/Stift, Planer · Einstellungen, Stöbern unten; Feld öffnet Suche + Reiter ===== */
+#tripMenu{display:flex;flex-direction:column;gap:0;padding:10px}
+#tripMenu .tm-top{display:flex;gap:8px;align-items:center}
+#tripMenu button.tm-fld,#tripMenu button.tm-fld[aria-current="true"]{flex:1;min-width:0;height:48px;margin:0;padding:0 12px 0 16px;border:0;border-radius:24px;background:var(--fill);display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;color:var(--ink)}
+#tripMenu .tm-fld .tm-cn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#tripMenu .tm-fld .tm-cn b{font:600 16px/1.2 var(--f-body);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-fld .tm-cn small{font:400 12.5px/1.2 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#tripMenu .tm-fld .tm-cn small .tst{font-style:normal}
+#tripMenu .tm-fld .tm-oi{display:grid;place-items:center;color:var(--muted);flex:none}
+#tripMenu .tm-fld .tm-oi svg{width:18px;height:18px}
+#tripMenu .tm-chev{display:grid;place-items:center;color:var(--muted);flex:none}
+#tripMenu .tm-chev svg{width:16px;height:16px;transition:transform .2s}
+#tripMenu .tm-chev.up svg{transform:rotate(180deg)}
+#tripMenu .tm-top .tm-mode{display:flex;flex:none;gap:2px;margin:0;padding:3px;height:48px;border-radius:24px;background:var(--fill)}
+#tripMenu .tm-top .tm-mode button{width:44px;height:auto;padding:0;border-radius:21px;color:var(--muted);position:relative}
+#tripMenu .tm-top .tm-mode button .ii{width:19px;height:19px}
+#tripMenu .tm-top .tm-mode button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#tripMenu .tm-top .tm-mode button[aria-pressed="true"]{background:var(--accent);color:var(--onac,#fff);box-shadow:none}
+#tripMenu .tm-hint{display:flex;align-items:center;gap:6px;margin:9px 8px 0;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+#tripMenu .tm-hint .ii{width:15px;height:15px;flex:none}
+#tripMenu .tm-isl,#tripMenu .tm-list{background:var(--pg-isl,var(--card));border-radius:16px;overflow:hidden;margin-top:10px;flex:none}
+#tripMenu .tm-isl+.tm-isl{margin-top:8px}
+#tripMenu .tm-isl button.tm-ic,#tripMenu .tm-list button.tm-row{width:100%;min-height:52px;margin:0;padding:8px 14px 8px 10px;border:0;border-radius:0;background:none;display:flex;align-items:center;justify-content:flex-start;gap:12px;font:500 15.5px/1.25 var(--f-body);color:var(--ink);text-align:left;position:relative}
+#tripMenu .tm-list button.tm-row{min-height:56px}
+#tripMenu .tm-isl button.tm-ic+button.tm-ic::before,#tripMenu .tm-list button.tm-row~button.tm-row::before{content:"";position:absolute;left:56px;right:0;top:0;height:.5px;background:var(--line)}
+#tripMenu .tm-list button.tm-row[hidden]+button.tm-row::before{content:none}
+#tripMenu .tm-isl .tm-ic > svg{width:34px;height:34px;flex:0 0 34px;padding:8px;box-sizing:border-box;border-radius:50%;background:var(--fill);color:var(--ink)}
+#tripMenu .tm-isl .tm-ic > span{flex:1;min-width:0}
+#tripMenu .tm-isl .tm-ic small{font:400 13px/1.2 var(--f-body);color:var(--muted)}
+#tripMenu .tm-isl .tm-go{font-style:normal;color:var(--muted);font-size:18px;opacity:.7}
+#tripMenu .tm-isl .tm-ic[aria-current="true"]{background:var(--fill)}
+#tripMenu .tm-q{display:block;width:100%;height:40px;margin:10px 0 0;padding:0 14px 0 38px;border:0;border-radius:20px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237E8088' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat 13px 50%/17px 17px;font:400 16px/1 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none;flex:none}
+#tripMenu .tm-q::placeholder{color:var(--muted)}
+#tripMenu .tm-q::-webkit-search-cancel-button{-webkit-appearance:none}
+#tripMenu .tm-tabs{display:flex;height:36px;margin-top:10px;padding:3px;border-radius:18px;background:var(--fill);flex:none}
+#tripMenu .tm-tabs button{flex:1 1 0;min-width:0;margin:0;padding:0 2px;border:0;border-radius:15px;background:none;display:flex;align-items:center;justify-content:center;gap:3px;font:500 12.5px/1 var(--f-body);letter-spacing:-.1px;color:var(--ink);white-space:nowrap}
+#tripMenu .tm-tabs button small{font:400 11.5px/1 var(--f-body);color:var(--muted)}
+#tripMenu .tm-tabs button[aria-selected="true"]{background:var(--pg-top,var(--sheet));font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10)}
+#tripMenu .tm-list button.tm-row[aria-current="true"]{background:var(--fill)}
+#tripMenu .tm-list .tm-rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#tripMenu .tm-list .tm-rn b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-list .tm-rn small{font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#tripMenu .tm-list .tm-rn small .tst{font-style:normal}
+#tripMenu .tm-list .ck{font-style:normal;color:var(--accent);font-weight:600}
+#tripMenu .tm-list .sc-dot,#tripMenu .tm-list .ls-th{flex:none}
+#tripMenu .tm-none{margin:0;padding:14px 16px;font:400 14px/1.3 var(--f-body);color:var(--muted)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #tripMenu .tm-tabs button[aria-selected="true"]{background:#636366} }
+:root[data-theme="dark"] #tripMenu .tm-tabs button[aria-selected="true"]{background:#636366}
+#tripMenu .tm-list .sc-dot{width:34px;height:34px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--muted)}
+#tripMenu .tm-list .sc-dot svg{width:17px;height:17px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -16379,8 +16430,8 @@ var DM_ROLES = {
     {ch:"start", s:"why", t:"Tipps von Freunden statt anonymer Sterne", p:"Sieh, wo deine Freunde waren und was sie wirklich lieben. Ein Tipp – und der Ort liegt in deinem Plan, samt Fußweg und U-Bahn dorthin.", ring:".mw-take", f:[195,142]},
     {ch:"start", s:"pillars", t:"Vorher, unterwegs, danach", p:"Vorher planst du Tag für Tag. Unterwegs führt dich die Karte und du hältst Fotos fest – auch ohne Netz. Danach bleibt ein Rückblick, den du mit Freunden teilst."},
     {ch:"plan", t:"Die Leiste oben", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
-    {ch:"plan", s:"trips", t:"Deine Reisen auf einen Blick", p:"Tippe oben auf die Reise: Dort wechselst du zwischen Reisen und siehst ihren Status – Aktuell, In Planung, Option oder Abgeschlossen. Die laufende Reise steht immer zuerst.", ring:".mt-now", f:[60,50], real:{v:"tripmenu", el:"#tripMenu"}},
-    {ch:"plan", s:"opt", t:"Noch nicht sicher? Als Option anlegen", p:"Bei „Neue Reise anlegen“ schaltest du „Option“ ein: Die Reise braucht dann keinen Termin und kein Hotel, nur Name und Ziel. Sammle schon Ideen und leg sie später fest.", ring:".mo-sw", f:[192,64], real:{v:"tripmenu", el:"#tripMenu [data-act=tripnew]"}},
+    {ch:"plan", s:"trips", t:"Deine Reisen auf einen Blick", p:"Tippe auf die Reise und dann aufs Reisefeld: Dort wechselst du zwischen Reisen und siehst ihren Status – Aktuell, In Planung, Option oder Abgeschlossen. Ziele, vergangene und beobachtete Reisen haben eigene Reiter, mit Suche.", ring:".mt-now", f:[60,50], real:{v:"tripmenu", el:"#tripMenu"}},
+    {ch:"plan", s:"opt", t:"Noch nicht sicher? Als Option anlegen", p:"Im Profil bei „Neue Reise“ schaltest du „Option“ ein: Die Reise braucht dann keinen Termin und kein Hotel, nur Name und Ziel. Sammle schon Ideen und leg sie später fest.", ring:".mo-sw", f:[192,64], real:{v:"prof", el:"#profView [data-act=pfnew]"}},
     {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
     {ch:"plan", s:"stay", t:"Unterkünfte planen", p:"Im Planer unter „Unterkünfte“ siehst du für jede Nacht, wo ihr schlaft, und offene Nächte fallen sofort auf. Kandidaten vergleichst du nach Bewertung, Preis und Lage; „Einplanen“ legt die Nächte fest.", ring:".ms-h2", f:[176,226], real:{v:"stay", el:"#plView .stay"}},
     {ch:"plan", t:"Tag für Tag planen", p:"Links wählst du den Reisetag. Im Tagesplan stehen deine Stopps in der richtigen Reihenfolge, auf der Karte siehst du die Route mit Fußwegen und U-Bahn.", on:".m-rail,.m-sheet,.m-route,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], real:{v:"day", el:"#rail"}},
@@ -16481,7 +16532,7 @@ function dmScreensHTML(){
     "<p><b>Lissabon</b><small><em class=\"to\">In Planung</em> · 14.–20. Mai</small></p>"+
     "<p><b>Japan</b><small><em class=\"tv\">Option</em> · ohne Termin</small></p>"+
     "<p><b>Rom</b><small><em class=\"td\">Abgeschlossen</em> · Apr. 2026</small></p>"+
-    "<hr><p class=\"a\">Reise bearbeiten</p><p class=\"a\">+ Neue Reise anlegen</p></div></div>"+
+    "<hr><p class=\"a\">Planer</p><p class=\"a\">Einstellungen</p><p class=\"a\">Stöbern</p></div></div>"+
   // Neue Reise als Option
   "<div class=\"ms mz mz-opt\" data-sc=\"opt\"><div class=\"mzo-h\"><b>Neue Reise</b><span class=\"x\">✕</span></div>"+
     "<div class=\"mzo-opt\"><span><b>Option</b><small>Noch nicht fest? Ohne Termin anlegen</small></span><span class=\"mk mo-sw\"></span></div>"+
@@ -16962,7 +17013,7 @@ document.addEventListener("change", function(e){ if((e.target.id==="impFile" || 
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
 window.addEventListener("resize", function(){ tripFit(); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tripFit(); });
-function closeMenus(){ closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm"); }
+function closeMenus(){ closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm"); if(tmPick){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); } tmQ = ""; }
 
 function tap(x, y){
   closeMenus();
@@ -18751,18 +18802,51 @@ function cbCard(id){
     (sy.web ? "<a class=\"jp-tile\" target=\"_blank\" rel=\"noopener\" href=\""+esc(sy.web)+"\">"+LMBIKE+"<span>So geht’s</span></a>" : "")+
     "<button type=\"button\" class=\"jp-tile\" data-act=\"cbrefresh\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2\"/></svg><span>Aktualisieren</span></button></div>";
 }
+/* Reise-Menü: Zustand der Auswahl (offen?, Reiter, Suchtext) */
+var tmPick = false, tmTab = "now", tmQ = "";
+function tmLists(){ return {now:scopeNow("map"), z:zielIds(), past:scopePast("map"), obs:scopeObs("map")}; }
+function tmTabOf(id){ var L = tmLists(); return ["z", "past", "obs"].filter(function(k){ return L[k].indexOf(id) > -1; })[0] || "now"; }
+function tmHTML(){
+  var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
+  var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
+  var sub = zs===BRW ? "Keine Reise" : !t ? "" : t.ziel ? "Ziel" : ob ? esc(obsSub(cur)) : tstatHTML(t)+esc(t.opt ? "" : " · "+rangeLabel(t.start, t.end));
+  var fld = "<button type=\"button\" class=\"tm-cur tm-fld"+(ob ? " tm-obs" : "")+"\" data-act=\"tmpick\" aria-current=\"true\" aria-expanded=\""+tmPick+"\" aria-label=\"Reise wählen: "+esc(nm)+"\">"+
+    (ob ? "<span class=\"tm-oi\">"+ic("eye")+"</span>" : zs===BRW ? "<span class=\"tm-oi\">"+ic("roam")+"</span>" : "")+"<span class=\"tm-cn\"><b>"+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span><span class=\"tm-chev"+(tmPick ? " up" : "")+"\">"+CHEV+"</span></button>";
+  var h = "<div class=\"tm-top\">"+fld+finRow()+"</div>";
+  if(!tmPick){
+    if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
+    var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
+      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>";
+    if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
+    h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\""+(zs===BRW ? " aria-current=\"true\"" : "")+">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
+    return h;
+  }
+  var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
+  var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
+  h += "<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\">";
+  h += "<div class=\"tm-tabs\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"tmtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===tmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
+  var q = tmQ.trim().toLowerCase(), n = 0, rows = ids.map(function(id){ var x = S.trips[id]; if(!x) return "";
+    var frn = ((x.name||"")+" "+(zz ? (x.orte||[]).map(function(o){ return o.n||""; }).join(" ") : (x.start||"").slice(0, 4))).toLowerCase(), hid = q && frn.indexOf(q) < 0; if(!hid) n++;
+    var sb = zz ? esc([zOpenPl(id).length+" gemerkt", zVisited(id).length ? zVisited(id).length+" besucht" : ""].filter(Boolean).join(" · ")) : obT ? esc(obsSub(id))+(x.start ? esc(" · "+lsTripSub(x).replace(/^[^·]*· /, "")) : "") : tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start, x.end));
+    var ico = "<span class=\"sc-dot\">"+(zz ? ZBM : obT ? ic("eye") : ic("trip"))+"</span>"; // Symbole grau (Designsprache: nur Tage farbig)
+    return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
+  var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
+  h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
+  return h;
+}
+function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); placeFloating(); } }
+// Suche im Reise-Menü: filtert die Liste des gewählten Reiters, ohne das Menü neu zu bauen (Tastatur bleibt offen)
+document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("tm-q")) return;
+  tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
+  m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
+  var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
 var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 6l4 4 4-4\"/></svg>";
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);
   $("tripBtn").innerHTML = zs===BRW ? "<b>Stöbern</b><span>Keine Reise</span>"+CHEV : zt ? "<b>"+esc(zt.name)+"</b><span>Ziel</span>"+CHEV : (isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\" aria-label=\"Beobachtet\">"+ic("eye")+"</i>" : "")+"<b>"+esc(t.name)+"</b><span>"+esc(t.opt ? "Option" : rangeLabel(t.start,t.end))+"</span>"+CHEV; tripFit(); requestAnimationFrame(tripFit);
-  var h = curTopHTML("map")+finRow()+(scopeNow("map").some(function(k){ return k!==scopeCur("map"); }) ? "<hr>" : "");
-  // laufende und kommende Reisen direkt, abgeschlossene und Ziele über die Knöpfe darunter
-  scopeNow("map").filter(function(k){ return k!==scopeCur("map"); }).map(function(k){ return S.trips[k]; }).forEach(function(x){
-    h += "<button type=\"button\" data-act=\"trip\" data-trip=\""+x.id+"\" aria-current=\""+(x.id===S.cur && !zs)+"\"><span>"+esc(x.name)+"</span><small>"+tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start,x.end))+"</small></button>";
-  });
-  h += scopeBtns("map")+"<hr>"+
-       (zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" data-act=\"opentrip\"><span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" : "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span></button>")+"<button type=\"button\" data-act=\"tripnew\">+ Neue Reise anlegen</button>";
-  $("tripMenu").innerHTML = h;
+  // Reise-Menü (Entwurf B1, Ferdinand 07.12.): Feld + Umschalter; beim Tippen aufs Feld Suche + Reiter Aktuell/Ziele/Vergangen/Beobachtet
+  var tmA = document.activeElement, tmKeep = !$("tripMenu").hidden && tmPick && tmA && tmA.classList && tmA.classList.contains("tm-q") && $("tripMenu").contains(tmA);
+  if(!tmKeep) $("tripMenu").innerHTML = tmHTML();
   var d = dayByKey(cur), r = "";
   if(d && allOn()) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"b ab\" style=\"--dc:"+allDc()+"\"></span>Alle<span class=\"cnt\">"+days().length+" Tage</span><span class=\"chev\">"+CHEV+"</span></button>";
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";
@@ -22130,6 +22214,8 @@ document.addEventListener("click", function(e){
     case "gotoday": closeCatPop(); closeJpMore(); if(jp) closeJPop(); cur = t.getAttribute("data-day"); tab = "day"; renderAll(); fitDay(); break;
     case "trip": closeSettings(); zsSet(""); grpSel = ""; S.cur = t.getAttribute("data-trip"); save(); closeMenus(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); break;
     case "tmcur": closeMenus(); closeJpMore(); break;
+    case "tmpick": tmPick = !tmPick; tmQ = ""; if(tmPick) tmTab = tmTabOf(scopeCur("map")); tmRefresh(); break;
+    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
       var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;
@@ -23527,7 +23613,14 @@ function k2Place(){
   if(lb.height){ L.style.top = "auto"; L.style.bottom = Math.round(H - lb.bottom)+"px"; L.style.right = Math.round(window.innerWidth - lb.left + 8)+"px"; L.style.maxHeight = Math.max(160, Math.round(lb.bottom - topB - 12))+"px"; }
   var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
-  if(pop){ tm.style.left = ""; tm.style.top = ""; tm.style.maxHeight = ""; }
+  // Entwurf B1 (Ferdinand 07.12.): Menü geht direkt unter „Reise ⌄“ im Bereich auf; passt es darunter nicht, darüber. Innen scrollbar, nie aus dem Bild.
+  if(pop){
+    var kb = $("k2trip"), r = kb && kb.offsetParent ? kb.getBoundingClientRect() : null, W = window.innerWidth, mw = Math.min(400, W - 24), lf = Math.round((W - mw)/2), sb0 = safeBottom ? safeBottom() : 0;
+    tm.style.width = mw+"px"; tm.style.left = lf+"px"; tm.style.right = "auto";
+    if(!r || !r.height){ tm.style.top = Math.round(topB + 8)+"px"; tm.style.bottom = "auto"; tm.style.maxHeight = Math.max(200, H - topB - 16 - sb0)+"px"; }
+    else if(H - r.bottom - 12 - sb0 >= Math.min(360, H*0.42)){ tm.style.top = Math.round(r.bottom + 8)+"px"; tm.style.bottom = "auto"; tm.style.maxHeight = Math.round(H - r.bottom - 20 - sb0)+"px"; }
+    else { tm.style.top = "auto"; tm.style.bottom = Math.round(H - r.top + 8)+"px"; tm.style.maxHeight = Math.round(r.top - topB - 16)+"px"; }
+  }
 }
 function k2TripMenu(btn){
   var open = $("tripMenu").hidden; closeMenus();

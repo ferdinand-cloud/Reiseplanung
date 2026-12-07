@@ -916,18 +916,51 @@ function cbCard(id){
     (sy.web ? "<a class=\"jp-tile\" target=\"_blank\" rel=\"noopener\" href=\""+esc(sy.web)+"\">"+LMBIKE+"<span>So geht’s</span></a>" : "")+
     "<button type=\"button\" class=\"jp-tile\" data-act=\"cbrefresh\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2\"/></svg><span>Aktualisieren</span></button></div>";
 }
+/* Reise-Menü: Zustand der Auswahl (offen?, Reiter, Suchtext) */
+var tmPick = false, tmTab = "now", tmQ = "";
+function tmLists(){ return {now:scopeNow("map"), z:zielIds(), past:scopePast("map"), obs:scopeObs("map")}; }
+function tmTabOf(id){ var L = tmLists(); return ["z", "past", "obs"].filter(function(k){ return L[k].indexOf(id) > -1; })[0] || "now"; }
+function tmHTML(){
+  var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
+  var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
+  var sub = zs===BRW ? "Keine Reise" : !t ? "" : t.ziel ? "Ziel" : ob ? esc(obsSub(cur)) : tstatHTML(t)+esc(t.opt ? "" : " · "+rangeLabel(t.start, t.end));
+  var fld = "<button type=\"button\" class=\"tm-cur tm-fld"+(ob ? " tm-obs" : "")+"\" data-act=\"tmpick\" aria-current=\"true\" aria-expanded=\""+tmPick+"\" aria-label=\"Reise wählen: "+esc(nm)+"\">"+
+    (ob ? "<span class=\"tm-oi\">"+ic("eye")+"</span>" : zs===BRW ? "<span class=\"tm-oi\">"+ic("roam")+"</span>" : "")+"<span class=\"tm-cn\"><b>"+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span><span class=\"tm-chev"+(tmPick ? " up" : "")+"\">"+CHEV+"</span></button>";
+  var h = "<div class=\"tm-top\">"+fld+finRow()+"</div>";
+  if(!tmPick){
+    if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
+    var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
+      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>";
+    if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
+    h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\""+(zs===BRW ? " aria-current=\"true\"" : "")+">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
+    return h;
+  }
+  var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
+  var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
+  h += "<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\">";
+  h += "<div class=\"tm-tabs\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"tmtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===tmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
+  var q = tmQ.trim().toLowerCase(), n = 0, rows = ids.map(function(id){ var x = S.trips[id]; if(!x) return "";
+    var frn = ((x.name||"")+" "+(zz ? (x.orte||[]).map(function(o){ return o.n||""; }).join(" ") : (x.start||"").slice(0, 4))).toLowerCase(), hid = q && frn.indexOf(q) < 0; if(!hid) n++;
+    var sb = zz ? esc([zOpenPl(id).length+" gemerkt", zVisited(id).length ? zVisited(id).length+" besucht" : ""].filter(Boolean).join(" · ")) : obT ? esc(obsSub(id))+(x.start ? esc(" · "+lsTripSub(x).replace(/^[^·]*· /, "")) : "") : tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start, x.end));
+    var ico = "<span class=\"sc-dot\">"+(zz ? ZBM : obT ? ic("eye") : ic("trip"))+"</span>"; // Symbole grau (Designsprache: nur Tage farbig)
+    return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
+  var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
+  h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
+  return h;
+}
+function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); placeFloating(); } }
+// Suche im Reise-Menü: filtert die Liste des gewählten Reiters, ohne das Menü neu zu bauen (Tastatur bleibt offen)
+document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("tm-q")) return;
+  tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
+  m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
+  var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
 var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 6l4 4 4-4\"/></svg>";
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);
   $("tripBtn").innerHTML = zs===BRW ? "<b>Stöbern</b><span>Keine Reise</span>"+CHEV : zt ? "<b>"+esc(zt.name)+"</b><span>Ziel</span>"+CHEV : (isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\" aria-label=\"Beobachtet\">"+ic("eye")+"</i>" : "")+"<b>"+esc(t.name)+"</b><span>"+esc(t.opt ? "Option" : rangeLabel(t.start,t.end))+"</span>"+CHEV; tripFit(); requestAnimationFrame(tripFit);
-  var h = curTopHTML("map")+finRow()+(scopeNow("map").some(function(k){ return k!==scopeCur("map"); }) ? "<hr>" : "");
-  // laufende und kommende Reisen direkt, abgeschlossene und Ziele über die Knöpfe darunter
-  scopeNow("map").filter(function(k){ return k!==scopeCur("map"); }).map(function(k){ return S.trips[k]; }).forEach(function(x){
-    h += "<button type=\"button\" data-act=\"trip\" data-trip=\""+x.id+"\" aria-current=\""+(x.id===S.cur && !zs)+"\"><span>"+esc(x.name)+"</span><small>"+tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start,x.end))+"</small></button>";
-  });
-  h += scopeBtns("map")+"<hr>"+
-       (zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" data-act=\"opentrip\"><span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" : "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span></button>")+"<button type=\"button\" data-act=\"tripnew\">+ Neue Reise anlegen</button>";
-  $("tripMenu").innerHTML = h;
+  // Reise-Menü (Entwurf B1, Ferdinand 07.12.): Feld + Umschalter; beim Tippen aufs Feld Suche + Reiter Aktuell/Ziele/Vergangen/Beobachtet
+  var tmA = document.activeElement, tmKeep = !$("tripMenu").hidden && tmPick && tmA && tmA.classList && tmA.classList.contains("tm-q") && $("tripMenu").contains(tmA);
+  if(!tmKeep) $("tripMenu").innerHTML = tmHTML();
   var d = dayByKey(cur), r = "";
   if(d && allOn()) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"b ab\" style=\"--dc:"+allDc()+"\"></span>Alle<span class=\"cnt\">"+days().length+" Tage</span><span class=\"chev\">"+CHEV+"</span></button>";
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";

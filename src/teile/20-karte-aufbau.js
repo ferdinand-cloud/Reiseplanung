@@ -63,7 +63,14 @@ function k2Place(){
   if(lb.height){ L.style.top = "auto"; L.style.bottom = Math.round(H - lb.bottom)+"px"; L.style.right = Math.round(window.innerWidth - lb.left + 8)+"px"; L.style.maxHeight = Math.max(160, Math.round(lb.bottom - topB - 12))+"px"; }
   var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
-  if(pop){ tm.style.left = ""; tm.style.top = ""; tm.style.maxHeight = ""; }
+  // Entwurf B1 (Ferdinand 07.12.): Menü geht direkt unter „Reise ⌄“ im Bereich auf; passt es darunter nicht, darüber. Innen scrollbar, nie aus dem Bild.
+  if(pop){
+    var kb = $("k2trip"), r = kb && kb.offsetParent ? kb.getBoundingClientRect() : null, W = window.innerWidth, mw = Math.min(400, W - 24), lf = Math.round((W - mw)/2), sb0 = safeBottom ? safeBottom() : 0;
+    tm.style.width = mw+"px"; tm.style.left = lf+"px"; tm.style.right = "auto";
+    if(!r || !r.height){ tm.style.top = Math.round(topB + 8)+"px"; tm.style.bottom = "auto"; tm.style.maxHeight = Math.max(200, H - topB - 16 - sb0)+"px"; }
+    else if(H - r.bottom - 12 - sb0 >= Math.min(360, H*0.42)){ tm.style.top = Math.round(r.bottom + 8)+"px"; tm.style.bottom = "auto"; tm.style.maxHeight = Math.round(H - r.bottom - 20 - sb0)+"px"; }
+    else { tm.style.top = "auto"; tm.style.bottom = Math.round(H - r.top + 8)+"px"; tm.style.maxHeight = Math.round(r.top - topB - 16)+"px"; }
+  }
 }
 function k2TripMenu(btn){
   var open = $("tripMenu").hidden; closeMenus();
