@@ -5699,6 +5699,28 @@ body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px)
 .ch-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);border-radius:4px;padding:0 1px}
 .ch-mpv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-snone{padding-top:40px}
+/* Etappen-Menü als Bereich von unten (Vorschlag B, Ferdinand 07.12.): Griff, × links, Titel + Strecke mittig, feste Höhe */
+#lmScrim{position:fixed;inset:0;z-index:89;background:rgba(20,22,28,.38);animation:lmFade .2s ease}
+@keyframes lmFade{from{opacity:0}}
+@keyframes lmUp{from{transform:translateY(100%)}}
+#jpMenu.lm-sheet{position:fixed;left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;max-width:560px;min-width:0;margin:0 auto;display:block;padding:8px 14px calc(22px + env(safe-area-inset-bottom,0px));border:0;border-radius:24px 24px 0 0;background:var(--pg-top,#fff);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -10px 40px rgba(0,0,0,.22);transform-origin:bottom center;animation:lmUp .26s cubic-bezier(.2,.8,.2,1)}
+#jpMenu.lm-sheet .lm-grab{width:38px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 auto 8px}
+#jpMenu.lm-sheet .lm-hd{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+#jpMenu.lm-sheet .lm-x{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;font:500 19px/1 var(--f-body);color:var(--ink);padding:0;cursor:pointer}
+#jpMenu.lm-sheet .lm-tt{flex:1;min-width:0;text-align:center;margin-right:44px}
+#jpMenu.lm-sheet .lm-tt b{display:block;font:600 17px/1.2 var(--f-body);color:var(--ink)}
+#jpMenu.lm-sheet .lm-tt small{display:block;margin-top:2px;font:400 13px/1.3 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+#jpMenu.lm-sheet .lm-seg{margin:0 0 10px}
+#jpMenu.lm-sheet .lm-body{height:210px;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:0}
+#jpMenu.lm-sheet .lm-body > button{background:rgba(118,118,128,.08);border-radius:0;padding:11px 12px}
+#jpMenu.lm-sheet .lm-body > button:first-child{border-radius:16px 16px 0 0}
+#jpMenu.lm-sheet .lm-body > button:last-child{border-radius:0 0 16px 16px}
+#jpMenu.lm-sheet .lm-body > button:only-child{border-radius:16px}
+#jpMenu.lm-sheet .lm-body > button:active{background:rgba(118,118,128,.16)}
+#jpMenu.lm-sheet .lm-body > button + button::before{left:56px}
+#jpMenu.lm-sheet{background:#FBFBFD}
+:root[data-theme="dark"] #jpMenu.lm-sheet{background:#1C1C1E}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu.lm-sheet{background:#1C1C1E} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -18098,16 +18120,18 @@ function openLegModes(li, btn, keep){
   }
   var seg = "<div class=\"lm-seg\" role=\"radiogroup\" aria-label=\"Routenart\">"+LMSEG.map(function(x){ var ico = {car:LMCAR, walk:LMWALK, oepnv:LMSUB, bike:LMBIKE}[x[0]];
     return "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+(sg===x[0])+"\" aria-label=\""+x[1]+"\" title=\""+x[1]+"\">"+ico+"</button>"; }).join("")+"</div>";
-  var html = "<div class=\"vp-h\">Unterwegs auf dieser Etappe</div>"+seg+"<div class=\"lm-body\">"+body+"</div>";
+  var html = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Unterwegs</b><small>"+esc(a.n || "Start")+" → "+esc(b.n || "Ziel")+"</small></div></div>"+seg+"<div class=\"lm-body\">"+body+"</div>";
   var M = $("jpMenu");
   if(keep && M && M.getAttribute("data-kind")==="lmodes"){
-    // an Ort und Stelle ersetzen: Kopf und Umschalter bleiben stehen (oberer Rand fest), nur der Inhalt darunter ändert sich;
-    // passt er nicht mehr bis zum unteren Rand, scrollt das Menü statt zu springen
-    var top0 = M.getBoundingClientRect().top; M.innerHTML = html;
-    M.style.top = Math.round(top0)+"px"; M.style.maxHeight = Math.round(window.innerHeight - top0 - 10)+"px"; M.style.overflowY = "auto"; return;
+    // an Ort und Stelle ersetzen: der Bereich hat eine feste Höhe, Kopf und Umschalter bleiben stehen, nur der Inhalt darunter ändert sich
+    M.innerHTML = html; return;
   }
   if(!btn) return;
   jpPopover("lm"+li, btn, html, "lmodes");
+  // als Bereich von unten mit abgedunkeltem Hintergrund (Tipp daneben schließt)
+  M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="lmodes") return;
+  M.classList.add("lm-sheet"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Unterwegs auf dieser Etappe");
+  var sr = document.createElement("div"); sr.id = "lmScrim"; document.body.insertBefore(sr, M);
 }
 var CB_BASE = "https://gbfs.lyft.com/gbfs/1.1/bkn/en/", CBCOL = OV.col.bike, BIKE = 4.2; // Fahrgeschwindigkeit in m/s (ca. 15 km/h)
 var CBNYC = [{n:"Citi Bike", by:"Citi Bike (Lyft)", web:"https://citibikenyc.com/how-it-works", info:CB_BASE+"station_information.json", stat:CB_BASE+"station_status.json"}];
@@ -19412,7 +19436,7 @@ function rateAll(t, tid, id){ var ro = rateRootT(t, id), seen = {}, out = [];
   if((t.rating||{})[ro] || (t.overrated||{})[ro]) us.push(rateOldBy(tid, t, ro));
   us.forEach(function(u){ if(u==="_" || seen[u]) return; seen[u] = 1; var v = rpGet(t, tid, ro, u, "rateU", "rating"), ov = !!rpGet(t, tid, ro, u, "overU", "overrated"); if(v || ov) out.push({uid:u, v:v, ov:ov}); });
   return out; }
-function closeJpMore(){ var m = $("jpMenu"); if(m){ FX.out(m); m.remove(); } document.removeEventListener("click", jpMoreOut, true); }
+function closeJpMore(){ var m = $("jpMenu"), sr = $("lmScrim"); if(sr) sr.remove(); if(m){ FX.out(m); m.remove(); } document.removeEventListener("click", jpMoreOut, true); }
 function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
   if(m.getAttribute("data-kind")==="fgfor"){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter
   closeJpMore(); }
@@ -22675,6 +22699,7 @@ document.addEventListener("click", function(e){
         if(t.getAttribute("data-seg") && lmm==="oepnv" && legMode(lp[0], lp[1])==="ferry") lmm = "ferry";
         setLegMode(lp[0], lp[1], lmm); renderSheet(); scheduleOverlay(); openLegModes(lmi, null, true); } else closeJpMore(); break;
     case "lmnone": break;
+    case "lmclose": closeJpMore(); break;
     case "legvis": var lp = dayLegs(cur)[+t.getAttribute("data-leg")]; if(lp){ var hk = legKey(lp[0], lp[1]); if(!layers.route){ dayLegs(cur).forEach(function(pr){ legHid[legKey(pr[0], pr[1])] = 1; }); layers.route = true; lsSet("nyc-l-route","1"); applyLayers(); }
       if(legHid[hk]) delete legHid[hk]; else legHid[hk] = 1; saveLegHid(); } renderSheet(); scheduleOverlay(); break;
     case "legopen": var lk = cur+"|"+t.getAttribute("data-leg"); legOpen[lk] = !legOpen[lk]; renderSheet(); break;

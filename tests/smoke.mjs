@@ -3871,10 +3871,13 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1 && await page.locator("#jpMenu .lm-body [data-mode=ferry]").count()===1, "ÖPNV ohne Fähre/Routenoptionen");
   await shot("etappen-menue-oepnv");
   const segY = async () => await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
+  await page.waitForTimeout(350);   // Bereich von unten fährt ein
+  ok(await visible("#lmScrim"), "Hintergrund wird nicht abgedunkelt");
   const y0 = await segY();
   await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(200);
   ok(await visible("#jpMenu"), "Menü schließt beim Umschalten");
   ok(await segY()===y0, "Umschalter springt in der Höhe ("+y0+" → "+await segY()+")");
+  await shot("etappen-menue-fuss");
   ok(await sel()==="walk" && await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="walk", "Zu Fuß nicht gewählt");
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen], #jpMenu .lm-body [data-act=tkleg]").count()===0, "Zu Fuß zeigt ÖPNV-Optionen");
   ok((await page.locator("#jpMenu .lm-body").innerText()).includes("Min."), "Zu Fuß ohne Zeit");
