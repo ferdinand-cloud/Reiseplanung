@@ -436,6 +436,7 @@ document.addEventListener("click", function(e){
     case "defvis": lsSet("rp-defvis", t.getAttribute("data-v")==="priv" ? "priv" : "trip"); NEWIDS = {}; refreshSettings(); break;
     case "pvset": pvSet(t.getAttribute("data-k"), t.getAttribute("data-v")); break;
     case "hideset": hideSet(!hideOn()); break;
+    case "rdset": rdSet(!rdOn()); break;
     case "blkoff": blkSet(t.getAttribute("data-id"), "", false, function(){ refreshSettings(); }); break;
     case "avmenu": avMenu(); break;
     case "editprof": closeMenus(); accView = "s-konto"; openSettings(); ACCSTK = ["main"]; break;

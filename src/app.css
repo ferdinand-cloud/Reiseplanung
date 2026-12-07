@@ -6475,3 +6475,14 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .cbn-snd svg{width:18px;height:18px}
 .cbn-grip{position:absolute;left:50%;bottom:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(127,127,135,.35)}
 .cbn.open .cbn-grip{display:none}
+/* Lesebestätigungen (v704): Haken neben der Uhrzeit eigener Nachrichten, blau = gelesen */
+.ch-tm:has(.ch-rd){display:inline-flex;align-items:center;gap:3px}
+.ch-rd{display:inline-flex;width:16px;height:11px;flex:0 0 auto;color:var(--muted)}
+.ch-rd svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ch-rd.s3{color:var(--accent)}
+.rdi-card .rdi-msg{margin:4px 0 6px;padding:8px 13px;border-radius:16px;background:var(--accent);color:#fff;font:15px/1.35 var(--f-body);align-self:flex-end;max-width:85%;overflow-wrap:anywhere;margin-left:auto;width:fit-content}
+.rdi-card .rdi-at{display:block;text-align:right;color:var(--muted);font-size:12px;margin-bottom:6px}
+.rdi-card .rdi-lbl{display:flex;align-items:center;gap:6px}
+.rdi-card .ag-grp .ag-row{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.rdi-card .rdi-av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:hsl(var(--avh,210) 30% 55%)}
+.rdi-card .ag-grp .ag-row>span:not(.rdi-av){flex:1;text-align:left}
