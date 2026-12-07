@@ -443,6 +443,7 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:60, y:400}]});
   for(const x of [80, 110, 150, 200]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
   const mid = await page.evaluate(() => { const c = document.querySelector("#chView .ch-conv"); return {x:Math.round(c.getBoundingClientRect().left), under:!!document.querySelector("#chView .ch-under .ch-list")}; });
+  const uRow = await page.evaluate(() => { const r = document.querySelector('#chView .ch-under [data-v="u_me_u5"]').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
   ok(mid.x > 100 && mid.under, "Chat folgt dem Finger nicht oder keine Übersicht darunter: "+JSON.stringify(mid));
   await shot("chat-zurueckwischen");
   for(const x of [260, 320]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
@@ -450,9 +451,19 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   const st = await page.evaluate(r => { const v = document.getElementById("chView"), e = document.querySelector(r), b = e && e.getBoundingClientRect();
     return {sc:v.scrollTop, ret:!!e && e.classList.contains("ch-ret"), foc:document.activeElement===e, vis:!!b && b.top >= 0 && b.bottom <= innerHeight}; }, row);
   ok(await rp(`chPage && !chOpen && !!document.querySelector("#chView .ch-list")`), "Wischen führt nicht zur Übersicht");
+  const fRow = await page.evaluate(() => { const r = document.querySelector('#chView [data-v="u_me_u5"]').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
+  ok(Math.abs(uRow[0] - fRow[0]) <= 1 && Math.abs(uRow[1] - fRow[1]) <= 1, "Übersicht unter dem Chat steht nicht fest (springt nach dem Wischen): "+uRow+" → "+fRow);
   ok(Math.abs(st.sc - sc0) <= 2, "Scrollposition der Übersicht nicht erhalten: "+sc0+" → "+st.sc);
   ok(!st.ret && st.vis, "Chat, aus dem man kam, nicht sichtbar oder blau markiert (soll nur zurück, ohne Markierung): "+JSON.stringify(st));
   ok(await rp(`!(history.state && history.state.rpch)`), "Verlaufseintrag des Chats bleibt stehen");
+  // Wischen am äußersten linken Rand: die App wischt selbst (Safaris Geste abgefangen), Übersicht dahinter steht fest
+  await page.tap(row); await page.waitForTimeout(650);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:6, y:405}]});
+  for(const x of [20, 40, 80, 140]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
+  const edge = await page.evaluate(() => { const c = document.querySelector("#chView .ch-conv"), r = document.querySelector('#chView .ch-under [data-v="u_me_u5"]'); return {x:Math.round(c.getBoundingClientRect().left), ux:r ? Math.round(r.getBoundingClientRect().left) : -1}; });
+  for(const x of [260, 330]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(edge.x > 60 && edge.ux===uRow[0] && await rp(`chPage && !chOpen`), "Wischen vom Rand: App wischt nicht selbst oder Übersicht bewegt sich: "+JSON.stringify(edge));
   // Safari-Zurück (Rand-Wischen) = Verlauf zurück: ebenfalls zur Übersicht
   await page.tap(row); await page.waitForTimeout(300);
   await page.evaluate(() => history.back()); await page.waitForTimeout(400);
@@ -7008,6 +7019,17 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   await page.tap("#chInfo [data-act=chidel]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(300);
   ok(await rp(`!chOpen && $("chInfo").hidden && !document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"]') && __upd.some(function(u){ return u[1]["del.u_me"] > 0; })`), "Löschen entfernt den Chat nicht aus der Liste");
   ok(await rp(`var c = CH.byId.u1_u_me; c.last = {t:"Neu", from:"u1", at:Date.now()+5}; renderCh(); !!document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"]')`), "Gelöschter Chat kommt bei neuer Nachricht nicht wieder: "+await rp(`JSON.stringify([chPage, chOpen, CH.list.length, CH.byId.u1_u_me.del, CH.byId.u1_u_me.last, $("chView").innerHTML.slice(0,300)])`));
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Chat: Sprechblasen wie WhatsApp – letzte Blase einer Gruppe mit Zipfel zur Seite des Absenders", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}, {id:"m2", from:"u1", t:"Wie geht's?", at:Date.now()-50000}, {id:"m3", from:"u_me", t:"Gut, danke!", at:Date.now()-40000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===3`), null, {timeout:4000});
+  const z = await page.evaluate(() => { const f = (id) => { const b = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'), a = getComputedStyle(b, "::after"), r = b.getBoundingClientRect();
+    return {c:a.content, l:a.left, bg:a.backgroundColor, bb:getComputedStyle(b).backgroundColor, x:r.left, w:r.width}; }; return {m1:f("m1"), m2:f("m2"), m3:f("m3")}; });
+  ok(z.m1.c==="none" && z.m2.c!=="none" && z.m3.c!=="none", "Zipfel nicht nur an der letzten Blase einer Gruppe: "+JSON.stringify(z));
+  ok(z.m2.bg===z.m2.bb && z.m3.bg===z.m3.bb && z.m2.l==="-7px" && z.m3.l!=="-7px", "Zipfel falsche Farbe/Seite: "+JSON.stringify(z));
+  await page.waitForTimeout(700); await shot("chat-sprechblasen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos einzeln ohne at), Raster, Galerie", async () => {
