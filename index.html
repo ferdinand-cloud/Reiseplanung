@@ -5699,6 +5699,66 @@ body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px)
 .ch-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);border-radius:4px;padding:0 1px}
 .ch-mpv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-snone{padding-top:40px}
+/* Listenansicht nach Entwurf A1 (Ferdinand 07.12.2026, Designsprache „Helles Glas, Pastell-Tage“):
+   Kopf in EINER Zeile – Reise · was gezeigt wird (Orte/Highlights/Fotos) · Filterknopf mit blauem Zähler.
+   Tage als helle Inseln mit Pastell-Tageskreis, Zeilen ruhig: Bewertung grau, rechts nur ›, Karte/Sichtbarkeit durch Wischen nach links. */
+.ls-head .ls-one{display:flex;align-items:center;gap:8px}
+.ls-one .ls-tripdds{flex:1 1 auto;min-width:0;margin:0}
+.ls-one .ls-tripdd,.ls-one .ls-cap,.ls-one .ls-trip1{height:44px;border:0;border-radius:22px;background:var(--fill);color:var(--ink);display:flex;align-items:center;gap:7px;cursor:pointer;font:500 15px/1.2 var(--f-body);white-space:nowrap}
+.ls-one .ls-tripdd{width:100%;padding:0 12px 0 16px}
+.ls-one .ls-trip1{flex:1 1 auto;min-width:0;margin:0;padding:0 16px;cursor:default}
+.ls-one .ls-ddg,.ls-one .ls-trip1{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;line-height:1.15}
+.ls-one .ls-ddn,.ls-one .ls-trip1 b{max-width:100%;font:600 15.5px/1.15 var(--f-body);letter-spacing:-.2px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-one .ls-ddg small,.ls-one .ls-trip1 small{max-width:100%;font:400 12px/1.2 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-one .ls-trip1 small .tst{font-style:normal}
+.ls-one .dc-tz{color:var(--muted);display:grid;place-items:center}
+.ls-one svg{flex:0 0 auto}
+.ls-one .ls-tripdd > svg:last-child,.ls-one .ls-cap > svg:last-child{width:14px;height:14px;color:var(--muted)}
+.ls-one .ls-cap{flex:0 0 auto;padding:0 11px 0 13px}
+.ls-one .ls-cap .ii{width:17px;height:17px}
+.ls-one .ls-cap small{font:400 12.5px/1 var(--f-body);color:var(--muted)}
+.ls-fbtn{position:relative;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ls-fbtn[hidden]{display:none}
+.ls-fbtn svg{width:20px;height:20px}
+.ls-fbtn.on{background:var(--accent);color:var(--onac,#fff)}
+.ls-fn{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;padding:0 5px;background:var(--accent);color:var(--onac,#fff);font:600 11px/18px var(--f-body);text-align:center;box-shadow:0 0 0 2px var(--sheet)}
+.ls-fbtn.on .ls-fn{background:var(--onac,#fff);color:var(--accent)}
+#jpMenu .vp-h.ls-fh{margin-top:6px;padding-top:10px;border-top:.5px solid var(--line)}
+/* Tageskopf: Pastellkreis, Datum leise, Anzahl, Karte als runder Knopf */
+.lsview .ls-dh{display:flex;align-items:center;gap:9px;margin:16px 2px 8px;font:600 14.5px/1.2 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:0}
+.ls-dn{flex:0 0 26px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 13px/1 var(--f-body);font-style:normal}
+.ls-dt{color:var(--ink);flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls-dt small,.ls-dc{font:400 13px/1.2 var(--f-body);color:var(--muted)}
+.ls-dc{flex:0 0 auto}
+.lsview .ls-dmap{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;padding:0}
+.lsview .ls-dmap svg{width:17px;height:17px}
+/* Inseln und Zeilen */
+.lsview{--pg-isl-solid:#fff}
+.lsview .ls-list{background:var(--pg-isl-solid);border-radius:16px;overflow:hidden;box-shadow:none}
+.lsview .ls-list .ls-row{gap:12px;padding:8px 12px 8px 14px;min-height:60px;background:none}
+.lsview .ls-list .ls-row + .ls-row,.lsview .ls-list .ls-sw + .ls-sw,.lsview .ls-list .ls-row + .ls-sw,.lsview .ls-list .ls-sw + .ls-row{border-top:0;position:relative}
+.lsview .ls-list :is(.ls-row,.ls-sw) + :is(.ls-row,.ls-sw)::before{content:"";position:absolute;top:0;left:70px;right:0;border-top:.5px solid var(--sep,var(--line));z-index:2}
+.lsview .ls-th{width:44px;height:44px;flex:0 0 44px;border-radius:11px}
+.lsview .ls-th.ico{background:var(--fill);color:var(--muted)}
+.lsview .ls-th.ico svg{width:20px;height:20px}
+.lsview .ls-t b{font:500 15.5px/1.25 var(--f-body);letter-spacing:-.1px}
+.lsview .ls-t small{display:flex;align-items:center;gap:5px;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.ls-st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-vi{flex:0 0 auto;display:grid;place-items:center;color:var(--muted)}
+.ls-vi svg{width:13px;height:13px}
+.ls-chev{flex:0 0 auto;color:var(--muted);opacity:.6;font:400 22px/1 var(--f-body);margin-left:2px}
+/* Wischen nach links: Knöpfe liegen hinter der Zeile */
+.ls-sw{position:relative;overflow:hidden}
+.ls-sw > .ls-row{position:relative;z-index:1;background:var(--pg-isl-solid,#fff) !important;touch-action:pan-y}
+.ls-swa{position:absolute;top:0;bottom:0;right:0;display:flex;align-items:center;gap:6px;padding:0 10px 0 8px}
+.ls-sa{border:0;background:none;padding:0;width:52px;display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px/1.1 var(--f-body);color:var(--ink);cursor:pointer}
+.ls-sa i{width:40px;height:40px;border-radius:50%;background:var(--fill);display:grid;place-items:center}
+.ls-sa svg{width:18px;height:18px}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .lsview{--pg-isl-solid:#2C2C2E} }
+:root[data-theme="dark"] .lsview{--pg-isl-solid:#2C2C2E}
+/* Maus (Laptop): Knöpfe erscheinen beim Darüberfahren statt beim Wischen */
+body.mouse .ls-sw:hover > .ls-row{transform:translateX(calc(var(--swn,1) * -58px - 18px))}
+body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6091,7 +6151,7 @@ var FX = (function(){
     var a = p.animate([{transform:"translate("+(r0.x - (nr.left - lr.left))+"px,"+(r0.y - (nr.top - lr.top))+"px)", width:r0.w+"px", height:r0.h+"px"}, {transform:"none", width:nr.width+"px", height:nr.height+"px"}], {duration:300, easing:"cubic-bezier(.3,1.25,.4,1)"});
     var end = function(){ if(p.parentNode) p.parentNode.removeChild(p); list.classList.remove("fx-seg"); }; a.onfinish = end; setTimeout(end, 500); }
   // horizontal scrollbare Bereiche, Eingaben, Karten und Zeilen mit eigener Wischgeste bleiben unberührt
-  function blocked(t, box){ if(t.closest("input,textarea,select,[contenteditable],canvas,.maplibregl-map,.wm-box,.swc,.stc,.nt-sw,.grip,.pv-track,[role=tablist],[role=slider],.dc-reel")) return true;
+  function blocked(t, box){ if(t.closest("input,textarea,select,[contenteditable],canvas,.maplibregl-map,.wm-box,.swc,.stc,.nt-sw,.ls-sw,.grip,.pv-track,[role=tablist],[role=slider],.dc-reel")) return true;
     for(var n = t; n && n!==box; n = n.parentElement){ if(n.scrollWidth > n.clientWidth + 2){ var ox = getComputedStyle(n).overflowX; if(ox==="auto" || ox==="scroll") return true; } } return false; }
   var sg = null;
   document.addEventListener("touchstart", function(e){ sg = null; if(e.touches.length!==1) return; var t = e.touches[0], box = boxOf(e.target); if(!box || blocked(e.target, box)) return;
@@ -11262,13 +11322,20 @@ function lsGoMap(pid){
 /* Reise-Auswahl der Liste: ein Dropdown statt Chips nebeneinander (bei 30+ Reisen sonst unübersichtlich), ab 6 Reisen mit Suche */
 function lsTripIds(){ return liveIds().filter(function(id){ return !isViewerOf(id); }).sort(function(a, b){ var A = S.trips[a]||{}, B = S.trips[b]||{}; return nowFirst(A, B) || (B.opt?1:0) - (A.opt?1:0) || (B.start||"").localeCompare(A.start||""); }); }
 function lsTripSub(t){ return TSTAT[tripStatus(t)]+(!t.opt && t.start && t.end ? " · "+shortD(t.start)+"–"+shortD(t.end)+(t.end.slice(0, 4) ? " "+t.end.slice(0, 4) : "") : ""); }
-function lsTripDD(cur){ var t = cur && S.trips[cur], zz = t && t.ziel, sub = t ? (zz ? "Ziel" : lsTripSub(t)) : "";
+function lsTripDD(cur){ var t = cur && S.trips[cur], zz = t && t.ziel, sub = t ? (zz ? "Ziel" : t.opt || !t.start ? TSTAT[tripStatus(t)] : rangeLabel(t.start, t.end)) : "";
   return "<div class=\"ls-dds ls-tripdds\"><button type=\"button\" class=\"ls-dd ls-tripdd\" data-act=\"lstrippick\" aria-haspopup=\"menu\" aria-label=\"Reise wählen\">"+
-    (t ? (zz ? "<span class=\"dc-tz\" style=\"--cc:"+tripColor(cur)+"\">"+ZBM+"</span>" : "<i class=\"dc-tdot\" style=\"--cc:"+tripColor(cur)+"\"></i>")+"<span class=\"ls-ddn\">"+esc(t.name||"Reise")+"</span>"+(sub ? "<small>"+esc(sub)+"</small>" : "") : "<span class=\"ls-ddn\">Reise wählen</span>")+CHEV+"</button></div>"; }
+    (t ? (zz ? "<span class=\"dc-tz\">"+ZBM+"</span>" : "")+"<span class=\"ls-ddg\"><span class=\"ls-ddn\">"+esc(t.name||"Reise")+"</span>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</span>" : "<span class=\"ls-ddn\">Reise wählen</span>")+CHEV+"</button></div>"; }
 function lsTripMenu(btn){ var ids = scopeNow("ls").filter(function(k){ return k!==scopeCur("ls"); }), zs = zsOn();
   var h = (ids.length > 5 ? frPickHead("Reise", "Reise suchen", "Keine Reise gefunden") : "<div class=\"vp-h\">Reise</div>")+curTopHTML("ls")+finRow()+ids.map(function(id){ var t = S.trips[id], on = id===S.cur && !isViewerOf(S.cur) && (!zs || zs===BRW);
     return "<button type=\"button\" data-act=\"lstrip\" data-trip=\""+esc(id)+"\" data-frn=\""+esc(((t.name||"")+" "+(t.start||"").slice(0, 4)).toLowerCase())+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"ai\"><i class=\"dc-tdot\" style=\"--cc:"+tripColor(id)+"\"></i></span><span>"+esc(t.name||"Reise")+(lsTripSub(t) ? "<small class=\"ls-tsub\">"+esc(lsTripSub(t))+"</small>" : "")+"</span>"+(on ? "<span class=\"ck\">✓</span>" : "")+"</button>"; }).join("")+scopeBtns("ls");
   jpPopover("lst", btn, h, "lstrip"); }
+/* Filter der Liste in einem Menü: was angezeigt wird (alle besuchten / noch nicht bewertet) und Sichtbarkeit; bleibt beim Wählen offen */
+function lsFiltMenu(){
+  var it = function(act, v, lbl, n, on, ico){ return "<button type=\"button\" class=\"fg-keep\" role=\"menuitemradio\" data-act=\""+act+"\" data-v=\""+v+"\" aria-checked=\""+on+"\">"+(ico ? "<span class=\"ai vlc-"+v+"\">"+ico+"</span>" : "")+"<span class=\"cm-t\"><b>"+lbl+"</b></span>"+(n!=null ? "<small class=\"ls-n\">"+n+"</small>" : "")+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
+  var h = "<div class=\"vp-h\">Anzeigen</div>"+it("lsfilt", "all", "Alle besuchten", LSCNT.all, lsFilter==="all")+it("lsfilt", "unrated", "Noch nicht bewertet", LSCNT.unrated, lsFilter==="unrated");
+  if(canPriv()) h += "<div class=\"vp-h ls-fh\">Sichtbarkeit</div>"+it("lsvis", "all", "Alle", null, lsVis==="all")+["priv","trip","pub"].map(function(v){ return it("lsvis", v, VISLBL[v], LSCNT.vis[v], lsVis===v, visIco(v)); }).join("");
+  return h; }
+function lsFiltRefresh(){ var m = $("jpMenu"), b = document.querySelector("#lsView [data-act=lsfiltpick]"); if(m && !m.hidden && b && !b.hidden){ m.innerHTML = lsFiltMenu(); } else closeJpMore(); }
 function renderLs(){
   var el = $("lsView"); if(!el) return;
   var t = T(), ds = days(), ids = liveIds().filter(function(id){ return !isViewerOf(id); }); // nur eigene Reisen, keine beobachteten
@@ -11279,8 +11346,9 @@ function renderLs(){
     h += lsTripDD(null);
     el.innerHTML = h+"</div><p class=\"note nt-empty\">„Besucht“ gibt es nur für deine eigenen Reisen. Wähle oben eine aus.</p></div>"; return;
   }
+  h += "<div class=\"ls-one\">";
   if(ids.length > 1 || zielIds().length) h += lsTripDD(S.cur);
-  else h += "<p class=\"ls-trip1\"><b>"+esc(t.name||"Reise")+"</b>"+(!t.opt && t.start && t.end ? " · "+shortD(t.start)+"–"+shortD(t.end) : "")+" "+tstatHTML(t)+"</p>";
+  else h += "<p class=\"ls-trip1\"><b>"+esc(t.name||"Reise")+"</b><small>"+(!t.opt && t.start && t.end ? shortD(t.start)+"–"+shortD(t.end)+" · " : "")+tstatHTML(t)+"</small></p>";
   // besuchte Orte je Tag
   var visited = [], nPh = 0;
   ds.forEach(function(D){ (t.order[D.key]||[]).forEach(function(id){ var p = P(id); if(p && t.done[id] && p.k!=="hotel") visited.push({id:id, D:D}); }); });
@@ -11288,21 +11356,24 @@ function renderLs(){
   var tops = visited.filter(function(v){ var r = rateOf(v.id); return r===1 || r===2; });
   var phs = []; ds.forEach(function(D){ (t.order[D.key]||[]).forEach(function(id){ (photosOf(id)||[]).forEach(function(ph){ phs.push({ph:ph, id:id, D:D}); }); }); });
   Object.keys(t.photos||{}).forEach(function(id){ if(!dayOf(id) && !isRO()) (t.photos[id]||[]).forEach(function(ph){ phs.push({ph:ph, id:id, D:null}); }); });
-  h += "<div class=\"pf-seg\" role=\"tablist\">"+[["places","Orte · "+visited.length, ic("pin", "ii")],["hl","Highlights · "+(hls.length+tops.length), icf("star", "ii")],["photos","Fotos · "+phs.length, ic("camera", "ii")]].map(function(x){
-    return "<button type=\"button\" role=\"tab\" data-act=\"lstab\" data-v=\""+x[0]+"\" aria-selected=\""+(lsTab===x[0])+"\">"+x[2]+" "+x[1]+"</button>"; }).join("")+"</div>";
   var unr0 = visited.filter(function(v){ return !rateOf(v.id); });
-  // Filter in einer Zeile als zwei Dropdowns: Status (alle / noch nicht bewertet) und Sichtbarkeit
-  if(lsTab==="places" && visited.length){
-    var vc = {priv:0, trip:0, pub:0}; (lsFilter==="unrated" ? unr0 : visited).forEach(function(v){ vc[visOf(v.id)]++; });
-    LSCNT = {all:visited.length, unrated:unr0.length, vis:vc};
-    h += "<div class=\"ls-dds\"><button type=\"button\" class=\"ls-dd"+(lsFilter==="unrated" ? " on" : "")+"\" data-act=\"lsfiltpick\" aria-haspopup=\"menu\">"+(lsFilter==="unrated" ? "Noch nicht bewertet" : "Alle besuchten")+(lsFilter!=="unrated" && unr0.length ? " <b class=\"ls-badge\">"+unr0.length+"</b>" : "")+CHEV+"</button>"+
-      (canPriv() ? "<button type=\"button\" class=\"ls-dd"+(lsVis!=="all" ? " on" : "")+"\" data-act=\"lsvispick\" aria-haspopup=\"menu\">"+(lsVis==="all" ? "Sichtbarkeit: Alle" : visIco(lsVis)+VISLBL[lsVis])+CHEV+"</button>" : "")+"</div>";
-  }
+  // Kopf in einer Zeile (Entwurf A1, Ferdinand 07.12.2026): Reise · was gezeigt wird (Orte/Highlights/Fotos) · Filter
+  var LSART = {places:["Orte", visited.length, ic("pin", "ii")], hl:["Highlights", hls.length+tops.length, icf("star", "ii")], photos:["Fotos", phs.length, ic("camera", "ii")]};
+  var vc = {priv:0, trip:0, pub:0}; (lsFilter==="unrated" ? unr0 : visited).forEach(function(v){ vc[visOf(v.id)]++; });
+  LSCNT = {all:visited.length, unrated:unr0.length, vis:vc, art:LSART};
+  var la = LSART[lsTab] || LSART.places, nF = (lsFilter!=="all" ? 1 : 0) + (canPriv() && lsVis!=="all" ? 1 : 0);
+  h += "<button type=\"button\" class=\"ls-cap ls-art\" data-act=\"lsartpick\" aria-haspopup=\"menu\" aria-label=\"Anzeigen: "+la[0]+"\">"+la[2]+"<span>"+la[0]+"</span><small>"+la[1]+"</small>"+CHEV+"</button>";
+  h += "<button type=\"button\" class=\"ls-fbtn"+(nF ? " on" : "")+"\" data-act=\"lsfiltpick\" aria-haspopup=\"menu\" aria-label=\"Filter"+(nF ? " ("+nF+" aktiv)" : "")+"\""+(lsTab==="places" && visited.length ? "" : " hidden")+">"+ic("filter")+(nF ? "<b class=\"ls-fn\">"+nF+"</b>" : "")+"</button></div>";
   h += "</div>";
-  var row = function(id, sub){ var p = P(id), r = rateDef(rateOf(id)), ph = photosAll(id);
-    return "<button type=\"button\" class=\"ls-row\" data-act=\"lsopen\" data-pid=\""+id+"\">"+(ph.length ? "<img class=\"ls-th\" data-ph=\""+ph[ph.length-1]+"\" alt=\"\">" : "<span class=\"ls-th ico\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span>")+
-      "<span class=\"ls-t\"><b>"+esc(p.n)+"</b><small>"+esc(sub || [timeOf(id), CATNAME[p.c]].filter(Boolean).join(" · "))+(r ? " · <i style=\"color:"+r[2]+"\">"+r[1]+"</i>" : "")+(ph.length ? " · "+ph.length+(ph.length===1?" Foto":" Fotos") : "")+"</small></span>"+
-      visBtn(id, "ls-vis")+"<span class=\"ls-go\" role=\"button\" data-act=\"lsgo\" data-pid=\""+id+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</span></button>"; };
+  // Zeile nach Designsprache: Foto oder graues Symbol, Bewertung grau, rechts nur ›; Karte und Sichtbarkeit durch Wischen nach links
+  var row = function(id, sub, nosw){ var p = P(id), r = rateDef(rateOf(id)), ph = photosAll(id), v = privSee() && p.k!=="hotel" ? visOf4(id) : "trip";
+    var b = "<button type=\"button\" class=\"ls-row\" data-act=\"lsopen\" data-pid=\""+id+"\">"+(ph.length ? "<img class=\"ls-th\" data-ph=\""+ph[ph.length-1]+"\" alt=\"\">" : "<span class=\"ls-th ico\">"+icon(p.c)+"</span>")+
+      "<span class=\"ls-t\"><b>"+esc(p.n)+"</b><small>"+(v!=="trip" ? "<span class=\"ls-vi\" title=\"Sichtbarkeit: "+VISLBL[v]+"\" aria-label=\"Sichtbarkeit: "+VISLBL[v]+"\">"+visIco(v)+"</span>" : "")+"<span class=\"ls-st\">"+esc(sub || [timeOf(id), CATNAME[p.c]].filter(Boolean).join(" · "))+(r ? " · "+r[1] : "")+(ph.length ? " · "+ph.length+(ph.length===1?" Foto":" Fotos") : "")+"</span></small></span>"+
+      "<span class=\"ls-chev\" aria-hidden=\"true\">›</span></button>";
+    if(nosw) return b;
+    var acts = (hasLoc(p) ? "<button type=\"button\" class=\"ls-sa\" data-act=\"lsgo\" data-pid=\""+id+"\" aria-label=\"Auf der Karte zeigen\"><i>"+MAPGO+"</i><span>Karte</span></button>" : "")+
+      (canPriv() && privSee() && p.k!=="hotel" ? "<button type=\"button\" class=\"ls-sa\" data-act=\"placevispick\" data-pid=\""+id+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit: "+VISLBL[visOf4(id)]+"\"><i>"+visIco(visOf4(id))+"</i><span>"+VISLBL[visOf4(id)]+"</span></button>" : "");
+    return acts ? "<div class=\"ls-sw\" data-pid=\""+id+"\" style=\"--swn:"+(acts.split("class=\"ls-sa\"").length - 1)+"\"><span class=\"ls-swa\">"+acts+"</span>"+b+"</div>" : b; };
   if(lsTab==="places"){
     var unr = unr0;
     var shownV = lsFilter==="unrated" ? unr : visited, vOn = canPriv() && lsVis!=="all";
@@ -11312,9 +11383,9 @@ function renderLs(){
     else if(!shownV.length) h += "<p class=\"note nt-empty\">Alle besuchten Orte sind bewertet. 🎉</p>";
     var lastD = null;
     shownV.forEach(function(v){
-      if(v.D!==lastD){ if(lastD) h += "</div>"; lastD = v.D; h += "<div class=\"nt-sec ls-dh\"><span>Tag "+v.D.n+" · "+esc(v.D.lbl)+"</span><button type=\"button\" class=\"ls-dmap\" data-act=\"lsday\" data-day=\""+v.D.key+"\">Auf der Karte ›</button></div><div class=\"ag-grp ls-list\">"; }
+      if(v.D!==lastD){ if(lastD) h += "</div>"; lastD = v.D; var nD = shownV.filter(function(x){ return x.D===v.D; }).length; h += "<div class=\"nt-sec ls-dh\"><i class=\"ls-dn\" style=\"background:"+dayColor(v.D)+"\">"+v.D.n+"</i><span class=\"ls-dt\">Tag "+v.D.n+" <small>· "+esc(v.D.lbl)+"</small></span><small class=\"ls-dc\">"+nD+(nD===1 ? " Ort" : " Orte")+"</small><button type=\"button\" class=\"ls-dmap\" data-act=\"lsday\" data-day=\""+v.D.key+"\" aria-label=\"Tag "+v.D.n+" auf der Karte zeigen\">"+MAPGO+"</button></div><div class=\"ag-grp ls-list\">"; }
       if(lsFilter==="unrated" && !isRO()){
-        var rh = row(v.id).replace('<button type="button" class="ls-row" data-act="lsgo"', '<button type="button" class="ls-row ls-in" data-act="lsgo"');
+        var rh = row(v.id, "", true).replace('<button type="button" class="ls-row" data-act="lsgo"', '<button type="button" class="ls-row ls-in" data-act="lsgo"');
         h += "<div class=\"ls-wrap\" data-id=\""+v.id+"\">"+rh+"<button type=\"button\" class=\"ls-rate\" data-act=\"ratepick\" aria-haspopup=\"menu\">"+ic("star", "ii")+" Bewerten</button></div>";
       } else h += row(v.id);
     });
@@ -11333,8 +11404,43 @@ function renderLs(){
     });
     if(lastG!==undefined) h += "</div>";
   }
-  el.innerHTML = h+"</div>"; fillPhotos(el);
+  lsSwOpen = null; el.innerHTML = h+"</div>"; fillPhotos(el);
 }
+/* Wischen auf einer Zeile der Liste (Entwurf A, 07.12.2026): nach links zieht die Zeile auf und zeigt „Karte“ und „Sichtbarkeit“.
+   Offen bleibt immer nur eine Zeile; Tippen auf die offene Zeile oder Wischen nach rechts schließt sie wieder. */
+var lsSwOpen = null;
+function lsSwClose(w){ w = w || lsSwOpen; if(!w) return; var b = w.querySelector(".ls-row"); if(b){ b.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1)"; b.style.transform = ""; } w.classList.remove("open"); if(lsSwOpen===w) lsSwOpen = null; }
+function lsSwSet(w, open){ var b = w.querySelector(".ls-row"), W = w.querySelector(".ls-swa").offsetWidth; b.style.transition = "transform .2s cubic-bezier(.2,.8,.2,1)";
+  if(open){ if(lsSwOpen && lsSwOpen!==w) lsSwClose(); b.style.transform = "translateX(-"+W+"px)"; w.classList.add("open"); lsSwOpen = w; } else lsSwClose(w); }
+(function(){
+  var sw = null;
+  document.addEventListener("touchstart", function(e){
+    sw = null; if(e.touches.length!==1) return;
+    var b = e.target.closest && e.target.closest(".ls-sw > .ls-row");
+    if(!b){ if(lsSwOpen && !(e.target.closest && e.target.closest(".ls-sw.open"))) lsSwClose(); return; }
+    var t = e.touches[0]; if(t.clientX < 18 || t.clientX > innerWidth - 18) return;   // Ränder gehören iOS
+    var w = b.parentNode; sw = {w:w, b:b, x:t.clientX, y:t.clientY, t:Date.now(), mode:null, dx:0, W:w.querySelector(".ls-swa").offsetWidth, o:w.classList.contains("open")};
+  }, {passive:true});
+  document.addEventListener("touchmove", function(e){
+    if(!sw) return; if(e.touches.length!==1){ end(true); return; }
+    var t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+    if(!sw.mode){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.mode = Math.abs(dx) > Math.abs(dy)*1.2 ? "h" : "v"; if(sw.mode==="h"){ sw.b.style.transition = "none"; sw.w.classList.add("sw-on"); if(lsSwOpen && lsSwOpen!==sw.w) lsSwClose(); } }
+    if(sw.mode!=="h") return;
+    if(e.cancelable) e.preventDefault();
+    var x = (sw.o ? -sw.W : 0) + dx; if(x > 0) x = 0; if(x < -sw.W) x = -sw.W - Math.sqrt(-sw.W - x)*3; // über die Knöpfe hinaus nur zäh
+    sw.dx = x; sw.b.style.transform = "translateX("+x+"px)";
+  }, {passive:false});
+  function end(cancel){
+    var s0 = sw; sw = null; if(!s0 || s0.mode!=="h") return;
+    var v = (s0.dx - (s0.o ? -s0.W : 0))/Math.max(1, Date.now() - s0.t), open = !cancel && (s0.dx < -s0.W/2 || v < -.5) && v < .5;
+    s0.w.classList.remove("sw-on"); lsSwSet(s0.w, open);
+    var block = function(ev){ ev.stopPropagation(); ev.preventDefault(); document.removeEventListener("click", block, true); };
+    document.addEventListener("click", block, true); setTimeout(function(){ document.removeEventListener("click", block, true); }, 350);
+  }
+  document.addEventListener("touchend", function(){ end(false); }); document.addEventListener("touchcancel", function(){ end(true); });
+  // offene Zeile antippen = nur schließen (nicht den Ort öffnen)
+  document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest(".ls-sw.open > .ls-row"); if(!b) return; e.stopPropagation(); e.preventDefault(); lsSwClose(b.parentNode); }, true);
+})();
 var MAPICO = ic("map");
 var MAPGO = ic("map");
 /* Mitteilungen als eigene Seite, nach Art filterbar */
@@ -19413,7 +19519,7 @@ function rateAll(t, tid, id){ var ro = rateRootT(t, id), seen = {}, out = [];
   us.forEach(function(u){ if(u==="_" || seen[u]) return; seen[u] = 1; var v = rpGet(t, tid, ro, u, "rateU", "rating"), ov = !!rpGet(t, tid, ro, u, "overU", "overrated"); if(v || ov) out.push({uid:u, v:v, ov:ov}); });
   return out; }
 function closeJpMore(){ var m = $("jpMenu"); if(m){ FX.out(m); m.remove(); } document.removeEventListener("click", jpMoreOut, true); }
-function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
+function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lsartpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
   if(m.getAttribute("data-kind")==="fgfor"){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter
   closeJpMore(); }
 function jpPopover(id, btn, html, kind){
@@ -22196,16 +22302,15 @@ document.addEventListener("click", function(e){
     case "brw": closeCatPop(); closeJpMore(); zsSet(BRW); closeMenus(); renderAll(); destSync(); if(!desktop.matches) setSheet("peek"); break; // Karte bleibt, wo sie ist; Blatt klein, damit die Karte frei ist
     case "zsplan": var zpl = t.getAttribute("data-ctx")==="ls"; closeLsPage(); zPlanTrip(t.getAttribute("data-z")); if(tdraft) tdraft.back = zpl ? "ls" : ""; break;
     case "lstrip": closeJpMore(); var lst = t.getAttribute("data-trip"); if(zsOn() && S.trips[lst]){ scopeSet("ls", lst); renderLs(); break; } if(S.trips[lst] && lst!==S.cur){ grpSel = ""; S.cur = lst; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } renderLs(); break;
-    case "lstab": lsTab = t.getAttribute("data-v"); renderLs(); break;
+    case "lstab": closeJpMore(); lsTab = t.getAttribute("data-v"); renderLs(); pageTop("lsView"); break;
     case "pfstatpick": jpPopover("pfs", t, pfStatMenu(), "pfstat"); break;
     case "pfstat": var psv = t.getAttribute("data-v"); if(!psv) pfStat = {}; else if(pfStat[psv]) delete pfStat[psv]; else pfStat[psv] = true;
       renderProfile(); var psm = $("jpMenu"), psb = document.querySelector("#profView [data-act=pfstatpick]"); if(psm && psb){ psm.innerHTML = pfStatMenu(); } else closeJpMore(); break;
-    case "lsvis": closeJpMore(); lsVis = t.getAttribute("data-v"); renderLs(); break;
-    case "lsfilt": closeJpMore(); lsFilter = t.getAttribute("data-v"); renderLs(); break;
-    case "lsfiltpick": jpPopover("lsf", t, "<div class=\"vp-h\">Anzeigen</div>"+[["all","Alle besuchten", LSCNT.all],["unrated","Noch nicht bewertet", LSCNT.unrated]].map(function(o){ var on = lsFilter===o[0];
-        return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lsfilt\" data-v=\""+o[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+o[1]+"</b></span><small class=\"ls-n\">"+o[2]+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "lsf"); break;
-    case "lsvispick": jpPopover("lsv", t, "<div class=\"vp-h\">Sichtbarkeit</div><button type=\"button\" role=\"menuitemradio\" data-act=\"lsvis\" data-v=\"all\" aria-checked=\""+(lsVis==="all")+"\"><span class=\"cm-t\"><b>Alle</b></span>"+(lsVis==="all" ? "<b class=\"ck\">✓</b>" : "")+"</button>"+
-        ["priv","trip","pub"].map(function(v){ var on = lsVis===v; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lsvis\" data-v=\""+v+"\" aria-checked=\""+on+"\"><span class=\"ai vlc-"+v+"\">"+visIco(v)+"</span><span class=\"cm-t\"><b>"+VISLBL[v]+"</b></span><small class=\"ls-n\">"+LSCNT.vis[v]+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "lsv"); break;
+    case "lsvis": lsVis = t.getAttribute("data-v"); renderLs(); lsFiltRefresh(); break;
+    case "lsfilt": lsFilter = t.getAttribute("data-v"); renderLs(); lsFiltRefresh(); break;
+    case "lsfiltpick": jpPopover("lsf", t, lsFiltMenu(), "lsf"); break;
+    case "lsartpick": jpPopover("lsa", t, "<div class=\"vp-h\">Anzeigen</div>"+["places", "hl", "photos"].map(function(k){ var a = LSCNT.art && LSCNT.art[k] || ["", 0, ""], on = lsTab===k;
+        return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lstab\" data-v=\""+k+"\" aria-checked=\""+on+"\"><span class=\"ai\">"+a[2]+"</span><span class=\"cm-t\"><b>"+a[0]+"</b></span><small class=\"ls-n\">"+a[1]+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "lsa"); break;
     case "lsgo": lsGoMap(t.getAttribute("data-pid")); break;
     case "lsopen": var lop = t.getAttribute("data-pid"); if(P(lop)) openJPop(lop, dayOf(lop) || ""); break;
     case "lsday": closeLsPage(); var lsd = t.getAttribute("data-day"); if(dayByKey(lsd)){ cur = lsd; tab = "day"; renderAll(); fitDay(); } break;

@@ -5676,3 +5676,63 @@ body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px)
 .ch-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);border-radius:4px;padding:0 1px}
 .ch-mpv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-snone{padding-top:40px}
+/* Listenansicht nach Entwurf A1 (Ferdinand 07.12.2026, Designsprache „Helles Glas, Pastell-Tage“):
+   Kopf in EINER Zeile – Reise · was gezeigt wird (Orte/Highlights/Fotos) · Filterknopf mit blauem Zähler.
+   Tage als helle Inseln mit Pastell-Tageskreis, Zeilen ruhig: Bewertung grau, rechts nur ›, Karte/Sichtbarkeit durch Wischen nach links. */
+.ls-head .ls-one{display:flex;align-items:center;gap:8px}
+.ls-one .ls-tripdds{flex:1 1 auto;min-width:0;margin:0}
+.ls-one .ls-tripdd,.ls-one .ls-cap,.ls-one .ls-trip1{height:44px;border:0;border-radius:22px;background:var(--fill);color:var(--ink);display:flex;align-items:center;gap:7px;cursor:pointer;font:500 15px/1.2 var(--f-body);white-space:nowrap}
+.ls-one .ls-tripdd{width:100%;padding:0 12px 0 16px}
+.ls-one .ls-trip1{flex:1 1 auto;min-width:0;margin:0;padding:0 16px;cursor:default}
+.ls-one .ls-ddg,.ls-one .ls-trip1{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;line-height:1.15}
+.ls-one .ls-ddn,.ls-one .ls-trip1 b{max-width:100%;font:600 15.5px/1.15 var(--f-body);letter-spacing:-.2px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-one .ls-ddg small,.ls-one .ls-trip1 small{max-width:100%;font:400 12px/1.2 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-one .ls-trip1 small .tst{font-style:normal}
+.ls-one .dc-tz{color:var(--muted);display:grid;place-items:center}
+.ls-one svg{flex:0 0 auto}
+.ls-one .ls-tripdd > svg:last-child,.ls-one .ls-cap > svg:last-child{width:14px;height:14px;color:var(--muted)}
+.ls-one .ls-cap{flex:0 0 auto;padding:0 11px 0 13px}
+.ls-one .ls-cap .ii{width:17px;height:17px}
+.ls-one .ls-cap small{font:400 12.5px/1 var(--f-body);color:var(--muted)}
+.ls-fbtn{position:relative;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ls-fbtn[hidden]{display:none}
+.ls-fbtn svg{width:20px;height:20px}
+.ls-fbtn.on{background:var(--accent);color:var(--onac,#fff)}
+.ls-fn{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;padding:0 5px;background:var(--accent);color:var(--onac,#fff);font:600 11px/18px var(--f-body);text-align:center;box-shadow:0 0 0 2px var(--sheet)}
+.ls-fbtn.on .ls-fn{background:var(--onac,#fff);color:var(--accent)}
+#jpMenu .vp-h.ls-fh{margin-top:6px;padding-top:10px;border-top:.5px solid var(--line)}
+/* Tageskopf: Pastellkreis, Datum leise, Anzahl, Karte als runder Knopf */
+.lsview .ls-dh{display:flex;align-items:center;gap:9px;margin:16px 2px 8px;font:600 14.5px/1.2 var(--f-body);color:var(--ink);text-transform:none;letter-spacing:0}
+.ls-dn{flex:0 0 26px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 13px/1 var(--f-body);font-style:normal}
+.ls-dt{color:var(--ink);flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls-dt small,.ls-dc{font:400 13px/1.2 var(--f-body);color:var(--muted)}
+.ls-dc{flex:0 0 auto}
+.lsview .ls-dmap{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;padding:0}
+.lsview .ls-dmap svg{width:17px;height:17px}
+/* Inseln und Zeilen */
+.lsview{--pg-isl-solid:#fff}
+.lsview .ls-list{background:var(--pg-isl-solid);border-radius:16px;overflow:hidden;box-shadow:none}
+.lsview .ls-list .ls-row{gap:12px;padding:8px 12px 8px 14px;min-height:60px;background:none}
+.lsview .ls-list .ls-row + .ls-row,.lsview .ls-list .ls-sw + .ls-sw,.lsview .ls-list .ls-row + .ls-sw,.lsview .ls-list .ls-sw + .ls-row{border-top:0;position:relative}
+.lsview .ls-list :is(.ls-row,.ls-sw) + :is(.ls-row,.ls-sw)::before{content:"";position:absolute;top:0;left:70px;right:0;border-top:.5px solid var(--sep,var(--line));z-index:2}
+.lsview .ls-th{width:44px;height:44px;flex:0 0 44px;border-radius:11px}
+.lsview .ls-th.ico{background:var(--fill);color:var(--muted)}
+.lsview .ls-th.ico svg{width:20px;height:20px}
+.lsview .ls-t b{font:500 15.5px/1.25 var(--f-body);letter-spacing:-.1px}
+.lsview .ls-t small{display:flex;align-items:center;gap:5px;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.ls-st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-vi{flex:0 0 auto;display:grid;place-items:center;color:var(--muted)}
+.ls-vi svg{width:13px;height:13px}
+.ls-chev{flex:0 0 auto;color:var(--muted);opacity:.6;font:400 22px/1 var(--f-body);margin-left:2px}
+/* Wischen nach links: Knöpfe liegen hinter der Zeile */
+.ls-sw{position:relative;overflow:hidden}
+.ls-sw > .ls-row{position:relative;z-index:1;background:var(--pg-isl-solid,#fff) !important;touch-action:pan-y}
+.ls-swa{position:absolute;top:0;bottom:0;right:0;display:flex;align-items:center;gap:6px;padding:0 10px 0 8px}
+.ls-sa{border:0;background:none;padding:0;width:52px;display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px/1.1 var(--f-body);color:var(--ink);cursor:pointer}
+.ls-sa i{width:40px;height:40px;border-radius:50%;background:var(--fill);display:grid;place-items:center}
+.ls-sa svg{width:18px;height:18px}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .lsview{--pg-isl-solid:#2C2C2E} }
+:root[data-theme="dark"] .lsview{--pg-isl-solid:#2C2C2E}
+/* Maus (Laptop): Knöpfe erscheinen beim Darüberfahren statt beim Wischen */
+body.mouse .ls-sw:hover > .ls-row{transform:translateX(calc(var(--swn,1) * -58px - 18px))}
+body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
