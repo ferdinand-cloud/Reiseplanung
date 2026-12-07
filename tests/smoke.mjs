@@ -7355,10 +7355,22 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   await page.tap("#profView .hl-row [data-act=hlopen]"); await page.waitForTimeout(200);
   ok(await rp(`!$("hlSt").hidden && $("hlSt").querySelectorAll(".hls-bars i").length===2 && $("hlSt").querySelector(".hls-cap").textContent.indexOf("Brooklyn Bridge")===0`), "Story öffnet nicht richtig");
   await shot("highlight-story");
+  // kein Seitenzoom in der Story (Ferdinand 07.12.: Zoomen → verzogen/Absturz)
+  // fehlt ein Foto, steht ein Hinweis da statt schwarzem Bild (Ferdinand 07.12.)
+  await rp(`hlStClose(true); hlStOpen({n:"Test", slides:[{ph:"gibtsnicht", n:"X"}]}); true`); await page.waitForTimeout(300);
+  ok(await rp(`!!$("hlSt").querySelector(".hls-miss") && $("hlSt").textContent.indexOf("Foto konnte nicht geladen werden") > -1`), "Fehlendes Foto: kein Hinweis (schwarzer Bildschirm)");
+  await rp(`hlStClose(true); hlStOwn(HL[0].id); true`); await page.waitForTimeout(200);
+  ok(await rp(`var e = new Event("gesturestart", {cancelable:true, bubbles:true}); $("hlSt").querySelector(".hls-img").dispatchEvent(e); e.defaultPrevented && getComputedStyle($("hlSt")).touchAction==="none"`), "Story lässt Safari-Seitenzoom zu");
   await page.tap("#hlSt [data-hls=edit]"); await page.waitForTimeout(350);
   ok(await rp(`$("hlSt").hidden && !$("hlPop").hidden && $("hlPop").querySelector(".sh-t h2").textContent==="Highlight bearbeiten" && $("hlName").value==="Food"`), "Bearbeiten öffnet nicht");
   await page.tap("#hlPop [data-act=hlvis][data-v=me]"); await page.tap("#hlPop [data-act=hlsave]"); await page.waitForTimeout(150);
   ok(await rp(`HL.length===1 && HL[0].vis==="me"`), "Sichtbarkeit nicht geändert");
+  ok(await rp(`!$("hlSt").hidden && $("hlPop").hidden && HLST && HLST.own===HL[0].id`), "Fertig führt nicht zurück in die Story (zurück, wo man herkam)");
+  // × im Bearbeiten führt ebenfalls zurück in die Story, ans selbe Foto
+  await rp(`hlStGo(1); true`); await page.tap("#hlSt [data-hls=edit]"); await page.waitForTimeout(300);
+  await page.tap("#hlPop [data-act=hlclose]"); await page.waitForTimeout(200);
+  ok(await rp(`!$("hlSt").hidden && HLST && HLST.i===1`), "Schließen im Bearbeiten führt nicht zurück ans selbe Foto der Story");
+  await page.tap("#hlSt [data-hls=close]"); await page.waitForTimeout(350);
   await page.tap("#profView .hl-row [data-act=hlopen]"); await page.waitForTimeout(200);
   await page.tap("#hlSt [data-hls=del]"); await page.waitForTimeout(200);
   ok(await rp(`!$("cfPop").hidden && $("hlSt").hidden`), "Löschen fragt nicht nach");

@@ -5,6 +5,30 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-07 · Highlight: Zoomen ließ die Seite verzerren und die App abstürzen; danach schwarzes Bild in der Story
+
+**Meldung (Ferdinand, iPhone):** Im geöffneten Highlight das Foto mit zwei Fingern zoomen → App stürzt ab, alles verzogen. Nach dem Neuladen zeigt dasselbe Highlight nur Schwarz, oben läuft die Zeitleiste.
+
+**Ursache:** (1) Das Highlight-Vollbild `#hlSt` hatte `touch-action:manipulation` (erlaubt Zwei-Finger-Zoom) und fing Safaris `gesture*`-Ereignisse nicht ab. Safari zoomte deshalb die ganze Seite samt aller Ebenen; bei großen Fotos reicht der Speicher nicht → Absturz. Stories (`#stV`) und Reise-Story (`#trs`) fingen `gesture*` ebenfalls nicht ab. (2) Schwarz: `hlStGo` zeigte nur etwas, wenn das Foto geladen UND dargestellt werden konnte; kam `null` (Foto nicht gefunden/nicht erreichbar) oder ließ sich das Bild nicht dekodieren (sehr große Fotos auf iOS), blieb das Feld leer, ohne Hinweis. Welcher Fall bei Ferdinand vorlag, ließ sich ohne sein Gerät nicht belegen.
+
+**Lösung (v742):** `noPinch(el)` (09c-highlights.js) für Highlight, Stories und Reise-Story: `gesture*` und Mehrfinger-`touchmove` werden abgefangen, `touch-action:none`; zwei Finger halten die Story nur an (wie Instagram). Anzeige: sehr große Fotos (> 2400 px) werden fürs Vollbild auf 2048 px verkleinert; klappt Laden/Darstellen nicht, erst das Vorschaubild, sonst ein sichtbarer Hinweis „Foto konnte nicht geladen werden“ mit Grund, plus Fehlerbericht (errors) mit Foto-Kennung. Daten werden nicht verändert.
+
+**Test:** „Eigene Highlights …“: `gesturestart` wird verhindert, `touch-action:none`; fehlendes Foto zeigt Hinweis statt Schwarz.
+
+---
+
+## 2026-12-07 · Highlight bearbeiten: „Fertig“ führte aufs Profil statt zurück ins Highlight
+
+**Meldung (Ferdinand):** Im Highlight oben auf Bearbeiten, dann „Fertig“ → man landet im Profil und muss das Highlight neu öffnen. Regel: immer dorthin zurück, wo man herkam.
+
+**Ursache:** Der Stift in der Story schloss die Story (`hlStClose`) und öffnete den Bereich `hlEdit(id)`, ohne sich die Herkunft zu merken; `hlClose()` (Fertig, ×, Escape) schloss nur den Bereich – darunter lag das Profil.
+
+**Lösung (v742):** `hlEdit(id, from)` merkt sich `{st:id, i:Fotonummer}`; `hlClose()` öffnet danach die Story wieder an demselben Foto (mit den neuen Daten). Nur nach „Highlight löschen“ geht es aufs Profil (das Highlight gibt es dann nicht mehr).
+
+**Test:** „Eigene Highlights …“: Fertig und × im Bearbeiten führen zurück in die Story, ans selbe Foto.
+
+---
+
 ## 2026-12-05 · Pop-up am Punkt der Profil-Weltkarte unaufgeräumt (v528)
 
 **Meldung (Ferdinand, Screenshot Ziel „Lissabon“ im Vollbild, dunkel):** Nicht gut gelöst: Knöpfe weit auseinander, keine erkennbare Logik. Wie kann so etwas passieren?
