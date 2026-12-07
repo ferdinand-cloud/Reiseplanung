@@ -7038,6 +7038,10 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
     rows:[].map.call(e.querySelectorAll(".chi-row"), function(b){ return b.textContent; })})`));
   ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Orte-Karte,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
   ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[5]==="Abstimmungen1 offen" && I.rows[6]==="Chat leeren" && I.rows[7]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
+  // Antippen der Kreise: keine eckige Tipp-Markierung (auch bei all:unset), nur der Kreis selbst ist rund
+  const hl = await page.evaluate(() => [].concat([].slice.call(document.querySelectorAll("#chInfo button, #chInfo .chi-c"))).map(b => getComputedStyle(b).webkitTapHighlightColor).filter(c => !/rgba\(0, 0, 0, 0\)|transparent/.test(c)));
+  ok(!hl.length, "Knöpfe der Chat-Info zeigen beim Antippen eine eckige Markierung: "+hl.slice(0,3));
+  ok(await page.evaluate(() => { const s = getComputedStyle(document.querySelector("#chInfo .chi-c")); return s.backgroundColor==="rgba(0, 0, 0, 0)" && getComputedStyle(document.querySelector("#chInfo .chi-c>span")).borderRadius==="50%"; }), "Kreis-Knopf hat eine eckige Fläche");
   await shot("chat-info");
   // Geteilt: Reiter
   await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(40);
