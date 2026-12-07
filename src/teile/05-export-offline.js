@@ -517,7 +517,7 @@ function shareBlock(){
   var RL = {owner:"Besitzer", admin:"Admin", member:"Mitreisende/r", viewer:"Beobachter"};
   // eine Person: Name, Rolle; wer sie verwalten darf, sieht Admin/Mitreisend und Entfernen
   var row = function(uid0){ var nm = nameOf(uid0), r = roleOf(id, uid0), mg = canManageUid(id, uid0);
-    return "<li data-uid=\""+esc(uid0)+"\"><span class=\"mav\">"+esc((nm.replace("@","")[0]||"?").toUpperCase())+"</span><span class=\"mn\">"+esc(nm)+(uid0===me ? " <small>(du)</small>" : "")+"<small class=\"role\">"+RL[r]+"</small>"+
+    return "<li data-uid=\""+esc(uid0)+"\"><span class=\"mav\">"+esc((nm.replace("@","")[0]||"?").toUpperCase())+"</span><span class=\"mn\"><b class=\"mnn\">"+esc(nm)+(uid0===me ? " <small>(du)</small>" : "")+"</b><small class=\"role\">"+RL[r]+"</small>"+
       (mg && r!=="viewer" ? adminSeg(r, uid0) : "")+"</span>"+
       (mg ? "<button type=\"button\" class=\"btn g s\" data-act=\"mremove\" data-uid=\""+esc(uid0)+"\">Entfernen</button>" : "")+"</li>"; };
   var invRow = function(em, asV){ var f = FR.friends.filter(function(x){ return x.email===em; })[0], can = asV ? !viewer : man;

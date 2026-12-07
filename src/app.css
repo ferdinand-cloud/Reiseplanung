@@ -5409,7 +5409,7 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 .cf-alt.del{color:var(--del)}
 #jpMenu [data-act="mleave"] :is(b,.ai){color:var(--del) !important}
 #jpMenu [data-act="mleave"] .ai{background:color-mix(in srgb,var(--del) 12%,transparent) !important}
-.share .sh-sec .mlist .mn > small:not(.role){display:inline;font-size:13.5px}
+.share .sh-sec .mlist .mnn{font-weight:500}.share .sh-sec .mlist .mnn small{font-weight:400;color:var(--muted);font-size:13.5px}
 .share .note{margin-top:6px}
 .cf-col .cf-ok small{color:inherit;opacity:.85}
 /* Rückblick: nur die Tagesfarbe, kein Lila/Cyan dazu */
