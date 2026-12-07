@@ -6263,6 +6263,14 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   const c0 = await page.locator("#srCats [data-act=srcat][data-v=essen] i").boundingBox();
   ok(c0 && Math.abs(c0.width - c0.height) <= 1 && c0.width >= 44, "Arten nicht als runde Knöpfe "+JSON.stringify(c0));
   await shot("suche-sheet");
+  // Auswahlmenüs (Suchen in · Ort · Umkreis) im selben Glas wie die Suche: matt, runde Ecken, ruhige Überschrift, keine Trennlinien
+  for(const sel of ["#srSrc", "[data-act=srlocpick]", "[data-act=srradpick]"]){
+    await click("#srchPop "+sel); await page.waitForTimeout(250);
+    const m = await page.evaluate(() => { const e = document.getElementById("jpMenu"); if(!e) return null; const c = getComputedStyle(e), h = e.querySelector(".vp-h"), b = e.querySelector(":scope > button + button");
+      return {bf:c.backdropFilter || c.webkitBackdropFilter || "", r:parseFloat(c.borderTopLeftRadius), up:h ? getComputedStyle(h).textTransform : "", line:b ? getComputedStyle(b, "::before").display : "none"}; });
+    ok(m && /blur/.test(m.bf) && m.r >= 18 && m.up==="none" && m.line==="none", "Menü "+sel+" passt nicht zum Glas der Suche "+JSON.stringify(m));
+    await rp(`closeJpMore(); true`); await page.waitForTimeout(150);
+  }
   // Tastatur: Fläche und Feld bleiben stehen, Treffer liegen über der Tastatur und scrollen innen
   const f0 = await page.locator("#srchIn").boundingBox();
   await page.locator("#srchIn").focus();
