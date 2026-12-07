@@ -423,6 +423,7 @@ document.addEventListener("click", function(e){
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
     case "lstrippick": lsTripMenu(t); break;
+    case "lsttab": lsTmTab = t.getAttribute("data-k"); lsTmQ = ""; lsTmRefresh(); break;
     case "scopepop": scopePop(t.getAttribute("data-k"), t.getAttribute("data-ctx")); break;
     case "scopeset": scopeSet(t.getAttribute("data-ctx"), t.getAttribute("data-v")); if(lsPage) renderLs(); break;
     case "zsgo": var zsg = zsOn(), zgi = zsg && zsItems(zsg)[+t.getAttribute("data-i")]; if(zgi) zsShow(zsg, zgi); break;

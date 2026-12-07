@@ -5957,6 +5957,33 @@ body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rg
 }
 /* Tempo aller Seitenübergänge von rechts (Chat, Chat-Info, Unterseiten): Ferdinand 07.12.2026 „langsamer“ → .5s (vorher .32s) */
 :root{--slide:.5s}
+
+/* Reise-Auswahl der Liste wie Reise-Menü C1: gleiche Suche, Reiter und Zeilen (07.12.2026) */
+#jpMenu .ls-tm .tm-list button.tm-row{min-height:56px}
+#jpMenu .ls-tm .tm-list button.tm-row[hidden]+button.tm-row::before{content:none}
+#jpMenu .ls-tm .tm-q{display:block;width:100%;height:40px;margin:10px 0 0;padding:0 14px 0 38px;border:0;border-radius:20px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237E8088' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat 13px 50%/17px 17px;font:400 16px/1 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none;flex:none}
+#jpMenu .ls-tm .tm-q::placeholder{color:var(--muted)}
+#jpMenu .ls-tm .tm-q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#jpMenu .ls-tm .tm-q:focus{outline:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+#jpMenu .ls-tm .tm-tabs{display:flex;height:36px;margin-top:10px;padding:3px;border-radius:18px;background:var(--fill);flex:none}
+#jpMenu .ls-tm .tm-tabs button{flex:1 1 0;min-width:0;margin:0;padding:0 2px;border:0;border-radius:15px;background:none;display:flex;align-items:center;justify-content:center;gap:3px;font:500 12.5px/1 var(--f-body);letter-spacing:-.1px;color:var(--ink);white-space:nowrap}
+#jpMenu .ls-tm .tm-tabs button small{font:400 11.5px/1 var(--f-body);color:var(--muted)}
+#jpMenu .ls-tm .tm-tabs button[aria-selected="true"]{background:var(--pg-top,var(--sheet));font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10)}
+#jpMenu .ls-tm .tm-list button.tm-row[aria-current="true"]{background:var(--fill)}
+#jpMenu .ls-tm .tm-list .tm-rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#jpMenu .ls-tm .tm-list .tm-rn b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jpMenu .ls-tm .tm-list .tm-rn small{font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#jpMenu .ls-tm .tm-list .tm-rn small .tst{font-style:normal}
+#jpMenu .ls-tm .tm-list .ck{font-style:normal;color:var(--accent);font-weight:600}
+#jpMenu .ls-tm .tm-list .sc-dot,#jpMenu .ls-tm .tm-list .ls-th{flex:none}
+#jpMenu .ls-tm .tm-none{margin:0;padding:14px 16px;font:400 14px/1.3 var(--f-body);color:var(--muted)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu .ls-tm .tm-tabs button[aria-selected="true"]{background:#636366} }
+:root[data-theme="dark"] #jpMenu .ls-tm .tm-tabs button[aria-selected="true"]{background:#636366}
+#jpMenu .ls-tm .tm-list .sc-dot{width:34px;height:34px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--muted)}
+#jpMenu .ls-tm .tm-list .sc-dot svg{width:17px;height:17px}
+#jpMenu .ls-tm{width:min(340px,calc(100vw - 32px))}
+#jpMenu .ls-tm .tm-list{max-height:min(320px,46vh);overflow-y:auto}
+#jpMenu .ls-tm .tm-list button.tm-row{justify-content:flex-start}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11690,10 +11717,30 @@ function lsTripSub(t){ return TSTAT[tripStatus(t)]+(!t.opt && t.start && t.end ?
 function lsTripDD(cur){ var t = cur && S.trips[cur], zz = t && t.ziel, sub = t ? (zz ? "Ziel" : t.opt || !t.start ? TSTAT[tripStatus(t)] : rangeLabel(t.start, t.end)) : "";
   return "<div class=\"ls-dds ls-tripdds\"><button type=\"button\" class=\"ls-dd ls-tripdd\" data-act=\"lstrippick\" aria-haspopup=\"menu\" aria-label=\"Reise wählen\">"+
     (t ? (zz ? "<span class=\"dc-tz\">"+ZBM+"</span>" : "")+"<span class=\"ls-ddg\"><span class=\"ls-ddn\">"+esc(t.name||"Reise")+"</span>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</span>" : "<span class=\"ls-ddn\">Reise wählen</span>")+CHEV+"</button></div>"; }
-function lsTripMenu(btn){ var ids = scopeNow("ls").filter(function(k){ return k!==scopeCur("ls"); }), zs = zsOn();
-  var h = (ids.length > 5 ? frPickHead("Reise", "Reise suchen", "Keine Reise gefunden") : "<div class=\"vp-h\">Reise</div>")+curTopHTML("ls")+finRow()+ids.map(function(id){ var t = S.trips[id], on = id===S.cur && !isViewerOf(S.cur) && (!zs || zs===BRW);
-    return "<button type=\"button\" data-act=\"lstrip\" data-trip=\""+esc(id)+"\" data-frn=\""+esc(((t.name||"")+" "+(t.start||"").slice(0, 4)).toLowerCase())+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"ai\"><i class=\"dc-tdot\" style=\"--cc:"+tripColor(id)+"\"></i></span><span>"+esc(t.name||"Reise")+(lsTripSub(t) ? "<small class=\"ls-tsub\">"+esc(lsTripSub(t))+"</small>" : "")+"</span>"+(on ? "<span class=\"ck\">✓</span>" : "")+"</button>"; }).join("")+scopeBtns("ls");
-  jpPopover("lst", btn, h, "lstrip"); }
+/* Reise-Auswahl der Liste wie im Reise-Menü (Entwurf C1, 07.12.2026): oben die gewählte Reise + Umschalter Ansicht/Bearbeiten,
+   darunter Suche und Reiter Aktuell · Ziele · Vergangen (die Liste zeigt nur eigene Reisen, darum ohne „Beobachtet“) */
+var lsTmTab = "now", lsTmQ = "";
+function lsTmLists(){ return {now:scopeNow("ls"), z:zielIds(), past:scopePast("ls")}; }
+function lsTmBody(){
+  var L = lsTmLists(), cur = scopeCur("ls"), zz = lsTmTab==="z", ids = L[lsTmTab] || [], TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"]];
+  var ph = zz ? "In Zielen suchen" : lsTmTab==="past" ? "In vergangenen Reisen suchen" : "In aktuellen Reisen suchen";
+  var h = "<input type=\"search\" class=\"tm-q ls-tq fg-keep\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(lsTmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\">";
+  h += "<div class=\"tm-tabs\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" class=\"fg-keep\" role=\"tab\" data-act=\"lsttab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===lsTmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
+  var q = lsTmQ.trim().toLowerCase(), n = 0, rows = ids.map(function(id){ var x = S.trips[id]; if(!x) return "";
+    var frn = ((x.name||"")+" "+(zz ? (x.orte||[]).map(function(o){ return o.n||""; }).join(" ") : (x.start||"").slice(0, 4))).toLowerCase(), hid = q && frn.indexOf(q) < 0; if(!hid) n++;
+    var sb = zz ? esc([zOpenPl(id).length+" gemerkt", zVisited(id).length ? zVisited(id).length+" besucht" : ""].filter(Boolean).join(" · ")) : tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start, x.end));
+    return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"ls\" data-v=\""+esc(id)+"\"" : "data-act=\"lstrip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+"><span class=\"sc-dot\">"+(zz ? ZBM : ic("trip"))+"</span><span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
+  var none = zz ? "Noch keine Ziele" : lsTmTab==="past" ? "Noch keine vergangenen Reisen" : "Keine aktuelle oder geplante Reise";
+  return h+"<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>"; }
+function lsTripMenu(btn){
+  var cur = scopeCur("ls"), L = lsTmLists(); lsTmQ = ""; lsTmTab = Z(cur) && L.z.indexOf(cur) > -1 ? "z" : L.past.indexOf(cur) > -1 ? "past" : "now";
+  jpPopover("lst", btn, "<div class=\"ls-tm\">"+curTopHTML("ls")+finRow()+"<div class=\"ls-tmb\">"+lsTmBody()+"</div></div>", "lstrip"); }
+function lsTmRefresh(){ var b = document.querySelector("#jpMenu .ls-tmb"); if(b) b.innerHTML = lsTmBody(); }
+// Suche filtert nur die Zeilen (Tastatur bleibt offen)
+document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("ls-tq")) return;
+  lsTmQ = q.value; var v = lsTmQ.trim().toLowerCase(), m = q.closest(".ls-tm"), n = 0, all = 0; if(!m) return;
+  m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
+  var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
 /* Filter der Liste in einem Menü: was angezeigt wird (alle besuchten / noch nicht bewertet) und Sichtbarkeit; bleibt beim Wählen offen */
 function lsFiltMenu(){
   var it = function(act, v, lbl, n, on, ico){ return "<button type=\"button\" class=\"fg-keep\" role=\"menuitemradio\" data-act=\""+act+"\" data-v=\""+v+"\" aria-checked=\""+on+"\">"+(ico ? "<span class=\"ai vlc-"+v+"\">"+ico+"</span>" : "")+"<span class=\"cm-t\"><b>"+lbl+"</b></span>"+(n!=null ? "<small class=\"ls-n\">"+n+"</small>" : "")+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
@@ -22708,6 +22755,7 @@ document.addEventListener("click", function(e){
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
     case "lstrippick": lsTripMenu(t); break;
+    case "lsttab": lsTmTab = t.getAttribute("data-k"); lsTmQ = ""; lsTmRefresh(); break;
     case "scopepop": scopePop(t.getAttribute("data-k"), t.getAttribute("data-ctx")); break;
     case "scopeset": scopeSet(t.getAttribute("data-ctx"), t.getAttribute("data-v")); if(lsPage) renderLs(); break;
     case "zsgo": var zsg = zsOn(), zgi = zsg && zsItems(zsg)[+t.getAttribute("data-i")]; if(zgi) zsShow(zsg, zgi); break;

@@ -62,10 +62,30 @@ function lsTripSub(t){ return TSTAT[tripStatus(t)]+(!t.opt && t.start && t.end ?
 function lsTripDD(cur){ var t = cur && S.trips[cur], zz = t && t.ziel, sub = t ? (zz ? "Ziel" : t.opt || !t.start ? TSTAT[tripStatus(t)] : rangeLabel(t.start, t.end)) : "";
   return "<div class=\"ls-dds ls-tripdds\"><button type=\"button\" class=\"ls-dd ls-tripdd\" data-act=\"lstrippick\" aria-haspopup=\"menu\" aria-label=\"Reise wählen\">"+
     (t ? (zz ? "<span class=\"dc-tz\">"+ZBM+"</span>" : "")+"<span class=\"ls-ddg\"><span class=\"ls-ddn\">"+esc(t.name||"Reise")+"</span>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</span>" : "<span class=\"ls-ddn\">Reise wählen</span>")+CHEV+"</button></div>"; }
-function lsTripMenu(btn){ var ids = scopeNow("ls").filter(function(k){ return k!==scopeCur("ls"); }), zs = zsOn();
-  var h = (ids.length > 5 ? frPickHead("Reise", "Reise suchen", "Keine Reise gefunden") : "<div class=\"vp-h\">Reise</div>")+curTopHTML("ls")+finRow()+ids.map(function(id){ var t = S.trips[id], on = id===S.cur && !isViewerOf(S.cur) && (!zs || zs===BRW);
-    return "<button type=\"button\" data-act=\"lstrip\" data-trip=\""+esc(id)+"\" data-frn=\""+esc(((t.name||"")+" "+(t.start||"").slice(0, 4)).toLowerCase())+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"ai\"><i class=\"dc-tdot\" style=\"--cc:"+tripColor(id)+"\"></i></span><span>"+esc(t.name||"Reise")+(lsTripSub(t) ? "<small class=\"ls-tsub\">"+esc(lsTripSub(t))+"</small>" : "")+"</span>"+(on ? "<span class=\"ck\">✓</span>" : "")+"</button>"; }).join("")+scopeBtns("ls");
-  jpPopover("lst", btn, h, "lstrip"); }
+/* Reise-Auswahl der Liste wie im Reise-Menü (Entwurf C1, 07.12.2026): oben die gewählte Reise + Umschalter Ansicht/Bearbeiten,
+   darunter Suche und Reiter Aktuell · Ziele · Vergangen (die Liste zeigt nur eigene Reisen, darum ohne „Beobachtet“) */
+var lsTmTab = "now", lsTmQ = "";
+function lsTmLists(){ return {now:scopeNow("ls"), z:zielIds(), past:scopePast("ls")}; }
+function lsTmBody(){
+  var L = lsTmLists(), cur = scopeCur("ls"), zz = lsTmTab==="z", ids = L[lsTmTab] || [], TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"]];
+  var ph = zz ? "In Zielen suchen" : lsTmTab==="past" ? "In vergangenen Reisen suchen" : "In aktuellen Reisen suchen";
+  var h = "<input type=\"search\" class=\"tm-q ls-tq fg-keep\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(lsTmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\">";
+  h += "<div class=\"tm-tabs\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" class=\"fg-keep\" role=\"tab\" data-act=\"lsttab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===lsTmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
+  var q = lsTmQ.trim().toLowerCase(), n = 0, rows = ids.map(function(id){ var x = S.trips[id]; if(!x) return "";
+    var frn = ((x.name||"")+" "+(zz ? (x.orte||[]).map(function(o){ return o.n||""; }).join(" ") : (x.start||"").slice(0, 4))).toLowerCase(), hid = q && frn.indexOf(q) < 0; if(!hid) n++;
+    var sb = zz ? esc([zOpenPl(id).length+" gemerkt", zVisited(id).length ? zVisited(id).length+" besucht" : ""].filter(Boolean).join(" · ")) : tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start, x.end));
+    return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"ls\" data-v=\""+esc(id)+"\"" : "data-act=\"lstrip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+"><span class=\"sc-dot\">"+(zz ? ZBM : ic("trip"))+"</span><span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
+  var none = zz ? "Noch keine Ziele" : lsTmTab==="past" ? "Noch keine vergangenen Reisen" : "Keine aktuelle oder geplante Reise";
+  return h+"<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>"; }
+function lsTripMenu(btn){
+  var cur = scopeCur("ls"), L = lsTmLists(); lsTmQ = ""; lsTmTab = Z(cur) && L.z.indexOf(cur) > -1 ? "z" : L.past.indexOf(cur) > -1 ? "past" : "now";
+  jpPopover("lst", btn, "<div class=\"ls-tm\">"+curTopHTML("ls")+finRow()+"<div class=\"ls-tmb\">"+lsTmBody()+"</div></div>", "lstrip"); }
+function lsTmRefresh(){ var b = document.querySelector("#jpMenu .ls-tmb"); if(b) b.innerHTML = lsTmBody(); }
+// Suche filtert nur die Zeilen (Tastatur bleibt offen)
+document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("ls-tq")) return;
+  lsTmQ = q.value; var v = lsTmQ.trim().toLowerCase(), m = q.closest(".ls-tm"), n = 0, all = 0; if(!m) return;
+  m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
+  var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
 /* Filter der Liste in einem Menü: was angezeigt wird (alle besuchten / noch nicht bewertet) und Sichtbarkeit; bleibt beim Wählen offen */
 function lsFiltMenu(){
   var it = function(act, v, lbl, n, on, ico){ return "<button type=\"button\" class=\"fg-keep\" role=\"menuitemradio\" data-act=\""+act+"\" data-v=\""+v+"\" aria-checked=\""+on+"\">"+(ico ? "<span class=\"ai vlc-"+v+"\">"+ico+"</span>" : "")+"<span class=\"cm-t\"><b>"+lbl+"</b></span>"+(n!=null ? "<small class=\"ls-n\">"+n+"</small>" : "")+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };

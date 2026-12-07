@@ -7776,7 +7776,7 @@ await test("Lösch-X sitzt im Suchfeld, auch nach Scrollen (Profil → Ziele, Su
   await xIn(sf, "Suche");
 });
 
-await test("Liste: Reise-Auswahl als Dropdown mit Suche statt Chips (30 Reisen), vergangene im eigenen Pop-up", async () => {
+await test("Liste: Reise-Auswahl wie Reise-Menü – Suche + Reiter Aktuell/Ziele/Vergangen (30 Reisen)", async () => {
   await seed();
   await rp(`(function(){ var N = ["Lissabon","Tokio","New York","Rom","Paris"]; for(var i = 0; i < 30; i++){ var y = i < 20 ? 2000 + i : 2007 + i, nm = i < 5 ? N[i] : "Reise "+(i+1);
       var t = newTripObj({id:"t_r"+i, name:nm, start:y+"-05-01", end:y+"-05-08", hotels:[], orte:[]}); S.trips[t.id] = t; } save(); openLsPage(); return true; })()`);
@@ -7786,29 +7786,26 @@ await test("Liste: Reise-Auswahl als Dropdown mit Suche statt Chips (30 Reisen),
   ok((await page.locator("#lsView .ls-tripdd").innerText()).includes("Testreise"), "Dropdown zeigt die aktuelle Reise nicht");
   const bb = await page.locator("#lsView .ls-tripdd").boundingBox(); ok(bb.height < 50, "Dropdown zu hoch: "+bb.height);
   await page.tap("#lsView .ls-tripdd"); await page.waitForTimeout(250);
-  ok(await page.locator("#jpMenu .frp-q").count()===1, "Suche im Dropdown fehlt");
-  ok(await page.locator("#jpMenu [data-act=lstrip]").count()===10 && await page.locator("#jpMenu .tm-cur").count()===1, "Dropdown soll gewählte Reise oben + übrige laufende/kommende Reisen zeigen: "+await page.locator("#jpMenu [data-act=lstrip]").count());
-  ok(await page.locator("#jpMenu [data-act=lstrip][data-trip=t_r1]").count()===0, "Vergangene Reise steht direkt im Dropdown");
-  ok(await page.locator("#jpMenu [data-act=scopepop][data-k=past]").count()===1 && (await page.locator("#jpMenu [data-act=scopepop][data-k=past]").innerText()).includes("20"), "Knopf „Vergangene Reisen“ fehlt");
-  const mb = await page.locator("#jpMenu").boundingBox(); ok(mb.y + mb.height <= 844 && mb.height <= 480, "Dropdown zu groß: "+JSON.stringify(mb));
-  await page.locator("#jpMenu .frp-q").fill("reise 25"); await page.waitForTimeout(100);
+  // wie das Reise-Menü (C1): Suche + Reiter Aktuell · Ziele · Vergangen, gewählte Reise oben
+  ok(await page.locator("#jpMenu .ls-tq").count()===1 && await page.locator("#jpMenu [data-act=lsttab]").count()===3, "Suche/Reiter wie im Reise-Menü fehlen");
+  ok(await page.locator("#jpMenu .tm-cur").count()===1 && await page.locator("#jpMenu [data-act=lsttab][data-k=now][aria-selected=true]").count()===1, "Gewählte Reise oben oder Reiter „Aktuell“ fehlt");
+  ok(await page.locator("#jpMenu [data-act=lstrip]").count()===11, "Reiter „Aktuell“ soll alle laufenden/kommenden Reisen zeigen: "+await page.locator("#jpMenu [data-act=lstrip]").count());
+  ok(await page.locator("#jpMenu [data-act=lstrip][data-trip=t_r1]").count()===0, "Vergangene Reise steht im Reiter „Aktuell“");
+  ok((await page.locator("#jpMenu [data-act=lsttab][data-k=past]").innerText()).includes("20"), "Reiter „Vergangen“ ohne Anzahl");
+  const mb = await page.locator("#jpMenu").boundingBox(); ok(mb.y + mb.height <= 844 && mb.height <= 560, "Dropdown zu groß: "+JSON.stringify(mb));
+  await page.locator("#jpMenu .ls-tq").fill("reise 25"); await page.waitForTimeout(100);
   const vis = await page.evaluate(() => [].slice.call(document.querySelectorAll("#jpMenu [data-act=lstrip]")).filter(b => !b.hidden).map(b => b.getAttribute("data-trip")));
   ok(vis.length===1 && vis[0]==="t_r24", "Suche findet nicht nur „Reise 25“: "+vis.join(","));
-  await page.locator("#jpMenu .frp-q").fill("");
-  await click("#jpMenu [data-act=scopepop][data-k=past]");
-  ok(await visible("#catPop .scpop") && await page.locator("#jpMenu").count()===0, "Pop-up „Vergangene Reisen“ öffnet nicht");
-  ok(await page.locator("#catPop [data-act=scopeset]").count()===20, "nicht alle vergangenen Reisen: "+await page.locator("#catPop [data-act=scopeset]").count());
-  ok(await page.locator("#catPop [data-act=scopeset]").first().getAttribute("data-v")==="t_r19", "Neueste vergangene Reise steht nicht oben");
-  await page.locator("#catPop .sc-q").fill("tok"); await page.waitForTimeout(100);
-  const vis2 = await page.evaluate(() => [].slice.call(document.querySelectorAll("#catPop [data-act=scopeset]")).filter(b => !b.hidden).map(b => b.getAttribute("data-v")));
-  ok(vis2.length===1 && vis2[0]==="t_r1", "Suche „tok“ findet nicht nur Tokio: "+vis2.join(","));
-  await page.locator("#catPop .sc-q").fill("xyz"); await page.waitForTimeout(100);
-  ok((await page.locator("#catPop").innerText()).includes("Keine Reise gefunden"), "Hinweis bei leerer Suche fehlt");
-  await page.locator("#catPop .sc-q").fill("tok"); await page.waitForTimeout(100);
+  await click("#jpMenu [data-act=lsttab][data-k=past]"); await page.waitForTimeout(150);
+  ok(await visible("#jpMenu") && await page.locator("#jpMenu [data-act=lstrip]").count()===20, "Reiter „Vergangen“ zeigt nicht alle vergangenen Reisen: "+await page.locator("#jpMenu [data-act=lstrip]").count());
+  ok(await page.locator("#jpMenu [data-act=lstrip]").first().getAttribute("data-trip")==="t_r19", "Neueste vergangene Reise steht nicht oben");
+  await page.locator("#jpMenu .ls-tq").fill("xyz"); await page.waitForTimeout(100);
+  ok((await page.locator("#jpMenu").innerText()).includes("Nichts gefunden"), "Hinweis bei leerer Suche fehlt");
+  await page.locator("#jpMenu .ls-tq").fill("tok"); await page.waitForTimeout(100);
   await shot("liste-vergangene-reisen");
-  await page.locator("#catPop [data-v=t_r1]").click(); await page.waitForTimeout(300);
+  await page.locator("#jpMenu [data-trip=t_r1]").click(); await page.waitForTimeout(300);
   ok(await rp(`S.cur`)==="t_r1", "Auswahl wechselt die Reise nicht");
-  ok(!(await visible("#catPop")), "Pop-up bleibt nach der Auswahl offen");
+  ok(await page.locator("#jpMenu").count()===0, "Auswahl bleibt nach dem Wählen offen");
   ok((await page.locator("#lsView .ls-tripdd").innerText()).includes("Tokio"), "Dropdown zeigt die neue Reise nicht");
 });
 
@@ -7848,17 +7845,19 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
   await rp(`openLsPage(); true`); await page.waitForTimeout(250);
   ok((await page.locator("#lsView .ls-tripdd").innerText()).includes("Rom") && (await page.locator("#lsView").innerText()).includes("Kolosseum"), "Liste zeigt das Ziel nicht");
   await page.tap("#lsView .ls-tripdd"); await page.waitForTimeout(250);
-  ok(await page.locator("#jpMenu [data-act=lstrip][data-trip=t_rom]").count()===0 && await page.locator("#jpMenu [data-act=scopepop][data-k=z]").count()===1, "Listen-Dropdown: vergangene Reise direkt oder Ziele-Knopf fehlt");
-  await click("#jpMenu [data-act=scopepop][data-k=z]");
-  await page.locator("#catPop [data-act=scopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(300);
+  ok(await page.locator("#jpMenu [data-act=lstrip][data-trip=t_rom]").count()===0 && await page.locator("#jpMenu [data-act=lsttab][data-k=z]").count()===1, "Listen-Dropdown: vergangene Reise direkt oder Reiter „Ziele“ fehlt");
+  await click("#jpMenu [data-act=lsttab][data-k=z]"); await page.waitForTimeout(150);
+  await page.locator("#jpMenu [data-act=scopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(300);
   ok((await page.locator("#lsView .ls-tripdd").innerText()).includes("Lissabon") && (await page.locator("#lsView").textContent()).includes("Gemerkt · 0"), "Liste wechselt nicht aufs gewählte Ziel");
   await page.tap("#lsView .ls-tripdd"); await page.waitForTimeout(250);
+  ok(await page.locator("#jpMenu [data-act=lsttab][data-k=z][aria-selected=true]").count()===1, "Bei gewähltem Ziel soll der Reiter „Ziele“ offen sein");
+  await click("#jpMenu [data-act=lsttab][data-k=now]"); await page.waitForTimeout(150);
   await click("#jpMenu [data-act=lstrip][data-trip=t_test]");
   ok(await rp(`!zsOn() && S.cur==="t_test"`) && (await page.locator("#lsView .ls-tripdd").innerText()).includes("Testreise"), "Zurück zur Reise klappt nicht");
-  // vergangene Reise über das Pop-up öffnen
+  // vergangene Reise über den Reiter „Vergangen“ öffnen
   await page.tap("#lsView .ls-tripdd"); await page.waitForTimeout(250);
-  await click("#jpMenu [data-act=scopepop][data-k=past]");
-  await click("#catPop [data-v=t_rom]");
+  await click("#jpMenu [data-act=lsttab][data-k=past]"); await page.waitForTimeout(150);
+  await click("#jpMenu [data-act=lstrip][data-trip=t_rom]"); await page.waitForTimeout(200);
   ok(await rp(`S.cur==="t_rom"`), "Vergangene Reise lässt sich nicht öffnen");
   await rp(`closeLsPage(); S.cur = "t_test"; save(); renderAll(); true`);
   // Entdecken: Reisen direkt, Ziele und vergangene Reisen über Knöpfe
