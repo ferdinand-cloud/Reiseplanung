@@ -371,7 +371,7 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
   recCol(me).get().then(function(qs){ qs.docs.forEach(function(d){ d.ref.delete(); }); lsSet("rp-recs-"+me, "{}"); toast("Deine Empfehlungen sind nicht mehr für Freunde sichtbar.", false); }, function(){}); }
 
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
-var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = lsGet("rp-dcsrc") || "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
+var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
 function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); if(Date.now() - DC.at > 120000) dcLoad(); }
 function closeDcPage(){ if(!dcPage) return; dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
 function dcLoad(){
@@ -397,6 +397,22 @@ function pubLoad(force){
     PUB.items = out; PUB.at = Date.now(); PUB.busy = false; out.forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); if(dcPage) renderDc();
   }, function(e){ if(PUB.key!==key) return; PUB.busy = false; PUB.err = "Öffentliche Empfehlungen konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; if(dcPage) renderDc(); });
 }
+/* Abos in Entdecken: öffentliche Beiträge (pub) der abonnierten Creator, mit denen man nicht befreundet ist */
+var ABP = {items:[], key:"", busy:false, err:"", at:0};
+function abpLoad(force){
+  if(!fbDb || !acct.user) return; var us = aboCreators().slice().sort(), key = us.join(",");
+  if(!us.length){ ABP.items = []; ABP.key = key; ABP.busy = false; return; }
+  if(!force && ABP.key===key && Date.now() - ABP.at < 120000) return;
+  ABP.key = key; ABP.busy = true; ABP.err = ""; var parts = []; for(var i = 0; i < us.length; i += 30) parts.push(us.slice(i, i + 30));
+  Promise.all(parts.map(function(p){ return pubCol().where("by", "in", p).limit(150).get(); })).then(function(res){
+    if(ABP.key!==key) return; var out = [];
+    res.forEach(function(q){ q.docs.forEach(function(d){ var v = d.data(); if(!v || !v.by) return; v.pid = d.id; v.key = v.by+"/"+d.id.slice(v.by.length + 1); v.fname = FRNAMES[v.by] || v.name || ""; v.pub = 1; v.cm = v.cm || []; if(!recFromMyTrip(v)) out.push(v); }); });
+    ABP.items = out; ABP.at = Date.now(); ABP.busy = false; out.forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); if(dcPage) renderDc();
+  }, function(e){ if(ABP.key!==key) return; ABP.busy = false; ABP.err = "Abos konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; if(dcPage) renderDc(); });
+}
+// Wessen Beitrag? (Schlüssel beginnt mit der Konto-ID) – nicht abonnierte Freunde erscheinen in Entdecken nirgends
+function dcBy(r){ return r.by || String(r.key||"").split("/")[0]; }
+function dcShowFriend(r){ var u = dcBy(r); return !isFriendU(u) || aboOn(u); }
 var DCREP = ["Unangemessen oder beleidigend", "Werbung oder Spam", "Falscher Ort oder falsche Angaben", "Persönliche Daten anderer"];
 function dcReport(k){
   var r = DC.byKey[k]; if(!r || !r.pub) return;
@@ -563,10 +579,9 @@ function dcCatMenu(){
     CATS.filter(function(c){ return cc[c[0]] || dcCat[c[0]]; }).map(function(c){ return row(c[0], "<span style=\"display:grid;color:"+catCol(c[0])+"\">"+icon(c[0])+"</span>", c[1], cc[c[0]]||0, !!dcCat[c[0]]); }).join("");
 }
 function dcList(allCats){
-  var tg = dcTgt(), list = DC.items.slice(), hid = pubHidden();
-  if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && !DC.items.some(function(x){ return x.key===r.key; })) list.push(r); });
-  if(!FR.friends.length && dcSrc!=="all") list = [];
-  if(dcDemoOn()) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || !r.pub) list.push(r); });
+  var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by); }) : DC.items.filter(dcShowFriend);
+  if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && dcShowFriend(r) && !list.some(function(x){ return x.key===r.key; })) list.push(r); });
+  if(dcDemoOn()) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
   if(tg && tg.z) list = list.filter(function(r){ return r.la && zielHas(tg.t, {la:+r.la, lo:+r.lo}); });
   else if(tg && tg.C) list = list.filter(function(r){ return r.la && dist(tg.C, r) < 40000; });
   if(!allCats) list = list.filter(function(r){ return dcCatOk(r.c); });
@@ -629,11 +644,11 @@ function renderDc(){
   var tg = dcTgt(), tc = tg ? tripColor(tg.id) : "var(--accent)";
   var head = "<div class=\"dc-bar\"><button type=\"button\" class=\"dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\"><span class=\"dc-tgd"+(tg ? (tg.z ? " z" : "") : " in")+"\" style=\"--cc:"+tc+"\">"+(tg ? (tg.z ? ZBM : "") : ic("compass"))+"</span><span class=\"dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+dcSV("<path d=\"m7 10 5 5 5-5\"/>")+"</button>"+
     (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+
-    "<div class=\"pf-seg dc-src\" role=\"tablist\" aria-label=\"Quelle\"><button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\"all\" aria-selected=\""+(dcSrc==="all")+"\">"+ic("globe", "ii")+" Alle</button><button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\"friends\" aria-selected=\""+(dcSrc==="friends")+"\">"+ic("friends", "ii")+" Freunde</button></div></div>";
+    "<div class=\"pf-seg dc-src\" role=\"tablist\" aria-label=\"Quelle\">"+[["abos", "Abos"], ["friends", "Freunde"], ["all", "Alle"]].map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" aria-selected=\""+(dcSrc===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</div></div>";
   if(!acct.user){ DCSIG = ""; el.innerHTML = "<div class=\"dc-page\">"+head+"<p class=\"note nt-empty\">Melde dich an, um Vorschläge zu sehen.</p></div>"; return; }
-  if(dcSrc==="all") pubLoad();
-  var list = dcList(), busy = DC.busy || (dcSrc==="all" && PUB.busy);
-  var sig = [dcSrc, dcScope, tg && tg.id, dcCatSel().join(","), list.map(function(r){ return r.key+":"+r.also.length; }).join("|"), !list.length && busy, PUB.err, FR.friends.length].join("#"), f = $("dcFeed");
+  if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad();
+  var list = dcList(), busy = dcSrc==="abos" ? ABP.busy : DC.busy || (dcSrc==="all" && PUB.busy), err = dcSrc==="all" ? PUB.err : dcSrc==="abos" ? ABP.err : "";
+  var sig = [dcSrc, dcScope, tg && tg.id, dcCatSel().join(","), list.map(function(r){ return r.key+":"+r.also.length; }).join("|"), !list.length && busy, err, FR.friends.length, aboFriends().length, aboCreators().length].join("#"), f = $("dcFeed");
   DCL = list;
   if(f && sig===DCSIG){ list.forEach(function(r){ dcReelRefresh(r.key); }); return; }
   var keep = f && DCSIG.split("#").slice(0, 4).join("#")===sig.split("#").slice(0, 4).join("#") ? f.scrollTop : 0;
@@ -646,10 +661,10 @@ function renderDc(){
       "<div class=\"dc-grad\"></div><div class=\"dc-info"+(DCX[r.key] ? " open" : "")+"\">"+dcInfoHTML(r)+"</div><div class=\"dc-side\">"+dcSideHTML(r)+"</div></div></article>";
   });
   var cf = dcCatSel().length > 0;
-  var msg = busy && !list.length ? "Lädt Vorschläge …" : !list.length && cf ? "Keine Vorschläge in "+(dcCatSel().length===1 ? "der Kategorie „"+CATNAME[dcCatSel()[0]]+"“" : "diesen Kategorien")+(tg ? " für „"+dcTgtName(tg)+"“" : "")+"." : !list.length ? (dcSrc!=="all" && !FR.friends.length ? "Noch keine Freunde. Folgt euch gegenseitig – dann erscheinen ihre veröffentlichten Orte hier." : tg ? "Für „"+dcTgtName(tg)+"“ gibt es noch keine Vorschläge"+(dcSrc==="friends" ? " von Freunden" : "")+". Schau unter „Inspiration“." : "Noch keine Vorschläge.") : "Das war’s"+(tg ? " für „"+dcTgtName(tg)+"“" : "")+".";
-  h += "<div class=\"dc-end\"><p class=\"note\">"+esc(msg)+(PUB.err && dcSrc==="all" ? "<br>"+esc(PUB.err) : "")+"</p><div class=\"pf-acts\">"+
+  var msg = busy && !list.length ? "Lädt Vorschläge …" : !list.length && cf ? "Keine Vorschläge in "+(dcCatSel().length===1 ? "der Kategorie „"+CATNAME[dcCatSel()[0]]+"“" : "diesen Kategorien")+(tg ? " für „"+dcTgtName(tg)+"“" : "")+"." : !list.length ? (dcSrc==="abos" && !aboCreators().length ? "Noch keine Abos. Creator findest du über die Suche – abonnierst du sie, erscheinen ihre öffentlichen Beiträge hier." : dcSrc==="friends" && !FR.friends.length ? "Noch keine Freunde. Schick eine Freundschaftsanfrage – dann erscheinen ihre veröffentlichten Orte hier." : dcSrc==="friends" && !aboFriends().length ? "Du hast keine Freunde abonniert. Im Menü eines Freundes schaltest du „Abonniert“ ein." : tg ? "Für „"+dcTgtName(tg)+"“ gibt es noch keine Vorschläge"+(dcSrc==="friends" ? " von Freunden" : dcSrc==="abos" ? " aus deinen Abos" : "")+". Schau unter „Inspiration“." : "Noch keine Vorschläge.") : "Das war’s"+(tg ? " für „"+dcTgtName(tg)+"“" : "")+".";
+  h += "<div class=\"dc-end\"><p class=\"note\">"+esc(msg)+(err ? "<br>"+esc(err) : "")+"</p><div class=\"pf-acts\">"+
     (cf ? "<button type=\"button\" class=\"btn g\" data-act=\"dccat\" data-v=\"\">"+ic("filter", "ii")+" Alle Kategorien</button>" : "")+
-    (dcSrc!=="all" && !FR.friends.length ? "<button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button>" : "")+
+    ((dcSrc==="friends" && !FR.friends.length) || (dcSrc==="abos" && !aboCreators().length) ? "<button type=\"button\" class=\"btn g\" data-act=\"openfriends\""+(dcSrc==="abos" ? " data-v=\"ing\"" : "")+">Leute finden</button>" : "")+
     (tg ? "<button type=\"button\" class=\"btn g\" data-act=\"dcscopeset\" data-v=\"all\">"+ic("compass", "ii")+" Inspiration</button>" : "")+
     (tg && FR.friends.length ? "<button type=\"button\" class=\"btn g\" data-act=\"askopen\""+(tg.z ? " data-z=\""+esc(tg.id)+"\"" : "")+">Freunde nach Tipps fragen</button>" : "")+
     (list.length ? "<button type=\"button\" class=\"btn g\" data-act=\"dcreload\">Aktualisieren</button>" : "")+
