@@ -7985,6 +7985,7 @@ await test("Konto: Profilbild als Kreis oben – antippen: Ausschnitt bearbeiten
   await click('#acctPop .ag-nav[data-v="s-konto"]'); await page.waitForTimeout(900);
   ok(await rp(`var b = document.querySelector("#acctPop > .ag-pg .ag-avtop .ag-avbig"), f = document.querySelector("#acctPop > .ag-pg .ag-grp"); !!b && b.getBoundingClientRect().width >= 80 && b.getBoundingClientRect().bottom <= f.getBoundingClientRect().top && /Ferdinand_V/.test(f.textContent)`), "Profilbild-Kreis nicht oben oder Benutzername fehlt");
   ok(!(await rp(`/Profil bearbeiten/.test(document.querySelector("#acctPop > .ag-pg").textContent)`)), "Alte Zeile „Profil bearbeiten“ noch da");
+  ok(!(await rp(`/E-Mail ändern/.test(document.querySelector("#acctPop > .ag-pg").textContent)`)), "Zeile „E-Mail ändern“ noch da (Ferdinand: entfernen)");
   await shot("konto-profilbild");
   await click("#acctPop .ag-avbtn"); await page.waitForTimeout(300);
   const opts = await rp(`[].map.call(document.querySelectorAll("#cfPop [data-ci]"), function(b){ return b.textContent; }).join("|")`);
