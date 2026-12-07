@@ -6286,7 +6286,7 @@ const kbPop = async (open, ovSel, name, o = {}) => {
 const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "profile"; openSettings(); true`;
 const KB_ZIEL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{id:"r1", uid:"u1", name:"anna", email:"a@x.de"}];
     var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:30000}); zielMerk(z, {n:"Belém", c:"sight", la:38.69, lo:-9.21}, false); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`;
-await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise mit Zahl/Wort, weicher Schatten; Ort, Text, Tag, Sichtbarkeit unten links; Story-Balken oben", async () => {
+await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise und Beschriftung (nur Zahlen), weicher Schatten; Ort, Text, Tag, Sichtbarkeit unten links; Story-Balken oben", async () => {
   await seed();
   await rp(`var mk = function(){ var o = {collection:function(){ return o; }, doc:function(){ return o; }, set:function(){ return Promise.resolve(); }, add:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); },
       where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }}; return o; };
@@ -6301,7 +6301,8 @@ await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise mit Zahl
       vis:!!info.querySelector("[data-act=itemvispick]"), fsn:document.querySelector("#pvFsN").getBoundingClientRect().top, bars:[...document.querySelectorAll("#pvFsN i")].map(x => x.className), bw:document.querySelector("#pvFsN").getBoundingClientRect().width, txt:document.querySelector("#pvFsN").textContent, ttl:getComputedStyle(document.querySelector("#pvTtl")).visibility}; });
   ok(g.right < 20 && g.low, "Knöpfe nicht rechts unten: "+JSON.stringify(g));
   ok(g.acts.join()==="phlike,pvcm,phmap,phsend,phmore", "Knöpfe: "+g.acts);
-  ok(g.lbl.slice(0, 4).join()==="1,1,Karte,Senden", "Zahl/Wort unter den Knöpfen fehlt: "+g.lbl);
+  ok(g.lbl.join()==="1,1,,,", "Nur Zahlen bei Herz/Kommentar, keine Beschriftung: "+g.lbl);
+  ok(await page.evaluate(() => [...document.querySelectorAll("#pvLayer .pv-side .pvi svg")].every(v => v.getAttribute("viewBox")==="0 0 24 24")), "Neue Symbole fehlen");
   ok(g.bg.every(c => c==="rgba(0, 0, 0, 0)"), "Knöpfe haben noch Kreise: "+g.bg);
   ok(/drop-shadow/.test(g.sh), "Weicher Schatten fehlt: "+g.sh);
   ok(g.info.includes("Brooklyn Bridge") && /Text zum Foto/.test(g.info) && g.vis && !g.overl && g.il < 30, "Info unten links unvollständig: "+JSON.stringify(g));

@@ -764,14 +764,13 @@ function zMkBtn(q, act, key, cls){
 document.addEventListener("input", function(e){ if(!zEdit || !e.target) return; if(e.target.id==="zQ") zSearch(e.target.value); else if(e.target.id==="zName") zEdit.n = e.target.value; });
 /* ---------- Vollbild für Fotos aus „Entdecken“: wischen durch alle Fotos des Spots, Optionen links ---------- */
 var DCV = null;
-function dcvSV(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; }
 function dcvMeta(){
   var r = DCV && DC.byKey[DCV.key]; if(!r) return "";
   var cm = r.cm || [], inT = dcHas(r, dcTgt()), h = "<div class=\"pv-side\">";
-  h += "<button type=\"button\" class=\"pvi"+(DCV.cm?" on":"")+"\" data-act=\"dcvcm\" aria-expanded=\""+DCV.cm+"\" aria-label=\"Kommentare\">"+dcvSV(IC.comment)+"<span>"+(cm.length || "")+"</span></button>";
-  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+dcvSV(IC.send)+"<span>Senden</span></button>";
-  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zur Wunschliste\">"+dcvSV(IC.save)+"<span>Merken</span></button>";
-  if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+MAPICO+"<span>Karte</span></button>";
+  h += "<button type=\"button\" class=\"pvi"+(DCV.cm?" on":"")+"\" data-act=\"dcvcm\" aria-expanded=\""+DCV.cm+"\" aria-label=\"Kommentare\">"+pvSV("cm")+"<span>"+(cm.length || "")+"</span></button>";
+  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+pvSV("send")+"</button>";
+  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zur Wunschliste\">"+pvSV("save")+"</button>";
+  if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+pvSV("map")+"</button>";
   h += "</div>";
   if(DCV.cm){
     var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];

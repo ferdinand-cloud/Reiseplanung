@@ -568,6 +568,16 @@ function pvBarsIn(i, n){ var m = Math.min(n, PVBMAX), s = Math.max(0, Math.min(n
   for(var j = s; j < s + m; j++) h += "<i"+(j < i ? " class=\"seen\"" : j===i ? " class=\"cur\"" : "")+"></i>"; return h; }
 function pvBarsHTML(i, n){ return n > 1 ? "<div class=\"pv-fsn pv-bars\" id=\"pvFsN\" role=\"img\" aria-label=\"Foto "+(i+1)+" von "+n+"\">"+pvBarsIn(i, n)+"</div>" : ""; }
 function pvBarsSet(i, n){ var f = $("pvFsN"); if(!f || n < 2) return; f.innerHTML = pvBarsIn(i, n); f.setAttribute("aria-label", "Foto "+(i+1)+" von "+n); }
+// Symbole der Knopfspalte im Foto-Vollbild (Ferdinand 07.12.2026: schöner, ohne Beschriftung; Zahlen bei Herz/Kommentar bleiben). Eigene Zeichnung, 24er-Raster, runde Enden.
+var PVIC = {
+  like:"<path d=\"M12 20.2s-7.6-4.5-7.6-10.3a4.4 4.4 0 0 1 7.6-3 4.4 4.4 0 0 1 7.6 3c0 5.8-7.6 10.3-7.6 10.3z\"/>",
+  cm:"<path d=\"M20.6 11.8a8.6 8.6 0 0 1-12.4 7.7L3.6 20.6l1.2-4.3a8.6 8.6 0 1 1 15.8-4.5z\"/>",
+  map:"<path d=\"M12 21.2s-6.8-6.1-6.8-11.4a6.8 6.8 0 0 1 13.6 0c0 5.3-6.8 11.4-6.8 11.4z\"/><circle cx=\"12\" cy=\"9.8\" r=\"2.5\"/>",
+  send:"<path d=\"M21 3.2 10.4 13.8\"/><path d=\"M21 3.2 14.3 20.8l-3.9-7L3.3 9.9z\"/>",
+  save:"<path d=\"M6.4 4.6c0-.6.5-1.1 1.1-1.1h9c.6 0 1.1.5 1.1 1.1v16l-5.6-3.9-5.6 3.9z\"/>",
+  more:"<circle cx=\"5.5\" cy=\"12\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.5\" cy=\"12\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/>"
+};
+function pvSV(k, fill){ return "<svg viewBox=\"0 0 24 24\" fill=\""+(fill||"none")+"\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+PVIC[k]+"</svg>"; }
 function renderJPop(){
   var el = $("jPop"); if(!jp || !P(jp.pid)){ el.hidden = true; return; }
   var p = P(jp.pid), J = (T().journal||{})[jp.dk] || {}, isHl = J.hl===p.n, ph = photosAll(jp.pid), D = dayByKey(jp.dk);
@@ -701,12 +711,12 @@ function phMetaHTML(ph){
   var soc = phSocial(), h = capH+"<div class=\"pv-side\">", SV = function(d, fill){ return "<svg viewBox=\"0 0 20 20\" fill=\""+(fill||"none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var L = soc ? phLikes(ph) : [], mine = soc && L.some(function(c){ return c.by===acct.user.uid; }), C = soc ? (CMTS["ph:"+ph] || []) : [];
   if(soc){
-    h += "<button type=\"button\" class=\"pvi pv-like"+(mine?" on":"")+"\" data-act=\"phlike\" data-ph=\""+ph+"\" aria-pressed=\""+mine+"\" aria-label=\""+(mine?"Gefällt mir nicht mehr":"Gefällt mir")+"\">"+SV("<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>", mine ? "currentColor" : "none")+"<span>"+(L.length || "")+"</span></button>";
-    h += "<button type=\"button\" class=\"pvi"+(pvCm?" on":"")+"\" data-act=\"pvcm\" aria-expanded=\""+pvCm+"\" aria-label=\"Kommentare\">"+SV(IC.comment)+"<span>"+(C.length || "")+"</span></button>";
+    h += "<button type=\"button\" class=\"pvi pv-like"+(mine?" on":"")+"\" data-act=\"phlike\" data-ph=\""+ph+"\" aria-pressed=\""+mine+"\" aria-label=\""+(mine?"Gefällt mir nicht mehr":"Gefällt mir")+"\">"+pvSV("like", mine ? "currentColor" : "none")+"<span>"+(L.length || "")+"</span></button>";
+    h += "<button type=\"button\" class=\"pvi"+(pvCm?" on":"")+"\" data-act=\"pvcm\" aria-expanded=\""+pvCm+"\" aria-label=\"Kommentare\">"+pvSV("cm")+"<span>"+(C.length || "")+"</span></button>";
   }
-  var mpid = phPlace(ph) || (jp && jp.pid); if(mpid && P(mpid) && hasLoc(P(mpid))) h += "<button type=\"button\" class=\"pvi\" data-act=\"phmap\" data-pid=\""+mpid+"\" aria-label=\"Auf der Karte zeigen\">"+MAPICO+"<span>Karte</span></button>";
-  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"phsend\" data-ph=\""+ph+"\" aria-label=\"Im Chat schicken\">"+SV(IC.send)+"<span>Senden</span></button>";
-  if(!isRO()) h += "<button type=\"button\" class=\"pvi"+(CAMF[ph] && !CAMF[ph].saved ? " pv-save hot" : "")+"\" data-act=\"phmore\" data-ph=\""+ph+"\" aria-haspopup=\"menu\" aria-label=\"Mehr: Zuordnen, Sichern, Löschen\">"+SV(IC.more)+"</button>";
+  var mpid = phPlace(ph) || (jp && jp.pid); if(mpid && P(mpid) && hasLoc(P(mpid))) h += "<button type=\"button\" class=\"pvi\" data-act=\"phmap\" data-pid=\""+mpid+"\" aria-label=\"Auf der Karte zeigen\">"+pvSV("map")+"</button>";
+  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"phsend\" data-ph=\""+ph+"\" aria-label=\"Im Chat schicken\">"+pvSV("send")+"</button>";
+  if(!isRO()) h += "<button type=\"button\" class=\"pvi"+(CAMF[ph] && !CAMF[ph].saved ? " pv-save hot" : "")+"\" data-act=\"phmore\" data-ph=\""+ph+"\" aria-haspopup=\"menu\" aria-label=\"Mehr: Zuordnen, Sichern, Löschen\">"+pvSV("more")+"</button>";
   h += "</div>";
   if(soc && pvCm){
     var others = L.filter(function(c){ return c.by!==acct.user.uid; });
