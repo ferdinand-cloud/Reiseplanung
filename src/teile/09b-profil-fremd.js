@@ -152,7 +152,11 @@ function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(
     soon("Blockieren")+soon("Melden")+"</div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; }
 function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(frState(u)!=="friend"){ toast("Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
-  var cid = chWith(u); if(CHI && CHI.cid===cid){ pfoClose(); chiClose(); return; } pfoClose(true); chiClose(true); openChPage(cid); }
+  var cid = chWith(u); if(!cid) return;
+  // Zurück aus diesem Chat führt wieder auf dieses Profil (Ferdinand 07.12.2026), samt Chat und Chat-Info darunter
+  var el = $("pfoView"), bk = {to:cid, uid:u, prev:chOpen || null, info:!!CHI, pfo:PFO, html:el ? el.innerHTML : "", cls:el ? el.className : "chi pfo on", sc:el ? el.scrollTop : 0};
+  if(CHI && CHI.cid===cid && chOpen===cid){ pfoClose(); chiClose(); CHBK = bk; return; }   // derselbe Chat liegt schon darunter: Profil und Info schieben sich weg
+  CHBK = bk; pfoClose(true); chiClose(true); openChPage(cid); }
 function pfoUnf(){ var u = PFO && PFO.uid, st = u && frState(u); if(!u) return; closeCatPop();
   if(st==="friend") askConfirm("Freundschaft mit "+atn(chName(u))+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben.", "Beenden", function(){ folUnfollow(u); pfoLater(u); });
   else { folUnfollow(u); pfoLater(u); } }

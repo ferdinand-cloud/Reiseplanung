@@ -7016,6 +7016,29 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   await rp(`closeCatPop(); true`);
   await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").hidden && !$("chInfo").hidden`), "Zurück führt nicht zur Chat-Info");
+  // Profil › Nachricht → Chat; Zurück im Chat führt wieder aufs Profil (Ferdinand 07.12.2026), dann Info, dann Chat, dann Übersicht
+  await page.tap("#chInfo [data-act=chiprof]"); await page.waitForFunction(() => window.__rp(`!!document.querySelector("#pfoView .pfo-tl") && Math.abs($("pfoView").getBoundingClientRect().left) < 1`), null, {timeout:4000});
+  await page.tap("#pfoView [data-act=pfochat]"); await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").hidden && $("chInfo").hidden && chOpen==="u1_u_me"`), "Nachricht öffnet den Chat nicht");
+  await page.tap("#chView .ch-head [data-act=chback]"); await page.waitForTimeout(80);
+  ok(await rp(`!$("pfoView").hidden && !!$("pfoView").querySelector(".pfo-hd") && !$("chInfo").hidden && chOpen==="u1_u_me" && !!document.querySelector(".ch-ghost.ch-ghtop")`), "Zurück aus dem Chat führt nicht aufs Profil (oder Chat schiebt sich nicht weg)");
+  await page.waitForTimeout(650); await shot("profil-chat-zurueck");
+  ok(await rp(`!document.querySelector(".ch-ghost") && Math.abs($("pfoView").getBoundingClientRect().left) < 1`), "Profil nach dem Zurück nicht an seinem Platz");
+  // wieder Nachricht, diesmal nach rechts wischen: darunter liegt das Profil
+  await page.tap("#pfoView [data-act=pfochat]"); await page.waitForTimeout(650);
+  const cdpP = await page.context().newCDPSession(page);
+  await cdpP.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:60, y:400}]});
+  for(const x of [80, 110, 150, 200]){ await cdpP.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
+  ok(await rp(`!!document.querySelector("#chView .ch-under.ch-unpf .pfo-hd") && !document.querySelector("#chView .ch-under .ch-list")`), "Beim Wischen liegt nicht das Profil unter dem Chat");
+  for(const x of [280, 340]){ await cdpP.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
+  await cdpP.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(await rp(`!$("pfoView").hidden && !!$("pfoView").querySelector(".pfo-hd") && chOpen==="u1_u_me" && !CHBK`), "Wischen aus dem Chat führt nicht aufs Profil");
+  await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
+  await page.tap("#chInfo [data-act=chiback]"); await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").hidden && $("chInfo").hidden && chOpen==="u1_u_me"`), "Zurück aus Profil/Info führt nicht in den Chat");
+  await page.tap("#chView .ch-head [data-act=chback]"); await page.waitForTimeout(650);
+  ok(await rp(`chPage && !chOpen && !!document.querySelector("#chView .ch-list")`), "Zurück aus dem Chat führt danach nicht in die Übersicht");
+  await rp(`chiOpen(); true`);
   // Nicht befreundet: nur öffentliche Orte, kein Gemeinsam-Reiter, Anfragen-Knopf
   await rp(`FR.followers = []; FR.following = []; FR.friends = []; __asked = []; pfoOpen("u1"); true`);
   await page.waitForFunction(() => window.__rp(`!!document.querySelector("#pfoView .pfo-tl")`), null, {timeout:4000});
