@@ -446,7 +446,10 @@ function addLayers(){
 /* ---------- Kartenart Satellit: Esri World Imagery als Rasterebene über der Grundkarte, unter allen eigenen Ebenen (ÖPNV, Route, Orte, Fotos) ----------
    Schlüssel (ArcGIS Location Platform, 2 Mio. Kacheln/Monat frei) kommt nicht ins öffentliche Repo: Firebase config/esri, Feld „key“ (nur für Angemeldete lesbar).
    Ohne (gültigen) Schlüssel: öffentlicher Esri-Dienst. Kacheln werden NICHT im Service Worker gespeichert (Esri-Bedingungen). Wahl gemerkt auf dem Gerät. */
-var satOn = lsGet("rp-sat")==="1", SAT = {cfg:lsGet("rp-esricfg") || "", bad:false}, satLbl = {};
+/* Ferdinand 07.12.2026: Satellit vorerst AUS (sieht nicht gut aus), Auswahl „Kartenart“ ausgeblendet. Zum Wiedereinschalten SATAUS = false. */
+var SATAUS = true;
+if(document.body) document.body.classList.toggle("sataus", SATAUS);
+var satOn = !SATAUS && lsGet("rp-sat")==="1", SAT = {cfg:lsGet("rp-esricfg") || "", bad:false}, satLbl = {};
 var SATATTR = "Powered by Esri · Bilder: Esri, Maxar, Earthstar Geographics, GIS User Community";
 function satKey(){ return SAT.bad ? "" : SAT.cfg; }
 function satUrl(){ var k = satKey(); return k ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k)
@@ -455,7 +458,7 @@ var SATBASE = []; // Quellen der Grundkarte (vor den eigenen Ebenen gemerkt)
 function satIsBase(l){ return !!l.source && SATBASE.indexOf(l.source) > -1; }
 function satApply(){
   var b = document.querySelectorAll("[data-act=mapmode]"); for(var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", String((b[i].getAttribute("data-m")==="sat")===satOn));
-  document.body.classList.toggle("sat", satOn); attrSync();
+  document.body.classList.toggle("sat", satOn); document.body.classList.toggle("sataus", SATAUS); attrSync();
   if(!map || !mapReady) return;
   var st = map.getStyle(), url = satUrl();
   if(map.getSource("sat") && map.getSource("sat").tiles && map.getSource("sat").tiles[0]!==url){ if(map.getLayer("sat")) map.removeLayer("sat"); map.removeSource("sat"); }
@@ -479,7 +482,7 @@ function satApply(){
       map.setPaintProperty(l.id, "text-color", "#ffffff"); map.setPaintProperty(l.id, "text-halo-color", "rgba(0,0,0,.65)"); map.setPaintProperty(l.id, "text-halo-width", 1.3); }
     else if(satLbl[l.id]){ P.forEach(function(k, i){ map.setPaintProperty(l.id, k, satLbl[l.id][i]); }); delete satLbl[l.id]; } });
 }
-function satSet(on){ satOn = !!on; lsSet("rp-sat", satOn ? "1" : "0"); satApply(); }
+function satSet(on){ if(SATAUS) on = false; satOn = !!on; lsSet("rp-sat", satOn ? "1" : "0"); satApply(); }
 /* abgelehnter Schlüssel (401/403/498/499): zurück zum öffentlichen Dienst */
 function satError(e){ if(!e || e.sourceId!=="sat") return; var st = e.error && e.error.status;
   if(satKey() && (st===401 || st===403 || st===498 || st===499)){ SAT.bad = true; satApply(); } }

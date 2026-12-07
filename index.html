@@ -5458,14 +5458,15 @@ body.k2e .ctrl .cg>button svg{width:21px;height:21px}
 body.k2e #layersBtn[aria-expanded="true"]{background:var(--accent);color:var(--onac)}
 /* Glas-Menü des Werkzeugknopfs: geht links neben dem Knopf nach oben auf */
 body.k2e .layers{background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid var(--glass-bd,var(--line));border-radius:22px;box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.12));padding:12px;width:min(320px,calc(100vw - 88px))}
-body.k2e .ltools{display:grid;gap:2px;margin:2px 0 4px}
-body.k2e .lt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 6px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 15.5px/1.2 var(--f-body);text-align:left;cursor:pointer}
-body.k2e .lt-row:active{background:var(--fill)}
-body.k2e .lt-i{width:22px;height:22px;flex:none;display:grid;place-items:center;color:var(--ink)}
-body.k2e .lt-i svg{width:21px;height:21px}
-body.k2e .lt-l{flex:1;min-width:0}
-body.k2e .lt-v{color:var(--muted);font-size:14px;font-weight:400}
-body.k2e .lt-row[aria-checked="true"] .lt-v{color:var(--accent)}
+body.k2e .ltools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:4px 0 8px}
+body.k2e .lt-k{display:grid;justify-items:center;gap:6px;min-width:0;padding:2px 0;border:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.k2e .lt-c{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--pg-btn,rgba(255,255,255,.78));box-shadow:0 1px 3px rgba(0,0,0,.08),inset 0 0 0 .5px rgba(60,60,67,.14);color:var(--ink);transition:background .15s,color .15s}
+body.k2e .lt-c svg{width:22px;height:22px}
+body.k2e .lt-k:active .lt-c{transform:scale(.94)}
+body.k2e .lt-k[aria-checked="true"] .lt-c{background:var(--accent);color:var(--onac,#fff);box-shadow:none}
+body.k2e .lt-t{max-width:100%;white-space:nowrap;text-align:center}
+/* Satellit vorerst aus (Ferdinand 07.12.): Auswahl Kartenart ausgeblendet, Code bleibt (SATAUS in 10-karte.js) */
+body.sataus .layers .lh-art,body.sataus .layers .lmode{display:none !important}
 /* Bereich: oben Reise ⌄ | Tag ⌄ | ×, Reiter Tagesplan/Wunschliste entfallen (Wunschliste ist ein runder Knopf) */
 body.k2e #grab .tabs{display:none}
 body.k2e .k2h{display:flex;align-items:center;gap:8px;padding:2px 0 12px}
@@ -5613,7 +5614,7 @@ body.k2e #tripMenu .tm-ic svg{color:var(--muted)}
   <button type="button" id="navAdd" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Foto oder Standort"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
   <button type="button" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button></div></div>
 <div class="layers" id="layers" hidden>
-  <h4>Kartenart</h4>
+  <h4 class="lh-art">Kartenart</h4>
   <div class="lmode" role="group" aria-label="Kartenart"><button type="button" data-act="mapmode" data-m="std" aria-pressed="true"><span class="lm-pic std" aria-hidden="true"></span>Karte</button><button type="button" data-act="mapmode" data-m="sat" aria-pressed="false"><span class="lm-pic sat" aria-hidden="true"></span>Satellit</button></div>
   <div class="ltools" id="lTools" role="group" aria-label="Karte"></div>
   <h4 style="margin-top:4px">Auf der Karte</h4>
@@ -12404,7 +12405,10 @@ function addLayers(){
 /* ---------- Kartenart Satellit: Esri World Imagery als Rasterebene über der Grundkarte, unter allen eigenen Ebenen (ÖPNV, Route, Orte, Fotos) ----------
    Schlüssel (ArcGIS Location Platform, 2 Mio. Kacheln/Monat frei) kommt nicht ins öffentliche Repo: Firebase config/esri, Feld „key“ (nur für Angemeldete lesbar).
    Ohne (gültigen) Schlüssel: öffentlicher Esri-Dienst. Kacheln werden NICHT im Service Worker gespeichert (Esri-Bedingungen). Wahl gemerkt auf dem Gerät. */
-var satOn = lsGet("rp-sat")==="1", SAT = {cfg:lsGet("rp-esricfg") || "", bad:false}, satLbl = {};
+/* Ferdinand 07.12.2026: Satellit vorerst AUS (sieht nicht gut aus), Auswahl „Kartenart“ ausgeblendet. Zum Wiedereinschalten SATAUS = false. */
+var SATAUS = true;
+if(document.body) document.body.classList.toggle("sataus", SATAUS);
+var satOn = !SATAUS && lsGet("rp-sat")==="1", SAT = {cfg:lsGet("rp-esricfg") || "", bad:false}, satLbl = {};
 var SATATTR = "Powered by Esri · Bilder: Esri, Maxar, Earthstar Geographics, GIS User Community";
 function satKey(){ return SAT.bad ? "" : SAT.cfg; }
 function satUrl(){ var k = satKey(); return k ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k)
@@ -12413,7 +12417,7 @@ var SATBASE = []; // Quellen der Grundkarte (vor den eigenen Ebenen gemerkt)
 function satIsBase(l){ return !!l.source && SATBASE.indexOf(l.source) > -1; }
 function satApply(){
   var b = document.querySelectorAll("[data-act=mapmode]"); for(var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", String((b[i].getAttribute("data-m")==="sat")===satOn));
-  document.body.classList.toggle("sat", satOn); attrSync();
+  document.body.classList.toggle("sat", satOn); document.body.classList.toggle("sataus", SATAUS); attrSync();
   if(!map || !mapReady) return;
   var st = map.getStyle(), url = satUrl();
   if(map.getSource("sat") && map.getSource("sat").tiles && map.getSource("sat").tiles[0]!==url){ if(map.getLayer("sat")) map.removeLayer("sat"); map.removeSource("sat"); }
@@ -12437,7 +12441,7 @@ function satApply(){
       map.setPaintProperty(l.id, "text-color", "#ffffff"); map.setPaintProperty(l.id, "text-halo-color", "rgba(0,0,0,.65)"); map.setPaintProperty(l.id, "text-halo-width", 1.3); }
     else if(satLbl[l.id]){ P.forEach(function(k, i){ map.setPaintProperty(l.id, k, satLbl[l.id][i]); }); delete satLbl[l.id]; } });
 }
-function satSet(on){ satOn = !!on; lsSet("rp-sat", satOn ? "1" : "0"); satApply(); }
+function satSet(on){ if(SATAUS) on = false; satOn = !!on; lsSet("rp-sat", satOn ? "1" : "0"); satApply(); }
 /* abgelehnter Schlüssel (401/403/498/499): zurück zum öffentlichen Dienst */
 function satError(e){ if(!e || e.sourceId!=="sat") return; var st = e.error && e.error.status;
   if(satKey() && (st===401 || st===403 || st===498 || st===499)){ SAT.bad = true; satApply(); } }
@@ -23132,10 +23136,12 @@ function k2Fit(){ var s = $("sheetOpen") && $("sheetOpen").querySelector("small"
 function k2Tools(pitch){
   var el = $("lTools"); if(!el) return;
   var p3 = pitch!=null ? pitch > 1 : !!(map && map.getPitch() > 1), gh = $("ghostBtn"), d = dayByKey(cur) && !zsOn();
-  var row = function(act, ico, lbl, val, attrs){ return "<button type=\"button\" class=\"lt-row\" data-act=\""+act+"\""+(attrs||"")+"><span class=\"lt-i\">"+ico+"</span><span class=\"lt-l\">"+lbl+"</span>"+(val ? "<span class=\"lt-v\">"+val+"</span>" : "")+"</button>"; };
-  el.innerHTML = row("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", p3 ? "an" : "aus", " role=\"switch\" aria-checked=\""+p3+"\"")+
-    (d ? row("k2fit", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M10 1v3M10 16v3M1 10h3M16 10h3\"/></svg>", "Tagesroute zeigen", "") : "")+
-    (gh && !gh.hidden ? row("k2ghost", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z\"/><circle cx=\"8\" cy=\"9\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\".9\" fill=\"currentColor\"/></svg>", "Privatsphäre", ghostOn() ? "an" : "aus", " role=\"switch\" aria-checked=\""+ghostOn()+"\"") : "");
+  // eine Zeile mit runden Knöpfen, Text darunter (Ferdinand 07.12.); Schalter = blau gefüllt, wenn an
+  var kb = function(act, ico, lbl, on){ return "<button type=\"button\" class=\"lt-k\" data-act=\""+act+"\""+(on==null ? "" : " role=\"switch\" aria-checked=\""+on+"\" aria-label=\""+lbl+" "+(on ? "an" : "aus")+"\"")+"><span class=\"lt-c\">"+ico+"</span><span class=\"lt-t\">"+lbl+"</span></button>"; };
+  var ks = [kb("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", p3)];
+  if(d) ks.push(kb("k2fit", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M10 1v3M10 16v3M1 10h3M16 10h3\"/></svg>", "Tagesroute"));
+  if(gh && !gh.hidden) ks.push(kb("k2ghost", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z\"/><circle cx=\"8\" cy=\"9\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\".9\" fill=\"currentColor\"/></svg>", "Privatsphäre", ghostOn()));
+  el.innerHTML = ks.join("");
 }
 /* gedrehte oder gekippte Karte: Kompass zeigen */
 function k2Rot(){ if(!map) return; var r = Math.abs(map.getBearing()) > 1 || map.getPitch() > 1; if(document.body.classList.contains("k2rot")!==r) document.body.classList.toggle("k2rot", r); }

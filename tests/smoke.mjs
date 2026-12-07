@@ -1023,9 +1023,15 @@ await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
   ok(await rp(`visOn()`)===false, "Filter greift nicht");
 });
 
-await test("Kartenart Satellit: Luftbild unter eigenen Ebenen, Quelle Esri, zurück zur Karte", async () => {
+await test("Kartenart Satellit: vorerst aus und ohne Auswahl, Code bleibt (wieder einschaltbar)", async () => {
   await seed();
+  // Ferdinand 07.12.: Satellit aus, keine Auswahl Kartenart; auch ein gemerktes „rp-sat=1“ schaltet ihn nicht ein
+  ok(await rp(`SATAUS && !satOn && document.body.classList.contains("sataus")`), "Satellit nicht ausgeschaltet");
   await click("#layersBtn");
+  ok(!(await visible("#layers .lmode")) && !(await visible("#layers .lh-art")), "Auswahl Kartenart noch sichtbar");
+  await rp(`satSet(true); true`); ok(await rp(`!satOn && !(map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible")`), "Satellit lässt sich trotzdem einschalten");
+  // wieder eingeschaltet (SATAUS = false): alte Funktion weiter intakt
+  await rp(`SATAUS = false; document.body.classList.remove("sataus"); true`); await page.waitForTimeout(150);
   ok(await visible("#layers .lmode"), "Kartenart fehlt im Ebenen-Menü");
   await click('#layers [data-act=mapmode][data-m=sat]'); await page.waitForTimeout(200);
   ok(await rp(`satOn && lsGet("rp-sat")==="1"`), "Satellit nicht gewählt/gemerkt");
@@ -1040,6 +1046,7 @@ await test("Kartenart Satellit: Luftbild unter eigenen Ebenen, Quelle Esri, zur�
   ok(await rp(`!satOn && map.getLayoutProperty("sat","visibility")==="none"`), "Zurück zur Karte geht nicht");
   ok(await rp(`(function(){ return map.getStyle().layers.some(function(l){ return satIsBase(l) && l.type!=="symbol" && l.type!=="background" && map.getLayoutProperty(l.id,"visibility")!=="none"; }); })()`), "Straßen bleiben ausgeblendet");
   ok(!/Esri/.test(await page.locator("#attr").textContent()), "Esri-Hinweis bleibt stehen");
+  await rp(`SATAUS = true; satApply(); true`);
 });
 
 await test("Entdecken: Foto öffnet Vollbild mit allen Fotos, ohne Sichern", async () => {
@@ -7730,7 +7737,7 @@ await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D ki
   await page.waitForTimeout(300); const p1 = await pos();
   // Aufbau 2E (Telefon hoch): kein 3D-Knopf oben, 3D sitzt im Werkzeug-Menü (Ebenen-Knopf)
   ok(!(await visible("#b3dBtn")), "3D-Knopf oben trotz Aufbau 2E");
-  await click("#layersBtn"); ok(/3D-Ansicht\s*an/.test(await page.locator("#lTools [data-act=k23d]").innerText()), "Werkzeug-Menü zeigt 3D nicht als an");
+  await click("#layersBtn"); ok(await page.locator("#lTools [data-act=k23d]").getAttribute("aria-checked")==="true", "Werkzeug-Menü zeigt 3D nicht als an");
   await rp(`closeMenus(); true`); await page.waitForTimeout(200);
   ok(await page.locator("#b3dBtn").textContent()==="3D" && await page.locator("#b3dBtn").getAttribute("aria-pressed")==="true", "Knopf zeigt nicht 3D an");
   await page.evaluate(() => document.getElementById("b3dBtn").click());
@@ -8347,7 +8354,12 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   // Werkzeugknopf: Glas-Menü mit Kartenart, 3D, Tagesroute; geht über dem Knopf auf
   await click("#layersBtn"); ok(await visible("#layers") && await insideViewport("#layers"), "Werkzeug-Menü öffnet nicht im Bild");
   const lt = await page.locator("#lTools").innerText();
-  ok(await visible("#layers .lmode") && /3D-Ansicht/.test(lt) && /Tagesroute zeigen/.test(lt), "Werkzeug-Menü unvollständig: "+lt);
+  ok(!(await visible("#layers .lmode")) && !(await visible("#layers .lh-art")) && /3D-Ansicht/.test(lt) && /Tagesroute/.test(lt), "Werkzeug-Menü unvollständig oder Kartenart sichtbar: "+lt);
+  // 3D, Tagesroute, Privatsphäre in EINER Zeile als runde Knöpfe (52 px) mit Text darunter
+  const kz = await page.evaluate(() => [...document.querySelectorAll("#lTools .lt-k")].map(b => { const r = b.getBoundingClientRect(), c = b.querySelector(".lt-c").getBoundingClientRect(), t = b.querySelector(".lt-t"); return {top:Math.round(r.top), w:Math.round(c.width), h:Math.round(c.height), rad:getComputedStyle(b.querySelector(".lt-c")).borderRadius, cut:t.scrollWidth > t.clientWidth + 1, under:t.getBoundingClientRect().top >= c.bottom - 1}; }));
+  ok(kz.length >= 2 && kz.every(k => k.top===kz[0].top && k.w===52 && k.h===52 && k.rad==="50%" && !k.cut && k.under), "Werkzeug-Knöpfe nicht in einer Zeile/rund/Text darunter: "+JSON.stringify(kz));
+  const k3 = await page.evaluate(() => { const b = document.querySelector("#lTools [data-act=k23d]"); return {on:b.getAttribute("aria-checked"), bg:getComputedStyle(b.querySelector(".lt-c")).backgroundColor}; });
+  ok(k3.on==="false" && !/79, 116, 179/.test(k3.bg), "3D-Knopf sollte aus (nicht blau) sein: "+JSON.stringify(k3));
   ok(await page.evaluate(() => document.getElementById("layers").getBoundingClientRect().bottom <= document.getElementById("layersBtn").getBoundingClientRect().bottom + 1), "Werkzeug-Menü ragt unter den Knopf");
   await shot("k2e-werkzeug");
   await click("#lTools [data-act=k2fit]"); ok(!(await visible("#layers")), "„Tagesroute zeigen“ schließt das Menü nicht"); await page.waitForTimeout(400);

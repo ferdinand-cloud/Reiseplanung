@@ -5435,14 +5435,15 @@ body.k2e .ctrl .cg>button svg{width:21px;height:21px}
 body.k2e #layersBtn[aria-expanded="true"]{background:var(--accent);color:var(--onac)}
 /* Glas-Menü des Werkzeugknopfs: geht links neben dem Knopf nach oben auf */
 body.k2e .layers{background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid var(--glass-bd,var(--line));border-radius:22px;box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.12));padding:12px;width:min(320px,calc(100vw - 88px))}
-body.k2e .ltools{display:grid;gap:2px;margin:2px 0 4px}
-body.k2e .lt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 6px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 15.5px/1.2 var(--f-body);text-align:left;cursor:pointer}
-body.k2e .lt-row:active{background:var(--fill)}
-body.k2e .lt-i{width:22px;height:22px;flex:none;display:grid;place-items:center;color:var(--ink)}
-body.k2e .lt-i svg{width:21px;height:21px}
-body.k2e .lt-l{flex:1;min-width:0}
-body.k2e .lt-v{color:var(--muted);font-size:14px;font-weight:400}
-body.k2e .lt-row[aria-checked="true"] .lt-v{color:var(--accent)}
+body.k2e .ltools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:4px 0 8px}
+body.k2e .lt-k{display:grid;justify-items:center;gap:6px;min-width:0;padding:2px 0;border:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+body.k2e .lt-c{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--pg-btn,rgba(255,255,255,.78));box-shadow:0 1px 3px rgba(0,0,0,.08),inset 0 0 0 .5px rgba(60,60,67,.14);color:var(--ink);transition:background .15s,color .15s}
+body.k2e .lt-c svg{width:22px;height:22px}
+body.k2e .lt-k:active .lt-c{transform:scale(.94)}
+body.k2e .lt-k[aria-checked="true"] .lt-c{background:var(--accent);color:var(--onac,#fff);box-shadow:none}
+body.k2e .lt-t{max-width:100%;white-space:nowrap;text-align:center}
+/* Satellit vorerst aus (Ferdinand 07.12.): Auswahl Kartenart ausgeblendet, Code bleibt (SATAUS in 10-karte.js) */
+body.sataus .layers .lh-art,body.sataus .layers .lmode{display:none !important}
 /* Bereich: oben Reise ⌄ | Tag ⌄ | ×, Reiter Tagesplan/Wunschliste entfallen (Wunschliste ist ein runder Knopf) */
 body.k2e #grab .tabs{display:none}
 body.k2e .k2h{display:flex;align-items:center;gap:8px;padding:2px 0 12px}
