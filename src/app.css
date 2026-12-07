@@ -5065,8 +5065,8 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 #body ol.plan li.st .lcol .grip::before{display:none}
 #body ol.plan li.st > .stc{padding-left:10px !important}
 #body ol.plan li.st,#body ol.plan li.hx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-/* Halten: Zeile wird langsam tiefer (2 s), dann hebt sie sich an */
-#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transition:transform 1.9s cubic-bezier(.3,0,.2,1),background-color 1.9s linear !important;transform:scale(.97);background-color:color-mix(in srgb,var(--ink) 7%,var(--a1)) !important}
+/* Halten: Zeile wird langsam tiefer (1 s), dann hebt sie sich an */
+#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transition:transform .95s cubic-bezier(.3,0,.2,1),background-color .95s linear !important;transform:scale(.97);background-color:color-mix(in srgb,var(--ink) 7%,var(--a1)) !important}
 #body ol.plan.sorting li.st.drag,#body ol.plan.sorting li.hx.drag{animation:lpLift .18s ease-out both;outline:0 !important;border-radius:14px;box-shadow:0 12px 28px rgba(14,22,30,.22) !important}
 #body ol.plan.sorting li.st.drag > .stc{background:var(--sheet) !important;border-radius:14px}
 @keyframes lpLift{from{scale:.97}to{scale:1.03}}
