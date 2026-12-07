@@ -687,7 +687,7 @@ function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? av
 function pageTop(id){ var v = $(id); if(!v) return; var l = [v].concat([].slice.call(v.querySelectorAll("*")));
   l.forEach(function(e){ if(e.scrollTop > 0 && e.scrollHeight > e.clientHeight){ try { e.scrollTo({top:0, behavior:"smooth"}); } catch(x){ e.scrollTop = 0; } } }); }
 function openProfile(){ closeMenus(); closePl(); closeChPage(); closeGsPage(); closeNtPage(); closeLsPage(); closeDcPage(); profOpen = true; renderProfile(); $("profView").hidden = false; document.body.classList.add("profopen"); navActive(); }
-function closeProfile(){ closePl(); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
+function closeProfile(){ closePl(); rspClose(true); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
 /* Titelbild einer Reise: gewähltes Foto, nur Buchstaben oder automatisch (neuestes Foto).
    Mitreisende speichern die Wahl in der Reise (für alle gleich), Beobachter nur auf ihrem Gerät. */
 var CV_COLS = ["#0A84FF","#5E5CE6","#BF5AF2","#FF375F","#FF9F0A","#30B0C7","#34C759","#8E8E93"];
@@ -703,27 +703,6 @@ function coverSave(id, v){
   else { var t = S.trips[id]; if(!t) return; if(v) t.cover = v; else delete t.cover; save(); }
   if(profOpen) renderProfile();
   if(PL.open && /^set/.test(PL.v)) plRender();
-}
-function openPfMore(id, btn){
-  var t = S.trips[id]; if(!t) return; var c = coverSet(id) || {}, nph = tripPhotos(id).length;
-  var I = function(d){ return "<span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };
-  var row = function(act, ic, tx, sub, v, on){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(v ? " data-v=\""+v+"\"" : "")+">"+ic+"<span class=\"cm-t\"><b>"+tx+"</b>"+(sub?"<small>"+sub+"</small>":"")+"</span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
-  var cvNow = isViewerOf(id) && !coverOwn(id) && t.cover ? "Wie von den Reisenden gewählt" : c.ph ? "Eigenes Foto" : c.txt ? "Buchstaben "+esc(tripInitials(t.name)) : "Automatisch: neuestes Foto";
-  var recap = !t.ziel && t.start && t.start <= todayKey() ? row("pfrecap", I("<path d=\"M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3zM14.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/>"), "Rückblick", "Die ganze Reise: Zahlen, Tage, Lieblingsorte") : "";
-  var cvRow = row("pfcvopen", I("<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14.5l4-4 3 3 2-2 4 3.5\"/>"), "Titelbild ändern", cvNow);
-  var h = "";
-  if(t.ziel){
-    // Ziele haben keine Reise-Einstellungen: Titelbild, Bearbeiten und Löschen bleiben hier
-    h = cvRow;
-    if(!isViewerOf(id)) h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Ziel bearbeiten", "Reiseziel, Zeitraum, Name");
-    if(canDelTrip(id)) h += row("pfdel", I("<path d=\"M4 6h12M8 6V4.5h4V6M6 6l.7 10h6.6L14 6\"/>"), "Ziel löschen", "Kommt unter „Gelöschte Reisen“, wiederherstellbar");
-  } else {
-    // Reise (Ferdinand 07.12.): nur Reise-Einstellungen, Reisechat, Rückblick – Titelbild, Status, Verlassen und Löschen stehen in den Reise-Einstellungen
-    h = row("pfshare", I("<circle cx=\"10\" cy=\"10\" r=\"2.6\"/><path d=\"M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4\"/>"), "Reise-Einstellungen", canManage(id) ? "Titelbild, Name, Personen, Status" : "Titelbild, Personen, Verlassen");
-    if(acct.user && META[gidFor(id)] && !isViewerOf(id)) h += row("rcopen", "<span class=\"ai\">"+ic("comment")+"</span>", "Reisechat", rcSub(id));
-    h += recap;
-  }
-  jpPopover(id, btn, h, "pfmore");
 }
 var CVP = null;
 function openCoverPick(id, mode){
@@ -989,7 +968,6 @@ function renderProfile(){
   h += "<div class=\"pf-grid\">";
   if(all0 && !list.length) h += "<p class=\"note pf-empty\">Keine Reisen mit diesem Status.</p>";
   if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" && !all0 ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button></div>" : "");
-  var MORE = ic("more");
   list.forEach(function(id){
     var t = S.trips[id], m = META[id], cov = tripCover(id), n = m ? (m.members||[]).length : 1, own = m && acct.user && m.owner===acct.user.uid, vw = isViewerOf(id);
     var role = vw ? "Beobachter" : own || !m ? (n > 1 ? "mit "+(n-1)+(n===2?" Person":" Personen") : "Privat") : "Mitreisende/r";
@@ -997,8 +975,7 @@ function renderProfile(){
          "<button type=\"button\" class=\"pf-trip"+(id===S.cur?" cur":"")+"\" data-act=\"pfopen\" data-trip=\""+esc(id)+"\">"+
          "<span class=\"pf-cov"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+"</span>"+
          "<span class=\"pf-bdg\"><em class=\"pf-st pfs-"+tripStatus(t)+"\">"+TSTAT[tripStatus(t)]+"</em>"+(id===S.cur ? "<em class=\"pf-act\">Aktiv</em>" : "")+"</span>"+
-         "<span class=\"pf-tt\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small></span></button>"+
-         "<button type=\"button\" class=\"pf-more\" data-act=\"pfmore\" data-trip=\""+esc(id)+"\" aria-haspopup=\"menu\" aria-label=\"Optionen für "+esc(t.name||"Reise")+"\">"+MORE+"</button></div>";
+         "<span class=\"pf-tt\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small></span></button></div>";   // ⋯ entfällt: alles steht auf der Reiseseite (09g-reiseseite.js)
   });
   var nArch = profTab==="mine" ? archIds().filter(canDelTrip).length : 0;
   if(profTab==="mine" && list.length) h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-new\" data-act=\"pfnew\"><span class=\"pf-plus\" aria-hidden=\"true\">＋</span><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button></div>";

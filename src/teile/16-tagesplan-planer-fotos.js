@@ -40,6 +40,7 @@ function plOn(){ return PL.open; }
 function plOpen(v){
   var t = T(); if(!t || t.ziel || noTrip()) return;
   if(!PL.open) PL.ret = pgFrom();   // Verlauf: Schließen führt dorthin zurück, wo man herkam (z. B. Profil)
+  rspClose(true); PL.dir = "";
   closeMenus(); closeChPage(); closeGsPage(); closeNtPage(); closeLsPage(); closeDcPage();
   if(profOpen){ profOpen = false; wmStop(); $("profView").hidden = true; }
   if(tab==="trip"){ tdraft = null; tab = sheetTab; renderSheet(); }

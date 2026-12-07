@@ -37,6 +37,8 @@ swbAdd({id:"story", el:function(){ return $("stPop"); }, on:function(){ return !
 swbAdd({id:"pfo", el:function(){ return $("pfoView"); }, on:function(){ return !!PFO; }, btn:".chi-top > .chi-x",
   snap:function(){ var p = PFO, tr = p.trip, ps = p.sc, el = $("pfoView"), st = el.scrollTop;
     return function(){ var e = pfoEl(); PFO = p; p.trip = tr; p.sc = ps; e.hidden = false; e.classList.add("on"); clearTimeout(e.__t); pfoRender(); e.scrollTop = st; }; }});
+swbAdd({id:"reiseseite", el:function(){ return $("rspView"); }, on:function(){ return !!RSP; }, btn:".chi-top > .chi-x[data-act=rspclose]",
+  snap:function(){ var id = RSP.id, st = $("rspView").scrollTop; return function(){ rspOpen(id); var e = $("rspView"); e.scrollTop = st; }; }});
 swbAdd({id:"chinfo", el:function(){ return $("chInfo"); }, on:function(){ return !!CHI; }, btn:".chi-top > .chi-x",
   snap:function(){ var c = Object.assign({}, CHI), el = $("chInfo"), st = el.scrollTop;
     return function(){ if(!CHI){ if(chOpen!==c.cid) return; chiOpen(); } Object.assign(CHI, c); chiRender(); var e = $("chInfo"); clearTimeout(e.__t); e.scrollTop = st; }; }});
@@ -97,7 +99,9 @@ var PGV = {prof:"profView", nt:"ntView", ls:"lsView", dc:"dcView", gs:"gsView"};
 function pgNow(){ return profOpen ? "prof" : ntPage ? "nt" : lsPage ? "ls" : dcPage ? "dc" : gsPage ? "gs" : ""; }
 // {to, pg:Seite ("map" = Karte), sc:Scrollstelle, html/cls: Bild der Seite für die Unterlage beim Wischen (nicht bei sehr großen Seiten)}
 function pgFrom(to){ var k = pgNow() || "map", el = PGV[k] && $(PGV[k]), big = !el || el.getElementsByTagName("*").length > 2500 || el.getElementsByTagName("img").length > 30 || k==="dc";
-  return {to:to || null, pg:k, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
+  return {to:to || null, pg:k, rs:k==="prof" && RSP ? RSP.id : "", rsc:RSP ? ($("rspView")||{}).scrollTop || 0 : 0, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
 function pgBack(b){ if(!b || !b.pg || b.pg==="map") return;
   swbQuiet(function(){ if(b.pg==="prof") openProfile(); else if(b.pg==="nt") openNtPage(); else if(b.pg==="ls") openLsPage(); else if(b.pg==="dc") openDcPage(); else if(b.pg==="gs") openGsPage(); });
-  var el = $(PGV[b.pg]); if(el) el.scrollTop = b.sc || 0; }
+  var el = $(PGV[b.pg]); if(el) el.scrollTop = b.sc || 0;
+  // Reiseseite lag über dem Profil (09g-reiseseite.js): wieder öffnen
+  if(b.pg==="prof" && b.rs && rspOk(b.rs)){ swbQuiet(function(){ rspOpen(b.rs); }); var re = $("rspView"); if(re) re.scrollTop = b.rsc || 0; } }

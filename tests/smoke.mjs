@@ -129,9 +129,9 @@ async function plDrag(from, to){
   }
   await page.mouse.up(); await page.waitForTimeout(250);
 }
-/* Profil › ⋯ an der Reisekachel › Reise-Einstellungen (Status, Titelbild, Löschen stehen seit v722 dort) */
-async function pfSet(trip){ await page.locator(`#profView [data-act=pfmore][data-trip=${trip}]`).click(); await click("#jpMenu [data-act=pfshare]"); await page.waitForTimeout(250); }
-async function pfSetClose(){ await click("#plView [data-act=plclose]"); await page.waitForTimeout(250); }
+/* Profil › Reise-Kachel › Reiseseite › Zahnrad = Reise-Einstellungen (Status, Titelbild, Löschen; ⋯ an der Kachel entfällt seit der Reiseseite) */
+async function pfSet(trip){ await page.locator(`#profView .pf-trip[data-trip=${trip}]`).click(); await page.waitForTimeout(150); await click("#rspView .rsp-gear"); await page.waitForTimeout(250); }
+async function pfSetClose(){ await click("#plView [data-act=plclose]"); await page.waitForTimeout(250); if(await visible("#rspView")){ await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600); } }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
 async function click(sel){
@@ -1614,7 +1614,7 @@ await test("App-Demo: Mini-Bildschirme entsprechen den echten Ansichten", async 
   await rp(`closeDemo()`);
 });
 
-await test("Profil: Reise über ⋯ › Reise-Einstellungen abschließen und wieder öffnen (vor dem Enddatum, bleibt bearbeitbar)", async () => {
+await test("Profil: Reise über Reiseseite › Reise-Einstellungen abschließen und wieder öffnen (vor dem Enddatum, bleibt bearbeitbar)", async () => {
   await seed();
   await rp(`(function(){ S.trips.t_mal = newTripObj({id:"t_mal", name:"Mallorca", start:"2027-05-01", end:"2027-05-05"}); PROF = {name:"tester"}; save(); openProfile(); })()`);
   await page.waitForTimeout(300);
@@ -1838,22 +1838,16 @@ await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erl
   ok(await page.locator("#body [data-act=dview]").count()===2 && await page.locator("#body .jflow").count()===0, "Bearbeiten: Plan/Tagebuch fehlt");
 });
 
-await test("Profil: Kacheln mit kurzem ⋯-Menü, Titelbild in den Reise-Einstellungen, Neue Reise als Kachel", async () => {
+await test("Profil: Kacheln ohne ⋯ (Reiseseite), Titelbild in den Reise-Einstellungen, Neue Reise als Kachel", async () => {
   await seed();
   await rp(`(function(){ S.trips.t_mal = newTripObj({id:"t_mal", name:"Mallorca", start:"2027-05-01", end:"2027-05-05"}); PROF = {name:"tester"}; openProfile(); })()`);
   await page.waitForTimeout(300);
   ok(await page.locator("#profView .pf-share").count()===0, "Einladen-Symbol sitzt noch direkt auf der Kachel");
-  ok(await page.locator("#profView .pf-tw .pf-more").count()===2, "⋯ fehlt auf den Kacheln");
+  ok(await page.locator("#profView .pf-tw .pf-more").count()===0, "⋯ steht noch auf den Kacheln (gehört jetzt auf die Reiseseite)");
   ok(await page.locator("#profView .pf-new").count()===1, "Neue Reise ist keine Kachel");
   ok(await page.locator("#profView .pf-cov.lt i").first().innerText()==="M", "Buchstaben-Kachel ohne Initialen");
-  // ⋯-Menü (Ferdinand 07.12.): nur Reise-Einstellungen, Reisechat, Rückblick – in dieser Reihenfolge
-  await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  const acts = await page.locator("#jpMenu [data-act]").evaluateAll(a => a.map(x => x.dataset.act));
-  ok(acts[0]==="pfshare" && acts[acts.length-1]==="pfrecap", "Reihenfolge im ⋯-Menü falsch: "+acts.join());
-  ok(acts.every(x => ["pfshare","rcopen","pfrecap"].includes(x)), "Überflüssige Einträge im ⋯-Menü: "+acts.join());
-  await shot("reise-menue-kurz");
-  await click("#jpMenu [data-act=pfshare]"); await page.waitForTimeout(250);
-  ok(await visible("#plView .rs-isl") && await rp(`PL.v`)==="set", "Reise-Einstellungen öffnen nicht aus dem ⋯-Menü");
+  await pfSet("t_test");
+  ok(await visible("#plView .rs-isl") && await rp(`PL.v`)==="set", "Reise-Einstellungen öffnen nicht über die Reiseseite");
   // Titelbild groß über dem Namen, „Ändern“ im Bild
   const hb = await page.locator("#plView .rs-hero").boundingBox(), nb = await page.locator("#plView .pl-nm").boundingBox();
   ok(hb && nb && hb.y + hb.height <= nb.y && hb.height > 150, "Titelbild steht nicht groß über dem Namen");
@@ -1879,6 +1873,7 @@ await test("Profil: Kacheln mit kurzem ⋯-Menü, Titelbild in den Reise-Einstel
   await click("#cvPop .cv-ok[data-act=cvauto]");
   ok(await rp(`!S.trips.t_test.cover`), "Automatisch setzt nicht zurück");
   await click("#plView [data-act=plclose]"); await page.waitForTimeout(200); ok(!(await visible("#plView")), "Reise-Einstellungen schließen nicht");
+  ok(await visible("#rspView"), "Zurück aus den Reise-Einstellungen führt nicht zur Reiseseite"); await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600);
   ok(await page.locator("#profView .pf-tw:has([data-trip=t_test]) .pf-cov.lt").count()===0, "Kachel nach „Automatisch“ noch mit Buchstaben");
   await rp(`openProfile(); true`); await page.waitForTimeout(250);
   // Neue Reise aus dem Profil: Abbrechen zurück ins Profil, Anlegen springt zur Karte
@@ -1890,6 +1885,49 @@ await test("Profil: Kacheln mit kurzem ⋯-Menü, Titelbild in den Reise-Einstel
   await rp(`tdraft.name = "Porto"; tdraft.start = "2027-06-01"; tdraft.end = "2027-06-03"; tdraft.orte = [{n:"Porto", loc:"41.1500, -8.6100", from:"", to:""}]; document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(300);
   await rp(`document.getElementById("tForm").requestSubmit(); true`); await page.waitForTimeout(600);
   ok(!(await visible("#profView")) && await rp(`T().name==="Porto"`), "Nach dem Anlegen nicht auf der Karte");
+});
+
+await test("Reiseseite: Kachel im Profil öffnet Reiseseite, Knöpfe/Tage/Heute, Zurück und Wege zurück", async () => {
+  await seed();
+  await rp(`(function(){ S.trips.t_alt = newTripObj({id:"t_alt", name:"Mallorca", start:"2020-05-01", end:"2020-05-04"}); S.trips.t_alt.fin = 1; PROF = {name:"tester"}; openProfile(); })()`);
+  await page.waitForTimeout(300);
+  await page.locator("#profView .pf-trip[data-trip=t_test]").click(); await page.waitForTimeout(600);
+  ok(await visible("#rspView") && await rp(`RSP && RSP.id`)==="t_test", "Reiseseite öffnet nicht beim Tipp auf die Kachel");
+  ok(await rp(`profOpen`), "Profil liegt nicht mehr unter der Reiseseite");
+  const bx = await page.locator("#rspView").boundingBox(); ok(bx && bx.x < 2 && bx.width > 380, "Reiseseite ist keine Vollbildseite");
+  ok(await page.locator("#rspView .rsp-tt b").innerText()==="Testreise", "Reisename fehlt im Kopf");
+  ok(await page.locator("#rspView .rsp-b.on[data-act=rspmap]").count()===1, "Laufende Reise: Karte ist nicht die Hauptaktion");
+  ok(await page.locator("#rspView .rsp-b[data-act=rspgo][data-v=plan]").count()===1, "Planer-Knopf fehlt");
+  ok(await page.locator("#rspView .rsp-dy").count()===6 && await page.locator("#rspView .rsp-dy.now").count()===1, "Tage oder heutiger Tag fehlen");
+  ok(await page.locator("#rspView .rsp-today .rsp-stp").count()===3, "Heute zeigt die Stopps nicht");
+  ok(await page.locator("#rspView .rsp-phs img").count()===3, "Foto-Vorschau fehlt");
+  ok(await rp(`document.documentElement.scrollWidth <= innerWidth && $("rspView").scrollWidth <= $("rspView").clientWidth`), "Reiseseite lässt sich seitlich verschieben");
+  await shot("reiseseite");
+  // Zurück → Profil
+  await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(650);
+  ok(!(await visible("#rspView")) && await rp(`profOpen`), "Zurück führt nicht aufs Profil");
+  // Planer aus der Reiseseite, Zurück → wieder Reiseseite über dem Profil
+  await page.locator("#profView .pf-trip[data-trip=t_test]").click(); await page.waitForTimeout(600);
+  await click("#rspView .rsp-b[data-act=rspgo][data-v=plan]"); await page.waitForTimeout(300);
+  ok(await rp(`PL.open && PL.v==="plan"`) && !(await visible("#rspView")), "Planer öffnet nicht aus der Reiseseite");
+  await click("#plView [data-act=plclose]"); await page.waitForTimeout(400);
+  ok(await rp(`profOpen && RSP && RSP.id==="t_test"`) && await visible("#rspView"), "Zurück aus dem Planer führt nicht zur Reiseseite");
+  // Mitreisende direkt, Zurück schließt die Einstellungen
+  await click("#rspView .rsp-gear"); await page.waitForTimeout(300);
+  ok(await rp(`PL.open && PL.v==="set"`), "Zahnrad öffnet die Reise-Einstellungen nicht");
+  await click("#plView [data-act=plclose]"); await page.waitForTimeout(400);
+  ok(await visible("#rspView"), "Zurück aus den Einstellungen führt nicht zur Reiseseite");
+  // Tag antippen → Karte mit diesem Tag
+  const dk = await page.locator("#rspView .rsp-dy").nth(1).getAttribute("data-day");
+  await page.locator("#rspView .rsp-dy").nth(1).click(); await page.waitForTimeout(400);
+  ok(await rp(`!profOpen && !RSP && S.cur==="t_test" && cur`)===dk, "Tag antippen öffnet nicht die Karte an diesem Tag");
+  // Abgeschlossene Reise: Rückblick ist die Hauptaktion, Karte wechselt die Reise
+  await rp(`openProfile()`); await page.waitForTimeout(300);
+  await page.locator("#profView .pf-trip[data-trip=t_alt]").click(); await page.waitForTimeout(600);
+  ok(await page.locator("#rspView .rsp-b.on[data-act=pfrecap]").count()===1, "Abgeschlossen: Rückblick ist nicht die Hauptaktion");
+  ok(await page.locator("#rspView .rsp-b[data-act=rspgo][data-v=plan]").count()===0, "Abgeschlossen: Planer-Knopf sollte fehlen");
+  await click("#rspView .rsp-b[data-act=rspmap]"); await page.waitForTimeout(400);
+  ok(await rp(`S.cur`)==="t_alt" && !(await visible("#rspView")) && await rp(`!profOpen`), "Karte öffnet die Reise nicht");
 });
 
 await test("Titelbild der Reisenden gilt auch für Beobachter, private Fotos bleiben verborgen", async () => {
@@ -10164,7 +10202,7 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   await rp(`closeSearch()`);
 });
 
-await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseite, fremdes Profil, Konto und Unterseite, Planer und Unterseite; Seite darunter steht fest, Abbruch stellt wieder her", async () => {
+await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseite, fremdes Profil, Reiseseite, Konto und Unterseite, Planer und Unterseite; Seite darunter steht fest, Abbruch stellt wieder her", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
@@ -10191,6 +10229,11 @@ await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseit
   await swipe(60, 330, () => shot("zurueckwischen-profil-mitte"));
   ok(await rp(`!PFO && $("pfoView").hidden`) && await gone(), "Profil → zurück klappt nicht");
   await rp(`closeChPage(); true`); await page.waitForTimeout(300);
+  // Reiseseite über dem Profil → Profil
+  await rp(`PROF = PROF || {name:"tester"}; openProfile(); rspOpen("t_test"); true`); await page.waitForTimeout(650);
+  await swipe(60, 330);
+  ok(await rp(`!RSP && $("rspView").hidden && profOpen`) && await gone(), "Reiseseite → Profil klappt nicht");
+  await rp(`closeProfile(); true`); await page.waitForTimeout(300);
   // Konto › Daten: vom äußersten Rand aus (Safaris Geste wird dort abgefangen)
   await rp(`closeMenus(); accView = "main"; openSettings(); true`); await page.waitForTimeout(650);
   await rp(`accGo("s-daten"); openSettings(); true`); await page.waitForTimeout(650);
