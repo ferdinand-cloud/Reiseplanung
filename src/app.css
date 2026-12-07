@@ -6467,7 +6467,8 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .ls-pen{flex:0 0 44px;width:44px;height:44px;background:var(--fill)}
 .pv-head .edpen.pvpen{background:rgba(255,255,255,.18);color:#fff}
 /* Hinweis bei neuer Chat-Nachricht: Glas-Banner oben (Entwurf A, 07.12.2026), nach unten ziehen = Schnellantwort */
-.cbn{position:fixed;left:8px;right:8px;top:calc(var(--cbn-vt,0px) + env(safe-area-inset-top,0px) + 8px);z-index:120;max-width:520px;margin:0 auto;border-radius:24px;padding:12px 14px 14px 12px;color:var(--ink);background:color-mix(in srgb,var(--sheet) 86%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid var(--glass-bd);box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 10px 30px rgba(0,0,0,.16);touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .26s ease;overflow:hidden}
+.cbn{position:fixed;left:8px;right:8px;top:calc(var(--cbn-vt,0px) + env(safe-area-inset-top,0px) + 8px + var(--cbn-push,0px));z-index:120;max-width:520px;margin:0 auto;border-radius:24px;padding:12px 14px 14px 12px;color:var(--ink);background:color-mix(in srgb,var(--sheet) 86%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid var(--glass-bd);box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 10px 30px rgba(0,0,0,.16);touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .26s ease,top .32s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+.cbn.cbn2{z-index:121}
 .cbn[hidden]{display:none}
 .cbn.cbn-in{transform:translateY(calc(-100% - 24px));opacity:0;transition:none}
 .cbn.cbn-out{transform:translateY(calc(-100% - 24px));opacity:0}

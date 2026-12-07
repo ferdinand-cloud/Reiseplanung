@@ -437,7 +437,7 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   await rp(`window.__snap = null; window.__msgs = []; window.__go = null; lsSet("rp-ntoff", "{}");
     var fq = function(n){ var q = {where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, limitToLast:function(){ return q; }, get:function(){ return Promise.resolve({docs:[], empty:true}); }, onSnapshot:function(fn){ if(n==="chats") window.__snap = fn; return function(){}; }, doc:function(id){ return fd(id); }}; return q; },
       fd = function(id){ return {id:id, collection:function(){ return fq(); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }}; };
-    fbDb = {collection:function(n){ return fq(n); }, runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(ref, d){ if(d.from && d.t) window.__msgs.push(d); if(d.last) window.__chdoc = d; }, commit:function(){ return Promise.resolve(); }}; }};
+    fbDb = {collection:function(n){ return fq(n); }, runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(ref, d){ if(d.from && d.t) window.__msgs.push(d); if(d.last){ window.__chdoc = d; window.__chid = ref && ref.id; } }, commit:function(){ return Promise.resolve(); }}; }};
     openChPage = function(cid){ window.__go = cid; };
     chWatch(); window.__snap({docChanges:function(){ return []; }, docs:[]});
     window.__fire = function(id, d){ var doc = {id:id, data:function(){ return d; }}; window.__snap({docChanges:function(){ return [{type:"modified", doc:doc}]; }, docs:[doc]}); };
@@ -454,7 +454,18 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   await page.waitForTimeout(150);
   ok(await visible("#chBan #cbnIn"), "Nach unten ziehen klappt die Schnellantwort nicht auf");
   ok(!(await rp(`window.__go`)), "Ziehen hat den Chat geöffnet");
-  await page.fill("#cbnIn", "Gern, 9 Uhr?"); await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
+  await page.fill("#cbnIn", "Gern, 9 Uhr?");
+  // neue Nachricht während der Schnellantwort: eigener Banner darüber, Antwort rutscht nach unten und bleibt unverändert
+  await rp(`window.__fire("c3", {members:["u_ludwig","u_me"], last:{t:"Kommst du heute Abend mit?", from:"u_ludwig", at:Date.now()+5500}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan2"); return e && !e.hidden && !e.classList.contains("cbn-out"); }, null, {timeout:3000});
+  await page.waitForTimeout(400);
+  ok((await page.locator("#chBan2 .cbn-tx").innerText()).includes("heute Abend"), "Neue Nachricht erscheint nicht als eigener Banner");
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("High Line") && (await page.inputValue("#cbnIn"))==="Gern, 9 Uhr?", "Schnellantwort wurde von der neuen Nachricht überschrieben");
+  const b1 = await page.locator("#chBan").boundingBox(), b2 = await page.locator("#chBan2").boundingBox();
+  ok(b2.y < b1.y && b2.y + b2.height <= b1.y + 1, "Neuer Banner nicht über der Schnellantwort / Schnellantwort nicht nach unten gerutscht");
+  await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
+  ok(await rp(`window.__chdoc && window.__chdoc.last.t==="Gern, 9 Uhr?" && window.__chid==="c1" && CBN.cid2==="c3"`), "Antwort ging nicht an den ursprünglichen Chat");
+  ok(await visible("#chBan2"), "Neuer Banner verschwindet mit dem Senden der Antwort");
   ok(await rp(`window.__msgs.length===1 && window.__msgs[0].t==="Gern, 9 Uhr?"`), "Schnellantwort nicht gesendet");
   ok(await rp(`!!window.__chdoc && !("read" in window.__chdoc)`), "Schnellantwort schreibt „read“ ins Chat-Dokument (seit Regeln Stand 10 verboten)");
   ok(!(await visible("#chBan")), "Banner bleibt nach dem Senden stehen");
