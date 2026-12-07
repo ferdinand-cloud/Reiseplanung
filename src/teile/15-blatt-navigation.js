@@ -132,7 +132,7 @@ var FERRYNAME = {ER:"East River", RS:"Rockaway-Soundview", SG:"St. George", AS:"
 function ferryLabel(r){ var l = r.legs.filter(function(x){ return x.t==="ride" && isFerry(x.r); })[0]; if(!l) return ""; var n = lineName(l.r); return (FERRYNAME[n] || n)+" ab "+NET.s[l.from][0].replace(/\s*\(Fähre\)$/, ""); }
 /* Wahl des Verkehrsmittels je Etappe: oben Umschalter Routenart (Auto · Zu Fuß · ÖPNV · Rad), darunter nur die Angaben und Optionen der gewählten Art.
    ÖPNV umfasst U-Bahn & Bus und Fähre. Umschalten lässt das Menü offen (keep = Inhalt an Ort und Stelle ersetzen). */
-function loptRow(li, b, m){ return "<button type=\"button\" role=\"menuitem\" class=\"lm-opt\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b), m).replace(/^Optionen: /, ""))+"</small></span></button>"; }
+function loptRow(li, b, m){ return "<button type=\"button\" role=\"menuitem\" class=\"lm-opt fg-keep\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b), m).replace(/^Optionen: /, ""))+"</small></span></button>"; }
 var LMSEG = [["car", "Auto"], ["walk", "Zu Fuß"], ["oepnv", "ÖPNV"], ["bike", "Rad"]];
 function lmSegOf(m){ return m==="ferry" ? "oepnv" : m; }
 function openLegModes(li, btn, keep){

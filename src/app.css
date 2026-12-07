@@ -5856,3 +5856,15 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 :root[data-theme="dark"] #jpMenu.lm-sheet{background:#1C1C1E}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu.lm-sheet{background:#1C1C1E} }
 #jpMenu[data-kind=lsf] .ai,#jpMenu[data-kind=lsa] .ai{color:var(--muted)}
+/* Routenoptionen als zweite Seite im Bereich „Unterwegs“ (statt eigenem Pop-up) */
+#jpMenu.lm-sheet .lo-sheet .pop-card{width:auto !important;max-width:none;max-height:calc(var(--vvh,100vh) - 90px) !important;overflow-y:auto;background:none !important;-webkit-backdrop-filter:none;backdrop-filter:none;border:0 !important;border-radius:0 !important;box-shadow:none !important;padding:0 !important;animation:none !important}
+#jpMenu.lm-sheet .lo-sheet .lo-head{margin-bottom:2px}
+#jpMenu.lm-sheet .lo-sheet .lo-rb{width:34px;height:34px;background:rgba(118,118,128,.14);font-size:20px}
+#jpMenu.lm-sheet .lo-sheet .lo-rb.lo-ok{background:var(--accent);color:#fff}
+#jpMenu.lm-sheet .lo-sheet .lo-head h4{font:600 17px/1.2 var(--f-body)}
+#jpMenu.lm-sheet .lo-sheet .lo-lbl{text-transform:none;letter-spacing:0;font-size:12.5px}
+#jpMenu.lm-sheet .lo-sheet .lo-seg{border-radius:999px;background:rgba(118,118,128,.12)}
+#jpMenu.lm-sheet .lo-sheet .lo-seg button{border-radius:999px;font-weight:500}
+#jpMenu.lm-sheet .lo-sheet .lo-seg button[aria-checked="true"]{background:#fff;color:var(--accent)}
+#jpMenu.lm-sheet .lo-sheet .lo-list,#jpMenu.lm-sheet .lo-sheet .lo-time{background:rgba(118,118,128,.08);border-radius:16px}
+#jpMenu.lm-sheet .lo-sheet .lo-reset{background:rgba(118,118,128,.1);color:var(--accent);font-weight:500;border-radius:999px}
