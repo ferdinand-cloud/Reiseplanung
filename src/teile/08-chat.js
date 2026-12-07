@@ -42,7 +42,7 @@ function chWatch(){
       var c = ch.doc.data(), L = c.last || {}; if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
-      delete CHMC[ch.doc.id]; chPre(ch.doc.id);
+      delete CHMC[ch.doc.id]; chPre(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
       var nm = (c.grp ? chGrpName(c)+" · " : "")+atn(chName(L.from)); setTimeout(function(){ frToast(nm+": "+(L.t || (L.place ? (L.ph ? "📷 " : "📍 ")+L.place : "")), "chgo", ch.doc.id); }, 200);
     });
     CH.list = qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }).sort(function(a, b){ return (b.at||0) - (a.at||0); });

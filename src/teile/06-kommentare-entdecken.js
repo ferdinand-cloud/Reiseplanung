@@ -138,12 +138,18 @@ function ntBadge(){
   b.setAttribute("aria-label", "Mitteilungen"+(n ? ", "+n+" neu" : ""));
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */
+/* Mitteilungen je Art (Einstellungen › Mitteilungen): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste */
+var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"]];
+function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t || ""; }
+function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } catch(e){ return {}; } }
+function ntOn(k){ return !ntOff()[k]; }
+function ntSetOn(k, on){ var o = ntOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntoff", JSON.stringify(o)); }
 function ntAdd(it, pop){
   if(!ntUid || NT.items.some(function(x){ return x.id===it.id; })) return;
   it.at = it.at || Date.now(); it.read = false;
   NT.items.push(it); NT.items.sort(function(a, b){ return b.at - a.at; });
   ntSave(); ntBadge(); if(accView==="notifs" && !$("acctPop").hidden) openSettings(); if(ntPage) renderNt();
-  if(pop !== false) setTimeout(function(){ frToast(it.text, "ntgo", it.id); }, 300);
+  if(pop !== false && ntOn(ntGrp(it.type))) setTimeout(function(){ frToast(it.text, "ntgo", it.id); }, 300);
 }
 function ntName(uid0, fb, cb){
   if(ntNames[uid0]) return cb(ntNames[uid0]);

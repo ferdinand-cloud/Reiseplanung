@@ -7630,6 +7630,31 @@ await test("Einstellungen › App und Karte › Offline und Speicher: Offline-Ka
   ok(/Besuchte Kartenbereiche\s*Leer/.test(await txt()), "Kartenbereiche nicht geleert");
 });
 
+await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
+    CH.list = [{id:"c_mu", members:["u_me", "u_x"], names:{u_x:"Mia Muster"}, mute:{u_me:true}, last:{at:Date.now()}}, {id:"c_lo", members:["u_me", "u_y"], names:{u_y:"Lauter Lars"}, last:{at:Date.now()}}];
+    CH.byId = {c_mu:CH.list[0], c_lo:CH.list[1]}; closeMenus(); accView = "s-mitt"; openSettings(); true`); await page.waitForTimeout(700);
+  const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  let t1 = await txt();
+  ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===5`), "Nicht alle Arten an");
+  ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
+  await shot("einstellungen-mitteilungen");
+  await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
+  ok(await rp(`!ntOn("like") && ntOn("cmt") && document.querySelector('#ntKinds [data-k="like"]').getAttribute("aria-checked")==="false"`), "Gefällt mir nicht ausgeschaltet");
+  await rp(`var u0 = ntUid; ntUid = "u_me"; $("toast").innerHTML = ""; ntAdd({id:"lk:test1", type:"like", text:"Anna gefällt dein Foto"}); window.__u0 = u0; true`); await page.waitForTimeout(600);
+  ok(!(await rp(`/Anna gefällt/.test($("toast").textContent)`)), "Hinweis trotz Aus");
+  ok(await rp(`NT.items.some(function(x){ return x.id==="lk:test1"; })`), "Eintrag fehlt in der Liste");
+  await rp(`ntAdd({id:"cm:test2", type:"comment", text:"Ben hat kommentiert"}); true`); await page.waitForTimeout(600);
+  ok(await rp(`/Ben hat kommentiert/.test($("toast").textContent)`), "Kommentar-Hinweis fehlt, obwohl an");
+  await rp(`var db0 = fbDb; fbDb = {collection:function(){ return {doc:function(id){ return {update:function(o){ window.__mu.push([id, o]); return Promise.resolve(); }}; }}; }};
+    document.querySelector('#acctPop [data-act=ntunmute][data-id="c_mu"]').click(); fbDb = db0; true`); await page.waitForTimeout(500);
+  ok(await rp(`window.__mu.length===1 && window.__mu[0][0]==="c_mu" && window.__mu[0][1]["mute.u_me"]===false && !chMuted(CH.byId.c_mu)`), "Stumm nicht aufgehoben: "+await rp(`JSON.stringify(window.__mu)`));
+  ok(/Keine stummen Chats/.test(await txt()), "Liste nicht aktualisiert");
+  await rp(`NT.items = NT.items.filter(function(x){ return !/test/.test(x.id); }); ntUid = window.__u0; lsSet("rp-ntoff", ""); CH.list = []; CH.byId = {}; closeSettings(); true`);
+});
+
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
