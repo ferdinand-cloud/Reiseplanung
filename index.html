@@ -5502,13 +5502,18 @@ body.k2e .k2h .k2b{width:22px;height:22px;font-size:12px}
 .k2m svg{width:18px;height:18px}
 body.k2e .k2h .k2x{width:30px;height:30px;font-size:19px;color:var(--muted)}
 body.k2e .k2h .k2m + .k2x{margin-left:0}
-body.k2e #body .dkbs.k2seg{display:flex;gap:0;margin:0 0 -10px;padding:2px;height:36px;box-sizing:border-box;border-radius:18px;background:var(--fill);overflow:visible}
+body.k2e #body .dkbs.k2row{display:flex;align-items:center;gap:8px;position:sticky;top:-6px;z-index:4;margin:-6px -16px -10px;padding:6px 16px 8px;overflow:visible;background:transparent;transition:background .15s,box-shadow .15s}
+/* erst beim Scrollen: Glas unter der angehefteten Zeile, feine Linie darunter (in Ruhe kein zweiter Streifen) */
+body.k2e.k2stuck #body .dkbs.k2row{background:var(--pg-top,var(--sheet));box-shadow:0 .5px 0 var(--line)}
+body.k2e #body .k2seg{flex:1 1 auto;min-width:0;display:flex;padding:2px;height:36px;box-sizing:border-box;border-radius:18px;background:var(--fill)}
 body.k2e #body .k2seg .dkb{flex:1 1 auto;width:auto;min-width:0;height:32px;padding:0 6px;flex-direction:row;justify-content:center;align-items:center;gap:4px;border-radius:16px;background:none;color:var(--ink)}
-body.k2e #body .k2seg .dkl{font:500 13px/1 var(--f-body);color:var(--ink)}
+body.k2e #body .k2seg .dkl{font:500 13.5px/1 var(--f-body);color:var(--ink)}
 body.k2e #body .k2seg .dkb.on{background:var(--accent)}
 body.k2e #body .k2seg .dkb.on .dkl{color:var(--onac);font-weight:600}
-body.k2e #body .k2seg .dkn{position:static;min-width:15px;height:15px;line-height:15px;padding:0 3px;font-size:10px;border-radius:8px}
-body.k2e #body .k2seg .dkb.on .dkn{background:var(--onac);color:var(--accent)}
+body.k2e #body .k2sug{position:relative;flex:none;width:36px;height:36px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--pg-btn,#fff);box-shadow:0 1px 3px rgba(0,0,0,.08),inset 0 0 0 .5px rgba(60,60,67,.14);color:var(--ink)}
+body.k2e #body .k2sug svg{width:20px;height:20px}
+body.k2e #body .k2sug.on{background:var(--accent);color:var(--onac);box-shadow:none}
+body.k2e #body .k2sug .dkn{position:absolute;top:-4px;right:-5px;min-width:17px;height:17px;line-height:17px;padding:0 4px;font-size:10.5px;border-radius:9px}
 body.k2e #body .dh.dh2{display:none}
 body.k2e #body .dkbs{margin-top:0}
 body.k2e #body .wtop{margin-top:14px}
@@ -19101,13 +19106,13 @@ function dayKbs(D, where){
   var inW = where==="wish", ids = D ? ord(D.key) : [], sIds = ids.filter(function(x){ return !isHStop(x); }), HD = D && D.hotel;
   var dv = dViewOf(), RO = isRO(), sug = RO || !D ? [] : suggest(D.key, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
-  if(k2()){ // Vorschlag C (Ferdinand 07.12.): flacher Umschalter wie in iOS; Route auf der Karte und Rückblick stehen im ⋯ oben
-    var sg = function(attrs, on, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkl\">"+lbl+"</span>"+(extra||"")+"</button>"; };
-    return "<div class=\"dkbs k2seg\" role=\"group\" aria-label=\"Ansicht des Tages\">"+
+  if(k2()){ // Vorschlag C (Ferdinand 07.12.): flacher Umschalter Plan · Tagebuch · Wunschliste, oben angeheftet; Vorschläge daneben als eigener runder Knopf (nicht im Umschalter); Route auf der Karte und Rückblick im ⋯ oben
+    var sg = function(attrs, on, lbl){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkl\">"+lbl+"</span></button>"; };
+    return "<div class=\"dkbs k2row\" role=\"group\" aria-label=\"Ansicht des Tages\"><div class=\"k2seg\">"+
       sg("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", "Plan")+
       sg("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", "Tagebuch")+
-      (RO ? "" : sg("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, "Wunschliste"))+
-      (RO || !D ? "" : sg("data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", !inW && sugOpen, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
+      (RO ? "" : sg("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, "Wunschliste"))+"</div>"+
+      (RO || !D ? "" : "<button type=\"button\" class=\"dkb k2sug"+(!inW && sugOpen ? " on" : "")+"\" data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\">"+SUGICO+(sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : "")+"</button>")+
       "</div>";
   }
   var rcs = D ? rcStops(D.key) : {all:[]}, k2m = k2() && D && !inW && dayMoreItems(D.key, sIds.length).length;
@@ -23543,6 +23548,7 @@ document.addEventListener("click", function(e){
   else if(a==="k2fit"){ e.stopPropagation(); closeMenus(); fitDay(); }
   else if(a==="k2ghost"){ e.stopPropagation(); setGhost(!ghostOn()); k2Tools(); }
 }, true);
+$("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});
 if(k2() && sheetState==="peek") setSheet("min"); // Start: Karte oben frei, unten nur die Leiste
 k2Head(); k2Bar();
 /*@@ ende @@*/

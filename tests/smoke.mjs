@@ -922,6 +922,12 @@ async function dayHeadOk(where){
     ok(JSON.stringify(k.acts)===JSON.stringify(["dview","dview","tab:wish","sugtoggle"]), where+": Umschalter falsch "+JSON.stringify(k.acts));
     const sgh = await page.evaluate(() => { const sh = document.getElementById("sheet").getBoundingClientRect(), sg = document.querySelector("#body .k2seg").getBoundingClientRect(), ls = [...document.querySelectorAll("#body .k2seg .dkl")]; return {h:Math.round(sg.bottom - sh.top), seg:Math.round(sg.height), cut:ls.some(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().right > sg.right)}; });
     ok(sgh.h <= 112 && sgh.seg <= 38 && !sgh.cut, where+": Kopf zu hoch oder Umschalter abgeschnitten "+JSON.stringify(sgh));
+    // Ferdinand 07.12.: Vorschläge NICHT im Umschalter (eigener runder Knopf in derselben Zeile); Zeile bleibt beim Scrollen oben stehen
+    const sp = await page.evaluate(async () => { const row = document.querySelector("#body .k2row"), seg = row.querySelector(".k2seg"), sg = row.querySelector("[data-act=sugtoggle]"), b = document.getElementById("body");
+      const inSeg = !!seg.querySelector("[data-act=sugtoggle]"), same = sg ? Math.abs((sg.getBoundingClientRect().top + sg.getBoundingClientRect().bottom)/2 - (seg.getBoundingClientRect().top + seg.getBoundingClientRect().bottom)/2) < 2 : false;
+      const pad = document.createElement("div"); pad.style.height = "1500px"; b.appendChild(pad); const t0 = row.getBoundingClientRect().top; b.scrollTop = 600; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const t1 = row.getBoundingClientRect().top, bt = b.getBoundingClientRect().top; b.scrollTop = 0; pad.remove(); return {inSeg, same, t0:Math.round(t0), t1:Math.round(t1), bt:Math.round(bt)}; });
+    ok(!sp.inSeg && sp.same && Math.abs(sp.t1 - sp.bt) < 2, where+": Vorschläge im Umschalter oder Zeile scrollt weg "+JSON.stringify(sp));
     ok(!(await visible("#sheet .tabs")), where+": Reiterleiste steht noch im Bereich");
     await click("#body .dkbs [data-act=sugtoggle]"); await page.waitForTimeout(200);
     ok(await page.locator("#body .dsugs .sug").count() > 0, where+": Vorschläge klappen nicht auf");
