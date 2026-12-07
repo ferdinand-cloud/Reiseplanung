@@ -614,7 +614,8 @@ var LMBUS = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" st
 var LOKINDS = [["bus", "Bus"], ["sub", "U-Bahn"], ["ferry", "Fähre"]];
 function legOptOf(b){ var o = legGet("legOpt", b); return o && typeof o==="object" ? o : {}; }
 function legPref(b){ var o = legOptOf(b); return o.p && o.p.length ? o.p.slice().sort().join(",") : ""; }
-function loptSum(o){
+function loptSum(o, m){
+  if(m==="car"){ var av = o.av==="toll" ? "Mautstraßen meiden" : o.av==="motorway" ? "Autobahnen meiden" : "Schnellster Weg"; return "Optionen: "+av; }
   var t = o.t==="dep" && o.tm ? "Abfahrt "+o.tm : o.t==="arr" && o.tm ? "Ankunft bis "+o.tm : (cur===nyNow().key ? "Abfahrt jetzt" : "Abfahrt wie geplant");
   var p = (o.p||[]).map(function(k){ return (LOKINDS.filter(function(x){ return x[0]===k; })[0]||[,k])[1]; });
   return "Optionen: "+t+(p.length ? " · "+p.join(", ")+" bevorzugt" : "");
@@ -622,7 +623,7 @@ function loptSum(o){
 var LOPT = null;
 function openLopt(li){
   var lp = dayLegs(cur)[li]; if(!lp) return; var o = legOptOf(lp[1]);
-  LOPT = {li:li, t:o.t || "now", tm:o.tm || "", p:(o.p||[]).slice()};
+  LOPT = {li:li, m:legMode(lp[0], lp[1])==="car" ? "car" : "oepnv", av:carAvoid(lp[1]), t:o.t || "now", tm:o.tm || "", p:(o.p||[]).slice()};
   renderLopt();
 }
 function loptDefTime(){
@@ -631,6 +632,7 @@ function loptDefTime(){
 }
 function renderLopt(){
   if(!LOPT) return; var lp = dayLegs(cur)[LOPT.li]; if(!lp){ closeCatPop(); return; }
+  if(LOPT.m==="car") return renderLoptCar(lp);
   var today = cur===nyNow().key;
   var seg = [["now", today ? "Abfahrt jetzt" : "Wie geplant"], ["dep", "Abfahrt"], ["arr", "Ankunft"]].map(function(x){ return "<button type=\"button\" role=\"radio\" data-act=\"loptt\" data-v=\""+x[0]+"\" aria-checked=\""+(LOPT.t===x[0])+"\">"+x[1]+"</button>"; }).join("");
   var icons = {bus:LMBUS, sub:LMSUB, ferry:LMFERRY};
@@ -645,10 +647,22 @@ function renderLopt(){
     "<button type=\"button\" class=\"lo-reset\" data-act=\"loptreset\">Zurücksetzen</button></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
 }
+function renderLoptCar(lp){
+  var h = "<div class=\"pop-card lopt\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Routenoptionen\">"+
+    "<div class=\"lo-head\"><button type=\"button\" class=\"lo-rb\" data-act=\"loptclose\" aria-label=\"Abbrechen\">×</button><h4>Optionen</h4><button type=\"button\" class=\"lo-rb lo-ok\" data-act=\"loptsave\" aria-label=\"Übernehmen\">✓</button></div>"+
+    "<p class=\"lo-leg\">"+esc(lp[0].n || "Start")+" → "+esc(lp[1].n || "Ziel")+"</p>"+
+    "<div class=\"lo-lbl\">Meiden</div><div class=\"lo-seg\" role=\"radiogroup\" aria-label=\"Meiden\">"+CARAV.map(function(x){ return "<button type=\"button\" role=\"radio\" data-act=\"loptav\" data-v=\""+x[0]+"\" aria-checked=\""+(LOPT.av===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</div>"+
+    "<p class=\"lo-note\">Gilt für das Auto auf dieser Etappe. Der Routendienst kann Mautstraßen oder Autobahnen meiden, nicht beides zugleich.</p>"+
+    "<button type=\"button\" class=\"lo-reset\" data-act=\"loptreset\">Zurücksetzen</button></div>";
+  var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
+}
 function loptKeepTime(){ var i = $("loTm"); if(i && LOPT) LOPT.tm = i.value; }
 function loptSave(){
   loptKeepTime(); var lp = dayLegs(cur)[LOPT.li]; if(!lp){ closeCatPop(); LOPT = null; return; }
-  var o = {}; if(LOPT.t!=="now" && LOPT.tm){ o.t = LOPT.t; o.tm = LOPT.tm; } if(LOPT.p.length) o.p = LOPT.p.slice();
+  // die Optionen der anderen Routenart bleiben erhalten
+  var o = Object.assign({}, legOptOf(lp[1]));
+  if(LOPT.m==="car"){ delete o.av; if(LOPT.av) o.av = LOPT.av; }
+  else { delete o.t; delete o.tm; delete o.p; if(LOPT.t!=="now" && LOPT.tm){ o.t = LOPT.t; o.tm = LOPT.tm; } if(LOPT.p.length) o.p = LOPT.p.slice(); }
   legSet("legOpt", lp[1], Object.keys(o).length ? o : null);
   if(o.p && legMode(lp[0], lp[1])==="walk") setLegMode(lp[0], lp[1], "oepnv");
   legSet("legAlt", lp[1], null);

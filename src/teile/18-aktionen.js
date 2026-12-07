@@ -888,7 +888,8 @@ document.addEventListener("click", function(e){
     case "tkna": toast("Buchen in der App ist noch nicht verfügbar", false); break;
     case "loptt": loptKeepTime(); if(LOPT){ LOPT.t = t.getAttribute("data-v"); if(LOPT.t!=="now" && !LOPT.tm) LOPT.tm = loptDefTime(); renderLopt(); } break;
     case "loptp": loptKeepTime(); if(LOPT){ var lv = t.getAttribute("data-v"), lx = LOPT.p.indexOf(lv); if(lx > -1) LOPT.p.splice(lx, 1); else LOPT.p.push(lv); renderLopt(); } break;
-    case "loptreset": if(LOPT){ LOPT.t = "now"; LOPT.tm = ""; LOPT.p = []; renderLopt(); } break;
+    case "loptreset": if(LOPT){ LOPT.t = "now"; LOPT.tm = ""; LOPT.p = []; LOPT.av = ""; renderLopt(); } break;
+    case "loptav": if(LOPT){ LOPT.av = t.getAttribute("data-v") || ""; renderLopt(); } break;
     case "loptsave": if(LOPT) loptSave(); break;
     case "lmode": var lmi = parseInt(t.getAttribute("data-leg"),10), lp = dayLegs(cur)[lmi]; if(lp){ var lmm = t.getAttribute("data-mode");
         // ÖPNV im Umschalter: bisherige Wahl U-Bahn & Bus / Fähre behalten

@@ -3851,6 +3851,21 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="ferry", "Fähre geht beim Umschalten auf ÖPNV verloren");
   await page.mouse.click(5, 5); await page.waitForTimeout(250);
   ok(!(await visible("#jpMenu")), "Tipp daneben schließt das Menü nicht");
+  // Auto: Routenoptionen „Meiden“ (Mautstraßen oder Autobahnen) gehen an den Routendienst
+  OSRMREQ.length = 0;
+  await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
+  await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1, "Auto ohne Routenoptionen");
+  await click("#jpMenu .lm-body [data-act=loptopen]");
+  ok(await page.locator("#catPop [data-act=loptav]").count()===3 && await page.locator("#catPop [data-act=loptp]").count()===0, "Auto-Optionen falsch (Meiden: Nichts/Maut/Autobahn, kein Bus/U-Bahn)");
+  await shot("routenoptionen-auto");
+  await click("#catPop [data-act=loptav][data-v=toll]");
+  await click("#catPop [data-act=loptsave]");
+  ok(await rp(`legOptOf(dayLegs(cur)[${li}][1]).av`)==="toll", "Mautstraßen meiden nicht gespeichert");
+  await page.waitForTimeout(600);
+  ok(OSRMREQ.some(u => u.includes("routed-car/route") && u.includes("exclude=toll")), "Routendienst bekommt exclude=toll nicht");
+  await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
+  ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt");
 });
 
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {

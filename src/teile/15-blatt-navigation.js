@@ -132,6 +132,7 @@ var FERRYNAME = {ER:"East River", RS:"Rockaway-Soundview", SG:"St. George", AS:"
 function ferryLabel(r){ var l = r.legs.filter(function(x){ return x.t==="ride" && isFerry(x.r); })[0]; if(!l) return ""; var n = lineName(l.r); return (FERRYNAME[n] || n)+" ab "+NET.s[l.from][0].replace(/\s*\(Fähre\)$/, ""); }
 /* Wahl des Verkehrsmittels je Etappe: oben Umschalter Routenart (Auto · Zu Fuß · ÖPNV · Rad), darunter nur die Angaben und Optionen der gewählten Art.
    ÖPNV umfasst U-Bahn & Bus und Fähre. Umschalten lässt das Menü offen (keep = Inhalt an Ort und Stelle ersetzen). */
+function loptRow(li, b, m){ return "<button type=\"button\" role=\"menuitem\" class=\"lm-opt\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b), m).replace(/^Optionen: /, ""))+"</small></span></button>"; }
 var LMSEG = [["car", "Auto"], ["walk", "Zu Fuß"], ["oepnv", "ÖPNV"], ["bike", "Rad"]];
 function lmSegOf(m){ return m==="ferry" ? "oepnv" : m; }
 function openLegModes(li, btn, keep){
@@ -140,13 +141,13 @@ function openLegModes(li, btn, keep){
   var row = function(k, ico, sub, radio){ return "<button type=\"button\" role=\""+(radio ? "menuitemradio" : "menuitem")+"\" class=\"lm-row"+(radio ? " fg-keep" : " lm-info")+"\" data-act=\""+(radio ? "lmode" : "lmnone")+"\" data-leg=\""+li+"\" data-mode=\""+k+"\""+(radio ? " aria-checked=\""+(m===k)+"\"" : "")+"><span class=\"ai lmi\">"+ico+"</span><span class=\"cm-t\"><b>"+LMNAME[k]+"</b><small>"+sub+"</small></span>"+(radio && m===k ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
   var body = "";
   if(sg==="walk"){ var wd = walkDist(a, b, legVia(a, b)) || dist(a, b)*1.25; body = row("walk", LMWALK, mins(wd/1.33)+" · "+fmtDist(wd)); }
-  else if(sg==="car"){ var cp = carPath(a, b, legVia(a, b)), ce = cp || carEst(a, b, legVia(a, b)); body = row("car", LMCAR, (cp ? "" : "ca. ")+mins(ce.secs)+" · "+fmtDist(ce.d)+" · ohne Verkehr"); }
+  else if(sg==="car"){ var cp = carPath(a, b, legVia(a, b)), ce = cp || carEst(a, b, legVia(a, b)); body = row("car", LMCAR, (cp ? "" : "ca. ")+mins(ce.secs)+" · "+fmtDist(ce.d)+" · ohne Verkehr")+loptRow(li, b, "car"); }
   else if(sg==="bike"){ var br = bikeRoute(a, b); body = row("bike", LMBIKE, br.wait ? (CB.err ? "Daten nicht erreichbar" : "Stationen werden geladen …") : br.nosys ? "Hier kein Leihrad-System mit Live-Daten" : br.none ? "Keine passende Station in der Nähe" : mins(br.secs)+" · inkl. Wege zur Station"); }
   else {
     var tr = transit(a, b, cur, legXq(a, b)), fa = ferryAlts(a, b, cur);
     body = row("oepnv", LMSUB, tr.load ? "Verbindung wird gesucht …" : tr.none ? "Keine Verbindung gefunden" : tr.err ? "Fahrplan-Auskunft nicht erreichbar" : tr.walk ? "Kein Umstieg sinnvoll – zu Fuß schneller" : mins(tr.secs)+(tr.ext ? " · "+tr.legs.filter(function(l){ return l.t==="ride"; }).map(function(l){ return lineName(l.r); }).join(" › ") : ""), true)+
       row("ferry", LMFERRY, fa===null ? "Fahrpläne werden geladen …" : !fa.length ? "Keine sinnvolle Fährverbindung" : mins(fa[0].secs)+" · "+esc(ferryLabel(fa[0])), true)+
-      "<button type=\"button\" role=\"menuitem\" class=\"lm-opt\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b)).replace(/^Optionen: /, ""))+"</small></span></button>";
+      loptRow(li, b, "oepnv");
   }
   if(sg==="oepnv" || sg==="bike"){ var nt = tkOn(tkLegOn(b)).length; body += "<button type=\"button\" role=\"menuitem\" class=\"lm-opt\" data-act=\"tkleg\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+ic("ticket")+"</span><span class=\"cm-t\"><b>Tickets</b><small>"+(nt ? nt+" hinterlegt" : "Fahrkarte hinterlegen oder buchen")+"</small></span></button>"; }
   var seg = "<div class=\"lm-seg\" role=\"radiogroup\" aria-label=\"Routenart\">"+LMSEG.map(function(x){ var ico = {car:LMCAR, walk:LMWALK, oepnv:LMSUB, bike:LMBIKE}[x[0]];
@@ -362,15 +363,18 @@ function cbNear(p, need, maxD){
 var OSRMB = "https://routing.openstreetmap.de/routed-bike/", BIKEC = {};
 /* Auto: Weg und Fahrzeit (ohne Verkehr) über OSRM, mit Wegpunkten; Ergebnis je Strecke gemerkt */
 var OSRMC = "https://routing.openstreetmap.de/routed-car/", CARC = {};
+/* Routenoptionen Auto: Mautstraßen ODER Autobahnen meiden (der Routendienst kann nur eins davon je Anfrage ausschließen) */
+var CARAV = [["", "Nichts"], ["toll", "Mautstraßen"], ["motorway", "Autobahnen"]];
+function carAvoid(b){ var v = b ? legOptOf(b).av : ""; return v==="toll" || v==="motorway" ? v : ""; }
 function carPath(a, b, v){
-  v = viaAhead(a, b, v || []); var k = bikeKey(a, b, v), c = CARC[k];
+  v = viaAhead(a, b, v || []); var ex = carAvoid(b), k = bikeKey(a, b, v)+(ex ? "|"+ex : ""), c = CARC[k];
   if(c && c.p) return c;
   if(c && c.pend) return null;
   if(c && c.fail && Date.now() - c.fail < Math.min(60000, 8000 * (c.n || 1))) return null;
   var n = (c && c.n || 0) + 1; CARC[k] = {pend:1, n:n};
   var pts = [a].concat(v.map(function(q){ return {la:q[0], lo:q[1]}; }), [b]);
   var retry = function(){ CARC[k] = {fail:Date.now(), n:n}; setTimeout(function(){ scheduleOverlay(); renderSheetSoon(); }, Math.min(60000, 8000*n) + 50); };
-  fetch(OSRMC+"route/v1/driving/"+pts.map(function(q){ return (+q.lo).toFixed(6)+","+(+q.la).toFixed(6); }).join(";")+"?overview=full&geometries=geojson&continue_straight=false")
+  fetch(OSRMC+"route/v1/driving/"+pts.map(function(q){ return (+q.lo).toFixed(6)+","+(+q.la).toFixed(6); }).join(";")+"?overview=full&geometries=geojson&continue_straight=false"+(ex ? "&exclude="+ex : ""))
     .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var rt = j && j.routes && j.routes[0];
       if(!rt || !rt.geometry || !(rt.geometry.coordinates||[]).length){ retry(); return; }
       var gp = rt.geometry.coordinates.map(function(q){ return {la:q[1], lo:q[0]}; }), d = rt.distance + dist(a, gp[0]) + dist(gp[gp.length-1], b);
@@ -425,8 +429,8 @@ function navText(m, name){
   if(md==="geradeaus") return "Geradeaus"+on;
   return md ? md.charAt(0).toUpperCase()+md.slice(1)+" abbiegen"+on : "Weiter"+on;
 }
-function navOsrm(base, pts){
-  return fetch(base+"route/v1/driving/"+pts.map(function(q){ return (+q.lo).toFixed(6)+","+(+q.la).toFixed(6); }).join(";")+"?overview=full&geometries=geojson&steps=true&continue_straight=false")
+function navOsrm(base, pts, ex){
+  return fetch(base+"route/v1/driving/"+pts.map(function(q){ return (+q.lo).toFixed(6)+","+(+q.la).toFixed(6); }).join(";")+"?overview=full&geometries=geojson&steps=true&continue_straight=false"+(ex ? "&exclude="+ex : ""))
     .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }).then(function(j){
       var rt = j && j.routes && j.routes[0]; if(!rt) throw new Error("kein Weg");
       var coords = rt.geometry.coordinates.map(function(q){ return {la:q[1], lo:q[0]}; }), steps = [];
@@ -460,7 +464,7 @@ function navBuild(){
         at = stLL(l.to); }
     });
   } else {
-    jobs = [navOsrm(mode==="car" ? OSRMC : OSRMF, [from].concat(vv, [p])).then(function(r){ r.kind = mode==="car" ? "car" : "walk"; return r; })];
+    jobs = [navOsrm(mode==="car" ? OSRMC : OSRMF, [from].concat(vv, [p]), mode==="car" ? carAvoid(N.pref || p) : "").then(function(r){ r.kind = mode==="car" ? "car" : "walk"; return r; })];
   }
   Promise.all(jobs).then(function(segs){
     if(NAV!==N) return;
