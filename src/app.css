@@ -5466,7 +5466,7 @@ body.k2e .k2h{display:flex;align-items:center;gap:8px;padding:2px 0 12px}
 .k2b.ab{background:conic-gradient(var(--dc))}
 .k2x{flex:none;width:46px;height:46px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--ink);font:400 24px/1 var(--f-body);display:grid;place-items:center;cursor:pointer}
 /* Kopf C (Ferdinand 07.12.): Reise · Tag als Textzeile ohne Kapseln, rechts ⋯ und ×; darunter Umschalter */
-body.k2e .k2h{gap:4px;padding:0 0 8px;min-height:34px}
+body.k2e .k2h{gap:4px;padding:0;min-height:34px}
 body.k2e .k2h .k2f{height:34px;padding:0 4px;background:none;border-radius:10px;gap:5px;font:600 15.5px/1.2 var(--f-body)}
 body.k2e .k2h .k2f:active{background:var(--fill)}
 body.k2e .k2h .k2trip{color:var(--muted);max-width:40%}
@@ -5479,7 +5479,7 @@ body.k2e .k2h .k2b{width:22px;height:22px;font-size:12px}
 .k2m svg{width:18px;height:18px}
 body.k2e .k2h .k2x{width:30px;height:30px;font-size:19px;color:var(--muted)}
 body.k2e .k2h .k2m + .k2x{margin-left:0}
-body.k2e #body .dkbs.k2seg{display:flex;gap:0;margin:-10px 0 -10px;padding:2px;height:36px;box-sizing:border-box;border-radius:18px;background:var(--fill);overflow:visible}
+body.k2e #body .dkbs.k2seg{display:flex;gap:0;margin:0 0 -10px;padding:2px;height:36px;box-sizing:border-box;border-radius:18px;background:var(--fill);overflow:visible}
 body.k2e #body .k2seg .dkb{flex:1 1 auto;width:auto;min-width:0;height:32px;padding:0 6px;flex-direction:row;justify-content:center;align-items:center;gap:4px;border-radius:16px;background:none;color:var(--ink)}
 body.k2e #body .k2seg .dkl{font:500 13px/1 var(--f-body);color:var(--ink)}
 body.k2e #body .k2seg .dkb.on{background:var(--accent)}
