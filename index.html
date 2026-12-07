@@ -4809,14 +4809,44 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .ctrl .cg button + button{border-top:1px solid rgba(127,127,135,.22)}
 #aiBtn,.navtools [data-act=navai]{color:var(--kn-ai) !important}
 .ctrl .ai-spark{width:21px;height:21px}
-/* Suche als Bereich von unten (Ferdinand 07.12.2026): oben bleibt ein Stück Karte sichtbar (nur leicht abgedunkelt, nicht unscharf).
-   Feste Höhe; Kopf, Feld, Filter und Arten stehen, nur die Treffer scrollen. Tastatur: Fläche bleibt unten, wächst nur innen (--shkb). */
-#srchPop.sh-on{background:rgba(0,0,0,.14)}
-.ag-card.srch.sh-card{display:flex;flex-direction:column;overflow:hidden}
+/* Suche als Bereich von unten, Design „Ruhig · Glas“ (Ferdinand 07.12.2026): kein Titel, Fläche aus mattem Glas (Karte schimmert durch),
+   Feld mit × daneben, Filter als leise Textzeile, Arten als runde Knöpfe zum Wischen, Listen als helle Inseln.
+   Feste Höhe; Feld, Filter und Arten stehen, nur die Treffer scrollen. Tastatur: Fläche bleibt unten, wächst nur innen (--shkb). */
+#srchPop.sh-on{background:rgba(0,0,0,.08)}
+#srchPop{--sr-fill:rgba(118,118,128,.12);--sr-isl:rgba(255,255,255,.72);--sr-btn:rgba(255,255,255,.82)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #srchPop{--sr-fill:rgba(118,118,128,.24);--sr-isl:rgba(255,255,255,.06);--sr-btn:rgba(255,255,255,.09)} }
+:root[data-theme="dark"] #srchPop{--sr-fill:rgba(118,118,128,.24);--sr-isl:rgba(255,255,255,.06);--sr-btn:rgba(255,255,255,.09)}
+#srchPop .ag-card.srch.sh-card{display:flex;flex-direction:column;overflow:hidden;padding-top:24px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border-top:.5px solid color-mix(in srgb,#fff 45%,transparent)}
 .ag-card.srch.sh-card > *{flex:0 0 auto}
-.ag-card.srch.sh-card .sh-head{position:relative;top:0;margin-bottom:8px}
-.ag-card.srch.sh-card .frq{background:var(--fill);border:0;border-radius:12px;padding:11px 14px;margin:0}
+.srch .sh-grip{top:7px}
+.sr-top{display:flex;gap:10px;align-items:center}
+.sr-fld{flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:46px;border-radius:23px;background:var(--sr-fill);padding:0 14px 0 16px;color:var(--muted);cursor:text}
+.sr-fld > svg{width:19px;height:19px;flex:0 0 19px}
+.ag-card.srch .sr-fld .frq{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font-size:17px;color:var(--ink);outline:none;box-shadow:none}
+.ag-card.srch.sh-card .sr-x{flex:0 0 46px;width:46px;height:46px;background:var(--sr-fill);border:0;color:var(--ink)}.ag-card.srch .sr-x svg{width:15px;height:15px}
+.srch .srloc{gap:16px;margin:12px 6px 0;flex-wrap:nowrap;overflow:hidden}
+.srch .srloc button{background:none;padding:2px 0;gap:3px;font-size:13px;color:var(--muted);border-radius:0;min-width:0}
+.srch .srloc button > svg:first-child{display:none}
+.srch .srloc button b{font-weight:500}.srch #srSrc b{font-weight:600;color:var(--ink)}
+.srch .sr-chev{width:12px;height:12px;flex:0 0 12px;opacity:.6}
+.srch .srcats{gap:12px;margin:16px -18px 0;padding:0 18px 2px}
+.srch .srcats button{flex:0 0 56px;flex-direction:column;gap:5px;padding:0;background:none;border-radius:0;font:500 11px/1.15 var(--f-body);color:var(--ink);opacity:.85}
+.srch .srcats button i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--sr-btn);box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--cc,var(--ink))}
+.srch .srcats button svg{width:23px;height:23px;color:inherit}
+.srch .srcats button span{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srch .srcats button[aria-selected="true"]{background:none;color:var(--ink);opacity:1}.srch .srcats button[aria-selected="true"] span{font-weight:600}
+.srch .srcats button[aria-selected="true"] i{background:var(--cc,var(--ink));color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--cc,#000) 35%,transparent)}
+.srch .srcats button[aria-selected="true"] svg{color:#fff}
+.srch .srcats button[aria-selected="true"]:not([style]) i,.srch .srcats button[aria-selected="true"]:not([style]) svg{color:var(--sheet)}
 .ag-card.srch.sh-card #srchRes{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -18px;padding:2px 18px 8px}
+.srch .srlbl{margin:18px 6px 6px;font:600 12px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
+.srch .srlist{background:var(--sr-isl);border-radius:16px;overflow:hidden}
+.srch .srlist li + li{border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.srch .srow{padding:10px 14px;gap:12px}
+.srch .sric{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--cc,var(--ink)) 13%,transparent);color:var(--cc,var(--ink))}
+.srch .sric.sr-clock{background:var(--sr-fill);color:var(--muted)}
+.srch .srt b{font-weight:500}.srch .srt b mark{text-decoration:none;font-weight:700}
+.srch .note{margin:14px 6px 0;font-size:13px}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
 } }
@@ -11775,27 +11805,35 @@ function srchWeb(q){
     }).catch(function(){});
   }, 350);
 }
+var SRLUPE = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg>";
+var SRCHEV = "<svg class=\"sr-chev\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8l4 4 4-4\"/></svg>";
+var SRCLOCK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"7\"/><path d=\"M10 6v4l2.5 2\"/></svg>";
+var SRALL = "<svg viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"2.2\"/><circle cx=\"14\" cy=\"6\" r=\"2.2\"/><circle cx=\"6\" cy=\"14\" r=\"2.2\"/><circle cx=\"14\" cy=\"14\" r=\"2.2\"/></svg>";
+var SRSHORT = {essen:"Essen", cafe:"Café", bar:"Bar", kultur:"Kultur", aussicht:"Aussicht", sight:"Sehens\u00ADwert", park:"Natur", shop:"Shopping", erlebnis:"Erlebnis", hotel:"Hotel"};
 function renderSearch(focus){
   var el = $("srchPop"), q = srch.q;
-  // Bereich von unten (wie Neue Reise): Griff, × links, Titel mittig; oben bleibt die Karte sichtbar. Kopf, Feld und Filter stehen fest, nur die Treffer scrollen.
-  var head = "<div class=\"ag-card srch sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Suchen\">"+shHead(shBtn("srchclose"), "Suchen")+
-    "<input type=\"search\" id=\"srchIn\" class=\"frq\" placeholder=\"Ort, Café, Adresse, Notiz …\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"search\" value=\""+esc(q)+"\"><div class=\"srloc\" id=\"srLoc\"></div><div class=\"srcats\" id=\"srCats\" role=\"tablist\" aria-label=\"Kategorie\"></div><div id=\"srchRes\"></div></div>";
+  // Bereich von unten im Design „Ruhig · Glas“ (Ferdinand 07.12.2026): kein Titel; Feld mit × daneben, Filter als leise Textzeile,
+  // Arten als runde Knöpfe zum Wischen, ohne Suchbegriff „Zuletzt gesucht“. Kopf, Feld, Filter und Arten stehen fest, nur die Treffer scrollen.
+  var head = "<div class=\"ag-card srch sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Suchen\"><i class=\"sh-grip\" aria-hidden=\"true\"></i>"+
+    "<div class=\"sr-top\"><label class=\"sr-fld\">"+SRLUPE+"<input type=\"search\" id=\"srchIn\" class=\"frq\" placeholder=\"Orte, Adressen, Notizen\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"search\" value=\""+esc(q)+"\"></label>"+
+    "<button type=\"button\" class=\"sh-x sr-x\" data-act=\"srchclose\" aria-label=\"Schließen\">"+SHX+"</button></div><div class=\"srloc\" id=\"srLoc\"></div><div class=\"srcats\" id=\"srCats\" role=\"tablist\" aria-label=\"Kategorie\"></div><div id=\"srchRes\"></div></div>";
   if(!el.querySelector("#srchIn")){ el.innerHTML = head; hsFix($("srCats")); }
   var sl = $("srLoc"); if(sl){ var rl = (SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"Unbegrenzt"])[1];
-    var srn0 = SRSRC().filter(function(x){ return x[0]===srch.src; })[0], srn = srch.src==="neu" ? "Neu" : srch.src ? srn0[1] : "Alle"; // kurz in der Kapsel, ausführlich im Menü
+    var srn0 = SRSRC().filter(function(x){ return x[0]===srch.src; })[0], srn = srch.src==="neu" ? "Neu" : srch.src ? srn0[1] : "Überall"; // kurz in der Kapsel, ausführlich im Menü
     // „Suchen in“ als kleine Kapsel in derselben Zeile wie Ort und Umkreis (spart eine ganze Zeile); bei „Meine Reise“ spielen Ort und Umkreis keine Rolle
-    sl.innerHTML = "<button type=\"button\" id=\"srSrc\" data-act=\"srsrcpick\" aria-haspopup=\"menu\" aria-label=\"Suchen in: "+esc(srn0[1])+"\">"+ic("filter")+"<span><b>"+esc(srn)+"</b></span></button>"+(srch.src==="mine" ? "" : "<button type=\"button\" data-act=\"srlocpick\" aria-haspopup=\"menu\" aria-label=\"Suchen bei: "+esc(srLocName())+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 18s5.5-5.2 5.5-9.5a5.5 5.5 0 0 0-11 0C4.5 12.8 10 18 10 18z\"/><circle cx=\"10\" cy=\"8.5\" r=\"2\"/></svg><span><b>"+esc(srLocName())+"</b></span></button>"+
-      "<button type=\"button\" data-act=\"srradpick\" aria-haspopup=\"menu\" aria-label=\"Umkreis: "+rl+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"7\" stroke-dasharray=\"2.5 2.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/></svg><span><b>"+rl+"</b></span></button>"); }
-  var cats = $("srCats"); if(cats) cats.innerHTML = "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\"\" aria-selected=\""+(!srch.cat)+"\">Alle Arten</button>"+CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\""+c[0]+"\" aria-selected=\""+(srch.cat===c[0])+"\" style=\"--cc:"+catCol(c[0])+"\">"+icon(c[0])+"<span>"+esc(c[1])+"</span></button>"; }).join("");
+    sl.innerHTML = "<button type=\"button\" id=\"srSrc\" data-act=\"srsrcpick\" aria-haspopup=\"menu\" aria-label=\"Suchen in: "+esc(srn0[1])+"\">"+ic("filter")+"<span><b>"+esc(srn)+"</b></span>"+SRCHEV+"</button>"+(srch.src==="mine" ? "" : "<button type=\"button\" data-act=\"srlocpick\" aria-haspopup=\"menu\" aria-label=\"Suchen bei: "+esc(srLocName())+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 18s5.5-5.2 5.5-9.5a5.5 5.5 0 0 0-11 0C4.5 12.8 10 18 10 18z\"/><circle cx=\"10\" cy=\"8.5\" r=\"2\"/></svg><span><b>"+esc(srLocName())+"</b></span>"+SRCHEV+"</button>"+
+      "<button type=\"button\" data-act=\"srradpick\" aria-haspopup=\"menu\" aria-label=\"Umkreis: "+rl+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"7\" stroke-dasharray=\"2.5 2.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/></svg><span><b>"+rl+"</b></span>"+SRCHEV+"</button>"); }
+  var cats = $("srCats"); if(cats) cats.innerHTML = "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\"\" aria-selected=\""+(!srch.cat)+"\" aria-label=\"Alle Arten\"><i>"+SRALL+"</i><span>Alle</span></button>"+CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\""+c[0]+"\" aria-selected=\""+(srch.cat===c[0])+"\" aria-label=\""+esc(c[1])+"\" style=\"--cc:"+catCol(c[0])+"\"><i>"+icon(c[0])+"</i><span>"+esc(SRSHORT[c[0]] || c[1])+"</span></button>"; }).join("");
   var all = srch.res.concat(srch.web), h = "";
   if(!q.trim() && srch.cat){ var near = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return srKindOk(x.r); });
-    h = near.length ? "<div class=\"srlbl\">"+esc(CATNAME[srch.cat])+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
+    h = near.length ? "<div class=\"srlbl\">"+esc(CATNAME[srch.cat])+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
       : "<p class=\"note\">Keine "+esc(CATNAME[srch.cat])+" im aktuellen Kartenausschnitt oder in deinem Plan. Gib einen Suchbegriff ein, um weiter zu suchen.</p>";
   }
+  else if(!q.trim() && srHist().length) h = "<div class=\"srlbl\">Zuletzt gesucht</div><ul class=\"srlist\">"+srHist().map(function(r, i){ return "<li><button type=\"button\" class=\"srow\" data-act=\"srhist\" data-i=\""+i+"\"><span class=\"sric sr-clock\">"+SRCLOCK+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b>"+(r.sub ? "<small>"+esc(r.sub)+"</small>" : "")+"</span>"+(r.la!=null ? "<span class=\"srd\">"+fmtDist(dist(srchCenter(), r))+"</span>" : "")+"</button></li>"; }).join("")+"</ul>";
   else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und die Wunschliste")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, die Wunschliste")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
   else {
     var grp = function(kind, title){ var xs = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return x.r.kind===kind && srKindOk(x.r); }); if(!xs.length) return "";
-      return "<div class=\"srlbl\">"+title+" · "+xs.length+"</div><ul class=\"srlist\">"+xs.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+hlq(r.n, q)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"; };
+      return "<div class=\"srlbl\">"+title+" · "+xs.length+"</div><ul class=\"srlist\">"+xs.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+hlq(r.n, q)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"; };
     h = grp("place", isRO() ? "Orte der Reise" : "Dein Plan & Wunschliste") + grp("poi", "Auf der Karte") + grp("web", "Weitere Orte");
     if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und der Wunschliste")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
     if(!h) h = "<p class=\"note\">"+(q.trim().length < 3 ? "Weiter tippen …" : "Suche läuft … (im Umkreis von "+esc((SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"–"])[1])+" um „"+esc(srLocName())+"“)")+"</p>";
@@ -11825,8 +11863,14 @@ function hsFix(el){
   el.addEventListener("touchend", end); el.addEventListener("touchcancel", function(){ s = null; });
 }
 function hlq(txt, q){ var t = esc(txt), w = norm(q).split(/\s+/).filter(Boolean)[0]; if(!w) return t; var i = norm(txt).indexOf(w); if(i < 0) return t; return esc(txt.slice(0,i))+"<mark>"+esc(txt.slice(i, i+w.length))+"</mark>"+esc(txt.slice(i+w.length)); }
-function srchGo(i){
-  var r = srch.res.concat(srch.web)[i]; if(!r) return;
+/* Zuletzt gesucht: die letzten 5 gewählten Treffer, nur auf diesem Gerät */
+function srHist(){ try { var a = JSON.parse(lsGet("rp-sr-hist")||"[]"); return Array.isArray(a) ? a.filter(function(r){ return r && r.n && (r.kind!=="place" || P(r.id)); }).slice(0, 5) : []; } catch(e){ return []; } }
+function srHistAdd(r){ var k = function(x){ return x.kind==="place" ? "p:"+x.id : norm(x.n)+"@"+x.la+","+x.lo; }, o = {}; ["kind","id","n","sub","la","lo","c","cls","subc","addr"].forEach(function(f){ if(r[f]!=null) o[f] = r[f]; });
+  var a = [o].concat(srHist().filter(function(x){ return k(x)!==k(o); })).slice(0, 5); try { lsSet("rp-sr-hist", JSON.stringify(a)); } catch(e){} }
+function srHistGo(i){ var r = srHist()[i]; if(r) srchGoR(r); }
+function srchGo(i){ var r = srch.res.concat(srch.web)[i]; if(r) srchGoR(r); }
+function srchGoR(r){
+  srHistAdd(r);
   closeSearch(); if(document.activeElement) document.activeElement.blur();
   if(r.kind==="place"){ var vs = visitsOf(r.id); if(vs.length && vs.every(function(v){ return v.k!==cur; })){ cur = vs[0].k; } tab = vs.length ? "day" : "wish"; renderAll(); select(r.id); var p = P(r.id); if(hasLoc(p)) revealPoint(p, 15, true); return; }
   poiSel = {n:r.n, cls:r.cls || "", sub:r.subc || r.cls || "", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || ""};
@@ -20534,6 +20578,7 @@ document.addEventListener("click", function(e){
     case "srchclose": closeSearch(); break;
     case "srcat": srch.cat = t.getAttribute("data-v") || ""; srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
     case "srchgo": srchGo(+t.getAttribute("data-i")); break;
+    case "srhist": srHistGo(+t.getAttribute("data-i")); break;
     case "srsrc": srch.src = t.getAttribute("data-v") || ""; lsSet("rp-sr-src", srch.src); srSet(); break;
     case "dayall": closeCatPop(); allD = S.cur; sel = null; legSel = -1; if(tab==="trip") tab = "day"; renderAll(); fitAll(); break;
     case "daypick": closeCatPop(); allD = ""; cur = t.getAttribute("data-day"); sel = null; legSel = -1; if(tab==="trip") tab = "day"; renderAll(); fitDay(); break;
