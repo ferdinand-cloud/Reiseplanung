@@ -289,9 +289,9 @@ function accMainHTML(){
   // Konto = eigene Seite von rechts (wie Chat-Info): Kopf mit Zurück-Pfeil und Titel
   var h = "<div class=\"ag-card ag-pg\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mein Konto\">";
   h += "<div class=\"chi-top ag-pgtop\"><button type=\"button\" class=\"chi-x\" data-act=\"acctclose\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">Konto</b><span class=\"chi-sp\"></span></div>";
-  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+PROF.photo+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+(u ? "<button type=\"button\" class=\"ag-edit\" data-act=\"accview\" data-v=\"profile\" aria-label=\"Profil bearbeiten\" title=\"Profil bearbeiten\">"+ic("edit")+"</button>" : "")+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
+  h += "<div class=\"ag-head\"><span class=\"ag-av\">"+(PROF && PROF.photo ? "<img src=\""+PROF.photo+"\" alt=\"\">" : esc(PROF ? PROF.name[0].toUpperCase() : ini))+"</span><div><b class=\"ag-name\">"+(PROF ? esc(atn(PROF.name)) : esc(mail || "Mein Konto"))+"</b>"+(PROF ? "<span class=\"ag-sub\">"+esc(mail)+"</span>" : "")+"<span class=\"ag-st "+st[0]+"\" id=\"acctNote\"><i></i>"+esc(st[1])+(u ? "<button type=\"button\" class=\"ag-sync\" data-act=\"acsync\" aria-label=\"Jetzt abgleichen\" title=\"Jetzt abgleichen\">"+ic("sync", "ii")+"</button>" : "")+"</span></div></div>";
 
-  if(u && !PROF) h += "<p class=\"note\">Tipp: Über den Stift oben legst du einen Benutzernamen fest, damit dich andere finden.</p>";
+  if(u && !PROF) h += "<p class=\"note\">Tipp: Unter „Konto“ legst du einen Benutzernamen fest, damit dich andere finden.</p>";
 
   // Hauptseite kurz (Ferdinand 07.12., Entwurf B): je Bereich eine Zeile, Unterseite fährt von rechts herein
   var nav = function(v, i, sub){ return "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\""+v+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(ACCPG[v])+"</b><small>"+esc(sub)+"</small></span><em class=\"chev\">›</em></button>"; };
@@ -301,7 +301,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-uname":"Benutzername", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
@@ -422,7 +422,8 @@ function accSubHTML(v){
   var u = acct.user, h = "<div class=\"ag-card ag-pg\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(ACCPG[v])+"\">";
   h += "<div class=\"chi-top ag-pgtop\"><button type=\"button\" class=\"chi-x\" data-act=\"acctclose\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(ACCPG[v])+"</b><span class=\"chi-sp\"></span></div>";
   if(v==="s-konto"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"profile\"><span class=\"ag-ic\">"+ic("edit")+"</span><span><b>Profil bearbeiten</b><small>Bild, Benutzername</small></span><em class=\"chev\">›</em></button>"+
+    if(u) h += "<div class=\"ag-avtop\"><button type=\"button\" class=\"ag-avbtn\" data-act=\"avmenu\" aria-haspopup=\"dialog\" aria-label=\"Profilbild ändern\">"+avHTML("ag-avbig")+"</button><button type=\"button\" class=\"ag-avlnk\" data-act=\"avmenu\">"+(PROF && PROF.photo ? "Profilbild ändern" : "Profilbild hinzufügen")+"</button></div>";
+    h += "<div class=\"ag-grp\">"+(u ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-uname\"><span class=\"ag-ic\">"+ic("user")+"</span><span><b>Benutzername</b><small>"+esc(PROF && PROF.name ? atn(PROF.name) : "Noch keiner – jetzt festlegen")+"</small></span><em class=\"chev\">›</em></button>" : "")+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>E-Mail</b><small>"+esc(u ? u.email||"" : "")+"</small></span></div>"+
       "<button type=\"button\" class=\"ag-row\" data-act=\"pwopen\"><span class=\"ag-ic\">"+ic("lock")+"</span><span><b>Passwort ändern</b></span><em class=\"chev\">›</em></button>"+accSoon("mail", "E-Mail ändern")+"</div>";
     if(u && PROF) h += "<div class=\"ag-lbl\">Creator</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"creatortgl\" role=\"switch\" aria-checked=\""+(PROF.creator===true)+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Creator-Konto</b><small>Auch Leute, mit denen du nicht befreundet bist, können dich abonnieren und sehen deine öffentlichen Beiträge in Entdecken. Deine Abonnenten-Zahl ist dann für alle sichtbar.</small></span><em class=\"sw-mini"+(PROF.creator===true ? " on" : "")+"\"></em></button></div>";
@@ -470,6 +471,9 @@ function accSubHTML(v){
     h += errBlock();
   } else if(v==="s-off"){
     h += accOffHTML();
+  } else if(v==="s-uname"){
+    h += "<form class=\"gnew ag-unf\" id=\"unForm\"><input type=\"text\" id=\"unIn\" maxlength=\"20\" value=\""+esc(PROF ? PROF.name : "")+"\" placeholder=\"z. B. ferdinand\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" aria-label=\"Benutzername\"><button type=\"submit\" class=\"btn s\">Speichern</button></form>";
+    h += "<p class=\"ag-note\" id=\"unMsg\">"+esc(unameMsg || "3–20 Zeichen: Buchstaben, Zahlen, Punkt, Minus oder Unterstrich. Unter diesem Namen finden dich andere.")+"</p>";
   } else if(v==="s-blk"){
     h += blkPageHTML();
   } else if(v==="s-fb"){
@@ -954,7 +958,7 @@ function renderProfile(){
        "<div class=\"pf-stats pfo-cnt\">"+(cr ? n1("sublist", "", SUBN[me] ? fmtCount(SUBN[me].n) : "–", SUBN[me] && SUBN[me].n===1 ? "Abonnent" : "Abonnenten", "pfSubN") : "")+
          n1("openfriends", "fol", FR.friends.length, FR.friends.length===1 ? "Freund" : "Freunde")+n1("openfriends", "ing", aboCreators().length, "Abos")+
          (cr ? "" : n1("pftab", "mine", mine.length, mine.length===1 ? "Reise" : "Reisen"))+"</div></div></div>"+
-       "<div class=\"pfo-pls\"><button type=\"button\" class=\"pfo-pl\" data-act=\"accview\" data-v=\"profile\"><span>Profil bearbeiten</span></button>"+
+       "<div class=\"pfo-pls\"><button type=\"button\" class=\"pfo-pl\" data-act=\"editprof\"><span>Profil bearbeiten</span></button>"+
          "<button type=\"button\" class=\"pfo-pl\" data-act=\"invshare\"><span>Profil teilen</span></button>"+
          "<button type=\"button\" class=\"pfo-pl ic pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\">"+"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>"+"</button></div>";
   h += hlOwnRow(); // eigene Highlights (09c-highlights.js)
@@ -1004,9 +1008,23 @@ function setAvatar(file){
   if(!acct.user || !fbDb) return;
   if(!PROF || !PROF.name){ toast("Lege zuerst einen Benutzernamen fest (Profil bearbeiten).", false); return; }
   var url = URL.createObjectURL(file), im = new Image();
-  im.onload = function(){ avCrop(im, url); };
+  im.onload = function(){ avSrcKeep(im); avCrop(im, url); };
   im.onerror = function(){ URL.revokeObjectURL(url); toast("Bild konnte nicht gelesen werden.", false); };
   im.src = url;
+}
+/* Profilbild unter Konto (Ferdinand 07.12.): Kreis antippen → Ausschnitt bearbeiten, austauschen, entfernen.
+   Für „Ausschnitt bearbeiten“ merkt sich das Gerät das gewählte Bild verkleinert (rp-avsrc-<uid>); sonst dient das gespeicherte Profilbild. */
+function avSrcKey(){ return "rp-avsrc-"+(acct.user ? acct.user.uid : ""); }
+function avSrcKeep(im){ try { var k = Math.min(1, 900/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
+  c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var d = c.toDataURL("image/jpeg", .82); c.width = c.height = 0; if(!lsSet(avSrcKey(), d)) localStorage.removeItem(avSrcKey()); } catch(e){} }
+function avEdit(){ var src = lsGet(avSrcKey()) || (PROF && PROF.photo); if(!src) return; var im = new Image();
+  im.onload = function(){ avCrop(im, src); }; im.onerror = function(){ toast("Bild konnte nicht gelesen werden.", false); }; im.src = src; }
+function avDel(){ if(!acct.user || !fbDb) return; fbDb.collection("profiles").doc(acct.user.uid).set({photo:window.firebase.firestore.FieldValue.delete()}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF); delete PROF.photo; try { localStorage.removeItem(avSrcKey()); } catch(e){} navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild entfernt", false); }, function(){ toast("Entfernen fehlgeschlagen", false); }); }
+function avMenu(){
+  if(!PROF || !PROF.name){ toast("Lege zuerst einen Benutzernamen fest.", false); accGo("s-uname"); openSettings(); return; }
+  var pick = function(){ var avi = $("avIn"); if(avi) avi.click(); };
+  if(!PROF.photo){ pick(); return; }
+  askChoice("Profilbild", "", [{lbl:"Ausschnitt bearbeiten", fn:avEdit}, {lbl:"Anderes Bild wählen", fn:pick}, {lbl:"Entfernen", cls:"del", fn:function(){ askConfirm("Profilbild entfernen?", "", "Entfernen", avDel); }}]);
 }
 function avSave(d){
   fbDb.collection("profiles").doc(acct.user.uid).set({photo:d}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {photo:d}); navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild gespeichert", false); },
@@ -1064,11 +1082,11 @@ function accPageHTML(v){ return v==="main" ? accMainHTML() : accSubHTML(v); }
 function accGhost(el, cls){ var gh = el.cloneNode(true); gh.removeAttribute("id"); gh.removeAttribute("hidden"); gh.classList.remove("fx-in", "fx-fade"); gh.className += " acpg-gh "+cls; gh.setAttribute("aria-hidden", "true"); gh.inert = true;
   [].forEach.call(gh.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); var oc = el.querySelector(":scope > .ag-card"), sc = oc ? oc.scrollTop : 0;
   document.body.appendChild(gh); var gc = gh.querySelector(":scope > .ag-card"); if(gc) gc.scrollTop = sc; return gh; }
-function openSettings(){ if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), wasHid = el.hidden, prevV = el.getAttribute("data-v"), c0 = !el.hidden && prevV===accView && el.querySelector(":scope > .ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
+function openSettings(){ if(accView==="profile") accView = "s-konto"; if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), wasHid = el.hidden, prevV = el.getAttribute("data-v"), c0 = !el.hidden && prevV===accView && el.querySelector(":scope > .ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
   // Konto-Seiten (Hauptseite + Unterseiten): von rechts herein, zurück nach rechts weg. Andere Ansichten (z. B. Profil bearbeiten) als Fenster über der stehenbleibenden Seite
   var pg = accIsPg(accView), lastPg = ACCSTK.filter(accIsPg).pop(), pgBg = !pg && !!lastPg, gh = null, fwd = false;
   if(!wasHid && pg && accIsPg(prevV) && prevV!==accView && !reduceMotion && el.classList.contains("acpg")){ fwd = ACCSTK[ACCSTK.length-1]===prevV; gh = accGhost(el, fwd ? "under" : "over"); }
-  el.innerHTML = (pgBg ? "<div class=\"acpg-bg\" aria-hidden=\"true\" inert>"+accPageHTML(lastPg)+"</div>" : "")+(pg ? accPageHTML(accView) : accView==="profile" ? profileHTML() : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : accMainHTML());
+  el.innerHTML = (pgBg ? "<div class=\"acpg-bg\" aria-hidden=\"true\" inert>"+accPageHTML(lastPg)+"</div>" : "")+(pg ? accPageHTML(accView) : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : accMainHTML());
   if(pgBg){ var bgw = el.querySelector(".acpg-bg"), bgc = bgw.querySelector(".ag-card"); [].forEach.call(bgw.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); if(bgc) bgc.scrollTop = ACCSC[lastPg] || 0; }
   el.classList.toggle("acpg", pg); el.classList.toggle("acpg-sub", pgBg); var c1 = el.querySelector(":scope > .ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } else if(pg && c1 && !wasHid) c1.scrollTop = fwd ? 0 : ACCSC[accView] || 0; if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
   if(gh){ if(fwd && c1) c1.classList.add("acpg-fwd"); else { void gh.offsetWidth; gh.classList.add("out"); }

@@ -6427,3 +6427,11 @@ img.an-av{background:var(--fill)}
 .pf .pfo-tabs{margin:12px 0 12px;background:color-mix(in srgb,var(--ink) 3%,var(--sheet))}
 .pf .pfo-tabs+.pf-seg{margin-top:-2px}
 .pf .pfo-body{padding-top:0}
+/* Konto: Profilbild als Kreis oben (Ferdinand 07.12.) */
+.ag-avtop{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 16px}
+.ag-avbtn{border:0;padding:0;background:none;border-radius:50%;cursor:pointer;line-height:0}
+.ag-avbig{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 1px var(--line)}
+span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:600;line-height:1;background:var(--chip);color:var(--ink)}
+.ag-avlnk{border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:600;padding:4px 8px;cursor:pointer}
+.ag-unf{display:flex;gap:8px;margin:4px 0 0}
+.ag-unf input{flex:1;min-width:0}
