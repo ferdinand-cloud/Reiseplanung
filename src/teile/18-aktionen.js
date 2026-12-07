@@ -711,8 +711,8 @@ document.addEventListener("click", function(e){
     case "jpmore": openJpMore(jp ? jp.pid : id, t); break;
     case "ratepick": openRatePick(t.closest("#jPop") && jp ? jp.pid : id, t); break;
     case "cphopen": var cpp = sel; if(P(cpp)){ openJPop(cpp, dayOf(cpp) || "", t.getAttribute("data-ph")); if(jp) jp.ret = "card"; } break; // Foto aus der Ortskarte: beim Schließen zurück zur Karte
-    case "rateover": if(t.closest("#catPop")) closeCatPop(); var tov = T(), ovr = rootOf(id), ovOn = isOver(id); tov.overrated = tov.overrated || {}; visitIds(ovr).forEach(function(x){ delete tov.overrated[x]; }); if(!ovOn) tov.overrated[ovr] = 1; save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
-    case "rate": if(t.closest("#catPop")) closeCatPop(); var tr = T(); tr.rating = tr.rating || {}; var rv = +t.getAttribute("data-v"), rro = rootOf(id), rOld = rateOf(id); visitIds(rro).forEach(function(x){ delete tr.rating[x]; }); if(rOld!==rv) tr.rating[rro] = rv; save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
+    case "rateover": if(t.closest("#catPop")) closeCatPop(); var tov = T(), ovOn = isOver(id); rateSet(tov, id, "overU", ovOn ? 0 : 1); save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
+    case "rate": if(t.closest("#catPop")) closeCatPop(); var tr = T(), rv = +t.getAttribute("data-v"), rOld = rateOf(id); rateSet(tr, id, "rateU", rOld!==rv ? rv : 0); save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
     case "acsignup": openSignup(); break;
     case "suclose": closeSignup(); break;
     case "lpclose": lpClose(); break;

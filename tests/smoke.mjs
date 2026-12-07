@@ -7631,6 +7631,39 @@ await test("Bewertungen Freunde: Empfehlung aus der eigenen gemeinsamen Reise er
   ok(/Veröffentlicht von @Hannah_zim/.test(await page.evaluate(() => (document.querySelector(".vp-who")||{}).textContent || "")), "Veröffentlicher wird im Sichtbarkeits-Menü nicht genannt");
 });
 
+await test("Bewertung je Mitreisendem: jeder bewertet selbst, Mitreisende erscheinen unter Freunde, alte Reise-Bewertung gehört dem Veröffentlicher bzw. Besitzer", async () => {
+  // Ferdinand 07.12.2026: Bewertung galt für alle Reisenden der Reise – jeder soll selbst bewerten, die anderen sehen es als Freundes-Bewertung
+  await seed();
+  await rp(`META.t_test = {owner:"u_me", members:["u_me","u_hannah"], memberEmails:{}, invites:[], viewers:[], viewInvites:[], admins:[]}; KNOWN.t_test = 1;
+    FR.friends.push({uid:"u_hannah", name:"Hannah_zim"}); DC.items = []; DC.byKey = {}; DC.at = Date.now();
+    var t = T(); t.done.p4 = true; t.done.p5 = true; t.rating = {p4:1, p5:3}; t.pubP = {p5:"u_hannah"}; delete t.rateU; delete t.overU; save(); true`);
+  // alte gemeinsame Bewertung: p4 dem Besitzer (ich), p5 der Veröffentlicherin (Hannah)
+  ok(await rp(`rateOf("p4")===1 && rateOf("p5")===0`), "Alte Reise-Bewertung nicht dem Besitzer bzw. der Veröffentlicherin zugeordnet");
+  ok(await rp(`var f = friendRecs(P("p5")); f.length===1 && f[0].by==="u_hannah" && f[0].rating===3`), "Alte Bewertung der Veröffentlicherin erscheint nicht unter Freunde");
+  // ich bewerte p5 selbst über das Menü → Hannahs Bewertung bleibt, die alte Reise-Bewertung bleibt unverändert liegen
+  await rp(`openJPop("p5", dayOf("p5")); true`); await page.waitForTimeout(300);
+  await click("#jPop [data-act=ratepick]"); await page.waitForTimeout(200);
+  await click("#jpMenu [data-act=rate][data-v=\"2\"]"); await page.waitForTimeout(300);
+  ok(await rp(`rateOf("p5")===2 && T().rateU.u_me.p5===2 && T().rating.p5===3`), "Eigene Bewertung nicht getrennt gespeichert oder alte verändert");
+  ok(await rp(`var f = friendRecs(P("p5")); f.length===1 && f[0].by==="u_hannah" && f[0].rating===3`), "Bewertung der Mitreisenden ging durch meine verloren");
+  // Hannah bewertet p4 anders (kommt per Abgleich in rateU) → meine bleibt, ihre steht unter Freunde
+  await rp(`closeJpMore(); var t = T(); t.rateU.u_hannah = {p4:7}; t.overU = {u_hannah:{p4:1}}; rvTab = "friends"; renderJPop(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(350);
+  ok(await rp(`rateOf("p4")===1 && !isOver("p4")`), "Bewertung der Mitreisenden überschreibt meine");
+  const fr = await page.evaluate(() => (document.querySelector("#jPop .rvsec") || {}).textContent || "");
+  ok(/Hannah_zim/.test(fr) && /Not So Good/.test(fr) && /Overrated/.test(fr) && /Mitreisend/.test(fr), "Freunde-Bereich im Ort-Detail zeigt Hannahs Bewertung nicht: "+fr.slice(0, 160));
+  ok(/1\s*·\s*Not So Good/.test(await page.evaluate(() => (document.querySelector("#jPop .rvc[data-v=friends]") || {}).textContent || "")), "Freunde-Knopf zählt die Mitreisende nicht");
+  // Bewertung wieder entfernen = bewusst keine (0), die alte fällt nicht zurück
+  await rp(`closeJPop(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(300);
+  await click("#jPop [data-act=ratepick]"); await page.waitForTimeout(200);
+  await click("#jpMenu [data-act=rate][data-v=\"1\"]"); await page.waitForTimeout(300);
+  ok(await rp(`rateOf("p4")===0 && T().rateU.u_me.p4===0 && T().rating.p4===1`), "Entfernen der eigenen Bewertung greift nicht");
+  // Abgleich zweier Geräte: meine und Hannahs Änderung gleichzeitig bleiben beide erhalten
+  ok(await rp(`var B = jclone(T()), L = jclone(B), R = jclone(B); L.rateU.u_me = {p4:6}; R.rateU.u_hannah = {p4:8}; L.updatedAt = 2; R.updatedAt = 1; var m = merge3(B, L, R); m.rateU.u_me.p4===6 && m.rateU.u_hannah.p4===8`), "Gleichzeitige Bewertungen zweier Mitreisender gehen beim Zusammenführen verloren");
+  // Beobachter sehen in der Reise die Bewertung des Besitzers
+  ok(await rp(`META.t_test.viewers = ["u_me"]; META.t_test.owner = "u_x"; T().rateU.u_x = {p5:6}; var r = rateOf("p5"); META.t_test.viewers = []; META.t_test.owner = "u_me"; r===6`), "Beobachter sieht nicht die Bewertung des Besitzers");
+  await rp(`closeJpMore(); closeJPop(); true`);
+});
+
 await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D kippt beim Hineinzoomen, 2D/3D umschaltbar und gemerkt", async () => {
   // ohne Animation: geneigte Karte rendert im Test-Chromium zäh
   await seed(); await rp(`reduceMotion = true; lsSet("rp-3dv", ""); v3d = true; v3dDone = false; map.jumpTo({center:[-73.985, 40.758], zoom:12, pitch:0}); true`);

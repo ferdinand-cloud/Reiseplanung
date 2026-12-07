@@ -215,7 +215,7 @@ function trcRange(t){ var A = parseD(t.start), B = parseD(t.end); if(!A || !B) r
 function trcMates(id){ var m = META[id]; if(!m || !acct.user) return [];
   return (m.members||[]).filter(function(u){ return u!==acct.user.uid && (m.viewers||[]).indexOf(u) < 0; }).map(function(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[0]; var n = (f && f.name) || INVN[u]; return n ? atn(n) : ""; }).filter(Boolean); }
 /* Lieblingsorte: Outstanding, dann Must Have; je Ort einmal (Wiederholungsbesuche zählen zum ersten) */
-function trcFavs(){ var t = T(), rt = t.rating||{}, out = [];
+function trcFavs(){ var t = T(), rt = rateMap(t, S.cur), out = [];
   Object.keys(rt).forEach(function(id){ var p = t.places[id]; if(p && !p.of && (rt[id]===1 || rt[id]===2)) out.push(id); });
   return out.sort(function(a, b){ return rateRank(rt[a]) - rateRank(rt[b]) || (dayOf(a)||"~").localeCompare(dayOf(b)||"~"); }); }
 /* Titelbild: gewähltes Titelbild, sonst Foto des ersten Lieblingsorts, sonst neuestes Foto */
@@ -281,7 +281,7 @@ function closeTripRecap(){ var el = $("trc"); if(!el || el.hidden) return; if(TR
 var TRS = {sl:[], i:0, t0:0, el:0, raf:0, pz:false, f:1, hold:0, held:false, wait:false};
 /* Fotos eines Tages: Highlight des Tages zuerst, dann Lieblingsorte, dann gleichmäßig verteilt; private Fotos nur für Mitreisende (pubOf filtert bei Beobachtern ohnehin) */
 function trsDayPhotos(D, n){
-  var t = T(), s = rcStops(D.key), J = (t.journal||{})[D.key] || {}, rt = t.rating||{};
+  var t = T(), s = rcStops(D.key), J = (t.journal||{})[D.key] || {}, rt = rateMap(t, S.cur);
   var all = rcPhotos(s.list); if(!all.length) return [];
   var sc = function(x){ var p = P(x.id) || {}, r = rt[rootOf(x.id)] || 0; return (J.hl && p.n===J.hl ? 0 : r===1 ? 1 : r===2 ? 2 : 3); };
   var first = [], rest = [];
@@ -358,7 +358,7 @@ function yrSlides(y){
     if(tk && t.end && t.end > tk){ var A = parseD(t.start), B = parseD(tk); if(A && B) d = Math.max(0, Math.round((B - A)/864e5) + 1); } // laufende Reise: bisherige Tage (wie im Profil)
     tot.days += d; tot.places += x.places; tot.km += x.km + x.flKm; tot.flights += x.flights; tot.photos += x.photos;
     (t.orte||[]).forEach(function(o){ if(o && o.n) tot.cities[norm(o.n)] = 1; });
-    Object.keys(t.rating||{}).forEach(function(pid){ var p = t.places[pid]; if(p && !p.of && t.rating[pid]===1) favs.push({tid:tid, pid:pid, n:p.n, c:p.c, ph:((t.photos||{})[pid]||[])[0] || ""}); }); });
+    var rm = rateMap(t, tid); Object.keys(rm).forEach(function(pid){ var p = t.places[pid]; if(p && !p.of && rm[pid]===1) favs.push({tid:tid, pid:pid, n:p.n, c:p.c, ph:((t.photos||{})[pid]||[])[0] || ""}); }); });
   var all = []; ids.forEach(function(tid){ tripPhotos(tid).forEach(function(ph){ all.push(ph); }); });
   out.push({k:"ytitle", du:5000, ph:yrPick(all, 1)[0] || "", y:y, n:ids.length});
   out.push({k:"ynums", du:6500, tot:tot, n:ids.length});

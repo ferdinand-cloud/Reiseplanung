@@ -35,7 +35,7 @@ function renameLocal(){
 var BASE = {}; try { BASE = JSON.parse(lsGet("rp-base")||"{}") || {}; } catch(e){ BASE = {}; }
 function saveBase(){ lsSet("rp-base", JSON.stringify(BASE)); }
 function setBase(id, t){ if(t) BASE[id] = JSON.parse(JSON.stringify(t)); else delete BASE[id]; saveBase(); }
-var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB"];
+var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB"];
 /* ---------- Privat: Orte, Notizen und Fotos, die Beobachter nicht bekommen ----------
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
@@ -52,6 +52,7 @@ function pubOf(M){
       var nm = (c.places[pid]||{}).n || "";
       delete c.places[pid];
       ["done","times","rating","notes","photos"].forEach(function(k){ if(c[k]) delete c[k][pid]; });
+      ["rateU","overU"].forEach(function(k){ Object.keys(c[k]||{}).forEach(function(u){ if(c[k][u]) delete c[k][u][pid]; }); });
       Object.keys(c.order||{}).forEach(function(dk){ c.order[dk] = c.order[dk].filter(function(x){ return x!==pid; }); });
       ["legMode","legAlt","legOpt","legLine","via"].forEach(function(k){ Object.keys(c[k]||{}).forEach(function(lk){ if(lk.indexOf(pid)>-1) delete c[k][lk]; }); });
       if(nm) Object.keys(c.journal||{}).forEach(function(dk){ var J = c.journal[dk]; if(!J) return; if(J.hl===nm) delete J.hl;
@@ -75,6 +76,7 @@ function privReadd(pub, full){
     if(!full.places[pid] || r.places[pid]) return;
     r.places[pid] = jclone(full.places[pid]);
     ["done","times","rating","notes","photos"].forEach(function(k){ if(full[k] && full[k][pid]!==undefined){ r[k] = r[k] || {}; r[k][pid] = jclone(full[k][pid]); } });
+    ["rateU","overU"].forEach(function(k){ Object.keys(full[k]||{}).forEach(function(u){ var fv = full[k][u]; if(!fv || fv[pid]===undefined) return; r[k] = r[k] || {}; r[k][u] = r[k][u] || {}; r[k][u][pid] = fv[pid]; }); });
     Object.keys(full.order||{}).forEach(function(dk){ var fo = full.order[dk], i = fo.indexOf(pid); if(i<0) return; var ro = r.order[dk] = r.order[dk] || []; if(ro.indexOf(pid)>-1) return;
       var j = i-1; while(j>=0 && ro.indexOf(fo[j])<0) j--; ro.splice(j<0 ? 0 : ro.indexOf(fo[j])+1, 0, pid); });
   });
@@ -292,6 +294,7 @@ function shareFor(M, u){
   privSet(M).forEach(function(pid){ var ro = rootM(pid); if(!has("p:"+ro)) return;
     out.places[pid] = jclone(M.places[pid]); n++;
     ["done","times","rating"].forEach(function(k){ if(M[k] && M[k][pid]!=null) out[k][pid] = jclone(M[k][pid]); });
+    ["rateU","overU"].forEach(function(k){ Object.keys(M[k]||{}).forEach(function(u){ var mv = M[k][u]; if(!mv || mv[pid]==null) return; out[k] = out[k] || {}; (out[k][u] = out[k][u] || {})[pid] = mv[pid]; }); });
     if(M.notes && M.notes[pid]!=null && (!(NN[pid] || NN[ro]) || has("n:"+ro) || has("n:"+pid))) out.notes[pid] = M.notes[pid];
     var ph = ((M.photos||{})[pid]||[]).filter(function(x){ return !H[x] || has("ph:"+x); }); if(ph.length) out.photos[pid] = ph;
   });
@@ -309,6 +312,7 @@ function shareFor(M, u){
 function shareMerge(pub, sh){
   if(!pub || !sh) return pub; var r = jclone(pub);
   ["places","notes","capt","done","times","rating"].forEach(function(k){ Object.keys(sh[k]||{}).forEach(function(x){ r[k] = r[k] || {}; if(r[k][x]==null) r[k][x] = jclone(sh[k][x]); }); });
+  ["rateU","overU"].forEach(function(k){ Object.keys(sh[k]||{}).forEach(function(u){ r[k] = r[k] || {}; var ru = r[k][u] = Object.assign({}, r[k][u]||{}); Object.keys(sh[k][u]||{}).forEach(function(x){ if(ru[x]==null) ru[x] = sh[k][u][x]; }); }); });
   Object.keys(sh.photos||{}).forEach(function(pid){ if(!r.places || !r.places[pid]) return; r.photos = r.photos || {}; var a = r.photos[pid] = (r.photos[pid]||[]).slice(); sh.photos[pid].forEach(function(x){ if(a.indexOf(x) < 0) a.push(x); }); });
   Object.keys(sh.order||{}).forEach(function(dk){ r.order = r.order || {}; var o = sh.order[dk].filter(function(id){ return r.places[id]; }); (r.order[dk]||[]).forEach(function(id){ if(o.indexOf(id) < 0) o.push(id); }); r.order[dk] = o; });
   r.sharedMe = Object.keys(sh.places||{}).concat(Object.keys(sh.notes||{}));

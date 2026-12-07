@@ -6122,7 +6122,7 @@ function renameLocal(){
 var BASE = {}; try { BASE = JSON.parse(lsGet("rp-base")||"{}") || {}; } catch(e){ BASE = {}; }
 function saveBase(){ lsSet("rp-base", JSON.stringify(BASE)); }
 function setBase(id, t){ if(t) BASE[id] = JSON.parse(JSON.stringify(t)); else delete BASE[id]; saveBase(); }
-var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB"];
+var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB"];
 /* ---------- Privat: Orte, Notizen und Fotos, die Beobachter nicht bekommen ----------
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
@@ -6139,6 +6139,7 @@ function pubOf(M){
       var nm = (c.places[pid]||{}).n || "";
       delete c.places[pid];
       ["done","times","rating","notes","photos"].forEach(function(k){ if(c[k]) delete c[k][pid]; });
+      ["rateU","overU"].forEach(function(k){ Object.keys(c[k]||{}).forEach(function(u){ if(c[k][u]) delete c[k][u][pid]; }); });
       Object.keys(c.order||{}).forEach(function(dk){ c.order[dk] = c.order[dk].filter(function(x){ return x!==pid; }); });
       ["legMode","legAlt","legOpt","legLine","via"].forEach(function(k){ Object.keys(c[k]||{}).forEach(function(lk){ if(lk.indexOf(pid)>-1) delete c[k][lk]; }); });
       if(nm) Object.keys(c.journal||{}).forEach(function(dk){ var J = c.journal[dk]; if(!J) return; if(J.hl===nm) delete J.hl;
@@ -6162,6 +6163,7 @@ function privReadd(pub, full){
     if(!full.places[pid] || r.places[pid]) return;
     r.places[pid] = jclone(full.places[pid]);
     ["done","times","rating","notes","photos"].forEach(function(k){ if(full[k] && full[k][pid]!==undefined){ r[k] = r[k] || {}; r[k][pid] = jclone(full[k][pid]); } });
+    ["rateU","overU"].forEach(function(k){ Object.keys(full[k]||{}).forEach(function(u){ var fv = full[k][u]; if(!fv || fv[pid]===undefined) return; r[k] = r[k] || {}; r[k][u] = r[k][u] || {}; r[k][u][pid] = fv[pid]; }); });
     Object.keys(full.order||{}).forEach(function(dk){ var fo = full.order[dk], i = fo.indexOf(pid); if(i<0) return; var ro = r.order[dk] = r.order[dk] || []; if(ro.indexOf(pid)>-1) return;
       var j = i-1; while(j>=0 && ro.indexOf(fo[j])<0) j--; ro.splice(j<0 ? 0 : ro.indexOf(fo[j])+1, 0, pid); });
   });
@@ -6379,6 +6381,7 @@ function shareFor(M, u){
   privSet(M).forEach(function(pid){ var ro = rootM(pid); if(!has("p:"+ro)) return;
     out.places[pid] = jclone(M.places[pid]); n++;
     ["done","times","rating"].forEach(function(k){ if(M[k] && M[k][pid]!=null) out[k][pid] = jclone(M[k][pid]); });
+    ["rateU","overU"].forEach(function(k){ Object.keys(M[k]||{}).forEach(function(u){ var mv = M[k][u]; if(!mv || mv[pid]==null) return; out[k] = out[k] || {}; (out[k][u] = out[k][u] || {})[pid] = mv[pid]; }); });
     if(M.notes && M.notes[pid]!=null && (!(NN[pid] || NN[ro]) || has("n:"+ro) || has("n:"+pid))) out.notes[pid] = M.notes[pid];
     var ph = ((M.photos||{})[pid]||[]).filter(function(x){ return !H[x] || has("ph:"+x); }); if(ph.length) out.photos[pid] = ph;
   });
@@ -6396,6 +6399,7 @@ function shareFor(M, u){
 function shareMerge(pub, sh){
   if(!pub || !sh) return pub; var r = jclone(pub);
   ["places","notes","capt","done","times","rating"].forEach(function(k){ Object.keys(sh[k]||{}).forEach(function(x){ r[k] = r[k] || {}; if(r[k][x]==null) r[k][x] = jclone(sh[k][x]); }); });
+  ["rateU","overU"].forEach(function(k){ Object.keys(sh[k]||{}).forEach(function(u){ r[k] = r[k] || {}; var ru = r[k][u] = Object.assign({}, r[k][u]||{}); Object.keys(sh[k][u]||{}).forEach(function(x){ if(ru[x]==null) ru[x] = sh[k][u][x]; }); }); });
   Object.keys(sh.photos||{}).forEach(function(pid){ if(!r.places || !r.places[pid]) return; r.photos = r.photos || {}; var a = r.photos[pid] = (r.photos[pid]||[]).slice(); sh.photos[pid].forEach(function(x){ if(a.indexOf(x) < 0) a.push(x); }); });
   Object.keys(sh.order||{}).forEach(function(dk){ r.order = r.order || {}; var o = sh.order[dk].filter(function(id){ return r.places[id]; }); (r.order[dk]||[]).forEach(function(id){ if(o.indexOf(id) < 0) o.push(id); }); r.order[dk] = o; });
   r.sharedMe = Object.keys(sh.places||{}).concat(Object.keys(sh.notes||{}));
@@ -7907,7 +7911,7 @@ function recCollect(){
       if(!vs.some(function(k){ return t.done[k]; })) return;
       if(!(t.pubP && t.pubP[pid])) return; // nur bewusst veröffentlichte Orte
       if(!pubMine(tid, t.pubP[pid], me)) return; // nur selbst veröffentlichte Orte, nicht die der Mitreisenden
-      var r = (t.rating||{})[pid] || 0, isHl = !!hl[p.n];
+      var r = rateOfT(t, tid, pid, me || "_"), isHl = !!hl[p.n];
       var note = (!(t.privN||{})[pid] && (t.pubItem||{})["n:"+pid]) ? ((t.notes||{})[pid] || "") : "";
       var phs = [].concat.apply([], vs.map(function(k){ return (t.photos||{})[k] || []; })).filter(function(x){ return !(t.privPh||{})[x] && (t.pubItem||{})["ph:"+x]; }).slice(-12);
       var key = tid.replace(/[^A-Za-z0-9_-]/g, "")+"_"+pid;
@@ -8399,7 +8403,7 @@ function zRefs(zid, p){
   Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || t.arch || t.seed) return;
     Object.keys(t.places||{}).some(function(k){ var q = t.places[k]; if(!q || q.of) return false;
       if(q.zl!==ref && !samePl(q, p)) return false;
-      var vs = zVisits(t, k); out.push({tid:tid, pid:k, done:vs.some(function(x){ return (t.done||{})[x]; }), planned:vs.some(function(x){ return zPlanned(t, x); }), rating:(t.rating||{})[k] || 0});
+      var vs = zVisits(t, k); out.push({tid:tid, pid:k, done:vs.some(function(x){ return (t.done||{})[x]; }), planned:vs.some(function(x){ return zPlanned(t, x); }), rating:rateOfT(t, tid, k)});
       return true; }); });
   return out;
 }
@@ -8418,7 +8422,7 @@ function zVisited(zid){
       if(q.zl && q.zl.indexOf(zid+"/")===0 && z.places[q.zl.slice(zid.length+1)]) return;
       if(!zVisits(t, k).some(function(x){ return (t.done||{})[x]; })) return;
       if(Object.keys(z.places).some(function(x){ return samePl(z.places[x], q); })) return;
-      out.push({tid:tid, p:q, rating:(t.rating||{})[k] || 0}); }); });
+      out.push({tid:tid, p:q, rating:rateOfT(t, tid, k)}); }); });
   Object.keys(z.places).forEach(function(pid){ var p = z.places[pid]; if(p.of || !zIsVis(zid, p)) return;
     var r = zRefs(zid, p).filter(function(x){ return x.done; }).pop(), t = S.trips[r.tid]; out.push({tid:r.tid, p:t.places[r.pid], rating:r.rating, zp:pid}); });
   return out;
@@ -9958,7 +9962,7 @@ function chNorm(m){ if(m && m.photo && !chIsPhoto(m.photo)){ m.place = m.place |
 function chIsPhoto(o){ return !!(o && o.ph && typeof o.ph==="string" && o.ph.indexOf("data:")!==0 && o.ph.indexOf("http")!==0 && o.ph.indexOf("/")<0 && o.pid); }
 function chPlaceFrom(tid, pid){
   var t = S.trips[tid], p = t && t.places[pid]; if(!p) return Promise.resolve(null);
-  var pl = {n:p.n, c:p.c, la:+p.la, lo:+p.lo, addr:p.addr||"", trip:t.name||""}, r = (t.rating||{})[(p.of && t.places[p.of]) ? p.of : pid] || (t.rating||{})[pid]; if(r) pl.rating = r;
+  var pl = {n:p.n, c:p.c, la:+p.la, lo:+p.lo, addr:p.addr||"", trip:t.name||""}, r = rateOfT(t, tid, pid); if(r) pl.rating = r;
   var phs = ((t.photos||{})[pid]||[]).filter(function(x){ return !(t.privPh||{})[x]; });
   pl.pid = pid; pl.gid = gidFor(tid); if(phs.length) pl.phs = phs.slice(-30); // Galerie beim Empfänger (Zugriff regeln die Firestore-Regeln)
   return phs.length ? recThumb(phs[phs.length-1]).then(function(th){ if(th) pl.ph = th; return pl; }, function(){ return pl; }) : Promise.resolve(pl);
@@ -10804,7 +10808,15 @@ function friendRecs(p){
   if(!p || !hasLoc(p)) return [];
   if(acct.user && FR.friends.length && !DC.busy && Date.now() - DC.at > 300000) dcLoad();
   var nm = (p.n||"").toLowerCase().slice(0, 6);
-  return DC.items.filter(function(r){ if(!r.la || recFromMyTrip(r)) return false; var d = dist(p, r); return d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm); });
+  return tripRevs(p).concat(DC.items.filter(function(r){ if(!r.la || recFromMyTrip(r)) return false; var d = dist(p, r); return d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm); }));
+}
+/* Bewertungen der Mitreisenden am selben Ort der offenen Reise (jeder bewertet selbst, siehe rateAll) – erscheinen unter „Freunde“ */
+function tripRevs(p){
+  var t = T(); if(!p || !t || !p.id || t.places[p.id]!==p) return [];
+  var me = rateWho(S.cur), out = [];
+  rateAll(t, S.cur, p.id).forEach(function(x){ if(x.uid===me || (x.uid===rateMe())) return;
+    out.push({key:x.uid+"/trip", by:x.uid, fname:chName(x.uid), rating:x.v, ov:x.ov, trip:t.name||"", mit:1}); chProf(x.uid); });
+  return out;
 }
 function rvChips(p, act){ act = act || "rvopen"; var tb = act==="rvtab";
   var fr = friendRecs(p), best = fr.reduce(function(m, r){ return r.rating && (!m || rateRank(r.rating) < rateRank(m)) ? r.rating : m; }, 0), RR = RATES.filter(function(x){ return x[0]===best; })[0];
@@ -10829,8 +10841,8 @@ function rvSection(p){
   var h = "<div class=\"jp-sec rvsec\"><div class=\"jp-isl rvisl\">"+rvChips(p, "rvtab");
   if(rvTab==="friends"){
     fr.forEach(function(r){ var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];
-      h += "<div class=\"rvrow\"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><div class=\"rvt\"><b>"+esc(atn(r.fname||"Freund"))+"</b>"+(RR ? " <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.hl ? " <span class=\"rvhl\">★ Highlight</span>" : "")+
-        "<small>"+esc([r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.note ? "<p>„"+esc(r.note)+"“</p>" : "")+recCmHTML(r, "")+
+      h += "<div class=\"rvrow\"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><div class=\"rvt\"><b>"+esc(atn(r.fname||"Freund"))+"</b>"+(RR ? " <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.hl ? " <span class=\"rvhl\">★ Highlight</span>" : "")+(r.ov ? " <i style=\"color:"+RATE_OLD[2]+"\">Overrated</i>" : "")+
+        "<small>"+esc([r.mit ? "Mitreisend" : "", r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.note ? "<p>„"+esc(r.note)+"“</p>" : "")+recCmHTML(r, "")+
         (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+u+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; });
   } else {
     var gb = gBlock(p);
@@ -11265,7 +11277,7 @@ function wmData(){
 function tripStats(t){
   var o = {days:0, places:0, photos:0, km:0, flights:0, flKm:0, favs:0, cities:0}; if(!t) return o;
   var a = parseD(t.start), b = parseD(t.end); if(a && b) o.days = Math.max(0, Math.round((b - a)/864e5) + 1);
-  var pl = t.places||{}, dn = t.done||{}, rt = t.rating||{}, seen = {}, ph = {};
+  var pl = t.places||{}, dn = t.done||{}, rt = rateMap(t), seen = {}, ph = {};
   var root = function(id){ var p = pl[id]; return p && p.of && pl[p.of] ? p.of : id; };
   Object.keys(pl).forEach(function(id){ var p = pl[id]; if(!p || !dn[id] || p.k==="photo") return; var r = root(id); if(!seen[r] && hasLoc(pl[r] || p)){ seen[r] = 1; o.places++; } });
   Object.keys(t.photos||{}).forEach(function(id){ (t.photos[id]||[]).forEach(function(x){ ph[x] = 1; }); }); o.photos = Object.keys(ph).length;
@@ -18885,9 +18897,36 @@ var RATES = [[1,"Outstanding","#b8860b"],[2,"Must Have","#5E9970"],[6,"Very Good
 // „Overrated“ ist keine Stufe mehr, sondern wie „Highlight des Tages“ eine eigene Markierung (T().overrated); alter Wert 5 nur noch zur Anzeige fremder Empfehlungen
 var RATE_OLD = [5,"Overrated","#C2185B"];
 function rateDef(v){ return RATES.filter(function(x){ return x[0]===v; })[0] || (v===5 ? RATE_OLD : null); }
-function isOver(id){ var o = T().overrated||{}; return !!(o[rootOf(id)] || o[id]); }
 function rateRank(v){ for(var i=0;i<RATES.length;i++) if(RATES[i][0]===v) return i+1; return 99; }
-function rateOf(id){ var rt = T().rating||{}, ro = rootOf(id); return rt[ro] || rt[id] || 0; } // eine Bewertung je Ort, auch bei mehreren Besuchen
+/* Bewertung je Person (seit v608): jeder Mitreisende bewertet selbst, die anderen sehen es unter „Freunde“.
+   t.rateU[uid][Ort] = Stufe (0 = bewusst keine), t.overU[uid][Ort] = 1/0 (Overrated). Eine Bewertung je Ort, auch bei mehreren Besuchen.
+   Die alte gemeinsame Bewertung (t.rating, t.overrated) bleibt unverändert liegen und gehört dem, der den Ort veröffentlicht hat
+   (pubP-uid), sonst dem Besitzer der Reise. Beobachter sehen in der Reise die Bewertung des Besitzers. */
+function rateMe(){ return acct.user ? acct.user.uid : "_"; }
+function rateTid(t){ if(t===S.trips[S.cur]) return S.cur; var r = ""; Object.keys(S.trips).some(function(k){ return S.trips[k]===t && (r = k); }); return r; }
+function rateOwner(tid){ var m = META[tid]; return (m && m.owner) || rateMe(); }
+function rateOldBy(tid, t, ro){ var pb = (t.pubP||{})[ro]; return typeof pb==="string" ? pb : rateOwner(tid); }
+function rateRootT(t, id){ var q = (t.places||{})[id]; return q && q.of && t.places[q.of] ? q.of : id; }
+function rateWho(tid){ return tid && isViewerOf(tid) ? rateOwner(tid) : rateMe(); }
+function rpGet(t, tid, id, uid, nk, ok){
+  var ro = rateRootT(t, id), U = t[nk] || {}, u = U[uid];
+  if((!u || u[ro]===undefined) && uid===rateMe() && uid!=="_") u = U._; // vor der Anmeldung gesetzt
+  if(u && u[ro]!==undefined) return u[ro] || 0;
+  var o = t[ok] || {}, v = o[ro] || o[id] || 0; return v && (uid==="_" || rateOldBy(tid, t, ro)===uid) ? v : 0; } // abgemeldet: alles lokal ist die eigene Bewertung
+function rateOfT(t, tid, id, uid){ return t ? rpGet(t, tid, id, uid || rateWho(tid), "rateU", "rating") : 0; }
+function overOfT(t, tid, id, uid){ return !!(t && rpGet(t, tid, id, uid || rateWho(tid), "overU", "overrated")); }
+function rateOf(id){ return rateOfT(T(), S.cur, id); }
+function isOver(id){ return overOfT(T(), S.cur, id); }
+function rateSet(t, id, nk, v){ var me = rateMe(), M = t[nk] = t[nk] || {}, u = M[me] = Object.assign({}, M[me]||{}); u[rateRootT(t, id)] = v; }
+// eigene Bewertungen einer Reise als {Ort: Stufe} (nur Hauptorte)
+function rateMap(t, tid){ var out = {}; if(!t) return out; tid = tid || rateTid(t);
+  Object.keys(t.places||{}).forEach(function(id){ var q = t.places[id]; if(!q || (q.of && t.places[q.of])) return; var v = rateOfT(t, tid, id); if(v) out[id] = v; }); return out; }
+// Bewertungen aller Personen der Reise an einem Ort: [{uid, v, ov}]
+function rateAll(t, tid, id){ var ro = rateRootT(t, id), seen = {}, out = [];
+  var us = Object.keys(t.rateU||{}).concat(Object.keys(t.overU||{}));
+  if((t.rating||{})[ro] || (t.overrated||{})[ro]) us.push(rateOldBy(tid, t, ro));
+  us.forEach(function(u){ if(u==="_" || seen[u]) return; seen[u] = 1; var v = rpGet(t, tid, ro, u, "rateU", "rating"), ov = !!rpGet(t, tid, ro, u, "overU", "overrated"); if(v || ov) out.push({uid:u, v:v, ov:ov}); });
+  return out; }
 function closeJpMore(){ var m = $("jpMenu"); if(m){ FX.out(m); m.remove(); } document.removeEventListener("click", jpMoreOut, true); }
 function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
   if(m.getAttribute("data-kind")==="fgfor"){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter
@@ -21736,8 +21775,8 @@ document.addEventListener("click", function(e){
     case "jpmore": openJpMore(jp ? jp.pid : id, t); break;
     case "ratepick": openRatePick(t.closest("#jPop") && jp ? jp.pid : id, t); break;
     case "cphopen": var cpp = sel; if(P(cpp)){ openJPop(cpp, dayOf(cpp) || "", t.getAttribute("data-ph")); if(jp) jp.ret = "card"; } break; // Foto aus der Ortskarte: beim Schließen zurück zur Karte
-    case "rateover": if(t.closest("#catPop")) closeCatPop(); var tov = T(), ovr = rootOf(id), ovOn = isOver(id); tov.overrated = tov.overrated || {}; visitIds(ovr).forEach(function(x){ delete tov.overrated[x]; }); if(!ovOn) tov.overrated[ovr] = 1; save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
-    case "rate": if(t.closest("#catPop")) closeCatPop(); var tr = T(); tr.rating = tr.rating || {}; var rv = +t.getAttribute("data-v"), rro = rootOf(id), rOld = rateOf(id); visitIds(rro).forEach(function(x){ delete tr.rating[x]; }); if(rOld!==rv) tr.rating[rro] = rv; save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
+    case "rateover": if(t.closest("#catPop")) closeCatPop(); var tov = T(), ovOn = isOver(id); rateSet(tov, id, "overU", ovOn ? 0 : 1); save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
+    case "rate": if(t.closest("#catPop")) closeCatPop(); var tr = T(), rv = +t.getAttribute("data-v"), rOld = rateOf(id); rateSet(tr, id, "rateU", rOld!==rv ? rv : 0); save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
     case "acsignup": openSignup(); break;
     case "suclose": closeSignup(); break;
     case "lpclose": lpClose(); break;
@@ -22400,7 +22439,7 @@ function trcRange(t){ var A = parseD(t.start), B = parseD(t.end); if(!A || !B) r
 function trcMates(id){ var m = META[id]; if(!m || !acct.user) return [];
   return (m.members||[]).filter(function(u){ return u!==acct.user.uid && (m.viewers||[]).indexOf(u) < 0; }).map(function(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[0]; var n = (f && f.name) || INVN[u]; return n ? atn(n) : ""; }).filter(Boolean); }
 /* Lieblingsorte: Outstanding, dann Must Have; je Ort einmal (Wiederholungsbesuche zählen zum ersten) */
-function trcFavs(){ var t = T(), rt = t.rating||{}, out = [];
+function trcFavs(){ var t = T(), rt = rateMap(t, S.cur), out = [];
   Object.keys(rt).forEach(function(id){ var p = t.places[id]; if(p && !p.of && (rt[id]===1 || rt[id]===2)) out.push(id); });
   return out.sort(function(a, b){ return rateRank(rt[a]) - rateRank(rt[b]) || (dayOf(a)||"~").localeCompare(dayOf(b)||"~"); }); }
 /* Titelbild: gewähltes Titelbild, sonst Foto des ersten Lieblingsorts, sonst neuestes Foto */
@@ -22466,7 +22505,7 @@ function closeTripRecap(){ var el = $("trc"); if(!el || el.hidden) return; if(TR
 var TRS = {sl:[], i:0, t0:0, el:0, raf:0, pz:false, f:1, hold:0, held:false, wait:false};
 /* Fotos eines Tages: Highlight des Tages zuerst, dann Lieblingsorte, dann gleichmäßig verteilt; private Fotos nur für Mitreisende (pubOf filtert bei Beobachtern ohnehin) */
 function trsDayPhotos(D, n){
-  var t = T(), s = rcStops(D.key), J = (t.journal||{})[D.key] || {}, rt = t.rating||{};
+  var t = T(), s = rcStops(D.key), J = (t.journal||{})[D.key] || {}, rt = rateMap(t, S.cur);
   var all = rcPhotos(s.list); if(!all.length) return [];
   var sc = function(x){ var p = P(x.id) || {}, r = rt[rootOf(x.id)] || 0; return (J.hl && p.n===J.hl ? 0 : r===1 ? 1 : r===2 ? 2 : 3); };
   var first = [], rest = [];
@@ -22543,7 +22582,7 @@ function yrSlides(y){
     if(tk && t.end && t.end > tk){ var A = parseD(t.start), B = parseD(tk); if(A && B) d = Math.max(0, Math.round((B - A)/864e5) + 1); } // laufende Reise: bisherige Tage (wie im Profil)
     tot.days += d; tot.places += x.places; tot.km += x.km + x.flKm; tot.flights += x.flights; tot.photos += x.photos;
     (t.orte||[]).forEach(function(o){ if(o && o.n) tot.cities[norm(o.n)] = 1; });
-    Object.keys(t.rating||{}).forEach(function(pid){ var p = t.places[pid]; if(p && !p.of && t.rating[pid]===1) favs.push({tid:tid, pid:pid, n:p.n, c:p.c, ph:((t.photos||{})[pid]||[])[0] || ""}); }); });
+    var rm = rateMap(t, tid); Object.keys(rm).forEach(function(pid){ var p = t.places[pid]; if(p && !p.of && rm[pid]===1) favs.push({tid:tid, pid:pid, n:p.n, c:p.c, ph:((t.photos||{})[pid]||[])[0] || ""}); }); });
   var all = []; ids.forEach(function(tid){ tripPhotos(tid).forEach(function(ph){ all.push(ph); }); });
   out.push({k:"ytitle", du:5000, ph:yrPick(all, 1)[0] || "", y:y, n:ids.length});
   out.push({k:"ynums", du:6500, tot:tot, n:ids.length});

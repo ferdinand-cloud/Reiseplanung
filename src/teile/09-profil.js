@@ -4,7 +4,15 @@ function friendRecs(p){
   if(!p || !hasLoc(p)) return [];
   if(acct.user && FR.friends.length && !DC.busy && Date.now() - DC.at > 300000) dcLoad();
   var nm = (p.n||"").toLowerCase().slice(0, 6);
-  return DC.items.filter(function(r){ if(!r.la || recFromMyTrip(r)) return false; var d = dist(p, r); return d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm); });
+  return tripRevs(p).concat(DC.items.filter(function(r){ if(!r.la || recFromMyTrip(r)) return false; var d = dist(p, r); return d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm); }));
+}
+/* Bewertungen der Mitreisenden am selben Ort der offenen Reise (jeder bewertet selbst, siehe rateAll) – erscheinen unter „Freunde“ */
+function tripRevs(p){
+  var t = T(); if(!p || !t || !p.id || t.places[p.id]!==p) return [];
+  var me = rateWho(S.cur), out = [];
+  rateAll(t, S.cur, p.id).forEach(function(x){ if(x.uid===me || (x.uid===rateMe())) return;
+    out.push({key:x.uid+"/trip", by:x.uid, fname:chName(x.uid), rating:x.v, ov:x.ov, trip:t.name||"", mit:1}); chProf(x.uid); });
+  return out;
 }
 function rvChips(p, act){ act = act || "rvopen"; var tb = act==="rvtab";
   var fr = friendRecs(p), best = fr.reduce(function(m, r){ return r.rating && (!m || rateRank(r.rating) < rateRank(m)) ? r.rating : m; }, 0), RR = RATES.filter(function(x){ return x[0]===best; })[0];
@@ -29,8 +37,8 @@ function rvSection(p){
   var h = "<div class=\"jp-sec rvsec\"><div class=\"jp-isl rvisl\">"+rvChips(p, "rvtab");
   if(rvTab==="friends"){
     fr.forEach(function(r){ var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];
-      h += "<div class=\"rvrow\"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><div class=\"rvt\"><b>"+esc(atn(r.fname||"Freund"))+"</b>"+(RR ? " <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.hl ? " <span class=\"rvhl\">★ Highlight</span>" : "")+
-        "<small>"+esc([r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.note ? "<p>„"+esc(r.note)+"“</p>" : "")+recCmHTML(r, "")+
+      h += "<div class=\"rvrow\"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><div class=\"rvt\"><b>"+esc(atn(r.fname||"Freund"))+"</b>"+(RR ? " <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.hl ? " <span class=\"rvhl\">★ Highlight</span>" : "")+(r.ov ? " <i style=\"color:"+RATE_OLD[2]+"\">Overrated</i>" : "")+
+        "<small>"+esc([r.mit ? "Mitreisend" : "", r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.note ? "<p>„"+esc(r.note)+"“</p>" : "")+recCmHTML(r, "")+
         (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+u+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; });
   } else {
     var gb = gBlock(p);
@@ -465,7 +473,7 @@ function wmData(){
 function tripStats(t){
   var o = {days:0, places:0, photos:0, km:0, flights:0, flKm:0, favs:0, cities:0}; if(!t) return o;
   var a = parseD(t.start), b = parseD(t.end); if(a && b) o.days = Math.max(0, Math.round((b - a)/864e5) + 1);
-  var pl = t.places||{}, dn = t.done||{}, rt = t.rating||{}, seen = {}, ph = {};
+  var pl = t.places||{}, dn = t.done||{}, rt = rateMap(t), seen = {}, ph = {};
   var root = function(id){ var p = pl[id]; return p && p.of && pl[p.of] ? p.of : id; };
   Object.keys(pl).forEach(function(id){ var p = pl[id]; if(!p || !dn[id] || p.k==="photo") return; var r = root(id); if(!seen[r] && hasLoc(pl[r] || p)){ seen[r] = 1; o.places++; } });
   Object.keys(t.photos||{}).forEach(function(id){ (t.photos[id]||[]).forEach(function(x){ ph[x] = 1; }); }); o.photos = Object.keys(ph).length;
