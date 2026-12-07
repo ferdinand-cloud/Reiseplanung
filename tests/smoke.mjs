@@ -45,7 +45,7 @@ async function chromePath(){
   catch(e){ throw new Error("Kein Chromium gefunden: CHROME=/pfad/zu/chrome setzen oder @sparticuz/chromium installieren"); }
 }
 
-const TYPES = {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".webmanifest":"application/json", ".png":"image/png", ".svg":"image/svg+xml"};
+const TYPES = {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".webmanifest":"application/json", ".png":"image/png", ".svg":"image/svg+xml", ".woff2":"font/woff2"};
 const srv = http.createServer((q, r) => {
   let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if(f.endsWith("/")) f += "index.html";
   fs.readFile(f, (e, d) => { if(e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": TYPES[path.extname(f)] || "application/octet-stream"}); r.end(d); });
@@ -7839,6 +7839,25 @@ await test("Bündel in Kurven wie Apple Karten: gemeinsame Grundlinie, gleiche A
     var j = lnClean([[[0,0],[1,0]], [[2,0],[1,0]]], 0, true).length, k = lnClean([[[0,0],[1,0]], [[1,0],[2,0]]], 0, true); return JSON.stringify({o:o, li:g.tr.geo.features.some(function(f){ return "li" in f.properties; }), j:j, k:k.length===1 && k[0][0][0]===0 && k[0][2][0]===2}); })()`));
   ok(r.o.Green === d.O[0] && r.o.Brown === d.O[1] && r.o.Red === 0 && !r.li, "App nutzt Plätze aus dem Paket nicht: "+JSON.stringify(r));
   ok(r.j === 2 && r.k, "Stücke werden beim Verbinden umgedreht: "+JSON.stringify(r));
+});
+
+await test("Design Papier: cremeweiße Flächen, Terrakotta-Akzent, Newsreader-Titel und Inter aus lokalen Schriftdateien (hell und dunkel)", async () => {
+  await seed();
+  const v = (n) => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), n);
+  await rp(`document.documentElement.setAttribute("data-theme", "light")`);
+  ok((await v("--sheet")).toUpperCase()==="#FAF9F5" && (await v("--accent")).toUpperCase()==="#C96442" && (await v("--chip")).toUpperCase()==="#F0EEE6", "helle Papier-Farben fehlen: "+await v("--sheet")+" "+await v("--accent"));
+  await rp(`document.documentElement.setAttribute("data-theme", "dark")`);
+  ok((await v("--sheet")).toUpperCase()==="#262624" && (await v("--accent")).toUpperCase()==="#D97757" && (await v("--chip")).toUpperCase()==="#30302E", "dunkle Papier-Farben fehlen: "+await v("--sheet")+" "+await v("--accent"));
+  await rp(`document.documentElement.removeAttribute("data-theme")`);
+  ok((await v("--f-display")).indexOf("Newsreader")===1 && (await v("--f-body")).indexOf("Inter")===1, "Schriften nicht Newsreader/Inter");
+  // Schriftdateien liegen im Repo (kein Google-Fonts-Abruf) und laden wirklich
+  ok(!fs.readFileSync(path.join(ROOT, "index.html"), "utf8").includes("fonts.googleapis.com"), "Schrift wird noch von Google geladen");
+  const geladen = await page.evaluate(async () => { await Promise.all([document.fonts.load('500 20px "Newsreader"'), document.fonts.load('400 16px "Inter"')]); return document.fonts.check('500 20px "Newsreader"') && document.fonts.check('400 16px "Inter"'); });
+  ok(geladen, "Newsreader/Inter laden nicht aus fonts/");
+  for(const f of ["inter-latin.woff2", "inter-latin-ext.woff2", "newsreader-latin.woff2", "newsreader-latin-ext.woff2"]) ok(fs.readFileSync(path.join(ROOT, "sw.js"), "utf8").includes("./fonts/"+f), "Schrift fehlt im Offline-Paket (sw.js): "+f);
+  // Titel der Ort-Karte in Newsreader
+  await rp(`select("p1")`); await page.waitForSelector("#card h3");
+  ok((await page.evaluate(() => getComputedStyle(document.querySelector("#card h3")).fontFamily)).includes("Newsreader"), "Ort-Karte: Titel nicht in Newsreader");
 });
 
 /* ------------------------------------------------------------------ Ergebnis */
