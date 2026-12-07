@@ -1870,9 +1870,13 @@ li.st .sub{margin-top:1px}
 span.pv-iv{cursor:default}
 .pv-iv svg{width:14px;height:14px;filter:drop-shadow(0 0 4px rgba(0,0,0,.5))}
 .pv-mt .pv-dot{opacity:.8}
-/* Zähler oben links statt Ortsname (der steht jetzt unten) */
+/* Ortsname steht unten; oben Story-Balken statt Zähler (07.12.2026) */
 #pvWrap:has(.pv-info) .pv-ttl{visibility:hidden}
-#pvWrap:has(.pv-info) .pv-fsn{top:calc(env(safe-area-inset-top,0px) + 20px);bottom:auto;left:calc(env(safe-area-inset-left,0px) + 18px);right:auto;text-align:left;color:#fff;font:600 15px/1 var(--f-body);text-shadow:0 0 8px rgba(0,0,0,.45);z-index:3}
+.pv-bars{position:absolute;top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(env(safe-area-inset-left,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);bottom:auto;display:flex;gap:3px;z-index:3;pointer-events:none;filter:drop-shadow(0 0 3px rgba(0,0,0,.35))}
+.pv-bars i{flex:1 1 0;min-width:0;height:2.5px;border-radius:2px;background:rgba(255,255,255,.38);transition:background-color .2s}
+.pv-bars i.seen{background:rgba(255,255,255,.75)}
+.pv-bars i.cur{background:#fff}
+#pvWrap:has(.pv-bars) .pv-head{padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
 .cap-card{width:min(380px,100%);text-align:left}
 .cap-card b,.cap-card > p{text-align:center}
 .cap-list{display:grid;gap:10px;margin-top:12px;max-height:min(52vh,420px);overflow-y:auto}

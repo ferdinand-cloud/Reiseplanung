@@ -763,7 +763,13 @@ await test("Rückblick: Foto öffnet normale Ansicht über alle Tagesfotos, Esca
   await click("#rc [data-rc=ph]");
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => { const L = document.getElementById("pvLayer"); return !!L && !L.hidden; }), "Foto-Ansicht öffnet nicht");
-  ok((await page.locator("#pvFsN").innerText()).includes("/ 3"), "Nicht alle Fotos des Tages im Vollbild");
+  ok((await page.locator("#pvFsN").getAttribute("aria-label")).includes("von 3") && await page.locator("#pvFsN i").count()===3, "Nicht alle Fotos des Tages im Vollbild");
+  { const c0 = await page.evaluate(() => [...document.querySelectorAll("#pvFsN i")].findIndex(x => x.classList.contains("cur")));
+    await page.evaluate(() => { const t = document.getElementById("pvTrack"); t.scrollLeft += t.clientWidth; });
+    await page.waitForFunction(c => { const b = [...document.querySelectorAll("#pvFsN i")]; return b.findIndex(x => x.classList.contains("cur"))===c+1 && b[c].classList.contains("seen"); }, c0, {timeout:3000}).catch(() => {});
+    const b = await page.evaluate(() => [...document.querySelectorAll("#pvFsN i")].map(x => x.className).join());
+    ok(c0 >= 0 && c0 < 2 && b.split(",")[c0]==="seen" && b.split(",")[c0+1]==="cur", "Story-Balken wandern beim Wischen nicht mit: "+c0+" "+b);
+    await page.evaluate(() => { const t = document.getElementById("pvTrack"); t.scrollLeft -= t.clientWidth; }); await page.waitForTimeout(300); }
   ok(await page.locator("#pvLayer .pv-side [data-act=phmore]").count()===1, "Optionen fehlen im Rückblick-Vollbild");
   ok(await page.locator("#pvLayer .pv-side [data-act=rclbopen]").count()===0, "Alter ⋯-Umweg ist noch da");
   await shot("rueckblick-foto");
@@ -6176,7 +6182,7 @@ const kbPop = async (open, ovSel, name, o = {}) => {
 const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "profile"; openSettings(); true`;
 const KB_ZIEL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{id:"r1", uid:"u1", name:"anna", email:"a@x.de"}];
     var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:30000}); zielMerk(z, {n:"Belém", c:"sight", la:38.69, lo:-9.21}, false); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`;
-await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise mit Zahl/Wort, weicher Schatten; Ort, Text, Tag, Sichtbarkeit unten links; Zähler oben", async () => {
+await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise mit Zahl/Wort, weicher Schatten; Ort, Text, Tag, Sichtbarkeit unten links; Story-Balken oben", async () => {
   await seed();
   await rp(`var mk = function(){ var o = {collection:function(){ return o; }, doc:function(){ return o; }, set:function(){ return Promise.resolve(); }, add:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); },
       where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }}; return o; };
@@ -6188,14 +6194,14 @@ await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise mit Zahl
     const b = [...L.querySelectorAll(".pv-side .pvi")], info = L.querySelector(".pv-info"), ir = info.getBoundingClientRect();
     return {right:lr.right - side.right, low:side.top > lr.height * .4, acts:b.map(x => x.getAttribute("data-act")), lbl:b.map(x => (x.querySelector("span")||{}).textContent || ""),
       bg:b.map(x => getComputedStyle(x).backgroundColor), sh:getComputedStyle(b[0]).filter, info:info.innerText, il:ir.left, ib:lr.bottom - ir.bottom, overl:ir.right > side.left + 2,
-      vis:!!info.querySelector("[data-act=itemvispick]"), fsn:document.querySelector("#pvFsN").getBoundingClientRect().top, ttl:getComputedStyle(document.querySelector("#pvTtl")).visibility}; });
+      vis:!!info.querySelector("[data-act=itemvispick]"), fsn:document.querySelector("#pvFsN").getBoundingClientRect().top, bars:[...document.querySelectorAll("#pvFsN i")].map(x => x.className), bw:document.querySelector("#pvFsN").getBoundingClientRect().width, txt:document.querySelector("#pvFsN").textContent, ttl:getComputedStyle(document.querySelector("#pvTtl")).visibility}; });
   ok(g.right < 20 && g.low, "Knöpfe nicht rechts unten: "+JSON.stringify(g));
   ok(g.acts.join()==="phlike,pvcm,phmap,phsend,phmore", "Knöpfe: "+g.acts);
   ok(g.lbl.slice(0, 4).join()==="1,1,Karte,Senden", "Zahl/Wort unter den Knöpfen fehlt: "+g.lbl);
   ok(g.bg.every(c => c==="rgba(0, 0, 0, 0)"), "Knöpfe haben noch Kreise: "+g.bg);
   ok(/drop-shadow/.test(g.sh), "Weicher Schatten fehlt: "+g.sh);
   ok(g.info.includes("Brooklyn Bridge") && /Text zum Foto/.test(g.info) && g.vis && !g.overl && g.il < 30, "Info unten links unvollständig: "+JSON.stringify(g));
-  ok(g.fsn < 120 && g.ttl==="hidden", "Zähler nicht oben: "+JSON.stringify(g));
+  ok(g.fsn < 60 && g.ttl==="hidden" && g.txt==="" && g.bars.length >= 2 && g.bars.filter(c => c==="cur").length===1 && g.bw > 300, "Story-Balken oben fehlen: "+JSON.stringify(g));
   await shot("foto-vollbild-entwurf2");
   // Herz: rot gefüllt, Zahl steigt
   await click("#pvLayer .pv-side [data-act=phlike]");
