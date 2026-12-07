@@ -5935,3 +5935,33 @@ body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rg
 /* Tempo aller Seitenübergänge von rechts (Chat, Chat-Info, Unterseiten): Ferdinand 07.12.2026 „langsamer“ → .5s (vorher .32s) */
 :root{--slide:.5s}
 .ag-pg > .ag-pgtop::before{content:"";position:absolute;top:0;bottom:0;left:-60px;right:-60px;background:inherit;z-index:-1}
+
+/* Reise-Auswahl der Liste wie Reise-Menü C1: gleiche Suche, Reiter und Zeilen (07.12.2026) */
+#jpMenu[data-kind=lstrip] .tm-isl,#jpMenu[data-kind=lstrip] .tm-list{background:var(--pg-isl,var(--card));border-radius:16px;overflow:hidden;margin-top:10px;flex:none}
+#jpMenu[data-kind=lstrip] .tm-isl button.tm-ic,#jpMenu[data-kind=lstrip] .tm-list button.tm-row{width:100%;min-height:52px;margin:0;padding:8px 14px 8px 10px;border:0;border-radius:0;background:none;display:flex;align-items:center;justify-content:flex-start;gap:12px;font:500 15.5px/1.25 var(--f-body);color:var(--ink);text-align:left;position:relative}
+#jpMenu[data-kind=lstrip] .tm-list button.tm-row{min-height:56px}
+#jpMenu[data-kind=lstrip] .tm-isl button.tm-ic+button.tm-ic::before,#jpMenu[data-kind=lstrip] .tm-list button.tm-row~button.tm-row::before{content:"";position:absolute;left:56px;right:0;top:0;height:.5px;background:var(--line)}
+#jpMenu[data-kind=lstrip] .tm-list button.tm-row[hidden]+button.tm-row::before{content:none}
+#jpMenu[data-kind=lstrip] .tm-q{display:block;width:100%;height:40px;margin:10px 0 0;padding:0 14px 0 38px;border:0;border-radius:20px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237E8088' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat 13px 50%/17px 17px;font:400 16px/1 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none;flex:none}
+#jpMenu[data-kind=lstrip] .tm-q::placeholder{color:var(--muted)}
+#jpMenu[data-kind=lstrip] .tm-q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#jpMenu[data-kind=lstrip] .tm-q:focus{outline:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+#jpMenu[data-kind=lstrip] .tm-tabs{display:flex;height:36px;margin-top:10px;padding:3px;border-radius:18px;background:var(--fill);flex:none}
+#jpMenu[data-kind=lstrip] .tm-tabs button{flex:1 1 0;min-width:0;margin:0;padding:0 2px;border:0;border-radius:15px;background:none;display:flex;align-items:center;justify-content:center;gap:3px;font:500 12.5px/1 var(--f-body);letter-spacing:-.1px;color:var(--ink);white-space:nowrap}
+#jpMenu[data-kind=lstrip] .tm-tabs button small{font:400 11.5px/1 var(--f-body);color:var(--muted)}
+#jpMenu[data-kind=lstrip] .tm-tabs button[aria-selected="true"]{background:var(--pg-top,var(--sheet));font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10)}
+#jpMenu[data-kind=lstrip] .tm-list button.tm-row[aria-current="true"]{background:var(--fill)}
+#jpMenu[data-kind=lstrip] .tm-list .tm-rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#jpMenu[data-kind=lstrip] .tm-list .tm-rn b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jpMenu[data-kind=lstrip] .tm-list .tm-rn small{font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+#jpMenu[data-kind=lstrip] .tm-list .tm-rn small .tst{font-style:normal}
+#jpMenu[data-kind=lstrip] .tm-list .ck{font-style:normal;color:var(--accent);font-weight:600}
+#jpMenu[data-kind=lstrip] .tm-list .sc-dot,#jpMenu[data-kind=lstrip] .tm-list .ls-th{flex:none}
+#jpMenu[data-kind=lstrip] .tm-none{margin:0;padding:14px 16px;font:400 14px/1.3 var(--f-body);color:var(--muted)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu[data-kind=lstrip] .tm-tabs button[aria-selected="true"]{background:#636366} }
+#jpMenu[data-kind=lstrip] .tm-list .sc-dot{width:34px;height:34px;border-radius:50%;background:var(--fill);display:grid;place-items:center;color:var(--muted)}
+#jpMenu[data-kind=lstrip] .tm-list .sc-dot svg{width:17px;height:17px}
+:root[data-theme="dark"] #jpMenu[data-kind=lstrip] .tm-tabs button[aria-selected="true"]{background:#636366}
+#jpMenu[data-kind=lstrip]{width:min(340px,calc(100vw - 32px))}
+#jpMenu[data-kind=lstrip] .ls-tmb{display:block}
+#jpMenu[data-kind=lstrip] .tm-list{max-height:min(320px,46vh);overflow-y:auto}
