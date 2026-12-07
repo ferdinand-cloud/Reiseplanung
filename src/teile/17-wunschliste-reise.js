@@ -848,7 +848,7 @@ function renderTrip(){
     (t.hotels.length ? t.hotels : t.opt ? [] : [null]).forEach(function(x, i){ h += "<div class=\"tf-row\"><span>"+(i===0?(t.hotels.length>1?"Hotels":"Hotel"):"")+"</span><b>"+(x ? esc(x.n)+"<small>"+shortD(x.from)+"–"+shortD(x.to)+"</small>" : "noch keins")+"</b></div>"; });
     t.orte.forEach(function(x, i){ h += "<div class=\"tf-row\"><span>"+(i===0?(t.orte.length>1?"Orte":"Ort"):"")+"</span><b>"+esc(x.n)+(x.from?"<small>"+shortD(x.from)+"–"+shortD(x.to)+"</small>":"")+"</b></div>"; });
     (t.flights||[]).forEach(function(f, i){ h += "<div class=\"tf-row fl-ov\"><span>"+(i===0?(t.flights.length>1?"Flüge":"Flug"):"")+"</span><b>"+esc(f.a.c+" → "+f.b.c)+"<small>"+esc(flSub(f))+"</small></b></div>"; });
-    if(!ro) h += finRO() ? "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"finedit\">Bearbeitungsmodus</button>" : "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"tripedit\">Reise bearbeiten</button>";
+    if(!ro) h += finRO() ? "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"finedit\">Bearbeitungsmodus</button>" : "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"pfshare\" data-trip=\""+esc(S.cur)+"\">Reise-Einstellungen</button>";
     h += "</div>";
     h += shareBlock();
     if(!ro) h += offHTML();

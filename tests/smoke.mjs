@@ -129,6 +129,9 @@ async function plDrag(from, to){
   }
   await page.mouse.up(); await page.waitForTimeout(250);
 }
+/* Profil › ⋯ an der Reisekachel › Reise-Einstellungen (Status, Titelbild, Löschen stehen seit v722 dort) */
+async function pfSet(trip){ await page.locator(`#profView [data-act=pfmore][data-trip=${trip}]`).click(); await click("#jpMenu [data-act=pfshare]"); await page.waitForTimeout(250); }
+async function pfSetClose(){ await click("#plView [data-act=plclose]"); await page.waitForTimeout(250); }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
 async function click(sel){
@@ -437,7 +440,7 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   await rp(`window.__snap = null; window.__msgs = []; window.__go = null; lsSet("rp-ntoff", "{}");
     var fq = function(n){ var q = {where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, limitToLast:function(){ return q; }, get:function(){ return Promise.resolve({docs:[], empty:true}); }, onSnapshot:function(fn){ if(n==="chats") window.__snap = fn; return function(){}; }, doc:function(id){ return fd(id); }}; return q; },
       fd = function(id){ return {id:id, collection:function(){ return fq(); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }}; };
-    fbDb = {collection:function(n){ return fq(n); }, runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(ref, d){ if(d.from && d.t) window.__msgs.push(d); if(d.last) window.__chdoc = d; }, commit:function(){ return Promise.resolve(); }}; }};
+    fbDb = {collection:function(n){ return fq(n); }, runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(ref, d){ if(d.from && d.t) window.__msgs.push(d); if(d.last){ window.__chdoc = d; window.__chid = ref && ref.id; } }, commit:function(){ return Promise.resolve(); }}; }};
     openChPage = function(cid){ window.__go = cid; };
     chWatch(); window.__snap({docChanges:function(){ return []; }, docs:[]});
     window.__fire = function(id, d){ var doc = {id:id, data:function(){ return d; }}; window.__snap({docChanges:function(){ return [{type:"modified", doc:doc}]; }, docs:[doc]}); };
@@ -454,7 +457,18 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   await page.waitForTimeout(150);
   ok(await visible("#chBan #cbnIn"), "Nach unten ziehen klappt die Schnellantwort nicht auf");
   ok(!(await rp(`window.__go`)), "Ziehen hat den Chat geöffnet");
-  await page.fill("#cbnIn", "Gern, 9 Uhr?"); await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
+  await page.fill("#cbnIn", "Gern, 9 Uhr?");
+  // neue Nachricht während der Schnellantwort: eigener Banner darüber, Antwort rutscht nach unten und bleibt unverändert
+  await rp(`window.__fire("c3", {members:["u_ludwig","u_me"], last:{t:"Kommst du heute Abend mit?", from:"u_ludwig", at:Date.now()+5500}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan2"); return e && !e.hidden && !e.classList.contains("cbn-out"); }, null, {timeout:3000});
+  await page.waitForTimeout(400);
+  ok((await page.locator("#chBan2 .cbn-tx").innerText()).includes("heute Abend"), "Neue Nachricht erscheint nicht als eigener Banner");
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("High Line") && (await page.inputValue("#cbnIn"))==="Gern, 9 Uhr?", "Schnellantwort wurde von der neuen Nachricht überschrieben");
+  const b1 = await page.locator("#chBan").boundingBox(), b2 = await page.locator("#chBan2").boundingBox();
+  ok(b2.y < b1.y && b2.y + b2.height <= b1.y + 1, "Neuer Banner nicht über der Schnellantwort / Schnellantwort nicht nach unten gerutscht");
+  await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
+  ok(await rp(`window.__chdoc && window.__chdoc.last.t==="Gern, 9 Uhr?" && window.__chid==="c1" && CBN.cid2==="c3"`), "Antwort ging nicht an den ursprünglichen Chat");
+  ok(await visible("#chBan2"), "Neuer Banner verschwindet mit dem Senden der Antwort");
   ok(await rp(`window.__msgs.length===1 && window.__msgs[0].t==="Gern, 9 Uhr?"`), "Schnellantwort nicht gesendet");
   ok(await rp(`!!window.__chdoc && !("read" in window.__chdoc)`), "Schnellantwort schreibt „read“ ins Chat-Dokument (seit Regeln Stand 10 verboten)");
   ok(!(await visible("#chBan")), "Banner bleibt nach dem Senden stehen");
@@ -1600,34 +1614,33 @@ await test("App-Demo: Mini-Bildschirme entsprechen den echten Ansichten", async 
   await rp(`closeDemo()`);
 });
 
-await test("Profil: Reise über ⋯ abschließen und wieder öffnen (vor dem Enddatum, bleibt bearbeitbar)", async () => {
+await test("Profil: Reise über ⋯ › Reise-Einstellungen abschließen und wieder öffnen (vor dem Enddatum, bleibt bearbeitbar)", async () => {
   await seed();
   await rp(`(function(){ S.trips.t_mal = newTripObj({id:"t_mal", name:"Mallorca", start:"2027-05-01", end:"2027-05-05"}); PROF = {name:"tester"}; save(); openProfile(); })()`);
   await page.waitForTimeout(300);
   ok(await rp(`tripStatus(T())`)==="now", "Ausgangslage: Testreise nicht aktuell");
-  await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  ok((await page.locator("#jpMenu [data-act=pffin]").innerText()).includes("Reise abschließen"), "„Reise abschließen“ fehlt im ⋯-Menü");
+  await pfSet("t_test");
+  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Abgeschlossen", "Status „Abgeschlossen“ fehlt in den Reise-Einstellungen");
   await shot("reise-abschliessen-menue");
-  await click("#jpMenu [data-act=pffin]");
+  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
   ok(await rp(`T().fin===1 && tripStatus(T())==="done" && TSTAT[tripStatus(T())]==="Abgeschlossen"`), "Reise nicht abgeschlossen");
   ok(await rp(`scopePast("map").indexOf("t_test") > -1 && scopeNow("map").indexOf("t_test") < 0`), "Abgeschlossene Reise steht nicht unter „Vergangene Reisen“");
   ok(await rp(`T().start <= todayKey() && T().end >= todayKey()`), "Zeitraum wurde verändert");
-  await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  ok(await page.locator("#jpMenu [data-act=pfedit]").count()===1, "Abgeschlossene Reise nicht mehr bearbeitbar");
-  ok((await page.locator("#jpMenu [data-act=pffin]").innerText()).includes("Wieder öffnen"), "„Wieder öffnen“ fehlt");
-  await click("#jpMenu [data-act=pffin]");
+  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Aktiv", "„Aktiv“ (wieder öffnen) fehlt");
+  ok(await visible("#plView .pl-del [data-act=pfdel]"), "Reise löschen fehlt bei abgeschlossener Reise in den Reise-Einstellungen");
+  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
   ok(await rp(`!T().fin && tripStatus(T())==="now"`), "Wieder öffnen klappt nicht");
+  await pfSetClose();
   // Reise mit vergangenem Enddatum: kein „abschließen“ nötig
   await rp(`S.trips.t_alt = newTripObj({id:"t_alt", name:"Alt", start:"2020-05-01", end:"2020-05-05"}); save(); renderProfile(); true`); await page.waitForTimeout(200);
-  await page.locator("#profView [data-act=pfmore][data-trip=t_alt]").click();
-  ok((await page.locator("#jpMenu [data-act=pffin]").innerText()).includes("Wieder öffnen"), "Reise mit vergangenem Enddatum bietet kein „Wieder öffnen“");
+  await pfSet("t_alt");
+  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Aktiv", "Reise mit vergangenem Enddatum bietet kein „Wieder öffnen“");
   // Fehler 29.10.: nach „Wieder öffnen“ blieb sie abgeschlossen und das Menü bot nichts mehr an
-  await click("#jpMenu [data-act=pffin]");
+  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
   ok(await rp(`S.trips.t_alt.reo===1 && !S.trips.t_alt.fin && tripStatus(S.trips.t_alt)!=="done"`), "Wieder geöffnete vergangene Reise gilt weiter als abgeschlossen");
   ok(await rp(`scopePast("map").indexOf("t_alt") < 0`), "Wieder geöffnete Reise steht noch unter „Vergangene Reisen“");
-  await page.locator("#profView [data-act=pfmore][data-trip=t_alt]").click();
-  ok((await page.locator("#jpMenu [data-act=pffin]").innerText()).includes("Reise abschließen"), "Wieder geöffnete Reise lässt sich nicht abschließen");
-  await click("#jpMenu [data-act=pffin]");
+  ok(await page.locator("#plView .pl-stb[data-act=pffin] b").innerText()==="Abgeschlossen", "Wieder geöffnete Reise lässt sich nicht abschließen");
+  await click("#plView .pl-stb[data-act=pffin]"); await page.waitForTimeout(150);
   ok(await rp(`S.trips.t_alt.fin===1 && !S.trips.t_alt.reo && tripStatus(S.trips.t_alt)==="done"`), "Wieder geöffnete Reise lässt sich nicht erneut abschließen");
   ok(await rp(`S.trips.t_alt.start==="2020-05-01" && S.trips.t_alt.end==="2020-05-05"`), "Zeitraum wurde verändert");
 });
@@ -1825,7 +1838,7 @@ await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erl
   ok(await page.locator("#body [data-act=dview]").count()===2 && await page.locator("#body .jflow").count()===0, "Bearbeiten: Plan/Tagebuch fehlt");
 });
 
-await test("Profil: Kacheln mit ⋯-Menü, Titelbild wählen, Neue Reise als Kachel", async () => {
+await test("Profil: Kacheln mit kurzem ⋯-Menü, Titelbild in den Reise-Einstellungen, Neue Reise als Kachel", async () => {
   await seed();
   await rp(`(function(){ S.trips.t_mal = newTripObj({id:"t_mal", name:"Mallorca", start:"2027-05-01", end:"2027-05-05"}); PROF = {name:"tester"}; openProfile(); })()`);
   await page.waitForTimeout(300);
@@ -1833,53 +1846,41 @@ await test("Profil: Kacheln mit ⋯-Menü, Titelbild wählen, Neue Reise als Kac
   ok(await page.locator("#profView .pf-tw .pf-more").count()===2, "⋯ fehlt auf den Kacheln");
   ok(await page.locator("#profView .pf-new").count()===1, "Neue Reise ist keine Kachel");
   ok(await page.locator("#profView .pf-cov.lt i").first().innerText()==="M", "Buchstaben-Kachel ohne Initialen");
+  // ⋯-Menü (Ferdinand 07.12.): nur Reise-Einstellungen, Reisechat, Rückblick – in dieser Reihenfolge
   await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  ok(await page.locator("#jpMenu [data-act=pfshare]").count()===1, "Mitreisende & Beobachter fehlt im ⋯-Menü");
-  ok(await page.locator("#jpMenu [data-act=pfedit]").count()===1, "Reise bearbeiten fehlt im ⋯-Menü");
-  ok(await page.locator("#jpMenu [data-act=pfopen]").count()===0, "„Reise öffnen“ steht noch im ⋯-Menü");
-  ok(await page.locator("#jpMenu [data-act=pfcvopen]").count()===1 && await page.locator("#jpMenu [data-act=pfcover]").count()===0, "Titelbild nicht als ein Eintrag „Titelbild ändern“");
-  await click("#jpMenu [data-act=pfcvopen]");
+  const acts = await page.locator("#jpMenu [data-act]").evaluateAll(a => a.map(x => x.dataset.act));
+  ok(acts[0]==="pfshare" && acts[acts.length-1]==="pfrecap", "Reihenfolge im ⋯-Menü falsch: "+acts.join());
+  ok(acts.every(x => ["pfshare","rcopen","pfrecap"].includes(x)), "Überflüssige Einträge im ⋯-Menü: "+acts.join());
+  await shot("reise-menue-kurz");
+  await click("#jpMenu [data-act=pfshare]"); await page.waitForTimeout(250);
+  ok(await visible("#plView .rs-isl") && await rp(`PL.v`)==="set", "Reise-Einstellungen öffnen nicht aus dem ⋯-Menü");
+  // Titelbild groß über dem Namen, „Ändern“ im Bild
+  const hb = await page.locator("#plView .rs-hero").boundingBox(), nb = await page.locator("#plView .pl-nm").boundingBox();
+  ok(hb && nb && hb.y + hb.height <= nb.y && hb.height > 150, "Titelbild steht nicht groß über dem Namen");
+  ok(await page.locator("#plView .rs-hero img[src]").count()===1, "Aktuelles Titelbild fehlt in den Reise-Einstellungen");
+  await shot("reise-einstellungen-titelbild");
+  await click("#plView .rs-cvchg");
   ok(await page.locator("#cvPop .cv-seg [data-act=cvmode]").count()===3, "Titelbild-Pop-up ohne die drei Optionen");
   await shot("titelbild-popup");
   await click("#cvPop [data-act=cvmode][data-v=photo]");
   ok(await visible("#cvPop .cv-grid"), "Foto-Auswahl öffnet nicht");
   await page.locator("#cvPop [data-act=cvph]").last().click(); await page.waitForTimeout(200);
   ok(!!(await rp(`S.trips.t_test.cover && S.trips.t_test.cover.ph`)), "Titelbild wird nicht gespeichert");
-  await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  await click("#jpMenu [data-act=pfcvopen]");
+  ok(await page.locator("#plView .rs-hero img").getAttribute("data-ph")===await rp(`S.trips.t_test.cover.ph`), "Reise-Einstellungen zeigen das neue Titelbild nicht");
+  await click("#plView .rs-cvchg");
   ok(await page.locator("#cvPop .cv-grid button.on").count()===1, "Gewähltes Foto nicht markiert");
   await click("#cvPop [data-act=cvmode][data-v=letters]");
   await page.locator("#cvPop [data-act=cvcol]").nth(2).click();
   await click("#cvPop [data-act=cvletters]");
   ok(await rp(`!!(S.trips.t_test.cover && S.trips.t_test.cover.txt)`), "Buchstaben-Modus wird nicht gespeichert");
-  ok(await page.locator("#profView .pf-tw:has([data-trip=t_test]) .pf-cov.lt").count()===1, "Kachel zeigt nach Buchstaben-Wahl noch ein Foto");
-  await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  await click("#jpMenu [data-act=pfcvopen]");
+  ok(await page.locator("#plView .rs-hero.lt i").count()===1, "Reise-Einstellungen zeigen nach Buchstaben-Wahl noch ein Foto");
+  await click("#plView .rs-cvchg");
   await click("#cvPop [data-act=cvmode][data-v=auto]");
   await click("#cvPop .cv-ok[data-act=cvauto]");
   ok(await rp(`!S.trips.t_test.cover`), "Automatisch setzt nicht zurück");
-  // Mitreisende & Beobachter als eigenes Pop-up
-  await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  await click("#jpMenu [data-act=pfshare]"); await page.waitForTimeout(200);
-  ok(await visible("#plView .rs-isl") && await rp(`PL.v`)==="set", "Reise-Einstellungen öffnen nicht aus dem ⋯-Menü");
   await click("#plView [data-act=plclose]"); await page.waitForTimeout(200); ok(!(await visible("#plView")), "Reise-Einstellungen schließen nicht");
+  ok(await page.locator("#profView .pf-tw:has([data-trip=t_test]) .pf-cov.lt").count()===0, "Kachel nach „Automatisch“ noch mit Buchstaben");
   await rp(`openProfile(); true`); await page.waitForTimeout(250);
-  // Reise bearbeiten aus dem Menü: Knopf statt Liste, Schließen führt zurück zum Profil
-  await page.locator("#profView [data-act=pfmore][data-trip=t_mal]").click();
-  await click("#jpMenu [data-act=pfedit]"); await page.waitForTimeout(200);
-  ok(await visible("#tripPop #tForm") && await rp(`S.cur==="t_mal" && tdraft.mode==="edit"`), "Reise bearbeiten öffnet nicht für diese Reise");
-  ok(await page.locator("#tripPop .share").count()===0 && await page.locator("#tripPop [data-act=shopen]").count()===1, "Bearbeiten zeigt die Liste statt des Knopfs");
-  await click("#tripPop [data-act=shopen]"); await page.waitForTimeout(150);
-  ok(await visible("#shPop .share"), "Knopf in „Reise bearbeiten“ öffnet das Pop-up nicht");
-  await click("#shPop [data-act=shclose]");
-  await click("#tripPop [data-act=tcancel]"); await page.waitForTimeout(200);
-  ok(!(await visible("#tripPop")) && await visible("#profView"), "Abbrechen führt nicht zurück zum Profil");
-  for(const how of ["#tripPop [data-act=tcancel]", "backdrop"]){
-    await page.locator("#profView [data-act=pfmore][data-trip=t_mal]").click(); await click("#jpMenu [data-act=pfedit]"); await page.waitForTimeout(200);
-    if(how==="backdrop"){ await page.mouse.click(5, 5); await page.waitForTimeout(150); ok(await visible("#tripPop #tForm"), "Tipp daneben verwirft das Formular"); await click("#tripPop [data-act=tcancel]"); } else await click(how);
-    await page.waitForTimeout(200);
-    ok(!(await visible("#tripPop")) && await visible("#profView") && await rp(`profTab`)==="mine", how+": nicht zurück zum Profil");
-  }
   // Neue Reise aus dem Profil: Abbrechen zurück ins Profil, Anlegen springt zur Karte
   await click("#profView [data-act=pfnew]"); await page.waitForTimeout(200);
   ok(await visible("#tripPop #tForm"), "Neue Reise öffnet nicht");
@@ -1914,8 +1915,8 @@ await test("Titelbild-Auswahl: viele Fotos als sauberes Raster, nur sichtbare ge
   await seed();
   await rp(`(function(){ var t = S.trips.t_test, ids = []; for(var i = 0; i < 90; i++){ var id = "phx"+i; ids.push(id); PHC[id] = PHC["ph_"+["a","b","c"][i%3]]; } t.photos.p4 = t.photos.p4.concat(ids); PROF = {name:"tester"}; openProfile(); })()`);
   await page.waitForTimeout(300);
-  await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  await click("#jpMenu [data-act=pfcvopen]"); await click("#cvPop [data-act=cvmode][data-v=photo]");
+  await pfSet("t_test");
+  await click("#plView .rs-cvchg"); await click("#cvPop [data-act=cvmode][data-v=photo]");
   await page.waitForTimeout(900);
   const g = await page.evaluate(() => { const b = [...document.querySelectorAll("#cvPop .cv-grid button")].slice(0, 6).map(x => x.getBoundingClientRect());
     return {n: document.querySelectorAll("#cvPop .cv-grid button").length, w: b[0].width, h: b[0].height, row2: b[3].top - b[0].top, loaded: document.querySelectorAll("#cvPop .cv-grid img[src]").length}; });
@@ -4021,13 +4022,13 @@ await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, 
   ok(await st()==="min", "Kleine Zwischenstufe existiert noch: "+await st());
 });
 
-await test("Reise löschen über das Menü der Reisekachel; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {
+await test("Reise löschen über Reisekachel › Reise-Einstellungen; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {
   await seed();
   const id = await rp(`S.cur`), nm = await rp(`T().name`);
   await rp(`openProfile(); true`); await page.waitForTimeout(300);
-  await click(`#profView [data-act=pfmore][data-trip="${id}"]`);
-  ok(await visible("#jpMenu [data-act=pfdel]"), "„Reise löschen“ fehlt im Menü der Reisekachel");
-  await click("#jpMenu [data-act=pfdel]"); await page.waitForTimeout(200);
+  await pfSet(`"${id}"`);
+  ok(await visible("#plView .pl-del [data-act=pfdel]"), "„Reise löschen“ fehlt in den Reise-Einstellungen");
+  await click("#plView .pl-del [data-act=pfdel]"); await page.waitForTimeout(200);
   ok(await visible("#cfPop"), "Keine Rückfrage vor dem Löschen");
   const t1 = await page.locator("#cfPop #cfT").innerText(), p1 = await page.locator("#cfPop p").innerText();
   ok(t1.includes(nm), "Dialog nennt die Reise nicht: "+t1);
@@ -5466,7 +5467,7 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   ok(!(await visible("#plView .pl-addin")) && await visible("#plView .pl-addz"), "Abbrechen schließt das Suchfeld nicht");
   // Einstellungen über das Zahnrad: Name ändern, Status, Löschen; × zurück in den Planer
   await click("#plView [data-act=plset]"); await page.waitForTimeout(150);
-  ok(await page.locator("#plView [data-plname]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=deltrip]").count()===1 && await page.locator("#plView .pl-zb").count()===0, "Einstellungen unvollständig oder mit Planer vermischt");
+  ok(await page.locator("#plView [data-plname]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=pfdel]").count()===1 && await page.locator("#plView .pl-zb").count()===0, "Einstellungen unvollständig oder mit Planer vermischt");
   await page.fill("#plView [data-plname]", "Ostküste"); await page.locator("#plView [data-plname]").dispatchEvent("change"); await page.waitForTimeout(150);
   ok(await rp(`T().name`)==="Ostküste", "Name nicht gespeichert");
   await shot("planer-einstellungen");
@@ -5604,7 +5605,7 @@ await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je 
   await rp(stub+meta("u_me")); await page.waitForTimeout(250);
   ok(await page.locator("#plView [data-act=rsgo]").count()===3 && await page.locator("#plView .mlist, #plView #invForm").count()===0, "Übersicht zeigt Listen/Formulare statt Zeilen");
   ok((await page.locator("#plView [data-act=rsgo][data-v=setm]").innerText()).includes("3 Personen · 1 eingeladen"), "Anzahl Mitreisende fehlt");
-  ok(await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=deltrip]").count()===1 && await page.locator("#plView [data-act=mleave]").count()===0, "Status/Löschen beim Besitzer falsch");
+  ok(await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=pfdel]").count()===1 && await page.locator("#plView [data-act=mleave]").count()===0, "Status/Löschen beim Besitzer falsch");
   await shot("reise-einstellungen-uebersicht");
   // Mitreisende: Rolle rechts, Menü
   await go("setm");
@@ -5635,7 +5636,7 @@ await test("Reise-Einstellungen (Entwurf A): Übersicht als Zeilen, Personen je 
   await back(); ok(await rp(`PL.v`)==="setv", "Zurück aus Einladen nicht zur Liste");
   // Admin
   await rp(stub+meta("u_a")); await page.waitForTimeout(250);
-  ok(await page.locator("#plView [data-act=deltrip]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1, "Admin: Löschen/Verlassen/Status falsch");
+  ok(await page.locator("#plView [data-act=pfdel]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1, "Admin: Löschen/Verlassen/Status falsch");
   await go("setm");
   ok(await page.locator("#plView [data-act=rsrole]").count()===1 && await page.locator("#plView [data-act=rsrole][data-uid=u_b]").count()===1 && await page.locator("#plView .rs-plus").count()===1, "Admin verwaltet falsche Personen");
   // normale Mitreisende
@@ -7187,6 +7188,26 @@ await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegense
   ok(await rp(`__sets.some(function(d){ return d.typ && d.typ.u_me===0; })`), "Senden setzt Tipp-Signal nicht zurück");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Chat: Online-Status im Kopf („online“ / „zuletzt online …“), gegenseitig abschaltbar", async () => {
+  await seed();
+  await rp(`PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-120000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chView .ch-conv .ch-head")`), null, {timeout:4000});
+  ok(await rp(`PRS.u==="u1"`), "Status der anderen Person wird nicht beobachtet");
+  await rp(`PRS.d = {t:Date.now(), v:true}; presShow(); true`);
+  ok(await rp(`var e = document.querySelector("#chView .ch-head .ch-ost"); !!e && e.textContent==="online"`), "„online“ fehlt");
+  await shot("chat-online");
+  // Kopf neu gebaut: Status bleibt
+  await rp(`renderCh(true); true`);
+  ok(await rp(`var e = document.querySelector("#chView .ch-head .ch-ost"); !!e && e.textContent==="online"`), "Status verschwindet beim Neuzeichnen des Kopfs");
+  await rp(`var d = new Date(); d.setHours(Math.max(0, d.getHours()-1), 5, 0, 0); PRS.d = {t:d.getTime(), v:false}; presShow(); true`);
+  ok(await rp(`/^zuletzt online heute um \\d\\d:\\d\\d$/.test(document.querySelector("#chView .ch-head .ch-ost").textContent)`), "„zuletzt online heute um …“ falsch: "+await rp(`(document.querySelector("#chView .ch-head .ch-ost")||{}).textContent`));
+  await rp(`var d = new Date(); d.setDate(d.getDate()-1); PRS.d = {t:d.getTime(), v:true}; presShow(); true`);
+  ok(await rp(`document.querySelector("#chView .ch-head .ch-ost").textContent.indexOf("zuletzt online gestern um")===0`), "Veraltetes v:true gilt als online");
+  // selbst aus → keine Beobachtung, kein Status (gegenseitig)
+  await rp(`PROF = Object.assign({}, PROF, {pv:{on:false}}); presWatch(true); true`);
+  ok(await rp(`!PRS.un && !PRS.d && !document.querySelector("#chView .ch-head .ch-ost")`), "Eigene Abschaltung wirkt nicht gegenseitig: "+await rp(`JSON.stringify([!!PRS.un, PRS.d, PRS.u, onOn(), !!document.querySelector("#chView .ch-head .ch-ost")])`));
+  await rp(`PROF = Object.assign({}, PROF, {pv:{}}); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Ortsnamen und Karten-Links im Text werden als Ort-Karte vorgeschlagen, empfangene Links zeigen eine Karte", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Schau mal https://www.google.com/maps/place/Russ+%26+Daughters/@40.7224,-73.9882,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d40.72246!4d-73.98823", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
@@ -7341,6 +7362,24 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   await rp(`stDurSet(24); true`);
   ok(await rp(`stDur()===24`), "Dauer 24 h nicht gespeichert");
   await rp(`stDurSet(48); HL = []; closeDcPage(); true`);
+});
+
+await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, Schließen führt zur Chat-Info zurück", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
+    CHPROF.u1 = Object.assign({}, CHPROF.u1 || {}, {name:"Anna", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"});
+    openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await page.tap("#chView .ch-head [data-act=chinfo]");
+  await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  ok(await visible("#chInfo .chi-hd img.chi-av"), "Profilbild in der Chat-Info fehlt");
+  await page.tap("#chInfo .chi-hd img.chi-av"); await page.waitForTimeout(400);
+  ok(await visible("#avFull img") && await rp(`!PFO && (!$("pfoView") || $("pfoView").hidden)`), "Profilbild öffnet nicht groß oder es öffnet sich das Profil");
+  await page.locator("#avFull .avf-x").click(); await page.waitForTimeout(300);
+  ok(await rp(`$("avFull").hidden && !$("chInfo").hidden && CHI && CHI.v==="info"`), "Nach dem Schließen nicht zurück in der Chat-Info");
+  await page.tap("#chInfo [data-act=chiprof]"); await page.waitForTimeout(650);
+  ok(await rp(`!!PFO && !$("pfoView").hidden`), "Kreis „Profil“ öffnet das Profil nicht mehr");
+  await rp(`pfoClose(true); chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
 await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
@@ -8225,6 +8264,10 @@ await test("Einstellungen › Privatsphäre: Nachrichten/Einladungen Freunde ode
   ok(await rp(`canMsg("u_x", {pv:{msg:"a"}}) && !canMsg("u_y", {pv:{msg:"f"}})`), "canMsg falsch");
   await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#acctPop [data-act=hideset]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
   ok(await rp(`PROF.hide===true && document.querySelector('#acctPop [data-act=hideset]').getAttribute("aria-checked")==="false" && !srchOk("u_z", {hide:true}) && srchOk("u_z", {})`), "Auffindbar aus klappt nicht");
+  // Chats: Lesebestätigungen und Online-Status (Standard an, aus speichert pv.rd/pv.on = false, msg bleibt)
+  ok(await rp(`$("rdSet").getAttribute("aria-checked")==="true" && $("onSet").getAttribute("aria-checked")==="true"`), "Lesebestätigungen/Online-Status nicht standardmäßig an");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { $("rdSet").click(); $("onSet").click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`PROF.pv.rd===false && PROF.pv.on===false && PROF.pv.msg==="a" && $("rdSet").getAttribute("aria-checked")==="false" && $("onSet").getAttribute("aria-checked")==="false" && window.__w.some(function(x){ return x[1]==="profiles/u_me" && x[2].pv && x[2].pv.on===false && x[2].pv.rd===false; })`), "Schalter Chats speichern nicht: "+await rp(`JSON.stringify(PROF.pv)`));
   // Blockieren über das Profil-Menü-Logik
   await rp(`var d0 = fbDb; fbDb = window.__db; try { blkSet("u_bad", "Böse", true); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
   ok(await visible("#cfPop .cf-ok.del"), "Keine Rückfrage vor dem Blockieren");
@@ -8301,6 +8344,10 @@ await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewoll
     if(e.scrollWidth > e.clientWidth + 1){ var a = e.scrollLeft; e.scrollLeft = 40; if(e.scrollLeft > a || cs.overflowX!=="hidden") r.push((e.id ? "#"+e.id : "")+"."+String(e.className).split(" ").slice(0,2).join(".")+" "+e.scrollWidth+">"+e.clientWidth); e.scrollLeft = a; } }); return r.join(" | "); })()`;
   const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-mitt","s-app","s-off","s-daten","s-hilfe"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
     ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`], ["Chat", `closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`], ["Entdecken", `closeNtPage(); openDcPage()`]];
+  // auch mitten im Hereinschieben (Seite von rechts): die Ebene darf nie seitlich verschiebbar sein
+  await rp(`closeMenus(); accView = "main"; openSettings(); true`); await page.waitForTimeout(80);
+  { const bad = await rp(side); ok(!bad, "Konto beim Hereinschieben: seitlich verschiebbar: "+bad); }
+  await rp(`closeSettings(); true`); await page.waitForTimeout(700);
   for(const [n, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const bad = await rp(side); ok(!bad, n+": seitlich verschiebbar: "+bad); }
   await rp(`closeDcPage(); PROF = window.__p0; true`);
 });
