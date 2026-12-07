@@ -791,6 +791,8 @@ function wmHTML(){
 function wmGeo(list){ return {type:"FeatureCollection", features:list.map(function(p){ return {type:"Feature", properties:{n:p.n||"", tid:p.tid||""}, geometry:{type:"Point", coordinates:[p.lo, p.la]}}; })}; }
 var WMFULL = false;
 function wmFull(on){ WMFULL = on; var b = document.querySelector("#profView .wm-box"); if(!b) return;
+  // #profView ist mattes Glas (backdrop-filter) und damit Bezug für position:fixed → im Vollbild nach oben, danach zurück an die alte Stelle
+  var pv = $("profView"); if(pv){ if(on){ wmFull.sc = pv.scrollTop; pv.scrollTop = 0; } else setTimeout(function(){ pv.scrollTop = wmFull.sc || 0; }, 0); }
   b.classList.toggle("full", on); document.body.classList.toggle("wmfull", on);
   var fb = b.querySelector(".wm-fs"); if(fb){ fb.setAttribute("aria-pressed", on); fb.setAttribute("aria-label", on ? "Vollbild verlassen" : "Karte im Vollbild");
     fb.querySelector("svg").innerHTML = on ? "<path d=\"M8 3.5v4.5H3.5M12 3.5v4.5h4.5M8 16.5V12H3.5M12 16.5V12h4.5\"/>" : "<path d=\"M3.5 8V3.5H8M16.5 8V3.5H12M3.5 12v4.5H8M16.5 12v4.5H12\"/>"; }
@@ -891,15 +893,25 @@ function renderProfile(){
   var ids = liveIds(), mine = ids.filter(function(id){ return !isViewerOf(id); }), obs = ids.filter(function(id){ return isViewerOf(id); });
   var cnt = function(n){ return " <small class=\"pf-n\">"+n+"</small>"; }, tb = function(v, l, n){ return "<button type=\"button\" role=\"tab\" data-act=\"pftab\" data-v=\""+v+"\" aria-selected=\""+(profTab===v)+"\">"+l+(n==null ? "" : cnt(n))+"</button>"; };
   if(PROF && PROF.creator===true) setTimeout(function(){ subCount(acct.user.uid, function(n){ var e = $("pfSubN"), l = $("pfSubL"); if(e) e.textContent = fmtCount(n); if(l) l.textContent = n===1 ? "Abonnent" : "Abonnenten"; }); }, 0);
-  // Profilkopf: Bild, Name, Kapsel Freunde | Abos (| Abonnenten bei Creator-Konten), Zahnrad; Reisen/Beobachtet zählen in den Reitern (keine Zahlenzeile)
-  h += "<div class=\"pf-head\">"+avHTML("pf-av")+
-       "<div class=\"pf-side\"><div class=\"pf-id\"><b>"+(PROF && PROF.name ? esc(atn(PROF.name)) : "Kein Benutzername")+"</b></div>"+
-       "<div class=\"pf-stats\">"+ic("friends", "pf-fi")+"<button type=\"button\" data-act=\"openfriends\" data-v=\"fol\"><b>"+FR.friends.length+"</b><span>"+(FR.friends.length===1 ? "Freund" : "Freunde")+"</span></button><i></i>"+
-       "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+aboCreators().length+"</b><span>Abos</span></button>"+
-       "</div>"+(PROF && PROF.creator===true ? "<button type=\"button\" class=\"pf-subn\" data-act=\"sublist\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span> ›</button>" : "")+"</div>"+
-       "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
+  // Eigenes Profil im Aufbau der fremden Profilseite (Ferdinand 07.12.2026, D1): Bild links, Name, Zahlen, Knöpfe für den Inhaber,
+  // eigene Highlights, Symbol-Reiter Reisen · Tipps · Fotos · Karte. Im Reiter Reisen nur für dich: alle Reisen, Beobachtet, Ziele. Tipps/Fotos = deine veröffentlichten Orte (wie andere sie sehen).
+  var cr = PROF && PROF.creator===true, me = acct.user.uid; pfmLoad();
+  var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b"+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
+  h += "<div class=\"pf-head pfo-hd pf-me\">"+avHTML("pf-av pfo-av")+
+       "<div class=\"pf-side pfo-id\"><b class=\"pfo-nm\">"+(PROF && PROF.name ? esc(PROF.name) : "Kein Benutzername")+"</b>"+
+       "<small>"+esc([PROF && PROF.nameLower ? "@"+PROF.nameLower : "", cr ? "Creator" : ""].filter(Boolean).join(" · "))+"</small>"+
+       "<div class=\"pf-stats pfo-cnt\">"+(cr ? n1("sublist", "", SUBN[me] ? fmtCount(SUBN[me].n) : "–", SUBN[me] && SUBN[me].n===1 ? "Abonnent" : "Abonnenten", "pfSubN") : "")+
+         n1("openfriends", "fol", FR.friends.length, FR.friends.length===1 ? "Freund" : "Freunde")+n1("openfriends", "ing", aboCreators().length, "Abos")+
+         (cr ? "" : n1("pftab", "mine", mine.length, mine.length===1 ? "Reise" : "Reisen"))+"</div></div></div>"+
+       "<div class=\"pfo-pls\"><button type=\"button\" class=\"pfo-pl\" data-act=\"accview\" data-v=\"profile\"><span>Profil bearbeiten</span></button>"+
+         "<button type=\"button\" class=\"pfo-pl\" data-act=\"invshare\"><span>Profil teilen</span></button>"+
+         "<button type=\"button\" class=\"pfo-pl ic pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\">"+"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>"+"</button></div>";
   h += hlOwnRow(); // eigene Highlights (09c-highlights.js)
-  h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
+  var RT = {mine:1, obs:1, ziele:1}, mt = function(v, i, l){ var on = v==="trips" ? !!RT[profTab] : profTab===v;
+    return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pftab\" data-v=\""+(v==="trips" ? "mine" : v)+"\" aria-selected=\""+on+"\" aria-label=\""+l+"\">"+ic(i)+"</button>"; };
+  h += "<div class=\"pfo-tabs pf-tabs\" role=\"tablist\">"+mt("trips", "trip", "Reisen")+mt("tips", "pin", "Tipps")+mt("ph", "grid", "Fotos")+mt("welt", "globe", "Karte")+"</div>";
+  if(RT[profTab]) h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+"</div>";
+  if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
   list.sort(function(a, b){ return nowFirst(S.trips[a], S.trips[b]) || ((S.trips[b]||{}).start||"").localeCompare((S.trips[a]||{}).start||""); });
@@ -928,7 +940,7 @@ function renderProfile(){
   }
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
-  h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
+  if(RT[profTab]) h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
   el.innerHTML = h; fillPhotos(el); hlThumbs(el);
   if(profTab==="welt") wmMount();

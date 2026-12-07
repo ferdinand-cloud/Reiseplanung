@@ -39,6 +39,18 @@ function pfoLoad(){ var u = PFO && PFO.uid; if(!u || !fbDb) return;
   var fail = function(){ if(!PFO || PFO.uid!==u) return; PFO.busy = false; PFO.err = "Inhalte konnten nicht geladen werden."; pfoRender(); };
   if(pfoIsFriend(u)) recCol(u).orderBy("at", "desc").limit(300).get().then(function(qs){ done(qs.docs.map(function(d){ return mk(d.id, d.data(), "recs"); }), "recs"); }, function(){ pub().catch(fail); });
   else pub().catch(fail); }
+// Eigenes Profil (D1, Ferdinand 07.12.2026): Tipps/Fotos = eigene veröffentlichte Orte (recs/{ich}), so wie Freunde sie sehen
+var PFME = null; // {uid, items, cat, at, busy}
+function pfmLoad(force){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
+  if(PFME && PFME.uid===me && (PFME.busy || !force && Date.now() - PFME.at < 60000)) return;
+  var cat = PFME && PFME.uid===me ? PFME.cat : ""; PFME = {uid:me, items:PFME && PFME.uid===me ? PFME.items : null, cat:cat, at:Date.now(), busy:true};
+  recCol(me).orderBy("at", "desc").limit(300).get().then(function(qs){ if(!PFME || PFME.uid!==me) return;
+    PFME.items = qs.docs.map(function(d){ var v = Object.assign({}, d.data()); v.id = d.id; v.src = "recs"; v.key = "pfo:"+me+"/"+d.id; v.fname = v.name || (PROF && PROF.name) || ""; v.cm = v.cm || []; v.photos = v.photos || []; DC.byKey[v.key] = v; return v; });
+    PFME.busy = false; PFME.at = Date.now(); if(typeof profTab!=="undefined" && (profTab==="tips" || profTab==="ph")) renderProfile(); },
+    function(){ if(PFME){ PFME.busy = false; PFME.items = PFME.items || []; PFME.err = true; } if(profTab==="tips" || profTab==="ph") renderProfile(); }); }
+function pfmPubHTML(tab){ if(!PFME || !PFME.items) return "<p class=\"note chi-none\">Lädt …</p>";
+  if(!PFME.items.length) return chiEmpty(PFME.err ? "Inhalte konnten nicht geladen werden." : "Du hast noch keine Orte veröffentlicht. Veröffentlichte Orte (Freunde oder Alle) erscheinen hier so, wie andere sie sehen.");
+  var keep = PFO; PFO = PFME; try { return "<div class=\"pfo-body\">"+(tab==="ph" ? pfoPhHTML() : pfoTipsHTML())+"</div>"; } finally { PFO = keep; } }
 // Reisen der Person: Orte nach Reisename gruppiert (öffentliche Orte ohne Reisenamen → eine Gruppe „Weitere Orte“)
 function pfoTrips(){ var g = {}, out = []; (PFO.items||[]).forEach(function(r){ var n = r.trip || ""; if(!g[n]){ g[n] = {n:n, items:[], at:0, at0:Infinity, mit:false}; out.push(g[n]); }
     var x = g[n]; x.items.push(r); x.at = Math.max(x.at, r.at||0); x.at0 = Math.min(x.at0, r.at||Infinity); if(r.mit) x.mit = true; });
@@ -163,7 +175,12 @@ function pfoUnf(){ var u = PFO && PFO.uid, st = u && frState(u); if(!u) return; 
   if(st==="friend") askConfirm("Freundschaft mit "+atn(chName(u))+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben.", "Beenden", function(){ folUnfollow(u); pfoLater(u); });
   else { folUnfollow(u); pfoLater(u); } }
 function pfoLater(u){ [700, 1800].forEach(function(ms){ setTimeout(function(){ if(PFO && PFO.uid===u){ var want = pfoIsFriend(u) ? "recs" : "pub"; if(!PFO.busy && PFO.src && PFO.src!==want){ PFO.busy = true; pfoLoad(); } pfoRender(true); } }, ms); }); }
-function pfoAct(a, t){ var u = PFO && PFO.uid; if(!u) return;
+function pfoAct(a, t){ var u = PFO && PFO.uid;
+  if(!u){ // eigenes Profil (Reiter Tipps/Fotos nutzen dieselben Bausteine)
+    if(a==="pfocat" && PFME){ PFME.cat = t.getAttribute("data-v"); renderProfile(); }
+    else if(a==="pfoph") dcFull(t.getAttribute("data-k"), t.getAttribute("data-i"));
+    else if(a==="pfoitem"){ var r = DC.byKey[t.getAttribute("data-k")]; if(r && !(r.photos||[]).length) closeProfile(); pfoItem(t.getAttribute("data-k")); }
+    return; }
   switch(a){
     case "pfoback": pfoClose(); break;
     case "pfoup": pfoGo(null); break;

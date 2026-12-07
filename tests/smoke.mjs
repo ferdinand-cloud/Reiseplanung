@@ -6398,27 +6398,39 @@ await test("Textfelder: Text hat Abstand zum Rand (Ziel, Reise, Suche, Konto)", 
 
 const pfStatsSide = async (n) => {
   await seed();
-  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; openProfile(); true`); await page.waitForTimeout(400);
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine"; openProfile(); true`); await page.waitForTimeout(400);
+  // Eigenes Profil im Aufbau der fremden Profilseite (D1): Bild links, Name, Zahlen darunter, Knöpfe für den Inhaber, Symbol-Reiter
   const av = await page.locator("#profView .pf-av").first().boundingBox(), st = await page.locator("#profView .pf-stats").boundingBox(), gr = await page.locator("#profView .pf-gear").boundingBox();
   ok(st.x >= av.x + av.width, "Zähler nicht rechts vom Profilbild: "+JSON.stringify([av, st]));
   ok(st.y < av.y + av.height, "Zähler liegen unter dem Profilbild");
-  ok(st.height <= 44, "Zähler zu groß: "+st.height);
   const sd = await page.locator("#profView .pf-side").boundingBox();
   ok(sd.y >= av.y - 2 && sd.y + sd.height <= av.y + av.height + 2, "Name und Zähler höher als das Profilbild: "+JSON.stringify([av, sd]));
   ok(!(await page.locator("#profView .pf-head").innerText()).includes("@test.de"), "E-Mail steht noch im Profilkopf");
-  ok(!(gr.y + gr.height > st.y && gr.x < st.x + st.width), "Zahnrad überdeckt die Zähler");
-  const ov = await rp(`[].slice.call(document.querySelectorAll("#profView .pf-stats span")).filter(function(x){ return x.scrollWidth > x.clientWidth + 1; }).length`);
+  ok(await rp(`/@ferdinand_v/.test(document.querySelector("#profView .pf-head").textContent)`), "@Name fehlt im Kopf");
+  ok(gr.y >= av.y + av.height - 1, "Zahnrad steht nicht in der Knopfzeile unter dem Kopf");
+  ok(await rp(`var p = document.querySelectorAll("#profView .pfo-pls .pfo-pl"); p.length===3 && p[0].getAttribute("data-act")==="accview" && /Profil bearbeiten/.test(p[0].textContent) && p[1].getAttribute("data-act")==="invshare" && p[2].getAttribute("data-act")==="openacct"`), "Knöpfe Profil bearbeiten/Teilen/Einstellungen fehlen");
+  const ov = await rp(`[].slice.call(document.querySelectorAll("#profView .pf-stats span, #profView .pfo-pl span")).filter(function(x){ return x.scrollWidth > x.clientWidth + 1; }).length`);
   ok(ov===0, "Beschriftung abgeschnitten");
-  // Kein Instagram-Zahlenblock: Reisen/Beobachtet zählen in den Reitern, Kopf hat nur Follower/Gefolgt
-  ok(await rp(`!/Reisen|Beobachtet/.test(document.querySelector("#profView .pf-head").textContent)`), "Reisen/Beobachtet stehen noch als Zahlenzeile im Kopf");
-  ok(await rp(`var t = document.querySelectorAll("#profView .pf-seg button"); t.length===4 && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !!t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Reiter zeigen keine Anzahl");
+  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent, n = liveIds().filter(function(id){ return !isViewerOf(id); }).length; /Freunde?/.test(t) && /Abos/.test(t) && new RegExp(n+"\\s*Reisen?").test(t)`), "Zahlen Freunde/Abos/Reisen fehlen: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
+  ok(await rp(`var t = document.querySelectorAll("#profView .pfo-tabs .pfo-tb"); t.length===4 && t[0].classList.contains("on")`), "Symbol-Reiter Reisen/Tipps/Fotos/Karte fehlen");
+  ok(await rp(`var t = document.querySelectorAll("#profView .pf-seg button"); t.length===3 && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !!t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Reisen-Umschalter Alle/Beobachtet/Ziele fehlt");
   ok(await rp(`[].every.call(document.querySelectorAll("#profView .pf-seg button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Reiter-Beschriftung abgeschnitten");
-  ok(gr.y < av.y + av.height && gr.y + gr.height > av.y, "Zahnrad nicht in der Kopfzeile");
+  ok(await rp(`document.querySelector("#profView").scrollWidth <= document.querySelector("#profView").clientWidth + 1`), "Profil lässt sich seitlich verschieben");
   await tapS('#profView .pf-seg [data-v="obs"]'); await page.waitForTimeout(150);
-  ok(await rp(`profTab==="obs"`), "Reiter Beobachtet reagiert nicht");
+  ok(await rp(`profTab==="obs" && document.querySelector("#profView .pfo-tb.on[data-v=mine]")`), "Reiter Beobachtet reagiert nicht");
+  // Tipps/Fotos: eigene veröffentlichte Orte, so wie andere sie sehen (Baustein der fremden Profilseite)
+  await rp(`PFME = {uid:acct.user.uid, at:Date.now(), cat:"", items:[{key:"pfo:me/a", n:"Café Blau", c:"cafe", rating:1, photos:["data:image/gif;base64,R0lGODlhAQABAAAAACw="]}, {key:"pfo:me/b", n:"Museum", c:"sight", photos:[]}]}; PFME.items.forEach(function(r){ DC.byKey[r.key] = r; }); true`);
+  await tapS('#profView .pfo-tb[data-v="tips"]'); await page.waitForTimeout(150);
+  ok(await rp(`profTab==="tips" && document.querySelectorAll("#profView .pfo-tc").length===2 && !document.querySelector("#profView .pf-seg")`), "Reiter Tipps zeigt die eigenen Orte nicht");
+  await page.$eval('#profView .pfo-chip[data-v="cafe"]', e => e.scrollIntoView({block:"center"})); await tapS('#profView .pfo-chip[data-v="cafe"]'); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#profView .pfo-tc").length===1 && PFME.cat==="cafe"`), "Kategorie-Filter im eigenen Profil wirkt nicht");
+  await page.$eval('#profView .pfo-tb[data-v="ph"]', e => e.scrollIntoView({block:"center"})); await tapS('#profView .pfo-tb[data-v="ph"]'); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#profView .pfo-g").length===1`), "Reiter Fotos zeigt die eigenen Fotos nicht");
+  await shot("profil-eigen-fotos-"+n);
+  await rp(`profTab = "mine"; renderProfile(); true`); await page.waitForTimeout(100);
   await tapS('#profView .pf-stats [data-v="fol"]'); await page.waitForTimeout(250);
-  ok(await visible("#acctPop"), "Follower-Zähler öffnet nichts");
-  await rp(`closeSettings(); profTab = "mine"; renderProfile(); true`);
+  ok(await visible("#acctPop"), "Freunde-Zähler öffnet nichts");
+  await rp(`closeSettings(); profTab = "mine"; PFME = null; renderProfile(); true`);
   await shot("profil-zaehler-"+n);
 };
 await test("Profil: Zähler klein rechts neben dem Profilbild", async () => { await pfStatsSide("hoch"); });
@@ -7808,7 +7820,7 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
   let t1 = await txt();
   ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===5`), "Nicht alle Arten an");
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===6 && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps)");
   ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
   await shot("einstellungen-mitteilungen");
   await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
@@ -8055,10 +8067,10 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await rp(`__upd.some(function(u){ return u[0]==="set" && u[1]==="follows/u_me_u_n" && u[2].st==="req"; })`), "Freund + schickt keine Anfrage");
   // Profil: Freunde | Abos, Abonnenten nur bei Creator-Konto
   await rp(`closeSettings(); frFilt = ""; ABO.c = ["u_c"]; openProfile(); true`); await page.waitForTimeout(250);
-  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent; /2\\s*Freunde/.test(t) && /1\\s*Abos/.test(t) && !/Follower|Gefolgt/.test(t) && !document.querySelector("#profView .pf-subn")`), "Profil zeigt nicht Freunde/Abos: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
+  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent; /2\\s*Freunde/.test(t) && /1\\s*Abos/.test(t) && !/Follower|Gefolgt|Abonnent/.test(t)`), "Profil zeigt nicht Freunde/Abos: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   await rp(`PROF.creator = true; SUBN.u_me = {n:1234, at:Date.now()}; renderProfile(); true`); await page.waitForTimeout(150);
   ok(await rp(`/1,2 Tsd\\.\\s*Abonnenten/.test(document.querySelector("#profView .pf-side").textContent)`), "Creator-Profil zeigt Abonnenten-Zahl nicht: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
-  ok(await rp(`var a = document.querySelector("#profView .pf-stats").getBoundingClientRect(), p = document.querySelector("#profView .pf").getBoundingClientRect(), n = document.querySelector("#profView .pf-subn").getBoundingClientRect(); a.right <= p.right + 1 && n.top >= a.bottom - 1 && [].every.call(document.querySelectorAll("#profView .pf-stats button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Profil-Zahlen ragen über den Rand oder überlappen");
+  ok(await rp(`var a = document.querySelector("#profView .pf-stats").getBoundingClientRect(), p = document.querySelector("#profView .pf").getBoundingClientRect(); a.right <= p.right + 1 && [].every.call(document.querySelectorAll("#profView .pf-stats button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Profil-Zahlen ragen über den Rand oder überlappen");
   await shot("profil-creator");
   await rp(`SUBN.u_me = {n:1, at:Date.now()}; FR.friends = FR.friends.slice(0, 1); renderProfile(); true`); await page.waitForTimeout(150);
   ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/1\\s*Freunde/.test(t) && /1\\s*Abonnent(?!en)/.test(t)`), "Einzahl Freund/Abonnent fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
@@ -8442,7 +8454,7 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   const y = await page.evaluate(() => Math.round(document.querySelector("#profView [role=tablist]").getBoundingClientRect().bottom + 60));
   ok(await rp(`profTab`)==="mine", "Start nicht bei Reisen");
   await swipe(300, 100, y);
-  ok(await rp(`profTab`)==="obs", "Nach links wischen wechselt nicht zu „Beobachtet“: "+await rp(`profTab`));
+  ok(await rp(`profTab`)==="tips", "Nach links wischen wechselt nicht zum Symbol-Reiter Tipps: "+await rp(`profTab`));
   await swipe(100, 300, y);
   ok(await rp(`profTab`)==="mine", "Nach rechts wischen führt nicht zurück");
   await swipe(100, 300, y);
@@ -8456,9 +8468,8 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
   ok(await rp(`profTab`)==="mine", "Senkrechtes Wischen wechselt den Reiter");
   // angetippt: Auswahl gleitet, Inhalt kommt aus der Richtung des Reiters
-  const plw = page.waitForFunction(() => document.querySelectorAll("#profView .fx-pill").length===1 && !!document.querySelector("#profView .fx-seg"), null, {polling:"raf", timeout:2000}).then(() => true, () => false);
-  await page.locator("#profView [role=tab][data-v=ziele]").click();
-  ok(await plw, "Auswahl gleitet nicht");
+  await page.locator("#profView .pfo-tb[data-v=ph]").click();
+  ok(await page.waitForFunction(() => !!document.querySelector("#profView .pfo-tb.on[data-v=ph]"), null, {timeout:2000}).then(() => true, () => false), "Symbol-Reiter Fotos reagiert nicht auf Antippen");
   await page.waitForTimeout(600);
   ok(await page.evaluate(() => !document.querySelector(".fx-pill,.fx-seg")), "Gleit-Auswahl bleibt zurück");
 });
@@ -9494,7 +9505,7 @@ await test("Reise-Menü Entwurf B1: Feld + Umschalter Auge/Stift, Planer · Eins
   ok(await visible("#tripMenu .tm-top .tm-fld") && await visible("#tripMenu .tm-top .tm-mode"), "Feld und Umschalter nicht nebeneinander oben");
   ok((await page.locator("#tripMenu .tm-fld").innerText()).includes("Testreise"), "Feld zeigt die gewählte Reise nicht");
   const acts = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-isl [data-act]")].map(b => b.getAttribute("data-act")).join(","));
-  ok(acts==="plopen,plsetopen,brw", "Reihenfolge nicht Planer, Einstellungen, Stöbern: "+acts);
+  ok(acts==="plopen,plsetopen,anopen,brw", "Reihenfolge nicht Planer, Einstellungen, Ankündigen, Stöbern: "+acts);
   ok(await page.locator("#tripMenu [data-act=tripnew]").count()===0 && !(await page.locator("#tripMenu").innerText()).includes("Neue Reise"), "„Neue Reise anlegen“ steht noch im Reise-Menü");
   ok(await page.locator("#tripMenu [data-act=scopepop]").count()===0, "Ziele/Vergangene/Beobachtete stehen noch als eigene Menüpunkte da");
   // Entwurf C1: Bereich von unten in fester Höhe, volle Breite, mit Griff
@@ -9538,11 +9549,79 @@ await test("Reise-Menü Entwurf B1: Feld + Umschalter Auge/Stift, Planer · Eins
   // am Griff nach unten ziehen schließt
   await click("#k2trip"); await page.waitForTimeout(250);
   const gr = await page.locator("#tripMenu .tm-grip").boundingBox();
-  await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up(); await page.waitForTimeout(200);
+  await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up();
+  await page.waitForFunction(() => document.getElementById("tripMenu").hidden, null, {timeout:2000}).catch(() => {});
   ok(await rp(`$("tripMenu").hidden`), "Herunterziehen am Griff schließt nicht");
   // Tastatur: Suchfeld liegt in einem schwebenden Menü (KBFLOAT)
   ok(await rp(`KBFLOAT.indexOf(".tripmenu") > -1`), "Reise-Menü nicht in der Tastaturlogik");
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(200); await shot("reisemenue-b1-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
+});
+
+await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem Finger, Schwelle/Schwung schließt, sonst zurück; Inhalt oben am Anfang)", async () => {
+  await seed();
+  const cdp = await page.context().newCDPSession(page);
+  // Wischen mit Fingerpunkten; dt = Pause je Schritt (langsam = kein Schwung)
+  const swipe = async (x, y0, y1, n, dt) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + (y1 - y0)*i/n}]}); await page.waitForTimeout(dt); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
+  const still = async (sel) => { await page.waitForTimeout(120); await page.waitForFunction(sel => { const e = document.querySelector(sel); if(!e) return false; const r = e.getBoundingClientRect(); return r.height > 40 && Math.abs(r.bottom - innerHeight) < 3 && e.getAnimations().every(a => a.playState!=="running"); }, sel, {timeout:3000}).catch(() => {}); };
+  const top = async (sel) => { const v = await page.evaluate(sel => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top : null; }, sel); ok(v!==null, "fehlt: "+sel); return v; };
+  const gone = (js) => page.waitForFunction(js => window.__rp(js), js, {timeout:2500}).then(() => true).catch(() => false);
+  // Kartensuche: kurzer, langsamer Zug federt zurück; Bereich folgt dabei dem Finger
+  await rp(`openSearch()`); await still("#srchPop .ag-card"); let t0 = await top("#srchPop .ag-card");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + 30}]});
+  for(const d of [12, 30, 50, 60]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + 30 + d}]}); await page.waitForTimeout(60); }
+  const fol = await top("#srchPop .ag-card"); ok(fol - t0 > 30, "Bereich folgt dem Finger nicht: "+(fol - t0));
+  await page.waitForTimeout(150); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450);
+  ok(await rp(`!$("srchPop").hidden`), "Kurzer Zug schließt die Suche");
+  ok(Math.abs(await top("#srchPop .ag-card") - t0) < 2, "Suche federt nicht zurück");
+  // langer Zug schließt; Wegfahren mit 840 px/s
+  await swipe(200, t0 + 30, t0 + 330, 10, 16);
+  const tr = await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card"); return e ? [e.style.transition, e.offsetHeight] : null; });
+  ok(await gone(`$("srchPop").hidden`), "Langer Zug schließt die Suche nicht");
+  if(tr && /transform ([\d.]+)s/.test(tr[0])){ const dur = parseFloat(/transform ([\d.]+)s/.exec(tr[0])[1]), exp = Math.max(.12, (tr[1] + 12 - 300)/840); ok(Math.abs(dur - exp) < .05, "Wegfahren nicht mit 840 px/s: "+dur+" s statt "+exp.toFixed(3)); }
+  // schneller kurzer Wisch (Schwung) schließt die Ortskarte
+  await rp(`select("p1")`); await still("#card"); t0 = await top("#card");
+  const ch = await page.evaluate(() => document.getElementById("card").offsetHeight);
+  // unter der Schwelle (35 % der Höhe), aber schnell: im Seitenkontext mit festem Takt (CDP-Takt schwankt unter Last)
+  await page.waitForFunction(() => { const r = document.getElementById("card").getBoundingClientRect(); return Math.abs(r.bottom - innerHeight) < 3; }, null, {timeout:3000}).catch(() => {});
+  await page.evaluate(async ([y0, d]) => { const c = document.getElementById("card"); y0 = c.getBoundingClientRect().top + 40; const t = document.elementFromPoint(200, y0) || c.querySelector("h3") || c, mk = (y) => new Touch({identifier:7, target:t, clientX:200, clientY:y});
+    const fire = (type, y) => t.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches: type==="touchend" ? [] : [mk(y)], changedTouches:[mk(y)]}));
+    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ await new Promise(r => setTimeout(r, 12)); fire("touchmove", y0 + d*i/4); } fire("touchend", y0 + d); }, [t0 + 40, Math.min(110, Math.round(ch*.3))]);
+  ok(await gone(`$("card").hidden`), "Schneller Wisch schließt die Ortskarte nicht");
+  // Etappen-Menü („Unterwegs“)
+  await rp(`select(null); legsList = true; setSheet("full"); renderSheet();`); await page.waitForTimeout(200);
+  await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await still("#jpMenu.lm-sheet"); t0 = await top("#jpMenu.lm-sheet");
+  await swipe(200, t0 + 20, t0 + 320, 10, 16);
+  ok(await gone(`!document.querySelector("#jpMenu.lm-sheet") && !$("lmScrim")`), "Etappen-Menü schließt nicht");
+  // Reise-Menü und Werkzeuge (nur im Design k2)
+  ok(await rp(`k2()`), "Design k2 nicht aktiv");
+  {
+    await rp(`setSheet("mid"); true`); await page.waitForTimeout(300);
+    await click("#k2trip"); await still("#tripMenu"); t0 = await top("#tripMenu");
+    await swipe(200, t0 + 30, t0 + 330, 10, 16);
+    ok(await gone(`$("tripMenu").hidden`), "Reise-Menü schließt nicht");
+    await rp(`$("tripMenu").style.transform===""`) || ok(false, "Reise-Menü behält Verschiebung");
+    await click("#layersBtn"); await still("#layers"); t0 = await top("#layers");
+    await swipe(200, t0 + 20, t0 + 320, 10, 16);
+    ok(await gone(`$("layers").hidden`), "Werkzeuge schließen nicht");
+  }
+  // Ort-Detail: Inhalt gescrollt → Wischen scrollt nur, schließt nicht; oben am Anfang → schließt
+  await rp(`openJPop("p4", dayOf("p4"))`); await still("#jPop .ag-card");
+  ok(await rp(`!!document.querySelector("#jPop .jp-body")`), "Ort-Detail nicht offen: "+await rp(`[$("jPop").hidden, $("jPop").className, $("layers").hidden, !!jp].join()`));
+  await rp(`(function(){ var b = document.querySelector("#jPop .jp-body"); b.style.paddingBottom = "1200px"; b.scrollTop = 200; return true; })()`);
+  const sc = await rp(`document.querySelector("#jPop .jp-body").scrollTop`);
+  ok(sc > 0, "Ort-Detail lässt sich für den Test nicht scrollen");
+  { const bb = await page.locator("#jPop .jp-body").boundingBox();
+    await swipe(200, bb.y + 60, bb.y + 360, 10, 16); await page.waitForTimeout(600);
+    ok(await rp(`!!jp && !$("jPop").hidden`), "Gescrollter Inhalt: Wischen schließt das Ort-Detail"); }
+  await rp(`document.querySelector("#jPop .jp-body").scrollTop = 0; true`); t0 = await top("#jPop .ag-card");
+  await swipe(200, t0 + 30, t0 + 330, 10, 16);
+  ok(await gone(`!jp && $("jPop").hidden`), "Ort-Detail schließt nicht");
+  // Antippen nach dem Öffnen funktioniert weiterhin (kein verschluckter Klick)
+  await rp(`openSearch()`); await still("#srchPop .ag-card");
+  ok(await rp(`WEG.length >= 8`), "Liste der Bereiche von unten unvollständig");
+  await rp(`closeSearch()`);
 });
 
 await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseite, fremdes Profil, Konto und Unterseite, Planer und Unterseite; Seite darunter steht fest, Abbruch stellt wieder her", async () => {
