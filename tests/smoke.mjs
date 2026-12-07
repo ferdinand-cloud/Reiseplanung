@@ -9396,6 +9396,41 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
   await page.setViewportSize({width:390, height:844});
 });
 
+await test("Ortskarte: mehr als 3 Fotos seitlich in der Zeile wischbar (kein Zähler, 4. Foto schaut an, Sheet/Seite bleiben stehen, spätere Fotos laden beim Wischen, Antippen öffnet Foto)", async () => {
+  // Ferdinand 07.12.: „wenn es mehr Fotos gibt, als da angezeigt sind, seitlich wischen – in der Zeile“
+  await seed();
+  const ids = ["ph_a","ph_b","ph_c","ph_w4","ph_w5","ph_w6","ph_w7","ph_w8"];
+  await rp(`[4,5,6,7,8].forEach(function(i){ PHC["ph_w"+i] = PHC[["ph_a","ph_b","ph_c"][i%3]]; }); T().photos.p4 = ${JSON.stringify(ids)}; sel = null; select("p4"); true`);
+  await page.waitForSelector("#card:not([hidden]) .cphrow.many .cphs img[src]", {timeout:3000}).catch(() => {});
+  await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
+  const r = await page.evaluate(() => { const c = document.querySelector("#card"), s = c.querySelector(".cphrow .cphs"), cs = s && getComputedStyle(s), sr = s.getBoundingClientRect();
+    const ims = [...s.querySelectorAll(".cphi")].map(e => e.getBoundingClientRect()), ad = c.querySelector(".cphrow .cphadd").getBoundingClientRect();
+    return {n:ims.length, rows:new Set(ims.map(i => Math.round(i.top))).size, snap:cs.scrollSnapType, ox:cs.overflowX, sw:s.scrollWidth, cw:s.clientWidth, peek:ims[3].left < sr.right - 4 && ims[3].right > sr.right,
+      cnt:c.querySelectorAll(".cphi b").length, lazy:s.querySelectorAll("img[data-phl]").length, adL:ad.left, sR:sr.right, csw:c.scrollWidth, ccw:c.clientWidth}; });
+  const m = JSON.stringify(r);
+  ok(r.n===8 && r.rows===1, "nicht alle Fotos in einer Zeile "+m);
+  ok(/x/.test(r.snap) && r.ox==="auto" && r.sw > r.cw + 50, "Zeile nicht seitlich wischbar "+m);
+  ok(r.peek, "4. Foto schaut nicht an (Wischen nicht erkennbar) "+m);
+  ok(r.cnt===0, "Zähler-Überzug noch da "+m);
+  ok(r.lazy===4, "Fotos ab dem 5. werden sofort geladen "+m);
+  ok(r.adL >= r.sR, "Kachel „Foto“ nicht rechts neben der Zeile "+m);
+  ok(r.csw <= r.ccw + 1, "Ortskarte seitlich verschiebbar "+m);
+  // wischen: nur die Zeile bewegt sich, Ortskarte bleibt, spätere Fotos laden
+  const before = await page.evaluate(() => document.querySelector("#card").getBoundingClientRect().left);
+  await page.evaluate(() => { const s = document.querySelector("#card .cphs"); s.scrollLeft = s.scrollWidth; });
+  await page.waitForFunction(() => !document.querySelector("#card .cphs img[data-phl]") && document.querySelectorAll("#card .cphs img[src]").length===8, null, {timeout:3000}).catch(() => {});
+  const a = await page.evaluate(() => ({l:document.querySelector("#card").getBoundingClientRect().left, sl:document.querySelector("#card .cphs").scrollLeft, src:document.querySelectorAll("#card .cphs img[src]").length, x:document.scrollingElement.scrollLeft}));
+  ok(a.sl > 0 && a.l===before && a.x===0, "Wischen verschiebt Ortskarte/Seite oder Zeile bewegt sich nicht "+JSON.stringify(a));
+  ok(a.src===8, "spätere Fotos laden beim Wischen nicht "+JSON.stringify(a));
+  await shot("ortskarte-fotos-wischen");
+  // Antippen des letzten Fotos öffnet genau dieses Foto
+  await page.locator("#card .cphs .cphi").last().click(); await page.waitForTimeout(400);
+  ok(await rp(`!!jp && jp.ret==="card"`), "Antippen öffnet das Foto nicht");
+  // bis 3 Fotos: keine Wischzeile
+  await rp(`closeMenus && closeMenus(); T().photos.p4 = ["ph_a","ph_b","ph_c"]; sel = null; select("p4"); true`); await page.waitForTimeout(200);
+  ok(await rp(`!!document.querySelector("#card .cphrow.n3") && !document.querySelector("#card .cphrow.many")`), "3 Fotos werden als Wischzeile gezeigt");
+});
+
 /* ------------------------------------------------------------------ Ergebnis */
 await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges Blau, 7 Pastell-Tage (ab Tag 8 wiederholt), Kategorien grau, Gewähltes in Akzent, nichts über 600", async () => {
   await seed();
