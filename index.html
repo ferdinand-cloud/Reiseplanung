@@ -27044,7 +27044,8 @@ function k2Head(){
   if(!zs && !noTrip()) rr += edPen("k2m k2pen"); // Stift im Ansichtsmodus: Bearbeiten direkt hier starten
   if(d && !all && dayMoreItems(d.key, ord(d.key).filter(function(x){ return !isHStop(x); }).length).length) rr += "<button type=\"button\" class=\"k2m\" data-act=\"daymore\" data-day=\""+d.key+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu diesem Tag\" title=\"Mehr\">"+ic("more")+"</button>";
   if(r2 || rr) h += "<div class=\"k2r2\">"+r2+"<span class=\"k2sp\"></span>"+rr+"</div>";
-  if(el.innerHTML!==h){ el.innerHTML = h; fillPhotos(el); }
+  // Vergleich mit dem zuletzt geschriebenen HTML (nicht innerHTML): das Titelbild bekommt src nachträglich, sonst würde jeder Aufruf neu schreiben und laden
+  if(el._k2h!==h || !el.firstChild){ el._k2h = h; el.innerHTML = h; fillPhotos(el); }
 }
 /* Leiste unten (eingeklappt): Titel Tagebuch, darunter Reise · Tag nur zur Info; die ganze Leiste öffnet den Bereich */
 var K2NOTE = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z\"/><path d=\"M14 3.5V9h5.5M8.5 13h7M8.5 16.5h5\"/></svg>";
