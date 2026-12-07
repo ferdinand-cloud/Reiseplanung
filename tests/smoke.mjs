@@ -7013,6 +7013,65 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   await rp(`hlClose(); PROF.creator = false; closeProfile && closeProfile(); true`);
 });
 
+await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit Ort/Antwort/Herz, erstellen aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {
+  await seed();
+  await rp(`(function(){ window.__sets = []; window.__sent = [];
+    var PX = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+    var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
+    var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(/img\\/0$/.test(p) ? {d:PX} : null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
+      orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); if(d && d.from && d.at) __sent.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
+    FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; PROF = {name:"tester"};
+    var now = Date.now();
+    ST.by = {u1:[{id:"s1", by:"u1", lv:"f", to:[], at:now-3600000, exp:now+3600000*40, th:PX, pl:{n:"Joe's Pizza", c:"essen", la:40.7305, lo:-74.0021}, tr:"New York", name:"Anna"}],
+      u2:[{id:"s2", by:"u2", lv:"f", to:[], at:now-7200000, exp:now+3600000*20, th:PX, pl:null, tr:"", name:"Bert"}, {id:"s3", by:"u2", lv:"f", to:[], at:now-9000000, exp:now-1000, th:PX, pl:null, tr:"", name:"Bert"}]};
+    ST.at = now; ST.own = []; STSEEN = {s2:now}; openDcPage(); })(); true`);
+  await page.waitForTimeout(250);
+  ok(await rp(`var c = document.querySelectorAll("#dcView #stRowBox .st-c"); c.length===3 && c[0].classList.contains("st-me") && c[1].querySelector("[data-u=u1]") && !c[1].classList.contains("seen") && c[2].classList.contains("seen")`),
+    "Leiste falsch: "+await rp(`$("stRowBox").innerHTML.slice(0, 400)`));
+  ok(await rp(`$("stRowBox").textContent.indexOf("Deine Story") > -1 && !!document.querySelector("#stRowBox [data-act=stnew]")`), "„Deine Story“ mit Plus fehlt");
+  ok(await rp(`var b = $("stRowBox").getBoundingClientRect(), f = $("dcFeed").getBoundingClientRect(), h = document.querySelector("#dcView .dc-bar").getBoundingClientRect(); b.top >= h.bottom - 1 && f.top >= b.bottom - 1`), "Leiste nicht zwischen Kopfzeile und Feed");
+  await shot("stories-leiste");
+  // Ansehen: Antippen öffnet Vollbild mit Balken, Ort, Antwortfeld (Freund)
+  await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
+  ok(await rp(`!$("stV").hidden && $("stV").querySelectorAll(".stv-bars i").length===1 && $("stV").querySelector(".stv-pl").textContent.indexOf("Joe's Pizza")===0 && !!$("stRe")`), "Story-Ansicht falsch");
+  ok(await rp(`!!STSEEN.s1 && __sets.some(function(x){ return /s1\\/v$/.test(x[0]) === false && x[1] && x[1].name==="tester"; })`), "Gesehen nicht vermerkt");
+  await shot("stories-ansehen");
+  await page.tap("#stV [data-sv=like]"); await page.waitForTimeout(80);
+  ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on") && __sets.some(function(x){ return x[1] && x[1].lk===true; })`), "Herz nicht gesetzt");
+  await page.fill("#stRe", "Sieht super aus!"); await page.tap("#stV [data-sv=send]"); await page.waitForTimeout(150);
+  ok(await rp(`var m = __sent[0]; !!m && m.t==="Sieht super aus!" && m.sr && m.sr.o==="u1" && m.sr.s==="s1"`), "Antwort nicht als Chat-Nachricht mit Story gesendet: "+JSON.stringify(await rp(`__sent`)));
+  ok(await rp(`chStoryRef({from:"u1", sr:{o:"u_me", th:"x"}}).indexOf("Antwort auf deine Story") > -1`), "Chat zeigt Story-Antwort nicht");
+  await rp(`stClose(true); true`);
+  ok(await rp(`$("stV").hidden && document.querySelector("#stRowBox [data-u=u1]").closest(".st-c").classList.contains("seen")`), "Nach Ansehen nicht als gesehen markiert");
+  // Erstellen: Bereich von unten, Reiter, Foto aus der Mediathek, Teilen
+  await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(250);
+  ok(await rp(`!$("stPop").hidden && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: Bereich falsch");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAYAAAC56t6BAAAAEklEQVR42mP8z8DwnwEJMBJlAAAhOgP9Rfd6WQAAAABJRU5ErkJggg==", "base64");
+  await page.setInputFiles("#stFile", {name:"a.png", mimeType:"image/png", buffer:png});
+  await page.waitForFunction(() => window.__rp(`!!(STED && STED.img && !STED.busy)`), null, {timeout:4000});
+  ok(await rp(`!$("stPop").querySelector("[data-act=stpost]").disabled && STED.lv==="f" && $("stPop").textContent.indexOf("48 h") > -1`), "Vorschau/Standard Freunde/48 h fehlt");
+  await rp(`STED.pl = {n:"Brooklyn Bridge", c:"sight", la:40.7061, lo:-73.9969, tr:"Testreise"}; stRender(); true`);
+  await shot("stories-erstellen");
+  await page.tap("#stPop [data-act=stpost]"); await page.waitForTimeout(250);
+  ok(await rp(`$("stPop").hidden && ST.own.length===1 && ST.own[0].lv==="f" && ST.own[0].pl.n==="Brooklyn Bridge" && Math.abs(ST.own[0].exp - ST.own[0].at - 48*3600000) < 1000`), "Story nicht gespeichert");
+  ok(await rp(`__sets.some(function(x){ return x[1] && Array.isArray(x[1].l) && x[1].l.length===1; }) && __sets.some(function(x){ return x[1] && typeof x[1].d==="string"; })`), "Verzeichnis/Bild nicht geschrieben");
+  ok(await rp(`document.querySelector("#stRowBox .st-me").classList.contains("has")`), "Eigener Kreis ohne Ring");
+  // Eigene Story: Gesehen, Zu Highlight, Löschen
+  await page.tap("#stRowBox .st-me .st-ring"); await page.waitForTimeout(300);
+  ok(await rp(`!$("stV").hidden && $("stV").querySelectorAll(".stv-own button").length===3 && !$("stRe")`), "Eigene Story: Knöpfe falsch");
+  await page.tap("#stV [data-sv=views]"); await page.waitForTimeout(200);
+  ok(await rp(`!!$("stV").querySelector(".stv-vw") && $("stV").querySelector(".stv-vw").textContent.indexOf("0 gesehen") > -1`), "Gesehen-Liste fehlt");
+  await shot("stories-gesehen");
+  await rp(`stViewsClose(); HL = [{id:"h1", n:"Food", it:[], cov:"", vis:"fr", at:1, upd:1}]; stHlAdd(ST.own[0].id, "h1"); true`);
+  ok(await rp(`HL[0].it.length===1 && HL[0].it[0].t==="st" && hlOk(HL[0].it[0]) && hlLv("st", ST.own[0].id)===1`), "Zu Highlight hinzufügen geht nicht");
+  await rp(`stClose(true); true`);
+  // Dauer in den Kontoeinstellungen
+  await rp(`stDurSet(24); true`);
+  ok(await rp(`stDur()===24`), "Dauer 24 h nicht gespeichert");
+  await rp(`stDurSet(48); HL = []; closeDcPage(); true`);
+});
+
 await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, Kopf mit Zahlen, Reise-Kreise, Symbol-Reiter, nur Veröffentlichtes, Nicht-Freund nur öffentlich", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
@@ -7812,6 +7871,35 @@ await test("Einstellungen › Privatsphäre: Standort teilen an/aus; Hilfe und I
   await click('#acctPop [data-act=accview][data-v="s-daten"]'); await page.waitForTimeout(900);
   ok(await rp(`accView==="s-daten" && !!document.querySelector('#acctPop [data-act=dlall]')`), "Link zu Daten führt nicht hin");
   await rp(`closeSettings(); true`);
+});
+
+await test("Hilfe und Feedback: alle schicken Feedback, nur Ferdinand sieht „Eingegangenes Feedback“ (Erledigt, Löschen)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"anna", nameLower:"anna"}; FB = {kind:"frage", txt:"", busy:false, msg:"", ok:false}; window.__fb = [];
+    window.__fbDb = {collection:function(){ return {add:function(d){ window.__fb.push(d); return Promise.resolve({id:"f1"}); },
+      orderBy:function(){ return {limit:function(){ return {get:function(){ return Promise.resolve({docs:[{id:"x1", data:function(){ return {by:"u_a", name:"anna", kind:"fehler", text:"Karte hängt", at:Date.now(), st:"neu"}; }}, {id:"x2", data:function(){ return {by:"u_b", name:"ben", kind:"idee", text:"Dunkler Modus", at:Date.now()-1000, st:"ok"}; }}]}); }}; }}; },
+      doc:function(id){ return {update:function(o){ window.__fb.push(["upd", id, o]); return Promise.resolve(); }, delete:function(){ window.__fb.push(["del", id]); return Promise.resolve(); }}; }}; }};
+    closeMenus(); accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Feedback/.test(e.textContent); })`)), "Feedback noch grau");
+  ok(!(await rp(`!!document.querySelector('#acctPop [data-v="s-fbin"]')`)), "Andere sehen den Eingang");
+  await click('#acctPop [data-act=accview][data-v="s-fb"]'); await page.waitForTimeout(900);
+  await click('#acctPop [data-act=fbkind][data-v="fehler"]'); await page.waitForTimeout(200);
+  await page.fill("#fbTxt", "Die Karte hängt beim Zoomen");
+  await rp(`var d0 = fbDb; fbDb = window.__fbDb; fbSend(); fbDb = d0; true`); await page.waitForTimeout(400);
+  ok(await rp(`window.__fb.length===1 && window.__fb[0].kind==="fehler" && window.__fb[0].text==="Die Karte hängt beim Zoomen" && window.__fb[0].by==="u_me" && window.__fb[0].st==="neu"`), "Nicht gesendet: "+await rp(`JSON.stringify(window.__fb)`));
+  ok(/Danke/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)) && await rp(`$("fbTxt").value===""`), "Kein Dank oder Feld nicht leer");
+  await rp(`closeSettings(); PROF = {name:"ferdinand", nameLower:"ferdinand"}; accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`!!document.querySelector('#acctPop [data-v="s-fbin"]')`), "Ferdinand sieht den Eingang nicht");
+  await rp(`fbDb = window.__fbDb; true`);
+  await click('#acctPop [data-act=accview][data-v="s-fbin"]'); await page.waitForTimeout(900);
+  const tx = await rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  ok(/Offen \(1\)/.test(tx) && /Karte hängt/.test(tx) && /Erledigt \(1\)/.test(tx) && /Dunkler Modus/.test(tx), "Eingang falsch: "+tx.slice(0, 300));
+  await shot("feedback-eingang");
+  await click('#fbOpen [data-act=fbst][data-id="x1"]'); await page.waitForTimeout(300);
+  ok(/Offen \(0\)/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)) && await rp(`window.__fb.some(function(x){ return x[0]==="upd" && x[1]==="x1" && x[2].st==="ok"; })`), "Erledigt klappt nicht");
+  await click('#acctPop [data-act=fbdel][data-id="x2"]'); await click("#cfPop .cf-ok.del"); await page.waitForTimeout(300);
+  ok(await rp(`window.__fb.some(function(x){ return x[0]==="del" && x[1]==="x2"; }) && !/Dunkler Modus/.test(document.querySelector("#acctPop > .ag-pg").textContent)`), "Löschen klappt nicht");
+  await rp(`fbDb = null; PROF = null; closeSettings(); true`);
 });
 
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {

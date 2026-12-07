@@ -50,6 +50,8 @@ var IC = {
   trip:"<rect x=\"3\" y=\"6.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M7.5 6.5V5A1.5 1.5 0 0 1 9 3.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 11h14\"/>", // Reise (Sichtbarkeit)
   globe:"<circle cx=\"10\" cy=\"10\" r=\"7.2\"/><path d=\"M2.8 10h14.4M10 2.8c2 2.1 2.9 4.5 2.9 7.2s-.9 5.1-2.9 7.2c-2-2.1-2.9-4.5-2.9-7.2s.9-5.1 2.9-7.2z\"/>", // Alle, öffentlich
   lock:"<rect x=\"4.5\" y=\"9\" width=\"11\" height=\"8\" rx=\"2\"/><path d=\"M7 9V6.5a3 3 0 0 1 6 0V9\"/>", // Privat
+  clock:"<circle cx=\"10\" cy=\"10\" r=\"7.2\"/><path d=\"M10 6v4.3l2.8 1.7\"/>", // Dauer, Uhrzeit
+  chev:"<path d=\"M8 5l5 5-5 5\"/>", // Weiter (Pfeil rechts)
   eye:"<path d=\"M1.5 10s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z\"/><circle cx=\"10\" cy=\"10\" r=\"2.5\"/>", // Beobachten, Anzeigen
   cal:"<rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3\"/>", // Einplanen, Tag
   add:"<path d=\"M10 4.5v11M4.5 10h11\"/>", // Hinzufügen, zur Planung

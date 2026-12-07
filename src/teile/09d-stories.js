@@ -1,0 +1,269 @@
+/* ---------- Stories (Ferdinand 07.12.2026): Kreis-Leiste im Entdecken unter der Kopfzeile, wie Instagram.
+   Entscheidungen: Erstellen aus Kamera/Mediathek (Ort optional) ODER aus eigenen Reise-Fotos (Ort kommt mit); Sichtbarkeit wie Highlights
+   (normal Freunde, Creator Freunde + Abonnenten), je Story änderbar, auch auf eine Freundesgruppe; Ansehen mit Antwort (→ Chat), Herz, Ort;
+   der Besitzer sieht, wer sie gesehen hat; Dauer 24 h oder 48 h (Standard 48 h, Kontoeinstellungen); danach privates Archiv,
+   „Zu Highlight hinzufügen“ in der eigenen Story und im Archiv. Nur Fotos (Videos erst mit Foto-Speicher).
+   Speicher (Firestore, kostenlos):
+   - stories/{uid}/items/{sid} = {by, lv "f"|"a"|"g", to:[uids] (nur bei "g"), at, exp (Zeitstempel), th (kleines Bild), pl {n,c,la,lo}|null, tr, name}
+   - stories/{uid}/items/{sid}/img/0 = {d} (großes Bild, erst beim Ansehen geladen)
+   - stories/{uid}/items/{sid}/v/{viewer} = {at, name, lk} (Gesehen + Herz; liest nur der Besitzer)
+   - stidx/{uid} = {l:[{s, exp, lv}]} Verzeichnis der laufenden Stories (lesen Freunde + Abonnenten); die Stories selbst gibt der Server
+     nur bis Ablauf und nur an die gewählte Stufe heraus (Regel), danach nur dem Besitzer (Archiv).
+   - users/{uid}/cfg/story = {dur: 24|48} ---------- */
+var ST = {own:[], by:{}, at:0, busy:false}, stUnsub = null, STED = null, STV = null, STIMG = {}, STVW = null, STAR = false;
+var STSEEN = (function(){ try { return JSON.parse(lsGet("rp-stseen")||"{}") || {}; } catch(e){ return {}; } })();
+function stCol(u){ return fbDb.collection("stories").doc(u).collection("items"); }
+function stDur(){ var v = acct.user ? +lsGet("rp-stdur-"+acct.user.uid) : 0; return v===24 ? 24 : 48; }
+function stDurSet(h){ if(!acct.user) return; h = +h===24 ? 24 : 48; lsSet("rp-stdur-"+acct.user.uid, String(h));
+  if(fbDb) fbDb.collection("users").doc(acct.user.uid).collection("cfg").doc("story").set({dur:h}, {merge:true}).catch(function(){}); }
+function stTs(ms){ var T = window.firebase && window.firebase.firestore && window.firebase.firestore.Timestamp; return T ? T.fromMillis(ms) : new Date(ms); }
+function stMs(v){ return v && typeof v.toMillis==="function" ? v.toMillis() : v instanceof Date ? v.getTime() : +v || 0; }
+function stRow1(d){ var v = d.data()||{}; return {id:d.id, by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||""}; }
+function stLive(x){ return x.exp > Date.now(); }
+function stOwnLive(){ return ST.own.filter(stLive).sort(function(a, b){ return a.at - b.at; }); }
+function stOwnGet(id){ return ST.own.filter(function(x){ return x.id===id; })[0]; }
+function stWatch(){
+  if(stUnsub || !fbDb || !acct.user) return; var me = acct.user.uid;
+  fbDb.collection("users").doc(me).collection("cfg").doc("story").get().then(function(d){ var v = d.exists && (d.data()||{}).dur; if(v===24 || v===48) lsSet("rp-stdur-"+me, String(v)); }, function(){});
+  stUnsub = stCol(me).orderBy("at", "desc").limit(120).onSnapshot(function(qs){
+    ST.own = qs.docs.map(stRow1); ST.own.forEach(function(x){ if(x.th) CVTH[x.id] = x.th; }); stRowRender(); if(STAR) stArRender(); }, function(){});
+}
+function stStop(){ if(stUnsub) stUnsub(); stUnsub = null; ST = {own:[], by:{}, at:0, busy:false}; STED = null; STIMG = {}; stClose(true); }
+// Personen der Leiste: abonnierte Freunde + abonnierte Creator (Ferdinand: „abonniert oder befreundet“; still entabonnierte Freunde nicht)
+function stPeople(){ var o = {}, L = []; aboFriends().forEach(function(f){ if(f.uid && !o[f.uid]){ o[f.uid] = 1; L.push(f.uid); } }); aboCreators().forEach(function(u){ if(u && !o[u]){ o[u] = 1; L.push(u); } }); return L; }
+function stLoad(force){
+  if(!fbDb || !acct.user || ST.busy || (!force && Date.now() - ST.at < 120000)) return;
+  var P = stPeople(); ST.busy = true;
+  Promise.all(P.map(function(u){
+    return fbDb.collection("stidx").doc(u).get().then(function(d){ var l = (d.exists && Array.isArray((d.data()||{}).l)) ? d.data().l : [], now = Date.now();
+      l = l.filter(function(e){ return e && e.s && stMs(e.exp) > now; });
+      return Promise.all(l.map(function(e){ return stCol(u).doc(e.s).get().then(function(x){ return x.exists ? stRow1(x) : null; }, function(){ return null; }); }));
+    }, function(){ return []; }).then(function(L){ ST.by[u] = (L||[]).filter(function(x){ return x && stLive(x); }).sort(function(a, b){ return a.at - b.at; }); });
+  })).then(function(){ ST.busy = false; ST.at = Date.now(); Object.keys(ST.by).forEach(function(u){ if(P.indexOf(u) < 0) delete ST.by[u]; }); stRowRender(); }, function(){ ST.busy = false; });
+}
+function stSeenAll(L){ return L.every(function(x){ return STSEEN[x.id]; }); }
+function stRowList(){ var P = stPeople().filter(function(u){ return (ST.by[u]||[]).filter(stLive).length; });
+  return P.map(function(u){ var L = ST.by[u].filter(stLive); return {u:u, L:L, seen:stSeenAll(L), cf:L.some(function(x){ return x.lv==="g" && !STSEEN[x.id]; }), at:L[L.length-1].at}; })
+    .sort(function(a, b){ return (a.seen - b.seen) || (b.at - a.at); }); }
+function stRowHTML(){
+  if(!acct.user) return ""; var own = stOwnLive(), ownSeen = stSeenAll(own);
+  var h = "<div class=\"st-row\" role=\"list\" aria-label=\"Stories\"><div class=\"st-c st-me"+(own.length ? (ownSeen ? " has seen" : " has") : "")+"\" role=\"listitem\"><button type=\"button\" class=\"st-ring\" data-act=\""+(own.length ? "stopen" : "stnew")+"\" data-u=\""+esc(acct.user.uid)+"\" aria-label=\""+(own.length ? "Deine Story ansehen" : "Story erstellen")+"\"><em>"+avHTML("st-av")+"</em></button>"+
+    "<button type=\"button\" class=\"st-plus\" data-act=\"stnew\" aria-label=\"Neue Story\">"+ic("plus")+"</button><i>Deine Story</i></div>";
+  stRowList().forEach(function(x){ h += "<div class=\"st-c"+(x.seen ? " seen" : x.cf ? " cf" : "")+"\" role=\"listitem\"><button type=\"button\" class=\"st-ring\" data-act=\"stopen\" data-u=\""+esc(x.u)+"\" aria-label=\"Story von "+esc(chName(x.u))+(x.seen ? "" : ", neu")+"\"><em>"+chAv(x.u, "st-av")+"</em></button><i>"+esc(chName(x.u))+"</i></div>"; });
+  return h+"</div>"; }
+function stRowRender(){ var el = $("stRowBox"); if(el) el.innerHTML = stRowHTML(); }
+function stAgo(at){ var m = Math.max(1, Math.round((Date.now() - at)/60000)); return m < 60 ? "vor "+m+" Min." : "vor "+Math.round(m/60)+" Std."; }
+function stLeft(exp){ var m = Math.round((exp - Date.now())/60000); if(m <= 0) return "abgelaufen"; return m < 60 ? "noch "+m+" Min." : "noch "+Math.round(m/60)+" Std."; }
+function stImg(owner, sid){ if(STIMG[sid]) return Promise.resolve(STIMG[sid]);
+  return stCol(owner).doc(sid).collection("img").doc("0").get().then(function(d){ var v = d.exists && (d.data()||{}).d; if(v) STIMG[sid] = v; return v || null; }, function(){ return null; }); }
+// Vorschaubild 560 px für veröffentlichte Highlights
+function stThumb(sid){ return stImg(acct.user.uid, sid).then(function(d){ if(!d) return null; return new Promise(function(res){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 560/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", .72)); }; im.onerror = function(){ res(null); }; im.src = d; }); }); }
+/* ---------- Ansehen: Vollbild, 5 s je Foto; Tipp links/rechts, Halten = Pause, nach unten wischen = schließen; danach die nächste Person ---------- */
+var STDUR = 5000;
+function stOpen(u, only){ // only = eine bestimmte Story (Archiv)
+  if(!acct.user) return; var me = acct.user.uid, Q;
+  if(only){ var o = stOwnGet(only); if(!o) return; Q = [{u:me, L:[o]}]; }
+  else if(u===me){ Q = [{u:me, L:stOwnLive()}]; }
+  else { var R = stRowList(), i = R.map(function(x){ return x.u; }).indexOf(u); if(i < 0) return; Q = R.slice(i).filter(function(x, k){ return k===0 || !x.seen; }).map(function(x){ return {u:x.u, L:x.L}; }); }
+  if(!Q.length || !Q[0].L.length) return;
+  var el = $("stV"); if(!el){ el = document.createElement("div"); el.id = "stV"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.hidden = true; document.body.appendChild(el); stBind(el); }
+  STV = {Q:Q, q:0, i:0, el:0, t0:0, pause:false, raf:0, seq:0, arch:!!only};
+  var L0 = Q[0].L, f = 0; if(Q[0].u!==me && !only){ for(var k = 0; k < L0.length; k++){ if(!STSEEN[L0[k].id]){ f = k; break; } } } STV.i = f;
+  el.hidden = false; void el.offsetWidth; el.classList.add("on"); document.body.classList.add("st-open"); stShow(); }
+function stCur(){ return STV && STV.Q[STV.q] && STV.Q[STV.q].L[STV.i]; }
+function stMine(){ return !!(STV && acct.user && STV.Q[STV.q].u===acct.user.uid); }
+function stShow(){
+  var el = $("stV"), x = stCur(); if(!el || !x) return; var P = STV.Q[STV.q], mine = stMine(), seq = (STV.seq += 1), fr = !mine && isFriendU(P.u);
+  STV.el = 0; STV.t0 = performance.now(); STV.pause = false; STVW = null;
+  el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
+  el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
+    "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
+    (mine ? "<button type=\"button\" class=\"stv-b\" data-sv=\"more\" aria-label=\"Mehr\">"+ic("more")+"</button>" : "")+"<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
+    (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
+    (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
+      : "<div class=\"stv-rp\">"+(fr ? "<input id=\"stRe\" type=\"text\" maxlength=\"500\" autocomplete=\"off\" enterkeyhint=\"send\" placeholder=\"Antworten …\" aria-label=\"Auf die Story antworten\">" : "<span class=\"stv-sp\"></span>")+
+        "<button type=\"button\" class=\"stv-b stv-lk"+(STV.lk && STV.lk[x.id] ? " on" : "")+"\" data-sv=\"like\" aria-pressed=\""+!!(STV.lk && STV.lk[x.id])+"\" aria-label=\"Gefällt mir\">"+(STV.lk && STV.lk[x.id] ? icf("like") : ic("like"))+"</button>"+(fr ? "<button type=\"button\" class=\"stv-b\" data-sv=\"send\" aria-label=\"Antwort senden\">"+ic("send")+"</button>" : "")+"</div>");
+  el.querySelectorAll(".stv-bars b").forEach(function(b, k){ b.style.width = k < STV.i ? "100%" : "0%"; });
+  var box = el.querySelector(".stv-img");
+  stImg(P.u, x.id).then(function(u){ if(!STV || STV.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc((x.pl && x.pl.n) || "Story")+"\">"; });
+  var nx = P.L[STV.i+1]; if(nx) stImg(P.u, nx.id);
+  var inp = $("stRe"); if(inp){ inp.addEventListener("focus", function(){ if(STV) STV.pause = true; }); inp.addEventListener("blur", function(){ if(STV && !STVW) STV.pause = false; });
+    inp.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); stReply(); } }); }
+  if(!mine) stMarkSeen(P.u, x);
+  cancelAnimationFrame(STV.raf);
+  var tick = function(now){ if(!STV || STV.seq!==seq) return; if(!STV.pause) STV.el += now - STV.t0; STV.t0 = now;
+    var b = el.querySelectorAll(".stv-bars b")[STV.i]; if(b) b.style.width = Math.min(100, STV.el/STDUR*100)+"%";
+    if(STV.el >= STDUR){ stStep(1); return; } STV.raf = requestAnimationFrame(tick); };
+  STV.raf = requestAnimationFrame(tick); }
+function stStep(d){ if(!STV) return; var P = STV.Q[STV.q], i = STV.i + d;
+  if(i < 0){ if(STV.q > 0){ STV.q--; STV.i = STV.Q[STV.q].L.length - 1; } else STV.i = 0; stShow(); return; }
+  if(i >= P.L.length){ if(STV.q < STV.Q.length - 1){ STV.q++; STV.i = 0; stShow(); } else stClose(); return; }
+  STV.i = i; stShow(); }
+function stClose(now){ var el = $("stV"); if(STV) cancelAnimationFrame(STV.raf); STV = null; STVW = null; document.body.classList.remove("st-open"); stRowRender();
+  if(!el || el.hidden) return; el.classList.remove("on"); el.style.transform = "";
+  if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!STV){ el.hidden = true; el.innerHTML = ""; } }, 280); }
+function stBind(el){
+  var y0 = null, x0 = 0, dy = 0;
+  el.addEventListener("pointerdown", function(e){ if(e.target.closest("input,button,.stv-vw")) return; y0 = e.clientY; x0 = e.clientX; dy = 0; if(STV) STV.pause = true; });
+  el.addEventListener("pointermove", function(e){ if(y0==null) return; dy = Math.max(0, e.clientY - y0); if(dy > 6) el.style.transform = "translateY("+dy+"px)"; });
+  var up = function(e){ if(y0==null) return; var moved = dy; y0 = null; el.style.transform = ""; if(STV && !STVW) STV.pause = false;
+    if(moved > 90){ stClose(); return; } if(moved > 8 || !STV || e.type==="pointercancel") return;
+    var a = document.activeElement; if(a && a.id==="stRe"){ a.blur(); return; }
+    var r = el.getBoundingClientRect(); stStep(e.clientX - r.left < r.width/3 ? -1 : 1); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("click", function(e){ var b = e.target.closest("[data-sv]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-sv"), x = stCur();
+    if(a==="close") stClose(); else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
+    else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlMenu(b); else if(a==="more") stHlMenu(b, true);
+    else if(a==="del") stDel(x && x.id); });
+}
+function stMarkSeen(u, x){ if(STSEEN[x.id]) return; STSEEN[x.id] = Date.now();
+  var now = Date.now(); Object.keys(STSEEN).forEach(function(k){ if(now - STSEEN[k] > 3*86400000) delete STSEEN[k]; }); lsSet("rp-stseen", JSON.stringify(STSEEN));
+  if(fbDb && acct.user) stCol(u).doc(x.id).collection("v").doc(acct.user.uid).set({at:now, name:(PROF && PROF.name)||""}, {merge:true}).catch(function(){}); }
+function stLike(){ var x = stCur(); if(!x || stMine() || !acct.user) return; STV.lk = STV.lk || {}; var on = !STV.lk[x.id]; STV.lk[x.id] = on;
+  var b = document.querySelector("#stV .stv-lk"); if(b){ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = on ? icf("like") : ic("like"); }
+  stCol(STV.Q[STV.q].u).doc(x.id).collection("v").doc(acct.user.uid).set({at:Date.now(), name:(PROF && PROF.name)||"", lk:on}, {merge:true}).catch(function(){}); }
+// Antwort landet im Chat mit Vorschaubild der Story (nur Freunde – Chats gibt es nur unter Freunden)
+function stReply(){ var inp = $("stRe"), x = stCur(); if(!inp || !x || !acct.user || !fbDb) return; var t = inp.value.trim().slice(0, 500); if(!t) return;
+  var me = acct.user.uid, u = STV.Q[STV.q].u, cid = chId(me, u), now = Date.now(), msg = {from:me, t:t, at:now, sr:{o:u, s:x.id, th:x.th||"", n:(x.pl && x.pl.n)||""}};
+  var read = {}; read[me] = now; var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
+  b.set(cref, chDocSet(cid, {at:now, last:{t:t.slice(0, 140), from:me, at:now, place:"", ph:false}, read:read}), {merge:true});
+  b.set(cref.collection("msgs").doc(), msg);
+  inp.value = ""; inp.blur(); if(STV) STV.pause = false;
+  b.commit().then(function(){ toast("Antwort gesendet", false); }, function(e){ toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || "Fehler"), false); }); }
+function stPlace(x){ var p = x && x.pl; if(!p || !isFinite(p.la) || !isFinite(p.lo)) return; stClose(true); if(typeof closeDcPage==="function") closeDcPage();
+  poiSel = {n:p.n, cls:"", sub:x.tr || "", c:p.c || "sight", la:p.la, lo:p.lo, addr:p.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:p.la, lo:p.lo}, 16, true); }
+// Wer hat gesehen (nur Besitzer): Bereich von unten in der Story
+function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) return; STV.pause = true; STVW = {id:x.id, L:null};
+  var box = document.createElement("div"); box.className = "stv-vw"; el.appendChild(box); stViewsRender();
+  stCol(acct.user.uid).doc(x.id).collection("v").get().then(function(qs){ if(!STVW || STVW.id!==x.id) return;
+    STVW.L = qs.docs.map(function(d){ var v = d.data()||{}; return {u:d.id, at:+v.at||0, n:v.name||"", lk:!!v.lk}; }).sort(function(a, b){ return b.at - a.at; }); stViewsRender(); }, function(){ if(STVW){ STVW.L = []; stViewsRender(); } }); }
+function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; var L = STVW.L;
+  box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>"+ic("eye")+(L ? L.length+" gesehen" : "Gesehen")+"</b><button type=\"button\" class=\"stv-x ac\" data-sv=\"hl\" aria-label=\"Zu Highlight hinzufügen\">"+ic("plus")+"</button></div>"+
+    (!L ? "<p class=\"note\">Lädt …</p>" : !L.length ? "<p class=\"note\">Noch hat niemand deine Story gesehen.</p>" :
+      "<div class=\"ag-grp hl-isl st-vl\">"+L.map(function(v){ return "<div class=\"hl-row1\"><span class=\"hl-ri\">"+chAv(v.u, "st-av")+"</span><span class=\"hl-rt\">"+esc(v.n || chName(v.u))+"<small>"+esc(stAgo(v.at))+"</small></span>"+(v.lk ? "<em class=\"st-lk\">"+icf("like")+"</em>" : "")+"</div>"; }).join("")+"</div>"); }
+function stViewsClose(){ var b = document.querySelector("#stV .stv-vw"); if(b) b.remove(); STVW = null; if(STV) STV.pause = false; }
+// Zu Highlight hinzufügen: vorhandenes Highlight wählen oder neues anlegen (Story-Einträge im Highlight: {t:"st", p:sid, ph:sid})
+function stHlMenu(btn, more){ var x = stCur(); if(!x) return; STV.pause = true;
+  var it = function(act, icn, n, v, cls){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-v=\""+esc(v||"")+"\" data-s=\""+esc(x.id)+"\""+(cls ? " class=\""+cls+"\"" : "")+"><span class=\"ai\">"+icn+"</span><span>"+esc(n)+"</span></button>"; };
+  var h = "<div class=\"vp-h\">Zu Highlight hinzufügen</div>"+it("sthlnew", ic("plus"), "Neues Highlight")+HL.map(function(h){ var has = h.it.some(function(y){ return y.t==="st" && y.p===x.id; }); return it("sthladd", has ? "✓" : ic("star"), h.n, h.id); }).join("");
+  if(more) h += it("stdel", ic("del"), "Story löschen", "", "del");
+  jpPopover("sthl", btn, h, "sthl"); }
+function stHlAdd(sid, hid){ closeJpMore(); var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x){ if(STV) STV.pause = false; return; }
+  if(!h.it.some(function(y){ return y.t==="st" && y.p===sid; })){ h.it.push({t:"st", p:sid, ph:sid}); h.upd = Date.now();
+    lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL)); hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(){}); hlPub(h); }
+  toast("Zu „"+h.n+"“ hinzugefügt", false); if(STV) STV.pause = false; }
+function stHlNew(sid){ closeJpMore(); if(!stOwnGet(sid)) return; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+function stDel(sid){ closeJpMore(); var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
+  askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
+    var me = acct.user.uid, c = stCol(me).doc(sid);
+    c.collection("img").doc("0").delete().catch(function(){}); c.delete().catch(function(){});
+    ST.own = ST.own.filter(function(y){ return y.id!==sid; }); stIdxWrite(); HL.forEach(function(h){ var n = h.it.length; h.it = h.it.filter(function(y){ return !(y.t==="st" && y.p===sid); });
+      if(h.it.length!==n){ hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:Date.now()}).catch(function(){}); hlPub(h); } });
+    stClose(); stRowRender(); if(STAR) stArRender(); toast("Story gelöscht", false); }, null); }
+// Verzeichnis der laufenden eigenen Stories neu schreiben (abgelaufene fallen heraus)
+function stIdxWrite(extra){ if(!fbDb || !acct.user) return Promise.resolve(); var L = stOwnLive().concat(extra || []).map(function(x){ return {s:x.id, exp:stTs(x.exp), lv:x.lv}; });
+  return fbDb.collection("stidx").doc(acct.user.uid).set({l:L}).catch(function(){}); }
+/* ---------- Erstellen: Bereich von unten, Reiter Kamera/Mediathek · Aus meinen Reisen ---------- */
+function stEl(){ var el = $("stPop"); if(!el){ el = document.createElement("div"); el.id = "stPop"; el.className = "acctpop trippop hlpop stpop"; el.hidden = true; document.body.appendChild(el); } return el; }
+function stCreator(){ return !!(PROF && PROF.creator===true); }
+function stNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); closeJpMore();
+  STED = {tab:"cam", img:"", file:null, ph:null, pl:null, tr:"", lv:stCreator() ? "a" : "f", g:"", plq:"", plOpen:false, busy:false}; stRender(); }
+function stEdClose(){ var el = $("stPop"); STED = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden && !STAR) document.body.classList.remove("glass"); }
+function stPlaces(q){ var out = [], seen = {}; q = norm(q||"");
+  hlMine().forEach(function(tid){ var t = S.trips[tid]; Object.keys(t.places||{}).forEach(function(pid){ var p = t.places[pid]; if(!p || p.of || !p.n || !isFinite(p.la) || p.k==="hotel") return;
+    var k = p.n+"|"+Math.round(p.la*1e3); if(seen[k] || (q && norm(p.n).indexOf(q) < 0)) return; seen[k] = 1; out.push({n:p.n, c:p.c||"sight", la:p.la, lo:p.lo, addr:p.addr||"", tr:t.name||""}); }); });
+  return out.slice(0, 40); }
+function stRender(){
+  var U = STED, el = stEl(); if(!U){ stEdClose(); return; }
+  var card = el.querySelector(".ag-card"), st0 = card ? card.scrollTop : 0, h = "", has = !!U.img;
+  h += shHead(shBtn("stclose"), "Neue Story", "", "<button type=\"button\" class=\"sh-go\" data-act=\"stpost\""+(has && !U.busy ? "" : " disabled")+">"+(U.busy ? "Teilt …" : "Teilen")+"</button>");
+  h += "<div class=\"hl-seg st-tabs\" role=\"tablist\" aria-label=\"Quelle\">"+[["cam", "camera", "Kamera · Mediathek"], ["trip", "trip", "Aus meinen Reisen"]].map(function(v){ var on = U.tab===v[0];
+    return "<button type=\"button\" role=\"tab\" aria-selected=\""+on+"\" class=\""+(on ? "on" : "")+"\" data-act=\"sttab\" data-v=\""+v[0]+"\">"+ic(v[1])+"<span>"+v[2]+"</span></button>"; }).join("")+"</div>";
+  if(U.tab==="cam" || has){
+    h += "<div class=\"st-prev"+(has ? "" : " empty")+"\">"+(has ? "<img src=\""+U.img+"\" alt=\"Vorschau\">"+(U.pl ? "<span class=\"st-chip\">"+ic("pin")+esc(U.pl.n)+"</span>" : "")+"<button type=\"button\" class=\"st-chg\" data-act=\""+(U.tab==="cam" ? "stpick" : "stunpick")+"\">Ändern</button>"
+      : "<button type=\"button\" class=\"st-pick\" data-act=\"stpick\"><span>"+ic("camera")+"</span><b>Foto aufnehmen oder wählen</b><small>Kamera oder Mediathek</small></button>")+"</div>";
+  }
+  if(U.tab==="trip" && !has){
+    var A = hlAll(), cur = "";
+    if(!A.length) h += "<p class=\"note hl-empty\">Noch keine Fotos in deinen Reisen.</p>";
+    A.slice(0, 240).forEach(function(x){ if(x.t!==cur){ if(cur) h += "</div>"; cur = x.t; var t = S.trips[x.t]; h += "<div class=\"hl-sec\"><b>"+esc(x.tn)+"</b><small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></div><div class=\"hl-g3\">"; }
+      h += "<button type=\"button\" class=\"hl-ph\" data-act=\"sttrippick\" data-k=\""+esc(hlKey(x))+"\" aria-label=\""+esc(x.n)+"\"><img data-cvth=\""+esc(x.ph)+"\" alt=\"\"><small>"+esc(x.n)+"</small></button>"; });
+    if(cur) h += "</div>";
+  }
+  if(has){
+    var vis = U.lv==="g" ? ((FG||[]).filter(function(g){ return g.id===U.g; })[0]||{}).n || "Gruppe" : U.lv==="a" ? "Freunde + Abonnenten" : "Freunde";
+    h += "<div class=\"hl-lb\">Einstellungen</div><div class=\"ag-grp hl-isl st-isl\">"+
+      "<button type=\"button\" class=\"hl-row1\" data-act=\"stplopen\" aria-expanded=\""+U.plOpen+"\"><span class=\"hl-ri\">"+ic("pin")+"</span><span class=\"hl-rt\">Ort anheften<small>"+esc(U.pl ? U.pl.n+(U.pl.tr ? " · "+U.pl.tr : "") : "Optional – andere können ihn antippen")+"</small></span>"+ic("chev")+"</button>";
+    if(U.plOpen){ h += "<div class=\"st-plbox\"><input id=\"stPlQ\" type=\"search\" autocomplete=\"off\" placeholder=\"Ort aus deinen Reisen suchen\" value=\""+esc(U.plq)+"\" aria-label=\"Ort suchen\"><div id=\"stPlRes\">"+stPlResHTML()+"</div></div>"; }
+    h += "<div class=\"hl-row1 st-vis\"><span class=\"hl-ri\">"+ic("friends")+"</span><span class=\"hl-rt\">Wer sieht die Story<small>"+esc(vis)+"</small></span></div><div class=\"st-vopts\" role=\"radiogroup\" aria-label=\"Wer sieht die Story\">"+
+      "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="f" ? " on" : "")+"\" aria-checked=\""+(U.lv==="f")+"\" data-act=\"stlv\" data-v=\"f\"><span>Freunde</span></button>"+
+      (stCreator() ? "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="a" ? " on" : "")+"\" aria-checked=\""+(U.lv==="a")+"\" data-act=\"stlv\" data-v=\"a\"><span>Freunde + Abonnenten</span></button>" : "")+
+      (Array.isArray(FG) ? FG : []).filter(function(g){ return g.m && g.m.length; }).map(function(g){ var on = U.lv==="g" && U.g===g.id; return "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(on ? " on" : "")+"\" aria-checked=\""+on+"\" data-act=\"stlv\" data-v=\"g\" data-g=\""+esc(g.id)+"\"><span>"+esc(g.n)+"</span></button>"; }).join("")+"</div>"+
+      "<div class=\"hl-row1\"><span class=\"hl-ri\">"+ic("clock")+"</span><span class=\"hl-rt\">Sichtbar "+stDur()+" h<small>Danach nur in deinem Archiv · Dauer in Konto › Privatsphäre</small></span></div></div>";
+  }
+  el.innerHTML = "<div class=\"ag-card sh-card hl-card st-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Neue Story\">"+h+"</div><input id=\"stFile\" type=\"file\" accept=\"image/*\" hidden>";
+  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0;
+  var fi = $("stFile"); fi.addEventListener("change", function(){ var f = fi.files && fi.files[0]; if(f) stFile(f); });
+  var q = $("stPlQ"); if(q) q.addEventListener("input", function(){ if(!STED) return; STED.plq = q.value; var r = $("stPlRes"); if(r) r.innerHTML = stPlResHTML(); });
+  hlThumbs(el); }
+function stPlResHTML(){ var U = STED; if(!U) return ""; var L = stPlaces(U.plq);
+  return (U.pl ? "<button type=\"button\" class=\"st-plr\" data-act=\"stplset\" data-v=\"\">"+ic("close")+"<span>Keinen Ort anheften</span></button>" : "")+
+    (L.length ? L.map(function(p, i){ return "<button type=\"button\" class=\"st-plr\" data-act=\"stplset\" data-v=\""+i+"\"><span class=\"cic\">"+icon(p.c)+"</span><span><b>"+esc(p.n)+"</b><small>"+esc(p.tr)+"</small></span></button>"; }).join("") : "<p class=\"note\">Kein Ort gefunden.</p>"); }
+function stFile(f){ if(!STED) return; STED.busy = true; stRender();
+  Promise.all([chImgData(f, 1440, 0.82, 650000), chImgData(f, 220, 0.62)]).then(function(r){ if(!STED) return; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false; stRender(); },
+    function(){ if(STED){ STED.busy = false; stRender(); } toast("Foto konnte nicht gelesen werden", false); }); }
+function stTripPick(k){ var x = hlUnkey(k); if(!STED || !hlOk(x)) return; STED.busy = true; stRender();
+  phGet(x.ph).then(function(d){ if(!d) throw 0; return fetch(d).then(function(r){ return r.blob(); }); }).then(function(b){
+    return Promise.all([chImgData(b, 1440, 0.82, 650000), chImgData(b, 220, 0.62)]); }).then(function(r){ if(!STED) return;
+    var p = hlPlace(x), t = S.trips[x.t] || {}; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false;
+    STED.pl = isFinite(p.la) ? {n:p.n||"Ort", c:p.c||"sight", la:p.la, lo:p.lo, addr:p.addr||"", tr:t.name||""} : null; STED.tr = t.name || ""; stRender(); },
+    function(){ if(STED){ STED.busy = false; stRender(); } toast("Foto konnte nicht geladen werden", false); }); }
+function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.user) return;
+  var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc(), g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
+  if(U.lv==="g" && !g){ toast("Wähle eine Gruppe", false); return; }
+  var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
+  var d = {by:me, lv:U.lv, at:now, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
+  if(g) d.to = g.m.slice(0, 200);
+  var x = {id:ref.id, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name};
+  U.busy = true; stRender();
+  var b = fbDb.batch(); b.set(ref, d); b.set(ref.collection("img").doc("0"), {d:U.img});
+  b.set(fbDb.collection("stidx").doc(me), {l:stOwnLive().concat([x]).map(function(y){ return {s:y.id, exp:stTs(y.exp), lv:y.lv}; })});
+  STIMG[ref.id] = U.img; CVTH[ref.id] = d.th;
+  b.commit().then(function(){ if(!stOwnGet(x.id)) ST.own.unshift(x); stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
+    function(e){ if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }
+/* ---------- Archiv (nur für dich): alle eigenen Stories, auch abgelaufene ---------- */
+function stArOpen(){ if(!acct.user) return; STAR = true; stArRender(); }
+function stArClose(){ STAR = false; var el = $("stArPop"); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function stArRender(){ var el = $("stArPop"); if(!el){ el = document.createElement("div"); el.id = "stArPop"; el.className = "acctpop trippop hlpop stpop"; document.body.appendChild(el); }
+  var L = ST.own.slice().sort(function(a, b){ return b.at - a.at; });
+  var h = shHead(shBtn("starclose"), "Story-Archiv", "Nur für dich sichtbar", "")+
+    (!L.length ? "<p class=\"note hl-empty\">Noch keine Stories. Neue Stories erstellst du im Entdecken über „Deine Story“.</p>" :
+      "<div class=\"hl-g3 st-ar\">"+L.map(function(x){ return "<button type=\"button\" class=\"hl-ph\" data-act=\"starshow\" data-v=\""+esc(x.id)+"\" aria-label=\"Story vom "+esc(new Date(x.at).toLocaleDateString("de-DE"))+"\">"+(x.th ? "<img src=\""+x.th+"\" alt=\"\">" : "")+"<small>"+esc(new Date(x.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}))+(stLive(x) ? " · läuft" : "")+"</small></button>"; }).join("")+"</div>");
+  el.innerHTML = "<div class=\"ag-card sh-card hl-card st-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Story-Archiv\">"+h+"</div>";
+  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); }
+function stAct(a, t){
+  switch(a){
+    case "stnew": stNew(); break;
+    case "stopen": stOpen(t.getAttribute("data-u")); break;
+    case "stclose": stEdClose(); break;
+    case "sttab": if(STED){ STED.tab = t.getAttribute("data-v"); if(STED.tab==="trip" && STED.img && !STED.pl){ STED.img = ""; } stRender(); } break;
+    case "stpick": var fi = $("stFile"); if(fi) fi.click(); break;
+    case "stunpick": if(STED){ STED.img = ""; STED.pl = null; STED.tr = ""; stRender(); } break;
+    case "sttrippick": stTripPick(t.getAttribute("data-k")); break;
+    case "stplopen": if(STED){ STED.plOpen = !STED.plOpen; stRender(); } break;
+    case "stplset": if(STED){ var v = t.getAttribute("data-v"); STED.pl = v==="" ? null : stPlaces(STED.plq)[+v] || null; STED.plOpen = false; stRender(); } break;
+    case "stlv": if(STED){ STED.lv = t.getAttribute("data-v"); STED.g = t.getAttribute("data-g") || ""; stRender(); } break;
+    case "stpost": stPost(); break;
+    case "sthladd": stHlAdd(t.getAttribute("data-s"), t.getAttribute("data-v")); break;
+    case "sthlnew": stHlNew(t.getAttribute("data-s")); break;
+    case "stdel": stDel(t.getAttribute("data-s")); break;
+    case "staropen": stArOpen(); break;
+    case "starclose": stArClose(); break;
+    case "starshow": stOpen(null, t.getAttribute("data-v")); break;
+    case "stdur": stDurSet(t.getAttribute("data-v")); refreshSettings(); break;
+  }
+}
+document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defaultPrevented) return;
+  if(STV){ e.stopPropagation(); if(STVW) stViewsClose(); else stClose(); return; } if(STED && !$("jpMenu")){ e.stopPropagation(); stEdClose(); return; } if(STAR){ e.stopPropagation(); stArClose(); } }, true);

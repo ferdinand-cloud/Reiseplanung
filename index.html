@@ -6254,6 +6254,101 @@ body.swb-q *,body.swb-q *::before,body.swb-q *::after{transition:none!important;
 .ag-pg .ag-row > .ag-st.no{color:var(--del)}
 .ag-pg .ag-row.ag-txt{align-items:flex-start}
 .ag-pg .ag-row.ag-txt small{white-space:normal}
+/* ---------- Stories (09d-stories.js, 07.12.2026): Leiste im Entdecken, Ansehen #stV, Erstellen #stPop, Archiv #stArPop ---------- */
+#stRowBox{flex:0 0 auto;margin:0 -16px}
+.st-row{display:flex;gap:12px;padding:4px 16px 2px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;scroll-snap-type:x proximity}
+.st-row::-webkit-scrollbar{display:none}
+.st-c{position:relative;flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;scroll-snap-align:start}
+.st-c>i{font:400 11.5px/1.2 var(--f-body);font-style:normal;color:var(--ink);max-width:66px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-ring{all:unset;cursor:pointer;width:60px;height:60px;border-radius:50%;margin:3px;box-shadow:0 0 0 2.5px var(--sheet),0 0 0 5px var(--accent,#4F74B3)}
+.st-c.seen .st-ring{box-shadow:0 0 0 2.5px var(--sheet),0 0 0 4px var(--sep,rgba(60,60,67,.22))}
+.st-c.cf .st-ring{box-shadow:0 0 0 2.5px var(--sheet),0 0 0 5px #86B496}
+.st-me .st-ring{box-shadow:none}
+.st-me.has .st-ring{box-shadow:0 0 0 2.5px var(--sheet),0 0 0 5px var(--accent,#4F74B3)}
+.st-me.has.seen .st-ring{box-shadow:0 0 0 2.5px var(--sheet),0 0 0 4px var(--sep,rgba(60,60,67,.22))}
+.st-ring>em{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--chip)}
+.st-av{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.st-av.init{display:grid;place-items:center;background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%));color:#fff;font:600 22px/1 var(--f-body)}
+.st-plus{all:unset;cursor:pointer;position:absolute;left:44px;top:44px;width:22px;height:22px;border-radius:50%;background:var(--accent,#4F74B3);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2.5px var(--sheet)}
+.st-plus svg{width:12px;height:12px;stroke-width:2.6}
+/* Vollbild */
+#stV{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;opacity:0;transition:opacity .25s,transform .25s;touch-action:none;-webkit-user-select:none;user-select:none}
+#stV.on{opacity:1}
+#stV[hidden]{display:none}
+#stV .stv-img{position:absolute;left:0;right:0;top:0;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:grid;place-items:center;overflow:hidden;border-radius:0 0 18px 18px;background:#111}
+#stV .stv-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#stV .stv-img .stv-th{width:100%;height:100%;object-fit:cover;filter:blur(14px);transform:scale(1.1)}
+#stV .stv-bars{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:3px}
+#stV .stv-bars i{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+#stV .stv-bars b{display:block;height:100%;width:0;background:#fff}
+#stV .stv-top{position:absolute;left:12px;right:8px;top:calc(env(safe-area-inset-top,0px) + 18px);display:flex;align-items:center;gap:9px;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+#stV .stv-av{width:32px;height:32px;flex:none;border-radius:50%;overflow:hidden}
+#stV .stv-n{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+#stV .stv-n b{font:600 14.5px/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis}#stV .stv-n small{font:400 12.5px/1.2 var(--f-body);opacity:.8}
+#stV .stv-b{all:unset;width:38px;height:38px;flex:none;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 1px 6px rgba(0,0,0,.5))}
+#stV .stv-b svg{width:22px;height:22px}
+#stV .stv-lk.on{color:#C4584F}
+#stV .stv-pl{all:unset;cursor:pointer;position:absolute;left:14px;max-width:calc(100% - 28px);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);display:inline-flex;align-items:center;gap:5px;padding:7px 10px 7px 8px;border-radius:17px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#1C1C1E;font:600 13px/1.2 var(--f-body);box-sizing:border-box}
+#stV .stv-pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stV .stv-pl svg{width:15px;height:15px;flex:none}
+#stV .stv-rp{position:absolute;left:12px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:6px}
+#stV .stv-rp input{all:unset;flex:1;min-width:0;height:44px;border-radius:22px;border:1px solid rgba(255,255,255,.5);padding:0 16px;font:400 16px/1 var(--f-body);color:#fff;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+#stV .stv-rp input::placeholder{color:rgba(255,255,255,.7)}
+#stV .stv-sp{flex:1}
+#stV .stv-own{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);display:flex;justify-content:space-around}
+#stV .stv-own button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:500 11.5px/1.2 var(--f-body);color:#fff;min-width:72px}
+#stV .stv-own button span{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center}
+#stV .stv-own button svg{width:20px;height:20px}
+#stV .stv-own button.del span{color:#E7A39C}
+#stV .stv-vw{position:absolute;left:0;right:0;bottom:0;max-height:62%;overflow-y:auto;overflow-x:hidden;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border-radius:24px 24px 0 0;color:var(--ink,#1C1C1E);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);touch-action:pan-y;animation:stvUp .45s cubic-bezier(.2,.8,.2,1)}
+:root[data-theme="dark"] #stV .stv-vw{background:rgba(28,28,30,.94)}
+@keyframes stvUp{from{transform:translateY(100%)}to{transform:none}}
+#stV .stv-vw .hl-isl{margin:4px 16px 0}
+#stV .stv-vw .hl-ri{overflow:hidden}
+.stv-gr{width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.22);margin:7px auto 0}
+.stv-vh{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 8px}
+.stv-vh b{display:flex;align-items:center;gap:6px;font:600 17px/1.2 var(--f-body)}.stv-vh b svg{width:18px;height:18px}
+.stv-x{all:unset;cursor:pointer;width:32px;height:32px;border-radius:50%;background:var(--chip);display:grid;place-items:center;color:var(--muted)}
+.stv-x svg{width:16px;height:16px}.stv-x.ac{background:none;color:var(--accent,#4F74B3)}.stv-x.ac svg{width:22px;height:22px}
+#stV .stv-vw .st-lk{margin-left:auto;color:#C4584F}#stV .stv-vw .st-lk svg{width:18px;height:18px}
+#stV .stv-vw .note{margin:16px 22px}
+/* Erstellen */
+.st-tabs{margin:2px 16px 12px}
+.st-prev{position:relative;margin:0 auto;width:min(220px,60vw);aspect-ratio:9/14;border-radius:18px;overflow:hidden;background:var(--chip)}
+.st-prev img{width:100%;height:100%;object-fit:cover;display:block}
+.st-prev.empty{aspect-ratio:auto;width:auto;margin:0 16px;border-radius:16px}
+.st-pick{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 12px;width:100%;box-sizing:border-box;text-align:center}
+.st-pick span{width:52px;height:52px;border-radius:50%;background:var(--sheet);display:grid;place-items:center;color:var(--accent,#4F74B3);box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.st-pick span svg{width:24px;height:24px}
+.st-pick b{font:500 15.5px/1.2 var(--f-body);color:var(--ink)}.st-pick small{font:400 13.5px/1.2 var(--f-body);color:var(--muted)}
+.st-chip{position:absolute;left:10px;bottom:12px;max-width:calc(100% - 20px);display:inline-flex;align-items:center;gap:4px;padding:6px 10px 6px 7px;border-radius:16px;background:rgba(255,255,255,.88);color:#1C1C1E;font:600 12.5px/1.2 var(--f-body);box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-chip svg{width:14px;height:14px;flex:none}
+.st-chg{all:unset;cursor:pointer;position:absolute;right:8px;top:8px;padding:6px 11px;border-radius:15px;background:rgba(0,0,0,.42);color:#fff;font:500 12.5px/1 var(--f-body)}
+.st-isl{margin:0 16px 24px}
+.st-isl>*+*{border-top:.5px solid var(--sep,rgba(60,60,67,.14))}
+.st-isl .st-vopts{border-top:none}
+.st-vopts{display:flex;gap:8px;padding:0 14px 12px 58px;flex-wrap:wrap}
+.st-isl .st-vis{padding-bottom:4px;cursor:default}
+.st-plbox{padding:0 14px 10px}
+.st-plbox input{all:unset;display:block;box-sizing:border-box;width:100%;height:40px;border-radius:20px;background:var(--chip);padding:0 16px;font:400 16px/1 var(--f-body);color:var(--ink);-webkit-user-select:text;user-select:text}
+.st-plr{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 4px;width:100%;box-sizing:border-box;font:400 15px/1.2 var(--f-body);color:var(--ink)}
+.st-plr b{display:block;font-weight:500}.st-plr small{display:block;font-size:12.5px;color:var(--muted)}
+.st-plr svg{width:16px;height:16px;flex:none}
+.st-ar{padding-top:6px;padding-bottom:20px}
+.st-ar .hl-ph{aspect-ratio:9/14}
+/* Antwort auf eine Story im Chat */
+.ch-sr{display:flex;flex-direction:column;gap:4px;margin-bottom:4px}
+.ch-sr small{font:400 12px/1.2 var(--f-body);color:var(--muted)}
+.ch-sr img{width:90px;aspect-ratio:9/14;object-fit:cover;border-radius:12px;display:block}
+/* Hilfe und Feedback */
+.ag-pg .fb-ta{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--ink);font:inherit;font-size:16px;padding:10px 12px;resize:vertical;min-height:120px}
+.ag-pg .btn.fb-send{display:block;width:100%;margin:12px 0 0}
+.ag-note.ok{color:var(--ok)}.ag-note.err{color:var(--del)}
+.ag-pg .fb-it > span:nth-child(2){display:flex;flex-direction:column;min-width:0}
+.ag-pg .fb-tx{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.ag-pg .fb-acts{display:flex;gap:8px;margin-top:8px}
+.ag-pg .fb-it.done{opacity:.6}
+.ag-pg .fb-del{color:var(--del)}
 /* Eigenes Profil im Aufbau der fremden Profilseite (D1, Ferdinand 07.12.2026): Kopf/Zahlen/Knöpfe wie .pfo, Klassen pf-* bleiben für Rundgang/Tests */
 .pf-head.pf-me{padding:0;margin:4px 0 0;gap:16px;align-items:center}
 .pf-head.pf-me .pf-av{width:84px;height:84px;flex:0 0 84px}
@@ -6455,6 +6550,8 @@ var IC = {
   trip:"<rect x=\"3\" y=\"6.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M7.5 6.5V5A1.5 1.5 0 0 1 9 3.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 11h14\"/>", // Reise (Sichtbarkeit)
   globe:"<circle cx=\"10\" cy=\"10\" r=\"7.2\"/><path d=\"M2.8 10h14.4M10 2.8c2 2.1 2.9 4.5 2.9 7.2s-.9 5.1-2.9 7.2c-2-2.1-2.9-4.5-2.9-7.2s.9-5.1 2.9-7.2z\"/>", // Alle, öffentlich
   lock:"<rect x=\"4.5\" y=\"9\" width=\"11\" height=\"8\" rx=\"2\"/><path d=\"M7 9V6.5a3 3 0 0 1 6 0V9\"/>", // Privat
+  clock:"<circle cx=\"10\" cy=\"10\" r=\"7.2\"/><path d=\"M10 6v4.3l2.8 1.7\"/>", // Dauer, Uhrzeit
+  chev:"<path d=\"M8 5l5 5-5 5\"/>", // Weiter (Pfeil rechts)
   eye:"<path d=\"M1.5 10s3-6 8.5-6 8.5 6 8.5 6-3 6-8.5 6-8.5-6-8.5-6z\"/><circle cx=\"10\" cy=\"10\" r=\"2.5\"/>", // Beobachten, Anzeigen
   cal:"<rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3\"/>", // Einplanen, Tag
   add:"<path d=\"M10 4.5v11M4.5 10h11\"/>", // Hinzufügen, zur Planung
@@ -7663,9 +7760,9 @@ function frWatch(){
   // frühere Freundschaftsanfragen: nur noch zum Umwandeln (und solange die neuen Regeln fehlen)
   frUnsub.push(fbDb.collection("friendReqs").where("to", "==", uid0).onSnapshot(function(qs){ A = rows(qs); gotA = true; upd(); }, function(){ gotA = true; upd(); }));
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
-  chWatch(); fgWatch(); aboWatch(); hlWatch();
+  chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -9230,14 +9327,14 @@ function renderDc(){
     (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+
     "<div class=\"pf-seg dc-src\" role=\"tablist\" aria-label=\"Quelle\">"+[["abos", "Abos"], ["friends", "Freunde"], ["all", "Alle"]].map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" aria-selected=\""+(dcSrc===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</div></div>";
   if(!acct.user){ DCSIG = ""; el.innerHTML = "<div class=\"dc-page\">"+head+"<p class=\"note nt-empty\">Melde dich an, um Vorschläge zu sehen.</p></div>"; return; }
-  if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad();
+  if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad(); stLoad();
   var list = dcList(), busy = dcSrc==="abos" ? ABP.busy : DC.busy || (dcSrc==="all" && PUB.busy), err = dcSrc==="all" ? PUB.err : dcSrc==="abos" ? ABP.err : "";
   var sig = [dcSrc, dcScope, tg && tg.id, dcCatSel().join(","), list.map(function(r){ return r.key+":"+r.also.length; }).join("|"), !list.length && busy, err, FR.friends.length, aboFriends().length, aboCreators().length].join("#"), f = $("dcFeed");
   DCL = list;
   if(f && sig===DCSIG){ list.forEach(function(r){ dcReelRefresh(r.key); }); return; }
   var keep = f && DCSIG.split("#").slice(0, 4).join("#")===sig.split("#").slice(0, 4).join("#") ? f.scrollTop : 0;
   DCSIG = sig;
-  var h = "<div class=\"dc-page\">"+head+"<div class=\"dc-feed\" id=\"dcFeed\">";
+  var h = "<div class=\"dc-page\">"+head+"<div id=\"stRowBox\">"+stRowHTML()+"</div><div class=\"dc-feed\" id=\"dcFeed\">";
   list.forEach(function(r){
     var n = Math.min(6, (r.photos||[]).length);
     h += "<article class=\"dc-card dc-reel\" data-k=\""+esc(r.key)+"\"><div class=\"dc-rc"+(n ? "" : " noph")+"\" style=\"--cc:"+catCol(r.c)+"\">"+
@@ -10847,7 +10944,7 @@ function chMsgsHTML(){
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(atn(chName(m.from)))+"</small>";
     h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
-      (m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? chDayCard(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
+      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? chDayCard(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
       chRxHTML(m)+(tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+"</small>" : "")+(i===L.length-1 && mine ? chSeenHTML(m) : "")+"</div>";
   });
   return h;
@@ -11013,6 +11110,9 @@ function chNewPick(u){ var i = $("chNewIn"); chNewU = u; chNewQ = chName(u); if(
 function renderChDraft(){ var b = $("chDraftBox"); if(!b) return; if(chDraft) chSugSet(null); b.innerHTML = chDraft && chDraft.al ? chAlDraftHTML(chDraft) : chDraft ? "<div class=\"ch-dr\">"+(chIsPhoto(chDraft) ? chPhotoCard(chDraft, "", true) : chIsDay(chDraft) ? chDayCard(chDraft, "", true) : chPlaceCard(chDraft, "", true))+"<button type=\"button\" class=\"ch-drx\" data-act=\"chdrx\" aria-label=\"Ort entfernen\">✕</button></div>" : ""; b.hidden = !chDraft; chCompUpd(); }
 /* Foto-Nachricht = geteiltes Foto (Kennung + Reise + Ort); ein Ort mit Vorschaubild hat in .ph Bilddaten und ist KEIN Foto */
 // ältere Nachrichten: als Foto gespeicherte Orte (mit Vorschaubild) wieder als Ort behandeln
+// Antwort auf eine Story: kleines Vorschaubild über der Nachricht
+function chStoryRef(m){ var me = acct.user && acct.user.uid, s = m.sr || {}, mine = s.o===me;
+  return "<div class=\"ch-sr\"><small>"+esc(m.from===me ? (mine ? "Antwort auf deine Story" : "Antwort auf "+chName(s.o)+"s Story") : (mine ? "Antwort auf deine Story" : "Antwort auf eine Story"))+"</small>"+(s.th ? "<img src=\""+esc(s.th)+"\" alt=\"Story\">" : "")+"</div>"; }
 function chNorm(m){ if(m && m.photo && !chIsPhoto(m.photo)){ m.place = m.place || m.photo; delete m.photo; } return m; }
 function chIsPhoto(o){ return !!(o && o.ph && typeof o.ph==="string" && o.ph.indexOf("data:")!==0 && o.ph.indexOf("http")!==0 && o.ph.indexOf("/")<0 && o.pid); }
 function chPlaceFrom(tid, pid){
@@ -12434,7 +12534,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
@@ -12506,6 +12606,49 @@ function accDschHTML(){
   h += "<p class=\"ag-note\">Eine vollständige Datenschutzerklärung folgt vor dem Start im App Store.</p>";
   return h;
 }
+/* Hilfe und Feedback (Ferdinand 07.12.): alle schicken Feedback, nur der Verwalter (Benutzername „ferdinand“) sieht es unter „Eingegangenes Feedback“.
+   Firestore feedback/{id}: anlegen alle Angemeldeten, lesen/ändern (st)/löschen nur der Besitzer von usernames/ferdinand. */
+var FB = {kind:"frage", txt:"", busy:false, msg:"", ok:false}, FBIN = null;
+var FBKIND = [["frage", "Frage"], ["fehler", "Fehler"], ["idee", "Idee"]];
+function fbKindName(k){ var o = FBKIND.filter(function(x){ return x[0]===k; })[0]; return o ? o[1] : "Feedback"; }
+function fbFormHTML(){
+  var h = "<div class=\"ag-grp\"><div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Worum geht’s?</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Art\">"+FBKIND.map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"fbkind\" data-v=\""+o[0]+"\" aria-checked=\""+(FB.kind===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+    "<div class=\"ag-in\"><textarea id=\"fbTxt\" class=\"fb-ta\" rows=\"6\" maxlength=\"3000\" placeholder=\""+(FB.kind==="fehler" ? "Was ist passiert? Wo in der App?" : FB.kind==="idee" ? "Was wünschst du dir?" : "Deine Frage")+"\" aria-label=\"Nachricht\">"+esc(FB.txt)+"</textarea></div></div>";
+  if(FB.msg) h += "<p class=\"ag-note"+(FB.ok ? " ok" : " err")+"\" id=\"fbMsg\">"+esc(FB.msg)+"</p>";
+  h += "<button type=\"button\" class=\"btn fb-send\" data-act=\"fbsend\""+(FB.busy ? " disabled" : "")+">"+(FB.busy ? "Wird gesendet …" : "Senden")+"</button>";
+  h += "<p class=\"ag-note\">Mitgeschickt werden dein Benutzername, die App-Version und das Gerät – damit wir antworten und Fehler finden können.</p>";
+  return h;
+}
+function fbSend(){
+  var ta = $("fbTxt"); if(ta) ta.blur(); var t = (ta ? ta.value : FB.txt).trim(); FB.txt = ta ? ta.value : FB.txt;
+  if(!acct.user || !fbDb){ FB.msg = "Bitte erst anmelden."; FB.ok = false; refreshSettings(); return; }
+  if(t.length < 3){ FB.msg = "Bitte schreib kurz, worum es geht."; FB.ok = false; refreshSettings(); return; }
+  FB.busy = true; FB.msg = ""; refreshSettings();
+  fbDb.collection("feedback").add({by:acct.user.uid, name:(PROF && PROF.name) || "", kind:FB.kind, text:t.slice(0, 3000), at:Date.now(), v:String(ACCVER || "").slice(0, 60), ua:navigator.userAgent.slice(0, 300), st:"neu"})
+    .then(function(){ FB = {kind:FB.kind, txt:"", busy:false, msg:"Danke! Dein Feedback ist angekommen.", ok:true}; refreshSettings(); },
+      function(e){ FB.busy = false; FB.ok = false; FB.msg = "Senden fehlgeschlagen"+(e && e.code==="permission-denied" ? " (keine Berechtigung)" : "")+" – bitte später nochmal."; refreshSettings(); });
+}
+function fbInLoad(){
+  if(!fbDb){ FBIN = {err:"Nicht verbunden", items:[]}; return; }
+  fbDb.collection("feedback").orderBy("at", "desc").limit(200).get().then(function(qs){ FBIN = {items:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}; if(accView==="s-fbin" && !$("acctPop").hidden) refreshSettings(); },
+    function(e){ FBIN = {err:e && e.code==="permission-denied" ? "Keine Berechtigung – ist die neue Firestore-Regel veröffentlicht?" : "Laden fehlgeschlagen", items:[]}; if(accView==="s-fbin" && !$("acctPop").hidden) refreshSettings(); });
+}
+function fbInHTML(){
+  if(!FBIN){ fbInLoad(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geladen …</b></span></div></div>"; }
+  if(FBIN.err) return "<p class=\"ag-note err\">"+esc(FBIN.err)+"</p>";
+  if(!FBIN.items.length) return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Noch nichts eingegangen</b></span></div></div>";
+  var neu = FBIN.items.filter(function(x){ return x.st!=="ok"; }), alt = FBIN.items.filter(function(x){ return x.st==="ok"; });
+  var row = function(x){ var d = new Date(x.at || 0);
+    return "<div class=\"ag-row ag-txt fb-it"+(x.st==="ok" ? " done" : "")+"\" data-id=\""+esc(x.id)+"\"><span class=\"ag-ic\">"+ic(x.kind==="fehler" ? "flag" : x.kind==="idee" ? "star" : "help")+"</span><span><b>"+esc(fbKindName(x.kind))+" · "+esc(x.name ? atn(x.name) : "Unbekannt")+"</b><small class=\"fb-meta\">"+esc(d.toLocaleDateString("de-DE")+" "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})+(x.v ? " · "+x.v : ""))+"</small><span class=\"fb-tx\">"+esc(x.text||"")+"</span>"+
+      "<span class=\"fb-acts\"><button type=\"button\" class=\"btn g s\" data-act=\"fbst\" data-id=\""+esc(x.id)+"\">"+(x.st==="ok" ? "Wieder offen" : "Erledigt")+"</button><button type=\"button\" class=\"btn g s fb-del\" data-act=\"fbdel\" data-id=\""+esc(x.id)+"\">Löschen</button></span></span></div>"; };
+  var h = "<div class=\"ag-lbl\">Offen ("+neu.length+")</div><div class=\"ag-grp\" id=\"fbOpen\">"+(neu.length ? neu.map(row).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("ok")+"</span><span><b>Alles erledigt</b></span></div>")+"</div>";
+  if(alt.length) h += "<div class=\"ag-lbl\">Erledigt ("+alt.length+")</div><div class=\"ag-grp\">"+alt.map(row).join("")+"</div>";
+  return h;
+}
+function fbSetSt(id){ var x = FBIN && FBIN.items.filter(function(i){ return i.id===id; })[0]; if(!x || !fbDb) return; var st = x.st==="ok" ? "neu" : "ok", old = x.st;
+  x.st = st; refreshSettings(); fbDb.collection("feedback").doc(id).update({st:st}).catch(function(){ x.st = old; refreshSettings(); toast("Ändern fehlgeschlagen", false); }); }
+function fbDel(id){ askChoice("Feedback löschen?", "Es ist danach weg.", [{lbl:"Löschen", cls:"del", fn:function(){ if(!fbDb) return;
+  fbDb.collection("feedback").doc(id).delete().then(function(){ if(FBIN) FBIN.items = FBIN.items.filter(function(i){ return i.id!==id; }); refreshSettings(); }, function(){ toast("Löschen fehlgeschlagen", false); }); }}]); }
 // geplante Einstellung (Ferdinand 07.12.: schon zeigen, grau mit „noch nicht verfügbar“)
 function accSoon(i, t, sub){ return "<div class=\"ag-row ag-soon\" aria-disabled=\"true\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(sub ? sub+" · " : "")+"noch nicht verfügbar</small></span></div>"; }
 function accSubHTML(v){
@@ -12518,6 +12661,8 @@ function accSubHTML(v){
     if(u && PROF) h += "<div class=\"ag-lbl\">Creator</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"creatortgl\" role=\"switch\" aria-checked=\""+(PROF.creator===true)+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Creator-Konto</b><small>Auch Leute, mit denen du nicht befreundet bist, können dich abonnieren und sehen deine öffentlichen Beiträge in Entdecken. Deine Abonnenten-Zahl ist dann für alle sichtbar.</small></span><em class=\"sw-mini"+(PROF.creator===true ? " on" : "")+"\"></em></button></div>";
     if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
   } else if(v==="s-priv"){
+    if(u) h += "<div class=\"ag-lbl\">Stories</div><div class=\"ag-grp\"><div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("clock")+"</span><span><b>Stories sichtbar</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Stories sichtbar\">"+[[24, "24 h"], [48, "48 h"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"stdur\" data-v=\""+o[0]+"\" aria-checked=\""+(stDur()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+      "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"staropen\"><span class=\"ag-ic\">"+ic("save")+"</span><span><b>Story-Archiv</b><small>Abgelaufene Stories, nur für dich</small></span><em class=\"chev\">›</em></button></div>";
     h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
     h += (u ? "<button type=\"button\" class=\"ag-row\" data-act=\"locshareset\" role=\"switch\" aria-checked=\""+!ghostOn()+"\"><span class=\"ag-ic\">"+ic("pin")+"</span><span><b>Standort teilen</b><small>Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.</small></span><em class=\"sw-mini"+(!ghostOn()?" on":"")+"\"></em></button>" : "")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
@@ -12558,12 +12703,16 @@ function accSubHTML(v){
     h += errBlock();
   } else if(v==="s-off"){
     h += accOffHTML();
+  } else if(v==="s-fb"){
+    h += fbFormHTML();
+  } else if(v==="s-fbin"){
+    h += fbInHTML();
   } else if(v==="s-dsch"){
     h += accDschHTML();
   } else if(v==="s-geraet"){
     h += accDevHTML();
   } else if(v==="s-hilfe"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fb\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Hilfe und Feedback</b><small>Frage stellen, Fehler melden, Idee schicken</small></span><em class=\"chev\">›</em></button>"+(keyAdmin() ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fbin\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Eingegangenes Feedback</b><small>Nur für dich sichtbar</small></span><em class=\"chev\">›</em></button>" : "")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
     if(!ACCVER) try { caches.keys().then(function(ks){ ACCVER = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).map(function(k){ return k.replace("reiseplan-", ""); }).join(", ") || "unbekannt"; var e = $("accVer"); if(e) e.textContent = ACCVER; }); } catch(e){ ACCVER = "unbekannt"; }
   }
@@ -13307,7 +13456,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-geraet") ACCDEV = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -13316,6 +13465,7 @@ function closeSettings(){ var el = $("acctPop");
 function refreshSettings(){
   if($("acctPop").hidden) return;
   var ae = document.activeElement;
+  if(ae && ae.id==="fbTxt"){ FB.txt = ae.value; return; }   // nicht beim Schreiben neu zeichnen
   if(ae && (ae.id==="frQ" || ae.id==="unIn" || ae.id==="gKeyIn")){ renderFrRes(); var um = $("unMsg"); if(um && unameMsg) um.textContent = unameMsg; return; }
   openSettings();
 }
@@ -13701,6 +13851,7 @@ function hlGet(id){ return HL.filter(function(h){ return h.id===id; })[0]; }
 function hlCreator(){ return !!(PROF && PROF.creator===true); }
 // Sichtbarkeit eines Fotos im Original: 0 privat (nur ich) · 1 Freunde · 2 Alle – dieselben Bedingungen wie bei den Empfehlungen (recCollect)
 function hlLv(tid, pid, ph){
+  if(tid==="st"){ var so = stOwnGet(pid); return !so || so.lv==="g" ? 0 : so.lv==="a" ? 2 : 1; }
   var t = S.trips[tid]; if(!t || !t.places) return 0; var p = t.places[pid]; if(!p) return 0; var root = p.of || pid, q = t.places[root] || p;
   if((t.privPh||{})[ph] || !(t.pubItem||{})["ph:"+ph]) return 0;
   if((t.privP||{})[root] || (t.privP||{})[pid] || !(t.pubP||{})[root] || q.k==="hotel") return 0;
@@ -13711,8 +13862,8 @@ function hlLv(tid, pid, ph){
 }
 function hlKey(x){ return x.t+"|"+x.p+"|"+x.ph; }
 function hlUnkey(k){ var a = String(k).split("|"); return {t:a[0], p:a[1], ph:a.slice(2).join("|")}; }
-function hlOk(x){ var t = S.trips[x.t]; return !!(t && !t.arch && t.photos && (t.photos[x.p]||[]).indexOf(x.ph) > -1); }
-function hlPlace(x){ var t = S.trips[x.t], p = t && t.places && t.places[x.p]; if(p && p.of && t.places[p.of]) p = t.places[p.of]; return p || {}; }
+function hlOk(x){ if(x.t==="st") return !!stOwnGet(x.p); var t = S.trips[x.t]; return !!(t && !t.arch && t.photos && (t.photos[x.p]||[]).indexOf(x.ph) > -1); }
+function hlPlace(x){ if(x.t==="st"){ var so = stOwnGet(x.p); return (so && so.pl) || {}; } var t = S.trips[x.t], p = t && t.places && t.places[x.p]; if(p && p.of && t.places[p.of]) p = t.places[p.of]; return p || {}; }
 function hlMine(){ return liveIds().filter(function(id){ return !isViewerOf(id); }); }
 function hlTripTime(t){ var d = (t && (t.start || t.end)) ? new Date((t.start || t.end)+"T12:00").getTime() : 0; return isFinite(d) ? d : 0; }
 // Kreis-Reihe im eigenen Profil: „Neu“ + eigene Highlights, die neueste links
@@ -13806,7 +13957,7 @@ function hlDel(id){ var h = hlGet(id); if(!h) return;
 // Veröffentlichen: Vorschaubilder je Stufe; was im Original nicht so sichtbar ist, kommt gar nicht erst auf den Server
 function hlPub(h){ if(!fbDb || !acct.user) return; var me = acct.user.uid, C = hlPubCol(me);
   var put = function(lv, L){ var id = h.id+"_"+lv; if(!L.length) return C.doc(id).delete().catch(function(){});
-    return Promise.all(L.map(function(x){ return recThumb(x.ph).then(function(u){ var p = hlPlace(x); return u ? {u:u, n:p.n||"", c:p.c||"", tr:(S.trips[x.t]||{}).name||"", cov:x.ph===h.cov} : null; }); })).then(function(P){
+    return Promise.all(L.map(function(x){ return (x.t==="st" ? stThumb(x.p) : recThumb(x.ph)).then(function(u){ var p = hlPlace(x); return u ? {u:u, n:p.n||"", c:p.c||"", tr:x.t==="st" ? (stOwnGet(x.p)||{}).tr||"" : (S.trips[x.t]||{}).name||"", cov:x.ph===h.cov} : null; }); })).then(function(P){
       P = P.filter(Boolean); var tot = P.reduce(function(a, x){ return a + x.u.length; }, 0); while(P.length > 1 && tot > 850000){ tot -= P.pop().u.length; }
       if(!P.length) return C.doc(id).delete().catch(function(){});
       return C.doc(id).set({by:me, lv:lv, n:h.n, ph:P, at:h.at, upd:h.upd, name:(PROF && PROF.name)||""}); }).catch(function(){}); };
@@ -13842,7 +13993,7 @@ function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n 
   if(i < 0) i = 0; if(i >= n){ hlStClose(); return; } S1.i = i; S1.el = 0; S1.t0 = performance.now();
   var x = S1.o.slides[i], box = el.querySelector(".hls-img"), seq = (S1.seq = (S1.seq||0) + 1);
   box.innerHTML = ""; var show = function(u){ if(!HLST || HLST.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc(x.n||"Foto")+"\">"; };
-  if(x.u) show(x.u); else phGet(x.ph).then(show);
+  if(x.u) show(x.u); else if(x.st) stImg(acct.user.uid, x.st).then(show); else phGet(x.ph).then(show);
   var nx = S1.o.slides[i+1]; if(nx && nx.ph && !PHC[nx.ph]) phGet(nx.ph);
   el.querySelector(".hls-cap").innerHTML = (x.n ? "<b>"+esc(x.n)+"</b>" : "")+(x.sub ? "<small>"+esc(x.sub)+"</small>" : "");
   el.querySelectorAll(".hls-bars b").forEach(function(b, k){ b.style.width = k < i ? "100%" : "0%"; });
@@ -13854,7 +14005,7 @@ function hlStPause(on){ if(HLST) HLST.pause = !!on; }
 function hlStClose(now){ var el = $("hlSt"); if(HLST) cancelAnimationFrame(HLST.raf); HLST = null; if(!el || el.hidden) return; el.classList.remove("on");
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!HLST){ el.hidden = true; el.innerHTML = ""; } }, 300); }
 function hlStOwn(id){ var h = hlGet(id); if(!h) return; var it = h.it.filter(hlOk); if(!it.length){ toast("Keine Fotos mehr in diesem Highlight", false); hlEdit(id); return; }
-  hlStOpen({n:h.n, own:id, slides:it.map(function(x){ var p = hlPlace(x); return {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
+  hlStOpen({n:h.n, own:id, slides:it.map(function(x){ var p = hlPlace(x); return x.t==="st" ? {st:x.p, n:p.n||"", sub:(stOwnGet(x.p)||{}).tr||"Story"} : {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
 function hlStForeign(u, id){ var x = ((HLF[hlFKey(u)]||{}).list||[]).filter(function(h){ return h.id===id; })[0]; if(!x) return;
   hlStOpen({n:x.n, slides:x.ph.map(function(p){ return {u:p.u, n:p.n, sub:p.tr}; })}); }
 function hlAct(a, t){
@@ -13878,6 +14029,276 @@ function hlAct(a, t){
 }
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defaultPrevented) return; if($("cfPop") && !$("cfPop").hidden) return;
   if(HLST){ e.stopPropagation(); hlStClose(); return; } if(HLED && !$("jpMenu")){ e.stopPropagation(); hlClose(); } }, true);
+/*@@ src/teile/09d-stories.js @@*/
+/* ---------- Stories (Ferdinand 07.12.2026): Kreis-Leiste im Entdecken unter der Kopfzeile, wie Instagram.
+   Entscheidungen: Erstellen aus Kamera/Mediathek (Ort optional) ODER aus eigenen Reise-Fotos (Ort kommt mit); Sichtbarkeit wie Highlights
+   (normal Freunde, Creator Freunde + Abonnenten), je Story änderbar, auch auf eine Freundesgruppe; Ansehen mit Antwort (→ Chat), Herz, Ort;
+   der Besitzer sieht, wer sie gesehen hat; Dauer 24 h oder 48 h (Standard 48 h, Kontoeinstellungen); danach privates Archiv,
+   „Zu Highlight hinzufügen“ in der eigenen Story und im Archiv. Nur Fotos (Videos erst mit Foto-Speicher).
+   Speicher (Firestore, kostenlos):
+   - stories/{uid}/items/{sid} = {by, lv "f"|"a"|"g", to:[uids] (nur bei "g"), at, exp (Zeitstempel), th (kleines Bild), pl {n,c,la,lo}|null, tr, name}
+   - stories/{uid}/items/{sid}/img/0 = {d} (großes Bild, erst beim Ansehen geladen)
+   - stories/{uid}/items/{sid}/v/{viewer} = {at, name, lk} (Gesehen + Herz; liest nur der Besitzer)
+   - stidx/{uid} = {l:[{s, exp, lv}]} Verzeichnis der laufenden Stories (lesen Freunde + Abonnenten); die Stories selbst gibt der Server
+     nur bis Ablauf und nur an die gewählte Stufe heraus (Regel), danach nur dem Besitzer (Archiv).
+   - users/{uid}/cfg/story = {dur: 24|48} ---------- */
+var ST = {own:[], by:{}, at:0, busy:false}, stUnsub = null, STED = null, STV = null, STIMG = {}, STVW = null, STAR = false;
+var STSEEN = (function(){ try { return JSON.parse(lsGet("rp-stseen")||"{}") || {}; } catch(e){ return {}; } })();
+function stCol(u){ return fbDb.collection("stories").doc(u).collection("items"); }
+function stDur(){ var v = acct.user ? +lsGet("rp-stdur-"+acct.user.uid) : 0; return v===24 ? 24 : 48; }
+function stDurSet(h){ if(!acct.user) return; h = +h===24 ? 24 : 48; lsSet("rp-stdur-"+acct.user.uid, String(h));
+  if(fbDb) fbDb.collection("users").doc(acct.user.uid).collection("cfg").doc("story").set({dur:h}, {merge:true}).catch(function(){}); }
+function stTs(ms){ var T = window.firebase && window.firebase.firestore && window.firebase.firestore.Timestamp; return T ? T.fromMillis(ms) : new Date(ms); }
+function stMs(v){ return v && typeof v.toMillis==="function" ? v.toMillis() : v instanceof Date ? v.getTime() : +v || 0; }
+function stRow1(d){ var v = d.data()||{}; return {id:d.id, by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||""}; }
+function stLive(x){ return x.exp > Date.now(); }
+function stOwnLive(){ return ST.own.filter(stLive).sort(function(a, b){ return a.at - b.at; }); }
+function stOwnGet(id){ return ST.own.filter(function(x){ return x.id===id; })[0]; }
+function stWatch(){
+  if(stUnsub || !fbDb || !acct.user) return; var me = acct.user.uid;
+  fbDb.collection("users").doc(me).collection("cfg").doc("story").get().then(function(d){ var v = d.exists && (d.data()||{}).dur; if(v===24 || v===48) lsSet("rp-stdur-"+me, String(v)); }, function(){});
+  stUnsub = stCol(me).orderBy("at", "desc").limit(120).onSnapshot(function(qs){
+    ST.own = qs.docs.map(stRow1); ST.own.forEach(function(x){ if(x.th) CVTH[x.id] = x.th; }); stRowRender(); if(STAR) stArRender(); }, function(){});
+}
+function stStop(){ if(stUnsub) stUnsub(); stUnsub = null; ST = {own:[], by:{}, at:0, busy:false}; STED = null; STIMG = {}; stClose(true); }
+// Personen der Leiste: abonnierte Freunde + abonnierte Creator (Ferdinand: „abonniert oder befreundet“; still entabonnierte Freunde nicht)
+function stPeople(){ var o = {}, L = []; aboFriends().forEach(function(f){ if(f.uid && !o[f.uid]){ o[f.uid] = 1; L.push(f.uid); } }); aboCreators().forEach(function(u){ if(u && !o[u]){ o[u] = 1; L.push(u); } }); return L; }
+function stLoad(force){
+  if(!fbDb || !acct.user || ST.busy || (!force && Date.now() - ST.at < 120000)) return;
+  var P = stPeople(); ST.busy = true;
+  Promise.all(P.map(function(u){
+    return fbDb.collection("stidx").doc(u).get().then(function(d){ var l = (d.exists && Array.isArray((d.data()||{}).l)) ? d.data().l : [], now = Date.now();
+      l = l.filter(function(e){ return e && e.s && stMs(e.exp) > now; });
+      return Promise.all(l.map(function(e){ return stCol(u).doc(e.s).get().then(function(x){ return x.exists ? stRow1(x) : null; }, function(){ return null; }); }));
+    }, function(){ return []; }).then(function(L){ ST.by[u] = (L||[]).filter(function(x){ return x && stLive(x); }).sort(function(a, b){ return a.at - b.at; }); });
+  })).then(function(){ ST.busy = false; ST.at = Date.now(); Object.keys(ST.by).forEach(function(u){ if(P.indexOf(u) < 0) delete ST.by[u]; }); stRowRender(); }, function(){ ST.busy = false; });
+}
+function stSeenAll(L){ return L.every(function(x){ return STSEEN[x.id]; }); }
+function stRowList(){ var P = stPeople().filter(function(u){ return (ST.by[u]||[]).filter(stLive).length; });
+  return P.map(function(u){ var L = ST.by[u].filter(stLive); return {u:u, L:L, seen:stSeenAll(L), cf:L.some(function(x){ return x.lv==="g" && !STSEEN[x.id]; }), at:L[L.length-1].at}; })
+    .sort(function(a, b){ return (a.seen - b.seen) || (b.at - a.at); }); }
+function stRowHTML(){
+  if(!acct.user) return ""; var own = stOwnLive(), ownSeen = stSeenAll(own);
+  var h = "<div class=\"st-row\" role=\"list\" aria-label=\"Stories\"><div class=\"st-c st-me"+(own.length ? (ownSeen ? " has seen" : " has") : "")+"\" role=\"listitem\"><button type=\"button\" class=\"st-ring\" data-act=\""+(own.length ? "stopen" : "stnew")+"\" data-u=\""+esc(acct.user.uid)+"\" aria-label=\""+(own.length ? "Deine Story ansehen" : "Story erstellen")+"\"><em>"+avHTML("st-av")+"</em></button>"+
+    "<button type=\"button\" class=\"st-plus\" data-act=\"stnew\" aria-label=\"Neue Story\">"+ic("plus")+"</button><i>Deine Story</i></div>";
+  stRowList().forEach(function(x){ h += "<div class=\"st-c"+(x.seen ? " seen" : x.cf ? " cf" : "")+"\" role=\"listitem\"><button type=\"button\" class=\"st-ring\" data-act=\"stopen\" data-u=\""+esc(x.u)+"\" aria-label=\"Story von "+esc(chName(x.u))+(x.seen ? "" : ", neu")+"\"><em>"+chAv(x.u, "st-av")+"</em></button><i>"+esc(chName(x.u))+"</i></div>"; });
+  return h+"</div>"; }
+function stRowRender(){ var el = $("stRowBox"); if(el) el.innerHTML = stRowHTML(); }
+function stAgo(at){ var m = Math.max(1, Math.round((Date.now() - at)/60000)); return m < 60 ? "vor "+m+" Min." : "vor "+Math.round(m/60)+" Std."; }
+function stLeft(exp){ var m = Math.round((exp - Date.now())/60000); if(m <= 0) return "abgelaufen"; return m < 60 ? "noch "+m+" Min." : "noch "+Math.round(m/60)+" Std."; }
+function stImg(owner, sid){ if(STIMG[sid]) return Promise.resolve(STIMG[sid]);
+  return stCol(owner).doc(sid).collection("img").doc("0").get().then(function(d){ var v = d.exists && (d.data()||{}).d; if(v) STIMG[sid] = v; return v || null; }, function(){ return null; }); }
+// Vorschaubild 560 px für veröffentlichte Highlights
+function stThumb(sid){ return stImg(acct.user.uid, sid).then(function(d){ if(!d) return null; return new Promise(function(res){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 560/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", .72)); }; im.onerror = function(){ res(null); }; im.src = d; }); }); }
+/* ---------- Ansehen: Vollbild, 5 s je Foto; Tipp links/rechts, Halten = Pause, nach unten wischen = schließen; danach die nächste Person ---------- */
+var STDUR = 5000;
+function stOpen(u, only){ // only = eine bestimmte Story (Archiv)
+  if(!acct.user) return; var me = acct.user.uid, Q;
+  if(only){ var o = stOwnGet(only); if(!o) return; Q = [{u:me, L:[o]}]; }
+  else if(u===me){ Q = [{u:me, L:stOwnLive()}]; }
+  else { var R = stRowList(), i = R.map(function(x){ return x.u; }).indexOf(u); if(i < 0) return; Q = R.slice(i).filter(function(x, k){ return k===0 || !x.seen; }).map(function(x){ return {u:x.u, L:x.L}; }); }
+  if(!Q.length || !Q[0].L.length) return;
+  var el = $("stV"); if(!el){ el = document.createElement("div"); el.id = "stV"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.hidden = true; document.body.appendChild(el); stBind(el); }
+  STV = {Q:Q, q:0, i:0, el:0, t0:0, pause:false, raf:0, seq:0, arch:!!only};
+  var L0 = Q[0].L, f = 0; if(Q[0].u!==me && !only){ for(var k = 0; k < L0.length; k++){ if(!STSEEN[L0[k].id]){ f = k; break; } } } STV.i = f;
+  el.hidden = false; void el.offsetWidth; el.classList.add("on"); document.body.classList.add("st-open"); stShow(); }
+function stCur(){ return STV && STV.Q[STV.q] && STV.Q[STV.q].L[STV.i]; }
+function stMine(){ return !!(STV && acct.user && STV.Q[STV.q].u===acct.user.uid); }
+function stShow(){
+  var el = $("stV"), x = stCur(); if(!el || !x) return; var P = STV.Q[STV.q], mine = stMine(), seq = (STV.seq += 1), fr = !mine && isFriendU(P.u);
+  STV.el = 0; STV.t0 = performance.now(); STV.pause = false; STVW = null;
+  el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
+  el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
+    "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
+    (mine ? "<button type=\"button\" class=\"stv-b\" data-sv=\"more\" aria-label=\"Mehr\">"+ic("more")+"</button>" : "")+"<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
+    (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
+    (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
+      : "<div class=\"stv-rp\">"+(fr ? "<input id=\"stRe\" type=\"text\" maxlength=\"500\" autocomplete=\"off\" enterkeyhint=\"send\" placeholder=\"Antworten …\" aria-label=\"Auf die Story antworten\">" : "<span class=\"stv-sp\"></span>")+
+        "<button type=\"button\" class=\"stv-b stv-lk"+(STV.lk && STV.lk[x.id] ? " on" : "")+"\" data-sv=\"like\" aria-pressed=\""+!!(STV.lk && STV.lk[x.id])+"\" aria-label=\"Gefällt mir\">"+(STV.lk && STV.lk[x.id] ? icf("like") : ic("like"))+"</button>"+(fr ? "<button type=\"button\" class=\"stv-b\" data-sv=\"send\" aria-label=\"Antwort senden\">"+ic("send")+"</button>" : "")+"</div>");
+  el.querySelectorAll(".stv-bars b").forEach(function(b, k){ b.style.width = k < STV.i ? "100%" : "0%"; });
+  var box = el.querySelector(".stv-img");
+  stImg(P.u, x.id).then(function(u){ if(!STV || STV.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc((x.pl && x.pl.n) || "Story")+"\">"; });
+  var nx = P.L[STV.i+1]; if(nx) stImg(P.u, nx.id);
+  var inp = $("stRe"); if(inp){ inp.addEventListener("focus", function(){ if(STV) STV.pause = true; }); inp.addEventListener("blur", function(){ if(STV && !STVW) STV.pause = false; });
+    inp.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); stReply(); } }); }
+  if(!mine) stMarkSeen(P.u, x);
+  cancelAnimationFrame(STV.raf);
+  var tick = function(now){ if(!STV || STV.seq!==seq) return; if(!STV.pause) STV.el += now - STV.t0; STV.t0 = now;
+    var b = el.querySelectorAll(".stv-bars b")[STV.i]; if(b) b.style.width = Math.min(100, STV.el/STDUR*100)+"%";
+    if(STV.el >= STDUR){ stStep(1); return; } STV.raf = requestAnimationFrame(tick); };
+  STV.raf = requestAnimationFrame(tick); }
+function stStep(d){ if(!STV) return; var P = STV.Q[STV.q], i = STV.i + d;
+  if(i < 0){ if(STV.q > 0){ STV.q--; STV.i = STV.Q[STV.q].L.length - 1; } else STV.i = 0; stShow(); return; }
+  if(i >= P.L.length){ if(STV.q < STV.Q.length - 1){ STV.q++; STV.i = 0; stShow(); } else stClose(); return; }
+  STV.i = i; stShow(); }
+function stClose(now){ var el = $("stV"); if(STV) cancelAnimationFrame(STV.raf); STV = null; STVW = null; document.body.classList.remove("st-open"); stRowRender();
+  if(!el || el.hidden) return; el.classList.remove("on"); el.style.transform = "";
+  if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!STV){ el.hidden = true; el.innerHTML = ""; } }, 280); }
+function stBind(el){
+  var y0 = null, x0 = 0, dy = 0;
+  el.addEventListener("pointerdown", function(e){ if(e.target.closest("input,button,.stv-vw")) return; y0 = e.clientY; x0 = e.clientX; dy = 0; if(STV) STV.pause = true; });
+  el.addEventListener("pointermove", function(e){ if(y0==null) return; dy = Math.max(0, e.clientY - y0); if(dy > 6) el.style.transform = "translateY("+dy+"px)"; });
+  var up = function(e){ if(y0==null) return; var moved = dy; y0 = null; el.style.transform = ""; if(STV && !STVW) STV.pause = false;
+    if(moved > 90){ stClose(); return; } if(moved > 8 || !STV || e.type==="pointercancel") return;
+    var a = document.activeElement; if(a && a.id==="stRe"){ a.blur(); return; }
+    var r = el.getBoundingClientRect(); stStep(e.clientX - r.left < r.width/3 ? -1 : 1); };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("click", function(e){ var b = e.target.closest("[data-sv]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-sv"), x = stCur();
+    if(a==="close") stClose(); else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
+    else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlMenu(b); else if(a==="more") stHlMenu(b, true);
+    else if(a==="del") stDel(x && x.id); });
+}
+function stMarkSeen(u, x){ if(STSEEN[x.id]) return; STSEEN[x.id] = Date.now();
+  var now = Date.now(); Object.keys(STSEEN).forEach(function(k){ if(now - STSEEN[k] > 3*86400000) delete STSEEN[k]; }); lsSet("rp-stseen", JSON.stringify(STSEEN));
+  if(fbDb && acct.user) stCol(u).doc(x.id).collection("v").doc(acct.user.uid).set({at:now, name:(PROF && PROF.name)||""}, {merge:true}).catch(function(){}); }
+function stLike(){ var x = stCur(); if(!x || stMine() || !acct.user) return; STV.lk = STV.lk || {}; var on = !STV.lk[x.id]; STV.lk[x.id] = on;
+  var b = document.querySelector("#stV .stv-lk"); if(b){ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = on ? icf("like") : ic("like"); }
+  stCol(STV.Q[STV.q].u).doc(x.id).collection("v").doc(acct.user.uid).set({at:Date.now(), name:(PROF && PROF.name)||"", lk:on}, {merge:true}).catch(function(){}); }
+// Antwort landet im Chat mit Vorschaubild der Story (nur Freunde – Chats gibt es nur unter Freunden)
+function stReply(){ var inp = $("stRe"), x = stCur(); if(!inp || !x || !acct.user || !fbDb) return; var t = inp.value.trim().slice(0, 500); if(!t) return;
+  var me = acct.user.uid, u = STV.Q[STV.q].u, cid = chId(me, u), now = Date.now(), msg = {from:me, t:t, at:now, sr:{o:u, s:x.id, th:x.th||"", n:(x.pl && x.pl.n)||""}};
+  var read = {}; read[me] = now; var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
+  b.set(cref, chDocSet(cid, {at:now, last:{t:t.slice(0, 140), from:me, at:now, place:"", ph:false}, read:read}), {merge:true});
+  b.set(cref.collection("msgs").doc(), msg);
+  inp.value = ""; inp.blur(); if(STV) STV.pause = false;
+  b.commit().then(function(){ toast("Antwort gesendet", false); }, function(e){ toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || "Fehler"), false); }); }
+function stPlace(x){ var p = x && x.pl; if(!p || !isFinite(p.la) || !isFinite(p.lo)) return; stClose(true); if(typeof closeDcPage==="function") closeDcPage();
+  poiSel = {n:p.n, cls:"", sub:x.tr || "", c:p.c || "sight", la:p.la, lo:p.lo, addr:p.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:p.la, lo:p.lo}, 16, true); }
+// Wer hat gesehen (nur Besitzer): Bereich von unten in der Story
+function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) return; STV.pause = true; STVW = {id:x.id, L:null};
+  var box = document.createElement("div"); box.className = "stv-vw"; el.appendChild(box); stViewsRender();
+  stCol(acct.user.uid).doc(x.id).collection("v").get().then(function(qs){ if(!STVW || STVW.id!==x.id) return;
+    STVW.L = qs.docs.map(function(d){ var v = d.data()||{}; return {u:d.id, at:+v.at||0, n:v.name||"", lk:!!v.lk}; }).sort(function(a, b){ return b.at - a.at; }); stViewsRender(); }, function(){ if(STVW){ STVW.L = []; stViewsRender(); } }); }
+function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; var L = STVW.L;
+  box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>"+ic("eye")+(L ? L.length+" gesehen" : "Gesehen")+"</b><button type=\"button\" class=\"stv-x ac\" data-sv=\"hl\" aria-label=\"Zu Highlight hinzufügen\">"+ic("plus")+"</button></div>"+
+    (!L ? "<p class=\"note\">Lädt …</p>" : !L.length ? "<p class=\"note\">Noch hat niemand deine Story gesehen.</p>" :
+      "<div class=\"ag-grp hl-isl st-vl\">"+L.map(function(v){ return "<div class=\"hl-row1\"><span class=\"hl-ri\">"+chAv(v.u, "st-av")+"</span><span class=\"hl-rt\">"+esc(v.n || chName(v.u))+"<small>"+esc(stAgo(v.at))+"</small></span>"+(v.lk ? "<em class=\"st-lk\">"+icf("like")+"</em>" : "")+"</div>"; }).join("")+"</div>"); }
+function stViewsClose(){ var b = document.querySelector("#stV .stv-vw"); if(b) b.remove(); STVW = null; if(STV) STV.pause = false; }
+// Zu Highlight hinzufügen: vorhandenes Highlight wählen oder neues anlegen (Story-Einträge im Highlight: {t:"st", p:sid, ph:sid})
+function stHlMenu(btn, more){ var x = stCur(); if(!x) return; STV.pause = true;
+  var it = function(act, icn, n, v, cls){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-v=\""+esc(v||"")+"\" data-s=\""+esc(x.id)+"\""+(cls ? " class=\""+cls+"\"" : "")+"><span class=\"ai\">"+icn+"</span><span>"+esc(n)+"</span></button>"; };
+  var h = "<div class=\"vp-h\">Zu Highlight hinzufügen</div>"+it("sthlnew", ic("plus"), "Neues Highlight")+HL.map(function(h){ var has = h.it.some(function(y){ return y.t==="st" && y.p===x.id; }); return it("sthladd", has ? "✓" : ic("star"), h.n, h.id); }).join("");
+  if(more) h += it("stdel", ic("del"), "Story löschen", "", "del");
+  jpPopover("sthl", btn, h, "sthl"); }
+function stHlAdd(sid, hid){ closeJpMore(); var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x){ if(STV) STV.pause = false; return; }
+  if(!h.it.some(function(y){ return y.t==="st" && y.p===sid; })){ h.it.push({t:"st", p:sid, ph:sid}); h.upd = Date.now();
+    lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL)); hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(){}); hlPub(h); }
+  toast("Zu „"+h.n+"“ hinzugefügt", false); if(STV) STV.pause = false; }
+function stHlNew(sid){ closeJpMore(); if(!stOwnGet(sid)) return; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+function stDel(sid){ closeJpMore(); var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
+  askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
+    var me = acct.user.uid, c = stCol(me).doc(sid);
+    c.collection("img").doc("0").delete().catch(function(){}); c.delete().catch(function(){});
+    ST.own = ST.own.filter(function(y){ return y.id!==sid; }); stIdxWrite(); HL.forEach(function(h){ var n = h.it.length; h.it = h.it.filter(function(y){ return !(y.t==="st" && y.p===sid); });
+      if(h.it.length!==n){ hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:Date.now()}).catch(function(){}); hlPub(h); } });
+    stClose(); stRowRender(); if(STAR) stArRender(); toast("Story gelöscht", false); }, null); }
+// Verzeichnis der laufenden eigenen Stories neu schreiben (abgelaufene fallen heraus)
+function stIdxWrite(extra){ if(!fbDb || !acct.user) return Promise.resolve(); var L = stOwnLive().concat(extra || []).map(function(x){ return {s:x.id, exp:stTs(x.exp), lv:x.lv}; });
+  return fbDb.collection("stidx").doc(acct.user.uid).set({l:L}).catch(function(){}); }
+/* ---------- Erstellen: Bereich von unten, Reiter Kamera/Mediathek · Aus meinen Reisen ---------- */
+function stEl(){ var el = $("stPop"); if(!el){ el = document.createElement("div"); el.id = "stPop"; el.className = "acctpop trippop hlpop stpop"; el.hidden = true; document.body.appendChild(el); } return el; }
+function stCreator(){ return !!(PROF && PROF.creator===true); }
+function stNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); closeJpMore();
+  STED = {tab:"cam", img:"", file:null, ph:null, pl:null, tr:"", lv:stCreator() ? "a" : "f", g:"", plq:"", plOpen:false, busy:false}; stRender(); }
+function stEdClose(){ var el = $("stPop"); STED = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden && !STAR) document.body.classList.remove("glass"); }
+function stPlaces(q){ var out = [], seen = {}; q = norm(q||"");
+  hlMine().forEach(function(tid){ var t = S.trips[tid]; Object.keys(t.places||{}).forEach(function(pid){ var p = t.places[pid]; if(!p || p.of || !p.n || !isFinite(p.la) || p.k==="hotel") return;
+    var k = p.n+"|"+Math.round(p.la*1e3); if(seen[k] || (q && norm(p.n).indexOf(q) < 0)) return; seen[k] = 1; out.push({n:p.n, c:p.c||"sight", la:p.la, lo:p.lo, addr:p.addr||"", tr:t.name||""}); }); });
+  return out.slice(0, 40); }
+function stRender(){
+  var U = STED, el = stEl(); if(!U){ stEdClose(); return; }
+  var card = el.querySelector(".ag-card"), st0 = card ? card.scrollTop : 0, h = "", has = !!U.img;
+  h += shHead(shBtn("stclose"), "Neue Story", "", "<button type=\"button\" class=\"sh-go\" data-act=\"stpost\""+(has && !U.busy ? "" : " disabled")+">"+(U.busy ? "Teilt …" : "Teilen")+"</button>");
+  h += "<div class=\"hl-seg st-tabs\" role=\"tablist\" aria-label=\"Quelle\">"+[["cam", "camera", "Kamera · Mediathek"], ["trip", "trip", "Aus meinen Reisen"]].map(function(v){ var on = U.tab===v[0];
+    return "<button type=\"button\" role=\"tab\" aria-selected=\""+on+"\" class=\""+(on ? "on" : "")+"\" data-act=\"sttab\" data-v=\""+v[0]+"\">"+ic(v[1])+"<span>"+v[2]+"</span></button>"; }).join("")+"</div>";
+  if(U.tab==="cam" || has){
+    h += "<div class=\"st-prev"+(has ? "" : " empty")+"\">"+(has ? "<img src=\""+U.img+"\" alt=\"Vorschau\">"+(U.pl ? "<span class=\"st-chip\">"+ic("pin")+esc(U.pl.n)+"</span>" : "")+"<button type=\"button\" class=\"st-chg\" data-act=\""+(U.tab==="cam" ? "stpick" : "stunpick")+"\">Ändern</button>"
+      : "<button type=\"button\" class=\"st-pick\" data-act=\"stpick\"><span>"+ic("camera")+"</span><b>Foto aufnehmen oder wählen</b><small>Kamera oder Mediathek</small></button>")+"</div>";
+  }
+  if(U.tab==="trip" && !has){
+    var A = hlAll(), cur = "";
+    if(!A.length) h += "<p class=\"note hl-empty\">Noch keine Fotos in deinen Reisen.</p>";
+    A.slice(0, 240).forEach(function(x){ if(x.t!==cur){ if(cur) h += "</div>"; cur = x.t; var t = S.trips[x.t]; h += "<div class=\"hl-sec\"><b>"+esc(x.tn)+"</b><small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></div><div class=\"hl-g3\">"; }
+      h += "<button type=\"button\" class=\"hl-ph\" data-act=\"sttrippick\" data-k=\""+esc(hlKey(x))+"\" aria-label=\""+esc(x.n)+"\"><img data-cvth=\""+esc(x.ph)+"\" alt=\"\"><small>"+esc(x.n)+"</small></button>"; });
+    if(cur) h += "</div>";
+  }
+  if(has){
+    var vis = U.lv==="g" ? ((FG||[]).filter(function(g){ return g.id===U.g; })[0]||{}).n || "Gruppe" : U.lv==="a" ? "Freunde + Abonnenten" : "Freunde";
+    h += "<div class=\"hl-lb\">Einstellungen</div><div class=\"ag-grp hl-isl st-isl\">"+
+      "<button type=\"button\" class=\"hl-row1\" data-act=\"stplopen\" aria-expanded=\""+U.plOpen+"\"><span class=\"hl-ri\">"+ic("pin")+"</span><span class=\"hl-rt\">Ort anheften<small>"+esc(U.pl ? U.pl.n+(U.pl.tr ? " · "+U.pl.tr : "") : "Optional – andere können ihn antippen")+"</small></span>"+ic("chev")+"</button>";
+    if(U.plOpen){ h += "<div class=\"st-plbox\"><input id=\"stPlQ\" type=\"search\" autocomplete=\"off\" placeholder=\"Ort aus deinen Reisen suchen\" value=\""+esc(U.plq)+"\" aria-label=\"Ort suchen\"><div id=\"stPlRes\">"+stPlResHTML()+"</div></div>"; }
+    h += "<div class=\"hl-row1 st-vis\"><span class=\"hl-ri\">"+ic("friends")+"</span><span class=\"hl-rt\">Wer sieht die Story<small>"+esc(vis)+"</small></span></div><div class=\"st-vopts\" role=\"radiogroup\" aria-label=\"Wer sieht die Story\">"+
+      "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="f" ? " on" : "")+"\" aria-checked=\""+(U.lv==="f")+"\" data-act=\"stlv\" data-v=\"f\"><span>Freunde</span></button>"+
+      (stCreator() ? "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="a" ? " on" : "")+"\" aria-checked=\""+(U.lv==="a")+"\" data-act=\"stlv\" data-v=\"a\"><span>Freunde + Abonnenten</span></button>" : "")+
+      (Array.isArray(FG) ? FG : []).filter(function(g){ return g.m && g.m.length; }).map(function(g){ var on = U.lv==="g" && U.g===g.id; return "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(on ? " on" : "")+"\" aria-checked=\""+on+"\" data-act=\"stlv\" data-v=\"g\" data-g=\""+esc(g.id)+"\"><span>"+esc(g.n)+"</span></button>"; }).join("")+"</div>"+
+      "<div class=\"hl-row1\"><span class=\"hl-ri\">"+ic("clock")+"</span><span class=\"hl-rt\">Sichtbar "+stDur()+" h<small>Danach nur in deinem Archiv · Dauer in Konto › Privatsphäre</small></span></div></div>";
+  }
+  el.innerHTML = "<div class=\"ag-card sh-card hl-card st-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Neue Story\">"+h+"</div><input id=\"stFile\" type=\"file\" accept=\"image/*\" hidden>";
+  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0;
+  var fi = $("stFile"); fi.addEventListener("change", function(){ var f = fi.files && fi.files[0]; if(f) stFile(f); });
+  var q = $("stPlQ"); if(q) q.addEventListener("input", function(){ if(!STED) return; STED.plq = q.value; var r = $("stPlRes"); if(r) r.innerHTML = stPlResHTML(); });
+  hlThumbs(el); }
+function stPlResHTML(){ var U = STED; if(!U) return ""; var L = stPlaces(U.plq);
+  return (U.pl ? "<button type=\"button\" class=\"st-plr\" data-act=\"stplset\" data-v=\"\">"+ic("close")+"<span>Keinen Ort anheften</span></button>" : "")+
+    (L.length ? L.map(function(p, i){ return "<button type=\"button\" class=\"st-plr\" data-act=\"stplset\" data-v=\""+i+"\"><span class=\"cic\">"+icon(p.c)+"</span><span><b>"+esc(p.n)+"</b><small>"+esc(p.tr)+"</small></span></button>"; }).join("") : "<p class=\"note\">Kein Ort gefunden.</p>"); }
+function stFile(f){ if(!STED) return; STED.busy = true; stRender();
+  Promise.all([chImgData(f, 1440, 0.82, 650000), chImgData(f, 220, 0.62)]).then(function(r){ if(!STED) return; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false; stRender(); },
+    function(){ if(STED){ STED.busy = false; stRender(); } toast("Foto konnte nicht gelesen werden", false); }); }
+function stTripPick(k){ var x = hlUnkey(k); if(!STED || !hlOk(x)) return; STED.busy = true; stRender();
+  phGet(x.ph).then(function(d){ if(!d) throw 0; return fetch(d).then(function(r){ return r.blob(); }); }).then(function(b){
+    return Promise.all([chImgData(b, 1440, 0.82, 650000), chImgData(b, 220, 0.62)]); }).then(function(r){ if(!STED) return;
+    var p = hlPlace(x), t = S.trips[x.t] || {}; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false;
+    STED.pl = isFinite(p.la) ? {n:p.n||"Ort", c:p.c||"sight", la:p.la, lo:p.lo, addr:p.addr||"", tr:t.name||""} : null; STED.tr = t.name || ""; stRender(); },
+    function(){ if(STED){ STED.busy = false; stRender(); } toast("Foto konnte nicht geladen werden", false); }); }
+function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.user) return;
+  var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc(), g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
+  if(U.lv==="g" && !g){ toast("Wähle eine Gruppe", false); return; }
+  var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
+  var d = {by:me, lv:U.lv, at:now, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
+  if(g) d.to = g.m.slice(0, 200);
+  var x = {id:ref.id, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name};
+  U.busy = true; stRender();
+  var b = fbDb.batch(); b.set(ref, d); b.set(ref.collection("img").doc("0"), {d:U.img});
+  b.set(fbDb.collection("stidx").doc(me), {l:stOwnLive().concat([x]).map(function(y){ return {s:y.id, exp:stTs(y.exp), lv:y.lv}; })});
+  STIMG[ref.id] = U.img; CVTH[ref.id] = d.th;
+  b.commit().then(function(){ if(!stOwnGet(x.id)) ST.own.unshift(x); stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
+    function(e){ if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }
+/* ---------- Archiv (nur für dich): alle eigenen Stories, auch abgelaufene ---------- */
+function stArOpen(){ if(!acct.user) return; STAR = true; stArRender(); }
+function stArClose(){ STAR = false; var el = $("stArPop"); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function stArRender(){ var el = $("stArPop"); if(!el){ el = document.createElement("div"); el.id = "stArPop"; el.className = "acctpop trippop hlpop stpop"; document.body.appendChild(el); }
+  var L = ST.own.slice().sort(function(a, b){ return b.at - a.at; });
+  var h = shHead(shBtn("starclose"), "Story-Archiv", "Nur für dich sichtbar", "")+
+    (!L.length ? "<p class=\"note hl-empty\">Noch keine Stories. Neue Stories erstellst du im Entdecken über „Deine Story“.</p>" :
+      "<div class=\"hl-g3 st-ar\">"+L.map(function(x){ return "<button type=\"button\" class=\"hl-ph\" data-act=\"starshow\" data-v=\""+esc(x.id)+"\" aria-label=\"Story vom "+esc(new Date(x.at).toLocaleDateString("de-DE"))+"\">"+(x.th ? "<img src=\""+x.th+"\" alt=\"\">" : "")+"<small>"+esc(new Date(x.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}))+(stLive(x) ? " · läuft" : "")+"</small></button>"; }).join("")+"</div>");
+  el.innerHTML = "<div class=\"ag-card sh-card hl-card st-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Story-Archiv\">"+h+"</div>";
+  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); }
+function stAct(a, t){
+  switch(a){
+    case "stnew": stNew(); break;
+    case "stopen": stOpen(t.getAttribute("data-u")); break;
+    case "stclose": stEdClose(); break;
+    case "sttab": if(STED){ STED.tab = t.getAttribute("data-v"); if(STED.tab==="trip" && STED.img && !STED.pl){ STED.img = ""; } stRender(); } break;
+    case "stpick": var fi = $("stFile"); if(fi) fi.click(); break;
+    case "stunpick": if(STED){ STED.img = ""; STED.pl = null; STED.tr = ""; stRender(); } break;
+    case "sttrippick": stTripPick(t.getAttribute("data-k")); break;
+    case "stplopen": if(STED){ STED.plOpen = !STED.plOpen; stRender(); } break;
+    case "stplset": if(STED){ var v = t.getAttribute("data-v"); STED.pl = v==="" ? null : stPlaces(STED.plq)[+v] || null; STED.plOpen = false; stRender(); } break;
+    case "stlv": if(STED){ STED.lv = t.getAttribute("data-v"); STED.g = t.getAttribute("data-g") || ""; stRender(); } break;
+    case "stpost": stPost(); break;
+    case "sthladd": stHlAdd(t.getAttribute("data-s"), t.getAttribute("data-v")); break;
+    case "sthlnew": stHlNew(t.getAttribute("data-s")); break;
+    case "stdel": stDel(t.getAttribute("data-s")); break;
+    case "staropen": stArOpen(); break;
+    case "starclose": stArClose(); break;
+    case "starshow": stOpen(null, t.getAttribute("data-v")); break;
+    case "stdur": stDurSet(t.getAttribute("data-v")); refreshSettings(); break;
+  }
+}
+document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defaultPrevented) return;
+  if(STV){ e.stopPropagation(); if(STVW) stViewsClose(); else stClose(); return; } if(STED && !$("jpMenu")){ e.stopPropagation(); stEdClose(); return; } if(STAR){ e.stopPropagation(); stArClose(); } }, true);
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
 var DAYCACHE = null;
@@ -18962,7 +19383,7 @@ function ridePath(l){
 }
 /* Fähren fahren übers Wasser: Weg entlang der Fährlinien aus den OpenStreetMap-Kacheln statt Luftlinie.
    Gefundene Wege werden auf dem Gerät gemerkt; fehlt einer noch, wird neu gesucht, sobald weitere Kacheln geladen sind. */
-var FERRYP = (function(){ try { return JSON.parse(lsGet("rp-ferry-paths")||"{}") || {}; } catch(e){ return {}; } })(), ferryMiss = false, ferryNF = -1, FG = null, ferrySaveT = null;
+var FERRYP = (function(){ try { return JSON.parse(lsGet("rp-ferry-paths")||"{}") || {}; } catch(e){ return {}; } })(), ferryMiss = false, ferryNF = -1, FERRYG = null, ferrySaveT = null;
 var ferryGeoSrc = function(){
   try {
     if(!map) return [];
@@ -18974,7 +19395,7 @@ var ferryGeoSrc = function(){
 function hPush(h, it){ h.push(it); var i = h.length-1; while(i > 0){ var p = (i-1)>>1; if(h[p][0] <= h[i][0]) break; var t = h[p]; h[p] = h[i]; h[i] = t; i = p; } }
 function hPop(h){ var top = h[0], last = h.pop(); if(h.length){ h[0] = last; var i = 0; for(;;){ var l = 2*i+1, r = l+1, m = i; if(l < h.length && h[l][0] < h[m][0]) m = l; if(r < h.length && h[r][0] < h[m][0]) m = r; if(m===i) break; var t = h[m]; h[m] = h[i]; h[i] = t; i = m; } } return top; }
 function ferryGraph(){
-  var gs = ferryGeoSrc(); if(FG && FG.n===gs.length) return FG;
+  var gs = ferryGeoSrc(); if(FERRYG && FERRYG.n===gs.length) return FERRYG;
   var nodes = [], adj = [], grid = {}, G = 0.0004;
   function nid(lo, la){
     var gx = Math.floor(lo/G), gy = Math.floor(la/G), p = {la:la, lo:lo};
@@ -18983,7 +19404,7 @@ function ferryGraph(){
   }
   function line(cs){ var pv = -1; (cs||[]).forEach(function(c){ var n = nid(c[0], c[1]); if(pv > -1 && pv!==n){ var d = dist(nodes[pv], nodes[n]); adj[pv].push([n, d]); adj[n].push([pv, d]); } pv = n; }); }
   gs.forEach(function(g){ if(!g) return; if(g.type==="LineString") line(g.coordinates); else if(g.type==="MultiLineString") g.coordinates.forEach(line); });
-  return (FG = {n:gs.length, nodes:nodes, adj:adj});
+  return (FERRYG = {n:gs.length, nodes:nodes, adj:adj});
 }
 function ferryWater(A, B){
   var G = ferryGraph(); if(G.nodes.length < 2) return null;
@@ -20603,6 +21024,8 @@ var WEG = [
   {m:"#jPop.jpsh .ag-card.jp", close:function(){ closeJPop(); }},
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
+  {m:"#stPop.sh-on > .ag-card", close:function(){ stEdClose(); }},
+  {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];
 (function(){
@@ -23846,6 +24269,7 @@ document.addEventListener("click", function(e){
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
+    case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
@@ -23963,6 +24387,10 @@ document.addEventListener("click", function(e){
     case "dcsrcset": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "dcdemoset": lsSet("rp-dcdemo", dcDemoOn() ? "0" : "1"); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "locshareset": setGhost(!ghostOn()); refreshSettings(); break;
+    case "fbkind": var fbta = $("fbTxt"); if(fbta){ FB.txt = fbta.value; fbta.blur(); } FB.kind = t.getAttribute("data-v"); refreshSettings(); break;
+    case "fbsend": fbSend(); break;
+    case "fbst": fbSetSt(t.getAttribute("data-id")); break;
+    case "fbdel": fbDel(t.getAttribute("data-id")); break;
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
