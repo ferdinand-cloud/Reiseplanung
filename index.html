@@ -4934,6 +4934,14 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 #jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
 body.srch-open .top{z-index:61}
+/* Öffnen (Ferdinand 07.12.2026): Suche fährt einfach von unten hoch, das Glas wirkt schon während der Bewegung.
+   Darum weder die Ebene noch die Fläche über opacity einblenden (Unschärfe setzt in WebKit sonst erst am Ende ein) –
+   nur verschieben; die leichte Abdunklung oben kommt als Farbübergang. Ersetzt das allgemeine fxIn/agfade. */
+#srchPop.acctpop,#srchPop.acctpop.fx-in,#srchPop.acctpop.fx-fade{animation:srdim .3s ease both !important}
+#srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+@keyframes srup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes srdim{from{background-color:rgba(0,0,0,0)}to{background-color:rgba(0,0,0,.08)}}
+@media (prefers-reduced-motion: reduce){ #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop{animation:none !important} }
 .ag-card.srch.sr-typing #srCats{display:none}
 .ag-card.srch.sr-typing .srloc{gap:14px}
 #jpMenu[data-kind=srcatm]{max-height:min(60vh,430px);overflow-y:auto;overscroll-behavior:contain}

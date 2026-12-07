@@ -6490,7 +6490,12 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
 await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld mit × daneben, Filterzeile, runde Arten-Knöpfe, oben Karte sichtbar; Tastatur – nichts springt; Zuletzt gesucht", async () => {
   await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); true`);
   // Lupe auf der Karte: Suche geht OHNE Tastatur auf (erst beim Antippen des Felds); obere Leiste bleibt sichtbar und bedienbar
-  await click("#k2srch"); await page.waitForTimeout(450); await kbSettle();
+  // Öffnen: fährt von unten hoch, ohne Ein-/Ausblenden über opacity (sonst setzt das Glas erst am Ende ein); kurz nach dem Antippen gemessen
+  const an = await page.evaluate(async () => { document.getElementById("k2srch").click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const o = document.getElementById("srchPop"), c = o.querySelector(".ag-card"), m = new DOMMatrix(getComputedStyle(c).transform);
+    return {oo:getComputedStyle(o).opacity, co:getComputedStyle(c).opacity, name:getComputedStyle(c).animationName, ty:m.m42}; });
+  ok(an.name==="srup" && an.oo==="1" && an.co==="1" && an.ty > 10, "Suche fährt nicht einfach von unten hoch "+JSON.stringify(an));
+  await page.waitForTimeout(450); await kbSettle();
   ok(await visible("#srchPop") && await rp(`document.activeElement!==$("srchIn")`), "Suche öffnet gleich mit Tastatur (Feld fokussiert)");
   const tb = await page.evaluate(() => { const t = document.getElementById("tabbar"), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return {op:getComputedStyle(t).opacity, top:!!(hit && hit.closest(".top")), h:r.height}; });
