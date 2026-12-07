@@ -1097,6 +1097,9 @@ function stayOpen(o){
     STAY = {hid:H.id, n:H.n, from:H.from, to:H.to, ci:H.ci||"", co:H.co||"", pr:b.pr||"", nr:b.nr||"", url:b.url||"", err:""}; }
   else if(o.pid){ var p = P(o.pid); if(!p || !hasLoc(p)){ toast("Für diese Unterkunft fehlt die Lage auf der Karte", false); return; } var b2 = stayB(p.id);
     STAY = {pid:p.id, n:p.n, from:f0, to:t0, ci:"", co:"", pr:b2.pr||"", nr:"", url:"", err:""}; }
+  else if(o.poi){ var q = o.poi, ex = poiExisting(q); ex = ex && rootOf(ex);
+    if(ex && P(ex) && hasLoc(P(ex))){ var eh = stayHotel(ex); if(eh){ stayOpen({hid:eh.id}); return; } stayOpen({pid:ex, f:o.f, t:o.t}); return; }
+    STAY = {pt:{la:q.la, lo:q.lo, addr:q.addr||""}, poi:{n:q.n, c:q.c, la:q.la, lo:q.lo, addr:q.addr||"", zr:q.zr||"", gk:gK(q)}, n:q.n||"", from:f0, to:t0, ci:"", co:"", pr:"", nr:"", url:"", err:""}; }
   else if(o.pt){ STAY = {pt:{la:o.pt.la, lo:o.pt.lo, addr:o.pt.addr||""}, n:o.pt.n||"", from:f0, to:t0, ci:"", co:"", pr:"", nr:"", url:"", err:""}; }
   else return;
   if(STAY.to <= STAY.from) STAY.to = nextKey(STAY.from);
@@ -1107,7 +1110,7 @@ function stayKeep(){ if(!STAY) return; var n = $("syN"); if(n) STAY.n = n.value;
 function stayPopHTML(){
   var s = STAY, ds = days(), ed = !!s.hid, h = "<div class=\"pop-card zpop staypop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Unterkunft\">";
   h += "<div class=\"pop-head\"><h4>"+(ed ? "Aufenthalt" : "Unterkunft einplanen")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
-  h += s.pt ? "<div class=\"ag-grp zform\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" id=\"syN\" value=\""+esc(s.n)+"\" maxlength=\"80\" placeholder=\"z. B. Ferienwohnung\" autocomplete=\"off\"></label></div>" : "<p class=\"lo-leg\">"+esc(s.n)+"</p>";
+  h += s.pt && !s.poi ? "<div class=\"ag-grp zform\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" id=\"syN\" value=\""+esc(s.n)+"\" maxlength=\"80\" placeholder=\"z. B. Ferienwohnung\" autocomplete=\"off\"></label></div>" : "<p class=\"lo-leg\">"+esc(s.n)+"</p>";
   var opt = function(list, v){ return list.map(function(D){ return "<option value=\""+D.key+"\""+(D.key===v ? " selected" : "")+">"+esc(D.lbl)+"</option>"; }).join(""); };
   var n = nCount(s.from, s.to);
   h += "<div class=\"nt-sec\">Nächte<small> · "+nLbl(n)+"</small></div><div class=\"ag-grp zform\">"+
@@ -1134,11 +1137,17 @@ function staySave(){
   var u = String(s.url||"").trim(); if(u && !/^https?:\/\//i.test(u)) u = "https://"+u; if(u && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u)){ s.err = "Der Link sieht nicht gültig aus."; renderStayPop(); return; } s.url = u;
   var tm = function(v){ return /^\d\d:\d\d$/.test(v||"") ? v : ""; }, H;
   if(s.hid){ H = t.hotels.filter(function(x){ return x.id===s.hid; })[0]; if(!H){ closeCatPop(); return; } }
-  else { var p = s.pid ? P(s.pid) : null, q = p || s.pt; H = {id:uid("h"), n:String(p ? p.n : s.n).trim().slice(0, 80), la:q.la, lo:q.lo}; if(q.addr) H.addr = q.addr; if(p) H.src = p.id; t.hotels.push(H); }
+  else { if(s.poi){ s.pid = stayPoiPlace(s.poi); s.pt = null; } // Ort von der Karte: als Ort der Reise anlegen, damit Fotos/Bewertung/Notiz am Hotel hängen
+    var p = s.pid ? P(s.pid) : null, q = p || s.pt; H = {id:uid("h"), n:String(p ? p.n : s.n).trim().slice(0, 80), la:q.la, lo:q.lo}; if(q.addr) H.addr = q.addr; if(p) H.src = p.id; t.hotels.push(H); }
   H.from = s.from; H.to = s.to; if(tm(s.ci)) H.ci = s.ci; else delete H.ci; if(tm(s.co)) H.co = s.co; else delete H.co;
   staySetB(H.id, s); if(s.pid && s.pr){ var pb = Object.assign({}, stayB(s.pid), {pr:s.pr}); staySetB(s.pid, pb); }
   var nm = H.n, ed = !!s.hid; STAY = null; closeCatPop(); save(); dirty(); renderAll();
   toast(ed ? "Aufenthalt gespeichert" : "„"+nm+"“ eingeplant: "+dLbl(H.from)+" – "+dLbl(H.to), false);
+}
+function stayPoiPlace(q){
+  var pid = uid("w"), p = {id:pid, n:String(q.n||"Unterkunft").slice(0,80), c:"hotel", list:(T().lists[0]||{}).id||null, note:"", addr:(q.addr||"").slice(0,120), la:q.la, lo:q.lo}, gq = gInfo[q.gk];
+  if(q.c && q.c!=="hotel") p.c0 = q.c; if(gq && gq.st==="ok"){ p.gid = gq.d.id; gInfo[gK(p)] = gq; } if(q.zr) p.zl = q.zr;
+  T().places[pid] = p; if(poiSel){ poiSel = null; sel = pid; } return pid;
 }
 function stayUnbook(){
   if(!STAY || !STAY.hid) return; var hid = STAY.hid, t = T(), H = t.hotels.filter(function(x){ return x.id===hid; })[0]; if(!H) return;

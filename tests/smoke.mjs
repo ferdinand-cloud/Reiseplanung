@@ -365,6 +365,42 @@ await test("Neuer Ort (POI): Kacheln, Freunde/Öffentlich, keine Weg-Zeile", asy
   await shot("poi");
 });
 
+await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, Einplanen legt Unterkunft mit Ort an; Tagesplan unter Mehr", async () => {
+  await seed();
+  // Hotel ohne gebuchte Nächte: Lücke, damit der Vorschlag die offenen Nächte nimmt
+  await rp(`T().hotels[0].to = days()[3].key; dirty(); renderAll();`);
+  await rp(`poiSel = {n:"VOCO Test Square", cls:"hotel", sub:"hotel", c:"hotel", la:40.7590, lo:-73.9870, addr:"7th Ave 711"}; sel = null; select("poi"); renderCard();`);
+  ok(await visible("#card"), "Hotel-Karte nicht sichtbar");
+  const tiles = await page.locator("#card .jp-tile").allInnerTexts();
+  ok(tiles.some(t => t.includes("Unterkunft")) && !tiles.some(t => t.includes("Zur Planung")), "Kacheln beim Hotel falsch: "+tiles.join(" | "));
+  // Tagesplan bleibt unter „Mehr“ erreichbar
+  await click("#card [data-act=poimore]");
+  ok(await page.locator("#jpMenu [data-act=poiplan]").count()===1, "„Zum Tagesplan“ fehlt unter Mehr");
+  await click("#jpMenu [data-act=poiplan]");
+  ok(await visible("#planPop"), "Zum Tagesplan öffnet nicht");
+  await rp(`planPopClose(); PLANCTX = null; select("poi")`);
+  await rp(`poiSel = {n:"VOCO Test Square", cls:"hotel", sub:"hotel", c:"hotel", la:40.7590, lo:-73.9870, addr:"7th Ave 711"}; sel = null; select("poi"); renderCard();`);
+  await click("#card [data-act=poistay]"); await page.waitForTimeout(200);
+  ok(await visible("#catPop .staypop"), "Nächte-Wahl öffnet nicht");
+  ok(await page.locator("#catPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
+  ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Vorschlag nicht die offenen Nächte: "+await rp(`JSON.stringify(STAY)`));
+  await shot("hotel-als-unterkunft");
+  await click("#catPop [data-act=staysave]"); await page.waitForTimeout(250);
+  const r = await rp(`(function(){ var h = T().hotels.filter(function(x){ return x.n==="VOCO Test Square"; })[0], p = h && T().places[h.src]; return {h:!!h, from:h&&h.from, src:!!p, c:p&&p.c, sel:sel===(h&&h.src)}; })()`);
+  ok(r.h && r.src && r.c==="hotel" && r.from===await rp(`days()[3].key`), "Unterkunft nicht angelegt: "+JSON.stringify(r));
+  // erneut antippen: Karte zeigt jetzt den Aufenthalt statt „Unterkunft“
+  ok(r.sel && await page.locator("#card [data-act=stayedit]").count()===1, "Gespeicherte Unterkunft zeigt nicht den Aufenthalt");
+  // gespeicherter Hotel-Kandidat: Kachel Unterkunft, Tagesplan unter Mehr
+  await rp(`T().places.p7.c = "hotel"; select(null); select("p7")`); await page.waitForTimeout(150);
+  ok(await page.locator("#card [data-act=stay2h]").count()===1 && await page.locator("#card .jp-tile[data-act=planpick]").count()===0, "Hotel-Kandidat ohne Kachel Unterkunft");
+  await click("#card [data-act=cardmore]");
+  ok(await page.locator("#jpMenu [data-act=planpick]").count()===1, "Hotel-Kandidat: Zum Tagesplan fehlt unter Mehr");
+  await rp(`closeJpMore()`);
+  // Café bleibt bei „Zur Planung“
+  await rp(`poiSel = {n:"Test Café", cls:"cafe", sub:"cafe", c:"cafe", la:40.7290, lo:-74.0010}; sel = null; select("poi"); renderCard();`);
+  ok(await page.locator("#card [data-act=poistay]").count()===0 && await page.locator("#card [data-act=planpick]").count()===1, "Café zeigt Unterkunft");
+});
+
 await test("Foto-Ansicht: Knöpfe rechts, ⋯-Menü, Zuordnen zeigt aktuellen Ort, Löschen mit Rückfrage", async () => {
   await seed();
   await rp(`openJPop("p4", dayOf("p4"), "ph_a")`); await page.waitForTimeout(300);

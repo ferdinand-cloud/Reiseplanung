@@ -564,7 +564,9 @@ function poiCard(){
   var zr0 = q.zr ? {zid:q.zr.split("/")[0]} : (hasLoc(q) ? zFind(q) : null);
   if(zr0 && Z(zr0.zid)) c += "<button type=\"button\" class=\"zgem\" data-act=\"zopen\" data-z=\""+esc(zr0.zid)+"\">"+ZBM+"<span>Gemerkt in „"+esc(Z(zr0.zid).name)+"“</span></button>";
   c += "<div class=\"jp-tiles ctiles\">";
-  if(D && !isRO() && !noTrip()) c += "<button type=\"button\" class=\"jp-tile pri\" data-act=\"planpick\" data-poi=\"1\">"+I(IC.add)+"<span>Zur Planung</span></button>";
+  // Unterkunft (Hotel, Hostel …): Hauptknopf „Unterkunft“ öffnet die Nächte-Wahl; „Zum Tagesplan“ steht dann unter „Mehr“ (Ferdinand 07.12.)
+  if(poiStayOk(q)) c += "<button type=\"button\" class=\"jp-tile pri\" data-act=\"poistay\">"+I(IC.hotel)+"<span>Unterkunft</span></button>";
+  else if(D && !isRO() && !noTrip()) c += "<button type=\"button\" class=\"jp-tile pri\" data-act=\"planpick\" data-poi=\"1\">"+I(IC.add)+"<span>Zur Planung</span></button>";
   var zr = q.zr ? {zid:q.zr.split("/")[0]} : (hasLoc(q) ? zFind(q) : null), zz = zr && Z(zr.zid), TC = tripCenter(), far = hasLoc(q) && (noTrip() || !TC || dist(TC, q) > 60000);
   if(far && !zz) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"poimerk\">"+ZBM+"<span>Merken</span></button>";
   else if(!isRO()) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"poiadd\" data-to=\"wish\">"+I(IC.save)+"<span>Wunschliste</span></button>";
@@ -573,12 +575,17 @@ function poiCard(){
   c += "</div>";
   return c;
 }
+// Unterkunft erkennen: Kategorie Hotel oder OSM-Klasse/Unterklasse einer Unterkunft
+var STAYCLS = /^(hotel|hostel|motel|guest_house|apartment|chalet|lodging|camp_site|alpine_hut)$/;
+function poiIsStay(q){ return !!q && (q.c==="hotel" || STAYCLS.test(q.cls||"") || STAYCLS.test(q.sub||"")); }
+function poiStayOk(q){ return poiIsStay(q) && hasLoc(q) && !isRO() && !noTrip() && stayNights().length > 0; }
 /* „Mehr“ für noch nicht gespeicherte Orte: Liste wählen, Google Maps */
 function openPoiMore(btn){
   var q = poiSel; if(!q) return;
   var I = function(d){ return "<span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };
   var row = function(act, ic, t, sub, extra){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\""+(extra||"")+">"+ic+"<span class=\"cm-t\"><b>"+t+"</b>"+(sub?"<small>"+sub+"</small>":"")+"</span></button>"; };
   var h = "", lists = T().lists;
+  if(poiStayOk(q) && dayByKey(cur)) h += row("poiplan", I(IC.add), "Zum Tagesplan", "Als Stopp an einem Tag einplanen");
   if(!isRO() && lists.length > 1) lists.forEach(function(l){ h += row("poiadd", I("<path d=\"M4 5h12M4 10h12M4 15h7\"/>"), "In „"+esc(l.name)+"“ speichern", "Zur Wunschliste in dieser Liste", " data-to=\"wish\" data-list=\""+l.id+"\""); });
   if(hasLoc(q) && !q.zr && !zFind(q)) h += row("poimerk", I(IC.save), "Für später merken", "Im passenden Ziel, auch ohne Reise");
   h += row("poigm", I(IC.ext), "In Google Maps öffnen", "Öffnungszeiten, Bewertungen, Fotos");
@@ -763,6 +770,9 @@ function renderCard(){
   var dn = !!T().done[sel], ph = photosAll(sel).length, nc = (CMTS[sel]||[]).length;
   var tl = "<div class=\"jp-tiles ctiles\" data-id=\""+sel+"\">";
   if(dk) tl += "<button type=\"button\" class=\"jp-tile"+(dn?" on":"")+"\" data-act=\"done\" aria-pressed=\""+dn+"\">"+I(dn ? "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.5 10.2l2.4 2.4 4.6-4.9\"/>" : "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/>")+"<span>"+(dn?"Erledigt":"Abhaken")+"</span></button>";
+  else if(p.c==="hotel" && !p.of && p.k!=="hotel" && hasLoc(p) && !isRO() && !noTrip() && stayNights().length){ var shH = stayHotel(sel); // Unterkunft: Nächte wählen statt Tagesplan
+    tl += shH ? "<button type=\"button\" class=\"jp-tile pri\" data-act=\"stayedit\" data-h=\""+esc(shH.id)+"\">"+I(IC.hotel)+"<span>"+esc(shortD(shH.from)+"–"+shortD(shH.to))+"</span></button>"
+      : "<button type=\"button\" class=\"jp-tile pri\" data-act=\"stay2h\" data-pid=\""+sel+"\">"+I(IC.hotel)+"<span>Unterkunft</span></button>"; }
   else if(D) tl += "<button type=\"button\" class=\"jp-tile pri\" data-act=\"planpick\" data-pid=\""+sel+"\">"+I(IC.add)+"<span>Zur Planung</span></button>";
   else tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"revisit\" data-pid=\""+sel+"\">"+I(IC.cal)+"<span>Einplanen</span></button>";
   if(dk){ var crv = rateOf(sel), crr = RATES.filter(function(r){ return r[0]===crv; })[0];
@@ -803,6 +813,7 @@ function openCardMore(btn, id, kind){
   var hdk = dk && dayByKey(dk), isHs = p.k==="hotel", dn = !!T().done[id]; // erledigte Punkte: kein Hotel danach, kein Wegpunkt, nicht zurück in die Wunschliste
   var pl = "", as = "", inf = "";
   if(hdk && hdk.hotel && !isHs && !dn) pl += row("hotelafter", I(IC.hotel), "Danach ins Hotel", esc(hdk.hotel.n), "Zwischenstopp im Hotel einplanen", " data-pid=\""+id+"\"");
+  if(!dk && !isHs && !p.of && p.c==="hotel" && dayByKey(cur) && !isRO()) pl += row("planpick", I(IC.add), "Zum Tagesplan", "", "Als Stopp an einem Tag einplanen", " data-pid=\""+id+"\"");
   if(dk && !isHs) pl += row("revisit", I(IC.again), "Nochmal besuchen", "", "Zusätzlich an einem weiteren Tag einplanen", " data-pid=\""+id+"\"");
   if(dk && dk!==cur) pl += row("gotoday", I(IC.cal), "Tag "+dayByKey(dk).n+" öffnen", esc(dayByKey(dk).lbl), "", " data-day=\""+dk+"\"");
   if(dk && !dn && !isRO() && p.k!=="hotel" && hasLoc(p)) pl += row("tovia", "<span class=\"ai\">"+VIAICO+"</span>", "Nur als Wegpunkt", "", "Aus dem Tagesplan nehmen, Gehroute führt hier vorbei", " data-pid=\""+id+"\"");

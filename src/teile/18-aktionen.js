@@ -585,7 +585,7 @@ document.addEventListener("click", function(e){
     case "focus": select(id); if(!desktop.matches) setSheet("min"); // Planung ganz einklappen, Punkt oberhalb des Pop-ups zeigen
       setTimeout(function(){ revealPoint(P(id), 16, true); }, desktop.matches ? 0 : 60); break;
     case "plan": plan(id, cur); sel = id; renderAll(); break;
-    case "planpick": planPick(t); break;
+    case "planpick": if(t.closest("#jpMenu")) closeJpMore(); planPick(t); break;
     case "plankday": if(PLANCTX){ PLANCTX.k = t.getAttribute("data-day"); planAsk(); } break;
     case "sugopen": SUG.cat = ""; openSug(parseInt(t.getAttribute("data-leg"), 10)); break;
     case "sugtab": SUG.tab = t.getAttribute("data-v"); renderSug(); if(SUG.tab==="pub") sugLoadPub(SUG.li); if(SUG.tab==="fr" && acct.user && FR.friends.length && !DC.busy && Date.now() - DC.at > 120000){ dcLoad(); setTimeout(function(){ if(!$("catPop").hidden && SUG.tab==="fr") renderSug(); }, 1500); } break;
@@ -602,6 +602,8 @@ document.addEventListener("click", function(e){
     case "poicat": var pc = t.getAttribute("data-cat"); if(poiOff[pc]) delete poiOff[pc]; else poiOff[pc] = 1; lsSet("nyc-poi-off", JSON.stringify(poiOff)); applyPoi(); break;
     case "poiadd": closeJpMore(); poiAdd(t.getAttribute("data-to"), null, null, t.getAttribute("data-list") || ""); break;
     case "poimore": openPoiMore(t); break;
+    case "poistay": if(poiSel) stayOpen({poi:poiSel}); break;
+    case "poiplan": closeJpMore(); var ppb = document.createElement("button"); ppb.setAttribute("data-poi", "1"); planPick(ppb); break;
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
     case "unit": lsSet("rp-unit", t.getAttribute("data-v")==="mi" ? "mi" : ""); refreshSettings(); renderAll && renderAll(); break;
