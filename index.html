@@ -5918,7 +5918,7 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 .chi.chi-gh.over.out{transform:translateX(100%)}
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
    Neue Bereiche von unten nutzen var(--in-up) / var(--in-dim). */
-:root{--in-up:.52s;--in-dim:.4s}
+:root{--in-up:.43s;--in-dim:.4s}
 .pv-panel,.sh-on .sh-card,.pop.sh-on.fx-in > *,.acctpop.sh-on.fx-in > *,
 #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch,
 #jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp,.gp-sh,.card,#jpMenu.lm-sheet{animation-duration:var(--in-up) !important}
@@ -6377,8 +6377,8 @@ var FX = (function(){
 })();
 
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
-   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s → UPV px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
-var UPV = 700, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
+var UPV = 840, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
 document.addEventListener("animationstart", function(e){
   var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
