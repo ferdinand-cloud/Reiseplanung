@@ -259,7 +259,7 @@ var FX = (function(){
     var a = p.animate([{transform:"translate("+(r0.x - (nr.left - lr.left))+"px,"+(r0.y - (nr.top - lr.top))+"px)", width:r0.w+"px", height:r0.h+"px"}, {transform:"none", width:nr.width+"px", height:nr.height+"px"}], {duration:300, easing:"cubic-bezier(.3,1.25,.4,1)"});
     var end = function(){ if(p.parentNode) p.parentNode.removeChild(p); list.classList.remove("fx-seg"); }; a.onfinish = end; setTimeout(end, 500); }
   // horizontal scrollbare Bereiche, Eingaben, Karten und Zeilen mit eigener Wischgeste bleiben unberührt
-  function blocked(t, box){ if(t.closest("input,textarea,select,[contenteditable],canvas,.maplibregl-map,.wm-box,.swc,.stc,.nt-sw,.grip,.pv-track,[role=tablist],[role=slider],.dc-reel")) return true;
+  function blocked(t, box){ if(t.closest("input,textarea,select,[contenteditable],canvas,.maplibregl-map,.wm-box,.swc,.stc,.nt-sw,.ls-sw,.grip,.pv-track,[role=tablist],[role=slider],.dc-reel")) return true;
     for(var n = t; n && n!==box; n = n.parentElement){ if(n.scrollWidth > n.clientWidth + 2){ var ox = getComputedStyle(n).overflowX; if(ox==="auto" || ox==="scroll") return true; } } return false; }
   var sg = null;
   document.addEventListener("touchstart", function(e){ sg = null; if(e.touches.length!==1) return; var t = e.touches[0], box = boxOf(e.target); if(!box || blocked(e.target, box)) return;

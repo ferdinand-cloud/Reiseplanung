@@ -1341,9 +1341,10 @@ await test("Symbole: gleiche Funktion = gleiches Symbol (Schicken, Karte, Merken
   // Foto-Vollbild und Entdecken-Leiste nutzen dieselben Symbole
   ok(await rp(`var h = dcSideHTML(DC.byKey["u_anna/x"]); h.indexOf(IC.like) > -1 && h.indexOf(IC.save) > -1 && h.indexOf(IC.comment) > -1 && h.indexOf(IC.more) > -1`), "Entdecken-Leiste nutzt nicht die zentralen Symbole");
   await rp(`closeJpMore(); openLsPage(); true`); await page.waitForTimeout(250);
-  const tabs = await page.evaluate(() => [...document.querySelectorAll("#lsView [data-act=lstab]")].map(b => { const s = b.querySelector("svg"); return s ? s.innerHTML : ""; }));
+  await rp(`document.querySelector("#lsView [data-act=lsartpick]").click(); true`); await page.waitForTimeout(150);
+  const tabs = await page.evaluate(() => [...document.querySelectorAll("#jpMenu [data-act=lstab]")].map(b => { const s = b.querySelector("svg"); return s ? s.innerHTML : ""; }));
   ok(tabs.length===3 && tabs[0]===await norm(IC.pin) && tabs[1]===await norm(IC.star) && tabs[2]===await norm(IC.camera), "Liste: Umschalter Orte/Highlights/Fotos ohne passende Symbole");
-  ok(await page.evaluate(() => [...document.querySelectorAll("#lsView [data-act=lstab]")].every(b => b.scrollWidth <= b.clientWidth + 1)), "Liste: Umschalter-Text abgeschnitten");
+  ok(await page.evaluate(() => [...document.querySelectorAll("#jpMenu [data-act=lstab]")].every(b => b.scrollWidth <= b.clientWidth + 1)), "Liste: Umschalter-Text abgeschnitten");
   await shot("symbole-liste-umschalter");
   await rp(`closeLsPage(); true`);
   ok(await rp(`[MAPICO, MAPGO].every(function(s){ return s===ic("map"); }) && visIco("pub")===ic("friends") && visIco("all")===ic("globe") && visIco("trip")===ic("trip")`), "Karten-/Sichtbarkeits-Symbole uneinheitlich");
@@ -2665,15 +2666,16 @@ await test("Routenoptionen je Etappe: Zeit (Abfahrt/Ankunft) und bevorzugte Verk
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="oepnv", "Etappe sollte U-Bahn & Bus sein");
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
   await click("#jpMenu [data-act=loptopen]");
-  ok(await visible("#catPop .lopt"), "Optionen-Fenster fehlt");
-  ok(await page.locator("#catPop [data-act=loptp]").count()===3, "Bus / U-Bahn / Fähre fehlen");
-  await click("#catPop [data-act=loptp][data-v=ferry]");
-  await click("#catPop [data-act=loptt][data-v=dep]");
+  ok(await visible("#jpMenu .lo-sheet .lopt"), "Optionen-Fenster fehlt");
+  ok(await page.locator("#jpMenu [data-act=loptp]").count()===3, "Bus / U-Bahn / Fähre fehlen");
+  await click("#jpMenu [data-act=loptp][data-v=ferry]");
+  await click("#jpMenu [data-act=loptt][data-v=dep]");
   ok(await visible("#loTm"), "Uhrzeit-Feld fehlt");
   await page.locator("#loTm").fill("10:00");
   await shot("routenoptionen");
-  await click("#catPop [data-act=loptsave]");
-  ok(await page.locator("#catPop").isHidden(), "Fenster schließt nicht");
+  await click("#jpMenu [data-act=loptsave]");
+  ok(await visible("#jpMenu .lm-seg") && !(await visible("#jpMenu .lopt")) && await page.locator("#catPop").isHidden(), "✓ führt nicht zurück zur Etappe (Bereich von unten)");
+  await rp(`closeJpMore()`);
   const o = await rp(`JSON.stringify(legOptOf(dayLegs(cur)[${li}][1]))`);
   ok(o==='{"t":"dep","tm":"10:00","p":["ferry"]}', "Optionen nicht gespeichert: "+o);
   ok(await rp(`(function(){ var L = dayLegs(cur)[${li}]; return hasFerry(legRoute(L[0], L[1], cur)); })()`), "Fähre bevorzugt, aber Verbindung ohne Fähre");
@@ -2690,7 +2692,10 @@ await test("Routenoptionen je Etappe: Zeit (Abfahrt/Ankunft) und bevorzugte Verk
   ok(await page.locator(".lo-chip").count()===0, "Optionen-Knopf sollte nicht in der Etappe stehen");
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
   ok((await page.locator("#jpMenu [data-act=loptopen]").innerText()).includes("Ankunft bis 12:00"), "Optionen im Menü nicht sichtbar");
-  await click("#jpMenu [data-act=loptopen]"); await click("#catPop [data-act=loptreset]"); await click("#catPop [data-act=loptsave]");
+  await click("#jpMenu [data-act=loptopen]");
+  await click("#jpMenu [data-act=loptclose]");
+  ok(await visible("#jpMenu .lm-seg"), "‹ führt nicht zurück zur Etappe");
+  await click("#jpMenu [data-act=loptopen]"); await click("#jpMenu [data-act=loptreset]"); await click("#jpMenu [data-act=loptsave]");
   ok(await rp(`legGet("legOpt", dayLegs(cur)[${li}][1])===undefined`), "Zurücksetzen löscht die Optionen nicht");
 });
 
@@ -3880,7 +3885,7 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1 && await page.locator("#jpMenu .lm-body [data-mode=ferry]").count()===1, "ÖPNV ohne Fähre/Routenoptionen");
   await shot("etappen-menue-oepnv");
   const segY = async () => await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
-  await page.waitForTimeout(350);   // Bereich von unten fährt ein
+  await page.waitForTimeout(650);   // Bereich von unten fährt ein (0,52 s)
   ok(await visible("#lmScrim"), "Hintergrund wird nicht abgedunkelt");
   const y0 = await segY();
   await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(200);
@@ -3909,15 +3914,14 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(200);
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1, "Auto ohne Routenoptionen");
   await click("#jpMenu .lm-body [data-act=loptopen]");
-  ok(await page.locator("#catPop [data-act=loptav]").count()===3 && await page.locator("#catPop [data-act=loptp]").count()===0, "Auto-Optionen falsch (Meiden: Nichts/Maut/Autobahn, kein Bus/U-Bahn)");
+  ok(await page.locator("#jpMenu [data-act=loptav]").count()===3 && await page.locator("#jpMenu [data-act=loptp]").count()===0, "Auto-Optionen falsch (Meiden: Nichts/Maut/Autobahn, kein Bus/U-Bahn)");
   await shot("routenoptionen-auto");
-  await click("#catPop [data-act=loptav][data-v=toll]");
-  await click("#catPop [data-act=loptsave]");
+  await click("#jpMenu [data-act=loptav][data-v=toll]");
+  await click("#jpMenu [data-act=loptsave]");
   ok(await rp(`legOptOf(dayLegs(cur)[${li}][1]).av`)==="toll", "Mautstraßen meiden nicht gespeichert");
   await page.waitForTimeout(600);
   ok(OSRMREQ.some(u => u.includes("routed-car/route") && u.includes("exclude=toll")), "Routendienst bekommt exclude=toll nicht");
-  await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt");
+  ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt / nicht zurück zur Etappe");
 });
 
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {
@@ -4840,25 +4844,64 @@ await test("Liste: besuchte Orte nach Sichtbarkeit filtern", async () => {
   // gestern besucht: p4, p5; p4 privat, p5 für Freunde; dazu heute p1 besucht (Reise)
   await rp(`T().done.p1 = 1; T().privP = {p4:1}; T().pubP = {p5:1}; openLsPage();`); await page.waitForTimeout(250);
   const rows = async () => page.evaluate(() => [...document.querySelectorAll(".ls-row[data-pid]")].map(e => e.getAttribute("data-pid")).join(","));
-  ok(await page.locator(".ls-dds .ls-dd").count()===2 && await page.locator(".ls-vfilt, .ls-filt").count()===0, "Filter sollen zwei Dropdowns in einer Zeile sein");
-  const box = await page.evaluate(() => { var a = document.querySelectorAll(".ls-dds .ls-dd"); return Math.abs(a[0].getBoundingClientRect().top - a[1].getBoundingClientRect().top); });
-  ok(box < 4, "Dropdowns nicht in einer Zeile");
-  const vis = async (v) => { await click("[data-act=lsvispick]"); await click("#jpMenu [data-act=lsvis][data-v="+v+"]"); await page.waitForTimeout(150); };
+  ok(await page.locator("#lsView .ls-dd:not(.ls-tripdd), .ls-vfilt, .ls-filt, [data-act=lsvispick]").count()===0 && await page.locator("#lsView [data-act=lsfiltpick]").count()===1, "Filter sollen in einem Knopf stecken");
+  const vis = async (v) => { if(!await page.locator("#jpMenu [data-act=lsvis]").count()) await click("[data-act=lsfiltpick]"); await click("#jpMenu [data-act=lsvis][data-v="+v+"]"); await page.waitForTimeout(150); };
   ok((await rows()).split(",").length===3, "Ohne Filter nicht alle besuchten Orte: "+await rows());
-  await click("[data-act=lsvispick]"); ok(await page.locator("#jpMenu [data-act=lsvis]").count()===4, "Sichtbarkeits-Dropdown unvollständig"); await shot("liste-sichtbarkeit");
+  await click("[data-act=lsfiltpick]"); ok(await page.locator("#jpMenu [data-act=lsvis]").count()===4 && await page.locator("#jpMenu [data-act=lsfilt]").count()===2, "Filtermenü unvollständig"); await shot("liste-sichtbarkeit");
   await click("#jpMenu [data-act=lsvis][data-v=priv]"); await page.waitForTimeout(150);
-  ok((await page.locator("[data-act=lsvispick]").innerText()).includes("Privat"), "Dropdown zeigt Auswahl nicht");
+  ok(await page.locator("#jpMenu [data-act=lsvis][data-v=priv][aria-checked=true]").count()===1, "Menü bleibt nicht offen oder zeigt Auswahl nicht");
+  ok((await page.locator("#lsView .ls-fn").innerText())==="1", "Filterknopf zählt aktive Filter nicht");
   ok(await rows()==="p4", "Filter Privat zeigt falsche Orte: "+await rows());
   await vis("pub");
   ok(await rows()==="p5", "Filter Freunde zeigt falsche Orte: "+await rows());
   await vis("trip");
   ok(await rows()==="p1", "Filter Reise zeigt falsche Orte: "+await rows());
   // kombinierbar mit „Noch nicht bewertet“
-  await rp(`T().rating = {p1:3}; renderLs();`); await page.waitForTimeout(100);
+  await rp(`closeJpMore(); T().rating = {p1:3}; renderLs();`); await page.waitForTimeout(100);
   await click("[data-act=lsfiltpick]"); await click("#jpMenu [data-act=lsfilt][data-v=unrated]"); await page.waitForTimeout(150);
   ok(await rows()==="" && (await page.locator(".nt-empty").first().innerText()).includes("Reise"), "Kombination mit „Noch nicht bewertet“ falsch");
+  ok((await page.locator("#lsView .ls-fn").innerText())==="2", "Filterknopf zählt zwei aktive Filter nicht");
   await vis("all");
   ok((await rows()).split(",").sort().join(",")==="p4,p5", "Filter Alle setzt nicht zurück: "+await rows());
+});
+
+await test("Liste: Kopf in einer Zeile, ruhige Zeilen, Karte/Sichtbarkeit durch Wischen (Entwurf A1)", async () => {
+  await seed();
+  await rp(`T().done.p1 = 1; T().done.p2 = 1; T().privP = {p2:1}; T().rating = {p1:3}; S.trips.t_zwei = newTripObj({id:"t_zwei", name:"Rom", start:"2027-05-01", end:"2027-05-05"}); openLsPage();`);
+  // warten, bis die Seite fertig hereingeglitten ist (Position zweimal gleich)
+  await page.waitForFunction(() => { const e = document.querySelector("#lsView [data-act=lsfiltpick]"); if(!e) return false; const r = Math.round(e.getBoundingClientRect().right); const ok = window.__lsR===r; window.__lsR = r; return ok && r <= innerWidth; }, null, {timeout:3000, polling:100}).catch(() => {});
+  // eine Zeile: Reise, Art, Filter
+  const tops = await page.evaluate(() => ["#lsView .ls-tripdd", "#lsView [data-act=lsartpick]", "#lsView [data-act=lsfiltpick]"].map(q => { var r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.top + r.height/2), Math.round(r.height), Math.round(r.right)]; }));
+  ok(tops.every(x => Math.abs(x[0] - tops[0][0]) < 3), "Reise, Art und Filter nicht in einer Zeile: "+JSON.stringify(tops));
+  ok(tops.every(x => x[1] <= 46) && tops[2][2] <= await page.evaluate(() => innerWidth), "Kopf zu hoch oder ragt hinaus: "+JSON.stringify(tops));
+  ok(await page.locator("#lsView [role=tablist], #lsView .pf-seg").count()===0, "Alter Reiter-Umschalter steht noch im Kopf");
+  // Art wählen
+  await click("#lsView [data-act=lsartpick]"); ok(await page.locator("#jpMenu [data-act=lstab]").count()===3, "Art-Menü unvollständig");
+  await click("#jpMenu [data-act=lstab][data-v=photos]"); await page.waitForTimeout(150);
+  ok((await page.locator("#lsView [data-act=lsartpick]").innerText()).includes("Fotos") && await page.locator("#lsView [data-act=lsfiltpick]").isHidden(), "Wechsel auf Fotos klappt nicht");
+  await rp(`lsTab = "places"; renderLs(); true`); await page.waitForTimeout(100);
+  // Zeile: keine farbige Bewertung, keine Knöpfe in der Zeile, Bewertung als Text, Privat-Symbol, Tageskreis
+  ok(await page.locator("#lsView .ls-row .ls-go, #lsView .ls-row .ls-vis, #lsView .ls-row i[style]").count()===0, "Zeile hat noch Knöpfe oder farbige Bewertung");
+  ok((await page.locator('#lsView .ls-row[data-pid=p1]').innerText()).includes("Nice"), "Bewertung fehlt in der Zeile");
+  ok(await page.locator('#lsView .ls-row[data-pid=p2] .ls-vi').count()===1 && await page.locator('#lsView .ls-row[data-pid=p1] .ls-vi').count()===0, "Sichtbarkeits-Symbol nur bei Abweichung erwartet");
+  ok(await page.locator("#lsView .ls-dh .ls-dn").count() > 0 && await page.locator("#lsView .ls-dh [data-act=lsday]").count() > 0, "Tageskopf ohne Tageskreis/Karten-Knopf");
+  await shot("liste-a1");
+  // Wischen nach links öffnet Karte + Sichtbarkeit, Tippen schließt
+  const bb = await page.locator('#lsView .ls-sw[data-pid=p1] > .ls-row').boundingBox();
+  const sw = async (x0, x1) => { await page.evaluate(([x0, x1, y]) => { const el = document.querySelector('#lsView .ls-sw[data-pid=p1] > .ls-row');
+    const T = (x) => new Touch({identifier:1, target:el, clientX:x, clientY:y});
+    el.dispatchEvent(new TouchEvent("touchstart", {touches:[T(x0)], bubbles:true, cancelable:true}));
+    for(let i = 1; i <= 6; i++) el.dispatchEvent(new TouchEvent("touchmove", {touches:[T(x0 + (x1 - x0)*i/6)], bubbles:true, cancelable:true}));
+    el.dispatchEvent(new TouchEvent("touchend", {touches:[], changedTouches:[T(x1)], bubbles:true, cancelable:true})); }, [x0, x1, bb.y + bb.height/2]); await page.waitForTimeout(300); };
+  await sw(300, 160);
+  ok(await page.locator('#lsView .ls-sw[data-pid=p1].open').count()===1, "Wischen öffnet die Zeile nicht");
+  ok(await page.locator('#lsView .ls-sw[data-pid=p1] [data-act=lsgo]').isVisible() && await page.locator('#lsView .ls-sw[data-pid=p1] [data-act=placevispick]').isVisible(), "Karte/Sichtbarkeit nicht sichtbar");
+  await shot("liste-a1-gewischt");
+  await page.tap('#lsView .ls-sw[data-pid=p1] > .ls-row'); await page.waitForTimeout(300);
+  ok(await page.locator('#lsView .ls-sw.open').count()===0 && await rp(`!jp || $("jPop").hidden`), "Tippen auf offene Zeile soll nur schließen");
+  await sw(300, 160); await page.waitForTimeout(200); await page.tap("#lsView .ls-sw[data-pid=p1] [data-act=placevispick]"); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu [data-act=placevis]").count()===4, "Sichtbarkeit aus dem Wischen öffnet kein Menü");
+  await rp(`closeJpMore(); true`);
 });
 
 await test("Routen-Pop-up: ein Knopf „In anderer App navigieren“ mit Auswahl Apple Karten / Google Maps", async () => {
@@ -6867,6 +6910,7 @@ await test("Chat: geteilte Orte des Chats (Info › Orte-Karte) auf einer Karte 
   const r = await rp(`var rows = [].map.call(document.querySelectorAll("#chInfo [data-act=chplsgo] .chi-rt"), function(b){ return b.firstChild.textContent; }); JSON.stringify({rows:rows, map:!!$("chiMap"), mk:document.querySelectorAll("#chiMap .ch-plsmk").length})`);
   const o = JSON.parse(r);
   ok(o.rows.length===3 && o.rows.includes("Russ & Daughters") && o.rows.includes("Empire State") && o.rows.includes("Katz Deli") && o.map && o.mk===3, "Liste/Karte falsch (doppelte Orte zusammengefasst?): "+r);
+  ok(await rp(`var e = $("chInfo"), m = $("chiMap"), y0 = m.getBoundingClientRect().top; e.scrollTop = 400; var y1 = m.getBoundingClientRect().top; e.scrollTop = 0; Math.abs(y1 - y0) < 2 && !!m.closest(".chi-stick")`), "Karte bleibt beim Scrollen der Liste nicht stehen");
   ok(await rp(`document.querySelector("#chInfo .chi-seg .on").textContent.includes("Orte 3") && $("chInfo").textContent.includes("in deiner Reise")`), "Hinweis „in deiner Reise“ fehlt bei Katz Deli");
   await shot("chat-geteilte-orte");
   await page.tap('#chInfo [data-act=chplsgo]:has-text("Empire State")'); await page.waitForTimeout(300);
@@ -7880,7 +7924,7 @@ await test("Foto-Ansicht: Runterziehen wie in Apple Fotos – Foto folgt dem Fin
   ok(await rp(`$("chPhView").hidden && !$("chPhView").style.background`), "Chat-Foto schließt nicht sauber");
 });
 
-await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil, Liste)", async () => {
+await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", async () => {
   await seed(); await rp(`openProfile()`); await page.waitForTimeout(500);
   const cdp = await page.context().newCDPSession(page);
   const swipe = async (x0, x1, y) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
@@ -7908,12 +7952,6 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil, Lis
   ok(await plw, "Auswahl gleitet nicht");
   await page.waitForTimeout(600);
   ok(await page.evaluate(() => !document.querySelector(".fx-pill,.fx-seg")), "Gleit-Auswahl bleibt zurück");
-  await rp(`openLsPage()`); await page.waitForTimeout(400);
-  const ly = await page.evaluate(() => Math.round(document.querySelector("#lsView [role=tablist]").getBoundingClientRect().bottom + 80));
-  const t0 = await page.evaluate(() => document.querySelector("#lsView [role=tab][aria-selected=true]").getAttribute("data-v"));
-  await swipe(300, 100, ly);
-  const t1 = await page.evaluate(() => document.querySelector("#lsView [role=tab][aria-selected=true]").getAttribute("data-v"));
-  ok(t0!==t1, "Wischen in der Liste wechselt den Reiter nicht: "+t0+" → "+t1);
 });
 
 await test("Design: Seiten der Leiste als mattes Glas, darunter keine Knöpfe als Schemen, Chats deckend", async () => {
@@ -8894,6 +8932,7 @@ await test("Reise-Menü Entwurf B1: Feld + Umschalter Auge/Stift, Planer · Eins
   ok(await page.locator("#tripMenu [data-act=tripnew]").count()===0 && !(await page.locator("#tripMenu").innerText()).includes("Neue Reise"), "„Neue Reise anlegen“ steht noch im Reise-Menü");
   ok(await page.locator("#tripMenu [data-act=scopepop]").count()===0, "Ziele/Vergangene/Beobachtete stehen noch als eigene Menüpunkte da");
   // Entwurf C1: Bereich von unten in fester Höhe, volle Breite, mit Griff
+  await page.waitForFunction(() => document.getElementById("tripMenu").getAnimations().every(x => x.playState!=="running"), null, {timeout:3000}).catch(() => {});
   const pos = await page.evaluate(() => { const m = document.getElementById("tripMenu").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-fld").getBoundingClientRect(); return {t:m.top, b:m.bottom, l:m.left, r:m.right, f:f.top, W:innerWidth, H:innerHeight}; });
   ok(pos.l <= 1 && pos.r >= pos.W - 1 && Math.abs(pos.b - pos.H) <= 1 && pos.t > 60 && pos.t < pos.H/2 && await visible("#tripMenu .tm-grip"), "Menü nicht als Bereich von unten: "+JSON.stringify(pos));
   await shot("reisemenue-b1-menue");

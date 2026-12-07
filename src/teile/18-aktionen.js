@@ -430,16 +430,15 @@ document.addEventListener("click", function(e){
     case "brw": closeCatPop(); closeJpMore(); zsSet(BRW); closeMenus(); renderAll(); destSync(); if(!desktop.matches) setSheet("peek"); break; // Karte bleibt, wo sie ist; Blatt klein, damit die Karte frei ist
     case "zsplan": var zpl = t.getAttribute("data-ctx")==="ls"; closeLsPage(); zPlanTrip(t.getAttribute("data-z")); if(tdraft) tdraft.back = zpl ? "ls" : ""; break;
     case "lstrip": closeJpMore(); var lst = t.getAttribute("data-trip"); if(zsOn() && S.trips[lst]){ scopeSet("ls", lst); renderLs(); break; } if(S.trips[lst] && lst!==S.cur){ grpSel = ""; S.cur = lst; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } renderLs(); break;
-    case "lstab": lsTab = t.getAttribute("data-v"); renderLs(); break;
+    case "lstab": closeJpMore(); lsTab = t.getAttribute("data-v"); renderLs(); pageTop("lsView"); break;
     case "pfstatpick": jpPopover("pfs", t, pfStatMenu(), "pfstat"); break;
     case "pfstat": var psv = t.getAttribute("data-v"); if(!psv) pfStat = {}; else if(pfStat[psv]) delete pfStat[psv]; else pfStat[psv] = true;
       renderProfile(); var psm = $("jpMenu"), psb = document.querySelector("#profView [data-act=pfstatpick]"); if(psm && psb){ psm.innerHTML = pfStatMenu(); } else closeJpMore(); break;
-    case "lsvis": closeJpMore(); lsVis = t.getAttribute("data-v"); renderLs(); break;
-    case "lsfilt": closeJpMore(); lsFilter = t.getAttribute("data-v"); renderLs(); break;
-    case "lsfiltpick": jpPopover("lsf", t, "<div class=\"vp-h\">Anzeigen</div>"+[["all","Alle besuchten", LSCNT.all],["unrated","Noch nicht bewertet", LSCNT.unrated]].map(function(o){ var on = lsFilter===o[0];
-        return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lsfilt\" data-v=\""+o[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+o[1]+"</b></span><small class=\"ls-n\">"+o[2]+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "lsf"); break;
-    case "lsvispick": jpPopover("lsv", t, "<div class=\"vp-h\">Sichtbarkeit</div><button type=\"button\" role=\"menuitemradio\" data-act=\"lsvis\" data-v=\"all\" aria-checked=\""+(lsVis==="all")+"\"><span class=\"cm-t\"><b>Alle</b></span>"+(lsVis==="all" ? "<b class=\"ck\">✓</b>" : "")+"</button>"+
-        ["priv","trip","pub"].map(function(v){ var on = lsVis===v; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lsvis\" data-v=\""+v+"\" aria-checked=\""+on+"\"><span class=\"ai vlc-"+v+"\">"+visIco(v)+"</span><span class=\"cm-t\"><b>"+VISLBL[v]+"</b></span><small class=\"ls-n\">"+LSCNT.vis[v]+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "lsv"); break;
+    case "lsvis": lsVis = t.getAttribute("data-v"); renderLs(); lsFiltRefresh(); break;
+    case "lsfilt": lsFilter = t.getAttribute("data-v"); renderLs(); lsFiltRefresh(); break;
+    case "lsfiltpick": jpPopover("lsf", t, lsFiltMenu(), "lsf"); break;
+    case "lsartpick": jpPopover("lsa", t, "<div class=\"vp-h\">Anzeigen</div>"+["places", "hl", "photos"].map(function(k){ var a = LSCNT.art && LSCNT.art[k] || ["", 0, ""], on = lsTab===k;
+        return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lstab\" data-v=\""+k+"\" aria-checked=\""+on+"\"><span class=\"ai\">"+a[2]+"</span><span class=\"cm-t\"><b>"+a[0]+"</b></span><small class=\"ls-n\">"+a[1]+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "lsa"); break;
     case "lsgo": lsGoMap(t.getAttribute("data-pid")); break;
     case "lsopen": var lop = t.getAttribute("data-pid"); if(P(lop)) openJPop(lop, dayOf(lop) || ""); break;
     case "lsday": closeLsPage(); var lsd = t.getAttribute("data-day"); if(dayByKey(lsd)){ cur = lsd; tab = "day"; renderAll(); fitDay(); } break;
@@ -882,8 +881,8 @@ document.addEventListener("click", function(e){
       if(la2 && t.getAttribute("aria-pressed")==="true" && legHasChoice(legRoute(la2[0], la2[1], cur))){ openLinePick(parseInt(t.getAttribute("data-leg"),10), t); break; }
       if(la2){ legSet("legAlt", la2[1], parseInt(t.getAttribute("data-alt"),10)); renderSheet(); scheduleOverlay(); } break;
     case "lmpick": openLegModes(parseInt(t.getAttribute("data-leg"), 10), t); break;
-    case "loptopen": closeJpMore(); openLopt(parseInt(t.getAttribute("data-leg"),10)); break;
-    case "loptclose": LOPT = null; closeCatPop(); break;
+    case "loptopen": var lsh = $("jpMenu") && $("jpMenu").classList.contains("lm-sheet"); if(!lsh) closeJpMore(); openLopt(parseInt(t.getAttribute("data-leg"),10), lsh); break;
+    case "loptclose": loptBack(); break;
     case "evplace": closeJpMore(); evOpen({pid:id || sel}); break;
     case "evday": closeJpMore(); evOpen({k:t.getAttribute("data-day") || cur}); break;
     case "evclose": closeCatPop(); break;

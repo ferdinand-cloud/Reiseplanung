@@ -621,9 +621,9 @@ function loptSum(o, m){
   return "Optionen: "+t+(p.length ? " · "+p.join(", ")+" bevorzugt" : "");
 }
 var LOPT = null;
-function openLopt(li){
+function openLopt(li, sh){
   var lp = dayLegs(cur)[li]; if(!lp) return; var o = legOptOf(lp[1]);
-  LOPT = {li:li, m:legMode(lp[0], lp[1])==="car" ? "car" : "oepnv", av:carAvoid(lp[1]), t:o.t || "now", tm:o.tm || "", p:(o.p||[]).slice()};
+  LOPT = {li:li, sh:!!sh, m:legMode(lp[0], lp[1])==="car" ? "car" : "oepnv", av:carAvoid(lp[1]), t:o.t || "now", tm:o.tm || "", p:(o.p||[]).slice()};
   renderLopt();
 }
 function loptDefTime(){
@@ -645,7 +645,7 @@ function renderLopt(){
       return "<button type=\"button\" role=\"switch\" data-act=\"loptp\" data-v=\""+k[0]+"\" aria-checked=\""+on+"\"><span class=\"lo-ic\">"+icons[k[0]]+"</span><span class=\"lo-n\">"+k[1]+"</span><span class=\"sw2\" aria-hidden=\"true\"></span></button>"; }).join("")+"</div>"+
     "<p class=\"lo-note\">Gilt für U-Bahn & Bus auf dieser Etappe. Ohne Auswahl wird die schnellste Verbindung gesucht.</p>"+
     "<button type=\"button\" class=\"lo-reset\" data-act=\"loptreset\">Zurücksetzen</button></div>";
-  var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
+  loptShow(h);
 }
 function renderLoptCar(lp){
   var h = "<div class=\"pop-card lopt\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Routenoptionen\">"+
@@ -654,8 +654,16 @@ function renderLoptCar(lp){
     "<div class=\"lo-lbl\">Meiden</div><div class=\"lo-seg\" role=\"radiogroup\" aria-label=\"Meiden\">"+CARAV.map(function(x){ return "<button type=\"button\" role=\"radio\" data-act=\"loptav\" data-v=\""+x[0]+"\" aria-checked=\""+(LOPT.av===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</div>"+
     "<p class=\"lo-note\">Gilt für das Auto auf dieser Etappe. Der Routendienst kann Mautstraßen oder Autobahnen meiden, nicht beides zugleich.</p>"+
     "<button type=\"button\" class=\"lo-reset\" data-act=\"loptreset\">Zurücksetzen</button></div>";
+  loptShow(h);
+}
+/* sh = Routenoptionen als zweite Seite im Bereich „Unterwegs“ (von unten): ‹ führt zurück zur Etappe, ✓ übernimmt und führt ebenfalls zurück */
+function loptInSheet(){ var M = $("jpMenu"); return LOPT && LOPT.sh && M && M.classList.contains("lm-sheet") ? M : null; }
+function loptShow(h){
+  var M = loptInSheet();
+  if(M){ M.innerHTML = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"fg-keep lo-sheet\">"+h.replace("data-act=\"loptclose\" aria-label=\"Abbrechen\">×", "data-act=\"loptclose\" aria-label=\"Zurück\">‹")+"</div>"; return; }
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
 }
+function loptBack(){ var li = LOPT && LOPT.li, M = loptInSheet(); LOPT = null; if(M) openLegModes(li, null, true); else closeCatPop(); }
 function loptKeepTime(){ var i = $("loTm"); if(i && LOPT) LOPT.tm = i.value; }
 function loptSave(){
   loptKeepTime(); var lp = dayLegs(cur)[LOPT.li]; if(!lp){ closeCatPop(); LOPT = null; return; }
@@ -666,7 +674,7 @@ function loptSave(){
   legSet("legOpt", lp[1], Object.keys(o).length ? o : null);
   if(o.p && legMode(lp[0], lp[1])==="walk") setLegMode(lp[0], lp[1], "oepnv");
   legSet("legAlt", lp[1], null);
-  ALTCACHE = {}; LOPT = null; closeCatPop(); renderSheet(); scheduleOverlay();
+  ALTCACHE = {}; var back = loptInSheet() ? LOPT.li : null; LOPT = null; if(back==null) closeCatPop(); renderSheet(); scheduleOverlay(); if(back!=null) openLegModes(back, null, true);
 }
 /* ---------- Tickets: Funktion entfernt (Ferdinand 07.12.2026). Alte Daten T().tickets bleiben unverändert gespeichert
    (privater Teil, pubOf entfernt sie); nur noch für evMigrate/evPlanned gelesen. */
