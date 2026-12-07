@@ -2506,6 +2506,8 @@ await test("Routenoptionen je Etappe: Zeit (Abfahrt/Ankunft) und bevorzugte Verk
 await test("Grafikkarte: Wege, U-Bahn-Stationen, Punkte und Beschriftungen als Kartenebenen statt SVG, Verschieben setzt keine Daten neu", async () => {
   await seed();
   await rp(`layers.sub = true; applyLayers(); map.jumpTo({center:[-73.99, 40.73], zoom:14}); drawOverlay(); true`);
+  // Wege und Stationen kommen nach dem Laden der Daten und dem nächsten Zeichnen – darauf warten statt sofort zu messen (in der Action unter Last zu früh)
+  await page.waitForFunction(() => { try { return window.__rp(`map.getSource("rt")._data.features.length > 0 && map.getSource("subst")._data.features.length > 100`); } catch(e){ return false; } }, null, {timeout:15000}).catch(() => {});
   const r = await rp(`({rt:map.getSource("rt")._data.features.length, d:map.getSource("rt")._data.features.map(function(f){ return f.properties.d; }), c:map.getSource("rt")._data.features.every(function(f){ return /^#|^rgb/.test(f.properties.c); }),
     st:map.getSource("subst")._data.features.length, paths:ov.querySelectorAll("path").length,
     dots:[].filter.call(ov.querySelectorAll("circle"), function(c){ return c.getAttribute("stroke-width")==="1.6" && c.getAttribute("fill")==="var(--land)"; }).length})`);
@@ -2521,6 +2523,7 @@ await test("Grafikkarte: Wege, U-Bahn-Stationen, Punkte und Beschriftungen als K
   await rp(`window.__sd = 0; var src = map.getSource("rt"), o = src.setData.bind(src); src.setData = function(d){ window.__sd++; return o(d); }; map.jumpTo({center:[-73.98, 40.735], zoom:14.6, bearing:20}); drawOverlay(); drawOverlay(); true`);
   ok(await rp(`window.__sd===0`), "Verschieben/Zoomen setzt die Wege neu");
   await rp(`layers.sub = false; applyLayers(); drawOverlay(); true`);
+  await page.waitForFunction(() => { try { return window.__rp(`map.getSource("subst")._data.features.length===0`); } catch(e){ return false; } }, null, {timeout:5000}).catch(() => {});
   ok(await rp(`map.getSource("subst")._data.features.length===0`), "Stationen bleiben nach Ausschalten");
   await rp(`layers.route = false; drawOverlay(); true`);
   ok(await rp(`window.__sd===1 && map.getSource("rt")._data.features.length===0`), "Wege bleiben nach Ausblenden");
@@ -3121,7 +3124,9 @@ await test("Plus auf der Karte: Menü geht einmal auf und zuckt danach nicht ern
   await seed();
   await rp(`openAddPop(); true`);
   ok(await rp(`!document.getElementById("addMenu").hidden`), "Plus-Menü geht nicht auf");
-  await page.waitForTimeout(500);   // fx-in ist entfernt – danach darf keine zweite Einblendung starten
+  // erst warten, bis die Einblendung vorbei ist (fx-in entfernt; unter Last später als nach 380 ms), danach darf keine zweite starten
+  await page.waitForFunction(() => !document.getElementById("addMenu").classList.contains("fx-in"), null, {timeout:5000}).catch(() => {});
+  await page.waitForTimeout(300);
   const st = await rp(`(function(){ var m = document.getElementById("addMenu"); return {cls:m.classList.contains("fx-in"), anim:getComputedStyle(m).animationName, run:m.getAnimations().length}; })()`);
   ok(!st.cls && st.anim==="none" && st.run===0, "Menü startet nach dem Aufgehen eine zweite Einblendung: "+JSON.stringify(st));
 });
