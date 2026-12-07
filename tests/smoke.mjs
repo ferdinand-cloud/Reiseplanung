@@ -7016,6 +7016,29 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   await rp(`closeCatPop(); true`);
   await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").hidden && !$("chInfo").hidden`), "Zurück führt nicht zur Chat-Info");
+  // Profil › Nachricht → Chat; Zurück im Chat führt wieder aufs Profil (Ferdinand 07.12.2026), dann Info, dann Chat, dann Übersicht
+  await page.tap("#chInfo [data-act=chiprof]"); await page.waitForFunction(() => window.__rp(`!!document.querySelector("#pfoView .pfo-tl") && Math.abs($("pfoView").getBoundingClientRect().left) < 1`), null, {timeout:4000});
+  await page.tap("#pfoView [data-act=pfochat]"); await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").hidden && $("chInfo").hidden && chOpen==="u1_u_me"`), "Nachricht öffnet den Chat nicht");
+  await page.tap("#chView .ch-head [data-act=chback]"); await page.waitForTimeout(80);
+  ok(await rp(`!$("pfoView").hidden && !!$("pfoView").querySelector(".pfo-hd") && !$("chInfo").hidden && chOpen==="u1_u_me" && !!document.querySelector(".ch-ghost.ch-ghtop")`), "Zurück aus dem Chat führt nicht aufs Profil (oder Chat schiebt sich nicht weg)");
+  await page.waitForTimeout(650); await shot("profil-chat-zurueck");
+  ok(await rp(`!document.querySelector(".ch-ghost") && Math.abs($("pfoView").getBoundingClientRect().left) < 1`), "Profil nach dem Zurück nicht an seinem Platz");
+  // wieder Nachricht, diesmal nach rechts wischen: darunter liegt das Profil
+  await page.tap("#pfoView [data-act=pfochat]"); await page.waitForTimeout(650);
+  const cdpP = await page.context().newCDPSession(page);
+  await cdpP.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:60, y:400}]});
+  for(const x of [80, 110, 150, 200]){ await cdpP.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
+  ok(await rp(`!!document.querySelector("#chView .ch-under.ch-unpf .pfo-hd") && !document.querySelector("#chView .ch-under .ch-list")`), "Beim Wischen liegt nicht das Profil unter dem Chat");
+  for(const x of [280, 340]){ await cdpP.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
+  await cdpP.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(await rp(`!$("pfoView").hidden && !!$("pfoView").querySelector(".pfo-hd") && chOpen==="u1_u_me" && !CHBK`), "Wischen aus dem Chat führt nicht aufs Profil");
+  await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
+  await page.tap("#chInfo [data-act=chiback]"); await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").hidden && $("chInfo").hidden && chOpen==="u1_u_me"`), "Zurück aus Profil/Info führt nicht in den Chat");
+  await page.tap("#chView .ch-head [data-act=chback]"); await page.waitForTimeout(650);
+  ok(await rp(`chPage && !chOpen && !!document.querySelector("#chView .ch-list")`), "Zurück aus dem Chat führt danach nicht in die Übersicht");
+  await rp(`chiOpen(); true`);
   // Nicht befreundet: nur öffentliche Orte, kein Gemeinsam-Reiter, Anfragen-Knopf
   await rp(`FR.followers = []; FR.following = []; FR.friends = []; __asked = []; pfoOpen("u1"); true`);
   await page.waitForFunction(() => window.__rp(`!!document.querySelector("#pfoView .pfo-tl")`), null, {timeout:4000});
@@ -7640,6 +7663,65 @@ await test("Einstellungen › App und Karte › Offline und Speicher: Offline-Ka
   ok(/Noch keine/.test(t1) && !/Testreise/.test(t1), "Liste nicht aktualisiert");
   await click('#acctPop [data-act=offdelc][data-v="reiseplan-tiles"]'); await click("#cfPop .cf-ok.del"); await page.waitForTimeout(800);
   ok(/Besuchte Kartenbereiche\s*Leer/.test(await txt()), "Kartenbereiche nicht geleert");
+});
+
+await test("Einstellungen › App und Karte › Karte: 3D beim Hineinzoomen, Navigation in 3D, Norden oben", async () => {
+  await seed();
+  await rp(`lsSet("rp-3dv", "1"); v3d = true; lsSet("rp-nav-3d", "1"); nav3d = true; lsSet("rp-nav-rot", "0"); navRotOn = false; acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Karte/.test(e.textContent); })`)), "Karte noch grau");
+  ok(await rp(`document.querySelectorAll('#mapSets [data-act=mapset]').length===3 && document.querySelector('#mapSets [data-k="v3d"]').getAttribute("aria-checked")==="true" && document.querySelector('#mapSets [data-k="navrot"]').getAttribute("aria-checked")==="false"`), "Schalter fehlen oder falsch vorbelegt");
+  await rp(`$("toast").hidden = true; $("toast").textContent = ""; true`); await click('#mapSets [data-k="v3d"]'); await click('#mapSets [data-k="nav3d"]'); await click('#mapSets [data-k="navrot"]'); await page.waitForTimeout(300);
+  ok(await rp(`!v3d && lsGet("rp-3dv")==="0" && !nav3d && lsGet("rp-nav-3d")==="0" && navRotOn && lsGet("rp-nav-rot")==="1"`), "Werte nicht gespeichert: "+await rp(`[v3d, nav3d, navRotOn].join()`));
+  ok(await rp(`[].every.call(document.querySelectorAll('#mapSets [data-act=mapset]'), function(b){ return (b.getAttribute("aria-checked")==="true") === b.querySelector(".sw-mini").classList.contains("on"); }) && document.querySelector('#mapSets [data-k="navrot"]').getAttribute("aria-checked")==="true"`), "Schalter-Anzeige stimmt nicht");
+  ok(!(await rp(`/Gehrichtung|Norden oben|3D-Ansicht an/.test($("toast").textContent) && !$("toast").hidden`)), "Unnötiger Hinweis beim Umschalten");
+  await shot("einstellungen-karte");
+  await rp(`lsSet("rp-3dv", "1"); v3d = true; lsSet("rp-nav-3d", "1"); nav3d = true; lsSet("rp-nav-rot", "0"); navRotOn = false; closeSettings(); true`);
+});
+
+await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Reisen, Fotos, Chats, ohne Schlüssel)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-tlkey", "GEHEIM123"); ACCDL = "";
+    CH.list = [{id:"c_dl", members:["u_me", "u_x"], names:{u_x:"Mia Muster"}, last:{at:1}}]; CH.byId = {c_dl:CH.list[0]}; closeMenus(); accView = "s-daten"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Alle Daten/.test(e.textContent); })`)), "Noch grau");
+  const dl = page.waitForEvent("download", {timeout:8000});
+  await rp(`var db0 = fbDb, qs = function(docs){ return Promise.resolve({size:docs.length, docs:docs.map(function(d){ return {id:d.id, data:function(){ return d; }}; })}); };
+    fbDb = {collection:function(n){ return {doc:function(id){ return {collection:function(sub){ var q = {where:function(){ return q; }, orderBy:function(){ return q; },
+      get:function(){ return sub==="msgs" ? qs([{id:"m1", from:"u_x", t:"Hallo Test", at:1}]) : qs([{id:"p1", by:"u_me", th:"data:x"}]); }}; return q; }}; }}; }};
+    document.querySelector('#acctPop [data-act=dlall]').click(); fbDb = db0; true`);
+  const d = await dl; const path = await d.path(); const fs = await import("fs"); const j = JSON.parse(fs.readFileSync(path, "utf8"));
+  ok(/reiseplan-alle-daten-/.test(d.suggestedFilename()), "Dateiname: "+d.suggestedFilename());
+  ok(j.reisen && j.reisen.trips && Object.keys(j.reisen.trips).length > 0, "Reisen fehlen");
+  ok(j.chats.length===1 && j.chats[0].nachrichten[0].t==="Hallo Test" && /Mia Muster/.test(j.chats[0].name), "Chat fehlt: "+JSON.stringify(j.chats));
+  ok(Object.keys(j.fotos).length > 0, "Fotos fehlen");
+  ok(!JSON.stringify(j).includes("GEHEIM123"), "Schlüssel in der Datei");
+  await page.waitForTimeout(300);
+  ok(/Heruntergeladen/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)), "Kein Hinweis nach dem Herunterladen");
+  await rp(`lsSet("rp-tlkey", ""); ACCDL = ""; CH.list = []; CH.byId = {}; closeSettings(); true`);
+});
+
+await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
+    CH.list = [{id:"c_mu", members:["u_me", "u_x"], names:{u_x:"Mia Muster"}, mute:{u_me:true}, last:{at:Date.now()}}, {id:"c_lo", members:["u_me", "u_y"], names:{u_y:"Lauter Lars"}, last:{at:Date.now()}}];
+    CH.byId = {c_mu:CH.list[0], c_lo:CH.list[1]}; closeMenus(); accView = "s-mitt"; openSettings(); true`); await page.waitForTimeout(700);
+  const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  let t1 = await txt();
+  ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===5`), "Nicht alle Arten an");
+  ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
+  await shot("einstellungen-mitteilungen");
+  await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
+  ok(await rp(`!ntOn("like") && ntOn("cmt") && document.querySelector('#ntKinds [data-k="like"]').getAttribute("aria-checked")==="false"`), "Gefällt mir nicht ausgeschaltet");
+  await rp(`var u0 = ntUid; ntUid = "u_me"; $("toast").innerHTML = ""; ntAdd({id:"lk:test1", type:"like", text:"Anna gefällt dein Foto"}); window.__u0 = u0; true`); await page.waitForTimeout(600);
+  ok(!(await rp(`/Anna gefällt/.test($("toast").textContent)`)), "Hinweis trotz Aus");
+  ok(await rp(`NT.items.some(function(x){ return x.id==="lk:test1"; })`), "Eintrag fehlt in der Liste");
+  await rp(`ntAdd({id:"cm:test2", type:"comment", text:"Ben hat kommentiert"}); true`); await page.waitForTimeout(600);
+  ok(await rp(`/Ben hat kommentiert/.test($("toast").textContent)`), "Kommentar-Hinweis fehlt, obwohl an");
+  await rp(`var db0 = fbDb; fbDb = {collection:function(){ return {doc:function(id){ return {update:function(o){ window.__mu.push([id, o]); return Promise.resolve(); }}; }}; }};
+    document.querySelector('#acctPop [data-act=ntunmute][data-id="c_mu"]').click(); fbDb = db0; true`); await page.waitForTimeout(500);
+  ok(await rp(`window.__mu.length===1 && window.__mu[0][0]==="c_mu" && window.__mu[0][1]["mute.u_me"]===false && !chMuted(CH.byId.c_mu)`), "Stumm nicht aufgehoben: "+await rp(`JSON.stringify(window.__mu)`));
+  ok(/Keine stummen Chats/.test(await txt()), "Liste nicht aktualisiert");
+  await rp(`NT.items = NT.items.filter(function(x){ return !/test/.test(x.id); }); ntUid = window.__u0; lsSet("rp-ntoff", ""); CH.list = []; CH.byId = {}; closeSettings(); true`);
 });
 
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
