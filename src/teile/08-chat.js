@@ -105,7 +105,7 @@ function openChPage(cid, after){
   chPendId = null; if(cid && $("toast").querySelector("[data-act=chgo]")) $("toast").hidden = true;
   chPage0(cid); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
-function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsFx = true; renderCh(); } }
+function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsFx = true; chLsQ = ""; renderCh(); } }
 function closeChPage(){ if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); closeJpMore(); navActive(); }
 function chOpenConv(cid){
   if(!CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
@@ -130,6 +130,10 @@ function chSubMsgs(cid){
     if(chOpen===cid){ renderChMsgs(!had || (L1 && L1.from===me && (!L0 || L1.id!==L0.id)) ? true : undefined); if(chUnread(CH.byId[cid] || {})) chMarkRead(cid); }
   }, function(){ chMsgs = []; chMsgErr = true; if(chOpen===cid) renderChMsgs(); });
 }
+// Treffer aus der Suche: Chat öffnen und zur gefundenen Nachricht springen (sie leuchtet kurz auf)
+function chOpenAt(cid, mid){ chOpenConv(cid); var n = 0;
+  (function w(){ var b = $("chMsgs"); if(chOpen===cid && b && b.querySelector(".ch-msg[data-mid=\""+mid+"\"]")){ setTimeout(function(){ if(chOpen===cid) chReJump(mid); }, 120); return; }
+    if(chPage && ++n < 40) setTimeout(w, 100); })(); }
 function chCloseConv(){ chPendId = null; chTypStop(); if(VR) vrStop(false); vpStop(); if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } if((chOpen || chNewOn) && !chPopping && history.state && history.state.rpch){ chPopIgn = true; setTimeout(function(){ chPopIgn = false; }, 600); try { history.back(); } catch(e){ chPopIgn = false; } } chOpen = null; chNewOn = false; chNewQ = ""; chMsgs = []; chPickOn = false; chRe = null; chActClose(true); chVV(); }
 function chWith(u){ var me = acct.user && acct.user.uid; if(!me || !u) return null; return chId(me, u); }
 function chMatch(pl){ var out = null; Object.keys(S.trips).some(function(tid){ var t = S.trips[tid]; if(t.ziel) return false; return Object.keys(t.places||{}).some(function(pid){ var p = t.places[pid]; if(p && !p.of && hasLoc(p) && dist(p, pl) < 120 && (p.n||"").toLowerCase().slice(0, 6)===(pl.n||"").toLowerCase().slice(0, 6)){ out = {tid:tid, pid:pid}; return true; } return false; }); }); return out; }
@@ -397,45 +401,83 @@ function chPickHTML(){
   all.sort(function(a, b){ return (b.cur - a.cur) || (b.done - a.done) || String(a.p.n).localeCompare(b.p.n); });
   return all.slice(0, 60).map(function(x){ return "<button type=\"button\" class=\"ls-row\" data-act=\"chpickp\" data-trip=\""+esc(x.tid)+"\" data-pid=\""+esc(x.p.id)+"\"><span class=\"ls-th ico\" style=\"--cc:"+catCol(x.p.c)+"\">"+icon(x.p.c)+"</span><span class=\"ls-t\"><b>"+esc(x.p.n)+"</b><small>"+esc([S.trips[x.tid].name, CATNAME[x.p.c], x.done ? "besucht" : ""].filter(Boolean).join(" · "))+"</small></span></button>"; }).join("") || "<p class=\"note nt-empty\">Keine Orte gefunden.</p>";
 }
-// Chat-Übersicht als HTML (auch für die Ansicht unter dem Chat beim Zurückwischen)
-function chListHTML(){ var me = acct.user && acct.user.uid;
-    var h = "<div class=\"pf ch-page\"><div class=\"ls-head dc-head\"><div class=\"dc-title ch-title\"><b>Chats</b>"+(me ? "<button type=\"button\" class=\"ch-plus\" data-act=\"chnewtog\" aria-label=\"Neuer Chat\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M10 4v12M4 10h12\"/></svg></button>" : "")+"</div>"+
-      "</div>";
-    if(!me) return h+"<p class=\"note nt-empty\">Melde dich an, um mit Freunden zu chatten.</p></div>";
-    if(CH.list.length){
-      h += "<div class=\"ls-list ch-list\">"+CH.list.map(function(c, i){ var u = chOther(c), L = c.last || {}, un = chUnread(c);
-        var pre = L.from===me ? "Du: " : c.grp && L.from && (L.t || L.place) ? atn(chName(L.from))+": " : "";
-        var pv = L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "";
-        return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : chAv(u, "ch-av"))+
-          "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : atn(chName(u)))+"</b><small class=\"ch-when\">"+chTime(L.at)+"</small></span>"+
-          "<span class=\"ch-l2\"><small class=\"ch-pv\">"+esc(pre)+pv+"</small>"+(un ? "<i class=\"ch-dot\" aria-label=\"Ungelesen\"></i>" : "")+"</span></span></button>"; }).join("")+"</div>";
-    } else if(CH.got) h += "<div class=\"ch-none\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg><b>Noch keine Chats</b><small>Tippe auf Plus, um mit einem Freund zu schreiben.</small></div>";
-    if(!FR.friends.length) h += "<p class=\"note nt-empty\">Chatten kannst du mit Freunden – Leuten, denen du folgst und die dir folgen.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>";
-    return h+"</div>";
-}
+// Chat-Übersicht als HTML (auch für die Ansicht unter dem Chat beim Zurückwischen): Kopf (Titel, Plus, Suchfeld) und Liste getrennt,
+// damit Tippen ins Suchfeld nur die Liste neu zeichnet (Feld behält Fokus und Tastatur)
+var chLsQ = "", chLsPreOn = false;
+function chListHead(){ var me = acct.user && acct.user.uid;
+  return "<div class=\"ls-head dc-head\"><div class=\"dc-title ch-title\"><b>Chats</b>"+(me ? "<button type=\"button\" class=\"ch-plus\" data-act=\"chnewtog\" aria-label=\"Neuer Chat\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M10 4v12M4 10h12\"/></svg></button>" : "")+"</div>"+
+    (me && (CH.list.length || chLsQ) ? "<div class=\"ch-stop\"><label class=\"ch-sfld\" data-noclr><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" class=\"ch-sin\" placeholder=\"Suchen\" aria-label=\"Chats und Nachrichten durchsuchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
+      "<button type=\"button\" class=\"ch-sx\" data-act=\"chlsx\" aria-label=\"Suche beenden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5.5 5.5l9 9M14.5 5.5l-9 9\"/></svg></button></div>" : "")+"</div>"; }
+function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(c), L = c.last || {}, un = chUnread(c);
+  var pre = L.from===me ? "Du: " : c.grp && L.from && (L.t || L.place) ? atn(chName(L.from))+": " : "";
+  var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "");
+  return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : chAv(u, "ch-av"))+
+    "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : atn(chName(u)))+"</b><small class=\"ch-when\">"+chTime(L.at)+"</small></span>"+
+    "<span class=\"ch-l2\"><small class=\"ch-pv\">"+(pv0 != null ? "" : esc(pre))+pv+"</small>"+(un ? "<i class=\"ch-dot\" aria-label=\"Ungelesen\"></i>" : "")+"</span></span></button>"; }
+// Treffer im Text hervorheben (norm() ändert die Länge nicht, nur Akzente fallen weg) – langer Text: Ausschnitt um den Treffer
+function chHl(t, q, cut){ t = String(t||""); var i = norm(t).indexOf(q); if(i < 0) return esc(t);
+  var a = 0; if(cut && i > 24){ a = t.lastIndexOf(" ", i - 18); a = a < 0 || a < i - 40 ? i - 24 : a + 1; }
+  return (a ? "…" : "")+esc(t.slice(a, i))+"<mark class=\"ch-hl\">"+esc(t.slice(i, i + q.length))+"</mark>"+esc(t.slice(i + q.length)); }
+// Suche: Chats nach Name, Gruppenname und Mitgliedern; dazu Nachrichten mit dem Suchwort (aus dem geladenen Verlauf jedes Chats)
+function chSearchHTML(q){ var me = acct.user && acct.user.uid, hits = [], msgs = [];
+  CH.list.forEach(function(c){ var nm = c.grp ? chGrpName(c) : atn(chName(chOther(c)));
+    var mem = (c.members||[]).filter(function(u){ return u!==me; }).map(function(u){ return atn(chName(u)); });
+    if(norm(nm).indexOf(q) > -1) hits.push({c:c});
+    else { var mm = mem.filter(function(n){ return norm(n).indexOf(q) > -1; }); if(mm.length) hits.push({c:c, pv:ic("group", "ii")+chHl(mm.join(", "), q)}); }
+    (CHMC[c.id] || []).forEach(function(m){ var t = m.t || m.place || ""; if(!m.del && t && norm(t).indexOf(q) > -1) msgs.push({c:c, m:m, t:t}); }); });
+  msgs.sort(function(a, b){ return (b.m.at||0) - (a.m.at||0); });
+  var h = "";
+  if(hits.length) h += "<p class=\"ch-slbl\">Chats</p><div class=\"ls-list ch-list\">"+hits.map(function(x, i){ return chListRow(x.c, i, x.pv); }).join("")+"</div>";
+  if(msgs.length) h += "<p class=\"ch-slbl\">Nachrichten</p><div class=\"ls-list ch-list ch-mlist\">"+msgs.slice(0, 80).map(function(x){ var c = x.c, u = chOther(c);
+    var who = x.m.from===me ? "Du: " : c.grp ? atn(chName(x.m.from))+": " : "";
+    return "<button type=\"button\" class=\"ls-row\" data-act=\"chopenm\" data-v=\""+esc(c.id)+"\" data-m=\""+esc(x.m.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : chAv(u, "ch-av"))+
+      "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : atn(chName(u)))+"</b><small class=\"ch-when\">"+chTime(x.m.at)+"</small></span>"+
+      "<span class=\"ch-l2\"><small class=\"ch-pv ch-mpv\">"+(x.m.t ? "" : ic(x.m.photo ? "camera" : "pin", "ii"))+esc(who)+chHl(x.t, q, true)+"</small></span></span></button>"; }).join("")+"</div>";
+  var ld = CH.list.some(function(c){ return !CHMC[c.id]; }) && chLsPreOn;
+  if(!h) h = "<div class=\"ch-none ch-snone\"><b>Keine Treffer</b><small>"+(ld ? "Nachrichten werden noch geladen …" : "Kein Chat und keine Nachricht mit „"+esc(chLsQ.trim())+"“.")+"</small></div>";
+  return h; }
+function chListBody(){ var me = acct.user && acct.user.uid, h = "";
+  if(!me) return "<p class=\"note nt-empty\">Melde dich an, um mit Freunden zu chatten.</p>";
+  var q = norm(chLsQ.trim().replace(/^@/, "")); if(q) return chSearchHTML(q);
+  if(CH.list.length){
+    h += "<div class=\"ls-list ch-list\">"+CH.list.map(function(c, i){ return chListRow(c, i); }).join("")+"</div>";
+  } else if(CH.got) h += "<div class=\"ch-none\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg><b>Noch keine Chats</b><small>Tippe auf Plus, um mit einem Freund zu schreiben.</small></div>";
+  if(!FR.friends.length) h += "<p class=\"note nt-empty\">Chatten kannst du mit Freunden – Leuten, denen du folgst und die dir folgen.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>";
+  return h; }
+function chListHTML(){ return "<div class=\"pf ch-page"+(chLsQ ? " sq" : "")+"\">"+chListHead()+"<div class=\"ch-res\">"+chListBody()+"</div></div>"; }
+// Übersicht in einen Behälter schreiben: gleicher Kopf → nur die Liste tauschen (Suchfeld bleibt), sonst alles; Feldinhalt danach setzen
+function chLsPut(el, force){ var hd = chListHead(), bd = chListBody(), pg = el.querySelector(".ch-page"), rs = pg && pg.querySelector(".ch-res");
+  if(!force && rs && el.__hh===hd){ if(rs.__b!==bd){ rs.innerHTML = bd; rs.__b = bd; } else return false; }
+  else { el.innerHTML = "<div class=\"pf ch-page\">"+hd+"<div class=\"ch-res\">"+bd+"</div></div>"; el.__hh = hd; pg = el.querySelector(".ch-page"); rs = pg.querySelector(".ch-res"); rs.__b = bd; }
+  pg.classList.toggle("sq", !!chLsQ); var i = pg.querySelector(".ch-sin"); if(i && i.value!==chLsQ) i.value = chLsQ; return true; }
+// Suche: beim ersten Antippen den Verlauf aller Chats laden, damit auch Nachrichten gefunden werden
+function chLsPre(){ var miss = CH.list.filter(function(c){ return !CHMC[c.id]; }); if(!miss.length) return; chLsPreOn = true;
+  Promise.all(miss.map(function(c){ return chPre(c.id); })).then(function(){ chLsPreOn = false; if(chPage && chLsQ) renderCh(); }); }
+function chLsSet(v){ chLsQ = v; if(chLsQ) chLsPre(); renderCh(); var v0 = $("chView"); if(v0 && !chOpen && !chNewOn) v0.scrollTop = 0; }
 /* Rechner ab 1100 px: Chatliste links (#chSide), offenes Gespräch rechts daneben – kein Hin und Her */
 var CHWIDE = window.matchMedia ? matchMedia("(min-width:1100px) and (min-height:501px)") : {matches:false};
 function chWide(){ return !!CHWIDE.matches && document.body.classList.contains("mouse"); }
 function chSideUpd(){
   var s = $("chSide"); if(!s) return; var on = chPage && chWide();
-  document.body.classList.toggle("chwide", on); s.hidden = !on; if(!on){ if(s.__lh){ s.innerHTML = ""; s.__lh = ""; } return; }
-  var lh = chListHTML(); if(s.__lh!==lh){ s.innerHTML = lh; s.__lh = lh; }
+  document.body.classList.toggle("chwide", on); s.hidden = !on; if(!on){ if(s.__hh){ s.innerHTML = ""; s.__hh = ""; } return; }
+  chLsPut(s);
   s.querySelectorAll("[data-act=chopen]").forEach(function(b){ b.classList.toggle("cur", b.getAttribute("data-v")===chOpen); });
 }
-if(CHWIDE.addEventListener) CHWIDE.addEventListener("change", function(){ if(chPage){ $("chView").__lh = null; renderCh(true); } });
+if(CHWIDE.addEventListener) CHWIDE.addEventListener("change", function(){ if(chPage){ $("chView").__hh = null; renderCh(true); } });
 function renderCh(full){ renderCh0(full); chSideUpd(); }
 function renderCh0(full){
   var el = $("chView"); if(!el) return; var me = acct.user && acct.user.uid;
   if(!chOpen && !chNewOn && chWide()){
-    el.classList.remove("conv"); el.__lh = null;
+    el.classList.remove("conv"); el.__hh = null;
     if(!el.querySelector(".ch-pick0")) el.innerHTML = "<div class=\"ch-pick0\">"+ic("comment")+"<b>Wähle links einen Chat</b><small>oder starte mit Plus einen neuen.</small></div>";
     return;
   }
   if(!chOpen && !chNewOn){
-    var was = !el.classList.contains("conv"), lh = chListHTML(); el.classList.remove("conv"); chVV();
-    if(was && el.__lh===lh && el.querySelector(".ch-page")) return;   // nichts geändert: nicht neu zeichnen (kein Zucken)
+    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chVV();
+    // nichts geändert: nicht neu zeichnen (kein Zucken); nur die Liste geändert: Kopf mit Suchfeld bleibt stehen
+    if(!chLsPut(el, !was || chLsFx)) return;
     el.classList.toggle("ch-fx", chLsFx); if(chLsFx){ chLsFx = false; clearTimeout(el.__fx); el.__fx = setTimeout(function(){ el.classList.remove("ch-fx"); }, 900); }
-    el.innerHTML = lh; el.__lh = lh; return;
+    return;
   }
   var u = chOpen ? chPartner(chOpen) : "";
   if(full || !$("chMsgs") || (chNewOn && !$("chNewIn"))){
@@ -1276,7 +1318,7 @@ document.addEventListener("focusout", function(){ if(CHKB.on) setTimeout(chVV, 0
 document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-send, #chView .ch-vrec, #chView .ch-vp, #chView .ch-vw, #chView .ch-rex, #chView .ch-rq, #chNewRes [data-act=chnew]") && chTyping()) e.preventDefault(); }, true);
 document.addEventListener("change", function(e){ if(e.target && (e.target.id==="syFrom" || e.target.id==="syTo") && STAY){ stayKeep(); if(STAY.to <= STAY.from){ var ds = days(), i = ds.map(function(D){ return D.key; }).indexOf(STAY.from); if(ds[i+1]) STAY.to = ds[i+1].key; } STAY.err = ""; renderStayPop(); return; }
   if(e.target && e.target.id==="chPhIn"){ var fs = [].slice.call(e.target.files || []); e.target.value = ""; if(fs.length) chAlPick(fs); } });
-document.addEventListener("input", function(e){ if(!e.target) return; if(e.target.id==="chIn"){ chGrow(); chTypPing(); chSugScan(); } if(e.target.id==="chNewIn"){ chNewQ = e.target.value; renderChNew(); } if(e.target.id==="chPickIn"){ chPickQ = e.target.value; $("chPickRes").innerHTML = chPickHTML(); } });
+document.addEventListener("input", function(e){ if(!e.target) return; if(e.target.classList && e.target.classList.contains("ch-sin")){ chLsSet(e.target.value); return; } if(e.target.id==="chIn"){ chGrow(); chTypPing(); chSugScan(); } if(e.target.id==="chNewIn"){ chNewQ = e.target.value; renderChNew(); } if(e.target.id==="chPickIn"){ chPickQ = e.target.value; $("chPickRes").innerHTML = chPickHTML(); } });
 document.addEventListener("keydown", function(e){
   // Empfängerfeld: Eingabetaste übernimmt den (einzigen) Vorschlag und springt zur Nachricht
   if(e.target && e.target.id==="chNewIn" && e.key==="Enter" && !e.isComposing){ e.preventDefault(); var rows = document.querySelectorAll("#chNewRes [data-act=chnew]"), m = $("chIn");
@@ -1340,7 +1382,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
       return; }
     if(!mode){
       if(ddx > 12 && ddx > Math.abs(ddy) * 1.5){ var el = $("chView"); mode = 1; chSwOn = true; x0 = t.clientX; conv = el.querySelector(".ch-conv");
-        under = document.createElement("div"); under.className = "ch-under"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); el.insertBefore(under, el.firstChild); under.scrollTop = CHRET.sc || 0;
+        under = document.createElement("div"); under.className = "ch-under"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); var usi = under.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } el.insertBefore(under, el.firstChild); under.scrollTop = CHRET.sc || 0;
         if(conv) conv.classList.add("sw"); } else return; }
     if(e.cancelable) e.preventDefault();
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";

@@ -266,6 +266,8 @@ document.addEventListener("click", function(e){
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
     case "chgo": openChPage(t.getAttribute("data-v")); break;
     case "chopen": chOpenConv(t.getAttribute("data-v")); break;
+    case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
+    case "chlsx": var chsi = document.activeElement; if(chsi && chsi.classList.contains("ch-sin")) chsi.blur(); chLsSet(""); break;
     case "chnew": chNewPick(t.getAttribute("data-uid")); break;
     case "chnewtog": chNewStart(); break;
     case "chback": chBackToList(); break;
