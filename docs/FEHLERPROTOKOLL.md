@@ -458,4 +458,4 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 
 **Lösung:** Fährwege-Graph heißt jetzt `FERRYG`; `FG` gehört nur den Freundesgruppen.
 
-**Commit/Version:** siehe Stories-Commit (SW v694) · **Test:** „Stories: …“ nutzt die Gruppen-Auswahl; Freundesgruppen-Test unverändert grün.
+**Commit/Version:** siehe Stories-Commit (SW v695) · **Test:** „Stories: …“ nutzt die Gruppen-Auswahl; Freundesgruppen-Test unverändert grün.
