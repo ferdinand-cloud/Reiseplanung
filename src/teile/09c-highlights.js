@@ -158,6 +158,7 @@ function hlStOpen(o){ // o = {n, slides:[{ph|u, n, sub}], own:id|""}
     el.addEventListener("click", function(e){ var b = e.target.closest("[data-hls]"); if(b){ e.stopPropagation(); var a = b.getAttribute("data-hls");
         if(a==="close") hlStClose(); else if(a==="edit"){ var id = HLST && HLST.own; hlStClose(); hlEdit(id); } else if(a==="del"){ var d = HLST && HLST.own; hlStClose(true); hlDel(d); } return; }
       if(!HLST) return; var r = el.getBoundingClientRect(); hlStGo(HLST.i + (e.clientX - r.left < r.width/3 ? -1 : 1)); });
+    el.addEventListener("contextmenu", function(e){ e.preventDefault(); }); el.addEventListener("dragstart", function(e){ e.preventDefault(); });
     el.addEventListener("pointerdown", function(){ hlStPause(true); }); el.addEventListener("pointerup", function(){ hlStPause(false); }); el.addEventListener("pointercancel", function(){ hlStPause(false); }); }
   el.setAttribute("aria-label", "Highlight "+o.n);
   el.innerHTML = "<div class=\"hls-img\"></div><div class=\"hls-bars\">"+o.slides.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+

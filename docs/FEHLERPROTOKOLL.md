@@ -483,3 +483,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung (v737):** Zuhörer (`onSnapshot`) statt `get()`, aber nur für Angezeigtes: `pfWatch` (08e-profil-live.js) je angezeigter Person, höchstens 200 gleichzeitig; Bild-Kreise aus `chAv` tragen `data-avu` und werden bei neuem Bild direkt ersetzt. Eigenes Profil live. Stories: Zuhörer je Person auf `stidx/{uid}`, neue Einträge einzeln nachgeladen. Highlights fremder Profile live, solange die Seite offen ist. Entdecken: Abfragen bleiben als Zuhörer offen (LQ); ist der Feed gescrollt, wird erst oben neu gezeichnet. Kosten: Start wie `get()`, danach nur echte Änderungen (günstiger als das bisherige Neuladen alle 2 Minuten). Abmelden beendet alle Zuhörer.
 
 **Test:** „Live: geändertes Profilbild/Name anderer, neue Stories, Highlights und Entdecken-Beiträge …“ (Firestore-Ersatz mit echten Zuhörern).
+
+---
+
+## 2026-12-07 · Stories: „Zu Highlight“ ohne Wirkung, Tipp aufs Bild schließt die ganze Story, Foto ließ sich sichern
+
+**Meldung (Ferdinand, iPhone):** „Zu Highlight“ ist nicht aktiv; bei offenem „Gesehen“ schließt ein Tipp aufs Bild die ganze Story statt nur den Bereich; in Stories darf es kein „Foto sichern/herunterladen“ geben.
+
+**Ursache:** (1) „Zu Highlight“ öffnete das allgemeine Menü (#jpMenu, z-index 90) – es lag unsichtbar UNTER dem Story-Vollbild (#stV, z-index 9000); dasselbe galt für die Löschen-Rückfrage (#cfPop, 99). (2) Der Tipp-Handler der Story prüfte nicht, ob ein Bereich offen ist, und schaltete weiter (bei der letzten Story = schließen). (3) Das Foto war ein normales `<img>`: iOS bietet beim langen Drücken „Sichern/Teilen“ an.
+
+**Lösung:** Highlight-Auswahl als Bereich in der Story selbst (Neues Highlight + vorhandene mit Haken), ⋯-Menü entfernt (Knöpfe unten genügen); Rückfrage bei offener Story über dem Vollbild (body.st-open #cfPop z-index 9100); Tipp bei offenem Bereich schließt nur den Bereich; Foto ohne Zeiger-Ereignisse, `-webkit-touch-callout:none`, Kontextmenü/Ziehen gesperrt (auch in der Highlight-Story #hlSt).
+
+**Test:** „Stories: …“ prüft Tipp bei offenem Bereich, kein Sichern/⋯, Highlight-Auswahl + Hinzufügen + Neues Highlight, Rückfrage über der Story.

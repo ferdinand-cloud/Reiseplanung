@@ -7488,9 +7488,26 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   await page.tap("#stV [data-sv=views]"); await page.waitForTimeout(200);
   ok(await rp(`!!$("stV").querySelector(".stv-vw") && $("stV").querySelector(".stv-vw").textContent.indexOf("0 gesehen") > -1`), "Gesehen-Liste fehlt");
   await shot("stories-gesehen");
-  await rp(`stViewsClose(); HL = [{id:"h1", n:"Food", it:[], cov:"", vis:"fr", at:1, upd:1}]; stHlAdd(ST.own[0].id, "h1"); true`);
-  ok(await rp(`HL[0].it.length===1 && HL[0].it[0].t==="st" && hlOk(HL[0].it[0]) && hlLv("st", ST.own[0].id)===1`), "Zu Highlight hinzufügen geht nicht");
-  await rp(`stClose(true); true`);
+  // Tipp aufs Bild bei offenem „Gesehen“: nur der Bereich schließt, die Story bleibt
+  await page.tap("#stV", {position:{x:300, y:200}}); await page.waitForTimeout(200);
+  ok(await rp(`!$("stV").hidden && !!STV && !$("stV").querySelector(".stv-vw")`), "Tipp aufs Bild schließt nicht nur den Bereich");
+  // kein Sichern per langem Drücken
+  ok(await rp(`var i = $("stV").querySelector(".stv-img img"), c = getComputedStyle($("stV")); (!i || getComputedStyle(i).pointerEvents==="none") && (c.webkitTouchCallout===undefined || c.webkitTouchCallout==="none") && !$("stV").querySelector("[data-sv=more]")`), "Foto lässt sich sichern oder ⋯-Menü da");
+  // Zu Highlight: Bereich in der Story, Highlight wählen
+  await rp(`HL = [{id:"h1", n:"Food", it:[], cov:"", vis:"fr", at:1, upd:1}]; true`);
+  await page.tap("#stV .stv-own [data-sv=hl]"); await page.waitForTimeout(250);
+  ok(await rp(`var b = $("stV").querySelector(".stv-vw"); !!b && b.textContent.indexOf("Zu Highlight hinzufügen") > -1 && !!b.querySelector("[data-sv=hladd][data-v=h1]") && !!b.querySelector("[data-sv=hlnew]")`), "Highlight-Auswahl erscheint nicht in der Story");
+  await shot("stories-zu-highlight");
+  await page.tap("#stV [data-sv=hladd][data-v=h1]"); await page.waitForTimeout(150);
+  ok(await rp(`HL[0].it.length===1 && HL[0].it[0].t==="st" && hlOk(HL[0].it[0]) && hlLv("st", ST.own[0].id)===1 && $("stV").querySelector("[data-sv=hladd][data-v=h1]").getAttribute("aria-pressed")==="true"`), "Zu Highlight hinzufügen geht nicht");
+  await page.tap("#stV [data-sv=hlnew]"); await page.waitForTimeout(400);
+  ok(await rp(`$("stV").hidden && HLED && HLED.step===2 && HLED.sel[0]==="st|"+ST.own[0].id+"|"+ST.own[0].id && !$("hlPop").hidden`), "Neues Highlight aus Story öffnet nicht");
+  await rp(`hlClose(); true`);
+  // Löschen: Rückfrage liegt über der Story
+  await page.tap("#stRowBox .st-me .st-ring"); await page.waitForTimeout(300);
+  await page.tap("#stV .stv-own [data-sv=del]"); await page.waitForTimeout(250);
+  ok(await rp(`!$("cfPop").hidden && +getComputedStyle($("cfPop")).zIndex > +getComputedStyle($("stV")).zIndex`), "Löschen-Rückfrage liegt unter der Story");
+  await rp(`$("cfPop").querySelector(".cf-no") ? $("cfPop").querySelector(".cf-no").click() : null; stClose(true); true`);
   // Dauer in den Kontoeinstellungen
   await rp(`stDurSet(24); true`);
   ok(await rp(`stDur()===24`), "Dauer 24 h nicht gespeichert");

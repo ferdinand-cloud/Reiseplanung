@@ -6382,7 +6382,10 @@ img.an-av{background:var(--fill)}
 #stV.on{opacity:1}
 #stV[hidden]{display:none}
 #stV .stv-img{position:absolute;inset:0;overflow:hidden;background:#111}
-#stV .stv-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#stV .stv-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+/* Stories: kein Sichern/Teilen des Fotos per langem Drücken (iOS) oder Ziehen */
+#stV,#stV img,#hlSt,#hlSt img{-webkit-touch-callout:none;-webkit-user-drag:none}
+#hlSt .hls-img img{pointer-events:none}
 /* Verlauf oben und unten, damit Kopf, Text und Antwortzeile auf hellen Fotos lesbar bleiben */
 #stV .stv-sh{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.32),transparent 18%,transparent 62%,rgba(0,0,0,.5))}
 #stV .stv-tx{position:absolute;left:22px;right:22px;top:50%;transform:translateY(-50%);text-align:center;font:600 21px/1.3 var(--f-body);color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.55);overflow-wrap:anywhere;pointer-events:none}
@@ -6414,6 +6417,11 @@ img.an-av{background:var(--fill)}
 @keyframes stvUp{from{transform:translateY(100%)}to{transform:none}}
 #stV .stv-vw .hl-isl{margin:4px 16px 0}
 #stV .stv-vw .hl-ri{overflow:hidden}
+#stV .stv-vw .hl-ri img{width:100%;height:100%;object-fit:cover}
+#stV .stv-vw .st-ck{margin-left:auto;color:var(--accent,#4F74B3)}#stV .stv-vw .st-ck svg{width:18px;height:18px}
+.stv-x0{width:32px}
+/* Löschen-Rückfrage über dem Story-Vollbild */
+body.st-open #cfPop,body.st-open .cfpop{z-index:9100}
 .stv-gr{width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.22);margin:7px auto 0}
 .stv-vh{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 8px}
 .stv-vh b{display:flex;align-items:center;gap:6px;font:600 17px/1.2 var(--f-body)}.stv-vh b svg{width:18px;height:18px}
