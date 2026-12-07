@@ -4234,6 +4234,25 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   const d4 = await v("#jpMenu.lm-sheet"); ok(near(d4), "Etappen-Menü: "+d4+" px/s");
   const h = await page.evaluate(() => [document.querySelector("#jpMenu.lm-sheet").getBoundingClientRect().height, parseFloat(getComputedStyle(document.querySelector("#jpMenu.lm-sheet")).animationDuration)]);
   ok(h[1] > .25 && h[1] < .7, "Etappen-Menü-Dauer unplausibel: "+h.join(" px / ")+" s");
+  // „Tipps holen“ und „Neue Reise“ (Zielseite): ganz von unten (srup), gleiches Glas wie die Suche, kein erneutes Einfahren beim Neuzeichnen
+  await rp(`closeJpMore && closeJpMore(); FR.friends = [{uid:"u_anna", email:"a@x.de"}]; var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(400);
+  await page.locator("#zsView [data-act=askopen]").click(); await page.waitForTimeout(60);
+  const an = await page.evaluate(() => getComputedStyle(document.querySelector("#askPop .ag-card")).animationName);
+  ok(an==="srup", "„Tipps holen“ fährt nicht ganz von unten ein: "+an);
+  const d5 = await v("#askPop .ag-card"); ok(near(d5), "Tipps holen: "+d5+" px/s");
+  await page.waitForTimeout(700); await shot("von-unten-tipps");
+  const fl = await page.evaluate(() => ["#askPop .ag-card", "#askPop .sh-head"].map(q => getComputedStyle(document.querySelector(q)).backgroundColor));
+  ok(fl[0]===fl[1] && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(fl[0]), "„Tipps holen“ durchsichtig/zweifarbig (anders als „Neue Reise“): "+fl.join(" / "));
+  await page.locator("#askPop [data-act=askpick]").first().click(); await page.waitForTimeout(60);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#askPop .ag-card")).animationName)==="none", "„Tipps holen“ fährt beim Auswählen erneut ein");
+  await rp(`askClose(); true`);
+  await page.locator("#zsView [data-act=zplan]").click(); await page.waitForTimeout(60);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#tripPop .ag-card")).animationName)==="srup", "„Neue Reise“ fährt nicht ganz von unten ein");
+  const d6 = await v("#tripPop .ag-card"); ok(near(d6), "Neue Reise: "+d6+" px/s");
+  await page.waitForTimeout(700); await shot("von-unten-neue-reise");
+  await rp(`tdraft.name = "Rom"; renderSheet(); true`); await page.waitForTimeout(60);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#tripPop .ag-card")).animationName)==="none", "„Neue Reise“ fährt beim Neuzeichnen erneut ein");
+  await rp(`closeTrip(); zClosePop(); closeProfile(); true`);
 });
 
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {

@@ -6714,7 +6714,14 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 #askPop{z-index:64}
 #tripPop.sh-on{z-index:64}
 .ask-b{padding:4px 2px 0}
-.ask-card .frs-big{height:min(30vh,260px)}
+.ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
+/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 840 px/s über UPV),
+   gleiche deckende Fläche wie „Neue Reise“ (var(--sheet), Kopf gleichfarbig, Abdunkeln .38); beim Neuzeichnen keine erneute Bewegung */
+#askPop.sh-on > .ag-card.sh-card,#tripPop.sh-on > .ag-card.sh-card{animation:none !important}
+#askPop.sh-on.sh-in > .ag-card.sh-card,#tripPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+#askPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
+.ask-card textarea{border:0;border-radius:18px;background:var(--chip);padding:12px 14px}
+.ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -7181,6 +7188,10 @@ var FX = (function(){
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
    Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
 var UPV = 840, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+/* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
+function shIn(el){ if(!el || reduceMotion) return; el.classList.add("sh-in"); clearTimeout(el.__shi);
+  if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
+  el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
 document.addEventListener("animationstart", function(e){
   var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
@@ -11182,7 +11193,7 @@ function openAsk(name, zid){
 }
 /* „Tipps holen“ (Freunde fragen) als Bereich von unten (Ferdinand 07.12.2026) statt Pop-up: Griff, × links, Titel, „Senden“ rechts;
    fährt mit UPV ein und lässt sich nach unten wegwischen (WEG in 15c-wegwischen.js) */
-function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop plhpop askpop"; el.hidden = true; document.body.appendChild(el);
+function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop askpop"; el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", function(e){ if(e.target===el) askClose(); }); } return el; }
 function askClose(){ var el = $("askPop"); ASK = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 function renderAsk(first){
@@ -11195,8 +11206,9 @@ function renderAsk(first){
     fgQuickHTML(FR.friends, "askgrp", ASK.sel)+
     (n ? "<div class=\"frs-sel\">"+Object.keys(ASK.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"askpick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
     frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+"</div>";
-  el.innerHTML = "<div class=\"ag-card sh-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\">"+h+"</div>";
-  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  if(card && !first) card.innerHTML = h; // Karte bleibt stehen → kein erneutes Einfahren beim Auswählen
+  else el.innerHTML = "<div class=\"ag-card sh-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\">"+h+"</div>";
+  var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el);
   var c2 = el.querySelector(".ag-card"); if(c2) c2.scrollTop = st; var r2 = el.querySelector(".frs-big"); if(r2) r2.scrollTop = rst;
   if(kf){ var i = el.querySelector(".frs-in"); if(i) i.focus(); }
 }
@@ -24999,7 +25011,11 @@ function renderSheet(){
   // Reise-Ansicht als eigenes Fenster
   if(tab==="trip" && !pick){
     var wasOpen = !tp.hidden;
-    tp.innerHTML = "<div class=\"ag-card"+(tdraft ? " sh-card" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\">"+(tdraft ? "" : "<button type=\"button\" class=\"ag-x\" data-act=\"tripclose\" aria-label=\"Schließen\">×</button>")+renderTrip()+"</div>";
+    var inner = (tdraft ? "" : "<button type=\"button\" class=\"ag-x\" data-act=\"tripclose\" aria-label=\"Schließen\">×</button>")+renderTrip();
+    // Bereich von unten: Karte bleibt beim Neuzeichnen stehen (fährt nur beim Öffnen ein, wie die Kartensuche)
+    if(wasOpen && card && card.classList.contains("sh-card")===!!tdraft) card.innerHTML = inner;
+    else tp.innerHTML = "<div class=\"ag-card"+(tdraft ? " sh-card" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\">"+inner+"</div>";
+    if(tdraft && !(wasOpen && tp.classList.contains("sh-on"))) shIn(tp);
     tp.classList.toggle("sh-on", !!tdraft);
     tp.hidden = false; document.body.classList.add("glass");
     card = tp.querySelector(".ag-card"); if(wasOpen) card.scrollTop = tst;
