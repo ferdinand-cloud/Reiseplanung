@@ -11096,21 +11096,22 @@ function chRefresh(){
   el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
 })();
 function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; chBadge(); }
-function openChPage(cid, after){
+function openChPage(cid, after, force){
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
-  if(cid && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
-    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after); }); return; }
+  // höchstens 2,5 s warten (chPre), danach öffnen, auch wenn der Verlauf noch fehlt – er kommt über chSubMsgs nach (sonst Endlosschleife, s. Fehlerprotokoll 07.12. v744)
+  if(cid && !force && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
+    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after, true); }); return; }
   chPendId = null; if(cid && CBN.cid===cid) chBanHide(); if(cid && CBN.cid2===cid) chBan2Hide();
   // Verlauf (Ferdinand 07.12.2026): Chat von außerhalb der Übersicht geöffnet → Zurück führt dorthin zurück, wo man herkam
   if(cid && !chPage && !CHBK) CHBK = pgFrom(cid);
   rspClose(true);
-  chPage0(cid); if(after) after(); }
+  chPage0(cid, force); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
-function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
+function chPage0(cid, force){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid, force); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
 function closeChPage(){ CHBK = null; if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); presListSync(); closeJpMore(); navActive(); }
-function chOpenConv(cid){
-  if(!CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
-    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid); }); return; }
+function chOpenConv(cid, force){
+  if(!force && !CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
+    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid, true); }); return; }
   chPendId = null; if(CHBK && CHBK.to!==cid) CHBK = null; var bkIn = !!(CHBK && CHBK.to===cid && chOpen!==cid && !reduceMotion && !chWide()); chiClose(true); chsEnd(true);
   if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; }
   var cv = $("chView"); CHRET.sc = cv && chPage && !chOpen && !cv.classList.contains("conv") ? cv.scrollTop : CHRET.sc;

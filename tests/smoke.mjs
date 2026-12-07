@@ -705,6 +705,24 @@ await test("Chat: Plus öffnet neuen Chat mit Empfängerfeld, bekannter Name zei
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; FR.friends = []; true`);
 });
 
+await test("Chat: öffnet auch, wenn der Verlauf nach dem Neuladen lange nicht kommt (höchstens 2,5 s warten, Verlauf kommt nach)", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}];
+    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return Object.assign({}, m); }}; })}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, commit:function(){ return new Promise(function(){}); }}; }, collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(){ return Promise.resolve(); },
+      collection:function(){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, limit:function(){ return q; }, where:function(){ return q; }, doc:function(){ return {set:function(){ return Promise.resolve(); }, onSnapshot:function(){ return function(){}; }}; },
+        get:function(){ return new Promise(function(){}); },
+        onSnapshot:function(cb){ window.__snap = function(){ cb(qs()); }; return function(){}; }}; return q; }}; }}; }};
+    CHMC = {}; CHPRE = {}; CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;
+    openChPage(); true`);
+  await page.waitForTimeout(250);
+  await page.tap('#chView [data-act=chopen][data-v="u1_u_me"]');
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chView .ch-conv")`), null, {timeout:4500}).catch(() => {});
+  ok(await rp(`chOpen==="u1_u_me"`), "Chat öffnet nicht, solange der Verlauf hängt (Endlosschleife)");
+  await rp(`__snap(); true`); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#chMsgs .ch-msg").length===1`), "Verlauf kommt nicht nach");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: öffnet erst mit geladenem Verlauf, Aktualisieren hält die gelesene Stelle", async () => {
   await seed();
   await rp(`window.__gets = []; window.__M = []; for(var i = 0; i < 40; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (40 - i)*60000});
