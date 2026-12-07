@@ -4934,6 +4934,14 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 #jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
 body.srch-open .top{z-index:61}
+/* Öffnen (Ferdinand 07.12.2026): Suche fährt einfach von unten hoch, das Glas wirkt schon während der Bewegung.
+   Darum weder die Ebene noch die Fläche über opacity einblenden (Unschärfe setzt in WebKit sonst erst am Ende ein) –
+   nur verschieben; die leichte Abdunklung oben kommt als Farbübergang. Ersetzt das allgemeine fxIn/agfade. */
+#srchPop.acctpop,#srchPop.acctpop.fx-in,#srchPop.acctpop.fx-fade{animation:srdim .3s ease both !important}
+#srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+@keyframes srup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes srdim{from{background-color:rgba(0,0,0,0)}to{background-color:rgba(0,0,0,.08)}}
+@media (prefers-reduced-motion: reduce){ #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop{animation:none !important} }
 .ag-card.srch.sr-typing #srCats{display:none}
 .ag-card.srch.sr-typing .srloc{gap:14px}
 #jpMenu[data-kind=srcatm]{max-height:min(60vh,430px);overflow-y:auto;overscroll-behavior:contain}
@@ -5088,8 +5096,8 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 #body ol.plan li.st .lcol .grip::before{display:none}
 #body ol.plan li.st > .stc{padding-left:10px !important}
 #body ol.plan li.st,#body ol.plan li.hx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-/* Halten: Zeile wird langsam tiefer (2 s), dann hebt sie sich an */
-#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transition:transform 1.9s cubic-bezier(.3,0,.2,1),background-color 1.9s linear !important;transform:scale(.97);background-color:color-mix(in srgb,var(--ink) 7%,var(--a1)) !important}
+/* Halten: Zeile wird langsam tiefer (1 s), dann hebt sie sich an */
+#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transition:transform .95s cubic-bezier(.3,0,.2,1),background-color .95s linear !important;transform:scale(.97);background-color:color-mix(in srgb,var(--ink) 7%,var(--a1)) !important}
 #body ol.plan.sorting li.st.drag,#body ol.plan.sorting li.hx.drag{animation:lpLift .18s ease-out both;outline:0 !important;border-radius:14px;box-shadow:0 12px 28px rgba(14,22,30,.22) !important}
 #body ol.plan.sorting li.st.drag > .stc{background:var(--sheet) !important;border-radius:14px}
 @keyframes lpLift{from{scale:.97}to{scale:1.03}}
@@ -5421,13 +5429,13 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 .share .sh-none{margin:0 4px 6px}
 .share .frs-wrap{margin-top:8px}
 .pl-stseg{display:flex;gap:4px;padding:3px;border-radius:16px;background:rgba(118,118,128,.12)}
-.pl-st{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:13px;background:none;padding:9px 6px;font:inherit;color:var(--ink);cursor:pointer}
-.pl-st b{font-weight:600;font-size:15px}
-.pl-st small{font-size:12px;color:var(--muted);text-align:center}
-.pl-st[aria-pressed="true"]{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
-.pl-st[aria-pressed="true"] small{color:inherit;opacity:.85}
-.pl-st[disabled]{cursor:default;opacity:.75}
-.pl-st[aria-pressed="true"][disabled]{opacity:.85}
+.pl-stb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:13px;background:none;padding:9px 6px;font:inherit;color:var(--ink);cursor:pointer}
+.pl-stb b{font-weight:600;font-size:15px}
+.pl-stb small{font-size:12px;color:var(--muted);text-align:center}
+.pl-stb[aria-pressed="true"]{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
+.pl-stb[aria-pressed="true"] small{color:inherit;opacity:.85}
+.pl-stb[disabled]{cursor:default;opacity:.75}
+.pl-stb[aria-pressed="true"][disabled]{opacity:.85}
 .pl-nm input[disabled]{opacity:.7}
 .cf-alt.del{color:var(--del)}
 #jpMenu [data-act="mleave"] :is(b,.ai){color:var(--del) !important}
@@ -5528,7 +5536,7 @@ button.rs-li{cursor:pointer}button.rs-li:active{background:rgba(118,118,128,.12)
 [data-act=rsmail]:not(.rs-on) b{color:var(--muted)}
 [data-act=rsmail].rs-on .rs-ic{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
 .rs-none{margin:6px 6px 0}
-.pl-st b{font-size:15px}
+.pl-stb b{font-size:15px}
 #jpMenu[data-kind="rsrole"] [data-act="mremove"] b,#jpMenu[data-kind="rsinv"] [data-act="minvdel"] b{color:var(--del)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)} }
 :root[data-theme="dark"] .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)}
@@ -16268,7 +16276,7 @@ var DM_ROLES = {
     {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
     {ch:"plan", s:"stay", t:"Unterkünfte planen", p:"Im Planer unter „Unterkünfte“ siehst du für jede Nacht, wo ihr schlaft, und offene Nächte fallen sofort auf. Kandidaten vergleichst du nach Bewertung, Preis und Lage; „Einplanen“ legt die Nächte fest.", ring:".ms-h2", f:[176,226], real:{v:"stay", el:"#plView .stay"}},
     {ch:"plan", t:"Tag für Tag planen", p:"Links wählst du den Reisetag. Im Tagesplan stehen deine Stopps in der richtigen Reihenfolge, auf der Karte siehst du die Route mit Fußwegen und U-Bahn.", on:".m-rail,.m-sheet,.m-route,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], real:{v:"day", el:"#rail"}},
-    {ch:"plan", t:"Reihenfolge ändern", p:"Halte einen Stopp 2 Sekunden gedrückt, bis er sich anhebt, und zieh ihn an die gewünschte Stelle. Die Route passt sich automatisch an.", on:".m-sheet", a:"sort", real:{v:"day", el:"#body li.st > .stc"}},
+    {ch:"plan", t:"Reihenfolge ändern", p:"Halte einen Stopp 1 Sekunde gedrückt, bis er sich anhebt, und zieh ihn an die gewünschte Stelle. Die Route passt sich automatisch an.", on:".m-sheet", a:"sort", real:{v:"day", el:"#body li.st > .stc"}},
     {ch:"plan", s:"card", t:"Ort antippen", p:"Ein Tipp auf einen Ort öffnet seine Karte: Tipps von Freunden, die nächste Haltestelle und darunter Zur Planung, Route, Details und Mehr.", ring:".mc-plan", f:[38,262], real:{v:"wish", el:"#body li.wi"}},
     {ch:"plan", s:"tk", t:"Tickets immer dabei", p:"Fahrkarten je Etappe und Eintrittskarten je Ort hinterlegst du mit Code, Link und Preis – sichtbar nur für Mitreisende. Du findest sie am Verkehrsmittel einer Etappe und unter Mehr am Ort.", ring:".mk-add", f:[112,222], real:{v:"day", el:"#body [data-act=lmpick]"}},
     {ch:"go", s:"lay", t:"Die Karte kennt dein Reiseziel", p:"Über die Ebenen blendest du ÖPNV, Bezirke und Cafés ein – vom Verkehrsmittel bis zur einzelnen Linie. Das gilt nicht nur für New York: Wohin du die Karte auch schiebst, lädt die App die Linien dazu, am Reiseziel auch die Bezirke.", ring:".ml-tr", f:[150,70], real:{v:"map", el:"#layersBtn"}},
@@ -18894,7 +18902,7 @@ function plSetHTML(t){
   if(share && isOwnerOf(id)){ var nrq = VL.req.filter(function(r){ return r.trip===id; }).length;
     h3 += "<div class=\"ag-lbl rs-lbl\">Teilen</div><div class=\"rs-isl\">"+rsLi("rsgo", " data-v=\"setl\"", rsIc("share"), "Link zum Mitverfolgen", m.vlink ? "An"+(nrq ? " · "+nrq+(nrq===1 ? " Anfrage" : " Anfragen") : "") : "Aus", RSCH)+"</div>"; }
   var dn = tripStatus(t)==="done", sb = function(v, lbl){ var on = (v==="done")===dn;
-    return "<button type=\"button\" class=\"pl-st\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
+    return "<button type=\"button\" class=\"pl-stb\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
   h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv")+sb("done", "Abgeschlossen")+"</div>";
   if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
   if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";
@@ -21172,10 +21180,10 @@ var sorting = false, sheetPending = false;
     li.classList.add("drag");
     return true;
   }
-  /* Verschieben ohne sichtbaren Griff (Ferdinand 07.12.): Ort 2 s gedrückt halten, dann ziehen.
+  /* Verschieben ohne sichtbaren Griff (Ferdinand 07.12.): Ort 1 s gedrückt halten, dann ziehen (vorher 2 s, Ferdinand: zu lang).
      Bewegt sich der Finger vorher (Scrollen, Wischen), startet nichts, bis er wieder gehoben wurde.
      Rückmeldung: Zeile wird beim Halten langsam dunkler und kleiner, beim Anheben kurze Vibration. */
-  var LP_MS = 2000, lp = null, lpEat = 0;
+  var LP_MS = 1000, lp = null, lpEat = 0;
   function lpRow(t){
     if(!t.closest || isRO()) return null;
     if(t.closest("input,select,textarea,label,.swl,.swr,.swdel,a[href]")) return null;

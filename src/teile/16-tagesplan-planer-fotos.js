@@ -249,7 +249,7 @@ function plSetHTML(t){
   if(share && isOwnerOf(id)){ var nrq = VL.req.filter(function(r){ return r.trip===id; }).length;
     h3 += "<div class=\"ag-lbl rs-lbl\">Teilen</div><div class=\"rs-isl\">"+rsLi("rsgo", " data-v=\"setl\"", rsIc("share"), "Link zum Mitverfolgen", m.vlink ? "An"+(nrq ? " · "+nrq+(nrq===1 ? " Anfrage" : " Anfragen") : "") : "Aus", RSCH)+"</div>"; }
   var dn = tripStatus(t)==="done", sb = function(v, lbl){ var on = (v==="done")===dn;
-    return "<button type=\"button\" class=\"pl-st\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
+    return "<button type=\"button\" class=\"pl-stb\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
   h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv")+sb("done", "Abgeschlossen")+"</div>";
   if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
   if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";

@@ -978,7 +978,7 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   await click("#body .dkbs [data-v=p]");
   ok(await rp(`!!$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Plan in der Ansicht fehlt oder ist bearbeitbar");
 });
-await test("Tagesplan: Orte ohne Griff, verschieben nur nach 2 s Halten (nicht beim Scrollen), mit Anheben", async () => {
+await test("Tagesplan: Orte ohne Griff, verschieben nur nach 1 s Halten (nicht beim Scrollen), mit Anheben", async () => {
   await seed();
   await rp(`(function(){ setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(300);
   ok(await page.evaluate(() => [...document.querySelectorAll("#body ol.plan li.st .grip, #body ol.plan li.hx .grip")].every(g => g.getBoundingClientRect().width <= 1)), "Griff (Raster) noch sichtbar");
@@ -991,21 +991,21 @@ await test("Tagesplan: Orte ohne Griff, verschieben nur nach 2 s Halten (nicht b
   let b = await box(first), x = b.x + b.width*0.45, y = b.y + b.height/2;
   await T("touchStart", x, y); await page.waitForTimeout(80);
   for(let i = 1; i <= 4; i++){ await T("touchMove", x, y - i*8); await page.waitForTimeout(16); }
-  await page.waitForTimeout(2300);
+  await page.waitForTimeout(1400);
   ok(!(await rp(`sorting`)), "Verschieben startet nach Scrollen ohne Abheben");
   await T("touchEnd"); await page.waitForTimeout(200);
   ok(await ids()===o0, "Reihenfolge nach Scrollen verändert");
-  // 2) Kurz halten (1 s) → noch nichts, Zeile zeigt aber das Halten an
+  // 2) Kurz halten (0,6 s) → noch nichts, Zeile zeigt aber das Halten an
   b = await box(first); x = b.x + b.width*0.45; y = b.y + b.height/2;
-  await T("touchStart", x, y); await page.waitForTimeout(1000);
+  await T("touchStart", x, y); await page.waitForTimeout(600);
   ok(!(await rp(`sorting`)) && await page.locator(`#body ol.plan li.st[data-id="${first}"].lp`).count()===1, "Halten nicht sichtbar oder Verschieben startet zu früh");
   await T("touchEnd"); await page.waitForTimeout(200);
   ok(await page.locator("#body ol.plan li.lp").count()===0 && !(await rp(`sorting`)), "Anzeige bleibt nach dem Loslassen hängen");
   ok(!(await visible("#card")), "Lange gehalten und losgelassen öffnet trotzdem den Ort");
-  // 3) 2 s halten → hebt sich an, dann nach unten ziehen
+  // 3) 1 s halten → hebt sich an, dann nach unten ziehen
   b = await box(first); x = b.x + b.width*0.45; y = b.y + b.height/2;
-  await T("touchStart", x, y); await page.waitForTimeout(2200);
-  ok(await rp(`sorting`) && await page.locator(`#body ol.plan li.st.drag[data-id="${first}"]`).count()===1, "Nach 2 s Halten startet das Verschieben nicht: "+await rp(`JSON.stringify({s:sorting, lp:document.querySelectorAll("#body li.lp").length, dr:document.querySelectorAll("#body li.drag").length, st:$("body").scrollTop})`));
+  await T("touchStart", x, y); await page.waitForTimeout(1250);
+  ok(await rp(`sorting`) && await page.locator(`#body ol.plan li.st.drag[data-id="${first}"]`).count()===1, "Nach 1 s Halten startet das Verschieben nicht: "+await rp(`JSON.stringify({s:sorting, lp:document.querySelectorAll("#body li.lp").length, dr:document.querySelectorAll("#body li.drag").length, st:$("body").scrollTop})`));
   ok(await page.evaluate(id => getComputedStyle(document.querySelector(`#body ol.plan li.st[data-id="${id}"]`)).boxShadow!=="none", first), "Angehobene Zeile ohne Schatten");
   for(let i = 1; i <= 12; i++){ await T("touchMove", x, y + i*12); await page.waitForTimeout(20); }
   await T("touchEnd"); await page.waitForTimeout(400);
@@ -5007,6 +5007,9 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click(`#plView [data-act=pltog][data-day="${k0}"]`); await page.waitForTimeout(150);
   ok(await page.locator(`#plView .pl-dw.open[data-day="${k0}"] .pl-st`).count()===n0 && n0 > 0, "Aufgeklappter Tag zeigt die Stopps nicht ("+n0+")");
   await shot("planer-tag-offen");
+  // Stopp-Zeile bleibt eine Zeile (Griff, Symbol, Titel nebeneinander) – Klasse pl-st darf nicht von anderen Knöpfen überschrieben werden (Fehler 07.12.)
+  const rowOk = await page.evaluate((k)=>{ const r = document.querySelector(`#plView .pl-dw.open[data-day="${k}"] .pl-st`); if(!r) return "keine Zeile"; const cs = getComputedStyle(r); const si = r.querySelector(".pl-si").getBoundingClientRect(), sn = r.querySelector(".pl-sn").getBoundingClientRect(); return cs.flexDirection==="row" && sn.left >= si.right - 1 && Math.abs((sn.top+sn.bottom)/2 - (si.top+si.bottom)/2) < 14 ? "ok" : cs.flexDirection+" si="+Math.round(si.left)+"/"+Math.round(si.top)+" sn="+Math.round(sn.left)+"/"+Math.round(sn.top); }, k0);
+  ok(rowOk==="ok", "Stopp im aufgeklappten Tag zerfällt (nicht als Zeile): "+rowOk);
   const sid = await page.locator(`#plView .pl-dw[data-day="${k0}"] .pl-st`).first().getAttribute("data-id");
   await plDrag(`#plView .pl-dw[data-day="${k0}"] .pl-sg`, `#plView .pl-dw[data-day="${k}"] .pl-day`);
   ok(await rp(`dayOf("${sid}")`)===k, "Stopp nicht auf den anderen Tag gezogen");
@@ -6490,7 +6493,12 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
 await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld mit × daneben, Filterzeile, runde Arten-Knöpfe, oben Karte sichtbar; Tastatur – nichts springt; Zuletzt gesucht", async () => {
   await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); true`);
   // Lupe auf der Karte: Suche geht OHNE Tastatur auf (erst beim Antippen des Felds); obere Leiste bleibt sichtbar und bedienbar
-  await click("#k2srch"); await page.waitForTimeout(450); await kbSettle();
+  // Öffnen: fährt von unten hoch, ohne Ein-/Ausblenden über opacity (sonst setzt das Glas erst am Ende ein); kurz nach dem Antippen gemessen
+  const an = await page.evaluate(async () => { document.getElementById("k2srch").click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const o = document.getElementById("srchPop"), c = o.querySelector(".ag-card"), m = new DOMMatrix(getComputedStyle(c).transform);
+    return {oo:getComputedStyle(o).opacity, co:getComputedStyle(c).opacity, name:getComputedStyle(c).animationName, ty:m.m42}; });
+  ok(an.name==="srup" && an.oo==="1" && an.co==="1" && an.ty > 10, "Suche fährt nicht einfach von unten hoch "+JSON.stringify(an));
+  await page.waitForTimeout(450); await kbSettle();
   ok(await visible("#srchPop") && await rp(`document.activeElement!==$("srchIn")`), "Suche öffnet gleich mit Tastatur (Feld fokussiert)");
   const tb = await page.evaluate(() => { const t = document.getElementById("tabbar"), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return {op:getComputedStyle(t).opacity, top:!!(hit && hit.closest(".top")), h:r.height}; });

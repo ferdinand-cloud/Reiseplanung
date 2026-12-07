@@ -1182,10 +1182,10 @@ var sorting = false, sheetPending = false;
     li.classList.add("drag");
     return true;
   }
-  /* Verschieben ohne sichtbaren Griff (Ferdinand 07.12.): Ort 2 s gedrückt halten, dann ziehen.
+  /* Verschieben ohne sichtbaren Griff (Ferdinand 07.12.): Ort 1 s gedrückt halten, dann ziehen (vorher 2 s, Ferdinand: zu lang).
      Bewegt sich der Finger vorher (Scrollen, Wischen), startet nichts, bis er wieder gehoben wurde.
      Rückmeldung: Zeile wird beim Halten langsam dunkler und kleiner, beim Anheben kurze Vibration. */
-  var LP_MS = 2000, lp = null, lpEat = 0;
+  var LP_MS = 1000, lp = null, lpEat = 0;
   function lpRow(t){
     if(!t.closest || isRO()) return null;
     if(t.closest("input,select,textarea,label,.swl,.swr,.swdel,a[href]")) return null;
