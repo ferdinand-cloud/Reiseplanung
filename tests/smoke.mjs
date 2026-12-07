@@ -1045,6 +1045,23 @@ await test("Mitteilungen: nach rechts wischen = gelesen, nach links = löschen m
   ok(await rp(`NT.items.length===3 && !NT.items[2].read`), "Kurzer Wisch löst schon etwas aus");
 });
 
+await test("Mitteilungen: Beitritt öffnet genau die Reise bzw. das Ziel, nicht eine andere Reise", async () => {
+  await seed();
+  // Ursache 07.12.: Ziel (Paris) als S.cur → ensureLive() sprang still auf die früheste andere Reise (z. B. beobachtete)
+  const cur0 = await rp(`var b = newTripObj({id:"t_ntb", name:"Portugal", start:"2027-05-01", end:"2027-05-05", orte:[]}); S.trips[b.id] = b;
+    var e = newTripObj({id:"t_nte", name:"Frueh", start:"2020-01-01", end:"2020-01-03", orte:[]}); S.trips[e.id] = e;
+    var z = zielNew("Paris", {id:"zo", n:"Paris", la:48.8566, lo:2.3522}); save();
+    NT.items = [{id:"nt_jz", type:"join", trip:z, text:"@hannah ist „Paris“ beigetreten", at:Date.now()},
+      {id:"nt_jt", type:"join", trip:"t_ntb", text:"@hannah ist „Portugal“ beigetreten", at:Date.now()-1000}]; openNtPage(); window.__z = z; S.cur`);
+  await page.waitForTimeout(300);
+  await click("#ntView [data-act=ntgo][data-v=nt_jz]"); await page.waitForTimeout(400);
+  ok(await rp(`S.cur`)===cur0, "Ziel aus der Mitteilung wechselt still die Reise");
+  ok(await rp(`profOpen && profTab==="ziele" && zOpen===window.__z`), "Ziel aus der Mitteilung öffnet nicht im Profil");
+  await rp(`zClosePop(); closeProfile(); openNtPage()`); await page.waitForTimeout(300);
+  await click("#ntView [data-act=ntgo][data-v=nt_jt]"); await page.waitForTimeout(400);
+  ok(await rp(`S.cur`)==="t_ntb", "Reise aus der Mitteilung nicht geöffnet");
+  ok(await rp(`tab`)==="trip", "Beitritt zeigt nicht die Mitreisenden der Reise");
+});
 await test("Mitteilungen: Foto/Ort aus einer Mitteilung schließen (Wischen, ×) führt zurück zu den Mitteilungen", async () => {
   await seed();
   const pull = () => page.evaluate(() => {
