@@ -1078,11 +1078,18 @@ function isViewer(){ return !!(acct.user && S && isViewerOf(S.cur)); }
 var finEd = "", finM = "";
 function ownTrip(){ return !!(S && S.trips[S.cur] && !isViewerOf(S.cur) && !T().ziel); }
 function tripMode(){ return finEd===S.cur && finM ? finM : tripStatus(T())==="done" ? "view" : "edit"; }
-function setTripMode(m){ finEd = S.cur; finM = m; }
+function setTripMode(m){ finEd = S.cur; finM = m; penEd = ""; }
 function finRO(){ return ownTrip() && tripMode()==="view"; }
 /* Stift im Ansichtsmodus (Ferdinand 07.12.): Besitzer, Admins und Mitreisende (nicht Beobachter) starten das Bearbeiten direkt dort,
    wo sie gerade sind – kleiner grauer Kreis links neben dem × bzw. ⋯; Antippen schaltet die Reise auf „Bearbeiten“, alles bleibt offen */
-function edPen(cls){ return finRO() ? "<button type=\"button\" class=\"edpen"+(cls ? " "+cls : "")+"\" data-act=\"roedit\" aria-label=\"Bearbeiten\" title=\"Bearbeiten\">"+ic("edit")+"</button>" : ""; }
+// nach dem Stift steht an derselben Stelle das Auge: zurück in die Ansicht (Ferdinand 07.12. 20:51); gilt, solange man über den Stift im Bearbeiten ist
+var penEd = "";
+function edPen(cls){
+  var c = "edpen"+(cls ? " "+cls : "");
+  if(finRO()) return "<button type=\"button\" class=\""+c+"\" data-act=\"roedit\" aria-label=\"Bearbeiten\" title=\"Bearbeiten\">"+ic("edit")+"</button>";
+  if(penEd && penEd===S.cur && ownTrip() && tripMode()==="edit") return "<button type=\"button\" class=\""+c+" edeye\" data-act=\"roview\" aria-label=\"Zurück zur Ansicht\" title=\"Ansicht\">"+ic("eye")+"</button>";
+  return "";
+}
 function finJ(){ return isRO() && !T().ziel && tripStatus(T())==="done"; } // abgeschlossen + Ansicht (eigene oder beobachtete): Tagesplan ist nur noch Tagebuch
 // gewählte Reise bzw. gewähltes Ziel steht immer oben im Reise-Menü, mit Haken
 function curTopHTML(ctx){

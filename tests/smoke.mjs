@@ -9661,19 +9661,31 @@ await test("Stift im Ansichtsmodus: Ortskarte, Details und Tageskopf starten das
   await shot("stift-foto");
   ok(await page.locator("#pvWrap .pv-head .edpen").count()===1 && await page.locator("#pvWrap [data-act=phmore]").count()===0, "Stift in der Foto-Ansicht fehlt");
   await page.locator("#pvWrap .pv-head .edpen").click(); await page.waitForTimeout(500);
-  ok(await page.locator("#pvWrap").isVisible() && await page.locator("#pvWrap [data-act=phmore]").count()>0 && await page.locator("#pvWrap .edpen").count()===0, "Stift in der Foto-Ansicht schaltet nicht um");
+  ok(await page.locator("#pvWrap").isVisible() && await page.locator("#pvWrap [data-act=phmore]").count()>0 && await page.locator("#pvWrap .pv-head .edeye").count()===1, "Stift in der Foto-Ansicht schaltet nicht um (oder kein Auge)");
+  await page.locator("#pvWrap .pv-head .edeye").click(); await page.waitForTimeout(500);
+  ok(await rp(`tripMode()`)==="view" && await page.locator("#pvWrap .pv-head .edpen:not(.edeye)").count()===1, "Auge in der Foto-Ansicht schaltet nicht zurück");
   await rp(`pvHide && pvHide(); jp.view = null; closeJPop(); setTripMode("view"); renderAll(); true`); await page.waitForTimeout(300);
   // Liste „Besucht“: Stift neben dem Filter
   await rp(`$("toast").hidden = true; openLsPage(); true`); await page.waitForTimeout(350);
   await shot("stift-liste");
   ok(await page.locator("#lsView .ls-pen").count()===1, "Stift in der Listenansicht fehlt");
   await page.locator("#lsView .ls-pen").click(); await page.waitForTimeout(300);
-  ok(await rp(`tripMode()`)==="edit" && await page.locator("#lsView .ls-pen").count()===0, "Stift in der Listenansicht schaltet nicht um");
+  ok(await rp(`tripMode()`)==="edit" && await page.locator("#lsView .ls-pen.edeye").count()===1, "Stift in der Listenansicht schaltet nicht um (oder kein Auge)");
+  await shot("auge-liste");
+  await page.locator("#lsView .ls-pen.edeye").click(); await page.waitForTimeout(300);
+  ok(await rp(`tripMode()`)==="view" && await page.locator("#lsView .ls-pen:not(.edeye)").count()===1, "Auge in der Listenansicht schaltet nicht zurück");
   await rp(`closeLsPage ? closeLsPage() : 0; setTripMode("view"); renderAll(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(450);
   await page.locator("#jPop .jp-wrap > .edpen").click(); await page.waitForTimeout(400);
   await shot("stift-details-bearbeiten");
-  const e = await page.evaluate(() => ({open:!document.querySelector("#jPop").hidden, add:document.querySelectorAll("#jPop .jp-add").length, pen:[...document.querySelectorAll(".edpen")].filter(x => x.getClientRects().length).length, ro:document.body.classList.contains("ro"), nt:!!document.querySelector("#nText:not([readonly])")}));
-  ok(e.open && e.add===1 && e.pen===0 && !e.ro && e.nt && await rp(`tripMode()`)==="edit", "Stift schaltet nicht an Ort und Stelle auf Bearbeiten "+JSON.stringify(e));
+  await rp(`$("toast").hidden = true; true`);
+  const e = await page.evaluate(() => ({open:!document.querySelector("#jPop").hidden, add:document.querySelectorAll("#jPop .jp-add").length, pen:[...document.querySelectorAll(".edpen:not(.edeye)")].filter(x => x.getClientRects().length).length, eye:[...document.querySelectorAll("#jPop .jp-wrap > .edeye")].filter(x => x.getClientRects().length).length, ro:document.body.classList.contains("ro"), nt:!!document.querySelector("#nText:not([readonly])")}));
+  ok(e.open && e.add===1 && e.pen===0 && e.eye===1 && !e.ro && e.nt && await rp(`tripMode()`)==="edit", "Stift schaltet nicht an Ort und Stelle auf Bearbeiten "+JSON.stringify(e));
+  // Auge an derselben Stelle: zurück zur Ansicht, Stift wieder da
+  await page.locator("#jPop .jp-wrap > .edeye").click(); await page.waitForTimeout(400);
+  ok(await rp(`tripMode()`)==="view" && await page.locator("#jPop .jp-wrap > .edpen:not(.edeye)").count()===1 && await page.locator("#jPop .jp-add").count()===0, "Auge schaltet nicht zurück in die Ansicht");
+  // Bearbeiten über das Reise-Menü (nicht über den Stift): kein Auge
+  await rp(`setTripMode("edit"); renderAll(); renderJPop(); true`); await page.waitForTimeout(300);
+  ok(await page.locator(".edpen").filter({visible:true}).count()===0, "Auge erscheint, obwohl nicht über den Stift bearbeitet");
   // Beobachter: kein Stift
   await rp(`closeJPop(); META.t_test = {owner:"u_o", members:["u_o"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; renderAll(); select("p4"); true`); await page.waitForTimeout(300);
   ok(await page.locator(".edpen:visible").count()===0 && await page.locator("#card[hidden]").count()===0, "Beobachter sieht den Stift");
