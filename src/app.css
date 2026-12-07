@@ -6539,3 +6539,12 @@ body.k2e .k2h .k2day>svg{margin-left:0}
 body.k2e .k2h .k2x{width:36px;height:36px;font-size:21px;margin:0}
 body.k2e .k2h .k2m{width:36px;height:36px;margin:0}
 body.k2e .k2h .k2pen + .k2m{margin-left:0}
+
+/* Reise-Einstellungen: Titelbild groß über dem Namen, „Ändern“ als Glas-Kapsel im Bild (Ferdinand 07.12.2026) */
+#plView .rs-hero{position:relative;height:220px;margin:6px 0 18px;border-radius:22px;overflow:hidden;background:var(--fill);display:grid;place-items:center;box-shadow:0 10px 28px rgba(30,30,50,.18),0 2px 6px rgba(30,30,50,.08)}
+#plView .rs-hero.lt{background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 82%,#fff),var(--cc))}
+#plView .rs-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#plView .rs-hero i{font:600 64px/1 var(--f-body);font-style:normal;color:#fff}
+#plView .rs-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.28),rgba(0,0,0,0) 45%);pointer-events:none}
+#plView .rs-cvchg{position:absolute;right:12px;bottom:12px;z-index:1;display:flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 11px;border:0;border-radius:18px;font:500 14px var(--f-body);color:#1C1C1E;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.8);cursor:pointer}
+#plView .rs-cvchg svg{width:18px;height:18px;flex:0 0 18px}

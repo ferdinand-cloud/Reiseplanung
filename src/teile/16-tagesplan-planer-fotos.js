@@ -242,6 +242,10 @@ function plSetHTML(t){
   if(PL.v==="setl"){ return shHead(back, "Link zum Mitverfolgen", sub, "")+(m && isOwnerOf(id) ? vlBlock(id, m) : ""); }
   // Übersicht
   var h3 = shHead(shBtn("plclose", PL.from==="plan"), "Reise-Einstellungen", sub, "");
+  // Titelbild groß über dem Namen, „Ändern“ als Glas-Kapsel im Bild (Ferdinand 07.12.)
+  var cvp = tripCover(id);
+  h3 += "<div class=\"rs-hero"+(cvp ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cvp ? "<img data-ph=\""+esc(cvp)+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+
+    "<button type=\"button\" class=\"rs-cvchg\" data-act=\"pfcvopen\" data-trip=\""+esc(id)+"\" aria-label=\"Titelbild ändern\">"+ic("camera")+"<span>Ändern</span></button></div>";
   h3 += "<div class=\"ag-lbl rs-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\""+(man ? "" : " disabled")+"></label>";
   h3 += "<div class=\"ag-lbl rs-lbl\">Personen</div><div class=\"rs-isl\">"+
     rsLi("rsgo", " data-v=\"setm\"", rsIc("friends"), "Mitreisende", share ? rsCount(P.mates.length, P.invM.length) : "Melde dich an, um Reisen zu teilen", stack(P.mates)+RSCH)+
@@ -254,7 +258,7 @@ function plSetHTML(t){
     return "<button type=\"button\" class=\"pl-stb\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
   h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv")+sb("done", "Abgeschlossen")+"</div>";
   if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
-  if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";
+  if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"pfdel\" data-trip=\""+esc(id)+"\">"+ic("del")+"Reise löschen</button></div>";
   else if(share && m.owner && !isOwnerOf(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
   return h3;
 }

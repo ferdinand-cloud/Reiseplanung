@@ -696,24 +696,27 @@ function coverSave(id, v){
   if(isViewerOf(id)){ if(v) lsSet("rp-cover-"+id, JSON.stringify(v)); else try { localStorage.removeItem("rp-cover-"+id); } catch(e){} }
   else { var t = S.trips[id]; if(!t) return; if(v) t.cover = v; else delete t.cover; save(); }
   if(profOpen) renderProfile();
+  if(PL.open && /^set/.test(PL.v)) plRender();
 }
 function openPfMore(id, btn){
   var t = S.trips[id]; if(!t) return; var c = coverSet(id) || {}, nph = tripPhotos(id).length;
   var I = function(d){ return "<span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };
   var row = function(act, ic, tx, sub, v, on){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(v ? " data-v=\""+v+"\"" : "")+">"+ic+"<span class=\"cm-t\"><b>"+tx+"</b>"+(sub?"<small>"+sub+"</small>":"")+"</span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
   var cvNow = isViewerOf(id) && !coverOwn(id) && t.cover ? "Wie von den Reisenden gewählt" : c.ph ? "Eigenes Foto" : c.txt ? "Buchstaben "+esc(tripInitials(t.name)) : "Automatisch: neuestes Foto";
-  var h = (!t.ziel && t.start && t.start <= todayKey() ? row("pfrecap", I("<path d=\"M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3zM14.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/>"), "Rückblick", "Die ganze Reise: Zahlen, Tage, Lieblingsorte") : "") + row("pfcvopen", I("<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14.5l4-4 3 3 2-2 4 3.5\"/>"), "Titelbild ändern", cvNow);
-  if(!isViewerOf(id)){
-    h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Reise bearbeiten", "Reiseziel, Zeitraum, Name, Unterkünfte");
+  var recap = !t.ziel && t.start && t.start <= todayKey() ? row("pfrecap", I("<path d=\"M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3zM14.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/>"), "Rückblick", "Die ganze Reise: Zahlen, Tage, Lieblingsorte") : "";
+  var cvRow = row("pfcvopen", I("<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14.5l4-4 3 3 2-2 4 3.5\"/>"), "Titelbild ändern", cvNow);
+  var h = "";
+  if(t.ziel){
+    // Ziele haben keine Reise-Einstellungen: Titelbild, Bearbeiten und Löschen bleiben hier
+    h = cvRow;
+    if(!isViewerOf(id)) h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Ziel bearbeiten", "Reiseziel, Zeitraum, Name");
+    if(canDelTrip(id)) h += row("pfdel", I("<path d=\"M4 6h12M8 6V4.5h4V6M6 6l.7 10h6.6L14 6\"/>"), "Ziel löschen", "Kommt unter „Gelöschte Reisen“, wiederherstellbar");
+  } else {
+    // Reise (Ferdinand 07.12.): nur Reise-Einstellungen, Reisechat, Rückblick – Titelbild, Status, Verlassen und Löschen stehen in den Reise-Einstellungen
+    h = row("pfshare", I("<circle cx=\"10\" cy=\"10\" r=\"2.6\"/><path d=\"M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4\"/>"), "Reise-Einstellungen", canManage(id) ? "Titelbild, Name, Personen, Status" : "Titelbild, Personen, Verlassen");
+    if(acct.user && META[gidFor(id)] && !isViewerOf(id)) h += row("rcopen", "<span class=\"ai\">"+ic("comment")+"</span>", "Reisechat", rcSub(id));
+    h += recap;
   }
-  if(!t.ziel) h += row("pfshare", I("<circle cx=\"10\" cy=\"10\" r=\"2.6\"/><path d=\"M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4\"/>"), "Reise-Einstellungen", canManage(id) ? "Name, Mitreisende, Beobachter, Status" : "Mitreisende, Beobachter, Verlassen");
-  if(acct.user && META[gidFor(id)] && !isViewerOf(id) && !t.ziel) h += row("rcopen", "<span class=\"ai\">"+ic("comment")+"</span>", "Reisechat", rcSub(id));
-  if(!isViewerOf(id) && canManage(id)){
-    if(tripStatus(t)==="done") h += row("pffin", I(IC.again), "Wieder öffnen", "Gilt wieder als aktuell oder in Planung");
-    else h += row("pffin", I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.8 10.2l2.2 2.2 4.2-4.6\"/>"), "Reise abschließen", "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“");
-  }
-  if(acct.user && META[id] && META[id].owner && !isOwnerOf(id) && !t.ziel) h += row("mleave", I("<path d=\"M8 4H5v12h3M12 6.5L15.5 10 12 13.5M15.5 10H8\"/>"), "Reise verlassen", "Wahlweise deine Fotos und Kommentare löschen");
-  if(canDelTrip(id)) h += row("pfdel", I("<path d=\"M4 6h12M8 6V4.5h4V6M6 6l.7 10h6.6L14 6\"/>"), "Reise löschen", "Kommt unter „Gelöschte Reisen“, wiederherstellbar");
   jpPopover(id, btn, h, "pfmore");
 }
 var CVP = null;
