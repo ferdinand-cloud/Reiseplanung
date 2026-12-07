@@ -6936,14 +6936,19 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[5]==="Abstimmungen1 offen" && I.rows[6]==="Chat leeren" && I.rows[7]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
   await shot("chat-info");
   // Geteilt: Reiter
-  await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(150);
+  await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(40);
+  ok(await rp(`$("chInfo").classList.contains("chi-fwd") && !!document.querySelector(".chi-gh.under .chi-cs")`), "Unterseite kommt nicht von rechts (alte Seite darunter fehlt)");
+  await page.waitForTimeout(400);
+  ok(await rp(`!document.querySelector(".chi-gh") && !$("chInfo").classList.contains("chi-fwd")`), "Rest der Bewegung bleibt stehen");
   ok(await rp(`document.querySelectorAll("#chInfo .chi-grid .chi-gc").length===2 && document.querySelector("#chInfo .chi-seg .on").textContent==="Fotos 2"`), "Fotos-Reiter falsch");
   await shot("chat-info-geteilt");
   await page.tap("#chInfo [data-act=chitab][data-tab=ln]"); await page.waitForTimeout(150);
   ok(await rp(`var a = document.querySelectorAll("#chInfo a.chi-row"); a.length===2 && a[0].textContent.indexOf("timeout.com") > -1 && a[0].target==="_blank"`), "Links-Reiter falsch");
   await page.tap("#chInfo [data-act=chitab][data-tab=dy]"); await page.waitForTimeout(150);
   ok(await rp(`$("chInfo").textContent.includes("Tag 2 · Dienstag")`), "Tage-Reiter falsch");
-  await page.tap("#chInfo [data-act=chiup]"); await page.waitForTimeout(150);
+  await page.tap("#chInfo [data-act=chiup]"); await page.waitForTimeout(40);
+  ok(await rp(`!!document.querySelector(".chi-gh.over.out .chi-seg") && !!document.querySelector("#chInfo .chi-cs")`), "Zurück: Unterseite geht nicht nach rechts weg");
+  await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chipolls]"); await page.waitForTimeout(150);
   ok(await rp(`$("chInfo").textContent.includes("Wohin abends?")`), "Abstimmungen fehlen");
   await page.tap("#chInfo [data-act=chijump]"); await page.waitForTimeout(400);
