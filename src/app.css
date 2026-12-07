@@ -4962,17 +4962,27 @@ body.srch-open .top{z-index:61}
 .card .cht p{white-space:normal !important;overflow:visible !important;text-overflow:clip !important}
 .card .trbox .trt{white-space:normal !important;overflow:visible !important;text-overflow:clip !important}
 /* Fotos: bis zu 3 nebeneinander, Kachel „Foto“ rechts daneben; ohne Fotos eine breite Kachel „Foto hinzufügen“ */
-.card .cphrow{display:flex;gap:6px;margin:0}
-/* Variante 1 (Ferdinand 07.12.): alle Fotos gleich hoch, Breite nach Seitenverhältnis (wie Apple/Google Karten) – Hochformat schmal, Querformat breit, nichts komisch zugeschnitten; sehr breite Panoramen höchstens 200 px */
-.card .cphi{position:relative;flex:0 0 auto;min-width:46px;max-width:200px;height:82px;padding:0;border:0;background:var(--fill);border-radius:12px;overflow:hidden;cursor:pointer;scroll-snap-align:start}
-.card .cphi:has(img:not([src])){width:109px}
-.card .cphi img{display:block;width:auto;max-width:200px;min-width:100%;height:100%;object-fit:cover}
-.card .cphs{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:12px}
-.card .cphs::-webkit-scrollbar{display:none}
-.card .cphrow .cphadd{flex:0 0 54px;width:auto;height:82px;margin:0;border-radius:12px;background:var(--sr-btn);box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--ink);font:500 11px/1.1 var(--f-body);cursor:pointer}
-.card .cphrow .cphadd svg{width:22px;height:22px}
-.card .cphrow.n0 .cphadd{flex:1 1 auto;height:52px;flex-direction:row;gap:8px;font-size:13px;border-radius:16px}
-.card .cphrow.n0 .cphadd svg{width:19px;height:19px}
+/* Fotos Entwurf B (Ferdinand 07.12.): Hochformat-Rahmen links neben der Info-Insel; Hochformat passt genau, mehrere als Stapel mit Zahl, „+“ unten rechts am Rahmen */
+.card .cpw{display:flex;gap:8px;align-items:stretch}
+.card .cpw > .cisl{flex:1 1 auto;min-width:0;margin:0 !important}
+.card .cpw .cisl .rvchips{flex-direction:column !important}
+.card .cpw .cisl .rvchips .rvc + .rvc{border-left:0 !important;border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.card .cphb{position:relative;flex:0 0 108px;min-height:140px}
+.card .cpw > .cphb:only-child{min-height:144px}
+.card .cphb .cphi{position:absolute;inset:0;padding:0;border:0;background:none;cursor:pointer;border-radius:14px}
+.card .cpst{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:var(--fill)}
+.card .cpst img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+.card .cphb.more .cpst.s2{transform:translate(4px,-4px) rotate(2.5deg);opacity:.55}
+.card .cphb.more .cpst.s3{transform:translate(7px,-7px) rotate(5deg);opacity:.3}
+.card .cpw:has(.cphb.more){gap:13px}
+.card .cphn{position:absolute;left:7px;bottom:7px;height:24px;padding:0 8px;border-radius:12px;background:rgba(0,0,0,.5);color:#fff;font:600 12px/24px var(--f-body);display:flex;align-items:center;gap:4px}
+.card .cphn svg{width:13px;height:13px}
+.card .cphb .cphadd{position:absolute;right:-6px;bottom:-6px;width:34px;height:34px;margin:0;border-radius:17px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 1px 6px rgba(0,0,0,.14);color:#1c1c1e;display:grid;place-items:center}
+.card .cphb .cphadd span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.card .cphb .cphadd svg{width:18px;height:18px}
+.card .cphb.n0 .cphadd{position:absolute;inset:0;width:auto;height:auto;border-radius:14px;background:var(--sr-btn);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:500 12px/1.25 var(--f-body);text-align:center;padding:0 8px}
+.card .cphb.n0 .cphadd span{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+.card .cphb.n0 .cphadd svg{width:24px;height:24px}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   .card{left:0 !important;right:0 !important;bottom:0 !important;max-width:none !important;z-index:19;border-width:.5px 0 0 !important;border-radius:22px 22px 0 0 !important;
     padding:20px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px)) !important;
