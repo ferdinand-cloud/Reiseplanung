@@ -12496,12 +12496,12 @@ function cbnGo(){ var cid = CBN.cid; chBanHide(); if(cid) openChPage(cid); }
 function chBanSend(){
   var i = $("cbnIn"), txt = i ? i.value.trim().slice(0, 4000) : "", cid = CBN.cid, me = acct.user && acct.user.uid;
   if(!txt || !cid || !me || !fbDb) return; var u = chIsGrp(cid) ? "" : chPartner(cid); if(u && chGone(u)) return;
-  var now = Date.now(), read = {}, typ = {}; read[me] = now; typ[me] = 0;
+  var now = Date.now(), typ = {}; typ[me] = 0;   // keine gelesene Stelle im Chat-Dokument (read.{uid} seit Regeln Stand 10 verboten) – dafür chMarkRead
   var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
-  b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:"", ph:false}, read:read, typ:typ}), {merge:true});
+  b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:"", ph:false}, typ:typ}), {merge:true});
   b.set(cref.collection("msgs").doc(), {from:me, t:txt, at:now});
   chBanHide();
-  b.commit().then(function(){ toast("Gesendet", false); }, function(e){ toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); });
+  b.commit().then(function(){ if(typeof chMarkRead==="function") chMarkRead(cid); toast("Gesendet", false); }, function(e){ toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); });
 }
 /* iOS verschiebt beim Tippen manchmal den sichtbaren Bereich: Banner bleibt an dessen Oberkante */
 function cbnVV(){ var el = cbnEl(), vv = window.visualViewport; if(el) el.style.setProperty("--cbn-vt", (vv ? Math.max(0, vv.offsetTop) : 0)+"px"); }
