@@ -6009,7 +6009,7 @@ body.k2e #layers #lTrGrp label{display:flex;align-items:center;gap:10px;min-heig
 body.k2e #layers #nbAdd{height:46px;border:0;border-radius:23px;background:rgba(118,118,128,.12);padding:0 16px;font:500 15.5px/1 var(--f-body);color:var(--ink)}
 body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}
 
-/* Freunde und Abos (v662): Abonnenten-Zahl im Profil (nur Creator), Freund-Menü, Abo-Knopf */
+/* Freunde und Abos (v663): Abonnenten-Zahl im Profil (nur Creator), Freund-Menü, Abo-Knopf */
 .pf-side .pf-subn{display:block;margin:6px 0 0 4px;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .pf-side .pf-subn b{font-weight:600;color:var(--ink)}
 .btn.fr-addi{width:34px;padding:0;display:inline-grid;place-items:center;flex:0 0 34px}
@@ -6018,5 +6018,15 @@ body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-
 #jpMenu .frm-end{color:var(--danger,#C25450)}
 .ag-row .abo-b{margin-left:6px}
 .fr-more svg{width:20px;height:20px}
+/* Sprechblasen wie WhatsApp (Ferdinand 07.12.2026): letzte Blase einer Gruppe mit Zipfel unten zur Seite des Absenders,
+   eigene in Akzentblau rechts, fremde hell links. Der Zipfel erbt die Farbe der Blase (Maske). */
+.ch-msg>.ch-bub{position:relative;border-radius:18px}
+.ch-msg.tail>.ch-bub{border-bottom-left-radius:6px}
+.ch-msg.me.tail>.ch-bub{border-bottom-left-radius:18px;border-bottom-right-radius:6px}
+.ch-msg.tail>.ch-bub::after{content:"";position:absolute;bottom:0;left:-7px;width:13px;height:15px;background:inherit;pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.2-3.4 6.8-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 15'%3E%3Cpath d='M13 0v15H5C2.5 15 .6 14.6 0 14c3.2-.6 6.2-3.4 6.8-8.5V0z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.ch-msg.me.tail>.ch-bub::after{left:auto;right:-7px;transform:scaleX(-1)}
+.ch-msg:not(.me)>.ch-bub{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}   /* deckend, damit der Zipfel keine dunklere Naht bildet */
 /* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
 .ag-card,.chi,.acctpop{overflow-x:hidden;overscroll-behavior-x:none}

@@ -1347,7 +1347,7 @@ function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid 
   if(r.top < top) el.scrollTop += r.top - top - 8; else if(r.bottom > bot) el.scrollTop += r.bottom - bot; }
 window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false; return; } if(chPage && (chOpen || chNewOn) && !(e.state && e.state.rpch)) chBackToList(true); });
 /* Im Chat von links nach rechts wischen = zurück. Der Chat folgt dem Finger, darunter liegt schon die Übersicht.
-   In Safari bleibt der äußerste linke Rand frei: dort wischt Safari selbst zurück (führt dank Verlaufseintrag ebenfalls zur Übersicht).
+   Auch am äußersten linken Rand wischt die App selbst (Safaris Rand-Geste wird dort abgefangen, damit die Übersicht dahinter fest steht).
    Eine Nachricht zur Mitte ziehen (eigene nach links, fremde nach rechts) = Antworten: sie folgt dem Finger (ab der Schwelle gebremst),
    das Antwort-Symbol erscheint, beim Loslassen federt sie zurück. Fremde Nachricht nach rechts = Antworten statt Zurück (Zurück bleibt am Rand). */
 (function(){ var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, conv = null, under = null, rm = null, rmine = false, ric = null, rhit = false, RTH = 56, lpT = 0, lpOn = false;
@@ -1368,8 +1368,10 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     lpStop(); lpOn = false; var lm = chOpen && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
     tgOn(mm || lm ? e.target : null);
     if(lm) lpT = setTimeout(function(){ lpT = 0; if(!lm.isConnected) lm = document.querySelector("#chMsgs .ch-msg[data-mid=\""+lm.getAttribute("data-mid")+"\"]") || lm; if(mode!==0 || !lm.isConnected) return; mode = -1; rm = null; lpOn = true; chActOpen(lm); }, 430);
-    if(!rm && !standalone() && t.clientX < 24){ mode = -1; return; }
-    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; }, {passive:true, capture:true});
+    // Safari-Rand: Safaris eigenes Zurück-Wischen verschiebt auch die Übersicht dahinter (Ferdinand 07.12.2026: sie soll fest stehen).
+    // Darum dort Safaris Geste abfangen und selbst wischen – außer auf Knöpfen/Links, deren Antippen sonst verloren ginge.
+    if(!rm && !standalone() && t.clientX < 24 && e.cancelable && !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; }, {passive:false, capture:true});
   // Wird die berührte Nachricht neu gezeichnet, gehen weitere Touch-Ereignisse nur noch an das alte (losgelöste) Element –
   // daher hängen die Handler zusätzlich direkt am berührten Element (doppelte Ereignisse werden übersprungen)
   var tgEl = null;
