@@ -1,6 +1,6 @@
 /* ---------- Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts, Vollbild ohne Kopfleiste.
    Geöffnet aus Chat-Info › Profil (pfoOpen(uid)). Kopf: Bild links, Name daneben, darunter Zahlen
-   (Freunde bzw. bei Creatorn Abonnenten · Reisen · Länder · Tipps), Knöpfe je Beziehung, Reise-Kreise (blau = gemeinsame Reise),
+   (Freunde bzw. bei Creatorn Abonnenten · Reisen · Länder · Tipps), Knöpfe je Beziehung, Highlight-Kreise (nur selbst erstellte, 09c-highlights.js),
    fünf Symbol-Reiter: Reisen (Reisepass + Zeitleiste) · Tipps · Fotos · Karte · Gemeinsam (nur Freunde).
    Zeigt NUR Veröffentlichtes: Freunde → recs/{uid}/items (Sichtbarkeit Freunde + Alle), sonst → pub (by == uid, nur „Alle“).
    Nie: Privates, Wunschliste, Pläne/Routen, Abos, Freundesliste – diese Daten werden gar nicht geladen.
@@ -61,7 +61,7 @@ function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = es
   if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
   return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
 function pfoNum(n){ return typeof fmtCount==="function" ? fmtCount(n) : n >= 10000 ? (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd." : n.toLocaleString("de-DE"); }
-function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; });
+function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; }); // G: Anzahl Reisen im Kopf
   var cnt = function(n, l){ return "<span class=\"pfo-n\"><b>"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
   var nc = PFO.busy ? 0 : pfoCountries().length;
   var first = cr ? cnt(PFO.subs==null ? null : pfoNum(PFO.subs), "Abonnenten") : cnt(typeof p.nFr==="number" ? pfoNum(p.nFr) : null, "Freunde");
@@ -73,8 +73,8 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
       (chGone(u) ? "" : "<div class=\"pfo-cnt\">"+first+cnt(PFO.busy ? null : G.length, "Reisen")+cnt(PFO.busy ? null : nc, "Länder")+cnt(PFO.busy ? null : PFO.items.length, "Tipps")+"</div>")+"</div></div>"+
     (p.bio ? "<p class=\"pfo-bio\">"+esc(p.bio)+"</p>" : "")+
     "<div class=\"pfo-pls\">"+pfoBtns(u, st)+"</div>"+
-    (G.length ? "<div class=\"pfo-hls\">"+G.map(function(g){ var cov = pfoCover(g.items);
-      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span><i>"+esc(g.n)+"</i></button>"; }).join("")+"</div>" : ""); }
+    // Kreis-Reihe: nur selbst erstellte Highlights der Person (Ferdinand 07.12.: keine automatischen aus Reisen), siehe 09c-highlights.js
+    (typeof pfoHlRow==="function" ? pfoHlRow(PFO) : ""); }
 function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
   return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }

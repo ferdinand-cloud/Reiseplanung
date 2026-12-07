@@ -4986,9 +4986,12 @@ body.srch-open .top{z-index:61}
 .card .trbox .trt{white-space:normal !important;overflow:visible !important;text-overflow:clip !important}
 /* Fotos: bis zu 3 nebeneinander, Kachel „Foto“ rechts daneben; ohne Fotos eine breite Kachel „Foto hinzufügen“ */
 .card .cphrow{display:flex;gap:6px;margin:0}
-.card .cphi{position:relative;flex:1 1 0;min-width:0;height:82px;padding:0;border:0;background:var(--fill);border-radius:12px;overflow:hidden;cursor:pointer}
-.card .cphi img{display:block;width:100%;height:100%;object-fit:cover}
-.card .cphi b{position:absolute;right:8px;bottom:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font:600 12px/22px var(--f-body);text-align:center}
+/* Variante 1 (Ferdinand 07.12.): alle Fotos gleich hoch, Breite nach Seitenverhältnis (wie Apple/Google Karten) – Hochformat schmal, Querformat breit, nichts komisch zugeschnitten; sehr breite Panoramen höchstens 200 px */
+.card .cphi{position:relative;flex:0 0 auto;min-width:46px;max-width:200px;height:82px;padding:0;border:0;background:var(--fill);border-radius:12px;overflow:hidden;cursor:pointer;scroll-snap-align:start}
+.card .cphi:has(img:not([src])){width:109px}
+.card .cphi img{display:block;width:auto;max-width:200px;min-width:100%;height:100%;object-fit:cover}
+.card .cphs{flex:1 1 auto;min-width:0;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:12px}
+.card .cphs::-webkit-scrollbar{display:none}
 .card .cphrow .cphadd{flex:0 0 54px;width:auto;height:82px;margin:0;border-radius:12px;background:var(--sr-btn);box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--ink);font:500 11px/1.1 var(--f-body);cursor:pointer}
 .card .cphrow .cphadd svg{width:22px;height:22px}
 .card .cphrow.n0 .cphadd{flex:1 1 auto;height:52px;flex-direction:row;gap:8px;font-size:13px;border-radius:16px}
@@ -6174,6 +6177,12 @@ html,body{-webkit-tap-highlight-color:transparent}
 .chi-c>span{transition:transform .15s ease,background .15s ease}
 .chi-c:active>span{transform:scale(.92);background:color-mix(in srgb,var(--ink) 10%,var(--pg-btn,var(--fill)))}
 .chi-c.on:active>span{background:var(--accent)}
+/* Zurückwischen auf Vollbildseiten (21-zurueckwischen.js): Kopie der oberen Seite folgt dem Finger, darunter die vorige Seite leicht abgedunkelt */
+body.swb-q *,body.swb-q *::before,body.swb-q *::after{transition:none!important;animation:none!important}
+.swb-gh{position:fixed;pointer-events:none!important;will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.22)}
+.swb-gh.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
+.swb-dim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none}
+.swb-dim.swb-end{transition:opacity .22s ease}
 /* Chat aus dem Profil: darunter liegt das Profil (Bild, chUnder), beim Zurück schiebt sich der Chat über dem Profil nach rechts weg */
 .ch-under.ch-unpf{padding:0}
 .ch-under.ch-unpf>.chi{position:absolute;inset:0;transform:none;transition:none;z-index:0}
@@ -6181,6 +6190,70 @@ html,body{-webkit-tap-highlight-color:transparent}
 /* Einstellungen › Mitteilungen: Hinweistext unter einer Gruppe */
 .ag-note{margin:6px 6px 0;font-size:12px;line-height:1.4;color:var(--muted)}
 .ag-pg .ag-row > .btn.s{flex:none;margin-left:auto}
+/* ---------- Eigene Highlights (09c-highlights.js, 07.12.2026): Kreis-Reihe im Profil, Bereich „Fotos wählen“/„Neues Highlight“, Story ---------- */
+.pf .hl-row{padding:14px 16px 6px 18px;margin:0 -2px}
+.hl-row .hl-new>span{background:var(--chip);color:var(--accent,var(--ink));box-shadow:none;border:1.5px dashed var(--sep)}
+.hl-row .hl-new>span svg{width:24px;height:24px}
+.hl-card{overflow-x:hidden}
+.hl-chips{display:flex;gap:8px;padding:2px 16px 10px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.hl-chips::-webkit-scrollbar{display:none}
+.hl-chip{all:unset;flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:var(--chip);color:var(--ink);font:500 13.5px/1 var(--f-body);cursor:pointer;white-space:nowrap}
+.hl-chip svg{width:15px;height:15px}
+.hl-chip.on{background:var(--accent,var(--ink));color:#fff}
+.hl-sec{display:flex;align-items:baseline;gap:8px;padding:12px 20px 6px}
+.hl-sec b{font:600 12.5px/1.2 var(--f-body);color:var(--muted)}.hl-sec small{font:400 12.5px/1.2 var(--f-body);color:var(--muted);opacity:.8}
+.hl-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:0 16px}
+.hl-ph{all:unset;position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--fill);cursor:pointer;display:block}
+.hl-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.hl-ph small{position:absolute;left:6px;right:28px;bottom:5px;font:500 10.5px/1.2 var(--f-body);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-ph .hl-lk{position:absolute;right:6px;bottom:6px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.38);display:grid;place-items:center;color:#fff}
+.hl-ph .hl-lk svg{width:11px;height:11px}
+.hl-sel{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;border:1.8px solid #fff;background:rgba(0,0,0,.14);box-shadow:0 1px 3px rgba(0,0,0,.25);box-sizing:border-box;font:600 12px/19px var(--f-body);font-style:normal;color:#fff;text-align:center}
+.hl-ph.on .hl-sel{background:var(--accent,var(--ink))}
+.hl-ph.on img{opacity:.86}
+.hl-empty{margin:24px 22px;text-align:center}
+.hl-foot{margin:12px 22px 4px;font-size:12.5px;line-height:1.4;color:var(--muted)}
+.hl-foot svg{width:12px;height:12px;vertical-align:-1px}
+.hl-big{width:120px;height:120px;border-radius:50%;margin:10px auto 6px;overflow:hidden;background:var(--fill);display:grid;place-items:center;color:var(--muted);box-shadow:0 0 0 3px var(--sheet),0 0 0 4.5px var(--accent,var(--ink))}
+.hl-big img{width:100%;height:100%;object-fit:cover;display:block}
+.hl-fld{display:flex;margin:14px 16px 0;height:46px;border-radius:23px;background:var(--chip);padding:0 18px;align-items:center}
+.hl-fld input{all:unset;flex:1;font:500 16px/1.2 var(--f-body);color:var(--ink)}
+.hl-lb{font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:18px 20px 8px}
+.hl-strip{display:flex;gap:8px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.hl-strip::-webkit-scrollbar{display:none}
+.hl-strip button{all:unset;flex:none;width:54px;height:54px;border-radius:12px;overflow:hidden;background:var(--fill);cursor:pointer}
+.hl-strip button.on{box-shadow:0 0 0 2.5px var(--accent,var(--ink))}
+.hl-strip img{width:100%;height:100%;object-fit:cover;display:block}
+.hl-seg{display:flex;margin:0 16px;background:var(--chip);border-radius:20px;padding:3px}
+.hl-seg button{all:unset;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;border-radius:17px;font:500 13.5px/1 var(--f-body);color:var(--ink);cursor:pointer}
+.hl-seg button svg{width:15px;height:15px}
+.hl-seg button.on{background:var(--sheet);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+.hl-isl{margin:14px 16px 0}
+.hl-row1{all:unset;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:52px;width:100%;box-sizing:border-box;cursor:pointer}
+.hl-row1>svg{width:14px;height:14px;color:var(--muted)}
+.hl-ri{width:32px;height:32px;border-radius:50%;background:var(--chip);display:grid;place-items:center;flex:none;color:var(--muted)}.hl-ri svg{width:17px;height:17px}
+.hl-rt{flex:1;font:500 15.5px/1.25 var(--f-body);color:var(--ink)}.hl-rt small{display:block;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.hl-del{all:unset;display:block;box-sizing:border-box;margin:22px 16px 6px;width:calc(100% - 32px);text-align:center;padding:14px;border-radius:25px;background:color-mix(in srgb,#C4584F 9%,transparent);color:#C4584F;font:500 15px/1 var(--f-body);cursor:pointer}
+#hlSt{position:fixed;inset:0;z-index:9000;background:#000;color:#fff;opacity:0;transition:opacity .25s;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#hlSt.on{opacity:1}
+#hlSt[hidden]{display:none}
+#hlSt .hls-img{position:absolute;inset:0;display:grid;place-items:center}
+#hlSt .hls-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#hlSt .hls-bars{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 8px);display:flex;gap:3px}
+#hlSt .hls-bars i{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+#hlSt .hls-bars b{display:block;height:100%;width:0;background:#fff}
+#hlSt .hls-top{position:absolute;left:14px;right:10px;top:calc(env(safe-area-inset-top,0px) + 18px);display:flex;align-items:center;gap:6px}
+#hlSt .hls-n{flex:1;font:600 15.5px/1.2 var(--f-body);text-shadow:0 1px 8px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hlSt .hls-b{all:unset;width:38px;height:38px;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 1px 6px rgba(0,0,0,.5))}
+#hlSt .hls-b svg{width:22px;height:22px}
+#hlSt .hls-cap{position:absolute;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#hlSt .hls-cap b{display:block;font:600 17px/1.25 var(--f-body)}#hlSt .hls-cap small{display:block;font:400 13.5px/1.3 var(--f-body);opacity:.85;margin-top:2px}
+/* Einstellungen › Gerätezugriff: Stand rechts */
+.ag-pg .ag-row > .ag-st{flex:none;margin-left:auto;font-style:normal;font-size:13px;color:var(--muted);text-align:right;max-width:40%}
+.ag-pg .ag-row > .ag-st.ok{color:var(--ok)}
+.ag-pg .ag-row > .ag-st.no{color:var(--del)}
+.ag-pg .ag-row.ag-txt{align-items:flex-start}
+.ag-pg .ag-row.ag-txt small{white-space:normal}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6421,9 +6494,10 @@ var FX = (function(){
   document.addEventListener("pointerdown", function(e){ tap = {x:e.clientX, y:e.clientY, t:Date.now()}; }, true);
   // Seiten der Leiste → Reiter (für die Richtung beim Wechsel)
   var PAGES = {lsView:"tbList", dcView:"tbDisc", gsView:"tbSearch", chView:"tbChat", ntView:"bellBtn", profView:"tbProf"};
-  function off(){ return RM.matches; }
+  var hold = 0;   // > 0: Übergänge kurz aus (Zurückwischen stellt Seiten ohne Bewegung um, siehe swbQuiet)
+  function off(){ return RM.matches || hold > 0; }
   function kind(el){ var c = el.classList; if(!c) return "";
-    if(c.contains("acpg-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
+    if(c.contains("acpg-gh") || c.contains("swb-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
     if(c.contains("pop") || c.contains("acctpop") || c.contains("supop") || c.contains("cfpop")) return "ov";
     if(c.contains("tripmenu") || c.contains("addmenu") || c.contains("layers")) return "menu";
     if(PAGES[el.id]) return "page";
@@ -6630,7 +6704,11 @@ var FX = (function(){
   var api = {
     out:function(el){ try { var k = kind(el) || (el.classList && el.classList.contains("addmenu") ? "menu" : "ov"); out(el, k); } catch(e){} },   // vor remove() aufrufen
     into:function(el){ try { into(el, kind(el) || "ov"); } catch(e){} },
-    off:off, last:null
+    off:off, last:null,
+    hold:function(d){ hold = Math.max(0, hold + d); },
+    // Reiter-Wischen und Zurückwischen (swb): nach rechts gewischt und links gibt es noch einen Reiter → der Reiter gewinnt; sonst Zurück
+    tabPrev:function(){ return !!(sg && sg.i > 0); },
+    tabStop:function(){ if(sg) swEnd(true); }
   };
   return api;
 })();
@@ -7569,9 +7647,9 @@ function frWatch(){
   // frühere Freundschaftsanfragen: nur noch zum Umwandeln (und solange die neuen Regeln fehlen)
   frUnsub.push(fbDb.collection("friendReqs").where("to", "==", uid0).onSnapshot(function(qs){ A = rows(qs); gotA = true; upd(); }, function(){ gotA = true; upd(); }));
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
-  chWatch(); fgWatch(); aboWatch();
+  chWatch(); fgWatch(); aboWatch(); hlWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -12340,7 +12418,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
@@ -12377,6 +12455,41 @@ function dlAllData(){
     ACCDL = "Heruntergeladen: "+accMB(blob.size)+(miss.length ? " · nicht alles erreichbar ("+miss.length+")" : ""); refreshSettings();
   });
 }
+/* Einstellungen › App und Karte › Gerätezugriff: Stand der Berechtigungen (nur anzeigen; ändern geht nur in den Geräte-Einstellungen) */
+var ACCDEV = null;
+function accDevLoad(){
+  var q = function(n){ try { return navigator.permissions && navigator.permissions.query ? navigator.permissions.query({name:n}).then(function(r){ return r.state; }, function(){ return ""; }) : Promise.resolve(""); } catch(e){ return Promise.resolve(""); } };
+  Promise.all([q("geolocation"), q("camera"), q("microphone")]).then(function(r){ ACCDEV = {geo:r[0], cam:r[1], mic:r[2]}; if(accView==="s-geraet" && !$("acctPop").hidden) refreshSettings(); });
+}
+function accDevHTML(){
+  if(!ACCDEV){ accDevLoad(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geprüft …</b></span></div></div>"; }
+  var st = function(s){ return s==="granted" ? ["Erlaubt", "ok"] : s==="denied" ? ["Nicht erlaubt", "no"] : s==="prompt" ? ["Wird beim ersten Mal gefragt", ""] : ["Wird bei Bedarf gefragt", ""]; };
+  var row = function(i, t, use, s){ var x = st(s); return "<div class=\"ag-row ag-dev\" data-k=\""+s+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(use)+"</small></span><em class=\"ag-st"+(x[1] ? " "+x[1] : "")+"\">"+esc(x[0])+"</em></div>"; };
+  var h = "<div class=\"ag-grp\" id=\"devList\">"+row("pin", "Standort", "Blauer Punkt, Navigation, „In der Nähe“", ACCDEV.geo)+row("camera", "Kamera", "Fotos direkt aufnehmen", ACCDEV.cam)+row("voice", "Mikrofon", "Sprachnachrichten, Diktieren", ACCDEV.mic)+
+    "<div class=\"ag-row ag-dev\"><span class=\"ag-ic\">"+ic("camera")+"</span><span><b>Fotos</b><small>Du wählst beim Hinzufügen selbst aus – kein Zugriff auf die ganze Mediathek</small></span></div></div>";
+  h += "<p class=\"ag-note\">Ändern kannst du das in den Einstellungen deines iPhones unter Safari (bzw. bei der App selbst). Die App fragt nur, wenn du die Funktion benutzt.</p>";
+  return h;
+}
+/* Einstellungen › Hilfe und Info › Datenschutz: kurz und verständlich, wie die App mit Daten umgeht (keine vollständige Erklärung) */
+function accDschHTML(){
+  var it = function(i, t, x){ return "<div class=\"ag-row ag-txt\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(x)+"</small></span></div>"; };
+  var h = "<div class=\"ag-lbl\">Was andere sehen</div><div class=\"ag-grp\">"+
+    it("lock", "Privat ist privat", "Was du auf „Privat“ stellst, sieht nur du – das prüft der Server, nicht nur die App.")+
+    it("eye", "Du wählst die Sichtbarkeit", "Privat, Reise (nur Mitreisende), Freunde oder Alle. „Alle“ nur nach Rückfrage. Ein Inhalt ist nie sichtbarer als sein Ort.")+
+    it("share", "Veröffentlichen nur bewusst", "Orte erscheinen bei Freunden erst, wenn du sie selbst veröffentlichst. Private Notizen und Fotos nie.")+
+    it("friends", "Beobachter sehen weniger", "Keine Routen, keine Wunschliste, kein Bearbeiten, kein Herunterladen von Fotos.")+"</div>";
+  h += "<div class=\"ag-lbl\">Was die App verwendet</div><div class=\"ag-grp\">"+
+    it("pin", "Standort", "Für Karte und Navigation. Geteilt nur während einer laufenden gemeinsamen Reise – abschaltbar unter Privatsphäre.")+
+    it("camera", "Fotos", "Nur die, die du auswählst. Der Ort eines Fotos kommt nur aus seinen eigenen Angaben.")+
+    it("user", "Konto", "E-Mail und Passwort zur Anmeldung. Deine Daten liegen in einer Firebase-Datenbank (Google).")+
+    it("map", "Karten und Suche", "Kartenausschnitte, Suchbegriffe und Routen gehen an die Kartendienste (z. B. OpenFreeMap, OpenStreetMap), ohne deinen Namen.")+
+    it("send", "Fehlerberichte", "Nur wenn eingeschaltet: Fehlermeldung, Ansicht und Gerät – keine Inhalte. Unter Daten abschaltbar.")+"</div>";
+  h += "<div class=\"ag-lbl\">Deine Rechte</div><div class=\"ag-grp\">"+
+    "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-daten\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Alle Daten herunterladen</b><small>Unter Daten</small></span><em class=\"chev\">›</em></button>"+
+    "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-konto\"><span class=\"ag-ic\">"+ic("del")+"</span><span><b>Konto löschen</b><small>Unter Konto. Deine Beiträge erscheinen danach als „Gelöschter Nutzer“.</small></span><em class=\"chev\">›</em></button></div>";
+  h += "<p class=\"ag-note\">Eine vollständige Datenschutzerklärung folgt vor dem Start im App Store.</p>";
+  return h;
+}
 // geplante Einstellung (Ferdinand 07.12.: schon zeigen, grau mit „noch nicht verfügbar“)
 function accSoon(i, t, sub){ return "<div class=\"ag-row ag-soon\" aria-disabled=\"true\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(sub ? sub+" · " : "")+"noch nicht verfügbar</small></span></div>"; }
 function accSubHTML(v){
@@ -12391,7 +12504,7 @@ function accSubHTML(v){
   } else if(v==="s-priv"){
     h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
-    h += accSoon("pin", "Standort teilen", "Aus, nur unterwegs, immer")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
+    h += (u ? "<button type=\"button\" class=\"ag-row\" data-act=\"locshareset\" role=\"switch\" aria-checked=\""+!ghostOn()+"\"><span class=\"ag-ic\">"+ic("pin")+"</span><span><b>Standort teilen</b><small>Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.</small></span><em class=\"sw-mini"+(!ghostOn()?" on":"")+"\"></em></button>" : "")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
     h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
     if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
   } else if(v==="s-mitt"){
@@ -12401,9 +12514,10 @@ function accSubHTML(v){
     h += "<div class=\"ag-lbl\">Stummgeschaltet</div><div class=\"ag-grp\" id=\"ntMuted\">"+(mu.length ? mu.map(function(c){ var nm = c.grp ? chGrpName(c) : atn(chName(chOther(c))); return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic(c.grp ? "group" : "user")+"</span><span><b>"+esc(nm)+"</b><small>Chat stumm</small></span><button type=\"button\" class=\"btn g s\" data-act=\"ntunmute\" data-id=\""+esc(c.id)+"\">Wieder an</button></div>"; }).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mute")+"</span><span><b>Keine stummen Chats</b><small>Stumm schaltest du im Chat über den Namen oben</small></span></div>")+"</div>";
     h += "<div class=\"ag-grp\">"+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-off\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Offline und Speicher</b><small>Offline-Karten, Stadtpakete, Kartenbereiche</small></span><em class=\"chev\">›</em></button>"+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-off\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Offline und Speicher</b><small>Offline-Karten, Stadtpakete, Kartenbereiche</small></span><em class=\"chev\">›</em></button>"+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-geraet\"><span class=\"ag-ic\">"+ic("phone")+"</span><span><b>Gerätezugriff</b><small>Standort, Kamera, Fotos, Mikrofon</small></span><em class=\"chev\">›</em></button>"+"</div>";
     h += "<div class=\"ag-lbl\">Karte</div><div class=\"ag-grp\" id=\"mapSets\">"+MAPSETS.map(function(k){ var on = mapSetOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"mapset\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
-    h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
+    h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\" id=\"dcSet\"><span class=\"ag-ic\">"+ic("globe")+"</span><span><b>Entdecken zeigt</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entdecken zeigt\">"+[["abos","Abos"],["friends","Freunde"],["all","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"dcsrcset\" data-v=\""+o[0]+"\" aria-checked=\""+(dcSrc===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+      "<button type=\"button\" class=\"ag-row\" data-act=\"dcdemoset\" role=\"switch\" aria-checked=\""+dcDemoOn()+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Beispiele in Entdecken</b><small>Beispiel-Orte, solange noch wenig von Freunden kommt</small></span><em class=\"sw-mini"+(dcDemoOn()?" on":"")+"\"></em></button>"+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
   h += "<div class=\"ag-lbl\">Bewertungen &amp; Fotos</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"gtoggle\" aria-expanded=\""+gOpen+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Google-Schlüssel</b><small>"+(gKey ? "Aktiv – nur auf diesem Gerät" : "Nicht eingerichtet")+"</small></span><em class=\"chev\">"+(gOpen?"⌄":"›")+"</em></button>";
@@ -12428,8 +12542,12 @@ function accSubHTML(v){
     h += errBlock();
   } else if(v==="s-off"){
     h += accOffHTML();
+  } else if(v==="s-dsch"){
+    h += accDschHTML();
+  } else if(v==="s-geraet"){
+    h += accDevHTML();
   } else if(v==="s-hilfe"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+accSoon("shield", "Datenschutz", "Was privat bleibt, was andere sehen")+
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
     if(!ACCVER) try { caches.keys().then(function(ks){ ACCVER = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).map(function(k){ return k.replace("reiseplan-", ""); }).join(", ") || "unbekannt"; var e = $("accVer"); if(e) e.textContent = ACCVER; }); } catch(e){ ACCVER = "unbekannt"; }
   }
@@ -12897,6 +13015,7 @@ function renderProfile(){
        "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+aboCreators().length+"</b><span>Abos</span></button>"+
        "</div>"+(PROF && PROF.creator===true ? "<button type=\"button\" class=\"pf-subn\" data-act=\"sublist\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span> ›</button>" : "")+"</div>"+
        "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
+  h += hlOwnRow(); // eigene Highlights (09c-highlights.js)
   h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
@@ -12928,7 +13047,7 @@ function renderProfile(){
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el);
+  el.innerHTML = h; fillPhotos(el); hlThumbs(el);
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();
@@ -13160,7 +13279,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(v==="s-off") ACCOFF = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-geraet") ACCDEV = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -13329,7 +13448,7 @@ function ensureLive(){
 /*@@ src/teile/09b-profil-fremd.js @@*/
 /* ---------- Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts, Vollbild ohne Kopfleiste.
    Geöffnet aus Chat-Info › Profil (pfoOpen(uid)). Kopf: Bild links, Name daneben, darunter Zahlen
-   (Freunde bzw. bei Creatorn Abonnenten · Reisen · Länder · Tipps), Knöpfe je Beziehung, Reise-Kreise (blau = gemeinsame Reise),
+   (Freunde bzw. bei Creatorn Abonnenten · Reisen · Länder · Tipps), Knöpfe je Beziehung, Highlight-Kreise (nur selbst erstellte, 09c-highlights.js),
    fünf Symbol-Reiter: Reisen (Reisepass + Zeitleiste) · Tipps · Fotos · Karte · Gemeinsam (nur Freunde).
    Zeigt NUR Veröffentlichtes: Freunde → recs/{uid}/items (Sichtbarkeit Freunde + Alle), sonst → pub (by == uid, nur „Alle“).
    Nie: Privates, Wunschliste, Pläne/Routen, Abos, Freundesliste – diese Daten werden gar nicht geladen.
@@ -13390,7 +13509,7 @@ function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = es
   if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
   return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
 function pfoNum(n){ return typeof fmtCount==="function" ? fmtCount(n) : n >= 10000 ? (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd." : n.toLocaleString("de-DE"); }
-function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; });
+function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; }); // G: Anzahl Reisen im Kopf
   var cnt = function(n, l){ return "<span class=\"pfo-n\"><b>"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
   var nc = PFO.busy ? 0 : pfoCountries().length;
   var first = cr ? cnt(PFO.subs==null ? null : pfoNum(PFO.subs), "Abonnenten") : cnt(typeof p.nFr==="number" ? pfoNum(p.nFr) : null, "Freunde");
@@ -13402,8 +13521,8 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
       (chGone(u) ? "" : "<div class=\"pfo-cnt\">"+first+cnt(PFO.busy ? null : G.length, "Reisen")+cnt(PFO.busy ? null : nc, "Länder")+cnt(PFO.busy ? null : PFO.items.length, "Tipps")+"</div>")+"</div></div>"+
     (p.bio ? "<p class=\"pfo-bio\">"+esc(p.bio)+"</p>" : "")+
     "<div class=\"pfo-pls\">"+pfoBtns(u, st)+"</div>"+
-    (G.length ? "<div class=\"pfo-hls\">"+G.map(function(g){ var cov = pfoCover(g.items);
-      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span><i>"+esc(g.n)+"</i></button>"; }).join("")+"</div>" : ""); }
+    // Kreis-Reihe: nur selbst erstellte Highlights der Person (Ferdinand 07.12.: keine automatischen aus Reisen), siehe 09c-highlights.js
+    (typeof pfoHlRow==="function" ? pfoHlRow(PFO) : ""); }
 function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
   return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
@@ -13512,6 +13631,208 @@ function pfoAct(a, t){ var u = PFO && PFO.uid; if(!u) return;
     case "pfoinv": case "pfosoon": toast("Noch nicht verfügbar", false); break;
   }
 }
+/*@@ src/teile/09c-highlights.js @@*/
+/* ---------- Eigene Highlights (Ferdinand 07.12.2026): frei erstellbare Kreise wie Instagram-Story-Highlights, z. B. „Food“
+   mit selbst gewählten Fotos aus beliebigen eigenen Reisen. Entscheidungen: alle eigenen Fotos wählbar; nur selbst erstellte
+   Highlights (keine automatischen aus Reisen), neueste links; Standard-Sichtbarkeit Freunde, bei Creatorn Alle; Antippen = Story.
+   Speicher: Besitzer users/{uid}/hls/{id} {n, it:[{t,p,ph}], cov, vis:"me"|"fr"|"all", at, upd}.
+   Veröffentlicht (Vorschaubilder, nur was im Original mindestens so sichtbar ist): hls/{uid}/items/{id}_f (lv "f", Freunde)
+   und {id}_a (lv "a", alle angemeldeten Nutzer, nur bei vis "all"). Ein Foto wird so nie sichtbarer als im Original. ---------- */
+var HL = [], hlUnsub = null, HLED = null, HLST = null, HLF = {}, hlIO = null;
+var HLVIS = [["me", "Nur ich", "lock"], ["fr", "Freunde", "friends"], ["all", "Alle", "globe"]];
+function hlCol(){ return fbDb.collection("users").doc(acct.user.uid).collection("hls"); }
+function hlPubCol(u){ return fbDb.collection("hls").doc(u).collection("items"); }
+function hlWatch(){
+  if(hlUnsub || !fbDb || !acct.user) return; var k = "rp-hl-"+acct.user.uid;
+  try { HL = JSON.parse(lsGet(k)||"[]") || []; } catch(e){ HL = []; }
+  hlUnsub = hlCol().onSnapshot(function(qs){
+    HL = qs.docs.map(function(d){ var v = d.data()||{}; return {id:d.id, n:String(v.n||""), it:Array.isArray(v.it) ? v.it : [], cov:v.cov||"", vis:v.vis||"fr", at:+v.at||0, upd:+v.upd||+v.at||0}; });
+    lsSet(k, JSON.stringify(HL)); hlRefresh();
+  }, function(){});
+}
+function hlStop(){ if(hlUnsub) hlUnsub(); hlUnsub = null; HL = []; HLED = null; HLF = {}; }
+function hlRefresh(){ if(profOpen && typeof renderProfile==="function") renderProfile(); }
+function hlGet(id){ return HL.filter(function(h){ return h.id===id; })[0]; }
+function hlCreator(){ return !!(PROF && PROF.creator===true); }
+// Sichtbarkeit eines Fotos im Original: 0 privat (nur ich) · 1 Freunde · 2 Alle – dieselben Bedingungen wie bei den Empfehlungen (recCollect)
+function hlLv(tid, pid, ph){
+  var t = S.trips[tid]; if(!t || !t.places) return 0; var p = t.places[pid]; if(!p) return 0; var root = p.of || pid, q = t.places[root] || p;
+  if((t.privPh||{})[ph] || !(t.pubItem||{})["ph:"+ph]) return 0;
+  if((t.privP||{})[root] || (t.privP||{})[pid] || !(t.pubP||{})[root] || q.k==="hotel") return 0;
+  if(!pubMine(tid, t.pubP[root], acct.user && acct.user.uid)) return 0;
+  var vs = [root].concat(Object.keys(t.places).filter(function(k){ return t.places[k] && t.places[k].of===root; }));
+  if(!vs.some(function(k){ return (t.done||{})[k]; })) return 0;
+  return (t.pubA||{})[root] ? 2 : 1;
+}
+function hlKey(x){ return x.t+"|"+x.p+"|"+x.ph; }
+function hlUnkey(k){ var a = String(k).split("|"); return {t:a[0], p:a[1], ph:a.slice(2).join("|")}; }
+function hlOk(x){ var t = S.trips[x.t]; return !!(t && !t.arch && t.photos && (t.photos[x.p]||[]).indexOf(x.ph) > -1); }
+function hlPlace(x){ var t = S.trips[x.t], p = t && t.places && t.places[x.p]; if(p && p.of && t.places[p.of]) p = t.places[p.of]; return p || {}; }
+function hlMine(){ return liveIds().filter(function(id){ return !isViewerOf(id); }); }
+function hlTripTime(t){ var d = (t && (t.start || t.end)) ? new Date((t.start || t.end)+"T12:00").getTime() : 0; return isFinite(d) ? d : 0; }
+// Kreis-Reihe im eigenen Profil: „Neu“ + eigene Highlights, die neueste links
+function hlOwnRow(){
+  if(!acct.user) return "";
+  var L = HL.map(function(h){ var it = h.it.filter(hlOk); return {k:"h", id:h.id, n:h.n, cov:it.some(function(x){ return x.ph===h.cov; }) ? h.cov : (it[0]||{}).ph, ts:h.upd||h.at, vis:h.vis}; });
+  L.sort(function(a, b){ return b.ts - a.ts; });
+  return "<div class=\"pfo-hls hl-row\" role=\"list\" aria-label=\"Highlights\"><button type=\"button\" class=\"pfo-hc hl-new\" data-act=\"hlnew\" role=\"listitem\"><span>"+ic("plus")+"</span><i>Neu</i></button>"+
+    L.map(function(x){ return "<button type=\"button\" class=\"pfo-hc\" role=\"listitem\" data-act=\"hlopen\" data-v=\""+esc(x.id)+"\"><span>"+(x.cov ? "<img data-cvth=\""+esc(x.cov)+"\" alt=\"\">" : ic("trip"))+"</span><i>"+esc(x.n)+"</i></button>"; }).join("")+"</div>";
+}
+function hlThumbs(root){ if(!root) return; var imgs = root.querySelectorAll("img[data-cvth]");
+  imgs.forEach(function(im){ var u = CVTH[im.getAttribute("data-cvth")]; if(u) im.src = u; });
+  var sc = root.querySelector(".ag-card") || null;
+  if(!("IntersectionObserver" in window)){ imgs.forEach(function(im){ if(!im.getAttribute("src")) cvQ.push(im); }); cvPump(); return; }
+  if(hlIO) hlIO.disconnect();
+  hlIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && !e.target.getAttribute("src")){ cvQ.push(e.target); hlIO.unobserve(e.target); } }); cvPump(); }, {root:sc, rootMargin:"200px 0px"});
+  imgs.forEach(function(im){ if(!im.getAttribute("src")) hlIO.observe(im); }); }
+/* ---------- Erstellen / Bearbeiten: Bereich von unten, Schritt 1 Fotos wählen, Schritt 2 Titel · Titelbild · Sichtbarkeit ---------- */
+function hlEl(){ var el = $("hlPop"); if(!el){ el = document.createElement("div"); el.id = "hlPop"; el.className = "acctpop trippop hlpop"; el.hidden = true; document.body.appendChild(el); } return el; }
+function hlNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); HLED = {step:1, id:"", sel:[], trip:"", cat:"", top:false, n:"", cov:"", vis:hlCreator() ? "all" : "fr"}; hlRender(); }
+function hlEdit(id){ var h = hlGet(id); if(!h) return; closeMenus(); HLED = {step:2, id:id, sel:h.it.filter(hlOk).map(hlKey), trip:"", cat:"", top:false, n:h.n, cov:h.cov, vis:h.vis}; hlRender(); }
+function hlClose(){ var el = $("hlPop"); HLED = null; if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+// alle eigenen Fotos (neueste Reise zuerst), gefiltert nach Reise, Kategorie, Top-Bewertung
+function hlAll(){ var me = acct.user && acct.user.uid, out = [];
+  hlMine().sort(function(a, b){ return hlTripTime(S.trips[b]) - hlTripTime(S.trips[a]); }).forEach(function(tid){ var t = S.trips[tid], hlN = {};
+    Object.keys(t.journal||{}).forEach(function(dk){ var J = t.journal[dk]; if(J && J.hl) hlN[J.hl] = 1; });
+    Object.keys(t.photos||{}).forEach(function(pid){ var p = (t.places||{})[pid]; if(!p) return; var root = p.of && t.places[p.of] ? p.of : pid, q = t.places[root];
+      var r = rateOfT(t, tid, root, me || "_");
+      (t.photos[pid]||[]).forEach(function(ph){ out.push({t:tid, p:pid, ph:ph, c:q.c||"sight", n:q.n||"Ort", top:r===1 || r===2 || !!hlN[q.n], tn:t.name||"Reise"}); }); }); });
+  return out; }
+function hlCatChips(A){ var cs = {}; A.forEach(function(x){ cs[x.c] = 1; }); return CATS.map(function(c){ return c[0]; }).filter(function(k){ return cs[k] && k!=="hotel"; }); }
+function hlRender(){
+  var U = HLED, el = hlEl(); if(!U){ hlClose(); return; }
+  var card = el.querySelector(".ag-card"), st0 = card ? card.scrollTop : 0, h = "";
+  if(U.step===1){
+    var A = hlAll(), cats = hlCatChips(A), trips = [], seen = {};
+    A.forEach(function(x){ if(!seen[x.t]){ seen[x.t] = 1; trips.push(x.t); } });
+    var F = A.filter(function(x){ return (!U.trip || x.t===U.trip) && (!U.cat || x.c===U.cat) && (!U.top || x.top); });
+    h += shHead(shBtn("hlclose"), "Fotos wählen", U.sel.length ? U.sel.length+(U.sel.length===1 ? " Foto" : " Fotos")+" gewählt" : "aus allen deinen Reisen", "<button type=\"button\" class=\"sh-go\" data-act=\"hlnext\""+(U.sel.length ? "" : " disabled")+">Weiter</button>");
+    h += "<div class=\"hl-chips\" role=\"group\" aria-label=\"Filter\"><button type=\"button\" class=\"hl-chip"+(U.trip ? " on" : "")+"\" data-act=\"hltrippick\" aria-haspopup=\"menu\">"+ic("trip")+"<span>"+esc(U.trip ? (S.trips[U.trip]||{}).name || "Reise" : "Alle Reisen")+"</span>"+CHEV+"</button>"+
+      "<button type=\"button\" class=\"hl-chip"+(U.top ? " on" : "")+"\" data-act=\"hltop\" aria-pressed=\""+U.top+"\">"+icf("star")+"<span>Top</span></button>"+
+      cats.map(function(k){ return "<button type=\"button\" class=\"hl-chip"+(U.cat===k ? " on" : "")+"\" data-act=\"hlcat\" data-v=\""+k+"\" aria-pressed=\""+(U.cat===k)+"\"><span>"+esc(CATNAME[k])+"</span></button>"; }).join("")+"</div>";
+    if(!A.length) h += "<p class=\"note hl-empty\">Noch keine Fotos in deinen Reisen. Füge Orten Fotos hinzu, dann kannst du sie hier zu Highlights sammeln.</p>";
+    else if(!F.length) h += "<p class=\"note hl-empty\">Keine Fotos für diesen Filter.</p>";
+    var cur = "", priv = false;
+    F.forEach(function(x){ var k = hlKey(x), i = U.sel.indexOf(k), lv = hlLv(x.t, x.p, x.ph);
+      if(x.t!==cur){ if(cur) h += "</div>"; cur = x.t; var t = S.trips[x.t];
+        h += "<div class=\"hl-sec\"><b>"+esc(x.tn)+"</b><small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></div><div class=\"hl-g3\">"; }
+      if(!lv) priv = true;
+      h += "<button type=\"button\" class=\"hl-ph"+(i > -1 ? " on" : "")+"\" data-act=\"hlpick\" data-k=\""+esc(k)+"\" aria-pressed=\""+(i > -1)+"\" aria-label=\""+esc(x.n)+(lv ? "" : ", privat")+"\"><img data-cvth=\""+esc(x.ph)+"\" alt=\"\"><i class=\"hl-sel\">"+(i > -1 ? i+1 : "")+"</i>"+(lv ? "" : "<em class=\"hl-lk\">"+ic("lock")+"</em>")+"<small>"+esc(x.n)+"</small></button>"; });
+    if(cur) h += "</div>";
+    if(priv) h += "<p class=\"note hl-foot\">"+ic("lock", "ii")+" Privates Foto: bleibt im Highlight nur für dich sichtbar.</p>";
+  } else {
+    var S0 = U.sel.map(hlUnkey).filter(hlOk), cov = S0.some(function(x){ return x.ph===U.cov; }) ? U.cov : (S0[0]||{}).ph || "";
+    var nF = S0.filter(function(x){ return hlLv(x.t, x.p, x.ph) >= 1; }).length, nA = S0.filter(function(x){ return hlLv(x.t, x.p, x.ph)===2; }).length, nT = {};
+    S0.forEach(function(x){ nT[x.t] = 1; });
+    h += shHead(U.id ? shBtn("hlclose") : shBtn("hlback", true), U.id ? "Highlight bearbeiten" : "Neues Highlight", "", "<button type=\"button\" class=\"sh-go\" data-act=\"hlsave\""+(S0.length ? "" : " disabled")+">Fertig</button>");
+    h += "<div class=\"hl-big\">"+(cov ? "<img data-cvth=\""+esc(cov)+"\" alt=\"\">" : ic("star"))+"</div>";
+    h += "<label class=\"hl-fld\"><input id=\"hlName\" type=\"text\" maxlength=\"40\" autocomplete=\"off\" placeholder=\"Name, z. B. Food\" value=\""+esc(U.n)+"\" aria-label=\"Name des Highlights\"></label>";
+    if(S0.length > 1) h += "<div class=\"hl-lb\">Titelbild</div><div class=\"hl-strip\">"+S0.map(function(x){ return "<button type=\"button\" class=\""+(x.ph===cov ? "on" : "")+"\" data-act=\"hlcov\" data-v=\""+esc(x.ph)+"\" aria-pressed=\""+(x.ph===cov)+"\" aria-label=\"Als Titelbild\"><img data-cvth=\""+esc(x.ph)+"\" alt=\"\"></button>"; }).join("")+"</div>";
+    h += "<div class=\"hl-lb\">Wer sieht es</div><div class=\"hl-seg\" role=\"radiogroup\" aria-label=\"Sichtbarkeit\">"+HLVIS.map(function(v){ var on = U.vis===v[0];
+      return "<button type=\"button\" role=\"radio\" aria-checked=\""+on+"\" class=\""+(on ? "on" : "")+"\" data-act=\"hlvis\" data-v=\""+v[0]+"\">"+ic(v[2])+"<span>"+v[1]+"</span></button>"; }).join("")+"</div>";
+    var nTot = S0.length, see = U.vis==="me" ? "Nur du siehst dieses Highlight." : U.vis==="fr" ? "Freunde sehen "+nF+" von "+nTot+(nTot===1 ? " Foto" : " Fotos")+"." : "Freunde sehen "+nF+", alle anderen "+nA+" von "+nTot+(nTot===1 ? " Foto" : " Fotos")+".";
+    h += "<p class=\"note hl-foot\">"+esc(see)+(U.vis!=="me" && nF < nTot ? " Kein Foto wird sichtbarer als im Original: private oder nicht veröffentlichte Fotos siehst nur du." : "")+"</p>";
+    h += "<div class=\"ag-grp hl-isl\"><button type=\"button\" class=\"hl-row1\" data-act=\"hlphotos\"><span class=\"hl-ri\">"+ic("camera")+"</span><span class=\"hl-rt\">"+nTot+(nTot===1 ? " Foto" : " Fotos")+"<small>aus "+Object.keys(nT).length+(Object.keys(nT).length===1 ? " Reise" : " Reisen")+" · ändern</small></span>"+ic("chev")+"</button></div>";
+    if(U.id) h += "<button type=\"button\" class=\"hl-del\" data-act=\"hldel\">Highlight löschen</button>";
+  }
+  el.innerHTML = "<div class=\"ag-card sh-card hl-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Highlight\">"+h+"</div>";
+  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0;
+  var inp = $("hlName"); if(inp) inp.addEventListener("input", function(){ if(HLED) HLED.n = inp.value; });
+  hlThumbs(el);
+}
+function hlTripMenu(btn){ var U = HLED; if(!U) return; var seen = {}, ids = [];
+  hlAll().forEach(function(x){ if(!seen[x.t]){ seen[x.t] = 1; ids.push(x.t); } });
+  jpPopover("hltrip", btn, "<button type=\"button\" role=\"menuitemradio\" aria-checked=\""+!U.trip+"\" data-act=\"hltripset\" data-v=\"\"><span class=\"cm-t\"><b>Alle Reisen</b></span>"+(!U.trip ? "<b class=\"ck\">✓</b>" : "")+"</button>"+
+    ids.map(function(id){ var on = U.trip===id; return "<button type=\"button\" role=\"menuitemradio\" aria-checked=\""+on+"\" data-act=\"hltripset\" data-v=\""+esc(id)+"\"><span class=\"cm-t\"><b>"+esc(S.trips[id].name||"Reise")+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "hltrip"); }
+function hlSave(){ var U = HLED; if(!U || !acct.user) return;
+  var it = U.sel.map(hlUnkey).filter(hlOk); if(!it.length){ toast("Wähle mindestens ein Foto", false); return; }
+  var n = (U.n||"").trim() || "Highlight", cov = it.some(function(x){ return x.ph===U.cov; }) ? U.cov : it[0].ph, now = Date.now(), old = U.id && hlGet(U.id);
+  var h = {id:U.id || uid("hl"), n:n.slice(0, 40), it:it, cov:cov, vis:U.vis, at:old ? old.at : now, upd:now};
+  var i = HL.map(function(x){ return x.id; }).indexOf(h.id); if(i > -1) HL[i] = h; else HL.push(h);
+  lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL));
+  if(fbDb) hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(e){ toast("Highlight nicht gespeichert: "+(e && e.message), false); });
+  hlPub(h); hlClose(); hlRefresh(); toast(old ? "Highlight gespeichert" : "Highlight „"+h.n+"“ erstellt", false); }
+function hlDel(id){ var h = hlGet(id); if(!h) return;
+  askConfirm("Highlight „"+h.n+"“ löschen?", "Die Fotos bleiben in deinen Reisen.", "Löschen", function(){
+    HL = HL.filter(function(x){ return x.id!==id; }); if(acct.user) lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL));
+    if(fbDb && acct.user){ hlCol().doc(id).delete().catch(function(){}); hlPubCol(acct.user.uid).doc(id+"_f").delete().catch(function(){}); hlPubCol(acct.user.uid).doc(id+"_a").delete().catch(function(){}); }
+    hlClose(); hlStClose(); hlRefresh(); toast("Highlight gelöscht", false); }); }
+// Veröffentlichen: Vorschaubilder je Stufe; was im Original nicht so sichtbar ist, kommt gar nicht erst auf den Server
+function hlPub(h){ if(!fbDb || !acct.user) return; var me = acct.user.uid, C = hlPubCol(me);
+  var put = function(lv, L){ var id = h.id+"_"+lv; if(!L.length) return C.doc(id).delete().catch(function(){});
+    return Promise.all(L.map(function(x){ return recThumb(x.ph).then(function(u){ var p = hlPlace(x); return u ? {u:u, n:p.n||"", c:p.c||"", tr:(S.trips[x.t]||{}).name||"", cov:x.ph===h.cov} : null; }); })).then(function(P){
+      P = P.filter(Boolean); var tot = P.reduce(function(a, x){ return a + x.u.length; }, 0); while(P.length > 1 && tot > 850000){ tot -= P.pop().u.length; }
+      if(!P.length) return C.doc(id).delete().catch(function(){});
+      return C.doc(id).set({by:me, lv:lv, n:h.n, ph:P, at:h.at, upd:h.upd, name:(PROF && PROF.name)||""}); }).catch(function(){}); };
+  var F = h.vis==="me" ? [] : h.it.filter(function(x){ return hlOk(x) && hlLv(x.t, x.p, x.ph) >= 1; }), A = h.vis==="all" ? h.it.filter(function(x){ return hlOk(x) && hlLv(x.t, x.p, x.ph)===2; }) : [];
+  put("f", F); put("a", A); }
+/* ---------- Highlights anderer Personen (fremde Profilseite): Freunde lesen lv "f", alle anderen lv "a" ---------- */
+function hlFKey(u){ return u+"|"+(frState(u)==="friend" ? "f" : "a"); }
+function hlFLoad(u){ var K = hlFKey(u); if(!fbDb || !acct.user || !u || HLF[K]) return; HLF[K] = {busy:true, list:[]};
+  var lv = K.slice(-1);
+  hlPubCol(u).where("lv", "==", lv).get().then(function(qs){ HLF[K] = {busy:false, list:qs.docs.map(function(d){ var v = d.data()||{}; return {id:d.id, n:v.n||"", ph:Array.isArray(v.ph) ? v.ph : [], upd:+v.upd||+v.at||0}; }).filter(function(x){ return x.ph.length; })};
+    if(typeof PFO!=="undefined" && PFO && PFO.uid===u && typeof pfoRender==="function") pfoRender(true); }, function(){ HLF[K] = {busy:false, list:[]}; }); }
+// Kreis-Reihe der fremden Profilseite: nur selbst erstellte Highlights der Person, neueste links (Ferdinand 07.12.: keine automatischen aus Reisen)
+function pfoHlRow(P){ var u = P && P.uid; if(!u) return ""; hlFLoad(u); var F = (HLF[hlFKey(u)] && HLF[hlFKey(u)].list) || [];
+  var L = F.map(function(x){ var c = x.ph.filter(function(p){ return p.cov; })[0] || x.ph[0]; return {k:"h", ts:x.upd, h:"<button type=\"button\" class=\"pfo-hc\" data-act=\"hlfopen\" data-u=\""+esc(u)+"\" data-v=\""+esc(x.id)+"\"><span><img src=\""+c.u+"\" alt=\"\"></span><i>"+esc(x.n)+"</i></button>"}; });
+  if(!L.length) return ""; L.sort(function(a, b){ return b.ts - a.ts; });
+  return "<div class=\"pfo-hls\">"+L.map(function(x){ return x.h; }).join("")+"</div>"; }
+/* ---------- Story im Vollbild: Fotos laufen nacheinander durch (5 s), Tipp links = zurück, rechts = weiter ---------- */
+var HLDUR = 5000;
+function hlStOpen(o){ // o = {n, slides:[{ph|u, n, sub}], own:id|""}
+  if(!o || !o.slides.length) return; hlStClose(true);
+  var el = $("hlSt"); if(!el){ el = document.createElement("div"); el.id = "hlSt"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el);
+    el.addEventListener("click", function(e){ var b = e.target.closest("[data-hls]"); if(b){ e.stopPropagation(); var a = b.getAttribute("data-hls");
+        if(a==="close") hlStClose(); else if(a==="edit"){ var id = HLST && HLST.own; hlStClose(); hlEdit(id); } else if(a==="del"){ var d = HLST && HLST.own; hlStClose(true); hlDel(d); } return; }
+      if(!HLST) return; var r = el.getBoundingClientRect(); hlStGo(HLST.i + (e.clientX - r.left < r.width/3 ? -1 : 1)); });
+    el.addEventListener("pointerdown", function(){ hlStPause(true); }); el.addEventListener("pointerup", function(){ hlStPause(false); }); el.addEventListener("pointercancel", function(){ hlStPause(false); }); }
+  el.setAttribute("aria-label", "Highlight "+o.n);
+  el.innerHTML = "<div class=\"hls-img\"></div><div class=\"hls-bars\">"+o.slides.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
+    "<div class=\"hls-top\"><span class=\"hls-n\">"+esc(o.n)+"</span>"+(o.own ? "<button type=\"button\" class=\"hls-b\" data-hls=\"edit\" aria-label=\"Highlight bearbeiten\">"+ic("edit")+"</button><button type=\"button\" class=\"hls-b\" data-hls=\"del\" aria-label=\"Highlight löschen\">"+ic("del")+"</button>" : "")+
+    "<button type=\"button\" class=\"hls-b\" data-hls=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div><div class=\"hls-cap\"></div>";
+  HLST = {o:o, own:o.own||"", i:0, t0:0, el:0, pause:false, raf:0};
+  el.hidden = false; void el.offsetWidth; el.classList.add("on"); hlStGo(0); }
+function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n = S1.o.slides.length;
+  if(i < 0) i = 0; if(i >= n){ hlStClose(); return; } S1.i = i; S1.el = 0; S1.t0 = performance.now();
+  var x = S1.o.slides[i], box = el.querySelector(".hls-img"), seq = (S1.seq = (S1.seq||0) + 1);
+  box.innerHTML = ""; var show = function(u){ if(!HLST || HLST.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc(x.n||"Foto")+"\">"; };
+  if(x.u) show(x.u); else phGet(x.ph).then(show);
+  var nx = S1.o.slides[i+1]; if(nx && nx.ph && !PHC[nx.ph]) phGet(nx.ph);
+  el.querySelector(".hls-cap").innerHTML = (x.n ? "<b>"+esc(x.n)+"</b>" : "")+(x.sub ? "<small>"+esc(x.sub)+"</small>" : "");
+  el.querySelectorAll(".hls-bars b").forEach(function(b, k){ b.style.width = k < i ? "100%" : "0%"; });
+  cancelAnimationFrame(S1.raf); var tick = function(now){ if(!HLST || HLST.seq!==seq) return; if(!HLST.pause){ HLST.el += now - HLST.t0; } HLST.t0 = now;
+    var b = el.querySelectorAll(".hls-bars b")[i]; if(b) b.style.width = Math.min(100, HLST.el/HLDUR*100)+"%";
+    if(HLST.el >= HLDUR){ hlStGo(i+1); return; } HLST.raf = requestAnimationFrame(tick); };
+  S1.raf = requestAnimationFrame(tick); }
+function hlStPause(on){ if(HLST) HLST.pause = !!on; }
+function hlStClose(now){ var el = $("hlSt"); if(HLST) cancelAnimationFrame(HLST.raf); HLST = null; if(!el || el.hidden) return; el.classList.remove("on");
+  if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!HLST){ el.hidden = true; el.innerHTML = ""; } }, 300); }
+function hlStOwn(id){ var h = hlGet(id); if(!h) return; var it = h.it.filter(hlOk); if(!it.length){ toast("Keine Fotos mehr in diesem Highlight", false); hlEdit(id); return; }
+  hlStOpen({n:h.n, own:id, slides:it.map(function(x){ var p = hlPlace(x); return {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
+function hlStForeign(u, id){ var x = ((HLF[hlFKey(u)]||{}).list||[]).filter(function(h){ return h.id===id; })[0]; if(!x) return;
+  hlStOpen({n:x.n, slides:x.ph.map(function(p){ return {u:p.u, n:p.n, sub:p.tr}; })}); }
+function hlAct(a, t){
+  switch(a){
+    case "hlnew": hlNew(); break;
+    case "hlopen": hlStOwn(t.getAttribute("data-v")); break;
+    case "hlfopen": hlStForeign(t.getAttribute("data-u"), t.getAttribute("data-v")); break;
+    case "hlclose": hlClose(); break;
+    case "hlback": if(HLED){ HLED.step = 1; hlRender(); } break;
+    case "hlnext": case "hlphotos": if(HLED){ if(a==="hlnext" && !HLED.sel.length) return; HLED.step = a==="hlnext" ? 2 : 1; hlRender(); } break;
+    case "hlpick": if(HLED){ var k = t.getAttribute("data-k"), i = HLED.sel.indexOf(k); if(i > -1) HLED.sel.splice(i, 1); else HLED.sel.push(k); hlRender(); } break;
+    case "hltop": if(HLED){ HLED.top = !HLED.top; hlRender(); } break;
+    case "hlcat": if(HLED){ var c = t.getAttribute("data-v"); HLED.cat = HLED.cat===c ? "" : c; hlRender(); } break;
+    case "hltrippick": hlTripMenu(t); break;
+    case "hltripset": closeJpMore(); if(HLED){ HLED.trip = t.getAttribute("data-v"); hlRender(); } break;
+    case "hlcov": if(HLED){ HLED.cov = t.getAttribute("data-v"); hlRender(); } break;
+    case "hlvis": if(HLED){ HLED.vis = t.getAttribute("data-v"); hlRender(); } break;
+    case "hlsave": hlSave(); break;
+    case "hldel": if(HLED && HLED.id) hlDel(HLED.id); break;
+  }
+}
+document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defaultPrevented) return; if($("cfPop") && !$("cfPop").hidden) return;
+  if(HLST){ e.stopPropagation(); hlStClose(); return; } if(HLED && !$("jpMenu")){ e.stopPropagation(); hlClose(); } }, true);
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
 var DAYCACHE = null;
@@ -19039,6 +19360,9 @@ function renderGo(live){
   goSt.html = h; cp.innerHTML = h; cp.hidden = false;
   if(open){ var nc = cp.querySelector(".pop-card"); if(nc){ nc.style.setProperty("animation", "none", "important"); nc.scrollTop = st; } }
 }
+function cphLazy(el){ var r = el.querySelector(".cphs"); if(!r || !r.querySelector("img[data-phl]")) return;
+  var go = function(){ var lim = r.scrollLeft + r.clientWidth*2; [].forEach.call(r.querySelectorAll("img[data-phl]"), function(im){ if(im.parentNode.offsetLeft < lim){ im.setAttribute("data-ph", im.getAttribute("data-phl")); im.removeAttribute("data-phl"); } }); fillPhotos(r); };
+  r.addEventListener("scroll", go, { passive:true }); }
 function renderCard(){
   var el = $("card");
   if(!sel){ el.hidden = true; return; }
@@ -19085,7 +19409,8 @@ function renderCard(){
   tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"cardmore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
   tl += "</div>";
   c += tl;
-  if(cph.length || cadd) c += "<div class=\"cphrow n"+Math.min(3, cph.length)+"\">"+cph.slice(0,3).map(function(x, k){ return "<button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+x+"\" aria-label=\""+(k===0 ? cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen" : "Foto "+(k+1)+" ansehen")+"\"><img data-ph=\""+x+"\" alt=\"\">"+(k===Math.min(3, cph.length)-1 && cph.length>1 ? "<b>"+cph.length+"</b>" : "")+"</button>"; }).join("")+cadd+"</div>";
+  // Fotos in EINER Zeile; mehr als 3 → Reihe seitlich wischbar (scroll-snap x, 4. Foto schaut an), Fotos ab dem 5. laden erst beim Wischen (iOS-Speicher)
+  if(cph.length || cadd) c += "<div class=\"cphrow n"+Math.min(3, cph.length)+(cph.length>3 ? " many" : "")+"\">"+(cph.length ? "<div class=\"cphs\">"+cph.map(function(x, k){ return "<button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+x+"\" aria-label=\""+(k===0 ? cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen" : "Foto "+(k+1)+" ansehen")+"\"><img "+(k<4 ? "data-ph" : "data-phl")+"=\""+x+"\" alt=\"\"></button>"; }).join("")+"</div>" : "")+cadd+"</div>";
   // Adresse/Notiz, Öffnungszeiten, Freunde/Öffentlich und ÖPNV in EINER hellen Insel (platzsparend, Entwurf 1 · Knopfleiste)
   var inf = "";
   var cad = evLoc(p) ? (evLoc(p).addr||"") : p.addr;
@@ -19094,7 +19419,7 @@ function renderCard(){
   if(hasLoc(p) && !p.nl) inf += frLine(p)+rvChips(p);
   if(hasLoc(p) && !p.nl) inf += stationLine(p);
   if(inf) c += "<div class=\"cisl\">"+inf+"</div>";
-  el.innerHTML = c; el.hidden = false; fillPhotos(el); placeFloating();
+  el.innerHTML = c; el.hidden = false; fillPhotos(el); cphLazy(el); placeFloating();
 }
 /* weitere Aktionen zu einem Ort als Pop-up-Menü – dasselbe Menü für „Mehr“ an der Ortskarte und „⋯“ im Detail-Fenster:
    thematische Gruppen (Planen · Zuordnen · Teilen · Infos), je Zeile ein kurzer Titel,
@@ -23389,6 +23714,7 @@ document.addEventListener("click", function(e){
     case "chijump": chiJump(t.getAttribute("data-k")); break;
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
+    case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
@@ -23503,6 +23829,9 @@ document.addEventListener("click", function(e){
     case "dcday": dcAdd(t.getAttribute("data-k"), t.getAttribute("data-day")); break;
     case "dcmap": var dcr = DC.byKey[t.getAttribute("data-k")]; if(dcr){ closeDcPage(); poiSel = {n:dcr.n, cls:"", sub:"", c:dcr.c || "sight", la:dcr.la, lo:dcr.lo, addr:dcr.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:dcr.la, lo:dcr.lo}, 16, true); } break;
     case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
+    case "dcsrcset": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
+    case "dcdemoset": lsSet("rp-dcdemo", dcDemoOn() ? "0" : "1"); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
+    case "locshareset": setGhost(!ghostOn()); refreshSettings(); break;
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
@@ -25053,6 +25382,94 @@ document.addEventListener("click", function(e){
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});
 if(k2() && sheetState==="peek") setSheet("min"); // Start: Karte oben frei, unten nur die Leiste
 k2Head(); k2Bar();
+/*@@ src/teile/21-zurueckwischen.js @@*/
+/* ---------- Zurückwischen auf Vollbildseiten (Regel Ferdinand 07.12.2026) ----------
+   Auf jeder Seite ohne Leiste (Vollbild) bringt Wischen von links nach rechts eine Ebene zurück – Schritt für Schritt,
+   bis wieder eine Seite mit Leiste zu sehen ist. Wie beim Chat (08-chat.js, eigenes Wischen): die obere Seite folgt dem Finger,
+   die Seite darunter steht fest und ist schon zu sehen.
+   Ablauf: Sobald die Geste waagerecht nach rechts geht, wird eine Kopie der oberen Seite gelegt und still (ohne Übergänge)
+   ihr eigener Zurück-Knopf gedrückt – darunter liegt damit die echte vorige Seite. Die Kopie folgt dem Finger; beim Loslassen
+   fährt sie nach rechts weg oder zurück (dann wird der Zustand von vorher wiederhergestellt).
+   Neue Vollbildseiten: mit swbAdd() eintragen (Element, offen?, Zurück-Knopf, Zustand merken/wiederherstellen) und
+   im Test „Regel: Zurückwischen …“ ergänzen. Der offene Chat hat sein eigenes Wischen (Übersicht darunter, Antworten-Geste). */
+var SWB = {L:[], g:null};
+function swbAdd(o){ SWB.L.push(o); }
+// Seite deckt den ganzen Bildschirm (am Laptop liegen manche Seiten neben der Karte, dort gibt es die Leiste)
+function swbFull(el){ if(!el || el.hidden || !el.isConnected) return false; var r = el.getBoundingClientRect();
+  return r.left <= 1 && r.top <= 1 && r.width >= innerWidth - 1 && r.height >= innerHeight - 1 && getComputedStyle(el).visibility!=="hidden"; }
+// Zustand ohne Übergänge umstellen (Seiten-JS prüft reduceMotion, FX blendet nichts ein, CSS-Übergänge aus)
+function swbQuiet(fn){ var rm = reduceMotion, b = document.body; reduceMotion = true; FX.hold(1); b.classList.add("swb-q");
+  try { fn(); } finally { void b.offsetWidth; b.classList.remove("swb-q"); FX.hold(-1); reduceMotion = rm; } }
+function swbBtn(L){ var bs = L.el().querySelectorAll(L.btn); for(var i = 0; i < bs.length; i++){ if(bs[i].offsetWidth && !bs[i].closest("[hidden],.chi-gh,.acpg-gh,.acpg-bg")) return bs[i]; } return null; }
+// Kopie der Seite: gleiche Klassen (und die ID des Wurzelelements für die Gestaltung), Eingaben und Scrollstellen wie im Original
+function swbGhost(el){ var g = el.cloneNode(true), all = el.querySelectorAll("*"), gal = g.querySelectorAll("*"), sc = [];
+  g.removeAttribute("hidden"); g.classList.remove("fx-in", "fx-fade", "chi-fwd"); g.classList.add("swb-gh"); g.setAttribute("aria-hidden", "true"); g.inert = true;
+  for(var i = 0; i < all.length && i < gal.length; i++){ var o = all[i], n = gal[i]; if(n.id) n.removeAttribute("id"); if(n.hasAttribute("for")) n.removeAttribute("for");
+    n.classList.remove("acpg-fwd"); if(o.scrollTop || o.scrollLeft) sc.push([n, o.scrollTop, o.scrollLeft]);
+    if(o.tagName==="INPUT" || o.tagName==="TEXTAREA"){ try { if(o.type==="checkbox" || o.type==="radio") n.checked = o.checked; else if(o.type!=="file") n.value = o.value; } catch(e){} } }
+  return {el:g, sc:sc, top:el.scrollTop, z:getComputedStyle(el).zIndex}; }
+// Wo die Geste nicht zurückführt: Eingaben, Karten, Schieber, Griffe (touch-action:none), Zeilen mit eigenem Wischen, waagerecht gescrollte Leisten
+function swbBlocked(t, root, edge){ if(t.closest("input,textarea,select,[contenteditable],canvas,.maplibregl-map,[role=slider],.swc,.stc,.nt-sw,.ls-sw")) return true;
+  for(var n = t; n && n!==root; n = n.parentElement){ var cs = getComputedStyle(n); if(cs.touchAction==="none") return true;
+    if(!edge && n.scrollLeft > 0 && (cs.overflowX==="auto" || cs.overflowX==="scroll")) return true; }
+  return false; }
+function swbTop(t){ for(var i = 0; i < SWB.L.length; i++){ var L = SWB.L[i], el = L.el(); if(el && L.on() && el.contains(t) && swbFull(L.full ? L.full() : el)) return L; } return null; }
+
+/* Die Vollbildseiten (obere zuerst) */
+swbAdd({id:"pfo", el:function(){ return $("pfoView"); }, on:function(){ return !!PFO; }, btn:".chi-top > .chi-x",
+  snap:function(){ var p = PFO, tr = p.trip, ps = p.sc, el = $("pfoView"), st = el.scrollTop;
+    return function(){ var e = pfoEl(); PFO = p; p.trip = tr; p.sc = ps; e.hidden = false; e.classList.add("on"); clearTimeout(e.__t); pfoRender(); e.scrollTop = st; }; }});
+swbAdd({id:"chinfo", el:function(){ return $("chInfo"); }, on:function(){ return !!CHI; }, btn:".chi-top > .chi-x",
+  snap:function(){ var c = Object.assign({}, CHI), el = $("chInfo"), st = el.scrollTop;
+    return function(){ if(!CHI){ if(chOpen!==c.cid) return; chiOpen(); } Object.assign(CHI, c); chiRender(); var e = $("chInfo"); clearTimeout(e.__t); e.scrollTop = st; }; }});
+swbAdd({id:"konto", el:function(){ return $("acctPop"); }, on:function(){ return accIsPg(accView) && $("acctPop").classList.contains("acpg") && !$("acctPop").classList.contains("acpg-sub"); },
+  full:function(){ return $("acctPop").querySelector(":scope > .ag-card.ag-pg"); }, btn:".ag-pgtop > .chi-x",
+  snap:function(){ var v = accView, stk = ACCSTK.slice(), scs = Object.assign({}, ACCSC), c = $("acctPop").querySelector(":scope > .ag-card"), st = c ? c.scrollTop : 0;
+    return function(){ accView = v; openSettings(); ACCSTK = stk; ACCSC = scs; var c1 = $("acctPop").querySelector(":scope > .ag-card"); if(c1) c1.scrollTop = st; }; }});
+swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return PL.open; }, btn:"[data-act=plclose]",
+  snap:function(){ var s = {v:PL.v, from:PL.from, q:PL.q, ir:PL.ir, leg:PL.leg}, st = $("plView").scrollTop;
+    return function(){ if(!PL.open) plOpen(s.v); Object.assign(PL, s); plRender(); $("plView").scrollTop = st; }; }});
+
+(function(){ var G = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, L = null, edge = false;
+  var standalone = function(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; };
+  // Geste beginnt: Kopie über die Seite legen, darunter still eine Ebene zurück
+  function begin(){ var el = L.el(), b = swbBtn(L); if(!b) return false;
+    var gh = swbGhost(el), redo = L.snap(); swbQuiet(function(){ b.click(); });
+    var dim = document.createElement("div"); dim.className = "swb-dim"; dim.setAttribute("aria-hidden", "true"); dim.style.zIndex = gh.z;
+    gh.el.style.zIndex = gh.z; document.body.appendChild(dim); document.body.appendChild(gh.el);
+    gh.el.scrollTop = gh.top; gh.sc.forEach(function(s){ s[0].scrollTop = s[1]; s[0].scrollLeft = s[2]; });
+    G = {gh:gh.el, dim:dim, redo:redo}; SWB.g = G; return true; }
+  function move(d){ if(!G) return; G.gh.style.translate = d+"px 0"; G.dim.style.opacity = Math.max(0, 1 - d / innerWidth).toFixed(3); }
+  function finish(go){ var g = G; G = null; mode = 0; L = null; if(!g) return; var w = innerWidth;
+    g.gh.classList.add("swb-end"); g.dim.classList.add("swb-end"); void g.gh.offsetWidth;
+    g.gh.style.translate = (go ? w : 0)+"px 0"; g.dim.style.opacity = go ? "0" : "1";
+    setTimeout(function(){ if(!go) swbQuiet(function(){ try { g.redo(); } catch(e){} }); g.gh.remove(); g.dim.remove(); if(SWB.g===g) SWB.g = null; }, 240); }
+  document.addEventListener("touchstart", function(e){ mode = 0; L = null; if(G || e.touches.length!==1) return; var t = e.touches[0];
+    L = swbTop(e.target); if(!L){ mode = -1; return; } edge = t.clientX < 24;
+    if(swbBlocked(e.target, L.el(), edge)){ mode = -1; L = null; return; }
+    // Safari-Rand: Safaris eigene Zurück-Geste verschöbe die Seite darunter mit – dort selbst wischen (außer auf Knöpfen, sonst ginge das Antippen verloren)
+    if(edge && !standalone() && e.cancelable && !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; tgOn(e.target); }, {passive:false, capture:true});
+  // Das Zurück baut die Seite um – der berührte Knoten ist danach losgelöst und seine Ereignisse erreichen document nicht mehr.
+  // Darum hängen die Handler zusätzlich direkt am berührten Element (doppelte Ereignisse werden übersprungen).
+  var tg = null;
+  function tgOff(){ if(tg){ tg.removeEventListener("touchmove", onMove, {passive:false}); tg.removeEventListener("touchend", onEnd); tg.removeEventListener("touchcancel", onCancel); tg = null; } }
+  function tgOn(el){ tgOff(); if(!el || !el.addEventListener) return; tg = el; el.addEventListener("touchmove", onMove, {passive:false}); el.addEventListener("touchend", onEnd); el.addEventListener("touchcancel", onCancel); }
+  function onMove(e){ if(e.__swb) return; e.__swb = 1; if(mode < 0 || !L) return; var t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if(!mode){ if(Math.abs(ddy) > 10 && Math.abs(ddy) > Math.abs(ddx)){ mode = -1; return; }
+      if(ddx < -10){ mode = -1; return; }
+      if(!(ddx > 12 && ddx > Math.abs(ddy) * 1.5)) return;
+      if(!edge && FX.tabPrev()){ mode = -1; return; }   // Reiter links daneben: Reiter wechseln statt zurück
+      FX.tabStop(); if(!begin()){ mode = -1; return; } mode = 1; x0 = t.clientX; }
+    if(e.cancelable) e.preventDefault();
+    dx = Math.max(0, t.clientX - x0); move(dx); }
+  document.addEventListener("touchmove", onMove, {passive:false, capture:true});
+  function end(cancel){ if(mode!==1){ mode = 0; L = null; return; } var w = innerWidth, v = dx / Math.max(1, Date.now() - t0);
+    finish(!cancel && (dx > w * 0.33 || (v > 0.45 && dx > 50))); }
+  function onEnd(e){ if(e.__swb) return; e.__swb = 1; tgOff(); if(mode===1 && e.cancelable) e.preventDefault(); end(false); }
+  function onCancel(e){ if(e.__swb) return; e.__swb = 1; tgOff(); end(true); }
+  document.addEventListener("touchend", onEnd, {passive:false, capture:true}); document.addEventListener("touchcancel", onCancel, {capture:true});
+})();
 /*@@ ende @@*/
 })();
 </script>

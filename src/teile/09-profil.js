@@ -299,7 +299,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
@@ -336,6 +336,41 @@ function dlAllData(){
     ACCDL = "Heruntergeladen: "+accMB(blob.size)+(miss.length ? " · nicht alles erreichbar ("+miss.length+")" : ""); refreshSettings();
   });
 }
+/* Einstellungen › App und Karte › Gerätezugriff: Stand der Berechtigungen (nur anzeigen; ändern geht nur in den Geräte-Einstellungen) */
+var ACCDEV = null;
+function accDevLoad(){
+  var q = function(n){ try { return navigator.permissions && navigator.permissions.query ? navigator.permissions.query({name:n}).then(function(r){ return r.state; }, function(){ return ""; }) : Promise.resolve(""); } catch(e){ return Promise.resolve(""); } };
+  Promise.all([q("geolocation"), q("camera"), q("microphone")]).then(function(r){ ACCDEV = {geo:r[0], cam:r[1], mic:r[2]}; if(accView==="s-geraet" && !$("acctPop").hidden) refreshSettings(); });
+}
+function accDevHTML(){
+  if(!ACCDEV){ accDevLoad(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geprüft …</b></span></div></div>"; }
+  var st = function(s){ return s==="granted" ? ["Erlaubt", "ok"] : s==="denied" ? ["Nicht erlaubt", "no"] : s==="prompt" ? ["Wird beim ersten Mal gefragt", ""] : ["Wird bei Bedarf gefragt", ""]; };
+  var row = function(i, t, use, s){ var x = st(s); return "<div class=\"ag-row ag-dev\" data-k=\""+s+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(use)+"</small></span><em class=\"ag-st"+(x[1] ? " "+x[1] : "")+"\">"+esc(x[0])+"</em></div>"; };
+  var h = "<div class=\"ag-grp\" id=\"devList\">"+row("pin", "Standort", "Blauer Punkt, Navigation, „In der Nähe“", ACCDEV.geo)+row("camera", "Kamera", "Fotos direkt aufnehmen", ACCDEV.cam)+row("voice", "Mikrofon", "Sprachnachrichten, Diktieren", ACCDEV.mic)+
+    "<div class=\"ag-row ag-dev\"><span class=\"ag-ic\">"+ic("camera")+"</span><span><b>Fotos</b><small>Du wählst beim Hinzufügen selbst aus – kein Zugriff auf die ganze Mediathek</small></span></div></div>";
+  h += "<p class=\"ag-note\">Ändern kannst du das in den Einstellungen deines iPhones unter Safari (bzw. bei der App selbst). Die App fragt nur, wenn du die Funktion benutzt.</p>";
+  return h;
+}
+/* Einstellungen › Hilfe und Info › Datenschutz: kurz und verständlich, wie die App mit Daten umgeht (keine vollständige Erklärung) */
+function accDschHTML(){
+  var it = function(i, t, x){ return "<div class=\"ag-row ag-txt\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(x)+"</small></span></div>"; };
+  var h = "<div class=\"ag-lbl\">Was andere sehen</div><div class=\"ag-grp\">"+
+    it("lock", "Privat ist privat", "Was du auf „Privat“ stellst, sieht nur du – das prüft der Server, nicht nur die App.")+
+    it("eye", "Du wählst die Sichtbarkeit", "Privat, Reise (nur Mitreisende), Freunde oder Alle. „Alle“ nur nach Rückfrage. Ein Inhalt ist nie sichtbarer als sein Ort.")+
+    it("share", "Veröffentlichen nur bewusst", "Orte erscheinen bei Freunden erst, wenn du sie selbst veröffentlichst. Private Notizen und Fotos nie.")+
+    it("friends", "Beobachter sehen weniger", "Keine Routen, keine Wunschliste, kein Bearbeiten, kein Herunterladen von Fotos.")+"</div>";
+  h += "<div class=\"ag-lbl\">Was die App verwendet</div><div class=\"ag-grp\">"+
+    it("pin", "Standort", "Für Karte und Navigation. Geteilt nur während einer laufenden gemeinsamen Reise – abschaltbar unter Privatsphäre.")+
+    it("camera", "Fotos", "Nur die, die du auswählst. Der Ort eines Fotos kommt nur aus seinen eigenen Angaben.")+
+    it("user", "Konto", "E-Mail und Passwort zur Anmeldung. Deine Daten liegen in einer Firebase-Datenbank (Google).")+
+    it("map", "Karten und Suche", "Kartenausschnitte, Suchbegriffe und Routen gehen an die Kartendienste (z. B. OpenFreeMap, OpenStreetMap), ohne deinen Namen.")+
+    it("send", "Fehlerberichte", "Nur wenn eingeschaltet: Fehlermeldung, Ansicht und Gerät – keine Inhalte. Unter Daten abschaltbar.")+"</div>";
+  h += "<div class=\"ag-lbl\">Deine Rechte</div><div class=\"ag-grp\">"+
+    "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-daten\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Alle Daten herunterladen</b><small>Unter Daten</small></span><em class=\"chev\">›</em></button>"+
+    "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-konto\"><span class=\"ag-ic\">"+ic("del")+"</span><span><b>Konto löschen</b><small>Unter Konto. Deine Beiträge erscheinen danach als „Gelöschter Nutzer“.</small></span><em class=\"chev\">›</em></button></div>";
+  h += "<p class=\"ag-note\">Eine vollständige Datenschutzerklärung folgt vor dem Start im App Store.</p>";
+  return h;
+}
 // geplante Einstellung (Ferdinand 07.12.: schon zeigen, grau mit „noch nicht verfügbar“)
 function accSoon(i, t, sub){ return "<div class=\"ag-row ag-soon\" aria-disabled=\"true\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(sub ? sub+" · " : "")+"noch nicht verfügbar</small></span></div>"; }
 function accSubHTML(v){
@@ -350,7 +385,7 @@ function accSubHTML(v){
   } else if(v==="s-priv"){
     h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
-    h += accSoon("pin", "Standort teilen", "Aus, nur unterwegs, immer")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
+    h += (u ? "<button type=\"button\" class=\"ag-row\" data-act=\"locshareset\" role=\"switch\" aria-checked=\""+!ghostOn()+"\"><span class=\"ag-ic\">"+ic("pin")+"</span><span><b>Standort teilen</b><small>Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.</small></span><em class=\"sw-mini"+(!ghostOn()?" on":"")+"\"></em></button>" : "")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
     h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
     if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
   } else if(v==="s-mitt"){
@@ -360,9 +395,10 @@ function accSubHTML(v){
     h += "<div class=\"ag-lbl\">Stummgeschaltet</div><div class=\"ag-grp\" id=\"ntMuted\">"+(mu.length ? mu.map(function(c){ var nm = c.grp ? chGrpName(c) : atn(chName(chOther(c))); return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic(c.grp ? "group" : "user")+"</span><span><b>"+esc(nm)+"</b><small>Chat stumm</small></span><button type=\"button\" class=\"btn g s\" data-act=\"ntunmute\" data-id=\""+esc(c.id)+"\">Wieder an</button></div>"; }).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mute")+"</span><span><b>Keine stummen Chats</b><small>Stumm schaltest du im Chat über den Namen oben</small></span></div>")+"</div>";
     h += "<div class=\"ag-grp\">"+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-off\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Offline und Speicher</b><small>Offline-Karten, Stadtpakete, Kartenbereiche</small></span><em class=\"chev\">›</em></button>"+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-off\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Offline und Speicher</b><small>Offline-Karten, Stadtpakete, Kartenbereiche</small></span><em class=\"chev\">›</em></button>"+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-geraet\"><span class=\"ag-ic\">"+ic("phone")+"</span><span><b>Gerätezugriff</b><small>Standort, Kamera, Fotos, Mikrofon</small></span><em class=\"chev\">›</em></button>"+"</div>";
     h += "<div class=\"ag-lbl\">Karte</div><div class=\"ag-grp\" id=\"mapSets\">"+MAPSETS.map(function(k){ var on = mapSetOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"mapset\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
-    h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
+    h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\" id=\"dcSet\"><span class=\"ag-ic\">"+ic("globe")+"</span><span><b>Entdecken zeigt</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entdecken zeigt\">"+[["abos","Abos"],["friends","Freunde"],["all","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"dcsrcset\" data-v=\""+o[0]+"\" aria-checked=\""+(dcSrc===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+      "<button type=\"button\" class=\"ag-row\" data-act=\"dcdemoset\" role=\"switch\" aria-checked=\""+dcDemoOn()+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Beispiele in Entdecken</b><small>Beispiel-Orte, solange noch wenig von Freunden kommt</small></span><em class=\"sw-mini"+(dcDemoOn()?" on":"")+"\"></em></button>"+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
   h += "<div class=\"ag-lbl\">Bewertungen &amp; Fotos</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"gtoggle\" aria-expanded=\""+gOpen+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Google-Schlüssel</b><small>"+(gKey ? "Aktiv – nur auf diesem Gerät" : "Nicht eingerichtet")+"</small></span><em class=\"chev\">"+(gOpen?"⌄":"›")+"</em></button>";
@@ -387,8 +423,12 @@ function accSubHTML(v){
     h += errBlock();
   } else if(v==="s-off"){
     h += accOffHTML();
+  } else if(v==="s-dsch"){
+    h += accDschHTML();
+  } else if(v==="s-geraet"){
+    h += accDevHTML();
   } else if(v==="s-hilfe"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+accSoon("shield", "Datenschutz", "Was privat bleibt, was andere sehen")+
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
     if(!ACCVER) try { caches.keys().then(function(ks){ ACCVER = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).map(function(k){ return k.replace("reiseplan-", ""); }).join(", ") || "unbekannt"; var e = $("accVer"); if(e) e.textContent = ACCVER; }); } catch(e){ ACCVER = "unbekannt"; }
   }
@@ -856,6 +896,7 @@ function renderProfile(){
        "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+aboCreators().length+"</b><span>Abos</span></button>"+
        "</div>"+(PROF && PROF.creator===true ? "<button type=\"button\" class=\"pf-subn\" data-act=\"sublist\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span> ›</button>" : "")+"</div>"+
        "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
+  h += hlOwnRow(); // eigene Highlights (09c-highlights.js)
   h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
@@ -887,7 +928,7 @@ function renderProfile(){
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el);
+  el.innerHTML = h; fillPhotos(el); hlThumbs(el);
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();
@@ -1119,7 +1160,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(v==="s-off") ACCOFF = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-geraet") ACCDEV = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
