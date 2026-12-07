@@ -1076,7 +1076,11 @@ function renderSheet(){
   // Reise-Ansicht als eigenes Fenster
   if(tab==="trip" && !pick){
     var wasOpen = !tp.hidden;
-    tp.innerHTML = "<div class=\"ag-card"+(tdraft ? " sh-card" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\">"+(tdraft ? "" : "<button type=\"button\" class=\"ag-x\" data-act=\"tripclose\" aria-label=\"Schließen\">×</button>")+renderTrip()+"</div>";
+    var inner = (tdraft ? "" : "<button type=\"button\" class=\"ag-x\" data-act=\"tripclose\" aria-label=\"Schließen\">×</button>")+renderTrip();
+    // Bereich von unten: Karte bleibt beim Neuzeichnen stehen (fährt nur beim Öffnen ein, wie die Kartensuche)
+    if(wasOpen && card && card.classList.contains("sh-card")===!!tdraft) card.innerHTML = inner;
+    else tp.innerHTML = "<div class=\"ag-card"+(tdraft ? " sh-card" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\">"+inner+"</div>";
+    if(tdraft && !(wasOpen && tp.classList.contains("sh-on"))) shIn(tp);
     tp.classList.toggle("sh-on", !!tdraft);
     tp.hidden = false; document.body.classList.add("glass");
     card = tp.querySelector(".ag-card"); if(wasOpen) card.scrollTop = tst;

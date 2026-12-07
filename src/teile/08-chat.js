@@ -176,7 +176,7 @@ function openAsk(name, zid){
 }
 /* „Tipps holen“ (Freunde fragen) als Bereich von unten (Ferdinand 07.12.2026) statt Pop-up: Griff, × links, Titel, „Senden“ rechts;
    fährt mit UPV ein und lässt sich nach unten wegwischen (WEG in 15c-wegwischen.js) */
-function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop plhpop askpop"; el.hidden = true; document.body.appendChild(el);
+function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop askpop"; el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", function(e){ if(e.target===el) askClose(); }); } return el; }
 function askClose(){ var el = $("askPop"); ASK = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 function renderAsk(first){
@@ -189,8 +189,9 @@ function renderAsk(first){
     fgQuickHTML(FR.friends, "askgrp", ASK.sel)+
     (n ? "<div class=\"frs-sel\">"+Object.keys(ASK.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"askpick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
     frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+"</div>";
-  el.innerHTML = "<div class=\"ag-card sh-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\">"+h+"</div>";
-  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  if(card && !first) card.innerHTML = h; // Karte bleibt stehen → kein erneutes Einfahren beim Auswählen
+  else el.innerHTML = "<div class=\"ag-card sh-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\">"+h+"</div>";
+  var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el);
   var c2 = el.querySelector(".ag-card"); if(c2) c2.scrollTop = st; var r2 = el.querySelector(".frs-big"); if(r2) r2.scrollTop = rst;
   if(kf){ var i = el.querySelector(".frs-in"); if(i) i.focus(); }
 }

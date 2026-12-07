@@ -329,6 +329,10 @@ var FX = (function(){
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
    Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
 var UPV = 840, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+/* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
+function shIn(el){ if(!el || reduceMotion) return; el.classList.add("sh-in"); clearTimeout(el.__shi);
+  if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
+  el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
 document.addEventListener("animationstart", function(e){
   var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen

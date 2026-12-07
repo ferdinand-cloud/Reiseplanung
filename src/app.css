@@ -6718,4 +6718,11 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 #askPop{z-index:64}
 #tripPop.sh-on{z-index:64}
 .ask-b{padding:4px 2px 0}
-.ask-card .frs-big{height:min(30vh,260px)}
+.ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
+/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 840 px/s über UPV),
+   gleiche deckende Fläche wie „Neue Reise“ (var(--sheet), Kopf gleichfarbig, Abdunkeln .38); beim Neuzeichnen keine erneute Bewegung */
+#askPop.sh-on > .ag-card.sh-card,#tripPop.sh-on > .ag-card.sh-card{animation:none !important}
+#askPop.sh-on.sh-in > .ag-card.sh-card,#tripPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+#askPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
+.ask-card textarea{border:0;border-radius:18px;background:var(--chip);padding:12px 14px}
+.ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
