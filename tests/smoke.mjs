@@ -7642,6 +7642,19 @@ await test("Einstellungen › App und Karte › Offline und Speicher: Offline-Ka
   ok(/Besuchte Kartenbereiche\s*Leer/.test(await txt()), "Kartenbereiche nicht geleert");
 });
 
+await test("Einstellungen › App und Karte › Karte: 3D beim Hineinzoomen, Navigation in 3D, Norden oben", async () => {
+  await seed();
+  await rp(`lsSet("rp-3dv", "1"); v3d = true; lsSet("rp-nav-3d", "1"); nav3d = true; lsSet("rp-nav-rot", "0"); navRotOn = false; acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Karte/.test(e.textContent); })`)), "Karte noch grau");
+  ok(await rp(`document.querySelectorAll('#mapSets [data-act=mapset]').length===3 && document.querySelector('#mapSets [data-k="v3d"]').getAttribute("aria-checked")==="true" && document.querySelector('#mapSets [data-k="navrot"]').getAttribute("aria-checked")==="false"`), "Schalter fehlen oder falsch vorbelegt");
+  await rp(`$("toast").hidden = true; $("toast").textContent = ""; true`); await click('#mapSets [data-k="v3d"]'); await click('#mapSets [data-k="nav3d"]'); await click('#mapSets [data-k="navrot"]'); await page.waitForTimeout(300);
+  ok(await rp(`!v3d && lsGet("rp-3dv")==="0" && !nav3d && lsGet("rp-nav-3d")==="0" && navRotOn && lsGet("rp-nav-rot")==="1"`), "Werte nicht gespeichert: "+await rp(`[v3d, nav3d, navRotOn].join()`));
+  ok(await rp(`[].every.call(document.querySelectorAll('#mapSets [data-act=mapset]'), function(b){ return (b.getAttribute("aria-checked")==="true") === b.querySelector(".sw-mini").classList.contains("on"); }) && document.querySelector('#mapSets [data-k="navrot"]').getAttribute("aria-checked")==="true"`), "Schalter-Anzeige stimmt nicht");
+  ok(!(await rp(`/Gehrichtung|Norden oben|3D-Ansicht an/.test($("toast").textContent) && !$("toast").hidden`)), "Unnötiger Hinweis beim Umschalten");
+  await shot("einstellungen-karte");
+  await rp(`lsSet("rp-3dv", "1"); v3d = true; lsSet("rp-nav-3d", "1"); nav3d = true; lsSet("rp-nav-rot", "0"); navRotOn = false; closeSettings(); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
