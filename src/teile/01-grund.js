@@ -120,7 +120,9 @@ var FX = (function(){
   }
   function done(g, ms){ setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); }, ms); }
   var prevPg = {i:-1, t:0};
-  function tbIdx(id){ return Array.prototype.indexOf.call(document.querySelectorAll("#tabbar .tb"), document.getElementById(id)); }
+  var TBORD = ["tbMap", "tbList", "tbDisc", "tbSearch", "tbChat", "bellBtn", "tbProf"]; // Reihenfolge der Seiten (Gleitrichtung beim Wechsel), unabhängig von der Anordnung in der Seitenleiste
+  function tbIdx(id){ return TBORD.indexOf(id); }
+  function tbOn(){ for(var i = 0; i < TBORD.length; i++){ var e = document.getElementById(TBORD[i]); if(e && e.classList.contains("on")) return i; } return -1; }
   function out(el, k){
     if(k==="page") prevPg = {i:tbIdx(PAGES[el.id]), t:Date.now()};
     if(off() || !el.isConnected || !el.offsetWidth || !el.animate) return;
@@ -140,7 +142,7 @@ var FX = (function(){
     if(off()) return;
     if(k==="page"){
       // vorher offene Seite (wurde gerade geschlossen) oder sonst der aktive Reiter, meist die Karte
-      var a = Date.now() - prevPg.t < 120 ? prevPg.i : Array.prototype.indexOf.call(document.querySelectorAll("#tabbar .tb"), document.querySelector("#tabbar .tb.on")),
+      var a = Date.now() - prevPg.t < 120 ? prevPg.i : tbOn(),
           b = tbIdx(PAGES[el.id]), dir = a < 0 || b < 0 || a===b ? 0 : (b > a ? 1 : -1);
       el.style.setProperty("--fxx", (dir*28)+"px");
       // von Seite zu Seite: Fläche bleibt stehen, nur der Inhalt gleitet; von der Karte: die ganze Seite blendet ein
@@ -251,7 +253,8 @@ var FX = (function(){
       if(bx) slideIn(bx, dir); if(nb) pill(nb.closest("[role=tablist]"), nb, rel); }, 0); }, true);
   // Auswahl im Reiter gleitet vom alten zum neuen Reiter (statt umzuspringen)
   function pill(list, sel, r0){ if(off() || !list || !sel.animate) return;
-    var cs = getComputedStyle(sel); if(!cs.backgroundColor || cs.backgroundColor==="rgba(0, 0, 0, 0)" || cs.backgroundColor==="transparent") return;
+    var cs = getComputedStyle(sel), nobg = !cs.backgroundColor || cs.backgroundColor==="rgba(0, 0, 0, 0)" || cs.backgroundColor==="transparent";
+    if(nobg && (!cs.boxShadow || cs.boxShadow==="none")) return; // Textreiter mit Unterstrich (Design „Papier“): der Unterstrich gleitet
     var lr = list.getBoundingClientRect(), nr = sel.getBoundingClientRect(), p = document.createElement("i"); p.className = "fx-pill"; p.setAttribute("aria-hidden", "true");
     p.style.cssText = "left:"+(nr.left - lr.left - list.clientLeft)+"px;top:"+(nr.top - lr.top - list.clientTop)+"px;width:"+nr.width+"px;height:"+nr.height+"px;background:"+cs.backgroundColor+";border-radius:"+cs.borderRadius+";box-shadow:"+cs.boxShadow;
     list.classList.add("fx-seg"); list.insertBefore(p, list.firstChild);

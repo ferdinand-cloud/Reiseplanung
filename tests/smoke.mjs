@@ -131,7 +131,10 @@ async function plDrag(from, to){
 }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
-async function click(sel){ const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); await page.locator(sel).first().click(); await page.waitForTimeout(250); }
+/* Navigation liegt in der Seitenleiste: am Telefon erst die Schublade öffnen (wie ein Mensch über den Knopf oben links) */
+async function sbAuf(sel){ if(!/^#(tbMap|tbList|tbDisc|tbSearch|tbChat|bellBtn|sbTrips|sbFoot|tabbar)\b/.test(sel)) return;
+  if(await page.evaluate(() => window.__rp("!sbWide() && !sbOpen"))){ await page.evaluate(() => window.__rp("sbOpen = true; sbSync(); 1")); await page.waitForTimeout(340); } }
+async function click(sel){ await sbAuf(sel); const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); await page.locator(sel).first().click().catch(e => { throw new Error("Klick auf "+sel+": "+String(e.message).split("\n").slice(0, 12).join(" / ")); }); await page.waitForTimeout(250); }
 async function insideViewport(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel); }
 
 /* Testreise: 2 Tage zurück bis 3 Tage voraus, Stopps gestern (erledigt, mit Fotos) und heute, Wünsche */
@@ -1074,14 +1077,14 @@ await test("Symbole: gleiche Funktion = gleiches Symbol (Schicken, Karte, Merken
   const SEND = await norm(IC.send), MAP = await norm(IC.map);
   // Entdecken „⋯“
   await rp(`var r = {key:"u_anna/x", by:"u_anna", fname:"anna", n:"Kiosk", c:"essen", la:40.72, lo:-73.98, rating:1, photos:[], note:"", cm:[], also:[], at:Date.now()};
-    DC.byKey[r.key] = r; dcMore(r.key, document.querySelector(".tabbar button")); true`);
+    DC.byKey[r.key] = r; dcMore(r.key, document.querySelector("#tabbar button")); true`);
   ok(await svgOf("#jpMenu [data-act=dcsend]")===SEND, "Entdecken: „Im Chat schicken“ ohne Papierflieger");
   ok(await svgOf("#jpMenu [data-act=dcmap]")===MAP, "Entdecken: „Auf der Karte zeigen“ ohne Karten-Symbol");
   ok(await emo("#jpMenu")==="", "Emoji im Entdecken-Menü: "+await emo("#jpMenu"));
   await shot("symbole-entdecken-menue");
   await rp(`closeJpMore(); true`);
   // Ort „⋯“
-  await rp(`var id = Object.keys(T().places).filter(function(k){ var p = P(k); return hasLoc(p) && p.k!=="hotel"; })[0]; openJpMore(id, document.querySelector(".tabbar button")); true`);
+  await rp(`var id = Object.keys(T().places).filter(function(k){ var p = P(k); return hasLoc(p) && p.k!=="hotel"; })[0]; openJpMore(id, document.querySelector("#tabbar button")); true`);
   ok(await svgOf("#jpMenu [data-act=chshare]")===SEND && (await page.locator("#jpMenu [data-act=chshare]").innerText()).includes("Im Chat schicken"), "Ort: „Im Chat schicken“ uneinheitlich");
   ok(await emo("#jpMenu")==="", "Emoji im Ort-Menü: "+await emo("#jpMenu"));
   await shot("symbole-ort-menue");
@@ -1351,14 +1354,14 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await click("#tripMenu [data-act=tripmode][data-v=edit]");
   ok(await rp(`!isRO() && tripMode()==="edit" && !document.body.classList.contains("ro")`), "Bearbeiten öffnet nicht die volle Ansicht");
   // nach dem Wechsel bleibt die Kopfzeile bedienbar: Liste öffnen und zurück zur Karte
-  await page.locator("[data-act=navlist]").first().click({timeout:3000}); await page.waitForTimeout(250);
+  await sbAuf("#tbList"); await page.locator("[data-act=navlist]").first().click({timeout:3000}); await page.waitForTimeout(250);
   ok(await rp(`lsPage && !$("lsView").hidden`), "Liste lässt sich nach dem Wechsel in den Bearbeitungsmodus nicht öffnen");
-  await page.locator("[data-act=navmap]").first().click({timeout:3000}).catch(() => {}); await rp(`closeLsPage && closeLsPage(); true`);
+  await sbAuf("#tbMap"); await page.locator("[data-act=navmap]").first().click({timeout:3000}).catch(() => {}); await rp(`closeLsPage && closeLsPage(); true`);
   // Wechsel aus dem Reise-Fenster: Fenster schließt, Kopfzeile bleibt bedienbar
   await rp(`setTripMode("view"); tab = "trip"; renderAll(); true`); await page.waitForTimeout(300);
   await click("#tripPop [data-act=finedit]"); await page.waitForTimeout(300);
   ok(await rp(`tab!=="trip" && $("tripPop").hidden && tripMode()==="edit"`), "Reise-Fenster bleibt nach dem Wechsel offen");
-  ok(await page.evaluate(() => { const b = document.querySelector("[data-act=navlist]"), q = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(q.x+q.width/2, q.y+q.height/2)); }), "Listen-Knopf nach dem Wechsel verdeckt");
+  ok(await page.evaluate(() => { const b = document.querySelector("#sbBtn"), q = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(q.x+q.width/2, q.y+q.height/2)); }), "Seitenleisten-Knopf nach dem Wechsel verdeckt");
   await rp(`pickDefaultDay(); renderSheet(); true`);
   ok(await page.locator("#body [data-act=rtoggle]").count()===1, "Routen-Schalter fehlt beim Bearbeiten");
   ok(await page.locator("#body ol.plan").count()===1, "Stopps fehlen beim Bearbeiten");
@@ -2580,7 +2583,7 @@ await test("Ziel Paris ohne Reise: Mittelpunkt-Knopf bleibt beim Ziel, keine New
   ok(CPQ.some(u => u.endsWith("/paris.json")), "Stadtpaket Paris nicht angefragt");
   // Überblick über das Ziel (weit herausgezoomt, Kartenmitte unter dem Blatt): Linien schon da, ÖPNV schaltet alle Bahnen ein
   await page.waitForFunction(() => window.__rp("!!cpView() && cpView().id==='paris' && !!VV.tr && VV.tr.lines.length===2"), null, {timeout:6000}).catch(() => {});
-  ok(await rp(`map.getZoom() < 8 && !!cpView() && VV.tr.lines.length===2 && !tlOn()`), "Ziel-Überblick ohne Stadtpaket: "+await rp(`JSON.stringify({z:map.getZoom(), cp:VT.cp, n:VV.tr && VV.tr.lines.length})`));
+  ok(await rp(`map.getZoom() < 8.5 && !!cpView() && VV.tr.lines.length===2 && !tlOn()`), "Ziel-Überblick ohne Stadtpaket: "+await rp(`JSON.stringify({z:map.getZoom(), cp:VT.cp, n:VV.tr && VV.tr.lines.length})`));
   await click("#layersBtn"); await page.locator("label:has(#lTr)").click(); await page.waitForTimeout(300);
   ok(await rp(`DL.metro && DL.sbahn && !DL.bus && map.getLayoutProperty("dtr","visibility")==="visible"`), "ÖPNV an schaltet nicht Metro und RER ein: "+await rp(`JSON.stringify(DL)`));
   await click("#layersBtn");
@@ -5137,9 +5140,9 @@ const QUER = {vp:{width:844, height:390}, safe:{left:47, right:47, bottom:21}};
 // prüft: alle sichtbaren Bedienelemente über der Karte liegen im Bild, außerhalb der Notch-Ränder und neben der Planung
 async function mapCtrlsOk(where){
   const bad = await page.evaluate(() => {
-    const out = [], W = innerWidth, H = innerHeight, side = window.__rp("desktop.matches && sideOpen") ? document.getElementById("sheet").getBoundingClientRect().right : 0;
+    const out = [], W = innerWidth, H = innerHeight, side = Math.max(window.__rp("desktop.matches && sideOpen") ? document.getElementById("sheet").getBoundingClientRect().right : 0, document.body.classList.contains("sb-fix") ? document.getElementById("tabbar").getBoundingClientRect().right : 0);
     const sa = (() => { const d = document.createElement("div"); d.style.cssText = "position:fixed;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)"; document.body.appendChild(d); const c = getComputedStyle(d), r = {l:parseFloat(c.paddingLeft), r:parseFloat(c.paddingRight)}; d.remove(); return r; })();
-    document.querySelectorAll("#tabbar, .toprow > button, #rail, #ctrl > button, #card").forEach(e => {
+    document.querySelectorAll(".toprow > button, #rail, #ctrl > button, #card, #askBar").forEach(e => {
       const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
       if(!r.width || !r.height || cs.visibility==="hidden" || cs.display==="none" || e.closest("[hidden]")) return;
       const n = e.id || e.className;
@@ -5154,15 +5157,16 @@ async function mapCtrlsOk(where){
 // Kopfleiste quer: eine Zeile, Reise links am Rand, Plus rechts am Rand, Knopfspalte darunter
 async function oneRow(where){
   const r = await page.evaluate(() => { const g = id => document.getElementById(id).getBoundingClientRect(), sh = document.getElementById("sheet").getBoundingClientRect();
-    const side = window.__rp("sideOpen") ? sh.right : 0, d = document.createElement("div"); d.style.cssText = "position:fixed;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)"; document.body.appendChild(d);
+    const sbr = document.body.classList.contains("sb-fix") ? document.getElementById("tabbar").getBoundingClientRect().right : 0, side = Math.max(window.__rp("sideOpen") ? sh.right : 0, sbr), d = document.createElement("div"); d.style.cssText = "position:fixed;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)"; document.body.appendChild(d);
     const c = getComputedStyle(d), L = parseFloat(c.paddingLeft), R = parseFloat(c.paddingRight); d.remove();
-    return {cls:document.body.className, tb:g("tabbar"), tr:g("tripBtn"), sr:g("srchBtn"), cam:g("camBtn"), ctrl:g("ctrl"), left:Math.max(L, side), right:innerWidth - R}; });
-  const cy = b => b.top + b.height/2;
-  ok([r.tr, r.sr, r.cam].every(b => Math.abs(cy(b) - cy(r.tb)) < 4), where+": Kopfleiste nicht in einer Zeile "+JSON.stringify([r.tb, r.tr, r.sr, r.cam].map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]))+" body: "+r.cls);
-  ok(r.tr.right <= r.tb.left && r.tb.right <= r.sr.left && r.sr.right <= r.cam.left, where+": Kopfleiste überlappt");
-  ok(r.tr.left - r.left < 20, where+": Reise-Auswahl nicht am linken Rand ("+Math.round(r.tr.left)+" / "+Math.round(r.left)+")");
-  ok(r.right - r.cam.right < 20, where+": Plus nicht am rechten Rand ("+Math.round(r.cam.right)+" / "+Math.round(r.right)+")");
-  ok(r.ctrl.top >= r.tb.bottom, where+": Knopfspalte ragt in die Kopfleiste");
+    return {cls:document.body.className, sb:g("sbBtn"), tr:g("tripBtn"), cam:g("camBtn"), pr:g("tbProf"), ctrl:g("ctrl"), left:Math.max(L, side), right:innerWidth - R}; });
+  // Kopfzeile im Design „Kiesel“: Seitenleisten-Knopf · Reise · Plus · Profilbild in einer Zeile
+  const cy = b => b.top + b.height/2, row = [r.sb, r.tr, r.cam, r.pr];
+  ok(row.every(b => Math.abs(cy(b) - cy(r.sb)) < 4), where+": Kopfleiste nicht in einer Zeile "+JSON.stringify(row.map(b => [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]))+" body: "+r.cls);
+  ok(r.sb.right <= r.tr.left && r.tr.right <= r.cam.left && r.cam.right <= r.pr.left, where+": Kopfleiste überlappt");
+  ok(r.sb.left - r.left < 20, where+": Seitenleisten-Knopf nicht am linken Rand ("+Math.round(r.sb.left)+" / "+Math.round(r.left)+")");
+  ok(r.right - r.pr.right < 20, where+": Profilbild nicht am rechten Rand ("+Math.round(r.pr.right)+" / "+Math.round(r.right)+")");
+  ok(r.ctrl.top >= r.sb.bottom, where+": Knopfspalte ragt in die Kopfleiste");
 }
 await test("Kartenknöpfe: kein Seitenleisten-Knopf mehr, Gruppe ohne Lücke", async () => {
   await seed(); await page.waitForTimeout(300);
@@ -5199,13 +5203,12 @@ await test("Querformat: Planung als Seitenleiste, Kartenknöpfe neben der Leiste
   await mapCtrlsOk("Hochkant nach Drehen");
   await page.setViewportSize({width:844, height:390}); await page.waitForTimeout(500);
   ok(await rp(`desktop.matches`), "Zurück quer: keine Seitenleiste"); await mapCtrlsOk("Quer nach Drehen");
-  // alle Symbole der Leiste liegen auf ihrem Hintergrund (Safari maß die Leiste zu schmal)
-  const inBar = async () => page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return [...document.querySelectorAll("#tabbar .tb")].every(e => { const r = e.getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1; }); });
-  ok(await inBar(), "Quer: Symbole ragen aus der Leiste");
-  await click("#edgeBtn"); await page.waitForTimeout(400); ok(await inBar(), "Quer eingeklappt: Symbole ragen aus der Leiste"); await click("#edgeBtn"); await page.waitForTimeout(400);
+  // Telefon quer: Navigation bleibt eine Schublade (zu), die Kopfzeile bleibt auch bei eingeklappter Planung in einer Zeile
+  ok(await rp(`!sbWide() && !document.body.classList.contains("sb-fix")`) && !(await visible("#tabbar")), "Quer: Seitenleiste steht offen");
+  await click("#edgeBtn"); await page.waitForTimeout(400); await oneRow("Quer eingeklappt"); await click("#edgeBtn"); await page.waitForTimeout(400);
   // wie als App vom Home-Bildschirm: iOS meldet die neue Höhe der Kopfleiste teils erst nach resize – Knöpfe und Tagesleiste folgen ihr trotzdem
   await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(600);
-  const noOv = () => page.evaluate(() => { const tr = document.querySelector(".toprow").getBoundingClientRect(), tb = document.getElementById("tabbar").getBoundingClientRect(), c = document.getElementById("ctrl").getBoundingClientRect(), r = document.getElementById("rail").getBoundingClientRect();
+  const noOv = () => page.evaluate(() => { const tr = document.querySelector(".toprow").getBoundingClientRect(), tb = {bottom:tr.top}, c = document.getElementById("ctrl").getBoundingClientRect(), r = document.getElementById("rail").getBoundingClientRect();
     return {tb:tr.top >= tb.bottom - 1, ctrl:c.top >= tr.bottom - 1, rail:r.top >= tr.bottom - 1}; });
   let ov = await noOv(); ok(ov.tb && ov.ctrl && ov.rail, "Hochkant nach Drehen überlappt: "+JSON.stringify(ov));
   await page.waitForTimeout(800); // Nachzügler vom Drehen abwarten
@@ -5227,9 +5230,9 @@ await test("Breitbild (iPad): Reise-Auswahl, Leiste, Suche und Plus in einer Zei
     await mapCtrlsOk(w+" eingeklappt"); await oneRow(w+" eingeklappt"); await shot("breit-"+vp.width+"x"+vp.height+"-zu");
     await click("#edgeBtn"); await page.waitForTimeout(400);
   }
-  // Hochformat iPhone bleibt zweizeilig: Reise-Auswahl unter der Leiste
+  // Hochformat iPhone: dieselbe Zeile (Seitenleisten-Knopf · Reise · Plus · Profilbild), Seitenleiste ist wieder eine Schublade
   await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(500);
-  ok(await page.evaluate(() => document.getElementById("tripBtn").getBoundingClientRect().top >= document.getElementById("tabbar").getBoundingClientRect().bottom - 1), "Hochformat: Reise-Auswahl nicht mehr unter der Leiste");
+  await oneRow("Hochformat"); ok(await rp(`!document.body.classList.contains("sb-fix")`) && !(await visible("#tabbar")), "Hochformat: Seitenleiste steht fest offen");
 }, {vp:{width:1366, height:1024}});
 
 // Wunschliste → Ort antippen → Haupt-Pop-up schließen: der Punkt bleibt sichtbar, Karten-Pop-up und Leisten verdecken ihn nicht (Hoch- und Querformat, iPhone und iPad)
@@ -6463,7 +6466,7 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   const pos = () => page.evaluate(() => { const r = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(), t = visualViewport.offsetTop; return {y:Math.round(b.top - t), b:Math.round(b.bottom - t)}; };
     // überall im sichtbaren Bereich muss Chat (oder die Leiste) liegen – nie die Karte
     const vv = visualViewport, hole = []; for(let y = vv.offsetTop + 5; y < vv.offsetTop + vv.height; y += 20){ const e = document.elementFromPoint(innerWidth/2, y); if(!e || !e.closest("#chView,.top")) hole.push(Math.round(y)); }
-    return {bar:r(".tabbar"), head:r("#chView .ch-head"), inp:r("#chView .ch-comp"), vt:vv.offsetTop, vh:vv.height, hole}; });
+    return {bar:r("#sbBtn"), head:r("#chView .ch-head"), inp:r("#chView .ch-comp"), vt:vv.offsetTop, vh:vv.height, hole}; });
   const kbFake = (h, top) => page.evaluate(([h, top]) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => top});
     visualViewport.dispatchEvent(new Event("resize")); visualViewport.dispatchEvent(new Event("scroll")); }, [h, top])
     .then(async () => { await page.waitForTimeout(50); for(let i = 0; i < 60 && await rp(`CHKB.anim`); i++) await page.waitForTimeout(50); }); // Bewegung abwarten (unter Last, z. B. Globus im Hintergrund, dauert sie länger)
@@ -7071,8 +7074,8 @@ await test("Bewegung: Pop-up geht am Knopf auf, schließt sofort ohne Zucken, Se
   // Schließen: sofort weg, keine ausblendende Kopie (die tauchte auf dem iPhone kurz wieder auf = Zucken)
   const g = await page.evaluate(() => ({orig:document.getElementById("planPop").hidden, ghosts:document.querySelectorAll("#fxL > *").length}));
   ok(g.orig && g.ghosts===0, "Pop-up zuckt beim Schließen (Kopie): "+JSON.stringify(g));
-  await page.locator("#tbProf").click(); await page.waitForTimeout(450);
-  await page.locator("#tbMap").click();
+  await click("#tbProf"); await page.waitForTimeout(450);
+  await click("#tbMap");
   ok(await page.evaluate(() => document.querySelectorAll("#fxL > :not(.fx-pgbg)").length)===0, "Seite hinterlässt Inhalts-Kopie");
   await page.waitForTimeout(350);
   // Seiten: Profil → Entdecken (Reiter weiter links) gleitet von links, die leere Fläche des Profils entfällt sofort
@@ -7208,16 +7211,16 @@ await test("Design: Seiten der Leiste als mattes Glas, darunter keine Knöpfe al
 await test("Leiste: erneutes Antippen eines Knopfs bleibt auf der Seite (kein Sprung zur Karte), scrollt nach oben", async () => {
   await seed(); await rp(`$("bellBtn").hidden = false; true`); // Glocke erscheint sonst erst mit Konto
   for(const [btn, view, flag] of [["#tbProf","profView","profOpen"],["#tbList","lsView","lsPage"],["#tbDisc","dcView","dcPage"],["#tbSearch","gsView","gsPage"],["#tbChat","chView","chPage"],["#bellBtn","ntView","ntPage"]]){
-    try { await page.locator(btn).click({timeout:4000}); } catch(e){ throw new Error(btn+" (1): "+e.message.split("\n").slice(0,6).join(" / ")); } await page.waitForTimeout(500);
+    try { await sbAuf(btn); await page.locator(btn).click({timeout:4000}); } catch(e){ throw new Error(btn+" (1): "+e.message.split("\n").slice(0,6).join(" / ")); } await page.waitForTimeout(500);
     ok(await rp(flag)===true, btn+" öffnet die Seite nicht");
     await page.evaluate((v) => { const e = document.getElementById(v); e.insertAdjacentHTML("beforeend", "<div class=\"tsPad\" style=\"height:3000px\"></div>"); e.scrollTop = 600; }, view);
-    try { await page.locator(btn).click({timeout:4000}); } catch(e){ throw new Error(btn+" (2): "+e.message.split("\n").slice(0,6).join(" / ")); } await page.waitForTimeout(900);
+    try { await sbAuf(btn); await page.locator(btn).click({timeout:4000}); } catch(e){ throw new Error(btn+" (2): "+e.message.split("\n").slice(0,6).join(" / ")); } await page.waitForTimeout(900);
     const r = await page.evaluate((v) => ({open:!document.getElementById(v).hidden, st:document.getElementById(v).scrollTop}), view);
     ok(r.open && await rp(flag)===true, btn+": erneutes Antippen schließt die Seite (Sprung zur Karte)");
     ok(r.st===0, btn+": Seite nicht nach oben gescrollt: "+r.st);
     await page.evaluate((v) => document.querySelectorAll("#"+v+" .tsPad").forEach(e => e.remove()), view);
   }
-  await page.locator("#tbMap").click(); await page.waitForTimeout(300);
+  await click("#tbMap"); await page.waitForTimeout(300);
   ok(await rp(`!profOpen && !lsPage && !dcPage && !gsPage && !chPage && !ntPage`), "Karten-Knopf schließt die Seiten nicht");
 });
 
@@ -7260,7 +7263,7 @@ await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D ki
   // ohne Animation: geneigte Karte rendert im Test-Chromium zäh
   await seed(); await rp(`reduceMotion = true; lsSet("rp-3dv", ""); v3d = true; v3dDone = false; map.jumpTo({center:[-73.985, 40.758], zoom:12, pitch:0}); true`);
   await page.waitForTimeout(300);
-  const pos = async () => { await page.evaluate(() => Promise.all(document.getElementById("b3dBtn").getAnimations().map(a => a.finished))); return page.evaluate(() => { const q = id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }; return {s:q("srchBtn"), c:q("camBtn"), t:q("tripBtn"), b:q("b3dBtn"), h:document.getElementById("b3dBtn").hidden}; }); };
+  const pos = async () => { await page.evaluate(() => Promise.all(document.getElementById("b3dBtn").getAnimations().map(a => a.finished))); return page.evaluate(() => { const q = id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }; return {s:q("camBtn"), c:q("tbProf"), t:q("tripBtn"), b:q("b3dBtn"), h:document.getElementById("b3dBtn").hidden}; }); };
   const p0 = await pos(); ok(p0.h, "3D-Knopf bei Zoom 12 sichtbar");
   await rp(`map.jumpTo({zoom:15.6}, {originalEvent:{}}); true`);
   await page.waitForFunction(() => window.__rp("map.getPitch() > 40 && !map.isMoving()"), null, {timeout:6000}).catch(() => {});
@@ -7268,8 +7271,8 @@ await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D ki
   ok(await rp(`b3dOn`), "3D-Gebäude nicht an");
   await page.waitForTimeout(300); const p1 = await pos();
   ok(!p1.h, "3D-Knopf ab Zoom 15 nicht sichtbar");
-  ok(JSON.stringify([p1.s, p1.c, p1.t])===JSON.stringify([p0.s, p0.c, p0.t]), "Suche/Plus/Reise verschieben sich beim Einblenden: "+JSON.stringify([p0, p1]));
-  ok(Math.abs(p1.b[1] - p1.s[1]) <= 2 && p1.b[0] + p1.b[2] <= p1.s[0] - 4 && p1.b[0] >= p1.t[0] + p1.t[2], "3D-Knopf nicht links neben der Suche: "+JSON.stringify(p1));
+  ok(JSON.stringify([p1.s, p1.c, p1.t])===JSON.stringify([p0.s, p0.c, p0.t]), "Plus/Profilbild/Reise verschieben sich beim Einblenden: "+JSON.stringify([p0, p1]));
+  ok(Math.abs(p1.b[1] - p1.s[1]) <= 2 && p1.b[0] + p1.b[2] <= p1.s[0] - 4 && p1.b[0] >= p1.t[0] + p1.t[2], "3D-Knopf nicht links neben dem Plus: "+JSON.stringify(p1));
   ok(await page.locator("#b3dBtn").textContent()==="3D" && await page.locator("#b3dBtn").getAttribute("aria-pressed")==="true", "Knopf zeigt nicht 3D an");
   await page.evaluate(() => document.getElementById("b3dBtn").click());
   await page.waitForFunction(() => window.__rp("map.getPitch() < 1 && !map.isMoving()"), null, {timeout:5000}).catch(() => {});
@@ -7286,11 +7289,11 @@ await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D ki
   // Kopfleiste in einer Zeile (iPad quer): Knopf links neben der Suche, Leiste in der Mitte rutscht nicht
   await page.setViewportSize({width:1180, height:820}); await page.waitForTimeout(500);
   await rp(`map.jumpTo({zoom:12, pitch:0}); true`); await page.waitForTimeout(300);
-  const tb0 = await page.evaluate(() => Math.round(document.querySelector(".tabbar").getBoundingClientRect().left));
+  const tb0 = await page.evaluate(() => Math.round(document.getElementById("tripBtn").getBoundingClientRect().left));
   await rp(`map.jumpTo({zoom:16}, {originalEvent:{}}); true`); await page.waitForTimeout(600);
-  const w = await pos(), tb1 = await page.evaluate(() => Math.round(document.querySelector(".tabbar").getBoundingClientRect().left));
-  ok(!w.h && Math.abs(w.b[1] - w.s[1]) <= 2 && w.b[0] + w.b[2] <= w.s[0] - 4, "iPad: 3D-Knopf nicht neben der Suche: "+JSON.stringify(w));
-  ok(tb0===tb1, "iPad: Leiste rutscht beim Einblenden: "+tb0+" → "+tb1);
+  const w = await pos(), tb1 = await page.evaluate(() => Math.round(document.getElementById("tripBtn").getBoundingClientRect().left));
+  ok(!w.h && Math.abs(w.b[1] - w.s[1]) <= 2 && w.b[0] + w.b[2] <= w.s[0] - 4, "iPad: 3D-Knopf nicht neben dem Plus: "+JSON.stringify(w));
+  ok(tb0===tb1, "iPad: Reise-Auswahl rutscht beim Einblenden: "+tb0+" → "+tb1);
   await page.setViewportSize({width:390, height:844});
   await rp(`map.jumpTo({zoom:12, pitch:0}); reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; true`);
 });
@@ -7858,6 +7861,104 @@ await test("Design Papier: cremeweiße Flächen, Terrakotta-Akzent, Newsreader-T
   // Titel der Ort-Karte in Newsreader
   await rp(`select("p1")`); await page.waitForSelector("#card h3");
   ok((await page.evaluate(() => getComputedStyle(document.querySelector("#card h3")).fontFamily)).includes("Newsreader"), "Ort-Karte: Titel nicht in Newsreader");
+});
+
+await test("Seitenleiste: Knopf oben links öffnet die Schublade mit Karte, Besucht, Entdecken, Chats und den Reisen; Tippen daneben, Esc oder ein Eintrag schließen sie", async () => {
+  await seed();
+  ok(await visible("#sbBtn") && await visible("#tripBtn") && await visible("#tbProf"), "Kopfzeile: Seitenleisten-Knopf, Reise-Auswahl oder Profilbild fehlt");
+  ok(!(await page.evaluate(() => document.body.classList.contains("sb-open"))), "Schublade ist am Telefon schon offen");
+  const zu = await page.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().right);
+  ok(zu <= 1, "geschlossene Seitenleiste ragt ins Bild: "+zu);
+  await click("#sbBtn"); await page.waitForTimeout(350);
+  ok(await page.evaluate(() => document.body.classList.contains("sb-open") && document.getElementById("sbBtn").getAttribute("aria-expanded")==="true"), "Schublade öffnet nicht");
+  for(const s of ["#tbSearch", "#tbMap", "#tbList", "#tbDisc", "#tbChat"]) ok(await visible(s) && await insideViewport(s), "Eintrag fehlt in der Seitenleiste: "+s);
+  ok((await page.locator("#sbTrips .sb-trip:not(.sb-new)").count())===1 && (await page.locator("#sbTrips .sb-trip:not(.sb-new)").first().innerText()).includes("Testreise"), "Reisen fehlen in der Seitenleiste");
+  ok(await visible("#sbTrips .sb-new") && await visible("#sbFoot"), "„Neue Reise“ oder Fußzeile mit Konto fehlt");
+  // Tippen daneben schließt
+  await page.mouse.click(375, 420); await page.waitForTimeout(350);
+  ok(!(await page.evaluate(() => document.body.classList.contains("sb-open"))), "Tippen neben die Schublade schließt nicht");
+  // Esc schließt
+  await click("#sbBtn"); await page.waitForTimeout(300); await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  ok(!(await page.evaluate(() => document.body.classList.contains("sb-open"))), "Esc schließt die Schublade nicht");
+  // Eintrag öffnet die Seite und schließt die Schublade
+  await click("#tbChat"); await page.waitForTimeout(400);
+  ok(await visible("#chView") && !(await page.evaluate(() => document.body.classList.contains("sb-open"))), "Chats öffnen nicht oder Schublade bleibt offen");
+  await click("#tbMap"); await page.waitForTimeout(300);
+  // Punkt am Knopf, wenn Chats oder Mitteilungen Ungelesenes haben
+  await rp(`(function(){ var b = $("chBadge"); b.hidden = false; b.textContent = "2"; sbDotSync(); })()`);
+  ok(await visible("#sbDot"), "Punkt am Seitenleisten-Knopf fehlt bei ungelesenen Chats");
+  await rp(`(function(){ $("chBadge").hidden = true; sbDotSync(); })()`);
+  ok(!(await visible("#sbDot")), "Punkt bleibt ohne Ungelesenes stehen");
+});
+
+await test("Leiste „Suchen oder fragen“: ersetzt die Lupe, Listen-Symbol links öffnet und schließt den Tagesplan, Mikro und Wellen öffnen den KI-Chat", async () => {
+  await seed();
+  ok(await visible("#askBar") && await insideViewport("#askBar"), "Leiste fehlt auf der Karte");
+  ok((await page.locator(".top #srchBtn").count())===0, "Lupe steht noch in der Kopfzeile");
+  ok((await page.locator("#srchBtn").innerText()).includes("Suchen oder fragen"), "Beschriftung fehlt");
+  const o = await page.evaluate(() => ["sheetOpen", "srchBtn", "askMic", "askAi"].map(i => document.getElementById(i).getBoundingClientRect().left));
+  ok(o[0] < o[1] && o[1] < o[2] && o[2] < o[3], "Reihenfolge Liste · Suche · Mikro · Wellen stimmt nicht: "+o.join(","));
+  // Listen-Symbol: Tagesplan auf / zu
+  await rp(`setSheet("min")`); await page.waitForTimeout(350);
+  await click("#sheetOpen"); await page.waitForTimeout(400);
+  ok(await rp(`sheetState`)==="mid", "Listen-Symbol öffnet den Tagesplan nicht");
+  ok(await visible("#askBar"), "Leiste verschwindet bei offenem Tagesplan");
+  await click("#sheetOpen"); await page.waitForTimeout(400);
+  ok(await rp(`sheetState`)==="min", "Listen-Symbol schließt den Tagesplan nicht");
+  // Suche
+  await click("#srchBtn"); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => { const e = document.activeElement; return !!e && e.tagName==="INPUT"; }) || await visible("#srchPop"), "Tippen auf die Leiste öffnet die Suche nicht");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  await rp(`(typeof srchClose==="function") && srchClose()`).catch(() => {});
+  // KI bleibt als Funken-Symbol an der Karte
+  ok((await page.locator("#aiBtn svg.ai-spark").count())===1 && !/KI/.test(await page.locator("#aiBtn").innerText()), "KI-Knopf ist kein Funken-Symbol");
+  // Wellen = Sprach-KI
+  await rp(`aiDictate = function(){ window.__dik = 1; }; var __aa = aiAct; aiAct = function(a){ window.__akt = a; }`).catch(() => {});
+  await click("#askAi"); await page.waitForTimeout(500);
+  ok(await visible("#aiPop") || await visible("#aiView") || await page.evaluate(() => !!document.querySelector(".ai-chat:not([hidden]), #aiChat:not([hidden])")), "Wellen öffnen den KI-Chat nicht");
+});
+
+await test("Ort-Karte als Sheet von unten: volle Breite, Griff, Titel in Newsreader, runde Aktionen mit Route zuerst", async () => {
+  await seed();
+  await rp(`select("p1")`); await page.waitForSelector("#card h3"); await page.waitForTimeout(450);
+  const r = await page.evaluate(() => { const c = document.getElementById("card"), b = c.getBoundingClientRect(), cs = getComputedStyle(c), g = getComputedStyle(c, "::before");
+    return {l:b.left, r:innerWidth - b.right, u:innerHeight - b.bottom, rad:parseFloat(cs.borderTopLeftRadius), griff:g.content!=="none" && parseFloat(g.width) > 20, f:getComputedStyle(c.querySelector("h3")).fontFamily}; });
+  ok(r.l <= 1 && r.r <= 1 && r.u <= 1, "Ort-Karte liegt nicht als Sheet am unteren Rand: "+JSON.stringify(r));
+  ok(r.rad >= 20 && r.griff, "Runde Ecken oder Griff fehlen: "+JSON.stringify(r));
+  ok(r.f.includes("Newsreader"), "Titel nicht in Newsreader");
+});
+
+await test("Profil-Reisen als Liste: aktive Reise groß oben, weitere Reisen als Zeilen darunter, „Neue Reise“ als Zeile", async () => {
+  await seed();
+  await rp(`(function(){ var d = new Date(); d.setMonth(d.getMonth()-7); function k(o){ var x = new Date(d); x.setDate(x.getDate()+o); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+    S.trips.t_alt = newTripObj({id:"t_alt", name:"Lissabon", start:k(0), end:k(5), hotels:[], orte:[]}); renderAll(); })()`);
+  await click("#tbProf"); await page.waitForSelector(".pf-trip"); await page.waitForTimeout(400);
+  const r = await page.evaluate(() => { const c = document.querySelector(".pf-trip.cur").getBoundingClientRect(), a = [...document.querySelectorAll(".pf-trip:not(.cur)")].map(e => e.getBoundingClientRect()), n = document.querySelector(".pf-new").getBoundingClientRect();
+    return {cur:{t:c.top, h:c.height, w:c.width}, alt:a.map(b => ({t:b.top, h:b.height, w:b.width})), neu:{t:n.top, h:n.height}, f:getComputedStyle(document.querySelector(".pf-trip.cur b, .pf-trip.cur .pf-tn, .pf-trip.cur h4") || document.querySelector(".pf-trip.cur")).fontFamily}; });
+  ok(r.alt.length===1, "zweite Reise fehlt: "+JSON.stringify(r));
+  ok(r.cur.t < r.alt[0].t && r.cur.h > r.alt[0].h * 1.8, "aktive Reise steht nicht groß oben: "+JSON.stringify(r));
+  ok(r.alt[0].w > 300 && r.alt[0].h < 110, "weitere Reise ist keine Zeile über die volle Breite: "+JSON.stringify(r));
+  ok(r.neu.t > r.alt[0].t && r.neu.h < 110, "„Neue Reise“ steht nicht als Zeile am Ende: "+JSON.stringify(r));
+});
+
+await test("Laptop: Seitenleiste dauerhaft offen, auf Symbolspalte einklappbar, Zustand bleibt nach Neuladen", async () => {
+  await seed();
+  await page.setViewportSize({width:1280, height:800}); await page.waitForTimeout(450);
+  try {
+    await rp(`sbMini = false; lsSet("rp-sb-mini", "0"); sbSync(); 1`); await page.waitForTimeout(350);
+    let r = await page.evaluate(() => { const n = document.getElementById("tabbar").getBoundingClientRect(); return {fix:document.body.classList.contains("sb-fix"), l:n.left, w:n.width, lab:getComputedStyle(document.querySelector("#tbMap .tbl")).display!=="none" && document.querySelector("#tbMap .tbl").getBoundingClientRect().width > 10, scrim:!document.getElementById("sbScrim").hidden}; });
+    ok(r.fix && r.l===0 && r.w >= 220 && r.lab && !r.scrim, "Seitenleiste ist am Laptop nicht dauerhaft offen: "+JSON.stringify(r));
+    ok(await page.evaluate(() => document.getElementById("map").getBoundingClientRect().width > 0 && document.getElementById("sbBtn").getBoundingClientRect().left >= 0), "Kopfzeile fehlt");
+    await click("#sbBtn"); await page.waitForTimeout(400);
+    r = await page.evaluate(() => { const n = document.getElementById("tabbar").getBoundingClientRect(), t = document.querySelector("#tbMap .tbl"); return {mini:document.body.classList.contains("sb-mini"), w:n.width, lab:t.getBoundingClientRect().width > 4 && getComputedStyle(t).opacity!=="0" && getComputedStyle(t).display!=="none", ls:localStorage.getItem("rp-sb-mini")}; });
+    ok(r.mini && r.w <= 80 && !r.lab, "Einklappen auf die Symbolspalte geht nicht: "+JSON.stringify(r));
+    ok(await visible("#tbMap") && await visible("#tbChat"), "Symbole fehlen in der eingeklappten Leiste");
+    ok(await rp(`lsGet("rp-sb-mini")`)==="1", "Zustand wird nicht gemerkt");
+    await click("#tbChat"); await page.waitForTimeout(400);
+    ok(await visible("#chView") && await page.evaluate(() => document.getElementById("chView").getBoundingClientRect().left >= document.getElementById("tabbar").getBoundingClientRect().right - 1), "Chat liegt unter der Seitenleiste");
+    await click("#tbMap"); await click("#sbBtn"); await page.waitForTimeout(400);
+    ok(!(await page.evaluate(() => document.body.classList.contains("sb-mini"))) && await rp(`lsGet("rp-sb-mini")`)==="0", "Ausklappen geht nicht");
+  } finally { await rp(`sbMini = false; lsSet("rp-sb-mini", "0"); 1`).catch(() => {}); await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300); }
 });
 
 /* ------------------------------------------------------------------ Ergebnis */

@@ -261,6 +261,10 @@ document.addEventListener("click", function(e){
     case "wpark": setPark(t.getAttribute("data-pid") || id || sel, true); break;
     case "wunpark": setPark(t.getAttribute("data-pid") || id || sel, false); break;
     case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(); break;
+    case "sbtoggle": sbToggle(); break;
+    case "sbclose": sbClose(); break;
+    case "askmic": closeMenus(); openAiChat(); aiDictate(); break;
+    case "askvoice": closeMenus(); openAiChat(); aiAct("voice"); break;
     case "srchopen": closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;

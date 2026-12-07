@@ -2072,20 +2072,6 @@ body.profopen .toprow{display:none}
 /* Profil, Besucht, Mitteilungen: Inhalt läuft beim Scrollen weich unscharf unter der Kopfleiste durch (Glas wie im Chat) */
 body.profopen:is(:has(#profView:not([hidden])),:has(#lsView:not([hidden])),:has(#ntView:not([hidden])),:has(#plView:not([hidden]))) .top::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-20px;z-index:-1;pointer-events:none;background:color-mix(in srgb,var(--sheet) 72%,transparent);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);-webkit-mask-image:linear-gradient(#000 calc(100% - 20px),transparent);mask-image:linear-gradient(#000 calc(100% - 20px),transparent)}
 @media (min-width:900px), (orientation:landscape) and (max-height:500px){ .tabbar{width:min(440px,calc(100% - 24px))} }
-/* Knopf „Tagesplan & Wunschliste“ im selben Liquid-Glass-Look wie die Leiste oben */
-#sheetOpen{isolation:isolate;padding:12px 20px;
-  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.12)),color-mix(in srgb,var(--sheet) 46%,transparent);
-  -webkit-backdrop-filter:blur(22px) saturate(200%) brightness(1.04);backdrop-filter:blur(22px) saturate(200%) brightness(1.04);
-  border:.5px solid rgba(255,255,255,.55);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.08);
-  transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
-#sheetOpen::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(120% 90% at 20% -20%,rgba(255,255,255,.45),transparent 55%),radial-gradient(90% 80% at 110% 130%,rgba(255,255,255,.18),transparent 60%)}
-#sheetOpen:active{transform:translateX(-50%) scale(1.06)}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #sheetOpen{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03)),color-mix(in srgb,var(--sheet) 50%,transparent);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.45)}
-  :root:not([data-theme="light"]) #sheetOpen::before{background:radial-gradient(120% 90% at 20% -20%,rgba(255,255,255,.14),transparent 55%)} }
-:root[data-theme="dark"] #sheetOpen{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03)),color-mix(in srgb,var(--sheet) 50%,transparent);border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.45)}
-:root[data-theme="dark"] #sheetOpen::before{background:radial-gradient(120% 90% at 20% -20%,rgba(255,255,255,.14),transparent 55%)}
-@media (prefers-reduced-motion: reduce){ #sheetOpen{transition:none} }
 /* Einheitliches Liquid Glass für alles, was über der Karte schwebt – transparenter als zuvor */
 :root{--lg-bg:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.05)),color-mix(in srgb,var(--sheet) 26%,transparent);--lg-bd:rgba(255,255,255,.6);
   --lg-sh:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(255,255,255,.2),inset 0 0 0 .5px rgba(255,255,255,.14),0 8px 26px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08);
@@ -2095,10 +2081,10 @@ body.profopen:is(:has(#profView:not([hidden])),:has(#lsView:not([hidden])),:has(
   --lg-sh:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.42);--lg-glare:radial-gradient(120% 90% at 20% -20%,rgba(255,255,255,.13),transparent 55%);--lg-blur:blur(18px) saturate(190%)} }
 :root[data-theme="dark"]{--lg-bg:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02)),color-mix(in srgb,var(--sheet) 34%,transparent);--lg-bd:rgba(255,255,255,.16);
   --lg-sh:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.42);--lg-glare:radial-gradient(120% 90% at 20% -20%,rgba(255,255,255,.13),transparent 55%);--lg-blur:blur(18px) saturate(190%)}
-.tabbar,#sheetOpen,.menubtn,.trip,.rail,.cg{background:var(--lg-bg) !important;-webkit-backdrop-filter:var(--lg-blur) !important;backdrop-filter:var(--lg-blur) !important;border:.5px solid var(--lg-bd) !important;box-shadow:var(--lg-sh) !important}
+.menubtn,.trip,.rail,.cg{background:var(--lg-bg) !important;-webkit-backdrop-filter:var(--lg-blur) !important;backdrop-filter:var(--lg-blur) !important;border:.5px solid var(--lg-bd) !important;box-shadow:var(--lg-sh) !important}
 .menubtn,.trip,.cg{position:relative;isolation:isolate}
 .rail{isolation:isolate}
-.tabbar::before,#sheetOpen::before,.menubtn::before,.trip::before,.rail::before,.cg::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:var(--lg-glare)}
+.menubtn::before,.trip::before,.rail::before,.cg::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:var(--lg-glare)}
 .cg button + button{border-top-color:rgba(127,127,135,.22)}
 .menubtn.dot::after{border-color:transparent}
 /* Profilseite */
@@ -3227,13 +3213,9 @@ body.sheetmin .sheet .tabs,body.sheetmin #body{opacity:0;pointer-events:none}
 body.sheetmin .sheet .handle{width:56px;height:5px;background:color-mix(in srgb,var(--ink) 45%,transparent)}
 @media (min-width:900px), (orientation:landscape) and (max-height:500px){ body.sheetmin .sheet .tabs,body.sheetmin #body{opacity:1;pointer-events:auto} }
 /* Eingeklappt: Blatt ganz weg, stattdessen Knopf zum Antippen – mit Abstand zur Home-Leiste (Wischen dort öffnet das iOS-Multitasking) */
-#sheetOpen{display:none;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:17;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:.5px solid var(--glass-bd,var(--line));background:var(--glass-hi,var(--sheet));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 4px 20px rgba(0,0,0,.16);color:var(--ink);font:inherit;font-size:15px;font-weight:600;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-#sheetOpen svg{width:16px;height:16px}
-#sheetOpen:active{transform:translateX(-50%) scale(.96)}
-body.sheetmin #sheetOpen{display:inline-flex}
 body.sheetmin .sheet{visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
 @media (min-width:900px), (orientation:landscape) and (max-height:500px){ body.profopen .top{left:0} }
-@media (min-width:900px), (orientation:landscape) and (max-height:500px){ body.sheetmin #sheetOpen{display:none} body.sheetmin .sheet{visibility:visible} }
+@media (min-width:900px), (orientation:landscape) and (max-height:500px){ body.sheetmin .sheet{visibility:visible} }
 
 .lrow{display:flex;align-items:center;gap:6px}
 .vis-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--fill)}
@@ -4429,7 +4411,7 @@ input,textarea,select,button{font-family:inherit}
 .tabbar,.ctrl .cg,.toprow .trip,.toprow .menubtn,.rail{-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%)}
 .tb svg{width:24px;height:24px}
 .tb{color:var(--ink)}
-#srchBtn svg{color:var(--accent)}
+#srchBtn svg{color:var(--muted)}
 /* Typografie: ruhiger, etwas leichter */
 h1,h2,h3,h4,.ag-title,.pf-id b,.dc-title b{font-weight:600;letter-spacing:-.005em}
 .nh-tx em,.rc-big,.rc-rb{font-weight:700}
@@ -4839,6 +4821,221 @@ body{font-family:var(--f-body);letter-spacing:0;background:var(--sheet)}
 h1,h2,h3,h4{font-optical-sizing:auto}
 /* Kleine Zeichen in Kreisen/Plaketten bleiben in Inter */
 .ht .h,.ag-av,.mzq-av,.nav-ui .nh-tx em,.nav-ui .nav-sum b,.nh-tx em{font-family:var(--f-body)}
+
+/* ----- Aufbau „Kiesel“: Kopfzeile (Seitenleisten-Knopf · Reise · Profilbild), Navigation als Seitenleiste, unten „Suchen oder fragen“ ----- */
+:root{--nw:0px;--ask-h:52px}
+.top{flex-direction:row !important;align-items:center;gap:8px}
+.toprow{display:flex !important;align-items:center;gap:8px;width:100%;max-width:none;pointer-events:none}
+.toprow > *{pointer-events:auto}
+.toprow .menubtn,.toprow .tbprof{width:42px;height:42px;flex:0 0 42px;border-radius:50% !important}
+.toprow #sbBtn{position:relative;order:0}
+.toprow #sbBtn svg{width:21px;height:21px}
+.sb-dot{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--sheet)}
+.sb-dot[hidden]{display:none}
+.toprow .trip{order:1;margin:0 auto !important;flex:0 1 auto;max-width:calc(100% - 160px) !important;min-width:0;height:42px;box-sizing:border-box;border-radius:21px !important;padding:0 14px 0 18px !important;gap:7px;display:flex;align-items:center}
+.toprow .trip b{font:500 19px/1 var(--f-display) !important;letter-spacing:-.01em}
+.toprow .trip span{font:400 14px/1 var(--f-body);color:var(--muted)}
+.toprow #b3dBtn{order:2;margin:0 !important;position:static !important}
+.toprow #camBtn{order:3;margin:0 !important}
+.toprow .tbprof{order:4;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;position:relative}
+.toprow .tbprof .tbimg{width:42px;height:42px;line-height:42px;font-size:16px;font-weight:600;box-shadow:var(--sh1)}
+.toprow .tbprof .tbimg.init{background:var(--accent);color:var(--onac)}
+.toprow .tbprof svg{width:26px;height:26px}
+.toprow .tbprof.dot::after{content:"";position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--sheet)}
+/* schwebende Knöpfe: Papierfläche, weicher Schatten, kein Glasrand */
+.menubtn,.trip,.rail,.cg{background:var(--sheet) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:0 !important;box-shadow:var(--sh1) !important}
+.menubtn::before,.trip::before,.rail::before,.cg::before{display:none !important}
+.ctrl .cg{border-radius:21px !important;overflow:hidden}
+#aiBtn{color:var(--accent)}
+#aiBtn .ai-spark{width:21px;height:21px}
+/* Seiten (Profil, Besucht, Entdecken, Chats, Mitteilungen): oben bleiben nur Seitenleisten-Knopf und Profilbild */
+body.profopen .toprow{display:flex !important}
+body.profopen .toprow :is(.trip,#camBtn,#b3dBtn){display:none !important}
+body.profopen .toprow .tbprof{margin-left:auto}
+
+/* Seitenleiste */
+.sidebar{position:fixed;z-index:60;left:0;top:0;bottom:0;width:min(316px,84vw);box-sizing:border-box;display:flex;flex-direction:column;background:var(--sheet);color:var(--ink);
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 12px calc(env(safe-area-inset-bottom,0px) + 10px) max(12px,env(safe-area-inset-left,0px));
+  box-shadow:0 0 40px rgba(0,0,0,.18);transform:translateX(-105%);visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}
+body.sb-open .sidebar{transform:none;visibility:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sb-scrim{position:fixed;inset:0;z-index:59;background:rgba(0,0,0,.28);animation:sbFade .2s ease both}
+.sb-scrim[hidden]{display:none}
+@keyframes sbFade{from{opacity:0}to{opacity:1}}
+.sb-in{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;-webkit-overflow-scrolling:touch}
+.sidebar .tb{position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--ink);font:400 16px/1.2 var(--f-body);text-align:left;cursor:pointer;flex:none}
+.sidebar .tb[hidden]{display:none}
+.sidebar .tb svg{width:21px;height:21px;flex:none}
+.sidebar .tb.on{background:var(--chip)}
+.sidebar .tb.on svg{color:var(--accent)}
+.sidebar .tb .tbl{flex:1;min-width:0}
+.sidebar #tbSearch{background:var(--chip);color:var(--muted);margin-bottom:8px;min-height:44px;border-radius:14px}
+.sidebar #tbSearch svg{width:18px;height:18px}
+.sidebar .tbcnt,.sidebar .bell-n{position:static;order:3;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border:0;border-radius:11px;background:var(--accent) !important;color:var(--onac);font:600 12.5px/22px var(--f-body);text-align:center}
+.sidebar .tbcnt[hidden],.sidebar .bell-n[hidden]{display:none}
+.sb-trips{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.sb-trips h3{margin:0;padding:14px 14px 6px;font:400 13px/1.2 var(--f-body);color:var(--muted)}
+.sb-trip{display:flex;align-items:center;gap:13px;width:100%;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:none;color:var(--ink);font:400 16px/1.2 var(--f-body);text-align:left;cursor:pointer}
+.sb-trip i{flex:0 0 21px;height:21px;display:grid;place-items:center}
+.sb-trip i::before{content:"";width:6px;height:6px;border-radius:50%;border:1.5px solid var(--muted)}
+.sb-trip[aria-current="true"] i::before{width:9px;height:9px;border:0;background:var(--accent)}
+.sb-trip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-trip small{font-size:13px;color:var(--muted);white-space:nowrap}
+.sb-trip.sb-new{color:var(--accent)}
+.sb-trip.sb-new svg{width:21px;height:21px;flex:none}
+.sb-foot{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:10px;border-top:1px solid var(--hair)}
+.sb-foot:empty{display:none}
+.sb-me{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:4px 6px;border:0;border-radius:12px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.sb-me .tbimg{width:36px;height:36px;flex:none;border-radius:50%;object-fit:cover;display:block}
+.sb-me .tbimg.init{background:var(--accent);color:var(--onac);font:600 15px/36px var(--f-body);text-align:center}
+.sb-me span{min-width:0;display:grid}
+.sb-me b{font:500 15px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-me small{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-gear{width:40px;height:40px;flex:none;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.sb-gear svg{width:21px;height:21px}
+body.gated .sidebar,body.gated .sb-scrim,body.gated .askbar,body.navon .askbar,body.kb-sheet .askbar,body.profopen .askbar,body.notrip .askbar,body.wmfull .sidebar{display:none !important}
+@media (prefers-reduced-motion: reduce){ .sidebar{transition:none !important} .sb-scrim{animation:none} }
+
+/* Leiste „Suchen oder fragen“ */
+.askbar{position:fixed;z-index:18;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);height:var(--ask-h);box-sizing:border-box;
+  display:flex;align-items:center;gap:2px;padding:0 7px 0 6px;border-radius:26px;background:var(--card);box-shadow:0 0 0 1px var(--hair),0 6px 22px rgba(0,0,0,.12)}
+.askbar button{border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:0;flex:none;width:40px;height:40px;border-radius:50%}
+.askbar button svg{width:20px;height:20px}
+.askbar #sheetOpen{color:var(--ink)}
+.askbar #sheetOpen span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body:not(.sheetmin) .askbar #sheetOpen{background:var(--chip)}
+.askbar .ask-in{flex:1;min-width:0;width:auto;height:100%;border-radius:0;display:flex;align-items:center;gap:10px;padding:0 6px;font:400 15.5px/1 var(--f-body);text-align:left}
+.askbar .ask-in svg{width:19px;height:19px;flex:none}
+.askbar .ask-in span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.askbar .ask-ai{width:38px;height:38px;background:var(--ink);color:var(--sheet);margin-left:4px}
+@media (min-width:900px), (orientation:landscape) and (max-height:500px){
+  .askbar{left:calc(var(--nw) + var(--sw) + 16px);right:auto;width:min(420px,calc(100vw - var(--nw) - var(--sw) - 96px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+  body.side-off .askbar{left:calc(var(--nw) + max(40px,env(safe-area-inset-left,0px) + 34px))}
+  .askbar #sheetOpen{display:none}
+  .askbar{padding-left:14px}
+}
+/* Laptop: Seitenleiste steht fest links neben Planung und Karte, einklappbar auf eine Symbolspalte */
+@media (min-width:900px) and (min-height:501px){
+  body.sb-fix{--nw:248px}
+  body.sb-fix.sb-mini{--nw:68px}
+  body.sb-fix.gated,body.sb-fix.wmfull{--nw:0px}
+  body.sb-fix .sidebar{transform:none;visibility:visible;transition:width .2s ease;width:var(--nw);z-index:23;box-shadow:none;border-right:1px solid var(--hair);padding-top:14px}
+  body.sb-fix .sheet{left:var(--nw)}
+  body.sb-fix .top{left:calc(var(--nw) + var(--sw))}
+  body.sb-fix .card{left:calc(var(--nw) + var(--sw) + 16px)}
+  body.sb-fix .attr{left:calc(var(--nw) + var(--sw) + 10px)}
+  body.sb-fix .rail{left:calc(var(--nw) + var(--sw) + 10px)}
+  body.sb-fix .edge{left:calc(var(--nw) + var(--sw))}
+  body.sb-fix.side-off .sheet{transform:translateX(calc(-100% - var(--nw)))!important}
+  body.sb-fix.side-off .edge{left:var(--nw)}
+  body.sb-fix.side-off .top{left:var(--nw)}
+  body.sb-fix.side-off .rail{left:calc(var(--nw) + 32px)}
+  body.sb-fix.side-off .card{left:calc(var(--nw) + 36px)}
+  body.sb-fix.side-off .attr{left:calc(var(--nw) + 30px)}
+  body.sb-fix.profopen .top{left:var(--nw)}
+  body.sb-fix .profview{left:var(--nw)}
+  /* eingeklappt: nur Symbole */
+  body.sb-mini .sidebar{padding-left:10px;padding-right:10px}
+  body.sb-mini .sidebar .tb{justify-content:center;padding:0}
+  body.sb-mini .sidebar .tbl,body.sb-mini .sb-trips h3,body.sb-mini .sb-trip span,body.sb-mini .sb-trip small,body.sb-mini .sb-me span,body.sb-mini .sb-gear{display:none}
+  body.sb-mini .sb-trip{justify-content:center;padding:0}
+  body.sb-mini .sb-me{justify-content:center;padding:4px 0}
+  body.sb-mini .sidebar .tbcnt,body.sb-mini .sidebar .bell-n{position:absolute;top:4px;right:6px;min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 4px}
+  body.sb-mini .sb-trips{border-top:1px solid var(--hair);margin-top:8px;padding-top:8px}
+}
+.askbar .ask-in svg{color:var(--muted)}
+/* Papier statt Glas: Blatt, Karten und Menüs sind deckende, ruhige Flächen */
+.sheet,.card,.pop-card,.ag-card,.tripmenu,.layers,.addmenu,.attr,.mapnote{background:var(--sheet) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+.sheet{border-top:0 !important;border-radius:26px 26px 0 0;box-shadow:0 -6px 30px rgba(0,0,0,.10)}
+@media (min-width:900px), (orientation:landscape) and (max-height:500px){ .sheet{border-radius:0;box-shadow:none;border-right:1px solid var(--hair)} }
+
+/* ----- Ort-Karte als Sheet von unten (Telefon) bzw. ruhige Karte (Laptop) ----- */
+.card{border:0 !important;border-radius:22px !important;box-shadow:var(--sh2) !important;padding:16px 18px !important;gap:12px !important}
+.card h3,.card .cht h3{font:500 25px/1.15 var(--f-display) !important;letter-spacing:-.01em;padding-right:0}
+.card .ch{align-items:flex-start;flex-wrap:wrap;gap:0 10px;padding-right:44px}
+.card .cht{flex:1 1 0;min-width:0}
+.card .cht p{margin:4px 0 0;font-size:14px;line-height:1.3;color:var(--muted)}
+.card .cic{display:none !important}
+.card .x{top:14px;right:14px;width:32px;height:32px;background:var(--chip);color:var(--ink);font-size:17px;font-weight:400}
+/* Fotos als Streifen unter dem Titel */
+.card .ch .cph{order:5;flex:0 0 100%;margin:12px -44px 0 0;width:calc(100% + 44px);padding:0;display:flex;gap:6px}
+.card .ch .cph img{flex:1 1 0;min-width:0;width:auto;height:104px;border-radius:6px;border:0;box-shadow:none;margin:0 !important}
+.card .ch .cph img:first-of-type{border-radius:14px 6px 6px 14px}
+.card .ch .cph img:last-of-type{border-radius:6px 14px 14px 6px}
+.card .ch .cph img:only-of-type{border-radius:14px}
+.card .ch .cph b{right:8px;bottom:8px;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font-weight:600}
+.card .ch .cphadd{order:2;align-self:flex-start;margin:0}
+.card .cnote{font-size:15px !important;line-height:1.4;color:var(--ink)}
+/* Aktionen: runde Knöpfe mit Beschriftung darunter, Route zuerst und in Terrakotta */
+.card .ctiles{display:flex;gap:4px !important;margin:4px 0 0;justify-content:space-between}
+.card .ctiles .jp-tile{flex:1 1 0 !important;min-width:0;min-height:0;padding:0 !important;gap:6px;background:none !important;border-radius:0;font:400 12px/1.2 var(--f-body);color:var(--muted)}
+.card .ctiles .jp-tile span{color:var(--muted);font-size:12px;letter-spacing:0}
+.card .ctiles .jp-tile svg{width:21px;height:21px;padding:14.5px;box-sizing:content-box;border-radius:50%;background:var(--chip);color:var(--ink)}
+.card .ctiles .jp-tile[data-act=go]{order:-1}
+.card .ctiles .jp-tile[data-act=go] svg,.card .ctiles .jp-tile.pri svg{background:var(--accent);color:var(--onac)}
+.card .ctiles .jp-tile.on svg{background:var(--ok,#5E9970);color:#fff}
+.card .ctiles .jp-tile.on span,.card .ctiles .jp-tile.pri span{color:var(--muted)}
+.card .ctiles .crate.set{background:none !important}
+.card .ctiles .crate.set svg{background:var(--acs);color:var(--accent)}
+.card .ctiles .tbadge{top:-3px;right:calc(50% - 30px);background:var(--accent) !important;color:var(--onac);box-shadow:0 0 0 2px var(--sheet)}
+@media (max-width:899.98px) and (orientation:portrait), (max-width:899.98px) and (min-height:500.02px){
+  .card{left:0 !important;right:0 !important;bottom:0 !important;max-width:none !important;border-radius:26px 26px 0 0 !important;box-shadow:0 -6px 30px rgba(0,0,0,.12) !important;
+    padding:8px 20px calc(env(safe-area-inset-bottom,0px) + var(--ask-h) + 30px) !important;animation:sheetUp .26s cubic-bezier(.2,.8,.2,1)}
+  .card::before{content:"";width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;margin:0 auto 2px}
+  .card .x{top:22px;right:18px}
+  .card h3,.card .cht h3{font-size:27px !important}
+}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){ .card{animation:none !important} }
+
+/* ----- Profil: Reisen als Liste, die aktive Reise groß; Reiter als ruhige Textreiter ----- */
+.pf-id b,.pf-side .pf-id b{font:500 27px/1.15 var(--f-display) !important;letter-spacing:-.01em !important}
+.pf-head .pf-av{box-shadow:none !important}
+.pf-head .pf-av.init{background:var(--accent) !important;color:var(--onac)}
+.pf-side .pf-stats{border:0 !important;background:none !important;padding:0 !important;height:auto;margin-top:4px;gap:14px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pf-side .pf-stats .pf-fi,.pf-side .pf-stats i{display:none}
+.pf-side .pf-stats button{padding:0;height:24px}
+.pf-side .pf-stats b{font-weight:600}
+.pf-head .pf-gear{background:var(--chip) !important;border:0 !important;color:var(--ink) !important;width:38px;height:38px;flex-basis:38px}
+.pf-head+.pf-seg,.ls-head .pf-seg{background:none;border-radius:0;padding:0;gap:22px;border-bottom:1px solid var(--hair);margin:0 -16px 14px;padding:0 20px;overflow-x:auto;scrollbar-width:none}
+.pf-head+.pf-seg button,.ls-head .pf-seg button{flex:0 0 auto;padding:10px 0 12px;border-radius:0;background:none !important;box-shadow:none;font:400 15px/1.2 var(--f-body);color:var(--muted)}
+.pf-head+.pf-seg button[aria-selected="true"],.ls-head .pf-seg button[aria-selected="true"]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.pf-grid{display:flex !important;flex-direction:column;gap:2px !important}
+.pf-tw{order:1}
+.pf-trip{display:grid !important;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:14px;aspect-ratio:auto !important;border-radius:14px !important;background:none !important;box-shadow:none !important;padding:9px 44px 9px 4px !important;overflow:visible !important}
+.pf-trip .pf-cov{position:static !important;width:56px;height:56px;border-radius:14px !important;aspect-ratio:auto}
+.pf-trip .pf-cov::after{display:none}
+.pf-cov.lt{background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 55%,var(--chip)),color-mix(in srgb,var(--cc) 75%,#3a3835)) !important}
+.pf-cov.lt i{font:500 20px/1 var(--f-display) !important;margin:0 !important;letter-spacing:0 !important}
+.pf-trip .pf-tt{position:static !important;padding:0 !important;color:var(--ink) !important}
+.pf-trip .pf-tt b{font:500 16.5px/1.25 var(--f-body) !important;text-shadow:none !important}
+.pf-trip .pf-tt small{color:var(--muted) !important;font-size:13.5px !important}
+.pf-trip .pf-bdg{display:none}
+.pf-more{top:50% !important;right:2px !important;transform:translateY(-50%);background:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:var(--muted) !important}
+/* aktive Reise: große Karte ganz oben */
+.pf-tw:has(.pf-trip.cur){order:0;margin-bottom:10px}
+.pf-trip.cur{grid-template-columns:minmax(0,1fr);gap:0;padding:0 !important;background:var(--chip) !important;border-radius:18px !important;overflow:hidden !important}
+.pf-trip.cur .pf-cov{width:100%;height:132px;border-radius:0 !important}
+.pf-trip.cur .pf-cov.lt i{font-size:44px !important;opacity:.9}
+.pf-trip.cur .pf-tt{padding:12px 16px 14px !important}
+.pf-trip.cur .pf-tt b{font:500 21px/1.2 var(--f-display) !important;letter-spacing:-.01em}
+.pf-trip.cur .pf-bdg{display:flex;left:12px;top:12px}
+.pf-trip.cur .pf-bdg .pf-act{display:none}
+.pf-trip.cur .pf-bdg .pf-st{background:rgba(31,30,29,.72) !important;color:#fff;font-weight:500;padding:5px 10px;box-shadow:none}
+.pf-tw:has(.pf-trip.cur) .pf-more{top:10px !important;right:10px !important;transform:none;background:rgba(31,30,29,.45) !important;color:#fff !important}
+.pf-tw:has(.pf-new){order:2}
+.pf-new{aspect-ratio:auto !important;border:0 !important;background:none !important;display:grid !important;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-items:center;justify-items:start;text-align:left;padding:9px 4px !important;border-radius:14px !important}
+.pf-new .pf-plus{grid-row:1 / 3;width:56px;height:56px;border-radius:14px;background:var(--chip);color:var(--ink);box-shadow:none;margin:0;font-weight:300;font-size:26px}
+.pf-new b{font:500 16.5px/1.25 var(--f-body) !important;align-self:end}
+.pf-new small{font-size:13.5px !important;align-self:start}
+.pf-demo{background:var(--chip) !important}
+.pf-arch{border:0 !important;background:var(--chip) !important}
+.pf-trip.cur .pf-cov{display:block !important;background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 30%,#5b6570),#23282e) !important}
+.pf-trip.cur .pf-cov.lt i{display:none}
+/* 2D/3D-Knopf: sein Platz bleibt frei, damit beim Einblenden nichts springt */
+.toprow #b3dBtn[hidden]{display:grid !important;visibility:hidden;pointer-events:none}
+/* Weltkarte im Vollbild: Kopfzeile weg (der Vollbild-Knopf der Karte sitzt oben rechts) */
+body.wmfull .toprow{display:none !important}
+@media (min-width:1100px) and (min-height:501px){ body.sb-fix.mouse.chwide #chView{left:calc(var(--nw) + 380px)} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -4863,16 +5060,8 @@ h1,h2,h3,h4{font-optical-sizing:auto}
 </div>
 
 <div class="top"><button type="button" class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menü" hidden></button>
-<nav class="tabbar" id="tabbar" aria-label="Navigation"><span class="tbpill" id="tbPill" aria-hidden="true"></span>
-<button type="button" class="tb on" id="tbMap" data-act="navmap" aria-label="Karte" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg></button>
-<button type="button" class="tb" id="tbList" data-act="navlist" aria-label="Besucht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg></button>
-<button type="button" class="tb" id="tbDisc" data-act="navdisc" aria-label="Entdecken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg></button>
-<button type="button" class="tb" id="tbSearch" data-act="navsrch" aria-label="Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg></button>
-<button type="button" class="tb" id="tbChat" data-act="navchat" aria-label="Chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z"/></svg><b class="tbcnt" id="chBadge" hidden></b></button>
-<button type="button" class="tb" id="bellBtn" data-act="bell" aria-label="Mitteilungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.8a6 6 0 0 1 12 0c0 4.3 1.7 6 2.3 6.7H3.7C4.3 15.8 6 14.1 6 9.8z"/><path d="M9.8 19.6a2.3 2.3 0 0 0 4.4 0"/></svg><b class="bell-n" id="bellN" hidden></b></button>
-<button type="button" class="tb" id="tbProf" data-act="navprof" aria-label="Profil"><span class="tbav" id="tbAv"></span></button>
-</nav>
-<div class="toprow"><button type="button" class="trip" id="tripBtn" aria-haspopup="true" aria-expanded="false"></button><button type="button" class="menubtn b3d" id="b3dBtn" aria-pressed="false" aria-label="2D-Ansicht – tippen für 3D" title="2D" hidden>2D</button><button type="button" class="menubtn" id="srchBtn" data-act="srchopen" aria-label="Orte suchen" title="Orte suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></button><button type="button" class="menubtn" id="camBtn" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Foto oder Standort"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div></div>
+
+<div class="toprow"><button type="button" class="menubtn" id="sbBtn" data-act="sbtoggle" aria-label="Seitenleiste" aria-expanded="false" aria-controls="tabbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/></svg><i class="sb-dot" id="sbDot" hidden></i></button><button type="button" class="trip" id="tripBtn" aria-haspopup="true" aria-expanded="false"></button><button type="button" class="menubtn b3d" id="b3dBtn" aria-pressed="false" aria-label="2D-Ansicht – tippen für 3D" title="2D" hidden>2D</button><button type="button" class="menubtn" id="camBtn" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Foto oder Standort"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button><button type="button" class="tb tbprof" id="tbProf" data-act="navprof" aria-label="Profil"><span class="tbav" id="tbAv"></span></button></div></div>
 <div class="profview" id="profView" hidden></div>
 <div class="profview plview" id="plView" hidden></div>
 <div class="profview ntview" id="ntView" hidden></div>
@@ -4886,11 +5075,24 @@ h1,h2,h3,h4{font-optical-sizing:auto}
 <div class="addmenu" id="addMenu" role="dialog" aria-label="Hinzufügen" hidden></div>
 <div class="tripmenu" id="mainMenu" hidden><button type="button" data-act="opentrips"><span>Reisen <b class="mbadge" id="invBadge" hidden></b></span><small>Private, gemeinsame Reisen, Anfragen</small></button><button type="button" data-act="openfriends"><span>Follower <b class="mbadge" id="frBadge" hidden></b></span><small>Follower, Gefolgt, Leute suchen</small></button><button type="button" data-act="openacct"><span>Mein Konto</span><small>Anmeldung, Abgleich, Einstellungen</small></button></div>
 
+<div class="sb-scrim" id="sbScrim" data-act="sbclose" hidden></div>
+<nav class="sidebar" id="tabbar" aria-label="Navigation">
+<div class="sb-in">
+<button type="button" class="tb" id="tbSearch" data-act="navsrch" aria-label="Suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span class="tbl">Suchen</span></button>
+<button type="button" class="tb on" id="tbMap" data-act="navmap" aria-label="Karte" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg><span class="tbl">Karte</span></button>
+<button type="button" class="tb" id="tbList" data-act="navlist" aria-label="Besucht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg><span class="tbl">Besucht</span></button>
+<button type="button" class="tb" id="tbDisc" data-act="navdisc" aria-label="Entdecken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span class="tbl">Entdecken</span></button>
+<button type="button" class="tb" id="tbChat" data-act="navchat" aria-label="Chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z"/></svg><span class="tbl">Chats</span><b class="tbcnt" id="chBadge" hidden></b></button>
+<button type="button" class="tb" id="bellBtn" data-act="bell" aria-label="Mitteilungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.8a6 6 0 0 1 12 0c0 4.3 1.7 6 2.3 6.7H3.7C4.3 15.8 6 14.1 6 9.8z"/><path d="M9.8 19.6a2.3 2.3 0 0 0 4.4 0"/></svg><span class="tbl">Mitteilungen</span><b class="bell-n" id="bellN" hidden></b></button>
+<div class="sb-trips" id="sbTrips"></div>
+</div>
+<div class="sb-foot" id="sbFoot"></div>
+</nav>
 <nav class="rail" id="rail" aria-label="Reisetage"></nav>
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="libIn" accept="image/*,image/heic,image/heif" multiple hidden>
 <div class="ctrl" id="ctrl">
-  <div class="cg cg-ai"><button type="button" id="aiBtn" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><span class="ai-lbl">KI</span></button></div>
+  <div class="cg cg-ai"><button type="button" id="aiBtn" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button></div>
   <div class="cg cg-zoom"><button type="button" id="zin" aria-label="Hineinzoomen">+</button><button type="button" id="zout" aria-label="Herauszoomen">−</button></div>
   <div class="cg">
   <button type="button" id="compass" aria-label="Karte nach Norden ausrichten" title="Nach Norden ausrichten"><svg viewBox="0 0 20 20"><path d="M10 2l3.2 8H6.8z" fill="var(--c1)"/><path d="M10 18l-3.2-8h6.4z" fill="currentColor" opacity=".55"/></svg></button>
@@ -4903,7 +5105,7 @@ h1,h2,h3,h4{font-optical-sizing:auto}
 <div class="ctrl navtools" id="navTools" aria-label="Suche, Hinzufügen und KI während der Navigation"><div class="cg">
   <button type="button" data-act="srchopen" aria-label="Orte suchen" title="Orte suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></button>
   <button type="button" id="navAdd" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Foto oder Standort"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
-  <button type="button" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><span class="ai-lbl">KI</span></button></div></div>
+  <button type="button" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button></div></div>
 <div class="layers" id="layers" hidden>
   <h4>Auf der Karte</h4>
   <div class="lrow"><label><input type="checkbox" id="lTr"><span class="sw" style="background:linear-gradient(90deg,#ee352e 0 25%,var(--bus) 25% 50%,#1BA1E2 50% 75%,#0A6CDB 75%)"></span>ÖPNV <small class="ltr-n" id="lTrN"></small></label><button type="button" class="lfbtn lchev" id="lTrBtn" data-act="trgrp" aria-expanded="false" aria-controls="lTrGrp" aria-label="Verkehrsmittel auswählen" title="Verkehrsmittel auswählen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
@@ -4959,7 +5161,12 @@ h1,h2,h3,h4{font-optical-sizing:auto}
   </div>
   <div class="body" id="body"></div>
 </section>
-<button type="button" id="sheetOpen" aria-label="Planung öffnen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg><span>Planung</span></button>
+<div class="askbar" id="askBar">
+<button type="button" id="sheetOpen" aria-label="Planung öffnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.3" fill="currentColor"/><circle cx="4.5" cy="12" r="1.3" fill="currentColor"/><circle cx="4.5" cy="18" r="1.3" fill="currentColor"/></svg><span>Planung</span></button>
+<button type="button" class="ask-in" id="srchBtn" data-act="srchopen" aria-label="Suchen oder fragen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><span>Suchen oder fragen</span></button>
+<button type="button" class="ask-mic" id="askMic" data-act="askmic" aria-label="Frage diktieren" title="Diktieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+<button type="button" class="ask-ai" id="askAi" data-act="askvoice" aria-label="Sprachchat mit der KI" title="Sprachchat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6.5v11M12 3.5v17M16 6.5v11M20 10v4"/></svg></button>
+</div>
 
 <script>
 (function(){
@@ -5087,7 +5294,9 @@ var FX = (function(){
   }
   function done(g, ms){ setTimeout(function(){ if(g.parentNode) g.parentNode.removeChild(g); }, ms); }
   var prevPg = {i:-1, t:0};
-  function tbIdx(id){ return Array.prototype.indexOf.call(document.querySelectorAll("#tabbar .tb"), document.getElementById(id)); }
+  var TBORD = ["tbMap", "tbList", "tbDisc", "tbSearch", "tbChat", "bellBtn", "tbProf"]; // Reihenfolge der Seiten (Gleitrichtung beim Wechsel), unabhängig von der Anordnung in der Seitenleiste
+  function tbIdx(id){ return TBORD.indexOf(id); }
+  function tbOn(){ for(var i = 0; i < TBORD.length; i++){ var e = document.getElementById(TBORD[i]); if(e && e.classList.contains("on")) return i; } return -1; }
   function out(el, k){
     if(k==="page") prevPg = {i:tbIdx(PAGES[el.id]), t:Date.now()};
     if(off() || !el.isConnected || !el.offsetWidth || !el.animate) return;
@@ -5107,7 +5316,7 @@ var FX = (function(){
     if(off()) return;
     if(k==="page"){
       // vorher offene Seite (wurde gerade geschlossen) oder sonst der aktive Reiter, meist die Karte
-      var a = Date.now() - prevPg.t < 120 ? prevPg.i : Array.prototype.indexOf.call(document.querySelectorAll("#tabbar .tb"), document.querySelector("#tabbar .tb.on")),
+      var a = Date.now() - prevPg.t < 120 ? prevPg.i : tbOn(),
           b = tbIdx(PAGES[el.id]), dir = a < 0 || b < 0 || a===b ? 0 : (b > a ? 1 : -1);
       el.style.setProperty("--fxx", (dir*28)+"px");
       // von Seite zu Seite: Fläche bleibt stehen, nur der Inhalt gleitet; von der Karte: die ganze Seite blendet ein
@@ -5218,7 +5427,8 @@ var FX = (function(){
       if(bx) slideIn(bx, dir); if(nb) pill(nb.closest("[role=tablist]"), nb, rel); }, 0); }, true);
   // Auswahl im Reiter gleitet vom alten zum neuen Reiter (statt umzuspringen)
   function pill(list, sel, r0){ if(off() || !list || !sel.animate) return;
-    var cs = getComputedStyle(sel); if(!cs.backgroundColor || cs.backgroundColor==="rgba(0, 0, 0, 0)" || cs.backgroundColor==="transparent") return;
+    var cs = getComputedStyle(sel), nobg = !cs.backgroundColor || cs.backgroundColor==="rgba(0, 0, 0, 0)" || cs.backgroundColor==="transparent";
+    if(nobg && (!cs.boxShadow || cs.boxShadow==="none")) return; // Textreiter mit Unterstrich (Design „Papier“): der Unterstrich gleitet
     var lr = list.getBoundingClientRect(), nr = sel.getBoundingClientRect(), p = document.createElement("i"); p.className = "fx-pill"; p.setAttribute("aria-hidden", "true");
     p.style.cssText = "left:"+(nr.left - lr.left - list.clientLeft)+"px;top:"+(nr.top - lr.top - list.clientTop)+"px;width:"+nr.width+"px;height:"+nr.height+"px;background:"+cs.backgroundColor+";border-radius:"+cs.borderRadius+";box-shadow:"+cs.boxShadow;
     list.classList.add("fx-seg"); list.insertBefore(p, list.firstChild);
@@ -7031,7 +7241,7 @@ function ntUnread(){ return NT.items.filter(function(x){ return !x.read; }).leng
 function ntBadge(){
   var b = $("bellBtn"); if(!b) return;
   var h0 = b.hidden; b.hidden = !acct.user; if(h0!==b.hidden) setTimeout(placeFloating, 0); var n = ntUnread(), e = $("bellN");
-  e.hidden = !n; e.textContent = n > 9 ? "9+" : n;
+  e.hidden = !n; e.textContent = n > 9 ? "9+" : n; sbDotSync();
   b.setAttribute("aria-label", "Mitteilungen"+(n ? ", "+n+" neu" : ""));
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */
@@ -8789,7 +8999,7 @@ function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date
   var y = new Date(n); y.setDate(n.getDate()-1); if(d.toDateString()===y.toDateString()) return "Gestern"+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : "");
   return d.toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : ""); }
 function chUnread(c){ var me = acct.user && acct.user.uid, L = c.last || {}; return !!(L.at && L.from && L.from!==me && L.at > ((c.read||{})[me]||0)); }
-function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } }
+function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } sbDotSync(); }
 function chWatch(){
   if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
   if(!chUnReg){ chUnReg = true; frUnsub.push(function(){ if(chUn){ chUn(); chUn = null; } chUnReg = false; }); }
@@ -10414,39 +10624,34 @@ function acctLocalClear(msg){
 /* ---------- Leiste oben & Profilseite ---------- */
 var profOpen = false, profTab = "mine";
 function setNavDot(on){ var a = $("menuBtn"); if(a) a.classList.toggle("dot", !!on); var b = $("tbProf"); if(b) b.classList.toggle("dot", !!on); }
-function tbPillSync(){
-  var bar = $("tabbar"), pill = $("tbPill"); if(!bar || !pill || bar.classList.contains("drag")) return;
-  var on = bar.querySelector(".tb.on"); if(!on || !on.offsetWidth){ pill.classList.remove("ready"); return; }
-  pill.style.width = on.offsetWidth+"px"; pill.style.setProperty("--x", on.offsetLeft+"px");
-  if(!pill.classList.contains("ready")) requestAnimationFrame(function(){ pill.classList.add("ready"); });
+function tbPillSync(){} // früher: wandernde Markierung der Tableiste; die Navigation ist jetzt eine Seitenleiste
+/* ---------- Seitenleiste (Design „Kiesel“): Telefon = Schublade von links, Laptop = dauerhaft offen und einklappbar ---------- */
+var sbOpen = false, sbMini = lsGet("rp-sb-mini")==="1", sbWideMQ = window.matchMedia("(min-width: 900px) and (min-height: 501px)");
+function sbWide(){ return sbWideMQ.matches; }
+function sbSync(){
+  var w = sbWide(), bc = document.body.classList, was = bc.contains("sb-fix")+"/"+bc.contains("sb-mini");
+  bc.toggle("sb-open", sbOpen && !w); bc.toggle("sb-fix", w); bc.toggle("sb-mini", w && sbMini);
+  $("sbScrim").hidden = !(sbOpen && !w);
+  $("sbBtn").setAttribute("aria-expanded", w ? !sbMini : sbOpen);
+  $("sbBtn").setAttribute("aria-label", w ? (sbMini ? "Seitenleiste ausklappen" : "Seitenleiste einklappen") : (sbOpen ? "Seitenleiste schließen" : "Seitenleiste öffnen"));
+  if(was!==bc.contains("sb-fix")+"/"+bc.contains("sb-mini")) setTimeout(function(){ if(typeof resize==="function") resize(); if(typeof placeFloating==="function") placeFloating(); }, 0);
 }
-window.addEventListener("resize", function(){ tbPillSync(); });
-try { new MutationObserver(function(){ setTimeout(tbPillSync, 30); }).observe(document.body, {attributes:true, attributeFilter:["class"]}); } catch(e){}
-setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTimeout(tbPillSync, 100); });
-/* Leiste: mit dem Finger hin und her ziehen, beim Loslassen wechselt der Reiter */
-(function(){
-  var bar = $("tabbar"); if(!bar) return; var g = null, eat = 0;
-  var tabs = function(){ return Array.prototype.filter.call(bar.querySelectorAll(".tb"), function(b){ return b.offsetWidth && getComputedStyle(b).visibility!=="hidden"; }); };
-  var at = function(x){ var best = null, bd = 1e9; tabs().forEach(function(b){ var r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width/2 - x); if(d < bd){ bd = d; best = b; } }); return best; };
-  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), w = pill.offsetWidth || 44, L = Math.max(4, Math.min(br.width - w - 4, x - br.left - w/2));
-    pill.style.setProperty("--x", L+"px"); var h = at(x); tabs().forEach(function(b){ b.classList.toggle("hov", b===h); }); };
-  bar.addEventListener("pointerdown", function(e){ if(e.button > 0) return; g = {x:e.clientX, id:e.pointerId, drag:false}; });
-  bar.addEventListener("pointermove", function(e){ if(!g || e.pointerId!==g.id) return;
-    if(!g.drag && Math.abs(e.clientX - g.x) > 8){ g.drag = true; bar.classList.add("drag"); try { bar.setPointerCapture(g.id); } catch(_){} if(navigator.vibrate) navigator.vibrate(5); }
-    if(g.drag){ e.preventDefault(); place(e.clientX); } });
-  var end = function(e, cancel){ if(!g || e.pointerId!==g.id) return; var G = g; g = null; if(!G.drag) return;
-    bar.classList.remove("drag"); tabs().forEach(function(b){ b.classList.remove("hov"); }); eat = Date.now();
-    var b = !cancel && at(e.clientX); if(b && !b.classList.contains("on")) b.click(); tbPillSync(); };
-  bar.addEventListener("pointerup", function(e){ end(e, false); });
-  bar.addEventListener("pointercancel", function(e){ end(e, true); });
-  bar.addEventListener("click", function(e){ if(Date.now() - eat < 350 && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } }, true);
-})();
+function sbToggle(){ if(sbWide()){ sbMini = !sbMini; lsSet("rp-sb-mini", sbMini ? "1" : "0"); } else sbOpen = !sbOpen; sbSync(); }
+function sbClose(){ if(sbOpen){ sbOpen = false; sbSync(); } }
+function sbDotSync(){ var d = $("sbDot"); if(!d) return; var c = $("chBadge"), n = $("bellN"); d.hidden = !((c && !c.hidden) || (n && !n.hidden)); }
+// Auswahl in der Schublade schließt sie (Telefon); am Laptop bleibt sie stehen
+$("tabbar").addEventListener("click", function(e){ if(e.target.closest("button,a") && !sbWide()) setTimeout(sbClose, 0); });
+document.addEventListener("keydown", function(e){ if(e.key==="Escape" && sbOpen){ sbClose(); $("sbBtn").focus(); } });
+try { sbWideMQ.addEventListener("change", function(){ sbOpen = false; sbSync(); }); } catch(e){}
+sbSync();
 function navActive(){ var pm = profOpen, np = ntPage, lp = lsPage, dp = dcPage, gp = gsPage || chPage; $("tbChat").classList.toggle("on", chPage); $("tbSearch").classList.toggle("on", gsPage); $("tbMap").classList.toggle("on", !pm && !np && !lp && !dp && !gp); $("tbProf").classList.toggle("on", pm); $("bellBtn").classList.toggle("on", np); $("tbList").classList.toggle("on", lp); $("tbDisc").classList.toggle("on", dp);
   document.body.classList.toggle("profopen", pm || np || lp || dp || gp || PL.open);
   if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); }
+function sbFoot(){ var f = $("sbFoot"); if(!f) return; var nm = (PROF && PROF.name) || "", un = "";
+  f.innerHTML = acct.user ? "<button type=\"button\" class=\"sb-me\" data-act=\"navprof\" aria-label=\"Profil\">"+avHTML("tbimg")+"<span><b>"+esc(nm || myMail() || "Profil")+"</b>"+(un ? "<small>@"+esc(un)+"</small>" : "")+"</span></button><button type=\"button\" class=\"sb-gear\" data-act=\"settings\" aria-label=\"Einstellungen\">"+PLGEAR+"</button>" : ""; }
 function avHTML(cls){ var ph = PROF && PROF.photo, nm = (PROF && PROF.name) || myMail() || "?";
   return ph ? "<img class=\""+cls+"\" src=\""+ph+"\" alt=\"\">" : "<span class=\""+cls+" init\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
-function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? avHTML("tbimg") : "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.2 18.4a7 7 0 0 1 11.6 0\"/></svg>"; }
+function navAv(){ sbFoot(); var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? avHTML("tbimg") : "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.2 18.4a7 7 0 0 1 11.6 0\"/></svg>"; }
 // Erneutes Antippen eines Leisten-Knopfs: in der Seite bleiben, Seite und innere Listen (z. B. Entdecken) nach oben scrollen
 function pageTop(id){ var v = $(id); if(!v) return; var l = [v].concat([].slice.call(v.querySelectorAll("*")));
   l.forEach(function(e){ if(e.scrollTop > 0 && e.scrollHeight > e.clientHeight){ try { e.scrollTo({top:0, behavior:"smooth"}); } catch(x){ e.scrollTop = 0; } } }); }
@@ -15111,6 +15316,7 @@ function insets(){
   var cd = $("card"); if(!desktop.matches && cd && !cd.hidden && cd.getClientRects().length){ var cdr = cd.getBoundingClientRect(); if(cdr.top > mr.top + mr.height/3) bottom = Math.max(bottom, mr.bottom - cdr.top + 4); }
   var left = rail.width ? rail.right + 4 : 4;
   if(desktop.matches){ var sh = $("sheet") && $("sheet").getBoundingClientRect(); if(sh && sh.width && !document.body.classList.contains("side-off")) left = Math.max(left, sh.right + 4); }
+  if(document.body.classList.contains("sb-fix")){ var sbr = $("tabbar").getBoundingClientRect(); if(sbr.width) left = Math.max(left, sbr.right + 4); } // Laptop: feste Seitenleiste links
   if(PL.open){ var pr = $("plView").getBoundingClientRect(); if(desktop.matches) left = Math.max(left, pr.right + 4); else bottom = Math.max(bottom, mr.bottom - pr.top + 4); } // Planer: Karte im freien Streifen darüber bzw. daneben
   return {top:top, left: left, bottom: bottom, right: right};
 }
@@ -15192,7 +15398,7 @@ function revealFree(p, z, always, mr, els){
   var rs = [];
   els.forEach(function(el){ if(el){ var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 8, r.top - 8, r.right + 8, r.bottom + 8]); } });
   var tb = document.querySelector(".top"); if(tb){ var tr = tb.getBoundingClientRect(); if(tr.bottom > Tp && tr.bottom < B/2) Tp = tr.bottom + 6; }
-  [$("rail"), $("sheet"), $("edgeBtn")].concat([].slice.call(document.querySelectorAll("#ctrl .cg"))).forEach(function(el){ if(!el || el.hidden) return; var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]); });
+  [$("rail"), $("sheet"), $("edgeBtn"), $("askBar"), document.body.classList.contains("sb-fix") ? $("tabbar") : null].concat([].slice.call(document.querySelectorAll("#ctrl .cg"))).forEach(function(el){ if(!el || el.hidden) return; var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]); });
   var clr = function(x, y){ var c = Math.min(x - L, R - x - 60, y - Tp, B - y); // rechts Platz für den Namen am Punkt
     for(var i = 0; i < rs.length && c > 0; i++){ var r = rs[i], dx = Math.max(r[0] - x - 60, 0, x - r[2]), dy = Math.max(r[1] - y, 0, y - r[3]); c = Math.min(c, dx || dy ? Math.sqrt(dx*dx + dy*dy) : 0); }
     return c; };
@@ -15331,7 +15537,7 @@ var DM_ROLES = {
     {ch:"start", s:"hero", t:"Willkommen bei Reiseplan", p:"Deine Reisen, deine Freunde und ihre besten Tipps an einem Ort. Plane jeden Tag mit echten Wegen, entdecke, was Menschen empfehlen, denen du vertraust, und teile deine schönsten Momente."},
     {ch:"start", s:"why", t:"Tipps von Freunden statt anonymer Sterne", p:"Sieh, wo deine Freunde waren und was sie wirklich lieben. Ein Tipp – und der Ort liegt in deinem Plan, samt Fußweg und U-Bahn dorthin.", ring:".mw-take", f:[195,142]},
     {ch:"start", s:"pillars", t:"Vorher, unterwegs, danach", p:"Vorher planst du Tag für Tag. Unterwegs führt dich die Karte und du hältst Fotos fest – auch ohne Netz. Danach bleibt ein Rückblick, den du mit Freunden teilst."},
-    {ch:"plan", t:"Die Leiste oben", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
+    {ch:"plan", t:"Die Seitenleiste", p:"Der Knopf oben links öffnet die Seitenleiste: Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und deine Reisen. Dein Profil erreichst du über das Bild oben rechts.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#sbBtn"}},
     {ch:"plan", s:"trips", t:"Deine Reisen auf einen Blick", p:"Tippe oben auf die Reise: Dort wechselst du zwischen Reisen und siehst ihren Status – Aktuell, In Planung, Option oder Abgeschlossen. Die laufende Reise steht immer zuerst.", ring:".mt-now", f:[60,50], real:{v:"tripmenu", el:"#tripMenu"}},
     {ch:"plan", s:"opt", t:"Noch nicht sicher? Als Option anlegen", p:"Bei „Neue Reise anlegen“ schaltest du „Option“ ein: Die Reise braucht dann keinen Termin und kein Hotel, nur Name und Ziel. Sammle schon Ideen und leg sie später fest.", ring:".mo-sw", f:[192,64], real:{v:"tripmenu", el:"#tripMenu [data-act=tripnew]"}},
     {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
@@ -15360,7 +15566,7 @@ var DM_ROLES = {
   ],
   obs: [
     {ch:"start", s:"hero", t:"Willkommen an Bord", p:"Jemand nimmt dich mit auf die Reise! Du siehst Plan, Karte, Fotos und Rückblicke, likest, kommentierst und chattest. Ändern können nur die Mitreisenden."},
-    {ch:"follow", t:"Die Leiste oben", p:"Karte, Liste, Entdecken, Suche, Chats, Mitteilungen und dein Profil. Über die Glocke erfährst du, wenn es Neues von der Reise gibt.", on:".m-bar", ring:".m-bar", f:[170,21], real:{v:"map", el:"#tabbar"}},
+    {ch:"follow", t:"Die Seitenleiste", p:"Der Knopf oben links öffnet die Seitenleiste mit Karte, Liste, Entdecken, Suche, Chats und Mitteilungen. Ein Punkt am Knopf zeigt, wenn es Neues von der Reise gibt.", on:".m-bar", ring:".m-bar", f:[170,21], real:{v:"map", el:"#sbBtn"}},
     {ch:"follow", t:"Beobachtete Reisen", p:"Oben steht die Reise, die du gerade ansiehst. Tippe darauf, um zwischen beobachteten Reisen zu wechseln. Im Profil findest du sie unter „Beobachtet“.", on:".m-trip", ring:".m-trip", f:[42,50], real:{v:"map", el:"#tripBtn"}},
     {ch:"follow", t:"Den Tag verfolgen", p:"Links wählst du den Reisetag. Im Tagesplan siehst du alle Stopps, abgehakte sind schon besucht. Auf der Karte erscheinen die Orte mit ihren Fotos.", on:".m-rail,.m-sheet,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], a:"done", real:{v:"day", el:"#rail"}},
     {ch:"follow", s:"notif", t:"Neues mitbekommen", p:"Neue Fotos, Kommentare und abgeschlossene Tage meldet dir die Glocke oben. Ein Tipp bringt dich direkt dorthin.", ring:".mn-first", f:[150,62], real:{v:"map", el:"#bellBtn"}},
@@ -15615,7 +15821,10 @@ function dmGo(i){
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
   dm.hidden = true;
   (DM_VIEW[st.real.v] || DM_VIEW.map)();
-  var t = document.querySelector(st.real.el), r = t && t.getBoundingClientRect();
+  var t = document.querySelector(st.real.el);
+  // liegt das Element in der Seitenleiste (Telefon: Schublade), öffnet sie sich dafür – ohne Gleiten, damit die Hervorhebung sofort passt
+  if(t && t.closest("#tabbar") && !sbWide() && !sbOpen){ var sbn = $("tabbar"); sbn.style.transition = "none"; sbOpen = true; sbSync(); void sbn.offsetWidth; setTimeout(function(){ sbn.style.transition = ""; }, 60); }
+  var r = t && t.getBoundingClientRect();
   if(t && r.width && r.height){ try { t.scrollIntoView({block:"nearest", inline:"nearest"}); } catch(e){} r = t.getBoundingClientRect(); }
   if(!t || !r.width || !r.height){ dmBack(); var m = dm.querySelector(".dm-miss"); if(m){ m.hidden = false; m.textContent = "Das erscheint in deiner App, sobald du eine Reise mit Orten und Fotos hast."; } return null; }
   var sp = document.createElement("div"); sp.id = "dmSpot"; sp.className = "dm-spot"; sp.setAttribute("role", "dialog"); sp.setAttribute("aria-label", st.t);
@@ -15629,7 +15838,7 @@ function dmGo(i){
 }
 function dmSpotOff(){ var s = $("dmSpot"); if(s) s.remove(); }
 function dmBack(){
-  dmSpotOff(); var p = dmPrev; dmPrev = null;
+  dmSpotOff(); sbClose(); var p = dmPrev; dmPrev = null;
   if(p){
     if(jp) closeJPop();
     if(!p.acc && !$("acctPop").hidden) closeSettings();
@@ -16791,15 +17000,17 @@ function sheetFullH(){ var h = window.innerHeight, t = document.querySelector(".
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
 var sheetPx = 0;
 function safeBottom(){ var p = $("sbProbe"); if(!p){ p = document.createElement("div"); p.id = "sbProbe"; p.style.cssText = "position:fixed;bottom:0;left:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none"; document.body.appendChild(p); } return p.offsetHeight || 0; }
-function sheetLow(){ var gh = grab ? grab.offsetHeight : 70; return Math.round(Math.max(PEEK, gh + 18) + safeBottom()); } // kleinste Höhe = Standardansicht (Reiter + Tagesüberschrift); darunter klappt es ein
+/* Leiste „Suchen oder fragen“: liegt am Telefon unten über dem Blatt; ihre Höhe (samt Abstand) hebt Blatt, Ort-Karte und Hinweise an */
+function askH(){ var b = $("askBar"); if(!b || desktop.matches || !b.offsetHeight) return 0; return Math.round(window.innerHeight - b.getBoundingClientRect().top); }
+function sheetLow(){ var gh = grab ? grab.offsetHeight : 70; return Math.round(Math.max(PEEK, gh + 18) + Math.max(safeBottom(), askH())); } // kleinste Höhe = Standardansicht (Reiter + Tagesüberschrift); darunter klappt es ein
 function sheetVisible(){ if(desktop.matches) return 0; var h = window.innerHeight; if(sheetPx && sheetState!=="min") return Math.max(sheetLow(), Math.min(sheetFullH(), sheetPx)); return sheetState==="min" ? minVisible() : sheetState==="peek" ? sheetLow() : sheetState==="full" ? sheetFullH() : Math.round(h*0.5); }
-function minVisible(){ var b = $("sheetOpen"); if(!b || !b.offsetHeight) return MIN; return Math.round(window.innerHeight - b.getBoundingClientRect().top + 6); }
+function minVisible(){ var a = askH(); return a ? a + 2 : MIN; }
 function applySheet(){
   var body = $("body");
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
   var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - sheetVisible());
   sheet.style.transform = "translate3d(0,"+off+"px,0)";
-  var pb = "calc("+(off+28)+"px + env(safe-area-inset-bottom,0px))";
+  var pb = "calc("+(off+28+askH())+"px + env(safe-area-inset-bottom,0px))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
 function setSheet(s, px){ sheetPx = px || 0; sheetState = s; document.body.classList.toggle("sheetfull", s==="full"); document.body.classList.toggle("sheetmin", s==="min"); if(s!=="min") sideOpen = true; syncSide(); applySheet(); placeFloating(); }
@@ -16822,12 +17033,13 @@ function toggleSide(){
 }
 function placeFloating(){
   var sv = desktop.matches ? 0 : sheetVisible();
-  $("card").style.bottom = (desktop.matches ? 16 : sv + 12)+"px";
+  var askD = 0; if(desktop.matches){ var ab = $("askBar"); if(ab && ab.offsetHeight) askD = Math.round(window.innerHeight - ab.getBoundingClientRect().top - 4); } // Laptop: Ort-Karte sitzt über der Leiste „Suchen oder fragen“
+  $("card").style.bottom = (desktop.matches ? 16 + askD : sv + 12)+"px";
   var topB = document.querySelector(".top").getBoundingClientRect().bottom;
   // Karte nach oben begrenzen: nie hinter die Leiste oben rutschen, Inhalt scrollt stattdessen
   var tr = document.querySelector(".toprow"), cardTop = Math.max(topB, tr && tr.offsetParent ? tr.getBoundingClientRect().bottom : 0);
-  var cmax = window.innerHeight - (desktop.matches ? 16 : sv + 12) - (cardTop + 10);
-  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.56)); // oberhalb bleibt Platz für den Punkt
+  var cmax = window.innerHeight - (desktop.matches ? 16 + askD : sv + 12) - (cardTop + 10);
+  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.64)); // oberhalb bleibt Platz für den Punkt
   $("card").style.maxHeight = Math.max(160, cmax)+"px";
   $("ctrl").style.top = (topB + 10)+"px"; navPlace();
   $("layers").style.top = Math.round($("layersBtn").getBoundingClientRect().top)+"px";
@@ -16879,7 +17091,7 @@ function placeFloating(){
   }
   // Knopf im eingeklappten Zustand: Tippen oder Hochwischen öffnet die Planung
   var so = $("sheetOpen"), soY = null;
-  so.addEventListener("click", function(){ setSheet("mid"); }); // öffnet direkt halbhoch (Karte oben bleibt sichtbar)
+  so.addEventListener("click", function(){ setSheet(sheetState==="min" ? "mid" : "min"); }); // Listen-Symbol in der Leiste: öffnet halbhoch (Karte oben bleibt sichtbar), erneutes Tippen klappt ein
   so.addEventListener("touchstart", function(e){ soY = e.touches[0].clientY; }, {passive:true});
   so.addEventListener("touchmove", function(e){ if(soY!==null && soY - e.touches[0].clientY > 30){ soY = null; setSheet("mid"); } }, {passive:true});
   // Griff + Reiter: Pointer-Events (Reiter bleiben antippbar)
@@ -17688,6 +17900,12 @@ function renderTop(){
   h += scopeBtns("map")+"<hr>"+
        (zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" data-act=\"opentrip\"><span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" : "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span></button>")+"<button type=\"button\" data-act=\"tripnew\">+ Neue Reise anlegen</button>";
   $("tripMenu").innerHTML = h;
+  // Seitenleiste: laufende und kommende Reisen, aktive zuerst markiert
+  var sbt = $("sbTrips"); if(sbt){ var sh = "<h3>Reisen</h3>";
+    scopeNow("map").map(function(k){ return S.trips[k]; }).filter(Boolean).forEach(function(x){ var on = x.id===S.cur && !zs;
+      sh += "<button type=\"button\" class=\"sb-trip\" data-act=\"trip\" data-trip=\""+x.id+"\" aria-current=\""+on+"\"><i></i><span>"+esc(x.name)+"</span><small>"+esc(x.opt ? "Option" : rangeLabel(x.start,x.end))+"</small></button>"; });
+    sh += "<button type=\"button\" class=\"sb-trip sb-new\" data-act=\"tripnew\">"+ic("plus")+"<span>Neue Reise</span></button>";
+    if(sbt.innerHTML!==sh) sbt.innerHTML = sh; }
   var d = dayByKey(cur), r = "";
   if(d && allOn()) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"b ab\" style=\"--dc:"+allDc()+"\"></span>Alle<span class=\"cnt\">"+days().length+" Tage</span><span class=\"chev\">"+CHEV+"</span></button>";
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";
@@ -20309,6 +20527,10 @@ document.addEventListener("click", function(e){
     case "wpark": setPark(t.getAttribute("data-pid") || id || sel, true); break;
     case "wunpark": setPark(t.getAttribute("data-pid") || id || sel, false); break;
     case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(); break;
+    case "sbtoggle": sbToggle(); break;
+    case "sbclose": sbClose(); break;
+    case "askmic": closeMenus(); openAiChat(); aiDictate(); break;
+    case "askvoice": closeMenus(); openAiChat(); aiAct("voice"); break;
     case "srchopen": closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
