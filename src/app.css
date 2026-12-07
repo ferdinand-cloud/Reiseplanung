@@ -6435,3 +6435,17 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .ag-avlnk{border:0;background:none;color:var(--accent);font:inherit;font-size:15px;font-weight:600;padding:4px 8px;cursor:pointer}
 .ag-unf{display:flex;gap:8px;margin:4px 0 0}
 .ag-unf input{flex:1;min-width:0}
+/* Stift im Ansichtsmodus (edPen): kleiner grauer Kreis links neben × bzw. ⋯, startet das Bearbeiten an derselben Stelle */
+.edpen{border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sr-fill,var(--fill));color:var(--ink);cursor:pointer}
+.edpen svg{width:17px;height:17px}
+.card .edpen.cpen{position:absolute;top:18px;right:calc(max(14px,env(safe-area-inset-right,0px)) + 44px);width:36px;height:36px;z-index:2}
+.card:has(> .cpen) .ch{padding-right:90px !important}
+.jp-wrap > .edpen.jpen{position:absolute;top:14px;right:58px;width:36px;height:36px;z-index:5;background:var(--jf,var(--fill))}
+#jPop.jpsh:has(.jpen) .jp-head{padding-right:90px}
+#body .dh2 .dpen{flex:none;width:46px;height:46px;margin:0;background:var(--fill)}
+#body .dh2 .dpen svg{width:18px;height:18px}
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){ .jp-wrap > .edpen.jpen{top:18px} }}
+.k2pen + .k2m{margin-left:8px}
+.k2pen svg{width:15px;height:15px}
+.ls-pen{flex:0 0 44px;width:44px;height:44px;background:var(--fill)}
+.pv-head .edpen.pvpen{background:rgba(255,255,255,.18);color:#fff}
