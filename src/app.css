@@ -6726,3 +6726,4 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 #askPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
 .ask-card textarea{border:0;border-radius:18px;background:var(--chip);padding:12px 14px}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
+#body:has(.wtop input:not(:placeholder-shown)) .k2sugs{display:none} /* beim Suchen in Gemerkt nur die Treffer */
