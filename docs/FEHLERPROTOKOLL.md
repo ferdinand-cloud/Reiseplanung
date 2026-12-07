@@ -435,3 +435,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Nur noch ein Bild je Gruppe und Farbschema (höchstens 16, beim Anlegen gezeichnet), Namen als Kartentext mit den Glyphen der Grundkarte (`poiTxt()`, ab Zoom 16, optional). Gemessen: konstant 280 Bilder / ~2 MB bei Zoom 14–18. Design unverändert.
 
 **Commit/Version:** 88e921e (v524, Fehler) · f3a7bfd (v525, zurückgenommen) · e937252 (v526, Korrektur) · **Test:** „Orte der Karte wie Apple Karten … nur wenige Bilder (iPhone-Speicher)“ prüft, dass der Bildname nicht vom Ortsnamen abhängt und höchstens 16 Bilder angelegt werden.
+
+---
+
+## 2026-12-07 · Aufgeklappter Tag im Planer: Stopps zerfallen (Griff, Symbol, Titel zentriert untereinander)
+
+**Meldung (Ferdinand, Screenshot iPhone):** Im Planer („Californian Roadtrip“) stehen beim aufgeklappten Tag Griffpunkte, Kategorie-Symbol und Titel jedes Stopps mittig untereinander statt als Zeile.
+
+**Ursache:** Die neuen Status-Knöpfe „Aktiv / Abgeschlossen“ in den Reise-Einstellungen (b35764a) nutzten dieselbe CSS-Klasse `pl-st` wie die Stopp-Zeilen im Planer. Ihre Regeln (`flex-direction:column; align-items:center; border:0; padding …`) stehen weiter hinten in `app.css` und überschrieben damit die Stopp-Zeilen. Der Test prüfte nur die Anzahl der Stopps, nicht die Anordnung.
+
+**Lösung:** Status-Knöpfe heißen jetzt `pl-stb` (JS + CSS), `pl-st` gehört wieder nur den Stopp-Zeilen.
+
+**Commit/Version:** SW v619 · **Test:** „Planer: eigene Seite als Zeitleiste …“ prüft jetzt, dass eine Stopp-Zeile waagrecht liegt (Titel rechts neben dem Symbol, gleiche Höhe).

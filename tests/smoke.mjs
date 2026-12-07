@@ -5007,6 +5007,9 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click(`#plView [data-act=pltog][data-day="${k0}"]`); await page.waitForTimeout(150);
   ok(await page.locator(`#plView .pl-dw.open[data-day="${k0}"] .pl-st`).count()===n0 && n0 > 0, "Aufgeklappter Tag zeigt die Stopps nicht ("+n0+")");
   await shot("planer-tag-offen");
+  // Stopp-Zeile bleibt eine Zeile (Griff, Symbol, Titel nebeneinander) – Klasse pl-st darf nicht von anderen Knöpfen überschrieben werden (Fehler 07.12.)
+  const rowOk = await page.evaluate((k)=>{ const r = document.querySelector(`#plView .pl-dw.open[data-day="${k}"] .pl-st`); if(!r) return "keine Zeile"; const cs = getComputedStyle(r); const si = r.querySelector(".pl-si").getBoundingClientRect(), sn = r.querySelector(".pl-sn").getBoundingClientRect(); return cs.flexDirection==="row" && sn.left >= si.right - 1 && Math.abs((sn.top+sn.bottom)/2 - (si.top+si.bottom)/2) < 14 ? "ok" : cs.flexDirection+" si="+Math.round(si.left)+"/"+Math.round(si.top)+" sn="+Math.round(sn.left)+"/"+Math.round(sn.top); }, k0);
+  ok(rowOk==="ok", "Stopp im aufgeklappten Tag zerfällt (nicht als Zeile): "+rowOk);
   const sid = await page.locator(`#plView .pl-dw[data-day="${k0}"] .pl-st`).first().getAttribute("data-id");
   await plDrag(`#plView .pl-dw[data-day="${k0}"] .pl-sg`, `#plView .pl-dw[data-day="${k}"] .pl-day`);
   ok(await rp(`dayOf("${sid}")`)===k, "Stopp nicht auf den anderen Tag gezogen");

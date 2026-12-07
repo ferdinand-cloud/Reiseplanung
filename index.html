@@ -5429,13 +5429,13 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 .share .sh-none{margin:0 4px 6px}
 .share .frs-wrap{margin-top:8px}
 .pl-stseg{display:flex;gap:4px;padding:3px;border-radius:16px;background:rgba(118,118,128,.12)}
-.pl-st{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:13px;background:none;padding:9px 6px;font:inherit;color:var(--ink);cursor:pointer}
-.pl-st b{font-weight:600;font-size:15px}
-.pl-st small{font-size:12px;color:var(--muted);text-align:center}
-.pl-st[aria-pressed="true"]{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
-.pl-st[aria-pressed="true"] small{color:inherit;opacity:.85}
-.pl-st[disabled]{cursor:default;opacity:.75}
-.pl-st[aria-pressed="true"][disabled]{opacity:.85}
+.pl-stb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:13px;background:none;padding:9px 6px;font:inherit;color:var(--ink);cursor:pointer}
+.pl-stb b{font-weight:600;font-size:15px}
+.pl-stb small{font-size:12px;color:var(--muted);text-align:center}
+.pl-stb[aria-pressed="true"]{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
+.pl-stb[aria-pressed="true"] small{color:inherit;opacity:.85}
+.pl-stb[disabled]{cursor:default;opacity:.75}
+.pl-stb[aria-pressed="true"][disabled]{opacity:.85}
 .pl-nm input[disabled]{opacity:.7}
 .cf-alt.del{color:var(--del)}
 #jpMenu [data-act="mleave"] :is(b,.ai){color:var(--del) !important}
@@ -5536,7 +5536,7 @@ button.rs-li{cursor:pointer}button.rs-li:active{background:rgba(118,118,128,.12)
 [data-act=rsmail]:not(.rs-on) b{color:var(--muted)}
 [data-act=rsmail].rs-on .rs-ic{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
 .rs-none{margin:6px 6px 0}
-.pl-st b{font-size:15px}
+.pl-stb b{font-size:15px}
 #jpMenu[data-kind="rsrole"] [data-act="mremove"] b,#jpMenu[data-kind="rsinv"] [data-act="minvdel"] b{color:var(--del)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)} }
 :root[data-theme="dark"] .rs-li + .rs-li{border-top-color:rgba(255,255,255,.1)}
@@ -18898,7 +18898,7 @@ function plSetHTML(t){
   if(share && isOwnerOf(id)){ var nrq = VL.req.filter(function(r){ return r.trip===id; }).length;
     h3 += "<div class=\"ag-lbl rs-lbl\">Teilen</div><div class=\"rs-isl\">"+rsLi("rsgo", " data-v=\"setl\"", rsIc("share"), "Link zum Mitverfolgen", m.vlink ? "An"+(nrq ? " · "+nrq+(nrq===1 ? " Anfrage" : " Anfragen") : "") : "Aus", RSCH)+"</div>"; }
   var dn = tripStatus(t)==="done", sb = function(v, lbl){ var on = (v==="done")===dn;
-    return "<button type=\"button\" class=\"pl-st\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
+    return "<button type=\"button\" class=\"pl-stb\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
   h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv")+sb("done", "Abgeschlossen")+"</div>";
   if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
   if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";
