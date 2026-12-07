@@ -1743,6 +1743,7 @@ await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erl
   ok(r.flow && !r.plan && !r.seg && r.hide, "Ansicht zeigt noch Plan/Tagebuch oder „Erledigte ausblenden“ fehlt "+JSON.stringify(r));
   ok(r.want && r.want===r.got, "Stopps nicht vollständig in Reihenfolge "+JSON.stringify(r));
   ok(r.note, "Tagebuch-Notiz fehlt im Tagesablauf");
+  ok(await page.evaluate(() => { const f = document.querySelector("#body .jflow"), b = document.querySelector("#body"); return f.getBoundingClientRect().top >= b.getBoundingClientRect().top + 4; }), "Tagesablauf rutscht unter den Kopf (Erledigte ausblenden angeschnitten)");
   await shot("ansicht-tagesablauf");
   await click("#body .jflow input[data-act=hidedone]"); await page.waitForTimeout(250);
   ok(await page.locator("#body .jflow .jcard[data-pid=p4]").count()===0 && await page.locator("#body .jflow .jhid").count()===1, "Erledigte ausblenden wirkt in der Ansicht nicht");
