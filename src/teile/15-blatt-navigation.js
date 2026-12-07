@@ -41,7 +41,7 @@ function placeFloating(){
   // Karte nach oben begrenzen: nie hinter die Leiste oben rutschen, Inhalt scrollt stattdessen
   var tr = document.querySelector(".toprow"), cardTop = Math.max(topB, tr && tr.offsetParent ? tr.getBoundingClientRect().bottom : 0);
   var cmax = window.innerHeight - (desktop.matches ? 16 : 0) - (cardTop + 10);
-  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.6)); // oberhalb bleibt Platz für den Punkt
+  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.7)); // oberhalb bleibt Platz für den Punkt (70 %: Inhalt soll ohne Scrollen passen)
   $("card").style.maxHeight = Math.max(160, cmax)+"px";
   $("ctrl").style.top = (topB + 10)+"px"; navPlace();
   $("layers").style.top = Math.round($("layersBtn").getBoundingClientRect().top)+"px";

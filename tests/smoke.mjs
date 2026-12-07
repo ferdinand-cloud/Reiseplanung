@@ -8142,7 +8142,7 @@ await test("Karte warm wie im Design Papier (auch im bisherigen Design): Land cr
   await rp(`document.documentElement.removeAttribute("data-theme")`);
 });
 
-await test("Ortskarte als Bereich von unten: Titel über Knöpfen und Fotos, × frei, Kachel „Foto“ rechts neben den Fotos, Höhe fest (0–3 Fotos, langer Name)", async () => {
+await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, × frei, Kachel „Foto“ rechts, alles ohne Scrollen in Planung und Ansicht (0–3 Fotos, langer Name)", async () => {
   // Ferdinand 07.12.: statt Pop-up unten angedockt; im Design Papier stand der Titel links neben den Fotos und das × lag hinter einem Foto
   await seed();
   await rp(`T().places.p4.n = "Katz's Delicatessen and the Very Long Name Lower East Side Pastrami Corner"; true`);
@@ -8170,7 +8170,7 @@ await test("Ortskarte als Bereich von unten: Titel über Knöpfen und Fotos, × 
       ok(r.hW > r.W*0.5 && r.hR <= r.xl + 1, "Titel zu schmal oder unter dem × "+m);
       ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
       ok(r.imL >= 8 && r.imR <= r.W - 8 && r.sw <= r.cw + 1, "Fotos zu breit "+m);
-      ok(r.maxH <= Math.round(r.H*0.6) + 1, "Höhe nicht begrenzt "+m);
+      ok(r.maxH <= Math.round(r.H*0.7) + 1, "Höhe nicht begrenzt "+m);
       await page.waitForTimeout(1100); await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:3000}).catch(() => {});
       const pt = await rp(`(function(){ var q = map.project([P("p4").lo, P("p4").la]), c = $("card").getBoundingClientRect(), m = $("map").getBoundingClientRect(); return JSON.stringify({x:q.x + m.left, y:q.y + m.top, top:c.top, W:innerWidth}); })()`).then(JSON.parse);
       ok(await rp(`window.__mv`) <= 1, "Karte springt beim Öffnen mehrmals (Einblenden falsch gemessen) "+m);
@@ -8181,6 +8181,18 @@ await test("Ortskarte als Bereich von unten: Titel über Knöpfen und Fotos, × 
     await rp(`P("p4").addr = "Start Hudson Yards (W 34th St), Ende Gansevoort St"; P("p4").note = "Spaziergang. Danach über die Washington St ins West Village und dort einen Kaffee trinken"; renderCard(); true`); await page.waitForTimeout(150);
     const cut = await page.evaluate(() => [...document.querySelectorAll("#card .cnote, #card .cht h3, #card .cht p, #card .trt")].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1 || getComputedStyle(e).webkitLineClamp!=="none" && getComputedStyle(e).webkitLineClamp!=="" || getComputedStyle(e).textOverflow==="ellipsis").map(e => e.className || e.tagName));
     ok(!cut.length, "Text in der Ortskarte angeschnitten: "+cut.join(", "));
+    // alles auf einen Blick (Ferdinand 07.12.): mit langer Notiz in Planung und Ansicht kein Scrollen; Knopfleiste immer voll und gleichmäßig
+    for(const md of ["edit", "view"]){
+      await rp(`setTripMode("${md}"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(200);
+      const fit = await page.evaluate(() => { const c = document.querySelector("#card"), bar = c.querySelector(".ctiles"), b = bar.getBoundingClientRect();
+        const ts = [...bar.querySelectorAll(".jp-tile")].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
+        return {sh:c.scrollHeight, ch:c.clientHeight, n:ts.length, l:ts[0].left - b.left, r:b.right - ts[ts.length-1].right, w:ts.map(t => Math.round(t.width)), isl:c.querySelectorAll(".cisl").length}; });
+      const fm = vp.width+" "+md+": "+JSON.stringify(fit);
+      ok(fit.sh <= fit.ch + 1, "Ortskarte muss gescrollt werden "+fm);
+      ok(fit.isl===1, "Infos nicht in einer Insel "+fm);
+      ok(fit.l <= 6 && fit.r <= 6 && Math.max(...fit.w) - Math.min(...fit.w) <= 2, "Knopfleiste nicht voll und gleichmäßig "+fm);
+    }
+    await rp(`setTripMode("edit"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(150);
     // ohne Fotos: eine breite Kachel „Foto hinzufügen“; Beobachter: keine Kachel
     await rp(`T().photos.p4 = []; renderCard(); true`); await page.waitForTimeout(100);
     ok(await rp(`(function(){ var a = document.querySelector("#card .cphrow.n0 .cphadd"); return !!a && a.textContent.trim()==="Foto hinzufügen" && a.getBoundingClientRect().width > innerWidth*0.7; })()`), "ohne Fotos fehlt die breite Kachel „Foto hinzufügen“");

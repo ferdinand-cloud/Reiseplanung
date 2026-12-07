@@ -771,11 +771,14 @@ function renderCard(){
   tl += "</div>";
   c += tl;
   if(cph.length || cadd) c += "<div class=\"cphrow n"+Math.min(3, cph.length)+"\">"+cph.slice(0,3).map(function(x, k){ return "<button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+x+"\" aria-label=\""+(k===0 ? cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen" : "Foto "+(k+1)+" ansehen")+"\"><img data-ph=\""+x+"\" alt=\"\">"+(k===Math.min(3, cph.length)-1 && cph.length>1 ? "<b>"+cph.length+"</b>" : "")+"</button>"; }).join("")+cadd+"</div>";
+  // Adresse/Notiz, Öffnungszeiten, Freunde/Öffentlich und ÖPNV in EINER hellen Insel (platzsparend, Entwurf 1 · Knopfleiste)
+  var inf = "";
   var cad = evLoc(p) ? (evLoc(p).addr||"") : p.addr;
-  if(cad || p.note || noteOf(sel)) c += "<p class=\"cnote\">"+[cad ? esc(cad) : "", p.note ? esc(p.note) : "", noteOf(sel) ? "<span class=\"cmine\">"+esc(noteOf(sel).length > 140 ? noteOf(sel).slice(0,138)+" …" : noteOf(sel))+"</span>" : ""].filter(Boolean).join("<br>")+"</p>";
-  if(hasLoc(p) && !p.nl) c += ohLine(p, dk);
-  if(hasLoc(p) && !p.nl) c += frLine(p)+rvChips(p);
-  if(hasLoc(p) && !p.nl) c += stationLine(p);
+  if(cad || p.note || noteOf(sel)) inf += "<p class=\"cnote\">"+[cad ? esc(cad) : "", p.note ? esc(p.note) : "", noteOf(sel) ? "<span class=\"cmine\">"+esc(noteOf(sel).length > 140 ? noteOf(sel).slice(0,138)+" …" : noteOf(sel))+"</span>" : ""].filter(Boolean).join("<br>")+"</p>";
+  if(hasLoc(p) && !p.nl) inf += ohLine(p, dk);
+  if(hasLoc(p) && !p.nl) inf += frLine(p)+rvChips(p);
+  if(hasLoc(p) && !p.nl) inf += stationLine(p);
+  if(inf) c += "<div class=\"cisl\">"+inf+"</div>";
   el.innerHTML = c; el.hidden = false; fillPhotos(el); placeFloating();
 }
 /* weitere Aktionen zu einem Ort als Pop-up-Menü – dasselbe Menü für „Mehr“ an der Ortskarte und „⋯“ im Detail-Fenster:
