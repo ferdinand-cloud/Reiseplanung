@@ -7148,7 +7148,7 @@ await test("Follower-Seite: Follower/Gefolgt/Anfragen, roter Zähler, fixierter 
   ok(await rp(`!document.querySelector('#acctPop [data-act=fgfor][data-uid="u_x"]') && !!document.querySelector('#acctPop [data-act=fgfor][data-uid="u_anna"]')`), "Gruppen-Knopf nicht nur bei Freunden (gegenseitig)");
   ok(!(await rp(`/befreundet|Freundschaft/.test(document.getElementById("acctPop").textContent)`)), "Alte Wörter befreundet/Freundschaft auf der Seite");
   ok((await page.locator('#acctPop [data-act=frtab][data-v="req"] .fr-badge').textContent()).trim()==="2", "Roter Zähler am Reiter Anfragen fehlt oder falsch");
-  ok(await rp(`getComputedStyle(document.querySelector("#acctPop .fr-badge")).backgroundColor==="rgb(255, 59, 48)"`), "Zähler nicht rot");
+  ok(await rp(`getComputedStyle(document.querySelector("#acctPop .fr-badge")).backgroundColor==="rgb(79, 116, 179)"`), "Zähler nicht in Akzent (Designsprache Pastell: Zähler = ruhiges Blau)");
   ok(!(await rp(`!!document.querySelector("#acctPop [data-act=frreqs]") || /Leute suchen|Einladen/.test(document.querySelector("#acctPop .ag-card").textContent)`)), "Alter Anfragen-Knopf oder Leute suchen/Einladen unten noch da");
   ok(await rp(`document.querySelector("#acctPop .fr-head #frFilt") && document.querySelector("#acctPop .fr-head .fr-seg") && document.querySelector("#acctPop .fr-head .ag-x")`), "Suche/Umschalter/Schließen nicht im Kopf");
   await shot("follower-seite");
@@ -8243,9 +8243,9 @@ await test("Seitliche Kartenknöpfe als Kapseln wie im Design Papier: KI einzeln
     const g = await mess();
     ok(g.length >= 3, "zu wenige Knopfgruppen: "+g.length);
     const ki = g[0]; ok(Math.abs(ki.w - ki.h) <= 1 && ki.rad >= ki.w/2 - 3, "KI-Knopf nicht rund: "+JSON.stringify(ki));
-    g.forEach(x => { ok(x.rad >= 20, "Gruppe nicht als Kapsel gerundet: "+JSON.stringify(x)); ok(/^rgb\(/.test(x.bg) && (x.bf==="none" || !x.bf), "Kapsel nicht deckend: "+JSON.stringify(x)); });
+    g.forEach(x => { ok(x.rad >= 20, "Gruppe nicht als Kapsel gerundet: "+JSON.stringify(x)); ok(/^rgba?\(/.test(x.bg) && (/^rgb\(/.test(x.bg) || parseFloat(x.bg.split(",")[3]) >= .6) && /blur/.test(x.bf || ""), "Kapsel nicht aus hellem Glas (Designsprache Pastell: weiß 72 % + Unschärfe): "+JSON.stringify(x)); });
     ok(g.slice(1).every(x => x.sep && parseFloat(x.sep) >= 1), "Trennlinie in der Gruppe fehlt");
-    const want = th==="dark" ? "rgb(38, 38, 36)" : "rgb(250, 249, 245)"; ok(g[0].bg===want, "Kapselfarbe "+(th||"Gerät")+": "+g[0].bg);
+    const want = th==="dark" ? "rgba(44, 44, 46, 0.82)" : "rgba(255, 255, 255, 0.72)"; ok(g[0].bg===want, "Kapselfarbe (Designsprache Pastell) "+(th||"Gerät")+": "+g[0].bg);
   }
   await rp(`document.documentElement.removeAttribute("data-theme")`);
 });

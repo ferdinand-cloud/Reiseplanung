@@ -5420,3 +5420,5 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 /* Reise-Status als Wort: Akzent nur für „läuft“, sonst leise */
 .tst-now,.tg{color:var(--accent)}
 .tst-plan,.tst-opt,.tst-done,.to,.tv,.td{color:var(--muted)}
+/* Seitliche Kartenknöpfe: weißes Glas (statt deckend) */
+.ctrl .cg{-webkit-backdrop-filter:blur(30px) saturate(180%) !important;backdrop-filter:blur(30px) saturate(180%) !important}
