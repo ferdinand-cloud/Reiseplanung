@@ -706,12 +706,14 @@ function chPollSend(){ chPollKeep(); if(!chPollOk() || !chOpen || !fbDb || !acct
 function chPollHTML(m){ var P0 = m.poll, me = acct.user && acct.user.uid, pv = m.pv || {}, k = esc(m.id), cnt = P0.o.map(function(){ return 0; }), who = P0.o.map(function(){ return []; }), voters = 0;
   Object.keys(pv).forEach(function(u){ var a = pv[u]; if(!Array.isArray(a) || !a.length) return; voters++; a.forEach(function(i){ if(cnt[i]!=null){ cnt[i]++; who[i].push(u); } }); });
   var mine = pv[me] || [], max = Math.max.apply(null, cnt), end = !!P0.end, gone = chGone(chPartner(chOpen));
-  return "<div class=\"ch-poll\"><div class=\"ch-pollh\">"+ic("poll", "ii")+"<b>"+esc(P0.q)+"</b></div>"+
+  var SL = P0.ph ? rcSlotState(P0) : undefined, lead = -1; if(SL && !SL.ro && max > 0 && cnt.filter(function(x){ return x===max; }).length===1) lead = cnt.indexOf(max);
+  return "<div class=\"ch-poll"+(P0.ph ? " rc-poll" : "")+"\"><div class=\"ch-pollh\">"+ic("poll", "ii")+"<b>"+esc(P0.q)+"</b></div>"+(P0.ph ? "<small class=\"rc-pollk\">Platzhalter im Tagesplan · Übernehmen nur von Hand</small>" : "")+
     P0.o.map(function(o, i){ var pc = voters ? Math.round(cnt[i]/voters*100) : 0, on = mine.indexOf(i) > -1, key = m.id+"~p"+i; if(o.pl) CHPL[key] = o.pl;
       return "<div class=\"ch-pollr"+(on ? " on" : "")+(end && cnt[i]===max && max ? " win" : "")+"\"><button type=\"button\" class=\"ch-pollb\""+(end || gone ? " disabled" : " data-act=\"chvote\" data-k=\""+k+"\" data-i=\""+i+"\"")+" aria-pressed=\""+on+"\" style=\"--p:"+pc+"%\"><span class=\"ch-pollck\">"+(on ? "✓" : "")+"</span><span class=\"ch-pollt\">"+(o.pl ? "<span class=\"cic\" style=\"--cc:"+catCol(o.pl.c)+"\">"+icon(o.pl.c)+"</span>" : "")+esc(o.t)+"</span>"+(who[i].length ? "<span class=\"ch-pollav\" aria-hidden=\"true\">"+who[i].slice(0, 3).map(function(u){ return u===me ? chAv(u, "ch-av xs me") : chAv(u, "ch-av xs"); }).join("")+"</span>" : "")+"<span class=\"ch-polln\">"+cnt[i]+"</span></button>"+
-        (o.pl ? "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+esc(key)+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button>"+(isRO() || chMatch(o.pl) ? "" : "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chplan\" data-k=\""+esc(key)+"\" aria-label=\""+esc(o.t)+" einplanen\" title=\"Einplanen\">"+ic("cal")+"</button>") : "")+
+        (o.pl ? "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+esc(key)+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button>"+(isRO() || P0.ph || chMatch(o.pl) ? "" : "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chplan\" data-k=\""+esc(key)+"\" aria-label=\""+esc(o.t)+" einplanen\" title=\"Einplanen\">"+ic("cal")+"</button>") : "")+
+        (P0.ph && SL && SL.pick===o.pid ? "<span class=\"rc-took\">"+ic("ok")+"Übernommen</span>" : P0.ph && i===lead && SL.pick!==o.pid ? "<button type=\"button\" class=\"rc-take\" data-act=\"rcslottake\" data-k=\""+k+"\" data-i=\""+i+"\" >„"+esc(o.t)+"“ übernehmen</button>" : "")+
         "</div>"; }).join("")+
-    "<div class=\"ch-pollf\"><small>"+voters+(voters===1 ? " Stimme" : " Stimmen")+(P0.mu ? " · Mehrfachauswahl" : "")+(end ? " · beendet" : "")+"</small>"+(voters ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollwho\" data-k=\""+k+"\">Stimmen ansehen</button>" : "")+(m.from===me && !end ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollend\" data-k=\""+k+"\">Beenden</button>" : "")+"</div></div>"; }
+    "<div class=\"ch-pollf\"><small>"+voters+(voters===1 ? " Stimme" : " Stimmen")+(P0.mu ? " · Mehrfachauswahl" : "")+(end ? " · beendet" : "")+(P0.ph && SL===null ? " · Platzhalter nicht mehr da" : P0.ph && SL && !SL.ro && max > 0 && lead < 0 && !SL.pick ? " · Gleichstand" : "")+"</small>"+(voters ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollwho\" data-k=\""+k+"\">Stimmen ansehen</button>" : "")+(m.from===me && !end ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollend\" data-k=\""+k+"\">Beenden</button>" : "")+"</div></div>"; }
 // Übersicht: je Antwort, wer sie gewählt hat
 function chPollWho(id){ var m = chMsgById(id); if(!m || !m.poll) return; var me = acct.user && acct.user.uid, pv = m.pv || {}, cp = $("catPop");
   var who = m.poll.o.map(function(){ return []; }); Object.keys(pv).forEach(function(u){ (Array.isArray(pv[u]) ? pv[u] : []).forEach(function(i){ if(who[i]) who[i].push(u); }); });
@@ -738,7 +740,7 @@ function chGrpAv(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||
   if(us.length < 2) return "<span class=\""+cls+" init gi\">"+ic("friends")+"</span>";
   return "<span class=\""+cls+" ch-gav\">"+chAv(us[0], "ch-gav1")+chAv(us[1], "ch-gav2")+"</span>"; }
 function chSysText(m){ var s = m.sys || {}, me = acct.user && acct.user.uid, who = m.from===me ? "Du" : atn(chName(m.from)), us = (s.u||[]).map(function(u){ return u===me ? "dich" : atn(chName(u)); }).join(", ");
-  return s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
+  return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
 function chGrpNew(){ if(!acct.user) return; if(FR.friends.length < 2){ toast("Für eine Gruppe brauchst du mindestens zwei Freunde", false); return; } CHGN = {n:"", sel:{}}; if(FRS.grpn) FRS.grpn.q = ""; chGrpNewRender(true); }
 function chGrpKeep(){ var i = $("grpN"); if(i && CHGN) CHGN.n = i.value; }
 function chGrpNewRender(first){ if(!CHGN) return; var n = Object.keys(CHGN.sel).length, ok = n >= 2 && n < CHGMAX;
@@ -812,8 +814,8 @@ function rcOpen(id){
   var ms = rcMates(g); if(ms.length < 2){ toast("Lade zuerst Mitreisende ein", false); return; }
   var cid = rcId(g), cref = fbDb.collection("chats").doc(cid), names = {};
   ms.forEach(function(u){ names[u] = u===me ? ((PROF && PROF.name) || "") : rsName(g, u); });
-  if(CH.byId[cid]){ rcSync(CH.byId[cid]); closeAllForChat(); openChPage(cid); return; }
-  var go = function(){ closeAllForChat(); chNewOn = false; chNewQ = ""; openChPage(cid); };
+  if(CH.byId[cid]){ rcSync(CH.byId[cid]); closeAllForChat(); openChPage(cid, function(){ rcAfterOpen(cid); }); return; }
+  var go = function(){ closeAllForChat(); chNewOn = false; chNewQ = ""; openChPage(cid, function(){ rcAfterOpen(cid); }); };
   cref.get().then(function(d){
     if(d.exists){ var c = Object.assign({id:cid}, d.data()); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); } rcSync(c); go(); return; }
     var now = Date.now(), read = {}; read[me] = now;
@@ -827,7 +829,7 @@ function rcOpen(id){
     return cref.update(o).then(function(){ return cref.get(); }).then(function(d){ var c = Object.assign({id:cid}, d.data()); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); } go(); });
   }).catch(function(e){ toast("Reisechat nicht geöffnet"+((e && e.code)==="permission-denied" ? ": Firestore-Regeln für Reisechats fehlen noch" : ""), false); });
 }
-function closeAllForChat(){ if(PL.open) closePl(); closeJpMore(); }
+function closeAllForChat(){ if(PL.open) closePl(); if(typeof slotClose==="function" && SLOTUI) slotClose(); closeJpMore(); }
 var RCSYNC = {};
 function rcSync(c){
   if(!c || !c.trip || !fbDb || !acct.user) return; var me = acct.user.uid, m = META[c.trip]; if(!m) return;
@@ -836,6 +838,45 @@ function rcSync(c){
   var nm = Object.assign({}, c.names); want.forEach(function(u){ if(!nm[u]) nm[u] = u===me ? ((PROF && PROF.name) || "") : rsName(c.trip, u); });
   fbDb.collection("chats").doc(c.id).update({members:want, names:nm}).catch(function(){ delete RCSYNC[c.id]; }); }
 function rcSyncAll(){ if(!acct.user || !CH.got) return; CH.list.forEach(function(c){ if(c.trip) rcSync(c); }); }
+/* ---------- Abstimmung über die Alternativen eines Platzhalters (nur im Reisechat) ----------
+   poll = {q, o:[{t, pl, pid}], mu:false, trip:<gid>, ph:<Platzhalter-ID>}. Gewinner wird NIE automatisch übernommen:
+   Mitreisende tippen „Übernehmen“ an der führenden Antwort → slotPick/slotSwap in der Reise (Modell aus 17b-platzhalter.js). */
+function rcWithTrip(lid, fn, w){ if(!lid || !S.trips[lid]) return undefined; if(S.cur===lid) return fn(); var old = S.cur, r; S.cur = lid;
+  try { r = fn(); } finally { S.cur = old; if(w) undoSnap = null; } if(w) save(); return r; }
+function rcSlots(lid){ return rcWithTrip(lid, function(){ return slotsOpen().concat(Object.keys(T().places).filter(function(id){ var p = P(id); return p.k==="slot" && p.pick && dayOf(p.pick) && !T().done[p.pick]; }).map(function(id){ return {id:id, k:dayOf(P(id).pick)}; }))
+  .filter(function(x){ return slotAlts(x.id).length >= 2; }).map(function(x){ var D = dayByKey(x.k); return {id:x.id, n:P(x.id).n, lbl:D ? D.lbl : ""}; }); }) || []; }
+function rcSlotPollMenu(btn){ var c = CH.byId[chOpen], lid = c && c.trip && rcLocal(c.trip), L = lid ? rcSlots(lid) : [];
+  if(!L.length){ toast("Kein Platzhalter mit mindestens zwei Alternativen", false); return; }
+  jpPopover("rcslots", btn, L.map(function(x){ return "<button type=\"button\" role=\"menuitem\" data-act=\"rcslotpoll\" data-v=\""+esc(x.id)+"\"><span class=\"ai\">"+ic("poll")+"</span><span class=\"cm-t\"><b>"+esc(x.n)+"</b><small>"+esc(x.lbl)+"</small></span></button>"; }).join(""), "chplus"); }
+function rcSlotPoll(lid, sid, cid){
+  if(!fbDb || !acct.user) return; var me = acct.user.uid, g = gidFor(lid);
+  var d = rcWithTrip(lid, function(){ var s = P(sid); if(!s || s.k!=="slot") return null; var k = dayOf(sid) || (s.pick && dayOf(s.pick)), D = dayByKey(k);
+    return {n:s.n, lbl:D ? D.lbl : "", o:slotAlts(sid).map(function(a){ var q = P(a), r = {t:q.n, pid:a}; if(hasLoc(q)) r.pl = {n:q.n, c:q.c, la:+q.la, lo:+q.lo, addr:q.addr||""}; return r; })}; });
+  if(!d || d.o.length < 2){ toast("Der Platzhalter braucht mindestens zwei Alternativen", false); return; }
+  var poll = {q:d.n+(d.lbl ? " · "+d.lbl : "")+": was nehmen wir?", o:d.o.slice(0, 12), mu:false, trip:g, ph:sid};
+  var now = Date.now(), cref = fbDb.collection("chats").doc(cid), b = fbDb.batch(), read = {}; read[me] = now;
+  b.set(cref, {at:now, last:{t:"Abstimmung: "+poll.q.slice(0, 120), from:me, at:now, place:"", ph:false}, read:read}, {merge:true});
+  b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, poll:poll});
+  return b.commit().catch(function(e){ toast("Abstimmung nicht gesendet: "+((e && e.message) || ""), false); }); }
+// Abstimmung aus dem Platzhalter-Bereich: Reisechat öffnen (oder erstellen) und Abstimmung hineinschicken
+function rcSlotPollFrom(sid){ var lid = S.cur; RCPEND = {lid:lid, sid:sid}; rcOpen(lid); }
+var RCPEND = null;
+function rcAfterOpen(cid){ var R = RCPEND; RCPEND = null; if(R && rcId(gidFor(R.lid))===cid) rcSlotPoll(R.lid, R.sid, cid); }
+// Stand des Platzhalters für die Abstimmung: gewählte Alternative (Wurzel-ID) oder "" / null = Platzhalter weg
+function rcSlotState(P0){ var lid = rcLocal(P0.trip); if(!lid) return null;
+  return rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot") return null; var pk = s.pick && dayOf(s.pick) ? s.pick : "";
+    return {pick:pk ? rootOf(pk) : "", open:!pk && !!dayOf(P0.ph), ro:isRO()}; }); }
+function rcSlotTake(id, i){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) return; var P0 = m.poll, o = P0.o[i], lid = rcLocal(P0.trip); if(!o || !lid) return;
+  var sn = "";
+  var ok = rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot" || isRO()) return false; sn = s.n;
+    var cur0 = s.pick && dayOf(s.pick) ? s.pick : ""; return cur0 ? slotSwap(cur0, o.pid) : slotPick(P0.ph, o.pid); }, true);
+  if(!ok){ toast("Nicht übernommen – Platzhalter oder Ort gibt es nicht mehr", false); return; }
+  renderAll(); renderChMsgs(false); toast("„"+o.t+"“ für „"+sn+"“ übernommen", false);
+  if(fbDb && acct.user && chOpen){ var me = acct.user.uid, now = Date.now(), cref = fbDb.collection("chats").doc(chOpen), b = fbDb.batch(), read = {}; read[me] = now; var sys = {k:"slot", n:sn, a:o.t};
+    b.set(cref, {at:now, last:{t:chSysText({from:me, sys:sys}).replace(/^Du hast /, "").slice(0, 140), from:me, at:now, place:"", ph:false}, read:read}, {merge:true});
+    b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, sys:sys});
+    if(m.from===me && !P0.end) b.update(cref.collection("msgs").doc(id), {"poll.end":true});
+    b.commit().catch(function(){}); } }
 /* Antworten: chRe = markierte Nachricht {id, from, t (Kurztext)}; wird als re mit der Antwort gespeichert */
 var chRe = null;
 function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }

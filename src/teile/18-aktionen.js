@@ -300,7 +300,11 @@ document.addEventListener("click", function(e){
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;
     case "chgrprm": chGrpRemove(t.getAttribute("data-uid")); break;
     case "chgrpleave": chGrpLeave(); break;
-    case "chplus": jpPopover("chplus", t, "<button type=\"button\" data-act=\"chpick\" role=\"menuitem\"><span class=\"ai\">"+ic("pin")+"</span><span>Ort teilen</span></button><button type=\"button\" data-act=\"chphpick\" role=\"menuitem\"><span class=\"ai\">"+ic("camera")+"</span><span>Fotos</span></button><button type=\"button\" data-act=\"chpoll\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Abstimmung</span></button>", "chplus"); break;
+    case "chplus": jpPopover("chplus", t, "<button type=\"button\" data-act=\"chpick\" role=\"menuitem\"><span class=\"ai\">"+ic("pin")+"</span><span>Ort teilen</span></button><button type=\"button\" data-act=\"chphpick\" role=\"menuitem\"><span class=\"ai\">"+ic("camera")+"</span><span>Fotos</span></button><button type=\"button\" data-act=\"chpoll\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Abstimmung</span></button>"+(CH.byId[chOpen] && CH.byId[chOpen].trip ? "<button type=\"button\" data-act=\"rcslots\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Platzhalter abstimmen</span></button>" : ""), "chplus"); break;
+    case "rcslots": closeJpMore(); rcSlotPollMenu(t.closest("#jpMenu") ? document.querySelector("#chView [data-act=chplus]") : t); break;
+    case "rcslotpoll": closeJpMore(); var rcc = CH.byId[chOpen]; if(rcc && rcc.trip) rcSlotPoll(rcLocal(rcc.trip), t.getAttribute("data-v"), chOpen); break;
+    case "rcslottake": rcSlotTake(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
+    case "rcslotfrom": rcSlotPollFrom(SLOTUI && SLOTUI.id); break;
     case "chphpick": closeJpMore(); var cpi = $("chPhIn"); if(cpi) cpi.click(); break;
     case "chpoll": closeJpMore(); chPollNew(); break;
     case "chpolladd": chPollKeep(); if(CHPOLL && CHPOLL.o.length < 6){ CHPOLL.o.push(""); chPollRender(false); } break;
@@ -886,7 +890,11 @@ document.addEventListener("click", function(e){
     case "loptp": loptKeepTime(); if(LOPT){ var lv = t.getAttribute("data-v"), lx = LOPT.p.indexOf(lv); if(lx > -1) LOPT.p.splice(lx, 1); else LOPT.p.push(lv); renderLopt(); } break;
     case "loptreset": if(LOPT){ LOPT.t = "now"; LOPT.tm = ""; LOPT.p = []; renderLopt(); } break;
     case "loptsave": if(LOPT) loptSave(); break;
-    case "lmode": closeJpMore(); var lp = dayLegs(cur)[parseInt(t.getAttribute("data-leg"),10)]; if(lp){ setLegMode(lp[0], lp[1], t.getAttribute("data-mode")); renderSheet(); scheduleOverlay(); } break;
+    case "lmode": var lmi = parseInt(t.getAttribute("data-leg"),10), lp = dayLegs(cur)[lmi]; if(lp){ var lmm = t.getAttribute("data-mode");
+        // ÖPNV im Umschalter: bisherige Wahl U-Bahn & Bus / Fähre behalten
+        if(t.getAttribute("data-seg") && lmm==="oepnv" && legMode(lp[0], lp[1])==="ferry") lmm = "ferry";
+        setLegMode(lp[0], lp[1], lmm); renderSheet(); scheduleOverlay(); openLegModes(lmi, null, true); } else closeJpMore(); break;
+    case "lmnone": break;
     case "legvis": var lp = dayLegs(cur)[+t.getAttribute("data-leg")]; if(lp){ var hk = legKey(lp[0], lp[1]); if(!layers.route){ dayLegs(cur).forEach(function(pr){ legHid[legKey(pr[0], pr[1])] = 1; }); layers.route = true; lsSet("nyc-l-route","1"); applyLayers(); }
       if(legHid[hk]) delete legHid[hk]; else legHid[hk] = 1; saveLegHid(); } renderSheet(); scheduleOverlay(); break;
     case "legopen": var lk = cur+"|"+t.getAttribute("data-leg"); legOpen[lk] = !legOpen[lk]; renderSheet(); break;

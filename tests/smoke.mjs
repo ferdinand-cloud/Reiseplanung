@@ -2086,9 +2086,10 @@ await test("Citi Bike: Stationen als Ebene, Stations-Infos, Etappe mit dem Rad",
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p1" && L[i][1] && L[i][1].id==="p2") return i; } return -1; })()`);
   ok(li > -1, "Etappe Katz Deli → Washington Square nicht gefunden");
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  ok(await page.locator("#jpMenu [data-act=lmode]").count()===5, "Menü bietet nicht Zu Fuß / U-Bahn / Fähre / Auto / Citi Bike");
-  ok((await page.locator("#jpMenu [data-mode=bike]").innerText()).includes("Min."), "Citi Bike ohne Zeitangabe im Menü");
-  await page.locator("#jpMenu [data-act=lmode][data-mode=bike]").click(); await page.waitForTimeout(250);
+  ok(await page.locator("#jpMenu .lm-seg [data-act=lmode]").count()===4, "Umschalter bietet nicht Auto / Zu Fuß / ÖPNV / Rad");
+  await page.locator("#jpMenu .lm-seg [data-mode=bike]").click(); await page.waitForTimeout(250);
+  ok(await visible("#jpMenu"), "Menü schließt beim Umschalten");
+  ok((await page.locator("#jpMenu .lm-body [data-mode=bike]").innerText()).includes("Min."), "Citi Bike ohne Zeitangabe im Menü");
   const leg = await page.locator(".leg.lbk").first().innerText();
   ok(leg.includes("Min.") && leg.includes("Ludlow") && leg.includes("Washington Sq E"), "Rad-Etappe falsch: "+leg.slice(0, 160));
   ok(await page.evaluate(() => document.querySelector(".leg.lbk .tsum").getBoundingClientRect().width > 80), "Zusammenfassung der Rad-Etappe ist nicht sichtbar");
@@ -2205,11 +2206,12 @@ await test("Fähre als Verkehrsmittel einer Etappe (Menü, Tagesplan, Navigation
   ok(li > -1, "Etappe Kips Bay → Domino Park nicht gefunden");
   ok(await rp(`(function(){ var L = dayLegs(cur)[${li}], f = ferryAlts(L[0], L[1], cur); return !!(f && f.length && hasFerry(f[0])); })()`), "Keine Fährverbindung gefunden");
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  const fm = await page.locator("#jpMenu [data-mode=ferry]").innerText();
+  await page.locator("#jpMenu .lm-seg [data-mode=oepnv]").click(); await page.waitForTimeout(150);
+  const fm = await page.locator("#jpMenu .lm-body [data-mode=ferry]").innerText();
   ok(fm.includes("Fähre") && fm.includes("Min.") && fm.includes("East River"), "Fähre im Menü ohne Zeit/Linie: "+fm);
   // unsinniger Umweg (Katz Deli → Domino Park: Fähre wäre dreimal so lang) wird nicht angeboten
   ok(await rp(`(ferryAlts(P("p1"), P("p8"), cur)||[1]).length===0`), "Unsinnige Fährverbindung wird angeboten");
-  await page.locator("#jpMenu [data-act=lmode][data-mode=ferry]").click(); await page.waitForTimeout(250);
+  await page.locator("#jpMenu .lm-body [data-act=lmode][data-mode=ferry]").click(); await page.waitForTimeout(250);
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="ferry", "Fähren-Modus wird nicht gespeichert");
   ok(await rp(`hasFerry(legRoute(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], cur))`), "Etappe nutzt keine Fähre");
   ok(await page.locator(`li.tleg [data-act=lmpick][data-leg="${li}"] svg`).count()===1, "Symbol der Etappe fehlt");
@@ -3820,6 +3822,37 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   await shot("oepnv-wegpunkt");
 });
 
+await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt offen", async () => {
+  await seed();
+  const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p2" && L[i][1] && L[i][1].id==="p3") return i; } return -1; })()`);
+  ok(li > -1, "Etappe nicht gefunden");
+  await rp(`legsList = true; select(null); setSheet("full"); renderSheet();`); await page.waitForTimeout(150);
+  await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
+  const segs = await page.locator("#jpMenu .lm-seg [data-act=lmode]").evaluateAll(b => b.map(x => x.getAttribute("data-mode")).join(","));
+  ok(segs==="car,walk,oepnv,bike", "Umschalter falsch: "+segs);
+  const sel = async () => await page.locator('#jpMenu .lm-seg [aria-checked="true"]').getAttribute("data-mode");
+  ok(await sel()==="oepnv", "ÖPNV nicht vorausgewählt");
+  ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1 && await page.locator("#jpMenu .lm-body [data-mode=ferry]").count()===1, "ÖPNV ohne Fähre/Routenoptionen");
+  await shot("etappen-menue-oepnv");
+  await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(200);
+  ok(await visible("#jpMenu"), "Menü schließt beim Umschalten");
+  ok(await sel()==="walk" && await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="walk", "Zu Fuß nicht gewählt");
+  ok(await page.locator("#jpMenu .lm-body [data-act=loptopen], #jpMenu .lm-body [data-act=tkleg]").count()===0, "Zu Fuß zeigt ÖPNV-Optionen");
+  ok((await page.locator("#jpMenu .lm-body").innerText()).includes("Min."), "Zu Fuß ohne Zeit");
+  const inView = await page.evaluate(() => { const r = document.getElementById("jpMenu").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  ok(inView, "Menü ragt aus dem Bildschirm");
+  await page.locator("#jpMenu .lm-seg [data-mode=bike]").click(); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu .lm-body [data-act=tkleg]").count()===1 && await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===0, "Rad: Tickets ja, Routenoptionen nein");
+  // Fähre gewählt → ÖPNV bleibt bei Fähre
+  await rp(`setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "ferry")`);
+  await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(150);
+  await rp(`setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "ferry")`);
+  await page.locator("#jpMenu .lm-seg [data-mode=oepnv]").click(); await page.waitForTimeout(150);
+  ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="ferry", "Fähre geht beim Umschalten auf ÖPNV verloren");
+  await page.mouse.click(5, 5); await page.waitForTimeout(250);
+  ok(!(await visible("#jpMenu")), "Tipp daneben schließt das Menü nicht");
+});
+
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {
   await seed();
   OSRMREQ.length = 0;
@@ -3827,8 +3860,8 @@ await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", asy
   ok(li > -1, "Etappe nicht gefunden");
   await rp(`legsList = true; select(null); setSheet("full"); renderSheet();`); await page.waitForTimeout(150);
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  ok(await page.locator("#jpMenu [data-act=lmode][data-mode=car]").count()===1, "Auto fehlt im Menü");
-  await page.locator("#jpMenu [data-act=lmode][data-mode=car]").click(); await page.waitForTimeout(900);
+  ok(await page.locator("#jpMenu .lm-seg [data-mode=car]").count()===1, "Auto fehlt im Menü");
+  await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(900);
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="car", "Auto-Modus nicht gespeichert");
   ok(OSRMREQ.some(u => u.includes("routed-car/route")), "Fahrweg wird nicht berechnet");
   const leg = await page.locator(".leg.lcar").first().innerText();
@@ -6922,6 +6955,33 @@ await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) er
   await rp(`closeChPage(); META.t_test = Object.assign({}, META.t_test, {viewers:["u_me"]}); closePl(); plOpen("set"); true`); await page.waitForTimeout(200);
   ok(await page.locator(row).count()===0, "Beobachter sieht den Reisechat");
   await rp(`closePl(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Reisechat: Abstimmung über die Alternativen eines Platzhalters, Übernehmen nur von Hand", async () => {
+  await seed();
+  await rp(`window.__M = []; ${CHMOCK} acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true};
+    window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = window.firebase.firestore.FieldValue || {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }};
+    META.t_test = {owner:"u_me", members:["u_me","u1","u2"], viewers:[], admins:[], memberEmails:{}, invites:[], viewInvites:[]};
+    var k = days()[2].key; T().places.w1 = {id:"w1", n:"Pizza Uno", c:"essen", la:40.75, lo:-73.99}; T().places.w2 = {id:"w2", n:"Sushi Zwei", c:"essen", la:40.76, lo:-73.98};
+    window.__sid = slotNew(k, {st:"mi", alts:["w1","w2"]}); renderAll(); slotOpen(__sid); true`); await page.waitForTimeout(250);
+  // Aus dem Platzhalter-Bereich: Reisechat entsteht, Abstimmung wird hineingeschickt
+  ok(await page.locator("#plhPop [data-act=rcslotfrom]").count()===1, "Knopf „Im Reisechat abstimmen“ fehlt");
+  await click("#plhPop [data-act=rcslotfrom]");
+  await page.waitForFunction(() => window.__rp(`chOpen==="gtttest" && __sets.some(function(x){ return x.poll; })`), null, {timeout:4000});
+  const pl = JSON.parse(await rp(`JSON.stringify(__sets.filter(function(x){ return x.poll; })[0].poll)`));
+  ok(pl.ph===await rp(`__sid`) && pl.trip==="t_test" && pl.o.map(o => o.pid).join()==="w1,w2" && pl.o[0].t==="Pizza Uno" && pl.q.startsWith("Mittagessen"), "Abstimmung falsch: "+JSON.stringify(pl));
+  ok(await rp(`!$("plhPop") || $("plhPop").hidden`), "Platzhalter-Bereich bleibt offen");
+  // Verlauf mit Stimmen: führende Antwort hat „Übernehmen“, nichts wird automatisch übernommen
+  await rp(`__M = [{id:"p1", from:"u_me", t:"", at:Date.now()-1000, poll:${JSON.stringify(pl)}, pv:{u1:[1], u2:[1], u_me:[0]}}]; __snap(); true`); await page.waitForTimeout(250);
+  ok(await rp(`document.querySelectorAll("#chMsgs [data-act=rcslottake]").length===1 && document.querySelector("#chMsgs [data-act=rcslottake]").getAttribute("data-i")==="1"`), "„Übernehmen“ nicht an der führenden Antwort");
+  ok(await rp(`ord(days()[2].key).indexOf(__sid) > -1 && !P(__sid).pick`), "Gewinner wurde automatisch übernommen");
+  await shot("reisechat-platzhalter-abstimmung");
+  await page.tap("#chMsgs [data-act=rcslottake]"); await page.waitForTimeout(250);
+  ok(await rp(`var s = P(__sid); !!s.pick && rootOf(s.pick)==="w2" && ord(days()[2].key).indexOf(s.pick) > -1 && ord(days()[2].key).indexOf(__sid) < 0`), "Übernehmen setzt den Ort nicht in den Plan");
+  ok(await rp(`!!document.querySelector("#chMsgs .rc-took") && !document.querySelector("#chMsgs [data-act=rcslottake]") && __sets.some(function(x){ return x.sys && x.sys.k==="slot" && x.sys.a==="Sushi Zwei"; })`), "Anzeige „Übernommen“/Systemzeile fehlt");
+  // Plus-Menü im Reisechat bietet „Platzhalter abstimmen“
+  await page.tap("#chView [data-act=chplus]"); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu [data-act=rcslots]").count()===1, "„Platzhalter abstimmen“ fehlt im Plus-Menü");
+  await rp(`closeJpMore(); closeChPage(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet oben weich aus, Knöpfe als Glas-Kreise", async () => {
   await seed();
