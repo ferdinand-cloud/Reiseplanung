@@ -6040,7 +6040,7 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 :root[data-theme="dark"] body.mapspace{--lg-bg:inherit;--lg-bd:inherit;--lg-sh:inherit}
 :root[data-theme="dark"] body.mapspace .k2dock .k2t small{color:var(--muted)}
 /* Freunde und Abos (v663): Abonnenten-Zahl im Profil (nur Creator), Freund-Menü, Abo-Knopf */
-.pf-side .pf-subn{display:block;margin:6px 0 0 4px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.pf-side .pf-subn{display:block;margin:6px 0 0 4px;padding:2px 0;border:0;background:none;font:inherit;font-size:12.5px;color:var(--muted);white-space:nowrap;cursor:pointer;text-align:left}
 .pf-side .pf-subn b{font-weight:600;color:var(--ink)}
 .btn.fr-addi{width:34px;padding:0;display:inline-grid;place-items:center;flex:0 0 34px}
 .btn.fr-addi svg{width:18px;height:18px}
@@ -7661,7 +7661,8 @@ function folRemove(uid1){ folUnfollow(uid1); }
 /* ---------- Abonnieren (privat): abos/{uid} = {c: abonnierte Creator (keine Freunde), off: Freunde, die ich NICHT abonniert habe,
    cnt: Creator, bei denen ich in der Abonnenten-Zahl mitgezählt bin}. Nur ich kann das Dokument lesen.
    Abonnenten-Zahl: subs/{Creator} = {n}, Merker subs/{Creator}/by/{uid} (nur für mich lesbar), Zahl und Merker nur gemeinsam ±1.
-   Freunde sind standardmäßig abonniert; Nicht-Freunde lassen sich nur abonnieren, wenn sie ein Creator-Konto haben. ---------- */
+   Freunde sind standardmäßig abonniert; Nicht-Freunde lassen sich nur abonnieren, wenn sie ein Creator-Konto haben.
+   Abonnenten-Zahl eines Creators = Freunde (subs.f, schreibt der Creator) + Abonnenten ohne Freundschaft (subs.n). ---------- */
 var ABO = {c:[], off:[], cnt:[]}, aboUnsub = null, aboReady = false, CREATOR = {}, SUBN = {}, aboBusy = {};
 function aboKey(){ return "rp-abo-"+(acct.user ? acct.user.uid : ""); }
 function aboNorm(v){ v = v || {}; var l = function(x){ return Array.isArray(x) ? x.filter(function(u){ return typeof u==="string" && u; }) : []; }; return {c:l(v.c), off:l(v.off), cnt:l(v.cnt)}; }
@@ -7697,28 +7698,58 @@ function aboProfiles(){
 // Abonnenten-Zahl abgleichen: bei jedem abonnierten Creator genau einmal mitgezählt
 function aboSync(){
   if(!fbDb || !acct.user || !aboReady || !FRREADY) return; var me = acct.user.uid;
-  var cand = {}; aboFriends().forEach(function(f){ cand[f.uid] = 1; }); aboCreators().forEach(function(u){ cand[u] = 1; });
+  // gezählt werden nur Abos ohne Freundschaft – Freunde eines Creators gelten immer als Abonnenten (Zahl = Freunde + n)
+  var cand = {}; aboCreators().forEach(function(u){ cand[u] = 1; });
   Object.keys(cand).forEach(function(u){ if(CREATOR[u]===true && ABO.cnt.indexOf(u) < 0) subStep(u, 1); });
   ABO.cnt.forEach(function(u){ if(!cand[u]) subStep(u, -1); });
+  subFriendsSync();
+}
+// Creator: Anzahl Freunde in subs/{ich}.f, damit andere die ganze Abonnenten-Zahl sehen
+var subFSent = -1;
+function subFriendsSync(){
+  if(!fbDb || !acct.user || !FRREADY || !PROF || PROF.creator!==true) return; var f = FR.friends.length; if(f===subFSent) return; subFSent = f;
+  subRef(acct.user.uid).set({f:f}, {merge:true}).then(function(){ delete SUBN[acct.user.uid]; }, function(){ subFSent = -1; });
 }
 function subRef(u){ return fbDb.collection("subs").doc(u); }
 function subStep(u, d){
   if(aboBusy[u]) return; aboBusy[u] = 1; var me = acct.user.uid, s = subRef(u), m = s.collection("by").doc(me);
   fbDb.runTransaction(function(tx){
     return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ var n = sd.exists ? (sd.data().n||0) : 0;
-      if(d > 0 && !md.exists){ tx.set(s, {n:n + 1}); tx.set(m, {at:Date.now()}); }
-      if(d < 0 && md.exists){ tx.set(s, {n:Math.max(0, n - 1)}); tx.delete(m); } }); });
+      if(d > 0 && !md.exists){ tx.set(s, {n:n + 1}, {merge:true}); tx.set(m, {at:Date.now()}); }
+      if(d < 0 && md.exists){ tx.set(s, {n:Math.max(0, n - 1)}, {merge:true}); tx.delete(m); } }); });
   }).then(function(){ aboBusy[u] = 0; ABO.cnt = ABO.cnt.filter(function(x){ return x!==u; }); if(d > 0) ABO.cnt.push(u); delete SUBN[u]; aboSave(); }, function(){ aboBusy[u] = 0; });
 }
-// Abonnenten-Zahl lesen (nur bei Creator-Konten angezeigt)
+// Abonnenten-Zahl lesen (nur bei Creator-Konten angezeigt): Abonnenten ohne Freundschaft (n) + Freunde (f; bei mir selbst live)
 function subCount(u, cb){
   if(!fbDb || !u) return; if(SUBN[u] && Date.now() - SUBN[u].at < 60000){ if(cb) cb(SUBN[u].n); return; }
-  subRef(u).get().then(function(d){ SUBN[u] = {n:d.exists ? (d.data().n||0) : 0, at:Date.now()}; if(cb) cb(SUBN[u].n); }, function(){});
+  subRef(u).get().then(function(d){ var v = d.exists ? d.data() : {}, me = acct.user && u===acct.user.uid; SUBN[u] = {n:(v.n||0) + (me ? FR.friends.length : (v.f||0)), at:Date.now()}; if(cb) cb(SUBN[u].n); }, function(){});
+}
+// Abonnenten-Liste: nur der Creator selbst darf subs/{ich}/by lesen; Freunde + Abonnenten ohne Freundschaft (Ferdinand 07.12.)
+var SUBL = {busy:false, list:[], err:""};
+function subListOpen(){
+  if(!fbDb || !acct.user) return; var me = acct.user.uid; SUBL.busy = true; SUBL.err = ""; subListRender(true);
+  subRef(me).collection("by").orderBy("at", "desc").limit(500).get().then(function(qs){
+    // Freunde stehen immer in der Liste (gelten als abonniert), dazu alle Abonnenten ohne Freundschaft
+    var us = FR.friends.map(function(f){ return f.uid; }).concat(qs.docs.map(function(d){ return d.id; }).filter(function(u){ return !isFriendU(u); }));
+    return Promise.all(us.map(function(u){ var nm0 = frName(u); return nm0 ? Promise.resolve({uid:u, name:nm0}) : fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data() || {}; if(v.name) FRNAMES[u] = v.name; CREATOR[u] = v.creator===true; return {uid:u, name:v.name || "", del:!!v.deleted}; }, function(){ return {uid:u, name:""}; }); }));
+  }).then(function(l){ SUBL.list = l.filter(function(x){ return x.name && !x.del; }); SUBL.busy = false; subListRender(); }, function(e){ SUBL.busy = false; SUBL.err = "Liste konnte nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; subListRender(); });
+}
+function subListRender(first){
+  var cp = $("catPop"); if(!first && (cp.hidden || !cp.querySelector(".sub-pop"))) return;
+  var n = SUBN[acct.user.uid] ? SUBN[acct.user.uid].n : null;
+  var h = "<div class=\"pop-card fr-pop sub-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Abonnenten\"><div class=\"pop-head\"><h4>Abonnenten"+(n!=null ? " · "+fmtCount(n) : "")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
+  if(SUBL.busy && !SUBL.list.length) h += "<p class=\"note\">Lädt …</p>";
+  else if(SUBL.err) h += "<p class=\"note\">"+esc(SUBL.err)+"</p>";
+  else if(!SUBL.list.length) h += "<p class=\"note\">Noch niemand hat dich abonniert.</p>";
+  else h += "<div class=\"ag-grp\">"+SUBL.list.map(function(r){ var st = frState(r.uid);
+    return "<div class=\"ag-row\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+esc(frStLbl(st, r.uid))+"</small>" : "")+"</span>"+(st==="friend" ? "" : folBtn(st, r.uid, r.name))+"</div>"; }).join("")+"</div>";
+  h += "<p class=\"note\">Nur du siehst, wer dich abonniert hat.</p></div>";
+  cp.innerHTML = h; cp.hidden = false;
 }
 function fmtCount(n){ n = +n || 0; if(n < 1000) return String(n); if(n < 1000000) return (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd."; return (Math.round(n/100000)/10).toLocaleString("de-DE")+" Mio."; }
 function creatorSet(on){
   if(!fbDb || !acct.user || !PROF){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
-  fbDb.collection("profiles").doc(acct.user.uid).set({creator:!!on}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {creator:!!on}); refreshSettings(); if(profOpen) renderProfile();
+  fbDb.collection("profiles").doc(acct.user.uid).set({creator:!!on}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {creator:!!on}); subFSent = -1; subFriendsSync(); refreshSettings(); if(profOpen) renderProfile();
     toast(on ? "Creator-Konto an – andere können dich abonnieren, deine Abonnenten-Zahl ist sichtbar" : "Creator-Konto aus", false); }, function(e){ toast("Fehlgeschlagen: "+(e && e.message), false); });
 }
 /* ---------- Einladungslink: …/?freund=name öffnet nach dem Anmelden die Frage, ob man der Person folgen will ---------- */
@@ -12748,7 +12779,7 @@ function renderProfile(){
        "<div class=\"pf-side\"><div class=\"pf-id\"><b>"+(PROF && PROF.name ? esc(atn(PROF.name)) : "Kein Benutzername")+"</b></div>"+
        "<div class=\"pf-stats\">"+ic("friends", "pf-fi")+"<button type=\"button\" data-act=\"openfriends\" data-v=\"fol\"><b>"+FR.friends.length+"</b><span>"+(FR.friends.length===1 ? "Freund" : "Freunde")+"</span></button><i></i>"+
        "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+aboCreators().length+"</b><span>Abos</span></button>"+
-       "</div>"+(PROF && PROF.creator===true ? "<small class=\"pf-subn\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span></small>" : "")+"</div>"+
+       "</div>"+(PROF && PROF.creator===true ? "<button type=\"button\" class=\"pf-subn\" data-act=\"sublist\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span> ›</button>" : "")+"</div>"+
        "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
   h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
@@ -23661,6 +23692,7 @@ document.addEventListener("click", function(e){
     case "gtoggle": gOpen = !gOpen; openSettings(); break;
     case "tltoggle": tlOpen = !tlOpen; openSettings(); break;
     case "errtoggle": errOpen = !errOpen; openSettings(); break;
+    case "sublist": subListOpen(); break;
     case "creatortgl": creatorSet(!(PROF && PROF.creator===true)); break;
     case "errsend": try { localStorage.setItem("rp-errsend", errSendOn() ? "0" : "1"); } catch(e){} openSettings(); break;
     case "errclear": try { localStorage.removeItem("rp-err"); } catch(e){} ERR.last = ""; openSettings(); break;

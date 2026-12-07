@@ -736,6 +736,7 @@ document.addEventListener("click", function(e){
     case "gtoggle": gOpen = !gOpen; openSettings(); break;
     case "tltoggle": tlOpen = !tlOpen; openSettings(); break;
     case "errtoggle": errOpen = !errOpen; openSettings(); break;
+    case "sublist": subListOpen(); break;
     case "creatortgl": creatorSet(!(PROF && PROF.creator===true)); break;
     case "errsend": try { localStorage.setItem("rp-errsend", errSendOn() ? "0" : "1"); } catch(e){} openSettings(); break;
     case "errclear": try { localStorage.removeItem("rp-err"); } catch(e){} ERR.last = ""; openSettings(); break;

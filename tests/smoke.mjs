@@ -7832,26 +7832,30 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/1\\s*Freunde/.test(t) && /1\\s*Abonnent(?!en)/.test(t)`), "Einzahl Freund/Abonnent fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
   await rp(`closeProfile(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRIN = {}; FROUT = {}; true`);
 });
-await test("Abos: Abonnenten-Zahl nur bei Creator, je Konto genau einmal, Freunde zählen mit, Entabo zählt runter", async () => {
+await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto einmal, Freunde nie einzeln gezählt, Liste für den Creator", async () => {
   await seed();
   await rp(`window.__tx = []; acct.user = acct.user || {uid:"u_me", email:"me@test.de"};
-    var fd = function(path){ return {id:path, __p:path, collection:function(c){ return col(path+"/"+c); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, onSnapshot:function(){ return function(){}; }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, set:function(v){ __tx.push(["aset", path, v]); return Promise.resolve(); }}; };
-    var col = function(c){ var q = {doc:function(id){ return fd(c+"/"+id); }, where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, get:function(){ return Promise.resolve({docs:[], empty:true}); }, onSnapshot:function(){ return function(){}; }}; return q; };
-    fbDb = {collection:col, runTransaction:function(fn){ var tx = {get:function(r){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, set:function(r, v){ __tx.push(["set", r.__p, v]); }, delete:function(r){ __tx.push(["del", r.__p]); }}; return fn(tx); }};
-    FR.friends = [{uid:"u_fc", name:"freundcreator"}, {uid:"u_f", name:"freund"}]; CREATOR = {u_fc:true, u_f:false, u_c:true}; ABO = {c:["u_c"], off:[], cnt:["u_weg"]}; FRREADY = true; aboReady = true; aboBusy = {}; aboSync(); true`);
+    var col = function(c){ var q = {doc:function(id){ return fd(c+"/"+id); }, where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, get:function(){ return Promise.resolve(c==="subs/u_me/by" ? {docs:[{id:"u_fan"}, {id:"u_f"}]} : {docs:[], empty:true}); }, onSnapshot:function(){ return function(){}; }}; return q; };
+    var fd = function(path){ return {id:path, __p:path, collection:function(c){ return col(path+"/"+c); }, get:function(){ return Promise.resolve(path==="subs/u_me" ? {exists:true, data:function(){ return {n:2, f:99}; }} : /^profiles\\//.test(path) ? {exists:true, data:function(){ return {name:path.split("/")[1].replace("u_", "")}; }} : {exists:false, data:function(){ return {}; }}); }, onSnapshot:function(){ return function(){}; }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, set:function(v, o){ __tx.push(["aset", path, v]); return Promise.resolve(); }}; };
+    fbDb = {collection:col, runTransaction:function(fn){ var tx = {get:function(r){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, set:function(r, v, o){ __tx.push(["set", r.__p, v, !!(o && o.merge)]); }, delete:function(r){ __tx.push(["del", r.__p]); }}; return fn(tx); }};
+    FR.friends = [{uid:"u_fc", name:"freundcreator"}, {uid:"u_f", name:"freund"}]; CREATOR = {u_fc:true, u_f:false, u_c:true}; ABO = {c:["u_c"], off:[], cnt:["u_weg", "u_fc"]}; FRREADY = true; aboReady = true; aboBusy = {}; PROF = {name:"ich", nameLower:"ich", creator:true}; subFSent = -1; aboSync(); true`);
   await page.waitForTimeout(300);
   const T = await rp(`JSON.stringify(__tx)`);
-  ok(await rp(`__tx.some(function(t){ return t[0]==="set" && t[1]==="subs/u_fc" && t[2].n===1; }) && __tx.some(function(t){ return t[0]==="set" && t[1]==="subs/u_fc/by/u_me"; })`), "Freund mit Creator-Konto nicht mitgezählt: "+T);
-  ok(await rp(`__tx.some(function(t){ return t[1]==="subs/u_c/by/u_me"; })`), "Abonnierter Creator nicht mitgezählt: "+T);
-  ok(!(await rp(`__tx.some(function(t){ return /u_f\\b|subs\\/u_f\\//.test(t[1]) && t[1].indexOf("u_fc")<0; })`)), "Freund ohne Creator-Konto gezählt: "+T);
-  ok(await rp(`ABO.cnt.indexOf("u_fc") > -1 && ABO.cnt.indexOf("u_c") > -1 && ABO.cnt.indexOf("u_weg")===-1`), "Merker cnt falsch: "+await rp(`JSON.stringify(ABO)`));
+  ok(await rp(`__tx.some(function(t){ return t[0]==="set" && t[1]==="subs/u_c" && t[2].n===1 && t[3]; }) && __tx.some(function(t){ return t[0]==="set" && t[1]==="subs/u_c/by/u_me"; })`), "Abonnierter Creator ohne Freundschaft nicht mitgezählt (oder ohne merge): "+T);
+  ok(!(await rp(`__tx.some(function(t){ return t[0]==="set" && /^subs\\/u_fc/.test(t[1]); })`)), "Freund mit Creator-Konto einzeln gezählt: "+T);
+  ok(await rp(`ABO.cnt.indexOf("u_c") > -1 && ABO.cnt.indexOf("u_fc")===-1 && ABO.cnt.indexOf("u_weg")===-1`), "Merker cnt falsch (Freund/alter Eintrag nicht ausgetragen): "+await rp(`JSON.stringify(ABO)`));
+  ok(await rp(`__tx.some(function(t){ return t[0]==="aset" && t[1]==="subs/u_me" && t[2].f===2; })`), "Creator schreibt Anzahl Freunde nicht: "+T);
   await rp(`__tx = []; aboSync(); true`); await page.waitForTimeout(200);
-  ok(await rp(`__tx.length===0`), "Zweiter Abgleich zählt doppelt: "+await rp(`JSON.stringify(__tx)`));
-  await rp(`__tx = []; aboSet("u_fc", false); true`); await page.waitForTimeout(200);
-  ok(await rp(`ABO.off.indexOf("u_fc") > -1 && ABO.cnt.indexOf("u_fc")===-1`), "Entabo eines Freundes zählt nicht runter: "+await rp(`JSON.stringify([ABO, __tx])`));
+  ok(await rp(`!__tx.some(function(t){ return /^subs\\//.test(t[1]); })`), "Zweiter Abgleich zählt doppelt: "+await rp(`JSON.stringify(__tx).slice(0, 400)`));
   await rp(`aboSet("u_x", true); true`); await page.waitForTimeout(100);
   ok(await rp(`ABO.c.indexOf("u_x")===-1`), "Nicht-Creator ohne Freundschaft abonnierbar");
-  await rp(`fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; FRREADY = false; aboReady = false; true`);
+  // eigene Zahl = Abos ohne Freundschaft (2) + Freunde live (2); Liste = Freunde + Fans, Freund nicht doppelt
+  await rp(`SUBN = {}; subCount("u_me", function(n){ window.__n = n; }); true`); await page.waitForTimeout(150);
+  ok(await rp(`window.__n===4`), "Eigene Abonnenten-Zahl falsch: "+await rp(`window.__n`));
+  await rp(`subListOpen(); true`); await page.waitForTimeout(400);
+  ok(await rp(`var t = [].map.call(document.querySelectorAll("#catPop .sub-pop .fn b"), function(b){ return b.textContent; }).sort().join(); t==="@fan,@freund,@freundcreator"`), "Abonnenten-Liste falsch: "+await rp(`document.querySelector("#catPop").textContent`));
+  await shot("abonnenten-liste");
+  await rp(`closeCatPop(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRREADY = false; aboReady = false; PROF = null; true`);
 });
 await test("Entdecken: Abos | Freunde | Alle – nicht abonnierte Freunde erscheinen nirgends", async () => {
   await seed();
