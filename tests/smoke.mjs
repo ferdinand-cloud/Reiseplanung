@@ -6364,6 +6364,12 @@ await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar,
   const hf = (await page.locator("#pvLayer .pv-panel").boundingBox()).height; ok(hf > hd.h + 100, "Griff vergrößert nicht: "+hd.h+" → "+hf);
   await click("#pvLayer .pv-grip"); await page.waitForTimeout(400);
   await click("#pvLayer .pv-ph .x"); ok(!(await page.locator("#pvLayer .pv-panel").count()), "× schließt nicht");
+  // Tipp aufs Foto oberhalb des Bereichs schließt die Kommentare, Foto-Ansicht bleibt offen
+  await click("#pvLayer .pv-side [data-act=pvcm]"); await page.waitForSelector("#pvLayer .pv-panel");
+  await page.mouse.click(120, 140); await page.waitForTimeout(300);
+  ok(!(await page.locator("#pvLayer .pv-panel").count()) && await page.evaluate(() => !document.getElementById("pvLayer").hidden), "Tipp aufs Foto schließt die Kommentare nicht (oder schließt das Foto)");
+  await page.mouse.click(120, 140); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => !document.getElementById("pvLayer").hidden), "Tipp aufs Foto ohne Kommentare schließt das Foto");
 });
 await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur (auch beim Antippen), kein Foto darunter, danach wieder unten", async () => {
   await seed();

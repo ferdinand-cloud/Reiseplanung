@@ -19576,6 +19576,15 @@ function pvHide(){ var L = $("pvLayer"); if(window.pvZoomReset) window.pvZoomRes
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
 })();
 function pvOpen(){ var L = $("pvLayer"); return !!(L && !L.hidden); }
+// Tipp aufs Foto außerhalb des Kommentar-Bereichs schließt die Kommentare (Ferdinand 07.12.2026, wie Instagram). Knöpfe behalten ihre Wirkung.
+document.addEventListener("click", function(e){
+  if(!pvOpen()) return; var t = e.target, L = $("pvLayer");
+  if(!t || !t.closest || !L.contains(t) || t.closest(".pv-panel, button, a, input, textarea, [data-act]")) return;
+  if(DCV && DCV.cm){ DCV.cm = false; dcvRefresh(); }
+  else if(jp && pvCm){ pvCm = false; PVFULL = false; REPLY = null; var ae = document.activeElement; if(ae && ae.blur && L.contains(ae)) ae.blur(); phMetaRefresh(); }
+  else return;
+  e.stopPropagation(); e.preventDefault();
+}, true);
 document.addEventListener("keydown", function(e){ if(e.key==="Escape" && pvOpen() && DCV){ e.stopPropagation(); e.preventDefault(); if(DCV.cm){ DCV.cm = false; dcvRefresh(); return; } dcvClose(); return; } if(e.key==="Escape" && pvOpen() && jp){ e.stopPropagation(); e.preventDefault(); if(pvCm){ pvCm = false; phMetaRefresh(); return; } if(!!jp.ret){ closeJPop(); return; } jp.view = null; renderJPop(); } }, true);
 function phStep(dir){ var tr = $("pvTrack"); if(!tr) return; var i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) + dir; if(i < 0 || i >= tr.children.length) return; tr.scrollTo({left:i*tr.clientWidth, behavior:"smooth"}); }
 function phLike(ph){
