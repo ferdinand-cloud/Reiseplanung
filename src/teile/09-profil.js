@@ -856,6 +856,7 @@ function renderProfile(){
        "<button type=\"button\" data-act=\"openfriends\" data-v=\"ing\"><b>"+aboCreators().length+"</b><span>Abos</span></button>"+
        "</div>"+(PROF && PROF.creator===true ? "<button type=\"button\" class=\"pf-subn\" data-act=\"sublist\">Creator · <b id=\"pfSubN\">"+(SUBN[acct.user.uid] ? fmtCount(SUBN[acct.user.uid].n) : "–")+"</b> <span id=\"pfSubL\">"+(SUBN[acct.user.uid] && SUBN[acct.user.uid].n===1 ? "Abonnent" : "Abonnenten")+"</span> ›</button>" : "")+"</div>"+
        "<button type=\"button\" class=\"pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg></button></div>";
+  h += hlOwnRow(); // eigene Highlights (09c-highlights.js)
   h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Reisen", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+tb("welt", "Karte")+"</div>";
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
@@ -887,7 +888,7 @@ function renderProfile(){
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el);
+  el.innerHTML = h; fillPhotos(el); hlThumbs(el);
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();
