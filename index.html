@@ -19248,8 +19248,8 @@ function revealPoint(p, z, always, again){
     var free = [], y = 0; obs.forEach(function(o){ if(o[0] > y) free.push([y, o[0]]); y = Math.max(y, o[1]); }); if(y < Hh) free.push([y, Hh]);
     if(!free.length) return;
     var best = free.reduce(function(a, b){ return (b[1]-b[0]) > (a[1]-a[0]) ? b : a; });
-    // kein Platz zwischen Pop-up und Planung: Planung einklappen, dann neu ausrichten
-    if(best[1] - best[0] < 110 && !desktop.matches && (sheetState==="mid" || sheetState==="full")){ setSheet("peek"); setTimeout(function(){ revealPoint(p, z, true, true); }, 340); return; }
+    // kein Platz zwischen Pop-up und Planung: von „fast Vollbild“ auf die Öffnungshöhe, dann neu ausrichten (nur zwei Höhen, nie ungefragt ganz einklappen)
+    if(best[1] - best[0] < 110 && !desktop.matches && sheetState==="full"){ setSheet("mid"); setTimeout(function(){ revealPoint(p, z, true, true); }, 340); return; }
     var q = map.project([p.lo, p.la]), qy = q.y + mr.top, qx = q.x + mr.left;
     var covered = !(qy > best[0] + 16 && qy < best[1] - 16) || qx < mr.left + 16 || qx > mr.right - 16;
     var zz = z ? Math.max(map.getZoom(), z) : map.getZoom();
