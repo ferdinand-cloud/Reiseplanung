@@ -887,6 +887,7 @@ document.addEventListener("click", function(e){
       renderSheet(); scheduleOverlay(); break;
     case "sclear": wishQuery = ""; renderSheet(); scheduleOverlay(); var ws = $("wSearch"); if(ws) ws.focus(); break;
     case "lnfold": var lnk = t.getAttribute("data-k"); lnOpen[lnk] = !lnOpen[lnk]; renderLineMenus(); placeFloating(); break;
+    case "mapmode": satSet(t.getAttribute("data-m")==="sat"); break;
     case "trgrp": trOpen0 = !trOpen0; trSync(); placeFloating(); break;
     case "dfold": var dfm = t.getAttribute("data-m"); dOpen[dfm] = !dOpen[dfm]; if(dfm==="bus" && dOpen.bus) destNeed("bus"); destUi(); placeFloating(); break;
     case "dln": var dli = t.getAttribute("data-id"); if(DOFF[dli]) delete DOFF[dli]; else DOFF[dli] = 1; dSaveOff(); applyLayers(); break;

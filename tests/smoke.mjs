@@ -992,6 +992,25 @@ await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
   ok(await rp(`visOn()`)===false, "Filter greift nicht");
 });
 
+await test("Kartenart Satellit: Luftbild unter eigenen Ebenen, Quelle Esri, zurück zur Karte", async () => {
+  await seed();
+  await click("#layersBtn");
+  ok(await visible("#layers .lmode"), "Kartenart fehlt im Ebenen-Menü");
+  await click('#layers [data-act=mapmode][data-m=sat]'); await page.waitForTimeout(200);
+  ok(await rp(`satOn && lsGet("rp-sat")==="1"`), "Satellit nicht gewählt/gemerkt");
+  ok(await rp(`map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible"`), "Satellitenebene fehlt");
+  ok(await rp(`/World_Imagery/.test(map.getSource("sat").tiles[0])`), "keine Esri-Kacheln");
+  // Luftbild ganz unten: alle eigenen Ebenen (Route, ÖPNV, Punkte) darüber, Straßenflächen der Grundkarte aus
+  ok(await rp(`(function(){ var L = map.getStyle().layers, i = L.findIndex(function(l){ return l.id==="sat"; }), G = L.filter(function(l){ return satIsBase(l) && l.type!=="symbol" && l.id!=="b3d"; });
+    return G.length > 0 && L.every(function(l, j){ return j > i || l.type==="background" || l.id==="sat"; }) && G.every(function(l){ return map.getLayoutProperty(l.id,"visibility")==="none"; }); })()`), "Ebenen-Reihenfolge/Grundkarte falsch");
+  ok(/Esri/.test(await page.locator("#attr").textContent()), "Quellenhinweis Esri fehlt");
+  ok(await page.locator('#layers [data-m=sat]').getAttribute("aria-pressed")==="true", "Knopf Satellit nicht markiert");
+  await click('#layers [data-act=mapmode][data-m=std]'); await page.waitForTimeout(200);
+  ok(await rp(`!satOn && map.getLayoutProperty("sat","visibility")==="none"`), "Zurück zur Karte geht nicht");
+  ok(await rp(`(function(){ return map.getStyle().layers.some(function(l){ return satIsBase(l) && l.type!=="symbol" && l.type!=="background" && map.getLayoutProperty(l.id,"visibility")!=="none"; }); })()`), "Straßen bleiben ausgeblendet");
+  ok(!/Esri/.test(await page.locator("#attr").textContent()), "Esri-Hinweis bleibt stehen");
+});
+
 await test("Entdecken: Foto öffnet Vollbild mit allen Fotos, ohne Sichern", async () => {
   await seed();
   await rp(`(function(){ var u = PHC.ph_a, u2 = PHC.ph_b; var r = {key:"u_anna/r1", by:"u_anna", fname:"anna", n:"Katz Deli", c:"essen", la:40.7223, lo:-73.9874, photos:[u, u2], note:"Bestes Pastrami", cm:[], at:Date.now()};
