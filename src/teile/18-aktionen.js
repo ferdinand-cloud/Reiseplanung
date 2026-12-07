@@ -153,7 +153,7 @@ function openDayPop(forId, mv){
   $("catPop").innerHTML = h+"</div></div>"; $("catPop").hidden = false;
   var b = $("catPop").querySelector("[aria-pressed=true]"); if(b) b.focus();
 }
-function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; TK = null; EV = null; STAY = null; }
+function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; EV = null; STAY = null; }
 function endPick(){ pick = null; $("pick").hidden = true; if(viaPick) endViaPick(); if(vmPick) endVmPick(); }
 /* Wegpunkt per Karte einer Strecke zuordnen: die beiden Punkte antippen, zwischen denen er liegen soll */
 var vmPick = null;
@@ -225,7 +225,7 @@ document.addEventListener("pointerdown", function(e){ bgDown = e.target; }, true
 document.addEventListener("click", function(e){
   if(e.target && e.target.id && /^(zPop|catPop|acctPop|suPop|tripPop|srchPop|jPop)$/.test(e.target.id) && bgDown && bgDown!==e.target) return;
   if(e.target.id==="zPop"){ zClosePop(); return; }
-  if(e.target.id==="catPop"){ if(TK && TK.ed) return; /* Ticket-Formular: nur × oder Abbrechen schließen */ if(lpPt){ if(Date.now()-lpAt > 900) lpClose(); } else if(!fgCancel()) closeCatPop(); return; }
+  if(e.target.id==="catPop"){ if(lpPt){ if(Date.now()-lpAt > 900) lpClose(); } else if(!fgCancel()) closeCatPop(); return; }
   if(e.target.id==="acctPop"){ accBack(); return; }
   if(e.target.id==="suPop"){ closeSignup(); return; }
   if(e.target.id==="tripPop"){ if(!tdraft) closeTrip(); return; } // Formular: nur × oder Abbrechen schließen, ein Fehltipp verwirft keine Eingaben
@@ -861,8 +861,6 @@ document.addEventListener("click", function(e){
     case "lmpick": openLegModes(parseInt(t.getAttribute("data-leg"), 10), t); break;
     case "loptopen": closeJpMore(); openLopt(parseInt(t.getAttribute("data-leg"),10)); break;
     case "loptclose": LOPT = null; closeCatPop(); break;
-    case "tkleg": closeJpMore(); tkLegOpen(parseInt(t.getAttribute("data-leg"),10)); break;
-    case "tkplace": closeJpMore(); tkPlaceOpen(id || sel); break;
     case "evplace": closeJpMore(); evOpen({pid:id || sel}); break;
     case "evday": closeJpMore(); evOpen({k:t.getAttribute("data-day") || cur}); break;
     case "evclose": closeCatPop(); break;
@@ -878,14 +876,6 @@ document.addEventListener("click", function(e){
     case "evloc": evLocOpen(t.getAttribute("data-pid")); break;
     case "evkeysave": evKeySave(); break;
     case "evkeydel": tmKey = ""; EVC = {}; try { localStorage.removeItem("rp-tmkey"); } catch(e){} refreshSettings(); break;
-    case "tkclose": TK = null; closeCatPop(); break;
-    case "tknew": tkEdit(null); break;
-    case "tkedit": tkEdit(t.getAttribute("data-tk")); break;
-    case "tkback": if(TK && TK.ed){ TK.ed = null; renderTk(); } else { TK = null; closeCatPop(); } break;
-    case "tkst": tkKeep(); if(TK && TK.ed){ TK.ed.st = t.getAttribute("data-v"); renderTk(); } break;
-    case "tksave": tkSave(); break;
-    case "tkdel": tkKeep(); tkDel(); break;
-    case "tkna": toast("Buchen in der App ist noch nicht verfügbar", false); break;
     case "loptt": loptKeepTime(); if(LOPT){ LOPT.t = t.getAttribute("data-v"); if(LOPT.t!=="now" && !LOPT.tm) LOPT.tm = loptDefTime(); renderLopt(); } break;
     case "loptp": loptKeepTime(); if(LOPT){ var lv = t.getAttribute("data-v"), lx = LOPT.p.indexOf(lv); if(lx > -1) LOPT.p.splice(lx, 1); else LOPT.p.push(lv); renderLopt(); } break;
     case "loptreset": if(LOPT){ LOPT.t = "now"; LOPT.tm = ""; LOPT.p = []; LOPT.av = ""; renderLopt(); } break;

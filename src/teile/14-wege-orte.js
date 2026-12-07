@@ -812,7 +812,6 @@ function openCardMore(btn, id, kind){
   if(!isHs && hasLoc(p) && !p.nl){ var zg = pZiel(evLoc(p) ? evLoc(p).id : p.of || id);
     as += zg ? row("pzopen", "<span class=\"ai\">"+ZBM+"</span>", "Gemerkt", esc(Z(zg.zid).name), "Liegt fürs nächste Mal im Ziel bereit", " data-z=\""+esc(zg.zid)+"\"")
       : row("pmerk", "<span class=\"ai\">"+ZBM+"</span>", "Fürs nächste Mal merken", "", "Im Ziel merken, damit der Ort bei der nächsten Reise dorthin bereitliegt", " data-pid=\""+(p.of || id)+"\""); }
-  if(!isHs && !isRO()){ var ntk = tkOn(tkPlaceOn(id)).length; as += row("tkplace", I(IC.ticket), "Tickets", ntk ? String(ntk) : "", "Eintritt oder Event hinterlegen, buchen"); }
   var sh = "";
   if(hasLoc(p) && !isHs && acct.user) sh += row("chshare", I(IC.send), "Im Chat schicken", "", "Einem Freund im Chat schicken", " data-pid=\""+id+"\"");
   // Privat/Reise/Freunde steht bei Orten unter „Sichtbarkeit“ im Detail-Fenster – nur das Hotel hat dieses Feld nicht

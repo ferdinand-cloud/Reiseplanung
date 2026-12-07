@@ -668,87 +668,13 @@ function loptSave(){
   legSet("legAlt", lp[1], null);
   ALTCACHE = {}; LOPT = null; closeCatPop(); renderSheet(); scheduleOverlay();
 }
-/* ---------- Tickets (Vorbereitung): Fahrkarten je Etappe, Eintritt/Events je Ort hinterlegen; Buchen in der App folgt ----------
-   T().tickets[id] = {on:"l:<Tag>|><Ziel>" oder "p:<Ort>", k:"transit"|"event", n, prov, d, tm, code, url, price, note, st:"plan"|"ok", at}
-   Tickets enthalten Buchungsnummern: nur für Mitreisende (privater Teil der Reise, pubOf entfernt sie) */
-var TKST = [["plan", "Geplant"], ["ok", "Gebucht"]];
+/* ---------- Tickets: Funktion entfernt (Ferdinand 07.12.2026). Alte Daten T().tickets bleiben unverändert gespeichert
+   (privater Teil, pubOf entfernt sie); nur noch für evMigrate/evPlanned gelesen. */
 function tkAll(){ var o = T().tickets; return o && typeof o==="object" ? o : {}; }
-function tkOn(on){ var A = tkAll();
-  return Object.keys(A).filter(function(id){ return A[id] && A[id].on===on; }).map(function(id){ return Object.assign({}, A[id], {id:id}); })
-    .sort(function(a, b){ return ((a.d||"9")+(a.tm||"")).localeCompare((b.d||"9")+(b.tm||"")) || (a.at||0) - (b.at||0); }); }
-function tkLegOn(b){ return "l:"+viaKey(b); }
-function tkPlaceOn(pid){ return "p:"+rootOf(pid); }
 function tkUrl(u){ u = String(u||"").trim(); if(!u) return ""; if(!/^https?:\/\//i.test(u)) u = "https://"+u.replace(/^\/+/, ""); return /^https?:\/\/[^\s\/]+\.[^\s]+$/i.test(u) ? u.slice(0, 500) : ""; }
-// Anbieter-Links nur, wo es sie wirklich gibt (New York); keine Anbieter-Schnittstellen, nur Weiterleitung
-function tkBook(k, m){
-  if(k==="transit" && DEST && m==="bike"){ var sy = CB.sys[0]; return sy && sy.web ? [[sy.n, "Ausleihe über die App oder Website des Anbieters", sy.web]] : []; }
-  if(k!=="transit" || DEST) return [];
-  if(m==="ferry") return [["NYC Ferry", "Tickets in der NYC-Ferry-App oder am Automaten am Anleger", "https://www.ferry.nyc/"]];
-  if(m==="bike") return [["Citi Bike", "Einzelfahrt oder Tagespass in der Citi-Bike-App", "https://citibikenyc.com/pricing"]];
-  return [["OMNY", "U-Bahn & Bus: kontaktlos mit Karte oder Handy zahlen, kein Ticket nötig", "https://omny.info/"]];
-}
-var TK = null;
-function tkLegOpen(li){ var lp = dayLegs(cur)[li]; if(!lp) return;
-  TK = {on:tkLegOn(lp[1]), k:"transit", title:(lp[0].n||"Start")+" → "+(lp[1].n||"Ziel"), m:legMode(lp[0], lp[1]), d0:cur, ed:null}; renderTk(true); }
-function tkPlaceOpen(pid){ var p = P(pid); if(!p) return;
-  TK = {on:tkPlaceOn(pid), k:"event", title:p.n, m:"", d0:dayOf(pid)||"", ed:null}; renderTk(true); }
-var TKF = [["n", "tkN", "Name", "text", 80], ["prov", "tkP", "Anbieter", "text", 60], ["d", "tkD", "Datum", "date", 10], ["tm", "tkT", "Uhrzeit", "time", 5],
-  ["code", "tkC", "Code", "text", 80], ["url", "tkU", "Link", "url", 500], ["price", "tkPr", "Preis", "text", 30], ["note", "tkNo", "Notiz", "text", 200]];
-function tkKeep(){ if(!TK || !TK.ed) return; TKF.forEach(function(f){ var i = $(f[1]); if(i) TK.ed[f[0]] = i.value; }); }
-function tkHTML(){
-  var e = TK, I = function(n){ return "<span class=\"ls-th ico tkic\">"+ic(n)+"</span>"; };
-  var h = "<div class=\"pop-card zpop tkpop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tickets\">";
-  if(e.ed){ var f = e.ed, ev = e.k==="event";
-    var ph = {n:ev ? "z. B. Eintritt, Konzert" : "z. B. 7-Tage-Pass", prov:ev ? "z. B. Ticketmaster" : "z. B. MTA, NYC Ferry", code:"Buchungsnummer", url:"https://…", price:"z. B. 34 $", note:"z. B. Einlass ab 19 Uhr"};
-    h += "<div class=\"pop-head\"><h4>"+(f.id ? "Ticket bearbeiten" : "Ticket hinterlegen")+"</h4><button type=\"button\" class=\"x\" data-act=\"tkback\" aria-label=\"Abbrechen\">×</button></div>";
-    h += "<p class=\"lo-leg\">"+esc(e.title)+"</p>";
-    h += "<div class=\"lo-seg tk-seg\" role=\"radiogroup\" aria-label=\"Status\">"+TKST.map(function(s){ return "<button type=\"button\" role=\"radio\" data-act=\"tkst\" data-v=\""+s[0]+"\" aria-checked=\""+(f.st===s[0])+"\">"+s[1]+"</button>"; }).join("")+"</div>";
-    h += "<div class=\"ag-grp zform tkform\">"+TKF.map(function(x){ return "<label class=\"tf-row\"><span>"+x[2]+"</span><input type=\""+x[3]+"\" id=\""+x[1]+"\" value=\""+esc(f[x[0]]||"")+"\" maxlength=\""+x[4]+"\""+(ph[x[0]] ? " placeholder=\""+esc(ph[x[0]])+"\"" : "")+" autocomplete=\"off\""+(x[3]==="url" || x[0]==="code" ? " autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"" : "")+"></label>"; }).join("")+"</div>";
-    if(f.err) h += "<p class=\"err\" role=\"alert\">"+esc(f.err)+"</p>";
-    h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"tkback\">Abbrechen</button><button type=\"button\" class=\"btn\" data-act=\"tksave\">Speichern</button></div>";
-    if(f.id) h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g warn\" data-act=\"tkdel\">Ticket löschen</button></div>";
-    return h+"</div>";
-  }
-  var L = tkOn(e.on), bk = tkBook(e.k, e.m);
-  h += "<div class=\"pop-head\"><h4>Tickets</h4><button type=\"button\" class=\"x\" data-act=\"tkclose\" aria-label=\"Schließen\">×</button></div>";
-  h += "<p class=\"lo-leg\">"+esc(e.title)+"</p>";
-  h += "<div class=\"nt-sec\">Buchen</div><div class=\"ag-grp ls-list\">"+bk.map(function(b){
-      return "<a class=\"ls-row tkbook\" href=\""+esc(b[2])+"\" target=\"_blank\" rel=\"noopener\">"+I("ext")+"<span class=\"ls-t\"><b>"+esc(b[0])+"</b><small>"+esc(b[1])+"</small></span></a>"; }).join("")+
-    "<button type=\"button\" class=\"ls-row tkna\" data-act=\"tkna\">"+I("ticket")+"<span class=\"ls-t\"><b>"+(e.k==="event" ? "Tickets in der App buchen" : "Fahrkarte in der App buchen")+"</b><small>Noch nicht verfügbar</small></span></button></div>";
-  h += "<div class=\"nt-sec\">Meine Tickets</div>";
-  if(!L.length) h += "<p class=\"note tkempty\">Noch nichts hinterlegt. Name, Code oder Link zum Ticket speichern – sichtbar nur für Mitreisende.</p>";
-  else h += "<div class=\"ag-grp ls-list tklist\">"+L.map(function(t){
-      var st = (TKST.filter(function(s){ return s[0]===t.st; })[0]||TKST[0])[1], u = tkUrl(t.url);
-      var sub = [st, t.d ? shortD(t.d) : "", t.tm || "", t.prov || "", t.code ? "Code "+t.code : "", t.price || ""].filter(Boolean).join(" · ");
-      return "<div class=\"ls-row zrow tkrow"+(t.st==="ok" ? " ok" : "")+"\"><button type=\"button\" class=\"zrow-main\" data-act=\"tkedit\" data-tk=\""+esc(t.id)+"\">"+I("ticket")+"<span class=\"ls-t\"><b>"+esc(t.n||"Ticket")+"</b><small>"+esc(sub)+"</small></span></button>"+
-        (u ? "<a class=\"zrow-x tkopen\" href=\""+esc(u)+"\" target=\"_blank\" rel=\"noopener\" aria-label=\"Ticket öffnen\">"+ic("ext")+"</a>" : "")+"</div>"; }).join("")+"</div>";
-  h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tknew\">"+ic("add", "ii")+" Ticket hinterlegen</button></div>";
-  return h+"</div>";
-}
-function renderTk(first){
-  if(!TK) return; var cp = $("catPop"), ae = document.activeElement, fid = ae && ae.id && /^tk/.test(ae.id) ? ae.id : "";
-  if(first || cp.hidden){ cp.innerHTML = tkHTML(); cp.hidden = false; } else catKeep(tkHTML());
-  if(fid && $(fid)) $(fid).focus();
-}
-function tkEdit(id){ if(!TK) return; var A = tkAll(), t = id && A[id];
-  TK.ed = t ? Object.assign({}, t, {id:id}) : {st:"plan", d:parseD(TK.d0) ? TK.d0 : "", n:"", prov:""}; renderTk(); }
-function tkSave(){
-  if(!TK || !TK.ed) return; tkKeep(); var f = TK.ed, o = {on:TK.on, k:TK.k, st:f.st==="ok" ? "ok" : "plan", at:f.at || Date.now()};
-  TKF.forEach(function(x){ var v = String(f[x[0]]||"").trim().slice(0, x[4]); if(v) o[x[0]] = v; });
-  if(f.ev) o.ev = String(f.ev);
-  if(o.url){ var u = tkUrl(o.url); if(!u){ f.err = "Der Link sieht nicht gültig aus."; renderTk(); return; } o.url = u; }
-  if(o.d && !parseD(o.d)) delete o.d;
-  if(!o.n && !o.code && !o.url){ f.err = "Bitte mindestens Name, Code oder Link angeben."; renderTk(); return; }
-  var t = T(); t.tickets = t.tickets && typeof t.tickets==="object" ? t.tickets : {}; t.tickets[f.id || uid("tk")] = o;
-  save(); TK.ed = null; renderTk(); renderSheet(); renderCard();
-}
-function tkDel(){
-  if(!TK || !TK.ed || !TK.ed.id) return; var id = TK.ed.id, nm = TK.ed.n || "Ticket";
-  askConfirm("Ticket löschen?", "„"+nm+"“ wird entfernt.", "Löschen", function(){ var t = T(); if(t.tickets) delete t.tickets[id]; save(); if(TK){ TK.ed = null; renderTk(); } renderSheet(); renderCard(); });
-}
 /* ---------- Events (Ticketmaster Discovery API; Schlüssel nur auf diesem Gerät, wie bei Google) ----------
    Ort → „Mehr“ → Events: Termine an diesem Ort im Reisezeitraum. Tageskopf → Events: rund um Hotel/Ort des Tages.
-   Einplanen: Veranstaltungsort in den Tagesplan (vorhandener Ort wird genutzt), Uhrzeit = Beginn, Event als geplantes Ticket (k:"event", ev:<Event-ID>).
+   Einplanen: Veranstaltungsort in den Tagesplan (vorhandener Ort wird genutzt), Uhrzeit = Beginn, Event-Eintrag mit Ticketmaster-Kennung (p.ev).
    Nur echte Daten aus der Schnittstelle, nichts ergänzt. Antworten 6 h im Speicher, um das Tageslimit (5.000) zu schonen. */
 var tmKey = lsGet("rp-tmkey") || "", EVC = {}, EV = null;
 var EVSEG = {"Music":"Musik", "Sports":"Sport", "Arts & Theatre":"Kunst & Theater", "Family":"Familie", "Film":"Film", "Miscellaneous":"Sonstiges"};
@@ -983,9 +909,6 @@ function evPlan(i){
   var snap = snapshot(), k = x.d, pid = evPlace(x); if(!pid){ toast("Für dieses Event fehlt der Ort", false); return; }
   var eid = evNew({n:x.n, loc:pid, d:k, tm:x.tm, url:x.url, ev:x.id});
   if(!eid){ S = JSON.parse(snap); save(); renderAll(); return; }
-  var t = T(); t.tickets = t.tickets && typeof t.tickets==="object" ? t.tickets : {};
-  var tk = {on:"p:"+eid, k:"event", n:x.n, prov:"Ticketmaster", d:k, st:"plan", ev:x.id, at:Date.now()}; if(x.tm) tk.tm = x.tm; if(x.url) tk.url = x.url; if(x.pr) tk.price = x.pr.slice(0, 30);
-  t.tickets[uid("tk")] = tk;
   save(); undoSnap = snap; renderAll();
   toast("„"+x.n+"“ am "+D.lbl+(x.tm ? " um "+x.tm : "")+" eingeplant", true);
   renderEv();

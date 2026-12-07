@@ -75,7 +75,6 @@ var IC = {
   back:"<path d=\"M12 5l-5 5 5 5\"/>", // Zurück (in die Wunschliste)
   park:"<rect x=\"3\" y=\"4\" width=\"14\" height=\"4\" rx=\"1\"/><path d=\"M4.5 8v7.5h11V8M8 11h4\"/>", // Zurückstellen
   hotel:"<path d=\"M2.5 15.5v-10M2.5 12.5h15v3M17.5 12.5V10a2 2 0 0 0-2-2H9v4.5\"/><circle cx=\"5.8\" cy=\"9.6\" r=\"1.6\"/>", // Hotel
-  ticket:"<path d=\"M2.5 6h15v2.6a1.6 1.6 0 0 0 0 3.2V14.4h-15v-2.6a1.6 1.6 0 0 0 0-3.2z\"/><path d=\"M12.5 6.5v1.5M12.5 9.5v1.4M12.5 12.4v1.5\"/>", // Tickets (Fahrkarten, Eintritt)
   event:"<rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M7 3v3M13 3v3M10 8.6l1.1 2.2 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z\"/>", // Events (Konzerte, Sport, Theater)
   voice:"<rect x=\"7\" y=\"2.5\" width=\"6\" height=\"10\" rx=\"3\"/><path d=\"M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5\"/>", // Sprachnachricht aufnehmen (Mikrofon; im Chat gibt es kein Diktieren, Wellen = Sprach-KI)
   play:"<path d=\"M6.5 4.3v11.4l9.3-5.7z\"/>", // Abspielen (gefüllt per icf)

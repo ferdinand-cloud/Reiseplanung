@@ -832,7 +832,6 @@ var DM_ROLES = {
     {ch:"plan", t:"Tag für Tag planen", p:"Links wählst du den Reisetag. Im Tagesplan stehen deine Stopps in der richtigen Reihenfolge, auf der Karte siehst du die Route mit Fußwegen und U-Bahn.", on:".m-rail,.m-sheet,.m-route,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], real:{v:"day", el:"#rail"}},
     {ch:"plan", t:"Reihenfolge ändern", p:"Halte einen Stopp 1 Sekunde gedrückt, bis er sich anhebt, und zieh ihn an die gewünschte Stelle. Die Route passt sich automatisch an.", on:".m-sheet", a:"sort", real:{v:"day", el:"#body li.st > .stc"}},
     {ch:"plan", s:"card", t:"Ort antippen", p:"Ein Tipp auf einen Ort öffnet seine Karte: Tipps von Freunden, die nächste Haltestelle und darunter Zur Planung, Route, Details und Mehr.", ring:".mc-plan", f:[38,262], real:{v:"wish", el:"#body li.wi"}},
-    {ch:"plan", s:"tk", t:"Tickets immer dabei", p:"Fahrkarten je Etappe und Eintrittskarten je Ort hinterlegst du mit Code, Link und Preis – sichtbar nur für Mitreisende. Du findest sie am Verkehrsmittel einer Etappe und unter Mehr am Ort.", ring:".mk-add", f:[112,222], real:{v:"day", el:"#body [data-act=lmpick]"}},
     {ch:"go", s:"lay", t:"Die Karte kennt dein Reiseziel", p:"Über die Ebenen blendest du ÖPNV, Bezirke und Cafés ein – vom Verkehrsmittel bis zur einzelnen Linie. Das gilt nicht nur für New York: Wohin du die Karte auch schiebst, lädt die App die Linien dazu, am Reiseziel auch die Bezirke.", ring:".ml-tr", f:[150,70], real:{v:"map", el:"#layersBtn"}},
     {ch:"go", s:"bike", t:"Leihräder in vielen Städten", p:"Bike Share zeigt Stationen mit freien Rädern und Plätzen live – in New York und vielen weiteren Städten. Plane eine Etappe mit dem Rad, die Navigation führt dich zur Station.", ring:".mb-card", f:[112,250], real:{v:"layers", el:"#layers label:has(#lBike)"}},
     {ch:"go", s:"off", t:"Auch ohne Netz unterwegs", p:"Lade Karte und ÖPNV deiner Reise vorab herunter. Ohne Netz gehen Plan, Standort, Fotospots und Fotos weiter – hochgeladen wird, sobald wieder Internet da ist.", ring:".mf-btn", f:[60,125], real:{v:"trip", el:"#offBox"}},
@@ -919,7 +918,7 @@ function dmScreensHTML(){
     "<div class=\"mzw-plan\"><span class=\"n\">3</span><span><b>Katz’s Delicatessen</b><small>Tag 2 · 12 Min. zu Fuß · F-Linie 2 Av</small></span><span class=\"ok\">✓</span></div></div>"+
   // Vorher · unterwegs · danach
   "<div class=\"ms mz mz-pil\" data-sc=\"pillars\">"+
-    "<div class=\"mzp-r\"><i style=\"--c:#007AFF\">"+I("cal")+"</i><span><b>Vorher</b><small>Tage planen, echte Wege, Unterkünfte, Tickets</small></span></div>"+
+    "<div class=\"mzp-r\"><i style=\"--c:#007AFF\">"+I("cal")+"</i><span><b>Vorher</b><small>Tage planen, echte Wege, Unterkünfte</small></span></div>"+
     "<div class=\"mzp-r\"><i style=\"--c:#2e9b5a\">"+I("camera")+"</i><span><b>Unterwegs</b><small>Navigation, ÖPNV, Fotos – auch offline</small></span></div>"+
     "<div class=\"mzp-r\"><i style=\"--c:#AF52DE\">"+I("star")+"</i><span><b>Danach</b><small>Rückblick, Bewertungen, Tipps für Freunde</small></span></div></div>"+
   // Reise-Menü mit Status
@@ -942,11 +941,6 @@ function dmScreensHTML(){
     "<div class=\"mzs-r\"><i>"+I("hotel")+"</i><span><b>voco Times Square South</b><small>Gebucht · Mi 21. – So 25. · 4 Nächte</small></span></div>"+
     "<div class=\"mzs-r\"><i>"+I("hotel")+"</i><span><b>The Hoxton Williamsburg</b><small>Very Good · Tipp von @anna</small></span><em class=\"mk ms-h2\">Einplanen</em></div>"+
     "<div class=\"mzs-r\"><i>"+I("hotel")+"</i><span><b>Arlo SoHo</b><small>2 Fotos · 450 m zur U-Bahn</small></span></div></div></div>"+
-  // Tickets
-  "<div class=\"ms mz mz-tk\" data-sc=\"tk\"><div class=\"mz-pop\"><div class=\"mzk-h\"><b>Tickets</b><span class=\"x\">✕</span></div><small class=\"mzk-s\">Top of the Rock</small>"+
-    "<div class=\"mzo-l\">Buchen</div><div class=\"mzk-r\"><i>"+I("ticket")+"</i><span><b>Tickets in der App buchen</b><small><em>Noch nicht verfügbar</em></small></span></div>"+
-    "<div class=\"mzo-l\">Meine Tickets</div><div class=\"mzk-t\"><span><b>Top of the Rock · Sa 24.10.</b><small>Code 7F3K-22 · 2 × 40 $</small></span><em>Gebucht</em></div>"+
-    "<span class=\"mk mk-add\">+ Ticket hinterlegen</span></div></div>"+
   // Kartenebenen je Reiseziel (hier Lissabon)
   "<div class=\"ms mz mz-lay\" data-sc=\"lay\"><svg class=\"mzl-map\" viewBox=\"0 0 224 316\" aria-hidden=\"true\"><path d=\"M-5 250 C60 230 120 260 230 220\" stroke=\"#c3d6e2\" stroke-width=\"40\" fill=\"none\"/><path d=\"M20 40 L200 200\" stroke=\"#3a8fd6\" stroke-width=\"3\"/><path d=\"M10 150 C80 120 140 140 220 90\" stroke=\"#E5A100\" stroke-width=\"3\"/><path d=\"M60 0 L120 210\" stroke=\"#d6453a\" stroke-width=\"2.4\" stroke-dasharray=\"5 3\"/></svg>"+
     "<div class=\"mzl-trip\">Lissabon <small>14.–20. Mai ⌄</small></div>"+
@@ -1103,7 +1097,7 @@ var DM_VIEW = {
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
-var K2DM = {"#rail":["#k2h .k2day", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
+var K2DM = {"#rail":["#k2h .k2day", "up"], "#body .dkbs [data-act=recap]":["#k2h [data-act=daymore]", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
