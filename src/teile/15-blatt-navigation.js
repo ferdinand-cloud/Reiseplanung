@@ -130,16 +130,38 @@ var LMCAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" st
 var LMFERRY = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 14l1.6 4h12.8L20 14H4zM7 14v-4h10v4M10 10V6h4v4\"/><path d=\"M2.5 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1\"/></svg>";
 var FERRYNAME = {ER:"East River", RS:"Rockaway-Soundview", SG:"St. George", AS:"Astoria", SB:"South Brooklyn", SIF:"Staten Island Ferry"};
 function ferryLabel(r){ var l = r.legs.filter(function(x){ return x.t==="ride" && isFerry(x.r); })[0]; if(!l) return ""; var n = lineName(l.r); return (FERRYNAME[n] || n)+" ab "+NET.s[l.from][0].replace(/\s*\(Fähre\)$/, ""); }
-/* Wahl des Verkehrsmittels je Etappe: ein Knopf mit dem aktuellen Symbol, darunter ein Menü mit Zeiten */
-function openLegModes(li, btn){
-  var lp = dayLegs(cur)[li]; if(!lp) return; var a = lp[0], b = lp[1], m = legMode(a, b);
-  var wd = walkDist(a, b, legVia(a, b)) || dist(a, b)*1.25, tr = transit(a, b, cur, legXq(a, b)), br = bikeRoute(a, b);
+/* Wahl des Verkehrsmittels je Etappe: oben Umschalter Routenart (Auto · Zu Fuß · ÖPNV · Rad), darunter nur die Angaben und Optionen der gewählten Art.
+   ÖPNV umfasst U-Bahn & Bus und Fähre. Umschalten lässt das Menü offen (keep = Inhalt an Ort und Stelle ersetzen). */
+var LMSEG = [["car", "Auto"], ["walk", "Zu Fuß"], ["oepnv", "ÖPNV"], ["bike", "Rad"]];
+function lmSegOf(m){ return m==="ferry" ? "oepnv" : m; }
+function openLegModes(li, btn, keep){
+  var lp = dayLegs(cur)[li]; if(!lp) return; var a = lp[0], b = lp[1], m = legMode(a, b), sg = lmSegOf(m);
   var mins = function(x){ return Math.max(1, Math.round(x/60))+" Min."; };
-  var fa = ferryAlts(a, b, cur), fsub = fa===null ? "Fahrpläne werden geladen …" : !fa.length ? "Keine sinnvolle Fährverbindung" : mins(fa[0].secs)+" · "+esc(ferryLabel(fa[0]));
-  var rows = [["walk", LMWALK, mins(wd/1.33)+" · "+fmtDist(wd)], ["oepnv", LMSUB, tr.load ? "Verbindung wird gesucht …" : tr.none ? "Keine Verbindung gefunden" : tr.err ? "Fahrplan-Auskunft nicht erreichbar" : tr.walk ? "Kein Umstieg sinnvoll – zu Fuß schneller" : mins(tr.secs)+(tr.ext ? " · "+tr.legs.filter(function(l){ return l.t==="ride"; }).map(function(l){ return lineName(l.r); }).join(" › ") : "")], ["ferry", LMFERRY, fsub], ["car", LMCAR, (function(){ var cp = carPath(a, b, legVia(a, b)), ce = cp || carEst(a, b, legVia(a, b)); return (cp ? "" : "ca. ")+mins(ce.secs)+" · "+fmtDist(ce.d)+" · ohne Verkehr"; })()], ["bike", LMBIKE, br.wait ? (CB.err ? "Daten nicht erreichbar" : "Stationen werden geladen …") : br.nosys ? "Hier kein Leihrad-System mit Live-Daten" : br.none ? "Keine passende Station in der Nähe" : mins(br.secs)+" · inkl. Wege zur Station"]];
-  jpPopover("lm"+li, btn, "<div class=\"vp-h\">Unterwegs auf dieser Etappe</div>"+rows.map(function(r){ return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lmode\" data-leg=\""+li+"\" data-mode=\""+r[0]+"\" aria-checked=\""+(m===r[0])+"\"><span class=\"ai lmi\">"+r[1]+"</span><span class=\"cm-t\"><b>"+LMNAME[r[0]]+"</b><small>"+r[2]+"</small></span>"+(m===r[0] ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+
-    "<button type=\"button\" role=\"menuitem\" class=\"lm-opt\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b)).replace(/^Optionen: /, ""))+"</small></span></button>"+
-    (m!=="walk" && m!=="car" ? (function(){ var nt = tkOn(tkLegOn(b)).length; return "<button type=\"button\" role=\"menuitem\" class=\"lm-opt\" data-act=\"tkleg\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+ic("ticket")+"</span><span class=\"cm-t\"><b>Tickets</b><small>"+(nt ? nt+" hinterlegt" : "Fahrkarte hinterlegen oder buchen")+"</small></span></button>"; })() : ""), "lmodes");
+  var row = function(k, ico, sub, radio){ return "<button type=\"button\" role=\""+(radio ? "menuitemradio" : "menuitem")+"\" class=\"lm-row"+(radio ? " fg-keep" : " lm-info")+"\" data-act=\""+(radio ? "lmode" : "lmnone")+"\" data-leg=\""+li+"\" data-mode=\""+k+"\""+(radio ? " aria-checked=\""+(m===k)+"\"" : "")+"><span class=\"ai lmi\">"+ico+"</span><span class=\"cm-t\"><b>"+LMNAME[k]+"</b><small>"+sub+"</small></span>"+(radio && m===k ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
+  var body = "";
+  if(sg==="walk"){ var wd = walkDist(a, b, legVia(a, b)) || dist(a, b)*1.25; body = row("walk", LMWALK, mins(wd/1.33)+" · "+fmtDist(wd)); }
+  else if(sg==="car"){ var cp = carPath(a, b, legVia(a, b)), ce = cp || carEst(a, b, legVia(a, b)); body = row("car", LMCAR, (cp ? "" : "ca. ")+mins(ce.secs)+" · "+fmtDist(ce.d)+" · ohne Verkehr"); }
+  else if(sg==="bike"){ var br = bikeRoute(a, b); body = row("bike", LMBIKE, br.wait ? (CB.err ? "Daten nicht erreichbar" : "Stationen werden geladen …") : br.nosys ? "Hier kein Leihrad-System mit Live-Daten" : br.none ? "Keine passende Station in der Nähe" : mins(br.secs)+" · inkl. Wege zur Station"); }
+  else {
+    var tr = transit(a, b, cur, legXq(a, b)), fa = ferryAlts(a, b, cur);
+    body = row("oepnv", LMSUB, tr.load ? "Verbindung wird gesucht …" : tr.none ? "Keine Verbindung gefunden" : tr.err ? "Fahrplan-Auskunft nicht erreichbar" : tr.walk ? "Kein Umstieg sinnvoll – zu Fuß schneller" : mins(tr.secs)+(tr.ext ? " · "+tr.legs.filter(function(l){ return l.t==="ride"; }).map(function(l){ return lineName(l.r); }).join(" › ") : ""), true)+
+      row("ferry", LMFERRY, fa===null ? "Fahrpläne werden geladen …" : !fa.length ? "Keine sinnvolle Fährverbindung" : mins(fa[0].secs)+" · "+esc(ferryLabel(fa[0])), true)+
+      "<button type=\"button\" role=\"menuitem\" class=\"lm-opt\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b)).replace(/^Optionen: /, ""))+"</small></span></button>";
+  }
+  if(sg==="oepnv" || sg==="bike"){ var nt = tkOn(tkLegOn(b)).length; body += "<button type=\"button\" role=\"menuitem\" class=\"lm-opt\" data-act=\"tkleg\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+ic("ticket")+"</span><span class=\"cm-t\"><b>Tickets</b><small>"+(nt ? nt+" hinterlegt" : "Fahrkarte hinterlegen oder buchen")+"</small></span></button>"; }
+  var seg = "<div class=\"lm-seg\" role=\"radiogroup\" aria-label=\"Routenart\">"+LMSEG.map(function(x){ var ico = {car:LMCAR, walk:LMWALK, oepnv:LMSUB, bike:LMBIKE}[x[0]];
+    return "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+(sg===x[0])+"\" aria-label=\""+x[1]+"\" title=\""+x[1]+"\">"+ico+"</button>"; }).join("")+"</div>";
+  var html = "<div class=\"vp-h\">Unterwegs auf dieser Etappe</div>"+seg+"<div class=\"lm-body\">"+body+"</div>";
+  var M = $("jpMenu");
+  if(keep && M && M.getAttribute("data-kind")==="lmodes"){
+    // an Ort und Stelle ersetzen: Menü über dem Knopf wächst nach oben, sonst nach unten; nie aus dem Bildschirm
+    var r0 = M.getBoundingClientRect(), up = M.getAttribute("data-up")==="1"; M.innerHTML = html;
+    var h = M.offsetHeight, top = up ? r0.bottom - h : r0.top; top = Math.max(10, Math.min(window.innerHeight - h - 10, top));
+    M.style.top = Math.round(top)+"px"; return;
+  }
+  if(!btn) return;
+  jpPopover("lm"+li, btn, html, "lmodes");
+  M = $("jpMenu"); if(M && M.getAttribute("data-kind")==="lmodes") M.setAttribute("data-up", M.getBoundingClientRect().top < btn.getBoundingClientRect().top ? "1" : "0");
 }
 var CB_BASE = "https://gbfs.lyft.com/gbfs/1.1/bkn/en/", CBCOL = OV.col.bike, BIKE = 4.2; // Fahrgeschwindigkeit in m/s (ca. 15 km/h)
 var CBNYC = [{n:"Citi Bike", by:"Citi Bike (Lyft)", web:"https://citibikenyc.com/how-it-works", info:CB_BASE+"station_information.json", stat:CB_BASE+"station_status.json"}];

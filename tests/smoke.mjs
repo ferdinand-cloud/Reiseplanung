@@ -2080,9 +2080,10 @@ await test("Citi Bike: Stationen als Ebene, Stations-Infos, Etappe mit dem Rad",
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p1" && L[i][1] && L[i][1].id==="p2") return i; } return -1; })()`);
   ok(li > -1, "Etappe Katz Deli → Washington Square nicht gefunden");
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  ok(await page.locator("#jpMenu [data-act=lmode]").count()===5, "Menü bietet nicht Zu Fuß / U-Bahn / Fähre / Auto / Citi Bike");
-  ok((await page.locator("#jpMenu [data-mode=bike]").innerText()).includes("Min."), "Citi Bike ohne Zeitangabe im Menü");
-  await page.locator("#jpMenu [data-act=lmode][data-mode=bike]").click(); await page.waitForTimeout(250);
+  ok(await page.locator("#jpMenu .lm-seg [data-act=lmode]").count()===4, "Umschalter bietet nicht Auto / Zu Fuß / ÖPNV / Rad");
+  await page.locator("#jpMenu .lm-seg [data-mode=bike]").click(); await page.waitForTimeout(250);
+  ok(await visible("#jpMenu"), "Menü schließt beim Umschalten");
+  ok((await page.locator("#jpMenu .lm-body [data-mode=bike]").innerText()).includes("Min."), "Citi Bike ohne Zeitangabe im Menü");
   const leg = await page.locator(".leg.lbk").first().innerText();
   ok(leg.includes("Min.") && leg.includes("Ludlow") && leg.includes("Washington Sq E"), "Rad-Etappe falsch: "+leg.slice(0, 160));
   ok(await page.evaluate(() => document.querySelector(".leg.lbk .tsum").getBoundingClientRect().width > 80), "Zusammenfassung der Rad-Etappe ist nicht sichtbar");
@@ -2199,11 +2200,12 @@ await test("Fähre als Verkehrsmittel einer Etappe (Menü, Tagesplan, Navigation
   ok(li > -1, "Etappe Kips Bay → Domino Park nicht gefunden");
   ok(await rp(`(function(){ var L = dayLegs(cur)[${li}], f = ferryAlts(L[0], L[1], cur); return !!(f && f.length && hasFerry(f[0])); })()`), "Keine Fährverbindung gefunden");
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  const fm = await page.locator("#jpMenu [data-mode=ferry]").innerText();
+  await page.locator("#jpMenu .lm-seg [data-mode=oepnv]").click(); await page.waitForTimeout(150);
+  const fm = await page.locator("#jpMenu .lm-body [data-mode=ferry]").innerText();
   ok(fm.includes("Fähre") && fm.includes("Min.") && fm.includes("East River"), "Fähre im Menü ohne Zeit/Linie: "+fm);
   // unsinniger Umweg (Katz Deli → Domino Park: Fähre wäre dreimal so lang) wird nicht angeboten
   ok(await rp(`(ferryAlts(P("p1"), P("p8"), cur)||[1]).length===0`), "Unsinnige Fährverbindung wird angeboten");
-  await page.locator("#jpMenu [data-act=lmode][data-mode=ferry]").click(); await page.waitForTimeout(250);
+  await page.locator("#jpMenu .lm-body [data-act=lmode][data-mode=ferry]").click(); await page.waitForTimeout(250);
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="ferry", "Fähren-Modus wird nicht gespeichert");
   ok(await rp(`hasFerry(legRoute(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], cur))`), "Etappe nutzt keine Fähre");
   ok(await page.locator(`li.tleg [data-act=lmpick][data-leg="${li}"] svg`).count()===1, "Symbol der Etappe fehlt");
@@ -3814,6 +3816,37 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   await shot("oepnv-wegpunkt");
 });
 
+await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt offen", async () => {
+  await seed();
+  const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p2" && L[i][1] && L[i][1].id==="p3") return i; } return -1; })()`);
+  ok(li > -1, "Etappe nicht gefunden");
+  await rp(`legsList = true; select(null); setSheet("full"); renderSheet();`); await page.waitForTimeout(150);
+  await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
+  const segs = await page.locator("#jpMenu .lm-seg [data-act=lmode]").evaluateAll(b => b.map(x => x.getAttribute("data-mode")).join(","));
+  ok(segs==="car,walk,oepnv,bike", "Umschalter falsch: "+segs);
+  const sel = async () => await page.locator('#jpMenu .lm-seg [aria-checked="true"]').getAttribute("data-mode");
+  ok(await sel()==="oepnv", "ÖPNV nicht vorausgewählt");
+  ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1 && await page.locator("#jpMenu .lm-body [data-mode=ferry]").count()===1, "ÖPNV ohne Fähre/Routenoptionen");
+  await shot("etappen-menue-oepnv");
+  await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(200);
+  ok(await visible("#jpMenu"), "Menü schließt beim Umschalten");
+  ok(await sel()==="walk" && await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="walk", "Zu Fuß nicht gewählt");
+  ok(await page.locator("#jpMenu .lm-body [data-act=loptopen], #jpMenu .lm-body [data-act=tkleg]").count()===0, "Zu Fuß zeigt ÖPNV-Optionen");
+  ok((await page.locator("#jpMenu .lm-body").innerText()).includes("Min."), "Zu Fuß ohne Zeit");
+  const inView = await page.evaluate(() => { const r = document.getElementById("jpMenu").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  ok(inView, "Menü ragt aus dem Bildschirm");
+  await page.locator("#jpMenu .lm-seg [data-mode=bike]").click(); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu .lm-body [data-act=tkleg]").count()===1 && await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===0, "Rad: Tickets ja, Routenoptionen nein");
+  // Fähre gewählt → ÖPNV bleibt bei Fähre
+  await rp(`setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "ferry")`);
+  await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(150);
+  await rp(`setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "ferry")`);
+  await page.locator("#jpMenu .lm-seg [data-mode=oepnv]").click(); await page.waitForTimeout(150);
+  ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="ferry", "Fähre geht beim Umschalten auf ÖPNV verloren");
+  await page.mouse.click(5, 5); await page.waitForTimeout(250);
+  ok(!(await visible("#jpMenu")), "Tipp daneben schließt das Menü nicht");
+});
+
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {
   await seed();
   OSRMREQ.length = 0;
@@ -3821,8 +3854,8 @@ await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", asy
   ok(li > -1, "Etappe nicht gefunden");
   await rp(`legsList = true; select(null); setSheet("full"); renderSheet();`); await page.waitForTimeout(150);
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  ok(await page.locator("#jpMenu [data-act=lmode][data-mode=car]").count()===1, "Auto fehlt im Menü");
-  await page.locator("#jpMenu [data-act=lmode][data-mode=car]").click(); await page.waitForTimeout(900);
+  ok(await page.locator("#jpMenu .lm-seg [data-mode=car]").count()===1, "Auto fehlt im Menü");
+  await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(900);
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="car", "Auto-Modus nicht gespeichert");
   ok(OSRMREQ.some(u => u.includes("routed-car/route")), "Fahrweg wird nicht berechnet");
   const leg = await page.locator(".leg.lcar").first().innerText();
