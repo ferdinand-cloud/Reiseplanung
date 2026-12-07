@@ -5871,3 +5871,11 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .chi-stick{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));padding-bottom:2px}
 .chi-stick .chi-top{position:static}
 .chi-stick .chi-map{height:min(220px,28vh)}
+/* Chat-Info-Unterseiten: von rechts herein, zurück nach rechts weg */
+.chi.chi-fwd{animation:chiFwd .32s cubic-bezier(.32,.72,0,1) both;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+@keyframes chiFwd{from{transform:translateX(100%)}to{transform:none}}
+.chi.chi-gh{pointer-events:none;transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.chi.chi-gh.under{z-index:44;animation:chiDim .32s ease both}
+@keyframes chiDim{to{filter:brightness(.88)}}
+.chi.chi-gh.over{z-index:46;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+.chi.chi-gh.over.out{transform:translateX(100%)}

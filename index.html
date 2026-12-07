@@ -5894,6 +5894,14 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .chi-stick{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));padding-bottom:2px}
 .chi-stick .chi-top{position:static}
 .chi-stick .chi-map{height:min(220px,28vh)}
+/* Chat-Info-Unterseiten: von rechts herein, zurück nach rechts weg */
+.chi.chi-fwd{animation:chiFwd .32s cubic-bezier(.32,.72,0,1) both;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+@keyframes chiFwd{from{transform:translateX(100%)}to{transform:none}}
+.chi.chi-gh{pointer-events:none;transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.chi.chi-gh.under{z-index:44;animation:chiDim .32s ease both}
+@keyframes chiDim{to{filter:brightness(.88)}}
+.chi.chi-gh.over{z-index:46;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+.chi.chi-gh.over.out{transform:translateX(100%)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11498,7 +11506,14 @@ function chiOpen(){ if(!chOpen || chNewOn) return; var el = $("chInfo"); if(!el)
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
 function chiClose(now){ var el = $("chInfo"); chPlsStop(); if(!CHI && (!el || el.hidden)) return; CHI = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
   if(now || reduceMotion) { el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!CHI){ el.hidden = true; el.innerHTML = ""; } }, 320); }
-function chiGo(v, tab){ if(!CHI) return; CHI.v = v; if(tab) CHI.tab = tab; chiRender(); var el = $("chInfo"); if(el) el.scrollTop = 0; }
+// Unterseiten (Geteilt, Reisen, Abstimmungen) schieben sich wie ein Chat von rechts herein und beim Zurück nach rechts weg (Ferdinand 07.12.2026);
+// Reiter innerhalb von „Geteilt“ wechseln ohne Bewegung. Die alte Seite liegt kurz als Kopie darunter bzw. darüber.
+function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir = !el || reduceMotion || from===v ? 0 : v==="info" ? -1 : from==="info" ? 1 : 0, gh = null;
+  if(dir){ var old = el.querySelector(".chi-in"), sc = el.scrollTop; gh = document.createElement("div"); gh.className = "chi on chi-gh "+(dir > 0 ? "under" : "over"); gh.setAttribute("aria-hidden", "true");
+    if(old){ old.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); gh.appendChild(old); } document.body.appendChild(gh); gh.scrollTop = sc; }
+  CHI.v = v; if(tab) CHI.tab = tab; chiRender(); if(el) el.scrollTop = 0;
+  if(gh){ el.classList.remove("chi-fwd"); void el.offsetWidth; if(dir > 0) el.classList.add("chi-fwd"); else gh.classList.add("out");
+    clearTimeout(chiGo.t); chiGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".chi-gh").forEach(function(g){ g.remove(); }); }, 340); } }
 function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }
