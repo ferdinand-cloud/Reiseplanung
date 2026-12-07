@@ -647,6 +647,7 @@ function tlList(){
 /* Quellenangabe: Transitland verlangt den Namen mit Link zu den Nutzungsbedingungen, sichtbar für alle */
 function attrSync(){ var el = $("attr"); if(!el) return;
   var h = "© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende" + (cpView() && cpView().rail ? " · ÖPNV: "+esc(cpView().rail.meta.src)+(cpView().rail.meta.lic ? " ("+esc(cpView().rail.meta.lic)+")" : "") : tlOn() ? " · ÖPNV: <a href=\"https://www.transit.land/terms\" target=\"_blank\" rel=\"noopener\">Transitland</a>" : DEST || VT.out ? "" : " · ÖPNV: MTA");
+  if(typeof satOn!=="undefined" && satOn) h = SATATTR+" · "+h;
   if(el.innerHTML!==h) el.innerHTML = h; }
 function tlSoon(){ clearTimeout(TL.tm); TL.tm = setTimeout(tlList, 250); }
 /* Fehler der Transitland-Kacheln: Schlüssel ungültig → zurück zu OpenStreetMap; Kontingent/Server → Hinweis im Menü */

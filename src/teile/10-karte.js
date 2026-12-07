@@ -422,6 +422,7 @@ var LBLB;
 function addLayers(){
   if(isDark()) darkenStyle();
   if(colorOn) colorStyle();
+  SATBASE = Object.keys(map.getStyle().sources);
   var SL = map.getStyle().layers, firstSym = (SL.filter(function(l){ return l.type==="symbol"; })[0] || {}).id;
   // nicht einfach die erste Beschriftung: Positron hat Wasser-Namen schon unter Straßen und Gebäuden (Linien wären verdeckt) –
   // erste Beschriftung nach der letzten Fläche/Linie der Grundkarte
@@ -438,7 +439,57 @@ function addLayers(){
   map.addLayer({id:"sub", type:"line", source:"sub", minzoom:MZ.metro, paint:{"line-color":["get","c"], "line-width":lnWidth("metro")}, layout:ovLay("none")}, ovBelow()); ovCase("sub"); // Versatz in der Form (subForm)
   addPoiLayers(); addFerryLayers(); dAddLayers(); dData(); rtAddLayers(); flAddLayers(map, LBLB);
   mapReady = true; globeSet();
-  apply3d(true); applyPoi(); applyLayers(); applyLines(); applyNb(); onMove();
+  apply3d(true); applyPoi(); applyLayers(); applyLines(); applyNb(); satLbl = {}; satApply(); onMove();
+}
+/* ---------- Kartenart Satellit: Esri World Imagery als Rasterebene über der Grundkarte, unter allen eigenen Ebenen (ÖPNV, Route, Orte, Fotos) ----------
+   Schlüssel (ArcGIS Location Platform, 2 Mio. Kacheln/Monat frei) kommt nicht ins öffentliche Repo: Firebase config/esri, Feld „key“ (nur für Angemeldete lesbar).
+   Ohne (gültigen) Schlüssel: öffentlicher Esri-Dienst. Kacheln werden NICHT im Service Worker gespeichert (Esri-Bedingungen). Wahl gemerkt auf dem Gerät. */
+var satOn = lsGet("rp-sat")==="1", SAT = {cfg:lsGet("rp-esricfg") || "", bad:false}, satLbl = {};
+var SATATTR = "Powered by Esri · Bilder: Esri, Maxar, Earthstar Geographics, GIS User Community";
+function satKey(){ return SAT.bad ? "" : SAT.cfg; }
+function satUrl(){ var k = satKey(); return k ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k)
+  : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"; }
+var SATBASE = []; // Quellen der Grundkarte (vor den eigenen Ebenen gemerkt)
+function satIsBase(l){ return !!l.source && SATBASE.indexOf(l.source) > -1; }
+function satApply(){
+  var b = document.querySelectorAll("[data-act=mapmode]"); for(var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", String((b[i].getAttribute("data-m")==="sat")===satOn));
+  document.body.classList.toggle("sat", satOn); attrSync();
+  if(!map || !mapReady) return;
+  var st = map.getStyle(), url = satUrl();
+  if(map.getSource("sat") && map.getSource("sat").tiles && map.getSource("sat").tiles[0]!==url){ if(map.getLayer("sat")) map.removeLayer("sat"); map.removeSource("sat"); }
+  if(satOn && !map.getLayer("sat")){
+    if(!map.getSource("sat")) map.addSource("sat", {type:"raster", tiles:[url], tileSize:256, maxzoom:19, attribution:SATATTR});
+    // ganz unten über dem Hintergrund: alle eigenen Ebenen (Bezirke, ÖPNV, Route …) liegen darüber; Flächen/Linien der Grundkarte werden unten ausgeblendet
+    var bef = (st.layers.filter(function(l){ return l.type!=="background"; })[0] || {}).id;
+    map.addLayer({id:"sat", type:"raster", source:"sat", paint:{"raster-fade-duration":0}}, bef);
+  }
+  if(map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", satOn ? "visible" : "none");
+  if(map.getLayer("b3d")) map.setLayoutProperty("b3d", "visibility", satOn ? "none" : "visible"); // graue Klötze passen nicht aufs Luftbild
+  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") map.setLayoutProperty(l.id, "visibility", b3dOn || satOn ? "none" : "visible"); });
+  // Flächen und Linien der Grundkarte aus (sonst lägen Straßen und Gebäude auf dem Bild); Gebäudeflächen regelt apply3d
+  st.layers.forEach(function(l){ if(!satIsBase(l) || l.type==="symbol" || l.id==="b3d" || l["source-layer"]==="building") return;
+    if(satOn){ if(!satLbl["v|"+l.id]){ satLbl["v|"+l.id] = map.getLayoutProperty(l.id, "visibility") || "visible"; map.setLayoutProperty(l.id, "visibility", "none"); } }
+    else if(satLbl["v|"+l.id]){ map.setLayoutProperty(l.id, "visibility", satLbl["v|"+l.id]); delete satLbl["v|"+l.id]; } });
+  // Straßen- und Ortsnamen der Grundkarte: hell mit dunklem Rand, lesbar auf dem Bild
+  st.layers.forEach(function(l){ if(l.type!=="symbol" || !satIsBase(l)) return;
+    var P = ["text-color","text-halo-color","text-halo-width"];
+    if(satOn){ if(!satLbl[l.id]){ satLbl[l.id] = P.map(function(k){ return map.getPaintProperty(l.id, k); }); }
+      map.setPaintProperty(l.id, "text-color", "#ffffff"); map.setPaintProperty(l.id, "text-halo-color", "rgba(0,0,0,.65)"); map.setPaintProperty(l.id, "text-halo-width", 1.3); }
+    else if(satLbl[l.id]){ P.forEach(function(k, i){ map.setPaintProperty(l.id, k, satLbl[l.id][i]); }); delete satLbl[l.id]; } });
+}
+function satSet(on){ satOn = !!on; lsSet("rp-sat", satOn ? "1" : "0"); satApply(); }
+/* abgelehnter Schlüssel (401/403/498/499): zurück zum öffentlichen Dienst */
+function satError(e){ if(!e || e.sourceId!=="sat") return; var st = e.error && e.error.status;
+  if(satKey() && (st===401 || st===403 || st===498 || st===499)){ SAT.bad = true; satApply(); } }
+function satCfgLoad(){
+  var db = fbDb; if(!db) return;
+  db.collection("config").doc("esri").get().then(function(d){
+    var o = d.exists ? d.data() || {} : {}, k = "";
+    for(var f in o){ if(/^(esri_?)?(api_?)?key$/i.test(f.trim()) && String(o[f] || "").trim()){ k = String(o[f]).trim(); break; } }
+    if(k===SAT.cfg) return;
+    SAT.cfg = k; SAT.bad = false; if(k) lsSet("rp-esricfg", k); else { try { localStorage.removeItem("rp-esricfg"); } catch(e){} }
+    satApply();
+  }, function(){});
 }
 function onMove(){
   if(!map) return;
@@ -459,7 +510,7 @@ function apply3d(silent){
   var st = map.getStyle(), src = null;
   Object.keys(st.sources).forEach(function(k){ if(!src && st.sources[k].type==="vector") src = k; });
   // flache Gebäudeflächen ausblenden, solange die 3D-Gebäude sichtbar sind
-  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") try { map.setLayoutProperty(l.id, "visibility", b3dOn ? "none" : "visible"); } catch(e){} });
+  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") try { map.setLayoutProperty(l.id, "visibility", b3dOn || satOn ? "none" : "visible"); } catch(e){} });
   if(map.getLayer("b3d")) map.removeLayer("b3d");
   if(b3dOn && src){
     // unter die erste Beschriftung, aber immer unter alle eigenen Ebenen (ÖPNV, Route, Bezirke …: eigene Quelle). Im dunklen Stil gibt es
@@ -470,7 +521,7 @@ function apply3d(silent){
       paint:{"fill-extrusion-color": isDark() ? "#2a3540" : "#dedcd6",
              "fill-extrusion-height":["interpolate",["linear"],["zoom"],13.5,0,15,h],
              "fill-extrusion-base":["interpolate",["linear"],["zoom"],13.5,0,15,mh],
-             "fill-extrusion-opacity":.88, "fill-extrusion-vertical-gradient":true}}, firstSym);
+             "fill-extrusion-opacity":.88, "fill-extrusion-vertical-gradient":true}, layout:{visibility: satOn ? "none" : "visible"}}, firstSym);
   }
   if(!silent){
     if(b3dOn) map.easeTo({pitch:50, zoom:Math.max(map.getZoom(), 15.5), duration: reduceMotion?0:700});
@@ -530,7 +581,7 @@ function initMap(){
   ["touchstart","touchend","touchcancel"].forEach(function(ev){ $("gl").addEventListener(ev, function(e){ v3dFingers = e.touches ? e.touches.length : 0; if(!v3dFingers && ev!=="touchstart") v3dMoveEnd(); }, {passive:true, capture:true}); });
   map.on("click", function(e){ if(Date.now()-lpAt < 900) return; tap(e.point.x, e.point.y); });
   lpInit();
-  map.on("error", function(e){ if(!navigator.onLine) setNet(false); tlError(e); });
+  map.on("error", function(e){ if(!navigator.onLine) setNet(false); tlError(e); satError(e); });
   map.on("sourcedata", function(e){ if((e.sourceId==="tl-r" || e.sourceId==="tl-s") && e.tile) TL.nst = 0; if(e.sourceId==="tl-r" && e.isSourceLoaded) tlSoon(); }); // geladene Kachel: Netzfehler zählen nur hintereinander (Funkloch ≠ blockiert)
   darkMQ.addEventListener && darkMQ.addEventListener("change", function(){ mapReady = false; map.setStyle(STYLE_URL, {diff:false}); }); // ohne diff:false gleicht MapLibre die gleiche Stil-Adresse nur ab: entfernt dabei alle eigenen Ebenen (Punkte, Wege, ÖPNV) und meldet kein style.load → Karte nach Hell/Dunkel-Wechsel leer
 }

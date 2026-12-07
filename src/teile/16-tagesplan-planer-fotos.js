@@ -584,20 +584,22 @@ function phSocial(){ return !!(acct.user && fbDb && KNOWN[S.cur] && META[S.cur] 
 function phLikes(ph){ return (CMTS["lk:"+ph] || []).filter(function(c, i, a){ return a.findIndex(function(y){ return y.by===c.by; })===i; }); }
 function phWho(c){ var f = FR.friends.filter(function(x){ return x.uid===c.by; })[0], pn = f && f.name ? "" : personName(c.by); return f && f.name ? atn(f.name) : pn ? atn(pn) : c.email || "Jemand"; }
 function phMetaHTML(ph){
-  var cap = captOf(ph), capH = cap ? "<div class=\"pv-cap\""+(isRO() ? "" : " data-act=\"capedit\" data-ph=\""+ph+"\" role=\"button\" tabindex=\"0\"")+"><p>"+esc(cap)+"</p></div>"
-           : (isRO() ? "" : "<div class=\"pv-cap empty\"><button type=\"button\" data-act=\"capedit\" data-ph=\""+ph+"\">＋ Text zum Foto</button></div>");
+  // unten links: Ort, Fototext, Tag und Sichtbarkeit (Entwurf 2 „rechts wie Reels“, weicher Schatten statt Kasten)
+  var cap = captOf(ph), ipid = phPlace(ph) || (jp && jp.pid), ip = P(ipid), idk = ipid && dayOf(ipid), iD = idk && dayByKey(idk), vH = "";
+  if(jp && !canPriv() && privSee()){ var phr = isPrivPh(ph, ipid) ? "priv" : itemVis("ph", ph, ipid); vH = "<span class=\"pv-iv vlv-"+phr+"\">"+visIco(phr)+VISLBL[phr]+"</span>"; }
+  if(jp && canPriv()){ var phv = itemVis("ph", ph, ipid); vH = "<button type=\"button\" class=\"pv-iv vlv-"+phv+"\" data-act=\"itemvispick\" data-k=\"ph\" data-key=\""+ph+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit des Fotos: "+VISLBL[phv]+"\">"+visIco(phv)+VISLBL[phv]+"</button>"; }
+  var mt = [iD ? "<span class=\"pv-id\"><i class=\""+yel(iD).trim()+"\" style=\"background:"+dayColor(iD)+"\">"+iD.n+"</i>"+esc(iD.lbl)+"</span>" : ""].filter(Boolean);
+  var capH = "<div class=\"pv-cap pv-info\">"+(ip ? "<b class=\"pv-pn\">"+esc(ip.n)+"</b>" : "")+
+    (cap ? "<p"+(isRO() ? "" : " data-act=\"capedit\" data-ph=\""+ph+"\" role=\"button\" tabindex=\"0\"")+">"+esc(cap)+"</p>" : (isRO() ? "" : "<button type=\"button\" class=\"pv-capadd\" data-act=\"capedit\" data-ph=\""+ph+"\">＋ Text zum Foto</button>"))+
+    (mt.length || vH ? "<div class=\"pv-mt\">"+mt.join("")+(mt.length && vH ? "<span class=\"pv-dot\">·</span>" : "")+vH+"</div>" : "")+"</div>";
   var soc = phSocial(), h = capH+"<div class=\"pv-side\">", SV = function(d, fill){ return "<svg viewBox=\"0 0 20 20\" fill=\""+(fill||"none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var L = soc ? phLikes(ph) : [], mine = soc && L.some(function(c){ return c.by===acct.user.uid; }), C = soc ? (CMTS["ph:"+ph] || []) : [];
   if(soc){
     h += "<button type=\"button\" class=\"pvi pv-like"+(mine?" on":"")+"\" data-act=\"phlike\" data-ph=\""+ph+"\" aria-pressed=\""+mine+"\" aria-label=\""+(mine?"Gefällt mir nicht mehr":"Gefällt mir")+"\">"+SV("<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>", mine ? "currentColor" : "none")+"<span>"+(L.length || "")+"</span></button>";
     h += "<button type=\"button\" class=\"pvi"+(pvCm?" on":"")+"\" data-act=\"pvcm\" aria-expanded=\""+pvCm+"\" aria-label=\"Kommentare\">"+SV(IC.comment)+"<span>"+(C.length || "")+"</span></button>";
   }
-  var mpid = phPlace(ph) || (jp && jp.pid); if(mpid && P(mpid) && hasLoc(P(mpid))) h += "<button type=\"button\" class=\"pvi\" data-act=\"phmap\" data-pid=\""+mpid+"\" aria-label=\"Auf der Karte zeigen\">"+MAPICO+"</button>";
-  if(!canPriv() && privSee() && jp){ var phr = isPrivPh(ph, phPlace(ph) || jp.pid) ? "priv" : itemVis("ph", ph, phPlace(ph) || jp.pid); h += "<span class=\"pvi pv-vis vis-ro vlv-"+phr+"\" role=\"img\" aria-label=\"Sichtbarkeit des Fotos: "+VISLBL[phr]+"\" title=\""+VISLBL[phr]+"\">"+visIco(phr)+"</span>"; }
-  if(canPriv() && jp){ var phv = itemVis("ph", ph, phPlace(ph) || jp.pid);
-    h += "<button type=\"button\" class=\"pvi pv-vis vlv-"+phv+"\" data-act=\"itemvispick\" data-k=\"ph\" data-key=\""+ph+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit des Fotos: "+VISLBL[phv]+"\" title=\""+VISLBL[phv]+"\">"+visIco(phv)+"</button>";
-  }
-  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"phsend\" data-ph=\""+ph+"\" aria-label=\"Im Chat schicken\">"+SV(IC.send)+"</button>";
+  var mpid = phPlace(ph) || (jp && jp.pid); if(mpid && P(mpid) && hasLoc(P(mpid))) h += "<button type=\"button\" class=\"pvi\" data-act=\"phmap\" data-pid=\""+mpid+"\" aria-label=\"Auf der Karte zeigen\">"+MAPICO+"<span>Karte</span></button>";
+  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"phsend\" data-ph=\""+ph+"\" aria-label=\"Im Chat schicken\">"+SV(IC.send)+"<span>Senden</span></button>";
   if(!isRO()) h += "<button type=\"button\" class=\"pvi"+(CAMF[ph] && !CAMF[ph].saved ? " pv-save hot" : "")+"\" data-act=\"phmore\" data-ph=\""+ph+"\" aria-haspopup=\"menu\" aria-label=\"Mehr: Zuordnen, Sichern, Löschen\">"+SV(IC.more)+"</button>";
   h += "</div>";
   if(soc && pvCm){

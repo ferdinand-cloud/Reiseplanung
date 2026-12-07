@@ -109,6 +109,12 @@ button{cursor:pointer}
 .layers label{display:flex;gap:10px;align-items:center;font-weight:600}
 .layers input{width:18px;height:18px;accent-color:var(--ink)}
 .layers .sw{width:22px;height:4px;border-radius:2px}
+.layers .lmode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.layers .lmode button{display:grid;gap:5px;justify-items:center;padding:6px 6px 7px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:600 13px/1.1 var(--f-body);cursor:pointer}
+.layers .lmode button[aria-pressed=true]{border-color:var(--accent,#4F74B3);box-shadow:0 0 0 1px var(--accent,#4F74B3) inset}
+.layers .lm-pic{width:100%;height:38px;border-radius:8px;display:block}
+.layers .lm-pic.std{background:linear-gradient(115deg,transparent 46%,#fff 46% 50%,transparent 50%),linear-gradient(25deg,transparent 60%,#fff 60% 63%,transparent 63%),linear-gradient(160deg,#eceae4 0 55%,#cfe0d0 55% 72%,#c9dcec 72%)}
+.layers .lm-pic.sat{background:linear-gradient(115deg,transparent 46%,rgba(220,214,200,.75) 46% 49%,transparent 49%),radial-gradient(circle at 30% 35%,#5f7a4c 0 22%,transparent 23%),radial-gradient(circle at 75% 70%,#46603b 0 18%,transparent 19%),linear-gradient(160deg,#7a7f6a 0 50%,#556b46 50% 74%,#2f4a5c 74%)}
 .banner{width:max-content;position:fixed;left:50%;transform:translateX(-50%);z-index:25;background:var(--ink);color:var(--sheet);border-radius:999px;padding:9px 10px 9px 16px;display:flex;gap:10px;align-items:center;font-weight:600;box-shadow:0 4px 14px var(--scrim);max-width:calc(100% - 24px)}
 .banner button{background:var(--sheet);color:var(--ink);border:0;border-radius:999px;padding:6px 11px;font-weight:600}
 .attr{position:fixed;left:max(10px,env(safe-area-inset-left,0px));z-index:14;font-size:10.5px;color:var(--muted);background:var(--sheet);border-radius:6px;padding:2px 6px;opacity:.85}
@@ -1863,6 +1869,33 @@ li.st .sub{margin-top:1px}
 .pv-cap p{margin:0;color:#fff !important;font:500 15px/1.4 var(--f-body);white-space:pre-line;max-height:7em;overflow-y:auto;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .pv-cap.empty{background:none;padding-top:0;cursor:default;pointer-events:none;text-align:center}
 .pv-cap.empty button{pointer-events:auto;border:0;border-radius:999px;padding:7px 14px;background:rgba(30,30,30,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:600 13px/1.2 var(--f-body)}
+/* Foto-Vollbild, Entwurf 2 · A (07.12.2026): Knöpfe rechts unten ohne Kreise, Zahl/Wort darunter; Ort, Text, Tag, Sichtbarkeit unten links.
+   Lesbar auf jedem Foto durch weichen, breiten Schatten (wie Instagram) und einen leichten Verlauf unten – kein Kreis, keine Kachel. */
+#pvLayer .pv-side{left:auto;right:calc(env(safe-area-inset-right,0px) + 4px);top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);transform:none;gap:14px;align-items:center}
+#pvLayer .pvi{width:58px;height:auto;min-height:44px;border-radius:0;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;color:#fff;
+  filter:drop-shadow(0 0 2px rgba(0,0,0,.5)) drop-shadow(0 1px 12px rgba(0,0,0,.6)) drop-shadow(0 0 20px rgba(0,0,0,.25))}
+#pvLayer .pvi svg{width:28px;height:28px}
+#pvLayer .pvi span{position:static;min-width:0;height:auto;padding:0;border-radius:0;background:none;color:#fff;font:600 12.5px/1.2 var(--f-body);text-shadow:0 0 3px rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.6)}
+#pvLayer .pvi.on{background:none;color:#fff}
+#pvLayer .pv-like.on{background:none;color:#fff}#pvLayer .pv-like.on svg{color:#FF5A5F}
+#pvLayer .pv-save.hot{background:none;color:#FFD66B}
+#pvLayer #pvMeta:has(.pv-info)::before{content:"";position:absolute;left:0;right:0;bottom:0;height:320px;background:linear-gradient(transparent,rgba(0,0,0,.15) 40%,rgba(0,0,0,.45));pointer-events:none;z-index:1}
+.pv-cap.pv-info{left:0;right:calc(env(safe-area-inset-right,0px) + 74px);padding:40px 0 calc(env(safe-area-inset-bottom,0px) + 40px) calc(env(safe-area-inset-left,0px) + 18px);background:none;color:#fff;cursor:default;text-shadow:0 0 2px rgba(0,0,0,.45),0 1px 12px rgba(0,0,0,.6);pointer-events:none}
+.pv-info > *{pointer-events:auto}
+.pv-info .pv-pn{display:block;font:600 17px/1.3 var(--f-body)}
+.pv-info p{margin:3px 0 0;font:400 14px/1.4 var(--f-body);text-shadow:inherit;max-height:5.6em;cursor:pointer}
+.pv-capadd{margin-top:4px;border:0;background:none;padding:2px 0;color:rgba(255,255,255,.9);font:500 13.5px/1.3 var(--f-body);text-shadow:inherit;cursor:pointer}
+.pv-mt{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px;font:500 12.5px/1.3 var(--f-body)}
+.pv-id{display:inline-flex;align-items:center;gap:6px}
+.pv-id i{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:10px;color:#fff;font:600 11px/1 var(--f-body);font-style:normal;text-shadow:none}
+.pv-id i.y{color:#1C1C1E}
+.pv-iv{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:2px 0;color:#fff;font:500 12.5px/1.3 var(--f-body);text-shadow:inherit;cursor:pointer}
+span.pv-iv{cursor:default}
+.pv-iv svg{width:14px;height:14px;filter:drop-shadow(0 0 4px rgba(0,0,0,.5))}
+.pv-mt .pv-dot{opacity:.8}
+/* Zähler oben links statt Ortsname (der steht jetzt unten) */
+#pvWrap:has(.pv-info) .pv-ttl{visibility:hidden}
+#pvWrap:has(.pv-info) .pv-fsn{top:calc(env(safe-area-inset-top,0px) + 20px);bottom:auto;left:calc(env(safe-area-inset-left,0px) + 18px);right:auto;text-align:left;color:#fff;font:600 15px/1 var(--f-body);text-shadow:0 0 8px rgba(0,0,0,.45);z-index:3}
 .cap-card{width:min(380px,100%);text-align:left}
 .cap-card b,.cap-card > p{text-align:center}
 .cap-list{display:grid;gap:10px;margin-top:12px;max-height:min(52vh,420px);overflow-y:auto}
@@ -4060,8 +4093,8 @@ body.rc-on .addmenu.jpmenu{z-index:99}
 .ms-img .br{position:absolute;inset:0;width:100%;height:100%}
 .ms-ttl{position:absolute;left:12px;top:14px;font-size:9px;font-weight:600}
 .ms-x{position:absolute;right:10px;top:9px;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:8px}
-.ms-side{display:grid;gap:5px;left:8px;top:61px;padding:2px;border-radius:12px}
-.ms-b{position:relative;width:20px;height:20px;border-radius:50%;background:rgba(40,40,40,.62);display:grid;place-items:center;color:#fff}
+.ms-side{display:grid;gap:5px;right:8px;bottom:34px;padding:2px;border-radius:12px}
+.ms-b{position:relative;width:20px;height:20px;border-radius:50%;background:none;display:grid;place-items:center;color:#fff;filter:drop-shadow(0 0 3px rgba(0,0,0,.5))}
 .ms-b svg{width:10.5px;height:10.5px;margin:0}
 .ms-b .lk{margin:0;width:10.5px;height:10.5px;color:currentColor}
 .ms-b em{position:absolute;right:-3px;bottom:-3px;min-width:9px;height:9px;border-radius:5px;background:#fff;color:#111;font:600 6px/9px var(--f-body);font-style:normal;text-align:center;padding:0 2px}
@@ -5424,7 +5457,9 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
   <button type="button" id="navAdd" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Foto oder Standort"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
   <button type="button" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button></div></div>
 <div class="layers" id="layers" hidden>
-  <h4>Auf der Karte</h4>
+  <h4>Kartenart</h4>
+  <div class="lmode" role="group" aria-label="Kartenart"><button type="button" data-act="mapmode" data-m="std" aria-pressed="true"><span class="lm-pic std" aria-hidden="true"></span>Karte</button><button type="button" data-act="mapmode" data-m="sat" aria-pressed="false"><span class="lm-pic sat" aria-hidden="true"></span>Satellit</button></div>
+  <h4 style="margin-top:4px">Auf der Karte</h4>
   <div class="lrow"><label><input type="checkbox" id="lTr"><span class="sw" style="background:linear-gradient(90deg,#ee352e 0 25%,var(--bus) 25% 50%,#1BA1E2 50% 75%,#0A6CDB 75%)"></span>ÖPNV <small class="ltr-n" id="lTrN"></small></label><button type="button" class="lfbtn lchev" id="lTrBtn" data-act="trgrp" aria-expanded="false" aria-controls="lTrGrp" aria-label="Verkehrsmittel auswählen" title="Verkehrsmittel auswählen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
   <div class="lgrp" id="lTrGrp" hidden>
   <div class="lrow nyc"><label><input type="checkbox" id="lSub"><span class="sw" style="background:linear-gradient(90deg,#ee352e 0 25%,#00933c 25% 50%,#0062cf 50% 75%,#fccc0a 75%)"></span>U-Bahn (Subway) <small class="ltr-n" id="lnN-sub"></small></label><button type="button" class="lfbtn lchev" id="lnBtn-sub" data-act="lnfold" data-k="sub" aria-expanded="false" aria-controls="subLines" aria-label="U-Bahn-Linien auswählen" title="U-Bahn-Linien auswählen" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
@@ -6609,7 +6644,7 @@ function authApply(u){
       if(u && was!==u.uid){ BL0 = Date.now(); BLOG = []; }
       blog("Anmeldung: "+(u ? "ja" : "nein")+", vorher "+(was ? "angemeldet" : "nicht")+", noTrip "+noTrip());
       if(u && was!==u.uid && noTrip()) bootWait(u); else if(!u) bootDone(true);
-      if(u) tlCfgLoad(); // bei jedem Start, nicht nur bei neuer Anmeldung (die Anmeldung bleibt über Neustarts bestehen)
+      if(u){ tlCfgLoad(); satCfgLoad(); } // bei jedem Start, nicht nur bei neuer Anmeldung (die Anmeldung bleibt über Neustarts bestehen)
       if(u && was!==u.uid){ acctMigrate().then(function(){ acctLive(); setTimeout(phFlush, 1500); cmWatch(); frWatch(); ntStart(); }); }
       if(!u){ pvStopAll(); if(fbUnsub){ fbUnsub(); fbUnsub = null; } if(invUnsub){ invUnsub(); invUnsub = null; } if(VL.unsub){ VL.unsub(); VL.unsub = null; VL.req = []; } if(cmUnsub){ cmUnsub(); cmUnsub = null; } frStop(); ntStop(); acct.state = "off"; INVITES = []; invBadge(); }
       acct.ready = true; renderGate(); refreshSettings();
@@ -8883,9 +8918,9 @@ function dcvMeta(){
   var r = DCV && DC.byKey[DCV.key]; if(!r) return "";
   var cm = r.cm || [], inT = dcHas(r, dcTgt()), h = "<div class=\"pv-side\">";
   h += "<button type=\"button\" class=\"pvi"+(DCV.cm?" on":"")+"\" data-act=\"dcvcm\" aria-expanded=\""+DCV.cm+"\" aria-label=\"Kommentare\">"+dcvSV(IC.comment)+"<span>"+(cm.length || "")+"</span></button>";
-  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+dcvSV(IC.send)+"</button>";
-  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zur Wunschliste\">"+dcvSV(IC.save)+"</button>";
-  if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+MAPICO+"</button>";
+  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+dcvSV(IC.send)+"<span>Senden</span></button>";
+  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zur Wunschliste\">"+dcvSV(IC.save)+"<span>Merken</span></button>";
+  if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+MAPICO+"<span>Karte</span></button>";
   h += "</div>";
   if(DCV.cm){
     var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];
@@ -12082,6 +12117,7 @@ var LBLB;
 function addLayers(){
   if(isDark()) darkenStyle();
   if(colorOn) colorStyle();
+  SATBASE = Object.keys(map.getStyle().sources);
   var SL = map.getStyle().layers, firstSym = (SL.filter(function(l){ return l.type==="symbol"; })[0] || {}).id;
   // nicht einfach die erste Beschriftung: Positron hat Wasser-Namen schon unter Straßen und Gebäuden (Linien wären verdeckt) –
   // erste Beschriftung nach der letzten Fläche/Linie der Grundkarte
@@ -12098,7 +12134,57 @@ function addLayers(){
   map.addLayer({id:"sub", type:"line", source:"sub", minzoom:MZ.metro, paint:{"line-color":["get","c"], "line-width":lnWidth("metro")}, layout:ovLay("none")}, ovBelow()); ovCase("sub"); // Versatz in der Form (subForm)
   addPoiLayers(); addFerryLayers(); dAddLayers(); dData(); rtAddLayers(); flAddLayers(map, LBLB);
   mapReady = true; globeSet();
-  apply3d(true); applyPoi(); applyLayers(); applyLines(); applyNb(); onMove();
+  apply3d(true); applyPoi(); applyLayers(); applyLines(); applyNb(); satLbl = {}; satApply(); onMove();
+}
+/* ---------- Kartenart Satellit: Esri World Imagery als Rasterebene über der Grundkarte, unter allen eigenen Ebenen (ÖPNV, Route, Orte, Fotos) ----------
+   Schlüssel (ArcGIS Location Platform, 2 Mio. Kacheln/Monat frei) kommt nicht ins öffentliche Repo: Firebase config/esri, Feld „key“ (nur für Angemeldete lesbar).
+   Ohne (gültigen) Schlüssel: öffentlicher Esri-Dienst. Kacheln werden NICHT im Service Worker gespeichert (Esri-Bedingungen). Wahl gemerkt auf dem Gerät. */
+var satOn = lsGet("rp-sat")==="1", SAT = {cfg:lsGet("rp-esricfg") || "", bad:false}, satLbl = {};
+var SATATTR = "Powered by Esri · Bilder: Esri, Maxar, Earthstar Geographics, GIS User Community";
+function satKey(){ return SAT.bad ? "" : SAT.cfg; }
+function satUrl(){ var k = satKey(); return k ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k)
+  : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"; }
+var SATBASE = []; // Quellen der Grundkarte (vor den eigenen Ebenen gemerkt)
+function satIsBase(l){ return !!l.source && SATBASE.indexOf(l.source) > -1; }
+function satApply(){
+  var b = document.querySelectorAll("[data-act=mapmode]"); for(var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", String((b[i].getAttribute("data-m")==="sat")===satOn));
+  document.body.classList.toggle("sat", satOn); attrSync();
+  if(!map || !mapReady) return;
+  var st = map.getStyle(), url = satUrl();
+  if(map.getSource("sat") && map.getSource("sat").tiles && map.getSource("sat").tiles[0]!==url){ if(map.getLayer("sat")) map.removeLayer("sat"); map.removeSource("sat"); }
+  if(satOn && !map.getLayer("sat")){
+    if(!map.getSource("sat")) map.addSource("sat", {type:"raster", tiles:[url], tileSize:256, maxzoom:19, attribution:SATATTR});
+    // ganz unten über dem Hintergrund: alle eigenen Ebenen (Bezirke, ÖPNV, Route …) liegen darüber; Flächen/Linien der Grundkarte werden unten ausgeblendet
+    var bef = (st.layers.filter(function(l){ return l.type!=="background"; })[0] || {}).id;
+    map.addLayer({id:"sat", type:"raster", source:"sat", paint:{"raster-fade-duration":0}}, bef);
+  }
+  if(map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", satOn ? "visible" : "none");
+  if(map.getLayer("b3d")) map.setLayoutProperty("b3d", "visibility", satOn ? "none" : "visible"); // graue Klötze passen nicht aufs Luftbild
+  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") map.setLayoutProperty(l.id, "visibility", b3dOn || satOn ? "none" : "visible"); });
+  // Flächen und Linien der Grundkarte aus (sonst lägen Straßen und Gebäude auf dem Bild); Gebäudeflächen regelt apply3d
+  st.layers.forEach(function(l){ if(!satIsBase(l) || l.type==="symbol" || l.id==="b3d" || l["source-layer"]==="building") return;
+    if(satOn){ if(!satLbl["v|"+l.id]){ satLbl["v|"+l.id] = map.getLayoutProperty(l.id, "visibility") || "visible"; map.setLayoutProperty(l.id, "visibility", "none"); } }
+    else if(satLbl["v|"+l.id]){ map.setLayoutProperty(l.id, "visibility", satLbl["v|"+l.id]); delete satLbl["v|"+l.id]; } });
+  // Straßen- und Ortsnamen der Grundkarte: hell mit dunklem Rand, lesbar auf dem Bild
+  st.layers.forEach(function(l){ if(l.type!=="symbol" || !satIsBase(l)) return;
+    var P = ["text-color","text-halo-color","text-halo-width"];
+    if(satOn){ if(!satLbl[l.id]){ satLbl[l.id] = P.map(function(k){ return map.getPaintProperty(l.id, k); }); }
+      map.setPaintProperty(l.id, "text-color", "#ffffff"); map.setPaintProperty(l.id, "text-halo-color", "rgba(0,0,0,.65)"); map.setPaintProperty(l.id, "text-halo-width", 1.3); }
+    else if(satLbl[l.id]){ P.forEach(function(k, i){ map.setPaintProperty(l.id, k, satLbl[l.id][i]); }); delete satLbl[l.id]; } });
+}
+function satSet(on){ satOn = !!on; lsSet("rp-sat", satOn ? "1" : "0"); satApply(); }
+/* abgelehnter Schlüssel (401/403/498/499): zurück zum öffentlichen Dienst */
+function satError(e){ if(!e || e.sourceId!=="sat") return; var st = e.error && e.error.status;
+  if(satKey() && (st===401 || st===403 || st===498 || st===499)){ SAT.bad = true; satApply(); } }
+function satCfgLoad(){
+  var db = fbDb; if(!db) return;
+  db.collection("config").doc("esri").get().then(function(d){
+    var o = d.exists ? d.data() || {} : {}, k = "";
+    for(var f in o){ if(/^(esri_?)?(api_?)?key$/i.test(f.trim()) && String(o[f] || "").trim()){ k = String(o[f]).trim(); break; } }
+    if(k===SAT.cfg) return;
+    SAT.cfg = k; SAT.bad = false; if(k) lsSet("rp-esricfg", k); else { try { localStorage.removeItem("rp-esricfg"); } catch(e){} }
+    satApply();
+  }, function(){});
 }
 function onMove(){
   if(!map) return;
@@ -12119,7 +12205,7 @@ function apply3d(silent){
   var st = map.getStyle(), src = null;
   Object.keys(st.sources).forEach(function(k){ if(!src && st.sources[k].type==="vector") src = k; });
   // flache Gebäudeflächen ausblenden, solange die 3D-Gebäude sichtbar sind
-  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") try { map.setLayoutProperty(l.id, "visibility", b3dOn ? "none" : "visible"); } catch(e){} });
+  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") try { map.setLayoutProperty(l.id, "visibility", b3dOn || satOn ? "none" : "visible"); } catch(e){} });
   if(map.getLayer("b3d")) map.removeLayer("b3d");
   if(b3dOn && src){
     // unter die erste Beschriftung, aber immer unter alle eigenen Ebenen (ÖPNV, Route, Bezirke …: eigene Quelle). Im dunklen Stil gibt es
@@ -12130,7 +12216,7 @@ function apply3d(silent){
       paint:{"fill-extrusion-color": isDark() ? "#2a3540" : "#dedcd6",
              "fill-extrusion-height":["interpolate",["linear"],["zoom"],13.5,0,15,h],
              "fill-extrusion-base":["interpolate",["linear"],["zoom"],13.5,0,15,mh],
-             "fill-extrusion-opacity":.88, "fill-extrusion-vertical-gradient":true}}, firstSym);
+             "fill-extrusion-opacity":.88, "fill-extrusion-vertical-gradient":true}, layout:{visibility: satOn ? "none" : "visible"}}, firstSym);
   }
   if(!silent){
     if(b3dOn) map.easeTo({pitch:50, zoom:Math.max(map.getZoom(), 15.5), duration: reduceMotion?0:700});
@@ -12190,7 +12276,7 @@ function initMap(){
   ["touchstart","touchend","touchcancel"].forEach(function(ev){ $("gl").addEventListener(ev, function(e){ v3dFingers = e.touches ? e.touches.length : 0; if(!v3dFingers && ev!=="touchstart") v3dMoveEnd(); }, {passive:true, capture:true}); });
   map.on("click", function(e){ if(Date.now()-lpAt < 900) return; tap(e.point.x, e.point.y); });
   lpInit();
-  map.on("error", function(e){ if(!navigator.onLine) setNet(false); tlError(e); });
+  map.on("error", function(e){ if(!navigator.onLine) setNet(false); tlError(e); satError(e); });
   map.on("sourcedata", function(e){ if((e.sourceId==="tl-r" || e.sourceId==="tl-s") && e.tile) TL.nst = 0; if(e.sourceId==="tl-r" && e.isSourceLoaded) tlSoon(); }); // geladene Kachel: Netzfehler zählen nur hintereinander (Funkloch ≠ blockiert)
   darkMQ.addEventListener && darkMQ.addEventListener("change", function(){ mapReady = false; map.setStyle(STYLE_URL, {diff:false}); }); // ohne diff:false gleicht MapLibre die gleiche Stil-Adresse nur ab: entfernt dabei alle eigenen Ebenen (Punkte, Wege, ÖPNV) und meldet kein style.load → Karte nach Hell/Dunkel-Wechsel leer
 }
@@ -14457,6 +14543,7 @@ function tlList(){
 /* Quellenangabe: Transitland verlangt den Namen mit Link zu den Nutzungsbedingungen, sichtbar für alle */
 function attrSync(){ var el = $("attr"); if(!el) return;
   var h = "© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende" + (cpView() && cpView().rail ? " · ÖPNV: "+esc(cpView().rail.meta.src)+(cpView().rail.meta.lic ? " ("+esc(cpView().rail.meta.lic)+")" : "") : tlOn() ? " · ÖPNV: <a href=\"https://www.transit.land/terms\" target=\"_blank\" rel=\"noopener\">Transitland</a>" : DEST || VT.out ? "" : " · ÖPNV: MTA");
+  if(typeof satOn!=="undefined" && satOn) h = SATATTR+" · "+h;
   if(el.innerHTML!==h) el.innerHTML = h; }
 function tlSoon(){ clearTimeout(TL.tm); TL.tm = setTimeout(tlList, 250); }
 /* Fehler der Transitland-Kacheln: Schlüssel ungültig → zurück zu OpenStreetMap; Kontingent/Server → Hinweis im Menü */
@@ -15915,7 +16002,7 @@ var DM_ROLES = {
     {ch:"go", s:"bike", t:"Leihräder in vielen Städten", p:"Bike Share zeigt Stationen mit freien Rädern und Plätzen live – in New York und vielen weiteren Städten. Plane eine Etappe mit dem Rad, die Navigation führt dich zur Station.", ring:".mb-card", f:[112,250], real:{v:"layers", el:"#layers label:has(#lBike)"}},
     {ch:"go", s:"off", t:"Auch ohne Netz unterwegs", p:"Lade Karte und ÖPNV deiner Reise vorab herunter. Ohne Netz gehen Plan, Standort, Fotospots und Fotos weiter – hochgeladen wird, sobald wieder Internet da ist.", ring:".mf-btn", f:[60,125], real:{v:"trip", el:"#offBox"}},
     {ch:"go", t:"Unterwegs festhalten", p:"Mit ＋ hältst du Fotos und neue Orte fest, erledigte Stopps hakst du ab. Der Pfeil zeigt deinen Standort.", on:".m-loc,.m-add,.m-sheet", ring:".m-add", f:[205,50], real:{v:"map", el:"#camBtn"}},
-    {ch:"go", s:"photo", t:"Fotos ansehen", p:"Tippe auf ein Foto für das Vollbild. Nach links und rechts wischen zeigt die weiteren Fotos, nach unten ziehen schließt. Links stehen immer die Optionen zum Foto.", ring:".ms-side", f:[150,145], fm:"swipe", real:{v:"photo", el:"#pvLayer .pv-side"}},
+    {ch:"go", s:"photo", t:"Fotos ansehen", p:"Tippe auf ein Foto für das Vollbild. Nach links und rechts wischen zeigt die weiteren Fotos, nach unten ziehen schließt. Rechts unten stehen immer die Optionen zum Foto.", ring:".ms-side", f:[150,145], fm:"swipe", real:{v:"photo", el:"#pvLayer .pv-side"}},
     {ch:"go", s:"comment", t:"Gefällt mir & kommentieren", p:"Mit dem Herz zeigst du, dass dir ein Foto gefällt. Über die Sprechblase kommentierst du – mit @Name erwähnst du Mitreisende.", ring:".ms-cm", f:[18,95], real:{v:"photo", el:"#pvLayer .pv-side"}},
     {ch:"go", s:"vis", t:"Wer sieht was?", p:"Über das Symbol links legst du fest, wer ein Foto sieht: Privat nur Mitreisende, Reise auch Beobachter, Freunde zusätzlich deine Freunde, Alle jeder. Die Farbe zeigt die Wahl.", ring:".ms-vis", f:[18,145], real:{v:"photo", el:"#pvLayer [data-act=itemvispick]"}},
     {ch:"share", s:"send", t:"Foto oder Ort versenden", p:"Mit dem Papierflieger schickst du ein Foto oder einen Ort direkt in einen Chat. Oben suchst du den passenden Freund.", ring:".ms-pick", f:[110,128], real:{v:"photo", el:"#pvLayer [data-act=phsend]"}},
@@ -15967,7 +16054,7 @@ function dmPhotoHTML(){
   return "<div class=\"ms ms-ph\"><div class=\"mk ms-img\"><i class=\"sun\"></i><svg class=\"br\" viewBox=\"0 0 224 150\" aria-hidden=\"true\"><path d=\"M0 92 Q60 40 78 22 M78 22 Q110 70 146 22 M146 22 Q170 50 224 70\" stroke=\"#e8e1d6\" stroke-width=\"1.4\" fill=\"none\" opacity=\".9\"/><path d=\"M0 104 H224\" stroke=\"#6b5a4a\" stroke-width=\"5\"/><g fill=\"#b9a68e\"><path d=\"M68 18 h20 v92 h-20z\"/><path d=\"M136 18 h20 v92 h-20z\"/></g><g fill=\"#7a8fa3\"><path d=\"M72 46 h4 v-8 a2 2 0 0 1 4 0 v8 h4 v20 h-12z\"/><path d=\"M140 46 h4 v-8 a2 2 0 0 1 4 0 v8 h4 v20 h-12z\"/></g><path d=\"M78 22 L40 104 M78 22 L110 104 M146 22 L118 104 M146 22 L190 104\" stroke=\"#e8e1d6\" stroke-width=\".7\" opacity=\".7\"/></svg></div>"+
     "<div class=\"ms-ttl\">Brooklyn Bridge</div><span class=\"ms-x\">✕</span>"+
     "<div class=\"mk ms-side\">"+b("ms-like on", dmSv(DMI.heart, 20, 1.8), "<em>4</em>")+b("ms-cm", dmSv(DMI.cm, 20, 1.8), "<em>2</em>")+b("ms-map", dmSv(DMI.map, 24, 2))+
-      b("ms-vis", VISTRIP)+b("ms-send", dmSv(DMI.send, 20, 1.8))+b("ms-more mx-own", dmSv(DMI.more, 20, 1.8))+"</div>"+
+      b("ms-send", dmSv(DMI.send, 20, 1.8))+b("ms-more mx-own", dmSv(DMI.more, 20, 1.8))+"</div>"+
     "<div class=\"ms-cap\">Abendlicht über dem East River</div><div class=\"ms-cnt\">3 / 12</div>"+
     "<div class=\"ms-obsnote\">"+ic("lock", "ii")+" Private Fotos und Notizen siehst du nicht · Herunterladen nur für Mitreisende</div>"+
     "<div class=\"ms-panel\"><b>Kommentare · 2</b><p><i style=\"background:#E5A100\">A</i><span><b>@anna</b> Traumhaft! 😍</span></p><p><i style=\"background:#5E9970\">L</i><span><b>@Ludwig</b> Da müssen wir auch hin</span></p><span class=\"ms-in\">Kommentieren · @ erwähnt</span></div>"+
@@ -18867,20 +18954,22 @@ function phSocial(){ return !!(acct.user && fbDb && KNOWN[S.cur] && META[S.cur] 
 function phLikes(ph){ return (CMTS["lk:"+ph] || []).filter(function(c, i, a){ return a.findIndex(function(y){ return y.by===c.by; })===i; }); }
 function phWho(c){ var f = FR.friends.filter(function(x){ return x.uid===c.by; })[0], pn = f && f.name ? "" : personName(c.by); return f && f.name ? atn(f.name) : pn ? atn(pn) : c.email || "Jemand"; }
 function phMetaHTML(ph){
-  var cap = captOf(ph), capH = cap ? "<div class=\"pv-cap\""+(isRO() ? "" : " data-act=\"capedit\" data-ph=\""+ph+"\" role=\"button\" tabindex=\"0\"")+"><p>"+esc(cap)+"</p></div>"
-           : (isRO() ? "" : "<div class=\"pv-cap empty\"><button type=\"button\" data-act=\"capedit\" data-ph=\""+ph+"\">＋ Text zum Foto</button></div>");
+  // unten links: Ort, Fototext, Tag und Sichtbarkeit (Entwurf 2 „rechts wie Reels“, weicher Schatten statt Kasten)
+  var cap = captOf(ph), ipid = phPlace(ph) || (jp && jp.pid), ip = P(ipid), idk = ipid && dayOf(ipid), iD = idk && dayByKey(idk), vH = "";
+  if(jp && !canPriv() && privSee()){ var phr = isPrivPh(ph, ipid) ? "priv" : itemVis("ph", ph, ipid); vH = "<span class=\"pv-iv vlv-"+phr+"\">"+visIco(phr)+VISLBL[phr]+"</span>"; }
+  if(jp && canPriv()){ var phv = itemVis("ph", ph, ipid); vH = "<button type=\"button\" class=\"pv-iv vlv-"+phv+"\" data-act=\"itemvispick\" data-k=\"ph\" data-key=\""+ph+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit des Fotos: "+VISLBL[phv]+"\">"+visIco(phv)+VISLBL[phv]+"</button>"; }
+  var mt = [iD ? "<span class=\"pv-id\"><i class=\""+yel(iD).trim()+"\" style=\"background:"+dayColor(iD)+"\">"+iD.n+"</i>"+esc(iD.lbl)+"</span>" : ""].filter(Boolean);
+  var capH = "<div class=\"pv-cap pv-info\">"+(ip ? "<b class=\"pv-pn\">"+esc(ip.n)+"</b>" : "")+
+    (cap ? "<p"+(isRO() ? "" : " data-act=\"capedit\" data-ph=\""+ph+"\" role=\"button\" tabindex=\"0\"")+">"+esc(cap)+"</p>" : (isRO() ? "" : "<button type=\"button\" class=\"pv-capadd\" data-act=\"capedit\" data-ph=\""+ph+"\">＋ Text zum Foto</button>"))+
+    (mt.length || vH ? "<div class=\"pv-mt\">"+mt.join("")+(mt.length && vH ? "<span class=\"pv-dot\">·</span>" : "")+vH+"</div>" : "")+"</div>";
   var soc = phSocial(), h = capH+"<div class=\"pv-side\">", SV = function(d, fill){ return "<svg viewBox=\"0 0 20 20\" fill=\""+(fill||"none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var L = soc ? phLikes(ph) : [], mine = soc && L.some(function(c){ return c.by===acct.user.uid; }), C = soc ? (CMTS["ph:"+ph] || []) : [];
   if(soc){
     h += "<button type=\"button\" class=\"pvi pv-like"+(mine?" on":"")+"\" data-act=\"phlike\" data-ph=\""+ph+"\" aria-pressed=\""+mine+"\" aria-label=\""+(mine?"Gefällt mir nicht mehr":"Gefällt mir")+"\">"+SV("<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>", mine ? "currentColor" : "none")+"<span>"+(L.length || "")+"</span></button>";
     h += "<button type=\"button\" class=\"pvi"+(pvCm?" on":"")+"\" data-act=\"pvcm\" aria-expanded=\""+pvCm+"\" aria-label=\"Kommentare\">"+SV(IC.comment)+"<span>"+(C.length || "")+"</span></button>";
   }
-  var mpid = phPlace(ph) || (jp && jp.pid); if(mpid && P(mpid) && hasLoc(P(mpid))) h += "<button type=\"button\" class=\"pvi\" data-act=\"phmap\" data-pid=\""+mpid+"\" aria-label=\"Auf der Karte zeigen\">"+MAPICO+"</button>";
-  if(!canPriv() && privSee() && jp){ var phr = isPrivPh(ph, phPlace(ph) || jp.pid) ? "priv" : itemVis("ph", ph, phPlace(ph) || jp.pid); h += "<span class=\"pvi pv-vis vis-ro vlv-"+phr+"\" role=\"img\" aria-label=\"Sichtbarkeit des Fotos: "+VISLBL[phr]+"\" title=\""+VISLBL[phr]+"\">"+visIco(phr)+"</span>"; }
-  if(canPriv() && jp){ var phv = itemVis("ph", ph, phPlace(ph) || jp.pid);
-    h += "<button type=\"button\" class=\"pvi pv-vis vlv-"+phv+"\" data-act=\"itemvispick\" data-k=\"ph\" data-key=\""+ph+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit des Fotos: "+VISLBL[phv]+"\" title=\""+VISLBL[phv]+"\">"+visIco(phv)+"</button>";
-  }
-  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"phsend\" data-ph=\""+ph+"\" aria-label=\"Im Chat schicken\">"+SV(IC.send)+"</button>";
+  var mpid = phPlace(ph) || (jp && jp.pid); if(mpid && P(mpid) && hasLoc(P(mpid))) h += "<button type=\"button\" class=\"pvi\" data-act=\"phmap\" data-pid=\""+mpid+"\" aria-label=\"Auf der Karte zeigen\">"+MAPICO+"<span>Karte</span></button>";
+  if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"phsend\" data-ph=\""+ph+"\" aria-label=\"Im Chat schicken\">"+SV(IC.send)+"<span>Senden</span></button>";
   if(!isRO()) h += "<button type=\"button\" class=\"pvi"+(CAMF[ph] && !CAMF[ph].saved ? " pv-save hot" : "")+"\" data-act=\"phmore\" data-ph=\""+ph+"\" aria-haspopup=\"menu\" aria-label=\"Mehr: Zuordnen, Sichern, Löschen\">"+SV(IC.more)+"</button>";
   h += "</div>";
   if(soc && pvCm){
@@ -21672,6 +21761,7 @@ document.addEventListener("click", function(e){
       renderSheet(); scheduleOverlay(); break;
     case "sclear": wishQuery = ""; renderSheet(); scheduleOverlay(); var ws = $("wSearch"); if(ws) ws.focus(); break;
     case "lnfold": var lnk = t.getAttribute("data-k"); lnOpen[lnk] = !lnOpen[lnk]; renderLineMenus(); placeFloating(); break;
+    case "mapmode": satSet(t.getAttribute("data-m")==="sat"); break;
     case "trgrp": trOpen0 = !trOpen0; trSync(); placeFloating(); break;
     case "dfold": var dfm = t.getAttribute("data-m"); dOpen[dfm] = !dOpen[dfm]; if(dfm==="bus" && dOpen.bus) destNeed("bus"); destUi(); placeFloating(); break;
     case "dln": var dli = t.getAttribute("data-id"); if(DOFF[dli]) delete DOFF[dli]; else DOFF[dli] = 1; dSaveOff(); applyLayers(); break;

@@ -347,13 +347,13 @@ await test("Neuer Ort (POI): Kacheln, Freunde/Öffentlich, keine Weg-Zeile", asy
   await shot("poi");
 });
 
-await test("Foto-Ansicht: Leiste links, ⋯-Menü, Zuordnen zeigt aktuellen Ort, Löschen mit Rückfrage", async () => {
+await test("Foto-Ansicht: Knöpfe rechts, ⋯-Menü, Zuordnen zeigt aktuellen Ort, Löschen mit Rückfrage", async () => {
   await seed();
   await rp(`openJPop("p4", dayOf("p4"), "ph_a")`); await page.waitForTimeout(300);
   ok(await visible("#pvLayer"), "Foto-Ansicht nicht sichtbar");
   for(const a of ["phmap","phsend","phmore"]) ok(await page.locator(`#pvLayer .pv-side [data-act=${a}]`).count()===1, "Button fehlt in der Leiste: "+a);
   for(const a of ["phsave","phdel","phmovepop"]) ok(await page.locator(`#pvLayer .pv-side [data-act=${a}]`).count()===0, "Gehört ins ⋯-Menü: "+a);
-  ok((await page.locator("#pvLayer .pv-vis").innerText()).trim()==="", "Sichtbarkeits-Button hat Text");
+  ok(await page.locator("#pvLayer .pv-side [data-act=itemvispick]").count()===0 && (await page.locator("#pvLayer .pv-info [data-act=itemvispick]").innerText()).trim()==="Reise", "Sichtbarkeit gehört unten links mit Wort");
   await shot("foto-ansicht");
   await click("#pvLayer [data-act=phmore]");
   ok(await page.locator("#jpMenu [data-act=phmovepop], #jpMenu [data-act=phsave], #jpMenu [data-act=phdel]").count()===3, "⋯-Menü unvollständig");
@@ -992,6 +992,25 @@ await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
   ok(await rp(`visOn()`)===false, "Filter greift nicht");
 });
 
+await test("Kartenart Satellit: Luftbild unter eigenen Ebenen, Quelle Esri, zurück zur Karte", async () => {
+  await seed();
+  await click("#layersBtn");
+  ok(await visible("#layers .lmode"), "Kartenart fehlt im Ebenen-Menü");
+  await click('#layers [data-act=mapmode][data-m=sat]'); await page.waitForTimeout(200);
+  ok(await rp(`satOn && lsGet("rp-sat")==="1"`), "Satellit nicht gewählt/gemerkt");
+  ok(await rp(`map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible"`), "Satellitenebene fehlt");
+  ok(await rp(`/World_Imagery/.test(map.getSource("sat").tiles[0])`), "keine Esri-Kacheln");
+  // Luftbild ganz unten: alle eigenen Ebenen (Route, ÖPNV, Punkte) darüber, Straßenflächen der Grundkarte aus
+  ok(await rp(`(function(){ var L = map.getStyle().layers, i = L.findIndex(function(l){ return l.id==="sat"; }), G = L.filter(function(l){ return satIsBase(l) && l.type!=="symbol" && l.id!=="b3d"; });
+    return G.length > 0 && L.every(function(l, j){ return j > i || l.type==="background" || l.id==="sat"; }) && G.every(function(l){ return map.getLayoutProperty(l.id,"visibility")==="none"; }); })()`), "Ebenen-Reihenfolge/Grundkarte falsch");
+  ok(/Esri/.test(await page.locator("#attr").textContent()), "Quellenhinweis Esri fehlt");
+  ok(await page.locator('#layers [data-m=sat]').getAttribute("aria-pressed")==="true", "Knopf Satellit nicht markiert");
+  await click('#layers [data-act=mapmode][data-m=std]'); await page.waitForTimeout(200);
+  ok(await rp(`!satOn && map.getLayoutProperty("sat","visibility")==="none"`), "Zurück zur Karte geht nicht");
+  ok(await rp(`(function(){ return map.getStyle().layers.some(function(l){ return satIsBase(l) && l.type!=="symbol" && l.type!=="background" && map.getLayoutProperty(l.id,"visibility")!=="none"; }); })()`), "Straßen bleiben ausgeblendet");
+  ok(!/Esri/.test(await page.locator("#attr").textContent()), "Esri-Hinweis bleibt stehen");
+});
+
 await test("Entdecken: Foto öffnet Vollbild mit allen Fotos, ohne Sichern", async () => {
   await seed();
   await rp(`(function(){ var u = PHC.ph_a, u2 = PHC.ph_b; var r = {key:"u_anna/r1", by:"u_anna", fname:"anna", n:"Katz Deli", c:"essen", la:40.7223, lo:-73.9874, photos:[u, u2], note:"Bestes Pastrami", cm:[], at:Date.now()};
@@ -1248,7 +1267,7 @@ await test("App-Demo: Mini-Bildschirme entsprechen den echten Ansichten", async 
   // Foto-Vollbild: gleiche Knöpfe links wie die echte Ansicht (mit Likes/Kommentaren)
   await rp(`sel = null; renderCard(); phSocial = function(){ return true; }; openJPop("p4", dayOf("p4"), "ph_a"); true`); await page.waitForTimeout(350);
   const pv = await page.evaluate(() => [...document.querySelectorAll("#pvLayer .pv-side .pvi")].map(e => e.getAttribute("data-act")));
-  ok(pv.join()==="phlike,pvcm,phmap,itemvispick,phsend,phmore", "Echte Foto-Knöpfe haben sich geändert: "+pv);
+  ok(pv.join()==="phlike,pvcm,phmap,phsend,phmore", "Echte Foto-Knöpfe haben sich geändert: "+pv);
   await rp(`closeJPop(); openDemo("trav"); true`); await page.waitForTimeout(150);
   ok(await page.locator("#demo .ms-side .ms-b").count()===pv.length, "Foto-Knöpfe in der Demo passen nicht zur App");
   // Sichtbarkeit: alle vier Stufen
@@ -6157,6 +6176,31 @@ const kbPop = async (open, ovSel, name, o = {}) => {
 const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "profile"; openSettings(); true`;
 const KB_ZIEL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{id:"r1", uid:"u1", name:"anna", email:"a@x.de"}];
     var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:30000}); zielMerk(z, {n:"Belém", c:"sight", la:38.69, lo:-9.21}, false); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`;
+await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise mit Zahl/Wort, weicher Schatten; Ort, Text, Tag, Sichtbarkeit unten links; Zähler oben", async () => {
+  await seed();
+  await rp(`var mk = function(){ var o = {collection:function(){ return o; }, doc:function(){ return o; }, set:function(){ return Promise.resolve(); }, add:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); },
+      where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }}; return o; };
+    fbDb = Object.assign(mk(), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }});
+    acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; phSocial = function(){ return true; }; T().captions = T().captions || {};
+    CMTS = {"lk:ph_a":[{id:"l1", by:"u_anna", at:Date.now()}], "ph:ph_a":[{id:"c1", pid:"ph:ph_a", by:"u_anna", text:"Hi", at:Date.now(), col:"comments"}]}; openJPop("p4", dayOf("p4"), "ph_a"); true`);
+  await page.waitForSelector("#pvLayer .pv-side .pvi"); await page.waitForTimeout(500);
+  const g = await page.evaluate(() => { const L = document.querySelector("#pvLayer"), lr = L.getBoundingClientRect(), side = L.querySelector(".pv-side").getBoundingClientRect();
+    const b = [...L.querySelectorAll(".pv-side .pvi")], info = L.querySelector(".pv-info"), ir = info.getBoundingClientRect();
+    return {right:lr.right - side.right, low:side.top > lr.height * .4, acts:b.map(x => x.getAttribute("data-act")), lbl:b.map(x => (x.querySelector("span")||{}).textContent || ""),
+      bg:b.map(x => getComputedStyle(x).backgroundColor), sh:getComputedStyle(b[0]).filter, info:info.innerText, il:ir.left, ib:lr.bottom - ir.bottom, overl:ir.right > side.left + 2,
+      vis:!!info.querySelector("[data-act=itemvispick]"), fsn:document.querySelector("#pvFsN").getBoundingClientRect().top, ttl:getComputedStyle(document.querySelector("#pvTtl")).visibility}; });
+  ok(g.right < 20 && g.low, "Knöpfe nicht rechts unten: "+JSON.stringify(g));
+  ok(g.acts.join()==="phlike,pvcm,phmap,phsend,phmore", "Knöpfe: "+g.acts);
+  ok(g.lbl.slice(0, 4).join()==="1,1,Karte,Senden", "Zahl/Wort unter den Knöpfen fehlt: "+g.lbl);
+  ok(g.bg.every(c => c==="rgba(0, 0, 0, 0)"), "Knöpfe haben noch Kreise: "+g.bg);
+  ok(/drop-shadow/.test(g.sh), "Weicher Schatten fehlt: "+g.sh);
+  ok(g.info.includes("Brooklyn Bridge") && /Text zum Foto/.test(g.info) && g.vis && !g.overl && g.il < 30, "Info unten links unvollständig: "+JSON.stringify(g));
+  ok(g.fsn < 120 && g.ttl==="hidden", "Zähler nicht oben: "+JSON.stringify(g));
+  await shot("foto-vollbild-entwurf2");
+  // Herz: rot gefüllt, Zahl steigt
+  await click("#pvLayer .pv-side [data-act=phlike]");
+  ok((await page.locator("#pvLayer .pv-like span").textContent())==="2" && await page.locator("#pvLayer .pv-like.on").count()===1, "Herz zählt nicht");
+});
 await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar, Antworten eingerückt und einklappbar, auch auf eigene, Emojis", async () => {
   await seed();
   await rp(`window.__log = []; var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); },
