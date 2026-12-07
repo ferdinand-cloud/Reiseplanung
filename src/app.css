@@ -6040,9 +6040,10 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 /* Obere Leiste in der Übersicht unter dem Chat (Kopie, chTopCopy): fest oben, dimmt mit der Übersicht */
 .ch-under>.ch-utop{position:absolute;left:0;right:0;visibility:visible!important;pointer-events:none!important;z-index:3}
 /* Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts über der Chat-Info */
-.chi.pfo{z-index:47}
-.chi.pfo.chi-gh.under{z-index:46}
-.chi.pfo.chi-gh.over{z-index:48}
+.chi.pfo{z-index:66}
+.chi.pfo.chi-gh.under{z-index:65}
+.chi.pfo.chi-gh.over{z-index:67}
+[data-act=pfoopen]{cursor:pointer}
 .pfo-hd{display:flex;align-items:center;gap:16px;padding:2px 18px 0}
 .pfo-hd .pfo-av{width:84px;height:84px;flex:none;box-shadow:0 0 0 2px var(--sheet),0 3px 10px rgba(0,0,0,.10)}
 .pfo-hd .pfo-av.init{font-size:32px}
@@ -6064,14 +6065,14 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-pl.dim{color:var(--muted)}
 .pfo-pl.off{opacity:.45}
 .pfo-pl:active{filter:brightness(.94)}
-.pfo-hls{display:flex;gap:14px;padding:16px 16px 4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pfo-hls{display:flex;gap:14px;padding:16px 16px 4px 18px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pfo-hls::-webkit-scrollbar{display:none}
 .pfo-hc{all:unset;flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:5px;font:400 11.5px/1.2 var(--f-body);color:var(--ink);text-align:center;cursor:pointer;min-width:0}
 .pfo-hc>span{width:60px;height:60px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted);box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--sep)}
 .pfo-hc.mit>span{box-shadow:0 0 0 2px var(--sheet),0 0 0 3.5px var(--accent)}
 .pfo-hc img{width:100%;height:100%;object-fit:cover;display:block}
 .pfo-hc svg{width:22px;height:22px}
-.pfo-hc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:66px}
+.pfo-hc>i{font-style:normal;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 .pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
 .pfo-tb svg{width:21px;height:21px}

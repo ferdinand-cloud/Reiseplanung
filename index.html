@@ -6063,9 +6063,10 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 /* Obere Leiste in der Übersicht unter dem Chat (Kopie, chTopCopy): fest oben, dimmt mit der Übersicht */
 .ch-under>.ch-utop{position:absolute;left:0;right:0;visibility:visible!important;pointer-events:none!important;z-index:3}
 /* Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts über der Chat-Info */
-.chi.pfo{z-index:47}
-.chi.pfo.chi-gh.under{z-index:46}
-.chi.pfo.chi-gh.over{z-index:48}
+.chi.pfo{z-index:66}
+.chi.pfo.chi-gh.under{z-index:65}
+.chi.pfo.chi-gh.over{z-index:67}
+[data-act=pfoopen]{cursor:pointer}
 .pfo-hd{display:flex;align-items:center;gap:16px;padding:2px 18px 0}
 .pfo-hd .pfo-av{width:84px;height:84px;flex:none;box-shadow:0 0 0 2px var(--sheet),0 3px 10px rgba(0,0,0,.10)}
 .pfo-hd .pfo-av.init{font-size:32px}
@@ -6087,14 +6088,14 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-pl.dim{color:var(--muted)}
 .pfo-pl.off{opacity:.45}
 .pfo-pl:active{filter:brightness(.94)}
-.pfo-hls{display:flex;gap:14px;padding:16px 16px 4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pfo-hls{display:flex;gap:14px;padding:16px 16px 4px 18px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pfo-hls::-webkit-scrollbar{display:none}
 .pfo-hc{all:unset;flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:5px;font:400 11.5px/1.2 var(--f-body);color:var(--ink);text-align:center;cursor:pointer;min-width:0}
 .pfo-hc>span{width:60px;height:60px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted);box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--sep)}
 .pfo-hc.mit>span{box-shadow:0 0 0 2px var(--sheet),0 0 0 3.5px var(--accent)}
 .pfo-hc img{width:100%;height:100%;object-fit:cover;display:block}
 .pfo-hc svg{width:22px;height:22px}
-.pfo-hc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:66px}
+.pfo-hc>i{font-style:normal;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 .pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
 .pfo-tb svg{width:21px;height:21px}
@@ -7633,7 +7634,7 @@ function frResHTML(){
   if(frSearch.busy) return "<p class=\"note\">Suche …</p>";
   if(frSearch.q.length >= 2 && !frSearch.res.length) return "<p class=\"note\">Niemand mit diesem Namen gefunden.</p>";
   return frSearch.res.map(function(r){ var st = frState(r.uid), lb = frStLbl(st, r.uid);
-    return "<div class=\"ag-row\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(lb ? "<small>"+esc(lb)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
+    return "<div class=\"ag-row\" data-act=\"pfoopen\" data-uid=\""+esc(r.uid)+"\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(lb ? "<small>"+esc(lb)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
 }
 function renderFrRes(){ var el = $("frRes"); if(el) el.innerHTML = frResHTML(); }
 function frName(uid1){ var f = FR.friends.concat(FR.inc, FR.out).filter(function(x){ return x.uid===uid1; })[0]; return (f && f.name) || FRNAMES[uid1] || ""; }
@@ -7752,7 +7753,7 @@ function subListRender(first){
   else if(SUBL.err) h += "<p class=\"note\">"+esc(SUBL.err)+"</p>";
   else if(!SUBL.list.length) h += "<p class=\"note\">Noch niemand hat dich abonniert.</p>";
   else h += "<div class=\"ag-grp\">"+SUBL.list.map(function(r){ var st = frState(r.uid);
-    return "<div class=\"ag-row\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+esc(frStLbl(st, r.uid))+"</small>" : "")+"</span>"+(st==="friend" ? "" : folBtn(st, r.uid, r.name))+"</div>"; }).join("")+"</div>";
+    return "<div class=\"ag-row\" data-act=\"pfoopen\" data-uid=\""+esc(r.uid)+"\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+esc(frStLbl(st, r.uid))+"</small>" : "")+"</span>"+(st==="friend" ? "" : folBtn(st, r.uid, r.name))+"</div>"; }).join("")+"</div>";
   h += "<p class=\"note\">Nur du siehst, wer dich abonniert hat.</p></div>";
   cp.innerHTML = h; cp.hidden = false;
 }
@@ -10042,7 +10043,7 @@ function renderGs(full){
     var recs = DC.items.filter(function(r){ return hit([r.n, r.addr, r.note, r.fname, r.trip, CATNAME[r.c]].join(" ")); });
     var sec = function(title, n, body){ return n ? "<div class=\"nt-sec\">"+title+" · "+n+"</div><div class=\"ag-grp ls-list\">"+body+"</div>" : ""; };
     res += sec("Personen", ppl.length, ppl.map(function(x){ var st = frState(x.uid);
-      return "<div class=\"ls-row\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+x.photo+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
+      return "<div class=\"ls-row\" data-act=\"pfoopen\" data-uid=\""+esc(x.uid)+"\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+x.photo+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
     res += sec("Reisen", trips.length, trips.map(function(id){ var t = S.trips[id], cov = tripCover(id);
       return "<button type=\"button\" class=\"ls-row\" data-act=\"gstrip\" data-trip=\""+esc(id)+"\">"+(cov ? "<img class=\"ls-th\" data-ph=\""+cov+"\" alt=\"\">" : "<span class=\"ls-th gsav\">"+esc(((t.name||"?")[0]).toUpperCase())+"</span>")+"<span class=\"ls-t\"><b>"+esc(t.name)+"</b><small>"+esc([rangeLabel(t.start, t.end), isViewerOf(id) ? "beobachtet" : ""].filter(Boolean).join(" · "))+"</small></span></button>"; }).join(""));
     res += sec("Ziele", zls.length, zls.map(function(id){ var z = S.trips[id]; return "<button type=\"button\" class=\"ls-row\" data-act=\"zopen\" data-z=\""+esc(id)+"\"><span class=\"ls-th ico zic\" style=\"--cc:"+tripColor(id)+"\">"+ZBM+"</span><span class=\"ls-t\"><b>"+esc(z.name)+"</b><small>"+zOpenPl(id).length+" gemerkt</small></span></button>"; }).join(""));
@@ -13287,7 +13288,10 @@ function pfoMyCount(ok){ if(!ok || !fbDb || !acct.user || !PROF) return; var n =
 function pfoLoad(){ var u = PFO && PFO.uid; if(!u || !fbDb) return;
   fbDb.collection("profiles").doc(u).get().then(function(d){ if(!PFO || PFO.uid!==u) return; var v = d.exists && d.data(); if(!v) return;
     PFO.prof = v; CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(typeof CREATOR!=="undefined" && v.creator===true) CREATOR[u] = true;
-    if(v.creator===true) fbDb.collection("subs").doc(u).get().then(function(s){ if(PFO && PFO.uid===u){ PFO.subs = s.exists ? +(s.data().n||0) : 0; pfoRender(); } }, function(){});
+    // Creator: Abonnenten = Freunde (zählen automatisch mit) + nicht befreundete Abonnenten (Ferdinand 07.12.2026) → subCount
+    var setN = function(n){ if(PFO && PFO.uid===u){ PFO.subs = n; pfoRender(true); } };
+    if(v.creator===true){ if(typeof subCount==="function") subCount(u, setN);
+      else fbDb.collection("subs").doc(u).get().then(function(s){ var x = s.exists ? s.data() : {}; setN((+x.n||0) + (+x.f||0)); }, function(){}); }
     pfoRender(); }, function(){});
   var mk = function(id, v, src){ v = Object.assign({}, v); v.id = id; v.src = src; v.key = "pfo:"+u+"/"+id; v.fname = v.name || chName(u); v.cm = v.cm || []; v.photos = v.photos || [];
       v.mit = src==="recs" && recFromMyTrip({key:u+"/"+id}); DC.byKey[v.key] = v; return v; };
@@ -13310,9 +13314,9 @@ function pfoCountries(){ var C = {}, miss = 0; (PFO.items||[]).forEach(function(
 function pfoShared(u){ return Object.keys(S.trips).filter(function(id){ var t = S.trips[id]; if(!t || t.ziel || t.del || t.arch) return false; var m = META[gidFor(id)] || {}; return (m.members||[]).indexOf(u) > -1; }); }
 function pfoMon(t){ if(!t || !isFinite(t)) return ""; var d = new Date(t); return MON[d.getMonth()].slice(0, 3)+(MON[d.getMonth()].length > 3 ? "." : ""); }
 function pfoRate(r, cls){ var d = rateDef(r.rating); return d ? "<span class=\"pfo-rt"+(r.hl || r.rating===1 ? " hl" : "")+(cls ? " "+cls : "")+"\">"+esc(d[1])+"</span>" : r.hl ? "<span class=\"pfo-rt hl"+(cls ? " "+cls : "")+"\">Highlight</span>" : ""; }
-function pfoPill(icn, label, act, cls, attrs){ return "<button type=\"button\" class=\"pfo-pl"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+(label ? "" : " aria-label=\""+esc(icn)+"\"")+">"+ic(icn)+(label ? "<span>"+esc(label)+"</span>" : "")+"</button>"; }
+function pfoPill(icn, label, act, cls, attrs){ return "<button type=\"button\" class=\"pfo-pl"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+(label ? "" : " aria-label=\""+esc(icn)+"\"")+">"+(icn ? ic(icn) : "")+(label ? "<span>"+esc(label)+"</span>" : "")+"</button>"; }
 function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = esc(chName(u)||""), more = pfoPill("more", "", "pfomore", "ic", " aria-label=\"Mehr\"");
-  if(st==="friend") return pfoPill("friends", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
+  if(st==="friend") return pfoPill("", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
   if(st==="inc") return pfoPill("ok", "Annehmen", "pfoacc", "on")+pfoPill("close", "Ablehnen", "pforej")+more;
   var sub = cr ? (typeof aboOn==="function" && aboOn(u) ? pfoPill("bell", "Abonniert", "pfosub") : pfoPill("bell", "Abonnieren", "pfosub", "on")) : "";
   if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
@@ -13331,7 +13335,7 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
     (p.bio ? "<p class=\"pfo-bio\">"+esc(p.bio)+"</p>" : "")+
     "<div class=\"pfo-pls\">"+pfoBtns(u, st)+"</div>"+
     (G.length ? "<div class=\"pfo-hls\">"+G.map(function(g){ var cov = pfoCover(g.items);
-      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span>"+esc(g.n)+"</button>"; }).join("")+"</div>" : ""); }
+      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span><i>"+esc(g.n)+"</i></button>"; }).join("")+"</div>" : ""); }
 function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
   return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
@@ -23312,6 +23316,7 @@ document.addEventListener("click", function(e){
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
+    case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
