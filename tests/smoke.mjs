@@ -444,6 +444,8 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   for(const x of [80, 110, 150, 200]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
   const mid = await page.evaluate(() => { const c = document.querySelector("#chView .ch-conv"); return {x:Math.round(c.getBoundingClientRect().left), under:!!document.querySelector("#chView .ch-under .ch-list")}; });
   const uRow = await page.evaluate(() => { const r = document.querySelector('#chView .ch-under [data-v="u_me_u5"]').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
+  // obere Leiste liegt schon beim Wischen fest an ihrem Platz in der Übersicht darunter (taucht nicht erst danach auf)
+  const uTop = await page.evaluate(() => { const t = document.querySelector("#chView .ch-under > .ch-utop"); if(!t) return null; const b = (t.querySelector(".tabbar") || t).getBoundingClientRect(); return {vis:getComputedStyle(t).visibility, l:Math.round(b.left), t:Math.round(b.top), h:Math.round(b.height)}; });
   ok(mid.x > 100 && mid.under, "Chat folgt dem Finger nicht oder keine Übersicht darunter: "+JSON.stringify(mid));
   await shot("chat-zurueckwischen");
   for(const x of [260, 320]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:405}]}); await page.waitForTimeout(16); }
@@ -452,6 +454,8 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
     return {sc:v.scrollTop, ret:!!e && e.classList.contains("ch-ret"), foc:document.activeElement===e, vis:!!b && b.top >= 0 && b.bottom <= innerHeight}; }, row);
   ok(await rp(`chPage && !chOpen && !!document.querySelector("#chView .ch-list")`), "Wischen führt nicht zur Übersicht");
   const fRow = await page.evaluate(() => { const r = document.querySelector('#chView [data-v="u_me_u5"]').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; });
+  const fTop = await page.evaluate(() => { const t = document.querySelector("body > .top"), b = (t.querySelector(".tabbar") || t).getBoundingClientRect(); return {vis:getComputedStyle(t).visibility, l:Math.round(b.left), t:Math.round(b.top), h:Math.round(b.height)}; });
+  ok(uTop && uTop.vis==="visible" && fTop.vis==="visible" && uTop.h > 0 && Math.abs(uTop.t - fTop.t) <= 1 && Math.abs(uTop.l - fTop.l) <= 1, "Obere Leiste nicht schon beim Wischen fest an ihrem Platz: "+JSON.stringify([uTop, fTop]));
   ok(Math.abs(uRow[0] - fRow[0]) <= 1 && Math.abs(uRow[1] - fRow[1]) <= 1, "Übersicht unter dem Chat steht nicht fest (springt nach dem Wischen): "+uRow+" → "+fRow);
   ok(Math.abs(st.sc - sc0) <= 2, "Scrollposition der Übersicht nicht erhalten: "+sc0+" → "+st.sc);
   ok(!st.ret && st.vis, "Chat, aus dem man kam, nicht sichtbar oder blau markiert (soll nur zurück, ohne Markierung): "+JSON.stringify(st));
