@@ -8337,6 +8337,32 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
 });
 
 /* ------------------------------------------------------------------ Ergebnis */
+await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges Blau, 7 Pastell-Tage (ab Tag 8 wiederholt), Kategorien grau, Gewähltes in Akzent, nichts über 600", async () => {
+  await seed();
+  const v = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim().toUpperCase();
+    return {acc:g("--accent"), ink:g("--ink"), c1:g("--c1"), c3:g("--c3"), c7:g("--c7"), c8:g("--c8"), font:getComputedStyle(document.body).fontFamily}; });
+  ok(v.acc==="#4F74B3" && v.ink==="#1C1C1E", "Akzent/Text nicht nach Regelwerk "+JSON.stringify(v));
+  ok(v.c1==="#D69189" && v.c3==="#D8A06C" && v.c7==="#A99A8C" && v.c8===v.c1, "Tagesfarben nicht Pastell / Tag 8 wiederholt nicht Tag 1 "+JSON.stringify(v));
+  ok(/^"?Inter/.test(v.font), "Schrift nicht Inter: "+v.font);
+  ok(await rp(`dayColor({i:7})===dayColor({i:0}) && yel({i:5})==="" && CATS.every(function(c){ return catCol(c[0])===CATG; })`), "Tag 8 ≠ Tag 1, dunkle Zahl auf Gelb oder Kategorie farbig");
+  // Tagebuch: gewählter runder Knopf blau gefüllt, Zähler blau, keine Schrift über 600
+  await rp(`$("sheetOpen").click(); true`); await page.waitForTimeout(500);
+  const t = await page.evaluate(() => { const on = document.querySelector("#body .dkb.on .dkc"), n = document.querySelector("#body .dkn");
+    const heavy = [...document.querySelectorAll("#sheet *")].filter(e => e.offsetParent && e.children.length===0 && e.textContent.trim() && parseInt(getComputedStyle(e).fontWeight) > 600).map(e => e.className+":"+e.textContent.trim().slice(0, 20));
+    return {on:on && getComputedStyle(on).backgroundColor, n:n && getComputedStyle(n).backgroundColor, heavy}; });
+  ok(t.on==="rgb(79, 116, 179)", "Gewählter Knopf nicht blau gefüllt: "+t.on);
+  ok(!t.n || t.n==="rgb(79, 116, 179)", "Zähler nicht in Akzent: "+t.n);
+  ok(!t.heavy.length, "Schrift über 600: "+t.heavy.slice(0, 5).join(", "));
+  // Suche: „Alle“ gewählt = Akzent, Arten grau
+  await rp(`closeMenus(); openSearch(false); true`); await page.waitForTimeout(450);
+  const s = await page.evaluate(() => { const a = document.querySelector("#srCats [data-act=srcat][aria-selected=true] i"), e = document.querySelector("#srCats [data-act=srcat][data-v=essen] i");
+    return {a:a && getComputedStyle(a).backgroundColor, e:e && getComputedStyle(e).color}; });
+  ok(s.a==="rgb(79, 116, 179)" && s.e==="rgb(142, 142, 147)", "Suche: Auswahl nicht blau oder Art farbig "+JSON.stringify(s));
+  // dunkel: Akzent hell-blau
+  await rp(`document.documentElement.setAttribute("data-theme","dark"); true`);
+  ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase()))==="#8BA9DD", "Dunkel: Akzent nicht #8BA9DD");
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
