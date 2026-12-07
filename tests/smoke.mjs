@@ -489,8 +489,28 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   await page.waitForTimeout(400);
   ok(!(await visible("#chBan")), "Nach oben wischen schließt nicht");
   ok(await rp(`window.__go==="g1"`), "Wischen hat den Chat geöffnet");
+  // Reaktion auf eigene Nachricht: Banner „hat mit … reagiert“, Tippen öffnet den Chat an der Nachricht
+  await rp(`window.__after = null; openChPage = function(cid, after){ window.__go = cid; window.__after = after || null; };
+    window.__fire("c1", {members:["u_anna","u_me"], last:{t:"Noch was", from:"u_anna", at:1}, ev:{k:"rx", from:"u_anna", to:"u_me", at:Date.now()+7500, mid:"m9", e:"❤️", t:"Gern, 9 Uhr?"}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden && !e.classList.contains("cbn-out") && /reagiert/.test(e.textContent); }, null, {timeout:3000});
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("hat mit ❤️ auf „Gern, 9 Uhr?“ reagiert"), "Text der Reaktion falsch");
+  await page.waitForTimeout(400); const rxb = await page.locator("#chBan").boundingBox(); await page.mouse.click(rxb.x + 80, rxb.y + 30); await page.waitForTimeout(350);
+  ok(await rp(`window.__go==="c1" && typeof window.__after==="function"`), "Tippen auf die Reaktion öffnet den Chat nicht an der Nachricht");
+  // Stimme in eigener Abstimmung (Gruppe): „@Ludwig hat in „…“ abgestimmt: …“
+  await rp(`window.__fire("g1", {grp:true, name:"Rom mit Freunden", members:["u_anna","u_ludwig","u_me"], last:{t:"Tisch ist reserviert", from:"u_ludwig", at:1}, ev:{k:"pv", from:"u_ludwig", to:"u_me", at:Date.now()+8000, mid:"m7", t:"Wohin am Freitag?", o:"Trastevere"}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden && !e.classList.contains("cbn-out") && /abgestimmt/.test(e.textContent); }, null, {timeout:3000});
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("@Ludwig hat in „Wohin am Freitag?“ abgestimmt: Trastevere"), "Text der Stimme falsch");
+  await rp(`chBanHide(); true`); await page.waitForTimeout(350);
+  // Reaktion auf die Nachricht einer anderen Person: kein Hinweis für mich
+  await rp(`window.__fire("g1", {grp:true, name:"Rom mit Freunden", members:["u_anna","u_ludwig","u_me"], last:{t:"Tisch ist reserviert", from:"u_ludwig", at:1}, ev:{k:"rx", from:"u_ludwig", to:"u_anna", at:Date.now()+8500, mid:"m6", e:"👍", t:"x"}}); true`);
+  await page.waitForTimeout(400); ok(!(await visible("#chBan")), "Hinweis für fremde Reaktion");
+  // eigene Reaktion schreibt ev für die Verfasserin
+  await rp(`window.__upd = null; var q0 = fbDb.collection; fbDb.collection = function(n){ var q = q0(n); var d0 = q.doc; q.doc = function(id){ var d = d0(id); d.update = function(o){ if(o && o.ev) window.__upd = [id, o.ev]; return Promise.resolve(); }; return d; }; return q; };
+    chOpen = "c1"; chMsgs = [{id:"m5", from:"u_anna", t:"Treffen um 9?", at:1}]; try { chReact("m5", "👍"); } catch(e){} true`);
+  ok(await rp(`!!window.__upd && window.__upd[0]==="c1" && window.__upd[1].k==="rx" && window.__upd[1].to==="u_anna" && window.__upd[1].e==="👍" && window.__upd[1].t==="Treffen um 9?"`), "Reaktion meldet sich nicht im Chat-Dokument");
+  await rp(`chOpen = null; chMsgs = []; true`);
   // stumm und „Mitteilungen › Chat aus“: kein Hinweis
-  await rp(`window.__fire("c2", {members:["u_ludwig","u_me"], mute:{u_me:true}, last:{t:"leise", from:"u_ludwig", at:Date.now()+8000}}); true`);
+  await rp(`window.__fire("c2", {members:["u_ludwig","u_me"], mute:{u_me:true}, last:{t:"leise", from:"u_ludwig", at:Date.now()+8000}, ev:{k:"rx", from:"u_ludwig", to:"u_me", at:Date.now()+8000, mid:"m1", e:"👍", t:"x"}}); true`);
   await page.waitForTimeout(400); ok(!(await visible("#chBan")), "Stummer Chat zeigt Hinweis");
   await rp(`ntSetOn("chat", false); window.__fire("c1", {members:["u_anna","u_me"], last:{t:"aus", from:"u_anna", at:Date.now()+9000}}); true`);
   await page.waitForTimeout(400); ok(!(await visible("#chBan")), "Hinweis trotz „Chat aus“");
