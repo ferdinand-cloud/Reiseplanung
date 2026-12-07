@@ -578,7 +578,8 @@ function acctWipe(me){
     return Promise.all(cnt.map(function(u){ var s = subRef(u), m = s.collection("by").doc(me);
       return quiet(fbDb.runTransaction(function(tx){ return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ if(md.exists){ tx.set(s, {n:Math.max(0, (sd.exists ? sd.data().n||0 : 0) - 1)}); tx.delete(m); } }); }); })); }));
   }).then(function(){ return fbDb.collection("abos").doc(me).delete(); }));
-  return Promise.all([trips, inv, fol, frq, pub, abo]).then(function(){
+  var an = typeof anWipe==="function" ? quiet(anWipe(me, each)) : Promise.resolve(); // Ankündigungen, Eingang, erhaltene Tipps
+  return Promise.all([trips, inv, fol, frq, pub, abo, an]).then(function(){
     // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
     return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
       return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});

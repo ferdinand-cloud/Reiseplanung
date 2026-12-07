@@ -52,6 +52,13 @@ function anWatch(){
   }, function(){}));
 }
 function anStop(){ anUns.forEach(function(f){ f(); }); anUns = []; AN = {mine:[], inbox:[], tips:[], sent:{}}; anClose(); }
+// Konto löschen: eigene Ankündigungen samt Kopien bei den Empfängern, eigener Eingang und erhaltene Tipps
+function anWipe(me, each){
+  return Promise.all([
+    each(anCol("mine"), function(d){ var v = d.data()||{}; return Promise.all((v.rcp||[]).map(function(u){ return anCol("in", u).doc(me+"_"+d.id).delete().catch(function(){}); })).then(function(){ return d.ref.delete(); }); }),
+    each(anCol("in", me), function(d){ return d.ref.delete(); }),
+    each(anCol("tips", me), function(d){ return d.ref.delete(); })]);
+}
 function anRefresh(){
   if(ANT || ANED || ANS) anRender();
   if(profOpen && typeof renderProfile==="function") renderProfile();
