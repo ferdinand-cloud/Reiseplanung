@@ -136,12 +136,20 @@ async function click(sel){
   if(/^#k2(trip|h)\b/.test(sel) && await visible("#sheetOpen")){ await page.locator("#sheetOpen").click(); await page.waitForTimeout(350); }
   if(/^#k2(add|ai)\b/.test(sel) && !(await visible(sel)) && await visible("#k2h .k2x")){ await page.locator("#k2h .k2x").click(); await page.waitForTimeout(350); }
   // Kopf C: ⋯ sitzt oben neben ×, Karte (rtoggle) und Rückblick (recap) stehen im ⋯-Menü
+  if(sel==="#layersBtn" && await page.evaluate(() => document.body.classList.contains("k2e") && !document.getElementById("layers").hidden)) sel = "#layers .l-x"; // Bereich von unten deckt den Knopf: Schließen über ×
+  if(sel==="#lTrBtn" && await page.evaluate(() => document.body.classList.contains("k2e"))) sel = "#lKbs [data-k=tr]";
   const km = /^(?:#body )?\.dkbs \[data-act=(daymore|recap|rtoggle)\]$/.exec(sel);
   if(km && await page.evaluate(() => document.body.classList.contains("k2e"))){
     if(km[1]==="daymore") sel = "#k2h [data-act=daymore]";
     else { await page.locator("#k2h [data-act=daymore]").click(); await page.waitForTimeout(200); sel = "#jpMenu [data-act="+km[1]+"]"; }
   }
   const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((process.env.FULLERR ? (e.message||String(e)).split("\n").slice(0,14).join(" | ") : (e.message||String(e)).split("\n")[0])+" ("+sel+")"); } await page.waitForTimeout(250); }
+// „Auf der Karte“ (Aufbau 2E, Entwurf B): runde Knöpfe statt Kästchen – Tests schalten über den Knopf, sonst über das Kästchen
+async function layK2(){ const k = await page.evaluate(() => document.body.classList.contains("k2e")); if(k) await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {})))); return k; }
+async function layVis(id){ return (await layK2()) ? visible("#lKbs [data-in="+id+"]") : visible("#"+id); }
+async function layTap(id){ if(await layK2()) await page.locator("#lKbs [data-in="+id+"]").click(); else await page.locator("label:has(#"+id+")").click(); }
+async function laySet(id, on){
+  if(await layK2()){ if((await page.locator("#"+id).isChecked())!==on) await page.locator("#lKbs [data-in="+id+"]").click(); } else await page.locator("#"+id)[on ? "check" : "uncheck"](); }
 async function insideViewport(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel); }
 
 /* Testreise: 2 Tage zurück bis 3 Tage voraus, Stopps gestern (erledigt, mit Fotos) und heute, Wünsche */
@@ -290,9 +298,9 @@ await test("Karte mit gewähltem Tag: nur dessen Orte, Filter „Alle Orte der R
   await seed(); await rp(`map.jumpTo({center:[-73.995, 40.72], zoom:12}); true`); await page.waitForTimeout(400);
   ok(await rp(`PHMK.length`)===0, "Fotos anderer Tage erscheinen ohne Filter: "+await rp(`PHMK.join()`));
   await click("#layersBtn");
-  ok(await visible("#lAllP"), "Filter „Alle Orte der Reise“ fehlt");
+  ok(await layVis("lAllP"), "Filter „Alle Orte der Reise“ fehlt");
   ok(!(await page.locator("#lAllP").isChecked()), "Filter ist standardmäßig an");
-  await page.locator("#lAllP").check(); await page.waitForTimeout(300);
+  await laySet("lAllP", true); await page.waitForTimeout(300);
   ok(await rp(`lsGet("rp-l-allp")`)==="1", "Einstellung wird nicht gespeichert");
   ok(await rp(`PHMK.indexOf("p4") > -1 && PHMK.indexOf("p5") > -1`), "Orte anderer Tage erscheinen nicht: "+await rp(`PHMK.join()`));
 });
@@ -1146,7 +1154,7 @@ await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
   await seed();
   await click("#layersBtn");
   ok(await visible("#layers"), "Ebenen-Menü öffnet nicht");
-  await page.locator("#lVis").uncheck(); await page.waitForTimeout(200);
+  await laySet("lVis", false); await page.waitForTimeout(200);
   ok(await rp(`lsGet("nyc-l-vis")`)==="0", "Einstellung wird nicht gespeichert");
   ok(await rp(`visOn()`)===false, "Filter greift nicht");
 });
@@ -1551,7 +1559,7 @@ await test("Beobachter-Ansicht: abgeschlossene beobachtete Reise wie eigene Ansi
   await click("#catPop .dayall"); ok(await rp(`allOn()`), "Beobachter: Gesamtansicht nicht aktiv");
   ok(await rp(`$("body").querySelectorAll(".adj .jcard").length > 0`), "Beobachter: Tagebuch aller Tage fehlt");
   await click("#layersBtn");
-  ok(await visible("#lAllP"), "Beobachter: Filter „Alle Orte der Reise“ fehlt");
+  ok(await layVis("lAllP"), "Beobachter: Filter „Alle Orte der Reise“ fehlt");
   // Bezirk-Karte: keine Wünsche/Wunschliste in der Ansicht
   await rp(`closeMenus(); sel = "nb:"+NB[0].n; renderCard(); true`); await page.waitForTimeout(150);
   ok(await rp(`var c = $("card").textContent; c.indexOf("Wunschliste")<0 && !$("card").querySelector("[data-act=nbshow]") && !!$("card").querySelector("[data-act=nbtoggle]")`), "Bezirk zeigt Wünsche/Wunschliste in der Ansicht");
@@ -1752,21 +1760,21 @@ await test("Ebenen: ÖPNV-Gruppe aufklappbar, farbige Karte und 3D ohne Schalter
   await click("#layersBtn"); await page.waitForTimeout(150);
   ok(await page.locator("#lColor").count()===0 && await page.locator("#l3d").count()===0, "Farbige Karte / 3D-Gebäude noch als Schalter im Menü");
   ok(await rp(`colorOn && b3dOn`), "Farbige Karte oder 3D-Gebäude nicht standardmäßig an");
-  ok(await visible("#lTr") || await page.locator("label:has(#lTr)").isVisible(), "ÖPNV-Schalter fehlt");
+  ok(await layVis("lTr") || await page.locator("label:has(#lTr)").isVisible(), "ÖPNV-Schalter fehlt");
   ok(!(await page.locator("#lTrGrp").isVisible()), "ÖPNV-Auswahl ist nicht eingeklappt");
   ok((await page.locator("#layers").innerText()).indexOf("Citi Bike")===-1, "Bike Share heißt noch Citi Bike");
   await click("#lTrBtn"); await page.waitForTimeout(100);
   ok(await page.locator("#lTrGrp").isVisible() && (await page.locator("#lTrGrp").innerText()).includes("Bike Share"), "ÖPNV-Auswahl klappt nicht auf");
   // Hauptschalter an: zuletzt gewählte (Standard U-Bahn) Verkehrsmittel an
-  await page.locator("label:has(#lTr)").click(); await page.waitForTimeout(150);
+  await layTap("lTr"); await page.waitForTimeout(150);
   ok(await rp(`layers.sub && !layers.bus && $("lTr").checked && $("lTr").indeterminate`), "ÖPNV-Hauptschalter schaltet die U-Bahn nicht ein");
   await page.locator("#lBus").check(); await page.waitForTimeout(100);
   await shot("ebenen-oepnv");
   ok(await rp(`layers.sub && layers.bus`), "Einzelnes Verkehrsmittel lässt sich nicht zuschalten");
   // aus und wieder an: Auswahl bleibt
-  await page.locator("label:has(#lTr)").click(); await page.waitForTimeout(100);
+  await layTap("lTr"); await page.waitForTimeout(100);
   ok(await rp(`!layers.sub && !layers.bus && !layers.ferry && !layers.bike && !$("lTr").checked`), "ÖPNV-Hauptschalter schaltet nicht alles aus");
-  await page.locator("label:has(#lTr)").click(); await page.waitForTimeout(100);
+  await layTap("lTr"); await page.waitForTimeout(100);
   ok(await rp(`layers.sub && layers.bus && !layers.ferry`), "Auswahl geht beim Aus- und Einschalten verloren");
   // Linienauswahl von U-Bahn und Bus je für sich auf- und zuklappbar, jeweils mit Alle/Keine
   ok(!(await page.locator("#subLines").isVisible()) && !(await page.locator("#busLines").isVisible()), "Linienauswahl ist nicht eingeklappt");
@@ -1834,7 +1842,7 @@ await test("ÖPNV nach Kartenausschnitt: Linien und Bezirke aus OpenStreetMap (L
   ok(!grp.includes("Subway") && !(await page.locator("#lSub").isVisible()) && !grp.includes("Fähren"), "New-York-Verkehrsmittel stehen noch im Menü: "+grp);
   ok((await page.locator("#layers").textContent()).includes("Bezirke") && (await page.locator("#layers").textContent()).includes("Bezirk hervorheben"), "Ebene heißt nicht „Bezirke“");
   // Hauptschalter ÖPNV → erstes Verkehrsmittel (Metro)
-  await page.locator("label:has(#lTr)").click(); await page.waitForTimeout(150);
+  await layTap("lTr"); await page.waitForTimeout(150);
   ok(await rp(`DL.metro && !DL.tram && $("lTr").indeterminate && map.getLayoutProperty("dtr","visibility")==="visible"`), "ÖPNV-Hauptschalter schaltet die Metro nicht ein");
   ok(await rp(`map.getSource("dtr")._data.features.length===4 && map.getLayoutProperty("sub","visibility")==="none"`), "Linien des Ausschnitts nicht auf der Karte");
   // Unterkategorie Tram → einzelne Linien; ausgeblendete Linie gilt überall (nicht je Ziel)
@@ -2041,7 +2049,7 @@ await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Aus
   ok(!OVQ.some(q => q.includes("subway") || q.includes("tram")), "Linien werden trotz Transitland bei Overpass abgefragt");
   ok(await rp(`var a = document.querySelector("#attr a[href*='transit.land/terms']"); !!a && a.textContent==="Transitland"`), "Quellenangabe Transitland mit Link fehlt");
   ok(await rp(`map.getLayoutProperty("tl-probe","visibility")==="visible"`), "Kacheln werden für das Menü nicht geladen");
-  await page.locator("label:has(#lTr)").click(); await page.waitForTimeout(150);
+  await layTap("lTr"); await page.waitForTimeout(150);
   ok(await rp(`DL.metro && map.getLayoutProperty("tl-rail","visibility")==="visible" && JSON.stringify(map.getFilter("tl-rail")).indexOf("metro") > -1 && map.getLayoutProperty("tl-bus","visibility")==="none"`), "Metro aus Transitland nicht eingeschaltet");
   await click("[data-act=dfold][data-m=metro]");
   await click("#dLines-metro [data-id='metro:U2']");
@@ -2782,7 +2790,7 @@ await test("Stadtpakete: Berlin aus den VBB-Daten statt Transitland, ganze Linie
   await click("#layersBtn"); await click("#lTrBtn");
   const grp = await page.locator("#lTrGrp").innerText();
   ok(grp.includes("Metro") && grp.includes("S-Bahn") && grp.includes("Tram") && !grp.includes("Busse"), "Verkehrsmittel aus dem Paket fehlen: "+grp.replace(/\n/g," / ")+" "+await rp(`JSON.stringify({vv:VV.tr.lines, all:cpGeo(cpView()).tr.lines, b:map.getBounds().toArray()})`));
-  await page.locator("label:has(#lTr)").click(); await page.waitForTimeout(200);
+  await layTap("lTr"); await page.waitForTimeout(200);
   ok(await rp(`DL.metro && map.getLayoutProperty("dtr","visibility")==="visible" && (!map.getLayer("tl-rail") || map.getLayoutProperty("tl-rail","visibility")==="none")`), "Linien aus dem Paket nicht sichtbar oder Transitland noch an");
   const geo = await rp(`(function(){ var f = map.getSource("dtr")._data.features.filter(function(x){ return x.properties.k==="U2"; })[0]; return {c:f.properties.c, n:f.geometry.coordinates[0].length, o:f.properties.o}; })()`);
   ok(geo.c==="#DA421E" && geo.n>=6, "U2 ohne genaue Farbe oder ganzen (gerundeten) Streckenverlauf: "+JSON.stringify(geo));
@@ -2848,7 +2856,7 @@ await test("Ziel Paris ohne Reise: Mittelpunkt-Knopf bleibt beim Ziel, keine New
   // Überblick über das Ziel (weit herausgezoomt, Kartenmitte unter dem Blatt): Linien schon da, ÖPNV schaltet alle Bahnen ein
   await page.waitForFunction(() => window.__rp("!!cpView() && cpView().id==='paris' && !!VV.tr && VV.tr.lines.length===2"), null, {timeout:6000}).catch(() => {});
   ok(await rp(`map.getZoom() < 8 && !!cpView() && VV.tr.lines.length===2 && !tlOn()`), "Ziel-Überblick ohne Stadtpaket: "+await rp(`JSON.stringify({z:map.getZoom(), cp:VT.cp, n:VV.tr && VV.tr.lines.length})`));
-  await click("#layersBtn"); await page.locator("label:has(#lTr)").click(); await page.waitForTimeout(300);
+  await click("#layersBtn"); await layTap("lTr"); await page.waitForTimeout(300);
   ok(await rp(`DL.metro && DL.sbahn && !DL.bus && map.getLayoutProperty("dtr","visibility")==="visible"`), "ÖPNV an schaltet nicht Metro und RER ein: "+await rp(`JSON.stringify(DL)`));
   await click("#layersBtn");
   // Mittelpunkt erneut (Knopf): bleibt in Paris
@@ -5671,7 +5679,7 @@ await test("Querformat: Planung als Seitenleiste, Kartenknöpfe neben der Leiste
   // Aufbau 2E: hochkant keine Reise-Kapsel und keine Tagesleiste mehr; Kartenknöpfe unten rechts über dem Bereich
   const noOv = () => page.evaluate(() => { const tb = document.getElementById("tabbar").getBoundingClientRect(), c = document.getElementById("ctrl").getBoundingClientRect(), so = document.getElementById("sheet").getBoundingClientRect();
     const k2 = document.body.classList.contains("k2e") && getComputedStyle(document.querySelector(".toprow")).display==="none" && getComputedStyle(document.getElementById("rail")).display==="none";
-    return {tb:k2, ctrl:c.top >= tb.bottom - 1 && c.bottom <= Math.min(innerHeight, so.top) + 1, rail:k2}; });
+    return {tb:k2, ctrl:getComputedStyle(document.getElementById("ctrl")).visibility==="hidden" || (c.top >= tb.bottom - 1 && c.bottom <= Math.min(innerHeight, so.top) + 1), rail:k2}; });
   let ov = await noOv(); ok(ov.tb && ov.ctrl && ov.rail, "Hochkant nach Drehen überlappt: "+JSON.stringify(ov)+" "+JSON.stringify(await page.evaluate(() => ({c:document.getElementById("ctrl").getBoundingClientRect().toJSON(), tb:document.getElementById("tabbar").getBoundingClientRect().bottom, so:document.getElementById("sheet").getBoundingClientRect().top, st:document.body.className}))));
   await page.waitForTimeout(800); // Nachzügler vom Drehen abwarten
   await page.evaluate(() => { document.querySelector(".top").style.paddingTop = "70px"; }); await page.waitForTimeout(300);
@@ -8401,10 +8409,10 @@ await test("ÖPNV-Schalter zeigt und steuert, was die Karte zeigt – auch wenn 
   ok(await n() >= 3, "Linienkarte zeichnet nicht");
   await page.waitForFunction(() => window.__rp(`dynOn() && trIds().length===0`), null, {timeout:6000}).catch(() => {});
   ok(await rp(`trIds().length===0 && $("lTr").checked`), "Linien sichtbar, Schalter zeigt aber „aus“: "+await rp(`JSON.stringify({ids:trIds(), on:$("lTr").checked})`));
-  await page.click("#lTr");
+  await layTap("lTr");
   await page.waitForFunction(() => window.__rp(`!map.getLayer("lk-de-ln") || map.getLayoutProperty("lk-de-ln","visibility")==="none"`), null, {timeout:4000}).catch(() => {});
   ok(await n()===0 && await rp(`!$("lTr").checked`), "ÖPNV aus, Linien noch sichtbar: "+await n());
-  await page.click("#lTr");
+  await layTap("lTr");
   await page.waitForFunction(() => window.__rp(`map.queryRenderedFeatures({layers:["lk-de-ln"]}).length >= 3`), null, {timeout:6000}).catch(() => {});
   ok(await n() >= 3 && await rp(`$("lTr").checked && DL.tram===1 && DL.reg===1`), "Wieder an: vorherige Auswahl (Tram, Regionalverkehr) nicht zurück: "+await rp(`JSON.stringify(DL)`));
 });

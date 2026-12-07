@@ -49,6 +49,24 @@ function k2Tools(pitch){
   if(d) ks.push(kb("k2fit", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M10 1v3M10 16v3M1 10h3M16 10h3\"/></svg>", "Tagesroute"));
   if(gh && !gh.hidden) ks.push(kb("k2ghost", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z\"/><circle cx=\"8\" cy=\"9\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\".9\" fill=\"currentColor\"/></svg>", "Privatsphäre", ghostOn()));
   el.innerHTML = ks.join("");
+  k2LayKbs();
+}
+/* „Auf der Karte“ als runde Knöpfe (Ferdinand 07.12., Entwurf B): jeder Knopf schaltet die bisherige Ebene (Kästchen bleiben unsichtbar die Quelle), ⌄ am Knopf öffnet deren Auswahl */
+var K2LK = [
+  ["lTr", "tr", "ÖPNV", "<rect x=\"6\" y=\"3.5\" width=\"12\" height=\"14\" rx=\"3\"/><path d=\"M6 11h12M9 21l1.5-3.5M15 21l-1.5-3.5\"/><circle cx=\"9.5\" cy=\"14.3\" r=\".6\" fill=\"currentColor\"/><circle cx=\"14.5\" cy=\"14.3\" r=\".6\" fill=\"currentColor\"/>"],
+  ["lWish", "wish", "Wünsche", "<path d=\"M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z\"/>"],
+  ["lVis", "", "Besucht &amp; Fotospots", "<path d=\"M20 6 9 17l-5-5\"/>"],
+  ["lAllP", "", "Alle Orte der Reise", "<circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z\"/>"],
+  ["lPoi", "poi", "Cafés, Lokale &amp; Sehenswertes", "<path d=\"M5 3.5v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2v-7M7 12.5V21M16.5 21V3.5c-2 0-3.5 2.5-3.5 6s1.5 4 3.5 4\"/>"],
+  ["lNb", "", "Bezirke", "<path d=\"M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z\"/><path d=\"M9 4v14M15 6v14\" stroke-dasharray=\"2 2\"/>"]];
+function k2LayKbs(){
+  var el = $("lKbs"); if(!el || !k2()) return;
+  var h = K2LK.map(function(k){ var inp = $(k[0]); if(!inp) return ""; var lab = inp.closest("label"); if(lab && lab.hidden) return "";
+    var on = inp.checked || inp.indeterminate, sub = k[1]==="tr" ? true : k[1]==="wish" ? on && !isRO() : k[1]==="poi" ? on : false;
+    var exp = k[1]==="tr" ? !$("lTrGrp").hidden : k[1] ? !!lcatOpen[k[1]] : false, n = k[1]==="tr" && $("lTrN") ? $("lTrN").textContent.trim() : "";
+    return "<div class=\"lyk\"><button type=\"button\" class=\"lyk-b\" data-act=\"k2lk\" data-in=\""+k[0]+"\" aria-pressed=\""+on+"\"><span class=\"lyk-c\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+k[3]+"</svg></span><span class=\"lyk-t\">"+k[2]+"</span>"+(n ? "<small>"+esc(n)+"</small>" : "")+"</button>"+
+      (sub ? "<button type=\"button\" class=\"lyk-s"+(exp ? " open" : "")+"\" data-act=\"k2lsub\" data-k=\""+k[1]+"\" aria-expanded=\""+exp+"\" aria-label=\""+(k[1]==="tr" ? "Verkehrsmittel auswählen" : "Kategorien filtern")+"\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\"/></svg></button>" : "")+"</div>"; }).join("");
+  if(el.innerHTML!==h) el.innerHTML = h;
 }
 /* gedrehte oder gekippte Karte: Kompass zeigen */
 function k2Rot(){ if(!map) return; var r = Math.abs(map.getBearing()) > 1 || map.getPitch() > 1; if(document.body.classList.contains("k2rot")!==r) document.body.classList.toggle("k2rot", r); }
@@ -58,7 +76,10 @@ function k2Place(){
   k2Fit();
   var sv = sheetVisible(), H = window.innerHeight, c = $("ctrl");
   if(document.body.classList.contains("navon")) c.style.bottom = ""; // Navigation: Knöpfe bleiben oben unter den Hinweisen (navPlace)
-  else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px"; }
+  else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px";
+    // Bereich fast ganz offen: kein Platz über ihm → Kartenknöpfe ausblenden statt unter die Leiste oben zu rutschen
+    var tb0 = document.querySelector(".top").getBoundingClientRect().bottom, ch = c.offsetHeight, hide = H - sv - 10 - ch < tb0 + 8;
+    if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : ""; }
   // Werkzeug-Menü ist ein Bereich von unten (Ferdinand 07.12.): Lage nur per CSS, keine Werte am Knopf; Abdunklung solange offen
   var topB = document.querySelector(".top").getBoundingClientRect().bottom, L = $("layers"); if(L.style.top || L.style.bottom || L.style.right || L.style.maxHeight){ L.style.top = L.style.bottom = L.style.right = L.style.maxHeight = ""; }
   if(document.body.classList.contains("k2lay")===L.hidden) document.body.classList.toggle("k2lay", !L.hidden);
@@ -82,6 +103,8 @@ document.addEventListener("click", function(e){
   else if(a==="k23d"){ e.stopPropagation(); var to3 = !(map && map.getPitch() > 1); v3dToggle(); k2Tools(to3 ? 50 : 0); }
   else if(a==="k2fit"){ e.stopPropagation(); closeMenus(); fitDay(); }
   else if(a==="k2lclose"){ e.stopPropagation(); closeMenus(); }
+  else if(a==="k2lk"){ e.stopPropagation(); var li = $(t.getAttribute("data-in")); if(li) li.click(); k2LayKbs(); setTimeout(k2LayKbs, 60); }
+  else if(a==="k2lsub"){ e.stopPropagation(); var lk = t.getAttribute("data-k"); if(lk==="tr") $("lTrBtn").click(); else { lcatOpen[lk] = !lcatOpen[lk]; if(lk==="poi") renderPoiCats(); else renderWishCats(); } k2LayKbs(); }
   else if(a==="k2ghost"){ e.stopPropagation(); setGhost(!ghostOn()); k2Tools(); }
 }, true);
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});
