@@ -7765,6 +7765,20 @@ await test("Einstellungen › App und Karte › Entdecken: Quelle Abos/Freunde/A
   await rp(`lsSet("rp-dcsrc", "all"); dcSrc = "all"; lsSet("rp-dcdemo", "1"); closeSettings(); true`);
 });
 
+await test("Einstellungen › App und Karte › Gerätezugriff: Standort, Kamera, Mikrofon, Fotos mit Stand", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Gerätezugriff/.test(e.textContent); })`)), "Gerätezugriff noch grau");
+  await click('#acctPop [data-act=accview][data-v="s-geraet"]');
+  await page.waitForFunction(() => document.querySelectorAll("#devList .ag-dev").length===4, null, {timeout:5000});
+  const tx = await rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  ok(/Gerätezugriff/.test(tx) && /Standort/.test(tx) && /Kamera/.test(tx) && /Mikrofon/.test(tx) && /Fotos/.test(tx) && /(Erlaubt|Nicht erlaubt|gefragt)/.test(tx), "Inhalt fehlt: "+tx.slice(0, 300));
+  ok(await rp(`[].every.call(document.querySelectorAll("#devList .ag-dev"), function(r){ return r.scrollWidth <= r.clientWidth + 1; })`), "Zeile zu breit");
+  await click('#acctPop [data-act=acctclose]'); await page.waitForTimeout(900);
+  ok(await rp(`accView==="s-app"`), "Zurück führt nicht zu App und Karte: "+await rp(`accView`));
+  await rp(`closeSettings(); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];

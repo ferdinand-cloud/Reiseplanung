@@ -6215,3 +6215,7 @@ html,body{-webkit-tap-highlight-color:transparent}
 #hlSt .hls-b svg{width:22px;height:22px}
 #hlSt .hls-cap{position:absolute;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #hlSt .hls-cap b{display:block;font:600 17px/1.25 var(--f-body)}#hlSt .hls-cap small{display:block;font:400 13.5px/1.3 var(--f-body);opacity:.85;margin-top:2px}
+/* Einstellungen › Gerätezugriff: Stand rechts */
+.ag-pg .ag-row > .ag-st{flex:none;margin-left:auto;font-style:normal;font-size:13px;color:var(--muted);text-align:right;max-width:40%}
+.ag-pg .ag-row > .ag-st.ok{color:var(--ok)}
+.ag-pg .ag-row > .ag-st.no{color:var(--del)}
