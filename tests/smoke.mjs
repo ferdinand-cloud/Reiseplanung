@@ -7376,6 +7376,11 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   ok(await rp(`!$("cfPop").hidden && $("hlSt").hidden`), "Löschen fragt nicht nach");
   await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(150);
   ok(await rp(`HL.length===0 && document.querySelectorAll("#profView .hl-row .pfo-hc").length===1`), "Highlight nicht gelöscht");
+  // Neues Highlight aus einer Story: Schließen führt zurück in die Story; Ankündigung ändern aus den Tipps: × führt zu den Tipps
+  ok(await rp(`var got = null, o1 = stBackTo; stBackTo = function(f){ got = f; }; hlNew(); HLED.from = {sv:"s1", one:false, ar:false}; hlClose();
+    new Promise(function(res){ setTimeout(function(){ stBackTo = o1; res(!!got && got.sv==="s1"); }, 30); })`), "Neues Highlight aus der Story: Schließen führt nicht zurück in die Story");
+  ok(await rp(`var g0 = anGet, t0 = anTipsOpen, to = ""; anGet = function(){ return {id:"a1"}; }; anTipsOpen = function(id){ to = id; }; ANED = {back:"a1", step:"main"};
+    var b = document.createElement("button"); b.setAttribute("data-act", "anclose"); document.body.appendChild(b); b.click(); b.remove(); anGet = g0; anTipsOpen = t0; ANED = null; to==="a1"`), "Ankündigung ändern: × führt nicht zu den Tipps zurück");
   // Creator: Standard „Alle“
   await rp(`PROF.creator = true; hlNew(); true`); await page.waitForTimeout(100);
   ok(await rp(`HLED.vis==="all"`), "Creator: Standard-Sichtbarkeit nicht „Alle“");

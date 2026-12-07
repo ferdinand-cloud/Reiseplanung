@@ -172,7 +172,10 @@ function stHlAdd(sid, hid){ var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x) 
   if(!h.it.some(function(y){ return y.t==="st" && y.p===sid; })){ h.it.push({t:"st", p:sid, ph:sid}); h.upd = Date.now();
     lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL)); hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(){}); hlPub(h); }
   toast("Zu „"+h.n+"“ hinzugefügt", false); if(STVW && STVW.k==="hl") stHlRender(); hlRefresh(); }
-function stHlNew(sid){ if(!stOwnGet(sid)) return; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+// Neues Highlight aus der Story/dem Archiv: Fertig/× führt dorthin zurück (Story an derselben Stelle bzw. Archiv) – Regel „zurück, wo man herkam“
+function stHlNew(sid){ if(!stOwnGet(sid)) return; var fr = {sv:STV ? sid : "", one:!!(STV && STV.arch), ar:!!STAR}; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.from = fr; HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+function stBackTo(fr){ if(!fr || !acct.user) return; var me = acct.user.uid; if(fr.ar) stArOpen();
+  if(fr.sv && stOwnGet(fr.sv)){ if(fr.one) stOpen(me, fr.sv); else { stOpen(me); if(STV){ var k = STV.Q[0].L.map(function(x){ return x.id; }).indexOf(fr.sv); if(k > 0){ STV.i = k; stShow(); } } } } }
 function stDel(sid){ var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
   askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
     var me = acct.user.uid, c = stCol(me).doc(sid);

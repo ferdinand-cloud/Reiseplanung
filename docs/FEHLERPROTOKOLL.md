@@ -5,6 +5,23 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-07 · App-weiter Check: Fertig/Speichern/Schließen führte nicht dorthin zurück, wo man herkam
+
+**Anlass:** Highlight bearbeiten (Eintrag darunter). Ferdinand: Das muss überall gelten.
+
+**Vorgehen:** Alle Stellen gesucht, die beim Öffnen eines Bearbeiten-/Detail-Bereichs die vorige Ansicht schließen (`close…(); …Edit/Open/New(`), und die wichtigsten Abläufe mit einer Sonde im Test-Browser durchgespielt (Profil › Reise bearbeiten › Speichern/Abbrechen, Profil bearbeiten, Planer › Flug/Unterkunft, Ziel bearbeiten, Foto-Text, Story-Editor).
+
+**Gefunden und behoben (v743):**
+1. Story › „Neues Highlight“ (und Archiv › Neues Highlight): schloss Story und Archiv; Fertig/× führte aufs Profil/Entdecken. Jetzt zurück in die Story an dieselbe Stelle bzw. ins Archiv (`stHlNew` merkt `HLED.from`, `stBackTo`).
+2. Ankündigung › Tipps › „Ändern“: × schloss alles. Jetzt zurück zu den Tipps (`ANED.back`). Speichern führte schon zu den Tipps.
+3. Mitteilungen › Ankündigung bzw. Tipp: Die Mitteilungen wurden beim Öffnen geschlossen, × führte zur Karte. Jetzt öffnet der Bereich über den Mitteilungen, × führt dorthin zurück.
+
+**In Ordnung (geprüft):** Reise bearbeiten aus dem Profil (Speichern/Abbrechen bleiben auf dem Profil), Profil bearbeiten (zurück aufs Profil, v712), Planer › Flug/Unterkunft (Planer bleibt), Ziel bearbeiten (Ziel bleibt offen), Foto-Text (Vollbild bleibt), Story-Editor und Seiten von der Reiseseite (pgFrom/pgBack).
+
+**Test:** „Eigene Highlights …“ prüft 1 und 2; „Mitteilungen“-Tests grün.
+
+---
+
 ## 2026-12-07 · Highlight: Zoomen ließ die Seite verzerren und die App abstürzen; danach schwarzes Bild in der Story
 
 **Meldung (Ferdinand, iPhone):** Im geöffneten Highlight das Foto mit zwei Fingern zoomen → App stürzt ab, alles verzogen. Nach dem Neuladen zeigt dasselbe Highlight nur Schwarz, oben läuft die Zeitleiste.

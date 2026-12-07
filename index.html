@@ -13257,8 +13257,9 @@ function ntOpen(id){
   it.read = true; ntSave(); ntBadge(); if(ntPage) renderNt();
   if(it.type==="friend"){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; }
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
-  if(it.type==="plan"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function" && ntPage) closeNtPage(); anShow(it.key); return; }
-  if(it.type==="tip"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function" && ntPage) closeNtPage(); anTipsOpen(it.pid); return; }
+  // Ankündigung/Tipp öffnen als Bereich ÜBER den Mitteilungen: × führt dorthin zurück (Regel „zurück, wo man herkam“)
+  if(it.type==="plan"){ closeMenus(); closeSettings(); anShow(it.key); return; }
+  if(it.type==="tip"){ closeMenus(); closeSettings(); anTipsOpen(it.pid); return; }
   if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
   // Ziele (Paris, Portugal …) sind keine Reisen: S.cur auf ein Ziel setzen ließ ensureLive() still auf die
@@ -14680,7 +14681,7 @@ function hlEl(){ var el = $("hlPop"); if(!el){ el = document.createElement("div"
 function hlNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); HLED = {step:1, id:"", sel:[], trip:"", cat:"", top:false, n:"", cov:"", vis:hlCreator() ? "all" : "fr"}; hlRender(); }
 function hlEdit(id, from){ var h = hlGet(id); if(!h) return; closeMenus(); HLED = {from:from||null, step:2, id:id, sel:h.it.filter(hlOk).map(hlKey), trip:"", cat:"", top:false, n:h.n, cov:h.cov, vis:h.vis}; hlRender(); }
 // Schließen/Fertig führt dorthin zurück, wo man herkam (Ferdinand 07.12.): aus der Story geöffnet → wieder in die Story, an dasselbe Foto
-function hlClose(noRet){ var el = $("hlPop"), fr = HLED && HLED.from; HLED = null; if(fr && !noRet && fr.st && hlGet(fr.st)) setTimeout(function(){ hlStOwn(fr.st, fr.i); }, 0); if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function hlClose(noRet){ var el = $("hlPop"), fr = HLED && HLED.from; HLED = null; if(fr && !noRet){ if(fr.st && hlGet(fr.st)) setTimeout(function(){ hlStOwn(fr.st, fr.i); }, 0); else if((fr.sv || fr.ar) && typeof stBackTo==="function") setTimeout(function(){ stBackTo(fr); }, 0); } if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 // alle eigenen Fotos (neueste Reise zuerst), gefiltert nach Reise, Kategorie, Top-Bewertung
 function hlAll(){ var me = acct.user && acct.user.uid, out = [];
   hlMine().sort(function(a, b){ return hlTripTime(S.trips[b]) - hlTripTime(S.trips[a]); }).forEach(function(tid){ var t = S.trips[tid], hlN = {};
@@ -15025,7 +15026,10 @@ function stHlAdd(sid, hid){ var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x) 
   if(!h.it.some(function(y){ return y.t==="st" && y.p===sid; })){ h.it.push({t:"st", p:sid, ph:sid}); h.upd = Date.now();
     lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL)); hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(){}); hlPub(h); }
   toast("Zu „"+h.n+"“ hinzugefügt", false); if(STVW && STVW.k==="hl") stHlRender(); hlRefresh(); }
-function stHlNew(sid){ if(!stOwnGet(sid)) return; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+// Neues Highlight aus der Story/dem Archiv: Fertig/× führt dorthin zurück (Story an derselben Stelle bzw. Archiv) – Regel „zurück, wo man herkam“
+function stHlNew(sid){ if(!stOwnGet(sid)) return; var fr = {sv:STV ? sid : "", one:!!(STV && STV.arch), ar:!!STAR}; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.from = fr; HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+function stBackTo(fr){ if(!fr || !acct.user) return; var me = acct.user.uid; if(fr.ar) stArOpen();
+  if(fr.sv && stOwnGet(fr.sv)){ if(fr.one) stOpen(me, fr.sv); else { stOpen(me); if(STV){ var k = STV.Q[0].L.map(function(x){ return x.id; }).indexOf(fr.sv); if(k > 0){ STV.i = k; stShow(); } } } } }
 function stDel(sid){ var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
   askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
     var me = acct.user.uid, c = stCol(me).doc(sid);
@@ -15264,9 +15268,10 @@ function anOpen(src){
 }
 function anEdit(src, id){
   var I0 = anSrcInfo(src), x = id ? anGet(id) : null; if(!I0) return;
+  var back = ANT && ANT.id || ""; // aus den Tipps geöffnet: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   ANT = null; ANS = null;
   ANED = {id:x ? x.id : "", src:src, z:I0.z, name:I0.name, o:I0.o, tname:I0.t.name, d:x ? !!x.from : true, from:x ? x.from : (I0.z ? "" : I0.t.start||""), to:x ? x.to : (I0.z ? "" : I0.t.end||""),
-          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, step:"main", q:""};
+          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, step:"main", q:"", back:back};
   if(!I0.z && !I0.t.start) ANED.d = false;
   anRender();
 }
@@ -15503,7 +15508,7 @@ function anAct(a, t){
   switch(a){
     case "anopen": anOpen(v); break;
     case "annew": anEdit(v, null); break;
-    case "anclose": anClose(); break;
+    case "anclose": if(ANED && ANED.back && ANED.step==="main" && anGet(ANED.back)) anTipsOpen(ANED.back); else anClose(); break;
     case "andate": if(ANED){ ANED.d = !ANED.d; anRender(); } break;
     case "anaud": if(ANED){ ANED.aud = v; anRender(); } break;
     case "ansel": if(ANED){ ANED.step = "sel"; ANED.q = ""; anRender(); } break;
