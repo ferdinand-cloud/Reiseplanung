@@ -28,7 +28,7 @@ function k2Head(){
   var el = $("k2h"); if(!el) return;
   var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn(), sub = k2TripSub();
   var h = "<div class=\"k2r1\"><button type=\"button\" class=\"k2f k2trip\" id=\"k2trip\" data-act=\"k2trip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
-    k2TripThumb()+"<span class=\"k2tn\"><b>"+esc(k2TripName())+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+CHEV+"</button>"+
+    k2TripThumb()+"<span class=\"k2tn\"><b>"+(!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\">"+ic("eye")+"</i>" : "")+esc(k2TripName())+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+CHEV+"</button>"+
     "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
   var r2 = "";
   if(all) r2 += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";

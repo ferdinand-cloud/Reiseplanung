@@ -1056,6 +1056,23 @@ await test("Mitteilungen: nach rechts wischen = gelesen, nach links = löschen m
   ok(await rp(`NT.items.length===3 && !NT.items[2].read`), "Kurzer Wisch löst schon etwas aus");
 });
 
+await test("Mitteilungen: Beitritt öffnet genau die Reise bzw. das Ziel, nicht eine andere Reise", async () => {
+  await seed();
+  // Ursache 07.12.: Ziel (Paris) als S.cur → ensureLive() sprang still auf die früheste andere Reise (z. B. beobachtete)
+  const cur0 = await rp(`var b = newTripObj({id:"t_ntb", name:"Portugal", start:"2027-05-01", end:"2027-05-05", orte:[]}); S.trips[b.id] = b;
+    var e = newTripObj({id:"t_nte", name:"Frueh", start:"2020-01-01", end:"2020-01-03", orte:[]}); S.trips[e.id] = e;
+    var z = zielNew("Paris", {id:"zo", n:"Paris", la:48.8566, lo:2.3522}); save();
+    NT.items = [{id:"nt_jz", type:"join", trip:z, text:"@hannah ist „Paris“ beigetreten", at:Date.now()},
+      {id:"nt_jt", type:"join", trip:"t_ntb", text:"@hannah ist „Portugal“ beigetreten", at:Date.now()-1000}]; openNtPage(); window.__z = z; S.cur`);
+  await page.waitForTimeout(300);
+  await click("#ntView [data-act=ntgo][data-v=nt_jz]"); await page.waitForTimeout(400);
+  ok(await rp(`S.cur`)===cur0, "Ziel aus der Mitteilung wechselt still die Reise");
+  ok(await rp(`profOpen && profTab==="ziele" && zOpen===window.__z`), "Ziel aus der Mitteilung öffnet nicht im Profil");
+  await rp(`zClosePop(); closeProfile(); openNtPage()`); await page.waitForTimeout(300);
+  await click("#ntView [data-act=ntgo][data-v=nt_jt]"); await page.waitForTimeout(400);
+  ok(await rp(`S.cur`)==="t_ntb", "Reise aus der Mitteilung nicht geöffnet");
+  ok(await rp(`tab`)==="trip", "Beitritt zeigt nicht die Mitreisenden der Reise");
+});
 await test("Mitteilungen: Foto/Ort aus einer Mitteilung schließen (Wischen, ×) führt zurück zu den Mitteilungen", async () => {
   await seed();
   const pull = () => page.evaluate(() => {
@@ -4343,6 +4360,31 @@ await test("Chat: Foto einer Ort-Karte öffnet die Fotogalerie des Orts, Wischen
   await click("#chPhView .chpv-nav.n");
   await page.waitForFunction(() => window.__rp(`CHGAL.i===1 && !CHGAL.anim`), null, {timeout:3000}).catch(() => {});
   ok(await rp(`CHGAL.i===1 && $("chPvImg").src===PHC.ph_b`), "Pfeil blättert nicht");
+  // Zoomen (Ferdinand 07.12.2026): zwei Finger auseinander → Foto größer, kein Blättern/Schließen; Doppeltippen → zurück; einfaches Antippen schließt
+  const zc = await page.context().newCDPSession(page);
+  await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:170, y:420, id:1}, {x:220, y:420, id:2}]});
+  for(const d of [40, 80, 120, 150]){ await zc.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:170 - d, y:420, id:1}, {x:220 + d, y:420, id:2}]}); await page.waitForTimeout(20); }
+  await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(400);
+  const zm = await rp(`var i = $("chPvImg"); JSON.stringify({tf:i.style.transform, zoomed:document.querySelector("#chPhView .chpv-row").classList.contains("zoomed"), open:!$("chPhView").hidden, i:CHGAL && CHGAL.i})`);
+  ok(/scale\((?:[2-5]|1\.[3-9])/.test(JSON.parse(zm).tf) && JSON.parse(zm).zoomed && JSON.parse(zm).open && JSON.parse(zm).i===1, "Zwei-Finger-Zoom geht nicht: "+zm);
+  // im Zoom verschieben statt blättern
+  await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:420, id:1}]});
+  for(const x of [230, 280, 330]){ await zc.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:420, id:1}]}); await page.waitForTimeout(20); }
+  await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(await rp(`CHGAL && CHGAL.i===1 && !$("chPhView").hidden && document.querySelector("#chPhView .chpv-row").classList.contains("zoomed")`), "Verschieben im Zoom blättert oder schließt");
+  // Doppeltippen: zurück auf normal, Galerie bleibt offen
+  for(let k = 0; k < 2; k++){ await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:195, y:420, id:1}]}); await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(90); }
+  await page.waitForTimeout(500);
+  ok(await rp(`!$("chPhView").hidden && !document.querySelector("#chPhView .chpv-row").classList.contains("zoomed") && !$("chPvImg").style.transform`), "Doppeltippen setzt den Zoom nicht zurück oder schließt die Galerie");
+  // Doppeltippen auf normal: zoomt hinein
+  for(let k = 0; k < 2; k++){ await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:195, y:420, id:1}]}); await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(90); }
+  await page.waitForTimeout(500);
+  ok(await rp(`!$("chPhView").hidden && document.querySelector("#chPhView .chpv-row").classList.contains("zoomed")`), "Doppeltippen zoomt nicht hinein");
+  await rp(`pvZoomReset(); true`);
+  // einfaches Antippen schließt (nach kurzer Pause)
+  await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:195, y:420, id:1}]}); await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(600);
+  ok(await rp(`$("chPhView").hidden`), "Antippen schließt die Galerie nicht mehr");
+  await click("#tstCh .ch-plimg"); await page.waitForFunction(() => window.__rp(`!$("chPhView").hidden`), null, {timeout:3000}).catch(() => {});
   await click("#chPhView .chpv-x"); ok(await rp(`$("chPhView").hidden`), "Schließen geht nicht");
   // Ort nicht in eigenen Reisen, Foto nicht freigegeben: nur das Vorschaubild der Karte
   await rp(`CHPL.m6 = {n:"Fremder Ort", c:"essen", la:1, lo:1, pid:"pQ", gid:"t_fremd", phs:["ph_geheim"], ph:PHC.ph_c, trip:"Andere Reise"}; $("tstCh").innerHTML = chPlaceCard(CHPL.m6, "m6");`);
@@ -7155,6 +7197,26 @@ await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegense
   ok(await rp(`__sets.some(function(d){ return d.typ && d.typ.u_me===0; })`), "Senden setzt Tipp-Signal nicht zurück");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Chat: Online-Status im Kopf („online“ / „zuletzt online …“), gegenseitig abschaltbar", async () => {
+  await seed();
+  await rp(`PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-120000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chView .ch-conv .ch-head")`), null, {timeout:4000});
+  ok(await rp(`PRS.u==="u1"`), "Status der anderen Person wird nicht beobachtet");
+  await rp(`PRS.d = {t:Date.now(), v:true}; presShow(); true`);
+  ok(await rp(`var e = document.querySelector("#chView .ch-head .ch-ost"); !!e && e.textContent==="online"`), "„online“ fehlt");
+  await shot("chat-online");
+  // Kopf neu gebaut: Status bleibt
+  await rp(`renderCh(true); true`);
+  ok(await rp(`var e = document.querySelector("#chView .ch-head .ch-ost"); !!e && e.textContent==="online"`), "Status verschwindet beim Neuzeichnen des Kopfs");
+  await rp(`var d = new Date(); d.setHours(Math.max(0, d.getHours()-1), 5, 0, 0); PRS.d = {t:d.getTime(), v:false}; presShow(); true`);
+  ok(await rp(`/^zuletzt online heute um \\d\\d:\\d\\d$/.test(document.querySelector("#chView .ch-head .ch-ost").textContent)`), "„zuletzt online heute um …“ falsch: "+await rp(`(document.querySelector("#chView .ch-head .ch-ost")||{}).textContent`));
+  await rp(`var d = new Date(); d.setDate(d.getDate()-1); PRS.d = {t:d.getTime(), v:true}; presShow(); true`);
+  ok(await rp(`document.querySelector("#chView .ch-head .ch-ost").textContent.indexOf("zuletzt online gestern um")===0`), "Veraltetes v:true gilt als online");
+  // selbst aus → keine Beobachtung, kein Status (gegenseitig)
+  await rp(`PROF = Object.assign({}, PROF, {pv:{on:false}}); presWatch(true); true`);
+  ok(await rp(`!PRS.un && !PRS.d && !document.querySelector("#chView .ch-head .ch-ost")`), "Eigene Abschaltung wirkt nicht gegenseitig: "+await rp(`JSON.stringify([!!PRS.un, PRS.d, PRS.u, onOn(), !!document.querySelector("#chView .ch-head .ch-ost")])`));
+  await rp(`PROF = Object.assign({}, PROF, {pv:{}}); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Ortsnamen und Karten-Links im Text werden als Ort-Karte vorgeschlagen, empfangene Links zeigen eine Karte", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Schau mal https://www.google.com/maps/place/Russ+%26+Daughters/@40.7224,-73.9882,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d40.72246!4d-73.98823", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
@@ -8193,6 +8255,10 @@ await test("Einstellungen › Privatsphäre: Nachrichten/Einladungen Freunde ode
   ok(await rp(`canMsg("u_x", {pv:{msg:"a"}}) && !canMsg("u_y", {pv:{msg:"f"}})`), "canMsg falsch");
   await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#acctPop [data-act=hideset]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
   ok(await rp(`PROF.hide===true && document.querySelector('#acctPop [data-act=hideset]').getAttribute("aria-checked")==="false" && !srchOk("u_z", {hide:true}) && srchOk("u_z", {})`), "Auffindbar aus klappt nicht");
+  // Chats: Lesebestätigungen und Online-Status (Standard an, aus speichert pv.rd/pv.on = false, msg bleibt)
+  ok(await rp(`$("rdSet").getAttribute("aria-checked")==="true" && $("onSet").getAttribute("aria-checked")==="true"`), "Lesebestätigungen/Online-Status nicht standardmäßig an");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { $("rdSet").click(); $("onSet").click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`PROF.pv.rd===false && PROF.pv.on===false && PROF.pv.msg==="a" && $("rdSet").getAttribute("aria-checked")==="false" && $("onSet").getAttribute("aria-checked")==="false" && window.__w.some(function(x){ return x[1]==="profiles/u_me" && x[2].pv && x[2].pv.on===false && x[2].pv.rd===false; })`), "Schalter Chats speichern nicht: "+await rp(`JSON.stringify(PROF.pv)`));
   // Blockieren über das Profil-Menü-Logik
   await rp(`var d0 = fbDb; fbDb = window.__db; try { blkSet("u_bad", "Böse", true); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
   ok(await visible("#cfPop .cf-ok.del"), "Keine Rückfrage vor dem Blockieren");
@@ -8269,6 +8335,10 @@ await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewoll
     if(e.scrollWidth > e.clientWidth + 1){ var a = e.scrollLeft; e.scrollLeft = 40; if(e.scrollLeft > a || cs.overflowX!=="hidden") r.push((e.id ? "#"+e.id : "")+"."+String(e.className).split(" ").slice(0,2).join(".")+" "+e.scrollWidth+">"+e.clientWidth); e.scrollLeft = a; } }); return r.join(" | "); })()`;
   const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-mitt","s-app","s-off","s-daten","s-hilfe"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
     ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`], ["Chat", `closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`], ["Entdecken", `closeNtPage(); openDcPage()`]];
+  // auch mitten im Hereinschieben (Seite von rechts): die Ebene darf nie seitlich verschiebbar sein
+  await rp(`closeMenus(); accView = "main"; openSettings(); true`); await page.waitForTimeout(80);
+  { const bad = await rp(side); ok(!bad, "Konto beim Hereinschieben: seitlich verschiebbar: "+bad); }
+  await rp(`closeSettings(); true`); await page.waitForTimeout(700);
   for(const [n, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const bad = await rp(side); ok(!bad, n+": seitlich verschiebbar: "+bad); }
   await rp(`closeDcPage(); PROF = window.__p0; true`);
 });

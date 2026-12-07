@@ -912,7 +912,8 @@ function pvInit(vi){
 /* Foto-Ansicht: mit zwei Fingern nur das Foto zoomen (nicht die Seite), verschieben, Doppeltippen zum Zoomen/Zurücksetzen */
 (function(){
   var Z = null, lastTap = 0;
-  function slideOf(t){ return t && t.closest ? t.closest(".pv-slide") : null; }
+  // gilt auch für Fotos aus dem Chat (#chPhView, Ferdinand 07.12.2026: dort ließ sich nicht zoomen)
+  function slideOf(t){ return t && t.closest ? t.closest(".pv-slide, #chPhView .chpv-sl") : null; }
   function apply(z, anim){ z.img.style.transition = anim ? "transform .2s ease" : "none"; z.img.style.transform = z.s > 1.001 ? "translate("+z.tx+"px,"+z.ty+"px) scale("+z.s+")" : ""; z.track.classList.toggle("zoomed", z.s > 1.001); }
   function clamp(z){ var mx = z.w*(z.s-1)/2, my = z.h*(z.s-1)/2; z.tx = Math.max(-mx, Math.min(mx, z.tx)); z.ty = Math.max(-my, Math.min(my, z.ty)); }
   function rel(z, x, y){ return [x - (z.r.left + z.w/2), y - (z.r.top + z.h/2)]; }
@@ -933,7 +934,7 @@ function pvInit(vi){
     } else if(e.touches.length===1){
       var t = e.touches[0], now = Date.now();
       if(now - lastTap < 280){ // Doppeltippen
-        e.preventDefault(); lastTap = 0;
+        e.preventDefault(); lastTap = 0; window.__pvDbl = now;   // Chat-Galerie: Antippen-zum-Schließen abbrechen
         if(z.s > 1.001){ Z = z; reset(true); }
         else { Z = z; var c = rel(z, t.clientX, t.clientY); z.s = 2.5; z.tx = -c[0]*1.5; z.ty = -c[1]*1.5; clamp(z); apply(z, true); }
         return;
