@@ -7245,6 +7245,16 @@ await test("Chat: Online-Status im Kopf („online“ / „zuletzt online …“
   // selbst aus → keine Beobachtung, kein Status (gegenseitig)
   await rp(`PROF = Object.assign({}, PROF, {pv:{on:false}}); presWatch(true); true`);
   ok(await rp(`!PRS.un && !PRS.d && !document.querySelector("#chView .ch-head .ch-ost")`), "Eigene Abschaltung wirkt nicht gegenseitig: "+await rp(`JSON.stringify([!!PRS.un, PRS.d, PRS.u, onOn(), !!document.querySelector("#chView .ch-head .ch-ost")])`));
+  // Übersicht: grüner Punkt am Profilbild, wer online ist
+  await rp(`PROF = Object.assign({}, PROF, {pv:{}}); closeChPage(); openChPage(); true`); await page.waitForTimeout(300);
+  ok(await rp(`!chOpen && !!document.querySelector('#chView .ls-row[data-v="u1_u_me"] .ch-avw') && !!PRL.u1`), "Übersicht beobachtet den Status nicht: "+await rp(`JSON.stringify([chOpen, chPage, CH.list.map(function(c){ return c.id; }), Object.keys(PRL), !!document.querySelector(".ch-avw"), onOn()])`));
+  await rp(`PRL.u1.d = {t:Date.now(), v:true}; presListRedraw(); true`);
+  ok(await rp(`var d = document.querySelector('#chView .ls-row[data-v="u1_u_me"] .ch-avw .ch-ondot'), a = document.querySelector('#chView .ls-row[data-v="u1_u_me"] .ch-av'); if(!d || !a) false; else { var r = d.getBoundingClientRect(), q = a.getBoundingClientRect(); r.right <= q.right + 2 && r.bottom <= q.bottom + 2 && r.left > q.left + q.width/2 && r.top > q.top + q.height/2; }`), "Grüner Punkt fehlt oder sitzt nicht unten rechts");
+  await shot("chat-uebersicht-online");
+  await rp(`PRL.u1.d = {t:Date.now() - 200000, v:true}; presListRedraw(); true`);
+  ok(await rp(`!document.querySelector('#chView .ch-ondot')`), "Veralteter Status zeigt noch den Punkt");
+  await rp(`PRL.u1.d = {t:Date.now(), v:true}; presListRedraw(); PROF = Object.assign({}, PROF, {pv:{on:false}}); presListSync(); true`);
+  ok(await rp(`!document.querySelector('#chView .ch-ondot') && !Object.keys(PRL).length`), "Eigene Abschaltung zeigt in der Übersicht weiter den Punkt");
   await rp(`PROF = Object.assign({}, PROF, {pv:{}}); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Ortsnamen und Karten-Links im Text werden als Ort-Karte vorgeschlagen, empfangene Links zeigen eine Karte", async () => {
@@ -7682,6 +7692,24 @@ await test("Chat: Sprechblasen wie WhatsApp – letzte Blase einer Gruppe mit Zi
   ok(z.m2.bg===z.m2.bb && z.m3.bg===z.m3.bb && z.m2.l==="-7px" && z.m3.l!=="-7px", "Zipfel falsche Farbe/Seite: "+JSON.stringify(z));
   await page.waitForTimeout(700); await shot("chat-sprechblasen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Chat: Entwurf bleibt je Chat erhalten – Text und Antwort-Bezug nach Verlassen/Neustart, Übersicht zeigt „Entwurf:“, Senden löscht ihn", async () => {
+  await seed();
+  await rp(`localStorage.removeItem("rp-chdr"); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} CH.list = [{id:"u1_u_me", members:["u1", "u_me"], names:{u1:"Mia"}, at:Date.now()-60000, last:{t:"Hallo", from:"u1", at:Date.now()-60000}}]; CH.byId = {u1_u_me:CH.list[0]}; CH.got = true; openChPage(); chOpenConv("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
+  await page.fill("#chIn", "Treffen wir uns um 8?"); await rp(`chReSet("m1"); true`);
+  ok(await rp(`var d = JSON.parse(localStorage.getItem("rp-chdr")).u_me.u1_u_me; d.t==="Treffen wir uns um 8?" && d.re && d.re.id==="m1"`), "Entwurf nicht gespeichert: "+await rp(`localStorage.getItem("rp-chdr")`));
+  await rp(`chBackToList(false, true); true`); await page.waitForTimeout(200);
+  ok(await rp(`var r = document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"] .ch-pv'); !!r && r.textContent==="Entwurf: Treffen wir uns um 8?" && !!r.querySelector(".ch-drl")`), "Übersicht zeigt den Entwurf nicht: "+await rp(`chOpen+" "+chPage+" "+$("chView").innerHTML.slice(0, 600)`));
+  await shot("chat-entwurf-liste");
+  // „Neustart“: Seite zu, Zustand weg – Entwurf kommt aus dem Gerätespeicher
+  await rp(`closeChPage(); chRe = null; openChPage(); chOpenConv("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!$("chIn")`), null, {timeout:4000});
+  ok(await rp(`$("chIn").value==="Treffen wir uns um 8?" && chRe && chRe.id==="m1" && !$("chReBox").hidden && document.querySelector("#chView .ch-comp").classList.contains("has")`), "Entwurf beim Wiederöffnen nicht da");
+  await page.tap("#chView [data-act=chsend]"); await page.waitForTimeout(200);
+  ok(await rp(`__sent.some(function(m){ return m.t==="Treffen wir uns um 8?" && m.re && m.re.id==="m1"; })`), "Antwort nicht gesendet");
+  ok(await rp(`!chDrGet("u1_u_me") && $("chIn").value===""`), "Entwurf nach Senden nicht gelöscht");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; localStorage.removeItem("rp-chdr"); true`);
 });
 await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos einzeln ohne at), Raster, Galerie", async () => {
   await seed();
