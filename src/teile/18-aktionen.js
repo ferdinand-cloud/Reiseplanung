@@ -324,7 +324,9 @@ document.addEventListener("click", function(e){
     case "chphfull": chPhFull(t.getAttribute("data-k")); break;
     case "chplph": chPlGal(t.getAttribute("data-k")); break;
     case "chshareto": chShareTo(t.getAttribute("data-uid"), t.getAttribute("data-pid")); break;
-    case "navsrch": if(gsPage) pageTop("gsView"); else openGsPage(); break;
+    case "navsrch": // Aufbau 2E (Telefon hoch): auf der Karte sucht die Lupe der Leiste Orte (Kartensuche), sonst allgemeine Suche
+      if(k2() && !(profOpen || ntPage || lsPage || dcPage || gsPage || chPage || PL.open)){ if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); openSearch(); break; }
+      if(gsPage) pageTop("gsView"); else openGsPage(); break;
     case "gstrip": closeGsPage(); var gtr = t.getAttribute("data-trip"); if(S.trips[gtr] && gtr!==S.cur){ grpSel = ""; S.cur = gtr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "gsplace": closeGsPage(); closeProfile(); var gpt = t.getAttribute("data-trip"), gpp = t.getAttribute("data-pid");
       if(S.trips[gpt] && gpt!==S.cur){ grpSel = ""; S.cur = gpt; save(); tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); }
@@ -634,7 +636,7 @@ document.addEventListener("click", function(e){
     case "wsort": var sv = t.getAttribute("data-v").split(":"); wView = sv[0]; if(sv[1]){ wDistDir = sv[1]; lsSet("rp-wdir", wDistDir); } lsSet("rp-wview", wView); closeCatPop(); renderSheet(); break;
     case "wreset": catFilter = {}; grpSel = ""; wZiel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
     case "wview": var wv = t.getAttribute("data-v"); if(wv==="dist" && wView==="dist"){ wDistDir = wDistDir==="asc" ? "desc" : "asc"; lsSet("rp-wdir", wDistDir); } wView = wv; lsSet("rp-wview", wView); renderSheet(); break;
-    case "dview": setDView(t.getAttribute("data-v")); renderSheet(); var bdv = $("body"); if(bdv) bdv.scrollTop = 0; break;
+    case "dview": if(tab==="wish") tab = "day"; setDView(t.getAttribute("data-v")); renderSheet(); var bdv = $("body"); if(bdv) bdv.scrollTop = 0; break;
     case "recap": closeJpMore(); openRecap(t.getAttribute("data-day") || cur); break;
     case "jopen": var jop = t.getAttribute("data-pid"), jod = t.getAttribute("data-day");
       // Karte zum Punkt bewegen (bei einem anderen Tag auch dessen Tagesroute zeigen)
@@ -802,7 +804,7 @@ document.addEventListener("click", function(e){
       if(goSt.from==="me" && me){ sel = goSt.id; meRoute = false; renderCard(); t = document.querySelector("[data-act=meroute]"); if(t) t.click(); }
       else { var gk = dayOf(goSt.id); if(gk){ if(gk!==cur){ cur = gk; renderAll(); } var gi = -1; dayLegs(cur).forEach(function(lg, i){ if(lg[1] && lg[1].id===goSt.id) gi = i; }); if(gi>-1){ legSel = -1; var lb = document.querySelector("[data-act=legsel][data-leg=\""+gi+"\"]"); var gp = dayLegs(cur)[gi]; if(gp && legMode(gp[0], gp[1])!=="oepnv"){ setLegMode(gp[0], gp[1], "oepnv"); renderSheet(); lb = document.querySelector("[data-act=legsel][data-leg=\""+gi+"\"]"); } if(lb) lb.click(); } } }
       break;
-    case "sugtoggle": sugOpen = !sugOpen; lsSet("nyc-sug-open", sugOpen?"1":"0"); renderSheet(); scheduleOverlay(); break;
+    case "sugtoggle": if(tab==="wish"){ tab = "day"; sugOpen = false; } sugOpen = !sugOpen; lsSet("nyc-sug-open", sugOpen?"1":"0"); renderSheet(); scheduleOverlay(); break;
     case "done": if(T().done[id]) delete T().done[id]; else { T().done[id] = true; doneMove(id); } save(); renderSheet(); if(sel===id) renderCard(); scheduleOverlay(); if(jp && jp.pid===id && !$("jPop").hidden) renderJPop(); break;
     case "list": activeList = t.getAttribute("data-list"); renderSheet(); scheduleOverlay(); break;
     case "lsub": var ln = t.getAttribute("data-line"); if(offSub[ln]) delete offSub[ln]; else offSub[ln] = 1; applyLines(); break;
@@ -1105,7 +1107,7 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
 /* Suche offen: Antippen in der oberen Leiste (Reiter, Reise-Auswahl, Plus …) schließt die Suche zuerst, die Aktion läuft dann normal weiter */
-document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]")) return; closeSearch(); }, true);
+document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]") || (k2() && t.closest("[data-act=navsrch]"))) return; closeSearch(); }, true); // Aufbau 2E: Lupe der Leiste schaltet die Kartensuche selbst um
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
 /* Escape am Rechner: schließt das oberste Menü oder Fenster – wie ein Tipp daneben bzw. auf × (Formulare mit Eingaben bleiben offen) */
 document.addEventListener("keydown", function(e){

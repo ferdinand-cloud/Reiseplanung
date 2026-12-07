@@ -248,6 +248,23 @@ function plAddOrt(i, r){
 }
 document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return;
   var v = (i.value||"").trim().slice(0, 60); if(!v){ i.value = T().name; return; } if(v===T().name) return; T().name = v; save(); dirty(); renderAll(); toast("Name gespeichert", false); });
+/* Runde Knöpfe des Tages (Entwurf S2): Plan, Tagebuch, Wunschliste, Vorschläge, Karte, Rückblick – auf dem Telefon (Aufbau 2E) auch in der Wunschliste,
+   dort führen Plan/Tagebuch/Vorschläge zurück in den Tagesplan; „Mehr“ (⋯ des Tages) ist dort ein eigener runder Knopf */
+function dayKbs(D, where){
+  var inW = where==="wish", ids = D ? ord(D.key) : [], sIds = ids.filter(function(x){ return !isHStop(x); }), HD = D && D.hotel;
+  var dv = dViewOf(), RO = isRO(), sug = RO || !D ? [] : suggest(D.key, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
+  var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
+  var rcs = D ? rcStops(D.key) : {all:[]}, k2m = k2() && D && !inW && dayMoreItems(D.key, sIds.length).length;
+  return "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
+    kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", ic("stops"), "Plan")+
+    kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", ic("note"), "Tagebuch")+
+    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, ic("save"), "Wunschliste"))+
+    (RO || !D ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", !inW && sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
+    (RO || inW || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
+    (!inW && rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
+    (k2m ? kb("data-act=\"daymore\" data-day=\""+D.key+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu diesem Tag\"", false, ic("more"), "Mehr") : "")+
+    "</div>";
+}
 function renderDay(){
   if(allOn()) return renderAllDays();
   var D = dayByKey(cur);
@@ -267,18 +284,9 @@ function renderDay(){
   var dd = parseD(D.key), dv = dViewOf(), RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var mshort = zl ? [zl] : []; mshort = mshort.concat([sIds.length ? (dv==="j" || RO ? sIds.length+(sIds.length===1 ? " Ort" : " Orte") : nDone+"/"+sIds.length+" erledigt") : "noch leer"]); if(pts.length && !zl) mshort.push(fmtDist(km));
   var h = zielHint()+"<div class=\"dh dhx dh2\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\" title=\""+esc(meta.join(" · "))+"\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(mshort.join(" · "))+"</p></button>";
-  if(dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
+  if(!k2() && dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
-  var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
-  var rcs = rcStops(D.key);
-  h += "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
-    kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(dv==="p")+"\"", dv==="p", ic("stops"), "Plan")+
-    kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(dv==="j")+"\"", dv==="j", ic("note"), "Tagebuch")+
-    (RO ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
-    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\"", false, ic("save"), "Wunschliste"))+
-    (RO || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
-    (rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
-    "</div>";
+  h += dayKbs(D, "day");
   if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
   if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   if(!RO && sugOpen){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
@@ -1127,7 +1135,10 @@ function placeAddMenu(){
   var nv = document.body.classList.contains("navon") && $("navAdd") && $("navAdd").offsetParent, m = $("addMenu"), b = (nv ? $("navAdd") : $("camBtn")).getBoundingClientRect();
   // während der Navigation klappt das Menü neben der linken Leiste auf
   if(nv && quer.matches){ m.style.top = Math.round(b.top)+"px"; m.style.left = "auto"; m.style.right = Math.round(window.innerWidth - b.left + 8)+"px"; return; } // quer: Leiste steht rechts
-  if(nv){ m.style.top = Math.round(b.top)+"px"; m.style.left = Math.round(b.right + 8)+"px"; m.style.right = "auto"; return; }
+  if(nv){ m.style.bottom = ""; m.style.top = Math.round(b.top)+"px"; m.style.left = Math.round(b.right + 8)+"px"; m.style.right = "auto"; return; }
+  m.style.bottom = "";
+  if(k2() && !nv){ var k = $("k2add").getBoundingClientRect(); m.style.left = ""; if(k.height){ m.style.top = "auto"; m.style.bottom = Math.round(window.innerHeight - k.top + 8)+"px"; m.style.right = Math.max(12, Math.round(window.innerWidth - k.right))+"px"; return; }
+    m.style.top = Math.round(document.querySelector(".top").getBoundingClientRect().bottom + 8)+"px"; m.style.right = "max(12px, env(safe-area-inset-right, 0px))"; return; } // Bereich offen: unter der Leiste oben rechts // Aufbau 2E: über dem + unten rechts
   m.style.left = ""; m.style.top = Math.round(b.bottom + 8)+"px"; m.style.right = Math.max(12, Math.round(window.innerWidth - b.right))+"px";
 }
 function openAddPop(){

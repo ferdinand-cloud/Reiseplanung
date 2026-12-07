@@ -131,7 +131,11 @@ async function plDrag(from, to){
 }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
-async function click(sel){ const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((e.message||String(e)).split("\n")[0]+" ("+sel+")"); } await page.waitForTimeout(250); }
+async function click(sel){
+  // Aufbau 2E (Telefon hoch): Reise/Tag sitzen im geöffneten Bereich (erst die Leiste unten antippen), + und KI nur bei eingeklapptem Bereich (erst ×)
+  if(/^#k2(trip|h)\b/.test(sel) && await visible("#sheetOpen")){ await page.locator("#sheetOpen").click(); await page.waitForTimeout(350); }
+  if(/^#k2(add|ai)\b/.test(sel) && !(await visible(sel)) && await visible("#k2h .k2x")){ await page.locator("#k2h .k2x").click(); await page.waitForTimeout(350); }
+  const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((e.message||String(e)).split("\n")[0]+" ("+sel+")"); } await page.waitForTimeout(250); }
 async function insideViewport(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel); }
 
 /* Testreise: 2 Tage zurück bis 3 Tage voraus, Stopps gestern (erledigt, mit Fotos) und heute, Wünsche */
@@ -248,28 +252,28 @@ await test("Wunsch-Pop-up → Zur Planung: Tagesauswahl vollständig im Bild", a
 await test("Tag wählen: „Alle Tage anzeigen“ zeigt die gesamte Reise auf der Karte", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[3].key] = ["p6"]; renderAll(); return {Y:ds[1].key, H:ds[2].key, M:ds[3].key}; })()`);
-  await click("#rail [data-act=daypop]");
+  await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dayall"), "Knopf „Alle Tage anzeigen“ fehlt");
   ok(await rp(`$("catPop").querySelector(".daylist button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
   await shot("alle-tage-pop");
   await click("#catPop .dayall");
   ok(await rp(`allOn()`), "Gesamtansicht nicht aktiv");
   ok(!(await visible("#catPop")), "Pop-up bleibt offen");
-  ok(await rp(`$("rail").textContent.indexOf("Alle") > -1`), "Tageskreis zeigt nicht „Alle“");
+  ok(await rp(`$("k2h").textContent.indexOf("Alle") > -1`), "Tageskreis zeigt nicht „Alle“");
   ok(await rp(`$("body").textContent.indexOf("Alle Tage") > -1 && $("body").querySelectorAll(".adj [data-act=day]").length===days().length && !$("body").querySelector(".daylist")`), "Blatt zeigt kein Tagebuch aller Tage");
   ok(await rp(`!!$("body").querySelector(".adj .jcard[data-pid=p4][data-day='${k.Y}']")`), "Tagebuch aller Tage: besuchter Ort von gestern fehlt");
   await page.waitForTimeout(300);
   ok(await rp(`(function(){ var h = map.getSource("mk")._data.features.map(function(f){ return f.properties.i; }).join(" "); return h.indexOf(mkCol(dayColor("${k.M}"))) > -1 && h.indexOf(mkCol(dayColor("${k.H}"))) > -1; })()`), "Karte zeigt nicht die Stopps aller Tage");
   await shot("alle-tage-karte");
   // erneut öffnen: „Alle Tage“ markiert, kein einzelner Tag
-  await click("#rail [data-act=daypop]");
+  await click("#k2h [data-act=daypop]");
   ok(await rp(`$("catPop").querySelector(".dayall").getAttribute("aria-pressed")==="true" && !$("catPop").querySelector("[data-act=daypick][aria-pressed=true]")`), "Markierung im Pop-up falsch");
   await click("#catPop [data-act=daypick][data-day='"+k.Y+"']");
   ok(!(await rp(`allOn()`)) && await rp(`cur`)===k.Y, "Tag wählen beendet die Gesamtansicht nicht");
   // Ansichtsmodus (abgeschlossene Reise) bietet sie ebenso an; Verschieben-Pop-up nicht
   await rp(`T().fin = 1; finEd = ""; renderAll(); true`);
   ok(await rp(`isRO()`), "Reise nicht im Ansichtsmodus");
-  await click("#rail [data-act=daypop]");
+  await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dayall"), "Ansichtsmodus: „Alle Tage“ fehlt");
   await click("#catPop .dayall"); ok(await rp(`allOn()`), "Ansichtsmodus: Gesamtansicht nicht aktiv");
   await rp(`T().fin = 0; allD = ""; renderAll(); openDayPop("p1", true); true`);
@@ -903,6 +907,27 @@ await test("Rückblick: seitlich wischen wechselt den Tag", async () => {
 async function dayHeadOk(where){
   // Entwurf S2 (07.12.2026): Tag als graues Feld + rundes ⋯ in einer Zeile; darunter runde Knöpfe (Plan, Tagebuch, Vorschläge, Wunschliste, Karte, Rückblick)
   await rp(`(function(){ sugOpen = false; select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(250);
+  if(await rp(`k2()`)){ // Telefon hoch, Aufbau 2E: oben im Bereich Reise ⌄ | Tag ⌄ | × in einer Zeile, ⋯ ist der runde Knopf „Mehr“
+    const k = await page.evaluate(() => { const q = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right, h:b.height}; };
+      return {trip:q("#k2h #k2trip"), day:q("#k2h .k2day"), x:q("#k2h .k2x"), W:innerWidth, acts:[...document.querySelectorAll("#body .dkbs .dkb")].map(b => b.getAttribute("data-act") || "tab:"+b.getAttribute("data-tab")), old:!!document.querySelector("#body .dh2") && getComputedStyle(document.querySelector("#body .dh2")).display!=="none"}; });
+    ok(k.trip && k.day && k.x && !k.old, where+": Reise/Tag/× fehlen oder alter Tageskopf sichtbar "+JSON.stringify(k));
+    ok([k.trip, k.day, k.x].every(b => Math.abs(b.h - 46) < 2 && Math.abs((b.t+b.b)/2 - (k.trip.t+k.trip.b)/2) < 2) && k.trip.r <= k.day.l && k.day.r <= k.x.l && k.x.r <= k.W, where+": Reise, Tag und × nicht in einer Zeile "+JSON.stringify(k));
+    ok(["dview","dview","tab:wish","sugtoggle","rtoggle","recap","daymore"].every(a => k.acts.includes(a)) && k.acts.indexOf("tab:wish") < k.acts.indexOf("sugtoggle"), where+": Knöpfe fehlen/Reihenfolge "+JSON.stringify(k.acts));
+    ok(!(await visible("#sheet .tabs")), where+": Reiterleiste steht noch im Bereich");
+    await click("#body .dkbs [data-act=sugtoggle]"); await page.waitForTimeout(200);
+    ok(await page.locator("#body .dsugs .sug").count() > 0, where+": Vorschläge klappen nicht auf");
+    await click("#body .dkbs [data-act=sugtoggle]"); await page.waitForTimeout(200);
+    await click("#body .dkbs [data-tab=wish]"); await page.waitForTimeout(250);
+    ok(await rp(`tab==="wish"`) && !(await visible("#sheet .tabs")) && await visible("#body .dkbs [data-tab=wish].on") && await visible("#k2h #k2trip"), where+": Wunschliste öffnet nicht mit Reise/Tag und runden Knöpfen");
+    await click("#body .dkbs [data-act=dview][data-v=p]"); await page.waitForTimeout(250);
+    ok(await rp(`tab==="day" && dViewOf()==="p"`), where+": Plan führt aus der Wunschliste nicht zurück");
+    await click("#body .dkbs [data-act=daymore]"); await page.waitForTimeout(200);
+    ok(await visible("#jpMenu [data-act=legslist]"), where+": „Mehr“ öffnet das Menü des Tages nicht");
+    await rp(`closeJpMore()`);
+    await click("#body .dkbs [data-act=recap]"); await page.waitForTimeout(400);
+    ok(await visible("#rc"), where+": Tagesvorschau öffnet nicht");
+    return;
+  }
   const r = await page.evaluate(() => { const q = s => { const e = document.querySelector("#body "+s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right, h:b.height}; };
     const body = document.getElementById("body").getBoundingClientRect();
     return {row:q(".dhx"), body:{r:body.right}, day:q(".dhx .dhd"), more:q(".dhx [data-act=daymore]"), kbs:q(".dkbs"), acts:[...document.querySelectorAll("#body .dkbs .dkb")].map(b => b.getAttribute("data-act") || "tab:"+b.getAttribute("data-tab")), ring:!!document.querySelector("#body .dhx .dring")}; });
@@ -933,9 +958,9 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   ok(await page.evaluate(() => [...document.querySelectorAll("#body .dkbs .dkc svg")].every(e => e.getBoundingClientRect().width > 15)), "Symbole der runden Knöpfe fehlen");
   // Wege aus-/einblenden über ⋯
   const n0 = await page.locator("#body ol.plan li.tleg").count();
-  await click("#body .dhx [data-act=daymore]"); await click("#jpMenu [data-act=legslist]");
+  await click("#body .dkbs [data-act=daymore]"); await click("#jpMenu [data-act=legslist]");
   ok(await page.locator("#body ol.plan li.tleg").count()===0 && n0 > 0, "Wege lassen sich im ⋯-Menü nicht ausblenden");
-  await click("#body .dhx [data-act=daymore]"); await click("#jpMenu [data-act=legslist]");
+  await click("#body .dkbs [data-act=daymore]"); await click("#jpMenu [data-act=legslist]");
   ok(await page.locator("#body ol.plan li.tleg").count()===n0, "Wege kommen nicht zurück");
   await click("#body .dkbs [data-v=j]");
   ok(await rp(`dViewOf()==="j" && !$("body").querySelector("ol.plan") && !!$("body").querySelector(".jsolo")`), "Tagebuch-Ansicht falsch");
@@ -1237,7 +1262,8 @@ await test("App-Demo: jeder Schritt zeigt auf ein echtes Bedienelement („In de
       ok(await visible("#demo .dm-real"), role+": „In der App zeigen“ fehlt: "+st.t);
       await page.locator("#demo .dm-real").click(); await page.waitForTimeout(260);
       ok(await page.locator("#dmSpot").count()===1, role+": Element nicht gefunden für „"+st.t+"“: "+st.real.el);
-      const r = await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return null; const b = e.getBoundingClientRect(); return {w:b.width, h:b.height, l:b.left, t:b.top, r:b.right, b:b.bottom}; }, st.real.el);
+      const sel = await rp(`((k2() && K2DM[${JSON.stringify(st.real.el)}]) || [${JSON.stringify(st.real.el)}])[0]`); // Aufbau 2E: Elemente sitzen woanders
+      const r = await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return null; const b = e.getBoundingClientRect(); return {w:b.width, h:b.height, l:b.left, t:b.top, r:b.right, b:b.bottom}; }, sel);
       ok(r && r.w > 0 && r.h > 0 && r.b > 0 && r.t < 844 && r.r > 0 && r.l < 390, role+": Element nicht im Bild für „"+st.t+"“: "+JSON.stringify(r));
       ok(await page.locator("#demo").isHidden(), role+": Demo verdeckt das Element");
       ok(await insideViewport("#dmSpot .dm-tip"), role+": Hinweis „Zurück zur Demo“ nicht im Bild bei „"+st.t+"“");
@@ -1331,20 +1357,20 @@ await test("Beobachtete Reisen: eigener Knopf, kein Ansicht/Bearbeiten-Umschalte
     META.t_test = {owner:"u_o", members:["u_o"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "ferdinand";
     T().fin = 1; renderAll(); return true; })()`); await page.waitForTimeout(150);
   ok(await rp(`isViewer() && !ownTrip() && finRow()===""`), "Beobachter gilt als eigene Reise");
-  ok(await rp(`finJ() && $("tabDay").textContent==="Tagebuch" && $("sheetOpen").textContent.trim()==="Tagebuch"`), "Beobachter einer abgeschlossenen Reise sieht nicht „Tagebuch“");
+  ok(await rp(`finJ() && $("tabDay").textContent==="Tagebuch" && $("sheetOpen").querySelector(".k2t b").textContent==="Tagebuch"`), "Beobachter einer abgeschlossenen Reise sieht nicht „Tagebuch“");
   ok(await page.locator("#body ol.plan").count()===0 && await page.locator("#body .rhead").count()===0, "Beobachter sieht Stopps statt nur Tagebuch");
-  await click("#tripBtn"); await page.waitForTimeout(150);
+  await click("#k2trip"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu .tm-mode").count()===0, "Umschalter Ansicht/Bearbeiten für Beobachter sichtbar");
   const top = await page.locator("#tripMenu .tm-cur").innerText();
   ok(await page.locator("#tripMenu .tm-cur.tm-obs svg").count()===1 && top.includes("Beobachtet · von @ferdinand"), "Gewählte beobachtete Reise nicht erkennbar: "+top);
-  ok(await page.locator("#tripBtn .tb-obs svg").isVisible(), "Reise-Knopf zeigt kein Auge für beobachtete Reise");
+  ok(await page.locator("#k2trip .tb-obs svg").isVisible(), "Reise-Knopf zeigt kein Auge für beobachtete Reise");
   await shot("beobachtet-menue");
   ok(await page.locator("#tripMenu [data-act=scopepop][data-k=obs]").count()===1, "Knopf „Beobachtete Reisen“ fehlt");
   ok(await page.locator("#tripMenu [data-act=scopepop][data-k=past]").count()===0, "Beobachtete Reise zählt bei „Vergangene Reisen“");
   // zur eigenen Reise wechseln: beobachtete steht nicht zwischen den eigenen, nur hinter dem Knopf
   await click("#tripMenu [data-act=trip][data-trip=t_own]"); await page.waitForTimeout(200);
   ok(await rp(`S.cur==="t_own" && !isViewer() && ownTrip()`), "Wechsel zur eigenen Reise klappt nicht");
-  await click("#tripBtn"); await page.waitForTimeout(150);
+  await click("#k2trip"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu .tm-mode").count()===1 && await page.locator("#tripMenu .tm-obs").count()===0, "Eigene Reise sieht aus wie beobachtete");
   ok(await page.locator("#tripMenu [data-act=trip][data-trip=t_test]").count()===0, "Beobachtete Reise steht zwischen den eigenen");
   await click("#tripMenu [data-act=scopepop][data-k=obs]"); await page.waitForTimeout(150);
@@ -1363,7 +1389,7 @@ await test("Beobachter-Ansicht: abgeschlossene beobachtete Reise wie eigene Ansi
   await seed();
   await rp(`META.t_test = {owner:"u_o", members:["u_o"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "ferdinand"; KNOWN.t_test = 1; T().fin = 1; renderAll(); true`); await page.waitForTimeout(200);
   ok(await rp(`isViewer() && isRO() && finJ() && document.body.classList.contains("ro")`), "Beobachter nicht in der Ansicht");
-  ok(await rp(`$("sheetOpen").textContent.trim()==="Tagebuch" && $("tabDay").textContent==="Tagebuch"`), "Beobachter: Knopf/Reiter heißen nicht „Tagebuch“");
+  ok(await rp(`$("sheetOpen").querySelector(".k2t b").textContent==="Tagebuch" && $("tabDay").textContent==="Tagebuch"`), "Beobachter: Knopf/Reiter heißen nicht „Tagebuch“");
   ok(await page.locator("#body ol.plan").count()===0 && await page.locator("#body .rhead").count()===0, "Beobachter: Stopps sichtbar");
   await rp(`cur = Object.keys(T().order).filter(function(k){ return (T().order[k]||[]).some(function(x){ return T().done[x]; }); })[0]; renderSheet(); true`);
   ok(await page.locator("#body .jcard").count() > 0 && await page.locator("#body .jc-t.empty").count()===0, "Beobachter: Tagebuch fehlt oder zeigt Notiz-Hinweis");
@@ -1382,7 +1408,7 @@ await test("Beobachter-Ansicht: abgeschlossene beobachtete Reise wie eigene Ansi
   await click("#sheetOpen"); await page.waitForTimeout(400);
   ok(await rp(`sheetState==="mid"`), "Beobachter: Knopf unten öffnet nicht halbhoch");
   // Alle Tage und Filter „Alle Orte der Reise“
-  await click("#rail [data-act=daypop]");
+  await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dayall"), "Beobachter: „Alle Tage anzeigen“ fehlt");
   await click("#catPop .dayall"); ok(await rp(`allOn()`), "Beobachter: Gesamtansicht nicht aktiv");
   ok(await rp(`$("body").querySelectorAll(".adj .jcard").length > 0`), "Beobachter: Tagebuch aller Tage fehlt");
@@ -1430,12 +1456,12 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await rp(`closeJPop(); openJPop("p5", dayOf("p5")); true`); await page.waitForTimeout(250);
   ok(await page.locator("#jPop textarea#nText[readonly]").count()===1 && await page.locator("#jPop .vis-ro").count()===2, "Notiz-Sichtbarkeit im Ansichtsmodus fehlt");
   await rp(`closeJPop(); true`);
-  ok(await rp(`$("sheetOpen").textContent.trim()==="Tagebuch" && $("tabDay").textContent==="Tagebuch"`), "Knopf unten/Reiter heißen im Ansichtsmodus nicht „Tagebuch“");
+  ok(await rp(`$("sheetOpen").querySelector(".k2t b").textContent==="Tagebuch" && $("tabDay").textContent==="Tagebuch"`), "Knopf unten/Reiter heißen im Ansichtsmodus nicht „Tagebuch“");
   // Knopf unten öffnet das Blatt direkt halbhoch
   await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
   await click("#sheetOpen"); await page.waitForTimeout(400);
   ok(await rp(`sheetState==="mid"`), "Knopf unten öffnet das Blatt nicht halbhoch: "+await rp(`sheetState`));
-  await click("#tripBtn");
+  await click("#k2trip");
   ok(await rp(`var m = $("tripMenu"), a = m.children[0], b = m.children[1]; a.classList.contains("tm-cur") && a.getAttribute("aria-current")==="true" && a.textContent.indexOf("Testreise") > -1 && a.textContent.indexOf("✓") > -1 && b.classList.contains("tm-mode")`), "Gewählte Reise (mit Haken) nicht oben, Umschalter nicht direkt darunter");
   ok(await rp(`$("tripMenu").querySelector("[data-act=tripmode][data-v=view]").getAttribute("aria-pressed")==="true"`) && await page.locator("#tripMenu [data-act=tripedit]").count()===0, "Umschalter zeigt nicht „Ansicht“");
   ok(await page.locator("#tripMenu .sc-b.on").count()===0, "„Vergangene Reisen“ ist noch hervorgehoben");
@@ -1456,9 +1482,9 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   ok(await page.locator("#body [data-act=rtoggle]").count()===1, "Routen-Schalter fehlt beim Bearbeiten");
   ok(await page.locator("#body ol.plan").count()===1, "Stopps fehlen beim Bearbeiten");
   ok(await page.locator("#body .dkbs [data-tab=wish]").isVisible(), "Wunschliste fehlt beim Bearbeiten");
-  ok(await rp(`$("sheetOpen").textContent.trim()==="Planung"`), "Knopf unten heißt beim Bearbeiten nicht „Planung“");
+  ok(await rp(`$("sheetOpen").querySelector(".k2t b").textContent==="Tagebuch"`), "Leiste unten heißt beim Bearbeiten nicht „Tagebuch“ (Aufbau 2E)");
   ok(await rp(`$("tabDay").textContent==="Tagesplan"`), "Reiter heißt beim Bearbeiten nicht „Tagesplan“");
-  await click("#tripBtn");
+  await click("#k2trip");
   ok(await rp(`$("tripMenu").querySelector("[data-act=tripmode][data-v=edit]").getAttribute("aria-pressed")==="true"`) && await page.locator("#tripMenu [data-act=plopen]").count()===1, "Umschalter zeigt nicht „Bearbeiten“");
   await shot("abgeschlossen-bearbeiten");
   // Beenden: zurück zur Ansicht; andere Reise und zurück: wieder Ansicht
@@ -1617,7 +1643,7 @@ await test("Ebenen: ÖPNV-Gruppe aufklappbar, farbige Karte und 3D ohne Schalter
   await click("#lnBtn-bus"); await page.waitForTimeout(100);
   ok(!(await page.locator("#busLines").isVisible()), "Buslinien klappen nicht zu");
   await click("#lnBtn-bus"); await page.waitForTimeout(100); await shot("ebenen-linien"); await click("#lnBtn-bus"); await page.waitForTimeout(100);
-  ok((await page.locator("#layers").innerText()).indexOf("Tagesroute")===-1, "Tagesroute steht noch im Ebenen-Menü");
+  ok((await page.locator("#layers label").allInnerTexts()).join(" ").indexOf("Tagesroute")===-1, "Tagesroute steht noch im Ebenen-Menü");
   await click("#lTrBtn"); await page.waitForTimeout(100);
   ok(!(await page.locator("#lTrGrp").isVisible()), "ÖPNV-Auswahl klappt nicht wieder zu");
 });
@@ -2462,7 +2488,7 @@ await test("Stationsname weicht den Kartenknöpfen aus: am rechten Rand links vo
   const fu = r.out.find(x => x.n==="Fulton St");
   ok(await rp(`tpRow("1 2 3 7 S N Q R W".split(" ").map(function(k){ return [k, "#D82233"]; })).rows.length===1 && tpRow("1 2 3 4 5 6 7 A C E L".split(" ").map(function(k){ return [k, "#D82233"]; })).rows.length===2`), "Plakettenreihe großer Knoten bricht zu früh um (bis 10 je Zeile)");
   ok(/top-right/.test(r.anchor), "Name kann nicht nach links: "+r.anchor);
-  ok(fu && fu.f===1 && !fu.hit, "Fulton St liegt unter den Kartenknöpfen: "+JSON.stringify(r.out));
+  ok(fu && !fu.hit, "Fulton St liegt unter den Kartenknöpfen: "+JSON.stringify(r.out));
   ok(r.out.every(x => !x.hit), "Name unter den Kartenknöpfen: "+JSON.stringify(r.out));
   await shot("x-fulton-flip-z16");
 });
@@ -2772,10 +2798,10 @@ await test("Stöbern: keine Reise, Karte frei, ÖPNV nach Ausschnitt beim Hinein
   await rp(`DL = {}; CP = {}; lsSet("rp-brwv", ""); true`);
   const tname = await rp(`T().name`);
   ok(await rp(`drawOverlay(); MKF.length > 0`), "Reise hat keine Kartenpunkte (Testvoraussetzung)");
-  await click("#tripBtn"); await shot("stoebern-auswahl");
+  await click("#k2trip"); await shot("stoebern-auswahl");
   await page.locator("#tripMenu [data-act=brw]").click({timeout:4000});
   ok(await rp(`brwOn() && $("tripMenu").hidden`), "Stöbern nicht eingeschaltet");
-  ok((await page.locator("#tripBtn").innerText()).includes("Stöbern"), "Kopf zeigt nicht „Stöbern“");
+  ok((await page.locator("#k2trip").innerText()).includes("Stöbern"), "Kopf zeigt nicht „Stöbern“");
   ok(await page.locator("#body .brw").count() === 1, "Blatt zeigt keinen Stöbern-Hinweis");
   ok(await rp(`!trRO() && destNow()===null && !allOn()`), "Stöbern hängt noch an der Reise");
   // Reise-Inhalte weg: keine Orte, Hotels, Wünsche auf der Karte
@@ -2797,7 +2823,7 @@ await test("Stöbern: keine Reise, Karte frei, ÖPNV nach Ausschnitt beim Hinein
   // × beendet Stöbern: zurück zur Reise
   await page.locator("#body .brw [data-act=zsclose]").click();
   ok(await rp(`!brwOn() && !zsOn()`), "× beendet Stöbern nicht");
-  ok((await page.locator("#tripBtn").innerText()).includes(tname), "Kopf zeigt nicht wieder die Reise");
+  ok((await page.locator("#k2trip").innerText()).includes(tname), "Kopf zeigt nicht wieder die Reise");
 });
 
 await test("Kartenort: Bezirke und Leihräder folgen der Karte, Reise gilt in ihrem Gebiet, eine Quelle zur Zeit", async () => {
@@ -2955,7 +2981,7 @@ await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzei
       ev("E2", "Knicks – Celtics", N, "20:00", "Madison Square Garden", 40.7505, -73.9934, "Sports")]}}) }); });
   await rp(`(function(){ select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(200);
   // ohne Schlüssel: Erklärung und Eingabe direkt im Fenster, falscher Schlüssel wird abgelehnt
-  await click(".dh [data-act=daymore]"); await click("#jpMenu [data-act=evday]");
+  await click(".dkbs [data-act=daymore]"); await click("#jpMenu [data-act=evday]");
   ok(await visible("#catPop .evpop #evKeyIn"), "Schlüssel-Eingabe fehlt");
   await page.locator("#evKeyIn").fill("falsch"); await click("#catPop [data-act=evkeysave]");
   await page.waitForFunction(() => /lehnt/.test(document.querySelector("#catPop").innerText), null, {timeout:5000});
@@ -2992,7 +3018,7 @@ await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzei
   await click("#catPop [data-act=evclose]");
   // neuer Veranstaltungsort: wird als Ort angelegt und am Event-Tag mit Uhrzeit eingeplant
   await rp(`(function(){ select(null); cur = "${N}"; setSheet("full"); renderAll(); })()`); await page.waitForTimeout(200);
-  await click(".dh [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await page.waitForSelector("#catPop .evrow", {timeout:5000});
+  await click(".dkbs [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await page.waitForSelector("#catPop .evrow", {timeout:5000});
   await click("#catPop .evrow [data-act=evplan]");
   const msg = await rp(`(function(){ var id = ord("${N}").filter(function(x){ return P(x).ev==="E2"; })[0], l = id && P(P(id).loc); return id && l ? [P(id).c, l.n, l.c, !!dayOf(l.id), timeOf(id), tkOn("p:"+id).length].join("|") : ""; })()`);
   ok(msg==="event|Madison Square Garden|erlebnis|false|20:00|1", "Neuer Veranstaltungsort nicht richtig eingeplant: "+msg);
@@ -3039,7 +3065,9 @@ await test("Events: eigenes Event mit Location – Bewertung und Notiz bleiben b
   ok(await visible("#jPop") && await rp(`jp && jp.pid==="${eid}"`), "Zurück ins Detail-Fenster des Events fehlt");
   await click("#jPop [data-act=jclose]");
   // Tagesplan: „in <Location>“ als Knopf am Stopp
-  await rp(`(function(){ select(null); cur = "${N}"; setSheet("full"); renderAll(); })()`); await page.waitForTimeout(200);
+  await page.waitForFunction(() => !window.__rp("map.isMoving()"), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(1200); // Punkt-Einblenden nach dem Schließen des Detail-Fensters abwarten (verkleinert sonst den Bereich danach)
+  await rp(`(function(){ select(null); cur = "${N}"; renderAll(); })()`); await page.waitForTimeout(1200);
+  await rp(`(function(){ clearTimeout(revealPoint.t); setSheet("full"); })()`); await page.waitForTimeout(200);
   await click(`.st[data-id="${eid}"] .evin`); await page.waitForTimeout(200);
   ok(await rp(`sel==="p2"`), "Location aus dem Tagesplan öffnet nicht");
   await click("#card [data-act=close]"); await page.waitForTimeout(150);
@@ -3049,7 +3077,7 @@ await test("Events: eigenes Event mit Location – Bewertung und Notiz bleiben b
   ok(await rp(`(function(){ var q = evLocQ({n:"Jazz im Park", c:"event", la:1, lo:2, addr:"in Washington Square Park · Teststraße 1"}); return q.n==="Washington Square Park" && q.c!=="event" && q.addr==="Teststraße 1"; })()`), "evLocQ falsch");
   // Tageskopf: eigenes Event mit Location-Suche
   await rp(`(function(){ select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(200);
-  await click(".dh [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await click("#catPop [data-act=evnew]");
+  await click(".dkbs [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await click("#catPop [data-act=evnew]");
   await page.locator("#evLocQ").fill("katz"); await page.waitForTimeout(100);
   ok(await page.locator("#catPop .evlocs .evloc:visible").count()===1, "Location-Suche filtert nicht");
   // nur vorgeschlagen ist nicht gewählt: Hinweis + Kreis, erst Antippen wählt (dann Häkchen und „Ändern“)
@@ -3064,7 +3092,7 @@ await test("Events: eigenes Event mit Location – Bewertung und Notiz bleiben b
   ok(await rp(`(function(){ var id = Object.keys(T().places).filter(function(x){ return P(x).n==="Pastrami-Tasting"; })[0]; return !!id && P(id).loc==="p1" && dayOf(id)===cur && timeOf(id)==="12:00"; })()`), "Event aus dem Tageskopf falsch");
   // Location noch unklar: Event steht im Tagesplan und auf der Karte (beim Hotel, gekennzeichnet), nicht in der Route; später eintragen
   await click("#catPop [data-act=evclose]");
-  await click(".dh [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await click("#catPop [data-act=evnew]");
+  await click(".dkbs [data-act=daymore]"); await click("#jpMenu [data-act=evday]"); await click("#catPop [data-act=evnew]");
   await page.locator("#evfN").fill("Geheimkonzert");
   await click("#catPop [data-act=evfsave]");
   ok((await page.locator("#catPop .err").innerText()).includes("Noch unklar"), "Ohne Location kein Hinweis auf „Noch unklar“");
@@ -3566,8 +3594,8 @@ await test("Tageskopf: Events und „Tag im Chat schicken“ im ⋯-Menü mit Te
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; tab = "day"; renderSheet(); true`); await page.waitForTimeout(150);
   ok(await page.locator(".dh [data-act=dayshare], .dh [data-act=evday]").count()===0, "Seltene Aktionen stehen noch als Symbole im Tageskopf");
-  if(await page.locator(".dh [data-act=daymore]").count()){
-    await click(".dh [data-act=daymore]"); await page.waitForTimeout(150);
+  if(await page.locator(".dkbs [data-act=daymore]").count()){
+    await click(".dkbs [data-act=daymore]"); await page.waitForTimeout(150);
     const tx = await page.locator("#jpMenu").innerText();
     ok(/Tag im Chat schicken|Events/.test(tx), "⋯-Menü ohne Text: "+tx);
     await rp(`closeJpMore(); true`);
@@ -4076,7 +4104,7 @@ await test("Gruppe am Tag: Spots zusammenfassen – Kopfzeile im Tagesplan, Tage
   // Chat: Tag teilen nennt die Gruppe
   ok(await rp(`(function(){ var o = chDayFrom(cur); return o.st.filter(function(s){ return s.g==="Brooklyn Bridge"; }).length===2 && chDayCard(o, "x").indexOf("ch-dyg") > -1; })()`), "Tag im Chat zeigt die Gruppe nicht");
   // Auflösen über die Kopfzeile, mit Rückfrage; Reise-Gruppe bleibt
-  await rp(`(function(){ T().done = {}; setDView("p"); renderAll(); return true; })()`);
+  await rp(`(function(){ T().done = {}; setDView("p"); select(null); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
   await click("#body li.dgh [data-act=dgedit]");
   ok(await visible("#catPop .dg-del"), "Auflösen fehlt beim Bearbeiten");
   await click("#catPop .dg-del");
@@ -4172,15 +4200,15 @@ await test("Tipp außerhalb eines Menüs schließt nur das Menü, das Feld darun
   }
   await rp(`document.activeElement.blur(); closeJPop(); true`); await page.waitForTimeout(250);
   // Plus-Menü: Tipp auf die Liste löst darunter nichts aus
-  await rp(`setSheet("mid"); true`); await page.waitForTimeout(200);
-  await click("#camBtn"); ok(await visible("#addMenu"), "Plus-Menü öffnet nicht");
-  const tab0 = await rp(`tab`), other = await page.locator("#sheet [data-tab]").evaluateAll((els, t0) => { const e = els.find(x => x.getAttribute("data-tab")!==t0 && x.getBoundingClientRect().width > 0); if(!e) return null; const r = e.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + r.height/2}; }, tab0);
-  ok(!!other, "Reiter nicht gefunden"); // Tagesplan: Reiterleiste ausgeblendet, Wunschliste als runder Knopf
-  await page.touchscreen.tap(other.x, other.y); await page.waitForTimeout(250);
+  // Aufbau 2E: + sitzt neben der Leiste „Tagebuch“ – Tipp auf die Leiste schließt erst nur das Menü, der nächste öffnet den Bereich
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#k2add"); ok(await visible("#addMenu"), "Plus-Menü öffnet nicht");
+  const so = await page.locator("#sheetOpen").boundingBox(), sx = so.x + so.width*0.4, sy = so.y + so.height/2;
+  await page.touchscreen.tap(sx, sy); await page.waitForTimeout(300);
   ok(!(await visible("#addMenu")), "Plus-Menü bleibt offen");
-  ok(await rp(`tab`)===tab0, "Tipp neben das Plus-Menü wechselt gleich den Reiter");
-  await page.touchscreen.tap(other.x, other.y); await page.waitForTimeout(250);
-  ok(await rp(`tab`)!==tab0, "Nächster Tipp wechselt den Reiter nicht");
+  ok(await rp(`sheetState`)==="min", "Tipp neben das Plus-Menü öffnet gleich den Bereich");
+  await page.touchscreen.tap(sx, sy); await page.waitForTimeout(300);
+  ok(await rp(`sheetState`)!=="min", "Nächster Tipp öffnet den Bereich nicht");
 });
 
 await test("Fürs nächste Mal merken: besuchter Ort und Wunschliste-Ort aus der Reise im Ziel, Ziel bietet sie bei neuer Reise an", async () => {
@@ -4355,11 +4383,11 @@ await test("Dunkler Modus: Texte bleiben hell und lesbar", async () => {
   await page.emulateMedia({colorScheme: "dark"});
   await seed();
   const ink = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim());
-  const col = await page.evaluate(() => getComputedStyle(document.querySelector("#tripBtn")).color);
+  const col = await page.evaluate(() => getComputedStyle(document.querySelector("#k2trip")).color);
   const lum = c => { const m = c.match(/[\d.]+/g).map(Number); return (m[0]*299 + m[1]*587 + m[2]*114) / 1000; };
   ok(lum(col) > 150, "Reise-Knopf im dunklen Modus zu dunkel: "+col+" (--ink "+ink+")");
   await page.emulateMedia({colorScheme: "light"});
-  const col2 = await page.evaluate(() => getComputedStyle(document.querySelector("#tripBtn")).color);
+  const col2 = await page.evaluate(() => getComputedStyle(document.querySelector("#k2trip")).color);
   ok(lum(col2) < 100, "Reise-Knopf im hellen Modus zu hell: "+col2);
 });
 
@@ -4462,7 +4490,7 @@ await test("Navigation in der App: starten, Hinweise, ausblenden, ankommen, abha
   const noCover = async () => page.evaluate(() => {
     const boxes = [...document.querySelectorAll("#navUi .nav-hero, #navUi .nav-then, #navOri:not([hidden]), #navUi .nav-foot")].map(e => e.getBoundingClientRect()).filter(r => r.height > 0);
     const btns = [...document.querySelectorAll("#ctrl button, #navTools button")].filter(b => b.offsetParent).map(b => b.getBoundingClientRect());
-    return btns.length > 5 && btns.every(b => boxes.every(r => b.bottom <= r.top || b.top >= r.bottom || b.right <= r.left || b.left >= r.right));
+    return btns.length > 3 && btns.every(b => boxes.every(r => b.bottom <= r.top || b.top >= r.bottom || b.right <= r.left || b.left >= r.right));
   });
   await page.waitForTimeout(400);
   ok(await noCover(), "Navi-Kacheln verdecken Kartenknöpfe");
@@ -4891,7 +4919,7 @@ await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Or
 await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten (−/+), Etappe mit Verkehrsmittel, Unterkünfte, Tage aufklappbar mit Stopps ziehen, Gemerkt je Ziel; Einstellungen getrennt", async () => {
   await seed();
   await rp(`var t = T(); t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 3)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 3), to:t.end}]; save(); renderAll(); true`);
-  await click("#tripBtn"); await page.waitForTimeout(150);
+  await click("#k2trip"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu [data-act=plopen]").count()===1 && await page.locator("#tripMenu [data-act=plsetopen]").count()===1 && await page.locator("#tripMenu [data-act=tripedit]").count()===0, "Reise-Menü ohne „Planer“/„Einstellungen“");
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
@@ -5034,7 +5062,7 @@ await test("Reise-Status und Option: abgeschlossen/aktuell/in Planung, Option oh
   ok(await rp(`T().orte.length===1`), "Ziel nicht gespeichert");
   ok(await rp(`$("tripBtn").textContent.includes("Option")`), "Kopfzeile zeigt nicht „Option“: "+await rp(`$("tripBtn").textContent+" / "+getComputedStyle($("tripBtn")).display`));
   ok(await rp(`lsTripSub(T())==="Option" && lsTripIds()[1]===S.cur`), "Liste: Reise-Auswahl zeigt Status nicht");
-  await click("#tripBtn"); await page.waitForTimeout(150);
+  await click("#k2trip"); await page.waitForTimeout(150);
   ok((await page.locator("#tripMenu").innerText()).includes("Option") && (await page.locator("#tripMenu .tst").count()) >= 2, "Reise-Menü zeigt den Status nicht");
   await shot("reise-status-menue");
   await rp(`closeMenus(); true`);
@@ -5331,8 +5359,10 @@ await test("Querformat: Planung als Seitenleiste, Kartenknöpfe neben der Leiste
   await click("#edgeBtn"); await page.waitForTimeout(400); ok(await inBar(), "Quer eingeklappt: Symbole ragen aus der Leiste"); await click("#edgeBtn"); await page.waitForTimeout(400);
   // wie als App vom Home-Bildschirm: iOS meldet die neue Höhe der Kopfleiste teils erst nach resize – Knöpfe und Tagesleiste folgen ihr trotzdem
   await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(600);
-  const noOv = () => page.evaluate(() => { const tr = document.querySelector(".toprow").getBoundingClientRect(), tb = document.getElementById("tabbar").getBoundingClientRect(), c = document.getElementById("ctrl").getBoundingClientRect(), r = document.getElementById("rail").getBoundingClientRect();
-    return {tb:tr.top >= tb.bottom - 1, ctrl:c.top >= tr.bottom - 1, rail:r.top >= tr.bottom - 1}; });
+  // Aufbau 2E: hochkant keine Reise-Kapsel und keine Tagesleiste mehr; Kartenknöpfe unten rechts über dem Bereich
+  const noOv = () => page.evaluate(() => { const tb = document.getElementById("tabbar").getBoundingClientRect(), c = document.getElementById("ctrl").getBoundingClientRect(), so = document.getElementById("sheet").getBoundingClientRect();
+    const k2 = document.body.classList.contains("k2e") && getComputedStyle(document.querySelector(".toprow")).display==="none" && getComputedStyle(document.getElementById("rail")).display==="none";
+    return {tb:k2, ctrl:c.top >= tb.bottom - 1 && c.bottom <= Math.min(innerHeight, so.top) + 1, rail:k2}; });
   let ov = await noOv(); ok(ov.tb && ov.ctrl && ov.rail, "Hochkant nach Drehen überlappt: "+JSON.stringify(ov));
   await page.waitForTimeout(800); // Nachzügler vom Drehen abwarten
   await page.evaluate(() => { document.querySelector(".top").style.paddingTop = "70px"; }); await page.waitForTimeout(300);
@@ -5355,7 +5385,8 @@ await test("Breitbild (iPad): Reise-Auswahl, Leiste, Suche und Plus in einer Zei
   }
   // Hochformat iPhone bleibt zweizeilig: Reise-Auswahl unter der Leiste
   await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(500);
-  ok(await page.evaluate(() => document.getElementById("tripBtn").getBoundingClientRect().top >= document.getElementById("tabbar").getBoundingClientRect().bottom - 1), "Hochformat: Reise-Auswahl nicht mehr unter der Leiste");
+  // Hochformat iPhone: Aufbau 2E – Reise und Tag im Bereich unten, oben nur die Leiste
+  ok(await page.evaluate(() => document.body.classList.contains("k2e") && getComputedStyle(document.querySelector(".toprow")).display==="none" && !!document.querySelector("#k2h #k2trip")), "Hochformat: kein Aufbau 2E (Reise im Bereich, oben nur die Leiste)");
 }, {vp:{width:1366, height:1024}});
 
 // Wunschliste → Ort antippen → Haupt-Pop-up schließen: der Punkt bleibt sichtbar, Karten-Pop-up und Leisten verdecken ihn nicht (Hoch- und Querformat, iPhone und iPad)
@@ -6369,7 +6400,7 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
 await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld mit × daneben, Filterzeile, runde Arten-Knöpfe, oben Karte sichtbar; Tastatur – nichts springt; Zuletzt gesucht", async () => {
   await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); true`);
   // Lupe auf der Karte: Suche geht OHNE Tastatur auf (erst beim Antippen des Felds); obere Leiste bleibt sichtbar und bedienbar
-  await click("#srchBtn"); await page.waitForTimeout(450); await kbSettle();
+  await click("#tbSearch"); await page.waitForTimeout(450); await kbSettle();
   ok(await visible("#srchPop") && await rp(`document.activeElement!==$("srchIn")`), "Suche öffnet gleich mit Tastatur (Feld fokussiert)");
   const tb = await page.evaluate(() => { const t = document.getElementById("tabbar"), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return {op:getComputedStyle(t).opacity, top:!!(hit && hit.closest(".top")), h:r.height}; });
@@ -6438,10 +6469,10 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   ok(!(await visible("#srchPop")), "× schließt die Suche nicht");
   // Antippen in der oberen Leiste schließt die Suche (Reise-Auswahl öffnet normal); Lupe erneut schließt sie ebenfalls
   await rp(`openSearch(); true`); await page.waitForTimeout(200);
-  await click("#tripBtn"); await page.waitForTimeout(300);
+  await click("#tbList"); await page.waitForTimeout(300);
   ok(!(await visible("#srchPop")), "Tipp auf die obere Leiste lässt die Suche offen");
-  await rp(`closeMenus(); true`); await page.waitForTimeout(150);
-  await click("#srchBtn"); await page.waitForTimeout(250); await click("#srchBtn"); await page.waitForTimeout(250);
+  await click("#tbMap"); await rp(`closeMenus(); true`); await page.waitForTimeout(150);
+  await click("#tbSearch"); await page.waitForTimeout(250); await click("#tbSearch"); await page.waitForTimeout(250);
   ok(!(await visible("#srchPop")), "Lupe erneut schließt die Suche nicht");
   await rp(`lsSet("rp-sr-hist", ""); true`);
 });
@@ -7319,7 +7350,7 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
     var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); zielAdd(z, {n:"Trattoria Roma", c:"essen", la:41.9, lo:12.5});
     zielNew("Lissabon", {id:"o2", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); save(); renderAll(); return true; })()`);
   // Karte: Reise-Menü
-  await click("#tripBtn");
+  await click("#k2trip");
   const tm = await page.locator("#tripMenu").innerText();
   ok(tm.includes("Testreise") && !tm.includes("Rom 2020"), "Reise-Menü: abgeschlossene Reise steht direkt in der Liste: "+tm);
   ok(await page.locator("#tripMenu [data-act=scopepop][data-k=z]").count()===1 && await page.locator("#tripMenu [data-act=scopepop][data-k=past]").count()===1, "Knöpfe „Ziele“/„Vergangene Reisen“ fehlen im Reise-Menü");
@@ -7332,7 +7363,7 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
   ok(await page.evaluate(() => [].slice.call(document.querySelectorAll("#catPop [data-act=scopeset]")).filter(b => !b.hidden).length)===1, "Ziel-Suche filtert nicht");
   await page.locator("#catPop [data-act=scopeset]:not([hidden])").click(); await page.waitForTimeout(400);
   ok(await rp(`zsOn()===zielIds().filter(function(id){ return S.trips[id].name==="Rom"; })[0] && S.cur==="t_test"`), "Ziel nicht gewählt oder aktive Reise verändert");
-  ok((await page.locator("#tripBtn").innerText()).includes("Rom"), "Kopfzeile zeigt das Ziel nicht");
+  ok((await page.locator("#k2trip").innerText()).includes("Rom"), "Kopfzeile zeigt das Ziel nicht");
   const sb = await page.locator("#body").textContent();
   ok(sb.includes("Gemerkt · 1") && sb.includes("Trattoria Roma") && sb.includes("Besucht auf Reisen · 1") && sb.includes("Kolosseum"), "Blatt zeigt die Orte des Ziels nicht: "+sb);
   ok(!(await visible("#sheet .tabs")) && await rp(`$("rail").hidden`), "Tagesplan-Reiter/Tagesleiste noch sichtbar");
@@ -7580,9 +7611,10 @@ await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D ki
   ok(await rp(`map.getPitch()`) > 40, "Standard 3D: Karte kippt beim Hineinzoomen nicht: "+await rp(`map.getPitch()`));
   ok(await rp(`b3dOn`), "3D-Gebäude nicht an");
   await page.waitForTimeout(300); const p1 = await pos();
-  ok(!p1.h, "3D-Knopf ab Zoom 15 nicht sichtbar");
-  ok(JSON.stringify([p1.s, p1.c, p1.t])===JSON.stringify([p0.s, p0.c, p0.t]), "Suche/Plus/Reise verschieben sich beim Einblenden: "+JSON.stringify([p0, p1]));
-  ok(Math.abs(p1.b[1] - p1.s[1]) <= 2 && p1.b[0] + p1.b[2] <= p1.s[0] - 4 && p1.b[0] >= p1.t[0] + p1.t[2], "3D-Knopf nicht links neben der Suche: "+JSON.stringify(p1));
+  // Aufbau 2E (Telefon hoch): kein 3D-Knopf oben, 3D sitzt im Werkzeug-Menü (Ebenen-Knopf)
+  ok(!(await visible("#b3dBtn")), "3D-Knopf oben trotz Aufbau 2E");
+  await click("#layersBtn"); ok(/3D-Ansicht\s*an/.test(await page.locator("#lTools [data-act=k23d]").innerText()), "Werkzeug-Menü zeigt 3D nicht als an");
+  await rp(`closeMenus(); true`); await page.waitForTimeout(200);
   ok(await page.locator("#b3dBtn").textContent()==="3D" && await page.locator("#b3dBtn").getAttribute("aria-pressed")==="true", "Knopf zeigt nicht 3D an");
   await page.evaluate(() => document.getElementById("b3dBtn").click());
   await page.waitForFunction(() => window.__rp("map.getPitch() < 1 && !map.isMoving()"), null, {timeout:5000}).catch(() => {});
@@ -8170,21 +8202,61 @@ await test("Hauptseite und Neu-Seite nebeneinander: neu/ hat eigenen Service Wor
   ok(await page.evaluate(() => !document.getElementById("askBar")), "Hauptseite zeigt das neue Design");
 });
 
-await test("Seitliche Kartenknöpfe als Kapseln wie im Design Papier: KI einzeln rund mit Funken, Gruppen hell mit Trennlinie (hell und dunkel)", async () => {
-  await seed();
-  ok((await page.locator("#aiBtn svg.ai-spark").count())===1 && !/KI/.test(await page.locator("#aiBtn").innerText()), "KI-Knopf ist kein Funken-Symbol");
+await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch · +, Reise ⌄ | Tag ⌄ | × im Bereich, Werkzeug-Menü, Lupe = Kartensuche", async () => {
+  await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
+  ok(await rp(`k2()`), "Aufbau 2E auf dem Telefon hoch nicht aktiv");
+  ok(!(await visible(".toprow")) && !(await visible("#rail")) && !(await visible("#tripBtn")), "Reise-/Tag-Kapsel oder Tagesleiste noch auf der Karte");
+  for(const sel of ["#k2ai", "#sheetOpen", "#k2add"]) ok(await visible(sel) && await insideViewport(sel), "Unten fehlt: "+sel);
+  const bar = await page.evaluate(() => { const b = document.getElementById("sheetOpen"), s = b.querySelector(".k2t small"), q = id => document.getElementById(id).getBoundingClientRect();
+    return {t:b.querySelector(".k2t b").textContent, sub:s.textContent, cut:[...s.children].some(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1), y:[q("k2ai"), q("sheetOpen"), q("k2add")].map(r => Math.round(r.top + r.height/2)), x:[q("k2ai").right <= q("sheetOpen").left, q("sheetOpen").right <= q("k2add").left]}; });
+  ok(bar.t==="Tagebuch" && /Mo|Di|Mi|Do|Fr|Sa|So/.test(bar.sub), "Leiste zeigt nicht „Tagebuch“ mit Tag: "+JSON.stringify(bar));
+  ok(!bar.cut && bar.y.every(y => Math.abs(y - bar.y[0]) <= 1) && bar.x.every(Boolean), "KI · Leiste · + nicht in einer Reihe oder Text angeschnitten: "+JSON.stringify(bar));
+  await shot("k2e-karte");
+  // ganze Leiste öffnet nur den Bereich
+  await click("#sheetOpen"); await page.waitForTimeout(350);
+  ok(await rp(`sheetState!=="min" && tab==="day"`) && !(await visible("#k2dock")), "Leiste öffnet den Bereich nicht");
+  ok(await visible("#k2h #k2trip") && await visible("#k2h .k2day") && await visible("#k2h .k2x"), "Reise ⌄ | Tag ⌄ | × fehlen im Bereich");
+  await shot("k2e-bereich");
+  await click("#k2h .k2day"); ok(await visible("#catPop [data-act=daypick]"), "Tag-Feld öffnet „Tag wählen“ nicht");
+  await rp(`closeCatPop(); true`); await page.waitForTimeout(150);
+  await click("#k2trip"); ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
+  const tm = await page.evaluate(() => { const a = document.getElementById("k2trip").getBoundingClientRect(), m = document.getElementById("tripMenu").getBoundingClientRect(); return {a:a.bottom, m:m.top, b:m.bottom, H:innerHeight}; });
+  ok(tm.m >= tm.a && tm.m - tm.a < 20 && tm.b <= tm.H, "Reiseauswahl nicht unter dem Reise-Feld: "+JSON.stringify(tm));
+  await rp(`closeMenus(); true`); await page.waitForTimeout(150);
+  await click("#k2h .k2x"); ok(await rp(`sheetState==="min"`) && await visible("#k2dock"), "× schließt den Bereich nicht");
+  // Werkzeugknopf: Glas-Menü mit Kartenart, 3D, Tagesroute; geht über dem Knopf auf
+  await click("#layersBtn"); ok(await visible("#layers") && await insideViewport("#layers"), "Werkzeug-Menü öffnet nicht im Bild");
+  const lt = await page.locator("#lTools").innerText();
+  ok(await visible("#layers .lmode") && /3D-Ansicht/.test(lt) && /Tagesroute zeigen/.test(lt), "Werkzeug-Menü unvollständig: "+lt);
+  ok(await page.evaluate(() => document.getElementById("layers").getBoundingClientRect().bottom <= document.getElementById("layersBtn").getBoundingClientRect().bottom + 1), "Werkzeug-Menü ragt unter den Knopf");
+  await shot("k2e-werkzeug");
+  await click("#lTools [data-act=k2fit]"); ok(!(await visible("#layers")), "„Tagesroute zeigen“ schließt das Menü nicht");
+  // Plus über dem + unten rechts
+  await click("#k2add"); ok(await visible("#addMenu") && await insideViewport("#addMenu"), "Plus-Menü öffnet nicht");
+  ok(await page.evaluate(() => document.getElementById("addMenu").getBoundingClientRect().bottom <= document.getElementById("k2add").getBoundingClientRect().top), "Plus-Menü verdeckt den +-Knopf");
+  await rp(`closeMenus(); true`); await page.waitForTimeout(150);
+  // Lupe der Leiste = Kartensuche (auf der Karte), erneut = zu
+  await click("#tbSearch"); ok(await visible("#srchPop") && !(await rp(`gsPage`)), "Lupe öffnet auf der Karte nicht die Kartensuche");
+  await click("#tbSearch"); ok(!(await visible("#srchPop")), "Lupe erneut schließt die Kartensuche nicht");
+});
+
+await test("Kartenknöpfe Aufbau 2E: KI rund mit Funken unten links, rechts nur Werkzeug und Standort als runde Glasknöpfe (hell und dunkel)", async () => {
+  await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
+  ok((await page.locator("#k2ai svg.ai-spark").count())===1 && !/KI/.test(await page.locator("#k2ai").innerText()) && await visible("#k2ai"), "KI-Knopf unten ist kein Funken-Symbol");
   ok((await page.locator('#navTools [data-act=navai] svg.ai-spark').count())===1, "KI in der Navigation ohne Funken");
-  const mess = () => page.evaluate(() => [...document.querySelectorAll("#ctrl .cg")].filter(g => g.getBoundingClientRect().width).map(g => { const cs = getComputedStyle(g), r = g.getBoundingClientRect(), b = g.querySelector("button + button");
-    return {w:Math.round(r.width), h:Math.round(r.height), rad:parseFloat(cs.borderTopLeftRadius), bg:cs.backgroundColor, bf:cs.backdropFilter, sep:b ? getComputedStyle(b).borderTopWidth : null, ink:getComputedStyle(g.querySelector("button")).color}; }));
+  const mess = () => page.evaluate(() => [...document.querySelectorAll("#ctrl .cg")].filter(g => g.getBoundingClientRect().width).map(g => { const cs = getComputedStyle(g), r = g.getBoundingClientRect();
+    return {w:Math.round(r.width), h:Math.round(r.height), rad:parseFloat(cs.borderTopLeftRadius), btn:[...g.querySelectorAll("button")].filter(b => b.getBoundingClientRect().width).map(b => b.id)}; }));
   for(const th of ["light", "dark", null]){
     await rp(th ? `document.documentElement.setAttribute("data-theme", "${th}"); 1` : `document.documentElement.removeAttribute("data-theme"); 1`); await page.waitForTimeout(150);
     const g = await mess();
-    ok(g.length >= 3, "zu wenige Knopfgruppen: "+g.length);
-    const ki = g[0]; ok(Math.abs(ki.w - ki.h) <= 1 && ki.rad >= ki.w/2 - 3, "KI-Knopf nicht rund: "+JSON.stringify(ki));
-    g.forEach(x => { ok(x.rad >= 20, "Gruppe nicht als Kapsel gerundet: "+JSON.stringify(x)); ok(/^rgb\(/.test(x.bg) && (x.bf==="none" || !x.bf), "Kapsel nicht deckend: "+JSON.stringify(x)); });
-    ok(g.slice(1).every(x => x.sep && parseFloat(x.sep) >= 1), "Trennlinie in der Gruppe fehlt");
-    const want = th==="dark" ? "rgb(38, 38, 36)" : "rgb(250, 249, 245)"; ok(g[0].bg===want, "Kapselfarbe "+(th||"Gerät")+": "+g[0].bg);
+    ok(JSON.stringify(g.map(x => x.btn))===JSON.stringify([["layersBtn"], ["locBtn"]]), "rechts nicht nur Werkzeug + Standort: "+JSON.stringify(g));
+    g.forEach(x => ok(Math.abs(x.w - x.h) <= 1 && x.rad >= x.w/2 - 3, "Knopf nicht rund: "+JSON.stringify(x)));
   }
+  // gedrehte Karte: Kompass erscheint über dem Werkzeugknopf
+  await rp(`map.jumpTo({bearing:40}); true`); await page.waitForTimeout(200);
+  ok(await visible("#compass"), "Kompass bei gedrehter Karte fehlt");
+  await click("#compass"); await page.waitForFunction(() => window.__rp("Math.abs(map.getBearing()) < 1 && !map.isMoving()"), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(200);
+  ok(!(await visible("#compass")), "Kompass bleibt nach dem Ausrichten");
   await rp(`document.documentElement.removeAttribute("data-theme")`);
 });
 

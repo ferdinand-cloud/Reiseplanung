@@ -5391,3 +5391,57 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 /* Reise-Status als Wort: Akzent nur für „läuft“, sonst leise */
 .tst-now,.tg{color:var(--accent)}
 .tst-plan,.tst-opt,.tst-done,.to,.tv,.td{color:var(--muted)}
+/* ---------- Kartenansicht Aufbau 2E „Eine Leiste, ein Zweck“ (Ferdinand 07.12.2026), nur Telefon hoch: body.k2e ---------- */
+.k2h,.k2dock,.ltools{display:none}
+body.k2e .toprow,body.k2e #rail,body.k2e #b3dBtn{display:none !important}
+/* rechts unten nur Werkzeugknopf (+ Kompass bei gedrehter Karte) und Standort */
+body.k2e .ctrl .cg-ai,body.k2e .ctrl .cg-zoom,body.k2e #ghostBtn,body.k2e #zfit{display:none !important}
+body.k2e:not(.k2rot) #compass{display:none}
+body.k2e .ctrl{gap:10px}
+body.k2e .ctrl .cg{border-radius:999px !important;overflow:hidden}
+body.k2e .ctrl .cg>button{width:48px;height:48px}
+body.k2e .ctrl .cg>button svg{width:21px;height:21px}
+body.k2e #layersBtn[aria-expanded="true"]{background:var(--accent);color:var(--onac)}
+/* Glas-Menü des Werkzeugknopfs: geht links neben dem Knopf nach oben auf */
+body.k2e .layers{background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid var(--glass-bd,var(--line));border-radius:22px;box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.12));padding:12px;width:min(320px,calc(100vw - 88px))}
+body.k2e .ltools{display:grid;gap:2px;margin:2px 0 4px}
+body.k2e .lt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 6px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 15.5px/1.2 var(--f-body);text-align:left;cursor:pointer}
+body.k2e .lt-row:active{background:var(--fill)}
+body.k2e .lt-i{width:22px;height:22px;flex:none;display:grid;place-items:center;color:var(--ink)}
+body.k2e .lt-i svg{width:21px;height:21px}
+body.k2e .lt-l{flex:1;min-width:0}
+body.k2e .lt-v{color:var(--muted);font-size:14px;font-weight:400}
+body.k2e .lt-row[aria-checked="true"] .lt-v{color:var(--accent)}
+/* Bereich: oben Reise ⌄ | Tag ⌄ | ×, Reiter Tagesplan/Wunschliste entfallen (Wunschliste ist ein runder Knopf) */
+body.k2e #grab .tabs{display:none}
+body.k2e .k2h{display:flex;align-items:center;gap:8px;padding:2px 0 12px}
+.k2f{height:46px;border:0;border-radius:23px;background:var(--fill);color:var(--ink);display:flex;align-items:center;gap:7px;padding:0 14px;margin:0;font:600 16px/1.2 var(--f-body);min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.k2f b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.k2f>svg{width:13px;height:13px;flex:none;color:var(--muted)}
+.k2f .tb-obs{display:inline-grid;color:var(--muted)}.k2f .tb-obs svg{width:16px;height:16px}
+.k2trip{flex:0 1 auto;max-width:46%}
+.k2day{flex:1 1 auto;justify-content:flex-start}
+.k2day>svg{margin-left:auto}
+.k2b{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font:600 12.5px/1 var(--f-body)}
+.k2b.ab{background:conic-gradient(var(--dc))}
+.k2x{flex:none;width:46px;height:46px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--ink);font:400 24px/1 var(--f-body);display:grid;place-items:center;cursor:pointer}
+body.k2e #body .dh.dh2{display:none}
+body.k2e #body .dkbs{margin-top:0}
+body.k2e #body .wtop{margin-top:14px}
+/* unten (eingeklappt): KI rund · Leiste Tagebuch · + rund */
+body.k2e.sheetmin .k2dock{display:flex;align-items:center;gap:8px;position:fixed;z-index:17;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+body.k2e .k2dock #sheetOpen{position:static;transform:none;flex:1;min-width:0;height:52px;padding:0 12px 0 14px;border-radius:26px;display:flex;align-items:center;gap:9px;text-align:left}
+body.k2e .k2dock #sheetOpen:active{transform:scale(.98)}
+.k2dock .k2i{display:grid;place-items:center;flex:none;color:var(--ink)}.k2dock .k2i svg{width:20px;height:20px}
+.k2dock .k2t{display:grid;gap:1px;min-width:0;flex:1}
+.k2dock .k2t b{font:600 16px/1.2 var(--f-body);color:var(--ink)}
+.k2dock .k2t small{display:flex;align-items:center;gap:4px;font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;min-width:0}
+.k2dock .k2t small .k2s-n{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.k2dock .k2t small.nonm .k2s-n{display:none}
+.k2dock .k2t .k2b{width:16px;height:16px;font-size:9.5px;margin-left:2px}
+.k2dock .k2up{width:14px !important;height:14px !important;flex:none;color:var(--muted)}
+.k2r{flex:none;width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;color:var(--ink);cursor:pointer;position:relative;isolation:isolate;background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh);-webkit-tap-highlight-color:transparent}
+.k2r svg{width:23px;height:23px}
+.k2r:active{transform:scale(.94)}
+body.profopen .k2dock,body.navon .k2dock,body.srch-open .k2dock{visibility:hidden}
+body:has(#card:not([hidden])):not(.sheetfull) .k2dock{opacity:0;pointer-events:none}

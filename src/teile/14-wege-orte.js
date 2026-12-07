@@ -48,7 +48,7 @@ document.addEventListener("change", function(e){ if((e.target.id==="impFile" || 
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
 window.addEventListener("resize", function(){ tripFit(); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tripFit(); });
-function closeMenus(){ closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); }
+function closeMenus(){ closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); }
 
 function tap(x, y){
   closeMenus();

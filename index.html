@@ -5414,6 +5414,60 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 /* Reise-Status als Wort: Akzent nur für „läuft“, sonst leise */
 .tst-now,.tg{color:var(--accent)}
 .tst-plan,.tst-opt,.tst-done,.to,.tv,.td{color:var(--muted)}
+/* ---------- Kartenansicht Aufbau 2E „Eine Leiste, ein Zweck“ (Ferdinand 07.12.2026), nur Telefon hoch: body.k2e ---------- */
+.k2h,.k2dock,.ltools{display:none}
+body.k2e .toprow,body.k2e #rail,body.k2e #b3dBtn{display:none !important}
+/* rechts unten nur Werkzeugknopf (+ Kompass bei gedrehter Karte) und Standort */
+body.k2e .ctrl .cg-ai,body.k2e .ctrl .cg-zoom,body.k2e #ghostBtn,body.k2e #zfit{display:none !important}
+body.k2e:not(.k2rot) #compass{display:none}
+body.k2e .ctrl{gap:10px}
+body.k2e .ctrl .cg{border-radius:999px !important;overflow:hidden}
+body.k2e .ctrl .cg>button{width:48px;height:48px}
+body.k2e .ctrl .cg>button svg{width:21px;height:21px}
+body.k2e #layersBtn[aria-expanded="true"]{background:var(--accent);color:var(--onac)}
+/* Glas-Menü des Werkzeugknopfs: geht links neben dem Knopf nach oben auf */
+body.k2e .layers{background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid var(--glass-bd,var(--line));border-radius:22px;box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.12));padding:12px;width:min(320px,calc(100vw - 88px))}
+body.k2e .ltools{display:grid;gap:2px;margin:2px 0 4px}
+body.k2e .lt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 6px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 15.5px/1.2 var(--f-body);text-align:left;cursor:pointer}
+body.k2e .lt-row:active{background:var(--fill)}
+body.k2e .lt-i{width:22px;height:22px;flex:none;display:grid;place-items:center;color:var(--ink)}
+body.k2e .lt-i svg{width:21px;height:21px}
+body.k2e .lt-l{flex:1;min-width:0}
+body.k2e .lt-v{color:var(--muted);font-size:14px;font-weight:400}
+body.k2e .lt-row[aria-checked="true"] .lt-v{color:var(--accent)}
+/* Bereich: oben Reise ⌄ | Tag ⌄ | ×, Reiter Tagesplan/Wunschliste entfallen (Wunschliste ist ein runder Knopf) */
+body.k2e #grab .tabs{display:none}
+body.k2e .k2h{display:flex;align-items:center;gap:8px;padding:2px 0 12px}
+.k2f{height:46px;border:0;border-radius:23px;background:var(--fill);color:var(--ink);display:flex;align-items:center;gap:7px;padding:0 14px;margin:0;font:600 16px/1.2 var(--f-body);min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.k2f b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.k2f>svg{width:13px;height:13px;flex:none;color:var(--muted)}
+.k2f .tb-obs{display:inline-grid;color:var(--muted)}.k2f .tb-obs svg{width:16px;height:16px}
+.k2trip{flex:0 1 auto;max-width:46%}
+.k2day{flex:1 1 auto;justify-content:flex-start}
+.k2day>svg{margin-left:auto}
+.k2b{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font:600 12.5px/1 var(--f-body)}
+.k2b.ab{background:conic-gradient(var(--dc))}
+.k2x{flex:none;width:46px;height:46px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--ink);font:400 24px/1 var(--f-body);display:grid;place-items:center;cursor:pointer}
+body.k2e #body .dh.dh2{display:none}
+body.k2e #body .dkbs{margin-top:0}
+body.k2e #body .wtop{margin-top:14px}
+/* unten (eingeklappt): KI rund · Leiste Tagebuch · + rund */
+body.k2e.sheetmin .k2dock{display:flex;align-items:center;gap:8px;position:fixed;z-index:17;left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+body.k2e .k2dock #sheetOpen{position:static;transform:none;flex:1;min-width:0;height:52px;padding:0 12px 0 14px;border-radius:26px;display:flex;align-items:center;gap:9px;text-align:left}
+body.k2e .k2dock #sheetOpen:active{transform:scale(.98)}
+.k2dock .k2i{display:grid;place-items:center;flex:none;color:var(--ink)}.k2dock .k2i svg{width:20px;height:20px}
+.k2dock .k2t{display:grid;gap:1px;min-width:0;flex:1}
+.k2dock .k2t b{font:600 16px/1.2 var(--f-body);color:var(--ink)}
+.k2dock .k2t small{display:flex;align-items:center;gap:4px;font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;min-width:0}
+.k2dock .k2t small .k2s-n{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.k2dock .k2t small.nonm .k2s-n{display:none}
+.k2dock .k2t .k2b{width:16px;height:16px;font-size:9.5px;margin-left:2px}
+.k2dock .k2up{width:14px !important;height:14px !important;flex:none;color:var(--muted)}
+.k2r{flex:none;width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center;color:var(--ink);cursor:pointer;position:relative;isolation:isolate;background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh);-webkit-tap-highlight-color:transparent}
+.k2r svg{width:23px;height:23px}
+.k2r:active{transform:scale(.94)}
+body.profopen .k2dock,body.navon .k2dock,body.srch-open .k2dock{visibility:hidden}
+body:has(#card:not([hidden])):not(.sheetfull) .k2dock{opacity:0;pointer-events:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -5482,6 +5536,7 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 <div class="layers" id="layers" hidden>
   <h4>Kartenart</h4>
   <div class="lmode" role="group" aria-label="Kartenart"><button type="button" data-act="mapmode" data-m="std" aria-pressed="true"><span class="lm-pic std" aria-hidden="true"></span>Karte</button><button type="button" data-act="mapmode" data-m="sat" aria-pressed="false"><span class="lm-pic sat" aria-hidden="true"></span>Satellit</button></div>
+  <div class="ltools" id="lTools" role="group" aria-label="Karte"></div>
   <h4 style="margin-top:4px">Auf der Karte</h4>
   <div class="lrow"><label><input type="checkbox" id="lTr"><span class="sw" style="background:linear-gradient(90deg,#ee352e 0 25%,var(--bus) 25% 50%,#1BA1E2 50% 75%,#0A6CDB 75%)"></span>ÖPNV <small class="ltr-n" id="lTrN"></small></label><button type="button" class="lfbtn lchev" id="lTrBtn" data-act="trgrp" aria-expanded="false" aria-controls="lTrGrp" aria-label="Verkehrsmittel auswählen" title="Verkehrsmittel auswählen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
   <div class="lgrp" id="lTrGrp" hidden>
@@ -5528,6 +5583,7 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 <section class="sheet" id="sheet" aria-label="Planung">
   <div class="grab" id="grab">
     <div class="handle"></div>
+    <div class="k2h" id="k2h" role="group" aria-label="Reise und Tag"></div>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tabDay" data-tab="day">Tagesplan</button>
       <button type="button" role="tab" id="tabWish" data-tab="wish">Wunschliste</button>
@@ -5536,7 +5592,7 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
   </div>
   <div class="body" id="body"></div>
 </section>
-<button type="button" id="sheetOpen" aria-label="Planung öffnen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg><span>Planung</span></button>
+<div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button><button type="button" id="sheetOpen" aria-label="Planung öffnen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg><span>Planung</span></button><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
 
 <script>
 (function(){
@@ -11868,6 +11924,8 @@ var sheetState = "peek", PEEK = 172, MIN = 30, sideOpen = true;
 (function(){ try { var pr = document.createElement("div"); pr.style.cssText = "position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden"; document.body.appendChild(pr); MIN = 26 + (parseFloat(getComputedStyle(pr).paddingBottom) || 0); pr.remove(); } catch(e){} })();
 // Seitenleiste statt Blatt: breite Bildschirme und Telefone im Querformat
 var desktop = window.matchMedia("(min-width: 900px), (orientation:landscape) and (max-height:500px)");
+document.body.classList.toggle("k2e", !desktop.matches); // Aufbau 2E nur auf dem Telefon hoch (20-karte-aufbau.js)
+desktop.addEventListener("change", function(){ document.body.classList.toggle("k2e", !desktop.matches); });
 var quer = window.matchMedia("(orientation:landscape) and (max-height:500px)"); // Telefon quer
 
 /* ---------- Karte: MapLibre mit OpenFreeMap-Kacheln (weltweit) ---------- */
@@ -12214,7 +12272,7 @@ function onMove(){
   var c = map.getCenter();
   V.m = mppAt(map.getZoom(), c.lat); V.r = -map.getBearing()*Math.PI/180;
   $("compass").querySelector("svg").style.transform = "rotate("+(V.r*180/Math.PI)+"deg)";
-  v3dShow(); globeBg();
+  v3dShow(); globeBg(); k2Rot();
   scheduleOverlay();
 }
 function applyView(){ onMove(); }
@@ -15896,7 +15954,7 @@ $("zfit").addEventListener("click", fitDay);
 $("compass").addEventListener("click", function(){ v3dDone = true; map.easeTo({bearing:0, pitch:0, duration: reduceMotion?0:400}); });
 $("b3dBtn").addEventListener("click", v3dToggle);
 window.addEventListener("resize", function(){ requestAnimationFrame(v3dPlace); });
-$("layersBtn").addEventListener("click", function(){ var open = $("layers").hidden; $("layers").hidden = !open; if(open){ $("lVis").checked = visOn(); $("lAllP").checked = allPOn(); renderWishCats(); renderPoiCats(); if(DEST) destNeed("nb"); } this.setAttribute("aria-expanded", open); vtView(); placeFloating(); });
+$("layersBtn").addEventListener("click", function(){ var open = $("layers").hidden; $("layers").hidden = !open; if(open){ k2Tools(); $("lVis").checked = visOn(); $("lAllP").checked = allPOn(); renderWishCats(); renderPoiCats(); if(DEST) destNeed("nb"); } this.setAttribute("aria-expanded", open); vtView(); placeFloating(); });
 ["lSub","lBus","lFerry","lWish","lNb","lRoute"].forEach(function(id){
   $(id).addEventListener("change", function(){
     layers = {sub:$("lSub").checked, bus:$("lBus").checked, ferry:$("lFerry").checked, wish:$("lWish").checked, nb:$("lNb").checked, route:$("lRoute").checked, bike:$("lBike").checked}; lsSet("nyc-l-ferry", layers.ferry?"1":"0"); lsSet("nyc-l-nb", layers.nb?"1":"0"); lsSet("nyc-l-route", layers.route?"1":"0"); if(tab==="day") renderSheet();
@@ -16284,19 +16342,21 @@ var DM_VIEW = {
   wish: function(){ dmPages(); if(tab!=="wish"){ tab = "wish"; renderSheet(); } dmSheetUp(); },
   stay: function(){ dmPages(); plOpen("stay"); scheduleOverlay(); },
   trip: function(){ dmPages(); if(!tdraft && tab!=="trip"){ tab = "trip"; renderSheet(); } dmSheetUp(); },
-  tripmenu: function(){ dmPages(); $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); },
+  tripmenu: function(){ dmPages(); if(k2()) dmSheetUp(); $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); },
   layers: function(){ dmPages(); if($("layers").hidden) $("layersBtn").click(); var g = $("lTrGrp"); if(g && g.hidden && $("lTrBtn")){ $("lTrBtn").click(); dmPrev.lgrp = true; } },
   photo: function(){ dmPages(); var ph = T().photos || {}, pid = Object.keys(ph).filter(function(k){ return P(k) && (ph[k]||[]).length; })[0]; if(pid) openJPop(pid, dayOf(pid), ph[pid][0]); },
   disc: function(){ openDcPage(); },
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
+var K2DM = {"#rail":["#k2h .k2day", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#tbSearch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
   dm.hidden = true;
   (DM_VIEW[st.real.v] || DM_VIEW.map)();
-  var t = document.querySelector(st.real.el), r = t && t.getBoundingClientRect();
+  var sel = st.real.el, km = k2() && K2DM[sel]; if(km){ sel = km[0]; if(km[1]==="up") dmSheetUp(); else if(km[1]==="min") setSheet("min"); } // Aufbau 2E: Bedienelemente sitzen woanders
+  var t = document.querySelector(sel), r = t && t.getBoundingClientRect();
   if(t && r.width && r.height){ try { t.scrollIntoView({block:"nearest", inline:"nearest"}); } catch(e){} r = t.getBoundingClientRect(); }
   if(!t || !r.width || !r.height){ dmBack(); var m = dm.querySelector(".dm-miss"); if(m){ m.hidden = false; m.textContent = "Das erscheint in deiner App, sobald du eine Reise mit Orten und Fotos hast."; } return null; }
   var sp = document.createElement("div"); sp.id = "dmSpot"; sp.className = "dm-spot"; sp.setAttribute("role", "dialog"); sp.setAttribute("aria-label", st.t);
@@ -16600,7 +16660,7 @@ document.addEventListener("change", function(e){ if((e.target.id==="impFile" || 
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
 window.addEventListener("resize", function(){ tripFit(); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tripFit(); });
-function closeMenus(){ closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); }
+function closeMenus(){ closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); }
 
 function tap(x, y){
   closeMenus();
@@ -17532,6 +17592,7 @@ function placeFloating(){
   $("rail").style.maxHeight = Math.max(80, window.innerHeight - railTop - sv - 40)+"px";
   $("attr").style.bottom = (sv + 8)+"px";
   $("attr").style.left = "";
+  k2Place();
 }
 (function(){
   /* Ziehen am Blatt: über Griff und Reiter (Maus/Finger) und aus der Liste heraus (Finger) */
@@ -18379,12 +18440,13 @@ function renderTop(){
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";
   $("rail").innerHTML = r;
   $("rail").hidden = !d || !!zs;
+  k2Head(); k2Bar();
 }
 // Menüs schließen, sobald man außerhalb tippt (auch auf Reiter oder Liste)
 document.addEventListener("pointerdown", function(e){
   var t = e.target;
   if(!t.closest) return;
-  if(t.closest("#mainMenu,#menuBtn,#tripMenu,#tripBtn,#layers,#layersBtn,#addMenu,#camBtn")) return;
+  if(t.closest("#mainMenu,#menuBtn,#tripMenu,#tripBtn,#k2trip,#layers,#layersBtn,#addMenu,#camBtn,#k2add")) return;
   if(!$("mainMenu").hidden || !$("tripMenu").hidden || !$("layers").hidden || !$("addMenu").hidden) closeMenus();
 }, true);
 $("menuBtn").addEventListener("click", function(){ var open = $("mainMenu").hidden; closeMenus(); $("mainMenu").hidden = !open; this.setAttribute("aria-expanded", open); placeFloating(); });
@@ -18641,6 +18703,23 @@ function plAddOrt(i, r){
 }
 document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return;
   var v = (i.value||"").trim().slice(0, 60); if(!v){ i.value = T().name; return; } if(v===T().name) return; T().name = v; save(); dirty(); renderAll(); toast("Name gespeichert", false); });
+/* Runde Knöpfe des Tages (Entwurf S2): Plan, Tagebuch, Wunschliste, Vorschläge, Karte, Rückblick – auf dem Telefon (Aufbau 2E) auch in der Wunschliste,
+   dort führen Plan/Tagebuch/Vorschläge zurück in den Tagesplan; „Mehr“ (⋯ des Tages) ist dort ein eigener runder Knopf */
+function dayKbs(D, where){
+  var inW = where==="wish", ids = D ? ord(D.key) : [], sIds = ids.filter(function(x){ return !isHStop(x); }), HD = D && D.hotel;
+  var dv = dViewOf(), RO = isRO(), sug = RO || !D ? [] : suggest(D.key, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
+  var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
+  var rcs = D ? rcStops(D.key) : {all:[]}, k2m = k2() && D && !inW && dayMoreItems(D.key, sIds.length).length;
+  return "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
+    kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", ic("stops"), "Plan")+
+    kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", ic("note"), "Tagebuch")+
+    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, ic("save"), "Wunschliste"))+
+    (RO || !D ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", !inW && sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
+    (RO || inW || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
+    (!inW && rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
+    (k2m ? kb("data-act=\"daymore\" data-day=\""+D.key+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu diesem Tag\"", false, ic("more"), "Mehr") : "")+
+    "</div>";
+}
 function renderDay(){
   if(allOn()) return renderAllDays();
   var D = dayByKey(cur);
@@ -18660,18 +18739,9 @@ function renderDay(){
   var dd = parseD(D.key), dv = dViewOf(), RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var mshort = zl ? [zl] : []; mshort = mshort.concat([sIds.length ? (dv==="j" || RO ? sIds.length+(sIds.length===1 ? " Ort" : " Orte") : nDone+"/"+sIds.length+" erledigt") : "noch leer"]); if(pts.length && !zl) mshort.push(fmtDist(km));
   var h = zielHint()+"<div class=\"dh dhx dh2\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\" title=\""+esc(meta.join(" · "))+"\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(mshort.join(" · "))+"</p></button>";
-  if(dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
+  if(!k2() && dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
-  var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
-  var rcs = rcStops(D.key);
-  h += "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
-    kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(dv==="p")+"\"", dv==="p", ic("stops"), "Plan")+
-    kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(dv==="j")+"\"", dv==="j", ic("note"), "Tagebuch")+
-    (RO ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
-    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\"", false, ic("save"), "Wunschliste"))+
-    (RO || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
-    (rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
-    "</div>";
+  h += dayKbs(D, "day");
   if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
   if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   if(!RO && sugOpen){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
@@ -19520,7 +19590,10 @@ function placeAddMenu(){
   var nv = document.body.classList.contains("navon") && $("navAdd") && $("navAdd").offsetParent, m = $("addMenu"), b = (nv ? $("navAdd") : $("camBtn")).getBoundingClientRect();
   // während der Navigation klappt das Menü neben der linken Leiste auf
   if(nv && quer.matches){ m.style.top = Math.round(b.top)+"px"; m.style.left = "auto"; m.style.right = Math.round(window.innerWidth - b.left + 8)+"px"; return; } // quer: Leiste steht rechts
-  if(nv){ m.style.top = Math.round(b.top)+"px"; m.style.left = Math.round(b.right + 8)+"px"; m.style.right = "auto"; return; }
+  if(nv){ m.style.bottom = ""; m.style.top = Math.round(b.top)+"px"; m.style.left = Math.round(b.right + 8)+"px"; m.style.right = "auto"; return; }
+  m.style.bottom = "";
+  if(k2() && !nv){ var k = $("k2add").getBoundingClientRect(); m.style.left = ""; if(k.height){ m.style.top = "auto"; m.style.bottom = Math.round(window.innerHeight - k.top + 8)+"px"; m.style.right = Math.max(12, Math.round(window.innerWidth - k.right))+"px"; return; }
+    m.style.top = Math.round(document.querySelector(".top").getBoundingClientRect().bottom + 8)+"px"; m.style.right = "max(12px, env(safe-area-inset-right, 0px))"; return; } // Bereich offen: unter der Leiste oben rechts // Aufbau 2E: über dem + unten rechts
   m.style.left = ""; m.style.top = Math.round(b.bottom + 8)+"px"; m.style.right = Math.max(12, Math.round(window.innerWidth - b.right))+"px";
 }
 function openAddPop(){
@@ -19741,7 +19814,7 @@ function renderWish(){
   // Kopf: Suche + Hinzufügen, darunter eine Zeile Filter-Chips; Details jeweils im Auswahlfenster
   var gs = groups();
   if(wView==="grp" && !gs.length) wView = "cat";
-  var h = "<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
+  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
     "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\">+</button></div>";
   var ck = catKeys();
   var catLbl = catFilter._none ? "Keine Kategorie" : !ck.length ? "Kategorie" : ck.length===1 ? CATNAME[ck[0]] : ck.length+" Kategorien";
@@ -20720,7 +20793,7 @@ function applyRO(){
   var ro = isRO(), k = ro ? S.cur : "";
   document.body.classList.toggle("ro", ro); document.body.classList.toggle("tro", trRO());
   // Ansicht: keine Wunschliste; abgeschlossene Reise zeigt nur das Tagebuch und heißt auch so
-  var dl = finJ() ? "Tagebuch" : "Tagesplan", sos = $("sheetOpen") && $("sheetOpen").querySelector("span"), sot = ro ? dl : "Planung"; if(sos && sos.textContent!==sot) sos.textContent = sot;
+  var dl = finJ() ? "Tagebuch" : "Tagesplan"; k2Bar();
   var tdy = $("tabDay"); if(tdy && tdy.textContent!==dl) tdy.textContent = dl;
   if(ro && tab==="wish") tab = "day";
   if(k===roWas) return; roWas = k;
@@ -21227,7 +21300,9 @@ document.addEventListener("click", function(e){
     case "chphfull": chPhFull(t.getAttribute("data-k")); break;
     case "chplph": chPlGal(t.getAttribute("data-k")); break;
     case "chshareto": chShareTo(t.getAttribute("data-uid"), t.getAttribute("data-pid")); break;
-    case "navsrch": if(gsPage) pageTop("gsView"); else openGsPage(); break;
+    case "navsrch": // Aufbau 2E (Telefon hoch): auf der Karte sucht die Lupe der Leiste Orte (Kartensuche), sonst allgemeine Suche
+      if(k2() && !(profOpen || ntPage || lsPage || dcPage || gsPage || chPage || PL.open)){ if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); openSearch(); break; }
+      if(gsPage) pageTop("gsView"); else openGsPage(); break;
     case "gstrip": closeGsPage(); var gtr = t.getAttribute("data-trip"); if(S.trips[gtr] && gtr!==S.cur){ grpSel = ""; S.cur = gtr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "gsplace": closeGsPage(); closeProfile(); var gpt = t.getAttribute("data-trip"), gpp = t.getAttribute("data-pid");
       if(S.trips[gpt] && gpt!==S.cur){ grpSel = ""; S.cur = gpt; save(); tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); }
@@ -21537,7 +21612,7 @@ document.addEventListener("click", function(e){
     case "wsort": var sv = t.getAttribute("data-v").split(":"); wView = sv[0]; if(sv[1]){ wDistDir = sv[1]; lsSet("rp-wdir", wDistDir); } lsSet("rp-wview", wView); closeCatPop(); renderSheet(); break;
     case "wreset": catFilter = {}; grpSel = ""; wZiel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
     case "wview": var wv = t.getAttribute("data-v"); if(wv==="dist" && wView==="dist"){ wDistDir = wDistDir==="asc" ? "desc" : "asc"; lsSet("rp-wdir", wDistDir); } wView = wv; lsSet("rp-wview", wView); renderSheet(); break;
-    case "dview": setDView(t.getAttribute("data-v")); renderSheet(); var bdv = $("body"); if(bdv) bdv.scrollTop = 0; break;
+    case "dview": if(tab==="wish") tab = "day"; setDView(t.getAttribute("data-v")); renderSheet(); var bdv = $("body"); if(bdv) bdv.scrollTop = 0; break;
     case "recap": closeJpMore(); openRecap(t.getAttribute("data-day") || cur); break;
     case "jopen": var jop = t.getAttribute("data-pid"), jod = t.getAttribute("data-day");
       // Karte zum Punkt bewegen (bei einem anderen Tag auch dessen Tagesroute zeigen)
@@ -21705,7 +21780,7 @@ document.addEventListener("click", function(e){
       if(goSt.from==="me" && me){ sel = goSt.id; meRoute = false; renderCard(); t = document.querySelector("[data-act=meroute]"); if(t) t.click(); }
       else { var gk = dayOf(goSt.id); if(gk){ if(gk!==cur){ cur = gk; renderAll(); } var gi = -1; dayLegs(cur).forEach(function(lg, i){ if(lg[1] && lg[1].id===goSt.id) gi = i; }); if(gi>-1){ legSel = -1; var lb = document.querySelector("[data-act=legsel][data-leg=\""+gi+"\"]"); var gp = dayLegs(cur)[gi]; if(gp && legMode(gp[0], gp[1])!=="oepnv"){ setLegMode(gp[0], gp[1], "oepnv"); renderSheet(); lb = document.querySelector("[data-act=legsel][data-leg=\""+gi+"\"]"); } if(lb) lb.click(); } } }
       break;
-    case "sugtoggle": sugOpen = !sugOpen; lsSet("nyc-sug-open", sugOpen?"1":"0"); renderSheet(); scheduleOverlay(); break;
+    case "sugtoggle": if(tab==="wish"){ tab = "day"; sugOpen = false; } sugOpen = !sugOpen; lsSet("nyc-sug-open", sugOpen?"1":"0"); renderSheet(); scheduleOverlay(); break;
     case "done": if(T().done[id]) delete T().done[id]; else { T().done[id] = true; doneMove(id); } save(); renderSheet(); if(sel===id) renderCard(); scheduleOverlay(); if(jp && jp.pid===id && !$("jPop").hidden) renderJPop(); break;
     case "list": activeList = t.getAttribute("data-list"); renderSheet(); scheduleOverlay(); break;
     case "lsub": var ln = t.getAttribute("data-line"); if(offSub[ln]) delete offSub[ln]; else offSub[ln] = 1; applyLines(); break;
@@ -22008,7 +22083,7 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
 /* Suche offen: Antippen in der oberen Leiste (Reiter, Reise-Auswahl, Plus …) schließt die Suche zuerst, die Aktion läuft dann normal weiter */
-document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]")) return; closeSearch(); }, true);
+document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]") || (k2() && t.closest("[data-act=navsrch]"))) return; closeSearch(); }, true); // Aufbau 2E: Lupe der Leiste schaltet die Kartensuche selbst um
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
 /* Escape am Rechner: schließt das oberste Menü oder Fenster – wie ein Tipp daneben bzw. auf × (Formulare mit Eingaben bleiben offen) */
 document.addEventListener("keydown", function(e){
@@ -22715,6 +22790,85 @@ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().c
 if("serviceWorker" in navigator) window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
 // Zugang für die automatischen Klicktests (tests/smoke.mjs) – nur mit ?rptest in der Adresse
 if(/[?&]rptest\b/.test(location.search)) window.__rp = function(code){ return eval(code); };
+/*@@ src/teile/20-karte-aufbau.js @@*/
+/* ---------- Kartenansicht Aufbau 2E „Eine Leiste, ein Zweck“ (Ferdinand 07.12.2026) ----------
+   Nur Telefon hoch (body.k2e, = kein Breitbild/quer): oben nur die Leiste, keine Reise-/Tag-Kapsel und keine Tagesleiste mehr.
+   Rechts unten nur Werkzeugknopf (#layersBtn öffnet das Glas-Menü mit Kartenart, 3D, Tagesroute, Privatsphäre, ÖPNV & Bezirke) und Standort;
+   Kompass nur bei gedrehter/gekippter Karte. Unten: KI rund · Leiste „Tagebuch“ (zeigt Reise · Tag nur als Info, öffnet nur den Bereich) · + rund.
+   Im geöffneten Bereich oben Felder Reise ⌄ (Reiseauswahl) und Tag ⌄ (Pop-up „Tag wählen“) und ×, darunter die runden Knöpfe (dayKbs). */
+function k2(){ return document.body.classList.contains("k2e"); }
+function k2DayLbl(D){ var dd = parseD(D.key); return D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3); }
+function k2TripName(){
+  var zs = zsOn(), zt = zs && Z(zs);
+  return zs===BRW ? "Stöbern" : zt ? zt.name : noTrip() ? "Reise wählen" : T().name;
+}
+/* Kopf im geöffneten Bereich: Reise ⌄ | Tag ⌄ | × */
+function k2Head(){
+  var el = $("k2h"); if(!el) return;
+  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
+  var h = "<button type=\"button\" class=\"k2f k2trip\" id=\"k2trip\" data-act=\"k2trip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
+    (!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\">"+ic("eye")+"</i>" : "")+"<b>"+esc(k2TripName())+"</b>"+CHEV+"</button>";
+  if(all) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
+  else if(d) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
+  h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button>";
+  if(el.innerHTML!==h) el.innerHTML = h;
+}
+/* Leiste unten (eingeklappt): Titel Tagebuch, darunter Reise · Tag nur zur Info; die ganze Leiste öffnet den Bereich */
+var K2NOTE = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z\"/><path d=\"M14 3.5V9h5.5M8.5 13h7M8.5 16.5h5\"/></svg>";
+var K2UP = "<svg class=\"k2up\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10l4-4 4 4\"/></svg>";
+function k2Bar(){
+  var b = $("sheetOpen"); if(!b) return;
+  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
+  var ttl = zs ? "Orte" : isRO() && !finJ() ? "Tagesplan" : "Tagebuch";
+  var sub = "<span class=\"k2s-n\">"+esc(zs===BRW ? "Keine Reise" : k2TripName())+"</span>"+
+    (all ? " <span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage" : d ? " <span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+esc(k2DayLbl(d)) : "");
+  var h = "<span class=\"k2i\">"+K2NOTE+"</span><span class=\"k2t\"><b>"+ttl+"</b><small>"+sub+"</small></span>"+K2UP;
+  if(b.innerHTML!==h) b.innerHTML = h;
+  b.setAttribute("aria-label", ttl+" öffnen – "+b.querySelector("small").textContent);
+  k2Fit(); requestAnimationFrame(k2Fit);
+}
+/* kein angeschnittener Text: passt Reise + Tag nicht in die Leiste, bleibt nur der Tag stehen */
+function k2Fit(){ var s = $("sheetOpen") && $("sheetOpen").querySelector("small"); if(!s || !s.querySelector(".k2b")) return; s.classList.remove("nonm"); var n = s.querySelector(".k2s-n"); if(n && n.scrollWidth > n.clientWidth + 1) s.classList.add("nonm"); }
+/* Werkzeuge im Glas-Menü der Kartenebenen (oberhalb von ÖPNV & Bezirke) */
+function k2Tools(pitch){
+  var el = $("lTools"); if(!el) return;
+  var p3 = pitch!=null ? pitch > 1 : !!(map && map.getPitch() > 1), gh = $("ghostBtn"), d = dayByKey(cur) && !zsOn();
+  var row = function(act, ico, lbl, val, attrs){ return "<button type=\"button\" class=\"lt-row\" data-act=\""+act+"\""+(attrs||"")+"><span class=\"lt-i\">"+ico+"</span><span class=\"lt-l\">"+lbl+"</span>"+(val ? "<span class=\"lt-v\">"+val+"</span>" : "")+"</button>"; };
+  el.innerHTML = row("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", p3 ? "an" : "aus", " role=\"switch\" aria-checked=\""+p3+"\"")+
+    (d ? row("k2fit", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M10 1v3M10 16v3M1 10h3M16 10h3\"/></svg>", "Tagesroute zeigen", "") : "")+
+    (gh && !gh.hidden ? row("k2ghost", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z\"/><circle cx=\"8\" cy=\"9\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\".9\" fill=\"currentColor\"/></svg>", "Privatsphäre", ghostOn() ? "an" : "aus", " role=\"switch\" aria-checked=\""+ghostOn()+"\"") : "");
+}
+/* gedrehte oder gekippte Karte: Kompass zeigen */
+function k2Rot(){ if(!map) return; var r = Math.abs(map.getBearing()) > 1 || map.getPitch() > 1; if(document.body.classList.contains("k2rot")!==r) document.body.classList.toggle("k2rot", r); }
+/* Lage der schwebenden Teile im Aufbau 2E (aus placeFloating) */
+function k2Place(){
+  if(!k2()) return;
+  k2Fit();
+  var sv = sheetVisible(), H = window.innerHeight, c = $("ctrl");
+  if(document.body.classList.contains("navon")) c.style.bottom = ""; // Navigation: Knöpfe bleiben oben unter den Hinweisen (navPlace)
+  else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px"; }
+  var lb = $("layersBtn").getBoundingClientRect(), L = $("layers"), topB = document.querySelector(".top").getBoundingClientRect().bottom;
+  if(lb.height){ L.style.top = "auto"; L.style.bottom = Math.round(H - lb.bottom)+"px"; L.style.right = Math.round(window.innerWidth - lb.left + 8)+"px"; L.style.maxHeight = Math.max(160, Math.round(lb.bottom - topB - 12))+"px"; }
+  var tb = $("k2trip"), tm = $("tripMenu");
+  if(tb && !tm.hidden){ var r = tb.getBoundingClientRect(); tm.style.left = Math.round(Math.max(12, r.left))+"px"; tm.style.top = Math.round(r.bottom + 6)+"px"; tm.style.maxHeight = Math.max(200, Math.round(H - r.bottom - 18))+"px"; }
+}
+function k2TripMenu(btn){
+  var open = $("tripMenu").hidden; closeMenus();
+  if(!open) return;
+  if(!btn.closest("#sheet")) setSheet("mid");
+  $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); btn.setAttribute("aria-expanded", true); placeFloating();
+}
+document.addEventListener("click", function(e){
+  var t = e.target.closest && e.target.closest("[data-act^=k2]"); if(!t) return;
+  var a = t.getAttribute("data-act");
+  if(a==="k2trip"){ e.stopPropagation(); k2TripMenu(t); }
+  else if(a==="k2close"){ e.stopPropagation(); closeMenus(); setSheet("min"); }
+  else if(a==="k23d"){ e.stopPropagation(); var to3 = !(map && map.getPitch() > 1); v3dToggle(); k2Tools(to3 ? 50 : 0); }
+  else if(a==="k2fit"){ e.stopPropagation(); closeMenus(); fitDay(); }
+  else if(a==="k2ghost"){ e.stopPropagation(); setGhost(!ghostOn()); k2Tools(); }
+}, true);
+if(k2() && sheetState==="peek") setSheet("min"); // Start: Karte oben frei, unten nur die Leiste
+k2Head(); k2Bar();
 /*@@ ende @@*/
 })();
 </script>

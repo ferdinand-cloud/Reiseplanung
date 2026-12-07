@@ -60,6 +60,7 @@ function placeFloating(){
   $("rail").style.maxHeight = Math.max(80, window.innerHeight - railTop - sv - 40)+"px";
   $("attr").style.bottom = (sv + 8)+"px";
   $("attr").style.left = "";
+  k2Place();
 }
 (function(){
   /* Ziehen am Blatt: über Griff und Reiter (Maus/Finger) und aus der Liste heraus (Finger) */
@@ -907,12 +908,13 @@ function renderTop(){
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";
   $("rail").innerHTML = r;
   $("rail").hidden = !d || !!zs;
+  k2Head(); k2Bar();
 }
 // Menüs schließen, sobald man außerhalb tippt (auch auf Reiter oder Liste)
 document.addEventListener("pointerdown", function(e){
   var t = e.target;
   if(!t.closest) return;
-  if(t.closest("#mainMenu,#menuBtn,#tripMenu,#tripBtn,#layers,#layersBtn,#addMenu,#camBtn")) return;
+  if(t.closest("#mainMenu,#menuBtn,#tripMenu,#tripBtn,#k2trip,#layers,#layersBtn,#addMenu,#camBtn,#k2add")) return;
   if(!$("mainMenu").hidden || !$("tripMenu").hidden || !$("layers").hidden || !$("addMenu").hidden) closeMenus();
 }, true);
 $("menuBtn").addEventListener("click", function(){ var open = $("mainMenu").hidden; closeMenus(); $("mainMenu").hidden = !open; this.setAttribute("aria-expanded", open); placeFloating(); });

@@ -150,6 +150,8 @@ var sheetState = "peek", PEEK = 172, MIN = 30, sideOpen = true;
 (function(){ try { var pr = document.createElement("div"); pr.style.cssText = "position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden"; document.body.appendChild(pr); MIN = 26 + (parseFloat(getComputedStyle(pr).paddingBottom) || 0); pr.remove(); } catch(e){} })();
 // Seitenleiste statt Blatt: breite Bildschirme und Telefone im Querformat
 var desktop = window.matchMedia("(min-width: 900px), (orientation:landscape) and (max-height:500px)");
+document.body.classList.toggle("k2e", !desktop.matches); // Aufbau 2E nur auf dem Telefon hoch (20-karte-aufbau.js)
+desktop.addEventListener("change", function(){ document.body.classList.toggle("k2e", !desktop.matches); });
 var quer = window.matchMedia("(orientation:landscape) and (max-height:500px)"); // Telefon quer
 
 /* ---------- Karte: MapLibre mit OpenFreeMap-Kacheln (weltweit) ---------- */
@@ -496,7 +498,7 @@ function onMove(){
   var c = map.getCenter();
   V.m = mppAt(map.getZoom(), c.lat); V.r = -map.getBearing()*Math.PI/180;
   $("compass").querySelector("svg").style.transform = "rotate("+(V.r*180/Math.PI)+"deg)";
-  v3dShow(); globeBg();
+  v3dShow(); globeBg(); k2Rot();
   scheduleOverlay();
 }
 function applyView(){ onMove(); }

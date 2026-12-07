@@ -704,7 +704,7 @@ $("zfit").addEventListener("click", fitDay);
 $("compass").addEventListener("click", function(){ v3dDone = true; map.easeTo({bearing:0, pitch:0, duration: reduceMotion?0:400}); });
 $("b3dBtn").addEventListener("click", v3dToggle);
 window.addEventListener("resize", function(){ requestAnimationFrame(v3dPlace); });
-$("layersBtn").addEventListener("click", function(){ var open = $("layers").hidden; $("layers").hidden = !open; if(open){ $("lVis").checked = visOn(); $("lAllP").checked = allPOn(); renderWishCats(); renderPoiCats(); if(DEST) destNeed("nb"); } this.setAttribute("aria-expanded", open); vtView(); placeFloating(); });
+$("layersBtn").addEventListener("click", function(){ var open = $("layers").hidden; $("layers").hidden = !open; if(open){ k2Tools(); $("lVis").checked = visOn(); $("lAllP").checked = allPOn(); renderWishCats(); renderPoiCats(); if(DEST) destNeed("nb"); } this.setAttribute("aria-expanded", open); vtView(); placeFloating(); });
 ["lSub","lBus","lFerry","lWish","lNb","lRoute"].forEach(function(id){
   $(id).addEventListener("change", function(){
     layers = {sub:$("lSub").checked, bus:$("lBus").checked, ferry:$("lFerry").checked, wish:$("lWish").checked, nb:$("lNb").checked, route:$("lRoute").checked, bike:$("lBike").checked}; lsSet("nyc-l-ferry", layers.ferry?"1":"0"); lsSet("nyc-l-nb", layers.nb?"1":"0"); lsSet("nyc-l-route", layers.route?"1":"0"); if(tab==="day") renderSheet();
@@ -1092,19 +1092,21 @@ var DM_VIEW = {
   wish: function(){ dmPages(); if(tab!=="wish"){ tab = "wish"; renderSheet(); } dmSheetUp(); },
   stay: function(){ dmPages(); plOpen("stay"); scheduleOverlay(); },
   trip: function(){ dmPages(); if(!tdraft && tab!=="trip"){ tab = "trip"; renderSheet(); } dmSheetUp(); },
-  tripmenu: function(){ dmPages(); $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); },
+  tripmenu: function(){ dmPages(); if(k2()) dmSheetUp(); $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); },
   layers: function(){ dmPages(); if($("layers").hidden) $("layersBtn").click(); var g = $("lTrGrp"); if(g && g.hidden && $("lTrBtn")){ $("lTrBtn").click(); dmPrev.lgrp = true; } },
   photo: function(){ dmPages(); var ph = T().photos || {}, pid = Object.keys(ph).filter(function(k){ return P(k) && (ph[k]||[]).length; })[0]; if(pid) openJPop(pid, dayOf(pid), ph[pid][0]); },
   disc: function(){ openDcPage(); },
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
+var K2DM = {"#rail":["#k2h .k2day", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#tbSearch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
   dm.hidden = true;
   (DM_VIEW[st.real.v] || DM_VIEW.map)();
-  var t = document.querySelector(st.real.el), r = t && t.getBoundingClientRect();
+  var sel = st.real.el, km = k2() && K2DM[sel]; if(km){ sel = km[0]; if(km[1]==="up") dmSheetUp(); else if(km[1]==="min") setSheet("min"); } // Aufbau 2E: Bedienelemente sitzen woanders
+  var t = document.querySelector(sel), r = t && t.getBoundingClientRect();
   if(t && r.width && r.height){ try { t.scrollIntoView({block:"nearest", inline:"nearest"}); } catch(e){} r = t.getBoundingClientRect(); }
   if(!t || !r.width || !r.height){ dmBack(); var m = dm.querySelector(".dm-miss"); if(m){ m.hidden = false; m.textContent = "Das erscheint in deiner App, sobald du eine Reise mit Orten und Fotos hast."; } return null; }
   var sp = document.createElement("div"); sp.id = "dmSpot"; sp.className = "dm-spot"; sp.setAttribute("role", "dialog"); sp.setAttribute("aria-label", st.t);

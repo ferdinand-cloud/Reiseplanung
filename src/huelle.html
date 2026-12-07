@@ -89,6 +89,7 @@
 <div class="layers" id="layers" hidden>
   <h4>Kartenart</h4>
   <div class="lmode" role="group" aria-label="Kartenart"><button type="button" data-act="mapmode" data-m="std" aria-pressed="true"><span class="lm-pic std" aria-hidden="true"></span>Karte</button><button type="button" data-act="mapmode" data-m="sat" aria-pressed="false"><span class="lm-pic sat" aria-hidden="true"></span>Satellit</button></div>
+  <div class="ltools" id="lTools" role="group" aria-label="Karte"></div>
   <h4 style="margin-top:4px">Auf der Karte</h4>
   <div class="lrow"><label><input type="checkbox" id="lTr"><span class="sw" style="background:linear-gradient(90deg,#ee352e 0 25%,var(--bus) 25% 50%,#1BA1E2 50% 75%,#0A6CDB 75%)"></span>ÖPNV <small class="ltr-n" id="lTrN"></small></label><button type="button" class="lfbtn lchev" id="lTrBtn" data-act="trgrp" aria-expanded="false" aria-controls="lTrGrp" aria-label="Verkehrsmittel auswählen" title="Verkehrsmittel auswählen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button></div>
   <div class="lgrp" id="lTrGrp" hidden>
@@ -135,6 +136,7 @@
 <section class="sheet" id="sheet" aria-label="Planung">
   <div class="grab" id="grab">
     <div class="handle"></div>
+    <div class="k2h" id="k2h" role="group" aria-label="Reise und Tag"></div>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tabDay" data-tab="day">Tagesplan</button>
       <button type="button" role="tab" id="tabWish" data-tab="wish">Wunschliste</button>
@@ -143,7 +145,7 @@
   </div>
   <div class="body" id="body"></div>
 </section>
-<button type="button" id="sheetOpen" aria-label="Planung öffnen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg><span>Planung</span></button>
+<div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button><button type="button" id="sheetOpen" aria-label="Planung öffnen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg><span>Planung</span></button><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
 
 <script>
 (function(){
@@ -167,6 +169,7 @@
 /*@@ src/teile/17-wunschliste-reise.js @@*/
 /*@@ src/teile/18-aktionen.js @@*/
 /*@@ src/teile/19-start-rueckblick.js @@*/
+/*@@ src/teile/20-karte-aufbau.js @@*/
 /*@@ ende @@*/
 })();
 </script>
