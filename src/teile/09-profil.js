@@ -247,7 +247,7 @@ function ntOpen(id){
   // Ziele (Paris, Portugal …) sind keine Reisen: S.cur auf ein Ziel setzen ließ ensureLive() still auf die
   // früheste andere Reise springen (oft eine beobachtete) – Fehlerprotokoll 07.12.2026. Ziel daher im Profil öffnen.
   var nt0 = it.trip && S.trips[it.trip];
-  if(nt0 && nt0.ziel){ closeNtPage(); openZiele(it.trip); return; }
+  if(nt0 && nt0.ziel){ closeNtPage(); openZiele(it.trip); zFromNt = true; return; } // × am Ziel → zurück zu den Mitteilungen
   if(nt0 && nt0.arch){ toast("„"+nt0.name+"“ liegt im Archiv", false); return; }
   if(it.trip && S.trips[it.trip] && S.cur!==it.trip){
     grpSel = ""; S.cur = it.trip; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay();

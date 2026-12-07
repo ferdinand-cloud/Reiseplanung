@@ -9599,7 +9599,7 @@ function dcSendMenu(key){ var btn = dcMoreBtn(key); if(!btn || !FR.friends.lengt
    Ein Ziel ist nie die aktive Reise. Besuche und Bewertungen werden nicht kopiert, sondern bei jeder Anzeige aus den
    Reisen gelesen (Verknüpfung zl = "Ziel/Ort" oder gleicher Name in der Nähe). */
 var ZR = 30000, ZBM = ic("save");
-var zOpen = "", zEdit = null, zLast = null;
+var zOpen = "", zEdit = null, zLast = null, zFromNt = false; // zFromNt: Ziel aus einer Mitteilung geöffnet (Schließen → Mitteilungen)
 function isZiel(t){ return !!(t && t.ziel); }
 function zielIds(){ return Object.keys(S.trips).filter(function(k){ var t = S.trips[k]; return t && t.ziel && !t.arch; }).sort(function(a, b){ return String(S.trips[a].name).localeCompare(S.trips[b].name); }); }
 function Z(id){ var t = S.trips[id]; return t && t.ziel && !t.arch ? t : null; }
@@ -10114,7 +10114,9 @@ function zRenderPop(){
   var nc = zp.querySelector(".pop-card"); if(nc) nc.scrollTop = st; fillPhotos(zp);
   if(kf && $("zLink")){ var i = $("zLink"); i.focus(); try { i.setSelectionRange(ss, ss); } catch(x){} }
 }
-function zClosePop(){ zOpen = ""; zLk.zid = ""; var zp = $("zPop"); if(zp){ zp.hidden = true; zp.innerHTML = ""; } if(profOpen) renderProfile(); }
+function zClosePop(){ zOpen = ""; zLk.zid = ""; var zp = $("zPop"); if(zp){ zp.hidden = true; zp.innerHTML = ""; } zFromNt = false; if(profOpen) renderProfile(); }
+/* Ziel vom Nutzer geschlossen (×, Tippen daneben, Wegwischen): kam es aus einer Mitteilung, zurück zu den Mitteilungen */
+function zCloseUser(){ var nt = zFromNt; zClosePop(); if(nt && profOpen){ closeProfile(); openNtPage(); } }
 /* Link oder Name einfügen: Google Maps, Apple Maps, Instagram/TikTok oder einfach ein Name */
 var zLk = {q:"", res:[], msg:"", src:"", busy:false, zid:""}, zLkT = null;
 function zLinkParse(txt){
@@ -10353,7 +10355,7 @@ function zMemRemove(zid, u){
     tripRef(zid).update(up).then(function(){ m.members = (m.members||[]).filter(function(x){ return x!==u; }); toast("Entfernt", false); if(profOpen) renderProfile(); }, function(e){ toast("Entfernen fehlgeschlagen: "+(e && e.message), false); });
   });
 }
-function openZiele(zid){ zEdit = null; zOpen = zid || ""; profTab = "ziele"; if(profOpen) renderProfile(); else openProfile(); }
+function openZiele(zid){ zFromNt = false; zEdit = null; zOpen = zid || ""; profTab = "ziele"; if(profOpen) renderProfile(); else openProfile(); }
 // Merken-Knopf (Lesezeichen): gefüllt, wenn der Ort schon gemerkt ist – dann öffnet er das Ziel
 function zMkBtn(q, act, key, cls){
   var f = hasLoc(q) && zFind(q), z = f && Z(f.zid);
@@ -12884,7 +12886,7 @@ function ntOpen(id){
   // Ziele (Paris, Portugal …) sind keine Reisen: S.cur auf ein Ziel setzen ließ ensureLive() still auf die
   // früheste andere Reise springen (oft eine beobachtete) – Fehlerprotokoll 07.12.2026. Ziel daher im Profil öffnen.
   var nt0 = it.trip && S.trips[it.trip];
-  if(nt0 && nt0.ziel){ closeNtPage(); openZiele(it.trip); return; }
+  if(nt0 && nt0.ziel){ closeNtPage(); openZiele(it.trip); zFromNt = true; return; } // × am Ziel → zurück zu den Mitteilungen
   if(nt0 && nt0.arch){ toast("„"+nt0.name+"“ liegt im Archiv", false); return; }
   if(it.trip && S.trips[it.trip] && S.cur!==it.trip){
     grpSel = ""; S.cur = it.trip; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay();
@@ -25133,7 +25135,7 @@ var bgDown = null;
 document.addEventListener("pointerdown", function(e){ bgDown = e.target; }, true);
 document.addEventListener("click", function(e){
   if(e.target && e.target.id && /^(zPop|catPop|acctPop|suPop|tripPop|srchPop|jPop)$/.test(e.target.id) && bgDown && bgDown!==e.target) return;
-  if(e.target.id==="zPop"){ zClosePop(); return; }
+  if(e.target.id==="zPop"){ zCloseUser(); return; }
   if(e.target.id==="catPop"){ if(lpPt){ if(Date.now()-lpAt > 900) lpClose(); } else if(!fgCancel()) closeCatPop(); return; }
   if(e.target.id==="acctPop"){ accBack(); return; }
   if(e.target.id==="suPop"){ closeSignup(); return; }
@@ -25294,7 +25296,7 @@ document.addEventListener("click", function(e){
     case "dcsendto": dcvSendTo(t.getAttribute("data-uid"), t.getAttribute("data-k")); break;
     case "zopen": closeGsPage(); closeDcPage(); closeChPage(); if(sel==="poi") select(null); openZiele(t.getAttribute("data-z")); break;
     case "znew": zEdit = zEditFrom(""); zRenderEdit(true); setTimeout(function(){ var zn = $("zName"); if(zn) zn.focus(); }, 0); break;
-    case "zback": if(zEdit && t.closest("#catPop")){ zEdit = null; closeCatPop(); break; } zEdit = null; zClosePop(); break;
+    case "zback": if(zEdit && t.closest("#catPop")){ zEdit = null; closeCatPop(); break; } zEdit = null; zCloseUser(); break;
     case "zedit": zEdit = zEditFrom(t.getAttribute("data-z")); zRenderEdit(true); break;
     case "zsave": zSaveEdit(); break;
     case "zdel": zDel(t.getAttribute("data-z")); break;

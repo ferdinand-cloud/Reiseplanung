@@ -224,7 +224,7 @@ var bgDown = null;
 document.addEventListener("pointerdown", function(e){ bgDown = e.target; }, true);
 document.addEventListener("click", function(e){
   if(e.target && e.target.id && /^(zPop|catPop|acctPop|suPop|tripPop|srchPop|jPop)$/.test(e.target.id) && bgDown && bgDown!==e.target) return;
-  if(e.target.id==="zPop"){ zClosePop(); return; }
+  if(e.target.id==="zPop"){ zCloseUser(); return; }
   if(e.target.id==="catPop"){ if(lpPt){ if(Date.now()-lpAt > 900) lpClose(); } else if(!fgCancel()) closeCatPop(); return; }
   if(e.target.id==="acctPop"){ accBack(); return; }
   if(e.target.id==="suPop"){ closeSignup(); return; }
@@ -385,7 +385,7 @@ document.addEventListener("click", function(e){
     case "dcsendto": dcvSendTo(t.getAttribute("data-uid"), t.getAttribute("data-k")); break;
     case "zopen": closeGsPage(); closeDcPage(); closeChPage(); if(sel==="poi") select(null); openZiele(t.getAttribute("data-z")); break;
     case "znew": zEdit = zEditFrom(""); zRenderEdit(true); setTimeout(function(){ var zn = $("zName"); if(zn) zn.focus(); }, 0); break;
-    case "zback": if(zEdit && t.closest("#catPop")){ zEdit = null; closeCatPop(); break; } zEdit = null; zClosePop(); break;
+    case "zback": if(zEdit && t.closest("#catPop")){ zEdit = null; closeCatPop(); break; } zEdit = null; zCloseUser(); break;
     case "zedit": zEdit = zEditFrom(t.getAttribute("data-z")); zRenderEdit(true); break;
     case "zsave": zSaveEdit(); break;
     case "zdel": zDel(t.getAttribute("data-z")); break;

@@ -1057,7 +1057,8 @@ await test("Mitteilungen: Beitritt öffnet genau die Reise bzw. das Ziel, nicht 
   await click("#ntView [data-act=ntgo][data-v=nt_jz]"); await page.waitForTimeout(400);
   ok(await rp(`S.cur`)===cur0, "Ziel aus der Mitteilung wechselt still die Reise");
   ok(await rp(`profOpen && profTab==="ziele" && zOpen===window.__z`), "Ziel aus der Mitteilung öffnet nicht im Profil");
-  await rp(`zClosePop(); closeProfile(); openNtPage()`); await page.waitForTimeout(300);
+  await click("#zPop .zdpop [data-act=zback]"); await page.waitForTimeout(400);
+  ok(await rp(`ntPage && !profOpen`) && await visible("#ntView"), "× am Ziel führt nicht zurück zu den Mitteilungen");
   await click("#ntView [data-act=ntgo][data-v=nt_jt]"); await page.waitForTimeout(400);
   ok(await rp(`S.cur`)==="t_ntb", "Reise aus der Mitteilung nicht geöffnet");
   ok(await rp(`tab`)==="trip", "Beitritt zeigt nicht die Mitreisenden der Reise");

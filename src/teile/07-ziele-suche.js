@@ -4,7 +4,7 @@
    Ein Ziel ist nie die aktive Reise. Besuche und Bewertungen werden nicht kopiert, sondern bei jeder Anzeige aus den
    Reisen gelesen (Verknüpfung zl = "Ziel/Ort" oder gleicher Name in der Nähe). */
 var ZR = 30000, ZBM = ic("save");
-var zOpen = "", zEdit = null, zLast = null;
+var zOpen = "", zEdit = null, zLast = null, zFromNt = false; // zFromNt: Ziel aus einer Mitteilung geöffnet (Schließen → Mitteilungen)
 function isZiel(t){ return !!(t && t.ziel); }
 function zielIds(){ return Object.keys(S.trips).filter(function(k){ var t = S.trips[k]; return t && t.ziel && !t.arch; }).sort(function(a, b){ return String(S.trips[a].name).localeCompare(S.trips[b].name); }); }
 function Z(id){ var t = S.trips[id]; return t && t.ziel && !t.arch ? t : null; }
@@ -519,7 +519,9 @@ function zRenderPop(){
   var nc = zp.querySelector(".pop-card"); if(nc) nc.scrollTop = st; fillPhotos(zp);
   if(kf && $("zLink")){ var i = $("zLink"); i.focus(); try { i.setSelectionRange(ss, ss); } catch(x){} }
 }
-function zClosePop(){ zOpen = ""; zLk.zid = ""; var zp = $("zPop"); if(zp){ zp.hidden = true; zp.innerHTML = ""; } if(profOpen) renderProfile(); }
+function zClosePop(){ zOpen = ""; zLk.zid = ""; var zp = $("zPop"); if(zp){ zp.hidden = true; zp.innerHTML = ""; } zFromNt = false; if(profOpen) renderProfile(); }
+/* Ziel vom Nutzer geschlossen (×, Tippen daneben, Wegwischen): kam es aus einer Mitteilung, zurück zu den Mitteilungen */
+function zCloseUser(){ var nt = zFromNt; zClosePop(); if(nt && profOpen){ closeProfile(); openNtPage(); } }
 /* Link oder Name einfügen: Google Maps, Apple Maps, Instagram/TikTok oder einfach ein Name */
 var zLk = {q:"", res:[], msg:"", src:"", busy:false, zid:""}, zLkT = null;
 function zLinkParse(txt){
@@ -758,7 +760,7 @@ function zMemRemove(zid, u){
     tripRef(zid).update(up).then(function(){ m.members = (m.members||[]).filter(function(x){ return x!==u; }); toast("Entfernt", false); if(profOpen) renderProfile(); }, function(e){ toast("Entfernen fehlgeschlagen: "+(e && e.message), false); });
   });
 }
-function openZiele(zid){ zEdit = null; zOpen = zid || ""; profTab = "ziele"; if(profOpen) renderProfile(); else openProfile(); }
+function openZiele(zid){ zFromNt = false; zEdit = null; zOpen = zid || ""; profTab = "ziele"; if(profOpen) renderProfile(); else openProfile(); }
 // Merken-Knopf (Lesezeichen): gefüllt, wenn der Ort schon gemerkt ist – dann öffnet er das Ziel
 function zMkBtn(q, act, key, cls){
   var f = hasLoc(q) && zFind(q), z = f && Z(f.zid);
