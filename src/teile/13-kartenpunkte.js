@@ -1103,7 +1103,7 @@ var DM_VIEW = {
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
-var K2DM = {"#rail":["#k2h .k2day", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
+var K2DM = {"#rail":["#k2h .k2day", "up"], "#body .dkbs [data-act=recap]":["#k2h [data-act=daymore]", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};

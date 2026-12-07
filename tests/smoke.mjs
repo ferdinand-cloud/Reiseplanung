@@ -4452,11 +4452,11 @@ await test("Dunkler Modus: Texte bleiben hell und lesbar", async () => {
   await page.emulateMedia({colorScheme: "dark"});
   await seed();
   const ink = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim());
-  const col = await page.evaluate(() => getComputedStyle(document.querySelector("#k2trip")).color);
+  const col = await page.evaluate(() => getComputedStyle(document.querySelector("#k2h .k2day")).color);
   const lum = c => { const m = c.match(/[\d.]+/g).map(Number); return (m[0]*299 + m[1]*587 + m[2]*114) / 1000; };
   ok(lum(col) > 150, "Reise-Knopf im dunklen Modus zu dunkel: "+col+" (--ink "+ink+")");
   await page.emulateMedia({colorScheme: "light"});
-  const col2 = await page.evaluate(() => getComputedStyle(document.querySelector("#k2trip")).color);
+  const col2 = await page.evaluate(() => getComputedStyle(document.querySelector("#k2h .k2day")).color);
   ok(lum(col2) < 100, "Reise-Knopf im hellen Modus zu hell: "+col2);
 });
 

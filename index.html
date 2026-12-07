@@ -5503,6 +5503,7 @@ body.k2e .k2h .k2b{width:22px;height:22px;font-size:12px}
 body.k2e .k2h .k2x{width:30px;height:30px;font-size:19px;color:var(--muted)}
 body.k2e .k2h .k2m + .k2x{margin-left:0}
 body.k2e #body .dkbs.k2row{display:flex;align-items:center;gap:8px;position:sticky;top:-6px;z-index:4;margin:-6px -16px -10px;padding:6px 16px 8px;overflow:visible;background:transparent;transition:background .15s,box-shadow .15s}
+body.k2e #body{scroll-padding-top:52px}
 /* erst beim Scrollen: Glas unter der angehefteten Zeile, feine Linie darunter (in Ruhe kein zweiter Streifen) */
 body.k2e.k2stuck #body .dkbs.k2row{background:var(--pg-top,var(--sheet));box-shadow:0 .5px 0 var(--line)}
 body.k2e #body .k2seg{flex:1 1 auto;min-width:0;display:flex;padding:2px;height:36px;box-sizing:border-box;border-radius:18px;background:var(--fill)}
@@ -16678,7 +16679,7 @@ var DM_VIEW = {
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
-var K2DM = {"#rail":["#k2h .k2day", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
+var K2DM = {"#rail":["#k2h .k2day", "up"], "#body .dkbs [data-act=recap]":["#k2h [data-act=daymore]", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
