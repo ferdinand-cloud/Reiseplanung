@@ -135,7 +135,13 @@ async function click(sel){
   // Aufbau 2E (Telefon hoch): Reise/Tag sitzen im geöffneten Bereich (erst die Leiste unten antippen), + und KI nur bei eingeklapptem Bereich (erst ×)
   if(/^#k2(trip|h)\b/.test(sel) && await visible("#sheetOpen")){ await page.locator("#sheetOpen").click(); await page.waitForTimeout(350); }
   if(/^#k2(add|ai)\b/.test(sel) && !(await visible(sel)) && await visible("#k2h .k2x")){ await page.locator("#k2h .k2x").click(); await page.waitForTimeout(350); }
-  const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((e.message||String(e)).split("\n")[0]+" ("+sel+")"); } await page.waitForTimeout(250); }
+  // Kopf C: ⋯ sitzt oben neben ×, Karte (rtoggle) und Rückblick (recap) stehen im ⋯-Menü
+  const km = /^(?:#body )?\.dkbs \[data-act=(daymore|recap|rtoggle)\]$/.exec(sel);
+  if(km && await page.evaluate(() => document.body.classList.contains("k2e"))){
+    if(km[1]==="daymore") sel = "#k2h [data-act=daymore]";
+    else { await page.locator("#k2h [data-act=daymore]").click(); await page.waitForTimeout(200); sel = "#jpMenu [data-act="+km[1]+"]"; }
+  }
+  const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((process.env.FULLERR ? (e.message||String(e)).split("\n").slice(0,14).join(" | ") : (e.message||String(e)).split("\n")[0])+" ("+sel+")"); } await page.waitForTimeout(250); }
 async function insideViewport(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel); }
 
 /* Testreise: 2 Tage zurück bis 3 Tage voraus, Stopps gestern (erledigt, mit Fotos) und heute, Wünsche */
@@ -911,8 +917,11 @@ async function dayHeadOk(where){
     const k = await page.evaluate(() => { const q = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right, h:b.height}; };
       return {trip:q("#k2h #k2trip"), day:q("#k2h .k2day"), x:q("#k2h .k2x"), W:innerWidth, acts:[...document.querySelectorAll("#body .dkbs .dkb")].map(b => b.getAttribute("data-act") || "tab:"+b.getAttribute("data-tab")), old:!!document.querySelector("#body .dh2") && getComputedStyle(document.querySelector("#body .dh2")).display!=="none"}; });
     ok(k.trip && k.day && k.x && !k.old, where+": Reise/Tag/× fehlen oder alter Tageskopf sichtbar "+JSON.stringify(k));
-    ok([k.trip, k.day, k.x].every(b => Math.abs(b.h - 46) < 2 && Math.abs((b.t+b.b)/2 - (k.trip.t+k.trip.b)/2) < 2) && k.trip.r <= k.day.l && k.day.r <= k.x.l && k.x.r <= k.W, where+": Reise, Tag und × nicht in einer Zeile "+JSON.stringify(k));
-    ok(["dview","dview","tab:wish","sugtoggle","rtoggle","recap","daymore"].every(a => k.acts.includes(a)) && k.acts.indexOf("tab:wish") < k.acts.indexOf("sugtoggle"), where+": Knöpfe fehlen/Reihenfolge "+JSON.stringify(k.acts));
+    // Kopf C (Ferdinand 07.12.): Reise · Tag als Textzeile mit ⋯ und × (eine Zeile), darunter Umschalter Plan · Tagebuch · Wunschliste · Vorschläge; Kopf zusammen höchstens ~100 pt
+    ok([k.trip, k.day, k.x].every(b => b.h <= 36 && Math.abs((b.t+b.b)/2 - (k.trip.t+k.trip.b)/2) < 2) && k.trip.r <= k.day.l && k.day.r <= k.x.l && k.x.r <= k.W, where+": Reise, Tag und × nicht in einer flachen Zeile "+JSON.stringify(k));
+    ok(JSON.stringify(k.acts)===JSON.stringify(["dview","dview","tab:wish","sugtoggle"]), where+": Umschalter falsch "+JSON.stringify(k.acts));
+    const sgh = await page.evaluate(() => { const sh = document.getElementById("sheet").getBoundingClientRect(), sg = document.querySelector("#body .k2seg").getBoundingClientRect(), ls = [...document.querySelectorAll("#body .k2seg .dkl")]; return {h:Math.round(sg.bottom - sh.top), seg:Math.round(sg.height), cut:ls.some(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().right > sg.right)}; });
+    ok(sgh.h <= 112 && sgh.seg <= 38 && !sgh.cut, where+": Kopf zu hoch oder Umschalter abgeschnitten "+JSON.stringify(sgh));
     ok(!(await visible("#sheet .tabs")), where+": Reiterleiste steht noch im Bereich");
     await click("#body .dkbs [data-act=sugtoggle]"); await page.waitForTimeout(200);
     ok(await page.locator("#body .dsugs .sug").count() > 0, where+": Vorschläge klappen nicht auf");
@@ -1486,7 +1495,8 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   ok(await rp(`tab!=="trip" && $("tripPop").hidden && tripMode()==="edit"`), "Reise-Fenster bleibt nach dem Wechsel offen");
   ok(await page.evaluate(() => { const b = document.querySelector("[data-act=navlist]"), q = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(q.x+q.width/2, q.y+q.height/2)); }), "Listen-Knopf nach dem Wechsel verdeckt");
   await rp(`pickDefaultDay(); renderSheet(); true`);
-  ok(await page.locator("#body [data-act=rtoggle]").count()===1, "Routen-Schalter fehlt beim Bearbeiten");
+  if(await rp(`k2()`)){ await rp(`k2Head(); true`); await page.locator("#k2h [data-act=daymore]").click(); await page.waitForTimeout(200); ok(await page.locator("#jpMenu [data-act=rtoggle]").count()===1, "Routen-Schalter fehlt beim Bearbeiten (⋯-Menü)"); await rp(`closeJpMore(); true`); }
+  else ok(await page.locator("#body [data-act=rtoggle]").count()===1, "Routen-Schalter fehlt beim Bearbeiten");
   ok(await page.locator("#body ol.plan").count()===1, "Stopps fehlen beim Bearbeiten");
   ok(await page.locator("#body .dkbs [data-tab=wish]").isVisible(), "Wunschliste fehlt beim Bearbeiten");
   ok(await rp(`$("sheetOpen").querySelector(".k2t b").textContent==="Planung"`), "Leiste unten heißt beim Bearbeiten nicht „Planung“");
@@ -5449,7 +5459,7 @@ await test("Querformat: Planung als Seitenleiste, Kartenknöpfe neben der Leiste
   const noOv = () => page.evaluate(() => { const tb = document.getElementById("tabbar").getBoundingClientRect(), c = document.getElementById("ctrl").getBoundingClientRect(), so = document.getElementById("sheet").getBoundingClientRect();
     const k2 = document.body.classList.contains("k2e") && getComputedStyle(document.querySelector(".toprow")).display==="none" && getComputedStyle(document.getElementById("rail")).display==="none";
     return {tb:k2, ctrl:c.top >= tb.bottom - 1 && c.bottom <= Math.min(innerHeight, so.top) + 1, rail:k2}; });
-  let ov = await noOv(); ok(ov.tb && ov.ctrl && ov.rail, "Hochkant nach Drehen überlappt: "+JSON.stringify(ov));
+  let ov = await noOv(); ok(ov.tb && ov.ctrl && ov.rail, "Hochkant nach Drehen überlappt: "+JSON.stringify(ov)+" "+JSON.stringify(await page.evaluate(() => ({c:document.getElementById("ctrl").getBoundingClientRect().toJSON(), tb:document.getElementById("tabbar").getBoundingClientRect().bottom, so:document.getElementById("sheet").getBoundingClientRect().top, st:document.body.className}))));
   await page.waitForTimeout(800); // Nachzügler vom Drehen abwarten
   await page.evaluate(() => { document.querySelector(".top").style.paddingTop = "70px"; }); await page.waitForTimeout(300);
   ov = await noOv(); ok(ov.ctrl && ov.rail, "Knöpfe folgen der Kopfleiste nicht, wenn sie später höher wird: "+JSON.stringify(ov));
@@ -8580,7 +8590,7 @@ await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges
   ok(await rp(`dayColor({i:7})===dayColor({i:0}) && yel({i:5})==="" && CATS.every(function(c){ return catCol(c[0])===CATG; })`), "Tag 8 ≠ Tag 1, dunkle Zahl auf Gelb oder Kategorie farbig");
   // Tagebuch: gewählter runder Knopf blau gefüllt, Zähler blau, keine Schrift über 600
   await rp(`$("sheetOpen").click(); true`); await page.waitForTimeout(500);
-  const t = await page.evaluate(() => { const on = document.querySelector("#body .dkb.on .dkc"), n = document.querySelector("#body .dkn");
+  const t = await page.evaluate(() => { const on = document.querySelector("#body .dkb.on .dkc") || document.querySelector("#body .k2seg .dkb.on"), n = document.querySelector("#body .dkn");
     const heavy = [...document.querySelectorAll("#sheet *")].filter(e => e.offsetParent && e.children.length===0 && e.textContent.trim() && parseInt(getComputedStyle(e).fontWeight) > 600).map(e => e.className+":"+e.textContent.trim().slice(0, 20));
     return {on:on && getComputedStyle(on).backgroundColor, n:n && getComputedStyle(n).backgroundColor, heavy}; });
   ok(t.on==="rgb(79, 116, 179)", "Gewählter Knopf nicht blau gefüllt: "+t.on);

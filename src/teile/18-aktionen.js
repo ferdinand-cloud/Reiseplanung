@@ -827,6 +827,7 @@ document.addEventListener("click", function(e){
     case "export": exportPlan(); break;
     case "legslist": closeJpMore(); legsList = !legsList; lsSet("rp-legs", legsList ? "1" : "0"); renderSheet(); break;
     case "rtoggle": // zentral: alle Etappen des Tages ein- oder ausblenden
+      if(t.closest("#jpMenu")) closeJpMore();
       var showAll = !routeAnyVisible();
       dayLegs(cur).forEach(function(pr){ var k3 = legKey(pr[0], pr[1]); if(showAll) delete legHid[k3]; else legHid[k3] = 1; });
       layers.route = true; lsSet("nyc-l-route", "1"); saveLegHid(); applyLayers(); renderSheet(); scheduleOverlay(); break;

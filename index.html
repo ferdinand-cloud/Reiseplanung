@@ -5488,6 +5488,27 @@ body.k2e .k2h{display:flex;align-items:center;gap:8px;padding:2px 0 12px}
 .k2b{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;color:#fff;font:600 12.5px/1 var(--f-body)}
 .k2b.ab{background:conic-gradient(var(--dc))}
 .k2x{flex:none;width:46px;height:46px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--ink);font:400 24px/1 var(--f-body);display:grid;place-items:center;cursor:pointer}
+/* Kopf C (Ferdinand 07.12.): Reise · Tag als Textzeile ohne Kapseln, rechts ⋯ und ×; darunter Umschalter */
+body.k2e .k2h{gap:4px;padding:0 0 8px;min-height:34px}
+body.k2e .k2h .k2f{height:34px;padding:0 4px;background:none;border-radius:10px;gap:5px;font:600 15.5px/1.2 var(--f-body)}
+body.k2e .k2h .k2f:active{background:var(--fill)}
+body.k2e .k2h .k2trip{color:var(--muted);max-width:40%}
+body.k2e .k2h .k2trip b{font-weight:500}
+body.k2e .k2h .k2day{flex:0 1 auto;min-width:0}
+body.k2e .k2h .k2day>svg{margin-left:0}
+body.k2e .k2h .k2b{width:22px;height:22px;font-size:12px}
+.k2dot{color:var(--muted);flex:none}
+.k2m{flex:none;width:30px;height:30px;margin:0 0 0 auto;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.k2m svg{width:18px;height:18px}
+body.k2e .k2h .k2x{width:30px;height:30px;font-size:19px;color:var(--muted)}
+body.k2e .k2h .k2m + .k2x{margin-left:0}
+body.k2e #body .dkbs.k2seg{display:flex;gap:0;margin:-10px 0 -10px;padding:2px;height:36px;box-sizing:border-box;border-radius:18px;background:var(--fill);overflow:visible}
+body.k2e #body .k2seg .dkb{flex:1 1 auto;width:auto;min-width:0;height:32px;padding:0 6px;flex-direction:row;justify-content:center;align-items:center;gap:4px;border-radius:16px;background:none;color:var(--ink)}
+body.k2e #body .k2seg .dkl{font:500 13px/1 var(--f-body);color:var(--ink)}
+body.k2e #body .k2seg .dkb.on{background:var(--accent)}
+body.k2e #body .k2seg .dkb.on .dkl{color:var(--onac);font-weight:600}
+body.k2e #body .k2seg .dkn{position:static;min-width:15px;height:15px;line-height:15px;padding:0 3px;font-size:10px;border-radius:8px}
+body.k2e #body .k2seg .dkb.on .dkn{background:var(--onac);color:var(--accent)}
 body.k2e #body .dh.dh2{display:none}
 body.k2e #body .dkbs{margin-top:0}
 body.k2e #body .wtop{margin-top:14px}
@@ -10895,6 +10916,11 @@ function dayMoreItems(dk, nStops){
   if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
   if(!isRO() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]);
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
+  if(k2()){ // Aufbau 2E, Kopf C: Karte und Rückblick sind keine eigenen Knöpfe mehr
+    var rc = dayByKey(dk) ? rcStops(dk) : {all:[]};
+    if(!isRO() && tab!=="wish" && dViewOf()!=="j" && nStops) a.unshift(["rtoggle", "eye", routeAnyVisible() ? "Route auf der Karte ausblenden" : "Route auf der Karte zeigen"]);
+    if(rc.all.length) a.unshift(["recap", "play", rc.pre ? "Vorschau des Tages" : "Rückblick des Tages"]);
+  }
   return a;
 }
 function openDayMore(dk, btn){
@@ -18972,6 +18998,15 @@ function dayKbs(D, where){
   var inW = where==="wish", ids = D ? ord(D.key) : [], sIds = ids.filter(function(x){ return !isHStop(x); }), HD = D && D.hotel;
   var dv = dViewOf(), RO = isRO(), sug = RO || !D ? [] : suggest(D.key, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
+  if(k2()){ // Vorschlag C (Ferdinand 07.12.): flacher Umschalter wie in iOS; Route auf der Karte und Rückblick stehen im ⋯ oben
+    var sg = function(attrs, on, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkl\">"+lbl+"</span>"+(extra||"")+"</button>"; };
+    return "<div class=\"dkbs k2seg\" role=\"group\" aria-label=\"Ansicht des Tages\">"+
+      sg("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", "Plan")+
+      sg("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", "Tagebuch")+
+      (RO ? "" : sg("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, "Wunschliste"))+
+      (RO || !D ? "" : sg("data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", !inW && sugOpen, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
+      "</div>";
+  }
   var rcs = D ? rcStops(D.key) : {all:[]}, k2m = k2() && D && !inW && dayMoreItems(D.key, sIds.length).length;
   return "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
     kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", ic("stops"), "Plan")+
@@ -22113,6 +22148,7 @@ document.addEventListener("click", function(e){
     case "export": exportPlan(); break;
     case "legslist": closeJpMore(); legsList = !legsList; lsSet("rp-legs", legsList ? "1" : "0"); renderSheet(); break;
     case "rtoggle": // zentral: alle Etappen des Tages ein- oder ausblenden
+      if(t.closest("#jpMenu")) closeJpMore();
       var showAll = !routeAnyVisible();
       dayLegs(cur).forEach(function(pr){ var k3 = legKey(pr[0], pr[1]); if(showAll) delete legHid[k3]; else legHid[k3] = 1; });
       layers.route = true; lsSet("nyc-l-route", "1"); saveLegHid(); applyLayers(); renderSheet(); scheduleOverlay(); break;
@@ -23123,8 +23159,11 @@ function k2Head(){
   var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
   var h = "<button type=\"button\" class=\"k2f k2trip\" id=\"k2trip\" data-act=\"k2trip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
     (!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\">"+ic("eye")+"</i>" : "")+"<b>"+esc(k2TripName())+"</b>"+CHEV+"</button>";
+  if(all || d) h += "<span class=\"k2dot\" aria-hidden=\"true\">·</span>";
   if(all) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
   else if(d) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
+  // Vorschlag C (Ferdinand 07.12.): Reise · Tag als ruhige Textzeile, rechts ⋯ (Mehr zum Tag: Route auf der Karte, Rückblick, Wege …) und ×
+  if(d && !all && dayMoreItems(d.key, ord(d.key).filter(function(x){ return !isHStop(x); }).length).length) h += "<button type=\"button\" class=\"k2m\" data-act=\"daymore\" data-day=\""+d.key+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu diesem Tag\" title=\"Mehr\">"+ic("more")+"</button>";
   h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button>";
   if(el.innerHTML!==h) el.innerHTML = h;
 }

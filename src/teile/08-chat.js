@@ -1316,6 +1316,11 @@ function dayMoreItems(dk, nStops){
   if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
   if(!isRO() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]);
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
+  if(k2()){ // Aufbau 2E, Kopf C: Karte und Rückblick sind keine eigenen Knöpfe mehr
+    var rc = dayByKey(dk) ? rcStops(dk) : {all:[]};
+    if(!isRO() && tab!=="wish" && dViewOf()!=="j" && nStops) a.unshift(["rtoggle", "eye", routeAnyVisible() ? "Route auf der Karte ausblenden" : "Route auf der Karte zeigen"]);
+    if(rc.all.length) a.unshift(["recap", "play", rc.pre ? "Vorschau des Tages" : "Rückblick des Tages"]);
+  }
   return a;
 }
 function openDayMore(dk, btn){
