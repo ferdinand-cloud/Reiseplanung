@@ -924,6 +924,7 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   await rp(`(function(){ T().rating = {p4:3}; T().notes = {p4:"Schöner Blick"}; setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(250);
   ok(await rp(`dViewOf()==="p" && !!$("body").querySelector("ol.plan") && !$("body").querySelector(".jsolo") && !$("body").querySelector(".fold[data-act=jtoggle]")`), "Plan-Ansicht: Stopps fehlen oder Tagebuch steht noch darunter");
   ok(await page.evaluate(() => { const o = document.querySelector("#body ol.plan"), cs = getComputedStyle(o); return parseFloat(cs.borderTopLeftRadius) >= 14 && cs.overflow==="hidden"; }), "Stopps nicht als eine Insel");
+  ok(await page.evaluate(() => { const g = document.querySelector("#body ol.plan li.st .lcol .grip"); return !g || getComputedStyle(g).backgroundColor==="rgba(0, 0, 0, 0)"; }), "Griff zeigt grauen Streifen in der Insel");
   ok(await page.evaluate(() => [...document.querySelectorAll("#body .dkbs .dkc svg")].every(e => e.getBoundingClientRect().width > 15)), "Symbole der runden Knöpfe fehlen");
   // Wege aus-/einblenden über ⋯
   const n0 = await page.locator("#body ol.plan li.tleg").count();

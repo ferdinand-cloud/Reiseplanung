@@ -5011,3 +5011,6 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 .pl-zn b{display:flex;align-items:center;gap:6px}
 .pl-zch{display:inline-grid;place-items:center;width:18px;height:18px;color:var(--muted);transition:transform .2s ease}.pl-zch svg{width:14px;height:14px}
 .pl-zb.zcl .pl-zch{transform:rotate(-90deg)}
+/* S2: Griff in der Insel ohne eigene graue Fläche (sonst grauer Streifen links in jeder Zeile) */
+#body ol.plan li.st .lcol .grip{background:none;border-radius:0}
+#body ol.plan li.st .lcol .grip:active,#body ol.plan.sorting .st.drag .grip{background:color-mix(in srgb,var(--accent) 16%,transparent)}
