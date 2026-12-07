@@ -6009,8 +6009,15 @@ body.k2e #layers #lTrGrp label{display:flex;align-items:center;gap:10px;min-heig
 body.k2e #layers #nbAdd{height:46px;border:0;border-radius:23px;background:rgba(118,118,128,.12);padding:0 16px;font:500 15.5px/1 var(--f-body);color:var(--ink)}
 body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}
 
+/* Helles Design über dem Weltraum (Globus weit rausgezoomt): Glas der Kartenknöpfe und Leisten deckender, damit es nicht grau-dunkel wirkt. Über heller Karte unverändert. */
+body.mapspace{--lg-bg:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.32)),color-mix(in srgb,var(--sheet) 78%,transparent);--lg-bd:rgba(255,255,255,.8);
+  --lg-sh:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.3),0 8px 26px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.2)}
+body.mapspace .k2dock .k2t small{color:#6e6e73}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.mapspace{--lg-bg:inherit;--lg-bd:inherit;--lg-sh:inherit} :root:not([data-theme="light"]) body.mapspace .k2dock .k2t small{color:var(--muted)} }
+:root[data-theme="dark"] body.mapspace{--lg-bg:inherit;--lg-bd:inherit;--lg-sh:inherit}
+:root[data-theme="dark"] body.mapspace .k2dock .k2t small{color:var(--muted)}
 /* Freunde und Abos (v663): Abonnenten-Zahl im Profil (nur Creator), Freund-Menü, Abo-Knopf */
-.pf-side .pf-subn{display:block;margin:6px 0 0 4px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.pf-side .pf-subn{display:block;margin:6px 0 0 4px;padding:2px 0;border:0;background:none;font:inherit;font-size:12.5px;color:var(--muted);white-space:nowrap;cursor:pointer;text-align:left}
 .pf-side .pf-subn b{font-weight:600;color:var(--ink)}
 .btn.fr-addi{width:34px;padding:0;display:inline-grid;place-items:center;flex:0 0 34px}
 .btn.fr-addi svg{width:18px;height:18px}
@@ -6099,7 +6106,7 @@ body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-
 .pfo-tcv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pfo-tcv>svg{width:26px;height:26px}
 .pfo-tcv .pfo-rt{position:absolute;left:7px;top:7px;background:rgba(255,255,255,.92);color:#1C1C1E}
-.pfo-tcv .pfo-rt.hl{color:#4F74B3}
+.pfo-tcv .pfo-rt.hl{color:#4F74B3;background:rgba(255,255,255,.92)}
 .pfo-tct{padding:7px 9px 9px;min-width:0}
 .pfo-tct b{display:block;font:600 13.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfo-tct small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:400 12px/1.3 var(--f-body);color:var(--muted);margin-top:1px}

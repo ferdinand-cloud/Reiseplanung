@@ -7838,28 +7838,34 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await rp(`/1,2 Tsd\\.\\s*Abonnenten/.test(document.querySelector("#profView .pf-side").textContent)`), "Creator-Profil zeigt Abonnenten-Zahl nicht: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   ok(await rp(`var a = document.querySelector("#profView .pf-stats").getBoundingClientRect(), p = document.querySelector("#profView .pf").getBoundingClientRect(), n = document.querySelector("#profView .pf-subn").getBoundingClientRect(); a.right <= p.right + 1 && n.top >= a.bottom - 1 && [].every.call(document.querySelectorAll("#profView .pf-stats button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Profil-Zahlen ragen über den Rand oder überlappen");
   await shot("profil-creator");
+  await rp(`SUBN.u_me = {n:1, at:Date.now()}; FR.friends = FR.friends.slice(0, 1); renderProfile(); true`); await page.waitForTimeout(150);
+  ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/1\\s*Freunde/.test(t) && /1\\s*Abonnent(?!en)/.test(t)`), "Einzahl Freund/Abonnent fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
   await rp(`closeProfile(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRIN = {}; FROUT = {}; true`);
 });
-await test("Abos: Abonnenten-Zahl nur bei Creator, je Konto genau einmal, Freunde zählen mit, Entabo zählt runter", async () => {
+await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto einmal, Freunde nie einzeln gezählt, Liste für den Creator", async () => {
   await seed();
   await rp(`window.__tx = []; acct.user = acct.user || {uid:"u_me", email:"me@test.de"};
-    var fd = function(path){ return {id:path, __p:path, collection:function(c){ return col(path+"/"+c); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, onSnapshot:function(){ return function(){}; }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, set:function(v){ __tx.push(["aset", path, v]); return Promise.resolve(); }}; };
-    var col = function(c){ var q = {doc:function(id){ return fd(c+"/"+id); }, where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, get:function(){ return Promise.resolve({docs:[], empty:true}); }, onSnapshot:function(){ return function(){}; }}; return q; };
-    fbDb = {collection:col, runTransaction:function(fn){ var tx = {get:function(r){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, set:function(r, v){ __tx.push(["set", r.__p, v]); }, delete:function(r){ __tx.push(["del", r.__p]); }}; return fn(tx); }};
-    FR.friends = [{uid:"u_fc", name:"freundcreator"}, {uid:"u_f", name:"freund"}]; CREATOR = {u_fc:true, u_f:false, u_c:true}; ABO = {c:["u_c"], off:[], cnt:["u_weg"]}; FRREADY = true; aboReady = true; aboBusy = {}; aboSync(); true`);
+    var col = function(c){ var q = {doc:function(id){ return fd(c+"/"+id); }, where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, get:function(){ return Promise.resolve(c==="subs/u_me/by" ? {docs:[{id:"u_fan"}, {id:"u_f"}]} : {docs:[], empty:true}); }, onSnapshot:function(){ return function(){}; }}; return q; };
+    var fd = function(path){ return {id:path, __p:path, collection:function(c){ return col(path+"/"+c); }, get:function(){ return Promise.resolve(path==="subs/u_me" ? {exists:true, data:function(){ return {n:2, f:99}; }} : /^profiles\\//.test(path) ? {exists:true, data:function(){ return {name:path.split("/")[1].replace("u_", "")}; }} : {exists:false, data:function(){ return {}; }}); }, onSnapshot:function(){ return function(){}; }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, set:function(v, o){ __tx.push(["aset", path, v]); return Promise.resolve(); }}; };
+    fbDb = {collection:col, runTransaction:function(fn){ var tx = {get:function(r){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, set:function(r, v, o){ __tx.push(["set", r.__p, v, !!(o && o.merge)]); }, delete:function(r){ __tx.push(["del", r.__p]); }}; return fn(tx); }};
+    FR.friends = [{uid:"u_fc", name:"freundcreator"}, {uid:"u_f", name:"freund"}]; CREATOR = {u_fc:true, u_f:false, u_c:true}; ABO = {c:["u_c"], off:[], cnt:["u_weg", "u_fc"]}; FRREADY = true; aboReady = true; aboBusy = {}; PROF = {name:"ich", nameLower:"ich", creator:true}; subFSent = -1; aboSync(); true`);
   await page.waitForTimeout(300);
   const T = await rp(`JSON.stringify(__tx)`);
-  ok(await rp(`__tx.some(function(t){ return t[0]==="set" && t[1]==="subs/u_fc" && t[2].n===1; }) && __tx.some(function(t){ return t[0]==="set" && t[1]==="subs/u_fc/by/u_me"; })`), "Freund mit Creator-Konto nicht mitgezählt: "+T);
-  ok(await rp(`__tx.some(function(t){ return t[1]==="subs/u_c/by/u_me"; })`), "Abonnierter Creator nicht mitgezählt: "+T);
-  ok(!(await rp(`__tx.some(function(t){ return /u_f\\b|subs\\/u_f\\//.test(t[1]) && t[1].indexOf("u_fc")<0; })`)), "Freund ohne Creator-Konto gezählt: "+T);
-  ok(await rp(`ABO.cnt.indexOf("u_fc") > -1 && ABO.cnt.indexOf("u_c") > -1 && ABO.cnt.indexOf("u_weg")===-1`), "Merker cnt falsch: "+await rp(`JSON.stringify(ABO)`));
+  ok(await rp(`__tx.some(function(t){ return t[0]==="set" && t[1]==="subs/u_c" && t[2].n===1 && t[3]; }) && __tx.some(function(t){ return t[0]==="set" && t[1]==="subs/u_c/by/u_me"; })`), "Abonnierter Creator ohne Freundschaft nicht mitgezählt (oder ohne merge): "+T);
+  ok(!(await rp(`__tx.some(function(t){ return t[0]==="set" && /^subs\\/u_fc/.test(t[1]); })`)), "Freund mit Creator-Konto einzeln gezählt: "+T);
+  ok(await rp(`ABO.cnt.indexOf("u_c") > -1 && ABO.cnt.indexOf("u_fc")===-1 && ABO.cnt.indexOf("u_weg")===-1`), "Merker cnt falsch (Freund/alter Eintrag nicht ausgetragen): "+await rp(`JSON.stringify(ABO)`));
+  ok(await rp(`__tx.some(function(t){ return t[0]==="aset" && t[1]==="subs/u_me" && t[2].f===2; })`), "Creator schreibt Anzahl Freunde nicht: "+T);
   await rp(`__tx = []; aboSync(); true`); await page.waitForTimeout(200);
-  ok(await rp(`__tx.length===0`), "Zweiter Abgleich zählt doppelt: "+await rp(`JSON.stringify(__tx)`));
-  await rp(`__tx = []; aboSet("u_fc", false); true`); await page.waitForTimeout(200);
-  ok(await rp(`ABO.off.indexOf("u_fc") > -1 && ABO.cnt.indexOf("u_fc")===-1`), "Entabo eines Freundes zählt nicht runter: "+await rp(`JSON.stringify([ABO, __tx])`));
+  ok(await rp(`!__tx.some(function(t){ return /^subs\\//.test(t[1]); })`), "Zweiter Abgleich zählt doppelt: "+await rp(`JSON.stringify(__tx).slice(0, 400)`));
   await rp(`aboSet("u_x", true); true`); await page.waitForTimeout(100);
   ok(await rp(`ABO.c.indexOf("u_x")===-1`), "Nicht-Creator ohne Freundschaft abonnierbar");
-  await rp(`fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; FRREADY = false; aboReady = false; true`);
+  // eigene Zahl = Abos ohne Freundschaft (2) + Freunde live (2); Liste = Freunde + Fans, Freund nicht doppelt
+  await rp(`SUBN = {}; subCount("u_me", function(n){ window.__n = n; }); true`); await page.waitForTimeout(150);
+  ok(await rp(`window.__n===4`), "Eigene Abonnenten-Zahl falsch: "+await rp(`window.__n`));
+  await rp(`subListOpen(); true`); await page.waitForTimeout(400);
+  ok(await rp(`var t = [].map.call(document.querySelectorAll("#catPop .sub-pop .fn b"), function(b){ return b.textContent; }).sort().join(); t==="@fan,@freund,@freundcreator"`), "Abonnenten-Liste falsch: "+await rp(`document.querySelector("#catPop").textContent`));
+  await shot("abonnenten-liste");
+  await rp(`closeCatPop(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRREADY = false; aboReady = false; PROF = null; true`);
 });
 await test("Entdecken: Abos | Freunde | Alle – nicht abonnierte Freunde erscheinen nirgends", async () => {
   await seed();
@@ -8423,6 +8429,15 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   await page.waitForTimeout(300);
   ok(await rp(`map.getProjection() && map.getProjection().type`)==="globe", "Projektion nicht Globus: "+await rp(`JSON.stringify(map.getProjection())`));
   ok(await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund fehlt beim Rauszoomen");
+  // weitestes Rauszoomen: Globus höchstens ~90 % der Bildbreite klein (Ferdinand 07.12.), darunter lässt die Karte nicht zoomen
+  const mz = await rp(`map.getMinZoom()`), want = Math.log2(1.02*390*Math.PI/512);
+  ok(Math.abs(mz - want) < .02, "Mindest-Zoom für den Globus falsch: "+mz+" statt "+want);
+  await rp(`map.jumpTo({zoom:0}); true`); await page.waitForTimeout(400); await shot("globus-min"); ok(await rp(`map.getZoom()`) > want - .6, "Karte lässt sich weiter als bis zum Globus rauszoomen: "+await rp(`map.getZoom()`));
+  // hell über Weltraum: Glas der unteren Knöpfe deckender, über der Stadt wieder normal
+  ok(await rp(`document.body.classList.contains("mapspace")`), "Weltraum unten: Glas nicht deckender (body.mapspace fehlt)");
+  const lgA = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--lg-bg"));
+  ok(/78%/.test(lgA), "Glas über Weltraum nicht deckender: "+lgA);
+  await rp(`map.jumpTo({zoom:1.5}); true`);
   // New York vorne sichtbar, Tokio auf der Rückseite → außerhalb des Bildes (SVG-Overlay zeichnet es nicht)
   const ny = await rp(`pt({la:40.7, lo:-74})`), tk = await rp(`pt({la:35.68, lo:139.7})`);
   ok(ny[0] > 0 && ny[0] < 390 && ny[1] > 0 && ny[1] < 844, "New York nicht im Bild: "+JSON.stringify(ny));
@@ -8432,9 +8447,11 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   // Stadtzoom: flach wie bisher, Punkte deckungsgleich mit Mercator
   await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:14}); true`); await page.waitForTimeout(200);
   ok(!await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund bei Stadtzoom");
+  ok(!await rp(`document.body.classList.contains("mapspace")`), "Stadtzoom: Glas bleibt deckend (mapspace)");
   const a = await rp(`pt({la:40.76, lo:-73.98})`), b = await rp(`(function(){ var q = map.project([-73.98, 40.76]); return [q.x, q.y]; })()`);
   ok(Math.abs(a[0]-b[0]) < .5 && Math.abs(a[1]-b[1]) < .5 && a[0] > 0, "Punkt bei Stadtzoom verschoben: "+JSON.stringify([a, b]));
   await rp(`GLOBE = false; globeSet(); map.jumpTo({center:[-73.985, 40.758], zoom:12}); true`);
+  ok(await rp(`map.getMinZoom()`)===0, "Flache Karte: Mindest-Zoom bleibt gesetzt");
 });
 
 await test("3D-Karte: nach Rauszoomen aus 3D (Karte wird flach) lässt sich die Karte weiter verschieben", async () => {
