@@ -256,16 +256,16 @@ function renderDay(){
   if(pts.length) meta.push(fmtDist(km));
   var zl = ortLbl(D.key); if(zl) meta.unshift(zl);
   if(D.hint) meta.push(D.hint);
-  // Eine kompakte Zeile: Tag (mit Fortschrittsring) · Vorschau/Rückblick · Vorschläge
-  var dd = parseD(D.key), pct = sIds.length ? Math.round(nDone/sIds.length*100) : 0;
-  var h = zielHint()+"<div class=\"dh dhx\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\"><span class=\"dring\""+(sIds.length ? " role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\""+sIds.length+"\" aria-valuenow=\""+nDone+"\"" : "")+" style=\"--p:"+pct+"%\"><span class=\"b"+yel(D)+"\" style=\"background:"+dayColor(D)+"\">"+D.n+"</span></span><span class=\"dht\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(meta.join(" · "))+"</p></span></button>";
-  h += rcEntry(D);
+  // Tageskopf (Entwurf A1, Ferdinand 07.12.2026): Datum + Kennzahlen, Umschalter Plan/Tagebuch als Symbole, ⋯ (Rückblick, Events, Teilen)
+  var dd = parseD(D.key), dv = dViewOf();
+  var h = zielHint()+"<div class=\"dh dhx dh1\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\"><span class=\"dht\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(meta.join(" · "))+"</p></span></button>";
+  h += "<div class=\"dvseg\" role=\"group\" aria-label=\"Ansicht des Tages\"><button type=\"button\" data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(dv==="p")+"\" title=\"Plan\" aria-label=\"Plan\">"+ic("stops")+"</button><button type=\"button\" data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(dv==="j")+"\" title=\"Tagebuch\" aria-label=\"Tagebuch\">"+ic("note")+"</button></div>";
   var RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
-  if(!RO) h += "<button type=\"button\" class=\"dhi dsug\" data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\">"+SUGICO+"<b>"+sug.length+"</b></button>";
-  // seltene Aktionen (Events, Tag im Chat schicken) mit Text im ⋯-Menü statt als weitere Symbole
+  // seltene Aktionen (Rückblick, Events, Tag im Chat schicken) mit Text im ⋯-Menü
   if(dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
   if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
+  if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   if(!RO && sugOpen){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
     h += "<div class=\"sec dsugs\"><h5>"+sugT+"</h5>";
     if(!sug.length){ h += "<p class=\"empty\">Keine offenen Wünsche mit Ort. Lege in der Wunschliste neue Wünsche an.</p>"; }
@@ -282,10 +282,10 @@ function renderDay(){
     h += "</div>";
   }
 
-  if(finJ()) return h + journalBlock(D); // abgeschlossen, Ansichtsmodus: nur das Tagebuch, Stopps erst beim Bearbeiten
   var hn = HT ? esc(HT.n) : "", hnS = HS ? esc(HS.n) : "";
-  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4>"+(isRO() ? "" : "<button type=\"button\" class=\"rtog\" data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\">"+(routeAnyVisible()?EYE:EYEOFF)+"<span>Karte</span><span class=\"sw2\" aria-hidden=\"true\"></span></button>"+
-       "<button type=\"button\" class=\"rtog\" data-act=\"legslist\" role=\"switch\" aria-checked=\""+legsList+"\" aria-label=\"Wege zwischen den Stopps im Tagesplan ein- oder ausblenden\"><span>Wege</span><span class=\"sw2\" aria-hidden=\"true\"></span></button>")+"</div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
+  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4>"+(isRO() ? "" : "<button type=\"button\" class=\"rtog\" data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" title=\"Route auf der Karte\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\">"+(routeAnyVisible()?EYE:EYEOFF)+"</button>"+
+       "<button type=\"button\" class=\"rtog\" data-act=\"legslist\" role=\"switch\" aria-checked=\""+legsList+"\" title=\"Wege zwischen den Stopps\" aria-label=\"Wege zwischen den Stopps im Tagesplan ein- oder ausblenden\">"+ic("walk")+"</button>"+
+       "<button type=\"button\" class=\"rtog dsug\" data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\">"+SUGICO+"<b>"+sug.length+"</b></button>")+"</div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
   var LG = isRO() ? [] : dayLegs(cur); // Beobachter sehen keine Etappen und Verbindungen
   var legLi0 = function(a, b, i){
     var m = legMode(a, b);
@@ -349,7 +349,6 @@ function renderDay(){
   if(HT) h += hRow("@he", "Ziel");
   FB.forEach(function(f){ h += flRow(f, cur, false); });
   h += "</ol></div>";
-  h += journalBlock(D);
   return h;
 }
 var jOpen = lsGet("nyc-j-open")!=="0", LSCNT = {all:0, unrated:0, vis:{priv:0, trip:0, pub:0}};
@@ -404,7 +403,7 @@ function photosAll(id){ var ids = visitIds(id), seen = {}, out = [];
 function jItem(id, dk){
   var p = P(id), J = (T().journal||{})[dk] || {}, nt = noteOf(id), ph = photosOf(id), isHl = J.hl===p.n;
   return "<li><button type=\"button\" class=\"jcard\" data-act=\"jopen\" data-pid=\""+id+"\" data-day=\""+dk+"\">"+badge(p.c,"width:26px;height:26px")+
-    "<span class=\"jc-m\"><b>"+esc(p.n)+(isHl?" <span class=\"star\">★</span>":"")+((CMTS[id]||[]).length?" <span class=\"cmc\">"+ic("comment", "ii")+" "+CMTS[id].length+"</span>":"")+"</b><small>"+(timeOf(id)?timeOf(id)+" · ":"")+(evLoc(p) ? "in "+esc(evLoc(p).n)+" · " : p.nl ? "Ort fehlt · " : "")+(rateOf(id)?"":"noch nicht bewertet")+rateBadge(id)+"</small>"+
+    "<span class=\"jc-m\"><b>"+esc(p.n)+(isHl?" <span class=\"star\">★</span>":"")+rateBadge(id)+((CMTS[id]||[]).length?" <span class=\"cmc\">"+ic("comment", "ii")+" "+CMTS[id].length+"</span>":"")+"</b>"+(function(){ var sm = (timeOf(id)?timeOf(id)+" · ":"")+(evLoc(p) ? "in "+esc(evLoc(p).n)+" · " : p.nl ? "Ort fehlt · " : "")+(rateOf(id)?"":"noch nicht bewertet"); sm = sm.replace(/ · $/, ""); return sm ? "<small>"+sm+"</small>" : ""; })()+
     (nt ? "<span class=\"jc-t\">"+esc(nt)+"</span>" : isRO() ? "" : "<span class=\"jc-t empty\">Tippen, um Notizen und Fotos hinzuzufügen</span>")+
     (ph.length ? "<span class=\"jc-ph\">"+ph.slice(0,4).map(function(x){ return "<img data-ph=\""+x+"\" alt=\"\">"; }).join("")+(ph.length>4?"<i>+"+(ph.length-4)+"</i>":"")+"</span>" : "")+
     "</span></button></li>";
@@ -425,12 +424,16 @@ function jGroup(dk, g, mem){
     (!op && ph.length ? "<span class=\"jc-ph\">"+ph.slice(0,4).map(function(x){ return "<img data-ph=\""+x+"\" alt=\"\">"; }).join("")+(ph.length>4 ? "<i>+"+(ph.length-4)+"</i>" : "")+"</span>" : "")+
     "</span>"+CHEV+"</button>"+(op ? "<ul class=\"jlist jg-l\">"+mem.map(function(id){ return jItem(id, dk); }).join("")+"</ul>" : "")+"</li>";
 }
-function journalBlock(D){
+/* Ansicht des Tages: Plan oder Tagebuch (Umschalter im Tageskopf). Standard: abgeschlossene Reise in der Ansicht = Tagebuch, sonst Plan */
+var dView = {t:"", v:""}; // gilt nur für die Reise, in der umgeschaltet wurde
+function dViewOf(){ return (dView.t===S.cur && dView.v) || (finJ() ? "j" : "p"); }
+function setDView(v){ dView = {t:S.cur, v:v==="j" ? "j" : "p"}; }
+function journalBlock(D, solo){
   var J = (T().journal||{})[D.key] || {}, done = ord(D.key).filter(function(id){ return T().done[id] && P(id); });
   var nNotes = done.filter(function(id){ return noteOf(id) || photosOf(id).length; }).length;
   var info = done.length ? done.length+" besucht"+(nNotes?" · "+nNotes+" mit Notiz/Foto":"") : "leer";
-  var h = "<div class=\"sec\"><button type=\"button\" class=\"fold\" data-act=\"jtoggle\" aria-expanded=\""+jOpen+"\"><h4>Tagebuch · "+esc(D.lbl)+"</h4><span class=\"cnt\">"+info+"</span>"+CHEV+"</button>";
-  if(!jOpen) return h+"</div>";
+  var h = solo ? "<div class=\"sec jsolo\">" : "<div class=\"sec\"><button type=\"button\" class=\"fold\" data-act=\"jtoggle\" aria-expanded=\""+jOpen+"\"><h4>Tagebuch · "+esc(D.lbl)+"</h4><span class=\"cnt\">"+info+"</span>"+CHEV+"</button>";
+  if(!solo && !jOpen) return h+"</div>";
   h += "<div class=\"jr\">";
   flOn(D.key).forEach(function(f){ if(f.ad===D.key && f.dd!==D.key) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";

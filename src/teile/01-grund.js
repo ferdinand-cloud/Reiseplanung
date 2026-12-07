@@ -46,6 +46,8 @@ var IC = {
   ok:"<path d=\"M4.5 10.5l3.6 3.6 7.4-8\"/>", // Gewählt
   route:"<path d=\"M17 3L3 9.2l6 1.8 1.8 6z\"/>", // Route, Navigieren
   edit:"<path d=\"M13.5 3.5l3 3L7 16H4v-3z\"/>", // Bearbeiten
+  stops:"<circle cx=\"5\" cy=\"4.5\" r=\"1.8\"/><circle cx=\"5\" cy=\"15.5\" r=\"1.8\"/><path d=\"M5 6.5v7M9.5 4.5h7M9.5 15.5h7M9.5 10h5\"/>", // Tagesplan (Stopps des Tages)
+  walk:"<circle cx=\"11\" cy=\"3.8\" r=\"1.5\"/><path d=\"M8 18l2-5 2 2v3M10 13l1-5-3 1-1.5 3M11 8l2 3h2.5\"/>", // Wege zu Fuß zwischen den Stopps
   note:"<path d=\"M5.5 2.5h6l3 3v12h-9z\"/><path d=\"M11.5 2.5v3h3M8 10h4.5M8 13h4.5\"/>", // Details, Notizen
   del:"<path d=\"M4.5 6h11M8 6V4h4v2M6 6l.8 10h6.4L14 6\"/>", // Löschen
   close:"<path d=\"M5 5l10 10M15 5L5 15\"/>", // Schließen

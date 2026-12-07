@@ -4908,6 +4908,56 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 }}
 @keyframes cardup{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){ .card{animation:none !important} }
+/* ===== Tagesplan & Tagebuch „A1 · Eine Liste“ (Ferdinand 07.12.2026): Tageskopf mit Umschalter Plan/Tagebuch (Symbole),
+   Stopps/Wege bzw. Tagebuch-Einträge als EINE helle Insel mit Haarlinien, Bewertung als farbiges Wort hinter dem Namen ===== */
+:root{ --a1:rgba(255,255,255,.72); --a1t:rgba(118,118,128,.06); } /* Werte wie Suche „Ruhig · Glas“ (Vorbild für alles, Ferdinand 07.12.) */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --a1:rgba(255,255,255,.06); --a1t:rgba(255,255,255,.03); } }
+:root[data-theme="dark"]{ --a1:rgba(255,255,255,.06); --a1t:rgba(255,255,255,.03); }
+/* nur ein Reiter sichtbar (Ansicht): Reiterleiste weglassen, der Tageskopf trägt den Umschalter */
+body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none}
+#body .dh.dh1{display:flex;align-items:center;gap:10px;margin:2px 2px 0;padding:0;min-height:0;background:none;border:0;box-shadow:none}
+#body .dh1 .dhd{flex:1;min-width:0;display:block;padding:0;margin:0;background:none;border:0;box-shadow:none;text-align:left}
+#body .dh1 .dht{display:block;min-width:0}
+#body .dh1 .dht h2{margin:0;font:700 24px/1.15 var(--f-display);letter-spacing:-.02em;display:flex;align-items:center;gap:4px;color:var(--ink)}
+#body .dh1 .dht h2 .dhchev{width:16px;height:16px;color:var(--muted);flex:none}
+#body .dh1 .dht p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#body .dvseg{display:flex;flex:none;padding:3px;border-radius:19px;background:var(--fill)}
+#body .dvseg button{width:38px;height:32px;border-radius:16px;border:0;margin:0;padding:0;background:none;box-shadow:none;display:grid;place-items:center;color:var(--muted)}
+#body .dvseg button svg{width:18px;height:18px}
+#body .dvseg button[aria-pressed="true"]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#body .dh1 .dmore{flex:none;width:38px;height:38px;border-radius:50%;margin:0;padding:0;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center;box-shadow:none}
+#body .dh1 .dmore svg{width:18px;height:18px}
+/* Kopf der Route: kleine Überschrift, Schalter als Symbole */
+#body .rhead{display:flex;align-items:center;gap:2px;margin:8px 4px 6px;padding:0;min-height:0}
+#body .rhead h4{flex:1;margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+#body .rhead .rtog{width:32px;height:30px;margin:0;padding:0;border:0;border-radius:15px;background:none;box-shadow:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600}
+#body .rhead .rtog svg{display:block;width:17px;height:17px;flex:none}
+#body .rhead .rtog[aria-checked="false"]{opacity:.4}
+#body .rhead .rtog.dsug{width:auto;padding:0 8px}
+#body .rhead .rtog.dsug b{font-weight:600}
+#body .rhead .rtog.dsug[aria-expanded="true"]{background:var(--fill);color:var(--ink)}
+#body .hdrow{margin:0 4px 8px;font-size:13px;color:var(--muted)}
+/* EINE Insel: Stopps als Zeilen, Wege als schmale getönte Zwischenzeilen */
+#body ol.plan{background:var(--a1);border-radius:20px;overflow:hidden;padding:0;margin:0;box-shadow:none;border:0}
+#body ol.plan > li{margin:0 !important;border-radius:0 !important;box-shadow:none !important}
+#body ol.plan > li + li{border-top:.5px solid var(--hair)}
+#body ol.plan > li::before,#body ol.plan > li::after,#body ol.plan .stc::before,#body ol.plan .stc::after{display:none !important}
+#body ol.plan > li.st,#body ol.plan > li.st .stc{background:var(--a1) !important;box-shadow:none !important;border:0 !important;border-radius:0 !important}
+#body ol.plan > li.st.done .stc{background:var(--a1) !important}
+#body ol.plan > li.leg{background:var(--a1t) !important;padding-top:3px !important;padding-bottom:3px !important;min-height:0 !important;font-size:12.5px}
+#body ol.plan > li.leg .tl{min-height:34px}
+#body ol.plan > li.ht{background:var(--a1) !important;padding:10px 12px !important}
+/* Tagebuch als eigene Ansicht: eine Insel, Einträge mit Haarlinie getrennt */
+#body .jsolo{margin-top:14px}
+#body .jsolo .jr{padding:0;margin:0}
+#body .jlist{background:var(--a1);border-radius:20px;overflow:hidden;padding:0;margin:0;list-style:none;box-shadow:none;border:0;display:block}
+#body .jlist > li{margin:0 !important;padding:0 !important}
+#body .jlist > li + li{border-top:.5px solid var(--hair)}
+#body .jlist .jcard{background:none !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;margin:0 !important;padding:12px 14px !important;gap:12px}
+#body .jlist .jcard .jc-m > b{font-size:16px;font-weight:600}
+#body .jlist .jcard .jc-t{font-size:14.5px;line-height:1.4;color:color-mix(in srgb,var(--ink) 80%,transparent);margin-top:3px}
+#body .jlist .jcard .jc-ph img{width:64px;height:64px;border-radius:10px}
+#body .jlist .rbadge{background:none !important;color:var(--rc) !important;padding:0 0 0 4px !important;font-size:12.5px;font-weight:600;border:0 !important;box-shadow:none !important}
 /*@@ ende @@*/
 </style>
 </head>
@@ -5082,6 +5132,8 @@ var IC = {
   ok:"<path d=\"M4.5 10.5l3.6 3.6 7.4-8\"/>", // Gewählt
   route:"<path d=\"M17 3L3 9.2l6 1.8 1.8 6z\"/>", // Route, Navigieren
   edit:"<path d=\"M13.5 3.5l3 3L7 16H4v-3z\"/>", // Bearbeiten
+  stops:"<circle cx=\"5\" cy=\"4.5\" r=\"1.8\"/><circle cx=\"5\" cy=\"15.5\" r=\"1.8\"/><path d=\"M5 6.5v7M9.5 4.5h7M9.5 15.5h7M9.5 10h5\"/>", // Tagesplan (Stopps des Tages)
+  walk:"<circle cx=\"11\" cy=\"3.8\" r=\"1.5\"/><path d=\"M8 18l2-5 2 2v3M10 13l1-5-3 1-1.5 3M11 8l2 3h2.5\"/>", // Wege zu Fuß zwischen den Stopps
   note:"<path d=\"M5.5 2.5h6l3 3v12h-9z\"/><path d=\"M11.5 2.5v3h3M8 10h4.5M8 13h4.5\"/>", // Details, Notizen
   del:"<path d=\"M4.5 6h11M8 6V4h4v2M6 6l.8 10h6.4L14 6\"/>", // Löschen
   close:"<path d=\"M5 5l10 10M15 5L5 15\"/>", // Schließen
@@ -10143,7 +10195,8 @@ function chDayCard(d, key, draft){
     "</div></div>";
 }
 function dayMoreItems(dk, nStops){
-  var a = [];
+  var a = [], rs = rcStops(dk); // Tagesvorschau/-rückblick (früher Fotoknopf im Tageskopf)
+  if(rs.all.length) a.push(["recap", "play", rs.pre ? "Tagesvorschau" : dk===todayKey() ? "Dein Tag bisher" : "Tagesrückblick"]);
   if(!isRO() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]);
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
   return a;
@@ -18056,16 +18109,16 @@ function renderDay(){
   if(pts.length) meta.push(fmtDist(km));
   var zl = ortLbl(D.key); if(zl) meta.unshift(zl);
   if(D.hint) meta.push(D.hint);
-  // Eine kompakte Zeile: Tag (mit Fortschrittsring) · Vorschau/Rückblick · Vorschläge
-  var dd = parseD(D.key), pct = sIds.length ? Math.round(nDone/sIds.length*100) : 0;
-  var h = zielHint()+"<div class=\"dh dhx\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\"><span class=\"dring\""+(sIds.length ? " role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\""+sIds.length+"\" aria-valuenow=\""+nDone+"\"" : "")+" style=\"--p:"+pct+"%\"><span class=\"b"+yel(D)+"\" style=\"background:"+dayColor(D)+"\">"+D.n+"</span></span><span class=\"dht\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(meta.join(" · "))+"</p></span></button>";
-  h += rcEntry(D);
+  // Tageskopf (Entwurf A1, Ferdinand 07.12.2026): Datum + Kennzahlen, Umschalter Plan/Tagebuch als Symbole, ⋯ (Rückblick, Events, Teilen)
+  var dd = parseD(D.key), dv = dViewOf();
+  var h = zielHint()+"<div class=\"dh dhx dh1\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\"><span class=\"dht\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(meta.join(" · "))+"</p></span></button>";
+  h += "<div class=\"dvseg\" role=\"group\" aria-label=\"Ansicht des Tages\"><button type=\"button\" data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(dv==="p")+"\" title=\"Plan\" aria-label=\"Plan\">"+ic("stops")+"</button><button type=\"button\" data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(dv==="j")+"\" title=\"Tagebuch\" aria-label=\"Tagebuch\">"+ic("note")+"</button></div>";
   var RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
-  if(!RO) h += "<button type=\"button\" class=\"dhi dsug\" data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\">"+SUGICO+"<b>"+sug.length+"</b></button>";
-  // seltene Aktionen (Events, Tag im Chat schicken) mit Text im ⋯-Menü statt als weitere Symbole
+  // seltene Aktionen (Rückblick, Events, Tag im Chat schicken) mit Text im ⋯-Menü
   if(dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
   if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
+  if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   if(!RO && sugOpen){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
     h += "<div class=\"sec dsugs\"><h5>"+sugT+"</h5>";
     if(!sug.length){ h += "<p class=\"empty\">Keine offenen Wünsche mit Ort. Lege in der Wunschliste neue Wünsche an.</p>"; }
@@ -18082,10 +18135,10 @@ function renderDay(){
     h += "</div>";
   }
 
-  if(finJ()) return h + journalBlock(D); // abgeschlossen, Ansichtsmodus: nur das Tagebuch, Stopps erst beim Bearbeiten
   var hn = HT ? esc(HT.n) : "", hnS = HS ? esc(HS.n) : "";
-  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4>"+(isRO() ? "" : "<button type=\"button\" class=\"rtog\" data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\">"+(routeAnyVisible()?EYE:EYEOFF)+"<span>Karte</span><span class=\"sw2\" aria-hidden=\"true\"></span></button>"+
-       "<button type=\"button\" class=\"rtog\" data-act=\"legslist\" role=\"switch\" aria-checked=\""+legsList+"\" aria-label=\"Wege zwischen den Stopps im Tagesplan ein- oder ausblenden\"><span>Wege</span><span class=\"sw2\" aria-hidden=\"true\"></span></button>")+"</div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
+  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4>"+(isRO() ? "" : "<button type=\"button\" class=\"rtog\" data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" title=\"Route auf der Karte\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\">"+(routeAnyVisible()?EYE:EYEOFF)+"</button>"+
+       "<button type=\"button\" class=\"rtog\" data-act=\"legslist\" role=\"switch\" aria-checked=\""+legsList+"\" title=\"Wege zwischen den Stopps\" aria-label=\"Wege zwischen den Stopps im Tagesplan ein- oder ausblenden\">"+ic("walk")+"</button>"+
+       "<button type=\"button\" class=\"rtog dsug\" data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\">"+SUGICO+"<b>"+sug.length+"</b></button>")+"</div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
   var LG = isRO() ? [] : dayLegs(cur); // Beobachter sehen keine Etappen und Verbindungen
   var legLi0 = function(a, b, i){
     var m = legMode(a, b);
@@ -18149,7 +18202,6 @@ function renderDay(){
   if(HT) h += hRow("@he", "Ziel");
   FB.forEach(function(f){ h += flRow(f, cur, false); });
   h += "</ol></div>";
-  h += journalBlock(D);
   return h;
 }
 var jOpen = lsGet("nyc-j-open")!=="0", LSCNT = {all:0, unrated:0, vis:{priv:0, trip:0, pub:0}};
@@ -18204,7 +18256,7 @@ function photosAll(id){ var ids = visitIds(id), seen = {}, out = [];
 function jItem(id, dk){
   var p = P(id), J = (T().journal||{})[dk] || {}, nt = noteOf(id), ph = photosOf(id), isHl = J.hl===p.n;
   return "<li><button type=\"button\" class=\"jcard\" data-act=\"jopen\" data-pid=\""+id+"\" data-day=\""+dk+"\">"+badge(p.c,"width:26px;height:26px")+
-    "<span class=\"jc-m\"><b>"+esc(p.n)+(isHl?" <span class=\"star\">★</span>":"")+((CMTS[id]||[]).length?" <span class=\"cmc\">"+ic("comment", "ii")+" "+CMTS[id].length+"</span>":"")+"</b><small>"+(timeOf(id)?timeOf(id)+" · ":"")+(evLoc(p) ? "in "+esc(evLoc(p).n)+" · " : p.nl ? "Ort fehlt · " : "")+(rateOf(id)?"":"noch nicht bewertet")+rateBadge(id)+"</small>"+
+    "<span class=\"jc-m\"><b>"+esc(p.n)+(isHl?" <span class=\"star\">★</span>":"")+rateBadge(id)+((CMTS[id]||[]).length?" <span class=\"cmc\">"+ic("comment", "ii")+" "+CMTS[id].length+"</span>":"")+"</b>"+(function(){ var sm = (timeOf(id)?timeOf(id)+" · ":"")+(evLoc(p) ? "in "+esc(evLoc(p).n)+" · " : p.nl ? "Ort fehlt · " : "")+(rateOf(id)?"":"noch nicht bewertet"); sm = sm.replace(/ · $/, ""); return sm ? "<small>"+sm+"</small>" : ""; })()+
     (nt ? "<span class=\"jc-t\">"+esc(nt)+"</span>" : isRO() ? "" : "<span class=\"jc-t empty\">Tippen, um Notizen und Fotos hinzuzufügen</span>")+
     (ph.length ? "<span class=\"jc-ph\">"+ph.slice(0,4).map(function(x){ return "<img data-ph=\""+x+"\" alt=\"\">"; }).join("")+(ph.length>4?"<i>+"+(ph.length-4)+"</i>":"")+"</span>" : "")+
     "</span></button></li>";
@@ -18225,12 +18277,16 @@ function jGroup(dk, g, mem){
     (!op && ph.length ? "<span class=\"jc-ph\">"+ph.slice(0,4).map(function(x){ return "<img data-ph=\""+x+"\" alt=\"\">"; }).join("")+(ph.length>4 ? "<i>+"+(ph.length-4)+"</i>" : "")+"</span>" : "")+
     "</span>"+CHEV+"</button>"+(op ? "<ul class=\"jlist jg-l\">"+mem.map(function(id){ return jItem(id, dk); }).join("")+"</ul>" : "")+"</li>";
 }
-function journalBlock(D){
+/* Ansicht des Tages: Plan oder Tagebuch (Umschalter im Tageskopf). Standard: abgeschlossene Reise in der Ansicht = Tagebuch, sonst Plan */
+var dView = {t:"", v:""}; // gilt nur für die Reise, in der umgeschaltet wurde
+function dViewOf(){ return (dView.t===S.cur && dView.v) || (finJ() ? "j" : "p"); }
+function setDView(v){ dView = {t:S.cur, v:v==="j" ? "j" : "p"}; }
+function journalBlock(D, solo){
   var J = (T().journal||{})[D.key] || {}, done = ord(D.key).filter(function(id){ return T().done[id] && P(id); });
   var nNotes = done.filter(function(id){ return noteOf(id) || photosOf(id).length; }).length;
   var info = done.length ? done.length+" besucht"+(nNotes?" · "+nNotes+" mit Notiz/Foto":"") : "leer";
-  var h = "<div class=\"sec\"><button type=\"button\" class=\"fold\" data-act=\"jtoggle\" aria-expanded=\""+jOpen+"\"><h4>Tagebuch · "+esc(D.lbl)+"</h4><span class=\"cnt\">"+info+"</span>"+CHEV+"</button>";
-  if(!jOpen) return h+"</div>";
+  var h = solo ? "<div class=\"sec jsolo\">" : "<div class=\"sec\"><button type=\"button\" class=\"fold\" data-act=\"jtoggle\" aria-expanded=\""+jOpen+"\"><h4>Tagebuch · "+esc(D.lbl)+"</h4><span class=\"cnt\">"+info+"</span>"+CHEV+"</button>";
+  if(!solo && !jOpen) return h+"</div>";
   h += "<div class=\"jr\">";
   flOn(D.key).forEach(function(f){ if(f.ad===D.key && f.dd!==D.key) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
@@ -20835,7 +20891,8 @@ document.addEventListener("click", function(e){
     case "wsort": var sv = t.getAttribute("data-v").split(":"); wView = sv[0]; if(sv[1]){ wDistDir = sv[1]; lsSet("rp-wdir", wDistDir); } lsSet("rp-wview", wView); closeCatPop(); renderSheet(); break;
     case "wreset": catFilter = {}; grpSel = ""; wZiel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
     case "wview": var wv = t.getAttribute("data-v"); if(wv==="dist" && wView==="dist"){ wDistDir = wDistDir==="asc" ? "desc" : "asc"; lsSet("rp-wdir", wDistDir); } wView = wv; lsSet("rp-wview", wView); renderSheet(); break;
-    case "recap": openRecap(t.getAttribute("data-day") || cur); break;
+    case "dview": setDView(t.getAttribute("data-v")); renderSheet(); var bdv = $("body"); if(bdv) bdv.scrollTop = 0; break;
+    case "recap": closeJpMore(); openRecap(t.getAttribute("data-day") || cur); break;
     case "jopen": var jop = t.getAttribute("data-pid"), jod = t.getAttribute("data-day");
       // Karte zum Punkt bewegen (bei einem anderen Tag auch dessen Tagesroute zeigen)
       if(jod && jod!==cur && dayByKey(jod)){ cur = jod; renderAll(); }

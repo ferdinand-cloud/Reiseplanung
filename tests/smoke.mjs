@@ -131,7 +131,7 @@ async function plDrag(from, to){
 }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
-async function click(sel){ const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); await page.locator(sel).first().click(); await page.waitForTimeout(250); }
+async function click(sel){ const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((e.message||String(e)).split("\n")[0]+" ("+sel+")"); } await page.waitForTimeout(250); }
 async function insideViewport(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel); }
 
 /* Testreise: 2 Tage zurück bis 3 Tage voraus, Stopps gestern (erledigt, mit Fotos) und heute, Wünsche */
@@ -895,26 +895,49 @@ await test("Rückblick: seitlich wischen wechselt den Tag", async () => {
 });
 
 async function dayHeadOk(where){
+  // Entwurf A1 (07.12.2026): Datum links, Umschalter Plan/Tagebuch + ⋯ rechts in EINER Zeile; Vorschläge im Kopf der Route; Rückblick im ⋯-Menü
   await rp(`(function(){ sugOpen = false; select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(250);
   const r = await page.evaluate(() => { const q = s => { const e = document.querySelector("#body .dhx "+s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right}; };
     const row = document.querySelector("#body .dhx").getBoundingClientRect(), body = document.getElementById("body").getBoundingClientRect();
-    return {row:{t:row.top, b:row.bottom, h:row.height, r:row.right}, body:{r:body.right}, day:q(".dhd"), rc:q("[data-act=recap]"), sug:q("[data-act=sugtoggle]"), ring:!!document.querySelector("#body .dhx .dring[role=progressbar]"), old:!!document.querySelector("#body .fold[data-act=sugtoggle]")}; });
-  ok(r.day && r.rc && r.sug, where+": Tag, Vorschau oder Vorschläge fehlen in der Zeile "+JSON.stringify(r));
+    return {row:{t:row.top, b:row.bottom, h:row.height, r:row.right}, body:{r:body.right}, day:q(".dhd"), seg:q(".dvseg"), more:q("[data-act=daymore]"), sug:!!document.querySelector("#body .rhead [data-act=sugtoggle]"), ring:!!document.querySelector("#body .dhx .dring"), rc:!!document.querySelector("#body .dhx [data-act=recap]")}; });
+  ok(r.day && r.seg && r.more && r.sug, where+": Tag, Umschalter, ⋯ oder Vorschläge fehlen "+JSON.stringify(r));
   ok(r.row.h <= 64, where+": Tageskopf zu hoch ("+Math.round(r.row.h)+" px)");
-  ok(Math.abs((r.rc.t+r.rc.b)/2 - (r.sug.t+r.sug.b)/2) < 2 && r.rc.t >= r.row.t - 1 && r.sug.b <= r.row.b + 1, where+": Knöpfe nicht in einer Zeile "+JSON.stringify(r));
-  ok(r.day.r <= r.rc.l && r.rc.r <= r.sug.l && r.sug.r <= r.body.r + 1, where+": Reihenfolge/Überlappung falsch "+JSON.stringify(r));
-  ok(r.ring && !r.old, where+": Fortschrittsring fehlt oder alte Vorschlagszeile noch da");
-  await click("#body .dhx [data-act=sugtoggle]"); await page.waitForTimeout(200);
+  ok(Math.abs((r.seg.t+r.seg.b)/2 - (r.more.t+r.more.b)/2) < 2 && r.seg.t >= r.row.t - 1 && r.more.b <= r.row.b + 1, where+": Knöpfe nicht in einer Zeile "+JSON.stringify(r));
+  ok(r.day.r <= r.seg.l && r.seg.r <= r.more.l && r.more.r <= r.body.r + 1, where+": Reihenfolge/Überlappung falsch "+JSON.stringify(r));
+  ok(!r.ring && !r.rc, where+": Fortschrittsring oder Fotoknopf noch im Tageskopf");
+  await click("#body .rhead [data-act=sugtoggle]"); await page.waitForTimeout(200);
   ok(await page.locator("#body .dsugs .sug").count() > 0, where+": Vorschläge klappen nicht auf");
-  ok(await page.evaluate(() => document.querySelector("#body .dhx [data-act=sugtoggle]").getAttribute("aria-expanded"))==="true", where+": Vorschlagsknopf nicht als offen markiert");
+  ok(await page.evaluate(() => document.querySelector("#body .rhead [data-act=sugtoggle]").getAttribute("aria-expanded"))==="true", where+": Vorschlagsknopf nicht als offen markiert");
   await shot("tageskopf-"+where);
-  await click("#body .dhx [data-act=sugtoggle]"); await page.waitForTimeout(200);
+  await click("#body .rhead [data-act=sugtoggle]"); await page.waitForTimeout(200);
   ok(await page.locator("#body .dsugs").count()===0, where+": Vorschläge klappen nicht zu");
-  await click("#body .dhx [data-act=recap]"); await page.waitForTimeout(400);
-  ok(await visible("#rc"), where+": Tagesvorschau öffnet nicht");
+  await click("#body .dhx [data-act=daymore]"); await page.waitForTimeout(250);
+  await click("#jpMenu [data-act=recap]"); await page.waitForTimeout(400);
+  ok(await visible("#rc"), where+": Tagesvorschau öffnet nicht (⋯-Menü)");
 }
-await test("Tageskopf: Tag, Tagesvorschau und Vorschläge in einer Zeile (hoch)", async () => { await seed(); await dayHeadOk("hoch"); });
-await test("Tageskopf: Tag, Tagesvorschau und Vorschläge in einer Zeile (quer)", async () => { await seed(); await dayHeadOk("quer"); }, {vp:{width:844, height:390}, safe:{left:47, right:47, bottom:21}});
+await test("Tageskopf: Tag, Umschalter Plan/Tagebuch und ⋯ in einer Zeile (hoch)", async () => { await seed(); await dayHeadOk("hoch"); });
+await test("Tageskopf: Tag, Umschalter Plan/Tagebuch und ⋯ in einer Zeile (quer)", async () => { await seed(); await dayHeadOk("quer"); }, {vp:{width:844, height:390}, safe:{left:47, right:47, bottom:21}});
+await test("Tagesplan A1: Umschalter Plan/Tagebuch, Stopps und Einträge als eine Insel", async () => {
+  await seed(); const k = {Y: await rp(`dayOf("p4")`)};
+  await rp(`(function(){ T().rating = {p4:3}; T().notes = {p4:"Schöner Blick"}; setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(250);
+  ok(await rp(`dViewOf()==="p" && !!$("body").querySelector("ol.plan") && !$("body").querySelector(".jsolo") && !$("body").querySelector(".fold[data-act=jtoggle]")`), "Plan-Ansicht: Stopps fehlen oder Tagebuch steht noch darunter");
+  ok(await page.evaluate(() => { const o = document.querySelector("#body ol.plan"), cs = getComputedStyle(o); return parseFloat(cs.borderTopLeftRadius) >= 16 && cs.overflow==="hidden"; }), "Stopps nicht als eine Insel");
+  ok(await page.evaluate(() => document.querySelectorAll("#body .rhead .rtog svg").length===3 && [...document.querySelectorAll("#body .rhead .rtog svg")].every(e => e.getBoundingClientRect().width > 10)), "Symbole im Kopf der Route fehlen");
+  await click("#body .dvseg [data-v=j]");
+  ok(await rp(`dViewOf()==="j" && !$("body").querySelector("ol.plan") && !!$("body").querySelector(".jsolo")`), "Tagebuch-Ansicht falsch");
+  await rp(`cur = "${k.Y}"; renderSheet(); true`); await page.waitForTimeout(200);
+  ok(await rp(`$("body").querySelectorAll(".jsolo .jlist > li > .jcard").length===2 && !!$("body").querySelector(".jcard[data-pid=p4] .jc-m > b .rbadge")`), "Einträge fehlen oder Bewertung steht nicht hinter dem Namen");
+  ok(await page.locator("#body .dvseg [data-v=j][aria-pressed=true]").count()===1, "Umschalter zeigt Tagebuch nicht als gewählt");
+  await shot("a1-tagebuch");
+  await click("#body .dvseg [data-v=p]");
+  ok(await rp(`!!$("body").querySelector("ol.plan") && !$("body").querySelector(".jsolo")`), "Zurück zum Plan klappt nicht");
+  // abgeschlossene Reise in der Ansicht: startet im Tagebuch, Reiterleiste weg, Plan trotzdem ansehbar (ohne Bearbeiten)
+  await rp(`(function(){ T().fin = 1; dView = {t:"", v:""}; save(); renderAll(); return true; })()`); await page.waitForTimeout(250);
+  ok(await rp(`finJ() && dViewOf()==="j" && !!$("body").querySelector(".jsolo")`), "Ansicht startet nicht im Tagebuch");
+  ok(!(await visible("#sheet .tabs")), "Reiterleiste mit nur einem Reiter noch sichtbar");
+  await click("#body .dvseg [data-v=p]");
+  ok(await rp(`!!$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Plan in der Ansicht fehlt oder ist bearbeitbar");
+});
 await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
   await seed();
   await click("#layersBtn");
@@ -3964,7 +3987,7 @@ await test("Gruppe am Tag: Spots zusammenfassen – Kopfzeile im Tagesplan, Tage
   await rp(`(function(){ setSheet("full"); return true; })()`); await page.waitForTimeout(400);
   await page.evaluate(() => { const e = document.querySelector("#body li.dgh"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagesplan");
   // Tagebuch: Gruppe als ein Eintrag, zugeklappt; aufgeklappt einzelne Spots
-  await rp(`(function(){ ${JSON.stringify(ids)}.forEach(function(k){ T().done[k] = Date.now(); }); jOpen = true; hideDone = false; renderAll(); return true; })()`);
+  await rp(`(function(){ ${JSON.stringify(ids)}.forEach(function(k){ T().done[k] = Date.now(); }); setDView("j"); hideDone = false; renderAll(); return true; })()`);
   ok(await rp(`$("body").querySelectorAll(".jlist > .jgrp").length===1 && $("body").querySelectorAll(".jlist > li > .jcard[data-act=jopen]").length===2 && !$("body").querySelector(".jg-l")`), "Tagebuch zeigt die Gruppe nicht als einen zugeklappten Eintrag");
   ok(await rp(`/2 Spots/.test($("body").querySelector(".jg-h").textContent)`), "Anzahl Spots fehlt im Tagebuch-Eintrag");
   await page.evaluate(() => { const e = document.querySelector("#body .jgrp"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagebuch-zu");
@@ -3977,7 +4000,7 @@ await test("Gruppe am Tag: Spots zusammenfassen – Kopfzeile im Tagesplan, Tage
   // Chat: Tag teilen nennt die Gruppe
   ok(await rp(`(function(){ var o = chDayFrom(cur); return o.st.filter(function(s){ return s.g==="Brooklyn Bridge"; }).length===2 && chDayCard(o, "x").indexOf("ch-dyg") > -1; })()`), "Tag im Chat zeigt die Gruppe nicht");
   // Auflösen über die Kopfzeile, mit Rückfrage; Reise-Gruppe bleibt
-  await rp(`(function(){ T().done = {}; renderAll(); return true; })()`);
+  await rp(`(function(){ T().done = {}; setDView("p"); renderAll(); return true; })()`);
   await click("#body li.dgh [data-act=dgedit]");
   ok(await visible("#catPop .dg-del"), "Auflösen fehlt beim Bearbeiten");
   await click("#catPop .dg-del");

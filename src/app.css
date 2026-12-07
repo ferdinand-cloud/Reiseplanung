@@ -4885,3 +4885,53 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 }}
 @keyframes cardup{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){ .card{animation:none !important} }
+/* ===== Tagesplan & Tagebuch „A1 · Eine Liste“ (Ferdinand 07.12.2026): Tageskopf mit Umschalter Plan/Tagebuch (Symbole),
+   Stopps/Wege bzw. Tagebuch-Einträge als EINE helle Insel mit Haarlinien, Bewertung als farbiges Wort hinter dem Namen ===== */
+:root{ --a1:rgba(255,255,255,.72); --a1t:rgba(118,118,128,.06); } /* Werte wie Suche „Ruhig · Glas“ (Vorbild für alles, Ferdinand 07.12.) */
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --a1:rgba(255,255,255,.06); --a1t:rgba(255,255,255,.03); } }
+:root[data-theme="dark"]{ --a1:rgba(255,255,255,.06); --a1t:rgba(255,255,255,.03); }
+/* nur ein Reiter sichtbar (Ansicht): Reiterleiste weglassen, der Tageskopf trägt den Umschalter */
+body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none}
+#body .dh.dh1{display:flex;align-items:center;gap:10px;margin:2px 2px 0;padding:0;min-height:0;background:none;border:0;box-shadow:none}
+#body .dh1 .dhd{flex:1;min-width:0;display:block;padding:0;margin:0;background:none;border:0;box-shadow:none;text-align:left}
+#body .dh1 .dht{display:block;min-width:0}
+#body .dh1 .dht h2{margin:0;font:700 24px/1.15 var(--f-display);letter-spacing:-.02em;display:flex;align-items:center;gap:4px;color:var(--ink)}
+#body .dh1 .dht h2 .dhchev{width:16px;height:16px;color:var(--muted);flex:none}
+#body .dh1 .dht p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#body .dvseg{display:flex;flex:none;padding:3px;border-radius:19px;background:var(--fill)}
+#body .dvseg button{width:38px;height:32px;border-radius:16px;border:0;margin:0;padding:0;background:none;box-shadow:none;display:grid;place-items:center;color:var(--muted)}
+#body .dvseg button svg{width:18px;height:18px}
+#body .dvseg button[aria-pressed="true"]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#body .dh1 .dmore{flex:none;width:38px;height:38px;border-radius:50%;margin:0;padding:0;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center;box-shadow:none}
+#body .dh1 .dmore svg{width:18px;height:18px}
+/* Kopf der Route: kleine Überschrift, Schalter als Symbole */
+#body .rhead{display:flex;align-items:center;gap:2px;margin:8px 4px 6px;padding:0;min-height:0}
+#body .rhead h4{flex:1;margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+#body .rhead .rtog{width:32px;height:30px;margin:0;padding:0;border:0;border-radius:15px;background:none;box-shadow:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600}
+#body .rhead .rtog svg{display:block;width:17px;height:17px;flex:none}
+#body .rhead .rtog[aria-checked="false"]{opacity:.4}
+#body .rhead .rtog.dsug{width:auto;padding:0 8px}
+#body .rhead .rtog.dsug b{font-weight:600}
+#body .rhead .rtog.dsug[aria-expanded="true"]{background:var(--fill);color:var(--ink)}
+#body .hdrow{margin:0 4px 8px;font-size:13px;color:var(--muted)}
+/* EINE Insel: Stopps als Zeilen, Wege als schmale getönte Zwischenzeilen */
+#body ol.plan{background:var(--a1);border-radius:20px;overflow:hidden;padding:0;margin:0;box-shadow:none;border:0}
+#body ol.plan > li{margin:0 !important;border-radius:0 !important;box-shadow:none !important}
+#body ol.plan > li + li{border-top:.5px solid var(--hair)}
+#body ol.plan > li::before,#body ol.plan > li::after,#body ol.plan .stc::before,#body ol.plan .stc::after{display:none !important}
+#body ol.plan > li.st,#body ol.plan > li.st .stc{background:var(--a1) !important;box-shadow:none !important;border:0 !important;border-radius:0 !important}
+#body ol.plan > li.st.done .stc{background:var(--a1) !important}
+#body ol.plan > li.leg{background:var(--a1t) !important;padding-top:3px !important;padding-bottom:3px !important;min-height:0 !important;font-size:12.5px}
+#body ol.plan > li.leg .tl{min-height:34px}
+#body ol.plan > li.ht{background:var(--a1) !important;padding:10px 12px !important}
+/* Tagebuch als eigene Ansicht: eine Insel, Einträge mit Haarlinie getrennt */
+#body .jsolo{margin-top:14px}
+#body .jsolo .jr{padding:0;margin:0}
+#body .jlist{background:var(--a1);border-radius:20px;overflow:hidden;padding:0;margin:0;list-style:none;box-shadow:none;border:0;display:block}
+#body .jlist > li{margin:0 !important;padding:0 !important}
+#body .jlist > li + li{border-top:.5px solid var(--hair)}
+#body .jlist .jcard{background:none !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;margin:0 !important;padding:12px 14px !important;gap:12px}
+#body .jlist .jcard .jc-m > b{font-size:16px;font-weight:600}
+#body .jlist .jcard .jc-t{font-size:14.5px;line-height:1.4;color:color-mix(in srgb,var(--ink) 80%,transparent);margin-top:3px}
+#body .jlist .jcard .jc-ph img{width:64px;height:64px;border-radius:10px}
+#body .jlist .rbadge{background:none !important;color:var(--rc) !important;padding:0 0 0 4px !important;font-size:12.5px;font-weight:600;border:0 !important;box-shadow:none !important}
