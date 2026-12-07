@@ -3924,6 +3924,24 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt / nicht zurück zur Etappe");
 });
 
+await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 700 px/s)", async () => {
+  await seed();
+  // Dauer und Höhe im Moment des Einfahrens; Geschwindigkeit = Strecke / Dauer
+  const v = async (sel) => { await page.waitForFunction(sel => { const e = document.querySelector(sel); return e && /animation-duration/.test(e.getAttribute("style")||""); }, sel, {timeout:2000}).catch(() => {}); return await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return "fehlt"; const cs = getComputedStyle(e); if(cs.animationName==="none") return "keine";
+    const f = {lmUp:1, srup:1, cardup:1, shup:.4}[cs.animationName] || 1; return Math.round(f*e.getBoundingClientRect().height / parseFloat(cs.animationDuration)); }, sel); };
+  const near = (x) => typeof x==="number" && Math.abs(x - 700) < 40;
+  await rp(`openSearch()`); await page.waitForTimeout(400);
+  const d1 = await v("#srchPop .ag-card.srch"); ok(near(d1), "Suche: "+d1+" px/s "+await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card.srch"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" "+cs.animationName+" "+cs.animationDuration+" "+cs.animationPlayState+" "+e.getAnimations().length+" "+document.querySelector("#srchPop").className; }));
+  await rp(`closeSearch()`); await page.waitForTimeout(200);
+  await rp(`select("p1")`); await page.waitForTimeout(400);
+  const d2 = await v("#card"); ok(near(d2), "Ortskarte: "+d2+" px/s");
+  await rp(`select(null); legsList = true; setSheet("full"); renderSheet();`); await page.waitForTimeout(200);
+  await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await page.waitForTimeout(400);
+  const d4 = await v("#jpMenu.lm-sheet"); ok(near(d4), "Etappen-Menü: "+d4+" px/s");
+  const h = await page.evaluate(() => [document.querySelector("#jpMenu.lm-sheet").getBoundingClientRect().height, parseFloat(getComputedStyle(document.querySelector("#jpMenu.lm-sheet")).animationDuration)]);
+  ok(h[1] > .3 && h[1] < .8, "Etappen-Menü-Dauer unplausibel: "+h.join(" px / ")+" s");
+});
+
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {
   await seed();
   OSRMREQ.length = 0;

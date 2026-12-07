@@ -5871,3 +5871,10 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .chi-stick{position:sticky;top:0;z-index:3;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));padding-bottom:2px}
 .chi-stick .chi-top{position:static}
 .chi-stick .chi-map{height:min(220px,28vh)}
+/* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
+   Neue Bereiche von unten nutzen var(--in-up) / var(--in-dim). */
+:root{--in-up:.52s;--in-dim:.4s}
+.pv-panel,.sh-on .sh-card,.pop.sh-on.fx-in > *,.acctpop.sh-on.fx-in > *,
+#srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch,
+#jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp,.gp-sh,.card,#jpMenu.lm-sheet{animation-duration:var(--in-up) !important}
+#srchPop.acctpop,#srchPop.acctpop.fx-in,#srchPop.acctpop.fx-fade,#lmScrim{animation-duration:var(--in-dim) !important}
