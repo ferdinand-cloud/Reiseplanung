@@ -101,10 +101,6 @@ function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir
 function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }
-function chiProf(){ var u = chPartner(CHI && CHI.cid); if(!u) return; var cp = $("catPop"), st = frState(u), p = CHPROF[u] || {};
-  cp.innerHTML = "<div class=\"pop-card chi-pf\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Profil\"><div class=\"pop-head\"><h4></h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<div class=\"chi-pfb\">"+chAv(u, "chi-av")+"<b>"+esc(atn(chName(u)))+"</b>"+(p.bio ? "<p>"+esc(p.bio)+"</p>" : "")+"<small>"+esc(frStLbl(st) || "")+"</small>"+(chGone(u) ? "" : folBtn(st, u, chName(u)))+"</div></div>";
-  cp.hidden = false; }
 function chiMute(){ var me = chMe(), c = CH.byId[CHI && CHI.cid]; if(!me || !c || !fbDb) return; var on = !chMuted(c);
   c.mute = Object.assign({}, c.mute || {}); c.mute[me] = on; var o = {}; o["mute."+me] = on; chiRender();
   toast(on ? "Stumm: keine Hinweise mehr für diesen Chat" : "Hinweise für diesen Chat wieder an", false);

@@ -29,6 +29,7 @@ window.addEventListener("unhandledrejection", function(ev){ var r = ev && ev.rea
 
 /* ---------- Bedien-Symbole: eine Funktion = ein Symbol, überall gleich (Linien, 20er-Raster) ---------- */
 var IC = {
+  ruler:"<rect x=\"2\" y=\"6.5\" width=\"16\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 6.5v2.5M9 6.5v3.5M12.5 6.5v2.5M16 6.5v3.5\"/>", // Einheiten
   bell:"<path d=\"M5 13.5V9a5 5 0 0 1 10 0v4.5l1.5 1.5h-13z\"/><path d=\"M8.5 17.5h3\"/>", // Mitteilungen
   mute:"<path d=\"M5 13.5V9a5 5 0 0 1 7.5-4.3M15 9v4.5l1.5 1.5H7\"/><path d=\"M3 3l14 14\"/>", // Stummgeschaltet
   ban:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M4.7 4.7l10.6 10.6\"/>", // Blockiert
@@ -106,6 +107,7 @@ var FX = (function(){
   var PAGES = {lsView:"tbList", dcView:"tbDisc", gsView:"tbSearch", chView:"tbChat", ntView:"bellBtn", profView:"tbProf"};
   function off(){ return RM.matches; }
   function kind(el){ var c = el.classList; if(!c) return "";
+    if(c.contains("acpg-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
     if(c.contains("pop") || c.contains("acctpop") || c.contains("supop") || c.contains("cfpop")) return "ov";
     if(c.contains("tripmenu") || c.contains("addmenu") || c.contains("layers")) return "menu";
     if(PAGES[el.id]) return "page";
