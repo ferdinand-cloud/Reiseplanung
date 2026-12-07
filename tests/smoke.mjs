@@ -6322,12 +6322,12 @@ await test("Reise-Zahlen: Tage, besuchte Orte, Fotos, km, Flüge, Lieblingsorte 
   await shot("profil-reise-zahlen");
 });
 
-await test("Reise-Rückblick: Profil ⋯ → Rückblick zeigt Titel, Zahlen, Tage, Lieblingsorte, Tagebuch; Tag öffnet Tagesrückblick darüber, Schließen führt zurück", async () => {
+await test("Reise-Rückblick: Profil › Reiseseite → Rückblick zeigt Titel, Zahlen, Tage, Lieblingsorte, Tagebuch; Tag öffnet Tagesrückblick darüber, Schließen führt zurück", async () => {
   await seed();
   await rp(`var t = T(); t.rating = {p4:1, p5:2, p1:4}; t.journal = t.journal || {}; t.journal[dayOf("p4")] = {text:"Über die Brücke bei Sonnenaufgang, danach Kaffee in Dumbo.", hl:"Brooklyn Bridge"}; renderAll(); true`);
-  await rp(`openProfile(); profTab = "reisen"; renderProfile(); openPfMore("t_test", document.body); true`); await page.waitForTimeout(200);
-  ok(await page.locator("#jpMenu [data-act=pfrecap]").count()===1, "Menüpunkt „Rückblick“ fehlt");
-  await click("#jpMenu [data-act=pfrecap]"); await page.waitForTimeout(700);
+  await rp(`openProfile(); profTab = "reisen"; renderProfile(); rspOpen("t_test"); true`); await page.waitForTimeout(600);
+  ok(await page.locator("#rspView [data-act=pfrecap]").count()===1, "Rückblick fehlt auf der Reiseseite");
+  await click("#rspView [data-act=pfrecap]"); await page.waitForTimeout(700);
   ok(await visible("#trc") && await rp(`!profOpen`), "Reise-Rückblick öffnet nicht");
   const tx = (await page.locator("#trc").innerText()).replace(/\s+/g, " ");
   ok(tx.includes("Testreise") && /Rückblick/i.test(tx), "Titel fehlt: "+tx.slice(0, 120));
