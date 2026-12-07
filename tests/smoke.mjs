@@ -7532,6 +7532,9 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   // Bereich antippen: Unterseite fährt von rechts herein, alte Seite bleibt darunter; Zurück schiebt sie nach rechts weg
   await click('#acctPop .ag-nav[data-v="s-daten"]'); await page.waitForTimeout(60);
   ok(await rp(`accView==="s-daten" && document.querySelector("#acctPop > .ag-card").classList.contains("acpg-fwd") && !!document.querySelector(".acpg-gh.under .ag-nav") && !!document.querySelector("#acctPop [data-act=errsend]") && /Daten/.test(document.querySelector("#acctPop .ag-pgtop").textContent)`), "Unterseite „Daten“ kommt nicht von rechts");
+  // die alte Seite darunter bleibt voll sichtbar (kein Einblenden der Kopie, sonst blitzt die Profilseite durch – Ferdinand 07.12.)
+  await page.waitForTimeout(40);
+  ok(await rp(`[].every.call(document.querySelectorAll(".acpg-gh"), function(g){ var c = g.firstElementChild; return !g.classList.contains("fx-in") && getComputedStyle(c).animationName!=="fxIn" && getComputedStyle(c).opacity==="1"; })`), "Kopie der alten Seite blendet ein – Hintergrund blitzt durch");
   await page.waitForTimeout(700);
   ok(await rp(`!document.querySelector(".acpg-gh")`), "Kopie der Hauptseite bleibt liegen");
   await shot("konto-unterseite-daten");
