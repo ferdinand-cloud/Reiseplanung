@@ -548,8 +548,10 @@ var SRSRC = function(){ return [["","Alle Orte","Plan, Wunschliste und neue Orte
 function openSrSrc(btn){
   jpPopover("srsrc", btn, "<div class=\"vp-h\">Suchen in</div>"+SRSRC().map(function(x){ var on = srch.src===x[0]; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srsrc");
 }
-function openSearch(){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass"); renderSearch(true); }
-function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+/* Lupe auf der Karte öffnet die Suche OHNE Tastatur (Ferdinand 07.12.2026: erst beim Antippen des Felds); „Ort hinzufügen“ fokussiert gleich (focus = true).
+   Die obere Leiste bleibt dabei sichtbar und bedienbar (body.srch-open hebt .top über die Abdunklung). */
+function openSearch(focus){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
+function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
 srch.rad = (function(){ var v = parseInt(lsGet("rp-sr-rad")||"10000", 10); return SRRAD.some(function(x){ return x[0]===v; }) ? v : 10000; })();
@@ -1079,7 +1081,7 @@ function stayGapOpen(f, to){
     "</div><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"stayadd\">"+ic("search", "ii")+" Andere Unterkunft suchen</button></div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
 }
-function stayAdd(){ closeCatPop(); srch.cat = "hotel"; openSearch(); }
+function stayAdd(){ closeCatPop(); srch.cat = "hotel"; openSearch(true); }
 function stayShow(hid){ var H = hotelById(hid); if(!H || !hasLoc(H)) return; select(H.id); if(desktop.matches) revealPoint(H, 16, true); else { setSheet("min"); setTimeout(function(){ revealPoint(H, 16, true); }, 60); } }
 // Übernahme als Hotel (Ort-Menü, Langdruck auf der Karte): Nächte im Pop-up wählen
 function toHotel(p, src){ if(src) stayOpen({pid:src}); else stayOpen({pt:p}); }

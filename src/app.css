@@ -4776,7 +4776,7 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 .nw-a2 .tf-add{justify-content:flex-start;padding:14px 16px;color:var(--accent,#0a84ff);font:600 16px/1.2 var(--f-body);background:none}
 .nw-a2 .tf-grp > * + *{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 /* hinter dem Bereich keine Leiste hervorblitzen lassen (wie iOS: nur abgedunkelter Hintergrund) */
-@media (max-width:700px){ body:has(.trippop.sh-on:not([hidden])) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
+@media (max-width:700px){ body:has(.trippop.sh-on:not([hidden]):not(#srchPop)) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
 .nw-a2 .tf-ctx b{color:var(--ink)}
 .nw-a2 .tf-grp .note.tf-later{margin:0;padding:14px 16px;font-size:14.5px;line-height:1.35;color:var(--muted)}
 .nw-a2 .nw-inv{padding:10px 14px}.nw-a2 .nw-inv .mav{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;font-weight:700}
@@ -4873,6 +4873,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
 #jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
+body.srch-open .top{z-index:61}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
 } }

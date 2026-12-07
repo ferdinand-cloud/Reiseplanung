@@ -260,8 +260,8 @@ document.addEventListener("click", function(e){
     case "wparked": wParkedOpen = !wParkedOpen; lsSet("rp-wpark", wParkedOpen ? "1" : "0"); renderSheet(); break;
     case "wpark": setPark(t.getAttribute("data-pid") || id || sel, true); break;
     case "wunpark": setPark(t.getAttribute("data-pid") || id || sel, false); break;
-    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(); break;
-    case "srchopen": closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
+    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(true); break;
+    case "srchopen": if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
     case "chgo": openChPage(t.getAttribute("data-v")); break;
@@ -1098,6 +1098,8 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-apq")){ e.preventDefault(); var apq = e.target.getAttribute("data-apq"); if((apRes[apq]||[]).length) apPick(apq, 0); else apInput(apq, e.target.value); return; }
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
+/* Suche offen: Antippen in der oberen Leiste (Reiter, Reise-Auswahl, Plus …) schließt die Suche zuerst, die Aktion läuft dann normal weiter */
+document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]")) return; closeSearch(); }, true);
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
 /* Escape am Rechner: schließt das oberste Menü oder Fenster – wie ein Tipp daneben bzw. auf × (Formulare mit Eingaben bleiben offen) */
 document.addEventListener("keydown", function(e){

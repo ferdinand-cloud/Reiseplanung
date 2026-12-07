@@ -4799,7 +4799,7 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 .nw-a2 .tf-add{justify-content:flex-start;padding:14px 16px;color:var(--accent,#0a84ff);font:600 16px/1.2 var(--f-body);background:none}
 .nw-a2 .tf-grp > * + *{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 /* hinter dem Bereich keine Leiste hervorblitzen lassen (wie iOS: nur abgedunkelter Hintergrund) */
-@media (max-width:700px){ body:has(.trippop.sh-on:not([hidden])) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
+@media (max-width:700px){ body:has(.trippop.sh-on:not([hidden]):not(#srchPop)) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
 .nw-a2 .tf-ctx b{color:var(--ink)}
 .nw-a2 .tf-grp .note.tf-later{margin:0;padding:14px 16px;font-size:14.5px;line-height:1.35;color:var(--muted)}
 .nw-a2 .nw-inv{padding:10px 14px}.nw-a2 .nw-inv .mav{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;font-weight:700}
@@ -4896,6 +4896,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
 #jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
+body.srch-open .top{z-index:61}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
 } }
@@ -11808,8 +11809,10 @@ var SRSRC = function(){ return [["","Alle Orte","Plan, Wunschliste und neue Orte
 function openSrSrc(btn){
   jpPopover("srsrc", btn, "<div class=\"vp-h\">Suchen in</div>"+SRSRC().map(function(x){ var on = srch.src===x[0]; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srsrc");
 }
-function openSearch(){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass"); renderSearch(true); }
-function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+/* Lupe auf der Karte öffnet die Suche OHNE Tastatur (Ferdinand 07.12.2026: erst beim Antippen des Felds); „Ort hinzufügen“ fokussiert gleich (focus = true).
+   Die obere Leiste bleibt dabei sichtbar und bedienbar (body.srch-open hebt .top über die Abdunklung). */
+function openSearch(focus){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
+function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
 srch.rad = (function(){ var v = parseInt(lsGet("rp-sr-rad")||"10000", 10); return SRRAD.some(function(x){ return x[0]===v; }) ? v : 10000; })();
@@ -12339,7 +12342,7 @@ function stayGapOpen(f, to){
     "</div><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"stayadd\">"+ic("search", "ii")+" Andere Unterkunft suchen</button></div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
 }
-function stayAdd(){ closeCatPop(); srch.cat = "hotel"; openSearch(); }
+function stayAdd(){ closeCatPop(); srch.cat = "hotel"; openSearch(true); }
 function stayShow(hid){ var H = hotelById(hid); if(!H || !hasLoc(H)) return; select(H.id); if(desktop.matches) revealPoint(H, 16, true); else { setSheet("min"); setTimeout(function(){ revealPoint(H, 16, true); }, 60); } }
 // Übernahme als Hotel (Ort-Menü, Langdruck auf der Karte): Nächte im Pop-up wählen
 function toHotel(p, src){ if(src) stayOpen({pid:src}); else stayOpen({pt:p}); }
@@ -20536,8 +20539,8 @@ document.addEventListener("click", function(e){
     case "wparked": wParkedOpen = !wParkedOpen; lsSet("rp-wpark", wParkedOpen ? "1" : "0"); renderSheet(); break;
     case "wpark": setPark(t.getAttribute("data-pid") || id || sel, true); break;
     case "wunpark": setPark(t.getAttribute("data-pid") || id || sel, false); break;
-    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(); break;
-    case "srchopen": closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
+    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(true); break;
+    case "srchopen": if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
     case "chgo": openChPage(t.getAttribute("data-v")); break;
@@ -21374,6 +21377,8 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-apq")){ e.preventDefault(); var apq = e.target.getAttribute("data-apq"); if((apRes[apq]||[]).length) apPick(apq, 0); else apInput(apq, e.target.value); return; }
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
+/* Suche offen: Antippen in der oberen Leiste (Reiter, Reise-Auswahl, Plus …) schließt die Suche zuerst, die Aktion läuft dann normal weiter */
+document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]")) return; closeSearch(); }, true);
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
 /* Escape am Rechner: schließt das oberste Menü oder Fenster – wie ein Tipp daneben bzw. auf × (Formulare mit Eingaben bleiben offen) */
 document.addEventListener("keydown", function(e){

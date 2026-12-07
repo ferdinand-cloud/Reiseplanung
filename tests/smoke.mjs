@@ -3083,7 +3083,7 @@ await test("Plus auf der Karte: Menü geht einmal auf und zuckt danach nicht ern
 
 await test("Suche: Kategorien lassen sich direkt nach dem Öffnen (Tastatur offen) wischen", async () => {
   await seed();
-  await rp(`openSearch(); true`); await page.waitForTimeout(150);
+  await rp(`openSearch(true); true`); await page.waitForTimeout(150);
   ok(await rp(`document.activeElement && document.activeElement.id==="srchIn"`), "Eingabefeld nicht aktiv");
   // iOS nimmt das Wischen hier teils nicht an – dann wischt die App selbst. Nachgestellt mit Touch-Ereignissen ohne eigenes Scrollen des Browsers.
   const l = await rp(`(function(){ var el = document.getElementById("srCats"), r = el.getBoundingClientRect(), y = r.top + r.height/2, x0 = r.right - 30;
@@ -6248,8 +6248,13 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
 });
 
 await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld mit × daneben, Filterzeile, runde Arten-Knöpfe, oben Karte sichtbar; Tastatur – nichts springt; Zuletzt gesucht", async () => {
-  await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); openSearch(); document.activeElement && document.activeElement.blur(); true`);
-  await page.waitForTimeout(450); await kbSettle();
+  await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); true`);
+  // Lupe auf der Karte: Suche geht OHNE Tastatur auf (erst beim Antippen des Felds); obere Leiste bleibt sichtbar und bedienbar
+  await click("#srchBtn"); await page.waitForTimeout(450); await kbSettle();
+  ok(await visible("#srchPop") && await rp(`document.activeElement!==$("srchIn")`), "Suche öffnet gleich mit Tastatur (Feld fokussiert)");
+  const tb = await page.evaluate(() => { const t = document.getElementById("tabbar"), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
+    return {op:getComputedStyle(t).opacity, top:!!(hit && hit.closest(".top")), h:r.height}; });
+  ok(tb.op==="1" && tb.top && tb.h > 0, "Obere Leiste bei offener Suche weg oder verdeckt "+JSON.stringify(tb));
   const H = await page.evaluate(() => innerHeight), VH = H - 380, card = "#srchPop .ag-card";
   ok(await rp(`$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-grip") && !document.querySelector("#srchPop h2, #srchPop h3, #srchPop .sh-head")`), "Griff fehlt oder noch ein Titel");
   const b0 = await page.locator(card).boundingBox(), x = await page.locator("#srchPop .sr-x").boundingBox(), f = await page.locator("#srchPop .sr-fld").boundingBox();
@@ -6297,6 +6302,13 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await rp(`select(null); openSearch(); true`); await page.waitForTimeout(200);
   await click("#srchPop .sr-x"); await page.waitForTimeout(200);
   ok(!(await visible("#srchPop")), "× schließt die Suche nicht");
+  // Antippen in der oberen Leiste schließt die Suche (Reise-Auswahl öffnet normal); Lupe erneut schließt sie ebenfalls
+  await rp(`openSearch(); true`); await page.waitForTimeout(200);
+  await click("#tripBtn"); await page.waitForTimeout(300);
+  ok(!(await visible("#srchPop")), "Tipp auf die obere Leiste lässt die Suche offen");
+  await rp(`closeMenus(); true`); await page.waitForTimeout(150);
+  await click("#srchBtn"); await page.waitForTimeout(250); await click("#srchBtn"); await page.waitForTimeout(250);
+  ok(!(await visible("#srchPop")), "Lupe erneut schließt die Suche nicht");
   await rp(`lsSet("rp-sr-hist", ""); true`);
 });
 
