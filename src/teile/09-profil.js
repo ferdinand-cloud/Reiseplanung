@@ -79,11 +79,11 @@ function lsTmBody(){
   return h+"<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>"; }
 function lsTripMenu(btn){
   var cur = scopeCur("ls"), L = lsTmLists(); lsTmQ = ""; lsTmTab = Z(cur) && L.z.indexOf(cur) > -1 ? "z" : L.past.indexOf(cur) > -1 ? "past" : "now";
-  jpPopover("lst", btn, "<div class=\"ls-tm\">"+curTopHTML("ls")+finRow()+"<div class=\"ls-tmb\">"+lsTmBody()+"</div></div>", "lstrip"); }
+  jpPopover("lst", btn, curTopHTML("ls")+finRow()+"<div class=\"ls-tmb\">"+lsTmBody()+"</div>", "lstrip"); }
 function lsTmRefresh(){ var b = document.querySelector("#jpMenu .ls-tmb"); if(b) b.innerHTML = lsTmBody(); }
 // Suche filtert nur die Zeilen (Tastatur bleibt offen)
 document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("ls-tq")) return;
-  lsTmQ = q.value; var v = lsTmQ.trim().toLowerCase(), m = q.closest(".ls-tm"), n = 0, all = 0; if(!m) return;
+  lsTmQ = q.value; var v = lsTmQ.trim().toLowerCase(), m = q.closest("#jpMenu"), n = 0, all = 0; if(!m) return;
   m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
   var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
 /* Filter der Liste in einem Menü: was angezeigt wird (alle besuchten / noch nicht bewertet) und Sichtbarkeit; bleibt beim Wählen offen */
