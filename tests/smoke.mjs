@@ -6169,6 +6169,34 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
   await page.emulateMedia({colorScheme:null});
 });
 
+await test("Suche als Bereich von unten: Griff, × links, Titel mittig, oben Karte sichtbar; Tastatur – nichts springt, Treffer bleiben sichtbar", async () => {
+  await seed(); await rp(`closeMenus(); openSearch(); document.activeElement && document.activeElement.blur(); true`);
+  await page.waitForTimeout(450); await kbSettle();
+  const H = await page.evaluate(() => innerHeight), VH = H - 380, card = "#srchPop .ag-card";
+  ok(await rp(`$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-head .sh-grip") && !!document.querySelector("#srchPop .sh-head .sh-x[data-act=srchclose]")`), "Kein Kopf mit Griff und ×");
+  ok((await page.locator("#srchPop .sh-t h2").innerText()).trim()==="Suchen", "Titel fehlt");
+  const b0 = await page.locator(card).boundingBox(), x = await page.locator("#srchPop .sh-x").boundingBox(), t = await page.locator("#srchPop .sh-t h2").boundingBox();
+  ok(Math.abs(b0.y + b0.height - H) <= 1, "Fläche nicht unten angedockt "+JSON.stringify(b0));
+  ok(b0.y >= 140 && b0.y <= H*0.35, "Oben keine Karte sichtbar oder Fläche zu klein "+JSON.stringify(b0));
+  ok(x.x < b0.x + 40 && Math.abs((t.x + t.width/2) - (b0.x + b0.width/2)) <= 4, "× nicht links / Titel nicht mittig");
+  ok(await page.evaluate(() => { const o = getComputedStyle(document.getElementById("srchPop")); return /none/.test(o.backdropFilter || o.webkitBackdropFilter || "none"); }), "Karte oben unscharf");
+  for(const s of ["#srSrc", "[data-act=srlocpick]", "[data-act=srradpick]", "#srCats [data-act=srcat][data-v='']"]) ok(await visible("#srchPop "+s), "Bedienelement fehlt: "+s);
+  await shot("suche-sheet");
+  // Tastatur: Fläche und Feld bleiben stehen, Ergebnisse liegen über der Tastatur und scrollen innen
+  const f0 = await page.locator("#srchIn").boundingBox();
+  await page.locator("#srchIn").focus();
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(500); await kbSettle();
+  const b1 = await page.locator(card).boundingBox(), f1 = await page.locator("#srchIn").boundingBox(), r1 = await page.locator("#srchRes").boundingBox();
+  const info = JSON.stringify({b0:[b0.y, b0.height], b1:[b1.y, b1.height], f0:f0.y, f1:f1.y, r1:[r1.y, r1.height], VH});
+  ok(Math.abs(b1.y - b0.y) <= 1 && Math.abs(b1.height - b0.height) <= 1, "Fläche bewegt sich mit Tastatur "+info);
+  ok(Math.abs(f1.y - f0.y) <= 1, "Suchfeld springt "+info);
+  ok(r1.y + r1.height <= VH + 1 && r1.height >= 60, "Trefferbereich unter der Tastatur oder zu klein "+info);
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(400);
+  await click("#srchPop .sh-x"); await page.waitForTimeout(200);
+  ok(!(await visible("#srchPop")), "× schließt die Suche nicht");
+});
+
 await test("Tastatur im Pop-up: Querformat", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-quer"); }, QUER);
 
 // Chat-Attrappe für neue Chat-Funktionen: __M = Verlauf, __sent = gesendete Nachrichten, __upd = Updates (msgs und chats)

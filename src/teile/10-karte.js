@@ -548,7 +548,7 @@ var SRSRC = function(){ return [["","Alle Orte","Plan, Wunschliste und neue Orte
 function openSrSrc(btn){
   jpPopover("srsrc", btn, "<div class=\"vp-h\">Suchen in</div>"+SRSRC().map(function(x){ var on = srch.src===x[0]; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srsrc");
 }
-function openSearch(){ var el = $("srchPop"); el.hidden = false; document.body.classList.add("glass"); renderSearch(true); }
+function openSearch(){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass"); renderSearch(true); }
 function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
@@ -654,7 +654,8 @@ function srchWeb(q){
 }
 function renderSearch(focus){
   var el = $("srchPop"), q = srch.q;
-  var head = "<div class=\"ag-card srch\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Suchen\"><button type=\"button\" class=\"ag-x\" data-act=\"srchclose\" aria-label=\"Schließen\">×</button><h3 class=\"ag-title\">Suchen</h3>"+
+  // Bereich von unten (wie Neue Reise): Griff, × links, Titel mittig; oben bleibt die Karte sichtbar. Kopf, Feld und Filter stehen fest, nur die Treffer scrollen.
+  var head = "<div class=\"ag-card srch sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Suchen\">"+shHead(shBtn("srchclose"), "Suchen")+
     "<input type=\"search\" id=\"srchIn\" class=\"frq\" placeholder=\"Ort, Café, Adresse, Notiz …\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"search\" value=\""+esc(q)+"\"><div class=\"srloc\" id=\"srLoc\"></div><div class=\"srcats\" id=\"srCats\" role=\"tablist\" aria-label=\"Kategorie\"></div><div id=\"srchRes\"></div></div>";
   if(!el.querySelector("#srchIn")){ el.innerHTML = head; hsFix($("srCats")); }
   var sl = $("srLoc"); if(sl){ var rl = (SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"Unbegrenzt"])[1];

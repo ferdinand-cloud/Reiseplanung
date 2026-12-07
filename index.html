@@ -4808,6 +4808,17 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .ctrl .cg button + button{border-top:1px solid rgba(127,127,135,.22)}
 #aiBtn,.navtools [data-act=navai]{color:var(--kn-ai) !important}
 .ctrl .ai-spark{width:21px;height:21px}
+/* Suche als Bereich von unten (Ferdinand 07.12.2026): oben bleibt ein Stück Karte sichtbar (nur leicht abgedunkelt, nicht unscharf).
+   Feste Höhe; Kopf, Feld, Filter und Arten stehen, nur die Treffer scrollen. Tastatur: Fläche bleibt unten, wächst nur innen (--shkb). */
+#srchPop.sh-on{background:rgba(0,0,0,.14)}
+.ag-card.srch.sh-card{display:flex;flex-direction:column;overflow:hidden}
+.ag-card.srch.sh-card > *{flex:0 0 auto}
+.ag-card.srch.sh-card .sh-head{position:relative;top:0;margin-bottom:8px}
+.ag-card.srch.sh-card .frq{background:var(--fill);border:0;border-radius:12px;padding:11px 14px;margin:0}
+.ag-card.srch.sh-card #srchRes{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -18px;padding:2px 18px 8px}
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
+} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -11634,7 +11645,7 @@ var SRSRC = function(){ return [["","Alle Orte","Plan, Wunschliste und neue Orte
 function openSrSrc(btn){
   jpPopover("srsrc", btn, "<div class=\"vp-h\">Suchen in</div>"+SRSRC().map(function(x){ var on = srch.src===x[0]; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srsrc");
 }
-function openSearch(){ var el = $("srchPop"); el.hidden = false; document.body.classList.add("glass"); renderSearch(true); }
+function openSearch(){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass"); renderSearch(true); }
 function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
@@ -11740,7 +11751,8 @@ function srchWeb(q){
 }
 function renderSearch(focus){
   var el = $("srchPop"), q = srch.q;
-  var head = "<div class=\"ag-card srch\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Suchen\"><button type=\"button\" class=\"ag-x\" data-act=\"srchclose\" aria-label=\"Schließen\">×</button><h3 class=\"ag-title\">Suchen</h3>"+
+  // Bereich von unten (wie Neue Reise): Griff, × links, Titel mittig; oben bleibt die Karte sichtbar. Kopf, Feld und Filter stehen fest, nur die Treffer scrollen.
+  var head = "<div class=\"ag-card srch sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Suchen\">"+shHead(shBtn("srchclose"), "Suchen")+
     "<input type=\"search\" id=\"srchIn\" class=\"frq\" placeholder=\"Ort, Café, Adresse, Notiz …\" autocomplete=\"off\" autocapitalize=\"off\" enterkeyhint=\"search\" value=\""+esc(q)+"\"><div class=\"srloc\" id=\"srLoc\"></div><div class=\"srcats\" id=\"srCats\" role=\"tablist\" aria-label=\"Kategorie\"></div><div id=\"srchRes\"></div></div>";
   if(!el.querySelector("#srchIn")){ el.innerHTML = head; hsFix($("srCats")); }
   var sl = $("srLoc"); if(sl){ var rl = (SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"Unbegrenzt"])[1];

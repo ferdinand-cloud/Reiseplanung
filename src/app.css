@@ -4785,3 +4785,14 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .ctrl .cg button + button{border-top:1px solid rgba(127,127,135,.22)}
 #aiBtn,.navtools [data-act=navai]{color:var(--kn-ai) !important}
 .ctrl .ai-spark{width:21px;height:21px}
+/* Suche als Bereich von unten (Ferdinand 07.12.2026): oben bleibt ein Stück Karte sichtbar (nur leicht abgedunkelt, nicht unscharf).
+   Feste Höhe; Kopf, Feld, Filter und Arten stehen, nur die Treffer scrollen. Tastatur: Fläche bleibt unten, wächst nur innen (--shkb). */
+#srchPop.sh-on{background:rgba(0,0,0,.14)}
+.ag-card.srch.sh-card{display:flex;flex-direction:column;overflow:hidden}
+.ag-card.srch.sh-card > *{flex:0 0 auto}
+.ag-card.srch.sh-card .sh-head{position:relative;top:0;margin-bottom:8px}
+.ag-card.srch.sh-card .frq{background:var(--fill);border:0;border-radius:12px;padding:11px 14px;margin:0}
+.ag-card.srch.sh-card #srchRes{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -18px;padding:2px 18px 8px}
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
+} }
