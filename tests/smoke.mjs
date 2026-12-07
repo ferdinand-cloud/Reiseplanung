@@ -6663,6 +6663,7 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   ok(!(await rp(`document.body.classList.contains("kb-dock")`)), "Tastatur-Zustand bleibt hängen");
 });
 await test("Tastatur im Pop-up: Profil bearbeiten springt nicht, Hintergrund bleibt unscharf", async () => { await kbPop(KB_PROFIL, "#acctPop", "profil"); });
+await test("Tastatur im Dialog: Passwort ändern – Felder bleiben über der Tastatur", async () => { await kbPop(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); document.activeElement.blur(); true`, "#pwPop", "passwort"); });
 await test("Tastatur im Pop-up: mittige Karte (Neues Ziel) springt nicht", async () => { await kbPop(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`, "#catPop", "ziel"); });
 await test("Tastatur im Pop-up: hohe Karte (Ziel) sitzt knapp über der Tastatur und nutzt den Platz bis oben", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-hoch"); });
 await test("Tastatur im Pop-up: iOS verschiebt die Seite beim Fokus – Karte trotzdem knapp über der Tastatur", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-pan", {pan0:120}); });
@@ -7570,6 +7571,28 @@ await test("Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel w
   ok(await rp(`!isDark() && !document.documentElement.hasAttribute("data-theme")`), "Auto stellt nicht zurück");
 });
 
+await test("Einstellungen › Konto: Passwort ändern mit aktuellem Passwort, Prüfungen, Erfolg", async () => {
+  await seed();
+  await rp(`window.__pw = []; window.__au = window.firebase.auth; var fu = {uid:"u_me", email:"me@test.de", reauthenticateWithCredential:function(c){ return c.pw==="alt123" ? Promise.resolve() : Promise.reject({code:"auth/wrong-password"}); }, updatePassword:function(p){ __pw.push(p); return Promise.resolve(); }};
+    window.firebase.auth = Object.assign(function(){ return {currentUser:fu}; }, {EmailAuthProvider:{credential:function(e, p){ return {pw:p}; }}});
+    acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-konto"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`!!document.querySelector("#acctPop .ag-soon") && /Passwort ändern/.test(document.querySelector("#acctPop .ag-soon").textContent)`)), "Passwort ändern noch grau");
+  await click("#acctPop [data-act=pwopen]");
+  ok(await visible("#pwPop #pwOld") && await rp(`document.activeElement.id==="pwOld"`), "Dialog oder Fokus fehlt");
+  ok(await rp(`var r = document.querySelector("#pwPop .ad-card").getBoundingClientRect(); Math.abs((r.left + r.right)/2 - innerWidth/2) < 3`), "Dialog nicht mittig");
+  const send = async (a, b, c) => { await page.fill("#pwOld", a); await page.fill("#pwNew", b); await page.fill("#pwNew2", c); await click("#pwPop .cf-ok"); await page.waitForTimeout(250); return rp(`var m = document.querySelector("#pwPop .ad-msg"); m ? m.textContent : ""`); };
+  ok(/mindestens 6/.test(await send("alt123", "kurz", "kurz")), "Zu kurzes Passwort nicht abgefangen");
+  ok(/nicht gleich/.test(await send("alt123", "neues123", "neues124")), "Ungleiche Wiederholung nicht abgefangen");
+  ok(/stimmt nicht/.test(await send("falsch", "neues123", "neues123")), "Falsches aktuelles Passwort nicht gemeldet");
+  ok(await rp(`__pw.length===0`), "Passwort trotz Fehler geändert");
+  await send("alt123", "neues123", "neues123");
+  ok(await rp(`__pw.join()==="neues123" && /Passwort geändert/.test($("pwPop").textContent)`), "Passwort nicht geändert oder keine Bestätigung");
+  await shot("passwort-geaendert");
+  await click("#pwPop [data-act=pwno]");
+  ok(await rp(`$("pwPop").hidden && !$("acctPop").hidden && accView==="s-konto"`), "Nach „Fertig“ nicht zurück auf der Konto-Seite");
+  await rp(`window.firebase.auth = window.__au; true`);
+});
+
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
@@ -7805,6 +7828,8 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await rp(`/1,2 Tsd\\.\\s*Abonnenten/.test(document.querySelector("#profView .pf-side").textContent)`), "Creator-Profil zeigt Abonnenten-Zahl nicht: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   ok(await rp(`var a = document.querySelector("#profView .pf-stats").getBoundingClientRect(), p = document.querySelector("#profView .pf").getBoundingClientRect(), n = document.querySelector("#profView .pf-subn").getBoundingClientRect(); a.right <= p.right + 1 && n.top >= a.bottom - 1 && [].every.call(document.querySelectorAll("#profView .pf-stats button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Profil-Zahlen ragen über den Rand oder überlappen");
   await shot("profil-creator");
+  await rp(`SUBN.u_me = {n:1, at:Date.now()}; FR.friends = FR.friends.slice(0, 1); renderProfile(); true`); await page.waitForTimeout(150);
+  ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/1\\s*Freunde/.test(t) && /1\\s*Abonnent(?!en)/.test(t)`), "Einzahl Freund/Abonnent fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
   await rp(`closeProfile(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRIN = {}; FROUT = {}; true`);
 });
 await test("Abos: Abonnenten-Zahl nur bei Creator, je Konto genau einmal, Freunde zählen mit, Entabo zählt runter", async () => {
@@ -8390,6 +8415,15 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   await page.waitForTimeout(300);
   ok(await rp(`map.getProjection() && map.getProjection().type`)==="globe", "Projektion nicht Globus: "+await rp(`JSON.stringify(map.getProjection())`));
   ok(await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund fehlt beim Rauszoomen");
+  // weitestes Rauszoomen: Globus höchstens ~90 % der Bildbreite klein (Ferdinand 07.12.), darunter lässt die Karte nicht zoomen
+  const mz = await rp(`map.getMinZoom()`), want = Math.log2(1.02*390*Math.PI/512);
+  ok(Math.abs(mz - want) < .02, "Mindest-Zoom für den Globus falsch: "+mz+" statt "+want);
+  await rp(`map.jumpTo({zoom:0}); true`); await page.waitForTimeout(400); await shot("globus-min"); ok(await rp(`map.getZoom()`) > want - .6, "Karte lässt sich weiter als bis zum Globus rauszoomen: "+await rp(`map.getZoom()`));
+  // hell über Weltraum: Glas der unteren Knöpfe deckender, über der Stadt wieder normal
+  ok(await rp(`document.body.classList.contains("mapspace")`), "Weltraum unten: Glas nicht deckender (body.mapspace fehlt)");
+  const lgA = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--lg-bg"));
+  ok(/78%/.test(lgA), "Glas über Weltraum nicht deckender: "+lgA);
+  await rp(`map.jumpTo({zoom:1.5}); true`);
   // New York vorne sichtbar, Tokio auf der Rückseite → außerhalb des Bildes (SVG-Overlay zeichnet es nicht)
   const ny = await rp(`pt({la:40.7, lo:-74})`), tk = await rp(`pt({la:35.68, lo:139.7})`);
   ok(ny[0] > 0 && ny[0] < 390 && ny[1] > 0 && ny[1] < 844, "New York nicht im Bild: "+JSON.stringify(ny));
@@ -8399,9 +8433,11 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   // Stadtzoom: flach wie bisher, Punkte deckungsgleich mit Mercator
   await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:14}); true`); await page.waitForTimeout(200);
   ok(!await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund bei Stadtzoom");
+  ok(!await rp(`document.body.classList.contains("mapspace")`), "Stadtzoom: Glas bleibt deckend (mapspace)");
   const a = await rp(`pt({la:40.76, lo:-73.98})`), b = await rp(`(function(){ var q = map.project([-73.98, 40.76]); return [q.x, q.y]; })()`);
   ok(Math.abs(a[0]-b[0]) < .5 && Math.abs(a[1]-b[1]) < .5 && a[0] > 0, "Punkt bei Stadtzoom verschoben: "+JSON.stringify([a, b]));
   await rp(`GLOBE = false; globeSet(); map.jumpTo({center:[-73.985, 40.758], zoom:12}); true`);
+  ok(await rp(`map.getMinZoom()`)===0, "Flache Karte: Mindest-Zoom bleibt gesetzt");
 });
 
 await test("3D-Karte: nach Rauszoomen aus 3D (Karte wird flach) lässt sich die Karte weiter verschieben", async () => {

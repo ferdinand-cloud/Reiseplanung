@@ -167,11 +167,24 @@ var GLOBE = !/[?&]rptest\b/.test(location.search);
 function globeSet(){
   if(!map) return;
   try { map.setProjection({type: GLOBE ? "globe" : "mercator"}); } catch(e){}
-  if(!GLOBE){ $("gl").classList.remove("space"); return; }
+  if(!GLOBE){ $("gl").classList.remove("space"); globeBg(); return; }
   try { map.setSky({"atmosphere-blend":["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0]}); } catch(e){}
   globeBg();
 }
-function globeBg(){ if(map && GLOBE) $("gl").classList.toggle("space", map.getZoom() < SPACEZ); }
+/* Weitestes Rauszoomen (Ferdinand 07.12.): Globus etwa 90 % so breit wie die kürzere Bildseite. Rechnung 512·2^z/π, MapLibre zeichnet die Kugel
+   gemessen ~0,89-mal so groß → Faktor 1,02 statt 0,9 (Mindest-Zoom gleicht MapLibre selbst nach Breitengrad aus).
+   Hell über Weltraum: liegt unten (Leiste, KI, +) fast nur noch dunkler Hintergrund, wird das Glas deckender (body.mapspace, nur helles Design über CSS). */
+function globeMinZ(){ return GLOBE ? Math.max(0, Math.log2(1.02*Math.min(window.innerWidth, window.innerHeight)*Math.PI/512)) : 0; }
+var globeMinSet = -1;
+function globeBg(){
+  if(!map) return;
+  var z = map.getZoom(), mz = globeMinZ();
+  if(Math.abs(mz - globeMinSet) > .01){ globeMinSet = mz; try { map.setMinZoom(mz); } catch(e){} }
+  if(GLOBE) $("gl").classList.toggle("space", z < SPACEZ);
+  var sp = GLOBE && z < Math.log2(window.innerHeight*Math.PI/512) + .2;
+  if(document.body.classList.contains("mapspace")!==sp) document.body.classList.toggle("mapspace", sp);
+}
+window.addEventListener("resize", function(){ globeBg(); });
 function occl(lo, la){ if(!map || map.getZoom() >= GLOBEZ) return false; try { return map.transform.isLocationOccluded(new maplibregl.LngLat(lo, la)); } catch(e){ return false; } }
 function prj(lo, la){ if(occl(lo, la)) return [-1e5, -1e5]; var q = map.project([lo, la]); return [q.x, q.y]; }
 function toS(x, y){ var l = llW(x, y); return prj(l.lo, l.la); }
