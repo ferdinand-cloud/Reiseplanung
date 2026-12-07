@@ -6166,6 +6166,12 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .ag-pg .ag-row > .ag-del{flex:none;color:var(--del)}
 .ag-pg .ag-wait{display:flex;gap:8px;align-items:center;margin:20px 4px}
 .cf-card .cf-ok.del{background:var(--del)}
+/* Antippen: nie eine eckige graue Fläche (Safaris Tipp-Markierung). Vererbt sich, gilt damit auch für Knöpfe mit all:unset
+   (Ferdinand 07.12.2026: bei den runden Knöpfen der Chat-Info soll nur der Kreis gedrückt aussehen). */
+html,body{-webkit-tap-highlight-color:transparent}
+.chi-c>span{transition:transform .15s ease,background .15s ease}
+.chi-c:active>span{transform:scale(.92);background:color-mix(in srgb,var(--ink) 10%,var(--pg-btn,var(--fill)))}
+.chi-c.on:active>span{background:var(--accent)}
 /*@@ ende @@*/
 </style>
 </head>
