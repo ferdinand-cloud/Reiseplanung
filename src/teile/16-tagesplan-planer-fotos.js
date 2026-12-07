@@ -462,6 +462,12 @@ function openJPop(pid, dk, view){
   jp = {pid:pid, dk:dk || dayOf(pid) || "", view:view||null};
   renderJPop();
 }
+// Story-Balken statt Zähler (Ferdinand 07.12.2026): ein Strich je Foto, gesehene hell, aktuelles weiß; bei vielen Fotos ein Fenster aus PVBMAX Strichen
+var PVBMAX = 20;
+function pvBarsIn(i, n){ var m = Math.min(n, PVBMAX), s = Math.max(0, Math.min(n - m, i - (m >> 1))), h = "";
+  for(var j = s; j < s + m; j++) h += "<i"+(j < i ? " class=\"seen\"" : j===i ? " class=\"cur\"" : "")+"></i>"; return h; }
+function pvBarsHTML(i, n){ return n > 1 ? "<div class=\"pv-fsn pv-bars\" id=\"pvFsN\" role=\"img\" aria-label=\"Foto "+(i+1)+" von "+n+"\">"+pvBarsIn(i, n)+"</div>" : ""; }
+function pvBarsSet(i, n){ var f = $("pvFsN"); if(!f || n < 2) return; f.innerHTML = pvBarsIn(i, n); f.setAttribute("aria-label", "Foto "+(i+1)+" von "+n); }
 function renderJPop(){
   var el = $("jPop"); if(!jp || !P(jp.pid)){ el.hidden = true; return; }
   var p = P(jp.pid), J = (T().journal||{})[jp.dk] || {}, isHl = J.hl===p.n, ph = photosAll(jp.pid), D = dayByKey(jp.dk);
@@ -473,7 +479,7 @@ function renderJPop(){
     Lr.innerHTML = "<img class=\"pv-amb\" alt=\"\" aria-hidden=\"true\"><div class=\"pv-wrap full\" id=\"pvWrap\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto\"><div class=\"pv-track\" id=\"pvTrack\">"+ph.map(function(x){ return "<div class=\"pv-slide\" data-v=\""+x+"\"><img data-lz=\""+x+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
       (ph.length > 1 ? "<button type=\"button\" class=\"pv-arr l\" data-act=\"phstep\" data-v=\"-1\" aria-label=\"Vorheriges Foto\">‹</button><button type=\"button\" class=\"pv-arr r\" data-act=\"phstep\" data-v=\"1\" aria-label=\"Nächstes Foto\">›</button>" : "")+
       "<div class=\"pv-head\"><span class=\"pv-ttl\" id=\"pvTtl\">"+esc(p.n)+"</span><button type=\"button\" class=\"pv-fs\" data-act=\"phback\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
-      "<span class=\"pv-fsn\" id=\"pvFsN\">"+(ph.length > 1 ? (vi+1)+" / "+ph.length : "")+"</span>"+
+      pvBarsHTML(vi, ph.length)+
       "<div id=\"pvMeta\">"+phMetaHTML(jp.view)+"</div></div>";
     Lr.hidden = false; document.body.classList.add("pvfull"); pvWindow(vi); fillPhotos(Lr); pvInit(vi); return;
   }
@@ -749,7 +755,7 @@ function pvInit(vi){
       var v = sl.getAttribute("data-v"); if(v===jp.view) return;
       jp.view = v; var n = tr.children.length;
       if(jp.list){ var npid = phPlace(v); if(npid && P(npid)){ jp.pid = npid; var tt = $("pvTtl"); if(tt) tt.textContent = P(npid).n; } }
-      var pf = $("pvFsN"); if(pf && n > 1) pf.textContent = (i+1)+" / "+n;
+      pvBarsSet(i, n);
       var d = $("pvDots"); if(d) Array.prototype.forEach.call(d.children, function(x, j){ x.classList.toggle("on", j===i); });
       if(document.activeElement && document.activeElement.id==="phcIn") document.activeElement.blur();
       phMetaRefresh();

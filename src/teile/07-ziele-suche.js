@@ -791,11 +791,11 @@ function dcFull(key, i){
     r.photos.map(function(u){ return "<div class=\"pv-slide\"><img src=\""+u+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
     (n > 1 ? "<button type=\"button\" class=\"pv-arr l\" data-act=\"phstep\" data-v=\"-1\" aria-label=\"Vorheriges Foto\">‹</button><button type=\"button\" class=\"pv-arr r\" data-act=\"phstep\" data-v=\"1\" aria-label=\"Nächstes Foto\">›</button>" : "")+
     "<div class=\"pv-head\"><span class=\"pv-ttl\">"+esc(r.n)+"<small class=\"dcv-by\">"+esc(atn(r.fname||"Freund"))+"</small></span><button type=\"button\" class=\"pv-fs\" data-act=\"dcvclose\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
-    "<span class=\"pv-fsn\" id=\"pvFsN\">"+(n > 1 ? (i+1)+" / "+n : "")+"</span><div id=\"dcvMeta\">"+dcvMeta()+"</div></div>";
+    pvBarsHTML(i, n)+"<div id=\"dcvMeta\">"+dcvMeta()+"</div></div>";
   L.hidden = false; document.body.classList.add("pvfull");
   var tr = $("pvTrack"), tmr = 0;
   tr.scrollLeft = i * tr.clientWidth; requestAnimationFrame(function(){ tr.scrollLeft = i * tr.clientWidth; });
-  tr.addEventListener("scroll", function(){ clearTimeout(tmr); tmr = setTimeout(function(){ if(!DCV) return; var j = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); if(j===DCV.i) return; DCV.i = j; var f = $("pvFsN"); if(f && n > 1) f.textContent = (j+1)+" / "+n; }, 90); }, {passive:true});
+  tr.addEventListener("scroll", function(){ clearTimeout(tmr); tmr = setTimeout(function(){ if(!DCV) return; var j = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); if(j===DCV.i) return; DCV.i = j; pvBarsSet(j, n); }, 90); }, {passive:true});
 }
 function dcvClose(){ DCV = null; closeJpMore(); pvHide(); }
 function dcvSendMenu(btn){
