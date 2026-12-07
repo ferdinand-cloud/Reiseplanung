@@ -7699,6 +7699,19 @@ await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Re
   await rp(`lsSet("rp-tlkey", ""); ACCDL = ""; CH.list = []; CH.byId = {}; closeSettings(); true`);
 });
 
+await test("Einstellungen › App und Karte › Entdecken: Quelle Abos/Freunde/Alle und Beispiele an/aus", async () => {
+  await seed();
+  await rp(`lsSet("rp-dcsrc", "all"); dcSrc = "all"; lsSet("rp-dcdemo", "1"); acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Entdecken/.test(e.textContent); })`)), "Entdecken noch grau");
+  ok(await rp(`!!document.querySelector('#dcSet [data-act=dcsrcset][data-v="all"][aria-checked="true"]')`), "Alle nicht vorgewählt");
+  ok(await rp(`var row = $("dcSet"), rr = row.getBoundingClientRect(); [].every.call(row.children, function(c){ return c.scrollWidth <= c.clientWidth + 1; }) && row.querySelector(".ag-seg").getBoundingClientRect().right <= rr.right - 8`), "Entdecken-Zeile abgeschnitten");
+  await click('#dcSet [data-act=dcsrcset][data-v="friends"]'); await page.waitForTimeout(300);
+  ok(await rp(`dcSrc==="friends" && lsGet("rp-dcsrc")==="friends" && !!document.querySelector('#dcSet [data-v="friends"][aria-checked="true"]')`), "Quelle nicht übernommen");
+  await click('#acctPop [data-act=dcdemoset]'); await page.waitForTimeout(300);
+  ok(await rp(`!dcDemoOn() && document.querySelector('#acctPop [data-act=dcdemoset]').getAttribute("aria-checked")==="false"`), "Beispiele nicht ausgeschaltet");
+  await rp(`lsSet("rp-dcsrc", "all"); dcSrc = "all"; lsSet("rp-dcdemo", "1"); closeSettings(); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];

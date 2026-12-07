@@ -422,6 +422,8 @@ document.addEventListener("click", function(e){
     case "dcday": dcAdd(t.getAttribute("data-k"), t.getAttribute("data-day")); break;
     case "dcmap": var dcr = DC.byKey[t.getAttribute("data-k")]; if(dcr){ closeDcPage(); poiSel = {n:dcr.n, cls:"", sub:"", c:dcr.c || "sight", la:dcr.la, lo:dcr.lo, addr:dcr.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:dcr.la, lo:dcr.lo}, 16, true); } break;
     case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
+    case "dcsrcset": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
+    case "dcdemoset": lsSet("rp-dcdemo", dcDemoOn() ? "0" : "1"); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
