@@ -276,7 +276,7 @@ document.addEventListener("click", function(e){
     case "chpick": closeJpMore(); chPickOn = !chPickOn; chPickQ = ""; var chpk = $("chPick"); if(chpk){ chpk.hidden = !chPickOn; if(chPickOn){ $("chPickIn").value = ""; $("chPickRes").innerHTML = chPickHTML(); } } break;
     case "chpickp": chPickOn = false; $("chPick").hidden = true; chPlaceFrom(t.getAttribute("data-trip"), t.getAttribute("data-pid")).then(function(pl){ chDraft = pl; renderChDraft(); var ci = $("chIn"); if(ci) ci.focus(); }); break;
     case "chdrx": chDraft = null; renderChDraft(); break;
-    case "chrex": chRe = null; renderChRe(); break;
+    case "chrex": chRe = null; renderChRe(); chDrSave(); break;
     case "chvoplay": vpToggle(t.getAttribute("data-k")); break;
     case "chvoseek": vpSeek(t, e.clientX); break;
     case "vrdel": vrStop(false); break;
