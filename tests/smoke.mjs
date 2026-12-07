@@ -1391,19 +1391,19 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   ok(await rp(`!!jp && jp.pid==="p4"`), "„Details“ öffnet im Ansichtsmodus nicht");
   ok(await rp(`!$("jPop").querySelector("textarea#nText:not([readonly])")`), "Notiz im Ansichtsmodus bearbeitbar");
   // × bleibt beim Scrollen sichtbar
-  await rp(`var c = $("jPop").querySelector(".ag-card"); c.style.maxHeight = "320px"; c.scrollTop = c.scrollHeight; true`); await page.waitForTimeout(150);
-  ok(await rp(`var c = $("jPop").querySelector(".ag-card"), x = $("jPop").querySelector(".ag-x").getBoundingClientRect(), r = c.getBoundingClientRect(); c.scrollTop > 0 && x.top < r.top && x.bottom > r.top && x.right > r.right && x.left < r.right && x.top >= 0 && x.right <= innerWidth`), "× sitzt nicht fest halb über der oberen rechten Ecke");
+  await rp(`var c = $("jPop").querySelector(".ag-card"); c.style.maxHeight = "320px"; var b = c.querySelector(".jp-body"); b.scrollTop = b.scrollHeight; true`); await page.waitForTimeout(150);
+  ok(await rp(`var c = $("jPop").querySelector(".ag-card"), b = c.querySelector(".jp-body"), x = $("jPop").querySelector(".ag-x").getBoundingClientRect(), r = c.getBoundingClientRect(); b.scrollTop > 0 && x.top >= r.top && x.top < r.top + 40 && x.right <= r.right && x.right > r.right - 40 && x.top >= 0 && x.right <= innerWidth`), "× sitzt beim Scrollen nicht fest oben rechts in der Fläche");
   await shot("detail-x");
   await click("#jPop .ag-x"); ok(await rp(`!jp`), "× schließt das Detail-Fenster nicht");
   await rp(`sel = null; renderCard(); true`);
   // Ort-Detail im Ansichtsmodus: Sichtbarkeit nur anzeigen, leere Notiz kompakt
   await rp(`T().notes = {p5:"Toller Blick"}; openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(250);
-  ok(await page.locator("#jPop .jp-lbl .vis-ro").count() > 0 && await page.locator("#jPop [data-act=vis]").count()===0, "Sichtbarkeit im Ansichtsmodus nicht (nur lesend) zu sehen");
+  ok(await page.locator("#jPop .vis-ro").count() > 0 && await page.locator("#jPop [data-act=vis], #jPop [data-act=jpvm]").count()===0, "Sichtbarkeit im Ansichtsmodus nicht (nur lesend) zu sehen");
   ok(await page.locator("#jPop textarea#nText").count()===0 && await page.locator("#jPop .jp-nonote").isVisible(), "Leere Notiz im Ansichtsmodus nicht kompakt");
   ok(await page.locator("#jPop .jp-strip [data-act=phview]").count() > 0, "Fotos fehlen");
   await shot("abgeschlossen-ort");
   await rp(`closeJPop(); openJPop("p5", dayOf("p5")); true`); await page.waitForTimeout(250);
-  ok(await page.locator("#jPop textarea#nText[readonly]").count()===1 && await page.locator("#jPop .jp-lbl .vis-ro").count()===2, "Notiz-Sichtbarkeit im Ansichtsmodus fehlt");
+  ok(await page.locator("#jPop textarea#nText[readonly]").count()===1 && await page.locator("#jPop .vis-ro").count()===2, "Notiz-Sichtbarkeit im Ansichtsmodus fehlt");
   await rp(`closeJPop(); true`);
   ok(await rp(`$("sheetOpen").textContent.trim()==="Tagebuch" && $("tabDay").textContent==="Tagebuch"`), "Knopf unten/Reiter heißen im Ansichtsmodus nicht „Tagebuch“");
   // Knopf unten öffnet das Blatt direkt halbhoch
@@ -3901,6 +3901,7 @@ await test("Privat, aber für einzelne Beobachter freigegeben", async () => {
   ok(await rp(`JSON.stringify(phShareTo("ph_c1"))`)==='["u_anna"]', "Foto des freigegebenen Orts nicht für Anna lesbar");
   // im Orts-Fenster direkt unter „Sichtbarkeit“
   await rp(`closeJpMore(); openJPop("p1", cur);`); await page.waitForTimeout(250);
+  await click("#jPop [data-act=jpvm]"); await page.waitForTimeout(150);   // Sichtbarkeit steckt im Knopf der Knopfleiste (Glas-Menü)
   ok(await page.locator("#jPop [data-act=privtopick]").count()===1, "Dropdown „Freigegeben für“ fehlt im Orts-Fenster");
   ok((await page.locator("#jPop [data-act=privtopick]").innerText()).includes("@anna"), "Bestehende Freigabe nicht angezeigt");
   ok((await page.locator("#jPop [data-act=privtopick]").boundingBox()).height < 60, "Freigabe-Zeile zu hoch (soll eine Zeile sein)");
@@ -3919,11 +3920,11 @@ await test("Privat, aber für einzelne Beobachter freigegeben", async () => {
   ok(await page.locator("#jpMenu [data-act=privp]").count()===0 && await page.locator("#jpMenu [data-act=grppick]").count()===1, "⋯-Menü sollte Gruppe, aber keinen Privat-Schalter zeigen");
   await rp(`closeJpMore()`);
   // „Auch öffentlich“ als Schalter: Aus-Zustand klar erkennbar
-  await rp(`var t = T(), r = rootOf("p1"); (t.privP||{})[r] = false; t.pubP = t.pubP || {}; t.pubP[r] = true; t.pubA = t.pubA || {}; delete t.pubA[r]; openJPop("p1", cur);`); await page.waitForTimeout(250);
+  await rp(`var t = T(), r = rootOf("p1"); (t.privP||{})[r] = false; t.pubP = t.pubP || {}; t.pubP[r] = true; t.pubA = t.pubA || {}; delete t.pubA[r]; openJPop("p1", cur); jp.vm = true; renderJPop();`); await page.waitForTimeout(250);
   const va = page.locator("#jPop .vis-all");
   ok(await va.count()===1 && await va.getAttribute("role")==="switch" && await va.getAttribute("aria-checked")==="false", "„Auch öffentlich“ ist kein Schalter im Aus-Zustand");
   ok((await va.innerText()).includes("Aus") && await page.locator("#jPop .vis-all .sw-mini:not(.on)").count()===1, "Aus-Zustand von „Auch öffentlich“ nicht erkennbar");
-  await rp(`T().pubA[rootOf("p1")] = true; openJPop("p1", cur);`); await page.waitForTimeout(250);
+  await rp(`T().pubA[rootOf("p1")] = true; openJPop("p1", cur); jp.vm = true; renderJPop();`); await page.waitForTimeout(250);
   ok(await page.locator("#jPop .vis-all.on[aria-checked=true] .sw-mini.on").count()===1 && (await page.locator("#jPop .vis-all").innerText()).includes("An"), "An-Zustand von „Auch öffentlich“ fehlt");
   await rp(`var t = T(), r = rootOf("p1"); delete t.pubA[r]; delete t.pubP[r]; closeJPop && closeJPop();`);
   await rp(`closeJPop ? closeJPop() : ($("jPop").hidden = true)`);
@@ -7656,8 +7657,8 @@ await test("Detail-Pop-up passt mit vielen Fotos ins Fenster, × erreichbar (sch
     await page.setViewportSize(vp); await page.waitForTimeout(150);
     await rp(`openJPop("p4", dayOf("p4"))`); await page.waitForTimeout(400);
     const r = await page.evaluate(() => { const w = document.querySelector("#jPop .jp-wrap"), c = w.querySelector(".ag-card"), x = w.querySelector(".ag-x"); const a = w.getBoundingClientRect(), b = x.getBoundingClientRect();
-      return {l:a.left, r:a.right, xl:b.left, xr:b.right, W:innerWidth, sw:c.scrollWidth, cw:c.clientWidth}; });
-    ok(r.l >= 8 && r.r <= r.W - 8, vp.width+": Fenster ragt über den Rand: "+JSON.stringify(r));
+      const bd = c.querySelector(".jp-body"); return {l:a.left, r:a.right, xl:b.left, xr:b.right, W:innerWidth, sw:Math.max(c.scrollWidth, bd.scrollWidth), cw:Math.min(c.clientWidth, bd.clientWidth)}; });
+    ok(r.l >= -0.5 && r.r <= r.W + 0.5, vp.width+": Fenster ragt über den Rand (seit 07.12. Bereich von unten über die volle Breite): "+JSON.stringify(r));
     ok(Math.abs(r.l - (r.W - r.r)) <= 2, vp.width+": Fenster nicht mittig: "+JSON.stringify(r));
     ok(r.xl >= 0 && r.xr <= r.W, vp.width+": × nicht erreichbar: "+JSON.stringify(r));
     ok(r.sw <= r.cw + 1, vp.width+": Inhalt breiter als das Fenster: "+JSON.stringify(r));
@@ -8150,6 +8151,76 @@ await test("Karte warm wie im Design Papier (auch im bisherigen Design): Land cr
   const v = (n) => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim().toUpperCase(), n);
   ok(await v("--water")==="#1D2426" && await v("--land")==="#2C2B28", "Kartenfläche vor dem Laden noch nachtblau: "+await v("--water"));
   await rp(`document.documentElement.removeAttribute("data-theme")`);
+});
+
+await test("Ort-Detail als Bereich von unten (Entwurf 1 · Ruhig wie die Ortsleiste): Knopfleiste, Fotos mit Kachel rechts, ganze Notiz, Freunde | Öffentlich, Kommentare, Feld fest unten über der Tastatur, Sichtbarkeit als Glas-Menü", async () => {
+  // Ferdinand 07.12.2026: Detail-Pop-up war „zu viel los, zu unübersichtlich“ → Entwurf 1 gewählt
+  await seed();
+  const NOTE = "Sehr lecker! Beim Bestellen darauf achten, dass man das Pastrami bestellt, aber nicht als Sandwich, sondern als Baguettebrot! Sonst bekommt man es zwischen zwei dünnen Scheiben und das wäre schade.";
+  await rp(`META.t_test = {owner:"u_me", members:["u_me","u_anna"], memberEmails:{}, invites:[], viewers:[], viewInvites:[]}; KNOWN.t_test = 1;
+    var t = T(); t.places.p4.n = "Katz's Delicatessen"; t.places.p4.note = "Deli (Pastrami). Ticket am Eingang nicht verlieren."; t.notes = {p4:${JSON.stringify(NOTE)}};
+    t.rate = t.rate || {}; t.rating = t.rating || {}; t.rating.p4 = 1; t.pubP = {p4:"u_me"}; var t0 = Date.now();
+    CMTS = {}; CMTS.p4 = [{id:"c1", pid:"p4", text:"Das Pastrami war der Wahnsinn", by:"u_anna", at:t0 - 7200000, col:"comments"}, {id:"c2", pid:"p4", text:"@anna nächstes Mal mit Pickles!", by:"u_me", at:t0 - 3600000, col:"comments", replyTo:"c1", share:false}];
+    renderAll(); openJPop("p4", dayOf("p4")); true`);
+  await page.waitForTimeout(450);
+  for(const vp of [{width:390, height:844}, {width:360, height:740}]){
+    await page.setViewportSize(vp); await rp(`renderJPop(); true`); await page.waitForTimeout(350); await kbSettle();
+    await shot("ort-detail-"+vp.width);
+    const r = await page.evaluate(() => { const el = document.querySelector("#jPop"), c = el.querySelector(".ag-card.jp"), cr = c.getBoundingClientRect(), q = s => { const e = el.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+      const ks = [...el.querySelectorAll(".jp-kl > .jp-k:not(.jq-r)")].map(e => e.getBoundingClientRect()), kr = el.querySelector(".jp-kl > .jq-r .jq-rt"), x = el.querySelector(".jp-wrap > .ag-x").getBoundingClientRect(), ht = q(".jp-ht");
+      const st = el.querySelector(".jp-strip"), add = el.querySelector(".jp-strip .jp-add"), nt = el.querySelector("#nText");
+      const glas = getComputedStyle(c).backdropFilter || getComputedStyle(c).webkitBackdropFilter || "";
+      const cut = [...el.querySelectorAll(".jp-body *, .jp-cmf *")].filter(e => e.offsetParent && !e.children.length && e.textContent.trim() && e.tagName!=="TEXTAREA" && (e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(getComputedStyle(e).overflowX))).map(e => e.textContent.trim().slice(0, 30));
+      return {jpsh:el.classList.contains("jpsh"), l:cr.left, r:cr.right, b:cr.bottom, top:cr.top, W:innerWidth, H:innerHeight, glas:/blur/.test(glas), bg:getComputedStyle(el).backdropFilter,
+        ord:[".jp-head", ".jp-ql", ".jp-kl", ".jp-phs", ".jp-isl", ".rvsec", ".jp-cms"].map(s => { const b = q(s); return b ? Math.round(b.top) : null; }),
+        nk:ks.length + 1, rt1:kr && kr.getBoundingClientRect().height < 20 && kr.scrollWidth <= kr.clientWidth + 1, kw:ks.map(k => Math.round(k.width)), kTop:ks.map(k => Math.round(k.top)), kv:(el.querySelector(".jp-kv")||{}).textContent,
+        xIn:x.top >= cr.top && x.right <= cr.right, xFree:ht && ht.right <= x.left + 1, addLast:st.lastElementChild===add, addR:add.getBoundingClientRect().right, stR:st.getBoundingClientRect().right,
+        ntOk:nt && nt.scrollHeight <= nt.clientHeight + 2, ntV:nt && nt.value.length, cut, cms:el.querySelectorAll("#cmList .cm.ig").length, hrt:el.querySelectorAll("#cmList .cm-hrt").length,
+        fIn:!!el.querySelector(".jp-body #cmForm"), f:q("#cmForm"), sh:(el.querySelector(".jp-cmsh")||{}).textContent, upper:[...el.querySelectorAll(".jp-lbl")].some(e => getComputedStyle(e).textTransform==="uppercase"),
+        rv:el.querySelectorAll(".rvisl .rvc").length, old:el.querySelectorAll(".vis-seg, .cmshrow, .rvseg").length}; });
+    const m = vp.width+": "+JSON.stringify(r);
+    ok(r.jpsh && r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5 && r.top > 40, "nicht als Bereich von unten angedockt (oben Karte frei) "+m);
+    ok(r.glas && r.bg==="none", "Fläche nicht aus Glas oder Hintergrund unscharf "+m);
+    ok(r.ord.every((y, i) => y!==null && (!i || y > r.ord[i-1])), "Reihenfolge Kopf → Zeile → Knopfleiste → Fotos → Notiz → Bewertungen → Kommentare stimmt nicht "+m);
+    ok(r.nk===5 && Math.max(...r.kw) - Math.min(...r.kw) <= 1 && new Set(r.kTop).size===1 && r.kv==="Freunde", "Knopfleiste nicht 5 gleich breite Felder mit „Freunde“ "+m);
+    ok(r.rt1, "Bewertung „Outstanding“ bricht mitten im Wort um "+m);
+    ok(r.xIn && r.xFree, "× nicht frei oben rechts "+m);
+    ok(r.addLast && r.addR <= r.stR + 1, "Kachel „Foto“ nicht rechts in der Fotoreihe "+m);
+    ok(r.ntOk && r.ntV > 150, "Notiz angeschnitten (Feld wächst nicht mit) "+m);
+    ok(!r.cut.length, "Text angeschnitten: "+r.cut.join(", "));
+    ok(r.cms===2 && r.hrt===2, "Kommentare nicht wie in der Foto-Ansicht (Herz, Antworten eingerückt) "+m);
+    ok(!r.fIn && r.f && r.f.bottom <= r.H + 0.5 && r.f.bottom >= r.H - 60, "Kommentarfeld nicht fest unten "+m);
+    ok(r.sh==="Sichtbar nur für die Reise", "leise Zeile zur Sichtbarkeit des Kommentars fehlt "+m);
+    ok(!r.upper && r.rv===2 && r.old===0, "alte Kapseln/Überschriften in Großbuchstaben noch da "+m);
+  }
+  // Sichtbarkeit des Kommentars: Menü statt zwei großer Knöpfe
+  await click("#jPop .jp-cmsh"); await page.waitForTimeout(150);
+  ok(await page.locator("#jpMenu[data-kind=cmsh] [data-act=cmshare]").count()===2, "Menü für die Sichtbarkeit des Kommentars fehlt");
+  await click("#jpMenu [data-act=cmshare][data-v=\"1\"]"); await page.waitForTimeout(150);
+  ok(await rp(`CMSHARE===true && !$("jpMenu")`) && (await page.locator("#jPop .jp-cmsh").innerText()).includes("Auch für Freunde"), "Auswahl wirkt nicht oder Menü bleibt offen");
+  await rp(`CMSHARE = false; true`);
+  // Sichtbarkeit des Orts: Glas-Menü am Knopf, Tipp daneben schließt
+  await click("#jPop [data-act=jpvm]"); await page.waitForTimeout(200);
+  await shot("ort-detail-sichtbarkeit");
+  const vm = await page.evaluate(() => { const m = document.querySelector("#jPop .jp-vmenu"); if(!m) return null; const r = m.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top, b:r.bottom, W:innerWidth, H:innerHeight, n:m.querySelectorAll("[data-act=vis][role=radio]").length, all:m.querySelectorAll(".vis-all").length, on:(m.querySelector("[aria-checked=true]")||{}).textContent}; });
+  ok(vm && vm.n===3 && vm.all===1 && /Freunde/.test(vm.on) && vm.l >= 8 && vm.r <= vm.W - 8 && vm.t >= 0 && vm.b <= vm.H, "Glas-Menü der Sichtbarkeit fehlt oder liegt außerhalb "+JSON.stringify(vm));
+  await page.locator("#jPop .jp-head .jp-ic").click(); await page.waitForTimeout(150);
+  ok(await page.locator("#jPop .jp-vmenu").count()===0, "Tipp daneben schließt das Menü nicht");
+  // Tastatur: Kommentarfeld bleibt über der Tastatur, Fläche bleibt unten angedockt
+  await page.setViewportSize({width:390, height:844}); await rp(`renderJPop(); true`); await page.waitForTimeout(300);
+  await page.locator("#cmIn").focus();
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 844 - 336}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(500);
+  await shot("ort-detail-tastatur");
+  const kb = await page.evaluate(() => { const f = document.querySelector("#cmIn").getBoundingClientRect(), c = document.querySelector("#jPop .ag-card").getBoundingClientRect(); return {fb:f.bottom, ft:f.top, cb:c.bottom, ct:c.top}; });
+  ok(kb.fb <= 844 - 336 && kb.ft > 60 && kb.cb >= 843, "Kommentarfeld unter der Tastatur oder Fläche nicht angedockt "+JSON.stringify(kb));
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(300);
+  // Ansicht: 3 Felder, Sichtbarkeit nur lesend, keine Foto-Kachel
+  await rp(`closeJPop(); setTripMode("view"); renderAll(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(350);
+  await shot("ort-detail-ansicht");
+  const v = await page.evaluate(() => { const el = document.querySelector("#jPop"); return {n:el.querySelectorAll(".jp-kl > .jp-k").length, ro:el.querySelectorAll(".jp-kl .vis-ro").length, vm:el.querySelectorAll("[data-act=jpvm]").length, add:el.querySelectorAll(".jp-add").length, ro2:!!el.querySelector("#nText[readonly]")}; });
+  ok(v.n===3 && v.vm===0 && v.add===0 && v.ro2, "Ansicht nicht ruhig (3 Felder, nichts bearbeitbar) "+JSON.stringify(v));
+  await rp(`closeJPop(); setTripMode("edit"); true`);
 });
 
 await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, × frei, Kachel „Foto“ rechts, alles ohne Scrollen in Planung und Ansicht (0–3 Fotos, langer Name)", async () => {

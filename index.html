@@ -4882,18 +4882,18 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .srch .note{margin:14px 6px 0;font-size:13px}
 /* Auswahlmenüs der Suche (Suchen in · Ort · Umkreis) im selben Glas wie die Suche: matte Fläche, weiche Ecken, ruhige Überschrift,
    Einträge leicht, Haken statt fetter Schrift; Ortssuche als graue Kapsel wie das Suchfeld */
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.12);min-width:250px;max-width:min(320px,calc(100vw - 20px));padding:6px;border-radius:22px;border:.5px solid color-mix(in srgb,#fff 45%,transparent);background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06)}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)} }
-:root[data-theme="dark"] #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .vp-h{padding:8px 12px 4px;font:600 12px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button{border-radius:14px;padding:10px 12px;gap:10px;background:none;border:0;box-shadow:none}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button + button::before{display:none}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button + button{margin-top:2px}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button:active{background:var(--sr-fill)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button[aria-checked=true]{background:var(--sr-fill)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .cm-t b,#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button > b:not(.ck){font:500 15px/1.25 var(--f-body);color:var(--ink)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]){--sr-fill:rgba(118,118,128,.12);min-width:250px;max-width:min(320px,calc(100vw - 20px));padding:6px;border-radius:22px;border:.5px solid color-mix(in srgb,#fff 45%,transparent);background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)} }
+:root[data-theme="dark"] #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) .vp-h{padding:8px 12px 4px;font:600 12px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button{border-radius:14px;padding:10px 12px;gap:10px;background:none;border:0;box-shadow:none}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button + button::before{display:none}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button + button{margin-top:2px}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button:active{background:var(--sr-fill)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button[aria-checked=true]{background:var(--sr-fill)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) .cm-t b,#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button > b:not(.ck){font:500 15px/1.25 var(--f-body);color:var(--ink)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
 #jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
 body.srch-open .top{z-index:61}
@@ -5110,6 +5110,159 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 #plView .pl-rk svg{width:22px;height:22px}
 #plView .pl-sums .pl-sum{grid-template-rows:auto 1fr;align-content:start}
 #plView .pl-sums .pl-sum > span{align-self:start}
+/* ===== Ort-Detail als Bereich von unten, Entwurf 1 „Ruhig wie die Ortsleiste“ (Ferdinand 07.12.2026), Glas wie die Kartensuche „1a“:
+   Kopf mit rundem ×, leise Zeile (Tag · Uhrzeit · Gruppe), Knopfleiste wie die Ortskarte, Fotos mit Kachel „Foto“ rechts,
+   EINE Insel mit Kurztext und ganzer Notiz, Freunde | Öffentlich nebeneinander, Kommentare wie in der Foto-Ansicht, Feld fest unten.
+   Sichtbarkeit des Orts als Glas-Menü am Knopf. Tastatur: Fläche bleibt angedockt und wächst um die Tastaturhöhe (--shkb). ===== */
+#jPop.jpsh{--jf:rgba(118,118,128,.12);--ji:rgba(255,255,255,.72);--jb:rgba(255,255,255,.85);--jh:color-mix(in srgb,var(--ink) 12%,transparent);background:rgba(10,15,20,.16);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jPop.jpsh{--jf:rgba(118,118,128,.24);--ji:rgba(255,255,255,.06);--jb:rgba(255,255,255,.1)} }
+:root[data-theme="dark"] #jPop.jpsh{--jf:rgba(118,118,128,.24);--ji:rgba(255,255,255,.06);--jb:rgba(255,255,255,.1)}
+#jPop.jpsh .jp-wrap{width:min(420px,100%)}
+#jPop.jpsh .ag-card.jp{display:flex;flex-direction:column;overflow:hidden;padding:0;max-height:min(88vh,780px);border-radius:24px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:.5px solid color-mix(in srgb,#fff 45%,transparent);box-shadow:0 12px 48px rgba(0,0,0,.22)}
+#jPop.jpsh .jp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px}
+#jPop.jpsh .jp-body > *{margin:0;flex:none}
+#jPop.jpsh .jp-body > .note[hidden],#jPop.jpsh .jp-body > input[hidden]{display:none}
+/* × rund, frei neben dem Titel */
+#jPop.jpsh .jp-wrap > .ag-x{top:14px;right:14px;width:36px;height:36px;border-radius:50%;background:var(--jf);box-shadow:none;color:var(--ink);font-size:20px;font-weight:400;border:0}
+/* Kopf: Kategorie im getönten Kreis, Titel nie abgeschnitten */
+#jPop.jpsh .jp-head{align-items:flex-start;gap:12px;padding-right:44px}
+#jPop.jpsh .jp-ic{flex:0 0 34px;width:34px;height:34px;margin-top:2px;border-radius:50%;background:color-mix(in srgb,var(--cc,var(--ink)) 16%,transparent);color:var(--cc,var(--ink))}
+#jPop.jpsh .jp-ic svg{width:17px;height:17px}
+#jPop.jpsh .jp-ht{flex:1}
+#jPop.jpsh .jp-ht b,#jPop.jpsh .jp-name{font:650 20px/1.2 var(--f-body);letter-spacing:-.02em;white-space:normal;overflow:visible}
+#jPop.jpsh .jp-name{padding:0;border-radius:6px;background:none;border:0;field-sizing:content}
+#jPop.jpsh .jp-name:focus{background:var(--jf);padding:0 6px;margin:0 -6px}
+#jPop.jpsh .jp-ht small{font-size:13px;line-height:1.3}
+/* leise Zeile */
+#jPop.jpsh .jp-ql{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:-4px 0 0 2px}
+#jPop.jpsh .jp-ql > *{background:none !important;border:0 !important;box-shadow:none !important;padding:2px 0 !important;margin:0 !important;height:auto !important;min-height:0;width:auto !important;min-width:0;flex:0 0 auto;font:500 13.5px/1.2 var(--f-body);color:var(--ink);display:inline-flex;align-items:center;gap:5px}
+#jPop.jpsh .jp-ql svg{width:15px;height:15px;color:var(--muted)}
+#jPop.jpsh .jp-ql .jp-day .b{transform:scale(.85)}
+#jPop.jpsh .jp-ql .jp-day > svg{display:inline-block;width:12px;height:12px}
+#jPop.jpsh .jp-ql .jq-t:not(.on) span{color:var(--muted)}
+#jPop.jpsh .jp-ql .jq-t input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#jPop.jpsh .jp-ql .jq-g span{white-space:normal}
+/* Knopfleiste: EINE Glaskapsel, gleich breite Felder, Symbol über Text */
+#jPop.jpsh .jp-kl{display:flex;padding:4px;border-radius:18px;background:var(--ji)}
+#jPop.jpsh .jp-k{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;padding:8px 2px 7px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--ink);font:500 11.5px/1.15 var(--f-body);cursor:pointer}
+#jPop.jpsh .jp-k svg{width:21px;height:21px;flex:none;margin:0;color:var(--ink)}
+#jPop.jpsh .jp-k > span{display:block;max-width:100%;opacity:.8;white-space:normal;overflow-wrap:normal;text-align:center;font:inherit;color:inherit;overflow:visible;text-overflow:clip}
+#jPop.jpsh .jp-k + .jp-k::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:.5px;background:var(--jh)}
+#jPop.jpsh .jp-k:disabled{opacity:1;cursor:default}
+#jPop.jpsh .jp-kd.on{background:color-mix(in srgb,var(--ok,#5E9970) 16%,transparent)}
+#jPop.jpsh .jp-kd.on svg{color:var(--ok,#5E9970)}
+#jPop.jpsh .jp-kd.on > span{font-weight:600;opacity:1}
+#jPop.jpsh .jp-kd.on + .jp-k::before,#jPop.jpsh .jp-kv.open + .jp-k::before{display:none}
+#jPop.jpsh .jq-r.set svg{color:var(--rc)}
+#jPop.jpsh .jp-kl > .jq-r.set{flex-grow:1.45} /* lange Stufe („Outstanding“) passt in eine Zeile, die übrigen Felder bleiben gleich breit */
+#jPop.jpsh .jq-r.hl{box-shadow:none}
+#jPop.jpsh .jp-kv.vlv-pub svg,#jPop.jpsh .jp-pv.jp-k.vlv-pub svg{color:#0A84FF}
+#jPop.jpsh .jp-kv.vlv-priv svg,#jPop.jpsh .jp-pv.jp-k.vlv-priv svg{color:#B07A00}
+#jPop.jpsh .jp-kv.vlv-all svg{color:#AF52DE}
+#jPop.jpsh .jp-kv.open{background:var(--jf)}
+#jPop.jpsh .jp-pv.jp-k{margin:0;border-radius:14px;padding:8px 2px 7px;background:none;font:500 11.5px/1.15 var(--f-body);color:var(--ink);vertical-align:0}
+#jPop.jpsh .jp-pv.jp-k svg{width:21px;height:21px}
+#jPop.jpsh .jq.grp::after,#jPop.jpsh .jp-k.grp::after{display:none}
+/* Fotos: Reihe, Kachel „Foto“ rechts angeheftet */
+#jPop.jpsh .jp-phs{margin:0}
+#jPop.jpsh .jp-strip{gap:6px;padding:0;margin:0 -16px;padding:0 16px;scroll-padding:0 16px}
+#jPop.jpsh .jp-strip > button{flex:0 0 84px;width:84px;height:84px;border-radius:12px}
+#jPop.jpsh .jp-strip .jp-add{position:sticky;right:0;flex:0 0 58px;width:58px;height:84px;aspect-ratio:auto;margin-left:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:12px;background:var(--jb);box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--ink);font:500 11px/1.1 var(--f-body)}
+#jPop.jpsh .jp-strip .jp-add svg{width:22px;height:22px}
+#jPop.jpsh .jp-strip .jp-add span{font:inherit;line-height:1.1}
+#jPop.jpsh .jp-strip.n0 .jp-add{position:static;flex:1 1 auto;width:auto;height:52px;flex-direction:row;gap:8px;font-size:13px;border-radius:16px}
+#jPop.jpsh .jp-strip.n0 .jp-add svg{width:19px;height:19px}
+#jPop.jpsh .jp-phq{margin:6px 2px 0;font-size:12.5px}
+/* Inseln: hell, abgerundet, Haarlinien */
+#jPop.jpsh .jp-isl{background:var(--ji);border-radius:16px;overflow:hidden}
+#jPop.jpsh .jp-isl > * + *{border-top:.5px solid var(--jh)}
+#jPop.jpsh .jp-info{margin:0;padding:10px 14px}
+#jPop.jpsh .jp-info .note{font-size:13.5px;line-height:1.4;color:var(--muted)}
+#jPop.jpsh .jp-info > * + *{margin-top:4px}
+#jPop.jpsh .jp-nsec{padding:10px 14px 12px}
+#jPop.jpsh .jp-lbl{margin:0 0 4px;font:600 12px/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted);min-height:20px}
+#jPop.jpsh .jp-lbl .jp-pv{margin-left:auto;padding:2px 0;background:none !important;font:500 12.5px/1.2 var(--f-body);color:var(--muted)}
+#jPop.jpsh .jp-lbl .jp-pv.vlv-pub{color:#0A84FF}
+#jPop.jpsh .jp-lbl .jp-pv.vlv-priv,#jPop.jpsh .jp-lbl .jp-pv.on{color:#B07A00}
+#jPop.jpsh .jp-lbl .jp-pv.on .lk{color:#B07A00}
+#jPop.jpsh .jp-t{display:block;min-height:24px;margin:0;padding:0;border:0;border-radius:0;background:none !important;box-shadow:none;resize:none;overflow:hidden;font:400 15.5px/1.42 var(--f-body);color:var(--ink)}
+#jPop.jpsh .jp-t:focus{outline:none}
+#jPop.jpsh .jp-nonote{margin:0;font-size:14px}
+/* Bewertungen: Freunde | Öffentlich nebeneinander */
+#jPop.jpsh .rvsec{margin:0}
+#jPop.jpsh .rvisl .rvchips{display:flex;gap:0;padding:0;margin:0;border:0}
+#jPop.jpsh .rvisl .rvc{flex:1 1 0;min-width:0;width:auto;display:flex;align-items:center;gap:7px;margin:0;padding:11px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);text-align:left;font:400 14px/1.25 var(--f-body)}
+#jPop.jpsh .rvisl .rvc + .rvc{border-left:.5px solid var(--jh)}
+#jPop.jpsh .rvisl .rvc small{font:inherit;color:inherit;white-space:normal}
+#jPop.jpsh .rvisl .rvc .rvi svg{width:17px;height:17px}
+#jPop.jpsh .rvisl .rvc[aria-pressed=true]{background:var(--jf)}
+#jPop.jpsh .rvisl .rvrow,#jPop.jpsh .rvisl .rvsoon,#jPop.jpsh .rvisl .gblk{padding:10px 14px;margin:0;background:none;border-radius:0}
+#jPop.jpsh .rvisl .rvsoon p{margin:0;font-size:13.5px;color:var(--muted)}
+/* Kommentare wie in der Foto-Ansicht */
+#jPop.jpsh .jp-cms{margin:2px 0 0}
+#jPop.jpsh .jp-cms .jp-lbl{margin:0 2px 6px}
+#jPop.jpsh .jp-cms .cmlist > .note{margin:0 2px;font-size:14px}
+#jPop.jpsh .cmlist .cm.ig{display:flex;gap:10px;align-items:flex-start;padding:7px 0;margin:0;background:none;border:0;border-radius:0}
+#jPop.jpsh .cmlist .cm.ig.re{padding-left:44px}
+#jPop.jpsh .cmlist .cmav{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover}
+#jPop.jpsh .cmlist .cmav.s{width:26px;height:26px;flex-basis:26px}
+#jPop.jpsh .cmlist .cm-b{flex:1;min-width:0}
+#jPop.jpsh .cmlist .cm-b p{margin:0;font:400 15px/1.38 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+#jPop.jpsh .cmlist .cm-b p b{font-weight:600}
+#jPop.jpsh .cmlist .cm-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:3px;font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
+#jPop.jpsh .cmlist .cm-m button{border:0;background:none;padding:0;font:600 12.5px/1.3 var(--f-body);color:var(--muted);cursor:pointer}
+#jPop.jpsh .cmlist .cm-m .cm-del{color:#C0574F}
+#jPop.jpsh .cmlist .cm-m .cmsh{font-weight:500}
+#jPop.jpsh .cmlist .cm-m .cmsh.on{color:#0A84FF}
+#jPop.jpsh .cmlist .cm-hrt{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;padding:4px 0 0;color:var(--muted);font:400 11px/1 var(--f-body);cursor:pointer}
+#jPop.jpsh .cmlist .cm-hrt svg{width:17px;height:17px}
+#jPop.jpsh .cmlist .cm-hrt.on{color:#E0503A}
+#jPop.jpsh .cmlist .cm-more{border:0;background:none;padding:4px 0 4px 44px;font:600 12.5px/1.3 var(--f-body);color:var(--muted);cursor:pointer}
+/* Kommentarfeld fest unten */
+#jPop.jpsh .jp-cmf{position:relative;flex:none;margin:0;padding:8px 14px calc(10px + var(--shkb,0px));border-top:.5px solid var(--jh);background:color-mix(in srgb,var(--sheet) 55%,transparent);transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+#jPop.jpsh .jp-cmsh{display:inline-flex;align-items:center;gap:5px;margin:0 0 7px 4px;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.2 var(--f-body);cursor:pointer}
+#jPop.jpsh .jp-cmsh svg{width:14px;height:14px}
+#jPop.jpsh .jp-cmsh > svg:last-child{width:11px;height:11px}
+#jPop.jpsh .jp-cmr{display:flex;align-items:center;gap:8px}
+#jPop.jpsh .jp-cmr .cmav{width:32px;height:32px;flex:0 0 32px;border-radius:50%;object-fit:cover}
+#jPop.jpsh #cmIn{flex:1;min-width:0;height:42px;margin:0;padding:0 15px;border:0;border-radius:21px;background:var(--jf);font:400 16px/1 var(--f-body);color:var(--ink);box-shadow:none}
+#jPop.jpsh #cmIn:focus{outline:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent,#0A84FF) 70%,transparent)}
+#jPop.jpsh .jp-snd{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;padding:0;background:var(--accent,#0A84FF);color:#fff;cursor:pointer}
+#jPop.jpsh .jp-snd svg{width:19px;height:19px}
+#jPop.jpsh .jp-cmf:has(#cmIn:placeholder-shown) .jp-snd{background:color-mix(in srgb,var(--ink) 18%,transparent)}
+#jPop.jpsh .jp-cmf .mnlist{left:14px;bottom:calc(100% + 4px)}
+/* Sichtbarkeit: Glas-Menü am Knopf (wie die Menüs der Suche) */
+#jPop.jpsh .jp-vmenu{position:absolute;z-index:8;width:min(300px,calc(100% - 24px));max-height:calc(100% - 20px);overflow-y:auto;padding:6px;border-radius:22px;border:.5px solid color-mix(in srgb,#fff 45%,transparent);background:color-mix(in srgb,var(--sheet) 88%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.22);animation:agfade .15s ease}
+#jPop.jpsh .jp-vmenu .vp-h{padding:8px 12px 4px;font:600 12px/1.2 var(--f-body);text-transform:none;letter-spacing:0;color:var(--muted)}
+#jPop.jpsh .jp-vmenu .vis-seg{display:flex;flex-direction:column;gap:2px;padding:0;background:none;border-radius:0}
+#jPop.jpsh .jp-vmenu .vis-seg button,#jPop.jpsh .jp-vmenu .vis-all{display:flex;flex-direction:row;align-items:center;gap:11px;width:100%;margin:0;padding:9px 12px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--ink);text-align:left}
+#jPop.jpsh .jp-vmenu .vis-seg button[aria-checked=true]{background:var(--jf)}
+#jPop.jpsh .jp-vmenu .ai{flex:0 0 auto;display:grid;place-items:center;color:var(--muted)}
+#jPop.jpsh .jp-vmenu .ai svg,#jPop.jpsh .jp-vmenu .ai .lk{width:19px;height:19px;margin:0}
+#jPop.jpsh .jp-vmenu .vlc-pub{color:#0A84FF}
+#jPop.jpsh .jp-vmenu .vlc-priv,#jPop.jpsh .jp-vmenu .vlc-priv .lk{color:#B07A00}
+#jPop.jpsh .jp-vmenu .cm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#jPop.jpsh .jp-vmenu .cm-t b{font:500 15px/1.25 var(--f-body);color:var(--ink)}
+#jPop.jpsh .jp-vmenu .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted);opacity:1}
+#jPop.jpsh .jp-vmenu .ck{font:600 15px/1 var(--f-body);color:var(--accent,#0A84FF)}
+#jPop.jpsh .jp-vmenu .vis-seg button.off{opacity:.5}
+#jPop.jpsh .jp-vmenu .vis-all{margin-top:4px;border-top:.5px solid var(--jh);border-radius:0 0 14px 14px}
+#jPop.jpsh .jp-vmenu .vis-all.on{background:none}
+#jPop.jpsh .jp-vmenu .vis-hint{margin:2px 12px 8px;padding-top:8px;border-top:.5px solid var(--jh);font:400 12.5px/1.4 var(--f-body);color:var(--muted)}
+#jPop.jpsh .jp-vmenu .pt-dd{margin:4px 6px 6px;width:calc(100% - 12px)}
+/* Telefon hochkant: unten angedockt, oben bleibt die Karte sichtbar */
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  #jPop.jpsh{place-items:end stretch;padding:calc(env(safe-area-inset-top,0px) + 44px) 0 0}
+  #jPop.jpsh .jp-wrap{width:100%;max-height:100%}
+  #jPop.jpsh .ag-card.jp{max-height:calc(100vh - env(safe-area-inset-top,0px) - 44px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 44px);border-radius:22px 22px 0 0;border-width:.5px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.14);animation:cardup .28s cubic-bezier(.2,.8,.2,1)}
+  #jPop.jpsh .ag-card.jp::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;z-index:3}
+  #jPop.jpsh .jp-body{padding:22px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  #jPop.jpsh .jp-body:has(+ .jp-cmf){padding-bottom:12px}
+  #jPop.jpsh .jp-cmf{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px) + var(--shkb,0px))}
+  #jPop.jpsh .jp-body:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--shkb,0px))}
+  #jPop.jpsh .jp-wrap > .ag-x{top:18px}
+}}
+@media (prefers-reduced-motion: reduce){ #jPop.jpsh .ag-card.jp{animation:none} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -7267,15 +7420,11 @@ function cmShareAsk(){
 }
 var REPLY = null;
 function cmListHTML(pid){
-  var list = CMTS[pid] || [];
-  if(!list.length) return "<p class=\"note\">Noch keine Kommentare.</p>";
-  return list.map(function(c){ var mine = acct.user && c.by===acct.user.uid, nm = personName(c.by), who = nm ? atn(nm) : (c.email||"");
-    var to = c.replyTo ? (list.filter(function(x){ return x.id===c.replyTo; })[0]) : null;
-    return "<div class=\"cm"+(mine?" mine":"")+(c.replyTo?" re":"")+"\"><b>"+esc(who)+"</b> <small>"+(c.at?new Date(c.at).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"")+(to ? " · Antwort" : "")+"</small>"+
-      (mine?"<button type=\"button\" class=\"cmdel\" data-act=\"cmdel\" data-cid=\""+c.id+"\" aria-label=\"Kommentar löschen\">×</button>":"")+"<p>"+cmText(c.text)+"</p>"+
-      (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? ic("friends", "ii")+" Auch für Freunde" : ic("trip", "ii")+" Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">"+ic("friends", "ii")+" Auch für Freunde</span>" : "")) : "")+
-      (!mine && acct.user && !(c.pid||"").match(/^lk:/) ? "<button type=\"button\" class=\"cmrep\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+"</div>"; }).join("");
+  // wie die Kommentare in der Foto-Ansicht (Instagram): Bild, Name + Text, Zeit · Antworten, Herz rechts, Antworten eingerückt
+  if(!(CMTS[pid] || []).length) return "<p class=\"note\">Noch keine Kommentare.</p>";
+  return cmIgHTML(pid);
 }
+function cmListRefresh(){ if(!jp || jp.view || !$("jPop") || $("jPop").hidden) return; var cl = $("cmList"); if(cl) cl.innerHTML = cmListHTML(jp.pid); }
 // Vorschlagsliste beim Tippen von @
 function mnUpdate(inp){
   var form = inp.closest("form"); if(!form) return;
@@ -10387,11 +10536,11 @@ function friendRecs(p){
   var nm = (p.n||"").toLowerCase().slice(0, 6);
   return DC.items.filter(function(r){ if(!r.la || recFromMyTrip(r)) return false; var d = dist(p, r); return d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm); });
 }
-function rvChips(p){
+function rvChips(p, act){ act = act || "rvopen"; var tb = act==="rvtab";
   var fr = friendRecs(p), best = fr.reduce(function(m, r){ return r.rating && (!m || rateRank(r.rating) < rateRank(m)) ? r.rating : m; }, 0), RR = RATES.filter(function(x){ return x[0]===best; })[0];
   var g = gKey && gInfo[gK(p)], gr = g && g.d && g.d.rating, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
-  return "<div class=\"rvchips\"><button type=\"button\" class=\"rvc"+(fr.length?" on":"")+"\" data-act=\"rvopen\" data-v=\"friends\" aria-label=\"Bewertungen von Freunden\" title=\"Freunde\"><span class=\"rvi\">"+ic("friends", "ii")+"</span><span><small>"+(fr.length ? (RR ? fr.length+" · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : fr.length+(fr.length===1?" Empfehlung":" Empfehlungen")) : "Freunde: keine")+"</small></span></button>"+
-    "<button type=\"button\" class=\"rvc\" data-act=\"rvopen\" data-v=\"public\" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
+  return "<div class=\"rvchips\"><button type=\"button\" class=\"rvc"+(fr.length?" on":"")+"\" data-act=\""+act+"\" data-v=\"friends\""+(tb ? " aria-pressed=\""+(rvTab==="friends" && fr.length > 0)+"\"" : "")+" aria-label=\"Bewertungen von Freunden\" title=\"Freunde\"><span class=\"rvi\">"+ic("friends", "ii")+"</span><span><small>"+(fr.length ? (RR ? fr.length+" · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : fr.length+(fr.length===1?" Empfehlung":" Empfehlungen")) : "Freunde: keine")+"</small></span></button>"+
+    "<button type=\"button\" class=\"rvc\" data-act=\""+act+"\" data-v=\""+(tb && rvTab==="public" ? "friends" : "public")+"\""+(tb ? " aria-pressed=\""+(rvTab==="public")+"\"" : "")+" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
 }
 /* „3 Freunde empfehlen das“: verschiedene Freunde mit guter Bewertung (ab „Nice“, Highlight oder ohne Bewertung veröffentlicht) */
 function frWho(p){
@@ -10405,20 +10554,19 @@ function frLine(p){
   return "<button type=\"button\" class=\"frl\" data-act=\"rvopen\" data-v=\"friends\"><span class=\"frl-av\">"+w.slice(0, 3).map(function(x){ return chAv(x.uid, "frl-a"); }).join("")+"</span><span class=\"frl-t\">"+(w.length===1 ? "<b>"+esc(nm[0])+"</b> empfiehlt das" : w.length===2 ? "<b>"+esc(nm[0])+"</b> und <b>"+esc(nm[1])+"</b> empfehlen das" : txt+"<small>"+esc(nm.slice(0, 3).join(", ")+(w.length > 3 ? " …" : ""))+"</small>")+"</span></button>";
 }
 function rvSection(p){
+  // Freunde | Öffentlich nebeneinander in einer Insel (wie an der Ortskarte); darunter nur, was es zu sehen gibt
   var fr = friendRecs(p);
-  var h = "<div class=\"jp-sec rvsec\"><div class=\"jp-lbl\">Bewertungen</div><div class=\"pf-seg rvseg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"rvtab\" data-v=\"friends\" aria-selected=\""+(rvTab==="friends")+"\">"+ic("friends", "ii")+" Freunde"+(fr.length ? " · "+fr.length : "")+"</button><button type=\"button\" role=\"tab\" data-act=\"rvtab\" data-v=\"public\" aria-selected=\""+(rvTab==="public")+"\">"+ic("globe", "ii")+" Öffentlich</button></div>";
+  var h = "<div class=\"jp-sec rvsec\"><div class=\"jp-isl rvisl\">"+rvChips(p, "rvtab");
   if(rvTab==="friends"){
-    if(!acct.user) h += "<p class=\"note\">Melde dich an, um Bewertungen deiner Freunde zu sehen.</p>";
-    else if(!fr.length) h += "<p class=\"note\">"+(DC.busy ? "Lädt …" : FR.friends.length ? "Keiner deiner Freunde hat diesen Ort bisher bewertet." : "Folgt euch gegenseitig, um die Bewertungen deiner Freunde zu sehen.")+"</p>";
     fr.forEach(function(r){ var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];
       h += "<div class=\"rvrow\"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><div class=\"rvt\"><b>"+esc(atn(r.fname||"Freund"))+"</b>"+(RR ? " <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.hl ? " <span class=\"rvhl\">★ Highlight</span>" : "")+
         "<small>"+esc([r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.note ? "<p>„"+esc(r.note)+"“</p>" : "")+recCmHTML(r, "")+
         (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+u+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; });
   } else {
     var gb = gBlock(p);
-    h += gb || "<div class=\"rvsoon\"><b>Öffentliche Bewertungen</b><p>Hier erscheinen künftig Bewertungen aller Nutzer zu diesem Ort – getrennt von denen deiner Freunde.</p></div>";
+    h += gb || "<div class=\"rvsoon\"><p>Hier erscheinen künftig Bewertungen aller Nutzer zu diesem Ort – getrennt von denen deiner Freunde.</p></div>";
   }
-  return h+"</div>";
+  return h+"</div></div>";
 }
 /* ---------- Listenansicht: besuchte Orte, Highlights und Fotos einer Reise ---------- */
 var lsPage = false, lsTab = "places", lsFilter = "all", lsVis = "all";
@@ -18502,7 +18650,7 @@ function openJPop(pid, dk, view){
 function renderJPop(){
   var el = $("jPop"); if(!jp || !P(jp.pid)){ el.hidden = true; return; }
   var p = P(jp.pid), J = (T().journal||{})[jp.dk] || {}, isHl = J.hl===p.n, ph = photosAll(jp.pid), D = dayByKey(jp.dk);
-  var h = "<div class=\"ag-card jp\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(p.n)+"\" data-id=\""+jp.pid+"\"><button type=\"button\" class=\"ag-x\" data-act=\"jclose\" aria-label=\"Schließen\">×</button>";
+  var h = "<div class=\"ag-card jp sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(p.n)+"\" data-id=\""+jp.pid+"\"><button type=\"button\" class=\"ag-x\" data-act=\"jclose\" aria-label=\"Schließen\">×</button>";
   if(jp.view){
     if(jp.list && jp.list.length) ph = jp.list.slice();
     if(ph.indexOf(jp.view) < 0) ph = [jp.view];
@@ -18516,51 +18664,97 @@ function renderJPop(){
   }
   pvHide();
   var planned = !!dayOf(jp.pid), dn = !!T().done[jp.pid], tm = timeOf(jp.pid), shared = !!(META[S.cur] && ((META[S.cur].members||[]).length > 1 || (META[S.cur].viewers||[]).length)); // auch Reise nur mit Beobachtern: Kommentare
-  h += "<div class=\"jp-head\"><span class=\"jp-ic\">"+icon(p.c)+"</span><div class=\"jp-ht\">"+(isRO() ? "<b>"+esc(p.n)+"</b>" : "<input type=\"text\" class=\"jp-name\" data-act=\"rename\" value=\""+esc(p.n)+"\" maxlength=\"80\" aria-label=\"Name\" autocomplete=\"off\">")+"<small>"+(p.nl ? esc(CATNAME[p.c])+" · "+evNlBtn(p) : evLoc(p) ? esc(CATNAME[p.c])+" · "+evInBtn(p) : esc([CATNAME[p.c], p.addr || nbOf(p) || ""].filter(Boolean).join(" · ")))+"</small></div></div>";
+  // Entwurf 1 „Ruhig wie die Ortsleiste“ (Ferdinand 07.12.2026): Bereich von unten im Glas der Kartensuche – Kopf, leise Zeile (Tag · Uhrzeit · Gruppe),
+  // Knopfleiste wie an der Ortskarte, Fotos mit Kachel „Foto“ rechts, EINE Insel mit Kurztext/Öffnungszeiten und ganzer Notiz,
+  // Freunde | Öffentlich nebeneinander, Kommentare wie in der Foto-Ansicht, Kommentarfeld fest unten. Sichtbarkeit des Orts als Glas-Menü am Knopf.
+  h += "<div class=\"jp-body\">";
+  h += "<div class=\"jp-head\"><span class=\"jp-ic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><div class=\"jp-ht\">"+(isRO() ? "<b>"+esc(p.n)+"</b>" : "<input type=\"text\" class=\"jp-name\" data-act=\"rename\" value=\""+esc(p.n)+"\" maxlength=\"80\" aria-label=\"Name\" autocomplete=\"off\">")+"<small>"+(p.nl ? esc(CATNAME[p.c])+" · "+evNlBtn(p) : evLoc(p) ? esc(CATNAME[p.c])+" · "+evInBtn(p) : esc([CATNAME[p.c], p.addr || nbOf(p) || ""].filter(Boolean).join(" · ")))+"</small></div></div>";
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
-  // eine Zeile: Tag · Uhrzeit · Abhaken · Bewertung · Route · Infos · Mehr (Gruppe, Privat)
   var rv0 = rateOf(jp.pid), rr = RATES.filter(function(r){ return r[0]===rv0; })[0], pv0 = canPriv() && isPrivP(jp.pid);
-  h += "<div class=\"jp-row\">";
-  if(planned) h += "<button type=\"button\" class=\"jq"+(dn?" ok":"")+"\" data-act=\"done\" aria-pressed=\""+dn+"\" aria-label=\""+(dn ? "Erledigt – wieder öffnen" : "Abhaken")+"\" title=\""+(dn ? "Erledigt" : "Abhaken")+"\">"+I(dn ? "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.5 10.2l2.4 2.4 4.6-4.9\"/>" : "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/>")+"</button>";
-  h += dayChip(jp.pid, planned, true);
-  if(planned) h += isRO() ? (tm ? "<span class=\"jq jq-t on\">"+esc(tm)+"</span>" : "")
-    : "<label class=\"jq jq-t"+(tm?" on":"")+"\" title=\"Uhrzeit\">"+(tm ? esc(tm) : I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>"))+"<input type=\"time\" data-act=\"time\" value=\""+esc(tm)+"\" aria-label=\"Uhrzeit\"></label>";
-  if(planned || dn || rr) h += "<button type=\"button\" class=\"jq jq-r"+(rr?" set":"")+(isHl?" hl":"")+"\""+(rr ? " style=\"--rc:"+rr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"dialog\" aria-label=\"Bewertung"+(rr ? ": "+rr[1] : "")+(isHl ? ", Highlight des Tages" : "")+"\" title=\""+(rr ? rr[1] : "Bewerten")+(isHl ? " · Highlight" : "")+"\">"+
-       "<svg viewBox=\"0 0 20 20\" fill=\""+(rr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg>"+(rr ? "<span class=\"jq-rt\">"+esc(rr[1])+"</span>" : "")+"</button>";
-  if(!isRO() && (hasLoc(p) || p.addr)) h += "<button type=\"button\" class=\"jq\" data-act=\"go\" aria-label=\"Route\" title=\"Route\">"+I(IC.route)+"</button>";
-  // „⋯“: dasselbe Menü wie „Mehr“ an der Ortskarte (openCardMore), inkl. Google Maps – die Sichtbarkeit steht im Fenster darunter
-  h += "<button type=\"button\" class=\"jq"+(grpNames(p)?" grp":"")+"\" data-act=\"jpmore\" aria-haspopup=\"dialog\" aria-label=\"Mehr\" title=\""+(grpNames(p) ? (gidsOf(p).length > 1 ? "Gruppen: " : "Gruppe: ")+esc(grpNames(p)) : "Mehr")+"\">"+
-       (p.k==="hotel" && pv0 ? ILOCK : I(IC.more))+"</button>";
+  // leise Zeile: Tag (antippen = anderer Tag), Uhrzeit, Gruppe
+  h += "<div class=\"jp-ql\">"+dayChip(jp.pid, planned, true);
+  if(planned) h += isRO() ? (tm ? "<span class=\"jq jq-t on\">"+I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>")+esc(tm)+"</span>" : "")
+    : "<label class=\"jq jq-t"+(tm?" on":"")+"\" title=\"Uhrzeit\">"+I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>")+"<span>"+(tm ? esc(tm) : "Uhrzeit")+"</span><input type=\"time\" data-act=\"time\" value=\""+esc(tm)+"\" aria-label=\"Uhrzeit\"></label>";
+  if(!isRO() && grpNames(p)) h += "<button type=\"button\" class=\"jq jq-g\" data-act=\"grppick\" data-id=\""+jp.pid+"\">"+ic("group", "ii")+"<span>"+esc(grpNames(p))+"</span></button>";
   h += "</div>";
-  if(p.note || (hasLoc(p) && ohInfo(p))) h += "<div class=\"jp-info\">"+(p.note ? "<p class=\"note\">"+esc(p.note)+"</p>" : "")+ohLine(p, jp.dk || dayOf(jp.pid), true)+"</div>";
-  if(!canPriv() && privSee() && p.k!=="hotel"){ var vr = visOf4(jp.pid);
-    h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Sichtbarkeit<span class=\"jp-pv vis-ro vlv-"+vr+(vr==="priv" ? " on" : "")+"\">"+visIco(vr)+VISLBL[vr]+"</span></div></div>"; }
-  if(canPriv() && p.k!=="hotel"){ var vv = visOf(jp.pid), vis1 = wasVisited(jp.pid);
-    h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Sichtbarkeit</div><div class=\"vis-seg\" role=\"radiogroup\" aria-label=\"Sichtbarkeit\">"+
-      [["priv", ILOCK+"Privat", "nur Mitreisende"], ["trip", VISTRIP+"Reise", "+ Beobachter"], ["pub", VISPUB+"Freunde", vis1 ? "veröffentlicht" : "nach Besuch"]].map(function(o){
-        return "<button type=\"button\" role=\"radio\" data-act=\"vis\" data-v=\""+o[0]+"\" aria-checked=\""+(vv===o[0])+"\" class=\"vs-"+o[0]+(o[0]==="pub" && !vis1 ? " off" : "")+"\"><b>"+o[1]+"</b><small>"+o[2]+"</small></button>"; }).join("")+"</div>"+
-      (vv==="priv" ? privToInline("p", jp.pid) : "")+
-      (vv==="pub" ? "<button type=\"button\" class=\"vis-all"+(isPubA(jp.pid) ? " on" : "")+"\" data-act=\"vis\" data-v=\""+(isPubA(jp.pid) ? "pub" : "all")+"\" role=\"switch\" aria-checked=\""+isPubA(jp.pid)+"\">"+VISALL+"<span><b>Auch öffentlich</b><small>"+(isPubA(jp.pid) ? "An – alle Nutzer sehen den Ort in Entdecken" : "Aus – bisher sehen ihn nur Freunde")+"</small></span><em class=\"sw-mini"+(isPubA(jp.pid) ? " on" : "")+"\" aria-hidden=\"true\"></em></button>" : "")+
-      (vv!=="priv" ? "<p class=\"note vis-hint\">"+(vv==="pub" ? "Freunde sehen Ort und Bewertung. Notiz und Fotos gibst du über das Auge einzeln für Freunde frei." : "Notiz und Fotos stellst du über das Auge einzeln auf Privat oder Reise.")+"</p>" : "")+
-      (vv==="pub" && !recShare ? "<p class=\"note\" style=\"margin:6px 2px 0\">Teilen mit Freunden ist in den Einstellungen ausgeschaltet – der Ort wird erst geteilt, wenn du es wieder einschaltest.</p>" : "")+"</div>"; }
-  var ntx = noteOf(jp.pid);
-  h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Notizen"+(!canPriv() && privSee() && ntx ? (function(){ var nv = isPrivP(jp.pid) ? "priv" : itemVis("n", rootOf(jp.pid), jp.pid); return "<span class=\"jp-pv vis-ro vlv-"+nv+(nv==="priv" ? " on" : "")+"\">"+visIco(nv)+VISLBL[nv]+"</span>"; })() : "")+(canPriv() ? (isPrivP(jp.pid) ? "<span class=\"jp-pv on\">"+ILOCK+"privat</span>" : (function(){ var nv = itemVis("n", rootOf(jp.pid), jp.pid); return "<button type=\"button\" class=\"jp-pv vlv-"+nv+"\" data-act=\"itemvispick\" data-k=\"n\" data-key=\""+rootOf(jp.pid)+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit der Notiz: "+VISLBL[nv]+"\">"+IEYE+VISLBL[nv]+"</button>"; })()) : "")+"</div>"+(isRO() && !ntx ? "<p class=\"note jp-nonote\">Noch keine Notiz.</p></div>" : "<textarea id=\"nText\" class=\"jp-t\" data-note=\""+rootOf(jp.pid)+"\" rows=\"3\" maxlength=\"5000\""+(isRO() ? " readonly" : "")+" placeholder=\""+(isRO() ? "Noch keine Notiz." : "")+(isRO() ? "" : dn ? "Was hast du hier erlebt?" : "Was willst du hier machen, probieren oder kaufen?")+"\">"+esc(ntx)+"</textarea></div>");
+  // Knopfleiste: gleich breite Felder in EINER Glaskapsel, Symbol über Text
+  var kl = "";
+  if(planned && !isRO()) kl += "<button type=\"button\" class=\"jp-k jp-kd"+(dn?" on":"")+"\""+(isRO() ? " disabled" : " data-act=\"done\"")+" aria-pressed=\""+dn+"\">"+I(dn ? "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.5 10.2l2.4 2.4 4.6-4.9\"/>" : "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/>")+"<span>"+(dn ? "Erledigt" : "Abhaken")+"</span></button>";
+  if(isRO() ? rr : (planned || dn || rr)) kl += "<button type=\"button\" class=\"jp-k jq-r"+(rr?" set":"")+(isHl?" hl":"")+"\""+(rr ? " style=\"--rc:"+rr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"menu\" aria-label=\"Bewertung"+(rr ? ": "+rr[1] : "")+(isHl ? ", Highlight des Tages" : "")+"\">"+
+       "<svg viewBox=\"0 0 20 20\" fill=\""+(rr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg><span class=\"jq-rt\">"+(rr ? esc(rr[1]) : "Bewerten")+(isHl ? " ★" : "")+"</span></button>";
+  if(p.k!=="hotel" && canPriv()){ var vk = visOf4(jp.pid);
+    kl += "<button type=\"button\" class=\"jp-k jp-kv vlv-"+vk+(jp.vm ? " open" : "")+"\" data-act=\"jpvm\" aria-haspopup=\"menu\" aria-expanded=\""+!!jp.vm+"\" aria-label=\"Sichtbarkeit: "+VISLBL[vk]+"\">"+visIco(vk)+"<span>"+VISLBL[vk]+"</span></button>"; }
+  else if(p.k!=="hotel" && privSee()){ var vr = visOf4(jp.pid);
+    kl += "<span class=\"jp-k jp-pv vis-ro vlv-"+vr+"\" role=\"img\" aria-label=\"Sichtbarkeit: "+VISLBL[vr]+"\">"+visIco(vr)+"<span>"+VISLBL[vr]+"</span></span>"; }
+  if(!isRO() && (hasLoc(p) || p.addr)) kl += "<button type=\"button\" class=\"jp-k\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
+  kl += "<button type=\"button\" class=\"jp-k"+(grpNames(p)?" grp":"")+"\" data-act=\"jpmore\" aria-haspopup=\"dialog\" aria-label=\"Mehr\">"+(p.k==="hotel" && pv0 ? ILOCK : I(IC.more))+"<span>Mehr</span></button>";
+  h += "<div class=\"jp-kl\">"+kl+"</div>";
+  // Fotos: Reihe zum Wischen, Kachel „Foto“ rechts (ohne Fotos eine breite Kachel)
   var qn = (function(){ var q = phQueue(); return ph.filter(function(x){ return q.up.indexOf(x) > -1; }).length; })();
-  h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Fotos"+(ph.length ? " · "+ph.length : "")+(qn ? "<small> · "+qn+" noch nicht hochgeladen</small>" : "")+"</div><div class=\"jp-strip\">"+
-       "<label class=\"jp-add\" for=\"phIn\"><span>＋</span></label>"+
-       ph.map(function(x){ var own = phPlace(x), od = own && own!==jp.pid ? dayByKey(dayOf(own)) : null; return "<button type=\"button\" data-act=\"phview\" data-ph=\""+x+"\""+(privSee() && isPrivPh(x, own || jp.pid) ? " class=\"pv-lk\"" : "")+"><img data-ph=\""+x+"\" alt=\"Foto\">"+(privSee() && isPrivPh(x, own || jp.pid) ? "<i>"+ILOCK+"</i>" : privSee() && itemVis("ph", x, own || jp.pid)==="pub" ? "<i class=\"vp\">"+VISPUB+"</i>" : "")+(od ? "<em class=\"phday\" style=\"background:"+dayColor(od)+"\">"+esc(shortD(od.key))+"</em>" : "")+"</button>"; }).join("")+
-       "</div><input type=\"file\" id=\"phIn\" accept=\"image/*,image/heic,image/heif\" multiple hidden>"+
-       "<p class=\"note pherr\" id=\"jpPhErr\" hidden><span></span> <button type=\"button\" class=\"tf-link\" data-act=\"phretry\">Erneut laden</button></p></div>";
+  var padd = isRO() ? "" : "<label class=\"jp-add\" for=\"phIn\" aria-label=\"Fotos hinzufügen\">"+I("<path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/>")+"<span>"+(ph.length ? "Foto" : "Foto hinzufügen")+"</span></label>";
+  if(ph.length || padd) h += "<div class=\"jp-sec jp-phs\"><div class=\"jp-strip"+(ph.length ? "" : " n0")+"\">"+
+       ph.map(function(x){ var own = phPlace(x), od = own && own!==jp.pid ? dayByKey(dayOf(own)) : null; return "<button type=\"button\" data-act=\"phview\" data-ph=\""+x+"\""+(privSee() && isPrivPh(x, own || jp.pid) ? " class=\"pv-lk\"" : "")+"><img data-ph=\""+x+"\" alt=\"Foto\">"+(privSee() && isPrivPh(x, own || jp.pid) ? "<i>"+ILOCK+"</i>" : privSee() && itemVis("ph", x, own || jp.pid)==="pub" ? "<i class=\"vp\">"+VISPUB+"</i>" : "")+(od ? "<em class=\"phday\" style=\"background:"+dayColor(od)+"\">"+esc(shortD(od.key))+"</em>" : "")+"</button>"; }).join("")+padd+
+       "</div>"+(qn ? "<p class=\"note jp-phq\">"+qn+(qn===1 ? " Foto" : " Fotos")+" noch nicht hochgeladen</p>" : "")+"</div>";
+  h += "<input type=\"file\" id=\"phIn\" accept=\"image/*,image/heic,image/heif\" multiple hidden><p class=\"note pherr\" id=\"jpPhErr\" hidden><span></span> <button type=\"button\" class=\"tf-link\" data-act=\"phretry\">Erneut laden</button></p>";
+  // EINE Insel: Kurztext und Öffnungszeiten, darunter die ganze Notiz (wächst mit, nie abgeschnitten)
+  var ntx = noteOf(jp.pid), isl = "";
+  if(p.note || (hasLoc(p) && ohInfo(p))) isl += "<div class=\"jp-info\">"+(p.note ? "<p class=\"note\">"+esc(p.note)+"</p>" : "")+ohLine(p, jp.dk || dayOf(jp.pid), true)+"</div>";
+  var nvb = "";
+  if(!canPriv() && privSee() && ntx){ var nv0 = isPrivP(jp.pid) ? "priv" : itemVis("n", rootOf(jp.pid), jp.pid); nvb = "<span class=\"jp-pv vis-ro vlv-"+nv0+(nv0==="priv" ? " on" : "")+"\">"+visIco(nv0)+VISLBL[nv0]+"</span>"; }
+  if(canPriv()) nvb = isPrivP(jp.pid) ? "<span class=\"jp-pv on\">"+ILOCK+"privat</span>" : (function(){ var nv = itemVis("n", rootOf(jp.pid), jp.pid); return "<button type=\"button\" class=\"jp-pv vlv-"+nv+"\" data-act=\"itemvispick\" data-k=\"n\" data-key=\""+rootOf(jp.pid)+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit der Notiz: "+VISLBL[nv]+"\">"+IEYE+VISLBL[nv]+"</button>"; })();
+  isl += "<div class=\"jp-nsec\"><div class=\"jp-lbl\">Notiz"+nvb+"</div>"+(isRO() && !ntx ? "<p class=\"note jp-nonote\">Noch keine Notiz.</p>" : "<textarea id=\"nText\" class=\"jp-t\" data-note=\""+rootOf(jp.pid)+"\" rows=\"1\" maxlength=\"5000\""+(isRO() ? " readonly" : "")+" placeholder=\""+(isRO() ? "Noch keine Notiz." : dn ? "Was hast du hier erlebt?" : "Was willst du hier machen, probieren oder kaufen?")+"\">"+esc(ntx)+"</textarea>")+"</div>";
+  h += "<div class=\"jp-isl\">"+isl+"</div>";
   if(hasLoc(p)) h += rvSection(p);
-  if(acct.user && KNOWN[S.cur] && shared){
-    h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Kommentare</div><div id=\"cmList\" class=\"cmlist\">"+cmListHTML(jp.pid)+"</div><form class=\"gnew\" id=\"cmForm\"><input type=\"text\" id=\"cmIn\" maxlength=\"1000\" placeholder=\"Kommentieren · @ erwähnt Mitreisende\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Senden</button></form>"+
-      (isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid) ? "<div class=\"cmshrow\" role=\"radiogroup\" aria-label=\"Sichtbarkeit des Kommentars\"><button type=\"button\" role=\"radio\" data-act=\"cmshare\" data-v=\"0\" aria-checked=\""+!CMSHARE+"\">"+ic("trip", "ii")+" Nur Reise</button><button type=\"button\" role=\"radio\" data-act=\"cmshare\" data-v=\"1\" aria-checked=\""+CMSHARE+"\">"+ic("friends", "ii")+" Auch für Freunde</button></div>" : "")+"</div>";
-  }
+  var cmOn = acct.user && KNOWN[S.cur] && shared;
+  if(cmOn) h += "<div class=\"jp-sec jp-cms\"><div class=\"jp-lbl\">Kommentare</div><div id=\"cmList\" class=\"cmlist\">"+cmListHTML(jp.pid)+"</div></div>";
   h += "<p class=\"note\" id=\"jpNote\" hidden></p></div>";
+  // Kommentarfeld fest unten; Sichtbarkeit des Kommentars als leise Zeile darüber (Menü statt zwei großer Knöpfe)
+  if(cmOn) h += "<form class=\"jp-cmf\" id=\"cmForm\">"+(isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid) ? "<button type=\"button\" class=\"jp-cmsh\" data-act=\"cmshpick\" aria-haspopup=\"menu\">"+cmshLbl()+"</button>" : "")+
+    "<div class=\"jp-cmr\">"+cmAv(acct.user.uid, "cmav")+"<input type=\"text\" id=\"cmIn\" maxlength=\"1000\" placeholder=\"Kommentieren …\" aria-label=\"Kommentieren, mit @ Mitreisende erwähnen\" autocomplete=\"off\"><button type=\"submit\" class=\"jp-snd\" aria-label=\"Senden\">"+I("<path d=\"M10 16V4M5 9l5-5 5 5\"/>")+"</button></div></form>";
+  h += "</div>";
+  el.classList.add("sh-on", "jpsh");
+  // Neuaufbau bei offenem Fenster (Menü, Bewertung, neue Daten): nicht erneut einfliegen lassen, Scrollstand bleibt
+  var was = !el.hidden && el.querySelector(".ag-card.jp .jp-body"), st0 = was ? was.scrollTop : 0;
   el.innerHTML = h; el.hidden = false; document.body.classList.add("glass"); fillPhotos(el);
-  // × außerhalb der scrollenden Karte: sitzt fest in der oberen rechten Ecke, halb über dem Rand
+  if(was){ var jc0 = el.querySelector(".ag-card"), jb = el.querySelector(".jp-body"); if(jc0) jc0.style.animation = "none"; if(jb) jb.scrollTop = st0; }
+  jpGrow($("nText"));
+  // × außerhalb der scrollenden Fläche: sitzt fest oben rechts
   var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); }
+  if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
+/* Notiz wächst mit dem Text – nie abgeschnitten (Ferdinand 07.12.) */
+function jpGrow(t){ if(!t || t.tagName!=="TEXTAREA") return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2)+"px"; }
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="nText") jpGrow(e.target); });
+/* Sichtbarkeit des Kommentars: leise Zeile über dem Feld */
+function cmshLbl(){ return (CMSHARE ? ic("friends", "ii")+"<span>Auch für Freunde sichtbar</span>" : ic("trip", "ii")+"<span>Sichtbar nur für die Reise</span>")+CHEV; }
+function openCmShare(btn){
+  var row = function(v, ico, t, s){ var on = CMSHARE===(v==="1"); return "<button type=\"button\" role=\"menuitemradio\" data-act=\"cmshare\" data-v=\""+v+"\" aria-checked=\""+on+"\"><span class=\"ai\">"+ico+"</span><span class=\"cm-t\"><b>"+t+"</b><small>"+s+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
+  jpPopover(jp ? jp.pid : "", btn, "<div class=\"vp-h\">Kommentar sichtbar für</div>"+row("0", ic("trip"), "Nur die Reise", "Mitreisende und Beobachter")+row("1", ic("friends"), "Auch für Freunde", "Freunde sehen ihn beim veröffentlichten Ort"), "cmsh");
+}
+/* Sichtbarkeit des Orts als Glas-Menü am Knopf der Knopfleiste (statt drei Kapseln + Schalter im Fenster) */
+function jpVisMenu(wrap){
+  if(!wrap || !jp) return; var vv = visOf(jp.pid), vis1 = wasVisited(jp.pid);
+  var m = document.createElement("div"); m.className = "jp-vmenu"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", "Sichtbarkeit");
+  m.innerHTML = "<div class=\"vp-h\">Ort sichtbar für</div><div class=\"vis-seg\" role=\"radiogroup\" aria-label=\"Sichtbarkeit\">"+
+    [["priv", ILOCK, "Privat", "Nur Mitreisende"], ["trip", VISTRIP, "Reise", "Mitreisende und Beobachter"], ["pub", VISPUB, "Freunde", vis1 ? "Veröffentlicht, Freunde sehen Ort und Bewertung" : "Erst nach dem Besuch"]].map(function(o){
+      return "<button type=\"button\" role=\"radio\" data-act=\"vis\" data-v=\""+o[0]+"\" aria-checked=\""+(vv===o[0])+"\" class=\"vs-"+o[0]+(o[0]==="pub" && !vis1 ? " off" : "")+"\"><span class=\"ai vlc-"+o[0]+"\">"+o[1]+"</span><span class=\"cm-t\"><b>"+o[2]+"</b><small>"+o[3]+"</small></span>"+(vv===o[0] ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+"</div>"+
+    (vv==="priv" ? privToInline("p", jp.pid) : "")+
+    (vv==="pub" ? "<button type=\"button\" class=\"vis-all"+(isPubA(jp.pid) ? " on" : "")+"\" data-act=\"vis\" data-v=\""+(isPubA(jp.pid) ? "pub" : "all")+"\" role=\"switch\" aria-checked=\""+isPubA(jp.pid)+"\"><span class=\"ai\">"+VISALL+"</span><span class=\"cm-t\"><b>Auch öffentlich</b><small>"+(isPubA(jp.pid) ? "An – alle Nutzer sehen den Ort in Entdecken" : "Aus – bisher sehen ihn nur Freunde")+"</small></span><em class=\"sw-mini"+(isPubA(jp.pid) ? " on" : "")+"\" aria-hidden=\"true\"></em></button>" : "")+
+    (vv!=="priv" ? "<p class=\"note vis-hint\">"+(vv==="pub" ? "Notiz und Fotos gibst du einzeln über das Auge frei." : "Notiz und Fotos stellst du über das Auge einzeln auf Privat oder Reise.")+"</p>" : "")+
+    (vv==="pub" && !recShare ? "<p class=\"note vis-hint\">Teilen mit Freunden ist in den Einstellungen ausgeschaltet – der Ort wird erst geteilt, wenn du es wieder einschaltest.</p>" : "");
+  wrap.appendChild(m);
+  var b = wrap.querySelector(".jp-kv"); if(!b) return;
+  var wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  var left = Math.max(12, Math.min(wr.width - mw - 12, br.left - wr.left + br.width/2 - mw/2)), top = br.bottom - wr.top + 6;
+  if(br.bottom + 6 + mh > window.innerHeight - 10) top = Math.max(8 - wr.top, br.top - wr.top - mh - 6);
+  m.style.left = Math.round(left)+"px"; m.style.top = Math.round(top)+"px";
+}
+// Tipp in der Fläche außerhalb des Menüs schließt es (Tipp wird nicht verschluckt)
+document.addEventListener("pointerdown", function(e){
+  if(!jp || !jp.vm || !e.target.closest) return; var el = $("jPop"); if(!el || el.hidden || !el.contains(e.target)) return;
+  if(e.target.closest(".jp-vmenu, [data-act=jpvm]")) return;
+  jp.vm = false; var m = el.querySelector(".jp-vmenu"); if(m) m.remove(); var b = el.querySelector(".jp-kv"); if(b){ b.classList.remove("open"); b.setAttribute("aria-expanded", "false"); }
+}, true);
 /* Tag-Chip: zeigt den zugeordneten Tag; Antippen ordnet den Punkt einem anderen Tag zu */
 function dayChip(pid, noTime, short){
   var k = dayOf(pid), D = k && dayByKey(k);
@@ -18622,7 +18816,8 @@ function cmIgOne(c, re){
   return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\">"+cmAv(c.by, re ? "cmav s" : "cmav")+
     "<div class=\"cm-b\"><p><b>"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
     (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
-    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+"</div></div>"+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+
+    (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
     (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
 }
 function cmIgHTML(pid){
@@ -18640,7 +18835,7 @@ function cmLike(cid){
   var me = acct.user.uid, key = "lc:"+cid, mine = cmLikes(cid).some(function(x){ return x.by===me; }), ref = tripRef(S.cur).collection(c.col || cmCol(c.pid)).doc("lc_"+cid+"_"+me);
   var L = CMTS[key] = (CMTS[key] || []).filter(function(x){ return x.by!==me; });
   if(!mine) L.push({id:"lc_"+cid+"_"+me, pid:key, by:me, at:Date.now(), text:"❤", col:c.col});
-  phMetaRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
+  phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
   (mine ? ref.delete() : ref.set({pid:key, text:"❤", by:me, email:myMail(), at:Date.now(), cby:c.by||"", on:c.pid||""})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
 }
 // Griff/Kopf des Kommentarbereichs ziehen: hoch = ganze Höhe, runter = kleiner bzw. schließen; Antippen des Griffs schaltet um
@@ -21081,7 +21276,9 @@ document.addEventListener("click", function(e){
     case "minvdel": tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m) m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); renderSheet(); }); break;
     case "mremove": var ru2 = t.getAttribute("data-uid"), FV2 = window.firebase.firestore.FieldValue, up2 = {members:FV2.arrayRemove(ru2), viewers:FV2.arrayRemove(ru2)}; up2["memberEmails."+ru2] = FV2.delete(); tripRef(S.cur).update(up2).then(function(){ toast("Entfernt", false); }); break;
     case "mleave": var lt = S.cur; delete S.trips[lt]; S.cur = Object.keys(S.trips)[0] || S.cur; save(); if(!Object.keys(S.trips).length){ S = fresh(); acctInitSigs(); } pickDefaultDay(); renderAll(); toast("Reise verlassen", false); break;
-    case "cmshare": CMSHARE = t.getAttribute("data-v")==="1"; t.parentNode.querySelectorAll("[data-act=cmshare]").forEach(function(b){ b.setAttribute("aria-checked", String(b===t)); }); break;
+    case "cmshare": CMSHARE = t.getAttribute("data-v")==="1"; t.parentNode.querySelectorAll("[data-act=cmshare]").forEach(function(b){ b.setAttribute("aria-checked", String(b===t)); }); if(t.closest("#jpMenu")) closeJpMore(); var cshb = document.querySelector("#jPop .jp-cmsh"); if(cshb) cshb.innerHTML = cmshLbl(); break;
+    case "cmshpick": openCmShare(t); break;
+    case "jpvm": if(!jp) break; jp.vm = !jp.vm; renderJPop(); break;
     case "cmsharetog": var shc = cmById(t.getAttribute("data-cid")); if(shc) cmSetShare([shc], shc.share!==true); break;
     case "cmreply": var rcid = t.getAttribute("data-cid"), rby = t.getAttribute("data-by"), rnm = t.getAttribute("data-name") || personName(rby);
       var rin = $(jp && jp.view ? "phcIn" : "cmIn"); if(!rin) break;
@@ -21092,7 +21289,7 @@ document.addEventListener("click", function(e){
       if(jp && jp.view){ var rrt = cmById(rcid), rlist = CMTS[rpid] || []; if(rrt) CMOPEN[cmRoot(rrt, rlist).id] = true; pvReBar(); }
       rin.focus(); rin.setSelectionRange(rin.value.length, rin.value.length); break;
     case "cmlike": cmLike(t.getAttribute("data-cid")); break;
-    case "cmmore": var mcid = t.getAttribute("data-cid"); CMOPEN[mcid] = !CMOPEN[mcid]; phMetaRefresh(); break;
+    case "cmmore": var mcid = t.getAttribute("data-cid"); CMOPEN[mcid] = !CMOPEN[mcid]; phMetaRefresh(); cmListRefresh(); break;
     case "cmemoji": var ein = $("phcIn"); if(!ein) break; ein.value = ein.value.replace(/\s*$/, ein.value.trim() ? " " : "")+t.getAttribute("data-v"); try { ein.focus({preventScroll:true}); } catch(x){ ein.focus(); } ein.setSelectionRange(ein.value.length, ein.value.length); break;
     case "cmrecancel": if(REPLY && REPLY.name){ var cin = $("phcIn"); if(cin) cin.value = cin.value.replace("@"+REPLY.name+" ", ""); } REPLY = null; pvReBar(); break;
     case "cmdel": var cdid = t.getAttribute("data-cid"), ccol = "comments"; Object.keys(CMTS).forEach(function(k){ (CMTS[k]||[]).forEach(function(c){ if(c.id===cdid && c.col) ccol = c.col; }); });

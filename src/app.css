@@ -4859,18 +4859,18 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .srch .note{margin:14px 6px 0;font-size:13px}
 /* Auswahlmenüs der Suche (Suchen in · Ort · Umkreis) im selben Glas wie die Suche: matte Fläche, weiche Ecken, ruhige Überschrift,
    Einträge leicht, Haken statt fetter Schrift; Ortssuche als graue Kapsel wie das Suchfeld */
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.12);min-width:250px;max-width:min(320px,calc(100vw - 20px));padding:6px;border-radius:22px;border:.5px solid color-mix(in srgb,#fff 45%,transparent);background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06)}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)} }
-:root[data-theme="dark"] #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .vp-h{padding:8px 12px 4px;font:600 12px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button{border-radius:14px;padding:10px 12px;gap:10px;background:none;border:0;box-shadow:none}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button + button::before{display:none}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button + button{margin-top:2px}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button:active{background:var(--sr-fill)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button[aria-checked=true]{background:var(--sr-fill)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .cm-t b,#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) > button > b:not(.ck){font:500 15px/1.25 var(--f-body);color:var(--ink)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
-#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]){--sr-fill:rgba(118,118,128,.12);min-width:250px;max-width:min(320px,calc(100vw - 20px));padding:6px;border-radius:22px;border:.5px solid color-mix(in srgb,#fff 45%,transparent);background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)} }
+:root[data-theme="dark"] #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]){--sr-fill:rgba(118,118,128,.24);border-color:rgba(255,255,255,.08)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) .vp-h{padding:8px 12px 4px;font:600 12px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button{border-radius:14px;padding:10px 12px;gap:10px;background:none;border:0;box-shadow:none}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button + button::before{display:none}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button + button{margin-top:2px}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button:active{background:var(--sr-fill)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button[aria-checked=true]{background:var(--sr-fill)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) .cm-t b,#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) > button > b:not(.ck){font:500 15px/1.25 var(--f-body);color:var(--ink)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
+#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad],[data-kind=srcatm],[data-kind=cmsh]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
 #jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
 body.srch-open .top{z-index:61}
@@ -5087,3 +5087,156 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 #plView .pl-rk svg{width:22px;height:22px}
 #plView .pl-sums .pl-sum{grid-template-rows:auto 1fr;align-content:start}
 #plView .pl-sums .pl-sum > span{align-self:start}
+/* ===== Ort-Detail als Bereich von unten, Entwurf 1 „Ruhig wie die Ortsleiste“ (Ferdinand 07.12.2026), Glas wie die Kartensuche „1a“:
+   Kopf mit rundem ×, leise Zeile (Tag · Uhrzeit · Gruppe), Knopfleiste wie die Ortskarte, Fotos mit Kachel „Foto“ rechts,
+   EINE Insel mit Kurztext und ganzer Notiz, Freunde | Öffentlich nebeneinander, Kommentare wie in der Foto-Ansicht, Feld fest unten.
+   Sichtbarkeit des Orts als Glas-Menü am Knopf. Tastatur: Fläche bleibt angedockt und wächst um die Tastaturhöhe (--shkb). ===== */
+#jPop.jpsh{--jf:rgba(118,118,128,.12);--ji:rgba(255,255,255,.72);--jb:rgba(255,255,255,.85);--jh:color-mix(in srgb,var(--ink) 12%,transparent);background:rgba(10,15,20,.16);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jPop.jpsh{--jf:rgba(118,118,128,.24);--ji:rgba(255,255,255,.06);--jb:rgba(255,255,255,.1)} }
+:root[data-theme="dark"] #jPop.jpsh{--jf:rgba(118,118,128,.24);--ji:rgba(255,255,255,.06);--jb:rgba(255,255,255,.1)}
+#jPop.jpsh .jp-wrap{width:min(420px,100%)}
+#jPop.jpsh .ag-card.jp{display:flex;flex-direction:column;overflow:hidden;padding:0;max-height:min(88vh,780px);border-radius:24px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:.5px solid color-mix(in srgb,#fff 45%,transparent);box-shadow:0 12px 48px rgba(0,0,0,.22)}
+#jPop.jpsh .jp-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 16px 16px;display:flex;flex-direction:column;gap:12px}
+#jPop.jpsh .jp-body > *{margin:0;flex:none}
+#jPop.jpsh .jp-body > .note[hidden],#jPop.jpsh .jp-body > input[hidden]{display:none}
+/* × rund, frei neben dem Titel */
+#jPop.jpsh .jp-wrap > .ag-x{top:14px;right:14px;width:36px;height:36px;border-radius:50%;background:var(--jf);box-shadow:none;color:var(--ink);font-size:20px;font-weight:400;border:0}
+/* Kopf: Kategorie im getönten Kreis, Titel nie abgeschnitten */
+#jPop.jpsh .jp-head{align-items:flex-start;gap:12px;padding-right:44px}
+#jPop.jpsh .jp-ic{flex:0 0 34px;width:34px;height:34px;margin-top:2px;border-radius:50%;background:color-mix(in srgb,var(--cc,var(--ink)) 16%,transparent);color:var(--cc,var(--ink))}
+#jPop.jpsh .jp-ic svg{width:17px;height:17px}
+#jPop.jpsh .jp-ht{flex:1}
+#jPop.jpsh .jp-ht b,#jPop.jpsh .jp-name{font:650 20px/1.2 var(--f-body);letter-spacing:-.02em;white-space:normal;overflow:visible}
+#jPop.jpsh .jp-name{padding:0;border-radius:6px;background:none;border:0;field-sizing:content}
+#jPop.jpsh .jp-name:focus{background:var(--jf);padding:0 6px;margin:0 -6px}
+#jPop.jpsh .jp-ht small{font-size:13px;line-height:1.3}
+/* leise Zeile */
+#jPop.jpsh .jp-ql{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:-4px 0 0 2px}
+#jPop.jpsh .jp-ql > *{background:none !important;border:0 !important;box-shadow:none !important;padding:2px 0 !important;margin:0 !important;height:auto !important;min-height:0;width:auto !important;min-width:0;flex:0 0 auto;font:500 13.5px/1.2 var(--f-body);color:var(--ink);display:inline-flex;align-items:center;gap:5px}
+#jPop.jpsh .jp-ql svg{width:15px;height:15px;color:var(--muted)}
+#jPop.jpsh .jp-ql .jp-day .b{transform:scale(.85)}
+#jPop.jpsh .jp-ql .jp-day > svg{display:inline-block;width:12px;height:12px}
+#jPop.jpsh .jp-ql .jq-t:not(.on) span{color:var(--muted)}
+#jPop.jpsh .jp-ql .jq-t input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#jPop.jpsh .jp-ql .jq-g span{white-space:normal}
+/* Knopfleiste: EINE Glaskapsel, gleich breite Felder, Symbol über Text */
+#jPop.jpsh .jp-kl{display:flex;padding:4px;border-radius:18px;background:var(--ji)}
+#jPop.jpsh .jp-k{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;padding:8px 2px 7px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--ink);font:500 11.5px/1.15 var(--f-body);cursor:pointer}
+#jPop.jpsh .jp-k svg{width:21px;height:21px;flex:none;margin:0;color:var(--ink)}
+#jPop.jpsh .jp-k > span{display:block;max-width:100%;opacity:.8;white-space:normal;overflow-wrap:normal;text-align:center;font:inherit;color:inherit;overflow:visible;text-overflow:clip}
+#jPop.jpsh .jp-k + .jp-k::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:.5px;background:var(--jh)}
+#jPop.jpsh .jp-k:disabled{opacity:1;cursor:default}
+#jPop.jpsh .jp-kd.on{background:color-mix(in srgb,var(--ok,#5E9970) 16%,transparent)}
+#jPop.jpsh .jp-kd.on svg{color:var(--ok,#5E9970)}
+#jPop.jpsh .jp-kd.on > span{font-weight:600;opacity:1}
+#jPop.jpsh .jp-kd.on + .jp-k::before,#jPop.jpsh .jp-kv.open + .jp-k::before{display:none}
+#jPop.jpsh .jq-r.set svg{color:var(--rc)}
+#jPop.jpsh .jp-kl > .jq-r.set{flex-grow:1.45} /* lange Stufe („Outstanding“) passt in eine Zeile, die übrigen Felder bleiben gleich breit */
+#jPop.jpsh .jq-r.hl{box-shadow:none}
+#jPop.jpsh .jp-kv.vlv-pub svg,#jPop.jpsh .jp-pv.jp-k.vlv-pub svg{color:#0A84FF}
+#jPop.jpsh .jp-kv.vlv-priv svg,#jPop.jpsh .jp-pv.jp-k.vlv-priv svg{color:#B07A00}
+#jPop.jpsh .jp-kv.vlv-all svg{color:#AF52DE}
+#jPop.jpsh .jp-kv.open{background:var(--jf)}
+#jPop.jpsh .jp-pv.jp-k{margin:0;border-radius:14px;padding:8px 2px 7px;background:none;font:500 11.5px/1.15 var(--f-body);color:var(--ink);vertical-align:0}
+#jPop.jpsh .jp-pv.jp-k svg{width:21px;height:21px}
+#jPop.jpsh .jq.grp::after,#jPop.jpsh .jp-k.grp::after{display:none}
+/* Fotos: Reihe, Kachel „Foto“ rechts angeheftet */
+#jPop.jpsh .jp-phs{margin:0}
+#jPop.jpsh .jp-strip{gap:6px;padding:0;margin:0 -16px;padding:0 16px;scroll-padding:0 16px}
+#jPop.jpsh .jp-strip > button{flex:0 0 84px;width:84px;height:84px;border-radius:12px}
+#jPop.jpsh .jp-strip .jp-add{position:sticky;right:0;flex:0 0 58px;width:58px;height:84px;aspect-ratio:auto;margin-left:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:12px;background:var(--jb);box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--ink);font:500 11px/1.1 var(--f-body)}
+#jPop.jpsh .jp-strip .jp-add svg{width:22px;height:22px}
+#jPop.jpsh .jp-strip .jp-add span{font:inherit;line-height:1.1}
+#jPop.jpsh .jp-strip.n0 .jp-add{position:static;flex:1 1 auto;width:auto;height:52px;flex-direction:row;gap:8px;font-size:13px;border-radius:16px}
+#jPop.jpsh .jp-strip.n0 .jp-add svg{width:19px;height:19px}
+#jPop.jpsh .jp-phq{margin:6px 2px 0;font-size:12.5px}
+/* Inseln: hell, abgerundet, Haarlinien */
+#jPop.jpsh .jp-isl{background:var(--ji);border-radius:16px;overflow:hidden}
+#jPop.jpsh .jp-isl > * + *{border-top:.5px solid var(--jh)}
+#jPop.jpsh .jp-info{margin:0;padding:10px 14px}
+#jPop.jpsh .jp-info .note{font-size:13.5px;line-height:1.4;color:var(--muted)}
+#jPop.jpsh .jp-info > * + *{margin-top:4px}
+#jPop.jpsh .jp-nsec{padding:10px 14px 12px}
+#jPop.jpsh .jp-lbl{margin:0 0 4px;font:600 12px/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted);min-height:20px}
+#jPop.jpsh .jp-lbl .jp-pv{margin-left:auto;padding:2px 0;background:none !important;font:500 12.5px/1.2 var(--f-body);color:var(--muted)}
+#jPop.jpsh .jp-lbl .jp-pv.vlv-pub{color:#0A84FF}
+#jPop.jpsh .jp-lbl .jp-pv.vlv-priv,#jPop.jpsh .jp-lbl .jp-pv.on{color:#B07A00}
+#jPop.jpsh .jp-lbl .jp-pv.on .lk{color:#B07A00}
+#jPop.jpsh .jp-t{display:block;min-height:24px;margin:0;padding:0;border:0;border-radius:0;background:none !important;box-shadow:none;resize:none;overflow:hidden;font:400 15.5px/1.42 var(--f-body);color:var(--ink)}
+#jPop.jpsh .jp-t:focus{outline:none}
+#jPop.jpsh .jp-nonote{margin:0;font-size:14px}
+/* Bewertungen: Freunde | Öffentlich nebeneinander */
+#jPop.jpsh .rvsec{margin:0}
+#jPop.jpsh .rvisl .rvchips{display:flex;gap:0;padding:0;margin:0;border:0}
+#jPop.jpsh .rvisl .rvc{flex:1 1 0;min-width:0;width:auto;display:flex;align-items:center;gap:7px;margin:0;padding:11px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);text-align:left;font:400 14px/1.25 var(--f-body)}
+#jPop.jpsh .rvisl .rvc + .rvc{border-left:.5px solid var(--jh)}
+#jPop.jpsh .rvisl .rvc small{font:inherit;color:inherit;white-space:normal}
+#jPop.jpsh .rvisl .rvc .rvi svg{width:17px;height:17px}
+#jPop.jpsh .rvisl .rvc[aria-pressed=true]{background:var(--jf)}
+#jPop.jpsh .rvisl .rvrow,#jPop.jpsh .rvisl .rvsoon,#jPop.jpsh .rvisl .gblk{padding:10px 14px;margin:0;background:none;border-radius:0}
+#jPop.jpsh .rvisl .rvsoon p{margin:0;font-size:13.5px;color:var(--muted)}
+/* Kommentare wie in der Foto-Ansicht */
+#jPop.jpsh .jp-cms{margin:2px 0 0}
+#jPop.jpsh .jp-cms .jp-lbl{margin:0 2px 6px}
+#jPop.jpsh .jp-cms .cmlist > .note{margin:0 2px;font-size:14px}
+#jPop.jpsh .cmlist .cm.ig{display:flex;gap:10px;align-items:flex-start;padding:7px 0;margin:0;background:none;border:0;border-radius:0}
+#jPop.jpsh .cmlist .cm.ig.re{padding-left:44px}
+#jPop.jpsh .cmlist .cmav{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover}
+#jPop.jpsh .cmlist .cmav.s{width:26px;height:26px;flex-basis:26px}
+#jPop.jpsh .cmlist .cm-b{flex:1;min-width:0}
+#jPop.jpsh .cmlist .cm-b p{margin:0;font:400 15px/1.38 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+#jPop.jpsh .cmlist .cm-b p b{font-weight:600}
+#jPop.jpsh .cmlist .cm-m{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:3px;font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
+#jPop.jpsh .cmlist .cm-m button{border:0;background:none;padding:0;font:600 12.5px/1.3 var(--f-body);color:var(--muted);cursor:pointer}
+#jPop.jpsh .cmlist .cm-m .cm-del{color:#C0574F}
+#jPop.jpsh .cmlist .cm-m .cmsh{font-weight:500}
+#jPop.jpsh .cmlist .cm-m .cmsh.on{color:#0A84FF}
+#jPop.jpsh .cmlist .cm-hrt{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;padding:4px 0 0;color:var(--muted);font:400 11px/1 var(--f-body);cursor:pointer}
+#jPop.jpsh .cmlist .cm-hrt svg{width:17px;height:17px}
+#jPop.jpsh .cmlist .cm-hrt.on{color:#E0503A}
+#jPop.jpsh .cmlist .cm-more{border:0;background:none;padding:4px 0 4px 44px;font:600 12.5px/1.3 var(--f-body);color:var(--muted);cursor:pointer}
+/* Kommentarfeld fest unten */
+#jPop.jpsh .jp-cmf{position:relative;flex:none;margin:0;padding:8px 14px calc(10px + var(--shkb,0px));border-top:.5px solid var(--jh);background:color-mix(in srgb,var(--sheet) 55%,transparent);transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+#jPop.jpsh .jp-cmsh{display:inline-flex;align-items:center;gap:5px;margin:0 0 7px 4px;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.2 var(--f-body);cursor:pointer}
+#jPop.jpsh .jp-cmsh svg{width:14px;height:14px}
+#jPop.jpsh .jp-cmsh > svg:last-child{width:11px;height:11px}
+#jPop.jpsh .jp-cmr{display:flex;align-items:center;gap:8px}
+#jPop.jpsh .jp-cmr .cmav{width:32px;height:32px;flex:0 0 32px;border-radius:50%;object-fit:cover}
+#jPop.jpsh #cmIn{flex:1;min-width:0;height:42px;margin:0;padding:0 15px;border:0;border-radius:21px;background:var(--jf);font:400 16px/1 var(--f-body);color:var(--ink);box-shadow:none}
+#jPop.jpsh #cmIn:focus{outline:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent,#0A84FF) 70%,transparent)}
+#jPop.jpsh .jp-snd{flex:0 0 38px;width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;padding:0;background:var(--accent,#0A84FF);color:#fff;cursor:pointer}
+#jPop.jpsh .jp-snd svg{width:19px;height:19px}
+#jPop.jpsh .jp-cmf:has(#cmIn:placeholder-shown) .jp-snd{background:color-mix(in srgb,var(--ink) 18%,transparent)}
+#jPop.jpsh .jp-cmf .mnlist{left:14px;bottom:calc(100% + 4px)}
+/* Sichtbarkeit: Glas-Menü am Knopf (wie die Menüs der Suche) */
+#jPop.jpsh .jp-vmenu{position:absolute;z-index:8;width:min(300px,calc(100% - 24px));max-height:calc(100% - 20px);overflow-y:auto;padding:6px;border-radius:22px;border:.5px solid color-mix(in srgb,#fff 45%,transparent);background:color-mix(in srgb,var(--sheet) 88%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(0,0,0,.22);animation:agfade .15s ease}
+#jPop.jpsh .jp-vmenu .vp-h{padding:8px 12px 4px;font:600 12px/1.2 var(--f-body);text-transform:none;letter-spacing:0;color:var(--muted)}
+#jPop.jpsh .jp-vmenu .vis-seg{display:flex;flex-direction:column;gap:2px;padding:0;background:none;border-radius:0}
+#jPop.jpsh .jp-vmenu .vis-seg button,#jPop.jpsh .jp-vmenu .vis-all{display:flex;flex-direction:row;align-items:center;gap:11px;width:100%;margin:0;padding:9px 12px;border:0;border-radius:14px;background:none;box-shadow:none;color:var(--ink);text-align:left}
+#jPop.jpsh .jp-vmenu .vis-seg button[aria-checked=true]{background:var(--jf)}
+#jPop.jpsh .jp-vmenu .ai{flex:0 0 auto;display:grid;place-items:center;color:var(--muted)}
+#jPop.jpsh .jp-vmenu .ai svg,#jPop.jpsh .jp-vmenu .ai .lk{width:19px;height:19px;margin:0}
+#jPop.jpsh .jp-vmenu .vlc-pub{color:#0A84FF}
+#jPop.jpsh .jp-vmenu .vlc-priv,#jPop.jpsh .jp-vmenu .vlc-priv .lk{color:#B07A00}
+#jPop.jpsh .jp-vmenu .cm-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#jPop.jpsh .jp-vmenu .cm-t b{font:500 15px/1.25 var(--f-body);color:var(--ink)}
+#jPop.jpsh .jp-vmenu .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted);opacity:1}
+#jPop.jpsh .jp-vmenu .ck{font:600 15px/1 var(--f-body);color:var(--accent,#0A84FF)}
+#jPop.jpsh .jp-vmenu .vis-seg button.off{opacity:.5}
+#jPop.jpsh .jp-vmenu .vis-all{margin-top:4px;border-top:.5px solid var(--jh);border-radius:0 0 14px 14px}
+#jPop.jpsh .jp-vmenu .vis-all.on{background:none}
+#jPop.jpsh .jp-vmenu .vis-hint{margin:2px 12px 8px;padding-top:8px;border-top:.5px solid var(--jh);font:400 12.5px/1.4 var(--f-body);color:var(--muted)}
+#jPop.jpsh .jp-vmenu .pt-dd{margin:4px 6px 6px;width:calc(100% - 12px)}
+/* Telefon hochkant: unten angedockt, oben bleibt die Karte sichtbar */
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  #jPop.jpsh{place-items:end stretch;padding:calc(env(safe-area-inset-top,0px) + 44px) 0 0}
+  #jPop.jpsh .jp-wrap{width:100%;max-height:100%}
+  #jPop.jpsh .ag-card.jp{max-height:calc(100vh - env(safe-area-inset-top,0px) - 44px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 44px);border-radius:22px 22px 0 0;border-width:.5px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.14);animation:cardup .28s cubic-bezier(.2,.8,.2,1)}
+  #jPop.jpsh .ag-card.jp::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;z-index:3}
+  #jPop.jpsh .jp-body{padding:22px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  #jPop.jpsh .jp-body:has(+ .jp-cmf){padding-bottom:12px}
+  #jPop.jpsh .jp-cmf{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px) + var(--shkb,0px))}
+  #jPop.jpsh .jp-body:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--shkb,0px))}
+  #jPop.jpsh .jp-wrap > .ag-x{top:18px}
+}}
+@media (prefers-reduced-motion: reduce){ #jPop.jpsh .ag-card.jp{animation:none} }

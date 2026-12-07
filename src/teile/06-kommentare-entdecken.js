@@ -101,15 +101,11 @@ function cmShareAsk(){
 }
 var REPLY = null;
 function cmListHTML(pid){
-  var list = CMTS[pid] || [];
-  if(!list.length) return "<p class=\"note\">Noch keine Kommentare.</p>";
-  return list.map(function(c){ var mine = acct.user && c.by===acct.user.uid, nm = personName(c.by), who = nm ? atn(nm) : (c.email||"");
-    var to = c.replyTo ? (list.filter(function(x){ return x.id===c.replyTo; })[0]) : null;
-    return "<div class=\"cm"+(mine?" mine":"")+(c.replyTo?" re":"")+"\"><b>"+esc(who)+"</b> <small>"+(c.at?new Date(c.at).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"")+(to ? " · Antwort" : "")+"</small>"+
-      (mine?"<button type=\"button\" class=\"cmdel\" data-act=\"cmdel\" data-cid=\""+c.id+"\" aria-label=\"Kommentar löschen\">×</button>":"")+"<p>"+cmText(c.text)+"</p>"+
-      (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? ic("friends", "ii")+" Auch für Freunde" : ic("trip", "ii")+" Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">"+ic("friends", "ii")+" Auch für Freunde</span>" : "")) : "")+
-      (!mine && acct.user && !(c.pid||"").match(/^lk:/) ? "<button type=\"button\" class=\"cmrep\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+"</div>"; }).join("");
+  // wie die Kommentare in der Foto-Ansicht (Instagram): Bild, Name + Text, Zeit · Antworten, Herz rechts, Antworten eingerückt
+  if(!(CMTS[pid] || []).length) return "<p class=\"note\">Noch keine Kommentare.</p>";
+  return cmIgHTML(pid);
 }
+function cmListRefresh(){ if(!jp || jp.view || !$("jPop") || $("jPop").hidden) return; var cl = $("cmList"); if(cl) cl.innerHTML = cmListHTML(jp.pid); }
 // Vorschlagsliste beim Tippen von @
 function mnUpdate(inp){
   var form = inp.closest("form"); if(!form) return;

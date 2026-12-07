@@ -465,7 +465,7 @@ function openJPop(pid, dk, view){
 function renderJPop(){
   var el = $("jPop"); if(!jp || !P(jp.pid)){ el.hidden = true; return; }
   var p = P(jp.pid), J = (T().journal||{})[jp.dk] || {}, isHl = J.hl===p.n, ph = photosAll(jp.pid), D = dayByKey(jp.dk);
-  var h = "<div class=\"ag-card jp\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(p.n)+"\" data-id=\""+jp.pid+"\"><button type=\"button\" class=\"ag-x\" data-act=\"jclose\" aria-label=\"Schließen\">×</button>";
+  var h = "<div class=\"ag-card jp sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(p.n)+"\" data-id=\""+jp.pid+"\"><button type=\"button\" class=\"ag-x\" data-act=\"jclose\" aria-label=\"Schließen\">×</button>";
   if(jp.view){
     if(jp.list && jp.list.length) ph = jp.list.slice();
     if(ph.indexOf(jp.view) < 0) ph = [jp.view];
@@ -479,51 +479,97 @@ function renderJPop(){
   }
   pvHide();
   var planned = !!dayOf(jp.pid), dn = !!T().done[jp.pid], tm = timeOf(jp.pid), shared = !!(META[S.cur] && ((META[S.cur].members||[]).length > 1 || (META[S.cur].viewers||[]).length)); // auch Reise nur mit Beobachtern: Kommentare
-  h += "<div class=\"jp-head\"><span class=\"jp-ic\">"+icon(p.c)+"</span><div class=\"jp-ht\">"+(isRO() ? "<b>"+esc(p.n)+"</b>" : "<input type=\"text\" class=\"jp-name\" data-act=\"rename\" value=\""+esc(p.n)+"\" maxlength=\"80\" aria-label=\"Name\" autocomplete=\"off\">")+"<small>"+(p.nl ? esc(CATNAME[p.c])+" · "+evNlBtn(p) : evLoc(p) ? esc(CATNAME[p.c])+" · "+evInBtn(p) : esc([CATNAME[p.c], p.addr || nbOf(p) || ""].filter(Boolean).join(" · ")))+"</small></div></div>";
+  // Entwurf 1 „Ruhig wie die Ortsleiste“ (Ferdinand 07.12.2026): Bereich von unten im Glas der Kartensuche – Kopf, leise Zeile (Tag · Uhrzeit · Gruppe),
+  // Knopfleiste wie an der Ortskarte, Fotos mit Kachel „Foto“ rechts, EINE Insel mit Kurztext/Öffnungszeiten und ganzer Notiz,
+  // Freunde | Öffentlich nebeneinander, Kommentare wie in der Foto-Ansicht, Kommentarfeld fest unten. Sichtbarkeit des Orts als Glas-Menü am Knopf.
+  h += "<div class=\"jp-body\">";
+  h += "<div class=\"jp-head\"><span class=\"jp-ic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><div class=\"jp-ht\">"+(isRO() ? "<b>"+esc(p.n)+"</b>" : "<input type=\"text\" class=\"jp-name\" data-act=\"rename\" value=\""+esc(p.n)+"\" maxlength=\"80\" aria-label=\"Name\" autocomplete=\"off\">")+"<small>"+(p.nl ? esc(CATNAME[p.c])+" · "+evNlBtn(p) : evLoc(p) ? esc(CATNAME[p.c])+" · "+evInBtn(p) : esc([CATNAME[p.c], p.addr || nbOf(p) || ""].filter(Boolean).join(" · ")))+"</small></div></div>";
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
-  // eine Zeile: Tag · Uhrzeit · Abhaken · Bewertung · Route · Infos · Mehr (Gruppe, Privat)
   var rv0 = rateOf(jp.pid), rr = RATES.filter(function(r){ return r[0]===rv0; })[0], pv0 = canPriv() && isPrivP(jp.pid);
-  h += "<div class=\"jp-row\">";
-  if(planned) h += "<button type=\"button\" class=\"jq"+(dn?" ok":"")+"\" data-act=\"done\" aria-pressed=\""+dn+"\" aria-label=\""+(dn ? "Erledigt – wieder öffnen" : "Abhaken")+"\" title=\""+(dn ? "Erledigt" : "Abhaken")+"\">"+I(dn ? "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.5 10.2l2.4 2.4 4.6-4.9\"/>" : "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/>")+"</button>";
-  h += dayChip(jp.pid, planned, true);
-  if(planned) h += isRO() ? (tm ? "<span class=\"jq jq-t on\">"+esc(tm)+"</span>" : "")
-    : "<label class=\"jq jq-t"+(tm?" on":"")+"\" title=\"Uhrzeit\">"+(tm ? esc(tm) : I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>"))+"<input type=\"time\" data-act=\"time\" value=\""+esc(tm)+"\" aria-label=\"Uhrzeit\"></label>";
-  if(planned || dn || rr) h += "<button type=\"button\" class=\"jq jq-r"+(rr?" set":"")+(isHl?" hl":"")+"\""+(rr ? " style=\"--rc:"+rr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"dialog\" aria-label=\"Bewertung"+(rr ? ": "+rr[1] : "")+(isHl ? ", Highlight des Tages" : "")+"\" title=\""+(rr ? rr[1] : "Bewerten")+(isHl ? " · Highlight" : "")+"\">"+
-       "<svg viewBox=\"0 0 20 20\" fill=\""+(rr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg>"+(rr ? "<span class=\"jq-rt\">"+esc(rr[1])+"</span>" : "")+"</button>";
-  if(!isRO() && (hasLoc(p) || p.addr)) h += "<button type=\"button\" class=\"jq\" data-act=\"go\" aria-label=\"Route\" title=\"Route\">"+I(IC.route)+"</button>";
-  // „⋯“: dasselbe Menü wie „Mehr“ an der Ortskarte (openCardMore), inkl. Google Maps – die Sichtbarkeit steht im Fenster darunter
-  h += "<button type=\"button\" class=\"jq"+(grpNames(p)?" grp":"")+"\" data-act=\"jpmore\" aria-haspopup=\"dialog\" aria-label=\"Mehr\" title=\""+(grpNames(p) ? (gidsOf(p).length > 1 ? "Gruppen: " : "Gruppe: ")+esc(grpNames(p)) : "Mehr")+"\">"+
-       (p.k==="hotel" && pv0 ? ILOCK : I(IC.more))+"</button>";
+  // leise Zeile: Tag (antippen = anderer Tag), Uhrzeit, Gruppe
+  h += "<div class=\"jp-ql\">"+dayChip(jp.pid, planned, true);
+  if(planned) h += isRO() ? (tm ? "<span class=\"jq jq-t on\">"+I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>")+esc(tm)+"</span>" : "")
+    : "<label class=\"jq jq-t"+(tm?" on":"")+"\" title=\"Uhrzeit\">"+I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 6v4l2.6 1.8\"/>")+"<span>"+(tm ? esc(tm) : "Uhrzeit")+"</span><input type=\"time\" data-act=\"time\" value=\""+esc(tm)+"\" aria-label=\"Uhrzeit\"></label>";
+  if(!isRO() && grpNames(p)) h += "<button type=\"button\" class=\"jq jq-g\" data-act=\"grppick\" data-id=\""+jp.pid+"\">"+ic("group", "ii")+"<span>"+esc(grpNames(p))+"</span></button>";
   h += "</div>";
-  if(p.note || (hasLoc(p) && ohInfo(p))) h += "<div class=\"jp-info\">"+(p.note ? "<p class=\"note\">"+esc(p.note)+"</p>" : "")+ohLine(p, jp.dk || dayOf(jp.pid), true)+"</div>";
-  if(!canPriv() && privSee() && p.k!=="hotel"){ var vr = visOf4(jp.pid);
-    h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Sichtbarkeit<span class=\"jp-pv vis-ro vlv-"+vr+(vr==="priv" ? " on" : "")+"\">"+visIco(vr)+VISLBL[vr]+"</span></div></div>"; }
-  if(canPriv() && p.k!=="hotel"){ var vv = visOf(jp.pid), vis1 = wasVisited(jp.pid);
-    h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Sichtbarkeit</div><div class=\"vis-seg\" role=\"radiogroup\" aria-label=\"Sichtbarkeit\">"+
-      [["priv", ILOCK+"Privat", "nur Mitreisende"], ["trip", VISTRIP+"Reise", "+ Beobachter"], ["pub", VISPUB+"Freunde", vis1 ? "veröffentlicht" : "nach Besuch"]].map(function(o){
-        return "<button type=\"button\" role=\"radio\" data-act=\"vis\" data-v=\""+o[0]+"\" aria-checked=\""+(vv===o[0])+"\" class=\"vs-"+o[0]+(o[0]==="pub" && !vis1 ? " off" : "")+"\"><b>"+o[1]+"</b><small>"+o[2]+"</small></button>"; }).join("")+"</div>"+
-      (vv==="priv" ? privToInline("p", jp.pid) : "")+
-      (vv==="pub" ? "<button type=\"button\" class=\"vis-all"+(isPubA(jp.pid) ? " on" : "")+"\" data-act=\"vis\" data-v=\""+(isPubA(jp.pid) ? "pub" : "all")+"\" role=\"switch\" aria-checked=\""+isPubA(jp.pid)+"\">"+VISALL+"<span><b>Auch öffentlich</b><small>"+(isPubA(jp.pid) ? "An – alle Nutzer sehen den Ort in Entdecken" : "Aus – bisher sehen ihn nur Freunde")+"</small></span><em class=\"sw-mini"+(isPubA(jp.pid) ? " on" : "")+"\" aria-hidden=\"true\"></em></button>" : "")+
-      (vv!=="priv" ? "<p class=\"note vis-hint\">"+(vv==="pub" ? "Freunde sehen Ort und Bewertung. Notiz und Fotos gibst du über das Auge einzeln für Freunde frei." : "Notiz und Fotos stellst du über das Auge einzeln auf Privat oder Reise.")+"</p>" : "")+
-      (vv==="pub" && !recShare ? "<p class=\"note\" style=\"margin:6px 2px 0\">Teilen mit Freunden ist in den Einstellungen ausgeschaltet – der Ort wird erst geteilt, wenn du es wieder einschaltest.</p>" : "")+"</div>"; }
-  var ntx = noteOf(jp.pid);
-  h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Notizen"+(!canPriv() && privSee() && ntx ? (function(){ var nv = isPrivP(jp.pid) ? "priv" : itemVis("n", rootOf(jp.pid), jp.pid); return "<span class=\"jp-pv vis-ro vlv-"+nv+(nv==="priv" ? " on" : "")+"\">"+visIco(nv)+VISLBL[nv]+"</span>"; })() : "")+(canPriv() ? (isPrivP(jp.pid) ? "<span class=\"jp-pv on\">"+ILOCK+"privat</span>" : (function(){ var nv = itemVis("n", rootOf(jp.pid), jp.pid); return "<button type=\"button\" class=\"jp-pv vlv-"+nv+"\" data-act=\"itemvispick\" data-k=\"n\" data-key=\""+rootOf(jp.pid)+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit der Notiz: "+VISLBL[nv]+"\">"+IEYE+VISLBL[nv]+"</button>"; })()) : "")+"</div>"+(isRO() && !ntx ? "<p class=\"note jp-nonote\">Noch keine Notiz.</p></div>" : "<textarea id=\"nText\" class=\"jp-t\" data-note=\""+rootOf(jp.pid)+"\" rows=\"3\" maxlength=\"5000\""+(isRO() ? " readonly" : "")+" placeholder=\""+(isRO() ? "Noch keine Notiz." : "")+(isRO() ? "" : dn ? "Was hast du hier erlebt?" : "Was willst du hier machen, probieren oder kaufen?")+"\">"+esc(ntx)+"</textarea></div>");
+  // Knopfleiste: gleich breite Felder in EINER Glaskapsel, Symbol über Text
+  var kl = "";
+  if(planned && !isRO()) kl += "<button type=\"button\" class=\"jp-k jp-kd"+(dn?" on":"")+"\""+(isRO() ? " disabled" : " data-act=\"done\"")+" aria-pressed=\""+dn+"\">"+I(dn ? "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.5 10.2l2.4 2.4 4.6-4.9\"/>" : "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/>")+"<span>"+(dn ? "Erledigt" : "Abhaken")+"</span></button>";
+  if(isRO() ? rr : (planned || dn || rr)) kl += "<button type=\"button\" class=\"jp-k jq-r"+(rr?" set":"")+(isHl?" hl":"")+"\""+(rr ? " style=\"--rc:"+rr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"menu\" aria-label=\"Bewertung"+(rr ? ": "+rr[1] : "")+(isHl ? ", Highlight des Tages" : "")+"\">"+
+       "<svg viewBox=\"0 0 20 20\" fill=\""+(rr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg><span class=\"jq-rt\">"+(rr ? esc(rr[1]) : "Bewerten")+(isHl ? " ★" : "")+"</span></button>";
+  if(p.k!=="hotel" && canPriv()){ var vk = visOf4(jp.pid);
+    kl += "<button type=\"button\" class=\"jp-k jp-kv vlv-"+vk+(jp.vm ? " open" : "")+"\" data-act=\"jpvm\" aria-haspopup=\"menu\" aria-expanded=\""+!!jp.vm+"\" aria-label=\"Sichtbarkeit: "+VISLBL[vk]+"\">"+visIco(vk)+"<span>"+VISLBL[vk]+"</span></button>"; }
+  else if(p.k!=="hotel" && privSee()){ var vr = visOf4(jp.pid);
+    kl += "<span class=\"jp-k jp-pv vis-ro vlv-"+vr+"\" role=\"img\" aria-label=\"Sichtbarkeit: "+VISLBL[vr]+"\">"+visIco(vr)+"<span>"+VISLBL[vr]+"</span></span>"; }
+  if(!isRO() && (hasLoc(p) || p.addr)) kl += "<button type=\"button\" class=\"jp-k\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
+  kl += "<button type=\"button\" class=\"jp-k"+(grpNames(p)?" grp":"")+"\" data-act=\"jpmore\" aria-haspopup=\"dialog\" aria-label=\"Mehr\">"+(p.k==="hotel" && pv0 ? ILOCK : I(IC.more))+"<span>Mehr</span></button>";
+  h += "<div class=\"jp-kl\">"+kl+"</div>";
+  // Fotos: Reihe zum Wischen, Kachel „Foto“ rechts (ohne Fotos eine breite Kachel)
   var qn = (function(){ var q = phQueue(); return ph.filter(function(x){ return q.up.indexOf(x) > -1; }).length; })();
-  h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Fotos"+(ph.length ? " · "+ph.length : "")+(qn ? "<small> · "+qn+" noch nicht hochgeladen</small>" : "")+"</div><div class=\"jp-strip\">"+
-       "<label class=\"jp-add\" for=\"phIn\"><span>＋</span></label>"+
-       ph.map(function(x){ var own = phPlace(x), od = own && own!==jp.pid ? dayByKey(dayOf(own)) : null; return "<button type=\"button\" data-act=\"phview\" data-ph=\""+x+"\""+(privSee() && isPrivPh(x, own || jp.pid) ? " class=\"pv-lk\"" : "")+"><img data-ph=\""+x+"\" alt=\"Foto\">"+(privSee() && isPrivPh(x, own || jp.pid) ? "<i>"+ILOCK+"</i>" : privSee() && itemVis("ph", x, own || jp.pid)==="pub" ? "<i class=\"vp\">"+VISPUB+"</i>" : "")+(od ? "<em class=\"phday\" style=\"background:"+dayColor(od)+"\">"+esc(shortD(od.key))+"</em>" : "")+"</button>"; }).join("")+
-       "</div><input type=\"file\" id=\"phIn\" accept=\"image/*,image/heic,image/heif\" multiple hidden>"+
-       "<p class=\"note pherr\" id=\"jpPhErr\" hidden><span></span> <button type=\"button\" class=\"tf-link\" data-act=\"phretry\">Erneut laden</button></p></div>";
+  var padd = isRO() ? "" : "<label class=\"jp-add\" for=\"phIn\" aria-label=\"Fotos hinzufügen\">"+I("<path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/>")+"<span>"+(ph.length ? "Foto" : "Foto hinzufügen")+"</span></label>";
+  if(ph.length || padd) h += "<div class=\"jp-sec jp-phs\"><div class=\"jp-strip"+(ph.length ? "" : " n0")+"\">"+
+       ph.map(function(x){ var own = phPlace(x), od = own && own!==jp.pid ? dayByKey(dayOf(own)) : null; return "<button type=\"button\" data-act=\"phview\" data-ph=\""+x+"\""+(privSee() && isPrivPh(x, own || jp.pid) ? " class=\"pv-lk\"" : "")+"><img data-ph=\""+x+"\" alt=\"Foto\">"+(privSee() && isPrivPh(x, own || jp.pid) ? "<i>"+ILOCK+"</i>" : privSee() && itemVis("ph", x, own || jp.pid)==="pub" ? "<i class=\"vp\">"+VISPUB+"</i>" : "")+(od ? "<em class=\"phday\" style=\"background:"+dayColor(od)+"\">"+esc(shortD(od.key))+"</em>" : "")+"</button>"; }).join("")+padd+
+       "</div>"+(qn ? "<p class=\"note jp-phq\">"+qn+(qn===1 ? " Foto" : " Fotos")+" noch nicht hochgeladen</p>" : "")+"</div>";
+  h += "<input type=\"file\" id=\"phIn\" accept=\"image/*,image/heic,image/heif\" multiple hidden><p class=\"note pherr\" id=\"jpPhErr\" hidden><span></span> <button type=\"button\" class=\"tf-link\" data-act=\"phretry\">Erneut laden</button></p>";
+  // EINE Insel: Kurztext und Öffnungszeiten, darunter die ganze Notiz (wächst mit, nie abgeschnitten)
+  var ntx = noteOf(jp.pid), isl = "";
+  if(p.note || (hasLoc(p) && ohInfo(p))) isl += "<div class=\"jp-info\">"+(p.note ? "<p class=\"note\">"+esc(p.note)+"</p>" : "")+ohLine(p, jp.dk || dayOf(jp.pid), true)+"</div>";
+  var nvb = "";
+  if(!canPriv() && privSee() && ntx){ var nv0 = isPrivP(jp.pid) ? "priv" : itemVis("n", rootOf(jp.pid), jp.pid); nvb = "<span class=\"jp-pv vis-ro vlv-"+nv0+(nv0==="priv" ? " on" : "")+"\">"+visIco(nv0)+VISLBL[nv0]+"</span>"; }
+  if(canPriv()) nvb = isPrivP(jp.pid) ? "<span class=\"jp-pv on\">"+ILOCK+"privat</span>" : (function(){ var nv = itemVis("n", rootOf(jp.pid), jp.pid); return "<button type=\"button\" class=\"jp-pv vlv-"+nv+"\" data-act=\"itemvispick\" data-k=\"n\" data-key=\""+rootOf(jp.pid)+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit der Notiz: "+VISLBL[nv]+"\">"+IEYE+VISLBL[nv]+"</button>"; })();
+  isl += "<div class=\"jp-nsec\"><div class=\"jp-lbl\">Notiz"+nvb+"</div>"+(isRO() && !ntx ? "<p class=\"note jp-nonote\">Noch keine Notiz.</p>" : "<textarea id=\"nText\" class=\"jp-t\" data-note=\""+rootOf(jp.pid)+"\" rows=\"1\" maxlength=\"5000\""+(isRO() ? " readonly" : "")+" placeholder=\""+(isRO() ? "Noch keine Notiz." : dn ? "Was hast du hier erlebt?" : "Was willst du hier machen, probieren oder kaufen?")+"\">"+esc(ntx)+"</textarea>")+"</div>";
+  h += "<div class=\"jp-isl\">"+isl+"</div>";
   if(hasLoc(p)) h += rvSection(p);
-  if(acct.user && KNOWN[S.cur] && shared){
-    h += "<div class=\"jp-sec\"><div class=\"jp-lbl\">Kommentare</div><div id=\"cmList\" class=\"cmlist\">"+cmListHTML(jp.pid)+"</div><form class=\"gnew\" id=\"cmForm\"><input type=\"text\" id=\"cmIn\" maxlength=\"1000\" placeholder=\"Kommentieren · @ erwähnt Mitreisende\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Senden</button></form>"+
-      (isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid) ? "<div class=\"cmshrow\" role=\"radiogroup\" aria-label=\"Sichtbarkeit des Kommentars\"><button type=\"button\" role=\"radio\" data-act=\"cmshare\" data-v=\"0\" aria-checked=\""+!CMSHARE+"\">"+ic("trip", "ii")+" Nur Reise</button><button type=\"button\" role=\"radio\" data-act=\"cmshare\" data-v=\"1\" aria-checked=\""+CMSHARE+"\">"+ic("friends", "ii")+" Auch für Freunde</button></div>" : "")+"</div>";
-  }
+  var cmOn = acct.user && KNOWN[S.cur] && shared;
+  if(cmOn) h += "<div class=\"jp-sec jp-cms\"><div class=\"jp-lbl\">Kommentare</div><div id=\"cmList\" class=\"cmlist\">"+cmListHTML(jp.pid)+"</div></div>";
   h += "<p class=\"note\" id=\"jpNote\" hidden></p></div>";
+  // Kommentarfeld fest unten; Sichtbarkeit des Kommentars als leise Zeile darüber (Menü statt zwei großer Knöpfe)
+  if(cmOn) h += "<form class=\"jp-cmf\" id=\"cmForm\">"+(isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid) ? "<button type=\"button\" class=\"jp-cmsh\" data-act=\"cmshpick\" aria-haspopup=\"menu\">"+cmshLbl()+"</button>" : "")+
+    "<div class=\"jp-cmr\">"+cmAv(acct.user.uid, "cmav")+"<input type=\"text\" id=\"cmIn\" maxlength=\"1000\" placeholder=\"Kommentieren …\" aria-label=\"Kommentieren, mit @ Mitreisende erwähnen\" autocomplete=\"off\"><button type=\"submit\" class=\"jp-snd\" aria-label=\"Senden\">"+I("<path d=\"M10 16V4M5 9l5-5 5 5\"/>")+"</button></div></form>";
+  h += "</div>";
+  el.classList.add("sh-on", "jpsh");
+  // Neuaufbau bei offenem Fenster (Menü, Bewertung, neue Daten): nicht erneut einfliegen lassen, Scrollstand bleibt
+  var was = !el.hidden && el.querySelector(".ag-card.jp .jp-body"), st0 = was ? was.scrollTop : 0;
   el.innerHTML = h; el.hidden = false; document.body.classList.add("glass"); fillPhotos(el);
-  // × außerhalb der scrollenden Karte: sitzt fest in der oberen rechten Ecke, halb über dem Rand
+  if(was){ var jc0 = el.querySelector(".ag-card"), jb = el.querySelector(".jp-body"); if(jc0) jc0.style.animation = "none"; if(jb) jb.scrollTop = st0; }
+  jpGrow($("nText"));
+  // × außerhalb der scrollenden Fläche: sitzt fest oben rechts
   var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); }
+  if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
+/* Notiz wächst mit dem Text – nie abgeschnitten (Ferdinand 07.12.) */
+function jpGrow(t){ if(!t || t.tagName!=="TEXTAREA") return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2)+"px"; }
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="nText") jpGrow(e.target); });
+/* Sichtbarkeit des Kommentars: leise Zeile über dem Feld */
+function cmshLbl(){ return (CMSHARE ? ic("friends", "ii")+"<span>Auch für Freunde sichtbar</span>" : ic("trip", "ii")+"<span>Sichtbar nur für die Reise</span>")+CHEV; }
+function openCmShare(btn){
+  var row = function(v, ico, t, s){ var on = CMSHARE===(v==="1"); return "<button type=\"button\" role=\"menuitemradio\" data-act=\"cmshare\" data-v=\""+v+"\" aria-checked=\""+on+"\"><span class=\"ai\">"+ico+"</span><span class=\"cm-t\"><b>"+t+"</b><small>"+s+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
+  jpPopover(jp ? jp.pid : "", btn, "<div class=\"vp-h\">Kommentar sichtbar für</div>"+row("0", ic("trip"), "Nur die Reise", "Mitreisende und Beobachter")+row("1", ic("friends"), "Auch für Freunde", "Freunde sehen ihn beim veröffentlichten Ort"), "cmsh");
+}
+/* Sichtbarkeit des Orts als Glas-Menü am Knopf der Knopfleiste (statt drei Kapseln + Schalter im Fenster) */
+function jpVisMenu(wrap){
+  if(!wrap || !jp) return; var vv = visOf(jp.pid), vis1 = wasVisited(jp.pid);
+  var m = document.createElement("div"); m.className = "jp-vmenu"; m.setAttribute("role", "menu"); m.setAttribute("aria-label", "Sichtbarkeit");
+  m.innerHTML = "<div class=\"vp-h\">Ort sichtbar für</div><div class=\"vis-seg\" role=\"radiogroup\" aria-label=\"Sichtbarkeit\">"+
+    [["priv", ILOCK, "Privat", "Nur Mitreisende"], ["trip", VISTRIP, "Reise", "Mitreisende und Beobachter"], ["pub", VISPUB, "Freunde", vis1 ? "Veröffentlicht, Freunde sehen Ort und Bewertung" : "Erst nach dem Besuch"]].map(function(o){
+      return "<button type=\"button\" role=\"radio\" data-act=\"vis\" data-v=\""+o[0]+"\" aria-checked=\""+(vv===o[0])+"\" class=\"vs-"+o[0]+(o[0]==="pub" && !vis1 ? " off" : "")+"\"><span class=\"ai vlc-"+o[0]+"\">"+o[1]+"</span><span class=\"cm-t\"><b>"+o[2]+"</b><small>"+o[3]+"</small></span>"+(vv===o[0] ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+"</div>"+
+    (vv==="priv" ? privToInline("p", jp.pid) : "")+
+    (vv==="pub" ? "<button type=\"button\" class=\"vis-all"+(isPubA(jp.pid) ? " on" : "")+"\" data-act=\"vis\" data-v=\""+(isPubA(jp.pid) ? "pub" : "all")+"\" role=\"switch\" aria-checked=\""+isPubA(jp.pid)+"\"><span class=\"ai\">"+VISALL+"</span><span class=\"cm-t\"><b>Auch öffentlich</b><small>"+(isPubA(jp.pid) ? "An – alle Nutzer sehen den Ort in Entdecken" : "Aus – bisher sehen ihn nur Freunde")+"</small></span><em class=\"sw-mini"+(isPubA(jp.pid) ? " on" : "")+"\" aria-hidden=\"true\"></em></button>" : "")+
+    (vv!=="priv" ? "<p class=\"note vis-hint\">"+(vv==="pub" ? "Notiz und Fotos gibst du einzeln über das Auge frei." : "Notiz und Fotos stellst du über das Auge einzeln auf Privat oder Reise.")+"</p>" : "")+
+    (vv==="pub" && !recShare ? "<p class=\"note vis-hint\">Teilen mit Freunden ist in den Einstellungen ausgeschaltet – der Ort wird erst geteilt, wenn du es wieder einschaltest.</p>" : "");
+  wrap.appendChild(m);
+  var b = wrap.querySelector(".jp-kv"); if(!b) return;
+  var wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  var left = Math.max(12, Math.min(wr.width - mw - 12, br.left - wr.left + br.width/2 - mw/2)), top = br.bottom - wr.top + 6;
+  if(br.bottom + 6 + mh > window.innerHeight - 10) top = Math.max(8 - wr.top, br.top - wr.top - mh - 6);
+  m.style.left = Math.round(left)+"px"; m.style.top = Math.round(top)+"px";
+}
+// Tipp in der Fläche außerhalb des Menüs schließt es (Tipp wird nicht verschluckt)
+document.addEventListener("pointerdown", function(e){
+  if(!jp || !jp.vm || !e.target.closest) return; var el = $("jPop"); if(!el || el.hidden || !el.contains(e.target)) return;
+  if(e.target.closest(".jp-vmenu, [data-act=jpvm]")) return;
+  jp.vm = false; var m = el.querySelector(".jp-vmenu"); if(m) m.remove(); var b = el.querySelector(".jp-kv"); if(b){ b.classList.remove("open"); b.setAttribute("aria-expanded", "false"); }
+}, true);
 /* Tag-Chip: zeigt den zugeordneten Tag; Antippen ordnet den Punkt einem anderen Tag zu */
 function dayChip(pid, noTime, short){
   var k = dayOf(pid), D = k && dayByKey(k);
@@ -585,7 +631,8 @@ function cmIgOne(c, re){
   return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\">"+cmAv(c.by, re ? "cmav s" : "cmav")+
     "<div class=\"cm-b\"><p><b>"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
     (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
-    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+"</div></div>"+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+
+    (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
     (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
 }
 function cmIgHTML(pid){
@@ -603,7 +650,7 @@ function cmLike(cid){
   var me = acct.user.uid, key = "lc:"+cid, mine = cmLikes(cid).some(function(x){ return x.by===me; }), ref = tripRef(S.cur).collection(c.col || cmCol(c.pid)).doc("lc_"+cid+"_"+me);
   var L = CMTS[key] = (CMTS[key] || []).filter(function(x){ return x.by!==me; });
   if(!mine) L.push({id:"lc_"+cid+"_"+me, pid:key, by:me, at:Date.now(), text:"❤", col:c.col});
-  phMetaRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
+  phMetaRefresh(); cmListRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg, #cmList .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
   (mine ? ref.delete() : ref.set({pid:key, text:"❤", by:me, email:myMail(), at:Date.now(), cby:c.by||"", on:c.pid||""})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
 }
 // Griff/Kopf des Kommentarbereichs ziehen: hoch = ganze Höhe, runter = kleiner bzw. schließen; Antippen des Griffs schaltet um
