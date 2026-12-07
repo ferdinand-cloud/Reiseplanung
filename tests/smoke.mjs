@@ -394,6 +394,53 @@ await test("Foto-Ansicht als Beobachter: kein Sichern, kein ⋯", async () => {
   ok(await page.locator("#pvLayer [data-act=phmap]").count()===1, "Karten-Button fehlt für Beobachter");
 });
 
+await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort, Tippen = Chat, hoch = weg, stumm ohne Hinweis", async () => {
+  await seed();
+  await rp(`window.__snap = null; window.__msgs = []; window.__go = null; lsSet("rp-ntoff", "{}");
+    var fq = function(n){ var q = {where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, limitToLast:function(){ return q; }, get:function(){ return Promise.resolve({docs:[], empty:true}); }, onSnapshot:function(fn){ if(n==="chats") window.__snap = fn; return function(){}; }, doc:function(id){ return fd(id); }}; return q; },
+      fd = function(id){ return {id:id, collection:function(){ return fq(); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }}; };
+    fbDb = {collection:function(n){ return fq(n); }, runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(ref, d){ if(d.from && d.t) window.__msgs.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
+    openChPage = function(cid){ window.__go = cid; };
+    chWatch(); window.__snap({docChanges:function(){ return []; }, docs:[]});
+    window.__fire = function(id, d){ var doc = {id:id, data:function(){ return d; }}; window.__snap({docChanges:function(){ return [{type:"modified", doc:doc}]; }, docs:[doc]}); };
+    window.__fire("c1", {members:["u_anna","u_me"], last:{t:"Wollen wir morgen früh zur High Line?", from:"u_anna", at:Date.now()+5000}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden; }, null, {timeout:3000});
+  ok(await page.locator("#chBan .cbn-av").count()===1, "Profilbild links fehlt");
+  ok((await page.locator("#chBan .cbn-nm").innerText()).includes("anna"), "Name oben fehlt");
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("High Line"), "Nachrichtentext fehlt");
+  ok(!(await visible("#chBan #cbnIn")), "Antwortfeld schon vor dem Aufziehen sichtbar");
+  await page.waitForTimeout(400); const r = await page.locator("#chBan").boundingBox(); ok(r.y < 40, "Banner sitzt nicht oben");
+  await shot("chat-hinweis");
+  // nach unten ziehen → Schnellantwort
+  await page.mouse.move(r.x + r.width/2, r.y + 30); await page.mouse.down(); await page.mouse.move(r.x + r.width/2, r.y + 60, {steps:4}); await page.mouse.move(r.x + r.width/2, r.y + 100, {steps:4}); await page.mouse.up();
+  await page.waitForTimeout(150);
+  ok(await visible("#chBan #cbnIn"), "Nach unten ziehen klappt die Schnellantwort nicht auf");
+  ok(!(await rp(`window.__go`)), "Ziehen hat den Chat geöffnet");
+  await page.fill("#cbnIn", "Gern, 9 Uhr?"); await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
+  ok(await rp(`window.__msgs.length===1 && window.__msgs[0].t==="Gern, 9 Uhr?"`), "Schnellantwort nicht gesendet");
+  ok(!(await visible("#chBan")), "Banner bleibt nach dem Senden stehen");
+  // Gruppe: Gruppenname oben, Absender vor dem Text; Antippen öffnet den Chat
+  await rp(`window.__fire("g1", {grp:true, name:"Rom mit Freunden", members:["u_anna","u_ludwig","u_me"], last:{t:"Tisch ist reserviert", from:"u_ludwig", at:Date.now()+6000}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden && !e.classList.contains("cbn-out"); }, null, {timeout:3000});
+  ok((await page.locator("#chBan .cbn-nm").innerText()).includes("Rom mit Freunden"), "Gruppenname fehlt");
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("Ludwig:"), "Absender in der Gruppe fehlt");
+  await page.waitForTimeout(400); const g = await page.locator("#chBan").boundingBox(); await page.mouse.click(g.x + 80, g.y + 30); await page.waitForTimeout(350);
+  ok(await rp(`window.__go==="g1"`), "Antippen öffnet den Chat nicht");
+  // nach oben wischen schließt
+  await rp(`window.__fire("c1", {members:["u_anna","u_me"], last:{t:"Noch was", from:"u_anna", at:Date.now()+7000}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden && !e.classList.contains("cbn-out"); }, null, {timeout:3000});
+  await page.waitForTimeout(400); const u = await page.locator("#chBan").boundingBox();
+  await page.mouse.move(u.x + 100, u.y + 40); await page.mouse.down(); await page.mouse.move(u.x + 100, u.y + 20, {steps:3}); await page.mouse.move(u.x + 100, u.y - 30, {steps:3}); await page.mouse.up();
+  await page.waitForTimeout(400);
+  ok(!(await visible("#chBan")), "Nach oben wischen schließt nicht");
+  ok(await rp(`window.__go==="g1"`), "Wischen hat den Chat geöffnet");
+  // stumm und „Mitteilungen › Chat aus“: kein Hinweis
+  await rp(`window.__fire("c2", {members:["u_ludwig","u_me"], mute:{u_me:true}, last:{t:"leise", from:"u_ludwig", at:Date.now()+8000}}); true`);
+  await page.waitForTimeout(400); ok(!(await visible("#chBan")), "Stummer Chat zeigt Hinweis");
+  await rp(`ntSetOn("chat", false); window.__fire("c1", {members:["u_anna","u_me"], last:{t:"aus", from:"u_anna", at:Date.now()+9000}}); true`);
+  await page.waitForTimeout(400); ok(!(await visible("#chBan")), "Hinweis trotz „Chat aus“");
+  await rp(`ntSetOn("chat", true); fbDb = null; true`);
+});
 await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; CH.byId = {}; CH.list = []; CH.got = true;

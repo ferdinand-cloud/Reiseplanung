@@ -11,7 +11,7 @@ function chPre(cid){
     setTimeout(fin, 2500); chQ(cid).get().then(function(qs){ if(!CHMC[cid]) CHMC[cid] = chRows(qs); fin(); }, fin); }));
 }
 // Lade-Zeichen an der angetippten Chat-Zeile bzw. am Hinweis
-function chLdMark(cid, on){ document.querySelectorAll("#chView [data-act=chopen], #toast [data-act=chgo]").forEach(function(b){ if(b.getAttribute("data-v")===cid) b.classList.toggle("ld", !!on); }); }
+function chLdMark(cid, on){ document.querySelectorAll("#chView [data-act=chopen]").forEach(function(b){ if(b.getAttribute("data-v")===cid) b.classList.toggle("ld", !!on); }); }
 // Chat mit gelöschtem Konto: Verlauf bleibt lesbar, Schreiben geht nicht mehr
 function chGone(u){ return !!(u && CHPROF[u] && CHPROF[u].deleted); }
 function chId(a, b){ return [a, b].sort().join("_"); }
@@ -43,7 +43,7 @@ function chWatch(){
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
       delete CHMC[ch.doc.id]; chPre(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
-      var nm = (c.grp ? chGrpName(c)+" · " : "")+atn(chName(L.from)); setTimeout(function(){ frToast(nm+": "+(L.t || (L.place ? (L.ph ? "📷 " : "📍 ")+L.place : "")), "chgo", ch.doc.id); }, 200);
+      var cid0 = ch.doc.id; setTimeout(function(){ chBanShow(cid0, CH.byId[cid0] || Object.assign({id:cid0}, c), L); }, 200);   // Glas-Banner oben (08c-chat-hinweis.js)
     });
     CH.list = qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
     CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true;
@@ -102,7 +102,7 @@ function openChPage(cid, after){
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
   if(cid && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after); }); return; }
-  chPendId = null; if(cid && $("toast").querySelector("[data-act=chgo]")) $("toast").hidden = true;
+  chPendId = null; if(cid && CBN.cid===cid) chBanHide();
   chPage0(cid); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }

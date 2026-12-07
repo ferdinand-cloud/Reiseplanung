@@ -6472,6 +6472,32 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .k2pen svg{width:15px;height:15px}
 .ls-pen{flex:0 0 44px;width:44px;height:44px;background:var(--fill)}
 .pv-head .edpen.pvpen{background:rgba(255,255,255,.18);color:#fff}
+/* Hinweis bei neuer Chat-Nachricht: Glas-Banner oben (Entwurf A, 07.12.2026), nach unten ziehen = Schnellantwort */
+.cbn{position:fixed;left:8px;right:8px;top:calc(var(--cbn-vt,0px) + env(safe-area-inset-top,0px) + 8px);z-index:120;max-width:520px;margin:0 auto;border-radius:24px;padding:12px 14px 14px 12px;color:var(--ink);background:color-mix(in srgb,var(--sheet) 86%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid var(--glass-bd);box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 10px 30px rgba(0,0,0,.16);touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .26s ease;overflow:hidden}
+.cbn[hidden]{display:none}
+.cbn.cbn-in{transform:translateY(calc(-100% - 24px));opacity:0;transition:none}
+.cbn.cbn-out{transform:translateY(calc(-100% - 24px));opacity:0}
+.cbn-top{display:flex;gap:12px;align-items:center;cursor:pointer}
+.cbn-avw{position:relative;flex:none;width:44px;height:44px}
+.cbn .cbn-av{width:44px;height:44px;flex:0 0 44px;font-size:18px}
+.cbn .cbn-mini{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;flex:none;font-size:10px;border-radius:50%;box-shadow:0 0 0 2px var(--sheet)}
+.cbn-b{flex:1;min-width:0}
+.cbn-r1{display:flex;align-items:baseline;gap:8px}
+.cbn-nm{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbn-tm{font-size:12.5px;color:var(--muted);flex:none}
+.cbn-tx{font-size:14px;line-height:1.35;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cbn-tx b{font-weight:600}
+.cbn.open .cbn-tx{-webkit-line-clamp:4}
+.cbn-ti{display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-right:5px;color:var(--muted)}.cbn-ti svg{width:15px;height:15px;display:block}
+.cbn-rw{display:none;gap:8px;margin-top:12px;align-items:center}
+.cbn.open .cbn-rw{display:flex}
+.cbn-rw input{flex:1;min-width:0;height:40px;border-radius:20px;border:0;background:var(--fill);color:var(--ink);padding:0 15px;font:400 16px/1 var(--f-body);outline:none;user-select:text;-webkit-user-select:text}
+.cbn-rw input::placeholder{color:var(--muted)}
+.cbn-snd{width:40px;height:40px;flex:0 0 40px;border-radius:50%;border:0;background:var(--accent);color:var(--onac);display:grid;place-items:center;padding:0;cursor:pointer}
+.cbn-snd:disabled{background:var(--fill);color:var(--muted)}
+.cbn-snd svg{width:18px;height:18px}
+.cbn-grip{position:absolute;left:50%;bottom:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(127,127,135,.35)}
+.cbn.open .cbn-grip{display:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6574,6 +6600,7 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 <div class="offline" id="offline" hidden>Offline: Plan und Routen gehen weiter, neue Kartenbereiche laden erst wieder mit Netz.</div>
 <div class="card" id="card" hidden></div>
 <div class="toast" id="toast" hidden></div>
+<div class="cbn" id="chBan" role="status" aria-live="polite" hidden></div>
 <div class="pop" id="zPop" hidden></div>
 <div class="pop" id="catPop" hidden></div>
 <div class="attr" id="attr" onclick="this.classList.toggle('open')" title="Kartendaten">© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende · ÖPNV: MTA</div>
@@ -10683,7 +10710,7 @@ function chPre(cid){
     setTimeout(fin, 2500); chQ(cid).get().then(function(qs){ if(!CHMC[cid]) CHMC[cid] = chRows(qs); fin(); }, fin); }));
 }
 // Lade-Zeichen an der angetippten Chat-Zeile bzw. am Hinweis
-function chLdMark(cid, on){ document.querySelectorAll("#chView [data-act=chopen], #toast [data-act=chgo]").forEach(function(b){ if(b.getAttribute("data-v")===cid) b.classList.toggle("ld", !!on); }); }
+function chLdMark(cid, on){ document.querySelectorAll("#chView [data-act=chopen]").forEach(function(b){ if(b.getAttribute("data-v")===cid) b.classList.toggle("ld", !!on); }); }
 // Chat mit gelöschtem Konto: Verlauf bleibt lesbar, Schreiben geht nicht mehr
 function chGone(u){ return !!(u && CHPROF[u] && CHPROF[u].deleted); }
 function chId(a, b){ return [a, b].sort().join("_"); }
@@ -10715,7 +10742,7 @@ function chWatch(){
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
       delete CHMC[ch.doc.id]; chPre(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
-      var nm = (c.grp ? chGrpName(c)+" · " : "")+atn(chName(L.from)); setTimeout(function(){ frToast(nm+": "+(L.t || (L.place ? (L.ph ? "📷 " : "📍 ")+L.place : "")), "chgo", ch.doc.id); }, 200);
+      var cid0 = ch.doc.id; setTimeout(function(){ chBanShow(cid0, CH.byId[cid0] || Object.assign({id:cid0}, c), L); }, 200);   // Glas-Banner oben (08c-chat-hinweis.js)
     });
     CH.list = qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
     CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true;
@@ -10774,7 +10801,7 @@ function openChPage(cid, after){
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
   if(cid && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after); }); return; }
-  chPendId = null; if(cid && $("toast").querySelector("[data-act=chgo]")) $("toast").hidden = true;
+  chPendId = null; if(cid && CBN.cid===cid) chBanHide();
   chPage0(cid); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
@@ -12344,6 +12371,79 @@ function chsGo(i){ if(!CHS || !CHS.hits[i]) return; CHS.i = i; CHS.list = false;
 function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var r = $("chsRes"), bar = $("chsBar"); if(r) r.remove(); if(bar) bar.remove();
   var cv = document.querySelector("#chView .ch-conv"); if(cv) cv.classList.remove("chs-on");
   if(silent) return; var hd = document.querySelector("#chView .ch-head"); if(hd){ hd.classList.remove("srch"); hd.innerHTML = chHeadIn(chOpen ? chPartner(chOpen) : ""); } }
+/*@@ src/teile/08c-chat-hinweis.js @@*/
+/* ---------- Hinweis bei neuer Chat-Nachricht: Glas-Banner oben (Entwurf A, Ferdinand 07.12.2026) ----------
+   Profilbild links, Name oben daneben, darunter bis zu zwei Zeilen Text. Gruppe: Gruppenbild mit kleinem Absenderbild, Text „@Ludwig: …“.
+   Antippen = Chat öffnen · nach oben wischen = schließen · nach unten ziehen = aufklappen mit Antwortfeld (Schnellantwort, wie Entwurf C).
+   Zugeklappt verschwindet er nach 5 s; aufgeklappt bleibt er, bis gesendet, weggewischt oder 20 s nichts eingegeben wurde.
+   Stumm geschaltete Chats und „Mitteilungen › Chat aus“ zeigen keinen Hinweis (geprüft in chWatch). Sitzt oben, die Tastatur verdeckt ihn nie;
+   verschiebt iOS den sichtbaren Bereich, rückt er mit (visualViewport.offsetTop). */
+var CBN = {cid:"", open:false, t:0, drag:null};
+function cbnEl(){ return $("chBan"); }
+function cbnText(c, L){ var t = L.t || "";
+  if(!t && L.place) return "<i class=\"cbn-ti\">"+ic(L.ph ? "camera" : "pin")+"</i>"+(L.ph ? "Foto · " : "")+esc(L.place);
+  if(!t && L.ph) return "<i class=\"cbn-ti\">"+ic("camera")+"</i>Foto";
+  return esc(t || "Neue Nachricht"); }
+function chBanShow(cid, c, L){
+  var el = cbnEl(); if(!el || !c || !L) return;
+  // gerade wird in einer aufgeklappten Schnellantwort getippt: nicht überschreiben
+  var inp = $("cbnIn"); if(CBN.open && inp && inp.value.trim() && CBN.cid!==cid) return;
+  var grp = !!c.grp, who = atn(chName(L.from)), gav = grp ? chGrpAv(c, "ch-av cbn-av") : "", av = grp ? "<span class=\"cbn-avw\">"+gav+(gav.indexOf("ch-gav")<0 ? chAv(L.from, "ch-av cbn-mini") : "")+"</span>" : "<span class=\"cbn-avw\">"+chAv(L.from, "ch-av cbn-av")+"</span>";
+  var keep = CBN.cid===cid && CBN.open && inp ? inp.value : "";
+  CBN.cid = cid;
+  el.innerHTML = "<div class=\"cbn-top\">"+av+"<div class=\"cbn-b\"><div class=\"cbn-r1\"><b class=\"cbn-nm\">"+esc(grp ? chGrpName(c) : who)+"</b><span class=\"cbn-tm\">jetzt</span></div>"
+    +"<div class=\"cbn-tx\">"+(grp ? "<b>"+esc(who)+":</b> " : "")+cbnText(c, L)+"</div></div></div>"
+    +"<div class=\"cbn-rw\"><input id=\"cbnIn\" type=\"text\" enterkeyhint=\"send\" autocomplete=\"off\" placeholder=\"Antworten …\" aria-label=\"Antworten\" maxlength=\"4000\">"
+    +"<button type=\"button\" class=\"cbn-snd\" data-act=\"cbnsend\" aria-label=\"Senden\" disabled>"+ic("send")+"</button></div>"
+    +"<span class=\"cbn-grip\" aria-hidden=\"true\"></span>";
+  var ni = $("cbnIn"); if(keep){ ni.value = keep; cbnUpd(); }
+  el.classList.toggle("open", CBN.open); el.classList.remove("cbn-out"); el.style.transform = "";
+  if(el.hidden){ el.hidden = false; el.classList.add("cbn-in"); void el.offsetWidth; el.classList.remove("cbn-in"); }
+  cbnVV(); cbnTimer();
+}
+function cbnTimer(){ clearTimeout(CBN.t); var inp = $("cbnIn");
+  CBN.t = setTimeout(function(){ var i = $("cbnIn"); if(CBN.open && i && (i.value.trim() || document.activeElement===i)){ cbnTimer(); return; } chBanHide(); }, CBN.open ? 20000 : 5000); }
+function chBanHide(up){ var el = cbnEl(); clearTimeout(CBN.t); if(!el || el.hidden) return;
+  var i = $("cbnIn"); if(i && document.activeElement===i) try { i.blur(); } catch(e){}
+  CBN.open = false; CBN.drag = null; el.style.transition = ""; el.style.transform = ""; el.classList.add("cbn-out");
+  setTimeout(function(){ if(!el.classList.contains("cbn-out")) return; el.hidden = true; el.classList.remove("cbn-out", "open"); el.innerHTML = ""; CBN.cid = ""; }, 260); }
+function chBanOpen(){ var el = cbnEl(); if(!el || el.hidden) return; CBN.open = true; el.classList.add("open"); cbnTimer(); }
+function cbnUpd(){ var i = $("cbnIn"), b = cbnEl() && cbnEl().querySelector(".cbn-snd"); if(b) b.disabled = !(i && i.value.trim()); }
+function cbnGo(){ var cid = CBN.cid; chBanHide(); if(cid) openChPage(cid); }
+/* Schnellantwort: Text direkt in den Chat schicken, ohne ihn zu öffnen (gleiche Felder wie chSend) */
+function chBanSend(){
+  var i = $("cbnIn"), txt = i ? i.value.trim().slice(0, 4000) : "", cid = CBN.cid, me = acct.user && acct.user.uid;
+  if(!txt || !cid || !me || !fbDb) return; var u = chIsGrp(cid) ? "" : chPartner(cid); if(u && chGone(u)) return;
+  var now = Date.now(), read = {}, typ = {}; read[me] = now; typ[me] = 0;
+  var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
+  b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:"", ph:false}, read:read, typ:typ}), {merge:true});
+  b.set(cref.collection("msgs").doc(), {from:me, t:txt, at:now});
+  chBanHide();
+  b.commit().then(function(){ toast("Gesendet", false); }, function(e){ toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); });
+}
+/* iOS verschiebt beim Tippen manchmal den sichtbaren Bereich: Banner bleibt an dessen Oberkante */
+function cbnVV(){ var el = cbnEl(), vv = window.visualViewport; if(el) el.style.setProperty("--cbn-vt", (vv ? Math.max(0, vv.offsetTop) : 0)+"px"); }
+if(window.visualViewport){ ["resize", "scroll"].forEach(function(n){ window.visualViewport.addEventListener(n, function(){ var el = cbnEl(); if(el && !el.hidden) cbnVV(); }); }); }
+/* Gesten: folgt dem Finger; nach oben = schließen, nach unten = aufklappen, kurzes Tippen = Chat öffnen */
+(function(){
+  function el(){ return cbnEl(); }
+  document.addEventListener("pointerdown", function(e){ var b = el(); if(!b || b.hidden || !b.contains(e.target)) return;
+    if(e.target.closest("#cbnIn, .cbn-snd")) return;
+    CBN.drag = {y:e.clientY, x:e.clientX, t:Date.now(), dy:0, mv:false, id:e.pointerId}; clearTimeout(CBN.t); }, true);
+  document.addEventListener("pointermove", function(e){ var d = CBN.drag, b = el(); if(!d || !b || e.pointerId!==d.id) return;
+    d.dy = e.clientY - d.y; if(!d.mv && Math.abs(d.dy) < 8 && Math.abs(e.clientX - d.x) < 8) return; d.mv = true;
+    b.style.transition = "none"; b.style.transform = "translateY("+(d.dy < 0 ? d.dy : Math.min(40, d.dy*0.35))+"px)";
+    if(d.dy > 36 && !CBN.open) chBanOpen(); }, true);
+  function end(e){ var d = CBN.drag, b = el(); if(!d || !b) return; CBN.drag = null; b.style.transition = ""; b.style.transform = "";
+    if(!d.mv){ if(e.type==="pointerup") cbnGo(); else cbnTimer(); return; }
+    var v = d.dy / Math.max(1, Date.now() - d.t);
+    if(d.dy < -30 || v < -0.5){ chBanHide(true); return; }
+    if(d.dy > 36 && !CBN.open) chBanOpen();
+    cbnTimer(); }
+  document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
+  document.addEventListener("input", function(e){ if(e.target && e.target.id==="cbnIn"){ cbnUpd(); cbnTimer(); } }, true);
+  document.addEventListener("keydown", function(e){ if(e.target && e.target.id==="cbnIn" && e.key==="Enter" && !e.isComposing){ e.preventDefault(); chBanSend(); } }, true);
+})();
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -24802,6 +24902,7 @@ document.addEventListener("click", function(e){
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
     case "chgo": openChPage(t.getAttribute("data-v")); break;
+    case "cbnsend": chBanSend(); break;
     case "chopen": chOpenConv(t.getAttribute("data-v")); break;
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
     case "chlsx": var chsi = document.activeElement; if(chsi && chsi.classList.contains("ch-sin")) chsi.blur(); chLsSet(""); break;
