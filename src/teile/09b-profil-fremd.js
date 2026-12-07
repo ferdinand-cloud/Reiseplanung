@@ -70,8 +70,8 @@ function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = es
   if(st==="friend") return pfoPill("", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
   if(st==="inc") return pfoPill("ok", "Annehmen", "pfoacc", "on")+pfoPill("close", "Ablehnen", "pforej")+more;
   var sub = cr ? (typeof aboOn==="function" && aboOn(u) ? pfoPill("bell", "Abonniert", "pfosub") : pfoPill("bell", "Abonnieren", "pfosub", "on")) : "";
-  if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
-  return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
+  if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(canMsg(u, PFO && PFO.prof) ? pfoPill("comment", "Nachricht", "pfochat") : cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
+  return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(canMsg(u, PFO && PFO.prof) ? pfoPill("comment", "Nachricht", "pfochat") : cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
 function pfoNum(n){ return typeof fmtCount==="function" ? fmtCount(n) : n >= 10000 ? (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd." : n.toLocaleString("de-DE"); }
 function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; }); // G: Anzahl Reisen im Kopf
   var cnt = function(n, l){ return "<span class=\"pfo-n\"><b>"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
@@ -163,9 +163,9 @@ function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(
   var h = "<div class=\"pop-card pfo-menu\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mehr\"><div class=\"pop-head\"><h4>"+esc(nm)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list\">"+
     sub+soon("Profil teilen")+
     (st==="friend" ? "<button type=\"button\" class=\"del\" data-act=\"pfounf\">Freundschaft beenden</button>" : st==="requested" || st==="following" ? "<button type=\"button\" data-act=\"pfounf\">Anfrage zurückziehen</button>" : "")+
-    soon("Blockieren")+soon("Melden")+"</div></div>";
+    "<button type=\"button\" class=\"del\" data-act=\"pfoblk\">"+(isBlocked(u) ? "Nicht mehr blockieren" : "Blockieren")+"</button>"+soon("Melden")+"</div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; }
-function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(frState(u)!=="friend"){ toast("Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
+function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(!canMsg(u, PFO.prof)){ toast(isBlocked(u) ? "Du hast diese Person blockiert." : "Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
   var cid = chWith(u); if(!cid) return;
   // Zurück aus diesem Chat führt wieder auf dieses Profil (Ferdinand 07.12.2026), samt Chat und Chat-Info darunter
   var el = $("pfoView"), bk = {to:cid, uid:u, prev:chOpen || null, info:!!CHI, pfo:PFO, html:el ? el.innerHTML : "", cls:el ? el.className : "chi pfo on", sc:el ? el.scrollTop : 0};
@@ -195,6 +195,7 @@ function pfoAct(a, t){ var u = PFO && PFO.uid;
     case "pfoacc": folAccept(u); pfoLater(u); break;
     case "pforej": folDecline(u); pfoLater(u); break;
     case "pfounf": pfoUnf(); break;
+    case "pfoblk": closeCatPop(); blkSet(u, chName(u), !isBlocked(u), function(){ pfoLater(u); }); break;
     case "pfosub": closeCatPop(); if(typeof aboSet==="function" && typeof aboOn==="function"){ var on = !aboOn(u); aboSet(u, on); pfoLater(u); } else toast("Noch nicht verfügbar", false); break;
     case "pfomytrip": var tid = t.getAttribute("data-trip"); pfoClose(true); chiClose(true); closeChPage(); if(S.trips[tid] && tid!==S.cur){ grpSel = ""; S.cur = tid; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "pfoinv": case "pfosoon": toast("Noch nicht verfügbar", false); break;

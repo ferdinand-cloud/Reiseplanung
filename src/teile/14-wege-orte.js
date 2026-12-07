@@ -726,9 +726,6 @@ function renderGo(live){
   goSt.html = h; cp.innerHTML = h; cp.hidden = false;
   if(open){ var nc = cp.querySelector(".pop-card"); if(nc){ nc.style.setProperty("animation", "none", "important"); nc.scrollTop = st; } }
 }
-function cphLazy(el){ var r = el.querySelector(".cphs"); if(!r || !r.querySelector("img[data-phl]")) return;
-  var go = function(){ var lim = r.scrollLeft + r.clientWidth*2; [].forEach.call(r.querySelectorAll("img[data-phl]"), function(im){ if(im.parentNode.offsetLeft < lim){ im.setAttribute("data-ph", im.getAttribute("data-phl")); im.removeAttribute("data-phl"); } }); fillPhotos(r); };
-  r.addEventListener("scroll", go, { passive:true }); }
 function renderCard(){
   var el = $("card");
   if(!sel){ el.hidden = true; return; }
@@ -737,6 +734,7 @@ function renderCard(){
   if(sel.indexOf("sub:")===0){ el.innerHTML = subCard(+sel.slice(4)); el.hidden = false; placeFloating(); return; }
   if(sel==="rtst" && RTST){ el.innerHTML = rtCard(); el.hidden = false; placeFloating(); return; }
   var x = "<button class=\"x\" type=\"button\" data-act=\"close\" aria-label=\"Schließen\">×</button>";
+  var xp = x+edPen("cpen");
   if(sel.indexOf("nb:")===0){
     var nn = sel.slice(3), i = nbByName(nn), all = Object.keys(T().places).map(P).filter(function(p){ return !p.of && nbOf(p)===nn; });
     var open = all.filter(function(p){ return !dayOf(p.id); }).length;
@@ -750,13 +748,13 @@ function renderCard(){
   }
   var h = hotelById(sel);
   if(h){
-    el.innerHTML = x+"<h3>"+esc(h.n)+"</h3><p>Hotel · "+shortD(h.from)+"–"+shortD(h.to)+"</p>"+stationLine(h)+(hasLoc(h) && !isRO() ? "<div class=\"jp-tiles ctiles\"><button type=\"button\" class=\"jp-tile pri\" data-act=\"navpick\" data-hotel=\""+esc(h.id)+"\">"+NAVGOICO+"<span>Navigieren</span></button>"+
+    el.innerHTML = xp+"<h3>"+esc(h.n)+"</h3><p>Hotel · "+shortD(h.from)+"–"+shortD(h.to)+"</p>"+stationLine(h)+(hasLoc(h) && !isRO() ? "<div class=\"jp-tiles ctiles\"><button type=\"button\" class=\"jp-tile pri\" data-act=\"navpick\" data-hotel=\""+esc(h.id)+"\">"+NAVGOICO+"<span>Navigieren</span></button>"+
       (dayByKey(cur) && dayByKey(cur).hotel && dayByKey(cur).hotel.id===h.id ? "<button type=\"button\" class=\"jp-tile\" data-act=\"hotelstopadd\" title=\"Als Zwischenstopp am "+esc(dayByKey(cur).lbl)+" einplanen\">"+HSICO+"<span>Zwischenstopp</span></button>" : "")+"</div>" : "");
     el.hidden = false; placeFloating(); return;
   }
   var p = P(sel); if(!p){ sel = null; el.hidden = true; return; }
   var dk = dayOf(sel), D = dayByKey(cur), cc = catCol(p.c);
-  var c = x+"<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(p.c)+"</span><div class=\"cht\"><h3>"+esc(p.n)+"</h3><p>"+esc([CATNAME[p.c], evLoc(p) ? "in "+evLoc(p).n : p.nl ? "Ort fehlt" : nbOf(p), dk ? (visitsOf(sel).length>1 ? visitsOf(sel).length+" Besuche geplant" : "") : "Wunsch in „"+listName(p.list)+"“"].filter(Boolean).join(" · "))+"</p></div></div>";
+  var c = xp+"<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(p.c)+"</span><div class=\"cht\"><h3>"+esc(p.n)+"</h3><p>"+esc([CATNAME[p.c], evLoc(p) ? "in "+evLoc(p).n : p.nl ? "Ort fehlt" : nbOf(p), dk ? (visitsOf(sel).length>1 ? visitsOf(sel).length+" Besuche geplant" : "") : "Wunsch in „"+listName(p.list)+"“"].filter(Boolean).join(" · "))+"</p></div></div>";
   var cph = photosAll(sel);
   var cadd = isRO() ? "" : "<label class=\"cphadd"+(cph.length?" sm":"")+"\" for=\"cphIn\" data-act=\"cphpick\" data-pid=\""+sel+"\" title=\"Fotos hinzufügen\" aria-label=\"Fotos hinzufügen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/></svg><span>"+(cph.length ? "Foto" : "Foto hinzufügen")+"</span></label>";
   // Aufbau wie die Kartensuche (Ferdinand 07.12., Entwurf K): Kopf, leise Zeile (Tag · Reise), runde Knöpfe, Fotos mit Kachel „Foto“ rechts daneben, dann Infos als helle Inseln
@@ -775,8 +773,13 @@ function renderCard(){
   tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"cardmore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
   tl += "</div>";
   c += tl;
-  // Fotos in EINER Zeile; mehr als 3 → Reihe seitlich wischbar (scroll-snap x, 4. Foto schaut an), Fotos ab dem 5. laden erst beim Wischen (iOS-Speicher)
-  if(cph.length || cadd) c += "<div class=\"cphrow n"+Math.min(3, cph.length)+(cph.length>3 ? " many" : "")+"\">"+(cph.length ? "<div class=\"cphs\">"+cph.map(function(x, k){ return "<button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+x+"\" aria-label=\""+(k===0 ? cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen" : "Foto "+(k+1)+" ansehen")+"\"><img "+(k<4 ? "data-ph" : "data-phl")+"=\""+x+"\" alt=\"\"></button>"; }).join("")+"</div>" : "")+cadd+"</div>";
+  // Fotos: Entwurf B (Ferdinand 07.12.) – Hochformat-Rahmen links neben der Info-Insel, mehrere als Stapel mit Zahl; Antippen öffnet alle Fotos zum Wischen; „Foto hinzufügen“ gehört zum Rahmen
+  var cphb = "";
+  if(cph.length){ var stk = function(x, k){ return "<span class=\"cpst s"+k+"\"><img data-ph=\""+x+"\" alt=\"\"></span>"; };
+    cphb = "<div class=\"cphb"+(cph.length>1 ? " more" : "")+"\"><button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+cph[0]+"\" aria-label=\""+(cph.length===1 ? "Foto ansehen" : cph.length+" Fotos ansehen")+"\">"+
+      (cph.length>2 ? stk(cph[2], 3) : "")+(cph.length>1 ? stk(cph[1], 2) : "")+stk(cph[0], 1)+
+      (cph.length>1 ? "<b class=\"cphn\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"6\" width=\"13\" height=\"13\" rx=\"2\"/><path d=\"M8 3h11a2 2 0 0 1 2 2v11\"/></svg>"+cph.length+"</b>" : "")+"</button>"+cadd+"</div>"; }
+  else if(cadd) cphb = "<div class=\"cphb n0\">"+cadd+"</div>";
   // Adresse/Notiz, Öffnungszeiten, Freunde/Öffentlich und ÖPNV in EINER hellen Insel (platzsparend, Entwurf 1 · Knopfleiste)
   var inf = "";
   var cad = evLoc(p) ? (evLoc(p).addr||"") : p.addr;
@@ -784,8 +787,9 @@ function renderCard(){
   if(hasLoc(p) && !p.nl) inf += ohLine(p, dk);
   if(hasLoc(p) && !p.nl) inf += frLine(p)+rvChips(p);
   if(hasLoc(p) && !p.nl) inf += stationLine(p);
-  if(inf) c += "<div class=\"cisl\">"+inf+"</div>";
-  el.innerHTML = c; el.hidden = false; fillPhotos(el); cphLazy(el); placeFloating();
+  if(cphb) c += "<div class=\"cpw\">"+cphb+(inf ? "<div class=\"cisl\">"+inf+"</div>" : "")+"</div>";
+  else if(inf) c += "<div class=\"cisl\">"+inf+"</div>";
+  el.innerHTML = c; el.hidden = false; fillPhotos(el); placeFloating();
 }
 /* weitere Aktionen zu einem Ort als Pop-up-Menü – dasselbe Menü für „Mehr“ an der Ortskarte und „⋯“ im Detail-Fenster:
    thematische Gruppen (Planen · Zuordnen · Teilen · Infos), je Zeile ein kurzer Titel,

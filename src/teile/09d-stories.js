@@ -128,7 +128,7 @@ function stLike(){ var x = stCur(); if(!x || stMine() || !acct.user) return; STV
 function stReply(){ var inp = $("stRe"), x = stCur(); if(!inp || !x || !acct.user || !fbDb) return; var t = inp.value.trim().slice(0, 500); if(!t) return;
   var me = acct.user.uid, u = STV.Q[STV.q].u, cid = chId(me, u), now = Date.now(), msg = {from:me, t:t, at:now, sr:{o:u, s:x.id, th:x.th||"", n:(x.pl && x.pl.n)||""}};
   var read = {}; read[me] = now; var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
-  b.set(cref, chDocSet(cid, {at:now, last:{t:t.slice(0, 140), from:me, at:now, place:"", ph:false}, read:read}), {merge:true});
+  b.set(cref, chDocSet(cid, {at:now, last:{t:t.slice(0, 140), from:me, at:now, place:"", ph:false}}), {merge:true});
   b.set(cref.collection("msgs").doc(), msg);
   inp.value = ""; inp.blur(); if(STV) STV.pause = false;
   b.commit().then(function(){ toast("Antwort gesendet", false); }, function(e){ toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || "Fehler"), false); }); }

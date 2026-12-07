@@ -1080,6 +1080,9 @@ function ownTrip(){ return !!(S && S.trips[S.cur] && !isViewerOf(S.cur) && !T().
 function tripMode(){ return finEd===S.cur && finM ? finM : tripStatus(T())==="done" ? "view" : "edit"; }
 function setTripMode(m){ finEd = S.cur; finM = m; }
 function finRO(){ return ownTrip() && tripMode()==="view"; }
+/* Stift im Ansichtsmodus (Ferdinand 07.12.): Besitzer, Admins und Mitreisende (nicht Beobachter) starten das Bearbeiten direkt dort,
+   wo sie gerade sind – kleiner grauer Kreis links neben dem × bzw. ⋯; Antippen schaltet die Reise auf „Bearbeiten“, alles bleibt offen */
+function edPen(cls){ return finRO() ? "<button type=\"button\" class=\"edpen"+(cls ? " "+cls : "")+"\" data-act=\"roedit\" aria-label=\"Bearbeiten\" title=\"Bearbeiten\">"+ic("edit")+"</button>" : ""; }
 function finJ(){ return isRO() && !T().ziel && tripStatus(T())==="done"; } // abgeschlossen + Ansicht (eigene oder beobachtete): Tagesplan ist nur noch Tagebuch
 // gewählte Reise bzw. gewähltes Ziel steht immer oben im Reise-Menü, mit Haken
 function curTopHTML(ctx){

@@ -394,6 +394,53 @@ await test("Foto-Ansicht als Beobachter: kein Sichern, kein ⋯", async () => {
   ok(await page.locator("#pvLayer [data-act=phmap]").count()===1, "Karten-Button fehlt für Beobachter");
 });
 
+await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort, Tippen = Chat, hoch = weg, stumm ohne Hinweis", async () => {
+  await seed();
+  await rp(`window.__snap = null; window.__msgs = []; window.__go = null; lsSet("rp-ntoff", "{}");
+    var fq = function(n){ var q = {where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, limitToLast:function(){ return q; }, get:function(){ return Promise.resolve({docs:[], empty:true}); }, onSnapshot:function(fn){ if(n==="chats") window.__snap = fn; return function(){}; }, doc:function(id){ return fd(id); }}; return q; },
+      fd = function(id){ return {id:id, collection:function(){ return fq(); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }}; };
+    fbDb = {collection:function(n){ return fq(n); }, runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(ref, d){ if(d.from && d.t) window.__msgs.push(d); }, commit:function(){ return Promise.resolve(); }}; }};
+    openChPage = function(cid){ window.__go = cid; };
+    chWatch(); window.__snap({docChanges:function(){ return []; }, docs:[]});
+    window.__fire = function(id, d){ var doc = {id:id, data:function(){ return d; }}; window.__snap({docChanges:function(){ return [{type:"modified", doc:doc}]; }, docs:[doc]}); };
+    window.__fire("c1", {members:["u_anna","u_me"], last:{t:"Wollen wir morgen früh zur High Line?", from:"u_anna", at:Date.now()+5000}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden; }, null, {timeout:3000});
+  ok(await page.locator("#chBan .cbn-av").count()===1, "Profilbild links fehlt");
+  ok((await page.locator("#chBan .cbn-nm").innerText()).includes("anna"), "Name oben fehlt");
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("High Line"), "Nachrichtentext fehlt");
+  ok(!(await visible("#chBan #cbnIn")), "Antwortfeld schon vor dem Aufziehen sichtbar");
+  await page.waitForTimeout(400); const r = await page.locator("#chBan").boundingBox(); ok(r.y < 40, "Banner sitzt nicht oben");
+  await shot("chat-hinweis");
+  // nach unten ziehen → Schnellantwort
+  await page.mouse.move(r.x + r.width/2, r.y + 30); await page.mouse.down(); await page.mouse.move(r.x + r.width/2, r.y + 60, {steps:4}); await page.mouse.move(r.x + r.width/2, r.y + 100, {steps:4}); await page.mouse.up();
+  await page.waitForTimeout(150);
+  ok(await visible("#chBan #cbnIn"), "Nach unten ziehen klappt die Schnellantwort nicht auf");
+  ok(!(await rp(`window.__go`)), "Ziehen hat den Chat geöffnet");
+  await page.fill("#cbnIn", "Gern, 9 Uhr?"); await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
+  ok(await rp(`window.__msgs.length===1 && window.__msgs[0].t==="Gern, 9 Uhr?"`), "Schnellantwort nicht gesendet");
+  ok(!(await visible("#chBan")), "Banner bleibt nach dem Senden stehen");
+  // Gruppe: Gruppenname oben, Absender vor dem Text; Antippen öffnet den Chat
+  await rp(`window.__fire("g1", {grp:true, name:"Rom mit Freunden", members:["u_anna","u_ludwig","u_me"], last:{t:"Tisch ist reserviert", from:"u_ludwig", at:Date.now()+6000}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden && !e.classList.contains("cbn-out"); }, null, {timeout:3000});
+  ok((await page.locator("#chBan .cbn-nm").innerText()).includes("Rom mit Freunden"), "Gruppenname fehlt");
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("Ludwig:"), "Absender in der Gruppe fehlt");
+  await page.waitForTimeout(400); const g = await page.locator("#chBan").boundingBox(); await page.mouse.click(g.x + 80, g.y + 30); await page.waitForTimeout(350);
+  ok(await rp(`window.__go==="g1"`), "Antippen öffnet den Chat nicht");
+  // nach oben wischen schließt
+  await rp(`window.__fire("c1", {members:["u_anna","u_me"], last:{t:"Noch was", from:"u_anna", at:Date.now()+7000}}); true`);
+  await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden && !e.classList.contains("cbn-out"); }, null, {timeout:3000});
+  await page.waitForTimeout(400); const u = await page.locator("#chBan").boundingBox();
+  await page.mouse.move(u.x + 100, u.y + 40); await page.mouse.down(); await page.mouse.move(u.x + 100, u.y + 20, {steps:3}); await page.mouse.move(u.x + 100, u.y - 30, {steps:3}); await page.mouse.up();
+  await page.waitForTimeout(400);
+  ok(!(await visible("#chBan")), "Nach oben wischen schließt nicht");
+  ok(await rp(`window.__go==="g1"`), "Wischen hat den Chat geöffnet");
+  // stumm und „Mitteilungen › Chat aus“: kein Hinweis
+  await rp(`window.__fire("c2", {members:["u_ludwig","u_me"], mute:{u_me:true}, last:{t:"leise", from:"u_ludwig", at:Date.now()+8000}}); true`);
+  await page.waitForTimeout(400); ok(!(await visible("#chBan")), "Stummer Chat zeigt Hinweis");
+  await rp(`ntSetOn("chat", false); window.__fire("c1", {members:["u_anna","u_me"], last:{t:"aus", from:"u_anna", at:Date.now()+9000}}); true`);
+  await page.waitForTimeout(400); ok(!(await visible("#chBan")), "Hinweis trotz „Chat aus“");
+  await rp(`ntSetOn("chat", true); fbDb = null; true`);
+});
 await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; CH.byId = {}; CH.list = []; CH.got = true;
@@ -6408,7 +6455,7 @@ const pfStatsSide = async (n) => {
   ok(!(await page.locator("#profView .pf-head").innerText()).includes("@test.de"), "E-Mail steht noch im Profilkopf");
   ok(await rp(`/@ferdinand_v/.test(document.querySelector("#profView .pf-head").textContent)`), "@Name fehlt im Kopf");
   ok(gr.y >= av.y + av.height - 1, "Zahnrad steht nicht in der Knopfzeile unter dem Kopf");
-  ok(await rp(`var p = document.querySelectorAll("#profView .pfo-pls .pfo-pl"); p.length===3 && p[0].getAttribute("data-act")==="accview" && /Profil bearbeiten/.test(p[0].textContent) && p[1].getAttribute("data-act")==="invshare" && p[2].getAttribute("data-act")==="openacct"`), "Knöpfe Profil bearbeiten/Teilen/Einstellungen fehlen");
+  ok(await rp(`var p = document.querySelectorAll("#profView .pfo-pls .pfo-pl"); p.length===3 && p[0].getAttribute("data-act")==="editprof" && /Profil bearbeiten/.test(p[0].textContent) && p[1].getAttribute("data-act")==="invshare" && p[2].getAttribute("data-act")==="openacct"`), "Knöpfe Profil bearbeiten/Teilen/Einstellungen fehlen");
   const ov = await rp(`[].slice.call(document.querySelectorAll("#profView .pf-stats span, #profView .pfo-pl span")).filter(function(x){ return x.scrollWidth > x.clientWidth + 1; }).length`);
   ok(ov===0, "Beschriftung abgeschnitten");
   ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent, n = liveIds().filter(function(id){ return !isViewerOf(id); }).length; /Freunde?/.test(t) && /Abos/.test(t) && new RegExp(n+"\\s*Reisen?").test(t)`), "Zahlen Freunde/Abos/Reisen fehlen: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
@@ -6557,7 +6604,7 @@ const kbPop = async (open, ovSel, name, o = {}) => {
   const back = await page.locator(card).first().boundingBox();
   ok(Math.abs(back.y - before.y) <= 1, name+": Karte steht nach dem Schließen woanders ("+before.y+" → "+back.y+")");
 };
-const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "profile"; openSettings(); true`;
+const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "s-uname"; openSettings(); true`;
 const KB_ZIEL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{id:"r1", uid:"u1", name:"anna", email:"a@x.de"}];
     var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:30000}); zielMerk(z, {n:"Belém", c:"sight", la:38.69, lo:-9.21}, false); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`;
 await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise und Beschriftung (nur Zahlen), weicher Schatten; Ort, Text, Tag, Sichtbarkeit unten links; Story-Balken oben", async () => {
@@ -6676,7 +6723,18 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   ok(Math.abs(p2.y + p2.height - H) <= 1, "Kommentarbereich nach dem Schließen nicht wieder unten: "+JSON.stringify(p2));
   ok(!(await rp(`document.body.classList.contains("kb-dock")`)), "Tastatur-Zustand bleibt hängen");
 });
-await test("Tastatur im Pop-up: Profil bearbeiten springt nicht, Hintergrund bleibt unscharf", async () => { await kbPop(KB_PROFIL, "#acctPop", "profil"); });
+await test("Tastatur auf der Seite Konto › Benutzername: Feld bleibt sichtbar, Seite springt nicht", async () => {
+  await seed(); await rp(KB_PROFIL); await page.waitForTimeout(900); await kbSettle();
+  const before = await page.locator("#acctPop > .ag-pg").boundingBox();
+  await page.locator("#unIn").focus();
+  const H = await page.evaluate(() => innerHeight), VH = H - 300;
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(450); await kbSettle();
+  const fb = await page.locator("#unIn").boundingBox(), after = await page.locator("#acctPop > .ag-pg").boundingBox();
+  ok(fb.y >= 0 && fb.y + fb.height <= VH - 4, "Feld von der Tastatur verdeckt: "+JSON.stringify(fb)+" VH "+VH);
+  ok(Math.abs(after.y - before.y) <= 1, "Seite springt: "+before.y+" → "+after.y);
+  await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await rp(`document.activeElement.blur(); closeSettings(); true`);
+});
 await test("Tastatur im Dialog: Passwort ändern – Felder bleiben über der Tastatur", async () => { await kbPop(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); document.activeElement.blur(); true`, "#pwPop", "passwort"); });
 await test("Tastatur im Pop-up: mittige Karte (Neues Ziel) springt nicht", async () => { await kbPop(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`, "#catPop", "ziel"); });
 await test("Tastatur im Pop-up: hohe Karte (Ziel) sitzt knapp über der Tastatur und nutzt den Platz bis oben", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-hoch"); });
@@ -6872,7 +6930,7 @@ const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; windo
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d){ __sets.push(d); if(d && d.from && d.at) __sent.push(d); }, update:function(r, o){ __upd.push(["b", o]); }, commit:function(){ return Promise.resolve(); }}; },
       collection:function(){ var top = {where:function(){ return top; }, orderBy:function(){ return top; }, limit:function(){ return top; }, get:function(){ return Promise.resolve({docs:[], forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }};
         top.doc = function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, set:function(d){ __sets.push(d); return Promise.resolve(); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
-      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, limit:function(){ return q; }, where:function(){ return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {set:function(d){ __sets.push(d); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }}; }, get:function(){ return Promise.resolve(qs()); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, limit:function(){ return q; }, where:function(){ return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {set:function(d){ __sets.push(d); if(n==="rd") (window.__rdset = window.__rdset || []).push([cid, id, d]); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, onSnapshot:function(cb, er){ (window.__rdcb = window.__rdcb || {})[id] = {cb:cb, er:er}; return function(){}; }}; }, get:function(){ return Promise.resolve(qs()); },
         onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs()); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
@@ -6904,14 +6962,37 @@ await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übern
   ok(await rp(`!chPage && sel==="poi" && poiSel && poiSel.n==="Russ & Daughters"`) || await rp(`!chPage && sel && P(sel) && P(sel).n==="Russ & Daughters"`), "Stopp antippen zeigt ihn nicht auf der Karte");
   await rp(`CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
-await test("Chat: „Gesehen“ unter der letzten eigenen Nachricht und „Tippt …“-Anzeige", async () => {
+await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegenseitig abschaltbar, Nachrichteninfo) und „Tippt …“-Anzeige", async () => {
   await seed();
-  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-120000}, {id:"m2", from:"u_me", t:"Hi Anna", at:Date.now()-60000}]; ${CHMOCK} CH.byId.u1_u_me.read = {u_me:Date.now(), u1:Date.now()-90000}; openChPage("u1_u_me"); true`);
+  await rp(`window.__rdcb = {}; window.__rdset = []; PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-120000}, {id:"m2", from:"u_me", t:"Hi Anna", at:Date.now()-60000}]; ${CHMOCK} CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {read:{}, dl:{}, last:{from:"u1", at:Date.now()-120000, t:"Hallo"}}); CH.list = [CH.byId.u1_u_me]; RDME = {}; openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===2`), null, {timeout:4000});
-  ok(await rp(`!document.querySelector("#chMsgs .ch-seen")`), "„Gesehen“, obwohl Anna noch nicht gelesen hat");
-  // Anna öffnet den Chat → read.u1 neuer als die Nachricht
-  await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {read:{u_me:Date.now(), u1:Date.now()}}); CH.list = [CH.byId.u1_u_me]; chMetaUpd(); true`);
-  ok(await rp(`var s = document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-seen'); !!s && s.textContent==="Gesehen"`), "„Gesehen“ fehlt");
+  // gesendet: ein Haken; fremde Nachricht ohne Haken
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-tm .ch-rd.s1') && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"] .ch-rd')`), "Haken „gesendet“ fehlt");
+  // Öffnen markiert gelesen: privat (chread) und geteilt (rd), nicht mehr offen im Chat-Dokument (read.)
+  ok(await rp(`__sets.some(function(d){ return d.m && d.m.u1_u_me > 0; }) && __rdset.some(function(x){ return x[0]==="u1_u_me" && x[1]==="u_me" && x[2].r > 0; })`), "Gelesen nicht privat/geteilt gespeichert: "+await rp(`JSON.stringify(__sets)`));
+  ok(await rp(`!__upd.some(function(x){ return Object.keys(x[1]).some(function(k){ return /^read\./.test(k) && x[1][k] > 0; }); })`), "read.* wird noch offen geschrieben");
+  ok(await rp(`!!__rdcb.u1`), "Gelesene Stelle der anderen wird nicht beobachtet");
+  // zugestellt: dl.u1 neuer als die Nachricht → zwei graue Haken
+  await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {dl:{u1:Date.now()}}); CH.list = [CH.byId.u1_u_me]; chMetaUpd(); true`);
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s2')`), "Zwei graue Haken fehlen");
+  // gelesen: rd.u1 → blau
+  await rp(`__rdcb.u1.cb({exists:true, data:function(){ return {r:Date.now()}; }}); true`);
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s3')`), "Blaue Haken fehlen");
+  await shot("chat-lesebestaetigung");
+  // Nachrichteninfo über „Info“ im Menü
+  await rp(`chActOpen(document.querySelector('#chMsgs .ch-msg[data-mid="m2"]')); true`); await page.waitForTimeout(250);
+  ok(await rp(`!!document.querySelector('#chAct [data-cha=info]')`), "„Info“ fehlt im Menü");
+  await page.tap('#chAct [data-cha=info]'); await page.waitForTimeout(300);
+  ok(await rp(`var c = document.querySelector("#catPop .rdi-card"); !!c && !$("catPop").hidden && c.textContent.indexOf("Gelesen") > -1 && c.textContent.indexOf("Anna") > -1`), "Nachrichteninfo falsch");
+  await shot("chat-nachrichteninfo");
+  await rp(`$("catPop").hidden = true; true`);
+  // Person hat es aus (Server verweigert) → nur zugestellt
+  await rp(`__rdcb.u1.er({code:"permission-denied"}); chMetaUpd.sig = ""; chMetaUpd(); true`);
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s2')`), "Bei abgeschalteter Gegenseite nicht „zugestellt“");
+  // selbst aus: keine Beobachtung, höchstens grau – auch wenn Werte da wären
+  await rp(`__rdcb = {}; PROF = Object.assign({}, PROF, {pv:{rd:false}}); rdOthersWatch(chOpen, true); RDO.r.u1 = Date.now(); chMetaUpd.sig = ""; chMetaUpd(); true`);
+  ok(await rp(`!__rdcb.u1 && !document.querySelector('#chMsgs .ch-rd.s3') && !!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s2')`), "Eigene Abschaltung wirkt nicht gegenseitig");
+  await rp(`PROF = Object.assign({}, PROF, {pv:{}}); rdOthersWatch(chOpen, true); true`);
   // Anna tippt: drei Punkte unten im Verlauf, verschwinden nach 7 s ohne neues Signal
   await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {typ:{u1:Date.now()-5500}}); chMetaUpd(); true`);
   ok(await rp(`var t = document.querySelector("#chMsgs .ch-typ"); !!t && $("chMsgs").lastElementChild===t && t.querySelectorAll(".ch-bub i").length===3`), "„Tippt …“ fehlt");
@@ -7083,6 +7164,17 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   await rp(`stDurSet(48); HL = []; closeDcPage(); true`);
 });
 
+await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"}; fbDb = null; pfoOpen("u_bild"); true`); await page.waitForTimeout(800);
+  ok(await visible("#pfoView img.pfo-av"), "Profilbild im Kopf fehlt");
+  await page.tap("#pfoView img.pfo-av"); await page.waitForTimeout(300);
+  ok(await visible("#avFull img"), "Profilbild öffnet sich nicht groß");
+  const fb = await page.locator("#avFull img").boundingBox(); ok(fb.width >= 250, "Großansicht zu klein: "+fb.width);
+  await page.locator("#avFull .avf-x").click(); await page.waitForTimeout(300);
+  ok(await rp(`$("avFull").hidden && !$("pfoView").hidden && PFO && PFO.uid==="u_bild"`), "Nach dem Schließen nicht zurück auf dem Profil");
+  await rp(`pfoClose(true); true`);
+});
 await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, Kopf mit Zahlen, Reise-Kreise, Symbol-Reiter, nur Veröffentlichtes, Nicht-Freund nur öffentlich", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
@@ -7147,7 +7239,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`!!$("pfoView").querySelector(".pfo-hd") && !document.querySelector(".pfo.chi-gh")`), "Zurück aus der Reise geht nicht");
   // Menü ⋯
   await page.tap("#pfoView .chi-top [data-act=pfomore]"); await page.waitForTimeout(150);
-  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===3`), "Menü falsch");
+  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===2 && !!m.querySelector("[data-act=pfoblk]")`), "Menü falsch");
   await rp(`closeCatPop(); true`);
   await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").hidden && !$("chInfo").hidden`), "Zurück führt nicht zur Chat-Info");
@@ -7378,10 +7470,12 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   ok(await rp(`document.querySelector("#chView .ch-head").textContent.includes("NYC-Crew") && document.querySelector("#chView .ch-head").textContent.includes("3 Mitglieder")`), "Gruppenkopf falsch");
   // Verlauf: Systemzeile, Namen über fremden Nachrichten, Gesehen von …
   await rp(`var cid = chOpen; __M = [{id:"s1", from:"u_me", t:"", at:Date.now()-300000, sys:{k:"new", n:"NYC-Crew"}}, {id:"a1", from:"u1", t:"Hi!", at:Date.now()-200000}, {id:"a2", from:"u1", t:"Wann?", at:Date.now()-190000}, {id:"b1", from:"u2", t:"Bin dabei", at:Date.now()-100000}, {id:"c1", from:"u_me", t:"Um 8", at:Date.now()-50000}];
-    CH.byId[cid] = Object.assign({}, CH.byId[cid], {read:{u_me:Date.now(), u1:Date.now(), u2:0}}); CH.list = [CH.byId[cid]]; __snap(); true`); await page.waitForTimeout(200);
+    CH.byId[cid] = Object.assign({}, CH.byId[cid], {dl:{u1:Date.now(), u2:Date.now()}}); CH.list = [CH.byId[cid]]; rdOthersWatch(cid, true); RDO.r.u1 = Date.now(); RDO.r.u2 = 0; __snap(); true`); await page.waitForTimeout(200);
   ok(await rp(`var t = document.querySelector("#chMsgs .ch-sys"); !!t && t.textContent==="Du hast die Gruppe „NYC-Crew“ erstellt"`), "Systemzeile fehlt");
   ok(await rp(`[].map.call(document.querySelectorAll("#chMsgs .ch-from"), function(e){ return e.textContent; }).join("|")==="@Anna|@Bert"`), "Namen über Nachrichten falsch: "+await rp(`[].map.call(document.querySelectorAll("#chMsgs .ch-from"), function(e){ return e.textContent; }).join("|")`));
-  ok(await rp(`document.querySelector('#chMsgs .ch-msg[data-mid="c1"] .ch-seen').textContent==="Gesehen von @Anna"`), "„Gesehen von“ falsch");
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="c1"] .ch-rd.s2')`), "Gruppe: nicht alle gelesen → muss grau sein");
+  await rp(`RDO.r.u2 = Date.now(); chMetaUpd.sig = ""; chMetaUpd(); true`);
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="c1"] .ch-rd.s3')`), "Gruppe: alle gelesen → blau fehlt");
   // Senden in der Gruppe: members/names bleiben unangetastet
   await page.fill("#chIn", "Passt"); await page.tap("#chView [data-act=chsend]"); await page.waitForTimeout(150);
   ok(await rp(`var d = __sets[__sets.length-2]; d && d.last && d.last.t==="Passt" && !("members" in d) && !("names" in d)`), "Senden überschreibt Mitglieder: "+await rp(`JSON.stringify(__sets.slice(-2))`));
@@ -7842,6 +7936,7 @@ await test("Einstellungen › App und Karte › Entdecken: Quelle Abos/Freunde/A
   await seed();
   await rp(`lsSet("rp-dcsrc", "all"); dcSrc = "all"; lsSet("rp-dcdemo", "1"); acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
   ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Entdecken/.test(e.textContent); })`)), "Entdecken noch grau");
+  ok(!(await rp(`/Bewertungen anzeigen/.test(document.querySelector("#acctPop > .ag-pg").textContent)`)), "Zeile „Bewertungen anzeigen“ noch da (Ferdinand: entfernen)");
   ok(await rp(`!!document.querySelector('#dcSet [data-act=dcsrcset][data-v="all"][aria-checked="true"]')`), "Alle nicht vorgewählt");
   ok(await rp(`var row = $("dcSet"), rr = row.getBoundingClientRect(); [].every.call(row.children, function(c){ return c.scrollWidth <= c.clientWidth + 1; }) && row.querySelector(".ag-seg").getBoundingClientRect().right <= rr.right - 8`), "Entdecken-Zeile abgeschnitten");
   await click('#dcSet [data-act=dcsrcset][data-v="friends"]'); await page.waitForTimeout(300);
@@ -7936,6 +8031,65 @@ await test("Einstellungen › Privatsphäre: Standard-Sichtbarkeit Reise oder Pr
   await rp(`lsSet("rp-defvis", ""); true`);
 });
 
+await test("Einstellungen › Privatsphäre: Nachrichten/Einladungen Freunde oder Alle, auffindbar, Blockieren mit Liste", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"me", nameLower:"me"}; window.__w = [];
+    window.__db = {batch:function(){ return {set:function(r, d){ window.__w.push(["set", r.p, d]); }, delete:function(r){ window.__w.push(["del", r.p]); }, commit:function(){ return Promise.resolve(); }}; },
+      collection:function(c){ return {doc:function(id){ return {p:c+"/"+id, set:function(d){ window.__w.push(["set", c+"/"+id, d]); return Promise.resolve(); }, delete:function(){ window.__w.push(["del", c+"/"+id]); return Promise.resolve(); }, get:function(){ return new Promise(function(){}); }}; }}; }};
+    BLK = {list:[], by:{}, got:true}; closeMenus(); accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
+  const soon = await rp(`[].map.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return e.textContent; }).join("|")`);
+  ok(!/Nachrichten|Einladungen|auffindbar|Blockiert/.test(soon), "Noch grau: "+soon);
+  ok(await rp(`!!document.querySelector('#pv-msg [data-v="f"][aria-checked="true"]') && !!document.querySelector('#pv-inv [data-v="a"][aria-checked="true"]')`), "Standard falsch (Nachrichten Freunde, Einladungen Alle)");
+  ok(await rp(`["pv-msg", "pv-inv"].every(function(id){ var row = $(id), rr = row.getBoundingClientRect(); return [].every.call(row.children, function(c){ return c.scrollWidth <= c.clientWidth + 1; }) && row.querySelector(".ag-seg").getBoundingClientRect().right <= rr.right - 8; })`), "Zeile abgeschnitten");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#pv-msg [data-act=pvset][data-v="a"]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`PROF.pv.msg==="a" && window.__w.some(function(x){ return x[1]==="profiles/u_me" && x[2].pv && x[2].pv.msg==="a"; })`), "Nachrichten Alle nicht gespeichert: "+await rp(`JSON.stringify(window.__w)`));
+  ok(await rp(`canMsg("u_x", {pv:{msg:"a"}}) && !canMsg("u_y", {pv:{msg:"f"}})`), "canMsg falsch");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#acctPop [data-act=hideset]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`PROF.hide===true && document.querySelector('#acctPop [data-act=hideset]').getAttribute("aria-checked")==="false" && !srchOk("u_z", {hide:true}) && srchOk("u_z", {})`), "Auffindbar aus klappt nicht");
+  // Blockieren über das Profil-Menü-Logik
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { blkSet("u_bad", "Böse", true); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await visible("#cfPop .cf-ok.del"), "Keine Rückfrage vor dem Blockieren");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#cfPop .cf-ok.del').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`isBlocked("u_bad") && window.__w.some(function(x){ return x[0]==="set" && x[1]==="blocks/u_me_u_bad" && x[2].to==="u_bad"; }) && window.__w.some(function(x){ return x[0]==="del" && x[1]==="follows/u_bad_u_me"; })`), "Blockieren schreibt nicht richtig: "+await rp(`JSON.stringify(window.__w)`));
+  ok(await rp(`!srchOk("u_bad", {}) && !canMsg("u_bad", {pv:{msg:"a"}}) && !invOk("u_bad")`), "Blockierte nicht ausgefiltert");
+  await rp(`BLK.list = [{id:"u_me_u_bad", by:"u_me", to:"u_bad", name:"Böse", at:Date.now()}]; closeSettings(); accView = "s-blk"; openSettings(); true`); await page.waitForTimeout(900);
+  ok(/Böse/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)), "Blockiert-Liste leer");
+  await rp(`var d0 = fbDb; fbDb = window.__db; try { document.querySelector('#blkList [data-act=blkoff][data-id="u_bad"]').click(); } finally { fbDb = d0; } true`); await page.waitForTimeout(300);
+  ok(await rp(`!isBlocked("u_bad") && window.__w.some(function(x){ return x[0]==="del" && x[1]==="blocks/u_me_u_bad"; }) && /Niemand blockiert/.test(document.querySelector("#acctPop > .ag-pg").textContent)`), "Freigeben klappt nicht: "+await rp(`[isBlocked("u_bad"), JSON.stringify(window.__w.slice(-2)), document.querySelector("#acctPop > .ag-pg").textContent.slice(0, 120)].join(" ~ ")`));
+  await rp(`PROF.pv = {inv:"f"}; true`);
+  ok(await rp(`!invOk("u_stranger") && pvGet("msg")==="f"`), "Einladungen nur Freunde greift nicht");
+  await rp(`PROF = null; BLK = {list:[], by:{}, got:false}; closeSettings(); true`);
+});
+
+await test("Konto: Profilbild als Kreis oben – antippen: Ausschnitt bearbeiten, anderes Bild, entfernen; kein Stift, kein „Profil bearbeiten“-Fenster mehr", async () => {
+  await seed();
+  const px = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v", photo:"${px}"}; closeMenus(); accView = "main"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`!!document.querySelector("#acctPop .ag-edit")`)), "Stift neben dem Namen ist noch da");
+  await click('#acctPop .ag-nav[data-v="s-konto"]'); await page.waitForTimeout(900);
+  ok(await rp(`var b = document.querySelector("#acctPop > .ag-pg .ag-avtop .ag-avbig"), f = document.querySelector("#acctPop > .ag-pg .ag-grp"); !!b && b.getBoundingClientRect().width >= 80 && b.getBoundingClientRect().bottom <= f.getBoundingClientRect().top && /Ferdinand_V/.test(f.textContent)`), "Profilbild-Kreis nicht oben oder Benutzername fehlt");
+  ok(!(await rp(`/Profil bearbeiten/.test(document.querySelector("#acctPop > .ag-pg").textContent)`)), "Alte Zeile „Profil bearbeiten“ noch da");
+  ok(!(await rp(`/E-Mail ändern/.test(document.querySelector("#acctPop > .ag-pg").textContent)`)), "Zeile „E-Mail ändern“ noch da (Ferdinand: entfernen)");
+  await shot("konto-profilbild");
+  await click("#acctPop .ag-avbtn"); await page.waitForTimeout(300);
+  const opts = await rp(`[].map.call(document.querySelectorAll("#cfPop [data-ci]"), function(b){ return b.textContent; }).join("|")`);
+  ok(/Ausschnitt bearbeiten/.test(opts) && /Anderes Bild/.test(opts) && /Entfernen/.test(opts), "Auswahl falsch: "+opts);
+  await click('#cfPop [data-ci="0"]'); await page.waitForTimeout(500);
+  ok(await visible("#avCrop .avc-card"), "Ausschnitt-Fenster öffnet nicht");
+  await rp(`$("avCrop").querySelector(".cf-no").click(); true`); await page.waitForTimeout(200);
+  // altes Fenster „Profil bearbeiten“ gibt es nicht mehr: führt auf die Konto-Seite
+  await rp(`closeSettings(); accView = "profile"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`accView==="s-konto" && !document.querySelector("#acctPop .pe-av")`), "„Profil bearbeiten“-Fenster erscheint noch");
+  await rp(`closeSettings(); openProfile(); true`); await page.waitForTimeout(600);
+  await click("[data-act=editprof]"); await page.waitForTimeout(900);
+  ok(await rp(`accView==="s-konto" && !$("acctPop").hidden`), "Profil bearbeiten im Profil öffnet nicht Konto");
+  await click("#acctPop [data-act=acctclose]"); await page.waitForTimeout(900);
+  ok(await rp(`accView==="main"`), "Zurück führt nicht zur Konto-Hauptseite: "+await rp(`accView`));
+  await rp(`closeSettings(); closeProfile(); accView = "s-uname"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`!!$("unIn") && $("unIn").value==="Ferdinand_V"`), "Benutzername-Seite ohne Feld");
+  await rp(`closeSettings(); PROF = null; true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
@@ -7981,11 +8135,12 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   await page.waitForTimeout(800);
   ok(await rp(`var r = document.querySelector("#acctPop > .ag-card").getBoundingClientRect(); r.left===0 && r.top===0 && Math.round(r.width)===innerWidth && Math.round(r.height)===innerHeight`), "Konto-Seite füllt nicht den Bildschirm");
   ok(await rp(`var t = document.querySelector("#acctPop .ag-pgtop"); !!t && !!t.querySelector("[data-act=acctclose] svg") && /Konto/.test(t.textContent) && !document.querySelector("#acctPop .ag-x")`), "Kopf mit Zurück-Pfeil und Titel fehlt (oder altes × noch da)");
+  ok(!(await rp(`!!document.querySelector("#acctPop .ag-edit")`)), "Stift neben dem Namen ist noch da");
   ok(await rp(`["s-konto","s-priv","s-daten","s-hilfe"].every(function(v){ return !!document.querySelector('#acctPop .ag-nav[data-v="'+v+'"]'); }) && !document.querySelector("#acctPop [data-act=errsend]")`), "Hauptseite zeigt nicht die kurzen Bereichszeilen (Entwurf B)");
   await shot("konto-seite");
   // Profil bearbeiten: Fenster über der stehenbleibenden Seite, Zurück führt auf die Seite (ohne erneutes Hereinfahren)
-  await rp(`document.querySelector("#acctPop > .ag-card").scrollTop = 80; document.querySelector("#acctPop [data-act=accview][data-v=profile]").click(); true`); await page.waitForTimeout(250);
-  ok(await rp(`accView==="profile" && !!document.querySelector("#acctPop > .acpg-bg .ag-pg") && $("acctPop").classList.contains("acpg-sub") && document.querySelectorAll("#acctNote").length<=1`), "Profil bearbeiten liegt nicht über der Konto-Seite");
+  await rp(`document.querySelector("#acctPop > .ag-card").scrollTop = 80; accGo("friends"); openSettings(); true`); await page.waitForTimeout(250);
+  ok(await rp(`accView==="friends" && !!document.querySelector("#acctPop > .acpg-bg .ag-pg") && $("acctPop").classList.contains("acpg-sub") && document.querySelectorAll("#acctNote").length<=1`), "Fenster liegt nicht über der Konto-Seite");
   await shot("konto-seite-profil");
   ok(await rp(`document.querySelector(".acpg-bg").getBoundingClientRect().height===innerHeight`), "Seite dahinter nicht in voller Höhe");
   await rp(`accBack(); true`); await page.waitForTimeout(60);
@@ -8300,7 +8455,7 @@ await test("Freunde: bestehende Freundschaften werden einmalig zu gegenseitigem 
                {id:"u_me_u_z", from:"u_me", to:"u_z", status:"pending", at:7},
                {id:"u_y_u_me", from:"u_y", to:"u_me", status:"pending", at:8},
                {id:"u_old_u_me", from:"u_old", to:"u_me", status:"accepted", at:9}];
-    var snap = function(list){ return {docs:list.map(function(v){ var c = Object.assign({}, v), id = c.id; delete c.id; return {id:id, data:function(){ return Object.assign({}, c); }}; })}; };
+    var snap = function(list){ return {docs:list.map(function(v){ var c = Object.assign({}, v), id = c.id; delete c.id; return {id:id, data:function(){ return Object.assign({}, c); }}; }), docChanges:function(){ return []; }, size:list.length, metadata:{}}; };
     var q = function(col){ var f = null, v = null, o = {where:function(a, b, c){ f = a; v = c; return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, get:function(){ return Promise.resolve({docs:[]}); },
       onSnapshot:function(cb){ var k = col+":"+f; __snap[k] = function(list){ cb(snap(list.filter(function(r){ return r[f]===v; }))); }; if(col==="friendReqs") setTimeout(function(){ __snap[k](REQ); }, 0); else setTimeout(function(){ __snap[k]([]); }, 0); return function(){}; },
       doc:function(id){ return d(col, id); }}; return o; };
@@ -9488,6 +9643,43 @@ await test("Ort-Detail als Bereich von unten (Entwurf 1 · Ruhig wie die Ortslei
   await rp(`closeJPop(); setTripMode("edit"); true`);
 });
 
+await test("Stift im Ansichtsmodus: Ortskarte, Details und Tageskopf starten das Bearbeiten an derselben Stelle (nicht für Beobachter)", async () => {
+  // Ferdinand 07.12.: Besitzer, Admins und Mitreisende sollen in der Ansicht per Stift direkt bearbeiten (Fotos, Notizen …)
+  await seed();
+  await rp(`setTripMode("view"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(400);
+  await shot("stift-ortskarte");
+  const c = await page.evaluate(() => { const p = document.querySelector("#card .edpen"), x = document.querySelector("#card > .x"); if(!p || !x) return null; const a = p.getBoundingClientRect(), b = x.getBoundingClientRect(), h = document.querySelector("#card .cht h3").getBoundingClientRect(); return {gap:b.left - a.right, top:Math.abs(a.top - b.top), h:h.right <= a.left + 1}; });
+  ok(c && c.gap >= 4 && c.gap <= 14 && c.top < 2 && c.h, "Stift an der Ortskarte fehlt oder liegt nicht links neben dem × "+JSON.stringify(c));
+  ok(await page.locator("#body .dh2 .dpen").count()===1 && await page.locator("#k2h .k2pen").count()===1, "Stift im Tageskopf fehlt");
+  await rp(`sel = null; renderCard(); setSheet("mid"); true`); await page.waitForTimeout(400); await shot("stift-tageskopf");
+  await rp(`sel = null; renderCard(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(450);
+  await shot("stift-details");
+  const j = await page.evaluate(() => { const p = document.querySelector("#jPop .jp-wrap > .edpen"), x = document.querySelector("#jPop .jp-wrap > .ag-x"); if(!p || !x) return null; const a = p.getBoundingClientRect(), b = x.getBoundingClientRect(); return {gap:b.left - a.right, top:Math.abs(a.top - b.top), add:document.querySelectorAll("#jPop .jp-add").length}; });
+  ok(j && j.gap >= 4 && j.gap <= 14 && j.top < 2 && j.add===0, "Stift in den Details fehlt oder liegt falsch "+JSON.stringify(j));
+  // Foto groß: Stift oben neben dem × → danach Text zum Foto und ⋯ da, Foto bleibt offen
+  await page.locator("#jPop [data-act=phview]").first().click(); await page.waitForTimeout(700);
+  await shot("stift-foto");
+  ok(await page.locator("#pvWrap .pv-head .edpen").count()===1 && await page.locator("#pvWrap [data-act=phmore]").count()===0, "Stift in der Foto-Ansicht fehlt");
+  await page.locator("#pvWrap .pv-head .edpen").click(); await page.waitForTimeout(500);
+  ok(await page.locator("#pvWrap").isVisible() && await page.locator("#pvWrap [data-act=phmore]").count()>0 && await page.locator("#pvWrap .edpen").count()===0, "Stift in der Foto-Ansicht schaltet nicht um");
+  await rp(`pvHide && pvHide(); jp.view = null; closeJPop(); setTripMode("view"); renderAll(); true`); await page.waitForTimeout(300);
+  // Liste „Besucht“: Stift neben dem Filter
+  await rp(`$("toast").hidden = true; openLsPage(); true`); await page.waitForTimeout(350);
+  await shot("stift-liste");
+  ok(await page.locator("#lsView .ls-pen").count()===1, "Stift in der Listenansicht fehlt");
+  await page.locator("#lsView .ls-pen").click(); await page.waitForTimeout(300);
+  ok(await rp(`tripMode()`)==="edit" && await page.locator("#lsView .ls-pen").count()===0, "Stift in der Listenansicht schaltet nicht um");
+  await rp(`closeLsPage ? closeLsPage() : 0; setTripMode("view"); renderAll(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(450);
+  await page.locator("#jPop .jp-wrap > .edpen").click(); await page.waitForTimeout(400);
+  await shot("stift-details-bearbeiten");
+  const e = await page.evaluate(() => ({open:!document.querySelector("#jPop").hidden, add:document.querySelectorAll("#jPop .jp-add").length, pen:[...document.querySelectorAll(".edpen")].filter(x => x.getClientRects().length).length, ro:document.body.classList.contains("ro"), nt:!!document.querySelector("#nText:not([readonly])")}));
+  ok(e.open && e.add===1 && e.pen===0 && !e.ro && e.nt && await rp(`tripMode()`)==="edit", "Stift schaltet nicht an Ort und Stelle auf Bearbeiten "+JSON.stringify(e));
+  // Beobachter: kein Stift
+  await rp(`closeJPop(); META.t_test = {owner:"u_o", members:["u_o"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; renderAll(); select("p4"); true`); await page.waitForTimeout(300);
+  ok(await page.locator(".edpen:visible").count()===0 && await page.locator("#card[hidden]").count()===0, "Beobachter sieht den Stift");
+  await rp(`delete META.t_test; sel = null; renderAll(); true`);
+});
+
 await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, × frei, Kachel „Foto“ rechts, alles ohne Scrollen in Planung und Ansicht (0–3 Fotos, langer Name)", async () => {
   // Ferdinand 07.12.: statt Pop-up unten angedockt; im Design Papier stand der Titel links neben den Fotos und das × lag hinter einem Foto
   await seed();
@@ -9498,20 +9690,21 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
       await rp(`T().photos.p4 = ${JSON.stringify(["ph_a","ph_b","ph_c"].slice(0, n))}; sel = null; renderCard(); map.jumpTo({center:[P("p4").lo, P("p4").la]}); true`);
       await page.waitForTimeout(400); await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:3000}).catch(() => {});
       await rp(`window.__mv = 0; if(!window.__mvOn){ window.__mvOn = 1; var oe = window.__oe = map.easeTo; map.easeTo = function(o){ window.__mv++; return oe.apply(this, arguments); }; } select("p4"); revealPoint(P("p4"), 0, false); true`);
-      await page.waitForSelector("#card:not([hidden]) .cphrow img[src]", {timeout:3000}).catch(() => {});
+      await page.waitForSelector("#card:not([hidden]) .cphb img[src]", {timeout:3000}).catch(() => {});
       await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
       await page.waitForTimeout(150); await shot("ortskarte-"+vp.width+"-"+n+"fotos");
       const r = await page.evaluate(() => { const c = document.querySelector("#card"), cr = c.getBoundingClientRect(), h = c.querySelector(".cht h3").getBoundingClientRect(), x = c.querySelector(".x").getBoundingClientRect();
-        const ims = [...c.querySelectorAll(".cphrow .cphi")].map(e => e.getBoundingClientRect()), top = document.elementFromPoint(x.left + x.width/2, x.top + x.height/2);
-        const ad = c.querySelector(".cphrow .cphadd"), adr = ad && ad.getBoundingClientRect(), tl = c.querySelector(".ctiles").getBoundingClientRect(), lastIm = ims.length ? ims[ims.length-1] : null;
+        const ims = [...c.querySelectorAll(".cphb .cphi")].map(e => e.getBoundingClientRect()), top = document.elementFromPoint(x.left + x.width/2, x.top + x.height/2);
+        const ad = c.querySelector(".cphb .cphadd"), adr = ad && ad.getBoundingClientRect(), tl = c.querySelector(".ctiles").getBoundingClientRect(), lastIm = ims.length ? ims[ims.length-1] : null;
         const glas = getComputedStyle(c).backdropFilter || getComputedStyle(c).webkitBackdropFilter || "";
         return {ad:!!ad, adL:adr && adr.left, adTop:adr && adr.top, adR:adr && adr.right, lastR:lastIm && lastIm.right, lastTop:lastIm && lastIm.top, tlBot:tl.bottom, tlTop:tl.top, glas:/blur/.test(glas), l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
-          n:ims.length, imTop:Math.min(...ims.map(i => i.top)), imL:Math.min(...ims.map(i => i.left)), imR:c.querySelector(".cphs").getBoundingClientRect().right, sw:c.scrollWidth, cw:c.clientWidth, maxH:parseFloat(c.style.maxHeight)}; });
+          n:ims.length, imTop:Math.min(...ims.map(i => i.top)), imL:Math.min(...ims.map(i => i.left)), imR:Math.max(...ims.map(i => i.right)), isl:c.querySelector(".cpw > .cisl") && c.querySelector(".cpw > .cisl").getBoundingClientRect().left, phN:c.querySelector(".cphb .cphn") ? c.querySelector(".cphb .cphn").textContent.trim() : "", sw:c.scrollWidth, cw:c.clientWidth, maxH:parseFloat(c.style.maxHeight)}; });
       const m = vp.width+"/"+n+": "+JSON.stringify(r);
       ok(r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5, "nicht unten über die volle Breite angedockt "+m);
-      ok(r.n===n, "Fotoanzahl stimmt nicht "+m);
+      ok(r.n===1 && (n===1 ? r.phN==="" : r.phN===String(n)), "Foto-Rahmen fehlt oder Zahl stimmt nicht "+m);
+      ok(r.isl >= r.imR, "Info-Insel nicht rechts neben dem Foto (Entwurf B) "+m);
       ok(r.imTop >= r.hBot && r.tlTop >= r.hBot && r.imTop >= r.tlBot, "Reihenfolge Titel → Knöpfe → Fotos stimmt nicht "+m);
-      ok(r.ad && Math.abs(r.adTop - r.lastTop) < 2 && r.adL >= Math.min(r.lastR, r.imR) && r.adR <= r.W - 8, "Kachel „Foto“ nicht rechts neben den Fotos "+m);
+      ok(r.ad && r.adR > r.lastR - 40 && r.adR <= r.lastR + 8 && r.adTop > r.lastTop, "„Foto hinzufügen“ nicht unten rechts am Foto-Rahmen "+m);
       ok(r.glas, "Ortskarte nicht aus Glas wie die Suche "+m);
       ok(r.hW > r.W*0.5 && r.hR <= r.xl + 1, "Titel zu schmal oder unter dem × "+m);
       ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
@@ -9541,9 +9734,9 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
     await rp(`setTripMode("edit"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(150);
     // ohne Fotos: eine breite Kachel „Foto hinzufügen“; Beobachter: keine Kachel
     await rp(`T().photos.p4 = []; renderCard(); true`); await page.waitForTimeout(100);
-    ok(await rp(`(function(){ var a = document.querySelector("#card .cphrow.n0 .cphadd"); return !!a && a.textContent.trim()==="Foto hinzufügen" && a.getBoundingClientRect().width > innerWidth*0.7; })()`), "ohne Fotos fehlt die breite Kachel „Foto hinzufügen“");
+    ok(await rp(`(function(){ var a = document.querySelector("#card .cphb.n0 .cphadd"), i = document.querySelector("#card .cpw > .cisl"); return !!a && a.textContent.trim()==="Foto hinzufügen" && !!i && i.getBoundingClientRect().left >= a.getBoundingClientRect().right; })()`), "ohne Fotos fehlt die Kachel „Foto hinzufügen“ links neben den Infos");
     await rp(`T().photos.p4 = ["ph_a"]; window.__ro0 = isRO; isRO = function(){ return true; }; renderCard(); true`); await page.waitForTimeout(100);
-    ok(await rp(`!document.querySelector("#card .cphadd") && !!document.querySelector("#card .cphrow .cphi")`), "Beobachter sieht „Foto hinzufügen“");
+    ok(await rp(`!document.querySelector("#card .cphadd") && !!document.querySelector("#card .cphb .cphi")`), "Beobachter sieht „Foto hinzufügen“");
     await rp(`isRO = window.__ro0; renderCard(); true`);
     await page.locator("#card .x").click(); await page.waitForTimeout(250);
     ok(!(await visible("#card")), "× schließt die Ortskarte nicht");
@@ -9552,44 +9745,29 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
   await page.setViewportSize({width:390, height:844});
 });
 
-await test("Ortskarte: mehr als 3 Fotos seitlich in der Zeile wischbar (kein Zähler, 4. Foto schaut an, Sheet/Seite bleiben stehen, spätere Fotos laden beim Wischen, Antippen öffnet Foto)", async () => {
-  // Ferdinand 07.12.: „wenn es mehr Fotos gibt, als da angezeigt sind, seitlich wischen – in der Zeile“
+await test("Ortskarte Fotos Entwurf B: Hochformat-Rahmen links neben den Infos, mehrere als Stapel mit Zahl, Hochformat nicht zugeschnitten, Antippen öffnet alle Fotos, Ansicht ohne Fotos nur Infos", async () => {
+  // Ferdinand 07.12.: Zeile mit 1–2 Hochformatfotos sah „bescheuert“ aus → Entwurf B gewählt
   await seed();
-  const ids = ["ph_a","ph_b","ph_c","ph_w4","ph_w5","ph_w6","ph_w7","ph_w8"];
-  await rp(`[4,5,6,7,8].forEach(function(i){ PHC["ph_w"+i] = PHC[["ph_a","ph_b","ph_c"][i%3]]; }); var cv = document.createElement("canvas"); cv.width = 180; cv.height = 320; var g = cv.getContext("2d"); g.fillStyle = "#963"; g.fillRect(0,0,180,320); PHC.ph_w4 = cv.toDataURL("image/jpeg", .7); T().photos.p4 = ${JSON.stringify(ids)}; sel = null; select("p4"); true`);
-  await page.waitForSelector("#card:not([hidden]) .cphrow.many .cphs img[src]", {timeout:3000}).catch(() => {});
+  const ids = ["ph_w1","ph_a","ph_b","ph_c","ph_w5"];
+  await rp(`var cv = document.createElement("canvas"); cv.width = 180; cv.height = 320; var g = cv.getContext("2d"); g.fillStyle = "#963"; g.fillRect(0,0,180,320); PHC.ph_w1 = cv.toDataURL("image/jpeg", .7); PHC.ph_w5 = PHC.ph_a;
+    T().photos.p4 = ${JSON.stringify(ids)}; sel = null; select("p4"); true`);
+  await page.waitForSelector("#card:not([hidden]) .cphb .cpst.s1 img[src]", {timeout:3000}).catch(() => {});
   await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
-  const r = await page.evaluate(() => { const c = document.querySelector("#card"), s = c.querySelector(".cphrow .cphs"), cs = s && getComputedStyle(s), sr = s.getBoundingClientRect();
-    const ims = [...s.querySelectorAll(".cphi")].map(e => e.getBoundingClientRect()), ad = c.querySelector(".cphrow .cphadd").getBoundingClientRect();
-    return {n:ims.length, rows:new Set(ims.map(i => Math.round(i.top))).size, snap:cs.scrollSnapType, ox:cs.overflowX, sw:s.scrollWidth, cw:s.clientWidth, peek:ims.some(i => i.left < sr.right - 4 && i.right > sr.right),
-      cnt:c.querySelectorAll(".cphi b").length, lazy:s.querySelectorAll("img[data-phl]").length, adL:ad.left, sR:sr.right, csw:c.scrollWidth, ccw:c.clientWidth}; });
+  await shot("ortskarte-fotos-b");
+  const r = await page.evaluate(() => { const c = document.querySelector("#card"), f = c.querySelector(".cphb .cpst.s1").getBoundingClientRect(), i = c.querySelector(".cpw > .cisl").getBoundingClientRect();
+    return {fw:f.width, fh:f.height, fl:f.left, fr:f.right, il:i.left, it:i.top, ft:f.top, stack:c.querySelectorAll(".cphb .cpst").length, n:c.querySelector(".cphb .cphn") && c.querySelector(".cphb .cphn").textContent.trim(), imgs:c.querySelectorAll(".cphb img").length,
+      sh:c.scrollHeight, ch:c.clientHeight, sw:c.scrollWidth, cw:c.clientWidth}; });
   const m = JSON.stringify(r);
-  ok(r.n===8 && r.rows===1, "nicht alle Fotos in einer Zeile "+m);
-  // Variante 1 (Ferdinand 07.12.): gleich hoch, Breite nach Seitenverhältnis – Hochformat (9:16) schmal, Querformat (4:3) breit, nicht zugeschnitten
-  const asp = await page.evaluate(() => [...document.querySelectorAll("#card .cphs .cphi")].slice(0, 4).map(b => { const r = b.getBoundingClientRect(), im = b.querySelector("img"); return {w:Math.round(r.width), h:Math.round(r.height), nat:im.naturalWidth/im.naturalHeight}; }));
-  ok(asp.every(a => a.h===asp[0].h), "Fotos nicht gleich hoch "+JSON.stringify(asp));
-  ok(asp.every(a => Math.abs(a.w - a.h*a.nat) <= 2), "Fotobreite folgt nicht dem Seitenverhältnis (zugeschnitten) "+JSON.stringify(asp));
-  ok(asp[3].w < asp[0].w*0.6, "Hochformatfoto nicht schmaler als Querformat "+JSON.stringify(asp));
-  ok(/x/.test(r.snap) && r.ox==="auto" && r.sw > r.cw + 50, "Zeile nicht seitlich wischbar "+m);
-  ok(r.peek, "4. Foto schaut nicht an (Wischen nicht erkennbar) "+m);
-  ok(r.cnt===0, "Zähler-Überzug noch da "+m);
-  ok(r.lazy===4, "Fotos ab dem 5. werden sofort geladen "+m);
-  ok(r.adL >= r.sR, "Kachel „Foto“ nicht rechts neben der Zeile "+m);
-  ok(r.csw <= r.ccw + 1, "Ortskarte seitlich verschiebbar "+m);
-  // wischen: nur die Zeile bewegt sich, Ortskarte bleibt, spätere Fotos laden
-  const before = await page.evaluate(() => document.querySelector("#card").getBoundingClientRect().left);
-  await page.evaluate(() => { const s = document.querySelector("#card .cphs"); s.scrollLeft = s.scrollWidth; });
-  await page.waitForFunction(() => !document.querySelector("#card .cphs img[data-phl]") && document.querySelectorAll("#card .cphs img[src]").length===8, null, {timeout:3000}).catch(() => {});
-  const a = await page.evaluate(() => ({l:document.querySelector("#card").getBoundingClientRect().left, sl:document.querySelector("#card .cphs").scrollLeft, src:document.querySelectorAll("#card .cphs img[src]").length, x:document.scrollingElement.scrollLeft}));
-  ok(a.sl > 0 && a.l===before && a.x===0, "Wischen verschiebt Ortskarte/Seite oder Zeile bewegt sich nicht "+JSON.stringify(a));
-  ok(a.src===8, "spätere Fotos laden beim Wischen nicht "+JSON.stringify(a));
-  await shot("ortskarte-fotos-wischen");
-  // Antippen des letzten Fotos öffnet genau dieses Foto
-  await page.locator("#card .cphs .cphi").last().click(); await page.waitForTimeout(400);
-  ok(await rp(`!!jp && jp.ret==="card"`), "Antippen öffnet das Foto nicht");
-  // bis 3 Fotos: keine Wischzeile
-  await rp(`closeMenus && closeMenus(); T().photos.p4 = ["ph_a","ph_b","ph_c"]; sel = null; select("p4"); true`); await page.waitForTimeout(200);
-  ok(await rp(`!!document.querySelector("#card .cphrow.n3") && !document.querySelector("#card .cphrow.many")`), "3 Fotos werden als Wischzeile gezeigt");
+  ok(r.fh > r.fw*1.2 && r.fw >= 100 && r.fw <= 116, "Foto-Rahmen nicht hochformatig "+m);
+  ok(r.il >= r.fr && Math.abs(r.it - r.ft) < 2, "Infos nicht rechts neben dem Foto "+m);
+  ok(r.stack===3 && r.n==="5" && r.imgs===3, "Stapel/Zahl stimmt nicht (höchstens 3 Bilder im DOM) "+m);
+  ok(r.sh <= r.ch + 1 && r.sw <= r.cw + 1, "Ortskarte scrollt "+m);
+  await page.locator("#card .cphb .cphi").click(); await page.waitForTimeout(400);
+  ok(await rp(`!!jp && jp.ret==="card"`), "Antippen öffnet die Fotos nicht");
+  // Ansicht (Beobachter) ohne Fotos: kein Rahmen, Infos über die volle Breite
+  await rp(`closeJPop && closeJPop(); T().photos.p4 = []; window.__ro0 = isRO; isRO = function(){ return true; }; sel = null; select("p4"); true`); await page.waitForTimeout(250);
+  ok(await rp(`!document.querySelector("#card .cphb") && !!document.querySelector("#card > .cisl, #card .cisl") && document.querySelector("#card .cisl").getBoundingClientRect().width > innerWidth*0.8`), "ohne Fotos in der Ansicht nicht nur Infos über die volle Breite");
+  await rp(`isRO = window.__ro0; true`);
 });
 
 /* ------------------------------------------------------------------ Ergebnis */
