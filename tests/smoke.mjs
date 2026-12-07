@@ -7589,6 +7589,20 @@ await test("Einstellungen › Konto: Passwort ändern mit aktuellem Passwort, Pr
   await rp(`window.firebase.auth = window.__au; true`);
 });
 
+await test("Einstellungen › App und Karte: Entfernungen in Kilometern oder Meilen", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`fmtDist(2500)==="2,5 km" && !!document.querySelector('#acctPop [data-act=unit][data-v="km"][aria-checked="true"]')`), "Kilometer nicht vorgewählt");
+  await click('#acctPop [data-act=unit][data-v="mi"]'); await page.waitForTimeout(300);
+  ok(await rp(`lsGet("rp-unit")==="mi" && fmtDist(1609.344)==="1,0 mi" && fmtDist(10)==="30 ft" && kmN(100)==="62" && uLbl()==="mi"`), "Meilen nicht umgerechnet: "+await rp(`[fmtDist(1609.344), fmtDist(10), kmN(100)].join()`));
+  ok(await rp(`!!document.querySelector('#acctPop [data-act=unit][data-v="mi"][aria-checked="true"]')`), "Auswahl nicht markiert");
+  ok(await rp(`var row = document.querySelectorAll("#acctPop .ag-theme")[1], rr = row.getBoundingClientRect(); [].every.call(row.children, function(c){ return c.scrollWidth <= c.clientWidth + 1; }) && row.querySelector(".ag-seg").getBoundingClientRect().right <= rr.right - 8`), "Entfernungen-Zeile abgeschnitten");
+  await rp(`closeSettings(); openProfile(); true`); await page.waitForTimeout(500);
+  ok(await rp(`var w = document.querySelector(".wm-nums"); !w || /mi/.test(w.textContent) && !/\\bkm\\b/.test(w.textContent)`), "Profil zeigt noch km");
+  await rp(`closeProfile(); lsSet("rp-unit", ""); true`);
+  ok(await rp(`fmtDist(2500)==="2,5 km"`), "Zurück auf km klappt nicht");
+});
+
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
