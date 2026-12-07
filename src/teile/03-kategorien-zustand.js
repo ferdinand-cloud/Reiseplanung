@@ -33,7 +33,11 @@ function dist(a,b){
   return 2*R*Math.asin(Math.sqrt(x));
 }
 function tmin(d){ return d<1800 ? d*1.3/80 : 8 + d*1.3/1000*2.2; }
-function fmtDist(m){ return m<950 ? Math.round(m/10)*10+" m" : (m/1000).toFixed(m<10000?1:0).replace(".",",")+" km"; }
+// Einheiten (Einstellungen › App und Karte): Kilometer oder Meilen, nur auf diesem Gerät
+function miles(){ return lsGet("rp-unit")==="mi"; }
+function uLbl(){ return miles() ? "mi" : "km"; }
+function kmN(k){ return fmtN(miles() ? k*0.621371 : k); }
+function fmtDist(m){ if(miles()){ var mi = m/1609.344; return mi<0.1 ? Math.round(m*3.28084/10)*10+" ft" : mi.toFixed(mi<10?1:0).replace(".",",")+" mi"; } return m<950 ? Math.round(m/10)*10+" m" : (m/1000).toFixed(m<10000?1:0).replace(".",",")+" km"; }
 function legText(d){ return d<1800 ? Math.max(1,Math.round(tmin(d)))+" Min. zu Fuß · "+fmtDist(d) : "ca. "+Math.round(tmin(d))+" Min. mit U-Bahn oder Taxi · "+fmtDist(d); }
 // gelöschte Konten: Profil bleibt als „Gelöschter Nutzer“ stehen, Inhalte zeigen diesen Namen ohne „@“
 var DELN = "Gelöschter Nutzer";

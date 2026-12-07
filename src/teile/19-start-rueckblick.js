@@ -232,9 +232,9 @@ function trcHTML(){
     "<div class=\"rc-sub rc-rv\" style=\"--dl:.18s\">"+esc([x.days+(x.days===1?" Tag":" Tage"), mates.length ? "mit "+mates.join(", ") : ""].filter(Boolean).join(" · "))+"</div>"+
     "<div class=\"rc-stats six\">"+
       stat(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte", 0, "", .22)+
-      stat(0, "km unterwegs", 0, x.km ? "≈ "+fmtN(x.km) : "–", .26)+
+      stat(0, uLbl()+" unterwegs", 0, x.km ? "≈ "+kmN(x.km) : "–", .26)+
       stat(x.photos, x.photos===1 ? "Foto" : "Fotos", 0, "", .3)+
-      (x.flights ? stat(0, (x.flights===1 ? "Flug" : x.flights+" Flüge")+" · km", 0, fmtN(x.flKm), .34) : stat(x.cities, x.cities===1 ? "Ziel" : "Ziele", 0, "", .34))+
+      (x.flights ? stat(0, (x.flights===1 ? "Flug" : x.flights+" Flüge")+" · "+uLbl(), 0, kmN(x.flKm), .34) : stat(x.cities, x.cities===1 ? "Ziel" : "Ziele", 0, "", .34))+
       stat(x.days, x.days===1 ? "Tag" : "Tage", 0, "", .38)+
       stat(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte", 0, "", .42)+
     "</div></div></section><div class=\"rc-in\">";
@@ -313,8 +313,8 @@ function trsHTML(S0){
     return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Eure Reise</div><div class=\"trs-big\">"+esc(t.name||"Reise")+"</div><div class=\"trs-t\">"+esc(trcRange(t))+"</div>"+(m.length ? "<div class=\"trs-sub\">mit "+esc(m.join(", "))+"</div>" : "")+"</div>"; }
   if(S0.k==="nums"){ var g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; };
     return "<div class=\"trs-s gl trs-mid\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>In Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
-      g(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte")+g(x.km ? "≈ "+fmtN(x.km)+" km" : "–", "unterwegs")+g(x.photos, x.photos===1 ? "Foto" : "Fotos")+
-      (x.flights ? g(x.flights, (x.flights===1 ? "Flug · " : "Flüge · ")+fmtN(x.flKm)+" km") : g(x.cities, x.cities===1 ? "Ziel" : "Ziele"))+g(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte")+g((t.orte||[]).length || 1, (t.orte||[]).length > 1 ? "Ziele" : "Ziel")+
+      g(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte")+g(x.km ? "≈ "+kmN(x.km)+" "+uLbl() : "–", "unterwegs")+g(x.photos, x.photos===1 ? "Foto" : "Fotos")+
+      (x.flights ? g(x.flights, (x.flights===1 ? "Flug · " : "Flüge · ")+kmN(x.flKm)+" "+uLbl()) : g(x.cities, x.cities===1 ? "Ziel" : "Ziele"))+g(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte")+g((t.orte||[]).length || 1, (t.orte||[]).length > 1 ? "Ziele" : "Ziel")+
       "</div>"+(x.km ? "<div class=\"trs-note\" style=\"margin-top:16px\">km geschätzt aus den besuchten Orten</div>" : "")+"</div>"; }
   if(S0.k==="route"){
     var P0 = S0.pts, la0 = Math.min.apply(null, P0.map(function(p){ return p.la; })), la1 = Math.max.apply(null, P0.map(function(p){ return p.la; })), lo0 = Math.min.apply(null, P0.map(function(p){ return p.lo; })), lo1 = Math.max.apply(null, P0.map(function(p){ return p.lo; }));
@@ -374,7 +374,7 @@ function yrHTML(S0){
   if(S0.k==="ytitle") return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Dein Reisejahr</div><div class=\"trs-big\">"+S0.y+"</div><div class=\"trs-t\">"+S0.n+(S0.n===1 ? " Reise" : " Reisen")+"</div></div>";
   if(S0.k==="ynums"){ var x = S0.tot, g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; }, nc = Object.keys(x.cities).length;
     return "<div class=\"trs-s gl\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>Dein Jahr in Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
-      g(S0.n, S0.n===1 ? "Reise" : "Reisen")+g(nc || "–", nc===1 ? "Ziel" : "Ziele")+g(x.places, "besuchte Orte")+g(x.km ? "≈ "+fmtN(x.km) : "–", "km")+g(x.flights, x.flights===1 ? "Flug" : "Flüge")+g(x.photos, "Fotos")+"</div></div>"; }
+      g(S0.n, S0.n===1 ? "Reise" : "Reisen")+g(nc || "–", nc===1 ? "Ziel" : "Ziele")+g(x.places, "besuchte Orte")+g(x.km ? "≈ "+kmN(x.km) : "–", uLbl())+g(x.flights, x.flights===1 ? "Flug" : "Flüge")+g(x.photos, "Fotos")+"</div></div>"; }
   if(S0.k==="ytrip"){ var t = S.trips[S0.tid] || {}, x2 = tripStats(t);
     return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i style=\"background:"+S0.col+";box-shadow:0 0 12px "+S0.col+"\"></i>"+esc(trcRange(t))+"</div><div class=\"trs-big\" style=\"font-size:clamp(36px,12vw,64px)\">"+esc(t.name||"Reise")+"</div><div class=\"trs-sub\">"+x2.days+(x2.days===1 ? " Tag" : " Tage")+" · "+x2.places+(x2.places===1 ? " Ort" : " Orte")+" · "+x2.photos+(x2.photos===1 ? " Foto" : " Fotos")+"</div></div>"; }
   if(S0.k==="yphoto"){ var t3 = S.trips[S0.tid] || {}, pid = Object.keys(t3.photos||{}).filter(function(k){ return (t3.photos[k]||[]).indexOf(S0.ph) > -1; })[0], pn = pid && t3.places && t3.places[pid] ? t3.places[pid].n : "";

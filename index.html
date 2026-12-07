@@ -6674,7 +6674,11 @@ function dist(a,b){
   return 2*R*Math.asin(Math.sqrt(x));
 }
 function tmin(d){ return d<1800 ? d*1.3/80 : 8 + d*1.3/1000*2.2; }
-function fmtDist(m){ return m<950 ? Math.round(m/10)*10+" m" : (m/1000).toFixed(m<10000?1:0).replace(".",",")+" km"; }
+// Einheiten (Einstellungen › App und Karte): Kilometer oder Meilen, nur auf diesem Gerät
+function miles(){ return lsGet("rp-unit")==="mi"; }
+function uLbl(){ return miles() ? "mi" : "km"; }
+function kmN(k){ return fmtN(miles() ? k*0.621371 : k); }
+function fmtDist(m){ if(miles()){ var mi = m/1609.344; return mi<0.1 ? Math.round(m*3.28084/10)*10+" ft" : mi.toFixed(mi<10?1:0).replace(".",",")+" mi"; } return m<950 ? Math.round(m/10)*10+" m" : (m/1000).toFixed(m<10000?1:0).replace(".",",")+" km"; }
 function legText(d){ return d<1800 ? Math.max(1,Math.round(tmin(d)))+" Min. zu Fuß · "+fmtDist(d) : "ca. "+Math.round(tmin(d))+" Min. mit U-Bahn oder Taxi · "+fmtDist(d); }
 // gelöschte Konten: Profil bleibt als „Gelöschter Nutzer“ stehen, Inhalte zeigen diesen Namen ohne „@“
 var DELN = "Gelöschter Nutzer";
@@ -12313,7 +12317,7 @@ function accSubHTML(v){
   } else if(v==="s-mitt"){
     h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Freundschaften")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("ruler", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
@@ -12665,7 +12669,7 @@ function wmHTML(){
     "<div class=\"wm-stats\"><div><b>"+(cn.length || "–")+"</b><span>"+(cn.length===1 ? "Land" : "Länder")+"</span></div><div><b>"+D.cities.length+"</b><span>"+(D.cities.length===1 ? "Stadt" : "Städte")+"</span></div><div><b>"+D.vis.length+"</b><span>Orte</span></div></div>"+
     "<button type=\"button\" class=\"wm-fs\" data-act=\"wmfull\" aria-pressed=\""+WMFULL+"\" aria-label=\""+(WMFULL ? "Vollbild verlassen" : "Karte im Vollbild")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+FS+"</svg></button>"+
     "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>besucht</span><span><i class=\"wm-d p\"></i>geplant</span><span><i class=\"wm-d z\"></i>gemerkt</span></div></div>";
-  var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+fmtN(AS.km) : "–")+"</b><span>km</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";
+  var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+kmN(AS.km) : "–")+"</b><span>"+uLbl()+"</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";
   var YR = yrYear(); if(YR) h += "<button type=\"button\" class=\"wm-yr\" data-act=\"yrstory\" data-v=\""+YR+"\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg><span><b>Dein Reisejahr "+YR+"</b><small>Alle Reisen des Jahres als Story</small></span></button>";
   if(cn.length) h += "<div class=\"ag-grp ls-list wm-co\">"+cn.map(function(c){ return "<div class=\"ls-row\"><span class=\"ls-th wm-fl\">"+wmFlag(co[c].cc)+"</span><span class=\"ls-t\"><b>"+esc(c)+"</b><small>"+esc(co[c].n.join(", "))+"</small></span></div>"; }).join("")+"</div>";
   else if(!D.cities.length) h += "<p class=\"note pf-empty\">Noch keine Reise begonnen. Besuchte Orte erscheinen hier auf der Karte.</p>";
@@ -23535,6 +23539,7 @@ document.addEventListener("click", function(e){
     case "poimore": openPoiMore(t); break;
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
+    case "unit": lsSet("rp-unit", t.getAttribute("data-v")==="mi" ? "mi" : ""); refreshSettings(); renderAll && renderAll(); break;
     case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;
@@ -24387,9 +24392,9 @@ function trcHTML(){
     "<div class=\"rc-sub rc-rv\" style=\"--dl:.18s\">"+esc([x.days+(x.days===1?" Tag":" Tage"), mates.length ? "mit "+mates.join(", ") : ""].filter(Boolean).join(" · "))+"</div>"+
     "<div class=\"rc-stats six\">"+
       stat(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte", 0, "", .22)+
-      stat(0, "km unterwegs", 0, x.km ? "≈ "+fmtN(x.km) : "–", .26)+
+      stat(0, uLbl()+" unterwegs", 0, x.km ? "≈ "+kmN(x.km) : "–", .26)+
       stat(x.photos, x.photos===1 ? "Foto" : "Fotos", 0, "", .3)+
-      (x.flights ? stat(0, (x.flights===1 ? "Flug" : x.flights+" Flüge")+" · km", 0, fmtN(x.flKm), .34) : stat(x.cities, x.cities===1 ? "Ziel" : "Ziele", 0, "", .34))+
+      (x.flights ? stat(0, (x.flights===1 ? "Flug" : x.flights+" Flüge")+" · "+uLbl(), 0, kmN(x.flKm), .34) : stat(x.cities, x.cities===1 ? "Ziel" : "Ziele", 0, "", .34))+
       stat(x.days, x.days===1 ? "Tag" : "Tage", 0, "", .38)+
       stat(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte", 0, "", .42)+
     "</div></div></section><div class=\"rc-in\">";
@@ -24468,8 +24473,8 @@ function trsHTML(S0){
     return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Eure Reise</div><div class=\"trs-big\">"+esc(t.name||"Reise")+"</div><div class=\"trs-t\">"+esc(trcRange(t))+"</div>"+(m.length ? "<div class=\"trs-sub\">mit "+esc(m.join(", "))+"</div>" : "")+"</div>"; }
   if(S0.k==="nums"){ var g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; };
     return "<div class=\"trs-s gl trs-mid\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>In Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
-      g(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte")+g(x.km ? "≈ "+fmtN(x.km)+" km" : "–", "unterwegs")+g(x.photos, x.photos===1 ? "Foto" : "Fotos")+
-      (x.flights ? g(x.flights, (x.flights===1 ? "Flug · " : "Flüge · ")+fmtN(x.flKm)+" km") : g(x.cities, x.cities===1 ? "Ziel" : "Ziele"))+g(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte")+g((t.orte||[]).length || 1, (t.orte||[]).length > 1 ? "Ziele" : "Ziel")+
+      g(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte")+g(x.km ? "≈ "+kmN(x.km)+" "+uLbl() : "–", "unterwegs")+g(x.photos, x.photos===1 ? "Foto" : "Fotos")+
+      (x.flights ? g(x.flights, (x.flights===1 ? "Flug · " : "Flüge · ")+kmN(x.flKm)+" "+uLbl()) : g(x.cities, x.cities===1 ? "Ziel" : "Ziele"))+g(x.favs, x.favs===1 ? "Lieblingsort" : "Lieblingsorte")+g((t.orte||[]).length || 1, (t.orte||[]).length > 1 ? "Ziele" : "Ziel")+
       "</div>"+(x.km ? "<div class=\"trs-note\" style=\"margin-top:16px\">km geschätzt aus den besuchten Orten</div>" : "")+"</div>"; }
   if(S0.k==="route"){
     var P0 = S0.pts, la0 = Math.min.apply(null, P0.map(function(p){ return p.la; })), la1 = Math.max.apply(null, P0.map(function(p){ return p.la; })), lo0 = Math.min.apply(null, P0.map(function(p){ return p.lo; })), lo1 = Math.max.apply(null, P0.map(function(p){ return p.lo; }));
@@ -24529,7 +24534,7 @@ function yrHTML(S0){
   if(S0.k==="ytitle") return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Dein Reisejahr</div><div class=\"trs-big\">"+S0.y+"</div><div class=\"trs-t\">"+S0.n+(S0.n===1 ? " Reise" : " Reisen")+"</div></div>";
   if(S0.k==="ynums"){ var x = S0.tot, g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; }, nc = Object.keys(x.cities).length;
     return "<div class=\"trs-s gl\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>Dein Jahr in Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
-      g(S0.n, S0.n===1 ? "Reise" : "Reisen")+g(nc || "–", nc===1 ? "Ziel" : "Ziele")+g(x.places, "besuchte Orte")+g(x.km ? "≈ "+fmtN(x.km) : "–", "km")+g(x.flights, x.flights===1 ? "Flug" : "Flüge")+g(x.photos, "Fotos")+"</div></div>"; }
+      g(S0.n, S0.n===1 ? "Reise" : "Reisen")+g(nc || "–", nc===1 ? "Ziel" : "Ziele")+g(x.places, "besuchte Orte")+g(x.km ? "≈ "+kmN(x.km) : "–", uLbl())+g(x.flights, x.flights===1 ? "Flug" : "Flüge")+g(x.photos, "Fotos")+"</div></div>"; }
   if(S0.k==="ytrip"){ var t = S.trips[S0.tid] || {}, x2 = tripStats(t);
     return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i style=\"background:"+S0.col+";box-shadow:0 0 12px "+S0.col+"\"></i>"+esc(trcRange(t))+"</div><div class=\"trs-big\" style=\"font-size:clamp(36px,12vw,64px)\">"+esc(t.name||"Reise")+"</div><div class=\"trs-sub\">"+x2.days+(x2.days===1 ? " Tag" : " Tage")+" · "+x2.places+(x2.places===1 ? " Ort" : " Orte")+" · "+x2.photos+(x2.photos===1 ? " Foto" : " Fotos")+"</div></div>"; }
   if(S0.k==="yphoto"){ var t3 = S.trips[S0.tid] || {}, pid = Object.keys(t3.photos||{}).filter(function(k){ return (t3.photos[k]||[]).indexOf(S0.ph) > -1; })[0], pn = pid && t3.places && t3.places[pid] ? t3.places[pid].n : "";
