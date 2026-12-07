@@ -6163,6 +6163,9 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .ag-pg .ag-row > span.ag-seg{flex:none;min-width:auto}
 .ag-pg .ag-theme{gap:8px}
 .ag-pg .ag-seg > button{padding:5px 8px}
+.ag-pg .ag-row > .ag-del{flex:none;color:var(--del)}
+.ag-pg .ag-wait{display:flex;gap:8px;align-items:center;margin:20px 4px}
+.cf-card .cf-ok.del{background:var(--del)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -12288,7 +12291,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 // geplante Einstellung (Ferdinand 07.12.: schon zeigen, grau mit „noch nicht verfügbar“)
@@ -12311,7 +12314,7 @@ function accSubHTML(v){
   } else if(v==="s-mitt"){
     h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Freundschaften")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-off\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Offline und Speicher</b><small>Offline-Karten, Stadtpakete, Kartenbereiche</small></span><em class=\"chev\">›</em></button>"+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
@@ -12335,6 +12338,8 @@ function accSubHTML(v){
   h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span class=\"ag-ic\">"+ic("imp")+"</span><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";
     h += "<div class=\"ag-grp ag-mt\">"+accSoon("download", "Alle Daten herunterladen", "Reisen, Fotos, Chats als Archiv")+"</div>";
     h += errBlock();
+  } else if(v==="s-off"){
+    h += accOffHTML();
   } else if(v==="s-hilfe"){
     h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+accSoon("shield", "Datenschutz", "Was privat bleibt, was andere sehen")+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
@@ -12343,6 +12348,31 @@ function accSubHTML(v){
   return h+"</div>";
 }
 var ACCVER = "";
+/* Offline und Speicher (Einstellungen › App und Karte): was auf dem Gerät liegt, einzeln löschen */
+var ACCOFF = null;
+function accOffLoad(){ if(!window.caches){ ACCOFF = {na:true}; return; }
+  var est = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(function(){ return null; }) : Promise.resolve(null);
+  var cnt = function(n){ return caches.has(n).then(function(h){ return h ? caches.open(n).then(function(c){ return c.keys(); }).then(function(k){ return k.length; }) : 0; }).catch(function(){ return 0; }); };
+  Promise.all([est, cnt("reiseplan-tiles"), cnt("reiseplan-stadt"), caches.keys()]).then(function(r){
+    var packs = (r[3]||[]).filter(function(k){ return k.indexOf("reiseplan-offline-")===0; }).map(function(k){ var tid = k.slice(18), m = offMeta(tid) || {}; return {tid:tid, cache:k, m:m}; });
+    ACCOFF = {est:r[0], tiles:r[1], city:r[2], packs:packs}; if(accView==="s-off" && !$("acctPop").hidden) refreshSettings(); }); }
+function accMB(b){ return b >= 1e9 ? String((b/1e9).toFixed(1)).replace(".", ",")+"\u00a0GB" : b < 1e6 ? "unter 1\u00a0MB" : Math.round(b/1e6)+"\u00a0MB"; }
+function accOffHTML(){
+  if(!ACCOFF){ accOffLoad(); return "<p class=\"note ag-wait\" role=\"status\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Speicher wird geprüft …</p>"; }
+  if(ACCOFF.na) return "<p class=\"note\">Dieser Browser speichert nichts für unterwegs.</p>";
+  var A = ACCOFF, h = "", row = function(i, t, sub, act, v){ return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(sub)+"</small></span>"+(act ? "<button type=\"button\" class=\"btn g s ag-del\" data-act=\""+act+"\""+(v ? " data-v=\""+esc(v)+"\"" : "")+">Löschen</button>" : "")+"</div>"; };
+  if(A.est && A.est.usage!=null) h += "<div class=\"ag-grp\">"+row("download", "Belegt auf diesem Gerät", accMB(A.est.usage)+(A.est.quota ? " von "+accMB(A.est.quota)+" möglich" : ""))+"</div>";
+  h += "<div class=\"ag-lbl\">Offline-Karten je Reise</div><div class=\"ag-grp\">";
+  h += A.packs.length ? A.packs.map(function(p){ var t = S.trips[p.tid], m = p.m;
+      return row("map", t && t.name || "Gelöschte Reise", (m.at ? "Gespeichert am "+new Date(m.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}) : "Gespeichert")+(m.mb ? " · "+String(m.mb).replace(".", ",")+"\u00a0MB" : m.n ? " · "+m.n+"\u00a0Kacheln" : ""), "offdelx", p.tid); }).join("")
+    : "<div class=\"ag-row\"><span><small>Noch keine. Laden geht im Reise-Menü unter „Offline verfügbar“.</small></span></div>";
+  h += "</div><div class=\"ag-lbl\">Zwischenspeicher</div><div class=\"ag-grp\">"+
+    row("map", "Besuchte Kartenbereiche", A.tiles ? A.tiles+"\u00a0Kacheln · lädt bei Bedarf neu" : "Leer", A.tiles ? "offdelc" : "", "reiseplan-tiles")+
+    row("route", "Stadtpakete (ÖPNV)", A.city ? A.city+"\u00a0Dateien · lädt bei Bedarf neu" : "Leer", A.city ? "offdelc" : "", "reiseplan-stadt")+"</div>";
+  return h; }
+function accOffDel(cache, tid, what){
+  askChoice(what+" löschen?", tid ? "Die Karte dieser Reise ist dann ohne Netz nicht mehr da. Du kannst sie im Reise-Menü neu laden." : "Wird beim nächsten Ansehen wieder aus dem Netz geladen.", [{lbl:"Löschen", cls:"del", fn:function(){
+    caches.delete(cache).then(function(){ if(tid) try { localStorage.removeItem(offKey(tid)); } catch(e){} ACCOFF = null; refreshSettings(); toast(what+" gelöscht", false); }); }}]); }
 /* Erscheinungsbild (Einstellungen › App und Karte): Auto (wie das Gerät), Hell, Dunkel – nur auf diesem Gerät.
    Die Dunkel-Regeln stehen in @media (prefers-color-scheme: dark); bei fester Wahl wird deren Bedingung im CSSOM
    auf immer wahr/falsch gestellt (Reihenfolge der Regeln bleibt), dazu data-theme für die :root-Wächter. */
@@ -13042,7 +13072,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -23534,6 +23564,8 @@ document.addEventListener("click", function(e){
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
     case "unit": lsSet("rp-unit", t.getAttribute("data-v")==="mi" ? "mi" : ""); refreshSettings(); renderAll && renderAll(); break;
+    case "offdelx": var ot = t.getAttribute("data-v"); accOffDel(offCacheName(ot), ot, "Offline-Karte"); break;
+    case "offdelc": accOffDel(t.getAttribute("data-v"), "", t.getAttribute("data-v")==="reiseplan-tiles" ? "Kartenbereiche" : "Stadtpakete"); break;
     case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;

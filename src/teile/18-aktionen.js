@@ -580,6 +580,8 @@ document.addEventListener("click", function(e){
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
     case "unit": lsSet("rp-unit", t.getAttribute("data-v")==="mi" ? "mi" : ""); refreshSettings(); renderAll && renderAll(); break;
+    case "offdelx": var ot = t.getAttribute("data-v"); accOffDel(offCacheName(ot), ot, "Offline-Karte"); break;
+    case "offdelc": accOffDel(t.getAttribute("data-v"), "", t.getAttribute("data-v")==="reiseplan-tiles" ? "Kartenbereiche" : "Stadtpakete"); break;
     case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;

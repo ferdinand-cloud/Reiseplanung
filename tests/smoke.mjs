@@ -7603,12 +7603,35 @@ await test("Einstellungen › App und Karte: Entfernungen in Kilometern oder Mei
   ok(await rp(`fmtDist(2500)==="2,5 km"`), "Zurück auf km klappt nicht");
 });
 
+await test("Einstellungen › App und Karte › Offline und Speicher: Offline-Karten je Reise, Zwischenspeicher, einzeln löschen", async () => {
+  await seed();
+  await rp(`(async function(){ var r = function(){ return new Response("x"); };
+    var c = await caches.open("reiseplan-offline-t_test"); await c.put("/kachel/1", r()); lsSet("rp-off-t_test", JSON.stringify({at:Date.now(), n:12, mb:1.5, z:14}));
+    var t = await caches.open("reiseplan-tiles"); await t.put("/t/1", r()); await t.put("/t/2", r()); window.__offok = true; })(); true`);
+  await page.waitForFunction(() => window.__offok, null, {timeout:5000});
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Offline/.test(e.textContent); })`)), "Offline und Speicher noch grau");
+  await click('#acctPop [data-act=accview][data-v="s-off"]'); await page.waitForTimeout(900);
+  const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  let t1 = await txt();
+  ok(/Offline und Speicher/.test(t1) && /Testreise/.test(t1) && /1,5\sMB/.test(t1) && /2\sKacheln/.test(t1) && /Belegt auf diesem Gerät/.test(t1), "Inhalt fehlt: "+t1.slice(0, 300));
+  await shot("einstellungen-offline");
+  await click('#acctPop [data-act=offdelx][data-v="t_test"]');
+  ok(await visible("#cfPop .cf-ok.del"), "Keine Rückfrage vor dem Löschen");
+  await click("#cfPop .cf-ok.del"); await page.waitForTimeout(800);
+  ok(await rp(`!lsGet("rp-off-t_test")`) && await page.evaluate(() => caches.has("reiseplan-offline-t_test").then(h => !h)), "Offline-Karte nicht gelöscht");
+  t1 = await txt();
+  ok(/Noch keine/.test(t1) && !/Testreise/.test(t1), "Liste nicht aktualisiert");
+  await click('#acctPop [data-act=offdelc][data-v="reiseplan-tiles"]'); await click("#cfPop .cf-ok.del"); await page.waitForTimeout(800);
+  ok(/Besuchte Kartenbereiche\s*Leer/.test(await txt()), "Kartenbereiche nicht geleert");
+});
+
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
   const side = `(function(){ var r = []; document.querySelectorAll("body *").forEach(function(e){ if(!e.offsetWidth || e.closest(".maplibregl-map")) return; var cs = getComputedStyle(e); if(!/auto|scroll/.test(cs.overflowY) || e.clientHeight < 200 || /x|both/.test(cs.scrollSnapType)) return;
     if(e.scrollWidth > e.clientWidth + 1){ var a = e.scrollLeft; e.scrollLeft = 40; if(e.scrollLeft > a || cs.overflowX!=="hidden") r.push((e.id ? "#"+e.id : "")+"."+String(e.className).split(" ").slice(0,2).join(".")+" "+e.scrollWidth+">"+e.clientWidth); e.scrollLeft = a; } }); return r.join(" | "); })()`;
-  const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-mitt","s-app","s-daten","s-hilfe"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
+  const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-mitt","s-app","s-off","s-daten","s-hilfe"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
     ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`], ["Chat", `closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`], ["Entdecken", `closeNtPage(); openDcPage()`]];
   for(const [n, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const bad = await rp(side); ok(!bad, n+": seitlich verschiebbar: "+bad); }
   await rp(`closeDcPage(); PROF = window.__p0; true`);

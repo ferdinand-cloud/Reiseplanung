@@ -6140,3 +6140,6 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .ag-pg .ag-row > span.ag-seg{flex:none;min-width:auto}
 .ag-pg .ag-theme{gap:8px}
 .ag-pg .ag-seg > button{padding:5px 8px}
+.ag-pg .ag-row > .ag-del{flex:none;color:var(--del)}
+.ag-pg .ag-wait{display:flex;gap:8px;align-items:center;margin:20px 4px}
+.cf-card .cf-ok.del{background:var(--del)}
