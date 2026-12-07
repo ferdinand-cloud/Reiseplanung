@@ -6408,7 +6408,7 @@ const pfStatsSide = async (n) => {
   ok(!(await page.locator("#profView .pf-head").innerText()).includes("@test.de"), "E-Mail steht noch im Profilkopf");
   ok(await rp(`/@ferdinand_v/.test(document.querySelector("#profView .pf-head").textContent)`), "@Name fehlt im Kopf");
   ok(gr.y >= av.y + av.height - 1, "Zahnrad steht nicht in der Knopfzeile unter dem Kopf");
-  ok(await rp(`var p = document.querySelectorAll("#profView .pfo-pls .pfo-pl"); p.length===3 && p[0].getAttribute("data-act")==="accview" && /Profil bearbeiten/.test(p[0].textContent) && p[1].getAttribute("data-act")==="invshare" && p[2].getAttribute("data-act")==="openacct"`), "Knöpfe Profil bearbeiten/Teilen/Einstellungen fehlen");
+  ok(await rp(`var p = document.querySelectorAll("#profView .pfo-pls .pfo-pl"); p.length===3 && p[0].getAttribute("data-act")==="editprof" && /Profil bearbeiten/.test(p[0].textContent) && p[1].getAttribute("data-act")==="invshare" && p[2].getAttribute("data-act")==="openacct"`), "Knöpfe Profil bearbeiten/Teilen/Einstellungen fehlen");
   const ov = await rp(`[].slice.call(document.querySelectorAll("#profView .pf-stats span, #profView .pfo-pl span")).filter(function(x){ return x.scrollWidth > x.clientWidth + 1; }).length`);
   ok(ov===0, "Beschriftung abgeschnitten");
   ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent, n = liveIds().filter(function(id){ return !isViewerOf(id); }).length; /Freunde?/.test(t) && /Abos/.test(t) && new RegExp(n+"\\s*Reisen?").test(t)`), "Zahlen Freunde/Abos/Reisen fehlen: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
@@ -6557,7 +6557,7 @@ const kbPop = async (open, ovSel, name, o = {}) => {
   const back = await page.locator(card).first().boundingBox();
   ok(Math.abs(back.y - before.y) <= 1, name+": Karte steht nach dem Schließen woanders ("+before.y+" → "+back.y+")");
 };
-const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "profile"; openSettings(); true`;
+const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "s-uname"; openSettings(); true`;
 const KB_ZIEL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{id:"r1", uid:"u1", name:"anna", email:"a@x.de"}];
     var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:30000}); zielMerk(z, {n:"Belém", c:"sight", la:38.69, lo:-9.21}, false); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`;
 await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise und Beschriftung (nur Zahlen), weicher Schatten; Ort, Text, Tag, Sichtbarkeit unten links; Story-Balken oben", async () => {
@@ -6676,7 +6676,18 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   ok(Math.abs(p2.y + p2.height - H) <= 1, "Kommentarbereich nach dem Schließen nicht wieder unten: "+JSON.stringify(p2));
   ok(!(await rp(`document.body.classList.contains("kb-dock")`)), "Tastatur-Zustand bleibt hängen");
 });
-await test("Tastatur im Pop-up: Profil bearbeiten springt nicht, Hintergrund bleibt unscharf", async () => { await kbPop(KB_PROFIL, "#acctPop", "profil"); });
+await test("Tastatur auf der Seite Konto › Benutzername: Feld bleibt sichtbar, Seite springt nicht", async () => {
+  await seed(); await rp(KB_PROFIL); await page.waitForTimeout(900); await kbSettle();
+  const before = await page.locator("#acctPop > .ag-pg").boundingBox();
+  await page.locator("#unIn").focus();
+  const H = await page.evaluate(() => innerHeight), VH = H - 300;
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(450); await kbSettle();
+  const fb = await page.locator("#unIn").boundingBox(), after = await page.locator("#acctPop > .ag-pg").boundingBox();
+  ok(fb.y >= 0 && fb.y + fb.height <= VH - 4, "Feld von der Tastatur verdeckt: "+JSON.stringify(fb)+" VH "+VH);
+  ok(Math.abs(after.y - before.y) <= 1, "Seite springt: "+before.y+" → "+after.y);
+  await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await rp(`document.activeElement.blur(); closeSettings(); true`);
+});
 await test("Tastatur im Dialog: Passwort ändern – Felder bleiben über der Tastatur", async () => { await kbPop(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); document.activeElement.blur(); true`, "#pwPop", "passwort"); });
 await test("Tastatur im Pop-up: mittige Karte (Neues Ziel) springt nicht", async () => { await kbPop(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`, "#catPop", "ziel"); });
 await test("Tastatur im Pop-up: hohe Karte (Ziel) sitzt knapp über der Tastatur und nutzt den Platz bis oben", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-hoch"); });
@@ -7991,6 +8002,35 @@ await test("Einstellungen › Privatsphäre: Nachrichten/Einladungen Freunde ode
   await rp(`PROF = null; BLK = {list:[], by:{}, got:false}; closeSettings(); true`);
 });
 
+await test("Konto: Profilbild als Kreis oben – antippen: Ausschnitt bearbeiten, anderes Bild, entfernen; kein Stift, kein „Profil bearbeiten“-Fenster mehr", async () => {
+  await seed();
+  const px = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v", photo:"${px}"}; closeMenus(); accView = "main"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`!!document.querySelector("#acctPop .ag-edit")`)), "Stift neben dem Namen ist noch da");
+  await click('#acctPop .ag-nav[data-v="s-konto"]'); await page.waitForTimeout(900);
+  ok(await rp(`var b = document.querySelector("#acctPop > .ag-pg .ag-avtop .ag-avbig"), f = document.querySelector("#acctPop > .ag-pg .ag-grp"); !!b && b.getBoundingClientRect().width >= 80 && b.getBoundingClientRect().bottom <= f.getBoundingClientRect().top && /Ferdinand_V/.test(f.textContent)`), "Profilbild-Kreis nicht oben oder Benutzername fehlt");
+  ok(!(await rp(`/Profil bearbeiten/.test(document.querySelector("#acctPop > .ag-pg").textContent)`)), "Alte Zeile „Profil bearbeiten“ noch da");
+  ok(!(await rp(`/E-Mail ändern/.test(document.querySelector("#acctPop > .ag-pg").textContent)`)), "Zeile „E-Mail ändern“ noch da (Ferdinand: entfernen)");
+  await shot("konto-profilbild");
+  await click("#acctPop .ag-avbtn"); await page.waitForTimeout(300);
+  const opts = await rp(`[].map.call(document.querySelectorAll("#cfPop [data-ci]"), function(b){ return b.textContent; }).join("|")`);
+  ok(/Ausschnitt bearbeiten/.test(opts) && /Anderes Bild/.test(opts) && /Entfernen/.test(opts), "Auswahl falsch: "+opts);
+  await click('#cfPop [data-ci="0"]'); await page.waitForTimeout(500);
+  ok(await visible("#avCrop .avc-card"), "Ausschnitt-Fenster öffnet nicht");
+  await rp(`$("avCrop").querySelector(".cf-no").click(); true`); await page.waitForTimeout(200);
+  // altes Fenster „Profil bearbeiten“ gibt es nicht mehr: führt auf die Konto-Seite
+  await rp(`closeSettings(); accView = "profile"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`accView==="s-konto" && !document.querySelector("#acctPop .pe-av")`), "„Profil bearbeiten“-Fenster erscheint noch");
+  await rp(`closeSettings(); openProfile(); true`); await page.waitForTimeout(600);
+  await click("[data-act=editprof]"); await page.waitForTimeout(900);
+  ok(await rp(`accView==="s-konto" && !$("acctPop").hidden`), "Profil bearbeiten im Profil öffnet nicht Konto");
+  await click("#acctPop [data-act=acctclose]"); await page.waitForTimeout(900);
+  ok(await rp(`accView==="main"`), "Zurück führt nicht zur Konto-Hauptseite: "+await rp(`accView`));
+  await rp(`closeSettings(); closeProfile(); accView = "s-uname"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`!!$("unIn") && $("unIn").value==="Ferdinand_V"`), "Benutzername-Seite ohne Feld");
+  await rp(`closeSettings(); PROF = null; true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
@@ -8036,11 +8076,12 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   await page.waitForTimeout(800);
   ok(await rp(`var r = document.querySelector("#acctPop > .ag-card").getBoundingClientRect(); r.left===0 && r.top===0 && Math.round(r.width)===innerWidth && Math.round(r.height)===innerHeight`), "Konto-Seite füllt nicht den Bildschirm");
   ok(await rp(`var t = document.querySelector("#acctPop .ag-pgtop"); !!t && !!t.querySelector("[data-act=acctclose] svg") && /Konto/.test(t.textContent) && !document.querySelector("#acctPop .ag-x")`), "Kopf mit Zurück-Pfeil und Titel fehlt (oder altes × noch da)");
+  ok(!(await rp(`!!document.querySelector("#acctPop .ag-edit")`)), "Stift neben dem Namen ist noch da");
   ok(await rp(`["s-konto","s-priv","s-daten","s-hilfe"].every(function(v){ return !!document.querySelector('#acctPop .ag-nav[data-v="'+v+'"]'); }) && !document.querySelector("#acctPop [data-act=errsend]")`), "Hauptseite zeigt nicht die kurzen Bereichszeilen (Entwurf B)");
   await shot("konto-seite");
   // Profil bearbeiten: Fenster über der stehenbleibenden Seite, Zurück führt auf die Seite (ohne erneutes Hereinfahren)
-  await rp(`document.querySelector("#acctPop > .ag-card").scrollTop = 80; document.querySelector("#acctPop [data-act=accview][data-v=profile]").click(); true`); await page.waitForTimeout(250);
-  ok(await rp(`accView==="profile" && !!document.querySelector("#acctPop > .acpg-bg .ag-pg") && $("acctPop").classList.contains("acpg-sub") && document.querySelectorAll("#acctNote").length<=1`), "Profil bearbeiten liegt nicht über der Konto-Seite");
+  await rp(`document.querySelector("#acctPop > .ag-card").scrollTop = 80; accGo("friends"); openSettings(); true`); await page.waitForTimeout(250);
+  ok(await rp(`accView==="friends" && !!document.querySelector("#acctPop > .acpg-bg .ag-pg") && $("acctPop").classList.contains("acpg-sub") && document.querySelectorAll("#acctNote").length<=1`), "Fenster liegt nicht über der Konto-Seite");
   await shot("konto-seite-profil");
   ok(await rp(`document.querySelector(".acpg-bg").getBoundingClientRect().height===innerHeight`), "Seite dahinter nicht in voller Höhe");
   await rp(`accBack(); true`); await page.waitForTimeout(60);

@@ -437,6 +437,8 @@ document.addEventListener("click", function(e){
     case "hideset": hideSet(!hideOn()); break;
     case "rdset": rdSet(!rdOn()); break;
     case "blkoff": blkSet(t.getAttribute("data-id"), "", false, function(){ refreshSettings(); }); break;
+    case "avmenu": avMenu(); break;
+    case "editprof": closeMenus(); accView = "s-konto"; openSettings(); ACCSTK = ["main"]; break;
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
