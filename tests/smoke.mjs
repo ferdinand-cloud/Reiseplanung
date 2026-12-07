@@ -8012,6 +8012,13 @@ await test("Ort-Detail am Telefon als Sheet von unten: volle Breite am unteren R
   } finally { await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300); }
 });
 
+await test("Neu-Seite neben der Hauptseite: eigener Speichername im Service Worker, löscht nur eigene alte Speicher", async () => {
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  ok(/const VERSION = "reiseplan-neu-v\d+"/.test(sw), "Speichername beginnt nicht mit reiseplan-neu-");
+  ok(sw.includes('k.startsWith("reiseplan-neu-") && k !== VERSION') && !sw.includes('k !== VERSION && k !== TILES'), "Service Worker würde Speicher der Hauptseite löschen");
+  ok(JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.webmanifest"), "utf8")).name==="Reiseplan Neu", "Name der Neu-Seite fehlt im Manifest");
+});
+
 /* ------------------------------------------------------------------ Ergebnis */
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

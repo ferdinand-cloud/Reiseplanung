@@ -871,7 +871,7 @@ function bootWait(u){ var ct = u && u.metadata && Date.parse(u.metadata.creation
 function bootSlow(){ if(!acct.boot) return; acct.bootSlow = true; blog("Dauert länger als 12 s");
   var c = document.querySelector("#gate .gate-load"); if(!c) return;
   c.insertAdjacentHTML("beforeend", "<p class=\"note\">Das dauert länger als sonst. Deine Reisen werden weiter geladen.</p><button type=\"button\" class=\"btn g s\" data-act=\"bootgo\">Ohne Reisen fortfahren</button><details class=\"gate-log\"><summary>Ladeprotokoll</summary><pre id=\"gateLog\"></pre></details>");
-  blLog(); try { caches.keys().then(function(ks){ var v = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).join(", "); blog("App-Stand: "+(v || "unbekannt")); }); } catch(e){} }
+  blLog(); try { caches.keys().then(function(ks){ var v = ks.filter(function(k){ return /^reiseplan-neu-v\d/.test(k); }).join(", "); blog("App-Stand: "+(v || "unbekannt")); }); } catch(e){} }
 function blLog(){ var g = $("gateLog"); if(g) g.textContent = BLOG.join("\n"); }
 function bootDone(quiet){ clearTimeout(bootT); clearTimeout(bootE); bootE = null; if(!acct.boot) return; blog("Ladeanzeige weg, Reisen: "+liveIds(true).length+", noTrip "+noTrip()); acct.boot = false; if(!quiet) renderGate(); }
 function renderGate(force){

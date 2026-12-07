@@ -3,7 +3,7 @@
 name: Klicktests
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/project-thread-4034v9"]
   workflow_dispatch:
 concurrency:
   group: klicktests

@@ -2,7 +2,7 @@
    Jeder Fehler (auch abgelehnte Promises) kommt in einen Ringpuffer der letzten 20 auf dem Gerät (rp-err, Einstellungen › Fehlerprotokoll).
    Angemeldet und „Fehler automatisch senden“ an: gebündelt nach 10 s, höchstens 5 je Stunde, als errors/{id} in Firestore (nur anlegen, lesen nur in der Konsole). */
 var ERR = {v:"", q:[], t:0, sent:[], last:""};
-try { caches.keys().then(function(ks){ ks.forEach(function(k){ var m = /^reiseplan-(v\d+)$/.exec(k); if(m) ERR.v = m[1]; }); }).catch(function(){}); } catch(e){}
+try { caches.keys().then(function(ks){ ks.forEach(function(k){ var m = /^reiseplan-neu-(v\d+)$/.exec(k); if(m) ERR.v = m[1]; }); }).catch(function(){}); } catch(e){}
 function errList(){ try { return JSON.parse(localStorage.getItem("rp-err") || "[]") || []; } catch(e){ return []; } }
 function errSendOn(){ try { return localStorage.getItem("rp-errsend")!=="0"; } catch(e){ return true; } }
 function errCtx(){ try { return [typeof S!=="undefined" && S ? "trip:"+(S.cur||"") : "", typeof accView!=="undefined" && $("acctPop") && !$("acctPop").hidden ? "acc:"+accView : "", document.body ? (document.body.className||"").slice(0, 120) : ""].filter(Boolean).join(" · "); } catch(e){ return ""; } }

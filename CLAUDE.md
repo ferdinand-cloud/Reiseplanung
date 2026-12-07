@@ -1,5 +1,10 @@
 # Arbeitsregeln für dieses Repository
 
+> **Dieser Zweig (`claude/project-thread-4034v9`) ist das NEUE DESIGN (Papier + Kiesel).** Er läuft unter https://ferdinand-cloud.github.io/Reiseplanung/neu/ – die Hauptadresse (Zweig `main`) zeigt das alte Design.
+> - Hier weiterentwickeln, testen, pushen. Veröffentlichen: auf `main` `node tools/neu-holen.mjs` ausführen (kopiert den gebauten Stand dieses Zweigs nach `neu/`), committen, pushen.
+> - `sw.js` hier nutzt den Speichernamen `reiseplan-neu-vNNN` und löscht nur eigene alte Speicher (gleiche Herkunft wie die Hauptseite!). Nummer weiter hochzählen, gemeinsam mit `main` (keine Nummer doppelt).
+> - Änderungen von `main` (z. B. Planer) regelmäßig hierher mergen: `git fetch origin main && git merge FETCH_HEAD`, Konflikte in `src/` lösen, `node tools/bauen.mjs --erzwingen`. Den Ordner `neu/` und `sw.js` dabei von diesem Zweig behalten (`neu/` gibt es hier nicht).
+
 - Die App ist `index.html` (ein Skript in einer IIFE, `"use strict"`), erzeugt aus `src/` (siehe unten). Nach jeder Änderung an der App `sw.js` → `VERSION` hochzählen.
 - **Klicktests blockieren die Arbeit nicht – erst live, dann Volltest:**
   1. Vor dem Push nur die betroffenen Tests (Sekunden): `cd tests && npm install && node smoke.mjs "Stichwort"` (Teil des Testnamens, z. B. `"Rückblick"`, `"Ziele"`). Bei Fehlern dort: erst beheben.
