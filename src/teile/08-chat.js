@@ -122,7 +122,7 @@ function chOpenConv(cid){
   chNewOn = false; chNewQ = ""; chOpen = cid; chMsgs = (CHMC[cid] || []).slice(); chMsgErr = false; chPickOn = false; chRe = null; renderCh(true);
   // Chat schiebt sich von rechts herein, die Übersicht bleibt darunter stehen (Ferdinand 07.12.2026)
   if(under && cv.classList.contains("conv")){ var cvn = cv.querySelector(".ch-conv"); cv.insertBefore(under, cv.firstChild); under.scrollTop = CHRET.sc || 0;
-    if(cvn){ cvn.classList.add("ch-slin"); setTimeout(function(){ cvn.classList.remove("ch-slin"); under.remove(); }, 340); } else under.remove(); }
+    if(cvn){ cvn.classList.add("ch-slin"); setTimeout(function(){ cvn.classList.remove("ch-slin"); under.remove(); }, 540); } else under.remove(); }
   chSubMsgs(cid);
 }
 function chSubMsgs(cid){
@@ -1340,7 +1340,7 @@ function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid 
   chCloseConv(); chPopping = false; renderCh();
   el.scrollTop = CHRET.sc || 0;
   if(old){ var gh = document.createElement("div"); gh.className = "ch-ghost"; gh.setAttribute("aria-hidden", "true"); gh.style.cssText = "left:"+r0.left+"px;top:"+r0.top+"px;width:"+r0.width+"px;height:"+r0.height+"px";
-    gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 340); }
+    gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 540); }
   if(!cid) return;
   var row = el.querySelector("[data-act=chopen][data-v=\""+(window.CSS && CSS.escape ? CSS.escape(cid) : cid)+"\"]"); if(!row) return;
   var r = row.getBoundingClientRect(), top = parseFloat(getComputedStyle(el).paddingTop) || 0, bot = el.clientHeight - 12;

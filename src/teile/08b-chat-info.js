@@ -89,7 +89,7 @@ function chiOpen(){ if(!chOpen || chNewOn) return; var el = $("chInfo"); if(!el)
   CHI = {cid:chOpen, v:"info", tab:"ph"}; el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Chat-Info"); chiRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
 function chiClose(now){ var el = $("chInfo"); chPlsStop(); if(!CHI && (!el || el.hidden)) return; CHI = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
-  if(now || reduceMotion) { el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!CHI){ el.hidden = true; el.innerHTML = ""; } }, 320); }
+  if(now || reduceMotion) { el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!CHI){ el.hidden = true; el.innerHTML = ""; } }, 520); }
 // Unterseiten (Geteilt, Reisen, Abstimmungen) schieben sich wie ein Chat von rechts herein und beim Zurück nach rechts weg (Ferdinand 07.12.2026);
 // Reiter innerhalb von „Geteilt“ wechseln ohne Bewegung. Die alte Seite liegt kurz als Kopie darunter bzw. darüber.
 function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir = !el || reduceMotion || from===v ? 0 : v==="info" ? -1 : from==="info" ? 1 : 0, gh = null;
@@ -97,7 +97,7 @@ function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir
     if(old){ old.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); gh.appendChild(old); } document.body.appendChild(gh); gh.scrollTop = sc; }
   CHI.v = v; if(tab) CHI.tab = tab; chiRender(); if(el) el.scrollTop = 0;
   if(gh){ el.classList.remove("chi-fwd"); void el.offsetWidth; if(dir > 0) el.classList.add("chi-fwd"); else gh.classList.add("out");
-    clearTimeout(chiGo.t); chiGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".chi-gh").forEach(function(g){ g.remove(); }); }, 340); } }
+    clearTimeout(chiGo.t); chiGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".chi-gh").forEach(function(g){ g.remove(); }); }, 540); } }
 function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }

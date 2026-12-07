@@ -454,12 +454,12 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   await page.tap(row); await page.waitForTimeout(60);
   const sl = await page.evaluate(() => { const c = document.querySelector("#chView .ch-conv"); return {cls:c.classList.contains("ch-slin"), under:!!document.querySelector("#chView .ch-under .ch-list"), x:c.getBoundingClientRect().left}; });
   ok(sl.cls && sl.under && sl.x > 20, "Chat kommt nicht von rechts: "+JSON.stringify(sl));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
   ok(await rp(`!document.querySelector("#chView .ch-under") && document.querySelector("#chView .ch-conv").getBoundingClientRect().left===0`), "Übersicht darunter bleibt nach dem Hereinschieben stehen");
   await page.tap("#chView [data-act=chback]"); await page.waitForTimeout(60);
   const go = await page.evaluate(() => { const g = document.querySelector(".ch-ghost"); return {g:!!g, out:!!g && g.classList.contains("out"), list:!!document.querySelector("#chView .ch-list"), ids:!!g && !!g.querySelector("[id]")}; });
   ok(go.g && go.out && go.list && !go.ids, "Chat geht nicht nach rechts weg: "+JSON.stringify(go));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
   ok(await rp(`!chOpen && !document.querySelector(".ch-ghost") && !document.querySelector('#chView [data-v="u_me_u9"]').classList.contains("ch-ret")`), "Zurück-Knopf: Rest bleibt stehen oder Chat blau markiert");
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; true`);
 });
@@ -6956,7 +6956,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   // Geteilt: Reiter
   await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(40);
   ok(await rp(`$("chInfo").classList.contains("chi-fwd") && !!document.querySelector(".chi-gh.under .chi-cs")`), "Unterseite kommt nicht von rechts (alte Seite darunter fehlt)");
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
   ok(await rp(`!document.querySelector(".chi-gh") && !$("chInfo").classList.contains("chi-fwd")`), "Rest der Bewegung bleibt stehen");
   ok(await rp(`document.querySelectorAll("#chInfo .chi-grid .chi-gc").length===2 && document.querySelector("#chInfo .chi-seg .on").textContent==="Fotos 2"`), "Fotos-Reiter falsch");
   await shot("chat-info-geteilt");
@@ -6966,7 +6966,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(await rp(`$("chInfo").textContent.includes("Tag 2 · Dienstag")`), "Tage-Reiter falsch");
   await page.tap("#chInfo [data-act=chiup]"); await page.waitForTimeout(40);
   ok(await rp(`!!document.querySelector(".chi-gh.over.out .chi-seg") && !!document.querySelector("#chInfo .chi-cs")`), "Zurück: Unterseite geht nicht nach rechts weg");
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
   await page.tap("#chInfo [data-act=chipolls]"); await page.waitForTimeout(150);
   ok(await rp(`$("chInfo").textContent.includes("Wohin abends?")`), "Abstimmungen fehlen");
   await page.tap("#chInfo [data-act=chijump]"); await page.waitForTimeout(400);
