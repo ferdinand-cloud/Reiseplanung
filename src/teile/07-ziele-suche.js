@@ -384,10 +384,11 @@ function tfPillSync(t){
   var n = $("tfNights"); if(n && tdraft) n.textContent = tfNights(tdraft);
 }
 function zPlanTrip(zid){
-  var z = Z(zid); if(!z) return; closeProfile();
+  // aus der Zielseite: Bereich „Neue Reise“ kommt von unten über der Zielseite, Schließen bleibt dort (Ferdinand 07.12.2026)
+  var z = Z(zid); if(!z) return; var onZs = profOpen && zOpen===zid && $("zsView") && !$("zsView").hidden; if(!onZs) closeProfile();
   var o = (z.orte||[]).filter(hasLoc).map(function(x){ return {n:x.n || z.name, loc:locStr(x), from:"", to:""}; });
   tdraft = {mode:"new", name:z.name, start:"", end:"", arr:"", dep:"", hotels:[{n:"", loc:"", from:"", to:""}], orte:o.length ? o : [{n:"", loc:"", from:"", to:""}], err:"", back:zid, step:1};
-  closeMenus(); closeSettings(); tab = "trip"; renderSheet(); if(!desktop.matches) setSheet("mid");
+  closeMenus(); closeSettings(); tab = "trip"; renderSheet(); if(!onZs && !desktop.matches) setSheet("mid");
   /* kein Fokus aufs Datumsfeld: iOS öffnet sonst sofort den Datumswähler */
 }
 /* Ziel anlegen und bearbeiten: Name frei, Gebiet über die Ortssuche */

@@ -125,7 +125,7 @@ function renderWish(){
   // Kopf: Suche + Hinzufügen, darunter eine Zeile Filter-Chips; Details jeweils im Auswahlfenster
   var gs = groups();
   if(wView==="grp" && !gs.length) wView = "cat";
-  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
+  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …")+"\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
     "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\">+</button></div>";
   var ck = catKeys();
   var catLbl = catFilter._none ? "Keine Kategorie" : !ck.length ? "Kategorie" : ck.length===1 ? CATNAME[ck[0]] : ck.length+" Kategorien";
@@ -151,8 +151,22 @@ function renderWish(){
     h += "<form class=\"f\" id=\"nlForm\"><label><span>Name der neuen Liste</span><input type=\"text\" id=\"nlName\" maxlength=\"40\" value=\""+esc(newList.name)+"\" placeholder=\"z. B. Rooftop-Bars\" autocomplete=\"off\"></label>"+
          "<div class=\"row\"><button class=\"btn\" type=\"submit\">Liste anlegen</button><button class=\"btn g\" type=\"button\" data-act=\"nlcancel\">Abbrechen</button></div></form>";
   }
+  if(k2() && !isRO() && !anyF && !newList.open) h += k2SugBlock(); // Gemerkt (Ferdinand 08.12.): was zum Tag passt, steht oben
   h += "<div id=\"wishRes\">"+wishResults()+"</div>";
   return h;
+}
+/* „Passt zu Do, 22. Okt“ – die früheren Vorschläge (Glühbirne) als erster Abschnitt in Gemerkt; „Einplanen“ plant am gewählten Tag ein */
+function k2SugBlock(){
+  var D = dayByKey(cur); if(!D || allOn()) return "";
+  var sug = suggest(cur, 3), HD = D.hotel; if(!sug.length) return "";
+  var h = "<div class=\"sec dsugs k2sugs\"><h5>Passt zu "+esc(k2DayLbl(D))+"</h5><div class=\"sugs\">";
+  sug.forEach(function(x){
+    var where = !x.near ? "" : (HD && x.near===HD) ? fmtDist(x.d)+" vom Hotel · " : (x.near.id && P(x.near.id)) ? fmtDist(x.d)+" von "+x.near.n+" · " : fmtDist(x.d)+" entfernt · ";
+    h += "<div class=\"sug\" data-id=\""+x.w.id+"\">"+badge(x.w.c)+"<div class=\"m\"><button type=\"button\" class=\"nm\" data-act=\"focus\">"+esc(x.w.n)+"</button>"+
+         "<div class=\"sub\">"+esc(where)+"+"+x.ins.extra+" Min. Umweg</div></div>"+
+         "<button type=\"button\" class=\"btn s\" data-act=\"plan\">Tag "+D.n+"</button></div>";
+  });
+  return h+"</div><h5 class=\"k2all\">Alles Gemerkte</h5></div>";
 }
 /* Filter der Wunschliste als Auswahlfenster */
 var wfiltK = "";
@@ -664,16 +678,19 @@ function tfSubmit(){
   d.mv = mp;
   var err = saveTrip();
   if(err){ tdraft.err = err; delete tdraft.mvOk; delete tdraft.mvP; renderSheet(); return; }
-  var wasNew = tdraft.mode==="new"; tdraft = null; save(); dirty(); if(wasNew) setTripMode("edit");
-  if(wasNew) closeProfile(); // angelegt: direkt zur Karte; Bearbeiten bleibt über der Ursprungsansicht
+  var wasNew = tdraft.mode==="new", zBk = wasNew && tdraft.back && Z(tdraft.back) && profOpen && $("zsView") && !$("zsView").hidden ? tdraft.back : "";
+  tdraft = null; save(); dirty(); if(wasNew) setTripMode("edit");
+  // aus der Zielseite angelegt: Profil bleibt, danach direkt auf die neue Reiseseite (Ferdinand 07.12.2026)
+  if(wasNew && !zBk) closeProfile(); // angelegt: direkt zur Karte; Bearbeiten bleibt über der Ursprungsansicht
   if(wasNew || !dayByKey(cur)) pickDefaultDay();
   tab = "day"; activeList = "open"; catFilter = {}; sel = null;
-  if(!desktop.matches) setSheet("mid");
+  if(!desktop.matches && !zBk) setSheet("mid");
   renderAll(); fitDay(); toast(wasNew ? "Reise angelegt" : "Reise gespeichert", false);
   if(wasNew && nwI.length){ NEWINV[S.cur] = nwI.map(function(x){ return x.mail; }); }
   if(wasNew && nwZ){ var zi = zOfferItems(S.cur); if(zi.length) zTake(S.cur, zi); }
   else if(wasNew) setTimeout(function(){ zOfferHint(S.cur); }, 400);
-  if(wasNew) plOpen("plan"); // nach dem Anlegen direkt in den Planer
+  if(zBk){ zClosePop(); rspOpen(S.cur); }
+  else if(wasNew) plOpen("plan"); // nach dem Anlegen direkt in den Planer
 }
 /* Neue Reise, Schritt 2: Mitreisende vormerken (Einladung geht beim ersten Hochladen der Reise mit) */
 var NEWINV = {};
@@ -1059,7 +1076,11 @@ function renderSheet(){
   // Reise-Ansicht als eigenes Fenster
   if(tab==="trip" && !pick){
     var wasOpen = !tp.hidden;
-    tp.innerHTML = "<div class=\"ag-card"+(tdraft ? " sh-card" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\">"+(tdraft ? "" : "<button type=\"button\" class=\"ag-x\" data-act=\"tripclose\" aria-label=\"Schließen\">×</button>")+renderTrip()+"</div>";
+    var inner = (tdraft ? "" : "<button type=\"button\" class=\"ag-x\" data-act=\"tripclose\" aria-label=\"Schließen\">×</button>")+renderTrip();
+    // Bereich von unten: Karte bleibt beim Neuzeichnen stehen (fährt nur beim Öffnen ein, wie die Kartensuche)
+    if(wasOpen && card && card.classList.contains("sh-card")===!!tdraft) card.innerHTML = inner;
+    else tp.innerHTML = "<div class=\"ag-card"+(tdraft ? " sh-card" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\">"+inner+"</div>";
+    if(tdraft && !(wasOpen && tp.classList.contains("sh-on"))) shIn(tp);
     tp.classList.toggle("sh-on", !!tdraft);
     tp.hidden = false; document.body.classList.add("glass");
     card = tp.querySelector(".ag-card"); if(wasOpen) card.scrollTop = tst;

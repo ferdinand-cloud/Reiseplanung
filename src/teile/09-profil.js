@@ -240,8 +240,9 @@ function ntOpen(id){
   it.read = true; ntSave(); ntBadge(); if(ntPage) renderNt();
   if(it.type==="friend"){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; }
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
-  if(it.type==="plan"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function" && ntPage) closeNtPage(); anShow(it.key); return; }
-  if(it.type==="tip"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function" && ntPage) closeNtPage(); anTipsOpen(it.pid); return; }
+  // Ankündigung/Tipp öffnen als Bereich ÜBER den Mitteilungen: × führt dorthin zurück (Regel „zurück, wo man herkam“)
+  if(it.type==="plan"){ closeMenus(); closeSettings(); anShow(it.key); return; }
+  if(it.type==="tip"){ closeMenus(); closeSettings(); anTipsOpen(it.pid); return; }
   if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
   // Ziele (Paris, Portugal …) sind keine Reisen: S.cur auf ein Ziel setzen ließ ensureLive() still auf die

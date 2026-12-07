@@ -118,14 +118,18 @@ function stClose(now){ var el = $("stV"); if(STV) cancelAnimationFrame(STV.raf);
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!STV){ el.hidden = true; el.innerHTML = ""; } }, 280); }
 function stBind(el){
   var y0 = null, x0 = 0, dy = 0;
+  // Wischen nach unten schließt (gemeinsame Funktion pullDown: Bild folgt dem Finger, wird kleiner, Hintergrund blendet aus)
+  pullDown(el, {mover:function(){ return el.querySelector(".stv-img"); }, fade:function(){ return [].slice.call(el.querySelectorAll(".stv-bars,.stv-top,.stv-sh,.stv-own,.stv-rp,.stv-tx,.stv-pl")); },
+    skip:function(e){ return !!STVW || !!(e.target.closest && e.target.closest("input,textarea,.stv-vw")); }, begin:function(){ if(STV) STV.pause = true; }, cancel:function(){ if(STV && !STVW) STV.pause = false; },
+    done:function(){ stClose(true); }});
   el.addEventListener("pointerdown", function(e){ if(e.target.closest("input,button,.stv-vw")) return; y0 = e.clientY; x0 = e.clientX; dy = 0; if(STV) STV.pause = true; });
   // kein „Foto sichern/teilen“ beim langen Drücken (iOS-Menü), kein Rechtsklick-Speichern
   el.addEventListener("contextmenu", function(e){ e.preventDefault(); });
   el.addEventListener("dragstart", function(e){ e.preventDefault(); });
-  el.addEventListener("pointermove", function(e){ if(y0==null) return; dy = Math.max(0, e.clientY - y0); if(dy > 6) el.style.transform = "translateY("+dy+"px)"; });
-  var up = function(e){ if(y0==null) return; var moved = dy; y0 = null; el.style.transform = ""; if(STV && !STVW) STV.pause = false;
+  el.addEventListener("pointermove", function(e){ if(y0==null) return; dy = Math.max(dy, Math.hypot(e.clientX - x0, e.clientY - y0)); });
+  var up = function(e){ if(y0==null) return; var moved = dy; y0 = null; if(STV && !STVW) STV.pause = false; if(pulledRecently(el)) return;
     if(STVW){ if(moved > 8 || e.type==="pointercancel") return; stViewsClose(); return; } // offener Bereich: Tipp aufs Bild schließt nur ihn
-    if(moved > 90){ stClose(); return; } if(moved > 8 || !STV || e.type==="pointercancel") return;
+    if(moved > 8 || !STV || e.type==="pointercancel") return;
     var a = document.activeElement; if(a && a.id==="stRe"){ a.blur(); return; }
     var r = el.getBoundingClientRect(); stStep(e.clientX - r.left < r.width/3 ? -1 : 1); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
@@ -172,7 +176,10 @@ function stHlAdd(sid, hid){ var h = hlGet(hid), x = stOwnGet(sid); if(!h || !x) 
   if(!h.it.some(function(y){ return y.t==="st" && y.p===sid; })){ h.it.push({t:"st", p:sid, ph:sid}); h.upd = Date.now();
     lsSet("rp-hl-"+acct.user.uid, JSON.stringify(HL)); hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:h.upd}).catch(function(){}); hlPub(h); }
   toast("Zu „"+h.n+"“ hinzugefügt", false); if(STVW && STVW.k==="hl") stHlRender(); hlRefresh(); }
-function stHlNew(sid){ if(!stOwnGet(sid)) return; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+// Neues Highlight aus der Story/dem Archiv: Fertig/× führt dorthin zurück (Story an derselben Stelle bzw. Archiv) – Regel „zurück, wo man herkam“
+function stHlNew(sid){ if(!stOwnGet(sid)) return; var fr = {sv:STV ? sid : "", one:!!(STV && STV.arch), ar:!!STAR}; stClose(true); stArClose(); hlNew(); if(HLED){ HLED.from = fr; HLED.sel = ["st|"+sid+"|"+sid]; HLED.step = 2; HLED.cov = sid; hlRender(); } }
+function stBackTo(fr){ if(!fr || !acct.user) return; var me = acct.user.uid; if(fr.ar) stArOpen();
+  if(fr.sv && stOwnGet(fr.sv)){ if(fr.one) stOpen(me, fr.sv); else { stOpen(me); if(STV){ var k = STV.Q[0].L.map(function(x){ return x.id; }).indexOf(fr.sv); if(k > 0){ STV.i = k; stShow(); } } } } }
 function stDel(sid){ var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
   askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
     var me = acct.user.uid, c = stCol(me).doc(sid);

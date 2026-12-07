@@ -57,7 +57,7 @@ function hlEl(){ var el = $("hlPop"); if(!el){ el = document.createElement("div"
 function hlNew(){ if(!acct.user){ toast("Bitte anmelden", false); return; } closeMenus(); HLED = {step:1, id:"", sel:[], trip:"", cat:"", top:false, n:"", cov:"", vis:hlCreator() ? "all" : "fr"}; hlRender(); }
 function hlEdit(id, from){ var h = hlGet(id); if(!h) return; closeMenus(); HLED = {from:from||null, step:2, id:id, sel:h.it.filter(hlOk).map(hlKey), trip:"", cat:"", top:false, n:h.n, cov:h.cov, vis:h.vis}; hlRender(); }
 // Schließen/Fertig führt dorthin zurück, wo man herkam (Ferdinand 07.12.): aus der Story geöffnet → wieder in die Story, an dasselbe Foto
-function hlClose(noRet){ var el = $("hlPop"), fr = HLED && HLED.from; HLED = null; if(fr && !noRet && fr.st && hlGet(fr.st)) setTimeout(function(){ hlStOwn(fr.st, fr.i); }, 0); if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function hlClose(noRet){ var el = $("hlPop"), fr = HLED && HLED.from; HLED = null; if(fr && !noRet){ if(fr.st && hlGet(fr.st)) setTimeout(function(){ hlStOwn(fr.st, fr.i); }, 0); else if((fr.sv || fr.ar) && typeof stBackTo==="function") setTimeout(function(){ stBackTo(fr); }, 0); } if(hlIO){ hlIO.disconnect(); hlIO = null; } if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 // alle eigenen Fotos (neueste Reise zuerst), gefiltert nach Reise, Kategorie, Top-Bewertung
 function hlAll(){ var me = acct.user && acct.user.uid, out = [];
   hlMine().sort(function(a, b){ return hlTripTime(S.trips[b]) - hlTripTime(S.trips[a]); }).forEach(function(tid){ var t = S.trips[tid], hlN = {};
@@ -162,11 +162,14 @@ function noPinch(el){ if(!el || el.__np) return; el.__np = 1;
 function hlStOpen(o){ // o = {n, slides:[{ph|u, n, sub}], own:id|""}
   if(!o || !o.slides.length) return; hlStClose(true);
   var el = $("hlSt"); if(!el){ el = document.createElement("div"); el.id = "hlSt"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); noPinch(el);
-    el.addEventListener("click", function(e){ var b = e.target.closest("[data-hls]"); if(b){ e.stopPropagation(); var a = b.getAttribute("data-hls");
+    // Wischen nach unten schließt (gemeinsame Funktion pullDown, 19-start-rueckblick.js)
+    pullDown(el, {mover:function(){ return el.querySelector(".hls-img"); }, fade:function(){ return [].slice.call(el.querySelectorAll(".hls-bars,.hls-top,.hls-cap")); },
+      begin:function(){ hlStPause(true); }, cancel:function(){ hlStPause(false); }, done:function(){ hlStClose(true); }});
+    el.addEventListener("click", function(e){ if(pulledRecently(el)) return; var b = e.target.closest("[data-hls]"); if(b){ e.stopPropagation(); var a = b.getAttribute("data-hls");
         if(a==="close") hlStClose(); else if(a==="edit"){ var id = HLST && HLST.own, si = HLST ? HLST.i : 0; hlStClose(true); hlEdit(id, {st:id, i:si}); } else if(a==="del"){ var d = HLST && HLST.own; hlStClose(true); hlDel(d); } return; }
       if(!HLST) return; var r = el.getBoundingClientRect(); hlStGo(HLST.i + (e.clientX - r.left < r.width/3 ? -1 : 1)); });
     el.addEventListener("contextmenu", function(e){ e.preventDefault(); }); el.addEventListener("dragstart", function(e){ e.preventDefault(); });
-    el.addEventListener("pointerdown", function(){ hlStPause(true); }); el.addEventListener("pointerup", function(){ hlStPause(false); }); el.addEventListener("pointercancel", function(){ hlStPause(false); }); }
+    el.addEventListener("pointerdown", function(){ hlStPause(true); }); el.addEventListener("pointerup", function(){ if(!pulledRecently(el)) hlStPause(false); }); el.addEventListener("pointercancel", function(){ hlStPause(false); }); }
   el.setAttribute("aria-label", "Highlight "+o.n);
   el.innerHTML = "<div class=\"hls-img\"></div><div class=\"hls-bars\">"+o.slides.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"hls-top\"><span class=\"hls-n\">"+esc(o.n)+"</span>"+(o.own ? "<button type=\"button\" class=\"hls-b\" data-hls=\"edit\" aria-label=\"Highlight bearbeiten\">"+ic("edit")+"</button><button type=\"button\" class=\"hls-b\" data-hls=\"del\" aria-label=\"Highlight löschen\">"+ic("del")+"</button>" : "")+

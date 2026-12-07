@@ -6,23 +6,25 @@
    verschiebt iOS den sichtbaren Bereich, rückt er mit (visualViewport.offsetTop).
    Kommt eine neue Nachricht, während die Schnellantwort aufgeklappt ist, erscheint sie als eigener Banner darüber (#chBan2);
    die Schnellantwort rutscht nach unten und bleibt unverändert (Text und Ziel-Chat). Der obere Banner: Tippen = Chat, hoch = weg, 5 s. */
-var CBN = {cid:"", open:false, t:0, drag:null, cid2:"", t2:0};
+var CBN = {cid:"", open:false, t:0, drag:null, cid2:"", t2:0, mid:"", mid2:""};
 function cbnEl(){ return $("chBan"); }
 function cbnEl2(){ return $("chBan2"); }
-function cbnText(c, L){ var t = L.t || "";
+function cbnText(c, L){ var t = L.t || "", E = L.ev;
+  if(E && E.k==="rx") return "hat mit "+esc(E.e || "")+" auf „"+esc(E.t || "deine Nachricht")+"“ reagiert";
+  if(E && E.k==="pv") return "hat in „"+esc(E.t || "Abstimmung")+"“ abgestimmt"+(E.o ? ": "+esc(E.o) : "");
   if(!t && L.place) return "<i class=\"cbn-ti\">"+ic(L.ph ? "camera" : "pin")+"</i>"+(L.ph ? "Foto · " : "")+esc(L.place);
   if(!t && L.ph) return "<i class=\"cbn-ti\">"+ic("camera")+"</i>Foto";
   return esc(t || "Neue Nachricht"); }
 function cbnTop(c, L){
   var grp = !!c.grp, who = atn(chName(L.from)), gav = grp ? chGrpAv(c, "ch-av cbn-av") : "", av = grp ? "<span class=\"cbn-avw\">"+gav+(gav.indexOf("ch-gav")<0 ? chAv(L.from, "ch-av cbn-mini") : "")+"</span>" : "<span class=\"cbn-avw\">"+chAv(L.from, "ch-av cbn-av")+"</span>";
   return "<div class=\"cbn-top\">"+av+"<div class=\"cbn-b\"><div class=\"cbn-r1\"><b class=\"cbn-nm\">"+esc(grp ? chGrpName(c) : who)+"</b><span class=\"cbn-tm\">jetzt</span></div>"
-    +"<div class=\"cbn-tx\">"+(grp ? "<b>"+esc(who)+":</b> " : "")+cbnText(c, L)+"</div></div></div>"; }
+    +"<div class=\"cbn-tx\">"+(grp ? "<b>"+esc(who)+(L.ev ? "</b> " : ":</b> ") : "")+cbnText(c, L)+"</div></div></div>"; }
 function cbnSlideIn(el){ el.classList.remove("cbn-out"); el.style.transform = ""; if(el.hidden){ el.hidden = false; el.classList.add("cbn-in"); void el.offsetWidth; el.classList.remove("cbn-in"); } }
 function chBanShow(cid, c, L){
   var el = cbnEl(); if(!el || !c || !L) return;
   // Schnellantwort ist aufgeklappt: neue Nachricht als eigener Banner darüber, die Schnellantwort bleibt unverändert
   if(CBN.open && !el.hidden && !el.classList.contains("cbn-out")){ chBan2Show(cid, c, L); return; }
-  chBan2Hide(); CBN.cid = cid; CBN.open = false;
+  chBan2Hide(); CBN.cid = cid; CBN.mid = (L.ev && L.ev.mid) || ""; CBN.open = false;
   el.innerHTML = cbnTop(c, L)
     +"<div class=\"cbn-rw\"><input id=\"cbnIn\" type=\"text\" enterkeyhint=\"send\" autocomplete=\"off\" placeholder=\"Antworten …\" aria-label=\"Antworten\" maxlength=\"4000\">"
     +"<button type=\"button\" class=\"cbn-snd\" data-act=\"cbnsend\" aria-label=\"Senden\" disabled>"+ic("send")+"</button></div>"
@@ -30,7 +32,7 @@ function chBanShow(cid, c, L){
   el.classList.remove("open"); cbnSlideIn(el); cbnVV(); cbnTimer();
 }
 function chBan2Show(cid, c, L){
-  var el = cbnEl2(); if(!el) return; CBN.cid2 = cid;
+  var el = cbnEl2(); if(!el) return; CBN.cid2 = cid; CBN.mid2 = (L.ev && L.ev.mid) || "";
   el.innerHTML = cbnTop(c, L)+"<span class=\"cbn-grip\" aria-hidden=\"true\"></span>";
   cbnSlideIn(el); cbnVV(); cbnPush(); clearTimeout(CBN.t2); CBN.t2 = setTimeout(function(){ chBan2Hide(); }, 5000);
 }
@@ -47,8 +49,21 @@ function chBanHide(up){ var el = cbnEl(); clearTimeout(CBN.t); if(!el || el.hidd
   setTimeout(function(){ if(!el.classList.contains("cbn-out")) return; el.hidden = true; el.classList.remove("cbn-out", "open"); el.innerHTML = ""; CBN.cid = ""; }, 260); }
 function chBanOpen(){ var el = cbnEl(); if(!el || el.hidden) return; CBN.open = true; el.classList.add("open"); cbnTimer(); }
 function cbnUpd(){ var i = $("cbnIn"), b = cbnEl() && cbnEl().querySelector(".cbn-snd"); if(b) b.disabled = !(i && i.value.trim()); }
-function cbnGo(){ var cid = CBN.cid; chBan2Hide(); chBanHide(); if(cid) openChPage(cid); }
-function cbnGo2(){ var cid = CBN.cid2; chBan2Hide(); chBanHide(); if(cid) openChPage(cid); }
+// Chat öffnen; bei Reaktion/Stimme an die betreffende Nachricht springen
+function cbnOpen(cid, mid){ if(cid) openChPage(cid, mid ? function(){ setTimeout(function(){ chReJump(mid); }, 120); } : null); }
+function cbnGo(){ var cid = CBN.cid, mid = CBN.mid; chBan2Hide(); chBanHide(); cbnOpen(cid, mid); }
+function cbnGo2(){ var cid = CBN.cid2, mid = CBN.mid2; chBan2Hide(); chBanHide(); cbnOpen(cid, mid); }
+/* Reaktionen und Stimmen ändern nur die Nachricht (msgs/…), nicht das Chat-Dokument, das alle beobachten. Daher schreibt die reagierende
+   Person zusätzlich ev = {k:"rx"|"pv", from, to (Verfasser/in der Nachricht), at, mid, e (Emoji) | t (Ausschnitt/Frage), o (Antworten)}
+   ins Chat-Dokument; die Regeln erlauben Mitgliedern dieses Feld bereits. Nur „to“ bekommt den Hinweis – wie bei WhatsApp.
+   Stumm geschaltete Chats und „Mitteilungen › Chat aus“: kein Hinweis. */
+var CHEVT = {};
+function chEvSnip(m){ var t = m.t || (m.poll && m.poll.q) || (m.photo || m.al ? "Foto" : m.place ? (m.place.n || "Ort") : m.vo ? "Sprachnachricht" : ""); return String(t).replace(/\s+/g, " ").slice(0, 80); }
+function chEvSend(cid, ev){ var me = acct.user && acct.user.uid; if(!me || !fbDb || !cid) return; ev.from = me; ev.at = Date.now();
+  try { var p = fbDb.collection("chats").doc(cid).update({ev:ev}); if(p && p.catch) p.catch(function(){}); } catch(e){} }
+function chEvSeen(cid, c, me){ var E = c && c.ev; if(!E || !E.at || E.to!==me || E.from===me || E.at < chStart || (CHEVT[cid]||0) >= E.at) return; CHEVT[cid] = E.at;
+  if(chPage && chOpen===cid) return; if(chMuted(c) || !ntOn("chat")) return;
+  setTimeout(function(){ chBanShow(cid, CH.byId[cid] || Object.assign({id:cid}, c), {from:E.from, at:E.at, ev:E}); }, 200); }
 /* Schnellantwort: Text direkt in den Chat schicken, ohne ihn zu öffnen (gleiche Felder wie chSend) */
 function chBanSend(){
   var i = $("cbnIn"), txt = i ? i.value.trim().slice(0, 4000) : "", cid = CBN.cid, me = acct.user && acct.user.uid;

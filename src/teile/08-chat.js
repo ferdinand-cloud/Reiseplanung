@@ -38,7 +38,8 @@ function chWatch(){
   chUn = (fbDb.collection("chats").where("members", "array-contains", me).onSnapshot(function(qs){
     var first = !CH.got;
     qs.docChanges().forEach(function(ch){
-      var c = ch.doc.data(), L = c.last || {}; if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
+      var c = ch.doc.data(), L = c.last || {}; if(!first && ch.type!=="removed") chEvSeen(ch.doc.id, c, me);   // Reaktion/Stimme auf eigene Nachricht (08c-chat-hinweis.js)
+      if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
       delete CHMC[ch.doc.id]; chPre(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
@@ -96,21 +97,22 @@ function chRefresh(){
   el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
 })();
 function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; chBadge(); }
-function openChPage(cid, after){
+function openChPage(cid, after, force){
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
-  if(cid && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
-    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after); }); return; }
+  // höchstens 2,5 s warten (chPre), danach öffnen, auch wenn der Verlauf noch fehlt – er kommt über chSubMsgs nach (sonst Endlosschleife, s. Fehlerprotokoll 07.12. v744)
+  if(cid && !force && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
+    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after, true); }); return; }
   chPendId = null; if(cid && CBN.cid===cid) chBanHide(); if(cid && CBN.cid2===cid) chBan2Hide();
   // Verlauf (Ferdinand 07.12.2026): Chat von außerhalb der Übersicht geöffnet → Zurück führt dorthin zurück, wo man herkam
   if(cid && !chPage && !CHBK) CHBK = pgFrom(cid);
   rspClose(true);
-  chPage0(cid); if(after) after(); }
+  chPage0(cid, force); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
-function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
+function chPage0(cid, force){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid, force); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
 function closeChPage(){ CHBK = null; if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); presListSync(); closeJpMore(); navActive(); }
-function chOpenConv(cid){
-  if(!CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
-    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid); }); return; }
+function chOpenConv(cid, force){
+  if(!force && !CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
+    chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid, true); }); return; }
   chPendId = null; if(CHBK && CHBK.to!==cid) CHBK = null; var bkIn = !!(CHBK && CHBK.to===cid && chOpen!==cid && !reduceMotion && !chWide()); chiClose(true); chsEnd(true);
   if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; }
   var cv = $("chView"); CHRET.sc = cv && chPage && !chOpen && !cv.classList.contains("conv") ? cv.scrollTop : CHRET.sc;
@@ -173,21 +175,31 @@ function openAsk(name, zid){
   ASK = {name:name, zid:zid || "", sel:{}, txt:"Ich plane gerade „"+name+"“ – hast du Tipps für mich? Schick mir gern Orte hier im Chat, ich merke sie mir direkt. 🙏"};
   renderAsk(true);
 }
+/* „Tipps holen“ (Freunde fragen) als Bereich von unten (Ferdinand 07.12.2026) statt Pop-up: Griff, × links, Titel, „Senden“ rechts;
+   fährt mit UPV ein und lässt sich nach unten wegwischen (WEG in 15c-wegwischen.js) */
+function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop askpop"; el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", function(e){ if(e.target===el) askClose(); }); } return el; }
+function askClose(){ var el = $("askPop"); ASK = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 function renderAsk(first){
-  if(!ASK) return; var n = Object.keys(ASK.sel).length, all = FR.friends.length && n===FR.friends.length;
-  var h = "<div class=\"pop-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\"><div class=\"pop-head\"><h4>Freunde fragen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<textarea id=\"askT\" rows=\"3\" maxlength=\"1000\" aria-label=\"Nachricht\">"+esc(ASK.txt)+"</textarea>"+
-    "<div class=\"ask-h\"><span>An</span><button type=\"button\" class=\"tf-link\" data-act=\"askall\">"+(all ? "Keinen" : "Alle")+" auswählen</button></div>"+
+  if(!ASK) return; var n = Object.keys(ASK.sel).length, all = FR.friends.length && n===FR.friends.length, el = askEl();
+  var card = el.querySelector(".ag-card"), st = card && !first ? card.scrollTop : 0, res = el.querySelector(".frs-big"), rst = res && !first ? res.scrollTop : 0, ae = document.activeElement, kf = !first && ae && el.contains(ae) && ae.classList.contains("frs-in");
+  var h = shHead("<button type=\"button\" class=\"sh-x\" data-act=\"askclose\" aria-label=\"Schließen\">"+SHX+"</button>", "Tipps holen", esc(ASK.name),
+      "<button type=\"button\" class=\"sh-go\" data-act=\"asksend\""+(n ? "" : " disabled")+">Senden</button>")+
+    "<div class=\"ask-b\"><textarea id=\"askT\" rows=\"3\" maxlength=\"1000\" aria-label=\"Nachricht\">"+esc(ASK.txt)+"</textarea>"+
+    "<div class=\"ask-h\"><span>An"+(n ? " · "+n+(n===1 ? " Freund" : " Freunde") : "")+"</span><button type=\"button\" class=\"tf-link\" data-act=\"askall\">"+(all ? "Keinen" : "Alle")+" auswählen</button></div>"+
     fgQuickHTML(FR.friends, "askgrp", ASK.sel)+
     (n ? "<div class=\"frs-sel\">"+Object.keys(ASK.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"askpick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
-    frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+
-    "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"asksend\""+(n ? "" : " disabled")+">"+(n ? "An "+n+(n===1 ? " Freund" : " Freunde")+" senden" : "Freunde auswählen")+"</button></div></div>";
-  if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
+    frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+"</div>";
+  if(card && !first) card.innerHTML = h; // Karte bleibt stehen → kein erneutes Einfahren beim Auswählen
+  else el.innerHTML = "<div class=\"ag-card sh-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\">"+h+"</div>";
+  var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el);
+  var c2 = el.querySelector(".ag-card"); if(c2) c2.scrollTop = st; var r2 = el.querySelector(".frs-big"); if(r2) r2.scrollTop = rst;
+  if(kf){ var i = el.querySelector(".frs-in"); if(i) i.focus(); }
 }
 function askKeep(){ var t = $("askT"); if(t && ASK) ASK.txt = t.value; }
 function askSend(){
   askKeep(); if(!ASK || !fbDb || !acct.user) return; var us = Object.keys(ASK.sel), txt = ASK.txt.trim().slice(0, 1000); if(!us.length || !txt) return;
-  closeCatPop(); var n = us.length;
+  askClose(); var n = us.length;
   Promise.all(us.map(function(u){ return chSendText(u, txt).then(function(){ return 1; }, function(){ return 0; }); })).then(function(r){
     var ok = r.reduce(function(a, b){ return a + b; }, 0);
     toast(ok===n ? "Frage an "+n+(n===1 ? " Freund" : " Freunde")+" geschickt – Antworten kommen im Chat" : "Nur "+ok+" von "+n+" Nachrichten gesendet", false); });
@@ -782,6 +794,7 @@ function chVote(id, i){ var me = acct.user && acct.user.uid, m = chMsgById(id); 
   var a = ((m.pv || {})[me] || []).slice(), j = a.indexOf(i);
   if(m.poll.mu){ if(j > -1) a.splice(j, 1); else a.push(i); a.sort(); } else a = j > -1 ? [] : [i];
   m.pv = Object.assign({}, m.pv); m.pv[me] = a; renderChMsgs(false);
+  if(a.length && m.from && m.from!==me) chEvSend(chOpen, {k:"pv", to:m.from, mid:id, t:String(m.poll.q||"").slice(0, 80), o:a.map(function(k){ var x = (m.poll.o||[])[k]; return x && typeof x==="object" ? x.t : x; }).filter(Boolean).join(", ").slice(0, 80)});
   var o = {}; o["pv."+me] = a; fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update(o).catch(function(e){ toast("Stimme nicht gespeichert"+((e && e.code)==="permission-denied" ? " (Firestore-Regeln für Abstimmungen fehlen)" : ""), false); }); }
 function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !fbDb) return; m.poll = Object.assign({}, m.poll, {end:true}); renderChMsgs(false);
   fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){}); }
@@ -981,6 +994,7 @@ function chRxHTML(m){ var rx = m.rx || {}, me = acct.user && acct.user.uid, cnt 
 function chReact(id, e){ var me = acct.user && acct.user.uid, m = chMsgById(id); if(!me || !m || !chOpen || !fbDb) return;
   var cur = (m.rx || {})[me] || "", nv = cur===e ? "" : e, old = Object.assign({}, m.rx || {}); m.rx = Object.assign({}, m.rx || {}); if(nv) m.rx[me] = nv; else delete m.rx[me];
   renderChMsgs(false); var o = {}; o["rx."+me] = nv;
+  if(nv && m.from && m.from!==me) chEvSend(chOpen, {k:"rx", to:m.from, mid:id, e:nv, t:chEvSnip(m)});   // Hinweis für die Person, deren Nachricht es ist
   fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update(o).catch(function(err){ m.rx = old; renderChMsgs(false);
     toast((err && err.code)==="permission-denied" ? "Reaktion nicht gespeichert: Firestore-Regeln für Reaktionen noch nicht veröffentlicht" : "Reaktion nicht gespeichert", false); }); }
 function chMetaUpd(){ var c = CH.byId[chOpen] || {}, sig = JSON.stringify(chHidden())+"|"+JSON.stringify(c.pin || null)+"|"+rdSig()+"|"+(c.grp ? (c.name||"")+(c.members||[]).join() : "");
@@ -1547,7 +1561,7 @@ function dayMoreItems(dk, nStops){
   var a = [];
   if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
   if(!isRO()) a.push(["slotnew", "add", "Platzhalter hinzufügen"]); // z. B. Mittagessen – Orte als Alternativen sammeln
-  if(!isRO() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]);
+  if(!isRO() && !k2() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]); // Telefon (08.12.): Events nicht mehr im Tagesplan
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
   if(k2()){ // Aufbau 2E, Kopf C: Karte und Rückblick sind keine eigenen Knöpfe mehr
     var rc = dayByKey(dk) ? rcStops(dk) : {all:[]};
