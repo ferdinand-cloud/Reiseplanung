@@ -10086,6 +10086,7 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   await page.tap("#anPop [data-act=ansave]"); await page.waitForTimeout(200);
   ok(await rp(`var x = anFor("z1"); !!x && x.kind==="z" && !x.from && !x.until && x.rcp.length===3 && anActive(x) && zDetailHTML("z1").indexOf('data-act="antips"') > -1`), "Ziel-Ankündigung ohne Datum falsch");
   await rp(`anClose(); delete S.trips.z1; AN = {mine:[], inbox:[], tips:[], sent:{}}; FG = []; true`);
+  ok(await rp(`typeof anWipe==="function" && String(acctWipe).indexOf("anWipe") > -1`), "Konto löschen räumt Ankündigungen/Tipps nicht auf");
 });
 
 await test("Regel: Zurück führt dorthin, wo man herkam – Profil › Profil bearbeiten, Chat aus Mitteilungen/Karte, Planer aus dem Profil (Pfeil und Wischen)", async () => {
