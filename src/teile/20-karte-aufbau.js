@@ -9,20 +9,35 @@ function k2TripName(){
   var zs = zsOn(), zt = zs && Z(zs);
   return zs===BRW ? "Stöbern" : zt ? zt.name : noTrip() ? "Reise wählen" : T().name;
 }
-/* Kopf im geöffneten Bereich: Reise ⌄ | Tag ⌄ | × */
+/* Kopf im geöffneten Bereich, Entwurf B „Reisefeld wie in der Liste“ (Ferdinand 07.12.2026 22:24):
+   Zeile 1: graues Reisefeld (Titelbild rund, Name, Status · Zeitraum, ⌄) – antippen = Reise-Menü – und ×.
+   Zeile 2: Tag als graue Kapsel (Pop-up „Tag wählen“), rechts Stift (nur Ansicht) und ⋯. Darunter (dayKbs) Umschalter + Vorschläge, in der Ansicht nichts. */
+function k2TripSub(){
+  var zs = zsOn(), t = !zs && !noTrip() ? T() : null;
+  if(zs===BRW) return "Keine Reise"; if(zs) return "Ziel"; if(!t) return "";
+  if(isViewerOf(S.cur)) return esc(obsSub(S.cur));
+  return tstatHTML(t)+(t.opt ? "" : esc(" · "+rangeLabel(t.start, t.end)));
+}
+function k2TripThumb(){
+  var zs = zsOn(), nm = k2TripName();
+  if(zs || noTrip()) return "<span class=\"k2th\" style=\"--cc:var(--muted)\">"+(zs===BRW ? ic("roam") : ic("trip"))+"</span>";
+  var cov = typeof tripCover==="function" ? tripCover(S.cur) : null;
+  return "<span class=\"k2th\" style=\"--cc:"+tripColor(S.cur)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(nm))+"</i>")+"</span>";
+}
 function k2Head(){
   var el = $("k2h"); if(!el) return;
-  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
-  var h = "<button type=\"button\" class=\"k2f k2trip\" id=\"k2trip\" data-act=\"k2trip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
-    (!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\">"+ic("eye")+"</i>" : "")+"<b>"+esc(k2TripName())+"</b>"+CHEV+"</button>";
-  if(all || d) h += "<span class=\"k2dot\" aria-hidden=\"true\">·</span>";
-  if(all) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
-  else if(d) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
-  // Vorschlag C (Ferdinand 07.12.): Reise · Tag als ruhige Textzeile, rechts ⋯ (Mehr zum Tag: Route auf der Karte, Rückblick, Wege …) und ×
-  if(!zs && !noTrip()) h += edPen("k2m k2pen"); // Stift im Ansichtsmodus: Bearbeiten direkt hier starten
-  if(d && !all && dayMoreItems(d.key, ord(d.key).filter(function(x){ return !isHStop(x); }).length).length) h += "<button type=\"button\" class=\"k2m\" data-act=\"daymore\" data-day=\""+d.key+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu diesem Tag\" title=\"Mehr\">"+ic("more")+"</button>";
-  h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button>";
-  if(el.innerHTML!==h) el.innerHTML = h;
+  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn(), sub = k2TripSub();
+  var h = "<div class=\"k2r1\"><button type=\"button\" class=\"k2f k2trip\" id=\"k2trip\" data-act=\"k2trip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
+    k2TripThumb()+"<span class=\"k2tn\"><b>"+esc(k2TripName())+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+CHEV+"</button>"+
+    "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
+  var r2 = "";
+  if(all) r2 += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
+  else if(d) r2 += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
+  var rr = "";
+  if(!zs && !noTrip()) rr += edPen("k2m k2pen"); // Stift im Ansichtsmodus: Bearbeiten direkt hier starten
+  if(d && !all && dayMoreItems(d.key, ord(d.key).filter(function(x){ return !isHStop(x); }).length).length) rr += "<button type=\"button\" class=\"k2m\" data-act=\"daymore\" data-day=\""+d.key+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu diesem Tag\" title=\"Mehr\">"+ic("more")+"</button>";
+  if(r2 || rr) h += "<div class=\"k2r2\">"+r2+"<span class=\"k2sp\"></span>"+rr+"</div>";
+  if(el.innerHTML!==h){ el.innerHTML = h; fillPhotos(el); }
 }
 /* Leiste unten (eingeklappt): Titel Tagebuch, darunter Reise · Tag nur zur Info; die ganze Leiste öffnet den Bereich */
 var K2NOTE = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3.5H7A2.5 2.5 0 0 0 4.5 6v12A2.5 2.5 0 0 0 7 20.5h10a2.5 2.5 0 0 0 2.5-2.5V9z\"/><path d=\"M14 3.5V9h5.5M8.5 13h7M8.5 16.5h5\"/></svg>";

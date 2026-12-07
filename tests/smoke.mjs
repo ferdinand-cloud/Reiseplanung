@@ -1110,11 +1110,11 @@ async function dayHeadOk(where){
     const k = await page.evaluate(() => { const q = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right, h:b.height}; };
       return {trip:q("#k2h #k2trip"), day:q("#k2h .k2day"), x:q("#k2h .k2x"), W:innerWidth, acts:[...document.querySelectorAll("#body .dkbs .dkb")].map(b => b.getAttribute("data-act") || "tab:"+b.getAttribute("data-tab")), old:!!document.querySelector("#body .dh2") && getComputedStyle(document.querySelector("#body .dh2")).display!=="none"}; });
     ok(k.trip && k.day && k.x && !k.old, where+": Reise/Tag/× fehlen oder alter Tageskopf sichtbar "+JSON.stringify(k));
-    // Kopf C (Ferdinand 07.12.): Reise · Tag als Textzeile mit ⋯ und × (eine Zeile), darunter Umschalter Plan · Tagebuch · Wunschliste · Vorschläge; Kopf zusammen höchstens ~100 pt
-    ok([k.trip, k.day, k.x].every(b => b.h <= 36 && Math.abs((b.t+b.b)/2 - (k.trip.t+k.trip.b)/2) < 2) && k.trip.r <= k.day.l && k.day.r <= k.x.l && k.x.r <= k.W, where+": Reise, Tag und × nicht in einer flachen Zeile "+JSON.stringify(k));
+    // Kopf B (Ferdinand 07.12. 22:24): Zeile 1 graues Reisefeld (54 hoch, mit Bild und Unterzeile) + ×, Zeile 2 Tag als Kapsel; darunter Umschalter Plan · Tagebuch · Wunschliste · Vorschläge
+    ok(k.trip.h >= 50 && k.trip.h <= 56 && Math.abs((k.x.t+k.x.b)/2 - (k.trip.t+k.trip.b)/2) < 2 && k.trip.r <= k.x.l && k.x.r <= k.W && k.day.t >= k.trip.b && k.day.h <= 38 && k.day.l <= k.trip.l + 1, where+": Reisefeld + × oben, Tag darunter stimmt nicht "+JSON.stringify(k));
     ok(JSON.stringify(k.acts)===JSON.stringify(["dview","dview","tab:wish","sugtoggle"]), where+": Umschalter falsch "+JSON.stringify(k.acts));
     const sgh = await page.evaluate(() => { const sh = document.getElementById("sheet").getBoundingClientRect(), sg = document.querySelector("#body .k2seg").getBoundingClientRect(), ls = [...document.querySelectorAll("#body .k2seg .dkl")]; return {h:Math.round(sg.bottom - sh.top), seg:Math.round(sg.height), cut:ls.some(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().right > sg.right)}; });
-    ok(sgh.h <= 112 && sgh.seg <= 38 && !sgh.cut, where+": Kopf zu hoch oder Umschalter abgeschnitten "+JSON.stringify(sgh));
+    ok(sgh.h <= 185 && sgh.seg <= 42 && !sgh.cut, where+": Kopf zu hoch oder Umschalter abgeschnitten "+JSON.stringify(sgh));
     // Ferdinand 07.12.: Vorschläge NICHT im Umschalter (eigener runder Knopf in derselben Zeile); Zeile bleibt beim Scrollen oben stehen
     const sp = await page.evaluate(async () => { const row = document.querySelector("#body .k2row"), seg = row.querySelector(".k2seg"), sg = row.querySelector("[data-act=sugtoggle]"), b = document.getElementById("body");
       const inSeg = !!seg.querySelector("[data-act=sugtoggle]"), same = sg ? Math.abs((sg.getBoundingClientRect().top + sg.getBoundingClientRect().bottom)/2 - (seg.getBoundingClientRect().top + seg.getBoundingClientRect().bottom)/2) < 2 : false;
@@ -1768,6 +1768,21 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await rp(`setTripMode("view"); renderAll(); true`);
   ok(await rp(`isRO() && !finJ() && $("tabDay").textContent==="Tagesplan"`) && await page.locator("#body .jflow").count()===1 && await page.locator("#body ol.plan").count()===0, "Ansichtsmodus einer aktiven Reise falsch");
   ok(await page.locator("#jpMenu .sc-b.on").count()===0, "„Vergangene Reisen“ in der Liste noch hervorgehoben");
+});
+
+await test("Tagesplan-Kopf B: Reisefeld mit Bild, Name, Status · Zeitraum führt zum Reise-Menü; Tag + Stift + ⋯ darunter; Ansicht ohne Umschalter", async () => {
+  await seed();
+  await rp(`(function(){ setTripMode("view"); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  const k = await rp(`(function(){ var h = $("k2h"); return {name: h.querySelector("#k2trip .k2tn b").textContent, sub: h.querySelector("#k2trip .k2tn small") ? h.querySelector("#k2trip .k2tn small").textContent : "", th: !!h.querySelector("#k2trip .k2th"),
+    r2: [].map.call(h.querySelectorAll(".k2r2 > button"), function(b){ return b.className.split(" ").pop(); }).join(","), x: !!h.querySelector(".k2r1 .k2x"), seg: document.querySelectorAll("#body .k2seg").length }; })()`);
+  ok(k.name==="Testreise" && /Aktuell/.test(k.sub) && k.th && k.x, "Reisefeld unvollständig "+JSON.stringify(k));
+  ok(/k2day/.test(k.r2) && /k2pen/.test(k.r2), "Zeile 2 ohne Tag oder Stift "+JSON.stringify(k));
+  ok(k.seg===0, "Ansicht zeigt noch den Umschalter");
+  await shot("kopf-b-ansicht");
+  await click("#k2trip"); await page.waitForTimeout(400);
+  ok(await visible("#tripMenu"), "Reisefeld öffnet das Reise-Menü nicht");
+  await rp(`closeMenus(); setTripMode("edit"); renderAll(); true`); await page.waitForTimeout(250);
+  ok(await page.locator("#body .k2seg").count()===1 && await page.locator("#k2h .k2pen").count()===0, "Bearbeiten: Umschalter fehlt oder Stift sichtbar");
 });
 
 await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erledigte ausblenden bleibt", async () => {
