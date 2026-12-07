@@ -587,6 +587,8 @@ function drawOverlay(){
 }
 
 /* ---------- Ausschnitt ---------- */
+// Telefon: Ortskarte ist unten angedockt und fährt hoch – ihre Endlage (ohne die laufende Einblend-Bewegung) zählt, sonst springt die Karte zweimal
+function cardTopPx(){ var cd = $("card"); return desktop.matches ? cd.getBoundingClientRect().top : window.innerHeight - cd.offsetHeight; }
 var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function insets(){
   var top = document.querySelector(".top").getBoundingClientRect().bottom + 8;
@@ -595,7 +597,7 @@ function insets(){
   var cr = $("ctrl") && $("ctrl").getBoundingClientRect(), right = cr && cr.width ? Math.max(56, mr.right - cr.left + 8) : 56;
   var bottom = desktop.matches ? 0 : sheetVisible();
   // Telefon: offene Karte des Ortes liegt über der Karte → Punkte darüber zeigen
-  var cd = $("card"); if(!desktop.matches && cd && !cd.hidden && cd.getClientRects().length){ var cdr = cd.getBoundingClientRect(); if(cdr.top > mr.top + mr.height/3) bottom = Math.max(bottom, mr.bottom - cdr.top + 4); }
+  var cd = $("card"); if(!desktop.matches && cd && !cd.hidden && cd.getClientRects().length){ var cdt = cardTopPx(); if(cdt > mr.top + mr.height/3) bottom = Math.max(bottom, mr.bottom - cdt + 4); }
   var left = rail.width ? rail.right + 4 : 4;
   if(desktop.matches){ var sh = $("sheet") && $("sheet").getBoundingClientRect(); if(sh && sh.width && !document.body.classList.contains("side-off")) left = Math.max(left, sh.right + 4); }
   if(PL.open){ var pr = $("plView").getBoundingClientRect(); if(desktop.matches) left = Math.max(left, pr.right + 4); else bottom = Math.max(bottom, mr.bottom - pr.top + 4); } // Planer: Karte im freien Streifen darüber bzw. daneben
@@ -652,7 +654,7 @@ function revealPoint(p, z, always, again){
     var obs = [], vis = function(el){ return el && !el.hidden && el.getClientRects().length; };
     var jc = vis($("jPop")) ? $("jPop").querySelector(".ag-card") : null;
     if(desktop.matches) return revealFree(p, z, always, mr, [vis($("card")) ? $("card") : null, jc]);
-    [vis($("card")) ? $("card") : null, jc].forEach(function(el){ if(!el) return; var r = el.getBoundingClientRect(); if(r.left < cx && r.right > cx) obs.push([r.top - 8, r.bottom + 8]); });
+    [vis($("card")) ? $("card") : null, jc].forEach(function(el){ if(!el) return; var r = el.getBoundingClientRect(); if(r.left < cx && r.right > cx) obs.push(el.id==="card" ? [cardTopPx() - 8, Hh] : [r.top - 8, r.bottom + 8]); });
     var sv = sheetVisible(); if(sv) obs.push([Hh - sv, Hh]);
     var top = $("rail") && $("rail").getBoundingClientRect ? Math.max(0, $("rail").getBoundingClientRect().bottom) : 60; if(!(top > 0 && top < Hh/3)) top = 60;
     obs.push([0, top + 6]);

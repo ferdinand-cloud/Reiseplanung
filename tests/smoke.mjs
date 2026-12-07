@@ -7939,9 +7939,12 @@ await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Hö
   for(const vp of [{width:360, height:780}, {width:428, height:926}]){
     await page.setViewportSize(vp); await page.waitForTimeout(150);
     for(const n of [1, 2, 3]){
-      await rp(`T().photos.p4 = ${JSON.stringify(["ph_a","ph_b","ph_c"].slice(0, n))}; sel = null; renderCard(); select("p4"); true`);
+      await rp(`T().photos.p4 = ${JSON.stringify(["ph_a","ph_b","ph_c"].slice(0, n))}; sel = null; renderCard(); map.jumpTo({center:[P("p4").lo, P("p4").la]}); true`);
+      await page.waitForTimeout(400); await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:3000}).catch(() => {});
+      await rp(`window.__mv = 0; if(!window.__mvOn){ window.__mvOn = 1; var oe = window.__oe = map.easeTo; map.easeTo = function(o){ window.__mv++; return oe.apply(this, arguments); }; } select("p4"); revealPoint(P("p4"), 0, false); true`);
       await page.waitForSelector("#card:not([hidden]) .cphrow img[src]", {timeout:3000}).catch(() => {});
-      await page.waitForTimeout(320); await shot("ortskarte-"+vp.width+"-"+n+"fotos");
+      await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
+      await page.waitForTimeout(150); await shot("ortskarte-"+vp.width+"-"+n+"fotos");
       const r = await page.evaluate(() => { const c = document.querySelector("#card"), cr = c.getBoundingClientRect(), h = c.querySelector(".cht h3").getBoundingClientRect(), x = c.querySelector(".x").getBoundingClientRect();
         const ims = [...c.querySelectorAll(".cphrow .cphi")].map(e => e.getBoundingClientRect()), top = document.elementFromPoint(x.left + x.width/2, x.top + x.height/2);
         return {l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
@@ -7954,11 +7957,16 @@ await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Hö
       ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
       ok(r.imL >= 8 && r.imR <= r.W - 8 && r.sw <= r.cw + 1, "Fotos zu breit "+m);
       ok(r.maxH <= Math.round(r.H*0.6) + 1, "Höhe nicht begrenzt "+m);
+      await page.waitForTimeout(1100); await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:3000}).catch(() => {});
+      const pt = await rp(`(function(){ var q = map.project([P("p4").lo, P("p4").la]), c = $("card").getBoundingClientRect(), m = $("map").getBoundingClientRect(); return JSON.stringify({x:q.x + m.left, y:q.y + m.top, top:c.top, W:innerWidth}); })()`).then(JSON.parse);
+      ok(await rp(`window.__mv`) <= 1, "Karte springt beim Öffnen mehrmals (Einblenden falsch gemessen) "+m);
+      ok(pt.y > 60 && pt.y < pt.top - 10 && pt.x > 0 && pt.x < pt.W, "gewählter Punkt nicht oberhalb der Ortskarte sichtbar "+m+" "+JSON.stringify(pt));
     }
     ok(await page.evaluate(() => getComputedStyle(document.querySelector("#card"), "::before").content!=="none"), "Griff fehlt");
     await page.locator("#card .x").click(); await page.waitForTimeout(250);
     ok(!(await visible("#card")), "× schließt die Ortskarte nicht");
   }
+  await rp(`if(window.__oe){ map.easeTo = window.__oe; window.__mvOn = 0; } true`);
   await page.setViewportSize({width:390, height:844});
 });
 
