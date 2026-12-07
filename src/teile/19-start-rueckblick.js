@@ -420,9 +420,12 @@ function openStory(yr){
       "<div class=\"trs-pz\"><svg viewBox=\"0 0 20 20\" width=\"26\" height=\"26\" fill=\"#fff\" aria-hidden=\"true\"><rect x=\"5\" y=\"4\" width=\"3.2\" height=\"12\" rx=\"1\"/><rect x=\"11.8\" y=\"4\" width=\"3.2\" height=\"12\" rx=\"1\"/></svg></div>";
     var down = null;
     el.addEventListener("pointerdown", function(e){ if(e.target.closest("[data-trs],.trs-pub")) return; down = {x:e.clientX, t:Date.now()}; TRS.held = false; clearTimeout(TRS.hold); TRS.hold = setTimeout(function(){ TRS.held = true; trsPause(true); }, 220); });
-    var up = function(e){ clearTimeout(TRS.hold); if(!down) return; var d = down; down = null; if(TRS.held){ TRS.held = false; trsPause(false); return; }
-      if(e.type==="pointercancel") return; if(d.x < el.clientWidth*0.3) trsShow(TRS.i - 1); else if(TRS.i < TRS.sl.length - 1) trsShow(TRS.i + 1); };
+    var up = function(e){ clearTimeout(TRS.hold); if(!down) return; var d = down; down = null; if(TRS.held){ TRS.held = false; if(!pulledRecently(el)) trsPause(false); return; }
+      if(e.type==="pointercancel" || pulledRecently(el)) return; if(d.x < el.clientWidth*0.3) trsShow(TRS.i - 1); else if(TRS.i < TRS.sl.length - 1) trsShow(TRS.i + 1); };
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    // Wischen nach unten schließt (gemeinsame Funktion pullDown)
+    pullDown(el, {mover:function(){ return el.querySelector(".trs-st"); }, fade:function(){ return [].slice.call(el.querySelectorAll(".trs-bars,.trs-top")); },
+      skip:function(e){ return !!(e.target.closest && e.target.closest(".trs-pub")); }, begin:function(){ clearTimeout(TRS.hold); trsPause(true); }, cancel:function(){ trsPause(false); }, done:function(){ closeStory(); }});
     el.addEventListener("click", function(e){ var b = e.target.closest("[data-trs]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-trs");
       if(a==="close") closeStory(); else if(a==="again") trsShow(0); else if(a==="pub") trsPubAsk(); else if(a==="pdf"){ trsPause(true); pdfAsk(); }
       else if(a==="day"){ var k = b.getAttribute("data-day"); trsPause(true); if(k && dayByKey(k)){ closeStory(); if(!trcOpen()) openTripRecap(); openRecap(k); } } });
@@ -485,12 +488,13 @@ function phPull(o){
     s.el.style.transform = "translate3d("+s.dx+"px,"+ty+"px,0) scale("+sc+")";
     B().style.background = "rgba(0,0,0,"+(o.a * (1 - Math.min(1, Math.max(0, d) / (innerHeight * .38)))).toFixed(3)+")";
     s.fade.forEach(function(n){ n.style.opacity = String(Math.max(0, 1 - Math.max(0, d) / 80)); }); }
-  function clear(s0, ms){ setTimeout(function(){ if(s) return; s0.el.style.transition = ""; s0.el.style.transform = ""; s0.el.style.willChange = ""; B().style.transition = ""; B().style.background = "";
+  function clear(s0, ms){ setTimeout(function(){ if(s) return; s0.el.style.transition = ""; s0.el.style.transform = ""; s0.el.style.willChange = ""; s0.el.style.transformOrigin = ""; B().style.transition = ""; B().style.background = "";
     s0.fade.forEach(function(n){ n.style.transition = ""; n.style.opacity = ""; }); }, ms); }
   var api = {
     on:function(){ return !!s; },
     begin:function(x, y){ var el = o.el && o.el(); if(!el) return false; var now = performance.now();
       s = {x0:x, y0:y, dx:0, dy:0, el:el, fade:o.fade ? o.fade() : [], h:[{x:x, y:y, t:now}]};
+      var rb = el.getBoundingClientRect(); el.style.transformOrigin = Math.round(x - rb.left)+"px "+Math.round(y - rb.top)+"px"; // um den Punkt unter dem Finger verkleinern
       el.style.transition = "none"; el.style.willChange = "transform"; B().style.transition = "none"; s.fade.forEach(function(n){ n.style.transition = "none"; }); return true; },
     move:function(x, y){ if(!s) return; var now = performance.now(); s.dx = x - s.x0; s.dy = y - s.y0; s.h.push({x:x, y:y, t:now});
       while(s.h.length > 2 && now - s.h[0].t > 90) s.h.shift(); if(!raf) raf = requestAnimationFrame(paint); },
@@ -517,6 +521,25 @@ function phPull(o){
   };
   return api;
 }
+/* Wischen nach unten schließt – gemeinsame Funktion für Story-Vollbilder (Highlights, Stories, Reise-Story; Ferdinand 07.12.2026:
+   „von oben nach unten wischen ist Standard, soll sehr smooth sein“). Bild folgt dem Finger (auch seitlich), wird um den Fingerpunkt kleiner,
+   Hintergrund blendet aus, Knöpfe/Text verschwinden; ab 110 px oder mit Schwung fliegt es raus und schließt, sonst federt es zurück.
+   o = {mover:fn → bewegtes Element, fade:fn → [Elemente], done:fn (nach dem Rausfliegen), skip:fn → true = jetzt nicht (z. B. Bereich offen),
+        begin:fn (z. B. Pause), cancel:fn (zurückgefedert)}. root.__pulled = Zeitpunkt des letzten Ziehens (Tipp danach ignorieren). */
+function pullDown(root, o){
+  var sw = null, pull = phPull({el:o.mover, bg:root, a:1, fade:o.fade, done:o.done});
+  root.addEventListener("touchstart", function(e){ sw = null; if(e.touches.length!==1 || (o.skip && o.skip(e))) return; var t = e.touches[0]; sw = {x:t.clientX, y:t.clientY, mode:null}; }, {passive:true});
+  root.addEventListener("touchmove", function(e){ if(!sw) return;
+    if(e.touches.length!==1){ if(sw.mode==="v") pull.end(); sw = null; return; }
+    var t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+    if(!sw.mode){ if(dy > 0 && dy >= Math.abs(dx)) e.preventDefault(); if(Math.abs(dx) < 6 && Math.abs(dy) < 6) return; sw.mode = phPullMode(dx, dy);
+      if(sw.mode==="v"){ if(!pull.begin(sw.x, sw.y)){ sw.mode = "x"; return; } if(o.begin) o.begin(); } }
+    if(sw.mode!=="v") return; e.preventDefault(); root.__pulled = performance.now(); pull.move(t.clientX, t.clientY); }, {passive:false});
+  var end = function(){ if(!sw) return; var s0 = sw; sw = null; if(s0.mode!=="v") return; root.__pulled = performance.now(); pull.end();
+    var L = pull.last || {}; if(!(L.dy > 110 || (L.vy > .4 && L.dy > 20)) && o.cancel) o.cancel(); };
+  root.addEventListener("touchend", end); root.addEventListener("touchcancel", end);
+  return pull; }
+function pulledRecently(root){ return !!(root && root.__pulled && performance.now() - root.__pulled < 400); }
 function dragDownClose(lb, others, done, mover){
   var sw = null, pull = phPull({el:function(){ return mover ? mover() : lb.firstElementChild; }, bg:lb, a:.94, fade:function(){ return others ? others() : []; }, done:done});
   lb.addEventListener("touchstart", function(e){
