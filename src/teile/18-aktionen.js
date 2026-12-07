@@ -388,6 +388,11 @@ document.addEventListener("click", function(e){
     case "zback": if(zEdit && t.closest("#catPop")){ zEdit = null; closeCatPop(); break; } zEdit = null; zCloseUser(); break;
     case "zedit": zEdit = zEditFrom(t.getAttribute("data-z")); zRenderEdit(true); break;
     case "zsave": zSaveEdit(); break;
+    case "zsetopen": zSetV = true; var zse = $("zsView"); if(zse) zse.scrollTop = 0; zRenderPop(); break;
+    case "zsetback": zSetV = false; zRenderPop(); var zsb = $("zsView"); if(zsb) zsb.scrollTop = 0; break;
+    case "zmap": var zmz = t.getAttribute("data-z"); zClosePop(); wmOpen(zmz, NaN, NaN); break;
+    case "zall": zAll = !zAll; zRenderPop(); break;
+    case "zstrip": rspOpen(t.getAttribute("data-trip")); break;
     case "zdel": zDel(t.getAttribute("data-z")); break;
     case "zarea": var zf = zEdit && zEdit.res[+t.getAttribute("data-i")]; if(zf){ if($("zName")) zEdit.n = $("zName").value; zEdit.orte.push(zOrt(zf)); if(!zEdit.n.trim()) zEdit.n = (zf.properties||{}).name || ""; zEdit.q = ""; zEdit.res = []; zEdit.err = ""; zRenderEdit(); } break;
     case "zareadel": if(zEdit){ if($("zName")) zEdit.n = $("zName").value; zEdit.orte.splice(+t.getAttribute("data-i"), 1); zRenderEdit(); } break;
@@ -425,7 +430,7 @@ document.addEventListener("click", function(e){
     case "dcplan": var dk0 = t.getAttribute("data-k"); jpPopover("dc", t, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); break;
     case "dcday": dcAdd(t.getAttribute("data-k"), t.getAttribute("data-day")); break;
     case "dcmap": var dcr = DC.byKey[t.getAttribute("data-k")]; if(dcr){ closeDcPage(); poiSel = {n:dcr.n, cls:"", sub:"", c:dcr.c || "sight", la:dcr.la, lo:dcr.lo, addr:dcr.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:dcr.la, lo:dcr.lo}, 16, true); } break;
-    case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
+    case "dcreload": dcLoad(true); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
     case "dcsrcset": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "dcdemoset": lsSet("rp-dcdemo", dcDemoOn() ? "0" : "1"); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "locshareset": setGhost(!ghostOn()); refreshSettings(); break;
@@ -1183,12 +1188,12 @@ document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; i
 document.addEventListener("keydown", function(e){
   if(e.key!=="Escape" || e.defaultPrevented || e.isComposing) return;
   var vis = function(el){ return el && !el.hidden && el.getClientRects().length > 0; };
-  var xBtn = function(el){ return el && el.querySelector(".ag-x, [data-act=close], [data-act$=close], .x"); };
+  var xBtn = function(el){ return el && el.querySelector(".chi-top > .chi-x, .ag-x, [data-act=close], [data-act$=close], .x"); };
   var done = true;
   if($("jpMenu")) closeJpMore();
   else if(vis($("planPop"))){ PLANCTX = null; planPopClose(); }
   else if(["tripMenu","addMenu","mainMenu","layers"].some(function(id){ return vis($(id)); })) closeMenus();
-  else { var pop = ["zPop","srchPop","jPop","acctPop"].map($).filter(vis)[0], b = pop && xBtn(pop);
+  else { var pop = ["rspView","zsView","srchPop","jPop","acctPop"].map($).filter(vis)[0], b = pop && xBtn(pop);
     if(b) b.click(); else if(vis($("card")) && xBtn($("card"))) xBtn($("card")).click(); else done = false; }
   if(done) e.preventDefault();
 });

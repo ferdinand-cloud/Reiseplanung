@@ -19,12 +19,11 @@ function chOther(c){ var me = acct.user && acct.user.uid; return (c.members||[])
 function chName(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[0]; if(!f && u && !CHPROF[u]) chProf(u);
   var gn = ""; if(!f && !(CHPROF[u] && CHPROF[u].name)) CH.list.some(function(c){ return (gn = c.names && c.names[u]) ? true : false; });
   return (CHPROF[u] && CHPROF[u].name) || (f && f.name) || gn || "Freund"; }
-function chProf(u){
-  if(!u || CHPROF[u] || !fbDb) return; CHPROF[u] = {name:"", photo:""};
-  fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(chPage) renderCh(); if(pvCm && jp && jp.view) phMetaRefresh(); scheduleOverlay(); } }, function(){});
-}
+// Profil (Name, Bild) der Person: live über pfWatch (08e-profil-live.js), nur solange sie angezeigt wird
+function chProf(u){ if(!u || !fbDb) return; if(!CHPROF[u]) CHPROF[u] = {name:"", photo:""}; pfWatch(u); }
 function chAv(u, cls){ var p = CHPROF[u], nm = chName(u); chProf(u);
-  return p && p.photo ? "<img class=\""+cls+"\" src=\""+p.photo+"\" alt=\"\">" : "<span class=\""+cls+" init\" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
+  var da = " data-avu=\""+esc(u)+"\" data-avc=\""+esc(cls)+"\"";
+  return p && p.photo ? "<img class=\""+cls+"\""+da+" src=\""+p.photo+"\" alt=\"\">" : "<span class=\""+cls+" init\""+da+" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
 // Buchstaben-Kreis ohne Profilbild: je Person ein fester, gedämpfter Farbton
 function chHue(u){ var h = 2166136261; String(u||"").split("").forEach(function(c){ h = Math.imul(h ^ c.charCodeAt(0), 16777619); }); return Math.round(((h >>> 0) % 997) * 137.508) % 360; }
 function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date();
@@ -58,7 +57,6 @@ var chUn = null, chUnReg = false, CHTOAST = {};
 function chRefresh(){
   return new Promise(function(res){
     if(!acct.user || !fbDb){ res(); return; }
-    Object.keys(CHPROF).forEach(function(u){ delete CHPROF[u]; });
     if(chOpen){ var cid = chOpen;
       // nur den Verlauf neu holen – die gelesene Stelle bleibt stehen (kein Sprung zur neuesten Nachricht)
       var fin = false, done = function(){ if(!fin){ fin = true; res(); } }; setTimeout(done, 2500);

@@ -650,14 +650,18 @@ function googleBlock(){
    Die E-Mail steht nur im eigenen Folgen-Dokument und nur, solange ihr euch gegenseitig folgt.
    Frühere Freundschaften (friendReqs) werden einmalig zu gegenseitigem Folgen; die Anfrage bleibt unverändert,
    fmig/{Anfrage-Kennung} merkt, dass sie umgewandelt ist. ---------- */
-var FRIN = {}, FROUT = {}, FRREADY = false, PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
+var FRUPD = null, FRIN = {}, FROUT = {}, FRREADY = false, PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
 function folRef(a, b){ return fbDb.collection("follows").doc(a+"_"+b); }
 function frWatch(){
   if(!fbDb || !acct.user || frUnsub.length) return;
   var uid0 = acct.user.uid;
-  fbDb.collection("profiles").doc(uid0).get().then(function(d){ PROF = d.exists ? d.data() : null; refreshSettings(); navAv(); if(profOpen) renderProfile(); setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); }, function(){});
+  // eigenes Profil live: Änderungen von einem anderen Gerät (Bild, Name, Einstellungen) erscheinen ohne Neuladen
+  var meFirst = true, meSig = null;
+  frUnsub.push(fbDb.collection("profiles").doc(uid0).onSnapshot(function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
+    if(!meFirst && sg===meSig) return; meSig = sg; PROF = v; refreshSettings(); navAv(); if(profOpen) renderProfile(); if(!meFirst) stRowRender();
+    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); } }, function(){}));
   var A = [], B = [], FI = [], FO = [], NAMES = FRNAMES, asked = {}, gotA = false, gotB = false, gotI = false, gotO = false, folOk = null, migDone = {}, mailDone = {};
-  var nameOf = function(u, alt){ if(u && !asked[u]){ asked[u] = 1; fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CREATOR[u] = v.creator===true; } if(v && v.name){ NAMES[u] = v.name; upd(); } }, function(){}); } return NAMES[u] || alt || ""; };
+  var nameOf = function(u, alt){ if(u) pfWatch(u); return NAMES[u] || alt || ""; };   // Name/Creator kommen live über pfGot, danach FRUPD
   var upd = function(){
     if(folOk===false){
       // Regeln für „follows“ noch nicht veröffentlicht: bisherige Freundschaften weiter nutzen
@@ -675,7 +679,7 @@ function frWatch(){
       FR.followers = FR.friends; FR.following = FR.friends;
       FR.inc.sort(function(a, b){ return b.at - a.at; });
       FRIN = {}; FI.forEach(function(r){ FRIN[r.from] = r.st||"ok"; }); FROUT = {}; FO.forEach(function(r){ FROUT[r.to] = r.st||"ok"; });
-      FRREADY = gotI && gotO; folMail(); folMigrate(); aboSync(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
+      FRREADY = gotI && gotO; folMail(); folMigrate(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     }
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
@@ -683,6 +687,7 @@ function frWatch(){
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
+  FRUPD = upd;
   // E-Mail nur im eigenen Folgen-Dokument und nur bei gegenseitigem Folgen (für Einladungen zu Reisen)
   var folMail = function(){
     var mm = myMail(), fi = {}; FI.forEach(function(r){ if(r.st!=="req") fi[r.from] = 1; });
@@ -729,7 +734,7 @@ function frWatch(){
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
   chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRUPD = null; pfStop(); lqStopAll(); FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -860,6 +865,7 @@ function aboSet(u, on){
   aboSave(); aboSync(); aboRefresh(); if(typeof DC!=="undefined"){ DC.at = 0; ABP.at = 0; }
 }
 function aboRefresh(){
+  stSync();   // Story-Leiste: neue/entfernte Abos bekommen bzw. verlieren ihren Zuhörer
   var mm = $("jpMenu"); if(mm && mm.getAttribute("data-kind")==="frmenu" && mm.getAttribute("data-uid")) mm.innerHTML = frMenuHTML(mm.getAttribute("data-uid"));
   renderFrRes(); refreshSettings(); if(typeof gsPage!=="undefined" && gsPage) renderGs(); if(typeof dcPage!=="undefined" && dcPage) renderDc(); if(profOpen) renderProfile();
 }
@@ -867,7 +873,7 @@ function aboRefresh(){
 var aboAsked = {};
 function aboProfiles(){
   if(!fbDb) return; ABO.c.concat(ABO.cnt).forEach(function(u){ if(aboAsked[u]) return; aboAsked[u] = 1;
-    fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CREATOR[u] = v.creator===true; if(v.name) FRNAMES[u] = v.name; } aboSync(); aboRefresh(); }, function(){}); });
+    pfWatch(u); });   // Creator-Status/Name live (pfGot → aboSync/aboRefresh bei Änderung)
 }
 // Abonnenten-Zahl abgleichen: bei jedem abonnierten Creator genau einmal mitgezählt
 function aboSync(){

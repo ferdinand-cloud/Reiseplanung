@@ -471,3 +471,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung (v723):** `ntOpen()` prüft vor dem Wechsel die Art: Ziel → Mitteilungen schließen und das Ziel im Profil › Ziele öffnen (`openZiele`, wie „Ziel öffnen“ in der Suche); archivierte Reise → Hinweis „… liegt im Archiv“, kein Wechsel. Normale Reisen wie bisher (Beitritt → Reise mit Reiter Mitreisende). v726: × bzw. Tippen neben das Ziel führt zurück zu den Mitteilungen (Zurück-Regel, `zFromNt`/`zCloseUser`).
 
 **Test:** „Mitteilungen: Beitritt öffnet genau die Reise bzw. das Ziel, nicht eine andere Reise“.
+
+---
+
+## 2026-12-07 · Geändertes Profilbild und neue Stories anderer erscheinen erst nach Neuladen
+
+**Meldung (Ferdinand):** Ändert jemand sein Profilbild oder lädt eine Story hoch, sehen die anderen das erst nach Neuladen der App. Vergleichbare Stellen prüfen.
+
+**Ursache:** Profile anderer wurden je Person genau einmal per `get()` geholt und in `CHPROF`/`FRNAMES`/`CREATOR` gemerkt (`chProf`, `nameOf` in frWatch, `aboProfiles`); ein zweites Laden verhinderte der Merker selbst. Das eigene Profil ebenfalls nur einmal (`frWatch`). Stories: `stLoad` holte `stidx` je Person per `get()` höchstens alle 2 Minuten und nur beim Zeichnen von Entdecken. Gleiches Muster bei Highlights auf fremden Profilen (`HLF` einmal je Sitzung) und den Entdecken-Feeds (`dcLoad`/`pubLoad`/`abpLoad`, `get()` mit 2-Minuten-Sperre).
+
+**Lösung (v737):** Zuhörer (`onSnapshot`) statt `get()`, aber nur für Angezeigtes: `pfWatch` (08e-profil-live.js) je angezeigter Person, höchstens 200 gleichzeitig; Bild-Kreise aus `chAv` tragen `data-avu` und werden bei neuem Bild direkt ersetzt. Eigenes Profil live. Stories: Zuhörer je Person auf `stidx/{uid}`, neue Einträge einzeln nachgeladen. Highlights fremder Profile live, solange die Seite offen ist. Entdecken: Abfragen bleiben als Zuhörer offen (LQ); ist der Feed gescrollt, wird erst oben neu gezeichnet. Kosten: Start wie `get()`, danach nur echte Änderungen (günstiger als das bisherige Neuladen alle 2 Minuten). Abmelden beendet alle Zuhörer.
+
+**Test:** „Live: geändertes Profilbild/Name anderer, neue Stories, Highlights und Entdecken-Beiträge …“ (Firestore-Ersatz mit echten Zuhörern).

@@ -17,7 +17,7 @@ function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClos
   PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null};
   el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Profil"); pfoRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); pfoLoad(); }
-function pfoClose(now){ var el = $("pfoView"); pfoMapStop(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
+function pfoClose(now){ var el = $("pfoView"); pfoMapStop(); hlFUnwatch(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!PFO){ el.hidden = true; el.innerHTML = ""; } }, 520); }
 function pfoIsFriend(u){ return frState(u)==="friend"; }
 function pfoCreator(){ var p = PFO && PFO.prof || {}; return !!(p.creator || (typeof CREATOR!=="undefined" && CREATOR[PFO.uid])); }
@@ -26,7 +26,7 @@ function pfoMyCount(ok){ if(!ok || !fbDb || !acct.user || !PROF) return; var n =
   fbDb.collection("profiles").doc(acct.user.uid).set({nFr:n}, {merge:true}).catch(function(){}); }
 function pfoLoad(){ var u = PFO && PFO.uid; if(!u || !fbDb) return;
   fbDb.collection("profiles").doc(u).get().then(function(d){ if(!PFO || PFO.uid!==u) return; var v = d.exists && d.data(); if(!v) return;
-    PFO.prof = v; CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(typeof CREATOR!=="undefined" && v.creator===true) CREATOR[u] = true;
+    PFO.prof = v; pfGot(u, v);   // ersetzt auch veraltete Bild-Kreise überall
     // Creator: Abonnenten = Freunde (zählen automatisch mit) + nicht befreundete Abonnenten (Ferdinand 07.12.2026) → subCount
     var setN = function(n){ if(PFO && PFO.uid===u){ PFO.subs = n; pfoRender(true); } };
     if(v.creator===true){ if(typeof subCount==="function") subCount(u, setN);
