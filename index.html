@@ -947,19 +947,52 @@ body.pvfull.rc-on #rc{visibility:hidden}
 #pvLayer .pv-like.on{background:rgba(255,255,255,.9);color:#e0245e}
 #pvLayer .pvi.warn{color:#ff8a80}
 #pvLayer .pv-save.hot{background:#fff;color:#111}
-.pv-panel{position:absolute;left:0;right:0;bottom:0;z-index:4;max-height:62%;display:flex;flex-direction:column;gap:8px;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;background:var(--glass-hi,var(--sheet));-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);color:var(--ink);box-shadow:0 -6px 24px rgba(0,0,0,.35)}
-.pv-ph{display:flex;align-items:center;justify-content:space-between}
-.pv-ph b{font:600 16px/1.2 var(--f-body)}
-.pv-ph .x{width:30px;height:30px;border:0;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center;padding:0}
+/* Kommentare im Foto: Bereich von unten wie Instagram (Griff, × links, Titel mittig), Herz je Kommentar, Antworten eingerückt */
+.pv-panel{position:absolute;left:0;right:0;bottom:0;z-index:4;height:62%;max-height:calc(100% - env(safe-area-inset-top,0px) - 64px);display:flex;flex-direction:column;padding:0 0 env(safe-area-inset-bottom,0px);border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink);box-shadow:0 -8px 30px rgba(0,0,0,.3);animation:shup .32s cubic-bezier(.2,.8,.2,1);transition:height .3s cubic-bezier(.2,.8,.2,1),padding-bottom .25s cubic-bezier(.2,.8,.2,1)}
+.pv-panel.full{height:calc(100% - env(safe-area-inset-top,0px) - 64px)}
+.pv-grip{width:38px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 2px;flex:0 0 auto}
+.pv-ph{display:grid;grid-template-columns:32px 1fr 32px;align-items:center;padding:2px 14px 8px;touch-action:none}
+.pv-ph b{text-align:center;font:600 16px/1.2 var(--f-body)}
+.pv-ph .x{width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center;padding:0}
 .pv-ph .x svg{width:14px;height:14px}
-.pv-panel .pv-who{margin:0;font-size:13px;color:var(--muted)}
-.pv-panel .cmlist{overflow-y:auto;min-height:0;flex:1}
-.pv-panel .gnew{margin:0}
+.pv-panel .pv-who{margin:0;padding:0 16px 10px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;border-bottom:.5px solid var(--line)}
+.pv-stk{display:flex}.pv-stk .cmav{margin-right:-7px;box-shadow:0 0 0 2px var(--sheet)}.pv-stk .cmav:last-child{margin-right:0}
+.cmav{flex:0 0 auto;width:32px;height:32px;border-radius:50%;object-fit:cover;display:grid;place-items:center;color:#fff;font:600 13px/1 var(--f-body);background:var(--accent)}
+.cmav.s{width:24px;height:24px;font-size:11px}
+.cmav.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.pv-panel .cmlist.ig{display:flex;flex-direction:column;gap:14px;overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1;margin:0;padding:12px 14px 12px 16px}
+.pv-none{margin:auto;text-align:center;color:var(--muted);font-size:13px}.pv-none b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.cm-th{display:flex;flex-direction:column;gap:10px}
+.cm.ig{display:flex;align-items:flex-start;gap:10px;background:none;border-radius:0;padding:0}
+.cm.ig.re{margin-left:42px}
+.cm.ig .cm-b{flex:1;min-width:0}
+.cm.ig p{margin:0;font-size:14px;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere}
+.cm.ig p > b{font-size:14px;font-weight:600}
+.cm-m{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:3px;font-size:12px;color:var(--muted);font-weight:500}
+.cm-m button{border:0;background:none;padding:0;font:600 12px/1.3 var(--f-body);color:var(--ink);cursor:pointer}
+.cm-m .cm-del{color:var(--muted);font-weight:500}
+.cm-hrt{flex:0 0 26px;border:0;background:none;padding:2px 0 0;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font:500 11px/1 var(--f-body);cursor:pointer}
+.cm-hrt svg{width:16px;height:16px}
+.cm-hrt.on{color:#E0245E}
+.cm-hrt span:empty{display:none}
+.cm-more{align-self:flex-start;margin-left:42px;border:0;background:none;padding:0;display:flex;align-items:center;gap:8px;font:600 12px/1.3 var(--f-body);color:var(--muted);cursor:pointer}
+.cm-more:before{content:"";width:22px;height:1px;background:currentColor;opacity:.6}
+.pv-quick{display:flex;justify-content:space-around;padding:6px 12px;border-top:.5px solid var(--line);flex:0 0 auto}
+.pv-quick button{border:0;background:none;font-size:22px;line-height:1;padding:4px 6px;cursor:pointer}
+.pv-in{margin:0;padding:4px 14px 10px;flex:0 0 auto}
+.pv-re{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 6px;font-size:12.5px;color:var(--muted)}
+.pv-re[hidden]{display:none}
+.pv-re button{border:0;background:none;color:var(--muted);padding:2px;display:grid;place-items:center}.pv-re svg{width:12px;height:12px}
+.pv-inr{display:flex;align-items:center;gap:10px}
+.pv-inr input{flex:1;min-width:0;height:40px;border-radius:20px;border:.5px solid var(--line);background:var(--fill);padding:0 14px;font:inherit;font-size:16px;color:inherit}
+.pv-send{flex:0 0 40px;width:40px;height:40px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}
+.pv-send svg{width:18px;height:18px}
 /* Tastatur offen: angedockte Eingabebereiche (.kbdock) bleiben unten angedockt und wachsen um die Tastaturhöhe – Inhalt sitzt direkt
    über der Tastatur, darunter (hinter Tastatur, Safari-Leiste und Formular-Pfeilen) nur die Fläche, kein Foto. Oben höchstens bis unter das × */
 .kbdock{transition:padding-bottom .25s cubic-bezier(.2,.8,.2,1)}
 body.kb-dock .kbdock{padding-bottom:calc(12px + var(--dkkb,0px))}
-body.kb-dock .pv-panel{max-height:calc(100% - env(safe-area-inset-top,0px) - 64px)}
+body.kb-dock .pv-panel{height:calc(62% + var(--dkkb,0px));padding-bottom:var(--dkkb,0px)}
+body.kb-dock .pv-panel.full{height:calc(100% - env(safe-area-inset-top,0px) - 64px)}
 .pv-track.zoomed{overflow-x:hidden;touch-action:none}
 .pv-track.zoomed .pv-slide{touch-action:none}
 .pv-arr{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font:600 22px/1 var(--f-body);display:grid;place-items:center;padding:0 0 2px;cursor:pointer}
@@ -6951,7 +6984,7 @@ function cmWatch(){
   cmUnsub = function(){ uns.forEach(function(f){ try { f(); } catch(e){} }); };
 }
 /* in welchen Bereich ein Kommentar gehört: privat, wenn der Ort oder das Foto privat ist */
-function cmCol(pid){ var m = /^(ph|lk):(.+)$/.exec(pid||""); return (m ? isPrivPh(m[2]) : isPrivP(pid)) ? "pcomments" : "comments"; }
+function cmCol(pid){ if(/^lc:/.test(pid||"")){ var pc = cmById(pid.slice(3)); return pc ? (pc.col || cmCol(pc.pid)) : "comments"; } var m = /^(ph|lk):(.+)$/.exec(pid||""); return (m ? isPrivPh(m[2]) : isPrivP(pid)) ? "pcomments" : "comments"; }
 function cmRef(pid){ return tripRef(S.cur).collection(cmCol(pid)); }
 // nach Änderungen der Privat-Markierung Kommentare in den richtigen Bereich verschieben
 var cmRsT = null;
@@ -7098,6 +7131,11 @@ function ntSyncTrips(){
       qs.docChanges().forEach(function(ch){
         if(ch.type!=="added") return;
         var v = ch.doc.data(); if(!v || v.by===ntUid) return;
+        if(/^lc:/.test(v.pid||"")){   // Herz an einem Kommentar: nur der Verfasser des Kommentars bekommt eine Mitteilung
+          if(v.cby!==ntUid) return; var tr1 = S.trips[id] || {}, on = v.on || "", ph1 = /^ph:/.test(on) ? on.slice(3) : "", pp1 = ph1 ? "" : on;
+          if(ph1) Object.keys(tr1.photos||{}).forEach(function(k){ if((tr1.photos[k]||[]).indexOf(ph1) > -1) pp1 = k; });
+          ntName(v.by, v.email||"", function(nm){ ntAdd({id:"lc:"+ch.doc.id+":"+(v.at||0), type:"like", trip:id, pid:pp1, ph:ph1, at:v.at || Date.now(), text:nm+" gefällt dein Kommentar in „"+tripName(id)+"“", sub:""}); });
+          return; }
         var tr0 = S.trips[id] || {}, kind = /^ph:/.test(v.pid||"") ? "phc" : /^lk:/.test(v.pid||"") ? "like" : "", phid = kind ? v.pid.slice(3) : "", ppid = v.pid;
         if(kind){ ppid = ""; Object.keys(tr0.photos||{}).forEach(function(k){ if((tr0.photos[k]||[]).indexOf(phid) > -1) ppid = k; }); }
         var p = (tr0.places || {})[ppid];
@@ -8814,7 +8852,7 @@ function chName(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[
   return (CHPROF[u] && CHPROF[u].name) || (f && f.name) || gn || "Freund"; }
 function chProf(u){
   if(!u || CHPROF[u] || !fbDb) return; CHPROF[u] = {name:"", photo:""};
-  fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(chPage) renderCh(); scheduleOverlay(); } }, function(){});
+  fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(chPage) renderCh(); if(pvCm && jp && jp.view) phMetaRefresh(); scheduleOverlay(); } }, function(){});
 }
 function chAv(u, cls){ var p = CHPROF[u], nm = chName(u); chProf(u);
   return p && p.photo ? "<img class=\""+cls+"\" src=\""+p.photo+"\" alt=\"\">" : "<span class=\""+cls+" init\" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
@@ -18303,13 +18341,68 @@ function phMetaHTML(ph){
   if(soc && pvCm){
     var others = L.filter(function(c){ return c.by!==acct.user.uid; });
     var who = mine ? (others.length ? "dir und "+(others.length===1 ? phWho(others[0]) : others.length+" anderen") : "dir") : others.length===1 ? phWho(others[0]) : others.length ? others.length+" Personen" : "";
-    h += "<div class=\"pv-panel kbdock\"><div class=\"pv-ph\"><b>Kommentare"+(C.length ? " · "+C.length : "")+"</b><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button></div>"+
-         (who ? "<p class=\"pv-who\">Gefällt "+esc(who)+"</p>" : "")+
-         "<div id=\"pvCm\" class=\"cmlist\">"+(C.length ? cmListHTML("ph:"+ph) : "<p class=\"note\">Noch keine Kommentare zu diesem Foto.</p>")+"</div>"+
-         "<form class=\"gnew\" id=\"phcForm\"><input type=\"text\" id=\"phcIn\" maxlength=\"1000\" placeholder=\"Kommentieren · @ erwähnt\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Senden</button></form></div>";
+    var stk = L.slice().sort(function(x, y){ return (y.by===acct.user.uid) - (x.by===acct.user.uid); }).slice(0, 3);
+    h += "<div class=\"pv-panel kbdock"+(PVFULL ? " full" : "")+"\" role=\"dialog\" aria-label=\"Kommentare\"><div class=\"pv-grip\" aria-hidden=\"true\"></div>"+
+         "<div class=\"pv-ph\"><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button><b>Kommentare</b><span class=\"pv-sp\"></span></div>"+
+         (who ? "<p class=\"pv-who\"><span class=\"pv-stk\">"+stk.map(function(c){ return cmAv(c.by, "cmav s"); }).join("")+"</span>Gefällt "+esc(who)+"</p>" : "")+
+         "<div id=\"pvCm\" class=\"cmlist ig\">"+(C.length ? cmIgHTML("ph:"+ph) : "<p class=\"note pv-none\"><b>Noch keine Kommentare</b>Schreib den ersten.</p>")+"</div>"+
+         "<div class=\"pv-quick\" role=\"group\" aria-label=\"Emoji einfügen\">"+PVEMO.map(function(e){ return "<button type=\"button\" data-act=\"cmemoji\" data-v=\""+e+"\" aria-label=\"Emoji "+e+" einfügen\">"+e+"</button>"; }).join("")+"</div>"+
+         "<form class=\"pv-in\" id=\"phcForm\"><div class=\"pv-re\" id=\"pvRe\""+(REPLY && REPLY.pid==="ph:"+ph ? "" : " hidden")+">"+(REPLY && REPLY.pid==="ph:"+ph ? pvReTxt() : "")+"</div><div class=\"pv-inr\">"+cmAv(acct.user.uid, "cmav")+
+         "<input type=\"text\" id=\"phcIn\" maxlength=\"1000\" placeholder=\"Kommentieren …\" autocomplete=\"off\" enterkeyhint=\"send\" aria-label=\"Kommentar\">"+
+         "<button type=\"submit\" class=\"pv-send\" aria-label=\"Senden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 16V4M5 9l5-5 5 5\"/></svg></button></div></form></div>";
   }
   return h;
 }
+/* ---------- Kommentare im Foto wie Instagram: Herz je Kommentar ("lc:<Kommentar>"), Antworten eingerückt unter dem ersten Kommentar ---------- */
+var PVEMO = ["❤️", "😍", "😋", "🔥", "👏", "😮"], CMOPEN = {}, PVFULL = false;
+function cmAv(u, cls){ if(acct.user && u===acct.user.uid) return avHTML(cls); return chAv(u, cls); }
+function cmLikes(cid){ return (CMTS["lc:"+cid] || []).filter(function(c, i, a){ return a.findIndex(function(y){ return y.by===c.by; })===i; }); }
+function cmAgo(at){ if(!at) return ""; var m = Math.max(0, Math.round((Date.now() - at) / 60000));
+  if(m < 1) return "Jetzt"; if(m < 60) return m+" Min."; if(m < 1440) return Math.round(m/60)+" Std."; if(m < 10080) return Math.round(m/1440)+" T.";
+  return new Date(at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}); }
+// Wurzel eines Antwort-Fadens: der erste Kommentar, auf den (über Antworten) geantwortet wurde
+function cmRoot(c, list){ var seen = {}, cur = c; while(cur && cur.replyTo && !seen[cur.id]){ seen[cur.id] = 1; var up = list.filter(function(x){ return x.id===cur.replyTo; })[0]; if(!up) break; cur = up; } return cur; }
+function cmIgOne(c, re){
+  var me = acct.user && acct.user.uid, mine = c.by===me, nm = personName(c.by) || (CHPROF[c.by] && CHPROF[c.by].name) || "", who = nm || c.email || "Jemand";
+  var L = cmLikes(c.id), on = L.some(function(x){ return x.by===me; });
+  var HP = "<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>";
+  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\">"+cmAv(c.by, re ? "cmav s" : "cmav")+
+    "<div class=\"cm-b\"><p><b>"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
+    (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+"</div></div>"+
+    (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
+}
+function cmIgHTML(pid){
+  var list = CMTS[pid] || [], tops = [], kids = {};
+  list.forEach(function(c){ var r = cmRoot(c, list); if(r===c) tops.push(c); else (kids[r.id] = kids[r.id] || []).push(c); });
+  return tops.map(function(c){ var k = kids[c.id] || [], open = CMOPEN[c.id], shown = open ? k : k.slice(0, 1), rest = k.length - shown.length;
+    return "<div class=\"cm-th\">"+cmIgOne(c, false)+shown.map(function(x){ return cmIgOne(x, true); }).join("")+
+      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\">"+(rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen")+"</button>"
+        : open && k.length > 1 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\">Antworten ausblenden</button>" : "")+"</div>"; }).join("");
+}
+function pvReTxt(){ var me = acct.user && REPLY && REPLY.uid===acct.user.uid; return "<span>"+(me ? "Antwort auf deinen Kommentar" : "Antwort an "+esc(REPLY && REPLY.name || "Kommentar"))+"</span><button type=\"button\" data-act=\"cmrecancel\" aria-label=\"Antwort abbrechen\">"+PVX+"</button>"; }
+function pvReBar(){ var b = $("pvRe"); if(!b) return; var on = !!(REPLY && jp && jp.view && REPLY.pid==="ph:"+jp.view); b.hidden = !on; b.innerHTML = on ? pvReTxt() : ""; }
+function cmLike(cid){
+  var c = cmById(cid); if(!c || !acct.user || !fbDb) return;
+  var me = acct.user.uid, key = "lc:"+cid, mine = cmLikes(cid).some(function(x){ return x.by===me; }), ref = tripRef(S.cur).collection(c.col || cmCol(c.pid)).doc("lc_"+cid+"_"+me);
+  var L = CMTS[key] = (CMTS[key] || []).filter(function(x){ return x.by!==me; });
+  if(!mine) L.push({id:"lc_"+cid+"_"+me, pid:key, by:me, at:Date.now(), text:"❤", col:c.col});
+  phMetaRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
+  (mine ? ref.delete() : ref.set({pid:key, text:"❤", by:me, email:myMail(), at:Date.now(), cby:c.by||"", on:c.pid||""})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
+}
+// Griff/Kopf des Kommentarbereichs ziehen: hoch = ganze Höhe, runter = kleiner bzw. schließen; Antippen des Griffs schaltet um
+(function(){ var y0 = null, pnl = null, dy = 0;
+  function start(e){ var t = e.target.closest && e.target.closest(".pv-panel .pv-grip, .pv-panel .pv-ph"); if(!t || e.target.closest(".x")) return;
+    pnl = t.closest(".pv-panel"); y0 = (e.touches ? e.touches[0] : e).clientY; dy = 0; pnl.style.transition = "none"; }
+  function move(e){ if(y0===null || !pnl) return; dy = (e.touches ? e.touches[0] : e).clientY - y0; pnl.style.transform = dy > 0 ? "translateY("+dy+"px)" : ""; if(e.cancelable) e.preventDefault(); }
+  function end(){ if(y0===null || !pnl) return; var d = dy, p0 = pnl; y0 = null; pnl = null; p0.style.transition = ""; p0.style.transform = "";
+    if(Math.abs(d) < 6){ return; }
+    if(d < -40){ PVFULL = true; } else if(d > 60){ if(PVFULL) PVFULL = false; else { pvCm = false; REPLY = null; var ae = document.activeElement; if(ae && ae.id==="phcIn") ae.blur(); } }
+    phMetaRefresh(); }
+  document.addEventListener("touchstart", start, {passive:true}); document.addEventListener("touchmove", move, {passive:false}); document.addEventListener("touchend", end, {passive:true});
+  document.addEventListener("mousedown", start); document.addEventListener("mousemove", function(e){ if(y0!==null) move(e); }); document.addEventListener("mouseup", end);
+  document.addEventListener("click", function(e){ var g = e.target.closest && e.target.closest(".pv-panel .pv-grip"); if(!g) return; PVFULL = !PVFULL; phMetaRefresh(); });
+})();
 function saveBtn(ph){ return (isRO() ? "" : "<button type=\"button\" class=\"pv-save pv-mv\" data-act=\"phmovepop\" data-ph=\""+ph+"\" title=\"Einem anderen Ort zuordnen\">"+ic("pin")+"<span>Ort</span></button>") + "<button type=\"button\" class=\"pv-save"+(CAMF[ph] && !CAMF[ph].saved ? " hot" : "")+"\" data-act=\"phsave\" data-ph=\""+ph+"\" title=\"In der Fotomediathek sichern\">"+ic("download")+"<span>"+(CAMF[ph] && !CAMF[ph].saved ? "In Fotos sichern" : "Sichern")+"</span></button>"; }
 /* „Mehr“ in der Foto-Ansicht: Zuordnen, Sichern, Löschen */
 function openPhMore(ph, btn){
@@ -18359,9 +18452,17 @@ function phMoveTo(toPid){
 }
 function phMetaRefresh(){
   var m = $("pvMeta"); if(!m || !jp || !jp.view) return;
-  var ae = document.activeElement, typing = ae && ae.id==="phcIn", val = typing ? ae.value : "";
-  if(typing){ var a = $("pvCm"); if(a){ var tmp = document.createElement("div"); tmp.innerHTML = phMetaHTML(jp.view); var nc = tmp.querySelector("#pvCm"), na = tmp.querySelector(".pv-acts"); if(nc) a.innerHTML = nc.innerHTML; var oa = m.querySelector(".pv-acts"); if(oa && na) oa.innerHTML = na.innerHTML; } return; }
-  m.innerHTML = phMetaHTML(jp.view);
+  var tmp = document.createElement("div"); tmp.innerHTML = phMetaHTML(jp.view);
+  // Kommentarbereich schon offen und bleibt offen: nur Liste, Gefällt-Zeile und Knöpfe tauschen – Eingabe, Fokus und Scrollstand bleiben
+  var op = m.querySelector(".pv-panel"), np = tmp.querySelector(".pv-panel");
+  if(op && np){
+    var oc = $("pvCm"), nc = np.querySelector("#pvCm"), st = oc ? oc.scrollTop : 0; if(oc && nc){ oc.innerHTML = nc.innerHTML; oc.scrollTop = st; }
+    var ow = op.querySelector(".pv-who"), nw = np.querySelector(".pv-who"); if(ow && nw) ow.innerHTML = nw.innerHTML; else if(ow) ow.remove(); else if(nw) op.insertBefore(nw, oc);
+    op.classList.toggle("full", np.classList.contains("full"));
+    [".pv-side", ".pv-cap"].forEach(function(q){ var o = m.querySelector(":scope > "+q), n = tmp.querySelector(":scope > "+q); if(o && n) o.replaceWith(n); });
+    var oav = op.querySelector(".pv-inr > .cmav"), nav = np.querySelector(".pv-inr > .cmav"); if(oav && nav) oav.replaceWith(nav);
+    pvReBar(); return; }
+  m.innerHTML = ""; while(tmp.firstChild) m.appendChild(tmp.firstChild);
 }
 /* nur aktuelles Foto ±2 im Speicher halten – bei vielen Fotos (Rückblick) sonst Absturz durch Speichermangel */
 function pvWindow(i){
@@ -20697,8 +20798,14 @@ document.addEventListener("click", function(e){
       var rin = $(jp && jp.view ? "phcIn" : "cmIn"); if(!rin) break;
       var rpid = ""; Object.keys(CMTS).forEach(function(k){ (CMTS[k]||[]).forEach(function(c){ if(c.id===rcid) rpid = c.pid; }); });
       REPLY = {cid:rcid, uid:rby, name:rnm, pid:rpid};
-      if(rnm && rin.value.indexOf("@"+rnm)<0) rin.value = "@"+rnm+" "+rin.value.replace(/^\s+/, "");
+      var rself = acct.user && rby===acct.user.uid;
+      if(rnm && !rself && rin.value.indexOf("@"+rnm)<0) rin.value = "@"+rnm+" "+rin.value.replace(/^\s+/, "");
+      if(jp && jp.view){ var rrt = cmById(rcid), rlist = CMTS[rpid] || []; if(rrt) CMOPEN[cmRoot(rrt, rlist).id] = true; pvReBar(); }
       rin.focus(); rin.setSelectionRange(rin.value.length, rin.value.length); break;
+    case "cmlike": cmLike(t.getAttribute("data-cid")); break;
+    case "cmmore": var mcid = t.getAttribute("data-cid"); CMOPEN[mcid] = !CMOPEN[mcid]; phMetaRefresh(); break;
+    case "cmemoji": var ein = $("phcIn"); if(!ein) break; ein.value = ein.value.replace(/\s*$/, ein.value.trim() ? " " : "")+t.getAttribute("data-v"); try { ein.focus({preventScroll:true}); } catch(x){ ein.focus(); } ein.setSelectionRange(ein.value.length, ein.value.length); break;
+    case "cmrecancel": if(REPLY && REPLY.name){ var cin = $("phcIn"); if(cin) cin.value = cin.value.replace("@"+REPLY.name+" ", ""); } REPLY = null; pvReBar(); break;
     case "cmdel": var cdid = t.getAttribute("data-cid"), ccol = "comments"; Object.keys(CMTS).forEach(function(k){ (CMTS[k]||[]).forEach(function(c){ if(c.id===cdid && c.col) ccol = c.col; }); });
       tripRef(S.cur).collection(ccol).doc(cdid).delete(); break;
     case "grppick": grpEdit = null; openGrpPop(id); break;
@@ -20760,7 +20867,7 @@ document.addEventListener("click", function(e){
     case "privn": togglePriv("n", rootOf(jp.pid), function(){ renderJPop(); }); break;
     case "phpriv": togglePriv("ph", t.getAttribute("data-ph"), function(){ phMetaRefresh(); }); break;
     case "capedit": captPrompt([t.getAttribute("data-ph")], true); break;
-    case "pvcm": pvCm = !pvCm; phMetaRefresh(); if(pvCm) setTimeout(function(){ var a = $("pvCm"); if(a) a.scrollTop = a.scrollHeight; }, 0); break;
+    case "pvcm": pvCm = !pvCm; PVFULL = false; if(!pvCm) REPLY = null; phMetaRefresh(); break;
     case "phstep": phStep(+t.getAttribute("data-v")); break;
     case "phlike": phLike(t.getAttribute("data-ph")); break;
     case "phmap": var mp = t.getAttribute("data-pid"); if(!P(mp)) break;
@@ -21121,7 +21228,9 @@ document.addEventListener("submit", function(e){
     var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view) return;
     $("phcIn").value = "";
     var pdoc = {pid:"ph:"+jp.view, text:pt.slice(0,1000), by:acct.user.uid, email:myMail(), at:Date.now(), mentions:mentionUids(pt)};
-    if(REPLY && REPLY.pid==="ph:"+jp.view && pt.indexOf("@"+REPLY.name)>-1){ pdoc.replyTo = REPLY.cid; pdoc.replyToUid = REPLY.uid; } REPLY = null;
+    // Antwort gilt, solange die Zeile „Antwort an …“ steht (auch auf eigene Kommentare, ohne @)
+    if(REPLY && REPLY.pid==="ph:"+jp.view){ pdoc.replyTo = REPLY.cid; if(REPLY.uid!==acct.user.uid) pdoc.replyToUid = REPLY.uid; } REPLY = null; pvReBar();
+    if(!pdoc.replyTo) setTimeout(function(){ var a = $("pvCm"); if(a) a.scrollTo({top:a.scrollHeight, behavior:"smooth"}); }, 120);
     cmRef("ph:"+jp.view).add(pdoc).catch(function(e2){ toast("Kommentar nicht gespeichert: "+(e2 && e2.message), false); });
     return;
   }

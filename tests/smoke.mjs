@@ -6065,6 +6065,60 @@ const kbPop = async (open, ovSel, name, o = {}) => {
 const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "profile"; openSettings(); true`;
 const KB_ZIEL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{id:"r1", uid:"u1", name:"anna", email:"a@x.de"}];
     var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:30000}); zielMerk(z, {n:"Belém", c:"sight", la:38.69, lo:-9.21}, false); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`;
+await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar, Antworten eingerückt und einklappbar, auch auf eigene, Emojis", async () => {
+  await seed();
+  await rp(`window.__log = []; var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); },
+      set:function(d){ window.__log.push([path, d]); return Promise.resolve(); }, add:function(d){ window.__log.push([path+"/+", d]); return Promise.resolve(); }, delete:function(){ window.__log.push([path, "del"]); return Promise.resolve(); },
+      where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }};
+      return o; };
+    fbDb = Object.assign(mk(""), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }}); acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"Ferdinand_V"}; phSocial = function(){ return true; };
+    var t0 = Date.now(), P = "ph:ph_a";
+    CMTS = {}; CMTS[P] = [{id:"c1", pid:P, text:"Sieht lecker aus", by:"u_anna", at:t0 - 7200000, col:"comments"},
+      {id:"c2", pid:P, text:"@Ferdinand_V danke!", by:"u_me", at:t0 - 3600000, col:"comments", replyTo:"c1"},
+      {id:"c3", pid:P, text:"@anna noch eine", by:"u_ludwig", at:t0 - 3000000, col:"comments", replyTo:"c2"},
+      {id:"c4", pid:P, text:"Wo ist das?", by:"u_ludwig", at:t0 - 600000, col:"comments"}];
+    CMTS["lc:c1"] = [{id:"lc_c1_u_ludwig", pid:"lc:c1", by:"u_ludwig", at:t0}]; CMTS["lk:ph_a"] = [{id:"lk1", by:"u_anna", at:t0}];
+    openJPop("p4", dayOf("p4"), "ph_a"); true`);
+  await page.waitForSelector("#pvLayer [data-act=pvcm]"); await click("#pvLayer .pv-side [data-act=pvcm]");
+  await page.waitForSelector("#pvLayer .pv-panel #pvCm"); await page.waitForTimeout(400);
+  // Kopf: Griff, × links, Titel mittig
+  const hd = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const p = r("#pvLayer .pv-panel"), x = r("#pvLayer .pv-ph .x"), b = r("#pvLayer .pv-ph b");
+    return {grip:!!document.querySelector("#pvLayer .pv-grip"), xLeft:x.left - p.left, mid:Math.abs((b.left + b.right)/2 - (p.left + p.right)/2), h:p.height, H:innerHeight}; });
+  ok(hd.grip && hd.xLeft < 30 && hd.mid < 3, "Kopf nicht wie Bereich von unten: "+JSON.stringify(hd));
+  ok(await page.locator("#pvLayer .pv-who .cmav").count() >= 1, "Gefällt-Zeile ohne Profilbilder");
+  // Faden: c1 oben, Antworten (c2, c3 – auch Antwort auf Antwort) eingerückt darunter, erst eine sichtbar
+  const th = () => page.evaluate(() => [...document.querySelectorAll("#pvCm .cm-th")].map(t => [...t.querySelectorAll(".cm")].map(c => c.getAttribute("data-cid")+(c.classList.contains("re") ? "r" : "")).join(",")).join("|"));
+  ok(await th()==="c1,c2r|c4", "Faden falsch: "+await th());
+  ok((await page.textContent("#pvCm [data-act=cmmore]")).includes("1 weitere Antwort"), "„weitere Antworten ansehen“ fehlt");
+  await click("#pvCm [data-act=cmmore]"); ok(await th()==="c1,c2r,c3r|c4", "Aufklappen zeigt nicht alle Antworten: "+await th());
+  ok(await page.locator("#pvCm .cm[data-cid=c1] .cm-hrt span").textContent()==="1", "Herz-Zahl am Kommentar fehlt");
+  // Herz am Kommentar: gespeichert als lc:<Kommentar> in derselben Sammlung, Zahl steigt, zweites Antippen nimmt es zurück
+  await click("#pvCm .cm[data-cid=c1] [data-act=cmlike]");
+  ok(await page.locator("#pvCm .cm[data-cid=c1] .cm-hrt.on").count()===1 && await page.locator("#pvCm .cm[data-cid=c1] .cm-hrt span").textContent()==="2", "Herz wird nicht gesetzt");
+  const lg = await rp(`JSON.stringify(window.__log.filter(function(l){ return /lc_c1_u_me/.test(l[0]); }))`);
+  ok(/comments\/lc_c1_u_me/.test(lg) && /"pid":"lc:c1"/.test(lg) && /"cby":"u_anna"/.test(lg), "Herz nicht richtig gespeichert: "+lg);
+  await click("#pvCm .cm[data-cid=c1] [data-act=cmlike]");
+  ok(await page.locator("#pvCm .cm[data-cid=c1] .cm-hrt.on").count()===0, "Herz lässt sich nicht zurücknehmen");
+  // Antworten auf den eigenen Kommentar: Zeile „Antwort auf deinen Kommentar“, kein @ich, gespeichert mit replyTo
+  await click("#pvCm .cm[data-cid=c2] [data-act=cmreply]");
+  ok(await visible("#pvRe") && (await page.textContent("#pvRe")).includes("deinen Kommentar"), "Antwort-Zeile fehlt");
+  ok(await page.inputValue("#phcIn")==="", "Eigener Name wird beim Antworten eingetragen");
+  await click("#pvLayer [data-act=cmemoji][data-v='😋']"); ok(await page.inputValue("#phcIn")==="😋", "Emoji wird nicht eingefügt: "+await page.inputValue("#phcIn"));
+  await page.locator("#phcIn").press("Enter"); await page.waitForTimeout(200);
+  const ad = await rp(`JSON.stringify(window.__log.filter(function(l){ return /\\/\\+$/.test(l[0]); }).pop())`);
+  ok(/"replyTo":"c2"/.test(ad) && !/replyToUid/.test(ad) && /😋/.test(ad), "Antwort nicht richtig gespeichert: "+ad);
+  ok(!(await visible("#pvRe")), "Antwort-Zeile bleibt nach dem Senden");
+  // Antwort an andere: @Name vorbelegt, abbrechen entfernt ihn
+  await click("#pvCm .cm[data-cid=c4] [data-act=cmreply]");
+  ok((await page.inputValue("#phcIn")).startsWith("@Ludwig"), "@Name fehlt beim Antworten: "+await page.inputValue("#phcIn"));
+  await click("#pvRe [data-act=cmrecancel]"); ok(await page.inputValue("#phcIn")==="" && !(await visible("#pvRe")), "Abbrechen räumt nicht auf");
+  await shot("foto-kommentare-instagram");
+  // Griff antippen: ganze Höhe, nochmal: zurück
+  await click("#pvLayer .pv-grip"); await page.waitForTimeout(400);
+  const hf = (await page.locator("#pvLayer .pv-panel").boundingBox()).height; ok(hf > hd.h + 100, "Griff vergrößert nicht: "+hd.h+" → "+hf);
+  await click("#pvLayer .pv-grip"); await page.waitForTimeout(400);
+  await click("#pvLayer .pv-ph .x"); ok(!(await page.locator("#pvLayer .pv-panel").count()), "× schließt nicht");
+});
 await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur (auch beim Antippen), kein Foto darunter, danach wieder unten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; phSocial = function(){ return true; }; openJPop("p4", dayOf("p4"), "ph_a"); pvCm = true; phMetaRefresh(); true`);

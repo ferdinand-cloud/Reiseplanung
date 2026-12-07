@@ -594,8 +594,14 @@ document.addEventListener("click", function(e){
       var rin = $(jp && jp.view ? "phcIn" : "cmIn"); if(!rin) break;
       var rpid = ""; Object.keys(CMTS).forEach(function(k){ (CMTS[k]||[]).forEach(function(c){ if(c.id===rcid) rpid = c.pid; }); });
       REPLY = {cid:rcid, uid:rby, name:rnm, pid:rpid};
-      if(rnm && rin.value.indexOf("@"+rnm)<0) rin.value = "@"+rnm+" "+rin.value.replace(/^\s+/, "");
+      var rself = acct.user && rby===acct.user.uid;
+      if(rnm && !rself && rin.value.indexOf("@"+rnm)<0) rin.value = "@"+rnm+" "+rin.value.replace(/^\s+/, "");
+      if(jp && jp.view){ var rrt = cmById(rcid), rlist = CMTS[rpid] || []; if(rrt) CMOPEN[cmRoot(rrt, rlist).id] = true; pvReBar(); }
       rin.focus(); rin.setSelectionRange(rin.value.length, rin.value.length); break;
+    case "cmlike": cmLike(t.getAttribute("data-cid")); break;
+    case "cmmore": var mcid = t.getAttribute("data-cid"); CMOPEN[mcid] = !CMOPEN[mcid]; phMetaRefresh(); break;
+    case "cmemoji": var ein = $("phcIn"); if(!ein) break; ein.value = ein.value.replace(/\s*$/, ein.value.trim() ? " " : "")+t.getAttribute("data-v"); try { ein.focus({preventScroll:true}); } catch(x){ ein.focus(); } ein.setSelectionRange(ein.value.length, ein.value.length); break;
+    case "cmrecancel": if(REPLY && REPLY.name){ var cin = $("phcIn"); if(cin) cin.value = cin.value.replace("@"+REPLY.name+" ", ""); } REPLY = null; pvReBar(); break;
     case "cmdel": var cdid = t.getAttribute("data-cid"), ccol = "comments"; Object.keys(CMTS).forEach(function(k){ (CMTS[k]||[]).forEach(function(c){ if(c.id===cdid && c.col) ccol = c.col; }); });
       tripRef(S.cur).collection(ccol).doc(cdid).delete(); break;
     case "grppick": grpEdit = null; openGrpPop(id); break;
@@ -657,7 +663,7 @@ document.addEventListener("click", function(e){
     case "privn": togglePriv("n", rootOf(jp.pid), function(){ renderJPop(); }); break;
     case "phpriv": togglePriv("ph", t.getAttribute("data-ph"), function(){ phMetaRefresh(); }); break;
     case "capedit": captPrompt([t.getAttribute("data-ph")], true); break;
-    case "pvcm": pvCm = !pvCm; phMetaRefresh(); if(pvCm) setTimeout(function(){ var a = $("pvCm"); if(a) a.scrollTop = a.scrollHeight; }, 0); break;
+    case "pvcm": pvCm = !pvCm; PVFULL = false; if(!pvCm) REPLY = null; phMetaRefresh(); break;
     case "phstep": phStep(+t.getAttribute("data-v")); break;
     case "phlike": phLike(t.getAttribute("data-ph")); break;
     case "phmap": var mp = t.getAttribute("data-pid"); if(!P(mp)) break;
@@ -1018,7 +1024,9 @@ document.addEventListener("submit", function(e){
     var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view) return;
     $("phcIn").value = "";
     var pdoc = {pid:"ph:"+jp.view, text:pt.slice(0,1000), by:acct.user.uid, email:myMail(), at:Date.now(), mentions:mentionUids(pt)};
-    if(REPLY && REPLY.pid==="ph:"+jp.view && pt.indexOf("@"+REPLY.name)>-1){ pdoc.replyTo = REPLY.cid; pdoc.replyToUid = REPLY.uid; } REPLY = null;
+    // Antwort gilt, solange die Zeile „Antwort an …“ steht (auch auf eigene Kommentare, ohne @)
+    if(REPLY && REPLY.pid==="ph:"+jp.view){ pdoc.replyTo = REPLY.cid; if(REPLY.uid!==acct.user.uid) pdoc.replyToUid = REPLY.uid; } REPLY = null; pvReBar();
+    if(!pdoc.replyTo) setTimeout(function(){ var a = $("pvCm"); if(a) a.scrollTo({top:a.scrollHeight, behavior:"smooth"}); }, 120);
     cmRef("ph:"+jp.view).add(pdoc).catch(function(e2){ toast("Kommentar nicht gespeichert: "+(e2 && e2.message), false); });
     return;
   }

@@ -21,7 +21,7 @@ function chName(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[
   return (CHPROF[u] && CHPROF[u].name) || (f && f.name) || gn || "Freund"; }
 function chProf(u){
   if(!u || CHPROF[u] || !fbDb) return; CHPROF[u] = {name:"", photo:""};
-  fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(chPage) renderCh(); scheduleOverlay(); } }, function(){});
+  fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(chPage) renderCh(); if(pvCm && jp && jp.view) phMetaRefresh(); scheduleOverlay(); } }, function(){});
 }
 function chAv(u, cls){ var p = CHPROF[u], nm = chName(u); chProf(u);
   return p && p.photo ? "<img class=\""+cls+"\" src=\""+p.photo+"\" alt=\"\">" : "<span class=\""+cls+" init\" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }

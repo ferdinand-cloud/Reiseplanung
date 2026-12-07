@@ -541,13 +541,68 @@ function phMetaHTML(ph){
   if(soc && pvCm){
     var others = L.filter(function(c){ return c.by!==acct.user.uid; });
     var who = mine ? (others.length ? "dir und "+(others.length===1 ? phWho(others[0]) : others.length+" anderen") : "dir") : others.length===1 ? phWho(others[0]) : others.length ? others.length+" Personen" : "";
-    h += "<div class=\"pv-panel kbdock\"><div class=\"pv-ph\"><b>Kommentare"+(C.length ? " · "+C.length : "")+"</b><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button></div>"+
-         (who ? "<p class=\"pv-who\">Gefällt "+esc(who)+"</p>" : "")+
-         "<div id=\"pvCm\" class=\"cmlist\">"+(C.length ? cmListHTML("ph:"+ph) : "<p class=\"note\">Noch keine Kommentare zu diesem Foto.</p>")+"</div>"+
-         "<form class=\"gnew\" id=\"phcForm\"><input type=\"text\" id=\"phcIn\" maxlength=\"1000\" placeholder=\"Kommentieren · @ erwähnt\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Senden</button></form></div>";
+    var stk = L.slice().sort(function(x, y){ return (y.by===acct.user.uid) - (x.by===acct.user.uid); }).slice(0, 3);
+    h += "<div class=\"pv-panel kbdock"+(PVFULL ? " full" : "")+"\" role=\"dialog\" aria-label=\"Kommentare\"><div class=\"pv-grip\" aria-hidden=\"true\"></div>"+
+         "<div class=\"pv-ph\"><button type=\"button\" class=\"x\" data-act=\"pvcm\" aria-label=\"Kommentare schließen\">"+PVX+"</button><b>Kommentare</b><span class=\"pv-sp\"></span></div>"+
+         (who ? "<p class=\"pv-who\"><span class=\"pv-stk\">"+stk.map(function(c){ return cmAv(c.by, "cmav s"); }).join("")+"</span>Gefällt "+esc(who)+"</p>" : "")+
+         "<div id=\"pvCm\" class=\"cmlist ig\">"+(C.length ? cmIgHTML("ph:"+ph) : "<p class=\"note pv-none\"><b>Noch keine Kommentare</b>Schreib den ersten.</p>")+"</div>"+
+         "<div class=\"pv-quick\" role=\"group\" aria-label=\"Emoji einfügen\">"+PVEMO.map(function(e){ return "<button type=\"button\" data-act=\"cmemoji\" data-v=\""+e+"\" aria-label=\"Emoji "+e+" einfügen\">"+e+"</button>"; }).join("")+"</div>"+
+         "<form class=\"pv-in\" id=\"phcForm\"><div class=\"pv-re\" id=\"pvRe\""+(REPLY && REPLY.pid==="ph:"+ph ? "" : " hidden")+">"+(REPLY && REPLY.pid==="ph:"+ph ? pvReTxt() : "")+"</div><div class=\"pv-inr\">"+cmAv(acct.user.uid, "cmav")+
+         "<input type=\"text\" id=\"phcIn\" maxlength=\"1000\" placeholder=\"Kommentieren …\" autocomplete=\"off\" enterkeyhint=\"send\" aria-label=\"Kommentar\">"+
+         "<button type=\"submit\" class=\"pv-send\" aria-label=\"Senden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 16V4M5 9l5-5 5 5\"/></svg></button></div></form></div>";
   }
   return h;
 }
+/* ---------- Kommentare im Foto wie Instagram: Herz je Kommentar ("lc:<Kommentar>"), Antworten eingerückt unter dem ersten Kommentar ---------- */
+var PVEMO = ["❤️", "😍", "😋", "🔥", "👏", "😮"], CMOPEN = {}, PVFULL = false;
+function cmAv(u, cls){ if(acct.user && u===acct.user.uid) return avHTML(cls); return chAv(u, cls); }
+function cmLikes(cid){ return (CMTS["lc:"+cid] || []).filter(function(c, i, a){ return a.findIndex(function(y){ return y.by===c.by; })===i; }); }
+function cmAgo(at){ if(!at) return ""; var m = Math.max(0, Math.round((Date.now() - at) / 60000));
+  if(m < 1) return "Jetzt"; if(m < 60) return m+" Min."; if(m < 1440) return Math.round(m/60)+" Std."; if(m < 10080) return Math.round(m/1440)+" T.";
+  return new Date(at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}); }
+// Wurzel eines Antwort-Fadens: der erste Kommentar, auf den (über Antworten) geantwortet wurde
+function cmRoot(c, list){ var seen = {}, cur = c; while(cur && cur.replyTo && !seen[cur.id]){ seen[cur.id] = 1; var up = list.filter(function(x){ return x.id===cur.replyTo; })[0]; if(!up) break; cur = up; } return cur; }
+function cmIgOne(c, re){
+  var me = acct.user && acct.user.uid, mine = c.by===me, nm = personName(c.by) || (CHPROF[c.by] && CHPROF[c.by].name) || "", who = nm || c.email || "Jemand";
+  var L = cmLikes(c.id), on = L.some(function(x){ return x.by===me; });
+  var HP = "<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>";
+  return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\">"+cmAv(c.by, re ? "cmav s" : "cmav")+
+    "<div class=\"cm-b\"><p><b>"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
+    (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+"</div></div>"+
+    (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
+}
+function cmIgHTML(pid){
+  var list = CMTS[pid] || [], tops = [], kids = {};
+  list.forEach(function(c){ var r = cmRoot(c, list); if(r===c) tops.push(c); else (kids[r.id] = kids[r.id] || []).push(c); });
+  return tops.map(function(c){ var k = kids[c.id] || [], open = CMOPEN[c.id], shown = open ? k : k.slice(0, 1), rest = k.length - shown.length;
+    return "<div class=\"cm-th\">"+cmIgOne(c, false)+shown.map(function(x){ return cmIgOne(x, true); }).join("")+
+      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\">"+(rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen")+"</button>"
+        : open && k.length > 1 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\">Antworten ausblenden</button>" : "")+"</div>"; }).join("");
+}
+function pvReTxt(){ var me = acct.user && REPLY && REPLY.uid===acct.user.uid; return "<span>"+(me ? "Antwort auf deinen Kommentar" : "Antwort an "+esc(REPLY && REPLY.name || "Kommentar"))+"</span><button type=\"button\" data-act=\"cmrecancel\" aria-label=\"Antwort abbrechen\">"+PVX+"</button>"; }
+function pvReBar(){ var b = $("pvRe"); if(!b) return; var on = !!(REPLY && jp && jp.view && REPLY.pid==="ph:"+jp.view); b.hidden = !on; b.innerHTML = on ? pvReTxt() : ""; }
+function cmLike(cid){
+  var c = cmById(cid); if(!c || !acct.user || !fbDb) return;
+  var me = acct.user.uid, key = "lc:"+cid, mine = cmLikes(cid).some(function(x){ return x.by===me; }), ref = tripRef(S.cur).collection(c.col || cmCol(c.pid)).doc("lc_"+cid+"_"+me);
+  var L = CMTS[key] = (CMTS[key] || []).filter(function(x){ return x.by!==me; });
+  if(!mine) L.push({id:"lc_"+cid+"_"+me, pid:key, by:me, at:Date.now(), text:"❤", col:c.col});
+  phMetaRefresh(); if(!mine && !FX.off()){ var hb = document.querySelector("#pvCm .cm[data-cid=\""+cid+"\"] .cm-hrt svg"); if(hb && hb.animate) hb.animate([{transform:"scale(1)"}, {transform:"scale(1.35)"}, {transform:"scale(1)"}], {duration:320, easing:"cubic-bezier(.2,.9,.3,1.3)"}); }
+  (mine ? ref.delete() : ref.set({pid:key, text:"❤", by:me, email:myMail(), at:Date.now(), cby:c.by||"", on:c.pid||""})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
+}
+// Griff/Kopf des Kommentarbereichs ziehen: hoch = ganze Höhe, runter = kleiner bzw. schließen; Antippen des Griffs schaltet um
+(function(){ var y0 = null, pnl = null, dy = 0;
+  function start(e){ var t = e.target.closest && e.target.closest(".pv-panel .pv-grip, .pv-panel .pv-ph"); if(!t || e.target.closest(".x")) return;
+    pnl = t.closest(".pv-panel"); y0 = (e.touches ? e.touches[0] : e).clientY; dy = 0; pnl.style.transition = "none"; }
+  function move(e){ if(y0===null || !pnl) return; dy = (e.touches ? e.touches[0] : e).clientY - y0; pnl.style.transform = dy > 0 ? "translateY("+dy+"px)" : ""; if(e.cancelable) e.preventDefault(); }
+  function end(){ if(y0===null || !pnl) return; var d = dy, p0 = pnl; y0 = null; pnl = null; p0.style.transition = ""; p0.style.transform = "";
+    if(Math.abs(d) < 6){ return; }
+    if(d < -40){ PVFULL = true; } else if(d > 60){ if(PVFULL) PVFULL = false; else { pvCm = false; REPLY = null; var ae = document.activeElement; if(ae && ae.id==="phcIn") ae.blur(); } }
+    phMetaRefresh(); }
+  document.addEventListener("touchstart", start, {passive:true}); document.addEventListener("touchmove", move, {passive:false}); document.addEventListener("touchend", end, {passive:true});
+  document.addEventListener("mousedown", start); document.addEventListener("mousemove", function(e){ if(y0!==null) move(e); }); document.addEventListener("mouseup", end);
+  document.addEventListener("click", function(e){ var g = e.target.closest && e.target.closest(".pv-panel .pv-grip"); if(!g) return; PVFULL = !PVFULL; phMetaRefresh(); });
+})();
 function saveBtn(ph){ return (isRO() ? "" : "<button type=\"button\" class=\"pv-save pv-mv\" data-act=\"phmovepop\" data-ph=\""+ph+"\" title=\"Einem anderen Ort zuordnen\">"+ic("pin")+"<span>Ort</span></button>") + "<button type=\"button\" class=\"pv-save"+(CAMF[ph] && !CAMF[ph].saved ? " hot" : "")+"\" data-act=\"phsave\" data-ph=\""+ph+"\" title=\"In der Fotomediathek sichern\">"+ic("download")+"<span>"+(CAMF[ph] && !CAMF[ph].saved ? "In Fotos sichern" : "Sichern")+"</span></button>"; }
 /* „Mehr“ in der Foto-Ansicht: Zuordnen, Sichern, Löschen */
 function openPhMore(ph, btn){
@@ -597,9 +652,17 @@ function phMoveTo(toPid){
 }
 function phMetaRefresh(){
   var m = $("pvMeta"); if(!m || !jp || !jp.view) return;
-  var ae = document.activeElement, typing = ae && ae.id==="phcIn", val = typing ? ae.value : "";
-  if(typing){ var a = $("pvCm"); if(a){ var tmp = document.createElement("div"); tmp.innerHTML = phMetaHTML(jp.view); var nc = tmp.querySelector("#pvCm"), na = tmp.querySelector(".pv-acts"); if(nc) a.innerHTML = nc.innerHTML; var oa = m.querySelector(".pv-acts"); if(oa && na) oa.innerHTML = na.innerHTML; } return; }
-  m.innerHTML = phMetaHTML(jp.view);
+  var tmp = document.createElement("div"); tmp.innerHTML = phMetaHTML(jp.view);
+  // Kommentarbereich schon offen und bleibt offen: nur Liste, Gefällt-Zeile und Knöpfe tauschen – Eingabe, Fokus und Scrollstand bleiben
+  var op = m.querySelector(".pv-panel"), np = tmp.querySelector(".pv-panel");
+  if(op && np){
+    var oc = $("pvCm"), nc = np.querySelector("#pvCm"), st = oc ? oc.scrollTop : 0; if(oc && nc){ oc.innerHTML = nc.innerHTML; oc.scrollTop = st; }
+    var ow = op.querySelector(".pv-who"), nw = np.querySelector(".pv-who"); if(ow && nw) ow.innerHTML = nw.innerHTML; else if(ow) ow.remove(); else if(nw) op.insertBefore(nw, oc);
+    op.classList.toggle("full", np.classList.contains("full"));
+    [".pv-side", ".pv-cap"].forEach(function(q){ var o = m.querySelector(":scope > "+q), n = tmp.querySelector(":scope > "+q); if(o && n) o.replaceWith(n); });
+    var oav = op.querySelector(".pv-inr > .cmav"), nav = np.querySelector(".pv-inr > .cmav"); if(oav && nav) oav.replaceWith(nav);
+    pvReBar(); return; }
+  m.innerHTML = ""; while(tmp.firstChild) m.appendChild(tmp.firstChild);
 }
 /* nur aktuelles Foto ±2 im Speicher halten – bei vielen Fotos (Rückblick) sonst Absturz durch Speichermangel */
 function pvWindow(i){

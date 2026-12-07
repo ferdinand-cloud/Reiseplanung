@@ -22,7 +22,7 @@ function cmWatch(){
   cmUnsub = function(){ uns.forEach(function(f){ try { f(); } catch(e){} }); };
 }
 /* in welchen Bereich ein Kommentar gehört: privat, wenn der Ort oder das Foto privat ist */
-function cmCol(pid){ var m = /^(ph|lk):(.+)$/.exec(pid||""); return (m ? isPrivPh(m[2]) : isPrivP(pid)) ? "pcomments" : "comments"; }
+function cmCol(pid){ if(/^lc:/.test(pid||"")){ var pc = cmById(pid.slice(3)); return pc ? (pc.col || cmCol(pc.pid)) : "comments"; } var m = /^(ph|lk):(.+)$/.exec(pid||""); return (m ? isPrivPh(m[2]) : isPrivP(pid)) ? "pcomments" : "comments"; }
 function cmRef(pid){ return tripRef(S.cur).collection(cmCol(pid)); }
 // nach Änderungen der Privat-Markierung Kommentare in den richtigen Bereich verschieben
 var cmRsT = null;
@@ -169,6 +169,11 @@ function ntSyncTrips(){
       qs.docChanges().forEach(function(ch){
         if(ch.type!=="added") return;
         var v = ch.doc.data(); if(!v || v.by===ntUid) return;
+        if(/^lc:/.test(v.pid||"")){   // Herz an einem Kommentar: nur der Verfasser des Kommentars bekommt eine Mitteilung
+          if(v.cby!==ntUid) return; var tr1 = S.trips[id] || {}, on = v.on || "", ph1 = /^ph:/.test(on) ? on.slice(3) : "", pp1 = ph1 ? "" : on;
+          if(ph1) Object.keys(tr1.photos||{}).forEach(function(k){ if((tr1.photos[k]||[]).indexOf(ph1) > -1) pp1 = k; });
+          ntName(v.by, v.email||"", function(nm){ ntAdd({id:"lc:"+ch.doc.id+":"+(v.at||0), type:"like", trip:id, pid:pp1, ph:ph1, at:v.at || Date.now(), text:nm+" gefällt dein Kommentar in „"+tripName(id)+"“", sub:""}); });
+          return; }
         var tr0 = S.trips[id] || {}, kind = /^ph:/.test(v.pid||"") ? "phc" : /^lk:/.test(v.pid||"") ? "like" : "", phid = kind ? v.pid.slice(3) : "", ppid = v.pid;
         if(kind){ ppid = ""; Object.keys(tr0.photos||{}).forEach(function(k){ if((tr0.photos[k]||[]).indexOf(phid) > -1) ppid = k; }); }
         var p = (tr0.places || {})[ppid];
