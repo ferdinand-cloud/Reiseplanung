@@ -6960,6 +6960,45 @@ await test("Chat: geteilte Orte des Chats (Info › Orte-Karte) auf einer Karte 
   ok(await rp(`$("chInfo").hidden && !CHI && !chPage && sel==="poi" && poiSel.n==="Empire State" && !CHPLS.map`), "Antippen zeigt den Ort nicht auf der Karte oder Pop-up/Karte bleibt");
   await rp(`CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen wählen, Titel/Titelbild/Sichtbarkeit, Story, bearbeiten, löschen", async () => {
+  await seed();
+  await rp(`(function(){ var t = S.trips.t_test; t.pubP = {p4:"u_me"}; t.pubItem = {"ph:ph_a":1}; PROF = {name:"tester"}; HL = []; openProfile(); })()`);
+  await page.waitForTimeout(200);
+  ok(await rp(`hlLv("t_test","p4","ph_a")===1 && hlLv("t_test","p4","ph_b")===0 && hlLv("t_test","p5","ph_c")===0`), "Sichtbarkeit der Fotos im Original falsch erkannt");
+  ok(await rp(`var r = document.querySelectorAll("#profView .hl-row .pfo-hc"); r.length===1 && r[0].getAttribute("data-act")==="hlnew"`), "Kreis-Reihe: nur „Neu“ erwartet (keine automatischen Reise-Kreise)");
+  await page.tap("#profView [data-act=hlnew]"); await page.waitForTimeout(250);
+  ok(await rp(`!$("hlPop").hidden && $("hlPop").querySelectorAll(".hl-ph").length===3 && $("hlPop").querySelectorAll(".hl-ph .hl-lk").length===2 && $("hlPop").querySelector("[data-act=hlnext]").disabled`), "Fotos wählen: Raster/Schlösser/Weiter falsch");
+  await page.tap("#hlPop [data-act=hlcat][data-v=park]").catch(() => {});
+  await page.tap("#hlPop .hl-ph[data-k='t_test|p4|ph_b']"); await page.tap("#hlPop .hl-ph[data-k='t_test|p4|ph_a']"); await page.waitForTimeout(100);
+  ok(await rp(`[].map.call($("hlPop").querySelectorAll(".hl-ph.on .hl-sel"), function(x){ return x.textContent; }).join()==="2,1"`), "Auswahl-Nummern falsch");
+  await shot("highlight-fotos-waehlen");
+  await page.tap("#hlPop [data-act=hlnext]"); await page.waitForTimeout(150);
+  ok(await rp(`!!$("hlName") && HLED.vis==="fr" && $("hlPop").querySelector(".hl-seg .on").textContent==="Freunde" && $("hlPop").querySelectorAll(".hl-strip button").length===2`), "Schritt 2 falsch (Standard Freunde, Titelbild-Leiste)");
+  ok(await rp(`$("hlPop").querySelector(".hl-foot").textContent.indexOf("Freunde sehen 1 von 2 Fotos")===0`), "Hinweis zur Sichtbarkeit falsch");
+  await page.fill("#hlName", "Food");
+  await page.tap("#hlPop .hl-strip button:nth-child(2)"); await page.waitForTimeout(80);
+  await shot("highlight-titel");
+  await page.tap("#hlPop [data-act=hlsave]"); await page.waitForTimeout(200);
+  ok(await rp(`$("hlPop").hidden && HL.length===1 && HL[0].n==="Food" && HL[0].it.map(function(x){ return x.ph; }).join()==="ph_b,ph_a" && HL[0].cov==="ph_a" && HL[0].vis==="fr"`), "Highlight nicht richtig gespeichert");
+  ok(await rp(`var r = document.querySelectorAll("#profView .hl-row .pfo-hc"); r.length===2 && r[1].textContent==="Food"`), "Neues Highlight fehlt in der Kreis-Reihe");
+  await page.tap("#profView .hl-row [data-act=hlopen]"); await page.waitForTimeout(200);
+  ok(await rp(`!$("hlSt").hidden && $("hlSt").querySelectorAll(".hls-bars i").length===2 && $("hlSt").querySelector(".hls-cap").textContent.indexOf("Brooklyn Bridge")===0`), "Story öffnet nicht richtig");
+  await shot("highlight-story");
+  await page.tap("#hlSt [data-hls=edit]"); await page.waitForTimeout(350);
+  ok(await rp(`$("hlSt").hidden && !$("hlPop").hidden && $("hlPop").querySelector(".sh-t h2").textContent==="Highlight bearbeiten" && $("hlName").value==="Food"`), "Bearbeiten öffnet nicht");
+  await page.tap("#hlPop [data-act=hlvis][data-v=me]"); await page.tap("#hlPop [data-act=hlsave]"); await page.waitForTimeout(150);
+  ok(await rp(`HL.length===1 && HL[0].vis==="me"`), "Sichtbarkeit nicht geändert");
+  await page.tap("#profView .hl-row [data-act=hlopen]"); await page.waitForTimeout(200);
+  await page.tap("#hlSt [data-hls=del]"); await page.waitForTimeout(200);
+  ok(await rp(`!$("cfPop").hidden && $("hlSt").hidden`), "Löschen fragt nicht nach");
+  await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(150);
+  ok(await rp(`HL.length===0 && document.querySelectorAll("#profView .hl-row .pfo-hc").length===1`), "Highlight nicht gelöscht");
+  // Creator: Standard „Alle“
+  await rp(`PROF.creator = true; hlNew(); true`); await page.waitForTimeout(100);
+  ok(await rp(`HLED.vis==="all"`), "Creator: Standard-Sichtbarkeit nicht „Alle“");
+  await rp(`hlClose(); PROF.creator = false; closeProfile && closeProfile(); true`);
+});
+
 await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, Kopf mit Zahlen, Reise-Kreise, Symbol-Reiter, nur Veröffentlichtes, Nicht-Freund nur öffentlich", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
@@ -6973,7 +7012,11 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
     var Q = function(L, nm){ var q = {where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, get:function(){ __asked.push(nm); return Promise.resolve({docs:L.map(function(x){ return {id:x.id, data:function(){ return JSON.parse(JSON.stringify(x.d)); }}; })}); }}; return q; };
     var oc = fbDb.collection;
     fbDb.collection = function(n){ if(n==="profiles") return {doc:function(){ return {get:function(){ return Promise.resolve({exists:true, data:function(){ return {name:"Anna", nameLower:"anna", nFr:12, bio:"Kaffee und Städte"}; }}); }, set:function(){ return Promise.resolve(); }}; }};
+      if(n==="hls") return {doc:function(){ return {collection:function(){ var q = {where:function(k, o, v){ q.lv = v; return q; }, get:function(){ return Promise.resolve({docs:__hls.filter(function(x){ return x.d.lv===q.lv; }).map(function(x){ return {id:x.id, data:function(){ return x.d; }}; })}); }}; return q; }}; }};
       if(n==="recs") return {doc:function(){ return {collection:function(){ return Q(__recs, "recs"); }}; }}; if(n==="pub") return Q(__pub, "pub"); return oc.apply(this, arguments); };
+    // selbst erstellte Highlights der Person (keine automatischen Reise-Kreise mehr, Ferdinand 07.12.2026)
+    var px = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+    window.__hls = [{id:"hlA_f", d:{lv:"f", n:"Food", upd:200, ph:[{u:px, n:"Time Out Market", tr:"Lissabon", cov:true}, {u:px, n:"Joe’s Pizza", tr:"New York"}]}}, {id:"hlB_f", d:{lv:"f", n:"Strände", upd:300, ph:[{u:px, n:"Praia", tr:"Lissabon"}]}}, {id:"hlB_a", d:{lv:"a", n:"Strände", upd:300, ph:[{u:px, n:"Praia", tr:"Lissabon"}]}}];
     openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
   await page.tap("#chView .ch-head [data-act=chinfo]");
@@ -6988,10 +7031,12 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(P.nm==="Anna" && P.sub==="@anna" && P.bio==="Kaffee und Städte", "Kopf falsch: "+JSON.stringify(P));
   ok(P.n.join()==="12Freunde,2Reisen,2Länder,3Tipps", "Zahlen falsch: "+JSON.stringify(P.n));
   ok(P.pl[0]==="Freunde" && P.pl[1]==="Nachricht" && P.pl.length===3, "Knöpfe für Freunde falsch: "+JSON.stringify(P.pl));
-  // Reise-Kreise: Ring rundum sichtbar (nichts abgeschnitten, Ferdinand 07.12. Screenshot)
+  // Highlight-Kreise: Ring rundum sichtbar (nichts abgeschnitten, Ferdinand 07.12. Screenshot)
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#pfoView .pfo-hc").length===2`), null, {timeout:3000});
   ok(await rp(`var s = document.querySelector("#pfoView .pfo-hc>span"), b = s.getBoundingClientRect(), h = s.closest(".pfo-hls").getBoundingClientRect(), c = s.parentNode;
-    getComputedStyle(c).overflow==="visible" && b.top - h.top >= 4 && b.left - h.left >= 4`), "Ring der Reise-Kreise wird abgeschnitten");
-  ok(P.hc.join()==="Lissabon,New York" && P.tabs===5 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
+    getComputedStyle(c).overflow==="visible" && b.top - h.top >= 4 && b.left - h.left >= 4`), "Ring der Highlight-Kreise wird abgeschnitten");
+  ok(await rp(`[].map.call(document.querySelectorAll("#pfoView .pfo-hc"), function(x){ return x.textContent; }).join()==="Strände,Food"`), "Highlight-Kreise falsch (nur selbst erstellte, neueste links)");
+  ok(P.tabs===5 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
   ok(P.z > 45 && !P.wide && P.asked.indexOf("recs") > -1 && P.asked.indexOf("pub") < 0, "Ebene/Breite/Datenquelle falsch: "+JSON.stringify(P));
   await shot("profil-fremd-reisen");
   await page.tap("#pfoView [data-act=pfotab][data-v=tips]"); await page.waitForTimeout(100);
@@ -7003,8 +7048,14 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`document.querySelectorAll("#pfoView .pfo-g").length===3`), "Fotos-Reiter falsch");
   await page.tap("#pfoView [data-act=pfotab][data-v=gem]"); await page.waitForTimeout(100);
   ok(await rp(`$("pfoView").textContent.indexOf("Gemeinsame Reisen") > -1 && $("pfoView").textContent.indexOf("Ihr beide wart hier") > -1`), "Gemeinsam-Reiter falsch");
-  // Reise-Kreis → Unterseite von rechts, zurück nach rechts weg
-  await page.tap("#pfoView .pfo-hc[data-v='Lissabon']"); await page.waitForTimeout(40);
+  // Highlight antippen → Story im Vollbild
+  await page.tap("#pfoView .pfo-hc[data-v='hlA_f']"); await page.waitForTimeout(150);
+  ok(await rp(`!$("hlSt").hidden && $("hlSt").querySelectorAll(".hls-bars i").length===2 && $("hlSt").querySelector(".hls-cap").textContent.indexOf("Time Out Market")===0 && !$("hlSt").querySelector("[data-hls=edit]")`), "Highlight-Story der Person falsch");
+  await page.tap("#hlSt [data-hls=close]"); await page.waitForTimeout(350);
+  ok(await rp(`$("hlSt").hidden`), "Story schließt nicht");
+  // Reise in der Zeitleiste → Unterseite von rechts, zurück nach rechts weg
+  await page.tap("#pfoView [data-act=pfotab][data-v=trips]"); await page.waitForTimeout(100);
+  await page.tap("#pfoView .pfo-ti[data-v='Lissabon']"); await page.waitForTimeout(40);
   ok(await rp(`$("pfoView").classList.contains("chi-fwd") && !!document.querySelector(".pfo.chi-gh.under .pfo-hd")`), "Reise kommt nicht von rechts");
   await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").querySelector(".chi-tt").textContent==="Lissabon" && $("pfoView").querySelectorAll(".pfo-tc").length===2`), "Reise-Unterseite falsch");
@@ -7045,6 +7096,8 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   const Q2 = JSON.parse(await rp(`var e = $("pfoView"); JSON.stringify({pl:[].map.call(e.querySelectorAll(".pfo-pl"), function(x){ return x.textContent || x.getAttribute("aria-label"); }), tabs:e.querySelectorAll(".pfo-tb").length,
     hint:(e.querySelector(".pfo-hint")||{}).textContent, asked:__asked, n:[].map.call(e.querySelectorAll(".pfo-n"), function(x){ return x.textContent; })})`));
   ok(Q2.asked.join()==="pub" && Q2.tabs===4 && Q2.pl[0]==="Anfragen" && /Werdet Freunde/.test(Q2.hint||"") && Q2.n[3]==="1Tipps", "Nicht-Freund falsch: "+JSON.stringify(Q2));
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#pfoView .pfo-hc").length===1`), null, {timeout:3000});
+  ok(await rp(`document.querySelector("#pfoView .pfo-hc").textContent==="Strände"`), "Nicht-Freund sieht Highlights, die nur für Freunde sind");
   await page.waitForTimeout(600); await shot("profil-fremd-oeffentlich");
   // Suche: Person antippen öffnet ihr Profil; der Knopf in der Zeile bleibt eigener Knopf
   await rp(`pfoClose(true); chiClose(true); closeChPage(); openGsPage(); gsQ = "ann"; gsPeople = [{uid:"u1", name:"Anna"}]; renderGs(); true`);
