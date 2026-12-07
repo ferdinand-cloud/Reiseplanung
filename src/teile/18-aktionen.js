@@ -310,6 +310,7 @@ document.addEventListener("click", function(e){
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
     case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
+    case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
@@ -427,6 +428,10 @@ document.addEventListener("click", function(e){
     case "dcsrcset": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "dcdemoset": lsSet("rp-dcdemo", dcDemoOn() ? "0" : "1"); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "locshareset": setGhost(!ghostOn()); refreshSettings(); break;
+    case "fbkind": var fbta = $("fbTxt"); if(fbta){ FB.txt = fbta.value; fbta.blur(); } FB.kind = t.getAttribute("data-v"); refreshSettings(); break;
+    case "fbsend": fbSend(); break;
+    case "fbst": fbSetSt(t.getAttribute("data-id")); break;
+    case "fbdel": fbDel(t.getAttribute("data-id")); break;
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;

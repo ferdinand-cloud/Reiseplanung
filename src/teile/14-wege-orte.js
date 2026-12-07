@@ -283,7 +283,7 @@ function ridePath(l){
 }
 /* Fähren fahren übers Wasser: Weg entlang der Fährlinien aus den OpenStreetMap-Kacheln statt Luftlinie.
    Gefundene Wege werden auf dem Gerät gemerkt; fehlt einer noch, wird neu gesucht, sobald weitere Kacheln geladen sind. */
-var FERRYP = (function(){ try { return JSON.parse(lsGet("rp-ferry-paths")||"{}") || {}; } catch(e){ return {}; } })(), ferryMiss = false, ferryNF = -1, FG = null, ferrySaveT = null;
+var FERRYP = (function(){ try { return JSON.parse(lsGet("rp-ferry-paths")||"{}") || {}; } catch(e){ return {}; } })(), ferryMiss = false, ferryNF = -1, FERRYG = null, ferrySaveT = null;
 var ferryGeoSrc = function(){
   try {
     if(!map) return [];
@@ -295,7 +295,7 @@ var ferryGeoSrc = function(){
 function hPush(h, it){ h.push(it); var i = h.length-1; while(i > 0){ var p = (i-1)>>1; if(h[p][0] <= h[i][0]) break; var t = h[p]; h[p] = h[i]; h[i] = t; i = p; } }
 function hPop(h){ var top = h[0], last = h.pop(); if(h.length){ h[0] = last; var i = 0; for(;;){ var l = 2*i+1, r = l+1, m = i; if(l < h.length && h[l][0] < h[m][0]) m = l; if(r < h.length && h[r][0] < h[m][0]) m = r; if(m===i) break; var t = h[m]; h[m] = h[i]; h[i] = t; i = m; } } return top; }
 function ferryGraph(){
-  var gs = ferryGeoSrc(); if(FG && FG.n===gs.length) return FG;
+  var gs = ferryGeoSrc(); if(FERRYG && FERRYG.n===gs.length) return FERRYG;
   var nodes = [], adj = [], grid = {}, G = 0.0004;
   function nid(lo, la){
     var gx = Math.floor(lo/G), gy = Math.floor(la/G), p = {la:la, lo:lo};
@@ -304,7 +304,7 @@ function ferryGraph(){
   }
   function line(cs){ var pv = -1; (cs||[]).forEach(function(c){ var n = nid(c[0], c[1]); if(pv > -1 && pv!==n){ var d = dist(nodes[pv], nodes[n]); adj[pv].push([n, d]); adj[n].push([pv, d]); } pv = n; }); }
   gs.forEach(function(g){ if(!g) return; if(g.type==="LineString") line(g.coordinates); else if(g.type==="MultiLineString") g.coordinates.forEach(line); });
-  return (FG = {n:gs.length, nodes:nodes, adj:adj});
+  return (FERRYG = {n:gs.length, nodes:nodes, adj:adj});
 }
 function ferryWater(A, B){
   var G = ferryGraph(); if(G.nodes.length < 2) return null;

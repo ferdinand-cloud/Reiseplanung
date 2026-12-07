@@ -717,9 +717,9 @@ function frWatch(){
   // frühere Freundschaftsanfragen: nur noch zum Umwandeln (und solange die neuen Regeln fehlen)
   frUnsub.push(fbDb.collection("friendReqs").where("to", "==", uid0).onSnapshot(function(qs){ A = rows(qs); gotA = true; upd(); }, function(){ gotA = true; upd(); }));
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
-  chWatch(); fgWatch(); aboWatch(); hlWatch(); anWatch();
+  chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){

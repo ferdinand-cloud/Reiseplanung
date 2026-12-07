@@ -481,7 +481,7 @@ function zCatPop(){
   h += "</div><p class=\"note\" style=\"margin:8px 2px 0\">Mehrere möglich.</p><div class=\"row\" style=\"margin-top:8px\"><button type=\"button\" class=\"btn\" data-act=\"catclose\">Fertig</button></div></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
-// Ziel ankündigen bzw. Tipps-Eingang (09d-ankuendigen.js)
+// Ziel ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js)
 function zAnTile(zid){ if(typeof anCanFor!=="function" || !anCanFor(zid)) return ""; var b = anBtnInfo(zid);
   return b.on || b.old ? "<button type=\"button\" class=\"jp-tile\" data-act=\"antips\" data-v=\""+esc(b.id)+"\" aria-label=\"Tipps\">"+ic("bulb")+"<span>Tipps"+(b.n ? " · "+b.n : "")+"</span></button>" :
     "<button type=\"button\" class=\"jp-tile\" data-act=\"anopen\" data-v=\""+esc(zid)+"\" aria-label=\"Ankündigen\">"+ic("send")+"<span>Ankündigen</span></button>"; }

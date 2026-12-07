@@ -301,7 +301,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
@@ -373,6 +373,49 @@ function accDschHTML(){
   h += "<p class=\"ag-note\">Eine vollständige Datenschutzerklärung folgt vor dem Start im App Store.</p>";
   return h;
 }
+/* Hilfe und Feedback (Ferdinand 07.12.): alle schicken Feedback, nur der Verwalter (Benutzername „ferdinand“) sieht es unter „Eingegangenes Feedback“.
+   Firestore feedback/{id}: anlegen alle Angemeldeten, lesen/ändern (st)/löschen nur der Besitzer von usernames/ferdinand. */
+var FB = {kind:"frage", txt:"", busy:false, msg:"", ok:false}, FBIN = null;
+var FBKIND = [["frage", "Frage"], ["fehler", "Fehler"], ["idee", "Idee"]];
+function fbKindName(k){ var o = FBKIND.filter(function(x){ return x[0]===k; })[0]; return o ? o[1] : "Feedback"; }
+function fbFormHTML(){
+  var h = "<div class=\"ag-grp\"><div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Worum geht’s?</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Art\">"+FBKIND.map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"fbkind\" data-v=\""+o[0]+"\" aria-checked=\""+(FB.kind===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+    "<div class=\"ag-in\"><textarea id=\"fbTxt\" class=\"fb-ta\" rows=\"6\" maxlength=\"3000\" placeholder=\""+(FB.kind==="fehler" ? "Was ist passiert? Wo in der App?" : FB.kind==="idee" ? "Was wünschst du dir?" : "Deine Frage")+"\" aria-label=\"Nachricht\">"+esc(FB.txt)+"</textarea></div></div>";
+  if(FB.msg) h += "<p class=\"ag-note"+(FB.ok ? " ok" : " err")+"\" id=\"fbMsg\">"+esc(FB.msg)+"</p>";
+  h += "<button type=\"button\" class=\"btn fb-send\" data-act=\"fbsend\""+(FB.busy ? " disabled" : "")+">"+(FB.busy ? "Wird gesendet …" : "Senden")+"</button>";
+  h += "<p class=\"ag-note\">Mitgeschickt werden dein Benutzername, die App-Version und das Gerät – damit wir antworten und Fehler finden können.</p>";
+  return h;
+}
+function fbSend(){
+  var ta = $("fbTxt"); if(ta) ta.blur(); var t = (ta ? ta.value : FB.txt).trim(); FB.txt = ta ? ta.value : FB.txt;
+  if(!acct.user || !fbDb){ FB.msg = "Bitte erst anmelden."; FB.ok = false; refreshSettings(); return; }
+  if(t.length < 3){ FB.msg = "Bitte schreib kurz, worum es geht."; FB.ok = false; refreshSettings(); return; }
+  FB.busy = true; FB.msg = ""; refreshSettings();
+  fbDb.collection("feedback").add({by:acct.user.uid, name:(PROF && PROF.name) || "", kind:FB.kind, text:t.slice(0, 3000), at:Date.now(), v:String(ACCVER || "").slice(0, 60), ua:navigator.userAgent.slice(0, 300), st:"neu"})
+    .then(function(){ FB = {kind:FB.kind, txt:"", busy:false, msg:"Danke! Dein Feedback ist angekommen.", ok:true}; refreshSettings(); },
+      function(e){ FB.busy = false; FB.ok = false; FB.msg = "Senden fehlgeschlagen"+(e && e.code==="permission-denied" ? " (keine Berechtigung)" : "")+" – bitte später nochmal."; refreshSettings(); });
+}
+function fbInLoad(){
+  if(!fbDb){ FBIN = {err:"Nicht verbunden", items:[]}; return; }
+  fbDb.collection("feedback").orderBy("at", "desc").limit(200).get().then(function(qs){ FBIN = {items:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}; if(accView==="s-fbin" && !$("acctPop").hidden) refreshSettings(); },
+    function(e){ FBIN = {err:e && e.code==="permission-denied" ? "Keine Berechtigung – ist die neue Firestore-Regel veröffentlicht?" : "Laden fehlgeschlagen", items:[]}; if(accView==="s-fbin" && !$("acctPop").hidden) refreshSettings(); });
+}
+function fbInHTML(){
+  if(!FBIN){ fbInLoad(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geladen …</b></span></div></div>"; }
+  if(FBIN.err) return "<p class=\"ag-note err\">"+esc(FBIN.err)+"</p>";
+  if(!FBIN.items.length) return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Noch nichts eingegangen</b></span></div></div>";
+  var neu = FBIN.items.filter(function(x){ return x.st!=="ok"; }), alt = FBIN.items.filter(function(x){ return x.st==="ok"; });
+  var row = function(x){ var d = new Date(x.at || 0);
+    return "<div class=\"ag-row ag-txt fb-it"+(x.st==="ok" ? " done" : "")+"\" data-id=\""+esc(x.id)+"\"><span class=\"ag-ic\">"+ic(x.kind==="fehler" ? "flag" : x.kind==="idee" ? "star" : "help")+"</span><span><b>"+esc(fbKindName(x.kind))+" · "+esc(x.name ? atn(x.name) : "Unbekannt")+"</b><small class=\"fb-meta\">"+esc(d.toLocaleDateString("de-DE")+" "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})+(x.v ? " · "+x.v : ""))+"</small><span class=\"fb-tx\">"+esc(x.text||"")+"</span>"+
+      "<span class=\"fb-acts\"><button type=\"button\" class=\"btn g s\" data-act=\"fbst\" data-id=\""+esc(x.id)+"\">"+(x.st==="ok" ? "Wieder offen" : "Erledigt")+"</button><button type=\"button\" class=\"btn g s fb-del\" data-act=\"fbdel\" data-id=\""+esc(x.id)+"\">Löschen</button></span></span></div>"; };
+  var h = "<div class=\"ag-lbl\">Offen ("+neu.length+")</div><div class=\"ag-grp\" id=\"fbOpen\">"+(neu.length ? neu.map(row).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("ok")+"</span><span><b>Alles erledigt</b></span></div>")+"</div>";
+  if(alt.length) h += "<div class=\"ag-lbl\">Erledigt ("+alt.length+")</div><div class=\"ag-grp\">"+alt.map(row).join("")+"</div>";
+  return h;
+}
+function fbSetSt(id){ var x = FBIN && FBIN.items.filter(function(i){ return i.id===id; })[0]; if(!x || !fbDb) return; var st = x.st==="ok" ? "neu" : "ok", old = x.st;
+  x.st = st; refreshSettings(); fbDb.collection("feedback").doc(id).update({st:st}).catch(function(){ x.st = old; refreshSettings(); toast("Ändern fehlgeschlagen", false); }); }
+function fbDel(id){ askChoice("Feedback löschen?", "Es ist danach weg.", [{lbl:"Löschen", cls:"del", fn:function(){ if(!fbDb) return;
+  fbDb.collection("feedback").doc(id).delete().then(function(){ if(FBIN) FBIN.items = FBIN.items.filter(function(i){ return i.id!==id; }); refreshSettings(); }, function(){ toast("Löschen fehlgeschlagen", false); }); }}]); }
 // geplante Einstellung (Ferdinand 07.12.: schon zeigen, grau mit „noch nicht verfügbar“)
 function accSoon(i, t, sub){ return "<div class=\"ag-row ag-soon\" aria-disabled=\"true\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(sub ? sub+" · " : "")+"noch nicht verfügbar</small></span></div>"; }
 function accSubHTML(v){
@@ -385,6 +428,8 @@ function accSubHTML(v){
     if(u && PROF) h += "<div class=\"ag-lbl\">Creator</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"creatortgl\" role=\"switch\" aria-checked=\""+(PROF.creator===true)+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Creator-Konto</b><small>Auch Leute, mit denen du nicht befreundet bist, können dich abonnieren und sehen deine öffentlichen Beiträge in Entdecken. Deine Abonnenten-Zahl ist dann für alle sichtbar.</small></span><em class=\"sw-mini"+(PROF.creator===true ? " on" : "")+"\"></em></button></div>";
     if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
   } else if(v==="s-priv"){
+    if(u) h += "<div class=\"ag-lbl\">Stories</div><div class=\"ag-grp\"><div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("clock")+"</span><span><b>Stories sichtbar</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Stories sichtbar\">"+[[24, "24 h"], [48, "48 h"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"stdur\" data-v=\""+o[0]+"\" aria-checked=\""+(stDur()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
+      "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"staropen\"><span class=\"ag-ic\">"+ic("save")+"</span><span><b>Story-Archiv</b><small>Abgelaufene Stories, nur für dich</small></span><em class=\"chev\">›</em></button></div>";
     h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
   if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
     h += (u ? "<button type=\"button\" class=\"ag-row\" data-act=\"locshareset\" role=\"switch\" aria-checked=\""+!ghostOn()+"\"><span class=\"ag-ic\">"+ic("pin")+"</span><span><b>Standort teilen</b><small>Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.</small></span><em class=\"sw-mini"+(!ghostOn()?" on":"")+"\"></em></button>" : "")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
@@ -425,12 +470,16 @@ function accSubHTML(v){
     h += errBlock();
   } else if(v==="s-off"){
     h += accOffHTML();
+  } else if(v==="s-fb"){
+    h += fbFormHTML();
+  } else if(v==="s-fbin"){
+    h += fbInHTML();
   } else if(v==="s-dsch"){
     h += accDschHTML();
   } else if(v==="s-geraet"){
     h += accDevHTML();
   } else if(v==="s-hilfe"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fb\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Hilfe und Feedback</b><small>Frage stellen, Fehler melden, Idee schicken</small></span><em class=\"chev\">›</em></button>"+(keyAdmin() ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fbin\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Eingegangenes Feedback</b><small>Nur für dich sichtbar</small></span><em class=\"chev\">›</em></button>" : "")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
     if(!ACCVER) try { caches.keys().then(function(ks){ ACCVER = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).map(function(k){ return k.replace("reiseplan-", ""); }).join(", ") || "unbekannt"; var e = $("accVer"); if(e) e.textContent = ACCVER; }); } catch(e){ ACCVER = "unbekannt"; }
   }
@@ -1174,7 +1223,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-geraet") ACCDEV = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -1183,6 +1232,7 @@ function closeSettings(){ var el = $("acctPop");
 function refreshSettings(){
   if($("acctPop").hidden) return;
   var ae = document.activeElement;
+  if(ae && ae.id==="fbTxt"){ FB.txt = ae.value; return; }   // nicht beim Schreiben neu zeichnen
   if(ae && (ae.id==="frQ" || ae.id==="unIn" || ae.id==="gKeyIn")){ renderFrRes(); var um = $("unMsg"); if(um && unameMsg) um.textContent = unameMsg; return; }
   openSettings();
 }

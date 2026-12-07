@@ -22,6 +22,7 @@ function hlGet(id){ return HL.filter(function(h){ return h.id===id; })[0]; }
 function hlCreator(){ return !!(PROF && PROF.creator===true); }
 // Sichtbarkeit eines Fotos im Original: 0 privat (nur ich) · 1 Freunde · 2 Alle – dieselben Bedingungen wie bei den Empfehlungen (recCollect)
 function hlLv(tid, pid, ph){
+  if(tid==="st"){ var so = stOwnGet(pid); return !so || so.lv==="g" ? 0 : so.lv==="a" ? 2 : 1; }
   var t = S.trips[tid]; if(!t || !t.places) return 0; var p = t.places[pid]; if(!p) return 0; var root = p.of || pid, q = t.places[root] || p;
   if((t.privPh||{})[ph] || !(t.pubItem||{})["ph:"+ph]) return 0;
   if((t.privP||{})[root] || (t.privP||{})[pid] || !(t.pubP||{})[root] || q.k==="hotel") return 0;
@@ -32,8 +33,8 @@ function hlLv(tid, pid, ph){
 }
 function hlKey(x){ return x.t+"|"+x.p+"|"+x.ph; }
 function hlUnkey(k){ var a = String(k).split("|"); return {t:a[0], p:a[1], ph:a.slice(2).join("|")}; }
-function hlOk(x){ var t = S.trips[x.t]; return !!(t && !t.arch && t.photos && (t.photos[x.p]||[]).indexOf(x.ph) > -1); }
-function hlPlace(x){ var t = S.trips[x.t], p = t && t.places && t.places[x.p]; if(p && p.of && t.places[p.of]) p = t.places[p.of]; return p || {}; }
+function hlOk(x){ if(x.t==="st") return !!stOwnGet(x.p); var t = S.trips[x.t]; return !!(t && !t.arch && t.photos && (t.photos[x.p]||[]).indexOf(x.ph) > -1); }
+function hlPlace(x){ if(x.t==="st"){ var so = stOwnGet(x.p); return (so && so.pl) || {}; } var t = S.trips[x.t], p = t && t.places && t.places[x.p]; if(p && p.of && t.places[p.of]) p = t.places[p.of]; return p || {}; }
 function hlMine(){ return liveIds().filter(function(id){ return !isViewerOf(id); }); }
 function hlTripTime(t){ var d = (t && (t.start || t.end)) ? new Date((t.start || t.end)+"T12:00").getTime() : 0; return isFinite(d) ? d : 0; }
 // Kreis-Reihe im eigenen Profil: „Neu“ + eigene Highlights, die neueste links
@@ -127,7 +128,7 @@ function hlDel(id){ var h = hlGet(id); if(!h) return;
 // Veröffentlichen: Vorschaubilder je Stufe; was im Original nicht so sichtbar ist, kommt gar nicht erst auf den Server
 function hlPub(h){ if(!fbDb || !acct.user) return; var me = acct.user.uid, C = hlPubCol(me);
   var put = function(lv, L){ var id = h.id+"_"+lv; if(!L.length) return C.doc(id).delete().catch(function(){});
-    return Promise.all(L.map(function(x){ return recThumb(x.ph).then(function(u){ var p = hlPlace(x); return u ? {u:u, n:p.n||"", c:p.c||"", tr:(S.trips[x.t]||{}).name||"", cov:x.ph===h.cov} : null; }); })).then(function(P){
+    return Promise.all(L.map(function(x){ return (x.t==="st" ? stThumb(x.p) : recThumb(x.ph)).then(function(u){ var p = hlPlace(x); return u ? {u:u, n:p.n||"", c:p.c||"", tr:x.t==="st" ? (stOwnGet(x.p)||{}).tr||"" : (S.trips[x.t]||{}).name||"", cov:x.ph===h.cov} : null; }); })).then(function(P){
       P = P.filter(Boolean); var tot = P.reduce(function(a, x){ return a + x.u.length; }, 0); while(P.length > 1 && tot > 850000){ tot -= P.pop().u.length; }
       if(!P.length) return C.doc(id).delete().catch(function(){});
       return C.doc(id).set({by:me, lv:lv, n:h.n, ph:P, at:h.at, upd:h.upd, name:(PROF && PROF.name)||""}); }).catch(function(){}); };
@@ -164,7 +165,7 @@ function hlStGo(i){ var S1 = HLST, el = $("hlSt"); if(!S1 || !el) return; var n 
   if(i < 0) i = 0; if(i >= n){ hlStClose(); return; } S1.i = i; S1.el = 0; S1.t0 = performance.now();
   var x = S1.o.slides[i], box = el.querySelector(".hls-img"), seq = (S1.seq = (S1.seq||0) + 1);
   box.innerHTML = ""; var show = function(u){ if(!HLST || HLST.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc(x.n||"Foto")+"\">"; };
-  if(x.u) show(x.u); else phGet(x.ph).then(show);
+  if(x.u) show(x.u); else if(x.st) stImg(acct.user.uid, x.st).then(show); else phGet(x.ph).then(show);
   var nx = S1.o.slides[i+1]; if(nx && nx.ph && !PHC[nx.ph]) phGet(nx.ph);
   el.querySelector(".hls-cap").innerHTML = (x.n ? "<b>"+esc(x.n)+"</b>" : "")+(x.sub ? "<small>"+esc(x.sub)+"</small>" : "");
   el.querySelectorAll(".hls-bars b").forEach(function(b, k){ b.style.width = k < i ? "100%" : "0%"; });
@@ -176,7 +177,7 @@ function hlStPause(on){ if(HLST) HLST.pause = !!on; }
 function hlStClose(now){ var el = $("hlSt"); if(HLST) cancelAnimationFrame(HLST.raf); HLST = null; if(!el || el.hidden) return; el.classList.remove("on");
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } setTimeout(function(){ if(!HLST){ el.hidden = true; el.innerHTML = ""; } }, 300); }
 function hlStOwn(id){ var h = hlGet(id); if(!h) return; var it = h.it.filter(hlOk); if(!it.length){ toast("Keine Fotos mehr in diesem Highlight", false); hlEdit(id); return; }
-  hlStOpen({n:h.n, own:id, slides:it.map(function(x){ var p = hlPlace(x); return {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
+  hlStOpen({n:h.n, own:id, slides:it.map(function(x){ var p = hlPlace(x); return x.t==="st" ? {st:x.p, n:p.n||"", sub:(stOwnGet(x.p)||{}).tr||"Story"} : {ph:x.ph, n:p.n||"", sub:(S.trips[x.t]||{}).name||""}; })}); }
 function hlStForeign(u, id){ var x = ((HLF[hlFKey(u)]||{}).list||[]).filter(function(h){ return h.id===id; })[0]; if(!x) return;
   hlStOpen({n:x.n, slides:x.ph.map(function(p){ return {u:p.u, n:p.n, sub:p.tr}; })}); }
 function hlAct(a, t){
