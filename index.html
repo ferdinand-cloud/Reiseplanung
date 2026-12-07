@@ -5534,6 +5534,18 @@ button.rs-li{cursor:pointer}button.rs-li:active{background:rgba(118,118,128,.12)
 .pl .rs-isl{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .rs-stack .rs-av{box-shadow:0 0 0 2px var(--sheet,#fff)}
 .rs-nofr{margin:10px 6px 0}
+/* Aufbau 2E: eigener Lupen-Knopf (Kartensuche) über Werkzeug und Standort; auf breiten Bildschirmen nicht */
+.cg-k2s{display:none !important}
+body.k2e .ctrl .cg-k2s{display:grid !important}
+/* Aufbau 2E: Reiseauswahl (Reise ⌄) als Pop-up in der Mitte im Glas der Suche, Karte dahinter leicht abgedunkelt */
+body.k2e.k2tm::after{content:"";position:fixed;inset:0;z-index:21;background:rgba(0,0,0,.18);pointer-events:none}
+body.k2e #tripMenu{left:50% !important;top:50% !important;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 32px));min-width:0;max-width:none;max-height:min(80vh,calc(100dvh - 120px));overflow-y:auto;overscroll-behavior:contain;padding:8px;gap:2px;border-radius:22px;border:.5px solid var(--glass-bd,var(--line));background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.14))}
+body.k2e #tripMenu > button{padding:11px 12px;border-radius:14px;font:500 15.5px/1.25 var(--f-body);align-items:center}
+body.k2e #tripMenu > button span{min-width:0}
+body.k2e #tripMenu > button small{font:400 13px/1.3 var(--f-body);color:var(--muted);text-align:right}
+body.k2e #tripMenu > button[aria-current="true"],body.k2e #tripMenu button.tm-cur{background:var(--fill)}
+body.k2e #tripMenu hr{border-top:.5px solid var(--line);margin:4px 10px}
+body.k2e #tripMenu .tm-ic svg{color:var(--muted)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -5587,6 +5599,7 @@ button.rs-li{cursor:pointer}button.rs-li:active{background:rgba(118,118,128,.12)
 <div class="ctrl" id="ctrl">
   <div class="cg cg-ai"><button type="button" id="aiBtn" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button></div>
   <div class="cg cg-zoom"><button type="button" id="zin" aria-label="Hineinzoomen">+</button><button type="button" id="zout" aria-label="Herauszoomen">−</button></div>
+  <div class="cg cg-k2s"><button type="button" id="k2srch" data-act="srchopen" aria-label="Orte suchen" title="Orte suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></button></div>
   <div class="cg">
   <button type="button" id="compass" aria-label="Karte nach Norden ausrichten" title="Nach Norden ausrichten"><svg viewBox="0 0 20 20"><path d="M10 2l3.2 8H6.8z" fill="var(--c1)"/><path d="M10 18l-3.2-8h6.4z" fill="currentColor" opacity=".55"/></svg></button>
   <button type="button" id="layersBtn" aria-label="Kartenebenen" aria-expanded="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M10 3l7 4-7 4-7-4z"/><path d="M3 11l7 4 7-4"/></svg></button></div>
@@ -16520,7 +16533,7 @@ var DM_VIEW = {
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
-var K2DM = {"#rail":["#k2h .k2day", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#tbSearch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
+var K2DM = {"#rail":["#k2h .k2day", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
@@ -21581,9 +21594,7 @@ document.addEventListener("click", function(e){
     case "chphfull": chPhFull(t.getAttribute("data-k")); break;
     case "chplph": chPlGal(t.getAttribute("data-k")); break;
     case "chshareto": chShareTo(t.getAttribute("data-uid"), t.getAttribute("data-pid")); break;
-    case "navsrch": // Aufbau 2E (Telefon hoch): auf der Karte sucht die Lupe der Leiste Orte (Kartensuche), sonst allgemeine Suche
-      if(k2() && !(profOpen || ntPage || lsPage || dcPage || gsPage || chPage || PL.open)){ if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); openSearch(); break; }
-      if(gsPage) pageTop("gsView"); else openGsPage(); break;
+    case "navsrch": if(gsPage) pageTop("gsView"); else openGsPage(); break;
     case "gstrip": closeGsPage(); var gtr = t.getAttribute("data-trip"); if(S.trips[gtr] && gtr!==S.cur){ grpSel = ""; S.cur = gtr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "gsplace": closeGsPage(); closeProfile(); var gpt = t.getAttribute("data-trip"), gpp = t.getAttribute("data-pid");
       if(S.trips[gpt] && gpt!==S.cur){ grpSel = ""; S.cur = gpt; save(); tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); }
@@ -22371,7 +22382,7 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
 /* Suche offen: Antippen in der oberen Leiste (Reiter, Reise-Auswahl, Plus …) schließt die Suche zuerst, die Aktion läuft dann normal weiter */
-document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]") || (k2() && t.closest("[data-act=navsrch]"))) return; closeSearch(); }, true); // Aufbau 2E: Lupe der Leiste schaltet die Kartensuche selbst um
+document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]")) return; closeSearch(); }, true);
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
 /* Escape am Rechner: schließt das oberste Menü oder Fenster – wie ein Tipp daneben bzw. auf × (Formulare mit Eingaben bleiben offen) */
 document.addEventListener("keydown", function(e){
@@ -23107,7 +23118,7 @@ var K2UP = "<svg class=\"k2up\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"cur
 function k2Bar(){
   var b = $("sheetOpen"); if(!b) return;
   var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
-  var ttl = zs ? "Orte" : isRO() && !finJ() ? "Tagesplan" : "Tagebuch";
+  var ttl = zs ? "Orte" : !isRO() ? "Planung" : finJ() ? "Tagebuch" : "Tagesplan"; // bearbeiten = Planung (wie vorher), Ansicht = Tagebuch
   var sub = "<span class=\"k2s-n\">"+esc(zs===BRW ? "Keine Reise" : k2TripName())+"</span>"+
     (all ? " <span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage" : d ? " <span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+esc(k2DayLbl(d)) : "");
   var h = "<span class=\"k2i\">"+K2NOTE+"</span><span class=\"k2t\"><b>"+ttl+"</b><small>"+sub+"</small></span>"+K2UP;
@@ -23137,8 +23148,9 @@ function k2Place(){
   else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px"; }
   var lb = $("layersBtn").getBoundingClientRect(), L = $("layers"), topB = document.querySelector(".top").getBoundingClientRect().bottom;
   if(lb.height){ L.style.top = "auto"; L.style.bottom = Math.round(H - lb.bottom)+"px"; L.style.right = Math.round(window.innerWidth - lb.left + 8)+"px"; L.style.maxHeight = Math.max(160, Math.round(lb.bottom - topB - 12))+"px"; }
-  var tb = $("k2trip"), tm = $("tripMenu");
-  if(tb && !tm.hidden){ var r = tb.getBoundingClientRect(); tm.style.left = Math.round(Math.max(12, r.left))+"px"; tm.style.top = Math.round(r.bottom + 6)+"px"; tm.style.maxHeight = Math.max(200, Math.round(H - r.bottom - 18))+"px"; }
+  var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
+  if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
+  if(pop){ tm.style.left = ""; tm.style.top = ""; tm.style.maxHeight = ""; }
 }
 function k2TripMenu(btn){
   var open = $("tripMenu").hidden; closeMenus();

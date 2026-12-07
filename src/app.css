@@ -5511,3 +5511,15 @@ button.rs-li{cursor:pointer}button.rs-li:active{background:rgba(118,118,128,.12)
 .pl .rs-isl{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .rs-stack .rs-av{box-shadow:0 0 0 2px var(--sheet,#fff)}
 .rs-nofr{margin:10px 6px 0}
+/* Aufbau 2E: eigener Lupen-Knopf (Kartensuche) über Werkzeug und Standort; auf breiten Bildschirmen nicht */
+.cg-k2s{display:none !important}
+body.k2e .ctrl .cg-k2s{display:grid !important}
+/* Aufbau 2E: Reiseauswahl (Reise ⌄) als Pop-up in der Mitte im Glas der Suche, Karte dahinter leicht abgedunkelt */
+body.k2e.k2tm::after{content:"";position:fixed;inset:0;z-index:21;background:rgba(0,0,0,.18);pointer-events:none}
+body.k2e #tripMenu{left:50% !important;top:50% !important;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 32px));min-width:0;max-width:none;max-height:min(80vh,calc(100dvh - 120px));overflow-y:auto;overscroll-behavior:contain;padding:8px;gap:2px;border-radius:22px;border:.5px solid var(--glass-bd,var(--line));background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:var(--sh2,0 10px 30px rgba(0,0,0,.14))}
+body.k2e #tripMenu > button{padding:11px 12px;border-radius:14px;font:500 15.5px/1.25 var(--f-body);align-items:center}
+body.k2e #tripMenu > button span{min-width:0}
+body.k2e #tripMenu > button small{font:400 13px/1.3 var(--f-body);color:var(--muted);text-align:right}
+body.k2e #tripMenu > button[aria-current="true"],body.k2e #tripMenu button.tm-cur{background:var(--fill)}
+body.k2e #tripMenu hr{border-top:.5px solid var(--line);margin:4px 10px}
+body.k2e #tripMenu .tm-ic svg{color:var(--muted)}

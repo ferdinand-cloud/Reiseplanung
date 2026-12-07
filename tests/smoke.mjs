@@ -1482,7 +1482,7 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   ok(await page.locator("#body [data-act=rtoggle]").count()===1, "Routen-Schalter fehlt beim Bearbeiten");
   ok(await page.locator("#body ol.plan").count()===1, "Stopps fehlen beim Bearbeiten");
   ok(await page.locator("#body .dkbs [data-tab=wish]").isVisible(), "Wunschliste fehlt beim Bearbeiten");
-  ok(await rp(`$("sheetOpen").querySelector(".k2t b").textContent==="Tagebuch"`), "Leiste unten heißt beim Bearbeiten nicht „Tagebuch“ (Aufbau 2E)");
+  ok(await rp(`$("sheetOpen").querySelector(".k2t b").textContent==="Planung"`), "Leiste unten heißt beim Bearbeiten nicht „Planung“");
   ok(await rp(`$("tabDay").textContent==="Tagesplan"`), "Reiter heißt beim Bearbeiten nicht „Tagesplan“");
   await click("#k2trip");
   ok(await rp(`$("tripMenu").querySelector("[data-act=tripmode][data-v=edit]").getAttribute("aria-pressed")==="true"`) && await page.locator("#tripMenu [data-act=plopen]").count()===1, "Umschalter zeigt nicht „Bearbeiten“");
@@ -4974,8 +4974,11 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await rp(`geoRes["plz.1"] = [{n:"Philadelphia", sub:"USA", la:39.95, lo:-75.16}]; document.getElementById("geo-plz-1").innerHTML = '<button type="button" data-act="geopick" data-path="plz.1" data-i="0"><b>Philadelphia</b></button>'; true`);
   await click("#plView [data-act=geopick]"); await page.waitForTimeout(200);
   ok(await visible("#cfPop .cf-card") && (await page.locator("#cfPop").innerText()).includes("Manhattan"), "Keine Rückfrage, woher die Nacht kommt");
-  await click("#cfPop [data-ci='1']"); await page.waitForTimeout(250);
-  if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); }
+  await click("#cfPop [data-ci='1']");
+  // gezielt warten: entweder die Rückfrage „Ziele verschoben“ oder das eingefügte Ziel (unter Last in der Action dauerte es länger als 250 ms)
+  await page.waitForFunction(() => { const c = document.querySelector("#cfPop .cf-ok"); return (c && !document.getElementById("cfPop").hidden) || window.__rp("T().orte.length")===3; }, null, {timeout:5000}).catch(() => {});
+  if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); }
+  await page.waitForFunction(() => window.__rp("T().orte.length")===3, null, {timeout:5000}).catch(() => {});
   ok(await rp(`T().orte.map(function(o){ return o.n; }).join()`)==="Manhattan,Philadelphia,Boston" && await rp(`nCount(T().orte[1].from, T().orte[1].to)`)===1 && await rp(`T().orte[2].to===T().end`), "Ziel nicht an der Stelle mit 1 Nacht eingefügt");
   ok(await page.locator("#plView .pl-zb").count()===3 && !(await visible("#plView .pl-addin")), "Planer zeigt das neue Ziel nicht");
   // Abbrechen: Suchfeld wird wieder zum Knopf
@@ -6480,7 +6483,7 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
 await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld mit × daneben, Filterzeile, runde Arten-Knöpfe, oben Karte sichtbar; Tastatur – nichts springt; Zuletzt gesucht", async () => {
   await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); true`);
   // Lupe auf der Karte: Suche geht OHNE Tastatur auf (erst beim Antippen des Felds); obere Leiste bleibt sichtbar und bedienbar
-  await click("#tbSearch"); await page.waitForTimeout(450); await kbSettle();
+  await click("#k2srch"); await page.waitForTimeout(450); await kbSettle();
   ok(await visible("#srchPop") && await rp(`document.activeElement!==$("srchIn")`), "Suche öffnet gleich mit Tastatur (Feld fokussiert)");
   const tb = await page.evaluate(() => { const t = document.getElementById("tabbar"), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return {op:getComputedStyle(t).opacity, top:!!(hit && hit.closest(".top")), h:r.height}; });
@@ -6552,8 +6555,8 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await click("#tbList"); await page.waitForTimeout(300);
   ok(!(await visible("#srchPop")), "Tipp auf die obere Leiste lässt die Suche offen");
   await click("#tbMap"); await rp(`closeMenus(); true`); await page.waitForTimeout(150);
-  await click("#tbSearch"); await page.waitForTimeout(250); await click("#tbSearch"); await page.waitForTimeout(250);
-  ok(!(await visible("#srchPop")), "Lupe erneut schließt die Suche nicht");
+  await click("#k2srch"); await page.waitForTimeout(250); ok(await visible("#srchPop"), "Lupe rechts öffnet die Suche nicht");
+  await click("#srchPop .sr-x"); await page.waitForTimeout(250); ok(!(await visible("#srchPop")), "× schließt die Suche nicht");
   await rp(`lsSet("rp-sr-hist", ""); true`);
 });
 
@@ -8323,7 +8326,7 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   for(const sel of ["#k2ai", "#sheetOpen", "#k2add"]) ok(await visible(sel) && await insideViewport(sel), "Unten fehlt: "+sel);
   const bar = await page.evaluate(() => { const b = document.getElementById("sheetOpen"), s = b.querySelector(".k2t small"), q = id => document.getElementById(id).getBoundingClientRect();
     return {t:b.querySelector(".k2t b").textContent, sub:s.textContent, cut:[...s.children].some(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1), y:[q("k2ai"), q("sheetOpen"), q("k2add")].map(r => Math.round(r.top + r.height/2)), x:[q("k2ai").right <= q("sheetOpen").left, q("sheetOpen").right <= q("k2add").left]}; });
-  ok(bar.t==="Tagebuch" && /Mo|Di|Mi|Do|Fr|Sa|So/.test(bar.sub), "Leiste zeigt nicht „Tagebuch“ mit Tag: "+JSON.stringify(bar));
+  ok(bar.t==="Planung" && /Mo|Di|Mi|Do|Fr|Sa|So/.test(bar.sub), "Leiste zeigt beim Bearbeiten nicht „Planung“ mit Tag: "+JSON.stringify(bar));
   ok(!bar.cut && bar.y.every(y => Math.abs(y - bar.y[0]) <= 1) && bar.x.every(Boolean), "KI · Leiste · + nicht in einer Reihe oder Text angeschnitten: "+JSON.stringify(bar));
   await shot("k2e-karte");
   // ganze Leiste öffnet nur den Bereich
@@ -8334,8 +8337,11 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await click("#k2h .k2day"); ok(await visible("#catPop [data-act=daypick]"), "Tag-Feld öffnet „Tag wählen“ nicht");
   await rp(`closeCatPop(); true`); await page.waitForTimeout(150);
   await click("#k2trip"); ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
-  const tm = await page.evaluate(() => { const a = document.getElementById("k2trip").getBoundingClientRect(), m = document.getElementById("tripMenu").getBoundingClientRect(); return {a:a.bottom, m:m.top, b:m.bottom, H:innerHeight}; });
-  ok(tm.m >= tm.a && tm.m - tm.a < 20 && tm.b <= tm.H, "Reiseauswahl nicht unter dem Reise-Feld: "+JSON.stringify(tm));
+  // Reiseauswahl als Pop-up in der Mitte, ganz im Bild (auch mit vielen Reisen: innen scrollbar)
+  await rp(`(function(){ for(var i = 0; i < 12; i++){ var t = newTripObj({id:"t_x"+i, name:"Reise Nummer "+i, start:"2027-0"+(1+i%9)+"-01", end:"2027-0"+(1+i%9)+"-05", hotels:[], orte:[]}); S.trips[t.id] = t; } renderAll(); placeFloating(); return true; })()`); await page.waitForTimeout(250);
+  const tm = await page.evaluate(() => { const m = document.getElementById("tripMenu"), r = m.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top, b:r.bottom, W:innerWidth, H:innerHeight, sc:m.scrollHeight > m.clientHeight + 1, ov:getComputedStyle(m).overflowY, dim:getComputedStyle(document.body, "::after").content}; });
+  ok(tm.l >= 8 && tm.r <= tm.W - 8 && tm.t >= 8 && tm.b <= tm.H - 8 && Math.abs((tm.l + tm.r)/2 - tm.W/2) < 2 && (!tm.sc || tm.ov==="auto") && tm.dim!=="none", "Reiseauswahl nicht als Pop-up ganz im Bild: "+JSON.stringify(tm));
+  await shot("k2e-reiseauswahl");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
   await click("#k2h .k2x"); ok(await rp(`sheetState==="min"`) && await visible("#k2dock"), "× schließt den Bereich nicht");
   // Werkzeugknopf: Glas-Menü mit Kartenart, 3D, Tagesroute; geht über dem Knopf auf
@@ -8351,8 +8357,11 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   ok(await page.evaluate(() => document.getElementById("addMenu").getBoundingClientRect().bottom <= document.getElementById("k2add").getBoundingClientRect().top), "Plus-Menü verdeckt den +-Knopf");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
   // Lupe der Leiste = Kartensuche (auf der Karte), erneut = zu
-  await click("#tbSearch"); ok(await visible("#srchPop") && !(await rp(`gsPage`)), "Lupe öffnet auf der Karte nicht die Kartensuche");
-  await click("#tbSearch"); ok(!(await visible("#srchPop")), "Lupe erneut schließt die Kartensuche nicht");
+  // eigene Lupe rechts (Ferdinand 07.12.) = Kartensuche; Lupe der Leiste oben bleibt die allgemeine Suche
+  await click("#k2srch"); ok(await visible("#srchPop") && !(await rp(`gsPage`)), "Lupe rechts öffnet nicht die Kartensuche");
+  await click("#srchPop .sr-x"); ok(!(await visible("#srchPop")), "× schließt die Kartensuche nicht");
+  await click("#tbSearch"); ok(await rp(`gsPage`) && !(await visible("#srchPop")), "Lupe oben öffnet nicht die allgemeine Suche");
+  await click("#tbMap");
 });
 
 await test("Kartenknöpfe Aufbau 2E: KI rund mit Funken unten links, rechts nur Werkzeug und Standort als runde Glasknöpfe (hell und dunkel)", async () => {
@@ -8364,7 +8373,7 @@ await test("Kartenknöpfe Aufbau 2E: KI rund mit Funken unten links, rechts nur 
   for(const th of ["light", "dark", null]){
     await rp(th ? `document.documentElement.setAttribute("data-theme", "${th}"); 1` : `document.documentElement.removeAttribute("data-theme"); 1`); await page.waitForTimeout(150);
     const g = await mess();
-    ok(JSON.stringify(g.map(x => x.btn))===JSON.stringify([["layersBtn"], ["locBtn"]]), "rechts nicht nur Werkzeug + Standort: "+JSON.stringify(g));
+    ok(JSON.stringify(g.map(x => x.btn))===JSON.stringify([["k2srch"], ["layersBtn"], ["locBtn"]]), "rechts nicht nur Lupe, Werkzeug und Standort: "+JSON.stringify(g));
     g.forEach(x => ok(Math.abs(x.w - x.h) <= 1 && x.rad >= x.w/2 - 3, "Knopf nicht rund: "+JSON.stringify(x)));
     g.forEach(x => ok(/^rgba?\(/.test(x.bg) && (/^rgb\(/.test(x.bg) || parseFloat(x.bg.split(",")[3]) >= .6) && /blur/.test(x.bf || ""), "Knopf nicht aus hellem Glas (Designsprache Pastell): "+JSON.stringify(x)));
     const want = th==="dark" ? "rgba(44, 44, 46, 0.82)" : "rgba(255, 255, 255, 0.72)"; ok(g[0].bg===want, "Knopffarbe (Designsprache Pastell) "+(th||"Gerät")+": "+g[0].bg);
