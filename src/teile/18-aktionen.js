@@ -789,6 +789,7 @@ document.addEventListener("click", function(e){
         acctLocalClear("Abgemeldet.");
       }); break;
     case "acdel": acdelOpen(""); break;
+    case "pwopen": pwOpen(""); break;
     case "settings": case "openacct": closeMenus(); accView = "main"; openSettings(); break;
     case "opentrips": closeMenus(); $("toast").hidden = true; accView = "trips"; if(t.getAttribute("data-v")) tripsTab = t.getAttribute("data-v"); else tripsTab = isShared(S.cur) ? "shared" : "priv"; openSettings(); break;
     case "tripstab": tripsTab = t.getAttribute("data-v"); openSettings(); break;

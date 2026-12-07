@@ -310,7 +310,7 @@ function accSubHTML(v){
   if(v==="s-konto"){
     h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"profile\"><span class=\"ag-ic\">"+ic("edit")+"</span><span><b>Profil bearbeiten</b><small>Bild, Benutzername</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>E-Mail</b><small>"+esc(u ? u.email||"" : "")+"</small></span></div>"+
-      accSoon("lock", "Passwort ändern")+accSoon("mail", "E-Mail ändern")+"</div>";
+      "<button type=\"button\" class=\"ag-row\" data-act=\"pwopen\"><span class=\"ag-ic\">"+ic("lock")+"</span><span><b>Passwort ändern</b></span><em class=\"chev\">›</em></button>"+accSoon("mail", "E-Mail ändern")+"</div>";
     if(u && PROF) h += "<div class=\"ag-lbl\">Creator</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"creatortgl\" role=\"switch\" aria-checked=\""+(PROF.creator===true)+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Creator-Konto</b><small>Auch Leute, mit denen du nicht befreundet bist, können dich abonnieren und sehen deine öffentlichen Beiträge in Entdecken. Deine Abonnenten-Zahl ist dann für alle sichtbar.</small></span><em class=\"sw-mini"+(PROF.creator===true ? " on" : "")+"\"></em></button></div>";
     if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
   } else if(v==="s-priv"){
@@ -435,6 +435,39 @@ function acctDelete(pw){
     var c = e && e.code || "";
     acdelOpen(step==="auth" ? (/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : acctErr(e))
       : "Löschen fehlgeschlagen: "+((e && e.message) || "unbekannter Fehler")+". Bitte erneut versuchen.");
+  });
+}
+/* ---------- Passwort ändern (Einstellungen › Konto): aktuelles Passwort bestätigen, neues zweimal ---------- */
+function pwOpen(msg, busy, ok){
+  var el = $("pwPop"); if(!el){ el = document.createElement("div"); el.id = "pwPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var keep = ["pwOld", "pwNew", "pwNew2"].map(function(id){ var i = $(id); return i ? i.value : ""; });
+  if(ok){ el.innerHTML = "<div class=\"cf-card ad-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort geändert</b><p>Ab jetzt meldest du dich mit dem neuen Passwort an.</p><div class=\"cf-row\"><button type=\"button\" class=\"cf-ok\" data-act=\"pwno\">Fertig</button></div></div>"; }
+  else el.innerHTML = "<form class=\"cf-card ad-card\" id=\"pwForm\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort ändern</b>"+
+    "<input type=\"password\" id=\"pwOld\" autocomplete=\"current-password\" placeholder=\"Aktuelles Passwort\" aria-label=\"Aktuelles Passwort\""+(busy ? " disabled" : "")+">"+
+    "<input type=\"password\" id=\"pwNew\" autocomplete=\"new-password\" placeholder=\"Neues Passwort (mind. 6 Zeichen)\" aria-label=\"Neues Passwort\""+(busy ? " disabled" : "")+">"+
+    "<input type=\"password\" id=\"pwNew2\" autocomplete=\"new-password\" placeholder=\"Neues Passwort wiederholen\" aria-label=\"Neues Passwort wiederholen\""+(busy ? " disabled" : "")+">"+
+    (msg ? "<p class=\"ad-msg\" role=\"status\">"+esc(msg)+"</p>" : "")+
+    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-act=\"pwno\""+(busy ? " disabled" : "")+">Abbrechen</button><button type=\"submit\" class=\"cf-ok\""+(busy ? " disabled" : "")+">"+(busy ? "Ändere …" : "Ändern")+"</button></div></form>";
+  el.hidden = false; ["pwOld", "pwNew", "pwNew2"].forEach(function(id, i){ var f = $(id); if(f) f.value = keep[i]; });
+  el.onclick = function(ev){ ev.stopPropagation(); if(busy) return; if(ev.target===el || ev.target.closest("[data-act=pwno]")) pwClose(); };
+  var fm = el.querySelector("form"); if(fm) fm.onsubmit = function(ev){ ev.preventDefault(); if(!busy) pwChange($("pwOld").value, $("pwNew").value, $("pwNew2").value); };
+  if(!busy && !ok && !msg) setTimeout(function(){ var i = $("pwOld"); if(i) i.focus(); }, 0);
+}
+function pwClose(){ var el = $("pwPop"); if(el){ el.hidden = true; el.innerHTML = ""; } }
+document.addEventListener("keydown", function(ev){ var el = $("pwPop"); if(ev.key==="Escape" && el && !el.hidden && !el.querySelector("[disabled]")){ ev.stopPropagation(); pwClose(); } }, true);
+function pwChange(old, nw, nw2){
+  var u = window.firebase.auth().currentUser;
+  if(!u || !acct.user){ pwOpen("Nicht angemeldet."); return; }
+  if(!old){ pwOpen("Bitte dein aktuelles Passwort eingeben."); return; }
+  if((nw||"").length < 6){ pwOpen("Das neue Passwort braucht mindestens 6 Zeichen."); return; }
+  if(nw!==nw2){ pwOpen("Die beiden neuen Passwörter sind nicht gleich."); return; }
+  if(nw===old){ pwOpen("Das neue Passwort ist dasselbe wie das alte."); return; }
+  if(!navigator.onLine){ pwOpen("Zum Ändern bitte online gehen."); return; }
+  pwOpen("", true);
+  var step = "auth";
+  u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, old)).then(function(){ step = "set"; return u.updatePassword(nw); }).then(function(){ pwOpen("", false, true); }, function(e){
+    var c = e && e.code || "";
+    pwOpen(/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das aktuelle Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : /weak-password/.test(c) ? "Das neue Passwort ist zu schwach." : acctErr(e));
   });
 }
 // lokale Kopie entfernen (Abmelden und Konto löschen)
@@ -966,7 +999,7 @@ function ensureVis(el){
     if(el.closest && el.closest(".kbdock")){ if(!body.classList.contains("kb-dock")){ body.classList.add("kb-dock");
       de.style.setProperty("--dkkb", (KBPRED && !body.classList.contains("kb") ? Math.max(0, window.innerHeight - kbPredH()) : 0)+"px"); } return; }
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
-    var ov = el.closest && el.closest(".pop,.acctpop,.supop"); if(!ov || ov.classList.contains("kbpin")) return;
+    var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
     var shc = ov.classList.contains("sh-on") && el.closest(".sh-card"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }

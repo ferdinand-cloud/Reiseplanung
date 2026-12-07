@@ -6659,6 +6659,7 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   ok(!(await rp(`document.body.classList.contains("kb-dock")`)), "Tastatur-Zustand bleibt hängen");
 });
 await test("Tastatur im Pop-up: Profil bearbeiten springt nicht, Hintergrund bleibt unscharf", async () => { await kbPop(KB_PROFIL, "#acctPop", "profil"); });
+await test("Tastatur im Dialog: Passwort ändern – Felder bleiben über der Tastatur", async () => { await kbPop(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); document.activeElement.blur(); true`, "#pwPop", "passwort"); });
 await test("Tastatur im Pop-up: mittige Karte (Neues Ziel) springt nicht", async () => { await kbPop(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`, "#catPop", "ziel"); });
 await test("Tastatur im Pop-up: hohe Karte (Ziel) sitzt knapp über der Tastatur und nutzt den Platz bis oben", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-hoch"); });
 await test("Tastatur im Pop-up: iOS verschiebt die Seite beim Fokus – Karte trotzdem knapp über der Tastatur", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-pan", {pan0:120}); });
@@ -7560,6 +7561,28 @@ await test("Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel w
   ok(await rp(`isDark() && document.documentElement.getAttribute("data-theme")==="dark"`), "Dunkel nach Neuladen weg");
   await rp(`lsSet("rp-theme", ""); themeApply(); true`); await page.waitForTimeout(200);
   ok(await rp(`!isDark() && !document.documentElement.hasAttribute("data-theme")`), "Auto stellt nicht zurück");
+});
+
+await test("Einstellungen › Konto: Passwort ändern mit aktuellem Passwort, Prüfungen, Erfolg", async () => {
+  await seed();
+  await rp(`window.__pw = []; window.__au = window.firebase.auth; var fu = {uid:"u_me", email:"me@test.de", reauthenticateWithCredential:function(c){ return c.pw==="alt123" ? Promise.resolve() : Promise.reject({code:"auth/wrong-password"}); }, updatePassword:function(p){ __pw.push(p); return Promise.resolve(); }};
+    window.firebase.auth = Object.assign(function(){ return {currentUser:fu}; }, {EmailAuthProvider:{credential:function(e, p){ return {pw:p}; }}});
+    acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-konto"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`!!document.querySelector("#acctPop .ag-soon") && /Passwort ändern/.test(document.querySelector("#acctPop .ag-soon").textContent)`)), "Passwort ändern noch grau");
+  await click("#acctPop [data-act=pwopen]");
+  ok(await visible("#pwPop #pwOld") && await rp(`document.activeElement.id==="pwOld"`), "Dialog oder Fokus fehlt");
+  ok(await rp(`var r = document.querySelector("#pwPop .ad-card").getBoundingClientRect(); Math.abs((r.left + r.right)/2 - innerWidth/2) < 3`), "Dialog nicht mittig");
+  const send = async (a, b, c) => { await page.fill("#pwOld", a); await page.fill("#pwNew", b); await page.fill("#pwNew2", c); await click("#pwPop .cf-ok"); await page.waitForTimeout(250); return rp(`var m = document.querySelector("#pwPop .ad-msg"); m ? m.textContent : ""`); };
+  ok(/mindestens 6/.test(await send("alt123", "kurz", "kurz")), "Zu kurzes Passwort nicht abgefangen");
+  ok(/nicht gleich/.test(await send("alt123", "neues123", "neues124")), "Ungleiche Wiederholung nicht abgefangen");
+  ok(/stimmt nicht/.test(await send("falsch", "neues123", "neues123")), "Falsches aktuelles Passwort nicht gemeldet");
+  ok(await rp(`__pw.length===0`), "Passwort trotz Fehler geändert");
+  await send("alt123", "neues123", "neues123");
+  ok(await rp(`__pw.join()==="neues123" && /Passwort geändert/.test($("pwPop").textContent)`), "Passwort nicht geändert oder keine Bestätigung");
+  await shot("passwort-geaendert");
+  await click("#pwPop [data-act=pwno]");
+  ok(await rp(`$("pwPop").hidden && !$("acctPop").hidden && accView==="s-konto"`), "Nach „Fertig“ nicht zurück auf der Konto-Seite");
+  await rp(`window.firebase.auth = window.__au; true`);
 });
 
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {

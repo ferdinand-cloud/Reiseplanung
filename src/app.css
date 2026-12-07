@@ -492,8 +492,8 @@ body.kb-sheet .top,body.kb-sheet #rail,body.kb-sheet .rail,body.kb-sheet .ctrl,b
 /* Tastatur offen: Pop-up-Hintergrund deckt fest die ganze Seite ab (auch unter der Tastatur durchgehend unscharf). Die Karte wird
    per JS (kbpin) platziert: --pint = Oberkante, --pmax = Höhe bis knapp über die Tastatur. */
 body.kb .pop:not(.kbpin),body.kb .acctpop:not(.kbpin):not(.sh-on){padding-bottom:var(--kbh,0px) !important}
-.pop.kbpin,.acctpop.kbpin,.supop.kbpin{place-items:start center !important;align-items:flex-start !important;padding-top:var(--pint,0px) !important}
-.pop.kbpin > *,.acctpop.kbpin > *,.supop.kbpin > *{max-height:var(--pmax,calc(var(--vvh,100vh) - var(--pint,0px) - 10px)) !important}
+.pop.kbpin,.acctpop.kbpin,.supop.kbpin,.cfpop.kbpin{place-items:start center !important;align-items:flex-start !important;padding-top:var(--pint,0px) !important}
+.pop.kbpin > *,.acctpop.kbpin > *,.supop.kbpin > *,.cfpop.kbpin > *{max-height:var(--pmax,calc(var(--vvh,100vh) - var(--pint,0px) - 10px)) !important}
 .wdist{display:inline-block;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:2px}
 .wref{margin:4px 2px 2px}
 /* Reise: Übersicht & Bearbeiten */
