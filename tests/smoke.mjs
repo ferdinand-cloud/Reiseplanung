@@ -8361,7 +8361,12 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   const tm = await page.evaluate(() => { const m = document.getElementById("tripMenu"), r = m.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top, b:r.bottom, W:innerWidth, H:innerHeight, sc:m.scrollHeight > m.clientHeight + 1, ov:getComputedStyle(m).overflowY, dim:getComputedStyle(document.body, "::after").content}; });
   ok(tm.l >= 8 && tm.r <= tm.W - 8 && tm.t >= 8 && tm.b <= tm.H - 8 && Math.abs((tm.l + tm.r)/2 - tm.W/2) < 2 && (!tm.sc || tm.ov==="auto") && tm.dim!=="none", "Reiseauswahl nicht als Pop-up ganz im Bild: "+JSON.stringify(tm));
   await shot("k2e-reiseauswahl");
+  // Ferdinand 07.12.: nach dem Schließen (Tipp daneben) darf die Abdunklung nicht stehen bleiben
+  await page.mouse.click(195, 300); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => document.getElementById("tripMenu").hidden && getComputedStyle(document.body, "::after").content==="none"), "Abdunklung bleibt nach dem Schließen der Reiseauswahl");
+  await click("#k2trip"); await page.waitForTimeout(150); ok(await visible("#tripMenu"), "Reiseauswahl geht nicht wieder auf");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => getComputedStyle(document.body, "::after").content==="none"), "Abdunklung bleibt nach closeMenus");
   await click("#k2h .k2x"); ok(await rp(`sheetState==="min"`) && await visible("#k2dock"), "× schließt den Bereich nicht");
   // Werkzeugknopf: Glas-Menü mit Kartenart, 3D, Tagesroute; geht über dem Knopf auf
   await click("#layersBtn"); ok(await visible("#layers") && await insideViewport("#layers"), "Werkzeug-Menü öffnet nicht im Bild");
