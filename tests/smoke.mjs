@@ -8300,6 +8300,10 @@ await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewoll
     if(e.scrollWidth > e.clientWidth + 1){ var a = e.scrollLeft; e.scrollLeft = 40; if(e.scrollLeft > a || cs.overflowX!=="hidden") r.push((e.id ? "#"+e.id : "")+"."+String(e.className).split(" ").slice(0,2).join(".")+" "+e.scrollWidth+">"+e.clientWidth); e.scrollLeft = a; } }); return r.join(" | "); })()`;
   const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-mitt","s-app","s-off","s-daten","s-hilfe"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
     ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`], ["Chat", `closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`], ["Entdecken", `closeNtPage(); openDcPage()`]];
+  // auch mitten im Hereinschieben (Seite von rechts): die Ebene darf nie seitlich verschiebbar sein
+  await rp(`closeMenus(); accView = "main"; openSettings(); true`); await page.waitForTimeout(80);
+  { const bad = await rp(side); ok(!bad, "Konto beim Hereinschieben: seitlich verschiebbar: "+bad); }
+  await rp(`closeSettings(); true`); await page.waitForTimeout(700);
   for(const [n, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const bad = await rp(side); ok(!bad, n+": seitlich verschiebbar: "+bad); }
   await rp(`closeDcPage(); PROF = window.__p0; true`);
 });

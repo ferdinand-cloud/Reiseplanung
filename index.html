@@ -6072,7 +6072,9 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .ch-msg.me.tail>.ch-bub::after{left:auto;right:-7px;transform:scaleX(-1)}
 .ch-msg:not(.me)>.ch-bub{background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}   /* deckend, damit der Zipfel keine dunklere Naht bildet */
 /* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
-.ag-card,.chi,.acctpop{overflow-x:hidden;overscroll-behavior-x:none}
+.ag-card,.chi{overflow-x:hidden;overscroll-behavior-x:none}
+/* Ebene selbst nie Scroll-Container (sonst ist sie während des Hereinschiebens seitlich verschiebbar): nur abschneiden */
+.acctpop{overflow:clip}
 /* Obere Leiste in der Übersicht unter dem Chat (Kopie, chTopCopy): fest oben, dimmt mit der Übersicht */
 .ch-under>.ch-utop{position:absolute;left:0;right:0;visibility:visible!important;pointer-events:none!important;z-index:3}
 /* Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts über der Chat-Info */
