@@ -59,8 +59,9 @@ function k2Place(){
   var sv = sheetVisible(), H = window.innerHeight, c = $("ctrl");
   if(document.body.classList.contains("navon")) c.style.bottom = ""; // Navigation: Knöpfe bleiben oben unter den Hinweisen (navPlace)
   else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px"; }
-  var lb = $("layersBtn").getBoundingClientRect(), L = $("layers"), topB = document.querySelector(".top").getBoundingClientRect().bottom;
-  if(lb.height){ L.style.top = "auto"; L.style.bottom = Math.round(H - lb.bottom)+"px"; L.style.right = Math.round(window.innerWidth - lb.left + 8)+"px"; L.style.maxHeight = Math.max(160, Math.round(lb.bottom - topB - 12))+"px"; }
+  // Werkzeug-Menü ist ein Bereich von unten (Ferdinand 07.12.): Lage nur per CSS, keine Werte am Knopf; Abdunklung solange offen
+  var topB = document.querySelector(".top").getBoundingClientRect().bottom, L = $("layers"); if(L.style.top || L.style.bottom || L.style.right || L.style.maxHeight){ L.style.top = L.style.bottom = L.style.right = L.style.maxHeight = ""; }
+  if(document.body.classList.contains("k2lay")===L.hidden) document.body.classList.toggle("k2lay", !L.hidden);
   var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
   // Entwurf B1 (Ferdinand 07.12.): Menü geht direkt unter „Reise ⌄“ im Bereich auf; passt es darunter nicht, darüber. Innen scrollbar, nie aus dem Bild.
@@ -85,6 +86,7 @@ document.addEventListener("click", function(e){
   else if(a==="k2close"){ e.stopPropagation(); closeMenus(); setSheet("min"); }
   else if(a==="k23d"){ e.stopPropagation(); var to3 = !(map && map.getPitch() > 1); v3dToggle(); k2Tools(to3 ? 50 : 0); }
   else if(a==="k2fit"){ e.stopPropagation(); closeMenus(); fitDay(); }
+  else if(a==="k2lclose"){ e.stopPropagation(); closeMenus(); }
   else if(a==="k2ghost"){ e.stopPropagation(); setGhost(!ghostOn()); k2Tools(); }
 }, true);
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});

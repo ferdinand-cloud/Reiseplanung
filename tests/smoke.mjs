@@ -8694,7 +8694,8 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   ok(await page.evaluate(() => getComputedStyle(document.body, "::after").content==="none"), "Abdunklung bleibt nach closeMenus");
   await click("#k2h .k2x"); ok(await rp(`sheetState==="min"`) && await visible("#k2dock"), "× schließt den Bereich nicht");
   // Werkzeugknopf: Glas-Menü mit Kartenart, 3D, Tagesroute; geht über dem Knopf auf
-  await click("#layersBtn"); ok(await visible("#layers") && await insideViewport("#layers"), "Werkzeug-Menü öffnet nicht im Bild");
+  await click("#layersBtn"); await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  ok(await visible("#layers") && await insideViewport("#layers"), "Werkzeug-Menü öffnet nicht im Bild");
   const lt = await page.locator("#lTools").innerText();
   ok(!(await visible("#layers .lmode")) && !(await visible("#layers .lh-art")) && /3D-Ansicht/.test(lt) && /Tagesroute/.test(lt), "Werkzeug-Menü unvollständig oder Kartenart sichtbar: "+lt);
   // 3D, Tagesroute, Privatsphäre in EINER Zeile als runde Knöpfe (52 px) mit Text darunter
@@ -8702,8 +8703,13 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   ok(kz.length >= 2 && kz.every(k => k.top===kz[0].top && k.w===52 && k.h===52 && k.rad==="50%" && !k.cut && k.under), "Werkzeug-Knöpfe nicht in einer Zeile/rund/Text darunter: "+JSON.stringify(kz));
   const k3 = await page.evaluate(() => { const b = document.querySelector("#lTools [data-act=k23d]"); return {on:b.getAttribute("aria-checked"), bg:getComputedStyle(b.querySelector(".lt-c")).backgroundColor}; });
   ok(k3.on==="false" && !/79, 116, 179/.test(k3.bg), "3D-Knopf sollte aus (nicht blau) sein: "+JSON.stringify(k3));
-  ok(await page.evaluate(() => document.getElementById("layers").getBoundingClientRect().bottom <= document.getElementById("layersBtn").getBoundingClientRect().bottom + 1), "Werkzeug-Menü ragt unter den Knopf");
+  // Ferdinand 07.12.: Bereich von unten statt Pop-up – volle Breite unten, Griff + × + Titel, Hintergrund abgedunkelt; × schließt
+  await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  const lsh = await page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return {l:Math.round(r.left), r:Math.round(r.right), b:Math.round(r.bottom), t:Math.round(r.top), W:innerWidth, H:innerHeight, x:!!document.querySelector("#layers .l-x") && getComputedStyle(document.querySelector("#layers .l-hd")).display!=="none", dim:getComputedStyle(document.body, "::after").content}; });
+  ok(lsh.l===0 && lsh.r===lsh.W && Math.abs(lsh.b - lsh.H) < 2 && lsh.t > 60 && lsh.x && lsh.dim!=="none", "Werkzeug-Menü nicht als Bereich von unten: "+JSON.stringify(lsh));
   await shot("k2e-werkzeug");
+  await click("#layers .l-x"); ok(!(await visible("#layers")) && await page.evaluate(() => getComputedStyle(document.body, "::after").content==="none"), "× schließt den Werkzeug-Bereich nicht (oder Abdunklung bleibt) "+JSON.stringify(await page.evaluate(() => ({h:document.getElementById("layers").hidden, cls:document.body.className, af:getComputedStyle(document.body, "::after").content}))));
+  await click("#layersBtn"); await page.waitForTimeout(300);
   await click("#lTools [data-act=k2fit]"); ok(!(await visible("#layers")), "„Tagesroute zeigen“ schließt das Menü nicht"); await page.waitForTimeout(400);
   // Plus über dem + unten rechts
   await click("#k2add"); await page.evaluate(() => Promise.all(document.getElementById("addMenu").getAnimations().map(a => a.finished.catch(() => {})))); await page.waitForTimeout(150); // Öffnen-Animation (wächst aus dem Knopf)

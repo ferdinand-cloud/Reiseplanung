@@ -708,7 +708,7 @@ $("zfit").addEventListener("click", fitDay);
 $("compass").addEventListener("click", function(){ v3dDone = true; map.easeTo({bearing:0, pitch:0, duration: reduceMotion?0:400}); });
 $("b3dBtn").addEventListener("click", v3dToggle);
 window.addEventListener("resize", function(){ requestAnimationFrame(v3dPlace); });
-$("layersBtn").addEventListener("click", function(){ var open = $("layers").hidden; $("layers").hidden = !open; if(open){ k2Tools(); $("lVis").checked = visOn(); $("lAllP").checked = allPOn(); renderWishCats(); renderPoiCats(); if(DEST) destNeed("nb"); } this.setAttribute("aria-expanded", open); vtView(); placeFloating(); });
+$("layersBtn").addEventListener("click", function(){ var open = $("layers").hidden; $("layers").hidden = !open; document.body.classList.toggle("k2lay", open && k2()); if(open){ k2Tools(); $("lVis").checked = visOn(); $("lAllP").checked = allPOn(); renderWishCats(); renderPoiCats(); if(DEST) destNeed("nb"); } this.setAttribute("aria-expanded", open); vtView(); placeFloating(); });
 ["lSub","lBus","lFerry","lWish","lNb","lRoute"].forEach(function(id){
   $(id).addEventListener("change", function(){
     layers = {sub:$("lSub").checked, bus:$("lBus").checked, ferry:$("lFerry").checked, wish:$("lWish").checked, nb:$("lNb").checked, route:$("lRoute").checked, bike:$("lBike").checked}; lsSet("nyc-l-ferry", layers.ferry?"1":"0"); lsSet("nyc-l-nb", layers.nb?"1":"0"); lsSet("nyc-l-route", layers.route?"1":"0"); if(tab==="day") renderSheet();
@@ -1104,7 +1104,8 @@ function dmGo(i){
   dm.hidden = true;
   (DM_VIEW[st.real.v] || DM_VIEW.map)();
   var sel = st.real.el, km = k2() && K2DM[sel]; if(km){ sel = km[0]; if(km[1]==="up") dmSheetUp(); else if(km[1]==="min") setSheet("min"); } // Aufbau 2E: Bedienelemente sitzen woanders
-  var t = document.querySelector(sel), r = t && t.getBoundingClientRect();
+  var t = document.querySelector(sel), lyA = t && t.closest && t.closest("#layers"); if(lyA && lyA.getAnimations) lyA.getAnimations().forEach(function(a){ try { a.finish(); } catch(e){} }); // Bereich von unten: Endlage messen, nicht mitten im Einfahren
+  var r = t && t.getBoundingClientRect();
   if(t && r.width && r.height){ try { t.scrollIntoView({block:"nearest", inline:"nearest"}); } catch(e){} r = t.getBoundingClientRect(); }
   if(!t || !r.width || !r.height){ dmBack(); var m = dm.querySelector(".dm-miss"); if(m){ m.hidden = false; m.textContent = "Das erscheint in deiner App, sobald du eine Reise mit Orten und Fotos hast."; } return null; }
   var sp = document.createElement("div"); sp.id = "dmSpot"; sp.className = "dm-spot"; sp.setAttribute("role", "dialog"); sp.setAttribute("aria-label", st.t);
