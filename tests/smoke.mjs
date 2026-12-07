@@ -2665,15 +2665,16 @@ await test("Routenoptionen je Etappe: Zeit (Abfahrt/Ankunft) und bevorzugte Verk
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="oepnv", "Etappe sollte U-Bahn & Bus sein");
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
   await click("#jpMenu [data-act=loptopen]");
-  ok(await visible("#catPop .lopt"), "Optionen-Fenster fehlt");
-  ok(await page.locator("#catPop [data-act=loptp]").count()===3, "Bus / U-Bahn / Fähre fehlen");
-  await click("#catPop [data-act=loptp][data-v=ferry]");
-  await click("#catPop [data-act=loptt][data-v=dep]");
+  ok(await visible("#jpMenu .lo-sheet .lopt"), "Optionen-Fenster fehlt");
+  ok(await page.locator("#jpMenu [data-act=loptp]").count()===3, "Bus / U-Bahn / Fähre fehlen");
+  await click("#jpMenu [data-act=loptp][data-v=ferry]");
+  await click("#jpMenu [data-act=loptt][data-v=dep]");
   ok(await visible("#loTm"), "Uhrzeit-Feld fehlt");
   await page.locator("#loTm").fill("10:00");
   await shot("routenoptionen");
-  await click("#catPop [data-act=loptsave]");
-  ok(await page.locator("#catPop").isHidden(), "Fenster schließt nicht");
+  await click("#jpMenu [data-act=loptsave]");
+  ok(await visible("#jpMenu .lm-seg") && !(await visible("#jpMenu .lopt")) && await page.locator("#catPop").isHidden(), "✓ führt nicht zurück zur Etappe (Bereich von unten)");
+  await rp(`closeJpMore()`);
   const o = await rp(`JSON.stringify(legOptOf(dayLegs(cur)[${li}][1]))`);
   ok(o==='{"t":"dep","tm":"10:00","p":["ferry"]}', "Optionen nicht gespeichert: "+o);
   ok(await rp(`(function(){ var L = dayLegs(cur)[${li}]; return hasFerry(legRoute(L[0], L[1], cur)); })()`), "Fähre bevorzugt, aber Verbindung ohne Fähre");
@@ -2690,7 +2691,10 @@ await test("Routenoptionen je Etappe: Zeit (Abfahrt/Ankunft) und bevorzugte Verk
   ok(await page.locator(".lo-chip").count()===0, "Optionen-Knopf sollte nicht in der Etappe stehen");
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
   ok((await page.locator("#jpMenu [data-act=loptopen]").innerText()).includes("Ankunft bis 12:00"), "Optionen im Menü nicht sichtbar");
-  await click("#jpMenu [data-act=loptopen]"); await click("#catPop [data-act=loptreset]"); await click("#catPop [data-act=loptsave]");
+  await click("#jpMenu [data-act=loptopen]");
+  await click("#jpMenu [data-act=loptclose]");
+  ok(await visible("#jpMenu .lm-seg"), "‹ führt nicht zurück zur Etappe");
+  await click("#jpMenu [data-act=loptopen]"); await click("#jpMenu [data-act=loptreset]"); await click("#jpMenu [data-act=loptsave]");
   ok(await rp(`legGet("legOpt", dayLegs(cur)[${li}][1])===undefined`), "Zurücksetzen löscht die Optionen nicht");
 });
 
@@ -3909,15 +3913,14 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(200);
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1, "Auto ohne Routenoptionen");
   await click("#jpMenu .lm-body [data-act=loptopen]");
-  ok(await page.locator("#catPop [data-act=loptav]").count()===3 && await page.locator("#catPop [data-act=loptp]").count()===0, "Auto-Optionen falsch (Meiden: Nichts/Maut/Autobahn, kein Bus/U-Bahn)");
+  ok(await page.locator("#jpMenu [data-act=loptav]").count()===3 && await page.locator("#jpMenu [data-act=loptp]").count()===0, "Auto-Optionen falsch (Meiden: Nichts/Maut/Autobahn, kein Bus/U-Bahn)");
   await shot("routenoptionen-auto");
-  await click("#catPop [data-act=loptav][data-v=toll]");
-  await click("#catPop [data-act=loptsave]");
+  await click("#jpMenu [data-act=loptav][data-v=toll]");
+  await click("#jpMenu [data-act=loptsave]");
   ok(await rp(`legOptOf(dayLegs(cur)[${li}][1]).av`)==="toll", "Mautstraßen meiden nicht gespeichert");
   await page.waitForTimeout(600);
   ok(OSRMREQ.some(u => u.includes("routed-car/route") && u.includes("exclude=toll")), "Routendienst bekommt exclude=toll nicht");
-  await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
-  ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt");
+  ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt / nicht zurück zur Etappe");
 });
 
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {

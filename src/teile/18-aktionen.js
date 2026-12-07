@@ -882,8 +882,8 @@ document.addEventListener("click", function(e){
       if(la2 && t.getAttribute("aria-pressed")==="true" && legHasChoice(legRoute(la2[0], la2[1], cur))){ openLinePick(parseInt(t.getAttribute("data-leg"),10), t); break; }
       if(la2){ legSet("legAlt", la2[1], parseInt(t.getAttribute("data-alt"),10)); renderSheet(); scheduleOverlay(); } break;
     case "lmpick": openLegModes(parseInt(t.getAttribute("data-leg"), 10), t); break;
-    case "loptopen": closeJpMore(); openLopt(parseInt(t.getAttribute("data-leg"),10)); break;
-    case "loptclose": LOPT = null; closeCatPop(); break;
+    case "loptopen": var lsh = $("jpMenu") && $("jpMenu").classList.contains("lm-sheet"); if(!lsh) closeJpMore(); openLopt(parseInt(t.getAttribute("data-leg"),10), lsh); break;
+    case "loptclose": loptBack(); break;
     case "evplace": closeJpMore(); evOpen({pid:id || sel}); break;
     case "evday": closeJpMore(); evOpen({k:t.getAttribute("data-day") || cur}); break;
     case "evclose": closeCatPop(); break;
