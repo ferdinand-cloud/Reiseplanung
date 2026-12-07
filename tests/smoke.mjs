@@ -3885,7 +3885,7 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1 && await page.locator("#jpMenu .lm-body [data-mode=ferry]").count()===1, "ÖPNV ohne Fähre/Routenoptionen");
   await shot("etappen-menue-oepnv");
   const segY = async () => await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
-  await page.waitForTimeout(350);   // Bereich von unten fährt ein
+  await page.waitForTimeout(650);   // Bereich von unten fährt ein (0,52 s)
   ok(await visible("#lmScrim"), "Hintergrund wird nicht abgedunkelt");
   const y0 = await segY();
   await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(200);
