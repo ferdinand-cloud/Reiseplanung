@@ -282,11 +282,15 @@ function chPhOpen(key, full){
    o: {n, trip, th = Vorschaubild als Platzhalter, thPh = Foto, zu dem das Vorschaubild gehört} */
 var CHGAL = null;
 function chGal(list, i, o){
-  var el = $("chPhView"); if(!el){ el = document.createElement("div"); el.id = "chPhView"; el.className = "chphview"; document.body.appendChild(el); var shut = function(){ el.hidden = true; el.innerHTML = ""; el.style.transform = ""; el.style.opacity = ""; CHGAL = null; };
-    el.addEventListener("click", function(e){ var nb = e.target.closest && e.target.closest(".chpv-nav"); if(nb){ chGalGo(+nb.getAttribute("data-d")); return; } if(Date.now() - (el._sw||0) < 400) return; shut(); });
+  var el = $("chPhView"); if(!el){ el = document.createElement("div"); el.id = "chPhView"; el.className = "chphview"; document.body.appendChild(el); var shut = function(){ if(window.pvZoomReset) window.pvZoomReset(); el.hidden = true; el.innerHTML = ""; el.style.transform = ""; el.style.opacity = ""; CHGAL = null; };
+    // Antippen schließt – aber erst nach kurzer Pause, damit Doppeltippen zoomen kann; im Zoom schließt Antippen nicht
+    var zoomed = function(){ var r = el.querySelector(".chpv-row"); return !!(r && r.classList.contains("zoomed")); };
+    el.addEventListener("click", function(e){ var nb = e.target.closest && e.target.closest(".chpv-nav"); if(nb){ chGalGo(+nb.getAttribute("data-d")); return; } if(Date.now() - (el._sw||0) < 400) return;
+      if(e.target.closest && e.target.closest(".chpv-x")){ shut(); return; }
+      if(zoomed()) return; var t0 = Date.now(); clearTimeout(el._shT); el._shT = setTimeout(function(){ if((window.__pvDbl||0) >= t0 - 30 || zoomed()) return; shut(); }, 300); });
     var sw = null, pull = phPull({el:function(){ return el.querySelectorAll(".chpv-sl")[1]; }, bg:el, a:1, fade:function(){ return [].slice.call(el.querySelectorAll(".chpv-x,.chpv-nav,.chpv-cap")); }, done:shut});
-    el.addEventListener("touchstart", function(e){ var t = e.touches.length===1 ? e.touches[0] : null; sw = t && !(CHGAL && CHGAL.anim) ? {x:t.clientX, y:t.clientY, t:Date.now(), mode:null, dx:0, lx:t.clientX, lt:Date.now(), v:0} : null; }, {passive:true});
-    el.addEventListener("touchmove", function(e){ if(!sw) return; var t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, now = Date.now();
+    el.addEventListener("touchstart", function(e){ var t = e.touches.length===1 && !zoomed() ? e.touches[0] : null; if(e.touches.length > 1 && sw){ if(sw.mode==="v") pull.cancel(); else if(sw.mode==="h") chGalPos(0, true, 200); } sw = t && !(CHGAL && CHGAL.anim) ? {x:t.clientX, y:t.clientY, t:Date.now(), mode:null, dx:0, lx:t.clientX, lt:Date.now(), v:0} : null; }, {passive:true});
+    el.addEventListener("touchmove", function(e){ if(!sw) return; if(e.touches.length > 1){ sw = null; return; } var t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, now = Date.now();
       if(!sw.mode){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.mode = phPullMode(dx, dy)==="v" ? "v" : Math.abs(dx) > Math.abs(dy) && CHGAL && CHGAL.list.length > 1 ? "h" : null; if(sw.mode==="v" && !pull.begin(sw.x, sw.y)) sw.mode = null; if(!sw.mode){ sw = null; return; } }
       if(sw.mode==="h"){ var g = CHGAL, edge = (dx > 0 && g.i===0) || (dx < 0 && g.i===g.list.length-1); // am Rand gummiartig
         sw.dx = edge ? dx * 0.35 : dx; if(now > sw.lt){ sw.v = (t.clientX - sw.lx) / (now - sw.lt); sw.lx = t.clientX; sw.lt = now; } chGalPos(sw.dx, false); return; }
@@ -337,7 +341,7 @@ function chGalShow(){
 }
 // zum Nachbarfoto gleiten (d = ±1) oder zurück einrasten (d = 0); danach die Fotos im Streifen weiterreichen
 function chGalGo(d, v){
-  var g = CHGAL, el = $("chPhView"); if(!g || !el || g.anim) return; if(g.i + d < 0 || g.i + d >= g.list.length) d = 0;
+  var g = CHGAL, el = $("chPhView"); if(!g || !el || g.anim) return; if(d && window.pvZoomReset) window.pvZoomReset(); if(g.i + d < 0 || g.i + d >= g.list.length) d = 0;
   var w = el.clientWidth || innerWidth, ms = Math.max(180, Math.min(380, v ? Math.round(w / Math.max(1.2, Math.abs(v) * 1.6)) : 300));
   if(!d){ chGalPos(0, true, 260); return; }
   g.anim = true; chGalPos(-d * w, true, ms);

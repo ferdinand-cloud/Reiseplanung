@@ -4332,6 +4332,31 @@ await test("Chat: Foto einer Ort-Karte öffnet die Fotogalerie des Orts, Wischen
   await click("#chPhView .chpv-nav.n");
   await page.waitForFunction(() => window.__rp(`CHGAL.i===1 && !CHGAL.anim`), null, {timeout:3000}).catch(() => {});
   ok(await rp(`CHGAL.i===1 && $("chPvImg").src===PHC.ph_b`), "Pfeil blättert nicht");
+  // Zoomen (Ferdinand 07.12.2026): zwei Finger auseinander → Foto größer, kein Blättern/Schließen; Doppeltippen → zurück; einfaches Antippen schließt
+  const zc = await page.context().newCDPSession(page);
+  await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:170, y:420, id:1}, {x:220, y:420, id:2}]});
+  for(const d of [40, 80, 120, 150]){ await zc.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:170 - d, y:420, id:1}, {x:220 + d, y:420, id:2}]}); await page.waitForTimeout(20); }
+  await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(400);
+  const zm = await rp(`var i = $("chPvImg"); JSON.stringify({tf:i.style.transform, zoomed:document.querySelector("#chPhView .chpv-row").classList.contains("zoomed"), open:!$("chPhView").hidden, i:CHGAL && CHGAL.i})`);
+  ok(/scale\((?:[2-5]|1\.[3-9])/.test(JSON.parse(zm).tf) && JSON.parse(zm).zoomed && JSON.parse(zm).open && JSON.parse(zm).i===1, "Zwei-Finger-Zoom geht nicht: "+zm);
+  // im Zoom verschieben statt blättern
+  await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:420, id:1}]});
+  for(const x of [230, 280, 330]){ await zc.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:420, id:1}]}); await page.waitForTimeout(20); }
+  await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(await rp(`CHGAL && CHGAL.i===1 && !$("chPhView").hidden && document.querySelector("#chPhView .chpv-row").classList.contains("zoomed")`), "Verschieben im Zoom blättert oder schließt");
+  // Doppeltippen: zurück auf normal, Galerie bleibt offen
+  for(let k = 0; k < 2; k++){ await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:195, y:420, id:1}]}); await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(90); }
+  await page.waitForTimeout(500);
+  ok(await rp(`!$("chPhView").hidden && !document.querySelector("#chPhView .chpv-row").classList.contains("zoomed") && !$("chPvImg").style.transform`), "Doppeltippen setzt den Zoom nicht zurück oder schließt die Galerie");
+  // Doppeltippen auf normal: zoomt hinein
+  for(let k = 0; k < 2; k++){ await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:195, y:420, id:1}]}); await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(90); }
+  await page.waitForTimeout(500);
+  ok(await rp(`!$("chPhView").hidden && document.querySelector("#chPhView .chpv-row").classList.contains("zoomed")`), "Doppeltippen zoomt nicht hinein");
+  await rp(`pvZoomReset(); true`);
+  // einfaches Antippen schließt (nach kurzer Pause)
+  await zc.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:195, y:420, id:1}]}); await zc.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(600);
+  ok(await rp(`$("chPhView").hidden`), "Antippen schließt die Galerie nicht mehr");
+  await click("#tstCh .ch-plimg"); await page.waitForFunction(() => window.__rp(`!$("chPhView").hidden`), null, {timeout:3000}).catch(() => {});
   await click("#chPhView .chpv-x"); ok(await rp(`$("chPhView").hidden`), "Schließen geht nicht");
   // Ort nicht in eigenen Reisen, Foto nicht freigegeben: nur das Vorschaubild der Karte
   await rp(`CHPL.m6 = {n:"Fremder Ort", c:"essen", la:1, lo:1, pid:"pQ", gid:"t_fremd", phs:["ph_geheim"], ph:PHC.ph_c, trip:"Andere Reise"}; $("tstCh").innerHTML = chPlaceCard(CHPL.m6, "m6");`);
