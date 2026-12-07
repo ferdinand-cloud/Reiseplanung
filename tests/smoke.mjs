@@ -9519,6 +9519,54 @@ await test("Reise-Menü Entwurf B1: Feld + Umschalter Auge/Stift, Planer · Eins
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await click("#tripMenu [data-act=tmpick]"); await page.waitForTimeout(200); await shot("reisemenue-b1-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
 });
 
+await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseite, fremdes Profil, Konto und Unterseite, Planer und Unterseite; Seite darunter steht fest, Abbruch stellt wieder her", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  const cdp = await page.context().newCDPSession(page);
+  // von x0 nach x1 wischen; mitte(): Prüfung während die Seite am Finger hängt
+  const swipe = async (x0, x1, mitte) => { const y = 430; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1 - x0) * i / 10, y:y + i}]}); await page.waitForTimeout(16); }
+    if(mitte) await mitte();
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450); };
+  const gone = () => rp(`!document.querySelector(".swb-gh,.swb-dim")`);
+  // Chat-Info › Geteilt: Wischen → Info-Seite (die Info liegt beim Wischen schon darunter, die Kopie folgt dem Finger)
+  await rp(`chiOpen(); true`); await page.waitForTimeout(650); await rp(`chiGo("shared", "ph"); true`); await page.waitForTimeout(650);
+  await swipe(60, 330, async () => {
+    ok(await rp(`var g = document.querySelector(".chi.swb-gh"); !!g && parseFloat(g.style.translate) > 100 && CHI && CHI.v==="info" && !$("chInfo").hidden && Math.abs($("chInfo").getBoundingClientRect().left) < 1`), "Beim Wischen: Kopie folgt nicht dem Finger oder Info-Seite steht nicht darunter: "+await rp(`var g = document.querySelector(".swb-gh"); [!!g, g && g.style.translate, CHI && CHI.v].join()`));
+    await shot("zurueckwischen-chatinfo-mitte"); });
+  ok(await rp(`CHI && CHI.v==="info"`) && await gone(), "Geteilt → Info klappt nicht");
+  // kurz gewischt und losgelassen: bleibt auf der Info-Seite (Zustand wiederhergestellt)
+  await swipe(60, 110);
+  ok(await rp(`CHI && CHI.v==="info" && !$("chInfo").hidden && $("chInfo").classList.contains("on")`) && await gone(), "Abbruch stellt die Chat-Info nicht wieder her: "+await rp(`[!!CHI, CHI && CHI.v, $("chInfo").hidden, $("chInfo").className, document.querySelectorAll(".swb-gh,.swb-dim").length].join()`));
+  await swipe(60, 330);
+  ok(await rp(`!CHI && $("chInfo").hidden && chOpen==="u1_u_me"`) && await gone(), "Info → Chat klappt nicht");
+  // fremdes Profil
+  await rp(`pfoOpen("u1"); true`); await page.waitForTimeout(650);
+  await swipe(60, 330, () => shot("zurueckwischen-profil-mitte"));
+  ok(await rp(`!PFO && $("pfoView").hidden`) && await gone(), "Profil → zurück klappt nicht");
+  await rp(`closeChPage(); true`); await page.waitForTimeout(300);
+  // Konto › Daten: vom äußersten Rand aus (Safaris Geste wird dort abgefangen)
+  await rp(`closeMenus(); accView = "main"; openSettings(); true`); await page.waitForTimeout(650);
+  await rp(`accGo("s-daten"); openSettings(); true`); await page.waitForTimeout(650);
+  await swipe(8, 300, async () => { ok(await rp(`accView==="main" && !!document.querySelector("#acctPop > .ag-card .ag-nav") && !!document.querySelector(".acctpop.swb-gh [data-act=errsend]")`), "Konto: Hauptseite liegt beim Wischen nicht darunter"); await shot("zurueckwischen-konto-mitte"); });
+  ok(await rp(`accView==="main" && !$("acctPop").hidden && !ACCSTK.length`) && await gone(), "Daten → Konto klappt nicht");
+  await swipe(60, 330);
+  ok(await rp(`$("acctPop").hidden`) && await gone(), "Konto → zurück klappt nicht");
+  // Planer › Einstellungen → Planer → Karte mit Leiste
+  await rp(`plOpen("plan"); true`); await page.waitForTimeout(400); await click("#plView [data-act=plset]");
+  ok(await rp(`PL.open && PL.v==="set"`), "Planer-Einstellungen gehen nicht auf");
+  await swipe(60, 330, () => shot("zurueckwischen-planer-mitte"));
+  ok(await rp(`PL.open && PL.v==="plan" && !$("plView").hidden`) && await gone(), "Einstellungen → Planer klappt nicht");
+  await swipe(60, 110);
+  ok(await rp(`PL.open && PL.v==="plan" && !$("plView").hidden`) && await gone(), "Abbruch im Planer stellt nicht wieder her");
+  await swipe(60, 330);
+  ok(await rp(`!PL.open && $("plView").hidden && getComputedStyle(document.querySelector(".top")).visibility==="visible"`) && await gone(), "Planer → Karte mit Leiste klappt nicht");
+  // auf einer Seite mit Leiste passiert nichts
+  await swipe(60, 330);
+  ok(await rp(`!PL.open && $("acctPop").hidden`) && await gone(), "Wischen auf der Karte löst etwas aus");
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
