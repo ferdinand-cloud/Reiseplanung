@@ -669,7 +669,7 @@ function frWatch(){
     }
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify();
+    frNotify(); pfoMyCount(folOk!==false);
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };

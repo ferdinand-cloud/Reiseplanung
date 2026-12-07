@@ -306,7 +306,8 @@ document.addEventListener("click", function(e){
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
-    case "chiprof": chiProf(); break;
+    case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
+    case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
     case "chidel": chiClear(true); break;

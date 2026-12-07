@@ -408,7 +408,12 @@ function acctWipe(me){
   var fol = Promise.all(["from", "to"].map(function(k){ return each(fbDb.collection("follows").where(k, "==", me), function(d){ return d.ref.delete(); }); }));
   var frq = Promise.all(["from", "to"].map(function(k){ return each(fbDb.collection("friendReqs").where(k, "==", me), function(d){ return d.ref.delete(); }); }));
   var pub = each(pubCol().where("by", "==", me), function(d){ return d.ref.update({name:DELN}); });
-  return Promise.all([trips, inv, fol, frq, pub]).then(function(){
+  // Abos: aus den Abonnenten-Zahlen austragen, eigene Abo-Liste löschen; Creator-Konto aus
+  var abo = quiet(fbDb.collection("abos").doc(me).get().then(function(d){ var cnt = (d.exists && d.data().cnt) || [];
+    return Promise.all(cnt.map(function(u){ var s = subRef(u), m = s.collection("by").doc(me);
+      return quiet(fbDb.runTransaction(function(tx){ return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ if(md.exists){ tx.set(s, {n:Math.max(0, (sd.exists ? sd.data().n||0 : 0) - 1)}); tx.delete(m); } }); }); })); }));
+  }).then(function(){ return fbDb.collection("abos").doc(me).delete(); }));
+  return Promise.all([trips, inv, fol, frq, pub, abo]).then(function(){
     // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
     return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
       return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});
