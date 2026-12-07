@@ -455,7 +455,7 @@ function addFerryLayers(){
       paint:{"circle-color":FERRYC, "circle-radius":["interpolate",["linear"],["zoom"],11,3,16,6], "circle-stroke-color":"#fff", "circle-stroke-width":1.5}, layout:{visibility:vis}});
     if(map.getStyle().glyphs) map.addLayer({id:"ferry-lbl", type:"symbol", source:src, "source-layer":"poi", minzoom:12.5, filter:["any",["==",["get","class"],"ferry_terminal"],["==",["get","subclass"],"ferry_terminal"]],
       layout:{visibility:vis, "text-field":["concat","⛴ ",["coalesce",["get","name:latin"],["get","name"]]], "text-font":["Noto Sans Regular"], "text-size":11, "text-anchor":"top", "text-offset":[0,.8], "text-max-width":9, "text-optional":true},
-      paint:{"text-color":FERRYC, "text-halo-color":isDark()?"#2C2B28":"#ffffff", "text-halo-width":1.4}});
+      paint:{"text-color":FERRYC, "text-halo-color":isDark()?"#111a22":"#ffffff", "text-halo-width":1.4}});
   } catch(e){}
 }
 /* Orte der Grundkarte wie Apple Karten: gedämpfter Kreis mit Kategorie-Symbol, Kollisionsprüfung statt Überdecken (Abstand je Zoom),

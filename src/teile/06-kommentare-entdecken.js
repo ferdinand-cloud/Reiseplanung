@@ -138,7 +138,7 @@ function ntUnread(){ return NT.items.filter(function(x){ return !x.read; }).leng
 function ntBadge(){
   var b = $("bellBtn"); if(!b) return;
   var h0 = b.hidden; b.hidden = !acct.user; if(h0!==b.hidden) setTimeout(placeFloating, 0); var n = ntUnread(), e = $("bellN");
-  e.hidden = !n; e.textContent = n > 9 ? "9+" : n; sbDotSync();
+  e.hidden = !n; e.textContent = n > 9 ? "9+" : n;
   b.setAttribute("aria-label", "Mitteilungen"+(n ? ", "+n+" neu" : ""));
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */

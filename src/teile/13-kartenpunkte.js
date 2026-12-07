@@ -80,7 +80,7 @@ function flGeo(list, near){
 function flImg(m){ if(m.hasImage && m.hasImage("flplane")) return;
   var S2 = 2, c = document.createElement("canvas"); c.width = c.height = 20*S2; var g = c.getContext("2d"); if(!g || !window.Path2D) return;
   g.scale(S2, S2); var pa = new Path2D((IC.plane.match(/d=\\?"([^"\\]+)/) || [])[1] || "");
-  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#2C2B28" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
+  g.lineJoin = "round"; g.lineWidth = 2.6; g.strokeStyle = isDark() ? "#111a22" : "#ffffff"; g.stroke(pa); g.fillStyle = token("--ink") || "#17212C"; g.fill(pa);
   try { m.addImage("flplane", {width:c.width, height:c.height, data:new Uint8Array(g.getImageData(0, 0, c.width, c.height).data.buffer)}, {pixelRatio:S2}); } catch(e){}
 }
 var FLLY = ["fl-line", "fl-line-z", "fl-pl", "fl-pl-z"];
@@ -598,7 +598,6 @@ function insets(){
   var cd = $("card"); if(!desktop.matches && cd && !cd.hidden && cd.getClientRects().length){ var cdr = cd.getBoundingClientRect(); if(cdr.top > mr.top + mr.height/3) bottom = Math.max(bottom, mr.bottom - cdr.top + 4); }
   var left = rail.width ? rail.right + 4 : 4;
   if(desktop.matches){ var sh = $("sheet") && $("sheet").getBoundingClientRect(); if(sh && sh.width && !document.body.classList.contains("side-off")) left = Math.max(left, sh.right + 4); }
-  if(document.body.classList.contains("sb-fix")){ var sbr = $("tabbar").getBoundingClientRect(); if(sbr.width) left = Math.max(left, sbr.right + 4); } // Laptop: feste Seitenleiste links
   if(PL.open){ var pr = $("plView").getBoundingClientRect(); if(desktop.matches) left = Math.max(left, pr.right + 4); else bottom = Math.max(bottom, mr.bottom - pr.top + 4); } // Planer: Karte im freien Streifen darüber bzw. daneben
   return {top:top, left: left, bottom: bottom, right: right};
 }
@@ -680,7 +679,7 @@ function revealFree(p, z, always, mr, els){
   var rs = [];
   els.forEach(function(el){ if(el){ var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 8, r.top - 8, r.right + 8, r.bottom + 8]); } });
   var tb = document.querySelector(".top"); if(tb){ var tr = tb.getBoundingClientRect(); if(tr.bottom > Tp && tr.bottom < B/2) Tp = tr.bottom + 6; }
-  [$("rail"), $("sheet"), $("edgeBtn"), $("askBar"), document.body.classList.contains("sb-fix") ? $("tabbar") : null].concat([].slice.call(document.querySelectorAll("#ctrl .cg"))).forEach(function(el){ if(!el || el.hidden) return; var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]); });
+  [$("rail"), $("sheet"), $("edgeBtn")].concat([].slice.call(document.querySelectorAll("#ctrl .cg"))).forEach(function(el){ if(!el || el.hidden) return; var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]); });
   var clr = function(x, y){ var c = Math.min(x - L, R - x - 60, y - Tp, B - y); // rechts Platz für den Namen am Punkt
     for(var i = 0; i < rs.length && c > 0; i++){ var r = rs[i], dx = Math.max(r[0] - x - 60, 0, x - r[2]), dy = Math.max(r[1] - y, 0, y - r[3]); c = Math.min(c, dx || dy ? Math.sqrt(dx*dx + dy*dy) : 0); }
     return c; };
@@ -819,7 +818,7 @@ var DM_ROLES = {
     {ch:"start", s:"hero", t:"Willkommen bei Reiseplan", p:"Deine Reisen, deine Freunde und ihre besten Tipps an einem Ort. Plane jeden Tag mit echten Wegen, entdecke, was Menschen empfehlen, denen du vertraust, und teile deine schönsten Momente."},
     {ch:"start", s:"why", t:"Tipps von Freunden statt anonymer Sterne", p:"Sieh, wo deine Freunde waren und was sie wirklich lieben. Ein Tipp – und der Ort liegt in deinem Plan, samt Fußweg und U-Bahn dorthin.", ring:".mw-take", f:[195,142]},
     {ch:"start", s:"pillars", t:"Vorher, unterwegs, danach", p:"Vorher planst du Tag für Tag. Unterwegs führt dich die Karte und du hältst Fotos fest – auch ohne Netz. Danach bleibt ein Rückblick, den du mit Freunden teilst."},
-    {ch:"plan", t:"Die Seitenleiste", p:"Der Knopf oben links öffnet die Seitenleiste: Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und deine Reisen. Dein Profil erreichst du über das Bild oben rechts.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#sbBtn"}},
+    {ch:"plan", t:"Die Leiste oben", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
     {ch:"plan", s:"trips", t:"Deine Reisen auf einen Blick", p:"Tippe oben auf die Reise: Dort wechselst du zwischen Reisen und siehst ihren Status – Aktuell, In Planung, Option oder Abgeschlossen. Die laufende Reise steht immer zuerst.", ring:".mt-now", f:[60,50], real:{v:"tripmenu", el:"#tripMenu"}},
     {ch:"plan", s:"opt", t:"Noch nicht sicher? Als Option anlegen", p:"Bei „Neue Reise anlegen“ schaltest du „Option“ ein: Die Reise braucht dann keinen Termin und kein Hotel, nur Name und Ziel. Sammle schon Ideen und leg sie später fest.", ring:".mo-sw", f:[192,64], real:{v:"tripmenu", el:"#tripMenu [data-act=tripnew]"}},
     {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
@@ -848,7 +847,7 @@ var DM_ROLES = {
   ],
   obs: [
     {ch:"start", s:"hero", t:"Willkommen an Bord", p:"Jemand nimmt dich mit auf die Reise! Du siehst Plan, Karte, Fotos und Rückblicke, likest, kommentierst und chattest. Ändern können nur die Mitreisenden."},
-    {ch:"follow", t:"Die Seitenleiste", p:"Der Knopf oben links öffnet die Seitenleiste mit Karte, Liste, Entdecken, Suche, Chats und Mitteilungen. Ein Punkt am Knopf zeigt, wenn es Neues von der Reise gibt.", on:".m-bar", ring:".m-bar", f:[170,21], real:{v:"map", el:"#sbBtn"}},
+    {ch:"follow", t:"Die Leiste oben", p:"Karte, Liste, Entdecken, Suche, Chats, Mitteilungen und dein Profil. Über die Glocke erfährst du, wenn es Neues von der Reise gibt.", on:".m-bar", ring:".m-bar", f:[170,21], real:{v:"map", el:"#tabbar"}},
     {ch:"follow", t:"Beobachtete Reisen", p:"Oben steht die Reise, die du gerade ansiehst. Tippe darauf, um zwischen beobachteten Reisen zu wechseln. Im Profil findest du sie unter „Beobachtet“.", on:".m-trip", ring:".m-trip", f:[42,50], real:{v:"map", el:"#tripBtn"}},
     {ch:"follow", t:"Den Tag verfolgen", p:"Links wählst du den Reisetag. Im Tagesplan siehst du alle Stopps, abgehakte sind schon besucht. Auf der Karte erscheinen die Orte mit ihren Fotos.", on:".m-rail,.m-sheet,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], a:"done", real:{v:"day", el:"#rail"}},
     {ch:"follow", s:"notif", t:"Neues mitbekommen", p:"Neue Fotos, Kommentare und abgeschlossene Tage meldet dir die Glocke oben. Ein Tipp bringt dich direkt dorthin.", ring:".mn-first", f:[150,62], real:{v:"map", el:"#bellBtn"}},
@@ -1103,10 +1102,7 @@ function dmGo(i){
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
   dm.hidden = true;
   (DM_VIEW[st.real.v] || DM_VIEW.map)();
-  var t = document.querySelector(st.real.el);
-  // liegt das Element in der Seitenleiste (Telefon: Schublade), öffnet sie sich dafür – ohne Gleiten, damit die Hervorhebung sofort passt
-  if(t && t.closest("#tabbar") && !sbWide() && !sbOpen){ var sbn = $("tabbar"); sbn.style.transition = "none"; sbOpen = true; sbSync(); void sbn.offsetWidth; setTimeout(function(){ sbn.style.transition = ""; }, 60); }
-  var r = t && t.getBoundingClientRect();
+  var t = document.querySelector(st.real.el), r = t && t.getBoundingClientRect();
   if(t && r.width && r.height){ try { t.scrollIntoView({block:"nearest", inline:"nearest"}); } catch(e){} r = t.getBoundingClientRect(); }
   if(!t || !r.width || !r.height){ dmBack(); var m = dm.querySelector(".dm-miss"); if(m){ m.hidden = false; m.textContent = "Das erscheint in deiner App, sobald du eine Reise mit Orten und Fotos hast."; } return null; }
   var sp = document.createElement("div"); sp.id = "dmSpot"; sp.className = "dm-spot"; sp.setAttribute("role", "dialog"); sp.setAttribute("aria-label", st.t);
@@ -1120,7 +1116,7 @@ function dmGo(i){
 }
 function dmSpotOff(){ var s = $("dmSpot"); if(s) s.remove(); }
 function dmBack(){
-  dmSpotOff(); sbClose(); var p = dmPrev; dmPrev = null;
+  dmSpotOff(); var p = dmPrev; dmPrev = null;
   if(p){
     if(jp) closeJPop();
     if(!p.acc && !$("acctPop").hidden) closeSettings();

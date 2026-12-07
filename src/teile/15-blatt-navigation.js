@@ -4,17 +4,15 @@ function sheetFullH(){ var h = window.innerHeight, t = document.querySelector(".
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
 var sheetPx = 0;
 function safeBottom(){ var p = $("sbProbe"); if(!p){ p = document.createElement("div"); p.id = "sbProbe"; p.style.cssText = "position:fixed;bottom:0;left:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none"; document.body.appendChild(p); } return p.offsetHeight || 0; }
-/* Leiste „Suchen oder fragen“: liegt am Telefon unten über dem Blatt; ihre Höhe (samt Abstand) hebt Blatt, Ort-Karte und Hinweise an */
-function askH(){ var b = $("askBar"); if(!b || desktop.matches || !b.offsetHeight) return 0; return Math.round(window.innerHeight - b.getBoundingClientRect().top); }
-function sheetLow(){ var gh = grab ? grab.offsetHeight : 70; return Math.round(Math.max(PEEK, gh + 18) + Math.max(safeBottom(), askH())); } // kleinste Höhe = Standardansicht (Reiter + Tagesüberschrift); darunter klappt es ein
+function sheetLow(){ var gh = grab ? grab.offsetHeight : 70; return Math.round(Math.max(PEEK, gh + 18) + safeBottom()); } // kleinste Höhe = Standardansicht (Reiter + Tagesüberschrift); darunter klappt es ein
 function sheetVisible(){ if(desktop.matches) return 0; var h = window.innerHeight; if(sheetPx && sheetState!=="min") return Math.max(sheetLow(), Math.min(sheetFullH(), sheetPx)); return sheetState==="min" ? minVisible() : sheetState==="peek" ? sheetLow() : sheetState==="full" ? sheetFullH() : Math.round(h*0.5); }
-function minVisible(){ var a = askH(); return a ? a + 2 : MIN; }
+function minVisible(){ var b = $("sheetOpen"); if(!b || !b.offsetHeight) return MIN; return Math.round(window.innerHeight - b.getBoundingClientRect().top + 6); }
 function applySheet(){
   var body = $("body");
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
   var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - sheetVisible());
   sheet.style.transform = "translate3d(0,"+off+"px,0)";
-  var pb = "calc("+(off+28+askH())+"px + env(safe-area-inset-bottom,0px))";
+  var pb = "calc("+(off+28)+"px + env(safe-area-inset-bottom,0px))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
 function setSheet(s, px){ sheetPx = px || 0; sheetState = s; document.body.classList.toggle("sheetfull", s==="full"); document.body.classList.toggle("sheetmin", s==="min"); if(s!=="min") sideOpen = true; syncSide(); applySheet(); placeFloating(); }
@@ -37,13 +35,12 @@ function toggleSide(){
 }
 function placeFloating(){
   var sv = desktop.matches ? 0 : sheetVisible();
-  var askD = 0; if(desktop.matches){ var ab = $("askBar"); if(ab && ab.offsetHeight) askD = Math.round(window.innerHeight - ab.getBoundingClientRect().top - 4); } // Laptop: Ort-Karte sitzt über der Leiste „Suchen oder fragen“
-  $("card").style.bottom = (desktop.matches ? 16 + askD : sv + 12)+"px";
+  $("card").style.bottom = (desktop.matches ? 16 : sv + 12)+"px";
   var topB = document.querySelector(".top").getBoundingClientRect().bottom;
   // Karte nach oben begrenzen: nie hinter die Leiste oben rutschen, Inhalt scrollt stattdessen
   var tr = document.querySelector(".toprow"), cardTop = Math.max(topB, tr && tr.offsetParent ? tr.getBoundingClientRect().bottom : 0);
-  var cmax = window.innerHeight - (desktop.matches ? 16 + askD : sv + 12) - (cardTop + 10);
-  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.64)); // oberhalb bleibt Platz für den Punkt
+  var cmax = window.innerHeight - (desktop.matches ? 16 : sv + 12) - (cardTop + 10);
+  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.56)); // oberhalb bleibt Platz für den Punkt
   $("card").style.maxHeight = Math.max(160, cmax)+"px";
   $("ctrl").style.top = (topB + 10)+"px"; navPlace();
   $("layers").style.top = Math.round($("layersBtn").getBoundingClientRect().top)+"px";
@@ -95,7 +92,7 @@ function placeFloating(){
   }
   // Knopf im eingeklappten Zustand: Tippen oder Hochwischen öffnet die Planung
   var so = $("sheetOpen"), soY = null;
-  so.addEventListener("click", function(){ setSheet(sheetState==="min" ? "mid" : "min"); }); // Listen-Symbol in der Leiste: öffnet halbhoch (Karte oben bleibt sichtbar), erneutes Tippen klappt ein
+  so.addEventListener("click", function(){ setSheet("mid"); }); // öffnet direkt halbhoch (Karte oben bleibt sichtbar)
   so.addEventListener("touchstart", function(e){ soY = e.touches[0].clientY; }, {passive:true});
   so.addEventListener("touchmove", function(e){ if(soY!==null && soY - e.touches[0].clientY > 30){ soY = null; setSheet("mid"); } }, {passive:true});
   // Griff + Reiter: Pointer-Events (Reiter bleiben antippbar)
@@ -904,12 +901,6 @@ function renderTop(){
   h += scopeBtns("map")+"<hr>"+
        (zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" data-act=\"opentrip\"><span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" : "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span></button>")+"<button type=\"button\" data-act=\"tripnew\">+ Neue Reise anlegen</button>";
   $("tripMenu").innerHTML = h;
-  // Seitenleiste: laufende und kommende Reisen, aktive zuerst markiert
-  var sbt = $("sbTrips"); if(sbt){ var sh = "<h3>Reisen</h3>";
-    scopeNow("map").map(function(k){ return S.trips[k]; }).filter(Boolean).forEach(function(x){ var on = x.id===S.cur && !zs;
-      sh += "<button type=\"button\" class=\"sb-trip\" data-act=\"trip\" data-trip=\""+x.id+"\" aria-current=\""+on+"\"><i></i><span>"+esc(x.name)+"</span><small>"+esc(x.opt ? "Option" : rangeLabel(x.start,x.end))+"</small></button>"; });
-    sh += "<button type=\"button\" class=\"sb-trip sb-new\" data-act=\"tripnew\">"+ic("plus")+"<span>Neue Reise</span></button>";
-    if(sbt.innerHTML!==sh) sbt.innerHTML = sh; }
   var d = dayByKey(cur), r = "";
   if(d && allOn()) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"b ab\" style=\"--dc:"+allDc()+"\"></span>Alle<span class=\"cnt\">"+days().length+" Tage</span><span class=\"chev\">"+CHEV+"</span></button>";
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";

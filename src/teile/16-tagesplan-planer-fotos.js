@@ -504,10 +504,9 @@ function renderJPop(){
       (isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid) ? "<div class=\"cmshrow\" role=\"radiogroup\" aria-label=\"Sichtbarkeit des Kommentars\"><button type=\"button\" role=\"radio\" data-act=\"cmshare\" data-v=\"0\" aria-checked=\""+!CMSHARE+"\">"+ic("trip", "ii")+" Nur Reise</button><button type=\"button\" role=\"radio\" data-act=\"cmshare\" data-v=\"1\" aria-checked=\""+CMSHARE+"\">"+ic("friends", "ii")+" Auch für Freunde</button></div>" : "")+"</div>";
   }
   h += "<p class=\"note\" id=\"jpNote\" hidden></p></div>";
-  var jOld = el.querySelector(".ag-card.jp"), jNeu = el.hidden || !jOld || jOld.getAttribute("data-id")!==jp.pid, jSc = jNeu ? 0 : jOld.scrollTop; // Sheet nur beim Öffnen einfahren, beim Neuzeichnen Stelle halten
   el.innerHTML = h; el.hidden = false; document.body.classList.add("glass"); fillPhotos(el);
   // × außerhalb der scrollenden Karte: sitzt fest in der oberen rechten Ecke, halb über dem Rand
-  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"+(jNeu ? " in" : ""); el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); if(jSc) jcd.scrollTop = jSc; }
+  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); }
 }
 /* Tag-Chip: zeigt den zugeordneten Tag; Antippen ordnet den Punkt einem anderen Tag zu */
 function dayChip(pid, noTime, short){

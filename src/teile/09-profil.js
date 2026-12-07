@@ -312,34 +312,39 @@ function acctLocalClear(msg){
 /* ---------- Leiste oben & Profilseite ---------- */
 var profOpen = false, profTab = "mine";
 function setNavDot(on){ var a = $("menuBtn"); if(a) a.classList.toggle("dot", !!on); var b = $("tbProf"); if(b) b.classList.toggle("dot", !!on); }
-function tbPillSync(){} // früher: wandernde Markierung der Tableiste; die Navigation ist jetzt eine Seitenleiste
-/* ---------- Seitenleiste (Design „Kiesel“): Telefon = Schublade von links, Laptop = dauerhaft offen und einklappbar ---------- */
-var sbOpen = false, sbMini = lsGet("rp-sb-mini")==="1", sbWideMQ = window.matchMedia("(min-width: 900px) and (min-height: 501px)");
-function sbWide(){ return sbWideMQ.matches; }
-function sbSync(){
-  var w = sbWide(), bc = document.body.classList, was = bc.contains("sb-fix")+"/"+bc.contains("sb-mini");
-  bc.toggle("sb-open", sbOpen && !w); bc.toggle("sb-fix", w); bc.toggle("sb-mini", w && sbMini);
-  $("sbScrim").hidden = !(sbOpen && !w);
-  $("sbBtn").setAttribute("aria-expanded", w ? !sbMini : sbOpen);
-  $("sbBtn").setAttribute("aria-label", w ? (sbMini ? "Seitenleiste ausklappen" : "Seitenleiste einklappen") : (sbOpen ? "Seitenleiste schließen" : "Seitenleiste öffnen"));
-  if(was!==bc.contains("sb-fix")+"/"+bc.contains("sb-mini")) setTimeout(function(){ if(typeof resize==="function") resize(); if(typeof placeFloating==="function") placeFloating(); }, 0);
+function tbPillSync(){
+  var bar = $("tabbar"), pill = $("tbPill"); if(!bar || !pill || bar.classList.contains("drag")) return;
+  var on = bar.querySelector(".tb.on"); if(!on || !on.offsetWidth){ pill.classList.remove("ready"); return; }
+  pill.style.width = on.offsetWidth+"px"; pill.style.setProperty("--x", on.offsetLeft+"px");
+  if(!pill.classList.contains("ready")) requestAnimationFrame(function(){ pill.classList.add("ready"); });
 }
-function sbToggle(){ if(sbWide()){ sbMini = !sbMini; lsSet("rp-sb-mini", sbMini ? "1" : "0"); } else sbOpen = !sbOpen; sbSync(); }
-function sbClose(){ if(sbOpen){ sbOpen = false; sbSync(); } }
-function sbDotSync(){ var d = $("sbDot"); if(!d) return; var c = $("chBadge"), n = $("bellN"); d.hidden = !((c && !c.hidden) || (n && !n.hidden)); }
-// Auswahl in der Schublade schließt sie (Telefon); am Laptop bleibt sie stehen
-$("tabbar").addEventListener("click", function(e){ if(e.target.closest("button,a") && !sbWide()) setTimeout(sbClose, 0); });
-document.addEventListener("keydown", function(e){ if(e.key==="Escape" && sbOpen){ sbClose(); $("sbBtn").focus(); } });
-try { sbWideMQ.addEventListener("change", function(){ sbOpen = false; sbSync(); }); } catch(e){}
-sbSync();
+window.addEventListener("resize", function(){ tbPillSync(); });
+try { new MutationObserver(function(){ setTimeout(tbPillSync, 30); }).observe(document.body, {attributes:true, attributeFilter:["class"]}); } catch(e){}
+setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTimeout(tbPillSync, 100); });
+/* Leiste: mit dem Finger hin und her ziehen, beim Loslassen wechselt der Reiter */
+(function(){
+  var bar = $("tabbar"); if(!bar) return; var g = null, eat = 0;
+  var tabs = function(){ return Array.prototype.filter.call(bar.querySelectorAll(".tb"), function(b){ return b.offsetWidth && getComputedStyle(b).visibility!=="hidden"; }); };
+  var at = function(x){ var best = null, bd = 1e9; tabs().forEach(function(b){ var r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width/2 - x); if(d < bd){ bd = d; best = b; } }); return best; };
+  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), w = pill.offsetWidth || 44, L = Math.max(4, Math.min(br.width - w - 4, x - br.left - w/2));
+    pill.style.setProperty("--x", L+"px"); var h = at(x); tabs().forEach(function(b){ b.classList.toggle("hov", b===h); }); };
+  bar.addEventListener("pointerdown", function(e){ if(e.button > 0) return; g = {x:e.clientX, id:e.pointerId, drag:false}; });
+  bar.addEventListener("pointermove", function(e){ if(!g || e.pointerId!==g.id) return;
+    if(!g.drag && Math.abs(e.clientX - g.x) > 8){ g.drag = true; bar.classList.add("drag"); try { bar.setPointerCapture(g.id); } catch(_){} if(navigator.vibrate) navigator.vibrate(5); }
+    if(g.drag){ e.preventDefault(); place(e.clientX); } });
+  var end = function(e, cancel){ if(!g || e.pointerId!==g.id) return; var G = g; g = null; if(!G.drag) return;
+    bar.classList.remove("drag"); tabs().forEach(function(b){ b.classList.remove("hov"); }); eat = Date.now();
+    var b = !cancel && at(e.clientX); if(b && !b.classList.contains("on")) b.click(); tbPillSync(); };
+  bar.addEventListener("pointerup", function(e){ end(e, false); });
+  bar.addEventListener("pointercancel", function(e){ end(e, true); });
+  bar.addEventListener("click", function(e){ if(Date.now() - eat < 350 && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 function navActive(){ var pm = profOpen, np = ntPage, lp = lsPage, dp = dcPage, gp = gsPage || chPage; $("tbChat").classList.toggle("on", chPage); $("tbSearch").classList.toggle("on", gsPage); $("tbMap").classList.toggle("on", !pm && !np && !lp && !dp && !gp); $("tbProf").classList.toggle("on", pm); $("bellBtn").classList.toggle("on", np); $("tbList").classList.toggle("on", lp); $("tbDisc").classList.toggle("on", dp);
   document.body.classList.toggle("profopen", pm || np || lp || dp || gp || PL.open);
   if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); }
-function sbFoot(){ var f = $("sbFoot"); if(!f) return; var nm = (PROF && PROF.name) || "", un = "";
-  f.innerHTML = acct.user ? "<button type=\"button\" class=\"sb-me\" data-act=\"navprof\" aria-label=\"Profil\">"+avHTML("tbimg")+"<span><b>"+esc(nm || myMail() || "Profil")+"</b>"+(un ? "<small>@"+esc(un)+"</small>" : "")+"</span></button><button type=\"button\" class=\"sb-gear\" data-act=\"settings\" aria-label=\"Einstellungen\">"+PLGEAR+"</button>" : ""; }
 function avHTML(cls){ var ph = PROF && PROF.photo, nm = (PROF && PROF.name) || myMail() || "?";
   return ph ? "<img class=\""+cls+"\" src=\""+ph+"\" alt=\"\">" : "<span class=\""+cls+" init\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
-function navAv(){ sbFoot(); var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? avHTML("tbimg") : "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.2 18.4a7 7 0 0 1 11.6 0\"/></svg>"; }
+function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? avHTML("tbimg") : "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.2 18.4a7 7 0 0 1 11.6 0\"/></svg>"; }
 // Erneutes Antippen eines Leisten-Knopfs: in der Seite bleiben, Seite und innere Listen (z. B. Entdecken) nach oben scrollen
 function pageTop(id){ var v = $(id); if(!v) return; var l = [v].concat([].slice.call(v.querySelectorAll("*")));
   l.forEach(function(e){ if(e.scrollTop > 0 && e.scrollHeight > e.clientHeight){ try { e.scrollTo({top:0, behavior:"smooth"}); } catch(x){ e.scrollTop = 0; } } }); }

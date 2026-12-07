@@ -1,5 +1,9 @@
 # Arbeitsregeln für dieses Repository
 
+> **Zwei Seiten seit 07.12.2026:** `main` = Hauptadresse mit dem bisherigen Design (Stand v572 + Folgearbeit). Das neue Design (Papier + Kiesel) liegt auf dem Zweig `claude/project-thread-4034v9` und läuft unter `…/Reiseplanung/neu/`.
+> - Der Ordner `neu/` ist ein Erzeugnis: nie von Hand bearbeiten. Aktualisieren mit `node tools/neu-holen.mjs`, dann committen.
+> - `sw.js` hier lässt alles unter `neu/` in Ruhe und löscht keine Speicher `reiseplan-neu-…`. SW-Nummern gemeinsam mit dem Design-Zweig hochzählen (keine Nummer doppelt).
+
 - Die App ist `index.html` (ein Skript in einer IIFE, `"use strict"`), erzeugt aus `src/` (siehe unten). Nach jeder Änderung an der App `sw.js` → `VERSION` hochzählen.
 - **Klicktests blockieren die Arbeit nicht – erst live, dann Volltest:**
   1. Vor dem Push nur die betroffenen Tests (Sekunden): `cd tests && npm install && node smoke.mjs "Stichwort"` (Teil des Testnamens, z. B. `"Rückblick"`, `"Ziele"`). Bei Fehlern dort: erst beheben.
