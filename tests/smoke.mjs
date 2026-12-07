@@ -9908,6 +9908,45 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await click("#tbMap");
 });
 
+await test("Karten-Menü: offenes Untermenü hebt seine Kachel hervor, steht bündig unter den Kacheln, Schalter springen nicht beim Einblenden des Pfeils", async () => {
+  // Ferdinand 07.12.2026 (IMG_3281): Untermenü zu weit rechts, Kachel ohne Hervorhebung, Schalter rutschte nach links, wenn rechts der Pfeil erschien
+  await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
+  await click("#layersBtn"); await layK2();
+  await laySet("lTr", true); await page.waitForTimeout(150);
+  await page.locator("#lKbs [data-k=tr]").click(); await page.waitForTimeout(250);
+  ok(await visible("#lTrGrp"), "ÖPNV-Untermenü geht nicht auf");
+  // 1) Kachel mit offenem Untermenü leicht hervorgehoben, die anderen nicht
+  const hl = await page.evaluate(() => [...document.querySelectorAll("#lKbs .lyk")].map(k => ({open:k.classList.contains("sub"), bg:getComputedStyle(k).backgroundColor})));
+  ok(hl.filter(k => k.open).length===1 && hl.every(k => k.open ? k.bg!=="rgba(0, 0, 0, 0)" : k.bg==="rgba(0, 0, 0, 0)"), "Kachel mit offenem Untermenü nicht (allein) hervorgehoben: "+JSON.stringify(hl));
+  // 3) Untermenü bündig mit den Kacheln (gleicher linker und rechter Rand), mittig
+  const geo = await page.evaluate(() => { const g = document.getElementById("lTrGrp").getBoundingClientRect(), k = document.getElementById("lKbs").getBoundingClientRect(); return {gl:Math.round(g.left), gr:Math.round(g.right), kl:Math.round(k.left), kr:Math.round(k.right)}; });
+  ok(Math.abs(geo.gl - geo.kl) <= 1 && Math.abs(geo.gr - geo.kr) <= 1, "Untermenü nicht bündig/mittig unter den Kacheln: "+JSON.stringify(geo));
+  await shot("karte-untermenue-oepnv");
+  // 2) Schalter aller Zeilen auf gleicher Höhe rechts, auch nach dem Einschalten (Pfeil erscheint)
+  const xs = () => page.evaluate(() => [...document.querySelectorAll("#lTrGrp input[type=checkbox]")].filter(i => i.getBoundingClientRect().width).map(i => Math.round(i.getBoundingClientRect().right)));
+  const a = await xs(); ok(a.length >= 2 && a.every(x => x===a[0]), "Schalter nicht untereinander: "+JSON.stringify(a));
+  const sub0 = await page.evaluate(() => Math.round(document.getElementById("lSub").getBoundingClientRect().left));
+  await page.locator("label:has(#lSub)").click(); await page.waitForTimeout(200);
+  ok(await rp(`layers.sub`) && await visible("#lnBtn-sub"), "Pfeil für U-Bahn-Linien erscheint nicht");
+  await page.locator("#lnBtn-sub").click(); await page.waitForTimeout(200); await shot("karte-untermenue-linien");
+  const sub1 = await page.evaluate(() => Math.round(document.getElementById("lSub").getBoundingClientRect().left));
+  const b = await xs(); ok(sub0===sub1 && b.every(x => x===a[0]), "Schalter rutscht beim Einschalten: "+JSON.stringify({sub0, sub1, a, b}));
+  await page.locator("label:has(#lSub)").click(); await page.waitForTimeout(150);
+  // Kachel-Hervorhebung wandert mit: Wünsche-Untermenü öffnen
+  await page.locator("#lKbs [data-k=tr]").click(); await page.waitForTimeout(150);
+  await laySet("lWish", true); await page.waitForTimeout(100);
+  await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(250);
+  const w = await page.evaluate(() => { const c = document.getElementById("wishCats"), r = c.getBoundingClientRect(), k = document.getElementById("lKbs").getBoundingClientRect(), o = document.querySelector("#lKbs .lyk.sub [data-k]"); return {l:Math.round(r.left), r:Math.round(r.right), kl:Math.round(k.left), kr:Math.round(k.right), w:r.width, k:o && o.getAttribute("data-k")}; });
+  ok(w.w > 0 && Math.abs(w.l - w.kl) <= 1 && Math.abs(w.r - w.kr) <= 1 && w.k==="wish", "Wünsche-Untermenü nicht bündig oder Kachel nicht hervorgehoben: "+JSON.stringify(w));
+  await shot("karte-untermenue-wuensche");
+  await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(150);
+  await laySet("lPoi", true); await page.waitForTimeout(100);
+  await page.locator("#lKbs [data-k=poi]").click(); await page.waitForTimeout(250);
+  const p = await page.evaluate(() => { const r = document.getElementById("poiCats").getBoundingClientRect(), k = document.getElementById("lKbs").getBoundingClientRect(), o = document.querySelector("#lKbs .lyk.sub [data-k]"); return {l:Math.round(r.left), r:Math.round(r.right), kl:Math.round(k.left), kr:Math.round(k.right), w:r.width, k:o && o.getAttribute("data-k")}; });
+  ok(p.w > 0 && Math.abs(p.l - p.kl) <= 1 && Math.abs(p.r - p.kr) <= 1 && p.k==="poi", "Cafés-Untermenü nicht bündig oder Kachel nicht hervorgehoben: "+JSON.stringify(p));
+  await shot("karte-untermenue-cafes");
+});
+
 await test("Kartenknöpfe Aufbau 2E: KI rund mit Funken unten links, rechts nur Werkzeug und Standort als runde Glasknöpfe (hell und dunkel)", async () => {
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
   ok((await page.locator("#k2ai svg.ai-spark").count())===1 && !/KI/.test(await page.locator("#k2ai").innerText()) && await visible("#k2ai"), "KI-Knopf unten ist kein Funken-Symbol");
