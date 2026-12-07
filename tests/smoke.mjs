@@ -8343,7 +8343,11 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await shot("k2e-bereich");
   await click("#k2h .k2day"); ok(await visible("#catPop [data-act=daypick]"), "Tag-Feld öffnet „Tag wählen“ nicht");
   await rp(`closeCatPop(); true`); await page.waitForTimeout(150);
-  await click("#k2trip"); ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
+  // Ferdinand 07.12.: Pop-up darf beim Aufgehen nicht erst unten rechts erscheinen und dann in die Mitte springen → jedes Bild der Animation mittig
+  const tmf = await page.evaluate(() => new Promise(res => { document.getElementById("k2trip").click(); const m = document.getElementById("tripMenu"), out = []; let n = 0;
+    (function f(){ const r = m.getBoundingClientRect(); if(!m.hidden && r.width) out.push(Math.round((r.left + r.right)/2 - innerWidth/2)+"/"+Math.round((r.top + r.bottom)/2 - innerHeight/2)); if(++n < 30) requestAnimationFrame(f); else res(out); })(); }));
+  ok(tmf.length > 5 && tmf.every(v => v.split("/").every(x => Math.abs(+x) < 30)), "Reiseauswahl springt beim Aufgehen: "+tmf.join(" "));
+  ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
   // Reiseauswahl als Pop-up in der Mitte, ganz im Bild (auch mit vielen Reisen: innen scrollbar)
   await rp(`(function(){ for(var i = 0; i < 12; i++){ var t = newTripObj({id:"t_x"+i, name:"Reise Nummer "+i, start:"2027-0"+(1+i%9)+"-01", end:"2027-0"+(1+i%9)+"-05", hotels:[], orte:[]}); S.trips[t.id] = t; } renderAll(); placeFloating(); return true; })()`); await page.waitForTimeout(250);
   const tm = await page.evaluate(() => { const m = document.getElementById("tripMenu"), r = m.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top, b:r.bottom, W:innerWidth, H:innerHeight, sc:m.scrollHeight > m.clientHeight + 1, ov:getComputedStyle(m).overflowY, dim:getComputedStyle(document.body, "::after").content}; });
