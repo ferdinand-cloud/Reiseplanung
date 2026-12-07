@@ -6169,6 +6169,10 @@ html,body{-webkit-tap-highlight-color:transparent}
 .chi-c>span{transition:transform .15s ease,background .15s ease}
 .chi-c:active>span{transform:scale(.92);background:color-mix(in srgb,var(--ink) 10%,var(--pg-btn,var(--fill)))}
 .chi-c.on:active>span{background:var(--accent)}
+/* Chat aus dem Profil: darunter liegt das Profil (Bild, chUnder), beim Zurück schiebt sich der Chat über dem Profil nach rechts weg */
+.ch-under.ch-unpf{padding:0}
+.ch-under.ch-unpf>.chi{position:absolute;inset:0;transform:none;transition:none;z-index:0}
+.ch-ghost.ch-ghtop{z-index:60}
 /*@@ ende @@*/
 </style>
 </head>
@@ -10457,11 +10461,11 @@ function openChPage(cid, after){
   chPage0(cid); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
-function closeChPage(){ if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); closeJpMore(); navActive(); }
+function closeChPage(){ CHBK = null; if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); closeJpMore(); navActive(); }
 function chOpenConv(cid){
   if(!CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid); }); return; }
-  chPendId = null; chiClose(true); chsEnd(true);
+  chPendId = null; if(CHBK && CHBK.to!==cid) CHBK = null; var bkIn = !!(CHBK && CHBK.to===cid && chOpen!==cid && !reduceMotion && !chWide()); chiClose(true); chsEnd(true);
   if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; }
   var cv = $("chView"); CHRET.sc = cv && chPage && !chOpen && !cv.classList.contains("conv") ? cv.scrollTop : CHRET.sc;
   // eigener Verlaufseintrag: Safaris Zurück (auch Wischen vom linken Rand) führt so genau zur Chat-Übersicht
@@ -10472,6 +10476,9 @@ function chOpenConv(cid){
   if(fromList){ under = document.createElement("div"); under.className = "ch-under ch-slund"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); under.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); }
   chNewOn = false; chNewQ = ""; chOpen = cid; chMsgs = (CHMC[cid] || []).slice(); chMsgErr = false; chPickOn = false; chRe = null; renderCh(true);
   // Chat schiebt sich von rechts herein, die Übersicht bleibt darunter stehen (Ferdinand 07.12.2026)
+  // aus dem Profil: der Chat schiebt sich über das Profil herein
+  if(bkIn && !under && cv && cv.classList.contains("conv")){ chOpen = cid; under = chUnder(); under.classList.add("ch-slund"); cv.insertBefore(under, cv.firstChild); if(under.__pg) under.__pg.scrollTop = CHBK.sc || 0;
+    var cvb = cv.querySelector(".ch-conv"), ub = under; if(cvb){ cvb.classList.add("ch-slin"); setTimeout(function(){ cvb.classList.remove("ch-slin"); ub.remove(); }, 540); } else ub.remove(); under = null; }
   if(under && cv.classList.contains("conv")){ var cvn = cv.querySelector(".ch-conv"); cv.insertBefore(under, cv.firstChild); under.scrollTop = CHRET.sc || 0; chTopCopy(under);
     if(cvn){ cvn.classList.add("ch-slin"); setTimeout(function(){ cvn.classList.remove("ch-slin"); under.remove(); }, 540); } else under.remove(); }
   chSubMsgs(cid);
@@ -11681,6 +11688,28 @@ document.addEventListener("keydown", function(e){
   if(e.target && e.target.id==="chNewIn" && e.key==="Enter" && !e.isComposing){ e.preventDefault(); var rows = document.querySelectorAll("#chNewRes [data-act=chnew]"), m = $("chIn");
     if(chOpen){ if(m) try { m.focus({preventScroll:true}); } catch(x){} } else if(rows.length===1) chNewPick(rows[0].getAttribute("data-uid")); return; }
   if(e.target && e.target.id==="chIn" && e.key==="Enter" && !e.shiftKey && !e.isComposing && !("ontouchstart" in window)){ e.preventDefault(); chSend(); } });
+/* Rückweg: Chat aus einem Profil geöffnet (pfoChat) → Zurück führt wieder auf das Profil, nicht in die Übersicht.
+   CHBK = {to:Chat, uid, prev:Chat darunter, info:Chat-Info war offen, pfo:Profil-Zustand, html/cls/sc:Bild des Profils} */
+var CHBK = null;
+function chBkOn(){ return !!(CHBK && chOpen && CHBK.to===chOpen && !chNewOn); }
+// Was beim Wischen/Hereinschieben unter dem Chat liegt: das Profil, aus dem man kam, sonst die Übersicht
+function chUnder(){ var u = document.createElement("div"); u.setAttribute("aria-hidden", "true");
+  if(chBkOn()){ u.className = "ch-under ch-unpf"; var pg = document.createElement("div"); pg.className = CHBK.cls.replace(/\b(chi-gh|under|over|out)\b/g, "")+" on"; pg.innerHTML = CHBK.html;
+    pg.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); u.appendChild(pg); u.__pg = pg; return u; }
+  u.className = "ch-under"; u.innerHTML = chListHTML(); var usi = u.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } return u; }
+function chUnderPut(el, u){ el.insertBefore(u, el.firstChild); if(u.__pg){ u.__pg.scrollTop = CHBK.sc || 0; return; } u.scrollTop = CHRET.sc || 0; chTopCopy(u); }
+// sofort (ohne Bewegung) öffnen: Übergang kurz aus
+function chNoTr(el){ if(!el) return; el.style.transition = "none"; void el.offsetWidth; requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.style.transition = ""; }); }); }
+function chBackToPfo(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop && !noAnim && !reduceMotion && el.querySelector(".ch-conv"), r0 = old && el.getBoundingClientRect();
+  if(document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();
+  if(old){ old.parentNode.removeChild(old); old.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); }
+  if(b.prev && CH.byId[b.prev]){ chOpenConv(b.prev); if(b.info){ chiOpen(); chNoTr($("chInfo")); } }
+  else { chCloseConv(); closeChPage(); }
+  pfoOpen(b.uid); var pv = $("pfoView"); chNoTr(pv); if(b.pfo && PFO && PFO.uid===b.uid){ PFO.tab = b.pfo.tab; PFO.trip = b.pfo.trip; PFO.cat = b.pfo.cat;
+    if(!b.pfo.busy && PFO.busy){ PFO.items = b.pfo.items; PFO.src = b.pfo.src; PFO.prof = b.pfo.prof; PFO.subs = b.pfo.subs; PFO.busy = false; } pfoRender(); }
+  if(pv) pv.scrollTop = b.sc || 0;
+  if(old){ var gh = document.createElement("div"); gh.className = "ch-ghost ch-ghtop"; gh.setAttribute("aria-hidden", "true"); gh.style.cssText = "left:"+r0.left+"px;top:"+r0.top+"px;width:"+r0.width+"px;height:"+r0.height+"px";
+    gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 540); } }
 /* Obere Leiste als Kopie in die Übersicht unter dem Chat (Hereinschieben/Wischen): Sie liegt schon fest an ihrem Platz,
    statt erst nach dem Wischen aufzutauchen (Ferdinand 07.12.2026). Im Vollbild-Chat ist die echte Leiste ausgeblendet. */
 function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!u || !t || chWide()) return;
@@ -11689,6 +11718,7 @@ function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!
 /* Zurück zur Chat-Übersicht: dieselbe Scrollposition wie vorher, der Chat, aus dem man kommt, ist sichtbar und kurz markiert */
 var CHRET = {sc:0}, chPopIgn = false, chPopping = false, chSwOn = false;
 function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid = nw ? null : chOpen; if(!el || !chPage || (!cid && !nw)) return;
+  if(chBkOn()){ var bk = CHBK; CHBK = null; chBackToPfo(bk, fromPop, noAnim); return; }
   chPopping = !!fromPop; if(document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();
   // Zurück-Knopf: der Chat schiebt sich nach rechts weg, darunter steht schon die Übersicht (Wischen/Safari-Zurück animieren selbst); keine Markierung
   var old = !fromPop && !noAnim && !reduceMotion && el.querySelector(".ch-conv"), r0 = old && el.getBoundingClientRect();
@@ -11750,7 +11780,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
       return; }
     if(!mode){
       if(ddx > 12 && ddx > Math.abs(ddy) * 1.5){ var el = $("chView"); mode = 1; chSwOn = true; x0 = t.clientX; conv = el.querySelector(".ch-conv");
-        under = document.createElement("div"); under.className = "ch-under"; under.setAttribute("aria-hidden", "true"); under.innerHTML = chListHTML(); var usi = under.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } el.insertBefore(under, el.firstChild); under.scrollTop = CHRET.sc || 0; chTopCopy(under);
+        under = chUnder(); chUnderPut(el, under);
         if(conv) conv.classList.add("sw"); } else return; }
     if(e.cancelable) e.preventDefault();
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
@@ -13366,7 +13396,11 @@ function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(
     soon("Blockieren")+soon("Melden")+"</div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; }
 function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(frState(u)!=="friend"){ toast("Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
-  var cid = chWith(u); if(CHI && CHI.cid===cid){ pfoClose(); chiClose(); return; } pfoClose(true); chiClose(true); openChPage(cid); }
+  var cid = chWith(u); if(!cid) return;
+  // Zurück aus diesem Chat führt wieder auf dieses Profil (Ferdinand 07.12.2026), samt Chat und Chat-Info darunter
+  var el = $("pfoView"), bk = {to:cid, uid:u, prev:chOpen || null, info:!!CHI, pfo:PFO, html:el ? el.innerHTML : "", cls:el ? el.className : "chi pfo on", sc:el ? el.scrollTop : 0};
+  if(CHI && CHI.cid===cid && chOpen===cid){ pfoClose(); chiClose(); CHBK = bk; return; }   // derselbe Chat liegt schon darunter: Profil und Info schieben sich weg
+  CHBK = bk; pfoClose(true); chiClose(true); openChPage(cid); }
 function pfoUnf(){ var u = PFO && PFO.uid, st = u && frState(u); if(!u) return; closeCatPop();
   if(st==="friend") askConfirm("Freundschaft mit "+atn(chName(u))+" beenden?", "Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben.", "Beenden", function(){ folUnfollow(u); pfoLater(u); });
   else { folUnfollow(u); pfoLater(u); } }
