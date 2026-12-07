@@ -789,7 +789,7 @@ function dcFull(key, i){
   L.innerHTML = "<img class=\"pv-amb\" alt=\"\" aria-hidden=\"true\"><div class=\"pv-wrap full\" id=\"pvWrap\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto\"><div class=\"pv-track\" id=\"pvTrack\">"+
     r.photos.map(function(u){ return "<div class=\"pv-slide\"><img src=\""+u+"\" alt=\"Foto\" draggable=\"false\"></div>"; }).join("")+"</div>"+
     (n > 1 ? "<button type=\"button\" class=\"pv-arr l\" data-act=\"phstep\" data-v=\"-1\" aria-label=\"Vorheriges Foto\">‹</button><button type=\"button\" class=\"pv-arr r\" data-act=\"phstep\" data-v=\"1\" aria-label=\"Nächstes Foto\">›</button>" : "")+
-    "<div class=\"pv-head\"><span class=\"pv-ttl\">"+esc(r.n)+"<small class=\"dcv-by\">"+esc(atn(r.fname||"Freund"))+"</small></span><button type=\"button\" class=\"pv-fs\" data-act=\"dcvclose\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
+    "<div class=\"pv-head\"><span class=\"pv-ttl\">"+esc(r.n)+"<small class=\"dcv-by\""+pfoA(r.by)+">"+esc(atn(r.fname||"Freund"))+"</small></span><button type=\"button\" class=\"pv-fs\" data-act=\"dcvclose\" aria-label=\"Vollbild schließen\">"+PVX+"</button></div>"+
     pvBarsHTML(i, n)+"<div id=\"dcvMeta\">"+dcvMeta()+"</div></div>";
   L.hidden = false; document.body.classList.add("pvfull");
   var tr = $("pvTrack"), tmr = 0;

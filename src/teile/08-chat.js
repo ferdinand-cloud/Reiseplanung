@@ -770,7 +770,7 @@ function chPollWho(id){ var m = chMsgById(id); if(!m || !m.poll) return; var me 
   cp.innerHTML = "<div class=\"pop-card ask-card ch-pollwho\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Stimmen\"><div class=\"pop-head\"><h4>Stimmen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<p class=\"ch-pwq\">"+esc(m.poll.q)+"</p>"+m.poll.o.map(function(o, i){ var L = who[i].sort(function(a, b){ return (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
       return "<div class=\"ch-pws\"><div class=\"poll-lb\"><span>"+esc(o.t)+"</span><span>"+L.length+(L.length===1 ? " Stimme" : " Stimmen")+"</span></div>"+
-        (L.length ? "<div class=\"ls-list ch-pwl\">"+L.map(function(u){ return "<div class=\"ls-row\">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>" : "<p class=\"note ch-pwn\">Noch niemand</p>")+"</div>"; }).join("")+"</div>";
+        (L.length ? "<div class=\"ls-list ch-pwl\">"+L.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>" : "<p class=\"note ch-pwn\">Noch niemand</p>")+"</div>"; }).join("")+"</div>";
   cp.hidden = false; }
 function chVote(id, i){ var me = acct.user && acct.user.uid, m = chMsgById(id); if(!me || !m || !m.poll || m.poll.end || !chOpen || !fbDb) return;
   var a = ((m.pv || {})[me] || []).slice(), j = a.indexOf(i);
@@ -819,14 +819,14 @@ function chGrpInfo(){ var c = CH.byId[chOpen]; if(!c || !c.grp) return; var me =
     cp.innerHTML = "<div class=\"pop-card ask-card ch-grpc rc-info\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reisechat\"><div class=\"pop-head\"><h4>Reisechat</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
       "<div class=\"ch-grpn\"><input type=\"text\" id=\"grpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\""+esc(rcTripName(c))+"\" value=\""+esc(c.name||"")+"\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></div>"+
       "<div class=\"ask-h\"><span>"+rms.length+" Mitglieder</span></div>"+
-      "<div class=\"ls-list ch-grpl\">"+rms.map(function(u){ return "<div class=\"ls-row\">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>"+
+      "<div class=\"ls-list ch-grpl\">"+rms.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>"+
       "<p class=\"note rc-note\">Alle Mitreisenden von „"+esc(rcTripName(c))+"“ sind automatisch dabei. Wer die Reise verlässt, ist auch hier raus. Beobachter sind nicht im Reisechat.</p></div>";
     cp.hidden = false; return; }
   var ms = (c.members||[]).slice().sort(function(a, b){ return (b===c.admin) - (a===c.admin) || String(chName(a)).localeCompare(chName(b)); });
   cp.innerHTML = "<div class=\"pop-card ask-card ch-grpc\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>Gruppe</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"ch-grpn\"><input type=\"text\" id=\"grpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\"Name der Gruppe\" value=\""+esc(c.name||"")+"\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></div>"+
     "<div class=\"ask-h\"><span>"+ms.length+" Mitglieder</span>"+(adm && ms.length < CHGMAX ? "<button type=\"button\" class=\"tf-link\" data-act=\"chgrpadd\">"+ic("useradd", "ii")+" Hinzufügen</button>" : "")+"</div>"+
-    "<div class=\"ls-list ch-grpl\">"+ms.map(function(u){ return "<div class=\"ls-row\">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b>"+(u===c.admin ? "<small>Ersteller</small>" : "")+"</span>"+(adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
+    "<div class=\"ls-list ch-grpl\">"+ms.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b>"+(u===c.admin ? "<small>Ersteller</small>" : "")+"</span>"+(adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
     "<button type=\"button\" class=\"btn deltrip\" data-act=\"chgrpleave\">"+ic("close")+"Gruppe verlassen</button></div>";
   cp.hidden = false; }
 function chGrpRename(){ var i = $("grpRen"), c = CH.byId[chOpen]; if(!i || !c || !fbDb) return; var n = i.value.trim().slice(0, 60); if(n===(c.name||"")){ closeCatPop(); return; }
