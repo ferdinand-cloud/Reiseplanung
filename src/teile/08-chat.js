@@ -103,6 +103,8 @@ function openChPage(cid, after){
   if(cid && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after); }); return; }
   chPendId = null; if(cid && CBN.cid===cid) chBanHide();
+  // Verlauf (Ferdinand 07.12.2026): Chat von außerhalb der Übersicht geöffnet → Zurück führt dorthin zurück, wo man herkam
+  if(cid && !chPage && !CHBK) CHBK = pgFrom(cid);
   chPage0(cid); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
@@ -1338,10 +1340,13 @@ var CHBK = null;
 function chBkOn(){ return !!(CHBK && chOpen && CHBK.to===chOpen && !chNewOn); }
 // Was beim Wischen/Hereinschieben unter dem Chat liegt: das Profil, aus dem man kam, sonst die Übersicht
 function chUnder(){ var u = document.createElement("div"); u.setAttribute("aria-hidden", "true");
+  if(chBkOn() && CHBK.pg){ u.className = "ch-under ch-unpf"+(CHBK.html ? "" : " ch-unmap"); if(CHBK.html){ var pp = document.createElement("div"); pp.className = CHBK.cls; pp.innerHTML = CHBK.html;
+      pp.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); u.appendChild(pp); u.__pg = pp; }
+    chTopCopy(u); return u; }
   if(chBkOn()){ u.className = "ch-under ch-unpf"; var pg = document.createElement("div"); pg.className = CHBK.cls.replace(/\b(chi-gh|under|over|out)\b/g, "")+" on"; pg.innerHTML = CHBK.html;
     pg.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); u.appendChild(pg); u.__pg = pg; return u; }
   u.className = "ch-under"; u.innerHTML = chListHTML(); var usi = u.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } return u; }
-function chUnderPut(el, u){ el.insertBefore(u, el.firstChild); if(u.__pg){ u.__pg.scrollTop = CHBK.sc || 0; return; } u.scrollTop = CHRET.sc || 0; chTopCopy(u); }
+function chUnderPut(el, u){ el.insertBefore(u, el.firstChild); if(CHBK && CHBK.pg && chBkOn()){ if(u.__pg) u.__pg.scrollTop = CHBK.sc || 0; return; } if(u.__pg){ u.__pg.scrollTop = CHBK.sc || 0; return; } u.scrollTop = CHRET.sc || 0; chTopCopy(u); }
 // sofort (ohne Bewegung) öffnen: Übergang kurz aus
 function chNoTr(el){ if(!el) return; el.style.transition = "none"; void el.offsetWidth; requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.style.transition = ""; }); }); }
 function chBackToPfo(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop && !noAnim && !reduceMotion && el.querySelector(".ch-conv"), r0 = old && el.getBoundingClientRect();
@@ -1354,6 +1359,13 @@ function chBackToPfo(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop &
   if(pv) pv.scrollTop = b.sc || 0;
   if(old){ var gh = document.createElement("div"); gh.className = "ch-ghost ch-ghtop"; gh.setAttribute("aria-hidden", "true"); gh.style.cssText = "left:"+r0.left+"px;top:"+r0.top+"px;width:"+r0.width+"px;height:"+r0.height+"px";
     gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 540); } }
+// zurück auf die Seite (oder Karte), von der aus der Chat geöffnet wurde; der Chat schiebt sich darüber nach rechts weg
+function chBackToPg(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop && !noAnim && !reduceMotion && el.querySelector(".ch-conv"), r0 = old && el.getBoundingClientRect();
+  if(document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();
+  if(old){ old.parentNode.removeChild(old); old.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); }
+  chCloseConv(); closeChPage(); pgBack(b);
+  if(old){ var gh = document.createElement("div"); gh.className = "ch-ghost ch-ghtop"; gh.setAttribute("aria-hidden", "true"); gh.style.cssText = "left:"+r0.left+"px;top:"+r0.top+"px;width:"+r0.width+"px;height:"+r0.height+"px";
+    gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 540); } }
 /* Obere Leiste als Kopie in die Übersicht unter dem Chat (Hereinschieben/Wischen): Sie liegt schon fest an ihrem Platz,
    statt erst nach dem Wischen aufzutauchen (Ferdinand 07.12.2026). Im Vollbild-Chat ist die echte Leiste ausgeblendet. */
 function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!u || !t || chWide()) return;
@@ -1362,7 +1374,7 @@ function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!
 /* Zurück zur Chat-Übersicht: dieselbe Scrollposition wie vorher, der Chat, aus dem man kommt, ist sichtbar und kurz markiert */
 var CHRET = {sc:0}, chPopIgn = false, chPopping = false, chSwOn = false;
 function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid = nw ? null : chOpen; if(!el || !chPage || (!cid && !nw)) return;
-  if(chBkOn()){ var bk = CHBK; CHBK = null; chBackToPfo(bk, fromPop, noAnim); return; }
+  if(chBkOn()){ var bk = CHBK; CHBK = null; if(bk.pg) chBackToPg(bk, fromPop, noAnim); else chBackToPfo(bk, fromPop, noAnim); return; }
   chPopping = !!fromPop; if(document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();
   // Zurück-Knopf: der Chat schiebt sich nach rechts weg, darunter steht schon die Übersicht (Wischen/Safari-Zurück animieren selbst); keine Markierung
   var old = !fromPop && !noAnim && !reduceMotion && el.querySelector(".ch-conv"), r0 = old && el.getBoundingClientRect();

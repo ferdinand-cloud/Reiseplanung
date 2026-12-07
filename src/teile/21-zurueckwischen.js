@@ -85,3 +85,16 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
   function onCancel(e){ if(e.__swb) return; e.__swb = 1; tgOff(); end(true); }
   document.addEventListener("touchend", onEnd, {passive:false, capture:true}); document.addEventListener("touchcancel", onCancel, {capture:true});
 })();
+
+/* ---------- Verlauf: Zurück führt dorthin, wo man herkam (Regel Ferdinand 07.12.2026) ----------
+   Nicht zur „logischen“ Elternseite: Wer z. B. aus dem Profil „Profil bearbeiten“ öffnet, kommt mit Zurück (Pfeil oder Wischen)
+   wieder aufs Profil, nicht auf die Konto-Hauptseite. Seiten, die beim Öffnen die vorige Seite schließen (Chat, Planer),
+   merken sich mit pgFrom() die Seite mit Leiste, die offen war, und öffnen sie beim Zurück mit pgBack() still wieder. */
+var PGV = {prof:"profView", nt:"ntView", ls:"lsView", dc:"dcView", gs:"gsView"};
+function pgNow(){ return profOpen ? "prof" : ntPage ? "nt" : lsPage ? "ls" : dcPage ? "dc" : gsPage ? "gs" : ""; }
+// {to, pg:Seite ("map" = Karte), sc:Scrollstelle, html/cls: Bild der Seite für die Unterlage beim Wischen (nicht bei sehr großen Seiten)}
+function pgFrom(to){ var k = pgNow() || "map", el = PGV[k] && $(PGV[k]), big = !el || el.getElementsByTagName("*").length > 2500 || el.getElementsByTagName("img").length > 30 || k==="dc";
+  return {to:to || null, pg:k, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
+function pgBack(b){ if(!b || !b.pg || b.pg==="map") return;
+  swbQuiet(function(){ if(b.pg==="prof") openProfile(); else if(b.pg==="nt") openNtPage(); else if(b.pg==="ls") openLsPage(); else if(b.pg==="dc") openDcPage(); else if(b.pg==="gs") openGsPage(); });
+  var el = $(PGV[b.pg]); if(el) el.scrollTop = b.sc || 0; }

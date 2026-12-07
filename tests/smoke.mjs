@@ -10046,6 +10046,43 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   await rp(`anClose(); delete S.trips.z1; AN = {mine:[], inbox:[], tips:[], sent:{}}; FG = []; true`);
 });
 
+await test("Regel: Zurück führt dorthin, wo man herkam – Profil › Profil bearbeiten, Chat aus Mitteilungen/Karte, Planer aus dem Profil (Pfeil und Wischen)", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} PROF = {name:"ich", nameLower:"ich"}; true`);
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (x0, x1, mitte) => { const y = 430; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1 - x0) * i / 10, y:y + i}]}); await page.waitForTimeout(16); }
+    if(mitte) await mitte();
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(650); };
+  // Profil › Profil bearbeiten → Wischen führt aufs Profil, nicht auf die Konto-Hauptseite
+  await rp(`openProfile(); true`); await page.waitForTimeout(400);
+  await page.tap("#profView [data-act=editprof]"); await page.waitForTimeout(700);
+  ok(await rp(`accView==="s-konto" && !$("acctPop").hidden && !ACCSTK.length`), "Profil bearbeiten: Verlauf enthält die Konto-Hauptseite: "+await rp(`[accView, JSON.stringify(ACCSTK)].join()`));
+  await swipe(60, 330, () => shot("verlauf-profil-bearbeiten-mitte"));
+  ok(await rp(`$("acctPop").hidden && profOpen`), "Wischen aus „Profil bearbeiten“ führt nicht aufs Profil");
+  // Planer aus dem Profil (Reise teilen) → Zurück führt aufs Profil
+  await rp(`plOpen("set"); true`); await page.waitForTimeout(400);
+  ok(await rp(`PL.open && !profOpen`), "Planer geht nicht auf");
+  await swipe(60, 330, () => shot("verlauf-planer-profil-mitte"));
+  ok(await rp(`!PL.open && profOpen && !$("profView").hidden`), "Planer → zurück führt nicht aufs Profil");
+  // Chat aus den Mitteilungen → Zurück-Pfeil führt in die Mitteilungen, nicht in die Chat-Übersicht
+  await rp(`openNtPage(); true`); await page.waitForTimeout(300);
+  await rp(`openChPage("u1_u_me"); true`); await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000}); await page.waitForTimeout(600);
+  await swipe(60, 200, () => shot("verlauf-chat-mitteilungen-mitte")); await page.waitForTimeout(100);
+  ok(await rp(`chOpen==="u1_u_me" && chPage`), "Kurzes Wischen schließt den Chat");
+  await click("#chView [data-act=chback]"); await page.waitForTimeout(650);
+  ok(await rp(`!chPage && ntPage && !$("ntView").hidden`), "Chat aus Mitteilungen: Zurück führt nicht in die Mitteilungen: "+await rp(`[chPage, ntPage].join()`));
+  // Chat von der Karte → Wischen: darunter die Karte mit Leiste, danach Karte (keine Übersicht)
+  await rp(`closeNtPage(); true`); await page.waitForTimeout(300);
+  await rp(`openChPage("u1_u_me"); true`); await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000}); await page.waitForTimeout(600);
+  await swipe(60, 330, () => shot("verlauf-chat-karte-mitte"));
+  ok(await rp(`!chPage && !profOpen && !ntPage && $("chView").hidden && getComputedStyle(document.querySelector(".top")).visibility==="visible"`), "Chat von der Karte: Wischen führt nicht zur Karte: "+await rp(`[chPage, chOpen].join()`));
+  // Chat aus der Übersicht → zurück in die Übersicht (wie bisher)
+  await rp(`openChPage(); true`); await page.waitForTimeout(300); await rp(`openChPage("u1_u_me"); true`); await page.waitForTimeout(700);
+  await swipe(60, 330);
+  ok(await rp(`chPage && !chOpen && !$("chView").hidden`), "Chat aus der Übersicht: Wischen führt nicht in die Übersicht");
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

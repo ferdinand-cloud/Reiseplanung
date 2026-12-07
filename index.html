@@ -6509,6 +6509,10 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .rdi-card .ag-grp .ag-row{display:flex;align-items:center;gap:10px;padding:8px 12px}
 .rdi-card .rdi-av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:hsl(var(--avh,210) 30% 55%)}
 .rdi-card .ag-grp .ag-row>span:not(.rdi-av){flex:1;text-align:left}
+/* Chat von einer Seite/der Karte aus geöffnet: beim Wischen liegt diese darunter (pgFrom, chBackToPg) */
+.ch-under.ch-unpf>.profview{position:absolute;inset:0;z-index:0;transform:none;transition:none;overflow:hidden}
+.ch-under.ch-unmap{background:transparent;filter:none}
+#chView:has(>.ch-under.ch-unmap){background:transparent}
 /*@@ ende @@*/
 </style>
 </head>
@@ -10813,6 +10817,8 @@ function openChPage(cid, after){
   if(cid && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after); }); return; }
   chPendId = null; if(cid && CBN.cid===cid) chBanHide();
+  // Verlauf (Ferdinand 07.12.2026): Chat von außerhalb der Übersicht geöffnet → Zurück führt dorthin zurück, wo man herkam
+  if(cid && !chPage && !CHBK) CHBK = pgFrom(cid);
   chPage0(cid); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
@@ -12048,10 +12054,13 @@ var CHBK = null;
 function chBkOn(){ return !!(CHBK && chOpen && CHBK.to===chOpen && !chNewOn); }
 // Was beim Wischen/Hereinschieben unter dem Chat liegt: das Profil, aus dem man kam, sonst die Übersicht
 function chUnder(){ var u = document.createElement("div"); u.setAttribute("aria-hidden", "true");
+  if(chBkOn() && CHBK.pg){ u.className = "ch-under ch-unpf"+(CHBK.html ? "" : " ch-unmap"); if(CHBK.html){ var pp = document.createElement("div"); pp.className = CHBK.cls; pp.innerHTML = CHBK.html;
+      pp.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); u.appendChild(pp); u.__pg = pp; }
+    chTopCopy(u); return u; }
   if(chBkOn()){ u.className = "ch-under ch-unpf"; var pg = document.createElement("div"); pg.className = CHBK.cls.replace(/\b(chi-gh|under|over|out)\b/g, "")+" on"; pg.innerHTML = CHBK.html;
     pg.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); u.appendChild(pg); u.__pg = pg; return u; }
   u.className = "ch-under"; u.innerHTML = chListHTML(); var usi = u.querySelector(".ch-sin"); if(usi){ usi.value = chLsQ; usi.tabIndex = -1; } return u; }
-function chUnderPut(el, u){ el.insertBefore(u, el.firstChild); if(u.__pg){ u.__pg.scrollTop = CHBK.sc || 0; return; } u.scrollTop = CHRET.sc || 0; chTopCopy(u); }
+function chUnderPut(el, u){ el.insertBefore(u, el.firstChild); if(CHBK && CHBK.pg && chBkOn()){ if(u.__pg) u.__pg.scrollTop = CHBK.sc || 0; return; } if(u.__pg){ u.__pg.scrollTop = CHBK.sc || 0; return; } u.scrollTop = CHRET.sc || 0; chTopCopy(u); }
 // sofort (ohne Bewegung) öffnen: Übergang kurz aus
 function chNoTr(el){ if(!el) return; el.style.transition = "none"; void el.offsetWidth; requestAnimationFrame(function(){ requestAnimationFrame(function(){ el.style.transition = ""; }); }); }
 function chBackToPfo(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop && !noAnim && !reduceMotion && el.querySelector(".ch-conv"), r0 = old && el.getBoundingClientRect();
@@ -12064,6 +12073,13 @@ function chBackToPfo(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop &
   if(pv) pv.scrollTop = b.sc || 0;
   if(old){ var gh = document.createElement("div"); gh.className = "ch-ghost ch-ghtop"; gh.setAttribute("aria-hidden", "true"); gh.style.cssText = "left:"+r0.left+"px;top:"+r0.top+"px;width:"+r0.width+"px;height:"+r0.height+"px";
     gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 540); } }
+// zurück auf die Seite (oder Karte), von der aus der Chat geöffnet wurde; der Chat schiebt sich darüber nach rechts weg
+function chBackToPg(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop && !noAnim && !reduceMotion && el.querySelector(".ch-conv"), r0 = old && el.getBoundingClientRect();
+  if(document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();
+  if(old){ old.parentNode.removeChild(old); old.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); }
+  chCloseConv(); closeChPage(); pgBack(b);
+  if(old){ var gh = document.createElement("div"); gh.className = "ch-ghost ch-ghtop"; gh.setAttribute("aria-hidden", "true"); gh.style.cssText = "left:"+r0.left+"px;top:"+r0.top+"px;width:"+r0.width+"px;height:"+r0.height+"px";
+    gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 540); } }
 /* Obere Leiste als Kopie in die Übersicht unter dem Chat (Hereinschieben/Wischen): Sie liegt schon fest an ihrem Platz,
    statt erst nach dem Wischen aufzutauchen (Ferdinand 07.12.2026). Im Vollbild-Chat ist die echte Leiste ausgeblendet. */
 function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!u || !t || chWide()) return;
@@ -12072,7 +12088,7 @@ function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!
 /* Zurück zur Chat-Übersicht: dieselbe Scrollposition wie vorher, der Chat, aus dem man kommt, ist sichtbar und kurz markiert */
 var CHRET = {sc:0}, chPopIgn = false, chPopping = false, chSwOn = false;
 function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid = nw ? null : chOpen; if(!el || !chPage || (!cid && !nw)) return;
-  if(chBkOn()){ var bk = CHBK; CHBK = null; chBackToPfo(bk, fromPop, noAnim); return; }
+  if(chBkOn()){ var bk = CHBK; CHBK = null; if(bk.pg) chBackToPg(bk, fromPop, noAnim); else chBackToPfo(bk, fromPop, noAnim); return; }
   chPopping = !!fromPop; if(document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();
   // Zurück-Knopf: der Chat schiebt sich nach rechts weg, darunter steht schon die Übersicht (Wischen/Safari-Zurück animieren selbst); keine Markierung
   var old = !fromPop && !noAnim && !reduceMotion && el.querySelector(".ch-conv"), r0 = old && el.getBoundingClientRect();
@@ -21924,6 +21940,7 @@ function plDur(a, b, m){
 function plOn(){ return PL.open; }
 function plOpen(v){
   var t = T(); if(!t || t.ziel || noTrip()) return;
+  if(!PL.open) PL.ret = pgFrom();   // Verlauf: Schließen führt dorthin zurück, wo man herkam (z. B. Profil)
   closeMenus(); closeChPage(); closeGsPage(); closeNtPage(); closeLsPage(); closeDcPage();
   if(profOpen){ profOpen = false; wmStop(); $("profView").hidden = true; }
   if(tab==="trip"){ tdraft = null; tab = sheetTab; renderSheet(); }
@@ -25186,7 +25203,7 @@ document.addEventListener("click", function(e){
     case "rdset": rdSet(!rdOn()); break;
     case "blkoff": blkSet(t.getAttribute("data-id"), "", false, function(){ refreshSettings(); }); break;
     case "avmenu": avMenu(); break;
-    case "editprof": closeMenus(); accView = "s-konto"; openSettings(); ACCSTK = ["main"]; break;
+    case "editprof": closeMenus(); accView = "s-konto"; openSettings(); break;   // Zurück führt aufs Profil, woher man kam (nicht zur Konto-Hauptseite)
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
@@ -25303,7 +25320,7 @@ document.addEventListener("click", function(e){
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
     case "plclose": if(/^set[mvli]$/.test(PL.v)){ PL.v = PL.v==="seti" ? (PL.ir==="viewer" ? "setv" : "setm") : "set"; PL.q = ""; plRender(); $("plView").scrollTop = 0; break; }
-      if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { closePl(); fitDay(); } break;
+      if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { var plr = PL.ret; closePl(); fitDay(); if(plr) pgBack(plr); } break;
     case "plrng": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.pl = 1; ortInit(tdraft); rngOpen("start"); break;
     case "plnn": var pi = +t.getAttribute("data-i"), pdl = +t.getAttribute("data-d"); plEdit(function(d){ var u0 = ortUsed(d); ortStep(pi, pdl); return ortUsed(d)!==u0 || pdl < 0 ? true : false; }); break;
     case "plleg": var li = +t.getAttribute("data-i"); PL.leg = PL.leg===li ? -1 : li; plRender(); break;
@@ -26828,6 +26845,19 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
   function onCancel(e){ if(e.__swb) return; e.__swb = 1; tgOff(); end(true); }
   document.addEventListener("touchend", onEnd, {passive:false, capture:true}); document.addEventListener("touchcancel", onCancel, {capture:true});
 })();
+
+/* ---------- Verlauf: Zurück führt dorthin, wo man herkam (Regel Ferdinand 07.12.2026) ----------
+   Nicht zur „logischen“ Elternseite: Wer z. B. aus dem Profil „Profil bearbeiten“ öffnet, kommt mit Zurück (Pfeil oder Wischen)
+   wieder aufs Profil, nicht auf die Konto-Hauptseite. Seiten, die beim Öffnen die vorige Seite schließen (Chat, Planer),
+   merken sich mit pgFrom() die Seite mit Leiste, die offen war, und öffnen sie beim Zurück mit pgBack() still wieder. */
+var PGV = {prof:"profView", nt:"ntView", ls:"lsView", dc:"dcView", gs:"gsView"};
+function pgNow(){ return profOpen ? "prof" : ntPage ? "nt" : lsPage ? "ls" : dcPage ? "dc" : gsPage ? "gs" : ""; }
+// {to, pg:Seite ("map" = Karte), sc:Scrollstelle, html/cls: Bild der Seite für die Unterlage beim Wischen (nicht bei sehr großen Seiten)}
+function pgFrom(to){ var k = pgNow() || "map", el = PGV[k] && $(PGV[k]), big = !el || el.getElementsByTagName("*").length > 2500 || el.getElementsByTagName("img").length > 30 || k==="dc";
+  return {to:to || null, pg:k, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
+function pgBack(b){ if(!b || !b.pg || b.pg==="map") return;
+  swbQuiet(function(){ if(b.pg==="prof") openProfile(); else if(b.pg==="nt") openNtPage(); else if(b.pg==="ls") openLsPage(); else if(b.pg==="dc") openDcPage(); else if(b.pg==="gs") openGsPage(); });
+  var el = $(PGV[b.pg]); if(el) el.scrollTop = b.sc || 0; }
 /*@@ ende @@*/
 })();
 </script>
