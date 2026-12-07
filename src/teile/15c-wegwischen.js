@@ -10,6 +10,7 @@ function wegAct(el, act){ var b = el.querySelector("[data-act=\""+act+"\"]"), tm
   b.click(); if(tmp && tmp.parentNode) tmp.remove(); }
 var WEG = [
   {m:"#tripMenu", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
+  {m:"#laySub", ok:function(){ return k2(); }, close:function(){ lfClose(); }},
   {m:"#layers", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
   {m:"#jpMenu.lm-sheet", close:function(){ closeJpMore(); }, dim:function(){ return $("lmScrim"); }},
   {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }},
@@ -18,6 +19,7 @@ var WEG = [
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
   {m:"#askPop.sh-on > .ag-card", close:function(){ askClose(); }},
+  {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];
 (function(){

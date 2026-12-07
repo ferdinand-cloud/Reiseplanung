@@ -143,6 +143,10 @@ async function click(sel){
   // Kopf C: ⋯ sitzt oben neben ×, Karte (rtoggle) und Rückblick (recap) stehen im ⋯-Menü
   if(sel==="#layersBtn" && await page.evaluate(() => document.body.classList.contains("k2e") && !document.getElementById("layers").hidden)) sel = "#layers .l-x"; // Bereich von unten deckt den Knopf: Schließen über ×
   if(sel==="#lTrBtn" && await page.evaluate(() => document.body.classList.contains("k2e"))) sel = "#lKbs [data-k=tr]";
+  // Filter-Bereich (Ferdinand 08.12.): Linien sind eine eigene Seite – erneutes Antippen des Pfeils = ‹ zurück; × des Karten-Menüs schließt erst den Bereich darüber
+  const lnm = /^#lnBtn-(sub|bus)$/.exec(sel), lpg = await page.evaluate(() => { const s = document.getElementById("laySub"); return s && !s.hidden ? (s.getAttribute("data-pg") || "-") : ""; });
+  if(lnm && lpg && lpg!=="-"){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); if(lpg===lnm[1]) return; }
+  if(sel==="#layers .l-x" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } }
   const km = /^(?:#body )?\.dkbs \[data-act=(daymore|recap|rtoggle)\]$/.exec(sel);
   if(km && await page.evaluate(() => document.body.classList.contains("k2e"))){
     // Planungsmodus „Reiter oben“ (08.12.): kein ⋯ mehr auf dem Telefon – Tests öffnen das (unsichtbare) Menü des Tages direkt; Rückblick sitzt in „Tag wählen“
@@ -154,9 +158,11 @@ async function click(sel){
 // „Auf der Karte“ (Aufbau 2E, Entwurf B): runde Knöpfe statt Kästchen – Tests schalten über den Knopf, sonst über das Kästchen
 async function layK2(){ const k = await page.evaluate(() => document.body.classList.contains("k2e")); if(k) await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {})))); return k; }
 async function layVis(id){ return (await layK2()) ? visible("#lKbs [data-in="+id+"]") : visible("#"+id); }
-async function layTap(id){ if(await layK2()) await page.locator("#lKbs [data-in="+id+"]").click(); else await page.locator("label:has(#"+id+")").click(); }
+// Filter-Bereich (#laySub) offen: das Karten-Menü dahinter schließt beim Antippen nur den Bereich – Tests schalten die Kachel dann direkt (wie ihr Knopf)
+async function layKb(id){ if(await visible("#laySub")) await rp(`$("${id}").click(); k2LayKbs(); true`); else await page.locator("#lKbs [data-in="+id+"]").click(); }
+async function layTap(id){ if(await layK2()) await layKb(id); else await page.locator("label:has(#"+id+")").click(); }
 async function laySet(id, on){
-  if(await layK2()){ if((await page.locator("#"+id).isChecked())!==on) await page.locator("#lKbs [data-in="+id+"]").click(); } else await page.locator("#"+id)[on ? "check" : "uncheck"](); }
+  if(await layK2()){ if((await page.locator("#"+id).isChecked())!==on) await layKb(id); } else await page.locator("#"+id)[on ? "check" : "uncheck"](); }
 async function insideViewport(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1; }, sel); }
 
 /* Testreise: 2 Tage zurück bis 3 Tage voraus, Stopps gestern (erledigt, mit Fotos) und heute, Wünsche */
@@ -388,11 +394,18 @@ await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, E
   await rp(`planPopClose(); PLANCTX = null; select("poi")`);
   await rp(`poiSel = {n:"VOCO Test Square", cls:"hotel", sub:"hotel", c:"hotel", la:40.7590, lo:-73.9870, addr:"7th Ave 711"}; sel = null; select("poi"); renderCard();`);
   await click("#card [data-act=poistay]"); await page.waitForTimeout(200);
-  ok(await visible("#catPop .staypop"), "Nächte-Wahl öffnet nicht");
-  ok(await page.locator("#catPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
+  ok(await visible("#stayPop.sh-on .staypop"), "Nächte-Wahl öffnet nicht als Bereich von unten");
+  ok(await page.locator("#catPop:not([hidden]) .staypop").count()===0, "Nächte-Wahl noch als Pop-up");
+  // Bereich von unten: unten anliegend, Griff, × links, Aktion rechts, fährt von unten ein, Wegwischen eingetragen
+  await page.waitForTimeout(700);
+  const sb = await page.locator("#stayPop .ag-card").boundingBox(), vh = page.viewportSize().height;
+  ok(Math.abs(sb.y + sb.height - vh) < 3, "Bereich liegt nicht unten an: "+JSON.stringify(sb));
+  ok(await page.locator("#stayPop .sh-head .sh-grip").count()===1 && await page.locator("#stayPop .sh-head [data-act=stayclose]").count()===1 && await page.locator("#stayPop .sh-head [data-act=staysave]").count()===1, "Kopf ohne Griff/×/Einplanen");
+  ok(await rp(`WEG.some(function(w){ return w.m.indexOf("#stayPop")===0; }) && !!UPANIM.shup`), "Wegwischen nicht eingetragen");
+  ok(await page.locator("#stayPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
   ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Vorschlag nicht die offenen Nächte: "+await rp(`JSON.stringify(STAY)`));
   await shot("hotel-als-unterkunft");
-  await click("#catPop [data-act=staysave]"); await page.waitForTimeout(250);
+  await click("#stayPop [data-act=staysave]"); await page.waitForTimeout(250);
   const r = await rp(`(function(){ var h = T().hotels.filter(function(x){ return x.n==="VOCO Test Square"; })[0], p = h && T().places[h.src]; return {h:!!h, from:h&&h.from, src:!!p, c:p&&p.c, sel:sel===(h&&h.src)}; })()`);
   ok(r.h && r.src && r.c==="hotel" && r.from===await rp(`days()[3].key`), "Unterkunft nicht angelegt: "+JSON.stringify(r));
   // erneut antippen: Karte zeigt jetzt den Aufenthalt statt „Unterkunft“
@@ -3202,6 +3215,7 @@ await test("Ziel Paris bei abgeschlossener Reise (Ansicht): ÖPNV-Filter wählba
   // Busse: Datei kommt mit dem offenen Menü, Linien erst beim Einschalten
   await page.waitForFunction(() => window.__rp("cpView().st.bus==='ok'"), null, {timeout:4000}).catch(() => {});
   ok(await rp(`dModes().indexOf("bus") > -1 && !cpGeo(cpView()).bus`), "Busse nicht angeboten oder schon dekodiert");
+  if(await page.evaluate(() => { const l = document.getElementById("laySub"); return l && !l.hidden && l.hasAttribute("data-pg"); })){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } // Linien sind eine eigene Seite im Filter-Bereich: ‹ zurück
   await page.locator("#ld-bus").click({timeout:4000}); await page.waitForTimeout(200);
   ok(await rp(`!!VV.bus && VV.bus.lines.some(function(l){ return l.k==="69"; })`), "Buslinien kommen nicht beim Einschalten");
   await click("#layersBtn");
@@ -4842,10 +4856,10 @@ await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-
   await click('#plView .scard.cand[data-pid="p7"] [data-act=staybook]'); await page.waitForTimeout(200);
   ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Nächte-Wähler schlägt nicht die offenen Nächte vor: "+await rp(`JSON.stringify(STAY)`));
   await page.fill("#syCi", "15:00"); await page.fill("#syPr", "240"); await page.fill("#syNr", "AB12");
-  await click("#catPop [data-act=staybkpop]");
+  await click("#stayPop [data-act=staybkpop]");
   ok(String(await rp(`window.__bk[2]||""`)).includes("checkout="+d5), "Booking-Link im Pop-up fehlt");
   await shot("unterkunft-einplanen");
-  await click("#catPop [data-act=staysave]"); await page.waitForTimeout(250);
+  await click("#stayPop [data-act=staysave]"); await page.waitForTimeout(250);
   const H2 = await rp(`(function(){ var h = T().hotels.filter(function(x){ return x.src==="p7"; })[0]; return h ? {from:h.from, to:h.to, ci:h.ci, nr:stayB(h.id).nr, pr:stayB(h.id).pr} : null; })()`);
   ok(H2 && H2.ci==="15:00" && H2.nr==="AB12" && H2.pr==="240", "Einplanen speichert nicht: "+JSON.stringify(H2));
   ok(await page.locator("#plView .sn.gap").count()===0 && await page.locator("#plView .scard.cand").count()===0, "Nach dem Einplanen noch Lücke oder Kandidat");
@@ -4869,7 +4883,7 @@ await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-
   // nicht mehr gebucht → wieder Kandidat
   const hid = await rp(`T().hotels.filter(function(x){ return x.src==="p7"; })[0].id`);
   await click(`#plView [data-act=stayedit][data-h="${hid}"]`); await page.waitForTimeout(200);
-  await click("#catPop [data-act=stayunbook]"); await page.waitForTimeout(150);
+  await click("#stayPop [data-act=stayunbook]"); await page.waitForTimeout(150);
   await click("#cfPop .cf-ok"); await page.waitForTimeout(250);
   ok(await rp(`!T().hotels.some(function(x){ return x.src==="p7"; }) && !!T().places.p7 && T().places.p7.c==="hotel"`), "Nicht mehr gebucht entfernt nicht oder löscht den Ort");
   ok(await page.locator('#plView .scard.cand[data-pid="p7"]').count()===1 && await page.locator("#plView .sgap").count()===1, "Nach dem Entfernen kein Kandidat bzw. keine Lücke");
@@ -10078,43 +10092,49 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await click("#tbMap");
 });
 
-await test("Karten-Menü: offenes Untermenü hebt seine Kachel hervor, steht bündig unter den Kacheln, Schalter springen nicht beim Einblenden des Pfeils", async () => {
-  // Ferdinand 07.12.2026 (IMG_3281): Untermenü zu weit rechts, Kachel ohne Hervorhebung, Schalter rutschte nach links, wenn rechts der Pfeil erschien
+await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich von unten, Kachel hervorgehoben, Linien als Seite mit ‹, Schalter springen nicht", async () => {
+  // Ferdinand 07.12.2026 (IMG_3281): Kachel hervorheben, Schalter dürfen nicht rutschen; 08.12.: Filter als eigener Bereich von unten statt weiter unten im selben Bereich
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
   await click("#layersBtn"); await layK2();
   await laySet("lTr", true); await page.waitForTimeout(150);
-  await page.locator("#lKbs [data-k=tr]").click(); await page.waitForTimeout(250);
-  ok(await visible("#lTrGrp"), "ÖPNV-Untermenü geht nicht auf");
-  // 1) Kachel mit offenem Untermenü leicht hervorgehoben, die anderen nicht
-  const hl = await page.evaluate(() => [...document.querySelectorAll("#lKbs .lyk")].map(k => ({open:k.classList.contains("sub"), bg:getComputedStyle(k).backgroundColor})));
-  ok(hl.filter(k => k.open).length===1 && hl.every(k => k.open ? k.bg!=="rgba(0, 0, 0, 0)" : k.bg==="rgba(0, 0, 0, 0)"), "Kachel mit offenem Untermenü nicht (allein) hervorgehoben: "+JSON.stringify(hl));
-  // 3) Untermenü bündig mit den Kacheln (gleicher linker und rechter Rand), mittig
-  const geo = await page.evaluate(() => { const g = document.getElementById("lTrGrp").getBoundingClientRect(), k = document.getElementById("lKbs").getBoundingClientRect(); return {gl:Math.round(g.left), gr:Math.round(g.right), kl:Math.round(k.left), kr:Math.round(k.right)}; });
-  ok(Math.abs(geo.gl - geo.kl) <= 1 && Math.abs(geo.gr - geo.kr) <= 1, "Untermenü nicht bündig/mittig unter den Kacheln: "+JSON.stringify(geo));
-  await shot("karte-untermenue-oepnv");
-  // 2) Schalter aller Zeilen auf gleicher Höhe rechts, auch nach dem Einschalten (Pfeil erscheint)
-  const xs = () => page.evaluate(() => [...document.querySelectorAll("#lTrGrp input[type=checkbox]")].filter(i => i.getBoundingClientRect().width).map(i => Math.round(i.getBoundingClientRect().right)));
-  const a = await xs(); ok(a.length >= 2 && a.every(x => x===a[0]), "Schalter nicht untereinander: "+JSON.stringify(a));
-  const sub0 = await page.evaluate(() => Math.round(document.getElementById("lSub").getBoundingClientRect().left));
-  await page.locator("label:has(#lSub)").click(); await page.waitForTimeout(200);
-  ok(await rp(`layers.sub`) && await visible("#lnBtn-sub"), "Pfeil für U-Bahn-Linien erscheint nicht");
-  await page.locator("#lnBtn-sub").click(); await page.waitForTimeout(200); await shot("karte-untermenue-linien");
-  const sub1 = await page.evaluate(() => Math.round(document.getElementById("lSub").getBoundingClientRect().left));
-  const b = await xs(); ok(sub0===sub1 && b.every(x => x===a[0]), "Schalter rutscht beim Einschalten: "+JSON.stringify({sub0, sub1, a, b}));
-  await page.locator("label:has(#lSub)").click(); await page.waitForTimeout(150);
-  // Kachel-Hervorhebung wandert mit: Wünsche-Untermenü öffnen
   await page.locator("#lKbs [data-k=tr]").click(); await page.waitForTimeout(150);
+  await page.evaluate(() => Promise.all(document.getElementById("laySub").getAnimations().map(a => a.finished.catch(() => {}))));
+  const g = await page.evaluate(() => { const s = document.getElementById("laySub"), r = s.getBoundingClientRect(), l = document.getElementById("layers").getBoundingClientRect();
+    return {vis:!s.hidden && r.height > 0, t:document.getElementById("lsT").textContent, inS:s.contains(document.getElementById("lTrGrp")), b:Math.round(r.bottom), H:innerHeight, top:Math.round(r.top), lt:Math.round(l.top), lay:!document.getElementById("layers").hidden,
+      hl:[...document.querySelectorAll("#lKbs .lyk.sub [data-k]")].map(e => e.getAttribute("data-k"))}; });
+  ok(g.vis && g.t==="ÖPNV" && g.inS && Math.abs(g.b - g.H) < 2 && g.top > g.lt && g.lay && g.hl.join()==="tr", "ÖPNV-Filter nicht als zweiter Bereich über dem Karten-Menü: "+JSON.stringify(g));
+  await shot("karte-filter-oepnv");
+  // Schalter stehen untereinander und bleiben beim Einschalten (Pfeil erscheint) an derselben Stelle
+  const xs = () => page.evaluate(() => [...document.querySelectorAll("#laySub #lTrGrp input[type=checkbox]")].filter(i => i.getBoundingClientRect().width).map(i => Math.round(i.getBoundingClientRect().right)));
+  const a = await xs(); ok(a.length >= 2 && a.every(x => x===a[0]), "Schalter nicht untereinander: "+JSON.stringify(a));
+  await page.locator("#laySub label:has(#lSub)").click(); await page.waitForTimeout(200);
+  ok(await rp(`layers.sub`) && await visible("#lnBtn-sub"), "Pfeil für U-Bahn-Linien erscheint nicht");
+  const b = await xs(); ok(b.every(x => x===a[0]), "Schalter rutscht beim Einschalten: "+JSON.stringify({a, b}));
+  // › = Linien als zweite Seite im selben Bereich, ‹ zurück
+  await page.locator("#lnBtn-sub").click(); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.getElementById("laySub").getAttribute("data-pg")==="sub" && document.getElementById("lsT").textContent==="U-Bahn") && await visible("#subLines") && !(await visible("#laySub label:has(#lFerry)")), "Linien-Seite nicht als eigene Seite");
+  await shot("karte-filter-linien");
+  await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => !document.getElementById("laySub").hasAttribute("data-pg") && document.getElementById("lsT").textContent==="ÖPNV") && await visible("#laySub label:has(#lFerry)") && !(await visible("#subLines")), "‹ führt nicht zurück zur Verkehrsmittel-Liste");
+  await page.locator("#laySub label:has(#lSub)").click(); await page.waitForTimeout(150);
+  // × schließt nur den Filter-Bereich, Auswahl kehrt ins Karten-Menü zurück
+  await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(250);
+  ok(!(await visible("#laySub")) && await visible("#layers") && await page.evaluate(() => document.getElementById("layers").contains(document.getElementById("lTrGrp")) && !document.querySelector("#lKbs .lyk.sub")), "× schließt nicht nur den Filter-Bereich");
+  // Wünsche: Kategorien im Bereich; Tipp aufs Karten-Menü dahinter schließt nur den Bereich (schaltet nichts um)
   await laySet("lWish", true); await page.waitForTimeout(100);
-  await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(250);
-  const w = await page.evaluate(() => { const c = document.getElementById("wishCats"), r = c.getBoundingClientRect(), k = document.getElementById("lKbs").getBoundingClientRect(), o = document.querySelector("#lKbs .lyk.sub [data-k]"); return {l:Math.round(r.left), r:Math.round(r.right), kl:Math.round(k.left), kr:Math.round(k.right), w:r.width, k:o && o.getAttribute("data-k")}; });
-  ok(w.w > 0 && Math.abs(w.l - w.kl) <= 1 && Math.abs(w.r - w.kr) <= 1 && w.k==="wish", "Wünsche-Untermenü nicht bündig oder Kachel nicht hervorgehoben: "+JSON.stringify(w));
-  await shot("karte-untermenue-wuensche");
-  await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(150);
+  await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.getElementById("lsT").textContent==="Wünsche" && document.getElementById("laySub").contains(document.getElementById("wishCats"))) && await visible("#wishCats .pc"), "Wünsche-Filter nicht im Bereich");
+  await shot("karte-filter-wuensche");
+  const w0 = await rp(`layers.wish`);
+  await page.mouse.click(195, (await page.locator("#layers .l-hd b").boundingBox()).y + 8); await page.waitForTimeout(250);
+  ok(!(await visible("#laySub")) && await visible("#layers") && await rp(`layers.wish`)===w0, "Tipp aufs Karten-Menü schließt den Filter-Bereich nicht (oder schaltet um)");
+  // Cafés: Kategorien; Tipp auf die Karte schließt alles
   await laySet("lPoi", true); await page.waitForTimeout(100);
-  await page.locator("#lKbs [data-k=poi]").click(); await page.waitForTimeout(250);
-  const p = await page.evaluate(() => { const r = document.getElementById("poiCats").getBoundingClientRect(), k = document.getElementById("lKbs").getBoundingClientRect(), o = document.querySelector("#lKbs .lyk.sub [data-k]"); return {l:Math.round(r.left), r:Math.round(r.right), kl:Math.round(k.left), kr:Math.round(k.right), w:r.width, k:o && o.getAttribute("data-k")}; });
-  ok(p.w > 0 && Math.abs(p.l - p.kl) <= 1 && Math.abs(p.r - p.kr) <= 1 && p.k==="poi", "Cafés-Untermenü nicht bündig oder Kachel nicht hervorgehoben: "+JSON.stringify(p));
-  await shot("karte-untermenue-cafes");
+  await page.locator("#lKbs [data-k=poi]").click(); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => /Cafés/.test(document.getElementById("lsT").textContent)) && await visible("#poiCats .pc"), "Cafés-Filter nicht im Bereich");
+  await shot("karte-filter-cafes");
+  await rp(`closeMenus(); true`); await page.waitForTimeout(200);
+  ok(!(await visible("#laySub")) && !(await visible("#layers")) && await page.evaluate(() => document.getElementById("layers").contains(document.getElementById("poiCats")) && !document.body.classList.contains("k2sub")), "closeMenus lässt den Filter-Bereich offen");
 });
 
 await test("Kartenknöpfe Aufbau 2E: KI rund mit Funken unten links, rechts nur Werkzeug und Standort als runde Glasknöpfe (hell und dunkel)", async () => {

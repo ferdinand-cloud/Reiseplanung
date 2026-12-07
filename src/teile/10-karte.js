@@ -1093,7 +1093,7 @@ function renderStay(){
 }
 /* Pop-up: einplanen bzw. Aufenthalt bearbeiten */
 function stayOpen(o){
-  var t = T(), ns = stayNights(); if(!ns.length) return;
+  var t = T(), ns = stayNights(); if(!ns.length) return; if(!$("catPop").hidden) closeCatPop(); closeJpMore();
   var g = stayGaps()[0], f0 = o.f || (g ? g.from : t.start), t0 = o.t || (g ? g.to : t.end);
   if(o.hid){ var H = (t.hotels||[]).filter(function(x){ return x.id===o.hid; })[0]; if(!H) return; var b = stayB(H.id);
     STAY = {hid:H.id, n:H.n, from:H.from, to:H.to, ci:H.ci||"", co:H.co||"", pr:b.pr||"", nr:b.nr||"", url:b.url||"", err:""}; }
@@ -1109,10 +1109,12 @@ function stayOpen(o){
 }
 var STAYF = [["ci","syCi","Check-in","time",5],["co","syCo","Check-out","time",5],["pr","syPr","€ / Nacht","text",12],["nr","syNr","Buchungsnummer","text",80],["url","syUrl","Link","url",500]];
 function stayKeep(){ if(!STAY) return; var n = $("syN"); if(n) STAY.n = n.value; ["syFrom","syTo"].forEach(function(i){ var e = $(i); if(e) STAY[i==="syFrom" ? "from" : "to"] = e.value; }); STAYF.forEach(function(x){ var e = $(x[1]); if(e) STAY[x[0]] = e.value; }); }
+/* Unterkunft einplanen/bearbeiten als Bereich von unten (Ferdinand 08.12.2026, wie „Tipps holen“/Platzhalter): Griff, × links, Titel, Aktion rechts;
+   fährt mit UPV ein, lässt sich nach unten wegwischen (WEG) */
 function stayPopHTML(){
-  var s = STAY, ds = days(), ed = !!s.hid, h = "<div class=\"pop-card zpop staypop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Unterkunft\">";
-  h += "<div class=\"pop-head\"><h4>"+(ed ? "Aufenthalt" : "Unterkunft einplanen")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
-  h += s.pt && !s.poi ? "<div class=\"ag-grp zform\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" id=\"syN\" value=\""+esc(s.n)+"\" maxlength=\"80\" placeholder=\"z. B. Ferienwohnung\" autocomplete=\"off\"></label></div>" : "<p class=\"lo-leg\">"+esc(s.n)+"</p>";
+  var s = STAY, ds = days(), ed = !!s.hid, h = shHead(shBtn("stayclose"), ed ? "Aufenthalt" : "Unterkunft einplanen", s.pt && !s.poi ? "" : esc(s.n),
+    "<button type=\"button\" class=\"sh-go\" data-act=\"staysave\">"+(ed ? "Speichern" : "Einplanen")+"</button>")+"<div class=\"plh-b stay-b\">";
+  if(s.pt && !s.poi) h += "<div class=\"ag-grp zform\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" id=\"syN\" value=\""+esc(s.n)+"\" maxlength=\"80\" placeholder=\"z. B. Ferienwohnung\" autocomplete=\"off\"></label></div>";
   var opt = function(list, v){ return list.map(function(D){ return "<option value=\""+D.key+"\""+(D.key===v ? " selected" : "")+">"+esc(D.lbl)+"</option>"; }).join(""); };
   var n = nCount(s.from, s.to);
   h += "<div class=\"nt-sec\">Nächte<small> · "+nLbl(n)+"</small></div><div class=\"ag-grp zform\">"+
@@ -1123,13 +1125,17 @@ function stayPopHTML(){
   h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"staybkpop\">"+ic("ext", "ii")+" Bei Booking.com ansehen</button></div>";
   h += "<div class=\"nt-sec\">Buchung<small> · nur für Mitreisende</small></div><div class=\"ag-grp zform\">"+STAYF.slice(2).map(function(x){ return "<label class=\"tf-row\"><span>"+x[2]+"</span><input type=\""+x[3]+"\" id=\""+x[1]+"\" value=\""+esc(s[x[0]]||"")+"\" maxlength=\""+x[4]+"\""+(x[0]==="pr" ? " inputmode=\"decimal\" placeholder=\"z. B. 240\"" : x[0]==="url" ? " placeholder=\"https://…\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"" : " autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"")+" autocomplete=\"off\"></label>"; }).join("")+"</div>";
   if(s.err) h += "<p class=\"err\" role=\"alert\">"+esc(s.err)+"</p>";
-  h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"catclose\">Abbrechen</button><button type=\"button\" class=\"btn\" data-act=\"staysave\">"+(ed ? "Speichern" : "Einplanen")+"</button></div>";
   if(ed){ var H = (T().hotels||[]).filter(function(x){ return x.id===s.hid; })[0], src = H && H.src && T().places[H.src];
     if(src) h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"stayplace\" data-pid=\""+src.id+"\">Fotos, Bewertung, Notiz</button></div>";
     h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g warn\" data-act=\"stayunbook\">Nicht mehr gebucht</button></div>"; }
-  return h+"</div>";
+  return "<div class=\"ag-card sh-card staypop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Unterkunft\">"+h+"</div></div>";
 }
-function renderStayPop(first){ if(!STAY) return; var cp = $("catPop"); if(first || cp.hidden){ cp.innerHTML = stayPopHTML(); cp.hidden = false; } else catKeep(stayPopHTML()); }
+function stayEl(){ var el = $("stayPop"); if(!el){ el = document.createElement("div"); el.id = "stayPop"; el.className = "acctpop trippop plhpop staysh"; el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", function(e){ if(e.target===el) stayClose(); }); } return el; }
+function stayClose(){ var el = $("stayPop"); STAY = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function renderStayPop(first){ if(!STAY) return; var el = stayEl(), c0 = el.querySelector(".ag-card"), st = c0 && !first ? c0.scrollTop : 0;
+  el.innerHTML = stayPopHTML(); el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  var c1 = el.querySelector(".ag-card"); if(c1 && st){ c1.style.animation = "none"; c1.scrollTop = st; } else if(c1 && !first) c1.style.animation = "none"; }
 function staySetB(id, o){ var t = T(), b = {}; ["pr","nr","url"].forEach(function(k){ var v = String(o[k]||"").trim(); if(v) b[k] = v; });
   t.stayB = t.stayB && typeof t.stayB==="object" ? t.stayB : {}; if(Object.keys(b).length) t.stayB[id] = b; else delete t.stayB[id]; }
 function staySave(){
@@ -1138,12 +1144,12 @@ function staySave(){
   if(s.pt && !(s.n||"").trim()){ s.err = "Bitte gib einen Namen ein."; renderStayPop(); return; }
   var u = String(s.url||"").trim(); if(u && !/^https?:\/\//i.test(u)) u = "https://"+u; if(u && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(u)){ s.err = "Der Link sieht nicht gültig aus."; renderStayPop(); return; } s.url = u;
   var tm = function(v){ return /^\d\d:\d\d$/.test(v||"") ? v : ""; }, H;
-  if(s.hid){ H = t.hotels.filter(function(x){ return x.id===s.hid; })[0]; if(!H){ closeCatPop(); return; } }
+  if(s.hid){ H = t.hotels.filter(function(x){ return x.id===s.hid; })[0]; if(!H){ stayClose(); return; } }
   else { if(s.poi){ s.pid = stayPoiPlace(s.poi); s.pt = null; } // Ort von der Karte: als Ort der Reise anlegen, damit Fotos/Bewertung/Notiz am Hotel hängen
     var p = s.pid ? P(s.pid) : null, q = p || s.pt; H = {id:uid("h"), n:String(p ? p.n : s.n).trim().slice(0, 80), la:q.la, lo:q.lo}; if(q.addr) H.addr = q.addr; if(p) H.src = p.id; t.hotels.push(H); }
   H.from = s.from; H.to = s.to; if(tm(s.ci)) H.ci = s.ci; else delete H.ci; if(tm(s.co)) H.co = s.co; else delete H.co;
   staySetB(H.id, s); if(s.pid && s.pr){ var pb = Object.assign({}, stayB(s.pid), {pr:s.pr}); staySetB(s.pid, pb); }
-  var nm = H.n, ed = !!s.hid; STAY = null; closeCatPop(); save(); dirty(); renderAll();
+  var nm = H.n, ed = !!s.hid; stayClose(); save(); dirty(); renderAll();
   toast(ed ? "Aufenthalt gespeichert" : "„"+nm+"“ eingeplant: "+dLbl(H.from)+" – "+dLbl(H.to), false);
 }
 function stayPoiPlace(q){
@@ -1158,7 +1164,7 @@ function stayUnbook(){
     if(!(H.src && t2.places[H.src]) && hasLoc(H)){ var nid = uid("p"); t2.places[nid] = {id:nid, n:H.n, c:"hotel", la:H.la, lo:H.lo, addr:H.addr||"", list:(t2.lists[0]||{}).id||""};
       var b = stayB(hid); if(b.pr) staySetB(nid, {pr:b.pr}); }
     if(t2.stayB) delete t2.stayB[hid];
-    STAY = null; closeCatPop(); save(); dirty(); renderAll(); toast("„"+H.n+"“ ist wieder Kandidat", false);
+    stayClose(); save(); dirty(); renderAll(); toast("„"+H.n+"“ ist wieder Kandidat", false);
   });
 }
 // offene Nächte: Kandidaten zur Wahl, sonst gleich suchen

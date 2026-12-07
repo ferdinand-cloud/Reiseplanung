@@ -989,7 +989,7 @@ function renderTop(){
 document.addEventListener("pointerdown", function(e){
   var t = e.target;
   if(!t.closest) return;
-  if(t.closest("#mainMenu,#menuBtn,#tripMenu,#tripBtn,#k2trip,#layers,#layersBtn,#addMenu,#camBtn,#k2add")) return;
+  if(t.closest("#mainMenu,#menuBtn,#tripMenu,#tripBtn,#k2trip,#layers,#laySub,#layersBtn,#addMenu,#camBtn,#k2add")) return;
   if(!$("mainMenu").hidden || !$("tripMenu").hidden || !$("layers").hidden || !$("addMenu").hidden) closeMenus();
 }, true);
 $("menuBtn").addEventListener("click", function(){ var open = $("mainMenu").hidden; closeMenus(); $("mainMenu").hidden = !open; this.setAttribute("aria-expanded", open); placeFloating(); });
