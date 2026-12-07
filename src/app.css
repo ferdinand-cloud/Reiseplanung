@@ -6231,3 +6231,12 @@ body.swb-q *,body.swb-q *::before,body.swb-q *::after{transition:none!important;
 .ag-pg .ag-row > .ag-st.no{color:var(--del)}
 .ag-pg .ag-row.ag-txt{align-items:flex-start}
 .ag-pg .ag-row.ag-txt small{white-space:normal}
+/* Hilfe und Feedback */
+.ag-pg .fb-ta{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--ink);font:inherit;font-size:16px;padding:10px 12px;resize:vertical;min-height:120px}
+.ag-pg .btn.fb-send{display:block;width:100%;margin:12px 0 0}
+.ag-note.ok{color:var(--ok)}.ag-note.err{color:var(--del)}
+.ag-pg .fb-it > span:nth-child(2){display:flex;flex-direction:column;min-width:0}
+.ag-pg .fb-tx{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.ag-pg .fb-acts{display:flex;gap:8px;margin-top:8px}
+.ag-pg .fb-it.done{opacity:.6}
+.ag-pg .fb-del{color:var(--del)}

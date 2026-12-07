@@ -7800,6 +7800,35 @@ await test("Einstellungen › Privatsphäre: Standort teilen an/aus; Hilfe und I
   await rp(`closeSettings(); true`);
 });
 
+await test("Hilfe und Feedback: alle schicken Feedback, nur Ferdinand sieht „Eingegangenes Feedback“ (Erledigt, Löschen)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"anna", nameLower:"anna"}; FB = {kind:"frage", txt:"", busy:false, msg:"", ok:false}; window.__fb = [];
+    window.__fbDb = {collection:function(){ return {add:function(d){ window.__fb.push(d); return Promise.resolve({id:"f1"}); },
+      orderBy:function(){ return {limit:function(){ return {get:function(){ return Promise.resolve({docs:[{id:"x1", data:function(){ return {by:"u_a", name:"anna", kind:"fehler", text:"Karte hängt", at:Date.now(), st:"neu"}; }}, {id:"x2", data:function(){ return {by:"u_b", name:"ben", kind:"idee", text:"Dunkler Modus", at:Date.now()-1000, st:"ok"}; }}]}); }}; }}; },
+      doc:function(id){ return {update:function(o){ window.__fb.push(["upd", id, o]); return Promise.resolve(); }, delete:function(){ window.__fb.push(["del", id]); return Promise.resolve(); }}; }}; }};
+    closeMenus(); accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Feedback/.test(e.textContent); })`)), "Feedback noch grau");
+  ok(!(await rp(`!!document.querySelector('#acctPop [data-v="s-fbin"]')`)), "Andere sehen den Eingang");
+  await click('#acctPop [data-act=accview][data-v="s-fb"]'); await page.waitForTimeout(900);
+  await click('#acctPop [data-act=fbkind][data-v="fehler"]'); await page.waitForTimeout(200);
+  await page.fill("#fbTxt", "Die Karte hängt beim Zoomen");
+  await rp(`var d0 = fbDb; fbDb = window.__fbDb; fbSend(); fbDb = d0; true`); await page.waitForTimeout(400);
+  ok(await rp(`window.__fb.length===1 && window.__fb[0].kind==="fehler" && window.__fb[0].text==="Die Karte hängt beim Zoomen" && window.__fb[0].by==="u_me" && window.__fb[0].st==="neu"`), "Nicht gesendet: "+await rp(`JSON.stringify(window.__fb)`));
+  ok(/Danke/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)) && await rp(`$("fbTxt").value===""`), "Kein Dank oder Feld nicht leer");
+  await rp(`closeSettings(); PROF = {name:"ferdinand", nameLower:"ferdinand"}; accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`!!document.querySelector('#acctPop [data-v="s-fbin"]')`), "Ferdinand sieht den Eingang nicht");
+  await rp(`fbDb = window.__fbDb; true`);
+  await click('#acctPop [data-act=accview][data-v="s-fbin"]'); await page.waitForTimeout(900);
+  const tx = await rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  ok(/Offen \(1\)/.test(tx) && /Karte hängt/.test(tx) && /Erledigt \(1\)/.test(tx) && /Dunkler Modus/.test(tx), "Eingang falsch: "+tx.slice(0, 300));
+  await shot("feedback-eingang");
+  await click('#fbOpen [data-act=fbst][data-id="x1"]'); await page.waitForTimeout(300);
+  ok(/Offen \(0\)/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)) && await rp(`window.__fb.some(function(x){ return x[0]==="upd" && x[1]==="x1" && x[2].st==="ok"; })`), "Erledigt klappt nicht");
+  await click('#acctPop [data-act=fbdel][data-id="x2"]'); await click("#cfPop .cf-ok.del"); await page.waitForTimeout(300);
+  ok(await rp(`window.__fb.some(function(x){ return x[0]==="del" && x[1]==="x2"; }) && !/Dunkler Modus/.test(document.querySelector("#acctPop > .ag-pg").textContent)`), "Löschen klappt nicht");
+  await rp(`fbDb = null; PROF = null; closeSettings(); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
