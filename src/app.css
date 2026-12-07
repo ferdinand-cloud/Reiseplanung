@@ -6608,3 +6608,21 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 /* Online-Punkt in der Chat-Übersicht (v735): grün unten rechts am Profilbild */
 .ch-avw{position:relative;flex:0 0 auto;display:block}
 .ch-ondot{position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#34c759;box-shadow:0 0 0 2.5px var(--sheet)}
+/* ---------- Zielseite (07-ziele-suche.js, statt Ziel-Pop-up): Aufbau der Reiseseite ---------- */
+.chi.rsp.zsp{z-index:62}
+.zsp .zlk{margin:0 0 18px}
+.zsp .rsp-hd.zs-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.zs-flt{display:flex;gap:12px;flex-wrap:wrap}
+.zs-fl{border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:4px;font:400 13px var(--f-body);color:var(--muted);cursor:pointer}
+.zs-fl.on{color:var(--accent);font-weight:500}.zs-fl svg{width:12px;height:12px}
+.zsp .zs-list{margin:0 0 20px}
+.zs-more{display:block;width:100%;border:0;background:none;text-align:left;padding:13px 14px 13px 58px;font:500 15px var(--f-body);color:var(--accent);cursor:pointer;border-top:.5px solid rgba(60,60,67,.14)}
+.zs-trips{display:flex;gap:10px;margin:0 -16px 20px;padding:0 16px 2px;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:16px;scroll-snap-type:x proximity}
+.zs-trips::-webkit-scrollbar{display:none}
+.zs-trip{flex:0 0 calc(50% - 5px);scroll-snap-align:start;display:block;text-align:left;border:0;padding:0 0 10px;background:var(--pg-isl,var(--sheet));border-radius:16px;overflow:hidden;color:var(--ink);cursor:pointer;box-shadow:0 0 0 .5px var(--hair,rgba(60,60,67,.1))}
+.zs-trip .pf-cov{aspect-ratio:auto;height:84px;border-radius:0}
+.zs-trip b{display:block;font:500 14.5px/1.25 var(--f-body);padding:8px 11px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zs-trip small{display:block;font:400 12.5px var(--f-body);color:var(--muted);padding:2px 11px 0}
+.zsp .rs-cvchg.zs-cvchg{position:relative;display:flex;align-items:center;gap:6px;margin:-52px 12px 16px auto;z-index:3;height:36px;padding:0 14px 0 11px;border:0;border-radius:18px;font:500 14px var(--f-body);color:#1C1C1E;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);cursor:pointer}
+.zsp .rs-cvchg.zs-cvchg svg{width:18px;height:18px}
+.zsp .zs-del{margin-top:24px}

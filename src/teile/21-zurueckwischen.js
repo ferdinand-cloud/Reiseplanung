@@ -39,6 +39,8 @@ swbAdd({id:"pfo", el:function(){ return $("pfoView"); }, on:function(){ return !
     return function(){ var e = pfoEl(); PFO = p; p.trip = tr; p.sc = ps; e.hidden = false; e.classList.add("on"); clearTimeout(e.__t); pfoRender(); e.scrollTop = st; }; }});
 swbAdd({id:"reiseseite", el:function(){ return $("rspView"); }, on:function(){ return !!RSP; }, btn:".chi-top > .chi-x[data-act=rspclose]",
   snap:function(){ var id = RSP.id, st = $("rspView").scrollTop; return function(){ rspOpen(id); var e = $("rspView"); e.scrollTop = st; }; }});
+swbAdd({id:"zielseite", el:function(){ return $("zsView"); }, on:function(){ return !!(zOpen && $("zsView") && !$("zsView").hidden); }, btn:".chi-top > .chi-x",
+  snap:function(){ var z = zOpen, sv = zSetV, al = zAll, st = $("zsView").scrollTop; return function(){ zOpen = z; zSetV = sv; zAll = al; profTab = "ziele"; if(!profOpen) openProfile(); else renderProfile(); var e = $("zsView"); if(e) e.scrollTop = st; }; }});
 swbAdd({id:"chinfo", el:function(){ return $("chInfo"); }, on:function(){ return !!CHI; }, btn:".chi-top > .chi-x",
   snap:function(){ var c = Object.assign({}, CHI), el = $("chInfo"), st = el.scrollTop;
     return function(){ if(!CHI){ if(chOpen!==c.cid) return; chiOpen(); } Object.assign(CHI, c); chiRender(); var e = $("chInfo"); clearTimeout(e.__t); e.scrollTop = st; }; }});

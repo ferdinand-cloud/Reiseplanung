@@ -418,7 +418,7 @@ function zEditHTML(){
     "<label class=\"ls-row zq\"><input type=\"search\" id=\"zQ\" value=\""+esc(e.q)+"\" placeholder=\"Stadt, Region oder Land suchen …\" autocomplete=\"off\" enterkeyhint=\"search\"></label><div class=\"zres\"></div></div>";
   if(e.err) h += "<p class=\"err\" role=\"alert\">"+esc(e.err)+"</p>";
   h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"zback\">Abbrechen</button><button type=\"button\" class=\"btn\" data-act=\"zsave\">"+(e.zid ? "Speichern" : "Ziel anlegen")+"</button></div>";
-  if(e.zid) h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g warn\" data-act=\"zdel\" data-z=\""+esc(e.zid)+"\">"+(acct.user && META[e.zid] && META[e.zid].owner && META[e.zid].owner!==acct.user.uid ? "Ziel verlassen" : "Ziel löschen")+"</button></div>";
+  // Ziel löschen/verlassen steht in den Ziel-Einstellungen (Zielseite › Zahnrad), nicht mehr hier
   return h+"</div>";
 }
 /* Ziel anlegen/bearbeiten als zentriertes Fenster über dem Profil */
@@ -485,41 +485,96 @@ function zCatPop(){
 function zAnTile(zid){ if(typeof anCanFor!=="function" || !anCanFor(zid)) return ""; var b = anBtnInfo(zid);
   return b.on || b.old ? "<button type=\"button\" class=\"jp-tile\" data-act=\"antips\" data-v=\""+esc(b.id)+"\" aria-label=\"Tipps\">"+ic("bulb")+"<span>Tipps"+(b.n ? " · "+b.n : "")+"</span></button>" :
     "<button type=\"button\" class=\"jp-tile\" data-act=\"anopen\" data-v=\""+esc(zid)+"\" aria-label=\"Ankündigen\">"+ic("send")+"<span>Ankündigen</span></button>"; }
+/* ---------- Zielseite (Ferdinand 07.12.2026, Vorschlag reise-seite/3-zielseite-aufbau.png) ----------
+   Tipp auf eine Ziel-Kachel öffnet eine Vollbildseite von rechts (#zsView, gleicher Aufbau wie die Reiseseite 09g) statt des Pop-ups.
+   Titelbild mit ‹ und Zahnrad (Ziel-Einstellungen als Unterseite: Titelbild, Name/Gebiet, Teilen mit Freunden, Löschen),
+   Knöpfe Karte (blau) · Reise planen · Tipps holen · Teilen, Feld „Link oder Name einfügen“, Gemerkt (4 neueste, „Alle anzeigen“ klappt auf),
+   Reisen hierhin (→ Reiseseite), Besucht auf Reisen, Liste importieren. Zustand: zOpen (Ziel), zSetV (Unterseite Einstellungen), zAll (ganze Liste). */
+var zSetV = false, zAll = false;
+function zTripsIn(zid){ var z = Z(zid); if(!z) return [];
+  return liveIds().filter(function(tid){ var t = S.trips[tid]; return t && (t.orte||[]).some(function(o){ return hasLoc(o) && zielHas(z, o); }); })
+    .sort(function(a, b){ return ((S.trips[b]||{}).start||"").localeCompare((S.trips[a]||{}).start||""); }); }
+function zHero(zid, back, gear, sub){ var z = S.trips[zid], cov = tripCover(zid);
+  return "<div class=\"rsp-hero"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(zid)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(z.name))+"</i>")+
+    "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\""+back+"\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+gear+"</div>"+
+    "<div class=\"rsp-tt\"><b>"+esc(z.name)+"</b>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</div></div>"; }
 function zDetailHTML(zid){
-  if(zCatZ!==zid){ zCat = {}; zCatZ = zid; zImpF = false; }
+  if(zCatZ!==zid){ zCat = {}; zCatZ = zid; zImpF = false; zAll = false; }
   var z = S.trips[zid], ps0 = zOpenPl(zid), hasImp = ps0.some(function(p){ return p.imp; }); if(!hasImp) zImpF = false;
   var ps = ps0.filter(function(p){ return zCatOk(p.c) && (!zImpF || p.imp); });
   ps.sort(function(a, b){ return (b.at||0) - (a.at||0) || String(a.n).localeCompare(b.n); });
   var vis0 = zVisited(zid), vis = vis0.filter(function(x){ return zCatOk(x.p.c); }), area = (z.orte||[]).map(function(o){ return o.n; }).filter(Boolean).join(", ");
-  var h = "<div class=\"zhead\"><span class=\"zh-t\"><b>"+esc(z.name)+"</b><small>"+esc(area || "Gebiet noch nicht festgelegt")+"</small></span>"+
-    "<button type=\"button\" class=\"zh-ed\" data-act=\"zedit\" data-z=\""+esc(zid)+"\" aria-label=\"Ziel bearbeiten\">"+ic("edit")+"</button><button type=\"button\" class=\"x zx\" data-act=\"zback\" aria-label=\"Schließen\">×</button></div>";
   if(zLk.zid!==zid) zLk = {q:"", res:[], msg:"", src:"", busy:false, zid:zid};
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
-  h += "<div class=\"jp-tiles zacts\"><button type=\"button\" class=\"jp-tile pri\" data-act=\"zplan\" data-z=\""+esc(zid)+"\" aria-label=\"Reise hierhin planen\">"+I(IC.cal)+"<span>Reise planen</span></button>"+
-    (acct.user && FR.friends.length ? "<button type=\"button\" class=\"jp-tile\" data-act=\"askopen\" data-z=\""+esc(zid)+"\" aria-label=\"Freunde nach Tipps fragen\">"+I("<path d=\"M4 4.5h12v8.5H9l-3.5 3v-3H4z\"/><path d=\"M8.6 7.6a1.5 1.5 0 1 1 1.9 1.5c-.4.1-.5.4-.5.8\"/><circle cx=\"10\" cy=\"11.3\" r=\".5\" fill=\"currentColor\"/>")+"<span>Tipps holen</span></button>" : "")+zAnTile(zid)+
-    (Object.keys(z.places).some(function(k){ return hasLoc(z.places[k]); }) ? "<button type=\"button\" class=\"jp-tile\" data-act=\"lkzshare\" data-z=\""+esc(zid)+"\" aria-label=\"Als Link teilen\">"+I(IC.share)+"<span>Link teilen</span></button>" : "")+"<label class=\"jp-tile\" for=\"ziFile\" data-act=\"zimp\" data-z=\""+esc(zid)+"\" aria-label=\"Liste importieren (Google Maps, KML, GPX, CSV)\">"+I(IC.imp)+"<span>Importieren</span></label></div>";
+  var chev = "<em class=\"rsp-chev\">"+ic("chev")+"</em>", zd = " data-z=\""+esc(zid)+"\"";
+  var h = zHero(zid, "zback", "<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"zsetopen\""+zd+" aria-label=\"Ziel-Einstellungen\" title=\"Ziel-Einstellungen\">"+PLGEAR+"</button>", area || "Gebiet noch nicht festgelegt");
+  // Status + geteilt mit
+  var m = META[zid], me = acct.user && acct.user.uid, mem = m ? (m.members||[]).filter(function(u){ return u!==me; }) : [];
+  h += "<div class=\"rsp-in\"><div class=\"rsp-meta\"><span class=\"rsp-st\"><i></i>Ziel · "+ps0.length+" gemerkt</span>"+
+    (acct.user ? "<button type=\"button\" class=\"rsp-who\" data-act=\"zsetopen\""+zd+">"+ic("friends")+"<span>"+(mem.length ? "mit "+esc(mem.slice(0, 2).map(function(u){ return zMemName(m, u); }).join(", "))+(mem.length > 2 ? " +"+(mem.length-2) : "") : "Nur du")+"</span></button>" : "")+"</div>";
+  // Knöpfe
+  var B = "<button type=\"button\" class=\"rsp-b on\" data-act=\"zmap\""+zd+"><span>"+ic("map")+"</span>Karte</button>"+
+    "<button type=\"button\" class=\"rsp-b\" data-act=\"zplan\""+zd+"><span>"+I(IC.cal)+"</span>Reise planen</button>";
+  if(acct.user && FR.friends.length) B += "<button type=\"button\" class=\"rsp-b\" data-act=\"askopen\""+zd+"><span>"+ic("bulb")+"</span>Tipps holen</button>";
+  if(Object.keys(z.places).some(function(k){ return hasLoc(z.places[k]); })) B += "<button type=\"button\" class=\"rsp-b\" data-act=\"lkzshare\""+zd+"><span>"+I(IC.share)+"</span>Teilen</button>";
+  h += "<div class=\"rsp-bs\">"+B+"</div>";
+  // Ankündigen bzw. Tipps-Eingang
+  if(typeof anCanFor==="function" && anCanFor(zid)){ var ab = anBtnInfo(zid);
+    h += "<div class=\"rsp-isl\">"+(ab.on || ab.old ? "<button type=\"button\" class=\"rsp-row\" data-act=\"antips\" data-v=\""+esc(ab.id)+"\"><span class=\"rsp-ri\">"+ic("bulb")+"</span><span class=\"rsp-rt\"><b>Tipps aus deiner Ankündigung</b><small>"+(ab.n ? ab.n+(ab.n===1 ? " neuer Tipp" : " neue Tipps") : ab.on ? "Angekündigt" : "Ankündigung beendet")+"</small></span>"+(ab.n ? "<i class=\"rsp-dot\"></i>" : "")+chev+"</button>"
+      : "<button type=\"button\" class=\"rsp-row\" data-act=\"anopen\" data-v=\""+esc(zid)+"\"><span class=\"rsp-ac\">"+ic("send")+"</span><span class=\"rsp-rt\"><b>Ziel ankündigen</b><small>Freunde schicken dir Tipps</small></span>"+chev+"</button>")+"</div>"; }
+  // Link oder Name einfügen
   h += zLinkHTML();
-  var zck = Object.keys(zCat), zcl = !zck.length ? "Kategorie" : zck.length===1 ? CATNAME[zck[0]] : zck.length+" Kategorien";
-  if(ps0.length + vis0.length > 1) h += "<div class=\"fchips zfchips\" role=\"group\" aria-label=\"Filter\"><button type=\"button\" class=\"fchip"+(zck.length ? " on" : "")+"\" data-act=\"zcatpop\" aria-haspopup=\"dialog\">"+esc(zcl)+CHEV+"</button>"+
-    (hasImp ? "<button type=\"button\" class=\"fchip"+(zImpF ? " on" : "")+"\" data-act=\"zimpf\" aria-pressed=\""+zImpF+"\">Importiert</button>" : "")+
-    (zck.length || zImpF ? "<button type=\"button\" class=\"tf-link\" data-act=\"zcatreset\">Filter zurücksetzen</button>" : "")+"</div>";
-  h += "<div class=\"nt-sec\">Gemerkt · "+ps.length+(zck.length || zImpF ? " von "+ps0.length : "")+"</div>";
-  h += ps.length ? "<div class=\"ag-grp ls-list\">"+ps.map(function(p){ return zRow(zid, p, zStatus(zid, p)); }).join("")+"</div>" : "<p class=\"note\">"+(ps0.length ? "Keine gemerkten Orte in dieser Kategorie." : "Noch nichts gemerkt. Tippe auf der Karte, in Entdecken oder im Chat auf das Merken-Zeichen.")+"</p>";
-  h += zShareHTML(zid);
-  if(vis0.length) h += "<div class=\"nt-sec\">Besucht auf Reisen · "+vis.length+(zck.length ? " von "+vis0.length : "")+"</div><div class=\"ag-grp ls-list\">"+vis.map(function(x){ var RR = RATES.filter(function(r){ return r[0]===x.rating; })[0];
+  // Gemerkt
+  var zck = Object.keys(zCat), zcl = !zck.length ? "Alle Kategorien" : zck.length===1 ? CATNAME[zck[0]] : zck.length+" Kategorien";
+  var flt = ps0.length + vis0.length > 1 ? "<span class=\"zs-flt\"><button type=\"button\" class=\"zs-fl"+(zck.length ? " on" : "")+"\" data-act=\"zcatpop\" aria-haspopup=\"dialog\">"+esc(zcl)+CHEV+"</button>"+
+    (hasImp ? "<button type=\"button\" class=\"zs-fl"+(zImpF ? " on" : "")+"\" data-act=\"zimpf\" aria-pressed=\""+zImpF+"\">Importiert</button>" : "")+
+    (zck.length || zImpF ? "<button type=\"button\" class=\"zs-fl\" data-act=\"zcatreset\">Zurücksetzen</button>" : "")+"</span>" : "";
+  var shown = zAll ? ps : ps.slice(0, 4);
+  h += "<div class=\"rsp-hd zs-hd\"><span>Gemerkt · "+ps.length+(zck.length || zImpF ? " von "+ps0.length : "")+"</span>"+flt+"</div>";
+  h += ps.length ? "<div class=\"ag-grp ls-list zs-list\">"+shown.map(function(p){ return zRow(zid, p, zStatus(zid, p)); }).join("")+
+      (ps.length > 4 ? "<button type=\"button\" class=\"zs-more\" data-act=\"zall\">"+(zAll ? "Weniger anzeigen" : "Alle "+ps.length+" anzeigen")+"</button>" : "")+"</div>"
+    : "<p class=\"note\">"+(ps0.length ? "Keine gemerkten Orte in dieser Auswahl." : "Noch nichts gemerkt. Füge oben einen Link oder Namen ein oder tippe auf der Karte, in Entdecken oder im Chat auf das Merken-Zeichen.")+"</p>";
+  // Reisen hierhin
+  var tr = zTripsIn(zid);
+  if(tr.length) h += "<div class=\"rsp-hd\"><span>Reisen hierhin</span></div><div class=\"zs-trips\">"+tr.map(function(tid){ var t = S.trips[tid], cov = tripCover(tid), st = tripStatus(t);
+      return "<button type=\"button\" class=\"zs-trip\" data-act=\"zstrip\" data-trip=\""+esc(tid)+"\"><span class=\"pf-cov"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(tid)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+"</span>"+
+        "<b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.start ? MON[(parseD(t.start)||new Date()).getUTCMonth()]+" "+t.start.slice(0, 4) : "", TSTAT[st]].filter(Boolean).join(" · "))+"</small></button>"; }).join("")+"</div>";
+  // Besucht auf Reisen
+  if(vis0.length) h += "<div class=\"rsp-hd\"><span>Besucht auf Reisen · "+vis.length+(zck.length ? " von "+vis0.length : "")+"</span></div><div class=\"ag-grp ls-list zs-list\">"+vis.map(function(x){ var RR = RATES.filter(function(r){ return r[0]===x.rating; })[0];
     return "<button type=\"button\" class=\"ls-row\" data-act=\"gsplace\" data-trip=\""+esc(x.tid)+"\" data-pid=\""+esc(x.p.id)+"\"><span class=\"ls-th ico\" style=\"--cc:"+catCol(x.p.c)+"\">"+icon(x.p.c)+"</span><span class=\"ls-t\"><b>"+esc(x.p.n)+"</b><small>"+[esc(S.trips[x.tid].name), RR ? "<i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : ""].filter(Boolean).join(" · ")+"</small></span><span class=\"ls-go\">"+MAPGO+"</span></button>"; }).join("")+"</div>";
-  return h;
+  // Mehr
+  h += "<div class=\"rsp-hd\"><span>Mehr</span></div><div class=\"rsp-isl\"><label class=\"rsp-row\" for=\"ziFile\" data-act=\"zimp\""+zd+"><span class=\"rsp-ri\">"+I(IC.imp)+"</span><span class=\"rsp-rt\"><b>Liste importieren</b><small>Google Maps, KML, GPX, CSV</small></span>"+chev+"</label></div>";
+  return h+"</div>";
 }
-/* Ziel-Ansicht als Fenster über dem Profil: Scrollstand und Eingabe im Linkfeld bleiben beim Neuzeichnen erhalten */
+// Ziel-Einstellungen (Unterseite der Zielseite): Titelbild, Name und Gebiet, Mit Freunden teilen, Löschen/Verlassen
+function zSetHTML(zid){ var z = S.trips[zid], zd = " data-z=\""+esc(zid)+"\"", chev = "<em class=\"rsp-chev\">"+ic("chev")+"</em>", m = META[zid], leave = !!(acct.user && m && m.owner && m.owner!==acct.user.uid);
+  var area = (z.orte||[]).map(function(o){ return o.n; }).filter(Boolean).join(", ");
+  var h = zHero(zid, "zsetback", "", "Ziel-Einstellungen");
+  h += "<button type=\"button\" class=\"rs-cvchg zs-cvchg\" data-act=\"pfcvopen\" data-trip=\""+esc(zid)+"\">"+ic("camera")+"<span>Titelbild ändern</span></button>";
+  h += "<div class=\"rsp-in\"><div class=\"rsp-isl\"><button type=\"button\" class=\"rsp-row\" data-act=\"zedit\""+zd+"><span class=\"rsp-ri\">"+ic("edit")+"</span><span class=\"rsp-rt\"><b>Name und Gebiet</b><small>"+esc([z.name, area].filter(Boolean).join(" · "))+"</small></span>"+chev+"</button></div>";
+  h += zShareHTML(zid);
+  h += "<div class=\"row tf-del pl-del zs-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"zdel\""+zd+">"+(leave ? "" : ic("del"))+(leave ? "Ziel verlassen" : "Ziel löschen")+"</button></div>";
+  return h+"</div>"; }
+function zsEl(){ var el = $("zsView"); if(!el){ el = document.createElement("div"); el.id = "zsView"; el.hidden = true; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Ziel"); document.body.appendChild(el);
+    // Tastatur-Regel: Feld „Link oder Name“ samt Vorschlägen nie verdeckt – beim Antippen rückt es nach oben (Platz für Treffer darunter)
+    el.addEventListener("focusin", function(e){ if(!e.target || e.target.id!=="zLink") return; var f = e.target.closest(".zlk") || e.target;
+      setTimeout(function(){ var d = f.getBoundingClientRect().top - el.getBoundingClientRect().top - 70; if(Math.abs(d) > 4){ el.style.paddingBottom = "70vh"; el.scrollTop += d; } }, 30); });
+    el.addEventListener("focusout", function(e){ if(e.target && e.target.id==="zLink") setTimeout(function(){ if(!el.contains(document.activeElement)) el.style.paddingBottom = ""; }, 200); }); }
+  return el; }
+/* Zielseite zeichnen: Scrollstand und Eingabe im Linkfeld bleiben beim Neuzeichnen erhalten (Name zRenderPop bleibt für alle Aufrufer) */
 function zRenderPop(){
-  var zp = $("zPop"); if(!zp) return;
-  if(!(profOpen && profTab==="ziele" && zOpen && Z(zOpen))){ zp.hidden = true; zp.innerHTML = ""; return; }
-  var oc = zp.querySelector(".pop-card"), st = oc && !zp.hidden ? oc.scrollTop : 0, ae = document.activeElement, kf = ae && ae.id==="zLink" && zp.contains(ae), ss = kf ? ae.selectionStart : 0;
-  zp.innerHTML = "<div class=\"pop-card zdpop\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(Z(zOpen).name)+"\">"+zDetailHTML(zOpen)+"</div>"; zp.hidden = false;
-  var nc = zp.querySelector(".pop-card"); if(nc) nc.scrollTop = st; fillPhotos(zp);
+  var el = $("zsView");
+  if(!(profOpen && profTab==="ziele" && zOpen && Z(zOpen))){ if(el && !el.hidden){ el.classList.remove("on"); el.hidden = true; el.innerHTML = ""; } zSetV = false; return; }
+  el = zsEl(); var fresh = el.hidden, st = fresh ? 0 : el.scrollTop, ae = document.activeElement, kf = ae && ae.id==="zLink" && el.contains(ae), ss = kf ? ae.selectionStart : 0;
+  el.className = "chi rsp zsp"+(el.classList.contains("on") ? " on" : "");
+  el.innerHTML = "<div class=\"chi-in\">"+(zSetV ? zSetHTML(zOpen) : zDetailHTML(zOpen))+"</div>"; el.hidden = false; el.scrollTop = st; fillPhotos(el);
+  if(fresh){ clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
   if(kf && $("zLink")){ var i = $("zLink"); i.focus(); try { i.setSelectionRange(ss, ss); } catch(x){} }
 }
-function zClosePop(){ zOpen = ""; zLk.zid = ""; var zp = $("zPop"); if(zp){ zp.hidden = true; zp.innerHTML = ""; } zFromNt = false; if(profOpen) renderProfile(); }
+function zClosePop(){ zOpen = ""; zLk.zid = ""; zSetV = false; zAll = false; var el = $("zsView");
+  if(el && !el.hidden){ var g = el.cloneNode(true); g.removeAttribute("id"); g.classList.add("on"); g.setAttribute("aria-hidden", "true"); el.hidden = true; el.innerHTML = ""; el.classList.remove("on");
+    if(!reduceMotion){ document.body.appendChild(g); void g.offsetWidth; g.classList.remove("on"); setTimeout(function(){ g.remove(); }, 520); } }
+  zFromNt = false; if(profOpen) renderProfile(); }
 /* Ziel vom Nutzer geschlossen (×, Tippen daneben, Wegwischen): kam es aus einer Mitteilung, zurück zu den Mitteilungen */
 function zCloseUser(){ var nt = zFromNt; zClosePop(); if(nt && profOpen){ closeProfile(); openNtPage(); } }
 /* Link oder Name einfügen: Google Maps, Apple Maps, Instagram/TikTok oder einfach ein Name */
@@ -572,7 +627,7 @@ function zLinkHTML(bg){
   return "<div class=\"ag-grp ls-list zlk\"><label class=\"ls-row zq\"><span class=\"zlk-ic\" aria-hidden=\"true\">"+ZBM+"</span><input type=\"search\" "+(bg ? "tabindex=\"-1\" readonly" : "id=\"zLink\"")+" value=\""+(bg ? "" : esc(zLk.q))+"\" placeholder=\"Link oder Name einfügen …\" autocomplete=\"off\" enterkeyhint=\"search\" aria-label=\"Ort über Link oder Name merken\"></label><div class=\"zlres\"></div></div>";
 }
 function zLinkRender(){
-  var el = document.querySelector(zOpen && !$("zPop").hidden ? "#zPop .zlres" : "#profView .zlres"); if(!el) return;
+  var el = document.querySelector(zOpen && $("zsView") && !$("zsView").hidden ? "#zsView .zlres" : "#profView .zlres"); if(!el) return;
   var h = zLk.msg ? "<p class=\"note zlk-msg\">"+esc(zLk.msg)+"</p>" : "";
   if(zLk.busy) h += "<p class=\"note zlk-msg\">Suche …</p>";
   else h += zLk.res.map(function(r, i){ var f = zFind(r);

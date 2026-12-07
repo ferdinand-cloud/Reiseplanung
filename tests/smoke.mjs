@@ -131,6 +131,8 @@ async function plDrag(from, to){
 }
 /* Profil › Reise-Kachel › Reiseseite › Zahnrad = Reise-Einstellungen (Status, Titelbild, Löschen; ⋯ an der Kachel entfällt seit der Reiseseite) */
 async function pfSet(trip){ await page.locator(`#profView .pf-trip[data-trip=${trip}]`).click(); await page.waitForTimeout(150); await click("#rspView .rsp-gear"); await page.waitForTimeout(250); }
+/* Zielseite › Zahnrad = Ziel-Einstellungen (Name/Gebiet, Teilen, Löschen) */
+async function zSet(){ if(await page.locator("#zsView .rsp-gear").count()){ await click("#zsView .rsp-gear"); await page.waitForTimeout(200); } }
 async function pfSetClose(){ await click("#plView [data-act=plclose]"); await page.waitForTimeout(250); if(await visible("#rspView")){ await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600); } }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
@@ -1071,7 +1073,7 @@ await test("Mitteilungen: Beitritt öffnet genau die Reise bzw. das Ziel, nicht 
   await click("#ntView [data-act=ntgo][data-v=nt_jz]"); await page.waitForTimeout(400);
   ok(await rp(`S.cur`)===cur0, "Ziel aus der Mitteilung wechselt still die Reise");
   ok(await rp(`profOpen && profTab==="ziele" && zOpen===window.__z`), "Ziel aus der Mitteilung öffnet nicht im Profil");
-  await click("#zPop .zdpop [data-act=zback]"); await page.waitForTimeout(400);
+  await click("#zsView [data-act=zback]"); await page.waitForTimeout(400);
   ok(await rp(`ntPage && !profOpen`) && await visible("#ntView"), "× am Ziel führt nicht zurück zu den Mitteilungen");
   await click("#ntView [data-act=ntgo][data-v=nt_jt]"); await page.waitForTimeout(400);
   ok(await rp(`S.cur`)==="t_ntb", "Reise aus der Mitteilung nicht geöffnet");
@@ -4717,7 +4719,7 @@ await test("Fürs nächste Mal merken: besuchter Ort und Wunschliste-Ort aus der
   // Pop-up öffnet das Ziel
   await rp(`select("${vis}")`); await page.waitForTimeout(200);
   await click("#card [data-act=cardmore]"); await click("#jpMenu [data-act=pzopen]"); await page.waitForTimeout(300);
-  ok(await page.locator("#zPop .zrow").count()===2, "Ziel zeigt die gemerkten Orte nicht");
+  ok(await page.locator("#zsView .zrow").count()===2, "Ziel zeigt die gemerkten Orte nicht");
   await shot("naechstes-mal");
   // neue Reise dorthin bietet beide an
   const nt = await rp(`(function(){ var t = newTripObj({id:"tNeu", name:"NY 2027", start:"2027-05-01", end:"2027-05-04", orte:[{n:"New York", la:40.75, lo:-73.98}]}); S.trips[t.id] = t; return zOfferItems(t.id).length; })()`);
@@ -5296,7 +5298,7 @@ await test("Ziele: ohne Reise merken legt Ziel an, keine Reise entsteht", async 
   ok(await page.locator("#profView .pf-trip.zt").count()===1, "Ziel fehlt im Profil");
   await shot("ziele-liste");
   await click("#profView .pf-trip.zt");
-  ok(await page.locator("#zPop .zrow").count()===3, "Gemerkte Orte fehlen im Ziel");
+  ok(await page.locator("#zsView .zrow").count()===3, "Gemerkte Orte fehlen im Ziel");
   await shot("ziel-detail");
 });
 await test("Ziele: neue Reise bietet gemerkte Orte an, Besuch erscheint sofort im Ziel", async () => {
@@ -5324,31 +5326,31 @@ await test("Ziele: neue Reise bietet gemerkte Orte an, Besuch erscheint sofort i
   ok(await rp(`!T().ziel && !noTrip()`), "Neue Reise ist nicht aktiv");
   await rp(`var k = Object.keys(T().places).filter(function(k){ return T().places[k].n==="Pantheon"; })[0], d = days()[0].key; T().order[d] = [k]; T().done[k] = true; T().rating = {}; T().rating[k] = 2; save(); openZiele(zielIds()[0]);`);
   await page.waitForTimeout(200);
-  const txt = await page.locator("#zPop .zdpop").innerText();
+  const txt = await page.locator("#zsView").innerText();
   ok(/Besucht auf Reisen · 1/i.test(txt) && txt.includes("Must Have") && /Gemerkt · 1/i.test(txt), "Besuchter gemerkter Ort steht nicht unter „Besucht auf Reisen“: "+txt.replace(/\n/g, " / "));
-  ok(await page.locator("#zPop .zrow").count()===1 && !(await page.locator("#zPop .zrow").innerText()).includes("Pantheon"), "Besuchter Ort steht noch unter „Gemerkt“");
+  ok(await page.locator("#zsView .zrow").count()===1 && !(await page.locator("#zsView .zrow").innerText()).includes("Pantheon"), "Besuchter Ort steht noch unter „Gemerkt“");
   ok(await rp(`Object.keys(S.trips[zielIds()[0]].places).length`)===2, "Besuchter Ort wurde aus dem Ziel entfernt");
   ok(txt.includes("Wunschliste"), "Übernommener, noch offener Ort zeigt keinen Stand");
   await shot("ziel-besucht");
   // Kategorie-Filter wirkt auf „Gemerkt“ und „Besucht auf Reisen“
-  await click("#zPop [data-act=zcatpop]");
+  await click("#zsView [data-act=zcatpop]");
   ok(await visible("#catPop [data-act=zcat][data-cat=sight]") && await visible("#catPop [data-act=zcat][data-cat=essen]"), "Kategorie-Auswahl im Ziel fehlt");
   await click("#catPop [data-act=zcat][data-cat=essen]");
   await shot("ziel-filter-pop");
   await click("#catPop .btn[data-act=catclose]");
-  let ft = await page.locator("#zPop .zdpop").innerText();
+  let ft = await page.locator("#zsView").innerText();
   ok(ft.includes("Trattoria Roma") && !ft.includes("Pantheon") && /Besucht auf Reisen · 0 von 1/i.test(ft), "Filter Essen wirkt nicht auf beide Abschnitte: "+ft.replace(/\n/g, " / "));
-  ok((await page.locator("#zPop [data-act=zcatpop]").innerText()).includes(await rp(`CATNAME.essen`)), "Filter-Knopf zeigt die Kategorie nicht");
+  ok((await page.locator("#zsView [data-act=zcatpop]").innerText()).includes(await rp(`CATNAME.essen`)), "Filter-Knopf zeigt die Kategorie nicht");
   await shot("ziel-filter");
-  await click("#zPop [data-act=zcatreset]");
-  ft = await page.locator("#zPop .zdpop").innerText();
+  await click("#zsView [data-act=zcatreset]");
+  ft = await page.locator("#zsView").innerText();
   ok(ft.includes("Trattoria Roma") && ft.includes("Pantheon"), "Filter zurücksetzen wirkt nicht");
   ok(await rp(`zOfferItems(S.cur).length`)===0, "Bereits übernommene Orte würden erneut angeboten");
 });
 await test("Ziele: „Reise planen“ öffnet Formular ohne Datumswähler", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
-  await click("#zPop [data-act=zplan]"); await page.waitForTimeout(200);
+  await click("#zsView [data-act=zplan]"); await page.waitForTimeout(200);
   ok(await page.locator("#tForm .nw-cal").count()===1, "Reiseformular nicht geöffnet");
   ok(await rp(`!document.activeElement || document.activeElement.type!=="date"`), "Datumsfeld hat sofort den Fokus (iOS öffnet den Datumswähler)");
 });
@@ -5542,7 +5544,7 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
 await test("Neue Reise: großer Name, Kalender direkt im Bereich (erster Tipp Anreise, zweiter Abreise) mit Nächten", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
-  await click("#zPop [data-act=zplan]"); await page.waitForTimeout(200);
+  await click("#zsView [data-act=zplan]"); await page.waitForTimeout(200);
   ok(await page.locator("#tForm .nw-cal").count()===1 && await page.locator("#tForm .tf-pill.t").count()===0 && await page.locator("#tForm [data-geo]").count()===0, "Anlegen nicht nur Name + Zeitraum");
   ok(await rp(`document.activeElement.type!=="date"`) && await page.locator("#tForm input[type=date]").count()===0, "Natives Datumsfeld statt Kalender");
   const [k1, k2, k0] = await rp(`(function(){ var d = new Date(); function k(n){ return rngKey(new Date(d.getFullYear(), d.getMonth(), n, 12)); } return [k(10), k(14), k(5)]; })()`);
@@ -5741,11 +5743,11 @@ await test("Ziele: „Reise planen“ schließen (× oder Abbrechen) führt zur�
   await seed(); // mit bestehender Reise: Abbrechen darf nicht deren Bearbeiten zeigen
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
   for(const how of ["#tripPop [data-act=tcancel]"]){
-    await click("#zPop [data-act=zplan]"); await page.waitForTimeout(200);
+    await click("#zsView [data-act=zplan]"); await page.waitForTimeout(200);
     ok(await visible("#tripPop #tForm"), "Reiseformular nicht offen");
     await click(how); await page.waitForTimeout(250);
     ok(!(await visible("#tripPop")), how+": Reise-Pop-up bleibt offen (z. B. andere Reise)");
-    ok(await visible("#profView") && await visible("#zPop .zdpop"), how+": nicht zurück zum Ziel-Pop-up");
+    ok(await visible("#profView") && await visible("#zsView"), how+": nicht zurück zum Ziel-Pop-up");
   }
 });
 
@@ -5775,8 +5777,8 @@ await test("Ziele: Ziel mit eigenem Namen und Gebiet anlegen, Merken aus Reise u
   ok(await page.locator("#dcView .dc-take.on").count()===1, "Übernehmen-Knopf zeigt den Stand nicht");
   await shot("ziel-entdecken");
   await rp(`openZiele(zielIds()[0])`); await page.waitForTimeout(150);
-  await click("#zPop [data-act=zedit]");
-  await click("#catPop [data-act=zdel]");
+  await zSet();
+  await click("#zsView [data-act=zdel]");
   ok(await visible("#cfPop"), "Löschen ohne Rückfrage");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(150);
   ok(await rp(`zielIds().length===0 && !!S.trips.t_test`), "Ziel nicht gelöscht oder Reise betroffen");
@@ -5785,9 +5787,11 @@ await test("Ziele: Ziel mit eigenem Namen und Gebiet anlegen, Merken aus Reise u
 await test("Löschen/Entfernen ist rötlich markiert (Ziel bearbeiten)", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
-  await click("#zPop [data-act=zedit]"); await page.waitForTimeout(150);
+  await zSet();
   const red = async sel => page.locator(sel).first().evaluate(e => { const m = getComputedStyle(e).color.match(/\d+/g).map(Number); return m[0] > m[1] + 60 && m[0] > m[2] + 60; });
-  ok(await red("#catPop [data-act=zdel]"), "„Ziel löschen“ nicht rot");
+  ok(await red("#zsView [data-act=zdel]"), "„Ziel löschen“ nicht rot");
+  await click("#zsView [data-act=zedit]"); await page.waitForTimeout(150);
+  ok(await page.locator("#catPop [data-act=zdel]").count()===0, "Ziel löschen steht doppelt (auch im Bearbeiten-Pop-up)");
   ok(await red("#catPop [data-act=zareadel]"), "Gebiet „Entfernen“ nicht rot");
   ok(!(await red("#catPop [data-act=zsave]")), "Speichern fälschlich rot");
   await shot("loeschen-rot");
@@ -5796,24 +5800,24 @@ await test("Löschen/Entfernen ist rötlich markiert (Ziel bearbeiten)", async (
 await test("Ziele: Ort über Google-Maps-Link, Instagram-Link oder Namen merken", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
-  ok(await page.locator("#zPop #zLink").count()===1, "Feld für Link/Name fehlt im Ziel");
+  ok(await page.locator("#zsView #zLink").count()===1, "Feld für Link/Name fehlt im Ziel");
   await page.locator("#zLink").fill("https://www.google.com/maps/place/Trevi+Fountain/@41.9009,12.4833,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d41.900932!4d12.483313"); await page.waitForTimeout(600);
-  ok((await page.locator("#zPop .zlres").innerText()).includes("Trevi Fountain"), "Ort aus Google-Link nicht erkannt");
-  await click("#zPop [data-act=zlkadd]"); await page.waitForTimeout(200);
+  ok((await page.locator("#zsView .zlres").innerText()).includes("Trevi Fountain"), "Ort aus Google-Link nicht erkannt");
+  await click("#zsView [data-act=zlkadd]"); await page.waitForTimeout(200);
   ok(await rp(`var z = S.trips[zielIds()[0]], p = Object.keys(z.places).map(function(k){ return z.places[k]; })[0]; !!p && p.n==="Trevi Fountain" && Math.abs(p.la-41.900932) < 1e-5 && /google/.test(p.src)`), "Ort aus Link nicht mit Lage und Quelle gemerkt");
-  ok(await page.locator("#zPop .zrow a.zsrc").count()===1, "Quelle lässt sich nicht öffnen");
+  ok(await page.locator("#zsView .zrow a.zsrc").count()===1, "Quelle lässt sich nicht öffnen");
   await page.locator("#zLink").fill("https://www.instagram.com/p/C0abc123/ On Store"); await page.waitForTimeout(800);
-  ok((await page.locator("#zPop .zlres").innerText()).includes("Instagram"), "Hinweis zu Instagram fehlt");
-  ok(await page.locator("#zPop [data-act=zlkadd]").count() >= 1, "Namenssuche nach Instagram-Link liefert nichts");
+  ok((await page.locator("#zsView .zlres").innerText()).includes("Instagram"), "Hinweis zu Instagram fehlt");
+  ok(await page.locator("#zsView [data-act=zlkadd]").count() >= 1, "Namenssuche nach Instagram-Link liefert nichts");
   await shot("ziel-link");
-  await page.locator("#zPop [data-act=zlkadd]").first().click(); await page.waitForTimeout(200);
+  await page.locator("#zsView [data-act=zlkadd]").first().click(); await page.waitForTimeout(200);
   ok(await rp(`var z = S.trips[zielIds()[0]]; Object.keys(z.places).some(function(k){ return /instagram/.test(z.places[k].src||""); })`), "Instagram-Link nicht als Quelle gespeichert");
   ok(await rp(`var a = zLinkParse("https://maps.apple.com/?ll=48.8584,2.2945&q=Eiffelturm"), b = zLinkParse("https://maps.app.goo.gl/xyz"); a.n==="Eiffelturm" && Math.abs(a.la-48.8584) < 1e-6 && !!b.msg`), "Apple-Maps-Link oder Kurzlink falsch erkannt");
 });
 await test("Ziele: Liste importieren (Google-Maps-Takeout CSV/GeoJSON, KML, GPX, Tabelle)", async () => {
   await noTripUser();
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(200);
-  ok(await page.locator('#zPop label.jp-tile[for=ziFile][data-act=zimp]').count()===1, "Knopf „Importieren“ fehlt im Ziel");
+  ok(await page.locator('#zsView label[for=ziFile][data-act=zimp]').count()===1, "Knopf „Importieren“ fehlt im Ziel");
   // Takeout-Liste: CSV ohne Lage; gesetzte Stecknadel hat die Lage im Link, die anderen werden gesucht (Suche liefert hier nur New York → kein Treffer in Rom)
   await rp(`ZIpend = zielIds()[0]; true`);
   const csv = "Title,Note,URL,Comment\nTrevi Fountain,,https://www.google.com/maps/place/Trevi+Fountain/data=!4m2!3m1!1s0x0:0x1,\nKolosseum,Abends hin,\"https://www.google.com/maps/search/41.8902,+12.4922\",mit Führung\nOn Store,,https://www.google.com/maps/place/On+Store/data=!4m2,\n";
@@ -5827,11 +5831,11 @@ await test("Ziele: Liste importieren (Google-Maps-Takeout CSV/GeoJSON, KML, GPX,
   await click("#catPop [data-act=zisave]"); await page.waitForTimeout(250);
   ok(!(await visible("#catPop .zipop")), "Vorschau bleibt offen");
   ok(await rp(`var z = S.trips[zielIds()[0]], ps = Object.keys(z.places).map(function(k){ return z.places[k]; }); ps.length===1 && ps[0].n==="Kolosseum" && ps[0].imp==="Google Maps · Möchte ich hin" && /google/.test(ps[0].src) && ps[0].note==="Abends hin · mit Führung"`), "Importierter Ort falsch gespeichert: "+await rp(`JSON.stringify(S.trips[zielIds()[0]].places)`));
-  ok((await page.locator("#zPop .zrow").innerText()).includes("aus Google Maps"), "Quelle am Ort fehlt");
+  ok((await page.locator("#zsView .zrow").innerText()).includes("aus Google Maps"), "Quelle am Ort fehlt");
   // Filter „Importiert“
   await rp(`zielAdd(zielIds()[0], {n:"Pantheon", c:"sight", la:41.8986, lo:12.4769}); save(); zRenderPop(); true`); await page.waitForTimeout(150);
-  await click("#zPop [data-act=zimpf]");
-  ok(await page.locator("#zPop .zrow").count()===1 && (await page.locator("#zPop .zrow").innerText()).includes("Kolosseum"), "Filter „Importiert“ greift nicht");
+  await click("#zsView [data-act=zimpf]");
+  ok(await page.locator("#zsView .zrow").count()===1 && (await page.locator("#zsView .zrow").innerText()).includes("Kolosseum"), "Filter „Importiert“ greift nicht");
   // gleiche Datei nochmal: schon gemerkt, nicht wählbar
   await rp(`ziLoad("Möchte ich hin.csv", ${JSON.stringify(csv)}, zielIds()[0]); true`);
   ok(await rp(`ZI.items[1].dup===1 && !ZI.items[1].on`), "Schon gemerkter Ort wird erneut angeboten");
@@ -5868,21 +5872,23 @@ await test("Ziele: mit Freunden teilen, Tipps von Freunden erkennbar", async () 
     S.trips[z].places.w1 = {id:"w1", n:"Ichiran", c:"essen", la:35.66, lo:139.70, list:"l_main", by:"u_anna", byn:"anna"};
     META[z] = {owner:"u_me", members:["u_me","u_anna"], memberEmails:{u_anna:"anna@test.de"}, invites:[], viewers:[], viewInvites:[]};
     save(); openZiele(z); true`); await page.waitForTimeout(200);
-  const txt = await page.locator("#zPop .zdpop").innerText();
+  ok((await page.locator("#zsView").innerText()).includes("Tipp von @anna"), "Tipp eines Freundes nicht erkennbar (Zielseite)");
+  await zSet();
+  const txt = await page.locator("#zsView").innerText() + (await rp(`zDetailHTML(zOpen).replace(/<[^>]+>/g, " ")`));
   ok(/mit freunden teilen/i.test(txt) && txt.includes("@anna"), "Teilen-Bereich oder Mitglied fehlt");
   ok(txt.includes("Tipp von @anna"), "Tipp eines Freundes nicht erkennbar");
-  ok(await page.locator("#zPop .frs-in").count()===0, "Suchfeld steht noch direkt im Ziel");
-  await click("#zPop [data-act=zinvpop]"); await page.waitForTimeout(200);
+  ok(await page.locator("#zsView .frs-in").count()===0, "Suchfeld steht noch direkt im Ziel");
+  await click("#zsView [data-act=zinvpop]"); await page.waitForTimeout(200);
   ok(await visible("#catPop .frs-pop .frs-big"), "Pop-up zum Einladen fehlt");
   await page.fill("#catPop .frs-in", "lud"); await page.waitForTimeout(150);
   await click("#catPop [data-act=zinv][data-name=Ludwig]"); await page.waitForTimeout(300);
   ok(await page.locator("#catPop [data-act=zinv][data-name=Ludwig]").count()===0, "Eingeladener steht noch in der Auswahl");
   await rp(`closeCatPop(); true`);
   ok(await rp(`!!(window.__zup && window.__zup.invites)`), "Einladung nicht gespeichert");
-  ok((await page.locator("#zPop .zdpop").innerText()).includes("eingeladen"), "Einladung nicht angezeigt");
+  ok((await page.locator("#zsView").innerText()).includes("eingeladen"), "Einladung nicht angezeigt");
   await shot("ziel-teilen");
-  await rp(`META[zielIds()[0]].owner = "u_anna"; zEdit = zEditFrom(zielIds()[0]); zRenderEdit(true);`); await page.waitForTimeout(150);
-  ok((await page.locator("#catPop [data-act=zdel]").innerText()).includes("verlassen"), "Geteiltes fremdes Ziel bietet Löschen statt Verlassen");
+  await rp(`META[zielIds()[0]].owner = "u_anna"; zRenderPop(); true`); await page.waitForTimeout(150);
+  ok((await page.locator("#zsView [data-act=zdel]").innerText()).includes("verlassen"), "Geteiltes fremdes Ziel bietet Löschen statt Verlassen");
 });
 /* Querformat: iPhone quer (844×390) mit Notch-Rändern links/rechts und Home-Leiste unten */
 const QUER = {vp:{width:844, height:390}, safe:{left:47, right:47, bottom:21}};
@@ -6236,7 +6242,7 @@ await test("Social: Freunde nach Tipps für ein Ziel fragen", async () => {
     window.__msgs = []; fbDb = window.__fakeDb({batch:function(){ return {set:function(ref, d){ if(d.from && d.t) window.__msgs.push(d); }, commit:function(){ return Promise.resolve(); }}; }});
     var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`);
   await page.waitForTimeout(200);
-  await click("#zPop [data-act=askopen]");
+  await click("#zsView [data-act=askopen]");
   ok((await page.locator("#askT").inputValue()).includes("„Rom“"), "Nachricht nennt das Ziel nicht");
   ok(await page.locator("#catPop [data-act=asksend][disabled]").count()===1, "Senden ohne Auswahl möglich");
   await page.fill("#catPop .frs-in", "ann"); await page.waitForTimeout(150);
@@ -6611,26 +6617,42 @@ await test("Ziele: Pop-up „Neues Ziel“ im Querformat über dem Profil", asyn
   ok(await rp(`profOpen && !document.getElementById("profView").hidden`), "Profil geschlossen");
 }, QUER);
 
-await test("Ziele: Ziel öffnet als Pop-up über dem Profil, schließt mit × und Tipp daneben", async () => {
+await test("Zielseite: Ziel-Kachel öffnet Vollbildseite von rechts statt Pop-up; Einstellungen als Unterseite; Zurück aufs Profil; Reisen hierhin; Tastatur verdeckt das Feld nicht", async () => {
   await seed();
-  await rp(`var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); zielMerk(z, {n:"Belém", c:"sight", la:38.69, lo:-9.21}, false); save(); openZiele(); true`); await page.waitForTimeout(250);
-  await page.tap("#profView .pf-trip.zt"); await page.waitForTimeout(300);
-  ok(await visible("#zPop .zdpop"), "Ziel-Pop-up fehlt");
-  ok(await rp(`profOpen && !$("profView").hidden && !!document.querySelector("#profView .pf-trip.zt")`), "Profil-Übersicht nicht mehr dahinter");
-  ok((await page.locator("#zPop .zdpop").innerText()).includes("Belém"), "Gemerkter Ort fehlt im Pop-up");
+  await rp(`var z = zielNew("New York", {id:"o1", n:"New York", la:40.73, lo:-73.99, r:30000}); window.__z = z; for(var i = 0; i < 6; i++) zielMerk(z, {n:"Ort "+i, c:"sight", la:40.70 + i/100, lo:-73.99}, false); save(); openZiele(); true`); await page.waitForTimeout(250);
+  await page.tap("#profView .pf-trip.zt"); await page.waitForTimeout(650);
+  ok(await visible("#zsView") && await rp(`$("zsView").classList.contains("chi")`), "Zielseite fehlt");
+  const r = await page.locator("#zsView").boundingBox(); ok(r.x < 2 && r.y < 2 && r.width > 380 && r.height > 800, "Zielseite ist kein Vollbild: "+JSON.stringify(r));
+  ok(await rp(`profOpen && !$("profView").hidden`), "Profil liegt nicht mehr darunter");
+  ok(await rp(`!document.querySelector("#zPop .pop-card")`), "Altes Ziel-Pop-up ist noch da");
+  ok(await page.locator("#zsView .rsp-b.on[data-act=zmap]").count()===1 && await page.locator("#zsView .rsp-b[data-act=zplan]").count()===1, "Knöpfe Karte/Reise planen fehlen");
   ok(await page.locator("#zLink").count()===1, "Linkfeld doppelt oder fehlt");
-  const r = await page.locator("#zPop .pop-card").boundingBox();
-  ok(r.y > 20 && r.y + r.height < 844 - 20, "Pop-up nicht mittig: "+JSON.stringify(r));
-  await shot("ziel-popup");
-  await page.tap("#zPop [data-act=zedit]"); await page.waitForTimeout(250);
-  ok(await visible("#catPop .zpop") && await visible("#zPop .zdpop"), "Bearbeiten liegt nicht über dem Ziel-Pop-up");
-  await page.tap("#catPop .pop-head [data-act=zback]"); await page.waitForTimeout(250);
-  ok(await rp(`$("catPop").hidden && !$("zPop").hidden`), "Nach Bearbeiten-Schließen ist das Ziel weg");
-  await page.tap("#zPop .zhead [data-act=zback]"); await page.waitForTimeout(250);
-  ok(await rp(`$("zPop").hidden && profOpen && profTab==="ziele" && !zOpen`), "× schließt nicht zurück zum Profil");
-  await page.tap("#profView .pf-trip.zt"); await page.waitForTimeout(300);
-  await page.mouse.click(195, 12); await page.waitForTimeout(250);
-  ok(await rp(`$("zPop").hidden && profOpen`), "Tipp neben das Pop-up schließt es nicht");
+  ok(await page.locator("#zsView .zrow").count()===4 && await page.locator("#zsView [data-act=zall]").count()===1, "Gemerkt zeigt nicht die 4 neuesten mit „Alle anzeigen“");
+  await click("#zsView [data-act=zall]"); ok(await page.locator("#zsView .zrow").count()===6, "„Alle anzeigen“ klappt nicht auf");
+  ok(await page.locator("#zsView .zs-trip[data-trip=t_test]").count()===1, "Reise im Gebiet fehlt unter „Reisen hierhin“");
+  ok(await rp(`$("zsView").scrollWidth <= $("zsView").clientWidth`), "Zielseite lässt sich seitlich verschieben");
+  await shot("zielseite");
+  // Tastatur-Regel: Feld rückt beim Antippen nach oben, Platz für Vorschläge darunter
+  await page.locator("#zLink").focus(); await page.waitForTimeout(300);
+  const fb = await page.locator("#zLink").boundingBox(); ok(fb.y < 200, "Feld rückt beim Antippen nicht nach oben: "+fb.y);
+  await page.locator("#zLink").blur(); await page.waitForTimeout(300);
+  // Einstellungen als Unterseite, Zurück → Zielseite
+  await click("#zsView .rsp-gear");
+  ok(await page.locator("#zsView [data-act=zedit]").count()===1 && await page.locator("#zsView [data-act=zdel]").count()===1 && await page.locator("#zsView [data-act=pfcvopen]").count()===1, "Ziel-Einstellungen unvollständig");
+  await shot("ziel-einstellungen");
+  await click("#zsView [data-act=zsetback]"); ok(await page.locator("#zsView [data-act=zmap]").count()===1, "Zurück aus den Einstellungen führt nicht zur Zielseite");
+  // Reisen hierhin → Reiseseite darüber, Zurück → Zielseite
+  await click("#zsView .zs-trip[data-trip=t_test]"); await page.waitForTimeout(650);
+  ok(await visible("#rspView") && await rp(`RSP.id`)==="t_test", "Reise öffnet nicht ihre Reiseseite");
+  await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(650);
+  ok(await visible("#zsView"), "Zurück von der Reiseseite führt nicht zur Zielseite");
+  // Zurück → Profil
+  await click("#zsView [data-act=zback]"); await page.waitForTimeout(650);
+  ok(await rp(`$("zsView").hidden && profOpen && profTab==="ziele" && !zOpen`), "Zurück führt nicht aufs Profil");
+  // Karte
+  await page.tap("#profView .pf-trip.zt"); await page.waitForTimeout(650);
+  await click("#zsView [data-act=zmap]"); await page.waitForTimeout(400);
+  ok(await rp(`!profOpen && $("zsView").hidden && zsOn()===__z`), "Karte zeigt das Ziel nicht");
 });
 
 await test("Textfelder: Text hat Abstand zum Rand (Ziel, Reise, Suche, Konto)", async () => {
@@ -6956,10 +6978,6 @@ await test("Tastatur auf der Seite Konto › Benutzername: Feld bleibt sichtbar,
 });
 await test("Tastatur im Dialog: Passwort ändern – Felder bleiben über der Tastatur", async () => { await kbPop(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); document.activeElement.blur(); true`, "#pwPop", "passwort"); });
 await test("Tastatur im Pop-up: mittige Karte (Neues Ziel) springt nicht", async () => { await kbPop(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`, "#catPop", "ziel"); });
-await test("Tastatur im Pop-up: hohe Karte (Ziel) sitzt knapp über der Tastatur und nutzt den Platz bis oben", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-hoch"); });
-await test("Tastatur im Pop-up: iOS verschiebt die Seite beim Fokus – Karte trotzdem knapp über der Tastatur", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-pan", {pan0:120}); });
-await test("Tastatur im Pop-up: Vorhersage beim Antippen (iOS) – beim Öffnen bewegt sich nichts mehr", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-pred", {pred:true}); });
-await test("Tastatur im Pop-up: Tastatur erkannt, auch wenn iOS innerHeight mitverkleinert", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-inner", {shrink:true}); });
 await test("Tastatur im Pop-up: Antippen fokussiert ohne iOS-Verschiebung (preventScroll), Feldwechsel klappt", async () => {
   await seed(); await rp(KB_PROFIL); await page.waitForTimeout(300); await kbSettle();
   await page.evaluate(() => { window.__fo = []; const f = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(o){ window.__fo.push((this.id||this.tagName)+":"+!!(o && o.preventScroll)); return f.call(this, o); }; });
@@ -7141,7 +7159,6 @@ await test("Tastatur: Feld in einem schwebenden Menü („Anderen Ort suchen“ 
   await rp(`closeJpMore(); closeSearch(); true`);
 });
 
-await test("Tastatur im Pop-up: Querformat", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-quer"); }, QUER);
 
 // Chat-Attrappe für neue Chat-Funktionen: __M = Verlauf, __sent = gesendete Nachrichten, __upd = Updates (msgs und chats)
 const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; window.__M = window.__M || [];
@@ -8013,8 +8030,8 @@ await test("Freunde: Suche statt Liste bei 200 Freunden (Ziel teilen)", async ()
     FR.friends = []; for(var i = 0; i < 200; i++) FR.friends.push({id:"r"+i, uid:"u"+i, name:"freund"+i, email:"f"+i+"@x.de"});
     FR.friends.push({id:"rz", uid:"u_zoe", name:"Zoe", email:"zoe@x.de"});
     var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`);
-  await page.waitForTimeout(300);
-  await page.tap("#zPop [data-act=zinvpop]"); await page.waitForTimeout(300);
+  await page.waitForTimeout(300); await zSet();
+  await page.tap("#zsView [data-act=zinvpop]"); await page.waitForTimeout(300);
   ok(await visible("#catPop .frs-pop"), "Pop-up zum Einladen öffnet nicht");
   ok(await page.locator("#catPop .frs-row").count()===201, "Ohne Suche nicht alle Freunde in der Liste");
   await page.fill("#catPop .frs-in", "freund1"); await page.waitForTimeout(150);
@@ -8082,8 +8099,8 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   await rp(`closeCatPop(); ASK = null; true`);
   // Schnellauswahl: Ziel teilen (einladen) mit Rückfrage
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); META[z] = {owner:"u_me", members:["u_me"], invites:["a@x.de"]}; window.__z = z; save(); openZiele(z); true`);
-  await page.waitForTimeout(300);
-  await tapS("#zPop [data-act=zinvpop]"); await page.waitForTimeout(300);
+  await page.waitForTimeout(300); await zSet();
+  await tapS("#zsView [data-act=zinvpop]"); await page.waitForTimeout(300);
   ok((await page.locator('#catPop .fg-chip[data-act=fginv]:has-text("Familie")').textContent()).replace(/\s/g, "")==="Familie2", "Gruppe zählt bereits Eingeladene mit");
   await tapS('#catPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(200);
   ok(await visible("#cfPop .cf-card"), "Keine Rückfrage vor dem Einladen der Gruppe");
