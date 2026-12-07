@@ -7373,6 +7373,24 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   await rp(`stDurSet(48); HL = []; closeDcPage(); true`);
 });
 
+await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, Schließen führt zur Chat-Info zurück", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
+    CHPROF.u1 = Object.assign({}, CHPROF.u1 || {}, {name:"Anna", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"});
+    openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await page.tap("#chView .ch-head [data-act=chinfo]");
+  await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  ok(await visible("#chInfo .chi-hd img.chi-av"), "Profilbild in der Chat-Info fehlt");
+  await page.tap("#chInfo .chi-hd img.chi-av"); await page.waitForTimeout(400);
+  ok(await visible("#avFull img") && await rp(`!PFO && (!$("pfoView") || $("pfoView").hidden)`), "Profilbild öffnet nicht groß oder es öffnet sich das Profil");
+  await page.locator("#avFull .avf-x").click(); await page.waitForTimeout(300);
+  ok(await rp(`$("avFull").hidden && !$("chInfo").hidden && CHI && CHI.v==="info"`), "Nach dem Schließen nicht zurück in der Chat-Info");
+  await page.tap("#chInfo [data-act=chiprof]"); await page.waitForTimeout(650);
+  ok(await rp(`!!PFO && !$("pfoView").hidden`), "Kreis „Profil“ öffnet das Profil nicht mehr");
+  await rp(`pfoClose(true); chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+
 await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"}; fbDb = null; pfoOpen("u_bild"); true`); await page.waitForTimeout(800);
