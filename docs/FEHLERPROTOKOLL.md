@@ -459,3 +459,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Fährwege-Graph heißt jetzt `FERRYG`; `FG` gehört nur den Freundesgruppen.
 
 **Commit/Version:** siehe Stories-Commit (SW v695) · **Test:** „Stories: …“ nutzt die Gruppen-Auswahl; Freundesgruppen-Test unverändert grün.
+
+---
+
+## 2026-12-07 · Mitteilung „@… ist „Paris“ beigetreten“ öffnet eine ganz andere Reise
+
+**Meldung (Ferdinand, Screenshot Mitteilungen):** Tippt man auf „@Hannah_zim ist „Paris“ beigetreten“ bzw. „… „Portugal“ beigetreten“, öffnet sich nicht diese Reise, sondern eine mit ihm geteilte Reise, in der er Beobachter ist.
+
+**Ursache:** `ntOpen()` setzte für jede Mitteilung mit `trip` einfach `S.cur = it.trip`. Paris/Portugal sind aber **Ziele** (Einträge in `S.trips` mit `ziel:1`), keine Reisen – `ntMembers()` meldet Beitritte für alles in `META`, also auch für geteilte Ziele. Das folgende `renderAll()` ruft `ensureLive()`, das ein Ziel (oder eine archivierte Reise) als aktuelle Reise nicht zulässt und still auf die **Reise mit dem frühesten Startdatum** springt – bei Ferdinand die beobachtete Reise. Nachgestellt im Test (alter Code: „Ziel aus der Mitteilung wechselt still die Reise“). Gleiches galt für Kommentar-/Gefällt-mir-Mitteilungen zu Orten in einem Ziel und für archivierte Reisen.
+
+**Lösung (v723):** `ntOpen()` prüft vor dem Wechsel die Art: Ziel → Mitteilungen schließen und das Ziel im Profil › Ziele öffnen (`openZiele`, wie „Ziel öffnen“ in der Suche); archivierte Reise → Hinweis „… liegt im Archiv“, kein Wechsel. Normale Reisen wie bisher (Beitritt → Reise mit Reiter Mitreisende).
+
+**Test:** „Mitteilungen: Beitritt öffnet genau die Reise bzw. das Ziel, nicht eine andere Reise“.
