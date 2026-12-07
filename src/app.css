@@ -5604,3 +5604,9 @@ body.k2e #tripMenu .tm-ic svg{color:var(--muted)}
 .plh-back{background:var(--fill);color:var(--ink)}.plh-back svg{width:17px;height:17px}
 .plh-del{background:color-mix(in srgb,var(--del) 11%,transparent);color:var(--del)}
 #jpMenu[data-kind=slotfor] .cm-ck{margin-left:6px;color:var(--accent)}#jpMenu[data-kind=slotfor] .cm-ck svg{width:16px;height:16px}
+/* Reisechat: Abstimmung über Platzhalter-Alternativen */
+.rc-pollk{display:block;margin:-2px 0 6px;color:var(--mute,#7E8088);font-size:12.5px}
+.rc-take{flex:1 0 100%;height:36px;padding:0 12px;border:0;border-radius:18px;background:var(--accent);color:#fff;font:600 13px/1 var(--f-body,inherit);cursor:pointer}
+.rc-took{flex:1 0 100%;display:flex;align-items:center;gap:4px;height:26px;padding:0 6px;color:var(--accent);font:600 13px/1 var(--f-body,inherit)}
+.rc-took svg{width:15px;height:15px}
+.rc-vote{background:color-mix(in srgb,var(--accent) 12%,var(--fill));color:var(--accent)}

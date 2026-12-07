@@ -6923,6 +6923,33 @@ await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) er
   ok(await page.locator(row).count()===0, "Beobachter sieht den Reisechat");
   await rp(`closePl(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Reisechat: Abstimmung über die Alternativen eines Platzhalters, Übernehmen nur von Hand", async () => {
+  await seed();
+  await rp(`window.__M = []; ${CHMOCK} acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true};
+    window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = window.firebase.firestore.FieldValue || {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }};
+    META.t_test = {owner:"u_me", members:["u_me","u1","u2"], viewers:[], admins:[], memberEmails:{}, invites:[], viewInvites:[]};
+    var k = days()[2].key; T().places.w1 = {id:"w1", n:"Pizza Uno", c:"essen", la:40.75, lo:-73.99}; T().places.w2 = {id:"w2", n:"Sushi Zwei", c:"essen", la:40.76, lo:-73.98};
+    window.__sid = slotNew(k, {st:"mi", alts:["w1","w2"]}); renderAll(); slotOpen(__sid); true`); await page.waitForTimeout(250);
+  // Aus dem Platzhalter-Bereich: Reisechat entsteht, Abstimmung wird hineingeschickt
+  ok(await page.locator("#plhPop [data-act=rcslotfrom]").count()===1, "Knopf „Im Reisechat abstimmen“ fehlt");
+  await click("#plhPop [data-act=rcslotfrom]");
+  await page.waitForFunction(() => window.__rp(`chOpen==="gtttest" && __sets.some(function(x){ return x.poll; })`), null, {timeout:4000});
+  const pl = JSON.parse(await rp(`JSON.stringify(__sets.filter(function(x){ return x.poll; })[0].poll)`));
+  ok(pl.ph===await rp(`__sid`) && pl.trip==="t_test" && pl.o.map(o => o.pid).join()==="w1,w2" && pl.o[0].t==="Pizza Uno" && pl.q.startsWith("Mittagessen"), "Abstimmung falsch: "+JSON.stringify(pl));
+  ok(await rp(`!$("plhPop") || $("plhPop").hidden`), "Platzhalter-Bereich bleibt offen");
+  // Verlauf mit Stimmen: führende Antwort hat „Übernehmen“, nichts wird automatisch übernommen
+  await rp(`__M = [{id:"p1", from:"u_me", t:"", at:Date.now()-1000, poll:${JSON.stringify(pl)}, pv:{u1:[1], u2:[1], u_me:[0]}}]; __snap(); true`); await page.waitForTimeout(250);
+  ok(await rp(`document.querySelectorAll("#chMsgs [data-act=rcslottake]").length===1 && document.querySelector("#chMsgs [data-act=rcslottake]").getAttribute("data-i")==="1"`), "„Übernehmen“ nicht an der führenden Antwort");
+  ok(await rp(`ord(days()[2].key).indexOf(__sid) > -1 && !P(__sid).pick`), "Gewinner wurde automatisch übernommen");
+  await shot("reisechat-platzhalter-abstimmung");
+  await page.tap("#chMsgs [data-act=rcslottake]"); await page.waitForTimeout(250);
+  ok(await rp(`var s = P(__sid); !!s.pick && rootOf(s.pick)==="w2" && ord(days()[2].key).indexOf(s.pick) > -1 && ord(days()[2].key).indexOf(__sid) < 0`), "Übernehmen setzt den Ort nicht in den Plan");
+  ok(await rp(`!!document.querySelector("#chMsgs .rc-took") && !document.querySelector("#chMsgs [data-act=rcslottake]") && __sets.some(function(x){ return x.sys && x.sys.k==="slot" && x.sys.a==="Sushi Zwei"; })`), "Anzeige „Übernommen“/Systemzeile fehlt");
+  // Plus-Menü im Reisechat bietet „Platzhalter abstimmen“
+  await page.tap("#chView [data-act=chplus]"); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu [data-act=rcslots]").count()===1, "„Platzhalter abstimmen“ fehlt im Plus-Menü");
+  await rp(`closeJpMore(); closeChPage(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet oben weich aus, Knöpfe als Glas-Kreise", async () => {
   await seed();
   await rp(`window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht Nummer "+i+" mit etwas mehr Text, damit sie umbricht", at:Date.now() - (30 - i)*60000});
