@@ -29,6 +29,15 @@ window.addEventListener("unhandledrejection", function(ev){ var r = ev && ev.rea
 
 /* ---------- Bedien-Symbole: eine Funktion = ein Symbol, überall gleich (Linien, 20er-Raster) ---------- */
 var IC = {
+  bell:"<path d=\"M5 13.5V9a5 5 0 0 1 10 0v4.5l1.5 1.5h-13z\"/><path d=\"M8.5 17.5h3\"/>", // Mitteilungen
+  mute:"<path d=\"M5 13.5V9a5 5 0 0 1 7.5-4.3M15 9v4.5l1.5 1.5H7\"/><path d=\"M3 3l14 14\"/>", // Stummgeschaltet
+  ban:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M4.7 4.7l10.6 10.6\"/>", // Blockiert
+  sun:"<circle cx=\"10\" cy=\"10\" r=\"3.2\"/><path d=\"M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4\"/>", // Erscheinungsbild
+  help:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M8 8a2 2 0 0 1 4 0c0 1.3-2 1.7-2 3.3M10 14h.01\"/>", // Hilfe
+  user:"<circle cx=\"10\" cy=\"7\" r=\"3.2\"/><path d=\"M3.5 17c1.2-3.3 3.6-4.5 6.5-4.5s5.3 1.2 6.5 4.5\"/>", // Konto
+  shield:"<path d=\"M10 2.5l6 2.3v4.7c0 4-2.7 6.6-6 7.5-3.3-.9-6-3.5-6-7.5V4.8z\"/>", // Privatsphäre
+  phone:"<rect x=\"6\" y=\"2\" width=\"8\" height=\"16\" rx=\"2\"/><path d=\"M9 15h2\"/>", // App und Karte
+  info:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 9v5M10 6.3h.01\"/>", // Hilfe und Info
   send:"<path d=\"M17.5 2.5 9 11M17.5 2.5l-5 15-3.5-6.5-6.5-3.5z\"/>", // Im Chat schicken
   map:"<path d=\"M7.5 3.5 3 5.2v11.3l4.5-1.7 5 1.7 4.5-1.7V3.5l-4.5 1.7z\"/><path d=\"M7.5 3.5v11.3M12.5 5.2v11.3\"/>", // Auf der Karte zeigen
   pin:"<path d=\"M10 17.5s-5.5-5-5.5-9a5.5 5.5 0 0 1 11 0c0 4-5.5 9-5.5 9z\"/><circle cx=\"10\" cy=\"8.5\" r=\"2\"/>", // Ort, Ort zuordnen

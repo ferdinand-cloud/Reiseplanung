@@ -5965,3 +5965,21 @@ body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rg
 #jpMenu[data-kind=lstrip]{width:min(340px,calc(100vw - 32px))}
 #jpMenu[data-kind=lstrip] .ls-tmb{display:block}
 #jpMenu[data-kind=lstrip] .tm-list{max-height:min(320px,46vh);overflow-y:auto}
+/* Konto-Seiten (Entwurf B): Zeilen mit Symbol-Kachel, Unterseiten von rechts */
+.ag-pg .ag-ic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--fill);color:var(--ink);display:grid;place-items:center}
+.ag-pg .ag-ic svg{width:17px;height:17px}
+.ag-pg .ag-row > span:not(.ag-ic){flex:1;min-width:0}
+.ag-pg .ag-row:has(> .ag-ic){justify-content:flex-start;gap:12px}
+.ag-pg .ag-navg{margin-top:16px}
+.ag-pg .ag-navg + .ag-navg{margin-top:14px}
+.acctpop.acpg > .ag-card.acpg-fwd{animation:acpgIn var(--slide,.5s) cubic-bezier(.32,.72,0,1) both !important;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+.acctpop.acpg-gh.under{z-index:59;transition:none}
+.acctpop.acpg-gh.under > .ag-card{box-shadow:none;animation:chiDim var(--slide,.5s) ease both !important}
+.acctpop.acpg-gh.over{z-index:61}
+.ag-pg .ag-soon{cursor:default}
+.ag-pg .ag-soon b,.ag-pg .ag-soon .ag-ic{opacity:.5}
+.ag-pg .ag-soon small{color:var(--muted)}
+.ag-pg .ag-grp .ag-row + .ag-row{border-top:.5px solid var(--line)}
+.ag-pg .ag-mt{margin-top:14px}
+.ag-pg .ag-out .ag-row{justify-content:center}
+.ag-pg .ag-out .ag-row > span{flex:none}

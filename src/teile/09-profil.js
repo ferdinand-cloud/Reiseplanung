@@ -274,13 +274,14 @@ var gOpen = false, tlOpen = false, tlMsg = "", errOpen = false;
 function errText(l){ return l.map(function(e){ return new Date(e.at).toLocaleString("de-DE")+(e.v ? " · "+e.v : "")+"\n"+e.msg+(e.stack ? "\n"+e.stack : "")+(e.ctx ? "\n("+e.ctx+")" : ""); }).join("\n\n"); }
 function errBlock(){
   var l = errList(), on = errSendOn();
-  var h = "<div class=\"ag-lbl\">Fehlerprotokoll</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"errtoggle\" aria-expanded=\""+errOpen+"\"><span><b>Letzte Fehler</b><small>"+(l.length ? l.length+(l.length===1 ? " Eintrag" : " Einträge")+" auf diesem Gerät" : "Keine Fehler aufgetreten")+"</small></span><em class=\"chev\">›</em></button>";
+  var h = "<div class=\"ag-lbl\">Fehlerprotokoll</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"errtoggle\" aria-expanded=\""+errOpen+"\"><span class=\"ag-ic\">"+ic("flag")+"</span><span><b>Letzte Fehler</b><small>"+(l.length ? l.length+(l.length===1 ? " Eintrag" : " Einträge")+" auf diesem Gerät" : "Keine Fehler aufgetreten")+"</small></span><em class=\"chev\">›</em></button>";
   if(errOpen && l.length) h += "<div class=\"ag-in err-log\">"+l.slice(0, 5).map(function(e){ return "<p class=\"note\"><b>"+esc(new Date(e.at).toLocaleString("de-DE"))+"</b> "+esc(e.msg)+"</p>"; }).join("")+
     "<div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"errcopy\">Kopieren</button><button type=\"button\" class=\"btn g s\" data-act=\"errclear\">Leeren</button></div></div>";
-  h += "<button type=\"button\" class=\"ag-row\" data-act=\"errsend\" role=\"switch\" aria-checked=\""+on+"\"><span><b>Fehler automatisch senden</b><small>Hilft, Abstürze schnell zu beheben. Gesendet werden nur Fehlermeldung, Ansicht und Gerätetyp, keine Inhalte.</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button></div>";
+  h += "<button type=\"button\" class=\"ag-row\" data-act=\"errsend\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic("send")+"</span><span><b>Fehler automatisch senden</b><small>Hilft, Abstürze schnell zu beheben. Gesendet werden nur Fehlermeldung, Ansicht und Gerätetyp, keine Inhalte.</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button></div>";
   return h;
 }
-function acctHTML(){
+function acctHTML(){ if(ACCPG[accView] && accView!=="main") return accSubHTML(accView); return accMainHTML(); }
+function accMainHTML(){
   var u = acct.user, mail = u ? (u.email||"") : "", ini = (mail[0]||"?").toUpperCase();
   var st = !u ? ["off","Nicht angemeldet"] : acct.state==="sync" ? ["sync","Gleiche ab …"] : acct.state==="error" ? ["err","Abgleich fehlgeschlagen – wird erneut versucht"] : !navigator.onLine ? ["off","Offline – Änderungen folgen später"] : ["ok","Synchronisiert"+(acct.at ? " um "+new Date(acct.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "")];
   // Konto = eigene Seite von rechts (wie Chat-Info): Kopf mit Zurück-Pfeil und Titel
@@ -290,9 +291,41 @@ function acctHTML(){
 
   if(u && !PROF) h += "<p class=\"note\">Tipp: Über den Stift oben legst du einen Benutzernamen fest, damit dich andere finden.</p>";
 
+  // Hauptseite kurz (Ferdinand 07.12., Entwurf B): je Bereich eine Zeile, Unterseite fährt von rechts herein
+  var nav = function(v, i, sub){ return "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\""+v+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(ACCPG[v])+"</b><small>"+esc(sub)+"</small></span><em class=\"chev\">›</em></button>"; };
+  var g1 = (u ? nav("s-konto", "user", "Profil, Passwort, Konto löschen")+nav("s-priv", "shield", "Sichtbarkeit, Standort, Kontakt")+nav("s-mitt", "bell", "Chat, Einladungen, Erinnerungen") : "");
+  if(g1) h += "<div class=\"ag-grp ag-navg\">"+g1+"</div>";
+  h += "<div class=\"ag-grp ag-navg\">"+nav("s-app", "phone", "Erscheinungsbild, Karte, Offline, Fotos")+nav("s-daten", "download", "Sicherung, herunterladen, Fehlerprotokoll")+nav("s-hilfe", "info", "App-Demo, Hilfe, Version")+"</div>";
+  if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
+  return h+"</div>";
+}
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+function accIsPg(v){ return !!ACCPG[v]; }
+function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
+// geplante Einstellung (Ferdinand 07.12.: schon zeigen, grau mit „noch nicht verfügbar“)
+function accSoon(i, t, sub){ return "<div class=\"ag-row ag-soon\" aria-disabled=\"true\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(sub ? sub+" · " : "")+"noch nicht verfügbar</small></span></div>"; }
+function accSubHTML(v){
+  var u = acct.user, h = "<div class=\"ag-card ag-pg\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(ACCPG[v])+"\">";
+  h += "<div class=\"chi-top ag-pgtop\"><button type=\"button\" class=\"chi-x\" data-act=\"acctclose\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(ACCPG[v])+"</b><span class=\"chi-sp\"></span></div>";
+  if(v==="s-konto"){
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"profile\"><span class=\"ag-ic\">"+ic("edit")+"</span><span><b>Profil bearbeiten</b><small>Bild, Benutzername</small></span><em class=\"chev\">›</em></button>"+
+      "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>E-Mail</b><small>"+esc(u ? u.email||"" : "")+"</small></span></div>"+
+      accSoon("lock", "Passwort ändern")+accSoon("mail", "E-Mail ändern")+"</div>";
+    if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
+  } else if(v==="s-priv"){
+    h += "<div class=\"ag-lbl\">Wer deine Inhalte sieht</div><div class=\"ag-grp\">"+accSoon("eye", "Standard-Sichtbarkeit", "Für neue Orte, Fotos, Notizen");
+  if(u) h += "<button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span class=\"ag-ic\">"+ic("share")+"</span><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button>";
+    h += accSoon("pin", "Standort teilen", "Aus, nur unterwegs, immer")+accSoon("compass", "Über Benutzernamen auffindbar")+"</div>";
+    h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
+    if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Follower und Gruppen</b><small>Wer dir folgt, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
+  } else if(v==="s-mitt"){
+    h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Folgen")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
+  } else if(v==="s-app"){
+    h += "<div class=\"ag-grp\">"+accSoon("sun", "Erscheinungsbild", "Hell, Dunkel, wie das Gerät")+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("route", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
-  h += "<div class=\"ag-lbl\">Bewertungen &amp; Fotos</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"gtoggle\" aria-expanded=\""+gOpen+"\"><span><b>Google-Schlüssel</b><small>"+(gKey ? "Aktiv – nur auf diesem Gerät" : "Nicht eingerichtet")+"</small></span><em class=\"chev\">"+(gOpen?"⌄":"›")+"</em></button>";
+  h += "<div class=\"ag-lbl\">Bewertungen &amp; Fotos</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"gtoggle\" aria-expanded=\""+gOpen+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Google-Schlüssel</b><small>"+(gKey ? "Aktiv – nur auf diesem Gerät" : "Nicht eingerichtet")+"</small></span><em class=\"chev\">"+(gOpen?"⌄":"›")+"</em></button>";
   if(gOpen) h += "<div class=\"ag-in\"><div class=\"gkey\"><input type=\"password\" id=\"gKeyIn\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\""+(gKey?"••••••••"+esc(gKey.slice(-4)):"AIza…")+"\" aria-label=\"Google-API-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"gkeysave\">Speichern</button>"+(gKey?"<button type=\"button\" class=\"btn g s\" data-act=\"gkeydel\">Entfernen</button>":"")+"</div>"+(gMsg?"<p class=\"note\">"+esc(gMsg)+"</p>":"")+"</div>";
   h += "</div>";
   }
@@ -300,22 +333,26 @@ function acctHTML(){
   var tk = lsGet("rp-tlkey") || "";
   // Gemeinsamer Schlüssel aktiv: Zeile nur für den Verwalter (Ferdinand) bzw. wenn auf dem Gerät ein eigener Schlüssel liegt
   if(tk || !TL.cfg || TL.bad || keyAdmin()){
-  h += "<div class=\"ag-lbl\">ÖPNV-Karte</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"tltoggle\" aria-expanded=\""+tlOpen+"\"><span><b>Transitland-Schlüssel</b><small>"+(tk ? (TL.bad ? "Abgelehnt – ÖPNV aus OpenStreetMap" : "Eigener Schlüssel – nur auf diesem Gerät") : TL.cfg ? (TL.bad ? "Abgelehnt – ÖPNV aus OpenStreetMap" : "Aktiv – für alle eingerichtet") : "Nicht eingerichtet – ÖPNV aus OpenStreetMap")+"</small></span><em class=\"chev\">"+(tlOpen?"⌄":"›")+"</em></button>";
+  h += "<div class=\"ag-lbl\">ÖPNV-Karte</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"tltoggle\" aria-expanded=\""+tlOpen+"\"><span class=\"ag-ic\">"+ic("route")+"</span><span><b>Transitland-Schlüssel</b><small>"+(tk ? (TL.bad ? "Abgelehnt – ÖPNV aus OpenStreetMap" : "Eigener Schlüssel – nur auf diesem Gerät") : TL.cfg ? (TL.bad ? "Abgelehnt – ÖPNV aus OpenStreetMap" : "Aktiv – für alle eingerichtet") : "Nicht eingerichtet – ÖPNV aus OpenStreetMap")+"</small></span><em class=\"chev\">"+(tlOpen?"⌄":"›")+"</em></button>";
   if(tlOpen && (TL.bad || TL.cfgSt)) h += "<div class=\"ag-in\"><p class=\"note\">"+esc([TL.bad ? TL.why : "", TL.cfgSt || ""].filter(Boolean).join(" · "))+"</p></div>";
   if(tlOpen) h += "<div class=\"ag-in\"><div class=\"gkey\"><input type=\"password\" id=\"tlKeyIn\" autocomplete=\"off\" spellcheck=\"false\" autocapitalize=\"off\" placeholder=\""+(tk?"••••••••"+esc(tk.slice(-4)):"iwa_live_…")+"\" aria-label=\"Transitland-API-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"tlkeysave\">Speichern</button>"+(tk?"<button type=\"button\" class=\"btn g s\" data-act=\"tlkeydel\">Entfernen</button>":"")+"</div>"+(tlMsg?"<p class=\"note\">"+esc(tlMsg)+"</p>":"")+"</div>";
   h += "</div>";
   }
   // Events (Ticketmaster): Schlüssel wird im Events-Fenster eingetragen, hier nur Status und Entfernen
   if(tmKey) h += "<div class=\"ag-lbl\">Events</div><div class=\"ag-grp\"><div class=\"ag-row\"><span><b>Ticketmaster-Schlüssel</b><small>Aktiv – nur auf diesem Gerät</small></span><button type=\"button\" class=\"btn g s\" data-act=\"evkeydel\">Entfernen</button></div></div>";
-  // Empfehlungen
-  if(u) h += "<div class=\"ag-lbl\">Empfehlungen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"recshare\" role=\"switch\" aria-checked=\""+recShare+"\"><span><b>Veröffentlichte Orte teilen</b><small>Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.</small></span><em class=\"sw-mini"+(recShare?" on":"")+"\"></em></button></div>";
+  } else if(v==="s-daten"){
   // Sicherung
-  h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";
-  h += errBlock();
-  if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
-  if(u) h += "<button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"acdel\">"+ic("del")+"Konto löschen</button>";
+  h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span class=\"ag-ic\">"+ic("imp")+"</span><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";
+    h += "<div class=\"ag-grp ag-mt\">"+accSoon("download", "Alle Daten herunterladen", "Reisen, Fotos, Chats als Archiv")+"</div>";
+    h += errBlock();
+  } else if(v==="s-hilfe"){
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+accSoon("shield", "Datenschutz", "Was privat bleibt, was andere sehen")+
+      "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
+    if(!ACCVER) try { caches.keys().then(function(ks){ ACCVER = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).map(function(k){ return k.replace("reiseplan-", ""); }).join(", ") || "unbekannt"; var e = $("accVer"); if(e) e.textContent = ACCVER; }); } catch(e){ ACCVER = "unbekannt"; }
+  }
   return h+"</div>";
 }
+var ACCVER = "";
 /* ---------- Konto löschen: mit Passwort bestätigen; Inhalte bleiben als „Gelöschter Nutzer“ ---------- */
 function acdelOpen(msg, busy){
   var el = $("adPop"); if(!el){ el = document.createElement("div"); el.id = "adPop"; el.className = "cfpop"; document.body.appendChild(el); }
@@ -795,12 +832,20 @@ function avFull(src){
 document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest(AVTAP); if(!t || !t.getAttribute("src")) return; e.preventDefault(); e.stopPropagation(); avFull(t.getAttribute("src")); }, true);
 document.addEventListener("change", function(e){ if(e.target.id==="avIn" && e.target.files && e.target.files[0]){ setAvatar(e.target.files[0]); e.target.value = ""; } });
 // Neuaufbau bei offenem Fenster (z. B. neue Daten): gleiche Ansicht ohne erneutes Aufklappen und ohne Sprung nach oben
-function openSettings(){ if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), wasHid = el.hidden, c0 = !el.hidden && el.getAttribute("data-v")===accView && el.querySelector(":scope > .ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
-  // Konto-Seite: Unteransichten (z. B. Profil bearbeiten) erscheinen als Fenster über der stehenbleibenden Seite
-  var pg = accView==="main", pgBg = !pg && ACCSTK.indexOf("main") > -1;
-  el.innerHTML = (pgBg ? "<div class=\"acpg-bg\" aria-hidden=\"true\" inert>"+acctHTML()+"</div>" : "")+(accView==="profile" ? profileHTML() : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : acctHTML());
-  if(pgBg){ var bgw = el.querySelector(".acpg-bg"), bgc = bgw.querySelector(".ag-card"); [].forEach.call(bgw.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); if(bgc) bgc.scrollTop = accPgSc; }
-  el.classList.toggle("acpg", pg); el.classList.toggle("acpg-sub", pgBg); var c1 = el.querySelector(":scope > .ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } else if(pg && c1 && !wasHid) c1.scrollTop = accPgSc; if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
+function accPageHTML(v){ return v==="main" ? accMainHTML() : accSubHTML(v); }
+// Kopie der Konto-Ebene für Übergänge (ohne IDs, nicht bedienbar, gleiche Scrollstelle)
+function accGhost(el, cls){ var gh = el.cloneNode(true); gh.removeAttribute("id"); gh.removeAttribute("hidden"); gh.classList.remove("fx-in", "fx-fade"); gh.className += " acpg-gh "+cls; gh.setAttribute("aria-hidden", "true"); gh.inert = true;
+  [].forEach.call(gh.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); var oc = el.querySelector(":scope > .ag-card"), sc = oc ? oc.scrollTop : 0;
+  document.body.appendChild(gh); var gc = gh.querySelector(":scope > .ag-card"); if(gc) gc.scrollTop = sc; return gh; }
+function openSettings(){ if($("acctPop").hidden) ACCSTK = []; var el = $("acctPop"), wasHid = el.hidden, prevV = el.getAttribute("data-v"), c0 = !el.hidden && prevV===accView && el.querySelector(":scope > .ag-card"), st = c0 ? c0.scrollTop : 0, fid = c0 && document.activeElement && document.activeElement.id==="frFilt";
+  // Konto-Seiten (Hauptseite + Unterseiten): von rechts herein, zurück nach rechts weg. Andere Ansichten (z. B. Profil bearbeiten) als Fenster über der stehenbleibenden Seite
+  var pg = accIsPg(accView), lastPg = ACCSTK.filter(accIsPg).pop(), pgBg = !pg && !!lastPg, gh = null, fwd = false;
+  if(!wasHid && pg && accIsPg(prevV) && prevV!==accView && !reduceMotion && el.classList.contains("acpg")){ fwd = ACCSTK[ACCSTK.length-1]===prevV; gh = accGhost(el, fwd ? "under" : "over"); }
+  el.innerHTML = (pgBg ? "<div class=\"acpg-bg\" aria-hidden=\"true\" inert>"+accPageHTML(lastPg)+"</div>" : "")+(pg ? accPageHTML(accView) : accView==="profile" ? profileHTML() : accView==="search" ? searchHTML() : accView==="friends" ? friendsPageHTML() : accView==="trips" ? tripsPageHTML() : accView==="notifs" ? notifsHTML() : accMainHTML());
+  if(pgBg){ var bgw = el.querySelector(".acpg-bg"), bgc = bgw.querySelector(".ag-card"); [].forEach.call(bgw.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); if(bgc) bgc.scrollTop = ACCSC[lastPg] || 0; }
+  el.classList.toggle("acpg", pg); el.classList.toggle("acpg-sub", pgBg); var c1 = el.querySelector(":scope > .ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } else if(pg && c1 && !wasHid) c1.scrollTop = fwd ? 0 : ACCSC[accView] || 0; if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
+  if(gh){ if(fwd && c1) c1.classList.add("acpg-fwd"); else { void gh.offsetWidth; gh.classList.add("out"); }
+    var rm = function(){ gh.remove(); if(c1) c1.classList.remove("acpg-fwd"); }; setTimeout(rm, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--slide")) || .5)*1000 + 80); }
   el.setAttribute("data-v", accView); el.classList.toggle("agtop", accView==="profile" || accView==="search"); el.hidden = false; document.body.classList.add("glass"); }
 /* Tastatur: alles am sichtbaren Bereich ausrichten und das aktive Feld im Blick halten */
 var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), KBVH = [0, 0], VVBASE = [0, 0];
@@ -952,15 +997,13 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
   log("start"); })();
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
-var accPgSc = 0;   // Scrollstelle der Konto-Seite, solange eine Unteransicht darüber liegt
-function accGo(v){ if(accView==="main" && v!=="main"){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); accPgSc = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
+function accGo(v){ if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
-  if(!el.hidden && el.classList.contains("acpg") && !reduceMotion){ var gh = el.cloneNode(true); gh.removeAttribute("id"); gh.classList.remove("fx-in", "fx-fade"); gh.classList.add("acpg-gh"); gh.setAttribute("aria-hidden", "true"); gh.inert = true;
-    [].forEach.call(gh.querySelectorAll("[id]"), function(n){ n.removeAttribute("id"); }); var oc = el.querySelector(":scope > .ag-card"), sc = oc ? oc.scrollTop : 0;
-    document.body.appendChild(gh); var gc = gh.querySelector(":scope > .ag-card"); if(gc) gc.scrollTop = sc; void gh.offsetWidth; gh.classList.add("out"); var rm = function(){ gh.remove(); }; gh.addEventListener("transitionend", function(e){ if(e.target===gh) rm(); }); setTimeout(rm, 1500); }
-  ACCSTK = []; accView = "main"; unameMsg = ""; el.hidden = true; el.classList.remove("acpg", "acpg-sub"); if($("tripPop").hidden) document.body.classList.remove("glass"); }
+  if(!el.hidden && el.classList.contains("acpg") && !reduceMotion){ var gh = accGhost(el, "over"); void gh.offsetWidth; gh.classList.add("out"); var rm = function(){ gh.remove(); }; gh.addEventListener("transitionend", function(e){ if(e.target===gh) rm(); }); setTimeout(rm, 1500); }
+  ACCSTK = []; ACCSC = {}; accView = "main"; unameMsg = ""; el.hidden = true; el.classList.remove("acpg", "acpg-sub"); if($("tripPop").hidden) document.body.classList.remove("glass"); }
 function refreshSettings(){
   if($("acctPop").hidden) return;
   var ae = document.activeElement;

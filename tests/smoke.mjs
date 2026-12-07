@@ -232,7 +232,7 @@ await test("Fehlerfänger: Fehler und abgelehnte Promises landen im Fehlerprotok
   await rp(`for(var i = 0; i < 25; i++) errNote("Fehler "+i, "", "x"); errNote("Fehler 24", "", "x"); true`);
   ok(await rp(`errList().length`)===20, "Ringpuffer nicht auf 20 begrenzt");
   // Einstellungen: Eintrag aufklappen, Kopieren/Leeren, Schalter
-  await rp(`closeMenus(); errOpen = false; openSettings(); true`); await page.waitForTimeout(200);
+  await rp(`closeMenus(); errOpen = false; accView = "s-daten"; openSettings(); true`); await page.waitForTimeout(200);
   ok(await visible("#acctPop [data-act=errtoggle]"), "Fehlerprotokoll fehlt in den Einstellungen");
   await click("#acctPop [data-act=errtoggle]");
   ok(await visible("#acctPop [data-act=errcopy]"), "Kopieren fehlt");
@@ -2070,7 +2070,7 @@ await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Aus
   ok(OVQ.some(q => q.includes("subway|light_rail")), "Ohne gültigen Schlüssel kein Ersatz über OpenStreetMap");
   // Schlüssel wird auf dem Gerät eingetragen (nicht im öffentlichen Code): Einstellungen → ÖPNV-Karte
   ok(await rp(`TLKEY===""`), "Schlüssel steht im Code");
-  await rp(`closeMenus(); tlOpen = true; openSettings(); true`); await page.waitForTimeout(200);
+  await rp(`closeMenus(); tlOpen = true; accView = "s-app"; openSettings(); true`); await page.waitForTimeout(200);
   ok(await page.locator("#tlKeyIn").isVisible(), "Feld für den Transitland-Schlüssel fehlt in den Einstellungen");
   await page.locator("#tlKeyIn").fill("neuerkey"); await click("[data-act=tlkeysave]");
   await page.waitForFunction(() => window.__rp("lsGet('rp-tlkey')==='neuerkey' && !TL.bad"), null, {timeout:5000}).catch(() => {});
@@ -7458,7 +7458,7 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   await page.waitForTimeout(800);
   ok(await rp(`var r = document.querySelector("#acctPop > .ag-card").getBoundingClientRect(); r.left===0 && r.top===0 && Math.round(r.width)===innerWidth && Math.round(r.height)===innerHeight`), "Konto-Seite füllt nicht den Bildschirm");
   ok(await rp(`var t = document.querySelector("#acctPop .ag-pgtop"); !!t && !!t.querySelector("[data-act=acctclose] svg") && /Konto/.test(t.textContent) && !document.querySelector("#acctPop .ag-x")`), "Kopf mit Zurück-Pfeil und Titel fehlt (oder altes × noch da)");
-  ok(await visible("#acctPop [data-act=errsend]") || await rp(`!!document.querySelector("#acctPop [data-act=errsend]")`), "Inhalt (Fehlerprotokoll) fehlt");
+  ok(await rp(`["s-konto","s-priv","s-daten","s-hilfe"].every(function(v){ return !!document.querySelector('#acctPop .ag-nav[data-v="'+v+'"]'); }) && !document.querySelector("#acctPop [data-act=errsend]")`), "Hauptseite zeigt nicht die kurzen Bereichszeilen (Entwurf B)");
   await shot("konto-seite");
   // Profil bearbeiten: Fenster über der stehenbleibenden Seite, Zurück führt auf die Seite (ohne erneutes Hereinfahren)
   await rp(`document.querySelector("#acctPop > .ag-card").scrollTop = 80; document.querySelector("#acctPop [data-act=accview][data-v=profile]").click(); true`); await page.waitForTimeout(250);
@@ -7466,7 +7466,26 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   await shot("konto-seite-profil");
   ok(await rp(`document.querySelector(".acpg-bg").getBoundingClientRect().height===innerHeight`), "Seite dahinter nicht in voller Höhe");
   await rp(`accBack(); true`); await page.waitForTimeout(60);
-  ok(await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); accView==="main" && !!c && getComputedStyle(c).animationName!=="acpgIn" && c.scrollTop > 40`), "Zurück aus Profil bearbeiten: Seite fährt neu herein oder Scrollstelle verloren: "+await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); [accView, !!c, c && getComputedStyle(c).animationName, c && c.scrollTop, c && c.scrollHeight, c && c.clientHeight, accPgSc].join()`));
+  ok(await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); accView==="main" && !!c && getComputedStyle(c).animationName!=="acpgIn" && c.scrollTop >= Math.min(40, c.scrollHeight - c.clientHeight)`), "Zurück aus Profil bearbeiten: Seite fährt neu herein oder Scrollstelle verloren: "+await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); [accView, !!c, c && getComputedStyle(c).animationName, c && c.scrollTop, c && c.scrollHeight, c && c.clientHeight, ACCSC.main].join()`));
+  // Bereich antippen: Unterseite fährt von rechts herein, alte Seite bleibt darunter; Zurück schiebt sie nach rechts weg
+  await click('#acctPop .ag-nav[data-v="s-daten"]'); await page.waitForTimeout(60);
+  ok(await rp(`accView==="s-daten" && document.querySelector("#acctPop > .ag-card").classList.contains("acpg-fwd") && !!document.querySelector(".acpg-gh.under .ag-nav") && !!document.querySelector("#acctPop [data-act=errsend]") && /Daten/.test(document.querySelector("#acctPop .ag-pgtop").textContent)`), "Unterseite „Daten“ kommt nicht von rechts");
+  await page.waitForTimeout(700);
+  ok(await rp(`!document.querySelector(".acpg-gh")`), "Kopie der Hauptseite bleibt liegen");
+  await shot("konto-unterseite-daten");
+  await click("#acctPop [data-act=acctclose]"); await page.waitForTimeout(60);
+  ok(await rp(`accView==="main" && !$("acctPop").hidden && !!document.querySelector(".acpg-gh.over.out [data-act=errsend]") && !!document.querySelector("#acctPop .ag-nav")`), "Zurück aus Unterseite: geht nicht nach rechts weg oder Hauptseite fehlt");
+  await page.waitForTimeout(700);
+  for(const v of ["s-konto","s-priv","s-mitt","s-app","s-daten"]){
+    await rp(`accGo("${v}"); openSettings(); true`); await page.waitForTimeout(650);
+    ok(await rp(`accView==="${v}" && !!document.querySelector("#acctPop > .ag-pg .ag-pgtop") && document.querySelectorAll("#acctPop > .ag-pg .ag-row").length > 0`), "Unterseite ${v} leer");
+    await shot("konto-"+v);
+    await rp(`accBack(); true`); await page.waitForTimeout(650);
+  }
+  ok(await rp(`[].every.call(document.querySelectorAll("#acctPop .ag-soon small"), function(e){ return /noch nicht verfügbar/.test(e.textContent); })`), "Geplante Punkte ohne „noch nicht verfügbar“");
+  await rp(`accGo("s-hilfe"); openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`!!document.querySelector("#acctPop [data-act=demo]") && /v\d|unbekannt/.test($("accVer").textContent)`), "Hilfe und Info: App-Demo oder Version fehlt: "+await rp(`$("accVer") && $("accVer").textContent`));
+  await rp(`accBack(); true`); await page.waitForTimeout(700);
   // Zurück: Seite fährt nach rechts weg
   await click("#acctPop [data-act=acctclose]"); await page.waitForTimeout(60);
   ok(await rp(`$("acctPop").hidden && !!document.querySelector(".acctpop.acpg-gh.out")`), "Zurück: Seite geht nicht nach rechts weg");
@@ -7484,7 +7503,7 @@ await test("Konto löschen: Bestätigung mit Passwort, Reisen übergeben/lösche
     fbDb = {collection:function(c){ return fq(c); }, runTransaction:function(){ return Promise.resolve(); }};
     window.__au = window.firebase.auth; var fu = {uid:"u_me", email:"me@test.de", reauthenticateWithCredential:function(c){ return c.pw==="geheim" ? Promise.resolve() : Promise.reject({code:"auth/wrong-password"}); }, delete:function(){ __udel++; return Promise.resolve(); }};
     window.firebase.auth = Object.assign(function(){ return {currentUser:fu, signOut:function(){ return Promise.resolve(); }}; }, {EmailAuthProvider:{credential:function(e, p){ return {pw:p}; }}});
-    PROF = {name:"ich", nameLower:"ich"}; closeMenus(); accView = "main"; openSettings(); true`);
+    PROF = {name:"ich", nameLower:"ich"}; closeMenus(); accView = "s-konto"; openSettings(); true`);
   await page.waitForTimeout(200);
   ok(await visible("#acctPop [data-act=acdel]"), "Knopf „Konto löschen“ fehlt");
   await rp(`document.querySelector("#acctPop [data-act=acdel]").scrollIntoView({block:"end"}); true`); await shot("konto-loeschen-knopf");
