@@ -4799,7 +4799,7 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 .nw-a2 .tf-add{justify-content:flex-start;padding:14px 16px;color:var(--accent,#0a84ff);font:600 16px/1.2 var(--f-body);background:none}
 .nw-a2 .tf-grp > * + *{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 /* hinter dem Bereich keine Leiste hervorblitzen lassen (wie iOS: nur abgedunkelter Hintergrund) */
-@media (max-width:700px){ body:has(.trippop.sh-on:not([hidden])) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
+@media (max-width:700px){ body:has(.trippop.sh-on:not([hidden]):not(#srchPop)) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
 .nw-a2 .tf-ctx b{color:var(--ink)}
 .nw-a2 .tf-grp .note.tf-later{margin:0;padding:14px 16px;font-size:14.5px;line-height:1.35;color:var(--muted)}
 .nw-a2 .nw-inv{padding:10px 14px}.nw-a2 .nw-inv .mav{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;font-weight:700}
@@ -4894,31 +4894,65 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .cm-t b,#jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) > button > b:not(.ck){font:500 15px/1.25 var(--f-body);color:var(--ink)}
 #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .cm-t small{font:400 12.5px/1.3 var(--f-body);color:var(--muted)}
 #jpMenu:is([data-kind=srsrc],[data-kind=srloc],[data-kind=srrad]) .ck{font:600 15px/1 var(--f-body);color:var(--accent,#3478F6)}
-#jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
+#jpMenu[data-kind=srloc] .frp-h{margin:0 -6px 2px;padding:8px 8px 6px;background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none;border:0}
 #jpMenu[data-kind=srloc] #srLocQ{width:100%;height:40px;border:0;border-radius:20px;background:var(--sr-fill);padding:0 14px;font:400 16px/1 var(--f-body);color:var(--ink);outline:none;box-shadow:none}
+body.srch-open .top{z-index:61}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #srchPop.sh-on .ag-card.sh-card{height:calc(100vh - env(safe-area-inset-top) - 150px);height:calc(100dvh - env(safe-area-inset-top) - 150px)}
 } }
-/* Ortskarte als Bereich von unten (Ferdinand 07.12.2026, Logik aus dem Design Papier, ohne dessen Fehler):
-   Titel/Kategorie immer oben in voller Breite, Fotos als eigene Reihe darunter, × oben rechts frei (nichts liegt darüber), Höhe fest (kein Ziehen). */
-.card .cphrow{display:flex;gap:6px;margin:2px 0 0}
-.card .cphi{position:relative;flex:1 1 0;min-width:0;height:104px;padding:0;border:0;background:var(--fill);border-radius:6px;overflow:hidden;cursor:pointer}
-.card .cphi:first-child{border-radius:14px 6px 6px 14px}
-.card .cphi:last-child{border-radius:6px 14px 14px 6px}
-.card .cphi:only-child{border-radius:14px}
-.card .cphrow.n1 .cphi{height:150px}
+/* Ortskarte als Bereich von unten (Ferdinand 07.12.2026), Design wie die Kartensuche „Ruhig · Glas“ (Entwurf K):
+   mattes Glas, rundes × neben dem Titel, Tag/Reise als leise Textzeile, runde Knöpfe mit Text darunter (wie die Arten der Suche),
+   Fotos als Reihe mit Kachel „Foto“ rechts daneben, Adresse/Notiz, Freunde/Öffentlich und ÖPNV als helle Inseln.
+   Telefon: unten angedockt, Griff, Höhe fest nach Inhalt (höchstens 60 %, nicht verschiebbar). */
+.card{--sr-fill:rgba(118,118,128,.12);--sr-isl:rgba(255,255,255,.72);--sr-btn:rgba(255,255,255,.82)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .card{--sr-fill:rgba(118,118,128,.24);--sr-isl:rgba(255,255,255,.06);--sr-btn:rgba(255,255,255,.09)} }
+:root[data-theme="dark"] .card{--sr-fill:rgba(118,118,128,.24);--sr-isl:rgba(255,255,255,.06);--sr-btn:rgba(255,255,255,.09)}
+.card{background:color-mix(in srgb,var(--sheet) 80%,transparent) !important;-webkit-backdrop-filter:blur(30px) saturate(180%) !important;backdrop-filter:blur(30px) saturate(180%) !important;border:.5px solid color-mix(in srgb,#fff 45%,transparent) !important;gap:12px !important}
+.card .x{width:40px !important;height:40px !important;background:var(--sr-fill) !important;color:var(--ink) !important;font-size:18px !important;font-weight:400 !important}
+.card .ch{padding-right:50px !important;min-height:40px}
+.card .ch .cic{width:30px !important;height:30px !important;flex:0 0 30px !important;border-radius:50% !important;align-self:flex-start;margin-top:3px}
+.card .ch .cic svg{width:16px;height:16px}
+.card .cht h3{font-size:21px !important}
+.card .cht p{font-size:13px}
+/* leise Textzeile statt Kapseln */
+.card .cchips{gap:16px !important;margin:-4px 0 0 2px}
+.card .cchips > *{background:none !important;padding:2px 0 !important;font-size:13px !important;color:var(--muted) !important;border:0 !important;box-shadow:none !important;min-height:0 !important;height:auto !important}
+.card .cchips .jp-day > span:first-child{transform:scale(.8)}
+.card .cchips .jp-day b,.card .cchips .jp-day span{color:var(--ink)}
+/* runde Knöpfe wie die Arten in der Suche */
+.card .ctiles{gap:4px !important;justify-content:space-between;margin:0 !important}
+.card .ctiles .jp-tile{background:none !important;gap:5px;flex:1 1 0 !important;min-height:0 !important;padding:0 !important;font:500 11px/1.15 var(--f-body) !important;color:var(--ink) !important;box-shadow:none !important;border:0 !important}
+.card .ctiles .jp-tile span{display:block;color:var(--ink) !important;font-size:11px !important;opacity:.85}
+.card .ctiles .jp-tile svg{width:22px;height:22px;padding:15px;box-sizing:content-box;border-radius:50%;background:var(--sr-btn);box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--ink)}
+.card .ctiles .jp-tile.on span,.card .ctiles .jp-tile.pri span{font-weight:600;opacity:1}
+.card .ctiles .jp-tile.on svg{background:var(--ok,#5E9970) !important;color:#fff !important;box-shadow:0 2px 8px rgba(94,153,112,.35)}
+.card .ctiles .jp-tile.pri svg{background:var(--accent,#0A84FF);color:#fff}
+.card .ctiles .crate.set{background:none !important}
+.card .ctiles .crate.set svg{color:var(--rc)}
+.card .ctiles .tbadge{top:-2px !important;right:calc(50% - 30px) !important}
+/* Inseln */
+.card .cnote,.card .rvchips,.card .trbox{background:var(--sr-isl) !important;border-radius:16px !important;border:0 !important;box-shadow:none !important}
+.card .cnote{padding:10px 14px !important;font-size:14px !important;color:var(--ink) !important}
+.card .rvchips{display:block !important;padding:0 !important;overflow:hidden}
+.card .rvchips .rvc{width:100%;background:none !important;border-radius:0 !important;padding:10px 14px !important;justify-content:flex-start}
+.card .rvchips .rvc + .rvc{border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
+.card .trbox .trsum{background:none !important;padding:10px 14px !important}
+/* Fotos: bis zu 3 nebeneinander, Kachel „Foto“ rechts daneben; ohne Fotos eine breite Kachel „Foto hinzufügen“ */
+.card .cphrow{display:flex;gap:6px;margin:0}
+.card .cphi{position:relative;flex:1 1 0;min-width:0;height:104px;padding:0;border:0;background:var(--fill);border-radius:12px;overflow:hidden;cursor:pointer}
 .card .cphi img{display:block;width:100%;height:100%;object-fit:cover}
 .card .cphi b{position:absolute;right:8px;bottom:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:rgba(0,0,0,.55);color:#fff;font:600 12px/22px var(--f-body);text-align:center}
-.card .ch .cphadd{margin-left:auto;align-self:center}
+.card .cphrow .cphadd{flex:0 0 60px;width:auto;height:104px;margin:0;border-radius:12px;background:var(--sr-btn);box-shadow:0 1px 4px rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:var(--ink);font:500 11px/1.1 var(--f-body);cursor:pointer}
+.card .cphrow .cphadd svg{width:22px;height:22px}
+.card .cphrow.n0 .cphadd{flex:1 1 auto;height:52px;flex-direction:row;gap:8px;font-size:13px;border-radius:16px}
+.card .cphrow.n0 .cphadd svg{width:19px;height:19px}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
-  .card{left:0 !important;right:0 !important;bottom:0 !important;max-width:none !important;z-index:19;border:0 !important;border-radius:22px 22px 0 0 !important;
-    padding:8px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px)) !important;
-    box-shadow:0 -6px 28px rgba(0,0,0,.14) !important;background:var(--sheet) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;
-    animation:cardup .26s cubic-bezier(.2,.8,.2,1) !important}
-  .card::before{content:"";justify-self:center;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;margin:0 0 2px}
-  .card .x{top:16px !important;right:max(14px,env(safe-area-inset-right,0px)) !important;z-index:2}
-  .card .ch,.card > h3{padding-right:40px !important}
-  .card .cphrow.n1 .cphi{height:132px}
+  .card{left:0 !important;right:0 !important;bottom:0 !important;max-width:none !important;z-index:19;border-width:.5px 0 0 !important;border-radius:22px 22px 0 0 !important;
+    padding:22px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px)) !important;
+    box-shadow:0 -6px 28px rgba(0,0,0,.12) !important;animation:cardup .26s cubic-bezier(.2,.8,.2,1) !important}
+  .card::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35}
+  .card .x{top:22px !important;right:max(14px,env(safe-area-inset-right,0px)) !important;z-index:2}
+  .card > h3{padding-right:50px !important}
   /* solange die Ortskarte offen ist, treten Planung/Knopf „Planung“ darunter zurück (kein zweiter Bereich, der oben herausschaut) */
   body:has(#card:not([hidden])):not(.sheetfull) .sheet,body:has(#card:not([hidden])):not(.sheetfull) #sheetOpen{opacity:0;pointer-events:none}
 }}
@@ -10966,6 +11000,7 @@ function openSettings(){ if($("acctPop").hidden) ACCSTK = []; var el = $("acctPo
 /* Tastatur: alles am sichtbaren Bereich ausrichten und das aktive Feld im Blick halten */
 var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), KBVH = [0, 0], VVBASE = [0, 0];
 // erwartete sichtbare Höhe bei offener Tastatur: vom letzten Öffnen, sonst vorsichtig geschätzt (lieber zu klein als zu groß)
+var KBFLOAT = "#jpMenu, .addmenu, .tripmenu";
 function kbPredH(){ var q = innerWidth > innerHeight ? 1 : 0; return KBVH[q] || Math.round(innerHeight * (q ? 0.4 : 0.5)); }
 // Die App-Seite selbst scrollt nie. Schiebt iOS sie für die Tastatur hoch, sofort zurück – sonst rutschen Leiste und Köpfe aus dem Bild.
 window.addEventListener("scroll", function(){ if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); }, {passive:true});
@@ -11010,6 +11045,11 @@ function ensureVis(el){
     document.querySelectorAll(".sh-card.sh-kb").forEach(function(c){
       if(kb && c.contains(ae)) c.style.setProperty("--shkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px");
       else if(!(kbh > 120)){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu erst, wenn die Tastatur wirklich weg ist
+    // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
+    var fm = ae && isTypeField(ae) && ae.closest && ae.closest(KBFLOAT);
+    if(kb && fm) kbFloat(fm, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
+    document.querySelectorAll(".kbfl").forEach(function(m){ if(m!==fm && !(kbh > 120 && m.contains(ae))) kbFloatOff(m); });
+    if(!(kbh > 120) && fm && !kb) kbFloatOff(fm);
     // Eingabebereiche, die unten an einer Vollbild-Ebene kleben (.kbdock, z. B. Kommentare in der Foto-Ansicht): Unterkante an die Tastatur
     var dk = ae && isTypeField(ae) && ae.closest && ae.closest(".kbdock");
     if(kb && dk){ body.classList.add("kb-dock"); de.style.setProperty("--dkkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px"); }
@@ -11020,6 +11060,18 @@ function ensureVis(el){
   if(vv){ vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); }
   var satEl = null;
   function safeTop(){ if(!satEl){ satEl = document.createElement("div"); satEl.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; body.appendChild(satEl); } return satEl.offsetHeight; }
+  /* Schwebendes Menü (position:fixed, oben am Knopf) bei offener Tastatur: passt es an seiner Stelle über die Tastatur, bleibt es;
+     sonst rückt es nach oben (höchstens bis unter die Statusleiste) und scrollt innen. Wächst der Inhalt (Vorschläge kommen), wird neu gerechnet. */
+  function kbFloat(m, vt, vh){
+    if(!m.classList.contains("kbfl")){ m.classList.add("kbfl"); m.dataset.kbt0 = parseFloat(m.style.top) || m.getBoundingClientRect().top;
+      if(window.ResizeObserver && !m._kbro){ m._kbro = new ResizeObserver(function(){ if(m.classList.contains("kbfl")) upd(); }); m._kbro.observe(m.firstElementChild || m); [].forEach.call(m.children, function(c){ m._kbro.observe(c); }); } }
+    var t0 = +m.dataset.kbt0, bot = vt + vh - 10, minT = vt + safeTop() + 8;
+    m.style.maxHeight = ""; var need = m.scrollHeight;
+    var top = Math.max(minT, Math.min(t0, bot - need)); m.style.top = Math.round(top)+"px"; m.style.maxHeight = Math.max(120, Math.round(bot - top))+"px"; m.style.overflowY = "auto";
+    // Platz reicht nicht: Feld nach oben ins Menü holen, damit darunter möglichst viele Vorschläge sichtbar sind
+    var f = document.activeElement; if(f && m.contains(f) && m.scrollHeight > m.clientHeight + 1){ var fr = f.getBoundingClientRect(), mr = m.getBoundingClientRect(), want = fr.top - mr.top - 8; if(Math.abs(want) > 2) m.scrollTop += want; }
+  }
+  function kbFloatOff(m){ if(!m.classList.contains("kbfl")) return; m.classList.remove("kbfl"); if(m.dataset.kbt0) m.style.top = Math.round(+m.dataset.kbt0)+"px"; m.style.maxHeight = ""; m.style.overflowY = ""; delete m.dataset.kbt0; }
   // Karte gleitet an die neue Stelle, statt zu springen
   function kbMove(ov, card, change){ var a = card && card.parentElement===ov ? card.getBoundingClientRect().top : null; change();
     if(a===null || !card.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
@@ -11041,6 +11093,7 @@ function ensureVis(el){
     // angedockter Eingabebereich außerhalb der Pop-ups: schon beim Antippen über die (vorhergesagte) Tastatur, damit iOS nichts verschieben muss
     if(el.closest && el.closest(".kbdock")){ if(!body.classList.contains("kb-dock")){ body.classList.add("kb-dock");
       de.style.setProperty("--dkkb", (KBPRED && !body.classList.contains("kb") ? Math.max(0, window.innerHeight - kbPredH()) : 0)+"px"); } return; }
+    var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
     var shc = ov.classList.contains("sh-on") && el.closest(".sh-card"); if(shc){ shc.classList.add("sh-kb");
@@ -11069,7 +11122,7 @@ function ensureVis(el){
   // auch Textfelder in Pop-ups: deren Lage regelt kbPin/kbPlace (Karte knapp über der Tastatur), iOS muss nichts verschieben.
   // Nur Texteingaben – Auswahl- und Datumsfelder öffnen ihren iOS-Wähler nur beim echten Antippen.
   function textish(el){ return el.tagName==="TEXTAREA" || (el.tagName==="INPUT" && !/^(date|time|datetime-local|month|week|color|range|file|checkbox|radio|button|submit|hidden)$/.test(el.type)); }
-  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop, .kbdock")))); }
+  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop, .kbdock, #jpMenu, .addmenu, .tripmenu")))); }
   document.addEventListener("touchstart", function(e){ var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, {passive:true, capture:true});
   document.addEventListener("touchmove", function(e){ var t = e.touches[0]; if(Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true; }, {passive:true, capture:true});
   document.addEventListener("touchend", function(e){ var el = e.target;
@@ -11808,8 +11861,10 @@ var SRSRC = function(){ return [["","Alle Orte","Plan, Wunschliste und neue Orte
 function openSrSrc(btn){
   jpPopover("srsrc", btn, "<div class=\"vp-h\">Suchen in</div>"+SRSRC().map(function(x){ var on = srch.src===x[0]; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srsrc");
 }
-function openSearch(){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass"); renderSearch(true); }
-function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+/* Lupe auf der Karte öffnet die Suche OHNE Tastatur (Ferdinand 07.12.2026: erst beim Antippen des Felds); „Ort hinzufügen“ fokussiert gleich (focus = true).
+   Die obere Leiste bleibt dabei sichtbar und bedienbar (body.srch-open hebt .top über die Abdunklung). */
+function openSearch(focus){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
+function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
 srch.rad = (function(){ var v = parseInt(lsGet("rp-sr-rad")||"10000", 10); return SRRAD.some(function(x){ return x[0]===v; }) ? v : 10000; })();
@@ -12339,7 +12394,7 @@ function stayGapOpen(f, to){
     "</div><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"stayadd\">"+ic("search", "ii")+" Andere Unterkunft suchen</button></div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
 }
-function stayAdd(){ closeCatPop(); srch.cat = "hotel"; openSearch(); }
+function stayAdd(){ closeCatPop(); srch.cat = "hotel"; openSearch(true); }
 function stayShow(hid){ var H = hotelById(hid); if(!H || !hasLoc(H)) return; select(H.id); if(desktop.matches) revealPoint(H, 16, true); else { setSheet("min"); setTimeout(function(){ revealPoint(H, 16, true); }, 60); } }
 // Übernahme als Hotel (Ort-Menü, Langdruck auf der Karte): Nächte im Pop-up wählen
 function toHotel(p, src){ if(src) stayOpen({pid:src}); else stayOpen({pt:p}); }
@@ -16784,29 +16839,29 @@ function renderCard(){
   var dk = dayOf(sel), D = dayByKey(cur), cc = catCol(p.c);
   var c = x+"<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(p.c)+"</span><div class=\"cht\"><h3>"+esc(p.n)+"</h3><p>"+esc([CATNAME[p.c], evLoc(p) ? "in "+evLoc(p).n : p.nl ? "Ort fehlt" : nbOf(p), dk ? (visitsOf(sel).length>1 ? visitsOf(sel).length+" Besuche geplant" : "") : "Wunsch in „"+listName(p.list)+"“"].filter(Boolean).join(" · "))+"</p></div></div>";
   var cph = photosAll(sel);
-  var cadd = isRO() ? "" : "<label class=\"cphadd"+(cph.length?" sm":"")+"\" for=\"cphIn\" data-act=\"cphpick\" data-pid=\""+sel+"\" title=\"Fotos hinzufügen\" aria-label=\"Fotos hinzufügen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/></svg></label>";
-  // Kopf: Symbol, Titel/Kategorie, Foto-hinzufügen; Fotos IMMER als eigene Reihe darunter (Ferdinand 07.12.: Titel nie links neben den Fotos)
-  if(cadd) c = c.replace(/<\/div><\/div>$/, "</div>"+cadd+"</div>");
-  if(cph.length) c += "<div class=\"cphrow n"+Math.min(3, cph.length)+"\">"+cph.slice(0,3).map(function(x, k){ return "<button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+x+"\" aria-label=\""+(k===0 ? cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen" : "Foto "+(k+1)+" ansehen")+"\"><img data-ph=\""+x+"\" alt=\"\">"+(k===Math.min(3, cph.length)-1 && cph.length>1 ? "<b>"+cph.length+"</b>" : "")+"</button>"; }).join("")+"</div>";
+  var cadd = isRO() ? "" : "<label class=\"cphadd"+(cph.length?" sm":"")+"\" for=\"cphIn\" data-act=\"cphpick\" data-pid=\""+sel+"\" title=\"Fotos hinzufügen\" aria-label=\"Fotos hinzufügen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/></svg><span>"+(cph.length ? "Foto" : "Foto hinzufügen")+"</span></label>";
+  // Aufbau wie die Kartensuche (Ferdinand 07.12., Entwurf K): Kopf, leise Zeile (Tag · Reise), runde Knöpfe, Fotos mit Kachel „Foto“ rechts daneben, dann Infos als helle Inseln
   c += "<div class=\"cchips\">"+dayChip(sel)+(p.nl ? evNlBtn(p) : "")+(evLoc(p) ? "<button type=\"button\" class=\"gtag evat\" data-act=\"evloc\" data-pid=\""+esc(evLoc(p).id)+"\" aria-label=\"Location öffnen: "+esc(evLoc(p).n)+"\">"+ic("pin", "ii")+" "+esc(evLoc(p).n)+"</button>" : "")+visBtn(sel, "cvis", true)+(grpNames(p) ? "<button type=\"button\" class=\"gtag on\" data-act=\"grppick\" data-id=\""+sel+"\">"+ic("group", "ii")+" "+esc(grpNames(p))+"</button>" : "")+"</div>";
+  var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
+  var dn = !!T().done[sel], ph = photosAll(sel).length, nc = (CMTS[sel]||[]).length;
+  var tl = "<div class=\"jp-tiles ctiles\" data-id=\""+sel+"\">";
+  if(dk) tl += "<button type=\"button\" class=\"jp-tile"+(dn?" on":"")+"\" data-act=\"done\" aria-pressed=\""+dn+"\">"+I(dn ? "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.5 10.2l2.4 2.4 4.6-4.9\"/>" : "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/>")+"<span>"+(dn?"Erledigt":"Abhaken")+"</span></button>";
+  else if(D) tl += "<button type=\"button\" class=\"jp-tile pri\" data-act=\"planpick\" data-pid=\""+sel+"\">"+I(IC.add)+"<span>Zur Planung</span></button>";
+  else tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"revisit\" data-pid=\""+sel+"\">"+I(IC.cal)+"<span>Einplanen</span></button>";
+  if(dk){ var crv = rateOf(sel), crr = RATES.filter(function(r){ return r[0]===crv; })[0];
+    tl += "<button type=\"button\" class=\"jp-tile crate"+(crr?" set":"")+"\""+(crr ? " style=\"--rc:"+crr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"menu\">"+
+         "<svg viewBox=\"0 0 20 20\" fill=\""+(crr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg><span>"+(crr ? crr[1] : "Bewerten")+"</span></button>"; }
+  if(!isRO() && !p.nl && (hasLoc(p) || p.addr)) tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
+  tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"jpedit\" data-pid=\""+sel+"\">"+I(IC.note)+"<span>Details</span>"+(ph+nc ? "<i class=\"tbadge\">"+(ph+nc)+"</i>" : "")+"</button>";
+  tl += "<button type=\"button\" class=\"jp-tile\" data-act=\"cardmore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
+  tl += "</div>";
+  c += tl;
+  if(cph.length || cadd) c += "<div class=\"cphrow n"+Math.min(3, cph.length)+"\">"+cph.slice(0,3).map(function(x, k){ return "<button type=\"button\" class=\"cphi\" data-act=\"cphopen\" data-ph=\""+x+"\" aria-label=\""+(k===0 ? cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen" : "Foto "+(k+1)+" ansehen")+"\"><img data-ph=\""+x+"\" alt=\"\">"+(k===Math.min(3, cph.length)-1 && cph.length>1 ? "<b>"+cph.length+"</b>" : "")+"</button>"; }).join("")+cadd+"</div>";
   var cad = evLoc(p) ? (evLoc(p).addr||"") : p.addr;
   if(cad || p.note || noteOf(sel)) c += "<p class=\"cnote\">"+[cad ? esc(cad) : "", p.note ? esc(p.note) : "", noteOf(sel) ? "<span class=\"cmine\">"+esc(noteOf(sel).length > 140 ? noteOf(sel).slice(0,138)+" …" : noteOf(sel))+"</span>" : ""].filter(Boolean).join("<br>")+"</p>";
   if(hasLoc(p) && !p.nl) c += ohLine(p, dk);
   if(hasLoc(p) && !p.nl) c += frLine(p)+rvChips(p);
   if(hasLoc(p) && !p.nl) c += stationLine(p);
-  var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
-  var dn = !!T().done[sel], ph = photosAll(sel).length, nc = (CMTS[sel]||[]).length;
-  c += "<div class=\"jp-tiles ctiles\" data-id=\""+sel+"\">";
-  if(dk) c += "<button type=\"button\" class=\"jp-tile"+(dn?" on":"")+"\" data-act=\"done\" aria-pressed=\""+dn+"\">"+I(dn ? "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.5 10.2l2.4 2.4 4.6-4.9\"/>" : "<circle cx=\"10\" cy=\"10\" r=\"7.5\"/>")+"<span>"+(dn?"Erledigt":"Abhaken")+"</span></button>";
-  else if(D) c += "<button type=\"button\" class=\"jp-tile pri\" data-act=\"planpick\" data-pid=\""+sel+"\">"+I(IC.add)+"<span>Zur Planung</span></button>";
-  else c += "<button type=\"button\" class=\"jp-tile\" data-act=\"revisit\" data-pid=\""+sel+"\">"+I(IC.cal)+"<span>Einplanen</span></button>";
-  if(dk){ var crv = rateOf(sel), crr = RATES.filter(function(r){ return r[0]===crv; })[0];
-    c += "<button type=\"button\" class=\"jp-tile crate"+(crr?" set":"")+"\""+(crr ? " style=\"--rc:"+crr[2]+"\"" : "")+(isRO() ? " disabled" : " data-act=\"ratepick\"")+" aria-haspopup=\"menu\">"+
-         "<svg viewBox=\"0 0 20 20\" fill=\""+(crr ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.5L10 13.5l-4.1 2.2.9-4.5L3.4 8l4.6-.6z\"/></svg><span>"+(crr ? crr[1] : "Bewerten")+"</span></button>"; }
-  if(!isRO() && !p.nl && (hasLoc(p) || p.addr)) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"go\">"+I(IC.route)+"<span>Route</span></button>";
-  c += "<button type=\"button\" class=\"jp-tile\" data-act=\"jpedit\" data-pid=\""+sel+"\">"+I(IC.note)+"<span>Details</span>"+(ph+nc ? "<i class=\"tbadge\">"+(ph+nc)+"</i>" : "")+"</button>";
-  c += "<button type=\"button\" class=\"jp-tile\" data-act=\"cardmore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
-  c += "</div>";
   el.innerHTML = c; el.hidden = false; fillPhotos(el); placeFloating();
 }
 /* weitere Aktionen zu einem Ort als Pop-up-Menü – dasselbe Menü für „Mehr“ an der Ortskarte und „⋯“ im Detail-Fenster:
@@ -20536,8 +20591,8 @@ document.addEventListener("click", function(e){
     case "wparked": wParkedOpen = !wParkedOpen; lsSet("rp-wpark", wParkedOpen ? "1" : "0"); renderSheet(); break;
     case "wpark": setPark(t.getAttribute("data-pid") || id || sel, true); break;
     case "wunpark": setPark(t.getAttribute("data-pid") || id || sel, false); break;
-    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(); break;
-    case "srchopen": closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
+    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(true); break;
+    case "srchopen": if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
     case "chgo": openChPage(t.getAttribute("data-v")); break;
@@ -21374,6 +21429,8 @@ document.addEventListener("keydown", function(e){
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-apq")){ e.preventDefault(); var apq = e.target.getAttribute("data-apq"); if((apRes[apq]||[]).length) apPick(apq, 0); else apInput(apq, e.target.value); return; }
   if(e.key==="Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-geo")){ e.preventDefault(); var gp = e.target.getAttribute("data-geo"); if((geoRes[gp]||[]).length) geoPick(gp, 0); else geoSearch(gp, e.target.value); }
 });
+/* Suche offen: Antippen in der oberen Leiste (Reiter, Reise-Auswahl, Plus …) schließt die Suche zuerst, die Aktion läuft dann normal weiter */
+document.addEventListener("click", function(e){ var t = e.target; if($("srchPop").hidden || !t || !t.closest || !t.closest(".top")) return; if(t.closest("[data-act=srchopen]")) return; closeSearch(); }, true);
 document.addEventListener("keydown", function(e){ if(e.key!=="Escape") return; if($("suPop")) closeSignup(); else if(!$("srchPop").hidden) closeSearch(); else if(tab==="trip" && $("jPop").hidden && $("acctPop").hidden && $("catPop").hidden) closeTrip(); else if(!$("jPop").hidden) closeJPop(); else if(!$("catPop").hidden){ if(!fgCancel()) closeCatPop(); } else if(!$("acctPop").hidden) accBack(); else if(draft.open){ draft.open = false; renderWishPop(); scheduleOverlay(); } });
 /* Escape am Rechner: schließt das oberste Menü oder Fenster – wie ein Tipp daneben bzw. auf × (Formulare mit Eingaben bleiben offen) */
 document.addEventListener("keydown", function(e){

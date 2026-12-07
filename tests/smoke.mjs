@@ -3083,7 +3083,7 @@ await test("Plus auf der Karte: Menü geht einmal auf und zuckt danach nicht ern
 
 await test("Suche: Kategorien lassen sich direkt nach dem Öffnen (Tastatur offen) wischen", async () => {
   await seed();
-  await rp(`openSearch(); true`); await page.waitForTimeout(150);
+  await rp(`openSearch(true); true`); await page.waitForTimeout(150);
   ok(await rp(`document.activeElement && document.activeElement.id==="srchIn"`), "Eingabefeld nicht aktiv");
   // iOS nimmt das Wischen hier teils nicht an – dann wischt die App selbst. Nachgestellt mit Touch-Ereignissen ohne eigenes Scrollen des Browsers.
   const l = await rp(`(function(){ var el = document.getElementById("srCats"), r = el.getBoundingClientRect(), y = r.top + r.height/2, x0 = r.right - 30;
@@ -6248,8 +6248,13 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
 });
 
 await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld mit × daneben, Filterzeile, runde Arten-Knöpfe, oben Karte sichtbar; Tastatur – nichts springt; Zuletzt gesucht", async () => {
-  await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); openSearch(); document.activeElement && document.activeElement.blur(); true`);
-  await page.waitForTimeout(450); await kbSettle();
+  await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); true`);
+  // Lupe auf der Karte: Suche geht OHNE Tastatur auf (erst beim Antippen des Felds); obere Leiste bleibt sichtbar und bedienbar
+  await click("#srchBtn"); await page.waitForTimeout(450); await kbSettle();
+  ok(await visible("#srchPop") && await rp(`document.activeElement!==$("srchIn")`), "Suche öffnet gleich mit Tastatur (Feld fokussiert)");
+  const tb = await page.evaluate(() => { const t = document.getElementById("tabbar"), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
+    return {op:getComputedStyle(t).opacity, top:!!(hit && hit.closest(".top")), h:r.height}; });
+  ok(tb.op==="1" && tb.top && tb.h > 0, "Obere Leiste bei offener Suche weg oder verdeckt "+JSON.stringify(tb));
   const H = await page.evaluate(() => innerHeight), VH = H - 380, card = "#srchPop .ag-card";
   ok(await rp(`$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-grip") && !document.querySelector("#srchPop h2, #srchPop h3, #srchPop .sh-head")`), "Griff fehlt oder noch ein Titel");
   const b0 = await page.locator(card).boundingBox(), x = await page.locator("#srchPop .sr-x").boundingBox(), f = await page.locator("#srchPop .sr-fld").boundingBox();
@@ -6297,7 +6302,41 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await rp(`select(null); openSearch(); true`); await page.waitForTimeout(200);
   await click("#srchPop .sr-x"); await page.waitForTimeout(200);
   ok(!(await visible("#srchPop")), "× schließt die Suche nicht");
+  // Antippen in der oberen Leiste schließt die Suche (Reise-Auswahl öffnet normal); Lupe erneut schließt sie ebenfalls
+  await rp(`openSearch(); true`); await page.waitForTimeout(200);
+  await click("#tripBtn"); await page.waitForTimeout(300);
+  ok(!(await visible("#srchPop")), "Tipp auf die obere Leiste lässt die Suche offen");
+  await rp(`closeMenus(); true`); await page.waitForTimeout(150);
+  await click("#srchBtn"); await page.waitForTimeout(250); await click("#srchBtn"); await page.waitForTimeout(250);
+  ok(!(await visible("#srchPop")), "Lupe erneut schließt die Suche nicht");
   await rp(`lsSet("rp-sr-hist", ""); true`);
+});
+
+await test("Tastatur: Feld in einem schwebenden Menü („Anderen Ort suchen“ in der Suche) liegt mit seinen Vorschlägen über der Tastatur, danach wieder an seiner Stelle", async () => {
+  await seed(); await rp(`closeMenus(); openSearch(); true`); await page.waitForTimeout(400);
+  await click("#srchPop [data-act=srlocpick]"); await page.waitForTimeout(300);
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  const m0 = await page.locator("#jpMenu").boundingBox();
+  await page.locator("#srLocQ").focus();
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(450);
+  let f = await page.locator("#srLocQ").boundingBox(), m = await page.locator("#jpMenu").boundingBox();
+  ok(await rp(`document.body.classList.contains("kb")`), "Tastatur nicht erkannt");
+  ok(f.y + f.height <= VH - 4 && f.y >= 0, "Feld unter der Tastatur "+JSON.stringify({f, VH}));
+  ok(m.y + m.height <= VH + 1, "Menü reicht unter die Tastatur "+JSON.stringify({m, VH}));
+  // Vorschläge kommen: Menü wächst, bleibt aber über der Tastatur, Feld bleibt sichtbar
+  await page.evaluate(() => { document.getElementById("srLocRes").innerHTML = Array.from({length:6}, (_, i) => '<button type="button" role="menuitem"><span class="cm-t"><b>Ort '+i+'</b><small>Stadt, Land</small></span></button>').join(""); });
+  await page.waitForTimeout(300);
+  f = await page.locator("#srLocQ").boundingBox(); m = await page.locator("#jpMenu").boundingBox();
+  const r0 = await page.locator("#srLocRes button").first().boundingBox();
+  ok(m.y + m.height <= VH + 1 && m.y >= 0, "Menü mit Vorschlägen unter der Tastatur "+JSON.stringify({m, VH}));
+  ok(f.y >= m.y - 1 && f.y + f.height <= VH - 4, "Feld mit Vorschlägen verdeckt "+JSON.stringify({f, m, VH}));
+  ok(r0.y + r0.height <= VH, "Erster Vorschlag unter der Tastatur "+JSON.stringify({r0, VH}));
+  await shot("tastatur-menue-ort");
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(400);
+  const m2 = await page.locator("#jpMenu").boundingBox();
+  ok(Math.abs(m2.y - m0.y) <= 1, "Menü kehrt nicht an seine Stelle zurück "+JSON.stringify([m0.y, m2.y]));
+  await rp(`closeJpMore(); closeSearch(); true`);
 });
 
 await test("Tastatur im Pop-up: Querformat", async () => { await kbPop(KB_ZIEL, "#zPop", "ziel-quer"); }, QUER);
@@ -8035,7 +8074,7 @@ await test("Karte warm wie im Design Papier (auch im bisherigen Design): Land cr
   await rp(`document.documentElement.removeAttribute("data-theme")`);
 });
 
-await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Höhe fest (1–3 Fotos, langer Name)", async () => {
+await test("Ortskarte als Bereich von unten: Titel über Knöpfen und Fotos, × frei, Kachel „Foto“ rechts neben den Fotos, Höhe fest (0–3 Fotos, langer Name)", async () => {
   // Ferdinand 07.12.: statt Pop-up unten angedockt; im Design Papier stand der Titel links neben den Fotos und das × lag hinter einem Foto
   await seed();
   await rp(`T().places.p4.n = "Katz's Delicatessen and the Very Long Name Lower East Side Pastrami Corner"; true`);
@@ -8050,12 +8089,16 @@ await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Hö
       await page.waitForTimeout(150); await shot("ortskarte-"+vp.width+"-"+n+"fotos");
       const r = await page.evaluate(() => { const c = document.querySelector("#card"), cr = c.getBoundingClientRect(), h = c.querySelector(".cht h3").getBoundingClientRect(), x = c.querySelector(".x").getBoundingClientRect();
         const ims = [...c.querySelectorAll(".cphrow .cphi")].map(e => e.getBoundingClientRect()), top = document.elementFromPoint(x.left + x.width/2, x.top + x.height/2);
-        return {l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
+        const ad = c.querySelector(".cphrow .cphadd"), adr = ad && ad.getBoundingClientRect(), tl = c.querySelector(".ctiles").getBoundingClientRect(), lastIm = ims.length ? ims[ims.length-1] : null;
+        const glas = getComputedStyle(c).backdropFilter || getComputedStyle(c).webkitBackdropFilter || "";
+        return {ad:!!ad, adL:adr && adr.left, adTop:adr && adr.top, adR:adr && adr.right, lastR:lastIm && lastIm.right, lastTop:lastIm && lastIm.top, tlBot:tl.bottom, tlTop:tl.top, glas:/blur/.test(glas), l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
           n:ims.length, imTop:Math.min(...ims.map(i => i.top)), imL:Math.min(...ims.map(i => i.left)), imR:Math.max(...ims.map(i => i.right)), sw:c.scrollWidth, cw:c.clientWidth, maxH:parseFloat(c.style.maxHeight)}; });
       const m = vp.width+"/"+n+": "+JSON.stringify(r);
       ok(r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5, "nicht unten über die volle Breite angedockt "+m);
       ok(r.n===n, "Fotoanzahl stimmt nicht "+m);
-      ok(r.imTop >= r.hBot, "Titel steht nicht über den Fotos "+m);
+      ok(r.imTop >= r.hBot && r.tlTop >= r.hBot && r.imTop >= r.tlBot, "Reihenfolge Titel → Knöpfe → Fotos stimmt nicht "+m);
+      ok(r.ad && Math.abs(r.adTop - r.lastTop) < 2 && r.adL >= r.lastR && r.adR <= r.W - 8, "Kachel „Foto“ nicht rechts neben den Fotos "+m);
+      ok(r.glas, "Ortskarte nicht aus Glas wie die Suche "+m);
       ok(r.hW > r.W*0.5 && r.hR <= r.xl + 1, "Titel zu schmal oder unter dem × "+m);
       ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
       ok(r.imL >= 8 && r.imR <= r.W - 8 && r.sw <= r.cw + 1, "Fotos zu breit "+m);
@@ -8066,6 +8109,12 @@ await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Hö
       ok(pt.y > 60 && pt.y < pt.top - 10 && pt.x > 0 && pt.x < pt.W, "gewählter Punkt nicht oberhalb der Ortskarte sichtbar "+m+" "+JSON.stringify(pt));
     }
     ok(await page.evaluate(() => getComputedStyle(document.querySelector("#card"), "::before").content!=="none"), "Griff fehlt");
+    // ohne Fotos: eine breite Kachel „Foto hinzufügen“; Beobachter: keine Kachel
+    await rp(`T().photos.p4 = []; renderCard(); true`); await page.waitForTimeout(100);
+    ok(await rp(`(function(){ var a = document.querySelector("#card .cphrow.n0 .cphadd"); return !!a && a.textContent.trim()==="Foto hinzufügen" && a.getBoundingClientRect().width > innerWidth*0.7; })()`), "ohne Fotos fehlt die breite Kachel „Foto hinzufügen“");
+    await rp(`T().photos.p4 = ["ph_a"]; window.__ro0 = isRO; isRO = function(){ return true; }; renderCard(); true`); await page.waitForTimeout(100);
+    ok(await rp(`!document.querySelector("#card .cphadd") && !!document.querySelector("#card .cphrow .cphi")`), "Beobachter sieht „Foto hinzufügen“");
+    await rp(`isRO = window.__ro0; renderCard(); true`);
     await page.locator("#card .x").click(); await page.waitForTimeout(250);
     ok(!(await visible("#card")), "× schließt die Ortskarte nicht");
   }
