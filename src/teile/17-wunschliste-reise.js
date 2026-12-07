@@ -125,7 +125,7 @@ function renderWish(){
   // Kopf: Suche + Hinzufügen, darunter eine Zeile Filter-Chips; Details jeweils im Auswahlfenster
   var gs = groups();
   if(wView==="grp" && !gs.length) wView = "cat";
-  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
+  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …")+"\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
     "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\">+</button></div>";
   var ck = catKeys();
   var catLbl = catFilter._none ? "Keine Kategorie" : !ck.length ? "Kategorie" : ck.length===1 ? CATNAME[ck[0]] : ck.length+" Kategorien";
@@ -151,8 +151,22 @@ function renderWish(){
     h += "<form class=\"f\" id=\"nlForm\"><label><span>Name der neuen Liste</span><input type=\"text\" id=\"nlName\" maxlength=\"40\" value=\""+esc(newList.name)+"\" placeholder=\"z. B. Rooftop-Bars\" autocomplete=\"off\"></label>"+
          "<div class=\"row\"><button class=\"btn\" type=\"submit\">Liste anlegen</button><button class=\"btn g\" type=\"button\" data-act=\"nlcancel\">Abbrechen</button></div></form>";
   }
+  if(k2() && !isRO() && !anyF && !newList.open) h += k2SugBlock(); // Gemerkt (Ferdinand 08.12.): was zum Tag passt, steht oben
   h += "<div id=\"wishRes\">"+wishResults()+"</div>";
   return h;
+}
+/* „Passt zu Do, 22. Okt“ – die früheren Vorschläge (Glühbirne) als erster Abschnitt in Gemerkt; „Einplanen“ plant am gewählten Tag ein */
+function k2SugBlock(){
+  var D = dayByKey(cur); if(!D || allOn()) return "";
+  var sug = suggest(cur, 3), HD = D.hotel; if(!sug.length) return "";
+  var h = "<div class=\"sec dsugs k2sugs\"><h5>Passt zu "+esc(k2DayLbl(D))+"</h5><div class=\"sugs\">";
+  sug.forEach(function(x){
+    var where = !x.near ? "" : (HD && x.near===HD) ? fmtDist(x.d)+" vom Hotel · " : (x.near.id && P(x.near.id)) ? fmtDist(x.d)+" von "+x.near.n+" · " : fmtDist(x.d)+" entfernt · ";
+    h += "<div class=\"sug\" data-id=\""+x.w.id+"\">"+badge(x.w.c)+"<div class=\"m\"><button type=\"button\" class=\"nm\" data-act=\"focus\">"+esc(x.w.n)+"</button>"+
+         "<div class=\"sub\">"+esc(where)+"+"+x.ins.extra+" Min. Umweg</div></div>"+
+         "<button type=\"button\" class=\"btn s\" data-act=\"plan\">Tag "+D.n+"</button></div>";
+  });
+  return h+"</div><h5 class=\"k2all\">Alles Gemerkte</h5></div>";
 }
 /* Filter der Wunschliste als Auswahlfenster */
 var wfiltK = "";

@@ -1097,7 +1097,7 @@ var DM_VIEW = {
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
-var K2DM = {"#rail":["#k2h .k2day", "up"], "#body .dkbs [data-act=recap]":["#k2h [data-act=daymore]", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
+var K2DM = {"#rail":["#k2h .k2day", "up"], "#body .dkbs [data-act=recap]":["#k2h .k2day", "up"], "#body li.wi":["#body li.wi", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
@@ -1107,6 +1107,8 @@ function dmGo(i){
   var t = document.querySelector(sel), lyA = t && t.closest && t.closest("#layers"); if(lyA && lyA.getAnimations) lyA.getAnimations().forEach(function(a){ try { a.finish(); } catch(e){} }); // Bereich von unten: Endlage messen, nicht mitten im Einfahren
   var r = t && t.getBoundingClientRect();
   if(t && r.width && r.height){ try { t.scrollIntoView({block:"nearest", inline:"nearest"}); } catch(e){} r = t.getBoundingClientRect(); }
+  // Bereich von unten halb offen: sein Scrollbereich reicht unter den Bildschirmrand, „nearest“ scrollt dann nicht – selbst nachschieben
+  if(t && r.height && r.bottom > innerHeight - 8){ var sc = t.parentElement; while(sc && sc!==document.body && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; if(sc && sc!==document.body){ sc.scrollTop += r.bottom - innerHeight + 60; r = t.getBoundingClientRect(); } }
   if(!t || !r.width || !r.height){ dmBack(); var m = dm.querySelector(".dm-miss"); if(m){ m.hidden = false; m.textContent = "Das erscheint in deiner App, sobald du eine Reise mit Orten und Fotos hast."; } return null; }
   var sp = document.createElement("div"); sp.id = "dmSpot"; sp.className = "dm-spot"; sp.setAttribute("role", "dialog"); sp.setAttribute("aria-label", st.t);
   var pad = 6, x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad), w = Math.min(innerWidth - 8, r.width + pad*2), h = Math.min(innerHeight - 8, r.height + pad*2), below = y + h + 130 < innerHeight, inside = !below && y < 130;
