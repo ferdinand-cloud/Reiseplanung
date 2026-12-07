@@ -5762,7 +5762,7 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 /* ===== Chat-Info (Ferdinand 07.12.2026, Entwurf M2): Seite von rechts, oben weich unscharf das Profilbild, Bild + Name mittig,
    vier runde Knöpfe mit Text darunter, darunter ruhige Inseln. Seite „Geteilt“ mit Reitern, Suche im Chat mit Trefferliste + Pfeilen. ===== */
 .chi{position:fixed;inset:0;z-index:45;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:color-mix(in srgb,var(--ink) 4%,var(--sheet));color:var(--ink);
-  transform:translateX(100%);transition:transform .32s cubic-bezier(.32,.72,0,1);padding:0 0 calc(env(safe-area-inset-bottom,0px) + 28px);box-sizing:border-box}
+  transform:translateX(100%);transition:transform var(--slide,.5s) cubic-bezier(.32,.72,0,1);padding:0 0 calc(env(safe-area-inset-bottom,0px) + 28px);box-sizing:border-box}
 .chi.on{transform:none}
 .chi[hidden]{display:none}
 @media (min-width:700px){ .chi{left:auto;width:min(440px,100%);box-shadow:-10px 0 40px rgba(0,0,0,.12)} }
@@ -5848,11 +5848,11 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .chs-x{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;padding:0;color:var(--ink);place-items:center;cursor:pointer}
 .chs-x svg{width:15px;height:15px}
 /* Chat öffnen/schließen (Ferdinand 07.12.2026): Übersicht ohne Einblenden; Chat schiebt sich von rechts herein und beim Zurück nach rechts weg */
-.ch-conv.ch-slin{position:relative;z-index:1;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);animation:chSlIn .32s cubic-bezier(.32,.72,0,1) both}
+.ch-conv.ch-slin{position:relative;z-index:1;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);animation:chSlIn var(--slide,.5s) cubic-bezier(.32,.72,0,1) both}
 @keyframes chSlIn{from{transform:translateX(100%)}to{transform:none}}
-.ch-under.ch-slund{animation:chSlDim .32s ease both}
+.ch-under.ch-slund{animation:chSlDim var(--slide,.5s) ease both}
 @keyframes chSlDim{from{filter:none}to{filter:brightness(.86)}}
-.ch-ghost{position:fixed;z-index:22;overflow:hidden;pointer-events:none;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);transition:transform .3s cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column}
+.ch-ghost{position:fixed;z-index:22;overflow:hidden;pointer-events:none;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);transition:transform var(--slide,.5s) cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column}
 .ch-ghost>.ch-conv{height:100%}
 .ch-ghost.out{transform:translateX(100%)}
 .chview.ch-fx .ch-list .ls-row,.ch-list .ls-row.ch-ret{animation:none}
@@ -5909,16 +5909,16 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 .chi-stick .chi-top{position:static}
 .chi-stick .chi-map{height:min(220px,28vh)}
 /* Chat-Info-Unterseiten: von rechts herein, zurück nach rechts weg */
-.chi.chi-fwd{animation:chiFwd .32s cubic-bezier(.32,.72,0,1) both;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+.chi.chi-fwd{animation:chiFwd var(--slide,.5s) cubic-bezier(.32,.72,0,1) both;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
 @keyframes chiFwd{from{transform:translateX(100%)}to{transform:none}}
-.chi.chi-gh{pointer-events:none;transition:transform .3s cubic-bezier(.32,.72,0,1)}
-.chi.chi-gh.under{z-index:44;animation:chiDim .32s ease both}
+.chi.chi-gh{pointer-events:none;transition:transform var(--slide,.5s) cubic-bezier(.32,.72,0,1)}
+.chi.chi-gh.under{z-index:44;animation:chiDim var(--slide,.5s) ease both}
 @keyframes chiDim{to{filter:brightness(.88)}}
 .chi.chi-gh.over{z-index:46;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
 .chi.chi-gh.over.out{transform:translateX(100%)}
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
    Neue Bereiche von unten nutzen var(--in-up) / var(--in-dim). */
-:root{--in-up:.52s;--in-dim:.4s}
+:root{--in-up:.43s;--in-dim:.4s}
 .pv-panel,.sh-on .sh-card,.pop.sh-on.fx-in > *,.acctpop.sh-on.fx-in > *,
 #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch,
 #jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp,.gp-sh,.card,#jpMenu.lm-sheet{animation-duration:var(--in-up) !important}
@@ -5926,7 +5926,7 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 
 /* Werkzeug-Menü als Bereich von unten (Ferdinand 07.12.: nicht als Pop-up); gleiche Bewegung wie „Unterwegs“ (lmUp .52s) */
 .l-hd{display:none}
-body.k2e #layers.layers{position:fixed;z-index:90;left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;min-width:0;max-width:560px;margin:0 auto;max-height:min(82vh,calc(100dvh - 90px)) !important;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(22px + env(safe-area-inset-bottom,0px));border:0;border-radius:24px 24px 0 0;background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -10px 40px rgba(0,0,0,.22);animation:lmUp var(--in-up,.52s) cubic-bezier(.2,.8,.2,1) !important}
+body.k2e #layers.layers{position:fixed;z-index:90;left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;min-width:0;max-width:560px;margin:0 auto;max-height:min(82vh,calc(100dvh - 90px)) !important;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(22px + env(safe-area-inset-bottom,0px));border:0;border-radius:24px 24px 0 0;background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 -10px 40px rgba(0,0,0,.22);animation:lmUp var(--in-up,.52s) cubic-bezier(.2,.8,.2,1) !important}
 body.k2e #layers .l-hd{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;margin:0 0 6px}
 body.k2e #layers .l-grip{grid-column:1/-1;justify-self:center;display:block;width:38px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 0 8px}
 body.k2e #layers .l-x{width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;font:500 19px/1 var(--f-body);color:var(--ink);padding:0;cursor:pointer}
@@ -5938,9 +5938,9 @@ body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rg
   background:color-mix(in srgb,var(--ink) 4%,var(--sheet));-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 .ag-pg > .ag-pgtop{margin:0 -16px 6px;background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 .ag-pg > .ag-head{margin:4px 2px 14px}
-.acctpop.acpg.fx-in > .ag-card.ag-pg{animation:acpgIn var(--in-side,.32s) cubic-bezier(.32,.72,0,1) both !important;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
+.acctpop.acpg.fx-in > .ag-card.ag-pg{animation:acpgIn var(--slide,.5s) cubic-bezier(.32,.72,0,1) both !important;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
 @keyframes acpgIn{from{transform:translateX(100%)}to{transform:none}}
-.acctpop.acpg-gh{display:grid;padding:0;place-items:stretch;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none;pointer-events:none;z-index:60;transition:transform var(--in-side,.32s) cubic-bezier(.32,.72,0,1)}
+.acctpop.acpg-gh{display:grid;padding:0;place-items:stretch;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none;pointer-events:none;z-index:60;transition:transform var(--slide,.5s) cubic-bezier(.32,.72,0,1)}
 .acctpop.acpg-gh > .ag-card{animation:none !important;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
 .acctpop.acpg-gh.out{transform:translateX(100%)}
 /* Unteransicht über der Konto-Seite: Seite bleibt stehen, abgedunkelt dahinter */
@@ -5955,6 +5955,8 @@ body.k2e.k2lay::after{content:"";position:fixed;inset:0;z-index:89;background:rg
   .acctpop.acpg > .ag-card.ag-pg,.acctpop.acpg-gh > .ag-card.ag-pg{box-shadow:-10px 0 40px rgba(0,0,0,.12)}
   .acpg-bg{left:auto;width:min(440px,100%)}
 }
+/* Tempo aller Seitenübergänge von rechts (Chat, Chat-Info, Unterseiten): Ferdinand 07.12.2026 „langsamer“ → .5s (vorher .32s) */
+:root{--slide:.5s}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6398,8 +6400,8 @@ var FX = (function(){
 })();
 
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
-   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s → UPV px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
-var UPV = 700, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
+var UPV = 840, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
 document.addEventListener("animationstart", function(e){
   var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
@@ -10107,7 +10109,7 @@ function chOpenConv(cid){
   chNewOn = false; chNewQ = ""; chOpen = cid; chMsgs = (CHMC[cid] || []).slice(); chMsgErr = false; chPickOn = false; chRe = null; renderCh(true);
   // Chat schiebt sich von rechts herein, die Übersicht bleibt darunter stehen (Ferdinand 07.12.2026)
   if(under && cv.classList.contains("conv")){ var cvn = cv.querySelector(".ch-conv"); cv.insertBefore(under, cv.firstChild); under.scrollTop = CHRET.sc || 0;
-    if(cvn){ cvn.classList.add("ch-slin"); setTimeout(function(){ cvn.classList.remove("ch-slin"); under.remove(); }, 340); } else under.remove(); }
+    if(cvn){ cvn.classList.add("ch-slin"); setTimeout(function(){ cvn.classList.remove("ch-slin"); under.remove(); }, 540); } else under.remove(); }
   chSubMsgs(cid);
 }
 function chSubMsgs(cid){
@@ -11325,7 +11327,7 @@ function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid 
   chCloseConv(); chPopping = false; renderCh();
   el.scrollTop = CHRET.sc || 0;
   if(old){ var gh = document.createElement("div"); gh.className = "ch-ghost"; gh.setAttribute("aria-hidden", "true"); gh.style.cssText = "left:"+r0.left+"px;top:"+r0.top+"px;width:"+r0.width+"px;height:"+r0.height+"px";
-    gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 340); }
+    gh.appendChild(old); document.body.appendChild(gh); void gh.offsetWidth; gh.classList.add("out"); setTimeout(function(){ gh.remove(); }, 540); }
   if(!cid) return;
   var row = el.querySelector("[data-act=chopen][data-v=\""+(window.CSS && CSS.escape ? CSS.escape(cid) : cid)+"\"]"); if(!row) return;
   var r = row.getBoundingClientRect(), top = parseFloat(getComputedStyle(el).paddingTop) || 0, bot = el.clientHeight - 12;
@@ -11569,7 +11571,7 @@ function chiOpen(){ if(!chOpen || chNewOn) return; var el = $("chInfo"); if(!el)
   CHI = {cid:chOpen, v:"info", tab:"ph"}; el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Chat-Info"); chiRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
 function chiClose(now){ var el = $("chInfo"); chPlsStop(); if(!CHI && (!el || el.hidden)) return; CHI = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
-  if(now || reduceMotion) { el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!CHI){ el.hidden = true; el.innerHTML = ""; } }, 320); }
+  if(now || reduceMotion) { el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!CHI){ el.hidden = true; el.innerHTML = ""; } }, 520); }
 // Unterseiten (Geteilt, Reisen, Abstimmungen) schieben sich wie ein Chat von rechts herein und beim Zurück nach rechts weg (Ferdinand 07.12.2026);
 // Reiter innerhalb von „Geteilt“ wechseln ohne Bewegung. Die alte Seite liegt kurz als Kopie darunter bzw. darüber.
 function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir = !el || reduceMotion || from===v ? 0 : v==="info" ? -1 : from==="info" ? 1 : 0, gh = null;
@@ -11577,7 +11579,7 @@ function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir
     if(old){ old.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); gh.appendChild(old); } document.body.appendChild(gh); gh.scrollTop = sc; }
   CHI.v = v; if(tab) CHI.tab = tab; chiRender(); if(el) el.scrollTop = 0;
   if(gh){ el.classList.remove("chi-fwd"); void el.offsetWidth; if(dir > 0) el.classList.add("chi-fwd"); else gh.classList.add("out");
-    clearTimeout(chiGo.t); chiGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".chi-gh").forEach(function(g){ g.remove(); }); }, 340); } }
+    clearTimeout(chiGo.t); chiGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".chi-gh").forEach(function(g){ g.remove(); }); }, 540); } }
 function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }

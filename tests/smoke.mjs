@@ -454,12 +454,12 @@ await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position un
   await page.tap(row); await page.waitForTimeout(60);
   const sl = await page.evaluate(() => { const c = document.querySelector("#chView .ch-conv"); return {cls:c.classList.contains("ch-slin"), under:!!document.querySelector("#chView .ch-under .ch-list"), x:c.getBoundingClientRect().left}; });
   ok(sl.cls && sl.under && sl.x > 20, "Chat kommt nicht von rechts: "+JSON.stringify(sl));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
   ok(await rp(`!document.querySelector("#chView .ch-under") && document.querySelector("#chView .ch-conv").getBoundingClientRect().left===0`), "Übersicht darunter bleibt nach dem Hereinschieben stehen");
   await page.tap("#chView [data-act=chback]"); await page.waitForTimeout(60);
   const go = await page.evaluate(() => { const g = document.querySelector(".ch-ghost"); return {g:!!g, out:!!g && g.classList.contains("out"), list:!!document.querySelector("#chView .ch-list"), ids:!!g && !!g.querySelector("[id]")}; });
   ok(go.g && go.out && go.list && !go.ids, "Chat geht nicht nach rechts weg: "+JSON.stringify(go));
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
   ok(await rp(`!chOpen && !document.querySelector(".ch-ghost") && !document.querySelector('#chView [data-v="u_me_u9"]').classList.contains("ch-ret")`), "Zurück-Knopf: Rest bleibt stehen oder Chat blau markiert");
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; true`);
 });
@@ -3885,7 +3885,7 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok(await page.locator("#jpMenu .lm-body [data-act=loptopen]").count()===1 && await page.locator("#jpMenu .lm-body [data-mode=ferry]").count()===1, "ÖPNV ohne Fähre/Routenoptionen");
   await shot("etappen-menue-oepnv");
   const segY = async () => await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
-  await page.waitForTimeout(650);   // Bereich von unten fährt ein (0,52 s)
+  await page.waitForTimeout(650);   // Bereich von unten fährt ein (ca. 0,43 s)
   ok(await visible("#lmScrim"), "Hintergrund wird nicht abgedunkelt");
   const y0 = await segY();
   await page.locator("#jpMenu .lm-seg [data-mode=walk]").click(); await page.waitForTimeout(200);
@@ -3924,12 +3924,12 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt / nicht zurück zur Etappe");
 });
 
-await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 700 px/s)", async () => {
+await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 840 px/s)", async () => {
   await seed();
   // Dauer und Höhe im Moment des Einfahrens; Geschwindigkeit = Strecke / Dauer
   const v = async (sel) => { await page.waitForFunction(sel => { const e = document.querySelector(sel); return e && /animation-duration/.test(e.getAttribute("style")||""); }, sel, {timeout:2000}).catch(() => {}); return await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return "fehlt"; const cs = getComputedStyle(e); if(cs.animationName==="none") return "keine";
     const f = {lmUp:1, srup:1, cardup:1, shup:.4}[cs.animationName] || 1; return Math.round(f*e.getBoundingClientRect().height / parseFloat(cs.animationDuration)); }, sel); };
-  const near = (x) => typeof x==="number" && Math.abs(x - 700) < 40;
+  const near = (x) => typeof x==="number" && Math.abs(x - 840) < 45;
   await rp(`openSearch()`); await page.waitForTimeout(400);
   const d1 = await v("#srchPop .ag-card.srch"); ok(near(d1), "Suche: "+d1+" px/s "+await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card.srch"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" "+cs.animationName+" "+cs.animationDuration+" "+cs.animationPlayState+" "+e.getAnimations().length+" "+document.querySelector("#srchPop").className; }));
   await rp(`closeSearch()`); await page.waitForTimeout(200);
@@ -3939,7 +3939,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await page.waitForTimeout(400);
   const d4 = await v("#jpMenu.lm-sheet"); ok(near(d4), "Etappen-Menü: "+d4+" px/s");
   const h = await page.evaluate(() => [document.querySelector("#jpMenu.lm-sheet").getBoundingClientRect().height, parseFloat(getComputedStyle(document.querySelector("#jpMenu.lm-sheet")).animationDuration)]);
-  ok(h[1] > .3 && h[1] < .8, "Etappen-Menü-Dauer unplausibel: "+h.join(" px / ")+" s");
+  ok(h[1] > .25 && h[1] < .7, "Etappen-Menü-Dauer unplausibel: "+h.join(" px / ")+" s");
 });
 
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {
@@ -6956,7 +6956,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   // Geteilt: Reiter
   await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(40);
   ok(await rp(`$("chInfo").classList.contains("chi-fwd") && !!document.querySelector(".chi-gh.under .chi-cs")`), "Unterseite kommt nicht von rechts (alte Seite darunter fehlt)");
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
   ok(await rp(`!document.querySelector(".chi-gh") && !$("chInfo").classList.contains("chi-fwd")`), "Rest der Bewegung bleibt stehen");
   ok(await rp(`document.querySelectorAll("#chInfo .chi-grid .chi-gc").length===2 && document.querySelector("#chInfo .chi-seg .on").textContent==="Fotos 2"`), "Fotos-Reiter falsch");
   await shot("chat-info-geteilt");
@@ -6966,7 +6966,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(await rp(`$("chInfo").textContent.includes("Tag 2 · Dienstag")`), "Tage-Reiter falsch");
   await page.tap("#chInfo [data-act=chiup]"); await page.waitForTimeout(40);
   ok(await rp(`!!document.querySelector(".chi-gh.over.out .chi-seg") && !!document.querySelector("#chInfo .chi-cs")`), "Zurück: Unterseite geht nicht nach rechts weg");
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(650);
   await page.tap("#chInfo [data-act=chipolls]"); await page.waitForTimeout(150);
   ok(await rp(`$("chInfo").textContent.includes("Wohin abends?")`), "Abstimmungen fehlen");
   await page.tap("#chInfo [data-act=chijump]"); await page.waitForTimeout(400);
@@ -7455,7 +7455,7 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   await page.waitForTimeout(400);
   await rp(`openSettings(); true`); await page.waitForTimeout(40);
   ok(await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); $("acctPop").classList.contains("acpg") && !!c && getComputedStyle(c).animationName==="acpgIn"`), "Konto kommt nicht als Seite von rechts");
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(800);
   ok(await rp(`var r = document.querySelector("#acctPop > .ag-card").getBoundingClientRect(); r.left===0 && r.top===0 && Math.round(r.width)===innerWidth && Math.round(r.height)===innerHeight`), "Konto-Seite füllt nicht den Bildschirm");
   ok(await rp(`var t = document.querySelector("#acctPop .ag-pgtop"); !!t && !!t.querySelector("[data-act=acctclose] svg") && /Konto/.test(t.textContent) && !document.querySelector("#acctPop .ag-x")`), "Kopf mit Zurück-Pfeil und Titel fehlt (oder altes × noch da)");
   ok(await visible("#acctPop [data-act=errsend]") || await rp(`!!document.querySelector("#acctPop [data-act=errsend]")`), "Inhalt (Fehlerprotokoll) fehlt");
@@ -7470,7 +7470,7 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   // Zurück: Seite fährt nach rechts weg
   await click("#acctPop [data-act=acctclose]"); await page.waitForTimeout(60);
   ok(await rp(`$("acctPop").hidden && !!document.querySelector(".acctpop.acpg-gh.out")`), "Zurück: Seite geht nicht nach rechts weg");
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(800);
   ok(await rp(`!document.querySelector(".acpg-gh")`), "Kopie bleibt liegen");
   await rp(`PROF = window.__p0; true`);
 });
