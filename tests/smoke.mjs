@@ -7678,6 +7678,27 @@ await test("Einstellungen › App und Karte › Karte: 3D beim Hineinzoomen, Nav
   await rp(`lsSet("rp-3dv", "1"); v3d = true; lsSet("rp-nav-3d", "1"); nav3d = true; lsSet("rp-nav-rot", "0"); navRotOn = false; closeSettings(); true`);
 });
 
+await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Reisen, Fotos, Chats, ohne Schlüssel)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-tlkey", "GEHEIM123"); ACCDL = "";
+    CH.list = [{id:"c_dl", members:["u_me", "u_x"], names:{u_x:"Mia Muster"}, last:{at:1}}]; CH.byId = {c_dl:CH.list[0]}; closeMenus(); accView = "s-daten"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Alle Daten/.test(e.textContent); })`)), "Noch grau");
+  const dl = page.waitForEvent("download", {timeout:8000});
+  await rp(`var db0 = fbDb, qs = function(docs){ return Promise.resolve({size:docs.length, docs:docs.map(function(d){ return {id:d.id, data:function(){ return d; }}; })}); };
+    fbDb = {collection:function(n){ return {doc:function(id){ return {collection:function(sub){ var q = {where:function(){ return q; }, orderBy:function(){ return q; },
+      get:function(){ return sub==="msgs" ? qs([{id:"m1", from:"u_x", t:"Hallo Test", at:1}]) : qs([{id:"p1", by:"u_me", th:"data:x"}]); }}; return q; }}; }}; }};
+    document.querySelector('#acctPop [data-act=dlall]').click(); fbDb = db0; true`);
+  const d = await dl; const path = await d.path(); const fs = await import("fs"); const j = JSON.parse(fs.readFileSync(path, "utf8"));
+  ok(/reiseplan-alle-daten-/.test(d.suggestedFilename()), "Dateiname: "+d.suggestedFilename());
+  ok(j.reisen && j.reisen.trips && Object.keys(j.reisen.trips).length > 0, "Reisen fehlen");
+  ok(j.chats.length===1 && j.chats[0].nachrichten[0].t==="Hallo Test" && /Mia Muster/.test(j.chats[0].name), "Chat fehlt: "+JSON.stringify(j.chats));
+  ok(Object.keys(j.fotos).length > 0, "Fotos fehlen");
+  ok(!JSON.stringify(j).includes("GEHEIM123"), "Schlüssel in der Datei");
+  await page.waitForTimeout(300);
+  ok(/Heruntergeladen/.test(await rp(`document.querySelector("#acctPop > .ag-pg").textContent`)), "Kein Hinweis nach dem Herunterladen");
+  await rp(`lsSet("rp-tlkey", ""); ACCDL = ""; CH.list = []; CH.byId = {}; closeSettings(); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
