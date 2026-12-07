@@ -3300,10 +3300,19 @@ await test("Nächte je Ziel: −/+ mit Fortschritt, neues Ziel bekommt offene N�
   // Griff links: drittes Ziel nach oben ziehen
   const gl = await page.locator("#tForm .tf-item.zc").first().boundingBox(), gr = await page.locator("#tForm .tf-item.zc .tf-grip").first().boundingBox();
   ok(gr.x - gl.x < 20, "Griff nicht links: "+JSON.stringify({gl, gr}));
-  const g3 = await page.locator("#tForm .tf-item.zc .tf-grip").nth(2).boundingBox();
-  await page.mouse.move(g3.x + g3.width/2, g3.y + g3.height/2); await page.mouse.down();
-  for(let i = 1; i <= 8; i++) await page.mouse.move(g3.x + g3.width/2, g3.y + g3.height/2 - (g3.y - gl.y + 10) * i / 8);
-  await page.mouse.up();
+  // Liste sichtbar unter dem festen Kopf, dann ziehen (jeden Schritt neu messen, bis zu 2 Versuche, auf den Zustand warten)
+  const zieh = async () => {
+    await page.locator("#tForm .tf-item.zc").first().evaluate(e => { const c = e.closest(".ag-card"), h = (c.querySelector(".sh-head")||{}).offsetHeight || 0; c.scrollTop += e.getBoundingClientRect().top - c.getBoundingClientRect().top - h - 20; });
+    await page.waitForTimeout(120);
+    const top = await page.locator("#tForm .tf-item.zc").first().boundingBox(), g = await page.locator("#tForm .tf-item.zc .tf-grip").nth(2).boundingBox();
+    const x = g.x + g.width/2, y0 = g.y + g.height/2, y1 = top.y + 6;
+    await page.mouse.move(x, y0); await page.mouse.down();
+    for(let i = 1; i <= 14; i++){ await page.mouse.move(x, y0 + (y1 - y0) * i / 14); await page.waitForTimeout(16); }
+    await page.mouse.up();
+    await page.waitForFunction(() => window.__rp(`tdraft && tdraft.orte[0].n==="Boston"`), null, {timeout:1500}).catch(() => {});
+  };
+  await zieh();
+  if(!(await rp(`tdraft.orte[0].n==="Boston"`))) await zieh();
   st = JSON.parse(await rp(`JSON.stringify({n:tdraft.orte.map(function(o){ return o.n; }), fr:tdraft.orte.map(function(o){ return o.from; }), s:T().start})`));
   ok(st.n[0]==="Boston" && st.fr[0]===st.s, "Umsortieren am Griff ging nicht: "+JSON.stringify(st));
   await rp(`tdraft = null; renderSheet(); true`);
