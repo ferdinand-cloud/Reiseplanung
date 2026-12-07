@@ -83,6 +83,7 @@ function tap(x, y){
   if(D) mapDays().forEach(function(dk){ ord(dk).forEach(function(id){ test(id, P(id), 20); }); });
   if(!zsm && !fz) T().hotels.forEach(function(h){ test(h.id, h, 18); });
   if(!best && wishOn() && !isRO() && !zsm && !fz) mapWishes().forEach(function(w){ test(w.id, w, 16); });
+  if(!best && D && !isRO() && tab==="day") slotAltsDay(cur).forEach(function(w){ test(w.id, w, 16); }); // Alternativen eines Platzhalters (Ringe)
   if(!best) PHMK.forEach(function(pid){ test(pid, P(pid), 14); });
   if(!best && layers.sub && !trRO()){ var sb = -1, sd = 16; TRANSIT.stations.forEach(function(st, si){ if(!stationOn(st)) return; var q = toS(st[1], st[2]), d = Math.hypot(q[0]-x, q[1]-y); if(d < sd){ sd = d; sb = si; } }); if(sb > -1){ select("sub:"+sb); return; } }
   if(!best && !trRO()){ var dh = dstAt(x, y); if(dh){ RTST = dh; select("rtst"); return; } }
@@ -591,7 +592,7 @@ function poiAdd(to, at, k, lsel){
     if(to==="day" && !dayOf(ex)){ plan(ex, k, at); }
     else if(to==="day" && !visitsOf(ex).some(function(v){ return v.k===k; })){ revisit(ex, k, at); }
     else toast(q.n+" ist schon "+(dayOf(ex) ? "am "+dayByKey(dayOf(ex)).lbl+" geplant" : "in der Wunschliste"), false);
-    poiSel = null; renderAll(); select(ex); return;
+    poiSel = null; renderAll(); select(ex); if(SLOTADD && to!=="day") slotAfterAdd(ex); return;
   }
   var lid = lsel ? lsel : ((activeList && T().lists.some(function(l){ return l.id===activeList; })) ? activeList : (T().lists[0]||{}).id || null);
   var pid = uid("w"), p = {id:pid, n:q.n.slice(0,80), c:q.c, list:lid||null, note:"", addr:(q.addr||"").slice(0,120), la:q.la, lo:q.lo}, gq = gInfo[gK(q)];
@@ -600,6 +601,7 @@ function poiAdd(to, at, k, lsel){
   T().places[pid] = p;
   if(to==="day") plan(pid, k, at); else { save(); toast(p.n+" steht in der Wunschliste", false); }
   poiSel = null; renderAll(); select(pid);
+  if(SLOTADD && to!=="day") slotAfterAdd(pid); // aus dem Platzhalter gesucht: gleich als Alternative
 }
 /* ---------- Google-Bewertungen & Fotos (Places API, Schlüssel nur auf diesem Gerät) ---------- */
 var gKey = lsGet("nyc-gkey") || "", gInfo = {}, gMsg = "";
@@ -800,6 +802,8 @@ function openCardMore(btn, id, kind){
   if(!dk && !isHs && !p.of && !isRO()) pl += p.park ? row("wunpark", I(IC.again), "Wieder auf Wunschliste", "", "Zurückstellen aufheben", " data-pid=\""+id+"\"")
     : row("wpark", I(IC.park), "Zurückstellen", "", "Aus der Wunschliste nehmen, ohne zu löschen", " data-pid=\""+id+"\"");
   if(dk && !isHs && !isRO()){ var dg0 = dgFor(dk, id); as += row("dgpick", I(IC.group), dg0 ? "Gruppe am Tag" : "Am Tag gruppieren", dg0 ? esc(grpName(dg0)) : "", "Mehrere Spots dieses Tages zusammenfassen – im Tagebuch ein Eintrag, auf der Karte einzeln", " data-pid=\""+id+"\" data-day=\""+dk+"\""); }
+  if(!isHs && !isRO() && p.k!=="slot" && hasLoc(p) && slotsOpen().length){ var nsl = slotsOpen().filter(function(x){ return slotAlts(x.id).indexOf(rootOf(id)) > -1; }).length;
+    as += row("slotformenu", "<span class=\"ai\">"+slotSvg("dash")+"</span>", "Als Alternative für …", nsl ? String(nsl) : "", "Einem Platzhalter (z. B. Mittagessen) als Alternative zuordnen", " data-pid=\""+id+"\""); }
   if(!isHs && !isRO()) as += row("grppick", I(IC.group), gidsOf(p).length > 1 ? "Gruppen" : gidsOf(p).length ? "Gruppe" : "Zu Gruppe hinzufügen", esc(grpNames(p)));
   if(!isHs && !p.of && p.k!=="photo" && !isRO()){
     if(p.c==="hotel" && !stayHotel(id) && hasLoc(p)) as += row("stay2h", I(IC.hotel), "Als Hotel übernehmen", "", "Als Hotel der Reise übernehmen, Zeitraum im Reise-Fenster prüfen", " data-pid=\""+id+"\"");

@@ -460,9 +460,13 @@ function drawOverlay(){
     ZSMK.push({x:q[0], y:q[1], i:i}); MK.push({x0:q[0]-14, y0:q[1]-14, x1:q[0]+14, y1:q[1]+14});
   });
   if(tab==="day" && sugOpen && D) suggest(cur,3).forEach(function(x){ sugIds[x.w.id] = 1; });
+  // Platzhalter des Tages: ihre Alternativen als gestrichelte Ringe in Tagesfarbe (nicht zusätzlich als Wunsch-Punkt)
+  var altD = {}, altL = tab==="day" && D && !isRO() && !zs && !far ? slotAltsDay(cur) : [];
+  altL.forEach(function(w){ altD[w.id] = 1; var isSel = sel===w.id; mkPt(w, mkiAlt(CATNAME[w.c] ? w.c : "sight", dayColor(cur)), isSel ? 20 : 4);
+    if(zoomed || isSel) mkLbl(w, w.n, 16, isSel, isSel ? 10 : 2); });
   if(wishOn() && !isRO() && !zs && !far){
     mapWishes().forEach(function(w){
-      if(!hasLoc(w)) return;
+      if(!hasLoc(w) || altD[w.id]) return;
       if(((!catOk(w.c) && w.c!=="hotel") || (tab==="wish" && (!nbMatch(w) || !qMatch(w) || !grpOk(w)))) && sel!==w.id) return;
       var strong = (tab==="wish" && activeList!=="open" && (w.list||"none")===activeList) || sugIds[w.id];
       wishMarks.push({w:w, q:pt(w), strong:strong});

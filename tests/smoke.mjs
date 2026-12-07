@@ -978,6 +978,51 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   await click("#body .dkbs [data-v=p]");
   ok(await rp(`!!$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Plan in der Ansicht fehlt oder ist bearbeitbar");
 });
+await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich + Ort-Menü), Ringe auf der Karte, wählen, tauschen, zurück", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Los Tacos No. 1", c:"essen", la:40.7425, lo:-74.0060, list:"l_main", note:""}; legsList = false; setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(250);
+  const km0 = await rp(`routePts(cur).length`);
+  // anlegen über ⋯ des Tages: Vorlage Mittagessen, Uhrzeit, Joe's Pizza gleich ankreuzen
+  await click("#body .dkbs [data-act=daymore]"); await click("#jpMenu [data-act=slotnew]");
+  ok(await visible("#plhPop .sh-card"), "Bereich „Platzhalter“ öffnet nicht");
+  ok(await page.locator("#plhPop [data-act=slottpl]").count()===5 && await page.locator("#plhPop .plh-kb.on[data-st=mi]").count()===1, "Vorlagen fehlen oder Mittagessen nicht vorgewählt");
+  ok(await page.locator("#plhPop [data-act=slotseltog][data-pid=p6]").count()===1, "Wunschliste-Orte zum Ankreuzen fehlen");
+  await click("#plhPop [data-act=slotseltog][data-pid=p6]"); await page.fill("#plhTime", "13:00");
+  await click("#plhPop [data-act=slotcreate]"); await page.waitForTimeout(200);
+  const sid = await rp(`(slotsOpen()[0]||{}).id || ""`);
+  ok(sid && await rp(`P("${sid}").n==="Mittagessen" && !hasLoc(P("${sid}")) && timeOf("${sid}")==="13:00" && slotAlts("${sid}").join()==="p6"`), "Platzhalter falsch angelegt");
+  ok(await page.locator(`#body ol.plan li.plh[data-id="${sid}"]`).count()===1 && (await page.locator(`#body li.plh[data-id="${sid}"] .sub`).innerText()).includes("1 Alternative"), "Zeile im Tagesplan fehlt");
+  ok(await rp(`routePts(cur).length===${km0} && stopNo("p3", cur)===3 && !wishes().some(function(w){ return w.k==="slot"; })`), "Platzhalter zählt als Stopp oder steht in der Wunschliste");
+  // Ort-Menü eines Wunschorts: „Als Alternative für …“
+  await rp(`select("p8"); true`); await page.waitForTimeout(150);
+  await rp(`openCardMore(document.querySelector("#card [data-act=cardmore]") || document.body, "p8"); true`); await page.waitForTimeout(150);
+  ok(await page.locator("#jpMenu [data-act=slotformenu]").count()===1, "Ort-Menü ohne „Als Alternative für …“");
+  await click("#jpMenu [data-act=slotformenu]"); await page.waitForTimeout(250);
+  await click(`#jpMenu [data-act=slotfor][data-sid="${sid}"]`); await page.waitForTimeout(150);
+  ok(await rp(`slotAlts("${sid}").join()==="p6,p8"`), "Zuordnen über das Ort-Menü klappt nicht");
+  // Karte: Alternativen als Ringe (nicht als Wunsch-Punkt)
+  await rp(`select(null); drawOverlay(); true`);
+  ok(await rp(`MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===2`), "Alternativen nicht als Ringe auf der Karte");
+  // Bereich öffnen, wählen
+  await click(`#body li.plh[data-id="${sid}"] .m`); await page.waitForTimeout(200);
+  ok(await page.locator("#plhPop [data-act=slotpick]").count()===2, "Alternativen im Bereich fehlen");
+  await click("#plhPop [data-act=slotpick][data-pid=p8]"); await page.waitForTimeout(200);
+  ok(await rp(`ord(cur).indexOf("${sid}")<0 && ord(cur).indexOf("p8")>-1 && timeOf("p8")==="13:00" && slotOf("p8").id==="${sid}"`), "Wählen ersetzt den Platzhalter nicht");
+  ok(await page.locator(`#body li.st[data-id=p8] [data-act=slotswapopen]`).count()===1, "Kapsel zum Tauschen fehlt");
+  ok(await rp(`MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===0`), "Ringe bleiben nach der Wahl");
+  // tauschen
+  await click(`#body li.st[data-id=p8] [data-act=slotswapopen]`); await page.waitForTimeout(200);
+  await click("#plhPop [data-act=slotpick][data-pid=p6]"); await page.waitForTimeout(200);
+  ok(await rp(`ord(cur).indexOf("p6")>-1 && ord(cur).indexOf("p8")<0 && wishes().some(function(w){ return w.id==="p8"; }) && slotOf("p6").id==="${sid}"`), "Tauschen klappt nicht");
+  // zurück zum Platzhalter
+  await click(`#body li.st[data-id=p6] [data-act=slotswapopen]`); await page.waitForTimeout(200);
+  await click("#plhPop [data-act=slotback]"); await page.waitForTimeout(200);
+  ok(await rp(`ord(cur).indexOf("${sid}")>-1 && ord(cur).indexOf("p6")<0 && !P("p6").phx && timeOf("${sid}")==="13:00"`), "Zurück zum Platzhalter klappt nicht");
+  // gewählt + erledigt: kein Tauschen mehr, übrige bleiben in der Wunschliste
+  await rp(`slotPick("${sid}", "p6"); T().done.p6 = true; renderAll(); true`); await page.waitForTimeout(150);
+  ok(await page.locator(`#body [data-act=slotswapopen]`).count()===0 && await rp(`!slotOf("p6") && wishes().some(function(w){ return w.id==="p8"; })`), "Erledigter Ort bietet noch Tauschen an");
+  await click("#plhPop [data-act=slotclose]").catch(()=>{});
+});
 await test("Tagesplan: Orte ohne Griff, verschieben nur nach 1 s Halten (nicht beim Scrollen), mit Anheben", async () => {
   await seed();
   await rp(`(function(){ setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(300);

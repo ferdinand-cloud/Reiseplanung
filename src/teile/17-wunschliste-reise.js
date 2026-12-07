@@ -9,7 +9,7 @@ function zDated(t){ t = t || T(); return (t.orte||[]).filter(function(o){ return
 function zielOfP(p){ if(!p || !hasLoc(p)) return null; var best = null, bd = 100000; zDated().forEach(function(o){ var d = dist(o, p); if(d < bd){ bd = d; best = o; } }); return best; }
 function zfOn(){ if(wZiel && (!zMulti() || !zDated().some(function(o){ return o.id===wZiel; }))) wZiel = ""; return wZiel; }
 function zfOk(p){ var z = zfOn(); if(!z) return true; var o = zielOfP(p); return !!o && o.id===z; }
-function listPool(){ var t = T(); return activeList==="open" ? wishes() : Object.keys(t.places).map(P).filter(function(p){ return !p.of && !(p.park && !dayOf(p.id)) && inList(p, activeList); }); }
+function listPool(){ var t = T(); return activeList==="open" ? wishes() : Object.keys(t.places).map(P).filter(function(p){ return !p.of && p.k!=="slot" && !(p.park && !dayOf(p.id)) && inList(p, activeList); }); }
 /* ---------- Listen per Link teilen: Orte stecken komprimiert im Link (#liste=…), nichts wird auf einem Server gespeichert ---------- */
 var LKIN = null;
 function b64u(bytes){ var s = ""; for(var i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
@@ -324,14 +324,14 @@ function wishResults(){
   var h = "";
   if(q){
     // Bei einer Suche auch schon eingeplante Orte finden
-    var all = Object.keys(T().places).map(P).filter(function(p){ return !p.of && (activeList==="open" || inList(p, activeList)) && fc(p); });
+    var all = Object.keys(T().places).map(P).filter(function(p){ return !p.of && p.k!=="slot" && (activeList==="open" || inList(p, activeList)) && fc(p); });
     h += "<p class=\"note\">"+all.length+(all.length===1?" Treffer":" Treffer")+" für „"+esc(q)+"“</p>";
     return h + (all.length ? byCat(all) : "<p class=\"empty\">Nichts gefunden. Suche nach Name, Adresse, Bezirk, Kategorie oder einem Wort aus der Notiz.</p>");
   }
   // oben drei kleine Kacheln: gemerkte Orte aus den Zielen übernehmen („Erstmal nicht“ beim Anlegen), schon eingeplante (nochmal besuchen),
   // zurückgestellte; Eingeplant/Zurückgestellt klappen ihre Liste direkt unter den Kacheln auf
   var zo = isRO() ? -1 : zOfferItems(S.cur).length;
-  var pl = activeList==="open" ? Object.keys(T().places).map(P).filter(function(p){ return !p.of && dayOf(p.id) && fc(p); }) : null;
+  var pl = activeList==="open" ? Object.keys(T().places).map(P).filter(function(p){ return !p.of && p.k!=="slot" && dayOf(p.id) && fc(p); }) : null;
   var pk = parkedWishes().filter(function(p){ return (activeList==="open" || inList(p, activeList)) && fc(p); });
   if(zo > 0 || (pl && pl.length) || pk.length){
     var tile = function(act, n, t, on, tip){ return "<button type=\"button\" class=\"wtile"+(on ? " on" : "")+"\" data-act=\""+act+"\""+(n ? "" : " disabled")+(on!=null ? " aria-pressed=\""+on+"\"" : "")+" title=\""+tip+"\"><b>"+n+"</b><span>"+t+"</span></button>"; };
@@ -344,7 +344,7 @@ function wishResults(){
   var open = pool.filter(function(p){ return !dayOf(p.id) && fc(p); });
   h += open.length ? byCat(open) : activeList==="stay" && !catAny() && !keys.length ? "<p class=\"empty\">Noch keine Unterkünfte. Sammle hier mögliche Unterkünfte mit „+“ oder über die Suche (Kategorie Unterkunft). Bewerten, Fotos und Empfehlen wie bei jedem Ort; die gewählte übernimmst du als Hotel der Reise.</p>" : "<p class=\"empty\">"+(catAny()||keys.length?"Keine offenen Wünsche für diesen Filter.":"Noch keine offenen Wünsche. Lege oben den ersten an.")+"</p>";
   if(activeList!=="open"){
-    var planned = pool.filter(function(p){ return !p.of && dayOf(p.id) && fc(p); });
+    var planned = pool.filter(function(p){ return !p.of && p.k!=="slot" && dayOf(p.id) && fc(p); });
     if(planned.length) h += "<div class=\"sec\"><h4>Schon eingeplant · "+planned.length+"</h4><ul class=\"wl\">"+planned.map(wishRow).join("")+"</ul></div>";
     if(activeList!=="none" && activeList!=="stay") h += "<div class=\"row\">"+confirmBtn("dell:"+activeList, "Liste löschen", "Liste wirklich löschen? Wünsche bleiben erhalten.", "dellist")+"</div>";
   }
@@ -388,7 +388,7 @@ function deletePlace(id){
     var c = e.target.closest && (e.target.closest(".wi.sw .swc") || e.target.closest("li.st > .stc"));
     if(!c || e.target.closest(".grip,select,input,textarea") || (e.target.closest("ol.plan") && e.target.closest("ol.plan").classList.contains("sorting"))){ if(!(e.target.closest && e.target.closest(".swdel,.swl,.swr"))) closeOpen(null); sw = null; return; }
     var li = c.parentNode; closeOpen(li);
-    var t = e.touches[0], two = li.classList.contains("st") && !li.classList.contains("done"); // erledigt: nicht per Wisch zurück in die Wunschliste
+    var t = e.touches[0], two = li.classList.contains("st") && !li.classList.contains("done") && !li.classList.contains("plh"); // erledigt: nicht per Wisch zurück in die Wunschliste
     sw = {li:li, c:c, x:t.clientX, y:t.clientY, base: li.classList.contains("open") ? (li.classList.contains("swl-on") ? 88 : -88) : 0, mode:null, dx:0, w:li.offsetWidth, two:two};
   }, {passive:true});
   document.addEventListener("touchmove", function(e){
