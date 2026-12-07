@@ -1258,7 +1258,9 @@ var ovPending = false;
 function scheduleOverlay(){ if(ovPending) return; ovPending = true; requestAnimationFrame(function(){ ovPending = false; drawOverlay(); }); }
 function routePts(k){ return ord(k).map(P).filter(function(p){ return hasLoc(p) && !p.nl; }); }
 var hideDone = lsGet("nyc-hide-done")==="1";
-function hid(id){ return hideDone && !!T().done[id]; }
+// Telefon beim Bearbeiten (Ferdinand 08.12.2026): Erledigte klappen von selbst ein, „N erledigt · zeigen“ holt sie für diese Sitzung zurück
+var doneShow = false;
+function hid(id){ return (k2() && !isRO() ? !doneShow : hideDone) && !!T().done[id]; }
 /* Kartenfilter „Besuchte Orte & Fotospots“: standardmäßig an; Beobachter haben eine eigene Einstellung */
 function visKey(){ return isRO() ? "nyc-l-vis-ro" : "nyc-l-vis"; }
 function visOn(){ return lsGet(visKey())!=="0"; }

@@ -6710,6 +6710,33 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 .zsp .rs-cvchg.zs-cvchg{position:relative;display:flex;align-items:center;gap:6px;margin:-52px 12px 16px auto;z-index:3;height:36px;padding:0 14px 0 11px;border:0;border-radius:18px;font:500 14px var(--f-body);color:#1C1C1E;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);cursor:pointer}
 .zsp .rs-cvchg.zs-cvchg svg{width:18px;height:18px}
 .zsp .zs-del{margin-top:24px}
+
+/* ===== Planungsmodus „Reiter oben“ (Ferdinand 08.12.2026): Kopf in EINER Zeile Reise ⌄ · Tag ⌄ · ×, darunter Plan | Gemerkt, unten „Ort hinzufügen“ ===== */
+body.k2e .k2h .k2one{gap:8px}
+body.k2e .k2h .k2one .k2trip{flex:1 1 0;height:44px;border-radius:22px;padding:0 10px 0 4px;gap:8px}
+body.k2e .k2h .k2one .k2th{width:36px;height:36px;flex:0 0 36px}
+body.k2e .k2h .k2one .k2th i{font-size:13.5px}
+body.k2e .k2h .k2one .k2trip .k2tn b{font-size:15px;letter-spacing:-.2px}
+body.k2e .k2h .k2one .k2day{flex:0 1 auto;height:44px;border-radius:22px;padding:0 10px 0 6px;gap:7px;overflow:hidden}
+body.k2e .k2h .k2one .k2day b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+body.k2e .k2h .k2one .k2day>svg{margin-left:auto;flex:0 0 auto}
+body.k2e .k2h .k2one .k2b{width:30px;height:30px;flex:0 0 30px}
+body.k2e .k2h .k2one .k2x{width:40px;height:40px;flex:0 0 40px}
+body.k2e .k2h .k2one .k2m{width:40px;height:40px;flex:0 0 40px}
+body.k2e #body .dkbs.k2pg .k2seg{height:40px;border-radius:20px}
+body.k2e #body .dkbs.k2pg .k2seg .dkb{height:36px;border-radius:18px}
+body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
+.k2plan .k2meta{display:flex;justify-content:space-between;gap:10px;margin:0 4px 8px;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+.k2plan .k2dn .tdet{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font:500 13.5px var(--f-body)}
+.k2plan .k2dn .tdet svg{width:15px;height:15px}
+.k2add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin:14px 0 4px;border:0;border-radius:24px;background:var(--accent);color:var(--onac);font:600 15.5px var(--f-body);cursor:pointer}
+.k2add svg{width:20px;height:20px}
+.k2add:active{filter:brightness(.94)}
+.srslot{margin-bottom:10px}
+#catPop .dayall.dprc svg{width:18px;height:18px;color:var(--muted);margin-right:2px}
+.k2sugs h5.k2all{margin-top:14px}
+.k2sugs .sug .btn.s{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.k2plan .k2dn{justify-content:flex-start;padding-left:14px}
 /* „Tipps holen“ und „Neue Reise“ als Bereich von unten über der Zielseite (07.12.2026) */
 #askPop{z-index:64}
 #tripPop.sh-on{z-index:64}
@@ -12575,7 +12602,7 @@ function dayMoreItems(dk, nStops){
   var a = [];
   if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
   if(!isRO()) a.push(["slotnew", "add", "Platzhalter hinzufügen"]); // z. B. Mittagessen – Orte als Alternativen sammeln
-  if(!isRO() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]);
+  if(!isRO() && !k2() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]); // Telefon (08.12.): Events nicht mehr im Tagesplan
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
   if(k2()){ // Aufbau 2E, Kopf C: Karte und Rückblick sind keine eigenen Knöpfe mehr
     var rc = dayByKey(dk) ? rcStops(dk) : {all:[]};
@@ -16342,7 +16369,7 @@ function openSrSrc(btn){
 }
 /* Lupe auf der Karte öffnet die Suche OHNE Tastatur (Ferdinand 07.12.2026: erst beim Antippen des Felds); „Ort hinzufügen“ fokussiert gleich (focus = true).
    Die obere Leiste bleibt dabei sichtbar und bedienbar (body.srch-open hebt .top über die Abdunklung). */
-function openSearch(focus){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
+function openSearch(focus, day){ srch.day = day || ""; var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
 function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
@@ -16473,6 +16500,8 @@ function renderSearch(focus){
   // Beim Tippen brauchen die Treffer den Platz über der Tastatur (am iPhone liegen dort zusätzlich Safaris Leisten): Arten-Reihe ausblenden,
   // solange ein Suchbegriff steht; die Art ist dann als Menü in der Filterzeile wählbar (Ferdinand 07.12.2026: „Suchergebnisse werden nicht angezeigt“)
   var card0 = el.querySelector(".ag-card.srch"); if(card0) card0.classList.toggle("sr-typing", !!q.trim());
+  // aus „Ort hinzufügen“ im Tagesplan: Platzhalter (z. B. Mittagessen) gleich oben anbieten (Ferdinand 08.12.2026)
+  var slotRowS = srch.day && !isRO() && dayByKey(srch.day) && !q.trim() && !srch.cat ? "<ul class=\"srlist srslot\"><li><button type=\"button\" class=\"srow\" data-act=\"srslot\"><span class=\"sric\">"+ic("add")+"</span><span class=\"srt\"><b>Platzhalter</b><small>z. B. Mittagessen – Ort später wählen</small></span></button></li></ul>" : "";
   var all = srch.res.concat(srch.web), h = "";
   if(!q.trim() && srch.cat){ var near = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return srKindOk(x.r); });
     h = near.length ? "<div class=\"srlbl\">"+esc(CATNAME[srch.cat])+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
@@ -16487,7 +16516,7 @@ function renderSearch(focus){
     if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und der Wunschliste")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
     if(!h) h = "<p class=\"note\">"+(q.trim().length < 3 ? "Weiter tippen …" : "Suche läuft … (im Umkreis von "+esc((SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"–"])[1])+" um „"+esc(srLocName())+"“)")+"</p>";
   }
-  $("srchRes").innerHTML = h;
+  $("srchRes").innerHTML = (slotRowS || "")+h;
   if(focus){ var i = $("srchIn"); if(i){ i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch(e){} } }
 }
 /* iOS: Eine waagrechte Leiste in einem Pop-up, das beim Öffnen gleich die Tastatur holt (Einblend-Animation + Verschieben über der
@@ -19153,7 +19182,9 @@ var ovPending = false;
 function scheduleOverlay(){ if(ovPending) return; ovPending = true; requestAnimationFrame(function(){ ovPending = false; drawOverlay(); }); }
 function routePts(k){ return ord(k).map(P).filter(function(p){ return hasLoc(p) && !p.nl; }); }
 var hideDone = lsGet("nyc-hide-done")==="1";
-function hid(id){ return hideDone && !!T().done[id]; }
+// Telefon beim Bearbeiten (Ferdinand 08.12.2026): Erledigte klappen von selbst ein, „N erledigt · zeigen“ holt sie für diese Sitzung zurück
+var doneShow = false;
+function hid(id){ return (k2() && !isRO() ? !doneShow : hideDone) && !!T().done[id]; }
 /* Kartenfilter „Besuchte Orte & Fotospots“: standardmäßig an; Beobachter haben eine eigene Einstellung */
 function visKey(){ return isRO() ? "nyc-l-vis-ro" : "nyc-l-vis"; }
 function visOn(){ return lsGet(visKey())!=="0"; }
@@ -20265,7 +20296,7 @@ var DM_VIEW = {
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
-var K2DM = {"#rail":["#k2h .k2day", "up"], "#body .dkbs [data-act=recap]":["#k2h [data-act=daymore]", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
+var K2DM = {"#rail":["#k2h .k2day", "up"], "#body .dkbs [data-act=recap]":["#k2h .k2day", "up"], "#body li.wi":["#body li.wi", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
@@ -20275,6 +20306,8 @@ function dmGo(i){
   var t = document.querySelector(sel), lyA = t && t.closest && t.closest("#layers"); if(lyA && lyA.getAnimations) lyA.getAnimations().forEach(function(a){ try { a.finish(); } catch(e){} }); // Bereich von unten: Endlage messen, nicht mitten im Einfahren
   var r = t && t.getBoundingClientRect();
   if(t && r.width && r.height){ try { t.scrollIntoView({block:"nearest", inline:"nearest"}); } catch(e){} r = t.getBoundingClientRect(); }
+  // Bereich von unten halb offen: sein Scrollbereich reicht unter den Bildschirmrand, „nearest“ scrollt dann nicht – selbst nachschieben
+  if(t && r.height && r.bottom > innerHeight - 8){ var sc = t.parentElement; while(sc && sc!==document.body && !(sc.scrollHeight > sc.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; if(sc && sc!==document.body){ sc.scrollTop += r.bottom - innerHeight + 60; r = t.getBoundingClientRect(); } }
   if(!t || !r.width || !r.height){ dmBack(); var m = dm.querySelector(".dm-miss"); if(m){ m.hidden = false; m.textContent = "Das erscheint in deiner App, sobald du eine Reise mit Orten und Fotos hast."; } return null; }
   var sp = document.createElement("div"); sp.id = "dmSpot"; sp.className = "dm-spot"; sp.setAttribute("role", "dialog"); sp.setAttribute("aria-label", st.t);
   var pad = 6, x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad), w = Math.min(innerWidth - 8, r.width + pad*2), h = Math.min(innerHeight - 8, r.height + pad*2), below = y + h + 130 < innerHeight, inside = !below && y < 130;
@@ -22888,14 +22921,12 @@ function dayKbs(D, where){
   var dv = dViewOf(), RO = isRO(), sug = RO || !D ? [] : suggest(D.key, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
   if(k2() && RO && !inW) return ""; // Ansicht (Ferdinand 07.12.): kein Umschalter Plan/Tagebuch mehr – es gibt nur den Tagesablauf
-  if(k2()){ // Vorschlag C (Ferdinand 07.12.): flacher Umschalter Plan · Tagebuch · Wunschliste, oben angeheftet; Vorschläge daneben als eigener runder Knopf (nicht im Umschalter); Route auf der Karte und Rückblick im ⋯ oben
+  if(k2()){ // Planungsmodus „Reiter oben“ (Ferdinand 08.12.2026): nur noch Plan | Gemerkt – Tagebuch am Stopp, Vorschläge oben in Gemerkt, Hinzufügen unten im Plan
     var sg = function(attrs, on, lbl){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkl\">"+lbl+"</span></button>"; };
-    return "<div class=\"dkbs k2row\" role=\"group\" aria-label=\"Ansicht des Tages\"><div class=\"k2seg\">"+
-      sg("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", "Plan")+
-      sg("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", "Tagebuch")+
-      (RO ? "" : sg("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, "Wunschliste"))+"</div>"+
-      (RO || !D ? "" : "<button type=\"button\" class=\"dkb k2sug"+(!inW && sugOpen ? " on" : "")+"\" data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\">"+SUGICO+(sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : "")+"</button>")+
-      "</div>";
+    var nW = wishes().length;
+    return "<div class=\"dkbs k2row k2pg\" role=\"group\" aria-label=\"Plan oder Gemerkt\"><div class=\"k2seg\">"+
+      sg("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+!inW+"\"", !inW, "Plan")+
+      sg("data-tab=\"wish\" aria-label=\"Gemerkt: "+nW+"\" aria-pressed=\""+inW+"\"", inW, "Gemerkt"+(nW ? " · "+nW : ""))+"</div></div>";
   }
   var rcs = D ? rcStops(D.key) : {all:[]}, k2m = k2() && D && !inW && dayMoreItems(D.key, sIds.length).length;
   return "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
@@ -22934,7 +22965,8 @@ function renderDay(){
   if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
   if(RO) return h + dayFlow(D); // Ansicht: ein Tagesablauf statt Plan/Tagebuch
   if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
-  if(!RO && sugOpen){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
+  var K2P = k2() && !RO; // Telefon beim Bearbeiten: Planungsmodus „Reiter oben“
+  if(!RO && sugOpen && !K2P){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
     h += "<div class=\"sec dsugs\"><h5>"+sugT+"</h5>";
     if(!sug.length){ h += "<p class=\"empty\">Keine offenen Wünsche mit Ort. Lege in der Wunschliste neue Wünsche an.</p>"; }
     else {
@@ -22951,7 +22983,12 @@ function renderDay(){
   }
 
   var hn = HT ? esc(HT.n) : "", hnS = HS ? esc(HS.n) : "";
-  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4></div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
+  var nDoneAll = ids.filter(function(x){ return T().done[x] && !isHStop(x); }).length;
+  if(K2P){ // eine leise Zeile statt Überschrift „Route“; Erledigte klappen von selbst ein (Ferdinand 08.12.): Zeile „N erledigt · zeigen“ oben im Plan
+    h += "<div class=\"sec k2plan\"><p class=\"k2meta\"><span>"+esc((sIds.length ? sIds.length+(sIds.length===1 ? " Stopp" : " Stopps") : "Noch leer")+(pts.length ? " · "+fmtDist(km) : ""))+"</span>"+(sIds.length ? "<span>"+nDone+" von "+sIds.length+" erledigt</span>" : "")+"</p><ol class=\"plan\">";
+    if(nDoneAll) h += "<li class=\"leg k2dn\"><button type=\"button\" class=\"tdet\" data-act=\"hidedone\" aria-expanded=\""+doneShow+"\">"+ic("ok", "ii")+(doneShow ? "Erledigte einklappen" : nDoneAll+" erledigt · zeigen")+"</button></li>";
+  }
+  else h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4></div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
   var LG = isRO() ? [] : dayLegs(cur); // Beobachter sehen keine Etappen und Verbindungen
   var legLi0 = function(a, b, i){
     var m = legMode(a, b);
@@ -22978,7 +23015,7 @@ function renderDay(){
       (open && !r.walk ? transitSteps(r, a, b, (function(c){ c.li = i; return c; })(legCtx(a, b, r))) : "")+"</li>";
   };
   // Wege zwischen den Stopps im Tagesplan ausgeblendet: nur die Stopps zeigen (Startzeile „Mein Standort“ bleibt)
-  var legLi = function(a, b, i){ if(legsList) return legLi0(a, b, i); return a.id==="me" ? "<li class=\"ht me\"><span class=\"h\" style=\"background:#007AFF\">●</span><span><b>Mein Standort</b></span></li>" : ""; };
+  var legLi = function(a, b, i){ if(legsList || K2P) return legLi0(a, b, i); return a.id==="me" ? "<li class=\"ht me\"><span class=\"h\" style=\"background:#007AFF\">●</span><span><b>Mein Standort</b></span></li>" : ""; };
   // Start- und End-Hotel der Vorlage lassen sich wie Stopps ziehen (data-id @hs/@he)
   var hRow = function(tok, lbl){ var hs = tok==="@hs", sub = lbl+(hs && HS!==HT ? " · Check-out" : !hs && HS!==HT ? " · Check-in" : ""), tm = stayTime(hs ? HS : HT, hs ? "co" : "ci"); return "<li class=\"ht hx\" data-id=\""+tok+"\"><span class=\"h\">H</span><span><b>"+(hs ? hnS : hn)+"</b> <span class=\"sub\">"+sub+(tm ? " "+esc(tm) : "")+"</span></span>"+(isRO() ? "" : "<button type=\"button\" class=\"grip\" aria-label=\"Hotel ziehen zum Verschieben (oder Pfeiltasten)\" title=\"Ziehen zum Verschieben – Ziele können auch nach dem Hotel stehen\">"+GRIPSVG+"</button>")+"</li>"; };
   var FD = flOn(cur), FT = FD.filter(function(f){ return flTop(f, cur); }), FB = FD.filter(function(f){ return FT.indexOf(f) < 0; });
@@ -23008,14 +23045,14 @@ function renderDay(){
       "</div></li>";
   });
   var lastL = LG[LG.length-1], homeLeg = HT && lastL && lastL[1]===HT && lastL[0]!==HT;
-  var hidLi = nHid ? "<li class=\"leg\"><button type=\"button\" class=\"tdet\" data-act=\"hidedone\">"+nHid+(nHid===1?" erledigter Stopp":" erledigte Stopps")+" ausgeblendet · Einblenden</button></li>" : "";
+  var hidLi = nHid && !K2P ? "<li class=\"leg\"><button type=\"button\" class=\"tdet\" data-act=\"hidedone\">"+nHid+(nHid===1?" erledigter Stopp":" erledigte Stopps")+" ausgeblendet · Einblenden</button></li>" : "";
   // Weg zum Hotel auch dann mit Details (Linien, Verkehrsmittel), wenn alle Stopps erledigt und ausgeblendet sind
   if(shown){ if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); h += hidLi; }
   else { h += hidLi; if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); }
-  if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Wunschliste</button>" : "")+"</div></li>";
+  if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : K2P ? "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p></li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Wunschliste</button>" : "")+"</div></li>";
   if(HT) h += hRow("@he", "Ziel");
   FB.forEach(function(f){ h += flRow(f, cur, false); });
-  h += "</ol></div>";
+  h += "</ol>"+(K2P ? "<button type=\"button\" class=\"k2add\" data-act=\"dayadd\">"+ic("plus")+"Ort hinzufügen</button>" : "")+"</div>";
   return h;
 }
 var jOpen = lsGet("nyc-j-open")!=="0", LSCNT = {all:0, unrated:0, vis:{priv:0, trip:0, pub:0}};
@@ -23142,7 +23179,7 @@ function dayFlow(D){
 }
 /* Ansicht des Tages: Plan oder Tagebuch (Umschalter im Tageskopf). Standard: abgeschlossene Reise in der Ansicht = Tagebuch, sonst Plan */
 var dView = {t:"", v:""}; // gilt nur für die Reise, in der umgeschaltet wurde
-function dViewOf(){ return (dView.t===S.cur && dView.v) || (finJ() ? "j" : "p"); }
+function dViewOf(){ if(k2() && !isRO()) return "p"; return (dView.t===S.cur && dView.v) || (finJ() ? "j" : "p"); } // Telefon beim Bearbeiten: nur der Plan (Tagebuch am Stopp)
 function setDView(v){ dView = {t:S.cur, v:v==="j" ? "j" : "p"}; }
 function journalBlock(D, solo){
   var J = (T().journal||{})[D.key] || {}, done = ord(D.key).filter(function(id){ return T().done[id] && P(id); });
@@ -24074,7 +24111,7 @@ function renderWish(){
   // Kopf: Suche + Hinzufügen, darunter eine Zeile Filter-Chips; Details jeweils im Auswahlfenster
   var gs = groups();
   if(wView==="grp" && !gs.length) wView = "cat";
-  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
+  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …")+"\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
     "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\">+</button></div>";
   var ck = catKeys();
   var catLbl = catFilter._none ? "Keine Kategorie" : !ck.length ? "Kategorie" : ck.length===1 ? CATNAME[ck[0]] : ck.length+" Kategorien";
@@ -24100,8 +24137,22 @@ function renderWish(){
     h += "<form class=\"f\" id=\"nlForm\"><label><span>Name der neuen Liste</span><input type=\"text\" id=\"nlName\" maxlength=\"40\" value=\""+esc(newList.name)+"\" placeholder=\"z. B. Rooftop-Bars\" autocomplete=\"off\"></label>"+
          "<div class=\"row\"><button class=\"btn\" type=\"submit\">Liste anlegen</button><button class=\"btn g\" type=\"button\" data-act=\"nlcancel\">Abbrechen</button></div></form>";
   }
+  if(k2() && !isRO() && !anyF && !newList.open) h += k2SugBlock(); // Gemerkt (Ferdinand 08.12.): was zum Tag passt, steht oben
   h += "<div id=\"wishRes\">"+wishResults()+"</div>";
   return h;
+}
+/* „Passt zu Do, 22. Okt“ – die früheren Vorschläge (Glühbirne) als erster Abschnitt in Gemerkt; „Einplanen“ plant am gewählten Tag ein */
+function k2SugBlock(){
+  var D = dayByKey(cur); if(!D || allOn()) return "";
+  var sug = suggest(cur, 3), HD = D.hotel; if(!sug.length) return "";
+  var h = "<div class=\"sec dsugs k2sugs\"><h5>Passt zu "+esc(k2DayLbl(D))+"</h5><div class=\"sugs\">";
+  sug.forEach(function(x){
+    var where = !x.near ? "" : (HD && x.near===HD) ? fmtDist(x.d)+" vom Hotel · " : (x.near.id && P(x.near.id)) ? fmtDist(x.d)+" von "+x.near.n+" · " : fmtDist(x.d)+" entfernt · ";
+    h += "<div class=\"sug\" data-id=\""+x.w.id+"\">"+badge(x.w.c)+"<div class=\"m\"><button type=\"button\" class=\"nm\" data-act=\"focus\">"+esc(x.w.n)+"</button>"+
+         "<div class=\"sub\">"+esc(where)+"+"+x.ins.extra+" Min. Umweg</div></div>"+
+         "<button type=\"button\" class=\"btn s\" data-act=\"plan\">Tag "+D.n+"</button></div>";
+  });
+  return h+"</div><h5 class=\"k2all\">Alles Gemerkte</h5></div>";
 }
 /* Filter der Wunschliste als Auswahlfenster */
 var wfiltK = "";
@@ -25608,6 +25659,7 @@ function openDayPop(forId, mv){
   var rv = dayPopFor ? visitsOf(dayPopFor).map(function(v){ return v.k; }) : [];
   var tk = todayKey(), h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\"><div class=\"pop-head\"><h4>"+(dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list daylist\">";
   var ao = allOn();
+  if(!dayPopFor && k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcp = rcStops(cur); h += "<button type=\"button\" class=\"dayall dprc\" data-act=\"recap\" data-day=\""+cur+"\">"+ic("play")+(rcp.pre ? "Vorschau des Tages" : "Rückblick des Tages")+"</button>"; } // früher im ⋯ des Tages
   if(!dayPopFor) h += "<button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage anzeigen</button>";
   var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null;
   if(zfit) h += "<p class=\"note dp-fit\">"+ic("pin", "ii")+"Passend: Tage in "+esc(zfit.n)+"</p>";
@@ -25728,7 +25780,8 @@ document.addEventListener("click", function(e){
     case "wparked": wParkedOpen = !wParkedOpen; lsSet("rp-wpark", wParkedOpen ? "1" : "0"); renderSheet(); break;
     case "wpark": setPark(t.getAttribute("data-pid") || id || sel, true); break;
     case "wunpark": setPark(t.getAttribute("data-pid") || id || sel, false); break;
-    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(true); break;
+    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(true, cur); break;
+    case "srslot": var sdk = srch.day || cur; closeSearch(); slotOpenNew(sdk); break; // Platzhalter aus „Ort hinzufügen“
     case "srchopen": if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
@@ -26183,7 +26236,7 @@ document.addEventListener("click", function(e){
     case "wreset": catFilter = {}; grpSel = ""; wZiel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
     case "wview": var wv = t.getAttribute("data-v"); if(wv==="dist" && wView==="dist"){ wDistDir = wDistDir==="asc" ? "desc" : "asc"; lsSet("rp-wdir", wDistDir); } wView = wv; lsSet("rp-wview", wView); renderSheet(); break;
     case "dview": if(tab==="wish") tab = "day"; setDView(t.getAttribute("data-v")); renderSheet(); var bdv = $("body"); if(bdv) bdv.scrollTop = 0; break;
-    case "recap": closeJpMore(); openRecap(t.getAttribute("data-day") || cur); break;
+    case "recap": closeJpMore(); closeCatPop(); openRecap(t.getAttribute("data-day") || cur); break;
     case "jopen": var jop = t.getAttribute("data-pid"), jod = t.getAttribute("data-day");
       // Karte zum Punkt bewegen (bei einem anderen Tag auch dessen Tagesroute zeigen)
       if(jod && jod!==cur && dayByKey(jod)){ cur = jod; renderAll(); }
@@ -26331,7 +26384,8 @@ document.addEventListener("click", function(e){
     case "jins": jAppend([id], true); break;
     case "jall": jAppend(ord(cur).filter(function(x){ return T().done[x] && P(x); }), true); break;
     case "jhl": var trj = T(); trj.journal = trj.journal || {}; var Jh = trj.journal[cur] = trj.journal[cur] || {}; Jh.hl = Jh.hl===P(id).n ? "" : P(id).n; Jh.at = Date.now(); save(); renderSheet(); break;
-    case "hidedone": hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); toast(hideDone ? "Erledigte Stopps ausgeblendet" : "Erledigte Stopps eingeblendet", false); break;
+    case "hidedone": if(k2() && !isRO()){ doneShow = !doneShow; legSel = -1; renderSheet(); scheduleOverlay(); break; }
+      hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); toast(hideDone ? "Erledigte Stopps ausgeblendet" : "Erledigte Stopps eingeblendet", false); break;
     case "poiall": poiOff = {}; lsSet("nyc-poi-off", "{}"); applyPoi(); break;
     case "poinone": poiOff = {}; POIGROUPS.forEach(function(g){ poiOff[g[0]] = 1; }); lsSet("nyc-poi-off", JSON.stringify(poiOff)); applyPoi(); break;
     case "gkeysave":
@@ -27387,17 +27441,14 @@ function k2TripThumb(){
 }
 function k2Head(){
   var el = $("k2h"); if(!el) return;
-  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn(), sub = k2TripSub();
-  var h = "<div class=\"k2r1\"><button type=\"button\" class=\"k2f k2trip\" id=\"k2trip\" data-act=\"k2trip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
-    k2TripThumb()+"<span class=\"k2tn\"><b>"+(!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\">"+ic("eye")+"</i>" : "")+esc(k2TripName())+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+CHEV+"</button>"+
-    "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
-  var r2 = "";
-  if(all) r2 += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
-  else if(d) r2 += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
-  var rr = "";
-  if(!zs && !noTrip()) rr += edPen("k2m k2pen"); // Stift im Ansichtsmodus: Bearbeiten direkt hier starten
-  if(d && !all && dayMoreItems(d.key, ord(d.key).filter(function(x){ return !isHStop(x); }).length).length) rr += "<button type=\"button\" class=\"k2m\" data-act=\"daymore\" data-day=\""+d.key+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu diesem Tag\" title=\"Mehr\">"+ic("more")+"</button>";
-  if(r2 || rr) h += "<div class=\"k2r2\">"+r2+"<span class=\"k2sp\"></span>"+rr+"</div>";
+  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
+  // Eine Zeile (Ferdinand 08.12.2026): Reise ⌄ · Tag ⌄ · × – spart eine ganze Zeile; kein ⋯ mehr (Platzhalter bei „Ort hinzufügen“, Rückblick im Pop-up „Tag wählen“)
+  var h = "<div class=\"k2r1 k2one\"><button type=\"button\" class=\"k2f k2trip\" id=\"k2trip\" data-act=\"k2trip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
+    k2TripThumb()+"<span class=\"k2tn\"><b>"+(!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\">"+ic("eye")+"</i>" : "")+esc(k2TripName())+"</b></span>"+CHEV+"</button>";
+  if(all) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
+  else if(d) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
+  if(!zs && !noTrip()) h += edPen("k2m k2pen"); // Stift nur im Ansichtsmodus: Bearbeiten direkt hier starten
+  h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
   // Vergleich mit dem zuletzt geschriebenen HTML (nicht innerHTML): das Titelbild bekommt src nachträglich, sonst würde jeder Aufruf neu schreiben und laden
   if(el._k2h!==h || !el.firstChild){ el._k2h = h; el.innerHTML = h; fillPhotos(el); }
 }

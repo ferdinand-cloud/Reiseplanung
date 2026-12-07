@@ -620,7 +620,7 @@ function openSrSrc(btn){
 }
 /* Lupe auf der Karte öffnet die Suche OHNE Tastatur (Ferdinand 07.12.2026: erst beim Antippen des Felds); „Ort hinzufügen“ fokussiert gleich (focus = true).
    Die obere Leiste bleibt dabei sichtbar und bedienbar (body.srch-open hebt .top über die Abdunklung). */
-function openSearch(focus){ var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
+function openSearch(focus, day){ srch.day = day || ""; var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
 function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.innerHTML = ""; document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
@@ -751,6 +751,8 @@ function renderSearch(focus){
   // Beim Tippen brauchen die Treffer den Platz über der Tastatur (am iPhone liegen dort zusätzlich Safaris Leisten): Arten-Reihe ausblenden,
   // solange ein Suchbegriff steht; die Art ist dann als Menü in der Filterzeile wählbar (Ferdinand 07.12.2026: „Suchergebnisse werden nicht angezeigt“)
   var card0 = el.querySelector(".ag-card.srch"); if(card0) card0.classList.toggle("sr-typing", !!q.trim());
+  // aus „Ort hinzufügen“ im Tagesplan: Platzhalter (z. B. Mittagessen) gleich oben anbieten (Ferdinand 08.12.2026)
+  var slotRowS = srch.day && !isRO() && dayByKey(srch.day) && !q.trim() && !srch.cat ? "<ul class=\"srlist srslot\"><li><button type=\"button\" class=\"srow\" data-act=\"srslot\"><span class=\"sric\">"+ic("add")+"</span><span class=\"srt\"><b>Platzhalter</b><small>z. B. Mittagessen – Ort später wählen</small></span></button></li></ul>" : "";
   var all = srch.res.concat(srch.web), h = "";
   if(!q.trim() && srch.cat){ var near = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return srKindOk(x.r); });
     h = near.length ? "<div class=\"srlbl\">"+esc(CATNAME[srch.cat])+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
@@ -765,7 +767,7 @@ function renderSearch(focus){
     if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und der Wunschliste")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
     if(!h) h = "<p class=\"note\">"+(q.trim().length < 3 ? "Weiter tippen …" : "Suche läuft … (im Umkreis von "+esc((SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"–"])[1])+" um „"+esc(srLocName())+"“)")+"</p>";
   }
-  $("srchRes").innerHTML = h;
+  $("srchRes").innerHTML = (slotRowS || "")+h;
   if(focus){ var i = $("srchIn"); if(i){ i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch(e){} } }
 }
 /* iOS: Eine waagrechte Leiste in einem Pop-up, das beim Öffnen gleich die Tastatur holt (Einblend-Animation + Verschieben über der
