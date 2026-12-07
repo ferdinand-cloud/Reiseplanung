@@ -80,7 +80,7 @@ function k2LayKbs(){
   var el = $("lKbs"); if(!el || !k2()) return;
   var h = K2LK.map(function(k){ var inp = $(k[0]); if(!inp) return ""; var lab = inp.closest("label"); if(lab && lab.hidden) return "";
     var on = inp.checked || inp.indeterminate, sub = k[1]==="tr" ? true : k[1]==="wish" ? on && !isRO() : k[1]==="poi" ? on : false;
-    var exp = k[1]==="tr" ? !$("lTrGrp").hidden : k[1] ? !!lcatOpen[k[1]] : false, n = k[1]==="tr" && $("lTrN") ? $("lTrN").textContent.trim() : "";
+    var exp = !!k[1] && LF.k===k[1], n = k[1]==="tr" && $("lTrN") ? $("lTrN").textContent.trim() : "";
     return "<div class=\"lyk"+(sub && exp ? " sub" : "")+"\"><button type=\"button\" class=\"lyk-b\" data-act=\"k2lk\" data-in=\""+k[0]+"\" aria-pressed=\""+on+"\"><span class=\"lyk-c\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+k[3]+"</svg></span><span class=\"lyk-t\">"+k[2]+"</span>"+(n ? "<small>"+esc(n)+"</small>" : "")+"</button>"+
       (sub ? "<button type=\"button\" class=\"lyk-s"+(exp ? " open" : "")+"\" data-act=\"k2lsub\" data-k=\""+k[1]+"\" aria-expanded=\""+exp+"\" aria-label=\""+(k[1]==="tr" ? "Verkehrsmittel auswählen" : "Kategorien filtern")+"\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\"/></svg></button>" : "")+"</div>"; }).join("");
   if(el.innerHTML!==h) el.innerHTML = h;
@@ -114,6 +114,7 @@ function k2TripMenu(btn){
 }
 document.addEventListener("click", function(e){
   var t = e.target.closest && e.target.closest("[data-act^=k2]"); if(!t) return;
+  if(LF.k && e.isTrusted && t.closest("#layers")){ e.stopPropagation(); e.preventDefault(); lfClose(); return; } // Filter-Bereich offen: Tipp aufs Karten-Menü dahinter schließt nur ihn
   var a = t.getAttribute("data-act");
   if(a==="k2trip"){ e.stopPropagation(); k2TripMenu(t); }
   else if(a==="k2close"){ e.stopPropagation(); closeMenus(); setSheet("min"); }
@@ -121,9 +122,55 @@ document.addEventListener("click", function(e){
   else if(a==="k2fit"){ e.stopPropagation(); closeMenus(); fitDay(); }
   else if(a==="k2lclose"){ e.stopPropagation(); closeMenus(); }
   else if(a==="k2lk"){ e.stopPropagation(); var li = $(t.getAttribute("data-in")); if(li) li.click(); k2LayKbs(); setTimeout(k2LayKbs, 60); }
-  else if(a==="k2lsub"){ e.stopPropagation(); var lk = t.getAttribute("data-k"); if(lk==="tr") $("lTrBtn").click(); else { lcatOpen[lk] = !lcatOpen[lk]; if(lk==="poi") renderPoiCats(); else renderWishCats(); } k2LayKbs(); }
+  else if(a==="k2lsub"){ e.stopPropagation(); var lk = t.getAttribute("data-k"); if(LF.k===lk) lfClose(); else lfOpen(lk); }
   else if(a==="k2ghost"){ e.stopPropagation(); setGhost(!ghostOn()); k2Tools(); }
 }, true);
+/* Filter als zweiter Bereich von unten (Ferdinand 08.12.2026): ⌄ an ÖPNV, Wünsche oder Cafés öffnet #laySub über dem Karten-Menü.
+   Die bisherigen Auswahlen (#lTrGrp, #wishCats, #poiCats) samt ihrer Logik werden dafür hineinverschoben und beim Schließen zurückgelegt.
+   Linien eines Verkehrsmittels: zweite Seite im selben Bereich (data-pg), ‹ führt zurück zur Liste. */
+var LF = {k:null, pg:null, home:{}};
+var LFBACK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.5 5.5 8l4.5 4.5\"/></svg>";
+var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Wünsche", poi:"Cafés, Lokale & Sehenswertes"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien"};
+function lfRender(k){ if(k==="tr"){ trOpen0 = true; trSync(); } else { lcatOpen[k] = true; if(k==="poi") renderPoiCats(); else renderWishCats(); } }
+function lfHead(){
+  var x = document.querySelector("#laySub .ls-x"), pg = LF.pg;
+  $("lsT").textContent = pg ? pg.t : LFTTL[LF.k] || ""; $("lsH").textContent = LFH[LF.k] || "";
+  x.innerHTML = pg ? LFBACK : "×"; x.setAttribute("aria-label", pg ? "Zurück" : "Schließen"); x.title = pg ? "Zurück" : "Schließen";
+  if(pg) $("laySub").setAttribute("data-pg", pg.k); else $("laySub").removeAttribute("data-pg");
+}
+function lfOpen(k){
+  if(!LFID[k]) return; if(LF.k) lfClose(true);
+  var el = $(LFID[k]); if(!el) return;
+  if(!LF.home[k]){ LF.home[k] = document.createComment("laySub:"+k); el.parentNode.insertBefore(LF.home[k], el); }
+  LF.k = k; LF.pg = null; $("lsB").appendChild(el); lfRender(k); lfHead();
+  $("laySub").hidden = false; document.body.classList.add("k2sub"); $("laySub").scrollTop = 0; k2LayKbs();
+}
+function lfLinesOff(){ lnOpen.sub = lnOpen.bus = false; for(var m in dOpen) dOpen[m] = false; }
+function lfPage(kind, key){
+  lfLinesOff();
+  if(kind==="ln"){ lnOpen[key] = true; renderLineMenus(); } else { dOpen[key] = true; if(key==="bus") destNeed("bus"); destUi(); }
+  LF.pg = {kind:kind, key:key, k:(kind==="ln" ? "" : "d-")+key, t:kind==="ln" ? (key==="sub" ? "U-Bahn" : "Buslinien") : DMNAME[key] || key};
+  lfHead(); $("laySub").scrollTop = 0;
+}
+function lfBack(){
+  if(!LF.pg){ lfClose(); return; }
+  var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); lfHead();
+}
+function lfClose(keep){
+  if(!LF.k) return; var k = LF.k, el = $(LFID[k]), h = LF.home[k];
+  if(LF.pg){ var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); }
+  if(el && h && h.parentNode) h.parentNode.insertBefore(el, h.nextSibling);
+  LF.k = null; if(k==="tr"){ trOpen0 = false; trSync(); } else { lcatOpen[k] = false; if(k==="poi") renderPoiCats(); else renderWishCats(); }
+  if(!keep){ $("laySub").hidden = true; document.body.classList.remove("k2sub"); } lfHead(); k2LayKbs();
+}
+// Linien-Pfeil im Bereich: zweite Seite statt Aufklappen darunter; Tipp auf das Karten-Menü dahinter schließt nur den Bereich
+$("laySub").addEventListener("click", function(e){
+  var t = e.target.closest && e.target.closest("[data-act=lnfold],[data-act=dfold],[data-act=lsback]"); if(!t) return;
+  e.stopPropagation(); e.preventDefault();
+  var a = t.getAttribute("data-act");
+  if(a==="lsback") lfBack(); else if(a==="lnfold") lfPage("ln", t.getAttribute("data-k")); else lfPage("d", t.getAttribute("data-m"));
+}, true);
+$("layers").addEventListener("click", function(e){ if(!LF.k || !e.isTrusted) return; e.stopPropagation(); e.preventDefault(); lfClose(); }, true);
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});
 if(k2() && sheetState==="peek") setSheet("min"); // Start: Karte oben frei, unten nur die Leiste
 k2Head(); k2Bar();

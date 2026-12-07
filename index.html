@@ -6037,12 +6037,12 @@ body.k2e .lyk-s{position:absolute;top:34px;left:calc(50% + 15px);width:22px;heig
 body.k2e .lyk-s svg{width:12px;height:12px;transition:transform .2s}
 body.k2e .lyk-s.open svg{transform:rotate(180deg)}
 /* Unterauswahl und Bezirk-Feld im Stil der Designsprache */
-body.k2e #layers #lTrGrp,body.k2e #layers #wishCats:not(:empty),body.k2e #layers #poiCats:not(:empty){background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;padding:6px 12px;box-shadow:inset 0 0 0 .5px rgba(60,60,67,.10)}
-body.k2e #layers #lTrGrp input[type=checkbox]{-webkit-appearance:none;appearance:none;order:9;margin:0 0 0 auto;flex:none;width:44px;height:27px;border-radius:14px;background:rgba(120,120,128,.24);position:relative;border:0;cursor:pointer}
-body.k2e #layers #lTrGrp input[type=checkbox]::before{content:"";position:absolute;left:2px;top:2px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18);transition:transform .2s}
-body.k2e #layers #lTrGrp input[type=checkbox]:checked{background:var(--accent)}
-body.k2e #layers #lTrGrp input[type=checkbox]:checked::before{transform:translateX(17px)}
-body.k2e #layers #lTrGrp label{display:flex;align-items:center;gap:10px;min-height:44px;font:500 15px/1.25 var(--f-body)}
+body.k2e :is(#layers,#laySub) #lTrGrp,body.k2e :is(#layers,#laySub) #wishCats:not(:empty),body.k2e :is(#layers,#laySub) #poiCats:not(:empty){background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;padding:6px 12px;box-shadow:inset 0 0 0 .5px rgba(60,60,67,.10)}
+body.k2e :is(#layers,#laySub) #lTrGrp input[type=checkbox]{-webkit-appearance:none;appearance:none;order:9;margin:0 0 0 auto;flex:none;width:44px;height:27px;border-radius:14px;background:rgba(120,120,128,.24);position:relative;border:0;cursor:pointer}
+body.k2e :is(#layers,#laySub) #lTrGrp input[type=checkbox]::before{content:"";position:absolute;left:2px;top:2px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18);transition:transform .2s}
+body.k2e :is(#layers,#laySub) #lTrGrp input[type=checkbox]:checked{background:var(--accent)}
+body.k2e :is(#layers,#laySub) #lTrGrp input[type=checkbox]:checked::before{transform:translateX(17px)}
+body.k2e :is(#layers,#laySub) #lTrGrp label{display:flex;align-items:center;gap:10px;min-height:44px;font:500 15px/1.25 var(--f-body)}
 body.k2e #layers #nbAdd{height:46px;border:0;border-radius:23px;background:rgba(118,118,128,.12);padding:0 16px;font:500 15.5px/1 var(--f-body);color:var(--ink)}
 body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}
 /* Untermenüs (Ferdinand 07.12. IMG_3281): Kachel mit offenem Untermenü leicht hervorgehoben; Untermenü bündig unter den Kacheln (volle Breite, mittig, kein Einzug);
@@ -6051,41 +6051,41 @@ body.k2e .lyk.sub{background:rgba(118,118,128,.12);border-radius:16px;box-shadow
 body.k2e .lyk.sub .lyk-s{background:var(--accent);color:var(--onac,#fff)}
 :root[data-theme="dark"] body.k2e .lyk.sub{background:rgba(118,118,128,.24);box-shadow:0 0 0 6px rgba(118,118,128,.24)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e .lyk.sub{background:rgba(118,118,128,.24);box-shadow:0 0 0 6px rgba(118,118,128,.24)} }
-body.k2e #layers #lTrGrp,body.k2e #layers #wishCats,body.k2e #layers #poiCats{margin:14px 0 6px !important;border-left:0}
-body.k2e #layers #lTrGrp .lrow{gap:6px}
-body.k2e #layers #lTrGrp .lrow:has(> .lfbtn[hidden]){padding-right:38px}
-body.k2e #layers #lTrGrp > label{padding-right:38px}
+body.k2e :is(#layers,#laySub) #lTrGrp,body.k2e :is(#layers,#laySub) #wishCats,body.k2e :is(#layers,#laySub) #poiCats{margin:14px 0 6px !important;border-left:0}
+body.k2e :is(#layers,#laySub) #lTrGrp .lrow{gap:6px}
+body.k2e :is(#layers,#laySub) #lTrGrp .lrow:has(> .lfbtn[hidden]){padding-right:38px}
+body.k2e :is(#layers,#laySub) #lTrGrp > label{padding-right:38px}
 /* tiefere Untermenüs (Linien, Kategorien) in der Designsprache (Ferdinand 08.12.): kein Einzug, Kapseln statt Umrandung, große Tippflächen,
    „Alle · Keine“ als leise Textknöpfe rechts, Zähler/Hinweis links; Zeilen der Verkehrsmittel durch Haarlinien getrennt */
-body.k2e #layers #lTrGrp{gap:0;padding:2px 14px}
-body.k2e #layers #lTrGrp :is(.lrow,label){min-height:48px}
-body.k2e #layers #lTrGrp :is(.lrow,#lTrGrp > label):not(:first-child){border-top:.5px solid rgba(60,60,67,.14)}
-body.k2e #layers #lTrGrp > .lrow:first-child,body.k2e #layers #lTrGrp > label.nyc:first-child{border-top:0}
-body.k2e #layers #lTrGrp .lfbtn{width:32px;height:32px;background:rgba(118,118,128,.12);color:var(--ink)}
-body.k2e #layers #lTrGrp .lfbtn svg{width:14px;height:14px;transition:transform .2s}
-body.k2e #layers #lTrGrp .lfbtn.open svg{transform:rotate(180deg)}
-body.k2e #layers #lTrGrp .ltr-n{margin-left:6px;color:var(--muted);font:400 13px/1.2 var(--f-body)}
-body.k2e #layers .lines{display:grid;gap:12px;padding:4px 0 14px;margin:0}
-body.k2e #layers .lines .la,body.k2e #layers .lcats .la{display:flex;align-items:center;gap:16px;margin:0;min-height:32px}
-body.k2e #layers :is(.lines,.lcats) .la > button:first-of-type{margin-left:auto}
-body.k2e #layers :is(.lines,.lcats) .la .cnt{order:-1;color:var(--muted);font:400 13px/1.3 var(--f-body)}
-body.k2e #layers :is(.lines,.lcats) .la button{border:0;background:none;padding:6px 0;color:var(--accent);font:600 14px/1.2 var(--f-body);cursor:pointer;white-space:nowrap}
-body.k2e #layers :is(.lines,.lcats) .la input{flex:1;min-width:0;height:36px;border:0;border-radius:18px;background:rgba(118,118,128,.12);padding:0 14px;font:400 15px/1 var(--f-body);color:var(--ink)}
-body.k2e #layers .lines .lb{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:8px;justify-items:center}
-body.k2e #layers .lines .lb button{width:36px;height:36px;display:grid;place-items:center}
-body.k2e #layers .lines .lb button .bul{width:32px;height:32px;font-size:14.5px}
-body.k2e #layers .lines .lb button .bul.bus,body.k2e #layers .lines .lb button .bul.ext{width:auto;min-width:32px;height:28px;border-radius:8px;font-size:12.5px}
-body.k2e #layers .lines .bb{gap:8px;max-height:176px}
-body.k2e #layers .lines .bb button{height:32px;min-width:44px;padding:0 10px;border:0;border-radius:16px;background:var(--bus);color:#fff;font:600 13px/1 var(--f-body)}
-body.k2e #layers .lines .bb button[aria-pressed="false"]{background:rgba(118,118,128,.12);color:var(--muted)}
-body.k2e #layers #wishCats,body.k2e #layers #poiCats{padding:12px 14px 14px}
-body.k2e #layers .lcats .pc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-body.k2e #layers .lcats .pc button{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 13px 0 11px;border:0;border-radius:17px;background:rgba(118,118,128,.12);color:var(--ink);font:500 14px/1 var(--f-body);opacity:1;cursor:pointer}
-body.k2e #layers .lcats .pc button i{width:9px;height:9px;border-radius:50%;flex:none}
-body.k2e #layers .lcats .pc button small{color:var(--muted);font:400 12.5px/1 var(--f-body)}
-body.k2e #layers .lcats .pc button[aria-pressed="false"]{background:transparent;box-shadow:inset 0 0 0 1px rgba(60,60,67,.16);color:var(--muted)}
-body.k2e #layers .lcats .pc button[aria-pressed="false"] i{background:rgba(60,60,67,.25) !important}
-:root[data-theme="dark"] body.k2e #layers .lcats .pc button[aria-pressed="false"]{box-shadow:inset 0 0 0 1px rgba(235,235,245,.18)}
+body.k2e :is(#layers,#laySub) #lTrGrp{gap:0;padding:2px 14px}
+body.k2e :is(#layers,#laySub) #lTrGrp :is(.lrow,label){min-height:48px}
+body.k2e :is(#layers,#laySub) #lTrGrp :is(.lrow,#lTrGrp > label):not(:first-child){border-top:.5px solid rgba(60,60,67,.14)}
+body.k2e :is(#layers,#laySub) #lTrGrp > .lrow:first-child,body.k2e :is(#layers,#laySub) #lTrGrp > label.nyc:first-child{border-top:0}
+body.k2e :is(#layers,#laySub) #lTrGrp .lfbtn{width:32px;height:32px;background:rgba(118,118,128,.12);color:var(--ink)}
+body.k2e :is(#layers,#laySub) #lTrGrp .lfbtn svg{width:14px;height:14px;transition:transform .2s}
+body.k2e :is(#layers,#laySub) #lTrGrp .lfbtn.open svg{transform:rotate(180deg)}
+body.k2e :is(#layers,#laySub) #lTrGrp .ltr-n{margin-left:6px;color:var(--muted);font:400 13px/1.2 var(--f-body)}
+body.k2e :is(#layers,#laySub) .lines{display:grid;gap:12px;padding:4px 0 14px;margin:0}
+body.k2e :is(#layers,#laySub) .lines .la,body.k2e :is(#layers,#laySub) .lcats .la{display:flex;align-items:center;gap:16px;margin:0;min-height:32px}
+body.k2e :is(#layers,#laySub) :is(.lines,.lcats) .la > button:first-of-type{margin-left:auto}
+body.k2e :is(#layers,#laySub) :is(.lines,.lcats) .la .cnt{order:-1;color:var(--muted);font:400 13px/1.3 var(--f-body)}
+body.k2e :is(#layers,#laySub) :is(.lines,.lcats) .la button{border:0;background:none;padding:6px 0;color:var(--accent);font:600 14px/1.2 var(--f-body);cursor:pointer;white-space:nowrap}
+body.k2e :is(#layers,#laySub) :is(.lines,.lcats) .la input{flex:1;min-width:0;height:36px;border:0;border-radius:18px;background:rgba(118,118,128,.12);padding:0 14px;font:400 15px/1 var(--f-body);color:var(--ink)}
+body.k2e :is(#layers,#laySub) .lines .lb{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:8px;justify-items:center}
+body.k2e :is(#layers,#laySub) .lines .lb button{width:36px;height:36px;display:grid;place-items:center}
+body.k2e :is(#layers,#laySub) .lines .lb button .bul{width:32px;height:32px;font-size:14.5px}
+body.k2e :is(#layers,#laySub) .lines .lb button .bul.bus,body.k2e :is(#layers,#laySub) .lines .lb button .bul.ext{width:auto;min-width:32px;height:28px;border-radius:8px;font-size:12.5px}
+body.k2e :is(#layers,#laySub) .lines .bb{gap:8px;max-height:176px}
+body.k2e :is(#layers,#laySub) .lines .bb button{height:32px;min-width:44px;padding:0 10px;border:0;border-radius:16px;background:var(--bus);color:#fff;font:600 13px/1 var(--f-body)}
+body.k2e :is(#layers,#laySub) .lines .bb button[aria-pressed="false"]{background:rgba(118,118,128,.12);color:var(--muted)}
+body.k2e :is(#layers,#laySub) #wishCats,body.k2e :is(#layers,#laySub) #poiCats{padding:12px 14px 14px}
+body.k2e :is(#layers,#laySub) .lcats .pc{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+body.k2e :is(#layers,#laySub) .lcats .pc button{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 13px 0 11px;border:0;border-radius:17px;background:rgba(118,118,128,.12);color:var(--ink);font:500 14px/1 var(--f-body);opacity:1;cursor:pointer}
+body.k2e :is(#layers,#laySub) .lcats .pc button i{width:9px;height:9px;border-radius:50%;flex:none}
+body.k2e :is(#layers,#laySub) .lcats .pc button small{color:var(--muted);font:400 12.5px/1 var(--f-body)}
+body.k2e :is(#layers,#laySub) .lcats .pc button[aria-pressed="false"]{background:transparent;box-shadow:inset 0 0 0 1px rgba(60,60,67,.16);color:var(--muted)}
+body.k2e :is(#layers,#laySub) .lcats .pc button[aria-pressed="false"] i{background:rgba(60,60,67,.25) !important}
+:root[data-theme="dark"] body.k2e :is(#layers,#laySub) .lcats .pc button[aria-pressed="false"]{box-shadow:inset 0 0 0 1px rgba(235,235,245,.18)}
 
 /* Helles Design über dem Weltraum (Globus weit rausgezoomt): Glas der Kartenknöpfe und Leisten deckender, damit es nicht grau-dunkel wirkt. Über heller Karte unverändert. */
 body.mapspace{--lg-bg:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.32)),color-mix(in srgb,var(--sheet) 78%,transparent);--lg-bd:rgba(255,255,255,.8);
@@ -6710,6 +6710,31 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 .zsp .rs-cvchg.zs-cvchg{position:relative;display:flex;align-items:center;gap:6px;margin:-52px 12px 16px auto;z-index:3;height:36px;padding:0 14px 0 11px;border:0;border-radius:18px;font:500 14px var(--f-body);color:#1C1C1E;background:rgba(255,255,255,.7);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);cursor:pointer}
 .zsp .rs-cvchg.zs-cvchg svg{width:18px;height:18px}
 .zsp .zs-del{margin-top:24px}
+
+/* Filter als zweiter Bereich von unten (Ferdinand 08.12.2026 „ok“ zum Bildvorschlag): ⌄ an ÖPNV/Wünsche/Cafés öffnet #laySub über dem Karten-Menü;
+   Karten-Menü dahinter leicht verkleinert; Linien eines Verkehrsmittels als zweite Seite im selben Bereich (‹ zurück) */
+.laysub{display:none}
+body.k2e #laySub:not([hidden]){display:block;position:fixed;z-index:92;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:min(80vh,calc(100dvh - 150px));overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(22px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 -10px 40px rgba(0,0,0,.25);color:var(--ink);animation:lmUp var(--in-up,.52s) cubic-bezier(.2,.8,.2,1)}
+body.k2e #laySub .ls-hd{position:sticky;top:-8px;z-index:2;display:grid;grid-template-columns:34px 1fr 34px;align-items:center;margin:-8px -16px 8px;padding:8px 16px 6px;background:inherit}
+body.k2e #laySub .ls-grip{grid-column:1/-1;justify-self:center;display:block;width:38px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 0 8px}
+body.k2e #laySub .ls-x{width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;font:500 19px/1 var(--f-body);color:var(--ink);padding:0;cursor:pointer}
+body.k2e #laySub .ls-x svg{width:16px;height:16px}
+body.k2e #laySub .ls-hd b{text-align:center;font:600 17px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.k2e #laySub .ls-h{display:block;font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:6px 4px 8px}
+body.k2e #laySub[data-pg] .ls-h{display:none}
+body.k2e #laySub #lTrGrp,body.k2e #laySub #wishCats,body.k2e #laySub #poiCats{margin:0 !important}
+body.k2e #laySub #lTrGrp .lfbtn svg{transform:rotate(-90deg)}
+body.k2e #laySub[data-pg] #lTrGrp > :not(.lines):not(#lTrDyn),body.k2e #laySub[data-pg] #lTrDyn > :not(.lines){display:none !important}
+body.k2e #laySub[data-pg] #lTrGrp{padding:12px 14px}
+body.k2e #laySub[data-pg] .lines{padding:0}
+body.k2e #laySub[data-pg] .lines .la{order:-1}
+body.k2e #laySub[data-pg] .lines .bb{max-height:none}
+body.k2e.k2sub #layers.layers{transform:translateY(-12px) scale(.94);transform-origin:50% 0;filter:brightness(.9);transition:transform .3s ease,filter .3s ease}
+#laySub label{display:flex;gap:10px;align-items:center;font-weight:600}
+#laySub input{width:18px;height:18px;accent-color:var(--ink)}
+#laySub .sw{width:22px;height:4px;border-radius:2px;flex:none}
+body.dyn #laySub .nyc{display:none!important}
+body.k2e #laySub .ls-hd b{padding:0 6px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6806,6 +6831,7 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
   <p class="note dnote" id="nbErr" hidden></p>
   <div class="hl-list" id="nbList"></div>
 </div>
+<div class="laysub" id="laySub" hidden role="dialog" aria-labelledby="lsT"><div class="ls-hd"><span class="ls-grip" aria-hidden="true"></span><button type="button" class="ls-x" data-act="lsback" aria-label="Schließen" title="Schließen">×</button><b id="lsT"></b><span></span></div><span class="ls-h" id="lsH"></span><div class="ls-b" id="lsB"></div></div>
 <input type="file" id="cphIn" accept="image/*,image/heic,image/heif" multiple hidden>
 <div class="banner" id="pick" hidden><span>Tippe auf die Karte, um den Ort zu setzen.</span><button type="button" id="pickCancel">Abbrechen</button></div>
 <div class="mapnote" id="mapnote" hidden></div>
@@ -20544,7 +20570,7 @@ document.addEventListener("change", function(e){ if((e.target.id==="impFile" || 
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
 window.addEventListener("resize", function(){ tripFit(); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tripFit(); });
-function closeMenus(){ closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); if(tmPick){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); } tmQ = ""; }
+function closeMenus(){ if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); if(tmPick){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); } tmQ = ""; }
 
 function tap(x, y){
   closeMenus();
@@ -22425,7 +22451,7 @@ function renderTop(){
 document.addEventListener("pointerdown", function(e){
   var t = e.target;
   if(!t.closest) return;
-  if(t.closest("#mainMenu,#menuBtn,#tripMenu,#tripBtn,#k2trip,#layers,#layersBtn,#addMenu,#camBtn,#k2add")) return;
+  if(t.closest("#mainMenu,#menuBtn,#tripMenu,#tripBtn,#k2trip,#layers,#laySub,#layersBtn,#addMenu,#camBtn,#k2add")) return;
   if(!$("mainMenu").hidden || !$("tripMenu").hidden || !$("layers").hidden || !$("addMenu").hidden) closeMenus();
 }, true);
 $("menuBtn").addEventListener("click", function(){ var open = $("mainMenu").hidden; closeMenus(); $("mainMenu").hidden = !open; this.setAttribute("aria-expanded", open); placeFloating(); });
@@ -22444,6 +22470,7 @@ function wegAct(el, act){ var b = el.querySelector("[data-act=\""+act+"\"]"), tm
   b.click(); if(tmp && tmp.parentNode) tmp.remove(); }
 var WEG = [
   {m:"#tripMenu", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
+  {m:"#laySub", ok:function(){ return k2(); }, close:function(){ lfClose(); }},
   {m:"#layers", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
   {m:"#jpMenu.lm-sheet", close:function(){ closeJpMore(); }, dim:function(){ return $("lmScrim"); }},
   {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }},
@@ -25622,7 +25649,7 @@ function endViaPick(){ viaPick = null; legSel = -1; $("pick").hidden = true; $("
    der ganze Tipp wird verschluckt (pointer/touch/mouse/click, auch der Fokus-Abfang der Tastaturlogik), erst der nächste wirkt darunter.
    Am window in der Capture-Phase – läuft damit vor allen document-Abfängen. Pop-ups mit eigenem Hintergrund fangen den Tipp selbst. */
 (function(){
-  var MENUS = "#jpMenu,#mainMenu,#tripMenu,#layers,#addMenu", ABOVE = "#dmSpot";   // ABOVE: Ebenen über dem Menü (Demo-Hinweis „Zurück zur Demo“)
+  var MENUS = "#jpMenu,#mainMenu,#tripMenu,#layers,#laySub,#addMenu", ABOVE = "#dmSpot";   // ABOVE: Ebenen über dem Menü (Demo-Hinweis „Zurück zur Demo“)
   var on = false, ended = false, until = 0;
   function open(){ return [].slice.call(document.querySelectorAll(MENUS)).filter(function(m){ return !m.hidden && m.isConnected; }); }
   function eat(e){ e.stopImmediatePropagation(); if(e.cancelable && !/^(touchstart|pointerdown|touchmove|pointermove)$/.test(e.type)) e.preventDefault(); }   // Bewegen nicht verhindern: Wischen scrollt weiter
@@ -27399,7 +27426,7 @@ function k2LayKbs(){
   var el = $("lKbs"); if(!el || !k2()) return;
   var h = K2LK.map(function(k){ var inp = $(k[0]); if(!inp) return ""; var lab = inp.closest("label"); if(lab && lab.hidden) return "";
     var on = inp.checked || inp.indeterminate, sub = k[1]==="tr" ? true : k[1]==="wish" ? on && !isRO() : k[1]==="poi" ? on : false;
-    var exp = k[1]==="tr" ? !$("lTrGrp").hidden : k[1] ? !!lcatOpen[k[1]] : false, n = k[1]==="tr" && $("lTrN") ? $("lTrN").textContent.trim() : "";
+    var exp = !!k[1] && LF.k===k[1], n = k[1]==="tr" && $("lTrN") ? $("lTrN").textContent.trim() : "";
     return "<div class=\"lyk"+(sub && exp ? " sub" : "")+"\"><button type=\"button\" class=\"lyk-b\" data-act=\"k2lk\" data-in=\""+k[0]+"\" aria-pressed=\""+on+"\"><span class=\"lyk-c\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+k[3]+"</svg></span><span class=\"lyk-t\">"+k[2]+"</span>"+(n ? "<small>"+esc(n)+"</small>" : "")+"</button>"+
       (sub ? "<button type=\"button\" class=\"lyk-s"+(exp ? " open" : "")+"\" data-act=\"k2lsub\" data-k=\""+k[1]+"\" aria-expanded=\""+exp+"\" aria-label=\""+(k[1]==="tr" ? "Verkehrsmittel auswählen" : "Kategorien filtern")+"\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\"/></svg></button>" : "")+"</div>"; }).join("");
   if(el.innerHTML!==h) el.innerHTML = h;
@@ -27433,6 +27460,7 @@ function k2TripMenu(btn){
 }
 document.addEventListener("click", function(e){
   var t = e.target.closest && e.target.closest("[data-act^=k2]"); if(!t) return;
+  if(LF.k && e.isTrusted && t.closest("#layers")){ e.stopPropagation(); e.preventDefault(); lfClose(); return; } // Filter-Bereich offen: Tipp aufs Karten-Menü dahinter schließt nur ihn
   var a = t.getAttribute("data-act");
   if(a==="k2trip"){ e.stopPropagation(); k2TripMenu(t); }
   else if(a==="k2close"){ e.stopPropagation(); closeMenus(); setSheet("min"); }
@@ -27440,9 +27468,55 @@ document.addEventListener("click", function(e){
   else if(a==="k2fit"){ e.stopPropagation(); closeMenus(); fitDay(); }
   else if(a==="k2lclose"){ e.stopPropagation(); closeMenus(); }
   else if(a==="k2lk"){ e.stopPropagation(); var li = $(t.getAttribute("data-in")); if(li) li.click(); k2LayKbs(); setTimeout(k2LayKbs, 60); }
-  else if(a==="k2lsub"){ e.stopPropagation(); var lk = t.getAttribute("data-k"); if(lk==="tr") $("lTrBtn").click(); else { lcatOpen[lk] = !lcatOpen[lk]; if(lk==="poi") renderPoiCats(); else renderWishCats(); } k2LayKbs(); }
+  else if(a==="k2lsub"){ e.stopPropagation(); var lk = t.getAttribute("data-k"); if(LF.k===lk) lfClose(); else lfOpen(lk); }
   else if(a==="k2ghost"){ e.stopPropagation(); setGhost(!ghostOn()); k2Tools(); }
 }, true);
+/* Filter als zweiter Bereich von unten (Ferdinand 08.12.2026): ⌄ an ÖPNV, Wünsche oder Cafés öffnet #laySub über dem Karten-Menü.
+   Die bisherigen Auswahlen (#lTrGrp, #wishCats, #poiCats) samt ihrer Logik werden dafür hineinverschoben und beim Schließen zurückgelegt.
+   Linien eines Verkehrsmittels: zweite Seite im selben Bereich (data-pg), ‹ führt zurück zur Liste. */
+var LF = {k:null, pg:null, home:{}};
+var LFBACK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.5 5.5 8l4.5 4.5\"/></svg>";
+var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Wünsche", poi:"Cafés, Lokale & Sehenswertes"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien"};
+function lfRender(k){ if(k==="tr"){ trOpen0 = true; trSync(); } else { lcatOpen[k] = true; if(k==="poi") renderPoiCats(); else renderWishCats(); } }
+function lfHead(){
+  var x = document.querySelector("#laySub .ls-x"), pg = LF.pg;
+  $("lsT").textContent = pg ? pg.t : LFTTL[LF.k] || ""; $("lsH").textContent = LFH[LF.k] || "";
+  x.innerHTML = pg ? LFBACK : "×"; x.setAttribute("aria-label", pg ? "Zurück" : "Schließen"); x.title = pg ? "Zurück" : "Schließen";
+  if(pg) $("laySub").setAttribute("data-pg", pg.k); else $("laySub").removeAttribute("data-pg");
+}
+function lfOpen(k){
+  if(!LFID[k]) return; if(LF.k) lfClose(true);
+  var el = $(LFID[k]); if(!el) return;
+  if(!LF.home[k]){ LF.home[k] = document.createComment("laySub:"+k); el.parentNode.insertBefore(LF.home[k], el); }
+  LF.k = k; LF.pg = null; $("lsB").appendChild(el); lfRender(k); lfHead();
+  $("laySub").hidden = false; document.body.classList.add("k2sub"); $("laySub").scrollTop = 0; k2LayKbs();
+}
+function lfLinesOff(){ lnOpen.sub = lnOpen.bus = false; for(var m in dOpen) dOpen[m] = false; }
+function lfPage(kind, key){
+  lfLinesOff();
+  if(kind==="ln"){ lnOpen[key] = true; renderLineMenus(); } else { dOpen[key] = true; if(key==="bus") destNeed("bus"); destUi(); }
+  LF.pg = {kind:kind, key:key, k:(kind==="ln" ? "" : "d-")+key, t:kind==="ln" ? (key==="sub" ? "U-Bahn" : "Buslinien") : DMNAME[key] || key};
+  lfHead(); $("laySub").scrollTop = 0;
+}
+function lfBack(){
+  if(!LF.pg){ lfClose(); return; }
+  var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); lfHead();
+}
+function lfClose(keep){
+  if(!LF.k) return; var k = LF.k, el = $(LFID[k]), h = LF.home[k];
+  if(LF.pg){ var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); }
+  if(el && h && h.parentNode) h.parentNode.insertBefore(el, h.nextSibling);
+  LF.k = null; if(k==="tr"){ trOpen0 = false; trSync(); } else { lcatOpen[k] = false; if(k==="poi") renderPoiCats(); else renderWishCats(); }
+  if(!keep){ $("laySub").hidden = true; document.body.classList.remove("k2sub"); } lfHead(); k2LayKbs();
+}
+// Linien-Pfeil im Bereich: zweite Seite statt Aufklappen darunter; Tipp auf das Karten-Menü dahinter schließt nur den Bereich
+$("laySub").addEventListener("click", function(e){
+  var t = e.target.closest && e.target.closest("[data-act=lnfold],[data-act=dfold],[data-act=lsback]"); if(!t) return;
+  e.stopPropagation(); e.preventDefault();
+  var a = t.getAttribute("data-act");
+  if(a==="lsback") lfBack(); else if(a==="lnfold") lfPage("ln", t.getAttribute("data-k")); else lfPage("d", t.getAttribute("data-m"));
+}, true);
+$("layers").addEventListener("click", function(e){ if(!LF.k || !e.isTrusted) return; e.stopPropagation(); e.preventDefault(); lfClose(); }, true);
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});
 if(k2() && sheetState==="peek") setSheet("min"); // Start: Karte oben frei, unten nur die Leiste
 k2Head(); k2Bar();
