@@ -4865,6 +4865,16 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
   ok((await page.locator("#plView [data-act=plrng]").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
+  // Glas-Design B · Zeitleiste (07.12.): Zeitraum + Unterkünfte als 2 Kacheln nebeneinander, Ziel-Kopf graue Kapsel, Inhalt ohne Kasten, unten runde Knöpfe mit Text
+  const dB = await rp(`(function(){ var s = document.querySelectorAll("#plView .pl-sums > .pl-sum"), a = s[0].getBoundingClientRect(), b = s[1].getBoundingClientRect();
+    var zh = getComputedStyle(document.querySelector("#plView .pl-zh")), zb = getComputedStyle(document.querySelector("#plView .pl-zb"));
+    var rk = [...document.querySelectorAll("#plView .pl-adds .pl-rk")].map(function(e){ var r = e.getBoundingClientRect(); return Math.round(r.width)+"x"+Math.round(r.height)+":"+getComputedStyle(e).borderRadius; });
+    var cut = [...document.querySelectorAll("#plView .pl-sum b, #plView .pl-sum small, #plView .pl-adds span, #plView .pl-zn b")].filter(function(e){ return e.scrollWidth > e.clientWidth + 1; }).length;
+    return {nb: s.length===2 && Math.abs(a.top-b.top)<1 && Math.abs(a.height-b.height)<1 && a.right < b.left, kap: zh.backgroundColor!=="rgba(0, 0, 0, 0)" && parseFloat(zh.borderTopLeftRadius)>=20 && zb.backgroundColor==="rgba(0, 0, 0, 0)", rk: rk.join(","), lab: [...document.querySelectorAll("#plView .pl-adds span")].map(function(e){ return e.textContent; }).join("|"), cut: cut}; })()`);
+  ok(dB.nb, "Zeitraum und Unterkünfte nicht als zwei gleiche Kacheln nebeneinander");
+  ok(dB.kap, "Ziel-Kopf nicht als graue Kapsel bzw. Ziel noch im Kasten");
+  ok(dB.rk==="52x52:50%,52x52:50%" && dB.lab==="Reiseziel|Flug", "Unten keine runden Knöpfe Reiseziel/Flug: "+dB.rk+" "+dB.lab);
+  ok(dB.cut===0, "Text im Planer angeschnitten");
   // Ziel ein-/ausklappen: Name antippen blendet Unterkunft, Gemerkt und Tage aus, Kopf zeigt Zusammenfassung; erneut = wieder da
   const zb0 = "#plView .pl-zb[data-i='0']", nIn = await page.locator(zb0+" .pl-day").count();
   ok(nIn > 0, "Ziel ohne Tage");

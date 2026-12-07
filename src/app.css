@@ -5034,3 +5034,56 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 #body ol.plan.sorting li.st.drag > .stc{background:var(--sheet) !important;border-radius:14px}
 @keyframes lpLift{from{scale:.97}to{scale:1.03}}
 @media (prefers-reduced-motion:reduce){#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transform:none}#body ol.plan.sorting li.st.drag,#body ol.plan.sorting li.hx.drag{animation:none}}
+/* ===== Planer im Glas-Design „B · Zeitleiste“ (Ferdinand 07.12.2026, Vorbild Kartensuche „1a Glas“):
+   Funktion und Bedienung wie bisher. Zeitraum + Unterkünfte als zwei Kacheln, Linie mit Ring-Punkten,
+   Ziel-Kopf als graue Kapsel, Inhalt ohne Kasten mit Haarlinien, Symbole in getönten Kreisen,
+   Etappe als runder Knopf auf der Linie, unten runde Knöpfe Reiseziel/Flug mit Text darunter. */
+#plView{--plf:rgba(118,118,128,.12)}
+:root[data-theme="dark"] #plView{--plf:rgba(118,118,128,.24)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #plView{--plf:rgba(118,118,128,.24)} }
+#plView .pl-sums{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#plView .pl-sums .pl-sum{display:grid;grid-template-columns:1fr auto;grid-template-areas:"i c" "t t";align-items:center;gap:10px 6px;margin:0;padding:12px 12px 13px;border-radius:16px;background:var(--plf)}
+#plView .pl-sums .pl-sum:only-child{grid-column:1/-1}
+#plView .pl-sums .pl-sum > svg{grid-area:i;box-sizing:border-box;width:32px;height:32px;flex:none;padding:7px;border-radius:50%;--cc:var(--accent);color:var(--cc);background:color-mix(in srgb,var(--cc) 15%,transparent)}
+#plView .pl-sums .pl-stays > svg{--cc:#a35ad1}
+#plView .pl-sums .pl-sum > span{grid-area:t}
+#plView .pl-sums .pl-sum > .chev{grid-area:c;color:var(--muted)}
+#plView .pl-sums .pl-sum b{font-size:16px;font-weight:600;white-space:nowrap}
+#plView .pl-sums .pl-sum small{font-size:12.5px;line-height:1.3}
+#plView .pl-tl{margin-top:16px}
+#plView .pl-tl::before{left:8px;width:2px;background:var(--plf)}
+#plView .pl-zb{margin:6px 0 4px;border-radius:0;background:none}
+#plView .pl-zb.drag{background:var(--sheet);border-radius:23px}
+#plView .pl-zh{min-height:58px;padding:8px 8px 8px 10px;border-radius:23px;background:var(--plf)}
+#plView .pl-zn b{font-size:18px;font-weight:600}
+#plView .pl-zn small{font-size:13px}
+#plView .pl-dot{left:-21px;top:21px;width:16px;height:16px;border:0;box-shadow:none}
+#plView .pl-dot::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--sheet)}
+#plView .pl-zh .nn-st{gap:0;padding:0;height:36px;border-radius:999px;background:var(--sheet)}
+#plView .pl-zh .nn-st button{width:34px;height:36px;background:none;font-size:18px}
+#plView .pl-zh .nn-st b{flex-direction:row;align-items:baseline;justify-content:center;gap:3px;min-width:0;font-size:14px;font-weight:600;white-space:nowrap}
+#plView .pl-zh .nn-st b small{font-size:12px;color:var(--muted)}
+#plView .pl-zr,#plView .pl-day{min-height:52px;padding:9px 6px;border-top:.5px solid var(--line,rgba(60,60,67,.13));font-size:16px}
+#plView .pl-zh + .pl-zr,#plView .pl-zh + .pl-gmw .pl-zr,#plView .pl-zh + .pl-dw .pl-day,#plView .pl-zh + .pl-fl{border-top:0}
+#plView .pl-zr b,#plView .pl-day b{font-weight:500}
+#plView .pl-zr small,#plView .pl-day small{font-size:13px}
+#plView .pl-mi{flex:0 0 32px;width:32px;height:32px;border-radius:50%;--cc:var(--ink);color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent)}
+#plView .pl-zr .pl-mi{--cc:#a35ad1}
+#plView .pl-gm .pl-mi{--cc:#d9534f}
+#plView .pl-fl .pl-mi{--cc:#2f8f8a}
+#plView .pl-day .b{flex:0 0 32px;width:32px;height:32px;font:600 14px/1 var(--f-body)}
+#plView .pl-sl{padding-left:50px}
+#plView .pl-dmap{padding-left:50px;font-weight:500;font-size:15px}
+#plView .pl-legw{margin:4px 0 12px -29px}
+#plView .pl-leg{padding:4px 0;font-size:14px}
+#plView .pl-leg b{font-weight:500}
+#plView .pl-leg .pl-mi{--cc:var(--ink);background:var(--sheet);box-shadow:0 0 0 1px var(--plf),0 0 0 5px var(--sheet)}
+#plView .pl-plus{flex:0 0 32px;width:32px;height:32px;border:0;background:var(--plf);color:var(--ink);font-size:19px}
+#plView .pl-modes{margin-left:12px}
+#plView .pl-adds{display:flex;justify-content:center;gap:28px;margin:20px 0 8px}
+#plView .pl-adds .pl-addz{flex-direction:column;width:auto;gap:6px;margin:0;padding:0;border-radius:0;background:none;color:var(--ink);font:500 12px/1.2 var(--f-body)}
+#plView .pl-rk{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--plf);color:var(--accent)}
+#plView .pl-addz.g .pl-rk{color:#2f8f8a}
+#plView .pl-rk svg{width:22px;height:22px}
+#plView .pl-sums .pl-sum{grid-template-rows:auto 1fr;align-content:start}
+#plView .pl-sums .pl-sum > span{align-self:start}

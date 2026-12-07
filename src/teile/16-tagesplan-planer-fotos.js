@@ -83,9 +83,10 @@ function plHTML(t){
   // Zeitraum mit Fortschritt
   var used = chain ? os.reduce(function(s, o){ return s + (o.from && o.to ? Math.max(0, nCount(o.from, o.to)) : 0); }, 0) : N;
   var ns = t.opt ? [] : stayNights(), nb = ns.filter(function(D){ return nightAny(D.key); }).length;
-  var sub = t.opt ? "Termin noch offen" : [nLbl(N), chain ? (used < N ? used+" von "+N+" Nächten verteilt" : "alle verteilt") : "", N ? nb+" von "+N+" Nächten Unterkunft" : ""].filter(Boolean).join(" · ");
-  h += "<button type=\"button\" class=\"pl-sum\" data-act=\"plrng\""+(RO ? " disabled" : "")+">"+ic("cal", "ii")+"<span><b>"+esc(t.opt ? "Zeitraum wählen" : rangeLabel(t.start, t.end))+"</b><small>"+esc(sub)+"</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
-  if(!t.opt && N){ var sc = stayCands().length; h += "<button type=\"button\" class=\"pl-sum pl-stays\" data-act=\"plstays\">"+icon("hotel", "ii")+"<span><b>Unterkünfte</b><small>"+esc(nb+" von "+N+" Nächten gebucht"+(isRO() ? "" : " · "+(sc===1 ? "1 Kandidat" : sc+" Kandidaten")))+"</small></span><em class=\"chev\">›</em></button>"; }
+  var sub = t.opt ? "Termin noch offen" : [nLbl(N), chain ? (used < N ? used+" von "+N+" verteilt" : "alle verteilt") : ""].filter(Boolean).join(" · ");
+  h += "<div class=\"pl-sums\"><button type=\"button\" class=\"pl-sum\" data-act=\"plrng\""+(RO ? " disabled" : "")+">"+ic("cal", "ii")+"<span><b>"+esc(t.opt ? "Zeitraum wählen" : rangeLabel(t.start, t.end))+"</b><small>"+esc(sub)+"</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
+  if(!t.opt && N){ var sc = stayCands().length; h += "<button type=\"button\" class=\"pl-sum pl-stays\" data-act=\"plstays\">"+icon("hotel", "ii")+"<span><b>Unterkünfte</b><small>"+esc(nb+" von "+N+" gebucht"+(isRO() || !sc ? "" : " · "+(sc===1 ? "1 Kandidat" : sc+" Kandidaten")))+"</small></span><em class=\"chev\">›</em></button>"; }
+  h += "</div>"; // Zeitraum + Unterkünfte als zwei Kacheln (Design B Zeitleiste, 07.12.)
   if(!t.opt && N && chain && used < N) h += "<div class=\"pl-prog\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\""+N+"\" aria-valuenow=\""+used+"\"><i style=\"width:"+Math.round(used/N*100)+"%\"></i></div>";
   // Flüge einordnen: vor dem ersten Ziel, am Wechseltag (statt Etappe), im Ziel, nach dem letzten Ziel
   var fls = (t.flights||[]).slice().sort(flSort), top = [], bot = [], leg = {}, inZ = {};
@@ -132,11 +133,13 @@ function plHTML(t){
   });
   var rest = n > 1 ? days().filter(function(D){ return !own[D.key]; }) : [];
   if(rest.length) h += "<div class=\"pl-box pl-rest\"><div class=\"pl-zh\"><span class=\"pl-zn\"><b>Noch ohne Ziel</b><small>Nächte mit + bei einem Ziel verteilen</small></span></div>"+rest.map(function(D){ return plDayRow(t, D); }).join("")+"</div>";
-  if(n && !RO) h += PL.add===n ? plAddIn(n) : "<button type=\"button\" class=\"pl-addz\" data-act=\"pladd\" data-i=\""+n+"\">+ Reiseziel hinzufügen</button>";
+  if(n && !RO && PL.add===n) h += plAddIn(n);
   bot.forEach(function(f){ h += "<div class=\"pl-li\">"+plFlRow(f)+"</div>"; });
-  if(!RO) h += "<button type=\"button\" class=\"pl-addz g\" data-act=\"plfl\">"+ic("plane", "ii")+" Flug eintragen</button>";
-  return h+"</div>";
+  // unten runde Knöpfe mit Text darunter (Design B Zeitleiste, 07.12.)
+  var ad = RO ? "" : "<div class=\"pl-adds\">"+(n && PL.add!==n ? "<button type=\"button\" class=\"pl-addz\" data-act=\"pladd\" data-i=\""+n+"\" aria-label=\"Reiseziel hinzufügen\"><i class=\"pl-rk\">"+PLUSSVG+"</i><span>Reiseziel</span></button>" : "")+"<button type=\"button\" class=\"pl-addz g\" data-act=\"plfl\" aria-label=\"Flug eintragen\"><i class=\"pl-rk\">"+ic("plane", "ii")+"</i><span>Flug</span></button></div>";
+  return h+"</div>"+ad;
 }
+var PLUSSVG = "<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 4v12M4 10h12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>";
 function plDayRow(t, D){
   var ids = (t.order[D.key]||[]).filter(function(id){ return P(id) && !isHStop(id); }), nm = ids.slice(0, 3).map(function(id){ return P(id).n; }).join(", "), op = !!PL.days[D.key], RO = isRO();
   var h = "<div class=\"pl-dw"+(op ? " open" : "")+"\" data-day=\""+D.key+"\"><button type=\"button\" class=\"pl-day\" data-act=\"pltog\" data-day=\""+D.key+"\" aria-expanded=\""+op+"\"><span class=\"b"+yel(D)+"\" style=\"background:"+dayColor(D)+"\">"+D.n+"</span><span><b>"+esc(D.wd+" "+shortD(D.key))+"</b><small"+(ids.length ? "" : " class=\"empty\"")+">"+esc(ids.length ? ids.length+(ids.length===1 ? " Stopp" : " Stopps")+(op ? "" : " · "+nm) : "noch leer")+"</small></span><em class=\"chev pl-dchev\">›</em></button>";

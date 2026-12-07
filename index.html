@@ -5057,6 +5057,59 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 #body ol.plan.sorting li.st.drag > .stc{background:var(--sheet) !important;border-radius:14px}
 @keyframes lpLift{from{scale:.97}to{scale:1.03}}
 @media (prefers-reduced-motion:reduce){#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transform:none}#body ol.plan.sorting li.st.drag,#body ol.plan.sorting li.hx.drag{animation:none}}
+/* ===== Planer im Glas-Design „B · Zeitleiste“ (Ferdinand 07.12.2026, Vorbild Kartensuche „1a Glas“):
+   Funktion und Bedienung wie bisher. Zeitraum + Unterkünfte als zwei Kacheln, Linie mit Ring-Punkten,
+   Ziel-Kopf als graue Kapsel, Inhalt ohne Kasten mit Haarlinien, Symbole in getönten Kreisen,
+   Etappe als runder Knopf auf der Linie, unten runde Knöpfe Reiseziel/Flug mit Text darunter. */
+#plView{--plf:rgba(118,118,128,.12)}
+:root[data-theme="dark"] #plView{--plf:rgba(118,118,128,.24)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #plView{--plf:rgba(118,118,128,.24)} }
+#plView .pl-sums{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#plView .pl-sums .pl-sum{display:grid;grid-template-columns:1fr auto;grid-template-areas:"i c" "t t";align-items:center;gap:10px 6px;margin:0;padding:12px 12px 13px;border-radius:16px;background:var(--plf)}
+#plView .pl-sums .pl-sum:only-child{grid-column:1/-1}
+#plView .pl-sums .pl-sum > svg{grid-area:i;box-sizing:border-box;width:32px;height:32px;flex:none;padding:7px;border-radius:50%;--cc:var(--accent);color:var(--cc);background:color-mix(in srgb,var(--cc) 15%,transparent)}
+#plView .pl-sums .pl-stays > svg{--cc:#a35ad1}
+#plView .pl-sums .pl-sum > span{grid-area:t}
+#plView .pl-sums .pl-sum > .chev{grid-area:c;color:var(--muted)}
+#plView .pl-sums .pl-sum b{font-size:16px;font-weight:600;white-space:nowrap}
+#plView .pl-sums .pl-sum small{font-size:12.5px;line-height:1.3}
+#plView .pl-tl{margin-top:16px}
+#plView .pl-tl::before{left:8px;width:2px;background:var(--plf)}
+#plView .pl-zb{margin:6px 0 4px;border-radius:0;background:none}
+#plView .pl-zb.drag{background:var(--sheet);border-radius:23px}
+#plView .pl-zh{min-height:58px;padding:8px 8px 8px 10px;border-radius:23px;background:var(--plf)}
+#plView .pl-zn b{font-size:18px;font-weight:600}
+#plView .pl-zn small{font-size:13px}
+#plView .pl-dot{left:-21px;top:21px;width:16px;height:16px;border:0;box-shadow:none}
+#plView .pl-dot::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--sheet)}
+#plView .pl-zh .nn-st{gap:0;padding:0;height:36px;border-radius:999px;background:var(--sheet)}
+#plView .pl-zh .nn-st button{width:34px;height:36px;background:none;font-size:18px}
+#plView .pl-zh .nn-st b{flex-direction:row;align-items:baseline;justify-content:center;gap:3px;min-width:0;font-size:14px;font-weight:600;white-space:nowrap}
+#plView .pl-zh .nn-st b small{font-size:12px;color:var(--muted)}
+#plView .pl-zr,#plView .pl-day{min-height:52px;padding:9px 6px;border-top:.5px solid var(--line,rgba(60,60,67,.13));font-size:16px}
+#plView .pl-zh + .pl-zr,#plView .pl-zh + .pl-gmw .pl-zr,#plView .pl-zh + .pl-dw .pl-day,#plView .pl-zh + .pl-fl{border-top:0}
+#plView .pl-zr b,#plView .pl-day b{font-weight:500}
+#plView .pl-zr small,#plView .pl-day small{font-size:13px}
+#plView .pl-mi{flex:0 0 32px;width:32px;height:32px;border-radius:50%;--cc:var(--ink);color:var(--cc);background:color-mix(in srgb,var(--cc) 14%,transparent)}
+#plView .pl-zr .pl-mi{--cc:#a35ad1}
+#plView .pl-gm .pl-mi{--cc:#d9534f}
+#plView .pl-fl .pl-mi{--cc:#2f8f8a}
+#plView .pl-day .b{flex:0 0 32px;width:32px;height:32px;font:600 14px/1 var(--f-body)}
+#plView .pl-sl{padding-left:50px}
+#plView .pl-dmap{padding-left:50px;font-weight:500;font-size:15px}
+#plView .pl-legw{margin:4px 0 12px -29px}
+#plView .pl-leg{padding:4px 0;font-size:14px}
+#plView .pl-leg b{font-weight:500}
+#plView .pl-leg .pl-mi{--cc:var(--ink);background:var(--sheet);box-shadow:0 0 0 1px var(--plf),0 0 0 5px var(--sheet)}
+#plView .pl-plus{flex:0 0 32px;width:32px;height:32px;border:0;background:var(--plf);color:var(--ink);font-size:19px}
+#plView .pl-modes{margin-left:12px}
+#plView .pl-adds{display:flex;justify-content:center;gap:28px;margin:20px 0 8px}
+#plView .pl-adds .pl-addz{flex-direction:column;width:auto;gap:6px;margin:0;padding:0;border-radius:0;background:none;color:var(--ink);font:500 12px/1.2 var(--f-body)}
+#plView .pl-rk{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--plf);color:var(--accent)}
+#plView .pl-addz.g .pl-rk{color:#2f8f8a}
+#plView .pl-rk svg{width:22px;height:22px}
+#plView .pl-sums .pl-sum{grid-template-rows:auto 1fr;align-content:start}
+#plView .pl-sums .pl-sum > span{align-self:start}
 /*@@ ende @@*/
 </style>
 </head>
@@ -18067,9 +18120,10 @@ function plHTML(t){
   // Zeitraum mit Fortschritt
   var used = chain ? os.reduce(function(s, o){ return s + (o.from && o.to ? Math.max(0, nCount(o.from, o.to)) : 0); }, 0) : N;
   var ns = t.opt ? [] : stayNights(), nb = ns.filter(function(D){ return nightAny(D.key); }).length;
-  var sub = t.opt ? "Termin noch offen" : [nLbl(N), chain ? (used < N ? used+" von "+N+" Nächten verteilt" : "alle verteilt") : "", N ? nb+" von "+N+" Nächten Unterkunft" : ""].filter(Boolean).join(" · ");
-  h += "<button type=\"button\" class=\"pl-sum\" data-act=\"plrng\""+(RO ? " disabled" : "")+">"+ic("cal", "ii")+"<span><b>"+esc(t.opt ? "Zeitraum wählen" : rangeLabel(t.start, t.end))+"</b><small>"+esc(sub)+"</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
-  if(!t.opt && N){ var sc = stayCands().length; h += "<button type=\"button\" class=\"pl-sum pl-stays\" data-act=\"plstays\">"+icon("hotel", "ii")+"<span><b>Unterkünfte</b><small>"+esc(nb+" von "+N+" Nächten gebucht"+(isRO() ? "" : " · "+(sc===1 ? "1 Kandidat" : sc+" Kandidaten")))+"</small></span><em class=\"chev\">›</em></button>"; }
+  var sub = t.opt ? "Termin noch offen" : [nLbl(N), chain ? (used < N ? used+" von "+N+" verteilt" : "alle verteilt") : ""].filter(Boolean).join(" · ");
+  h += "<div class=\"pl-sums\"><button type=\"button\" class=\"pl-sum\" data-act=\"plrng\""+(RO ? " disabled" : "")+">"+ic("cal", "ii")+"<span><b>"+esc(t.opt ? "Zeitraum wählen" : rangeLabel(t.start, t.end))+"</b><small>"+esc(sub)+"</small></span>"+(RO ? "" : "<em class=\"chev\">›</em>")+"</button>";
+  if(!t.opt && N){ var sc = stayCands().length; h += "<button type=\"button\" class=\"pl-sum pl-stays\" data-act=\"plstays\">"+icon("hotel", "ii")+"<span><b>Unterkünfte</b><small>"+esc(nb+" von "+N+" gebucht"+(isRO() || !sc ? "" : " · "+(sc===1 ? "1 Kandidat" : sc+" Kandidaten")))+"</small></span><em class=\"chev\">›</em></button>"; }
+  h += "</div>"; // Zeitraum + Unterkünfte als zwei Kacheln (Design B Zeitleiste, 07.12.)
   if(!t.opt && N && chain && used < N) h += "<div class=\"pl-prog\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\""+N+"\" aria-valuenow=\""+used+"\"><i style=\"width:"+Math.round(used/N*100)+"%\"></i></div>";
   // Flüge einordnen: vor dem ersten Ziel, am Wechseltag (statt Etappe), im Ziel, nach dem letzten Ziel
   var fls = (t.flights||[]).slice().sort(flSort), top = [], bot = [], leg = {}, inZ = {};
@@ -18116,11 +18170,13 @@ function plHTML(t){
   });
   var rest = n > 1 ? days().filter(function(D){ return !own[D.key]; }) : [];
   if(rest.length) h += "<div class=\"pl-box pl-rest\"><div class=\"pl-zh\"><span class=\"pl-zn\"><b>Noch ohne Ziel</b><small>Nächte mit + bei einem Ziel verteilen</small></span></div>"+rest.map(function(D){ return plDayRow(t, D); }).join("")+"</div>";
-  if(n && !RO) h += PL.add===n ? plAddIn(n) : "<button type=\"button\" class=\"pl-addz\" data-act=\"pladd\" data-i=\""+n+"\">+ Reiseziel hinzufügen</button>";
+  if(n && !RO && PL.add===n) h += plAddIn(n);
   bot.forEach(function(f){ h += "<div class=\"pl-li\">"+plFlRow(f)+"</div>"; });
-  if(!RO) h += "<button type=\"button\" class=\"pl-addz g\" data-act=\"plfl\">"+ic("plane", "ii")+" Flug eintragen</button>";
-  return h+"</div>";
+  // unten runde Knöpfe mit Text darunter (Design B Zeitleiste, 07.12.)
+  var ad = RO ? "" : "<div class=\"pl-adds\">"+(n && PL.add!==n ? "<button type=\"button\" class=\"pl-addz\" data-act=\"pladd\" data-i=\""+n+"\" aria-label=\"Reiseziel hinzufügen\"><i class=\"pl-rk\">"+PLUSSVG+"</i><span>Reiseziel</span></button>" : "")+"<button type=\"button\" class=\"pl-addz g\" data-act=\"plfl\" aria-label=\"Flug eintragen\"><i class=\"pl-rk\">"+ic("plane", "ii")+"</i><span>Flug</span></button></div>";
+  return h+"</div>"+ad;
 }
+var PLUSSVG = "<svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 4v12M4 10h12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>";
 function plDayRow(t, D){
   var ids = (t.order[D.key]||[]).filter(function(id){ return P(id) && !isHStop(id); }), nm = ids.slice(0, 3).map(function(id){ return P(id).n; }).join(", "), op = !!PL.days[D.key], RO = isRO();
   var h = "<div class=\"pl-dw"+(op ? " open" : "")+"\" data-day=\""+D.key+"\"><button type=\"button\" class=\"pl-day\" data-act=\"pltog\" data-day=\""+D.key+"\" aria-expanded=\""+op+"\"><span class=\"b"+yel(D)+"\" style=\"background:"+dayColor(D)+"\">"+D.n+"</span><span><b>"+esc(D.wd+" "+shortD(D.key))+"</b><small"+(ids.length ? "" : " class=\"empty\"")+">"+esc(ids.length ? ids.length+(ids.length===1 ? " Stopp" : " Stopps")+(op ? "" : " · "+nm) : "noch leer")+"</small></span><em class=\"chev pl-dchev\">›</em></button>";
