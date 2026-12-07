@@ -4942,37 +4942,45 @@ body.srch-open .top{z-index:61}
 }}
 @keyframes cardup{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){ .card{animation:none !important} }
-/* ===== Tagesplan & Tagebuch „A1 · Eine Liste“ (Ferdinand 07.12.2026): Tageskopf mit Umschalter Plan/Tagebuch (Symbole),
+/* ===== Tagesplan & Tagebuch „S2 · Runde Knöpfe“ (vorher A1 · Eine Liste) (Ferdinand 07.12.2026): Tageskopf mit Umschalter Plan/Tagebuch (Symbole),
    Stopps/Wege bzw. Tagebuch-Einträge als EINE helle Insel mit Haarlinien, Bewertung als farbiges Wort hinter dem Namen ===== */
 :root{ --a1:rgba(255,255,255,.72); --a1t:rgba(118,118,128,.06); } /* Werte wie Suche „Ruhig · Glas“ (Vorbild für alles, Ferdinand 07.12.) */
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --a1:rgba(255,255,255,.06); --a1t:rgba(255,255,255,.03); } }
 :root[data-theme="dark"]{ --a1:rgba(255,255,255,.06); --a1t:rgba(255,255,255,.03); }
 /* nur ein Reiter sichtbar (Ansicht): Reiterleiste weglassen, der Tageskopf trägt den Umschalter */
-body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none}
-#body .dh.dh1{display:flex;align-items:center;gap:10px;margin:2px 2px 0;padding:0;min-height:0;background:none;border:0;box-shadow:none}
-#body .dh1 .dhd{flex:1;min-width:0;display:block;padding:0;margin:0;background:none;border:0;box-shadow:none;text-align:left}
-#body .dh1 .dht{display:block;min-width:0}
-#body .dh1 .dht h2{margin:0;font:700 24px/1.15 var(--f-display);letter-spacing:-.02em;display:flex;align-items:center;gap:4px;color:var(--ink)}
-#body .dh1 .dht h2 .dhchev{width:16px;height:16px;color:var(--muted);flex:none}
-#body .dh1 .dht p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#body .dvseg{display:flex;flex:none;padding:3px;border-radius:19px;background:var(--fill)}
-#body .dvseg button{width:38px;height:32px;border-radius:16px;border:0;margin:0;padding:0;background:none;box-shadow:none;display:grid;place-items:center;color:var(--muted)}
-#body .dvseg button svg{width:18px;height:18px}
-#body .dvseg button[aria-pressed="true"]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-#body .dh1 .dmore{flex:none;width:38px;height:38px;border-radius:50%;margin:0;padding:0;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center;box-shadow:none}
-#body .dh1 .dmore svg{width:18px;height:18px}
-/* Kopf der Route: kleine Überschrift, Schalter als Symbole */
-#body .rhead{display:flex;align-items:center;gap:2px;margin:8px 4px 6px;padding:0;min-height:0}
-#body .rhead h4{flex:1;margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-#body .rhead .rtog{width:32px;height:30px;margin:0;padding:0;border:0;border-radius:15px;background:none;box-shadow:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600}
-#body .rhead .rtog svg{display:block;width:17px;height:17px;flex:none}
-#body .rhead .rtog[aria-checked="false"]{opacity:.4}
-#body .rhead .rtog.dsug{width:auto;padding:0 8px}
-#body .rhead .rtog.dsug b{font-weight:600}
-#body .rhead .rtog.dsug[aria-expanded="true"]{background:var(--fill);color:var(--ink)}
-#body .hdrow{margin:0 4px 8px;font-size:13px;color:var(--muted)}
+#sheet:has(#tabDay[aria-selected="true"]) .tabs:not(:has(#tabStay:not([hidden]))),body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none} /* Wunschliste ist ein runder Knopf im Tageskopf */
+/* Kopf wie die Suche: Tag als graues Feld (46 px, ganz rund) + rundes ⋯ daneben */
+#body .dh.dh2{display:flex;align-items:center;gap:10px;margin:2px 0 0;padding:0;min-height:0;background:none;border:0;box-shadow:none}
+#body .dh2 .dhd{flex:1;min-width:0;height:46px;border-radius:23px;border:0;margin:0;padding:0 16px;background:var(--fill);box-shadow:none;display:flex;align-items:center;gap:8px;text-align:left;color:var(--ink)}
+#body .dh2 .dhd h2{margin:0;font:600 17px/1.2 var(--f-body);letter-spacing:-.01em;display:flex;align-items:center;gap:4px;white-space:nowrap}
+#body .dh2 .dhd h2 .dhchev{width:14px;height:14px;color:var(--muted);flex:none}
+#body .dh2 .dhd p{margin:0 0 0 auto;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#body .dh2 .dmore{flex:none;width:46px;height:46px;border-radius:50%;margin:0;padding:0;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center;box-shadow:none}
+#body .dh2 .dmore svg{width:18px;height:18px}
+/* Funktionen des Tages als runde Knöpfe mit Beschriftung (wie die Arten in der Suche), zum Wischen */
+#body .dkbs{display:flex;gap:12px;margin:-8px -16px -12px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#body .dkbs::-webkit-scrollbar{display:none}
+#body .dkb{flex:none;width:60px;margin:0;padding:0;border:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink)}
+#body .dkc{position:relative;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--a1b);box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--ink)}
+#body .dkc svg{width:22px;height:22px;display:block}
+#body .dkl{font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+#body .dkb.on .dkc{background:var(--ink);color:var(--sheet)}
+#body .dkb.on .dkl{color:var(--ink);font-weight:600}
+#body .dkb[aria-checked="false"] .dkc{color:var(--muted)}
+#body .dkn{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C9783F;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+:root{ --a1b:rgba(255,255,255,.8); }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --a1b:rgba(255,255,255,.1); } }
+:root[data-theme="dark"]{ --a1b:rgba(255,255,255,.1); }
+/* Überschrift der Liste klein, ohne Großbuchstaben (wie „Treffer · 4“ in der Suche) */
+#body .rhead{display:flex;align-items:center;margin:0 6px 6px;padding:0;min-height:0}
+#body .rhead h4{flex:1;margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
+#body .hdrow{margin:0 6px 8px;font-size:13px;color:var(--muted)}
+#body .dsugs{margin-top:12px}
+/* Weg zwischen zwei Orten: Verkehrsmittel im weißen Kreis */
+#body ol.plan li.leg .lm button{width:28px !important;height:28px !important;border-radius:50% !important;background:var(--a1b) !important;color:var(--ink) !important;box-shadow:0 1px 3px rgba(0,0,0,.1) !important;border:0 !important}
+#body ol.plan li.leg .lm button svg{width:15px;height:15px}
 /* EINE Insel: Stopps als Zeilen, Wege als schmale getönte Zwischenzeilen */
-#body ol.plan{background:var(--a1);border-radius:20px;overflow:hidden;padding:0;margin:0;box-shadow:none;border:0}
+#body ol.plan{background:var(--a1);border-radius:16px;overflow:hidden;padding:0;margin:0;box-shadow:none;border:0}
 #body ol.plan > li{margin:0 !important;border-radius:0 !important;box-shadow:none !important}
 #body ol.plan > li + li{border-top:.5px solid var(--hair)}
 #body ol.plan > li::before,#body ol.plan > li::after,#body ol.plan .stc::before,#body ol.plan .stc::after{display:none !important}
@@ -4984,14 +4992,20 @@ body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none}
 /* Tagebuch als eigene Ansicht: eine Insel, Einträge mit Haarlinie getrennt */
 #body .jsolo{margin-top:14px}
 #body .jsolo .jr{padding:0;margin:0}
-#body .jlist{background:var(--a1);border-radius:20px;overflow:hidden;padding:0;margin:0;list-style:none;box-shadow:none;border:0;display:block}
+#body .jlist{background:var(--a1);border-radius:16px;overflow:hidden;padding:0;margin:0;list-style:none;box-shadow:none;border:0;display:block}
 #body .jlist > li{margin:0 !important;padding:0 !important}
 #body .jlist > li + li{border-top:.5px solid var(--hair)}
 #body .jlist .jcard{background:none !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;margin:0 !important;padding:12px 14px !important;gap:12px}
-#body .jlist .jcard .jc-m > b{font-size:16px;font-weight:600}
+#body .jlist .jcard .jc-m > b{font-size:16px;font-weight:500}
 #body .jlist .jcard .jc-t{font-size:14.5px;line-height:1.4;color:color-mix(in srgb,var(--ink) 80%,transparent);margin-top:3px}
 #body .jlist .jcard .jc-ph img{width:64px;height:64px;border-radius:10px}
 #body .jlist .rbadge{background:none !important;color:var(--rc) !important;padding:0 0 0 4px !important;font-size:12.5px;font-weight:600;border:0 !important;box-shadow:none !important}
+/* aufgeklappter Weg: andere Verbindungen als kleine Liste (wie die Treffer der Suche), gewählte hinterlegt */
+#body ol.plan .alts2{align-self:stretch;width:auto !important;display:flex !important;flex-direction:column !important;gap:0 !important;margin:6px 12px 8px 52px !important;padding:0 !important;background:var(--a1b);border-radius:14px;overflow:hidden;flex-wrap:nowrap !important}
+#body ol.plan .alts2 .alts-l{display:block;text-align:left;padding:8px 12px 2px;font-size:12px;font-weight:600;color:var(--muted)}
+#body ol.plan .alts2 button{display:flex !important;align-items:center;gap:6px;width:100%;margin:0 !important;padding:9px 12px !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;color:var(--ink) !important;text-align:left;font-size:13.5px}
+#body ol.plan .alts2 button + button{border-top:.5px solid var(--hair) !important}
+#body ol.plan .alts2 button[aria-pressed="true"]{background:rgba(74,108,150,.10) !important}
 /* Planer: Ziel ein-/ausklappen (Name antippen) */
 button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0 0 0 4px;-webkit-tap-highlight-color:transparent}
 .pl-zn b{display:flex;align-items:center;gap:6px}

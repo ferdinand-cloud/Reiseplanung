@@ -4965,37 +4965,45 @@ body.srch-open .top{z-index:61}
 }}
 @keyframes cardup{from{transform:translateY(100%)}to{transform:none}}
 @media (prefers-reduced-motion: reduce){ .card{animation:none !important} }
-/* ===== Tagesplan & Tagebuch „A1 · Eine Liste“ (Ferdinand 07.12.2026): Tageskopf mit Umschalter Plan/Tagebuch (Symbole),
+/* ===== Tagesplan & Tagebuch „S2 · Runde Knöpfe“ (vorher A1 · Eine Liste) (Ferdinand 07.12.2026): Tageskopf mit Umschalter Plan/Tagebuch (Symbole),
    Stopps/Wege bzw. Tagebuch-Einträge als EINE helle Insel mit Haarlinien, Bewertung als farbiges Wort hinter dem Namen ===== */
 :root{ --a1:rgba(255,255,255,.72); --a1t:rgba(118,118,128,.06); } /* Werte wie Suche „Ruhig · Glas“ (Vorbild für alles, Ferdinand 07.12.) */
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --a1:rgba(255,255,255,.06); --a1t:rgba(255,255,255,.03); } }
 :root[data-theme="dark"]{ --a1:rgba(255,255,255,.06); --a1t:rgba(255,255,255,.03); }
 /* nur ein Reiter sichtbar (Ansicht): Reiterleiste weglassen, der Tageskopf trägt den Umschalter */
-body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none}
-#body .dh.dh1{display:flex;align-items:center;gap:10px;margin:2px 2px 0;padding:0;min-height:0;background:none;border:0;box-shadow:none}
-#body .dh1 .dhd{flex:1;min-width:0;display:block;padding:0;margin:0;background:none;border:0;box-shadow:none;text-align:left}
-#body .dh1 .dht{display:block;min-width:0}
-#body .dh1 .dht h2{margin:0;font:700 24px/1.15 var(--f-display);letter-spacing:-.02em;display:flex;align-items:center;gap:4px;color:var(--ink)}
-#body .dh1 .dht h2 .dhchev{width:16px;height:16px;color:var(--muted);flex:none}
-#body .dh1 .dht p{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#body .dvseg{display:flex;flex:none;padding:3px;border-radius:19px;background:var(--fill)}
-#body .dvseg button{width:38px;height:32px;border-radius:16px;border:0;margin:0;padding:0;background:none;box-shadow:none;display:grid;place-items:center;color:var(--muted)}
-#body .dvseg button svg{width:18px;height:18px}
-#body .dvseg button[aria-pressed="true"]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-#body .dh1 .dmore{flex:none;width:38px;height:38px;border-radius:50%;margin:0;padding:0;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center;box-shadow:none}
-#body .dh1 .dmore svg{width:18px;height:18px}
-/* Kopf der Route: kleine Überschrift, Schalter als Symbole */
-#body .rhead{display:flex;align-items:center;gap:2px;margin:8px 4px 6px;padding:0;min-height:0}
-#body .rhead h4{flex:1;margin:0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-#body .rhead .rtog{width:32px;height:30px;margin:0;padding:0;border:0;border-radius:15px;background:none;box-shadow:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:600}
-#body .rhead .rtog svg{display:block;width:17px;height:17px;flex:none}
-#body .rhead .rtog[aria-checked="false"]{opacity:.4}
-#body .rhead .rtog.dsug{width:auto;padding:0 8px}
-#body .rhead .rtog.dsug b{font-weight:600}
-#body .rhead .rtog.dsug[aria-expanded="true"]{background:var(--fill);color:var(--ink)}
-#body .hdrow{margin:0 4px 8px;font-size:13px;color:var(--muted)}
+#sheet:has(#tabDay[aria-selected="true"]) .tabs:not(:has(#tabStay:not([hidden]))),body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none} /* Wunschliste ist ein runder Knopf im Tageskopf */
+/* Kopf wie die Suche: Tag als graues Feld (46 px, ganz rund) + rundes ⋯ daneben */
+#body .dh.dh2{display:flex;align-items:center;gap:10px;margin:2px 0 0;padding:0;min-height:0;background:none;border:0;box-shadow:none}
+#body .dh2 .dhd{flex:1;min-width:0;height:46px;border-radius:23px;border:0;margin:0;padding:0 16px;background:var(--fill);box-shadow:none;display:flex;align-items:center;gap:8px;text-align:left;color:var(--ink)}
+#body .dh2 .dhd h2{margin:0;font:600 17px/1.2 var(--f-body);letter-spacing:-.01em;display:flex;align-items:center;gap:4px;white-space:nowrap}
+#body .dh2 .dhd h2 .dhchev{width:14px;height:14px;color:var(--muted);flex:none}
+#body .dh2 .dhd p{margin:0 0 0 auto;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#body .dh2 .dmore{flex:none;width:46px;height:46px;border-radius:50%;margin:0;padding:0;border:0;background:var(--fill);color:var(--ink);display:grid;place-items:center;box-shadow:none}
+#body .dh2 .dmore svg{width:18px;height:18px}
+/* Funktionen des Tages als runde Knöpfe mit Beschriftung (wie die Arten in der Suche), zum Wischen */
+#body .dkbs{display:flex;gap:12px;margin:-8px -16px -12px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#body .dkbs::-webkit-scrollbar{display:none}
+#body .dkb{flex:none;width:60px;margin:0;padding:0;border:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink)}
+#body .dkc{position:relative;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--a1b);box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--ink)}
+#body .dkc svg{width:22px;height:22px;display:block}
+#body .dkl{font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+#body .dkb.on .dkc{background:var(--ink);color:var(--sheet)}
+#body .dkb.on .dkl{color:var(--ink);font-weight:600}
+#body .dkb[aria-checked="false"] .dkc{color:var(--muted)}
+#body .dkn{position:absolute;top:-2px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C9783F;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+:root{ --a1b:rgba(255,255,255,.8); }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --a1b:rgba(255,255,255,.1); } }
+:root[data-theme="dark"]{ --a1b:rgba(255,255,255,.1); }
+/* Überschrift der Liste klein, ohne Großbuchstaben (wie „Treffer · 4“ in der Suche) */
+#body .rhead{display:flex;align-items:center;margin:0 6px 6px;padding:0;min-height:0}
+#body .rhead h4{flex:1;margin:0;font-size:13px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
+#body .hdrow{margin:0 6px 8px;font-size:13px;color:var(--muted)}
+#body .dsugs{margin-top:12px}
+/* Weg zwischen zwei Orten: Verkehrsmittel im weißen Kreis */
+#body ol.plan li.leg .lm button{width:28px !important;height:28px !important;border-radius:50% !important;background:var(--a1b) !important;color:var(--ink) !important;box-shadow:0 1px 3px rgba(0,0,0,.1) !important;border:0 !important}
+#body ol.plan li.leg .lm button svg{width:15px;height:15px}
 /* EINE Insel: Stopps als Zeilen, Wege als schmale getönte Zwischenzeilen */
-#body ol.plan{background:var(--a1);border-radius:20px;overflow:hidden;padding:0;margin:0;box-shadow:none;border:0}
+#body ol.plan{background:var(--a1);border-radius:16px;overflow:hidden;padding:0;margin:0;box-shadow:none;border:0}
 #body ol.plan > li{margin:0 !important;border-radius:0 !important;box-shadow:none !important}
 #body ol.plan > li + li{border-top:.5px solid var(--hair)}
 #body ol.plan > li::before,#body ol.plan > li::after,#body ol.plan .stc::before,#body ol.plan .stc::after{display:none !important}
@@ -5007,14 +5015,20 @@ body.ro #sheet .tabs:not(:has(#tabStay:not([hidden]))){display:none}
 /* Tagebuch als eigene Ansicht: eine Insel, Einträge mit Haarlinie getrennt */
 #body .jsolo{margin-top:14px}
 #body .jsolo .jr{padding:0;margin:0}
-#body .jlist{background:var(--a1);border-radius:20px;overflow:hidden;padding:0;margin:0;list-style:none;box-shadow:none;border:0;display:block}
+#body .jlist{background:var(--a1);border-radius:16px;overflow:hidden;padding:0;margin:0;list-style:none;box-shadow:none;border:0;display:block}
 #body .jlist > li{margin:0 !important;padding:0 !important}
 #body .jlist > li + li{border-top:.5px solid var(--hair)}
 #body .jlist .jcard{background:none !important;box-shadow:none !important;border:0 !important;border-radius:0 !important;margin:0 !important;padding:12px 14px !important;gap:12px}
-#body .jlist .jcard .jc-m > b{font-size:16px;font-weight:600}
+#body .jlist .jcard .jc-m > b{font-size:16px;font-weight:500}
 #body .jlist .jcard .jc-t{font-size:14.5px;line-height:1.4;color:color-mix(in srgb,var(--ink) 80%,transparent);margin-top:3px}
 #body .jlist .jcard .jc-ph img{width:64px;height:64px;border-radius:10px}
 #body .jlist .rbadge{background:none !important;color:var(--rc) !important;padding:0 0 0 4px !important;font-size:12.5px;font-weight:600;border:0 !important;box-shadow:none !important}
+/* aufgeklappter Weg: andere Verbindungen als kleine Liste (wie die Treffer der Suche), gewählte hinterlegt */
+#body ol.plan .alts2{align-self:stretch;width:auto !important;display:flex !important;flex-direction:column !important;gap:0 !important;margin:6px 12px 8px 52px !important;padding:0 !important;background:var(--a1b);border-radius:14px;overflow:hidden;flex-wrap:nowrap !important}
+#body ol.plan .alts2 .alts-l{display:block;text-align:left;padding:8px 12px 2px;font-size:12px;font-weight:600;color:var(--muted)}
+#body ol.plan .alts2 button{display:flex !important;align-items:center;gap:6px;width:100%;margin:0 !important;padding:9px 12px !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;color:var(--ink) !important;text-align:left;font-size:13.5px}
+#body ol.plan .alts2 button + button{border-top:.5px solid var(--hair) !important}
+#body ol.plan .alts2 button[aria-pressed="true"]{background:rgba(74,108,150,.10) !important}
 /* Planer: Ziel ein-/ausklappen (Name antippen) */
 button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;padding:0 0 0 4px;-webkit-tap-highlight-color:transparent}
 .pl-zn b{display:flex;align-items:center;gap:6px}
@@ -10257,8 +10271,8 @@ function chDayCard(d, key, draft){
     "</div></div>";
 }
 function dayMoreItems(dk, nStops){
-  var a = [], rs = rcStops(dk); // Tagesvorschau/-rückblick (früher Fotoknopf im Tageskopf)
-  if(rs.all.length) a.push(["recap", "play", rs.pre ? "Tagesvorschau" : dk===todayKey() ? "Dein Tag bisher" : "Tagesrückblick"]);
+  var a = [];
+  if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
   if(!isRO() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]);
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
   return a;
@@ -15579,7 +15593,7 @@ var DM_ROLES = {
     {ch:"go", s:"vis", t:"Wer sieht was?", p:"Über das Symbol links legst du fest, wer ein Foto sieht: Privat nur Mitreisende, Reise auch Beobachter, Freunde zusätzlich deine Freunde, Alle jeder. Die Farbe zeigt die Wahl.", ring:".ms-vis", f:[18,145], real:{v:"photo", el:"#pvLayer [data-act=itemvispick]"}},
     {ch:"share", s:"send", t:"Foto oder Ort versenden", p:"Mit dem Papierflieger schickst du ein Foto oder einen Ort direkt in einen Chat. Oben suchst du den passenden Freund.", ring:".ms-pick", f:[110,128], real:{v:"photo", el:"#pvLayer [data-act=phsend]"}},
     {ch:"share", s:"chat", t:"Chatten", p:"In den Chats stimmt ihr euch ab. Geteilte Orte und Fotos erscheinen als Karte – ein Tipp öffnet sie auf deiner Karte.", ring:".mh-card", f:[160,68], real:{v:"map", el:"#tbChat"}},
-    {ch:"share", s:"recap", t:"Tagesrückblick", p:"Aus deinen Stopps, Fotos und Notizen entsteht für jeden Tag ein Rückblick mit animierter Route. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body [data-act=recap]"}},
+    {ch:"share", s:"recap", t:"Tagesrückblick", p:"Aus deinen Stopps, Fotos und Notizen entsteht für jeden Tag ein Rückblick mit animierter Route. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body .dkbs [data-act=recap]"}},
     {ch:"share", s:"share", t:"Gemeinsam reisen", p:"Lade Freunde als Mitreisende ein – sie planen mit. Beobachter sehen die Reise mit Fotos und Rückblick, können aber nichts ändern.", ring:".mx-seg", f:[75,193], real:{v:"trip", el:"#tripPop .sec.share"}},
     {ch:"comm", s:"reels", t:"Entdecken: Tipps zum Durchwischen", p:"Wische nach oben durch Fotos und Bewertungen von Freunden und der Community – passend zu deiner Reise. Mit dem Herz gefällt dir ein Ort, das Lesezeichen übernimmt ihn in deine Wunschliste.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
     {ch:"comm", s:"insp", t:"Inspiration für später", p:"Unter „Inspiration“ siehst du Orte aus aller Welt. Übernimmst du einen, landet er in einem Ziel – auch ohne geplante Reise. Fährst du später hin, liegt alles schon bereit.", ring:".mi-z", f:[112,212], real:{v:"disc", el:"#dcView .dc-tgt"}},
@@ -15597,7 +15611,7 @@ var DM_ROLES = {
     {ch:"photo", s:"photo", t:"Fotos ansehen", p:"Tippe auf ein Foto für das Vollbild und wische durch alle Fotos des Tages. Nach unten ziehen schließt die Ansicht wieder.", ring:".ms-img", f:[150,145], fm:"swipe", real:{v:"photo", el:"#pvLayer .pv-wrap"}},
     {ch:"photo", s:"comment", t:"Gefällt mir & kommentieren", p:"Zeig mit dem Herz, was dir gefällt, und schreib Kommentare zu Fotos. Die Reisenden sehen sie sofort.", ring:".ms-like,.ms-cm", f:[18,70], real:{v:"photo", el:"#pvLayer .pv-side"}},
     {ch:"photo", s:"photo", t:"Was Beobachter nicht sehen", p:"Als privat markierte Orte, Notizen und Fotos bleiben nur für die Mitreisenden. Fotos herunterladen und den Plan ändern können nur Mitreisende.", ring:".ms-side", obsNote:true, real:{v:"photo", el:"#pvLayer .pv-side"}},
-    {ch:"share", s:"recap", t:"Tagesrückblick", p:"Für jeden Tag gibt es einen Rückblick mit Route, Stationen und Momenten. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body [data-act=recap]"}},
+    {ch:"share", s:"recap", t:"Tagesrückblick", p:"Für jeden Tag gibt es einen Rückblick mit Route, Stationen und Momenten. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body .dkbs [data-act=recap]"}},
     {ch:"share", s:"chat", t:"Chatten & teilen", p:"Schick ein Foto oder einen Ort mit dem Papierflieger an Freunde und schreib den Reisenden direkt im Chat.", ring:".mh-card", f:[160,68], real:{v:"map", el:"#tbChat"}},
     {ch:"comm", s:"reels", t:"Entdecken", p:"Wische durch die Tipps von Freunden und der Community. Gefällt dir ein Ort, merkst du ihn dir mit dem Lesezeichen für deine eigene nächste Reise.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
     {ch:"comm", s:"fol", t:"Folgen mit Anfrage", p:"Folge den Reisenden – sie bestätigen deine Anfrage. Folgt ihr euch gegenseitig, seid ihr Freunde und könnt chatten.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
@@ -18198,14 +18212,23 @@ function renderDay(){
   if(pts.length) meta.push(fmtDist(km));
   var zl = ortLbl(D.key); if(zl) meta.unshift(zl);
   if(D.hint) meta.push(D.hint);
-  // Tageskopf (Entwurf A1, Ferdinand 07.12.2026): Datum + Kennzahlen, Umschalter Plan/Tagebuch als Symbole, ⋯ (Rückblick, Events, Teilen)
-  var dd = parseD(D.key), dv = dViewOf();
-  var h = zielHint()+"<div class=\"dh dhx dh1\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\"><span class=\"dht\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(meta.join(" · "))+"</p></span></button>";
-  h += "<div class=\"dvseg\" role=\"group\" aria-label=\"Ansicht des Tages\"><button type=\"button\" data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(dv==="p")+"\" title=\"Plan\" aria-label=\"Plan\">"+ic("stops")+"</button><button type=\"button\" data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(dv==="j")+"\" title=\"Tagebuch\" aria-label=\"Tagebuch\">"+ic("note")+"</button></div>";
-  var RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
-  // seltene Aktionen (Rückblick, Events, Tag im Chat schicken) mit Text im ⋯-Menü
+  // Tageskopf (Entwurf S2 „Runde Knöpfe“ im Stil der Suche, Ferdinand 07.12.2026): Tag als graues Feld (antippen = Tag wechseln) + rundes ⋯,
+  // darunter die Funktionen des Tages als runde Knöpfe mit Beschriftung (Plan, Tagebuch, Vorschläge, Wunschliste, Karte, Rückblick)
+  var dd = parseD(D.key), dv = dViewOf(), RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
+  var mshort = zl ? [zl] : []; mshort = mshort.concat([sIds.length ? (dv==="j" || RO ? sIds.length+(sIds.length===1 ? " Ort" : " Orte") : nDone+"/"+sIds.length+" erledigt") : "noch leer"]); if(pts.length && !zl) mshort.push(fmtDist(km));
+  var h = zielHint()+"<div class=\"dh dhx dh2\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\" title=\""+esc(meta.join(" · "))+"\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(mshort.join(" · "))+"</p></button>";
   if(dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
+  var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
+  var rcs = rcStops(D.key);
+  h += "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
+    kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(dv==="p")+"\"", dv==="p", ic("stops"), "Plan")+
+    kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(dv==="j")+"\"", dv==="j", ic("note"), "Tagebuch")+
+    (RO ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
+    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\"", false, ic("save"), "Wunschliste"))+
+    (RO || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
+    (rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
+    "</div>";
   if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
   if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   if(!RO && sugOpen){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
@@ -18225,9 +18248,7 @@ function renderDay(){
   }
 
   var hn = HT ? esc(HT.n) : "", hnS = HS ? esc(HS.n) : "";
-  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4>"+(isRO() ? "" : "<button type=\"button\" class=\"rtog\" data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" title=\"Route auf der Karte\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\">"+(routeAnyVisible()?EYE:EYEOFF)+"</button>"+
-       "<button type=\"button\" class=\"rtog\" data-act=\"legslist\" role=\"switch\" aria-checked=\""+legsList+"\" title=\"Wege zwischen den Stopps\" aria-label=\"Wege zwischen den Stopps im Tagesplan ein- oder ausblenden\">"+ic("walk")+"</button>"+
-       "<button type=\"button\" class=\"rtog dsug\" data-act=\"sugtoggle\" aria-expanded=\""+sugOpen+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\">"+SUGICO+"<b>"+sug.length+"</b></button>")+"</div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
+  h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4></div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
   var LG = isRO() ? [] : dayLegs(cur); // Beobachter sehen keine Etappen und Verbindungen
   var legLi0 = function(a, b, i){
     var m = legMode(a, b);
@@ -21163,7 +21184,7 @@ document.addEventListener("click", function(e){
       var mtg = P(sel) || (sel==="poi" && poiSel); if(meRoute && me && mtg && hasLoc(mtg)){ var mr = transit(me, mtg, todayKey()), fp = [me, mtg]; mr.legs.forEach(function(l){ if(l.t==="ride") l.stops.forEach(function(si){ fp.push(stLL(si)); }); }); fitPoints(fp, 1); }
       break;
     case "export": exportPlan(); break;
-    case "legslist": legsList = !legsList; lsSet("rp-legs", legsList ? "1" : "0"); renderSheet(); break;
+    case "legslist": closeJpMore(); legsList = !legsList; lsSet("rp-legs", legsList ? "1" : "0"); renderSheet(); break;
     case "rtoggle": // zentral: alle Etappen des Tages ein- oder ausblenden
       var showAll = !routeAnyVisible();
       dayLegs(cur).forEach(function(pr){ var k3 = legKey(pr[0], pr[1]); if(showAll) delete legHid[k3]; else legHid[k3] = 1; });

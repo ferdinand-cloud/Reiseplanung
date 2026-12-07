@@ -1312,8 +1312,8 @@ function chDayCard(d, key, draft){
     "</div></div>";
 }
 function dayMoreItems(dk, nStops){
-  var a = [], rs = rcStops(dk); // Tagesvorschau/-rückblick (früher Fotoknopf im Tageskopf)
-  if(rs.all.length) a.push(["recap", "play", rs.pre ? "Tagesvorschau" : dk===todayKey() ? "Dein Tag bisher" : "Tagesrückblick"]);
+  var a = [];
+  if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
   if(!isRO() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]);
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
   return a;

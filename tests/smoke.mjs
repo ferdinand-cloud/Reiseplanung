@@ -895,47 +895,56 @@ await test("Rückblick: seitlich wischen wechselt den Tag", async () => {
 });
 
 async function dayHeadOk(where){
-  // Entwurf A1 (07.12.2026): Datum links, Umschalter Plan/Tagebuch + ⋯ rechts in EINER Zeile; Vorschläge im Kopf der Route; Rückblick im ⋯-Menü
+  // Entwurf S2 (07.12.2026): Tag als graues Feld + rundes ⋯ in einer Zeile; darunter runde Knöpfe (Plan, Tagebuch, Vorschläge, Wunschliste, Karte, Rückblick)
   await rp(`(function(){ sugOpen = false; select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(250);
-  const r = await page.evaluate(() => { const q = s => { const e = document.querySelector("#body .dhx "+s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right}; };
-    const row = document.querySelector("#body .dhx").getBoundingClientRect(), body = document.getElementById("body").getBoundingClientRect();
-    return {row:{t:row.top, b:row.bottom, h:row.height, r:row.right}, body:{r:body.right}, day:q(".dhd"), seg:q(".dvseg"), more:q("[data-act=daymore]"), sug:!!document.querySelector("#body .rhead [data-act=sugtoggle]"), ring:!!document.querySelector("#body .dhx .dring"), rc:!!document.querySelector("#body .dhx [data-act=recap]")}; });
-  ok(r.day && r.seg && r.more && r.sug, where+": Tag, Umschalter, ⋯ oder Vorschläge fehlen "+JSON.stringify(r));
-  ok(r.row.h <= 64, where+": Tageskopf zu hoch ("+Math.round(r.row.h)+" px)");
-  ok(Math.abs((r.seg.t+r.seg.b)/2 - (r.more.t+r.more.b)/2) < 2 && r.seg.t >= r.row.t - 1 && r.more.b <= r.row.b + 1, where+": Knöpfe nicht in einer Zeile "+JSON.stringify(r));
-  ok(r.day.r <= r.seg.l && r.seg.r <= r.more.l && r.more.r <= r.body.r + 1, where+": Reihenfolge/Überlappung falsch "+JSON.stringify(r));
-  ok(!r.ring && !r.rc, where+": Fortschrittsring oder Fotoknopf noch im Tageskopf");
-  await click("#body .rhead [data-act=sugtoggle]"); await page.waitForTimeout(200);
+  const r = await page.evaluate(() => { const q = s => { const e = document.querySelector("#body "+s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right, h:b.height}; };
+    const body = document.getElementById("body").getBoundingClientRect();
+    return {row:q(".dhx"), body:{r:body.right}, day:q(".dhx .dhd"), more:q(".dhx [data-act=daymore]"), kbs:q(".dkbs"), acts:[...document.querySelectorAll("#body .dkbs .dkb")].map(b => b.getAttribute("data-act") || "tab:"+b.getAttribute("data-tab")), ring:!!document.querySelector("#body .dhx .dring")}; });
+  ok(r.day && r.more && r.kbs, where+": Tagesfeld, ⋯ oder Knopfreihe fehlt "+JSON.stringify(r));
+  ok(r.row.h <= 52, where+": Tageskopf zu hoch ("+Math.round(r.row.h)+" px)");
+  ok(Math.abs(r.day.h - 46) < 2 && Math.abs((r.day.t+r.day.b)/2 - (r.more.t+r.more.b)/2) < 2 && r.day.r <= r.more.l && r.more.r <= r.body.r + 1, where+": Feld und ⋯ nicht in einer Zeile "+JSON.stringify(r));
+  ok(["dview","dview","sugtoggle","tab:wish","rtoggle","recap"].every(a => r.acts.includes(a)) && !r.ring, where+": Knöpfe fehlen "+JSON.stringify(r.acts));
+  ok(!(await visible("#sheet .tabs")), where+": Reiterleiste steht noch über dem Tagesplan");
+  await click("#body .dkbs [data-act=sugtoggle]"); await page.waitForTimeout(200);
   ok(await page.locator("#body .dsugs .sug").count() > 0, where+": Vorschläge klappen nicht auf");
-  ok(await page.evaluate(() => document.querySelector("#body .rhead [data-act=sugtoggle]").getAttribute("aria-expanded"))==="true", where+": Vorschlagsknopf nicht als offen markiert");
+  ok(await page.evaluate(() => document.querySelector("#body .dkbs [data-act=sugtoggle]").getAttribute("aria-expanded"))==="true", where+": Vorschlagsknopf nicht als offen markiert");
   await shot("tageskopf-"+where);
-  await click("#body .rhead [data-act=sugtoggle]"); await page.waitForTimeout(200);
+  await click("#body .dkbs [data-act=sugtoggle]"); await page.waitForTimeout(200);
   ok(await page.locator("#body .dsugs").count()===0, where+": Vorschläge klappen nicht zu");
-  await click("#body .dhx [data-act=daymore]"); await page.waitForTimeout(250);
-  await click("#jpMenu [data-act=recap]"); await page.waitForTimeout(400);
-  ok(await visible("#rc"), where+": Tagesvorschau öffnet nicht (⋯-Menü)");
+  await click("#body .dkbs [data-tab=wish]"); await page.waitForTimeout(250);
+  ok(await rp(`tab==="wish"`) && await visible("#sheet .tabs"), where+": Wunschliste öffnet nicht (oder kein Weg zurück)");
+  await click("#tabDay"); await page.waitForTimeout(250);
+  await click("#body .dkbs [data-act=recap]"); await page.waitForTimeout(400);
+  ok(await visible("#rc"), where+": Tagesvorschau öffnet nicht");
 }
-await test("Tageskopf: Tag, Umschalter Plan/Tagebuch und ⋯ in einer Zeile (hoch)", async () => { await seed(); await dayHeadOk("hoch"); });
-await test("Tageskopf: Tag, Umschalter Plan/Tagebuch und ⋯ in einer Zeile (quer)", async () => { await seed(); await dayHeadOk("quer"); }, {vp:{width:844, height:390}, safe:{left:47, right:47, bottom:21}});
-await test("Tagesplan A1: Umschalter Plan/Tagebuch, Stopps und Einträge als eine Insel", async () => {
+await test("Tageskopf S2: Tag als Feld + ⋯, Funktionen als runde Knöpfe (hoch)", async () => { await seed(); await dayHeadOk("hoch"); });
+await test("Tageskopf S2: Tag als Feld + ⋯, Funktionen als runde Knöpfe (quer)", async () => { await seed(); await dayHeadOk("quer"); }, {vp:{width:844, height:390}, safe:{left:47, right:47, bottom:21}});
+await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge als eine Insel, Wege im ⋯-Menü", async () => {
   await seed(); const k = {Y: await rp(`dayOf("p4")`)};
   await rp(`(function(){ T().rating = {p4:3}; T().notes = {p4:"Schöner Blick"}; setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(250);
   ok(await rp(`dViewOf()==="p" && !!$("body").querySelector("ol.plan") && !$("body").querySelector(".jsolo") && !$("body").querySelector(".fold[data-act=jtoggle]")`), "Plan-Ansicht: Stopps fehlen oder Tagebuch steht noch darunter");
-  ok(await page.evaluate(() => { const o = document.querySelector("#body ol.plan"), cs = getComputedStyle(o); return parseFloat(cs.borderTopLeftRadius) >= 16 && cs.overflow==="hidden"; }), "Stopps nicht als eine Insel");
-  ok(await page.evaluate(() => document.querySelectorAll("#body .rhead .rtog svg").length===3 && [...document.querySelectorAll("#body .rhead .rtog svg")].every(e => e.getBoundingClientRect().width > 10)), "Symbole im Kopf der Route fehlen");
-  await click("#body .dvseg [data-v=j]");
+  ok(await page.evaluate(() => { const o = document.querySelector("#body ol.plan"), cs = getComputedStyle(o); return parseFloat(cs.borderTopLeftRadius) >= 14 && cs.overflow==="hidden"; }), "Stopps nicht als eine Insel");
+  ok(await page.evaluate(() => [...document.querySelectorAll("#body .dkbs .dkc svg")].every(e => e.getBoundingClientRect().width > 15)), "Symbole der runden Knöpfe fehlen");
+  // Wege aus-/einblenden über ⋯
+  const n0 = await page.locator("#body ol.plan li.tleg").count();
+  await click("#body .dhx [data-act=daymore]"); await click("#jpMenu [data-act=legslist]");
+  ok(await page.locator("#body ol.plan li.tleg").count()===0 && n0 > 0, "Wege lassen sich im ⋯-Menü nicht ausblenden");
+  await click("#body .dhx [data-act=daymore]"); await click("#jpMenu [data-act=legslist]");
+  ok(await page.locator("#body ol.plan li.tleg").count()===n0, "Wege kommen nicht zurück");
+  await click("#body .dkbs [data-v=j]");
   ok(await rp(`dViewOf()==="j" && !$("body").querySelector("ol.plan") && !!$("body").querySelector(".jsolo")`), "Tagebuch-Ansicht falsch");
   await rp(`cur = "${k.Y}"; renderSheet(); true`); await page.waitForTimeout(200);
   ok(await rp(`$("body").querySelectorAll(".jsolo .jlist > li > .jcard").length===2 && !!$("body").querySelector(".jcard[data-pid=p4] .jc-m > b .rbadge")`), "Einträge fehlen oder Bewertung steht nicht hinter dem Namen");
-  ok(await page.locator("#body .dvseg [data-v=j][aria-pressed=true]").count()===1, "Umschalter zeigt Tagebuch nicht als gewählt");
-  await shot("a1-tagebuch");
-  await click("#body .dvseg [data-v=p]");
+  ok(await page.locator("#body .dkbs .dkb.on[data-v=j]").count()===1, "Knopf Tagebuch nicht als gewählt markiert");
+  await shot("s2-tagebuch");
+  await click("#body .dkbs [data-v=p]");
   ok(await rp(`!!$("body").querySelector("ol.plan") && !$("body").querySelector(".jsolo")`), "Zurück zum Plan klappt nicht");
-  // abgeschlossene Reise in der Ansicht: startet im Tagebuch, Reiterleiste weg, Plan trotzdem ansehbar (ohne Bearbeiten)
+  // abgeschlossene Reise in der Ansicht: startet im Tagebuch, keine Reiter, Plan ansehbar (ohne Bearbeiten), keine Wunschliste/Vorschläge
   await rp(`(function(){ T().fin = 1; dView = {t:"", v:""}; save(); renderAll(); return true; })()`); await page.waitForTimeout(250);
   ok(await rp(`finJ() && dViewOf()==="j" && !!$("body").querySelector(".jsolo")`), "Ansicht startet nicht im Tagebuch");
-  ok(!(await visible("#sheet .tabs")), "Reiterleiste mit nur einem Reiter noch sichtbar");
-  await click("#body .dvseg [data-v=p]");
+  ok(!(await visible("#sheet .tabs")), "Reiterleiste in der Ansicht sichtbar");
+  ok(await page.locator("#body .dkbs [data-tab=wish], #body .dkbs [data-act=sugtoggle]").count()===0, "Wunschliste/Vorschläge in der Ansicht");
+  await click("#body .dkbs [data-v=p]");
   ok(await rp(`!!$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Plan in der Ansicht fehlt oder ist bearbeitbar");
 });
 await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
@@ -1385,7 +1394,7 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await rp(`pickDefaultDay(); renderSheet(); true`);
   ok(await page.locator("#body [data-act=rtoggle]").count()===1, "Routen-Schalter fehlt beim Bearbeiten");
   ok(await page.locator("#body ol.plan").count()===1, "Stopps fehlen beim Bearbeiten");
-  ok(await page.locator("#tabWish").isVisible(), "Wunschliste fehlt beim Bearbeiten");
+  ok(await page.locator("#body .dkbs [data-tab=wish]").isVisible(), "Wunschliste fehlt beim Bearbeiten");
   ok(await rp(`$("sheetOpen").textContent.trim()==="Planung"`), "Knopf unten heißt beim Bearbeiten nicht „Planung“");
   ok(await rp(`$("tabDay").textContent==="Tagesplan"`), "Reiter heißt beim Bearbeiten nicht „Tagesplan“");
   await click("#tripBtn");
@@ -4243,7 +4252,7 @@ await test("Wunschliste: kleine Abstände Suche → Filter-Chips → Kacheln; Ta
   ok(g.g1 >= 4 && g.g1 <= 12, "Abstand Suche → Chips zu groß/klein: "+g.g1);
   ok(g.g2 >= 4 && g.g2 <= 12, "Abstand Chips → Kacheln zu groß/klein: "+g.g2);
   await rp(`tab = "day"; renderSheet();`); await page.waitForTimeout(300);
-  const d = await rp(`(function(){ var h = document.querySelector("#body > .dh"), s = h && h.nextElementSibling; return s ? s.getBoundingClientRect().top - h.getBoundingClientRect().bottom : -1; })()`);
+  const d = await rp(`(function(){ var h = document.querySelector("#body > .dkbs") || document.querySelector("#body > .dh"), s = h && h.nextElementSibling; return s ? s.getBoundingClientRect().top - h.getBoundingClientRect().bottom : -1; })()`);
   ok(d >= 4 && d <= 14, "Abstand Tageskopf → Route zu groß/klein: "+d);
 });
 
