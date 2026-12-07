@@ -7312,7 +7312,8 @@ await test("Chat: Ortsnamen und Karten-Links im Text werden als Ort-Karte vorges
   await page.tap('#chMsgs .ch-msg[data-mid="m1"] [data-act=chwish]'); await page.waitForTimeout(200);
   ok(await rp(`Object.keys(T().places).some(function(k){ var p = T().places[k]; return p.n==="Russ & Daughters" && p.rec && p.rec.by==="u1"; })`), "Ort aus Link nicht gemerkt");
   // Ortsname aus eigener Reise beim Schreiben → Vorschlag, Antippen hängt die Karte an
-  await page.type("#chIn", "Treffen wir uns bei katz deli?"); await page.waitForTimeout(450);
+  await page.type("#chIn", "Treffen wir uns bei katz deli?");
+  await page.waitForFunction(() => window.__rp(`!$("chSugBox").hidden`), null, {timeout:3000}).catch(() => {});   // Suche läuft 250 ms nach dem letzten Zeichen, unter Last später
   ok(await rp(`!$("chSugBox").hidden && $("chSugBox").textContent.includes("Katz Deli")`), "Kein Vorschlag für Ortsnamen");
   await shot("chat-ort-vorschlag");
   await page.tap("#chSugBox [data-act=chsugok]"); await page.waitForTimeout(300);
@@ -7586,7 +7587,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
     var Q = function(L, nm){ var q = {where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, get:function(){ __asked.push(nm); return Promise.resolve({docs:L.map(function(x){ return {id:x.id, data:function(){ return JSON.parse(JSON.stringify(x.d)); }}; })}); }}; return q; };
     var oc = fbDb.collection;
     fbDb.collection = function(n){ if(n==="profiles") return {doc:function(){ return {get:function(){ return Promise.resolve({exists:true, data:function(){ return {name:"Anna", nameLower:"anna", nFr:12, bio:"Kaffee und Städte"}; }}); }, set:function(){ return Promise.resolve(); }}; }};
-      if(n==="hls") return {doc:function(){ return {collection:function(){ var q = {where:function(k, o, v){ q.lv = v; return q; }, get:function(){ return Promise.resolve({docs:__hls.filter(function(x){ return x.d.lv===q.lv; }).map(function(x){ return {id:x.id, data:function(){ return x.d; }}; })}); }}; return q; }}; }};
+      if(n==="hls") return {doc:function(){ return {collection:function(){ var q = {where:function(k, o, v){ q.lv = v; return q; }, get:function(){ return Promise.resolve({docs:__hls.filter(function(x){ return x.d.lv===q.lv; }).map(function(x){ return {id:x.id, data:function(){ return x.d; }}; })}); }, onSnapshot:function(fn){ q.get().then(fn); return function(){}; }}; return q;   /* fremde Highlights hören live */ }}; }};
       if(n==="recs") return {doc:function(){ return {collection:function(){ return Q(__recs, "recs"); }}; }}; if(n==="pub") return Q(__pub, "pub"); return oc.apply(this, arguments); };
     // selbst erstellte Highlights der Person (keine automatischen Reise-Kreise mehr, Ferdinand 07.12.2026)
     var px = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
@@ -8094,6 +8095,13 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); }, VH);
   for(let i = 0; i < 30 && Math.abs((await pos()).inp.b - VH) > 1; i++) await page.waitForTimeout(50);
   p = await pos(); ok(Math.abs(p.inp.b - VH) <= 1, "Eingabe kehrt nach Rückwechsel zur normalen Tastatur nicht zurück: "+JSON.stringify(p.inp));
+  // 4c) Wechsel mit Ereignis: Eingabe gleitet weich (kein Sprung, kein Zucken hin und her) zur neuen Lage (Ferdinand 07.12.2026)
+  const em = await page.evaluate(async (h) => { const c = document.querySelector("#chView .ch-comp"), ys = [Math.round(c.getBoundingClientRect().bottom)];
+    Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize"));
+    for(let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(c.getBoundingClientRect().bottom)); } return ys; }, VH - 60);
+  { const a = em[0], z = VH - 60; let mono = true, mid = 0; for(let i = 1; i < em.length; i++){ if(em[i] > em[i-1] + 1) mono = false; if(Math.abs(em[i] - a) > 6 && Math.abs(em[i] - z) > 6) mid++; }
+    ok(Math.abs(em[1] - a) <= 30 && mono && mid >= 2 && Math.abs(em[em.length-1] - z) <= 1, "Emoji-Tastatur: Eingabe springt oder zuckt statt zu gleiten: "+em.join(",")); }
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(400);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
   ok(await page.evaluate(() => window.__md), "Senden-Knopf nimmt dem Feld den Fokus (Tastatur ginge zu)");
