@@ -8300,7 +8300,7 @@ await test("Freunde: bestehende Freundschaften werden einmalig zu gegenseitigem 
                {id:"u_me_u_z", from:"u_me", to:"u_z", status:"pending", at:7},
                {id:"u_y_u_me", from:"u_y", to:"u_me", status:"pending", at:8},
                {id:"u_old_u_me", from:"u_old", to:"u_me", status:"accepted", at:9}];
-    var snap = function(list){ return {docs:list.map(function(v){ var c = Object.assign({}, v), id = c.id; delete c.id; return {id:id, data:function(){ return Object.assign({}, c); }}; })}; };
+    var snap = function(list){ return {docs:list.map(function(v){ var c = Object.assign({}, v), id = c.id; delete c.id; return {id:id, data:function(){ return Object.assign({}, c); }}; }), docChanges:function(){ return []; }, size:list.length, metadata:{}}; };
     var q = function(col){ var f = null, v = null, o = {where:function(a, b, c){ f = a; v = c; return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, get:function(){ return Promise.resolve({docs:[]}); },
       onSnapshot:function(cb){ var k = col+":"+f; __snap[k] = function(list){ cb(snap(list.filter(function(r){ return r[f]===v; }))); }; if(col==="friendReqs") setTimeout(function(){ __snap[k](REQ); }, 0); else setTimeout(function(){ __snap[k]([]); }, 0); return function(){}; },
       doc:function(id){ return d(col, id); }}; return o; };
