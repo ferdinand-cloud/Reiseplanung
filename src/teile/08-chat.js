@@ -109,7 +109,7 @@ function openChPage(cid, after){
   chPage0(cid); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
-function closeChPage(){ CHBK = null; if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); closeJpMore(); navActive(); }
+function closeChPage(){ CHBK = null; if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); presListSync(); closeJpMore(); navActive(); }
 function chOpenConv(cid){
   if(!CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid); }); return; }
@@ -428,7 +428,7 @@ function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(
   var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "");
   // Entwurf wie WhatsApp: statt der letzten Nachricht „Entwurf: …“
   var dr = pv0 == null && chDrGet(c.id); if(dr && dr.t && dr.t.trim()){ pre = ""; pv = "<span class=\"ch-drl\">Entwurf:</span> "+esc(dr.t.replace(/\s+/g, " ").trim().slice(0, 140)); }
-  return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : chAv(u, "ch-av"))+
+  return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : "<span class=\"ch-avw\">"+chAv(u, "ch-av")+presDotHTML(u)+"</span>")+
     "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : chName(u))+"</b><small class=\"ch-when\">"+chTime(L.at)+"</small></span>"+
     "<span class=\"ch-l2\"><small class=\"ch-pv\">"+(pv0 == null && !(dr && dr.t && dr.t.trim()) && L.at && L.at <= chClrAt(c) ? "" : (pv0 != null ? "" : esc(pre))+pv)+"</small>"+(chMuted(c) ? "<i class=\"ch-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+(un ? "<i class=\"ch-dot\" aria-label=\"Ungelesen\"></i>" : "")+"</span></span></button>"; }
 // Treffer im Text hervorheben (norm() ändert die Länge nicht, nur Akzente fallen weg) – langer Text: Ausschnitt um den Treffer
@@ -481,7 +481,7 @@ function chSideUpd(){
   s.querySelectorAll("[data-act=chopen]").forEach(function(b){ b.classList.toggle("cur", b.getAttribute("data-v")===chOpen); });
 }
 if(CHWIDE.addEventListener) CHWIDE.addEventListener("change", function(){ if(chPage){ $("chView").__hh = null; renderCh(true); } });
-function renderCh(full){ renderCh0(full); chSideUpd(); }
+function renderCh(full){ renderCh0(full); chSideUpd(); presListSync(); }
 function renderCh0(full){
   var el = $("chView"); if(!el) return; var me = acct.user && acct.user.uid;
   if(!chOpen && !chNewOn && chWide()){

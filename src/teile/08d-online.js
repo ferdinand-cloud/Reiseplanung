@@ -8,7 +8,7 @@ var PRS = {tm:0, un:null, u:"", d:null, tick:0};
 function onOn(){ return !(PROF && PROF.pv && PROF.pv.on===false); }
 function onSet(on){
   if(!fbDb || !acct.user || !PROF) return; var pv = Object.assign({}, PROF.pv || {}); pv.on = !!on;
-  var old = PROF.pv; PROF = Object.assign({}, PROF, {pv:pv}); refreshSettings(); presBeat(true); presWatch(true);
+  var old = PROF.pv; PROF = Object.assign({}, PROF, {pv:pv}); refreshSettings(); presBeat(true); presWatch(true); presListSync();
   fbDb.collection("profiles").doc(acct.user.uid).set({pv:pv}, {merge:true}).catch(function(){ PROF = Object.assign({}, PROF, {pv:old}); refreshSettings(); presBeat(true); presWatch(true); toast("Ändern fehlgeschlagen", false); });
 }
 // eigenes Lebenszeichen
@@ -49,3 +49,23 @@ function presShow(){
 }
 // für chHeadIn: Status gleich mitzeichnen (Kopf wird bei Änderungen neu gebaut)
 function presHeadHTML(u){ var tx = u && PRS.u===u ? presText(PRS.d) : ""; return tx ? "<small class=\"ch-ost"+(tx==="online" ? " on" : "")+"\">"+esc(tx)+"</small>" : ""; }
+/* Chat-Übersicht: grüner Punkt unten rechts am Profilbild, wer gerade online ist (Ferdinand 07.12.2026).
+   Gleiche Regeln wie im Kopf: nur Zweier-Chats, nur wenn ich selbst den Status an habe (Server prüft die Gegenseitigkeit). */
+var PRL = {}, PRLT = 0;
+function presOnline(u){ var x = u && PRL[u]; return !!(x && x.d && x.d.v && Date.now() - (x.d.t || 0) < 90000); }
+function presDotHTML(u){ return presOnline(u) ? "<i class=\"ch-ondot\" aria-label=\"online\"></i>" : ""; }
+function presListSync(){
+  var want = {}, me = acct.user && acct.user.uid;
+  if(chPage && me && fbDb && onOn()) CH.list.forEach(function(c){ if(c.grp || chDelHid(c)) return; var u = chOther(c); if(u && !chGone(u)) want[u] = 1; });
+  Object.keys(PRL).forEach(function(u){ if(!want[u]){ try { if(PRL[u].un) PRL[u].un(); } catch(e){} delete PRL[u]; } });
+  Object.keys(want).forEach(function(u){ if(PRL[u]) return; var x = PRL[u] = {d:null, un:null};
+    try { x.un = fbDb.collection("pres").doc(u).onSnapshot(function(d){ if(PRL[u]!==x) return; var was = presOnline(u); x.d = d.exists ? d.data() : null; if(was!==presOnline(u)) presListRedraw(); },
+      function(){ if(PRL[u]===x){ x.d = null; } }); } catch(e){ x.un = null; } });
+  presListRedraw(); clearInterval(PRLT); PRLT = Object.keys(PRL).length ? setInterval(function(){ if(!chPage){ presListSync(); return; } presListRedraw(); }, 30000) : 0;
+}
+// nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
+function presListRedraw(){
+  document.querySelectorAll("#chView .ls-row[data-v], #chSide .ls-row[data-v]").forEach(function(r){ var c = CH.byId[r.getAttribute("data-v")]; if(!c || c.grp) return;
+    var w = r.querySelector(".ch-avw"); if(!w) return; var on = presOnline(chOther(c)), d = w.querySelector(".ch-ondot");
+    if(on && !d) w.insertAdjacentHTML("beforeend", presDotHTML(chOther(c))); else if(!on && d) d.remove(); });
+}

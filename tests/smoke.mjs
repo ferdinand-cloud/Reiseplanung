@@ -6322,12 +6322,12 @@ await test("Reise-Zahlen: Tage, besuchte Orte, Fotos, km, Flüge, Lieblingsorte 
   await shot("profil-reise-zahlen");
 });
 
-await test("Reise-Rückblick: Profil ⋯ → Rückblick zeigt Titel, Zahlen, Tage, Lieblingsorte, Tagebuch; Tag öffnet Tagesrückblick darüber, Schließen führt zurück", async () => {
+await test("Reise-Rückblick: Profil › Reiseseite → Rückblick zeigt Titel, Zahlen, Tage, Lieblingsorte, Tagebuch; Tag öffnet Tagesrückblick darüber, Schließen führt zurück", async () => {
   await seed();
   await rp(`var t = T(); t.rating = {p4:1, p5:2, p1:4}; t.journal = t.journal || {}; t.journal[dayOf("p4")] = {text:"Über die Brücke bei Sonnenaufgang, danach Kaffee in Dumbo.", hl:"Brooklyn Bridge"}; renderAll(); true`);
-  await rp(`openProfile(); profTab = "reisen"; renderProfile(); openPfMore("t_test", document.body); true`); await page.waitForTimeout(200);
-  ok(await page.locator("#jpMenu [data-act=pfrecap]").count()===1, "Menüpunkt „Rückblick“ fehlt");
-  await click("#jpMenu [data-act=pfrecap]"); await page.waitForTimeout(700);
+  await rp(`openProfile(); profTab = "reisen"; renderProfile(); rspOpen("t_test"); true`); await page.waitForTimeout(600);
+  ok(await page.locator("#rspView [data-act=pfrecap]").count()===1, "Rückblick fehlt auf der Reiseseite");
+  await click("#rspView [data-act=pfrecap]"); await page.waitForTimeout(700);
   ok(await visible("#trc") && await rp(`!profOpen`), "Reise-Rückblick öffnet nicht");
   const tx = (await page.locator("#trc").innerText()).replace(/\s+/g, " ");
   ok(tx.includes("Testreise") && /Rückblick/i.test(tx), "Titel fehlt: "+tx.slice(0, 120));
@@ -7245,6 +7245,16 @@ await test("Chat: Online-Status im Kopf („online“ / „zuletzt online …“
   // selbst aus → keine Beobachtung, kein Status (gegenseitig)
   await rp(`PROF = Object.assign({}, PROF, {pv:{on:false}}); presWatch(true); true`);
   ok(await rp(`!PRS.un && !PRS.d && !document.querySelector("#chView .ch-head .ch-ost")`), "Eigene Abschaltung wirkt nicht gegenseitig: "+await rp(`JSON.stringify([!!PRS.un, PRS.d, PRS.u, onOn(), !!document.querySelector("#chView .ch-head .ch-ost")])`));
+  // Übersicht: grüner Punkt am Profilbild, wer online ist
+  await rp(`PROF = Object.assign({}, PROF, {pv:{}}); closeChPage(); openChPage(); true`); await page.waitForTimeout(300);
+  ok(await rp(`!chOpen && !!document.querySelector('#chView .ls-row[data-v="u1_u_me"] .ch-avw') && !!PRL.u1`), "Übersicht beobachtet den Status nicht: "+await rp(`JSON.stringify([chOpen, chPage, CH.list.map(function(c){ return c.id; }), Object.keys(PRL), !!document.querySelector(".ch-avw"), onOn()])`));
+  await rp(`PRL.u1.d = {t:Date.now(), v:true}; presListRedraw(); true`);
+  ok(await rp(`var d = document.querySelector('#chView .ls-row[data-v="u1_u_me"] .ch-avw .ch-ondot'), a = document.querySelector('#chView .ls-row[data-v="u1_u_me"] .ch-av'); if(!d || !a) false; else { var r = d.getBoundingClientRect(), q = a.getBoundingClientRect(); r.right <= q.right + 2 && r.bottom <= q.bottom + 2 && r.left > q.left + q.width/2 && r.top > q.top + q.height/2; }`), "Grüner Punkt fehlt oder sitzt nicht unten rechts");
+  await shot("chat-uebersicht-online");
+  await rp(`PRL.u1.d = {t:Date.now() - 200000, v:true}; presListRedraw(); true`);
+  ok(await rp(`!document.querySelector('#chView .ch-ondot')`), "Veralteter Status zeigt noch den Punkt");
+  await rp(`PRL.u1.d = {t:Date.now(), v:true}; presListRedraw(); PROF = Object.assign({}, PROF, {pv:{on:false}}); presListSync(); true`);
+  ok(await rp(`!document.querySelector('#chView .ch-ondot') && !Object.keys(PRL).length`), "Eigene Abschaltung zeigt in der Übersicht weiter den Punkt");
   await rp(`PROF = Object.assign({}, PROF, {pv:{}}); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Ortsnamen und Karten-Links im Text werden als Ort-Karte vorgeschlagen, empfangene Links zeigen eine Karte", async () => {
