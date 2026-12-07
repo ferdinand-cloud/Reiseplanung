@@ -120,6 +120,7 @@ function renderLs(){
   LSCNT = {all:visited.length, unrated:unr0.length, vis:vc, art:LSART};
   var la = LSART[lsTab] || LSART.places, nF = (lsFilter!=="all" ? 1 : 0) + (canPriv() && lsVis!=="all" ? 1 : 0);
   h += "<button type=\"button\" class=\"ls-cap ls-art\" data-act=\"lsartpick\" aria-haspopup=\"menu\" aria-label=\"Anzeigen: "+la[0]+"\">"+la[2]+"<span>"+la[0]+"</span><small>"+la[1]+"</small>"+CHEV+"</button>";
+  h += edPen("ls-pen"); // Stift im Ansichtsmodus
   h += "<button type=\"button\" class=\"ls-fbtn"+(nF ? " on" : "")+"\" data-act=\"lsfiltpick\" aria-haspopup=\"menu\" aria-label=\"Filter"+(nF ? " ("+nF+" aktiv)" : "")+"\""+(lsTab==="places" && visited.length ? "" : " hidden")+">"+ic("filter")+(nF ? "<b class=\"ls-fn\">"+nF+"</b>" : "")+"</button></div>";
   h += "</div>";
   // Zeile nach Designsprache: Foto oder graues Symbol, Bewertung grau, rechts nur ›; Karte und Sichtbarkeit durch Wischen nach links

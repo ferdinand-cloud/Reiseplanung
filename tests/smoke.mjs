@@ -9518,6 +9518,43 @@ await test("Ort-Detail als Bereich von unten (Entwurf 1 · Ruhig wie die Ortslei
   await rp(`closeJPop(); setTripMode("edit"); true`);
 });
 
+await test("Stift im Ansichtsmodus: Ortskarte, Details und Tageskopf starten das Bearbeiten an derselben Stelle (nicht für Beobachter)", async () => {
+  // Ferdinand 07.12.: Besitzer, Admins und Mitreisende sollen in der Ansicht per Stift direkt bearbeiten (Fotos, Notizen …)
+  await seed();
+  await rp(`setTripMode("view"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(400);
+  await shot("stift-ortskarte");
+  const c = await page.evaluate(() => { const p = document.querySelector("#card .edpen"), x = document.querySelector("#card > .x"); if(!p || !x) return null; const a = p.getBoundingClientRect(), b = x.getBoundingClientRect(), h = document.querySelector("#card .cht h3").getBoundingClientRect(); return {gap:b.left - a.right, top:Math.abs(a.top - b.top), h:h.right <= a.left + 1}; });
+  ok(c && c.gap >= 4 && c.gap <= 14 && c.top < 2 && c.h, "Stift an der Ortskarte fehlt oder liegt nicht links neben dem × "+JSON.stringify(c));
+  ok(await page.locator("#body .dh2 .dpen").count()===1 && await page.locator("#k2h .k2pen").count()===1, "Stift im Tageskopf fehlt");
+  await rp(`sel = null; renderCard(); setSheet("mid"); true`); await page.waitForTimeout(400); await shot("stift-tageskopf");
+  await rp(`sel = null; renderCard(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(450);
+  await shot("stift-details");
+  const j = await page.evaluate(() => { const p = document.querySelector("#jPop .jp-wrap > .edpen"), x = document.querySelector("#jPop .jp-wrap > .ag-x"); if(!p || !x) return null; const a = p.getBoundingClientRect(), b = x.getBoundingClientRect(); return {gap:b.left - a.right, top:Math.abs(a.top - b.top), add:document.querySelectorAll("#jPop .jp-add").length}; });
+  ok(j && j.gap >= 4 && j.gap <= 14 && j.top < 2 && j.add===0, "Stift in den Details fehlt oder liegt falsch "+JSON.stringify(j));
+  // Foto groß: Stift oben neben dem × → danach Text zum Foto und ⋯ da, Foto bleibt offen
+  await page.locator("#jPop [data-act=phview]").first().click(); await page.waitForTimeout(700);
+  await shot("stift-foto");
+  ok(await page.locator("#pvWrap .pv-head .edpen").count()===1 && await page.locator("#pvWrap [data-act=phmore]").count()===0, "Stift in der Foto-Ansicht fehlt");
+  await page.locator("#pvWrap .pv-head .edpen").click(); await page.waitForTimeout(500);
+  ok(await page.locator("#pvWrap").isVisible() && await page.locator("#pvWrap [data-act=phmore]").count()>0 && await page.locator("#pvWrap .edpen").count()===0, "Stift in der Foto-Ansicht schaltet nicht um");
+  await rp(`pvHide && pvHide(); jp.view = null; closeJPop(); setTripMode("view"); renderAll(); true`); await page.waitForTimeout(300);
+  // Liste „Besucht“: Stift neben dem Filter
+  await rp(`$("toast").hidden = true; openLsPage(); true`); await page.waitForTimeout(350);
+  await shot("stift-liste");
+  ok(await page.locator("#lsView .ls-pen").count()===1, "Stift in der Listenansicht fehlt");
+  await page.locator("#lsView .ls-pen").click(); await page.waitForTimeout(300);
+  ok(await rp(`tripMode()`)==="edit" && await page.locator("#lsView .ls-pen").count()===0, "Stift in der Listenansicht schaltet nicht um");
+  await rp(`closeLsPage ? closeLsPage() : 0; setTripMode("view"); renderAll(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(450);
+  await page.locator("#jPop .jp-wrap > .edpen").click(); await page.waitForTimeout(400);
+  await shot("stift-details-bearbeiten");
+  const e = await page.evaluate(() => ({open:!document.querySelector("#jPop").hidden, add:document.querySelectorAll("#jPop .jp-add").length, pen:[...document.querySelectorAll(".edpen")].filter(x => x.getClientRects().length).length, ro:document.body.classList.contains("ro"), nt:!!document.querySelector("#nText:not([readonly])")}));
+  ok(e.open && e.add===1 && e.pen===0 && !e.ro && e.nt && await rp(`tripMode()`)==="edit", "Stift schaltet nicht an Ort und Stelle auf Bearbeiten "+JSON.stringify(e));
+  // Beobachter: kein Stift
+  await rp(`closeJPop(); META.t_test = {owner:"u_o", members:["u_o"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; renderAll(); select("p4"); true`); await page.waitForTimeout(300);
+  ok(await page.locator(".edpen:visible").count()===0 && await page.locator("#card[hidden]").count()===0, "Beobachter sieht den Stift");
+  await rp(`delete META.t_test; sel = null; renderAll(); true`);
+});
+
 await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, × frei, Kachel „Foto“ rechts, alles ohne Scrollen in Planung und Ansicht (0–3 Fotos, langer Name)", async () => {
   // Ferdinand 07.12.: statt Pop-up unten angedockt; im Design Papier stand der Titel links neben den Fotos und das × lag hinter einem Foto
   await seed();
