@@ -6988,6 +6988,9 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(P.nm==="Anna" && P.sub==="@anna" && P.bio==="Kaffee und Städte", "Kopf falsch: "+JSON.stringify(P));
   ok(P.n.join()==="12Freunde,2Reisen,2Länder,3Tipps", "Zahlen falsch: "+JSON.stringify(P.n));
   ok(P.pl[0]==="Freunde" && P.pl[1]==="Nachricht" && P.pl.length===3, "Knöpfe für Freunde falsch: "+JSON.stringify(P.pl));
+  // Reise-Kreise: Ring rundum sichtbar (nichts abgeschnitten, Ferdinand 07.12. Screenshot)
+  ok(await rp(`var s = document.querySelector("#pfoView .pfo-hc>span"), b = s.getBoundingClientRect(), h = s.closest(".pfo-hls").getBoundingClientRect(), c = s.parentNode;
+    getComputedStyle(c).overflow==="visible" && b.top - h.top >= 4 && b.left - h.left >= 4`), "Ring der Reise-Kreise wird abgeschnitten");
   ok(P.hc.join()==="Lissabon,New York" && P.tabs===5 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
   ok(P.z > 45 && !P.wide && P.asked.indexOf("recs") > -1 && P.asked.indexOf("pub") < 0, "Ebene/Breite/Datenquelle falsch: "+JSON.stringify(P));
   await shot("profil-fremd-reisen");
@@ -7020,6 +7023,15 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
     hint:(e.querySelector(".pfo-hint")||{}).textContent, asked:__asked, n:[].map.call(e.querySelectorAll(".pfo-n"), function(x){ return x.textContent; })})`));
   ok(Q2.asked.join()==="pub" && Q2.tabs===4 && Q2.pl[0]==="Anfragen" && /Werdet Freunde/.test(Q2.hint||"") && Q2.n[3]==="1Tipps", "Nicht-Freund falsch: "+JSON.stringify(Q2));
   await page.waitForTimeout(600); await shot("profil-fremd-oeffentlich");
+  // Suche: Person antippen öffnet ihr Profil; der Knopf in der Zeile bleibt eigener Knopf
+  await rp(`pfoClose(true); chiClose(true); closeChPage(); openGsPage(); gsQ = "ann"; gsPeople = [{uid:"u1", name:"Anna"}]; renderGs(); true`);
+  await page.waitForTimeout(200);
+  ok(await rp(`!!document.querySelector("#gsView [data-act=pfoopen][data-uid=u1]")`), "Person in der Suche nicht antippbar");
+  await page.tap("#gsView [data-act=pfoopen][data-uid=u1] .ls-t");
+  await page.waitForFunction(() => { const e = document.getElementById("pfoView"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  ok(await rp(`$("pfoView").querySelector(".pfo-nm").textContent==="Anna" && !$("gsView").hidden`), "Suche → Profil falsch");
+  await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").hidden && !$("gsView").hidden`), "Zurück führt nicht zur Suche");
 });
 
 await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {
