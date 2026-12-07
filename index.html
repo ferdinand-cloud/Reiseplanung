@@ -5406,6 +5406,14 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 .dc-tgd.in{background:var(--accent)}
 .nav-hero,.nav-hero.t-ride,.nav-hero.t-bike,.nav-hero.t-arr{background:#4F74B3}
 .nav-ori.bad{background:#C4584F}.nav-ori.ok{background:#4F74B3}
+/* Rückblick: nur die Tagesfarbe, kein Lila/Cyan dazu */
+.rc-mapw{background:conic-gradient(from var(--rca,0deg),var(--dc),rgba(255,255,255,.55),var(--dc),rgba(255,255,255,.15),var(--dc))}
+.rc-tl::before{background:linear-gradient(180deg,var(--dc),color-mix(in srgb,var(--dc) 20%,transparent))}
+.rc-quote::before{background:var(--dc);-webkit-background-clip:text;background-clip:text}
+.wm-yr{background:var(--fill)}
+/* Reise-Status als Wort: Akzent nur für „läuft“, sonst leise */
+.tst-now,.tg{color:var(--accent)}
+.tst-plan,.tst-opt,.tst-done,.to,.tv,.td{color:var(--muted)}
 /*@@ ende @@*/
 </style>
 </head>
