@@ -141,6 +141,7 @@ function slotRender(){
     if(!RO && U.wish){ var cs2 = slotCands(s.id, U.k);
       h += "<h5 class=\"plh-h\">Aus der Wunschliste</h5>"+(cs2.length ? "<ul class=\"plh-isl\">"+cs2.slice(0, 30).map(function(w){
         return slotLi(w, "<button type=\"button\" class=\"plh-tick\" role=\"checkbox\" aria-checked=\"false\" data-act=\"slotaddalt\" data-pid=\""+w.id+"\" aria-label=\""+esc(w.n)+" als Alternative\"></button>", slotAltSub(s.id, w)); }).join("")+"</ul>" : "<p class=\"plh-note\">Die Wunschliste ist leer.</p>"); }
+    if(!RO && alts.length >= 2 && acct.user && rcMates(gidFor(S.cur)).length >= 2) h += "<button type=\"button\" class=\"plh-back rc-vote\" data-act=\"rcslotfrom\">"+ic("poll")+"Im Reisechat abstimmen</button>";
     if(!RO && pk) h += "<button type=\"button\" class=\"plh-back\" data-act=\"slotback\" data-pid=\""+pk+"\">"+slotSvg("swap")+"Zurück zum Platzhalter</button>";
     if(!RO) h += "<button type=\"button\" class=\"plh-del\" data-act=\"slotdel\">Platzhalter löschen</button>";
     h += "</div>";

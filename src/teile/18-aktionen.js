@@ -300,7 +300,11 @@ document.addEventListener("click", function(e){
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;
     case "chgrprm": chGrpRemove(t.getAttribute("data-uid")); break;
     case "chgrpleave": chGrpLeave(); break;
-    case "chplus": jpPopover("chplus", t, "<button type=\"button\" data-act=\"chpick\" role=\"menuitem\"><span class=\"ai\">"+ic("pin")+"</span><span>Ort teilen</span></button><button type=\"button\" data-act=\"chphpick\" role=\"menuitem\"><span class=\"ai\">"+ic("camera")+"</span><span>Fotos</span></button><button type=\"button\" data-act=\"chpoll\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Abstimmung</span></button>", "chplus"); break;
+    case "chplus": jpPopover("chplus", t, "<button type=\"button\" data-act=\"chpick\" role=\"menuitem\"><span class=\"ai\">"+ic("pin")+"</span><span>Ort teilen</span></button><button type=\"button\" data-act=\"chphpick\" role=\"menuitem\"><span class=\"ai\">"+ic("camera")+"</span><span>Fotos</span></button><button type=\"button\" data-act=\"chpoll\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Abstimmung</span></button>"+(CH.byId[chOpen] && CH.byId[chOpen].trip ? "<button type=\"button\" data-act=\"rcslots\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Platzhalter abstimmen</span></button>" : ""), "chplus"); break;
+    case "rcslots": closeJpMore(); rcSlotPollMenu(t.closest("#jpMenu") ? document.querySelector("#chView [data-act=chplus]") : t); break;
+    case "rcslotpoll": closeJpMore(); var rcc = CH.byId[chOpen]; if(rcc && rcc.trip) rcSlotPoll(rcLocal(rcc.trip), t.getAttribute("data-v"), chOpen); break;
+    case "rcslottake": rcSlotTake(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
+    case "rcslotfrom": rcSlotPollFrom(SLOTUI && SLOTUI.id); break;
     case "chphpick": closeJpMore(); var cpi = $("chPhIn"); if(cpi) cpi.click(); break;
     case "chpoll": closeJpMore(); chPollNew(); break;
     case "chpolladd": chPollKeep(); if(CHPOLL && CHPOLL.o.length < 6){ CHPOLL.o.push(""); chPollRender(false); } break;
