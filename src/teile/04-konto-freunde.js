@@ -787,7 +787,7 @@ function frResHTML(){
   if(frSearch.busy) return "<p class=\"note\">Suche …</p>";
   if(frSearch.q.length >= 2 && !frSearch.res.length) return "<p class=\"note\">Niemand mit diesem Namen gefunden.</p>";
   return frSearch.res.map(function(r){ var st = frState(r.uid), lb = frStLbl(st, r.uid);
-    return "<div class=\"ag-row\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(lb ? "<small>"+esc(lb)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
+    return "<div class=\"ag-row\" data-act=\"pfoopen\" data-uid=\""+esc(r.uid)+"\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(lb ? "<small>"+esc(lb)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
 }
 function renderFrRes(){ var el = $("frRes"); if(el) el.innerHTML = frResHTML(); }
 function frName(uid1){ var f = FR.friends.concat(FR.inc, FR.out).filter(function(x){ return x.uid===uid1; })[0]; return (f && f.name) || FRNAMES[uid1] || ""; }
@@ -906,7 +906,7 @@ function subListRender(first){
   else if(SUBL.err) h += "<p class=\"note\">"+esc(SUBL.err)+"</p>";
   else if(!SUBL.list.length) h += "<p class=\"note\">Noch niemand hat dich abonniert.</p>";
   else h += "<div class=\"ag-grp\">"+SUBL.list.map(function(r){ var st = frState(r.uid);
-    return "<div class=\"ag-row\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+esc(frStLbl(st, r.uid))+"</small>" : "")+"</span>"+(st==="friend" ? "" : folBtn(st, r.uid, r.name))+"</div>"; }).join("")+"</div>";
+    return "<div class=\"ag-row\" data-act=\"pfoopen\" data-uid=\""+esc(r.uid)+"\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+esc(frStLbl(st, r.uid))+"</small>" : "")+"</span>"+(st==="friend" ? "" : folBtn(st, r.uid, r.name))+"</div>"; }).join("")+"</div>";
   h += "<p class=\"note\">Nur du siehst, wer dich abonniert hat.</p></div>";
   cp.innerHTML = h; cp.hidden = false;
 }

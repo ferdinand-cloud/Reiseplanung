@@ -101,10 +101,12 @@ function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir
 function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }
-function chiMute(){ var me = chMe(), c = CH.byId[CHI && CHI.cid]; if(!me || !c || !fbDb) return; var on = !chMuted(c);
-  c.mute = Object.assign({}, c.mute || {}); c.mute[me] = on; var o = {}; o["mute."+me] = on; chiRender();
+function chiMute(){ chMuteSet(CH.byId[CHI && CHI.cid], null, chiRender); }
+/* Stumm an/aus (on = null: umschalten); done = Ansicht neu zeichnen */
+function chMuteSet(c, on, done){ var me = chMe(); if(!me || !c || !fbDb) return; if(on == null) on = !chMuted(c);
+  c.mute = Object.assign({}, c.mute || {}); c.mute[me] = on; var o = {}; o["mute."+me] = on; if(done) done();
   toast(on ? "Stumm: keine Hinweise mehr für diesen Chat" : "Hinweise für diesen Chat wieder an", false);
-  fbDb.collection("chats").doc(c.id).update(o).catch(function(){ c.mute[me] = !on; chiUpd(); toast("Ändern fehlgeschlagen", false); }); }
+  fbDb.collection("chats").doc(c.id).update(o).catch(function(){ c.mute[me] = !on; chiUpd(); if(done) done(); toast("Ändern fehlgeschlagen", false); }); }
 function chiClear(del){ var me = chMe(), cid = CHI && CHI.cid, c = CH.byId[cid]; if(!me || !c || !fbDb) return;
   askConfirm(del ? "Chat löschen?" : "Chat leeren?", del ? "Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf." : "Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.", del ? "Löschen" : "Leeren", function(){
     var now = Date.now(), o = {}; c.clr = Object.assign({}, c.clr || {}); c.clr[me] = now; o["clr."+me] = now;

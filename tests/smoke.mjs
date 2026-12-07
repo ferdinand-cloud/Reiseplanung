@@ -6988,6 +6988,9 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(P.nm==="Anna" && P.sub==="@anna" && P.bio==="Kaffee und Städte", "Kopf falsch: "+JSON.stringify(P));
   ok(P.n.join()==="12Freunde,2Reisen,2Länder,3Tipps", "Zahlen falsch: "+JSON.stringify(P.n));
   ok(P.pl[0]==="Freunde" && P.pl[1]==="Nachricht" && P.pl.length===3, "Knöpfe für Freunde falsch: "+JSON.stringify(P.pl));
+  // Reise-Kreise: Ring rundum sichtbar (nichts abgeschnitten, Ferdinand 07.12. Screenshot)
+  ok(await rp(`var s = document.querySelector("#pfoView .pfo-hc>span"), b = s.getBoundingClientRect(), h = s.closest(".pfo-hls").getBoundingClientRect(), c = s.parentNode;
+    getComputedStyle(c).overflow==="visible" && b.top - h.top >= 4 && b.left - h.left >= 4`), "Ring der Reise-Kreise wird abgeschnitten");
   ok(P.hc.join()==="Lissabon,New York" && P.tabs===5 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
   ok(P.z > 45 && !P.wide && P.asked.indexOf("recs") > -1 && P.asked.indexOf("pub") < 0, "Ebene/Breite/Datenquelle falsch: "+JSON.stringify(P));
   await shot("profil-fremd-reisen");
@@ -7043,6 +7046,15 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
     hint:(e.querySelector(".pfo-hint")||{}).textContent, asked:__asked, n:[].map.call(e.querySelectorAll(".pfo-n"), function(x){ return x.textContent; })})`));
   ok(Q2.asked.join()==="pub" && Q2.tabs===4 && Q2.pl[0]==="Anfragen" && /Werdet Freunde/.test(Q2.hint||"") && Q2.n[3]==="1Tipps", "Nicht-Freund falsch: "+JSON.stringify(Q2));
   await page.waitForTimeout(600); await shot("profil-fremd-oeffentlich");
+  // Suche: Person antippen öffnet ihr Profil; der Knopf in der Zeile bleibt eigener Knopf
+  await rp(`pfoClose(true); chiClose(true); closeChPage(); openGsPage(); gsQ = "ann"; gsPeople = [{uid:"u1", name:"Anna"}]; renderGs(); true`);
+  await page.waitForTimeout(200);
+  ok(await rp(`!!document.querySelector("#gsView [data-act=pfoopen][data-uid=u1]")`), "Person in der Suche nicht antippbar");
+  await page.tap("#gsView [data-act=pfoopen][data-uid=u1] .ls-t");
+  await page.waitForFunction(() => { const e = document.getElementById("pfoView"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  ok(await rp(`$("pfoView").querySelector(".pfo-nm").textContent==="Anna" && !$("gsView").hidden`), "Suche → Profil falsch");
+  await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").hidden && !$("gsView").hidden`), "Zurück führt nicht zur Suche");
 });
 
 await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {
@@ -7630,12 +7642,60 @@ await test("Einstellungen › App und Karte: Entfernungen in Kilometern oder Mei
   ok(await rp(`fmtDist(2500)==="2,5 km"`), "Zurück auf km klappt nicht");
 });
 
+await test("Einstellungen › App und Karte › Offline und Speicher: Offline-Karten je Reise, Zwischenspeicher, einzeln löschen", async () => {
+  await seed();
+  await rp(`(async function(){ var r = function(){ return new Response("x"); };
+    var c = await caches.open("reiseplan-offline-t_test"); await c.put("/kachel/1", r()); lsSet("rp-off-t_test", JSON.stringify({at:Date.now(), n:12, mb:1.5, z:14}));
+    var t = await caches.open("reiseplan-tiles"); await t.put("/t/1", r()); await t.put("/t/2", r()); window.__offok = true; })(); true`);
+  await page.waitForFunction(() => window.__offok, null, {timeout:5000});
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Offline/.test(e.textContent); })`)), "Offline und Speicher noch grau");
+  await click('#acctPop [data-act=accview][data-v="s-off"]'); await page.waitForTimeout(900);
+  const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  let t1 = await txt();
+  ok(/Offline und Speicher/.test(t1) && /Testreise/.test(t1) && /1,5\sMB/.test(t1) && /2\sKacheln/.test(t1) && /Belegt auf diesem Gerät/.test(t1), "Inhalt fehlt: "+t1.slice(0, 300));
+  await shot("einstellungen-offline");
+  await click('#acctPop [data-act=offdelx][data-v="t_test"]');
+  ok(await visible("#cfPop .cf-ok.del"), "Keine Rückfrage vor dem Löschen");
+  await click("#cfPop .cf-ok.del"); await page.waitForTimeout(800);
+  ok(await rp(`!lsGet("rp-off-t_test")`) && await page.evaluate(() => caches.has("reiseplan-offline-t_test").then(h => !h)), "Offline-Karte nicht gelöscht");
+  t1 = await txt();
+  ok(/Noch keine/.test(t1) && !/Testreise/.test(t1), "Liste nicht aktualisiert");
+  await click('#acctPop [data-act=offdelc][data-v="reiseplan-tiles"]'); await click("#cfPop .cf-ok.del"); await page.waitForTimeout(800);
+  ok(/Besuchte Kartenbereiche\s*Leer/.test(await txt()), "Kartenbereiche nicht geleert");
+});
+
+await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
+    CH.list = [{id:"c_mu", members:["u_me", "u_x"], names:{u_x:"Mia Muster"}, mute:{u_me:true}, last:{at:Date.now()}}, {id:"c_lo", members:["u_me", "u_y"], names:{u_y:"Lauter Lars"}, last:{at:Date.now()}}];
+    CH.byId = {c_mu:CH.list[0], c_lo:CH.list[1]}; closeMenus(); accView = "s-mitt"; openSettings(); true`); await page.waitForTimeout(700);
+  const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  let t1 = await txt();
+  ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===5`), "Nicht alle Arten an");
+  ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
+  await shot("einstellungen-mitteilungen");
+  await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
+  ok(await rp(`!ntOn("like") && ntOn("cmt") && document.querySelector('#ntKinds [data-k="like"]').getAttribute("aria-checked")==="false"`), "Gefällt mir nicht ausgeschaltet");
+  await rp(`var u0 = ntUid; ntUid = "u_me"; $("toast").innerHTML = ""; ntAdd({id:"lk:test1", type:"like", text:"Anna gefällt dein Foto"}); window.__u0 = u0; true`); await page.waitForTimeout(600);
+  ok(!(await rp(`/Anna gefällt/.test($("toast").textContent)`)), "Hinweis trotz Aus");
+  ok(await rp(`NT.items.some(function(x){ return x.id==="lk:test1"; })`), "Eintrag fehlt in der Liste");
+  await rp(`ntAdd({id:"cm:test2", type:"comment", text:"Ben hat kommentiert"}); true`); await page.waitForTimeout(600);
+  ok(await rp(`/Ben hat kommentiert/.test($("toast").textContent)`), "Kommentar-Hinweis fehlt, obwohl an");
+  await rp(`var db0 = fbDb; fbDb = {collection:function(){ return {doc:function(id){ return {update:function(o){ window.__mu.push([id, o]); return Promise.resolve(); }}; }}; }};
+    document.querySelector('#acctPop [data-act=ntunmute][data-id="c_mu"]').click(); fbDb = db0; true`); await page.waitForTimeout(500);
+  ok(await rp(`window.__mu.length===1 && window.__mu[0][0]==="c_mu" && window.__mu[0][1]["mute.u_me"]===false && !chMuted(CH.byId.c_mu)`), "Stumm nicht aufgehoben: "+await rp(`JSON.stringify(window.__mu)`));
+  ok(/Keine stummen Chats/.test(await txt()), "Liste nicht aktualisiert");
+  await rp(`NT.items = NT.items.filter(function(x){ return !/test/.test(x.id); }); ntUid = window.__u0; lsSet("rp-ntoff", ""); CH.list = []; CH.byId = {}; closeSettings(); true`);
+});
+
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
   const side = `(function(){ var r = []; document.querySelectorAll("body *").forEach(function(e){ if(!e.offsetWidth || e.closest(".maplibregl-map")) return; var cs = getComputedStyle(e); if(!/auto|scroll/.test(cs.overflowY) || e.clientHeight < 200 || /x|both/.test(cs.scrollSnapType)) return;
     if(e.scrollWidth > e.clientWidth + 1){ var a = e.scrollLeft; e.scrollLeft = 40; if(e.scrollLeft > a || cs.overflowX!=="hidden") r.push((e.id ? "#"+e.id : "")+"."+String(e.className).split(" ").slice(0,2).join(".")+" "+e.scrollWidth+">"+e.clientWidth); e.scrollLeft = a; } }); return r.join(" | "); })()`;
-  const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-mitt","s-app","s-daten","s-hilfe"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
+  const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-mitt","s-app","s-off","s-daten","s-hilfe"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
     ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`], ["Chat", `closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`], ["Entdecken", `closeNtPage(); openDcPage()`]];
   for(const [n, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const bad = await rp(side); ok(!bad, n+": seitlich verschiebbar: "+bad); }
   await rp(`closeDcPage(); PROF = window.__p0; true`);

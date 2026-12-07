@@ -307,6 +307,7 @@ document.addEventListener("click", function(e){
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
+    case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
@@ -421,6 +422,8 @@ document.addEventListener("click", function(e){
     case "dcday": dcAdd(t.getAttribute("data-k"), t.getAttribute("data-day")); break;
     case "dcmap": var dcr = DC.byKey[t.getAttribute("data-k")]; if(dcr){ closeDcPage(); poiSel = {n:dcr.n, cls:"", sub:"", c:dcr.c || "sight", la:dcr.la, lo:dcr.lo, addr:dcr.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:dcr.la, lo:dcr.lo}, 16, true); } break;
     case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
+    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
+    case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
     case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
@@ -580,6 +583,8 @@ document.addEventListener("click", function(e){
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
     case "unit": lsSet("rp-unit", t.getAttribute("data-v")==="mi" ? "mi" : ""); refreshSettings(); renderAll && renderAll(); break;
+    case "offdelx": var ot = t.getAttribute("data-v"); accOffDel(offCacheName(ot), ot, "Offline-Karte"); break;
+    case "offdelc": accOffDel(t.getAttribute("data-v"), "", t.getAttribute("data-v")==="reiseplan-tiles" ? "Kartenbereiche" : "Stadtpakete"); break;
     case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;

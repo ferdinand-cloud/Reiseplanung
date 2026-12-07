@@ -6063,9 +6063,10 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 /* Obere Leiste in der Übersicht unter dem Chat (Kopie, chTopCopy): fest oben, dimmt mit der Übersicht */
 .ch-under>.ch-utop{position:absolute;left:0;right:0;visibility:visible!important;pointer-events:none!important;z-index:3}
 /* Profilseite anderer Personen (Ferdinand 07.12.2026, Entwurf D1 „Symbol-Reiter“): Seite von rechts über der Chat-Info */
-.chi.pfo{z-index:47}
-.chi.pfo.chi-gh.under{z-index:46}
-.chi.pfo.chi-gh.over{z-index:48}
+.chi.pfo{z-index:66}
+.chi.pfo.chi-gh.under{z-index:65}
+.chi.pfo.chi-gh.over{z-index:67}
+[data-act=pfoopen]{cursor:pointer}
 .pfo-hd{display:flex;align-items:center;gap:16px;padding:2px 18px 0}
 .pfo-hd .pfo-av{width:84px;height:84px;flex:none;box-shadow:0 0 0 2px var(--sheet),0 3px 10px rgba(0,0,0,.10)}
 .pfo-hd .pfo-av.init{font-size:32px}
@@ -6087,14 +6088,14 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-pl.dim{color:var(--muted)}
 .pfo-pl.off{opacity:.45}
 .pfo-pl:active{filter:brightness(.94)}
-.pfo-hls{display:flex;gap:14px;padding:16px 16px 4px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.pfo-hls{display:flex;gap:14px;padding:16px 16px 4px 18px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pfo-hls::-webkit-scrollbar{display:none}
 .pfo-hc{all:unset;flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:5px;font:400 11.5px/1.2 var(--f-body);color:var(--ink);text-align:center;cursor:pointer;min-width:0}
 .pfo-hc>span{width:60px;height:60px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted);box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--sep)}
 .pfo-hc.mit>span{box-shadow:0 0 0 2px var(--sheet),0 0 0 3.5px var(--accent)}
 .pfo-hc img{width:100%;height:100%;object-fit:cover;display:block}
 .pfo-hc svg{width:22px;height:22px}
-.pfo-hc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:66px}
+.pfo-hc>i{font-style:normal;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 .pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
 .pfo-tb svg{width:21px;height:21px}
@@ -6163,16 +6164,25 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .ag-pg .ag-row > span.ag-seg{flex:none;min-width:auto}
 .ag-pg .ag-theme{gap:8px}
 .ag-pg .ag-seg > button{padding:5px 8px}
+.ag-pg .ag-row > .ag-del{flex:none;color:var(--del)}
+.ag-pg .ag-wait{display:flex;gap:8px;align-items:center;margin:20px 4px}
+.cf-card .cf-ok.del{background:var(--del)}
 /* Antippen: nie eine eckige graue Fläche (Safaris Tipp-Markierung). Vererbt sich, gilt damit auch für Knöpfe mit all:unset
    (Ferdinand 07.12.2026: bei den runden Knöpfen der Chat-Info soll nur der Kreis gedrückt aussehen). */
 html,body{-webkit-tap-highlight-color:transparent}
 .chi-c>span{transition:transform .15s ease,background .15s ease}
 .chi-c:active>span{transform:scale(.92);background:color-mix(in srgb,var(--ink) 10%,var(--pg-btn,var(--fill)))}
 .chi-c.on:active>span{background:var(--accent)}
+<<<<<<< HEAD
 /* Chat aus dem Profil: darunter liegt das Profil (Bild, chUnder), beim Zurück schiebt sich der Chat über dem Profil nach rechts weg */
 .ch-under.ch-unpf{padding:0}
 .ch-under.ch-unpf>.chi{position:absolute;inset:0;transform:none;transition:none;z-index:0}
 .ch-ghost.ch-ghtop{z-index:60}
+=======
+/* Einstellungen › Mitteilungen: Hinweistext unter einer Gruppe */
+.ag-note{margin:6px 6px 0;font-size:12px;line-height:1.4;color:var(--muted)}
+.ag-pg .ag-row > .btn.s{flex:none;margin-left:auto}
+>>>>>>> origin/main
 /*@@ ende @@*/
 </style>
 </head>
@@ -7631,7 +7641,7 @@ function frResHTML(){
   if(frSearch.busy) return "<p class=\"note\">Suche …</p>";
   if(frSearch.q.length >= 2 && !frSearch.res.length) return "<p class=\"note\">Niemand mit diesem Namen gefunden.</p>";
   return frSearch.res.map(function(r){ var st = frState(r.uid), lb = frStLbl(st, r.uid);
-    return "<div class=\"ag-row\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(lb ? "<small>"+esc(lb)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
+    return "<div class=\"ag-row\" data-act=\"pfoopen\" data-uid=\""+esc(r.uid)+"\"><span class=\"mav\">"+esc(r.name[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(lb ? "<small>"+esc(lb)+"</small>" : "")+"</span>"+folBtn(st, r.uid, r.name)+"</div>"; }).join("");
 }
 function renderFrRes(){ var el = $("frRes"); if(el) el.innerHTML = frResHTML(); }
 function frName(uid1){ var f = FR.friends.concat(FR.inc, FR.out).filter(function(x){ return x.uid===uid1; })[0]; return (f && f.name) || FRNAMES[uid1] || ""; }
@@ -7750,7 +7760,7 @@ function subListRender(first){
   else if(SUBL.err) h += "<p class=\"note\">"+esc(SUBL.err)+"</p>";
   else if(!SUBL.list.length) h += "<p class=\"note\">Noch niemand hat dich abonniert.</p>";
   else h += "<div class=\"ag-grp\">"+SUBL.list.map(function(r){ var st = frState(r.uid);
-    return "<div class=\"ag-row\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+esc(frStLbl(st, r.uid))+"</small>" : "")+"</span>"+(st==="friend" ? "" : folBtn(st, r.uid, r.name))+"</div>"; }).join("")+"</div>";
+    return "<div class=\"ag-row\" data-act=\"pfoopen\" data-uid=\""+esc(r.uid)+"\"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b>"+(st ? "<small>"+esc(frStLbl(st, r.uid))+"</small>" : "")+"</span>"+(st==="friend" ? "" : folBtn(st, r.uid, r.name))+"</div>"; }).join("")+"</div>";
   h += "<p class=\"note\">Nur du siehst, wer dich abonniert hat.</p></div>";
   cp.innerHTML = h; cp.hidden = false;
 }
@@ -8614,12 +8624,18 @@ function ntBadge(){
   b.setAttribute("aria-label", "Mitteilungen"+(n ? ", "+n+" neu" : ""));
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */
+/* Mitteilungen je Art (Einstellungen › Mitteilungen): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste */
+var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"]];
+function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t || ""; }
+function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } catch(e){ return {}; } }
+function ntOn(k){ return !ntOff()[k]; }
+function ntSetOn(k, on){ var o = ntOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntoff", JSON.stringify(o)); }
 function ntAdd(it, pop){
   if(!ntUid || NT.items.some(function(x){ return x.id===it.id; })) return;
   it.at = it.at || Date.now(); it.read = false;
   NT.items.push(it); NT.items.sort(function(a, b){ return b.at - a.at; });
   ntSave(); ntBadge(); if(accView==="notifs" && !$("acctPop").hidden) openSettings(); if(ntPage) renderNt();
-  if(pop !== false) setTimeout(function(){ frToast(it.text, "ntgo", it.id); }, 300);
+  if(pop !== false && ntOn(ntGrp(it.type))) setTimeout(function(){ frToast(it.text, "ntgo", it.id); }, 300);
 }
 function ntName(uid0, fb, cb){
   if(ntNames[uid0]) return cb(ntNames[uid0]);
@@ -10034,7 +10050,7 @@ function renderGs(full){
     var recs = DC.items.filter(function(r){ return hit([r.n, r.addr, r.note, r.fname, r.trip, CATNAME[r.c]].join(" ")); });
     var sec = function(title, n, body){ return n ? "<div class=\"nt-sec\">"+title+" · "+n+"</div><div class=\"ag-grp ls-list\">"+body+"</div>" : ""; };
     res += sec("Personen", ppl.length, ppl.map(function(x){ var st = frState(x.uid);
-      return "<div class=\"ls-row\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+x.photo+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
+      return "<div class=\"ls-row\" data-act=\"pfoopen\" data-uid=\""+esc(x.uid)+"\"><span class=\"ls-th gsav\">"+(x.photo ? "<img src=\""+x.photo+"\" alt=\"\">" : esc((x.name[0]||"?").toUpperCase()))+"</span><span class=\"ls-t\"><b>"+esc(atn(x.name))+"</b><small>"+esc([frStLbl(st, x.uid), CREATOR[x.uid] && SUBN[x.uid] ? fmtCount(SUBN[x.uid].n)+(SUBN[x.uid].n===1 ? " Abonnent" : " Abonnenten") : ""].filter(Boolean).join(" · "))+"</small></span>"+folBtn(st, x.uid, x.name)+"</div>"; }).join(""));
     res += sec("Reisen", trips.length, trips.map(function(id){ var t = S.trips[id], cov = tripCover(id);
       return "<button type=\"button\" class=\"ls-row\" data-act=\"gstrip\" data-trip=\""+esc(id)+"\">"+(cov ? "<img class=\"ls-th\" data-ph=\""+cov+"\" alt=\"\">" : "<span class=\"ls-th gsav\">"+esc(((t.name||"?")[0]).toUpperCase())+"</span>")+"<span class=\"ls-t\"><b>"+esc(t.name)+"</b><small>"+esc([rangeLabel(t.start, t.end), isViewerOf(id) ? "beobachtet" : ""].filter(Boolean).join(" · "))+"</small></span></button>"; }).join(""));
     res += sec("Ziele", zls.length, zls.map(function(id){ var z = S.trips[id]; return "<button type=\"button\" class=\"ls-row\" data-act=\"zopen\" data-z=\""+esc(id)+"\"><span class=\"ls-th ico zic\" style=\"--cc:"+tripColor(id)+"\">"+ZBM+"</span><span class=\"ls-t\"><b>"+esc(z.name)+"</b><small>"+zOpenPl(id).length+" gemerkt</small></span></button>"; }).join(""));
@@ -10397,7 +10413,7 @@ function chWatch(){
       var c = ch.doc.data(), L = c.last || {}; if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
-      delete CHMC[ch.doc.id]; chPre(ch.doc.id);
+      delete CHMC[ch.doc.id]; chPre(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
       var nm = (c.grp ? chGrpName(c)+" · " : "")+atn(chName(L.from)); setTimeout(function(){ frToast(nm+": "+(L.t || (L.place ? (L.ph ? "📷 " : "📍 ")+L.place : "")), "chgo", ch.doc.id); }, 200);
     });
     CH.list = qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
@@ -11984,10 +12000,12 @@ function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir
 function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }
-function chiMute(){ var me = chMe(), c = CH.byId[CHI && CHI.cid]; if(!me || !c || !fbDb) return; var on = !chMuted(c);
-  c.mute = Object.assign({}, c.mute || {}); c.mute[me] = on; var o = {}; o["mute."+me] = on; chiRender();
+function chiMute(){ chMuteSet(CH.byId[CHI && CHI.cid], null, chiRender); }
+/* Stumm an/aus (on = null: umschalten); done = Ansicht neu zeichnen */
+function chMuteSet(c, on, done){ var me = chMe(); if(!me || !c || !fbDb) return; if(on == null) on = !chMuted(c);
+  c.mute = Object.assign({}, c.mute || {}); c.mute[me] = on; var o = {}; o["mute."+me] = on; if(done) done();
   toast(on ? "Stumm: keine Hinweise mehr für diesen Chat" : "Hinweise für diesen Chat wieder an", false);
-  fbDb.collection("chats").doc(c.id).update(o).catch(function(){ c.mute[me] = !on; chiUpd(); toast("Ändern fehlgeschlagen", false); }); }
+  fbDb.collection("chats").doc(c.id).update(o).catch(function(){ c.mute[me] = !on; chiUpd(); if(done) done(); toast("Ändern fehlgeschlagen", false); }); }
 function chiClear(del){ var me = chMe(), cid = CHI && CHI.cid, c = CH.byId[cid]; if(!me || !c || !fbDb) return;
   askConfirm(del ? "Chat löschen?" : "Chat leeren?", del ? "Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf." : "Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.", del ? "Löschen" : "Leeren", function(){
     var now = Date.now(), o = {}; c.clr = Object.assign({}, c.clr || {}); c.clr[me] = now; o["clr."+me] = now;
@@ -12324,7 +12342,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 // geplante Einstellung (Ferdinand 07.12.: schon zeigen, grau mit „noch nicht verfügbar“)
@@ -12345,9 +12363,13 @@ function accSubHTML(v){
     h += "<div class=\"ag-lbl\">Wer mit dir in Kontakt kommt</div><div class=\"ag-grp\">"+accSoon("comment", "Nachrichten", "Wer dir schreiben darf")+accSoon("plane", "Einladungen zu Reisen", "Wer dich einladen darf")+accSoon("note", "Kommentare", "Auf deinen Orten und Fotos")+"</div>";
     if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+accSoon("ban", "Blockiert")+"</div>";
   } else if(v==="s-mitt"){
-    h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Freundschaften")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
+    h += "<div class=\"ag-lbl\">Hinweise in der App</div><div class=\"ag-grp\" id=\"ntKinds\">"+NTK.map(function(k){ var on = ntOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"ntgrp\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
+    h += "<p class=\"ag-note\">Aus heißt: kein Hinweis oben im Bild. Unter „Mitteilungen“ im Profil steht alles weiterhin.</p>";
+    var mu = (typeof CH!=="undefined" ? CH.list : []).filter(function(c){ return chMuted(c) && !chDelHid(c); });
+    h += "<div class=\"ag-lbl\">Stummgeschaltet</div><div class=\"ag-grp\" id=\"ntMuted\">"+(mu.length ? mu.map(function(c){ var nm = c.grp ? chGrpName(c) : atn(chName(chOther(c))); return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic(c.grp ? "group" : "user")+"</span><span><b>"+esc(nm)+"</b><small>Chat stumm</small></span><button type=\"button\" class=\"btn g s\" data-act=\"ntunmute\" data-id=\""+esc(c.id)+"\">Wieder an</button></div>"; }).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mute")+"</span><span><b>Keine stummen Chats</b><small>Stumm schaltest du im Chat über den Namen oben</small></span></div>")+"</div>";
+    h += "<div class=\"ag-grp\">"+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("ruler")+"</span><span><b>Entfernungen</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entfernungen\">"+[["km","Kilometer"],["mi","Meilen"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"unit\" data-v=\""+o[0]+"\" aria-checked=\""+(uLbl()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-off\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Offline und Speicher</b><small>Offline-Karten, Stadtpakete, Kartenbereiche</small></span><em class=\"chev\">›</em></button>"+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
@@ -12371,6 +12393,8 @@ function accSubHTML(v){
   h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span class=\"ag-ic\">"+ic("imp")+"</span><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";
     h += "<div class=\"ag-grp ag-mt\">"+accSoon("download", "Alle Daten herunterladen", "Reisen, Fotos, Chats als Archiv")+"</div>";
     h += errBlock();
+  } else if(v==="s-off"){
+    h += accOffHTML();
   } else if(v==="s-hilfe"){
     h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+accSoon("help", "Hilfe und Feedback", "Frage stellen, Fehler melden")+accSoon("shield", "Datenschutz", "Was privat bleibt, was andere sehen")+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
@@ -12379,6 +12403,31 @@ function accSubHTML(v){
   return h+"</div>";
 }
 var ACCVER = "";
+/* Offline und Speicher (Einstellungen › App und Karte): was auf dem Gerät liegt, einzeln löschen */
+var ACCOFF = null;
+function accOffLoad(){ if(!window.caches){ ACCOFF = {na:true}; return; }
+  var est = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(function(){ return null; }) : Promise.resolve(null);
+  var cnt = function(n){ return caches.has(n).then(function(h){ return h ? caches.open(n).then(function(c){ return c.keys(); }).then(function(k){ return k.length; }) : 0; }).catch(function(){ return 0; }); };
+  Promise.all([est, cnt("reiseplan-tiles"), cnt("reiseplan-stadt"), caches.keys()]).then(function(r){
+    var packs = (r[3]||[]).filter(function(k){ return k.indexOf("reiseplan-offline-")===0; }).map(function(k){ var tid = k.slice(18), m = offMeta(tid) || {}; return {tid:tid, cache:k, m:m}; });
+    ACCOFF = {est:r[0], tiles:r[1], city:r[2], packs:packs}; if(accView==="s-off" && !$("acctPop").hidden) refreshSettings(); }); }
+function accMB(b){ return b >= 1e9 ? String((b/1e9).toFixed(1)).replace(".", ",")+"\u00a0GB" : b < 1e6 ? "unter 1\u00a0MB" : Math.round(b/1e6)+"\u00a0MB"; }
+function accOffHTML(){
+  if(!ACCOFF){ accOffLoad(); return "<p class=\"note ag-wait\" role=\"status\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Speicher wird geprüft …</p>"; }
+  if(ACCOFF.na) return "<p class=\"note\">Dieser Browser speichert nichts für unterwegs.</p>";
+  var A = ACCOFF, h = "", row = function(i, t, sub, act, v){ return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(sub)+"</small></span>"+(act ? "<button type=\"button\" class=\"btn g s ag-del\" data-act=\""+act+"\""+(v ? " data-v=\""+esc(v)+"\"" : "")+">Löschen</button>" : "")+"</div>"; };
+  if(A.est && A.est.usage!=null) h += "<div class=\"ag-grp\">"+row("download", "Belegt auf diesem Gerät", accMB(A.est.usage)+(A.est.quota ? " von "+accMB(A.est.quota)+" möglich" : ""))+"</div>";
+  h += "<div class=\"ag-lbl\">Offline-Karten je Reise</div><div class=\"ag-grp\">";
+  h += A.packs.length ? A.packs.map(function(p){ var t = S.trips[p.tid], m = p.m;
+      return row("map", t && t.name || "Gelöschte Reise", (m.at ? "Gespeichert am "+new Date(m.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}) : "Gespeichert")+(m.mb ? " · "+String(m.mb).replace(".", ",")+"\u00a0MB" : m.n ? " · "+m.n+"\u00a0Kacheln" : ""), "offdelx", p.tid); }).join("")
+    : "<div class=\"ag-row\"><span><small>Noch keine. Laden geht im Reise-Menü unter „Offline verfügbar“.</small></span></div>";
+  h += "</div><div class=\"ag-lbl\">Zwischenspeicher</div><div class=\"ag-grp\">"+
+    row("map", "Besuchte Kartenbereiche", A.tiles ? A.tiles+"\u00a0Kacheln · lädt bei Bedarf neu" : "Leer", A.tiles ? "offdelc" : "", "reiseplan-tiles")+
+    row("route", "Stadtpakete (ÖPNV)", A.city ? A.city+"\u00a0Dateien · lädt bei Bedarf neu" : "Leer", A.city ? "offdelc" : "", "reiseplan-stadt")+"</div>";
+  return h; }
+function accOffDel(cache, tid, what){
+  askChoice(what+" löschen?", tid ? "Die Karte dieser Reise ist dann ohne Netz nicht mehr da. Du kannst sie im Reise-Menü neu laden." : "Wird beim nächsten Ansehen wieder aus dem Netz geladen.", [{lbl:"Löschen", cls:"del", fn:function(){
+    caches.delete(cache).then(function(){ if(tid) try { localStorage.removeItem(offKey(tid)); } catch(e){} ACCOFF = null; refreshSettings(); toast(what+" gelöscht", false); }); }}]); }
 /* Erscheinungsbild (Einstellungen › App und Karte): Auto (wie das Gerät), Hell, Dunkel – nur auf diesem Gerät.
    Die Dunkel-Regeln stehen in @media (prefers-color-scheme: dark); bei fester Wahl wird deren Bedingung im CSSOM
    auf immer wahr/falsch gestellt (Reihenfolge der Regeln bleibt), dazu data-theme für die :root-Wächter. */
@@ -13078,7 +13127,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -13272,7 +13321,10 @@ function pfoMyCount(ok){ if(!ok || !fbDb || !acct.user || !PROF) return; var n =
 function pfoLoad(){ var u = PFO && PFO.uid; if(!u || !fbDb) return;
   fbDb.collection("profiles").doc(u).get().then(function(d){ if(!PFO || PFO.uid!==u) return; var v = d.exists && d.data(); if(!v) return;
     PFO.prof = v; CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(typeof CREATOR!=="undefined" && v.creator===true) CREATOR[u] = true;
-    if(v.creator===true) fbDb.collection("subs").doc(u).get().then(function(s){ if(PFO && PFO.uid===u){ PFO.subs = s.exists ? +(s.data().n||0) : 0; pfoRender(); } }, function(){});
+    // Creator: Abonnenten = Freunde (zählen automatisch mit) + nicht befreundete Abonnenten (Ferdinand 07.12.2026) → subCount
+    var setN = function(n){ if(PFO && PFO.uid===u){ PFO.subs = n; pfoRender(true); } };
+    if(v.creator===true){ if(typeof subCount==="function") subCount(u, setN);
+      else fbDb.collection("subs").doc(u).get().then(function(s){ var x = s.exists ? s.data() : {}; setN((+x.n||0) + (+x.f||0)); }, function(){}); }
     pfoRender(); }, function(){});
   var mk = function(id, v, src){ v = Object.assign({}, v); v.id = id; v.src = src; v.key = "pfo:"+u+"/"+id; v.fname = v.name || chName(u); v.cm = v.cm || []; v.photos = v.photos || [];
       v.mit = src==="recs" && recFromMyTrip({key:u+"/"+id}); DC.byKey[v.key] = v; return v; };
@@ -13295,9 +13347,9 @@ function pfoCountries(){ var C = {}, miss = 0; (PFO.items||[]).forEach(function(
 function pfoShared(u){ return Object.keys(S.trips).filter(function(id){ var t = S.trips[id]; if(!t || t.ziel || t.del || t.arch) return false; var m = META[gidFor(id)] || {}; return (m.members||[]).indexOf(u) > -1; }); }
 function pfoMon(t){ if(!t || !isFinite(t)) return ""; var d = new Date(t); return MON[d.getMonth()].slice(0, 3)+(MON[d.getMonth()].length > 3 ? "." : ""); }
 function pfoRate(r, cls){ var d = rateDef(r.rating); return d ? "<span class=\"pfo-rt"+(r.hl || r.rating===1 ? " hl" : "")+(cls ? " "+cls : "")+"\">"+esc(d[1])+"</span>" : r.hl ? "<span class=\"pfo-rt hl"+(cls ? " "+cls : "")+"\">Highlight</span>" : ""; }
-function pfoPill(icn, label, act, cls, attrs){ return "<button type=\"button\" class=\"pfo-pl"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+(label ? "" : " aria-label=\""+esc(icn)+"\"")+">"+ic(icn)+(label ? "<span>"+esc(label)+"</span>" : "")+"</button>"; }
+function pfoPill(icn, label, act, cls, attrs){ return "<button type=\"button\" class=\"pfo-pl"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+(label ? "" : " aria-label=\""+esc(icn)+"\"")+">"+(icn ? ic(icn) : "")+(label ? "<span>"+esc(label)+"</span>" : "")+"</button>"; }
 function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = esc(chName(u)||""), more = pfoPill("more", "", "pfomore", "ic", " aria-label=\"Mehr\"");
-  if(st==="friend") return pfoPill("friends", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
+  if(st==="friend") return pfoPill("", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
   if(st==="inc") return pfoPill("ok", "Annehmen", "pfoacc", "on")+pfoPill("close", "Ablehnen", "pforej")+more;
   var sub = cr ? (typeof aboOn==="function" && aboOn(u) ? pfoPill("bell", "Abonniert", "pfosub") : pfoPill("bell", "Abonnieren", "pfosub", "on")) : "";
   if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
@@ -13316,7 +13368,7 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
     (p.bio ? "<p class=\"pfo-bio\">"+esc(p.bio)+"</p>" : "")+
     "<div class=\"pfo-pls\">"+pfoBtns(u, st)+"</div>"+
     (G.length ? "<div class=\"pfo-hls\">"+G.map(function(g){ var cov = pfoCover(g.items);
-      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span>"+esc(g.n)+"</button>"; }).join("")+"</div>" : ""); }
+      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span><i>"+esc(g.n)+"</i></button>"; }).join("")+"</div>" : ""); }
 function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
   return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
@@ -23301,6 +23353,7 @@ document.addEventListener("click", function(e){
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
+    case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;
@@ -23415,6 +23468,8 @@ document.addEventListener("click", function(e){
     case "dcday": dcAdd(t.getAttribute("data-k"), t.getAttribute("data-day")); break;
     case "dcmap": var dcr = DC.byKey[t.getAttribute("data-k")]; if(dcr){ closeDcPage(); poiSel = {n:dcr.n, cls:"", sub:"", c:dcr.c || "sight", la:dcr.la, lo:dcr.lo, addr:dcr.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:dcr.la, lo:dcr.lo}, 16, true); } break;
     case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
+    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
+    case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
     case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
@@ -23574,6 +23629,8 @@ document.addEventListener("click", function(e){
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
     case "unit": lsSet("rp-unit", t.getAttribute("data-v")==="mi" ? "mi" : ""); refreshSettings(); renderAll && renderAll(); break;
+    case "offdelx": var ot = t.getAttribute("data-v"); accOffDel(offCacheName(ot), ot, "Offline-Karte"); break;
+    case "offdelc": accOffDel(t.getAttribute("data-v"), "", t.getAttribute("data-v")==="reiseplan-tiles" ? "Kartenbereiche" : "Stadtpakete"); break;
     case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;

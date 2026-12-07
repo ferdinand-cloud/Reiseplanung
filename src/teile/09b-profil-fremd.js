@@ -25,7 +25,10 @@ function pfoMyCount(ok){ if(!ok || !fbDb || !acct.user || !PROF) return; var n =
 function pfoLoad(){ var u = PFO && PFO.uid; if(!u || !fbDb) return;
   fbDb.collection("profiles").doc(u).get().then(function(d){ if(!PFO || PFO.uid!==u) return; var v = d.exists && d.data(); if(!v) return;
     PFO.prof = v; CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(typeof CREATOR!=="undefined" && v.creator===true) CREATOR[u] = true;
-    if(v.creator===true) fbDb.collection("subs").doc(u).get().then(function(s){ if(PFO && PFO.uid===u){ PFO.subs = s.exists ? +(s.data().n||0) : 0; pfoRender(); } }, function(){});
+    // Creator: Abonnenten = Freunde (zählen automatisch mit) + nicht befreundete Abonnenten (Ferdinand 07.12.2026) → subCount
+    var setN = function(n){ if(PFO && PFO.uid===u){ PFO.subs = n; pfoRender(true); } };
+    if(v.creator===true){ if(typeof subCount==="function") subCount(u, setN);
+      else fbDb.collection("subs").doc(u).get().then(function(s){ var x = s.exists ? s.data() : {}; setN((+x.n||0) + (+x.f||0)); }, function(){}); }
     pfoRender(); }, function(){});
   var mk = function(id, v, src){ v = Object.assign({}, v); v.id = id; v.src = src; v.key = "pfo:"+u+"/"+id; v.fname = v.name || chName(u); v.cm = v.cm || []; v.photos = v.photos || [];
       v.mit = src==="recs" && recFromMyTrip({key:u+"/"+id}); DC.byKey[v.key] = v; return v; };
@@ -48,9 +51,9 @@ function pfoCountries(){ var C = {}, miss = 0; (PFO.items||[]).forEach(function(
 function pfoShared(u){ return Object.keys(S.trips).filter(function(id){ var t = S.trips[id]; if(!t || t.ziel || t.del || t.arch) return false; var m = META[gidFor(id)] || {}; return (m.members||[]).indexOf(u) > -1; }); }
 function pfoMon(t){ if(!t || !isFinite(t)) return ""; var d = new Date(t); return MON[d.getMonth()].slice(0, 3)+(MON[d.getMonth()].length > 3 ? "." : ""); }
 function pfoRate(r, cls){ var d = rateDef(r.rating); return d ? "<span class=\"pfo-rt"+(r.hl || r.rating===1 ? " hl" : "")+(cls ? " "+cls : "")+"\">"+esc(d[1])+"</span>" : r.hl ? "<span class=\"pfo-rt hl"+(cls ? " "+cls : "")+"\">Highlight</span>" : ""; }
-function pfoPill(icn, label, act, cls, attrs){ return "<button type=\"button\" class=\"pfo-pl"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+(label ? "" : " aria-label=\""+esc(icn)+"\"")+">"+ic(icn)+(label ? "<span>"+esc(label)+"</span>" : "")+"</button>"; }
+function pfoPill(icn, label, act, cls, attrs){ return "<button type=\"button\" class=\"pfo-pl"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+(label ? "" : " aria-label=\""+esc(icn)+"\"")+">"+(icn ? ic(icn) : "")+(label ? "<span>"+esc(label)+"</span>" : "")+"</button>"; }
 function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = esc(chName(u)||""), more = pfoPill("more", "", "pfomore", "ic", " aria-label=\"Mehr\"");
-  if(st==="friend") return pfoPill("friends", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
+  if(st==="friend") return pfoPill("", "Freunde", "pfofr", "on", " aria-haspopup=\"menu\"")+pfoPill("comment", "Nachricht", "pfochat")+pfoPill("trip", "", "pfoinv", "ic", " aria-label=\"Zu einer Reise einladen\"");
   if(st==="inc") return pfoPill("ok", "Annehmen", "pfoacc", "on")+pfoPill("close", "Ablehnen", "pforej")+more;
   var sub = cr ? (typeof aboOn==="function" && aboOn(u) ? pfoPill("bell", "Abonniert", "pfosub") : pfoPill("bell", "Abonnieren", "pfosub", "on")) : "";
   if(st==="requested" || st==="following") return sub+pfoPill("useradd", "Angefragt", "pfounf", "dim")+(cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more;
@@ -69,7 +72,7 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
     (p.bio ? "<p class=\"pfo-bio\">"+esc(p.bio)+"</p>" : "")+
     "<div class=\"pfo-pls\">"+pfoBtns(u, st)+"</div>"+
     (G.length ? "<div class=\"pfo-hls\">"+G.map(function(g){ var cov = pfoCover(g.items);
-      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span>"+esc(g.n)+"</button>"; }).join("")+"</div>" : ""); }
+      return "<button type=\"button\" class=\"pfo-hc"+(g.mit ? " mit" : "")+"\" data-act=\"pfotrip\" data-v=\""+esc(g.n)+"\"><span>"+(cov ? "<img src=\""+cov+"\" alt=\"\">" : ic("trip"))+"</span><i>"+esc(g.n)+"</i></button>"; }).join("")+"</div>" : ""); }
 function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
   return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
