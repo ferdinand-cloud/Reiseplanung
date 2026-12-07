@@ -7772,7 +7772,7 @@ await test("Einstellungen › App und Karte › Gerätezugriff: Standort, Kamera
   await click('#acctPop [data-act=accview][data-v="s-geraet"]');
   await page.waitForFunction(() => document.querySelectorAll("#devList .ag-dev").length===4, null, {timeout:5000});
   const tx = await rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
-  ok(/Gerätezugriff/.test(tx) && /Standort/.test(tx) && /Kamera/.test(tx) && /Mikrofon/.test(tx) && /Fotos/.test(tx) && /(Erlaubt|Nicht erlaubt|gefragt)/.test(tx), "Inhalt fehlt: "+tx.slice(0, 300));
+  ok(/Gerätezugriff/.test(tx) && /Standort/.test(tx) && /Kamera/.test(tx) && /Mikrofon/.test(tx) && /Fotos/.test(tx) && /(Erlaubt|Nicht erlaubt|gefragt|Bei Bedarf)/.test(tx), "Inhalt fehlt: "+tx.slice(0, 300));
   ok(await rp(`[].every.call(document.querySelectorAll("#devList .ag-dev"), function(r){ return r.scrollWidth <= r.clientWidth + 1; })`), "Zeile zu breit");
   await click('#acctPop [data-act=acctclose]'); await page.waitForTimeout(900);
   ok(await rp(`accView==="s-app"`), "Zurück führt nicht zu App und Karte: "+await rp(`accView`));

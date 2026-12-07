@@ -344,7 +344,7 @@ function accDevLoad(){
 }
 function accDevHTML(){
   if(!ACCDEV){ accDevLoad(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geprüft …</b></span></div></div>"; }
-  var st = function(s){ return s==="granted" ? ["Erlaubt", "ok"] : s==="denied" ? ["Nicht erlaubt", "no"] : s==="prompt" ? ["Wird beim ersten Mal gefragt", ""] : ["Wird bei Bedarf gefragt", ""]; };
+  var st = function(s){ return s==="granted" ? ["Erlaubt", "ok"] : s==="denied" ? ["Nicht erlaubt", "no"] : s==="prompt" ? ["Noch nicht gefragt", ""] : ["Bei Bedarf", ""]; };
   var row = function(i, t, use, s){ var x = st(s); return "<div class=\"ag-row ag-dev\" data-k=\""+s+"\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(use)+"</small></span><em class=\"ag-st"+(x[1] ? " "+x[1] : "")+"\">"+esc(x[0])+"</em></div>"; };
   var h = "<div class=\"ag-grp\" id=\"devList\">"+row("pin", "Standort", "Blauer Punkt, Navigation, „In der Nähe“", ACCDEV.geo)+row("camera", "Kamera", "Fotos direkt aufnehmen", ACCDEV.cam)+row("voice", "Mikrofon", "Sprachnachrichten, Diktieren", ACCDEV.mic)+
     "<div class=\"ag-row ag-dev\"><span class=\"ag-ic\">"+ic("camera")+"</span><span><b>Fotos</b><small>Du wählst beim Hinzufügen selbst aus – kein Zugriff auf die ganze Mediathek</small></span></div></div>";
