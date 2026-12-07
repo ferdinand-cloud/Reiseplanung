@@ -6872,7 +6872,7 @@ const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; windo
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d){ __sets.push(d); if(d && d.from && d.at) __sent.push(d); }, update:function(r, o){ __upd.push(["b", o]); }, commit:function(){ return Promise.resolve(); }}; },
       collection:function(){ var top = {where:function(){ return top; }, orderBy:function(){ return top; }, limit:function(){ return top; }, get:function(){ return Promise.resolve({docs:[], forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }};
         top.doc = function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, set:function(d){ __sets.push(d); return Promise.resolve(); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
-      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, limit:function(){ return q; }, where:function(){ return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {set:function(d){ __sets.push(d); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }}; }, get:function(){ return Promise.resolve(qs()); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, limit:function(){ return q; }, where:function(){ return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {set:function(d){ __sets.push(d); if(n==="rd") (window.__rdset = window.__rdset || []).push([cid, id, d]); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, onSnapshot:function(cb, er){ (window.__rdcb = window.__rdcb || {})[id] = {cb:cb, er:er}; return function(){}; }}; }, get:function(){ return Promise.resolve(qs()); },
         onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs()); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
@@ -6904,14 +6904,37 @@ await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übern
   ok(await rp(`!chPage && sel==="poi" && poiSel && poiSel.n==="Russ & Daughters"`) || await rp(`!chPage && sel && P(sel) && P(sel).n==="Russ & Daughters"`), "Stopp antippen zeigt ihn nicht auf der Karte");
   await rp(`CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
-await test("Chat: „Gesehen“ unter der letzten eigenen Nachricht und „Tippt …“-Anzeige", async () => {
+await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegenseitig abschaltbar, Nachrichteninfo) und „Tippt …“-Anzeige", async () => {
   await seed();
-  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-120000}, {id:"m2", from:"u_me", t:"Hi Anna", at:Date.now()-60000}]; ${CHMOCK} CH.byId.u1_u_me.read = {u_me:Date.now(), u1:Date.now()-90000}; openChPage("u1_u_me"); true`);
+  await rp(`window.__rdcb = {}; window.__rdset = []; PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-120000}, {id:"m2", from:"u_me", t:"Hi Anna", at:Date.now()-60000}]; ${CHMOCK} CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {read:{}, dl:{}, last:{from:"u1", at:Date.now()-120000, t:"Hallo"}}); CH.list = [CH.byId.u1_u_me]; RDME = {}; openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===2`), null, {timeout:4000});
-  ok(await rp(`!document.querySelector("#chMsgs .ch-seen")`), "„Gesehen“, obwohl Anna noch nicht gelesen hat");
-  // Anna öffnet den Chat → read.u1 neuer als die Nachricht
-  await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {read:{u_me:Date.now(), u1:Date.now()}}); CH.list = [CH.byId.u1_u_me]; chMetaUpd(); true`);
-  ok(await rp(`var s = document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-seen'); !!s && s.textContent==="Gesehen"`), "„Gesehen“ fehlt");
+  // gesendet: ein Haken; fremde Nachricht ohne Haken
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-tm .ch-rd.s1') && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"] .ch-rd')`), "Haken „gesendet“ fehlt");
+  // Öffnen markiert gelesen: privat (chread) und geteilt (rd), nicht mehr offen im Chat-Dokument (read.)
+  ok(await rp(`__sets.some(function(d){ return d.m && d.m.u1_u_me > 0; }) && __rdset.some(function(x){ return x[0]==="u1_u_me" && x[1]==="u_me" && x[2].r > 0; })`), "Gelesen nicht privat/geteilt gespeichert: "+await rp(`JSON.stringify(__sets)`));
+  ok(await rp(`!__upd.some(function(x){ return Object.keys(x[1]).some(function(k){ return /^read\./.test(k) && x[1][k] > 0; }); })`), "read.* wird noch offen geschrieben");
+  ok(await rp(`!!__rdcb.u1`), "Gelesene Stelle der anderen wird nicht beobachtet");
+  // zugestellt: dl.u1 neuer als die Nachricht → zwei graue Haken
+  await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {dl:{u1:Date.now()}}); CH.list = [CH.byId.u1_u_me]; chMetaUpd(); true`);
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s2')`), "Zwei graue Haken fehlen");
+  // gelesen: rd.u1 → blau
+  await rp(`__rdcb.u1.cb({exists:true, data:function(){ return {r:Date.now()}; }}); true`);
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s3')`), "Blaue Haken fehlen");
+  await shot("chat-lesebestaetigung");
+  // Nachrichteninfo über „Info“ im Menü
+  await rp(`chActOpen(document.querySelector('#chMsgs .ch-msg[data-mid="m2"]')); true`); await page.waitForTimeout(250);
+  ok(await rp(`!!document.querySelector('#chAct [data-cha=info]')`), "„Info“ fehlt im Menü");
+  await page.tap('#chAct [data-cha=info]'); await page.waitForTimeout(300);
+  ok(await rp(`var c = document.querySelector("#catPop .rdi-card"); !!c && !$("catPop").hidden && c.textContent.indexOf("Gelesen") > -1 && c.textContent.indexOf("Anna") > -1`), "Nachrichteninfo falsch");
+  await shot("chat-nachrichteninfo");
+  await rp(`$("catPop").hidden = true; true`);
+  // Person hat es aus (Server verweigert) → nur zugestellt
+  await rp(`__rdcb.u1.er({code:"permission-denied"}); chMetaUpd.sig = ""; chMetaUpd(); true`);
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s2')`), "Bei abgeschalteter Gegenseite nicht „zugestellt“");
+  // selbst aus: keine Beobachtung, höchstens grau – auch wenn Werte da wären
+  await rp(`__rdcb = {}; PROF = Object.assign({}, PROF, {pv:{rd:false}}); rdOthersWatch(chOpen, true); RDO.r.u1 = Date.now(); chMetaUpd.sig = ""; chMetaUpd(); true`);
+  ok(await rp(`!__rdcb.u1 && !document.querySelector('#chMsgs .ch-rd.s3') && !!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s2')`), "Eigene Abschaltung wirkt nicht gegenseitig");
+  await rp(`PROF = Object.assign({}, PROF, {pv:{}}); rdOthersWatch(chOpen, true); true`);
   // Anna tippt: drei Punkte unten im Verlauf, verschwinden nach 7 s ohne neues Signal
   await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {typ:{u1:Date.now()-5500}}); chMetaUpd(); true`);
   ok(await rp(`var t = document.querySelector("#chMsgs .ch-typ"); !!t && $("chMsgs").lastElementChild===t && t.querySelectorAll(".ch-bub i").length===3`), "„Tippt …“ fehlt");
@@ -7378,10 +7401,12 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   ok(await rp(`document.querySelector("#chView .ch-head").textContent.includes("NYC-Crew") && document.querySelector("#chView .ch-head").textContent.includes("3 Mitglieder")`), "Gruppenkopf falsch");
   // Verlauf: Systemzeile, Namen über fremden Nachrichten, Gesehen von …
   await rp(`var cid = chOpen; __M = [{id:"s1", from:"u_me", t:"", at:Date.now()-300000, sys:{k:"new", n:"NYC-Crew"}}, {id:"a1", from:"u1", t:"Hi!", at:Date.now()-200000}, {id:"a2", from:"u1", t:"Wann?", at:Date.now()-190000}, {id:"b1", from:"u2", t:"Bin dabei", at:Date.now()-100000}, {id:"c1", from:"u_me", t:"Um 8", at:Date.now()-50000}];
-    CH.byId[cid] = Object.assign({}, CH.byId[cid], {read:{u_me:Date.now(), u1:Date.now(), u2:0}}); CH.list = [CH.byId[cid]]; __snap(); true`); await page.waitForTimeout(200);
+    CH.byId[cid] = Object.assign({}, CH.byId[cid], {dl:{u1:Date.now(), u2:Date.now()}}); CH.list = [CH.byId[cid]]; rdOthersWatch(cid, true); RDO.r.u1 = Date.now(); RDO.r.u2 = 0; __snap(); true`); await page.waitForTimeout(200);
   ok(await rp(`var t = document.querySelector("#chMsgs .ch-sys"); !!t && t.textContent==="Du hast die Gruppe „NYC-Crew“ erstellt"`), "Systemzeile fehlt");
   ok(await rp(`[].map.call(document.querySelectorAll("#chMsgs .ch-from"), function(e){ return e.textContent; }).join("|")==="@Anna|@Bert"`), "Namen über Nachrichten falsch: "+await rp(`[].map.call(document.querySelectorAll("#chMsgs .ch-from"), function(e){ return e.textContent; }).join("|")`));
-  ok(await rp(`document.querySelector('#chMsgs .ch-msg[data-mid="c1"] .ch-seen').textContent==="Gesehen von @Anna"`), "„Gesehen von“ falsch");
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="c1"] .ch-rd.s2')`), "Gruppe: nicht alle gelesen → muss grau sein");
+  await rp(`RDO.r.u2 = Date.now(); chMetaUpd.sig = ""; chMetaUpd(); true`);
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="c1"] .ch-rd.s3')`), "Gruppe: alle gelesen → blau fehlt");
   // Senden in der Gruppe: members/names bleiben unangetastet
   await page.fill("#chIn", "Passt"); await page.tap("#chView [data-act=chsend]"); await page.waitForTimeout(150);
   ok(await rp(`var d = __sets[__sets.length-2]; d && d.last && d.last.t==="Passt" && !("members" in d) && !("names" in d)`), "Senden überschreibt Mitglieder: "+await rp(`JSON.stringify(__sets.slice(-2))`));
