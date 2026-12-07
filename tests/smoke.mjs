@@ -9487,20 +9487,21 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
       await rp(`T().photos.p4 = ${JSON.stringify(["ph_a","ph_b","ph_c"].slice(0, n))}; sel = null; renderCard(); map.jumpTo({center:[P("p4").lo, P("p4").la]}); true`);
       await page.waitForTimeout(400); await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:3000}).catch(() => {});
       await rp(`window.__mv = 0; if(!window.__mvOn){ window.__mvOn = 1; var oe = window.__oe = map.easeTo; map.easeTo = function(o){ window.__mv++; return oe.apply(this, arguments); }; } select("p4"); revealPoint(P("p4"), 0, false); true`);
-      await page.waitForSelector("#card:not([hidden]) .cphrow img[src]", {timeout:3000}).catch(() => {});
+      await page.waitForSelector("#card:not([hidden]) .cphb img[src]", {timeout:3000}).catch(() => {});
       await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
       await page.waitForTimeout(150); await shot("ortskarte-"+vp.width+"-"+n+"fotos");
       const r = await page.evaluate(() => { const c = document.querySelector("#card"), cr = c.getBoundingClientRect(), h = c.querySelector(".cht h3").getBoundingClientRect(), x = c.querySelector(".x").getBoundingClientRect();
-        const ims = [...c.querySelectorAll(".cphrow .cphi")].map(e => e.getBoundingClientRect()), top = document.elementFromPoint(x.left + x.width/2, x.top + x.height/2);
-        const ad = c.querySelector(".cphrow .cphadd"), adr = ad && ad.getBoundingClientRect(), tl = c.querySelector(".ctiles").getBoundingClientRect(), lastIm = ims.length ? ims[ims.length-1] : null;
+        const ims = [...c.querySelectorAll(".cphb .cphi")].map(e => e.getBoundingClientRect()), top = document.elementFromPoint(x.left + x.width/2, x.top + x.height/2);
+        const ad = c.querySelector(".cphb .cphadd"), adr = ad && ad.getBoundingClientRect(), tl = c.querySelector(".ctiles").getBoundingClientRect(), lastIm = ims.length ? ims[ims.length-1] : null;
         const glas = getComputedStyle(c).backdropFilter || getComputedStyle(c).webkitBackdropFilter || "";
         return {ad:!!ad, adL:adr && adr.left, adTop:adr && adr.top, adR:adr && adr.right, lastR:lastIm && lastIm.right, lastTop:lastIm && lastIm.top, tlBot:tl.bottom, tlTop:tl.top, glas:/blur/.test(glas), l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
-          n:ims.length, imTop:Math.min(...ims.map(i => i.top)), imL:Math.min(...ims.map(i => i.left)), imR:c.querySelector(".cphs").getBoundingClientRect().right, sw:c.scrollWidth, cw:c.clientWidth, maxH:parseFloat(c.style.maxHeight)}; });
+          n:ims.length, imTop:Math.min(...ims.map(i => i.top)), imL:Math.min(...ims.map(i => i.left)), imR:Math.max(...ims.map(i => i.right)), isl:c.querySelector(".cpw > .cisl") && c.querySelector(".cpw > .cisl").getBoundingClientRect().left, phN:c.querySelector(".cphb .cphn") ? c.querySelector(".cphb .cphn").textContent.trim() : "", sw:c.scrollWidth, cw:c.clientWidth, maxH:parseFloat(c.style.maxHeight)}; });
       const m = vp.width+"/"+n+": "+JSON.stringify(r);
       ok(r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5, "nicht unten über die volle Breite angedockt "+m);
-      ok(r.n===n, "Fotoanzahl stimmt nicht "+m);
+      ok(r.n===1 && (n===1 ? r.phN==="" : r.phN===String(n)), "Foto-Rahmen fehlt oder Zahl stimmt nicht "+m);
+      ok(r.isl >= r.imR, "Info-Insel nicht rechts neben dem Foto (Entwurf B) "+m);
       ok(r.imTop >= r.hBot && r.tlTop >= r.hBot && r.imTop >= r.tlBot, "Reihenfolge Titel → Knöpfe → Fotos stimmt nicht "+m);
-      ok(r.ad && Math.abs(r.adTop - r.lastTop) < 2 && r.adL >= Math.min(r.lastR, r.imR) && r.adR <= r.W - 8, "Kachel „Foto“ nicht rechts neben den Fotos "+m);
+      ok(r.ad && r.adR > r.lastR - 40 && r.adR <= r.lastR + 8 && r.adTop > r.lastTop, "„Foto hinzufügen“ nicht unten rechts am Foto-Rahmen "+m);
       ok(r.glas, "Ortskarte nicht aus Glas wie die Suche "+m);
       ok(r.hW > r.W*0.5 && r.hR <= r.xl + 1, "Titel zu schmal oder unter dem × "+m);
       ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
@@ -9530,9 +9531,9 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
     await rp(`setTripMode("edit"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(150);
     // ohne Fotos: eine breite Kachel „Foto hinzufügen“; Beobachter: keine Kachel
     await rp(`T().photos.p4 = []; renderCard(); true`); await page.waitForTimeout(100);
-    ok(await rp(`(function(){ var a = document.querySelector("#card .cphrow.n0 .cphadd"); return !!a && a.textContent.trim()==="Foto hinzufügen" && a.getBoundingClientRect().width > innerWidth*0.7; })()`), "ohne Fotos fehlt die breite Kachel „Foto hinzufügen“");
+    ok(await rp(`(function(){ var a = document.querySelector("#card .cphb.n0 .cphadd"), i = document.querySelector("#card .cpw > .cisl"); return !!a && a.textContent.trim()==="Foto hinzufügen" && !!i && i.getBoundingClientRect().left >= a.getBoundingClientRect().right; })()`), "ohne Fotos fehlt die Kachel „Foto hinzufügen“ links neben den Infos");
     await rp(`T().photos.p4 = ["ph_a"]; window.__ro0 = isRO; isRO = function(){ return true; }; renderCard(); true`); await page.waitForTimeout(100);
-    ok(await rp(`!document.querySelector("#card .cphadd") && !!document.querySelector("#card .cphrow .cphi")`), "Beobachter sieht „Foto hinzufügen“");
+    ok(await rp(`!document.querySelector("#card .cphadd") && !!document.querySelector("#card .cphb .cphi")`), "Beobachter sieht „Foto hinzufügen“");
     await rp(`isRO = window.__ro0; renderCard(); true`);
     await page.locator("#card .x").click(); await page.waitForTimeout(250);
     ok(!(await visible("#card")), "× schließt die Ortskarte nicht");
@@ -9541,44 +9542,29 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
   await page.setViewportSize({width:390, height:844});
 });
 
-await test("Ortskarte: mehr als 3 Fotos seitlich in der Zeile wischbar (kein Zähler, 4. Foto schaut an, Sheet/Seite bleiben stehen, spätere Fotos laden beim Wischen, Antippen öffnet Foto)", async () => {
-  // Ferdinand 07.12.: „wenn es mehr Fotos gibt, als da angezeigt sind, seitlich wischen – in der Zeile“
+await test("Ortskarte Fotos Entwurf B: Hochformat-Rahmen links neben den Infos, mehrere als Stapel mit Zahl, Hochformat nicht zugeschnitten, Antippen öffnet alle Fotos, Ansicht ohne Fotos nur Infos", async () => {
+  // Ferdinand 07.12.: Zeile mit 1–2 Hochformatfotos sah „bescheuert“ aus → Entwurf B gewählt
   await seed();
-  const ids = ["ph_a","ph_b","ph_c","ph_w4","ph_w5","ph_w6","ph_w7","ph_w8"];
-  await rp(`[4,5,6,7,8].forEach(function(i){ PHC["ph_w"+i] = PHC[["ph_a","ph_b","ph_c"][i%3]]; }); var cv = document.createElement("canvas"); cv.width = 180; cv.height = 320; var g = cv.getContext("2d"); g.fillStyle = "#963"; g.fillRect(0,0,180,320); PHC.ph_w4 = cv.toDataURL("image/jpeg", .7); T().photos.p4 = ${JSON.stringify(ids)}; sel = null; select("p4"); true`);
-  await page.waitForSelector("#card:not([hidden]) .cphrow.many .cphs img[src]", {timeout:3000}).catch(() => {});
+  const ids = ["ph_w1","ph_a","ph_b","ph_c","ph_w5"];
+  await rp(`var cv = document.createElement("canvas"); cv.width = 180; cv.height = 320; var g = cv.getContext("2d"); g.fillStyle = "#963"; g.fillRect(0,0,180,320); PHC.ph_w1 = cv.toDataURL("image/jpeg", .7); PHC.ph_w5 = PHC.ph_a;
+    T().photos.p4 = ${JSON.stringify(ids)}; sel = null; select("p4"); true`);
+  await page.waitForSelector("#card:not([hidden]) .cphb .cpst.s1 img[src]", {timeout:3000}).catch(() => {});
   await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
-  const r = await page.evaluate(() => { const c = document.querySelector("#card"), s = c.querySelector(".cphrow .cphs"), cs = s && getComputedStyle(s), sr = s.getBoundingClientRect();
-    const ims = [...s.querySelectorAll(".cphi")].map(e => e.getBoundingClientRect()), ad = c.querySelector(".cphrow .cphadd").getBoundingClientRect();
-    return {n:ims.length, rows:new Set(ims.map(i => Math.round(i.top))).size, snap:cs.scrollSnapType, ox:cs.overflowX, sw:s.scrollWidth, cw:s.clientWidth, peek:ims.some(i => i.left < sr.right - 4 && i.right > sr.right),
-      cnt:c.querySelectorAll(".cphi b").length, lazy:s.querySelectorAll("img[data-phl]").length, adL:ad.left, sR:sr.right, csw:c.scrollWidth, ccw:c.clientWidth}; });
+  await shot("ortskarte-fotos-b");
+  const r = await page.evaluate(() => { const c = document.querySelector("#card"), f = c.querySelector(".cphb .cpst.s1").getBoundingClientRect(), i = c.querySelector(".cpw > .cisl").getBoundingClientRect();
+    return {fw:f.width, fh:f.height, fl:f.left, fr:f.right, il:i.left, it:i.top, ft:f.top, stack:c.querySelectorAll(".cphb .cpst").length, n:c.querySelector(".cphb .cphn") && c.querySelector(".cphb .cphn").textContent.trim(), imgs:c.querySelectorAll(".cphb img").length,
+      sh:c.scrollHeight, ch:c.clientHeight, sw:c.scrollWidth, cw:c.clientWidth}; });
   const m = JSON.stringify(r);
-  ok(r.n===8 && r.rows===1, "nicht alle Fotos in einer Zeile "+m);
-  // Variante 1 (Ferdinand 07.12.): gleich hoch, Breite nach Seitenverhältnis – Hochformat (9:16) schmal, Querformat (4:3) breit, nicht zugeschnitten
-  const asp = await page.evaluate(() => [...document.querySelectorAll("#card .cphs .cphi")].slice(0, 4).map(b => { const r = b.getBoundingClientRect(), im = b.querySelector("img"); return {w:Math.round(r.width), h:Math.round(r.height), nat:im.naturalWidth/im.naturalHeight}; }));
-  ok(asp.every(a => a.h===asp[0].h), "Fotos nicht gleich hoch "+JSON.stringify(asp));
-  ok(asp.every(a => Math.abs(a.w - a.h*a.nat) <= 2), "Fotobreite folgt nicht dem Seitenverhältnis (zugeschnitten) "+JSON.stringify(asp));
-  ok(asp[3].w < asp[0].w*0.6, "Hochformatfoto nicht schmaler als Querformat "+JSON.stringify(asp));
-  ok(/x/.test(r.snap) && r.ox==="auto" && r.sw > r.cw + 50, "Zeile nicht seitlich wischbar "+m);
-  ok(r.peek, "4. Foto schaut nicht an (Wischen nicht erkennbar) "+m);
-  ok(r.cnt===0, "Zähler-Überzug noch da "+m);
-  ok(r.lazy===4, "Fotos ab dem 5. werden sofort geladen "+m);
-  ok(r.adL >= r.sR, "Kachel „Foto“ nicht rechts neben der Zeile "+m);
-  ok(r.csw <= r.ccw + 1, "Ortskarte seitlich verschiebbar "+m);
-  // wischen: nur die Zeile bewegt sich, Ortskarte bleibt, spätere Fotos laden
-  const before = await page.evaluate(() => document.querySelector("#card").getBoundingClientRect().left);
-  await page.evaluate(() => { const s = document.querySelector("#card .cphs"); s.scrollLeft = s.scrollWidth; });
-  await page.waitForFunction(() => !document.querySelector("#card .cphs img[data-phl]") && document.querySelectorAll("#card .cphs img[src]").length===8, null, {timeout:3000}).catch(() => {});
-  const a = await page.evaluate(() => ({l:document.querySelector("#card").getBoundingClientRect().left, sl:document.querySelector("#card .cphs").scrollLeft, src:document.querySelectorAll("#card .cphs img[src]").length, x:document.scrollingElement.scrollLeft}));
-  ok(a.sl > 0 && a.l===before && a.x===0, "Wischen verschiebt Ortskarte/Seite oder Zeile bewegt sich nicht "+JSON.stringify(a));
-  ok(a.src===8, "spätere Fotos laden beim Wischen nicht "+JSON.stringify(a));
-  await shot("ortskarte-fotos-wischen");
-  // Antippen des letzten Fotos öffnet genau dieses Foto
-  await page.locator("#card .cphs .cphi").last().click(); await page.waitForTimeout(400);
-  ok(await rp(`!!jp && jp.ret==="card"`), "Antippen öffnet das Foto nicht");
-  // bis 3 Fotos: keine Wischzeile
-  await rp(`closeMenus && closeMenus(); T().photos.p4 = ["ph_a","ph_b","ph_c"]; sel = null; select("p4"); true`); await page.waitForTimeout(200);
-  ok(await rp(`!!document.querySelector("#card .cphrow.n3") && !document.querySelector("#card .cphrow.many")`), "3 Fotos werden als Wischzeile gezeigt");
+  ok(r.fh > r.fw*1.2 && r.fw >= 100 && r.fw <= 116, "Foto-Rahmen nicht hochformatig "+m);
+  ok(r.il >= r.fr && Math.abs(r.it - r.ft) < 2, "Infos nicht rechts neben dem Foto "+m);
+  ok(r.stack===3 && r.n==="5" && r.imgs===3, "Stapel/Zahl stimmt nicht (höchstens 3 Bilder im DOM) "+m);
+  ok(r.sh <= r.ch + 1 && r.sw <= r.cw + 1, "Ortskarte scrollt "+m);
+  await page.locator("#card .cphb .cphi").click(); await page.waitForTimeout(400);
+  ok(await rp(`!!jp && jp.ret==="card"`), "Antippen öffnet die Fotos nicht");
+  // Ansicht (Beobachter) ohne Fotos: kein Rahmen, Infos über die volle Breite
+  await rp(`closeJPop && closeJPop(); T().photos.p4 = []; window.__ro0 = isRO; isRO = function(){ return true; }; sel = null; select("p4"); true`); await page.waitForTimeout(250);
+  ok(await rp(`!document.querySelector("#card .cphb") && !!document.querySelector("#card > .cisl, #card .cisl") && document.querySelector("#card .cisl").getBoundingClientRect().width > innerWidth*0.8`), "ohne Fotos in der Ansicht nicht nur Infos über die volle Breite");
+  await rp(`isRO = window.__ro0; true`);
 });
 
 /* ------------------------------------------------------------------ Ergebnis */
