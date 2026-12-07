@@ -39,8 +39,9 @@ function zMulti(t){ t = t || T(); return !!t && (t.orte||[]).filter(function(o){
 function ortsOn(k, t){ t = t || T(); return (t.orte||[]).filter(function(o){ return o && o.from && o.from <= k && (!o.to || k <= o.to); }).sort(function(a, b){ return a.from.localeCompare(b.from); }); }
 function ortLbl(k){ return zMulti() ? ortsOn(k).map(function(o){ return o.n; }).join(" → ") : ""; }
 function dayByKey(k){ var ds = days(); for(var i=0;i<ds.length;i++) if(ds[i].key===k) return ds[i]; return null; }
-function dayColor(k){ var d = typeof k==="object" ? k : dayByKey(k); return d ? "var(--c"+((d.i%10)+1)+")" : "var(--c10)"; }
-function yel(k){ var d = typeof k==="object" ? k : dayByKey(k); return d && ((d.i%10)===5 || (d.i%10)===8) ? " y" : ""; }
+/* Designsprache „Helles Glas, Pastell-Tage“ (07.12.2026): 7 Pastell-Tagesfarben, ab Tag 8 wiederholen; --c10 = kein Tag (grau) */
+function dayColor(k){ var d = typeof k==="object" ? k : dayByKey(k); return d ? "var(--c"+((d.i%7)+1)+")" : "var(--c10)"; }
+function yel(k){ return ""; } /* Pastell-Tage: Zahl immer weiß, keine dunkle Schrift auf Gelb mehr */
 function ord(k){ var t = T(); if(!t.order[k]) t.order[k] = []; return t.order[k]; }
 function dayOf(id){ var ds = days(); for(var i=0;i<ds.length;i++){ if((T().order[ds[i].key]||[]).indexOf(id)>-1) return ds[i].key; } return ""; }
 function listName(id){ var ls = T().lists; for(var i=0;i<ls.length;i++){ if(ls[i].id===id) return ls[i].name; } return "Ohne Liste"; }

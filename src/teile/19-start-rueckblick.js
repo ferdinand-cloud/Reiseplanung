@@ -17,7 +17,7 @@ var renderSheet0 = renderSheet; renderSheet = function(){ var r = renderSheet0.a
 window.addEventListener("resize", markLegOverflow);
 /* ---------- Tagesrückblick: Karte mit animierter Route, Stationen, Fotos und Tagebuch pro Tag ---------- */
 var RC = {key:null, map:null, io:null, raf:0, ph:[], mks:[], drawn:false};
-function rcColor(D){ var v = getComputedStyle(document.documentElement).getPropertyValue("--c"+((D.i%10)+1)).trim(); return v || "#0A84FF"; }
+function rcColor(D){ var v = getComputedStyle(document.documentElement).getPropertyValue("--c"+((D.i%7)+1)).trim(); return v || "#0A84FF"; }
 function rcStops(k){
   var all = ord(k).filter(function(id){ return P(id); }), done = all.filter(function(id){ return T().done[id]; });
   return {list: done.length ? done : all, pre: !done.length, all: all};

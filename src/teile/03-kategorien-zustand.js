@@ -1,7 +1,9 @@
-var CATCOL = {essen:"#C98A4B", cafe:"#9A8269", bar:"#B9707F", kultur:"#8C78AE", aussicht:"#5E97B5", sight:"#6F74A8", park:"#62966F", shop:"#5E9AA2", erlebnis:"#5C9A90", event:"#B0708F"};
+/* Designsprache „Helles Glas, Pastell-Tage“ (Ferdinand 07.12.2026): Kategorien IMMER grau – Farbe tragen nur die Tage. (Früher je Kategorie eine Farbe.) */
+var CATG = "#8E8E93";
+var CATCOL = {essen:CATG, cafe:CATG, bar:CATG, kultur:CATG, aussicht:CATG, sight:CATG, park:CATG, shop:CATG, erlebnis:CATG, event:CATG};
 var CATS = [["essen","Restaurant"],["cafe","Café & Süßes"],["bar","Bar"],["kultur","Museum & Kunst"],["aussicht","Aussicht"],["sight","Sehenswürdigkeit"],["park","Park & Spaziergang"],["shop","Shopping & Markt"],["erlebnis","Erlebnis & Wellness"],["hotel","Unterkunft"],["event","Event"]];
 var CATNAME = {}; CATS.forEach(function(c){ CATNAME[c[0]] = c[1]; });
-CATCOL.hotel = "#7A8494";
+CATCOL.hotel = CATG;
 function icon(c, cls){ if(c==="hotel") return "<svg class=\""+(cls||"")+"\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 15.5v-10M2.5 12.5h15v3M17.5 12.5V10a2 2 0 0 0-2-2H9v4.5\"/><circle cx=\"5.8\" cy=\"9.6\" r=\"1.6\"/></svg>"; return "<svg class=\""+(cls||"")+"\" aria-hidden=\"true\"><use href=\"#i-"+(CATNAME[c]?c:"sight")+"\"/></svg>"; }
 function badge(c, style){ return "<span class=\"ico\" style=\"--cc:"+catCol(c)+";"+(style||"")+"\" title=\""+esc(CATNAME[c]||"")+"\">"+icon(c)+"</span>"; }
 var WD = ["So","Mo","Di","Mi","Do","Fr","Sa"], WDL = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];

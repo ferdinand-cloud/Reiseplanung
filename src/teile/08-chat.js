@@ -1305,7 +1305,7 @@ function chDayFrom(dk){
 }
 function chDayCard(d, key, draft){
   var n = d.st.length, show = draft ? d.st.slice(0, 3) : d.st;
-  return "<div class=\"ch-pl ch-dy\"><div class=\"ch-plb\"><div class=\"ch-pln\"><span class=\"ch-dyb\" style=\"background:var(--c"+(((+d.dn||1)-1)%10+1)+")\">"+esc(d.dn)+"</span><b>"+esc(d.dt)+"</b></div>"+
+  return "<div class=\"ch-pl ch-dy\"><div class=\"ch-plb\"><div class=\"ch-pln\"><span class=\"ch-dyb\" style=\"background:var(--c"+(((+d.dn||1)-1)%7+1)+")\">"+esc(d.dn)+"</span><b>"+esc(d.dt)+"</b></div>"+
     "<small>"+esc([d.trip, n+(n===1 ? " Stopp" : " Stopps"), d.km ? fmtDist(d.km) : ""].filter(Boolean).join(" · "))+"</small>"+
     "<ol class=\"ch-dyl\">"+show.map(function(s, i){ return (s.g && (i===0 || d.st[i-1].g!==s.g) ? "<li class=\"ch-dyg\">"+GRPICO+"<b>"+esc(s.g)+"</b><small>"+(function(){ var c = 0; for(var j = i; j < d.st.length && d.st[j].g===s.g; j++) c++; return c+" Spots"; })()+"</small></li>" : "")+"<li><button type=\"button\" class=\"ch-dys\""+(draft ? " tabindex=\"-1\"" : " data-act=\"chdystop\" data-k=\""+key+"\" data-i=\""+i+"\"")+"><i>"+(i+1)+"</i><span class=\"cic\" style=\"--cc:"+catCol(s.c)+"\">"+icon(s.c)+"</span><span class=\"ch-dyn\">"+esc(s.n)+"</span></button></li>"; }).join("")+(draft && n > 3 ? "<li class=\"ch-dym\">+ "+(n-3)+" weitere</li>" : "")+"</ol>"+
     (draft || isRO() || !days().length ? "" : "<div class=\"ch-pla\"><button type=\"button\" class=\"btn s\" data-act=\"chdytake\" data-k=\""+key+"\">"+ic("cal", "ii")+" Tag übernehmen</button></div>")+
