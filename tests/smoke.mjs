@@ -390,6 +390,8 @@ await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, E
   ok(r.h && r.src && r.c==="hotel" && r.from===await rp(`days()[3].key`), "Unterkunft nicht angelegt: "+JSON.stringify(r));
   // erneut antippen: Karte zeigt jetzt den Aufenthalt statt „Unterkunft“
   ok(r.sel && await page.locator("#card [data-act=stayedit]").count()===1, "Gespeicherte Unterkunft zeigt nicht den Aufenthalt");
+  const sub = await page.locator("#card .cht p").innerText();
+  ok(/Gebucht/.test(sub) && !/Wunsch in/.test(sub) && !/Keinem Tag/.test(await page.locator("#card").innerText()), "Gebuchte Unterkunft wirkt wie ein Wunsch: "+sub);
   // gespeicherter Hotel-Kandidat: Kachel Unterkunft, Tagesplan unter Mehr
   await rp(`T().places.p7.c = "hotel"; select(null); select("p7")`); await page.waitForTimeout(150);
   ok(await page.locator("#card [data-act=stay2h]").count()===1 && await page.locator("#card .jp-tile[data-act=planpick]").count()===0, "Hotel-Kandidat ohne Kachel Unterkunft");
