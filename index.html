@@ -5818,6 +5818,20 @@ body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px)
 #jpMenu.lm-sheet{background:#FBFBFD}
 :root[data-theme="dark"] #jpMenu.lm-sheet{background:#1C1C1E}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu.lm-sheet{background:#1C1C1E} }
+
+/* ===== Reise-Menü Entwurf C1 (Ferdinand 07.12.2026): Bereich von unten in fester Höhe, Kopf fest, Inhalt darunter scrollt ===== */
+#tripMenu .tm-grip{display:none}
+#tripMenu .tm-body{display:flex;flex-direction:column}
+body.k2e #tripMenu{left:0 !important;right:0 !important;bottom:0 !important;width:auto !important;max-width:none !important;max-height:none !important;height:auto;transform:none;border-radius:24px 24px 0 0;padding:0 12px;overflow:hidden;display:flex;flex-direction:column;background:var(--pg-sheet-top,rgba(255,255,255,.80));border:0;box-shadow:inset 0 .5px 0 rgba(255,255,255,.95),0 -6px 30px rgba(0,0,0,.12);transition:transform .2s ease}
+body.k2e #tripMenu .tm-grip{display:block;flex:none;width:36px;height:5px;border-radius:3px;background:rgba(118,118,128,.28);margin:7px auto 10px;touch-action:none;position:relative}
+body.k2e #tripMenu .tm-grip::after{content:"";position:absolute;left:-60px;right:-60px;top:-10px;bottom:-10px}
+body.k2e #tripMenu .tm-top{flex:none}
+body.k2e #tripMenu .tm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:k2up .26s cubic-bezier(.2,.8,.2,1) backwards !important}
+@keyframes k2up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.92)} }
+:root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.92)}
+@media (prefers-reduced-motion: reduce){ body.k2e #tripMenu,body.k2e #tripMenu.fx-in{animation:none !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -19140,14 +19154,14 @@ function tmHTML(){
   var sub = zs===BRW ? "Keine Reise" : !t ? "" : t.ziel ? "Ziel" : ob ? esc(obsSub(cur)) : tstatHTML(t)+esc(t.opt ? "" : " · "+rangeLabel(t.start, t.end));
   var fld = "<button type=\"button\" class=\"tm-cur tm-fld"+(ob ? " tm-obs" : "")+"\" data-act=\"tmpick\" aria-current=\"true\" aria-expanded=\""+tmPick+"\" aria-label=\"Reise wählen: "+esc(nm)+"\">"+
     (ob ? "<span class=\"tm-oi\">"+ic("eye")+"</span>" : zs===BRW ? "<span class=\"tm-oi\">"+ic("roam")+"</span>" : "")+"<span class=\"tm-cn\"><b>"+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span><span class=\"tm-chev"+(tmPick ? " up" : "")+"\">"+CHEV+"</span></button>";
-  var h = "<div class=\"tm-top\">"+fld+finRow()+"</div>";
+  var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\">"+fld+finRow()+"</div><div class=\"tm-body\">";
   if(!tmPick){
     if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
     var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
       "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>";
     if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
     if(zs!==BRW) h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
-    return h;
+    return h+"</div>";
   }
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
@@ -19160,7 +19174,7 @@ function tmHTML(){
     return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
   var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
   h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
-  return h;
+  return h+"</div>";
 }
 function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); placeFloating(); } }
 // Suche im Reise-Menü: filtert die Liste des gewählten Reiters, ohne das Menü neu zu bauen (Tastatur bleibt offen)
@@ -19168,6 +19182,13 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
   tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
   m.querySelectorAll(".tm-list [data-frn]").forEach(function(b){ all++; var on = !v || b.getAttribute("data-frn").indexOf(v) > -1; b.hidden = !on; if(on) n++; });
   var e0 = m.querySelector(".tm-none"); if(e0){ e0.hidden = !!n; if(!n && all) e0.textContent = "Nichts gefunden"; } });
+// Bereich von unten (Entwurf C1): am Griff/Kopf nach unten ziehen schließt
+(function(){ var y0 = null, m = null;
+  document.addEventListener("pointerdown", function(e){ var g = e.target.closest && e.target.closest("#tripMenu .tm-grip"); if(!g || !k2()) return; m = $("tripMenu"); y0 = e.clientY; m.style.transition = "none"; }, true);
+  document.addEventListener("pointermove", function(e){ if(y0===null) return; var dy = Math.max(0, e.clientY - y0); m.style.transform = "translateY("+dy+"px)"; }, true);
+  function end(e){ if(y0===null) return; var dy = e.clientY - y0; y0 = null; m.style.transition = ""; m.style.transform = ""; if(dy > 70) closeMenus(); }
+  document.addEventListener("pointerup", end, true); document.addEventListener("pointercancel", end, true);
+})();
 var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M4 6l4 4 4-4\"/></svg>";
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);
@@ -23963,14 +23984,9 @@ function k2Place(){
   if(lb.height){ L.style.top = "auto"; L.style.bottom = Math.round(H - lb.bottom)+"px"; L.style.right = Math.round(window.innerWidth - lb.left + 8)+"px"; L.style.maxHeight = Math.max(160, Math.round(lb.bottom - topB - 12))+"px"; }
   var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
-  // Entwurf B1 (Ferdinand 07.12.): Menü geht direkt unter „Reise ⌄“ im Bereich auf; passt es darunter nicht, darüber. Innen scrollbar, nie aus dem Bild.
-  if(pop){
-    var kb = $("k2trip"), r = kb && kb.offsetParent ? kb.getBoundingClientRect() : null, W = window.innerWidth, mw = Math.min(400, W - 24), lf = Math.round((W - mw)/2), sb0 = safeBottom ? safeBottom() : 0;
-    tm.style.width = mw+"px"; tm.style.left = lf+"px"; tm.style.right = "auto";
-    if(!r || !r.height){ tm.style.top = Math.round(topB + 8)+"px"; tm.style.bottom = "auto"; tm.style.maxHeight = Math.max(200, H - topB - 16 - sb0)+"px"; }
-    else if(H - r.bottom - 12 - sb0 >= Math.min(360, H*0.42)){ tm.style.top = Math.round(r.bottom + 8)+"px"; tm.style.bottom = "auto"; tm.style.maxHeight = Math.round(H - r.bottom - 20 - sb0)+"px"; }
-    else { tm.style.top = "auto"; tm.style.bottom = Math.round(H - r.top + 8)+"px"; tm.style.maxHeight = Math.round(r.top - topB - 16)+"px"; }
-  }
+  // Entwurf C1 (Ferdinand 07.12.): Reise-Menü als Bereich von unten in fester Höhe – Kopf (Reisefeld + Umschalter) steht immer an derselben Stelle, nur der Inhalt darunter wechselt
+  if(pop){ tm.style.left = ""; tm.style.right = ""; tm.style.width = ""; tm.style.bottom = ""; tm.style.maxHeight = ""; tm.style.top = Math.round(topB + 34)+"px"; }
+
 }
 function k2TripMenu(btn){
   var open = $("tripMenu").hidden; closeMenus();
