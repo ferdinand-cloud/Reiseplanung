@@ -7779,6 +7779,25 @@ await test("Einstellungen › App und Karte › Gerätezugriff: Standort, Kamera
   await rp(`closeSettings(); true`);
 });
 
+await test("Einstellungen › Privatsphäre: Standort teilen an/aus; Hilfe und Info › Datenschutz erklärt kurz", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet(ghostKey(), "0"); closeMenus(); accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Standort/.test(e.textContent); })`)), "Standort teilen noch grau");
+  ok(await rp(`document.querySelector('#acctPop [data-act=locshareset]').getAttribute("aria-checked")==="true"`), "Standort teilen nicht an");
+  await click('#acctPop [data-act=locshareset]'); await page.waitForTimeout(400);
+  ok(await rp(`ghostOn() && document.querySelector('#acctPop [data-act=locshareset]').getAttribute("aria-checked")==="false"`), "Privatsphäre-Modus nicht an");
+  await click('#acctPop [data-act=locshareset]'); await page.waitForTimeout(400);
+  ok(await rp(`!ghostOn()`), "Wieder an klappt nicht");
+  await rp(`closeSettings(); accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`[].some.call(document.querySelectorAll("#acctPop .ag-soon"), function(e){ return /Datenschutz/.test(e.textContent); })`)), "Datenschutz noch grau");
+  await click('#acctPop [data-act=accview][data-v="s-dsch"]'); await page.waitForTimeout(900);
+  const tx = await rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  ok(/Privat ist privat/.test(tx) && /Standort/.test(tx) && /Fehlerberichte/.test(tx) && /Konto löschen/.test(tx), "Inhalt fehlt: "+tx.slice(0, 200));
+  await click('#acctPop [data-act=accview][data-v="s-daten"]'); await page.waitForTimeout(900);
+  ok(await rp(`accView==="s-daten" && !!document.querySelector('#acctPop [data-act=dlall]')`), "Link zu Daten führt nicht hin");
+  await rp(`closeSettings(); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
