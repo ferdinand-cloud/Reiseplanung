@@ -845,7 +845,7 @@ var DM_ROLES = {
     {ch:"share", s:"share", t:"Gemeinsam reisen", p:"Lade Freunde als Mitreisende ein – sie planen mit. Beobachter sehen die Reise mit Fotos und Rückblick, können aber nichts ändern.", ring:".mx-seg", f:[75,193], real:{v:"trip", el:"#tripPop .sec.share"}},
     {ch:"comm", s:"reels", t:"Entdecken: Tipps zum Durchwischen", p:"Wische nach oben durch Fotos und Bewertungen von Freunden und der Community – passend zu deiner Reise. Mit dem Herz gefällt dir ein Ort, das Lesezeichen übernimmt ihn in deine Wunschliste.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
     {ch:"comm", s:"insp", t:"Inspiration für später", p:"Unter „Inspiration“ siehst du Orte aus aller Welt. Übernimmst du einen, landet er in einem Ziel – auch ohne geplante Reise. Fährst du später hin, liegt alles schon bereit.", ring:".mi-z", f:[112,212], real:{v:"disc", el:"#dcView .dc-tgt"}},
-    {ch:"comm", s:"fol", t:"Folgen mit Anfrage", p:"Schick Leuten eine Anfrage zum Folgen – sie entscheiden, ob sie annehmen. Folgt ihr euch gegenseitig, seid ihr Freunde: Ihr seht Freunde-Inhalte, chattet und ladet euch zu Reisen ein.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
+    {ch:"comm", s:"fol", t:"Freunde und Abos", p:"Schick Leuten eine Freundschaftsanfrage – nehmen sie an, seid ihr Freunde: Ihr seht Freunde-Inhalte, chattet und ladet euch zu Reisen ein. Creator kannst du auch ohne Freundschaft abonnieren.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
     {ch:"comm", s:"grp", t:"Gruppen für deine Leute", p:"Fasse Freunde in Gruppen zusammen, etwa Familie oder Lauftreff. Gruppen siehst nur du. Beim Einladen, Teilen oder Tipps-Fragen wählst du eine ganze Gruppe mit einem Tipp.", ring:".mg-q", f:[70,250], real:{v:"friends", el:"#acctPop [data-act=frmain][data-v=grp]"}},
     {ch:"comm", s:"prof", t:"Dein Profil", p:"Hier liegen deine Reisen als Kacheln mit Status, beobachtete Reisen, deine Ziele und eine Karte aller Orte. Oben siehst du, wer dir folgt und wem du folgst.", ring:".mp-cap", f:[120,62], real:{v:"prof", el:"#profView .pf-stats"}},
     {ch:"end", t:"Bereit für die nächste Reise?", p:"Bald hilft dir der KI-Assistent beim Planen, per Text oder Sprache. Diese Einführung findest du jederzeit wieder in deinem Profil.", on:".m-ki", ring:".m-ki", f:[205,78], real:{v:"map", el:"#aiBtn"}}
@@ -862,7 +862,7 @@ var DM_ROLES = {
     {ch:"share", s:"recap", t:"Tagesrückblick", p:"Für jeden Tag gibt es einen Rückblick mit Route, Stationen und Momenten. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body .dkbs [data-act=recap]"}},
     {ch:"share", s:"chat", t:"Chatten & teilen", p:"Schick ein Foto oder einen Ort mit dem Papierflieger an Freunde und schreib den Reisenden direkt im Chat.", ring:".mh-card", f:[160,68], real:{v:"map", el:"#tbChat"}},
     {ch:"comm", s:"reels", t:"Entdecken", p:"Wische durch die Tipps von Freunden und der Community. Gefällt dir ein Ort, merkst du ihn dir mit dem Lesezeichen für deine eigene nächste Reise.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
-    {ch:"comm", s:"fol", t:"Folgen mit Anfrage", p:"Folge den Reisenden – sie bestätigen deine Anfrage. Folgt ihr euch gegenseitig, seid ihr Freunde und könnt chatten.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
+    {ch:"comm", s:"fol", t:"Freundschaftsanfrage", p:"Schick den Reisenden eine Freundschaftsanfrage – nehmen sie an, seid ihr Freunde und könnt chatten.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
     {ch:"end", t:"Viel Spaß beim Mitreisen!", p:"Beobachtete Reisen findest du im Profil unter „Beobachtet“. Diese Einführung findest du dort jederzeit wieder.", on:".m-bar", ring:".m-bar .av", f:[200,21], real:{v:"map", el:"#tbProf"}}
   ]
 };
@@ -972,12 +972,12 @@ function dmScreensHTML(){
       "<div class=\"mzr-tx\"><div class=\"w\">"+dmAv("#8C78AE", "C")+"<b>@Clara</b><small>öffentlich · Lissabon</small></div><b class=\"t\">Miradouro da Graça</b><small>Aussicht · Graça, Lissabon</small><span class=\"r\">Ø Outstanding · 5 Bewertungen</span></div></div></div>"+
     "<div class=\"mk mi-z\"><span class=\"ok\">"+SAVE+"</span><span><b>Im Ziel „Lissabon“ gemerkt</b><small>Liegt bereit, wenn du dorthin reist</small></span></div></div>"+
   // Follower & Gefolgt mit Anfragen
-  "<div class=\"ms mz mz-fol\" data-sc=\"fol\"><div class=\"mz-pop\"><div class=\"mzk-h\"><b>Follower &amp; Gefolgt</b><span class=\"x\">✕</span></div>"+
+  "<div class=\"ms mz mz-fol\" data-sc=\"fol\"><div class=\"mz-pop\"><div class=\"mzk-h\"><b>Freunde &amp; Abos</b><span class=\"x\">✕</span></div>"+
     "<div class=\"mzf-pills\"><span>"+I("friends")+"Gruppen <em>2</em></span><span>"+FRREQICO+"Anfragen <i class=\"bd\">1</i></span></div>"+
-    "<div class=\"mzf-seg\"><b>Follower <em>12</em></b><span>Gefolgt <em>9</em></span></div>"+
-    "<div class=\"mzf-req\">"+dmAv("#8C78AE", "C")+"<span><b>@Clara</b><small>möchte dir folgen</small></span><em class=\"mk mf-ok\">Annehmen</em><em class=\"no\">✕</em></div>"+
+    "<div class=\"mzf-seg\"><b>Freunde <em>12</em></b><span>Abos <em>9</em></span></div>"+
+    "<div class=\"mzf-req\">"+dmAv("#8C78AE", "C")+"<span><b>@Clara</b><small>möchte mit dir befreundet sein</small></span><em class=\"mk mf-ok\">Annehmen</em><em class=\"no\">✕</em></div>"+
     "<div class=\"mzf-p\">"+dmAv("#E5A100", "A")+"<span><b>@anna</b><small>Ihr folgt euch · Freunde</small></span></div>"+
-    "<div class=\"mzf-p\">"+dmAv("#5E9970", "L")+"<span><b>@Ludwig</b><small>Folgt dir</small></span><em class=\"fb\">Folgen</em></div></div></div>"+
+    "<div class=\"mzf-p\">"+dmAv("#5E9970", "L")+"<span><b>@Ludwig</b><small>Creator</small></span><em class=\"fb\">Abonnieren</em></div></div></div>"+
   // Freundesgruppen
   "<div class=\"ms mz mz-grp\" data-sc=\"grp\"><div class=\"mz-pop\"><div class=\"mzk-h\"><b>Gruppen</b><span class=\"x\">✕</span></div>"+
     "<div class=\"mzf-p\"><span class=\"gi\">"+I("friends")+"</span><span><b>Familie</b><small>4 Personen</small></span></div>"+
@@ -985,7 +985,7 @@ function dmScreensHTML(){
     "<div class=\"mzf-p\"><span class=\"gi add\">+</span><span><b>Neue Gruppe</b><small>Nur für dich sichtbar</small></span></div></div>"+
     "<div class=\"mz-pop mzg-ask\"><div class=\"mzo-l\">Freunde nach Tipps fragen · An</div><div class=\"mzg-q\"><span class=\"mk mg-q y\">"+I("friends")+"Familie <small>4</small></span><span>"+I("friends")+"Lauftreff <small>6</small></span></div></div></div>"+
   // Profil
-  "<div class=\"ms mz mz-prof\" data-sc=\"prof\"><div class=\"mzq-h\"><span class=\"mzq-av\">F</span><span class=\"mzq-n\"><b>Ferdinand</b><span class=\"mk mp-cap\">"+I("friends")+"<b>12</b> Follower <i></i><b>9</b> Gefolgt</span></span><span class=\"mzq-g\">⚙</span></div>"+
+  "<div class=\"ms mz mz-prof\" data-sc=\"prof\"><div class=\"mzq-h\"><span class=\"mzq-av\">F</span><span class=\"mzq-n\"><b>Ferdinand</b><span class=\"mk mp-cap\">"+I("friends")+"<b>12</b> Freunde <i></i><b>9</b> Abos</span></span><span class=\"mzq-g\">⚙</span></div>"+
     "<div class=\"mzq-seg\"><b>Reisen <em>4</em></b><span>Beobachtet <em>1</em></span><span>Ziele</span><span>Karte</span></div>"+
     "<div class=\"mzq-tiles\"><span style=\"--a:#3a6fd6;--b:#12224a\"><em class=\"pfs-now\">Aktuell</em><b>New York</b><small>21.–27.10.</small></span><span style=\"--a:#d9a24a;--b:#6b3f12\"><em class=\"pfs-plan\">In Planung</em><b>Lissabon</b><small>14.–20.5.</small></span>"+
       "<span style=\"--a:#b07ad6;--b:#3b1d57\"><em class=\"pfs-opt\">Option</em><b>Japan</b><small>ohne Termin</small></span><span style=\"--a:#8d8d93;--b:#2b2b30\"><em class=\"pfs-done\">Abgeschlossen</em><b>Rom</b><small>Apr. 2026</small></span></div></div>";
