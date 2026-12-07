@@ -388,11 +388,18 @@ await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, E
   await rp(`planPopClose(); PLANCTX = null; select("poi")`);
   await rp(`poiSel = {n:"VOCO Test Square", cls:"hotel", sub:"hotel", c:"hotel", la:40.7590, lo:-73.9870, addr:"7th Ave 711"}; sel = null; select("poi"); renderCard();`);
   await click("#card [data-act=poistay]"); await page.waitForTimeout(200);
-  ok(await visible("#catPop .staypop"), "Nächte-Wahl öffnet nicht");
-  ok(await page.locator("#catPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
+  ok(await visible("#stayPop.sh-on .staypop"), "Nächte-Wahl öffnet nicht als Bereich von unten");
+  ok(await page.locator("#catPop:not([hidden]) .staypop").count()===0, "Nächte-Wahl noch als Pop-up");
+  // Bereich von unten: unten anliegend, Griff, × links, Aktion rechts, fährt von unten ein, Wegwischen eingetragen
+  await page.waitForTimeout(700);
+  const sb = await page.locator("#stayPop .ag-card").boundingBox(), vh = page.viewportSize().height;
+  ok(Math.abs(sb.y + sb.height - vh) < 3, "Bereich liegt nicht unten an: "+JSON.stringify(sb));
+  ok(await page.locator("#stayPop .sh-head .sh-grip").count()===1 && await page.locator("#stayPop .sh-head [data-act=stayclose]").count()===1 && await page.locator("#stayPop .sh-head [data-act=staysave]").count()===1, "Kopf ohne Griff/×/Einplanen");
+  ok(await rp(`WEG.some(function(w){ return w.m.indexOf("#stayPop")===0; }) && !!UPANIM.shup`), "Wegwischen nicht eingetragen");
+  ok(await page.locator("#stayPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
   ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Vorschlag nicht die offenen Nächte: "+await rp(`JSON.stringify(STAY)`));
   await shot("hotel-als-unterkunft");
-  await click("#catPop [data-act=staysave]"); await page.waitForTimeout(250);
+  await click("#stayPop [data-act=staysave]"); await page.waitForTimeout(250);
   const r = await rp(`(function(){ var h = T().hotels.filter(function(x){ return x.n==="VOCO Test Square"; })[0], p = h && T().places[h.src]; return {h:!!h, from:h&&h.from, src:!!p, c:p&&p.c, sel:sel===(h&&h.src)}; })()`);
   ok(r.h && r.src && r.c==="hotel" && r.from===await rp(`days()[3].key`), "Unterkunft nicht angelegt: "+JSON.stringify(r));
   // erneut antippen: Karte zeigt jetzt den Aufenthalt statt „Unterkunft“
@@ -4822,10 +4829,10 @@ await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-
   await click('#plView .scard.cand[data-pid="p7"] [data-act=staybook]'); await page.waitForTimeout(200);
   ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Nächte-Wähler schlägt nicht die offenen Nächte vor: "+await rp(`JSON.stringify(STAY)`));
   await page.fill("#syCi", "15:00"); await page.fill("#syPr", "240"); await page.fill("#syNr", "AB12");
-  await click("#catPop [data-act=staybkpop]");
+  await click("#stayPop [data-act=staybkpop]");
   ok(String(await rp(`window.__bk[2]||""`)).includes("checkout="+d5), "Booking-Link im Pop-up fehlt");
   await shot("unterkunft-einplanen");
-  await click("#catPop [data-act=staysave]"); await page.waitForTimeout(250);
+  await click("#stayPop [data-act=staysave]"); await page.waitForTimeout(250);
   const H2 = await rp(`(function(){ var h = T().hotels.filter(function(x){ return x.src==="p7"; })[0]; return h ? {from:h.from, to:h.to, ci:h.ci, nr:stayB(h.id).nr, pr:stayB(h.id).pr} : null; })()`);
   ok(H2 && H2.ci==="15:00" && H2.nr==="AB12" && H2.pr==="240", "Einplanen speichert nicht: "+JSON.stringify(H2));
   ok(await page.locator("#plView .sn.gap").count()===0 && await page.locator("#plView .scard.cand").count()===0, "Nach dem Einplanen noch Lücke oder Kandidat");
@@ -4849,7 +4856,7 @@ await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-
   // nicht mehr gebucht → wieder Kandidat
   const hid = await rp(`T().hotels.filter(function(x){ return x.src==="p7"; })[0].id`);
   await click(`#plView [data-act=stayedit][data-h="${hid}"]`); await page.waitForTimeout(200);
-  await click("#catPop [data-act=stayunbook]"); await page.waitForTimeout(150);
+  await click("#stayPop [data-act=stayunbook]"); await page.waitForTimeout(150);
   await click("#cfPop .cf-ok"); await page.waitForTimeout(250);
   ok(await rp(`!T().hotels.some(function(x){ return x.src==="p7"; }) && !!T().places.p7 && T().places.p7.c==="hotel"`), "Nicht mehr gebucht entfernt nicht oder löscht den Ort");
   ok(await page.locator('#plView .scard.cand[data-pid="p7"]').count()===1 && await page.locator("#plView .sgap").count()===1, "Nach dem Entfernen kein Kandidat bzw. keine Lücke");

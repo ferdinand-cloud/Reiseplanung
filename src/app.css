@@ -6716,6 +6716,8 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .k2plan .k2dn{justify-content:flex-start;padding-left:14px}
 /* „Tipps holen“ und „Neue Reise“ als Bereich von unten über der Zielseite (07.12.2026) */
 #askPop{z-index:64}
+#stayPop{z-index:64} /* Unterkunft einplanen als Bereich von unten (v749) */
+.stay-b .pf-acts{margin:0}.stay-b .pf-acts .btn{width:100%}
 #tripPop.sh-on{z-index:64}
 .ask-b{padding:4px 2px 0}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}

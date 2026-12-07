@@ -154,7 +154,7 @@ function openDayPop(forId, mv){
   $("catPop").innerHTML = h+"</div></div>"; $("catPop").hidden = false;
   var b = $("catPop").querySelector("[aria-pressed=true]"); if(b) b.focus();
 }
-function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; EV = null; STAY = null; }
+function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; EV = null; }
 function endPick(){ pick = null; $("pick").hidden = true; if(viaPick) endViaPick(); if(vmPick) endVmPick(); }
 /* Wegpunkt per Karte einer Strecke zuordnen: die beiden Punkte antippen, zwischen denen er liegen soll */
 var vmPick = null;
@@ -808,7 +808,8 @@ document.addEventListener("click", function(e){
     case "stayshow": stayShow(t.getAttribute("data-h")); break;
     case "staygap": stayGapOpen(t.getAttribute("data-f"), t.getAttribute("data-t")); break;
     case "staybook": stayOpen({pid:t.getAttribute("data-pid"), f:t.getAttribute("data-f")||"", t:t.getAttribute("data-t")||""}); break;
-    case "stayplace": var spp = t.getAttribute("data-pid"); STAY = null; closeCatPop(); if(P(spp)){ select(spp); openJPop(spp, ""); } break;
+    case "stayclose": stayClose(); break;
+    case "stayplace": var spp = t.getAttribute("data-pid"); stayClose(); if(P(spp)){ select(spp); openJPop(spp, ""); } break;
     case "staysort": staySort = t.getAttribute("data-v"); lsSet("rp-staysort", staySort); renderSheet(); break;
     case "staysave": staySave(); break;
     case "staybk": var bku = bkFor({h:t.getAttribute("data-h")||"", pid:t.getAttribute("data-pid")||""}); if(bku) window.open(bku, "_blank", "noopener"); break;
@@ -1197,7 +1198,7 @@ document.addEventListener("keydown", function(e){
   if($("jpMenu")) closeJpMore();
   else if(vis($("planPop"))){ PLANCTX = null; planPopClose(); }
   else if(["tripMenu","addMenu","mainMenu","layers"].some(function(id){ return vis($(id)); })) closeMenus();
-  else { var pop = ["askPop","rspView","zsView","srchPop","jPop","acctPop"].map($).filter(vis)[0], b = pop && xBtn(pop);
+  else { var pop = ["askPop","stayPop","rspView","zsView","srchPop","jPop","acctPop"].map($).filter(vis)[0], b = pop && xBtn(pop);
     if(b) b.click(); else if(vis($("card")) && xBtn($("card"))) xBtn($("card")).click(); else done = false; }
   if(done) e.preventDefault();
 });
