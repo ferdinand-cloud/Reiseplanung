@@ -8047,7 +8047,7 @@ await test("Karte warm wie im Design Papier (auch im bisherigen Design): Land cr
   await rp(`document.documentElement.removeAttribute("data-theme")`);
 });
 
-await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Höhe fest (1–3 Fotos, langer Name)", async () => {
+await test("Ortskarte als Bereich von unten: Titel über Knöpfen und Fotos, × frei, Kachel „Foto“ rechts neben den Fotos, Höhe fest (0–3 Fotos, langer Name)", async () => {
   // Ferdinand 07.12.: statt Pop-up unten angedockt; im Design Papier stand der Titel links neben den Fotos und das × lag hinter einem Foto
   await seed();
   await rp(`T().places.p4.n = "Katz's Delicatessen and the Very Long Name Lower East Side Pastrami Corner"; true`);
@@ -8062,12 +8062,16 @@ await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Hö
       await page.waitForTimeout(150); await shot("ortskarte-"+vp.width+"-"+n+"fotos");
       const r = await page.evaluate(() => { const c = document.querySelector("#card"), cr = c.getBoundingClientRect(), h = c.querySelector(".cht h3").getBoundingClientRect(), x = c.querySelector(".x").getBoundingClientRect();
         const ims = [...c.querySelectorAll(".cphrow .cphi")].map(e => e.getBoundingClientRect()), top = document.elementFromPoint(x.left + x.width/2, x.top + x.height/2);
-        return {l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
+        const ad = c.querySelector(".cphrow .cphadd"), adr = ad && ad.getBoundingClientRect(), tl = c.querySelector(".ctiles").getBoundingClientRect(), lastIm = ims.length ? ims[ims.length-1] : null;
+        const glas = getComputedStyle(c).backdropFilter || getComputedStyle(c).webkitBackdropFilter || "";
+        return {ad:!!ad, adL:adr && adr.left, adTop:adr && adr.top, adR:adr && adr.right, lastR:lastIm && lastIm.right, lastTop:lastIm && lastIm.top, tlBot:tl.bottom, tlTop:tl.top, glas:/blur/.test(glas), l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
           n:ims.length, imTop:Math.min(...ims.map(i => i.top)), imL:Math.min(...ims.map(i => i.left)), imR:Math.max(...ims.map(i => i.right)), sw:c.scrollWidth, cw:c.clientWidth, maxH:parseFloat(c.style.maxHeight)}; });
       const m = vp.width+"/"+n+": "+JSON.stringify(r);
       ok(r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5, "nicht unten über die volle Breite angedockt "+m);
       ok(r.n===n, "Fotoanzahl stimmt nicht "+m);
-      ok(r.imTop >= r.hBot, "Titel steht nicht über den Fotos "+m);
+      ok(r.imTop >= r.hBot && r.tlTop >= r.hBot && r.imTop >= r.tlBot, "Reihenfolge Titel → Knöpfe → Fotos stimmt nicht "+m);
+      ok(r.ad && Math.abs(r.adTop - r.lastTop) < 2 && r.adL >= r.lastR && r.adR <= r.W - 8, "Kachel „Foto“ nicht rechts neben den Fotos "+m);
+      ok(r.glas, "Ortskarte nicht aus Glas wie die Suche "+m);
       ok(r.hW > r.W*0.5 && r.hR <= r.xl + 1, "Titel zu schmal oder unter dem × "+m);
       ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
       ok(r.imL >= 8 && r.imR <= r.W - 8 && r.sw <= r.cw + 1, "Fotos zu breit "+m);
@@ -8078,6 +8082,12 @@ await test("Ortskarte als Bereich von unten: Titel über den Fotos, × frei, Hö
       ok(pt.y > 60 && pt.y < pt.top - 10 && pt.x > 0 && pt.x < pt.W, "gewählter Punkt nicht oberhalb der Ortskarte sichtbar "+m+" "+JSON.stringify(pt));
     }
     ok(await page.evaluate(() => getComputedStyle(document.querySelector("#card"), "::before").content!=="none"), "Griff fehlt");
+    // ohne Fotos: eine breite Kachel „Foto hinzufügen“; Beobachter: keine Kachel
+    await rp(`T().photos.p4 = []; renderCard(); true`); await page.waitForTimeout(100);
+    ok(await rp(`(function(){ var a = document.querySelector("#card .cphrow.n0 .cphadd"); return !!a && a.textContent.trim()==="Foto hinzufügen" && a.getBoundingClientRect().width > innerWidth*0.7; })()`), "ohne Fotos fehlt die breite Kachel „Foto hinzufügen“");
+    await rp(`T().photos.p4 = ["ph_a"]; window.__ro0 = isRO; isRO = function(){ return true; }; renderCard(); true`); await page.waitForTimeout(100);
+    ok(await rp(`!document.querySelector("#card .cphadd") && !!document.querySelector("#card .cphrow .cphi")`), "Beobachter sieht „Foto hinzufügen“");
+    await rp(`isRO = window.__ro0; renderCard(); true`);
     await page.locator("#card .x").click(); await page.waitForTimeout(250);
     ok(!(await visible("#card")), "× schließt die Ortskarte nicht");
   }
