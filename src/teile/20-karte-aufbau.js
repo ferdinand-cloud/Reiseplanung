@@ -26,7 +26,7 @@ var K2UP = "<svg class=\"k2up\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"cur
 function k2Bar(){
   var b = $("sheetOpen"); if(!b) return;
   var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
-  var ttl = zs ? "Orte" : isRO() && !finJ() ? "Tagesplan" : "Tagebuch";
+  var ttl = zs ? "Orte" : !isRO() ? "Planung" : finJ() ? "Tagebuch" : "Tagesplan"; // bearbeiten = Planung (wie vorher), Ansicht = Tagebuch
   var sub = "<span class=\"k2s-n\">"+esc(zs===BRW ? "Keine Reise" : k2TripName())+"</span>"+
     (all ? " <span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage" : d ? " <span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+esc(k2DayLbl(d)) : "");
   var h = "<span class=\"k2i\">"+K2NOTE+"</span><span class=\"k2t\"><b>"+ttl+"</b><small>"+sub+"</small></span>"+K2UP;
@@ -56,8 +56,9 @@ function k2Place(){
   else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px"; }
   var lb = $("layersBtn").getBoundingClientRect(), L = $("layers"), topB = document.querySelector(".top").getBoundingClientRect().bottom;
   if(lb.height){ L.style.top = "auto"; L.style.bottom = Math.round(H - lb.bottom)+"px"; L.style.right = Math.round(window.innerWidth - lb.left + 8)+"px"; L.style.maxHeight = Math.max(160, Math.round(lb.bottom - topB - 12))+"px"; }
-  var tb = $("k2trip"), tm = $("tripMenu");
-  if(tb && !tm.hidden){ var r = tb.getBoundingClientRect(); tm.style.left = Math.round(Math.max(12, r.left))+"px"; tm.style.top = Math.round(r.bottom + 6)+"px"; tm.style.maxHeight = Math.max(200, Math.round(H - r.bottom - 18))+"px"; }
+  var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
+  if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
+  if(pop){ tm.style.left = ""; tm.style.top = ""; tm.style.maxHeight = ""; }
 }
 function k2TripMenu(btn){
   var open = $("tripMenu").hidden; closeMenus();
