@@ -6231,3 +6231,19 @@ body.swb-q *,body.swb-q *::before,body.swb-q *::after{transition:none!important;
 .ag-pg .ag-row > .ag-st.no{color:var(--del)}
 .ag-pg .ag-row.ag-txt{align-items:flex-start}
 .ag-pg .ag-row.ag-txt small{white-space:normal}
+/* Eigenes Profil im Aufbau der fremden Profilseite (D1, Ferdinand 07.12.2026): Kopf/Zahlen/Knöpfe wie .pfo, Klassen pf-* bleiben für Rundgang/Tests */
+.pf-head.pf-me{padding:0;margin:4px 0 0;gap:16px;align-items:center}
+.pf-head.pf-me .pf-av{width:84px;height:84px;flex:0 0 84px}
+.pf-head.pf-me .pf-av.init{font-size:32px}
+.pf-me .pf-side{gap:0;align-items:stretch}
+.pf-me .pf-side .pf-stats{display:flex;justify-content:flex-start;gap:18px;margin:8px 0 0;padding:0;height:auto;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;max-width:100%}
+.pf-me .pf-side .pf-stats button{flex-direction:column;align-items:flex-start;gap:0;padding:0;height:auto;min-width:0;background:none;border-radius:0}
+.pf-me .pf-side .pf-stats button:active{background:none;opacity:.6}
+.pf-me .pf-side .pf-stats b{font:600 16px/1.2 var(--f-body)}
+.pf-me .pf-side .pf-stats span{font-size:12.5px}
+.pf .pfo-pls{padding:0}
+.pf .pfo-pls .pf-gear{position:static;width:38px;height:38px;color:var(--ink)}
+.pf .pfo-pls .pf-gear svg{width:18px;height:18px}
+.pf .pfo-tabs{margin:12px 0 12px;background:color-mix(in srgb,var(--ink) 3%,var(--sheet))}
+.pf .pfo-tabs+.pf-seg{margin-top:-2px}
+.pf .pfo-body{padding-top:0}
