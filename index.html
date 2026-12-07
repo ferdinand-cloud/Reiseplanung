@@ -10785,10 +10785,10 @@ function chListHead(){ var me = acct.user && acct.user.uid;
     (me && (CH.list.length || chLsQ) ? "<div class=\"ch-stop\"><label class=\"ch-sfld\" data-noclr><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" class=\"ch-sin\" placeholder=\"Suchen\" aria-label=\"Chats und Nachrichten durchsuchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
       "<button type=\"button\" class=\"ch-sx\" data-act=\"chlsx\" aria-label=\"Suche beenden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5.5 5.5l9 9M14.5 5.5l-9 9\"/></svg></button></div>" : "")+"</div>"; }
 function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(c), L = c.last || {}, un = chUnread(c);
-  var pre = L.from===me ? "Du: " : c.grp && L.from && (L.t || L.place) ? atn(chName(L.from))+": " : "";
+  var pre = L.from===me ? "Du: " : c.grp && L.from && (L.t || L.place) ? chName(L.from)+": " : "";
   var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "");
   return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : chAv(u, "ch-av"))+
-    "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : atn(chName(u)))+"</b><small class=\"ch-when\">"+chTime(L.at)+"</small></span>"+
+    "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : chName(u))+"</b><small class=\"ch-when\">"+chTime(L.at)+"</small></span>"+
     "<span class=\"ch-l2\"><small class=\"ch-pv\">"+(pv0 == null && L.at && L.at <= chClrAt(c) ? "" : (pv0 != null ? "" : esc(pre))+pv)+"</small>"+(chMuted(c) ? "<i class=\"ch-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+(un ? "<i class=\"ch-dot\" aria-label=\"Ungelesen\"></i>" : "")+"</span></span></button>"; }
 // Treffer im Text hervorheben (norm() ändert die Länge nicht, nur Akzente fallen weg) – langer Text: Ausschnitt um den Treffer
 function chHl(t, q, cut){ t = String(t||""); var i = norm(t).indexOf(q); if(i < 0) return esc(t);
@@ -10796,8 +10796,8 @@ function chHl(t, q, cut){ t = String(t||""); var i = norm(t).indexOf(q); if(i < 
   return (a ? "…" : "")+esc(t.slice(a, i))+"<mark class=\"ch-hl\">"+esc(t.slice(i, i + q.length))+"</mark>"+esc(t.slice(i + q.length)); }
 // Suche: Chats nach Name, Gruppenname und Mitgliedern; dazu Nachrichten mit dem Suchwort (aus dem geladenen Verlauf jedes Chats)
 function chSearchHTML(q){ var me = acct.user && acct.user.uid, hits = [], msgs = [];
-  CH.list.forEach(function(c){ var nm = c.grp ? chGrpName(c) : atn(chName(chOther(c)));
-    var mem = (c.members||[]).filter(function(u){ return u!==me; }).map(function(u){ return atn(chName(u)); });
+  CH.list.forEach(function(c){ var nm = c.grp ? chGrpName(c) : chName(chOther(c));
+    var mem = (c.members||[]).filter(function(u){ return u!==me; }).map(function(u){ return chName(u); });
     if(norm(nm).indexOf(q) > -1) hits.push({c:c});
     else { var mm = mem.filter(function(n){ return norm(n).indexOf(q) > -1; }); if(mm.length) hits.push({c:c, pv:ic("group", "ii")+chHl(mm.join(", "), q)}); }
     (CHMC[c.id] || []).forEach(function(m){ var t = m.t || m.place || ""; if(!m.del && t && norm(t).indexOf(q) > -1) msgs.push({c:c, m:m, t:t}); }); });
@@ -10805,9 +10805,9 @@ function chSearchHTML(q){ var me = acct.user && acct.user.uid, hits = [], msgs =
   var h = "";
   if(hits.length) h += "<p class=\"ch-slbl\">Chats</p><div class=\"ls-list ch-list\">"+hits.map(function(x, i){ return chListRow(x.c, i, x.pv); }).join("")+"</div>";
   if(msgs.length) h += "<p class=\"ch-slbl\">Nachrichten</p><div class=\"ls-list ch-list ch-mlist\">"+msgs.slice(0, 80).map(function(x){ var c = x.c, u = chOther(c);
-    var who = x.m.from===me ? "Du: " : c.grp ? atn(chName(x.m.from))+": " : "";
+    var who = x.m.from===me ? "Du: " : c.grp ? chName(x.m.from)+": " : "";
     return "<button type=\"button\" class=\"ls-row\" data-act=\"chopenm\" data-v=\""+esc(c.id)+"\" data-m=\""+esc(x.m.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : chAv(u, "ch-av"))+
-      "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : atn(chName(u)))+"</b><small class=\"ch-when\">"+chTime(x.m.at)+"</small></span>"+
+      "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : chName(u))+"</b><small class=\"ch-when\">"+chTime(x.m.at)+"</small></span>"+
       "<span class=\"ch-l2\"><small class=\"ch-pv ch-mpv\">"+(x.m.t ? "" : ic(x.m.photo ? "camera" : "pin", "ii"))+esc(who)+chHl(x.t, q, true)+"</small></span></span></button>"; }).join("")+"</div>";
   var ld = CH.list.some(function(c){ return !CHMC[c.id]; }) && chLsPreOn;
   if(!h) h = "<div class=\"ch-none ch-snone\"><b>Keine Treffer</b><small>"+(ld ? "Nachrichten werden noch geladen …" : "Kein Chat und keine Nachricht mit „"+esc(chLsQ.trim())+"“.")+"</small></div>";
@@ -11152,7 +11152,7 @@ function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !f
    Mitglieder: nur Freunde des Erstellers (beim Erstellen/Hinzufügen), höchstens 32. Hinzufügen/Entfernen: Ersteller; Verlassen: jeder; Name: jedes Mitglied.
    Systemzeilen als Nachricht mit sys = {k:"new"|"add"|"rm"|"leave"|"ren", u:[…], n}. Braucht die neuen Firestore-Regeln (Gruppen). */
 var CHGMAX = 32, CHGN = null;
-function chGrpName(c){ if(c.name) return c.name; if(c.trip) return rcTripName(c); var me = acct.user && acct.user.uid; return (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 3).map(function(u){ return atn(chName(u)); }).join(", ") || "Gruppe"; }
+function chGrpName(c){ if(c.name) return c.name; if(c.trip) return rcTripName(c); var me = acct.user && acct.user.uid; return (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 3).map(function(u){ return chName(u); }).join(", ") || "Gruppe"; }
 function chGrpAv(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||[]).filter(function(u){ return u!==me; }).slice(0, 2);
   if(c.trip) return "<span class=\""+cls+" init gi rc\">"+ic("trip")+"</span>";
   if(us.length < 2) return "<span class=\""+cls+" init gi\">"+ic("friends")+"</span>";
@@ -11353,20 +11353,16 @@ function chHide(id){ var me = acct.user && acct.user.uid, c = CH.byId[chOpen]; i
   if(c){ c.hide = Object.assign({}, c.hide || {}); c.hide[me] = Object.assign({}, c.hide[me] || {}); c.hide[me][id] = true; }
   var o = {}; o["hide."+me+"."+id] = true; if(c && c.pin && c.pin.id===id){ o.pin = null; c.pin = null; } if(chRe && chRe.id===id){ chRe = null; renderChRe(); }
   chMetaUpd(); fbDb.collection("chats").doc(chOpen).update(o).catch(function(){ toast("Löschen fehlgeschlagen", false); }); }
-var chActKbT = 0;
+var chActKbT = 0, chActRel = 0;   // chActRel: seit dem Loslassen nach dem Gedrückthalten keine neue Berührung (der Klick daraus schließt das Menü nicht)
 function chActOpen(el){
   var id = el && el.getAttribute("data-mid"), m = id && chMsgById(id), me = acct.user && acct.user.uid; if(!m || !me) return; chActClose(true);
-  // Tastatur offen: erst schließen (wie Nachrichten/Instagram), dann öffnen, wenn der sichtbare Bereich wieder voll ist – sonst fehlt der Platz für Leiste, Nachricht und Menü
-  if(chTyping()){ var ae = document.activeElement, vv0 = window.visualViewport, t0 = Date.now(); try { ae.blur(); } catch(x){} chVV(); clearTimeout(chActKbT);
-    var wait = function(){ chActKbT = 0; var v = window.visualViewport, full = !v || (v.height >= innerHeight - 80 && v.offsetTop < 4);
-      if(!full && Date.now() - t0 < 700){ chActKbT = setTimeout(wait, 40); return; }
-      // Eingabezeile gleitet noch nach unten: erst danach messen
-      if(full && !wait.ok && vv0){ wait.ok = 1; chActKbT = setTimeout(wait, 160); return; }
-      if(!chPage || chOpen==null) return; var e2 = document.querySelector("#chMsgs .ch-msg[data-mid=\""+id+"\"]"); if(e2 && !chTyping()) chActOpen(e2); };
-    chActKbT = setTimeout(wait, vv0 ? 60 : 320); return; }
+  // Tastatur offen (Ferdinand 07.12.2026, wie WhatsApp): Menü und Reaktionen kommen SOFORT, die Nachricht bleibt auf dem Bildschirm genau dort stehen;
+  // danach darf die Tastatur zugehen (das Menü ist schon für den vollen Bildschirm angeordnet). Nach dem Schließen geht sie wieder auf.
+  var kbF = chTyping() ? document.activeElement : null; clearTimeout(chActKbT); chActKbT = 0;
   var r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight, mine = m.from===me, gone = chGone(chPartner(chOpen)), c = CH.byId[chOpen], pinned = c && c.pin && c.pin.id===id;
   // sichtbarer Bereich (bei offener Tastatur nur der Teil darüber); Statusleiste/Home-Balken freihalten
-  var vv = window.visualViewport, vT = vv ? vv.offsetTop : 0, vH = vv ? vv.height : H, top0 = vT + (vT > 0 ? 12 : 60), bot0 = H - (vT + vH) + (vH < H - 100 ? 10 : 28);
+  // in Bildschirm-Koordinaten rechnen und für den vollen Bildschirm anordnen (die Tastatur geht gleich zu); Versatz des sichtbaren Bereichs gleicht chActPos aus
+  var vv = window.visualViewport, vT = vv ? vv.offsetTop : 0, top0 = 60, bot0 = 28; r = {top:r.top - vT, bottom:r.bottom - vT, left:r.left, right:r.right, width:r.width, height:r.height};
   var a = document.createElement("div"); a.id = "chAct"; a.setAttribute("role", "dialog"); a.setAttribute("aria-modal", "true"); a.setAttribute("aria-label", "Nachricht");
   var mm = el.cloneNode(true); mm.className = el.className.replace(/\b(rsw|rhl|tail)\b/g, "")+" cha-msg"; mm.removeAttribute("data-mid"); mm.style.transform = ""; mm.querySelectorAll("[data-act],.ch-reic,.ch-tm").forEach(function(x){ if(x.classList.contains("ch-reic") || x.classList.contains("ch-tm")) x.remove(); else x.removeAttribute("data-act"); });
   mm.style.left = r.left+"px"; mm.style.top = r.top+"px"; mm.style.width = r.width+"px";
@@ -11378,7 +11374,7 @@ function chActOpen(el){
     (gone ? "" : it("reply", "reply", "Antworten"))+(m.t ? it("copy", "copy", "Kopieren") : "")+(m.vo || m.al || m.poll ? it("fwdna", "send", "Weiterleiten", "na", "<em>bald</em>") : it("fwd", "send", "Weiterleiten"))+(gone ? "" : it("pin", "fix", pinned ? "Fixierung lösen" : "Fixieren"))+
     it("sticker", "sticker", "Sticker hinzufügen", "na", "<em>bald</em>")+it("del", "del", "Für dich löschen", "del");
   a.appendChild(mm); if(!gone) a.appendChild(rx); a.appendChild(mn); document.body.appendChild(a);
-  chActM = {id:id, a:a, el:el};
+  chActM = {id:id, a:a, el:el, kb:kbF};
   // Platz: Leiste über, Menü unter der Nachricht; passt es nicht, rückt alles zusammen ins Bild (Nachricht notfalls gekürzt)
   var rh = gone ? 0 : rx.offsetHeight, mh = mn.offsetHeight, rw = rx.offsetWidth, mw = mn.offsetWidth, ht = r.height;
   var lo = top0 + (rh ? rh + 10 : 0), hi = H - bot0 - mh - 10;
@@ -11388,27 +11384,41 @@ function chActOpen(el){
   var ax = function(w){ return cl(mine ? r.right - w : r.left, w); };
   rx.style.left = ax(rw)+"px"; rx.style.top = (y - rh - 10)+"px"; rx.style.transformOrigin = (mine ? "right" : "left")+" bottom";
   mn.style.left = ax(mw)+"px"; mn.style.top = (y + ht + 10)+"px"; mn.style.transformOrigin = (mine ? "right" : "left")+" top";
+  [mm, rx, mn].forEach(function(x){ x.__y = parseFloat(x.style.top) || 0; }); chActPos();
+  if(vv){ chActM.vv = chActPos; vv.addEventListener("resize", chActPos); vv.addEventListener("scroll", chActPos); }
   el.style.visibility = "hidden"; document.body.classList.add("chact"); chNoSel();
+  if(kbF){ requestAnimationFrame(function(){ if(chActM && chActM.kb===kbF) try { kbF.blur(); } catch(x){} }); }
   requestAnimationFrame(function(){ a.classList.add("on"); mm.style.transform = "translateY("+(y - r.top).toFixed(1)+"px)"; });
   try { if(navigator.vibrate) navigator.vibrate(10); } catch(x){}
-  a.addEventListener("click", function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-cha]"); if(!b){ chActClose(); return; } chActDo(b.getAttribute("data-cha"), b); });
+  // Klick vom Loslassen derselben Berührung (z. B. Menü über contextmenu geöffnet) schließt nicht gleich wieder
+  // Auf Touch-Geräten schließt nur ein NEUES Antippen des Hintergrunds (eine Berührung, die auf dem Menü begann) – nie der Klick vom Loslassen
+  var aT = Date.now(), armed = !("ontouchstart" in window); a.addEventListener("touchstart", function(){ armed = true; }, {passive:true});
+  a.addEventListener("click", function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-cha]"); if(!b){ if(armed && !chActRel && Date.now() - aT > 350) chActClose(); return; } chActDo(b.getAttribute("data-cha"), b); });
   a.addEventListener("touchmove", function(ev){ if(!ev.target.closest(".cha-rx.grid") && ev.cancelable) ev.preventDefault(); }, {passive:false});
 }
 document.addEventListener("keydown", function(e){ if(e.key==="Escape" && chActM){ e.stopPropagation(); chActClose(); } }, true);
 function chNoSel(){ try { var sl = window.getSelection(); if(sl && sl.rangeCount && !(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) sl.removeAllRanges(); } catch(x){} }
 // Auswahl gar nicht erst beginnen lassen (iOS startet sie beim langen Drücken trotz user-select teils doch)
 document.addEventListener("selectstart", function(e){ var t = e.target && (e.target.nodeType===1 ? e.target : e.target.parentNode); if(t && t.closest && (chActM || t.closest("#chMsgs,#chAct"))) e.preventDefault(); }, true);
-function chActClose(now){ var o = chActM; chActM = null; if(!o) return; var a = o.a, el = o.el;
+// Menü bleibt auf dem Bildschirm fest, auch wenn die Tastatur zugeht und der sichtbare Bereich sich verschiebt
+function chActPos(){ var o = chActM; if(!o) return; var v = window.visualViewport, off = v ? v.offsetTop : 0;
+  o.a.querySelectorAll(".cha-msg,.cha-rx,.cha-menu").forEach(function(x){ if(x.__y!=null) x.style.top = (x.__y + off)+"px"; }); }
+function chActClose(now){ var o = chActM; chActM = null; if(!o) return; var a = o.a, el = o.el, v0 = window.visualViewport;
+  if(o.vv && v0){ v0.removeEventListener("resize", o.vv); v0.removeEventListener("scroll", o.vv); }
+  // war die Tastatur vorher offen: wieder öffnen (im selben Antippen, sonst lässt iOS sie zu)
+  if(o.kb && o.kb.isConnected && chPage && chOpen && document.activeElement!==o.kb){ try { o.kb.focus({preventScroll:true}); } catch(x){} }
   var fin = function(){ if(a.parentNode) a.remove(); if(el) el.style.visibility = ""; if(!chActM) document.body.classList.remove("chact"); chNoSel(); };
-  if(now){ fin(); return; } a.classList.remove("on"); var mm = a.querySelector(".cha-msg"); if(mm) mm.style.transform = ""; setTimeout(fin, 200); }
+  if(now){ fin(); return; } /* beim Ausblenden schon durchlässig: nächstes Antippen trifft den Chat */ a.style.pointerEvents = "none"; a.classList.remove("on"); var mm = a.querySelector(".cha-msg"); if(mm) mm.style.transform = ""; setTimeout(fin, 200); }
 function chActDo(k, b){ var o = chActM; if(!o) return; var id = o.id, m = chMsgById(id);
   if(k==="rx"){ chActClose(); chReact(id, b.getAttribute("data-e")); return; }
   if(k==="more"){ var rx = o.a.querySelector(".cha-rx"), my = m && (m.rx || {})[acct.user.uid]; rx.classList.add("grid");
     rx.innerHTML = CHRX.concat(CHRX2).map(function(e){ return "<button type=\"button\" data-cha=\"rx\" data-e=\""+e+"\""+(my===e ? " class=\"sel\"" : "")+" aria-label=\"Reaktion "+e+"\">"+e+"</button>"; }).join("");
     var r = rx.getBoundingClientRect(), W = innerWidth; rx.style.left = Math.max(12, Math.min(W - 12 - r.width, r.left))+"px"; rx.style.top = Math.max(44, parseFloat(rx.style.top) - (r.height - 56))+"px";
+    var vg = window.visualViewport; rx.__y = parseFloat(rx.style.top) - (vg ? vg.offsetTop : 0);
     var mn = o.a.querySelector(".cha-menu"); if(mn) mn.style.opacity = "0"; return; }
   if(k==="sticker"){ toast("Sticker sind noch nicht verfügbar", false); return; }
   if(k==="fwdna"){ toast("Sprachnachrichten weiterleiten ist noch nicht verfügbar", false); return; }
+  if(k==="fwd" || k==="del") o.kb = null;   // dort folgt ein eigenes Fenster: Tastatur nicht wieder öffnen
   chActClose();
   if(k==="reply") chReSet(id);
   else if(k==="copy"){ var t = m && m.t || ""; try { navigator.clipboard.writeText(t).then(function(){ toast("Kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); }); } catch(x){ toast("Kopieren nicht möglich", false); } }
@@ -11759,7 +11769,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     setTimeout(function(){ m.style.transition = ""; m.classList.remove("rsw"); if(i) i.remove(); chSwOn = false; }, 350);
     if(go) chReSet(m.getAttribute("data-mid")); }
   function reset(){ chSwOn = false; mode = 0; if(conv){ conv.style.translate = ""; conv.style.transition = ""; conv.classList.remove("sw"); } if(under) under.remove(); conv = under = null; }
-  document.addEventListener("touchstart", function(e){ mode = 0; var el = $("chView"), t = e.touches[0];
+  document.addEventListener("touchstart", function(e){ chActRel = 0; mode = 0; var el = $("chView"), t = e.touches[0];
     if(e.touches.length!==1 || !chPage || !(chOpen || chNewOn) || !el || !el.classList.contains("conv") || !el.contains(e.target)) { mode = -1; return; }
     if(e.target.closest && e.target.closest(".ch-comp,.ch-pick,.ch-draft,textarea,input")){ mode = -1; return; }
     rm = null; var mm = chOpen && !chGone(chPartner(chOpen)) && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
@@ -11803,7 +11813,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     var c = conv, u = under; if(!c){ reset(); return; }
     c.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; c.style.translate = (go ? w : 0)+"px 0"; if(u) u.style.setProperty("--d", go ? "0" : "1");
     setTimeout(function(){ if(go){ chSwOn = false; conv = under = null; chBackToList(false, true); } else reset(); }, 230); }
-  function onEnd(e){ if(e.__chg) return; e.__chg = 1; tgOff(); lpStop(); if(lpOn){ lpOn = false; if(e.cancelable) e.preventDefault(); } end(false); }
+  function onEnd(e){ if(e.__chg) return; e.__chg = 1; tgOff(); lpStop(); if(lpOn){ lpOn = false; chActRel = Date.now(); if(e.cancelable) e.preventDefault(); } end(false); }
   function onCancel(e){ if(e.__chg) return; e.__chg = 1; tgOff(); lpStop(); lpOn = false; end(true); }
   document.addEventListener("touchend", onEnd, {capture:true, passive:false}); document.addEventListener("touchcancel", onCancel, {capture:true});
   document.addEventListener("contextmenu", function(e){ var m = chPage && chOpen && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]"); if(!m) return; e.preventDefault(); if(!chActM && !chActKbT) chActOpen(m); }, true);

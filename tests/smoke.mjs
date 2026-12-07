@@ -411,6 +411,10 @@ await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", asyn
   ok(hd.y < 40, "Chatkopf nicht oben: "+hd.y);
   await rp(`closeChPage(); true`); await page.waitForTimeout(200);
   ok(await topVis(), "Leiste kommt nach Schließen nicht zurück");
+  // auch in der Übersicht nur der Benutzername, ohne „@“ (Ferdinand 07.12.2026)
+  await rp(`openChPage(); true`); await page.waitForTimeout(300);
+  const lsN = await page.evaluate(() => [].map.call(document.querySelectorAll("#chView .ch-list .ls-row b"), b => b.textContent));
+  ok(lsN.length && !lsN.some(t => t.indexOf("@") > -1), "Übersicht zeigt Namen mit @: "+lsN.join(", "));
 });
 
 await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position und Chat bleiben erhalten", async () => {
@@ -709,7 +713,10 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   const cdp = await page.context().newCDPSession(page);
   const box = (id) => page.evaluate(id => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'); if(!e) return null; const b = e.getBoundingClientRect(); return {x:(b.left + b.right) / 2, y:(b.top + b.bottom) / 2}; }, id);
   const hold = async (id, ms = 650) => { await page.evaluate(id => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"]'), bx = document.getElementById("chMsgs"), r = e.getBoundingClientRect(); if(r.top < 300 || r.bottom > bx.getBoundingClientRect().bottom - 20) bx.scrollTop += r.top - 420; }, id);
-    let st = -1; for(let k = 0; k < 20; k++){ await page.waitForTimeout(60); const v = JSON.stringify(await box(id)); if(v===st) break; st = v; }
+    // warten, bis die Nachricht still steht und an ihrer Mitte wirklich sie liegt (nach Fokuswechsel ordnet sich der Chat unter Last verzögert neu)
+    let st = -1; for(let k = 0; k < 40; k++){ await page.waitForTimeout(60); const bb = await box(id), v = JSON.stringify(bb);
+      const hit = await page.evaluate(([x, y, id]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest('#chMsgs .ch-msg[data-mid="'+id+'"]')); }, [bb.x, bb.y, id]);
+      if(v===st && hit) break; st = v; }
     const b = await box(id); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:b.x, y:b.y}]}); await page.waitForTimeout(ms); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
     if(!(await rp(`!!$("chAct")`))) throw new Error("Gedrückt halten auf "+id+" öffnet kein Menü"); };
   const tp = async (sel) => { try { await page.tap(sel, {timeout:3000}); } catch(e){ throw new Error("Antippen fehlgeschlagen: "+sel+" – "+e.message.split("\n")[0]); } };
@@ -754,13 +761,25 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   await hold("m25"); await cha("reply"); await page.waitForTimeout(250);
   ok(await rp(`chRe && chRe.id==="m25" && !$("chReBox").hidden`), "Antworten aus dem Menü markiert nicht");
   await page.click("#chReBox [data-act=chrex]"); await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(500);
-  // Tastatur offen (Eingabe fokussiert): Gedrückthalten schließt sie erst, Leiste, Nachricht und Menü liegen ganz im Bild
-  await rp(`$("chIn").focus(); true`); await page.waitForTimeout(200);
-  await hold("m28", 650); await page.waitForTimeout(200);
+  // Tastatur offen (Ferdinand 07.12.2026, wie WhatsApp): Menü und Reaktionen kommen SOFORT, die Nachricht bleibt an ihrer Stelle,
+  // dann darf die Tastatur zugehen; nach dem Schließen ist sie wieder offen
+  await rp(`$("chIn").focus(); true`); await page.waitForFunction(() => window.__rp(`!CHKB.on || CHKB.got`), null, {timeout:5000}).catch(() => {}); await page.waitForTimeout(450);   // Testbrowser ohne Tastatur: Chat nimmt erst nach der Ersatzzeit die volle Höhe
+  const m28 = await page.evaluate(() => Math.round(document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').getBoundingClientRect().top));
+  await hold("m28", 1000); await page.waitForTimeout(60);
+  const K0 = await page.evaluate(() => !!document.querySelector("#chAct .cha-rx") && !!document.querySelector("#chAct .cha-menu") && Math.round(document.querySelector("#chAct .cha-msg").getBoundingClientRect().top));
+  ok(K0, "Mit offener Tastatur kommt das Menü nicht sofort");
+  await page.waitForTimeout(300);
   const K = await page.evaluate(() => { const a = document.getElementById("chAct"), r = (s) => a.querySelector(s).getBoundingClientRect();
     return {foc:document.activeElement && document.activeElement.id, rxT:r(".cha-rx").top, rxB:r(".cha-rx").bottom, mT:r(".cha-msg").top, mnB:r(".cha-menu").bottom, H:innerHeight}; });
-  ok(K.foc!=="chIn" && K.rxT >= 0 && K.rxB <= K.mT + 12 && K.mnB <= K.H, "Mit offener Tastatur fehlt Leiste/Nachricht/Menü im Bild: "+JSON.stringify(K));
+  ok(K.foc!=="chIn" && K.rxT >= 0 && K.rxB <= K.mT + 12 && K.mnB <= K.H && Math.abs(K.mT - K0) <= 1, "Mit offener Tastatur: Nachricht springt oder Leiste/Menü fehlt: "+JSON.stringify(K)+" vorher "+m28+" / "+K0);
   await page.touchscreen.tap(380, 150); await page.waitForTimeout(300);
+  ok(await rp(`document.activeElement===$("chIn")`), "Tastatur geht nach dem Schließen nicht wieder auf");
+  await page.waitForFunction(() => window.__rp(`!CHKB.on || CHKB.got`), null, {timeout:5000}).catch(() => {}); await page.waitForTimeout(450);   // Testbrowser ohne Tastatur: Chat nimmt erst nach der Ersatzzeit die volle Höhe
+  // Reaktion bei offener Tastatur: danach wieder offen
+  await hold("m28", 1000);
+  await page.locator("#chAct [data-cha=rx]").first().tap(); await page.waitForTimeout(300);
+  ok(await rp(`document.activeElement===$("chIn") && !document.getElementById("chAct")`), "Nach der Reaktion ist die Tastatur nicht wieder offen");
+  await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(300);
   // Fixieren: Leiste oben, Antippen springt hin; erneut = lösen
   await hold("m25"); await cha("pin"); await page.waitForTimeout(250);
   ok(await rp(`var u = __upd[__upd.length-1]; u[0]==="u1_u_me" && u[1].pin && u[1].pin.id==="m25" && !$("chPinBox").hidden && $("chPinBox").textContent.includes("Nachricht 25")`), "Fixieren zeigt keine Leiste");
