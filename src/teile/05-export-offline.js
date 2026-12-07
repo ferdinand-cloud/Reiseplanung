@@ -542,6 +542,11 @@ function shareBlock(){
   return h+"</div>";
 }
 function adminSeg(r, u){ return "<span class=\"rseg\">"+[["admin","Admin"],["member","Mitreisend"]].map(function(x){ return "<button type=\"button\" data-act=\"madmin\" data-uid=\""+esc(u)+"\" data-v=\""+x[0]+"\" aria-pressed=\""+(r===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</span>"; }
+function invSend(im){
+  if(im===myMail()){ toast("Das bist du selbst", false); return; }
+  var m = META[S.cur]; if(m && (m.invites||[]).indexOf(im) > -1){ toast("Schon eingeladen", false); return; }
+  tripRef(S.cur).update(invUpd(im)).then(function(){ invLocal(im); PL.q = ""; toast("Einladung an "+im+" gesendet", false); shRefresh(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); });
+}
 function shRefresh(){ if(tab==="trip") renderSheet(); if(PL.open) plRender(); if(shIsOpen) shRender(); }
 function shErr(what){ return function(e){ toast(what+" fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }; }
 /* Person entfernen (Besitzer: alle; Admin: normale Mitreisende und Beobachter). Fotos und Kommentare der Person bleiben (Ferdinand 07.12.) */

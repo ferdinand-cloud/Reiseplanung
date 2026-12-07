@@ -60,7 +60,7 @@ function plRenderSoon(){ if(!PL.open || plRT) return; plRT = requestAnimationFra
 function plRender(){
   var el = $("plView"); if(!el || !PL.open) return; var t = T(); if(!t || t.ziel || noTrip()){ closePl(); return; }
   var ae = document.activeElement, gp = ae && el.contains(ae) && ae.getAttribute && ae.getAttribute("data-geo"), gv = gp ? ae.value : "", gr = gp && $("geo-"+gp.replace(".","-")) ? $("geo-"+gp.replace(".","-")).innerHTML : "";
-  var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(PL.v==="set" ? plSetHTML(t) : PL.v==="stay" ? plStayHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el);
+  var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(/^set/.test(PL.v) ? plSetHTML(t) : PL.v==="stay" ? plStayHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el); if(PL.v==="seti") rsFilter();
   if(gp){ var g2 = el.querySelector("[data-geo='"+gp+"']"); if(g2){ g2.value = gv; var r2 = $("geo-"+gp.replace(".","-")); if(r2) r2.innerHTML = gr; try { g2.focus({preventScroll:true}); } catch(e){ g2.focus(); } } }
 }
 function plHead(t, title, sub, gear){
@@ -194,21 +194,83 @@ function sdragEnd(ev){
 }
 document.addEventListener("pointerup", sdragEnd, true);
 document.addEventListener("pointercancel", sdragEnd, true);
+/* Reise-Einstellungen (Entwurf A, Ferdinand 07.12.): Übersicht mit Zeilen, Personen je Bereich auf eigener Seite, Einladen mit einem Feld */
+function rsLi(act, attrs, left, title, sub, right){ return "<"+(act ? "button type=\"button\" data-act=\""+act+"\""+(attrs||"") : "div")+" class=\"rs-li\">"+left+"<span class=\"rs-tx\"><b>"+title+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+(right||"")+"</"+(act ? "button" : "div")+">"; }
+function rsIc(n){ return "<span class=\"rs-ic\">"+ic(n)+"</span>"; }
+var RSCH = "<em class=\"rs-ch\" aria-hidden=\"true\">›</em>";
+function rsName(id, u){ var m = META[id] || {}, f = FR.friends.filter(function(x){ return x.uid===u; })[0]; if(f && f.name) return atn(f.name); if(INVN[u]) return atn(INVN[u]);
+  if(u && !(u in INVN) && fbDb){ INVN[u] = ""; fbDb.collection("profiles").doc(u).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ INVN[u] = pv.name; shRefresh(); } }, function(){}); }
+  return (m.memberEmails||{})[u] || "Unbekannt"; }
+function rsAv(nm){ return "<span class=\"rs-av\">"+esc((String(nm).replace("@","")[0]||"?").toUpperCase())+"</span>"; }
+function rsPeople(id){ var m = META[id] || {}, vw = m.viewers||[], vi = m.viewInvites||[], ord = {owner:0, admin:1, member:2};
+  return {mates:(m.members||[]).filter(function(u){ return vw.indexOf(u) < 0; }).sort(function(a, b){ return ord[roleOf(id, a)] - ord[roleOf(id, b)]; }),
+    obs:(m.members||[]).filter(function(u){ return vw.indexOf(u) > -1; }),
+    invM:(m.invites||[]).filter(function(e){ return vi.indexOf(e) < 0; }), invV:(m.invites||[]).filter(function(e){ return vi.indexOf(e) > -1; })}; }
+function rsCount(n, k){ return (n===1 ? "1 Person" : n+" Personen")+(k ? " · "+k+" eingeladen" : ""); }
 function plSetHTML(t){
-  var id = S.cur, RO = isViewerOf(id), man = canManage(id), m = META[id];
-  var h = plHead(t, "Reise-Einstellungen", t.name || "Reise", false);
-  h += "<div class=\"tf-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\""+(man ? "" : " disabled")+"></label>";
-  h += shareBlock();
-  // Status: Planung aktiv oder abgeschlossen (ändern nur Besitzer und Admins)
-  var dn = tripStatus(t)==="done", sb = function(v, lbl, sub){ var on = (v==="done")===dn;
-    return "<button type=\"button\" class=\"pl-st\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b><small>"+sub+"</small></button>"; };
-  h += "<div class=\"tf-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv", "Planung läuft")+sb("done", "Abgeschlossen", "Unter „Vergangene Reisen“")+"</div>";
-  if(!man && !RO) h += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
-  // ganz unten: Besitzer löscht die Reise (Papierkorb für alle), alle anderen verlassen sie
-  if(canDelTrip(id)) h += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";
-  else if(acct.user && m && m.owner && !isOwnerOf(id)) h += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
-  return h;
+  var id = S.cur, m = META[id], RO = isViewerOf(id), man = canManage(id), share = !!(acct.user && m);
+  var back = shBtn("plclose", true), sub = esc(t.name || "Reise");
+  var P = share ? rsPeople(id) : {mates:[], obs:[], invM:[], invV:[]};
+  var stack = function(us){ return us.length ? "<span class=\"rs-stack\">"+us.slice(0, 3).map(function(u){ return rsAv(rsName(id, u)); }).join("")+"</span>" : ""; };
+  if(PL.v==="setm" || PL.v==="setv"){
+    var mv = PL.v==="setm", us = mv ? P.mates : P.obs, inv = mv ? P.invM : P.invV, canInv = share && (mv ? man : !RO);
+    var h = shHead(back, mv ? "Mitreisende" : "Beobachter", sub, canInv ? "<button type=\"button\" class=\"sh-x rs-plus\" data-act=\"rsinv\" data-v=\""+(mv ? "member" : "viewer")+"\" aria-label=\""+(mv ? "Mitreisende" : "Beobachter")+" einladen\">"+ic("plus")+"</button>" : "");
+    var RL = {owner:"Besitzer", admin:"Admin", member:"Mitreisend", viewer:""};
+    var rows = us.map(function(u){ var nm = rsName(id, u), mg = canManageUid(id, u), r = roleOf(id, u);
+      return rsLi(mg ? "rsrole" : "", mg ? " data-uid=\""+esc(u)+"\"" : "", rsAv(nm), esc(nm)+(u===acct.user.uid ? " <small class=\"rs-du\">(du)</small>" : ""), "", (RL[r] ? "<span class=\"rs-v\">"+RL[r]+"</span>" : "")+(mg ? RSCH : "")); })
+      .concat(inv.map(function(em){ var f = FR.friends.filter(function(x){ return x.email===em; })[0], can = mv ? man : !RO;
+        return rsLi(can ? "rsinvm" : "", can ? " data-mail=\""+esc(em)+"\"" : "", rsIc("mail"), esc(f ? atn(f.name) : em), "eingeladen", can ? RSCH : ""); }));
+    h += rows.length ? "<div class=\"rs-isl rs-list\">"+rows.join("")+"</div>" : "<p class=\"note rs-none\">"+(mv ? "Noch keine Mitreisenden." : "Noch keine Beobachter.")+(canInv ? " Mit + lädst du jemanden ein." : "")+"</p>";
+    h += "<p class=\"note\">"+(mv ? "Mitreisende planen mit. Admins verwalten zusätzlich Personen, Name und Status. Löschen kann nur der Besitzer." : "Beobachter sehen die Reise und können kommentieren, aber nichts ändern.")+"</p>";
+    return h;
+  }
+  if(PL.v==="seti"){
+    var iv = PL.ir==="viewer", mm = META[id] || {};
+    var h2 = shHead(back, iv ? "Beobachter einladen" : "Mitreisende einladen", sub, "");
+    h2 += "<form class=\"rs-fld\" id=\"rsForm\" autocomplete=\"off\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4 4\"/></svg>"+"<input type=\"search\" id=\"rsQ\" inputmode=\"email\" placeholder=\"Name oder E-Mail\" value=\""+esc(PL.q||"")+"\" autocomplete=\"off\" enterkeyhint=\"send\" aria-label=\"Name oder E-Mail\"></form>";
+    var cand = FR.friends.filter(function(f){ return f.email; });
+    h2 += "<div class=\"ag-lbl rs-lbl rs-flbl\">Freunde</div><div class=\"rs-isl rs-list rs-fr\">"+cand.map(function(f){
+      var inT = (mm.members||[]).indexOf(f.uid) > -1, inv0 = (mm.invites||[]).indexOf(f.email) > -1;
+      return rsLi(inT || inv0 ? "" : "invfriend", inT || inv0 ? "" : " data-mail=\""+esc(f.email)+"\" data-name=\""+esc(f.name||"")+"\"", rsAv(atn(f.name||"?")), esc(atn(f.name||f.email)), inT ? "schon in der Reise" : inv0 ? "eingeladen" : "",
+        inT || inv0 ? "<span class=\"rs-ok\">"+ic("ok")+"</span>" : "<span class=\"rs-add\">"+ic("plus")+"</span>").replace("class=\"rs-li\"", "class=\"rs-li\" data-q=\""+esc((f.name||"")+" "+f.email).toLowerCase()+"\""); }).join("")+"</div>";
+    if(!cand.length) h2 += "<p class=\"note rs-nofr\">Noch keine Freunde – lade per E-Mail ein.</p>";
+    h2 += "<div class=\"ag-lbl rs-lbl\">Per E-Mail</div><div class=\"rs-isl\">"+rsLi("rsmail", "", rsIc("mail"), "An E-Mail einladen", "<span id=\"rsMailSub\">Tippe oben eine E-Mail-Adresse ein</span>", "")+"</div>";
+    h2 += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
+    return h2;
+  }
+  if(PL.v==="setl"){ return shHead(back, "Link zum Mitverfolgen", sub, "")+(m && isOwnerOf(id) ? vlBlock(id, m) : ""); }
+  // Übersicht
+  var h3 = shHead(shBtn("plclose", PL.from==="plan"), "Reise-Einstellungen", sub, "");
+  h3 += "<div class=\"ag-lbl rs-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\""+(man ? "" : " disabled")+"></label>";
+  h3 += "<div class=\"ag-lbl rs-lbl\">Personen</div><div class=\"rs-isl\">"+
+    rsLi("rsgo", " data-v=\"setm\"", rsIc("friends"), "Mitreisende", share ? rsCount(P.mates.length, P.invM.length) : "Melde dich an, um Reisen zu teilen", stack(P.mates)+RSCH)+
+    rsLi("rsgo", " data-v=\"setv\"", rsIc("eye"), "Beobachter", share ? (P.obs.length || P.invV.length ? rsCount(P.obs.length, P.invV.length) : "Noch niemand") : "Sehen mit, ändern nichts", stack(P.obs)+RSCH)+"</div>";
+  if(RO) h3 += "<p class=\"note\">Du bist <b>Beobachter</b>: Du siehst Plan, Tagebuch und Fotos und kannst kommentieren, aber nichts ändern.</p>";
+  if(share && isOwnerOf(id)){ var nrq = VL.req.filter(function(r){ return r.trip===id; }).length;
+    h3 += "<div class=\"ag-lbl rs-lbl\">Teilen</div><div class=\"rs-isl\">"+rsLi("rsgo", " data-v=\"setl\"", rsIc("share"), "Link zum Mitverfolgen", m.vlink ? "An"+(nrq ? " · "+nrq+(nrq===1 ? " Anfrage" : " Anfragen") : "") : "Aus", RSCH)+"</div>"; }
+  var dn = tripStatus(t)==="done", sb = function(v, lbl){ var on = (v==="done")===dn;
+    return "<button type=\"button\" class=\"pl-st\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
+  h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv")+sb("done", "Abgeschlossen")+"</div>";
+  if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
+  if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";
+  else if(share && m.owner && !isOwnerOf(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
+  return h3;
 }
+/* Einladen: Freunde nach Name/E-Mail filtern, E-Mail-Zeile zeigt die getippte Adresse */
+function rsFilter(){ var q = $("rsQ"); if(!q) return; var v = (q.value||"").trim().toLowerCase(); PL.q = q.value;
+  document.querySelectorAll("#plView .rs-fr .rs-li").forEach(function(r){ r.hidden = !!v && (r.getAttribute("data-q")||"").indexOf(v) < 0; });
+  var fr = document.querySelector("#plView .rs-fr"), any = fr && fr.querySelector(".rs-li:not([hidden])"), fl = document.querySelector("#plView .rs-flbl"); if(fr) fr.hidden = !any; if(fl) fl.hidden = !any;
+  var ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), sub = $("rsMailSub"); if(sub) sub.textContent = ok ? v : "Tippe oben eine E-Mail-Adresse ein";
+  var b = document.querySelector("#plView [data-act=rsmail]"); if(b) b.classList.toggle("rs-on", ok); }
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="rsQ") rsFilter(); });
+/* Menü an einer Person: Rolle (nur Mitreisende) und Entfernen */
+function rsRoleMenu(u, btn){
+  var id = S.cur, m = META[id] || {}, r = roleOf(id, u), it = function(act, lbl, on, x){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-uid=\""+esc(u)+"\""+(x||"")+"><span class=\"cm-t\"><b>"+lbl+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
+  var h = r==="viewer" ? "" : it("madmin", "Admin", r==="admin", " data-v=\"admin\"")+it("madmin", "Mitreisend", r==="member", " data-v=\"member\"");
+  h += it("mremove", "Aus der Reise entfernen", false);
+  jpPopover(id, btn, h, "rsrole");
+}
+function rsInvMenu(mail, btn){ jpPopover(S.cur, btn, "<button type=\"button\" role=\"menuitem\" data-act=\"minvdel\" data-mail=\""+esc(mail)+"\"><span class=\"cm-t\"><b>Einladung zurückziehen</b></span></button>", "rsinv"); }
 /* Änderung im Planer: Entwurf aus der Reise, ändern, wie „Speichern“ übernehmen (Tagespläne/Unterkünfte wandern mit, vorher Rückfrage) */
 function plEdit(fn){
   var t = T(); if(!t || isRO()) return; var d = tripToDraft(t, "edit"); ortInit(d);
@@ -889,6 +951,15 @@ function pvHide(){ var L = $("pvLayer"); if(window.pvZoomReset) window.pvZoomRes
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
 })();
 function pvOpen(){ var L = $("pvLayer"); return !!(L && !L.hidden); }
+// Tipp aufs Foto außerhalb des Kommentar-Bereichs schließt die Kommentare (Ferdinand 07.12.2026, wie Instagram). Knöpfe behalten ihre Wirkung.
+document.addEventListener("click", function(e){
+  if(!pvOpen()) return; var t = e.target, L = $("pvLayer");
+  if(!t || !t.closest || !L.contains(t) || t.closest(".pv-panel, button, a, input, textarea, [data-act]")) return;
+  if(DCV && DCV.cm){ DCV.cm = false; dcvRefresh(); }
+  else if(jp && pvCm){ pvCm = false; PVFULL = false; REPLY = null; var ae = document.activeElement; if(ae && ae.blur && L.contains(ae)) ae.blur(); phMetaRefresh(); }
+  else return;
+  e.stopPropagation(); e.preventDefault();
+}, true);
 document.addEventListener("keydown", function(e){ if(e.key==="Escape" && pvOpen() && DCV){ e.stopPropagation(); e.preventDefault(); if(DCV.cm){ DCV.cm = false; dcvRefresh(); return; } dcvClose(); return; } if(e.key==="Escape" && pvOpen() && jp){ e.stopPropagation(); e.preventDefault(); if(pvCm){ pvCm = false; phMetaRefresh(); return; } if(!!jp.ret){ closeJPop(); return; } jp.view = null; renderJPop(); } }, true);
 function phStep(dir){ var tr = $("pvTrack"); if(!tr) return; var i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)) + dir; if(i < 0 || i >= tr.children.length) return; tr.scrollTo({left:i*tr.clientWidth, behavior:"smooth"}); }
 function phLike(ph){
