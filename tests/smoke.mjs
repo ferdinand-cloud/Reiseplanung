@@ -6398,27 +6398,39 @@ await test("Textfelder: Text hat Abstand zum Rand (Ziel, Reise, Suche, Konto)", 
 
 const pfStatsSide = async (n) => {
   await seed();
-  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; openProfile(); true`); await page.waitForTimeout(400);
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine"; openProfile(); true`); await page.waitForTimeout(400);
+  // Eigenes Profil im Aufbau der fremden Profilseite (D1): Bild links, Name, Zahlen darunter, Knöpfe für den Inhaber, Symbol-Reiter
   const av = await page.locator("#profView .pf-av").first().boundingBox(), st = await page.locator("#profView .pf-stats").boundingBox(), gr = await page.locator("#profView .pf-gear").boundingBox();
   ok(st.x >= av.x + av.width, "Zähler nicht rechts vom Profilbild: "+JSON.stringify([av, st]));
   ok(st.y < av.y + av.height, "Zähler liegen unter dem Profilbild");
-  ok(st.height <= 44, "Zähler zu groß: "+st.height);
   const sd = await page.locator("#profView .pf-side").boundingBox();
   ok(sd.y >= av.y - 2 && sd.y + sd.height <= av.y + av.height + 2, "Name und Zähler höher als das Profilbild: "+JSON.stringify([av, sd]));
   ok(!(await page.locator("#profView .pf-head").innerText()).includes("@test.de"), "E-Mail steht noch im Profilkopf");
-  ok(!(gr.y + gr.height > st.y && gr.x < st.x + st.width), "Zahnrad überdeckt die Zähler");
-  const ov = await rp(`[].slice.call(document.querySelectorAll("#profView .pf-stats span")).filter(function(x){ return x.scrollWidth > x.clientWidth + 1; }).length`);
+  ok(await rp(`/@ferdinand_v/.test(document.querySelector("#profView .pf-head").textContent)`), "@Name fehlt im Kopf");
+  ok(gr.y >= av.y + av.height - 1, "Zahnrad steht nicht in der Knopfzeile unter dem Kopf");
+  ok(await rp(`var p = document.querySelectorAll("#profView .pfo-pls .pfo-pl"); p.length===3 && p[0].getAttribute("data-act")==="accview" && /Profil bearbeiten/.test(p[0].textContent) && p[1].getAttribute("data-act")==="invshare" && p[2].getAttribute("data-act")==="openacct"`), "Knöpfe Profil bearbeiten/Teilen/Einstellungen fehlen");
+  const ov = await rp(`[].slice.call(document.querySelectorAll("#profView .pf-stats span, #profView .pfo-pl span")).filter(function(x){ return x.scrollWidth > x.clientWidth + 1; }).length`);
   ok(ov===0, "Beschriftung abgeschnitten");
-  // Kein Instagram-Zahlenblock: Reisen/Beobachtet zählen in den Reitern, Kopf hat nur Follower/Gefolgt
-  ok(await rp(`!/Reisen|Beobachtet/.test(document.querySelector("#profView .pf-head").textContent)`), "Reisen/Beobachtet stehen noch als Zahlenzeile im Kopf");
-  ok(await rp(`var t = document.querySelectorAll("#profView .pf-seg button"); t.length===4 && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !!t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Reiter zeigen keine Anzahl");
+  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent, n = liveIds().filter(function(id){ return !isViewerOf(id); }).length; /Freunde?/.test(t) && /Abos/.test(t) && new RegExp(n+"\\s*Reisen?").test(t)`), "Zahlen Freunde/Abos/Reisen fehlen: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
+  ok(await rp(`var t = document.querySelectorAll("#profView .pfo-tabs .pfo-tb"); t.length===4 && t[0].classList.contains("on")`), "Symbol-Reiter Reisen/Tipps/Fotos/Karte fehlen");
+  ok(await rp(`var t = document.querySelectorAll("#profView .pf-seg button"); t.length===3 && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !!t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Reisen-Umschalter Alle/Beobachtet/Ziele fehlt");
   ok(await rp(`[].every.call(document.querySelectorAll("#profView .pf-seg button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Reiter-Beschriftung abgeschnitten");
-  ok(gr.y < av.y + av.height && gr.y + gr.height > av.y, "Zahnrad nicht in der Kopfzeile");
+  ok(await rp(`document.querySelector("#profView").scrollWidth <= document.querySelector("#profView").clientWidth + 1`), "Profil lässt sich seitlich verschieben");
   await tapS('#profView .pf-seg [data-v="obs"]'); await page.waitForTimeout(150);
-  ok(await rp(`profTab==="obs"`), "Reiter Beobachtet reagiert nicht");
+  ok(await rp(`profTab==="obs" && document.querySelector("#profView .pfo-tb.on[data-v=mine]")`), "Reiter Beobachtet reagiert nicht");
+  // Tipps/Fotos: eigene veröffentlichte Orte, so wie andere sie sehen (Baustein der fremden Profilseite)
+  await rp(`PFME = {uid:acct.user.uid, at:Date.now(), cat:"", items:[{key:"pfo:me/a", n:"Café Blau", c:"cafe", rating:1, photos:["data:image/gif;base64,R0lGODlhAQABAAAAACw="]}, {key:"pfo:me/b", n:"Museum", c:"sight", photos:[]}]}; PFME.items.forEach(function(r){ DC.byKey[r.key] = r; }); true`);
+  await tapS('#profView .pfo-tb[data-v="tips"]'); await page.waitForTimeout(150);
+  ok(await rp(`profTab==="tips" && document.querySelectorAll("#profView .pfo-tc").length===2 && !document.querySelector("#profView .pf-seg")`), "Reiter Tipps zeigt die eigenen Orte nicht");
+  await page.$eval('#profView .pfo-chip[data-v="cafe"]', e => e.scrollIntoView({block:"center"})); await tapS('#profView .pfo-chip[data-v="cafe"]'); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#profView .pfo-tc").length===1 && PFME.cat==="cafe"`), "Kategorie-Filter im eigenen Profil wirkt nicht");
+  await page.$eval('#profView .pfo-tb[data-v="ph"]', e => e.scrollIntoView({block:"center"})); await tapS('#profView .pfo-tb[data-v="ph"]'); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#profView .pfo-g").length===1`), "Reiter Fotos zeigt die eigenen Fotos nicht");
+  await shot("profil-eigen-fotos-"+n);
+  await rp(`profTab = "mine"; renderProfile(); true`); await page.waitForTimeout(100);
   await tapS('#profView .pf-stats [data-v="fol"]'); await page.waitForTimeout(250);
-  ok(await visible("#acctPop"), "Follower-Zähler öffnet nichts");
-  await rp(`closeSettings(); profTab = "mine"; renderProfile(); true`);
+  ok(await visible("#acctPop"), "Freunde-Zähler öffnet nichts");
+  await rp(`closeSettings(); profTab = "mine"; PFME = null; renderProfile(); true`);
   await shot("profil-zaehler-"+n);
 };
 await test("Profil: Zähler klein rechts neben dem Profilbild", async () => { await pfStatsSide("hoch"); });
@@ -8084,10 +8096,10 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await rp(`__upd.some(function(u){ return u[0]==="set" && u[1]==="follows/u_me_u_n" && u[2].st==="req"; })`), "Freund + schickt keine Anfrage");
   // Profil: Freunde | Abos, Abonnenten nur bei Creator-Konto
   await rp(`closeSettings(); frFilt = ""; ABO.c = ["u_c"]; openProfile(); true`); await page.waitForTimeout(250);
-  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent; /2\\s*Freunde/.test(t) && /1\\s*Abos/.test(t) && !/Follower|Gefolgt/.test(t) && !document.querySelector("#profView .pf-subn")`), "Profil zeigt nicht Freunde/Abos: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
+  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent; /2\\s*Freunde/.test(t) && /1\\s*Abos/.test(t) && !/Follower|Gefolgt|Abonnent/.test(t)`), "Profil zeigt nicht Freunde/Abos: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   await rp(`PROF.creator = true; SUBN.u_me = {n:1234, at:Date.now()}; renderProfile(); true`); await page.waitForTimeout(150);
   ok(await rp(`/1,2 Tsd\\.\\s*Abonnenten/.test(document.querySelector("#profView .pf-side").textContent)`), "Creator-Profil zeigt Abonnenten-Zahl nicht: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
-  ok(await rp(`var a = document.querySelector("#profView .pf-stats").getBoundingClientRect(), p = document.querySelector("#profView .pf").getBoundingClientRect(), n = document.querySelector("#profView .pf-subn").getBoundingClientRect(); a.right <= p.right + 1 && n.top >= a.bottom - 1 && [].every.call(document.querySelectorAll("#profView .pf-stats button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Profil-Zahlen ragen über den Rand oder überlappen");
+  ok(await rp(`var a = document.querySelector("#profView .pf-stats").getBoundingClientRect(), p = document.querySelector("#profView .pf").getBoundingClientRect(); a.right <= p.right + 1 && [].every.call(document.querySelectorAll("#profView .pf-stats button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Profil-Zahlen ragen über den Rand oder überlappen");
   await shot("profil-creator");
   await rp(`SUBN.u_me = {n:1, at:Date.now()}; FR.friends = FR.friends.slice(0, 1); renderProfile(); true`); await page.waitForTimeout(150);
   ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/1\\s*Freunde/.test(t) && /1\\s*Abonnent(?!en)/.test(t)`), "Einzahl Freund/Abonnent fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
@@ -8471,7 +8483,7 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   const y = await page.evaluate(() => Math.round(document.querySelector("#profView [role=tablist]").getBoundingClientRect().bottom + 60));
   ok(await rp(`profTab`)==="mine", "Start nicht bei Reisen");
   await swipe(300, 100, y);
-  ok(await rp(`profTab`)==="obs", "Nach links wischen wechselt nicht zu „Beobachtet“: "+await rp(`profTab`));
+  ok(await rp(`profTab`)==="tips", "Nach links wischen wechselt nicht zum Symbol-Reiter Tipps: "+await rp(`profTab`));
   await swipe(100, 300, y);
   ok(await rp(`profTab`)==="mine", "Nach rechts wischen führt nicht zurück");
   await swipe(100, 300, y);
@@ -8485,9 +8497,8 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
   ok(await rp(`profTab`)==="mine", "Senkrechtes Wischen wechselt den Reiter");
   // angetippt: Auswahl gleitet, Inhalt kommt aus der Richtung des Reiters
-  const plw = page.waitForFunction(() => document.querySelectorAll("#profView .fx-pill").length===1 && !!document.querySelector("#profView .fx-seg"), null, {polling:"raf", timeout:2000}).then(() => true, () => false);
-  await page.locator("#profView [role=tab][data-v=ziele]").click();
-  ok(await plw, "Auswahl gleitet nicht");
+  await page.locator("#profView .pfo-tb[data-v=ph]").click();
+  ok(await page.waitForFunction(() => !!document.querySelector("#profView .pfo-tb.on[data-v=ph]"), null, {timeout:2000}).then(() => true, () => false), "Symbol-Reiter Fotos reagiert nicht auf Antippen");
   await page.waitForTimeout(600);
   ok(await page.evaluate(() => !document.querySelector(".fx-pill,.fx-seg")), "Gleit-Auswahl bleibt zurück");
 });
