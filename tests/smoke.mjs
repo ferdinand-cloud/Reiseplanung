@@ -3409,7 +3409,8 @@ await test("Events: eigenes Event mit Location – Bewertung und Notiz bleiben b
   await rp(`(function(){ clearTimeout(revealPoint.t); setSheet("full"); })()`); await page.waitForTimeout(200);
   await click(`.st[data-id="${eid}"] .evin`); await page.waitForTimeout(200);
   ok(await rp(`sel==="p2"`), "Location aus dem Tagesplan öffnet nicht");
-  await click("#card [data-act=close]"); await page.waitForTimeout(150);
+  await click("#card [data-act=close]");
+  await page.waitForFunction(() => window.__rp(`sel===null && sheetState==="full"`), null, {timeout:3000}).catch(() => {}); // auf den Zustand warten statt fester Zeit (wackelte im Volllauf)
   ok(await rp(`sel===null && sheetState==="full"`), "Schließen führt nicht zum Tagesplan zurück");
   await rp(`(function(){ cur = todayKey(); renderAll(); })()`);
   // Merken / Übernehmen eines Events meint die Location
