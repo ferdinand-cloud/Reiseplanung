@@ -578,6 +578,7 @@ document.addEventListener("click", function(e){
     case "poimore": openPoiMore(t); break;
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
+    case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;
     case "ntgo": ntOpen(t.getAttribute("data-v")); break;

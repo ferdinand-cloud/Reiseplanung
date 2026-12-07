@@ -6032,6 +6032,19 @@ body.k2e #layers #nbAdd{height:46px;border:0;border-radius:23px;background:rgba(
 body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}
 /* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
 .ag-card,.chi,.acctpop{overflow-x:hidden;overscroll-behavior-x:none}
+.ag-pg .ag-theme > span:not(.ag-ic):not(.ag-seg){flex:1}
+.ag-seg{flex:none;display:flex;padding:2px;border-radius:9px;background:var(--fill)}
+.ag-seg button{border:0;background:none;padding:5px 10px;border-radius:7px;font:500 13px/1.1 var(--f-body);color:var(--ink);cursor:pointer}
+.ag-seg button[aria-checked="true"]{background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.ag-pg .ag-row > .ag-seg{flex:none}
+.ag-pg .ag-row > .ag-seg{display:flex;flex-direction:row;gap:0}
+.ag-pg .ag-seg > button{flex:none;width:auto;display:block;margin:0}
+.ag-pg .ag-seg > button{padding:5px 9px;font-size:12.5px}
+.ag-pg .ag-theme{gap:10px}
+.ag-pg .ag-theme > span:not(.ag-ic):not(.ag-seg){min-width:0}
+.ag-pg .ag-row > span.ag-seg{flex:none;min-width:auto}
+.ag-pg .ag-theme{gap:8px}
+.ag-pg .ag-seg > button{padding:5px 8px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6196,6 +6209,7 @@ window.addEventListener("unhandledrejection", function(ev){ var r = ev && ev.rea
 
 /* ---------- Bedien-Symbole: eine Funktion = ein Symbol, überall gleich (Linien, 20er-Raster) ---------- */
 var IC = {
+  ruler:"<rect x=\"2\" y=\"6.5\" width=\"16\" height=\"7\" rx=\"1.5\"/><path d=\"M5.5 6.5v2.5M9 6.5v3.5M12.5 6.5v2.5M16 6.5v3.5\"/>", // Einheiten
   bell:"<path d=\"M5 13.5V9a5 5 0 0 1 10 0v4.5l1.5 1.5h-13z\"/><path d=\"M8.5 17.5h3\"/>", // Mitteilungen
   mute:"<path d=\"M5 13.5V9a5 5 0 0 1 7.5-4.3M15 9v4.5l1.5 1.5H7\"/><path d=\"M3 3l14 14\"/>", // Stummgeschaltet
   ban:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M4.7 4.7l10.6 10.6\"/>", // Blockiert
@@ -12034,7 +12048,7 @@ function accSubHTML(v){
   } else if(v==="s-mitt"){
     h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Folgen")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+accSoon("sun", "Erscheinungsbild", "Hell, Dunkel, wie das Gerät")+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("route", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("ruler", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
@@ -12066,6 +12080,20 @@ function accSubHTML(v){
   return h+"</div>";
 }
 var ACCVER = "";
+/* Erscheinungsbild (Einstellungen › App und Karte): Auto (wie das Gerät), Hell, Dunkel – nur auf diesem Gerät.
+   Die Dunkel-Regeln stehen in @media (prefers-color-scheme: dark); bei fester Wahl wird deren Bedingung im CSSOM
+   auf immer wahr/falsch gestellt (Reihenfolge der Regeln bleibt), dazu data-theme für die :root-Wächter. */
+function themeMode(){ var m = lsGet("rp-theme"); return m==="light" || m==="dark" ? m : "auto"; }
+function themeApply(){ var m = themeMode(), de = document.documentElement, was = typeof darkMQ!=="undefined" ? isDark() : null;
+  if(m==="auto") de.removeAttribute("data-theme"); else de.setAttribute("data-theme", m);
+  [].forEach.call(document.styleSheets, function(sh){ var rs; try { rs = sh.cssRules; } catch(e){ return; } if(!rs) return;
+    [].forEach.call(rs, function(r){ if(!r.media || r.type!==4) return; if(r._th==null){ if(!/prefers-color-scheme/.test(r.media.mediaText)) return; r._th = r.media.mediaText; }
+      var t = r._th; if(m!=="auto") t = t.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, function(_, k){ return k===m ? "(min-width: 0px)" : "(max-width: 0px)"; });
+      if(r.media.mediaText!==t) r.media.mediaText = t; }); });
+  document.querySelectorAll("meta[name=theme-color]").forEach(function(mt){ if(mt._m==null) mt._m = mt.getAttribute("media") || ""; var d = /dark/.test(mt._m);
+    if(m==="auto") mt.setAttribute("media", mt._m); else mt.setAttribute("media", (d ? m==="dark" : m==="light") ? "all" : "not all"); });
+  if(was!==null && was!==isDark() && typeof map!=="undefined" && map && map.setStyle){ mapReady = false; map.setStyle(STYLE_URL, {diff:false}); } }
+themeApply();
 /* ---------- Konto löschen: mit Passwort bestätigen; Inhalte bleiben als „Gelöschter Nutzer“ ---------- */
 function acdelOpen(msg, busy){
   var el = $("adPop"); if(!el){ el = document.createElement("div"); el.id = "adPop"; el.className = "cfpop"; document.body.appendChild(el); }
@@ -23011,6 +23039,7 @@ document.addEventListener("click", function(e){
     case "poimore": openPoiMore(t); break;
     case "poigm": closeJpMore(); if(poiSel) window.open(gmInfoUrl(poiSel), "_blank", "noopener"); break;
     case "acctclose": accBack(); break;
+    case "theme": lsSet("rp-theme", t.getAttribute("data-v")==="auto" ? "" : t.getAttribute("data-v")); themeApply(); refreshSettings(); break;
     case "bell": closeMenus(); $("toast").hidden = true; if(ntPage) pageTop("ntView"); else openNtPage(); break;
     case "ntkind": ntKind = t.getAttribute("data-v"); renderNt(); break;
     case "ntgo": ntOpen(t.getAttribute("data-v")); break;

@@ -7458,6 +7458,26 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   await rp(`closeCatPop(); closeSettings(); fbDb = null; FR.friends = []; FR.followers = []; FR.following = []; FG = []; true`);
 });
 
+await test("Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel wirkt sofort und bleibt nach Neuladen", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`!darkMQ.matches && !isDark() && !!document.querySelector('#acctPop [data-act=theme][data-v="auto"][aria-checked="true"]')`), "Auto nicht vorgewählt (Testgerät hell)");
+  ok(await rp(`var row = document.querySelector("#acctPop .ag-theme"), rr = row.getBoundingClientRect(), sg = row.querySelector(".ag-seg"); [].every.call(row.children, function(c){ return c.scrollWidth <= c.clientWidth + 1; }) && sg.getBoundingClientRect().right <= rr.right - 8`), "Erscheinungsbild-Zeile: Text oder Umschalter abgeschnitten");
+  const bg = `getComputedStyle(document.querySelector("#acctPop > .ag-card")).backgroundColor`;
+  const hell = await rp(bg);
+  await click('#acctPop [data-act=theme][data-v="dark"]'); await page.waitForTimeout(400);
+  ok(await rp(`isDark() && document.documentElement.getAttribute("data-theme")==="dark" && lsGet("rp-theme")==="dark" && !!document.querySelector('#acctPop [data-act=theme][data-v="dark"][aria-checked="true"]')`), "Dunkel nicht gewählt");
+  const dunkel = await rp(bg);
+  const lum = c => { const n = (c.match(/[\d.]+/g) || []).map(Number); return c.startsWith("color(") ? n[0] : n[0]/255; };
+  ok(lum(hell) > 0.8 && lum(dunkel) < 0.3, "Seite wird nicht dunkel: "+hell+" → "+dunkel);
+  ok(await rp(`[].some.call(document.styleSheets, function(sh){ try { return [].some.call(sh.cssRules, function(r){ return r._th && /prefers-color-scheme: dark/.test(r._th) && r.media.mediaText.indexOf("min-width: 0px") > -1; }); } catch(e){ return false; } })`), "Dunkel-Regeln nicht eingeschaltet");
+  await shot("einstellungen-dunkel");
+  await page.reload(); await page.waitForTimeout(2500);
+  ok(await rp(`isDark() && document.documentElement.getAttribute("data-theme")==="dark"`), "Dunkel nach Neuladen weg");
+  await rp(`lsSet("rp-theme", ""); themeApply(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!isDark() && !document.documentElement.hasAttribute("data-theme")`), "Auto stellt nicht zurück");
+});
+
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);

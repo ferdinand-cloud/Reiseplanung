@@ -6009,3 +6009,16 @@ body.k2e #layers #nbAdd{height:46px;border:0;border-radius:23px;background:rgba(
 body.k2e #layers > h4{font:600 12.5px/1.2 var(--f-body);color:var(--muted);text-transform:none;letter-spacing:0}
 /* REGEL (Ferdinand 07.12.): Seiten lassen sich nie seitlich verschieben. Ausnahmen nur gewollte Querlisten (scroll-snap x, z. B. Fotos) und die Karte. */
 .ag-card,.chi,.acctpop{overflow-x:hidden;overscroll-behavior-x:none}
+.ag-pg .ag-theme > span:not(.ag-ic):not(.ag-seg){flex:1}
+.ag-seg{flex:none;display:flex;padding:2px;border-radius:9px;background:var(--fill)}
+.ag-seg button{border:0;background:none;padding:5px 10px;border-radius:7px;font:500 13px/1.1 var(--f-body);color:var(--ink);cursor:pointer}
+.ag-seg button[aria-checked="true"]{background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+.ag-pg .ag-row > .ag-seg{flex:none}
+.ag-pg .ag-row > .ag-seg{display:flex;flex-direction:row;gap:0}
+.ag-pg .ag-seg > button{flex:none;width:auto;display:block;margin:0}
+.ag-pg .ag-seg > button{padding:5px 9px;font-size:12.5px}
+.ag-pg .ag-theme{gap:10px}
+.ag-pg .ag-theme > span:not(.ag-ic):not(.ag-seg){min-width:0}
+.ag-pg .ag-row > span.ag-seg{flex:none;min-width:auto}
+.ag-pg .ag-theme{gap:8px}
+.ag-pg .ag-seg > button{padding:5px 8px}
