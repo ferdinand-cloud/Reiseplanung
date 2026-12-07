@@ -6833,6 +6833,35 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   ok(await rp(`__sent.some(function(d){ return d.sys && d.sys.k==="leave"; }) && __upd.some(function(x){ return x[1].members && x[1].members.join()==="u1"; }) && !chOpen`), "Verlassen klappt nicht: "+await rp(`JSON.stringify(__upd)`));
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) erstellen, Mitglieder folgen der Reise", async () => {
+  await seed();
+  await rp(`window.__M = []; ${CHMOCK} acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true};
+    window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = window.firebase.firestore.FieldValue || {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }};
+    META.t_test = {owner:"u_me", members:["u_me","u1","u2","u_v"], viewers:["u_v"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; INVN.u_v = "vera";
+    closePl(); plOpen("set"); true`); await page.waitForTimeout(250);
+  const row = "#plView [data-act=rcopen]";
+  ok(await page.locator(row).count()===1 && (await page.locator(row).innerText()).includes("Erstellen – mit allen 3 Mitreisenden"), "Zeile „Reisechat“ in den Reise-Einstellungen fehlt/falsch");
+  await shot("reisechat-einstellungen");
+  await click(row);
+  await page.waitForFunction(() => window.__rp(`chOpen==="gtttest"`), null, {timeout:4000}).catch(async () => { throw new Error("chOpen="+await rp(`chOpen+" toast="+$("toast").textContent+" sets="+JSON.stringify(__sets)`)); });
+  const d = JSON.parse(await rp(`JSON.stringify(__sets.filter(function(x){ return x.trip; })[0] || null)`));
+  ok(d && d.grp===true && d.trip==="t_test" && d.members.join()==="u_me,u1,u2" && d.admin==="u_me", "Reisechat-Dokument falsch: "+JSON.stringify(d));
+  ok(await rp(`__sets.some(function(x){ return x.sys && x.sys.k==="trip"; }) && !$("plView").offsetParent`), "Systemzeile fehlt oder Planer bleibt offen");
+  ok(await rp(`var h = document.querySelector("#chView .ch-head").textContent; h.includes("Testreise") && h.includes("Reisechat · 3 Mitglieder")`), "Kopf zeigt Reise/Reisechat nicht: "+await rp(`document.querySelector("#chView .ch-head").textContent`));
+  await shot("reisechat-kopf");
+  // Info: Mitglieder ohne Hinzufügen/Entfernen/Verlassen, Hinweis auf Abgleich
+  await page.tap("#chView .ch-head [data-act=chgrpinfo]"); await page.waitForTimeout(200);
+  ok(await rp(`document.querySelectorAll("#catPop .ch-grpl .ls-row").length===3 && !document.querySelector("#catPop [data-act=chgrpleave], #catPop [data-act=chgrpadd], #catPop [data-act=chgrprm]") && document.querySelector("#catPop .rc-note").textContent.includes("automatisch")`), "Reisechat-Info falsch");
+  await shot("reisechat-info");
+  await rp(`closeCatPop(); true`);
+  // Abgleich: neue Mitreisende rein, Ausgetretene und Beobachter raus
+  await rp(`__upd = []; META.t_test = Object.assign({}, META.t_test, {members:["u_me","u1","u3","u_v"]}); rcSyncAll(); true`); await page.waitForTimeout(100);
+  ok(await rp(`__upd.some(function(x){ return x[0]==="gtttest" && x[1].members && x[1].members.join()==="u_me,u1,u3"; })`), "Abgleich der Mitglieder fehlt: "+await rp(`JSON.stringify(__upd)`));
+  // Beobachter sehen den Reisechat nicht
+  await rp(`closeChPage(); META.t_test = Object.assign({}, META.t_test, {viewers:["u_me"]}); closePl(); plOpen("set"); true`); await page.waitForTimeout(200);
+  ok(await page.locator(row).count()===0, "Beobachter sieht den Reisechat");
+  await rp(`closePl(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet oben weich aus, Knöpfe als Glas-Kreise", async () => {
   await seed();
   await rp(`window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht Nummer "+i+" mit etwas mehr Text, damit sie umbricht", at:Date.now() - (30 - i)*60000});

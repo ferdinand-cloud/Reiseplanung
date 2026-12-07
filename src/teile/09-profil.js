@@ -384,6 +384,7 @@ function openPfMore(id, btn){
     h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Reise bearbeiten", "Reiseziel, Zeitraum, Name, Unterkünfte");
   }
   if(!t.ziel) h += row("pfshare", I("<circle cx=\"10\" cy=\"10\" r=\"2.6\"/><path d=\"M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4\"/>"), "Reise-Einstellungen", canManage(id) ? "Name, Mitreisende, Beobachter, Status" : "Mitreisende, Beobachter, Verlassen");
+  if(acct.user && META[gidFor(id)] && !isViewerOf(id) && !t.ziel) h += row("rcopen", "<span class=\"ai\">"+ic("comment")+"</span>", "Reisechat", rcSub(id));
   if(!isViewerOf(id) && canManage(id)){
     if(tripStatus(t)==="done") h += row("pffin", I(IC.again), "Wieder öffnen", "Gilt wieder als aktuell oder in Planung");
     else h += row("pffin", I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.8 10.2l2.2 2.2 4.2-4.6\"/>"), "Reise abschließen", "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“");
