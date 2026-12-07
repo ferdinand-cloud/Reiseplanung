@@ -5855,3 +5855,4 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 #jpMenu.lm-sheet{background:#FBFBFD}
 :root[data-theme="dark"] #jpMenu.lm-sheet{background:#1C1C1E}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jpMenu.lm-sheet{background:#1C1C1E} }
+#jpMenu[data-kind=lsf] .ai,#jpMenu[data-kind=lsa] .ai{color:var(--muted)}
