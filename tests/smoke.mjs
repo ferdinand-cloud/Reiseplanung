@@ -7072,6 +7072,17 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen mit
   await rp(`stDurSet(48); HL = []; closeDcPage(); true`);
 });
 
+await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"}; fbDb = null; pfoOpen("u_bild"); true`); await page.waitForTimeout(800);
+  ok(await visible("#pfoView img.pfo-av"), "Profilbild im Kopf fehlt");
+  await page.tap("#pfoView img.pfo-av"); await page.waitForTimeout(300);
+  ok(await visible("#avFull img"), "Profilbild öffnet sich nicht groß");
+  const fb = await page.locator("#avFull img").boundingBox(); ok(fb.width >= 250, "Großansicht zu klein: "+fb.width);
+  await page.locator("#avFull .avf-x").click(); await page.waitForTimeout(300);
+  ok(await rp(`$("avFull").hidden && !$("pfoView").hidden && PFO && PFO.uid==="u_bild"`), "Nach dem Schließen nicht zurück auf dem Profil");
+  await rp(`pfoClose(true); true`);
+});
 await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, Kopf mit Zahlen, Reise-Kreise, Symbol-Reiter, nur Veröffentlichtes, Nicht-Freund nur öffentlich", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
