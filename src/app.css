@@ -5609,3 +5609,18 @@ body.k2e #tripMenu .tm-ic svg{color:var(--muted)}
 /* Offener Chat im Vollbild (Ferdinand 07.12.2026): obere Navigationsleiste aus, Chatkopf rückt an die Safe-Area. Übersicht behält die Leiste. */
 body:not(.chwide):has(#chView.conv:not([hidden])) .top{visibility:hidden;pointer-events:none}
 body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px) + 4px)}
+/* Suche in der Chat-Übersicht (Ferdinand 07.12.2026): Feld wie Kartensuche „Ruhig · Glas“ – graue Kapsel 46 px, × als runder Knopf daneben
+   (nur beim Suchen); steht im Glas-Kopf unter „Chats“ und bleibt beim Scrollen oben. Treffer: Überschriften leise, Suchwort leicht hinterlegt. */
+.ch-stop{display:flex;gap:10px;align-items:center;margin-top:10px}
+.ch-sfld{flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:46px;border-radius:23px;background:var(--fill);padding:0 14px 0 16px;color:var(--muted);cursor:text}
+.ch-sfld > svg{width:19px;height:19px;flex:0 0 19px}
+.ch-sfld .ch-sin{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font:400 17px/1.2 var(--f-body);color:var(--ink);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
+.ch-sfld .ch-sin::placeholder{color:var(--muted)}
+.ch-sx{display:none;flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;padding:0;background:var(--fill);color:var(--ink);place-items:center;cursor:pointer}
+.ch-sx svg{width:15px;height:15px}
+.ch-stop:focus-within .ch-sx,.ch-page.sq .ch-sx{display:grid}
+.ch-slbl{margin:6px 0 4px;font:600 12.5px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
+.ch-slbl ~ .ch-slbl{margin-top:16px}
+.ch-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);border-radius:4px;padding:0 1px}
+.ch-mpv{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-snone{padding-top:40px}

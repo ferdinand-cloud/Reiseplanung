@@ -482,6 +482,44 @@ await test("Chat-Übersicht: ohne Kasten, Zeit neben Name, Ungelesen hervorgehob
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; true`);
 });
 
+await test("Chat-Suche: Feld in der Übersicht findet Chats nach Name/Mitglied und Nachrichten, Tippen behält den Fokus, Treffer springt zur Nachricht", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"carla"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Bis morgen", from:"u1", at:3000}},
+      u2_u_me:{id:"u2_u_me", members:["u2","u_me"], at:2000, last:{t:"Ok", from:"u_me", at:2000}},
+      g_x:{id:"g_x", grp:true, name:"Lissabon-Truppe", members:["u_me","u2","u3"], at:1000, last:{t:"Hallo", from:"u3", at:1000}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me, CH.byId.g_x]; CH.got = true;
+    CHMC.u1_u_me = [{id:"m1", from:"u1", t:"Treffen wir uns am Café Ébano?", at:2500}, {id:"m2", from:"u1", t:"Bis morgen", at:3000}];
+    CHMC.u2_u_me = [{id:"m3", from:"u_me", t:"Ok", at:2000}]; CHMC.g_x = [{id:"m4", from:"u3", t:"Hallo", at:1000}];
+    chSubMsgs = function(cid){ chMsgs = CHMC[cid] || []; renderChMsgs(true); };
+    openChPage(); true`);
+  await page.waitForTimeout(300);
+  ok(await page.locator("#chView .ch-sin").count()===1, "kein Suchfeld in der Übersicht");
+  ok(await page.locator("#chView .ch-sx").isHidden(), "× schon vor dem Suchen sichtbar");
+  await page.tap("#chView .ch-sin"); await page.evaluate(() => { window.__sin = document.querySelector("#chView .ch-sin"); });
+  await page.keyboard.type("carl"); await page.waitForTimeout(150);
+  ok(await rp(`var i = document.querySelector("#chView .ch-sin"); i===window.__sin && document.activeElement===i && chLsQ==="carl"`), "Tippen zeichnet das Suchfeld neu oder verliert den Fokus");
+  ok(await rp(`document.querySelectorAll("#chView .ch-stop button").length===1`), "doppeltes Löschen-× im Suchfeld");
+  const rows1 = await page.locator("#chView .ch-res [data-act=chopen]").evaluateAll(b => b.map(x => x.getAttribute("data-v")));
+  ok(rows1.length===1 && rows1[0]==="g_x", "Mitglied „carla“ findet nicht genau die Gruppe: "+rows1);
+  ok(await page.locator("#chView .ch-res .ch-hl").first().innerText()==="carl", "Suchwort nicht hervorgehoben");
+  await page.fill("#chView .ch-sin", "ANNA"); await page.waitForTimeout(150);
+  ok((await page.locator("#chView .ch-res [data-act=chopen]").count())===1, "Name „anna“ (groß geschrieben) nicht gefunden");
+  await page.fill("#chView .ch-sin", "cafe ebano"); await page.waitForTimeout(150);
+  ok(await page.locator("#chView .ch-res [data-act=chopen]").count()===0 && await page.locator("#chView .ch-res [data-act=chopenm][data-m=m1]").count()===1, "Nachricht (ohne Akzente gesucht) nicht als Treffer");
+  ok((await page.locator("#chView .ch-slbl").allInnerTexts()).join("|")==="Nachrichten", "Überschrift „Nachrichten“ fehlt");
+  await page.fill("#chView .ch-sin", "xyzq"); await page.waitForTimeout(150);
+  ok(/Keine Treffer/.test(await page.locator("#chView .ch-res").innerText()), "kein Hinweis bei leerem Ergebnis");
+  await page.fill("#chView .ch-sin", "ebano"); await page.waitForTimeout(150);
+  await page.tap("#chView [data-act=chopenm][data-m=m1]"); await page.waitForTimeout(700);
+  ok(await rp(`chOpen==="u1_u_me" && !!document.querySelector('#chMsgs .ch-msg[data-mid="m1"]')`), "Treffer öffnet nicht den Chat mit der Nachricht");
+  await page.tap("#chView [data-act=chback]"); await page.waitForTimeout(400);
+  ok(await rp(`document.querySelector("#chView .ch-sin").value==="ebano" && !!document.querySelector("#chView [data-m=m1]")`), "Zurück: Suche nicht erhalten");
+  await page.tap("#chView .ch-sx"); await page.waitForTimeout(200);
+  ok(await rp(`chLsQ==="" && document.querySelector("#chView .ch-sin").value==="" && document.querySelectorAll("#chView .ch-res [data-act=chopen]").length===3`), "× leert die Suche nicht");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; delete CHMC.u1_u_me; delete CHMC.u2_u_me; delete CHMC.g_x; true`);
+});
+
 await test("Chat: Plus öffnet neuen Chat mit Empfängerfeld, bekannter Name zeigt Verlauf, neuer Name beginnt Chat", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"annika"}];
@@ -489,7 +527,7 @@ await test("Chat: Plus öffnet neuen Chat mit Empfängerfeld, bekannter Name zei
     window.__subs = []; chSubMsgs = function(cid){ window.__subs.push(cid); chMsgs = cid==="u1_u_me" ? [{id:"m1", from:"u1", t:"Hallo alt", at:Date.now()}] : []; renderChMsgs(true); };
     openChPage(); true`);
   await page.waitForTimeout(250);
-  ok(await page.locator("#chView .ch-newbox, #chView input[type=search]").count()===0, "Übersicht zeigt noch eine Suchleiste");
+  ok(await page.locator("#chView .ch-newbox").count()===0 && await page.locator("#chView .ch-sin").count()===1, "Übersicht: altes Empfängerfeld da oder Suchfeld fehlt");
   await page.tap("#chView [data-act=chnewtog]"); await page.waitForTimeout(250);
   ok(await rp(`chNewOn && !chOpen && $("chView").classList.contains("conv") && document.activeElement===$("chNewIn")`), "Plus öffnet nicht direkt den Chat mit fokussiertem Empfängerfeld");
   ok((await page.locator("#chView .ch-to label").innerText()).trim()==="An:", "Empfängerfeld ohne „An:“");
