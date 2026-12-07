@@ -6065,7 +6065,7 @@ const kbPop = async (open, ovSel, name, o = {}) => {
 const KB_PROFIL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V"}; accView = "profile"; openSettings(); true`;
 const KB_ZIEL = `acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{id:"r1", uid:"u1", name:"anna", email:"a@x.de"}];
     var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:30000}); zielMerk(z, {n:"Belém", c:"sight", la:38.69, lo:-9.21}, false); META[z] = {owner:"u_me", members:["u_me"], invites:[]}; save(); openZiele(z); true`;
-await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur (auch beim Antippen), danach wieder unten", async () => {
+await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur (auch beim Antippen), kein Foto darunter, danach wieder unten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; phSocial = function(){ return true; }; openJPop("p4", dayOf("p4"), "ph_a"); pvCm = true; phMetaRefresh(); true`);
   await page.waitForSelector("#pvLayer .pv-panel #phcIn"); await page.waitForTimeout(300); await kbSettle();
@@ -6081,14 +6081,15 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   await page.waitForTimeout(450);
   f = await page.locator("#phcIn").boundingBox(); const p1 = await page.locator("#pvLayer .pv-panel").boundingBox();
   ok(f.y + f.height <= VH && f.y + f.height >= VH - 80, "Feld nicht knapp über der Tastatur: "+JSON.stringify(f)+" VH="+VH);
-  ok(Math.abs(p1.y + p1.height - VH) <= 2, "Kommentarbereich nicht an der Tastatur: "+JSON.stringify(p1));
+  ok(Math.abs(p1.y + p1.height - H) <= 1, "Kommentarbereich reicht nicht bis unten (Foto scheint zwischen Feld und Tastatur durch): "+JSON.stringify(p1));
   ok(p1.y >= 40, "Kommentarbereich reicht über den Kopf mit ×: "+p1.y);
   await page.keyboard.type("Toll"); ok(await page.inputValue("#phcIn")==="Toll", "Eingabe kommt nicht an");
   await shot("tastatur-foto-kommentar");
   // Schließen: Fokus weg, Tastatur noch da → bleibt; Tastatur zu → wieder unten
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(200);
   const pm = await page.locator("#pvLayer .pv-panel").boundingBox();
-  ok(Math.abs(pm.y + pm.height - VH) <= 2, "Bereich springt schon, bevor die Tastatur zu ist: "+JSON.stringify(pm));
+  const fm = await page.locator("#phcIn").boundingBox();
+  ok(Math.abs(fm.y - f.y) <= 2, "Feld springt schon, bevor die Tastatur zu ist: "+JSON.stringify([f.y, fm.y]));
   await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await kbSettle();
   const p2 = await page.locator("#pvLayer .pv-panel").boundingBox();
   ok(Math.abs(p2.y + p2.height - H) <= 1, "Kommentarbereich nach dem Schließen nicht wieder unten: "+JSON.stringify(p2));
