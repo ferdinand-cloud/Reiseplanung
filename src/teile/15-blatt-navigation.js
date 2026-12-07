@@ -151,17 +151,18 @@ function openLegModes(li, btn, keep){
   }
   var seg = "<div class=\"lm-seg\" role=\"radiogroup\" aria-label=\"Routenart\">"+LMSEG.map(function(x){ var ico = {car:LMCAR, walk:LMWALK, oepnv:LMSUB, bike:LMBIKE}[x[0]];
     return "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+(sg===x[0])+"\" aria-label=\""+x[1]+"\" title=\""+x[1]+"\">"+ico+"</button>"; }).join("")+"</div>";
-  var html = "<div class=\"vp-h\">Unterwegs auf dieser Etappe</div>"+seg+"<div class=\"lm-body\">"+body+"</div>";
+  var html = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Unterwegs</b><small>"+esc(a.n || "Start")+" → "+esc(b.n || "Ziel")+"</small></div></div>"+seg+"<div class=\"lm-body\">"+body+"</div>";
   var M = $("jpMenu");
   if(keep && M && M.getAttribute("data-kind")==="lmodes"){
-    // an Ort und Stelle ersetzen: Menü über dem Knopf wächst nach oben, sonst nach unten; nie aus dem Bildschirm
-    var r0 = M.getBoundingClientRect(), up = M.getAttribute("data-up")==="1"; M.innerHTML = html;
-    var h = M.offsetHeight, top = up ? r0.bottom - h : r0.top; top = Math.max(10, Math.min(window.innerHeight - h - 10, top));
-    M.style.top = Math.round(top)+"px"; return;
+    // an Ort und Stelle ersetzen: der Bereich hat eine feste Höhe, Kopf und Umschalter bleiben stehen, nur der Inhalt darunter ändert sich
+    M.innerHTML = html; return;
   }
   if(!btn) return;
   jpPopover("lm"+li, btn, html, "lmodes");
-  M = $("jpMenu"); if(M && M.getAttribute("data-kind")==="lmodes") M.setAttribute("data-up", M.getBoundingClientRect().top < btn.getBoundingClientRect().top ? "1" : "0");
+  // als Bereich von unten mit abgedunkeltem Hintergrund (Tipp daneben schließt)
+  M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="lmodes") return;
+  M.classList.add("lm-sheet"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Unterwegs auf dieser Etappe");
+  var sr = document.createElement("div"); sr.id = "lmScrim"; document.body.insertBefore(sr, M);
 }
 var CB_BASE = "https://gbfs.lyft.com/gbfs/1.1/bkn/en/", CBCOL = OV.col.bike, BIKE = 4.2; // Fahrgeschwindigkeit in m/s (ca. 15 km/h)
 var CBNYC = [{n:"Citi Bike", by:"Citi Bike (Lyft)", web:"https://citibikenyc.com/how-it-works", info:CB_BASE+"station_information.json", stat:CB_BASE+"station_status.json"}];
