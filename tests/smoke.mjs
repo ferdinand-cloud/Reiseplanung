@@ -6271,18 +6271,40 @@ await test("Social: Freunde nach Tipps für ein Ziel fragen", async () => {
     var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`);
   await page.waitForTimeout(200);
   await click("#zsView [data-act=askopen]");
+  ok(await rp(`var a = $("askPop"); !!a && !a.hidden && a.classList.contains("sh-on") && !!a.querySelector(".sh-card .sh-head")`), "„Tipps holen“ ist kein Bereich von unten");
+  ok(await rp(`getComputedStyle($("askPop")).zIndex > getComputedStyle($("zsView")).zIndex && $("catPop").hidden`), "„Tipps holen“ nicht über der Zielseite");
+  await click("#askPop [data-act=askclose]"); await page.waitForTimeout(150);
+  ok(await rp(`$("askPop").hidden && !$("zsView").hidden && !ASK`), "Schließen führt nicht zurück auf die Zielseite");
+  await click("#zsView [data-act=askopen]");
   ok((await page.locator("#askT").inputValue()).includes("„Rom“"), "Nachricht nennt das Ziel nicht");
-  ok(await page.locator("#catPop [data-act=asksend][disabled]").count()===1, "Senden ohne Auswahl möglich");
-  await page.fill("#catPop .frs-in", "ann"); await page.waitForTimeout(150);
-  await click("#catPop [data-act=askpick][data-uid=u_anna]");
-  ok(await page.locator("#catPop .frs-chip[data-uid=u_anna]").count()===1, "Ausgewählter Freund nicht oben angezeigt");
-  await page.fill("#catPop .frs-in", "cla"); await page.waitForTimeout(150);
-  await click("#catPop [data-act=askpick][data-uid=u_clara]");
+  ok(await page.locator("#askPop [data-act=asksend][disabled]").count()===1, "Senden ohne Auswahl möglich");
+  await page.fill("#askPop .frs-in", "ann"); await page.waitForTimeout(150);
+  await click("#askPop [data-act=askpick][data-uid=u_anna]");
+  ok(await page.locator("#askPop .frs-chip[data-uid=u_anna]").count()===1, "Ausgewählter Freund nicht oben angezeigt");
+  await page.fill("#askPop .frs-in", "cla"); await page.waitForTimeout(150);
+  await click("#askPop [data-act=askpick][data-uid=u_clara]");
   await shot("social-fragen");
-  await click("#catPop [data-act=asksend]"); await page.waitForTimeout(250);
+  await click("#askPop [data-act=asksend]"); await page.waitForTimeout(250);
   ok(await rp(`window.__msgs.length===2 && window.__msgs.every(function(m){ return /Rom/.test(m.t) && !m.place; })`), "Nicht an beide Freunde gesendet");
   ok((await page.locator("#toast").innerText()).includes("2 Freunde"), "Bestätigung fehlt");
   await rp(`fbDb = null; true`);
+});
+await test("Zielseite: Reise planen kommt von unten und bleibt auf der Zielseite", async () => {
+  await seed();
+  await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); window.__z = z; save(); openZiele(z); true`);
+  await page.waitForTimeout(300);
+  await click("#zsView [data-act=zplan]"); await page.waitForTimeout(400);
+  ok(await rp(`profOpen && !$("zsView").hidden && !$("tripPop").hidden && $("tripPop").classList.contains("sh-on")`), "„Reise planen“ verlässt die Zielseite");
+  ok(await rp(`+getComputedStyle($("tripPop")).zIndex > +getComputedStyle($("zsView")).zIndex`), "Bereich „Neue Reise“ liegt unter der Zielseite");
+  await rp(`closeTrip(); true`); await page.waitForTimeout(300);
+  ok(await rp(`profOpen && !$("zsView").hidden && zOpen===window.__z && $("tripPop").hidden`), "Schließen führt nicht zurück auf die Zielseite");
+  // anlegen → direkt Reiseseite der neuen Reise
+  await click("#zsView [data-act=zplan]"); await page.waitForTimeout(400);
+  const n0 = await rp(`Object.keys(S.trips).length`);
+  await rp(`tdraft.start = "2027-05-01"; tdraft.end = "2027-05-04"; tfSubmit(); if(tdraft && tdraft.step===2) tfSubmit(); true`); await page.waitForTimeout(700);
+  ok(await rp(`Object.keys(S.trips).length`)===n0 + 1, "Reise nicht angelegt");
+  ok(await rp(`profOpen && !!RSP && RSP.id===S.cur && !$("rspView").hidden && $("zsView").hidden && !PL.open`), "Nach dem Anlegen nicht auf der Reiseseite");
+  await rp(`rspClose(true); closeProfile(); true`);
 });
 await test("Social: Einladungslink fragt nach Freundschaft", async () => {
   await seed();
@@ -8212,13 +8234,13 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   ok(await rp(`/Enger Kreis · Familie/.test(document.querySelector('#acctPop [data-uid="u_clara"]').closest(".ag-row").textContent)`), "Gruppen stehen nicht beim Freund");
   // Schnellauswahl: Freunde fragen
   await rp(`closeSettings(); openAsk("Rom"); true`); await page.waitForTimeout(200);
-  ok(await page.locator("#catPop .ask-card .fg-chip").count()===2, "Gruppen fehlen beim Freunde-Fragen");
+  ok(await page.locator("#askPop .ask-card .fg-chip").count()===2, "Gruppen fehlen beim Freunde-Fragen");
   await shot("fg-fragen");
-  await tapS('#catPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
+  await tapS('#askPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
   ok(await rp(`Object.keys(ASK.sel).sort().join()==="u_anna,u_clara,u_ludwig"`), "Gruppe wählt nicht alle aus");
-  await tapS('#catPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
+  await tapS('#askPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
   ok(await rp(`Object.keys(ASK.sel).length===0`), "Zweites Antippen hebt die Auswahl nicht auf");
-  await rp(`closeCatPop(); ASK = null; true`);
+  await rp(`askClose(); true`);
   // Schnellauswahl: Ziel teilen (einladen) mit Rückfrage
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); META[z] = {owner:"u_me", members:["u_me"], invites:["a@x.de"]}; window.__z = z; save(); openZiele(z); true`);
   await page.waitForTimeout(300); await zSet();

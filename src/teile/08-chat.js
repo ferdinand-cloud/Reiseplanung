@@ -174,21 +174,30 @@ function openAsk(name, zid){
   ASK = {name:name, zid:zid || "", sel:{}, txt:"Ich plane gerade „"+name+"“ – hast du Tipps für mich? Schick mir gern Orte hier im Chat, ich merke sie mir direkt. 🙏"};
   renderAsk(true);
 }
+/* „Tipps holen“ (Freunde fragen) als Bereich von unten (Ferdinand 07.12.2026) statt Pop-up: Griff, × links, Titel, „Senden“ rechts;
+   fährt mit UPV ein und lässt sich nach unten wegwischen (WEG in 15c-wegwischen.js) */
+function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop plhpop askpop"; el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", function(e){ if(e.target===el) askClose(); }); } return el; }
+function askClose(){ var el = $("askPop"); ASK = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 function renderAsk(first){
-  if(!ASK) return; var n = Object.keys(ASK.sel).length, all = FR.friends.length && n===FR.friends.length;
-  var h = "<div class=\"pop-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\"><div class=\"pop-head\"><h4>Freunde fragen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<textarea id=\"askT\" rows=\"3\" maxlength=\"1000\" aria-label=\"Nachricht\">"+esc(ASK.txt)+"</textarea>"+
-    "<div class=\"ask-h\"><span>An</span><button type=\"button\" class=\"tf-link\" data-act=\"askall\">"+(all ? "Keinen" : "Alle")+" auswählen</button></div>"+
+  if(!ASK) return; var n = Object.keys(ASK.sel).length, all = FR.friends.length && n===FR.friends.length, el = askEl();
+  var card = el.querySelector(".ag-card"), st = card && !first ? card.scrollTop : 0, res = el.querySelector(".frs-big"), rst = res && !first ? res.scrollTop : 0, ae = document.activeElement, kf = !first && ae && el.contains(ae) && ae.classList.contains("frs-in");
+  var h = shHead("<button type=\"button\" class=\"sh-x\" data-act=\"askclose\" aria-label=\"Schließen\">"+SHX+"</button>", "Tipps holen", esc(ASK.name),
+      "<button type=\"button\" class=\"sh-go\" data-act=\"asksend\""+(n ? "" : " disabled")+">Senden</button>")+
+    "<div class=\"ask-b\"><textarea id=\"askT\" rows=\"3\" maxlength=\"1000\" aria-label=\"Nachricht\">"+esc(ASK.txt)+"</textarea>"+
+    "<div class=\"ask-h\"><span>An"+(n ? " · "+n+(n===1 ? " Freund" : " Freunde") : "")+"</span><button type=\"button\" class=\"tf-link\" data-act=\"askall\">"+(all ? "Keinen" : "Alle")+" auswählen</button></div>"+
     fgQuickHTML(FR.friends, "askgrp", ASK.sel)+
     (n ? "<div class=\"frs-sel\">"+Object.keys(ASK.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"askpick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
-    frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+
-    "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"asksend\""+(n ? "" : " disabled")+">"+(n ? "An "+n+(n===1 ? " Freund" : " Freunde")+" senden" : "Freunde auswählen")+"</button></div></div>";
-  if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
+    frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+"</div>";
+  el.innerHTML = "<div class=\"ag-card sh-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\">"+h+"</div>";
+  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  var c2 = el.querySelector(".ag-card"); if(c2) c2.scrollTop = st; var r2 = el.querySelector(".frs-big"); if(r2) r2.scrollTop = rst;
+  if(kf){ var i = el.querySelector(".frs-in"); if(i) i.focus(); }
 }
 function askKeep(){ var t = $("askT"); if(t && ASK) ASK.txt = t.value; }
 function askSend(){
   askKeep(); if(!ASK || !fbDb || !acct.user) return; var us = Object.keys(ASK.sel), txt = ASK.txt.trim().slice(0, 1000); if(!us.length || !txt) return;
-  closeCatPop(); var n = us.length;
+  askClose(); var n = us.length;
   Promise.all(us.map(function(u){ return chSendText(u, txt).then(function(){ return 1; }, function(){ return 0; }); })).then(function(r){
     var ok = r.reduce(function(a, b){ return a + b; }, 0);
     toast(ok===n ? "Frage an "+n+(n===1 ? " Freund" : " Freunde")+" geschickt – Antworten kommen im Chat" : "Nur "+ok+" von "+n+" Nachrichten gesendet", false); });

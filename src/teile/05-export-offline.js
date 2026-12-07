@@ -193,7 +193,7 @@ function fgRefresh(){
   refreshSettings();
   var cp = $("catPop"), ae = document.activeElement;
   if(!cp.hidden && FGED && cp.querySelector(".fg-card") && !(ae && ae.tagName==="INPUT" && cp.contains(ae))) renderFgEd();
-  if(ASK && !cp.hidden && cp.querySelector(".ask-card")) renderAsk();
+  if(ASK && $("askPop") && !$("askPop").hidden) renderAsk();
   if(FRSP && !cp.hidden && cp.querySelector(".frs-pop")) frsPopRender();
   if(FRPOP==="grp") frPopRender();
 }
