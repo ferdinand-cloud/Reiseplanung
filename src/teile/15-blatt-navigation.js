@@ -932,7 +932,7 @@ function tmHTML(){
     var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
       "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>";
     if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
-    h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\""+(zs===BRW ? " aria-current=\"true\"" : "")+">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
+    if(zs!==BRW) h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
     return h;
   }
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";

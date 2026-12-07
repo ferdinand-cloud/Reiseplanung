@@ -2911,6 +2911,7 @@ await test("Stöbern: keine Reise, Karte frei, ÖPNV nach Ausschnitt beim Hinein
   await click("#k2trip"); await shot("stoebern-auswahl");
   await page.locator("#tripMenu [data-act=brw]").click({timeout:4000});
   ok(await rp(`brwOn() && $("tripMenu").hidden`), "Stöbern nicht eingeschaltet");
+  await click("#k2trip"); await page.waitForTimeout(150); ok(await page.locator("#tripMenu [data-act=brw]").count()===0 && (await page.locator("#tripMenu .tm-fld").innerText()).includes("Stöbern"), "Stöbern doppelt im Menü (Feld und Zeile)"); await rp(`closeMenus(); true`);
   ok((await page.locator("#k2trip").innerText()).includes("Stöbern"), "Kopf zeigt nicht „Stöbern“");
   ok(await page.locator("#body .brw").count() === 1, "Blatt zeigt keinen Stöbern-Hinweis");
   ok(await rp(`!trRO() && destNow()===null && !allOn()`), "Stöbern hängt noch an der Reise");
