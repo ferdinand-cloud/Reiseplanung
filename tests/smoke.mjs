@@ -6556,7 +6556,7 @@ await test("Öffentlich: Ort für alle freigeben, in pub speichern, in Entdecken
   await seed();
   await rp(`window.__log = []; var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); },
       set:function(d){ window.__log.push([path, d]); return Promise.resolve(); }, update:function(d){ return Promise.resolve(); }, delete:function(){ window.__log.push([path, "del"]); return Promise.resolve(); },
-      where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(fn){ if(path==="/pub") o.get().then(fn); return function(){}; },   // Entdecken hört live auf pub
       get:function(){ return Promise.resolve(path.indexOf("/pub")===0 ? {docs:[{id:"u_zoe_t1_p1", data:function(){ return {by:"u_zoe", name:"zoe", n:"Lucali", c:"essen", la:40.6818, lo:-73.9991, gh:geohash(40.6818, -73.9991, 7), rating:1, photos:[], at:Date.now()}; }}]} : {docs:[], exists:false, data:function(){ return {}; }}); }};
       return o; };
     fbDb = Object.assign(mk(""), {batch:function(){ return {set:function(){}, commit:function(){ return Promise.resolve(); }}; }, runTransaction:function(){ return Promise.resolve(); }}); true`);
@@ -7331,6 +7331,63 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   await rp(`PROF.creator = true; hlNew(); true`); await page.waitForTimeout(100);
   ok(await rp(`HLED.vis==="all"`), "Creator: Standard-Sichtbarkeit nicht „Alle“");
   await rp(`hlClose(); PROF.creator = false; closeProfile && closeProfile(); true`);
+});
+
+await test("Live: geändertes Profilbild/Name anderer, neue Stories, Highlights und Entdecken-Beiträge erscheinen ohne Neuladen (Zuhörer nur für Angezeigtes)", async () => {
+  await seed();
+  // Firestore-Ersatz mit echten Zuhörern: __put(pfad, daten) ändert ein Dokument und meldet es allen Zuhörern (Dokument und Sammlung)
+  await rp(`window.__D = {}; window.__L = {}; window.__nL = 0;
+    var snapD = function(p){ var v = __D[p]; return {id:p.split("/").pop(), exists:!!v, data:function(){ return v; }, metadata:{hasPendingWrites:false}}; };
+    var kids = function(p){ return Object.keys(__D).filter(function(k){ return k.indexOf(p+"/")===0 && k.slice(p.length+1).indexOf("/")<0; }).sort().map(snapD); };
+    var listen = function(k, fn, first){ (__L[k] = __L[k] || []).push(fn); __nL++; setTimeout(function(){ if(__L[k] && __L[k].indexOf(fn) > -1) fn(first()); }, 0); return function(){ var i = __L[k].indexOf(fn); if(i > -1){ __L[k].splice(i, 1); __nL--; } }; };
+    window.__put = function(p, v){ if(v===null) delete __D[p]; else __D[p] = v; (__L["D:"+p]||[]).slice().forEach(function(f){ f(snapD(p)); }); var c = p.slice(0, p.lastIndexOf("/")); (__L["Q:"+c]||[]).slice().forEach(function(f){ f({docs:kids(c), size:kids(c).length, docChanges:function(){ return []; }}); }); };
+    var doc = function(p){ return {id:p.split("/").pop(), collection:function(c){ return col(p+"/"+c); }, get:function(){ return Promise.resolve(snapD(p)); },
+      set:function(){ return Promise.resolve(); }, update:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); },
+      onSnapshot:function(a, b){ var fn = typeof a==="function" ? a : b; return listen("D:"+p, fn, function(){ return snapD(p); }); }}; };
+    var col = function(p){ var q = {doc:function(id){ return doc(p+"/"+id); }, add:function(){ return Promise.resolve({}); },
+      get:function(){ return Promise.resolve({docs:kids(p), size:kids(p).length, empty:!kids(p).length, forEach:function(f){ kids(p).forEach(f); }}); },
+      onSnapshot:function(a, b){ var fn = typeof a==="function" ? a : b; return listen("Q:"+p, fn, function(){ return {docs:kids(p), size:kids(p).length, docChanges:function(){ return []; }}; }); }};
+      q.where = q.orderBy = q.limit = q.limitToLast = q.startAfter = function(){ return q; }; return q; };
+    fbDb = {collection:col, runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }};
+    true`);
+  // 1) Profilbild: ein angezeigter Bild-Kreis wechselt sein Bild, sobald die Person es ändert – ohne Neuladen und ohne get
+  const px = (col) => `(function(){ var c = document.createElement("canvas"); c.width = c.height = 8; var g = c.getContext("2d"); g.fillStyle = "${col}"; g.fillRect(0, 0, 8, 8); return c.toDataURL("image/png"); })()`;
+  await rp(`__put("profiles/u_x", {name:"Xaver", photo:${px("#c00")}}); var d = document.createElement("div"); d.id = "__avt"; d.innerHTML = chAv("u_x", "ch-av"); document.body.appendChild(d); true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#__avt img[data-avu=u_x]")`), null, {timeout:3000});
+  const src1 = await rp(`document.querySelector("#__avt img").src`);
+  ok(await rp(`(__L["D:profiles/u_x"]||[]).length===1`), "kein Zuhörer auf das angezeigte Profil");
+  await rp(`__put("profiles/u_x", {name:"Xaver Neu", photo:${px("#0a0")}}); true`);
+  await page.waitForTimeout(250);
+  const src2 = await rp(`document.querySelector("#__avt img").src`);
+  ok(src2 && src2!==src1, "Profilbild nach Änderung nicht ausgetauscht");
+  ok(await rp(`CHPROF.u_x.name==="Xaver Neu" && chName("u_x")==="Xaver Neu"`), "Name nicht aktualisiert");
+  await rp(`__put("profiles/u_x", {name:"Xaver Neu"}); true`); await page.waitForTimeout(200);
+  ok(await rp(`!!document.querySelector("#__avt span.init[data-avu=u_x]")`), "Bild entfernt → Buchstaben-Kreis fehlt");
+  // Grenze: nie mehr als PFL.max Zuhörer gleichzeitig
+  ok(await rp(`var m = PFL.max; PFL.max = 5; for(var i = 0; i < 12; i++) pfWatch("u_t"+i); var n = Object.keys(PFL.s).length; PFL.max = m; n===5`), "Zuhörer-Grenze greift nicht");
+  // 2) Stories: neue Story einer Freundin erscheint in der Leiste ohne Neuladen
+  await rp(`ABO.off = []; openDcPage(); true`);
+  await page.waitForTimeout(300);
+  ok(await rp(`!!(__L["D:stidx/u_anna"]||[]).length`), "kein Zuhörer auf das Story-Verzeichnis");
+  ok(await page.locator('#stRowBox .st-ring[data-u="u_anna"]').count()===0, "Story-Kreis ohne Story");
+  await rp(`var ex = Date.now() + 3600e3; __D["stories/u_anna/items/s1"] = {by:"u_anna", lv:"f", at:Date.now(), exp:ex, th:""}; __put("stidx/u_anna", {l:[{s:"s1", exp:ex, lv:"f"}]}); true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector('#stRowBox .st-ring[data-u="u_anna"]')`), null, {timeout:3000});
+  await rp(`var ex = Date.now() + 3600e3; __D["stories/u_anna/items/s2"] = {by:"u_anna", lv:"f", at:Date.now()+1, exp:ex, th:""}; __put("stidx/u_anna", {l:[{s:"s1", exp:ex, lv:"f"}, {s:"s2", exp:ex, lv:"f"}]}); true`);
+  await page.waitForFunction(() => window.__rp(`(ST.by.u_anna||[]).length===2`), null, {timeout:3000});
+  // 3) Entdecken „Alle“: neuer öffentlicher Beitrag kommt ohne Neuladen
+  await rp(`dcSrc = "all"; DCSIG = ""; renderDc(); true`); await page.waitForTimeout(200);
+  const n0 = await rp(`PUB.items.length`);
+  await rp(`__put("pub/u_ludwig_r1", {by:"u_ludwig", n:"Neuer Ort", c:"essen", la:40.73, lo:-73.99, gh:"dr5r", at:Date.now(), name:"Ludwig"}); true`);
+  await page.waitForFunction((n) => window.__rp(`PUB.items.length`) > n, n0, {timeout:3000});
+  // 4) Highlights auf der fremden Profilseite: neues Highlight erscheint, solange die Seite offen ist; Schließen beendet den Zuhörer
+  await rp(`hlFLoad("u_x"); true`); await page.waitForTimeout(100);
+  ok(await rp(`HLFW.k.indexOf("u_x|")===0 && !!HLFW.un`), "kein Zuhörer auf Highlights");
+  await rp(`hlFUnwatch(); true`);
+  ok(await rp(`!HLFW.un`), "Highlights-Zuhörer bleibt nach Schließen");
+  // Abmelden beendet alle Zuhörer
+  await rp(`frStop(); true`);
+  ok(await rp(`Object.keys(PFL.s).length===0 && Object.keys(STW).length===0 && Object.keys(LQ).length===0`), "Zuhörer nach Abmelden nicht beendet");
+  await rp(`document.getElementById("__avt").remove(); fbDb = null; true`);
 });
 
 await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im Vollbild ohne Rand mit Ort/Text/Antwort/Herz, erstellen als Vollbildseite (Text, Zurückwischen) aus Mediathek, eigene Story mit Gesehen/Highlight, Dauer 24/48 h", async () => {

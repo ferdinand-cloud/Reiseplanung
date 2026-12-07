@@ -7959,14 +7959,18 @@ function googleBlock(){
    Die E-Mail steht nur im eigenen Folgen-Dokument und nur, solange ihr euch gegenseitig folgt.
    Frühere Freundschaften (friendReqs) werden einmalig zu gegenseitigem Folgen; die Anfrage bleibt unverändert,
    fmig/{Anfrage-Kennung} merkt, dass sie umgewandelt ist. ---------- */
-var FRIN = {}, FROUT = {}, FRREADY = false, PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
+var FRUPD = null, FRIN = {}, FROUT = {}, FRREADY = false, PROF = null, FR = {inc:[], out:[], followers:[], following:[], friends:[]}, frUnsub = [], frSearch = {q:"", res:[], busy:false}, unameEdit = false, unameMsg = "", FRNAMES = {}, frSig = "";
 function folRef(a, b){ return fbDb.collection("follows").doc(a+"_"+b); }
 function frWatch(){
   if(!fbDb || !acct.user || frUnsub.length) return;
   var uid0 = acct.user.uid;
-  fbDb.collection("profiles").doc(uid0).get().then(function(d){ PROF = d.exists ? d.data() : null; refreshSettings(); navAv(); if(profOpen) renderProfile(); setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); }, function(){});
+  // eigenes Profil live: Änderungen von einem anderen Gerät (Bild, Name, Einstellungen) erscheinen ohne Neuladen
+  var meFirst = true, meSig = null;
+  frUnsub.push(fbDb.collection("profiles").doc(uid0).onSnapshot(function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
+    if(!meFirst && sg===meSig) return; meSig = sg; PROF = v; refreshSettings(); navAv(); if(profOpen) renderProfile(); if(!meFirst) stRowRender();
+    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); } }, function(){}));
   var A = [], B = [], FI = [], FO = [], NAMES = FRNAMES, asked = {}, gotA = false, gotB = false, gotI = false, gotO = false, folOk = null, migDone = {}, mailDone = {};
-  var nameOf = function(u, alt){ if(u && !asked[u]){ asked[u] = 1; fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CREATOR[u] = v.creator===true; } if(v && v.name){ NAMES[u] = v.name; upd(); } }, function(){}); } return NAMES[u] || alt || ""; };
+  var nameOf = function(u, alt){ if(u) pfWatch(u); return NAMES[u] || alt || ""; };   // Name/Creator kommen live über pfGot, danach FRUPD
   var upd = function(){
     if(folOk===false){
       // Regeln für „follows“ noch nicht veröffentlicht: bisherige Freundschaften weiter nutzen
@@ -7984,7 +7988,7 @@ function frWatch(){
       FR.followers = FR.friends; FR.following = FR.friends;
       FR.inc.sort(function(a, b){ return b.at - a.at; });
       FRIN = {}; FI.forEach(function(r){ FRIN[r.from] = r.st||"ok"; }); FROUT = {}; FO.forEach(function(r){ FROUT[r.to] = r.st||"ok"; });
-      FRREADY = gotI && gotO; folMail(); folMigrate(); aboSync(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
+      FRREADY = gotI && gotO; folMail(); folMigrate(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     }
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
@@ -7992,6 +7996,7 @@ function frWatch(){
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
+  FRUPD = upd;
   // E-Mail nur im eigenen Folgen-Dokument und nur bei gegenseitigem Folgen (für Einladungen zu Reisen)
   var folMail = function(){
     var mm = myMail(), fi = {}; FI.forEach(function(r){ if(r.st!=="req") fi[r.from] = 1; });
@@ -8038,7 +8043,7 @@ function frWatch(){
   frUnsub.push(fbDb.collection("friendReqs").where("from", "==", uid0).onSnapshot(function(qs){ B = rows(qs); gotB = true; upd(); }, function(){ gotB = true; upd(); }));
   chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRUPD = null; pfStop(); lqStopAll(); FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -8169,6 +8174,7 @@ function aboSet(u, on){
   aboSave(); aboSync(); aboRefresh(); if(typeof DC!=="undefined"){ DC.at = 0; ABP.at = 0; }
 }
 function aboRefresh(){
+  stSync();   // Story-Leiste: neue/entfernte Abos bekommen bzw. verlieren ihren Zuhörer
   var mm = $("jpMenu"); if(mm && mm.getAttribute("data-kind")==="frmenu" && mm.getAttribute("data-uid")) mm.innerHTML = frMenuHTML(mm.getAttribute("data-uid"));
   renderFrRes(); refreshSettings(); if(typeof gsPage!=="undefined" && gsPage) renderGs(); if(typeof dcPage!=="undefined" && dcPage) renderDc(); if(profOpen) renderProfile();
 }
@@ -8176,7 +8182,7 @@ function aboRefresh(){
 var aboAsked = {};
 function aboProfiles(){
   if(!fbDb) return; ABO.c.concat(ABO.cnt).forEach(function(u){ if(aboAsked[u]) return; aboAsked[u] = 1;
-    fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CREATOR[u] = v.creator===true; if(v.name) FRNAMES[u] = v.name; } aboSync(); aboRefresh(); }, function(){}); });
+    pfWatch(u); });   // Creator-Status/Name live (pfGot → aboSync/aboRefresh bei Änderung)
 }
 // Abonnenten-Zahl abgleichen: bei jedem abonnierten Creator genau einmal mitgezählt
 function aboSync(){
@@ -9318,14 +9324,39 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
 
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
 var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
-function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); if(Date.now() - DC.at > 120000) dcLoad(); }
+function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); dcLoad(); }
 function closeDcPage(){ if(!dcPage) return; dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
-function dcLoad(){
+/* Entdecken live (Ferdinand 07.12.2026: Hochgeladenes ist ohne Neuladen für alle da): Abfragen bleiben als Zuhörer offen statt
+   alle 2 Minuten neu zu laden. LQ[name] = {key, un, res}. Kosten: Start wie get, danach nur geänderte/neue Beiträge.
+   Ist der Feed gerade nach unten gescrollt, wird erst neu gezeichnet, wenn man wieder oben ist (nichts springt beim Ansehen). */
+var LQ = {};
+function lqOn(name, key, queries, cb, err){ var o = LQ[name]; if(o && o.key===key) return false; lqOff(name);
+  o = LQ[name] = {key:key, un:[], res:new Array(queries.length), got:0, n:queries.length};
+  queries.forEach(function(q, i){ try { o.un.push(q.onSnapshot(function(qs){ if(LQ[name]!==o) return; if(!o.res[i]) o.got++; o.res[i] = qs; if(o.got===o.n) cb(o.res); },
+    function(e){ if(LQ[name]!==o) return; if(!o.res[i]){ o.got++; o.res[i] = {docs:[]}; } if(err) err(e); else if(o.got===o.n) cb(o.res); })); } catch(x){ if(!o.res[i]){ o.got++; o.res[i] = {docs:[]}; } } });
+  if(o.got===o.n) cb(o.res);
+  return true; }
+function lqOff(name){ var o = LQ[name]; if(!o) return; o.un.forEach(function(f){ try { f(); } catch(x){} }); delete LQ[name]; }
+function lqStopAll(){ Object.keys(LQ).forEach(lqOff); DC.live = false; }
+function dcLive(){ if(!dcPage) return; var f = $("dcFeed"); if(f && f.scrollTop > 40){ DC.pend = true; return; } DC.pend = false; renderDc(); }
+document.addEventListener("scroll", function(e){ if(DC.pend && dcPage && e.target && e.target.id==="dcFeed" && e.target.scrollTop <= 40){ DC.pend = false; renderDc(); } }, true);
+function dcLoad(force){
   if(!fbDb || !acct.user){ renderDc(); return; }
-  var fr = FR.friends.filter(function(f){ return f.uid; }); DC.busy = true; DC.err = ""; renderDc();
-  Promise.all(fr.map(function(f){ return recCol(f.uid).orderBy("at", "desc").limit(150).get().then(function(qs){ return qs.docs.map(function(d){ var v = d.data(); v.key = f.uid+"/"+d.id; v.fname = f.name || v.name || ""; return v; }).filter(function(v){ return !recFromMyTrip(v); }); }, function(){ return []; }); }))
-    .then(function(all){ DC.items = [].concat.apply([], all); DC.byKey = {}; DC.items.concat(PUB.items).forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now(); DC.busy = false; if(dcPage) renderDc(); if(SUG.tab==="fr" && $("catPop") && !$("catPop").hidden && $("catPop").querySelector(".sug-card")) renderSug();
-      if(sel) renderCard(); if(jp && !jp.view && !$("jPop").hidden && !(document.activeElement && /^(cmIn|nText)$/.test(document.activeElement.id))) renderJPop(); });
+  DC.live = true; var fr = FR.friends.filter(function(f){ return f.uid; }), on = {}, ch = false;
+  if(force) Object.keys(LQ).forEach(function(n){ if(n.indexOf("dcf:")===0) lqOff(n); });
+  fr.forEach(function(f){ var n = "dcf:"+f.uid; on[n] = 1; if(LQ[n]) return; ch = true; lqOn(n, "1", [recCol(f.uid).orderBy("at", "desc").limit(150)], dcMerge); });
+  Object.keys(LQ).forEach(function(n){ if(n.indexOf("dcf:")===0 && !on[n]){ lqOff(n); ch = true; } });
+  if(ch && !DC.at){ DC.busy = true; DC.err = ""; renderDc(); }
+  if(ch) dcMerge();
+}
+// Beiträge aller Freunde zusammenführen, sobald jeder Freund einmal geantwortet hat
+function dcMerge(){
+  var fr = FR.friends.filter(function(f){ return f.uid; });
+  if(fr.some(function(f){ var o = LQ["dcf:"+f.uid]; return !o || o.got < o.n; })) return;
+  DC.items = [].concat.apply([], fr.map(function(f){ return LQ["dcf:"+f.uid].res[0].docs.map(function(d){ var v = d.data(); v.key = f.uid+"/"+d.id; v.fname = FRNAMES[f.uid] || f.name || v.name || ""; return v; }).filter(function(v){ return !recFromMyTrip(v); }); }));
+  DC.byKey = {}; DC.items.concat(PUB.items, ABP.items).forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); DC.at = Date.now(); DC.busy = false; dcLive();
+  if(SUG.tab==="fr" && $("catPop") && !$("catPop").hidden && $("catPop").querySelector(".sug-card")) renderSug();
+  if(sel) renderCard(); if(jp && !jp.view && !$("jPop").hidden && !(document.activeElement && /^(cmIn|nText)$/.test(document.activeElement.id))) renderJPop();
 }
 /* Öffentliche Empfehlungen laden: rund um die Reise über Geohash-Zellen (9 Abfragen), sonst die neuesten */
 var PUB = {items:[], key:"", busy:false, err:"", at:0}, PUBHIDE = null;
@@ -9333,28 +9364,28 @@ function pubHidden(){ if(!PUBHIDE){ try { PUBHIDE = JSON.parse(lsGet("rp-pubhide
 function pubCells(C){ var out = {}; [-1, 0, 1].forEach(function(dy){ [-1, 0, 1].forEach(function(dx){ out[geohash(C.la + dy*0.176, C.lo + dx*0.352, 4)] = 1; }); }); return Object.keys(out); }
 function pubLoad(force){
   if(!fbDb || !acct.user) return; var tg = dcTgt(), C = tg && !tg.wide && tg.C, here = !!C, key = here ? pubCells(C).join(",") : "neu";
-  if(!force && PUB.key===key && Date.now() - PUB.at < 120000) return;
+  if(force) lqOff("pub"); if(LQ.pub && LQ.pub.key===key) return;
   PUB.key = key; PUB.busy = true; PUB.err = ""; var me = acct.user.uid;
-  var qs = here ? pubCells(C).map(function(c){ return pubCol().where("gh", ">=", c).where("gh", "<", c+"~").limit(80).get(); }) : [pubCol().orderBy("at", "desc").limit(100).get()];
-  Promise.all(qs).then(function(res){
+  var qs = here ? pubCells(C).map(function(c){ return pubCol().where("gh", ">=", c).where("gh", "<", c+"~").limit(80); }) : [pubCol().orderBy("at", "desc").limit(100)];
+  lqOn("pub", key, qs, function(res){
     if(PUB.key!==key) return; var seen = {}, out = [];
     res.forEach(function(q){ q.docs.forEach(function(d){ var v = d.data(); if(!v || !v.by || v.by===me || seen[d.id]) return; seen[d.id] = 1;
       v.pid = d.id; v.key = v.by+"/"+d.id.slice(v.by.length + 1); v.fname = v.name || ""; v.pub = 1; v.cm = v.cm || []; if(!recFromMyTrip(v)) out.push(v); }); });
-    PUB.items = out; PUB.at = Date.now(); PUB.busy = false; out.forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); if(dcPage) renderDc();
-  }, function(e){ if(PUB.key!==key) return; PUB.busy = false; PUB.err = "Öffentliche Empfehlungen konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; if(dcPage) renderDc(); });
+    PUB.items = out; PUB.at = Date.now(); PUB.busy = false; PUB.err = ""; out.forEach(function(r){ DC.byKey[r.key] = DC.byKey[r.key] && !DC.byKey[r.key].pub ? DC.byKey[r.key] : r; }); dcLive();
+  }, function(e){ if(PUB.key!==key) return; PUB.busy = false; PUB.err = "Öffentliche Empfehlungen konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; dcLive(); });
 }
 /* Abos in Entdecken: öffentliche Beiträge (pub) der abonnierten Creator, mit denen man nicht befreundet ist */
 var ABP = {items:[], key:"", busy:false, err:"", at:0};
 function abpLoad(force){
   if(!fbDb || !acct.user) return; var us = aboCreators().slice().sort(), key = us.join(",");
-  if(!us.length){ ABP.items = []; ABP.key = key; ABP.busy = false; return; }
-  if(!force && ABP.key===key && Date.now() - ABP.at < 120000) return;
+  if(!us.length){ lqOff("abp"); ABP.items = []; ABP.key = key; ABP.busy = false; return; }
+  if(force) lqOff("abp"); if(LQ.abp && LQ.abp.key===key) return;
   ABP.key = key; ABP.busy = true; ABP.err = ""; var parts = []; for(var i = 0; i < us.length; i += 30) parts.push(us.slice(i, i + 30));
-  Promise.all(parts.map(function(p){ return pubCol().where("by", "in", p).limit(150).get(); })).then(function(res){
+  lqOn("abp", key, parts.map(function(p){ return pubCol().where("by", "in", p).limit(150); }), function(res){
     if(ABP.key!==key) return; var out = [];
     res.forEach(function(q){ q.docs.forEach(function(d){ var v = d.data(); if(!v || !v.by) return; v.pid = d.id; v.key = v.by+"/"+d.id.slice(v.by.length + 1); v.fname = FRNAMES[v.by] || v.name || ""; v.pub = 1; v.cm = v.cm || []; if(!recFromMyTrip(v)) out.push(v); }); });
-    ABP.items = out; ABP.at = Date.now(); ABP.busy = false; out.forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); if(dcPage) renderDc();
-  }, function(e){ if(ABP.key!==key) return; ABP.busy = false; ABP.err = "Abos konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; if(dcPage) renderDc(); });
+    ABP.items = out; ABP.at = Date.now(); ABP.busy = false; ABP.err = ""; out.forEach(function(r){ DC.byKey[r.key] = DC.byKey[r.key] && !DC.byKey[r.key].pub ? DC.byKey[r.key] : r; }); dcLive();
+  }, function(e){ if(ABP.key!==key) return; ABP.busy = false; ABP.err = "Abos konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; dcLive(); });
 }
 // Wessen Beitrag? (Schlüssel beginnt mit der Konto-ID) – nicht abonnierte Freunde erscheinen in Entdecken nirgends
 function dcBy(r){ return r.by || String(r.key||"").split("/")[0]; }
@@ -10850,12 +10881,11 @@ function chOther(c){ var me = acct.user && acct.user.uid; return (c.members||[])
 function chName(u){ var f = FR.friends.filter(function(x){ return x.uid===u; })[0]; if(!f && u && !CHPROF[u]) chProf(u);
   var gn = ""; if(!f && !(CHPROF[u] && CHPROF[u].name)) CH.list.some(function(c){ return (gn = c.names && c.names[u]) ? true : false; });
   return (CHPROF[u] && CHPROF[u].name) || (f && f.name) || gn || "Freund"; }
-function chProf(u){
-  if(!u || CHPROF[u] || !fbDb) return; CHPROF[u] = {name:"", photo:""};
-  fbDb.collection("profiles").doc(u).get().then(function(d){ var v = d.exists && d.data(); if(v){ CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(chPage) renderCh(); if(pvCm && jp && jp.view) phMetaRefresh(); scheduleOverlay(); } }, function(){});
-}
+// Profil (Name, Bild) der Person: live über pfWatch (08e-profil-live.js), nur solange sie angezeigt wird
+function chProf(u){ if(!u || !fbDb) return; if(!CHPROF[u]) CHPROF[u] = {name:"", photo:""}; pfWatch(u); }
 function chAv(u, cls){ var p = CHPROF[u], nm = chName(u); chProf(u);
-  return p && p.photo ? "<img class=\""+cls+"\" src=\""+p.photo+"\" alt=\"\">" : "<span class=\""+cls+" init\" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
+  var da = " data-avu=\""+esc(u)+"\" data-avc=\""+esc(cls)+"\"";
+  return p && p.photo ? "<img class=\""+cls+"\""+da+" src=\""+p.photo+"\" alt=\"\">" : "<span class=\""+cls+" init\""+da+" style=\"--avh:"+chHue(u)+"\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
 // Buchstaben-Kreis ohne Profilbild: je Person ein fester, gedämpfter Farbton
 function chHue(u){ var h = 2166136261; String(u||"").split("").forEach(function(c){ h = Math.imul(h ^ c.charCodeAt(0), 16777619); }); return Math.round(((h >>> 0) % 997) * 137.508) % 360; }
 function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date();
@@ -10889,7 +10919,6 @@ var chUn = null, chUnReg = false, CHTOAST = {};
 function chRefresh(){
   return new Promise(function(res){
     if(!acct.user || !fbDb){ res(); return; }
-    Object.keys(CHPROF).forEach(function(u){ delete CHPROF[u]; });
     if(chOpen){ var cid = chOpen;
       // nur den Verlauf neu holen – die gelesene Stelle bleibt stehen (kein Sprung zur neuesten Nachricht)
       var fin = false, done = function(){ if(!fin){ fin = true; res(); } }; setTimeout(done, 2500);
@@ -12766,6 +12795,50 @@ function presShow(){
 }
 // für chHeadIn: Status gleich mitzeichnen (Kopf wird bei Änderungen neu gebaut)
 function presHeadHTML(u){ var tx = u && PRS.u===u ? presText(PRS.d) : ""; return tx ? "<small class=\"ch-ost"+(tx==="online" ? " on" : "")+"\">"+esc(tx)+"</small>" : ""; }
+/*@@ src/teile/08e-profil-live.js @@*/
+/* ---------- Profile live (Ferdinand 07.12.2026: „Wenn jemand sein Profilbild ändert, soll es automatisch bei allen anderen neu angezeigt werden“)
+   Statt einmaligem get hört die App auf profiles/{uid} – aber nur für Personen, die gerade irgendwo angezeigt werden
+   (chAv/chName, Freundesliste, Abos, fremdes Profil). Höchstens PFL.max Zuhörer gleichzeitig; die am längsten nicht mehr
+   angezeigten werden beendet und beim nächsten Anzeigen neu gestartet.
+   Kosten: 1 Lesevorgang beim Start (wie get), danach nur bei echter Änderung eines Profils.
+   Bei geändertem Bild werden alle Bild-Kreise der Person direkt ersetzt (data-avu, kein Neuzeichnen ganzer Seiten);
+   bei geändertem Namen, gelöschtem Konto oder Creator-Status werden die offenen Ansichten einmal neu gezeichnet. ---------- */
+var PFL = {s:{}, t:0, max:200, tm:0, cr:false};
+function pfWatch(u){
+  if(!u || u==="_" || typeof u!=="string" || !fbDb || !acct.user) return; var e = PFL.s[u]; if(e){ e.at = ++PFL.t; return; }
+  e = PFL.s[u] = {at:++PFL.t, un:null};
+  try { e.un = fbDb.collection("profiles").doc(u).onSnapshot(function(d){ if(PFL.s[u]!==e) return; pfGot(u, d.exists ? d.data() : null); }, function(){ e.un = null; }); } catch(x){ e.un = null; }
+  pfTrim();
+}
+function pfTrim(){ var K = Object.keys(PFL.s); if(K.length <= PFL.max) return;
+  K.sort(function(a, b){ return PFL.s[a].at - PFL.s[b].at; }).slice(0, K.length - PFL.max).forEach(function(u){ var e = PFL.s[u]; delete PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); }
+function pfStop(){ Object.keys(PFL.s).forEach(function(u){ var e = PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); PFL.s = {}; clearTimeout(PFL.tm); PFL.tm = 0; PFL.cr = false; }
+// neuer Stand eines Profils (aus dem Zuhörer oder einem einmaligen Laden)
+function pfGot(u, v){
+  if(!u || !v) return;
+  var o = CHPROF[u] || {}, n = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}, cr = v.creator===true;
+  var crCh = (CREATOR[u]===true)!==cr; CREATOR[u] = cr; if(crCh) PFL.cr = true;
+  CHPROF[u] = n;
+  if(v.name){ FRNAMES[u] = v.name; if(u in INVN) INVN[u] = v.name; if(u in OWNN) OWNN[u] = v.name; if(ntNames[u]) ntNames[u] = atn(v.name); }
+  var pfo = typeof PFO!=="undefined" && PFO && PFO.uid===u; if(pfo) PFO.prof = v;
+  if((o.photo||"")!==n.photo) pfAvPatch(u);
+  if((o.name||"")!==n.name || !!o.deleted!==n.deleted || crCh || pfo) pfSoon();
+}
+// alle Bild-Kreise der Person (aus chAv) an Ort und Stelle austauschen
+function pfAvPatch(u){
+  document.querySelectorAll("[data-avu]").forEach(function(el){ if(el.getAttribute("data-avu")!==u) return;
+    var t = document.createElement("template"); t.innerHTML = chAv(u, el.getAttribute("data-avc")||""); var nw = t.content.firstElementChild; if(nw) el.replaceWith(nw); });
+}
+function pfSoon(){ if(PFL.tm) return; PFL.tm = setTimeout(pfRefresh, 150); }
+function pfRefresh(){
+  PFL.tm = 0; var cr = PFL.cr; PFL.cr = false;
+  if(typeof FRUPD==="function") FRUPD();   // Freundesliste (Namen), Einstellungen, eigenes Profil
+  if(cr){ aboSync(); aboRefresh(); }
+  if(chPage) renderCh();
+  if(typeof pvCm!=="undefined" && pvCm && jp && jp.view) phMetaRefresh();
+  scheduleOverlay(); stRowRender();
+  if(typeof PFO!=="undefined" && PFO) pfoRender(true);
+}
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -14188,7 +14261,7 @@ function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClos
   PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null};
   el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Profil"); pfoRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); pfoLoad(); }
-function pfoClose(now){ var el = $("pfoView"); pfoMapStop(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
+function pfoClose(now){ var el = $("pfoView"); pfoMapStop(); hlFUnwatch(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!PFO){ el.hidden = true; el.innerHTML = ""; } }, 520); }
 function pfoIsFriend(u){ return frState(u)==="friend"; }
 function pfoCreator(){ var p = PFO && PFO.prof || {}; return !!(p.creator || (typeof CREATOR!=="undefined" && CREATOR[PFO.uid])); }
@@ -14197,7 +14270,7 @@ function pfoMyCount(ok){ if(!ok || !fbDb || !acct.user || !PROF) return; var n =
   fbDb.collection("profiles").doc(acct.user.uid).set({nFr:n}, {merge:true}).catch(function(){}); }
 function pfoLoad(){ var u = PFO && PFO.uid; if(!u || !fbDb) return;
   fbDb.collection("profiles").doc(u).get().then(function(d){ if(!PFO || PFO.uid!==u) return; var v = d.exists && d.data(); if(!v) return;
-    PFO.prof = v; CHPROF[u] = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}; if(typeof CREATOR!=="undefined" && v.creator===true) CREATOR[u] = true;
+    PFO.prof = v; pfGot(u, v);   // ersetzt auch veraltete Bild-Kreise überall
     // Creator: Abonnenten = Freunde (zählen automatisch mit) + nicht befreundete Abonnenten (Ferdinand 07.12.2026) → subCount
     var setN = function(n){ if(PFO && PFO.uid===u){ PFO.subs = n; pfoRender(true); } };
     if(v.creator===true){ if(typeof subCount==="function") subCount(u, setN);
@@ -14391,7 +14464,7 @@ function hlWatch(){
     lsSet(k, JSON.stringify(HL)); hlRefresh();
   }, function(){});
 }
-function hlStop(){ if(hlUnsub) hlUnsub(); hlUnsub = null; HL = []; HLED = null; HLF = {}; }
+function hlStop(){ if(hlUnsub) hlUnsub(); hlUnsub = null; hlFUnwatch(); HL = []; HLED = null; HLF = {}; }
 function hlRefresh(){ if(profOpen && typeof renderProfile==="function") renderProfile(); }
 function hlGet(id){ return HL.filter(function(h){ return h.id===id; })[0]; }
 function hlCreator(){ return !!(PROF && PROF.creator===true); }
@@ -14511,10 +14584,14 @@ function hlPub(h){ if(!fbDb || !acct.user) return; var me = acct.user.uid, C = h
   put("f", F); put("a", A); }
 /* ---------- Highlights anderer Personen (fremde Profilseite): Freunde lesen lv "f", alle anderen lv "a" ---------- */
 function hlFKey(u){ return u+"|"+(frState(u)==="friend" ? "f" : "a"); }
-function hlFLoad(u){ var K = hlFKey(u); if(!fbDb || !acct.user || !u || HLF[K]) return; HLF[K] = {busy:true, list:[]};
+// live, solange die Profilseite offen ist (Ferdinand 07.12.2026: neue Inhalte ohne Neuladen); nur ein Zuhörer gleichzeitig
+var HLFW = {k:"", un:null};
+function hlFLoad(u){ var K = hlFKey(u); if(!fbDb || !acct.user || !u) return; if(HLFW.k===K && HLF[K]) return;
+  hlFUnwatch(); HLFW.k = K; if(!HLF[K]) HLF[K] = {busy:true, list:[]};
   var lv = K.slice(-1);
-  hlPubCol(u).where("lv", "==", lv).get().then(function(qs){ HLF[K] = {busy:false, list:qs.docs.map(function(d){ var v = d.data()||{}; return {id:d.id, n:v.n||"", ph:Array.isArray(v.ph) ? v.ph : [], upd:+v.upd||+v.at||0}; }).filter(function(x){ return x.ph.length; })};
-    if(typeof PFO!=="undefined" && PFO && PFO.uid===u && typeof pfoRender==="function") pfoRender(true); }, function(){ HLF[K] = {busy:false, list:[]}; }); }
+  try { HLFW.un = hlPubCol(u).where("lv", "==", lv).onSnapshot(function(qs){ if(HLFW.k!==K) return; HLF[K] = {busy:false, list:qs.docs.map(function(d){ var v = d.data()||{}; return {id:d.id, n:v.n||"", ph:Array.isArray(v.ph) ? v.ph : [], upd:+v.upd||+v.at||0}; }).filter(function(x){ return x.ph.length; })};
+    if(typeof PFO!=="undefined" && PFO && PFO.uid===u && typeof pfoRender==="function") pfoRender(true); }, function(){ if(HLFW.k===K){ HLF[K] = {busy:false, list:[]}; HLFW.un = null; } }); } catch(x){ HLF[K] = {busy:false, list:[]}; } }
+function hlFUnwatch(){ if(HLFW.un) try { HLFW.un(); } catch(x){} HLFW = {k:"", un:null}; }
 // Kreis-Reihe der fremden Profilseite: nur selbst erstellte Highlights der Person, neueste links (Ferdinand 07.12.: keine automatischen aus Reisen)
 function pfoHlRow(P){ var u = P && P.uid; if(!u) return ""; hlFLoad(u); var F = (HLF[hlFKey(u)] && HLF[hlFKey(u)].list) || [];
   var L = F.map(function(x){ var c = x.ph.filter(function(p){ return p.cov; })[0] || x.ph[0]; return {k:"h", ts:x.upd, h:"<button type=\"button\" class=\"pfo-hc\" data-act=\"hlfopen\" data-u=\""+esc(u)+"\" data-v=\""+esc(x.id)+"\"><span><img src=\""+c.u+"\" alt=\"\"></span><i>"+esc(x.n)+"</i></button>"}; });
@@ -14607,19 +14684,31 @@ function stWatch(){
   stUnsub = stCol(me).orderBy("at", "desc").limit(120).onSnapshot(function(qs){
     ST.own = qs.docs.map(stRow1); ST.own.forEach(function(x){ if(x.th) CVTH[x.id] = x.th; }); stRowRender(); if(STAR) stArRender(); }, function(){});
 }
-function stStop(){ if(stUnsub) stUnsub(); stUnsub = null; ST = {own:[], by:{}, at:0, busy:false}; STED = null; STIMG = {}; stClose(true); }
+function stStop(){ if(stUnsub) stUnsub(); stUnsub = null; stUnwatch(); ST = {own:[], by:{}, at:0, busy:false}; STED = null; STIMG = {}; stClose(true); }
 // Personen der Leiste: abonnierte Freunde + abonnierte Creator (Ferdinand: „abonniert oder befreundet“; still entabonnierte Freunde nicht)
 function stPeople(){ var o = {}, L = []; aboFriends().forEach(function(f){ if(f.uid && !o[f.uid]){ o[f.uid] = 1; L.push(f.uid); } }); aboCreators().forEach(function(u){ if(u && !o[u]){ o[u] = 1; L.push(u); } }); return L; }
-function stLoad(force){
-  if(!fbDb || !acct.user || ST.busy || (!force && Date.now() - ST.at < 120000)) return;
-  var P = stPeople(); ST.busy = true;
-  Promise.all(P.map(function(u){
-    return fbDb.collection("stidx").doc(u).get().then(function(d){ var l = (d.exists && Array.isArray((d.data()||{}).l)) ? d.data().l : [], now = Date.now();
-      l = l.filter(function(e){ return e && e.s && stMs(e.exp) > now; });
-      return Promise.all(l.map(function(e){ return stCol(u).doc(e.s).get().then(function(x){ return x.exists ? stRow1(x) : null; }, function(){ return null; }); }));
-    }, function(){ return []; }).then(function(L){ ST.by[u] = (L||[]).filter(function(x){ return x && stLive(x); }).sort(function(a, b){ return a.at - b.at; }); });
-  })).then(function(){ ST.busy = false; ST.at = Date.now(); Object.keys(ST.by).forEach(function(u){ if(P.indexOf(u) < 0) delete ST.by[u]; }); stRowRender(); }, function(){ ST.busy = false; });
+/* Stories der anderen live (Ferdinand 07.12.2026: neue Story ohne Neuladen): je Person ein Zuhörer auf stidx/{uid} (kleines Verzeichnis).
+   Kosten: 1 Lesevorgang je Person beim Start, danach nur bei neuer/gelöschter Story; neue Einträge werden einzeln nachgeladen. */
+var STW = {};
+function stLoad(){ ST.live = true; stSync(); }
+function stSync(){
+  if(!ST.live || !fbDb || !acct.user) return; var P = stPeople(), o = {}, ch = false;
+  P.forEach(function(u){ o[u] = 1; if(!STW[u]) stW1(u); });
+  Object.keys(STW).forEach(function(u){ if(o[u]) return; var w = STW[u]; delete STW[u]; if(w.un) try { w.un(); } catch(x){} if(ST.by[u]){ delete ST.by[u]; ch = true; } });
+  if(ch) stRowRender();
 }
+function stW1(u){
+  var w = STW[u] = {un:null, sig:null};
+  try { w.un = fbDb.collection("stidx").doc(u).onSnapshot(function(d){ if(STW[u]!==w) return;
+    var now = Date.now(), l = (d.exists && Array.isArray((d.data()||{}).l)) ? d.data().l : [];
+    l = l.filter(function(e){ return e && e.s && stMs(e.exp) > now; });
+    var sg = l.map(function(e){ return e.s+":"+stMs(e.exp)+":"+(e.lv||""); }).join(","); if(sg===w.sig) return; w.sig = sg;
+    var have = {}; (ST.by[u]||[]).forEach(function(x){ have[x.id] = x; });
+    Promise.all(l.map(function(e){ return have[e.s] && have[e.s].exp===stMs(e.exp) ? have[e.s] : stCol(u).doc(e.s).get().then(function(x){ return x.exists ? stRow1(x) : null; }, function(){ return null; }); }))
+      .then(function(L){ if(STW[u]!==w || w.sig!==sg) return; ST.by[u] = L.filter(function(x){ return x && stLive(x); }).sort(function(a, b){ return a.at - b.at; }); ST.at = Date.now(); stRowRender(); });
+  }, function(){ if(STW[u]!==w) return; w.sig = ""; if(ST.by[u]){ delete ST.by[u]; stRowRender(); } }); } catch(x){ w.un = null; }
+}
+function stUnwatch(){ Object.keys(STW).forEach(function(u){ var w = STW[u]; if(w.un) try { w.un(); } catch(x){} }); STW = {}; }
 function stSeenAll(L){ return L.every(function(x){ return STSEEN[x.id]; }); }
 function stRowList(){ var P = stPeople().filter(function(u){ return (ST.by[u]||[]).filter(stLive).length; });
   return P.map(function(u){ var L = ST.by[u].filter(stLive); return {u:u, L:L, seen:stSeenAll(L), cf:L.some(function(x){ return x.lv==="g" && !STSEEN[x.id]; }), at:L[L.length-1].at}; })
@@ -25545,7 +25634,7 @@ document.addEventListener("click", function(e){
     case "dcplan": var dk0 = t.getAttribute("data-k"); jpPopover("dc", t, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); break;
     case "dcday": dcAdd(t.getAttribute("data-k"), t.getAttribute("data-day")); break;
     case "dcmap": var dcr = DC.byKey[t.getAttribute("data-k")]; if(dcr){ closeDcPage(); poiSel = {n:dcr.n, cls:"", sub:"", c:dcr.c || "sight", la:dcr.la, lo:dcr.lo, addr:dcr.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:dcr.la, lo:dcr.lo}, 16, true); } break;
-    case "dcreload": DC.at = 0; dcLoad(); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
+    case "dcreload": dcLoad(true); if(dcSrc==="all") pubLoad(true); if(dcSrc==="abos") abpLoad(true); break;
     case "dcsrcset": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "dcdemoset": lsSet("rp-dcdemo", dcDemoOn() ? "0" : "1"); DCSIG = ""; refreshSettings(); if(dcPage) renderDc(); break;
     case "locshareset": setGhost(!ghostOn()); refreshSettings(); break;

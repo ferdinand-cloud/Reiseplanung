@@ -28,19 +28,31 @@ function stWatch(){
   stUnsub = stCol(me).orderBy("at", "desc").limit(120).onSnapshot(function(qs){
     ST.own = qs.docs.map(stRow1); ST.own.forEach(function(x){ if(x.th) CVTH[x.id] = x.th; }); stRowRender(); if(STAR) stArRender(); }, function(){});
 }
-function stStop(){ if(stUnsub) stUnsub(); stUnsub = null; ST = {own:[], by:{}, at:0, busy:false}; STED = null; STIMG = {}; stClose(true); }
+function stStop(){ if(stUnsub) stUnsub(); stUnsub = null; stUnwatch(); ST = {own:[], by:{}, at:0, busy:false}; STED = null; STIMG = {}; stClose(true); }
 // Personen der Leiste: abonnierte Freunde + abonnierte Creator (Ferdinand: „abonniert oder befreundet“; still entabonnierte Freunde nicht)
 function stPeople(){ var o = {}, L = []; aboFriends().forEach(function(f){ if(f.uid && !o[f.uid]){ o[f.uid] = 1; L.push(f.uid); } }); aboCreators().forEach(function(u){ if(u && !o[u]){ o[u] = 1; L.push(u); } }); return L; }
-function stLoad(force){
-  if(!fbDb || !acct.user || ST.busy || (!force && Date.now() - ST.at < 120000)) return;
-  var P = stPeople(); ST.busy = true;
-  Promise.all(P.map(function(u){
-    return fbDb.collection("stidx").doc(u).get().then(function(d){ var l = (d.exists && Array.isArray((d.data()||{}).l)) ? d.data().l : [], now = Date.now();
-      l = l.filter(function(e){ return e && e.s && stMs(e.exp) > now; });
-      return Promise.all(l.map(function(e){ return stCol(u).doc(e.s).get().then(function(x){ return x.exists ? stRow1(x) : null; }, function(){ return null; }); }));
-    }, function(){ return []; }).then(function(L){ ST.by[u] = (L||[]).filter(function(x){ return x && stLive(x); }).sort(function(a, b){ return a.at - b.at; }); });
-  })).then(function(){ ST.busy = false; ST.at = Date.now(); Object.keys(ST.by).forEach(function(u){ if(P.indexOf(u) < 0) delete ST.by[u]; }); stRowRender(); }, function(){ ST.busy = false; });
+/* Stories der anderen live (Ferdinand 07.12.2026: neue Story ohne Neuladen): je Person ein Zuhörer auf stidx/{uid} (kleines Verzeichnis).
+   Kosten: 1 Lesevorgang je Person beim Start, danach nur bei neuer/gelöschter Story; neue Einträge werden einzeln nachgeladen. */
+var STW = {};
+function stLoad(){ ST.live = true; stSync(); }
+function stSync(){
+  if(!ST.live || !fbDb || !acct.user) return; var P = stPeople(), o = {}, ch = false;
+  P.forEach(function(u){ o[u] = 1; if(!STW[u]) stW1(u); });
+  Object.keys(STW).forEach(function(u){ if(o[u]) return; var w = STW[u]; delete STW[u]; if(w.un) try { w.un(); } catch(x){} if(ST.by[u]){ delete ST.by[u]; ch = true; } });
+  if(ch) stRowRender();
 }
+function stW1(u){
+  var w = STW[u] = {un:null, sig:null};
+  try { w.un = fbDb.collection("stidx").doc(u).onSnapshot(function(d){ if(STW[u]!==w) return;
+    var now = Date.now(), l = (d.exists && Array.isArray((d.data()||{}).l)) ? d.data().l : [];
+    l = l.filter(function(e){ return e && e.s && stMs(e.exp) > now; });
+    var sg = l.map(function(e){ return e.s+":"+stMs(e.exp)+":"+(e.lv||""); }).join(","); if(sg===w.sig) return; w.sig = sg;
+    var have = {}; (ST.by[u]||[]).forEach(function(x){ have[x.id] = x; });
+    Promise.all(l.map(function(e){ return have[e.s] && have[e.s].exp===stMs(e.exp) ? have[e.s] : stCol(u).doc(e.s).get().then(function(x){ return x.exists ? stRow1(x) : null; }, function(){ return null; }); }))
+      .then(function(L){ if(STW[u]!==w || w.sig!==sg) return; ST.by[u] = L.filter(function(x){ return x && stLive(x); }).sort(function(a, b){ return a.at - b.at; }); ST.at = Date.now(); stRowRender(); });
+  }, function(){ if(STW[u]!==w) return; w.sig = ""; if(ST.by[u]){ delete ST.by[u]; stRowRender(); } }); } catch(x){ w.un = null; }
+}
+function stUnwatch(){ Object.keys(STW).forEach(function(u){ var w = STW[u]; if(w.un) try { w.un(); } catch(x){} }); STW = {}; }
 function stSeenAll(L){ return L.every(function(x){ return STSEEN[x.id]; }); }
 function stRowList(){ var P = stPeople().filter(function(u){ return (ST.by[u]||[]).filter(stLive).length; });
   return P.map(function(u){ var L = ST.by[u].filter(stLive); return {u:u, L:L, seen:stSeenAll(L), cf:L.some(function(x){ return x.lv==="g" && !STSEEN[x.id]; }), at:L[L.length-1].at}; })

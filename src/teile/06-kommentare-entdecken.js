@@ -378,14 +378,39 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
 
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
 var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
-function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); if(Date.now() - DC.at > 120000) dcLoad(); }
+function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); dcLoad(); }
 function closeDcPage(){ if(!dcPage) return; dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
-function dcLoad(){
+/* Entdecken live (Ferdinand 07.12.2026: Hochgeladenes ist ohne Neuladen für alle da): Abfragen bleiben als Zuhörer offen statt
+   alle 2 Minuten neu zu laden. LQ[name] = {key, un, res}. Kosten: Start wie get, danach nur geänderte/neue Beiträge.
+   Ist der Feed gerade nach unten gescrollt, wird erst neu gezeichnet, wenn man wieder oben ist (nichts springt beim Ansehen). */
+var LQ = {};
+function lqOn(name, key, queries, cb, err){ var o = LQ[name]; if(o && o.key===key) return false; lqOff(name);
+  o = LQ[name] = {key:key, un:[], res:new Array(queries.length), got:0, n:queries.length};
+  queries.forEach(function(q, i){ try { o.un.push(q.onSnapshot(function(qs){ if(LQ[name]!==o) return; if(!o.res[i]) o.got++; o.res[i] = qs; if(o.got===o.n) cb(o.res); },
+    function(e){ if(LQ[name]!==o) return; if(!o.res[i]){ o.got++; o.res[i] = {docs:[]}; } if(err) err(e); else if(o.got===o.n) cb(o.res); })); } catch(x){ if(!o.res[i]){ o.got++; o.res[i] = {docs:[]}; } } });
+  if(o.got===o.n) cb(o.res);
+  return true; }
+function lqOff(name){ var o = LQ[name]; if(!o) return; o.un.forEach(function(f){ try { f(); } catch(x){} }); delete LQ[name]; }
+function lqStopAll(){ Object.keys(LQ).forEach(lqOff); DC.live = false; }
+function dcLive(){ if(!dcPage) return; var f = $("dcFeed"); if(f && f.scrollTop > 40){ DC.pend = true; return; } DC.pend = false; renderDc(); }
+document.addEventListener("scroll", function(e){ if(DC.pend && dcPage && e.target && e.target.id==="dcFeed" && e.target.scrollTop <= 40){ DC.pend = false; renderDc(); } }, true);
+function dcLoad(force){
   if(!fbDb || !acct.user){ renderDc(); return; }
-  var fr = FR.friends.filter(function(f){ return f.uid; }); DC.busy = true; DC.err = ""; renderDc();
-  Promise.all(fr.map(function(f){ return recCol(f.uid).orderBy("at", "desc").limit(150).get().then(function(qs){ return qs.docs.map(function(d){ var v = d.data(); v.key = f.uid+"/"+d.id; v.fname = f.name || v.name || ""; return v; }).filter(function(v){ return !recFromMyTrip(v); }); }, function(){ return []; }); }))
-    .then(function(all){ DC.items = [].concat.apply([], all); DC.byKey = {}; DC.items.concat(PUB.items).forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now(); DC.busy = false; if(dcPage) renderDc(); if(SUG.tab==="fr" && $("catPop") && !$("catPop").hidden && $("catPop").querySelector(".sug-card")) renderSug();
-      if(sel) renderCard(); if(jp && !jp.view && !$("jPop").hidden && !(document.activeElement && /^(cmIn|nText)$/.test(document.activeElement.id))) renderJPop(); });
+  DC.live = true; var fr = FR.friends.filter(function(f){ return f.uid; }), on = {}, ch = false;
+  if(force) Object.keys(LQ).forEach(function(n){ if(n.indexOf("dcf:")===0) lqOff(n); });
+  fr.forEach(function(f){ var n = "dcf:"+f.uid; on[n] = 1; if(LQ[n]) return; ch = true; lqOn(n, "1", [recCol(f.uid).orderBy("at", "desc").limit(150)], dcMerge); });
+  Object.keys(LQ).forEach(function(n){ if(n.indexOf("dcf:")===0 && !on[n]){ lqOff(n); ch = true; } });
+  if(ch && !DC.at){ DC.busy = true; DC.err = ""; renderDc(); }
+  if(ch) dcMerge();
+}
+// Beiträge aller Freunde zusammenführen, sobald jeder Freund einmal geantwortet hat
+function dcMerge(){
+  var fr = FR.friends.filter(function(f){ return f.uid; });
+  if(fr.some(function(f){ var o = LQ["dcf:"+f.uid]; return !o || o.got < o.n; })) return;
+  DC.items = [].concat.apply([], fr.map(function(f){ return LQ["dcf:"+f.uid].res[0].docs.map(function(d){ var v = d.data(); v.key = f.uid+"/"+d.id; v.fname = FRNAMES[f.uid] || f.name || v.name || ""; return v; }).filter(function(v){ return !recFromMyTrip(v); }); }));
+  DC.byKey = {}; DC.items.concat(PUB.items, ABP.items).forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); DC.at = Date.now(); DC.busy = false; dcLive();
+  if(SUG.tab==="fr" && $("catPop") && !$("catPop").hidden && $("catPop").querySelector(".sug-card")) renderSug();
+  if(sel) renderCard(); if(jp && !jp.view && !$("jPop").hidden && !(document.activeElement && /^(cmIn|nText)$/.test(document.activeElement.id))) renderJPop();
 }
 /* Öffentliche Empfehlungen laden: rund um die Reise über Geohash-Zellen (9 Abfragen), sonst die neuesten */
 var PUB = {items:[], key:"", busy:false, err:"", at:0}, PUBHIDE = null;
@@ -393,28 +418,28 @@ function pubHidden(){ if(!PUBHIDE){ try { PUBHIDE = JSON.parse(lsGet("rp-pubhide
 function pubCells(C){ var out = {}; [-1, 0, 1].forEach(function(dy){ [-1, 0, 1].forEach(function(dx){ out[geohash(C.la + dy*0.176, C.lo + dx*0.352, 4)] = 1; }); }); return Object.keys(out); }
 function pubLoad(force){
   if(!fbDb || !acct.user) return; var tg = dcTgt(), C = tg && !tg.wide && tg.C, here = !!C, key = here ? pubCells(C).join(",") : "neu";
-  if(!force && PUB.key===key && Date.now() - PUB.at < 120000) return;
+  if(force) lqOff("pub"); if(LQ.pub && LQ.pub.key===key) return;
   PUB.key = key; PUB.busy = true; PUB.err = ""; var me = acct.user.uid;
-  var qs = here ? pubCells(C).map(function(c){ return pubCol().where("gh", ">=", c).where("gh", "<", c+"~").limit(80).get(); }) : [pubCol().orderBy("at", "desc").limit(100).get()];
-  Promise.all(qs).then(function(res){
+  var qs = here ? pubCells(C).map(function(c){ return pubCol().where("gh", ">=", c).where("gh", "<", c+"~").limit(80); }) : [pubCol().orderBy("at", "desc").limit(100)];
+  lqOn("pub", key, qs, function(res){
     if(PUB.key!==key) return; var seen = {}, out = [];
     res.forEach(function(q){ q.docs.forEach(function(d){ var v = d.data(); if(!v || !v.by || v.by===me || seen[d.id]) return; seen[d.id] = 1;
       v.pid = d.id; v.key = v.by+"/"+d.id.slice(v.by.length + 1); v.fname = v.name || ""; v.pub = 1; v.cm = v.cm || []; if(!recFromMyTrip(v)) out.push(v); }); });
-    PUB.items = out; PUB.at = Date.now(); PUB.busy = false; out.forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); if(dcPage) renderDc();
-  }, function(e){ if(PUB.key!==key) return; PUB.busy = false; PUB.err = "Öffentliche Empfehlungen konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; if(dcPage) renderDc(); });
+    PUB.items = out; PUB.at = Date.now(); PUB.busy = false; PUB.err = ""; out.forEach(function(r){ DC.byKey[r.key] = DC.byKey[r.key] && !DC.byKey[r.key].pub ? DC.byKey[r.key] : r; }); dcLive();
+  }, function(e){ if(PUB.key!==key) return; PUB.busy = false; PUB.err = "Öffentliche Empfehlungen konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; dcLive(); });
 }
 /* Abos in Entdecken: öffentliche Beiträge (pub) der abonnierten Creator, mit denen man nicht befreundet ist */
 var ABP = {items:[], key:"", busy:false, err:"", at:0};
 function abpLoad(force){
   if(!fbDb || !acct.user) return; var us = aboCreators().slice().sort(), key = us.join(",");
-  if(!us.length){ ABP.items = []; ABP.key = key; ABP.busy = false; return; }
-  if(!force && ABP.key===key && Date.now() - ABP.at < 120000) return;
+  if(!us.length){ lqOff("abp"); ABP.items = []; ABP.key = key; ABP.busy = false; return; }
+  if(force) lqOff("abp"); if(LQ.abp && LQ.abp.key===key) return;
   ABP.key = key; ABP.busy = true; ABP.err = ""; var parts = []; for(var i = 0; i < us.length; i += 30) parts.push(us.slice(i, i + 30));
-  Promise.all(parts.map(function(p){ return pubCol().where("by", "in", p).limit(150).get(); })).then(function(res){
+  lqOn("abp", key, parts.map(function(p){ return pubCol().where("by", "in", p).limit(150); }), function(res){
     if(ABP.key!==key) return; var out = [];
     res.forEach(function(q){ q.docs.forEach(function(d){ var v = d.data(); if(!v || !v.by) return; v.pid = d.id; v.key = v.by+"/"+d.id.slice(v.by.length + 1); v.fname = FRNAMES[v.by] || v.name || ""; v.pub = 1; v.cm = v.cm || []; if(!recFromMyTrip(v)) out.push(v); }); });
-    ABP.items = out; ABP.at = Date.now(); ABP.busy = false; out.forEach(function(r){ if(!DC.byKey[r.key]) DC.byKey[r.key] = r; }); if(dcPage) renderDc();
-  }, function(e){ if(ABP.key!==key) return; ABP.busy = false; ABP.err = "Abos konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; if(dcPage) renderDc(); });
+    ABP.items = out; ABP.at = Date.now(); ABP.busy = false; ABP.err = ""; out.forEach(function(r){ DC.byKey[r.key] = DC.byKey[r.key] && !DC.byKey[r.key].pub ? DC.byKey[r.key] : r; }); dcLive();
+  }, function(e){ if(ABP.key!==key) return; ABP.busy = false; ABP.err = "Abos konnten nicht geladen werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : "")+"."; dcLive(); });
 }
 // Wessen Beitrag? (Schlüssel beginnt mit der Konto-ID) – nicht abonnierte Freunde erscheinen in Entdecken nirgends
 function dcBy(r){ return r.by || String(r.key||"").split("/")[0]; }

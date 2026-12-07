@@ -16,7 +16,7 @@ function hlWatch(){
     lsSet(k, JSON.stringify(HL)); hlRefresh();
   }, function(){});
 }
-function hlStop(){ if(hlUnsub) hlUnsub(); hlUnsub = null; HL = []; HLED = null; HLF = {}; }
+function hlStop(){ if(hlUnsub) hlUnsub(); hlUnsub = null; hlFUnwatch(); HL = []; HLED = null; HLF = {}; }
 function hlRefresh(){ if(profOpen && typeof renderProfile==="function") renderProfile(); }
 function hlGet(id){ return HL.filter(function(h){ return h.id===id; })[0]; }
 function hlCreator(){ return !!(PROF && PROF.creator===true); }
@@ -136,10 +136,14 @@ function hlPub(h){ if(!fbDb || !acct.user) return; var me = acct.user.uid, C = h
   put("f", F); put("a", A); }
 /* ---------- Highlights anderer Personen (fremde Profilseite): Freunde lesen lv "f", alle anderen lv "a" ---------- */
 function hlFKey(u){ return u+"|"+(frState(u)==="friend" ? "f" : "a"); }
-function hlFLoad(u){ var K = hlFKey(u); if(!fbDb || !acct.user || !u || HLF[K]) return; HLF[K] = {busy:true, list:[]};
+// live, solange die Profilseite offen ist (Ferdinand 07.12.2026: neue Inhalte ohne Neuladen); nur ein Zuhörer gleichzeitig
+var HLFW = {k:"", un:null};
+function hlFLoad(u){ var K = hlFKey(u); if(!fbDb || !acct.user || !u) return; if(HLFW.k===K && HLF[K]) return;
+  hlFUnwatch(); HLFW.k = K; if(!HLF[K]) HLF[K] = {busy:true, list:[]};
   var lv = K.slice(-1);
-  hlPubCol(u).where("lv", "==", lv).get().then(function(qs){ HLF[K] = {busy:false, list:qs.docs.map(function(d){ var v = d.data()||{}; return {id:d.id, n:v.n||"", ph:Array.isArray(v.ph) ? v.ph : [], upd:+v.upd||+v.at||0}; }).filter(function(x){ return x.ph.length; })};
-    if(typeof PFO!=="undefined" && PFO && PFO.uid===u && typeof pfoRender==="function") pfoRender(true); }, function(){ HLF[K] = {busy:false, list:[]}; }); }
+  try { HLFW.un = hlPubCol(u).where("lv", "==", lv).onSnapshot(function(qs){ if(HLFW.k!==K) return; HLF[K] = {busy:false, list:qs.docs.map(function(d){ var v = d.data()||{}; return {id:d.id, n:v.n||"", ph:Array.isArray(v.ph) ? v.ph : [], upd:+v.upd||+v.at||0}; }).filter(function(x){ return x.ph.length; })};
+    if(typeof PFO!=="undefined" && PFO && PFO.uid===u && typeof pfoRender==="function") pfoRender(true); }, function(){ if(HLFW.k===K){ HLF[K] = {busy:false, list:[]}; HLFW.un = null; } }); } catch(x){ HLF[K] = {busy:false, list:[]}; } }
+function hlFUnwatch(){ if(HLFW.un) try { HLFW.un(); } catch(x){} HLFW = {k:"", un:null}; }
 // Kreis-Reihe der fremden Profilseite: nur selbst erstellte Highlights der Person, neueste links (Ferdinand 07.12.: keine automatischen aus Reisen)
 function pfoHlRow(P){ var u = P && P.uid; if(!u) return ""; hlFLoad(u); var F = (HLF[hlFKey(u)] && HLF[hlFKey(u)].list) || [];
   var L = F.map(function(x){ var c = x.ph.filter(function(p){ return p.cov; })[0] || x.ph[0]; return {k:"h", ts:x.upd, h:"<button type=\"button\" class=\"pfo-hc\" data-act=\"hlfopen\" data-u=\""+esc(u)+"\" data-v=\""+esc(x.id)+"\"><span><img src=\""+c.u+"\" alt=\"\"></span><i>"+esc(x.n)+"</i></button>"}; });
