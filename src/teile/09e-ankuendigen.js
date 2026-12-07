@@ -34,19 +34,19 @@ function anWatch(){
   var since = function(k){ var K = "rp-an-"+k+"-"+me, v = +(lsGet(K)||0); if(!v){ v = Date.now(); lsSet(K, String(v)); } return v; };
   var sIn = since("in"), sTip = since("tip");
   anUns.push(anCol("mine").onSnapshot(function(qs){
-    AN.mine = qs.docs.map(function(d){ var v = d.data()||{}; v.id = d.id; return v; });
+    AN.mine = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.id = d.id; return v; });
     if(anFirst.mine){ anFirst.mine = false; setTimeout(anSync, 4000); }
     anRefresh();
   }, function(){}));
   anUns.push(anCol("in", me).onSnapshot(function(qs){
-    AN.inbox = qs.docs.map(function(d){ var v = d.data()||{}; v.key = d.id; return v; });
-    qs.docChanges().forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data()||{};
+    AN.inbox = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.key = d.id; return v; });
+    (qs.docChanges ? qs.docChanges() : []).forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data()||{};
       if((v.at||0) > sIn && anActive(v)) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
     anFirst["in"] = false; anRefresh();
   }, function(){}));
   anUns.push(anCol("tips", me).onSnapshot(function(qs){
-    AN.tips = qs.docs.map(function(d){ var v = d.data()||{}; v.id = d.id; return v; });
-    qs.docChanges().forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data()||{}, p = anGet(v.pid);
+    AN.tips = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.id = d.id; return v; });
+    (qs.docChanges ? qs.docChanges() : []).forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data()||{}, p = anGet(v.pid);
       if((v.at||0) > sTip) ntAdd({id:"tip:"+ch.doc.id, type:"tip", pid:v.pid, at:v.at, text:anName(v.from, v.fromN)+" hat dir einen Tipp"+(p ? " für "+p.z : "")+" geschickt", sub:v.kind==="t" ? String(v.note||"").slice(0, 90) : (v.n||"")}); });
     anFirst.tips = false; anRefresh();
   }, function(){}));
