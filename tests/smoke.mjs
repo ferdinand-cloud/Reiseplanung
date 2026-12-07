@@ -4240,7 +4240,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   const an = await page.evaluate(() => getComputedStyle(document.querySelector("#askPop .ag-card")).animationName);
   ok(an==="srup", "„Tipps holen“ fährt nicht ganz von unten ein: "+an);
   const d5 = await v("#askPop .ag-card"); ok(near(d5), "Tipps holen: "+d5+" px/s");
-  await page.waitForTimeout(700); await shot("von-unten-tipps");
+  await page.waitForFunction(() => !document.getElementById("askPop").classList.contains("sh-in"), null, {timeout:3000}).catch(() => {}); await shot("von-unten-tipps");
   const fl = await page.evaluate(() => ["#askPop .ag-card", "#askPop .sh-head"].map(q => getComputedStyle(document.querySelector(q)).backgroundColor));
   ok(fl[0]===fl[1] && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(fl[0]), "„Tipps holen“ durchsichtig/zweifarbig (anders als „Neue Reise“): "+fl.join(" / "));
   await page.locator("#askPop [data-act=askpick]").first().click(); await page.waitForTimeout(60);
@@ -4249,7 +4249,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   await page.locator("#zsView [data-act=zplan]").click(); await page.waitForTimeout(60);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector("#tripPop .ag-card")).animationName)==="srup", "„Neue Reise“ fährt nicht ganz von unten ein");
   const d6 = await v("#tripPop .ag-card"); ok(near(d6), "Neue Reise: "+d6+" px/s");
-  await page.waitForTimeout(700); await shot("von-unten-neue-reise");
+  await page.waitForFunction(() => !document.getElementById("tripPop").classList.contains("sh-in"), null, {timeout:3000}).catch(() => {}); await shot("von-unten-neue-reise");
   await rp(`tdraft.name = "Rom"; renderSheet(); true`); await page.waitForTimeout(60);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector("#tripPop .ag-card")).animationName)==="none", "„Neue Reise“ fährt beim Neuzeichnen erneut ein");
   await rp(`closeTrip(); zClosePop(); closeProfile(); true`);
