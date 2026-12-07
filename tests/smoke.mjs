@@ -8215,6 +8215,15 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   await page.waitForTimeout(300);
   ok(await rp(`map.getProjection() && map.getProjection().type`)==="globe", "Projektion nicht Globus: "+await rp(`JSON.stringify(map.getProjection())`));
   ok(await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund fehlt beim Rauszoomen");
+  // weitestes Rauszoomen: Globus höchstens ~90 % der Bildbreite klein (Ferdinand 07.12.), darunter lässt die Karte nicht zoomen
+  const mz = await rp(`map.getMinZoom()`), want = Math.log2(1.02*390*Math.PI/512);
+  ok(Math.abs(mz - want) < .02, "Mindest-Zoom für den Globus falsch: "+mz+" statt "+want);
+  await rp(`map.jumpTo({zoom:0}); true`); await page.waitForTimeout(400); await shot("globus-min"); ok(await rp(`map.getZoom()`) > want - .6, "Karte lässt sich weiter als bis zum Globus rauszoomen: "+await rp(`map.getZoom()`));
+  // hell über Weltraum: Glas der unteren Knöpfe deckender, über der Stadt wieder normal
+  ok(await rp(`document.body.classList.contains("mapspace")`), "Weltraum unten: Glas nicht deckender (body.mapspace fehlt)");
+  const lgA = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--lg-bg"));
+  ok(/78%/.test(lgA), "Glas über Weltraum nicht deckender: "+lgA);
+  await rp(`map.jumpTo({zoom:1.5}); true`);
   // New York vorne sichtbar, Tokio auf der Rückseite → außerhalb des Bildes (SVG-Overlay zeichnet es nicht)
   const ny = await rp(`pt({la:40.7, lo:-74})`), tk = await rp(`pt({la:35.68, lo:139.7})`);
   ok(ny[0] > 0 && ny[0] < 390 && ny[1] > 0 && ny[1] < 844, "New York nicht im Bild: "+JSON.stringify(ny));
@@ -8224,9 +8233,11 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   // Stadtzoom: flach wie bisher, Punkte deckungsgleich mit Mercator
   await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:14}); true`); await page.waitForTimeout(200);
   ok(!await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund bei Stadtzoom");
+  ok(!await rp(`document.body.classList.contains("mapspace")`), "Stadtzoom: Glas bleibt deckend (mapspace)");
   const a = await rp(`pt({la:40.76, lo:-73.98})`), b = await rp(`(function(){ var q = map.project([-73.98, 40.76]); return [q.x, q.y]; })()`);
   ok(Math.abs(a[0]-b[0]) < .5 && Math.abs(a[1]-b[1]) < .5 && a[0] > 0, "Punkt bei Stadtzoom verschoben: "+JSON.stringify([a, b]));
   await rp(`GLOBE = false; globeSet(); map.jumpTo({center:[-73.985, 40.758], zoom:12}); true`);
+  ok(await rp(`map.getMinZoom()`)===0, "Flache Karte: Mindest-Zoom bleibt gesetzt");
 });
 
 await test("3D-Karte: nach Rauszoomen aus 3D (Karte wird flach) lässt sich die Karte weiter verschieben", async () => {
