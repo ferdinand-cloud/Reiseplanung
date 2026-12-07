@@ -393,6 +393,7 @@ function deletePlace(id){
   }, {passive:true});
   document.addEventListener("touchmove", function(e){
     if(!sw) return;
+    if(sorting){ sw.c.style.transform = ""; sw = null; return; } // Ort wird gerade verschoben (2 s gehalten)
     var t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
     if(!sw.mode){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.mode = Math.abs(dx) > Math.abs(dy) ? "h" : "v"; if(sw.mode==="h") sw.c.style.transition = "none"; }
     if(sw.mode!=="h") return;
@@ -1180,17 +1181,51 @@ var sorting = false, sheetPending = false;
     li.classList.add("drag");
     return true;
   }
+  /* Verschieben ohne sichtbaren Griff (Ferdinand 07.12.): Ort 2 s gedrückt halten, dann ziehen.
+     Bewegt sich der Finger vorher (Scrollen, Wischen), startet nichts, bis er wieder gehoben wurde.
+     Rückmeldung: Zeile wird beim Halten langsam dunkler und kleiner, beim Anheben kurze Vibration. */
+  var LP_MS = 2000, lp = null, lpEat = 0;
+  function lpRow(t){
+    if(!t.closest || isRO()) return null;
+    if(t.closest("input,select,textarea,label,.swl,.swr,.swdel,a[href]")) return null;
+    var li = t.closest("#body ol.plan li.st, #body ol.plan li.hx");
+    return li && li.querySelector(".grip") && !li.parentNode.classList.contains("sorting") ? li : null;
+  }
+  function lpStop(){ if(!lp) return; clearTimeout(lp.tm); lp.li.classList.remove("lp"); lp = null; }
+  function lpStart(li, x, y, pid){
+    lpStop();
+    lp = {li:li, x:x, y:y, pid:pid, t0:Date.now(), s:($("body")||{}).scrollTop};
+    li.classList.add("lp");
+    lp.tm = setTimeout(function(){
+      if(!lp || d) return; var L = lp; lpStop();
+      if(Math.abs((($("body")||{}).scrollTop||0) - (L.s||0)) > 2) return;
+      try { if(navigator.vibrate) navigator.vibrate(15); } catch(x){}
+      lpEat = Date.now() + 600;
+      begin(L.li.querySelector(".grip"), L.y, L.pid);
+    }, LP_MS);
+  }
+  function lpMove(x, y){ if(lp && (Math.abs(x - lp.x) > 8 || Math.abs(y - lp.y) > 8)) lpStop(); }
+  // Antippen nach dem Ziehen öffnet nichts
+  document.addEventListener("click", function(e){ if(Date.now() < lpEat){ e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("contextmenu", function(e){ if(lp || d) e.preventDefault(); });
   document.addEventListener("pointerdown", function(e){
     if(e.pointerType==="touch") return;
-    var g = e.target.closest(".grip"); if(!g || e.button>0 || g.closest(".ch-pollc")) return;
-    e.preventDefault();
-    if(begin(g, e.clientY, e.pointerId)){ try{ g.setPointerCapture(e.pointerId); }catch(_){} }
+    var g = e.target.closest(".grip");
+    if(g && e.button===0 && !g.closest(".ch-pollc")){ e.preventDefault(); if(begin(g, e.clientY, e.pointerId)){ try{ g.setPointerCapture(e.pointerId); }catch(_){} } return; }
+    var li = e.button===0 && lpRow(e.target); if(li) lpStart(li, e.clientX, e.clientY, e.pointerId);
   });
+  document.addEventListener("pointermove", function(e){ if(lp && e.pointerId===lp.pid) lpMove(e.clientX, e.clientY); });
+  document.addEventListener("pointerup", function(){ if(lp && lp.pid!=="t"){ if(Date.now() - lp.t0 > 500) lpEat = Date.now() + 600; lpStop(); } });
   document.addEventListener("touchstart", function(e){
-    var g = e.target.closest && e.target.closest(".grip"); if(!g || e.touches.length!==1 || d || g.closest(".ch-pollc")) return;
-    e.preventDefault();
-    begin(g, e.touches[0].clientY, "t");
-  }, {passive:false});
+    var g = e.target.closest && e.target.closest(".grip");
+    if(g && e.touches.length===1 && !d && g.closest(".ch-pollc")) return;
+    if(e.touches.length!==1 || d){ lpStop(); return; }
+    var li = lpRow(e.target); if(li) lpStart(li, e.touches[0].clientX, e.touches[0].clientY, "t");
+  }, {passive:true});
+  document.addEventListener("touchmove", function(e){ if(lp && lp.pid==="t") lpMove(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  function lpEnd(){ if(lp && lp.pid==="t"){ if(Date.now() - lp.t0 > 500) lpEat = Date.now() + 600; lpStop(); } } // lange gehalten, aber abgebrochen: öffnet nichts
+  document.addEventListener("touchend", lpEnd); document.addEventListener("touchcancel", lpEnd);
+  document.addEventListener("scroll", function(){ if(lp) lpStop(); }, true);
   document.addEventListener("touchmove", function(e){
     if(!d || d.id!=="t") return;
     e.preventDefault();

@@ -5038,9 +5038,18 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 .pl-zn b{display:flex;align-items:center;gap:6px}
 .pl-zch{display:inline-grid;place-items:center;width:18px;height:18px;color:var(--muted);transition:transform .2s ease}.pl-zch svg{width:14px;height:14px}
 .pl-zb.zcl .pl-zch{transform:rotate(-90deg)}
-/* S2: Griff in der Insel ohne eigene graue Fläche (sonst grauer Streifen links in jeder Zeile) */
-#body ol.plan li.st .lcol .grip{background:none;border-radius:0}
-#body ol.plan li.st .lcol .grip:active,#body ol.plan.sorting .st.drag .grip{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+/* Tagesplan: kein sichtbarer Griff mehr (Ferdinand 07.12.) – Ort 2 s gedrückt halten, dann ziehen.
+   Der Griff bleibt unsichtbar im DOM für Tastatur (Pfeiltasten) und Vorlesen. */
+#body ol.plan li.st .lcol .grip,#body ol.plan li.hx .grip{position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;margin:-1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;border:0 !important;background:none !important;opacity:0 !important}
+#body ol.plan li.st .lcol .grip::before{display:none}
+#body ol.plan li.st > .stc{padding-left:10px !important}
+#body ol.plan li.st,#body ol.plan li.hx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Halten: Zeile wird langsam tiefer (2 s), dann hebt sie sich an */
+#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transition:transform 1.9s cubic-bezier(.3,0,.2,1),background-color 1.9s linear !important;transform:scale(.97);background-color:color-mix(in srgb,var(--ink) 7%,var(--a1)) !important}
+#body ol.plan.sorting li.st.drag,#body ol.plan.sorting li.hx.drag{animation:lpLift .18s ease-out both;outline:0 !important;border-radius:14px;box-shadow:0 12px 28px rgba(14,22,30,.22) !important}
+#body ol.plan.sorting li.st.drag > .stc{background:var(--sheet) !important;border-radius:14px}
+@keyframes lpLift{from{scale:.97}to{scale:1.03}}
+@media (prefers-reduced-motion:reduce){#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transform:none}#body ol.plan.sorting li.st.drag,#body ol.plan.sorting li.hx.drag{animation:none}}
 /*@@ ende @@*/
 </style>
 </head>
@@ -15593,7 +15602,7 @@ var DM_ROLES = {
     {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
     {ch:"plan", s:"stay", t:"Unterkünfte planen", p:"Im Planer unter „Unterkünfte“ siehst du für jede Nacht, wo ihr schlaft, und offene Nächte fallen sofort auf. Kandidaten vergleichst du nach Bewertung, Preis und Lage; „Einplanen“ legt die Nächte fest.", ring:".ms-h2", f:[176,226], real:{v:"stay", el:"#plView .stay"}},
     {ch:"plan", t:"Tag für Tag planen", p:"Links wählst du den Reisetag. Im Tagesplan stehen deine Stopps in der richtigen Reihenfolge, auf der Karte siehst du die Route mit Fußwegen und U-Bahn.", on:".m-rail,.m-sheet,.m-route,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], real:{v:"day", el:"#rail"}},
-    {ch:"plan", t:"Reihenfolge ändern", p:"Halte einen Stopp am Griff links gedrückt und zieh ihn an die gewünschte Stelle. Die Route passt sich automatisch an.", on:".m-sheet", a:"sort", real:{v:"day", el:"#body li.st .grip"}},
+    {ch:"plan", t:"Reihenfolge ändern", p:"Halte einen Stopp 2 Sekunden gedrückt, bis er sich anhebt, und zieh ihn an die gewünschte Stelle. Die Route passt sich automatisch an.", on:".m-sheet", a:"sort", real:{v:"day", el:"#body li.st > .stc"}},
     {ch:"plan", s:"card", t:"Ort antippen", p:"Ein Tipp auf einen Ort öffnet seine Karte: Tipps von Freunden, die nächste Haltestelle und darunter Zur Planung, Route, Details und Mehr.", ring:".mc-plan", f:[38,262], real:{v:"wish", el:"#body li.wi"}},
     {ch:"plan", s:"tk", t:"Tickets immer dabei", p:"Fahrkarten je Etappe und Eintrittskarten je Ort hinterlegst du mit Code, Link und Preis – sichtbar nur für Mitreisende. Du findest sie am Verkehrsmittel einer Etappe und unter Mehr am Ort.", ring:".mk-add", f:[112,222], real:{v:"day", el:"#body [data-act=lmpick]"}},
     {ch:"go", s:"lay", t:"Die Karte kennt dein Reiseziel", p:"Über die Ebenen blendest du ÖPNV, Bezirke und Cafés ein – vom Verkehrsmittel bis zur einzelnen Linie. Das gilt nicht nur für New York: Wohin du die Karte auch schiebst, lädt die App die Linien dazu, am Reiseziel auch die Bezirke.", ring:".ml-tr", f:[150,70], real:{v:"map", el:"#layersBtn"}},
@@ -19523,6 +19532,7 @@ function deletePlace(id){
   }, {passive:true});
   document.addEventListener("touchmove", function(e){
     if(!sw) return;
+    if(sorting){ sw.c.style.transform = ""; sw = null; return; } // Ort wird gerade verschoben (2 s gehalten)
     var t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
     if(!sw.mode){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.mode = Math.abs(dx) > Math.abs(dy) ? "h" : "v"; if(sw.mode==="h") sw.c.style.transition = "none"; }
     if(sw.mode!=="h") return;
@@ -20310,17 +20320,51 @@ var sorting = false, sheetPending = false;
     li.classList.add("drag");
     return true;
   }
+  /* Verschieben ohne sichtbaren Griff (Ferdinand 07.12.): Ort 2 s gedrückt halten, dann ziehen.
+     Bewegt sich der Finger vorher (Scrollen, Wischen), startet nichts, bis er wieder gehoben wurde.
+     Rückmeldung: Zeile wird beim Halten langsam dunkler und kleiner, beim Anheben kurze Vibration. */
+  var LP_MS = 2000, lp = null, lpEat = 0;
+  function lpRow(t){
+    if(!t.closest || isRO()) return null;
+    if(t.closest("input,select,textarea,label,.swl,.swr,.swdel,a[href]")) return null;
+    var li = t.closest("#body ol.plan li.st, #body ol.plan li.hx");
+    return li && li.querySelector(".grip") && !li.parentNode.classList.contains("sorting") ? li : null;
+  }
+  function lpStop(){ if(!lp) return; clearTimeout(lp.tm); lp.li.classList.remove("lp"); lp = null; }
+  function lpStart(li, x, y, pid){
+    lpStop();
+    lp = {li:li, x:x, y:y, pid:pid, t0:Date.now(), s:($("body")||{}).scrollTop};
+    li.classList.add("lp");
+    lp.tm = setTimeout(function(){
+      if(!lp || d) return; var L = lp; lpStop();
+      if(Math.abs((($("body")||{}).scrollTop||0) - (L.s||0)) > 2) return;
+      try { if(navigator.vibrate) navigator.vibrate(15); } catch(x){}
+      lpEat = Date.now() + 600;
+      begin(L.li.querySelector(".grip"), L.y, L.pid);
+    }, LP_MS);
+  }
+  function lpMove(x, y){ if(lp && (Math.abs(x - lp.x) > 8 || Math.abs(y - lp.y) > 8)) lpStop(); }
+  // Antippen nach dem Ziehen öffnet nichts
+  document.addEventListener("click", function(e){ if(Date.now() < lpEat){ e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("contextmenu", function(e){ if(lp || d) e.preventDefault(); });
   document.addEventListener("pointerdown", function(e){
     if(e.pointerType==="touch") return;
-    var g = e.target.closest(".grip"); if(!g || e.button>0 || g.closest(".ch-pollc")) return;
-    e.preventDefault();
-    if(begin(g, e.clientY, e.pointerId)){ try{ g.setPointerCapture(e.pointerId); }catch(_){} }
+    var g = e.target.closest(".grip");
+    if(g && e.button===0 && !g.closest(".ch-pollc")){ e.preventDefault(); if(begin(g, e.clientY, e.pointerId)){ try{ g.setPointerCapture(e.pointerId); }catch(_){} } return; }
+    var li = e.button===0 && lpRow(e.target); if(li) lpStart(li, e.clientX, e.clientY, e.pointerId);
   });
+  document.addEventListener("pointermove", function(e){ if(lp && e.pointerId===lp.pid) lpMove(e.clientX, e.clientY); });
+  document.addEventListener("pointerup", function(){ if(lp && lp.pid!=="t"){ if(Date.now() - lp.t0 > 500) lpEat = Date.now() + 600; lpStop(); } });
   document.addEventListener("touchstart", function(e){
-    var g = e.target.closest && e.target.closest(".grip"); if(!g || e.touches.length!==1 || d || g.closest(".ch-pollc")) return;
-    e.preventDefault();
-    begin(g, e.touches[0].clientY, "t");
-  }, {passive:false});
+    var g = e.target.closest && e.target.closest(".grip");
+    if(g && e.touches.length===1 && !d && g.closest(".ch-pollc")) return;
+    if(e.touches.length!==1 || d){ lpStop(); return; }
+    var li = lpRow(e.target); if(li) lpStart(li, e.touches[0].clientX, e.touches[0].clientY, "t");
+  }, {passive:true});
+  document.addEventListener("touchmove", function(e){ if(lp && lp.pid==="t") lpMove(e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  function lpEnd(){ if(lp && lp.pid==="t"){ if(Date.now() - lp.t0 > 500) lpEat = Date.now() + 600; lpStop(); } } // lange gehalten, aber abgebrochen: öffnet nichts
+  document.addEventListener("touchend", lpEnd); document.addEventListener("touchcancel", lpEnd);
+  document.addEventListener("scroll", function(){ if(lp) lpStop(); }, true);
   document.addEventListener("touchmove", function(e){
     if(!d || d.id!=="t") return;
     e.preventDefault();

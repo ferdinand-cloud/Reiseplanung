@@ -924,7 +924,6 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   await rp(`(function(){ T().rating = {p4:3}; T().notes = {p4:"Schöner Blick"}; setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(250);
   ok(await rp(`dViewOf()==="p" && !!$("body").querySelector("ol.plan") && !$("body").querySelector(".jsolo") && !$("body").querySelector(".fold[data-act=jtoggle]")`), "Plan-Ansicht: Stopps fehlen oder Tagebuch steht noch darunter");
   ok(await page.evaluate(() => { const o = document.querySelector("#body ol.plan"), cs = getComputedStyle(o); return parseFloat(cs.borderTopLeftRadius) >= 14 && cs.overflow==="hidden"; }), "Stopps nicht als eine Insel");
-  ok(await page.evaluate(() => { const g = document.querySelector("#body ol.plan li.st .lcol .grip"); return !g || getComputedStyle(g).backgroundColor==="rgba(0, 0, 0, 0)"; }), "Griff zeigt grauen Streifen in der Insel");
   ok(await page.evaluate(() => [...document.querySelectorAll("#body .dkbs .dkc svg")].every(e => e.getBoundingClientRect().width > 15)), "Symbole der runden Knöpfe fehlen");
   // Wege aus-/einblenden über ⋯
   const n0 = await page.locator("#body ol.plan li.tleg").count();
@@ -948,6 +947,42 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   await click("#body .dkbs [data-v=p]");
   ok(await rp(`!!$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Plan in der Ansicht fehlt oder ist bearbeitbar");
 });
+await test("Tagesplan: Orte ohne Griff, verschieben nur nach 2 s Halten (nicht beim Scrollen), mit Anheben", async () => {
+  await seed();
+  await rp(`(function(){ setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  ok(await page.evaluate(() => [...document.querySelectorAll("#body ol.plan li.st .grip, #body ol.plan li.hx .grip")].every(g => g.getBoundingClientRect().width <= 1)), "Griff (Raster) noch sichtbar");
+  const ids = () => rp(`[].map.call(document.querySelectorAll("#body ol.plan li.st"), function(x){ return x.getAttribute("data-id"); }).join(",")`);
+  const o0 = await ids(), first = o0.split(",")[0];
+  const cdp = await page.context().newCDPSession(page);
+  const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y}]});
+  const box = async id => page.locator(`#body ol.plan li.st[data-id="${id}"] > .stc`).boundingBox();
+  // 1) Finger bewegt sich (Scrollen) und bleibt liegen → kein Verschieben
+  let b = await box(first), x = b.x + b.width*0.45, y = b.y + b.height/2;
+  await T("touchStart", x, y); await page.waitForTimeout(80);
+  for(let i = 1; i <= 4; i++){ await T("touchMove", x, y - i*8); await page.waitForTimeout(16); }
+  await page.waitForTimeout(2300);
+  ok(!(await rp(`sorting`)), "Verschieben startet nach Scrollen ohne Abheben");
+  await T("touchEnd"); await page.waitForTimeout(200);
+  ok(await ids()===o0, "Reihenfolge nach Scrollen verändert");
+  // 2) Kurz halten (1 s) → noch nichts, Zeile zeigt aber das Halten an
+  b = await box(first); x = b.x + b.width*0.45; y = b.y + b.height/2;
+  await T("touchStart", x, y); await page.waitForTimeout(1000);
+  ok(!(await rp(`sorting`)) && await page.locator(`#body ol.plan li.st[data-id="${first}"].lp`).count()===1, "Halten nicht sichtbar oder Verschieben startet zu früh");
+  await T("touchEnd"); await page.waitForTimeout(200);
+  ok(await page.locator("#body ol.plan li.lp").count()===0 && !(await rp(`sorting`)), "Anzeige bleibt nach dem Loslassen hängen");
+  ok(!(await visible("#card")), "Lange gehalten und losgelassen öffnet trotzdem den Ort");
+  // 3) 2 s halten → hebt sich an, dann nach unten ziehen
+  b = await box(first); x = b.x + b.width*0.45; y = b.y + b.height/2;
+  await T("touchStart", x, y); await page.waitForTimeout(2200);
+  ok(await rp(`sorting`) && await page.locator(`#body ol.plan li.st.drag[data-id="${first}"]`).count()===1, "Nach 2 s Halten startet das Verschieben nicht: "+await rp(`JSON.stringify({s:sorting, lp:document.querySelectorAll("#body li.lp").length, dr:document.querySelectorAll("#body li.drag").length, st:$("body").scrollTop})`));
+  ok(await page.evaluate(id => getComputedStyle(document.querySelector(`#body ol.plan li.st[data-id="${id}"]`)).boxShadow!=="none", first), "Angehobene Zeile ohne Schatten");
+  for(let i = 1; i <= 12; i++){ await T("touchMove", x, y + i*12); await page.waitForTimeout(20); }
+  await T("touchEnd"); await page.waitForTimeout(400);
+  const o1 = await ids();
+  ok(o1!==o0 && o1.split(",")[0]!==first, "Reihenfolge nicht geändert: "+o0+" → "+o1);
+  ok(!(await visible("#card")), "Loslassen nach dem Ziehen öffnet den Ort");
+});
+
 await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
   await seed();
   await click("#layersBtn");
@@ -4108,9 +4143,8 @@ await test("Tipp außerhalb eines Menüs schließt nur das Menü, das Feld darun
   // Plus-Menü: Tipp auf die Liste löst darunter nichts aus
   await rp(`setSheet("mid"); true`); await page.waitForTimeout(200);
   await click("#camBtn"); ok(await visible("#addMenu"), "Plus-Menü öffnet nicht");
-  const tb = await page.locator("#sheet [data-tab]").first().boundingBox();
   const tab0 = await rp(`tab`), other = await page.locator("#sheet [data-tab]").evaluateAll((els, t0) => { const e = els.find(x => x.getAttribute("data-tab")!==t0 && x.getBoundingClientRect().width > 0); if(!e) return null; const r = e.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + r.height/2}; }, tab0);
-  ok(!!tb && !!other, "Reiter nicht gefunden");
+  ok(!!other, "Reiter nicht gefunden"); // Tagesplan: Reiterleiste ausgeblendet, Wunschliste als runder Knopf
   await page.touchscreen.tap(other.x, other.y); await page.waitForTimeout(250);
   ok(!(await visible("#addMenu")), "Plus-Menü bleibt offen");
   ok(await rp(`tab`)===tab0, "Tipp neben das Plus-Menü wechselt gleich den Reiter");

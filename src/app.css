@@ -5015,6 +5015,15 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 .pl-zn b{display:flex;align-items:center;gap:6px}
 .pl-zch{display:inline-grid;place-items:center;width:18px;height:18px;color:var(--muted);transition:transform .2s ease}.pl-zch svg{width:14px;height:14px}
 .pl-zb.zcl .pl-zch{transform:rotate(-90deg)}
-/* S2: Griff in der Insel ohne eigene graue Fläche (sonst grauer Streifen links in jeder Zeile) */
-#body ol.plan li.st .lcol .grip{background:none;border-radius:0}
-#body ol.plan li.st .lcol .grip:active,#body ol.plan.sorting .st.drag .grip{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+/* Tagesplan: kein sichtbarer Griff mehr (Ferdinand 07.12.) – Ort 2 s gedrückt halten, dann ziehen.
+   Der Griff bleibt unsichtbar im DOM für Tastatur (Pfeiltasten) und Vorlesen. */
+#body ol.plan li.st .lcol .grip,#body ol.plan li.hx .grip{position:absolute !important;width:1px !important;height:1px !important;padding:0 !important;margin:-1px !important;overflow:hidden !important;clip:rect(0 0 0 0) !important;border:0 !important;background:none !important;opacity:0 !important}
+#body ol.plan li.st .lcol .grip::before{display:none}
+#body ol.plan li.st > .stc{padding-left:10px !important}
+#body ol.plan li.st,#body ol.plan li.hx{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Halten: Zeile wird langsam tiefer (2 s), dann hebt sie sich an */
+#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transition:transform 1.9s cubic-bezier(.3,0,.2,1),background-color 1.9s linear !important;transform:scale(.97);background-color:color-mix(in srgb,var(--ink) 7%,var(--a1)) !important}
+#body ol.plan.sorting li.st.drag,#body ol.plan.sorting li.hx.drag{animation:lpLift .18s ease-out both;outline:0 !important;border-radius:14px;box-shadow:0 12px 28px rgba(14,22,30,.22) !important}
+#body ol.plan.sorting li.st.drag > .stc{background:var(--sheet) !important;border-radius:14px}
+@keyframes lpLift{from{scale:.97}to{scale:1.03}}
+@media (prefers-reduced-motion:reduce){#body ol.plan li.st.lp > .stc,#body ol.plan li.hx.lp{transform:none}#body ol.plan.sorting li.st.drag,#body ol.plan.sorting li.hx.drag{animation:none}}
