@@ -416,7 +416,7 @@ function acctPush(){
         if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
         tx.set(ref, doc, {merge:true});
         if(usePv){ tx.set(privRef(id), {json:JSON.stringify(M), updatedAt:M.updatedAt}); }
-        if(isNew){ META[id] = {owner:acct.user.uid, members:[acct.user.uid], memberEmails:doc.memberEmails, invites:doc.invites.slice(), viewers:[], viewInvites:[]}; delete NEWINV[id]; }
+        if(isNew){ META[id] = {owner:acct.user.uid, members:[acct.user.uid], memberEmails:doc.memberEmails, invites:doc.invites.slice(), viewers:[], viewInvites:[], admins:[]}; delete NEWINV[id]; }
         return M;
       }); });
     }).then(function(M){
@@ -442,7 +442,7 @@ function acctPush(){
     var m = META[id], FV = window.firebase.firestore.FieldValue;
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
     var job = (!m || m.owner===acct.user.uid) ? tripRef(id).set({json:"", deleted:true, updatedAt:delPend[id]}, {merge:true})
-            : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); return u; })());
+            : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
     if(!m || m.owner===acct.user.uid) privRef(id).delete().catch(function(){});
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); });
   }));
@@ -458,7 +458,7 @@ function acctPush(){
   });
 }
 function fbRows(qs){ setTimeout(function(){ lsSet("rp-meta", JSON.stringify(META)); if(ntUid){ ntMembers(); ntSyncTrips(); } }, 0); return qs.docs.map(function(d){ var v = d.data()||{}, data = null; try { data = v.json ? JSON.parse(v.json) : null; } catch(e){}
-  META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[], vlink:v.vlink||""};
+  META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[], admins:v.admins||[], vlink:v.vlink||""};
   if(data && !v.deleted && !isViewerOf(d.id)) data = pvCombine(data, v.updatedAt||0, PVD[d.id], S.trips[d.id]);
   else if(data && !v.deleted && SHD[d.id]) data = shareMerge(data, SHD[d.id]);
   return {id:d.id, data:data, deleted:!!v.deleted || !data, updated_at:new Date(v.updatedAt||0).toISOString()}; }); }

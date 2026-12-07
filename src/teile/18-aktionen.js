@@ -366,7 +366,8 @@ document.addEventListener("click", function(e){
     case "zlkadd": zLinkAdd(+t.getAttribute("data-i")); break;
     case "zinvpop": { var zpz = t.getAttribute("data-z"); frsPopOpen("Freunde einladen", "zinv", function(){ var m = META[zpz] || {}, inv = m.invites||[];
         return {cand:FR.friends.filter(function(f){ return f.email && (m.members||[]).indexOf(f.uid) < 0 && inv.indexOf(f.email) < 0; }), act:"zinv", attrs:" data-z=\""+esc(zpz)+"\""}; }, "Alle Freunde sind schon eingeladen."); break; }
-    case "invtrippop": frsPopOpen("Freunde einladen", "invtrip", function(){ var m = META[S.cur] || {};
+    case "invtrippop": invRole = t.getAttribute("data-role")==="viewer" ? "viewer" : "member"; if(invRole==="member" && !canManage(S.cur)) break;
+      frsPopOpen(invRole==="viewer" ? "Beobachter einladen" : "Mitreisende einladen", "invtrip", function(){ var m = META[S.cur] || {};
         return {cand:FR.friends.filter(function(f){ return f.email && (m.members||[]).indexOf(f.uid)<0 && (m.invites||[]).indexOf(f.email)<0; }), act:"invfriend", attrs:""}; }, "Alle Freunde sind schon eingeladen."); break;
     case "zinv": t.disabled = true; zInvite(t.getAttribute("data-z"), t.getAttribute("data-mail"), t.getAttribute("data-name")); break;
     case "zinvdel": zInviteDel(t.getAttribute("data-z"), t.getAttribute("data-mail")); break;
@@ -443,7 +444,7 @@ document.addEventListener("click", function(e){
     case "wmjour": wmJour(t.getAttribute("data-trip")); break;
     case "wmopen": wmOpen(t.getAttribute("data-trip"), +t.getAttribute("data-la"), +t.getAttribute("data-lo"), +t.getAttribute("data-z")); break;
     case "pfmore": openPfMore(t.getAttribute("data-trip"), t); break;
-    case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || isViewerOf(pft.id)) break;
+    case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || !canManage(t.getAttribute("data-trip"))) break;
       var pfDone = tripStatus(pft)==="done"; delete pft.fin; delete pft.reo;
       if(!pfDone) pft.fin = 1; else if(tripStatus(pft)==="done") pft.reo = 1; // Enddatum vorbei: Wieder öffnen merkt sich das als reo
       if(finEd===pft.id){ finEd = ""; finM = ""; } // Ansicht/Bearbeiten folgt wieder dem neuen Status
@@ -460,7 +461,7 @@ document.addEventListener("click", function(e){
       undoSnap = snapshot(); pdt.arch = Date.now(); if(pdid===S.cur){ ensureLive(); sel = null; tdraft = null; tab = "day"; pickDefaultDay(); }
       save(); dirty(); toast("Reise „"+pdt.name+"“ gelöscht – unten im Profil unter „Gelöschte Reisen“", true); renderAll(); if(profOpen) renderProfile(); if(pdid===S.cur || !S.trips[S.cur].arch) fitDay(); break;
     case "pfedit": closeJpMore(); tripEditFrom(t.getAttribute("data-trip"), true); break;
-    case "pfshare": closeJpMore(); shOpen(t.getAttribute("data-trip")); break;
+    case "pfshare": closeJpMore(); var pst = t.getAttribute("data-trip"); if(pst && pst!==S.cur) tripSwitch(pst); plOpen("set"); break;
     case "pfrecap": closeJpMore(); var prt = t.getAttribute("data-trip"); if(S.trips[prt]){ wmOpen(prt, NaN, NaN); openTripRecap(); } break;
     case "shopen": shOpen(S.cur); break;
     case "shclose": shClose(); break;
@@ -574,7 +575,7 @@ document.addEventListener("click", function(e){
     case "fgset": fgSet(t.getAttribute("data-g"), t.getAttribute("data-uid")); break;
     case "askgrp": askKeep(); askGrp(t.getAttribute("data-g")); break;
     case "fginv": fgInvite(t.getAttribute("data-g")); break;
-    case "invfriend": t.disabled = true; var fe = t.getAttribute("data-mail"); tripRef(S.cur).update(invUpd(fe)).then(function(){ invLocal(fe); toast(atn(t.getAttribute("data-name"))+" eingeladen", false); renderSheet(); frsPopRender(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); }); break;
+    case "invfriend": t.disabled = true; var fe = t.getAttribute("data-mail"); tripRef(S.cur).update(invUpd(fe)).then(function(){ invLocal(fe); toast(atn(t.getAttribute("data-name"))+" eingeladen", false); shRefresh(); frsPopRender(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); }); break;
     case "invrole": invRole = t.getAttribute("data-v"); renderSheet(); break;
     case "vltoggle": vlSet(S.cur, !(META[S.cur] && META[S.cur].vlink)); break;
     case "vlnew": askConfirm("Neuen Link erstellen?", "Der bisherige Link funktioniert dann nicht mehr. Bestehende Beobachter bleiben.", "Neuer Link", function(){ vlSet(S.cur, true); }); break;
@@ -586,9 +587,11 @@ document.addEventListener("click", function(e){
       tripRef(S.cur).update({viewers: mv ? FV3.arrayUnion(mu) : FV3.arrayRemove(mu)}).then(function(){ var m3 = META[S.cur]; if(m3){ m3.viewers = (m3.viewers||[]).filter(function(x){ return x!==mu; }); if(mv) m3.viewers.push(mu); } toast(mv ? "Jetzt Beobachter" : "Jetzt Mitreisende/r", false); renderSheet(); }, function(e3){ toast("Ändern fehlgeschlagen: "+(e3 && e3.message), false); }); break;
     case "invacc": invAccept(t.getAttribute("data-trip")); break;
     case "invdec": invDecline(t.getAttribute("data-trip")); break;
-    case "minvdel": tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m) m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); renderSheet(); }); break;
-    case "mremove": var ru2 = t.getAttribute("data-uid"), FV2 = window.firebase.firestore.FieldValue, up2 = {members:FV2.arrayRemove(ru2), viewers:FV2.arrayRemove(ru2)}; up2["memberEmails."+ru2] = FV2.delete(); tripRef(S.cur).update(up2).then(function(){ toast("Entfernt", false); }); break;
-    case "mleave": var lt = S.cur; delete S.trips[lt]; S.cur = Object.keys(S.trips)[0] || S.cur; save(); if(!Object.keys(S.trips).length){ S = fresh(); acctInitSigs(); } pickDefaultDay(); renderAll(); toast("Reise verlassen", false); break;
+    case "minvdel": tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m){ m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==t.getAttribute("data-mail"); }); } shRefresh(); }, function(e4){ toast("Zurückziehen fehlgeschlagen: "+(e4 && e4.message), false); }); break;
+    case "mremove": memberRemove(S.cur, t.getAttribute("data-uid")); break;
+    case "madmin": memberAdmin(S.cur, t.getAttribute("data-uid"), t.getAttribute("data-v")==="admin"); break;
+    case "mleave": closeJpMore(); leaveAsk(t.getAttribute("data-trip") || S.cur); break;
+    case "deltrip": delTripNow(); break;
     case "cmshare": CMSHARE = t.getAttribute("data-v")==="1"; t.parentNode.querySelectorAll("[data-act=cmshare]").forEach(function(b){ b.setAttribute("aria-checked", String(b===t)); }); if(t.closest("#jpMenu")) closeJpMore(); var cshb = document.querySelector("#jPop .jp-cmsh"); if(cshb) cshb.innerHTML = cmshLbl(); break;
     case "cmshpick": openCmShare(t); break;
     case "jpvm": if(!jp) break; jp.vm = !jp.vm; renderJPop(); break;
@@ -946,10 +949,6 @@ document.addEventListener("click", function(e){
       Object.keys(T().places).forEach(function(k){ if(T().places[k].list===lid) T().places[k].list = null; });
       T().lists = T().lists.filter(function(l){ return l.id!==lid; });
       confirmKey = null; activeList = "open"; save(); toast("Liste gelöscht, Wünsche liegen jetzt unter „Ohne Liste“", true); renderAll(); break;
-    case "deltrip":
-      if(!canDelTrip(S.cur)) break; closePl();
-      undoSnap = snapshot(); var tn = T().name; T().arch = Date.now(); ensureLive();
-      confirmKey = null; sel = null; tdraft = null; tab = "day"; save(); dirty(); pickDefaultDay(); toast("Reise „"+tn+"“ ins Archiv verschoben", true); renderAll(); fitDay(); break;
     case "triprestore":
       var rid = t.getAttribute("data-trip"), rt = S.trips[rid]; if(!rt || !canDelTrip(rid)) break;
       delete rt.arch; S.cur = rid; sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb();
@@ -1020,10 +1019,11 @@ document.addEventListener("submit", function(e){
   e.preventDefault();
   var id = e.target.id;
   if(id==="unForm"){ setUsername($("unIn").value); return; }
-  if(id==="invForm"){
-    var im = ($("invMail").value||"").trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(im)){ toast("Bitte eine gültige E-Mail eingeben", false); return; }
+  if(id==="invForm" || id==="invFormV"){
+    invRole = id==="invFormV" ? "viewer" : "member"; if(invRole==="member" && !canManage(S.cur)) return;
+    var im = ($(id==="invFormV" ? "invMailV" : "invMail").value||"").trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(im)){ toast("Bitte eine gültige E-Mail eingeben", false); return; }
     if(im===myMail()){ toast("Das bist du selbst", false); return; }
-    tripRef(S.cur).update(invUpd(im)).then(function(){ invLocal(im); toast("Einladung an "+im+" gesendet", false); renderSheet(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); });
+    tripRef(S.cur).update(invUpd(im)).then(function(){ invLocal(im); toast("Einladung an "+im+" gesendet", false); shRefresh(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); });
     return;
   }
   if(id==="locForm"){ locSave(); return; }

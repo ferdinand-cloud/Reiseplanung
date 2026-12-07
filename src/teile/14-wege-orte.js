@@ -889,11 +889,9 @@ function captPrompt(ids, edit, after){ capEditFlag = edit;
 var CONFIRM = {
   phdel:["Foto löschen?", "Das Foto wird aus der Reise entfernt, auch für alle Mitreisenden.", "Löschen"],
   cmdel:["Kommentar löschen?", "", "Löschen"],
-  mremove:["Mitglied entfernen?", "Die Person verliert den Zugriff auf diese Reise.", "Entfernen"],
-  deltrip:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden.", "Löschen"],
-  pfdel:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden.", "Löschen"],
+  deltrip:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.", "Löschen"],
+  pfdel:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.", "Löschen"],
   trippurge:["Endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen"],
-  mleave:["Reise verlassen?", "Die Reise verschwindet von deinen Geräten. Wieder hinein kommst du nur mit einer neuen Einladung.", "Verlassen"],
   minvdel:["Einladung zurückziehen?", "", "Zurückziehen"],
   fgdel:["Gruppe löschen?", "Die Personen bleiben deine Freunde – nur die Gruppe verschwindet.", "Löschen"],
   gkeydel:["Google-Schlüssel entfernen?", "", "Entfernen"],

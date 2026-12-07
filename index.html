@@ -5406,6 +5406,35 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 .dc-tgd.in{background:var(--accent)}
 .nav-hero,.nav-hero.t-ride,.nav-hero.t-bike,.nav-hero.t-arr{background:#4F74B3}
 .nav-ori.bad{background:#C4584F}.nav-ori.ok{background:#4F74B3}
+
+/* Reise-Einstellungen: Mitreisende/Beobachter getrennt, Admin-Rolle, Status als Umschalter, Verlassen (07.12.2026) */
+.share .sh-sec + .sh-sec{margin-top:14px}
+.pl .share h4,.shpop .share h4{margin:18px 4px 6px;font:600 12.5px/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
+.share .sh-sec .mlist{padding:6px 12px;border-radius:16px;background:var(--pg-isl,color-mix(in srgb,var(--ink) 6%,transparent));gap:0}
+.share .sh-sec .mlist li{padding:8px 0;min-height:44px}
+.share .sh-sec .mlist li + li{border-top:.5px solid var(--line)}
+.share .sh-sec .mlist .mn{word-break:normal;overflow-wrap:anywhere;font-size:15.5px;font-weight:500}
+.share .sh-sec .mlist .mn small.role{display:block;font-size:13.5px;font-weight:400}
+.share .sh-sec .mlist .mav{background:var(--accent,#4F74B3)}
+.share .sh-sec .mlist li.inv .mav{background:var(--chip);color:var(--muted)}
+.share .rseg button[aria-pressed="true"]{background:var(--accent,#4F74B3);color:var(--onac,#fff);box-shadow:none}
+.share .sh-none{margin:0 4px 6px}
+.share .frs-wrap{margin-top:8px}
+.pl-stseg{display:flex;gap:4px;padding:3px;border-radius:16px;background:rgba(118,118,128,.12)}
+.pl-st{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:13px;background:none;padding:9px 6px;font:inherit;color:var(--ink);cursor:pointer}
+.pl-st b{font-weight:600;font-size:15px}
+.pl-st small{font-size:12px;color:var(--muted);text-align:center}
+.pl-st[aria-pressed="true"]{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
+.pl-st[aria-pressed="true"] small{color:inherit;opacity:.85}
+.pl-st[disabled]{cursor:default;opacity:.75}
+.pl-st[aria-pressed="true"][disabled]{opacity:.85}
+.pl-nm input[disabled]{opacity:.7}
+.cf-alt.del{color:var(--del)}
+#jpMenu [data-act="mleave"] :is(b,.ai){color:var(--del) !important}
+#jpMenu [data-act="mleave"] .ai{background:color-mix(in srgb,var(--del) 12%,transparent) !important}
+.share .sh-sec .mlist .mn > small:not(.role){display:inline;font-size:13.5px}
+.share .note{margin-top:6px}
+.cf-col .cf-ok small{color:inherit;opacity:.85}
 /*@@ ende @@*/
 </style>
 </head>
@@ -6020,6 +6049,14 @@ function load(){
 }
 var saveWarned = false;
 function isViewerOf(id){ var m = META[id]; return !!(acct.user && m && (m.viewers||[]).indexOf(acct.user.uid) > -1); }
+/* Rollen einer gemeinsamen Reise: Besitzer · Admin (verwaltet Personen, Name, Status; löscht nicht) · Mitreisende/r · Beobachter */
+function isOwnerOf(id){ var m = META[id]; return !!(acct.user && m && m.owner===acct.user.uid); }
+function isAdminOf(id){ var m = META[id]; return !!(acct.user && m && !isViewerOf(id) && (m.admins||[]).indexOf(acct.user.uid) > -1); }
+// Name, Status, Mitreisende einladen, Rollen: Besitzer und Admins (eigene Reise ohne Konto/Abgleich: immer)
+function canManage(id){ var m = META[id]; if(!acct.user || !m || !m.owner) return !(acct.user && isViewerOf(id)); return isOwnerOf(id) || isAdminOf(id); }
+// Person u entfernen/Rolle ändern: Besitzer alle außer sich; Admins nur normale Mitreisende und Beobachter
+function canManageUid(id, u){ var m = META[id]; if(!acct.user || !m || u===acct.user.uid || u===m.owner) return false; if(isOwnerOf(id)) return true; return isAdminOf(id) && (m.admins||[]).indexOf(u) < 0; }
+function roleOf(id, u){ var m = META[id] || {}; return u===m.owner ? "owner" : (m.viewers||[]).indexOf(u) > -1 ? "viewer" : (m.admins||[]).indexOf(u) > -1 ? "admin" : "member"; }
 function save(){
   // Beobachter dürfen nichts ändern: eigene Änderung an der Reise zurücknehmen
   if(acct.user && isViewerOf(S.cur) && BASE[S.cur] && tripSig(S.trips[S.cur]||{})!==tripSig(BASE[S.cur])){
@@ -6456,7 +6493,7 @@ function acctPush(){
         if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
         tx.set(ref, doc, {merge:true});
         if(usePv){ tx.set(privRef(id), {json:JSON.stringify(M), updatedAt:M.updatedAt}); }
-        if(isNew){ META[id] = {owner:acct.user.uid, members:[acct.user.uid], memberEmails:doc.memberEmails, invites:doc.invites.slice(), viewers:[], viewInvites:[]}; delete NEWINV[id]; }
+        if(isNew){ META[id] = {owner:acct.user.uid, members:[acct.user.uid], memberEmails:doc.memberEmails, invites:doc.invites.slice(), viewers:[], viewInvites:[], admins:[]}; delete NEWINV[id]; }
         return M;
       }); });
     }).then(function(M){
@@ -6482,7 +6519,7 @@ function acctPush(){
     var m = META[id], FV = window.firebase.firestore.FieldValue;
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
     var job = (!m || m.owner===acct.user.uid) ? tripRef(id).set({json:"", deleted:true, updatedAt:delPend[id]}, {merge:true})
-            : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); return u; })());
+            : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
     if(!m || m.owner===acct.user.uid) privRef(id).delete().catch(function(){});
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); });
   }));
@@ -6498,7 +6535,7 @@ function acctPush(){
   });
 }
 function fbRows(qs){ setTimeout(function(){ lsSet("rp-meta", JSON.stringify(META)); if(ntUid){ ntMembers(); ntSyncTrips(); } }, 0); return qs.docs.map(function(d){ var v = d.data()||{}, data = null; try { data = v.json ? JSON.parse(v.json) : null; } catch(e){}
-  META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[], vlink:v.vlink||""};
+  META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[], admins:v.admins||[], vlink:v.vlink||""};
   if(data && !v.deleted && !isViewerOf(d.id)) data = pvCombine(data, v.updatedAt||0, PVD[d.id], S.trips[d.id]);
   else if(data && !v.deleted && SHD[d.id]) data = shareMerge(data, SHD[d.id]);
   return {id:d.id, data:data, deleted:!!v.deleted || !data, updated_at:new Date(v.updatedAt||0).toISOString()}; }); }
@@ -7434,33 +7471,109 @@ function offHTML(){
 function offShow(){ var el = $("offBox"); if(el) el.outerHTML = offHTML(); }
 function shareBlock(){
   var id = S.cur, m = META[id];
-  var h = "<div class=\"sec share\"><h4>Mitreisende &amp; Beobachter</h4>";
-  if(!acct.user){ return h+"<p class=\"note\">Melde dich an, um Reisen zu teilen.</p></div>"; }
-  if(!m){ return h+"<p class=\"note\">Die Reise wird gerade ins Konto übertragen. Gleich kannst du andere einladen.</p></div>"; }
-  var own = m.owner===acct.user.uid, viewer = isViewerOf(id), vw = m.viewers||[], vi = m.viewInvites||[];
+  var h = "<div class=\"sec share\">";
+  if(!acct.user){ return h+"<h4>Mitreisende &amp; Beobachter</h4><p class=\"note\">Melde dich an, um Reisen zu teilen.</p></div>"; }
+  if(!m){ return h+"<h4>Mitreisende &amp; Beobachter</h4><p class=\"note\">Die Reise wird gerade ins Konto übertragen. Gleich kannst du andere einladen.</p></div>"; }
+  var me = acct.user.uid, viewer = isViewerOf(id), man = canManage(id), vw = m.viewers||[], vi = m.viewInvites||[];
   var nameOf = function(uid0){ var f = FR.friends.filter(function(x){ return x.uid===uid0; })[0]; if(f && f.name) return atn(f.name); if(INVN[uid0]) return atn(INVN[uid0]);
-    if(uid0 && !(uid0 in INVN) && fbDb){ INVN[uid0] = ""; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ INVN[uid0] = pv.name; if(tab==="trip") renderSheet(); } }, function(){}); }
+    if(uid0 && !(uid0 in INVN) && fbDb){ INVN[uid0] = ""; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ INVN[uid0] = pv.name; if(tab==="trip") renderSheet(); if(PL.open) plRender(); if(shIsOpen) shRender(); } }, function(){}); }
     return (m.memberEmails||{})[uid0] || "Unbekannt"; };
+  var RL = {owner:"Besitzer", admin:"Admin", member:"Mitreisende/r", viewer:"Beobachter"};
+  // eine Person: Name, Rolle; wer sie verwalten darf, sieht Admin/Mitreisend und Entfernen
+  var row = function(uid0){ var nm = nameOf(uid0), r = roleOf(id, uid0), mg = canManageUid(id, uid0);
+    return "<li data-uid=\""+esc(uid0)+"\"><span class=\"mav\">"+esc((nm.replace("@","")[0]||"?").toUpperCase())+"</span><span class=\"mn\">"+esc(nm)+(uid0===me ? " <small>(du)</small>" : "")+"<small class=\"role\">"+RL[r]+"</small>"+
+      (mg && r!=="viewer" ? adminSeg(r, uid0) : "")+"</span>"+
+      (mg ? "<button type=\"button\" class=\"btn g s\" data-act=\"mremove\" data-uid=\""+esc(uid0)+"\">Entfernen</button>" : "")+"</li>"; };
+  var invRow = function(em, asV){ var f = FR.friends.filter(function(x){ return x.email===em; })[0], can = asV ? !viewer : man;
+    return "<li class=\"inv\"><span class=\"mav\">"+ic("mail", "ii")+"</span><span class=\"mn\">"+esc(f ? atn(f.name) : em)+"<small class=\"role\">eingeladen</small></span>"+(can ? "<button type=\"button\" class=\"btn g s\" data-act=\"minvdel\" data-mail=\""+esc(em)+"\">Zurückziehen</button>" : "")+"</li>"; };
+  var ord = {owner:0, admin:1, member:2};
+  var mates = (m.members||[]).filter(function(u){ return vw.indexOf(u) < 0; }).sort(function(a, b){ return ord[roleOf(id, a)] - ord[roleOf(id, b)]; });
+  var obs = (m.members||[]).filter(function(u){ return vw.indexOf(u) > -1; });
+  var invM = (m.invites||[]).filter(function(em){ return vi.indexOf(em) < 0; }), invV = (m.invites||[]).filter(function(em){ return vi.indexOf(em) > -1; });
   if(viewer) h += "<p class=\"note rolenote\">Du bist <b>Beobachter</b>: Du siehst Plan, Tagebuch und Fotos und kannst kommentieren, aber nichts ändern.</p>";
-  var lst = "<ul class=\"mlist\">"+(m.members||[]).map(function(uid0){ var nm = nameOf(uid0), me0 = uid0===acct.user.uid, isO = uid0===m.owner, isV = vw.indexOf(uid0) > -1;
-    return "<li><span class=\"mav\">"+esc((nm.replace("@","")[0]||"?").toUpperCase())+"</span><span class=\"mn\">"+esc(nm)+(me0?" <small>(du)</small>":"")+"<small class=\"role\">"+(isO?"Besitzer":isV?"Beobachter":"Mitreisende/r")+"</small>"+
-      (own && !me0 ? roleSeg(isV?"viewer":"member", "mrole", " data-uid=\""+uid0+"\"") : "")+"</span>"+
-      (own && !me0 ? "<button type=\"button\" class=\"btn g s\" data-act=\"mremove\" data-uid=\""+uid0+"\">Entfernen</button>" : "")+"</li>"; }).join("")+
-    (m.invites||[]).map(function(em){ var f = FR.friends.filter(function(x){ return x.email===em; })[0];
-      return "<li class=\"inv\"><span class=\"mav\">"+ic("mail", "ii")+"</span><span class=\"mn\">"+esc(f ? atn(f.name) : em)+"<small class=\"role\">eingeladen als "+(vi.indexOf(em)>-1?"Beobachter":"Mitreisende/r")+"</small></span>"+(viewer?"":"<button type=\"button\" class=\"btn g s\" data-act=\"minvdel\" data-mail=\""+esc(em)+"\">Zurückziehen</button>")+"</li>"; }).join("")+"</ul>";
-  if(!viewer){
-    h += "<div class=\"ag-lbl invlbl\">Einladen als</div>"+roleSeg(invRole, "invrole")+
-      "<p class=\"note\">"+(invRole==="viewer" ? "Beobachter sehen alles und können kommentieren, aber nichts ändern." : "Mitreisende planen mit: Stopps, Wunschliste, Tagebuch, Fotos und Kommentare.")+"</p>";
-    var cand = FR.friends.filter(function(f){ return f.email && (m.members||[]).indexOf(f.uid)<0 && (m.invites||[]).indexOf(f.email)<0; });
-    if(FR.friends.length) h += "<div class=\"ag-grp ls-list frs-wrap\">"+frsPopBtn("Freunde einladen", "invtrippop", "")+"</div>";
-    h += "<form class=\"gnew\" id=\"invForm\"><input type=\"email\" id=\"invMail\" inputmode=\"email\" placeholder=\"oder E-Mail der Person\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>";
-    h += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
-  }
-  if(own && !viewer) h += vlBlock(id, m);
-  // Einladen steht oben, die Personen darunter
-  h += (viewer ? "" : "<div class=\"ag-lbl invlbl\">Dabei</div>")+lst;
-  if(!own) h += "<div class=\"row\"><button type=\"button\" class=\"btn g s warn\" data-act=\"mleave\">Reise verlassen</button></div>";
+  var invUi = function(role, label){ return (FR.friends.length ? "<div class=\"ag-grp ls-list frs-wrap\">"+frsPopBtn(label, "invtrippop", " data-role=\""+role+"\"")+"</div>" : "")+
+    "<form class=\"gnew inv-"+role+"\" id=\""+(role==="viewer" ? "invFormV" : "invForm")+"\"><input type=\"email\" id=\""+(role==="viewer" ? "invMailV" : "invMail")+"\" inputmode=\"email\" placeholder=\""+(FR.friends.length ? "oder E-Mail der Person" : "E-Mail der Person")+"\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>"; };
+  // Mitreisende
+  h += "<div class=\"sh-sec sh-mates\"><h4>Mitreisende</h4><ul class=\"mlist\">"+mates.map(row).join("")+invM.map(function(em){ return invRow(em, false); }).join("")+"</ul>";
+  if(man) h += invUi("member", "Mitreisende einladen")+"<p class=\"note\">Mitreisende planen mit: Stopps, Wunschliste, Tagebuch, Fotos und Kommentare. Admins verwalten zusätzlich Personen, Name und Status.</p>";
+  h += "</div>";
+  // Beobachter
+  h += "<div class=\"sh-sec sh-obs\"><h4>Beobachter</h4>"+(obs.length || invV.length ? "<ul class=\"mlist\">"+obs.map(row).join("")+invV.map(function(em){ return invRow(em, true); }).join("")+"</ul>" : "<p class=\"note sh-none\">Noch keine Beobachter.</p>");
+  if(!viewer) h += invUi("viewer", "Beobachter einladen")+"<p class=\"note\">Beobachter sehen die Reise und können kommentieren, aber nichts ändern.</p>";
+  if(isOwnerOf(id)) h += vlBlock(id, m);
+  h += "</div>";
+  if(!viewer) h += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
   return h+"</div>";
+}
+function adminSeg(r, u){ return "<span class=\"rseg\">"+[["admin","Admin"],["member","Mitreisend"]].map(function(x){ return "<button type=\"button\" data-act=\"madmin\" data-uid=\""+esc(u)+"\" data-v=\""+x[0]+"\" aria-pressed=\""+(r===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</span>"; }
+function shRefresh(){ if(tab==="trip") renderSheet(); if(PL.open) plRender(); if(shIsOpen) shRender(); }
+function shErr(what){ return function(e){ toast(what+" fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }; }
+/* Person entfernen (Besitzer: alle; Admin: normale Mitreisende und Beobachter). Fotos und Kommentare der Person bleiben (Ferdinand 07.12.) */
+function memberRemove(id, u){
+  var m = META[id]; if(!m || !canManageUid(id, u)) return;
+  var nm = (FR.friends.filter(function(x){ return x.uid===u; })[0] || {}).name || INVN[u] || (m.memberEmails||{})[u] || "Die Person";
+  askConfirm(atn(nm)+" entfernen?", "Die Person verliert den Zugang zur Reise. Ihre Fotos und Kommentare bleiben in der Reise.", "Entfernen", function(){
+    var FV = window.firebase.firestore.FieldValue, up = {members:FV.arrayRemove(u), viewers:FV.arrayRemove(u)}; up["memberEmails."+u] = FV.delete();
+    if((m.admins||[]).indexOf(u) > -1) up.admins = FV.arrayRemove(u);
+    tripRef(id).update(up).then(function(){ var x = function(a){ return (a||[]).filter(function(v){ return v!==u; }); };
+      m.members = x(m.members); m.viewers = x(m.viewers); m.admins = x(m.admins); toast(atn(nm)+" entfernt", false); shRefresh(); }, shErr("Entfernen"));
+  });
+}
+/* Rolle unter Mitreisenden: Admin oder normal (Admins herabstufen nur der Besitzer) */
+function memberAdmin(id, u, on){
+  var m = META[id]; if(!m || !canManageUid(id, u) || (m.viewers||[]).indexOf(u) > -1) return;
+  if(((m.admins||[]).indexOf(u) > -1)===on) return;
+  var FV = window.firebase.firestore.FieldValue;
+  tripRef(id).update({admins:on ? FV.arrayUnion(u) : FV.arrayRemove(u)}).then(function(){ m.admins = (m.admins||[]).filter(function(v){ return v!==u; }); if(on) m.admins.push(u);
+    toast(on ? "Jetzt Admin" : "Jetzt Mitreisende/r ohne Admin-Rechte", false); shRefresh(); }, shErr("Ändern"));
+}
+/* Reise verlassen (Mitreisende und Beobachter): wahlweise eigene Fotos, Kommentare und Likes mitlöschen. Orte und Notizen bleiben. */
+function leaveAsk(id){
+  var t = S.trips[id], m = META[id]; if(!t || !acct.user || !m || isOwnerOf(id)) return;
+  askChoice("Reise „"+(t.name||"Reise")+"“ verlassen?", "Du verlierst den Zugang zur Reise. Orte, die du hinzugefügt hast, bleiben für die anderen bestehen.", [
+    {lbl:"Verlassen", sub:"Deine Fotos, Kommentare und Likes bleiben in der Reise", fn:function(){ leaveTrip(id, false); }},
+    {lbl:"Verlassen und meine Inhalte löschen", sub:isViewerOf(id) ? "Deine Kommentare und Likes werden gelöscht" : "Deine Fotos, Kommentare und Likes werden gelöscht, auch an Orten", cls:"del", fn:function(){ leaveTrip(id, true); }}
+  ]);
+}
+var LEAVING = null;
+function leaveTrip(id, wipe){
+  if(LEAVING) return; var t = S.trips[id]; if(!t) return; var nm = t.name || "Reise";
+  var go = function(n){
+    LEAVING = null; closePl(); shClose();
+    delete S.trips[id]; if(S.cur===id) S.cur = Object.keys(S.trips)[0] || S.cur; save();
+    if(!Object.keys(S.trips).length){ S = fresh(); acctInitSigs(); }
+    tdraft = null; if(tab==="trip") tab = "day"; pickDefaultDay(); renderAll(); if(profOpen) renderProfile();
+    toast("Reise „"+nm+"“ verlassen"+(n ? " – "+n+(n===1 ? " Beitrag" : " Beiträge")+" gelöscht" : ""), false);
+  };
+  if(!wipe){ go(0); return; }
+  LEAVING = id; toast("Deine Inhalte werden gelöscht …", false);
+  wipeMine(id).then(go, function(e){ LEAVING = null; toast("Löschen fehlgeschlagen"+(e && e.message ? ": "+e.message : "")+" – du bist noch in der Reise", false); });
+}
+/* eigene Fotos (Mitreisende), Kommentare und Likes einer Reise löschen; Fotos zuerst aus der Reise austragen und abgleichen */
+function wipeMine(id){
+  var me = acct.user.uid, ref = tripRef(id), ed = !isViewerOf(id), t = S.trips[id], n = 0;
+  var del = function(docs){ return Promise.all(docs.map(function(d){ return d.ref.delete().then(function(){ n++; }); })); };
+  return (ed ? ref.collection("photos").where("by", "==", me).get() : Promise.resolve(null)).then(function(qs){
+    var docs = qs ? qs.docs : [], ids = docs.map(function(d){ return d.id; }), q = phQueue(), inTrip = {};
+    Object.keys(t.photos||{}).forEach(function(k){ (t.photos[k]||[]).forEach(function(x){ inTrip[x] = 1; }); });
+    q.up.forEach(function(x){ if(inTrip[x] && ids.indexOf(x) < 0){ ids.push(x); n++; } }); // noch nicht hochgeladen: gehören mir
+    if(!ids.length) return docs;
+    q.up = q.up.filter(function(x){ return ids.indexOf(x) < 0; }); phSaveQ(q);
+    Object.keys(t.photos||{}).forEach(function(k){ t.photos[k] = t.photos[k].filter(function(x){ return ids.indexOf(x) < 0; }); if(!t.photos[k].length) delete t.photos[k]; });
+    ids.forEach(function(x){ if(t.capt) delete t.capt[x]; delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); });
+    if(t.cover && t.cover.ph && ids.indexOf(t.cover.ph) > -1) delete t.cover;
+    save(); acctTrack(); return acctFlushTrip(id).then(function(){ return docs; });
+  }).then(del).then(function(){
+    return Promise.all((ed ? ["comments", "pcomments"] : ["comments"]).map(function(c){ return ref.collection(c).where("by", "==", me).get().then(function(qs){ return qs.docs; }); }));
+  }).then(function(r){ return del([].concat.apply([], r)); }).then(function(){ return n; });
+}
+/* wartet, bis eine Reise hochgeladen ist (z. B. vor dem Verlassen) */
+function acctFlushTrip(id){ return new Promise(function(res, rej){ var k = 0; (function tick(){ if(!pend[id] && !pushing) return res(); if(++k > 100) return rej(new Error("Abgleich dauert zu lange")); if(!pushing) acctPush(); setTimeout(tick, 200); })(); }); }
+/* Besitzer: Reise löschen = Papierkorb für alle (Gelöschte Reisen, wiederherstellbar) */
+function delTripNow(){
+  if(!canDelTrip(S.cur)) return; closePl();
+  undoSnap = snapshot(); var tn = T().name; T().arch = Date.now(); ensureLive();
+  confirmKey = null; sel = null; tdraft = null; tab = "day"; save(); dirty(); pickDefaultDay(); toast("Reise „"+tn+"“ gelöscht", true); renderAll(); fitDay();
 }
 
 /*@@ src/teile/06-kommentare-entdecken.js @@*/
@@ -10945,9 +11058,11 @@ function acctWipe(me){
     var prep = Promise.all(["comments", "pcomments"].map(function(c){ return each(ref.collection(c).where("by", "==", me), function(x){ return x.ref.update({email:FV.delete()}); }); }).concat([quiet(ref.collection("loc").doc(me).delete())]));
     return prep.then(function(){
       var up = {members:FV.arrayRemove(me), viewers:FV.arrayRemove(me)}; up["memberEmails."+me] = FV.delete();
+      if((v.admins||[]).indexOf(me) > -1) up.admins = FV.arrayRemove(me);
       if(v.owner!==me) return quiet(ref.update(up));
       if(!mem.length) return quiet(ref.set({json:"", deleted:true, updatedAt:Date.now()}, {merge:true})).then(function(){ return quiet(privRef(id).delete()); });
-      var next = mem.filter(function(x){ return vw.indexOf(x) < 0; })[0] || mem[0];
+      var next = mem.filter(function(x){ return vw.indexOf(x) < 0 && (v.admins||[]).indexOf(x) > -1; })[0] || mem.filter(function(x){ return vw.indexOf(x) < 0; })[0] || mem[0];
+      if((v.admins||[]).indexOf(next) > -1) up.admins = (v.admins||[]).filter(function(x){ return x!==next && x!==me; }); // Admin wird Besitzer
       up.owner = next; up.members = mem; up.viewers = vw.filter(function(x){ return x!==me && x!==next; });
       return quiet(ref.update(up));
     });
@@ -11049,10 +11164,13 @@ function openPfMore(id, btn){
   var h = (!t.ziel && t.start && t.start <= todayKey() ? row("pfrecap", I("<path d=\"M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3zM14.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/>"), "Rückblick", "Die ganze Reise: Zahlen, Tage, Lieblingsorte") : "") + row("pfcvopen", I("<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14.5l4-4 3 3 2-2 4 3.5\"/>"), "Titelbild ändern", cvNow);
   if(!isViewerOf(id)){
     h += row("pfedit", I("<path d=\"M12.8 4.2l3 3L7.5 15.5H4.5v-3z\"/><path d=\"M11 6l3 3\"/>"), "Reise bearbeiten", "Reiseziel, Zeitraum, Name, Unterkünfte");
-    h += row("pfshare", I("<circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/>"), "Mitreisende &amp; Beobachter", "Freunde einladen, Rollen verwalten");
+  }
+  if(!t.ziel) h += row("pfshare", I("<circle cx=\"10\" cy=\"10\" r=\"2.6\"/><path d=\"M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4\"/>"), "Reise-Einstellungen", canManage(id) ? "Name, Mitreisende, Beobachter, Status" : "Mitreisende, Beobachter, Verlassen");
+  if(!isViewerOf(id) && canManage(id)){
     if(tripStatus(t)==="done") h += row("pffin", I(IC.again), "Wieder öffnen", "Gilt wieder als aktuell oder in Planung");
     else h += row("pffin", I("<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M6.8 10.2l2.2 2.2 4.2-4.6\"/>"), "Reise abschließen", "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“");
   }
+  if(acct.user && META[id] && META[id].owner && !isOwnerOf(id) && !t.ziel) h += row("mleave", I("<path d=\"M8 4H5v12h3M12 6.5L15.5 10 12 13.5M15.5 10H8\"/>"), "Reise verlassen", "Wahlweise deine Fotos und Kommentare löschen");
   if(canDelTrip(id)) h += row("pfdel", I("<path d=\"M4 6h12M8 6V4.5h4V6M6 6l.7 10h6.6L14 6\"/>"), "Reise löschen", "Kommt unter „Gelöschte Reisen“, wiederherstellbar");
   jpPopover(id, btn, h, "pfmore");
 }
@@ -17433,11 +17551,9 @@ function captPrompt(ids, edit, after){ capEditFlag = edit;
 var CONFIRM = {
   phdel:["Foto löschen?", "Das Foto wird aus der Reise entfernt, auch für alle Mitreisenden.", "Löschen"],
   cmdel:["Kommentar löschen?", "", "Löschen"],
-  mremove:["Mitglied entfernen?", "Die Person verliert den Zugriff auf diese Reise.", "Entfernen"],
-  deltrip:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden.", "Löschen"],
-  pfdel:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden.", "Löschen"],
+  deltrip:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.", "Löschen"],
+  pfdel:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.", "Löschen"],
   trippurge:["Endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen"],
-  mleave:["Reise verlassen?", "Die Reise verschwindet von deinen Geräten. Wieder hinein kommst du nur mit einer neuen Einladung.", "Verlassen"],
   minvdel:["Einladung zurückziehen?", "", "Zurückziehen"],
   fgdel:["Gruppe löschen?", "Die Personen bleiben deine Freunde – nur die Gruppe verschwindet.", "Löschen"],
   gkeydel:["Google-Schlüssel entfernen?", "", "Entfernen"],
@@ -18580,15 +18696,18 @@ function sdragEnd(ev){
 document.addEventListener("pointerup", sdragEnd, true);
 document.addEventListener("pointercancel", sdragEnd, true);
 function plSetHTML(t){
-  var id = S.cur, RO = isViewerOf(id);
-  var h = plHead(t, "Einstellungen", t.name || "Reise", false);
-  if(!RO) h += "<div class=\"tf-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\"></label>";
+  var id = S.cur, RO = isViewerOf(id), man = canManage(id), m = META[id];
+  var h = plHead(t, "Reise-Einstellungen", t.name || "Reise", false);
+  h += "<div class=\"tf-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\""+(man ? "" : " disabled")+"></label>";
   h += shareBlock();
-  if(!RO){
-    var dn = tripStatus(t)==="done";
-    h += "<div class=\"tf-lbl\">Status</div><div class=\"pl-box pl-grp\"><button type=\"button\" class=\"pl-zr\" data-act=\"pffin\" data-trip=\""+esc(id)+"\"><span><b>"+(dn ? "Wieder öffnen" : "Reise abschließen")+"</b><small>"+(dn ? "Gilt wieder als aktuell oder in Planung" : "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“")+"</small></span><em class=\"chev\">›</em></button></div>";
-  }
+  // Status: Planung aktiv oder abgeschlossen (ändern nur Besitzer und Admins)
+  var dn = tripStatus(t)==="done", sb = function(v, lbl, sub){ var on = (v==="done")===dn;
+    return "<button type=\"button\" class=\"pl-st\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b><small>"+sub+"</small></button>"; };
+  h += "<div class=\"tf-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv", "Planung läuft")+sb("done", "Abgeschlossen", "Unter „Vergangene Reisen“")+"</div>";
+  if(!man && !RO) h += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
+  // ganz unten: Besitzer löscht die Reise (Papierkorb für alle), alle anderen verlassen sie
   if(canDelTrip(id)) h += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";
+  else if(acct.user && m && m.owner && !isOwnerOf(id)) h += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
   return h;
 }
 /* Änderung im Planer: Entwurf aus der Reise, ändern, wie „Speichern“ übernehmen (Tagespläne/Unterkünfte wandern mit, vorher Rückfrage) */
@@ -18631,7 +18750,7 @@ function plAddOrt(i, r){
   opts.push({lbl:"Ohne Nächte anlegen", sub:"Tagesausflug, Nächte später mit + verteilen", fn:function(){ put(0); }});
   askChoice("Alle Nächte sind vergeben", "Woher soll die Nacht für „"+r.n+"“ kommen?", opts);
 }
-document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return;
+document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return; if(!canManage(S.cur)){ i.value = T().name; return; }
   var v = (i.value||"").trim().slice(0, 60); if(!v){ i.value = T().name; return; } if(v===T().name) return; T().name = v; save(); dirty(); renderAll(); toast("Name gespeichert", false); });
 function renderDay(){
   if(allOn()) return renderAllDays();
@@ -20155,7 +20274,7 @@ function ortDates(i, from, to){
 function askChoice(title, text, opts){
   var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
   el.innerHTML = "<div class=\"cf-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"cfT\"><b id=\"cfT\">"+esc(title)+"</b>"+(text ? "<p>"+esc(text)+"</p>" : "")+
-    "<div class=\"cf-row cf-col\">"+opts.map(function(o, i){ return "<button type=\"button\" class=\""+(i===0 ? "cf-ok" : "cf-alt")+"\" data-ci=\""+i+"\">"+esc(o.lbl)+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</button>"; }).join("")+
+    "<div class=\"cf-row cf-col\">"+opts.map(function(o, i){ return "<button type=\"button\" class=\""+(i===0 ? "cf-ok" : "cf-alt")+(o.cls ? " "+o.cls : "")+"\" data-ci=\""+i+"\">"+esc(o.lbl)+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</button>"; }).join("")+
     "<button type=\"button\" class=\"cf-no\">Abbrechen</button></div></div>";
   el.hidden = false;
   var close = function(){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); };
@@ -20481,7 +20600,7 @@ function renderTrip(){
   // Option: Reise ohne Termin, nur Name und mindestens ein Ort
   h2 += "<div class=\"tf-grp tf-optg\"><button type=\"button\" class=\"tf-row tf-opt\" data-act=\"topt\" role=\"switch\" aria-checked=\""+!!d.opt+"\"><span class=\"tf-t\"><b>Option</b><small>"+(d.opt ? (d.mode==="edit" && T() && Object.keys(T().order||{}).some(function(k){ return (T().order[k]||[]).length; }) ? "Ohne Termin – geplante Tage wandern beim Speichern zurück in die Wunschliste" : "Ohne Termin – nur Name und Reiseziel nötig") : "Noch nicht fest? Ohne Termin anlegen")+"</small></span><span class=\"sw2\" aria-hidden=\"true\"></span></button></div>";
   // Reihenfolge (Ferdinand 06.12.): Name → Reiseziele (mehrere) → Zeitraum → Flüge → Unterkunft (optional); Name leer = vom ersten Ziel übernommen – in „Neue Reise“ und „Reise bearbeiten“ gleich
-  var nameBlk = "<div class=\"tf-lbl\">Name</div><div class=\"tf-grp\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\" maxlength=\"60\" placeholder=\"z. B. Portugal-Rundreise\" autocomplete=\"off\"></label></div>";
+  var nameBlk = "<div class=\"tf-lbl\">Name</div><div class=\"tf-grp\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\""+(d.mode==="edit" && !canManage(S.cur) ? " disabled" : "")+" maxlength=\"60\" placeholder=\"z. B. Portugal-Rundreise\" autocomplete=\"off\"></label></div>";
   function pill(f, typ, ph, al){ var v = d[f] || "";
     if(typ==="d") return "<button type=\"button\" class=\"tf-pill d"+(v?" on":"")+"\" data-act=\"rngopen\" data-f=\""+f+"\" aria-label=\""+al+(v ? ": "+esc(tfPillTxt("d", v)) : "")+"\" aria-haspopup=\"dialog\"><b>"+esc(v ? tfPillTxt("d", v) : ph)+"</b></button>"; return "<label class=\"tf-pill "+typ+(v?" on":"")+"\"><b data-ph=\""+ph+"\">"+esc(v ? tfPillTxt(typ, v) : ph)+"</b><input type=\""+(typ==="d"?"date":"time")+"\" data-f=\""+f+"\" value=\""+esc(v)+"\" aria-label=\""+al+"\"></label>"; }
   var zeitBlk = "";
@@ -20568,6 +20687,7 @@ function tfDirty(){ var d = tdraft, o = tripToDraft(T(), "edit"); if(!d) return 
 function tfToStay(){ if(tfDirty()){ toast("Erst speichern oder abbrechen, dann Unterkünfte planen", false); return; } tdraft = null; tab = "stay"; renderSheet(); scheduleOverlay(); if(sheetState==="peek" || sheetState==="min") setSheet("mid"); }
 function saveTrip(){
   var d = tdraft, name = (d.name||"").trim();
+  if(d.mode==="edit" && !canManage(S.cur)) name = T().name; // Name ändern nur Besitzer und Admins
   if(!name) return "Bitte gib der Reise einen Namen.";
   if(d.opt) return saveOptTrip(d, name);
   if(!parseD(d.start) || !parseD(d.end)) return "Bitte trage An- und Abreise ein.";
@@ -21261,7 +21381,8 @@ document.addEventListener("click", function(e){
     case "zlkadd": zLinkAdd(+t.getAttribute("data-i")); break;
     case "zinvpop": { var zpz = t.getAttribute("data-z"); frsPopOpen("Freunde einladen", "zinv", function(){ var m = META[zpz] || {}, inv = m.invites||[];
         return {cand:FR.friends.filter(function(f){ return f.email && (m.members||[]).indexOf(f.uid) < 0 && inv.indexOf(f.email) < 0; }), act:"zinv", attrs:" data-z=\""+esc(zpz)+"\""}; }, "Alle Freunde sind schon eingeladen."); break; }
-    case "invtrippop": frsPopOpen("Freunde einladen", "invtrip", function(){ var m = META[S.cur] || {};
+    case "invtrippop": invRole = t.getAttribute("data-role")==="viewer" ? "viewer" : "member"; if(invRole==="member" && !canManage(S.cur)) break;
+      frsPopOpen(invRole==="viewer" ? "Beobachter einladen" : "Mitreisende einladen", "invtrip", function(){ var m = META[S.cur] || {};
         return {cand:FR.friends.filter(function(f){ return f.email && (m.members||[]).indexOf(f.uid)<0 && (m.invites||[]).indexOf(f.email)<0; }), act:"invfriend", attrs:""}; }, "Alle Freunde sind schon eingeladen."); break;
     case "zinv": t.disabled = true; zInvite(t.getAttribute("data-z"), t.getAttribute("data-mail"), t.getAttribute("data-name")); break;
     case "zinvdel": zInviteDel(t.getAttribute("data-z"), t.getAttribute("data-mail")); break;
@@ -21338,7 +21459,7 @@ document.addEventListener("click", function(e){
     case "wmjour": wmJour(t.getAttribute("data-trip")); break;
     case "wmopen": wmOpen(t.getAttribute("data-trip"), +t.getAttribute("data-la"), +t.getAttribute("data-lo"), +t.getAttribute("data-z")); break;
     case "pfmore": openPfMore(t.getAttribute("data-trip"), t); break;
-    case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || isViewerOf(pft.id)) break;
+    case "pffin": closeJpMore(); var pft = S.trips[t.getAttribute("data-trip")]; if(!pft || !canManage(t.getAttribute("data-trip"))) break;
       var pfDone = tripStatus(pft)==="done"; delete pft.fin; delete pft.reo;
       if(!pfDone) pft.fin = 1; else if(tripStatus(pft)==="done") pft.reo = 1; // Enddatum vorbei: Wieder öffnen merkt sich das als reo
       if(finEd===pft.id){ finEd = ""; finM = ""; } // Ansicht/Bearbeiten folgt wieder dem neuen Status
@@ -21355,7 +21476,7 @@ document.addEventListener("click", function(e){
       undoSnap = snapshot(); pdt.arch = Date.now(); if(pdid===S.cur){ ensureLive(); sel = null; tdraft = null; tab = "day"; pickDefaultDay(); }
       save(); dirty(); toast("Reise „"+pdt.name+"“ gelöscht – unten im Profil unter „Gelöschte Reisen“", true); renderAll(); if(profOpen) renderProfile(); if(pdid===S.cur || !S.trips[S.cur].arch) fitDay(); break;
     case "pfedit": closeJpMore(); tripEditFrom(t.getAttribute("data-trip"), true); break;
-    case "pfshare": closeJpMore(); shOpen(t.getAttribute("data-trip")); break;
+    case "pfshare": closeJpMore(); var pst = t.getAttribute("data-trip"); if(pst && pst!==S.cur) tripSwitch(pst); plOpen("set"); break;
     case "pfrecap": closeJpMore(); var prt = t.getAttribute("data-trip"); if(S.trips[prt]){ wmOpen(prt, NaN, NaN); openTripRecap(); } break;
     case "shopen": shOpen(S.cur); break;
     case "shclose": shClose(); break;
@@ -21469,7 +21590,7 @@ document.addEventListener("click", function(e){
     case "fgset": fgSet(t.getAttribute("data-g"), t.getAttribute("data-uid")); break;
     case "askgrp": askKeep(); askGrp(t.getAttribute("data-g")); break;
     case "fginv": fgInvite(t.getAttribute("data-g")); break;
-    case "invfriend": t.disabled = true; var fe = t.getAttribute("data-mail"); tripRef(S.cur).update(invUpd(fe)).then(function(){ invLocal(fe); toast(atn(t.getAttribute("data-name"))+" eingeladen", false); renderSheet(); frsPopRender(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); }); break;
+    case "invfriend": t.disabled = true; var fe = t.getAttribute("data-mail"); tripRef(S.cur).update(invUpd(fe)).then(function(){ invLocal(fe); toast(atn(t.getAttribute("data-name"))+" eingeladen", false); shRefresh(); frsPopRender(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); }); break;
     case "invrole": invRole = t.getAttribute("data-v"); renderSheet(); break;
     case "vltoggle": vlSet(S.cur, !(META[S.cur] && META[S.cur].vlink)); break;
     case "vlnew": askConfirm("Neuen Link erstellen?", "Der bisherige Link funktioniert dann nicht mehr. Bestehende Beobachter bleiben.", "Neuer Link", function(){ vlSet(S.cur, true); }); break;
@@ -21481,9 +21602,11 @@ document.addEventListener("click", function(e){
       tripRef(S.cur).update({viewers: mv ? FV3.arrayUnion(mu) : FV3.arrayRemove(mu)}).then(function(){ var m3 = META[S.cur]; if(m3){ m3.viewers = (m3.viewers||[]).filter(function(x){ return x!==mu; }); if(mv) m3.viewers.push(mu); } toast(mv ? "Jetzt Beobachter" : "Jetzt Mitreisende/r", false); renderSheet(); }, function(e3){ toast("Ändern fehlgeschlagen: "+(e3 && e3.message), false); }); break;
     case "invacc": invAccept(t.getAttribute("data-trip")); break;
     case "invdec": invDecline(t.getAttribute("data-trip")); break;
-    case "minvdel": tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m) m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); renderSheet(); }); break;
-    case "mremove": var ru2 = t.getAttribute("data-uid"), FV2 = window.firebase.firestore.FieldValue, up2 = {members:FV2.arrayRemove(ru2), viewers:FV2.arrayRemove(ru2)}; up2["memberEmails."+ru2] = FV2.delete(); tripRef(S.cur).update(up2).then(function(){ toast("Entfernt", false); }); break;
-    case "mleave": var lt = S.cur; delete S.trips[lt]; S.cur = Object.keys(S.trips)[0] || S.cur; save(); if(!Object.keys(S.trips).length){ S = fresh(); acctInitSigs(); } pickDefaultDay(); renderAll(); toast("Reise verlassen", false); break;
+    case "minvdel": tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m){ m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==t.getAttribute("data-mail"); }); } shRefresh(); }, function(e4){ toast("Zurückziehen fehlgeschlagen: "+(e4 && e4.message), false); }); break;
+    case "mremove": memberRemove(S.cur, t.getAttribute("data-uid")); break;
+    case "madmin": memberAdmin(S.cur, t.getAttribute("data-uid"), t.getAttribute("data-v")==="admin"); break;
+    case "mleave": closeJpMore(); leaveAsk(t.getAttribute("data-trip") || S.cur); break;
+    case "deltrip": delTripNow(); break;
     case "cmshare": CMSHARE = t.getAttribute("data-v")==="1"; t.parentNode.querySelectorAll("[data-act=cmshare]").forEach(function(b){ b.setAttribute("aria-checked", String(b===t)); }); if(t.closest("#jpMenu")) closeJpMore(); var cshb = document.querySelector("#jPop .jp-cmsh"); if(cshb) cshb.innerHTML = cmshLbl(); break;
     case "cmshpick": openCmShare(t); break;
     case "jpvm": if(!jp) break; jp.vm = !jp.vm; renderJPop(); break;
@@ -21841,10 +21964,6 @@ document.addEventListener("click", function(e){
       Object.keys(T().places).forEach(function(k){ if(T().places[k].list===lid) T().places[k].list = null; });
       T().lists = T().lists.filter(function(l){ return l.id!==lid; });
       confirmKey = null; activeList = "open"; save(); toast("Liste gelöscht, Wünsche liegen jetzt unter „Ohne Liste“", true); renderAll(); break;
-    case "deltrip":
-      if(!canDelTrip(S.cur)) break; closePl();
-      undoSnap = snapshot(); var tn = T().name; T().arch = Date.now(); ensureLive();
-      confirmKey = null; sel = null; tdraft = null; tab = "day"; save(); dirty(); pickDefaultDay(); toast("Reise „"+tn+"“ ins Archiv verschoben", true); renderAll(); fitDay(); break;
     case "triprestore":
       var rid = t.getAttribute("data-trip"), rt = S.trips[rid]; if(!rt || !canDelTrip(rid)) break;
       delete rt.arch; S.cur = rid; sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb();
@@ -21915,10 +22034,11 @@ document.addEventListener("submit", function(e){
   e.preventDefault();
   var id = e.target.id;
   if(id==="unForm"){ setUsername($("unIn").value); return; }
-  if(id==="invForm"){
-    var im = ($("invMail").value||"").trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(im)){ toast("Bitte eine gültige E-Mail eingeben", false); return; }
+  if(id==="invForm" || id==="invFormV"){
+    invRole = id==="invFormV" ? "viewer" : "member"; if(invRole==="member" && !canManage(S.cur)) return;
+    var im = ($(id==="invFormV" ? "invMailV" : "invMail").value||"").trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(im)){ toast("Bitte eine gültige E-Mail eingeben", false); return; }
     if(im===myMail()){ toast("Das bist du selbst", false); return; }
-    tripRef(S.cur).update(invUpd(im)).then(function(){ invLocal(im); toast("Einladung an "+im+" gesendet", false); renderSheet(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); });
+    tripRef(S.cur).update(invUpd(im)).then(function(){ invLocal(im); toast("Einladung an "+im+" gesendet", false); shRefresh(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); });
     return;
   }
   if(id==="locForm"){ locSave(); return; }

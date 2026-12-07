@@ -5383,3 +5383,32 @@ li.st .sub,.ag-row small,.ls-t small{font-size:13.5px;font-weight:400;color:var(
 .dc-tgd.in{background:var(--accent)}
 .nav-hero,.nav-hero.t-ride,.nav-hero.t-bike,.nav-hero.t-arr{background:#4F74B3}
 .nav-ori.bad{background:#C4584F}.nav-ori.ok{background:#4F74B3}
+
+/* Reise-Einstellungen: Mitreisende/Beobachter getrennt, Admin-Rolle, Status als Umschalter, Verlassen (07.12.2026) */
+.share .sh-sec + .sh-sec{margin-top:14px}
+.pl .share h4,.shpop .share h4{margin:18px 4px 6px;font:600 12.5px/1.2 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted)}
+.share .sh-sec .mlist{padding:6px 12px;border-radius:16px;background:var(--pg-isl,color-mix(in srgb,var(--ink) 6%,transparent));gap:0}
+.share .sh-sec .mlist li{padding:8px 0;min-height:44px}
+.share .sh-sec .mlist li + li{border-top:.5px solid var(--line)}
+.share .sh-sec .mlist .mn{word-break:normal;overflow-wrap:anywhere;font-size:15.5px;font-weight:500}
+.share .sh-sec .mlist .mn small.role{display:block;font-size:13.5px;font-weight:400}
+.share .sh-sec .mlist .mav{background:var(--accent,#4F74B3)}
+.share .sh-sec .mlist li.inv .mav{background:var(--chip);color:var(--muted)}
+.share .rseg button[aria-pressed="true"]{background:var(--accent,#4F74B3);color:var(--onac,#fff);box-shadow:none}
+.share .sh-none{margin:0 4px 6px}
+.share .frs-wrap{margin-top:8px}
+.pl-stseg{display:flex;gap:4px;padding:3px;border-radius:16px;background:rgba(118,118,128,.12)}
+.pl-st{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;border-radius:13px;background:none;padding:9px 6px;font:inherit;color:var(--ink);cursor:pointer}
+.pl-st b{font-weight:600;font-size:15px}
+.pl-st small{font-size:12px;color:var(--muted);text-align:center}
+.pl-st[aria-pressed="true"]{background:var(--accent,#4F74B3);color:var(--onac,#fff)}
+.pl-st[aria-pressed="true"] small{color:inherit;opacity:.85}
+.pl-st[disabled]{cursor:default;opacity:.75}
+.pl-st[aria-pressed="true"][disabled]{opacity:.85}
+.pl-nm input[disabled]{opacity:.7}
+.cf-alt.del{color:var(--del)}
+#jpMenu [data-act="mleave"] :is(b,.ai){color:var(--del) !important}
+#jpMenu [data-act="mleave"] .ai{background:color-mix(in srgb,var(--del) 12%,transparent) !important}
+.share .sh-sec .mlist .mn > small:not(.role){display:inline;font-size:13.5px}
+.share .note{margin-top:6px}
+.cf-col .cf-ok small{color:inherit;opacity:.85}

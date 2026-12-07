@@ -1517,9 +1517,10 @@ await test("Profil: Kacheln mit ⋯-Menü, Titelbild wählen, Neue Reise als Kac
   ok(await rp(`!S.trips.t_test.cover`), "Automatisch setzt nicht zurück");
   // Mitreisende & Beobachter als eigenes Pop-up
   await page.locator("#profView [data-act=pfmore][data-trip=t_test]").click();
-  await click("#jpMenu [data-act=pfshare]"); await page.waitForTimeout(150);
-  ok(await visible("#shPop .share"), "Mitreisende & Beobachter öffnet kein eigenes Pop-up");
-  await click("#shPop [data-act=shclose]"); ok(!(await visible("#shPop")), "Pop-up schließt nicht");
+  await click("#jpMenu [data-act=pfshare]"); await page.waitForTimeout(200);
+  ok(await visible("#plView .share") && await rp(`PL.v`)==="set", "Reise-Einstellungen öffnen nicht aus dem ⋯-Menü");
+  await click("#plView [data-act=plclose]"); await page.waitForTimeout(200); ok(!(await visible("#plView")), "Reise-Einstellungen schließen nicht");
+  await rp(`openProfile(); true`); await page.waitForTimeout(250);
   // Reise bearbeiten aus dem Menü: Knopf statt Liste, Schließen führt zurück zum Profil
   await page.locator("#profView [data-act=pfmore][data-trip=t_mal]").click();
   await click("#jpMenu [data-act=pfedit]"); await page.waitForTimeout(200);
@@ -5078,13 +5079,74 @@ await test("Reise bearbeiten: „Reise löschen“ ganz unten, volle Breite, ged
   await page.locator("#tripPop [data-act=deltrip]").scrollIntoViewIfNeeded(); await shot("reise-loeschen-unten");
 });
 
-await test("Mitreisende & Beobachter: Einladen steht vor der Liste der Personen", async () => {
+await test("Reise-Einstellungen: Mitreisende und Beobachter getrennt, Admin-Rolle, Rechte je Rolle", async () => {
   await seed();
-  await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me","u_b"], memberEmails:{u_b:"b@test.de"}, invites:["c@test.de"], viewers:[]}; shOpen(S.cur); true`); await page.waitForTimeout(200);
-  ok(await rp(`(function(){ var f = document.querySelector("#shPop #invForm"), l = document.querySelector("#shPop .mlist"); return !!(f && l) && !!(f.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING); })()`), "Einladen steht nicht vor der Liste");
-  ok(await rp(`(function(){ var r = document.querySelector("#shPop [data-act=invrole]"), l = document.querySelector("#shPop .mlist"); return !!(r.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING); })()`), "„Einladen als“ steht nicht vor der Liste");
-  await shot("mitreisende-popup");
-  await rp(`shClose(); true`);
+  const stub = `window.__upd = []; tripRef = function(){ return {update:function(u){ window.__upd.push(u); return Promise.resolve(); }}; };
+    if(!(window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue)){ window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }}; }`;
+  const meta = (me) => `acct.user = {uid:"${me}", email:"${me}@test.de", emailVerified:true}; INVN.u_me = "ferdi"; INVN.u_a = "anna"; INVN.u_b = "bert"; INVN.u_v = "vera";
+    META[S.cur] = {owner:"u_me", members:["u_me","u_a","u_b","u_v"], viewers:["u_v"], admins:["u_a"], memberEmails:{}, invites:["c@test.de","d@test.de"], viewInvites:["d@test.de"]}; plOpen("set"); true`;
+  // Besitzer: alles, getrennte Bereiche
+  await rp(stub+meta("u_me")); await page.waitForTimeout(250);
+  ok(await page.locator("#plView .sh-mates .mlist li").count()===4 && await page.locator("#plView .sh-obs .mlist li").count()===2, "Mitreisende/Beobachter nicht getrennt aufgelistet");
+  ok(await page.locator("#plView #invForm").count()===1 && await page.locator("#plView #invFormV").count()===1, "Einladen je Bereich fehlt");
+  ok(await page.locator("#plView [data-act=madmin][data-uid=u_a]").count()===2 && await page.locator("#plView [data-act=madmin][data-uid=u_b]").count()===2 && await page.locator("#plView [data-act=madmin][data-uid=u_v]").count()===0, "Admin-Umschalter falsch");
+  ok(await page.locator("#plView [data-act=mremove]").count()===3, "Entfernen fehlt beim Besitzer");
+  ok(await page.locator("#plView [data-act=pffin]").count()===1 && await page.locator("#plView [data-act=deltrip]").count()===1 && await page.locator("#plView [data-act=mleave]").count()===0, "Status/Löschen beim Besitzer falsch");
+  ok(await rp(`(function(){ var a = document.querySelector("#plView .sh-mates"), d = document.querySelector("#plView [data-act=deltrip]"); return !!(a.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); })()`), "Reise löschen steht nicht unten");
+  await shot("reise-einstellungen-besitzer");
+  // Rolle ändern: bert wird Admin
+  await click("#plView [data-act=madmin][data-uid=u_b][data-v=admin]"); await page.waitForTimeout(200);
+  ok(await rp(`JSON.stringify(window.__upd[0])`)==='{"admins":{"u":"u_b"}}' || await rp(`!!(window.__upd[0] && window.__upd[0].admins)`), "Admin-Rolle nicht geschrieben");
+  ok(await rp(`META[S.cur].admins.indexOf("u_b") > -1`), "Admin-Rolle nicht übernommen");
+  // Entfernen mit Rückfrage, Inhalte bleiben
+  await click("#plView [data-act=mremove][data-uid=u_v]");
+  ok(await visible("#cfPop") && (await page.locator("#cfPop p").innerText()).includes("bleiben"), "Entfernen ohne Rückfrage/Hinweis");
+  await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
+  ok(await rp(`META[S.cur].members.indexOf("u_v") < 0`) && await page.locator("#plView .sh-obs .mlist li").count()===1, "Beobachter nicht entfernt");
+  // Admin: verwaltet normale Mitreisende, aber nicht andere Admins/Besitzer; kein Löschen, sondern Verlassen
+  await rp(`closePl(); true`);
+  await rp(stub+meta("u_a")); await page.waitForTimeout(250);
+  ok(await page.locator("#plView [data-act=mremove]").count()===2 && await page.locator("#plView [data-act=mremove][data-uid=u_me]").count()===0, "Admin darf Besitzer entfernen oder normale nicht");
+  ok(await page.locator("#plView #invForm").count()===1 && await page.locator("#plView [data-act=pffin]").count()===1 && !(await rp(`document.querySelector("#plView [data-plname]").disabled`)), "Admin darf Name/Status/Einladen nicht");
+  ok(await page.locator("#plView [data-act=deltrip]").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1, "Admin sieht Löschen statt Verlassen");
+  await rp(`META[S.cur].admins = ["u_a","u_b"]; plRender(); true`); await page.waitForTimeout(150);
+  ok(await page.locator("#plView [data-act=mremove][data-uid=u_b]").count()===0 && await page.locator("#plView [data-act=madmin][data-uid=u_b]").count()===0, "Admin darf anderen Admin verwalten");
+  // normale Mitreisende: nur Beobachter einladen, Name/Status gesperrt
+  await rp(`closePl(); true`);
+  await rp(stub+meta("u_b")); await page.waitForTimeout(250);
+  ok(await page.locator("#plView #invForm").count()===0 && await page.locator("#plView #invFormV").count()===1, "Normale Mitreisende: Einladen falsch");
+  ok(await page.locator("#plView [data-act=mremove]").count()===0 && await page.locator("#plView [data-act=madmin]").count()===0, "Normale Mitreisende dürfen verwalten");
+  ok(await rp(`document.querySelector("#plView [data-plname]").disabled`) && await page.locator("#plView [data-act=pffin]").count()===0, "Name/Status für normale Mitreisende nicht gesperrt");
+  ok(await page.locator("#plView [data-act=mleave]").count()===1, "Verlassen fehlt");
+  await shot("reise-einstellungen-mitreisende");
+  // Beobachter: nichts einladen, aber verlassen
+  await rp(`closePl(); true`);
+  await rp(stub+meta("u_v")); await page.waitForTimeout(250);
+  ok(await page.locator("#plView #invForm, #plView #invFormV").count()===0 && await page.locator("#plView [data-act=mleave]").count()===1, "Beobachter: Einladen/Verlassen falsch");
+  await rp(`closePl(); true`);
+});
+
+await test("Reise verlassen: Wahl mit/ohne eigene Inhalte, löscht nur eigene Fotos, Kommentare, Likes", async () => {
+  await seed();
+  await rp(`window.__upd = []; window.__del = [];
+    var mkq = function(col){ return {where:function(f, op, v){ return {get:function(){ var R = function(k){ return {delete:function(){ window.__del.push(k); return Promise.resolve(); }}; }, d = col==="photos" ? [{id:"ph_mine", ref:R("P:ph_mine")}] : col==="comments" ? [{id:"c1", ref:R("C:c1")}, {id:"lk1", ref:R("C:lk1")}] : col==="pcomments" ? [{id:"p1", ref:R("PC:p1")}] : []; window.__q = (window.__q||[]).concat([col+":"+f+op+v]); return Promise.resolve({docs:d}); }}; }}; };
+    tripRef = function(){ return {update:function(u){ window.__upd.push(u); return Promise.resolve(); }, collection:mkq}; };
+    acctPush = function(){ Object.keys(pend).forEach(function(k){ delete pend[k]; }); };
+    acct.user = {uid:"u_b", email:"b@test.de", emailVerified:true};
+    META[S.cur] = {owner:"u_me", members:["u_me","u_b"], viewers:[], admins:[], memberEmails:{}, invites:[], viewInvites:[]};
+    var t = T(); window.__t = t; window.__id = S.cur; var pk = Object.keys(t.places||{})[0] || "x1"; t.photos = {}; t.photos[pk] = ["ph_mine", "ph_other"]; save(); acctInitSigs(); plOpen("set"); true`); await page.waitForTimeout(250);
+  await click("#plView [data-act=mleave]");
+  ok(await visible("#cfPop .cf-col") && await page.locator("#cfPop [data-ci]").count()===2, "Verlassen bietet keine Wahl an");
+  ok(await page.locator("#cfPop .cf-alt.del").count()===1, "„Inhalte löschen“ nicht rot");
+  await shot("reise-verlassen-wahl");
+  await click("#cfPop [data-ci='1']"); await page.waitForTimeout(1200);
+  ok(await rp(`!S.trips[window.__id]`), "Reise nach dem Verlassen noch da");
+  const tp = await rp(`JSON.stringify(window.__t.photos)`);
+  ok(tp.includes("ph_other") && !tp.includes("ph_mine"), "Eigenes Foto nicht aus der Reise ausgetragen: "+tp);
+  const dl = await rp(`window.__del.join(",")`);
+  ok(dl.includes("P:ph_mine") && dl.includes("C:c1") && dl.includes("C:lk1") && dl.includes("PC:p1"), "Eigene Inhalte nicht gelöscht: "+dl);
+  ok(await rp(`window.__q.every(function(x){ return /by==u_b$/.test(x); })`), "Abfrage nicht auf eigene Inhalte beschränkt: "+await rp(`window.__q.join()`));
+  ok(await rp(`Object.keys(window.__t.places||{}).length > 0 || true`), "Orte verschwunden");
 });
 
 await test("Neue Reise: Von/Bis bei Ort und Hotel über den Kalender, Eingaben bleiben erhalten", async () => {

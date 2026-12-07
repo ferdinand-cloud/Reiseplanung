@@ -195,15 +195,18 @@ function sdragEnd(ev){
 document.addEventListener("pointerup", sdragEnd, true);
 document.addEventListener("pointercancel", sdragEnd, true);
 function plSetHTML(t){
-  var id = S.cur, RO = isViewerOf(id);
-  var h = plHead(t, "Einstellungen", t.name || "Reise", false);
-  if(!RO) h += "<div class=\"tf-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\"></label>";
+  var id = S.cur, RO = isViewerOf(id), man = canManage(id), m = META[id];
+  var h = plHead(t, "Reise-Einstellungen", t.name || "Reise", false);
+  h += "<div class=\"tf-lbl\">Name</div><label class=\"nw-name pl-nm\"><input type=\"text\" data-plname=\"1\" value=\""+esc(t.name)+"\" maxlength=\"60\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Reise\""+(man ? "" : " disabled")+"></label>";
   h += shareBlock();
-  if(!RO){
-    var dn = tripStatus(t)==="done";
-    h += "<div class=\"tf-lbl\">Status</div><div class=\"pl-box pl-grp\"><button type=\"button\" class=\"pl-zr\" data-act=\"pffin\" data-trip=\""+esc(id)+"\"><span><b>"+(dn ? "Wieder öffnen" : "Reise abschließen")+"</b><small>"+(dn ? "Gilt wieder als aktuell oder in Planung" : "Bleibt bearbeitbar, steht dann unter „Vergangene Reisen“")+"</small></span><em class=\"chev\">›</em></button></div>";
-  }
+  // Status: Planung aktiv oder abgeschlossen (ändern nur Besitzer und Admins)
+  var dn = tripStatus(t)==="done", sb = function(v, lbl, sub){ var on = (v==="done")===dn;
+    return "<button type=\"button\" class=\"pl-st\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b><small>"+sub+"</small></button>"; };
+  h += "<div class=\"tf-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv", "Planung läuft")+sb("done", "Abgeschlossen", "Unter „Vergangene Reisen“")+"</div>";
+  if(!man && !RO) h += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
+  // ganz unten: Besitzer löscht die Reise (Papierkorb für alle), alle anderen verlassen sie
   if(canDelTrip(id)) h += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"deltrip\">"+ic("del")+"Reise löschen</button></div>";
+  else if(acct.user && m && m.owner && !isOwnerOf(id)) h += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
   return h;
 }
 /* Änderung im Planer: Entwurf aus der Reise, ändern, wie „Speichern“ übernehmen (Tagespläne/Unterkünfte wandern mit, vorher Rückfrage) */
@@ -246,7 +249,7 @@ function plAddOrt(i, r){
   opts.push({lbl:"Ohne Nächte anlegen", sub:"Tagesausflug, Nächte später mit + verteilen", fn:function(){ put(0); }});
   askChoice("Alle Nächte sind vergeben", "Woher soll die Nacht für „"+r.n+"“ kommen?", opts);
 }
-document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return;
+document.addEventListener("change", function(e){ var i = e.target; if(!i || !i.matches || !i.matches("#plView [data-plname]")) return; if(!canManage(S.cur)){ i.value = T().name; return; }
   var v = (i.value||"").trim().slice(0, 60); if(!v){ i.value = T().name; return; } if(v===T().name) return; T().name = v; save(); dirty(); renderAll(); toast("Name gespeichert", false); });
 function renderDay(){
   if(allOn()) return renderAllDays();

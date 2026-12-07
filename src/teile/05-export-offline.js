@@ -507,32 +507,108 @@ function offHTML(){
 function offShow(){ var el = $("offBox"); if(el) el.outerHTML = offHTML(); }
 function shareBlock(){
   var id = S.cur, m = META[id];
-  var h = "<div class=\"sec share\"><h4>Mitreisende &amp; Beobachter</h4>";
-  if(!acct.user){ return h+"<p class=\"note\">Melde dich an, um Reisen zu teilen.</p></div>"; }
-  if(!m){ return h+"<p class=\"note\">Die Reise wird gerade ins Konto übertragen. Gleich kannst du andere einladen.</p></div>"; }
-  var own = m.owner===acct.user.uid, viewer = isViewerOf(id), vw = m.viewers||[], vi = m.viewInvites||[];
+  var h = "<div class=\"sec share\">";
+  if(!acct.user){ return h+"<h4>Mitreisende &amp; Beobachter</h4><p class=\"note\">Melde dich an, um Reisen zu teilen.</p></div>"; }
+  if(!m){ return h+"<h4>Mitreisende &amp; Beobachter</h4><p class=\"note\">Die Reise wird gerade ins Konto übertragen. Gleich kannst du andere einladen.</p></div>"; }
+  var me = acct.user.uid, viewer = isViewerOf(id), man = canManage(id), vw = m.viewers||[], vi = m.viewInvites||[];
   var nameOf = function(uid0){ var f = FR.friends.filter(function(x){ return x.uid===uid0; })[0]; if(f && f.name) return atn(f.name); if(INVN[uid0]) return atn(INVN[uid0]);
-    if(uid0 && !(uid0 in INVN) && fbDb){ INVN[uid0] = ""; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ INVN[uid0] = pv.name; if(tab==="trip") renderSheet(); } }, function(){}); }
+    if(uid0 && !(uid0 in INVN) && fbDb){ INVN[uid0] = ""; fbDb.collection("profiles").doc(uid0).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ INVN[uid0] = pv.name; if(tab==="trip") renderSheet(); if(PL.open) plRender(); if(shIsOpen) shRender(); } }, function(){}); }
     return (m.memberEmails||{})[uid0] || "Unbekannt"; };
+  var RL = {owner:"Besitzer", admin:"Admin", member:"Mitreisende/r", viewer:"Beobachter"};
+  // eine Person: Name, Rolle; wer sie verwalten darf, sieht Admin/Mitreisend und Entfernen
+  var row = function(uid0){ var nm = nameOf(uid0), r = roleOf(id, uid0), mg = canManageUid(id, uid0);
+    return "<li data-uid=\""+esc(uid0)+"\"><span class=\"mav\">"+esc((nm.replace("@","")[0]||"?").toUpperCase())+"</span><span class=\"mn\">"+esc(nm)+(uid0===me ? " <small>(du)</small>" : "")+"<small class=\"role\">"+RL[r]+"</small>"+
+      (mg && r!=="viewer" ? adminSeg(r, uid0) : "")+"</span>"+
+      (mg ? "<button type=\"button\" class=\"btn g s\" data-act=\"mremove\" data-uid=\""+esc(uid0)+"\">Entfernen</button>" : "")+"</li>"; };
+  var invRow = function(em, asV){ var f = FR.friends.filter(function(x){ return x.email===em; })[0], can = asV ? !viewer : man;
+    return "<li class=\"inv\"><span class=\"mav\">"+ic("mail", "ii")+"</span><span class=\"mn\">"+esc(f ? atn(f.name) : em)+"<small class=\"role\">eingeladen</small></span>"+(can ? "<button type=\"button\" class=\"btn g s\" data-act=\"minvdel\" data-mail=\""+esc(em)+"\">Zurückziehen</button>" : "")+"</li>"; };
+  var ord = {owner:0, admin:1, member:2};
+  var mates = (m.members||[]).filter(function(u){ return vw.indexOf(u) < 0; }).sort(function(a, b){ return ord[roleOf(id, a)] - ord[roleOf(id, b)]; });
+  var obs = (m.members||[]).filter(function(u){ return vw.indexOf(u) > -1; });
+  var invM = (m.invites||[]).filter(function(em){ return vi.indexOf(em) < 0; }), invV = (m.invites||[]).filter(function(em){ return vi.indexOf(em) > -1; });
   if(viewer) h += "<p class=\"note rolenote\">Du bist <b>Beobachter</b>: Du siehst Plan, Tagebuch und Fotos und kannst kommentieren, aber nichts ändern.</p>";
-  var lst = "<ul class=\"mlist\">"+(m.members||[]).map(function(uid0){ var nm = nameOf(uid0), me0 = uid0===acct.user.uid, isO = uid0===m.owner, isV = vw.indexOf(uid0) > -1;
-    return "<li><span class=\"mav\">"+esc((nm.replace("@","")[0]||"?").toUpperCase())+"</span><span class=\"mn\">"+esc(nm)+(me0?" <small>(du)</small>":"")+"<small class=\"role\">"+(isO?"Besitzer":isV?"Beobachter":"Mitreisende/r")+"</small>"+
-      (own && !me0 ? roleSeg(isV?"viewer":"member", "mrole", " data-uid=\""+uid0+"\"") : "")+"</span>"+
-      (own && !me0 ? "<button type=\"button\" class=\"btn g s\" data-act=\"mremove\" data-uid=\""+uid0+"\">Entfernen</button>" : "")+"</li>"; }).join("")+
-    (m.invites||[]).map(function(em){ var f = FR.friends.filter(function(x){ return x.email===em; })[0];
-      return "<li class=\"inv\"><span class=\"mav\">"+ic("mail", "ii")+"</span><span class=\"mn\">"+esc(f ? atn(f.name) : em)+"<small class=\"role\">eingeladen als "+(vi.indexOf(em)>-1?"Beobachter":"Mitreisende/r")+"</small></span>"+(viewer?"":"<button type=\"button\" class=\"btn g s\" data-act=\"minvdel\" data-mail=\""+esc(em)+"\">Zurückziehen</button>")+"</li>"; }).join("")+"</ul>";
-  if(!viewer){
-    h += "<div class=\"ag-lbl invlbl\">Einladen als</div>"+roleSeg(invRole, "invrole")+
-      "<p class=\"note\">"+(invRole==="viewer" ? "Beobachter sehen alles und können kommentieren, aber nichts ändern." : "Mitreisende planen mit: Stopps, Wunschliste, Tagebuch, Fotos und Kommentare.")+"</p>";
-    var cand = FR.friends.filter(function(f){ return f.email && (m.members||[]).indexOf(f.uid)<0 && (m.invites||[]).indexOf(f.email)<0; });
-    if(FR.friends.length) h += "<div class=\"ag-grp ls-list frs-wrap\">"+frsPopBtn("Freunde einladen", "invtrippop", "")+"</div>";
-    h += "<form class=\"gnew\" id=\"invForm\"><input type=\"email\" id=\"invMail\" inputmode=\"email\" placeholder=\"oder E-Mail der Person\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>";
-    h += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
-  }
-  if(own && !viewer) h += vlBlock(id, m);
-  // Einladen steht oben, die Personen darunter
-  h += (viewer ? "" : "<div class=\"ag-lbl invlbl\">Dabei</div>")+lst;
-  if(!own) h += "<div class=\"row\"><button type=\"button\" class=\"btn g s warn\" data-act=\"mleave\">Reise verlassen</button></div>";
+  var invUi = function(role, label){ return (FR.friends.length ? "<div class=\"ag-grp ls-list frs-wrap\">"+frsPopBtn(label, "invtrippop", " data-role=\""+role+"\"")+"</div>" : "")+
+    "<form class=\"gnew inv-"+role+"\" id=\""+(role==="viewer" ? "invFormV" : "invForm")+"\"><input type=\"email\" id=\""+(role==="viewer" ? "invMailV" : "invMail")+"\" inputmode=\"email\" placeholder=\""+(FR.friends.length ? "oder E-Mail der Person" : "E-Mail der Person")+"\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>"; };
+  // Mitreisende
+  h += "<div class=\"sh-sec sh-mates\"><h4>Mitreisende</h4><ul class=\"mlist\">"+mates.map(row).join("")+invM.map(function(em){ return invRow(em, false); }).join("")+"</ul>";
+  if(man) h += invUi("member", "Mitreisende einladen")+"<p class=\"note\">Mitreisende planen mit: Stopps, Wunschliste, Tagebuch, Fotos und Kommentare. Admins verwalten zusätzlich Personen, Name und Status.</p>";
+  h += "</div>";
+  // Beobachter
+  h += "<div class=\"sh-sec sh-obs\"><h4>Beobachter</h4>"+(obs.length || invV.length ? "<ul class=\"mlist\">"+obs.map(row).join("")+invV.map(function(em){ return invRow(em, true); }).join("")+"</ul>" : "<p class=\"note sh-none\">Noch keine Beobachter.</p>");
+  if(!viewer) h += invUi("viewer", "Beobachter einladen")+"<p class=\"note\">Beobachter sehen die Reise und können kommentieren, aber nichts ändern.</p>";
+  if(isOwnerOf(id)) h += vlBlock(id, m);
+  h += "</div>";
+  if(!viewer) h += "<p class=\"note\">Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.</p>";
   return h+"</div>";
+}
+function adminSeg(r, u){ return "<span class=\"rseg\">"+[["admin","Admin"],["member","Mitreisend"]].map(function(x){ return "<button type=\"button\" data-act=\"madmin\" data-uid=\""+esc(u)+"\" data-v=\""+x[0]+"\" aria-pressed=\""+(r===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</span>"; }
+function shRefresh(){ if(tab==="trip") renderSheet(); if(PL.open) plRender(); if(shIsOpen) shRender(); }
+function shErr(what){ return function(e){ toast(what+" fehlgeschlagen"+(e && e.message ? ": "+e.message : ""), false); }; }
+/* Person entfernen (Besitzer: alle; Admin: normale Mitreisende und Beobachter). Fotos und Kommentare der Person bleiben (Ferdinand 07.12.) */
+function memberRemove(id, u){
+  var m = META[id]; if(!m || !canManageUid(id, u)) return;
+  var nm = (FR.friends.filter(function(x){ return x.uid===u; })[0] || {}).name || INVN[u] || (m.memberEmails||{})[u] || "Die Person";
+  askConfirm(atn(nm)+" entfernen?", "Die Person verliert den Zugang zur Reise. Ihre Fotos und Kommentare bleiben in der Reise.", "Entfernen", function(){
+    var FV = window.firebase.firestore.FieldValue, up = {members:FV.arrayRemove(u), viewers:FV.arrayRemove(u)}; up["memberEmails."+u] = FV.delete();
+    if((m.admins||[]).indexOf(u) > -1) up.admins = FV.arrayRemove(u);
+    tripRef(id).update(up).then(function(){ var x = function(a){ return (a||[]).filter(function(v){ return v!==u; }); };
+      m.members = x(m.members); m.viewers = x(m.viewers); m.admins = x(m.admins); toast(atn(nm)+" entfernt", false); shRefresh(); }, shErr("Entfernen"));
+  });
+}
+/* Rolle unter Mitreisenden: Admin oder normal (Admins herabstufen nur der Besitzer) */
+function memberAdmin(id, u, on){
+  var m = META[id]; if(!m || !canManageUid(id, u) || (m.viewers||[]).indexOf(u) > -1) return;
+  if(((m.admins||[]).indexOf(u) > -1)===on) return;
+  var FV = window.firebase.firestore.FieldValue;
+  tripRef(id).update({admins:on ? FV.arrayUnion(u) : FV.arrayRemove(u)}).then(function(){ m.admins = (m.admins||[]).filter(function(v){ return v!==u; }); if(on) m.admins.push(u);
+    toast(on ? "Jetzt Admin" : "Jetzt Mitreisende/r ohne Admin-Rechte", false); shRefresh(); }, shErr("Ändern"));
+}
+/* Reise verlassen (Mitreisende und Beobachter): wahlweise eigene Fotos, Kommentare und Likes mitlöschen. Orte und Notizen bleiben. */
+function leaveAsk(id){
+  var t = S.trips[id], m = META[id]; if(!t || !acct.user || !m || isOwnerOf(id)) return;
+  askChoice("Reise „"+(t.name||"Reise")+"“ verlassen?", "Du verlierst den Zugang zur Reise. Orte, die du hinzugefügt hast, bleiben für die anderen bestehen.", [
+    {lbl:"Verlassen", sub:"Deine Fotos, Kommentare und Likes bleiben in der Reise", fn:function(){ leaveTrip(id, false); }},
+    {lbl:"Verlassen und meine Inhalte löschen", sub:isViewerOf(id) ? "Deine Kommentare und Likes werden gelöscht" : "Deine Fotos, Kommentare und Likes werden gelöscht, auch an Orten", cls:"del", fn:function(){ leaveTrip(id, true); }}
+  ]);
+}
+var LEAVING = null;
+function leaveTrip(id, wipe){
+  if(LEAVING) return; var t = S.trips[id]; if(!t) return; var nm = t.name || "Reise";
+  var go = function(n){
+    LEAVING = null; closePl(); shClose();
+    delete S.trips[id]; if(S.cur===id) S.cur = Object.keys(S.trips)[0] || S.cur; save();
+    if(!Object.keys(S.trips).length){ S = fresh(); acctInitSigs(); }
+    tdraft = null; if(tab==="trip") tab = "day"; pickDefaultDay(); renderAll(); if(profOpen) renderProfile();
+    toast("Reise „"+nm+"“ verlassen"+(n ? " – "+n+(n===1 ? " Beitrag" : " Beiträge")+" gelöscht" : ""), false);
+  };
+  if(!wipe){ go(0); return; }
+  LEAVING = id; toast("Deine Inhalte werden gelöscht …", false);
+  wipeMine(id).then(go, function(e){ LEAVING = null; toast("Löschen fehlgeschlagen"+(e && e.message ? ": "+e.message : "")+" – du bist noch in der Reise", false); });
+}
+/* eigene Fotos (Mitreisende), Kommentare und Likes einer Reise löschen; Fotos zuerst aus der Reise austragen und abgleichen */
+function wipeMine(id){
+  var me = acct.user.uid, ref = tripRef(id), ed = !isViewerOf(id), t = S.trips[id], n = 0;
+  var del = function(docs){ return Promise.all(docs.map(function(d){ return d.ref.delete().then(function(){ n++; }); })); };
+  return (ed ? ref.collection("photos").where("by", "==", me).get() : Promise.resolve(null)).then(function(qs){
+    var docs = qs ? qs.docs : [], ids = docs.map(function(d){ return d.id; }), q = phQueue(), inTrip = {};
+    Object.keys(t.photos||{}).forEach(function(k){ (t.photos[k]||[]).forEach(function(x){ inTrip[x] = 1; }); });
+    q.up.forEach(function(x){ if(inTrip[x] && ids.indexOf(x) < 0){ ids.push(x); n++; } }); // noch nicht hochgeladen: gehören mir
+    if(!ids.length) return docs;
+    q.up = q.up.filter(function(x){ return ids.indexOf(x) < 0; }); phSaveQ(q);
+    Object.keys(t.photos||{}).forEach(function(k){ t.photos[k] = t.photos[k].filter(function(x){ return ids.indexOf(x) < 0; }); if(!t.photos[k].length) delete t.photos[k]; });
+    ids.forEach(function(x){ if(t.capt) delete t.capt[x]; delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); });
+    if(t.cover && t.cover.ph && ids.indexOf(t.cover.ph) > -1) delete t.cover;
+    save(); acctTrack(); return acctFlushTrip(id).then(function(){ return docs; });
+  }).then(del).then(function(){
+    return Promise.all((ed ? ["comments", "pcomments"] : ["comments"]).map(function(c){ return ref.collection(c).where("by", "==", me).get().then(function(qs){ return qs.docs; }); }));
+  }).then(function(r){ return del([].concat.apply([], r)); }).then(function(){ return n; });
+}
+/* wartet, bis eine Reise hochgeladen ist (z. B. vor dem Verlassen) */
+function acctFlushTrip(id){ return new Promise(function(res, rej){ var k = 0; (function tick(){ if(!pend[id] && !pushing) return res(); if(++k > 100) return rej(new Error("Abgleich dauert zu lange")); if(!pushing) acctPush(); setTimeout(tick, 200); })(); }); }
+/* Besitzer: Reise löschen = Papierkorb für alle (Gelöschte Reisen, wiederherstellbar) */
+function delTripNow(){
+  if(!canDelTrip(S.cur)) return; closePl();
+  undoSnap = snapshot(); var tn = T().name; T().arch = Date.now(); ensureLive();
+  confirmKey = null; sel = null; tdraft = null; tab = "day"; save(); dirty(); pickDefaultDay(); toast("Reise „"+tn+"“ gelöscht", true); renderAll(); fitDay();
 }
 
