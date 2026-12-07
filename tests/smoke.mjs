@@ -1144,11 +1144,10 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   ok(await rp(`!!$("body").querySelector("ol.plan") && !$("body").querySelector(".jsolo")`), "Zurück zum Plan klappt nicht");
   // abgeschlossene Reise in der Ansicht: startet im Tagebuch, keine Reiter, Plan ansehbar (ohne Bearbeiten), keine Wunschliste/Vorschläge
   await rp(`(function(){ T().fin = 1; dView = {t:"", v:""}; save(); renderAll(); return true; })()`); await page.waitForTimeout(250);
-  ok(await rp(`finJ() && dViewOf()==="j" && !!$("body").querySelector(".jsolo")`), "Ansicht startet nicht im Tagebuch");
+  ok(await rp(`finJ() && !!$("body").querySelector(".jflow")`), "Ansicht zeigt keinen Tagesablauf");
   ok(!(await visible("#sheet .tabs")), "Reiterleiste in der Ansicht sichtbar");
-  ok(await page.locator("#body .dkbs [data-tab=wish], #body .dkbs [data-act=sugtoggle]").count()===0, "Wunschliste/Vorschläge in der Ansicht");
-  await click("#body .dkbs [data-v=p]");
-  ok(await rp(`!!$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Plan in der Ansicht fehlt oder ist bearbeitbar");
+  ok(await page.locator("#body .dkbs [data-tab=wish], #body .dkbs [data-act=sugtoggle], #body [data-act=dview]").count()===0, "Wunschliste/Vorschläge/Plan-Tagebuch in der Ansicht");
+  ok(await rp(`!!$("body").querySelector(".jflow") && !$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Tagesablauf in der Ansicht fehlt oder ist bearbeitbar");
 });
 await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich + Ort-Menü), Ringe auf der Karte, wählen, tauschen, zurück", async () => {
   await seed();
@@ -1731,8 +1730,26 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await rp(`T().fin = 0; finEd = ""; finM = ""; renderAll(); true`);
   ok(await rp(`tripMode()==="edit" && !isRO()`), "Aktive Reise startet nicht im Bearbeitungsmodus");
   await rp(`setTripMode("view"); renderAll(); true`);
-  ok(await rp(`isRO() && !finJ() && $("tabDay").textContent==="Tagesplan"`) && await page.locator("#body ol.plan").count()===1, "Ansichtsmodus einer aktiven Reise falsch");
+  ok(await rp(`isRO() && !finJ() && $("tabDay").textContent==="Tagesplan"`) && await page.locator("#body .jflow").count()===1 && await page.locator("#body ol.plan").count()===0, "Ansichtsmodus einer aktiven Reise falsch");
   ok(await page.locator("#jpMenu .sc-b.on").count()===0, "„Vergangene Reisen“ in der Liste noch hervorgehoben");
+});
+
+await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erledigte ausblenden bleibt", async () => {
+  await seed(); const Y = await rp(`dayOf("p4")`);
+  await rp(`(function(){ T().done = {p4:1}; T().notes = {p4:"Schöner Blick"}; cur = "${Y}"; hideDone = false; setTripMode("view"); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  const r = await rp(`(function(){ var b = $("body"), ids = ord(cur).filter(function(x){ var p = P(x); return p && p.k!=="slot" && p.k!=="hotel"; });
+    return {flow: !!b.querySelector(".jflow"), plan: !!b.querySelector("ol.plan"), seg: b.querySelectorAll("[data-act=dview]").length, hide: !!b.querySelector("input[data-act=hidedone]"),
+      want: ids.join(","), got: [].map.call(b.querySelectorAll(".jflow .jcard[data-pid]"), function(e){ return e.dataset.pid; }).join(","), note: b.textContent.indexOf("Schöner Blick") > -1 }; })()`);
+  ok(r.flow && !r.plan && !r.seg && r.hide, "Ansicht zeigt noch Plan/Tagebuch oder „Erledigte ausblenden“ fehlt "+JSON.stringify(r));
+  ok(r.want && r.want===r.got, "Stopps nicht vollständig in Reihenfolge "+JSON.stringify(r));
+  ok(r.note, "Tagebuch-Notiz fehlt im Tagesablauf");
+  await shot("ansicht-tagesablauf");
+  await click("#body .jflow input[data-act=hidedone]"); await page.waitForTimeout(250);
+  ok(await page.locator("#body .jflow .jcard[data-pid=p4]").count()===0 && await page.locator("#body .jflow .jhid").count()===1, "Erledigte ausblenden wirkt in der Ansicht nicht");
+  await click("#body .jflow .jhid"); await page.waitForTimeout(250);
+  ok(await page.locator("#body .jflow .jcard[data-pid=p4]").count()===1, "Einblenden klappt nicht");
+  await rp(`setTripMode("edit"); renderAll(); true`); await page.waitForTimeout(250);
+  ok(await page.locator("#body [data-act=dview]").count()===2 && await page.locator("#body .jflow").count()===0, "Bearbeiten: Plan/Tagebuch fehlt");
 });
 
 await test("Profil: Kacheln mit ⋯-Menü, Titelbild wählen, Neue Reise als Kachel", async () => {

@@ -321,6 +321,7 @@ function dayKbs(D, where){
   var inW = where==="wish", ids = D ? ord(D.key) : [], sIds = ids.filter(function(x){ return !isHStop(x); }), HD = D && D.hotel;
   var dv = dViewOf(), RO = isRO(), sug = RO || !D ? [] : suggest(D.key, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var kb = function(attrs, on, ico, lbl, extra){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkc\">"+ico+(extra||"")+"</span><span class=\"dkl\">"+lbl+"</span></button>"; };
+  if(k2() && RO && !inW) return ""; // Ansicht (Ferdinand 07.12.): kein Umschalter Plan/Tagebuch mehr – es gibt nur den Tagesablauf
   if(k2()){ // Vorschlag C (Ferdinand 07.12.): flacher Umschalter Plan · Tagebuch · Wunschliste, oben angeheftet; Vorschläge daneben als eigener runder Knopf (nicht im Umschalter); Route auf der Karte und Rückblick im ⋯ oben
     var sg = function(attrs, on, lbl){ return "<button type=\"button\" class=\"dkb"+(on ? " on" : "")+"\" "+attrs+"><span class=\"dkl\">"+lbl+"</span></button>"; };
     return "<div class=\"dkbs k2row\" role=\"group\" aria-label=\"Ansicht des Tages\"><div class=\"k2seg\">"+
@@ -332,8 +333,8 @@ function dayKbs(D, where){
   }
   var rcs = D ? rcStops(D.key) : {all:[]}, k2m = k2() && D && !inW && dayMoreItems(D.key, sIds.length).length;
   return "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
-    kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", ic("stops"), "Plan")+
-    kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", ic("note"), "Tagebuch")+
+    (RO ? "" : kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", ic("stops"), "Plan")+
+    kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", ic("note"), "Tagebuch"))+
     (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, ic("save"), "Wunschliste"))+
     (RO || !D ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", !inW && sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
     (RO || inW || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
@@ -365,6 +366,7 @@ function renderDay(){
   h += "</div>";
   h += dayKbs(D, "day");
   if(isViewerOf(S.cur)) h += "<p class=\"note rolenote\">"+ic("eye", "ii")+" Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.</p>";
+  if(RO) return h + dayFlow(D); // Ansicht: ein Tagesablauf statt Plan/Tagebuch
   if(dv==="j") return h + journalBlock(D, true); // Ansicht Tagebuch: nur die Einträge, immer offen
   if(!RO && sugOpen){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
     h += "<div class=\"sec dsugs\"><h5>"+sugT+"</h5>";
@@ -549,6 +551,28 @@ function jGroup(dk, g, mem){
     "<small>"+mem.length+" Spots"+(ph.length ? " · "+ph.length+(ph.length===1 ? " Foto" : " Fotos") : "")+"</small>"+
     (!op && ph.length ? "<span class=\"jc-ph\">"+ph.slice(0,4).map(function(x){ return "<img data-ph=\""+x+"\" alt=\"\">"; }).join("")+(ph.length>4 ? "<i>+"+(ph.length-4)+"</i>" : "")+"</span>" : "")+
     "</span>"+CHEV+"</button>"+(op ? "<ul class=\"jlist jg-l\">"+mem.map(function(id){ return jItem(id, dk); }).join("")+"</ul>" : "")+"</li>";
+}
+/* Ansicht (Ferdinand 07.12.2026): keine Unterscheidung Plan/Tagebuch mehr. Der Tag läuft von oben nach unten in seiner Reihenfolge
+   (Start-Hotel, Stopps, Hotel, Ziel); jeder Stopp zeigt seine Tagebuch-Inhalte (Uhrzeit, Bewertung, Notiz, Fotos). Platzhalter fallen weg; „Erledigte ausblenden“ gilt auch hier. */
+function dayFlow(D){
+  var dk = D.key, J = (T().journal||{})[dk] || {}, HS = hRimS(D), HT = hRim(D), run = [];
+  var ids = ord(dk).filter(function(id){ var p = P(id); return p && p.k!=="slot"; });
+  var hrow = function(hh, lbl){ return hh ? "<li><div class=\"jcard jht\"><span class=\"jg-ic\">H</span><span class=\"jc-m\"><b>"+esc(hh.n)+"</b><small>"+lbl+"</small></span></div></li>" : ""; };
+  var h = "<div class=\"sec jsolo jflow\">";
+  flOn(dk).forEach(function(f){ if(f.ad===dk && f.dd!==dk) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
+  if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
+  var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };
+  // „Erledigte ausblenden“ bleibt auch in der Ansicht (Ferdinand 07.12. 21:21)
+  if(ids.some(function(x){ return T().done[x]; })) h += "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>";
+  var nHid = 0;
+  h += "<ul class=\"jlist\">"+hrow(HS, "Start");
+  ids.forEach(function(id){ if(hid(id)){ nHid++; return; } if(P(id).k==="hotel"){ flush(); h += hrow(P(id), "Hotel"); } else run.push(id); });
+  flush();
+  if(nHid) h += "<li><button type=\"button\" class=\"jcard jhid\" data-act=\"hidedone\">"+nHid+(nHid===1?" erledigter Stopp":" erledigte Stopps")+" ausgeblendet · Einblenden</button></li>";
+  h += hrow(HT, "Ziel")+"</ul>";
+  if(!ids.length) h += "<p class=\"note\">Für diesen Tag ist nichts eingetragen.</p>";
+  if(J.text) h += "<div class=\"jtxt\"><h5>Notizen zum Tag</h5><p>"+esc(J.text)+"</p></div>";
+  return h+"</div>";
 }
 /* Ansicht des Tages: Plan oder Tagebuch (Umschalter im Tageskopf). Standard: abgeschlossene Reise in der Ansicht = Tagebuch, sonst Plan */
 var dView = {t:"", v:""}; // gilt nur für die Reise, in der umgeschaltet wurde

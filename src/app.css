@@ -6507,3 +6507,13 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .ch-under.ch-unpf>.profview{position:absolute;inset:0;z-index:0;transform:none;transition:none;overflow:hidden}
 .ch-under.ch-unmap{background:transparent;filter:none}
 #chView:has(>.ch-under.ch-unmap){background:transparent}
+
+/* Ansicht: ein Tagesablauf statt Plan/Tagebuch (Ferdinand 07.12.2026) */
+#body .jflow .jht{align-items:center}
+#body .jflow .jht .jg-ic{font-size:12.5px;font-weight:600;color:var(--muted)}
+#body .jflow .jht small{display:block;font-size:13.5px;color:var(--muted)}
+#body .jflow .jtxt{margin:14px 2px 0}
+#body .jflow .jtxt h5{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 6px}
+#body .jflow .jtxt p{font-size:15px;line-height:1.45;white-space:pre-wrap;margin:0}
+#body .jflow .hdrow{margin:0 2px 8px}
+#body .jflow .jhid{justify-content:center;font-size:14px;color:var(--accent,#4F74B3)}
