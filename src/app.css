@@ -6150,13 +6150,10 @@ html,body{-webkit-tap-highlight-color:transparent}
 .chi-c>span{transition:transform .15s ease,background .15s ease}
 .chi-c:active>span{transform:scale(.92);background:color-mix(in srgb,var(--ink) 10%,var(--pg-btn,var(--fill)))}
 .chi-c.on:active>span{background:var(--accent)}
-<<<<<<< HEAD
 /* Chat aus dem Profil: darunter liegt das Profil (Bild, chUnder), beim Zurück schiebt sich der Chat über dem Profil nach rechts weg */
 .ch-under.ch-unpf{padding:0}
 .ch-under.ch-unpf>.chi{position:absolute;inset:0;transform:none;transition:none;z-index:0}
 .ch-ghost.ch-ghtop{z-index:60}
-=======
 /* Einstellungen › Mitteilungen: Hinweistext unter einer Gruppe */
 .ag-note{margin:6px 6px 0;font-size:12px;line-height:1.4;color:var(--muted)}
 .ag-pg .ag-row > .btn.s{flex:none;margin-left:auto}
->>>>>>> origin/main
