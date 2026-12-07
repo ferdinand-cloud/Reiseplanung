@@ -384,7 +384,7 @@ function chMsgsHTML(){
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(atn(chName(m.from)))+"</small>";
     h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
-      (m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? chDayCard(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
+      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? chDayCard(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
       chRxHTML(m)+(tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+"</small>" : "")+(i===L.length-1 && mine ? chSeenHTML(m) : "")+"</div>";
   });
   return h;
@@ -550,6 +550,9 @@ function chNewPick(u){ var i = $("chNewIn"); chNewU = u; chNewQ = chName(u); if(
 function renderChDraft(){ var b = $("chDraftBox"); if(!b) return; if(chDraft) chSugSet(null); b.innerHTML = chDraft && chDraft.al ? chAlDraftHTML(chDraft) : chDraft ? "<div class=\"ch-dr\">"+(chIsPhoto(chDraft) ? chPhotoCard(chDraft, "", true) : chIsDay(chDraft) ? chDayCard(chDraft, "", true) : chPlaceCard(chDraft, "", true))+"<button type=\"button\" class=\"ch-drx\" data-act=\"chdrx\" aria-label=\"Ort entfernen\">✕</button></div>" : ""; b.hidden = !chDraft; chCompUpd(); }
 /* Foto-Nachricht = geteiltes Foto (Kennung + Reise + Ort); ein Ort mit Vorschaubild hat in .ph Bilddaten und ist KEIN Foto */
 // ältere Nachrichten: als Foto gespeicherte Orte (mit Vorschaubild) wieder als Ort behandeln
+// Antwort auf eine Story: kleines Vorschaubild über der Nachricht
+function chStoryRef(m){ var me = acct.user && acct.user.uid, s = m.sr || {}, mine = s.o===me;
+  return "<div class=\"ch-sr\"><small>"+esc(m.from===me ? (mine ? "Antwort auf deine Story" : "Antwort auf "+chName(s.o)+"s Story") : (mine ? "Antwort auf deine Story" : "Antwort auf eine Story"))+"</small>"+(s.th ? "<img src=\""+esc(s.th)+"\" alt=\"Story\">" : "")+"</div>"; }
 function chNorm(m){ if(m && m.photo && !chIsPhoto(m.photo)){ m.place = m.place || m.photo; delete m.photo; } return m; }
 function chIsPhoto(o){ return !!(o && o.ph && typeof o.ph==="string" && o.ph.indexOf("data:")!==0 && o.ph.indexOf("http")!==0 && o.ph.indexOf("/")<0 && o.pid); }
 function chPlaceFrom(tid, pid){
