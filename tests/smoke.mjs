@@ -6955,6 +6955,68 @@ await test("Chat: geteilte Orte des Chats (Info › Orte-Karte) auf einer Karte 
   ok(await rp(`$("chInfo").hidden && !CHI && !chPage && sel==="poi" && poiSel.n==="Empire State" && !CHPLS.map`), "Antippen zeigt den Ort nicht auf der Karte oder Pop-up/Karte bleibt");
   await rp(`CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, Kopf mit Zahlen, Reise-Kreise, Symbol-Reiter, nur Veröffentlichtes, Nicht-Freund nur öffentlich", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
+    FR.followers = [{uid:"u1", name:"Anna", at:Date.UTC(2026, 9, 3)}]; FR.following = [{uid:"u1", name:"Anna", at:Date.UTC(2026, 9, 3)}];
+    WMCC = {"38.7,-9.2":{c:"Portugal", cc:"PT"}, "40.7,-74.0":{c:"Vereinigte Staaten", cc:"US"}};
+    var PX = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+    window.__recs = [{id:"t1_a", d:{by:"u1", n:"Pastéis de Belém", c:"cafe", la:38.6975, lo:-9.2032, rating:1, hl:true, trip:"Lissabon", photos:[PX, PX], at:Date.now()-5000, note:"Warm essen"}},
+      {id:"t1_b", d:{by:"u1", n:"Time Out Market", c:"essen", la:38.7069, lo:-9.1459, rating:2, trip:"Lissabon", photos:[PX], at:Date.now()-6000}},
+      {id:"t2_c", d:{by:"u1", n:"The High Line", c:"park", la:40.748, lo:-74.0048, rating:6, trip:"New York", photos:[], at:Date.now()-9e8}}];
+    window.__pub = [{id:"u1_t1_a", d:__recs[0].d}]; window.__asked = [];
+    var Q = function(L, nm){ var q = {where:function(){ return q; }, orderBy:function(){ return q; }, limit:function(){ return q; }, get:function(){ __asked.push(nm); return Promise.resolve({docs:L.map(function(x){ return {id:x.id, data:function(){ return JSON.parse(JSON.stringify(x.d)); }}; })}); }}; return q; };
+    var oc = fbDb.collection;
+    fbDb.collection = function(n){ if(n==="profiles") return {doc:function(){ return {get:function(){ return Promise.resolve({exists:true, data:function(){ return {name:"Anna", nameLower:"anna", nFr:12, bio:"Kaffee und Städte"}; }}); }, set:function(){ return Promise.resolve(); }}; }};
+      if(n==="recs") return {doc:function(){ return {collection:function(){ return Q(__recs, "recs"); }}; }}; if(n==="pub") return Q(__pub, "pub"); return oc.apply(this, arguments); };
+    openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await page.tap("#chView .ch-head [data-act=chinfo]");
+  await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  await page.tap("#chInfo [data-act=chiprof]");
+  await page.waitForFunction(() => { const e = document.getElementById("pfoView"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1 && !!e.querySelector(".pfo-tl"); }, null, {timeout:4000});
+  const P = JSON.parse(await rp(`var e = $("pfoView"); JSON.stringify({nm:e.querySelector(".pfo-nm").textContent, sub:e.querySelector(".pfo-id small").textContent,
+    n:[].map.call(e.querySelectorAll(".pfo-n"), function(x){ return x.textContent; }), bio:(e.querySelector(".pfo-bio")||{}).textContent,
+    pl:[].map.call(e.querySelectorAll(".pfo-pl"), function(x){ return x.textContent || x.getAttribute("aria-label"); }), hc:[].map.call(e.querySelectorAll(".pfo-hc"), function(x){ return x.textContent; }),
+    tabs:e.querySelectorAll(".pfo-tb").length, st:[].map.call(e.querySelectorAll(".pfo-stp"), function(x){ return x.textContent; }), ti:e.querySelectorAll(".pfo-ti").length,
+    z:+getComputedStyle(e).zIndex, wide:e.scrollWidth > e.clientWidth + 1, asked:__asked})`));
+  ok(P.nm==="Anna" && P.sub==="@anna" && P.bio==="Kaffee und Städte", "Kopf falsch: "+JSON.stringify(P));
+  ok(P.n.join()==="12Freunde,2Reisen,2Länder,3Tipps", "Zahlen falsch: "+JSON.stringify(P.n));
+  ok(P.pl[0]==="Freunde" && P.pl[1]==="Nachricht" && P.pl.length===3, "Knöpfe für Freunde falsch: "+JSON.stringify(P.pl));
+  ok(P.hc.join()==="Lissabon,New York" && P.tabs===5 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
+  ok(P.z > 45 && !P.wide && P.asked.indexOf("recs") > -1 && P.asked.indexOf("pub") < 0, "Ebene/Breite/Datenquelle falsch: "+JSON.stringify(P));
+  await shot("profil-fremd-reisen");
+  await page.tap("#pfoView [data-act=pfotab][data-v=tips]"); await page.waitForTimeout(100);
+  ok(await rp(`document.querySelectorAll("#pfoView .pfo-tc").length===3 && document.querySelector("#pfoView .pfo-tc .pfo-rt").textContent==="Outstanding"`), "Tipps-Reiter falsch");
+  await page.tap("#pfoView [data-act=pfocat][data-v=park]"); await page.waitForTimeout(100);
+  ok(await rp(`var c = document.querySelectorAll("#pfoView .pfo-tc"); c.length===1 && c[0].textContent.indexOf("High Line") > -1`), "Filter nach Art geht nicht");
+  await shot("profil-fremd-tipps");
+  await page.tap("#pfoView [data-act=pfotab][data-v=ph]"); await page.waitForTimeout(100);
+  ok(await rp(`document.querySelectorAll("#pfoView .pfo-g").length===3`), "Fotos-Reiter falsch");
+  await page.tap("#pfoView [data-act=pfotab][data-v=gem]"); await page.waitForTimeout(100);
+  ok(await rp(`$("pfoView").textContent.indexOf("Gemeinsame Reisen") > -1 && $("pfoView").textContent.indexOf("Ihr beide wart hier") > -1`), "Gemeinsam-Reiter falsch");
+  // Reise-Kreis → Unterseite von rechts, zurück nach rechts weg
+  await page.tap("#pfoView .pfo-hc[data-v='Lissabon']"); await page.waitForTimeout(40);
+  ok(await rp(`$("pfoView").classList.contains("chi-fwd") && !!document.querySelector(".pfo.chi-gh.under .pfo-hd")`), "Reise kommt nicht von rechts");
+  await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").querySelector(".chi-tt").textContent==="Lissabon" && $("pfoView").querySelectorAll(".pfo-tc").length===2`), "Reise-Unterseite falsch");
+  await page.tap("#pfoView [data-act=pfoup]"); await page.waitForTimeout(650);
+  ok(await rp(`!!$("pfoView").querySelector(".pfo-hd") && !document.querySelector(".pfo.chi-gh")`), "Zurück aus der Reise geht nicht");
+  // Menü ⋯
+  await page.tap("#pfoView .chi-top [data-act=pfomore]"); await page.waitForTimeout(150);
+  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===3`), "Menü falsch");
+  await rp(`closeCatPop(); true`);
+  await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").hidden && !$("chInfo").hidden`), "Zurück führt nicht zur Chat-Info");
+  // Nicht befreundet: nur öffentliche Orte, kein Gemeinsam-Reiter, Anfragen-Knopf
+  await rp(`FR.followers = []; FR.following = []; FR.friends = []; __asked = []; pfoOpen("u1"); true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#pfoView .pfo-tl")`), null, {timeout:4000});
+  const Q2 = JSON.parse(await rp(`var e = $("pfoView"); JSON.stringify({pl:[].map.call(e.querySelectorAll(".pfo-pl"), function(x){ return x.textContent || x.getAttribute("aria-label"); }), tabs:e.querySelectorAll(".pfo-tb").length,
+    hint:(e.querySelector(".pfo-hint")||{}).textContent, asked:__asked, n:[].map.call(e.querySelectorAll(".pfo-n"), function(x){ return x.textContent; })})`));
+  ok(Q2.asked.join()==="pub" && Q2.tabs===4 && Q2.pl[0]==="Anfragen" && /Werdet Freunde/.test(Q2.hint||"") && Q2.n[3]==="1Tipps", "Nicht-Freund falsch: "+JSON.stringify(Q2));
+  await page.waitForTimeout(600); await shot("profil-fremd-oeffentlich");
+});
+
 await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Lass uns zu den Pastéis gehen", at:Date.now()-500000},
@@ -7478,6 +7540,26 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   ok(await rp(`FG.length===1 && !fgGet("gk") && __fgw.some(function(w){ return w[0]==="del" && /fgroups\\/gk$/.test(w[1]); })`), "Gruppe nicht gelöscht");
   ok(await visible("#acctPop .fg-grp") && !(await rp(`!!document.querySelector('#acctPop [data-g="gk"]') || !document.getElementById("catPop").hidden`)), "Nach dem Löschen nicht zurück in der aktualisierten Liste: "+await rp(`[frMain, accView, document.getElementById("acctPop").hidden, !!document.querySelector("#acctPop .fg-grp"), [].map.call(document.querySelectorAll("[data-g=gk]"), function(e){ return e.closest("[id]").id; }).join()].join("/")`));
   await rp(`closeCatPop(); closeSettings(); fbDb = null; FR.friends = []; FR.followers = []; FR.following = []; FG = []; true`);
+});
+
+await test("Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel wirkt sofort und bleibt nach Neuladen", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(await rp(`!darkMQ.matches && !isDark() && !!document.querySelector('#acctPop [data-act=theme][data-v="auto"][aria-checked="true"]')`), "Auto nicht vorgewählt (Testgerät hell)");
+  ok(await rp(`var row = document.querySelector("#acctPop .ag-theme"), rr = row.getBoundingClientRect(), sg = row.querySelector(".ag-seg"); [].every.call(row.children, function(c){ return c.scrollWidth <= c.clientWidth + 1; }) && sg.getBoundingClientRect().right <= rr.right - 8`), "Erscheinungsbild-Zeile: Text oder Umschalter abgeschnitten");
+  const bg = `getComputedStyle(document.querySelector("#acctPop > .ag-card")).backgroundColor`;
+  const hell = await rp(bg);
+  await click('#acctPop [data-act=theme][data-v="dark"]'); await page.waitForTimeout(400);
+  ok(await rp(`isDark() && document.documentElement.getAttribute("data-theme")==="dark" && lsGet("rp-theme")==="dark" && !!document.querySelector('#acctPop [data-act=theme][data-v="dark"][aria-checked="true"]')`), "Dunkel nicht gewählt");
+  const dunkel = await rp(bg);
+  const lum = c => { const n = (c.match(/[\d.]+/g) || []).map(Number); return c.startsWith("color(") ? n[0] : n[0]/255; };
+  ok(lum(hell) > 0.8 && lum(dunkel) < 0.3, "Seite wird nicht dunkel: "+hell+" → "+dunkel);
+  ok(await rp(`[].some.call(document.styleSheets, function(sh){ try { return [].some.call(sh.cssRules, function(r){ return r._th && /prefers-color-scheme: dark/.test(r._th) && r.media.mediaText.indexOf("min-width: 0px") > -1; }); } catch(e){ return false; } })`), "Dunkel-Regeln nicht eingeschaltet");
+  await shot("einstellungen-dunkel");
+  await page.reload(); await page.waitForTimeout(2500);
+  ok(await rp(`isDark() && document.documentElement.getAttribute("data-theme")==="dark"`), "Dunkel nach Neuladen weg");
+  await rp(`lsSet("rp-theme", ""); themeApply(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!isDark() && !document.documentElement.hasAttribute("data-theme")`), "Auto stellt nicht zurück");
 });
 
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {

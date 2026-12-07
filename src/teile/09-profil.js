@@ -322,7 +322,7 @@ function accSubHTML(v){
   } else if(v==="s-mitt"){
     h += "<div class=\"ag-grp\">"+accSoon("bell", "Mitteilungen je Art", "Chat, Kommentare, Einladungen, Freundschaften")+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+accSoon("mute", "Stummgeschaltet", "Chats und Personen")+"</div>";
   } else if(v==="s-app"){
-    h += "<div class=\"ag-grp\">"+accSoon("sun", "Erscheinungsbild", "Hell, Dunkel, wie das Gerät")+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("route", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
+    h += "<div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\"><span class=\"ag-ic\">"+ic("sun")+"</span><span><b>Erscheinungsbild</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Erscheinungsbild\">"+[["auto","Auto"],["light","Hell"],["dark","Dunkel"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"theme\" data-v=\""+o[0]+"\" aria-checked=\""+(themeMode()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+accSoon("map", "Karte", "Standard-Kartenart, 3D, Norden oben")+accSoon("ruler", "Einheiten", "km oder Meilen, 24 h")+accSoon("download", "Offline und Speicher", "Stadtpakete, Kartenbereiche")+accSoon("camera", "Fotoqualität", "Beim Hochladen und im Mobilfunk")+accSoon("phone", "Gerätezugriff", "Standort, Kamera, Fotos, Mikrofon")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+accSoon("globe", "Entdecken", "Quellen: Freunde, Gruppen, Alle")+accSoon("star", "Bewertungen anzeigen", "Skala, „Overrated“")+"</div>";
   // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
   if(gKey || keyAdmin()){
@@ -354,6 +354,20 @@ function accSubHTML(v){
   return h+"</div>";
 }
 var ACCVER = "";
+/* Erscheinungsbild (Einstellungen › App und Karte): Auto (wie das Gerät), Hell, Dunkel – nur auf diesem Gerät.
+   Die Dunkel-Regeln stehen in @media (prefers-color-scheme: dark); bei fester Wahl wird deren Bedingung im CSSOM
+   auf immer wahr/falsch gestellt (Reihenfolge der Regeln bleibt), dazu data-theme für die :root-Wächter. */
+function themeMode(){ var m = lsGet("rp-theme"); return m==="light" || m==="dark" ? m : "auto"; }
+function themeApply(){ var m = themeMode(), de = document.documentElement, was = typeof darkMQ!=="undefined" ? isDark() : null;
+  if(m==="auto") de.removeAttribute("data-theme"); else de.setAttribute("data-theme", m);
+  [].forEach.call(document.styleSheets, function(sh){ var rs; try { rs = sh.cssRules; } catch(e){ return; } if(!rs) return;
+    [].forEach.call(rs, function(r){ if(!r.media || r.type!==4) return; if(r._th==null){ if(!/prefers-color-scheme/.test(r.media.mediaText)) return; r._th = r.media.mediaText; }
+      var t = r._th; if(m!=="auto") t = t.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, function(_, k){ return k===m ? "(min-width: 0px)" : "(max-width: 0px)"; });
+      if(r.media.mediaText!==t) r.media.mediaText = t; }); });
+  document.querySelectorAll("meta[name=theme-color]").forEach(function(mt){ if(mt._m==null) mt._m = mt.getAttribute("media") || ""; var d = /dark/.test(mt._m);
+    if(m==="auto") mt.setAttribute("media", mt._m); else mt.setAttribute("media", (d ? m==="dark" : m==="light") ? "all" : "not all"); });
+  if(was!==null && was!==isDark() && typeof map!=="undefined" && map && map.setStyle){ mapReady = false; map.setStyle(STYLE_URL, {diff:false}); } }
+themeApply();
 /* ---------- Konto löschen: mit Passwort bestätigen; Inhalte bleiben als „Gelöschter Nutzer“ ---------- */
 function acdelOpen(msg, busy){
   var el = $("adPop"); if(!el){ el = document.createElement("div"); el.id = "adPop"; el.className = "cfpop"; document.body.appendChild(el); }
