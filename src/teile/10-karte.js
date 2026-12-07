@@ -47,14 +47,14 @@ function dayOf(id){ var ds = days(); for(var i=0;i<ds.length;i++){ if((T().order
 function listName(id){ var ls = T().lists; for(var i=0;i<ls.length;i++){ if(ls[i].id===id) return ls[i].name; } return "Ohne Liste"; }
 function timeOf(id){ return T().times[id] || ""; }
 function P(id){ return T().places[id]; }
-function wishes0(){ var t = T(); return Object.keys(t.places).filter(function(id){ return !t.places[id].of && !t.places[id].park && !dayOf(id); }).map(function(id){ return t.places[id]; }); }
+function wishes0(){ var t = T(); return Object.keys(t.places).filter(function(id){ return !t.places[id].of && !t.places[id].park && t.places[id].k!=="slot" && !dayOf(id); }).map(function(id){ return t.places[id]; }); }
 // Unterkünfte stehen nicht in der Wunschliste, sondern im eigenen Reiter
 function wishes(){ return wishes0().filter(function(p){ return p.c!=="hotel"; }); }
 // Karte: im Reiter Unterkünfte die Kandidaten zeigen
 function mapWishes(){ return stayView() ? (layers.wish ? wishes() : []).concat(stayCands()) : wishes(); }
 function wishOn(){ return layers.wish || wishView() || stayView(); }
 /* Zurückgestellte Wünsche: nicht gelöscht, aber aus Wunschliste, Karte und Vorschlägen heraus; lassen sich ein- und ausblenden */
-function parkedWishes(){ var t = T(); return Object.keys(t.places).filter(function(id){ return !t.places[id].of && t.places[id].park && !dayOf(id); }).map(function(id){ return t.places[id]; }); }
+function parkedWishes(){ var t = T(); return Object.keys(t.places).filter(function(id){ return !t.places[id].of && t.places[id].park && t.places[id].k!=="slot" && !dayOf(id); }).map(function(id){ return t.places[id]; }); }
 var wParkedOpen = lsGet("rp-wpark")==="1";
 function setPark(id, on){
   var p = T().places[id]; if(!p || isRO()) return;
@@ -670,7 +670,7 @@ function srchLocal(q){
   if(!w.length && !srch.cat) return out;
   var hit = function(txt){ var h = norm(txt); return w.every(function(x){ return h.indexOf(x) > -1; }); };
   Object.keys(T().places).map(P).forEach(function(p){
-    if(p.of || (isRO() && !visitsOf(p.id).length) || !hit([p.n, p.addr, p.note, CATNAME[p.c], nbOf(p), grpNames(p)].join(" "))) return;
+    if(p.of || p.k==="slot" || (isRO() && !visitsOf(p.id).length) || !hit([p.n, p.addr, p.note, CATNAME[p.c], nbOf(p), grpNames(p)].join(" "))) return;
     var vs = visitsOf(p.id);
     out.push({kind:"place", id:p.id, n:p.n, c:p.c, sub:(vs.length ? vs.map(function(v){ return "Tag "+dayByKey(v.k).n; }).join(", ") : "Wunschliste")+(p.addr ? " · "+p.addr : ""), d: hasLoc(p) ? dist(C, p) : null});
     if(hasLoc(p)) seen[norm(p.n).slice(0,10)+Math.round(p.la*2000)+","+Math.round(p.lo*2000)] = 1;
@@ -945,7 +945,7 @@ function openViaPop(li, vi){
 }
 var VM2 = null;
 /* Stoppnummer wie auf der Karte: Hotel-Zwischenstopps zählen nicht mit */
-function stopNo(id, k){ var n = 0, r = 0; ord(k || cur).forEach(function(x){ var p = P(x); if(p && p.k==="hotel") return; n++; if(x===id) r = n; }); return r; }
+function stopNo(id, k){ var n = 0, r = 0; ord(k || cur).forEach(function(x){ var p = P(x); if(p && (p.k==="hotel" || p.k==="slot")) return; n++; if(x===id) r = n; }); return r; }
 function openViaMove2(li, vi, first){
   var LG = dayLegs(cur); if(!LG[li]) return; VM2 = {li:li, vi:vi, first:first==null ? null : first};
   var nodes = [LG[0][0]].concat(LG.map(function(pr){ return pr[1]; })), D = dayByKey(cur), f = VM2.first;

@@ -987,6 +987,51 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   await click("#body .dkbs [data-v=p]");
   ok(await rp(`!!$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Plan in der Ansicht fehlt oder ist bearbeitbar");
 });
+await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich + Ort-Menü), Ringe auf der Karte, wählen, tauschen, zurück", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Los Tacos No. 1", c:"essen", la:40.7425, lo:-74.0060, list:"l_main", note:""}; legsList = false; setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(250);
+  const km0 = await rp(`routePts(cur).length`);
+  // anlegen über ⋯ des Tages: Vorlage Mittagessen, Uhrzeit, Joe's Pizza gleich ankreuzen
+  await click("#body .dkbs [data-act=daymore]"); await click("#jpMenu [data-act=slotnew]");
+  ok(await visible("#plhPop .sh-card"), "Bereich „Platzhalter“ öffnet nicht");
+  ok(await page.locator("#plhPop [data-act=slottpl]").count()===5 && await page.locator("#plhPop .plh-kb.on[data-st=mi]").count()===1, "Vorlagen fehlen oder Mittagessen nicht vorgewählt");
+  ok(await page.locator("#plhPop [data-act=slotseltog][data-pid=p6]").count()===1, "Wunschliste-Orte zum Ankreuzen fehlen");
+  await click("#plhPop [data-act=slotseltog][data-pid=p6]"); await page.fill("#plhTime", "13:00");
+  await click("#plhPop [data-act=slotcreate]"); await page.waitForTimeout(200);
+  const sid = await rp(`(slotsOpen()[0]||{}).id || ""`);
+  ok(sid && await rp(`P("${sid}").n==="Mittagessen" && !hasLoc(P("${sid}")) && timeOf("${sid}")==="13:00" && slotAlts("${sid}").join()==="p6"`), "Platzhalter falsch angelegt");
+  ok(await page.locator(`#body ol.plan li.plh[data-id="${sid}"]`).count()===1 && (await page.locator(`#body li.plh[data-id="${sid}"] .sub`).innerText()).includes("1 Alternative"), "Zeile im Tagesplan fehlt");
+  ok(await rp(`routePts(cur).length===${km0} && stopNo("p3", cur)===3 && !wishes().some(function(w){ return w.k==="slot"; })`), "Platzhalter zählt als Stopp oder steht in der Wunschliste");
+  // Ort-Menü eines Wunschorts: „Als Alternative für …“
+  await rp(`select("p8"); true`); await page.waitForTimeout(150);
+  await rp(`openCardMore(document.querySelector("#card [data-act=cardmore]") || document.body, "p8"); true`); await page.waitForTimeout(150);
+  ok(await page.locator("#jpMenu [data-act=slotformenu]").count()===1, "Ort-Menü ohne „Als Alternative für …“");
+  await click("#jpMenu [data-act=slotformenu]"); await page.waitForTimeout(250);
+  await click(`#jpMenu [data-act=slotfor][data-sid="${sid}"]`); await page.waitForTimeout(150);
+  ok(await rp(`slotAlts("${sid}").join()==="p6,p8"`), "Zuordnen über das Ort-Menü klappt nicht");
+  // Karte: Alternativen als Ringe (nicht als Wunsch-Punkt)
+  await rp(`select(null); drawOverlay(); true`);
+  ok(await rp(`MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===2`), "Alternativen nicht als Ringe auf der Karte");
+  // Bereich öffnen, wählen
+  await click(`#body li.plh[data-id="${sid}"] .m`); await page.waitForTimeout(200);
+  ok(await page.locator("#plhPop [data-act=slotpick]").count()===2, "Alternativen im Bereich fehlen");
+  await click("#plhPop [data-act=slotpick][data-pid=p8]"); await page.waitForTimeout(200);
+  ok(await rp(`ord(cur).indexOf("${sid}")<0 && ord(cur).indexOf("p8")>-1 && timeOf("p8")==="13:00" && slotOf("p8").id==="${sid}"`), "Wählen ersetzt den Platzhalter nicht");
+  ok(await page.locator(`#body li.st[data-id=p8] [data-act=slotswapopen]`).count()===1, "Kapsel zum Tauschen fehlt");
+  ok(await rp(`MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===0`), "Ringe bleiben nach der Wahl");
+  // tauschen
+  await click(`#body li.st[data-id=p8] [data-act=slotswapopen]`); await page.waitForTimeout(200);
+  await click("#plhPop [data-act=slotpick][data-pid=p6]"); await page.waitForTimeout(200);
+  ok(await rp(`ord(cur).indexOf("p6")>-1 && ord(cur).indexOf("p8")<0 && wishes().some(function(w){ return w.id==="p8"; }) && slotOf("p6").id==="${sid}"`), "Tauschen klappt nicht");
+  // zurück zum Platzhalter
+  await click(`#body li.st[data-id=p6] [data-act=slotswapopen]`); await page.waitForTimeout(200);
+  await click("#plhPop [data-act=slotback]"); await page.waitForTimeout(200);
+  ok(await rp(`ord(cur).indexOf("${sid}")>-1 && ord(cur).indexOf("p6")<0 && !P("p6").phx && timeOf("${sid}")==="13:00"`), "Zurück zum Platzhalter klappt nicht");
+  // gewählt + erledigt: kein Tauschen mehr, übrige bleiben in der Wunschliste
+  await rp(`slotPick("${sid}", "p6"); T().done.p6 = true; renderAll(); true`); await page.waitForTimeout(150);
+  ok(await page.locator(`#body [data-act=slotswapopen]`).count()===0 && await rp(`!slotOf("p6") && wishes().some(function(w){ return w.id==="p8"; })`), "Erledigter Ort bietet noch Tauschen an");
+  await click("#plhPop [data-act=slotclose]").catch(()=>{});
+});
 await test("Tagesplan: Orte ohne Griff, verschieben nur nach 1 s Halten (nicht beim Scrollen), mit Anheben", async () => {
   await seed();
   await rp(`(function(){ setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(300);
@@ -6842,6 +6887,35 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(400);
   ok(await rp(`__sent.some(function(d){ return d.sys && d.sys.k==="leave"; }) && __upd.some(function(x){ return x[1].members && x[1].members.join()==="u1"; }) && !chOpen`), "Verlassen klappt nicht: "+await rp(`JSON.stringify(__upd)`));
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) erstellen, Mitglieder folgen der Reise", async () => {
+  await seed();
+  await rp(`window.__M = []; ${CHMOCK} acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true};
+    window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = window.firebase.firestore.FieldValue || {arrayUnion:function(x){ return {u:x}; }, arrayRemove:function(x){ return {r:x}; }, delete:function(){ return {d:1}; }};
+    META.t_test = {owner:"u_me", members:["u_me","u1","u2","u_v"], viewers:["u_v"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; INVN.u_v = "vera";
+    closePl(); plOpen("set"); true`); await page.waitForTimeout(250);
+  const row = "#plView [data-act=rcopen]";
+  ok(await page.locator(row).count()===1 && (await page.locator(row).innerText()).includes("Erstellen – mit allen 3 Mitreisenden"), "Zeile „Reisechat“ in den Reise-Einstellungen fehlt/falsch");
+  await shot("reisechat-einstellungen");
+  await click(row);
+  await page.waitForFunction(() => window.__rp(`chOpen==="gtttest"`), null, {timeout:4000}).catch(async () => { throw new Error("chOpen="+await rp(`chOpen+" toast="+$("toast").textContent+" sets="+JSON.stringify(__sets)`)); });
+  const d = JSON.parse(await rp(`JSON.stringify(__sets.filter(function(x){ return x.trip; })[0] || null)`));
+  ok(d && d.grp===true && d.trip==="t_test" && d.members.join()==="u_me,u1,u2" && d.admin==="u_me", "Reisechat-Dokument falsch: "+JSON.stringify(d));
+  ok(await rp(`__sets.some(function(x){ return x.sys && x.sys.k==="trip"; }) && !$("plView").offsetParent`), "Systemzeile fehlt oder Planer bleibt offen");
+  ok(await rp(`var h = document.querySelector("#chView .ch-head").textContent; h.includes("Testreise") && h.includes("Reisechat · 3 Mitglieder")`), "Kopf zeigt Reise/Reisechat nicht: "+await rp(`document.querySelector("#chView .ch-head").textContent`));
+  await shot("reisechat-kopf");
+  // Info: Mitglieder ohne Hinzufügen/Entfernen/Verlassen, Hinweis auf Abgleich
+  await page.tap("#chView .ch-head [data-act=chgrpinfo]"); await page.waitForTimeout(200);
+  ok(await rp(`document.querySelectorAll("#catPop .ch-grpl .ls-row").length===3 && !document.querySelector("#catPop [data-act=chgrpleave], #catPop [data-act=chgrpadd], #catPop [data-act=chgrprm]") && document.querySelector("#catPop .rc-note").textContent.includes("automatisch")`), "Reisechat-Info falsch");
+  await shot("reisechat-info");
+  await rp(`closeCatPop(); true`);
+  // Abgleich: neue Mitreisende rein, Ausgetretene und Beobachter raus
+  await rp(`__upd = []; META.t_test = Object.assign({}, META.t_test, {members:["u_me","u1","u3","u_v"]}); rcSyncAll(); true`); await page.waitForTimeout(100);
+  ok(await rp(`__upd.some(function(x){ return x[0]==="gtttest" && x[1].members && x[1].members.join()==="u_me,u1,u3"; })`), "Abgleich der Mitglieder fehlt: "+await rp(`JSON.stringify(__upd)`));
+  // Beobachter sehen den Reisechat nicht
+  await rp(`closeChPage(); META.t_test = Object.assign({}, META.t_test, {viewers:["u_me"]}); closePl(); plOpen("set"); true`); await page.waitForTimeout(200);
+  ok(await page.locator(row).count()===0, "Beobachter sieht den Reisechat");
+  await rp(`closePl(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet oben weich aus, Knöpfe als Glas-Kreise", async () => {
   await seed();

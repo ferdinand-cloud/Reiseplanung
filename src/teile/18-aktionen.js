@@ -294,6 +294,7 @@ document.addEventListener("click", function(e){
     case "chgrpmk": chGrpCreate(); break;
     case "chgrpfg": var cfg = fgGet(t.getAttribute("data-g")); if(cfg && CHGN){ chGrpKeep(); var cfu = cfg.m.filter(function(u){ return FR.friends.some(function(f){ return f.uid===u; }); }), cfon = cfu.every(function(u){ return CHGN.sel[u]; }); cfu.forEach(function(u){ if(cfon) delete CHGN.sel[u]; else CHGN.sel[u] = 1; }); chGrpNewRender(); } break;
     case "chgrpinfo": chGrpInfo(); break;
+    case "rcopen": rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
     case "chgrpadd": chGrpAddOpen(); break;
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;
