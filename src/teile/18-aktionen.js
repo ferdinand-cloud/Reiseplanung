@@ -1033,6 +1033,11 @@ document.addEventListener("click", function(e){
     case "ziall": ziAll(t.getAttribute("data-v")==="1"); break;
     case "zisave": ziSave(); break;
     case "zicancel": ziClose(); break;
+    case "gmcat": var gc = t.getAttribute("data-cat"); delete catFilter._none; if(!gc) catFilter = {}; else if(catFilter[gc]) delete catFilter[gc]; else catFilter[gc] = 1; renderSheet(); scheduleOverlay(); renderWishCats(); break; // Gemerkt: Mehrfachauswahl, „Alle“ setzt zurück
+    case "gmstpick": jpPopover("gmst", t, gmStMenu(), "gmst"); break;
+    case "gmst": gmStat = t.getAttribute("data-v") || "open"; renderSheet(); break;
+    case "gmsortpick": jpPopover("gmsort", t, gmSortMenu(), "gmsort"); break;
+    case "gmsort": gmView = t.getAttribute("data-v") || "nb"; lsSet("rp-gmview", gmView); renderSheet(); break;
     case "wcat": var wc = t.getAttribute("data-cat"); if(!wc) catFilter = {}; else { delete catFilter._none; if(catFilter[wc]){ delete catFilter[wc]; if(!catKeys().length) catFilter = {_none:1}; } else catFilter[wc] = 1; } renderSheet(); scheduleOverlay(); renderWishCats(); if(wfiltK==="cat" && !$("catPop").hidden) openWFilt("cat"); break;
     case "nbrem": delete nbHi[t.getAttribute("data-nb")]; saveNb(); nbFromMap(); applyNb(); renderCard(); scheduleOverlay(); break;
     case "nbclear": nbHi = {}; saveNb(); nbFromMap(); applyNb(); renderCard(); scheduleOverlay(); break;
