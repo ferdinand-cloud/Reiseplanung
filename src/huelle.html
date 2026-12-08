@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#141d26" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reiseplan">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -43,7 +43,9 @@
 <div id="map" aria-label="Karte" role="application">
   <div id="gl"></div>
   <svg id="ov" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  <div id="sbMap" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
+<div id="sbBar" aria-hidden="true"></div>
 
 <div class="top"><button type="button" class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menü" hidden></button>
 <nav class="tabbar" id="tabbar" aria-label="Navigation"><span class="tbpill" id="tbPill" aria-hidden="true"></span>

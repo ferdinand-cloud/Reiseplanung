@@ -7331,3 +7331,17 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 /* Neues App-Logo (O „Ort mit Flieger“, 08.12.2026): das Symbol füllt die Logo-Kachel ganz aus (Verlauf Grün-Blau, weiße Ortsnadel mit Papierflieger) */
 .sp-logo,.gi-logo{overflow:hidden;background:none}
 .sp-logo svg,.gi-logo svg{width:100%;height:100%;display:block}
+
+/* Statusleiste am iPhone (App vom Home-Bildschirm, 08.12.2026, Entwurf C „Glas-Unschärfe“):
+   Die Seite reicht bis ganz oben (apple-mobile-web-app-status-bar-style = black-translucent), die Karte läuft unter Uhrzeit und Symbolen weiter.
+   #sbMap (in der Karte, unter allen Knöpfen/Bereichen): Karte wird zur Statusleiste hin weich unscharf und leicht getönt – drei Lagen Unschärfe mit Verlaufsmaske.
+   #sbBar (über allem): nur Unschärfe in Höhe der Statusleiste, damit gescrollte Seiteninhalte nicht mit der Uhrzeit kollidieren.
+   Beide hängen an env(safe-area-inset-top): ohne Statusleiste über der Seite (Browser, Querformat, alte Installation) sind sie 0 px hoch. */
+#sbMap{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) * 1.9);z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.42) 0,rgba(255,255,255,.3) 45%,rgba(255,255,255,0) 100%)}
+#sbMap i{position:absolute;left:0;right:0;top:0;display:block}
+#sbMap i:nth-child(1){height:100%;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 60%,transparent)}
+#sbMap i:nth-child(2){height:82%;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}
+#sbMap i:nth-child(3){height:62%;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 45%,rgba(18,18,20,0) 100%)} }
+:root[data-theme="dark"] #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 45%,rgba(18,18,20,0) 100%)}
+#sbBar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9600;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}

@@ -341,6 +341,25 @@ await test("Navigationsleiste unten: Ort-Detailansicht mit Kommentarfeld endet �
   await rp(`closeJPop(); true`); await page.waitForTimeout(400);
   ok(await page.evaluate(() => getComputedStyle(document.getElementById("ctrl")).visibility!=="hidden"), "Kartenknöpfe nach dem Schließen weg");
 }, {safe:{top:47, bottom:34}});
+await test("Statusleiste: Karte reicht bis oben, Glas-Unschärfe unter der Statusleiste, ohne Statusleiste kein Schleier", async () => {
+  await seed(); await rp(`setSheet("peek"); true`); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content)==="black-translucent", "Seite reicht am iPhone nicht unter die Statusleiste (black-translucent fehlt)");
+  const g = await page.evaluate(() => { const b = s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), c = getComputedStyle(e); return {t:Math.round(r.top), h:Math.round(r.height), pe:c.pointerEvents, bf:c.backdropFilter || c.webkitBackdropFilter, par:e.parentElement.id}; };
+    return {map:b("#map"), m:b("#sbMap"), l3:b("#sbMap i:nth-child(3)"), bar:b("#sbBar"), hit:document.elementFromPoint(200, 30).closest("#sbMap,#sbBar") ? "schleier" : "frei"}; });
+  ok(g.map.t===0, "Karte beginnt nicht ganz oben: "+g.map.t);
+  ok(g.m.par==="map" && g.m.t===0 && g.m.h >= 85 && g.m.h <= 95, "Glas-Schleier der Karte nicht rund doppelt so hoch wie die Statusleiste (47 px): "+JSON.stringify(g.m));
+  ok(/blur/.test(g.l3.bf) && g.l3.h < g.m.h, "Unschärfe nimmt nach oben nicht zu: "+JSON.stringify(g.l3));
+  ok(g.bar.t===0 && g.bar.h===47 && /blur/.test(g.bar.bf), "Unschärfe über Seiten nicht in Höhe der Statusleiste: "+JSON.stringify(g.bar));
+  ok(g.m.pe==="none" && g.bar.pe==="none" && g.hit==="frei", "Schleier fängt Tipps ab: "+JSON.stringify(g));
+  // Seiten (Profil) liegen über dem Karten-Schleier, die Unschärfe in Höhe der Statusleiste liegt darüber
+  ok(await page.evaluate(() => +getComputedStyle(document.querySelector("#sbBar")).zIndex > 9000 && getComputedStyle(document.querySelector("#sbMap")).zIndex==="3"), "Ebenen des Schleiers falsch");
+  await shot("statusleiste-glas");
+}, {safe:{top:47, bottom:34}});
+await test("Statusleiste: ohne Statusleiste über der Seite (Browser) ist der Glas-Schleier 0 px hoch", async () => {
+  await seed();
+  const h = await page.evaluate(() => [document.querySelector("#sbMap").getBoundingClientRect().height, document.querySelector("#sbBar").getBoundingClientRect().height]);
+  ok(h[0]===0 && h[1]===0, "Schleier ohne Statusleiste sichtbar: "+h);
+});
 await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
   await seed();
   const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, k2:document.body.classList.contains("k2e")}; });
