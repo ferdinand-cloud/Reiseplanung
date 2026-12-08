@@ -3,12 +3,33 @@ var chNewOn = false, chNewQ = "", chMsgErr = false, chPage = false, chOpen = nul
 var CHPH = {}, CH = {list:[], byId:{}, got:false}, CHP = {}, CHPROF = {}, CHPL = {}, CHDY = {};
 /* Nachrichten je Chat merken (CHMC): ein Chat geht erst auf, wenn sein Verlauf da ist – aus dem Speicher sofort, sonst nach dem Laden (höchstens 2,5 s) */
 var CHMC = {}, CHPRE = {}, chPendId = null;
-function chQ(cid){ return fbDb.collection("chats").doc(cid).collection("msgs").orderBy("at").limitToLast(300); }
+/* Lesekosten (Ferdinand 08.12.2026, Analyse Chat H2): geladen werden nur die letzten CHN Nachrichten; ältere beim Hochscrollen (chOlder),
+   neue Nachrichten in nicht offenen Chats einzeln (chFresh) statt jedes Mal den ganzen Verlauf neu */
+var CHN = 100, CHOLD = {}, chOldBusy = false;
+function chMsgsCol(cid){ return fbDb.collection("chats").doc(cid).collection("msgs"); }
+function chQ(cid){ return chMsgsCol(cid).orderBy("at").limitToLast(CHN); }
+// Verlauf aus dem Fenster der letzten CHN (rows) mit schon geladenen älteren Nachrichten zusammenführen
+function chMerge(cid, rows){ var f = rows[0], old = CHMC[cid] || [];
+  if(rows.length < CHN) CHOLD[cid] = false;
+  return (f ? old.filter(function(m){ return (m.at||0) < (f.at||0); }) : []).concat(rows); }
+// neue Nachricht in einem Chat, der gerade nicht offen ist: nur die neuen holen und an den gemerkten Verlauf hängen
+function chFresh(cid){ var L = CHMC[cid]; if(!L || !fbDb) return; if(!L.length){ delete CHMC[cid]; return; } var last = L[L.length-1].at || 0;
+  chMsgsCol(cid).orderBy("at").startAfter(last).limit(50).get().then(function(qs){ var cur = CHMC[cid]; if(!cur) return;
+    if(qs.docs.length >= 50){ delete CHMC[cid]; return; }   // sehr viele neue: beim Öffnen frisch laden (keine Lücke)
+    var have = {}; cur.forEach(function(m){ have[m.id] = 1; }); chRows(qs).forEach(function(m){ if(!have[m.id]) cur.push(m); }); }, function(){ delete CHMC[cid]; }); }
+// ältere Nachrichten beim Hochscrollen an den Anfang (Analyse Chat M6)
+function chOlder(){ var cid = chOpen; if(!cid || chNewOn || CHOLD[cid]===false || chOldBusy || !fbDb || !chMsgs.length) return; chOldBusy = true;
+  var first = chMsgs[0], box = $("chMsgs"); if(box) box.classList.add("ch-oldld");
+  chMsgsCol(cid).orderBy("at").endBefore(first.at || 0).limitToLast(CHN).get().then(function(qs){ chOldBusy = false; var b = $("chMsgs"); if(b) b.classList.remove("ch-oldld");
+    var rows = chRows(qs); if(rows.length < CHN) CHOLD[cid] = false; if(chOpen!==cid) return;
+    var have = {}; chMsgs.forEach(function(m){ have[m.id] = 1; }); rows = rows.filter(function(m){ return !have[m.id]; }); if(!rows.length) return;
+    chMsgs = CHMC[cid] = rows.concat(chMsgs); renderChMsgs(false); }, function(){ chOldBusy = false; var b = $("chMsgs"); if(b) b.classList.remove("ch-oldld"); }); }
+document.addEventListener("scroll", function(e){ var b = e.target; if(b && b.id==="chMsgs" && b.scrollTop < 300) chOlder(); }, true);
 function chRows(qs){ return qs.docs.map(function(d){ var m = d.data(); m.id = d.id; chNorm(m); if(m.photo) CHPH[m.id] = m.photo; if(m.place) CHPL[m.id] = m.place; if(m.day) CHDY[m.id] = m.day; return m; }); }
 function chPre(cid){
   if(CHMC[cid] || !fbDb || !acct.user) return Promise.resolve(); if(CHPRE[cid]) return CHPRE[cid];
   return (CHPRE[cid] = new Promise(function(res){ var ok = false, fin = function(){ if(ok) return; ok = true; delete CHPRE[cid]; res(); };
-    setTimeout(fin, 2500); chQ(cid).get().then(function(qs){ if(!CHMC[cid]) CHMC[cid] = chRows(qs); fin(); }, fin); }));
+    setTimeout(fin, 2500); chQ(cid).get().then(function(qs){ if(!CHMC[cid]){ var r = chRows(qs); if(r.length < CHN) CHOLD[cid] = false; CHMC[cid] = r; } fin(); }, fin); }));
 }
 // Lade-Zeichen an der angetippten Chat-Zeile bzw. am Hinweis
 function chLdMark(cid, on){ document.querySelectorAll("#chView [data-act=chopen]").forEach(function(b){ if(b.getAttribute("data-v")===cid) b.classList.toggle("ld", !!on); }); }
@@ -33,7 +54,7 @@ function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date
 function chUnread(c){ var me = acct.user && acct.user.uid, L = c.last || {}; return !!(L.at && L.from && L.from!==me && L.at > chMyRead(c)); }
 function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } }
 function chWatch(){
-  if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); rdmeWatch(); presStart(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
+  if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
   if(!chUnReg){ chUnReg = true; frUnsub.push(function(){ if(chUn){ chUn(); chUn = null; } chUnReg = false; }); }
   chUn = (fbDb.collection("chats").where("members", "array-contains", me).onSnapshot(function(qs){
     var first = !CH.got;
@@ -42,13 +63,13 @@ function chWatch(){
       if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
-      delete CHMC[ch.doc.id]; chPre(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
+      chFresh(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
       var cid0 = ch.doc.id; setTimeout(function(){ chBanShow(cid0, CH.byId[cid0] || Object.assign({id:cid0}, c), L); }, 200);   // Glas-Banner oben (08c-chat-hinweis.js)
     });
     CH.list = qs.docs.map(function(d){ var v = d.data(); v.id = d.id; return v; }).sort(function(a, b){ return (b.at||0) - (a.at||0); });
     CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true;
     if(chPage && chOpen && chUnread(CH.byId[chOpen] || {})) chMarkRead(chOpen);
-    rdMigrate(); rdDeliver(); rdMembersChanged();
+    rdMigrate(); rdDeliver(); rdMembersChanged(); chGrpAdmFix(); cfgMigrate();
     chBadge(); if(chPage && !chOpen) renderCh(); setTimeout(rcSyncAll, 0);
     if(chPage && chOpen) chMetaUpd();
   }, function(){ CH.got = true; chBadge(); }));
@@ -61,7 +82,7 @@ function chRefresh(){
     if(chOpen){ var cid = chOpen;
       // nur den Verlauf neu holen – die gelesene Stelle bleibt stehen (kein Sprung zur neuesten Nachricht)
       var fin = false, done = function(){ if(!fin){ fin = true; res(); } }; setTimeout(done, 2500);
-      chQ(cid).get({source:"server"}).then(function(qs){ if(chOpen===cid){ chMsgs = CHMC[cid] = chRows(qs); chMsgErr = false; renderChMsgs(false); } done(); }, done);
+      chQ(cid).get({source:"server"}).then(function(qs){ if(chOpen===cid){ chMsgs = CHMC[cid] = chMerge(cid, chRows(qs)); chMsgErr = false; renderChMsgs(false); } done(); }, done);
       return; }
     chWatch(); renderCh();
     setTimeout(res, 700);
@@ -104,7 +125,15 @@ function openChPage(cid, after, force){
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid) return; chPendId = null; openChPage(cid, after, true); }); return; }
   chPendId = null; if(cid && CBN.cid===cid) chBanHide(); if(cid && CBN.cid2===cid) chBan2Hide();
   // Verlauf (Ferdinand 07.12.2026): Chat von außerhalb der Übersicht geöffnet → Zurück führt dorthin zurück, wo man herkam
+  // Chat obenauf, auch wenn ein fremdes Profil oder die Konto-Seite offen ist (z. B. Tipp auf den Hinweis-Banner, Analyse Chat H1, Ferdinand 08.12.2026);
+  // Zurück führt genau dorthin zurück
+  var pv = $("pfoView"), ap = $("acctPop");
+  if(cid && PFO && pv && !pv.hidden && !CHBK){ CHBK = {to:cid, uid:PFO.uid, prev:chPage && chOpen ? chOpen : null, info:!!CHI, pfo:PFO, html:pv.innerHTML, cls:pv.className, sc:pv.scrollTop};
+    chiClose(true); pfoClose(true); }
   if(cid && !chPage && !CHBK) CHBK = pgFrom(cid);
+  if(cid && ap && !ap.hidden){ var acs = ap.querySelector(":scope > .ag-pg, :scope > .ag-card");
+    if(CHBK && CHBK.to===cid && CHBK.pg && !CHBK.acc){ CHBK.acc = {v:accView, stk:ACCSTK.slice(), sc:acs ? acs.scrollTop : 0}; CHBK.html = ""; }
+    ap.classList.remove("acpg"); closeSettings(); }
   rspClose(true);
   chPage0(cid, force); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
@@ -135,7 +164,7 @@ function chSubMsgs(cid){
   var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
   chMsgUnsub = chQ(cid).onSnapshot(function(qs){
     var L0 = chMsgs[chMsgs.length-1], had = chMsgs.length;
-    chMsgs = CHMC[cid] = chRows(qs); var L1 = chMsgs[chMsgs.length-1];
+    chMsgs = CHMC[cid] = chMerge(cid, chRows(qs)); var L1 = chMsgs[chMsgs.length-1];
     // nach unten nur bei eigener neuer Nachricht oder beim ersten Verlauf; sonst nur, wenn man schon unten war
     if(chOpen===cid && L1 && L1.from===me && (!L0 || L1.id!==L0.id) && had) chNewMk = null;   // selbst geantwortet: Trennlinie weg
     if(chOpen===cid){ renderChMsgs(!had || (L1 && L1.from===me && (!L0 || L1.id!==L0.id)) ? true : undefined); if(chUnread(CH.byId[cid] || {})) chMarkRead(cid); }
@@ -209,7 +238,7 @@ function askHTML(){
       return "<button type=\"button\" class=\"ak-li\" data-act=\"askgrp\" data-g=\""+esc(x.g.id)+"\" aria-pressed=\""+on+"\"><span class=\"ak-av g\">"+ic("group")+"</span><b>"+esc(x.g.n)+"<small>"+x.u.length+(x.u.length===1 ? " Freund" : " Freunde")+"</small></b>"+ck(on)+"</button>"; }).join("")+"</div>";
   if(A.aud==="sel"){
     h += "<label class=\"ak-q\">"+FRSICO+"<input id=\"askQ\" type=\"search\" value=\""+esc(A.q)+"\" placeholder=\"Freunde suchen\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\" aria-label=\"Freunde suchen\"></label>";
-    h += "<div class=\"ak-lst\">"+askFr().map(function(f){ return {uid:f.uid, n:atn(chName(f.uid))}; }).sort(function(a, b){ return a.n.localeCompare(b.n); }).map(function(f){ var on = !!A.sel[f.uid];
+    h += "<div class=\"ak-lst\">"+askFr().map(function(f){ return {uid:f.uid, n:chName(f.uid)}; }).sort(function(a, b){ return a.n.localeCompare(b.n); }).map(function(f){ var on = !!A.sel[f.uid];
       return "<button type=\"button\" class=\"ak-li\" data-act=\"askpick\" data-uid=\""+esc(f.uid)+"\" data-n=\""+esc(norm(f.n.replace(/^@/, "")))+"\" aria-pressed=\""+on+"\"><span class=\"ak-av\">"+esc((f.n.replace(/^@/, "")[0] || "?").toUpperCase())+"</span><b>"+esc(f.n)+"</b>"+ck(on)+"</button>"; }).join("")+"</div>";
   }
   h += "<button type=\"button\" class=\"an-main ak-main\" data-act=\"asksend\""+(n ? "" : " disabled")+">"+ic("send")+"<span>"+(n ? "An "+n+(n===1 ? " Freund" : " Freunde")+" senden" : A.aud==="grp" ? "Gruppe wählen" : "Freunde wählen")+"</span></button>";
@@ -252,7 +281,7 @@ function frSearchRes(key){
   if(!hit.length) return "<p class=\"note frs-none\">Kein Freund mit diesem Namen.</p>";
   hit.sort(function(a, b){ var x = norm(a.name||"").indexOf(q), y = norm(b.name||"").indexOf(q); return (x===0 ? 0 : 1) - (y===0 ? 0 : 1) || String(a.name).localeCompare(b.name); });
   return "<div class=\""+(o.big ? "frs-big" : "frs-dd")+"\" role=\"listbox\">"+hit.map(function(f){ var on = o.sel && o.sel[f.uid];
-    return "<button type=\"button\" class=\"frs-row"+(on ? " on" : "")+"\" data-act=\""+o.act+"\" data-uid=\""+esc(f.uid||"")+"\" data-mail=\""+esc(f.email||"")+"\" data-name=\""+esc(f.name||"")+"\""+o.attrs+" aria-pressed=\""+!!on+"\">"+(f.uid ? chAv(f.uid, "frs-av") : "<span class=\"frs-av\">"+esc((f.name||"?")[0].toUpperCase())+"</span>")+"<b>"+esc(atn(f.name))+"</b><span class=\"frs-add\">"+(on ? "✓" : FRSADD)+"</span></button>"; }).join("")+
+    return "<button type=\"button\" class=\"frs-row"+(on ? " on" : "")+"\" data-act=\""+o.act+"\" data-uid=\""+esc(f.uid||"")+"\" data-mail=\""+esc(f.email||"")+"\" data-name=\""+esc(f.name||"")+"\""+o.attrs+" aria-pressed=\""+!!on+"\">"+(f.uid ? chAv(f.uid, "frs-av") : "<span class=\"frs-av\">"+esc((f.name||"?")[0].toUpperCase())+"</span>")+"<b>"+esc(f.name)+"</b><span class=\"frs-add\">"+(on ? "✓" : FRSADD)+"</span></button>"; }).join("")+
     "</div>";
 }
 document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("frs-in")) return;
@@ -283,7 +312,7 @@ function chPhSendMenu(ph, btn){
   if(!acct.user){ toast("Melde dich an, um Fotos zu schicken", false); return; }
   if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
-  jpPopover("ph", btn, frPickHead("Foto im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chphto\" data-uid=\""+esc(f.uid)+"\" data-ph=\""+esc(ph)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chph");
+  jpPopover("ph", btn, frPickHead("Foto im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chphto\" data-uid=\""+esc(f.uid)+"\" data-ph=\""+esc(ph)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(chName(f.uid))+"</span></button>"; }).join(""), "chph");
 }
 function chPhSendTo(u, ph){
   closeJpMore(); var cid = chWith(u); if(!cid) return;
@@ -429,7 +458,7 @@ function chMsgsHTML(){
     if(mk && m.from!==me && (m.at||0) > mk.at){ mk = null; h += "<div class=\"ch-new\" id=\"chNewMk\"><span>Neue Nachrichten</span></div>"; }
     if(m.sys){ h += "<div class=\"ch-sys\">"+esc(chSysText(m))+"</div>"; return; }
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
-    if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(atn(chName(m.from)))+"</small>";
+    if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
     h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
       (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
       chRxHTML(m)+(tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
@@ -481,7 +510,7 @@ function chSearchHTML(q){ var me = acct.user && acct.user.uid, hits = [], msgs =
     var mem = (c.members||[]).filter(function(u){ return u!==me; }).map(function(u){ return chName(u); });
     if(norm(nm).indexOf(q) > -1) hits.push({c:c});
     else { var mm = mem.filter(function(n){ return norm(n).indexOf(q) > -1; }); if(mm.length) hits.push({c:c, pv:ic("group", "ii")+chHl(mm.join(", "), q)}); }
-    (CHMC[c.id] || []).forEach(function(m){ var t = m.t || m.place || ""; if(!m.del && t && norm(t).indexOf(q) > -1) msgs.push({c:c, m:m, t:t}); }); });
+    (CHMC[c.id] || []).forEach(function(m){ var t = chsText(m); if(!m.del && t && norm(t).indexOf(q) > -1) msgs.push({c:c, m:m, t:t}); }); });
   msgs.sort(function(a, b){ return (b.m.at||0) - (a.m.at||0); });
   var h = "";
   if(hits.length) h += "<p class=\"ch-slbl\">Chats</p><div class=\"ls-list ch-list\">"+hits.map(function(x, i){ return chListRow(x.c, i, x.pv); }).join("")+"</div>";
@@ -489,7 +518,7 @@ function chSearchHTML(q){ var me = acct.user && acct.user.uid, hits = [], msgs =
     var who = x.m.from===me ? "Du: " : c.grp ? chName(x.m.from)+": " : "";
     return "<button type=\"button\" class=\"ls-row\" data-act=\"chopenm\" data-v=\""+esc(c.id)+"\" data-m=\""+esc(x.m.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : chAv(u, "ch-av"))+
       "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : chName(u))+"</b><small class=\"ch-when\">"+chTime(x.m.at)+"</small></span>"+
-      "<span class=\"ch-l2\"><small class=\"ch-pv ch-mpv\">"+(x.m.t ? "" : ic(x.m.photo ? "camera" : "pin", "ii"))+esc(who)+chHl(x.t, q, true)+"</small></span></span></button>"; }).join("")+"</div>";
+      "<span class=\"ch-l2\"><small class=\"ch-pv ch-mpv\">"+(x.m.t ? "" : ic(x.m.photo ? "camera" : x.m.poll ? "poll" : "pin", "ii"))+esc(who)+chHl(x.t, q, true)+"</small></span></span></button>"; }).join("")+"</div>";
   var ld = CH.list.some(function(c){ return !CHMC[c.id]; }) && chLsPreOn;
   if(!h) h = "<div class=\"ch-none ch-snone\"><b>Keine Treffer</b><small>"+(ld ? "Nachrichten werden noch geladen …" : "Kein Chat und keine Nachricht mit „"+esc(chLsQ.trim())+"“.")+"</small></div>";
   return h; }
@@ -562,7 +591,6 @@ function chPartner(cid){ var me = acct.user && acct.user.uid, c = CH.byId[cid]; 
 function chHeadIn(u){ var gc = !chNewOn && chOpen && chIsGrp(chOpen) ? (CH.byId[chOpen] || {id:chOpen, grp:true, members:[]}) : null;
   if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+" Mitglieder</small></span></button>";
   return CHBACK+(chNewOn ? "<div class=\"ch-to\"><label for=\"chNewIn\">An:</label><input type=\"text\" id=\"chNewIn\" placeholder=\"Name\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"next\" value=\""+esc(chNewQ)+"\"></div>" : "<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Geteiltes, Suche, Einstellungen\">"+chAv(u, "ch-av sm")+"<span><b>"+esc(chName(u))+"</b>"+presHeadHTML(u)+"</span></button>"); }
-var CHPLBTN = "<button type=\"button\" class=\"ch-hbtn\" data-act=\"chplaces\" aria-label=\"Geteilte Orte auf der Karte\" title=\"Geteilte Orte\">"+ic("map")+"</button>";
 /* Neuer Chat: wer infrage kommt – Freunde und alle, mit denen es schon einen Chat gibt */
 function chCands(){ var seen = {}, out = [];
   FR.friends.forEach(function(f){ if(f.uid && !seen[f.uid]){ seen[f.uid] = 1; out.push(f.uid); } });
@@ -586,7 +614,7 @@ function renderChNew(){
   var gb = FR.friends.length >= 2 ? "<button type=\"button\" class=\"ls-row ch-grpnew\" data-act=\"chgrpnew\"><span class=\"ch-av sm init gi\">"+ic("friends")+"</span><span class=\"ls-t\"><b>Neue Gruppe</b><small>Mit mehreren Freunden chatten</small></span></button>" : "";
   if(!q){ r.innerHTML = (gb ? "<div class=\"ag-grp ls-list ch-newlist\">"+gb+"</div>" : "")+"<p class=\"note ch-newnote\">Gib den Namen eines Freundes ein.</p>"; return; }
   r.innerHTML = fr.length ? "<div class=\"ag-grp ls-list ch-newlist\">"+fr.slice(0, 30).map(function(u){ var ex = CH.byId[chId(me, u)];
-    return "<button type=\"button\" class=\"ls-row\" data-act=\"chnew\" data-uid=\""+esc(u)+"\">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(atn(chName(u)))+"</b><small>"+(ex ? "Chat öffnen" : "Neuer Chat")+"</small></span></button>"; }).join("")+"</div>"
+    return "<button type=\"button\" class=\"ls-row\" data-act=\"chnew\" data-uid=\""+esc(u)+"\">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(chName(u))+"</b><small>"+(ex ? "Chat öffnen" : "Neuer Chat")+"</small></span></button>"; }).join("")+"</div>"
     : "<p class=\"note ch-newnote\">Kein Freund mit diesem Namen. Chatten kannst du nur mit Freunden.</p>";
 }
 function chNewStart(){ var el = $("chView"); if(!el || !acct.user) return;
@@ -626,7 +654,7 @@ function chTypUpd(){ var box = $("chMsgs"); if(!box) return; clearTimeout(CHTYP.
   if(!who.length){ if(el) el.remove(); return; }
   var c = CH.byId[chOpen], grp = c && (c.members||[]).length > 2, atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   if(!el){ el = document.createElement("div"); el.className = "ch-msg ch-typ"; }
-  el.innerHTML = (grp ? "<small class=\"ch-typn\">"+esc(who.map(function(u){ return atn(chName(u)); }).join(", "))+"</small>" : "")+"<div class=\"ch-bub\" aria-label=\"tippt\"><i></i><i></i><i></i></div>";
+  el.innerHTML = (grp ? "<small class=\"ch-typn\">"+esc(who.map(function(u){ return chName(u); }).join(", "))+"</small>" : "")+"<div class=\"ch-bub\" aria-label=\"tippt\"><i></i><i></i><i></i></div>";
   if(el.parentNode!==box || box.lastElementChild!==el) box.appendChild(el);
   if(atEnd) box.scrollTop = box.scrollHeight;
   var ty = (c && c.typ) || {}, nx = Math.min.apply(null, who.map(function(u){ return 7000 - (Date.now() - ty[u]); }));
@@ -697,7 +725,7 @@ function chPlsStop(){ CHPLS.mks.forEach(function(m){ m.remove(); }); CHPLS.mks =
 function chPlsOpen(){ if(!chOpen) return; var L = chPlsList(), me = acct.user && acct.user.uid, cp = $("catPop");
   cp.innerHTML = "<div class=\"pop-card ch-pls\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Geteilte Orte\"><div class=\"pop-head\"><h4>Geteilte Orte"+(L.length ? " · "+L.length : "")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     (L.length ? "<div class=\"ch-plsmap\" id=\"chPlsMap\"></div><div class=\"ls-list ch-plsl\">"+L.map(function(x, i){ var inT = chMatch(x.pl);
-      return "<button type=\"button\" class=\"ls-row\" data-act=\"chplsgo\" data-k=\""+esc(x.key)+"\"><span class=\"ch-plsn\" style=\"--cc:"+catCol(x.pl.c)+"\">"+(i+1)+"</span><span class=\"ls-t\"><b>"+esc(x.pl.n)+"</b><small>"+esc((x.from===me ? "von dir" : "von "+atn(chName(x.from)))+" · "+chTime(x.at))+(inT ? " · ✓ in deiner Reise" : "")+"</small></span><span class=\"cic\" style=\"--cc:"+catCol(x.pl.c)+"\">"+icon(x.pl.c)+"</span></button>"; }).join("")+"</div>"
+      return "<button type=\"button\" class=\"ls-row\" data-act=\"chplsgo\" data-k=\""+esc(x.key)+"\"><span class=\"ch-plsn\" style=\"--cc:"+catCol(x.pl.c)+"\">"+(i+1)+"</span><span class=\"ls-t\"><b>"+esc(x.pl.n)+"</b><small>"+esc((x.from===me ? "von dir" : "von "+chName(x.from))+" · "+chTime(x.at))+(inT ? " · ✓ in deiner Reise" : "")+"</small></span><span class=\"cic\" style=\"--cc:"+catCol(x.pl.c)+"\">"+icon(x.pl.c)+"</span></button>"; }).join("")+"</div>"
       : "<p class=\"note\">In diesem Chat wurden noch keine Orte geteilt. Teile einen Ort mit "+ic("pin", "ii")+" oder schick einen Karten-Link.</p>")+"</div>";
   cp.hidden = false; chPlsStop();
   var el = $("chPlsMap"); if(!el || !window.maplibregl) return;
@@ -745,7 +773,7 @@ function chAlHTML(m){ var al = m.al || [], n = al.length, k = esc(m.id), cid = c
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
     return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; var cid = chOpen;
-  chGal(m.al.map(function(it){ return "ca:"+cid+":"+it.id; }), i, {trip:m.from===(acct.user && acct.user.uid) ? "Von dir" : "Von "+atn(chName(m.from))}); }
+  chGal(m.al.map(function(it){ return "ca:"+cid+":"+it.id; }), i, {trip:m.from===(acct.user && acct.user.uid) ? "Von dir" : "Von "+chName(m.from)}); }
 function chAlGet(key){ if(CHALF[key]) return Promise.resolve(CHALF[key]); if(!fbDb) return Promise.resolve(null); var p = key.split(":");
   return fbDb.collection("chats").doc(p[1]).collection("msgs").doc(p[2]).get().then(function(d){ var v = d.exists && d.data(); if(!v || typeof v.img!=="string") return null; CHALF[key] = v.img; return v.img; }, function(){ return null; }); }
 /* Chat-Dokument beim Senden ergänzen: Zweier-Chat mit members/names (legt ihn bei Bedarf an), Gruppe nur at/last/read/typ (Mitglieder bleiben) */
@@ -818,7 +846,7 @@ function chPollWho(id){ var m = chMsgById(id); if(!m || !m.poll) return; var me 
   cp.innerHTML = "<div class=\"pop-card ask-card ch-pollwho\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Stimmen\"><div class=\"pop-head\"><h4>Stimmen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<p class=\"ch-pwq\">"+esc(m.poll.q)+"</p>"+m.poll.o.map(function(o, i){ var L = who[i].sort(function(a, b){ return (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
       return "<div class=\"ch-pws\"><div class=\"poll-lb\"><span>"+esc(o.t)+"</span><span>"+L.length+(L.length===1 ? " Stimme" : " Stimmen")+"</span></div>"+
-        (L.length ? "<div class=\"ls-list ch-pwl\">"+L.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>" : "<p class=\"note ch-pwn\">Noch niemand</p>")+"</div>"; }).join("")+"</div>";
+        (L.length ? "<div class=\"ls-list ch-pwl\">"+L.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : chName(u))+"</b></span></div>"; }).join("")+"</div>" : "<p class=\"note ch-pwn\">Noch niemand</p>")+"</div>"; }).join("")+"</div>";
   cp.hidden = false; }
 function chVote(id, i){ var me = acct.user && acct.user.uid, m = chMsgById(id); if(!me || !m || !m.poll || m.poll.end || !chOpen || !fbDb) return;
   var a = ((m.pv || {})[me] || []).slice(), j = a.indexOf(i);
@@ -838,7 +866,7 @@ function chGrpAv(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||
   if(c.trip) return "<span class=\""+cls+" init gi rc\">"+ic("trip")+"</span>";
   if(us.length < 2) return "<span class=\""+cls+" init gi\">"+ic("friends")+"</span>";
   return "<span class=\""+cls+" ch-gav\">"+chAv(us[0], "ch-gav1")+chAv(us[1], "ch-gav2")+"</span>"; }
-function chSysText(m){ var s = m.sys || {}, me = acct.user && acct.user.uid, who = m.from===me ? "Du" : atn(chName(m.from)), us = (s.u||[]).map(function(u){ return u===me ? "dich" : atn(chName(u)); }).join(", ");
+function chSysText(m){ var s = m.sys || {}, me = acct.user && acct.user.uid, who = m.from===me ? "Du" : chName(m.from), us = (s.u||[]).map(function(u){ return u===me ? "dich" : chName(u); }).join(", ");
   return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
 function chGrpNew(){ if(!acct.user) return; if(FR.friends.length < 2){ toast("Für eine Gruppe brauchst du mindestens zwei Freunde", false); return; } CHGN = {n:"", sel:{}}; if(FRS.grpn) FRS.grpn.q = ""; chGrpNewRender(true); }
 function chGrpKeep(){ var i = $("grpN"); if(i && CHGN) CHGN.n = i.value; }
@@ -846,7 +874,7 @@ function chGrpNewRender(first){ if(!CHGN) return; var n = Object.keys(CHGN.sel).
   var h = "<div class=\"pop-card ask-card ch-grpc\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Neue Gruppe\"><div class=\"pop-head\"><h4>Neue Gruppe</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<input type=\"text\" id=\"grpN\" class=\"poll-q\" maxlength=\"60\" placeholder=\"Name der Gruppe (optional)\" value=\""+esc(CHGN.n)+"\">"+
     fgQuickHTML(FR.friends, "chgrpfg", CHGN.sel)+
-    (n ? "<div class=\"frs-sel\">"+Object.keys(CHGN.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"chgrppick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
+    (n ? "<div class=\"frs-sel\">"+Object.keys(CHGN.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"chgrppick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+esc(chName(u))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
     frSearchHTML("grpn", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chgrppick", "", CHGN.sel, true)+
     "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"chgrpmk\""+(ok ? "" : " disabled")+">"+(n >= 2 ? "Gruppe mit "+n+" Freunden erstellen" : "Mindestens 2 Freunde auswählen")+"</button></div></div>";
   if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h); }
@@ -863,36 +891,30 @@ function chGrpCreate(){ chGrpKeep(); if(!CHGN || !fbDb || !acct.user) return; va
 function chGrpSys(cid, sys, upd){ var me = acct.user.uid, now = Date.now(), cref = fbDb.collection("chats").doc(cid), b = fbDb.batch(), read = {}; read[me] = now;
   b.set(cref, Object.assign({at:now, last:{t:chSysText({from:me, sys:sys}).replace(/^Du hast /, "").slice(0, 140), from:me, at:now, place:"", ph:false}}, upd || {}), {merge:true});
   b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, sys:sys}); return b.commit(); }
-function chGrpInfo(){ var c = CH.byId[chOpen]; if(!c || !c.grp) return; var me = acct.user && acct.user.uid, adm = c.admin===me, cp = $("catPop");
-  if(c.trip){ var rms = (c.members||[]).slice().sort(function(a, b){ return (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
-    cp.innerHTML = "<div class=\"pop-card ask-card ch-grpc rc-info\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reisechat\"><div class=\"pop-head\"><h4>Reisechat</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-      "<div class=\"ch-grpn\"><input type=\"text\" id=\"grpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\""+esc(rcTripName(c))+"\" value=\""+esc(c.name||"")+"\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></div>"+
-      "<div class=\"ask-h\"><span>"+rms.length+" Mitglieder</span></div>"+
-      "<div class=\"ls-list ch-grpl\">"+rms.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b></span></div>"; }).join("")+"</div>"+
-      "<p class=\"note rc-note\">Alle Mitreisenden von „"+esc(rcTripName(c))+"“ sind automatisch dabei. Wer die Reise verlässt, ist auch hier raus. Beobachter sind nicht im Reisechat.</p></div>";
-    cp.hidden = false; return; }
-  var ms = (c.members||[]).slice().sort(function(a, b){ return (b===c.admin) - (a===c.admin) || String(chName(a)).localeCompare(chName(b)); });
-  cp.innerHTML = "<div class=\"pop-card ask-card ch-grpc\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>Gruppe</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<div class=\"ch-grpn\"><input type=\"text\" id=\"grpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\"Name der Gruppe\" value=\""+esc(c.name||"")+"\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></div>"+
-    "<div class=\"ask-h\"><span>"+ms.length+" Mitglieder</span>"+(adm && ms.length < CHGMAX ? "<button type=\"button\" class=\"tf-link\" data-act=\"chgrpadd\">"+ic("useradd", "ii")+" Hinzufügen</button>" : "")+"</div>"+
-    "<div class=\"ls-list ch-grpl\">"+ms.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : atn(chName(u)))+"</b>"+(u===c.admin ? "<small>Ersteller</small>" : "")+"</span>"+(adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
-    "<button type=\"button\" class=\"btn deltrip\" data-act=\"chgrpleave\">"+ic("close")+"Gruppe verlassen</button></div>";
-  cp.hidden = false; }
-function chGrpRename(){ var i = $("grpRen"), c = CH.byId[chOpen]; if(!i || !c || !fbDb) return; var n = i.value.trim().slice(0, 60); if(n===(c.name||"")){ closeCatPop(); return; }
-  c.name = n; closeCatPop(); var hd = document.querySelector("#chView .ch-head"); if(hd) hd.innerHTML = chHeadIn("");
+// Gruppen-Info steht seit 08.12.2026 direkt auf der Chat-Info-Seite (chiGrpHTML in 08b-chat-info.js) – das Fenster „Gruppe“ gibt es nicht mehr
+function chGrpInfo(){ var c = CH.byId[chOpen]; if(!c || !c.grp) return; if(CHI && CHI.cid===chOpen){ if(CHI.v!=="info") chiGo("info"); else chiUpd(); return; } chiOpen(); }
+function chGrpRename(){ var i = $("chGrpRen"), c = CH.byId[chOpen]; if(!i || !c || !fbDb) return; var n = i.value.trim().slice(0, 60); if(document.activeElement===i) i.blur(); if(n===(c.name||"")) return;
+  c.name = n; chiUpd(); var hd = document.querySelector("#chView .ch-head"); if(hd) hd.innerHTML = chHeadIn("");
   chGrpSys(chOpen, {k:"ren", n:n || (c.trip ? rcTripName(c) : "Gruppe")}, {name:n}).catch(function(){ toast("Name nicht gespeichert", false); }); }
 function chGrpAddOpen(){ var c = CH.byId[chOpen]; if(!c) return; var cand = FR.friends.filter(function(f){ return f.uid && (c.members||[]).indexOf(f.uid) < 0; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; });
   frsPopOpen("Zur Gruppe hinzufügen", "grpadd", function(){ var c2 = CH.byId[chOpen] || c; return {cand:cand.filter(function(f){ return (c2.members||[]).indexOf(f.uid) < 0; }), act:"chgrpaddu", attrs:""}; }, "Alle deine Freunde sind schon in der Gruppe."); }
 function chGrpAddU(u){ var c = CH.byId[chOpen]; if(!c || !u || !fbDb || (c.members||[]).indexOf(u) > -1) return; if((c.members||[]).length >= CHGMAX){ toast("Höchstens "+CHGMAX+" Mitglieder", false); return; }
-  var ms = c.members.concat([u]), nm = Object.assign({}, c.names); nm[u] = chName(u); c.members = ms; c.names = nm; frsPopRender();
+  var ms = c.members.concat([u]), nm = Object.assign({}, c.names); nm[u] = chName(u); c.members = ms; c.names = nm; frsPopRender(); chiUpd();
   chGrpSys(chOpen, {k:"add", u:[u]}, {members:ms, names:nm}).catch(function(e){ toast("Nicht hinzugefügt"+((e && e.code)==="permission-denied" ? " (keine Berechtigung)" : ""), false); }); }
-function chGrpRemove(u){ var c = CH.byId[chOpen]; if(!c) return; askConfirm(atn(chName(u))+" entfernen?", "Die Person sieht die Gruppe danach nicht mehr.", "Entfernen", function(){
-  var ms = c.members.filter(function(x){ return x!==u; }); c.members = ms; chGrpInfo();
+function chGrpRemove(u){ var c = CH.byId[chOpen]; if(!c) return; askConfirm(chName(u)+" entfernen?", "Die Person sieht die Gruppe danach nicht mehr.", "Entfernen", function(){
+  var ms = c.members.filter(function(x){ return x!==u; }); c.members = ms; chiUpd();
   chGrpSys(chOpen, {k:"rm", u:[u]}, {members:ms}).catch(function(){ toast("Nicht entfernt", false); }); }); }
+// Gruppe ohne Admin (Ersteller ist früher ausgetreten): das am längsten dabei gewesene Mitglied übernimmt (Regeln: nur wenn der Admin kein Mitglied mehr ist)
+var CHADM = {};
+function chGrpAdmFix(){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
+  CH.list.forEach(function(c){ var ms = c.members || []; if(!c.grp || c.trip || !ms.length || ms.indexOf(c.admin) > -1 || ms[0]!==me || CHADM[c.id]) return; CHADM[c.id] = 1;
+    c.admin = me; rdTry(function(){ return fbDb.collection("chats").doc(c.id).update({admin:me}).catch(function(){}); }); }); }
 function chGrpLeave(){ var c = CH.byId[chOpen], me = acct.user && acct.user.uid; if(!c || !me) return; askConfirm("Gruppe verlassen?", "Du siehst den Verlauf danach nicht mehr. Andere müssen dich neu hinzufügen.", "Verlassen", function(){
-  var cid = chOpen, ms = c.members.filter(function(x){ return x!==me; }); closeCatPop();
+  var cid = chOpen, ms = c.members.filter(function(x){ return x!==me; }), up = {members:ms}; chiClose(true);
+  // Admin geht: das am längsten dabei gewesene Mitglied (Reihenfolge in members) wird Admin, sonst kann niemand mehr hinzufügen/entfernen
+  if(!c.trip && c.admin===me && ms.length) up.admin = ms[0];
   // erst die Systemzeile (noch als Mitglied), dann austreten
-  chGrpSys(cid, {k:"leave"}).then(function(){ return fbDb.collection("chats").doc(cid).update({members:ms}); }).then(function(){
+  chGrpSys(cid, {k:"leave"}).then(function(){ return fbDb.collection("chats").doc(cid).update(up); }).then(function(){
     delete CH.byId[cid]; CH.list = CH.list.filter(function(x){ return x.id!==cid; }); delete CHMC[cid]; chBackToList(); chBadge(); toast("Gruppe verlassen", false); },
     function(){ toast("Verlassen fehlgeschlagen", false); }); }); }
 /* ---------- Reisechat (Ferdinand 07.12.2026) ----------
@@ -989,7 +1011,7 @@ function chDrLoad(cid){ var d = chDrGet(cid), i = $("chIn"); if(!d || !i || chOp
   if(!i.value && d.t){ i.value = d.t; chGrow(); }
   if(d.re && !chRe && !chGone(chPartner(cid))){ chRe = d.re; renderChRe(); } }
 function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
-function chReWho(u, mine){ var me = acct.user && acct.user.uid; return u===me ? (mine ? "dir selbst" : "dir") : atn(chName(u)); }
+function chReWho(u, mine){ var me = acct.user && acct.user.uid; return u===me ? (mine ? "dir selbst" : "dir") : chName(u); }
 function chReSet(id){ var m = chMsgs.filter(function(x){ return x.id===id; })[0]; if(!m || !chOpen || chGone(chPartner(chOpen))) return;
   var box = $("chMsgs"), atEnd = box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   chRe = {id:m.id, from:m.from||"", t:chReText(m)}; renderChRe(); chDrSave();
@@ -997,10 +1019,10 @@ function chReSet(id){ var m = chMsgs.filter(function(x){ return x.id===id; })[0]
   if(box){ if(atEnd) box.scrollTop = box.scrollHeight; else { var e = box.querySelector(".ch-msg[data-mid=\""+id+"\"]"), d = e ? e.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 8 : 0; if(d > 0) box.scrollTop += d; } }
   var i = $("chIn"); if(i) try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } }
 function renderChRe(){ var b = $("chReBox"); if(!b) return; b.hidden = !chRe; if(!chRe){ b.innerHTML = ""; return; }
-  b.innerHTML = ic("reply")+"<span class=\"ch-rebt\"><b>Antwort an "+esc(chRe.from===(acct.user && acct.user.uid) ? "dich selbst" : atn(chName(chRe.from)))+"</b><small>"+esc(chRe.t)+"</small></span><button type=\"button\" class=\"ch-rex\" data-act=\"chrex\" aria-label=\"Antworten abbrechen\">"+ic("close")+"</button>"; }
+  b.innerHTML = ic("reply")+"<span class=\"ch-rebt\"><b>Antwort an "+esc(chRe.from===(acct.user && acct.user.uid) ? "dich selbst" : chName(chRe.from))+"</b><small>"+esc(chRe.t)+"</small></span><button type=\"button\" class=\"ch-rex\" data-act=\"chrex\" aria-label=\"Antworten abbrechen\">"+ic("close")+"</button>"; }
 // Zitat über einer Antwort: wer wem geantwortet hat und der Anfang der Originalnachricht; Antippen springt dorthin
 function chReQuote(m){ var r = m.re; if(!r || !r.id) return ""; var me = acct.user && acct.user.uid, mine = m.from===me;
-  var lb = mine ? "Du hast "+chReWho(r.from, true)+" geantwortet" : atn(chName(m.from))+" hat "+(r.from===m.from ? "sich selbst" : chReWho(r.from))+" geantwortet";
+  var lb = mine ? "Du hast "+chReWho(r.from, true)+" geantwortet" : chName(m.from)+" hat "+(r.from===m.from ? "sich selbst" : chReWho(r.from))+" geantwortet";
   return "<div class=\"ch-rq\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\"><small>"+ic("reply")+esc(lb)+"</small><div class=\"ch-rqb\">"+esc(r.t||"")+"</div></div>"; }
 function chReJump(id){ var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+id+"\"]");
   if(!e){ toast("Die Nachricht ist nicht mehr im Verlauf", false); return; }
@@ -1013,7 +1035,7 @@ function chReJump(id){ var box = $("chMsgs"), e = box && box.querySelector(".ch-
 var CHRX = ["❤️", "😂", "😮", "😢", "😡", "👍"],
   CHRX2 = ["🔥", "🙏", "👏", "🥰", "😍", "🤩", "😎", "🤔", "😅", "🙌", "💯", "✨", "🎉", "😋", "🤤", "😱", "🥲", "😴", "🙈", "👀", "💪", "🤝", "✅", "❌", "📍", "🗽", "🍕", "☕", "🍷", "✈️"],
   chActM = null;
-function chHidden(){ var me = acct.user && acct.user.uid, c = chOpen && CH.byId[chOpen], h = (c && c.hide && me && c.hide[me]) || {}, clr = chClrAt(c); if(!clr) return h;
+function chHidden(){ var c = chOpen && CH.byId[chOpen], h = Object.assign({}, cfgOld(c, "hide") || {}, cfgGet(c, "hide") || {}), clr = chClrAt(c); if(!clr) return h;
   var o = Object.assign({}, h); chMsgs.forEach(function(m){ if((m.at||0) <= clr) o[m.id] = true; }); return o; }   // „Chat leeren“: ältere Nachrichten nur für mich aus
 function chMsgById(id){ return chMsgs.filter(function(x){ return x.id===id; })[0]; }
 function chRxHTML(m){ var rx = m.rx || {}, me = acct.user && acct.user.uid, cnt = {}, n = 0, order = [];
@@ -1042,9 +1064,10 @@ function chPinSet(id){ var m = chMsgById(id), c = CH.byId[chOpen]; if(!chOpen ||
   fbDb.collection("chats").doc(chOpen).update({pin:pin}).catch(function(){ toast("Fixieren fehlgeschlagen", false); });
   toast(pin ? "Nachricht fixiert" : "Fixierung gelöst", false); }
 function chHide(id){ var me = acct.user && acct.user.uid, c = CH.byId[chOpen]; if(!me || !chOpen || !fbDb) return;
-  if(c){ c.hide = Object.assign({}, c.hide || {}); c.hide[me] = Object.assign({}, c.hide[me] || {}); c.hide[me][id] = true; }
-  var o = {}; o["hide."+me+"."+id] = true; if(c && c.pin && c.pin.id===id){ o.pin = null; c.pin = null; } if(chRe && chRe.id===id){ chRe = null; renderChRe(); }
-  chMetaUpd(); fbDb.collection("chats").doc(chOpen).update(o).catch(function(){ toast("Löschen fehlgeschlagen", false); }); }
+  // „Für mich löschen“ steht privat (chcfg, 08f-chat-privat.js); die Fixierung ist gemeinsam und bleibt im Chat-Dokument
+  var cid = chOpen, o = {}, h = {}; o["hide."+me+"."+id] = true; h[id] = true; if(chRe && chRe.id===id){ chRe = null; renderChRe(); }
+  if(c && c.pin && c.pin.id===id){ c.pin = null; fbDb.collection("chats").doc(cid).update({pin:null}).catch(function(){}); }
+  var pr = cfgSet(cid, {hide:h}, o); chMetaUpd(); pr.catch(function(){ toast("Löschen fehlgeschlagen", false); }); }
 var chActKbT = 0, chActRel = 0;   // chActRel: seit dem Loslassen nach dem Gedrückthalten keine neue Berührung (der Klick daraus schließt das Menü nicht)
 function chActOpen(el){
   var id = el && el.getAttribute("data-mid"), m = id && chMsgById(id), me = acct.user && acct.user.uid; if(!m || !me) return; chActClose(true);
@@ -1109,7 +1132,7 @@ function chActDo(k, b){ var o = chActM; if(!o) return; var id = o.id, m = chMsgB
     var vg = window.visualViewport; rx.__y = parseFloat(rx.style.top) - (vg ? vg.offsetTop : 0);
     var mn = o.a.querySelector(".cha-menu"); if(mn) mn.style.opacity = "0"; return; }
   if(k==="sticker"){ toast("Sticker sind noch nicht verfügbar", false); return; }
-  if(k==="fwdna"){ toast("Sprachnachrichten weiterleiten ist noch nicht verfügbar", false); return; }
+  if(k==="fwdna"){ toast((m && m.al ? "Alben" : m && m.poll ? "Abstimmungen" : "Sprachnachrichten")+" weiterleiten ist noch nicht verfügbar", false); return; }
   if(k==="fwd" || k==="del") o.kb = null;   // dort folgt ein eigenes Fenster: Tastatur nicht wieder öffnen
   chActClose();
   if(k==="reply") chReSet(id);
@@ -1133,7 +1156,7 @@ function chFwdTo(u){ var f = chFwd; closeCatPop(); chFwd = null; if(!f || !u || 
   var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
   b.set(cref, {members:[me, u].sort(), names:names, at:now, last:{t:f.t.slice(0, 140), from:me, at:now, place:pl ? chLastPl(pl) : "", ph:isPh}}, {merge:true});
   b.set(cref.collection("msgs").doc(), msg);
-  b.commit().then(function(){ toast("An "+atn(chName(u))+" weitergeleitet", false); }, function(){ toast("Weiterleiten fehlgeschlagen", false); }); }
+  b.commit().then(function(){ toast("An "+chName(u)+" weitergeleitet", false); }, function(){ toast("Weiterleiten fehlgeschlagen", false); }); }
 function chSend(){
   var me = acct.user && acct.user.uid, inp = $("chIn"), txt = inp ? inp.value.trim().slice(0, 4000) : "";
   if(me && chNewOn && !chOpen && (txt || chDraft)){ toast("Gib zuerst oben den Namen eines Freundes ein", false); var ni = $("chNewIn"); if(ni) try { ni.focus({preventScroll:true}); } catch(e){} return; }
@@ -1545,7 +1568,7 @@ function chShareMenu(pid, btn){
   if(!acct.user){ toast("Melde dich an, um Orte zu teilen", false); return; }
   if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
-  jpPopover(pid, btn, frPickHead("Im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chshareto\" data-uid=\""+esc(f.uid)+"\" data-pid=\""+esc(pid)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chshare");
+  jpPopover(pid, btn, frPickHead("Im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chshareto\" data-uid=\""+esc(f.uid)+"\" data-pid=\""+esc(pid)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(chName(f.uid))+"</span></button>"; }).join(""), "chshare");
 }
 function chShareTo(u, pid){
   closeJpMore(); var cid = chWith(u); if(!cid) return;
@@ -1609,7 +1632,7 @@ function chDayMenu(dk, btn){
   if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
   if(!chDayFrom(dk)){ toast("An diesem Tag gibt es noch keine Stopps zum Teilen", false); return; }
   var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
-  jpPopover("day", btn, frPickHead("Tag im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chdayto\" data-uid=\""+esc(f.uid)+"\" data-day=\""+esc(dk)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chdayshare");
+  jpPopover("day", btn, frPickHead("Tag im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chdayto\" data-uid=\""+esc(f.uid)+"\" data-day=\""+esc(dk)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(chName(f.uid))+"</span></button>"; }).join(""), "chdayshare");
 }
 function chDayTo(u, dk){ closeJpMore(); var cid = chWith(u), o = chDayFrom(dk); if(!cid || !o) return;
   openChPage(cid, function(){ chDraft = o; renderChDraft(); setTimeout(function(){ var i = $("chIn"); if(i) i.focus(); }, 80); }); }

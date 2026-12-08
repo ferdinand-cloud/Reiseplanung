@@ -7,11 +7,16 @@ function frToast(msg, act, v){
   el.hidden = false; clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ el.hidden = true; }, 7000);
 }
+/* undoLater(fn): fn läuft erst, wenn „Rückgängig“ nicht mehr möglich ist (Hinweis abgelaufen oder vom nächsten ersetzt), bei Rückgängig nie */
+var UNDOQ = [];
+function undoCommit(){ var q = UNDOQ; UNDOQ = []; q.forEach(function(fn){ try { fn(); } catch(e){} }); }
+function undoLater(fn){ UNDOQ.push(fn); }
 function toast(msg, undo){
   var el = $("toast");
+  undoCommit();
   el.innerHTML = "<span>"+esc(msg)+"</span>"+(undo?"<button type=\"button\" data-act=\"undo\">Rückgängig</button>":"");
   el.hidden = false; clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.hidden = true; undoSnap = null; }, 5000);
+  toastTimer = setTimeout(function(){ el.hidden = true; undoSnap = null; undoCommit(); }, 5000);
 }
 function plan(id, k, at){
   var p = P(id); if(!p || dayOf(id) || !dayByKey(k)) return;
@@ -167,7 +172,7 @@ function openDayPop(forId, mv){
   if(b){ try { b.focus({preventScroll:true}); } catch(e){ b.focus(); }
     var sc = cp.querySelector(".dp-b"); if(sc && b.classList.contains("dp-r")){ var r = b.getBoundingClientRect(), rs = sc.getBoundingClientRect(); if(r.bottom > rs.bottom - 8) sc.scrollTop += r.top - rs.top - rs.height/3; } }
 }
-function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; EV = null; }
+function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; }
 function endPick(){ pick = null; $("pick").hidden = true; if(viaPick) endViaPick(); if(vmPick) endVmPick(); }
 /* Wegpunkt per Karte einer Strecke zuordnen: die beiden Punkte antippen, zwischen denen er liegen soll */
 var vmPick = null;
@@ -175,11 +180,6 @@ function vmNode(id){ var f = null; dayLegs(cur).some(function(pr){ if(pr[0].id==
 function vmBanner(){ var b = $("pick"); if(!vmPick) return; var f = vmPick.first && vmNode(vmPick.first);
   b.querySelector("span").innerHTML = "<b>Wegpunkt zuordnen</b><br><small>"+(f ? "„"+esc(f.n || "Hotel")+"“ gewählt – tippe jetzt auf den Punkt davor oder danach." : "Tippe auf die beiden Punkte, zwischen denen der Wegpunkt liegen soll.")+"</small>";
   $("pickCancel").textContent = "Abbrechen"; b.hidden = false; }
-function startVmPick(li, vi){
-  var lp = dayLegs(cur)[li]; if(!lp) return; var q = legVia(lp[0], lp[1])[vi]; if(!q) return;
-  closeCatPop(); pick = null; viaPick = null; vmPick = {li:li, vi:vi, q:q, first:null}; legSel = -1; layers.route = true; select(null); vmBanner();
-  setSheet(desktop.matches ? sheetState : "min"); fitDay(); scheduleOverlay();
-}
 function endVmPick(){ vmPick = null; $("pick").hidden = true; $("pick").querySelector("span").textContent = "Tippe auf die Karte, um den Ort zu setzen."; $("pickCancel").textContent = "Abbrechen"; scheduleOverlay(); }
 function vmTap(x, y){
   var LG = dayLegs(cur), best = null, bd = 30;
@@ -279,7 +279,6 @@ document.addEventListener("click", function(e){
     case "srchopen": if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
     case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
-    case "chgo": openChPage(t.getAttribute("data-v")); break;
     case "cbnsend": chBanSend(); break;
     case "chopen": chOpenConv(t.getAttribute("data-v")); break;
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
@@ -390,7 +389,6 @@ document.addEventListener("click", function(e){
     case "dcreport": dcReport(t.getAttribute("data-k")); break;
     case "dcrepgo": dcReportGo(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
     case "dcscope": dcScope = t.getAttribute("data-v"); renderDc(); break;
-    case "dcwish": dcAdd(t.getAttribute("data-k"), null); break;
     case "dclike": spotLike(DC.byKey[t.getAttribute("data-k")]); break;
     case "dctake": dcTake(t.getAttribute("data-k")); break;
     case "dcx": dcToggleX(t.getAttribute("data-k")); break;
@@ -435,7 +433,6 @@ document.addEventListener("click", function(e){
     case "zmove": zMove(t.getAttribute("data-z")); break;
     case "poimerk": closeJpMore(); if(poiSel) merken({n:poiSel.n, c:poiSel.c, la:poiSel.la, lo:poiSel.lo, addr:poiSel.addr||""}); break;
     case "lpmerk": var lq = lpPt; if(lq){ lpClose(); merken({n:lq.n || lq.addr || "Markierter Ort", c:"sight", la:lq.la, lo:lq.lo, addr:lq.addr||""}); } break;
-    case "dcmerk": var dmr = evLocQ(DC.byKey[t.getAttribute("data-k")]); if(dmr) merken({n:dmr.n, c:dmr.c, la:+dmr.la, lo:+dmr.lo, addr:dmr.addr||"", note:"Empfehlung von @"+(dmr.fname||"Freund")+(dmr.note ? ": "+dmr.note.slice(0, 200) : ""), rec:{by:dmr.by||"", name:dmr.fname||""}}); break;
     case "chmerk": var cmk = t.getAttribute("data-k"), cpl = evLocQ(CHPL[cmk]); if(cpl){ var cmm = chMsgs.filter(function(x){ return x.id===cmk; })[0], cby = cmm && cmm.from, cnm = cby ? chName(cby) : "Freund";
       merken({n:cpl.n, c:cpl.c, la:+cpl.la, lo:+cpl.lo, addr:cpl.addr||"", note:"Geteilt von @"+cnm+" im Chat", rec:{by:cby||"", name:cnm}}); } break;
     case "dcfull": dcFull(t.getAttribute("data-k"), t.getAttribute("data-i")); break;
@@ -530,7 +527,6 @@ document.addEventListener("click", function(e){
       if(finEd===pft.id){ finEd = ""; finM = ""; } // Ansicht/Bearbeiten folgt wieder dem neuen Status
       save(); renderAll();
       toast(pft.fin ? "„"+(pft.name||"Reise")+"“ ist abgeschlossen und steht unter „Vergangene Reisen“" : "„"+(pft.name||"Reise")+"“ ist wieder offen", false); break;
-    case "pfcover": var cvt = t.getAttribute("data-trip"), cvv = t.getAttribute("data-v"); closeJpMore(); if(cvv==="auto") coverSave(cvt, null); else openCoverPick(cvt, cvv); break;
     case "cvmode": if(CVP){ CVP.mode = t.getAttribute("data-v"); renderCoverPick(); } break;
     case "cvcol": if(CVP){ CVP.col = t.getAttribute("data-v"); renderCoverPick(); } break;
     case "cvph": if(CVP){ var cvid = CVP.id; $("cvPop").hidden = true; CVP = null; coverSave(cvid, {ph:t.getAttribute("data-ph")}); toast("Titelbild gespeichert", false); } break;
@@ -540,7 +536,6 @@ document.addEventListener("click", function(e){
     case "pfdel": closeJpMore(); var pdr = null; if(PL.open && /^set/.test(PL.v)){ pdr = PL.ret; closePl(); } var pdid = t.getAttribute("data-trip"), pdt = S.trips[pdid]; if(!pdt || !canDelTrip(pdid)) break;
       undoSnap = snapshot(); pdt.arch = Date.now(); if(pdid===S.cur){ ensureLive(); sel = null; tdraft = null; tab = "day"; pickDefaultDay(); }
       save(); dirty(); toast("Reise „"+pdt.name+"“ gelöscht – unten im Profil unter „Gelöschte Reisen“", true); renderAll(); if(profOpen) renderProfile(); if(pdid===S.cur || !S.trips[S.cur].arch) fitDay(); if(pdr) pgBack(pdr); break;
-    case "pfedit": closeJpMore(); tripEditFrom(t.getAttribute("data-trip"), true); break;
     case "pfshare": closeJpMore(); var pst = t.getAttribute("data-trip"); if(pst && pst!==S.cur) tripSwitch(pst); plOpen("set"); break;
     case "pfrecap": closeJpMore(); var prt = t.getAttribute("data-trip"); if(S.trips[prt]){ wmOpen(prt, NaN, NaN); openTripRecap(); } break;
     case "shopen": shOpen(S.cur); break;
@@ -552,8 +547,6 @@ document.addEventListener("click", function(e){
     case "pfopen": var pfo2 = t.getAttribute("data-trip"); if(rspOk(pfo2)){ rspOpen(pfo2); break; } closeProfile(); var pft = t.getAttribute("data-trip"); if(S.trips[pft]){ closeSettings(); grpSel = ""; S.cur = pft; save(); closeMenus(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "demo": openDemo(); break;
     case "pfnew": var tnb = document.createElement("button"); tnb.setAttribute("data-act", "tripnew"); tnb.hidden = true; document.body.appendChild(tnb); tnb.click(); tnb.remove(); if(tdraft) tdraft.back = "prof"; break;
-    case "avpick": var avi = $("avIn"); if(avi) avi.click(); break;
-    case "avdel": if(acct.user && fbDb) fbDb.collection("profiles").doc(acct.user.uid).set({photo:window.firebase.firestore.FieldValue.delete()}, {merge:true}).then(function(){ if(PROF) delete PROF.photo; navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild entfernt", false); }, function(e){ toast("Entfernen fehlgeschlagen: "+(e && e.message), false); }); break;
     case "srchclose": closeSearch(); break;
     case "srcat": srch.cat = t.getAttribute("data-v") || ""; srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
     case "srchgo": srchGo(+t.getAttribute("data-i")); break;
@@ -567,7 +560,6 @@ document.addEventListener("click", function(e){
     case "tmcur": closeMenus(); closeJpMore(); break;
     case "roedit": case "roview": // Stift im Ansichtsmodus: Bearbeiten an derselben Stelle starten (Karte, Details, Tag bleiben offen); Auge danach: zurück zur Ansicht
       var rov = act==="roview"; setTripMode(rov ? "view" : "edit"); if(!rov) penEd = S.cur; closeJpMore(); renderAll(); if(jp && (jp.view || !$("jPop").hidden)) renderJPop(); if(sel) renderCard(); if(lsPage) renderLs(); toast(rov ? "Ansicht an" : "Bearbeiten an"); break;
-    case "tmpick": break; // Feld gibt es nicht mehr (Entwurf H + J): Auswahl steht immer im Menü
     case "tmsq": tmSq = !(tmSq || tmQ); tmQ = ""; tmRefresh(); if(tmSq){ var tq = $("tripMenu").querySelector(".tm-q"); if(tq) tq.focus(); } break;
     case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); if(tmSq){ var tq2 = $("tripMenu").querySelector(".tm-q"); if(tq2) tq2.focus(); } break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
@@ -649,10 +641,10 @@ document.addEventListener("click", function(e){
     case "ntundo": ntUndoDel(); break;
     case "ntread": NT.items.forEach(function(x){ x.read = true; }); ntSave(); ntBadge(); if(ntPage) renderNt(); else openSettings(); break;
     case "ntclear": NT.items = []; ntSave(); ntBadge(); ntKind = "all"; if(ntPage) renderNt(); else openSettings(); break;
+    case "muellscan": MUELL = null; muellScan(); break;
     case "accview": accGo(t.getAttribute("data-v")); unameMsg = ""; openSettings(); var fi = $(accView==="search" ? "frQ" : "unIn"); if(fi && accView!=="main") fi.focus(); break;
     case "folfol": folFollow(t.getAttribute("data-uid"), t.getAttribute("data-name")); if(gsPage) setTimeout(renderGs, 600); break;
     case "folunf": folUnfollow(t.getAttribute("data-uid")); break;
-    case "folrm": folRemove(t.getAttribute("data-uid")); break;
     case "frmenu": jpPopover("", t, frMenuHTML(t.getAttribute("data-uid")), "frmenu"); var frmm = $("jpMenu"); if(frmm) frmm.setAttribute("data-uid", t.getAttribute("data-uid")); break;
     case "abotgl": var abu = t.getAttribute("data-uid"); aboSet(abu, !aboOn(abu)); break;
     case "folacc": folAccept(t.getAttribute("data-uid")); break;
@@ -660,9 +652,7 @@ document.addEventListener("click", function(e){
     case "frmain": frMain = t.getAttribute("data-v")==="grp" ? "grp" : "fol"; frFilt = ""; refreshSettings(); var fmc = $("acctPop").querySelector(".ag-card"); if(fmc) fmc.scrollTop = 0; break;
     case "frtab": var ftv = t.getAttribute("data-v"); frTab = ftv==="ing" || ftv==="req" ? ftv : "fol"; frFilt = ""; if(frTab==="req") frMarkRead(); refreshSettings(); var fsc = t.closest(".ag-card"); if(fsc) fsc.scrollTop = 0; break;
     case "fgopen": openFgEd(t.getAttribute("data-g")); break;
-    case "fglist": closeMenus(); accView = "friends"; frMain = "grp"; openSettings(); break;
     case "fgcancel": fgCancel(); break;
-    case "frreqs": openFrPop("req"); break;
     case "fgnew": closeJpMore(); openFgEd("", t.getAttribute("data-uid")); break;
     case "fgtog": if(FGED){ var fgu = t.getAttribute("data-uid"); if(FGED.sel[fgu]) delete FGED.sel[fgu]; else FGED.sel[fgu] = 1; renderFgEd(); } break;
     case "fgsave": fgSave(); break;
@@ -672,15 +662,12 @@ document.addEventListener("click", function(e){
     case "askgrp": askKeep(); askGrp(t.getAttribute("data-g")); break;
     case "fginv": fgInvite(t.getAttribute("data-g")); break;
     case "invfriend": t.disabled = true; if(PL.open && PL.v==="seti") invRole = PL.ir || "member"; var fe = t.getAttribute("data-mail"); tripRef(S.cur).update(invUpd(fe)).then(function(){ invLocal(fe); toast(atn(t.getAttribute("data-name"))+" eingeladen", false); shRefresh(); frsPopRender(); }, function(e2){ toast("Einladen fehlgeschlagen: "+(e2 && e2.message), false); }); break;
-    case "invrole": invRole = t.getAttribute("data-v"); renderSheet(); break;
     case "vltoggle": vlSet(S.cur, !(META[S.cur] && META[S.cur].vlink)); break;
     case "vlnew": askConfirm("Neuen Link erstellen?", "Der bisherige Link funktioniert dann nicht mehr. Bestehende Beobachter bleiben.", "Neuer Link", function(){ vlSet(S.cur, true); }); break;
     case "vlshare": vlShare(S.cur); break;
     case "yrstory": openYearStory(+t.getAttribute("data-v")); break;
     case "vlyes": vlAnswer(t.getAttribute("data-id"), true); break;
     case "vlno": vlAnswer(t.getAttribute("data-id"), false); break;
-    case "mrole": var mu = t.getAttribute("data-uid"), mv = t.getAttribute("data-v")==="viewer", FV3 = window.firebase.firestore.FieldValue;
-      tripRef(S.cur).update({viewers: mv ? FV3.arrayUnion(mu) : FV3.arrayRemove(mu)}).then(function(){ var m3 = META[S.cur]; if(m3){ m3.viewers = (m3.viewers||[]).filter(function(x){ return x!==mu; }); if(mv) m3.viewers.push(mu); } toast(mv ? "Jetzt Beobachter" : "Jetzt Mitreisende/r", false); renderSheet(); }, function(e3){ toast("Ändern fehlgeschlagen: "+(e3 && e3.message), false); }); break;
     case "invacc": invAccept(t.getAttribute("data-trip")); break;
     case "invdec": invDecline(t.getAttribute("data-trip")); break;
     case "minvdel": closeJpMore(); tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m){ m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==t.getAttribute("data-mail"); }); } shRefresh(); }, function(e4){ toast("Zurückziehen fehlgeschlagen: "+(e4 && e4.message), false); }); break;
@@ -739,7 +726,6 @@ document.addEventListener("click", function(e){
     case "dsopen": closeMenus(); openDaySug(); break;
     case "askopen": { var az = t.getAttribute("data-z"); openAsk(az && Z(az) ? Z(az).name : (T().orte[0] && T().orte[0].n) || T().name || "meine Reise", az || ""); break; }
     case "askpick": askKeep(); if(ASK){ var au = t.getAttribute("data-uid"); if(ASK.sel[au]) delete ASK.sel[au]; else ASK.sel[au] = 1; renderAsk(); } break;
-    case "askall": askKeep(); if(ASK){ var aa = Object.keys(ASK.sel).length===FR.friends.length; ASK.sel = {}; if(!aa) FR.friends.forEach(function(f){ ASK.sel[f.uid] = 1; }); renderAsk(); } break;
     case "askaud": askKeep(); if(ASK){ ASK.aud = t.getAttribute("data-v") || "all"; renderAsk(); } break;
     case "asksend": askSend(); break;
     case "askclose": askClose(); break;
@@ -787,8 +773,6 @@ document.addEventListener("click", function(e){
     case "itemvispick": if(!jp) break; var ivk = t.getAttribute("data-k"), ivkey = t.getAttribute("data-key"); openItemVis(ivk, ivkey, ivk==="ph" ? (phPlace(ivkey) || jp.pid) : jp.pid, t); break;
     case "itemvis": if(!jp) break; if(t.classList.contains("dis")){ toast("Erst den Ort unter „Sichtbarkeit“ für Freunde veröffentlichen", false); break; } var iv2k = t.getAttribute("data-k"), iv2key = t.getAttribute("data-key"); closeJpMore(); setItemVis(iv2k, iv2key, iv2k==="ph" ? (phPlace(iv2key) || jp.pid) : jp.pid, t.getAttribute("data-v")); break;
     case "vis": setVis(jp ? jp.pid : id, t.getAttribute("data-v")); break;
-    case "privn": togglePriv("n", rootOf(jp.pid), function(){ renderJPop(); }); break;
-    case "phpriv": togglePriv("ph", t.getAttribute("data-ph"), function(){ phMetaRefresh(); }); break;
     case "capedit": captPrompt([t.getAttribute("data-ph")], true); break;
     case "pvcm": pvCm = !pvCm; PVFULL = false; if(!pvCm) REPLY = null; phMetaRefresh(); break;
     case "phstep": phStep(+t.getAttribute("data-v")); break;
@@ -874,7 +858,7 @@ document.addEventListener("click", function(e){
       }); break;
     case "acdel": acdelOpen(""); break;
     case "pwopen": pwOpen(""); break;
-    case "settings": case "openacct": closeMenus(); accView = "main"; openSettings(); break;
+    case "openacct": closeMenus(); accView = "main"; openSettings(); break;
     case "opentrips": closeMenus(); $("toast").hidden = true; accView = "trips"; if(t.getAttribute("data-v")) tripsTab = t.getAttribute("data-v"); else tripsTab = isShared(S.cur) ? "shared" : "priv"; openSettings(); break;
     case "tripstab": tripsTab = t.getAttribute("data-v"); openSettings(); break;
     case "tripdetails": closeSettings(); tab = "trip"; renderSheet(); scheduleOverlay(); break;
@@ -905,7 +889,6 @@ document.addEventListener("click", function(e){
     case "dgdel": dgDel(); break;
     case "jtoggle": jOpen = !jOpen; lsSet("nyc-j-open", jOpen?"1":"0"); renderSheet(); break;
     case "jins": jAppend([id], true); break;
-    case "jall": jAppend(ord(cur).filter(function(x){ return T().done[x] && P(x); }), true); break;
     case "jhl": var trj = T(); trj.journal = trj.journal || {}; var Jh = trj.journal[cur] = trj.journal[cur] || {}; Jh.hl = Jh.hl===P(id).n ? "" : P(id).n; Jh.at = Date.now(); save(); renderSheet(); break;
     case "hidedone": if(k2() && !isRO()){ doneShow = !doneShow; legSel = -1; renderSheet(); scheduleOverlay(); break; }
       hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); break;
@@ -921,15 +904,9 @@ document.addEventListener("click", function(e){
     case "tlkeydel": try { localStorage.removeItem("rp-tlkey"); } catch(e){} TL.sig = ""; tlMsg = "Schlüssel entfernt – ÖPNV wieder aus OpenStreetMap."; refreshSettings(); applyLayers(); break;
     case "gkeydel": gKey = ""; gInfo = {}; gMsg = "Schlüssel entfernt."; try { localStorage.removeItem("nyc-gkey"); } catch(e){} refreshSettings(); renderCard(); break;
     case "gofrom": goSt.from = t.getAttribute("data-from"); renderGo(); break;
-    case "goapp": goApp = t.getAttribute("data-app"); lsSet("nyc-go-app", goApp); renderGo(); break;
     case "gogo": var ga = t.getAttribute("data-app"); if(ga){ goApp = ga; lsSet("nyc-go-app", goApp); } setTimeout(closeCatPop, 300); break;
     case "goext": goSt.ext = true; renderGo(); break;
     case "goextclose": goSt.ext = false; renderGo(); break;
-    case "goin":
-      closeCatPop();
-      if(goSt.from==="me" && me){ sel = goSt.id; meRoute = false; renderCard(); t = document.querySelector("[data-act=meroute]"); if(t) t.click(); }
-      else { var gk = dayOf(goSt.id); if(gk){ if(gk!==cur){ cur = gk; renderAll(); } var gi = -1; dayLegs(cur).forEach(function(lg, i){ if(lg[1] && lg[1].id===goSt.id) gi = i; }); if(gi>-1){ legSel = -1; var lb = document.querySelector("[data-act=legsel][data-leg=\""+gi+"\"]"); var gp = dayLegs(cur)[gi]; if(gp && legMode(gp[0], gp[1])!=="oepnv"){ setLegMode(gp[0], gp[1], "oepnv"); renderSheet(); lb = document.querySelector("[data-act=legsel][data-leg=\""+gi+"\"]"); } if(lb) lb.click(); } } }
-      break;
     case "sugtoggle": if(tab==="wish"){ tab = "day"; sugOpen = false; } sugOpen = !sugOpen; lsSet("nyc-sug-open", sugOpen?"1":"0"); renderSheet(); scheduleOverlay(); break;
     case "done": if(T().done[id]) delete T().done[id]; else { T().done[id] = true; doneMove(id); } save(); renderSheet(); if(sel===id) renderCard(); scheduleOverlay(); if(jp && jp.pid===id && !$("jPop").hidden) renderJPop(); break;
     case "list": activeList = t.getAttribute("data-list"); renderSheet(); scheduleOverlay(); break;
@@ -975,21 +952,8 @@ document.addEventListener("click", function(e){
     case "lmpick": openLegModes(parseInt(t.getAttribute("data-leg"), 10), t); break;
     case "loptopen": var lsh = $("jpMenu") && $("jpMenu").classList.contains("lm-sheet"); if(!lsh) closeJpMore(); openLopt(parseInt(t.getAttribute("data-leg"),10), lsh); break;
     case "loptclose": loptBack(); break;
-    case "evplace": closeJpMore(); evOpen({pid:id || sel}); break;
-    case "evday": closeJpMore(); evOpen({k:t.getAttribute("data-day") || cur}); break;
-    case "evclose": closeCatPop(); break;
-    case "evplan": evPlan(+t.getAttribute("data-i")); break;
-    case "evnew": evFormOpen(); break;
-    case "evfback": if(EV){ EV.f = null; renderEv(); } break;
-    case "evfsave": evFormSave(); break;
-    case "evfloc": if(EV && EV.f){ evKeep(); EV.f.loc = t.getAttribute("data-pid"); EV.f.err = ""; renderEv(); } break;
-    case "evfchg": if(EV && EV.f){ evKeep(); EV.f.loc = ""; EV.f.wsel = null; renderEv(); } break;
-    case "evfweb": if(EV && EV.f && EV.f.hits && EV.f.hits[+t.getAttribute("data-i")]){ evKeep(); EV.f.wsel = EV.f.hits[+t.getAttribute("data-i")]; EV.f.loc = "web"; EV.f.err = ""; renderEv(); } break;
-    case "evsetloc": evSetLocOpen(t.getAttribute("data-pid") || id || sel); break;
     case "evgo": closeCatPop(); setSheet("mid"); select(t.getAttribute("data-pid")); break;
     case "evloc": evLocOpen(t.getAttribute("data-pid")); break;
-    case "evkeysave": evKeySave(); break;
-    case "evkeydel": tmKey = ""; EVC = {}; try { localStorage.removeItem("rp-tmkey"); } catch(e){} refreshSettings(); break;
     case "loptt": loptKeepTime(); if(LOPT){ LOPT.t = t.getAttribute("data-v"); if(LOPT.t!=="now" && !LOPT.tm) LOPT.tm = loptDefTime(); renderLopt(); } break;
     case "loptp": loptKeepTime(); if(LOPT){ var lv = t.getAttribute("data-v"), lx = LOPT.p.indexOf(lv); if(lx > -1) LOPT.p.splice(lx, 1); else LOPT.p.push(lv); renderLopt(); } break;
     case "loptreset": if(LOPT){ LOPT.t = "now"; LOPT.tm = ""; LOPT.p = []; LOPT.av = ""; renderLopt(); } break;
@@ -1043,7 +1007,6 @@ document.addEventListener("click", function(e){
     case "nbtoggle": var tn = t.getAttribute("data-nb"); if(nbHi[tn]) delete nbHi[tn]; else nbHi[tn] = 1; saveNb(); nbFromMap(); applyNb(); renderCard(); scheduleOverlay(); break;
     case "nbshow": nbSel = {}; nbSel[t.getAttribute("data-nb")] = 1; catFilter = {}; activeList = "open"; tab = "wish"; select(null); if(!desktop.matches && (sheetState==="min" || sheetState==="peek")) setSheet("mid"); applyNb(); renderSheet(); fitNbs(nbKeys()); break;
     case "nbfit": fitNbs(nbKeys()); break;
-    case "nbpop": openNbPop(); break;
     case "nbpick": var pn = t.getAttribute("data-nb"); if(nbSel[pn]) delete nbSel[pn]; else nbSel[pn] = 1; applyNb(); renderSheet(); scheduleOverlay(); openNbPop(); break;
     case "nbreset": nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); openNbPop(); break;
     case "nbdone": closeCatPop(); if(nbKeys().length) fitNbs(nbKeys()); break;
@@ -1066,12 +1029,7 @@ document.addEventListener("click", function(e){
     case "arm": arm(t.getAttribute("data-key")); break;
     case "swdel": deletePlace(id); break;
     case "delplace":
-      if(!P(sel)) return; closeCatPop(); moreDel = false;
-      undoSnap = snapshot();
-      var nm = P(sel).n, k0 = dayOf(sel);
-      if(k0) T().order[k0] = ord(k0).filter(function(x){ return x!==sel; });
-      delete T().places[sel]; delete T().done[sel]; delete T().times[sel];
-      confirmKey = null; sel = null; save(); toast(nm+" gelöscht", true); renderAll(); break;
+      if(!P(sel)) return; closeCatPop(); moreDel = false; deletePlace(sel); break;
     case "dellist":
       var lid = activeList; undoSnap = snapshot();
       Object.keys(T().places).forEach(function(k){ if(T().places[k].list===lid) T().places[k].list = null; });
@@ -1084,8 +1042,7 @@ document.addEventListener("click", function(e){
     case "trippurge":
       var pid0 = t.getAttribute("data-trip"), pt = S.trips[pid0]; if(!pt || !pt.arch || !canDelTrip(pid0)) break;
       delete S.trips[pid0]; save(); dirty(); toast("Reise „"+pt.name+"“ endgültig gelöscht", false); renderAll(); if(accView==="trips") openSettings(); break;
-    case "reset": S = fresh(); confirmKey = null; sel = null; tdraft = null; save(); dirty(); pickDefaultDay(); renderAll(); fitDay(); toast("Prototyp zurückgesetzt", false); break;
-    case "undo": if(undoSnap){ S = JSON.parse(undoSnap); undoSnap = null; save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); } break;
+    case "undo": UNDOQ = []; if(undoSnap){ S = JSON.parse(undoSnap); undoSnap = null; save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); } break;
   }
 });
 $("pickCancel").addEventListener("click", function(){ endPick(); setSheet("mid"); renderSheet(); });
@@ -1147,6 +1104,7 @@ document.addEventListener("submit", function(e){
   e.preventDefault();
   var id = e.target.id;
   if(id==="unForm"){ setUsername($("unIn").value); return; }
+  if(id==="chGrpRenF"){ chGrpRename(); return; }
   if(id==="invForm" || id==="invFormV"){
     invRole = id==="invFormV" ? "viewer" : "member"; if(invRole==="member" && !canManage(S.cur)) return;
     var im = ($(id==="invFormV" ? "invMailV" : "invMail").value||"").trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(im)){ toast("Bitte eine gültige E-Mail eingeben", false); return; }

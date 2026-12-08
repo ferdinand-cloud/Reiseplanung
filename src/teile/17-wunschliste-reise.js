@@ -155,19 +155,6 @@ function renderWish(){
   h += "<div id=\"wishRes\">"+wishResults()+"</div>";
   return h;
 }
-/* „Passt zu Do, 22. Okt“ – die früheren Vorschläge (Glühbirne) als erster Abschnitt in Gemerkt; „Einplanen“ plant am gewählten Tag ein */
-function k2SugBlock(){
-  var D = dayByKey(cur); if(!D || allOn()) return "";
-  var sug = suggest(cur, 3), HD = D.hotel; if(!sug.length) return "";
-  var h = "<div class=\"sec dsugs k2sugs\"><h5>Passt zu "+esc(k2DayLbl(D))+"</h5><div class=\"sugs\">";
-  sug.forEach(function(x){
-    var where = !x.near ? "" : (HD && x.near===HD) ? fmtDist(x.d)+" vom Hotel · " : (x.near.id && P(x.near.id)) ? fmtDist(x.d)+" von "+x.near.n+" · " : fmtDist(x.d)+" entfernt · ";
-    h += "<div class=\"sug\" data-id=\""+x.w.id+"\">"+badge(x.w.c)+"<div class=\"m\"><button type=\"button\" class=\"nm\" data-act=\"focus\">"+esc(x.w.n)+"</button>"+
-         "<div class=\"sub\">"+esc(where)+"+"+x.ins.extra+" Min. Umweg</div></div>"+
-         "<button type=\"button\" class=\"btn s\" data-act=\"plan\">Tag "+D.n+"</button></div>";
-  });
-  return h+"</div><h5 class=\"k2all\">Alles Gemerkte</h5></div>";
-}
 /* ---------- Gemerkt (Telefon, Entwurf C2, Ferdinand 08.12.2026): Kategorien als runde Knöpfe (Mehrfachauswahl), leise Zeile
    mit Status-Menü (Offen/Eingeplant/Zurückgestellt/Aus Zielen) und Ordnen-Menü (Bezirk/Gruppe/Kategorie/Entfernung),
    „Passt zu …“ als Kärtchen-Leiste, Liste in Abschnitten, je Abschnitt nah am Tag zuerst ---------- */
@@ -455,14 +442,34 @@ function fitNbs(ns){
   ns.forEach(function(n){ var i = nbByName(n); if(i<0) return; NBPTS[i].forEach(function(r){ r.forEach(function(q){ pts.push({la: LAT0 - q[1]/KM, lo: q[0]/(COS*KM) - 74}); }); }); });
   if(pts.length) fitPoints(pts, 1);
 }
+/* Ort löschen (Wischen und Menü): Ort samt allem, was an ihm hängt (Ferdinand 08.12.2026, Analyse Punkt 5).
+   Sofort aus der Reise: Tag, erledigt, Zeiten, Bewertungen (alt + je Person), Overrated, Notizen, Privat-Merker, Foto-Liste,
+   Bildunterschriften, Routen-Einstellungen der Wege zu/von dem Ort (Kopien mit of: sehen die Bewertung des gelöschten Hauptorts
+   ohnehin nicht mehr, rootOf fällt auf die Kopie zurück). Die Fotos selbst (Gerät + Konto) erst, wenn „Rückgängig“ abgelaufen ist (undoLater). */
+function placePurge(t, id){
+  var ph = ((t.photos||{})[id]||[]).slice();
+  delete t.places[id];
+  Object.keys(t.order||{}).forEach(function(dk){ t.order[dk] = (t.order[dk]||[]).filter(function(x){ return x!==id; }); });
+  ["done","times","photos","privP","rating","overrated","notes","privN"].forEach(function(k){ if(t[k]) delete t[k][id]; });
+  ["rateU","overU"].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(u){ if(t[k][u]) delete t[k][u][id]; }); });
+  ["legMode","legAlt","legOpt","legLine","via"].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(lk){ if(lk.split(/\|?>/).indexOf(id)>-1) delete t[k][lk]; }); });
+  ph.forEach(function(x){ if(t.capt) delete t.capt[x]; if(t.privPh) delete t.privPh[x]; });
+  if(t.cover && t.cover.ph && ph.indexOf(t.cover.ph)>-1) delete t.cover;
+  return ph;
+}
+/* Fotos endgültig löschen: Gerät (Zwischenspeicher, IndexedDB) und Konto (Warteschlange → trips/{id}/photos) */
+function phPurge(ids){
+  if(!ids || !ids.length) return;
+  var q = phQueue(); q.up = q.up.filter(function(x){ return ids.indexOf(x) < 0; });
+  ids.forEach(function(id){ delete PHC[id]; idbDo("readwrite", function(st){ st.delete(id); }).catch(function(){}); if(q.del.indexOf(id) < 0) q.del.push(id); });
+  phSaveQ(q); phFlush();
+}
 function deletePlace(id){
   var p = P(id); if(!p) return;
   undoSnap = snapshot();
-  var k0 = dayOf(id);
-  if(k0) T().order[k0] = ord(k0).filter(function(x){ return x!==id; });
-  delete T().places[id]; delete T().done[id]; delete T().times[id];
-  if(sel===id) sel = null;
-  save(); toast(p.n+" gelöscht", true); renderAll();
+  var ph = placePurge(T(), id);
+  if(sel===id) sel = null; confirmKey = null;
+  save(); toast(p.n+" gelöscht", true); undoLater(function(){ phPurge(ph); }); renderAll();
 }
 /* Wunschliste: nach links wischen zeigt „Löschen“, weit wischen löscht direkt */
 (function(){
@@ -561,9 +568,6 @@ function tripToDraft(t, mode){
     flights:(t.flights||[]).map(function(f){ var B = flBk(f.id, t); return {id:f.id, a:f.a, b:f.b, dd:f.dd||"", dt:f.dt||"", ad:f.ad||"", at:f.at||"", no:f.no||"", bc:B.bc||"", seat:B.seat||""}; })};
 }
 function setPath(obj, path, v){ var p = path.split("."), o = obj; for(var i=0;i<p.length-1;i++) o = o[p[i]]; o[p[p.length-1]] = v; }
-function fld(path, label, type, val, extra){
-  return "<label><span>"+label+"</span><input type=\""+type+"\" data-f=\""+path+"\" value=\""+esc(val)+"\" autocomplete=\"off\""+(extra||"")+"></label>";
-}
 /* ---------- Flüge: Flughäfen aus OurAirports (gemeinfrei, airports.json: [Code, Name, Stadt, Land, Breite, Länge, Größe 3/2/1]) ---------- */
 var APS = null, APP = null, apRes = {};
 function apLoad(){ if(APS) return Promise.resolve(APS); if(!APP) APP = fetch("airports.json").then(function(r){ if(!r.ok) throw r.status; return r.json(); }).then(function(j){ APS = j; return j; }).catch(function(e){ APP = null; throw e; }); return APP; }
@@ -576,7 +580,6 @@ function apFind(q){
     if(sc) out.push([sc + r[6]*3, r]); });
   return out.sort(function(a, b){ return b[0] - a[0]; }).slice(0, 6).map(function(x){ return apObj(x[1]); });
 }
-function apLbl(a){ return a ? a.c+" · "+(a.ci || a.n) : ""; }
 function flOk(f){ var ok = function(a){ return a && typeof a.c==="string" && typeof a.la==="number" && typeof a.lo==="number"; }; return !!(f && typeof f.id==="string" && ok(f.a) && ok(f.b) && parseD(f.dd)); }
 function flSub(f){ var t = shortD(f.dd)+(f.dt ? " · "+f.dt : "")+(f.at ? "–"+f.at+(f.ad && f.ad!==f.dd ? " (+"+Math.round((parseD(f.ad) - parseD(f.dd))/864e5)+")" : "") : ""); return t+(f.no ? " · "+f.no : ""); }
 /* Buchungsdaten (Code, Sitz) privat in T().flB[id] – wie Unterkunfts-Buchungen nur im privaten Teil (pubOf entfernt flB) */
@@ -1146,7 +1149,7 @@ function renderSheet(){
   renderWishPop(); shRender();
   if(toStay && !(PL.open && PL.v==="stay")){ plOpen("stay"); scheduleOverlay(); }
 }
-var RO_ACTS = {"gssave":1,"gsno":1,"grpaskyes":1,"grpplan":1,"gtsave":1,"chgrptake":1,"grpkind":1,"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"reset":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
+var RO_ACTS = {"gssave":1,"gsno":1,"grpaskyes":1,"grpplan":1,"gtsave":1,"chgrptake":1,"grpkind":1,"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
 function isViewer(){ return !!(acct.user && S && isViewerOf(S.cur)); }
 /* Abgeschlossene Reise: Ansicht wie für Beobachter, bis man „Reise bearbeiten“ wählt (gilt nur in dieser Sitzung und für diese Reise) */
 /* Ansichts- und Bearbeitungsmodus eigener Reisen: abgeschlossene starten in der Ansicht, alle anderen im Bearbeiten.
@@ -1219,10 +1222,6 @@ function pickDefaultDay(){
 }
 
 /* ---------- Stopps per Ziehen umsortieren ---------- */
-function moveStop(from, to){
-  var a = ord(cur); if(from===to || from<0 || to<0 || to>=a.length) return;
-  a.splice(to, 0, a.splice(from,1)[0]); save();
-}
 /* sichtbare Reihenfolge übernehmen; ausgeblendete Stopps behalten ihren Platz */
 function applyVisibleOrder(vis){
   var a = ord(cur), set = {}; vis.forEach(function(id){ set[id] = 1; });

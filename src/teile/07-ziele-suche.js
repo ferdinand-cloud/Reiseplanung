@@ -5,7 +5,6 @@
    Reisen gelesen (Verknüpfung zl = "Ziel/Ort" oder gleicher Name in der Nähe). */
 var ZR = 30000, ZBM = ic("save");
 var zOpen = "", zEdit = null, zLast = null, zFromNt = false; // zFromNt: Ziel aus einer Mitteilung geöffnet (Schließen → Mitteilungen)
-function isZiel(t){ return !!(t && t.ziel); }
 function zielIds(){ return Object.keys(S.trips).filter(function(k){ var t = S.trips[k]; return t && t.ziel && !t.arch; }).sort(function(a, b){ return String(S.trips[a].name).localeCompare(S.trips[b].name); }); }
 function Z(id){ var t = S.trips[id]; return t && t.ziel && !t.arch ? t : null; }
 function zIn(o, p){
@@ -271,11 +270,6 @@ function zShow(zid, pid){
 }
 /* Reise eines anderen Eintrags zur aktuellen machen (wie „Reise öffnen“), ohne Ansichten zu schließen */
 function tripSwitch(id){ if(!S.trips[id] || id===S.cur) return; grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); }
-function tripEditFrom(id, fromProf){
-  if(!S.trips[id] || isViewerOf(id)) return; tripSwitch(id); closeMenus(); closeSettings();
-  finEd = id; finM = "edit"; // Bearbeiten öffnet den Bearbeitungsmodus
-  tdraft = tripToDraft(T(), "edit"); if(fromProf) tdraft.back = "prof"; tab = "trip"; renderSheet(); scheduleOverlay();
-}
 /* Mitreisende & Beobachter als eigenes Pop-up (aus dem ⋯-Menü der Kachel und aus „Reise bearbeiten“) */
 var shIsOpen = false;
 function shOpen(id){ if(id && id!==S.cur) tripSwitch(id); shIsOpen = true; shRender(); }
@@ -483,9 +477,6 @@ function zCatPop(){
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 // Ziel ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js)
-function zAnTile(zid){ if(typeof anCanFor!=="function" || !anCanFor(zid)) return ""; var b = anBtnInfo(zid);
-  return b.on || b.old ? "<button type=\"button\" class=\"jp-tile\" data-act=\"antips\" data-v=\""+esc(b.id)+"\" aria-label=\"Tipps\">"+ic("bulb")+"<span>Tipps"+(b.n ? " · "+b.n : "")+"</span></button>" :
-    "<button type=\"button\" class=\"jp-tile\" data-act=\"anopen\" data-v=\""+esc(zid)+"\" aria-label=\"Ankündigen\">"+ic("send")+"<span>Ankündigen</span></button>"; }
 /* ---------- Zielseite (Ferdinand 07.12.2026, Vorschlag reise-seite/3-zielseite-aufbau.png) ----------
    Tipp auf eine Ziel-Kachel öffnet eine Vollbildseite von rechts (#zsView, gleicher Aufbau wie die Reiseseite 09g) statt des Pop-ups.
    Titelbild mit ‹ und Zahnrad (Ziel-Einstellungen als Unterseite: Titelbild, Name/Gebiet, Teilen mit Freunden, Löschen),

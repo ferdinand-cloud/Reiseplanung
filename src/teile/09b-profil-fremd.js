@@ -55,7 +55,6 @@ function pfmPubHTML(tab){ if(!PFME || !PFME.items) return fbDb ? "<p class=\"not
 function pfoTrips(){ var g = {}, out = []; (PFO.items||[]).forEach(function(r){ var n = r.trip || ""; if(!g[n]){ g[n] = {n:n, items:[], at:0, at0:Infinity, mit:false}; out.push(g[n]); }
     var x = g[n]; x.items.push(r); x.at = Math.max(x.at, r.at||0); x.at0 = Math.min(x.at0, r.at||Infinity); if(r.mit) x.mit = true; });
   out.sort(function(a, b){ return (!a.n) - (!b.n) || b.at - a.at; }); return out; }
-function pfoCover(L){ for(var i = 0; i < L.length; i++){ if((L[i].photos||[]).length) return L[i].photos[L[i].photos.length-1]; } return ""; }
 function pfoPhotos(L){ return [].concat.apply([], (L||[]).map(function(r){ return (r.photos||[]).map(function(x, i){ return {r:r, i:i, u:x}; }); })); }
 // Länder aus den Koordinaten (gleicher Zwischenspeicher wie die eigene Weltkarte); fehlende werden nachgeladen und die Seite neu gezeichnet
 function pfoCountries(){ var C = {}, miss = 0; (PFO.items||[]).forEach(function(r){ if(!isFinite(r.la) || !isFinite(r.lo)) return; var c = wmCountry(r);
@@ -127,7 +126,7 @@ function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
   if(PFO.err) return h+chiEmpty(PFO.err);
   var hint = PFO.src==="pub" ? "<p class=\"note pfo-hint\">"+ic("globe")+"<span>Nur öffentliche Orte."+(pfoIsFriend(u) ? "" : " Werdet Freunde, um mehr zu sehen.")+"</span></p>" : "";
   if(tab==="gem") return h+"<div class=\"pfo-body\">"+pfoGemHTML()+"</div>";
-  if(!L.length) return h+chiEmpty(atn(chName(u) || "Diese Person")+" hat noch keine Orte veröffentlicht.")+hint;
+  if(!L.length) return h+chiEmpty((chName(u) || "Diese Person")+" hat noch keine Orte veröffentlicht.")+hint;
   h += "<div class=\"pfo-body\">"+(tab==="trips" ? pfoTripsHTML() : tab==="tips" ? pfoTipsHTML() : tab==="ph" ? pfoPhHTML() : "<div class=\"chi-map pfo-map\" id=\"pfoMap\"></div>")+"</div>";
   return h+hint; }
 function pfoTripHTML(){ var g = pfoTrips().filter(function(x){ return x.n===PFO.trip; })[0] || {n:PFO.trip, items:[]};

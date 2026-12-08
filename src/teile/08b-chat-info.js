@@ -17,11 +17,12 @@ Object.assign(IC, {
 });
 var CHI = null;   // {cid, v:"info"|"shared"|"trips"|"polls", tab:"ph"|"pl"|"ln"|"dy"}
 function chMe(){ return acct.user && acct.user.uid; }
-function chMuted(c){ var me = chMe(); return !!(c && me && c.mute && c.mute[me]); }
-function chClrAt(c){ var me = chMe(); return (c && me && c.clr && c.clr[me]) || 0; }
-function chDelHid(c){ var me = chMe(), d = c && me && c.del && c.del[me]; return !!d && ((c.last||{}).at||0) <= d; }
+// privat in chcfg (08f-chat-privat.js), bis zur Übernahme auch noch alte Einträge im Chat-Dokument
+function chMuted(c){ var p = cfgGet(c, "mute"); return p!==undefined ? !!p : !!cfgOld(c, "mute"); }
+function chClrAt(c){ return Math.max(cfgGet(c, "clr") || 0, cfgOld(c, "clr") || 0); }
+function chDelHid(c){ var d = Math.max(cfgGet(c, "del") || 0, cfgOld(c, "del") || 0); return !!d && ((c.last||{}).at||0) <= d; }
 function chiMsgs(){ var hid = chHidden(); return chMsgs.filter(function(m){ return !hid[m.id] && !m.sys; }); }
-function chiWho(m){ return m.from===chMe() ? "von dir" : "von "+atn(chName(m.from)); }
+function chiWho(m){ return m.from===chMe() ? "von dir" : "von "+chName(m.from); }
 function chiPhotos(){ var out = []; chiMsgs().forEach(function(m){
     if(m.al) m.al.forEach(function(it, i){ out.push({m:m, i:i, th:it.th}); });
     if(m.photo) out.push({m:m, ph:m.photo}); }); return out.reverse(); }
@@ -45,12 +46,23 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
     "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
-    "<div class=\"chi-cs\">"+cir("search", "Suchen", "chisearch")+(grp ? cir("group", "Gruppe", "chgrpinfo") : cir("user", "Profil", "chiprof"))+cir("map", "Orte-Karte", "chiplaces")+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
+    "<div class=\"chi-cs\">"+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+cir("map", "Orte-Karte", "chiplaces")+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("brush", "Chat-Design", chLookName(chLook(CHI.cid)), "chilook")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("trip", "Gemeinsame Reisen", trips.length, "chitrips")+chiRow("poll", "Abstimmungen", open ? open+" offen" : polls.length, "chipolls")+"</div>"+
-    "<div class=\"chi-isl\">"+chiRow("broom", "Chat leeren", null, "chiclear")+chiRow("del", "Chat löschen", null, "chidel", "", "del")+"</div>"; }
+    (grp ? chiGrpHTML(c) : "")+
+    // Gruppe: „Gruppe verlassen“ rot unten statt „Chat löschen“ (wie WhatsApp); Reisechat verlässt man mit der Reise
+    "<div class=\"chi-isl\">"+chiRow("broom", "Chat leeren", null, "chiclear")+(grp && !c.trip ? chiRow("close", "Gruppe verlassen", null, "chgrpleave", "", "del") : chiRow("del", "Chat löschen", null, "chidel", "", "del"))+"</div>"; }
+/* Gruppen-Info direkt auf der Info-Seite (Ferdinand 08.12.2026, statt eigenem Fenster „Gruppe“): Name ändern, Mitglieder (antippen = Profil),
+   Admin fügt hinzu/entfernt. Verlässt der Admin die Gruppe, wird das am längsten dabei gewesene Mitglied Admin (chGrpLeave). */
+function chiGrpHTML(c){ var me = chMe(), adm = !c.trip && c.admin===me, ms = (c.members||[]).slice().sort(function(a, b){ return (b===c.admin && !c.trip) - (a===c.admin && !c.trip) || (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
+  return "<div class=\"chi-isl chi-grpn\"><form class=\"ch-grpn\" id=\"chGrpRenF\"><input type=\"text\" id=\"chGrpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\""+esc(c.trip ? rcTripName(c) : "Name der Gruppe")+"\" value=\""+esc(c.name||"")+"\" aria-label=\"Name der Gruppe\" enterkeyhint=\"done\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></form></div>"+
+    "<p class=\"chi-lbl\">"+ms.length+" Mitglieder</p><div class=\"chi-isl chi-mems\">"+
+    (adm && ms.length < CHGMAX ? chiRow("useradd", "Mitglied hinzufügen", null, "chgrpadd", "", "add") : "")+
+    ms.map(function(u){ return "<div class=\"chi-row chi-mem\""+(u===me ? "" : pfoA(u))+">"+chAv(u, "chi-ri chi-mav")+"<span class=\"chi-rt\">"+esc(u===me ? "Du" : chName(u))+(u===c.admin && !c.trip ? "<small>Admin</small>" : "")+"</span>"+
+      (adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
+    (c.trip ? "<p class=\"note rc-note chi-note\">Alle Mitreisenden von „"+esc(rcTripName(c))+"“ sind automatisch dabei. Wer die Reise verlässt, ist auch hier raus. Beobachter sind nicht im Reisechat.</p>" : ""); }
 function chiSubHead(title){ return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiup\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(title)+"</b><span class=\"chi-sp\"></span></div>"; }
 function chiEmpty(t){ return "<p class=\"note chi-none\">"+esc(t)+"</p>"; }
 function chiSharedHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid}, grp = chIsGrp(CHI.cid), nm = grp ? chGrpName(c) : chName(chPartner(CHI.cid));
@@ -99,20 +111,23 @@ function chiGo(v, tab){ if(!CHI) return; var el = $("chInfo"), from = CHI.v, dir
   CHI.v = v; if(tab) CHI.tab = tab; chiRender(); if(el) el.scrollTop = 0;
   if(gh){ el.classList.remove("chi-fwd"); void el.offsetWidth; if(dir > 0) el.classList.add("chi-fwd"); else gh.classList.add("out");
     clearTimeout(chiGo.t); chiGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".chi-gh").forEach(function(g){ g.remove(); }); }, 540); } }
-function chiUpd(){ if(CHI && $("chInfo") && CHI.cid===chOpen && CHI.v!=="shared") chiRender(); }
+// neu zeichnen, ohne dass Scrollstand oder ein gerade bearbeiteter Gruppenname verloren gehen
+function chiUpd(){ var el = $("chInfo"); if(!(CHI && el && CHI.cid===chOpen && CHI.v!=="shared")) return; var f = document.activeElement; if(f && f.id==="chGrpRen" && el.contains(f)) return;
+  var sc = el.scrollTop; chiRender(); el.scrollTop = sc; }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }
 function chiMute(){ chMuteSet(CH.byId[CHI && CHI.cid], null, chiRender); }
 /* Stumm an/aus (on = null: umschalten); done = Ansicht neu zeichnen */
 function chMuteSet(c, on, done){ var me = chMe(); if(!me || !c || !fbDb) return; if(on == null) on = !chMuted(c);
-  c.mute = Object.assign({}, c.mute || {}); c.mute[me] = on; var o = {}; o["mute."+me] = on; if(done) done();
+  var o = {}; o["mute."+me] = on; if(c.mute && c.mute[me]!==undefined){ c.mute = Object.assign({}, c.mute); c.mute[me] = on; }
+  var pr = cfgSet(c.id, {mute:on}, o); if(done) done();
   toast(on ? "Stumm: keine Hinweise mehr für diesen Chat" : "Hinweise für diesen Chat wieder an", false);
-  fbDb.collection("chats").doc(c.id).update(o).catch(function(){ c.mute[me] = !on; chiUpd(); if(done) done(); toast("Ändern fehlgeschlagen", false); }); }
+  pr.catch(function(){ var p = CFG[c.id]; if(p) p.mute = !on; if(c.mute && c.mute[me]!==undefined) c.mute[me] = !on; chiUpd(); if(done) done(); toast("Ändern fehlgeschlagen", false); }); }
 function chiClear(del){ var me = chMe(), cid = CHI && CHI.cid, c = CH.byId[cid]; if(!me || !c || !fbDb) return;
   askConfirm(del ? "Chat löschen?" : "Chat leeren?", del ? "Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf." : "Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.", del ? "Löschen" : "Leeren", function(){
-    var now = Date.now(), o = {}; c.clr = Object.assign({}, c.clr || {}); c.clr[me] = now; o["clr."+me] = now;
-    if(del){ c.del = Object.assign({}, c.del || {}); c.del[me] = now; o["del."+me] = now; }
-    fbDb.collection("chats").doc(cid).update(o).catch(function(){ toast(del ? "Löschen fehlgeschlagen" : "Leeren fehlgeschlagen", false); });
+    var now = Date.now(), o = {}, p = {clr:now}; o["clr."+me] = now;
+    if(del){ o["del."+me] = now; p.del = now; }
+    cfgSet(cid, p, o).catch(function(){ toast(del ? "Löschen fehlgeschlagen" : "Leeren fehlgeschlagen", false); });
     if(del){ chiClose(true); chBackToList(); renderCh(); toast("Chat gelöscht", false); }
     else { chMetaUpd.sig = ""; chMetaUpd(); chiRender(); toast("Chat geleert", false); } }); }
 
@@ -166,7 +181,7 @@ var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#5B8BD0"}, {k
   {k:"senf", n:"Senf", c:"#BE9440"}, {k:"sand", n:"Terrakotta", c:"#C98A5E"}, {k:"koralle", n:"Koralle", c:"#D0705F"}, {k:"rose", n:"Rosé", c:"#C9799A"}, {k:"abend", n:"Flieder", c:"#A97BB5"}, {k:"pflaume", n:"Pflaume", c:"#86557F"},
   {k:"grau", n:"Grau", c:"#7C8088"}, {k:"graphit", n:"Graphit", c:"#3A3B40"}];
 function chLkLoc(){ try { return JSON.parse(lsGet("rp-chlook") || "{}") || {}; } catch(e){ return {}; } }
-function chLook(cid){ var me = chMe(), c = CH.byId[cid], d = c && me && c.look && c.look[me], l = chLkLoc()[cid]; var o = d || l || {};
+function chLook(cid){ var c = CH.byId[cid] || {id:cid}, d = cfgGet(c, "look") || cfgOld(c, "look"), l = chLkLoc()[cid]; var o = d || l || {};
   return {bg:o.bg || "", me:o.me || "", pat:!!o.pat, big:!!o.big}; }
 function chLkFind(L, k){ for(var i = 0; i < L.length; i++) if(L[i].k===k) return L[i]; return L[0]; }
 function chLkPhoto(cid){ return lsGet("rp-chbg-"+cid) || ""; }
@@ -182,8 +197,9 @@ function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(func
   if(b.c) el.style.setProperty("--chlbg", b.c); if(ph) el.style.setProperty("--chlph", "url('"+ph.replace(/'/g, "%27")+"')"); if(m.c) el.style.setProperty("--chlme", m.c); }
 function chLookSet(patch){ var me = chMe(), cid = CHI && CHI.cid; if(!cid) return; var lk = Object.assign(chLook(cid), patch), def = !lk.bg && !lk.me && !lk.pat && !lk.big;
   var L = chLkLoc(); if(def) delete L[cid]; else L[cid] = lk; lsSet("rp-chlook", JSON.stringify(L));
-  var c = CH.byId[cid]; if(c && me){ c.look = Object.assign({}, c.look || {}); if(def) delete c.look[me]; else c.look[me] = lk; }
-  if(c && me && fbDb){ var o = {}; o["look."+me] = def ? window.firebase.firestore.FieldValue.delete() : lk; fbDb.collection("chats").doc(cid).update(o).catch(function(){ toast("Chat-Design nur auf diesem Gerät gespeichert", false); }); }
+  var c = CH.byId[cid]; if(c && me && c.look && c.look[me]!==undefined){ c.look = Object.assign({}, c.look); if(def) delete c.look[me]; else c.look[me] = lk; }
+  if(c && me && fbDb){ var dv = def ? window.firebase.firestore.FieldValue.delete() : lk, o = {}; o["look."+me] = dv;
+    cfgSet(cid, {look:dv}, o).catch(function(){ toast("Chat-Design nur auf diesem Gerät gespeichert", false); }); }
   chLookApply(); chiLookUpd(); }
 function chLookName(lk){ var b = chLkFind(CHLBG, lk.bg); return lk.bg || lk.me || lk.pat || lk.big ? (lk.bg ? b.n : "Angepasst") : "Standard"; }
 function chiLookHTML(){ var cid = CHI.cid, lk = chLook(cid), ph = chLkPhoto(cid);

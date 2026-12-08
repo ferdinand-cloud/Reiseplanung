@@ -12,12 +12,6 @@ function k2TripName(){
 /* Kopf im geöffneten Bereich, Entwurf B „Reisefeld wie in der Liste“ (Ferdinand 07.12.2026 22:24):
    Zeile 1: graues Reisefeld (Titelbild rund, Name, Status · Zeitraum, ⌄) – antippen = Reise-Menü – und ×.
    Zeile 2: Tag als graue Kapsel (Pop-up „Tag wählen“), rechts Stift (nur Ansicht) und ⋯. Darunter (dayKbs) Umschalter + Vorschläge, in der Ansicht nichts. */
-function k2TripSub(){
-  var zs = zsOn(), t = !zs && !noTrip() ? T() : null;
-  if(zs===BRW) return "Keine Reise"; if(zs) return "Ziel"; if(!t) return "";
-  if(isViewerOf(S.cur)) return esc(obsSub(S.cur));
-  return tstatHTML(t)+(t.opt ? "" : esc(" · "+rangeLabel(t.start, t.end)));
-}
 function k2TripThumb(){
   var zs = zsOn(), nm = k2TripName();
   if(zs || noTrip()) return "<span class=\"k2th\" style=\"--cc:var(--muted)\">"+(zs===BRW ? ic("roam") : ic("trip"))+"</span>";

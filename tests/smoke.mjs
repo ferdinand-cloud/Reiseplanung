@@ -530,7 +530,7 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   // Stimme in eigener Abstimmung (Gruppe): „@Ludwig hat in „…“ abgestimmt: …“
   await rp(`window.__fire("g1", {grp:true, name:"Rom mit Freunden", members:["u_anna","u_ludwig","u_me"], last:{t:"Tisch ist reserviert", from:"u_ludwig", at:1}, ev:{k:"pv", from:"u_ludwig", to:"u_me", at:Date.now()+8000, mid:"m7", t:"Wohin am Freitag?", o:"Trastevere"}}); true`);
   await page.waitForFunction(() => { const e = document.getElementById("chBan"); return e && !e.hidden && !e.classList.contains("cbn-out") && /abgestimmt/.test(e.textContent); }, null, {timeout:3000});
-  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("@Ludwig hat in „Wohin am Freitag?“ abgestimmt: Trastevere"), "Text der Stimme falsch");
+  ok((await page.locator("#chBan .cbn-tx").innerText()).includes("Ludwig hat in „Wohin am Freitag?“ abgestimmt: Trastevere"), "Text der Stimme falsch");
   await rp(`chBanHide(); true`); await page.waitForTimeout(350);
   // Reaktion auf die Nachricht einer anderen Person: kein Hinweis für mich
   await rp(`window.__fire("g1", {grp:true, name:"Rom mit Freunden", members:["u_anna","u_ludwig","u_me"], last:{t:"Tisch ist reserviert", from:"u_ludwig", at:1}, ev:{k:"rx", from:"u_ludwig", to:"u_anna", at:Date.now()+8500, mid:"m6", e:"👍", t:"x"}}); true`);
@@ -814,7 +814,9 @@ await test("Chat: öffnet erst mit geladenem Verlauf, Aktualisieren hält die ge
 await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat springt zur Originalnachricht", async () => {
   await seed();
   await rp(`window.__sent = []; window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (30 - i)*60000});
-    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var qs = function(L){ return {docs:(L || __M).map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var ql = function(q){ var L = __M, a = q.__a; if(a && a[0]==="eb") L = L.filter(function(m){ return m.at < a[1]; }); if(a && a[0]==="sa") L = L.filter(function(m){ return m.at > a[1]; });
+      if(q.__lim) L = a && a[0]==="sa" ? L.slice(0, q.__lim) : L.slice(-q.__lim); return L; };
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d){ if(d && d.from && d.at) __sent.push(d); }, update:function(){}, commit:function(){ return Promise.resolve(); }}; }, collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(){ return Promise.resolve(); },
       collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(){ return {}; }, get:function(){ return Promise.resolve(qs()); },
         onSnapshot:function(cb){ if(n!=="msgs" || cid!=="u1_u_me") return function(){}; window.__snap = function(){ cb(qs()); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }}; }};
@@ -841,7 +843,7 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   await tEnd(); await page.waitForTimeout(450);
   ok(await rp(`chOpen==="u1_u_me" && !document.querySelector("#chView .ch-under") && !document.querySelector("#chView .ch-conv").style.translate`), "Ziehen nach rechts auf fremder Nachricht löst Zurück aus");
   ok(await rp(`var m = document.querySelector('#chMsgs .ch-msg[data-mid="m28"]'); !m.style.transform && !m.querySelector(".ch-reic") && !m.classList.contains("rsw")`), "Nachricht federt nicht zurück oder Reste bleiben");
-  ok(await rp(`chRe && chRe.id==="m28" && !$("chReBox").hidden && $("chReBox").textContent.includes("Antwort an @Anna") && $("chReBox").textContent.includes("Nachricht 28")`), "Zitatleiste fehlt oder falsch");
+  ok(await rp(`chRe && chRe.id==="m28" && !$("chReBox").hidden && $("chReBox").textContent.includes("Antwort an Anna") && $("chReBox").textContent.includes("Nachricht 28")`), "Zitatleiste fehlt oder falsch");
   ok(await rp(`document.activeElement===$("chIn")`), "Eingabefeld nicht fokussiert");
   ok(await rp(`var r = $("chReBox").getBoundingClientRect(), c = document.querySelector("#chView .ch-comp").getBoundingClientRect(); r.bottom <= c.top + 1 && r.height > 20`), "Zitatleiste nicht direkt über der Eingabe");
   await shot("chat-antworten-leiste");
@@ -865,7 +867,7 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   // gesendete Antwort zeigt das Zitat; Antippen springt zur Originalnachricht
   await rp(`__M.push(Object.assign({id:"m30"}, __sent[__sent.length-1])); __M.push({id:"m31", from:"u1", t:"Fremde Antwort", at:Date.now(), re:{id:"m01", from:"u1", t:"Nachricht 1"}}); __snap(); true`); await page.waitForTimeout(150);
   ok(await rp(`var q = document.querySelector('#chMsgs .ch-msg[data-mid="m30"] .ch-rq'); !!q && q.textContent.includes("Du hast dir selbst geantwortet") && q.textContent.includes("Nachricht 27")`), "Eigene Antwort zeigt kein Zitat");
-  ok(await rp(`var q = document.querySelector('#chMsgs .ch-msg[data-mid="m31"] .ch-rq'); !!q && q.textContent.includes("@Anna hat sich selbst geantwortet")`), "Fremde Antwort zeigt kein Zitat");
+  ok(await rp(`var q = document.querySelector('#chMsgs .ch-msg[data-mid="m31"] .ch-rq'); !!q && q.textContent.includes("Anna hat sich selbst geantwortet") && !q.textContent.includes("@")`), "Fremde Antwort zeigt kein Zitat");
   await shot("chat-antworten-zitat");
   await page.evaluate(() => { const b = document.getElementById("chMsgs"); b.scrollTop = b.scrollHeight; });
   await page.tap('#chMsgs .ch-msg[data-mid="m31"] .ch-rq'); await page.waitForTimeout(900);
@@ -882,10 +884,12 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
 await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren, Weiterleiten, Für dich löschen", async () => {
   await seed();
   await rp(`window.__sent = []; window.__upd = []; window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (30 - i)*60000});
-    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var qs = function(L){ return {docs:(L || __M).map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var ql = function(q){ var L = __M, a = q.__a; if(a && a[0]==="eb") L = L.filter(function(m){ return m.at < a[1]; }); if(a && a[0]==="sa") L = L.filter(function(m){ return m.at > a[1]; });
+      if(q.__lim) L = a && a[0]==="sa" ? L.slice(0, q.__lim) : L.slice(-q.__lim); return L; };
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d){ if(d && d.from && d.at) __sent.push(d); }, update:function(){}, commit:function(){ return Promise.resolve(); }}; },
       collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
-      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(id){ return {update:function(o){ __upd.push([id, o]); return Promise.resolve(); }}; }, get:function(){ return Promise.resolve(qs()); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(id){ return {update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, set:function(d){ if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); return Promise.resolve(); }}; }, get:function(){ return Promise.resolve(qs()); },
         onSnapshot:function(cb){ if(n!=="msgs" || cid!=="u1_u_me") return function(){}; window.__snap = function(){ cb(qs()); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }}; }};
     acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; acct.user.uid = "u_me"; FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}];
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Nachricht 29", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"};
@@ -985,7 +989,7 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   await hold("m27"); await cha("del"); await page.waitForTimeout(200);
   ok(await visible("#cfPop"), "Löschen ohne Bestätigung");
   await tp("#cfPop .cf-ok"); await page.waitForTimeout(250);
-  ok(await rp(`!document.querySelector('#chMsgs .ch-msg[data-mid="m27"]') && __upd[__upd.length-1][1]["hide.u_me.m27"]===true`), "Für dich löschen blendet nicht aus");
+  ok(await rp(`!document.querySelector('#chMsgs .ch-msg[data-mid="m27"]') && __cfg[__cfg.length-1][1].hide.m27===true && !__upd.some(function(u){ return u[1]["hide.u_me.m27"]; })`), "Für dich löschen blendet nicht aus (privat in chcfg)");
   // Halten mit Bewegung (Scrollen) öffnet nichts
   const b1 = await box("m25"); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:b1.x, y:b1.y}]});
   for(const d of [10, 25, 40]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:b1.x, y:b1.y - d}]}); await page.waitForTimeout(20); }
@@ -3509,7 +3513,7 @@ await test("Tickets entfernt: kein Ticket-Eintrag an Etappe, Ort und in der Demo
 
 await test("Events entfernt: kein Menüpunkt am Ort, im Tag-⋯ (Telefon und Desktop) und im Konto; alte Event-Einträge bleiben erhalten", async () => {
   await seed();
-  await rp(`(function(){ tmKey = "alt"; var t = T(); t.places.e_alt = {id:"e_alt", n:"Altes Konzert", c:"event", loc:"p3", la:t.places.p3.la, lo:t.places.p3.lo, list:"l_main", note:"", addr:"in X", nl:1}; t.order[cur] = (t.order[cur]||[]).concat(["e_alt"]); renderSheet(); })()`);
+  await rp(`(function(){ lsSet("rp-tmkey", "alt"); var t = T(); t.places.e_alt = {id:"e_alt", n:"Altes Konzert", c:"event", loc:"p3", la:t.places.p3.la, lo:t.places.p3.lo, list:"l_main", note:"", addr:"in X", nl:1}; t.order[cur] = (t.order[cur]||[]).concat(["e_alt"]); renderSheet(); })()`);
   // Ort → Mehr: kein „Events“
   await rp(`(function(){ setSheet("mid"); select("p3"); })()`); await page.waitForTimeout(250);
   await click("#card [data-act=cardmore]");
@@ -3524,7 +3528,7 @@ await test("Events entfernt: kein Menüpunkt am Ort, im Tag-⋯ (Telefon und Des
   // Konto: kein Ticketmaster-Bereich, auch wenn ein alter Schlüssel auf dem Gerät liegt
   await rp(`closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(200);
   ok(!/Ticketmaster|Events/.test(await page.locator("#acctPop").innerText()), "Konto zeigt noch Events/Ticketmaster");
-  await rp(`closeSettings(); tmKey = ""; true`);
+  await rp(`closeSettings(); true`);
   ok(await rp(`T().places.e_alt && T().places.e_alt.c==="event"`), "Alter Event-Eintrag verändert");
 });
 
@@ -7756,12 +7760,14 @@ await test("Tastatur: Feld in einem schwebenden Menü („Anderen Ort suchen“ 
 
 // Chat-Attrappe für neue Chat-Funktionen: __M = Verlauf, __sent = gesendete Nachrichten, __upd = Updates (msgs und chats)
 const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; window.__M = window.__M || [];
-    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var qs = function(L){ return {docs:(L || __M).map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var ql = function(q){ var L = __M, a = q.__a; if(a && a[0]==="eb") L = L.filter(function(m){ return m.at < a[1]; }); if(a && a[0]==="sa") L = L.filter(function(m){ return m.at > a[1]; });
+      if(q.__lim) L = a && a[0]==="sa" ? L.slice(0, q.__lim) : L.slice(-q.__lim); return L; };
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d){ __sets.push(d); if(d && d.from && d.at) __sent.push(d); }, update:function(r, o){ __upd.push(["b", o]); }, commit:function(){ return Promise.resolve(); }}; },
       collection:function(){ var top = {where:function(){ return top; }, orderBy:function(){ return top; }, limit:function(){ return top; }, get:function(){ return Promise.resolve({docs:[], forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }};
         top.doc = function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, set:function(d){ __sets.push(d); return Promise.resolve(); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
-      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, limit:function(){ return q; }, where:function(){ return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {set:function(d){ __sets.push(d); if(n==="rd") (window.__rdset = window.__rdset || []).push([cid, id, d]); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, onSnapshot:function(cb, er){ (window.__rdcb = window.__rdcb || {})[id] = {cb:cb, er:er}; return function(){}; }}; }, get:function(){ return Promise.resolve(qs()); },
-        onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs()); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(k){ q.__lim = k; return q; }, limit:function(k){ q.__lim = k; return q; }, where:function(){ return q; }, startAfter:function(v){ q.__a = ["sa", v]; return q; }, endBefore:function(v){ q.__a = ["eb", v]; return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {set:function(d){ __sets.push(d); if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); if(n==="rd") (window.__rdset = window.__rdset || []).push([cid, id, d]); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, onSnapshot:function(cb, er){ (window.__rdcb = window.__rdcb || {})[id] = {cb:cb, er:er}; return function(){}; }}; }, get:function(){ var L = ql(q); (window.__gets = window.__gets || []).push([n, q.__a ? q.__a[0] : "all", L.length]); return Promise.resolve(qs(L)); },
+        onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs(ql(q))); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
 await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übernimmt ihn auf einen eigenen Tag", async () => {
@@ -8186,7 +8192,7 @@ await test("Chat schließen lässt keinen Vorwärts-Eintrag im Verlauf (Safari-W
 await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergrund/Blasenfarbe/Muster/Schrift wirken nur auf diesen Chat, Zurücksetzen", async () => {
   await seed();
   await rp(`localStorage.removeItem("rp-chlook"); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}, {id:"m2", from:"u_me", t:"Hi!", at:Date.now()-30000}]; ${CHMOCK}
-    window.__lkw = []; var oc = fbDb.collection; fbDb.collection = function(n){ var r = oc.apply(this, arguments); if(n==="chats"){ var od = r.doc; r.doc = function(id){ var d = od.apply(this, arguments); d.update = function(o){ __lkw.push(o); return Promise.resolve(); }; return d; }; } return r; };
+    window.__lkw = []; var oc = fbDb.collection; fbDb.collection = function(n){ var r = oc.apply(this, arguments); if(n==="chcfg"){ var od0 = r.doc; r.doc = function(){ var d0 = od0.apply(this, arguments), oc0 = d0.collection; d0.collection = function(){ var q0 = oc0.apply(this, arguments), odd = q0.doc; q0.doc = function(){ var dd = odd.apply(this, arguments); dd.set = function(o){ var w = {}; Object.keys(o).forEach(function(k){ w[k+".u_me"] = o[k]; }); __lkw.push(w); return Promise.resolve(); }; return dd; }; return q0; }; return d0; }; } if(n==="chats"){ var od = r.doc; r.doc = function(id){ var d = od.apply(this, arguments); d.update = function(o){ __lkw.push(o); return Promise.resolve(); }; return d; }; } return r; };
     openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
   await page.tap("#chView .ch-head [data-act=chinfo]");
@@ -8426,7 +8432,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   // Stumm
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chimute]"); await page.waitForTimeout(150);
-  ok(await rp(`__upd.some(function(u){ return u[0]==="u1_u_me" && u[1]["mute.u_me"]===true; }) && document.querySelector("#chInfo [data-act=chimute]").classList.contains("on")`), "Stumm wird nicht gespeichert/angezeigt");
+  ok(await rp(`__cfg.some(function(u){ return u[0]==="u1_u_me" && u[1].mute===true; }) && document.querySelector("#chInfo [data-act=chimute]").classList.contains("on")`), "Stumm wird nicht gespeichert/angezeigt");
   // Suche: Trefferliste → Sprung → Pfeile
   await page.tap("#chInfo [data-act=chisearch]"); await page.waitForTimeout(250);
   ok(await rp(`$("chInfo").hidden && document.activeElement && document.activeElement.id==="chsIn"`), "Suchfeld nicht aktiv");
@@ -8446,10 +8452,10 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   // Leeren
   await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400);
   await page.tap("#chInfo [data-act=chiclear]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(250);
-  ok(await rp(`__upd.some(function(u){ return u[1]["clr.u_me"] > 0; }) && document.querySelectorAll("#chMsgs .ch-msg").length===0 && document.querySelector("#chInfo .chi-row").textContent==="Fotos0"`), "Leeren blendet nicht aus");
+  ok(await rp(`__cfg.some(function(u){ return u[1].clr > 0; }) && document.querySelectorAll("#chMsgs .ch-msg").length===0 && document.querySelector("#chInfo .chi-row").textContent==="Fotos0"`), "Leeren blendet nicht aus");
   // Löschen: aus der Liste, kommt mit neuer Nachricht wieder
   await page.tap("#chInfo [data-act=chidel]"); await page.waitForTimeout(150); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(300);
-  ok(await rp(`!chOpen && $("chInfo").hidden && !document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"]') && __upd.some(function(u){ return u[1]["del.u_me"] > 0; })`), "Löschen entfernt den Chat nicht aus der Liste");
+  ok(await rp(`!chOpen && $("chInfo").hidden && !document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"]') && __cfg.some(function(u){ return u[1].del > 0; })`), "Löschen entfernt den Chat nicht aus der Liste");
   ok(await rp(`var c = CH.byId.u1_u_me; c.last = {t:"Neu", from:"u1", at:Date.now()+5}; renderCh(); !!document.querySelector('#chView [data-act=chopen][data-v="u1_u_me"]')`), "Gelöschter Chat kommt bei neuer Nachricht nicht wieder: "+await rp(`JSON.stringify([chPage, chOpen, CH.list.length, CH.byId.u1_u_me.del, CH.byId.u1_u_me.last, $("chView").innerHTML.slice(0,300)])`));
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
@@ -8550,7 +8556,7 @@ await test("Chat: Abstimmung – Plus-Menü, Frage und nummerierte Antworten get
   // wer hat was gewählt: kleine Profilbilder und Namen je Antwort (auch im Zweier-Chat)
   ok(await rp(`var r = document.querySelectorAll('#chMsgs .ch-msg[data-mid="m2"] .ch-pollr')[0]; r.querySelectorAll(".ch-pollav .ch-av").length===2`), "Profilbilder der Wähler fehlen");
   await page.tap('#chMsgs .ch-msg[data-mid="m2"] [data-act=chpollwho]'); await page.waitForTimeout(200);
-  ok(await rp(`var w = document.querySelectorAll("#catPop .ch-pws"); w.length===2 && w[0].textContent.includes("2 Stimmen") && w[0].querySelectorAll(".ls-row").length===2 && w[0].textContent.includes("Du") && w[0].textContent.includes("@Anna") && w[1].textContent.includes("Noch niemand")`), "Übersicht der Stimmen falsch: "+await rp(`$("catPop").innerText`));
+  ok(await rp(`var w = document.querySelectorAll("#catPop .ch-pws"); w.length===2 && w[0].textContent.includes("2 Stimmen") && w[0].querySelectorAll(".ls-row").length===2 && w[0].textContent.includes("Du") && w[0].textContent.includes("Anna") && !w[0].textContent.includes("@Anna") && w[1].textContent.includes("Noch niemand")`), "Übersicht der Stimmen falsch: "+await rp(`$("catPop").innerText`));
   await shot("chat-abstimmung-stimmen");
   await page.tap("#catPop [data-act=catclose]"); await page.waitForTimeout(100);
   // manuell einplanen
@@ -8585,7 +8591,7 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   await rp(`var cid = chOpen; __M = [{id:"s1", from:"u_me", t:"", at:Date.now()-300000, sys:{k:"new", n:"NYC-Crew"}}, {id:"a1", from:"u1", t:"Hi!", at:Date.now()-200000}, {id:"a2", from:"u1", t:"Wann?", at:Date.now()-190000}, {id:"b1", from:"u2", t:"Bin dabei", at:Date.now()-100000}, {id:"c1", from:"u_me", t:"Um 8", at:Date.now()-50000}];
     CH.byId[cid] = Object.assign({}, CH.byId[cid], {dl:{u1:Date.now(), u2:Date.now()}}); CH.list = [CH.byId[cid]]; rdOthersWatch(cid, true); RDO.r.u1 = Date.now(); RDO.r.u2 = 0; __snap(); true`); await page.waitForTimeout(200);
   ok(await rp(`var t = document.querySelector("#chMsgs .ch-sys"); !!t && t.textContent==="Du hast die Gruppe „NYC-Crew“ erstellt"`), "Systemzeile fehlt");
-  ok(await rp(`[].map.call(document.querySelectorAll("#chMsgs .ch-from"), function(e){ return e.textContent; }).join("|")==="@Anna|@Bert"`), "Namen über Nachrichten falsch: "+await rp(`[].map.call(document.querySelectorAll("#chMsgs .ch-from"), function(e){ return e.textContent; }).join("|")`));
+  ok(await rp(`[].map.call(document.querySelectorAll("#chMsgs .ch-from"), function(e){ return e.textContent; }).join("|")==="Anna|Bert"`), "Namen über Nachrichten falsch: "+await rp(`[].map.call(document.querySelectorAll("#chMsgs .ch-from"), function(e){ return e.textContent; }).join("|")`));
   ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="c1"] .ch-rd.s2')`), "Gruppe: nicht alle gelesen → muss grau sein");
   await rp(`RDO.r.u2 = Date.now(); chMetaUpd.sig = ""; chMetaUpd(); true`);
   ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="c1"] .ch-rd.s3')`), "Gruppe: alle gelesen → blau fehlt");
@@ -8593,18 +8599,24 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   await page.fill("#chIn", "Passt"); await page.tap("#chView [data-act=chsend]"); await page.waitForTimeout(150);
   ok(await rp(`var d = __sets[__sets.length-2]; d && d.last && d.last.t==="Passt" && !("members" in d) && !("names" in d)`), "Senden überschreibt Mitglieder: "+await rp(`JSON.stringify(__sets.slice(-2))`));
   await shot("chat-gruppe");
-  // Gruppeninfo: umbenennen, entfernen (mit Bestätigung), verlassen
-  await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400); await page.tap("#chInfo [data-act=chgrpinfo]"); await page.waitForTimeout(200);
-  ok(await rp(`document.querySelectorAll("#catPop .ch-grpl .ls-row").length===3 && document.querySelector("#catPop .ch-grpl").textContent.includes("Ersteller")`), "Mitgliederliste falsch");
-  await page.fill("#grpRen", "NYC 2026"); await page.tap("#catPop [data-act=chgrpren]"); await page.waitForTimeout(150);
-  ok(await rp(`__sets.some(function(d){ return d.name==="NYC 2026"; }) && __sent.some(function(d){ return d.sys && d.sys.k==="ren"; }) && document.querySelector("#chView .ch-head").textContent.includes("NYC 2026")`), "Umbenennen klappt nicht");
-  await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400); await page.tap("#chInfo [data-act=chgrpinfo]"); await page.waitForTimeout(200);
-  await page.tap('#catPop [data-act=chgrprm][data-uid="u2"]'); await page.waitForTimeout(150);
-  await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(150);
-  ok(await rp(`__sets.some(function(d){ return d.members && d.members.join()==="u_me,u1" && !d.grp; }) && __sent.some(function(d){ return d.sys && d.sys.k==="rm" && d.sys.u[0]==="u2"; })`), "Entfernen klappt nicht");
-  await page.tap("#catPop [data-act=chgrpleave]"); await page.waitForTimeout(150);
+  // Gruppeninfo steht direkt auf der Chat-Info-Seite (08.12.2026, kein Fenster „Gruppe“ mehr): umbenennen, Mitglieder, entfernen (mit Bestätigung), verlassen
+  await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(500);
+  ok(await rp(`!document.querySelector("#chInfo [data-act=chgrpinfo]") && $("catPop").hidden && document.querySelectorAll("#chInfo .chi-mem").length===3 && document.querySelector("#chInfo .chi-mems").textContent.includes("Admin") && !!document.querySelector("#chInfo [data-act=chgrpadd]")`), "Mitglieder/Admin nicht auf der Info-Seite: "+await rp(`$("chInfo").textContent.slice(0, 300)`));
+  ok(await rp(`!/@/.test(document.querySelector("#chInfo .chi-mems").textContent)`), "Namen in der Mitgliederliste mit „@“");
+  ok(await rp(`!!document.querySelector("#chInfo .chi-row.del[data-act=chgrpleave]") && !document.querySelector("#chInfo [data-act=chidel]")`), "Gruppe verlassen nicht rot unten / Chat löschen noch da");
+  await shot("chat-gruppe-info");
+  await page.fill("#chGrpRen", "NYC 2026"); await page.tap("#chInfo [data-act=chgrpren]"); await page.waitForTimeout(150);
+  ok(await rp(`__sets.some(function(d){ return d.name==="NYC 2026"; }) && __sent.some(function(d){ return d.sys && d.sys.k==="ren"; }) && document.querySelector("#chView .ch-head").textContent.includes("NYC 2026") && !$("chInfo").hidden`), "Umbenennen klappt nicht");
+  await page.tap('#chInfo [data-act=chgrprm][data-uid="u2"]'); await page.waitForTimeout(150);
+  await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(200);
+  ok(await rp(`__sets.some(function(d){ return d.members && d.members.join()==="u_me,u1" && !d.grp; }) && __sent.some(function(d){ return d.sys && d.sys.k==="rm" && d.sys.u[0]==="u2"; }) && document.querySelectorAll("#chInfo .chi-mem").length===2`), "Entfernen klappt nicht");
+  // Admin verlässt: das am längsten dabei gewesene Mitglied wird Admin
+  await page.tap("#chInfo [data-act=chgrpleave]"); await page.waitForTimeout(150);
   await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(400);
-  ok(await rp(`__sent.some(function(d){ return d.sys && d.sys.k==="leave"; }) && __upd.some(function(x){ return x[1].members && x[1].members.join()==="u1"; }) && !chOpen`), "Verlassen klappt nicht: "+await rp(`JSON.stringify(__upd)`));
+  ok(await rp(`__sent.some(function(d){ return d.sys && d.sys.k==="leave"; }) && __upd.some(function(x){ return x[1].members && x[1].members.join()==="u1" && x[1].admin==="u1"; }) && !chOpen`), "Verlassen/Admin-Nachfolge klappt nicht: "+await rp(`JSON.stringify(__upd)`));
+  // Gruppe ohne Admin (früher verwaist): das erste verbliebene Mitglied übernimmt
+  await rp(`__upd = []; CH.byId = {gorph:{id:"gorph", grp:true, admin:"u9", members:["u_me","u1","u2"], at:1, last:{}}}; CH.list = [CH.byId.gorph]; chGrpAdmFix(); true`);
+  ok(await rp(`__upd.some(function(x){ return x[0]==="gorph" && x[1].admin==="u_me"; })`), "Verwaiste Gruppe bekommt keinen Admin: "+await rp(`JSON.stringify(__upd)`));
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) erstellen, Mitglieder folgen der Reise", async () => {
@@ -8624,8 +8636,8 @@ await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) er
   ok(await rp(`var h = document.querySelector("#chView .ch-head").textContent; h.includes("Testreise") && h.includes("Reisechat · 3 Mitglieder")`), "Kopf zeigt Reise/Reisechat nicht: "+await rp(`document.querySelector("#chView .ch-head").textContent`));
   await shot("reisechat-kopf");
   // Info: Mitglieder ohne Hinzufügen/Entfernen/Verlassen, Hinweis auf Abgleich
-  await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400); await page.tap("#chInfo [data-act=chgrpinfo]"); await page.waitForTimeout(200);
-  ok(await rp(`document.querySelectorAll("#catPop .ch-grpl .ls-row").length===3 && !document.querySelector("#catPop [data-act=chgrpleave], #catPop [data-act=chgrpadd], #catPop [data-act=chgrprm]") && document.querySelector("#catPop .rc-note").textContent.includes("automatisch")`), "Reisechat-Info falsch");
+  await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400); await page.waitForTimeout(200);
+  ok(await rp(`document.querySelectorAll("#chInfo .chi-mem").length===3 && !document.querySelector("#chInfo [data-act=chgrpleave], #chInfo [data-act=chgrpadd], #chInfo [data-act=chgrprm]") && document.querySelector("#chInfo .rc-note").textContent.includes("automatisch")`), "Reisechat-Info falsch");
   await shot("reisechat-info");
   await rp(`closeCatPop(); true`);
   // Abgleich: neue Mitreisende rein, Ausgetretene und Beobachter raus
@@ -8666,7 +8678,9 @@ await test("Reisechat: Abstimmung über die Alternativen eines Platzhalters, Üb
 await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet oben weich aus, Knöpfe als Glas-Kreise", async () => {
   await seed();
   await rp(`window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht Nummer "+i+" mit etwas mehr Text, damit sie umbricht", at:Date.now() - (30 - i)*60000});
-    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var qs = function(L){ return {docs:(L || __M).map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var ql = function(q){ var L = __M, a = q.__a; if(a && a[0]==="eb") L = L.filter(function(m){ return m.at < a[1]; }); if(a && a[0]==="sa") L = L.filter(function(m){ return m.at > a[1]; });
+      if(q.__lim) L = a && a[0]==="sa" ? L.slice(0, q.__lim) : L.slice(-q.__lim); return L; };
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, commit:function(){ return Promise.resolve(); }}; }, collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(){ return Promise.resolve(); },
       collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(){ return {}; }, get:function(){ return Promise.resolve(qs()); },
         onSnapshot:function(cb){ if(n!=="msgs" || cid!=="u1_u_me") return function(){}; setTimeout(function(){ cb(qs()); }, 0); return function(){}; }}; return q; }}; }}; }};
@@ -8704,7 +8718,9 @@ await test("Chat: Kopf ohne Balken, Verlauf scrollt darunter durch und blendet o
 await test("Chat: Zurück zur Übersicht zeigt den Chat als normale Zeile", async () => {
   await seed();
   await rp(`window.__M = []; for(var i = 0; i < 12; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (12 - i)*60000});
-    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var qs = function(L){ return {docs:(L || __M).map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    var ql = function(q){ var L = __M, a = q.__a; if(a && a[0]==="eb") L = L.filter(function(m){ return m.at < a[1]; }); if(a && a[0]==="sa") L = L.filter(function(m){ return m.at > a[1]; });
+      if(q.__lim) L = a && a[0]==="sa" ? L.slice(0, q.__lim) : L.slice(-q.__lim); return L; };
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, commit:function(){ return Promise.resolve(); }}; }, collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(){ return Promise.resolve(); },
       collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(){ return {}; }, get:function(){ return Promise.resolve(qs()); },
         onSnapshot:function(cb){ setTimeout(function(){ cb(qs()); }, 0); return function(){}; }}; return q; }}; }}; }};
@@ -9215,6 +9231,79 @@ await test("Konto: Profilbild als Kreis oben – antippen: Ausschnitt bearbeiten
   await rp(`closeSettings(); PROF = null; true`);
 });
 
+await test("Chat-Analyse 08.12.: Übersicht-Suche findet geteilte Orte (kein „[object Object]“), Weiterleiten-Hinweis passt zur Art", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-90000}, {id:"m2", from:"u_me", t:"", place:{n:"Pastéis de Belém", c:"essen", la:38.6976, lo:-9.2033}, at:Date.now()-60000},
+    {id:"m3", from:"u1", t:"", al:{n:3}, at:Date.now()-30000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===3`), null, {timeout:4000});
+  await rp(`chActM = {id:"m3", a:document.createElement("div")}; chActDo("fwdna", null); chActM = null; true`);
+  ok(await rp(`/^Alben weiterleiten ist noch nicht verfügbar/.test($("toast").textContent)`), "Album: falscher Hinweis: "+await rp(`$("toast").textContent`));
+  await rp(`chBackToList(false, true); chLsQ = "pas"; renderCh(); true`); await page.waitForTimeout(200);
+  const r1 = await rp(`document.querySelector("#chView .ch-res").textContent`);
+  ok(r1.includes("Pastéis de Belém") && !r1.includes("[object Object]"), "Suche findet geteilten Ort nicht: "+r1);
+  await rp(`chLsQ = "object"; renderCh(); true`); await page.waitForTimeout(100);
+  ok(!(await rp(`document.querySelector("#chView .ch-res").textContent`)).includes("[object Object]"), "„[object Object]“ in der Suche");
+  await rp(`chLsQ = ""; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+
+await test("Chat-Analyse 08.12.: Lesekosten – Chat lädt nur die letzten 100, ältere beim Hochscrollen, neue Nachricht im geschlossenen Chat einzeln", async () => {
+  await seed();
+  await rp(`var t0 = Date.now()-400000; window.__M = []; for(var i = 0; i < 150; i++) __M.push({id:"n"+i, from:i%2 ? "u1" : "u_me", t:"Nachricht "+i, at:t0+i*1000}); window.__gets = []; ${CHMOCK} CHOLD = {}; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chMsgs.length===100`), null, {timeout:4000});
+  ok(await rp(`chMsgs[0].id==="n50" && document.querySelectorAll("#chMsgs .ch-msg").length===100`), "Nicht die letzten 100 geladen: "+await rp(`chMsgs.length+" "+chMsgs[0].id`));
+  // hochscrollen: die nächsten (hier 50) kommen dazu, die sichtbare Nachricht bleibt an ihrer Stelle
+  const before = await rp(`var b = $("chMsgs"); b.scrollTop = 0; var m = document.querySelector('#chMsgs .ch-msg[data-mid="n50"]'); Math.round(m.getBoundingClientRect().top)`);
+  await page.waitForFunction(() => window.__rp(`chMsgs.length===150`), null, {timeout:4000});
+  await page.waitForTimeout(100);
+  const after = await rp(`Math.round(document.querySelector('#chMsgs .ch-msg[data-mid="n50"]').getBoundingClientRect().top)`);
+  ok(Math.abs(after - before) < 4, "Verlauf springt beim Nachladen: "+before+" → "+after);
+  ok(await rp(`CHOLD.u1_u_me===false && chMsgs[0].id==="n0" && __gets.some(function(g){ return g[1]==="eb" && g[2]===50; })`), "Ältere nicht nachgeladen: "+await rp(`JSON.stringify(__gets)`));
+  // neue Nachricht kommt im Live-Fenster: ältere bleiben erhalten
+  await rp(`__M.push({id:"n150", from:"u1", t:"Neu", at:Date.now()}); __snap(); true`); await page.waitForTimeout(150);
+  ok(await rp(`chMsgs.length===151 && chMsgs[0].id==="n0"`), "Live-Fenster wirft ältere Nachrichten raus: "+await rp(`chMsgs.length`));
+  // Chat zu: neue Nachricht wird einzeln geholt (nicht der ganze Verlauf)
+  await rp(`closeChPage(); __gets = []; __M.push({id:"n151", from:"u1", t:"Noch eine", at:Date.now()+10}); chFresh("u1_u_me"); true`); await page.waitForTimeout(200);
+  ok(await rp(`__gets.length===1 && __gets[0][1]==="sa" && __gets[0][2]===1 && CHMC.u1_u_me.length===152 && CHMC.u1_u_me[151].id==="n151"`), "Nicht nur die neue Nachricht gelesen: "+await rp(`JSON.stringify(__gets)`));
+  await rp(`CH.byId = {}; CH.list = []; CHMC = {}; CHOLD = {}; true`);
+});
+
+await test("Chat-Analyse 08.12.: stumm/geleert/gelöscht/ausgeblendet/Design privat (chcfg), alte Einträge im Chat-Dokument werden übernommen und gelöscht", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} window.__cfg = [];
+    CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {mute:{u_me:true, u1:false}, clr:{u_me:5}, hide:{u_me:{m1:true}}, look:{u_me:{bg:"meer"}}}); CH.list = [CH.byId.u1_u_me];
+    CFG = {}; CFGMIG = {}; CFG_OK = true; cfgMigrate(); true`); await page.waitForTimeout(200);
+  const W = JSON.parse(await rp(`JSON.stringify({cfg:__cfg, upd:__upd.filter(function(u){ return u[0]==="u1_u_me"; }).map(function(u){ return Object.keys(u[1]).sort(); })})`));
+  ok(W.cfg.length===1 && W.cfg[0][0]==="u1_u_me" && W.cfg[0][1].mute===true && W.cfg[0][1].clr===5 && W.cfg[0][1].hide.m1===true && W.cfg[0][1].look.bg==="meer", "Nicht nach chcfg übernommen: "+JSON.stringify(W));
+  ok(W.upd.some(function(k){ return k.join()==="clr.u_me,hide.u_me,look.u_me,mute.u_me"; }), "Alte Einträge im Chat-Dokument nicht gelöscht (nur die eigenen): "+JSON.stringify(W));
+  ok(await rp(`var c = CH.byId.u1_u_me; !c.mute.u_me && c.mute.u1===false && chMuted(c) && chClrAt(c)===5 && chLook("u1_u_me").bg==="meer"`), "Nach der Übernahme stimmen stumm/geleert/Design nicht mehr");
+  // Umschalten schreibt privat, nicht ins gemeinsame Dokument
+  await rp(`__upd = []; chMuteSet(CH.byId.u1_u_me, false); true`); await page.waitForTimeout(100);
+  ok(await rp(`!chMuted(CH.byId.u1_u_me) && __cfg.some(function(x){ return x[1].mute===false; }) && !__upd.some(function(u){ return "mute.u_me" in u[1]; })`), "Stumm wird nicht privat gespeichert");
+  // Regeln (13) noch nicht veröffentlicht: Schreiben nach chcfg wird abgelehnt → wie früher im Chat-Dokument
+  await rp(`var oc = fbDb.collection; window.__oc = oc; fbDb.collection = function(n){ if(n==="chcfg") return {doc:function(){ return {collection:function(){ return {doc:function(){ return {set:function(){ return Promise.reject({code:"permission-denied"}); }}; }}; }}; }}; return oc.apply(this, arguments); };
+    __upd = []; chMuteSet(CH.byId.u1_u_me, true); true`); await page.waitForTimeout(150);
+  ok(await rp(`__upd.some(function(u){ return u[0]==="u1_u_me" && u[1]["mute.u_me"]===true; })`), "Ersatzweg ins Chat-Dokument fehlt: "+await rp(`JSON.stringify(__upd)`));
+  await rp(`fbDb.collection = __oc; CFG = {}; CFG_OK = false; CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+
+await test("Chat-Analyse 08.12.: Banner-Tipp über fremdem Profil bzw. Konto-Seite öffnet den Chat obenauf, Zurück führt dorthin zurück", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} closeMenus(); pfoOpen("u2"); true`);
+  await page.waitForFunction(() => window.__rp(`!!PFO && !$("pfoView").hidden`), null, {timeout:3000}); await page.waitForTimeout(600);
+  await rp(`cbnOpen("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chPage`), null, {timeout:4000}); await page.waitForTimeout(700);
+  ok(await rp(`$("pfoView").hidden && !PFO && $("chView").contains(document.elementFromPoint(innerWidth/2, innerHeight/2))`), "Chat liegt nicht obenauf (Profil darüber)");
+  await rp(`chBackToList(); true`); await page.waitForTimeout(700);
+  ok(await rp(`!chPage && !!PFO && PFO.uid==="u2" && !$("pfoView").hidden`), "Zurück führt nicht aufs Profil");
+  await rp(`pfoClose(true); closeMenus(); accView = "s-mitt"; openSettings(); true`); await page.waitForTimeout(700);
+  await rp(`cbnOpen("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && chPage`), null, {timeout:4000}); await page.waitForTimeout(700);
+  ok(await rp(`$("acctPop").hidden && $("chView").contains(document.elementFromPoint(innerWidth/2, innerHeight/2))`), "Chat liegt nicht obenauf (Konto-Seite darüber)");
+  await rp(`chBackToList(); true`); await page.waitForTimeout(800);
+  ok(await rp(`!chPage && !$("acctPop").hidden && accView==="s-mitt"`), "Zurück führt nicht auf die Konto-Seite: "+await rp(`accView+" "+$("acctPop").hidden`));
+  await rp(`closeSettings(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
@@ -9233,9 +9322,9 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   ok(await rp(`NT.items.some(function(x){ return x.id==="lk:test1"; })`), "Eintrag fehlt in der Liste");
   await rp(`ntAdd({id:"cm:test2", type:"comment", text:"Ben hat kommentiert"}); true`); await page.waitForTimeout(600);
   ok(await rp(`/Ben hat kommentiert/.test($("toast").textContent)`), "Kommentar-Hinweis fehlt, obwohl an");
-  await rp(`var db0 = fbDb; fbDb = {collection:function(){ return {doc:function(id){ return {update:function(o){ window.__mu.push([id, o]); return Promise.resolve(); }}; }}; }};
+  await rp(`var db0 = fbDb; fbDb = {collection:function(){ return {doc:function(id){ return {update:function(o){ window.__mu.push([id, o]); return Promise.resolve(); }, collection:function(){ return {doc:function(cid){ return {set:function(o){ window.__mu.push([cid, o]); return Promise.resolve(); }}; }}; }}; }}; }};
     document.querySelector('#acctPop [data-act=ntunmute][data-id="c_mu"]').click(); fbDb = db0; true`); await page.waitForTimeout(500);
-  ok(await rp(`window.__mu.length===1 && window.__mu[0][0]==="c_mu" && window.__mu[0][1]["mute.u_me"]===false && !chMuted(CH.byId.c_mu)`), "Stumm nicht aufgehoben: "+await rp(`JSON.stringify(window.__mu)`));
+  ok(await rp(`window.__mu.length===1 && window.__mu[0][0]==="c_mu" && window.__mu[0][1].mute===false && !chMuted(CH.byId.c_mu)`), "Stumm nicht aufgehoben: "+await rp(`JSON.stringify(window.__mu)`));
   ok(/Keine stummen Chats/.test(await txt()), "Liste nicht aktualisiert");
   await rp(`NT.items = NT.items.filter(function(x){ return !/test/.test(x.id); }); ntUid = window.__u0; lsSet("rp-ntoff", ""); CH.list = []; CH.byId = {}; closeSettings(); true`);
 });
@@ -9596,7 +9685,8 @@ await test("Follower-Seite: Unterfenster (Leute suchen, Gruppen, Gruppe, neue Fo
   await rp(`closeProfile(); fbDb = null; FR.friends = []; FR.followers = []; FR.following = []; FR.inc = []; FG = []; true`);
 });
 
-await test("Freunde: bestehende Freundschaften werden einmalig zu gegenseitigem Folgen, einseitiges Folgen = Anfrage, sonst nichts geändert", async () => {
+await test("Freunde: gegenseitiges Folgen = Freunde, einseitiges Folgen = Anfrage; alte Freundschaftsanfragen (friendReqs/fmig) werden nicht mehr gelesen oder umgewandelt", async () => {
+  // Umwandlung friendReqs → follows abgeschlossen, Code entfernt (Ferdinand 08.12.2026, Analyse Punkt 15)
   await seed();
   await rp(`window.__w = []; window.__snap = {}; window.__fmig = {"u_old_u_me":1};
     var REQ = [{id:"u_anna_u_me", from:"u_anna", to:"u_me", status:"accepted", fromEmail:"a@x.de", toEmail:"me@test.de", at:5},
@@ -9605,7 +9695,7 @@ await test("Freunde: bestehende Freundschaften werden einmalig zu gegenseitigem 
                {id:"u_y_u_me", from:"u_y", to:"u_me", status:"pending", at:8},
                {id:"u_old_u_me", from:"u_old", to:"u_me", status:"accepted", at:9}];
     var snap = function(list){ return {docs:list.map(function(v){ var c = Object.assign({}, v), id = c.id; delete c.id; return {id:id, data:function(){ return Object.assign({}, c); }}; }), docChanges:function(){ return []; }, size:list.length, metadata:{}}; };
-    var q = function(col){ var f = null, v = null, o = {where:function(a, b, c){ f = a; v = c; return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, get:function(){ return Promise.resolve({docs:[]}); },
+    window.__cols = []; var q = function(col){ __cols.push(col); var f = null, v = null, o = {where:function(a, b, c){ f = a; v = c; return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, get:function(){ return Promise.resolve({docs:[]}); },
       onSnapshot:function(cb){ var k = col+":"+f; __snap[k] = function(list){ cb(snap(list.filter(function(r){ return r[f]===v; }))); }; if(col==="friendReqs") setTimeout(function(){ __snap[k](REQ); }, 0); else setTimeout(function(){ __snap[k]([]); }, 0); return function(){}; },
       doc:function(id){ return d(col, id); }}; return o; };
     var d = function(col, id){ return {id:id, collection:function(c){ return q(col+"/"+id+"/"+c); }, get:function(){ return Promise.resolve({exists: col==="fmig" ? !!__fmig[id] : false, data:function(){ return {}; }}); }, set:function(v){ __w.push(["set", col+"/"+id, v]); return Promise.resolve(); }, update:function(v){ __w.push(["upd", col+"/"+id, v]); return Promise.resolve(); }, delete:function(){ __w.push(["del", col+"/"+id]); return Promise.resolve(); }, onSnapshot:function(){ return function(){}; }, __p:col+"/"+id}; };
@@ -9614,13 +9704,8 @@ await test("Freunde: bestehende Freundschaften werden einmalig zu gegenseitigem 
   await page.waitForTimeout(400);
   const W = await rp(`JSON.stringify(__w)`);
   const has = (p, f) => rp(`__w.some(function(w){ return w[0]==="bset" && w[1]===${JSON.stringify(p)} && (${f || "true"}); })`);
-  ok(await has("follows/u_anna_u_me", `w[2].from==="u_anna" && w[2].to==="u_me" && w[2].mig==="u_anna_u_me" && w[2].fromEmail==="a@x.de"`), "Anna folgt mir nicht: "+W);
-  ok(await has("follows/u_me_u_anna", `w[2].from==="u_me" && w[2].fromEmail==="me@test.de"`), "Ich folge Anna nicht: "+W);
-  ok(await has("fmig/u_anna_u_me") && await has("follows/u_me_u_lu") && await has("follows/u_lu_u_me") && await has("fmig/u_me_u_lu"), "Zweite Freundschaft nicht umgewandelt: "+W);
-  ok(await has("follows/u_me_u_z", `w[2].st==="req"`) && !(await has("follows/u_z_u_me")), "Offene eigene Anfrage nicht zur Anfrage zum Folgen: "+W);
-  ok(await has("follows/u_y_u_me", `w[2].st==="req"`) && !(await has("follows/u_me_u_y")), "Offene Anfrage an mich nicht zur Anfrage zum Folgen: "+W);
-  ok(!(await rp(`__w.some(function(w){ return /u_old/.test(w[1]); })`)), "Schon umgewandelte Freundschaft erneut angelegt: "+W);
-  ok(await rp(`__w.every(function(w){ return w[0]==="bset" && /^(follows|fmig)\\//.test(w[1]); })`), "Andere Daten verändert: "+W);
+  ok(W==="[]", "Beim Anmelden wird noch etwas geschrieben (alte Umwandlung?): "+W);
+  ok(await rp(`!__cols.some(function(c){ return /^(friendReqs|fmig)/.test(c); })`), "Alte Freundschaftsanfragen werden noch abgefragt: "+await rp(`JSON.stringify(__cols)`));
   // Wenn die Folgen-Dokumente da sind: Freunde = gegenseitig
   await rp(`var F = window.F0 = [{id:"u_anna_u_me", from:"u_anna", to:"u_me", fromEmail:"a@x.de", mig:"x", at:5}, {id:"u_me_u_anna", from:"u_me", to:"u_anna", fromEmail:"me@test.de", at:5}, {id:"u_y_u_me", from:"u_y", to:"u_me", at:8, st:"req"}, {id:"u_me_u_z", from:"u_me", to:"u_z", at:7, st:"req"}];
     __snap["follows:to"](F); __snap["follows:from"](F); true`);
@@ -10753,6 +10838,9 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   // erst messen, wenn das Karten-Menü zur Ruhe gekommen ist (Hinweise wie „Bezirke werden geladen“ kommen asynchron – unter Last im Volltest später)
   const still = async () => { let a = await lay(); for(let i = 0; i < 10; i++){ await page.waitForTimeout(150); const b = await lay(); if(a===b) return a; a = b; } return a; };
   await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  // Bezirke des Ziels laden asynchron; schlägt das fehl (im Test ohne Netz), erscheint der Hinweis „Bezirke … kamen nicht an“ im Karten-Menü.
+  // Unter Last entsteht das Ziel (DEST) erst Sekunden später, das Laden startet erst danach, und der Hinweis kam nach der Messung → erst messen, wenn Bezirke da sind oder der Fehler steht.
+  await page.waitForFunction(() => window.__rp(`typeof DEST!=="undefined" && !!DEST && DEST.rd && (!!DEST.nb || /err|off/.test(DEST.st.nb||""))`), null, {timeout:20000}).catch(() => {});
   const w1 = await still();
   await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
   const w2 = await lay(); ok(w1===w2, "Karten-Menü verändert sich beim Öffnen von Wünsche: "+w1+" → "+w2);
@@ -11509,6 +11597,94 @@ await test("Umbenennen nur bei selbst gesetzten Orten: gesuchte/hinzugefügte Or
   await page.fill("#jPop .jp-name", "Aussichtspunkt"); await page.press("#jPop .jp-name", "Enter"); await page.locator("#jPop .jp-name").evaluate(e => e.dispatchEvent(new Event("change", {bubbles:true})));
   ok(await rp(`P("own1").n`)==="Aussichtspunkt", "Eigener Ort wurde nicht umbenannt: "+await rp(`P("own1").n`));
   await shot("umbenennen-eigen");
+});
+
+await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details, auch Beobachter)", async () => {
+  // Ferdinand 08.12.2026 (Analyse Punkt 1): Knopf und Aktion „reset“ ganz entfernt
+  await seed();
+  const n0 = await rp(`Object.keys(S.trips).length`);
+  await rp(`closeMenus(); tdraft = null; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(300);
+  ok(await rp(`/Reisetagebuch/.test(document.body.innerHTML)`), "Reise-Details nicht geöffnet");
+  ok(await rp(`!document.querySelector("[data-act=reset]") && !/Prototyp zurücksetzen/.test(document.body.innerHTML)`), "Knopf „Prototyp zurücksetzen“ noch da");
+  // auch ein untergeschobener Knopf setzt nichts zurück
+  await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-act", "reset"); b.id = "fakeReset"; document.body.appendChild(b); b.click(); b.remove(); })(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!!S.trips.t_test && Object.keys(S.trips).length===${n0}`), "Aktion reset wirkt noch");
+  await rp(`tab = "day"; renderSheet(); true`);
+});
+
+await test("Altlasten: Ort löschen nimmt Fotos, Bewertungen und Notizen mit – Fotos erst nach Ablauf von Rückgängig", async () => {
+  // Ferdinand 08.12.2026 (Analyse Punkt 5)
+  await seed();
+  await rp(`(function(){ var t = T(); t.rating = {p4:2, p1:3}; t.overrated = {p4:1}; t.rateU = {u_me:{p4:1, p1:2}, u_x:{p4:4}}; t.overU = {u_x:{p4:1}};
+    t.notes = {p4:"Notiz", p1:"bleibt"}; t.privN = {p4:1}; t.capt = {ph_a:"Text", ph_c:"bleibt"}; t.cover = {ph:"ph_b"};
+    var q = phQueue(); q.del = []; q.up = []; phSaveQ(q); save(); })(); true`);
+  await rp(`deletePlace("p4"); true`);
+  const r = await rp(`(function(){ var t = T(); return JSON.stringify({pl:!!t.places.p4, done:!!t.done.p4, ph:!!(t.photos||{}).p4, r:(t.rating||{}).p4, o:(t.overrated||{}).p4, ru:t.rateU.u_me.p4||t.rateU.u_x.p4, ou:t.overU.u_x.p4, n:(t.notes||{}).p4, pn:(t.privN||{}).p4, c:(t.capt||{}).ph_a, cv:!!t.cover,
+    keep:[t.rating.p1, t.rateU.u_me.p1, t.notes.p1, t.capt.ph_c, (t.photos.p5||[]).length].join(), ord:Object.keys(t.order).some(function(k){ return t.order[k].indexOf("p4")>-1; }), del:phQueue().del.length}); })()`);
+  ok(r==='{"pl":false,"done":false,"ph":false,"cv":false,"keep":"3,2,bleibt,bleibt,1","ord":false,"del":0}', "Ort-Daten nicht vollständig entfernt (oder Fotos zu früh gelöscht): "+r);
+  // Rückgängig: alles wieder da, keine Fotos gelöscht
+  await page.locator("#toast [data-act=undo]").click(); await page.waitForTimeout(200);
+  ok(await rp(`!!T().places.p4 && T().photos.p4.length===2 && T().rating.p4===2 && T().notes.p4==="Notiz" && !!PHC.ph_a`), "Rückgängig stellt den Ort nicht vollständig her");
+  await page.waitForTimeout(5300);
+  ok(await rp(`phQueue().del.length===0 && !!PHC.ph_a`), "Fotos trotz Rückgängig gelöscht");
+  // Löschen über das Menü (delplace): Fotos erst, wenn der Hinweis abläuft
+  await rp(`sel = "p4"; true`);
+  await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-act", "delplace"); document.body.appendChild(b); b.click(); b.remove(); })(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!T().places.p4 && phQueue().del.length===0`), "Löschen über das Menü wirkt nicht (oder Fotos zu früh)");
+  await page.waitForTimeout(5300);
+  ok(await rp(`phQueue().del.slice().sort().join()==="ph_a,ph_b" && !PHC.ph_a && !PHC.ph_b && !!PHC.ph_c`), "Fotos nach Ablauf nicht gelöscht: "+await rp(`JSON.stringify(phQueue().del)`));
+});
+
+await test("Altlasten: Reise endgültig löschen leert Fotos, Kommentare, private Kommentare, Standorte und Freigaben im Konto", async () => {
+  // Ferdinand 08.12.2026 (Analyse Punkt 5): Firestore löscht Unter-Sammlungen nicht mit
+  await seed();
+  const r = await rp(`(function(){
+    var D = {photos:120, comments:3, pcomments:1, loc:2, share:1}, del = {}, cols = {};
+    Object.keys(D).forEach(function(c){ cols[c] = []; for(var i = 0; i < D[c]; i++) cols[c].push(c+i); });
+    var fake = {collection:function(c){ return {limit:function(n){ return {get:function(){
+      var docs = (cols[c]||[]).slice(0, n).map(function(id){ return {id:id, ref:{delete:function(){ if(c==="loc" && id==="loc1") return Promise.reject(new Error("fremder Standort")); cols[c] = cols[c].filter(function(x){ return x!==id; }); del[c] = (del[c]||0) + 1; return Promise.resolve(); }}}; });
+      return Promise.resolve({size:docs.length, docs:docs}); }}; }}; }};
+    var old = tripRef; tripRef = function(){ return fake; };
+    return tripPurgeSubs("t_x").then(function(n){ tripRef = old; return JSON.stringify({n:n, del:del, left:Object.keys(cols).map(function(c){ return c+":"+cols[c].length; }).join()}); });
+  })()`);
+  ok(r==='{"n":126,"del":{"photos":120,"comments":3,"pcomments":1,"loc":1,"share":1},"left":"photos:0,comments:0,pcomments:0,loc:1,share:0"}', "Unter-Sammlungen nicht geleert: "+r);
+  // der Lösch-Abgleich des Besitzers ruft es auf
+  ok(await rp(`String(acctPush).indexOf("tripPurgeSubs(id)") > -1`), "acctPush ruft tripPurgeSubs nicht auf");
+});
+
+await test("Altlasten: Datenmüll prüfen (Konto › Daten) zählt Reste gelöschter Reisen und Orte – nur lesend", async () => {
+  // Ferdinand 08.12.2026 (Analyse Punkt 5): Altbestand suchen und als Liste mit Anzahl vorlegen, gelöscht wird nichts
+  await seed();
+  await rp(`(function(){
+    window.__mw = []; window.__mq = [];
+    var t = T(); t.rating = {p1:3, weg1:4}; t.notes = {weg1:"x", weg2:"y"}; t.rateU = {u_me:{weg2:2}}; t.photos.weg1 = ["ph_x"]; save();
+    var live = JSON.stringify(t), docs = [
+      {id:"t_test", v:{owner:"u_me", members:["u_me"], viewers:[], json:live, name:"Testreise"}},
+      {id:"t_weg", v:{owner:"u_me", members:["u_me","u_b"], viewers:[], json:"", deleted:true, name:"Alte Reise"}},
+      {id:"t_fremd", v:{owner:"u_b", members:["u_b","u_me"], viewers:["u_me"], json:live, name:"Beobachtet"}},
+      {id:"t_leer", v:{owner:"u_me", members:["u_me"], json:"", deleted:true, name:"Leer"}}];
+    // fbDb als Attrappe, die jeden Aufruf beantwortet (auch anderer App-Teile) und Schreibzugriffe mitschreibt; die Reisen kommen über myTrips
+    var W = {set:1, update:1, delete:1, add:1, commit:1, runTransaction:1};
+    var mk = function(){ var f = function(){}; return new Proxy(f, {get:function(o, k){ if(k==="then") return undefined; return function(){ if(W[k]) __mw.push(String(k)); if(k==="onSnapshot") return function(){}; if(k==="get" || W[k]) return W[k] ? Promise.resolve() : Promise.resolve({docs:[], exists:false, size:0, data:function(){ return {}; }, forEach:function(){}}); return mk(); }; }}); };
+    fbDb = mk();
+    window.__myt = myTrips; myTrips = function(){ return {get:function(){ return Promise.resolve({docs:docs.map(function(d){ return {id:d.id, data:function(){ return d.v; }}; })}); }}; };
+    muellRest = function(path, body){ __mq.push(path);
+      var tid = path.split("/")[1].split(":")[0];
+      if(/runAggregationQuery$/.test(path)){ var c = body.structuredAggregationQuery.structuredQuery.from[0].collectionId, N = tid==="t_weg" ? {photos:12, comments:3, pcomments:0, loc:1} : {};
+        return c==="loc" && tid==="t_weg" ? Promise.reject(new Error("PERMISSION_DENIED")) : Promise.resolve([{result:{aggregateFields:{n:{integerValue:String(N[c]||0)}}}}]); }
+      return Promise.resolve([{document:{name:"x/photos/ph_a", fields:{place:{stringValue:"p4"}}}}, {document:{name:"x/photos/ph_x", fields:{place:{stringValue:"weg1"}}}}, {document:{name:"x/photos/ph_alt", fields:{place:{stringValue:"weg9"}}}}, {document:{name:"x/photos/ph_tag", fields:{place:{stringValue:""}}}}, {}]); };
+    closeMenus(); accView = "s-daten"; openSettings(); })(); true`);
+  await page.waitForTimeout(300);
+  ok(await visible('#acctPop [data-v=s-muell]'), "Eintrag „Datenmüll prüfen“ fehlt unter Daten");
+  await page.locator('#acctPop [data-v=s-muell]').click(); await page.waitForTimeout(600);
+  const txt = await page.locator("#acctPop").innerText();
+  ok(/Alte Reise/.test(txt) && /12 Fotos · 3 Kommentare · 0 private Kommentare · \? Standorte/.test(txt), "Gelöschte Reise nicht richtig gezählt: "+txt);
+  ok(/Testreise/.test(txt) && /1 Foto ohne Ort im Konto/.test(txt) && /5 Einträge .* zu 2 gelöschten Orten/.test(txt), "Reste gelöschter Orte nicht richtig gezählt: "+txt);
+  ok(!/Beobachtet|Leer/.test(txt), "Beobachtete oder leere Reise in der Liste: "+txt);
+  // Schreibzugriffe der App (Abgleich der Reisen über die Attrappe) zählen nicht – geprüft wird: das Prüfen selbst schreibt nichts
+  ok(await rp(`__mq.length >= 6 && __mq.every(function(p){ return /:(runQuery|runAggregationQuery)$/.test(p); }) && ![muellScan, muellRest, muellCount, muellPhotoPlaces, muellHTML].some(function(f){ return /\\.(set|update|delete|add)\\(|runTransaction|batch\\(|"(PATCH|DELETE)"/.test(String(f)); })`), "Prüfen schreibt oder löscht etwas: "+await rp(`JSON.stringify(__mq)`));
+  await shot("datenmuell-pruefen");
+  await rp(`closeSettings(); fbDb = null; MUELL = null; myTrips = __myt; true`);
 });
 
 srv.close();

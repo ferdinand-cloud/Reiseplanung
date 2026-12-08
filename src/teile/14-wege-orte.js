@@ -414,10 +414,6 @@ function busLine(p){
   return "<p class=\"tline\"><span class=\"tic\" title=\"Busse in der Nähe\" aria-label=\"Busse in der Nähe\">"+TICBUS+"</span><span class=\"tlx\">"+rl.slice(0, 8).map(lineBul).join(" ")+(rl.length>8?" …":"")+" <span class=\"tdist\">· "+fmtDist(near[0][1])+"</span> <button type=\"button\" class=\"tdet\" data-act=\"depopen\" data-st=\""+key+"\" aria-expanded=\""+open+"\">"+(open?"Abfahrten ausblenden":"Abfahrten")+"</button></span></p>"+(open ? stationDeps(sis) : "");
 }
 var depOpen = {};
-function routeUrl(p){
-  var dest = p.addr ? encodeURIComponent(p.n+", "+p.addr+(/Brooklyn/.test(p.addr)?"":", New York, NY")) : hasLoc(p) ? (p.la+","+p.lo) : encodeURIComponent(p.n+", New York, NY");
-  return "https://www.google.com/maps/dir/?api=1&destination="+dest+"&travelmode=transit";
-}
 /* ---------- Orte aus der Karte (OpenStreetMap) ---------- */
 var POIGROUPS = [
   ["essen","Restaurants","#D08A45",["restaurant","fast_food","food_court"]],
@@ -678,12 +674,6 @@ function gBlock(q){
   return h;
 }
 var GOICO = ic("route");
-var GOMODES = [
-  ["walking","Zu Fuß","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"13\" cy=\"4\" r=\"2\"/><path d=\"M10 21l2-6 3 3v3M8 12l2-4 4 1 2 3h3M10 8l-1 5\"/></svg>"],
-  ["transit","ÖPNV","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"14\" rx=\"3\"/><path d=\"M5 11h14M9 17l-2 4M15 17l2 4\"/><circle cx=\"9\" cy=\"14\" r=\".6\" fill=\"currentColor\"/><circle cx=\"15\" cy=\"14\" r=\".6\" fill=\"currentColor\"/></svg>"],
-  ["cycling","Fahrrad","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"5.5\" cy=\"17\" r=\"3.5\"/><circle cx=\"18.5\" cy=\"17\" r=\"3.5\"/><path d=\"M5.5 17L9 9h6l3.5 8M9 9l3 8 3-8M8 6h3\"/></svg>"],
-  ["driving","Auto","<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 17h14v-5l-2-5H7l-2 5z\"/><path d=\"M5 12h14\"/><circle cx=\"8\" cy=\"17\" r=\"1.8\"/><circle cx=\"16\" cy=\"17\" r=\"1.8\"/></svg>"]
-];
 var goSt = null, goApp = lsGet("nyc-go-app") || (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "apple" : "google");
 function goLoc(p){ return hasLoc(p) ? (+p.la).toFixed(6)+","+(+p.lo).toFixed(6) : p.n+", "+(p.addr ? p.addr+(/Brooklyn|Queens|Bronx|NY|New York/.test(p.addr)?"":", New York, NY") : "New York, NY"); }
 function goPrev(id){
@@ -696,18 +686,6 @@ function goUrl(mode, from, to, app){
   if(app==="apple") return "https://maps.apple.com/directions?"+(o?"source="+o+"&":"")+"destination="+d+(mode ? "&mode="+mode : "");
   var gm = {walking:"walking", transit:"transit", cycling:"bicycling", driving:"driving"}[mode];
   return "https://www.google.com/maps/dir/?api=1"+(o?"&origin="+o:"")+"&destination="+d+(gm ? "&travelmode="+gm+(o?"":"&dir_action=navigate") : "");
-}
-function goEst(mode, a, b){
-  if(!a || !hasLoc(b)) return "";
-  var d = dist(a, b) * 1.25;
-  if(mode==="walking") return "ca. "+Math.max(1, Math.round(d/1.33/60))+" Min. · "+fmtDist(d);
-  if(mode==="cycling") return "ca. "+Math.max(1, Math.round(d/4/60))+" Min.";
-  if(mode==="driving") return "ca. "+Math.max(2, Math.round(d/4.5/60)+3)+" Min. (Stadtverkehr)";
-  if(dist(a, b) > 40000) return "";
-  var r = transit(a, b, dayOf(goSt.id) || todayKey());
-  var rl = r.legs.filter(function(l){ return l.t==="ride"; }).map(function(l){ return lineName(l.r); });
-  if(r.load) return "ÖPNV-Verbindung wird gesucht …"; if(r.none || r.err) return "";
-  return r.walk ? "Zu Fuß schneller" : "ca. "+mins(r.secs)+" Min. · "+(rl.length>1?"Linien ":"Linie ")+rl.join(" › ");
 }
 function openGo(id){
   var p = P(id); if(!p) return;

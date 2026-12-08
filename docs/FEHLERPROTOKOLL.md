@@ -5,6 +5,60 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Chat-Analyse (Funde H1–H3, M1–M6), Auswahl Ferdinand Punkte 2, 3, 4, 12, 13, 14
+
+**Meldung:** Analyse-Bericht `analyse-2026-12-08/3-chat.md` (Live-Seite v817), Ferdinand wählte die Punkte per Karte am 08.12. 09:28–09:40.
+
+**Ursachen (im Code belegt):**
+- Banner-Tipp über fremdem Profil/Konto-Seite (H1): `chPage0()` schloss Profil, Mitteilungen, Liste usw., aber nicht `#pfoView` und nicht `#acctPop` – der Chat ging dahinter auf und galt trotzdem als gelesen.
+- Lesekosten (H2): `chWatch()` löschte bei jeder fremden Nachricht in einem nicht offenen Chat den gemerkten Verlauf (`delete CHMC[cid]`) und lud mit `chPre` die letzten 300 neu.
+- Private Einstellungen lesbar (H3): `mute/clr/del/hide/look.{uid}` lagen im gemeinsamen Chat-Dokument, das alle Mitglieder abonnieren.
+- „[object Object]“ in der Suche (M1): `chSearchHTML` nutzte `m.t || m.place`, `place` ist ein Objekt.
+- Weiterleiten-Hinweis (M2): fester Text „Sprachnachrichten …“ auch bei Alben/Abstimmungen.
+- Gruppe ohne Admin (M3): `chGrpLeave` entfernte den Ersteller aus `members`, ließ `admin` aber auf ihm stehen; die Regeln erlaubten nur dem Admin Hinzufügen/Entfernen.
+- Verlauf bei 300 Schluss (M6): `chQ` immer `limitToLast(300)`, kein Nachladen.
+
+**Lösung:** `openChPage` schließt fremdes Profil/Konto-Seite und merkt sie in CHBK (Zurück öffnet sie wieder, Konto samt Unterseite: `accReturn`). Verlauf nur noch die letzten 100 (`CHN`), ältere beim Hochscrollen (`chOlder`), neue Nachrichten in geschlossenen Chats einzeln (`chFresh`, `startAfter`), Live-Fenster führt ältere mit (`chMerge`). Persönliche Felder privat in `chcfg/{uid}/c/{chatId}` (08f-chat-privat.js) mit Übernahme der alten Einträge; Regeln (13). Suche nutzt `chsText()` wie die Chat-Info. Gruppen-Info nur noch auf der Chat-Info-Seite, Admin-Nachfolge beim Verlassen, verwaiste Gruppen übernimmt das erste Mitglied. „@“ vor Namen im Chat entfernt.
+
+**Tests:** „Chat-Analyse 08.12.: …“ (4 neue), Gruppenchat-/Reisechat-Test angepasst; Regeln: `firestore/regeln-test-chatprivat.mjs` 33/33.
+---
+
+## 2026-12-08 · Datenmüll: Löschen von Orten und Reisen ließ Fotos und Unterdaten zurück (Analyse Punkt 5)
+
+**Meldung:** Nacht-Analyse 08.12. (1.2, 1.3).
+
+**Ursache:** (1) Ort löschen gab es zweimal (`deletePlace` beim Wischen, Aktion `delplace` im Menü), beide entfernten nur `places`, `done`, `times` und den Platz im Tag. Liegen blieben Foto-Liste und Foto-Dokumente (`trips/{id}/photos`, Base64 bis 900 KB), Bewertungen (`rating`, `rateU`, `overrated`, `overU`), Notizen, Privat-Merker, Bildunterschriften und Wege-Einstellungen. (2) Reise endgültig löschen schreibt nur die Hülle `{json:"", deleted:true}` und löscht `priv/data`; Firestore löscht Unter-Sammlungen nicht mit, `photos`, `comments`, `pcomments`, `loc`, `share` blieben.
+
+**Lösung:** Eine Löschfunktion `deletePlace` → `placePurge` (alle Felder zu dem Ort) für Wischen und Menü; die Fotos selbst (Gerät + Konto) löscht `phPurge` erst, wenn „Rückgängig“ abgelaufen ist (`undoLater`, Rückgängig verwirft es). Beim endgültigen Löschen einer eigenen Reise leert `tripPurgeSubs` die Unter-Sammlungen in 50er-Schritten (fremde Live-Standorte erst mit Regelsatz (14)). Altbestand: Konto › Daten › „Datenmüll prüfen“ zählt nur lesend (REST count/select, keine Fotodaten); gelöscht wird erst nach Ferdinands Freigabe.
+
+**Tests:** „Altlasten: Ort löschen nimmt …“, „Altlasten: Reise endgültig löschen leert …“, „Altlasten: Datenmüll prüfen …“.
+
+---
+
+## 2026-12-08 · Klicktest rot: Karten-Menü „springt“ beim Öffnen von Wünsche (Analyse Punkt 6)
+
+**Meldung:** Nacht-Analyse 08.12. (Volllauf lokal): „Karten-Menü verändert sich beim Öffnen von Wünsche: 311,533 → 256,588“ (55 px höher).
+
+**Ursache (nachgestellt mit gedrosselter CPU, Zeitleiste aus der Seite):** Nicht das Öffnen von Wünsche verändert das Menü. Unter Last entsteht das Ziel (`DEST`) erst ~4,7 s nach dem Öffnen des Karten-Menüs, erst dann startet `destNeed("nb")` das Laden der Bezirke. Im Test gibt es kein Netz → das Laden scheitert und der Hinweis `#nbErr` „Bezirke … kamen nicht an“ (48 px + Abstand) erscheint im Karten-Menü – zufällig genau in den 400 ms zwischen Messung und Tipp auf Wünsche. Die bisherige Warteschleife („bis 1,5 s ruhig“) sah zu diesem Zeitpunkt noch kein `DEST` und hielt das Menü für ruhig. Ohne Last ist alles schon vor der Messung fertig → Test grün.
+
+**Lösung:** Test wartet gezielt auf den Zustand: `DEST` vorhanden, bereit (`rd`) und Bezirke geladen oder Fehler/offline gesetzt (höchstens 20 s, ohne Last sofort). Danach 5 Läufe mit 4- bis 10-fach gedrosselter CPU grün (vorher etwa jeder zweite rot). Die App selbst ist unverändert: Während der Filter-Bereich offen ist, bleibt die Höhe des Karten-Menüs ohnehin festgehalten.
+
+**Test:** „Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich von unten …“.
+
+---
+
+## 2026-12-08 · „Prototyp zurücksetzen“ noch erreichbar (Analyse Punkt 1)
+
+**Meldung:** Nacht-Analyse 08.12.: Knopf in der alten Reise-Detailansicht (Konto → Reisen → Details ansehen, Beobachter über `opentrip`) ersetzte alle Reisen auf dem Gerät durch die Startreise (`S = fresh()`).
+
+**Ursache:** Überbleibsel aus der Prototyp-Zeit ohne Konto; beim Umbau auf Konto/Abgleich nie entfernt.
+
+**Lösung:** Knopf (`renderTrip`) und Aktion `reset` (18-aktionen.js, auch aus `RO_ACTS`) entfernt. Ferdinand 08.12.: ganz entfernen, auch für Beobachter.
+
+**Test:** „Altlasten: Prototyp zurücksetzen gibt es nicht mehr“.
+
+---
+
 ## 2026-12-08 · Reise-Menü › Planer schließen → Karte statt Reise-Menü (Regel VERLAUF allgemein)
 
 **Meldung (Ferdinand, Screenshot iPhone):** Aus dem Reise-Menü (Planer · Einstellungen · Reisechat, „Reise wechseln“) in den Planer und wieder raus landet man nicht im Reise-Menü. „Ich möchte nicht jedes Beispiel einzeln prüfen“ – die Regel soll allgemein gelten.
