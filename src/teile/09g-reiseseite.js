@@ -29,9 +29,10 @@ function rspHTML(){
   var btn = function(act, icn, l, on, bdg, extra){ return "<button type=\"button\" class=\"rsp-b"+(on ? " on" : "")+"\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(extra||"")+"><span>"+icn+(bdg ? "<i class=\"rsp-bdg\"></i>" : "")+"</span>"+l+"</button>"; };
   // Kopf: Titelbild (oder Buchstaben), Zurück, Zahnrad, Name, Zeitraum
   var when = [t.opt ? "ohne Termin" : t.start && t.end ? rangeLabel(t.start, t.end) : "", DS.length ? DS.length+(DS.length===1 ? " Tag" : " Tage") : ""].filter(Boolean).join(" · ");
-  var h = "<div class=\"rsp-hero"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+
-    "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\"rspclose\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+
+  // Zurück und Zahnrad stehen VOR dem Titelbild und kleben oben (bleiben beim Scrollen sichtbar, Ferdinand 08.12.2026)
+  var h = "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\"rspclose\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+
     "<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"rspgo\" data-v=\"set\" data-trip=\""+esc(id)+"\" aria-label=\"Reise-Einstellungen\" title=\"Reise-Einstellungen\">"+PLGEAR+"</button></div>"+
+    "<div class=\"rsp-hero"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+
     "<div class=\"rsp-tt\"><b>"+esc(t.name||"Reise")+"</b>"+(when ? "<small>"+esc(when)+"</small>" : "")+"</div></div>";
   // Status + Personen
   var stl = st==="now" && di ? "Läuft · Tag "+di.n+" von "+DS.length : st==="done" ? "Abgeschlossen" : st==="opt" ? "Option" : t.start && t.start > tk ? "Geplant · in "+Math.round((parseD(t.start) - parseD(tk)) / 864e5)+" Tagen" : TSTAT[st];

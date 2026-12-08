@@ -139,6 +139,7 @@ function lfOpen(k){
   if(!LFID[k]) return; if(LF.k) lfClose(true);
   var el = $(LFID[k]); if(!el) return;
   if(!LF.home[k]){ LF.home[k] = document.createComment("laySub:"+k); el.parentNode.insertBefore(LF.home[k], el); }
+  var L = $("layers"), lh = L.getBoundingClientRect().height; if(lh) L.style.height = lh+"px"; // Karten-Menü behält Lage und Höhe, solange der Bereich offen ist (Ferdinand 08.12.)
   LF.k = k; LF.pg = null; $("lsB").appendChild(el); lfRender(k); lfHead();
   $("laySub").hidden = false; document.body.classList.add("k2sub"); $("laySub").scrollTop = 0; k2LayKbs();
 }
@@ -158,7 +159,7 @@ function lfClose(keep){
   if(LF.pg){ var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); }
   if(el && h && h.parentNode) h.parentNode.insertBefore(el, h.nextSibling);
   LF.k = null; if(k==="tr"){ trOpen0 = false; trSync(); } else { lcatOpen[k] = false; if(k==="poi") renderPoiCats(); else renderWishCats(); }
-  if(!keep){ $("laySub").hidden = true; document.body.classList.remove("k2sub"); } lfHead(); k2LayKbs();
+  if(!keep){ $("laySub").hidden = true; document.body.classList.remove("k2sub"); $("layers").style.height = ""; } lfHead(); k2LayKbs();
 }
 // Linien-Pfeil im Bereich: zweite Seite statt Aufklappen darunter; Tipp auf das Karten-Menü dahinter schließt nur den Bereich
 $("laySub").addEventListener("click", function(e){

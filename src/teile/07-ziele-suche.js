@@ -496,8 +496,8 @@ function zTripsIn(zid){ var z = Z(zid); if(!z) return [];
   return liveIds().filter(function(tid){ var t = S.trips[tid]; return t && (t.orte||[]).some(function(o){ return hasLoc(o) && zielHas(z, o); }); })
     .sort(function(a, b){ return ((S.trips[b]||{}).start||"").localeCompare((S.trips[a]||{}).start||""); }); }
 function zHero(zid, back, gear, sub){ var z = S.trips[zid], cov = tripCover(zid);
-  return "<div class=\"rsp-hero"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(zid)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(z.name))+"</i>")+
-    "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\""+back+"\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+gear+"</div>"+
+  return "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\""+back+"\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+gear+"</div>"+
+    "<div class=\"rsp-hero"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(zid)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(z.name))+"</i>")+
     "<div class=\"rsp-tt\"><b>"+esc(z.name)+"</b>"+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</div></div>"; }
 function zDetailHTML(zid){
   if(zCatZ!==zid){ zCat = {}; zCatZ = zid; zImpF = false; zAll = false; }

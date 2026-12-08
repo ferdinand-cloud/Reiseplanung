@@ -146,7 +146,8 @@ async function click(sel){
   // Filter-Bereich (Ferdinand 08.12.): Linien sind eine eigene Seite – erneutes Antippen des Pfeils = ‹ zurück; × des Karten-Menüs schließt erst den Bereich darüber
   const lnm = /^#lnBtn-(sub|bus)$/.exec(sel), lpg = await page.evaluate(() => { const s = document.getElementById("laySub"); return s && !s.hidden ? (s.getAttribute("data-pg") || "-") : ""; });
   if(lnm && lpg && lpg!=="-"){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); if(lpg===lnm[1]) return; }
-  if(sel==="#layers .l-x" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } }
+  if(sel==="#lKbs [data-k=tr]" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } return; } // offener ÖPNV-Bereich: zuklappen = ×
+    if(sel==="#layers .l-x" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } }
   const km = /^(?:#body )?\.dkbs \[data-act=(daymore|recap|rtoggle)\]$/.exec(sel);
   if(km && await page.evaluate(() => document.body.classList.contains("k2e"))){
     // Planungsmodus „Reiter oben“ (08.12.): kein ⋯ mehr auf dem Telefon – Tests öffnen das (unsichtbare) Menü des Tages direkt; Rückblick sitzt in „Tag wählen“
@@ -283,7 +284,7 @@ await test("Tag wählen: „Alle Tage anzeigen“ zeigt die gesamte Reise auf de
   ok(await visible("#catPop .dayall"), "Knopf „Alle Tage anzeigen“ fehlt");
   ok(await rp(`$("catPop").querySelector(".daylist button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
   await shot("alle-tage-pop");
-  await click("#catPop .dayall");
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))); await click("#catPop .dayall"); // Pop-up erst fertig einblenden lassen
   ok(await rp(`allOn()`), "Gesamtansicht nicht aktiv");
   ok(!(await visible("#catPop")), "Pop-up bleibt offen");
   ok(await rp(`$("k2h").textContent.indexOf("Alle") > -1`), "Tageskreis zeigt nicht „Alle“");
@@ -486,6 +487,7 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
   ok(await rp(`window.__chdoc && window.__chdoc.last.t==="Gern, 9 Uhr?" && window.__chid==="c1" && CBN.cid2==="c3"`), "Antwort ging nicht an den ursprünglichen Chat");
   ok(await visible("#chBan2"), "Neuer Banner verschwindet mit dem Senden der Antwort");
+  ok(!(await visible("#toast")) || !(await page.locator("#toast").innerText()).includes("Gesendet"), "Nach der Schnellantwort erscheint „Gesendet“");
   ok(await rp(`window.__msgs.length===1 && window.__msgs[0].t==="Gern, 9 Uhr?"`), "Schnellantwort nicht gesendet");
   ok(await rp(`!!window.__chdoc && !("read" in window.__chdoc)`), "Schnellantwort schreibt „read“ ins Chat-Dokument (seit Regeln Stand 10 verboten)");
   ok(!(await visible("#chBan")), "Banner bleibt nach dem Senden stehen");
@@ -3605,6 +3607,22 @@ await test("Ganze Linie zeigen: Linie in der Wegbeschreibung antippen, Strecke v
   await shot("ganze-linie");
   await click("#lineV [data-act=lineVclose]");
   ok(await rp(`LINEV===null && !document.getElementById("lineV")`), "Ganze Linie lässt sich nicht ausblenden");
+});
+
+await test("Pop-up-Menüs „Ruhige Glasliste“: +-Menü und ⋯-Menüs mit Glas, Ecken 22, Symbol ohne Kasten, keine Trennlinien", async () => {
+  await seed();
+  const look = (id) => rp(`(function(){ var m = document.getElementById("${id}"), s = getComputedStyle(m), b = [].slice.call(m.querySelectorAll(":scope > button:not(.cm-del)")), a = m.querySelector(":scope > button > .ai:not(.on)");
+    return {r:s.borderRadius, bf:s.backdropFilter, n:b.length, w:b.map(function(x){ return getComputedStyle(x).fontWeight; }), sep:b.slice(1).filter(function(x){ return getComputedStyle(x, "::before").display!=="none"; }).length,
+      aibg:a ? getComputedStyle(a).backgroundColor : "", aiw:a ? a.getBoundingClientRect().width : 0}; })()`);
+  const chk = (v, wo) => { ok(v.n > 1, wo+": keine Einträge"); ok(v.r==="22px", wo+": Ecken nicht 22: "+v.r); ok(/blur\(40px\)/.test(v.bf), wo+": kein Glas: "+v.bf);
+    ok(v.sep===0, wo+": Trennlinien zwischen Einträgen"); ok(v.w.every(w => w==="500"), wo+": Schrift nicht 500: "+v.w); ok(v.aibg==="rgba(0, 0, 0, 0)" && v.aiw <= 22, wo+": Symbol im Kasten: "+JSON.stringify(v)); };
+  await rp(`openAddPop(); true`); await page.waitForTimeout(150);
+  chk(await look("addMenu"), "Plus-Menü"); await rp(`closeAddMenu(); true`);
+  await rp(`openDayMore(cur, $("k2h").querySelector(".k2x") || $("camBtn")); true`); await page.waitForTimeout(150);
+  chk(await look("jpMenu"), "⋯ am Tag"); await rp(`closeJpMore(); true`);
+  await rp(`openCardMore($("camBtn"), "p1", "more"); true`); await page.waitForTimeout(150);
+  chk(await look("jpMenu"), "⋯ am Ort");
+  ok(await page.locator("#jpMenu .cm-del").count()===1, "Löschen fehlt im Ort-Menü");
 });
 
 await test("Plus auf der Karte: Menü geht einmal auf und zuckt danach nicht erneut", async () => {
@@ -6760,6 +6778,24 @@ await test("Ziele: Pop-up „Neues Ziel“ im Querformat über dem Profil", asyn
   ok(await rp(`profOpen && !document.getElementById("profView").hidden`), "Profil geschlossen");
 }, QUER);
 
+await test("Reise-/Zielseite: Zurück und Zahnrad bleiben beim Scrollen oben stehen und antippbar", async () => {
+  await seed();
+  const chk = async (view) => { await page.waitForFunction(v => { const e = document.getElementById(v); return e && Math.abs(e.getBoundingClientRect().left) < 1; }, view, {timeout:3000}).catch(() => {}); await page.waitForTimeout(100); return page.evaluate(v => { const el = document.getElementById(v), to = document.getElementById("toast"); if(to) to.hidden = true; el.scrollTop = 900; const r = [];
+    el.querySelectorAll(".rsp-top .chi-x").forEach(b => { const q = b.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width/2, q.top + q.height/2); r.push({top:Math.round(q.top), hit:!!hit && (hit===b || b.contains(hit)), what:hit ? (hit.id || hit.className || hit.tagName) + "|" + (hit.closest("[id]") || {}).id : ""}); });
+    return {st:el.scrollTop, r}; }, view); };
+  await rp(`openProfile(); rspOpen(S.cur); true`); await page.waitForTimeout(700);
+  const a = await chk("rspView");
+  ok(a.st > 200 && a.r.length===2 && a.r.every(x => x.top >= 0 && x.top < 80 && x.hit), "Reiseseite: Knöpfe nicht oben sichtbar "+JSON.stringify(a));
+  await shot("reiseseite-gescrollt");
+  await page.locator("#rspView .rsp-gear").click(); await page.waitForTimeout(500);
+  ok(await rp(`PL.open && PL.v==="set"`), "Zahnrad nach dem Scrollen nicht antippbar");
+  await rp(`plClose ? plClose() : null; true`).catch(() => {}); await rp(`rspClose(true); closeProfile(); var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); for(var i = 0; i < 8; i++) zielMerk(z, {n:"Ort "+i, c:"sight", la:41.89 + i/300, lo:12.47}, false); save(); openZiele(z); true`); await page.waitForTimeout(700);
+  const b = await chk("zsView");
+  ok(b.st > 200 && b.r.length===2 && b.r.every(x => x.top >= 0 && x.top < 80 && x.hit), "Zielseite: Knöpfe nicht oben sichtbar "+JSON.stringify(b));
+  await page.locator("#zsView .rsp-top [data-act=zback]").click(); await page.waitForTimeout(600);
+  ok(await rp(`$("zsView").hidden && profOpen`), "Zurück nach dem Scrollen nicht antippbar");
+  await rp(`closeProfile(); true`);
+});
 await test("Zielseite: Ziel-Kachel öffnet Vollbildseite von rechts statt Pop-up; Einstellungen als Unterseite; Zurück aufs Profil; Reisen hierhin; Tastatur verdeckt das Feld nicht", async () => {
   await seed();
   await rp(`var z = zielNew("New York", {id:"o1", n:"New York", la:40.73, lo:-73.99, r:30000}); window.__z = z; for(var i = 0; i < 6; i++) zielMerk(z, {n:"Ort "+i, c:"sight", la:40.70 + i/100, lo:-73.99}, false); save(); openZiele(); true`); await page.waitForTimeout(250);
@@ -10158,16 +10194,22 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(250);
   ok(!(await visible("#laySub")) && await visible("#layers") && await page.evaluate(() => document.getElementById("layers").contains(document.getElementById("lTrGrp")) && !document.querySelector("#lKbs .lyk.sub")), "× schließt nicht nur den Filter-Bereich");
   // Wünsche: Kategorien im Bereich; Tipp aufs Karten-Menü dahinter schließt nur den Bereich (schaltet nichts um)
-  await laySet("lWish", true); await page.waitForTimeout(100);
+  await laySet("lWish", true); await laySet("lPoi", true); await page.waitForTimeout(150);
+  // Ferdinand 08.12.: auch bei Wünsche/Cafés bleibt das Karten-Menü stehen (zugeklappte Kategorien nehmen keinen Platz ein)
+  const lay = () => page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return [r.top, r.height].map(Math.round).join(); });
+  ok(await page.evaluate(() => ["wishCats","poiCats"].every(id => document.getElementById(id).getBoundingClientRect().height===0)), "zugeklappte Kategorien nehmen im Karten-Menü Platz ein");
+  const w1 = await lay();
   await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
+  const w2 = await lay(); ok(w1===w2, "Karten-Menü verändert sich beim Öffnen von Wünsche: "+w1+" → "+w2);
   ok(await page.evaluate(() => document.getElementById("lsT").textContent==="Wünsche" && document.getElementById("laySub").contains(document.getElementById("wishCats"))) && await visible("#wishCats .pc"), "Wünsche-Filter nicht im Bereich");
   await shot("karte-filter-wuensche");
   const w0 = await rp(`layers.wish`);
   await page.mouse.click(195, (await page.locator("#layers .l-hd b").boundingBox()).y + 8); await page.waitForTimeout(250);
   ok(!(await visible("#laySub")) && await visible("#layers") && await rp(`layers.wish`)===w0, "Tipp aufs Karten-Menü schließt den Filter-Bereich nicht (oder schaltet um)");
   // Cafés: Kategorien; Tipp auf die Karte schließt alles
-  await laySet("lPoi", true); await page.waitForTimeout(100);
+  const p1 = await lay();
   await page.locator("#lKbs [data-k=poi]").click(); await page.waitForTimeout(400);
+  const p2 = await lay(); ok(p1===p2, "Karten-Menü verändert sich beim Öffnen von Cafés: "+p1+" → "+p2);
   ok(await page.evaluate(() => /Cafés/.test(document.getElementById("lsT").textContent)) && await visible("#poiCats .pc"), "Cafés-Filter nicht im Bereich");
   await shot("karte-filter-cafes");
   await rp(`closeMenus(); true`); await page.waitForTimeout(200);
@@ -10632,6 +10674,40 @@ await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseit
   // auf einer Seite mit Leiste passiert nichts
   await swipe(60, 330);
   ok(await rp(`!PL.open && $("acctPop").hidden`) && await gone(), "Wischen auf der Karte löst etwas aus");
+});
+
+await test("Reise ankündigen: erscheint als Story bei den Empfängern (Tipp schicken aus der Story), Reiseseite sofort aktuell, Mitteilung auch für Ankündigungen vor dem ersten Start", async () => {
+  await seed();
+  // Reiseseite: nach Ankündigen ohne Schließen aktuell
+  await rp(`(function(){ PROF = {name:"tester"}; FR.friends = [{uid:"u1", name:"Anna"}]; rspOpen("t_test"); return 1; })()`); await page.waitForTimeout(300);
+  ok(await rp(`$("rspView").innerHTML.indexOf("Reise ankündigen") > -1`), "Ausgangslage: Reiseseite ohne „Reise ankündigen“");
+  await rp(`(function(){ anWrite({id:"anR1", src:"t_test", kind:"t", z:"New York", o:[], msg:"", from:"", to:"", aud:"fr", at:Date.now(), until:"", rcp:[]}, ["u1"], {}); return 1; })()`); await page.waitForTimeout(200);
+  ok(await rp(`$("rspView").innerHTML.indexOf("Tipps zu deiner Ankündigung") > -1`), "Reiseseite nach dem Ankündigen nicht sofort aktuell");
+  await rp(`(function(){ anWrite(Object.assign({}, anGet("anR1")), [], {end:true}); return 1; })()`); await page.waitForTimeout(200);
+  ok(await rp(`$("rspView").innerHTML.indexOf("Tipps zu deiner Ankündigung")===-1`), "Reiseseite nach dem Beenden nicht sofort aktuell");
+  await rp(`rspClose(true); true`);
+  // Story anlegen: Auswahl → lv g mit genau den Empfängern, Ankündigungsdaten an der Story
+  const st = await rp(`(function(){ window.__sets = []; var D = function(){ return {exists:false, data:function(){ return null; }}; };
+    var mk = function(path){ return {doc:function(id){ var pth = path+"/"+(id||"auto"); return {id:id||"s_an", get:function(){ return Promise.resolve(D()); }, set:function(d){ __sets.push([pth, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(c){ return mk(pth+"/"+c); }}; },
+      orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[], size:0}); }, onSnapshot:function(){ return function(){}; }}; };
+    fbDb = {collection:mk, runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }};
+    AN.mine.push({id:"anS1", src:"t_test", z:"Lissabon", from:"2027-04-12", to:"2027-04-19", msg:"Tipps?", aud:"sel"});
+    return anStory({id:"anS1", src:"t_test", z:"Lissabon", from:"2027-04-12", to:"2027-04-19", msg:"Tipps?", aud:"sel"}, ["u1", "u2"]).then(function(){ var x = __sets.filter(function(y){ return y[0].indexOf("stories/u_me/items/")===0; })[0];
+      return x ? {lv:x[1].lv, to:(x[1].to||[]).join(), z:x[1].an && x[1].an.z, tt:x[1].an && x[1].an.tt, idx:__sets.some(function(y){ return y[0].indexOf("stidx/u_me")===0; }), stid:anGet("anS1").stid} : null; }); })()`);
+  ok(st && st.lv==="g" && st.to==="u1,u2" && st.z==="Lissabon" && st.tt==="2027-04-19", "Story der Ankündigung falsch: "+JSON.stringify(st));
+  ok(st.stid==="s_an", "Story-Kennung nicht an der Ankündigung gemerkt (für Beenden)");
+  // Empfänger: Story in der Leiste, Vollbild mit Ziel/Zeitraum/Nachricht, „Tipp schicken“ öffnet das Tipp-Fenster
+  await rp(`(function(){ var now = Date.now(); FR.friends = [{uid:"u1", name:"Anna"}]; CHPROF.u1 = {name:"Anna"};
+    AN.inbox = [{key:"u1_anX", by:"u1", byn:"Anna", pid:"anX", z:"Lissabon", o:[{n:"Lissabon", la:38.72, lo:-9.14, r:30000}], from:"2027-04-12", to:"2027-04-19", msg:"Wo soll ich hin?", until:"2099-01-01", at:now}];
+    ST.by = {u1:[{id:"sA", by:"u1", lv:"f", to:[], at:now-60000, exp:now+3600000, th:"", pl:null, tr:"", name:"Anna", tx:"", an:{pid:"anX", z:"Lissabon", from:"2027-04-12", tt:"2027-04-19", msg:"Wo soll ich hin?"}}]};
+    ST.at = now; ST.own = []; STSEEN = {}; openDcPage(); return 1; })()`); await page.waitForTimeout(300);
+  await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
+  ok(await rp(`var a = $("stV").querySelector(".stv-an"); !!a && a.textContent.indexOf("Lissabon") > -1 && a.textContent.indexOf("Wo soll ich hin?") > -1 && a.textContent.indexOf("plant eine Reise") > -1`), "Story der Ankündigung zeigt Ziel/Nachricht nicht");
+  await shot("ankuendigung-story");
+  await page.tap("#stV [data-sv=ansend]"); await page.waitForTimeout(400);
+  ok(await rp(`$("stV").hidden !== false || !$("stV").classList.contains("on")`) && await rp(`!!ANS && !$("anPop").hidden`), "„Tipp schicken“ aus der Story öffnet das Tipp-Fenster nicht");
+  // Mitteilung: erstes Beobachten meldet auch Ankündigungen von vor dem ersten Start (bis 3 Wochen)
+  ok(await rp(`anWatch.toString().indexOf("21*864e5") > -1`), "Erster Start: Zeitgrenze für Mitteilungen fehlt");
 });
 
 await test("Reise ankündigen mit vielen Freunden: Kopien einzeln geschrieben (Firestore-Grenze 20 Zugriffe je Sammel-Schreiben, Fehler 08.12.)", async () => {

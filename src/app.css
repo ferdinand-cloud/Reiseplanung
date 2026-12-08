@@ -6612,9 +6612,11 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 .rsp-hero.lt{background:linear-gradient(145deg,var(--cc),color-mix(in srgb,var(--cc) 50%,#000))}
 .rsp-hero.lt > i{position:absolute;inset:0;display:grid;place-items:center;font:600 64px/1 var(--f-body);font-style:normal;color:rgba(255,255,255,.55)}
 .rsp-hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,0) 32%,rgba(0,0,0,0) 48%,rgba(0,0,0,.55))}
-.rsp-hero .rsp-top{position:absolute;left:0;right:0;top:0;z-index:2;background:none!important}
-.rsp-hero .chi-x{background:rgba(255,255,255,.6);color:#1C1C1E}
-.rsp-hero .chi-x svg{width:20px;height:20px}
+/* Zurück + Zahnrad kleben oben über dem Titelbild und bleiben beim Scrollen stehen (Ferdinand 08.12.2026): Leiste ohne eigene Höhe */
+.chi.rsp .rsp-top{position:sticky;top:0;z-index:5;height:0;padding:0 14px;overflow:visible;align-items:flex-start;background:none!important;pointer-events:none}
+.chi.rsp .rsp-top > *{margin-top:calc(env(safe-area-inset-top,0px) + 8px)}
+.chi.rsp .rsp-top .chi-x{pointer-events:auto;background:rgba(255,255,255,.72);color:#1C1C1E;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 8px rgba(0,0,0,.14)}
+.chi.rsp .rsp-top .chi-x svg{width:20px;height:20px}
 .rsp-tt{position:absolute;left:20px;right:20px;bottom:16px;z-index:1}
 .rsp-tt b{display:block;font:600 26px/1.15 var(--f-body);letter-spacing:-.3px;text-shadow:0 1px 8px rgba(0,0,0,.25)}
 .rsp-tt b,.rsp-tt small{color:#fff}.rsp-tt small{display:block;font:400 14px/1.3 var(--f-body);opacity:.92;margin-top:3px}
@@ -6783,6 +6785,8 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .ak-ck.on{background:var(--accent);border-color:var(--accent);color:var(--onac,#fff)}.ak-ck svg{width:14px;height:14px}
 .ask-card .ak-main{margin:20px 0 0;width:100%}
 #body:has(.wtop input:not(:placeholder-shown)) .k2sugs{display:none} /* beim Suchen in Gemerkt nur die Treffer */
+/* zugeklappte Kategorien (Wünsche/Cafés) nehmen im Karten-Menü keinen Platz ein (.lines-Regel oben setzte display:grid) – sonst springt das Menü beim Öffnen des Filter-Bereichs */
+body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[hidden]{display:none !important}
 
 /* „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026): Bereich von unten wie „Tipps holen“ – fährt ganz von unten ein (srup, UPV),
    deckende Fläche, Höhe nach Inhalt; Reise-Karte mit Titelbild, runde Knöpfe „Wer sieht es“ */
@@ -6808,3 +6812,30 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .an-selsum svg{width:14px;height:14px}
 .an-htg .an-tgl{display:block;width:51px;height:31px;border-radius:16px}.an-htg .an-tgl i{width:27px;height:27px}.an-htg .an-tgl.on i{transform:translateX(20px)}
 #body .dsugs.k2sugs{margin-top:-14px} /* Gemerkt: kleiner Abstand Filter → „Passt zu …“ wie Filter → Kacheln */
+
+/* Ankündigung als Story (08.12.2026): Glas-Karte mittig über dem (unscharfen) Titelbild, sonst ruhiger Blauverlauf */
+#stV:has(.stv-an) .stv-img{background:linear-gradient(165deg,#7d9bd0 0%,#4F74B3 55%,#2c4677 100%)}
+#stV .stv-an{position:absolute;left:22px;right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 20px 20px;border-radius:26px;
+  background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.18);color:#fff}
+#stV .stv-an-ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#4F74B3;margin-bottom:6px}
+#stV .stv-an-ic svg{width:24px;height:24px}
+#stV .stv-an small{font:500 13.5px/1.3 var(--f-body);color:rgba(255,255,255,.88) !important;opacity:1}
+#stV .stv-an b{font:600 28px/1.2 var(--f-body);overflow-wrap:anywhere}
+#stV .stv-an em{font:500 15.5px/1.3 var(--f-body);font-style:normal;opacity:.95}
+#stV .stv-an p{margin:8px 0 0;font:400 15.5px/1.4 var(--f-body);opacity:.95;overflow-wrap:anywhere}
+#stV .stv-an-b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;margin-top:16px;height:44px;padding:0 20px;border-radius:22px;background:#fff;color:#1C1C1E;font:600 15px var(--f-body)}
+#stV .stv-an-b svg{width:18px;height:18px;color:#4F74B3}
+/* Pop-up-Menüs am Knopf: „Ruhige Glasliste“ (Ferdinand 08.12.2026, Entwurf A, Bilder popup-menues/) – gilt für ALLE kleinen Menüs (#addMenu „+“, #jpMenu ⋯/Auswahl).
+   Glas wie die Menüs der Kartensuche, Ecken 22, Symbol frei ohne Kasten, keine Trennlinien, gedrückt/gewählt = graue Fläche. Nicht: Bereich von unten (.lm-sheet), Formular (.wide). */
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-radius:22px;background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid color-mix(in srgb,#fff 45%,transparent) !important;box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06) !important}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-color:rgba(255,255,255,.08) !important} }
+:root[data-theme="dark"] :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-color:rgba(255,255,255,.08) !important}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button:not(.cm-del){border-radius:15px;padding:11px 12px;gap:12px;font:500 15.5px/1.25 var(--f-body);background:none}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button + button::before{display:none}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button:not(.cm-del):is(:active,.sel,[aria-checked=true]){background:var(--fill)}
+@media (hover:hover){ :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button:not(.cm-del):hover{background:var(--fill)} }
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button > .ai:not(.on):not(:has(.ch-av)){width:22px;height:22px;flex:0 0 22px;border-radius:0;background:none}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button > .ai svg{width:20px;height:20px}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button .cm-t b{font-weight:500}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button.cm-del{border-radius:15px}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide):has(.cm-h) > button:not(.cm-del){padding:9px 12px}
