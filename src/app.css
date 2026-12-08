@@ -6938,3 +6938,7 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
   .card > .ctop > .x{right:-2px !important}
   .card > .ctop > .edpen.cpen{right:42px !important}
 }}
+/* Ortskarte (08.12.2026, 2. Anlauf): × und Stift/Auge als normale Elemente am Ende der Titelzeile, ohne absolute/klebende Lage */
+.card .ch:has(> .cbt){padding-right:0 !important}
+.card .ch > .cbt{display:flex;gap:8px;margin-left:auto;align-self:flex-start;flex:0 0 auto}
+.card .ch > .cbt > .x,.card .ch > .cbt > .edpen{position:static !important;inset:auto !important;top:auto !important;right:auto !important;flex:0 0 36px;width:36px !important;height:36px !important;margin:0 !important;transform:none !important}

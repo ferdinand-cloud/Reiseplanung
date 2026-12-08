@@ -737,7 +737,9 @@ function renderGo(live){
    mit der Karte mitfahren – auf dem iPhone blieben absolut gesetzte Knöpfe sonst stehen (Ferdinand 08.12.2026) */
 function renderCard(){ renderCardIn(); var el = $("card"); if(!el || el.hidden) return;
   var bs = [].filter.call(el.children, function(c){ return c.matches(".x,.edpen"); }); if(!bs.length) return;
-  var w = document.createElement("div"); w.className = "ctop"; el.insertBefore(w, el.firstChild); bs.forEach(function(b){ w.appendChild(b); }); }
+  // mit Titelzeile (.ch): Knöpfe als normale Elemente am Ende der Titelzeile – ohne eigene Ebene (iOS verschob absolut/klebend gesetzte nicht mit)
+  var ch = [].filter.call(el.children, function(c){ return c.classList.contains("ch"); })[0], w = document.createElement(ch ? "span" : "div");
+  w.className = ch ? "cbt" : "ctop"; if(ch) ch.appendChild(w); else el.insertBefore(w, el.firstChild); bs.sort(function(a, b){ return (a.classList.contains("x") ? 1 : 0) - (b.classList.contains("x") ? 1 : 0); }).forEach(function(b){ w.appendChild(b); }); } // Stift/Auge links, × rechts
 function renderCardIn(){
   var el = $("card");
   if(!sel){ el.hidden = true; return; }
