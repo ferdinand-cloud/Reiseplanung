@@ -709,6 +709,15 @@ document.addEventListener("click", function(e){
     case "cmdel": var cdid = t.getAttribute("data-cid"), ccol = "comments"; Object.keys(CMTS).forEach(function(k){ (CMTS[k]||[]).forEach(function(c){ if(c.id===cdid && c.col) ccol = c.col; }); });
       tripRef(S.cur).collection(ccol).doc(cdid).delete(); break;
     case "grppick": grpEdit = null; openGrpPop(id); break;
+    case "grpplan": closeJpMore(); gtOpen(t.getAttribute("data-g")); break;
+    case "gtday": gtDay(t.getAttribute("data-day")); break;
+    case "gttog": gtTog(t.getAttribute("data-pid")); break;
+    case "gtsave": gtSave(); break;
+    case "grpshare": chGrpMenu(t.getAttribute("data-g"), t); break;
+    case "chgrpto": chGrpTo(t.getAttribute("data-uid"), t.getAttribute("data-g")); break;
+    case "chgrptake": chGrpTake(t.getAttribute("data-k")); break;
+    case "grpnk": GRPNEWK = t.getAttribute("data-k")==="t" ? "t" : "o"; var gnv = $("grpNewIn") ? $("grpNewIn").value : ""; openGrpPop(grpTarget); if($("grpNewIn")) $("grpNewIn").value = gnv; break;
+    case "grpkind": grpKindSet(t.getAttribute("data-g"), t.getAttribute("data-k")); openGrpPop(grpTarget); renderSheet(); scheduleOverlay(); break;
     case "grpmanage": grpEdit = null; openGrpPop(null); break;
     case "grpset": setGroup(grpTarget, t.getAttribute("data-g")); openGrpPop(grpTarget); renderSheet(); renderCard(); scheduleOverlay(); if(jp && !$("jPop").hidden) renderJPop(); break;
     case "grpedit": grpEdit = grpEdit===t.getAttribute("data-g") ? null : t.getAttribute("data-g"); openGrpPop(grpTarget); var gi = $("grpRenIn"); if(gi) gi.focus(); break;
@@ -1154,13 +1163,13 @@ document.addEventListener("submit", function(e){
     var gn = ($("grpNewIn").value||"").trim(); if(!gn){ $("grpNewIn").focus(); return; }
     var tg2 = T(); tg2.groups = tg2.groups || {};
     var ex = groups().filter(function(g){ return g.n.toLowerCase()===gn.toLowerCase(); })[0], gid = ex ? ex.id : uid("g");
-    if(!ex) tg2.groups[gid] = {n:gn.slice(0,40)};
+    if(!ex) tg2.groups[gid] = {n:gn.slice(0,40), k:GRPNEWK};
     if(grpTarget){ setGroup(grpTarget, gid, true); openGrpPop(grpTarget); renderSheet(); renderCard(); toast(P(grpTarget).n+" ist jetzt in „"+gn+"“", false); } else { save(); openGrpPop(null); }
     renderSheet(); renderCard(); return;
   }
   if(id==="grpRen"){
     var rg = e.target.getAttribute("data-g"), rn = ($("grpRenIn").value||"").trim(); if(!rn) return;
-    (T().groups||{})[rg] = {n:rn.slice(0,40)}; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); renderCard(); return;
+    (T().groups||{})[rg] = Object.assign({}, (T().groups||{})[rg], {n:rn.slice(0,40)}); grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); renderCard(); return;
   }
   if(id==="suForm"){
     var sm = $("suMail").value.trim(), sn = $("suName").value.trim().replace(/^@/, ""), p1 = $("suPw").value, p2 = $("suPw2").value;

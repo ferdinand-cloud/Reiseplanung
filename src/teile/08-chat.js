@@ -431,7 +431,7 @@ function chMsgsHTML(){
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(atn(chName(m.from)))+"</small>";
     h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
-      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? chDayCard(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
+      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
       chRxHTML(m)+(tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
   });
   return h;
@@ -597,7 +597,7 @@ function chNewStart(){ var el = $("chView"); if(!el || !acct.user) return;
 // Vorschlag angetippt: Name übernehmen, weiter zur Nachricht
 function chNewPick(u){ var i = $("chNewIn"); chNewU = u; chNewQ = chName(u); if(i) i.value = chNewQ; renderChNew();
   var m = $("chIn"); if(m) try { m.focus({preventScroll:true}); } catch(e){ m.focus(); } }
-function renderChDraft(){ var b = $("chDraftBox"); if(!b) return; if(chDraft) chSugSet(null); b.innerHTML = chDraft && chDraft.al ? chAlDraftHTML(chDraft) : chDraft ? "<div class=\"ch-dr\">"+(chIsPhoto(chDraft) ? chPhotoCard(chDraft, "", true) : chIsDay(chDraft) ? chDayCard(chDraft, "", true) : chPlaceCard(chDraft, "", true))+"<button type=\"button\" class=\"ch-drx\" data-act=\"chdrx\" aria-label=\"Ort entfernen\">✕</button></div>" : ""; b.hidden = !chDraft; chCompUpd(); }
+function renderChDraft(){ var b = $("chDraftBox"); if(!b) return; if(chDraft) chSugSet(null); b.innerHTML = chDraft && chDraft.al ? chAlDraftHTML(chDraft) : chDraft ? "<div class=\"ch-dr\">"+(chIsPhoto(chDraft) ? chPhotoCard(chDraft, "", true) : chIsDay(chDraft) ? (chDraft.gn ? chGrpCard : chDayCard)(chDraft, "", true) : chPlaceCard(chDraft, "", true))+"<button type=\"button\" class=\"ch-drx\" data-act=\"chdrx\" aria-label=\"Ort entfernen\">✕</button></div>" : ""; b.hidden = !chDraft; chCompUpd(); }
 /* Foto-Nachricht = geteiltes Foto (Kennung + Reise + Ort); ein Ort mit Vorschaubild hat in .ph Bilddaten und ist KEIN Foto */
 // ältere Nachrichten: als Foto gespeicherte Orte (mit Vorschaubild) wieder als Ort behandeln
 // Antwort auf eine Story: kleines Vorschaubild über der Nachricht
@@ -1567,7 +1567,7 @@ function chShowPl(chpl){ if(!chpl) return; var chm = chMatch(chpl); closeChPage(
         if(P(chm.pid)){ var chdk = dayOf(chm.pid); if(chdk) cur = chdk; tab = chdk ? "day" : "wish"; renderAll(); select(chm.pid); revealPoint(P(chm.pid), 16, true); } }
       else { poiSel = {n:chpl.n, cls:"", sub:"", c:chpl.c || "sight", la:chpl.la, lo:chpl.lo, addr:chpl.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:chpl.la, lo:chpl.lo}, 16, true); } }
 // Kurztext für die Chat-Liste (last.place)
-function chLastPl(pl){ return chIsPhoto(pl) ? "Foto · "+pl.n : chIsDay(pl) ? "Tag "+pl.dn+" · "+pl.dt : pl.n; }
+function chLastPl(pl){ return chIsPhoto(pl) ? "Foto · "+pl.n : chIsDay(pl) ? (pl.gn ? "Gruppe · "+pl.gn : "Tag "+pl.dn+" · "+pl.dt) : pl.n; }
 /* ---------- Tag im Chat teilen: Tagesplan als Karte (day = {dn, dt, trip, km, st:[Stopps]}); Empfänger übernimmt ihn auf einen eigenen Tag ---------- */
 function chIsDay(o){ return !!(o && o.st && o.st.length); }
 // gleicher Ort in der aktuellen Reise (wie chMatch, aber nur hier)

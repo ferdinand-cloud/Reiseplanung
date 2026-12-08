@@ -7172,6 +7172,46 @@ body.kb .pop:has(> .pop-card > .pop-head),.pop.kbpin:has(> .pop-card > .pop-head
 .pop > .pop-card .gp-nav button b{font:500 12.5px/1.2 var(--f-body)}
 .pop > .pop-card .gp-nav button:active .gp-rb{filter:brightness(.94)}
 .pop > .pop-card .gp-ext{height:50px;border:0;border-radius:16px;background:var(--pg-isl,var(--card));color:var(--accent);font:500 15.5px/1 var(--f-body)}
+/* Gruppen ausbauen (Ferdinand 08.12.2026): Gruppenleiste in der Wunschliste, Einplanen-Bereich, Ort/Thema, Kapsel auf der Karte, Tagesplan-Überschrift */
+.gbar{display:flex;align-items:center;gap:10px;margin:6px 0 8px;padding:10px 10px 10px 12px;border-radius:16px;background:var(--glass-hi,var(--sheet));border:.5px solid var(--glass-bd,var(--line))}
+.gbar-i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(118,118,128,.12);color:var(--ink)}
+.gbar-i svg{width:16px;height:16px}
+.gbar-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.gbar-t b{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbar-t small{font-size:12px;color:var(--muted)}
+.gbar-b{flex:none;display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;border:0;background:var(--accent);color:#fff;font:600 13px var(--f-body)}
+.gbar-b svg{width:15px;height:15px}
+.gbar-b.gbar-s{width:34px;padding:0;justify-content:center;background:rgba(118,118,128,.14);color:var(--ink)}
+.gpr{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:1px}
+.gtx{display:flex;flex-direction:column;min-width:0;flex:1;text-align:left}
+.gkind{display:flex;gap:4px;width:100%;margin-top:8px;padding:3px;border-radius:12px;background:rgba(118,118,128,.12)}
+.gkind button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;height:32px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 13px var(--f-body)}
+.gkind button[aria-checked=true]{background:var(--sheet);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.gkind svg{width:14px;height:14px}
+form.gnew:has(.gkind),form.gedit:has(.gkind){flex-wrap:wrap}
+.gt-card .gt-days{margin:2px 0 6px}
+.gt-hint{margin:0 2px 8px}
+.gt-list .gt-t{display:flex;flex-direction:column;min-width:0;flex:1;text-align:left}
+.gt-list .gt-t small{font-size:12px;color:var(--muted)}
+.gt-list .gt-here{opacity:.6}
+.gt-ok{width:100%;margin-top:10px}
+.gt-ok[aria-disabled=true]{opacity:.45}
+#ov .gcap rect{fill:var(--sheet);stroke:var(--line);stroke-width:.8;filter:drop-shadow(0 2px 6px rgba(0,0,0,.18))}
+#ov .gcap text{font:650 13px var(--f-body);fill:var(--ink)}
+#ov .gcap .gcap-c{fill:var(--muted);font-weight:600}
+/* Tagesplan: Gruppe klar übergeordnet, Orte eingerückt darunter mit Linie */
+li.dgh{margin:12px 0 0}
+.dgh-b{font-size:14px;color:var(--ink);padding:4px 4px 2px}
+.dgh-b b{font-size:15px;font-weight:700}
+.dgh-b small{color:var(--muted)}
+.dgh-b svg{width:17px;height:17px;flex:0 0 17px}
+li.st.dgm{margin-left:16px;position:relative}
+li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2px;border-radius:1px;background:rgba(118,118,128,.28)}
+.ch-grb{display:grid;place-items:center;background:rgba(118,118,128,.16)!important;color:var(--ink)}
+.ch-grb svg{width:13px;height:13px}
+.gt-list{max-height:min(46vh,380px);overflow-y:auto}
+.gt-list .cic{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center}
+.gt-list .cic svg{width:18px;height:18px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11905,7 +11945,7 @@ function chMsgsHTML(){
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(atn(chName(m.from)))+"</small>";
     h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
-      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? chDayCard(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
+      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
       chRxHTML(m)+(tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
   });
   return h;
@@ -12071,7 +12111,7 @@ function chNewStart(){ var el = $("chView"); if(!el || !acct.user) return;
 // Vorschlag angetippt: Name übernehmen, weiter zur Nachricht
 function chNewPick(u){ var i = $("chNewIn"); chNewU = u; chNewQ = chName(u); if(i) i.value = chNewQ; renderChNew();
   var m = $("chIn"); if(m) try { m.focus({preventScroll:true}); } catch(e){ m.focus(); } }
-function renderChDraft(){ var b = $("chDraftBox"); if(!b) return; if(chDraft) chSugSet(null); b.innerHTML = chDraft && chDraft.al ? chAlDraftHTML(chDraft) : chDraft ? "<div class=\"ch-dr\">"+(chIsPhoto(chDraft) ? chPhotoCard(chDraft, "", true) : chIsDay(chDraft) ? chDayCard(chDraft, "", true) : chPlaceCard(chDraft, "", true))+"<button type=\"button\" class=\"ch-drx\" data-act=\"chdrx\" aria-label=\"Ort entfernen\">✕</button></div>" : ""; b.hidden = !chDraft; chCompUpd(); }
+function renderChDraft(){ var b = $("chDraftBox"); if(!b) return; if(chDraft) chSugSet(null); b.innerHTML = chDraft && chDraft.al ? chAlDraftHTML(chDraft) : chDraft ? "<div class=\"ch-dr\">"+(chIsPhoto(chDraft) ? chPhotoCard(chDraft, "", true) : chIsDay(chDraft) ? (chDraft.gn ? chGrpCard : chDayCard)(chDraft, "", true) : chPlaceCard(chDraft, "", true))+"<button type=\"button\" class=\"ch-drx\" data-act=\"chdrx\" aria-label=\"Ort entfernen\">✕</button></div>" : ""; b.hidden = !chDraft; chCompUpd(); }
 /* Foto-Nachricht = geteiltes Foto (Kennung + Reise + Ort); ein Ort mit Vorschaubild hat in .ph Bilddaten und ist KEIN Foto */
 // ältere Nachrichten: als Foto gespeicherte Orte (mit Vorschaubild) wieder als Ort behandeln
 // Antwort auf eine Story: kleines Vorschaubild über der Nachricht
@@ -13041,7 +13081,7 @@ function chShowPl(chpl){ if(!chpl) return; var chm = chMatch(chpl); closeChPage(
         if(P(chm.pid)){ var chdk = dayOf(chm.pid); if(chdk) cur = chdk; tab = chdk ? "day" : "wish"; renderAll(); select(chm.pid); revealPoint(P(chm.pid), 16, true); } }
       else { poiSel = {n:chpl.n, cls:"", sub:"", c:chpl.c || "sight", la:chpl.la, lo:chpl.lo, addr:chpl.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:chpl.la, lo:chpl.lo}, 16, true); } }
 // Kurztext für die Chat-Liste (last.place)
-function chLastPl(pl){ return chIsPhoto(pl) ? "Foto · "+pl.n : chIsDay(pl) ? "Tag "+pl.dn+" · "+pl.dt : pl.n; }
+function chLastPl(pl){ return chIsPhoto(pl) ? "Foto · "+pl.n : chIsDay(pl) ? (pl.gn ? "Gruppe · "+pl.gn : "Tag "+pl.dn+" · "+pl.dt) : pl.n; }
 /* ---------- Tag im Chat teilen: Tagesplan als Karte (day = {dn, dt, trip, km, st:[Stopps]}); Empfänger übernimmt ihn auf einen eigenen Tag ---------- */
 function chIsDay(o){ return !!(o && o.st && o.st.length); }
 // gleicher Ort in der aktuellen Reise (wie chMatch, aber nur hier)
@@ -20344,7 +20384,7 @@ function drawOverlay(){
   }
   stSet(layers.sub && !trRO() && !DEST);
   // Wünsche (dezent) – als Kartenpunkte auf der Grafikkarte; Tipp-Positionen weiter nur für sichtbare
-  var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; LBLQ = []; MKF = [];
+  var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; GCMK = []; LBLQ = []; MKF = [];
   // Ziel-Ansicht: nur die Orte des Ziels (gemerkt: weiß mit Symbol, besucht: grau mit Haken), keine Reise-Inhalte
   var zs = zsOn(), far = farOn(); ZSMK = []; TCMK = [];
   if(zs && Z(zs) && !far) zsItems(zs).forEach(function(x, i){
@@ -20366,7 +20406,9 @@ function drawOverlay(){
       var strong = (tab==="wish" && activeList!=="open" && (w.list||"none")===activeList) || sugIds[w.id];
       wishMarks.push({w:w, q:pt(w), strong:strong});
     });
+    var gcp = !zoomed && !far ? grpCaps(wishMarks) : (GCMK = [], {svg:"", skip:{}}); s += gcp.svg;
     wishMarks.forEach(function(m){
+      if(gcp.skip[m.w.id]) return;
       var w = m.w, q = m.q, isSel = sel===w.id, cc = catCol(w.c), big = zoomed || m.strong || isSel;
       var ring = (tab==="day" && sugIds[w.id]) ? dayColor(cur) : cc, op = big ? 1 : .92, th = big && firstThumb(w.id);
       if(onScreen(q, 30)){ WISHN++; if(isSel) s += "<circle cx=\""+f1(q[0])+"\" cy=\""+f1(q[1])+"\" r=\"22\" fill=\""+cc+"\" opacity=\".16\"/>"; }
@@ -21328,6 +21370,7 @@ function tap(x, y){
   if(!lhit && flTap(x, y)) return;
   if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
   if(TCMK.length && farTap(x, y)) return;
+  if(GCMK.length && grpCapTap(x, y)) return;
   var vhit = !isRO() && VIAMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 16; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
   if(vhit){ openViaPop(vhit.li, vhit.vi); return; }
   // Ein- und Ausstieg einer ÖPNV-Etappe: Stationskarte mit „Navigieren“
@@ -24951,15 +24994,15 @@ function openGrpPop(pid){
   gs.forEach(function(g){
     var cnt = Object.keys(T().places).filter(function(k){ return !T().places[k].of && inGrp(T().places[k], g.id); }).length;
     if(grpEdit===g.id){
-      h += "<form class=\"gedit\" id=\"grpRen\" data-g=\""+g.id+"\"><input type=\"text\" id=\"grpRenIn\" value=\""+esc(g.n)+"\" maxlength=\"40\"><button type=\"submit\" class=\"btn s\">OK</button><button type=\"button\" class=\"btn g s warn\" data-act=\"grpdel\" data-g=\""+g.id+"\">Löschen</button></form>";
+      h += "<form class=\"gedit\" id=\"grpRen\" data-g=\""+g.id+"\"><input type=\"text\" id=\"grpRenIn\" value=\""+esc(g.n)+"\" maxlength=\"40\"><button type=\"submit\" class=\"btn s\">OK</button><button type=\"button\" class=\"btn g s warn\" data-act=\"grpdel\" data-g=\""+g.id+"\">Löschen</button>"+grpKindSeg("grpkind", grpIsOrt(g.id) ? "o" : "t", g.id)+"</form>";
     } else {
-      h += "<div class=\"grow\">"+(p ? "<button type=\"button\" data-act=\"grpset\" data-g=\""+g.id+"\" aria-pressed=\""+(cur0.indexOf(g.id) > -1)+"\"><span>"+esc(g.n)+"</span><small>"+cnt+"</small></button>" : "<span class=\"gname\">"+esc(g.n)+" <small>"+cnt+"</small></span>")+
+      h += "<div class=\"grow\">"+(p ? "<button type=\"button\" data-act=\"grpset\" data-g=\""+g.id+"\" aria-pressed=\""+(cur0.indexOf(g.id) > -1)+"\"><span class=\"gtx\"><span>"+esc(g.n)+"</span><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span><small>"+cnt+"</small></button>" : "<span class=\"gname\">"+esc(g.n)+" <small>"+cnt+"</small><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span>")+
            "<button type=\"button\" class=\"gedbtn\" data-act=\"grpedit\" data-g=\""+g.id+"\" aria-label=\"Gruppe umbenennen oder löschen\">"+ic("edit", "ii")+"</button></div>";
     }
   });
   if(!gs.length) h += "<p class=\"note\">Noch keine Gruppen. Lege unten die erste an, z. B. „Central Park“.</p>";
   else if(p) h += "<p class=\"note\">Mehrere Gruppen möglich.</p>";
-  h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button></form></div>";
+  h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button>"+grpKindSeg("grpnk", GRPNEWK, "")+"</form></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 // gid leer = aus allen Gruppen nehmen; sonst Gruppe an- oder abwählen (on: true = nur hinzufügen)
@@ -25008,8 +25051,8 @@ function dgSave(){
   if(!nm){ toast("Gib der Gruppe einen Namen", false); if(inp) inp.focus(); return; }
   t.groups = t.groups || {};
   var gid = DG.gid && t.groups[DG.gid] ? DG.gid : "";
-  if(gid){ if(t.groups[gid].n!==nm) t.groups[gid] = {n:nm}; }
-  else { var ex = groups().filter(function(g){ return g.n.toLowerCase()===nm.toLowerCase(); })[0]; gid = ex ? ex.id : uid("g"); if(!ex) t.groups[gid] = {n:nm}; }
+  if(gid){ if(t.groups[gid].n!==nm) t.groups[gid] = Object.assign({}, t.groups[gid], {n:nm}); }
+  else { var ex = groups().filter(function(g){ return g.n.toLowerCase()===nm.toLowerCase(); })[0]; gid = ex ? ex.id : uid("g"); if(!ex) t.groups[gid] = {n:nm, k:"o"}; }
   // Mitglieder = gewählte Spots des Tages; abgewählte Spots dieses Tages verlassen die Gruppe
   ord(k).forEach(function(id){ var p = P(id) && !isHStop(id) ? dgRoot(id) : null; if(p) dgSetIn(p, gid, sel.indexOf(id) > -1); });
   // die Spots rücken im Tagesplan zusammen, an die Stelle des ersten
@@ -25053,7 +25096,7 @@ function wishResults(){
       return "<p class=\"note wref\">Luftlinie ab "+esc(rf.lbl)+" · "+(wDistDir==="asc" ? "nächste zuerst" : "weiteste zuerst")+"</p><ul class=\"wl\">"+withD.map(function(x){ return wishRow(x.p); }).join("")+"</ul>";
     }
     if(wView==="grp"){
-      groups().forEach(function(g){ var ws = arr.filter(function(p){ return inGrp(p, g.id); }); if(ws.length) out += "<div class=\"sec\"><h4>"+ic("group", "ii")+" "+esc(g.n)+" · "+ws.length+"</h4><ul class=\"wl\">"+ws.map(wishRow).join("")+"</ul></div>"; });
+      groups().forEach(function(g){ var ws = arr.filter(function(p){ return inGrp(p, g.id); }); if(ws.length) out += "<div class=\"sec\">"+grpBar(g.id)+"<ul class=\"wl\">"+ws.map(wishRow).join("")+"</ul></div>"; });
       var rest = arr.filter(function(p){ return !gidsOf(p).length; });
       if(rest.length) out += "<div class=\"sec\"><h4>Ohne Gruppe · "+rest.length+"</h4><ul class=\"wl\">"+rest.map(wishRow).join("")+"</ul></div>";
       return out;
@@ -25061,7 +25104,7 @@ function wishResults(){
     CATS.forEach(function(c){ var ws = arr.filter(function(p){ return p.c===c[0]; }); if(ws.length) out += "<div class=\"sec\"><h4>"+icon(c[0],"ci")+esc(c[1])+" · "+ws.length+"</h4><ul class=\"wl\">"+ws.map(wishRow).join("")+"</ul></div>"; });
     return out;
   };
-  var h = "";
+  var h = grpSel && grpSel!=="none" && wView!=="grp" && grpName(grpSel) ? grpBar(grpSel) : "";
   if(q){
     // Bei einer Suche auch schon eingeplante Orte finden
     var all = Object.keys(T().places).map(P).filter(function(p){ return !p.of && p.k!=="slot" && (activeList==="open" || inList(p, activeList)) && fc(p); });
@@ -25818,7 +25861,7 @@ function renderSheet(){
   renderWishPop(); shRender();
   if(toStay && !(PL.open && PL.v==="stay")){ plOpen("stay"); scheduleOverlay(); }
 }
-var RO_ACTS = {"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"reset":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
+var RO_ACTS = {"grpplan":1,"gtsave":1,"chgrptake":1,"grpkind":1,"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"reset":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
 function isViewer(){ return !!(acct.user && S && isViewerOf(S.cur)); }
 /* Abgeschlossene Reise: Ansicht wie für Beobachter, bis man „Reise bearbeiten“ wählt (gilt nur in dieser Sitzung und für diese Reise) */
 /* Ansichts- und Bearbeitungsmodus eigener Reisen: abgeschlossene starten in der Ansicht, alle anderen im Bearbeiten.
@@ -26260,6 +26303,167 @@ document.addEventListener("click", function(e){
       var rr = t.getBoundingClientRect(), fp = pid || sel; setTimeout(function(){ slotForMenu({getBoundingClientRect:function(){ return rr; }}, fp); }, 30); break;
   }
 });
+/*@@ src/teile/17c-gruppen.js @@*/
+/* ---------- Gruppen ausbauen (Ferdinand 08.12.2026) ----------
+   Ortsgruppe (Orte liegen beieinander, z. B. „Little Italy“) oder Themengruppe (verstreut, z. B. „Strände“ auf dem Roadtrip).
+   Art: automatisch nach Lage (alle Orte höchstens GRPNAH m vom Mittelpunkt), umstellbar über t.groups[gid].k = "o" | "t".
+   - Ganze Gruppe auf einen Tag legen: Bereich von unten mit Tag-Auswahl und Häkchen-Liste (gtOpen). Noch nicht eingeplante Orte
+     sind angehakt (Themengruppe: nur die nah am Tag), an anderem Tag eingeplante und auf dieser Reise schon besuchte nicht.
+     Die Orte kommen in kurzer Laufreihenfolge auf den Tag; Ortsgruppe zusätzlich als Überschrift im Tagesplan (T().dg).
+   - Fortschritt je Gruppe: „4 von 6 eingeplant · 2 besucht“.
+   - Karte: beim Rauszoomen wird eine Ortsgruppe der Wunschliste zur Kapsel „Name · n“ (grpCaps in drawOverlay), Tipp filtert.
+   - Teilen im Chat: msg.day mit gn (Gruppenname) statt dn; „Gruppe übernehmen“ legt Orte samt Gruppe in der Wunschliste an. */
+var GRPNAH = 2000, GT = null, GCMK = [], GRPNEWK = "o";
+// Umschalter Ort | Thema (beim Anlegen: act grpnk, beim Bearbeiten: act grpkind mit data-g)
+function grpKindSeg(act, k, gid){ return "<span class=\"gkind\" role=\"radiogroup\" aria-label=\"Art der Gruppe\">"+[["o", "Ort", "pin"], ["t", "Thema", "group"]].map(function(x){ return "<button type=\"button\" role=\"radio\" aria-checked=\""+(k===x[0])+"\" data-act=\""+act+"\" data-k=\""+x[0]+"\""+(gid ? " data-g=\""+gid+"\"" : "")+">"+ic(x[2], "ii")+x[1]+"</button>"; }).join("")+"</span>"; }
+function grpPlaces(gid){ var t = T(); return Object.keys(t.places||{}).map(function(k){ return t.places[k]; }).filter(function(p){ return p && !p.of && p.k!=="hotel" && p.c!=="hotel" && p.k!=="slot" && inGrp(p, gid); }); }
+function grpVisited(id){ var d = T().done || {}; return visitsOf(id).some(function(v){ return d[v.id]; }); }
+function grpCenter(ps){ ps = ps.filter(hasLoc); if(!ps.length) return null; var la = 0, lo = 0; ps.forEach(function(p){ la += +p.la; lo += +p.lo; }); return {la:la/ps.length, lo:lo/ps.length}; }
+function grpAutoOrt(gid){ var ps = grpPlaces(gid).filter(hasLoc), c = grpCenter(ps); if(!c || ps.length < 2) return true; return ps.every(function(p){ return dist(p, c) <= GRPNAH; }); }
+function grpIsOrt(gid){ var g = (T().groups||{})[gid]; if(g && g.k==="o") return true; if(g && g.k==="t") return false; return grpAutoOrt(gid); }
+function grpProg(gid){ var a = grpPlaces(gid), pl = 0, vs = 0; a.forEach(function(p){ if(visitsOf(p.id).length) pl++; if(grpVisited(p.id)) vs++; }); return {n:a.length, pl:pl, vs:vs}; }
+function grpProgTxt(gid){ var g = grpProg(gid); if(!g.n) return ""; return g.pl+" von "+g.n+" eingeplant"+(g.vs ? " · "+g.vs+" besucht" : ""); }
+function grpKindSet(gid, k){ var t = T(); if(!t.groups || !t.groups[gid]) return; var g = Object.assign({}, t.groups[gid]); if(k==="o" || k==="t") g.k = k; else delete g.k; t.groups[gid] = g; save(); }
+
+/* Leiste über der gefilterten Wunschliste bzw. Kopf einer Gruppe in der Ansicht „Gruppe“ */
+function grpBar(gid){
+  if(!grpName(gid)) return ""; var o = grpIsOrt(gid), ro = isRO();
+  return "<div class=\"gbar\" data-g=\""+gid+"\"><span class=\"gbar-i\">"+(o ? ic("pin", "ii") : GRPICO)+"</span><span class=\"gbar-t\"><b>"+esc(grpName(gid))+"</b><small>"+(o ? "Ortsgruppe" : "Themengruppe")+(grpProgTxt(gid) ? " · "+grpProgTxt(gid) : "")+"</small></span>"+
+    (ro ? "" : "<button type=\"button\" class=\"gbar-b\" data-act=\"grpplan\" data-g=\""+gid+"\" aria-label=\"Gruppe auf einen Tag legen\">"+ic("cal", "ii")+"<span>Einplanen</span></button>")+
+    (acct.user && !isViewerOf(S.cur) ? "<button type=\"button\" class=\"gbar-b gbar-s\" data-act=\"grpshare\" data-g=\""+gid+"\" aria-label=\"Gruppe im Chat schicken\">"+ic("send", "ii")+"</button>" : "")+"</div>";
+}
+
+/* ---------- Ganze Gruppe auf einen Tag legen ---------- */
+function gtOpen(gid, k){
+  if(isRO() || !grpName(gid)) return;
+  if(!days().length){ toast("Die Reise hat noch keine Tage", false); return; }
+  k = k && dayByKey(k) ? k : dayByKey(cur) ? cur : days()[0].key;
+  GT = {gid:gid, k:k, sel:gtDefault(gid, k)}; gtRender();
+}
+// Tagesanker für Themengruppen: Ziele des Tages, sonst Hotel, sonst Mittelpunkt der Stopps
+function gtNear(p, k){
+  if(!hasLoc(p)) return false;
+  if(zMulti()){ var z = zielOfP(p); return !!z && ortsOn(k).indexOf(z) > -1; }
+  var D = dayByKey(k), a = D && (D.hotel || D.ort); if(a && hasLoc(a)) return dist(a, p) < 15000;
+  var c = grpCenter(ord(k).map(P).filter(Boolean)); return !c || dist(c, p) < 15000;
+}
+function gtState(p, k){
+  var vs = visitsOf(p.id), here = vs.filter(function(v){ return v.k===k; })[0];
+  if(here) return {s:"here"};
+  if(grpVisited(p.id)) return {s:"seen", k:(vs.filter(function(v){ return T().done[v.id]; })[0]||{}).k};
+  if(vs.length) return {s:"other", k:vs[0].k};
+  return {s:"free"};
+}
+function gtDefault(gid, k){ var sel = {}, ort = grpIsOrt(gid);
+  grpPlaces(gid).forEach(function(p){ var st = gtState(p, k); if(st.s==="free" && (ort || gtNear(p, k))) sel[p.id] = 1; }); return sel; }
+function gtRender(){
+  if(!GT) return; var D = dayByKey(GT.k); if(!D || !grpName(GT.gid)){ GT = null; return; }
+  var cp = $("catPop"), L = cp.querySelector(".gt-list"), st0 = L ? L.scrollTop : 0, R = cp.querySelector(".gt-days"), sl0 = R ? R.scrollLeft : -1;
+  var ort = grpIsOrt(GT.gid), ps = grpPlaces(GT.gid).sort(function(a, b){ return a.n.localeCompare(b.n, "de"); }), tk = todayKey();
+  var ns = ps.filter(function(p){ return GT.sel[p.id]; }).length;
+  var h = "<div class=\"pop-card gt-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe einplanen\"><div class=\"pop-head\"><h4>„"+esc(grpName(GT.gid))+"“ einplanen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<div class=\"gt-days plan-days\" role=\"radiogroup\" aria-label=\"Tag\">"+days().map(function(d){ var on = d.key===GT.k;
+      return "<button type=\"button\" role=\"radio\" aria-checked=\""+on+"\" class=\"pd"+(on ? " on" : "")+"\" data-act=\"gtday\" data-day=\""+d.key+"\" style=\"--dc:"+dayColor(d)+"\"><i>"+d.n+"</i><b>"+esc(d.lbl)+"</b>"+(d.key===tk ? "<span><em class=\"pd-today\">Heute</em></span>" : "")+"</button>"; }).join("")+"</div>"+
+    "<p class=\"note gt-hint\">"+(ort ? "Angehakte Orte kommen in kurzer Laufreihenfolge auf "+esc(D.lbl)+", im Tagesplan unter der Überschrift „"+esc(grpName(GT.gid))+"“." : "Themengruppe: angehakt sind die Orte nah an "+esc(D.lbl)+". Sie kommen einzeln in den Tagesplan.")+"</p>"+
+    "<div class=\"pop-list glist gt-list\">"+ps.map(function(p){ var s = gtState(p, GT.k), on = s.s==="here" || !!GT.sel[p.id], Ds = s.k && dayByKey(s.k);
+      var sub = s.s==="here" ? "schon an diesem Tag" : s.s==="seen" ? "bereits besucht"+(Ds ? " · "+esc(Ds.lbl) : "")+(GT.sel[p.id] ? " · nochmal hin" : "") : s.s==="other" ? "eingeplant "+(Ds ? esc(Ds.lbl) : "")+(GT.sel[p.id] ? " · wird verschoben" : "") : !ort && !gtNear(p, GT.k) ? "weiter weg" : "noch nicht eingeplant";
+      return "<button type=\"button\" data-act=\"gttog\" data-pid=\""+p.id+"\" aria-pressed=\""+on+"\""+(s.s==="here" ? " aria-disabled=\"true\"" : "")+" class=\"gt-r gt-"+s.s+"\"><span class=\"cic\">"+icon(p.c)+"</span><span class=\"gt-t\"><span>"+esc(p.n)+"</span><small>"+sub+"</small></span></button>"; }).join("")+"</div>"+
+    "<button type=\"button\" class=\"btn gt-ok\" data-act=\"gtsave\""+(ns ? "" : " aria-disabled=\"true\"")+">"+(ns ? ns+(ns===1 ? " Ort" : " Orte")+" auf "+esc(D.lbl) : "Orte antippen")+"</button></div>";
+  cp.innerHTML = h; cp.hidden = false;
+  var L2 = cp.querySelector(".gt-list"); if(L2 && st0) L2.scrollTop = st0;
+  var R2 = cp.querySelector(".gt-days"), on0 = R2 && R2.querySelector(".pd.on"); if(R2) R2.scrollLeft = sl0 > -1 ? sl0 : on0 ? Math.max(0, on0.offsetLeft - (R2.clientWidth - on0.offsetWidth)/2) : 0;
+}
+function gtTog(pid){ if(!GT) return; var p = P(pid); if(!p || gtState(p, GT.k).s==="here") return; if(GT.sel[pid]) delete GT.sel[pid]; else GT.sel[pid] = 1; gtRender(); }
+function gtDay(k){ if(!GT || !dayByKey(k)) return; GT.k = k; GT.sel = gtDefault(GT.gid, k); gtRender(); }
+// kürzeste Laufreihenfolge (nächster Nachbar) ab einem Startpunkt
+function gtNN(ids, from){ var rest = ids.slice(), out = [], at = from && hasLoc(from) ? from : null;
+  while(rest.length){ var bi = 0; if(at){ var bd = Infinity; rest.forEach(function(id, i){ var q = P(id); if(q && hasLoc(q)){ var d = dist(at, q); if(d < bd){ bd = d; bi = i; } } }); }
+    var nx = rest.splice(bi, 1)[0]; out.push(nx); var q2 = P(nx); if(q2 && hasLoc(q2)) at = q2; }
+  return out; }
+function gtSave(){
+  if(!GT) return; var gid = GT.gid, k = GT.k, D = dayByKey(k), t = T(), ort = grpIsOrt(gid); if(!D) return;
+  var pick = grpPlaces(gid).filter(function(p){ return GT.sel[p.id] && gtState(p, k).s!=="here"; });
+  if(!pick.length){ toast("Tippe die Orte an, die auf "+D.lbl+" sollen", false); return; }
+  undoSnap = snapshot();
+  var nw = [], mv = 0, again = 0;
+  pick.forEach(function(p){ var st = gtState(p, k);
+    if(st.s==="seen"){ // auf dieser Reise schon besucht: weiterer Besuch an diesem Tag
+      var nid = uid("v"), c = {id:nid, of:p.id}; ["n","c","addr","la","lo","note","list","g","web","tel"].forEach(function(f){ if(p[f]!==undefined) c[f] = p[f]; });
+      t.places[nid] = c; nw.push(nid); again++; return; }
+    if(st.s==="other"){ var v = visitsOf(p.id).filter(function(x){ return x.k!==k && !t.done[x.id]; })[0]; if(!v) return;
+      t.order[v.k] = ord(v.k).filter(function(x){ return x!==v.id; }); nw.push(v.id); mv++; return; }
+    nw.push(p.id); });
+  // Block: schon vorhandene Gruppenorte des Tages + neue, in Laufreihenfolge, an der Stelle des ersten vorhandenen (sonst wo neue Stopps hinkommen)
+  var o = ord(k), old = ort ? o.filter(function(id){ var q = P(id); return q && !isHStop(id) && inGrp(dgRoot(id), gid); }) : [];
+  var pos = old.length ? o.indexOf(old[0]) : insertIdx(k), rest = o.filter(function(id){ return old.indexOf(id) < 0; });
+  pos = Math.min(pos - o.slice(0, pos).filter(function(id){ return old.indexOf(id) > -1; }).length, rest.length);
+  var prev = pos > 0 ? P(rest[pos-1]) : hRimS(D), blk = gtNN(old.concat(nw), prev);
+  if(!ort){ blk = nw; pos = insertIdx(k); rest = o.slice(); pos = Math.min(pos, rest.length); blk = gtNN(nw, pos > 0 ? P(rest[pos-1]) : hRimS(D)); }
+  t.order[k] = rest.slice(0, pos).concat(blk, rest.slice(pos));
+  if(ort && old.length + nw.length > 1){ t.dg = t.dg || {}; t.dg[k] = Object.assign({}, t.dg[k] || {}); t.dg[k][gid] = 1; }
+  var nm = grpName(gid); GT = null; closeCatPop(); save();
+  allD = ""; cur = k; sel = null; legSel = -1; tab = "day"; renderAll(); setTimeout(fitDay, 60);
+  toast("„"+nm+"“: "+nw.length+(nw.length===1 ? " Ort" : " Orte")+" auf "+D.lbl+(mv ? " ("+mv+" verschoben)" : "")+(again ? " ("+again+" nochmal)" : ""), true);
+}
+
+/* ---------- Karte: Ortsgruppe beim Rauszoomen als Kapsel ---------- */
+// marks: [{w, q}] sichtbare Wunsch-Punkte; gibt {svg, skip:{id:1}} zurück und füllt GCMK (Tipp-Flächen)
+function grpCaps(marks){
+  GCMK = []; var out = {svg:"", skip:{}}; if(!marks.length || !groups().length) return out;
+  var by = {}; marks.forEach(function(m){ if(sel===m.w.id) return; gidsOf(m.w).forEach(function(g){ (by[g] = by[g] || []).push(m); }); });
+  Object.keys(by).filter(function(g){ return by[g].length > 1 && grpIsOrt(g); }).sort(function(a, b){ return by[b].length - by[a].length; }).forEach(function(g){
+    var ms = by[g].filter(function(m){ return !out.skip[m.w.id]; }); if(ms.length < 2) return;
+    var x = 0, y = 0; ms.forEach(function(m){ x += m.q[0]; y += m.q[1]; }); x /= ms.length; y /= ms.length;
+    if(!ms.every(function(m){ return Math.hypot(m.q[0]-x, m.q[1]-y) < 70; })) return; // nur wenn die Punkte ohnehin zusammenfallen
+    if(!onScreen([x, y], 80)) { ms.forEach(function(m){ out.skip[m.w.id] = 1; }); return; }
+    ms.forEach(function(m){ out.skip[m.w.id] = 1; });
+    var lbl = grpName(g), w = Math.min(190, Math.round(lbl.length*7.2 + String(ms.length).length*8 + 34)), hh = 30, x0 = x - w/2, y0 = y - hh/2;
+    out.svg += "<g class=\"gcap\"><rect x=\""+f1(x0)+"\" y=\""+f1(y0)+"\" width=\""+w+"\" height=\""+hh+"\" rx=\"15\"/>"+
+      "<text x=\""+f1(x0 + 14)+"\" y=\""+f1(y + 4.5)+"\"><tspan class=\"gcap-n\">"+esc(lbl.length > 20 ? lbl.slice(0, 19)+"…" : lbl)+"</tspan><tspan class=\"gcap-c\"> · "+ms.length+"</tspan></text></g>";
+    GCMK.push({x0:x0, y0:y0, x1:x0 + w, y1:y0 + hh, g:g, pts:ms.map(function(m){ return m.w; })});
+  });
+  return out;
+}
+function grpCapTap(x, y){
+  var h = GCMK.filter(function(m){ return x >= m.x0 - 6 && x <= m.x1 + 6 && y >= m.y0 - 6 && y <= m.y1 + 6; })[0]; if(!h) return false;
+  grpSel = h.g; tab = "wish"; sel = null; renderAll(); fitPoints(h.pts, 1.6); return true;
+}
+
+/* ---------- Gruppe im Chat teilen ---------- */
+function chGrpFrom(gid){
+  var t = T(), ps = grpPlaces(gid).filter(function(p){ return hasLoc(p) && !(t.privP||{})[p.id]; }); if(!ps.length) return null;
+  var c = grpCenter(ps), ids = gtNN(ps.map(function(p){ return p.id; }), c).slice(0, 25);
+  return {gn:grpName(gid), trip:t.name||"", st:ids.map(function(id){ var p = P(id); return {n:p.n, c:p.c, la:+p.la, lo:+p.lo, addr:p.addr||""}; })};
+}
+function chGrpMenu(gid, btn){
+  if(!acct.user){ toast("Melde dich an, um Gruppen zu teilen", false); return; }
+  if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
+  if(!chGrpFrom(gid)){ toast("Die Gruppe hat noch keine Orte zum Teilen", false); return; }
+  var me = acct.user.uid, fr = FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); });
+  jpPopover("grp", btn, frPickHead("Gruppe im Chat schicken an …")+fr.map(function(f){ return "<button type=\"button\" data-frn=\""+esc((chName(f.uid)||"").toLowerCase())+"\" data-act=\"chgrpto\" data-uid=\""+esc(f.uid)+"\" data-g=\""+esc(gid)+"\" role=\"menuitem\"><span class=\"ai\">"+chAv(f.uid, "ch-av xs")+"</span><span>"+esc(atn(chName(f.uid)))+"</span></button>"; }).join(""), "chdayshare");
+}
+function chGrpTo(u, gid){ closeJpMore(); var cid = chWith(u), o = chGrpFrom(gid); if(!cid || !o) return;
+  openChPage(cid, function(){ chDraft = o; renderChDraft(); setTimeout(function(){ var i = $("chIn"); if(i) i.focus(); }, 80); }); }
+function chGrpCard(d, key, draft){
+  var n = d.st.length, show = draft ? d.st.slice(0, 3) : d.st;
+  return "<div class=\"ch-pl ch-dy ch-gr\"><div class=\"ch-plb\"><div class=\"ch-pln\"><span class=\"ch-dyb ch-grb\">"+GRPICO+"</span><b>"+esc(d.gn)+"</b></div>"+
+    "<small>"+esc([d.trip, n+(n===1 ? " Ort" : " Orte")].filter(Boolean).join(" · "))+"</small>"+
+    "<ol class=\"ch-dyl\">"+show.map(function(s, i){ return "<li><button type=\"button\" class=\"ch-dys\""+(draft ? " tabindex=\"-1\"" : " data-act=\"chdystop\" data-k=\""+key+"\" data-i=\""+i+"\"")+"><span class=\"cic\" style=\"--cc:"+catCol(s.c)+"\">"+icon(s.c)+"</span><span class=\"ch-dyn\">"+esc(s.n)+"</span></button></li>"; }).join("")+(draft && n > 3 ? "<li class=\"ch-dym\">+ "+(n-3)+" weitere</li>" : "")+"</ol>"+
+    (draft || isRO() || noTrip() ? "" : "<div class=\"ch-pla\"><button type=\"button\" class=\"btn s\" data-act=\"chgrptake\" data-k=\""+key+"\">"+GRPICO+" Gruppe übernehmen</button></div>")+
+    "</div></div>";
+}
+// Übernehmen: vorhandene Orte der aktuellen Reise bekommen die Gruppe, fehlende kommen in die Wunschliste
+function chGrpTake(key){
+  var d = CHDY[key]; if(!d || !d.gn || !chIsDay(d) || isRO() || noTrip()) return;
+  var t = T(), m = chMsgById(key), by = m && m.from, nm = by ? chName(by) : "Freund", gn = String(d.gn).slice(0, 40), nn = 0, ex = 0;
+  undoSnap = snapshot(); t.groups = t.groups || {};
+  var g0 = groups().filter(function(g){ return g.n.toLowerCase()===gn.toLowerCase(); })[0], gid = g0 ? g0.id : uid("g"); if(!g0) t.groups[gid] = {n:gn};
+  d.st.forEach(function(s){ var id = chMatchCur(s);
+    if(id) ex++; else { id = uid("w"); nn++; t.places[id] = {id:id, n:s.n, c:CATNAME[s.c] ? s.c : "sight", la:s.la, lo:s.lo, addr:s.addr||"", note:"Aus der Gruppe von @"+nm+" im Chat", list:(t.lists && t.lists[0] || {}).id || null, rec:{by:by||"", name:nm}}; }
+    dgSetIn(t.places[id], gid, true); });
+  save(); dirty(); renderSheet(); scheduleOverlay(); renderChMsgs(false);
+  toast("„"+gn+"“ übernommen: "+nn+(nn===1 ? " neuer Ort" : " neue Orte")+(ex ? ", "+ex+" schon vorhanden" : ""), true);
+}
 /*@@ src/teile/18-aktionen.js @@*/
 /* ---------- Aktionen ---------- */
 function snapshot(){ return JSON.stringify(S); }
@@ -26972,6 +27176,15 @@ document.addEventListener("click", function(e){
     case "cmdel": var cdid = t.getAttribute("data-cid"), ccol = "comments"; Object.keys(CMTS).forEach(function(k){ (CMTS[k]||[]).forEach(function(c){ if(c.id===cdid && c.col) ccol = c.col; }); });
       tripRef(S.cur).collection(ccol).doc(cdid).delete(); break;
     case "grppick": grpEdit = null; openGrpPop(id); break;
+    case "grpplan": closeJpMore(); gtOpen(t.getAttribute("data-g")); break;
+    case "gtday": gtDay(t.getAttribute("data-day")); break;
+    case "gttog": gtTog(t.getAttribute("data-pid")); break;
+    case "gtsave": gtSave(); break;
+    case "grpshare": chGrpMenu(t.getAttribute("data-g"), t); break;
+    case "chgrpto": chGrpTo(t.getAttribute("data-uid"), t.getAttribute("data-g")); break;
+    case "chgrptake": chGrpTake(t.getAttribute("data-k")); break;
+    case "grpnk": GRPNEWK = t.getAttribute("data-k")==="t" ? "t" : "o"; var gnv = $("grpNewIn") ? $("grpNewIn").value : ""; openGrpPop(grpTarget); if($("grpNewIn")) $("grpNewIn").value = gnv; break;
+    case "grpkind": grpKindSet(t.getAttribute("data-g"), t.getAttribute("data-k")); openGrpPop(grpTarget); renderSheet(); scheduleOverlay(); break;
     case "grpmanage": grpEdit = null; openGrpPop(null); break;
     case "grpset": setGroup(grpTarget, t.getAttribute("data-g")); openGrpPop(grpTarget); renderSheet(); renderCard(); scheduleOverlay(); if(jp && !$("jPop").hidden) renderJPop(); break;
     case "grpedit": grpEdit = grpEdit===t.getAttribute("data-g") ? null : t.getAttribute("data-g"); openGrpPop(grpTarget); var gi = $("grpRenIn"); if(gi) gi.focus(); break;
@@ -27417,13 +27630,13 @@ document.addEventListener("submit", function(e){
     var gn = ($("grpNewIn").value||"").trim(); if(!gn){ $("grpNewIn").focus(); return; }
     var tg2 = T(); tg2.groups = tg2.groups || {};
     var ex = groups().filter(function(g){ return g.n.toLowerCase()===gn.toLowerCase(); })[0], gid = ex ? ex.id : uid("g");
-    if(!ex) tg2.groups[gid] = {n:gn.slice(0,40)};
+    if(!ex) tg2.groups[gid] = {n:gn.slice(0,40), k:GRPNEWK};
     if(grpTarget){ setGroup(grpTarget, gid, true); openGrpPop(grpTarget); renderSheet(); renderCard(); toast(P(grpTarget).n+" ist jetzt in „"+gn+"“", false); } else { save(); openGrpPop(null); }
     renderSheet(); renderCard(); return;
   }
   if(id==="grpRen"){
     var rg = e.target.getAttribute("data-g"), rn = ($("grpRenIn").value||"").trim(); if(!rn) return;
-    (T().groups||{})[rg] = {n:rn.slice(0,40)}; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); renderCard(); return;
+    (T().groups||{})[rg] = Object.assign({}, (T().groups||{})[rg], {n:rn.slice(0,40)}); grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); renderCard(); return;
   }
   if(id==="suForm"){
     var sm = $("suMail").value.trim(), sn = $("suName").value.trim().replace(/^@/, ""), p1 = $("suPw").value, p2 = $("suPw2").value;

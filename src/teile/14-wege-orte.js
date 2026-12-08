@@ -70,6 +70,7 @@ function tap(x, y){
   if(!lhit && flTap(x, y)) return;
   if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
   if(TCMK.length && farTap(x, y)) return;
+  if(GCMK.length && grpCapTap(x, y)) return;
   var vhit = !isRO() && VIAMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 16; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
   if(vhit){ openViaPop(vhit.li, vhit.vi); return; }
   // Ein- und Ausstieg einer ÖPNV-Etappe: Stationskarte mit „Navigieren“

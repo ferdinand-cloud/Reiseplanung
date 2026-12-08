@@ -4721,6 +4721,61 @@ await test("Gruppe am Tag: Spots zusammenfassen – Kopfzeile im Tagesplan, Tage
   ok(await rp(`dgOf(cur).length===0 && !$("body").querySelector("li.dgh") && inGrp(P("${ids[1]}"), "${gid}")`), "Auflösen falsch");
 });
 
+await test("Gruppen ausbauen: Gruppe auf einen Tag legen (Häkchen-Liste), Fortschritt, Ort/Thema, Kapsel auf der Karte, im Chat teilen und übernehmen", async () => {
+  await seed();
+  const r = await rp(`(function(){ var t = T(), ds = days(); if(ds.length < 2) return null;
+    var a = Object.keys(t.places).filter(function(k){ var p = P(k); return !p.of && p.k!=="hotel" && p.c!=="hotel" && p.k!=="slot" && hasLoc(p); }).slice(0, 4);
+    a.forEach(function(k){ Object.keys(t.order).forEach(function(d){ t.order[d] = t.order[d].filter(function(x){ return x!==k; }); }); delete t.done[k]; delete t.places[k].park; delete t.places[k].g; });
+    var b = P(a[0]); a.slice(1).forEach(function(k, i){ P(k).la = +b.la + 0.002*(i+1); P(k).lo = +b.lo + 0.001*(i+1); });
+    t.groups = t.groups || {}; t.groups.gLI = {n:"Little Italy", k:"o"}; a.slice(0, 3).forEach(function(k){ P(k).g = "gLI"; });
+    var k = ds[0].key, d2 = ds[1].key; ord(d2).push(a[1]); ord(d2).push(a[2]); t.done[a[2]] = Date.now();
+    save(); return {a:a, k:k, d2:d2}; })()`);
+  ok(r, "Zu wenige Tage im Testdatensatz");
+  const [a0, a1, a2] = r.a;
+  ok(await rp(`grpProgTxt("gLI")==="2 von 3 eingeplant · 1 besucht"`), "Fortschritt falsch: "+await rp(`grpProgTxt("gLI")`));
+  // Wunschliste nach Gruppe gefiltert → Leiste mit Fortschritt und „Einplanen“
+  await rp(`(function(){ tab = "wish"; grpSel = "gLI"; setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  ok(await visible("#body .gbar [data-act=grpplan]"), "Gruppenleiste mit „Einplanen“ fehlt");
+  ok(await rp(`/2 von 3 eingeplant/.test($("body").querySelector(".gbar").textContent) && /Ortsgruppe/.test($("body").querySelector(".gbar").textContent)`), "Leiste ohne Fortschritt/Art");
+  await click("#body .gbar [data-act=grpplan]");
+  ok(await visible("#catPop .gt-list"), "Einplanen-Bereich öffnet nicht");
+  await click(`#catPop [data-act=gtday][data-day="${r.k}"]`);
+  const st = await rp(`(function(){ var g = function(id){ var b = document.querySelector('#catPop [data-act=gttog][data-pid="'+id+'"]'); return b ? b.getAttribute("aria-pressed")+"|"+b.textContent : "fehlt"; }; return [g("${a0}"), g("${a1}"), g("${a2}")]; })()`);
+  ok(/^true\|.*noch nicht eingeplant/.test(st[0]), "Freier Ort nicht angehakt: "+st[0]);
+  ok(/^false\|.*eingeplant /.test(st[1]), "Anderweitig eingeplanter Ort falsch: "+st[1]);
+  ok(/^false\|.*bereits besucht/.test(st[2]), "Besuchter Ort falsch: "+st[2]);
+  await shot("gruppe-einplanen");
+  await click(`#catPop [data-act=gttog][data-pid="${a1}"]`);
+  await click("#catPop [data-act=gtsave]");
+  ok(!(await visible("#catPop .gt-list")), "Bereich bleibt nach dem Einplanen offen");
+  ok(await rp(`(function(){ var o = ord("${r.k}"), i = o.indexOf("${a0}"), j = o.indexOf("${a1}"); return i > -1 && j > -1 && Math.abs(i-j)===1 && ord("${r.d2}").indexOf("${a1}") < 0 && ord("${r.k}").indexOf("${a2}") < 0 && ord("${r.d2}").indexOf("${a2}") > -1; })()`), "Einplanen falsch: "+await rp(`ord("${r.k}").join()+" / "+ord("${r.d2}").join()`));
+  ok(await rp(`dgOf("${r.k}").indexOf("gLI") > -1 && cur==="${r.k}"`), "Gruppe nicht als Überschrift am Tag");
+  ok(await rp(`(function(){ var h = $("body").querySelectorAll("li.dgh"); return h.length===1 && /Little Italy/.test(h[0].textContent) && $("body").querySelectorAll("li.st.dgm").length===2; })()`), "Überschrift/eingerückte Orte fehlen im Tagesplan");
+  await page.evaluate(() => { const e = document.querySelector("#body li.dgh"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagesplan-ueberschrift");
+  // Themengruppe: keine Überschrift beim Einplanen
+  ok(await rp(`(function(){ grpKindSet("gLI", "t"); return !grpIsOrt("gLI"); })()`), "Umstellen auf Thema geht nicht");
+  // Karte: Ortsgruppe als Kapsel beim Rauszoomen, Tipp filtert
+  await rp(`(function(){ grpKindSet("gLI", "o"); var t = T(); ["${a0}","${a1}","${a2}"].forEach(function(k){ Object.keys(t.order).forEach(function(d){ t.order[d] = t.order[d].filter(function(x){ return x!==k; }); }); delete t.done[k]; }); delete (t.dg||{})["${r.k}"];
+    tab = "wish"; grpSel = ""; layers.wish = true; setSheet("min"); renderAll(); var p = P("${a0}"); map.jumpTo({center:[+p.lo + 0.001, +p.la + 0.002], zoom:12}); return true; })()`);
+  await page.waitForFunction(() => window.__rp(`GCMK.length > 0`), null, {timeout:4000}).catch(() => {});
+  const cap = await rp(`GCMK.length ? {x:(GCMK[0].x0+GCMK[0].x1)/2, y:(GCMK[0].y0+GCMK[0].y1)/2, g:GCMK[0].g} : null`);
+  ok(cap && cap.g==="gLI", "Keine Kapsel beim Rauszoomen: V.m="+await rp(`V.m`));
+  ok(await rp(`!!document.querySelector("#ov .gcap") && /Little Italy/.test(document.querySelector("#ov .gcap").textContent)`), "Kapsel nicht gezeichnet");
+  await shot("gruppe-kapsel");
+  ok(await rp(`grpCapTap(${cap.x}, ${cap.y}) && grpSel==="gLI" && tab==="wish"`), "Tipp auf Kapsel filtert nicht");
+  // Gruppen-Menü: Art beim Anlegen wählen
+  await rp(`(function(){ grpEdit = null; openGrpPop(null); return true; })()`);
+  ok(await visible("#catPop [data-act=grpnk][data-k=t]"), "Ort/Thema-Wahl beim Anlegen fehlt");
+  await click("#catPop [data-act=grpnk][data-k=t]");
+  await page.fill("#grpNewIn", "Strände"); await page.press("#grpNewIn", "Enter"); await page.waitForTimeout(200);
+  ok(await rp(`groups().some(function(g){ return g.n==="Strände" && T().groups[g.id].k==="t"; })`), "Themengruppe nicht angelegt");
+  await rp(`(function(){ GRPNEWK = "o"; closeCatPop(); return true; })()`);
+  // Chat: Gruppe als Sammlung teilen, übernehmen legt Gruppe + Zuordnung an
+  ok(await rp(`(function(){ var o = chGrpFrom("gLI"); return o && o.gn==="Little Italy" && o.st.length===3 && chGrpCard(o, "gx").indexOf("chgrptake") > -1 && chLastPl(o)==="Gruppe · Little Italy"; })()`), "Gruppe im Chat falsch");
+  ok(await rp(`(function(){ CHDY.gx = chGrpFrom("gLI"); var t = T(); delete t.groups.gLI; ["${a0}","${a1}","${a2}"].forEach(function(k){ delete P(k).g; });
+    chGrpTake("gx"); var g = groups().filter(function(x){ return x.n==="Little Italy"; })[0]; return !!g && ["${a0}","${a1}","${a2}"].every(function(k){ return inGrp(P(k), g.id); }); })()`), "Übernehmen legt Gruppe nicht an");
+});
+
 await test("Ort-Menü (Mehr): Gruppen Planen/Zuordnen/Infos, einzeilige Zeilen, Löschen unten in voller Breite mit Rückfrage", async () => {
   await seed();
   const id = await rp(`Object.keys(T().places).filter(function(k){ return dayOf(k)===cur && P(k).k!=="hotel" && !T().done[k]; })[0]`);

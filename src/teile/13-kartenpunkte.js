@@ -449,7 +449,7 @@ function drawOverlay(){
   }
   stSet(layers.sub && !trRO() && !DEST);
   // Wünsche (dezent) – als Kartenpunkte auf der Grafikkarte; Tipp-Positionen weiter nur für sichtbare
-  var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; LBLQ = []; MKF = [];
+  var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; GCMK = []; LBLQ = []; MKF = [];
   // Ziel-Ansicht: nur die Orte des Ziels (gemerkt: weiß mit Symbol, besucht: grau mit Haken), keine Reise-Inhalte
   var zs = zsOn(), far = farOn(); ZSMK = []; TCMK = [];
   if(zs && Z(zs) && !far) zsItems(zs).forEach(function(x, i){
@@ -471,7 +471,9 @@ function drawOverlay(){
       var strong = (tab==="wish" && activeList!=="open" && (w.list||"none")===activeList) || sugIds[w.id];
       wishMarks.push({w:w, q:pt(w), strong:strong});
     });
+    var gcp = !zoomed && !far ? grpCaps(wishMarks) : (GCMK = [], {svg:"", skip:{}}); s += gcp.svg;
     wishMarks.forEach(function(m){
+      if(gcp.skip[m.w.id]) return;
       var w = m.w, q = m.q, isSel = sel===w.id, cc = catCol(w.c), big = zoomed || m.strong || isSel;
       var ring = (tab==="day" && sugIds[w.id]) ? dayColor(cur) : cc, op = big ? 1 : .92, th = big && firstThumb(w.id);
       if(onScreen(q, 30)){ WISHN++; if(isSel) s += "<circle cx=\""+f1(q[0])+"\" cy=\""+f1(q[1])+"\" r=\"22\" fill=\""+cc+"\" opacity=\".16\"/>"; }

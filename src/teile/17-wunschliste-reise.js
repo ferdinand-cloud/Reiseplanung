@@ -225,15 +225,15 @@ function openGrpPop(pid){
   gs.forEach(function(g){
     var cnt = Object.keys(T().places).filter(function(k){ return !T().places[k].of && inGrp(T().places[k], g.id); }).length;
     if(grpEdit===g.id){
-      h += "<form class=\"gedit\" id=\"grpRen\" data-g=\""+g.id+"\"><input type=\"text\" id=\"grpRenIn\" value=\""+esc(g.n)+"\" maxlength=\"40\"><button type=\"submit\" class=\"btn s\">OK</button><button type=\"button\" class=\"btn g s warn\" data-act=\"grpdel\" data-g=\""+g.id+"\">Löschen</button></form>";
+      h += "<form class=\"gedit\" id=\"grpRen\" data-g=\""+g.id+"\"><input type=\"text\" id=\"grpRenIn\" value=\""+esc(g.n)+"\" maxlength=\"40\"><button type=\"submit\" class=\"btn s\">OK</button><button type=\"button\" class=\"btn g s warn\" data-act=\"grpdel\" data-g=\""+g.id+"\">Löschen</button>"+grpKindSeg("grpkind", grpIsOrt(g.id) ? "o" : "t", g.id)+"</form>";
     } else {
-      h += "<div class=\"grow\">"+(p ? "<button type=\"button\" data-act=\"grpset\" data-g=\""+g.id+"\" aria-pressed=\""+(cur0.indexOf(g.id) > -1)+"\"><span>"+esc(g.n)+"</span><small>"+cnt+"</small></button>" : "<span class=\"gname\">"+esc(g.n)+" <small>"+cnt+"</small></span>")+
+      h += "<div class=\"grow\">"+(p ? "<button type=\"button\" data-act=\"grpset\" data-g=\""+g.id+"\" aria-pressed=\""+(cur0.indexOf(g.id) > -1)+"\"><span class=\"gtx\"><span>"+esc(g.n)+"</span><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span><small>"+cnt+"</small></button>" : "<span class=\"gname\">"+esc(g.n)+" <small>"+cnt+"</small><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span>")+
            "<button type=\"button\" class=\"gedbtn\" data-act=\"grpedit\" data-g=\""+g.id+"\" aria-label=\"Gruppe umbenennen oder löschen\">"+ic("edit", "ii")+"</button></div>";
     }
   });
   if(!gs.length) h += "<p class=\"note\">Noch keine Gruppen. Lege unten die erste an, z. B. „Central Park“.</p>";
   else if(p) h += "<p class=\"note\">Mehrere Gruppen möglich.</p>";
-  h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button></form></div>";
+  h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button>"+grpKindSeg("grpnk", GRPNEWK, "")+"</form></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 // gid leer = aus allen Gruppen nehmen; sonst Gruppe an- oder abwählen (on: true = nur hinzufügen)
@@ -282,8 +282,8 @@ function dgSave(){
   if(!nm){ toast("Gib der Gruppe einen Namen", false); if(inp) inp.focus(); return; }
   t.groups = t.groups || {};
   var gid = DG.gid && t.groups[DG.gid] ? DG.gid : "";
-  if(gid){ if(t.groups[gid].n!==nm) t.groups[gid] = {n:nm}; }
-  else { var ex = groups().filter(function(g){ return g.n.toLowerCase()===nm.toLowerCase(); })[0]; gid = ex ? ex.id : uid("g"); if(!ex) t.groups[gid] = {n:nm}; }
+  if(gid){ if(t.groups[gid].n!==nm) t.groups[gid] = Object.assign({}, t.groups[gid], {n:nm}); }
+  else { var ex = groups().filter(function(g){ return g.n.toLowerCase()===nm.toLowerCase(); })[0]; gid = ex ? ex.id : uid("g"); if(!ex) t.groups[gid] = {n:nm, k:"o"}; }
   // Mitglieder = gewählte Spots des Tages; abgewählte Spots dieses Tages verlassen die Gruppe
   ord(k).forEach(function(id){ var p = P(id) && !isHStop(id) ? dgRoot(id) : null; if(p) dgSetIn(p, gid, sel.indexOf(id) > -1); });
   // die Spots rücken im Tagesplan zusammen, an die Stelle des ersten
@@ -327,7 +327,7 @@ function wishResults(){
       return "<p class=\"note wref\">Luftlinie ab "+esc(rf.lbl)+" · "+(wDistDir==="asc" ? "nächste zuerst" : "weiteste zuerst")+"</p><ul class=\"wl\">"+withD.map(function(x){ return wishRow(x.p); }).join("")+"</ul>";
     }
     if(wView==="grp"){
-      groups().forEach(function(g){ var ws = arr.filter(function(p){ return inGrp(p, g.id); }); if(ws.length) out += "<div class=\"sec\"><h4>"+ic("group", "ii")+" "+esc(g.n)+" · "+ws.length+"</h4><ul class=\"wl\">"+ws.map(wishRow).join("")+"</ul></div>"; });
+      groups().forEach(function(g){ var ws = arr.filter(function(p){ return inGrp(p, g.id); }); if(ws.length) out += "<div class=\"sec\">"+grpBar(g.id)+"<ul class=\"wl\">"+ws.map(wishRow).join("")+"</ul></div>"; });
       var rest = arr.filter(function(p){ return !gidsOf(p).length; });
       if(rest.length) out += "<div class=\"sec\"><h4>Ohne Gruppe · "+rest.length+"</h4><ul class=\"wl\">"+rest.map(wishRow).join("")+"</ul></div>";
       return out;
@@ -335,7 +335,7 @@ function wishResults(){
     CATS.forEach(function(c){ var ws = arr.filter(function(p){ return p.c===c[0]; }); if(ws.length) out += "<div class=\"sec\"><h4>"+icon(c[0],"ci")+esc(c[1])+" · "+ws.length+"</h4><ul class=\"wl\">"+ws.map(wishRow).join("")+"</ul></div>"; });
     return out;
   };
-  var h = "";
+  var h = grpSel && grpSel!=="none" && wView!=="grp" && grpName(grpSel) ? grpBar(grpSel) : "";
   if(q){
     // Bei einer Suche auch schon eingeplante Orte finden
     var all = Object.keys(T().places).map(P).filter(function(p){ return !p.of && p.k!=="slot" && (activeList==="open" || inList(p, activeList)) && fc(p); });
@@ -1092,7 +1092,7 @@ function renderSheet(){
   renderWishPop(); shRender();
   if(toStay && !(PL.open && PL.v==="stay")){ plOpen("stay"); scheduleOverlay(); }
 }
-var RO_ACTS = {"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"reset":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
+var RO_ACTS = {"grpplan":1,"gtsave":1,"chgrptake":1,"grpkind":1,"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"reset":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
 function isViewer(){ return !!(acct.user && S && isViewerOf(S.cur)); }
 /* Abgeschlossene Reise: Ansicht wie für Beobachter, bis man „Reise bearbeiten“ wählt (gilt nur in dieser Sitzung und für diese Reise) */
 /* Ansichts- und Bearbeitungsmodus eigener Reisen: abgeschlossene starten in der Ansicht, alle anderen im Bearbeiten.
