@@ -6627,6 +6627,9 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #chView.conv.chlk-ph,.chl-pv.chlk-ph{background-image:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)),var(--chlph);background-size:cover;background-position:center}
 #chView.conv.chlk-pat:not(.chlk-ph),.chl-pv.chlk-pat:not(.chlk-ph){background-image:radial-gradient(rgba(60,60,67,.09) 1.1px,transparent 1.6px),radial-gradient(rgba(60,60,67,.06) 1.1px,transparent 1.6px);background-size:26px 26px,26px 26px;background-position:0 0,13px 13px}
 #chView.conv.chlk-dk.chlk-pat,.chl-pv.chlk-dk.chlk-pat{background-image:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px),radial-gradient(rgba(255,255,255,.05) 1.1px,transparent 1.6px)}
+/* Chat schiebt sich herein (.ch-slin) oder wird zurückgewischt (.sw): Gespräch trägt denselben Hintergrund wie #chView statt Weiß –
+   sonst war er beim Öffnen aus der Übersicht erst ~0,5 s weiß und das Bild kam verzögert (Ferdinand 08.12.2026) */
+#chView.conv.chlk-bg>.ch-conv.ch-slin,#chView.conv.chlk-bg>.ch-conv.sw,#chView.conv.chlk-pat>.ch-conv.ch-slin,#chView.conv.chlk-pat>.ch-conv.sw{background:inherit}
 #chView.conv.chlk-bg .ch-msg:not(.me)>.ch-bub,.chl-pv.chlk-bg .ch-msg:not(.me)>.ch-bub{background:#fff}
 #chView.conv.chlk-dk .ch-msg:not(.me)>.ch-bub,.chl-pv.chlk-dk .ch-msg:not(.me)>.ch-bub{background:#3D424D;color:#F2F2F7}
 #chView.conv.chlk-dk .ch-day{color:rgba(242,242,247,.62)}
@@ -12320,7 +12323,7 @@ function renderCh0(full){
     return;
   }
   if(!chOpen && !chNewOn){
-    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chLookApply(); chVV();
+    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chLookApply(); chLkPre(); chVV();
     // nichts geändert: nicht neu zeichnen (kein Zucken); nur die Liste geändert: Kopf mit Suchfeld bleibt stehen
     if(!chLsPut(el, !was || chLsFx)) return;
     el.classList.toggle("ch-fx", chLsFx); if(chLsFx){ chLsFx = false; clearTimeout(el.__fx); el.__fx = setTimeout(function(){ el.classList.remove("ch-fx"); }, 900); }
@@ -13613,6 +13616,11 @@ function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, 
   if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
 function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
   return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", chLkFind(CHLBG, lk.bg).dk ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
+/* Eigenes Foto vorab dekodieren (beim Zeichnen der Übersicht), damit es beim Öffnen des Chats sofort im ersten Bild steht */
+var CHLKIMG = {};
+function chLkPre(){ (CH.list || []).forEach(function(c){ var lk = chLook(c.id), ph = lk.bg==="foto" ? chLkPhoto(c.id) : "";
+  if(!ph){ delete CHLKIMG[c.id]; return; } if(CHLKIMG[c.id] && CHLKIMG[c.id].__s===ph.length) return;
+  var im = new Image(); im.__s = ph.length; im.src = ph; if(im.decode) im.decode().catch(function(){}); CHLKIMG[c.id] = im; }); }
 var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"];
 /* Auf den offenen Chat anwenden (nach jedem Neuaufbau und bei Änderung) */
 function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });

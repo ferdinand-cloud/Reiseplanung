@@ -560,7 +560,7 @@ function renderCh0(full){
     return;
   }
   if(!chOpen && !chNewOn){
-    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chLookApply(); chVV();
+    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chLookApply(); chLkPre(); chVV();
     // nichts geändert: nicht neu zeichnen (kein Zucken); nur die Liste geändert: Kopf mit Suchfeld bleibt stehen
     if(!chLsPut(el, !was || chLsFx)) return;
     el.classList.toggle("ch-fx", chLsFx); if(chLsFx){ chLsFx = false; clearTimeout(el.__fx); el.__fx = setTimeout(function(){ el.classList.remove("ch-fx"); }, 900); }

@@ -8480,6 +8480,26 @@ await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergr
   ok(await rp(`!/chlk-/.test($("chView").className) && !document.querySelector("#chInfo [data-act=chlookreset]") && !JSON.parse(localStorage.getItem("rp-chlook")||"{}").u1_u_me`), "Zurücksetzen wirkt nicht");
   await rp(`chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; localStorage.removeItem("rp-chlook"); true`);
 });
+await test("Chat-Design: Hintergrund ist beim Öffnen aus der Übersicht sofort da (kein Weiß während des Hereinschiebens), Foto vorab dekodiert", async () => {
+  await seed();
+  await rp(`localStorage.setItem("rp-chlook", JSON.stringify({u1_u_me:{bg:"meer"}})); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
+    CH.list = [{id:"u1_u_me", members:["u1","u_me"], last:{t:"Hallo", at:Date.now()-60000}}]; CH.byId = {u1_u_me:CH.list[0]}; CHMC.u1_u_me = window.__M.slice();
+    reduceMotion = false; openChPage(); true`);
+  await page.waitForFunction(() => window.__rp(`chPage && !chOpen && !!document.querySelector("#chView [data-act=chopen]")`), null, {timeout:4000});
+  const A = JSON.parse(await rp(`openChPage("u1_u_me"); var cv = document.querySelector("#chView .ch-conv");
+    JSON.stringify({sl:!!(cv && cv.classList.contains("ch-slin")), bg:cv && getComputedStyle(cv).backgroundColor, v:$("chView").className})`));
+  ok(A.sl && A.bg==="rgb(230, 238, 247)", "Chat ist beim Hereinschieben nicht im gewählten Hintergrund: "+JSON.stringify(A));
+  await page.waitForTimeout(650);
+  // eigenes Foto: beim Zeichnen der Übersicht vorab dekodiert, während des Hereinschiebens als Bild am Gespräch
+  const F = JSON.parse(await rp(`var c = document.createElement("canvas"); c.width = 60; c.height = 120; var g = c.getContext("2d"); g.fillStyle = "#3b6fa8"; g.fillRect(0, 0, 60, 120);
+    localStorage.setItem("rp-chbg-u1_u_me", c.toDataURL("image/jpeg", .7)); localStorage.setItem("rp-chlook", JSON.stringify({u1_u_me:{bg:"foto"}}));
+    chCloseConv(); renderCh(); var pre = !!(CHLKIMG.u1_u_me && /^data:image/.test(CHLKIMG.u1_u_me.src));
+    chOpenConv("u1_u_me"); var cv = document.querySelector("#chView .ch-conv");
+    JSON.stringify({pre:pre, sl:!!(cv && cv.classList.contains("ch-slin")), bi:cv && getComputedStyle(cv).backgroundImage.slice(0, 200)})`));
+  ok(F.pre, "Foto wird beim Anzeigen der Übersicht nicht vorgeladen");
+  ok(F.sl && /url\("?data:image/.test(F.bi), "Foto fehlt am Chat während des Hereinschiebens: "+JSON.stringify(F));
+  await page.waitForTimeout(650); await rp(`localStorage.removeItem("rp-chlook"); localStorage.removeItem("rp-chbg-u1_u_me"); closeChPage(); true`);
+});
 
 await test("Chat-Info: Herunterziehen über den Anfang hinaus – Zurück-Knopf bleibt auf seiner Höhe (Ferdinand 07.12.)", async () => {
   await seed();

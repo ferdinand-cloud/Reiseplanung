@@ -199,6 +199,11 @@ function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, 
   if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
 function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
   return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", chLkFind(CHLBG, lk.bg).dk ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
+/* Eigenes Foto vorab dekodieren (beim Zeichnen der Übersicht), damit es beim Öffnen des Chats sofort im ersten Bild steht */
+var CHLKIMG = {};
+function chLkPre(){ (CH.list || []).forEach(function(c){ var lk = chLook(c.id), ph = lk.bg==="foto" ? chLkPhoto(c.id) : "";
+  if(!ph){ delete CHLKIMG[c.id]; return; } if(CHLKIMG[c.id] && CHLKIMG[c.id].__s===ph.length) return;
+  var im = new Image(); im.__s = ph.length; im.src = ph; if(im.decode) im.decode().catch(function(){}); CHLKIMG[c.id] = im; }); }
 var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"];
 /* Auf den offenen Chat anwenden (nach jedem Neuaufbau und bei Änderung) */
 function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });

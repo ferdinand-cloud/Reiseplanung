@@ -6604,6 +6604,9 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #chView.conv.chlk-ph,.chl-pv.chlk-ph{background-image:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)),var(--chlph);background-size:cover;background-position:center}
 #chView.conv.chlk-pat:not(.chlk-ph),.chl-pv.chlk-pat:not(.chlk-ph){background-image:radial-gradient(rgba(60,60,67,.09) 1.1px,transparent 1.6px),radial-gradient(rgba(60,60,67,.06) 1.1px,transparent 1.6px);background-size:26px 26px,26px 26px;background-position:0 0,13px 13px}
 #chView.conv.chlk-dk.chlk-pat,.chl-pv.chlk-dk.chlk-pat{background-image:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px),radial-gradient(rgba(255,255,255,.05) 1.1px,transparent 1.6px)}
+/* Chat schiebt sich herein (.ch-slin) oder wird zurückgewischt (.sw): Gespräch trägt denselben Hintergrund wie #chView statt Weiß –
+   sonst war er beim Öffnen aus der Übersicht erst ~0,5 s weiß und das Bild kam verzögert (Ferdinand 08.12.2026) */
+#chView.conv.chlk-bg>.ch-conv.ch-slin,#chView.conv.chlk-bg>.ch-conv.sw,#chView.conv.chlk-pat>.ch-conv.ch-slin,#chView.conv.chlk-pat>.ch-conv.sw{background:inherit}
 #chView.conv.chlk-bg .ch-msg:not(.me)>.ch-bub,.chl-pv.chlk-bg .ch-msg:not(.me)>.ch-bub{background:#fff}
 #chView.conv.chlk-dk .ch-msg:not(.me)>.ch-bub,.chl-pv.chlk-dk .ch-msg:not(.me)>.ch-bub{background:#3D424D;color:#F2F2F7}
 #chView.conv.chlk-dk .ch-day{color:rgba(242,242,247,.62)}
