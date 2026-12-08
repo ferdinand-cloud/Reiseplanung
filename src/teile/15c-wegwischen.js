@@ -1,6 +1,6 @@
 /* REGEL (Ferdinand 07.12.2026): Jedes Menü/jeder Bereich, der von unten aufgeht, lässt sich nach unten wegwischen.
    Der Bereich folgt dem Finger; ab einer Schwelle (gut ein Drittel der Höhe, höchstens 140 px) oder bei schnellem Wischen
-   fährt er mit der Einheitsgeschwindigkeit UPV (840 px/s, wie beim Einfahren) nach unten weg und schließt, sonst federt er zurück.
+   fährt er mit der Einheitsgeschwindigkeit UPV (1050 px/s, wie beim Einfahren) nach unten weg und schließt, sonst federt er zurück.
    - Innen scrollbare Inhalte: nur wegwischen, wenn sie oben am Anfang stehen (sonst scrollt der Inhalt wie gewohnt).
    - Nicht an Reglern, Textfeldern mit Fokus, Sortier-Griffen; nicht im untersten Randstreifen (Home-Leiste, keine Gesten am Rand).
    - Mit der Maus (Laptop) nur am Griff/Kopf (oberste 44 px).

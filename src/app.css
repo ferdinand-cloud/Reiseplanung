@@ -5583,7 +5583,7 @@ body.k2e #tripMenu .tm-grip{display:block;flex:none;width:36px;height:5px;border
 body.k2e #tripMenu .tm-grip::after{content:"";position:absolute;left:-60px;right:-60px;top:-10px;bottom:-10px}
 body.k2e #tripMenu .tm-top{flex:none}
 body.k2e #tripMenu .tm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-/* Reise-Menü fährt wie alle Bereiche ganz von unten mit UPV (840 px/s) ein (srup in UPANIM, Analyse 08.12.2026 Punkt 10) */
+/* Reise-Menü fährt wie alle Bereiche ganz von unten mit UPV (1050 px/s) ein (srup in UPANIM, Analyse 08.12.2026 Punkt 10) */
 body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:srup .4s cubic-bezier(.2,.85,.25,1) backwards !important}
 @keyframes k2up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.92)} }
@@ -5615,7 +5615,7 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 .chi.chi-gh.over.out{transform:translateX(100%)}
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
    Neue Bereiche von unten nutzen var(--in-up) / var(--in-dim). */
-:root{--in-up:.43s;--in-dim:.4s}
+:root{--in-up:.34s;--in-dim:.4s}
 .pv-panel,.sh-on .sh-card,.pop.sh-on.fx-in > *,.acctpop.sh-on.fx-in > *,
 #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch,
 #jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp,.gp-sh,.card,#jpMenu.lm-sheet{animation-duration:var(--in-up) !important}
@@ -6452,7 +6452,7 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .stay-b .pf-acts{margin:0}.stay-b .pf-acts .btn{width:100%}
 #tripPop.sh-on{z-index:64}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
-/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 840 px/s über UPV),
+/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 1050 px/s über UPV),
    gleiche deckende Fläche wie „Neue Reise“ (var(--sheet), Kopf gleichfarbig, Abdunkeln .38); beim Neuzeichnen keine erneute Bewegung */
 #askPop.sh-on > .ag-card.sh-card,#tripPop.sh-on > .ag-card.sh-card{animation:none !important}
 #askPop.sh-on.sh-in > .ag-card.sh-card,#tripPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}

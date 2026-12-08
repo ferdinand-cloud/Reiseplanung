@@ -4543,12 +4543,12 @@ await test("Etappen-Menü: Start wählbar – vorheriger Ort oder Mein Standort"
   await rp(`watchId = null; lmSetFrom("prev"); setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "oepnv"); closeJpMore(); true`);
 });
 
-await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 840 px/s)", async () => {
+await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 1050 px/s)", async () => {
   await seed();
   // Dauer und Höhe im Moment des Einfahrens; Geschwindigkeit = Strecke / Dauer
   const v = async (sel) => { await page.waitForFunction(sel => { const e = document.querySelector(sel); return e && /animation-duration/.test(e.getAttribute("style")||""); }, sel, {timeout:2000}).catch(() => {}); return await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return "fehlt"; const cs = getComputedStyle(e); if(cs.animationName==="none") return "keine";
     const f = {lmUp:1, srup:1, cardup:1, shup:.4}[cs.animationName] || 1; return Math.round(f*e.getBoundingClientRect().height / parseFloat(cs.animationDuration)); }, sel); };
-  const near = (x) => typeof x==="number" && Math.abs(x - 840) < 45;
+  const near = (x) => typeof x==="number" && Math.abs(x - 1050) < 55;
   await rp(`openSearch()`); await page.waitForTimeout(400);
   const d1 = await v("#srchPop .ag-card.srch"); ok(near(d1), "Suche: "+d1+" px/s "+await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card.srch"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" "+cs.animationName+" "+cs.animationDuration+" "+cs.animationPlayState+" "+e.getAnimations().length+" "+document.querySelector("#srchPop").className; }));
   await rp(`closeSearch()`); await page.waitForTimeout(200);
@@ -11298,7 +11298,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   ok(await rp(`tripMode()==="edit"`) && await page.locator("#k2h [data-act=roview]").count()===1, "Auge fehlt bei geplanter Reise im Tagesplan-Kopf");
   // am Griff nach unten ziehen schließt
   await click("#k2trip"); await page.waitForTimeout(250);
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // fährt seit 08.12. mit 840 px/s ein (länger als vorher)
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // fährt seit 08.12. mit 1050 px/s ein (länger als vorher)
   const gr = await page.locator("#tripMenu .tm-grip").boundingBox();
   await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up();
   await page.waitForFunction(() => document.getElementById("tripMenu").hidden, null, {timeout:2000}).catch(() => {});
@@ -11328,11 +11328,11 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   await page.waitForTimeout(150); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450);
   ok(await rp(`!$("srchPop").hidden`), "Kurzer Zug schließt die Suche");
   ok(Math.abs(await top("#srchPop .ag-card") - t0) < 2, "Suche federt nicht zurück");
-  // langer Zug schließt; Wegfahren mit 840 px/s
+  // langer Zug schließt; Wegfahren mit 1050 px/s
   await swipe(200, t0 + 30, t0 + 330, 10, 16);
   const tr = await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card"); return e ? [e.style.transition, e.offsetHeight] : null; });
   ok(await gone(`$("srchPop").hidden`), "Langer Zug schließt die Suche nicht");
-  if(tr && /transform ([\d.]+)s/.test(tr[0])){ const dur = parseFloat(/transform ([\d.]+)s/.exec(tr[0])[1]), exp = Math.max(.12, (tr[1] + 12 - 300)/840); ok(Math.abs(dur - exp) < .05, "Wegfahren nicht mit 840 px/s: "+dur+" s statt "+exp.toFixed(3)); }
+  if(tr && /transform ([\d.]+)s/.test(tr[0])){ const dur = parseFloat(/transform ([\d.]+)s/.exec(tr[0])[1]), exp = Math.max(.12, (tr[1] + 12 - 300)/1050); ok(Math.abs(dur - exp) < .05, "Wegfahren nicht mit 840 px/s: "+dur+" s statt "+exp.toFixed(3)); }
   // schneller kurzer Wisch (Schwung) schließt die Ortskarte
   await rp(`select("p1")`); await still("#card"); t0 = await top("#card");
   const ch = await page.evaluate(() => document.getElementById("card").offsetHeight);
