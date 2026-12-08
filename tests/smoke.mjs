@@ -10238,6 +10238,18 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await click("#tbMap");
 });
 
+await test("Karten-Menü: Privatsphäre auch im Ansichtsmodus bedienbar", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet(ghostKey(), "0"); T().fin = 1; save(); renderAll(); ghostBtn(); true`); await page.waitForTimeout(200);
+  ok(await rp(`finRO() && isRO()`), "Reise nicht im Ansichtsmodus");
+  ok(await rp(`!$("ghostBtn").hidden`), "Privatsphäre-Knopf im Ansichtsmodus ausgeblendet");
+  await rp(`closeMenus(); $("layersBtn").click(); true`); await page.waitForTimeout(400);
+  await rp(`k2Tools(); true`);
+  ok(await rp(`!!document.querySelector("#lTools [data-act=k2ghost]")`), "Privatsphäre-Kachel fehlt im Karten-Menü (Ansicht)");
+  await rp(`setGhost(true); true`);
+  ok(await rp(`ghostOn() && $("ghostBtn").classList.contains("on")`), "Privatsphäre lässt sich in der Ansicht nicht einschalten");
+  await rp(`setGhost(false); closeMenus(); T().fin = 0; save(); renderAll(); true`);
+});
 await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich von unten, Kachel hervorgehoben, Linien als Seite mit ‹, Schalter springen nicht", async () => {
   // Ferdinand 07.12.2026 (IMG_3281): Kachel hervorheben, Schalter dürfen nicht rutschen; 08.12.: Filter als eigener Bereich von unten statt weiter unten im selben Bereich
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);

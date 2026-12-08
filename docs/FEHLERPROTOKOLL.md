@@ -5,6 +5,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Privatsphäre-Knopf im Karten-Menü erst im Planungsmodus bedienbar
+
+**Meldung (Ferdinand):** Der Privatsphäre-Knopf im Kartenfilter ist erst im Planungsmodus aktiv, obwohl der eigene Standort (bei erteilter Standortfreigabe) auch vorher schon sichtbar ist.
+
+**Ursache:** `ghostBtn()` (07-ziele-suche.js) blendete `#ghostBtn` mit `b.hidden = !acct.user || isRO()` aus. `isRO()` ist nicht nur für Beobachter wahr, sondern auch im Ansichtsmodus der eigenen (abgeschlossenen) Reise (`finRO()`). `k2Tools()` (20-karte-aufbau.js) zeigt die Kachel „Privatsphäre“ nur, wenn `#ghostBtn` nicht ausgeblendet ist → in der Ansicht fehlte sie. Die Standortfreigabe ist aber eine persönliche Einstellung, unabhängig von Reise und Modus.
+
+**Lösung:** Knopf nur noch ohne Anmeldung ausblenden (`b.hidden = !acct.user`), nicht mehr an `isRO()` gekoppelt. Damit ist Privatsphäre in Ansicht und Planung (und als Beobachter) gleich bedienbar.
+
+**Version:** v773 · **Test:** „Karten-Menü: Privatsphäre auch im Ansichtsmodus bedienbar“.
+
+---
+
 ## 2026-12-07 · App-weiter Check: Fertig/Speichern/Schließen führte nicht dorthin zurück, wo man herkam
 
 **Anlass:** Highlight bearbeiten (Eintrag darunter). Ferdinand: Das muss überall gelten.
