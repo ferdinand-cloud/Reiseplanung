@@ -6753,3 +6753,5 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .ask-card textarea{border:0;border-radius:18px;background:var(--chip);padding:12px 14px}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
 #body:has(.wtop input:not(:placeholder-shown)) .k2sugs{display:none} /* beim Suchen in Gemerkt nur die Treffer */
+/* zugeklappte Kategorien (Wünsche/Cafés) nehmen im Karten-Menü keinen Platz ein (.lines-Regel oben setzte display:grid) – sonst springt das Menü beim Öffnen des Filter-Bereichs */
+body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[hidden]{display:none !important}

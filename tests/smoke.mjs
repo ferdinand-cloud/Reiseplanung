@@ -146,7 +146,8 @@ async function click(sel){
   // Filter-Bereich (Ferdinand 08.12.): Linien sind eine eigene Seite – erneutes Antippen des Pfeils = ‹ zurück; × des Karten-Menüs schließt erst den Bereich darüber
   const lnm = /^#lnBtn-(sub|bus)$/.exec(sel), lpg = await page.evaluate(() => { const s = document.getElementById("laySub"); return s && !s.hidden ? (s.getAttribute("data-pg") || "-") : ""; });
   if(lnm && lpg && lpg!=="-"){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); if(lpg===lnm[1]) return; }
-  if(sel==="#layers .l-x" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } }
+  if(sel==="#lKbs [data-k=tr]" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } return; } // offener ÖPNV-Bereich: zuklappen = ×
+    if(sel==="#layers .l-x" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } }
   const km = /^(?:#body )?\.dkbs \[data-act=(daymore|recap|rtoggle)\]$/.exec(sel);
   if(km && await page.evaluate(() => document.body.classList.contains("k2e"))){
     // Planungsmodus „Reiter oben“ (08.12.): kein ⋯ mehr auf dem Telefon – Tests öffnen das (unsichtbare) Menü des Tages direkt; Rückblick sitzt in „Tag wählen“
@@ -10125,16 +10126,22 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(250);
   ok(!(await visible("#laySub")) && await visible("#layers") && await page.evaluate(() => document.getElementById("layers").contains(document.getElementById("lTrGrp")) && !document.querySelector("#lKbs .lyk.sub")), "× schließt nicht nur den Filter-Bereich");
   // Wünsche: Kategorien im Bereich; Tipp aufs Karten-Menü dahinter schließt nur den Bereich (schaltet nichts um)
-  await laySet("lWish", true); await page.waitForTimeout(100);
+  await laySet("lWish", true); await laySet("lPoi", true); await page.waitForTimeout(150);
+  // Ferdinand 08.12.: auch bei Wünsche/Cafés bleibt das Karten-Menü stehen (zugeklappte Kategorien nehmen keinen Platz ein)
+  const lay = () => page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return [r.top, r.height].map(Math.round).join(); });
+  ok(await page.evaluate(() => ["wishCats","poiCats"].every(id => document.getElementById(id).getBoundingClientRect().height===0)), "zugeklappte Kategorien nehmen im Karten-Menü Platz ein");
+  const w1 = await lay();
   await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
+  const w2 = await lay(); ok(w1===w2, "Karten-Menü verändert sich beim Öffnen von Wünsche: "+w1+" → "+w2);
   ok(await page.evaluate(() => document.getElementById("lsT").textContent==="Wünsche" && document.getElementById("laySub").contains(document.getElementById("wishCats"))) && await visible("#wishCats .pc"), "Wünsche-Filter nicht im Bereich");
   await shot("karte-filter-wuensche");
   const w0 = await rp(`layers.wish`);
   await page.mouse.click(195, (await page.locator("#layers .l-hd b").boundingBox()).y + 8); await page.waitForTimeout(250);
   ok(!(await visible("#laySub")) && await visible("#layers") && await rp(`layers.wish`)===w0, "Tipp aufs Karten-Menü schließt den Filter-Bereich nicht (oder schaltet um)");
   // Cafés: Kategorien; Tipp auf die Karte schließt alles
-  await laySet("lPoi", true); await page.waitForTimeout(100);
+  const p1 = await lay();
   await page.locator("#lKbs [data-k=poi]").click(); await page.waitForTimeout(400);
+  const p2 = await lay(); ok(p1===p2, "Karten-Menü verändert sich beim Öffnen von Cafés: "+p1+" → "+p2);
   ok(await page.evaluate(() => /Cafés/.test(document.getElementById("lsT").textContent)) && await visible("#poiCats .pc"), "Cafés-Filter nicht im Bereich");
   await shot("karte-filter-cafes");
   await rp(`closeMenus(); true`); await page.waitForTimeout(200);
