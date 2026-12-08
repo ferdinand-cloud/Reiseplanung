@@ -35,7 +35,9 @@ for R in roles/cloudfunctions.admin roles/run.admin roles/artifactregistry.admin
 # Hochladen darf die Functions nur unter diesen Konten starten (nicht unter beliebigen)
 for SA in push-chat notbremse "$NUM-compute"; do
   E="$SA@$PROJ.iam.gserviceaccount.com"; [ "$SA" = "$NUM-compute" ] && E="$NUM-compute@developer.gserviceaccount.com"
-  gcloud iam service-accounts add-iam-policy-binding "$E" --member="serviceAccount:$DEP" --role=roles/iam.serviceAccountUser --quiet >/dev/null && echo "   $DEP darf $E verwenden"
+  if gcloud iam service-accounts describe "$E" >/dev/null 2>&1; then
+    gcloud iam service-accounts add-iam-policy-binding "$E" --member="serviceAccount:$DEP" --role=roles/iam.serviceAccountUser --quiet >/dev/null && echo "   $DEP darf $E verwenden"
+  else echo "   ($E gibt es noch nicht – wird später nicht gebraucht oder beim ersten Hochladen angelegt)"; fi
 done
 
 echo "4/6 Rechte der Google-Dienste für Ereignisse (sonst müsste das Hochladen Projekt-Rechte ändern dürfen)"
