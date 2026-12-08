@@ -10591,6 +10591,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   ok(await page.locator("#tripMenu .tm-brw[data-act=brw]").count()===1, "„Ohne Reise stöbern“ fehlt");
   // Ferdinand 08.12. 02:01: nichts seitlich verschiebbar, Kartenknöpfe scheinen nicht durch
   ok(await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-body"), m = document.getElementById("tripMenu"); return b.scrollWidth <= b.clientWidth + 1 && m.scrollWidth <= m.clientWidth + 1 && getComputedStyle(b).overflowX==="hidden"; }), "Reise-Menü lässt sich seitlich verschieben");
+  ok(await page.evaluate(() => ["#tripMenu .tm-x","#tripMenu .tm-sq"].every(s => { const e = document.querySelector(s), b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); const c = r.getBoundingClientRect(); return Math.abs(c.x + c.width/2 - b.x - b.width/2) < 1.5 && Math.abs(c.y + c.height/2 - b.y - b.height/2) < 2.5; })), "× bzw. Lupe nicht mittig im Kreis");
   ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById("tripMenu")).backgroundColor, m = c.match(/rgba?\(([^)]+)\)/), a = m ? (m[1].split(",")[3]===undefined ? 1 : +m[1].split(",")[3]) : 0; return a >= .95; }), "Reise-Menü zu durchsichtig: Kartenknöpfe scheinen unter × und Suche durch");
   // Bereich von unten, fester Kopf
   await page.waitForFunction(() => document.getElementById("tripMenu").getAnimations().every(x => x.playState!=="running"), null, {timeout:3000}).catch(() => {});
@@ -10946,6 +10947,41 @@ await test("Regel: Zurück führt dorthin, wo man herkam – Profil › Profil b
   await rp(`openChPage(); true`); await page.waitForTimeout(300); await rp(`openChPage("u1_u_me"); true`); await page.waitForTimeout(700);
   await swipe(60, 330);
   ok(await rp(`chPage && !chOpen && !$("chView").hidden`), "Chat aus der Übersicht: Wischen führt nicht in die Übersicht");
+});
+
+await test("Profil: Reiter-Zeile beim Scrollen bündig unter der Leiste, nichts scheint durch", async () => {
+  // Fehler 08.12.2026: Reiter-Zeile blieb 10px unter der Leiste hängen, Kacheln schienen in der Lücke durch
+  await seed();
+  await rp(`for(var i=0;i<8;i++){ var t = newTripObj({id:"t_x"+i, name:"Reise "+i, start:"2025-0"+(i+1)+"-01", end:"2025-0"+(i+1)+"-05"}); S.trips[t.id] = t; } PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine"; openProfile(); true`); await page.waitForTimeout(500);
+  for(const sc of [600, 900]){
+    await rp(`$("profView").scrollTop = ${sc}; true`); await page.waitForTimeout(300);
+    const m = await rp(`var tb = document.querySelector("#profView .pfo-tabs").getBoundingClientRect(), tr = document.querySelector(".top").getBoundingClientRect();
+      // Punkte in einer möglichen Lücke zwischen Leiste und Reiter-Zeile: dort darf keine Reise-Kachel liegen
+      var hit = [0.3, 0.7].map(function(f){ var e = document.elementFromPoint(tb.left + tb.width*f, tr.bottom + 2); return e && e.closest("#profView .pfo-tabs, .top") ? "" : (e ? e.className : "nichts"); }).filter(Boolean);
+      ({gap: tb.top - tr.bottom, hit: hit})`);
+    ok(Math.abs(m.gap) <= 1, "Reiter-Zeile nicht bündig unter der Leiste (Abstand "+m.gap+" px)");
+    ok(!m.hit.length, "In der Lücke über der Reiter-Zeile scheint etwas durch: "+m.hit.join(", "));
+  }
+  await shot("profil-reiter-scroll");
+});
+
+await test("Umbenennen nur bei selbst gesetzten Orten: gesuchte/hinzugefügte Orte behalten ihren Namen", async () => {
+  // Ferdinand 08.12.2026: Orte aus Suche/Karte/Empfehlung dürfen in der Detailansicht nicht umbenannt werden, eigene Pins schon
+  await seed();
+  await rp(`setTripMode("edit"); T().places.own1 = {id:"own1", own:1, n:"Mein Punkt", c:"sight", la:40.75, lo:-73.99, list:(T().lists[0]||{}).id||null, note:"", addr:""}; plan("own1", cur); renderAll(); true`);
+  ok(await rp(`!canRename(P("p4")) && canRename(P("own1")) && canRename({k:"photo"}) && canRename({k:"spot"}) && !canRename({c:"essen"})`), "canRename-Regel falsch");
+  await rp(`sel = null; renderCard(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(500);
+  ok(await page.locator("#jPop .jp-name").count()===0 && await page.locator("#jPop .jp-ht b").count()===1, "Gesuchter Ort zeigt ein Namensfeld");
+  await shot("umbenennen-gesucht");
+  // auch ein gefälschtes Änderungs-Ereignis ändert den Namen nicht
+  const n0 = await rp(`P("p4").n`);
+  await rp(`(function(){ var i = document.createElement("input"); i.setAttribute("data-act", "rename"); i.value = "Neu"; document.querySelector("#jPop .ag-card").appendChild(i); i.dispatchEvent(new Event("change", {bubbles:true})); i.remove(); return true; })()`);
+  ok(await rp(`P("p4").n`)===n0, "Gesuchter Ort wurde trotzdem umbenannt");
+  await rp(`closeJPop ? closeJPop() : 0; openJPop("own1", dayOf("own1")); true`); await page.waitForTimeout(500);
+  ok(await page.locator("#jPop .jp-name").count()===1, "Selbst gesetzter Ort lässt sich nicht umbenennen");
+  await page.fill("#jPop .jp-name", "Aussichtspunkt"); await page.press("#jPop .jp-name", "Enter"); await page.locator("#jPop .jp-name").evaluate(e => e.dispatchEvent(new Event("change", {bubbles:true})));
+  ok(await rp(`P("own1").n`)==="Aussichtspunkt", "Eigener Ort wurde nicht umbenannt: "+await rp(`P("own1").n`));
+  await shot("umbenennen-eigen");
 });
 
 srv.close();

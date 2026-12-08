@@ -928,6 +928,11 @@ function pfStatLbl(sel){ return !sel.length ? "Status: Alle" : sel.length===1 ? 
 function pfStatMenu(){ var sel = pfStatSel();
   return "<div class=\"vp-h\">Status</div><button type=\"button\" class=\"fg-keep\" role=\"menuitemcheckbox\" data-act=\"pfstat\" data-v=\"\" aria-checked=\""+!sel.length+"\"><span class=\"cm-t\"><b>Alle</b></span>"+(!sel.length ? "<b class=\"ck\">✓</b>" : "")+"</button>"+
     PFSTK.map(function(k){ var on = !!pfStat[k]; return "<button type=\"button\" class=\"fg-keep\" role=\"menuitemcheckbox\" data-act=\"pfstat\" data-v=\""+k+"\" aria-checked=\""+on+"\"><span class=\"ai\"><i class=\"pf-dot pfs-"+k+"\"></i></span><span class=\"cm-t\"><b>"+TSTAT[k]+"</b></span><small class=\"ls-n\">"+(PFSTCNT[k]||0)+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""); }
+/* Reiter-Zeile bündig unter der schwebenden Leiste festhalten (Fehlerprotokoll 08.12.2026): Leistenunterkante minus Innenabstand oben der Seite,
+   gemessen statt fest, weil Leiste und Abstand je Notch/Hoch-/Querformat verschieden sind. */
+function pfStick(){ var el = $("profView"), tp = document.querySelector(".top"); if(!el || !tp) return;
+  var pt = parseFloat(getComputedStyle(el).paddingTop) || 0, b = tp.getBoundingClientRect().bottom; el.style.setProperty("--pf-stick", Math.min(0, Math.round(b - pt))+"px"); }
+addEventListener("resize", function(){ if(profOpen) pfStick(); });
 function renderProfile(){
   var el = $("profView"); if(!el) return; if(profTab!=="welt") wmStop();
   var h = "<div class=\"pf\">";
@@ -986,7 +991,7 @@ function renderProfile(){
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   if(RT[profTab]) h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el); hlThumbs(el);
+  el.innerHTML = h; fillPhotos(el); hlThumbs(el); pfStick();
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();
