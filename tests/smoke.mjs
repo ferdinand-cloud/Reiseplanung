@@ -8372,6 +8372,32 @@ await test("Chat-Info: Herunterziehen über den Anfang hinaus – Zurück-Knopf 
   P = await pull("#acctPop"); ok(/-40px/.test(P.split("|")[0]) && P.split("|")[1]==="", "Konto: Zurück-Knopf nicht fest: "+P);
 });
 
+await test("Regel: fester Kopf oben wackelt beim Überscrollen nicht – Behälter federn oben nicht nach (Ferdinand 08.12.)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
+  // jeder scrollende Behälter, in dem ein Kopf oben klebt, muss overscroll-behavior-y:none haben – schon vor der ersten Berührung
+  const bad = `(function(){ var r = []; document.querySelectorAll(OVSTK).forEach(function(x){ if(!x.offsetWidth) return; var p = getComputedStyle(x).position; if(p!=="sticky" && !(p==="absolute" && x.classList.contains("chi-top"))) return;
+    var c = x.parentElement; while(c && c!==document.body){ var o = getComputedStyle(c).overflowY; if(o==="auto"||o==="scroll") break; c = c.parentElement; } if(!c || c===document.body) return;
+    if(x.getBoundingClientRect().top - c.getBoundingClientRect().top + Math.max(0, c.scrollTop) > 6) return;
+    if(getComputedStyle(c).overscrollBehaviorY!=="none") r.push((c.id ? "#"+c.id : "")+"."+String(c.className).split(" ").slice(0,2).join(".")+" › "+String(x.className).split(" ")[0]); }); return r.join(" | "); })()`;
+  const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-app","s-daten"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
+    ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`],
+    ["Reiseseite", `rspOpen("t_test")`], ["Chats", `typeof rspClose==="function" && rspClose(true); closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`],
+    ["Profil anderer", `closeNtPage(); CHPROF.u_z = {name:"zieh"}; fbDb = null; pfoOpen("u_z")`]];
+  let n = 0;
+  for(const [name, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const b = await rp(bad); ok(!b, name+": Behälter mit festem Kopf federt oben nach: "+b);
+    n += await rp(`[].filter.call(document.querySelectorAll(OVSTK), function(x){ return x.offsetWidth; }).length`); }
+  ok(n >= 8, "Zu wenige feste Köpfe gefunden – Prüfung leer? "+n);
+  await rp(`pfoClose(true); true`);
+  // allgemein: ein neuer Behälter mit festem Kopf wird beim ersten Berühren markiert
+  const M = await rp(`var c = document.createElement("div"); c.style.cssText = "position:fixed;inset:0;overflow-y:auto;z-index:99"; c.innerHTML = "<div class=\\"sh-head\\" style=\\"position:sticky;top:0\\">Kopf</div><div style=\\"height:2000px\\"><i>x</i></div>"; document.body.appendChild(c);
+    c.id = "ovProbe"; window.__ova = getComputedStyle(c).overscrollBehaviorY; true`);
+  await page.touchscreen.tap(60, 300);
+  const M2 = await rp(`var c = $("ovProbe"), b = getComputedStyle(c).overscrollBehaviorY; c.remove(); __ova + "|" + b`);
+  ok(M && M2==="auto|none", "Neuer Behälter mit festem Kopf wird beim Berühren nicht festgestellt: "+M2);
+  await rp(`PROF = window.__p0; true`);
+});
+
 await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"}; fbDb = null; pfoOpen("u_bild"); true`); await page.waitForTimeout(800);

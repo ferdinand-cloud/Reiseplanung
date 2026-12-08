@@ -7204,3 +7204,6 @@ body.k2e #dcView{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
 body.k2e .ch-under:not(.ch-unpf){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 /* Auswahl „In anderer App navigieren“ (Aktionsblatt im Routen-Bereich): über der Kapsel */
 body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
+/* Feste Kopfzeile wackelt nicht beim Überscrollen (Fehlerprotokoll 08.12.2026): Seiten und Bereiche mit oben festem Kopf federn oben nicht nach –
+   der Kopf steht, der Inhalt bleibt am Anfang. Weitere Behälter markiert 08b-chat-info.js (ovMark) beim ersten Berühren mit .ov-fest. */
+.ov-fest,.profview,.chi,.ag-card.ag-pg,.ag-card:has(> :is(.fr-head,.sh-head,.frp-h,.chi-top,.zhead,.pl-head)),#rc,#trc{overscroll-behavior-y:none !important}
