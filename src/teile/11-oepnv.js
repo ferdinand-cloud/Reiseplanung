@@ -745,7 +745,7 @@ function evNoLoc(p, k){ var D = dayByKey(k), a = D && (hasLoc(D.hotel) ? D.hotel
   if(hasLoc(a)){ p.la = +a.la; p.lo = +a.lo; } else { delete p.la; delete p.lo; } }
 function evSetLoc(eid, lid){ var p = P(eid), l = P(lid); if(!isEv(p) || !l || !hasLoc(l)) return false;
   p.loc = rootOf(lid); p.addr = evAddr(l); p.la = +l.la; p.lo = +l.lo; delete p.nl; return true; }
-function evNlBtn(p){ return p && p.nl && !isRO() ? "<button type=\"button\" class=\"evnl\" data-act=\"evsetloc\" data-pid=\""+esc(p.id)+"\">"+ic("pin", "ii")+" Ort fehlt – eintragen</button>" : p && p.nl ? "<span class=\"evnl\">Ort fehlt</span>" : ""; }
+function evNlBtn(p){ return p && p.nl ? "<span class=\"evnl\">Ort fehlt</span>" : ""; } // Events entfernt (08.12.): kein Nachtragen mehr
 function evAddr(l){ return ("in "+l.n+(l.addr ? " · "+l.addr : "")).slice(0, 120); }
 function evsAt(lid){ var r = rootOf(lid); return Object.keys(T().places).map(P).filter(function(q){ return isEv(q) && q.loc===r; })
   .sort(function(a, b){ return ((dayOf(a.id)||"~")+timeOf(a.id)).localeCompare((dayOf(b.id)||"~")+timeOf(b.id)); }); }
