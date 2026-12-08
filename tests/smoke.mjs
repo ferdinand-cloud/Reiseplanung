@@ -10617,6 +10617,7 @@ await test("Liste: Reise-Auswahl = dasselbe Reise-Menü von unten wie auf der Ka
   await page.locator("#tripMenu .tm-q").fill("reise 25"); await page.waitForTimeout(100);
   const vis = await page.evaluate(() => [].slice.call(document.querySelectorAll("#tripMenu [data-act=trip]")).filter(b => !b.hidden).map(b => b.getAttribute("data-trip")));
   ok(vis.length===1 && vis[0]==="t_r24", "Suche findet nicht nur „Reise 25“: "+vis.join(","));
+  await page.locator("#tripMenu .tm-q").fill(""); await page.waitForTimeout(100);   // beim Tippen sind die Reiter weg (Treffer aller Reiter, Entwurf B)
   await click("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu [data-act=trip]").count()===20, "Reiter „Vergangen“ zeigt nicht alle vergangenen Reisen: "+await page.locator("#tripMenu [data-act=trip]").count());
   await page.locator("#tripMenu .tm-q").fill("tok"); await page.waitForTimeout(100);
@@ -12206,7 +12207,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   await shot("reisemenue-hj-ziele");
   // Suche: runder Knopf öffnet Feld an derselben Stelle, filtert, × schließt
   await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
-  ok(await visible("#tripMenu .tm-swh .tm-q") && (await page.locator("#tripMenu .tm-q").getAttribute("placeholder")).includes("Zielen"), "Suchknopf öffnet kein Suchfeld");
+  ok(await visible("#tripMenu .tm-swh .tm-q") && (await page.locator("#tripMenu .tm-q").getAttribute("placeholder")).includes("Ziele"), "Suchknopf öffnet kein Suchfeld");
   await page.locator("#tripMenu .tm-q").fill("tok"); await page.waitForTimeout(100);
   ok(await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-list [data-act=scopeset]")].filter(b => !b.hidden).length)===1, "Suche filtert nicht");
   await rp(`renderTop(); true`); ok(await page.locator("#tripMenu .tm-q").inputValue()==="tok", "Neuaufbau während der Eingabe löscht die Suche");
@@ -12243,6 +12244,48 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   ok(await rp(`KBFLOAT.indexOf(".tripmenu") > -1`), "Reise-Menü nicht in der Tastaturlogik");
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await page.waitForTimeout(200); await shot("reisemenue-hj-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
 });
+
+await test("Reise-Menü Suche (Entwurf B): Suchfeld fährt nach oben und überdeckt Kopf/Knöpfe, Treffer aller Reiter nach Gruppen bis an die Tastatur (IMG_3372)", async () => {
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; true`);
+  await rp(`(function(){ S.trips.t_cal = newTripObj({id:"t_cal", name:"Californian Roadtrip", start:"2027-01-12", end:"2027-01-26"});
+    S.trips.t_rom = newTripObj({id:"t_rom", name:"Rom mit Freunden", start:"2027-03-03", end:"2027-03-07"});
+    S.trips.t_pro = newTripObj({id:"t_pro", name:"Provence Roadtrip", start:"2020-05-01", end:"2020-05-09"});
+    zielNew("Rotterdam", {id:"o2", n:"Rotterdam", la:51.92, lo:4.48, r:20000}); zielNew("Tokio", {id:"o3", n:"Tokio", la:35.68, lo:139.7, r:20000}); save(); renderAll(); return true; })()`);
+  await click("#k2trip"); await page.waitForTimeout(400); await kbSettle();
+  const H = await page.evaluate(() => innerHeight), VH = H - 336;
+  const kbOpen = () => page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  const kbClose = () => page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(450);   // iPhone: Tastatur erst nach dem ersten Abgleich offen
+  await kbOpen(); await page.waitForTimeout(600); await kbSettle();
+  ok(await rp(`document.activeElement && document.activeElement.classList.contains("tm-q")`), "Suchfeld hat keinen Fokus");
+  ok(!(await visible("#tripMenu .tm-head")) && !(await visible("#tripMenu .tm-acts")) && !(await visible("#tripMenu .tm-brwx")), "Kopf, Knöpfe oder Stöbern bleiben bei offener Suche stehen: "+await rp(`[!!$("tripMenu").querySelector(".tm-q"), getComputedStyle($("tripMenu").querySelector(".tm-head")).display, getComputedStyle($("tripMenu").querySelector(".tm-acts")).display, $("tripMenu").querySelector(".tm-brwx") && getComputedStyle($("tripMenu").querySelector(".tm-brwx")).display].join()`));
+  await page.locator("#tripMenu .tm-q").fill("ro"); await page.waitForTimeout(400); await kbSettle();
+  ok(await rp(`document.activeElement && document.activeElement.classList.contains("tm-q")`), "Tippen baut das Feld neu (Tastatur ginge zu)");
+  ok(!(await visible("#tripMenu .tm-ft")), "Reiter bleiben beim Tippen stehen");
+  const g = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-res .tm-gh")].map(e => e.textContent).join("|"));
+  ok(g==="Aktuell|Ziele|Vergangen", "Treffer nicht nach Gruppen: "+g);
+  const ids = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-res [data-trip],#tripMenu .tm-res [data-act=scopeset]")].map(b => b.getAttribute("data-trip") || b.textContent.slice(0, 9)).join(","));
+  ok(ids.includes("t_cal") && ids.includes("t_rom") && ids.includes("t_pro") && ids.includes("Rotterdam") && !ids.includes("Tokio"), "Treffer falsch: "+ids);
+  ok(await page.locator("#tripMenu .tm-res [data-trip=t_rom] .tm-hl").innerText()==="Ro", "Gesuchter Teil nicht markiert");
+  const r = await page.evaluate(() => { const m = document.getElementById("tripMenu").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-q").getBoundingClientRect(), last = [...document.querySelectorAll("#tripMenu .tm-res .tm-row")].pop().getBoundingClientRect(); return {t:Math.round(m.top), b:Math.round(m.bottom), f:Math.round(f.top), lb:Math.round(last.bottom)}; });
+  ok(r.b <= VH && r.b >= VH - 16, "Bereich endet nicht knapp über der Tastatur: "+JSON.stringify({r, VH}));
+  ok(r.t <= 47 + 12 && r.f < 140, "Suchfeld nicht oben (überdeckt den oberen Teil nicht): "+JSON.stringify(r));
+  ok(r.lb <= VH, "Treffer liegen unter der Tastatur: "+JSON.stringify({r, VH}));
+  await shot("reisemenue-suche-tastatur");
+  await page.locator("#tripMenu .tm-q").fill("xyz"); await page.waitForTimeout(150);
+  ok((await page.locator("#tripMenu .tm-res").innerText()).includes("Nichts gefunden"), "Kein Hinweis ohne Treffer");
+  await page.locator("#tripMenu .tm-q").fill("rom"); await page.waitForTimeout(150);
+  // Tastatur zu: Bereich wieder bis an die Leiste, Suche bleibt
+  await kbClose(); await page.waitForTimeout(500); await kbSettle();
+  const b2 = await page.evaluate(() => Math.round(document.getElementById("tripMenu").getBoundingClientRect().bottom));
+  ok(b2 > VH + 100, "Bereich bleibt nach dem Schließen der Tastatur oben hängen: "+b2);
+  await page.locator("#tripMenu .tm-res [data-trip=t_rom]").click(); await page.waitForTimeout(300);
+  ok(await rp(`S.cur==="t_rom" && $("tripMenu").hidden`), "Treffer wählen wechselt die Reise nicht");
+  // wieder öffnen: alles wie vorher (Kopf, Knöpfe, Reiter, keine Suche)
+  await click("#k2trip"); await page.waitForTimeout(300);
+  ok(await visible("#tripMenu .tm-head") && await visible("#tripMenu .tm-ft") && await page.locator("#tripMenu .tm-q").count()===0, "Menü öffnet nicht wieder im Normalzustand");
+  await rp(`closeMenus(); true`);
+}, {safe:{top:47, bottom:34}});
 
 await test("Kartenknöpfe rechts sitzen immer über der Ortskarte (groß, klein, beim Ziehen mit, nach dem Schließen zurück)", async () => {
   await seed();

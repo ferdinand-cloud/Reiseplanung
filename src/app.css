@@ -7619,3 +7619,16 @@ body.k2e.kvcap.sheetfull .sheet{padding-top:0;border-radius:var(--nbr) !importan
 /* Unterwegs (eigene Reise): Verkehrsmittel/Route einer Etappe bleiben wählbar – nur Beobachter sehen sie nicht */
 body.ro:not(.rovw) #jpMenu [data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:grid !important}
 body.ro:not(.rovw) #jpMenu .lm-row[data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:flex !important}
+/* Reise-Menü: Suche überdeckt den oberen Teil (Entwurf B, Ferdinand 08.12.2026 23:40, IMG_3372). Sobald das Suchfeld offen ist, treten Reisekopf,
+   runde Knöpfe und Stöbern zurück, der Bereich reicht bis unter die Statusleiste; bei offener Tastatur endet er knapp über ihr (--kbh),
+   beim Tippen stehen Treffer aller Reiter nach Gruppen untereinander (Filterzeile weg). Gleitet mit der Tastatur (--kbdur/--kbease). */
+html body #tripMenu:has(.tm-q) :is(.tm-top,.tm-acts,.tm-sep,.tm-brw){display:none !important}
+#tripMenu:has(.tm-q) .tm-swh{margin-top:8px}
+#tripMenu:has(.tm-res.tm-typing) .tm-ft{display:none !important}
+body.k2e #tripMenu:has(.tm-q){top:calc(env(safe-area-inset-top,0px) + 8px) !important;max-height:none !important;transition:bottom var(--kbdur,.25s) var(--kbease,ease)}
+body.k2e.kb #tripMenu:has(.tm-q){bottom:calc(var(--kbh,0px) + 8px) !important}
+body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
+#tripMenu .tm-res{display:flex;flex-direction:column;flex:none}
+#tripMenu .tm-gh{margin:14px 6px 6px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+#tripMenu .tm-res .tm-gh:first-child{margin-top:6px}
+#tripMenu .tm-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:inherit;font-weight:600;border-radius:4px;padding:0 1px}
