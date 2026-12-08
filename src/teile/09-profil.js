@@ -1201,6 +1201,8 @@ function ensureVis(el){
   function kbGl(el){ if(!el || !el.classList) return; el.classList.add("kb-gl"); clearTimeout(el._kbgl); el._kbgl = setTimeout(function(){ el.classList.remove("kb-gl"); }, 400); }
   function kbGlide(m, prop){ if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; m.style.transition = prop+" var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease)"; clearTimeout(m._kbg); m._kbg = setTimeout(function(){ m.style.transition = ""; }, 420); }
   function kbFloat(m, vt, vh){
+    // Reise-Menü als Bereich von unten: Lage bei Tastatur regelt CSS (Suche fährt nach oben, Unterkante an der Tastatur, --kbh)
+    if(m.id==="tripMenu" && body.classList.contains("k2e")) return;
     if(!m.classList.contains("kbfl")){ m.classList.add("kbfl"); m.dataset.kbt0 = parseFloat(m.style.top) || m.getBoundingClientRect().top;
       if(window.ResizeObserver && !m._kbro){ m._kbro = new ResizeObserver(function(){ if(m.classList.contains("kbfl")) upd(); }); m._kbro.observe(m.firstElementChild || m); [].forEach.call(m.children, function(c){ m._kbro.observe(c); }); } }
     var t0 = +m.dataset.kbt0, bot = vt + vh - 10, minT = vt + safeTop() + 8;

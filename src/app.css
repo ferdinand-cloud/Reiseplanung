@@ -7523,6 +7523,17 @@ body.k2e .sheet .grab{position:relative;min-height:48px}
 #addMenu.kvfan>button.kvf-x .ai,#addMenu.kvfan>button.kvf-x>svg{width:52px;height:52px;padding:14px;border-radius:50%;background:var(--ink);color:var(--bg,#fff);transform:rotate(45deg);box-shadow:0 6px 20px rgba(0,0,0,.2)}
 @keyframes kvFanIn{from{opacity:0;transform:translate(0,0) scale(.4)}to{opacity:1;transform:translate(var(--fx),var(--fy))}}
 @media (prefers-reduced-motion: reduce){ #addMenu.kvfan>button{animation:none} .kvscrim{animation:none} }
+/* Ferdinand 08.12. 23:53 (Entwurf 4): Karte bleibt sichtbar (leichte Unschärfe), feinere Symbole, Text gerade oben links neben dem Knopf */
+.kvscrim{background:rgba(248,247,244,.22) !important;-webkit-backdrop-filter:blur(2.5px) !important;backdrop-filter:blur(2.5px) !important}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .kvscrim{background:rgba(10,12,16,.28) !important} }
+:root[data-theme="dark"] .kvscrim{background:rgba(10,12,16,.28) !important}
+#addMenu.kvfan>button:not(.kvf-x){width:54px;height:54px;margin:-27px 0 0 -27px;display:block}
+#addMenu.kvfan>button:not(.kvf-x) .ai{background:color-mix(in srgb,var(--sheet,#fff) 82%,transparent) !important;-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:.5px solid rgba(255,255,255,.7)}
+#addMenu.kvfan>button .ai svg,#addMenu.kvfan>button .ai svg *{stroke-width:1.4 !important}
+#addMenu.kvfan>button .kvf-l{position:absolute;left:calc(27px + var(--lx,0px));top:calc(27px + var(--ly,0px));transform:translate(-100%,-50%);height:18px;font:500 14px/18px var(--f-body);color:var(--ink);pointer-events:none;
+  text-shadow:0 0 2px var(--bg,#fff),0 0 6px var(--bg,#fff),0 0 12px var(--bg,#fff)}
+#addMenu.kvfan>button.kvf-x .ai,#addMenu.kvfan>button.kvf-x>svg{background:color-mix(in srgb,var(--ink) 88%,transparent)}
+#addMenu.kvfan>button.kvf-x svg *{stroke-width:1.6}
 /* Reise-Menü: Stöbern als farbige Zeile unter den Knöpfen */
 body.k2e #tripMenu .tm-brwx{display:flex !important;align-items:center;gap:12px;width:100%;margin:4px 0 10px;padding:12px 12px !important;border:0;border-radius:16px !important;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--blue,#3b6fd8) 11%,var(--sheet,#fff)) !important;cursor:pointer;justify-content:flex-start}
 body.k2e #tripMenu .tm-brwx .tm-bi{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--blue,#3b6fd8);color:#fff}
@@ -7619,3 +7630,16 @@ body.k2e.kvcap.sheetfull .sheet{padding-top:0;border-radius:var(--nbr) !importan
 /* Unterwegs (eigene Reise): Verkehrsmittel/Route einer Etappe bleiben wählbar – nur Beobachter sehen sie nicht */
 body.ro:not(.rovw) #jpMenu [data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:grid !important}
 body.ro:not(.rovw) #jpMenu .lm-row[data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:flex !important}
+/* Reise-Menü: Suche überdeckt den oberen Teil (Entwurf B, Ferdinand 08.12.2026 23:40, IMG_3372). Sobald das Suchfeld offen ist, treten Reisekopf,
+   runde Knöpfe und Stöbern zurück, der Bereich reicht bis unter die Statusleiste; bei offener Tastatur endet er knapp über ihr (--kbh),
+   beim Tippen stehen Treffer aller Reiter nach Gruppen untereinander (Filterzeile weg). Gleitet mit der Tastatur (--kbdur/--kbease). */
+html body #tripMenu:has(.tm-q) :is(.tm-top,.tm-acts,.tm-sep,.tm-brw){display:none !important}
+#tripMenu:has(.tm-q) .tm-swh{margin-top:8px}
+#tripMenu:has(.tm-res.tm-typing) .tm-ft{display:none !important}
+body.k2e #tripMenu:has(.tm-q){top:calc(env(safe-area-inset-top,0px) + 8px) !important;max-height:none !important;transition:bottom var(--kbdur,.25s) var(--kbease,ease)}
+body.k2e.kb #tripMenu:has(.tm-q){bottom:calc(var(--kbh,0px) + 8px) !important}
+body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
+#tripMenu .tm-res{display:flex;flex-direction:column;flex:none}
+#tripMenu .tm-gh{margin:14px 6px 6px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+#tripMenu .tm-res .tm-gh:first-child{margin-top:6px}
+#tripMenu .tm-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:inherit;font-weight:600;border-radius:4px;padding:0 1px}
