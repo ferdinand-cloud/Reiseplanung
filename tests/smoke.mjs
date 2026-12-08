@@ -1962,14 +1962,14 @@ await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erl
   ok(await page.locator("#body .k2seg [data-act=dview]").count()===1 && await page.locator("#body .k2seg [data-tab=wish]").count()===1 && await page.locator("#body .jflow").count()===0, "Bearbeiten: Plan | Gemerkt fehlt");
 });
 
-await test("Profil: Kacheln ohne ⋯ (Reiseseite), Titelbild in den Reise-Einstellungen, Neue Reise als Kachel", async () => {
+await test("Profil: Reisen ohne ⋯ (Reiseseite), Titelbild in den Reise-Einstellungen, Neue Reise in der Zeitleiste", async () => {
   await seed();
   await rp(`(function(){ S.trips.t_mal = newTripObj({id:"t_mal", name:"Mallorca", start:"2027-05-01", end:"2027-05-05"}); PROF = {name:"tester"}; openProfile(); })()`);
   await page.waitForTimeout(300);
   ok(await page.locator("#profView .pf-share").count()===0, "Einladen-Symbol sitzt noch direkt auf der Kachel");
   ok(await page.locator("#profView .pf-tw .pf-more").count()===0, "⋯ steht noch auf den Kacheln (gehört jetzt auf die Reiseseite)");
-  ok(await page.locator("#profView .pf-new").count()===1, "Neue Reise ist keine Kachel");
-  ok(await page.locator("#profView .pf-cov.lt i").first().innerText()==="M", "Buchstaben-Kachel ohne Initialen");
+  ok(await page.locator("#profView .pf-tl .pf-new").count()===1, "Neue Reise steht nicht in der Zeitleiste");
+  ok(await page.locator("#profView .pf-tl .pf-trip[data-trip=t_mal]").count()===1, "Reise ohne Foto fehlt in der Zeitleiste");
   await pfSet("t_test");
   ok(await visible("#plView .rs-isl") && await rp(`PL.v`)==="set", "Reise-Einstellungen öffnen nicht über die Reiseseite");
   // Titelbild groß über dem Namen, „Ändern“ im Bild
@@ -1998,7 +1998,6 @@ await test("Profil: Kacheln ohne ⋯ (Reiseseite), Titelbild in den Reise-Einste
   ok(await rp(`!S.trips.t_test.cover`), "Automatisch setzt nicht zurück");
   await click("#plView [data-act=plclose]"); await page.waitForTimeout(200); ok(!(await visible("#plView")), "Reise-Einstellungen schließen nicht");
   ok(await visible("#rspView"), "Zurück aus den Reise-Einstellungen führt nicht zur Reiseseite"); await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600);
-  ok(await page.locator("#profView .pf-tw:has([data-trip=t_test]) .pf-cov.lt").count()===0, "Kachel nach „Automatisch“ noch mit Buchstaben");
   await rp(`openProfile(); true`); await page.waitForTimeout(250);
   // Neue Reise aus dem Profil: Abbrechen zurück ins Profil, Anlegen springt zur Karte
   await click("#profView [data-act=pfnew]"); await page.waitForTimeout(200);
@@ -4015,11 +4014,10 @@ await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, E
   await rp(`tab = "wish"; renderAll(); true`); await page.waitForTimeout(200);
   ok(await visible("#rail"), "Tagesleiste fehlt außerhalb des Tagesplans");
   await rp(`tab = "day"; renderAll(); true`);
-  // Profil: mehrere Spalten
+  // Profil am Rechner: Zeitleiste der Reisen wie auf fremden Profilen
   await rp(`openProfile(); true`);
   await page.waitForTimeout(400);
-  const cols = await rp(`(function(){ var g = document.querySelector(".pf-grid"); return g ? getComputedStyle(g).gridTemplateColumns.split(" ").length : 0; })()`);
-  ok(cols >= 3, "Profil am Rechner nur "+cols+" Spalten");
+  ok(await rp(`!!document.querySelector("#profView .pf-tl .pf-trip")`), "Profil am Rechner ohne Zeitleiste der Reisen");
   await rp(`document.body.classList.remove("mouse"); true`);
   await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300);
 });
@@ -7049,7 +7047,15 @@ await test("Textfelder: Text hat Abstand zum Rand (Ziel, Reise, Suche, Konto)", 
 
 const pfStatsSide = async (n) => {
   await seed();
-  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine"; openProfile(); true`); await page.waitForTimeout(400);
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine";
+    var sv = function(c){ return "data:image/svg+xml,"+encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='80' height='80'><rect width='80' height='80' fill='"+c+"'/><circle cx='58' cy='22' r='10' fill='#fff' opacity='.6'/></svg>"); };
+    [["xa","#7fa7c9"],["xb","#d9a46b"],["xc","#8fb59a"],["xd","#c98d86"],["xe","#a596c9"]].forEach(function(x){ PHC[x[0]] = sv(x[1]); });
+    S.trips.t_lis = newTripObj({id:"t_lis", name:"Lissabon", start:"2026-09-02", end:"2026-09-08"}); S.trips.t_lis.orte = [{n:"Lissabon", la:38.72, lo:-9.14}]; S.trips.t_lis.photos = {a:["xa","xb","xc","xd"]};
+    S.trips.t_kyo = newTripObj({id:"t_kyo", name:"Kyoto & Osaka", start:"2025-04-01", end:"2025-04-12"}); S.trips.t_kyo.orte = [{n:"Kyoto", la:35.01, lo:135.77}, {n:"Osaka", la:34.69, lo:135.5}]; S.trips.t_kyo.photos = {a:["xe","xb"]};
+    S.trips.t_mal = newTripObj({id:"t_mal", name:"Mallorca", start:"2027-05-01", end:"2027-05-05"});
+    WMCC = {"38.7,-9.1":{c:"Portugal", cc:"PT"}, "35.0,135.8":{c:"Japan", cc:"JP"}, "34.7,135.5":{c:"Japan", cc:"JP"}};
+    S.trips.t_test.orte = (S.trips.t_test.orte||[]).length ? S.trips.t_test.orte : [{n:"New York", la:40.71, lo:-74.0}]; S.trips.t_test.orte.forEach(function(o){ if(hasLoc(o)) WMCC[wmCKey(o)] = {c:"Vereinigte Staaten", cc:"US"}; });
+    openProfile(); true`); await page.waitForTimeout(400);
   // Eigenes Profil im Aufbau der fremden Profilseite (D1): Bild links, Name, Zahlen darunter, Knöpfe für den Inhaber, Symbol-Reiter
   const av = await page.locator("#profView .pf-av").first().boundingBox(), st = await page.locator("#profView .pf-stats").boundingBox(), gr = await page.locator("#profView .pf-gear").boundingBox();
   ok(st.x >= av.x + av.width, "Zähler nicht rechts vom Profilbild: "+JSON.stringify([av, st]));
@@ -7062,17 +7068,21 @@ const pfStatsSide = async (n) => {
   ok(await rp(`var p = document.querySelectorAll("#profView .pfo-pls .pfo-pl"); p.length===3 && p[0].getAttribute("data-act")==="editprof" && /Profil bearbeiten/.test(p[0].textContent) && p[1].getAttribute("data-act")==="invshare" && p[2].getAttribute("data-act")==="openacct"`), "Knöpfe Profil bearbeiten/Teilen/Einstellungen fehlen");
   const ov = await rp(`[].slice.call(document.querySelectorAll("#profView .pf-stats span, #profView .pfo-pl span")).filter(function(x){ return x.scrollWidth > x.clientWidth + 1; }).length`);
   ok(ov===0, "Beschriftung abgeschnitten");
-  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent, n = liveIds().filter(function(id){ return !isViewerOf(id); }).length; /Freunde?/.test(t) && /Abos/.test(t) && new RegExp(n+"\\s*Reisen?").test(t)`), "Zahlen Freunde/Abos/Reisen fehlen: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
+  // gleiche Zahlen wie auf fremden Profilen: Freunde · Reisen · Länder · Tipps (Ferdinand 08.12.2026)
+  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent, n = liveIds().filter(function(id){ return !isViewerOf(id); }).length; /Freunde?/.test(t) && !/Abos/.test(t) && new RegExp(n+"\\s*Reisen?").test(t) && /Länder|Land/.test(t) && /Tipps/.test(t)`), "Zahlen Freunde/Reisen/Länder/Tipps fehlen: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   ok(await rp(`var t = document.querySelectorAll("#profView .pfo-tabs .pfo-tb"); t.length===4 && t[0].classList.contains("on")`), "Symbol-Reiter Reisen/Tipps/Fotos/Karte fehlen");
-  ok(await rp(`var t = document.querySelectorAll("#profView .pf-seg button"); t.length===3 && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !!t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Reisen-Umschalter Alle/Beobachtet/Ziele fehlt");
-  ok(await rp(`[].every.call(document.querySelectorAll("#profView .pf-seg button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Reiter-Beschriftung abgeschnitten");
+  ok(await rp(`var t = document.querySelectorAll("#profView .pf-chips [data-act=pftab]"); t.length===3 && t[0].classList.contains("on") && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !!t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Kapseln Alle/Beobachtet/Ziele fehlen");
+  // Reisen als Zeitleiste wie auf fremden Profilen (statt Kacheln), mit Reisepass, „Neue Reise“ oben; kein Demo-Knopf mehr (steht unter Konto)
+  ok(await rp(`var r = document.querySelectorAll("#profView .pf-tl .pf-trip"); r.length===liveIds().filter(function(id){ return !isViewerOf(id); }).length && !!document.querySelector("#profView .pf-tl .pf-new[data-act=pfnew]") && !!document.querySelector("#profView .pf-tl .pfo-yr") && !document.querySelector("#profView .pf-grid, #profView .pf-demo")`), "Zeitleiste der eigenen Reisen fehlt");
+  ok(await rp(`[].every.call(document.querySelectorAll("#profView .pf-chips button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Kapsel-Beschriftung abgeschnitten");
   ok(await rp(`document.querySelector("#profView").scrollWidth <= document.querySelector("#profView").clientWidth + 1`), "Profil lässt sich seitlich verschieben");
-  await tapS('#profView .pf-seg [data-v="obs"]'); await page.waitForTimeout(150);
+  await tapS('#profView .pf-chips [data-v="obs"]'); await page.waitForTimeout(150);
   ok(await rp(`profTab==="obs" && document.querySelector("#profView .pfo-tb.on[data-v=mine]")`), "Reiter Beobachtet reagiert nicht");
   // Tipps/Fotos: eigene veröffentlichte Orte, so wie andere sie sehen (Baustein der fremden Profilseite)
   await rp(`PFME = {uid:acct.user.uid, at:Date.now(), cat:"", items:[{key:"pfo:me/a", n:"Café Blau", c:"cafe", rating:1, photos:["data:image/gif;base64,R0lGODlhAQABAAAAACw="]}, {key:"pfo:me/b", n:"Museum", c:"sight", photos:[]}]}; PFME.items.forEach(function(r){ DC.byKey[r.key] = r; }); true`);
   await tapS('#profView .pfo-tb[data-v="tips"]'); await page.waitForTimeout(150);
-  ok(await rp(`profTab==="tips" && document.querySelectorAll("#profView .pfo-tc").length===2 && !document.querySelector("#profView .pf-seg")`), "Reiter Tipps zeigt die eigenen Orte nicht");
+  ok(await rp(`profTab==="tips" && document.querySelectorAll("#profView .pfo-tc").length===2 && !document.querySelector("#profView .pf-chips")`), "Reiter Tipps zeigt die eigenen Orte nicht");
+  ok(await rp(`/2\\s*Tipps/.test(document.querySelector("#profView .pf-stats").textContent)`), "Zahl Tipps im Kopf fehlt");
   await page.$eval('#profView .pfo-chip[data-v="cafe"]', e => e.scrollIntoView({block:"center"})); await tapS('#profView .pfo-chip[data-v="cafe"]'); await page.waitForTimeout(150);
   ok(await rp(`document.querySelectorAll("#profView .pfo-tc").length===1 && PFME.cat==="cafe"`), "Kategorie-Filter im eigenen Profil wirkt nicht");
   await page.$eval('#profView .pfo-tb[data-v="ph"]', e => e.scrollIntoView({block:"center"})); await tapS('#profView .pfo-tb[data-v="ph"]'); await page.waitForTimeout(150);
@@ -7085,6 +7095,7 @@ const pfStatsSide = async (n) => {
   ok(await visible("#acctPop"), "Freunde-Zähler öffnet nichts");
   await rp(`closeSettings(); profTab = "mine"; PFME = null; renderProfile(); true`);
   await shot("profil-zaehler-"+n);
+  await rp(`$("profView").scrollTop = 520; true`); await page.waitForTimeout(150); await shot("profil-eigen-zeitleiste-"+n); await rp(`$("profView").scrollTop = 0; true`);
 };
 await test("Profil: Zähler klein rechts neben dem Profilbild", async () => { await pfStatsSide("hoch"); });
 await test("Profil: Zähler rechts neben dem Profilbild im Querformat", async () => { await pfStatsSide("quer"); }, QUER);
@@ -9258,13 +9269,16 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await rp(`__upd.some(function(u){ return u[0]==="set" && u[1]==="follows/u_me_u_n" && u[2].st==="req"; })`), "Freund + schickt keine Anfrage");
   // Profil: Freunde | Abos, Abonnenten nur bei Creator-Konto
   await rp(`closeSettings(); frFilt = ""; ABO.c = ["u_c"]; openProfile(); true`); await page.waitForTimeout(250);
-  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent; /2\\s*Freunde/.test(t) && /1\\s*Abos/.test(t) && !/Follower|Gefolgt|Abonnent/.test(t)`), "Profil zeigt nicht Freunde/Abos: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
+  ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent; /2\\s*Freunde/.test(t) && !/Abos|Follower|Gefolgt|Abonnent/.test(t)`), "Profil zeigt nicht Freunde (Abos stehen wie bei anderen nicht im Kopf): "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   await rp(`PROF.creator = true; SUBN.u_me = {n:1234, at:Date.now()}; renderProfile(); true`); await page.waitForTimeout(150);
   ok(await rp(`/1,2 Tsd\\.\\s*Abonnenten/.test(document.querySelector("#profView .pf-side").textContent)`), "Creator-Profil zeigt Abonnenten-Zahl nicht: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   ok(await rp(`var a = document.querySelector("#profView .pf-stats").getBoundingClientRect(), p = document.querySelector("#profView .pf").getBoundingClientRect(); a.right <= p.right + 1 && [].every.call(document.querySelectorAll("#profView .pf-stats button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Profil-Zahlen ragen über den Rand oder überlappen");
   await shot("profil-creator");
   await rp(`SUBN.u_me = {n:1, at:Date.now()}; FR.friends = FR.friends.slice(0, 1); renderProfile(); true`); await page.waitForTimeout(150);
-  ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/1\\s*Freunde/.test(t) && /1\\s*Abonnent(?!en)/.test(t)`), "Einzahl Freund/Abonnent fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
+  // Creator wie auf fremden Profilen: nur Abonnenten (Freunde zählen dort mit), keine eigene Freunde-Zahl
+  ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Abonnent(?!en)/.test(t) && !/Freund/.test(t)`), "Einzahl Abonnent fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
+  await rp(`PROF = Object.assign({}, PROF, {creator:false}); renderProfile(); true`); await page.waitForTimeout(100);
+  ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/Abonnent/.test(t)`), "Einzahl Freund fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
   await rp(`closeProfile(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRIN = {}; FROUT = {}; true`);
 });
 await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto einmal, Freunde nie einzeln gezählt, Liste für den Creator", async () => {
