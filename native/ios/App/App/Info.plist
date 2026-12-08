@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>de</string>
 	<key>CFBundleDisplayName</key>
-        <string>Reiseplan</string>
+        <string>Yovamo</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,17 +25,17 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Reiseplan zeigt deinen Standort auf der Karte, führt dich zu Orten deiner Reise und markiert Fotospots.</string>
+	<string>Yovamo zeigt deinen Standort auf der Karte, führt dich zu Orten deiner Reise und markiert Fotospots.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Reiseplan nutzt die Kamera, damit du Fotos direkt zu einem Ort deiner Reise aufnehmen kannst.</string>
+	<string>Yovamo nutzt die Kamera, damit du Fotos direkt zu einem Ort deiner Reise aufnehmen kannst.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Reiseplan liest die Fotos, die du auswählst, und ihren Aufnahmeort, um sie dem passenden Ort deiner Reise zuzuordnen.</string>
+	<string>Yovamo liest die Fotos, die du auswählst, und ihren Aufnahmeort, um sie dem passenden Ort deiner Reise zuzuordnen.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Reiseplan speichert Fotos, die du herunterlädst, in deiner Fotomediathek.</string>
+	<string>Yovamo speichert Fotos, die du herunterlädst, in deiner Fotomediathek.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Reiseplan nutzt das Mikrofon zum Diktieren von Notizen und für den Sprachchat.</string>
+	<string>Yovamo nutzt das Mikrofon zum Diktieren von Notizen und für den Sprachchat.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Reiseplan nutzt den Kompass, damit die Karte bei der Navigation in deine Blickrichtung zeigt.</string>
+	<string>Yovamo nutzt den Kompass, damit die Karte bei der Navigation in deine Blickrichtung zeigt.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

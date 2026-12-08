@@ -1,6 +1,6 @@
 {
-  "name": "Reiseplan",
-  "short_name": "Reiseplan",
+  "name": "Yovamo",
+  "short_name": "Yovamo",
   "description": "Reisen planen mit Karte, Wunschliste, Tagesrouten und U-Bahn-Verbindungen.",
   "lang": "de",
   "start_url": "./",

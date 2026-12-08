@@ -9,7 +9,7 @@ const lokal = process.env.RP_LOKAL === "1";
 const config: CapacitorConfig = {
   // Bundle-ID: sieht niemand, bleibt auch bei neuem App-Namen. Nach dem Anlegen in App Store Connect nicht mehr ändern.
   appId: "com.ferdinandcloud.reiseplan",
-  appName: "Reiseplan",
+  appName: "Yovamo",
   webDir: "www",
   backgroundColor: "#17212c",
   ios: {

@@ -341,6 +341,39 @@ await test("Navigationsleiste unten: Ort-Detailansicht mit Kommentarfeld endet �
   await rp(`closeJPop(); true`); await page.waitForTimeout(400);
   ok(await page.evaluate(() => getComputedStyle(document.getElementById("ctrl")).visibility!=="hidden"), "Kartenknöpfe nach dem Schließen weg");
 }, {safe:{top:47, bottom:34}});
+await test("Statusleiste: Karte reicht bis oben, Glas-Unschärfe unter der Statusleiste, ohne Statusleiste kein Schleier", async () => {
+  await seed(); await rp(`setSheet("peek"); true`); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content)==="black-translucent", "Seite reicht am iPhone nicht unter die Statusleiste (black-translucent fehlt)");
+  const g = await page.evaluate(() => { const b = s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), c = getComputedStyle(e); return {t:Math.round(r.top), h:Math.round(r.height), pe:c.pointerEvents, bf:c.backdropFilter || c.webkitBackdropFilter, par:e.parentElement.id}; };
+    return {map:b("#map"), m:b("#sbMap"), l3:b("#sbMap i:nth-child(3)"), bar:b("#sbBar"), hit:document.elementFromPoint(200, 30).closest("#sbMap,#sbBar") ? "schleier" : "frei"}; });
+  ok(g.map.t===0, "Karte beginnt nicht ganz oben: "+g.map.t);
+  ok(g.m.par==="map" && g.m.t===0 && g.m.h >= 58 && g.m.h <= 68, "Glas-Schleier der Karte reicht nicht nur knapp unter die Statusleiste (47 px, Faktor 1,35 – IMG_3339: begann zu früh): "+JSON.stringify(g.m));
+  ok(/blur/.test(g.l3.bf) && g.l3.h < g.m.h, "Unschärfe nimmt nach oben nicht zu: "+JSON.stringify(g.l3));
+  ok(g.bar.t===0 && g.bar.h===47 && /blur/.test(g.bar.bf), "Unschärfe über Seiten nicht in Höhe der Statusleiste: "+JSON.stringify(g.bar));
+  ok(g.m.pe==="none" && g.bar.pe==="none" && g.hit==="frei", "Schleier fängt Tipps ab: "+JSON.stringify(g));
+  // Seiten (Profil) liegen über dem Karten-Schleier, die Unschärfe in Höhe der Statusleiste liegt darüber
+  ok(await page.evaluate(() => +getComputedStyle(document.querySelector("#sbBar")).zIndex > 9000 && getComputedStyle(document.querySelector("#sbMap")).zIndex==="3"), "Ebenen des Schleiers falsch");
+  await shot("statusleiste-glas");
+}, {safe:{top:47, bottom:34}});
+await test("Statusleiste: App vom Home-Bildschirm füllt den Bildschirm bis unten (iOS-Fehler kurze Fläche, IMG_3339), Seite wird nie scrollbar", async () => {
+  await seed();
+  // die Regel gegen die zu kurze Fläche gibt es nur für die installierte App
+  const rule = () => page.evaluate(() => { let hit = ""; for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; } for(const r of rs) if(r.media && /display-mode:\s*standalone/.test(r.media.mediaText)) for(const q of r.cssRules) if(q.selectorText==="html" && q.style.minHeight) hit = q.style.minHeight; } return hit; });
+  const mh = await rule(); ok(/100lvh/.test(mh) && /safe-area-inset-top/.test(mh), "Regel html{min-height} für die installierte App fehlt: "+mh);
+  const dims = () => page.evaluate(() => ({ih:innerHeight, html:Math.round(document.documentElement.getBoundingClientRect().height), sh:document.documentElement.scrollHeight, sy:(window.scrollTo(0, 200), window.scrollY), tb:Math.round(document.querySelector("#tabbar").getBoundingClientRect().bottom)}));
+  const a = await dims();
+  // das Test-Chromium kann „installiert“ nicht nachstellen → die Regel direkt anwenden und ihre Wirkung messen
+  await page.evaluate(v => { document.documentElement.style.minHeight = v; }, mh); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => getComputedStyle(document.documentElement).minHeight!=="0px" && getComputedStyle(document.documentElement).minHeight!=="auto"), "Browser versteht die Regel nicht");
+  const b = await dims();
+  ok(b.html >= b.ih && b.sy===0 && b.sh <= b.ih, "Installierte App: Seite nicht bildschirmhoch oder scrollbar: "+JSON.stringify(b));
+  ok(b.tb===a.tb && b.ih - b.tb <= 34 + 6, "Leiste unten sitzt nicht direkt über dem Home-Balken: "+JSON.stringify({a, b}));
+}, {safe:{top:47, bottom:34}});
+await test("Statusleiste: ohne Statusleiste über der Seite (Browser) ist der Glas-Schleier 0 px hoch", async () => {
+  await seed();
+  const h = await page.evaluate(() => [document.querySelector("#sbMap").getBoundingClientRect().height, document.querySelector("#sbBar").getBoundingClientRect().height]);
+  ok(h[0]===0 && h[1]===0, "Schleier ohne Statusleiste sichtbar: "+h);
+});
 await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
   await seed();
   const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, k2:document.body.classList.contains("k2e")}; });
@@ -1455,7 +1488,7 @@ await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich
   await click(`#jpMenu [data-act=slotfor][data-sid="${sid}"]`); await page.waitForTimeout(150);
   ok(await rp(`slotAlts("${sid}").join()==="p6,p8"`), "Zuordnen über das Ort-Menü klappt nicht");
   // Karte: Alternativen als Ringe (nicht als Wunsch-Punkt)
-  // ab Stufe 2 (Stadtteile) einzeln als Ringe; weit rausgezoomt (Stufe 1) gehen sie in den Sammelkreisen auf (v854)
+  // ab Stufe 2 (Stadtteile) einzeln als Ringe; weit rausgezoomt (Stufe 1) gehen sie in den Sammelkreisen auf (v861)
   await rp(`(function(){ select(null); var p = P("p6"); map.jumpTo({center:[+p.lo, +p.la], zoom:13}); drawOverlay(); return true; })()`);
   ok(await rp(`clStage()===2 && MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===2`), "Alternativen nicht als Ringe auf der Karte: "+await rp(`V.m+" "+clStage()`));
   await rp(`(function(){ map.jumpTo({zoom:9.5}); drawOverlay(); return true; })()`);
@@ -2399,8 +2432,10 @@ await test("ÖPNV nach Kartenausschnitt: Linien und Bezirke aus OpenStreetMap (L
   ok(await rp(`NB.length===3 && nbByName("Estrela") > -1 && nbByName("Oeiras-Nachbar") < 0 && map.getSource("nb")._data.features.length===3`), "Bezirke falsch: "+await rp(`NB.map(function(x){ return x.n; }).join(",")`));
   ok(await rp(`NB[0].r[0].length >= 8`), "Bezirks-Umriss nicht zusammengesetzt");
   ok(await rp(`nbOf({la:38.705, lo:-9.175})`)==="Misericórdia", "Ort wird keinem Bezirk zugeordnet");
+  await rp(`lfClose(); true`); await page.waitForTimeout(200); // Bezirke stehen im Karten-Menü, das hinter offenem ÖPNV-Bereich verdeckt ist
   await page.locator("#nbAdd").selectOption("Alfama"); await page.waitForTimeout(150);
   ok(await rp(`nbHi.Alfama && JSON.parse(lsGet("rp-nb-hi-"+DEST.k)).indexOf("Alfama") > -1 && JSON.parse(lsGet("nyc-nb-hi")||"[]").indexOf("Alfama") < 0`), "Bezirk wird nicht je Ziel hervorgehoben");
+  await rp(`lfOpen("tr"); true`); await page.waitForTimeout(300);
   // zurück nach New York: eingebaute Daten; wieder Lissabon: aus dem Speicher, ohne neue Abfrage
   const n0 = OVQ.length;
   await rp(`S.cur = "t_test"; renderAll(); true`); await page.waitForTimeout(300); await jump(-73.99, 40.73, 13); await page.waitForTimeout(100);
@@ -2437,7 +2472,7 @@ await test("ÖPNV nach Kartenausschnitt: Zeitlimit und Fehler statt endlosem Lad
   await page.waitForFunction(() => window.__rp("vtStat().load===0 && vtStat().err > 0 && DEST.st.nb==='err'"), null, {timeout:30000});
   ok(n >= 4, "Ersatzserver wird nicht versucht ("+n+" Abfragen)");
   ok(await rp(`Object.keys(VT.fail).some(function(k){ return VT.fail[k] > VTBACK.length; })`), "Ausgelasteter Server wird nicht mit Pause erneut gefragt");
-  ok(await page.locator("#lTrDyn [data-act=dretry]").isVisible() && await page.locator("#nbErr [data-act=dretry]").isVisible(), "Fehlermeldung mit „Erneut versuchen“ fehlt");
+  ok(await page.locator("#lTrDyn [data-act=dretry]").isVisible() && await rp(`!$("nbErr").hidden && !!$("nbErr").querySelector("[data-act=dretry]")`), "Fehlermeldung mit „Erneut versuchen“ fehlt"); // #nbErr: im Karten-Menü hinter dem ÖPNV-Bereich
   await shot("ziel-fehler");
   // abgebrochene Abfrage mit unvollständigen Daten: Fehler, nichts gespeichert
   mode = "remark"; await click("#lTrDyn [data-act=dretry]");
@@ -5193,7 +5228,7 @@ await test("Gruppen ausbauen: Gruppe auf einen Tag legen (Häkchen-Liste), Forts
   await page.evaluate(() => { const e = document.querySelector("#body li.dgh"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagesplan-ueberschrift");
   // Themengruppe: keine Überschrift beim Einplanen
   ok(await rp(`(function(){ grpKindSet("gLI", "t"); return !grpIsOrt("gLI"); })()`), "Umstellen auf Thema geht nicht");
-  // Karte: beim Rauszoomen gehen die Orte der Gruppe in einem Sammelkreis auf (Entwurf B, v854) – keine Kapsel mit Namen mehr
+  // Karte: beim Rauszoomen gehen die Orte der Gruppe in einem Sammelkreis auf (Entwurf B, v861) – keine Kapsel mit Namen mehr
   await rp(`(function(){ grpKindSet("gLI", "o"); var t = T(); ["${a0}","${a1}","${a2}"].forEach(function(k){ Object.keys(t.order).forEach(function(d){ t.order[d] = t.order[d].filter(function(x){ return x!==k; }); }); delete t.done[k]; }); delete (t.dg||{})["${r.k}"];
     tab = "wish"; grpSel = ""; sel = null; layers.wish = true; setSheet("min"); renderAll(); var p = P("${a0}"); map.jumpTo({center:[+p.lo + 0.001, +p.la + 0.002], zoom:10}); return true; })()`);
   await page.waitForFunction(() => window.__rp(`CLMK.length > 0 && !map.isMoving()`), null, {timeout:4000}).catch(() => {});
@@ -9050,12 +9085,16 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50); await rp(`CHKB.fb = 1200; true`);
 });
 
-await test("Anmeldung: Collage + Insel (Entwurf E), Feld antippen klappt Collage zu, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
+await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);
   await page.waitForTimeout(200);
   ok(await visible("#gate #acMail"), "Anmeldefenster fehlt");
   ok(await visible("#gate .gi-art svg") && await visible("#gate .gi-logo svg") && await visible("#gate .gi-isl #acPw") && await visible("#gate .gi-isl [data-act=acforgot]") && await visible("#gate .gi-new [data-act=acsignup]"), "Collage, Logo, Insel, Vergessen? oder Konto erstellen fehlt");
+  // Entwurf N: Kartenoptik im Hintergrund, Bewertung am Foto, empfohlene Ortskarte, Logo mittig
+  ok(await visible("#gate .gi-bgd .gi-map") && await page.locator("#gate .gi-map path").count() > 8, "Stadtplan-Hintergrund fehlt");
+  ok(await page.evaluate(() => { const t = document.querySelector("#gate .gi-art").textContent; return /Must Have/.test(t) && /Café Lisboa/.test(t) && /Very Good · von Max empfohlen/.test(t) && !!document.querySelector("#gate .gi-rec") && !!document.querySelector("#gate .gi-chip"); }), "Bewertung oder Empfehlung fehlt im Bild");
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gi-logo").getBoundingClientRect(); return Math.abs(l.left + l.width/2 - innerWidth/2) < 2 && l.width >= 64; }), "Logo steht nicht groß in der Mitte");
   ok(await page.evaluate(() => { const c = document.querySelector("#gate .gate-in").getBoundingClientRect(), b = document.querySelector("#gate .gi-go").getBoundingClientRect(); return Math.abs(b.width - (c.width - 40)) < 2 && b.height >= 50; }), "Anmelden nicht blau über die volle Breite");
   const H = page.viewportSize().height;
   const st = () => page.evaluate(() => { const vv = visualViewport, t = vv.offsetTop, pw = document.getElementById("acPw").getBoundingClientRect(), go = document.querySelector("#gate .gi-go").getBoundingClientRect(), hole = [];
@@ -9067,17 +9106,46 @@ await test("Anmeldung: Collage + Insel (Entwurf E), Feld antippen klappt Collage
   await shot("anmeldung");
   await page.locator("#acMail").focus(); await page.waitForTimeout(450);
   const s1 = await st();
-  ok(s1.art===0 && await rp(`$("gate").classList.contains("gi-kb")`), "Collage klappt beim Antippen nicht zu: "+s1.art);
-  ok(s1.go <= H - 400, "Anmelden-Knopf läge unter der Tastatur: "+s1.go);
+  ok(s1.art >= 110 && s1.art < s0.art && await rp(`$("gate").classList.contains("gi-kb") && !$("gate").classList.contains("gi-kb0")`), "Bild bleibt beim Antippen nicht (verkleinert) stehen: "+s1.art);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#gate .gi-art")).opacity==="1" && document.querySelector("#gate .gi-rec").getBoundingClientRect().height > 10), "Bild mit Feld nicht sichtbar");
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gi-logo").getBoundingClientRect(), h = document.querySelector("#gate h1").getBoundingClientRect(); return l.left < 40 && h.left > l.right && Math.abs((l.top + l.bottom)/2 - (h.top + h.bottom)/2) < 6; }), "Mit Feld: Logo und Name nicht als Zeile links");
+  ok(s1.go <= Math.round(H/2), "Anmelden-Knopf läge unter der Tastatur: "+s1.go+" (sichtbar bis "+Math.round(H/2)+")");
   ok(!s1.hole.length && s1.sc===0, "Mit Feld: Hintergrund nicht überall oder Seite verschoben");
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, H - 400);
   await page.waitForTimeout(200); const s2 = await st(); ok(Math.abs(s2.pw - s1.pw) <= 1 && s2.sc===0, "Tastatur offen: Felder springen ("+s1.pw+" → "+s2.pw+")");
   await page.locator("#acPw").focus(); await page.waitForTimeout(200);
-  const s3 = await st(); ok(Math.abs(s3.pw - s1.pw) <= 1 && s3.art===0, "Feldwechsel: Collage geht auf oder Felder springen");
+  const s3 = await st(); ok(Math.abs(s3.pw - s1.pw) <= 1 && s3.art===s1.art, "Feldwechsel: Bild ändert sich oder Felder springen");
   await shot("anmeldung-tastatur");
   await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
   await page.waitForTimeout(450);
-  ok((await st()).art > 150 && !(await rp(`$("gate").classList.contains("gi-kb")`)), "Collage kommt nach dem Verlassen nicht zurück");
+  ok((await st()).art===s0.art && !(await rp(`$("gate").classList.contains("gi-kb")`)), "Bild kommt nach dem Verlassen nicht in voller Größe zurück");
+  // höhere Tastatur als vorhergesagt: Bild wird kleiner, Knopf bleibt frei; reicht der Platz gar nicht, klappt das Bild zu
+  await page.locator("#acMail").focus(); await page.waitForTimeout(450);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, Math.round(H/2) - 40);
+  await page.waitForTimeout(350); const s4 = await st();
+  ok(s4.go <= Math.round(H/2) - 40 && s4.art >= 110, "Höhere Tastatur: Knopf verdeckt oder Bild weg (Knopf "+s4.go+", Bild "+s4.art+")");
+  ok(await rp(`$("gate").classList.contains("gi-kbh")`) && await page.evaluate(() => document.querySelector("#gate .gi-head").getBoundingClientRect().height < 2), "Wenig Platz: Zeile mit Logo + Name weicht nicht zuerst");
+  // wie Safari am iPhone mit Leisten (sichtbar ca. 330 px): das Bild BLEIBT (Fehler v854: klappte dort ganz zu)
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 330}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(350); const s45 = await st();
+  ok(s45.art >= 90 && s45.go <= 330, "Wenig Platz (330 px): Bild weg oder Knopf verdeckt (Knopf "+s45.go+", Bild "+s45.art+")");
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 270}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(350); const s5 = await st();
+  ok(s5.art===0 && s5.go <= 270 && !(await rp(`$("gate").classList.contains("gi-kbh")`)), "Sehr wenig Platz: Bild klappt nicht zu oder Knopf verdeckt (Knopf "+s5.go+", Bild "+s5.art+")");
+  await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(450);
+  ok((await st()).art===s0.art, "Bild kommt nach wenig Platz nicht zurück");
+  // nach dem Verlassen bleibt nichts am Namen hängen (am iPhone stand er sonst unten angeschnitten, v855) und er überlappt die Unterzeile nicht
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const h = document.querySelector("#gate h1"), l = document.querySelector("#gate .gi-logo"), s = document.querySelector("#gate .gi-head .sub").getBoundingClientRect(), r = h.getBoundingClientRect();
+    return !h.style.transform && !h.style.transition && !l.style.transform && getComputedStyle(h).transform==="none" && r.bottom <= s.top + 1 && h.scrollHeight <= h.clientHeight + 1; }), "Name behält nach dem Verlassen des Felds eine Verschiebung oder überlappt die Unterzeile");
+  // automatisch ausgefüllte Felder (Passwörter/Face ID): keine gelbe Fläche – Regel für alle Eingabefelder, Anmeldung deckend in Inselfarbe
+  const af = await page.evaluate(() => { const out = {all:false, gate:false}; for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; }
+      for(const r of rs){ const sel = r.selectorText || ""; if(!/:-webkit-autofill/.test(sel)) continue;
+        if(/(^|,)\s*input:-webkit-autofill\s*(,|$)/.test(sel) && /textarea:-webkit-autofill/.test(sel) && /text/.test(r.style.getPropertyValue("-webkit-background-clip") || r.style.getPropertyValue("background-clip")) && r.style.getPropertyValue("-webkit-text-fill-color") && /background-color/.test(r.style.getPropertyValue("transition"))) out.all = true;
+        if(/\.gi-row input:-webkit-autofill/.test(sel) && /inset/.test(r.style.getPropertyValue("box-shadow")) && /--gi-fld/.test(r.style.getPropertyValue("box-shadow"))) out.gate = true; } }
+    const m = getComputedStyle(document.querySelector("#gate .gi-isl")).backgroundColor.match(/[\d.]+/g); out.solid = m.length===3 || +m[3]===1; return out; });
+  ok(af.all && af.gate && af.solid, "Regel gegen gelbe Autofill-Felder fehlt: "+JSON.stringify(af));
   // dunkler Modus: Fläche dunkel, Schrift hell, Insel abgesetzt
   await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(150);
   const dk = await page.evaluate(() => { const L = c => { const m = c.match(/[\d.]+/g).map(Number); return (m[0]*299 + m[1]*587 + m[2]*114)/1000; };
@@ -9300,7 +9368,7 @@ await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Re
       get:function(){ return sub==="msgs" ? qs([{id:"m1", from:"u_x", t:"Hallo Test", at:1}]) : qs([{id:"p1", by:"u_me", th:"data:x"}]); }}; return q; }}; }}; }};
     document.querySelector('#acctPop [data-act=dlall]').click(); fbDb = db0; true`);
   const d = await dl; const path = await d.path(); const fs = await import("fs"); const j = JSON.parse(fs.readFileSync(path, "utf8"));
-  ok(/reiseplan-alle-daten-/.test(d.suggestedFilename()), "Dateiname: "+d.suggestedFilename());
+  ok(/yovamo-alle-daten-/.test(d.suggestedFilename()), "Dateiname: "+d.suggestedFilename());
   ok(j.reisen && j.reisen.trips && Object.keys(j.reisen.trips).length > 0, "Reisen fehlen");
   ok(j.chats.length===1 && j.chats[0].nachrichten[0].t==="Hallo Test" && /Mia Muster/.test(j.chats[0].name), "Chat fehlt: "+JSON.stringify(j.chats));
   ok(Object.keys(j.fotos).length > 0, "Fotos fehlen");
@@ -12374,6 +12442,51 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   // Freunde zeigen aus → keine Profilbilder; Teilen aus → nichts sichtbar
   await rp(`frlSave({show:false}); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0`), "Freunde zeigen aus blendet nicht aus");
   await rp(`frlSave({show:true}); frlSetOn(false); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0 && FRL.list.length===0`), "Teilen aus: Freunde bleiben sichtbar");
+});
+
+await test("Kopf der Filter-Bereiche im Karten-Menü (ÖPNV, Wünsche, Cafés, Freunde) nahtlos: kein Band, Menü dahinter scheint nicht durch", async () => {
+  // Ferdinand 08.12.2026 16:27 (IMG_3331): Kopf „Freunde auf der Karte“ als eigenes Band, darunter schien „Auf der Karte“ durch
+  await seed();
+  await rp(`FRL.got = true; FRL.cfg = {}; FRL.list = []; watchId = -1; true`);
+  await click("#layersBtn"); await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  for(const k of ["tr", "wish", "poi", "frl"]){
+    await rp(`lfOpen(${JSON.stringify(k)}); true`); await page.waitForTimeout(450);
+    await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+    const h = await page.evaluate(() => { const s = document.getElementById("laySub"), hd = s.querySelector(".ls-hd"), cs = getComputedStyle(hd), t = document.getElementById("lsT").getBoundingClientRect(), x = s.querySelector(".ls-x").getBoundingClientRect(), r = s.getBoundingClientRect();
+      const lay = document.getElementById("layers"), lo = [...lay.children].filter(c => !c.matches(".l-hd, #lTools") && c.getBoundingClientRect().height > 0 && getComputedStyle(c).visibility !== "hidden").map(c => c.id || c.className);
+      return {bg:cs.backgroundColor, bf:cs.backdropFilter, bb:cs.borderBottomWidth, mid:Math.round(Math.abs((t.left + t.right)/2 - (r.left + r.right)/2)), xr:Math.round(r.right - x.right), sub:document.body.classList.contains("k2sub"), lo}; });
+    ok(/rgba\(0, 0, 0, 0\)|transparent/.test(h.bg) && (h.bf==="none" || !h.bf) && h.bb==="0px", k+": Kopf hat noch ein eigenes Band: "+JSON.stringify(h));
+    ok(h.mid < 6 && h.xr < 30, k+": Titel nicht mittig oder × nicht rechts: "+JSON.stringify(h));
+    ok(h.sub && h.lo.length===0, k+": Inhalt des Karten-Menüs scheint hinter dem Bereich durch: "+JSON.stringify(h.lo));
+    if(k==="tr"){
+      const s = await page.evaluate(async () => { const s = document.getElementById("laySub"), sp = document.createElement("div"); sp.style.height = "900px"; s.appendChild(sp); s.scrollTop = 60; s.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 300));
+        const hd = s.querySelector(".ls-hd"), o = {scr:s.classList.contains("hd-scr"), bf:getComputedStyle(hd).backdropFilter, fade:getComputedStyle(hd, "::after").opacity}; sp.remove(); s.scrollTop = 0; s.dispatchEvent(new Event("scroll")); return o; });
+      ok(s.scr && /blur/.test(s.bf) && s.fade==="1", "Beim Scrollen kein weiches Glas im Kopf: "+JSON.stringify(s));
+    }
+    await rp(`lfClose(); true`); await page.waitForTimeout(300);
+  }
+  ok(await rp(`!document.body.classList.contains("k2sub")`), "k2sub bleibt nach dem Schließen");
+  await rp(`closeMenus(); true`);
+});
+
+await test("App-Name Yovamo: Titel, Home-Bildschirm-Name, Manifest, Startbild, Ladeanzeige, Anmeldung, Push", async () => {
+  await seed();
+  ok(await page.title() === "Yovamo", "Seitentitel: " + await page.title());
+  ok(await page.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-title"]').content) === "Yovamo", "Name auf dem Home-Bildschirm (iOS) nicht Yovamo");
+  const m = await page.evaluate(async () => (await fetch("manifest.webmanifest?t=" + Date.now())).json());
+  ok(m.name === "Yovamo" && m.short_name === "Yovamo", "Manifest: " + m.name + " / " + m.short_name);
+  ok(await page.evaluate(() => { const h = document.querySelector("#splash h1"); return !h || h.textContent === "Yovamo"; }), "Startbild zeigt alten Namen");
+  ok(await rp(`GATELOAD.indexOf("<h1>Yovamo</h1>") > -1 && GATELOAD.indexOf("Reiseplan") < 0`), "Ladeanzeige zeigt alten Namen");
+  await rp(`acct.boot = false; clearTimeout(bootT); renderGate(); true`); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => { const h = document.querySelector("#gate .gi-head h1"); return !!h && h.textContent === "Yovamo"; }), "Anmeldeseite zeigt alten Namen");
+  ok(await page.evaluate(() => !/Reiseplan/.test(document.getElementById("gate").textContent)), "Anmeldeseite enthält noch „Reiseplan“");
+  await shot("yovamo-anmeldung");
+  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
+  const a = sw.indexOf("function pushMerge("), b = sw.indexOf("\n}\n", a) + 3;
+  const t = await page.evaluate((src) => new Function(src + "; return pushMerge;")()(null, { body: "Hallo" }).title, sw.slice(a, b));
+  ok(t === "Yovamo", "Push ohne Titel zeigt: " + t);
+  // Daten bleiben: Speichernamen und Sicherungs-Kennung unverändert
+  ok(/const VERSION = "reiseplan-v\d+"/.test(sw), "Speichername geändert – Offline-Daten gingen verloren");
 });
 
 

@@ -917,8 +917,8 @@ var INVFR = (function(){ var m = /[?&]freund=([^&#]+)/.exec(location.search), v 
 function invLink(){ return location.origin+location.pathname+"?freund="+encodeURIComponent((PROF && PROF.nameLower) || ""); }
 function invShare(){
   if(!PROF || !PROF.nameLower){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
-  var u = invLink(), txt = "Lass uns in Reiseplan Freunde sein – dann sehen wir unsere Empfehlungen und können Reisen zusammen planen.";
-  if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
+  var u = invLink(), txt = "Lass uns in Yovamo Freunde sein – dann sehen wir unsere Empfehlungen und können Reisen zusammen planen.";
+  if(navigator.share) navigator.share({title:"Yovamo", text:txt, url:u}).catch(function(){});
   else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Einladungslink kopiert", false); }, function(){ toast(u, false); });
   else toast(u, false);
 }
@@ -967,8 +967,8 @@ function vlSet(id, on){
       function(e){ toast("Link konnte nicht geändert werden"+(e && e.message ? ": "+e.message : ""), false); });
 }
 function vlShare(id){ var m = META[id], t = S.trips[id]; if(!m || !m.vlink) return;
-  var u = vlUrl(m.vlink), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Reiseplan.";
-  if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
+  var u = vlUrl(m.vlink), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Yovamo.";
+  if(navigator.share) navigator.share({title:"Yovamo", text:txt, url:u}).catch(function(){});
   else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link kopiert", false); }, function(){ toast(u, false); });
   else toast(u, false); }
 function vlWatch(){

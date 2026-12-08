@@ -23,7 +23,7 @@ window.addEventListener("online", function(){ setNet(true); });
 window.addEventListener("offline", function(){ setNet(false); });
 function exportPlan(){
   var blob = new Blob([JSON.stringify({app:"reiseplan", v:1, at:new Date().toISOString(), data:S}, null, 1)], {type:"application/json"});
-  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "reiseplan-"+todayKey()+".json";
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "yovamo-"+todayKey()+".json";
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function importPlan(file){
@@ -37,7 +37,7 @@ function importPlan(file){
       if(!n) throw 0;
       if(d.cur && S.trips[d.cur]) S.cur = d.cur;
       save(); dirty(); pickDefaultDay(); renderAll(); fitDay(); toast(n+(n===1?" Reise":" Reisen")+" geladen", true);
-    } catch(e){ toast("Die Datei ist keine Reiseplan-Sicherung.", false); }
+    } catch(e){ toast("Die Datei ist keine Yovamo-Sicherung.", false); }
   };
   fr.readAsText(file);
 }

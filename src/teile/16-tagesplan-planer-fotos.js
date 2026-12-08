@@ -1379,7 +1379,7 @@ function locSave(){
 /* Foto in die Fotomediathek: über das Teilen-Menü („Bild sichern“); Originalaufnahme, wenn vorhanden */
 function phFile(ph){
   if(CAMF[ph]) return Promise.resolve(CAMF[ph]);
-  return phGet(ph).then(function(d){ if(!d) throw new Error("Foto nicht geladen"); return fetch(d).then(function(r){ return r.blob(); }).then(function(b){ return new File([b], "Reiseplan-"+ph+".jpg", {type:b.type || "image/jpeg"}); }); });
+  return phGet(ph).then(function(d){ if(!d) throw new Error("Foto nicht geladen"); return fetch(d).then(function(r){ return r.blob(); }).then(function(b){ return new File([b], "Yovamo-"+ph+".jpg", {type:b.type || "image/jpeg"}); }); });
 }
 function phSaveLib(ph){
   if(isViewer()){ toast("Fotos herunterladen können nur Mitreisende.", false); return; }

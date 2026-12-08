@@ -7279,32 +7279,40 @@ body.k2e #laySub .frl-foot{bottom:calc(-22px - env(safe-area-inset-bottom,0px));
 body.k2e #laySub .frl-foot{background:#F7F8FA}
 [data-theme=dark] body.k2e #laySub .frl-foot{background:#1C1C1E}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.k2e #laySub .frl-foot{background:#1C1C1E}}
-/* ---------- Anmeldeseite (Entwurf E „Collage + Insel“, 08.12.2026) ----------
-   Collage oben, Logo + Titel, Felder als eine Insel, Hauptaktion blau volle Breite. Mit aktivem Feld (#gate.gi-kb) klappt die
-   Collage gleichzeitig mit der Tastatur zu – Felder und Knopf liegen dann oben über der Tastatur, iOS muss nichts verschieben. */
-:root{--gi-bg:#F6F3EF;--gi-av:#E6E1DA;--gi-fr:#FFFFFF}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A} }
-:root[data-theme="dark"]{--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A}
+/* ---------- Anmeldeseite (Entwurf N „Flugbahn + Ortskarte“, 08.12.2026; löst Entwurf E ab) ----------
+   Oben sanfter Verlauf in den Logo-Farben mit Stadtplan-Linien (.gi-bgd, läuft nach unten aus), darauf Flugstrecke, Reisebilder, Bewertung
+   und empfohlene Ortskarte (.gi-art); Logo mittig, Felder als eine Insel, Hauptaktion blau volle Breite. Mit aktivem Feld (#gate.gi-kb)
+   BLEIBT das Bild stehen und wird nur kleiner (--gi-kbart aus der Tastatur-Vorhersage), Logo + Name rücken als Zeile nach links –
+   Felder und Knopf liegen über der Tastatur, iOS muss nichts verschieben. Bei wenig Platz weicht zuerst die Zeile mit Logo + Name (gi-kbh);
+   nur wenn selbst dann kein erkennbares Bild passt (gi-kb0), klappt das Bild zu. */
+:root{--gi-bg:#F6F3EF;--gi-av:#E6E1DA;--gi-fr:#FFFFFF;--gi-ml:rgba(255,255,255,.62);--gi-wash:.34;--gi-card:rgba(255,255,255,.95);--gi-fld:#FDFCFB}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E;--gi-fld:#2C2C2E} }
+:root[data-theme="dark"]{--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E;--gi-fld:#2C2C2E}
 .gi-fr{fill:var(--gi-fr)}
-.gate:has(> .gate-in){background:var(--gi-bg);display:block;padding:0}
-.gate-card.gate-in{width:min(430px,100%);min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 4px) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));font-family:var(--f-body);color:var(--ink)}
-.gi-art{height:min(300px,36vh);margin:0 -20px;overflow:hidden;opacity:1;transition:height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease}
+.gate:has(> .gate-in){background:var(--gi-bg);display:block;padding:0;--gi-arth:min(292px,38vh)}
+.gate.gi-kb:has(> .gate-in){--gi-arth:var(--gi-kbart,0px)}
+.gi-bgd{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + var(--gi-arth) + 84px);overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(180deg,#000 48%,transparent);mask:linear-gradient(180deg,#000 48%,transparent);transition:height var(--kbdur,.25s) var(--kbease,ease)}
+.gi-bgd::before{content:"";position:absolute;inset:0;background:linear-gradient(45deg,#6FAE8B,#6F93CC);opacity:var(--gi-wash)}
+.gi-map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gi-map path{stroke:var(--gi-ml)}
+.gate-card.gate-in{position:relative;width:min(430px,100%);min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 4px) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));font-family:var(--f-body);color:var(--ink)}
+.gi-art{height:var(--gi-arth);flex:none;margin:0 -20px;overflow:hidden;opacity:1;transition:height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease}
 .gi-art svg{display:block;width:100%;height:100%}
 .gi-art text{font-family:var(--f-body)}
-.gi-grid path{stroke:var(--hair,rgba(60,60,67,.14));stroke-width:1;opacity:.45}
-.gi-route{fill:none;stroke:#C9CBD2;stroke-width:3;stroke-dasharray:1 8;stroke-linecap:round}
+.gi-route{fill:none;stroke:url(#giRt);stroke-width:3.5;stroke-dasharray:1 9;stroke-linecap:round}
 .gi-bg{fill:var(--gi-bg)}
 .gi-av{fill:var(--gi-av)}
 .gi-avt{fill:var(--muted)}
-.gi-bub{fill:var(--pg-isl,#fff)}
+.gi-bub{fill:var(--gi-card)}
 .gi-bubt{fill:var(--ink)}
-.gi-head{display:flex;align-items:center;gap:14px;margin:22px 4px 24px;transition:margin var(--kbdur,.25s) var(--kbease,ease)}
-.gi-logo{width:52px;height:52px;flex:none;border-radius:15px;background:var(--sp-logo);box-shadow:0 6px 22px rgba(79,116,179,.14),inset 0 0 0 .5px rgba(60,60,67,.08);display:grid;place-items:center;transition:width var(--kbdur,.25s) var(--kbease,ease),height var(--kbdur,.25s) var(--kbease,ease)}
-.gi-logo svg{width:70%;height:70%}
-.gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink)}
-.gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted);max-height:22px;overflow:hidden;transition:max-height var(--kbdur,.25s) ease,opacity var(--kbdur,.25s) ease,margin var(--kbdur,.25s) ease}
+.gi-catc{fill:rgba(118,118,128,.14)}
+.gi-cat path{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gi-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:8px 4px 20px;max-height:190px;transition:max-height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease,margin var(--kbdur,.25s) var(--kbease,ease)}
+.gi-logo{width:68px;height:68px;flex:none;border-radius:19px;box-shadow:0 8px 22px rgba(79,116,150,.28);display:grid;place-items:center}
+.gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink);display:inline-block}
+.gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted)}
 .gate-in .af{display:block}
-.gi-isl{background:var(--pg-isl,#fff);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.gi-isl{background:var(--gi-fld);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .gi-row{display:flex;align-items:center;gap:12px;height:54px;padding:0 16px;color:var(--muted);cursor:text}
 .gi-row + .gi-row{background:linear-gradient(var(--hair,rgba(60,60,67,.14)),var(--hair,rgba(60,60,67,.14))) 47px 0/calc(100% - 47px) 1px no-repeat}
 .gi-row svg{width:19px;height:19px;flex:none;transition:color .15s}
@@ -7317,14 +7325,51 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gi-new button{border:0;background:none;padding:6px 2px;font:600 14px var(--f-body);color:var(--accent)}
 .gate-in > .note{margin:14px 0 0;text-align:center;font-size:13.5px;color:var(--muted)}
 .gate-in > .note:empty{display:none}
-/* Feld aktiv: Collage zu, Logo kleiner, Unterzeile weg – alles gleichzeitig mit der Tastatur */
-.gate.gi-kb .gi-art{height:0;opacity:0}
-.gate.gi-kb .gi-head{margin:22px 4px 18px}
-.gate.gi-kb .gi-logo{width:44px;height:44px}
-.gate.gi-kb .gi-head .sub{max-height:0;opacity:0;margin:0}
+/* Feld aktiv: Bild kleiner (bleibt sichtbar), Logo + Name als Zeile links, Unterzeile weg – alles gleichzeitig mit der Tastatur */
+.gate.gi-kb0 .gi-art{opacity:0}
+.gate.gi-kb .gi-head{flex-direction:row;text-align:left;margin:6px 4px 10px}
+/* wenig Platz: Zeile mit Logo + Name weicht, das Bild bleibt */
+.gate.gi-kbh .gi-head{max-height:0;margin:0 4px 12px;opacity:0;overflow:hidden}
+.gate.gi-kb .gi-logo{width:44px;height:44px;border-radius:13px}
+.gate.gi-kb .gi-head .sub{display:none}
 .gate.gi-kb .gi-new{display:none}
-@media (prefers-reduced-motion: reduce){ .gi-art,.gi-head,.gi-logo,.gate-in .gi-head .sub{transition:none} }
+@media (prefers-reduced-motion: reduce){ .gi-art,.gi-bgd,.gi-head{transition:none} }
+
+/* Automatisch ausgefüllte Felder (Passwörter/Face ID, Kontakt-Vorschläge): der Browser legt sonst eine gelbe bzw. hellblaue Fläche und schwarze
+   Schrift ins Feld. Regel für ALLE Eingabefelder: Fläche auf die Schrift begrenzt (unsichtbar), Schrift in der App-Farbe, Farbwechsel ausgebremst.
+   Anmeldung: zusätzlich deckend in der Farbe der Insel (--gi-fld, darum ist die Insel dort deckend). */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,select:-webkit-autofill{-webkit-text-fill-color:var(--ink) !important;caret-color:var(--ink);-webkit-background-clip:text !important;background-clip:text !important;transition:background-color 600000s 0s,color 600000s 0s !important}
+.gate-in .gi-row input:-webkit-autofill,.gate-in .gi-row input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px var(--gi-fld) inset !important;box-shadow:0 0 0 100px var(--gi-fld) inset !important}
 
 /* Neues App-Logo (O „Ort mit Flieger“, 08.12.2026): das Symbol füllt die Logo-Kachel ganz aus (Verlauf Grün-Blau, weiße Ortsnadel mit Papierflieger) */
 .sp-logo,.gi-logo{overflow:hidden;background:none}
 .sp-logo svg,.gi-logo svg{width:100%;height:100%;display:block}
+/* Zweiter Bereich von unten (#laySub: Freunde, ÖPNV, Wünsche, Cafés) mit Kopf A NAHTLOS wie alle Bereiche (Ferdinand 08.12. 16:27, Fehlerprotokoll):
+   kein eigenes Band, gleiches Glas, Titel mittig, × rechts klein und grau; erst beim Scrollen (.hd-scr) weiches Glas mit Verlauf statt Kante.
+   Das Karten-Menü dahinter tritt zurück (leicht abgedunkelt), damit seine Zeilen nicht wie Teil des Bereichs wirken. */
+body.k2e #laySub .ls-hd{background:transparent !important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-bottom:0;padding:8px 16px 6px;margin:-8px -16px 4px}
+body.k2e #laySub .ls-hd::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(color-mix(in srgb,var(--sheet) 84%,transparent),transparent)}
+body.k2e #laySub.hd-scr .ls-hd{background:color-mix(in srgb,var(--sheet) 84%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+body.k2e #laySub.hd-scr .ls-hd::after{opacity:1}
+body.k2e.k2sub #layers::after{content:"";position:fixed;inset:0;border-radius:inherit;background:rgba(0,0,0,.10);pointer-events:none;z-index:5}
+[data-theme=dark] body.k2e.k2sub #layers::after{background:rgba(0,0,0,.35)}
+/* Inhalt des Karten-Menüs unter der Werkzeug-Zeile ausblenden, solange der zweite Bereich offen ist – sonst schauen „Auf der Karte“ und die runden Knöpfe am Rand und durchs Glas durch */
+body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
+
+/* Statusleiste am iPhone (App vom Home-Bildschirm, 08.12.2026, Entwurf C „Glas-Unschärfe“):
+   Die Seite reicht bis ganz oben (apple-mobile-web-app-status-bar-style = black-translucent), die Karte läuft unter Uhrzeit und Symbolen weiter.
+   #sbMap (in der Karte, unter allen Knöpfen/Bereichen): Karte wird zur Statusleiste hin weich unscharf und leicht getönt – drei Lagen Unschärfe mit Verlaufsmaske.
+   #sbBar (über allem): nur Unschärfe in Höhe der Statusleiste, damit gescrollte Seiteninhalte nicht mit der Uhrzeit kollidieren.
+   Beide hängen an env(safe-area-inset-top): ohne Statusleiste über der Seite (Browser, Querformat, alte Installation) sind sie 0 px hoch. */
+#sbMap{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) * 1.35);z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.42) 0,rgba(255,255,255,.3) 50%,rgba(255,255,255,0) 100%)}
+#sbMap i{position:absolute;left:0;right:0;top:0;display:block}
+#sbMap i:nth-child(1){height:100%;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}
+#sbMap i:nth-child(2){height:84%;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent)}
+#sbMap i:nth-child(3){height:68%;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)} }
+:root[data-theme="dark"] #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)}
+#sbBar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9600;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}
+/* iOS-Fehler (WebKit 301108/301994, IMG_3339): Reicht die App vom Home-Bildschirm unter die Statusleiste, gibt iOS der Seite eine um die Statusleiste zu kurze Fläche –
+   alles endet zu früh, unten bleibt ein leerer Balken. Die kurze Fläche gilt nur, solange das Dokument kürzer als der Bildschirm ist: html mindestens bildschirmhoch → iOS gibt die ganze Fläche frei.
+   Deckel 100lvh: ohne Statusleiste über der Seite (alte Installation) bleibt alles wie bisher, die Seite wird nie scrollbar. */
+@media (display-mode: standalone), (display-mode: fullscreen){ html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))} }
