@@ -13,7 +13,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender } from "./lib/push-logik.js";
 
 initializeApp();
 const db = getFirestore();
@@ -34,7 +34,9 @@ async function vapid() {
   const d = await db.doc("srv/vapid").get(); // nur der Server liest srv/* (Regeln: kein Zugriff aus der App)
   const v = d.exists ? d.data() : null;
   if (!v || !v.pub || !v.priv) return null;
-  webpush.setVapidDetails("mailto:" + (v.mail || "push@reiseplan.invalid"), v.pub, v.priv);
+  // Apple (web.push.apple.com) lehnt Absender mit ungültiger Adresse ab (403 BadJwtToken), z. B. „…@….invalid“ – deshalb
+  // die öffentliche Adresse der App (kein persönliches Datum). Fehler 08.12.2026: Push kam am iPhone nie an.
+  webpush.setVapidDetails(absender(v.mail), v.pub, v.priv);
   VAPID = v;
   return v;
 }
@@ -92,7 +94,7 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
       } catch (e) {
         // Gerät abgemeldet / Abo abgelaufen → Eintrag löschen
         if (e && (e.statusCode === 404 || e.statusCode === 410)) { await s.ref.delete().catch(() => {}); entfernt++; }
-        else logger.warn("Push fehlgeschlagen", { status: e && e.statusCode });
+        else logger.warn("Push fehlgeschlagen", { status: e && e.statusCode, grund: String((e && e.body) || (e && e.message) || "").slice(0, 200), dienst: String(a.endpoint).split("/")[2] });
       }
     }));
   }));

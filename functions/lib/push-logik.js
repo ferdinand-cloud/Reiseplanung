@@ -98,3 +98,13 @@ export function rate(rl, jetzt = Date.now()) {
   if (n >= MAX_PRO_MIN) return { ok: false, neu: { m, n } };
   return { ok: true, neu: { m, n: n + 1 } };
 }
+
+/** Absender-Angabe (VAPID „sub“). Apple lehnt ungültige Adressen ab (403 BadJwtToken), z. B. „…@….invalid“ oder localhost.
+    Standard: öffentliche Adresse der App (kein persönliches Datum). */
+export const ABSENDER = "https://ferdinand-cloud.github.io/Reiseplanung/";
+export function absender(mail) {
+  const m = typeof mail === "string" ? mail.trim() : "";
+  if (/\.invalid\b|localhost|\.local\b|example\./i.test(m)) return ABSENDER;
+  if (/^mailto:[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m) || /^https:\/\/[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(m)) return m;
+  return ABSENDER;
+}
