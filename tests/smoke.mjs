@@ -4965,6 +4965,9 @@ await test("Rauszoomen fasst nahe Punkte zusammen (Wünsche, Stopps), Tipp zoomt
   await page.waitForFunction(() => window.__rp(`CLMK.length > 0 && !map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
   ok(await rp(`!!document.querySelector("#ov .clu-s") && /^1–[23]$/.test(document.querySelector("#ov .clu-s").textContent)`), "Kein Stopp-Kreis „1–2/3“ beim Rauszoomen: "+await rp(`V.m+" "+CLMK.length`));
   ok(await rp(`!!document.querySelector("#ov .clu-s image")`), "Stopp-Kreis zeigt kein Foto (Ferdinand: Foto statt grauer Kreis)");
+  // Fotostapel (Ferdinand 08.12., Entwurf B): so viele Kreise wie Orte (bis 5), mehr Orte/Fotos = größer
+  ok(await rp(`(function(){ var g = document.querySelector("#ov .clu-s"), n = g.querySelectorAll(".clu-bg").length, l = g.textContent.split("–"), z = l.length > 1 ? +l[1] - +l[0] + 1 : 1; return n === Math.min(5, z) && n >= 2; })()`), "Stopp-Stapel hat nicht je Ort einen Kreis: "+await rp(`document.querySelectorAll("#ov .clu-s .clu-bg").length+" "+document.querySelector("#ov .clu-s").textContent`));
+  ok(await rp(`(function(){ var a = clStack(0, 0, ["x1","x2"], [{c:"cafe"},{c:"cafe"}], "#fff", false), b = clStack(0, 0, ["x1","x2","x3","x4","x5","x6"], [{},{},{},{},{},{}], "#fff", false); return b.r > a.r && (b.svg.match(/clu-bg/g)||[]).length === 5 && (a.svg.match(/clu-bg/g)||[]).length === 2; })()`), "Stapel wächst nicht mit der Zahl der Orte (2 → 6 Orte)");
   await shot("zusammenfassen-stopps");
   const z0 = await rp(`map.getZoom()`), c = await rp(`(function(){ var m = CLMK.filter(function(m){ return m.ids.length > 1; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
   ok(c && await rp(`clTap(${c.x}, ${c.y})`), "Tipp auf Kreis nicht erkannt: "+JSON.stringify(c)+" "+await rp(`JSON.stringify(CLMK.map(function(m){ return [m.x, m.y, m.r, m.ids.length]; }))`));

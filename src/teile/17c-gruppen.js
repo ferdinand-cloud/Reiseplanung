@@ -153,12 +153,24 @@ var CLSKIP = {}, CLMK = [], GSUGC = null, CLL = null, CLPN = 0;
 // Bild für zusammengefasste Punkte (Ferdinand 08.12.: Foto statt grauer Kreis): erstes Foto der Orte, sonst Symbol der häufigsten Kategorie
 function clThumb(ids){ for(var i = 0; i < ids.length; i++){ var t = firstThumb(ids[i]) || firstThumb(rootOf(ids[i])); if(t) return t; } return null; }
 function clCat(ps){ var c = {}, b = ""; ps.forEach(function(p){ var k = CATNAME[p.c] ? p.c : "sight"; c[k] = (c[k]||0) + 1; if(!b || c[k] > c[b]) b = k; }); return b || "sight"; }
-function clPic(x, y, r, ring, ids, ps){
-  var th = clThumb(ids), id = "clp"+(++CLPN), s = "<circle class=\"clu-bg\" cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + 2.5)+"\" style=\"fill:"+ring+"\"/>";
+function clPic(x, y, r, ring, ids, ps, th){
+  if(th===undefined) th = clThumb(ids); var id = "clp"+(++CLPN), s = "<circle class=\"clu-bg\" cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + 2.5)+"\" style=\"fill:"+ring+"\"/>";
   if(th) return s+"<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r - .5)+"\"/></clipPath><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + .3)+"\" fill=\"#fff\"/>"+
     "<image href=\""+esc(th)+"\" x=\""+f1(x - r)+"\" y=\""+f1(y - r)+"\" width=\""+f1(2*r)+"\" height=\""+f1(2*r)+"\" preserveAspectRatio=\"xMidYMid slice\" clip-path=\"url(#"+id+")\"/>";
   var c = clCat(ps), sz = r*1.1;
   return s+"<circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r)+"\" fill=\"#fff\"/>"+icon(c).replace("<svg", "<svg x=\""+f1(x - sz/2)+"\" y=\""+f1(y - sz/2)+"\" width=\""+f1(sz)+"\" height=\""+f1(sz)+"\" style=\"color:"+catCol(c)+"\"");
+}
+/* Fotostapel (Ferdinand 08.12., Entwurf B): so viele Fotos aufgefächert, wie Orte dahinterstehen (2–5), Größe wächst mit Zahl der Orte und Fotos.
+   Fehlt ein Foto, steht das Kategorie-Symbol des Orts im Kreis. Gibt {svg, x0, x1, y0, y1, r} zurück. */
+function clStack(x, y, ids, ps, ring, big){
+  var ph = 0, ths = [], seen = {};
+  ids.forEach(function(id, i){ var a = ((T().photos||{})[id] || []).concat(id!==rootOf(id) ? ((T().photos||{})[rootOf(id)] || []) : []); ph += a.length;
+    var t = firstThumb(id) || firstThumb(rootOf(id)); ths.push({t:t && !seen[t] ? t : null, p:ps[i]}); if(t) seen[t] = 1; });
+  ths.sort(function(a, b){ return (b.t ? 1 : 0) - (a.t ? 1 : 0); }); // Fotos nach vorn
+  var k = Math.min(5, ids.length), r = Math.min(big ? 32 : 28, (big ? 19 : 16) + 3.4*Math.log2(ids.length + ph/2)), dx = r*.6, w = 2*r + (k - 1)*dx, x0 = x - w/2, svg = "";
+  for(var i = k - 1; i >= 0; i--){ var rr = r*(1 - .07*i), cx = x0 + r + i*dx, cy = y + (i%2 ? -3 : 1)*(i ? 1 : 0);
+    svg += clPic(cx, cy, rr, ring, [], [ths[i].p], ths[i].t); }
+  return {svg:svg, x0:x0 - 3, x1:x0 + w + 3, y0:y - r - 4, y1:y + r + 4, r:r};
 }
 // it: {id, p (Ort mit Lage), q (Bildschirm), b ("w" oder "s|Tag"), n (Stopp-Nr.), col}
 function clPlan(items){
@@ -167,10 +179,11 @@ function clPlan(items){
   var cap = function(ms, lbl, extra, dashed){ var x = 0, y = 0; ms.forEach(function(m){ x += m.q[0]; y += m.q[1]; }); x /= ms.length; y /= ms.length;
     if(!ms.every(function(m){ return Math.hypot(m.q[0]-x, m.q[1]-y) < 70; })) return null;
     ms.forEach(function(m){ CLSKIP[m.id] = 1; }); if(!onScreen([x, y], 80)) return null;
-    var t = lbl.length > 20 ? lbl.slice(0, 19)+"…" : lbl, w = Math.min(230, Math.round(t.length*7.2 + String(ms.length).length*8 + (dashed ? 42 : 34) + 30)), hh = 34, x0 = x - w/2, y0 = y - hh/2;
-    svg += "<g class=\"gcap"+(dashed ? " gsug" : "")+"\"><rect x=\""+f1(x0)+"\" y=\""+f1(y0)+"\" width=\""+w+"\" height=\""+hh+"\" rx=\"17\"/>"+
-      clPic(x0 + 17, y, 12.5, "#fff", ms.map(function(m){ return m.id; }), ms.map(function(m){ return m.p; }))+
-      "<text x=\""+f1(x0 + 36)+"\" y=\""+f1(y + 4.5)+"\"><tspan class=\"gcap-n\">"+esc(t)+(dashed ? "?" : "")+"</tspan><tspan class=\"gcap-c\"> · "+ms.length+"</tspan></text></g>";
+    var t = lbl.length > 22 ? lbl.slice(0, 21)+"…" : lbl, st = clStack(x, y, ms.map(function(m){ return m.id; }), ms.map(function(m){ return m.p; }), "#fff", true), n = String(ms.length), bw = Math.max(22, 10 + n.length*7.4);
+    svg += "<g class=\"gcap"+(dashed ? " gsug" : "")+"\">"+(dashed ? "<rect class=\"gsug-r\" x=\""+f1(st.x0 - 7)+"\" y=\""+f1(st.y0 - 5)+"\" width=\""+f1(st.x1 - st.x0 + 14)+"\" height=\""+f1(st.y1 - st.y0 + 10)+"\" rx=\""+f1((st.y1 - st.y0 + 10)/2)+"\"/>" : "")+st.svg+
+      "<rect class=\"clu-b\" x=\""+f1(st.x1 - bw/2 - 2)+"\" y=\""+f1(st.y0 - 2)+"\" width=\""+f1(bw)+"\" height=\"22\" rx=\"11\"/><text class=\"clu-bt\" x=\""+f1(st.x1 - 2)+"\" y=\""+f1(st.y0 + 13.4)+"\" text-anchor=\"middle\">"+n+"</text>"+
+      "<text class=\"gcap-l\" x=\""+f1(x)+"\" y=\""+f1(st.y1 + 18)+"\" text-anchor=\"middle\">"+esc(t)+(dashed ? "?" : "")+"</text></g>";
+    var x0 = Math.min(st.x0, x - t.length*4), w = Math.max(st.x1, x + t.length*4) - x0, y0 = st.y0, hh = st.y1 + 24 - st.y0;
     var o = {x0:x0, y0:y0, x1:x0 + w, y1:y0 + hh, pts:ms.map(function(m){ return m.p; })}; Object.keys(extra).forEach(function(k){ o[k] = extra[k]; }); GCMK.push(o); return o; };
   // 1. Ortsgruppen (größte zuerst)
   var by = {}; items.forEach(function(it){ grpOf(it).forEach(function(g){ (by[g] = by[g] || []).push(it); }); });
@@ -185,12 +198,12 @@ function clPlan(items){
     var x = 0, y = 0; ms.forEach(function(m){ x += m.q[0]; y += m.q[1]; CLSKIP[m.id] = 1; }); x /= ms.length; y /= ms.length;
     if(!onScreen([x, y], 40)) return;
     var st = a.b!=="w", ns = st ? ms.map(function(m){ return m.n; }).sort(function(u, v){ return u - v; }) : [], lbl = st ? (ns[0]===ns[ns.length-1] ? String(ns[0]) : ns[0]+"–"+ns[ns.length-1]) : String(ms.length);
-    var r = 19;
-    // nicht über eine Kapsel legen: über bzw. unter die Kapsel ausweichen
-    GCMK.forEach(function(k){ if(x + r > k.x0 - 4 && x - r < k.x1 + 4 && y + r > k.y0 - 4 && y - r < k.y1 + 4) y = y <= (k.y0 + k.y1)/2 ? k.y0 - r - 5 : k.y1 + r + 5; });
-    var ring = st ? a.col : "#fff", bw = Math.max(20, 9 + lbl.length*7), bx = x + r*.72, by = y - r*.72;
-    svg += "<g class=\"clu"+(st ? " clu-s" : "")+"\">"+clPic(x, y, r, ring, ms.map(function(m){ return m.id; }), ms.map(function(m){ return m.p; }))+
-      "<rect class=\"clu-b\" x=\""+f1(bx - bw/2)+"\" y=\""+f1(by - 10)+"\" width=\""+f1(bw)+"\" height=\"20\" rx=\"10\""+(st ? " style=\"fill:"+a.col+"\"" : "")+"/><text x=\""+f1(bx)+"\" y=\""+f1(by + 4.3)+"\" text-anchor=\"middle\">"+esc(lbl)+"</text></g>";
+    var ids0 = ms.map(function(m){ return m.id; }), ps0 = ms.map(function(m){ return m.p; }), ring = st ? a.col : "#fff", sk = clStack(x, y, ids0, ps0, ring, false), r = (sk.x1 - sk.x0)/2;
+    // nicht über eine Gruppe legen: über bzw. unter sie ausweichen
+    GCMK.forEach(function(k){ if(sk.x1 > k.x0 - 4 && sk.x0 < k.x1 + 4 && sk.y1 > k.y0 - 4 && sk.y0 < k.y1 + 4){ y = y <= (k.y0 + k.y1)/2 ? k.y0 - sk.r - 6 : k.y1 + sk.r + 6; sk = clStack(x, y, ids0, ps0, ring, false); } });
+    var bw = Math.max(22, 10 + lbl.length*7.4), bx = sk.x1 - 2, by = sk.y0 + 9;
+    svg += "<g class=\"clu"+(st ? " clu-s" : "")+"\">"+sk.svg+
+      "<rect class=\"clu-b\" x=\""+f1(bx - bw/2)+"\" y=\""+f1(by - 11)+"\" width=\""+f1(bw)+"\" height=\"22\" rx=\"11\""+(st ? " style=\"fill:"+a.col+"\"" : "")+"/><text class=\"clu-bt\" x=\""+f1(bx)+"\" y=\""+f1(by + 4.4)+"\" text-anchor=\"middle\">"+esc(lbl)+"</text></g>";
     CLMK.push({x:x, y:y, r:r, ids:ms.map(function(m){ return m.id; }), pts:ms.map(function(m){ return m.p; })});
   });
   return svg;
