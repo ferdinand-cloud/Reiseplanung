@@ -9805,6 +9805,30 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   ok(r.m.title === "Tokio 2027 · 4 neue" && r.m.body === "Anna: Sieht super aus!\nLena: Wer kommt mit?\nMax: Treffen 19 Uhr am Hotel?", "Gruppe nicht zusammengefasst: " + JSON.stringify(r.m));
   ok(r.e2.title === "Lena · 2 neue" && r.e2.body === "Bist du schon gelandet?\nRuf mich kurz an", "Einzelchat nicht zusammengefasst: " + JSON.stringify(r.e2));
   ok(r.np.title === "Lena · 2 neue" && r.np.body === "2 neue Nachrichten von Lena", "Ohne Vorschau zeigt Text: " + JSON.stringify(r.np));
+  // Declarative Web Push (neues Server-Format) wird gelesen und zusammengefasst
+  const c0 = sw.indexOf("function pushLesen("), c1 = sw.indexOf("\n}\n", c0) + 3;
+  ok(c0 > 0, "pushLesen fehlt im Service Worker");
+  const dl = await page.evaluate((src) => { const f = new Function(src + "; return [pushLesen, pushMerge];")(); const [L, M] = f;
+    const d = L({ web_push: 8030, mutable: true, notification: { title: "Max in Tokio", body: "Hallo", navigate: "https://x/?chat=g1", data: { cid: "g1", wer: "Max", grp: 1, gname: "Tokio" } } });
+    const m1 = M(null, d), m2 = M({ n: m1.n, L: m1.L }, L({ notification: { title: "Anna in Tokio", body: "Ja", data: { cid: "g1", wer: "Anna", grp: 1, gname: "Tokio" } } }));
+    return { d, m2, alt: L({ title: "Lena", body: "Hi", cid: "a_b", wer: "Lena" }) }; }, sw.slice(c0, c1) + sw.slice(a, b));
+  ok(dl.d.cid === "g1" && dl.d.title === "Max in Tokio" && dl.d.gname === "Tokio", "Declarative-Format nicht gelesen: " + JSON.stringify(dl.d));
+  ok(dl.m2.title === "Tokio · 2 neue" && dl.m2.body === "Max: Hallo\nAnna: Ja", "Declarative nicht zusammengefasst: " + JSON.stringify(dl.m2));
+  ok(dl.alt.cid === "a_b" && dl.alt.title === "Lena", "Altes Format nicht mehr gelesen");
+  // iOS-Regeln im Service Worker: Ersatz-Mitteilung bei Fehlern, getNotifications mit Zeitgrenze, navigate für den Tipp
+  ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw), "iOS-Regeln im Service Worker fehlen");
+  // Abo von iOS still gelöscht → beim Start still neu anmelden (war an diesem Gerät an)
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__re = []; window.__db2 = fbDb; var nx = function(){ var o = {}; o.collection = o.doc = o.where = o.orderBy = o.limit = function(){ return nx(); }; o.onSnapshot = function(){ return function(){}; }; o.get = function(){ return Promise.resolve({exists:false, docs:[], data:function(){ return {}; }}); }; o.set = o.update = o.delete = function(){ return Promise.resolve(); }; return o; }; fbDb = fbDb || nx(); window.__pr = pushReg; window.__pc = pushCfgLoad; window.__psv = pushSave;
+    Object.defineProperty(Notification, "permission", {configurable:true, get:function(){ return "granted"; }});
+    pushCfgLoad = function(){ PUSH.vapid = "BOzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"; PUSH.cfg = true; return Promise.resolve(); };
+    pushReg = function(){ return Promise.resolve({pushManager:{getSubscription:function(){ return Promise.resolve(null); }, subscribe:function(o){ window.__re.push("sub"); return Promise.resolve({endpoint:"https://web.push.apple.com/neu"}); }}}); };
+    pushSave = function(sub){ window.__re.push("save:"+sub.endpoint); return Promise.resolve(); };
+    lsSet("rp-pushsid", "dalt"); lsSet("rp-pushuid", acct.user.uid); pushStart(); true`);
+  await page.waitForFunction(() => window.__rp(`window.__re.length >= 2`), null, { timeout: 4000 }).catch(() => {});
+  ok(await rp(`window.__re.join(",")==="sub,save:https://web.push.apple.com/neu"`), "Gelöschtes Abo nicht still erneuert: " + await rp(`JSON.stringify(window.__re)`));
+  await rp(`window.__re = []; lsSet("rp-pushsid", ""); pushStart(); true`); await page.waitForTimeout(300);
+  ok(await rp(`window.__re.length===0`), "Ohne früheres Einschalten trotzdem angemeldet");
+  await rp(`pushReg = window.__pr; pushCfgLoad = window.__pc; pushSave = window.__psv; fbDb = window.__db2; delete Notification.permission; PUSH.on = false; PUSH.vapid = ""; PUSH.cfg = false; lsSet("rp-pushuid", ""); true`);
   // Zahl am App-Symbol = ungelesene, nicht stumme Chats
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__bd = []; window.__sab = navigator.setAppBadge; window.__cab = navigator.clearAppBadge;
     navigator.setAppBadge = function(n){ window.__bd.push(n); return Promise.resolve(); }; navigator.clearAppBadge = function(){ window.__bd.push(0); return Promise.resolve(); };

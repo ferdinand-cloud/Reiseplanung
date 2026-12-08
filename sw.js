@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v877";
+const VERSION = "reiseplan-v878";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -83,7 +83,7 @@ self.addEventListener("fetch", (e) => {
 });
 
 // ---------- Push-Mitteilungen (Server: functions/index.js pushChat) ----------
-// Inhalt {title, body, tag, cid, wer, grp?, gname?, np?} kommt verschlüsselt vom eigenen Server. iOS verlangt zu jedem Push eine sichtbare Mitteilung.
+// Inhalt (siehe pushLesen) kommt verschlüsselt vom eigenen Server. iOS verlangt zu jedem Push eine sichtbare Mitteilung.
 // Gestaltung B (Ferdinand 08.12.2026): je Chat EINE Mitteilung; weitere Nachrichten werden zusammengefasst („Tokio 2027 · 4 neue“, letzte 3 Zeilen).
 // pushMerge ist rein (ohne Service-Worker-Teile), damit der Klicktest sie prüfen kann.
 function pushMerge(prev, d) {
@@ -105,33 +105,51 @@ function pushBadge() {
     return n ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge();
   }).catch(() => {});
 }
-// iOS zeigt eine Mitteilung mit schon vorhandenem tag nur still ausgetauscht (kein Banner, kein Ton) – Fehler 08.12.2026
-// („zweite Nachricht kommt nicht an“). Deshalb jede Mitteilung mit eigenem tag; die vorige desselben Chats wird gelesen
-// (für „4 neue“) und geschlossen.
+// Regeln für iOS (Recherche 08.12.2026, Bericht push-mitteilungen/ios-regeln.md in den Projektdateien):
+// 1. JEDER Push muss sofort sichtbar werden – sonst zählt iOS einen „stillen Push“ und löscht nach dem 3. das Abo.
+//    Darum: alles in e.waitUntil, nichts darf hängen (getNotifications höchstens 400 ms) oder werfen (Ersatz-Mitteilung).
+// 2. Der Server schickt „Declarative Web Push“ ({web_push:8030, notification:{…, navigate, data}}); ab iOS 18.4 zeigt das
+//    iPhone diese Mitteilung notfalls selbst. pushLesen versteht dieses Format und das alte ({title, body, cid, …}).
+// 3. Jede Mitteilung eigener tag (iOS ersetzt/zeigt gleiche tags unzuverlässig); vorige desselben Chats danach schließen.
+// 4. navigate (Safari 18.4+): Tipp öffnet den Chat direkt, auch wenn die App nicht läuft (notificationclick ist dann unzuverlässig).
+function pushLesen(d) {
+  d = d && typeof d === "object" ? d : {};
+  const n = d.notification && typeof d.notification === "object" ? d.notification : null;
+  if (!n) return d;
+  const x = n.data && typeof n.data === "object" ? n.data : {};
+  return { title: n.title, body: n.body, cid: x.cid, wer: x.wer, grp: x.grp, gname: x.gname, np: x.np, navigate: n.navigate };
+}
+function pushZiel(cid) { return new URL("./" + (cid ? "?chat=" + encodeURIComponent(cid) : ""), self.registration.scope).href; }
 self.addEventListener("push", (e) => {
-  let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
-  const cid = /^[A-Za-z0-9_-]{1,80}$/.test(String(d.cid || "")) ? d.cid : "";
   const reg = self.registration;
-  e.waitUntil((reg.getNotifications ? reg.getNotifications().catch(() => []) : Promise.resolve([])).then((alle) => {
+  let d = {};
+  try { d = pushLesen(e.data ? e.data.json() : {}); } catch (err) { d = { body: "Neue Nachricht" }; }
+  const cid = /^[A-Za-z0-9_-]{1,80}$/.test(String(d.cid || "")) ? d.cid : "";
+  const zeigen = (m) => reg.showNotification(m.title, {
+    body: m.body,
+    tag: (cid ? "chat-" + cid : "rp") + "-" + Date.now().toString(36),
+    icon: "./icons/icon-192.png",
+    badge: "./icons/icon-192.png",
+    lang: "de",
+    navigate: pushZiel(cid),
+    data: { cid, n: m.n || 1, L: m.L || [] },
+  });
+  const kurz = new Promise((r) => setTimeout(() => r([]), 400));
+  const liste = reg.getNotifications ? Promise.race([reg.getNotifications().catch(() => []), kurz]) : Promise.resolve([]);
+  e.waitUntil(liste.then((alle) => {
     const alt = cid ? (alle || []).filter((x) => x.data && x.data.cid === cid) : [];
-    const prev = alt.length ? alt[alt.length - 1].data : null;
-    const m = pushMerge(prev, d);
-    return reg.showNotification(m.title, {
-      body: m.body,
-      tag: (cid ? "chat-" + cid : "rp") + "-" + Date.now().toString(36),
-      icon: "./icons/icon-192.png",
-      badge: "./icons/icon-192.png",
-      data: { cid, n: m.n, L: m.L },
-    }).then(() => alt.forEach((x) => x.close()));
-  }).then(pushBadge));
+    let m;
+    try { m = pushMerge(alt.length ? alt[alt.length - 1].data : null, d); } catch (err) { m = { title: d.title || "Yovamo", body: d.body || "Neue Nachricht" }; }
+    return zeigen(m).then(() => { alt.forEach((x) => { try { x.close(); } catch (err) {} }); });
+  }).catch(() => zeigen({ title: "Yovamo", body: "Neue Nachricht" }).catch(() => {}))
+    .then(() => { pushBadge(); }));
 });
 // Tipp auf die Mitteilung: offene App nach vorn holen und den Chat öffnen, sonst App mit ?chat=ID starten
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   pushBadge();
   const cid = e.notification.data && e.notification.data.cid;
-  const ziel = new URL("./" + (cid ? "?chat=" + encodeURIComponent(cid) : ""), self.registration.scope).href;
+  const ziel = pushZiel(cid);
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((L) => {
     const c = L[0];
     if (c) { if (cid) c.postMessage({ rpPush: { cid } }); return c.focus(); }

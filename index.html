@@ -14236,8 +14236,11 @@ function pushSave(sub){ var j = sub.toJSON ? sub.toJSON() : {}, ep = sub.endpoin
 // nach der Anmeldung: vorhandenes Abo auffrischen; gehörte es einem anderen Konto, nicht übernehmen
 function pushStart(){ if(!acct.user || !fbDb) return; pushCfgLoad().then(function(){
   if(!pushKann() || !PUSH.vapid || Notification.permission!=="granted") { PUSH.on = false; refreshPushRows(); return; }
-  return pushReg().then(function(r){ return r.pushManager.getSubscription(); }).then(function(sub){
-    if(!sub){ PUSH.on = false; return; }
+  var r0; return pushReg().then(function(r){ r0 = r; return r.pushManager.getSubscription(); }).then(function(sub){
+    // iOS löscht ein Abo still (z. B. nach 3 „stillen“ Pushes) und meldet das nie (kein pushsubscriptionchange) →
+    // bei jedem Start prüfen; war Push an diesem Gerät an und ist die Erlaubnis noch da, still neu anmelden.
+    if(!sub){ if(lsGet("rp-pushsid") && lsGet("rp-pushuid")===acct.user.uid) return r0.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:pushKey(PUSH.vapid)}).then(pushSave, function(){ PUSH.on = false; });
+      PUSH.on = false; return; }
     if(lsGet("rp-pushuid") && lsGet("rp-pushuid")!==acct.user.uid){ PUSH.on = false; return sub.unsubscribe(); }
     return pushSave(sub); }).catch(function(){}).then(refreshPushRows); }); }
 function pushEin(){

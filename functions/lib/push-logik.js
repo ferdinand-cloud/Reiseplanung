@@ -115,3 +115,33 @@ export function schonGelesen(chread, cid, msg) {
   const t = chread && chread.m && chread.m[cid];
   return typeof t === "number" && msg && typeof msg.at === "number" && t >= msg.at;
 }
+
+/** Nachricht als „Declarative Web Push“ (Apple, iOS/iPadOS 18.4+, Safari 18.5+): Das iPhone zeigt die Mitteilung
+    notfalls auch OHNE Service Worker an (kein „stiller Push“, der nach 3 Fällen das Abo löscht), und ein Tipp öffnet
+    „navigate“ direkt (notificationclick ist auf iOS unzuverlässig, wenn die App nicht läuft).
+    mutable: der Service Worker darf die Mitteilung ersetzen (Zusammenfassen „4 neue“). WebKit liest mutable je nach
+    Version oben oder in notification → beides. Eigene Felder nur in notification.data (strenger Parser).
+    Ältere iOS-Versionen und andere Browser bekommen dasselbe JSON im push-Ereignis (sw.js liest notification). */
+export const MAX_NUTZLAST = 3000; // Apple: höchstens 3993 Byte Klartext
+export function nachricht(o, basis = ABSENDER) {
+  const data = { cid: o.cid, wer: o.wer };
+  if (o.grp) { data.grp = 1; data.gname = o.gname; }
+  if (o.np) data.np = 1;
+  const m = {
+    web_push: 8030,
+    mutable: true,
+    notification: {
+      title: o.title || "Yovamo",
+      body: o.body || "Neue Nachricht",
+      lang: "de",
+      dir: "auto",
+      navigate: basis + (o.cid ? "?chat=" + encodeURIComponent(o.cid) : ""),
+      silent: false,
+      mutable: true,
+      data,
+    },
+  };
+  let j = JSON.stringify(m);
+  if (Buffer.byteLength(j) > MAX_NUTZLAST) { m.notification.body = String(m.notification.body).slice(0, 100); j = JSON.stringify(m); }
+  return j;
+}

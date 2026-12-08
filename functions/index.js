@@ -13,7 +13,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht } from "./lib/push-logik.js";
 
 initializeApp();
 const db = getFirestore();
@@ -28,6 +28,16 @@ const SA_PUSH = `push-chat@${PROJ}.iam.gserviceaccount.com`;
 const SA_BREMSE = `notbremse@${PROJ}.iam.gserviceaccount.com`;
 
 /* ---------- 1) Push bei neuer Chat-Nachricht ---------- */
+// VAPID-Anmeldung (JWT) je Push-Dienst höchstens einmal pro Stunde neu erzeugen (Apple: zu häufig neue Tokens → Ablehnung),
+// gültig 12 h (Apple: höchstens 24 h).
+const JWT = new Map();
+function anmeldung(endpoint, v) {
+  const aud = new URL(endpoint).origin, jetzt = Date.now(), c = JWT.get(aud);
+  if (c && jetzt - c.at < 3600e3) return c.auth;
+  const h = webpush.getVapidHeaders(aud, v.sub, v.pub, v.priv, "aes128gcm", Math.floor(jetzt / 1000) + 12 * 3600);
+  JWT.set(aud, { at: jetzt, auth: h.Authorization });
+  return h.Authorization;
+}
 let VAPID = null;
 async function vapid() {
   if (VAPID) return VAPID;
@@ -36,7 +46,8 @@ async function vapid() {
   if (!v || !v.pub || !v.priv) return null;
   // Apple (web.push.apple.com) lehnt Absender mit ungültiger Adresse ab (403 BadJwtToken), z. B. „…@….invalid“ – deshalb
   // die öffentliche Adresse der App (kein persönliches Datum). Fehler 08.12.2026: Push kam am iPhone nie an.
-  webpush.setVapidDetails(absender(v.mail), v.pub, v.priv);
+  v.sub = absender(v.mail);
+  webpush.setVapidDetails(v.sub, v.pub, v.priv);
   VAPID = v;
   return v;
 }
@@ -84,18 +95,22 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
     if (schonGelesen(rd.exists ? rd.data() : null, cid, msg)) return; // verspätet zugestellt (z. B. Wiederholung), aber schon im Chat gelesen
     const p = pref.exists ? pref.data() : null;
     if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
-    const payload = JSON.stringify(inhalt(chatN, msg, cid, p.pv !== "name"));
+    const payload = nachricht(inhalt(chatN, msg, cid, p.pv !== "name"));
     const subs = await db.collection(`push/${uid}/subs`).limit(MAX_GERAETE).get();
     await Promise.all(subs.docs.map(async (s) => {
       const a = abo(s.data());
       if (!a) return;
       try {
-        await webpush.sendNotification(a, payload, { TTL: 86400, urgency: "high" }); // ohne topic: jede Nachricht kommt an, der Service Worker zählt sie („4 neue“)
+        const v = await vapid();
+        // ohne topic: jede Nachricht kommt an, der Service Worker zählt sie („4 neue“)
+        const r = await webpush.sendNotification(a, payload, { TTL: 86400, urgency: "high", vapidDetails: null, headers: { Authorization: anmeldung(a.endpoint, v) } });
         gesendet++;
+        if (r && r.headers && r.headers["apns-id"]) logger.info("Push angenommen", { apns: r.headers["apns-id"], status: r.statusCode });
       } catch (e) {
         // Gerät abgemeldet / Abo abgelaufen → Eintrag löschen
-        if (e && (e.statusCode === 404 || e.statusCode === 410)) { await s.ref.delete().catch(() => {}); entfernt++; }
-        else logger.warn("Push fehlgeschlagen", { status: e && e.statusCode, grund: String((e && e.body) || (e && e.message) || "").slice(0, 200), dienst: String(a.endpoint).split("/")[2] });
+        // 403 VapidPkHashMismatch: Abo gehört zu einem anderen Schlüssel → ebenfalls unbrauchbar
+        if (e && (e.statusCode === 404 || e.statusCode === 410 || (e.statusCode === 403 && /VapidPkHashMismatch/.test(String(e.body))))) { await s.ref.delete().catch(() => {}); entfernt++; }
+        else logger.warn("Push fehlgeschlagen", { status: e && e.statusCode, grund: String((e && e.body) || (e && e.message) || "").slice(0, 200), apns: e && e.headers && e.headers["apns-id"], dienst: String(a.endpoint).split("/")[2] });
       }
     }));
   }));

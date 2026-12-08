@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, MAX_EMPF, MAX_PRO_MIN } from "../lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, nachricht, MAX_NUTZLAST, MAX_EMPF, MAX_PRO_MIN } from "../lib/push-logik.js";
 
 const T = 1_800_000_000_000;
 test("meldenswert: normale Nachricht ja, Teile/System/alt nein", () => {
@@ -77,4 +77,18 @@ test("schonGelesen: gelesene Nachricht nicht mehr melden", () => {
   assert.equal(schonGelesen({ m: { c1: 1000 } }, "c1", { at: 1500 }), false);
   assert.equal(schonGelesen({ m: { c2: 9000 } }, "c1", { at: 1500 }), false);
   assert.equal(schonGelesen(null, "c1", { at: 1500 }), false);
+});
+test("nachricht: Declarative Web Push (Apple-Format), klein genug, Tipp öffnet Chat", () => {
+  const j = nachricht({ title: "Max in Tokio", body: "Hallo", cid: "g1", wer: "Max", grp: 1, gname: "Tokio", tag: "chat-g1" });
+  const m = JSON.parse(j);
+  assert.equal(m.web_push, 8030);
+  assert.equal(m.mutable, true); assert.equal(m.notification.mutable, true);
+  assert.equal(m.notification.title, "Max in Tokio");
+  assert.equal(m.notification.body, "Hallo");
+  assert.equal(m.notification.navigate, "https://ferdinand-cloud.github.io/Reiseplanung/?chat=g1");
+  assert.deepEqual(m.notification.data, { cid: "g1", wer: "Max", grp: 1, gname: "Tokio" });
+  assert.equal(typeof m.notification.silent, "boolean");
+  assert.ok(!("app_badge" in m.notification) && !("tag" in m.notification)); // nichts, was der strenge Parser ablehnen könnte
+  const gross = nachricht({ title: "x", body: "y".repeat(5000), cid: "c", wer: "z" });
+  assert.ok(Buffer.byteLength(gross) <= MAX_NUTZLAST);
 });
