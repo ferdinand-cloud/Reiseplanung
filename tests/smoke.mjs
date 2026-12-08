@@ -477,7 +477,8 @@ await test("Karte mit gewähltem Tag: nur dessen Orte, Filter „Alle Orte der R
   ok(!(await page.locator("#lAllP").isChecked()), "Filter ist standardmäßig an");
   await laySet("lAllP", true); await page.waitForTimeout(300);
   ok(await rp(`lsGet("rp-l-allp")`)==="1", "Einstellung wird nicht gespeichert");
-  ok(await rp(`PHMK.indexOf("p4") > -1 && PHMK.indexOf("p5") > -1`), "Orte anderer Tage erscheinen nicht: "+await rp(`PHMK.join()`));
+  // einzeln als Foto-Punkt oder – rausgezoomt, wenn sie sich berühren würden – in einem Sammelkreis (v861)
+  ok(await rp(`["p4","p5"].every(function(k){ return PHMK.indexOf(k) > -1 || CLMK.some(function(m){ return m.ids.indexOf(k) > -1; }); })`), "Orte anderer Tage erscheinen nicht: "+await rp(`PHMK.join()+" / "+JSON.stringify(CLMK.map(function(m){ return m.ids; }))`));
 });
 
 await test("Karte mit gewähltem Tag: besuchte Orte des Tages auch bei „Erledigte ausblenden“ und im Ansichtsmodus", async () => {

@@ -27030,7 +27030,7 @@ function clParts(ms){ var parts = [], by = {}; ms.forEach(function(m){ if(by[m.c
    Vorher als SVG mit Schatten-Filter und eingebettetem Foto bei JEDEM Bild neu aufgebaut → Karte hing auf dem iPhone (Fehlerprotokoll 08.12.). */
 function mkiClu(parts, n, r, th){
   var dk = isDark(), tid = ""; if(th){ tid = MKPH.get(th); if(!tid){ tid = "f"+(++MKPHN); MKPH.set(th, tid); } }
-  var name = "cl|"+(dk ? "d" : "h")+"|"+r+"|"+parts.map(function(p){ return p.c+":"+p.n; }).join(",")+"|"+tid, sz = 2*(r + 12);
+  var name = "cl|"+(dk ? "d" : "h")+"|"+r+"|"+parts.map(function(p){ return mkCol(p.c)+":"+p.n; }).join(",")+"|"+tid, sz = 2*(r + 12);
   CLIM[name] = 2;
   if(MKIM[name]) return name;
   var draw = function(img){ return function(g, x, y){
