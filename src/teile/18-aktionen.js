@@ -328,7 +328,7 @@ document.addEventListener("click", function(e){
     case "chsgo": chsGo(+t.getAttribute("data-i")); break;
     case "chsnext": if(CHS) chsGo(CHS.i + (+t.getAttribute("data-d"))); break;
     case "chslist": if(CHS){ CHS.list = true; chsList(); } break;
-    case "rcopen": rcOpen(t.getAttribute("data-trip") || S.cur); break;
+    case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
     case "chgrpadd": chGrpAddOpen(); break;
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;

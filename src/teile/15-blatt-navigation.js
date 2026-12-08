@@ -938,6 +938,9 @@ function tmRb(act, v, ico, lbl, n){ return "<button type=\"button\" class=\"tm-r
 // Reise ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js): nur eigene, nicht abgeschlossene Reisen
 function tmAnBtn(cur){ if(typeof anCanFor!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); if(!anCanFor(cur) && !b.id) return "";
   return b.on || b.old ? tmRb("antips", b.id, ic("bulb", "ii"), "Tipps", b.n) : tmRb("anopen", cur, ic("send", "ii"), "Ankündigen"); }
+// Reisechat (Ferdinand 08.12.2026: neben Planer und Einstellungen) – immer da; ohne Mitreisende erklärt rcOpen, was fehlt
+function tmChatBtn(cur){ if(!cur || !S.trips[cur] || S.trips[cur].ziel || isViewerOf(cur)) return ""; var rc = typeof rcFor==="function" && acct.user ? rcFor(cur) : null, un = rc && typeof chUnread==="function" ? chUnread(rc) : 0;
+  return tmRb("rcopen", "", ic("comment", "ii"), "Reisechat", typeof un==="number" && un > 0 ? un : "").replace("data-act=\"rcopen\"", "data-act=\"rcopen\" data-trip=\""+esc(cur)+"\""); }
 function tmHTML(){
   var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
   var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
@@ -949,7 +952,7 @@ function tmHTML(){
     "<button type=\"button\" class=\"tm-x\" data-act=\"tmcur\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div></div><div class=\"tm-body\">";
   // Knöpfe dieser Reise – gleich in Ansicht und Planung (Rechte: Beobachter nur Reise-Details)
   var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :
-    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmAnBtn(cur);
+    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmChatBtn(cur)+tmAnBtn(cur);
   if(acts) h += "<div class=\"tm-acts\">"+acts+"</div><div class=\"tm-sep\" aria-hidden=\"true\"></div>";
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";

@@ -6923,3 +6923,7 @@ body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-fi
 body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 :root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.97)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.97)} }
+/* Reise-Menü: bis zu vier runde Knöpfe (Planer, Einstellungen, Reisechat, Ankündigen) gleich verteilt, Text nie angeschnitten */
+#tripMenu .tm-acts{justify-content:space-between;gap:4px}
+#tripMenu button.tm-rb{flex:1 1 0;width:auto;min-width:0}
+#tripMenu .tm-rb .l{max-width:100%;overflow:hidden;text-overflow:ellipsis}

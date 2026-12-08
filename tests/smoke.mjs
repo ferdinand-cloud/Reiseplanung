@@ -10581,7 +10581,8 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   ok(await visible("#tripMenu .tm-top .tm-head") && (await page.locator("#tripMenu .tm-head").innerText()).includes("Testreise"), "Kopf mit gewählter Reise fehlt");
   ok(await page.locator("#tripMenu .tm-mode, #tripMenu [data-act=tripmode], #tripMenu [data-act=tmpick]").count()===0, "Umschalter Ansicht/Bearbeiten oder Feld noch im Menü");
   const acts = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-acts .tm-rb")].map(b => b.getAttribute("data-act")).join(","));
-  ok(acts==="plopen,plsetopen,anopen", "Runde Knöpfe nicht Planer, Einstellungen, Ankündigen: "+acts);
+  ok(acts==="plopen,plsetopen,rcopen,anopen", "Runde Knöpfe nicht Planer, Einstellungen, Reisechat, Ankündigen: "+acts);
+  ok(await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-rb .l")].every(l => l.scrollWidth <= l.clientWidth + 1)), "Beschriftung der runden Knöpfe angeschnitten");
   ok(await rp(`var a = $("tripMenu").querySelector(".tm-acts"), s = $("tripMenu").querySelector(".tm-sep"), w = $("tripMenu").querySelector(".tm-swh"); !!(a && s && w) && (a.compareDocumentPosition(s) & 4) && (s.compareDocumentPosition(w) & 4)`), "Balken trennt „Diese Reise“ nicht von „Reise wechseln“");
   ok((await page.locator("#tripMenu .tm-swh").innerText()).includes("Reise wechseln") && await page.locator("#tripMenu .tm-swh [data-act=tmsq]").count()===1 && await page.locator("#tripMenu .tm-q").count()===0, "Überschrift „Reise wechseln“ mit Suchknopf fehlt");
   ok(await page.locator("#tripMenu [data-act=tripnew]").count()===0 && !(await page.locator("#tripMenu").innerText()).includes("Neue Reise"), "„Neue Reise anlegen“ steht noch im Reise-Menü");
