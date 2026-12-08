@@ -1929,6 +1929,7 @@ await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erl
   ok(await page.evaluate(() => { const f = document.querySelector("#body .jflow"), b = document.querySelector("#body"); return f.getBoundingClientRect().top >= b.getBoundingClientRect().top + 4; }), "Tagesablauf rutscht unter den Kopf (Erledigte ausblenden angeschnitten)");
   await shot("ansicht-tagesablauf");
   await click("#body .jflow input[data-act=hidedone]"); await page.waitForTimeout(250);
+  ok(!(await visible("#toast")) || !/Erledigte/.test(await page.locator("#toast").innerText().catch(() => "")), "Ein-/Ausblenden der Erledigten zeigt einen Hinweis (soll still sein)");
   ok(await page.locator("#body .jflow .jcard[data-pid=p4]").count()===0 && await page.locator("#body .jflow .jhid").count()===1, "Erledigte ausblenden wirkt in der Ansicht nicht");
   await click("#body .jflow .jhid"); await page.waitForTimeout(250);
   ok(await page.locator("#body .jflow .jcard[data-pid=p4]").count()===1, "Einblenden klappt nicht");
