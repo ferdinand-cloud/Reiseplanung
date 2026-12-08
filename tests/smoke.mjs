@@ -429,9 +429,6 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
   ok(await rp(`$("toast").hidden`), "Nach dem Ablegen erscheint eine Meldung (soll nicht, Aufleuchten reicht)");
   await cdp.detach();
 });
-<<<<<<< Updated upstream
-await test("Kartenansicht V1: Umschalten Suche · Gemerkt · Plan wechselt nur den Inhalt – gleiche Höhe, kein Zu- und Auffahren; höchste Stufe direkt unter der Auswahl", async () => {
-=======
 await test("Kartenansicht V1: Unterwegs zeigt im kleinen Plan Etappen mit Routenoptionen und startet die Navigation je Stopp", async () => {
   await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
   await click("#kvTop [data-act=tripmode][data-v=view]"); await page.waitForTimeout(400);
@@ -452,8 +449,7 @@ await test("Kartenansicht V1: Unterwegs zeigt im kleinen Plan Etappen mit Routen
   await rp(`closeCatPop(); setTripMode && 0; true`);
   await click("#kvTop [data-act=tripmode][data-v=edit]"); await page.waitForTimeout(300);
 });
-await test("Kartenansicht V1: Umschalten Suche · Wunschliste · Plan wechselt nur den Inhalt – gleiche Höhe, kein Zu- und Auffahren; höchste Stufe direkt unter der Auswahl", async () => {
->>>>>>> Stashed changes
+await test("Kartenansicht V1: Umschalten Suche · Gemerkt · Plan wechselt nur den Inhalt – gleiche Höhe, kein Zu- und Auffahren; höchste Stufe direkt unter der Auswahl", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   await click("#kvSrch");
   await page.waitForFunction(() => { const c = document.querySelector("#srchPop .ag-card"); if (!c) return false; const t = Math.round(c.getBoundingClientRect().top); const ok = window.__kvT===t; window.__kvT = t; return ok && Math.abs(t - innerHeight/2) <= 3; }, null, { polling: 120, timeout: 6000 });
