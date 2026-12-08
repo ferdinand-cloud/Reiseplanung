@@ -10541,6 +10541,17 @@ await test("Rauszoomen: je Ziel ein Fotokreis statt Punkthaufen; alle eigenen Re
   ok(await rp(`map.getZoom() >= 9`), "Nicht hineingezoomt: "+await rp(`map.getZoom()`));
 });
 
+await test("Globus mittig zwischen Statusleiste und unteren Bedienelementen (Leiste unten, IMG_3329); nah dran kein Versatz", async () => {
+  await seed(); await rp(`setSheet("peek"); GLOBE = true; globeSet(); map.jumpTo({center:[0, 20], zoom:0, pitch:0, bearing:0}); placeFloating(); true`);
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(() => { const d = document.querySelector(".k2dock").getBoundingClientRect(); return {cy:window.__rp("map.project(map.getCenter()).y"), dt:d.top, top:window.__rp("topEdge()"), H:innerHeight, pad:window.__rp("JSON.stringify(map.getPadding())")}; });
+  const want = (r.top + r.dt - 8)/2;
+  ok(Math.abs(r.cy - want) <= 3, "Globus nicht mittig in der freien Fläche: "+JSON.stringify(Object.assign(r, {want})));
+  await rp(`map.jumpTo({center:[-74, 40.7], zoom:12}); true`); await page.waitForTimeout(300);
+  const p = JSON.parse(await rp(`JSON.stringify(map.getPadding())`));
+  ok(p.top===0 && p.bottom===0, "Kartenausschnitt nah dran verschoben: "+JSON.stringify(p));
+  await rp(`GLOBE = false; globeSet(); true`);
+}, {safe:{top:47, bottom:34}});
 await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der Rückseite verdeckt, Stadtzoom flach", async () => {
   await seed(); await rp(`GLOBE = true; globeSet(); map.jumpTo({center:[-74, 40.7], zoom:1.5, pitch:0, bearing:0}); true`);
   await page.waitForTimeout(300);

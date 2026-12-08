@@ -82,7 +82,7 @@ function k2Rot(){ if(!map) return; var r = Math.abs(map.getBearing()) > 1 || map
 /* Lage der schwebenden Teile im Aufbau 2E (aus placeFloating) */
 function k2Place(){
   if(!k2()) return;
-  k2Fit();
+  k2Fit(); if(map && typeof globePad==="function") globePad(map.getZoom());
   var sv = sheetVisible(), H = window.innerHeight, c = $("ctrl");
   if(document.body.classList.contains("navon")) c.style.bottom = ""; // Navigation: Knöpfe bleiben oben unter den Hinweisen (navPlace)
   else { // Ortskarte offen (Telefon): Knöpfe sitzen über ihr – groß wie klein – statt hinter ihr (Ferdinand 08.12.2026, IMG_3326)
