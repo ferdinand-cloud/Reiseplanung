@@ -648,3 +648,11 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Eigene Regeln für `#aiPop` am Ende von app.css: unten bündig, fast Vollbild, fast deckendes helles Glas, Griff, × links; `shIn` beim Öffnen (UPV), WEG-Eintrag `#aiPop > .ai-chat`, Tastatur über den sh-kb-Weg (Fläche bleibt angedockt, Eingabe rückt um `--shkb` hoch).
 
 **Test:** „KI-Assistent als Bereich von unten …“.
+
+## 08.12.2026 · v816: Merge-Konfliktmarker in app.css gepusht
+
+**Meldung:** selbst bemerkt nach dem Push (Thread „Gemerkt-Reiter übersichtlicher gestalten“).
+
+**Ursache:** Befehlskette `git commit -am … && git merge … ; … git commit -am` – der Merge mit origin/main lief in einen Konflikt am Ende von `src/app.css` (beide Seiten hatten Regeln angehängt), das folgende `git commit -am` hat die Datei samt `<<<<<<<`/`>>>>>>>` als Merge-Commit übernommen; `bauen.mjs --pruefen` prüft nur index.html = Bau aus src/, nicht Konfliktmarker.
+
+**Lösung:** Konfliktmarker entfernt (beide Regelblöcke behalten), index.html neu gebaut, SW v817. Künftig nach `git merge` den Rückgabewert prüfen und vor dem Commit `grep -n "^<<<<<<<" src/ -r` laufen lassen.
