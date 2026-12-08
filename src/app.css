@@ -7263,3 +7263,11 @@ div.frl-li{cursor:default}
 .frl-ch{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .frl-ch svg{width:18px;height:18px}
 .frl-t small,.frl-lt small{white-space:normal;overflow:visible;text-overflow:clip}
+/* REGEL (Ferdinand 08.12.2026): Tastatur geht zu → Eingabefelder und Flächen fahren GLEICHZEITIG mit ihr nach unten, überall.
+   body.kb-shut gilt ab dem Verlassen des Felds ~400 ms; Dauer/Kurve wie die iOS-Tastatur. */
+:root{--kbdur:.25s;--kbease:cubic-bezier(.38,.7,.125,1)}
+body.kb-shut :is(.pop,.acctpop,.supop,.sh-card,.pop-card,.ag-card,.kbdock,.pv-panel,.jp-cmf,.jp-body,.sh-foot,.pop-foot,.ai-foot){transition:padding-bottom var(--kbdur) var(--kbease),height var(--kbdur) var(--kbease),bottom var(--kbdur) var(--kbease),margin-bottom var(--kbdur) var(--kbease) !important}
+@media (prefers-reduced-motion: reduce){ body.kb-shut :is(.pop,.acctpop,.supop,.sh-card,.pop-card,.ag-card,.kbdock,.pv-panel,.jp-cmf,.jp-body,.sh-foot,.pop-foot,.ai-foot){transition:none !important} }
+/* Ortskarte: zweite, kleine Stufe (Ferdinand 08.12.2026) – nur Kopf, Tag/Reise und Knopfleiste; Rest abgeschnitten, unten angedockt (15c-wegwischen.js cardMini) */
+#card.cmini{max-height:var(--cmh) !important;overflow:hidden !important}
+#card.cmini > .cpw,#card.cmini > .cisl{visibility:hidden}

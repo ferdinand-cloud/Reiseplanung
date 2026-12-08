@@ -721,7 +721,8 @@ function renderGo(live){
 }
 /* × und Stift der Ortskarte liegen in einer klebenden Kopfzeile (.ctop) IN der Karte, damit sie beim Einfahren und Herunterziehen
    mit der Karte mitfahren – auf dem iPhone blieben absolut gesetzte Knöpfe sonst stehen (Ferdinand 08.12.2026) */
-function renderCard(){ renderCardIn(); var el = $("card"); if(!el || el.hidden) return;
+function renderCard(){ renderCardIn(); try { renderCardBt(); } finally { cardMiniSync(); } }
+function renderCardBt(){ var el = $("card"); if(!el || el.hidden) return;
   var bs = [].filter.call(el.children, function(c){ return c.matches(".x,.edpen"); }); if(!bs.length) return;
   // mit Titelzeile (.ch): Knöpfe als normale Elemente am Ende der Titelzeile – ohne eigene Ebene (iOS verschob absolut/klebend gesetzte nicht mit)
   var ch = [].filter.call(el.children, function(c){ return c.classList.contains("ch"); })[0], w = document.createElement(ch ? "span" : "div");
