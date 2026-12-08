@@ -40,7 +40,7 @@ Budget aus Schritt 2 bearbeiten › „Pub/Sub-Thema mit diesem Budget verknüpf
 1. https://github.com/ferdinand-cloud/Reiseplanung/settings/environments › „New environment“ › Name `produktion`.
 2. „Required reviewers“ anhaken › `ferdinand-cloud` › „Prevent self-review“ NICHT anhaken.
 3. „Deployment branches and tags“ › „Selected branches“ › `main`.
-4. (Claude trägt die beiden Werte aus Schritt 3 als Repo-Variablen ein oder sagt dir, wo.)
+(Die beiden Werte aus Schritt 3 stehen direkt in der Workflow-Datei, keine Variablen nötig.)
 
 ## 6. Firestore-Regeln (15) veröffentlichen
 Projektdatei `firestore/firestore-regeln.txt` komplett in Firebase › Firestore › Regeln einfügen › Veröffentlichen.

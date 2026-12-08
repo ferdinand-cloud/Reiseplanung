@@ -17,6 +17,9 @@ permissions:
   contents: read
 env:
   PROJEKT: reiseplan-849ef
+  # keine Geheimnisse: Adresse der schlüssellosen Anmeldung und Name des Hochlade-Kontos (functions/einrichten.sh)
+  WIF_PROVIDER: projects/300621654307/locations/global/workloadIdentityPools/github/providers/reiseplanung
+  WIF_SA: gh-deploy@reiseplan-849ef.iam.gserviceaccount.com
   FIREBASE_TOOLS: firebase-tools@15.38.1
 jobs:
   pruefen:
@@ -34,8 +37,6 @@ jobs:
           npm test
   hochladen:
     needs: pruefen
-    # Erst wenn Ferdinand die Anmeldung eingerichtet hat (Repo-Variable WIF_PROVIDER), sonst wird nur geprüft
-    if: vars.WIF_PROVIDER != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: produktion          # Pflicht-Freigabe durch Ferdinand
@@ -50,8 +51,8 @@ jobs:
       - name: Anmeldung bei Google (ohne Schlüssel)
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
-          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
-          service_account: ${{ vars.WIF_SA }}
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
       - name: Abhängigkeiten
         working-directory: functions
         run: npm ci
