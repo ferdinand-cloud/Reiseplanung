@@ -6925,6 +6925,10 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #chView.conv.chlk-dk .ch-msg .ch-tm,#chView.conv.chlk-dk .ch-msg small{color:rgba(242,242,247,.6)}
 #chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-gh *{text-shadow:none}
 #chView.conv.chlk-dk .ch-head .ch-back,#chView.conv.chlk-dk .ch-head .ch-hbtn,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(255,255,255,.12);color:#F2F2F7;box-shadow:none}
+/* Reise-Menü H + J, Korrektur (Ferdinand 08.12. 02:01): nichts seitlich verschiebbar (Balken ragte über den Rand) und Kartenknöpfe scheinen nicht mehr durch (× und Suche wirkten doppelt) */
+#tripMenu .tm-body{overflow-x:hidden}
+#tripMenu .tm-sep{margin-left:0;margin-right:0;border-radius:4px}
+body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%)}
 /*@@ ende @@*/
 </style>
 </head>
