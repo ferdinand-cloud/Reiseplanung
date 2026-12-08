@@ -1835,7 +1835,7 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await rp(`T().notes = {p5:"Toller Blick"}; openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(250);
   ok(await page.locator("#jPop .vis-ro").count() > 0 && await page.locator("#jPop [data-act=vis], #jPop [data-act=jpvm]").count()===0, "Sichtbarkeit im Ansichtsmodus nicht (nur lesend) zu sehen");
   ok(await page.locator("#jPop textarea#nText").count()===0 && await page.locator("#jPop .jp-nonote").isVisible(), "Leere Notiz im Ansichtsmodus nicht kompakt");
-  ok(await page.locator("#jPop .jp-strip [data-act=phview]").count() > 0, "Fotos fehlen");
+  ok(await page.locator("#jPop .jp-phs [data-act=phview]").count() > 0, "Fotos fehlen");
   await shot("abgeschlossen-ort");
   await rp(`closeJPop(); openJPop("p5", dayOf("p5")); true`); await page.waitForTimeout(250);
   ok(await page.locator("#jPop textarea#nText[readonly]").count()===1 && await page.locator("#jPop .vis-ro").count()===2, "Notiz-Sichtbarkeit im Ansichtsmodus fehlt");
