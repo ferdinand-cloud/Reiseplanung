@@ -10701,7 +10701,9 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   await page.waitForTimeout(300); await shot("globus");
   // heller Nebel statt dunklem Weltraum im hellen Design (Ferdinand 08.12., Entwurf A); dunkles Design bleibt dunkel
   const bgL = await rp(`(function(){ document.documentElement.setAttribute("data-theme","light"); return getComputedStyle($("gl")).backgroundImage; })()`);
-  ok(/radial-gradient/.test(bgL) && /221, 227, 236/.test(bgL) && /rgba\(60, 70, 90, 0\.2\)/.test(bgL), "Heller Globus-Hintergrund mit Schatten fehlt: "+bgL);
+  // seit 08.12. 19:26 (Entwurf „Die Welt“): bläulicher Schein um die Kugel, weicher Schatten am Boden, Kugel räumlich schattiert (::after)
+  ok(/radial-gradient/.test(bgL) && /227, 232, 239/.test(bgL) && /rgba\(150, 185, 220, 0\.42\)/.test(bgL) && /rgba\(70, 90, 120, 0\.26\)/.test(bgL), "Heller Globus-Hintergrund mit Schein und Schatten fehlt: "+bgL);
+  ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById("gl"), "::after"); return c.content !== "none" && /radial-gradient/.test(c.backgroundImage) && c.pointerEvents === "none" && c.borderRadius === "50%"; }), "Kugel-Schattierung (#gl.space::after) fehlt");
   // Schatten sitzt am Rand der Kugel: --gr = Abstand Mitte → letzter sichtbarer Punkt (globeRand)
   const gr = await rp(`(function(){ var s = $("gl").style; return [parseFloat(s.getPropertyValue("--gr")), parseFloat(s.getPropertyValue("--gx")), parseFloat(s.getPropertyValue("--gy"))]; })()`);
   ok(gr[0] > 100 && gr[0] < 2000 && gr[1] > 0 && gr[2] > 0, "Kugelrand für den Schatten nicht gesetzt: "+JSON.stringify(gr));
@@ -12333,58 +12335,63 @@ await test("Logo: neues App-Symbol (Ortsnadel mit Flieger auf Grün-Blau) in Sta
   await rp(`acct.boot = false; clearTimeout(bootT); renderGate(); true`);
 });
 
-await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit heutigen Stopps und führt zur Karte", async () => {
+/* Startseite je nach Lage (Ferdinand 08.12.2026 19:23/19:26): kein Willkommen mehr. Reise läuft → „Der Tag“ (Kapsel oben),
+   Reise in höchstens 14 Tagen → „Die Reise“ (Countdown-Karte mit Planungsstand je Tag), sonst „Die Welt“ (Reisen als Bildkarten). */
+await test("Startbild: Logo-Start weg; Startseite je nach Lage – laufende Reise zeigt den Tag, nahe Reise den Countdown, sonst die Welt mit Reisekarten", async () => {
   await seed();
   ok(await rp(`!document.getElementById("splash") || document.getElementById("splash").classList.contains("off")`), "Logo-Start bleibt im Test stehen");
-  ok(await rp(`!WELC.on && !document.body.classList.contains("welc-on")`), "Willkommen erscheint im Test von selbst");
-  ok(await rp(`WELC.gap===5*3600e3`), "Willkommen nicht höchstens alle 5 Stunden");
+  ok(await rp(`typeof welcShow==="undefined" && !document.getElementById("welc")`), "Willkommensseite gibt es noch");
+  ok(await rp(`STS.mode==="" && !document.body.classList.contains("sts-on")`), "Startseite erscheint im Test von selbst");
+  ok(await rp(`STS.gap===5*3600e3 && STS.far===14`), "Pause 5 Stunden / Grenze 14 Tage falsch");
   // Ladeanzeige sieht aus wie der Logo-Start (Logo + Name + Kreisel)
   ok(await rp(`GATELOAD.indexOf("sp-logo") > -1 && GATELOAD.indexOf("ldspin") > -1`), "Ladeanzeige ohne Logo");
   await rp(`bootWait(); renderGate(); true`); await page.waitForTimeout(250);
   ok(await page.evaluate(() => { const l = document.querySelector("#gate .gate-load .sp-logo"); if(!l) return false; const r = l.getBoundingClientRect(); return Math.abs(r.left + r.width/2 - innerWidth/2) < 2 && r.top > innerHeight*0.3; }), "Logo der Ladeanzeige nicht mittig");
   await shot("startbild-ladeanzeige");
   await rp(`acct.boot = false; renderGate(); true`); await page.waitForTimeout(200);
-  await rp(`T().times = {p2:"11:00"}; T().done = Object.assign(T().done||{}, {p1:1}); S.cur = "t_test"; welcShow(true)`);
-  await page.waitForTimeout(700);
-  ok(await visible("#welc .wl-go"), "Willkommen fehlt");
-  ok(await rp(`!document.body.classList.contains("k2e") || getComputedStyle(document.querySelector(".top")).visibility === "hidden"`), "Leiste unten liegt über dem Willkommen");
-  await shot("startbild-willkommen");
-  const txt = await rp(`document.getElementById("welc").innerText`);
-  ok(/Testreise/.test(txt), "Reisename fehlt");
-  ok(/Tag 3 von 6/.test(txt), "„Tag 3 von 6“ fehlt: "+txt.slice(0, 120));
-  ok(/Katz Deli/.test(txt) && /Washington Square Park/.test(txt) && /MoMA/.test(txt), "Heutige Stopps fehlen");
-  ok(await rp(`document.querySelector('#welc .wl-row[data-pid=p1]').classList.contains("done")`), "Erledigter Stopp nicht blass");
-  ok(await rp(`!!document.querySelector('#welc .wl-row[data-pid=p2] .wl-nx')`), "„Als Nächstes“ steht nicht am ersten offenen Stopp");
-  ok(/11:00/.test(txt), "Uhrzeit fehlt");
-  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Willkommen lässt sich seitlich verschieben");
-  // gewählt ist eine andere Reise → Knopf wechselt zur laufenden Reise und zu heute
-  await rp(`welcClose(); true`); await page.waitForTimeout(400);
-  await rp(`(function(){ var t = newTripObj({id:"t_alt", name:"Alte Reise", start:"2020-01-01", end:"2020-01-03"}); S.trips.t_alt = t; tripSwitch("t_alt"); return welcShow(true); })()`);
-  await page.waitForTimeout(500);
-  ok(await rp(`WELC.id==="t_test"`), "Willkommen zeigt nicht die laufende Reise");
-  await page.locator("#welc .wl-go").click();
-  await page.waitForFunction(() => window.__rp(`S.cur==="t_test" && !WELC.on && document.getElementById("welc").hidden`), null, {timeout:4000}).catch(() => {});
-  ok(await rp(`S.cur==="t_test" && cur===todayKey() && !WELC.on && document.getElementById("welc").hidden`), "„Tag … auf der Karte“ führt nicht zur laufenden Reise/heute: "+await rp(`JSON.stringify([S.cur, cur, todayKey(), WELC.on, document.getElementById("welc").hidden])`));
-  // Stopp antippen öffnet ihn auf der Karte
-  await rp(`welcShow(true)`); await page.waitForTimeout(500);
-  await page.locator('#welc .wl-row[data-pid=p3]').click();
-  await page.waitForFunction(() => window.__rp(`sel==="p3"`), null, {timeout:4000}).catch(() => {});
-  ok(await rp(`sel==="p3"`), "Stopp antippen wählt den Ort nicht");
-  // × schließt
-  await rp(`select(null); welcShow(true)`); await page.waitForTimeout(400);
-  await page.locator('#welc .wl-x').click();
-  await page.waitForFunction(() => window.__rp(`!WELC.on && document.getElementById("welc").hidden`), null, {timeout:4000}).catch(() => {});
-  ok(await rp(`!WELC.on && document.getElementById("welc").hidden`), "× schließt nicht");
-  // keine laufende Reise → nächste Reise mit Countdown; keine → kein Willkommen
-  await rp(`(function(){ function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); } var t = T(); t.start = dk(5); t.end = dk(9); dirty(); return welcShow(true); })()`);
-  await page.waitForTimeout(400);
-  ok(/In 5 Tagen/.test(await rp(`document.getElementById("welc").innerText`)) && /Reise ansehen/.test(await rp(`document.getElementById("welc").innerText`)), "Nächste Reise ohne „In 5 Tagen“/„Reise ansehen“");
-  await rp(`welcClose(); true`); await page.waitForTimeout(400);
-  await rp(`T().start = "2020-02-01"; T().end = "2020-02-03"; dirty(); true`);
-  ok(await rp(`welcShow(true)===false`), "Willkommen ohne laufende oder geplante Reise");
+  const DK = `function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }`;
+  const box = () => page.evaluate(() => { const e = document.getElementById("stsBox"), r = e.getBoundingClientRect(), d = document.getElementById("k2dock").getBoundingClientRect(), c = document.getElementById("ctrl").getBoundingClientRect(); return {t:r.top, b:r.bottom, dock:d.top, ctrl:c.bottom, sw:document.documentElement.scrollWidth, iw:innerWidth}; });
+  // 1) Reise läuft, gewählt ist eine andere → Wechsel zur laufenden Reise und zu heute, Kapsel oben mit dem nächsten offenen Stopp
+  await rp(`(function(){ T().times = {p2:"11:00"}; T().done = Object.assign(T().done||{}, {p1:1}); var t = newTripObj({id:"t_alt", name:"Alte Reise", start:"2020-01-01", end:"2020-01-03", orte:[{id:"o1", n:"Kopenhagen", la:55.68, lo:12.57}]}); S.trips.t_alt = t; tripSwitch("t_alt"); setSheet("mid"); return stsShow(true); })()`);
+  await page.waitForTimeout(600);
+  ok(await rp(`STS.mode==="tag" && S.cur==="t_test" && cur===todayKey() && sheetState==="min"`), "Laufende Reise: nicht Tag/heute/Bereich zu: "+await rp(`JSON.stringify([STS.mode, S.cur, cur, sheetState])`));
+  ok(await visible("#stsBox .sts-cap"), "Kapsel „Der Tag“ fehlt");
+  const cap = await page.locator("#stsBox .sts-cap").innerText();
+  ok(/Tag 3/.test(cap) && /Als Nächstes: Washington Square Park/.test(cap) && /11:00/.test(cap), "Kapsel ohne Tag/nächsten Stopp/Uhrzeit: "+cap);
+  let m = await box(); ok(m.t < 120 && m.sw <= m.iw + 1, "Kapsel nicht oben oder Seite verschiebbar: "+JSON.stringify(m)); await shot("startseite-tag");
+  await page.locator("#stsBox .sts-cap").click();
+  await page.waitForFunction(() => window.__rp(`sel==="p2"`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`sel==="p2" && STS.mode==="" && document.getElementById("stsBox").hidden`), "Tipp auf die Kapsel öffnet den nächsten Stopp nicht / Kapsel bleibt");
+  // weicht von selbst, sobald der Tagesplan geöffnet wird
+  await rp(`select(null); stsShow(true)`); await page.waitForTimeout(300);
+  await rp(`setSheet("mid"); true`); ok(await rp(`STS.mode==="" && document.getElementById("stsBox").hidden`), "Kapsel weicht nicht, wenn der Tagesplan aufgeht");
+  // 2) Reise beginnt in 5 Tagen → ganze Reise, Karte mit Countdown und Planungsstand je Tag
+  await rp(`(function(){ ${DK} var t = T(); t.start = dk(5); t.end = dk(9); t.order = {}; t.order[dk(5)] = ["p1","p2","p3"]; t.order[dk(7)] = ["p4"]; t.done = {}; dirty(); setSheet("min"); return stsShow(true); })()`);
+  await page.waitForTimeout(600);
+  ok(await rp(`STS.mode==="reise" && cur===days()[0].key`), "Nahe Reise: nicht „Die Reise“: "+await rp(`STS.mode+" "+cur`));
+  const card = await page.locator("#stsBox .sts-card").innerText();
+  ok(/Noch 5 Tage bis New York/.test(card) && /2 von 5 Tagen geplant/.test(card), "Countdown/Planungsstand fehlt: "+card);
+  ok(await rp(`document.querySelectorAll("#stsBox .sts-d").length===5 && document.querySelectorAll("#stsBox .sts-d.on").length===2 && document.querySelector("#stsBox .sts-d").classList.contains("on")`), "Tage-Reihe falsch");
+  m = await box(); ok(m.b <= m.dock + 1 && m.ctrl <= m.t + 1 && m.sw <= m.iw + 1, "Karte nicht über der Planungsleiste / Kartenknöpfe nicht darüber: "+JSON.stringify(m)); await shot("startseite-reise");
+  await page.locator("#stsBox .sts-d").nth(2).click(); await page.waitForTimeout(200);
+  ok(await rp(`cur===days()[2].key && STS.mode===""`), "Tipp auf einen Tag wählt ihn nicht");
+  await rp(`stsShow(true)`); await page.waitForTimeout(300);
+  await page.locator("#stsBox .sts-x").click(); ok(await rp(`STS.mode==="" && document.getElementById("stsBox").hidden`), "× schließt die Karte nicht");
+  ok(await rp(`(function(){ ${DK} var t = T(); t.start = dk(1); t.end = dk(4); dirty(); stsShow(true); return /Morgen geht/.test(document.getElementById("stsBox").innerText); })()`), "„Morgen geht’s los“ fehlt");
+  // 3) nächste Reise erst in 15 Tagen → Welt: Reisen als Bildkarten (kommende zuerst), Tipp öffnet die Reise
+  await rp(`(function(){ ${DK} var t = T(); t.start = dk(15); t.end = dk(19); dirty(); return stsShow(true); })()`); await page.waitForTimeout(600);
+  ok(await rp(`STS.mode==="welt"`), "Reise in 15 Tagen: nicht „Die Welt“");
+  const tc = await page.evaluate(() => [...document.querySelectorAll("#stsBox .sts-tc")].map(c => c.getAttribute("data-id")+"|"+c.innerText.replace(/\s+/g, " ")));
+  ok(tc.length===2 && /^t_test\|In 15 Tagen Testreise/.test(tc[0]) && /^t_alt\|Januar 2020 Alte Reise/.test(tc[1]), "Reisekarten falsch: "+JSON.stringify(tc));
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#stsBox .sts-wl")).scrollSnapType.indexOf("x") === 0), "Reisekarten nicht zum Wischen (scroll-snap)");
+  m = await box(); ok(m.b <= m.dock + 1 && m.ctrl <= m.t + 1 && m.sw <= m.iw + 1, "Reisekarten nicht über der Planungsleiste: "+JSON.stringify(m)); await shot("startseite-welt");
+  await page.locator('#stsBox .sts-tc[data-id=t_alt]').click(); await page.waitForTimeout(300);
+  ok(await rp(`S.cur==="t_alt" && STS.mode===""`), "Tipp auf eine Reisekarte öffnet die Reise nicht");
+  // Reise von Hand wechseln lässt die Startseite weichen
+  await rp(`stsShow(true)`); await rp(`tripSwitch("t_test"); true`); ok(await rp(`STS.mode===""`), "Startseite weicht nicht beim Reisewechsel");
 });
 
-await test("Startbild: ohne Willkommen öffnet die App dort, wo man aufgehört hat (Seite, Tagesplan, Tag, Reise); × am Willkommen führt auch dorthin", async () => {
+await test("Startbild: nach kurzer Pause öffnet die App dort, wo man aufgehört hat (Seite, Tagesplan, Tag, Reise); erst nach 5 Stunden die Startseite je nach Lage", async () => {
   await seed();
   const d = JSON.parse(await rp(`JSON.stringify({Y:days()[1].key, H:todayKey()})`));
   // Karte: Tagesplan hoch, gestern gewählt
@@ -12409,15 +12416,12 @@ await test("Startbild: ohne Willkommen öffnet die App dort, wo man aufgehört h
   await rp(`closeChPage(); lstSave(); var t = newTripObj({id:"t_alt", name:"Andere", start:"2030-01-01", end:"2030-01-03"}); S.trips.t_alt = t; tripSwitch("t_alt"); true`); await page.waitForTimeout(300);
   await rp(`lstRestore(true)`); await page.waitForTimeout(500);
   ok(await rp(`S.cur==="t_test"`), "Reise nicht wiederhergestellt");
-  // Willkommen mit × schließen → gemerkte Lage (Profil)
-  await rp(`openProfile(); lstSave(); closeProfile(); welcShow(true)`); await page.waitForTimeout(500);
-  await page.locator('#welc .wl-x').click();
-  await page.waitForFunction(() => window.__rp(`profOpen===true`), null, {timeout:4000}).catch(() => {});
-  ok(await rp(`profOpen===true && !WELC.on`), "× am Willkommen führt nicht zur gemerkten Lage");
-  // während das Willkommen offen ist, wird nichts gemerkt
-  await rp(`closeProfile(); welcShow(true)`); await page.waitForTimeout(300);
-  ok(await rp(`lstSave()===undefined`), "Lage wird gemerkt, während das Willkommen offen ist");
-  await rp(`welcClose(); LST.test = false; true`); await page.waitForTimeout(400);
+  // kurze Pause (eben verlassen) → keine Startseite, die gemerkte Lage gilt; ab 5 Stunden Pause → Startseite je nach Lage
+  await rp(`STS.auto = true; STS.shown = false; lstSave(); true`);
+  ok(await rp(`stsShow()===false && STS.mode===""`), "Startseite erscheint trotz kurzer Pause");
+  ok(await rp(`(function(){ var o = JSON.parse(lsGet("rp-last")); o.at = Date.now() - 6*3600e3; lsSet("rp-last", JSON.stringify(o)); STS.shown = false; return stsShow()===true && STS.mode==="tag"; })()`), "Nach 6 Stunden Pause keine Startseite: "+await rp(`STS.mode`));
+  ok(await rp(`stsShow()===false`), "Startseite erscheint zweimal in einer Sitzung");
+  await rp(`stsOff(); STS.auto = false; LST.test = false; true`);
 });
 
 /* Standort mit Freunden teilen (Ferdinand 08.12.2026, Bauauftrag standort-freunde/konzept.md): Knopf „Freunde“ in der Werkzeug-Zeile,

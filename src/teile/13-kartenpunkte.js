@@ -602,7 +602,7 @@ function drawOverlay(){
 function cardTopPx(){ var cd = $("card"); return desktop.matches ? cd.getBoundingClientRect().top : window.innerHeight - nbLift() - cd.offsetHeight; }
 var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function insets(){
-  var top = topEdge() + 8;
+  var top = topEdge() + 8 + stsTopLift(); // Kapsel der Startseite „Der Tag“ (19b)
   var rail = $("rail").getBoundingClientRect(), mr = mapEl.getBoundingClientRect();
   // rechts: Kartenknöpfe (KI, Zoom, Ebenen …) plus Platz für den Namen am Punkt
   var cr = $("ctrl") && $("ctrl").getBoundingClientRect(), right = cr && cr.width ? Math.max(56, mr.right - cr.left + 8) : 56;

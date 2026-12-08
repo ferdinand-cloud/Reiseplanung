@@ -74,7 +74,7 @@ function nbSync(){
   // (nicht von einer Vollbild-Ebene verdeckt) – geprüft per elementFromPoint in ihrer Mitte.
   function nbBlocks(x, y){
     if(!nbOn()) return false; var b = document.body.classList;
-    if(b.contains("kb") || b.contains("nbh") || b.contains("welc-on")) return false;
+    if(b.contains("kb") || b.contains("nbh")) return false;
     var r = bar.getBoundingClientRect(); if(!r.height || y < r.top - 2) return false;
     var hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return !!(hit && hit.closest(".top"));

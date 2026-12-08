@@ -1,98 +1,136 @@
-/* ---------- Startbild (Ferdinand 08.12.2026, Entwurf 1 „Foto-Willkommen“ + heller Logo-Start) ----------
+/* ---------- Startseite je nach Lage (Ferdinand 08.12.2026 19:23/19:26; ersetzt das Foto-Willkommen #welc von v824) ----------
    Logo-Start: #splash steht schon im HTML (vor jedem Skript), damit beim Öffnen nie das halbfertige Gerüst oder eine dunkle Fläche
    aufblitzt. Die Ladeanzeige (GATELOAD) sieht gleich aus. splashOff() blendet es aus, sobald das erste echte Bild steht.
-   Foto-Willkommen: beim Öffnen der App, wenn eine Reise läuft (sonst die nächste geplante): Titelbild, Begrüßung, „Tag n von N“,
-   die Stopps von heute und „Tag n auf der Karte“. Höchstens alle 5 Stunden (Ferdinand 08.12. 13:23) (iOS beendet die App im Hintergrund oft).
-   Tests (?rptest): Logo-Start sofort weg, Willkommen nur auf Aufruf (welcShow(true)). */
-var WELC = {on:false, shown:false, id:"", auto:!/[?&]rptest/.test(location.search), gap:5*3600e3};
+   Nach einer längeren Pause (5 Stunden seit dem Verlassen, sonst „dort, wo ich aufgehört habe“, unten) öffnet die App die Karte passend zur Lage:
+   - „tag“:   eine Reise läuft            → Karte auf den heutigen Tag, oben eine Kapsel „Tag n · Als Nächstes …“
+   - „reise“: Reise beginnt in ≤ 14 Tagen → ganze Reise auf der Karte, darunter eine Karte mit Countdown und Planungsstand je Tag
+   - „welt“:  sonst                       → Globus ganz sichtbar, darunter die eigenen Reisen als Bildkarten zum Wischen
+   Eine Seite davor (Willkommen) gibt es nicht mehr. Die Elemente (#stsBox) weichen von selbst: Tagesplan öffnen, Reise wechseln, × oder Tipp.
+   Nur Telefon hoch (Leiste unten) zeigt die Elemente; sonst wird nur Reise/Tag/Ausschnitt gewählt.
+   Tests (?rptest): Logo-Start sofort weg, Startseite nur auf Aufruf (stsShow(true) bzw. stsApply). */
+var STS = {auto:!/[?&]rptest/.test(location.search), gap:5*3600e3, far:14, mode:"", id:"", shown:false, busy:false, wid:""};
 function splashOff(){ var s = $("splash"); if(!s || s.classList.contains("off")) return; s.classList.add("off"); setTimeout(function(){ if(s.parentNode) s.remove(); }, 420); }
-function welcToday(){ return todayKey(); }
-/* laufende Reise (gewählte zuerst), sonst die nächste geplante */
-function welcPick(){
-  var tk = welcToday(), ids = liveIds().filter(function(id){ var t = S.trips[id]; return t && parseD(t.start) && parseD(t.end); });
+function stsDays(a, b){ var A = parseD(a), B = parseD(b); return A && B ? Math.round((B - A) / 864e5) : 0; }
+function stsWith(id, fn){ if(id===S.cur) return fn(); var old = S.cur, r; S.cur = id; dirty(); try { r = fn(); } finally { S.cur = old; dirty(); } return r; }
+/* Lage: laufende Reise (gewählte zuerst) → Tag; nächste Reise in höchstens 14 Tagen → Reise; sonst Welt (noch gar keine Reise: nichts) */
+function stsPick(){
+  if(noTrip()) return null;
+  var tk = todayKey(), ids = liveIds().filter(function(id){ var t = S.trips[id]; return t && parseD(t.start) && parseD(t.end); });
   var run = ids.filter(function(id){ var t = S.trips[id]; return t.start <= tk && tk <= t.end; });
-  if(run.length) return {id: run.indexOf(S.cur) > -1 ? S.cur : run.sort(function(a, b){ return S.trips[b].start.localeCompare(S.trips[a].start); })[0], run:true};
+  if(run.length) return {mode:"tag", id: run.indexOf(S.cur) > -1 ? S.cur : run.sort(function(a, b){ return S.trips[b].start.localeCompare(S.trips[a].start); })[0]};
   var nx = ids.filter(function(id){ return S.trips[id].start > tk; }).sort(function(a, b){ return S.trips[a].start.localeCompare(S.trips[b].start); });
-  return nx.length ? {id:nx[0], run:false} : null;
+  if(nx.length && stsDays(tk, S.trips[nx[0]].start) <= STS.far) return {mode:"reise", id:nx[0]};
+  var past = ids.filter(function(id){ return S.trips[id].end < tk; }).sort(function(a, b){ return S.trips[b].end.localeCompare(S.trips[a].end); });
+  return {mode:"welt", id: nx[0] || past[0] || ""};
 }
-function welcWith(id, fn){ if(id===S.cur) return fn(); var old = S.cur, r; S.cur = id; dirty(); try { r = fn(); } finally { S.cur = old; dirty(); } return r; }
-function welcHello(){ var h = new Date().getHours(), g = h >= 5 && h < 11 ? "Guten Morgen" : h >= 11 && h < 17 ? "Guten Tag" : h >= 17 && h < 23 ? "Guten Abend" : "Hallo";
-  var n = acct.user && PROF && PROF.name ? String(PROF.name).trim().split(/\s+/)[0] : ""; return g+(n ? ", "+n : ""); }
-function welcDays(a, b){ var A = parseD(a), B = parseD(b); return A && B ? Math.round((B - A) / 864e5) : 0; }
-function welcData(p){
-  return welcWith(p.id, function(){
-    var t = T(), ds = days(), tk = welcToday(), D = p.run ? dayByKey(tk) : ds[0];
-    if(!D) return null;
-    var ids = ord(D.key).filter(function(id){ var q = P(id); return q && !isHStop(id); }), done = t.done || {};
-    var nx = -1; for(var i=0;i<ids.length;i++){ if(!done[ids[i]]){ nx = i; break; } }
-    var from = Math.max(0, Math.min(nx > 0 ? nx - 1 : 0, ids.length - 3));
-    return {t:t, D:D, n:ds.length, col:dayColor(D), next:nx, stops:ids.slice(from, from + 3).map(function(id){ var q = P(id); return {id:id, no:ids.indexOf(id) + 1, n:q.n, tm:timeOf(id), cat:CATNAME[q.c] || "", done:!!done[id]}; }),
-      more:ids.length, cover:tripCover(p.id), tcol:tripColor(p.id), wait:p.run ? 0 : welcDays(tk, t.start)};
-  });
+function stsDate(k, yr){ var d = parseD(k); return d ? d.getUTCDate()+". "+MON[d.getUTCMonth()].slice(0, 3)+(yr ? " "+d.getUTCFullYear() : "") : ""; }
+function stsRange(t){ var a = parseD(t.start), b = parseD(t.end); if(!a || !b) return "";
+  var yr = b.getUTCFullYear()!==new Date().getFullYear();
+  if(a.getUTCMonth()===b.getUTCMonth() && a.getUTCFullYear()===b.getUTCFullYear()) return a.getUTCDate()+"."+(t.start===t.end ? "" : "–"+b.getUTCDate()+".")+" "+MON[b.getUTCMonth()].slice(0, 3)+(yr ? " "+b.getUTCFullYear() : "");
+  return stsDate(t.start)+" – "+stsDate(t.end, yr); }
+function stsZiele(t){ return (t.orte||[]).filter(function(o){ return o && o.n; }).slice().sort(function(a, b){ return String(a.from||"").localeCompare(String(b.from||"")); }); }
+var STS_X = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>";
+/* „Der Tag“: Kapsel oben mit dem, was ansteht */
+function stsTagHTML(){
+  var D = dayByKey(cur); if(!D) return "";
+  var ids = ord(D.key).filter(function(id){ var q = P(id); return q && !isHStop(id); }), done = T().done || {}, nx = ids.filter(function(id){ return !done[id]; })[0];
+  var tx = !ids.length ? "Heute ist noch nichts geplant" : !nx ? "Für heute ist alles erledigt" : (ids.indexOf(nx) ? "Als Nächstes: " : "Zuerst: ")+esc(P(nx).n);
+  return "<button type=\"button\" class=\"sts-cap\" data-sts=\"next\""+(nx ? " data-pid=\""+esc(nx)+"\"" : "")+"><span class=\"sts-pill\" style=\"background:"+dayColor(D)+"\">Tag "+D.n+"</span><span class=\"sts-ct\">"+tx+"</span>"+(nx && timeOf(nx) ? "<span class=\"sts-tm\">"+esc(timeOf(nx))+"</span>" : "")+"</button>";
 }
-function welcHTML(p, d){
-  var t = d.t, D = d.D, ph = d.cover;
-  var pill = p.run ? "<span class=\"wl-dc\" style=\"background:"+d.col+"\">"+D.n+"</span>Tag "+D.n+" von "+d.n+" · "+esc(WDL[parseD(D.key).getUTCDay()])
-    : (d.wait===1 ? "Morgen geht’s los" : "In "+d.wait+" Tagen")+" · "+esc(D.title);
-  var h = "<div class=\"wl-hero\" style=\"--wl-c:"+esc(d.tcol)+"\">"+(ph ? "<img data-ph=\""+esc(ph)+"\" alt=\"\">" : "")+"</div>"+
-    "<button type=\"button\" class=\"wl-x\" data-wl=\"close\" aria-label=\"Schließen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button>"+
-    "<div class=\"wl-head\"><div class=\"wl-hi\">"+esc(welcHello())+"</div><h1 class=\"wl-name\">"+esc(t.name || "Deine Reise")+"</h1><div class=\"wl-pill\">"+pill+"</div></div>"+
-    "<div class=\"wl-sheet\"><div class=\"wl-grip\" aria-hidden=\"true\"></div><div class=\"wl-h\">"+(p.run ? "Heute" : "Tag 1")+"</div>";
-  if(d.stops.length){
-    h += "<div class=\"wl-isl\">"+d.stops.map(function(s){
-      var nx = p.run && s.no - 1===d.next;
-      return "<button type=\"button\" class=\"wl-row"+(s.done ? " done" : "")+"\" data-wl=\"stop\" data-pid=\""+esc(s.id)+"\"><span class=\"wl-dc\" style=\"background:"+d.col+"\">"+s.no+"</span><span class=\"wl-tx\"><b>"+esc(s.n)+"</b><small>"+esc([s.tm, s.cat].filter(Boolean).join(" · ")+(s.done ? " · erledigt" : ""))+"</small></span>"+
-        (nx ? "<span class=\"wl-nx\">Als Nächstes</span>" : "<span class=\"wl-ch\" aria-hidden=\"true\">›</span>")+"</button>";
-    }).join("")+"</div>"+(d.more > 3 ? "<div class=\"wl-more\">"+d.more+" Stopps an diesem Tag</div>" : "");
-  } else h += "<div class=\"wl-isl wl-empty\">"+(p.run ? "Für heute ist noch nichts geplant." : "Für den ersten Tag ist noch nichts geplant.")+"</div>";
-  h += "<button type=\"button\" class=\"wl-go\" data-wl=\"go\">"+(p.run ? "Tag "+D.n+" auf der Karte" : "Reise ansehen")+"</button></div>";
-  return h;
+/* „Die Reise“: Countdown, Planungsstand je Tag (farbig = geplant, grau = noch leer) */
+function stsReiseHTML(){
+  var t = T(), ds = days(), tk = todayKey(), wait = Math.max(1, stsDays(tk, t.start)), zs = stsZiele(t), d0 = parseD(t.start);
+  var plan = ds.filter(function(D){ return ord(D.key).some(function(id){ return P(id) && !isHStop(id); }); });
+  var ti = wait===1 ? "Morgen geht’s los" : "Noch "+wait+" Tage bis "+esc(zs.length ? zs[0].n : (t.name || "zur Reise"));
+  var su = (d0 ? WD[d0.getUTCDay()]+", "+stsDate(t.start)+" · " : "")+plan.length+" von "+ds.length+" Tagen geplant";
+  var C = 2*Math.PI*22, k = Math.max(.04, Math.min(1, (STS.far - wait + 1)/STS.far));
+  var h = "<div class=\"sts-card\"><button type=\"button\" class=\"sts-main\" data-sts=\"open\" aria-label=\""+esc(ti.replace(/<[^>]+>/g, ""))+" – Tagesplan öffnen\">"+
+    "<span class=\"sts-ring\"><svg viewBox=\"0 0 52 52\" aria-hidden=\"true\"><circle cx=\"26\" cy=\"26\" r=\"22\" class=\"r0\"/><circle cx=\"26\" cy=\"26\" r=\"22\" class=\"r1\" stroke-dasharray=\""+(C*k).toFixed(1)+" "+C.toFixed(1)+"\" transform=\"rotate(-90 26 26)\"/></svg><b>"+wait+"</b></span>"+
+    "<span class=\"sts-tx\"><b>"+ti+"</b><small>"+esc(su)+"</small></span></button>"+
+    "<button type=\"button\" class=\"sts-x\" data-sts=\"x\" aria-label=\"Schließen\">"+STS_X+"</button>";
+  if(ds.length > 1 && ds.length <= 14) h += "<div class=\"sts-days\">"+ds.map(function(D){ var on = plan.indexOf(D) > -1;
+    return "<button type=\"button\" class=\"sts-d"+(on ? " on" : "")+"\" data-sts=\"day\" data-k=\""+esc(D.key)+"\""+(on ? " style=\"background:"+dayColor(D)+"\"" : "")+" aria-label=\"Tag "+D.n+(on ? "" : ", noch leer")+"\">"+D.n+"</button>"; }).join("")+"</div>";
+  else if(ds.length > 14) h += "<div class=\"sts-bar\"><i style=\"width:"+Math.round(100*plan.length/ds.length)+"%\"></i></div>";
+  return h+"</div>";
 }
-/* force: auch ohne Zeitabstand (Tests) */
-function welcShow(force){
-  if(WELC.on) return false;
-  if(!force){ if(!WELC.auto || WELC.shown) return false; var last = +(lsGet("rp-welc-at") || 0); if(Date.now() - last < WELC.gap) return false; }
-  var p = welcPick(); if(!p) return false; var d = welcData(p); if(!d) return false;
-  WELC.shown = true; WELC.on = true; WELC.id = p.id; WELC.run = p.run; WELC.day = d.D.key; lsSet("rp-welc-at", String(Date.now()));
-  var el = $("welc"); if(!el){ el = document.createElement("div"); el.id = "welc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Willkommen"); el.setAttribute("data-nowisch", ""); document.body.appendChild(el); welcWire(el); }
-  el.className = p.run ? "run" : "next"; el.innerHTML = welcHTML(p, d); el.hidden = false; document.body.classList.add("welc-on");
-  var im = el.querySelector(".wl-hero img"); if(im){ im.addEventListener("load", function(){ im.classList.add("in"); }); fillPhotos(el); }
-  requestAnimationFrame(function(){ el.classList.add("on"); });
+/* „Die Welt“: eigene Reisen als Bildkarten – laufende, dann kommende (nächste zuerst), dann vergangene (jüngste zuerst), zuletzt ohne Datum */
+function stsWeltIds(){
+  var tk = todayKey(), ids = liveIds(), ok = function(id){ var t = S.trips[id]; return !!(parseD(t.start) && parseD(t.end)); };
+  var by = function(f, dir){ return function(a, b){ return dir*String(S.trips[a][f]).localeCompare(String(S.trips[b][f])); }; };
+  var run = ids.filter(function(id){ var t = S.trips[id]; return ok(id) && t.start <= tk && tk <= t.end; }).sort(by("start", -1));
+  var nx = ids.filter(function(id){ return ok(id) && S.trips[id].start > tk; }).sort(by("start", 1));
+  var past = ids.filter(function(id){ return ok(id) && S.trips[id].end < tk; }).sort(by("end", -1));
+  return run.concat(nx, past, ids.filter(function(id){ return !ok(id); }));
+}
+function stsWeltHTML(){
+  var tk = todayKey();
+  return "<div class=\"sts-wh\">Deine Reisen</div><div class=\"sts-wl\" role=\"list\">"+stsWeltIds().map(function(id){
+    var t = S.trips[id], a = parseD(t.start), has = a && parseD(t.end), ph = tripCover(id), zs = stsZiele(t), w = has ? stsDays(tk, t.start) : 0;
+    var run = has && t.start <= tk && tk <= t.end, pill = !has ? "Ohne Datum" : run ? "Läuft gerade" : w===1 ? "Morgen" : w > 1 && w <= 60 ? "In "+w+" Tagen" : MON[a.getUTCMonth()]+" "+a.getUTCFullYear();
+    var su = [has ? stsRange(t) : "", zs.length > 1 ? zs.length+" Ziele" : ""].filter(Boolean).join(" · ");
+    return "<button type=\"button\" role=\"listitem\" class=\"sts-tc\" data-sts=\"trip\" data-id=\""+esc(id)+"\" style=\"--tc:"+esc(tripColor(id))+"\">"+(ph ? "<img data-ph=\""+esc(ph)+"\" alt=\"\">" : "")+
+      "<span class=\"sts-pl\">"+(run || (w > 0 && w <= 60) ? "<i></i>" : "")+esc(pill)+"</span><span class=\"sts-tt\"><b>"+esc(t.name || "Reise")+"</b>"+(su ? "<small>"+esc(su)+"</small>" : "")+"</span></button>";
+  }).join("")+"</div>";
+}
+function stsEl(){ var el = $("stsBox"); if(!el){ el = document.createElement("div"); el.id = "stsBox"; el.hidden = true; el.setAttribute("data-nowisch", ""); document.body.appendChild(el); stsWire(el); } return el; }
+// Höhe des Elements über der Planungsleiste: Kartenknöpfe, Ausschnitt und Globus rücken darüber (minVisible, globePad)
+function stsLift(){ var el = $("stsBox"); return el && !el.hidden && el.classList.contains("st-u") && el.offsetHeight ? el.offsetHeight + 8 : 0; }
+function stsTopLift(){ var el = $("stsBox"); return el && !el.hidden && el.classList.contains("st-o") && el.offsetHeight ? el.offsetHeight + 6 : 0; }
+function stsCam(fn){ var go = function(){ try { fn(); } catch(e){} }; if(mapReady){ go(); return; } var n = 0, t = setInterval(function(){ if(mapReady || ++n > 60){ clearInterval(t); if(mapReady) setTimeout(go, 60); } }, 150); }
+function stsGlobe(id, dur){ if(!map) return; var c = id && S.trips[id] ? tripCenter(S.trips[id]) : null, o = {bearing:0, pitch:0};
+  if(c) o.center = [c.lo, Math.max(-35, Math.min(42, c.la))];
+  // MapLibre zeichnet die Kugel bei gleichem Zoom um 1/cos(Breite) größer → Zoom entsprechend kleiner, damit sie überall ganz zu sehen ist
+  var la = c ? o.center[1] : map.getCenter().lat; o.zoom = globeMinZ() + Math.log2(Math.cos(la*Math.PI/180));
+  try { if(reduceMotion || dur===0) map.jumpTo(o); else map.easeTo(Object.assign(o, {duration: dur || 900, essential:true})); } catch(e){} }
+function stsOff(){ if(!STS.mode) return; STS.mode = ""; STS.id = ""; STS.wid = ""; var el = $("stsBox"); if(el){ el.hidden = true; el.innerHTML = ""; el.className = ""; }
+  document.body.classList.remove("sts-on"); if(typeof placeFloating==="function") placeFloating(); }
+/* Lage anwenden: Reise, Tag, Ausschnitt und das passende Element */
+function stsApply(p){
+  if(!p || !p.mode) return false; stsOff(); STS.busy = true;
+  try {
+    if(p.mode!=="welt" && p.id && S.trips[p.id] && p.id!==S.cur) tripSwitch(p.id);
+    if(p.mode==="tag"){ var tk = todayKey(); if(dayByKey(tk)) cur = tk; tab = "day"; }
+    if(p.mode==="reise"){ var d0 = days()[0]; if(d0) cur = d0.key; tab = "day"; }
+    sel = null; if(!desktop.matches && sheetState!=="min") setSheet("min"); renderAll();
+    var el = stsEl(), h = nbOn() ? (p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
+    STS.mode = p.mode; STS.id = p.id || ""; STS.wid = p.mode==="welt" ? STS.id : "";
+    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el);
+      if(p.mode==="welt" && STS.id){ var c0 = el.querySelector(".sts-tc[data-id=\""+STS.id+"\"]"), wl = el.querySelector(".sts-wl"); if(c0 && wl) wl.scrollLeft = c0.offsetLeft - 16; } }
+    placeFloating();
+  } finally { STS.busy = false; }
+  stsCam(function(){ if(STS.mode!==p.mode) return; if(p.mode==="tag") fitDay(); else if(p.mode==="reise") fitAll(); else stsGlobe(STS.id, 0); });
   return true;
 }
-function welcClose(then){
-  var el = $("welc"); if(!el || !WELC.on) return; WELC.on = false; document.body.classList.remove("welc-on");
-  el.classList.remove("on"); el.classList.add("out"); setTimeout(function(){ el.hidden = true; el.classList.remove("out"); el.innerHTML = ""; }, 320);
-  if(then) then();
+/* force: auch ohne Pause (Tests). Sonst nur nach mindestens 5 Stunden seit dem Verlassen der App (rp-last) – oder wenn es noch keine gemerkte Lage gibt. */
+function stsShow(force){
+  if(!force){ if(!STS.auto || STS.shown) return false; var o = null; try { o = JSON.parse(lsGet("rp-last") || "null"); } catch(e){} if(o && o.at && Date.now() - o.at < STS.gap) return false; }
+  var p = stsPick(); if(!p) return false;
+  if(p.mode==="welt" && !nbOn()) return false; // Laptop/quer: ohne die Reisekarten wäre der Globus allein kein guter Start → gemerkte Lage
+  STS.shown = true; return stsApply(p);
 }
-/* zur Reise und zum Tag wechseln (laufende Reise: heute) */
-function welcGo(pid){
-  var id = WELC.id, dk = WELC.day;
-  welcClose(function(){
-    if(S.trips[id] && id!==S.cur) tripSwitch(id);
-    if(dk && dayByKey(dk)){ cur = dk; tab = "day"; }
-    sel = null; renderAll(); try { fitDay(); } catch(e){}
-    if(pid && P(pid)) setTimeout(function(){ select(pid); }, 360);
-  });
+function stsWire(el){
+  el.addEventListener("click", function(e){ var b = e.target.closest("[data-sts]"); if(!b) return; var a = b.getAttribute("data-sts");
+    if(a==="x") stsOff();
+    else if(a==="next"){ var pid = b.getAttribute("data-pid"); stsOff(); if(pid && P(pid)) select(pid); else setSheet("mid"); }
+    else if(a==="open"){ stsOff(); setSheet("mid"); }
+    else if(a==="day"){ var k = b.getAttribute("data-k"); stsOff(); if(dayByKey(k)){ cur = k; tab = "day"; sel = null; renderAll(); try { fitDay(); } catch(e2){} } }
+    else if(a==="trip"){ var id = b.getAttribute("data-id"); stsOff(); if(S.trips[id]){ if(id!==S.cur) tripSwitch(id); sel = null; renderAll(); try { fitAll(); } catch(e3){} } } });
+  // Reisen durchwischen: der Globus dreht sich zur Karte, die vorn steht
+  var tm = 0; el.addEventListener("scroll", function(e){ if(STS.mode!=="welt" || !e.target.classList || !e.target.classList.contains("sts-wl")) return; var wl = e.target; clearTimeout(tm);
+    tm = setTimeout(function(){ if(STS.mode!=="welt") return; var best = null, bd = 1e9; [].forEach.call(wl.querySelectorAll(".sts-tc"), function(c){ var d = Math.abs(c.offsetLeft - 16 - wl.scrollLeft); if(d < bd){ bd = d; best = c; } });
+      var id = best && best.getAttribute("data-id"); if(id && id!==STS.wid){ STS.wid = id; stsGlobe(id); } }, 140); }, true);
 }
-function welcWire(el){
-  el.addEventListener("click", function(e){ var b = e.target.closest("[data-wl]"); if(!b) return; var a = b.getAttribute("data-wl");
-    if(a==="close") welcClose(function(){ lstRestore(true); }); else if(a==="go") welcGo(); else if(a==="stop") welcGo(b.getAttribute("data-pid")); });
-  // nach unten wischen schließt (folgt dem Finger, wie andere Bereiche)
-  var y0 = null, x0 = 0, dy = 0;
-  el.addEventListener("touchstart", function(e){ if(e.touches.length!==1) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; el.style.transition = "none"; }, {passive:true});
-  el.addEventListener("touchmove", function(e){ if(y0===null) return; dy = e.touches[0].clientY - y0; var dx = e.touches[0].clientX - x0;
-    if(dy > 0 && dy > Math.abs(dx)){ el.style.transform = "translateY("+(dy*.6)+"px)"; el.style.opacity = String(Math.max(.4, 1 - dy/700)); } }, {passive:true});
-  el.addEventListener("touchend", function(){ if(y0===null) return; y0 = null; el.style.transition = ""; el.style.transform = ""; el.style.opacity = ""; if(dy > 110) welcClose(function(){ lstRestore(true); }); }, {passive:true});
-}
-/* ---------- Ohne Willkommen: dort weiter, wo man aufgehört hat (Ferdinand 08.12.2026 13:27, Vorschlag 1) ----------
+// von selbst weichen: Tagesplan-Bereich geöffnet oder Reise von Hand gewechselt
+var stsSetSheet0 = setSheet; setSheet = function(s){ var r = stsSetSheet0.apply(this, arguments); if(STS.mode && !STS.busy && s!=="min") stsOff(); return r; };
+var stsTripSwitch0 = tripSwitch; tripSwitch = function(id){ if(STS.mode && !STS.busy && id!==S.cur) stsOff(); return stsTripSwitch0.apply(this, arguments); };
+/* ---------- Kurze Pause: dort weiter, wo man aufgehört hat (Ferdinand 08.12.2026 13:27, Vorschlag 1) ----------
    Beim Verlassen (App in den Hintergrund, Seite schließen) merkt sich die App die Lage im Gerät (rp-last): Reise, Seite der Leiste
    (Karte, Profil samt Reiseseite, Mitteilungen, Liste, Entdecken, Suche, Chats samt offenem Chat), Scrollstand und auf der Karte
    Tagesplan-Bereich (Höhe, Reiter, Tag, Scrollstand), Reise-Menü, Ortskarte und Kartenausschnitt (mapSnap, Regel VERLAUF).
-   Beim Öffnen ohne Willkommen – und beim Schließen des Willkommens mit × oder Wischen – kommt diese Lage zurück. */
+   Beim Öffnen nach kurzer Pause (unter 5 Stunden) kommt diese Lage zurück; nach längerer Pause die Startseite je nach Lage (oben). */
 var LST = {done:false};
 function lstSave(){
-  if(!LST.done || (WELC && WELC.on) || (!WELC.auto && !LST.test) || !S || !S.trips[S.cur]) return;
+  if(!LST.done || (!STS.auto && !LST.test) || !S || !S.trips[S.cur]) return;
   try { var ms = mapSnap(); if(ms.cam) ms.cam = {center:[ms.cam.center.lng, ms.cam.center.lat], zoom:ms.cam.zoom, bearing:ms.cam.bearing, pitch:ms.cam.pitch};
     var pg = chPage ? "ch" : (pgNow() || "map"), el = PGV[pg] ? $(PGV[pg]) : null, rv = $("rspView");
     var o = {at:Date.now(), trip:S.cur, pg:pg, ms:ms, sc:el ? el.scrollTop : 0, ch:chPage ? (chOpen || "") : "", rs:profOpen && RSP && rv && !rv.hidden ? RSP.id : "", rsc:rv ? rv.scrollTop : 0};
@@ -102,7 +140,7 @@ window.addEventListener("pagehide", lstSave);
 function lstCam(c){ if(!c || !c.center) return; var go = function(){ try { map.jumpTo({center:c.center, zoom:c.zoom, bearing:c.bearing || 0, pitch:c.pitch || 0}); } catch(e){} };
   if(mapReady){ go(); return; } var n = 0, t = setInterval(function(){ if(mapReady || ++n > 60){ clearInterval(t); if(mapReady) setTimeout(go, 60); } }, 150); }
 function lstRestore(force){
-  if(!force && (LST.done || !WELC.auto)) return false; LST.done = true;
+  if(!force && (LST.done || !STS.auto)) return false; LST.done = true;
   var o = null; try { o = JSON.parse(lsGet("rp-last") || "null"); } catch(e){} if(!o || !o.pg) return false;
   if(o.trip && o.trip!==S.cur && rspOk(o.trip)) tripSwitch(o.trip);
   if(o.trip && o.trip!==S.cur) o.ms = null;   // Reise gibt es nicht mehr: nur die Seite
@@ -113,14 +151,13 @@ function lstRestore(force){
     sc(PGV[o.pg], o.sc);
     if(o.pg==="prof" && o.rs && rspOk(o.rs)){ swbQuiet(function(){ rspOpen(o.rs); }); sc("rspView", o.rsc); } }
   return true; }
-/* Start: Logo-Start weg, sobald das erste echte Bild steht; Willkommen, wenn das Anmeldefenster nicht (mehr) davor liegt, sonst die alte Lage */
-function welcMaybe(){ if(!WELC) return; var g = $("gate"); if(g && !g.hidden) return; if(LST.done) return;
-  if(welcShow()){ LST.done = true; setTimeout(splashOff, 60); } else lstRestore(); }
-/* Anmeldefenster: steht es, ist der Logo-Start fertig (die Ladeanzeige sieht gleich aus); geht es weg, kommt ggf. das Willkommen */
-var renderGate0 = renderGate; renderGate = function(){ var r = renderGate0.apply(this, arguments), g = $("gate"); if(g && !g.hidden) splashOff(); else welcMaybe(); return r; };
+/* Start: Logo-Start weg, sobald das erste echte Bild steht. Liegt das Anmeldefenster nicht (mehr) davor: nach langer Pause die Startseite je nach Lage, sonst die alte Lage */
+function stsMaybe(){ if(!STS.ready) return; var g = $("gate"); if(g && !g.hidden) return; if(LST.done) return;
+  if(stsShow()){ LST.done = true; setTimeout(splashOff, 60); } else lstRestore(); }
+/* Anmeldefenster: steht es, ist der Logo-Start fertig (die Ladeanzeige sieht gleich aus); geht es weg, kommt die Startseite */
+var renderGate0 = renderGate; renderGate = function(){ var r = renderGate0.apply(this, arguments), g = $("gate"); if(g && !g.hidden) splashOff(); else stsMaybe(); return r; };
 (function(){
-  if(!WELC.auto){ splashOff(); return; }
-  var g = $("gate");
-  if(g && !g.hidden){ splashOff(); return; }
-  welcMaybe(); setTimeout(splashOff, 700);
+  if(!STS.auto){ STS.ready = true; splashOff(); return; }
+  // erst wenn alle Teile der App geladen sind (Leiste unten, Kartenaufbau stehen in späteren Teilen)
+  setTimeout(function(){ STS.ready = true; var g = $("gate"); if(g && !g.hidden){ splashOff(); return; } stsMaybe(); setTimeout(splashOff, 640); }, 0);
 })();
