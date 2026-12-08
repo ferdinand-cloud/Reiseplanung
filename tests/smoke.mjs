@@ -345,14 +345,16 @@ await test("Statusleiste: Karte reicht bis oben, Glas-Unschärfe unter der Statu
   await seed(); await rp(`setSheet("peek"); true`); await page.waitForTimeout(200);
   ok(await page.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content)==="black-translucent", "Seite reicht am iPhone nicht unter die Statusleiste (black-translucent fehlt)");
   const g = await page.evaluate(() => { const b = s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), c = getComputedStyle(e); return {t:Math.round(r.top), h:Math.round(r.height), pe:c.pointerEvents, bf:c.backdropFilter || c.webkitBackdropFilter, par:e.parentElement.id}; };
-    return {map:b("#map"), m:b("#sbMap"), l3:b("#sbMap i:nth-child(3)"), bar:b("#sbBar"), hit:document.elementFromPoint(200, 30).closest("#sbMap,#sbBar") ? "schleier" : "frei"}; });
+    return {map:b("#map"), m:b("#sbMap"), l3:b("#sbMap i:nth-child(3)"), hit:document.elementFromPoint(200, 30).closest("#sbMap") ? "schleier" : "frei"}; });
   ok(g.map.t===0, "Karte beginnt nicht ganz oben: "+g.map.t);
   ok(g.m.par==="map" && g.m.t===0 && g.m.h >= 58 && g.m.h <= 68, "Glas-Schleier der Karte reicht nicht nur knapp unter die Statusleiste (47 px, Faktor 1,35 – IMG_3339: begann zu früh): "+JSON.stringify(g.m));
   ok(/blur/.test(g.l3.bf) && g.l3.h < g.m.h, "Unschärfe nimmt nach oben nicht zu: "+JSON.stringify(g.l3));
-  ok(g.bar.t===0 && g.bar.h===47 && /blur/.test(g.bar.bf), "Unschärfe über Seiten nicht in Höhe der Statusleiste: "+JSON.stringify(g.bar));
-  ok(g.m.pe==="none" && g.bar.pe==="none" && g.hit==="frei", "Schleier fängt Tipps ab: "+JSON.stringify(g));
-  // Seiten (Profil) liegen über dem Karten-Schleier, die Unschärfe in Höhe der Statusleiste liegt darüber
-  ok(await page.evaluate(() => +getComputedStyle(document.querySelector("#sbBar")).zIndex > 9000 && getComputedStyle(document.querySelector("#sbMap")).zIndex==="3"), "Ebenen des Schleiers falsch");
+  ok(g.m.pe==="none" && g.hit==="frei", "Schleier fängt Tipps ab: "+JSON.stringify(g));
+  // Seiten (Profil) liegen über dem Karten-Schleier und bleiben oben scharf: über der Seite liegt nichts mit Unschärfe (IMG_3345: Name und Profilbild waren unscharf)
+  await rp(`openProfile(); true`); await page.waitForTimeout(700);
+  const pf = await page.evaluate(() => { const out = []; for(const y of [10, 40, 60, 80, 100]) for(const e of document.elementsFromPoint(200, y)){ if(e.closest(".profview")) break; const c = getComputedStyle(e); if(/blur/.test(c.backdropFilter || c.webkitBackdropFilter || "") || /blur/.test(c.filter)) out.push(y+":"+(e.id || e.className)); }
+    const sm = document.elementsFromPoint(200, 40); return {out, page:!!document.querySelector(".profview"), mapOnTop:sm.length && !!sm[0].closest("#map")}; });
+  ok(pf.page && !pf.mapOnTop && !pf.out.length && !(await page.evaluate(() => document.querySelector("#sbBar"))), "Über dem Profil liegt oben eine Unschärfe: "+JSON.stringify(pf));
   await shot("statusleiste-glas");
 }, {safe:{top:47, bottom:34}});
 await test("Statusleiste: App vom Home-Bildschirm füllt den Bildschirm bis unten (iOS-Fehler kurze Fläche, IMG_3339), Seite wird nie scrollbar", async () => {
@@ -371,8 +373,8 @@ await test("Statusleiste: App vom Home-Bildschirm füllt den Bildschirm bis unte
 }, {safe:{top:47, bottom:34}});
 await test("Statusleiste: ohne Statusleiste über der Seite (Browser) ist der Glas-Schleier 0 px hoch", async () => {
   await seed();
-  const h = await page.evaluate(() => [document.querySelector("#sbMap").getBoundingClientRect().height, document.querySelector("#sbBar").getBoundingClientRect().height]);
-  ok(h[0]===0 && h[1]===0, "Schleier ohne Statusleiste sichtbar: "+h);
+  const h = await page.evaluate(() => [document.querySelector("#sbMap").getBoundingClientRect().height]);
+  ok(h[0]===0, "Schleier ohne Statusleiste sichtbar: "+h);
 });
 await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
   await seed();

@@ -7376,8 +7376,8 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
 /* Statusleiste am iPhone (App vom Home-Bildschirm, 08.12.2026, Entwurf C „Glas-Unschärfe“):
    Die Seite reicht bis ganz oben (apple-mobile-web-app-status-bar-style = black-translucent), die Karte läuft unter Uhrzeit und Symbolen weiter.
    #sbMap (in der Karte, unter allen Knöpfen/Bereichen): Karte wird zur Statusleiste hin weich unscharf und leicht getönt – drei Lagen Unschärfe mit Verlaufsmaske.
-   #sbBar (über allem): nur Unschärfe in Höhe der Statusleiste, damit gescrollte Seiteninhalte nicht mit der Uhrzeit kollidieren.
-   Beide hängen an env(safe-area-inset-top): ohne Statusleiste über der Seite (Browser, Querformat, alte Installation) sind sie 0 px hoch. */
+   Nur in der Karte: Seiten (Profil, Listen …) bekommen KEINE eigene Unschärfe – dort wurden Name und Profilbild oben unscharf (IMG_3345), #sbBar entfernt.
+   Hängt an env(safe-area-inset-top): ohne Statusleiste über der Seite (Browser, Querformat, alte Installation) ist der Schleier 0 px hoch. */
 #sbMap{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) * 1.35);z-index:3;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.42) 0,rgba(255,255,255,.3) 50%,rgba(255,255,255,0) 100%)}
 #sbMap i{position:absolute;left:0;right:0;top:0;display:block}
 #sbMap i:nth-child(1){height:100%;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}
@@ -7385,7 +7385,6 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
 #sbMap i:nth-child(3){height:68%;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)} }
 :root[data-theme="dark"] #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)}
-#sbBar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:9600;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}
 /* iOS-Fehler (WebKit 301108/301994, IMG_3339): Reicht die App vom Home-Bildschirm unter die Statusleiste, gibt iOS der Seite eine um die Statusleiste zu kurze Fläche –
    alles endet zu früh, unten bleibt ein leerer Balken. Die kurze Fläche gilt nur, solange das Dokument kürzer als der Bildschirm ist: html mindestens bildschirmhoch → iOS gibt die ganze Fläche frei.
    Deckel 100lvh: ohne Statusleiste über der Seite (alte Installation) bleibt alles wie bisher, die Seite wird nie scrollbar. */
@@ -7414,7 +7413,6 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
   <svg id="ov" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
   <div id="sbMap" aria-hidden="true"><i></i><i></i><i></i></div>
 </div>
-<div id="sbBar" aria-hidden="true"></div>
 
 <div class="top"><button type="button" class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menü" hidden></button>
 <nav class="tabbar" id="tabbar" aria-label="Navigation"><span class="tbpill" id="tbPill" aria-hidden="true"></span>
