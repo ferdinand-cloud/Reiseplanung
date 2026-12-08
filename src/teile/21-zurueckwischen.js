@@ -137,6 +137,9 @@ function retCheck(){ RETW = RETW.filter(function(w){ if(w.els.some(function(el){
   var mo = new MutationObserver(function(){ if(RETW.length) setTimeout(retCheck, 60); });
   mo.observe(document.body, {attributes:true, attributeFilter:["hidden"], subtree:true, childList:true});
   window.addEventListener("click", function(e){ if(!e.target || !e.target.closest || !e.target.closest("[data-act]")) return; if(pgNow() || (typeof PL!=="undefined" && PL.open)) return;
+    // Kartenansicht: Suche · Wunschliste · Plan sind EIN Umschalter (#kvSel) – Suche ersetzt den Plan, legt sich nicht darüber.
+    // Wegwischen/× der Suche schließt dann alles, statt den Plan wieder hochzuholen (Fehler 08.12.2026, IMG_3359)
+    if(e.target.closest("[data-act=kvsel]")) return;
     var m = mapSnap(); if(!m.tm && (desktop.matches || m.sh==="min")) return; // nichts offen, das verloren gehen könnte
     var tok = ++retTok, shown = [], kids = [].slice.call(document.body.children), was = kids.map(function(el){ return el.hidden; });
     setTimeout(function(){ if(tok!==retTok || !retLost(m) || pgNow()) return; // ein späterer Tipp gilt (nur dessen Lage vorher zählt)

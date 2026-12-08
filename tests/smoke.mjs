@@ -8195,6 +8195,27 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await rp(`lsSet("rp-sr-hist", ""); true`);
 });
 
+await test("Suche nach unten wegwischen (Kartenansicht): schließt sauber, springt nicht wieder hoch, Tagesplan bleibt zu (Fehler 08.12., IMG_3359)", async () => {
+  for(const via of ["lupe", "kvsel"]){
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  if(via==="kvsel"){ await rp(`kvOpen("d"); true`); await page.waitForTimeout(600); }
+  const st0 = "min";
+  if(via==="lupe") await page.evaluate(() => document.getElementById("k2srch").click()); else await page.evaluate(() => document.querySelector("#kvSel [data-k=s]").click());
+  await page.waitForTimeout(600); await kbSettle();
+  ok(await visible("#srchPop"), "Suche nicht offen");
+  const cdp = await page.context().newCDPSession(page);
+  const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y, id:1}]});
+  const r = await page.locator("#srchPop .ag-card").boundingBox(), x = r.x + r.width/2, y0 = r.y + 12;
+  const log = [];
+  await T("touchStart", x, y0);
+  for(let k = 1; k <= 12; k++){ await T("touchMove", x, y0 + k*25); await page.waitForTimeout(16); }
+  await T("touchEnd"); 
+  for(let i = 0; i < 12; i++){ await page.waitForTimeout(100); log.push(await rp(`JSON.stringify([$("srchPop").hidden, sheetState, typeof kvWhich==="function" ? kvWhich() : "", Math.round($("sheet").getBoundingClientRect().top)])`)); }
+  const s = await rp(`JSON.stringify({srch:$("srchPop").hidden, sheet:sheetState})`);
+  ok(JSON.parse(s).srch, "Suche nicht geschlossen "+log.join(" "));
+  ok(await rp(`sheetState`)===st0, via+": Tagesplan öffnet sich nach dem Wegwischen ("+st0+" → "+await rp(`sheetState`)+") "+log.join(" "));
+  }
+}, {safe:{top:47, bottom:34}});
 await test("Tastatur: keine Lücke über der Tastatur – Suchtreffer reichen bis an die Tastatur, Home-Balken-Abstand entfällt (alle Bereiche von unten, Fehler 08.12., IMG_3358)", async () => {
   // iPhone mit Home-Balken (safe-area unten 34): die Tastatur deckt den Balken ab – früher kamen 18 px + 34 pt zusätzlich zur Tastaturhöhe dazu (Lücke)
   await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); true`);
