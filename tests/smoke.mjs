@@ -12466,7 +12466,8 @@ await test("Startbild: Logo-Start weg; Startseite je nach Lage – laufende Reis
   ok(await visible("#stsBox .sts-cap"), "Kapsel „Der Tag“ fehlt");
   const cap = await page.locator("#stsBox .sts-cap").innerText();
   ok(/Tag 3/.test(cap) && /Als Nächstes: Washington Square Park/.test(cap) && /11:00/.test(cap), "Kapsel ohne Tag/nächsten Stopp/Uhrzeit: "+cap);
-  let m = await box(); ok(m.t < 120 && m.sw <= m.iw + 1, "Kapsel nicht oben oder Seite verschiebbar: "+JSON.stringify(m)); await shot("startseite-tag");
+  let m = await box(); ok(m.t < 120 && m.sw <= m.iw + 1, "Kapsel nicht oben oder Seite verschiebbar: "+JSON.stringify(m));
+  ok(await rp(`insets().top >= document.getElementById("stsBox").getBoundingClientRect().bottom`), "Tagesroute wird nicht unterhalb der Kapsel eingepasst: "+await rp(`insets().top+" / "+document.getElementById("stsBox").getBoundingClientRect().bottom`)); await shot("startseite-tag");
   await page.locator("#stsBox .sts-cap").click();
   await page.waitForFunction(() => window.__rp(`sel==="p2"`), null, {timeout:4000}).catch(() => {});
   ok(await rp(`sel==="p2" && STS.mode==="" && document.getElementById("stsBox").hidden`), "Tipp auf die Kapsel öffnet den nächsten Stopp nicht / Kapsel bleibt");
