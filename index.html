@@ -6860,6 +6860,35 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button .cm-t b{font-weight:500}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button.cm-del{border-radius:15px}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide):has(.cm-h) > button:not(.cm-del){padding:9px 12px}
+/* Chat-Design je Chat (Ferdinand 08.12.2026, Entwurf A): Hintergrund, eigene Blasenfarbe, Muster, größere Schrift – nur für mich.
+   Gilt am offenen Chat (#chView.conv) und an der Vorschau der Seite Chat-Design (.chl-pv). */
+#chView.conv.chlk-bg,.chl-pv.chlk-bg{background-color:var(--chlbg,var(--sheet))}
+#chView.conv.chlk-ph,.chl-pv.chlk-ph{background-image:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)),var(--chlph);background-size:cover;background-position:center}
+#chView.conv.chlk-pat:not(.chlk-ph),.chl-pv.chlk-pat:not(.chlk-ph){background-image:radial-gradient(rgba(60,60,67,.09) 1.1px,transparent 1.6px),radial-gradient(rgba(60,60,67,.06) 1.1px,transparent 1.6px);background-size:26px 26px,26px 26px;background-position:0 0,13px 13px}
+#chView.conv.chlk-dk.chlk-pat,.chl-pv.chlk-dk.chlk-pat{background-image:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px),radial-gradient(rgba(255,255,255,.05) 1.1px,transparent 1.6px)}
+#chView.conv.chlk-bg .ch-msg:not(.me)>.ch-bub,.chl-pv.chlk-bg .ch-msg:not(.me)>.ch-bub{background:#fff}
+#chView.conv.chlk-dk .ch-msg:not(.me)>.ch-bub,.chl-pv.chlk-dk .ch-msg:not(.me)>.ch-bub{background:#3D424D;color:#F2F2F7}
+#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-meta,#chView.conv.chlk-dk .ch-st{color:rgba(242,242,247,.62)}
+#chView.conv.chlk-me .ch-msg.me>.ch-bub,.chl-pv.chlk-me .ch-msg.me>.ch-bub{background:var(--chlme)}
+#chView.conv.chlk-big .ch-bub,.chl-pv.chlk-big .ch-bub{font-size:17.5px}
+.chl-pv{margin:4px 16px 14px;height:210px;border-radius:22px;padding:14px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;background:var(--sheet);box-shadow:inset 0 0 0 .5px rgba(60,60,67,.14);overflow:hidden}
+.chl-pv .ch-msg{display:flex;flex-direction:column;max-width:78%;align-self:flex-start}
+.chl-pv .ch-msg.me{align-self:flex-end}
+.chl-pv .ch-bub{-webkit-user-select:none;user-select:none}
+.chl-isl{padding:14px}
+.chl-sw{display:flex;flex-wrap:wrap;gap:12px}
+.chl-s{all:unset;box-sizing:border-box;width:44px;height:44px;border-radius:50%;position:relative;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(60,60,67,.14);background:var(--sheet);background-size:cover;background-position:center;display:grid;place-items:center;color:var(--muted)}
+.chl-s.ph{background-color:var(--fill)}
+.chl-s svg{width:20px;height:20px}
+.chl-s.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px solid var(--accent)}
+.chl-s:active{transform:scale(.94)}
+.chl-note{margin:2px 20px 10px;font-size:12.5px}
+#chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-gh b{color:#F2F2F7}
+#chView.conv.chlk-dk .ch-comp textarea{background:rgba(255,255,255,.1);color:#F2F2F7;border-color:rgba(255,255,255,.14)}
+#chView.conv.chlk-dk .ch-comp textarea::placeholder{color:rgba(242,242,247,.5)}
+#chView.conv.chlk-dk .ch-msg .ch-tm,#chView.conv.chlk-dk .ch-msg small{color:rgba(242,242,247,.6)}
+#chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-gh *{text-shadow:none}
+#chView.conv.chlk-dk .ch-head .ch-back,#chView.conv.chlk-dk .ch-head .ch-hbtn,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(255,255,255,.12);color:#F2F2F7;box-shadow:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11683,7 +11712,7 @@ function renderCh0(full){
     return;
   }
   if(!chOpen && !chNewOn){
-    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chVV();
+    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chLookApply(); chVV();
     // nichts geändert: nicht neu zeichnen (kein Zucken); nur die Liste geändert: Kopf mit Suchfeld bleibt stehen
     if(!chLsPut(el, !was || chLsFx)) return;
     el.classList.toggle("ch-fx", chLsFx); if(chLsFx){ chLsFx = false; clearTimeout(el.__fx); el.__fx = setTimeout(function(){ el.classList.remove("ch-fx"); }, 900); }
@@ -11704,7 +11733,7 @@ function renderCh0(full){
   }
   if(chNewOn) renderChNew();
   renderChMsgs(full ? true : undefined); renderChDraft(); renderChRe(); chCompUpd(); renderChPin();
-  var cvg = el.querySelector(".ch-conv"); if(cvg) cvg.classList.toggle("gone", chGone(u));
+  var cvg = el.querySelector(".ch-conv"); if(cvg) cvg.classList.toggle("gone", chGone(u)); chLookApply();
   var pk = $("chPick"); if(pk){ pk.hidden = !chPickOn; if(chPickOn) $("chPickRes").innerHTML = chPickHTML(); }
 }
 // Senden = Papierflieger (Ferdinand 07.12.2026, wie Schnellantwort und Story-Antwort), leicht nach links unten gerückt, damit er im Kreis mittig wirkt
@@ -12829,6 +12858,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
     "<div class=\"chi-cs\">"+cir("search", "Suchen", "chisearch")+(grp ? cir("group", "Gruppe", "chgrpinfo") : cir("user", "Profil", "chiprof"))+cir("map", "Orte-Karte", "chiplaces")+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+"</div>"+
+    "<div class=\"chi-isl\">"+chiRow("brush", "Chat-Design", chLookName(chLook(CHI.cid)), "chilook")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("trip", "Gemeinsame Reisen", trips.length, "chitrips")+chiRow("poll", "Abstimmungen", open ? open+" offen" : polls.length, "chipolls")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("broom", "Chat leeren", null, "chiclear")+chiRow("del", "Chat löschen", null, "chidel", "", "del")+"</div>"; }
 function chiSubHead(title){ return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiup\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(title)+"</b><span class=\"chi-sp\"></span></div>"; }
@@ -12856,7 +12886,7 @@ function chiPollsHTML(){ var L = chiPolls();
     : chiEmpty("In diesem Chat gab es noch keine Abstimmung.")); }
 function chiRender(){ var el = $("chInfo"); if(!el || !CHI) return; chPlsStop();
   el.className = "chi"+(CHI.v==="info" ? " main" : "")+(el.classList.contains("on") ? " on" : "");
-  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="shared" ? chiSharedHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
+  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="shared" ? chiSharedHTML() : CHI.v==="look" ? chiLookHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
   fillPhotos(el); if(CHI.v==="shared" && CHI.tab==="pl") chiMap(); }
 function chiMap(){ var el = $("chiMap"), L = chPlsList(); if(!el || !window.maplibregl || !L.length) return;
   var b = new maplibregl.LngLatBounds(); L.forEach(function(x){ b.extend([x.pl.lo, x.pl.la]); });
@@ -12933,6 +12963,56 @@ document.addEventListener("scroll", function(e){ var c = e.target; if(!c || c.no
       var cs = getComputedStyle(x); if(cs.position!=="sticky" && !(cs.position==="absolute" && x.classList.contains("chi-top"))) return false;   /* Reise-/Zielseite: Kopf liegt absolut im Titelbild */ var y = x.getBoundingClientRect().top - cr.top + st; return y < 6; });
     c.__ovs.forEach(function(x){ x.__ovt = x.style.transform || ""; }); }
   c.__ovs.forEach(function(x){ x.style.transform = "translate3d(0,"+st+"px,0)"; }); }, true);
+
+/* ---------- Chat-Design je Chat (Ferdinand 08.12.2026, Entwurf A, „nur für mich“): Chat-Info › Chat-Design öffnet eine Seite von rechts
+   mit Vorschau oben, Hintergrund (gedämpfte Pastelltöne, Nacht, eigenes Foto), Farbe der eigenen Sprechblasen, Muster, größere Schrift.
+   Gespeichert je Person im Chat-Dokument: look.{uid} = {bg, me, pat, big} (bestehende Regeln erlauben eigene Felder wie mute.{uid}),
+   zusätzlich lokal (rp-chlook) für sofortige Anzeige. Eigenes Foto nur auf diesem Gerät (rp-chbg-{Chat}), zu groß fürs Chat-Dokument. ---------- */
+Object.assign(IC, { brush:"<path d=\"M16.5 3.5 9 11l1.8 1.8 7.5-7.5a1.3 1.3 0 0 0-1.8-1.8z\"/><path d=\"M8.3 12.2c-1.8 0-3 1.2-3 3 0 1-.6 1.6-1.8 1.8 1 .8 2.3 1 3.5 1 2 0 3.4-1.4 3.4-3.3z\"/>" });
+var CHLBG = [{k:"", n:"Standard"}, {k:"meer", n:"Meer", c:"#E6EEF7"}, {k:"sand", n:"Sand", c:"#F3ECE2"}, {k:"wald", n:"Wald", c:"#E5F0E8"}, {k:"abend", n:"Abend", c:"#F2E6EE"}, {k:"nacht", n:"Nacht", c:"#2B2F38"}, {k:"foto", n:"Eigenes Foto"}];
+var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#5B8BD0"}, {k:"wald", n:"Salbei", c:"#6FA58A"}, {k:"sand", n:"Terrakotta", c:"#C98A5E"}, {k:"abend", n:"Flieder", c:"#A97BB5"}, {k:"grau", n:"Grau", c:"#7C8088"}];
+function chLkLoc(){ try { return JSON.parse(lsGet("rp-chlook") || "{}") || {}; } catch(e){ return {}; } }
+function chLook(cid){ var me = chMe(), c = CH.byId[cid], d = c && me && c.look && c.look[me], l = chLkLoc()[cid]; var o = d || l || {};
+  return {bg:o.bg || "", me:o.me || "", pat:!!o.pat, big:!!o.big}; }
+function chLkFind(L, k){ for(var i = 0; i < L.length; i++) if(L[i].k===k) return L[i]; return L[0]; }
+function chLkPhoto(cid){ return lsGet("rp-chbg-"+cid) || ""; }
+function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(cid) : "", st = "";
+  if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
+function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
+  return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", lk.bg==="nacht" ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
+var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"];
+/* Auf den offenen Chat anwenden (nach jedem Neuaufbau und bei Änderung) */
+function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });
+  if(!chOpen || chNewOn || !el.classList.contains("conv")) return; var lk = chLook(chOpen);
+  chLkCls(lk, chOpen).forEach(function(k){ el.classList.add(k); }); var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(chOpen) : "";
+  if(b.c) el.style.setProperty("--chlbg", b.c); if(ph) el.style.setProperty("--chlph", "url('"+ph.replace(/'/g, "%27")+"')"); if(m.c) el.style.setProperty("--chlme", m.c); }
+function chLookSet(patch){ var me = chMe(), cid = CHI && CHI.cid; if(!cid) return; var lk = Object.assign(chLook(cid), patch), def = !lk.bg && !lk.me && !lk.pat && !lk.big;
+  var L = chLkLoc(); if(def) delete L[cid]; else L[cid] = lk; lsSet("rp-chlook", JSON.stringify(L));
+  var c = CH.byId[cid]; if(c && me){ c.look = Object.assign({}, c.look || {}); if(def) delete c.look[me]; else c.look[me] = lk; }
+  if(c && me && fbDb){ var o = {}; o["look."+me] = def ? window.firebase.firestore.FieldValue.delete() : lk; fbDb.collection("chats").doc(cid).update(o).catch(function(){ toast("Chat-Design nur auf diesem Gerät gespeichert", false); }); }
+  chLookApply(); chiLookUpd(); }
+function chLookName(lk){ var b = chLkFind(CHLBG, lk.bg); return lk.bg || lk.me || lk.pat || lk.big ? (lk.bg ? b.n : "Angepasst") : "Standard"; }
+function chiLookHTML(){ var cid = CHI.cid, lk = chLook(cid), ph = chLkPhoto(cid);
+  var sw = function(L, key){ return "<div class=\"chl-sw\" role=\"radiogroup\">"+L.map(function(x){ var on = lk[key]===x.k, isPh = key==="bg" && x.k==="foto";
+    return "<button type=\"button\" class=\"chl-s"+(on ? " on" : "")+(isPh ? " ph" : "")+(x.k ? "" : " std")+"\" data-act=\""+(isPh ? "chlookph" : "chlook")+"\" data-f=\""+key+"\" data-k=\""+x.k+"\" role=\"radio\" aria-checked=\""+on+"\" aria-label=\""+esc(x.n)+"\" title=\""+esc(x.n)+"\""+
+      " style=\""+(isPh && ph ? "background-image:url('"+ph.replace(/'/g, "%27")+"')" : x.c ? "background:"+x.c : key==="me" ? "background:var(--accent)" : "")+"\">"+(isPh && !ph ? ic("camera") : "")+"</button>"; }).join("")+"</div>"; };
+  var tg = function(key, label){ return "<button type=\"button\" class=\"chi-row\" data-act=\"chlooktg\" data-f=\""+key+"\" role=\"switch\" aria-checked=\""+lk[key]+"\"><span class=\"chi-rt\">"+label+"</span><em class=\"sw-mini"+(lk[key] ? " on" : "")+"\" aria-hidden=\"true\"></em></button>"; };
+  var cls = chLkCls(lk, cid).join(" "), st = chLkVars(lk, cid);
+  return chiSubHead("Chat-Design")+
+    "<div class=\"chl-pv "+cls+"\" style=\""+st+"\" aria-hidden=\"true\"><div class=\"ch-msg tail\"><div class=\"ch-bub\">Treffen wir uns am Hafen?</div></div><div class=\"ch-msg me tail\"><div class=\"ch-bub\">Ja, um 18 Uhr</div></div><div class=\"ch-msg tail\"><div class=\"ch-bub\">Perfekt, ich bring Pastéis mit</div></div></div>"+
+    "<div class=\"chi-lb\">Hintergrund</div><div class=\"chi-isl chl-isl\">"+sw(CHLBG, "bg")+"</div><input type=\"file\" id=\"chlPhIn\" accept=\"image/*\" hidden>"+
+    "<div class=\"chi-lb\">Meine Sprechblasen</div><div class=\"chi-isl chl-isl\">"+sw(CHLME, "me")+"</div>"+
+    "<div class=\"chi-isl\">"+tg("pat", "Muster (leise)")+tg("big", "Größere Schrift")+"</div>"+
+    "<p class=\"note chl-note\">Gilt nur für dich und nur für diesen Chat.</p>"+
+    (lk.bg || lk.me || lk.pat || lk.big ? "<div class=\"chi-isl\"><button type=\"button\" class=\"chi-row del\" data-act=\"chlookreset\"><span class=\"chi-rt\">Auf Standard zurücksetzen</span></button></div>" : ""); }
+function chiLookUpd(){ if(!CHI || CHI.v!=="look") return; var el = $("chInfo"), sc = el ? el.scrollTop : 0; chiRender(); if(el) el.scrollTop = sc; }
+function chLookPhoto(){ var i = $("chlPhIn"); if(!i) return; var cid = CHI && CHI.cid;
+  if(chLkPhoto(cid) && chLook(cid).bg!=="foto"){ chLookSet({bg:"foto"}); return; }
+  i.onchange = function(){ var f = i.files && i.files[0]; if(!f) return; var r = new FileReader(); r.onload = function(){ var im = new Image(); im.onload = function(){
+      var k = Math.min(1, 1100/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var d = c.toDataURL("image/jpeg", .74); c.width = c.height = 0;
+      if(!lsSet("rp-chbg-"+cid, d)){ toast("Foto zu groß für den Speicher", false); return; } chLookSet({bg:"foto"}); }; im.src = r.result; }; r.readAsDataURL(f); };
+  i.value = ""; i.click(); }
 /*@@ src/teile/08c-chat-hinweis.js @@*/
 /* ---------- Hinweis bei neuer Chat-Nachricht: Glas-Banner oben (Entwurf A, Ferdinand 07.12.2026) ----------
    Profilbild links, Name oben daneben, darunter bis zu zwei Zeilen Text. Gruppe: Gruppenbild mit kleinem Absenderbild, Text „@Ludwig: …“.
@@ -26051,6 +26131,11 @@ document.addEventListener("click", function(e){
     case "chitab": chiGo("shared", t.getAttribute("data-tab")); break;
     case "chiplaces": chiGo("shared", "pl"); break;
     case "chitrips": chiGo("trips"); break;
+    case "chilook": chiGo("look"); break;
+    case "chlook": var clo = {}; clo[t.getAttribute("data-f")] = t.getAttribute("data-k"); chLookSet(clo); break;
+    case "chlookph": chLookPhoto(); break;
+    case "chlooktg": var clf = t.getAttribute("data-f"), clt = {}; clt[clf] = !chLook(CHI && CHI.cid)[clf]; chLookSet(clt); break;
+    case "chlookreset": chLookSet({bg:"", me:"", pat:false, big:false}); break;
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
