@@ -75,7 +75,7 @@ function stsWeltHTML(){
 function stsEl(){ var el = $("stsBox"); if(!el){ el = document.createElement("div"); el.id = "stsBox"; el.hidden = true; el.setAttribute("data-nowisch", ""); document.body.appendChild(el); stsWire(el); } return el; }
 // Höhe des Elements über der Planungsleiste: Kartenknöpfe, Ausschnitt und Globus rücken darüber (minVisible, globePad)
 function stsLift(){ var el = $("stsBox"); return el && !el.hidden && el.classList.contains("st-u") && el.offsetHeight ? el.offsetHeight + 8 : 0; }
-function stsTopLift(){ var el = $("stsBox"); return el && !el.hidden && el.classList.contains("st-o") && el.offsetHeight ? el.offsetHeight + 6 : 0; }
+function stsTopLift(){ var el = $("stsBox"); return el && !el.hidden && el.classList.contains("st-o") && el.offsetHeight ? Math.max(0, Math.round(el.getBoundingClientRect().bottom - topEdge() - 8) + 6) : 0; } // bis zur Unterkante der Kapsel (sie sitzt unter der Kopfleiste der Karte)
 function stsCam(fn){ var go = function(){ try { fn(); } catch(e){} }; if(mapReady){ go(); return; } var n = 0, t = setInterval(function(){ if(mapReady || ++n > 60){ clearInterval(t); if(mapReady) setTimeout(go, 60); } }, 150); }
 function stsGlobe(id, dur){ if(!map) return; var c = id && S.trips[id] ? tripCenter(S.trips[id]) : null, o = {bearing:0, pitch:0};
   if(c) o.center = [c.lo, Math.max(-35, Math.min(42, c.la))];
