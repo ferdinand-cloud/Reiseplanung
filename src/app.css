@@ -6946,12 +6946,9 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .ag-x,:root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)} }
 /* Zusammenfassen beim Rauszoomen (Kreise mit Zahl) und Gruppen-Vorschläge (gestrichelte Kapsel) */
 #ov .clu-bg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
-#ov .clu-b{fill:var(--ink);stroke:#fff;stroke-width:1.5}
-#ov .clu-bt{font:600 11.5px var(--f-body);fill:#fff}
-/* Fotostapel (Ferdinand 08.12.): Gruppenname frei unter dem Stapel, mit Lichthof statt weißer Fläche */
-#ov .gcap-l{font:600 13.5px var(--f-body);fill:var(--ink);stroke:var(--land,#f4f1ea);stroke-width:3.5px;stroke-linejoin:round;paint-order:stroke}
-#ov .gsug .gsug-r{fill:color-mix(in srgb,var(--sheet) 55%,transparent);stroke:var(--muted);stroke-width:1.4;stroke-dasharray:4 3}
-#ov .gsug .gcap-l{fill:var(--muted)}
+#ov .clu-b{stroke:rgba(60,60,67,.2);stroke-width:.8}
+#ov .clu-bt{font:600 11px var(--f-body)}
+#ov .clu-n{font-family:var(--f-body);font-weight:600}
 .gs-h{margin:12px 4px 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .gs-no{width:100%;margin-top:8px}
 #toast [data-act=grpaskyes]{font-weight:700}

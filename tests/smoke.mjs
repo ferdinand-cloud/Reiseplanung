@@ -1455,8 +1455,11 @@ await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich
   await click(`#jpMenu [data-act=slotfor][data-sid="${sid}"]`); await page.waitForTimeout(150);
   ok(await rp(`slotAlts("${sid}").join()==="p6,p8"`), "Zuordnen über das Ort-Menü klappt nicht");
   // Karte: Alternativen als Ringe (nicht als Wunsch-Punkt)
-  await rp(`select(null); drawOverlay(); true`);
-  ok(await rp(`MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===2`), "Alternativen nicht als Ringe auf der Karte");
+  // ab Stufe 2 (Stadtteile) einzeln als Ringe; weit rausgezoomt (Stufe 1) gehen sie in den Sammelkreisen auf (v854)
+  await rp(`(function(){ select(null); var p = P("p6"); map.jumpTo({center:[+p.lo, +p.la], zoom:13}); drawOverlay(); return true; })()`);
+  ok(await rp(`clStage()===2 && MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===2`), "Alternativen nicht als Ringe auf der Karte: "+await rp(`V.m+" "+clStage()`));
+  await rp(`(function(){ map.jumpTo({zoom:9.5}); drawOverlay(); return true; })()`);
+  ok(await rp(`clStage()===1 && MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===0`), "Weit rausgezoomt stehen Alternativen noch einzeln auf der Karte");
   // Bereich öffnen, wählen
   await click(`#body li.plh[data-id="${sid}"] .m`); await page.waitForTimeout(200);
   ok(await page.locator("#plhPop [data-act=slotpick]").count()===2, "Alternativen im Bereich fehlen");
@@ -5190,15 +5193,13 @@ await test("Gruppen ausbauen: Gruppe auf einen Tag legen (Häkchen-Liste), Forts
   await page.evaluate(() => { const e = document.querySelector("#body li.dgh"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagesplan-ueberschrift");
   // Themengruppe: keine Überschrift beim Einplanen
   ok(await rp(`(function(){ grpKindSet("gLI", "t"); return !grpIsOrt("gLI"); })()`), "Umstellen auf Thema geht nicht");
-  // Karte: Ortsgruppe als Kapsel beim Rauszoomen, Tipp filtert
+  // Karte: beim Rauszoomen gehen die Orte der Gruppe in einem Sammelkreis auf (Entwurf B, v854) – keine Kapsel mit Namen mehr
   await rp(`(function(){ grpKindSet("gLI", "o"); var t = T(); ["${a0}","${a1}","${a2}"].forEach(function(k){ Object.keys(t.order).forEach(function(d){ t.order[d] = t.order[d].filter(function(x){ return x!==k; }); }); delete t.done[k]; }); delete (t.dg||{})["${r.k}"];
-    tab = "wish"; grpSel = ""; layers.wish = true; setSheet("min"); renderAll(); var p = P("${a0}"); map.jumpTo({center:[+p.lo + 0.001, +p.la + 0.002], zoom:12}); return true; })()`);
-  await page.waitForFunction(() => window.__rp(`GCMK.length > 0`), null, {timeout:4000}).catch(() => {});
-  const cap = await rp(`GCMK.length ? {x:(GCMK[0].x0+GCMK[0].x1)/2, y:(GCMK[0].y0+GCMK[0].y1)/2, g:GCMK[0].g} : null`);
-  ok(cap && cap.g==="gLI", "Keine Kapsel beim Rauszoomen: V.m="+await rp(`V.m`));
-  ok(await rp(`!!document.querySelector("#ov .gcap") && /Little Italy/.test(document.querySelector("#ov .gcap").textContent)`), "Kapsel nicht gezeichnet");
-  await shot("gruppe-kapsel");
-  ok(await rp(`grpCapTap(${cap.x}, ${cap.y}) && grpSel==="gLI" && tab==="wish"`), "Tipp auf Kapsel filtert nicht");
+    tab = "wish"; grpSel = ""; sel = null; layers.wish = true; setSheet("min"); renderAll(); var p = P("${a0}"); map.jumpTo({center:[+p.lo + 0.001, +p.la + 0.002], zoom:10}); return true; })()`);
+  await page.waitForFunction(() => window.__rp(`CLMK.length > 0 && !map.isMoving()`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`CLMK.some(function(m){ return ["${a0}","${a1}","${a2}"].every(function(k){ return m.ids.indexOf(k) > -1; }); })`), "Orte der Gruppe nicht im Sammelkreis: V.m="+await rp(`V.m+" "+JSON.stringify(CLMK.map(function(m){ return m.ids; }))`));
+  ok(await rp(`!document.querySelector("#ov .gcap") && !document.querySelector("#ov .gsug")`), "Alte Gruppen-Kapsel wird noch gezeichnet");
+  await shot("gruppe-sammelkreis");
   // Gruppen-Menü: Art beim Anlegen wählen
   await rp(`(function(){ grpEdit = null; openGrpPop(null); return true; })()`);
   ok(await visible("#catPop [data-act=grpnk][data-k=t]"), "Ort/Thema-Wahl beim Anlegen fehlt");
@@ -5212,40 +5213,51 @@ await test("Gruppen ausbauen: Gruppe auf einen Tag legen (Häkchen-Liste), Forts
     chGrpTake("gx"); var g = groups().filter(function(x){ return x.n==="Little Italy"; })[0]; return !!g && ["${a0}","${a1}","${a2}"].every(function(k){ return inGrp(P(k), g.id); }); })()`), "Übernehmen legt Gruppe nicht an");
 });
 
-await test("Rauszoomen fasst nahe Punkte zusammen (Wünsche, Stopps), Tipp zoomt bzw. Liste; Gruppen-Vorschläge auf Karte und im Menü; neuer Spot fragt nach Gruppe", async () => {
+await test("Rauszoomen: Sammelkreise wie Apple Karten (Ring in Tagesfarben, Anzahl, Foto), nichts überlappt, Tipp zoomt bzw. Liste; Gruppen-Vorschläge nur im Menü; neuer Spot fragt nach Gruppe", async () => {
   await seed();
-  // Stopps des Tages: weit rausgezoomt → ein Kreis in Tagesfarbe „1–2“ bzw. „1–3“
+  const noLap = `(function(){ for(var i = 0; i < CLMK.length; i++) for(var j = i + 1; j < CLMK.length; j++) if(Math.hypot(CLMK[i].x - CLMK[j].x, CLMK[i].y - CLMK[j].y) < CLMK[i].r + CLMK[j].r) return false; return true; })()`;
+  // Stufe 1 (Stadt): Stopps des Tages gehen in einem Kreis auf; ein Ort hat ein Foto → Foto in der Mitte, Anzahl als graues Abzeichen
   await rp(`(function(){ T().photos[ord(cur)[1]] = ["ph_a"]; tab = "day"; sel = null; setSheet("min"); renderAll(); var p = P(ord(cur)[0]); map.jumpTo({center:[+p.lo, +p.la], zoom:10}); return 1; })()`);
   await page.waitForFunction(() => window.__rp(`CLMK.length > 0 && !map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
-  ok(await rp(`!!document.querySelector("#ov .clu-s") && /^1–[23]$/.test(document.querySelector("#ov .clu-s").textContent)`), "Kein Stopp-Kreis „1–2/3“ beim Rauszoomen: "+await rp(`V.m+" "+CLMK.length`));
-  ok(await rp(`!!document.querySelector("#ov .clu-s image")`), "Stopp-Kreis zeigt kein Foto (Ferdinand: Foto statt grauer Kreis)");
-  // Fotostapel (Ferdinand 08.12., Entwurf B): so viele Kreise wie Orte (bis 5), mehr Orte/Fotos = größer
-  ok(await rp(`(function(){ var g = document.querySelector("#ov .clu-s"), n = g.querySelectorAll(".clu-bg").length, l = g.textContent.split("–"), z = l.length > 1 ? +l[1] - +l[0] + 1 : 1; return n === Math.min(5, z) && n >= 2; })()`), "Stopp-Stapel hat nicht je Ort einen Kreis: "+await rp(`document.querySelectorAll("#ov .clu-s .clu-bg").length+" "+document.querySelector("#ov .clu-s").textContent`));
-  ok(await rp(`(function(){ var a = clStack(0, 0, ["x1","x2"], [{c:"cafe"},{c:"cafe"}], "#fff", false), b = clStack(0, 0, ["x1","x2","x3","x4","x5","x6"], [{},{},{},{},{},{}], "#fff", false); return b.r > a.r && (b.svg.match(/clu-bg/g)||[]).length === 5 && (a.svg.match(/clu-bg/g)||[]).length === 2; })()`), "Stapel wächst nicht mit der Zahl der Orte (2 → 6 Orte)");
-  await shot("zusammenfassen-stopps");
+  ok(await rp(`clStage()===1 && ord(cur).filter(function(id){ return P(id).k!=="hotel" && hasLoc(P(id)); }).every(function(id){ return CLSKIP[id]; })`), "Stopps des Tages nicht in Sammelkreisen: "+await rp(`V.m+" "+JSON.stringify(CLMK.map(function(m){ return m.ids; }))`));
+  ok(await rp(`(function(){ var g = [].filter.call(document.querySelectorAll("#ov .clu"), function(e){ return e.querySelector("image"); })[0]; return !!g && g.querySelector(".clu-bt").textContent===g.getAttribute("data-n") && +g.getAttribute("data-n") >= 2 && g.querySelectorAll(".clu-bg").length===1; })()`), "Sammelkreis mit Foto falsch (ein Kreis, Foto, Anzahl als Abzeichen)");
+  ok(await rp(`(function(){ var c = dayColor(cur).toLowerCase(); return [].some.call(document.querySelectorAll("#ov .clu .clu-seg"), function(e){ return e.getAttribute("stroke").toLowerCase()===c; }); })()`), "Ring zeigt die Tagesfarbe nicht");
+  ok(await rp(`(function(){ var a = clDonut(0, 0, 16, [{id:"x1", col:"#D69189", g:0}, {id:"x2", col:"#B9BBC2", g:1}, {id:"x3", col:"#B9BBC2", g:1}]); return />3</.test(a) && a.indexOf("clu-n") > -1 && a.indexOf("<image") < 0 && (a.match(/clu-seg/g)||[]).length===2 && a.indexOf("var(--ink)") < 0; })()`), "Sammelkreis ohne Foto: Anzahl in der Mitte, zwei Ringteile");
+  ok(await rp(`clRad(30) > clRad(3) && clRad(2, true) >= 18`), "Kreis wächst nicht mit der Zahl der Orte");
+  ok(await rp(noLap), "Sammelkreise überlappen (Stufe 1)");
+  ok(await rp(`ord(cur).every(function(id){ return !MKF.some(function(f){ return f.properties.t==="m" && Math.abs(f.geometry.coordinates[0] - P(id).lo) < 1e-6 && Math.abs(f.geometry.coordinates[1] - P(id).la) < 1e-6; }) || !CLSKIP[id]; })`), "Gebündelter Stopp wird zusätzlich einzeln gezeichnet");
+  await shot("sammelkreis-stadt");
   const z0 = await rp(`map.getZoom()`), c = await rp(`(function(){ var m = CLMK.filter(function(m){ return m.ids.length > 1; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
   ok(c && await rp(`clTap(${c.x}, ${c.y})`), "Tipp auf Kreis nicht erkannt: "+JSON.stringify(c)+" "+await rp(`JSON.stringify(CLMK.map(function(m){ return [m.x, m.y, m.r, m.ids.length]; }))`));
   await page.waitForFunction(z => window.__rp(`map.getZoom()`) > z + 1, z0, {timeout:4000}).catch(() => {});
   ok(await rp(`map.getZoom()`) > z0 + 1, "Tipp auf Kreis zoomt nicht hinein: "+z0+" → "+await rp(`map.getZoom()`));
+  // Stufe 2 (Stadtteile): Stopps des gewählten Tages bleiben einzeln, Sammelkreise aus Gemerktem weichen ihnen aus
+  await rp(`(function(){ var t = T(), p = P(ord(cur)[0]); ["w_n1","w_n2","w_n3"].forEach(function(k, i){ t.places[k] = {id:k, n:"Nah "+i, c:"essen", la:+p.la + 0.0004, lo:+p.lo + 0.0004*i, list:"l_main", note:""}; }); layers.wish = true; tab = "day"; sel = null; renderAll(); map.jumpTo({center:[+p.lo, +p.la], zoom:13}); return 1; })()`);
+  await page.waitForFunction(() => window.__rp(`!map.isMoving() && CLMK.some(function(m){ return m.ids.indexOf("w_n1") > -1; })`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(200);
+  ok(await rp(`clStage()===2 && ord(cur).every(function(id){ return !CLSKIP[id]; })`), "Stufe 2: Stopps des gewählten Tages gebündelt: "+await rp(`V.m+" "+clStage()`));
+  ok(await rp(`CLMK.some(function(m){ return ["w_n1","w_n2","w_n3"].every(function(k){ return m.ids.indexOf(k) > -1; }); })`), "Stufe 2: nahe gemerkte Orte nicht gebündelt");
+  ok(await rp(`ord(cur).filter(function(id){ return hasLoc(P(id)) && P(id).k!=="hotel"; }).every(function(id){ var q = pt(P(id)); return CLMK.every(function(m){ return Math.hypot(m.x - q[0], m.y - q[1]) >= m.r + 15; }); })`), "Stufe 2: Sammelkreis verdeckt einen Stopp des gewählten Tages");
+  ok(await rp(noLap), "Sammelkreise überlappen (Stufe 2)");
+  await shot("sammelkreis-stadtteile");
+  await rp(`(function(){ var t = T(); ["w_n1","w_n2","w_n3"].forEach(function(k){ delete t.places[k]; }); return 1; })()`);
   // zwei Wünsche am selben Punkt → Liste von unten
-  await rp(`(function(){ var t = T(); ["w_a","w_b"].forEach(function(k, i){ t.places[k] = {id:k, n:i ? "Café Oben" : "Laden Unten", c:"essen", la:40.7400, lo:-73.9900, list:"l_main", note:""}; }); layers.wish = true; tab = "wish"; grpSel = ""; renderAll(); map.jumpTo({center:[-73.99, 40.74], zoom:12}); return 1; })()`);
+  await rp(`(function(){ var t = T(); ["w_a","w_b"].forEach(function(k, i){ t.places[k] = {id:k, n:i ? "Café Oben" : "Laden Unten", c:"essen", la:40.7400, lo:-73.9900, list:"l_main", note:""}; }); layers.wish = true; tab = "wish"; grpSel = ""; renderAll(); map.jumpTo({center:[-73.99, 40.74], zoom:15.5}); return 1; })()`);
+  await rp(`(function(){ map.jumpTo({center:[-73.99, 40.74], zoom:13.5}); return 1; })()`);
   await page.waitForFunction(() => window.__rp(`CLMK.some(function(m){ return m.ids.indexOf("w_a") > -1; })`), null, {timeout:4000}).catch(() => {});
-  const c2 = await rp(`(function(){ var m = CLMK.filter(function(m){ return m.ids.indexOf("w_a") > -1; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
-  ok(c2, "Wünsche am selben Punkt nicht zusammengefasst");
-  ok(await rp(`!!document.querySelector("#ov .clu:not(.clu-s) svg") && !document.querySelector("#ov .clu:not(.clu-s) image")`), "Wunsch-Kreis ohne Foto zeigt kein Kategorie-Symbol");
+  const c2 = await rp(`(function(){ var m = CLMK.filter(function(m){ return m.ids.indexOf("w_a") > -1 && m.ids.length===2; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
+  ok(c2, "Wünsche am selben Punkt nicht zusammengefasst: "+await rp(`JSON.stringify(CLMK.map(function(m){ return m.ids; }))`));
   await rp(`clTap(${c2.x}, ${c2.y})`);
   ok(await visible("#catPop .cl-card [data-act=clpick]"), "Liste der Orte an derselben Stelle fehlt");
   await click(`#catPop [data-act=clpick][data-pid="w_b"]`);
   ok(await rp(`sel==="w_b"`), "Tipp in der Liste öffnet den Ort nicht");
-  // Vorschlag: drei nahe Orte ohne Gruppe → Ortsgruppe (Karte gestrichelt + Gruppen-Menü)
+  // Vorschlag: drei nahe Orte ohne Gruppe → Ortsgruppe, aber NICHT mehr auf der Karte (kein „Name?“), nur im Gruppen-Menü
   await rp(`(function(){ var t = T(); t.groups = {}; Object.keys(t.places).forEach(function(k){ delete t.places[k].g; }); ["w_a","w_b"].forEach(function(k){ delete t.places[k]; });
     [["s1","Ferrara",40.7191,-73.9973],["s2","Lombardi",40.7206,-73.9966],["s3","Di Palo",40.7195,-73.9963]].forEach(function(r){ t.places[r[0]] = {id:r[0], n:r[1], c:"essen", la:r[2], lo:r[3], list:"l_main", note:""}; });
     GSUGC = null; sel = null; renderAll(); map.jumpTo({center:[-73.9967, 40.7197], zoom:12.5}); return 1; })()`);
   const sg = await rp(`grpSugs().filter(function(s){ return s.k==="o" && ["s1","s2","s3"].every(function(k){ return s.ids.indexOf(k) > -1; }); })[0]`);
   ok(sg, "Kein Vorschlag für drei nahe Orte: "+JSON.stringify(await rp(`grpSugs()`)));
-  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#ov .gsug")`), null, {timeout:4000}).catch(() => {});
-  ok(await rp(`!!document.querySelector("#ov .gsug") && GCMK.some(function(m){ return m.sug; })`), "Gestrichelte Vorschlags-Kapsel fehlt");
-  await shot("gruppen-vorschlag-karte");
+  await page.waitForFunction(() => window.__rp(`!map.isMoving() && CLMK.some(function(m){ return m.ids.indexOf("s1") > -1; })`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`!document.querySelector("#ov .gsug") && document.getElementById("ov").textContent.indexOf("?") < 0`), "Vorschlag mit Fragezeichen steht noch auf der Karte");
   await rp(`(function(){ grpEdit = null; openGrpPop(null); return 1; })()`);
   ok(await visible("#catPop .gs-r[data-act=gsugopen]"), "Vorschläge fehlen im Gruppen-Menü");
   await click("#catPop .gs-r[data-act=gsugopen]");

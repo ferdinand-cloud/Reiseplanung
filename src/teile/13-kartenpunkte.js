@@ -429,6 +429,18 @@ function farTap(x, y){
   jpPopover("", a, wmCard({tid:h.tid, t:t, la:h.la, lo:h.lo, ly:""}), "wmpt"); var mm = $("jpMenu"); if(mm) fillPhotos(mm);
   return true;
 }
+// Fotos aller anderen Punkte (andere Tage, ausgeblendete erledigte Stopps), die sonst nicht auf der Karte stehen
+function phOthers(){
+  if(!visOn() || zsOn() || farOn()) return [];
+  var allP = allPOn() || allOn(), mds = mapDays(), shown = {}, ps = T().photos || {}, out = [];
+  mds.forEach(function(dk){ ord(dk).forEach(function(id){ if(!mapHid(id) && !(P(id) && P(id).k==="hotel")) shown[id] = 1; }); });
+  if(wishOn() && !isRO()) mapWishes().forEach(function(w){ shown[w.id] = 1; });
+  Object.keys(ps).forEach(function(pid){
+    var p = P(pid); if(shown[pid] || !p || !hasLoc(p) || (!allP && mds.indexOf(dayOf(pid)) < 0) || !(ps[pid]||[]).length || (isRO() && !dayOf(pid))) return;
+    var th = firstThumb(pid); if(th) out.push({id:pid, p:p, th:th, dk:dayOf(pid)});
+  });
+  return out;
+}
 function drawOverlay(){
   if(!map) return;
   var s = "", zoomed = V.m < 3.6, rdeg = V.r*180/Math.PI, D = dayByKey(cur);
@@ -443,7 +455,7 @@ function drawOverlay(){
   }
   stSet(layers.sub && !trRO() && !DEST);
   // Wünsche (dezent) – als Kartenpunkte auf der Grafikkarte; Tipp-Positionen weiter nur für sichtbare
-  var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; GCMK = []; CLMK = []; CLSKIP = {}; var clDone = false, clSvg = ""; LBLQ = []; MKF = [];
+  var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; CLMK = []; CLSKIP = {}; var clSvg = ""; LBLQ = []; MKF = [];
   // Ziel-Ansicht: nur die Orte des Ziels (gemerkt: weiß mit Symbol, besucht: grau mit Haken), keine Reise-Inhalte
   var zs = zsOn(), far = farOn(); ZSMK = []; TCMK = [];
   if(zs && Z(zs) && !far) zsItems(zs).forEach(function(x, i){
@@ -456,8 +468,7 @@ function drawOverlay(){
   if(tab==="day" && sugOpen && D) suggest(cur,3).forEach(function(x){ sugIds[x.w.id] = 1; });
   // Platzhalter des Tages: ihre Alternativen als gestrichelte Ringe in Tagesfarbe (nicht zusätzlich als Wunsch-Punkt)
   var altD = {}, altL = tab==="day" && D && !isRO() && !zs && !far ? slotAltsDay(cur) : [];
-  altL.forEach(function(w){ altD[w.id] = 1; var isSel = sel===w.id; mkPt(w, mkiAlt(CATNAME[w.c] ? w.c : "sight", dayColor(cur)), isSel ? 20 : 4);
-    if(zoomed || isSel) mkLbl(w, w.n, 16, isSel, isSel ? 10 : 2); });
+  altL.forEach(function(w){ altD[w.id] = 1; });
   if(wishOn() && !isRO() && !zs && !far){
     mapWishes().forEach(function(w){
       if(!hasLoc(w) || altD[w.id]) return;
@@ -465,11 +476,17 @@ function drawOverlay(){
       var strong = (tab==="wish" && activeList!=="open" && (w.list||"none")===activeList) || sugIds[w.id];
       wishMarks.push({w:w, q:pt(w), strong:strong});
     });
-    if(!zoomed){ clDone = true; clSvg = clPlan(clItems(wishMarks)); }
+  }
+  // Rausgezoomt: alles, was sich berühren würde, wird ein Sammelkreis (Stopps, Gemerktes, Alternativen, Hotels, Fotos) – eine gemeinsame Bündelung
+  var PHO = phOthers(), clSt = clStage();
+  if(!zoomed && !zs && !far) clSvg = clPlan(clItems(wishMarks, altL, PHO, clSt), clSt);
+  altL.forEach(function(w){ if(CLSKIP[w.id]) return; var isSel = sel===w.id; mkPt(w, mkiAlt(CATNAME[w.c] ? w.c : "sight", dayColor(cur)), isSel ? 20 : 4);
+    if(zoomed || isSel) mkLbl(w, w.n, 16, isSel, isSel ? 10 : 2); });
+  {
     wishMarks.forEach(function(m){
       if(CLSKIP[m.w.id]) return;
       var w = m.w, q = m.q, isSel = sel===w.id, cc = catCol(w.c), big = zoomed || m.strong || isSel;
-      var ring = (tab==="day" && sugIds[w.id]) ? dayColor(cur) : cc, op = big ? 1 : .92, th = big && firstThumb(w.id);
+      var ring = (tab==="day" && sugIds[w.id]) ? dayColor(cur) : cc, op = big ? 1 : .92, th = firstThumb(w.id); // eigenes Foto steht auch rausgezoomt im Kreis
       if(onScreen(q, 30)){ WISHN++; if(isSel) s += "<circle cx=\""+f1(q[0])+"\" cy=\""+f1(q[1])+"\" r=\"22\" fill=\""+cc+"\" opacity=\".16\"/>"; }
       if(th) mkPt(w, mkiPhoto(th, isSel ? 15 : 12.5, ring, op), isSel ? 20 : 3);
       else if(big){ var r = isSel ? 14 : 11.5; mkPt(w, mkiPin(CATNAME[w.c] ? w.c : "sight", ring, r, m.strong || isSel ? 2.4 : 1.6, cc, 1), isSel ? 20 : 3); }
@@ -538,6 +555,7 @@ function drawOverlay(){
   rtSet(); flSet();
   // Hotels der Reise (das Hotel des Tages kräftig)
   if(!zs && !far) T().hotels.filter(hasLoc).forEach(function(h){
+    if(CLSKIP[h.id]) return;
     var on = ALL || (D && ((D.hotel && D.hotel.id===h.id) || (D.hotelS && D.hotelS.id===h.id)));
     mkPt(h, mkiHotel(on ? 1 : .6), sel===h.id ? 20 : 4);
     if(zoomed || sel===h.id) mkLbl(h, h.n, 18, sel===h.id, sel===h.id ? 10 : 2);
@@ -545,7 +563,6 @@ function drawOverlay(){
   s += viaSvg;
   // Stopps
   var n = 0, ancIds = {}, slabels = "";
-  if(!clDone && !zoomed && !zs && !far) clSvg = clPlan(clItems([]));
   if(!zs && !far) mapDays().forEach(function(dk){ var n = 0, col = dayColor(dk), yl = yel(dk); ord(dk).forEach(function(id){
     var p = P(id); if(p && p.k==="hotel") return; n++;
     if(!hasLoc(p) || mapHid(id) || CLSKIP[id]) return;
@@ -558,21 +575,14 @@ function drawOverlay(){
   }); });
   // Fotos aller anderen Punkte (andere Tage, ausgeblendete erledigte Stopps): kleine Foto-Marker, damit Erinnerungen immer auf der Karte sind
   PHMK = [];
-  if(visOn() && !zs && !far) (function(){
-    var allP = allPOn() || ALL, mds = mapDays();
-    var shown = {}, ps = T().photos || {};
-    mapDays().forEach(function(dk){ ord(dk).forEach(function(id){ if(!mapHid(id) && !(P(id) && P(id).k==="hotel")) shown[id] = 1; }); });
-    if(wishOn() && !isRO()) mapWishes().forEach(function(w){ shown[w.id] = 1; });
-    Object.keys(ps).forEach(function(pid){
-      var q0p = P(pid); if(shown[pid] || !q0p || !hasLoc(q0p) || (!allP && mds.indexOf(dayOf(pid)) < 0) || !(ps[pid]||[]).length || (isRO() && !dayOf(pid))) return;
-      var th2 = firstThumb(pid); if(!th2) return;
-      var dk2 = dayOf(pid), isSel2 = sel===pid, r2 = isSel2 ? 15 : 11;
-      mkPt(q0p, mkiPhoto(th2, r2, dk2 ? dayColor(dk2) : "#7d8a96", isSel2 ? 1 : .95), isSel2 ? 20 : 6);
-      if(isSel2) mkLbl(q0p, q0p.n, r2 + 10, true, 10);
-      var qq = pt(q0p); if(!onScreen(qq, 30)) return;
-      PHMK.push(pid); MK.push({x0:qq[0]-r2, y0:qq[1]-r2, x1:qq[0]+r2, y1:qq[1]+r2});
-    });
-  })();
+  PHO.forEach(function(x){
+    if(CLSKIP[x.id]) return;
+    var isSel2 = sel===x.id, r2 = isSel2 ? 15 : 11;
+    mkPt(x.p, mkiPhoto(x.th, r2, x.dk ? dayColor(x.dk) : "#7d8a96", isSel2 ? 1 : .95), isSel2 ? 20 : 6);
+    if(isSel2) mkLbl(x.p, x.p.n, r2 + 10, true, 10);
+    var qq = pt(x.p); if(!onScreen(qq, 30)) return;
+    PHMK.push(x.id); MK.push({x0:qq[0]-r2, y0:qq[1]-r2, x1:qq[0]+r2, y1:qq[1]+r2});
+  });
   if(far) farDraw(MK);
   mkSet();
   s += drawLocs() + (typeof frlDraw==="function" ? frlDraw() : ""); ghostBtn();

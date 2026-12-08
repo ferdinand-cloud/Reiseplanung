@@ -5,17 +5,9 @@
      sind angehakt (Themengruppe: nur die nah am Tag), an anderem Tag eingeplante und auf dieser Reise schon besuchte nicht.
      Die Orte kommen in kurzer Laufreihenfolge auf den Tag; Ortsgruppe zusätzlich als Überschrift im Tagesplan (T().dg).
    - Fortschritt je Gruppe: „4 von 6 eingeplant · 2 besucht“.
-   - Karte: beim Rauszoomen wird eine Ortsgruppe der Wunschliste zur Kapsel „Name · n“ (grpCaps in drawOverlay), Tipp filtert.
+   - Karte: beim Rauszoomen gehen die Orte in den Sammelkreisen auf (clPlan, Entwurf B); Gruppen filtert man im Reiter „Gemerkt“.
    - Teilen im Chat: msg.day mit gn (Gruppenname) statt dn; „Gruppe übernehmen“ legt Orte samt Gruppe in der Wunschliste an. */
-var GRPNAH = 2000, GT = null, GCMK = [], GRPNEWK = "o";
-// Punkte für das Zusammenfassen: sichtbare Wünsche (marks aus drawOverlay) + Stopps der gezeigten Tage (ohne Hotel, ohne gewählten Ort)
-function clItems(marks){
-  var out = [];
-  marks.forEach(function(m){ if(sel!==m.w.id && hasLoc(m.w)) out.push({id:m.w.id, p:m.w, q:m.q, b:"w"}); });
-  mapDays().forEach(function(dk){ var n = 0, col = dayColor(dk); ord(dk).forEach(function(id){ var p = P(id); if(p && p.k==="hotel") return; n++;
-    if(!p || !hasLoc(p) || mapHid(id) || sel===id) return; out.push({id:id, p:p, q:pt(p), b:"s|"+dk, n:n, col:T().done[id] ? "#7d8a96" : col}); }); });
-  return out;
-}
+var GRPNAH = 2000, GT = null, GRPNEWK = "o";
 // Umschalter Ort | Thema (beim Anlegen: act grpnk, beim Bearbeiten: act grpkind mit data-g)
 function grpKindSeg(act, k, gid){ return "<span class=\"gkind\" role=\"radiogroup\" aria-label=\"Art der Gruppe\">"+[["o", "Ort", "pin"], ["t", "Thema", "group"]].map(function(x){ return "<button type=\"button\" role=\"radio\" aria-checked=\""+(k===x[0])+"\" data-act=\""+act+"\" data-k=\""+x[0]+"\""+(gid ? " data-g=\""+gid+"\"" : "")+">"+ic(x[2], "ii")+x[1]+"</button>"; }).join("")+"</span>"; }
 function grpPlaces(gid){ var t = T(); return Object.keys(t.places||{}).map(function(k){ return t.places[k]; }).filter(function(p){ return p && !p.of && p.k!=="hotel" && p.c!=="hotel" && p.k!=="slot" && inGrp(p, gid); }); }
@@ -144,67 +136,70 @@ function chGrpTake(key){
   toast("„"+gn+"“ übernommen: "+nn+(nn===1 ? " neuer Ort" : " neue Orte")+(ex ? ", "+ex+" schon vorhanden" : ""), true);
 }
 
-/* ---------- Zusammenfassen beim Rauszoomen + Gruppen vorschlagen (Ferdinand 08.12.2026) ----------
-   Gilt für ALLE Orte der Reise auf der Karte: Wünsche, Stopps (auch Fotospots). Reihenfolge:
-   1. Ortsgruppe → Kapsel „Name · n“   2. Vorschlag für eine neue Ortsgruppe → gestrichelte Kapsel „Name? · n“
-   3. sonst nahe Punkte → Kreis mit Zahl (Wünsche weiß „5“, Stopps in Tagesfarbe „2–4“; Route bleibt).
-   Tipp: Kapsel filtert bzw. öffnet den Vorschlag; Kreis zoomt hinein, liegen die Orte fast aufeinander → Liste von unten. */
-var CLSKIP = {}, CLMK = [], GSUGC = null, CLL = null, CLPN = 0;
-// Bild für zusammengefasste Punkte (Ferdinand 08.12.: Foto statt grauer Kreis): erstes Foto der Orte, sonst Symbol der häufigsten Kategorie
+/* ---------- Zusammenfassen beim Rauszoomen: Sammelkreise wie Apple Karten (Ferdinand 08.12.2026, Entwurf B) ----------
+   Vorher: Fotostapel, Gruppen-Kapseln und gestrichelte Vorschläge lagen übereinander (Fehlerprotokoll 08.12.). Jetzt EINE Bündelung
+   für alles auf der Karte (Stopps aller gezeigten Tage, Gemerktes, Platzhalter-Alternativen, Hotels, Foto-Punkte):
+   was sich berühren würde, wird ein Kreis mit Anzahl – so lange, bis sich nichts mehr berührt.
+   - Ring = Anteile: Stopps in ihrer Tagesfarbe, alles andere grau. Hat ein Ort im Kreis ein eigenes Foto, steht es in der Mitte
+     und die Anzahl als kleines graues Abzeichen oben rechts; sonst steht die Anzahl in der Mitte. Kein Schwarz, keine leeren Kreise.
+   - Stufen nach Kartenmaßstab (clStage): 3 nah (V.m < 3,6 m/px) = alles einzeln · 2 Stadtteile = Stopps des gewählten Tages, Hotel,
+     Alternativen und der gewählte Ort bleiben einzeln (pin), Sammelkreise weichen ihnen aus · 1 Stadt (ab CLZ1 m/px) = alles gebündelt,
+     einzelne Alternativen sind aus.
+   - Gruppen-Vorschläge („Name?“) stehen nicht mehr auf der Karte, nur noch im Gruppen-Menü (gsMenuRows).
+   Tipp: Kreis zoomt hinein; liegen die Orte fast aufeinander → Liste von unten. */
+var CLSKIP = {}, CLMK = [], GSUGC = null, CLL = null, CLPN = 0, CLZ1 = 14.5;
+function clStage(){ return V.m < 3.6 ? 3 : V.m < CLZ1 ? 2 : 1; }
 function clThumb(ids){ for(var i = 0; i < ids.length; i++){ var t = firstThumb(ids[i]) || firstThumb(rootOf(ids[i])); if(t) return t; } return null; }
-function clCat(ps){ var c = {}, b = ""; ps.forEach(function(p){ var k = CATNAME[p.c] ? p.c : "sight"; c[k] = (c[k]||0) + 1; if(!b || c[k] > c[b]) b = k; }); return b || "sight"; }
-function clPic(x, y, r, ring, ids, ps, th){
-  if(th===undefined) th = clThumb(ids); var id = "clp"+(++CLPN), s = "<circle class=\"clu-bg\" cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + 2.5)+"\" style=\"fill:"+ring+"\"/>";
-  if(th) return s+"<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r - .5)+"\"/></clipPath><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + .3)+"\" fill=\"#fff\"/>"+
-    "<image href=\""+esc(th)+"\" x=\""+f1(x - r)+"\" y=\""+f1(y - r)+"\" width=\""+f1(2*r)+"\" height=\""+f1(2*r)+"\" preserveAspectRatio=\"xMidYMid slice\" clip-path=\"url(#"+id+")\"/>";
-  var c = clCat(ps), sz = r*1.1;
-  return s+"<circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r)+"\" fill=\"#fff\"/>"+icon(c).replace("<svg", "<svg x=\""+f1(x - sz/2)+"\" y=\""+f1(y - sz/2)+"\" width=\""+f1(sz)+"\" height=\""+f1(sz)+"\" style=\"color:"+catCol(c)+"\"");
+function clRad(n, ph){ return Math.min(30, Math.max(ph ? 18 : 0, 13.5 + 2.6*Math.log2(n))); }
+// Punkte für das Bündeln: {id, p (Ort), q (Bildschirm), col (Ringfarbe), g (grau = kein Stopp), r (Radius einzeln gezeichnet), th (hat Foto), pin (bleibt einzeln), alt}
+function clItems(marks, alts, pho, st){
+  var out = [], seen = {}, G = isDark() ? "#6E6E76" : "#B9BBC2", selDay = st===2 && !allOn() && dayByKey(cur) ? cur : "";
+  var add = function(o){ if(seen[o.id] || !hasLoc(o.p)) return; seen[o.id] = 1; o.q = o.q || pt(o.p); if(sel===o.id){ o.pin = true; o.r = Math.max(o.r, 20); } o.th = !!(firstThumb(o.id) || firstThumb(rootOf(o.id))); out.push(o); };
+  mapDays().forEach(function(dk){ var n = 0, col = dayColor(dk); ord(dk).forEach(function(id){ var p = P(id); if(p && p.k==="hotel") return; n++;
+    if(!p || mapHid(id)) return; add({id:id, p:p, n:n, col:T().done[id] ? G : col, g:T().done[id] ? 1 : 0, r:firstThumb(id) ? 18 : 15.5, pin:dk===selDay}); }); });
+  (alts||[]).forEach(function(w){ add({id:w.id, p:w, col:G, g:1, r:14, pin:st===2, alt:1}); });
+  marks.forEach(function(m){ add({id:m.w.id, p:m.w, q:m.q, col:G, g:1, r:m.strong || firstThumb(m.w.id) ? 14.5 : 7}); });
+  if(!zsOn()) T().hotels.forEach(function(h){ add({id:h.id, p:h, col:G, g:1, r:13.5, pin:st===2}); });
+  (pho||[]).forEach(function(x){ add({id:x.id, p:x.p, col:x.dk ? dayColor(x.dk) : G, g:x.dk ? 0 : 1, r:13}); });
+  return out;
 }
-/* Fotostapel (Ferdinand 08.12., Entwurf B): so viele Fotos aufgefächert, wie Orte dahinterstehen (2–5), Größe wächst mit Zahl der Orte und Fotos.
-   Fehlt ein Foto, steht das Kategorie-Symbol des Orts im Kreis. Gibt {svg, x0, x1, y0, y1, r} zurück. */
-function clStack(x, y, ids, ps, ring, big){
-  var ph = 0, ths = [], seen = {};
-  ids.forEach(function(id, i){ var a = ((T().photos||{})[id] || []).concat(id!==rootOf(id) ? ((T().photos||{})[rootOf(id)] || []) : []); ph += a.length;
-    var t = firstThumb(id) || firstThumb(rootOf(id)); ths.push({t:t && !seen[t] ? t : null, p:ps[i]}); if(t) seen[t] = 1; });
-  ths.sort(function(a, b){ return (b.t ? 1 : 0) - (a.t ? 1 : 0); }); // Fotos nach vorn
-  var k = Math.min(5, ids.length), r = Math.min(big ? 32 : 28, (big ? 19 : 16) + 3.4*Math.log2(ids.length + ph/2)), dx = r*.6, w = 2*r + (k - 1)*dx, x0 = x - w/2, svg = "";
-  for(var i = k - 1; i >= 0; i--){ var rr = r*(1 - .07*i), cx = x0 + r + i*dx, cy = y + (i%2 ? -3 : 1)*(i ? 1 : 0);
-    svg += clPic(cx, cy, rr, ring, [], [ths[i].p], ths[i].t); }
-  return {svg:svg, x0:x0 - 3, x1:x0 + w + 3, y0:y - r - 4, y1:y + r + 4, r:r};
+// Sammelkreis: weißer Kreis, Ring in Anteilen, Anzahl bzw. Foto in der Mitte
+function clDonut(x, y, r, ms){
+  var dk = isDark(), parts = [], by = {}, n = ms.length;
+  ms.forEach(function(m){ if(by[m.col]==null){ by[m.col] = parts.length; parts.push({c:m.col, g:m.g, n:0}); } parts[by[m.col]].n++; });
+  parts.sort(function(a, b){ return a.g - b.g; });
+  var rr = r - 2.4, a0 = -Math.PI/2, s = "<circle class=\"clu-bg\" cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + 1.5)+"\" style=\"fill:"+(dk ? "#2C2C2E" : "#fff")+"\"/>";
+  if(parts.length===1) s += "<circle class=\"clu-seg\" cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(rr)+"\" fill=\"none\" stroke=\""+parts[0].c+"\" stroke-width=\"3.6\"/>";
+  else parts.forEach(function(p){ var a1 = a0 + 2*Math.PI*p.n/n, g = Math.min(.09, (a1 - a0)/4);
+    s += "<path class=\"clu-seg\" d=\"M"+f1(x + rr*Math.cos(a0 + g))+" "+f1(y + rr*Math.sin(a0 + g))+"A"+f1(rr)+" "+f1(rr)+" 0 "+(a1 - a0 - 2*g > Math.PI ? 1 : 0)+" 1 "+f1(x + rr*Math.cos(a1 - g))+" "+f1(y + rr*Math.sin(a1 - g))+"\" fill=\"none\" stroke=\""+p.c+"\" stroke-width=\"3.6\" stroke-linecap=\"round\"/>"; a0 = a1; });
+  var th = clThumb(ms.filter(function(m){ return m.th; }).map(function(m){ return m.id; }));
+  if(!th) return s+"<text class=\"clu-n\" x=\""+f1(x)+"\" y=\""+f1(y + r*.26)+"\" text-anchor=\"middle\" style=\"font-size:"+f1(Math.max(11.5, r*.72))+"px;fill:"+(dk ? "#F2F2F7" : "#1C1C1E")+"\">"+n+"</text>";
+  var id = "clp"+(++CLPN), ri = r - 5.6, t = String(n), bw = Math.max(19, 9 + t.length*7), bx = x + r*.74, by0 = y - r*.74;
+  return s+"<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(ri)+"\"/></clipPath><image href=\""+esc(th)+"\" x=\""+f1(x - ri)+"\" y=\""+f1(y - ri)+"\" width=\""+f1(2*ri)+"\" height=\""+f1(2*ri)+"\" preserveAspectRatio=\"xMidYMid slice\" clip-path=\"url(#"+id+")\"/>"+
+    "<rect class=\"clu-b\" x=\""+f1(bx - bw/2)+"\" y=\""+f1(by0 - 9.5)+"\" width=\""+f1(bw)+"\" height=\"19\" rx=\"9.5\" style=\"fill:"+(dk ? "#3A3A3C" : "#fff")+"\"/><text class=\"clu-bt\" x=\""+f1(bx)+"\" y=\""+f1(by0 + 4)+"\" text-anchor=\"middle\" style=\"fill:"+(dk ? "#D1D1D6" : "#5C5E66")+"\">"+t+"</text>";
 }
-// it: {id, p (Ort mit Lage), q (Bildschirm), b ("w" oder "s|Tag"), n (Stopp-Nr.), col}
-function clPlan(items){
-  CLSKIP = {}; CLMK = []; GCMK = []; CLPN = 0; var svg = "";
-  var free = function(it){ return !CLSKIP[it.id]; }, grpOf = function(it){ return gidsOf(dgRoot(it.id)); };
-  var cap = function(ms, lbl, extra, dashed){ var x = 0, y = 0; ms.forEach(function(m){ x += m.q[0]; y += m.q[1]; }); x /= ms.length; y /= ms.length;
-    if(!ms.every(function(m){ return Math.hypot(m.q[0]-x, m.q[1]-y) < 70; })) return null;
-    ms.forEach(function(m){ CLSKIP[m.id] = 1; }); if(!onScreen([x, y], 80)) return null;
-    var t = lbl.length > 22 ? lbl.slice(0, 21)+"…" : lbl, st = clStack(x, y, ms.map(function(m){ return m.id; }), ms.map(function(m){ return m.p; }), "#fff", true), n = String(ms.length), bw = Math.max(22, 10 + n.length*7.4);
-    svg += "<g class=\"gcap"+(dashed ? " gsug" : "")+"\">"+(dashed ? "<rect class=\"gsug-r\" x=\""+f1(st.x0 - 7)+"\" y=\""+f1(st.y0 - 5)+"\" width=\""+f1(st.x1 - st.x0 + 14)+"\" height=\""+f1(st.y1 - st.y0 + 10)+"\" rx=\""+f1((st.y1 - st.y0 + 10)/2)+"\"/>" : "")+st.svg+
-      "<rect class=\"clu-b\" x=\""+f1(st.x1 - bw/2 - 2)+"\" y=\""+f1(st.y0 - 2)+"\" width=\""+f1(bw)+"\" height=\"22\" rx=\"11\"/><text class=\"clu-bt\" x=\""+f1(st.x1 - 2)+"\" y=\""+f1(st.y0 + 13.4)+"\" text-anchor=\"middle\">"+n+"</text>"+
-      "<text class=\"gcap-l\" x=\""+f1(x)+"\" y=\""+f1(st.y1 + 18)+"\" text-anchor=\"middle\">"+esc(t)+(dashed ? "?" : "")+"</text></g>";
-    var x0 = Math.min(st.x0, x - t.length*4), w = Math.max(st.x1, x + t.length*4) - x0, y0 = st.y0, hh = st.y1 + 24 - st.y0;
-    var o = {x0:x0, y0:y0, x1:x0 + w, y1:y0 + hh, pts:ms.map(function(m){ return m.p; })}; Object.keys(extra).forEach(function(k){ o[k] = extra[k]; }); GCMK.push(o); return o; };
-  // 1. Ortsgruppen (größte zuerst)
-  var by = {}; items.forEach(function(it){ grpOf(it).forEach(function(g){ (by[g] = by[g] || []).push(it); }); });
-  Object.keys(by).filter(function(g){ return by[g].length > 1 && grpIsOrt(g); }).sort(function(a, b){ return by[b].length - by[a].length; }).forEach(function(g){
-    var ms = by[g].filter(free); if(ms.length > 1) cap(ms, grpName(g), {g:g}, false); });
-  // 2. Vorschläge für neue Ortsgruppen
-  if(!isRO()) grpSugs().filter(function(s){ return s.k==="o"; }).forEach(function(s){
-    var ms = items.filter(function(it){ return free(it) && s.ids.indexOf(rootOf(it.id)) > -1; }); if(ms.length > 1) cap(ms, s.n, {sug:s.key}, true); });
-  // 3. nahe Punkte je Art (Wünsche / Stopps eines Tages)
-  items.forEach(function(a){ if(!free(a)) return;
-    var ms = items.filter(function(b){ return free(b) && b.b===a.b && Math.hypot(b.q[0]-a.q[0], b.q[1]-a.q[1]) < 30; }); if(ms.length < 2) return;
-    var x = 0, y = 0; ms.forEach(function(m){ x += m.q[0]; y += m.q[1]; CLSKIP[m.id] = 1; }); x /= ms.length; y /= ms.length;
-    if(!onScreen([x, y], 40)) return;
-    var st = a.b!=="w", ns = st ? ms.map(function(m){ return m.n; }).sort(function(u, v){ return u - v; }) : [], lbl = st ? (ns[0]===ns[ns.length-1] ? String(ns[0]) : ns[0]+"–"+ns[ns.length-1]) : String(ms.length);
-    var ids0 = ms.map(function(m){ return m.id; }), ps0 = ms.map(function(m){ return m.p; }), ring = st ? a.col : "#fff", sk = clStack(x, y, ids0, ps0, ring, false), r = (sk.x1 - sk.x0)/2;
-    // nicht über eine Gruppe legen: über bzw. unter sie ausweichen
-    GCMK.forEach(function(k){ if(sk.x1 > k.x0 - 4 && sk.x0 < k.x1 + 4 && sk.y1 > k.y0 - 4 && sk.y0 < k.y1 + 4){ y = y <= (k.y0 + k.y1)/2 ? k.y0 - sk.r - 6 : k.y1 + sk.r + 6; sk = clStack(x, y, ids0, ps0, ring, false); } });
-    var bw = Math.max(22, 10 + lbl.length*7.4), bx = sk.x1 - 2, by = sk.y0 + 9;
-    svg += "<g class=\"clu"+(st ? " clu-s" : "")+"\">"+sk.svg+
-      "<rect class=\"clu-b\" x=\""+f1(bx - bw/2)+"\" y=\""+f1(by - 11)+"\" width=\""+f1(bw)+"\" height=\"22\" rx=\"11\""+(st ? " style=\"fill:"+a.col+"\"" : "")+"/><text class=\"clu-bt\" x=\""+f1(bx)+"\" y=\""+f1(by + 4.4)+"\" text-anchor=\"middle\">"+esc(lbl)+"</text></g>";
-    CLMK.push({x:x, y:y, r:r, ids:ms.map(function(m){ return m.id; }), pts:ms.map(function(m){ return m.p; })});
+function clPlan(items, st){
+  CLSKIP = {}; CLMK = []; CLPN = 0; var svg = "";
+  var cl = items.map(function(it){ return {x:it.q[0], y:it.q[1], ms:[it], pin:it.pin, r:it.r, ph:it.th}; });
+  var rad = function(c){ return c.ms.length > 1 ? clRad(c.ms.length, c.ph) : c.r; };
+  // zusammenfassen, bis sich nichts mehr berührt (feste Punkte ausgenommen)
+  for(var ch = true, pass = 0; ch && pass < 16; pass++){ ch = false;
+    for(var i = 0; i < cl.length; i++){ var a = cl[i]; if(!a || a.pin) continue;
+      for(var j = 0; j < cl.length; j++){ var b = cl[j]; if(!b || b===a || b.pin) continue;
+        if(Math.hypot(a.x - b.x, a.y - b.y) < rad(a) + rad(b) + 4){ var na = a.ms.length, nb = b.ms.length;
+          a.x = (a.x*na + b.x*nb)/(na + nb); a.y = (a.y*na + b.y*nb)/(na + nb); a.ms = a.ms.concat(b.ms); a.ph = a.ph || b.ph; cl[j] = null; ch = true; } } } }
+  cl = cl.filter(Boolean);
+  // Sammelkreise weichen den festen Punkten aus (gewählter Tag, Hotel, gewählter Ort)
+  var pins = cl.filter(function(c){ return c.pin; });
+  cl.forEach(function(c){ if(c.pin || c.ms.length < 2) return; var r = rad(c);
+    pins.forEach(function(p){ var d = Math.hypot(c.x - p.x, c.y - p.y), need = r + p.r + 3; if(d >= need) return;
+      var ux = d > .5 ? (c.x - p.x)/d : 0, uy = d > .5 ? (c.y - p.y)/d : -1; c.x = p.x + ux*need; c.y = p.y + uy*need; }); });
+  cl.forEach(function(c){
+    if(c.ms.length < 2){ var m = c.ms[0]; if(m.alt && st===1 && !m.pin) CLSKIP[m.id] = 1; return; } // Stadt-Stufe: einzelne Alternativen aus
+    var r = rad(c); c.ms.forEach(function(m){ CLSKIP[m.id] = 1; });
+    if(!onScreen([c.x, c.y], r + 8)) return;
+    svg += "<g class=\"clu\" data-n=\""+c.ms.length+"\">"+clDonut(c.x, c.y, r, c.ms)+"</g>";
+    CLMK.push({x:c.x, y:c.y, r:r, ids:c.ms.map(function(m){ return m.id; }), pts:c.ms.map(function(m){ return m.p; })});
   });
   return svg;
 }
@@ -220,12 +215,6 @@ function clList(ids){
     ids.map(function(id){ var p = P(id), dk = dayOf(id), D = dk && dayByKey(dk); return p ? "<button type=\"button\" data-act=\"clpick\" data-pid=\""+id+"\"><span class=\"cic\">"+icon(p.c)+"</span><span class=\"gt-t\"><span>"+esc(p.n)+"</span><small>"+(D ? "Stopp "+stopNo(id, dk)+" · "+esc(D.lbl) : "Gemerkt")+"</small></span></button>" : ""; }).join("")+"</div></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
-function grpCapTap(x, y){
-  var h = GCMK.filter(function(m){ return x >= m.x0 - 6 && x <= m.x1 + 6 && y >= m.y0 - 6 && y <= m.y1 + 6; })[0]; if(!h) return false;
-  if(h.sug){ gsOpen(h.sug); return true; }
-  grpSel = h.g; tab = "wish"; sel = null; renderAll(); fitPoints(h.pts, 1.6); return true;
-}
-
 /* Vorschläge: Ortsgruppe = mind. 3 Orte ohne Gruppe innerhalb von 300 m (Name aus dem Viertel), Themengruppe = mind. 4 Orte
    gleicher Kategorie ohne Gruppe, weit verstreut (> 5 km). „Nein“ merkt sich der Vorschlag in t.gsugNo[key]. */
 function grpSugs(){
