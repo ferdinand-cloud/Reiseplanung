@@ -5886,6 +5886,13 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 #jpMenu.lm-sheet .lm-tt b{display:block;font:600 17px/1.2 var(--f-body);color:var(--ink)}
 #jpMenu.lm-sheet .lm-tt small{display:block;margin-top:2px;font:400 13px/1.3 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
 #jpMenu.lm-sheet .lm-seg{margin:0 0 10px}
+/* Start der Routeninfos: vorheriger Ort oder Mein Standort (v807) */
+#jpMenu.lm-sheet .lm-from{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:-4px 0 10px;padding:3px;border-radius:999px;background:rgba(118,118,128,.12)}
+#jpMenu.lm-sheet .lm-from button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:32px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--muted);font:500 13.5px/1 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#jpMenu.lm-sheet .lm-from button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jpMenu.lm-sheet .lm-from button svg{flex:0 0 14px;width:14px;height:14px}
+#jpMenu.lm-sheet .lm-from button[aria-checked="true"]{background:var(--pg-top,#fff);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+#jpMenu.lm-sheet .lm-from button::before{display:none}
 #jpMenu.lm-sheet .lm-body{height:210px;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:0}
 #jpMenu.lm-sheet .lm-body > button{background:rgba(118,118,128,.08);border-radius:0;padding:11px 12px}
 #jpMenu.lm-sheet .lm-body > button:first-child{border-radius:16px 16px 0 0}
@@ -7284,6 +7291,29 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 .gs-h{margin:12px 4px 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .gs-no{width:100%;margin-top:8px}
 #toast [data-act=grpaskyes]{font-weight:700}
+/* REGEL Umschalter (Ferdinand 08.12.2026): Segmente immer gleich breit, unabhängig von der Textlänge (Plan | Gemerkt hälftig) */
+body.k2e #body .k2seg .dkb, .pf-seg > button{flex:1 1 0 !important;min-width:0}
+/* Eigenes Profil wie fremde Profilseite (Ferdinand 08.12.2026): Kapseln Alle/Beobachtet/Ziele/Status, Reisepass, Zeitleiste der eigenen Reisen */
+#profView .pf-chips{padding:12px 0 10px;margin:0}
+#profView .pf-chips .pf-n{margin-left:4px;font:500 12px/1 var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums}
+#profView .pf-chips .pfo-chip.on .pf-n{color:inherit;opacity:.7}
+#profView .pf-chips .pf-stc{display:inline-flex;align-items:center;gap:3px}
+#profView .pf-chips .pf-stc svg{width:12px;height:12px}
+#profView .pf-pass{margin:0 0 4px}
+#profView .pf-tl{margin:14px 0 8px}
+#profView .pf-tl .pfo-ti b{display:flex;align-items:center;gap:8px;min-width:0}
+#profView .pf-tl .pf-st{flex:none;padding:2px 8px;font:500 11.5px/1.3 var(--f-body);box-shadow:none;background:var(--fill) !important;color:var(--muted)}
+#profView .pf-tl .pf-st::before{width:5px;height:5px}
+#profView .pf-tl .pfo-ti.pft-now::before, #profView .pf-tl .pfo-ti.cur::before{background:var(--accent)}
+#profView .pf-tl .pfo-ti.pft-now .pf-st{color:var(--accent)}
+#profView .pf-tl .pfo-ti.pft-now .pf-st::before{background:var(--accent)}
+#profView .pf-tl .pf-new{margin-bottom:18px}
+#profView .pf-tl .pf-new b{color:var(--accent)}
+#profView .pf-tl .pf-new::before{content:"+";display:grid;place-items:center;left:-25px;top:0;width:20px;height:20px;border:0;background:var(--accent);color:#fff;font:500 16px/1 var(--f-body)}
+#profView .pf-tl .pf-new small{margin-bottom:0}
+#profView .pf-tl .pf-trip{display:block;aspect-ratio:auto;border-radius:0;overflow:visible;background:none;box-shadow:none;padding:0;margin-bottom:16px;transform:none;color:var(--ink)}
+#profView .pf-tl .pf-trip:active{opacity:.6}
+#profView .pf-chips{padding-top:10px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -14567,7 +14597,7 @@ function wmCountry(p){
   if(WMQ[k] || !navigator.onLine) return null; WMQ[k] = 1;
   fetch("https://photon.komoot.io/reverse?lat="+p.la+"&lon="+p.lo+"&lang=de&limit=1").then(function(r){ return r.json(); }).then(function(j){
     var pr = (j && j.features && j.features[0] || {}).properties || {}; if(!pr.country) return;
-    C[k] = {c:pr.country, cc:String(pr.countrycode||"").toUpperCase().slice(0, 2)}; lsSet("rp-cc", JSON.stringify(C)); if(profOpen && profTab==="welt") renderProfile();
+    C[k] = {c:pr.country, cc:String(pr.countrycode||"").toUpperCase().slice(0, 2)}; lsSet("rp-cc", JSON.stringify(C)); if(profOpen){ clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && !WMFULL) renderProfile(); }, 250); }
   }).catch(function(){});
   return null;
 }
@@ -14690,6 +14720,11 @@ function pfStick(){ var el = $("profView"), tp = document.querySelector(".top");
 function pfStuck(){ var el = $("profView"), t = el && el.querySelector(".pfo-tabs"), tp = document.querySelector(".top"); if(!t || !tp) return;
   var on = el.scrollTop > 0 && t.getBoundingClientRect().top <= tp.getBoundingClientRect().bottom + 1; if(t.classList.contains("stuck")!==on) t.classList.toggle("stuck", on); }
 addEventListener("resize", function(){ if(profOpen) pfStick(); });
+/* Länder der eigenen Reisen (wie die Weltkarte: Städte der eigenen Reisen, ohne Beobachtete/Gelöschte) – für Zahl im Kopf und Reisepass */
+function pfCountries(){ var co = {}; try { wmData().cities.forEach(function(c){ var x = wmCountry(c); if(x){ var k = x.cc || x.c; if(!co[k]) co[k] = {cc:x.cc, c:x.c, n:0}; co[k].n++; } }); } catch(e){}
+  return Object.keys(co).map(function(k){ return co[k]; }).sort(function(a, b){ return b.n - a.n; }); }
+function pfPassHTML(C){ return "<div class=\"pfo-pass pf-pass\"><div class=\"pfo-pl1\"><span>Reisepass · "+C.length+(C.length===1 ? " Land" : " Länder")+"</span></div><div class=\"pfo-stps\">"+
+  C.map(function(c){ return "<span class=\"pfo-stp\" title=\""+esc(c.c)+"\">"+esc(c.cc || c.c.slice(0, 3).toUpperCase())+"<small>"+c.n+"</small></span>"; }).join("")+"</div></div>"; }
 function renderProfile(){
   var el = $("profView"); if(!el) return; if(profTab!=="welt") wmStop();
   var h = "<div class=\"pf\">";
@@ -14699,18 +14734,18 @@ function renderProfile(){
     el.innerHTML = h; return;
   }
   var ids = liveIds(), mine = ids.filter(function(id){ return !isViewerOf(id); }), obs = ids.filter(function(id){ return isViewerOf(id); });
-  var cnt = function(n){ return " <small class=\"pf-n\">"+n+"</small>"; }, tb = function(v, l, n){ return "<button type=\"button\" role=\"tab\" data-act=\"pftab\" data-v=\""+v+"\" aria-selected=\""+(profTab===v)+"\">"+l+(n==null ? "" : cnt(n))+"</button>"; };
+  var cnt = function(n){ return " <small class=\"pf-n\">"+n+"</small>"; }, tb = function(v, l, n){ return "<button type=\"button\" role=\"tab\" class=\"pfo-chip"+(profTab===v ? " on" : "")+"\" data-act=\"pftab\" data-v=\""+v+"\" aria-selected=\""+(profTab===v)+"\">"+l+(n==null ? "" : cnt(n))+"</button>"; };
   if(PROF && PROF.creator===true) setTimeout(function(){ subCount(acct.user.uid, function(n){ var e = $("pfSubN"), l = $("pfSubL"); if(e) e.textContent = fmtCount(n); if(l) l.textContent = n===1 ? "Abonnent" : "Abonnenten"; }); }, 0);
   // Eigenes Profil im Aufbau der fremden Profilseite (Ferdinand 07.12.2026, D1): Bild links, Name, Zahlen, Knöpfe für den Inhaber,
   // eigene Highlights, Symbol-Reiter Reisen · Tipps · Fotos · Karte. Im Reiter Reisen nur für dich: alle Reisen, Beobachtet, Ziele. Tipps/Fotos = deine veröffentlichten Orte (wie andere sie sehen).
-  var cr = PROF && PROF.creator===true, me = acct.user.uid; pfmLoad();
+  var cr = PROF && PROF.creator===true, me = acct.user.uid, pfCo = pfCountries(); pfmLoad();
   var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b"+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
   h += "<div class=\"pf-head pfo-hd pf-me\">"+avHTML("pf-av pfo-av")+
        "<div class=\"pf-side pfo-id\"><b class=\"pfo-nm\">"+(PROF && PROF.name ? esc(PROF.name) : "Kein Benutzername")+"</b>"+
        "<small>"+esc([PROF && PROF.nameLower ? "@"+PROF.nameLower : "", cr ? "Creator" : ""].filter(Boolean).join(" · "))+"</small>"+
        "<div class=\"pf-stats pfo-cnt\">"+(cr ? n1("sublist", "", SUBN[me] ? fmtCount(SUBN[me].n) : "–", SUBN[me] && SUBN[me].n===1 ? "Abonnent" : "Abonnenten", "pfSubN") : "")+
-         n1("openfriends", "fol", FR.friends.length, FR.friends.length===1 ? "Freund" : "Freunde")+n1("openfriends", "ing", aboCreators().length, "Abos")+
-         (cr ? "" : n1("pftab", "mine", mine.length, mine.length===1 ? "Reise" : "Reisen"))+"</div></div></div>"+
+         (cr ? "" : n1("openfriends", "fol", FR.friends.length, FR.friends.length===1 ? "Freund" : "Freunde"))+n1("pftab", "mine", mine.length, mine.length===1 ? "Reise" : "Reisen")+
+         n1("pftab", "welt", pfCo.length, pfCo.length===1 ? "Land" : "Länder")+n1("pftab", "tips", PFME && PFME.items ? PFME.items.length : "–", "Tipps")+"</div></div></div>"+
        "<div class=\"pfo-pls\"><button type=\"button\" class=\"pfo-pl\" data-act=\"editprof\"><span>Profil bearbeiten</span></button>"+
          "<button type=\"button\" class=\"pfo-pl\" data-act=\"invshare\"><span>Profil teilen</span></button>"+
          "<button type=\"button\" class=\"pfo-pl ic pf-gear\" data-act=\"openacct\" aria-label=\"Konto &amp; Einstellungen\" title=\"Konto &amp; Einstellungen\">"+"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"/></svg>"+"</button></div>";
@@ -14718,35 +14753,41 @@ function renderProfile(){
   var RT = {mine:1, obs:1, ziele:1}, mt = function(v, i, l){ var on = v==="trips" ? !!RT[profTab] : profTab===v;
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pftab\" data-v=\""+(v==="trips" ? "mine" : v)+"\" aria-selected=\""+on+"\" aria-label=\""+l+"\">"+ic(i)+"</button>"; };
   h += "<div class=\"pfo-tabs pf-tabs\" role=\"tablist\">"+mt("trips", "trip", "Reisen")+mt("tips", "pin", "Tipps")+mt("ph", "grid", "Fotos")+mt("welt", "globe", "Karte")+"</div>";
-  if(RT[profTab]) h += "<div class=\"pf-seg\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+"</div>";
+  // Nur für dich (Ferdinand 08.12.2026): Auswahl als Kapseln wie die Kategorien im Reiter Tipps, darunter Reisepass + Zeitleiste wie auf fremden Profilen
+  if(RT[profTab]){ var stSel0 = pfStatSel();
+    h += "<div class=\"pfo-chips pf-chips\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+
+      (profTab==="mine" && (mine.length > 1 || stSel0.length) ? "<button type=\"button\" class=\"pfo-chip pf-stc"+(stSel0.length ? " on" : "")+"\" data-act=\"pfstatpick\" aria-haspopup=\"menu\">"+esc(stSel0.length ? pfStatLbl(stSel0) : "Status")+CHEV+"</button>" : "")+"</div>"; }
   if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
-  list.sort(function(a, b){ return nowFirst(S.trips[a], S.trips[b]) || ((S.trips[b]||{}).start||"").localeCompare((S.trips[a]||{}).start||""); });
+  // Zeitleiste: Unterwegs · Geplant (nächste zuerst) · Ohne Termin · vergangene Jahre (neueste zuerst)
+  var grp = function(id){ var t = S.trips[id], st = tripStatus(t); return st==="now" ? 0 : st==="plan" && t.start ? 1 : st==="done" ? 3 : 2; },
+      gLbl = function(id){ var g = grp(id), t = S.trips[id]; return g===0 ? "Unterwegs" : g===1 ? "Geplant" : g===2 ? "Ohne Termin" : String(t.start||t.end||"").slice(0, 4) || "Abgeschlossen"; };
+  list.sort(function(a, b){ var ga = grp(a), gb = grp(b), sa = (S.trips[a]||{}).start||"", sb = (S.trips[b]||{}).start||""; return ga - gb || (ga===1 ? sa.localeCompare(sb) : sb.localeCompare(sa)); });
   PFSTCNT = {}; list.forEach(function(id){ var k = tripStatus(S.trips[id]); PFSTCNT[k] = (PFSTCNT[k]||0) + 1; });
-  var stSel = pfStatSel();
-  if(all0 > 1 || stSel.length) h += "<div class=\"ls-dds pf-filt\"><button type=\"button\" class=\"ls-dd"+(stSel.length ? " on" : "")+"\" data-act=\"pfstatpick\" aria-haspopup=\"menu\">"+esc(pfStatLbl(stSel))+CHEV+"</button></div>";
+  var stSel = profTab==="mine" ? pfStatSel() : [];
   if(stSel.length) list = list.filter(function(id){ return pfStat[tripStatus(S.trips[id])]; });
-  h += "<div class=\"pf-grid\">";
+  if(profTab==="mine" && pfCo.length && !stSel.length) h += pfPassHTML(pfCo);
   if(all0 && !list.length) h += "<p class=\"note pf-empty\">Keine Reisen mit diesem Status.</p>";
-  if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" && !all0 ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button></div>" : "");
-  list.forEach(function(id){
-    var t = S.trips[id], m = META[id], cov = tripCover(id), n = m ? (m.members||[]).length : 1, own = m && acct.user && m.owner===acct.user.uid, vw = isViewerOf(id);
-    var role = vw ? "Beobachter" : own || !m ? (n > 1 ? "mit "+(n-1)+(n===2?" Person":" Personen") : "Privat") : "Mitreisende/r";
-    h += "<div class=\"pf-tw\">"+
-         "<button type=\"button\" class=\"pf-trip"+(id===S.cur?" cur":"")+"\" data-act=\"pfopen\" data-trip=\""+esc(id)+"\">"+
-         "<span class=\"pf-cov"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+"</span>"+
-         "<span class=\"pf-bdg\"><em class=\"pf-st pfs-"+tripStatus(t)+"\">"+TSTAT[tripStatus(t)]+"</em>"+(id===S.cur ? "<em class=\"pf-act\">Aktiv</em>" : "")+"</span>"+
-         "<span class=\"pf-tt\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small></span></button></div>";   // ⋯ entfällt: alles steht auf der Reiseseite (09g-reiseseite.js)
-  });
+  if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button></div>" : "");
+  if(list.length || (profTab==="mine" && all0)){ var yr = null;
+    h += "<div class=\"pfo-tl pf-tl\">"+(profTab==="mine" ? "<button type=\"button\" class=\"pfo-ti pf-new\" data-act=\"pfnew\"><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button>" : "");
+    list.forEach(function(id){
+      var t = S.trips[id], m = META[id], n = m ? (m.members||[]).length : 1, own = m && acct.user && m.owner===acct.user.uid, vw = isViewerOf(id), st = tripStatus(t);
+      var role = vw ? "Beobachter" : own || !m ? (n > 1 ? "mit "+(n-1)+(n===2?" Person":" Personen") : "Privat") : "Mitreisende/r";
+      var y = gLbl(id);
+      if(y!==yr){ h += "<div class=\"pfo-yr\">"+esc(y)+"</div>"; yr = y; }
+      var P = tripPhotos(id), cov = tripCover(id); if(cov){ P = P.filter(function(x){ return x!==cov; }); P.push(cov); }
+      var strip = P.length ? "<span class=\"pfo-strip\">"+P.slice(-3).reverse().map(function(x){ return "<span><img data-ph=\""+esc(x)+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>" : "";
+      h += "<button type=\"button\" class=\"pfo-ti pf-trip pft-"+st+(id===S.cur ? " cur" : "")+"\" data-act=\"pfopen\" data-trip=\""+esc(id)+"\"><b>"+esc(t.name||"Reise")+"</b>"+
+           "<small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small>"+strip+"</button>";   // ⋯ entfällt: alles steht auf der Reiseseite (09g-reiseseite.js)
+    });
+    h += "</div>"; }
   var nArch = profTab==="mine" ? archIds().filter(canDelTrip).length : 0;
-  if(profTab==="mine" && list.length) h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-new\" data-act=\"pfnew\"><span class=\"pf-plus\" aria-hidden=\"true\">＋</span><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button></div>";
-  h += "</div>";
   if(nArch) h += "<button type=\"button\" class=\"pf-arch\" data-act=\"opentrips\" data-v=\"arch\">"+ic("del", "ii")+"<span>Gelöschte Reisen</span><small>"+nArch+"</small><em class=\"chev\">›</em></button>";
   }
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
-  if(RT[profTab]) h += "<button type=\"button\" class=\"pf-demo\" data-act=\"demo\"><span class=\"pf-demo-ic\" aria-hidden=\"true\">▶</span><span><b>App-Demo ansehen</b><small>Kurze Einführung, ändert nichts an deinen Reisen</small></span></button>";
   h += "</div>";
   el.innerHTML = h; fillPhotos(el); hlThumbs(el); pfStick();
   if(profTab==="welt") wmMount();
@@ -15210,8 +15251,8 @@ function pfmLoad(force){ var me = acct.user && acct.user.uid; if(!me || !fbDb) r
   var cat = PFME && PFME.uid===me ? PFME.cat : ""; PFME = {uid:me, items:PFME && PFME.uid===me ? PFME.items : null, cat:cat, at:Date.now(), busy:true};
   recCol(me).orderBy("at", "desc").limit(300).get().then(function(qs){ if(!PFME || PFME.uid!==me) return;
     PFME.items = qs.docs.map(function(d){ var v = Object.assign({}, d.data()); v.id = d.id; v.src = "recs"; v.key = "pfo:"+me+"/"+d.id; v.fname = v.name || (PROF && PROF.name) || ""; v.cm = v.cm || []; v.photos = v.photos || []; DC.byKey[v.key] = v; return v; });
-    PFME.busy = false; PFME.at = Date.now(); if(typeof profTab!=="undefined" && (profTab==="tips" || profTab==="ph")) renderProfile(); },
-    function(){ if(PFME){ PFME.busy = false; PFME.items = PFME.items || []; PFME.err = true; } if(profTab==="tips" || profTab==="ph") renderProfile(); }); }
+    PFME.busy = false; PFME.at = Date.now(); if(profOpen) renderProfile(); },   // auch Reiter Reisen: Zahl „Tipps“ im Kopf
+    function(){ if(PFME){ PFME.busy = false; PFME.items = PFME.items || []; PFME.err = true; } if(profOpen) renderProfile(); }); }
 function pfmPubHTML(tab){ if(!PFME || !PFME.items) return fbDb ? "<p class=\"note chi-none\">Lädt …</p>" : chiEmpty("Ohne Verbindung lassen sich deine veröffentlichten Orte nicht laden.");
   if(!PFME.items.length) return chiEmpty(PFME.err ? "Inhalte konnten nicht geladen werden." : "Du hast noch keine Orte veröffentlicht. Veröffentlichte Orte (Freunde oder Alle) erscheinen hier so, wie andere sie sehen.");
   var keep = PFO; PFO = PFME; try { return "<div class=\"pfo-body\">"+(tab==="ph" ? pfoPhHTML() : pfoTipsHTML())+"</div>"; } finally { PFO = keep; } }
@@ -22487,24 +22528,61 @@ function ferryLabel(r){ var l = r.legs.filter(function(x){ return x.t==="ride" &
 function loptRow(li, b, m){ return "<button type=\"button\" role=\"menuitem\" class=\"lm-opt fg-keep\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b), m).replace(/^Optionen: /, ""))+"</small></span></button>"; }
 var LMSEG = [["car", "Auto"], ["walk", "Zu Fuß"], ["oepnv", "ÖPNV"], ["bike", "Rad"]];
 function lmSegOf(m){ return m==="ferry" ? "oepnv" : m; }
+/* Start der Routeninfos (Ferdinand 08.12.2026): vorheriger Ort der Etappe oder „Mein Standort“. Die Wahl gilt für alle Etappen und bleibt gemerkt.
+   Der eigene Standort wird als fester Punkt genommen und erst nach 40 m Bewegung erneuert (sonst würden die Wege dauernd neu berechnet). */
+var LMFROM = lsGet("rp-lmfrom")==="me" ? "me" : "prev", LMME = null, LMTICK = null;
+var LMLOC = "<svg viewBox=\"0 0 20 20\" fill=\"currentColor\"><path d=\"M17.6 2.4 2.9 8.7c-.6.3-.5 1.1.1 1.3l5.6 1.6 1.6 5.6c.2.6 1 .7 1.3.1l6.3-14.7c.2-.5-.3-1-.8-.8z\"/></svg>";
+var LMPREV = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"10\" cy=\"10\" r=\"5.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/></svg>";
+function lmMe(){
+  if(!me){ LMME = null; return null; }
+  if(!LMME || dist(LMME, me) > 40) LMME = {id:"me", la:+(+me.la).toFixed(5), lo:+(+me.lo).toFixed(5), n:"Mein Standort"};
+  return LMME;
+}
+function lmSetFrom(v){
+  LMFROM = v==="me" ? "me" : "prev"; try { lsSet("rp-lmfrom", LMFROM); } catch(e){}
+  if(LMFROM==="me" && !me && watchId===null && "geolocation" in navigator) startLocate(true);
+}
+/* Bereich offen: Angaben nachladen, sobald Wege/Verbindungen da sind oder der Standort sich bewegt (nur der Inhalt, Kopf bleibt stehen) */
+function lmTick(){
+  clearInterval(LMTICK); LMTICK = setInterval(function(){
+    var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="lmodes"){ clearInterval(LMTICK); LMTICK = null; return; }
+    if(typeof loptInSheet==="function" && loptInSheet()) return;
+    var li = parseInt((M.getAttribute("data-id")||"").slice(2), 10); if(!isNaN(li)) openLegModes(li, null, "soft");
+  }, 1200);
+}
 function openLegModes(li, btn, keep){
-  var lp = dayLegs(cur)[li]; if(!lp) return; var a = lp[0], b = lp[1], m = legMode(a, b), sg = lmSegOf(m);
+  var lp = dayLegs(cur)[li]; if(!lp) return; var a0 = lp[0], b = lp[1], m = legMode(a0, b), sg = lmSegOf(m);
+  if(LMFROM==="me" && !me && watchId===null && "geolocation" in navigator) startLocate(true);
+  var fromMe = LMFROM==="me", a = fromMe ? lmMe() : a0, noMe = fromMe && !a;
+  if(noMe) a = a0; // nur für die Aufrufe unten; angezeigt wird „Standort wird bestimmt …“
+  else if(fromMe) walkPath(a, b, legVia(a0, b)); // Fußweg ab Standort berechnen lassen (für die Etappe selbst macht das der Tagesplan)
   var mins = function(x){ return Math.max(1, Math.round(x/60))+" Min."; };
   var row = function(k, ico, sub, radio){ return "<button type=\"button\" role=\""+(radio ? "menuitemradio" : "menuitem")+"\" class=\"lm-row"+(radio ? " fg-keep" : " lm-info")+"\" data-act=\""+(radio ? "lmode" : "lmnone")+"\" data-leg=\""+li+"\" data-mode=\""+k+"\""+(radio ? " aria-checked=\""+(m===k)+"\"" : "")+"><span class=\"ai lmi\">"+ico+"</span><span class=\"cm-t\"><b>"+LMNAME[k]+"</b><small>"+sub+"</small></span>"+(radio && m===k ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
   var body = "";
-  if(sg==="walk"){ var wd = walkDist(a, b, legVia(a, b)) || dist(a, b)*1.25; body = row("walk", LMWALK, mins(wd/1.33)+" · "+fmtDist(wd)); }
-  else if(sg==="car"){ var cp = carPath(a, b, legVia(a, b)), ce = cp || carEst(a, b, legVia(a, b)); body = row("car", LMCAR, (cp ? "" : "ca. ")+mins(ce.secs)+" · "+fmtDist(ce.d)+" · ohne Verkehr")+loptRow(li, b, "car"); }
+  if(noMe){ var sw = watchId!==null || !("geolocation" in navigator) ? "Standort wird bestimmt …" : "Standort nicht freigegeben"; body = "<button type=\"button\" role=\"menuitem\" class=\"lm-row lm-info\" data-act=\"lmnone\"><span class=\"ai lmi\">"+LMLOC+"</span><span class=\"cm-t\"><b>Mein Standort</b><small>"+sw+"</small></span></button>"; }
+  else if(sg==="walk"){ var wd = walkDist(a, b, legVia(a0, b)) || dist(a, b)*1.25; body = row("walk", LMWALK, mins(wd/1.33)+" · "+fmtDist(wd)); }
+  else if(sg==="car"){ var cp = carPath(a, b, legVia(a0, b)), ce = cp || carEst(a, b, legVia(a0, b)); body = row("car", LMCAR, (cp ? "" : "ca. ")+mins(ce.secs)+" · "+fmtDist(ce.d)+" · ohne Verkehr")+loptRow(li, b, "car"); }
   else if(sg==="bike"){ var br = bikeRoute(a, b); body = row("bike", LMBIKE, br.wait ? (CB.err ? "Daten nicht erreichbar" : "Stationen werden geladen …") : br.nosys ? "Hier kein Leihrad-System mit Live-Daten" : br.none ? "Keine passende Station in der Nähe" : mins(br.secs)+" · inkl. Wege zur Station"); }
   else {
-    var tr = transit(a, b, cur, legXq(a, b)), fa = ferryAlts(a, b, cur);
+    var tr = transit(a, b, cur, legXq(a0, b)), fa = ferryAlts(a, b, cur);
     body = row("oepnv", LMSUB, tr.load ? "Verbindung wird gesucht …" : tr.none ? "Keine Verbindung gefunden" : tr.err ? "Fahrplan-Auskunft nicht erreichbar" : tr.walk ? "Kein Umstieg sinnvoll – zu Fuß schneller" : mins(tr.secs)+(tr.ext ? " · "+tr.legs.filter(function(l){ return l.t==="ride"; }).map(function(l){ return lineName(l.r); }).join(" › ") : ""), true)+
       row("ferry", LMFERRY, fa===null ? "Fahrpläne werden geladen …" : !fa.length ? "Keine sinnvolle Fährverbindung" : mins(fa[0].secs)+" · "+esc(ferryLabel(fa[0])), true)+
       loptRow(li, b, "oepnv");
   }
   var seg = "<div class=\"lm-seg\" role=\"radiogroup\" aria-label=\"Routenart\">"+LMSEG.map(function(x){ var ico = {car:LMCAR, walk:LMWALK, oepnv:LMSUB, bike:LMBIKE}[x[0]];
     return "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+(sg===x[0])+"\" aria-label=\""+x[1]+"\" title=\""+x[1]+"\">"+ico+"</button>"; }).join("")+"</div>";
-  var html = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Unterwegs</b><small>"+esc(a.n || "Start")+" → "+esc(b.n || "Ziel")+"</small></div></div>"+seg+"<div class=\"lm-body\">"+body+"</div>";
+  var html = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Unterwegs</b><small>"+(fromMe ? "Mein Standort" : esc(a0.n || "Start"))+" → "+esc(b.n || "Ziel")+"</small></div></div>"+
+    "<div class=\"lm-from\" role=\"radiogroup\" aria-label=\"Start\"><button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmfrom\" data-leg=\""+li+"\" data-from=\"prev\" aria-checked=\""+!fromMe+"\" title=\"Ab "+esc(a0.n || "vorherigem Ort")+"\">"+LMPREV+"<span>"+esc(a0.n || "Vorheriger Ort")+"</span></button>"+
+    "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmfrom\" data-leg=\""+li+"\" data-from=\"me\" aria-checked=\""+fromMe+"\" title=\"Ab meinem Standort\">"+LMLOC+"<span>Mein Standort</span></button></div>"+
+    seg+"<div class=\"lm-body\">"+body+"</div>";
   var M = $("jpMenu");
+  if(keep==="soft"){
+    // nur nachladen: Inhalt ersetzen, wenn er sich geändert hat (kein Flackern, gedrückte Knöpfe bleiben)
+    var bd = M && M.querySelector(".lm-body"), nb = document.createElement("div"); nb.innerHTML = body;
+    if(bd && bd.innerHTML!==nb.innerHTML) bd.innerHTML = body;
+    var tt = M && M.querySelector(".lm-tt small"); if(tt && tt.textContent!==(fromMe ? "Mein Standort" : (a0.n || "Start"))+" → "+(b.n || "Ziel")) tt.textContent = (fromMe ? "Mein Standort" : (a0.n || "Start"))+" → "+(b.n || "Ziel");
+    return;
+  }
   if(keep && M && M.getAttribute("data-kind")==="lmodes"){
     // an Ort und Stelle ersetzen: der Bereich hat eine feste Höhe, Kopf und Umschalter bleiben stehen, nur der Inhalt darunter ändert sich
     M.innerHTML = html; return;
@@ -22515,6 +22593,7 @@ function openLegModes(li, btn, keep){
   M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="lmodes") return;
   M.classList.add("lm-sheet"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Unterwegs auf dieser Etappe");
   var sr = document.createElement("div"); sr.id = "lmScrim"; document.body.insertBefore(sr, M);
+  lmTick();
 }
 var CB_BASE = "https://gbfs.lyft.com/gbfs/1.1/bkn/en/", CBCOL = OV.col.bike, BIKE = 4.2; // Fahrgeschwindigkeit in m/s (ca. 15 km/h)
 var CBNYC = [{n:"Citi Bike", by:"Citi Bike (Lyft)", web:"https://citibikenyc.com/how-it-works", info:CB_BASE+"station_information.json", stat:CB_BASE+"station_status.json"}];
@@ -27674,6 +27753,7 @@ document.addEventListener("click", function(e){
         // ÖPNV im Umschalter: bisherige Wahl U-Bahn & Bus / Fähre behalten
         if(t.getAttribute("data-seg") && lmm==="oepnv" && legMode(lp[0], lp[1])==="ferry") lmm = "ferry";
         setLegMode(lp[0], lp[1], lmm); renderSheet(); scheduleOverlay(); openLegModes(lmi, null, true); } else closeJpMore(); break;
+    case "lmfrom": lmSetFrom(t.getAttribute("data-from")); openLegModes(parseInt(t.getAttribute("data-leg"),10), null, true); break;
     case "lmnone": break;
     case "lmclose": closeJpMore(); break;
     case "legvis": var lp = dayLegs(cur)[+t.getAttribute("data-leg")]; if(lp){ var hk = legKey(lp[0], lp[1]); if(!layers.route){ dayLegs(cur).forEach(function(pr){ legHid[legKey(pr[0], pr[1])] = 1; }); layers.route = true; lsSet("nyc-l-route","1"); applyLayers(); }

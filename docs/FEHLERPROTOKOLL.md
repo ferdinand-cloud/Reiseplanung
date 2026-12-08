@@ -13,7 +13,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Lösung (zentral, 21-zurueckwischen.js):** `mapSnap()` hält die Lage auf der Karte fest (Tagesplan-Bereich mit Höhe, Reiter, Tag, Scrollstand; Reise-Menü mit Filter und Scrollstand; Ortskarte; Kartenausschnitt), `mapRestore()` stellt sie her. (1) `pgFrom()` merkt sie jetzt auch, wenn man von der Karte kommt, `pgBack()` stellt sie wieder her (Planer, Chat). (2) Allgemeine Rückkehr `RETW`: Vor JEDEM Tipp auf ein Bedienelement (Klick-Abhörer auf `window`, läuft vor allen Aktionen) wird die Lage gemerkt. Schließt der Tipp dabei das Reise-Menü oder klappt den Tagesplan ein und öffnet etwas Großes direkt unter `<body>` (Seite, Bereich von unten, Pop-up), wartet RETW, bis das wieder zu ist, und stellt dann die Lage her – egal ob ×, Zurück-Pfeil oder Wischen. Ausnahmen: Wechsel auf eine Seite der Leiste dazwischen, und Schließen, das selbst woandershin führt (z. B. „Tag auf der Karte planen“ ändert Tag/Höhe → dessen Ziel gilt). Die Ortskarte aus dem Tagesplan (`SHRET`, v806) nutzt jetzt dieselbe `mapSnap`/`mapRestore`.
 
-**Version:** SW v807. **Tests:** „Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankündigen schließen …“ und „Verlauf: Ort aus dem Tagesplan-Bereich …“.
+**Version:** SW v810. **Tests:** „Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankündigen schließen …“ und „Verlauf: Ort aus dem Tagesplan-Bereich …“.
 
 ---
 
