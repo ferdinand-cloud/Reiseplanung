@@ -17,12 +17,6 @@ function thumbOf(ph){
 }
 function firstThumb(id){ var a = ((T().photos||{})[id]) || []; for(var i = a.length - 1; i >= 0; i--){ var t = thumbOf(a[i]); if(t) return t; } return null; }
 var cpN = 0, WISHN = 0; // WISHN: Anzahl gezeichneter Wunsch-Pins
-function mkShadow(x, y, r){ return "<ellipse cx=\""+f1(x)+"\" cy=\""+f1(y+r*.28)+"\" rx=\""+f1(r*1.02)+"\" ry=\""+f1(r*.98)+"\" fill=\"#0b1219\" opacity=\".22\"/>"; }
-function mkPhoto(x, y, r, img, ring, op){
-  var id = "cp"+(cpN++);
-  return "<g opacity=\""+(op==null?1:op)+"\">"+mkShadow(x, y, r+2.5)+"<circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r+2.5)+"\" fill=\""+ring+"\"/><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r+.6)+"\" fill=\"#fff\"/>"+
-    "<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r-.6)+"\"/></clipPath><image href=\""+img+"\" x=\""+f1(x-r)+"\" y=\""+f1(y-r)+"\" width=\""+f1(2*r)+"\" height=\""+f1(2*r)+"\" clip-path=\"url(#"+id+")\" preserveAspectRatio=\"xMidYMid slice\"/></g>";
-}
 /* Beschriftung als kleine Glas-Pille */
 var LBLQ = [];
 function mkLabel(x, y, txt, strong, pri){ LBLQ.push({x:x, y:y, txt:txt, strong:strong, pri:pri==null ? (strong ? 2 : 1) : pri}); return ""; }
@@ -649,8 +643,6 @@ function centerOn(p, z){
   if(!hasLoc(p) || !map) return;
   map.easeTo({center:[p.lo, p.la], zoom: Math.max(map.getZoom(), z || zoomFor(3.2, p.la)), offset: visCenterOffset(), duration: reduceMotion?0:500});
 }
-// Punkt dort zeigen, wo ihn das geöffnete Fenster nicht verdeckt (über oder unter dem Fenster)
-function centerAround(p, z){ revealPoint(p, z, true); }
 // Punkt so zeigen, dass weder Fenster noch Karte des Ortes noch das Blatt ihn verdecken:
 // er kommt in die Mitte des größten freien Bereichs. always=false: nur bewegen, wenn er gerade verdeckt ist.
 function revealPoint(p, z, always, again){

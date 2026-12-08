@@ -36,7 +36,6 @@ function plDur(a, b, m){
   if(h < 1) return Math.max(10, Math.round(h * 6) * 10)+" min";
   var r = Math.round(h * 2) / 2; return String(r).replace(".", ",")+" h";
 }
-function plOn(){ return PL.open; }
 function plOpen(v){
   var t = T(); if(!t || t.ziel || noTrip()) return;
   if(!PL.open) PL.ret = pgFrom();   // Verlauf: Schließen führt dorthin zurück, wo man herkam (z. B. Profil)
@@ -524,10 +523,6 @@ function openRatePick(id, btn){
   RATES.forEach(function(r){ h += "<button type=\"button\" data-act=\"rate\" data-v=\""+r[0]+"\" role=\"menuitemradio\" aria-checked=\""+(v===r[0])+"\" class=\"rp"+(v===r[0]?" sel":"")+"\" style=\"--rc:"+r[2]+"\"><span class=\"ai\"><i class=\"dot\"></i></span><span>"+r[1]+"</span>"+(v===r[0] ? "<b class=\"ck\">✓</b>" : "")+"</button>"; });
   jpPopover(id, btn, h, "rate");
 }
-function rateRow(id){
-  var v = rateOf(id);
-  return "<div class=\"rate\" role=\"group\" aria-label=\"Bewertung\">"+RATES.map(function(r){ return "<button type=\"button\" data-act=\"rate\" data-v=\""+r[0]+"\" aria-pressed=\""+(v===r[0])+"\" style=\"--rc:"+r[2]+"\">"+r[1]+"</button>"; }).join("")+"</div>";
-}
 function rateBadge(id){ var ov = isOver(id) ? " <span class=\"rbadge\" style=\"--rc:"+RATE_OLD[2]+"\">Overrated</span>" : "", v = rateOf(id); if(!v) return ov; var r = rateDef(v); if(!r) return ov; return rateBadge0(r)+ov; }
 function rateBadge0(r){ return " <span class=\"rbadge\" style=\"--rc:"+r[2]+"\">"+r[1]+"</span>"; }
 function jLine(id){ var p = P(id); return "• "+p.n+(timeOf(id)?" ("+timeOf(id)+")":"")+": "; }
@@ -861,7 +856,6 @@ function cmLike(cid){
   document.addEventListener("mousedown", start); document.addEventListener("mousemove", function(e){ if(y0!==null) move(e); }); document.addEventListener("mouseup", end);
   document.addEventListener("click", function(e){ var g = e.target.closest && e.target.closest(".pv-panel .pv-grip"); if(!g) return; PVFULL = !PVFULL; phMetaRefresh(); });
 })();
-function saveBtn(ph){ return (isRO() ? "" : "<button type=\"button\" class=\"pv-save pv-mv\" data-act=\"phmovepop\" data-ph=\""+ph+"\" title=\"Einem anderen Ort zuordnen\">"+ic("pin")+"<span>Ort</span></button>") + "<button type=\"button\" class=\"pv-save"+(CAMF[ph] && !CAMF[ph].saved ? " hot" : "")+"\" data-act=\"phsave\" data-ph=\""+ph+"\" title=\"In der Fotomediathek sichern\">"+ic("download")+"<span>"+(CAMF[ph] && !CAMF[ph].saved ? "In Fotos sichern" : "Sichern")+"</span></button>"; }
 /* „Mehr“ in der Foto-Ansicht: Zuordnen, Sichern, Löschen */
 function openPhMore(ph, btn){
   var own = phPlace(ph) || (jp && jp.pid), op = P(own), I = function(d, cls){ return "<span class=\"ai"+(cls?" "+cls:"")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };

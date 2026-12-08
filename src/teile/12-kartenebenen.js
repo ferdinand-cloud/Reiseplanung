@@ -145,7 +145,6 @@ lsList("rp-doff").forEach(function(id){ DOFF[id] = 1; }); // ausgeblendete Linie
 var DL = (function(){ try { return JSON.parse(lsGet("rp-dl")||"{}") || {}; } catch(e){ return {}; } })();
 if("train" in DL && !("sbahn" in DL)){ DL.sbahn = DL.reg = DL.long = DL.train; lsSet("rp-dl", JSON.stringify(DL)); } // Züge seit v442 nach Art getrennt
 function inNYC(c){ return c.la > 40.45 && c.la < 41.0 && c.lo > -74.35 && c.lo < -73.6; }
-function isDest(){ return !!DEST; }
 /* Kartenebenen aus OpenStreetMap: Reise außerhalb New Yorks oder Karte zeigt gerade einen Ort außerhalb New Yorks */
 function dynOn(){ return !!DEST || VT.out; }
 /* Mittelpunkt des Ziels: Ort des aktuellen Tags (Reisen mit mehreren Städten), sonst Mitte der Reise */
@@ -1269,6 +1268,5 @@ function allPOn(){ return lsGet("rp-l-allp")==="1"; }
 // „Erledigte ausblenden“ gilt nur für die Liste; auf der Karte entscheidet der Filter „Besuchte Orte & Fotospots“
 function mapHid(id){ return !visOn() && !!T().done[id]; }
 function onScreen(q, pad){ return q[0]>-pad && q[0]<W+pad && q[1]>-pad && q[1]<H+pad; }
-function upright(deg){ deg = ((deg%360)+540)%360-180; if(deg>90) deg-=180; if(deg<-90) deg+=180; return deg; }
 function f1(n){ return n.toFixed(1); }
 

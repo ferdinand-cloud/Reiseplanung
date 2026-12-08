@@ -23,6 +23,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Tests:** „Chat-Analyse 08.12.: …“ (4 neue), Gruppenchat-/Reisechat-Test angepasst; Regeln: `firestore/regeln-test-chatprivat.mjs` 33/33.
 ---
 
+## 2026-12-08 · Datenmüll: Löschen von Orten und Reisen ließ Fotos und Unterdaten zurück (Analyse Punkt 5)
+
+**Meldung:** Nacht-Analyse 08.12. (1.2, 1.3).
+
+**Ursache:** (1) Ort löschen gab es zweimal (`deletePlace` beim Wischen, Aktion `delplace` im Menü), beide entfernten nur `places`, `done`, `times` und den Platz im Tag. Liegen blieben Foto-Liste und Foto-Dokumente (`trips/{id}/photos`, Base64 bis 900 KB), Bewertungen (`rating`, `rateU`, `overrated`, `overU`), Notizen, Privat-Merker, Bildunterschriften und Wege-Einstellungen. (2) Reise endgültig löschen schreibt nur die Hülle `{json:"", deleted:true}` und löscht `priv/data`; Firestore löscht Unter-Sammlungen nicht mit, `photos`, `comments`, `pcomments`, `loc`, `share` blieben.
+
+**Lösung:** Eine Löschfunktion `deletePlace` → `placePurge` (alle Felder zu dem Ort) für Wischen und Menü; die Fotos selbst (Gerät + Konto) löscht `phPurge` erst, wenn „Rückgängig“ abgelaufen ist (`undoLater`, Rückgängig verwirft es). Beim endgültigen Löschen einer eigenen Reise leert `tripPurgeSubs` die Unter-Sammlungen in 50er-Schritten (fremde Live-Standorte erst mit Regelsatz (14)). Altbestand: Konto › Daten › „Datenmüll prüfen“ zählt nur lesend (REST count/select, keine Fotodaten); gelöscht wird erst nach Ferdinands Freigabe.
+
+**Tests:** „Altlasten: Ort löschen nimmt …“, „Altlasten: Reise endgültig löschen leert …“, „Altlasten: Datenmüll prüfen …“.
+
+---
+
 ## 2026-12-08 · Klicktest rot: Karten-Menü „springt“ beim Öffnen von Wünsche (Analyse Punkt 6)
 
 **Meldung:** Nacht-Analyse 08.12. (Volllauf lokal): „Karten-Menü verändert sich beim Öffnen von Wünsche: 311,533 → 256,588“ (55 px höher).

@@ -3512,7 +3512,7 @@ await test("Tickets entfernt: kein Ticket-Eintrag an Etappe, Ort und in der Demo
 
 await test("Events entfernt: kein Menüpunkt am Ort, im Tag-⋯ (Telefon und Desktop) und im Konto; alte Event-Einträge bleiben erhalten", async () => {
   await seed();
-  await rp(`(function(){ tmKey = "alt"; var t = T(); t.places.e_alt = {id:"e_alt", n:"Altes Konzert", c:"event", loc:"p3", la:t.places.p3.la, lo:t.places.p3.lo, list:"l_main", note:"", addr:"in X", nl:1}; t.order[cur] = (t.order[cur]||[]).concat(["e_alt"]); renderSheet(); })()`);
+  await rp(`(function(){ lsSet("rp-tmkey", "alt"); var t = T(); t.places.e_alt = {id:"e_alt", n:"Altes Konzert", c:"event", loc:"p3", la:t.places.p3.la, lo:t.places.p3.lo, list:"l_main", note:"", addr:"in X", nl:1}; t.order[cur] = (t.order[cur]||[]).concat(["e_alt"]); renderSheet(); })()`);
   // Ort → Mehr: kein „Events“
   await rp(`(function(){ setSheet("mid"); select("p3"); })()`); await page.waitForTimeout(250);
   await click("#card [data-act=cardmore]");
@@ -3527,7 +3527,7 @@ await test("Events entfernt: kein Menüpunkt am Ort, im Tag-⋯ (Telefon und Des
   // Konto: kein Ticketmaster-Bereich, auch wenn ein alter Schlüssel auf dem Gerät liegt
   await rp(`closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(200);
   ok(!/Ticketmaster|Events/.test(await page.locator("#acctPop").innerText()), "Konto zeigt noch Events/Ticketmaster");
-  await rp(`closeSettings(); tmKey = ""; true`);
+  await rp(`closeSettings(); true`);
   ok(await rp(`T().places.e_alt && T().places.e_alt.c==="event"`), "Alter Event-Eintrag verändert");
 });
 
@@ -9630,7 +9630,8 @@ await test("Follower-Seite: Unterfenster (Leute suchen, Gruppen, Gruppe, neue Fo
   await rp(`closeProfile(); fbDb = null; FR.friends = []; FR.followers = []; FR.following = []; FR.inc = []; FG = []; true`);
 });
 
-await test("Freunde: bestehende Freundschaften werden einmalig zu gegenseitigem Folgen, einseitiges Folgen = Anfrage, sonst nichts geändert", async () => {
+await test("Freunde: gegenseitiges Folgen = Freunde, einseitiges Folgen = Anfrage; alte Freundschaftsanfragen (friendReqs/fmig) werden nicht mehr gelesen oder umgewandelt", async () => {
+  // Umwandlung friendReqs → follows abgeschlossen, Code entfernt (Ferdinand 08.12.2026, Analyse Punkt 15)
   await seed();
   await rp(`window.__w = []; window.__snap = {}; window.__fmig = {"u_old_u_me":1};
     var REQ = [{id:"u_anna_u_me", from:"u_anna", to:"u_me", status:"accepted", fromEmail:"a@x.de", toEmail:"me@test.de", at:5},
@@ -9639,7 +9640,7 @@ await test("Freunde: bestehende Freundschaften werden einmalig zu gegenseitigem 
                {id:"u_y_u_me", from:"u_y", to:"u_me", status:"pending", at:8},
                {id:"u_old_u_me", from:"u_old", to:"u_me", status:"accepted", at:9}];
     var snap = function(list){ return {docs:list.map(function(v){ var c = Object.assign({}, v), id = c.id; delete c.id; return {id:id, data:function(){ return Object.assign({}, c); }}; }), docChanges:function(){ return []; }, size:list.length, metadata:{}}; };
-    var q = function(col){ var f = null, v = null, o = {where:function(a, b, c){ f = a; v = c; return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, get:function(){ return Promise.resolve({docs:[]}); },
+    window.__cols = []; var q = function(col){ __cols.push(col); var f = null, v = null, o = {where:function(a, b, c){ f = a; v = c; return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, get:function(){ return Promise.resolve({docs:[]}); },
       onSnapshot:function(cb){ var k = col+":"+f; __snap[k] = function(list){ cb(snap(list.filter(function(r){ return r[f]===v; }))); }; if(col==="friendReqs") setTimeout(function(){ __snap[k](REQ); }, 0); else setTimeout(function(){ __snap[k]([]); }, 0); return function(){}; },
       doc:function(id){ return d(col, id); }}; return o; };
     var d = function(col, id){ return {id:id, collection:function(c){ return q(col+"/"+id+"/"+c); }, get:function(){ return Promise.resolve({exists: col==="fmig" ? !!__fmig[id] : false, data:function(){ return {}; }}); }, set:function(v){ __w.push(["set", col+"/"+id, v]); return Promise.resolve(); }, update:function(v){ __w.push(["upd", col+"/"+id, v]); return Promise.resolve(); }, delete:function(){ __w.push(["del", col+"/"+id]); return Promise.resolve(); }, onSnapshot:function(){ return function(){}; }, __p:col+"/"+id}; };
@@ -9648,13 +9649,8 @@ await test("Freunde: bestehende Freundschaften werden einmalig zu gegenseitigem 
   await page.waitForTimeout(400);
   const W = await rp(`JSON.stringify(__w)`);
   const has = (p, f) => rp(`__w.some(function(w){ return w[0]==="bset" && w[1]===${JSON.stringify(p)} && (${f || "true"}); })`);
-  ok(await has("follows/u_anna_u_me", `w[2].from==="u_anna" && w[2].to==="u_me" && w[2].mig==="u_anna_u_me" && w[2].fromEmail==="a@x.de"`), "Anna folgt mir nicht: "+W);
-  ok(await has("follows/u_me_u_anna", `w[2].from==="u_me" && w[2].fromEmail==="me@test.de"`), "Ich folge Anna nicht: "+W);
-  ok(await has("fmig/u_anna_u_me") && await has("follows/u_me_u_lu") && await has("follows/u_lu_u_me") && await has("fmig/u_me_u_lu"), "Zweite Freundschaft nicht umgewandelt: "+W);
-  ok(await has("follows/u_me_u_z", `w[2].st==="req"`) && !(await has("follows/u_z_u_me")), "Offene eigene Anfrage nicht zur Anfrage zum Folgen: "+W);
-  ok(await has("follows/u_y_u_me", `w[2].st==="req"`) && !(await has("follows/u_me_u_y")), "Offene Anfrage an mich nicht zur Anfrage zum Folgen: "+W);
-  ok(!(await rp(`__w.some(function(w){ return /u_old/.test(w[1]); })`)), "Schon umgewandelte Freundschaft erneut angelegt: "+W);
-  ok(await rp(`__w.every(function(w){ return w[0]==="bset" && /^(follows|fmig)\\//.test(w[1]); })`), "Andere Daten verändert: "+W);
+  ok(W==="[]", "Beim Anmelden wird noch etwas geschrieben (alte Umwandlung?): "+W);
+  ok(await rp(`!__cols.some(function(c){ return /^(friendReqs|fmig)/.test(c); })`), "Alte Freundschaftsanfragen werden noch abgefragt: "+await rp(`JSON.stringify(__cols)`));
   // Wenn die Folgen-Dokumente da sind: Freunde = gegenseitig
   await rp(`var F = window.F0 = [{id:"u_anna_u_me", from:"u_anna", to:"u_me", fromEmail:"a@x.de", mig:"x", at:5}, {id:"u_me_u_anna", from:"u_me", to:"u_anna", fromEmail:"me@test.de", at:5}, {id:"u_y_u_me", from:"u_y", to:"u_me", at:8, st:"req"}, {id:"u_me_u_z", from:"u_me", to:"u_z", at:7, st:"req"}];
     __snap["follows:to"](F); __snap["follows:from"](F); true`);
@@ -11597,6 +11593,41 @@ await test("Altlasten: Reise endgültig löschen leert Fotos, Kommentare, privat
   ok(r==='{"n":126,"del":{"photos":120,"comments":3,"pcomments":1,"loc":1,"share":1},"left":"photos:0,comments:0,pcomments:0,loc:1,share:0"}', "Unter-Sammlungen nicht geleert: "+r);
   // der Lösch-Abgleich des Besitzers ruft es auf
   ok(await rp(`String(acctPush).indexOf("tripPurgeSubs(id)") > -1`), "acctPush ruft tripPurgeSubs nicht auf");
+});
+
+await test("Altlasten: Datenmüll prüfen (Konto › Daten) zählt Reste gelöschter Reisen und Orte – nur lesend", async () => {
+  // Ferdinand 08.12.2026 (Analyse Punkt 5): Altbestand suchen und als Liste mit Anzahl vorlegen, gelöscht wird nichts
+  await seed();
+  await rp(`(function(){
+    window.__mw = []; window.__mq = [];
+    var t = T(); t.rating = {p1:3, weg1:4}; t.notes = {weg1:"x", weg2:"y"}; t.rateU = {u_me:{weg2:2}}; t.photos.weg1 = ["ph_x"]; save();
+    var live = JSON.stringify(t), docs = [
+      {id:"t_test", v:{owner:"u_me", members:["u_me"], viewers:[], json:live, name:"Testreise"}},
+      {id:"t_weg", v:{owner:"u_me", members:["u_me","u_b"], viewers:[], json:"", deleted:true, name:"Alte Reise"}},
+      {id:"t_fremd", v:{owner:"u_b", members:["u_b","u_me"], viewers:["u_me"], json:live, name:"Beobachtet"}},
+      {id:"t_leer", v:{owner:"u_me", members:["u_me"], json:"", deleted:true, name:"Leer"}}];
+    // fbDb als Attrappe, die jeden Aufruf beantwortet (auch anderer App-Teile) und Schreibzugriffe mitschreibt; die Reisen kommen über myTrips
+    var W = {set:1, update:1, delete:1, add:1, commit:1, runTransaction:1};
+    var mk = function(){ var f = function(){}; return new Proxy(f, {get:function(o, k){ if(k==="then") return undefined; return function(){ if(W[k]) __mw.push(String(k)); if(k==="onSnapshot") return function(){}; if(k==="get" || W[k]) return W[k] ? Promise.resolve() : Promise.resolve({docs:[], exists:false, size:0, data:function(){ return {}; }, forEach:function(){}}); return mk(); }; }}); };
+    fbDb = mk();
+    window.__myt = myTrips; myTrips = function(){ return {get:function(){ return Promise.resolve({docs:docs.map(function(d){ return {id:d.id, data:function(){ return d.v; }}; })}); }}; };
+    muellRest = function(path, body){ __mq.push(path);
+      var tid = path.split("/")[1].split(":")[0];
+      if(/runAggregationQuery$/.test(path)){ var c = body.structuredAggregationQuery.structuredQuery.from[0].collectionId, N = tid==="t_weg" ? {photos:12, comments:3, pcomments:0, loc:1} : {};
+        return c==="loc" && tid==="t_weg" ? Promise.reject(new Error("PERMISSION_DENIED")) : Promise.resolve([{result:{aggregateFields:{n:{integerValue:String(N[c]||0)}}}}]); }
+      return Promise.resolve([{document:{name:"x/photos/ph_a", fields:{place:{stringValue:"p4"}}}}, {document:{name:"x/photos/ph_x", fields:{place:{stringValue:"weg1"}}}}, {document:{name:"x/photos/ph_alt", fields:{place:{stringValue:"weg9"}}}}, {document:{name:"x/photos/ph_tag", fields:{place:{stringValue:""}}}}, {}]); };
+    closeMenus(); accView = "s-daten"; openSettings(); })(); true`);
+  await page.waitForTimeout(300);
+  ok(await visible('#acctPop [data-v=s-muell]'), "Eintrag „Datenmüll prüfen“ fehlt unter Daten");
+  await page.locator('#acctPop [data-v=s-muell]').click(); await page.waitForTimeout(600);
+  const txt = await page.locator("#acctPop").innerText();
+  ok(/Alte Reise/.test(txt) && /12 Fotos · 3 Kommentare · 0 private Kommentare · \? Standorte/.test(txt), "Gelöschte Reise nicht richtig gezählt: "+txt);
+  ok(/Testreise/.test(txt) && /1 Foto ohne Ort im Konto/.test(txt) && /5 Einträge .* zu 2 gelöschten Orten/.test(txt), "Reste gelöschter Orte nicht richtig gezählt: "+txt);
+  ok(!/Beobachtet|Leer/.test(txt), "Beobachtete oder leere Reise in der Liste: "+txt);
+  // Schreibzugriffe der App (Abgleich der Reisen über die Attrappe) zählen nicht – geprüft wird: das Prüfen selbst schreibt nichts
+  ok(await rp(`__mq.length >= 6 && __mq.every(function(p){ return /:(runQuery|runAggregationQuery)$/.test(p); }) && ![muellScan, muellRest, muellCount, muellPhotoPlaces, muellHTML].some(function(f){ return /\\.(set|update|delete|add)\\(|runTransaction|batch\\(|"(PATCH|DELETE)"/.test(String(f)); })`), "Prüfen schreibt oder löscht etwas: "+await rp(`JSON.stringify(__mq)`));
+  await shot("datenmuell-pruefen");
+  await rp(`closeSettings(); fbDb = null; MUELL = null; myTrips = __myt; true`);
 });
 
 srv.close();

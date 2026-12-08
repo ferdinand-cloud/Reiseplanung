@@ -103,7 +103,6 @@ function bestInsert(k, p){
 }
 /* neue Punkte kommen immer ans Ende des Tagesplans */
 function insertIdx(k, p){ var o = ord(k), n = o.length; return hFree(k) && n > 1 && isHStop(o[n-1]) && !T().done[o[n-1]] ? n-1 : n; } // freier Tag: vor das End-Hotel
-function addLabel(k, p){ return ""; }
 function dayHasCat(k, c){ return ord(k).some(function(id){ return P(id).c===c; }); }
 function suggest(k, n){
   var D = dayByKey(k); if(!D) return [];
@@ -517,7 +516,6 @@ function onMove(){
   v3dShow(); globeBg(); k2Rot();
   scheduleOverlay();
 }
-function applyView(){ onMove(); }
 /* ---------- 3D-Gebäude: Höhen aus den OpenFreeMap-Kacheln, Karte mit zwei Fingern kippbar ---------- */
 var b3dOn = true; // 3D-Gebäude sind Standard (kein Schalter mehr)
 function apply3d(silent){
@@ -987,14 +985,6 @@ function vm2Pick(i){
   if(to!==VM2.li && from){ var mv = legVia(from[0], from[1]).slice(), mq = mv.splice(VM2.vi, 1)[0]; if(mq){ setLegVia(from[0], from[1], mv); addVia(dest[0], dest[1], {la:mq[0], lo:mq[1]}); } }
   closeCatPop(); VM2 = null; layers.route = true; renderSheet(); scheduleOverlay();
   toast("Wegpunkt liegt jetzt zwischen „"+(dest[0].n || "Hotel")+"“ und „"+(dest[1].n || "Hotel")+"“", false);
-}
-function openViaMove(li, vi){
-  var LG = dayLegs(cur), lp = LG[li]; if(!lp) return;
-  var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Strecke wählen\"><div class=\"pop-head\"><h4>Strecke wählen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<p class=\"note\" style=\"margin:0 2px 10px\">Zwischen welchen beiden Punkten soll der Wegpunkt den Fußweg lenken?</p><div class=\"pop-list addlist\">";
-  LG.forEach(function(pr, j){ if(!hasLoc(pr[0]) || !hasLoc(pr[1]) || pr[0].id==="me") return; var on = j===li;
-    h += "<button type=\"button\" data-act=\"viamove\" data-leg=\""+li+"\" data-vi=\""+vi+"\" data-to=\""+j+"\""+(on ? " aria-current=\"true\" class=\"vm-on\"" : "")+"><span class=\"ai vm-n\">"+(j+1)+"</span><span class=\"dt\"><b>"+esc(pr[0].n || "Hotel")+" → "+esc(pr[1].n || "Hotel")+"</b><small>"+(on ? "aktuell" : legMode(pr[0], pr[1])==="walk" ? "zu Fuß" : "Fußweg zur bzw. von der Station")+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; });
-  h += "</div></div>"; $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 function lpToVia(){
   var p = lpPt; lpClose(); if(!p || !dayByKey(cur)) return;

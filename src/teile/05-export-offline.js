@@ -215,7 +215,6 @@ function frReqHTML(){
   FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\""+pfoA(r.uid)+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
   return h+"</div></div>";
 }
-function openFrPop(kind){ FRPOP = kind; if(kind==="req") frMarkRead(); frPopRender(true); refreshSettings(); }
 function frPopRender(first){
   var cp = $("catPop"); if(!FRPOP) return;
   if(!first && (cp.hidden || !cp.querySelector(".fr-pop"))){ FRPOP = ""; return; }
@@ -329,7 +328,6 @@ function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INV
 var invRole = "member";
 function invLocal(mail){ var m = META[S.cur]; if(!m) return; if(m.invites.indexOf(mail)<0) m.invites.push(mail); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==mail; }); if(invRole==="viewer") m.viewInvites.push(mail); }
 function invUpd(mail){ var FV = window.firebase.firestore.FieldValue, u = {invites:FV.arrayUnion(mail)}; u.viewInvites = invRole==="viewer" ? FV.arrayUnion(mail) : FV.arrayRemove(mail); return u; }
-function roleSeg(cur, act, extra){ return "<span class=\"rseg\">"+[["member","Mitreisende"],["viewer","Beobachter"]].map(function(r){ return "<button type=\"button\" data-act=\""+act+"\" data-v=\""+r[0]+"\""+(extra||"")+" aria-pressed=\""+(cur===r[0])+"\">"+r[1]+"</button>"; }).join("")+"</span>"; }
 /* ---------- Offline-Karte: Kartenkacheln des Reisegebiets vorab laden (eigener Zwischenspeicher, den der Service Worker nutzt) ---------- */
 var OFF = {run:null, done:0, all:0, err:0}, OFFTPL = null, OFFMAX = 1500;
 function offKey(tid){ return "rp-off-"+tid; }
@@ -606,3 +604,78 @@ function delTripNow(){
   confirmKey = null; sel = null; tdraft = null; tab = "day"; save(); dirty(); pickDefaultDay(); toast("Reise „"+tn+"“ gelöscht", true); renderAll(); fitDay();
 }
 
+/* ---------- Datenmüll prüfen (Ferdinand 08.12.2026, Analyse Punkt 5): NUR LESEN, nichts wird gelöscht ----------
+   Konto › Daten › „Datenmüll prüfen“ zählt Altbestand aus der Zeit, bevor Löschen alles mitnahm:
+   (a) endgültig gelöschte eigene Reisen (Hülle deleted:true): verbliebene Fotos, Kommentare, private Kommentare, Live-Standorte;
+   (b) bestehende Reisen (Besitzer/Mitreisende): Foto-Dokumente gelöschter Orte, Bewertungen/Notizen/Merker zu gelöschten Orten.
+   Zählen über die Firestore-REST-Schnittstelle: Anzahl per runAggregationQuery (keine Fotodaten), Fotos per runQuery mit nur dem Feld „place“. */
+var MUELL = null;
+var MUELLF = ["done","times","photos","privP","rating","overrated","notes","privN"];
+function muellOrphans(t){ // Einträge der Reise, die auf nicht mehr vorhandene Orte zeigen
+  var pl = t.places || {}, n = {keys:0, ph:0, ids:{}}, add = function(id){ if(!pl[id]){ n.ids[id] = 1; return true; } return false; };
+  MUELLF.forEach(function(k){ Object.keys(t[k]||{}).forEach(function(id){ if(add(id)){ n.keys++; if(k==="photos") n.ph += (t.photos[id]||[]).length; } }); });
+  ["rateU","overU"].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(u){ Object.keys(t[k][u]||{}).forEach(function(id){ if(add(id)) n.keys++; }); }); });
+  return n;
+}
+function muellRest(path, body){
+  var u = window.firebase && window.firebase.auth().currentUser; if(!u) return Promise.reject(new Error("nicht angemeldet"));
+  var pid = window.firebase.app().options.projectId;
+  return u.getIdToken().then(function(tok){ return fetch("https://firestore.googleapis.com/v1/projects/"+pid+"/databases/(default)/documents/"+path, {method:"POST", headers:{"Authorization":"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify(body)}); })
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j && j.error && j.error.status) || ("HTTP "+r.status)); return j; }); });
+}
+function muellCount(tid, col){
+  return muellRest("trips/"+tid+":runAggregationQuery", {structuredAggregationQuery:{structuredQuery:{from:[{collectionId:col}]}, aggregations:[{alias:"n", count:{}}]}})
+    .then(function(j){ var r = (j[0] && j[0].result && j[0].result.aggregateFields && j[0].result.aggregateFields.n) || {}; return +(r.integerValue || 0); }, function(){ return null; });
+}
+function muellPhotoPlaces(tid){
+  return muellRest("trips/"+tid+":runQuery", {structuredQuery:{from:[{collectionId:"photos"}], select:{fields:[{fieldPath:"place"}]}}})
+    .then(function(j){ return (j||[]).filter(function(x){ return x.document; }).map(function(x){ var f = x.document.fields || {}; return {id:x.document.name.split("/").pop(), place:(f.place && f.place.stringValue) || ""}; }); }, function(){ return null; });
+}
+function muellScan(){
+  if(!fbDb || !acct.user) return; var me = acct.user.uid;
+  MUELL = {busy:true, rows:[], err:""}; refreshSettings();
+  myTrips().get().then(function(qs){
+    return Promise.all(qs.docs.map(function(d){
+      var v = d.data() || {}, id = d.id, own = v.owner===me, ed = (v.viewers||[]).indexOf(me) < 0, data = null;
+      try { data = v.json ? JSON.parse(v.json) : null; } catch(e){}
+      var name = v.name || (data && data.name) || (S.trips[id] && S.trips[id].name) || "Reise";
+      if(v.deleted || !data){
+        if(!own) return null;
+        return Promise.all(["photos", "comments", "pcomments", "loc"].map(function(c){ return muellCount(id, c); })).then(function(n){
+          return {id:id, name:name, del:true, ph:n[0], cm:n[1], pcm:n[2], loc:n[3]}; });
+      }
+      if(!ed) return null;
+      var t = S.trips[id] && !S.trips[id].seed ? S.trips[id] : data, o = muellOrphans(t), refd = {};
+      Object.keys(t.photos||{}).forEach(function(k){ (t.photos[k]||[]).forEach(function(x){ refd[x] = 1; }); });
+      return muellPhotoPlaces(id).then(function(ps){
+        var lost = ps ? ps.filter(function(p){ return p.place && !(t.places||{})[p.place] && !refd[p.id]; }).length : null;
+        return {id:id, name:name, del:false, phDoc:lost, keys:o.keys, places:Object.keys(o.ids).length, phRef:o.ph};
+      });
+    }));
+  }).then(function(rows){
+    MUELL = {busy:false, at:Date.now(), err:"", rows:rows.filter(function(r){ return r && (r.del ? (r.ph||0)+(r.cm||0)+(r.pcm||0)+(r.loc||0) > 0 || [r.ph, r.cm, r.pcm, r.loc].indexOf(null) > -1 : r.phDoc || r.keys || r.phDoc===null); })};
+    refreshSettings();
+  }, function(e){ MUELL = {busy:false, rows:[], err:(e && e.message) || "Prüfen fehlgeschlagen"}; refreshSettings(); });
+}
+function muellN(n, one, more){ return n===null ? "? "+more+" (nicht lesbar)" : n+" "+(n===1 ? one : more); }
+function muellHTML(){
+  var h = "<p class=\"ag-note\">Zählt Reste aus der Zeit, bevor Löschen alles mitnahm. Es wird nur gelesen, nichts gelöscht.</p>";
+  if(!acct.user || !fbDb) return h+"<p class=\"ag-note\">Nur angemeldet möglich.</p>";
+  if(!MUELL || MUELL.busy){ if(!MUELL) setTimeout(muellScan, 0); return h+"<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geprüft …</b></span></div></div>"; }
+  if(MUELL.err) return h+"<p class=\"ag-note\">"+esc(MUELL.err)+"</p><div class=\"ag-grp ag-mt\"><button type=\"button\" class=\"ag-row\" data-act=\"muellscan\"><span><b>Erneut prüfen</b></span></button></div>";
+  var R = MUELL.rows, del = R.filter(function(r){ return r.del; }), live = R.filter(function(r){ return !r.del; });
+  if(!R.length) h += "<div class=\"ag-grp\"><div class=\"ag-row\"><span><b>Kein Datenmüll gefunden</b></span></div></div>";
+  if(del.length){
+    h += "<div class=\"ag-lbl\">Endgültig gelöschte Reisen</div><div class=\"ag-grp muell-l\">";
+    del.forEach(function(r){ h += "<div class=\"ag-row\" data-muell=\""+esc(r.id)+"\"><span><b>"+esc(r.name)+"</b><small>"+esc([muellN(r.ph, "Foto", "Fotos"), muellN(r.cm, "Kommentar", "Kommentare"), muellN(r.pcm, "privater Kommentar", "private Kommentare"), muellN(r.loc, "Standort", "Standorte")].join(" · "))+"</small></span></div>"; });
+    h += "</div>";
+  }
+  if(live.length){
+    h += "<div class=\"ag-lbl\">Bestehende Reisen: Reste gelöschter Orte</div><div class=\"ag-grp muell-l\">";
+    live.forEach(function(r){ var x = []; if(r.phDoc || r.phDoc===null) x.push(muellN(r.phDoc, "Foto ohne Ort im Konto", "Fotos ohne Ort im Konto")); if(r.keys) x.push(r.keys+" Einträge (Bewertung, Notiz, Fotoliste …) zu "+r.places+(r.places===1 ? " gelöschtem Ort" : " gelöschten Orten"));
+      h += "<div class=\"ag-row\" data-muell=\""+esc(r.id)+"\"><span><b>"+esc(r.name)+"</b><small>"+esc(x.join(" · "))+"</small></span></div>"; });
+    h += "</div>";
+  }
+  h += "<div class=\"ag-grp ag-mt\"><button type=\"button\" class=\"ag-row\" data-act=\"muellscan\"><span><b>Erneut prüfen</b></span></button></div>";
+  return h;
+}

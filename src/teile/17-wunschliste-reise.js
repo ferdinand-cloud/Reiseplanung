@@ -155,19 +155,6 @@ function renderWish(){
   h += "<div id=\"wishRes\">"+wishResults()+"</div>";
   return h;
 }
-/* „Passt zu Do, 22. Okt“ – die früheren Vorschläge (Glühbirne) als erster Abschnitt in Gemerkt; „Einplanen“ plant am gewählten Tag ein */
-function k2SugBlock(){
-  var D = dayByKey(cur); if(!D || allOn()) return "";
-  var sug = suggest(cur, 3), HD = D.hotel; if(!sug.length) return "";
-  var h = "<div class=\"sec dsugs k2sugs\"><h5>Passt zu "+esc(k2DayLbl(D))+"</h5><div class=\"sugs\">";
-  sug.forEach(function(x){
-    var where = !x.near ? "" : (HD && x.near===HD) ? fmtDist(x.d)+" vom Hotel · " : (x.near.id && P(x.near.id)) ? fmtDist(x.d)+" von "+x.near.n+" · " : fmtDist(x.d)+" entfernt · ";
-    h += "<div class=\"sug\" data-id=\""+x.w.id+"\">"+badge(x.w.c)+"<div class=\"m\"><button type=\"button\" class=\"nm\" data-act=\"focus\">"+esc(x.w.n)+"</button>"+
-         "<div class=\"sub\">"+esc(where)+"+"+x.ins.extra+" Min. Umweg</div></div>"+
-         "<button type=\"button\" class=\"btn s\" data-act=\"plan\">Tag "+D.n+"</button></div>";
-  });
-  return h+"</div><h5 class=\"k2all\">Alles Gemerkte</h5></div>";
-}
 /* ---------- Gemerkt (Telefon, Entwurf C2, Ferdinand 08.12.2026): Kategorien als runde Knöpfe (Mehrfachauswahl), leise Zeile
    mit Status-Menü (Offen/Eingeplant/Zurückgestellt/Aus Zielen) und Ordnen-Menü (Bezirk/Gruppe/Kategorie/Entfernung),
    „Passt zu …“ als Kärtchen-Leiste, Liste in Abschnitten, je Abschnitt nah am Tag zuerst ---------- */
@@ -581,9 +568,6 @@ function tripToDraft(t, mode){
     flights:(t.flights||[]).map(function(f){ var B = flBk(f.id, t); return {id:f.id, a:f.a, b:f.b, dd:f.dd||"", dt:f.dt||"", ad:f.ad||"", at:f.at||"", no:f.no||"", bc:B.bc||"", seat:B.seat||""}; })};
 }
 function setPath(obj, path, v){ var p = path.split("."), o = obj; for(var i=0;i<p.length-1;i++) o = o[p[i]]; o[p[p.length-1]] = v; }
-function fld(path, label, type, val, extra){
-  return "<label><span>"+label+"</span><input type=\""+type+"\" data-f=\""+path+"\" value=\""+esc(val)+"\" autocomplete=\"off\""+(extra||"")+"></label>";
-}
 /* ---------- Flüge: Flughäfen aus OurAirports (gemeinfrei, airports.json: [Code, Name, Stadt, Land, Breite, Länge, Größe 3/2/1]) ---------- */
 var APS = null, APP = null, apRes = {};
 function apLoad(){ if(APS) return Promise.resolve(APS); if(!APP) APP = fetch("airports.json").then(function(r){ if(!r.ok) throw r.status; return r.json(); }).then(function(j){ APS = j; return j; }).catch(function(e){ APP = null; throw e; }); return APP; }
@@ -596,7 +580,6 @@ function apFind(q){
     if(sc) out.push([sc + r[6]*3, r]); });
   return out.sort(function(a, b){ return b[0] - a[0]; }).slice(0, 6).map(function(x){ return apObj(x[1]); });
 }
-function apLbl(a){ return a ? a.c+" · "+(a.ci || a.n) : ""; }
 function flOk(f){ var ok = function(a){ return a && typeof a.c==="string" && typeof a.la==="number" && typeof a.lo==="number"; }; return !!(f && typeof f.id==="string" && ok(f.a) && ok(f.b) && parseD(f.dd)); }
 function flSub(f){ var t = shortD(f.dd)+(f.dt ? " · "+f.dt : "")+(f.at ? "–"+f.at+(f.ad && f.ad!==f.dd ? " (+"+Math.round((parseD(f.ad) - parseD(f.dd))/864e5)+")" : "") : ""); return t+(f.no ? " · "+f.no : ""); }
 /* Buchungsdaten (Code, Sitz) privat in T().flB[id] – wie Unterkunfts-Buchungen nur im privaten Teil (pubOf entfernt flB) */
@@ -1255,10 +1238,6 @@ function pickDefaultDay(){
 }
 
 /* ---------- Stopps per Ziehen umsortieren ---------- */
-function moveStop(from, to){
-  var a = ord(cur); if(from===to || from<0 || to<0 || to>=a.length) return;
-  a.splice(to, 0, a.splice(from,1)[0]); save();
-}
 /* sichtbare Reihenfolge übernehmen; ausgeblendete Stopps behalten ihren Platz */
 function applyVisibleOrder(vis){
   var a = ord(cur), set = {}; vis.forEach(function(id){ set[id] = 1; });

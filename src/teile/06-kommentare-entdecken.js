@@ -622,7 +622,6 @@ function dcList(allCats){
   return kept;
 }
 var DCSIG = "", DCL = [], DCI = 0;
-function dcSV(d, fill){ return "<svg viewBox=\"0 0 24 24\" fill=\""+(fill||"none")+"\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; }
 function dcCnt(n){ return n==null ? "" : n >= 10000 ? Math.round(n/1000)+"k" : n >= 1000 ? (n/1000).toFixed(1).replace(".", ",")+"k" : String(n); }
 function dcSideHTML(r){
   var s = spotOf(r), k = esc(r.key), tg = dcTgt(), has = dcHas(r, tg), nr = dcRevs(r).length, cmn = dcCmN(r);

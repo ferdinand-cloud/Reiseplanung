@@ -15,7 +15,6 @@ function isFerry(ri){ return ri >= NR0 && NET.r[ri][3]==="ferry"; }
 function lineKind(ri){ return isFerry(ri) ? "ferry" : isBus(ri) ? "bus" : "sub"; }
 var WAITFERRY = 900;
 function waitOf(ri){ return ri < NR0 ? WAIT : isFerry(ri) ? WAITFERRY : WAITBUS; }
-function isBusStop(si){ return si >= NS0; }
 /* Busse/Fähren (bus.json, 1,6 MB) und U-Bahn-Fahrplan (nyc-sched.json, 300 KB) nur laden, wenn New York gebraucht wird: Route im NYC-Netz, Ort in NYC, Reise mit NYC-Ziel (beim Start) */
 function nycNeed(){ loadBus(); }
 function tripInNYC(){ var t = T(); if(!t) return false; var os = (t.orte||[]).filter(function(o){ return o && (hasLoc(o) || o.bb); });
@@ -501,24 +500,6 @@ function departures(si, key, from, n, r, nx){
   return res;
 }
 function hhmm(t){ t = ((t % 86400) + 86400) % 86400; return String(Math.floor(t/3600)).padStart(2,"0")+":"+String(Math.floor(t/60)%60).padStart(2,"0"); }
-function headway(si, key, r, nx){
-  var d = departures(si, key, 10*3600, 40, r, nx).filter(function(x){ return x.t < 16*3600; });
-  if(d.length < 2) return null;
-  return Math.round((d[d.length-1].t - d[0].t) / (d.length-1) / 60);
-}
-/* Text für eine Fahrt im Plan: nächste Abfahrten (heute) oder Takt */
-function rideTimes(l, ctx){
-  if(l.ext) return l.dep!=null ? "<div class=\"deps\"><span class=\"dl\">Abfahrt:</span> <b>"+hhmm(l.dep)+"</b></div>" : l.tk ? "<div class=\"deps\"><span class=\"dl\">Takt:</span> <b>alle "+Math.max(1, Math.round(l.tk/60))+" Min.</b></div>" : "";
-  var nx = l.to!=null ? l.to : l.stops[l.stops.length-1], key = ctx && ctx.day || nyNow().key, now = nyNow(), rs = l.alt || [l.r], multi = rs.length > 1;
-  var base = ctx && ctx.base!=null ? ctx.base : (key===now.key ? now.secs + (ctx && ctx.walk || 0) : null);
-  if(base!=null){
-    var d = departures(l.from, key, base, 3, rs, nx);
-    if(d.length) return "<div class=\"deps\"><span class=\"dl\">Abfahrt"+(ctx && ctx.base!=null ? " ab "+hhmm(base) : "")+":</span> "+d.map(function(x, i){ var m = key===now.key && ctx && ctx.base==null ? Math.max(0, Math.round((x.t-now.secs)/60)) : null; return "<b>"+hhmm(x.t)+"</b>"+(multi ? " "+lineBul(x.r) : "")+(m!=null && i===0 ? " <small>(in "+m+" Min.)</small>" : ""); }).join(" · ")+"</div>";
-    return "<div class=\"deps\">Laut Fahrplan heute keine weitere Abfahrt.</div>";
-  }
-  var hw = headway(l.from, key, rs, nx);
-  return hw ? "<div class=\"deps\">fährt etwa alle <b>"+hw+" Min.</b></div>" : "";
-}
 /* Kartenkarte: nächste Abfahrten an der nächsten Station, je Linie und Richtung */
 function stationDeps(sis){
   var now = nyNow(), d = [], groups = {}, order = [];
@@ -676,46 +657,9 @@ function loptSave(){
   legSet("legAlt", lp[1], null);
   ALTCACHE = {}; var back = loptInSheet() ? LOPT.li : null; LOPT = null; if(back==null) closeCatPop(); renderSheet(); scheduleOverlay(); if(back!=null) openLegModes(back, null, true);
 }
-/* ---------- Tickets: Funktion entfernt (Ferdinand 07.12.2026). Alte Daten T().tickets bleiben unverändert gespeichert
-   (privater Teil, pubOf entfernt sie); nur noch für evMigrate/evPlanned gelesen. */
-function tkAll(){ var o = T().tickets; return o && typeof o==="object" ? o : {}; }
-function tkUrl(u){ u = String(u||"").trim(); if(!u) return ""; if(!/^https?:\/\//i.test(u)) u = "https://"+u.replace(/^\/+/, ""); return /^https?:\/\/[^\s\/]+\.[^\s]+$/i.test(u) ? u.slice(0, 500) : ""; }
-/* ---------- Events (Ticketmaster Discovery API; Schlüssel nur auf diesem Gerät, wie bei Google) ----------
-   Ort → „Mehr“ → Events: Termine an diesem Ort im Reisezeitraum. Tageskopf → Events: rund um Hotel/Ort des Tages.
-   Einplanen: Veranstaltungsort in den Tagesplan (vorhandener Ort wird genutzt), Uhrzeit = Beginn, Event-Eintrag mit Ticketmaster-Kennung (p.ev).
-   Nur echte Daten aus der Schnittstelle, nichts ergänzt. Antworten 6 h im Speicher, um das Tageslimit (5.000) zu schonen. */
-var tmKey = lsGet("rp-tmkey") || "", EVC = {}, EV = null;
-var EVSEG = {"Music":"Musik", "Sports":"Sport", "Arts & Theatre":"Kunst & Theater", "Family":"Familie", "Film":"Film", "Miscellaneous":"Sonstiges"};
-function evTime(s){ var t = s && s.localTime; if(typeof t==="string") return t.slice(0, 5);
-  if(t && t.hourOfDay!=null){ var p = function(n){ return (n < 10 ? "0" : "")+n; }; return p(+t.hourOfDay)+":"+p(+(t.minuteOfHour||0)); } return ""; }
-function evParse(e){
-  var s = (e.dates && e.dates.start) || {}, v = ((e._embedded && e._embedded.venues) || [])[0] || {}, L = v.location || {}, cl = (e.classifications || [])[0] || {};
-  var pr = (e.priceRanges || [])[0], seg = cl.segment && cl.segment.name, gen = cl.genre && cl.genre.name;
-  return {id:String(e.id||""), n:String(e.name||"").slice(0, 120), d:s.localDate || "", tm:s.timeTBA || s.noSpecificTime ? "" : evTime(s), url:tkUrl(e.url||""),
-    seg:EVSEG[seg] || "", gen:gen && gen!=="Undefined" && gen!=="Other" ? gen : "", vn:String(v.name||"").slice(0, 80),
-    addr:[v.address && v.address.line1, v.city && v.city.name].filter(Boolean).join(", ").slice(0, 120), la:+L.latitude, lo:+L.longitude,
-    pr:pr && pr.min!=null && isFinite(+pr.min) ? "ab "+(+pr.min % 1 ? (+pr.min).toFixed(2).replace(".", ",") : +pr.min)+" "+(pr.currency||"") : "", off:!!(e.dates && e.dates.status && /cancel|postpon/i.test(e.dates.status.code||""))};
-}
-function evAnchor(o){ if(o.pid){ var p = P(rootOf(o.pid)); return hasLoc(p) ? p : null; } var D = dayByKey(o.k); if(!D) return null;
-  var a = hasLoc(D.hotel) ? D.hotel : ortFor(o.k); return hasLoc(a) ? a : null; }
-function evLoad(){
-  var e = EV; if(!e) return; var a = evAnchor(e), ds = days(); if(!a || !ds.length){ e.st = "none"; e.list = []; return; }
-  var d0 = e.k || ds[0].key, d1 = e.k || ds[ds.length-1].key;
-  var q = "geoPoint="+geohash(+a.la, +a.lo, 9)+"&radius="+(e.pid ? 1 : 5)+"&unit=km&size=100&sort=date,asc&locale=*"+
-    "&startDateTime="+addD(d0, -1)+"T00:00:00Z&endDateTime="+addD(d1, 1)+"T23:59:59Z";
-  var c = EVC[q], fit = function(L){
-    return L.filter(function(x){ if(!x.d || x.d < d0 || x.d > d1) return false; if(!e.pid) return true;
-      var near = hasLoc(x) && dist(x, a) < 250, nm = zKey(x.vn) && zKey(x.vn)===zKey(a.n); return near || nm; }); };
-  if(c && Date.now() - c.at < 6*3600e3){ e.st = "ok"; e.list = fit(c.list); return; }
-  if(!navigator.onLine){ e.st = "err"; e.err = "Offline – Events brauchen eine Verbindung."; return; }
-  e.st = "load"; var my = e;
-  fetch("https://app.ticketmaster.com/discovery/v2/events.json?apikey="+encodeURIComponent(tmKey)+"&"+q)
-    .then(function(r){ if(!r.ok) throw r.status; return r.json(); })
-    .then(function(j){ var L = ((j._embedded && j._embedded.events) || []).map(evParse).filter(function(x){ return x.id && x.n; });
-      EVC[q] = {at:Date.now(), list:L}; if(EV!==my) return; my.st = "ok"; my.list = fit(L); renderEv(); })
-    .catch(function(s){ if(EV!==my) return; my.st = "err";
-      my.err = s===401 || s===403 ? "Ticketmaster lehnt den Schlüssel ab. Bitte den „Consumer Key“ aus deinem Ticketmaster-Konto eintragen." : s===429 ? "Tageslimit von Ticketmaster erreicht – morgen wieder." : "Events konnten nicht geladen werden (keine Verbindung?)."; renderEv(); });
-}
+/* ---------- Events: Suche/Formular (Ticketmaster) entfernt (v773 ohne Einstieg, Code 08.12.2026 gelöscht). Tickets (T().tickets) seit v631 weg,
+   die alten Daten bleiben gespeichert (privat, pubOf entfernt sie) und werden nur von evMigrate gelesen. Bestehende Event-Einträge (c:"event") bleiben. */
+try { localStorage.removeItem("rp-tmkey"); } catch(e){} // alter Ticketmaster-Schlüssel auf dem Gerät
 /* Eigene Events: ein Event ist ein eigener Eintrag der Reise (c:"event") mit Verweis auf seine Location (loc = Ort-ID).
    Bewertung, Notiz und Fotos hängen am Event (wie bei jedem Ort), die Location behält ihre eigenen – nichts fließt hinüber.
    Lage = Lage der Location; addr = „in <Location> · <Adresse>“ (so verstehen es auch Empfehlungen, Chat und ältere App-Stände).
@@ -740,29 +684,10 @@ function evLocBack(){
   else if(r.sel && P(r.sel) && hasLoc(P(r.sel)) && map) revealPoint(P(r.sel), 0, false);
   return true;
 }
-// Event ohne Ort („noch unklar“): Punkt beim Hotel bzw. Ort des Tages, gekennzeichnet (nl), nicht in Route und Empfehlungen
-function evNoLoc(p, k){ var D = dayByKey(k), a = D && (hasLoc(D.hotel) ? D.hotel : ortFor(k)); p.nl = 1; delete p.loc; p.addr = "";
-  if(hasLoc(a)){ p.la = +a.la; p.lo = +a.lo; } else { delete p.la; delete p.lo; } }
-function evSetLoc(eid, lid){ var p = P(eid), l = P(lid); if(!isEv(p) || !l || !hasLoc(l)) return false;
-  p.loc = rootOf(lid); p.addr = evAddr(l); p.la = +l.la; p.lo = +l.lo; delete p.nl; return true; }
 function evNlBtn(p){ return p && p.nl ? "<span class=\"evnl\">Ort fehlt</span>" : ""; } // Events entfernt (08.12.): kein Nachtragen mehr
-function evAddr(l){ return ("in "+l.n+(l.addr ? " · "+l.addr : "")).slice(0, 120); }
-function evsAt(lid){ var r = rootOf(lid); return Object.keys(T().places).map(P).filter(function(q){ return isEv(q) && q.loc===r; })
-  .sort(function(a, b){ return ((dayOf(a.id)||"~")+timeOf(a.id)).localeCompare((dayOf(b.id)||"~")+timeOf(b.id)); }); }
 // Merken/Übernehmen eines Events (auch aus Empfehlungen und Chat): gemeint ist die Location, ein vergangener Termin hilft niemandem
 function evLocQ(q){ if(!q || q.c!=="event") return q; var m = /^in (.+?)(?: · (.*))?$/.exec(q.addr||""); if(!m) return Object.assign({}, q, {c:"erlebnis"});
   return Object.assign({}, q, {n:m[1], c:"erlebnis", addr:m[2]||""}); }
-function evNew(o){ // o: {n, loc ("?" = noch unklar), d, tm, te, url, ev}
-  var l = o.loc!=="?" && P(o.loc); if((o.loc!=="?" && (!l || !hasLoc(l))) || !dayByKey(o.d)) return "";
-  var eid = uid("e"), lid = (T().lists[0]||{}).id || null, p = {id:eid, n:String(o.n).slice(0, 80), c:"event", list:lid, note:""};
-  if(l){ p.loc = rootOf(o.loc); p.addr = evAddr(l); p.la = +l.la; p.lo = +l.lo; } else evNoLoc(p, o.d);
-  if(o.te) p.te = o.te; if(o.url) p.url = o.url; if(o.ev) p.ev = o.ev;
-  T().places[eid] = p;
-  var od = ord(o.d), at = null; if(o.tm) for(var j = 0; j < od.length; j++){ if(timeOf(od[j]) && timeOf(od[j]) > o.tm){ at = j; break; } }
-  plan(eid, o.d, at);
-  if(o.tm){ var t = T(); t.times = t.times || {}; t.times[eid] = o.tm; }
-  return eid;
-}
 // v388 hat Ticketmaster-Events als Uhrzeit + Ticket an der Location gespeichert: einmalig zu Event-Einträgen machen (feste Kennung, damit Geräte nicht doppelt anlegen)
 function evMigrate(t){
   var A = t.tickets; if(!A || typeof A!=="object") return;
@@ -777,156 +702,6 @@ function evMigrate(t){
     var v = o[i]; o[i] = eid; t.times[eid] = t.times[v] || k.tm || ""; if(!t.times[eid]) delete t.times[eid]; delete t.times[v];
     if(v!==m[1]) delete t.places[v];
   });
-}
-function evOpen(o){ EV = {pid:o.pid ? rootOf(o.pid) : "", k:o.k || "", st:"", list:[], err:"", msg:"", f:null}; if(tmKey) evLoad(); renderEv(true); }
-function evPlanned(x){ var A = tkAll(); return Object.keys(T().places).some(function(id){ return T().places[id].ev===x.id; }) || Object.keys(A).some(function(id){ return A[id] && A[id].ev===x.id; }); }
-function evFormHTML(){
-  var e = EV, f = e.f, l = f.loc==="web" ? f.wsel : f.loc && f.loc!=="?" && P(f.loc);
-  var h = "<div class=\"pop-head\"><h4>"+(f.eid ? "Location eintragen" : "Eigenes Event")+"</h4><button type=\"button\" class=\"x\" data-act=\"evfback\" aria-label=\"Abbrechen\">×</button></div>";
-  if(f.eid) h += "<p class=\"lo-leg\">"+esc((P(f.eid)||{}).n||"")+"</p>";
-  else h += "<div class=\"ag-grp zform tkform evform\">"+
-    "<label class=\"tf-row\"><span>Name</span><input type=\"text\" id=\"evfN\" maxlength=\"80\" value=\""+esc(f.n||"")+"\" placeholder=\"z. B. Jazzabend, Lesung\" autocomplete=\"off\"></label>"+
-    "<label class=\"tf-row\"><span>Tag</span><select id=\"evfD\">"+days().map(function(d){ return "<option value=\""+d.key+"\""+(d.key===f.d ? " selected" : "")+">Tag "+d.n+" · "+esc(d.lbl)+"</option>"; }).join("")+"</select></label>"+
-    "<label class=\"tf-row\"><span>Beginn</span><input type=\"time\" id=\"evfT\" value=\""+esc(f.tm||"")+"\"></label>"+
-    "<label class=\"tf-row\"><span>Ende</span><input type=\"time\" id=\"evfE\" value=\""+esc(f.te||"")+"\"></label>"+
-    "<label class=\"tf-row\"><span>Link</span><input type=\"url\" id=\"evfU\" maxlength=\"500\" value=\""+esc(f.url||"")+"\" placeholder=\"https://…\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"></label></div>";
-  h += "<div class=\"nt-sec\">Location</div>";
-  var row = function(q, act, extra){ return "<span class=\"ls-th ico\" style=\"--cc:"+catCol(q.c)+"\">"+icon(q.c)+"</span><span class=\"ls-t\"><b>"+esc(q.n)+"</b><small>"+esc(q.addr||CATNAME[q.c]||"")+"</small></span>"; };
-  // gewählt: deutlich abgesetzt mit Häkchen und „Ändern“; sonst Suche nach dem Ort des Events (überall, Orte der Reise zuerst als Vorschläge)
-  if(f.loc==="?" || l) h += "<div class=\"ag-grp ls-list\"><div class=\"ls-row evsel\">"+(l ? row(l) : "<span class=\"ls-th ico evq\">?</span><span class=\"ls-t\"><b>Noch unklar</b><small>Später eintragen – das Event steht trotzdem im Tagesplan</small></span>")+
-      "<span class=\"evck\" aria-label=\"Gewählt\">"+ic("ok")+"</span><button type=\"button\" class=\"btn g s\" data-act=\"evfchg\">Ändern</button></div></div>";
-  else {
-    var L = Object.keys(T().places).map(P).filter(function(q){ return !q.of && !isEv(q) && q.k!=="photo" && hasLoc(q); }).sort(function(a, b){ return a.n.localeCompare(b.n, "de"); });
-    h += "<input type=\"search\" id=\"evLocQ\" class=\"evlq\" placeholder=\"Ort des Events suchen (Name, Adresse)\" autocomplete=\"off\" enterkeyhint=\"search\" value=\""+esc(f.q||"")+"\" aria-label=\"Ort des Events suchen\">"+
-      "<p class=\"note evpick\">Noch keine Location gewählt – suchen oder unten antippen.</p>"+
-      "<div class=\"ag-grp ls-list\"><button type=\"button\" class=\"ls-row evloc evlater\" data-act=\"evfloc\" data-pid=\"?\"><span class=\"ls-th ico evq\">?</span><span class=\"ls-t\"><b>Noch unklar</b><small>Später eintragen</small></span></button></div>"+
-      "<div id=\"evWeb\">"+evWebHTML()+"</div>"+
-      (L.length ? "<div class=\"nt-sec evsub evsugh\">Vorschläge aus deiner Reise</div>"+
-        "<div class=\"ag-grp ls-list evlocs\">"+L.map(function(q){ return "<button type=\"button\" class=\"ls-row evloc\" data-act=\"evfloc\" data-pid=\""+esc(q.id)+"\" data-q=\""+esc(norm(q.n+" "+(q.addr||"")))+"\">"+row(q)+"<span class=\"evrad\" aria-hidden=\"true\"></span></button>"; }).join("")+"</div>" : "");
-  }
-  if(f.err) h += "<p class=\"err\" role=\"alert\">"+esc(f.err)+"</p>";
-  h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"evfback\">Abbrechen</button><button type=\"button\" class=\"btn\" data-act=\"evfsave\">"+(f.eid ? "Speichern" : "Einplanen")+"</button></div>";
-  return h;
-}
-function evKeep(){ var f = EV && EV.f; if(!f) return; [["n","evfN"],["d","evfD"],["tm","evfT"],["te","evfE"],["url","evfU"],["q","evLocQ"]].forEach(function(x){ var i = $(x[1]); if(i) f[x[0]] = i.value; }); }
-function evLocFilter(){ var i = $("evLocQ"), q = norm(i ? i.value : ""), n = 0; document.querySelectorAll("#catPop .evlocs .evloc").forEach(function(b){ b.hidden = !!q && (b.getAttribute("data-q")||"").indexOf(q) < 0; if(!b.hidden) n++; });
-  var hh = document.querySelector("#catPop .evsugh"); if(hh) hh.hidden = !n; }
-// Ort des Events überall suchen (Photon, Umkreis um Hotel/Ort des Tages); Treffer werden erst beim Speichern als Ort angelegt
-var evWebT = null;
-function evWebHTML(){ var f = EV && EV.f; if(!f || !f.q || f.q.trim().length < 2) return "";
-  if(f.wst==="load") return "<p class=\"loc-st\"><i class=\"spin\"></i><span>Suche …</span></p>";
-  if(f.wst==="err") return "<p class=\"note\">Suche nicht erreichbar – Ort aus den Vorschlägen wählen oder „Noch unklar“.</p>";
-  var H = f.hits || []; if(!H.length) return f.wst==="ok" ? "<p class=\"note\">Nichts gefunden.</p>" : "";
-  return "<div class=\"nt-sec evsub\">Gefunden</div><div class=\"ag-grp ls-list evwebl\">"+H.map(function(x, i){ return "<button type=\"button\" class=\"ls-row evloc evwebr\" data-act=\"evfweb\" data-i=\""+i+"\"><span class=\"ls-th ico\" style=\"--cc:"+catCol(x.c)+"\">"+icon(x.c)+"</span><span class=\"ls-t\"><b>"+esc(x.n)+"</b><small>"+esc(x.addr||"")+"</small></span><span class=\"evrad\" aria-hidden=\"true\"></span></button>"; }).join("")+"</div>"; }
-function evWebPaint(){ var b = $("evWeb"); if(b) b.innerHTML = evWebHTML(); }
-var EVWEBC = {theatre:"kultur", arts_centre:"kultur", museum:"kultur", gallery:"kultur", cinema:"erlebnis", nightclub:"bar", bar:"bar", pub:"bar", restaurant:"essen", cafe:"cafe", park:"park", stadium:"erlebnis"};
-function evWeb(){
-  var f = EV && EV.f; if(!f) return; var i = $("evLocQ"), q = (i ? i.value : f.q || "").trim(); f.q = q; clearTimeout(evWebT);
-  if(q.length < 2){ f.hits = []; f.wst = ""; evWebPaint(); return; }
-  f.wst = "load"; evWebPaint();
-  evWebT = setTimeout(function(){ var a = evAnchor({k:f.d || cur}) || srchMapCenter(), my = f;
-    fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=6&lang=de&lat="+(+a.la).toFixed(3)+"&lon="+(+a.lo).toFixed(3)).then(function(r){ return r.json(); }).then(function(j){
-      if(!EV || EV.f!==my || my.q!==q) return;
-      my.hits = (j.features||[]).map(function(ft){ var pr = ft.properties||{}, co = ft.geometry && ft.geometry.coordinates; if(!co) return null;
-        var nm = pr.name || [pr.street, pr.housenumber].filter(Boolean).join(" "); if(!nm) return null;
-        var ad = [[pr.street, pr.housenumber].filter(Boolean).join(" "), pr.city || pr.locality || pr.district].filter(function(x){ return x && x!==nm; }).join(", ");
-        return {n:nm.slice(0, 80), la:+(+co[1]).toFixed(6), lo:+(+co[0]).toFixed(6), addr:ad.slice(0, 120), c:EVWEBC[pr.osm_value] || "erlebnis"}; }).filter(Boolean);
-      my.wst = "ok"; evWebPaint(); })
-    .catch(function(){ if(!EV || EV.f!==my) return; my.wst = "err"; evWebPaint(); });
-  }, 350);
-}
-// gewählter Suchtreffer → Ort der Reise (vorhandenen gleichen Ort nutzen, sonst als Wunsch anlegen)
-function evWebPlace(x){
-  var hit = ""; Object.keys(T().places).forEach(function(id){ var q = P(id); if(!hit && !q.of && !isEv(q) && hasLoc(q) && dist(q, x) < 80 && zKey(q.n)===zKey(x.n)) hit = id; });
-  if(hit) return hit; var pid = uid("w"); T().places[pid] = {id:pid, n:x.n, c:x.c, list:(T().lists[0]||{}).id || null, note:"", addr:x.addr||"", la:x.la, lo:x.lo}; return pid; }
-function evSetLocOpen(eid){ var p = P(eid); if(!isEv(p) || isRO()) return; closeJpMore();
-  EV = {pid:"", k:"", st:"", list:[], err:"", msg:"", f:{eid:eid, loc:"", q:""}}; renderEv(true); }
-function evFormOpen(){ if(!EV || isRO()) return; var ds = days(); if(!ds.length) return;
-  EV.f = {n:"", d:EV.k || (dayByKey(cur) ? cur : ds[0].key), tm:"", te:"", url:"", loc:EV.pid || "", q:""}; renderEv(); }
-function evFormSave(){
-  var f = EV && EV.f; if(!f) return; evKeep(); f.err = "";
-  var n = String(f.n||"").trim(), u = f.url ? tkUrl(f.url) : "", snap0 = snapshot();
-  var web = function(){ if(f.loc==="web" && f.wsel){ f.loc = evWebPlace(f.wsel); f.wsel = null; } };
-  if(f.eid){ if(!f.loc || f.loc==="?" || (f.loc==="web" ? !f.wsel : !P(f.loc))){ f.err = "Bitte eine Location antippen."; renderEv(); return; }
-    web(); var sn = snap0; if(!evSetLoc(f.eid, f.loc)){ f.err = "Die Location ließ sich nicht eintragen."; renderEv(); return; }
-    save(); undoSnap = sn; var en = P(f.eid).n, ln = P(f.loc).n; closeCatPop(); renderAll(); toast("„"+en+"“ findet in "+ln+" statt", true); return; }
-  if(!n) f.err = "Bitte einen Namen angeben."; else if(!f.loc || (f.loc==="web" ? !f.wsel : f.loc!=="?" && !P(f.loc))) f.err = "Bitte eine Location antippen oder „Noch unklar“ wählen."; else if(f.url && !u) f.err = "Der Link sieht nicht gültig aus.";
-  if(f.err){ renderEv(); return; }
-  web(); var snap = snap0, eid = evNew({n:n, loc:f.loc, d:f.d, tm:f.tm, te:f.te && f.te!==f.tm ? f.te : "", url:u});
-  if(!eid){ S = JSON.parse(snap); f.err = "Das Event ließ sich nicht einplanen."; renderEv(); return; }
-  save(); undoSnap = snap; renderAll(); var D = dayByKey(f.d);
-  toast("„"+n+"“ am "+D.lbl+(f.tm ? " um "+f.tm : "")+" eingeplant", true);
-  EV.f = null; renderEv();
-}
-function evHTML(){
-  var e = EV, D = e.k && dayByKey(e.k), p = e.pid && P(e.pid), RO = isRO();
-  var h = "<div class=\"pop-card zpop evpop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Events\">";
-  if(e.f) return h+evFormHTML()+"</div>";
-  h += "<div class=\"pop-head\"><h4>Events</h4><button type=\"button\" class=\"x\" data-act=\"evclose\" aria-label=\"Schließen\">×</button></div>";
-  h += "<p class=\"lo-leg\">"+(p ? esc(p.n)+" · im Reisezeitraum" : D ? "Tag "+D.n+" · "+esc(D.lbl)+" · im Umkreis von 5 km" : "")+"</p>";
-  // eigene (und eingeplante) Events an dieser Location
-  var mine = p ? evsAt(p.id) : [];
-  if(mine.length) h += "<div class=\"nt-sec\">Deine Events hier</div><div class=\"ag-grp ls-list evmine\">"+mine.map(function(q){ var dk = dayOf(q.id), dd = dk && dayByKey(dk), r = rateOf(q.id), rr = r && RATES.filter(function(x){ return x[0]===r; })[0];
-      return "<button type=\"button\" class=\"ls-row evrow ok\" data-act=\"evgo\" data-pid=\""+esc(q.id)+"\"><span class=\"ls-th ico tkic\">"+ic("event")+"</span><span class=\"ls-t\"><b>"+esc(q.n)+"</b><small>"+
-        esc([dd ? "Tag "+dd.n+" · "+dd.lbl : "nicht eingeplant", timeOf(q.id) ? timeOf(q.id)+(q.te ? "–"+q.te : "") : "", rr ? rr[1] : ""].filter(Boolean).join(" · "))+"</small></span></button>"; }).join("")+"</div>";
-  if(!RO && days().length) h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"evnew\">"+ic("add", "ii")+" Eigenes Event</button></div>";
-  h += "<div class=\"nt-sec\">Ticketmaster</div>";
-  if(!tmKey){
-    h += "<p class=\"note\">Konzerte, Sport, Theater und Familie von Ticketmaster: dafür einen kostenlosen Schlüssel auf developer.ticketmaster.com holen und den „Consumer Key“ hier eintragen. Er bleibt nur auf diesem Gerät.</p>"+
-      "<div class=\"gkey\"><input type=\"password\" id=\"evKeyIn\" autocomplete=\"off\" spellcheck=\"false\" autocapitalize=\"off\" placeholder=\"Consumer Key\" aria-label=\"Ticketmaster-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"evkeysave\">Speichern</button></div>"+
-      (e.msg ? "<p class=\"note\" role=\"status\">"+esc(e.msg)+"</p>" : "")+
-      "<div class=\"pf-acts\"><a class=\"btn g\" href=\"https://developer.ticketmaster.com/\" target=\"_blank\" rel=\"noopener\">"+ic("ext", "ii")+" Schlüssel holen</a></div>";
-    return h+"</div>";
-  }
-  if(e.st==="load") h += "<p class=\"loc-st\"><i class=\"spin\"></i><span>Events werden geladen …</span></p>";
-  else if(e.st==="err") h += "<p class=\"note everr\" role=\"alert\">"+esc(e.err)+"</p>";
-  else if(!e.list.length) h += "<p class=\"note evempty\">"+(p ? "Ticketmaster kennt hier im Reisezeitraum keine Events." : "Ticketmaster kennt an diesem Tag in der Nähe keine Events.")+"</p>";
-  else {
-    var last = "";
-    h += "<div class=\"evlist\">"+(D ? "<div class=\"ag-grp ls-list\">" : "")+e.list.map(function(x, i){
-      var on = evPlanned(x), sub = [!D ? "" : x.tm, D ? x.vn : "", x.seg, x.gen, x.pr].filter(Boolean).join(" · "), sec = "";
-      if(!D && x.d!==last){ var dd = dayByKey(x.d); sec = (last ? "</div>" : "")+"<div class=\"nt-sec\">"+(dd ? "Tag "+dd.n+" · "+esc(dd.lbl) : esc(shortD(x.d)))+"</div><div class=\"ag-grp ls-list\">"; last = x.d; }
-      return sec+"<div class=\"ls-row zrow evrow tmrow"+(on ? " ok" : "")+(x.off ? " off" : "")+"\"><span class=\"ls-th ico tkic\">"+ic("event")+"</span><span class=\"ls-t\"><b>"+esc(x.n)+"</b><small>"+
-        (!D && x.tm ? esc(x.tm)+" · " : "")+esc(sub)+(x.off ? " · abgesagt/verschoben" : "")+"</small></span>"+
-        (RO || x.off ? "" : "<button type=\"button\" class=\"zrow-x evplan\" data-act=\"evplan\" data-i=\""+i+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Eingeplant" : "Einplanen")+"\">"+ic("cal")+"</button>")+
-        (x.url ? "<a class=\"zrow-x tkopen\" href=\""+esc(x.url)+"\" target=\"_blank\" rel=\"noopener\" aria-label=\"Bei Ticketmaster öffnen\">"+ic("ext")+"</a>" : "")+"</div>"; }).join("")+"</div></div>";
-  }
-  h += "<p class=\"note evsrc\">Quelle: Ticketmaster</p>";
-  return h+"</div>";
-}
-function renderEv(first){
-  if(!EV) return; var cp = $("catPop"), ae = document.activeElement, fid = ae && ae.id && /^ev(f|LocQ)/.test(ae.id) ? ae.id : "";
-  if(first || cp.hidden){ cp.innerHTML = evHTML(); cp.hidden = false; } else catKeep(evHTML());
-  if(EV.f) evLocFilter();
-  if(fid && $(fid)) $(fid).focus({preventScroll:true});
-}
-document.addEventListener("input", function(e){ if(e.target && e.target.id==="evLocQ"){ evLocFilter(); evWeb(); } });
-// Location zum Ticketmaster-Veranstaltungsort: passender Ort der Reise (nah und gleicher Name), sonst neuer Ort aus den Ticketmaster-Angaben (als Wunsch, nicht eingeplant)
-function evPlace(x){
-  if(EV && EV.pid && P(EV.pid)) return EV.pid;
-  var hit = ""; Object.keys(T().places).forEach(function(id){ var q = P(id); if(!hit && !q.of && !isEv(q) && q.k!=="hotel" && q.k!=="photo" && hasLoc(q) && hasLoc(x) && dist(q, x) < 150 && zKey(q.n)===zKey(x.vn)) hit = id; });
-  if(hit || !hasLoc(x)) return hit;
-  var pid = uid("w"), lid = (T().lists[0]||{}).id || null;
-  T().places[pid] = {id:pid, n:(x.vn || x.n).slice(0, 80), c:x.seg==="Kunst & Theater" ? "kultur" : "erlebnis", list:lid, note:"", addr:x.addr, la:+x.la, lo:+x.lo};
-  return pid;
-}
-function evPlan(i){
-  var x = EV && EV.list[i]; if(!x || isRO()) return;
-  if(evPlanned(x)){ toast("„"+x.n+"“ ist schon eingeplant", false); return; }
-  var D = dayByKey(x.d); if(!D){ toast("Der Termin liegt außerhalb der Reise", false); return; }
-  var snap = snapshot(), k = x.d, pid = evPlace(x); if(!pid){ toast("Für dieses Event fehlt der Ort", false); return; }
-  var eid = evNew({n:x.n, loc:pid, d:k, tm:x.tm, url:x.url, ev:x.id});
-  if(!eid){ S = JSON.parse(snap); save(); renderAll(); return; }
-  save(); undoSnap = snap; renderAll();
-  toast("„"+x.n+"“ am "+D.lbl+(x.tm ? " um "+x.tm : "")+" eingeplant", true);
-  renderEv();
-}
-function evKeySave(){
-  var i = $("evKeyIn"), v = (i && i.value || "").trim(); if(!v){ if(i) i.focus(); return; }
-  EV.msg = "Prüfe Schlüssel …"; renderEv();
-  fetch("https://app.ticketmaster.com/discovery/v2/events.json?size=1&apikey="+encodeURIComponent(v))
-    .then(function(r){ if(!r.ok) throw r.status; tmKey = v; lsSet("rp-tmkey", v); if(EV){ EV.msg = ""; evLoad(); renderEv(); } refreshSettings(); })
-    .catch(function(s){ if(!EV) return; EV.msg = s===401 || s===403 ? "Ticketmaster lehnt den Schlüssel ab." : "Prüfung fehlgeschlagen (keine Verbindung?)."; renderEv(); });
 }
 var routeMode = "walk"; // nicht mehr global; jede Etappe hat ihre eigene Wahl
 function legKey(a, b){ return (a.id||((+a.la).toFixed(4)+","+(+a.lo).toFixed(4)))+">"+(b.id||((+b.la).toFixed(4)+","+(+b.lo).toFixed(4))); }

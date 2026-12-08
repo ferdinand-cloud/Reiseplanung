@@ -265,19 +265,6 @@ function ntOpen(id){
   if(it.type==="join"){ tab = "trip"; }
   closeNtPage(); renderAll(); fitDay();
 }
-function acctBlock(){
-  if(!acct.user) return "";
-  return "<div class=\"sec acct\"><h4>Konto</h4><p>Angemeldet als <b>"+esc(acct.user.email||"")+"</b></p><p class=\"note\" id=\"acctNote\" role=\"status\">"+acctNote()+"</p><div class=\"row\"><button type=\"button\" class=\"btn g s\" data-act=\"acsync\">Jetzt abgleichen</button><button type=\"button\" class=\"btn g s\" data-act=\"acout\">Abmelden</button></div></div>";
-}
-function renderAcct(){
-  var h = "<div class=\"dh\"><div><h2>Mein Konto</h2><p>"+(acct.user ? esc(acct.user.email||"") : "Nicht angemeldet")+"</p></div></div>";
-  h += acctBlock();
-  var n = liveIds().length;
-  h += "<div class=\"sec\"><h4>Meine Reisen</h4><div class=\"tripsum\">"+liveIds().map(function(k){ return S.trips[k]; }).sort(tripCmp).map(function(x){ return "<div><b>"+esc(x.name)+"</b> · "+esc(tripRange(x))+(x.id===S.cur?" · <span class=\"sub\">gerade geöffnet</span>":"")+"</div>"; }).join("")+"</div><p class=\"note\">"+n+(n===1?" Reise":" Reisen")+" in deinem Konto. Wechseln über den Reisenamen oben.</p></div>";
-  h += googleBlock();
-  h += "<div class=\"sec\"><h4>Sicherung</h4><div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"export\">Plan als Datei sichern</button><label class=\"btn g s\" for=\"impFile\">Sicherung laden</label><input type=\"file\" id=\"impFile\" accept=\"application/json,.json\"></div></div>";
-  return h;
-}
 var gOpen = false, tlOpen = false, tlMsg = "", errOpen = false;
 /* Einstellungen › Fehlerprotokoll: letzte Fehler auf diesem Gerät, Kopieren zum Melden, Schalter fürs automatische Senden */
 function errText(l){ return l.map(function(e){ return new Date(e.at).toLocaleString("de-DE")+(e.v ? " · "+e.v : "")+"\n"+e.msg+(e.stack ? "\n"+e.stack : "")+(e.ctx ? "\n("+e.ctx+")" : ""); }).join("\n\n"); }
@@ -289,7 +276,6 @@ function errBlock(){
   h += "<button type=\"button\" class=\"ag-row\" data-act=\"errsend\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic("send")+"</span><span><b>Fehler automatisch senden</b><small>Hilft, Abstürze schnell zu beheben. Gesendet werden nur Fehlermeldung, Ansicht und Gerätetyp, keine Inhalte.</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button></div>";
   return h;
 }
-function acctHTML(){ if(ACCPG[accView] && accView!=="main") return accSubHTML(accView); return accMainHTML(); }
 function accMainHTML(){
   var u = acct.user, mail = u ? (u.email||"") : "", ini = (mail[0]||"?").toUpperCase();
   var st = !u ? ["off","Nicht angemeldet"] : acct.state==="sync" ? ["sync","Gleiche ab …"] : acct.state==="error" ? ["err","Abgleich fehlgeschlagen – wird erneut versucht"] : !navigator.onLine ? ["off","Offline – Änderungen folgen später"] : ["ok","Synchronisiert"+(acct.at ? " um "+new Date(acct.at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) : "")];
@@ -308,9 +294,8 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-uname":"Benutzername", "s-daten":"Daten", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-uname":"Benutzername", "s-daten":"Daten", "s-muell":"Datenmüll prüfen", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
-function accAppHas(){ return !!(gKey || keyAdmin() || lsGet("rp-tlkey") || !TL.cfg || TL.bad || tmKey); }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
 var MAPSETS = [["v3d", "map", "3D beim Hineinzoomen", "Karte kippt nah ran und zeigt Gebäude"], ["nav3d", "route", "Navigation in 3D", "Schräge Sicht beim Navigieren"], ["navrot", "compass", "Karte in Gehrichtung drehen", "Beim Navigieren; aus = Norden oben"]];
 function mapSetOn(k){ return k==="v3d" ? v3d : k==="nav3d" ? nav3d : k==="navrot" ? navRotOn : false; }
@@ -476,7 +461,10 @@ function accSubHTML(v){
   // Sicherung
   h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span class=\"ag-ic\">"+ic("imp")+"</span><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";
     if(acct.user) h += "<div class=\"ag-grp ag-mt\"><button type=\"button\" class=\"ag-row\" data-act=\"dlall\""+(ACCDL==="busy" ? " disabled" : "")+"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Alle Daten herunterladen</b><small>"+(ACCDL==="busy" ? "Wird gesammelt …" : ACCDL ? esc(ACCDL) : "Reisen, eigene Fotos, Chats, Profil, Freunde, Mitteilungen als eine Datei")+"</small></span>"+(ACCDL==="busy" ? "<span class=\"ag-wait\"></span>" : "<em class=\"chev\">›</em>")+"</button></div>";
+    if(acct.user) h += "<div class=\"ag-grp ag-mt\"><button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-muell\"><span class=\"ag-ic\">"+ic("search")+"</span><span><b>Datenmüll prüfen</b><small>Reste gelöschter Reisen und Orte zählen</small></span><em class=\"chev\">›</em></button></div>";
     h += errBlock();
+  } else if(v==="s-muell"){
+    h += muellHTML();
   } else if(v==="s-off"){
     h += accOffHTML();
   } else if(v==="s-uname"){
@@ -1270,7 +1258,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-muell") MUELL = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -1424,7 +1412,6 @@ function onPushErr(e){
   else if(e && e.code==="unavailable"){ lastPushed = {}; setTimeout(pushAll, 1500); }
   else setSync("error");
 }
-function typing(){ var a = document.activeElement; return a && (a.tagName==="TEXTAREA" || (a.tagName==="INPUT" && a.type!=="checkbox")); }
 function T(){ return S.trips[S.cur]; }
 /* Archiv: gelöschte Reisen bleiben mit Zeitstempel „arch“ erhalten und lassen sich wiederherstellen */
 function liveIds(all){ return Object.keys(S.trips).filter(function(k){ var t = S.trips[k]; return !t.arch && !t.ziel && (all || !(t.starter && t.seed)); }); }

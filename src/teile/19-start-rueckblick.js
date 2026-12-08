@@ -29,14 +29,6 @@ function rcKm(D, list){
   return m;
 }
 /* Einstieg im Tagesplan */
-var RCICO = "<svg viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 2.5l1.3 3.7 3.7 1.3-3.7 1.3L8 12.5 6.7 8.8 3 7.5l3.7-1.3zM14.5 11l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/></svg>";
-function rcEntry(D){
-  var s = rcStops(D.key); if(!s.all.length) return "";
-  var ph = rcPhotos(s.list);
-  var lbl = s.pre ? "Tagesvorschau" : D.key===todayKey() ? "Dein Tag bisher" : "Tagesrückblick";
-  var sub = s.list.length+(s.list.length===1?" Ort":" Orte")+(ph.length ? ", "+ph.length+(ph.length===1?" Foto":" Fotos") : "");
-  return "<button type=\"button\" class=\"dhi rc-open"+(ph.length?" ph":"")+"\" data-act=\"recap\" data-day=\""+D.key+"\" style=\"--dc:"+rcColor(D)+"\" title=\""+lbl+"\" aria-label=\""+lbl+": "+esc(sub)+"\">"+(ph.length ? "<img data-ph=\""+ph[0].ph+"\" alt=\"\">" : "")+RCICO+"</button>";
-}
 function rcHTML(k){
   var D = dayByKey(k), ds = days(), s = rcStops(k), list = s.list, ph = rcPhotos(list), J = (T().journal||{})[k] || {};
   var km = rcKm(D, list), hlId = J.hl ? list.filter(function(id){ return P(id).n===J.hl; })[0] : null;
@@ -460,20 +452,7 @@ function trsPubAsk(){
     d.remove(); trsPause(false); });
   d.addEventListener("pointerdown", function(e){ e.stopPropagation(); }); d.addEventListener("pointerup", function(e){ e.stopPropagation(); });
 }
-function rcLb(ph){
-  var i = Math.max(0, RC.ph.indexOf(ph)), lb = document.createElement("div"); lb.className = "rc-lb"; lb.id = "rcLb";
-  lb.innerHTML = RC.ph.map(function(x, j){ return "<figure><img data-ph=\""+x+"\" alt=\"\"><figcaption>"+(j+1)+" / "+RC.ph.length+"</figcaption></figure>"; }).join("");
-  var x = document.createElement("button"); x.type = "button"; x.className = "rc-x rc-glass rc-lbx"; x.id = "rcLbX"; x.setAttribute("aria-label", "Foto schließen"); x.textContent = "×";
-  x.addEventListener("click", function(){ var ph0 = rcLbPh(); rcLbClose(); rcGoToPh(ph0); }); lb.addEventListener("click", function(e){ if(e.target===lb || e.target.tagName==="FIGURE") rcLbClose(); });
-  var sd = document.createElement("div"); sd.className = "rc-lbside"; sd.id = "rcLbSide";
-  document.body.appendChild(lb); document.body.appendChild(x); document.body.appendChild(sd); fillPhotos(lb);
-  lb.scrollLeft = i * lb.clientWidth; RC.lbi = i; rcLbSide();
-  var lbt = 0; lb.addEventListener("scroll", function(){ clearTimeout(lbt); lbt = setTimeout(function(){ var j = Math.round(lb.scrollLeft / Math.max(1, lb.clientWidth)); if(j!==RC.lbi){ RC.lbi = j; rcLbSide(); } }, 90); }, {passive:true});
-  rcZoom(lb); rcLbSwipe(lb);
-}
 /* Vollbild im Rückblick: von oben nach unten ziehen schließt das Foto und springt zur Stelle dieses Fotos im Rückblick */
-function rcLbSwipe(lb){ dragDownClose(lb, function(){ return [$("rcLbX"), $("rcLbSide")].concat([].slice.call(lb.querySelectorAll("figcaption"))).filter(Boolean); }, function(){ var ph = rcLbPh(); rcLbClose(); rcGoToPh(ph); },
-  function(){ return lb.children[Math.max(0, Math.min(lb.children.length - 1, Math.round(lb.scrollLeft / Math.max(1, lb.clientWidth))))]; }); }
 /* Vollbild nach unten ziehen schließt (Fotos im Rückblick, Profilbild): el folgt dem Finger, others blenden aus, done schließt */
 /* Foto herunterziehen zum Schließen – wie in Apple Fotos: Das Foto folgt dem Finger frei (auch seitlich), wird beim Ziehen
    kleiner, der dunkle Hintergrund blendet stufenlos aus, Knöpfe und Beschriftung verschwinden. Beim Loslassen schließt es nach
@@ -572,57 +551,7 @@ function rcGoToPh(ph){
   el.classList.add("rc-flash"); setTimeout(function(){ el.classList.remove("rc-flash"); }, 900);
 }
 /* Zoomen im Vollbild: zwei Finger zum Zoomen, ein Finger verschiebt das gezoomte Bild, Doppeltipp schaltet um */
-function rcZoom(lb){
-  var Z = null, last = 0, TP = null;
-  function st(img){ return img._z || (img._z = {s:1, x:0, y:0}); }
-  function paint(img){ var z = st(img); img.style.transform = "translate("+z.x+"px,"+z.y+"px) scale("+z.s+")"; lb.classList.toggle("zoomed", z.s > 1.01); }
-  function clamp(img){ var z = st(img), w = img.offsetWidth, h = img.offsetHeight;
-    if(z.s <= 1.01){ z.s = 1; z.x = 0; z.y = 0; return; }
-    z.x = Math.min(0, Math.max(w - w*z.s, z.x)); z.y = Math.min(0, Math.max(h - h*z.s, z.y)); }
-  function rel(img, cx, cy){ var r = img.getBoundingClientRect(), z = st(img); return [(cx - r.left)/z.s, (cy - r.top)/z.s]; }
-  function zoomAt(img, s, cx, cy){ var z = st(img), r = img.getBoundingClientRect(), base = [r.left - z.x, r.top - z.y], p = rel(img, cx, cy);
-    z.s = Math.max(1, Math.min(5, s)); z.x = cx - base[0] - p[0]*z.s; z.y = cy - base[1] - p[1]*z.s; clamp(img); paint(img); }
-  lb.addEventListener("touchstart", function(e){
-    var img = e.target.closest && e.target.closest(".rc-lb img"); if(!img){ Z = null; return; }
-    var z = st(img);
-    if(e.touches.length===2){ e.preventDefault(); var a = e.touches[0], b = e.touches[1];
-      Z = {img:img, d:Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY) || 1, s:z.s, cx:(a.clientX+b.clientX)/2, cy:(a.clientY+b.clientY)/2}; return; }
-    if(e.touches.length===1){ var t = e.touches[0];
-      TP = {img:img, x:t.clientX, y:t.clientY, at:Date.now(), moved:false};
-      Z = z.s > 1.01 ? {img:img, pan:true, x:t.clientX, y:t.clientY, ox:z.x, oy:z.y} : null; }
-  }, {passive:false});
-  lb.addEventListener("touchmove", function(e){
-    if(TP && e.touches.length===1 && Math.hypot(e.touches[0].clientX - TP.x, e.touches[0].clientY - TP.y) > 10) TP.moved = true;
-    if(e.touches.length > 1 && TP) TP.moved = true;
-    if(!Z) return; var z = st(Z.img);
-    if(e.touches.length===2 && Z.d){ e.preventDefault(); var a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
-      zoomAt(Z.img, Z.s * d / Z.d, (a.clientX+b.clientX)/2, (a.clientY+b.clientY)/2); return; }
-    if(e.touches.length===1 && Z.pan){ e.preventDefault(); var t = e.touches[0]; z.x = Z.ox + (t.clientX - Z.x); z.y = Z.oy + (t.clientY - Z.y); clamp(Z.img); paint(Z.img); }
-  }, {passive:false});
-  var end = function(e){
-    // Doppeltipp: zwei kurze Tipps ohne Bewegung – schnelles Weiterwischen löst keinen Zoom mehr aus
-    if(e.type==="touchend" && TP && !TP.moved && e.touches.length===0 && Date.now() - TP.at < 300){
-      var now = Date.now(), img = TP.img, z = st(img), c = e.changedTouches[0];
-      if(now - last < 320){ last = 0; e.preventDefault(); img.style.transition = "transform .25s ease"; if(z.s > 1.01){ z.s = 1; z.x = 0; z.y = 0; paint(img); } else zoomAt(img, 2.6, c.clientX, c.clientY); setTimeout(function(){ img.style.transition = ""; }, 260); Z = null; TP = null; return; }
-      last = now;
-    } else if(e.type==="touchend" && TP && TP.moved) last = 0;
-    if(e.touches.length===0) TP = null;
-    if(Z && e.touches.length===0){ clamp(Z.img); paint(Z.img); Z = null; } };
-  lb.addEventListener("touchend", end); lb.addEventListener("touchcancel", end);
-  // Safari-Seitenzoom innerhalb des Vollbilds unterdrücken (verhindert Abstürze bei großen Seiten)
-  ["gesturestart","gesturechange","gestureend"].forEach(function(n){ lb.addEventListener(n, function(e){ e.preventDefault(); }, {passive:false}); });
-  // beim Weiterblättern Zoom des vorigen Bildes zurücksetzen
-  lb.addEventListener("scroll", function(){ lb.querySelectorAll("img").forEach(function(im){ if(im._z && im._z.s > 1 && !lb.classList.contains("zoomed")){ im._z = {s:1,x:0,y:0}; im.style.transform = ""; } }); }, {passive:true});
-}
 function rcLbPh(){ return RC.ph[RC.lbi || 0]; }
-function rcLbSide(){
-  var sd = $("rcLbSide"), ph = rcLbPh(); if(!sd || !ph) return;
-  var nc = (CMTS["ph:"+ph] || []).length, SV = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
-  sd.innerHTML = (phSocial() ? "<button type=\"button\" class=\"pvi\" data-act=\"rclbcm\" aria-label=\"Kommentare und Gefällt mir\">"+SV(IC.comment)+"<span>"+(nc || "")+"</span></button>" : "")+
-    (acct.user ? "<button type=\"button\" class=\"pvi\" data-act=\"rclbsend\" aria-label=\"Im Chat schicken\">"+SV(IC.send)+"</button>" : "")+
-    (isViewer() ? "" : "<button type=\"button\" class=\"pvi\" data-act=\"rclbsave\" aria-label=\"In Fotos sichern\">"+SV(IC.download)+"</button>")+
-    (phPlace(ph) ? "<button type=\"button\" class=\"pvi\" data-act=\"rclbopen\" aria-label=\"Alle Optionen zum Foto\">"+SV(IC.more)+"</button>" : "");
-}
 function rcLbFull(cm){ var ph = rcLbPh(), pid = ph && phPlace(ph); if(!pid || !P(pid)) return; openJPop(pid, dayOf(pid) || "", ph); if(jp) jp.ret = "recap"; if(cm){ pvCm = true; phMetaRefresh(); } }
 function rcLbClose(){ ["rcLb","rcLbX","rcLbSide"].forEach(function(id){ var n = $(id); if(n) n.remove(); }); }
 function rcClick(e){
