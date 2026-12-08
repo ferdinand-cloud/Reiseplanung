@@ -11081,8 +11081,15 @@ await test("Profil: Reiter-Zeile beim Scrollen bündig unter der Leiste, nichts 
       ({gap: tb.top - tr.bottom, hit: hit})`);
     ok(Math.abs(m.gap) <= 1, "Reiter-Zeile nicht bündig unter der Leiste (Abstand "+m.gap+" px)");
     ok(!m.hit.length, "In der Lücke über der Reiter-Zeile scheint etwas durch: "+m.hit.join(", "));
+    // Nachtrag 08.12.2026: festgehalten randbündig und darüber bis zum oberen Rand deckend
+    const f = await rp(`var t = document.querySelector("#profView .pfo-tabs"), r = t.getBoundingClientRect(), b = getComputedStyle(t, "::before");
+      ({l: r.left, r: innerWidth - r.right, stuck: t.classList.contains("stuck"), bh: parseFloat(b.height) || 0, top: r.top, bg: b.backgroundColor})`);
+    ok(Math.abs(f.l) <= 0.5 && Math.abs(f.r) <= 0.5, "Reiter-Zeile nicht randbündig: "+JSON.stringify(f));
+    ok(f.stuck && f.bh >= f.top && !/rgba\(.*, 0\.|transparent/.test(f.bg), "Fläche über der festgehaltenen Reiter-Zeile nicht deckend: "+JSON.stringify(f));
   }
   await shot("profil-reiter-scroll");
+  await rp(`$("profView").scrollTop = 0; true`); await page.waitForTimeout(300);
+  ok(await rp(`!document.querySelector("#profView .pfo-tabs").classList.contains("stuck")`), "Reiter-Zeile oben ohne Scrollen als festgehalten markiert (deckt Profilkopf ab)");
 });
 
 await test("Umbenennen nur bei selbst gesetzten Orten: gesuchte/hinzugefügte Orte behalten ihren Namen", async () => {

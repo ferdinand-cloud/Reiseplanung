@@ -15,6 +15,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Version:** SW v785. **Test:** „Profil: Reiter-Zeile beim Scrollen bündig unter der Leiste, nichts scheint durch“ (Hoch- und Querformat geprüft).
 
+**Nachtrag (Ferdinand, Screenshot):** Festgehaltene Reiter-Zeile war schmaler als der Bildschirm (Kacheln liefen seitlich vorbei), und hinter/neben der Leiste schien der Inhalt durch. Ursache: Reiter-Zeile lag im Seiten-Innenabstand (16 px je Seite), und über ihr gab es nur die halbdurchsichtige Glasfläche der Leiste. Lösung: `.profview .pf .pfo-tabs` randbündig (`margin: calc(50% - 50vw)`), `pfStuck()` setzt beim Scrollen die Klasse `stuck`, dann deckt `::before` die Fläche bis zum oberen Rand in Reiterfarbe ab (ohne Scrollen nicht, sonst wäre der Profilkopf verdeckt). SW v791, Test erweitert.
+
 ---
 
 ## 2026-12-08 · Ort-Details: × und Auge/Stift fahren nicht mit dem Bereich

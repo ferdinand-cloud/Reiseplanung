@@ -931,7 +931,11 @@ function pfStatMenu(){ var sel = pfStatSel();
 /* Reiter-Zeile bündig unter der schwebenden Leiste festhalten (Fehlerprotokoll 08.12.2026): Leistenunterkante minus Innenabstand oben der Seite,
    gemessen statt fest, weil Leiste und Abstand je Notch/Hoch-/Querformat verschieden sind. */
 function pfStick(){ var el = $("profView"), tp = document.querySelector(".top"); if(!el || !tp) return;
-  var pt = parseFloat(getComputedStyle(el).paddingTop) || 0, b = tp.getBoundingClientRect().bottom; el.style.setProperty("--pf-stick", Math.min(0, Math.round(b - pt))+"px"); }
+  var pt = parseFloat(getComputedStyle(el).paddingTop) || 0, b = tp.getBoundingClientRect().bottom; el.style.setProperty("--pf-stick", Math.min(0, Math.round(b - pt))+"px");
+  if(!el._pfStk){ el._pfStk = 1; el.addEventListener("scroll", pfStuck, {passive:true}); } pfStuck(); }
+/* Reiter-Zeile festgehalten → Klasse „stuck“: Fläche darüber bis zum oberen Rand deckend (Ferdinand 08.12.2026: nichts darf durchscheinen) */
+function pfStuck(){ var el = $("profView"), t = el && el.querySelector(".pfo-tabs"), tp = document.querySelector(".top"); if(!t || !tp) return;
+  var on = el.scrollTop > 0 && t.getBoundingClientRect().top <= tp.getBoundingClientRect().bottom + 1; if(t.classList.contains("stuck")!==on) t.classList.toggle("stuck", on); }
 addEventListener("resize", function(){ if(profOpen) pfStick(); });
 function renderProfile(){
   var el = $("profView"); if(!el) return; if(profTab!=="welt") wmStop();
