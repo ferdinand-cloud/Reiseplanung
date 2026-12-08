@@ -5292,7 +5292,10 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #jPop.jpsh{place-items:end stretch;padding:calc(env(safe-area-inset-top,0px) + 44px) 0 0}
   #jPop.jpsh .jp-wrap{width:100%;max-height:100%}
-  #jPop.jpsh .ag-card.jp{max-height:calc(100vh - env(safe-area-inset-top,0px) - 44px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 44px);border-radius:22px 22px 0 0;border-width:.5px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.14);animation:cardup .28s cubic-bezier(.2,.8,.2,1)}
+  /* die ganze Hülle (Karte + × + Stift/Auge) fährt ein, die Karte selbst nicht (sonst bleiben die Knöpfe stehen, 08.12.2026) */
+  #jPop.jpsh > .jp-wrap,#jPop.jpsh.fx-in > .jp-wrap{animation:cardup .28s cubic-bezier(.2,.8,.2,1) !important}
+  #jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp{animation:none !important}
+  #jPop.jpsh .ag-card.jp{max-height:calc(100vh - env(safe-area-inset-top,0px) - 44px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 44px);border-radius:22px 22px 0 0;border-width:.5px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.14)}
   #jPop.jpsh .ag-card.jp::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;z-index:3}
   #jPop.jpsh .jp-body{padding:22px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
   #jPop.jpsh .jp-body:has(+ .jp-cmf){padding-bottom:12px}
@@ -5300,7 +5303,7 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
   #jPop.jpsh .jp-body:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--shkb,0px))}
   #jPop.jpsh .jp-wrap > .ag-x{top:18px}
 }}
-@media (prefers-reduced-motion: reduce){ #jPop.jpsh .ag-card.jp{animation:none} }
+@media (prefers-reduced-motion: reduce){ #jPop.jpsh .ag-card.jp,#jPop.jpsh > .jp-wrap,#jPop.jpsh.fx-in > .jp-wrap{animation:none !important} }
 /* ===== Designsprache „Helles Glas, Pastell-Tage“ (Ferdinand 07.12.2026, Vorschlag 5) – zuletzt, überschreibt alle älteren Farbschichten =====
    Neutral, Akzent ruhiges Blau NUR für Gewähltes, Haken, Zähler und eine Hauptaktion; einzige Bedeutungsfarbe sind die Tage
    (gefüllte Pastellkreise, Zahl weiß, ab Tag 8 wiederholen). Kategorien immer grau (CATCOL im Skript). Schrift Inter, nichts über 600.
@@ -6946,6 +6949,10 @@ body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-fi
 body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 :root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.97)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.97)} }
+/* Reise-Menü: bis zu vier runde Knöpfe (Planer, Einstellungen, Reisechat, Ankündigen) gleich verteilt, Text nie angeschnitten */
+#tripMenu .tm-acts{justify-content:space-between;gap:4px}
+#tripMenu button.tm-rb{flex:1 1 0;width:auto;min-width:0}
+#tripMenu .tm-rb .l{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* Planungsmodus: Hotel als Start/Ziel leise (Ferdinand 08.12.2026) – wird nicht abgehakt, soll nicht wie ein Stopp wirken */
 #body .k2plan ol.plan > li.ht.hx{min-height:0;padding:7px 12px !important;gap:10px}
 #body .k2plan ol.plan > li.ht.hx .h{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:var(--fill);color:var(--muted);font:600 11px/1 var(--f-body)}
@@ -22875,6 +22882,9 @@ function tmRb(act, v, ico, lbl, n){ return "<button type=\"button\" class=\"tm-r
 // Reise ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js): nur eigene, nicht abgeschlossene Reisen
 function tmAnBtn(cur){ if(typeof anCanFor!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); if(!anCanFor(cur) && !b.id) return "";
   return b.on || b.old ? tmRb("antips", b.id, ic("bulb", "ii"), "Tipps", b.n) : tmRb("anopen", cur, ic("send", "ii"), "Ankündigen"); }
+// Reisechat (Ferdinand 08.12.2026: neben Planer und Einstellungen) – immer da; ohne Mitreisende erklärt rcOpen, was fehlt
+function tmChatBtn(cur){ if(!cur || !S.trips[cur] || S.trips[cur].ziel || isViewerOf(cur)) return ""; var rc = typeof rcFor==="function" && acct.user ? rcFor(cur) : null, un = rc && typeof chUnread==="function" ? chUnread(rc) : 0;
+  return tmRb("rcopen", "", ic("comment", "ii"), "Reisechat", typeof un==="number" && un > 0 ? un : "").replace("data-act=\"rcopen\"", "data-act=\"rcopen\" data-trip=\""+esc(cur)+"\""); }
 function tmHTML(){
   var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
   var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
@@ -22886,7 +22896,7 @@ function tmHTML(){
     "<button type=\"button\" class=\"tm-x\" data-act=\"tmcur\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div></div><div class=\"tm-body\">";
   // Knöpfe dieser Reise – gleich in Ansicht und Planung (Rechte: Beobachter nur Reise-Details)
   var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :
-    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmAnBtn(cur);
+    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmChatBtn(cur)+tmAnBtn(cur);
   if(acts) h += "<div class=\"tm-acts\">"+acts+"</div><div class=\"tm-sep\" aria-hidden=\"true\"></div>";
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
@@ -22953,7 +22963,7 @@ var WEG = [
   {m:"#layers", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
   {m:"#jpMenu.lm-sheet", close:function(){ closeJpMore(); }, dim:function(){ return $("lmScrim"); }},
   {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }},
-  {m:"#jPop.jpsh .ag-card.jp", close:function(){ closeJPop(); }},
+  {m:"#jPop.jpsh .jp-wrap", close:function(){ closeJPop(); }},
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
@@ -23735,7 +23745,9 @@ function renderJPop(){
   if(was){ var jc0 = el.querySelector(".ag-card"), jb = el.querySelector(".jp-body"); if(jc0) jc0.style.animation = "none"; if(jb) jb.scrollTop = st0; }
   jpGrow($("nText"));
   // × außerhalb der scrollenden Fläche: sitzt fest oben rechts
-  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); var jpn = jcd.querySelector(":scope > .edpen"); if(jpn) jw.appendChild(jpn); }
+  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); var jpn = jcd.querySelector(":scope > .edpen"); if(jpn) jw.appendChild(jpn);
+    // die ganze Hülle (Karte + × + Stift/Auge) fährt ein und wird gewischt – sonst blieben × und Stift stehen (Ferdinand 08.12.2026)
+    if(was) jw.style.setProperty("animation", "none", "important"); }
   if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
 /* Notiz wächst mit dem Text – nie abgeschnitten (Ferdinand 07.12.) */
@@ -26308,7 +26320,7 @@ document.addEventListener("click", function(e){
     case "chsgo": chsGo(+t.getAttribute("data-i")); break;
     case "chsnext": if(CHS) chsGo(CHS.i + (+t.getAttribute("data-d"))); break;
     case "chslist": if(CHS){ CHS.list = true; chsList(); } break;
-    case "rcopen": rcOpen(t.getAttribute("data-trip") || S.cur); break;
+    case "rcopen": closeMenus(); rcOpen(t.getAttribute("data-trip") || S.cur); break;
     case "chgrpren": chGrpRename(); break;
     case "chgrpadd": chGrpAddOpen(); break;
     case "chgrpaddu": chGrpAddU(t.getAttribute("data-uid")); break;
