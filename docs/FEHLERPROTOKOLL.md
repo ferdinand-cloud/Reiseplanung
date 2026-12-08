@@ -5,6 +5,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Tastatur schließen: Eingabe springt verzögert nach unten (überall)
+
+**Meldung (Ferdinand, 08.12. 13:54):** Beim Schließen fährt die Tastatur runter, das Eingabefeld springt erst danach mit Verzögerung nach unten. Allgemeine Regel: Felder fahren gleichzeitig mit der Tastatur runter, überall.
+
+**Ursache:** Bewusst so gebaut (v280 ff., „festhalten, bis die Tastatur wirklich zu ist, dann eine Bewegung zurück“): `upd()` (09-profil.js) nahm `sh-kb`/`--shkb` (Bereiche von unten, KI), `kbpin` (Pop-ups), `kbfl` (schwebende Menüs) und `kb-dock` (Foto-Kommentare) erst zurück, wenn die gemessene Tastaturhöhe unter 120 lag. iOS meldet die neue Höhe aber erst, wenn die Tastatur schon ganz weg ist → erst Tastatur, dann Sprung des Felds. Der Chat (eigene Logik chVV) glitt schon beim Verlassen mit.
+
+**Lösung (allgemein):** Neuer Zustand `KBSHUT`: Verlässt der Fokus ein Feld und steht danach kein anderes Feld im Fokus, gilt die Tastatur sofort als „geht zu“ – alle vier Mechanismen fahren zurück, während die Tastatur noch runterfährt. `body.kb-shut` gibt dabei allen betroffenen Flächen/Feldern dieselbe Dauer und Kurve wie die iOS-Tastatur (`--kbdur` .25s, `--kbease`); Pop-up-Karten (kbMove) und schwebende Menüs (kbGlide) ebenso. Beim Wechsel in ein anderes Feld bleibt alles stehen. Die echte Höhenmeldung am Ende ändert nichts mehr (kein zweiter Sprung).
+
+**Test:** „Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur nach unten …“ (KI, Passwort, Text zum Foto; Bewegung nach 120 ms begonnen, nach 0,4 s unten, danach kein Nachspringen); Foto-Kommentar-Test auf die neue Regel umgestellt.
+
 ## 2026-12-08 · Feste Kopfzeile wackelt beim Überscrollen oben (iPhone)
 
 **Meldung (Ferdinand, 08.12. 12:40):** Auf Seiten mit oben fester Zeile (Konto, Follower, Chats, Liste, Chat-Info, Profilseiten …) wackeln die Inhalte der Kopfzeile, wenn man über den Anfang hinaus nach unten zieht (iOS-Gummiband) und der Inhalt zurückfedert. Sie sollen fest stehen.
