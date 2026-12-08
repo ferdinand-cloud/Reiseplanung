@@ -167,9 +167,9 @@ function kvOpen(k){
 var KVFAN = [["camshot", "Foto"], ["libpick", "Mediathek"], ["dayadd", "Ort"], ["locset", "Standort"]];
 function kvFan(){
   var m = $("addMenu"), b = $("k2add"); if(!m || !b || !b.offsetHeight) return;
-  var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2, R = 150;
+  var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2, R = 162;
   var src = {}; Array.prototype.forEach.call(m.querySelectorAll("button[data-act]"), function(x){ src[x.getAttribute("data-act")] = x.querySelector(".ai").innerHTML; });
-  m.innerHTML = KVFAN.filter(function(f){ return src[f[0]]; }).map(function(f, i, A){ var a = ([90, 117, 145, 180][i] || 90)*Math.PI/180;
+  m.innerHTML = KVFAN.filter(function(f){ return src[f[0]]; }).map(function(f, i, A){ var a = ([90, 119, 150, 180][i] || 90)*Math.PI/180;
     return "<button type=\"button\" data-act=\""+f[0]+"\" style=\"--fx:"+Math.round(Math.cos(a)*R)+"px;--fy:"+Math.round(-Math.sin(a)*R)+"px;--fd:"+(i*35)+"ms\"><span class=\"ai\">"+src[f[0]]+"</span><span>"+f[1]+"</span></button>"; }).join("")+
     "<button type=\"button\" class=\"kvf-x\" data-act=\"addclose\" aria-label=\"Schließen\">"+ic("plus")+"</button>";
   m.classList.add("kvfan"); m.style.left = Math.round(cx)+"px"; m.style.top = Math.round(cy)+"px"; m.style.right = m.style.bottom = "auto";
@@ -208,7 +208,7 @@ function kvDropAt(x, y, id){
 
 /* ---- Zusammenspiel ---- */
 function kvRender(){ if(!kv()) return; kvTopRender(); kvBarRender(); kvLineRender(); kvSelRender(); }
-function kvPlace(){ if(!kv()) return; kvLinePlace(); kvSelPlace(); if(!$("kvPlan").hidden) kvPlanRender();
+function kvPlace(){ if(!kv()) return; kvLinePlace(); kvSelRender(); if(kvWhich()) kvLoop(); if(!$("kvPlan").hidden) kvPlanRender();
   var tm = $("tripMenu"); if(!tm.hidden){ var t = $("kvTop"); if(t && t.offsetHeight) tm.style.top = Math.round(t.getBoundingClientRect().bottom + 8)+"px"; } }
 document.addEventListener("click", function(e){
   var t = e.target.closest && e.target.closest("[data-act^=kv]"); if(!t) return;

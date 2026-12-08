@@ -7522,3 +7522,4 @@ body.k2e #tripMenu .tm-body{flex:1;min-height:0}
 .kvsel.kv-no{opacity:0;pointer-events:none}
 /* Startseite „Der Tag“: Kapsel sitzt unter der Kopfleiste der Kartenansicht (Vorschlag 1) */
 body.k2e.sheetmin #stsBox.st-o{top:calc(env(safe-area-inset-top,0px) + 58px)}
+.kvp-seg button small{color:inherit}
