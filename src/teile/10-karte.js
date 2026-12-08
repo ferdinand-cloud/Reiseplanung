@@ -167,7 +167,8 @@ function globeSet(){
   if(!map) return;
   try { map.setProjection({type: GLOBE ? "globe" : "mercator"}); } catch(e){}
   if(!GLOBE){ $("gl").classList.remove("space"); globeBg(); return; }
-  try { map.setSky({"atmosphere-blend":["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0]}); } catch(e){}
+  // helles Design: kein heller Atmosphären-Schein, damit der weiche Schatten am Kugelrand sichtbar ist (Ferdinand 08.12.); dunkel wie bisher
+  try { map.setSky({"atmosphere-blend": isDark() ? ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] : 0}); } catch(e){}
   globeBg();
 }
 /* Weitestes Rauszoomen (Ferdinand 07.12.): Globus etwa 90 % so breit wie die kürzere Bildseite. Rechnung 512·2^z/π, MapLibre zeichnet die Kugel
@@ -180,8 +181,24 @@ function globeBg(){
   var z = map.getZoom(), mz = globeMinZ();
   if(Math.abs(mz - globeMinSet) > .01){ globeMinSet = mz; try { map.setMinZoom(mz); } catch(e){} }
   if(GLOBE) $("gl").classList.toggle("space", z < SPACEZ);
+  if(GLOBE && z < SPACEZ) globeRand();
   var sp = GLOBE && z < Math.log2(window.innerHeight*Math.PI/512) + .2;
   if(document.body.classList.contains("mapspace")!==sp) document.body.classList.toggle("mapspace", sp);
+}
+/* Heller Nebel mit Schatten hinter der Kugel (Ferdinand 08.12.): Mitte und Rand der Kugel auf dem Bildschirm als CSS-Werte --gx/--gy/--gr an #gl.
+   Rand = letzter sichtbarer Punkt auf dem Großkreis nach Osten (Halbierungssuche über isLocationOccluded), gemessen in Bildschirm-Pixeln. */
+var globeRandV = "";
+function globeRand(){
+  try {
+    var C = map.getCenter(), c = map.project(C), R = Math.PI/180, f0 = C.lat*R, lo = 0, hi = 90;
+    var at = function(t){ t *= R; var f = Math.asin(Math.sin(f0)*Math.cos(t)); return {lng: C.lng + Math.atan2(Math.sin(t)*Math.cos(f0), Math.cos(t) - Math.sin(f0)*Math.sin(f))/R, lat: f/R}; };
+    for(var i = 0; i < 16; i++){ var m = (lo + hi)/2; if(map.transform.isLocationOccluded(at(m))) hi = m; else lo = m; }
+    var p = map.project(at(lo)), r = Math.hypot(p.x - c.x, p.y - c.y);
+    if(!(r > 20)) return;
+    var v = Math.round(c.x)+"|"+Math.round(c.y)+"|"+Math.round(r);
+    if(v === globeRandV) return; globeRandV = v;
+    var g = $("gl").style; g.setProperty("--gx", Math.round(c.x)+"px"); g.setProperty("--gy", Math.round(c.y)+"px"); g.setProperty("--gr", Math.round(r)+"px");
+  } catch(e){}
 }
 window.addEventListener("resize", function(){ globeBg(); });
 function occl(lo, la){ if(!map || map.getZoom() >= GLOBEZ) return false; try { return map.transform.isLocationOccluded(new maplibregl.LngLat(lo, la)); } catch(e){ return false; } }
