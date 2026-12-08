@@ -326,7 +326,9 @@ var FX = (function(){
     hold:function(d){ hold = Math.max(0, hold + d); },
     // Reiter-Wischen und Zurückwischen (swb): nach rechts gewischt und links gibt es noch einen Reiter → der Reiter gewinnt; sonst Zurück
     tabPrev:function(){ return !!(sg && sg.i > 0); },
-    tabStop:function(){ if(sg) swEnd(true); }
+    tabStop:function(){ if(sg) swEnd(true); },
+    // Seitenwischen (21b): gibt es in Wischrichtung (1 = nächster, -1 = voriger) noch einen Reiter? Dann gewinnt der Reiter
+    tabCan:function(dir){ if(!sg) return false; var n = sg.i + dir; return n >= 0 && n < sg.T.tabs.length; }
   };
   return api;
 })();

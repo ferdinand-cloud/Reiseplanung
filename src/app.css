@@ -7090,3 +7090,6 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 .pv-ph > .x{grid-column:3;grid-row:1}
 .pv-ph > b{grid-column:2;grid-row:1}
 .pv-ph > .pv-sp{grid-column:1;grid-row:1}
+/* Seitenwischen zwischen den Seiten der Leiste (21b-seitenwischen.js) */
+.profview.swp-in{will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.18)}
+.profview.swp-in.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
