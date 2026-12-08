@@ -10097,8 +10097,12 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
   await click("#layersBtn"); await layK2();
   await laySet("lTr", true); await page.waitForTimeout(150);
+  const r0 = await page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(); });
   await page.locator("#lKbs [data-k=tr]").click(); await page.waitForTimeout(150);
   await page.evaluate(() => Promise.all(document.getElementById("laySub").getAnimations().map(a => a.finished.catch(() => {}))));
+  // Ferdinand 08.12. (IMG_3285): Karten-Menü dahinter bleibt genau so stehen (nicht schmaler, nicht verschoben)
+  const r1 = await page.evaluate(() => { const l = document.getElementById("layers"), r = l.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join()+"|"+getComputedStyle(l).transform; });
+  ok(r1===r0+"|none", "Karten-Menü verändert sich beim Öffnen des Filter-Bereichs: "+r0+" → "+r1);
   const g = await page.evaluate(() => { const s = document.getElementById("laySub"), r = s.getBoundingClientRect(), l = document.getElementById("layers").getBoundingClientRect();
     return {vis:!s.hidden && r.height > 0, t:document.getElementById("lsT").textContent, inS:s.contains(document.getElementById("lTrGrp")), b:Math.round(r.bottom), H:innerHeight, top:Math.round(r.top), lt:Math.round(l.top), lay:!document.getElementById("layers").hidden,
       hl:[...document.querySelectorAll("#lKbs .lyk.sub [data-k]")].map(e => e.getAttribute("data-k"))}; });
