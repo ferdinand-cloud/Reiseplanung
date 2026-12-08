@@ -875,7 +875,7 @@ function dcAdd(key, dk, tid){
 }
 /* ---------- Suche (Leiste oben): Personen, Reisen, Orte aus allen Reisen, Empfehlungen ---------- */
 var gsPage = false, gsQ = "", gsPeople = [], gsT = null, gsBusy = false;
-function openGsPage(){ closeMenus(); closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); gsPage = true; renderGs(true); $("gsView").hidden = false; navActive(); if(acct.user && FR.friends.length && Date.now() - DC.at > 300000) dcLoad(); setTimeout(function(){ var i = $("gsIn"); if(i) i.focus(); }, 60); }
+function openGsPage(){ closeMenus(); closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); gsPage = true; renderGs(true); $("gsView").hidden = false; navActive(); if(acct.user && FR.friends.length && Date.now() - DC.at > 300000) dcLoad(); if(!SWP.quiet) setTimeout(function(){ var i = $("gsIn"); if(i) i.focus(); }, 60); }   // beim Hereinwischen keine Tastatur
 function closeGsPage(){ if(!gsPage) return; gsPage = false; $("gsView").hidden = true; navActive(); }
 function gsPeopleSearch(q){
   clearTimeout(gsT); q = q.replace(/^@/, "").toLowerCase();

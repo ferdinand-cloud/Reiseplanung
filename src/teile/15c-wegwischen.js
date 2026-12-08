@@ -1,6 +1,6 @@
 /* REGEL (Ferdinand 07.12.2026): Jedes Menü/jeder Bereich, der von unten aufgeht, lässt sich nach unten wegwischen.
    Der Bereich folgt dem Finger; ab einer Schwelle (gut ein Drittel der Höhe, höchstens 140 px) oder bei schnellem Wischen
-   fährt er mit der Einheitsgeschwindigkeit UPV (840 px/s, wie beim Einfahren) nach unten weg und schließt, sonst federt er zurück.
+   fährt er mit der Einheitsgeschwindigkeit UPV (1050 px/s, wie beim Einfahren) nach unten weg und schließt, sonst federt er zurück.
    - Innen scrollbare Inhalte: nur wegwischen, wenn sie oben am Anfang stehen (sonst scrollt der Inhalt wie gewohnt).
    - Nicht an Reglern, Textfeldern mit Fokus, Sortier-Griffen; nicht im untersten Randstreifen (Home-Leiste, keine Gesten am Rand).
    - Mit der Maus (Laptop) nur am Griff/Kopf (oberste 44 px).
@@ -106,3 +106,9 @@ var WEG = [
 function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
   if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
 new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});
+/* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
+document.addEventListener("scroll", function(e){
+  var t = e.target; if(!t || !t.classList || !t.matches) return;
+  if(!t.matches(".pop > .pop-card, .sh-on > .ag-card.sh-card, .bupop > .ag-card")) return;
+  var on = t.scrollTop > 4; if(on !== t.classList.contains("hd-scr")) t.classList.toggle("hd-scr", on);
+}, true);

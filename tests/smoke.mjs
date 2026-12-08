@@ -4608,12 +4608,12 @@ await test("Etappen-Menü: Start wählbar – vorheriger Ort oder Mein Standort"
   await rp(`watchId = null; lmSetFrom("prev"); setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "oepnv"); closeJpMore(); true`);
 });
 
-await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 840 px/s)", async () => {
+await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 1050 px/s)", async () => {
   await seed();
   // Dauer und Höhe im Moment des Einfahrens; Geschwindigkeit = Strecke / Dauer
   const v = async (sel) => { await page.waitForFunction(sel => { const e = document.querySelector(sel); return e && /animation-duration/.test(e.getAttribute("style")||""); }, sel, {timeout:2000}).catch(() => {}); return await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return "fehlt"; const cs = getComputedStyle(e); if(cs.animationName==="none") return "keine";
     const f = {lmUp:1, srup:1, cardup:1, shup:.4}[cs.animationName] || 1; return Math.round(f*e.getBoundingClientRect().height / parseFloat(cs.animationDuration)); }, sel); };
-  const near = (x) => typeof x==="number" && Math.abs(x - 840) < 45;
+  const near = (x) => typeof x==="number" && Math.abs(x - 1050) < 55;
   await rp(`openSearch()`); await page.waitForTimeout(400);
   const d1 = await v("#srchPop .ag-card.srch"); ok(near(d1), "Suche: "+d1+" px/s "+await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card.srch"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" "+cs.animationName+" "+cs.animationDuration+" "+cs.animationPlayState+" "+e.getAnimations().length+" "+document.querySelector("#srchPop").className; }));
   await rp(`closeSearch()`); await page.waitForTimeout(200);
@@ -10038,8 +10038,10 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   ok(await rp(`profTab`)==="tips", "Nach links wischen wechselt nicht zum Symbol-Reiter Tipps: "+await rp(`profTab`));
   await swipe(100, 300, y);
   ok(await rp(`profTab`)==="mine", "Nach rechts wischen führt nicht zurück");
-  await swipe(100, 300, y);
-  ok(await rp(`profTab`)==="mine", "Am ersten Reiter darf Wischen nichts ändern");
+  // am ersten Reiter: Seitenwischen (21b) führt zur Seite links daneben in der Leiste, der Reiter bleibt
+  await swipe(100, 300, y); await page.waitForTimeout(300);
+  ok(await rp(`profTab`)==="mine" && await rp(`!profOpen && (ntPage || chPage)`), "Am ersten Reiter führt Wischen nach rechts nicht zur vorigen Seite der Leiste");
+  await rp(`openProfile()`); await page.waitForTimeout(400);
   // kurzer Zug: bleibt, Inhalt springt zurück
   await swipe(250, 210, y);
   ok(await rp(`profTab`)==="mine" && await page.evaluate(() => [].every.call(document.querySelectorAll("#profView > *"), n => !n.style.transform)), "Kurzer Zug wechselt oder lässt Verschiebung zurück");
@@ -10053,6 +10055,65 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   ok(await page.waitForFunction(() => !!document.querySelector("#profView .pfo-tb.on[data-v=ph]"), null, {timeout:2000}).then(() => true, () => false), "Symbol-Reiter Fotos reagiert nicht auf Antippen");
   await page.waitForTimeout(600);
   ok(await page.evaluate(() => !document.querySelector(".fx-pill,.fx-seg")), "Gleit-Auswahl bleibt zurück");
+});
+
+await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte nur vom rechten Rand", async () => {
+  await seed(); await page.waitForTimeout(300);
+  const cdp = await page.context().newCDPSession(page);
+  const W = await page.evaluate(() => innerWidth);
+  const swipe = async (x0, x1, y, n) => { n = n || 8; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1-x0)*i/n, y:y + i}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450); };
+  const now = () => rp(`swpNow()`);
+  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swb-dim,.swp-in") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.translate));
+  await rp(`setSheet("min")`); await page.waitForTimeout(400);
+  ok(await now()==="tbMap", "Start nicht auf der Karte");
+  const c0 = await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
+  // mitten auf der Karte: Karte wird verschoben, keine Seite
+  await swipe(250, 60, 420);
+  ok(await now()==="tbMap", "Wischen mitten auf der Karte wechselt die Seite");
+  ok(await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`)!==c0, "Karte lässt sich nicht mehr verschieben");
+  // vom rechten Rand: kurzer Zug federt zurück, Karte bleibt stehen
+  await page.waitForTimeout(1200); const c1 = await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
+  await swipe(W - 6, W - 50, 420, 3);
+  ok(await now()==="tbMap" && await clean(), "Kurzer Zug vom Rand bleibt nicht auf der Karte oder lässt Reste zurück");
+  ok(await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`)===c1, "Karte wandert beim Wischen vom Rand mit");
+  // vom rechten Rand weit: Besucht
+  await swipe(W - 6, 60, 420);
+  ok(await now()==="tbList" && await clean(), "Wischen vom rechten Rand der Karte öffnet nicht „Besucht“: "+await now());
+  ok(await page.evaluate(() => document.querySelector("#tabbar .tb.on").id)==="tbList", "Leiste zeigt nicht „Besucht“ als gewählt");
+  // weiter nach links: Entdecken, Suche (ohne Tastatur), dann zurück
+  await swipe(320, 40, 560);
+  ok(await now()==="tbDisc", "Von „Besucht“ nach links wischen öffnet nicht „Entdecken“: "+await now());
+  await swipe(320, 40, 560);
+  ok(await now()==="tbSearch", "Von „Entdecken“ nach links wischen öffnet nicht die Suche: "+await now());
+  await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.id!=="gsIn"), "Hereingewischte Suche öffnet die Tastatur");
+  await swipe(60, 340, 560);
+  ok(await now()==="tbDisc", "Nach rechts wischen führt nicht zurück zu „Entdecken“");
+  await rp(`openLsPage()`); await page.waitForTimeout(300);
+  // kurzer Zug auf einer Seite: bleibt
+  await swipe(200, 170, 560, 3);
+  ok(await now()==="tbList" && await clean(), "Kurzer Zug auf „Besucht“ wechselt oder lässt Reste zurück");
+  // senkrecht: kein Wechsel
+  await swipe(200, 205, 600, 3); 
+  ok(await now()==="tbList", "Senkrechtes Wischen wechselt die Seite");
+  // nach rechts: zurück zur Karte
+  await swipe(60, 340, 560);
+  ok(await now()==="tbMap" && await clean() && await rp(`!lsPage`), "Von „Besucht“ nach rechts wischen führt nicht zur Karte");
+  // mit offenem Tagesplan-Bereich kein Seitenwechsel vom Rand
+  await rp(`setSheet("half")`); await page.waitForTimeout(300);
+  await swipe(W - 6, 60, 200);
+  ok(await now()==="tbMap", "Bei offenem Bereich von unten wechselt der Rand die Seite");
+  await rp(`setSheet("min")`); await page.waitForTimeout(300);
+  // Chats → nächste Seite rechts (Mitteilungen oder Profil)
+  await rp(`openChPage()`); await page.waitForTimeout(400);
+  await swipe(320, 40, 500);
+  ok(["bellBtn", "tbProf"].includes(await now()) && await clean(), "Von „Chats“ nach links wischen öffnet nicht die nächste Seite: "+await now());
+  // letzte Seite: nach links passiert nichts
+  await rp(`openProfile()`); await page.waitForTimeout(400);
+  await swipe(320, 40, 150);
+  ok(await now()==="tbProf" && await clean(), "Auf der letzten Seite (Profil) wechselt Wischen nach links");
 });
 
 await test("Design: Seiten der Leiste als mattes Glas, darunter keine Knöpfe als Schemen, Chats deckend", async () => {
@@ -10258,6 +10319,14 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   ok(tk[0] < -1000, "Tokio auf der Rückseite scheint durch: "+JSON.stringify(tk));
   // Globus-Rand: Bildecke zeigt den Weltraum (Hintergrund des Kartenbehälters), die Mitte die Erde
   await page.waitForTimeout(300); await shot("globus");
+  // heller Nebel statt dunklem Weltraum im hellen Design (Ferdinand 08.12., Entwurf A); dunkles Design bleibt dunkel
+  const bgL = await rp(`(function(){ document.documentElement.setAttribute("data-theme","light"); return getComputedStyle($("gl")).backgroundImage; })()`);
+  ok(/radial-gradient/.test(bgL) && /221, 227, 236/.test(bgL) && /rgba\(60, 70, 90, 0\.2\)/.test(bgL), "Heller Globus-Hintergrund mit Schatten fehlt: "+bgL);
+  // Schatten sitzt am Rand der Kugel: --gr = Abstand Mitte → letzter sichtbarer Punkt (globeRand)
+  const gr = await rp(`(function(){ var s = $("gl").style; return [parseFloat(s.getPropertyValue("--gr")), parseFloat(s.getPropertyValue("--gx")), parseFloat(s.getPropertyValue("--gy"))]; })()`);
+  ok(gr[0] > 100 && gr[0] < 2000 && gr[1] > 0 && gr[2] > 0, "Kugelrand für den Schatten nicht gesetzt: "+JSON.stringify(gr));
+  const bgD = await rp(`(function(){ document.documentElement.setAttribute("data-theme","dark"); var s = getComputedStyle($("gl")); var r = [s.backgroundImage, s.backgroundColor]; document.documentElement.removeAttribute("data-theme"); return r; })()`);
+  ok(bgD[0]==="none" && bgD[1]==="rgb(11, 16, 32)", "Dunkles Design: Weltraum nicht dunkel: "+JSON.stringify(bgD));
   // Stadtzoom: flach wie bisher, Punkte deckungsgleich mit Mercator
   await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:14}); true`); await page.waitForTimeout(200);
   ok(!await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund bei Stadtzoom");
@@ -11303,7 +11372,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   ok(await rp(`tripMode()==="edit"`) && await page.locator("#k2h [data-act=roview]").count()===1, "Auge fehlt bei geplanter Reise im Tagesplan-Kopf");
   // am Griff nach unten ziehen schließt
   await click("#k2trip"); await page.waitForTimeout(250);
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // fährt seit 08.12. mit 840 px/s ein (länger als vorher)
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // fährt seit 08.12. mit 1050 px/s ein (länger als vorher)
   const gr = await page.locator("#tripMenu .tm-grip").boundingBox();
   await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up();
   await page.waitForFunction(() => document.getElementById("tripMenu").hidden, null, {timeout:2000}).catch(() => {});
@@ -11333,11 +11402,11 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   await page.waitForTimeout(150); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450);
   ok(await rp(`!$("srchPop").hidden`), "Kurzer Zug schließt die Suche");
   ok(Math.abs(await top("#srchPop .ag-card") - t0) < 2, "Suche federt nicht zurück");
-  // langer Zug schließt; Wegfahren mit 840 px/s
+  // langer Zug schließt; Wegfahren mit 1050 px/s
   await swipe(200, t0 + 30, t0 + 330, 10, 16);
   const tr = await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card"); return e ? [e.style.transition, e.offsetHeight] : null; });
   ok(await gone(`$("srchPop").hidden`), "Langer Zug schließt die Suche nicht");
-  if(tr && /transform ([\d.]+)s/.test(tr[0])){ const dur = parseFloat(/transform ([\d.]+)s/.exec(tr[0])[1]), exp = Math.max(.12, (tr[1] + 12 - 300)/840); ok(Math.abs(dur - exp) < .05, "Wegfahren nicht mit 840 px/s: "+dur+" s statt "+exp.toFixed(3)); }
+  if(tr && /transform ([\d.]+)s/.test(tr[0])){ const dur = parseFloat(/transform ([\d.]+)s/.exec(tr[0])[1]), exp = Math.max(.12, (tr[1] + 12 - 300)/1050); ok(Math.abs(dur - exp) < .05, "Wegfahren nicht mit 840 px/s: "+dur+" s statt "+exp.toFixed(3)); }
   // schneller kurzer Wisch (Schwung) schließt die Ortskarte
   await rp(`select("p1")`); await still("#card"); t0 = await top("#card");
   const ch = await page.evaluate(() => document.getElementById("card").offsetHeight);
@@ -11576,8 +11645,9 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   // Ziel: Kachel „Ankündigen“, Datum optional (ohne Datum: bleibt bis zum Beenden)
   await rp(`anClose(); S.trips.z1 = newTripObj({id:"z1", name:"Porto", start:"", end:"", orte:[{id:"oz", n:"Porto", la:41.15, lo:-8.61, r:30000}]}); S.trips.z1.ziel = 1; true`);
   ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");
-  await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.waitForTimeout(500);
-  ok(await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top > 120`), "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm)");
+  await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  // erst nach dem Einfahren messen (vorher lag die Karte noch in der Bewegung tiefer); voll wäre top ≈ 40 (max-height 100dvh − 40 px)
+  const anTop = await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top`); ok(anTop > 70, "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm): top "+anTop);
   ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("Datum mitschicken") > -1`), "Ziel: Datumsfelder fehlen");
   await page.tap("#anPop [data-act=andate]"); await page.waitForTimeout(100);
   ok(await rp(`!$("anFrom") && $("anPop").textContent.indexOf("Bleibt, bis du sie beendest") > -1`), "Ziel ohne Datum: Hinweis falsch");
@@ -11664,6 +11734,21 @@ await test("Umbenennen nur bei selbst gesetzten Orten: gesuchte/hinzugefügte Or
   await page.fill("#jPop .jp-name", "Aussichtspunkt"); await page.press("#jPop .jp-name", "Enter"); await page.locator("#jPop .jp-name").evaluate(e => e.dispatchEvent(new Event("change", {bubbles:true})));
   ok(await rp(`P("own1").n`)==="Aussichtspunkt", "Eigener Ort wurde nicht umbenannt: "+await rp(`P("own1").n`));
   await shot("umbenennen-eigen");
+});
+
+await test("Kopf der Bereiche von unten nahtlos (Entwurf A): kein eigenes Band, Titel mittig, × rechts; erst beim Scrollen weiches Glas ohne Kante", async () => {
+  // Ferdinand 08.12.2026 12:45 (IMG_3323): Kopf als eigenes helles Band „sieht unmodern aus“ → Entwurf A gewählt
+  await seed();
+  await rp(`openWFilt("cat"); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const h0 = await page.evaluate(() => { const c = document.querySelector(".pop > .pop-card:has(> .pop-head)"), h = c.querySelector(".pop-head"), cs = getComputedStyle(h), x = h.querySelector(".x").getBoundingClientRect(), t = h.querySelector("h4").getBoundingClientRect(), r = c.getBoundingClientRect();
+    return {bg:cs.backgroundColor, bf:cs.backdropFilter, xr:Math.round(r.right - x.right), mid:Math.round(Math.abs((t.left + t.right)/2 - (r.left + r.right)/2))}; });
+  ok(/rgba\(0, 0, 0, 0\)|transparent/.test(h0.bg) && (h0.bf==="none" || !h0.bf), "Kopf hat noch ein eigenes Band: "+JSON.stringify(h0));
+  ok(h0.xr < 30 && h0.mid < 6, "× nicht rechts oder Titel nicht mittig: "+JSON.stringify(h0));
+  const h1 = await page.evaluate(async () => { const c = document.querySelector(".pop > .pop-card:has(> .pop-head)"); const sp = document.createElement("div"); sp.style.height = "900px"; c.appendChild(sp); c.scrollTop = 60; c.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 300));
+    const h = c.querySelector(".pop-head"); return {scr:c.classList.contains("hd-scr"), bf:getComputedStyle(h).backdropFilter, fade:getComputedStyle(h, "::after").opacity}; });
+  ok(h1.scr && /blur/.test(h1.bf) && h1.fade==="1", "Beim Scrollen kein weiches Glas mit Übergang: "+JSON.stringify(h1));
+  await rp(`closeCatPop(); true`);
 });
 
 await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details, auch Beobachter)", async () => {
@@ -11786,6 +11871,57 @@ await test("Altlasten: Reste entfernen (Datenmüll) löscht nach Bestätigung nu
   ok(o.tp.length===1 && o.tp[0]==="t_weg", "Gelöschte Reise nicht geleert: "+r);
   await rp(`closeSettings(); fbDb = null; MUELL = null; myTrips = __myt; tripPurgeSubs = __tps; true`);
 });
+
+await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit heutigen Stopps und führt zur Karte", async () => {
+  await seed();
+  ok(await rp(`!document.getElementById("splash") || document.getElementById("splash").classList.contains("off")`), "Logo-Start bleibt im Test stehen");
+  ok(await rp(`!WELC.on && !document.body.classList.contains("welc-on")`), "Willkommen erscheint im Test von selbst");
+  // Ladeanzeige sieht aus wie der Logo-Start (Logo + Name + Kreisel)
+  ok(await rp(`GATELOAD.indexOf("sp-logo") > -1 && GATELOAD.indexOf("ldspin") > -1`), "Ladeanzeige ohne Logo");
+  await rp(`bootWait(); renderGate(); true`); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gate-load .sp-logo"); if(!l) return false; const r = l.getBoundingClientRect(); return Math.abs(r.left + r.width/2 - innerWidth/2) < 2 && r.top > innerHeight*0.3; }), "Logo der Ladeanzeige nicht mittig");
+  await shot("startbild-ladeanzeige");
+  await rp(`acct.boot = false; renderGate(); true`); await page.waitForTimeout(200);
+  await rp(`T().times = {p2:"11:00"}; T().done = Object.assign(T().done||{}, {p1:1}); S.cur = "t_test"; welcShow(true)`);
+  await page.waitForTimeout(700);
+  ok(await visible("#welc .wl-go"), "Willkommen fehlt");
+  ok(await rp(`!document.body.classList.contains("k2e") || getComputedStyle(document.querySelector(".top")).visibility === "hidden"`), "Leiste unten liegt über dem Willkommen");
+  await shot("startbild-willkommen");
+  const txt = await rp(`document.getElementById("welc").innerText`);
+  ok(/Testreise/.test(txt), "Reisename fehlt");
+  ok(/Tag 3 von 6/.test(txt), "„Tag 3 von 6“ fehlt: "+txt.slice(0, 120));
+  ok(/Katz Deli/.test(txt) && /Washington Square Park/.test(txt) && /MoMA/.test(txt), "Heutige Stopps fehlen");
+  ok(await rp(`document.querySelector('#welc .wl-row[data-pid=p1]').classList.contains("done")`), "Erledigter Stopp nicht blass");
+  ok(await rp(`!!document.querySelector('#welc .wl-row[data-pid=p2] .wl-nx')`), "„Als Nächstes“ steht nicht am ersten offenen Stopp");
+  ok(/11:00/.test(txt), "Uhrzeit fehlt");
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Willkommen lässt sich seitlich verschieben");
+  // gewählt ist eine andere Reise → Knopf wechselt zur laufenden Reise und zu heute
+  await rp(`welcClose(); true`); await page.waitForTimeout(400);
+  await rp(`(function(){ var t = newTripObj({id:"t_alt", name:"Alte Reise", start:"2020-01-01", end:"2020-01-03"}); S.trips.t_alt = t; tripSwitch("t_alt"); return welcShow(true); })()`);
+  await page.waitForTimeout(500);
+  ok(await rp(`WELC.id==="t_test"`), "Willkommen zeigt nicht die laufende Reise");
+  await page.locator("#welc .wl-go").click();
+  await page.waitForFunction(() => window.__rp(`S.cur==="t_test" && !WELC.on && document.getElementById("welc").hidden`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`S.cur==="t_test" && cur===todayKey() && !WELC.on && document.getElementById("welc").hidden`), "„Tag … auf der Karte“ führt nicht zur laufenden Reise/heute: "+await rp(`JSON.stringify([S.cur, cur, todayKey(), WELC.on, document.getElementById("welc").hidden])`));
+  // Stopp antippen öffnet ihn auf der Karte
+  await rp(`welcShow(true)`); await page.waitForTimeout(500);
+  await page.locator('#welc .wl-row[data-pid=p3]').click();
+  await page.waitForFunction(() => window.__rp(`sel==="p3"`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`sel==="p3"`), "Stopp antippen wählt den Ort nicht");
+  // × schließt
+  await rp(`select(null); welcShow(true)`); await page.waitForTimeout(400);
+  await page.locator('#welc .wl-x').click();
+  await page.waitForFunction(() => window.__rp(`!WELC.on && document.getElementById("welc").hidden`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`!WELC.on && document.getElementById("welc").hidden`), "× schließt nicht");
+  // keine laufende Reise → nächste Reise mit Countdown; keine → kein Willkommen
+  await rp(`(function(){ function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); } var t = T(); t.start = dk(5); t.end = dk(9); dirty(); return welcShow(true); })()`);
+  await page.waitForTimeout(400);
+  ok(/In 5 Tagen/.test(await rp(`document.getElementById("welc").innerText`)) && /Reise ansehen/.test(await rp(`document.getElementById("welc").innerText`)), "Nächste Reise ohne „In 5 Tagen“/„Reise ansehen“");
+  await rp(`welcClose(); true`); await page.waitForTimeout(400);
+  await rp(`T().start = "2020-02-01"; T().end = "2020-02-03"; dirty(); true`);
+  ok(await rp(`welcShow(true)===false`), "Willkommen ohne laufende oder geplante Reise");
+});
+
 
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

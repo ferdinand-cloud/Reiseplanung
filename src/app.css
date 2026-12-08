@@ -5583,7 +5583,7 @@ body.k2e #tripMenu .tm-grip{display:block;flex:none;width:36px;height:5px;border
 body.k2e #tripMenu .tm-grip::after{content:"";position:absolute;left:-60px;right:-60px;top:-10px;bottom:-10px}
 body.k2e #tripMenu .tm-top{flex:none}
 body.k2e #tripMenu .tm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-/* Reise-Menü fährt wie alle Bereiche ganz von unten mit UPV (840 px/s) ein (srup in UPANIM, Analyse 08.12.2026 Punkt 10) */
+/* Reise-Menü fährt wie alle Bereiche ganz von unten mit UPV (1050 px/s) ein (srup in UPANIM, Analyse 08.12.2026 Punkt 10) */
 body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:srup .4s cubic-bezier(.2,.85,.25,1) backwards !important}
 @keyframes k2up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.92)} }
@@ -5615,7 +5615,7 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 .chi.chi-gh.over.out{transform:translateX(100%)}
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
    Neue Bereiche von unten nutzen var(--in-up) / var(--in-dim). */
-:root{--in-up:.43s;--in-dim:.4s}
+:root{--in-up:.34s;--in-dim:.4s}
 .pv-panel,.sh-on .sh-card,.pop.sh-on.fx-in > *,.acctpop.sh-on.fx-in > *,
 #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch,
 #jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp,.gp-sh,.card,#jpMenu.lm-sheet{animation-duration:var(--in-up) !important}
@@ -6452,7 +6452,7 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .stay-b .pf-acts{margin:0}.stay-b .pf-acts .btn{width:100%}
 #tripPop.sh-on{z-index:64}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
-/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 840 px/s über UPV),
+/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 1050 px/s über UPV),
    gleiche deckende Fläche wie „Neue Reise“ (var(--sheet), Kopf gleichfarbig, Abdunkeln .38); beim Neuzeichnen keine erneute Bewegung */
 #askPop.sh-on > .ag-card.sh-card,#tripPop.sh-on > .ag-card.sh-card{animation:none !important}
 #askPop.sh-on.sh-in > .ag-card.sh-card,#tripPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
@@ -7090,6 +7090,73 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 .pv-ph > .x{grid-column:3;grid-row:1}
 .pv-ph > b{grid-column:2;grid-row:1}
 .pv-ph > .pv-sp{grid-column:1;grid-row:1}
+/* ---------- Startbild (08.12.2026): heller Logo-Start #splash = Ladeanzeige, Foto-Willkommen #welc ---------- */
+:root{--sp-bg:radial-gradient(120% 70% at 50% 42%,#FFFFFF 0%,#F6F2EE 58%,#EEF0F5 100%);--sp-logo:rgba(255,255,255,.88)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--sp-bg:#1C1C1E;--sp-logo:#2C2C2E} }
+:root[data-theme="dark"]{--sp-bg:#1C1C1E;--sp-logo:#2C2C2E}
+#splash{position:fixed;inset:0;z-index:101;background:var(--sp-bg);transition:opacity .38s ease}
+#splash.off{opacity:0;pointer-events:none}
+.gate:has(> .gate-load){background:var(--sp-bg)}
+#splash .sp-in,.gate-card.gate-load{position:fixed;inset:0;width:auto;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:20px}
+.sp-logo{width:96px;height:96px;border-radius:24px;background:var(--sp-logo);box-shadow:0 10px 34px rgba(79,116,179,.16),inset 0 0 0 .5px rgba(60,60,67,.08);display:grid;place-items:center;flex:none}
+#splash .sp-in h1,.gate-card.gate-load h1{margin:20px 0 0;font:600 24px/1.2 var(--f-body);letter-spacing:-.2px;color:var(--ink)}
+#splash .sp-in .note,.gate-card.gate-load > .note:first-of-type{margin:8px 0 0;min-height:20px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px}
+#splash .sp-in .note{visibility:hidden}
+.gate-card.gate-load > .note ~ .note{margin:14px 0 0;text-align:center;max-width:300px}
+.gate-card.gate-load > .btn{margin-top:12px}
+#welc{position:fixed;inset:0;z-index:75;overflow:hidden;background:var(--sheet);color:var(--ink);font-family:var(--f-body);touch-action:pan-x}
+#welc[hidden]{display:none}
+#welc.out{opacity:0;transform:scale(1.02);transition:opacity .3s ease,transform .3s ease;pointer-events:none}
+.wl-hero{position:absolute;left:0;right:0;top:0;height:66%;overflow:hidden;background:linear-gradient(165deg,color-mix(in srgb,var(--wl-c) 55%,#fff),var(--wl-c))}
+.wl-hero img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s ease}
+.wl-hero img.in{opacity:1}
+.wl-hero::after{content:"";position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(rgba(20,24,40,.46),rgba(20,24,40,0));pointer-events:none}
+.wl-x{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;width:34px;height:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.24);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.wl-x svg{width:16px;height:16px}
+.wl-head{position:relative;z-index:1;padding:calc(env(safe-area-inset-top,0px) + 46px) 24px 0;color:#fff;text-shadow:0 1px 14px rgba(0,0,0,.2)}
+.wl-hi{font:500 15px/1.3 var(--f-body);opacity:.92}
+.wl-name{margin:6px 0 0;font:600 34px/1.1 var(--f-body);letter-spacing:-.4px;overflow-wrap:anywhere}
+.wl-pill{display:inline-flex;align-items:center;gap:7px;margin-top:12px;height:30px;padding:0 12px 0 4px;border-radius:999px;background:rgba(255,255,255,.24);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font:600 13.5px/1 var(--f-body);text-shadow:none}
+#welc.next .wl-pill{padding-left:12px}
+.wl-dc{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font:600 11.5px/1 var(--f-body)}
+.wl-sheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;display:flex;flex-direction:column;padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 16px + var(--wl-nav,0px));border-radius:24px 24px 0 0;background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border-top:.5px solid rgba(255,255,255,.7);box-shadow:0 -6px 30px rgba(0,0,0,.08)}
+#welc.on .wl-sheet{animation:wlUp .5s cubic-bezier(.2,.8,.2,1)}
+#welc.on .wl-head{animation:wlIn .6s ease}
+@keyframes wlUp{from{transform:translateY(48px);opacity:0}}
+@keyframes wlIn{from{transform:translateY(8px);opacity:0}}
+.wl-grip{width:36px;height:5px;border-radius:3px;background:rgba(127,127,135,.35);margin:0 auto 14px;flex:none}
+.wl-h{margin:0 4px 8px;font:600 12.5px/1.2 var(--f-body);color:var(--muted);flex:none}
+.wl-isl{border-radius:16px;overflow:hidden;background:var(--pg-isl,#fff);flex:none}
+.wl-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;margin:0;border:0;border-bottom:.5px solid var(--hair,rgba(60,60,67,.14));border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+.wl-row:last-child{border-bottom:0}
+.wl-row .wl-dc{width:30px;height:30px;font-size:14px}
+.wl-row.done{opacity:.5}
+.wl-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.wl-tx b{font:500 15.5px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-tx small{margin-top:2px;font:400 13.5px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-nx{flex:none;font:600 12.5px/1 var(--f-body);color:var(--accent)}
+.wl-ch{flex:none;color:var(--muted);opacity:.6;font-size:20px;line-height:1}
+.wl-more{margin:8px 4px 0;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+.wl-empty{padding:16px 14px;font:400 15px/1.35 var(--f-body);color:var(--muted)}
+.wl-go{flex:none;width:100%;height:52px;margin-top:14px;border:0;border-radius:16px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body)}
+/* Seitenwischen zwischen den Seiten der Leiste (21b-seitenwischen.js) */
+.profview.swp-in{will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.18)}
+.profview.swp-in.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
+/* (deckende Formulare Neue Reise/Tipps holen/Ankündigen: Kopf = Fläche, bleibt unverändert)
+/* ===== Kopf der Bereiche von unten NAHTLOS (Ferdinand 08.12.2026 12:45, Entwurf A): kein eigenes helleres Band mit harter Kante mehr –
+   Titel mittig auf demselben Glas, × rechts. Erst wenn der Inhalt darunter scrollt (.hd-scr), bekommt der Kopf weiches Glas,
+   das nach unten ausläuft (Maske) statt einer Kante. ===== */
+.pop > .pop-card > .pop-head,:is(#plhPop,#stArPop,#hlPop,#stayPop).sh-on > .ag-card.sh-card .sh-head,.bupop > .ag-card .fr-head{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important;border-bottom:0 !important}
+.pop > .pop-card > .pop-head{padding:22px 16px 6px}
+.pop > .pop-card > .pop-head .x{width:30px;height:30px;font-size:14px}
+.pop > .pop-card.hd-scr > .pop-head,.sh-on > .ag-card.sh-card.hd-scr .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *),.bupop > .ag-card.hd-scr .fr-head{background:color-mix(in srgb,var(--sheet) 84%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(180%) !important;backdrop-filter:blur(24px) saturate(180%) !important}
+.pop > .pop-card > .pop-head::after,.sh-on > .ag-card.sh-card .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *)::after,.bupop > .ag-card .fr-head::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(color-mix(in srgb,var(--sheet) 84%,transparent),transparent)}
+.pop > .pop-card.hd-scr > .pop-head::after,.sh-on > .ag-card.sh-card.hd-scr .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *)::after,.bupop > .ag-card.hd-scr .fr-head::after{opacity:1}
+/* Globus-Hintergrund im hellen Design: heller Nebel mit weichem Schatten statt dunklem Weltraum (Ferdinand 08.12., Entwurf A + Schatten aus B).
+   Mitte/Radius der Kugel setzt globeRand() (--gx/--gy/--gr); um die Kugel ein weicher Schatten, dann fast weiß, nach außen sanft blaugrau. Dunkles Design bleibt #0b1020. */
+#gl.space{background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(60,70,90,.2) 0,rgba(60,70,90,.2) calc(var(--gr,46vw) - 1px),rgba(60,70,90,.13) var(--gr,46vw),rgba(60,70,90,.05) calc(var(--gr,46vw) + 22px),rgba(60,70,90,0) calc(var(--gr,46vw) + 60px)),radial-gradient(circle at var(--gx,50%) var(--gy,50%),#fff 0,#fff calc(var(--gr,46vw) + 30px),#F7F8FB calc(var(--gr,46vw) + 110px),#DDE3EC 100%)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #gl.space{background:#0b1020} }
+:root[data-theme="dark"] #gl.space{background:#0b1020}
 /* ---------- Navigationsleiste unten (Ferdinand 08.12.2026, Variante 1 „Kleine Kapsel“), nur Telefon hoch: body.k2e (22-leiste-unten.js) ----------
    Kapsel über dem Home-Balken; Bereich von unten offen (body.nbo) → kleine Kapsel, Bereich endet darüber (--nbx), 8 px Rand, Ecken 26 px. */
 body.k2e{--nbx:calc(env(safe-area-inset-bottom,0px) + 58px);--nbs:calc(env(safe-area-inset-bottom,0px) + 58px);--nbr:26px}
@@ -7105,7 +7172,7 @@ body.k2e.nbo .tbpill{top:3px}
 body.k2e.nbo .tabbar .tb svg{width:19px;height:19px}
 body.k2e.nbo .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
 /* keine Leiste: Tastatur offen, deckende Formulare (Neue Reise …) */
-body.k2e.kb .top,body.k2e.nbh .top{visibility:hidden;pointer-events:none}
+body.k2e.kb .top,body.k2e.nbh .top,body.k2e.welc-on .top{visibility:hidden;pointer-events:none}
 /* Planungsleiste und Kartenknöpfe eine Reihe höher */
 body.k2e.sheetmin .k2dock{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
 /* Seiten beginnen direkt unter der Statusleiste, unten Platz für die Kapsel */

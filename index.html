@@ -5606,7 +5606,7 @@ body.k2e #tripMenu .tm-grip{display:block;flex:none;width:36px;height:5px;border
 body.k2e #tripMenu .tm-grip::after{content:"";position:absolute;left:-60px;right:-60px;top:-10px;bottom:-10px}
 body.k2e #tripMenu .tm-top{flex:none}
 body.k2e #tripMenu .tm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-/* Reise-Menü fährt wie alle Bereiche ganz von unten mit UPV (840 px/s) ein (srup in UPANIM, Analyse 08.12.2026 Punkt 10) */
+/* Reise-Menü fährt wie alle Bereiche ganz von unten mit UPV (1050 px/s) ein (srup in UPANIM, Analyse 08.12.2026 Punkt 10) */
 body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:srup .4s cubic-bezier(.2,.85,.25,1) backwards !important}
 @keyframes k2up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.92)} }
@@ -5638,7 +5638,7 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 .chi.chi-gh.over.out{transform:translateX(100%)}
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
    Neue Bereiche von unten nutzen var(--in-up) / var(--in-dim). */
-:root{--in-up:.43s;--in-dim:.4s}
+:root{--in-up:.34s;--in-dim:.4s}
 .pv-panel,.sh-on .sh-card,.pop.sh-on.fx-in > *,.acctpop.sh-on.fx-in > *,
 #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch,
 #jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp,.gp-sh,.card,#jpMenu.lm-sheet{animation-duration:var(--in-up) !important}
@@ -6475,7 +6475,7 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .stay-b .pf-acts{margin:0}.stay-b .pf-acts .btn{width:100%}
 #tripPop.sh-on{z-index:64}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
-/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 840 px/s über UPV),
+/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 1050 px/s über UPV),
    gleiche deckende Fläche wie „Neue Reise“ (var(--sheet), Kopf gleichfarbig, Abdunkeln .38); beim Neuzeichnen keine erneute Bewegung */
 #askPop.sh-on > .ag-card.sh-card,#tripPop.sh-on > .ag-card.sh-card{animation:none !important}
 #askPop.sh-on.sh-in > .ag-card.sh-card,#tripPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
@@ -7113,6 +7113,73 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 .pv-ph > .x{grid-column:3;grid-row:1}
 .pv-ph > b{grid-column:2;grid-row:1}
 .pv-ph > .pv-sp{grid-column:1;grid-row:1}
+/* ---------- Startbild (08.12.2026): heller Logo-Start #splash = Ladeanzeige, Foto-Willkommen #welc ---------- */
+:root{--sp-bg:radial-gradient(120% 70% at 50% 42%,#FFFFFF 0%,#F6F2EE 58%,#EEF0F5 100%);--sp-logo:rgba(255,255,255,.88)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--sp-bg:#1C1C1E;--sp-logo:#2C2C2E} }
+:root[data-theme="dark"]{--sp-bg:#1C1C1E;--sp-logo:#2C2C2E}
+#splash{position:fixed;inset:0;z-index:101;background:var(--sp-bg);transition:opacity .38s ease}
+#splash.off{opacity:0;pointer-events:none}
+.gate:has(> .gate-load){background:var(--sp-bg)}
+#splash .sp-in,.gate-card.gate-load{position:fixed;inset:0;width:auto;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:20px}
+.sp-logo{width:96px;height:96px;border-radius:24px;background:var(--sp-logo);box-shadow:0 10px 34px rgba(79,116,179,.16),inset 0 0 0 .5px rgba(60,60,67,.08);display:grid;place-items:center;flex:none}
+#splash .sp-in h1,.gate-card.gate-load h1{margin:20px 0 0;font:600 24px/1.2 var(--f-body);letter-spacing:-.2px;color:var(--ink)}
+#splash .sp-in .note,.gate-card.gate-load > .note:first-of-type{margin:8px 0 0;min-height:20px;font-size:14px;color:var(--muted);display:flex;align-items:center;gap:8px}
+#splash .sp-in .note{visibility:hidden}
+.gate-card.gate-load > .note ~ .note{margin:14px 0 0;text-align:center;max-width:300px}
+.gate-card.gate-load > .btn{margin-top:12px}
+#welc{position:fixed;inset:0;z-index:75;overflow:hidden;background:var(--sheet);color:var(--ink);font-family:var(--f-body);touch-action:pan-x}
+#welc[hidden]{display:none}
+#welc.out{opacity:0;transform:scale(1.02);transition:opacity .3s ease,transform .3s ease;pointer-events:none}
+.wl-hero{position:absolute;left:0;right:0;top:0;height:66%;overflow:hidden;background:linear-gradient(165deg,color-mix(in srgb,var(--wl-c) 55%,#fff),var(--wl-c))}
+.wl-hero img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s ease}
+.wl-hero img.in{opacity:1}
+.wl-hero::after{content:"";position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(rgba(20,24,40,.46),rgba(20,24,40,0));pointer-events:none}
+.wl-x{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 10px);right:14px;width:34px;height:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.24);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.wl-x svg{width:16px;height:16px}
+.wl-head{position:relative;z-index:1;padding:calc(env(safe-area-inset-top,0px) + 46px) 24px 0;color:#fff;text-shadow:0 1px 14px rgba(0,0,0,.2)}
+.wl-hi{font:500 15px/1.3 var(--f-body);opacity:.92}
+.wl-name{margin:6px 0 0;font:600 34px/1.1 var(--f-body);letter-spacing:-.4px;overflow-wrap:anywhere}
+.wl-pill{display:inline-flex;align-items:center;gap:7px;margin-top:12px;height:30px;padding:0 12px 0 4px;border-radius:999px;background:rgba(255,255,255,.24);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);font:600 13.5px/1 var(--f-body);text-shadow:none}
+#welc.next .wl-pill{padding-left:12px}
+.wl-dc{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font:600 11.5px/1 var(--f-body)}
+.wl-sheet{position:absolute;left:0;right:0;bottom:0;max-height:62%;display:flex;flex-direction:column;padding:8px 16px calc(env(safe-area-inset-bottom,0px) + 16px + var(--wl-nav,0px));border-radius:24px 24px 0 0;background:var(--pg-sheet,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border-top:.5px solid rgba(255,255,255,.7);box-shadow:0 -6px 30px rgba(0,0,0,.08)}
+#welc.on .wl-sheet{animation:wlUp .5s cubic-bezier(.2,.8,.2,1)}
+#welc.on .wl-head{animation:wlIn .6s ease}
+@keyframes wlUp{from{transform:translateY(48px);opacity:0}}
+@keyframes wlIn{from{transform:translateY(8px);opacity:0}}
+.wl-grip{width:36px;height:5px;border-radius:3px;background:rgba(127,127,135,.35);margin:0 auto 14px;flex:none}
+.wl-h{margin:0 4px 8px;font:600 12.5px/1.2 var(--f-body);color:var(--muted);flex:none}
+.wl-isl{border-radius:16px;overflow:hidden;background:var(--pg-isl,#fff);flex:none}
+.wl-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;margin:0;border:0;border-bottom:.5px solid var(--hair,rgba(60,60,67,.14));border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+.wl-row:last-child{border-bottom:0}
+.wl-row .wl-dc{width:30px;height:30px;font-size:14px}
+.wl-row.done{opacity:.5}
+.wl-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.wl-tx b{font:500 15.5px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-tx small{margin-top:2px;font:400 13.5px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-nx{flex:none;font:600 12.5px/1 var(--f-body);color:var(--accent)}
+.wl-ch{flex:none;color:var(--muted);opacity:.6;font-size:20px;line-height:1}
+.wl-more{margin:8px 4px 0;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+.wl-empty{padding:16px 14px;font:400 15px/1.35 var(--f-body);color:var(--muted)}
+.wl-go{flex:none;width:100%;height:52px;margin-top:14px;border:0;border-radius:16px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body)}
+/* Seitenwischen zwischen den Seiten der Leiste (21b-seitenwischen.js) */
+.profview.swp-in{will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.18)}
+.profview.swp-in.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
+/* (deckende Formulare Neue Reise/Tipps holen/Ankündigen: Kopf = Fläche, bleibt unverändert)
+/* ===== Kopf der Bereiche von unten NAHTLOS (Ferdinand 08.12.2026 12:45, Entwurf A): kein eigenes helleres Band mit harter Kante mehr –
+   Titel mittig auf demselben Glas, × rechts. Erst wenn der Inhalt darunter scrollt (.hd-scr), bekommt der Kopf weiches Glas,
+   das nach unten ausläuft (Maske) statt einer Kante. ===== */
+.pop > .pop-card > .pop-head,:is(#plhPop,#stArPop,#hlPop,#stayPop).sh-on > .ag-card.sh-card .sh-head,.bupop > .ag-card .fr-head{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important;border-bottom:0 !important}
+.pop > .pop-card > .pop-head{padding:22px 16px 6px}
+.pop > .pop-card > .pop-head .x{width:30px;height:30px;font-size:14px}
+.pop > .pop-card.hd-scr > .pop-head,.sh-on > .ag-card.sh-card.hd-scr .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *),.bupop > .ag-card.hd-scr .fr-head{background:color-mix(in srgb,var(--sheet) 84%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(180%) !important;backdrop-filter:blur(24px) saturate(180%) !important}
+.pop > .pop-card > .pop-head::after,.sh-on > .ag-card.sh-card .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *)::after,.bupop > .ag-card .fr-head::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(color-mix(in srgb,var(--sheet) 84%,transparent),transparent)}
+.pop > .pop-card.hd-scr > .pop-head::after,.sh-on > .ag-card.sh-card.hd-scr .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *)::after,.bupop > .ag-card.hd-scr .fr-head::after{opacity:1}
+/* Globus-Hintergrund im hellen Design: heller Nebel mit weichem Schatten statt dunklem Weltraum (Ferdinand 08.12., Entwurf A + Schatten aus B).
+   Mitte/Radius der Kugel setzt globeRand() (--gx/--gy/--gr); um die Kugel ein weicher Schatten, dann fast weiß, nach außen sanft blaugrau. Dunkles Design bleibt #0b1020. */
+#gl.space{background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(60,70,90,.2) 0,rgba(60,70,90,.2) calc(var(--gr,46vw) - 1px),rgba(60,70,90,.13) var(--gr,46vw),rgba(60,70,90,.05) calc(var(--gr,46vw) + 22px),rgba(60,70,90,0) calc(var(--gr,46vw) + 60px)),radial-gradient(circle at var(--gx,50%) var(--gy,50%),#fff 0,#fff calc(var(--gr,46vw) + 30px),#F7F8FB calc(var(--gr,46vw) + 110px),#DDE3EC 100%)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #gl.space{background:#0b1020} }
+:root[data-theme="dark"] #gl.space{background:#0b1020}
 /* ---------- Navigationsleiste unten (Ferdinand 08.12.2026, Variante 1 „Kleine Kapsel“), nur Telefon hoch: body.k2e (22-leiste-unten.js) ----------
    Kapsel über dem Home-Balken; Bereich von unten offen (body.nbo) → kleine Kapsel, Bereich endet darüber (--nbx), 8 px Rand, Ecken 26 px. */
 body.k2e{--nbx:calc(env(safe-area-inset-bottom,0px) + 58px);--nbs:calc(env(safe-area-inset-bottom,0px) + 58px);--nbr:26px}
@@ -7128,7 +7195,7 @@ body.k2e.nbo .tbpill{top:3px}
 body.k2e.nbo .tabbar .tb svg{width:19px;height:19px}
 body.k2e.nbo .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
 /* keine Leiste: Tastatur offen, deckende Formulare (Neue Reise …) */
-body.k2e.kb .top,body.k2e.nbh .top{visibility:hidden;pointer-events:none}
+body.k2e.kb .top,body.k2e.nbh .top,body.k2e.welc-on .top{visibility:hidden;pointer-events:none}
 /* Planungsleiste und Kartenknöpfe eine Reihe höher */
 body.k2e.sheetmin .k2dock{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
 /* Seiten beginnen direkt unter der Statusleiste, unten Platz für die Kapsel */
@@ -7162,6 +7229,7 @@ body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-logo"><svg viewBox="0 0 78 78" width="66" height="66" aria-hidden="true"><path d="M14 60 30 34 46 44 64 16" fill="none" stroke="#C9CBD2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="60" r="8.5" fill="#D69189"/><circle cx="30" cy="34" r="8.5" fill="#86B496"/><circle cx="46" cy="44" r="8.5" fill="#D8A06C"/><circle cx="64" cy="16" r="8.5" fill="#8DA4D0"/></svg></div><h1>Reiseplan</h1><p class="note">&nbsp;</p></div></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hdgGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-44"><stop offset="0" stop-color="#007AFF" stop-opacity=".55"/><stop offset="1" stop-color="#007AFF" stop-opacity="0"/></linearGradient>
 <symbol id="i-essen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.2 1.2-3.5 3.6-3.5 7v3.5h3.5"/></symbol>
@@ -7622,14 +7690,16 @@ var FX = (function(){
     hold:function(d){ hold = Math.max(0, hold + d); },
     // Reiter-Wischen und Zurückwischen (swb): nach rechts gewischt und links gibt es noch einen Reiter → der Reiter gewinnt; sonst Zurück
     tabPrev:function(){ return !!(sg && sg.i > 0); },
-    tabStop:function(){ if(sg) swEnd(true); }
+    tabStop:function(){ if(sg) swEnd(true); },
+    // Seitenwischen (21b): gibt es in Wischrichtung (1 = nächster, -1 = voriger) noch einen Reiter? Dann gewinnt der Reiter
+    tabCan:function(dir){ if(!sg) return false; var n = sg.i + dir; return n >= 0 && n < sg.T.tabs.length; }
   };
   return api;
 })();
 
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
-   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
-var UPV = 840, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s; 08.12.2026 nochmals 25 % schneller (Ferdinand) → 1050 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
+var UPV = 1050, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
 /* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
 function shIn(el){ if(!el || reduceMotion) return; el.classList.add("sh-in"); clearTimeout(el.__shi);
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
@@ -11179,7 +11249,7 @@ function dcAdd(key, dk, tid){
 }
 /* ---------- Suche (Leiste oben): Personen, Reisen, Orte aus allen Reisen, Empfehlungen ---------- */
 var gsPage = false, gsQ = "", gsPeople = [], gsT = null, gsBusy = false;
-function openGsPage(){ closeMenus(); closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); gsPage = true; renderGs(true); $("gsView").hidden = false; navActive(); if(acct.user && FR.friends.length && Date.now() - DC.at > 300000) dcLoad(); setTimeout(function(){ var i = $("gsIn"); if(i) i.focus(); }, 60); }
+function openGsPage(){ closeMenus(); closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); gsPage = true; renderGs(true); $("gsView").hidden = false; navActive(); if(acct.user && FR.friends.length && Date.now() - DC.at > 300000) dcLoad(); if(!SWP.quiet) setTimeout(function(){ var i = $("gsIn"); if(i) i.focus(); }, 60); }   // beim Hereinwischen keine Tastatur
 function closeGsPage(){ if(!gsPage) return; gsPage = false; $("gsView").hidden = true; navActive(); }
 function gsPeopleSearch(q){
   clearTimeout(gsT); q = q.replace(/^@/, "").toLowerCase();
@@ -15052,7 +15122,8 @@ function refreshSettings(){
 }
 /* Anmeldefenster vor der App */
 // Ladeanzeige (Start und direkt nach der Anmeldung): gleiches Aussehen, damit nichts wechselt
-var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><h1>Reiseplan</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
+/* gleiches Bild wie der Logo-Start #splash (Startbild 08.12.2026) */
+var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><div class=\"sp-logo\"><svg viewBox=\"0 0 78 78\" width=\"66\" height=\"66\" aria-hidden=\"true\"><path d=\"M14 60 30 34 46 44 64 16\" fill=\"none\" stroke=\"#C9CBD2\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14\" cy=\"60\" r=\"8.5\" fill=\"#D69189\"/><circle cx=\"30\" cy=\"34\" r=\"8.5\" fill=\"#86B496\"/><circle cx=\"46\" cy=\"44\" r=\"8.5\" fill=\"#D8A06C\"/><circle cx=\"64\" cy=\"16\" r=\"8.5\" fill=\"#8DA4D0\"/></svg></div><h1>Reiseplan</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
 // Fehler beim ersten Abruf (z. B. Anmelde-Token noch nicht bestätigt) beenden das Warten nicht – nur echte Daten oder spätestens 40 s
 /* Diagnose Ladeablauf: mit ?bootdiag in der Adresse zeigt die App unten, was beim Anmelden passiert (Zeit, Abruf, Fehler, Anzahl Reisen) */
 var BOOTDIAG = /[?&]bootdiag/.test(location.search), BL0 = Date.now(), BLOG = [], BLSHOW = BOOTDIAG;
@@ -16770,7 +16841,8 @@ function globeSet(){
   if(!map) return;
   try { map.setProjection({type: GLOBE ? "globe" : "mercator"}); } catch(e){}
   if(!GLOBE){ $("gl").classList.remove("space"); globeBg(); return; }
-  try { map.setSky({"atmosphere-blend":["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0]}); } catch(e){}
+  // helles Design: kein heller Atmosphären-Schein, damit der weiche Schatten am Kugelrand sichtbar ist (Ferdinand 08.12.); dunkel wie bisher
+  try { map.setSky({"atmosphere-blend": isDark() ? ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 7, 0] : 0}); } catch(e){}
   globeBg();
 }
 /* Weitestes Rauszoomen (Ferdinand 07.12.): Globus etwa 90 % so breit wie die kürzere Bildseite. Rechnung 512·2^z/π, MapLibre zeichnet die Kugel
@@ -16783,8 +16855,24 @@ function globeBg(){
   var z = map.getZoom(), mz = globeMinZ();
   if(Math.abs(mz - globeMinSet) > .01){ globeMinSet = mz; try { map.setMinZoom(mz); } catch(e){} }
   if(GLOBE) $("gl").classList.toggle("space", z < SPACEZ);
+  if(GLOBE && z < SPACEZ) globeRand();
   var sp = GLOBE && z < Math.log2(window.innerHeight*Math.PI/512) + .2;
   if(document.body.classList.contains("mapspace")!==sp) document.body.classList.toggle("mapspace", sp);
+}
+/* Heller Nebel mit Schatten hinter der Kugel (Ferdinand 08.12.): Mitte und Rand der Kugel auf dem Bildschirm als CSS-Werte --gx/--gy/--gr an #gl.
+   Rand = letzter sichtbarer Punkt auf dem Großkreis nach Osten (Halbierungssuche über isLocationOccluded), gemessen in Bildschirm-Pixeln. */
+var globeRandV = "";
+function globeRand(){
+  try {
+    var C = map.getCenter(), c = map.project(C), R = Math.PI/180, f0 = C.lat*R, lo = 0, hi = 90;
+    var at = function(t){ t *= R; var f = Math.asin(Math.sin(f0)*Math.cos(t)); return {lng: C.lng + Math.atan2(Math.sin(t)*Math.cos(f0), Math.cos(t) - Math.sin(f0)*Math.sin(f))/R, lat: f/R}; };
+    for(var i = 0; i < 16; i++){ var m = (lo + hi)/2; if(map.transform.isLocationOccluded(at(m))) hi = m; else lo = m; }
+    var p = map.project(at(lo)), r = Math.hypot(p.x - c.x, p.y - c.y);
+    if(!(r > 20)) return;
+    var v = Math.round(c.x)+"|"+Math.round(c.y)+"|"+Math.round(r);
+    if(v === globeRandV) return; globeRandV = v;
+    var g = $("gl").style; g.setProperty("--gx", Math.round(c.x)+"px"); g.setProperty("--gy", Math.round(c.y)+"px"); g.setProperty("--gr", Math.round(r)+"px");
+  } catch(e){}
 }
 window.addEventListener("resize", function(){ globeBg(); });
 function occl(lo, la){ if(!map || map.getZoom() >= GLOBEZ) return false; try { return map.transform.isLocationOccluded(new maplibregl.LngLat(lo, la)); } catch(e){ return false; } }
@@ -23162,7 +23250,7 @@ $("tripBtn").addEventListener("click", function(){ var open = $("tripMenu").hidd
 /*@@ src/teile/15c-wegwischen.js @@*/
 /* REGEL (Ferdinand 07.12.2026): Jedes Menü/jeder Bereich, der von unten aufgeht, lässt sich nach unten wegwischen.
    Der Bereich folgt dem Finger; ab einer Schwelle (gut ein Drittel der Höhe, höchstens 140 px) oder bei schnellem Wischen
-   fährt er mit der Einheitsgeschwindigkeit UPV (840 px/s, wie beim Einfahren) nach unten weg und schließt, sonst federt er zurück.
+   fährt er mit der Einheitsgeschwindigkeit UPV (1050 px/s, wie beim Einfahren) nach unten weg und schließt, sonst federt er zurück.
    - Innen scrollbare Inhalte: nur wegwischen, wenn sie oben am Anfang stehen (sonst scrollt der Inhalt wie gewohnt).
    - Nicht an Reglern, Textfeldern mit Fokus, Sortier-Griffen; nicht im untersten Randstreifen (Home-Leiste, keine Gesten am Rand).
    - Mit der Maus (Laptop) nur am Griff/Kopf (oberste 44 px).
@@ -23268,6 +23356,12 @@ var WEG = [
 function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
   if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
 new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});
+/* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
+document.addEventListener("scroll", function(e){
+  var t = e.target; if(!t || !t.classList || !t.matches) return;
+  if(!t.matches(".pop > .pop-card, .sh-on > .ag-card.sh-card, .bupop > .ag-card")) return;
+  var on = t.scrollTop > 4; if(on !== t.classList.contains("hd-scr")) t.classList.toggle("hd-scr", on);
+}, true);
 /*@@ src/teile/16-tagesplan-planer-fotos.js @@*/
 /* ---------- Inhalt: Tagesplan ---------- */
 var legsList = lsGet("rp-legs")!=="0";
@@ -28423,6 +28517,104 @@ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().c
 if("serviceWorker" in navigator) window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
 // Zugang für die automatischen Klicktests (tests/smoke.mjs) – nur mit ?rptest in der Adresse
 if(/[?&]rptest\b/.test(location.search)) window.__rp = function(code){ return eval(code); };
+/*@@ src/teile/19b-willkommen.js @@*/
+/* ---------- Startbild (Ferdinand 08.12.2026, Entwurf 1 „Foto-Willkommen“ + heller Logo-Start) ----------
+   Logo-Start: #splash steht schon im HTML (vor jedem Skript), damit beim Öffnen nie das halbfertige Gerüst oder eine dunkle Fläche
+   aufblitzt. Die Ladeanzeige (GATELOAD) sieht gleich aus. splashOff() blendet es aus, sobald das erste echte Bild steht.
+   Foto-Willkommen: beim Öffnen der App, wenn eine Reise läuft (sonst die nächste geplante): Titelbild, Begrüßung, „Tag n von N“,
+   die Stopps von heute und „Tag n auf der Karte“. Höchstens alle 3 Stunden (iOS beendet die App im Hintergrund oft).
+   Tests (?rptest): Logo-Start sofort weg, Willkommen nur auf Aufruf (welcShow(true)). */
+var WELC = {on:false, shown:false, id:"", auto:!/[?&]rptest/.test(location.search), gap:3*3600e3};
+function splashOff(){ var s = $("splash"); if(!s || s.classList.contains("off")) return; s.classList.add("off"); setTimeout(function(){ if(s.parentNode) s.remove(); }, 420); }
+function welcToday(){ return todayKey(); }
+/* laufende Reise (gewählte zuerst), sonst die nächste geplante */
+function welcPick(){
+  var tk = welcToday(), ids = liveIds().filter(function(id){ var t = S.trips[id]; return t && parseD(t.start) && parseD(t.end); });
+  var run = ids.filter(function(id){ var t = S.trips[id]; return t.start <= tk && tk <= t.end; });
+  if(run.length) return {id: run.indexOf(S.cur) > -1 ? S.cur : run.sort(function(a, b){ return S.trips[b].start.localeCompare(S.trips[a].start); })[0], run:true};
+  var nx = ids.filter(function(id){ return S.trips[id].start > tk; }).sort(function(a, b){ return S.trips[a].start.localeCompare(S.trips[b].start); });
+  return nx.length ? {id:nx[0], run:false} : null;
+}
+function welcWith(id, fn){ if(id===S.cur) return fn(); var old = S.cur, r; S.cur = id; dirty(); try { r = fn(); } finally { S.cur = old; dirty(); } return r; }
+function welcHello(){ var h = new Date().getHours(), g = h >= 5 && h < 11 ? "Guten Morgen" : h >= 11 && h < 17 ? "Guten Tag" : h >= 17 && h < 23 ? "Guten Abend" : "Hallo";
+  var n = acct.user && PROF && PROF.name ? String(PROF.name).trim().split(/\s+/)[0] : ""; return g+(n ? ", "+n : ""); }
+function welcDays(a, b){ var A = parseD(a), B = parseD(b); return A && B ? Math.round((B - A) / 864e5) : 0; }
+function welcData(p){
+  return welcWith(p.id, function(){
+    var t = T(), ds = days(), tk = welcToday(), D = p.run ? dayByKey(tk) : ds[0];
+    if(!D) return null;
+    var ids = ord(D.key).filter(function(id){ var q = P(id); return q && !isHStop(id); }), done = t.done || {};
+    var nx = -1; for(var i=0;i<ids.length;i++){ if(!done[ids[i]]){ nx = i; break; } }
+    var from = Math.max(0, Math.min(nx > 0 ? nx - 1 : 0, ids.length - 3));
+    return {t:t, D:D, n:ds.length, col:dayColor(D), next:nx, stops:ids.slice(from, from + 3).map(function(id){ var q = P(id); return {id:id, no:ids.indexOf(id) + 1, n:q.n, tm:timeOf(id), cat:CATNAME[q.c] || "", done:!!done[id]}; }),
+      more:ids.length, cover:tripCover(p.id), tcol:tripColor(p.id), wait:p.run ? 0 : welcDays(tk, t.start)};
+  });
+}
+function welcHTML(p, d){
+  var t = d.t, D = d.D, ph = d.cover;
+  var pill = p.run ? "<span class=\"wl-dc\" style=\"background:"+d.col+"\">"+D.n+"</span>Tag "+D.n+" von "+d.n+" · "+esc(WDL[parseD(D.key).getUTCDay()])
+    : (d.wait===1 ? "Morgen geht’s los" : "In "+d.wait+" Tagen")+" · "+esc(D.title);
+  var h = "<div class=\"wl-hero\" style=\"--wl-c:"+esc(d.tcol)+"\">"+(ph ? "<img data-ph=\""+esc(ph)+"\" alt=\"\">" : "")+"</div>"+
+    "<button type=\"button\" class=\"wl-x\" data-wl=\"close\" aria-label=\"Schließen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button>"+
+    "<div class=\"wl-head\"><div class=\"wl-hi\">"+esc(welcHello())+"</div><h1 class=\"wl-name\">"+esc(t.name || "Deine Reise")+"</h1><div class=\"wl-pill\">"+pill+"</div></div>"+
+    "<div class=\"wl-sheet\"><div class=\"wl-grip\" aria-hidden=\"true\"></div><div class=\"wl-h\">"+(p.run ? "Heute" : "Tag 1")+"</div>";
+  if(d.stops.length){
+    h += "<div class=\"wl-isl\">"+d.stops.map(function(s){
+      var nx = p.run && s.no - 1===d.next;
+      return "<button type=\"button\" class=\"wl-row"+(s.done ? " done" : "")+"\" data-wl=\"stop\" data-pid=\""+esc(s.id)+"\"><span class=\"wl-dc\" style=\"background:"+d.col+"\">"+s.no+"</span><span class=\"wl-tx\"><b>"+esc(s.n)+"</b><small>"+esc([s.tm, s.cat].filter(Boolean).join(" · ")+(s.done ? " · erledigt" : ""))+"</small></span>"+
+        (nx ? "<span class=\"wl-nx\">Als Nächstes</span>" : "<span class=\"wl-ch\" aria-hidden=\"true\">›</span>")+"</button>";
+    }).join("")+"</div>"+(d.more > 3 ? "<div class=\"wl-more\">"+d.more+" Stopps an diesem Tag</div>" : "");
+  } else h += "<div class=\"wl-isl wl-empty\">"+(p.run ? "Für heute ist noch nichts geplant." : "Für den ersten Tag ist noch nichts geplant.")+"</div>";
+  h += "<button type=\"button\" class=\"wl-go\" data-wl=\"go\">"+(p.run ? "Tag "+D.n+" auf der Karte" : "Reise ansehen")+"</button></div>";
+  return h;
+}
+/* force: auch ohne Zeitabstand (Tests) */
+function welcShow(force){
+  if(WELC.on) return false;
+  if(!force){ if(!WELC.auto || WELC.shown) return false; var last = +(lsGet("rp-welc-at") || 0); if(Date.now() - last < WELC.gap) return false; }
+  var p = welcPick(); if(!p) return false; var d = welcData(p); if(!d) return false;
+  WELC.shown = true; WELC.on = true; WELC.id = p.id; WELC.run = p.run; WELC.day = d.D.key; lsSet("rp-welc-at", String(Date.now()));
+  var el = $("welc"); if(!el){ el = document.createElement("div"); el.id = "welc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Willkommen"); el.setAttribute("data-nowisch", ""); document.body.appendChild(el); welcWire(el); }
+  el.className = p.run ? "run" : "next"; el.innerHTML = welcHTML(p, d); el.hidden = false; document.body.classList.add("welc-on");
+  var im = el.querySelector(".wl-hero img"); if(im){ im.addEventListener("load", function(){ im.classList.add("in"); }); fillPhotos(el); }
+  requestAnimationFrame(function(){ el.classList.add("on"); });
+  return true;
+}
+function welcClose(then){
+  var el = $("welc"); if(!el || !WELC.on) return; WELC.on = false; document.body.classList.remove("welc-on");
+  el.classList.remove("on"); el.classList.add("out"); setTimeout(function(){ el.hidden = true; el.classList.remove("out"); el.innerHTML = ""; }, 320);
+  if(then) then();
+}
+/* zur Reise und zum Tag wechseln (laufende Reise: heute) */
+function welcGo(pid){
+  var id = WELC.id, dk = WELC.day;
+  welcClose(function(){
+    if(S.trips[id] && id!==S.cur) tripSwitch(id);
+    if(dk && dayByKey(dk)){ cur = dk; tab = "day"; }
+    sel = null; renderAll(); try { fitDay(); } catch(e){}
+    if(pid && P(pid)) setTimeout(function(){ select(pid); }, 360);
+  });
+}
+function welcWire(el){
+  el.addEventListener("click", function(e){ var b = e.target.closest("[data-wl]"); if(!b) return; var a = b.getAttribute("data-wl");
+    if(a==="close") welcClose(); else if(a==="go") welcGo(); else if(a==="stop") welcGo(b.getAttribute("data-pid")); });
+  // nach unten wischen schließt (folgt dem Finger, wie andere Bereiche)
+  var y0 = null, x0 = 0, dy = 0;
+  el.addEventListener("touchstart", function(e){ if(e.touches.length!==1) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; el.style.transition = "none"; }, {passive:true});
+  el.addEventListener("touchmove", function(e){ if(y0===null) return; dy = e.touches[0].clientY - y0; var dx = e.touches[0].clientX - x0;
+    if(dy > 0 && dy > Math.abs(dx)){ el.style.transform = "translateY("+(dy*.6)+"px)"; el.style.opacity = String(Math.max(.4, 1 - dy/700)); } }, {passive:true});
+  el.addEventListener("touchend", function(){ if(y0===null) return; y0 = null; el.style.transition = ""; el.style.transform = ""; el.style.opacity = ""; if(dy > 110) welcClose(); }, {passive:true});
+}
+/* Start: Logo-Start weg, sobald das erste echte Bild steht; Willkommen, wenn das Anmeldefenster nicht (mehr) davor liegt */
+function welcMaybe(){ if(!WELC) return; var g = $("gate"); if(g && !g.hidden) return; if(welcShow()) setTimeout(splashOff, 60); }
+/* Anmeldefenster: steht es, ist der Logo-Start fertig (die Ladeanzeige sieht gleich aus); geht es weg, kommt ggf. das Willkommen */
+var renderGate0 = renderGate; renderGate = function(){ var r = renderGate0.apply(this, arguments), g = $("gate"); if(g && !g.hidden) splashOff(); else welcMaybe(); return r; };
+(function(){
+  if(!WELC.auto){ splashOff(); return; }
+  var g = $("gate");
+  if(g && !g.hidden){ splashOff(); return; }
+  welcMaybe(); setTimeout(splashOff, 700);
+})();
 /*@@ src/teile/20-karte-aufbau.js @@*/
 /* ---------- Kartenansicht Aufbau 2E „Eine Leiste, ein Zweck“ (Ferdinand 07.12.2026) ----------
    Nur Telefon hoch (body.k2e, = kein Breitbild/quer): oben nur die Leiste, keine Reise-/Tag-Kapsel und keine Tagesleiste mehr.
@@ -28742,6 +28934,89 @@ function retCheck(){ RETW = RETW.filter(function(w){ if(w.els.some(function(el){
 // Konto-Seite lag oben, als der Chat aufging (Hinweis-Banner): dieselbe Unterseite mit Verlauf und Scrollstand wieder öffnen
 function accReturn(a){ if(!a) return; swbQuiet(function(){ accView = a.v; openSettings(); ACCSTK = (a.stk || []).slice(); });
   var c = $("acctPop").querySelector(":scope > .ag-pg, :scope > .ag-card"); if(c) c.scrollTop = a.sc || 0; }
+/*@@ src/teile/21b-seitenwischen.js @@*/
+/* ---------- Zwischen den Seiten der Leiste wischen (Ferdinand 08.12.2026, Lösung B) ----------
+   Reihenfolge wie die Leiste: Karte · Besucht · Entdecken · Suche · Chats · Mitteilungen · Profil (nur sichtbare Knöpfe).
+   Auf den Seiten wechselt waagerechtes Wischen zur Nachbarseite: die alte Seite (als Kopie) und die neue folgen dem Finger.
+   Auf der Karte nur vom rechten Rand (Streifen SWP_RAND px): die nächste Seite fährt über die stehende Karte herein,
+   sonst verschiebt der Finger die Karte wie gewohnt. Zur Karte zurück: auf „Besucht“ nach rechts wischen.
+   Vorrang haben: Reiter innerhalb einer Seite (FX, erst am letzten Reiter wechselt die Seite), Vollbildseiten mit Zurückwischen
+   (SWB), Zeilen und Leisten mit eigenem Wischen, Eingaben. Kein Wechsel, solange auf der Karte ein Bereich von unten offen ist,
+   im offenen Chat, am Laptop (Seiten neben der Karte) und am linken Rand im Browser (Safaris Zurück-Geste). */
+var SWP_RAND = 22, SWP = {g:null, quiet:false};
+var SWP_PG = {tbMap:"", tbList:"lsView", tbDisc:"dcView", tbSearch:"gsView", tbChat:"chView", bellBtn:"ntView", tbProf:"profView"};
+function swpTabs(){ var bar = $("tabbar"); if(!bar) return [];
+  return Array.prototype.filter.call(bar.querySelectorAll(".tb"), function(b){ return SWP_PG[b.id]!==undefined && !b.hidden && b.offsetWidth && getComputedStyle(b).visibility!=="hidden"; }); }
+// aktuelle Seite als Knopf-ID ("" = keine Seite der Leiste, z. B. offener Chat)
+function swpNow(){ if(chPage) return chOpen || chNewOn ? "" : "tbChat";
+  var k = pgNow(); return k==="prof" ? "tbProf" : k==="nt" ? "bellBtn" : k==="ls" ? "tbList" : k==="dc" ? "tbDisc" : k==="gs" ? "tbSearch" : "tbMap"; }
+// Karte frei: kein Bereich von unten, kein Menü, kein Planer
+function swpMapFree(){ if(PL.open || sheetState!=="min") return false;
+  if(typeof WEG!=="undefined" && WEG.some(function(w){ var el = document.querySelector(w.m); return el && !el.hidden && el.offsetWidth && el.getClientRects().length; })) return false;
+  return !document.querySelector("body > .pop:not([hidden]), body > .acctpop:not([hidden]), body > .cfpop:not([hidden])"); }
+function swpBlocked(t, root){ if(t.closest("input,textarea,select,[contenteditable],canvas,.maplibregl-map,.wm-box,.swc,.stc,.nt-sw,.ls-sw,.grip,.pv-track,[role=slider],[data-nowisch],#tabbar")) return true;
+  for(var n = t; n && n!==root && n!==document.body; n = n.parentElement){ var cs = getComputedStyle(n); if(cs.touchAction==="none") return true;
+    if(n.scrollWidth > n.clientWidth + 2 && (cs.overflowX==="auto" || cs.overflowX==="scroll")) return true; }
+  return false; }
+
+(function(){ var G = null, s = null;
+  var standalone = function(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; };
+  function quiet(fn){ SWP.quiet = true; try { swbQuiet(fn); } finally { SWP.quiet = false; } }
+  function pillOn(b){ swpTabs().forEach(function(x){ x.classList.toggle("on", x===b); }); tbPillSync(); }
+  // Geste beginnt (Richtung steht fest): alte Seite als Kopie, darunter still zur neuen Seite wechseln
+  function begin(dir){ var T = swpTabs(), i = T.indexOf($(s.from)), j = i + dir; if(i < 0 || j < 0 || j >= T.length) return false;
+    var oldId = SWP_PG[s.from], old = oldId && $(oldId), gh = null, sc = old ? old.scrollTop : 0;
+    if(old){ gh = swbGhost(old); }
+    var from = T[i], to = T[j]; quiet(function(){ to.click(); pillOn(from); });
+    if(swpNow()!==to.id){ quiet(function(){ from.click(); }); return false; }   // Wechsel ging nicht (z. B. Anmeldung nötig)
+    var nw = SWP_PG[to.id] ? $(SWP_PG[to.id]) : null, z = nw ? getComputedStyle(nw).zIndex : old ? getComputedStyle(old).zIndex : "21";
+    var dim = null;
+    if(!old || !nw){ dim = document.createElement("div"); dim.className = "swb-dim swp-dim"; dim.setAttribute("aria-hidden", "true"); dim.style.zIndex = z; document.body.appendChild(dim); }
+    if(gh){ gh.el.style.zIndex = z; gh.el.classList.add("swp-gh"); document.body.appendChild(gh.el); gh.el.scrollTop = gh.top; gh.sc.forEach(function(x){ x[0].scrollTop = x[1]; x[0].scrollLeft = x[2]; }); }
+    if(nw){ nw.classList.add("swp-in"); nw.style.zIndex = z; if(gh) gh.el.style.zIndex = z; }
+    G = {dir:dir, from:from, to:to, gh:gh && gh.el, nw:nw, dim:dim, sc:sc, oldId:oldId}; SWP.g = G; return true; }
+  function move(d){ if(!G) return; var w = innerWidth, p = Math.min(1, Math.abs(d) / w);
+    if(G.gh) G.gh.style.translate = d+"px 0";
+    if(G.nw) G.nw.style.translate = (G.dir > 0 ? w + d : -w + d)+"px 0";
+    if(G.dim) G.dim.style.opacity = (G.nw ? p : 1 - p).toFixed(3); }
+  function finish(go){ var g = G; G = null; if(!g) return; var w = innerWidth, els = [g.gh, g.nw, g.dim].filter(Boolean);
+    els.forEach(function(e){ e.classList.add("swb-end"); }); void document.body.offsetWidth;
+    if(g.gh) g.gh.style.translate = (go ? -g.dir * w : 0)+"px 0";
+    if(g.nw) g.nw.style.translate = (go ? 0 : g.dir * w)+"px 0";
+    if(g.dim) g.dim.style.opacity = go ? (g.nw ? "1" : "0") : (g.nw ? "0" : "1");
+    if(go){ g.from.classList.remove("on"); navActive(); if(navigator.vibrate) navigator.vibrate(5); }
+    setTimeout(function(){
+      if(g.nw){ g.nw.classList.remove("swb-end", "swp-in"); g.nw.style.translate = ""; g.nw.style.zIndex = ""; }
+      if(!go){ quiet(function(){ g.from.click(); }); var o = g.oldId && $(g.oldId); if(o) o.scrollTop = g.sc; navActive(); }
+      if(g.gh) g.gh.remove(); if(g.dim) g.dim.remove(); if(SWP.g===g) SWP.g = null; }, 240); }
+
+  document.addEventListener("touchstart", function(e){ s = null; if(G || e.touches.length!==1 || desktop.matches) return; var t = e.touches[0], tg = e.target;
+    if(!tg || !tg.closest || SWB.g || swbTop(tg)) return;
+    var from = swpNow(); if(!from) return; var root = SWP_PG[from] ? $(SWP_PG[from]) : null;
+    if(!root){ // Karte: nur vom rechten Rand, nur auf der freien Karte
+      if(t.clientX < innerWidth - SWP_RAND || !swpMapFree() || !tg.closest("#map") || tg.closest("button,a,[data-act],[role=button]")) return;
+      s = {x:t.clientX, y:t.clientY, t:Date.now(), from:from, mode:0, dx:0, map:true};
+      e.stopPropagation(); return; }   // die Karte bekommt diese Berührung nicht (sie würde sonst mitwandern)
+    if(!root.contains(tg) || swpBlocked(tg, root)) return;
+    if(t.clientX < 18 && !standalone()) return;   // linker Rand gehört Safari
+    s = {x:t.clientX, y:t.clientY, t:Date.now(), from:from, mode:0, dx:0}; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", function(e){ if(!s) return; if(e.touches.length!==1){ if(s.mode===1) finish(false); s = null; return; }
+    var t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if(s.map) e.stopPropagation();
+    if(!s.mode){ if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if(Math.abs(dx) < Math.abs(dy) * 1.4){ s = null; return; }
+      var dir = dx < 0 ? 1 : -1;
+      if(s.map && dir < 0){ s = null; return; }
+      if(!s.map && FX.tabCan(dir)){ s = null; return; }   // erst die Reiter der Seite
+      FX.tabStop(); if(!begin(dir)){ s = null; return; } s.mode = 1; s.x = t.clientX; s.dir = dir; }
+    if(e.cancelable) e.preventDefault();
+    s.dx = s.dir > 0 ? Math.min(0, t.clientX - s.x) : Math.max(0, t.clientX - s.x); move(s.dx); }, {passive:false, capture:true});
+  function end(e, cancel){ if(!s) return; var g = s; s = null; if(g.map) e.stopPropagation(); if(g.mode!==1) return;
+    if(e.cancelable) e.preventDefault();
+    var w = innerWidth, a = Math.abs(g.dx), v = a / Math.max(1, Date.now() - g.t); finish(!cancel && (a > w * 0.33 || (v > 0.45 && a > 50))); }
+  document.addEventListener("touchend", function(e){ end(e, false); }, {passive:false, capture:true});
+  document.addEventListener("touchcancel", function(e){ end(e, true); }, {capture:true});
+})();
 /*@@ src/teile/22-leiste-unten.js @@*/
 /* ---------- Navigationsleiste unten (Ferdinand 08.12.2026, Variante 1 „Kleine Kapsel“) ----------
    Nur Telefon hoch (body.k2e): .top enthält dort nur noch die Leiste und sitzt unten als helle Glaskapsel über dem Home-Balken

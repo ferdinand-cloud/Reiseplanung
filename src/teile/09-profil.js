@@ -1278,7 +1278,8 @@ function refreshSettings(){
 }
 /* Anmeldefenster vor der App */
 // Ladeanzeige (Start und direkt nach der Anmeldung): gleiches Aussehen, damit nichts wechselt
-var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><h1>Reiseplan</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
+/* gleiches Bild wie der Logo-Start #splash (Startbild 08.12.2026) */
+var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><div class=\"sp-logo\"><svg viewBox=\"0 0 78 78\" width=\"66\" height=\"66\" aria-hidden=\"true\"><path d=\"M14 60 30 34 46 44 64 16\" fill=\"none\" stroke=\"#C9CBD2\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14\" cy=\"60\" r=\"8.5\" fill=\"#D69189\"/><circle cx=\"30\" cy=\"34\" r=\"8.5\" fill=\"#86B496\"/><circle cx=\"46\" cy=\"44\" r=\"8.5\" fill=\"#D8A06C\"/><circle cx=\"64\" cy=\"16\" r=\"8.5\" fill=\"#8DA4D0\"/></svg></div><h1>Reiseplan</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
 // Fehler beim ersten Abruf (z. B. Anmelde-Token noch nicht bestätigt) beenden das Warten nicht – nur echte Daten oder spätestens 40 s
 /* Diagnose Ladeablauf: mit ?bootdiag in der Adresse zeigt die App unten, was beim Anmelden passiert (Zeit, Abruf, Fehler, Anzahl Reisen) */
 var BOOTDIAG = /[?&]bootdiag/.test(location.search), BL0 = Date.now(), BLOG = [], BLSHOW = BOOTDIAG;
