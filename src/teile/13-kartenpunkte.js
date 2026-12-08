@@ -449,7 +449,7 @@ function drawOverlay(){
   }
   stSet(layers.sub && !trRO() && !DEST);
   // Wünsche (dezent) – als Kartenpunkte auf der Grafikkarte; Tipp-Positionen weiter nur für sichtbare
-  var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; GCMK = []; LBLQ = []; MKF = [];
+  var sugIds = {}, wishMarks = [], wlabels = "", MK = []; cpN = 0; WISHN = 0; GCMK = []; CLMK = []; CLSKIP = {}; var clDone = false, clSvg = ""; LBLQ = []; MKF = [];
   // Ziel-Ansicht: nur die Orte des Ziels (gemerkt: weiß mit Symbol, besucht: grau mit Haken), keine Reise-Inhalte
   var zs = zsOn(), far = farOn(); ZSMK = []; TCMK = [];
   if(zs && Z(zs) && !far) zsItems(zs).forEach(function(x, i){
@@ -471,9 +471,9 @@ function drawOverlay(){
       var strong = (tab==="wish" && activeList!=="open" && (w.list||"none")===activeList) || sugIds[w.id];
       wishMarks.push({w:w, q:pt(w), strong:strong});
     });
-    var gcp = !zoomed && !far ? grpCaps(wishMarks) : (GCMK = [], {svg:"", skip:{}}); s += gcp.svg;
+    if(!zoomed){ clDone = true; clSvg = clPlan(clItems(wishMarks)); }
     wishMarks.forEach(function(m){
-      if(gcp.skip[m.w.id]) return;
+      if(CLSKIP[m.w.id]) return;
       var w = m.w, q = m.q, isSel = sel===w.id, cc = catCol(w.c), big = zoomed || m.strong || isSel;
       var ring = (tab==="day" && sugIds[w.id]) ? dayColor(cur) : cc, op = big ? 1 : .92, th = big && firstThumb(w.id);
       if(onScreen(q, 30)){ WISHN++; if(isSel) s += "<circle cx=\""+f1(q[0])+"\" cy=\""+f1(q[1])+"\" r=\"22\" fill=\""+cc+"\" opacity=\".16\"/>"; }
@@ -551,9 +551,10 @@ function drawOverlay(){
   s += viaSvg;
   // Stopps
   var n = 0, ancIds = {}, slabels = "";
+  if(!clDone && !zoomed && !zs && !far) clSvg = clPlan(clItems([]));
   if(!zs && !far) mapDays().forEach(function(dk){ var n = 0, col = dayColor(dk), yl = yel(dk); ord(dk).forEach(function(id){
     var p = P(id); if(p && p.k==="hotel") return; n++;
-    if(!hasLoc(p) || mapHid(id)) return;
+    if(!hasLoc(p) || mapHid(id) || CLSKIP[id]) return;
     var q = pt(p); MK.push({x0:q[0]-15, y0:q[1]-15, x1:q[0]+15, y1:q[1]+15});
     var done = !!T().done[id], isSel = sel===id, fill = done ? "#7d8a96" : col, txt = yl && !done ? "#17212c" : "#fff", th = firstThumb(id), op = done && !isSel ? .82 : 1;
     if(isSel && onScreen(q, 40)) s += "<circle class=\"halo\" cx=\""+f1(q[0])+"\" cy=\""+f1(q[1])+"\" r=\"26\" fill=\""+col+"\" opacity=\".18\"/>";
@@ -581,7 +582,7 @@ function drawOverlay(){
   if(far) farDraw(MK);
   mkSet();
   s += drawLocs(); ghostBtn();
-  s += flushLabels(MK);
+  s += flushLabels(MK) + clSvg; // zusammengefasste Punkte und Gruppen-Kapseln über Wegen und Linien
   var dl = draft.open ? parseLoc(draft.loc) : null;
   if(dl){ var pq = pt(dl); s += "<circle cx=\""+f1(pq[0])+"\" cy=\""+f1(pq[1])+"\" r=\"7\" fill=\"var(--land)\" stroke=\"var(--ink)\" stroke-width=\"2.5\" stroke-dasharray=\"3 3\"/>"; }
   s += lineVSvg() + drawMeRoute() + navSvg() + drawMe();

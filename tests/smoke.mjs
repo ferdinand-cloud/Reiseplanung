@@ -4796,6 +4796,56 @@ await test("Gruppen ausbauen: Gruppe auf einen Tag legen (Häkchen-Liste), Forts
     chGrpTake("gx"); var g = groups().filter(function(x){ return x.n==="Little Italy"; })[0]; return !!g && ["${a0}","${a1}","${a2}"].every(function(k){ return inGrp(P(k), g.id); }); })()`), "Übernehmen legt Gruppe nicht an");
 });
 
+await test("Rauszoomen fasst nahe Punkte zusammen (Wünsche, Stopps), Tipp zoomt bzw. Liste; Gruppen-Vorschläge auf Karte und im Menü; neuer Spot fragt nach Gruppe", async () => {
+  await seed();
+  // Stopps des Tages: weit rausgezoomt → ein Kreis in Tagesfarbe „1–2“ bzw. „1–3“
+  await rp(`(function(){ tab = "day"; sel = null; setSheet("min"); renderAll(); var p = P(ord(cur)[0]); map.jumpTo({center:[+p.lo, +p.la], zoom:10}); return 1; })()`);
+  await page.waitForFunction(() => window.__rp(`CLMK.length > 0 && !map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
+  ok(await rp(`!!document.querySelector("#ov .clu-s") && /^1–[23]$/.test(document.querySelector("#ov .clu-s").textContent)`), "Kein Stopp-Kreis „1–2/3“ beim Rauszoomen: "+await rp(`V.m+" "+CLMK.length`));
+  await shot("zusammenfassen-stopps");
+  const z0 = await rp(`map.getZoom()`), c = await rp(`(function(){ var m = CLMK.filter(function(m){ return m.ids.length > 1; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
+  ok(c && await rp(`clTap(${c.x}, ${c.y})`), "Tipp auf Kreis nicht erkannt: "+JSON.stringify(c)+" "+await rp(`JSON.stringify(CLMK.map(function(m){ return [m.x, m.y, m.r, m.ids.length]; }))`));
+  await page.waitForFunction(z => window.__rp(`map.getZoom()`) > z + 1, z0, {timeout:4000}).catch(() => {});
+  ok(await rp(`map.getZoom()`) > z0 + 1, "Tipp auf Kreis zoomt nicht hinein: "+z0+" → "+await rp(`map.getZoom()`));
+  // zwei Wünsche am selben Punkt → Liste von unten
+  await rp(`(function(){ var t = T(); ["w_a","w_b"].forEach(function(k, i){ t.places[k] = {id:k, n:i ? "Café Oben" : "Laden Unten", c:"essen", la:40.7400, lo:-73.9900, list:"l_main", note:""}; }); layers.wish = true; tab = "wish"; grpSel = ""; renderAll(); map.jumpTo({center:[-73.99, 40.74], zoom:12}); return 1; })()`);
+  await page.waitForFunction(() => window.__rp(`CLMK.some(function(m){ return m.ids.indexOf("w_a") > -1; })`), null, {timeout:4000}).catch(() => {});
+  const c2 = await rp(`(function(){ var m = CLMK.filter(function(m){ return m.ids.indexOf("w_a") > -1; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
+  ok(c2, "Wünsche am selben Punkt nicht zusammengefasst");
+  await rp(`clTap(${c2.x}, ${c2.y})`);
+  ok(await visible("#catPop .cl-card [data-act=clpick]"), "Liste der Orte an derselben Stelle fehlt");
+  await click(`#catPop [data-act=clpick][data-pid="w_b"]`);
+  ok(await rp(`sel==="w_b"`), "Tipp in der Liste öffnet den Ort nicht");
+  // Vorschlag: drei nahe Orte ohne Gruppe → Ortsgruppe (Karte gestrichelt + Gruppen-Menü)
+  await rp(`(function(){ var t = T(); t.groups = {}; Object.keys(t.places).forEach(function(k){ delete t.places[k].g; }); ["w_a","w_b"].forEach(function(k){ delete t.places[k]; });
+    [["s1","Ferrara",40.7191,-73.9973],["s2","Lombardi",40.7206,-73.9966],["s3","Di Palo",40.7195,-73.9963]].forEach(function(r){ t.places[r[0]] = {id:r[0], n:r[1], c:"essen", la:r[2], lo:r[3], list:"l_main", note:""}; });
+    GSUGC = null; sel = null; renderAll(); map.jumpTo({center:[-73.9967, 40.7197], zoom:12.5}); return 1; })()`);
+  const sg = await rp(`grpSugs().filter(function(s){ return s.k==="o" && ["s1","s2","s3"].every(function(k){ return s.ids.indexOf(k) > -1; }); })[0]`);
+  ok(sg, "Kein Vorschlag für drei nahe Orte: "+JSON.stringify(await rp(`grpSugs()`)));
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#ov .gsug")`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`!!document.querySelector("#ov .gsug") && GCMK.some(function(m){ return m.sug; })`), "Gestrichelte Vorschlags-Kapsel fehlt");
+  await shot("gruppen-vorschlag-karte");
+  await rp(`(function(){ grpEdit = null; openGrpPop(null); return 1; })()`);
+  ok(await visible("#catPop .gs-r[data-act=gsugopen]"), "Vorschläge fehlen im Gruppen-Menü");
+  await click("#catPop .gs-r[data-act=gsugopen]");
+  ok(await visible("#catPop .gs-card [data-act=gssave]"), "Vorschlag öffnet nicht");
+  await page.fill("#gsName", "Little Italy"); await click("#catPop [data-act=gssave]");
+  const gid = await rp(`(groups().filter(function(g){ return g.n==="Little Italy"; })[0]||{}).id`);
+  ok(gid && await rp(`["s1","s2","s3"].every(function(k){ return inGrp(P(k), "${gid}"); }) && T().groups["${gid}"].k==="o"`), "Vorschlag nicht übernommen");
+  // neuer Fotospot im Gebiet der Gruppe: Rückfrage mit „Ja“
+  await rp(`(function(){ T().places.f1 = {id:"f1", k:"photo", n:"Fotospot", c:"sight", la:40.7199, lo:-73.9969, list:"l_main", note:""}; return grpAskNear("f1"); })()`);
+  ok(await visible("#toast [data-act=grpaskyes]"), "Keine Rückfrage beim neuen Spot");
+  await click("#toast [data-act=grpaskyes]");
+  ok(await rp(`inGrp(P("f1"), "${gid}")`), "„Ja“ ordnet den Spot nicht zu");
+  ok(await rp(`!grpAskNear("s1") && (function(){ T().places.f2 = {id:"f2", n:"Weit weg", c:"sight", la:40.78, lo:-73.96}; return !grpAskNear("f2"); })()`), "Rückfrage auch bei Orten außerhalb/mit Gruppe");
+  // „Nein“ blendet den Vorschlag aus
+  await rp(`(function(){ var t = T(); [["n1","A",40.758,-73.9855],["n2","B",40.7585,-73.985],["n3","C",40.7578,-73.9862]].forEach(function(r){ t.places[r[0]] = {id:r[0], n:r[1], c:"sight", la:r[2], lo:r[3], list:"l_main", note:""}; }); GSUGC = null; return 1; })()`);
+  const k2 = await rp(`(grpSugs().filter(function(s){ return s.ids.indexOf("n1") > -1; })[0]||{}).key`);
+  ok(k2, "Zweiter Vorschlag fehlt");
+  await rp(`gsOpen(${JSON.stringify(k2)})`); await click("#catPop [data-act=gsno]");
+  ok(await rp(`!grpSugs().some(function(s){ return s.key===${JSON.stringify(k2)}; })`), "„Nein“ blendet den Vorschlag nicht aus");
+});
+
 await test("Ort-Menü (Mehr): Gruppen Planen/Zuordnen/Infos, einzeilige Zeilen, Löschen unten in voller Breite mit Rückfrage", async () => {
   await seed();
   const id = await rp(`Object.keys(T().places).filter(function(k){ return dayOf(k)===cur && P(k).k!=="hotel" && !T().done[k]; })[0]`);

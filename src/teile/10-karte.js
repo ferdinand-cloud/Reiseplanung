@@ -890,7 +890,7 @@ function lpPhotoSpot(code){
   if(!nm && !navigator.onLine){ p.geo = 1; p.geoN = p.n; }
   t.places[pid] = p; var dk = dayByKey(cur) ? cur : null;
   if(dk){ ord(dk).push(pid); t.done[pid] = true; doneMove(pid, dk); if(dk===todayKey()){ t.times = t.times || {}; t.times[pid] = tm; } }
-  save(); dirty(); select(pid); renderAll(); return pid;
+  save(); dirty(); select(pid); renderAll(); setTimeout(function(){ if(P(pid)) grpAskNear(pid); }, 2500); return pid;
 }
 function lpCancel(){ if(!lp) return; clearTimeout(lp.t); if(lp.ring) lp.ring.remove(); lp = null; }
 function lpFire(){

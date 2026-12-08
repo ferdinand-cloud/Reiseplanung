@@ -1288,6 +1288,7 @@ function camTarget(loc, lib, when){
   if(loc){ p.la = +loc.la.toFixed(6); p.lo = +loc.lo.toFixed(6); var nb = nbOf(p); if(nb) p.n = "Fotospot "+nb; }
   t.places[pid] = p;
   if(D){ ord(tk).push(pid); t.done[pid] = true; doneMove(pid, tk); t.times = t.times || {}; t.times[pid] = tm; }
+  if(loc) setTimeout(function(){ if(P(pid)) grpAskNear(pid); }, 2500); // im Gebiet einer Ortsgruppe: kurz nachfragen
   return {pid:pid, neu:true, day:D ? tk : ""};
 }
 document.addEventListener("change", function(e){

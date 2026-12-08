@@ -712,6 +712,13 @@ document.addEventListener("click", function(e){
       tripRef(S.cur).collection(ccol).doc(cdid).delete(); break;
     case "grppick": grpEdit = null; openGrpPop(id); break;
     case "grpplan": closeJpMore(); gtOpen(t.getAttribute("data-g")); break;
+    case "clpick": closeCatPop(); var clp = t.getAttribute("data-pid"); if(dayOf(clp) && dayOf(clp)!==cur && !allOn()){ cur = dayOf(clp); renderAll(); } select(clp); if(P(clp)) centerOn(P(clp)); break;
+    case "gsugopen": gsOpen(t.getAttribute("data-s")); break;
+    case "gstog": if(GS){ var gsp = t.getAttribute("data-pid"); if(GS.sel[gsp]) delete GS.sel[gsp]; else GS.sel[gsp] = 1; gsRender(); } break;
+    case "gskind": if(GS){ GS.k = t.getAttribute("data-k")==="t" ? "t" : "o"; gsRender(); } break;
+    case "gssave": gsSave(); break;
+    case "gsno": gsNo(); break;
+    case "grpaskyes": var gap = t.getAttribute("data-pid"), gag = t.getAttribute("data-g"); if(P(gap) && grpName(gag)){ undoSnap = snapshot(); dgSetIn(T().places[gap] || P(gap), gag, true); save(); renderAll(); toast(P(gap).n+" ist jetzt in „"+grpName(gag)+"“", true); } break;
     case "gtday": gtDay(t.getAttribute("data-day")); break;
     case "gttog": gtTog(t.getAttribute("data-pid")); break;
     case "gtsave": gtSave(); break;
@@ -1162,6 +1169,7 @@ document.addEventListener("submit", function(e){
     return;
   }
   if(id==="dgForm"){ dgSave(); return; }
+  if(id==="gsForm"){ gsSave(); return; }
   if(id==="grpNew"){
     var gn = ($("grpNewIn").value||"").trim(); if(!gn){ $("grpNewIn").focus(); return; }
     var tg2 = T(); tg2.groups = tg2.groups || {};
