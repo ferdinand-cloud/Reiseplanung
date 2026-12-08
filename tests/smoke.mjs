@@ -3726,6 +3726,48 @@ await test("Flüge privat: Buchungscode und Sitz nur für Mitreisende (privater 
   ok(v.ro && v.fl && !v.bk && !v.go, "Beobachter-Ansicht falsch: "+JSON.stringify(v));
 });
 
+await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für …, Spots gruppieren, Kategorie): unten bündig, × links, Titel mittig, fährt einmal ein, Symbole klein, keine grünen Knöpfe, wegwischbar", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(); t.groups = {g1:{n:"Brooklyn Bridge"}, g2:{n:"Central Park"}}; t.places.p1.g = "g2"; save(); })()`);
+  await rp(`openJPop("p1", dayOf("p1"))`); await page.waitForTimeout(400);
+  const geo = () => rp(`(function(){ var c = document.querySelector(".pop:not([hidden]) > .pop-card"); if(!c) return null; var r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), h = c.querySelector(".pop-head h4"), hr = h.getBoundingClientRect();
+    var big = [].filter.call(c.querySelectorAll("svg"), function(s){ var b = s.getBoundingClientRect(); return b.width > 40 && !s.closest(".gp-rb"); }).length;
+    var green = [].filter.call(c.querySelectorAll("button"), function(b){ return /rgb\\(11, 138, 75\\)/.test(getComputedStyle(b).backgroundColor); }).length;
+    return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, xl:Math.round(x.left - r.left), mid:Math.round(Math.abs((hr.left + hr.right)/2 - (r.left + r.right)/2)), ta:getComputedStyle(h).textAlign, big:big, green:green, an:getComputedStyle(c).animationName, cls:c.className}); })()`).then(JSON.parse);
+  for(const [name, open] of [["Route", `openGo("p1")`], ["Gruppen", `openGrpPop("p1")`], ["Spots gruppieren", `openDgPop(dayOf("p1"), "", "p1")`], ["Kategorie", `openCatPop()`]]){
+    await rp(open);
+    await page.waitForTimeout(60);
+    const g0 = await geo(); ok(g0, name+": Pop-up fehlt");
+    ok(g0.an==="srup", name+": fährt nicht von unten ein: "+JSON.stringify(g0));
+    await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+    const g = await geo();
+    ok(g.b===0 && Math.abs(g.w - g.iw) <= 1, name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
+    ok(g.xl < 30 && g.mid <= 2 && g.ta==="center", name+": × nicht links / Titel nicht mittig: "+JSON.stringify(g));
+    ok(g.big===0, name+": zu große Symbole: "+JSON.stringify(g));
+    ok(g.green===0, name+": grüne Knöpfe: "+JSON.stringify(g));
+    await shot("von-unten-"+name.replace(/ /g, "-"));
+    await rp(`closeCatPop()`); await page.waitForTimeout(200);
+  }
+  // Gruppe antippen zeichnet neu, ohne erneut einzufahren
+  await rp(`openGrpPop("p1")`); await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await click(`#catPop [data-act=grpset][data-g=g1]`);
+  ok(await rp(`T().places.p1.g.length===2`), "Gruppe nicht zugeordnet");
+  ok((await geo()).an==="none", "Neuzeichnen fährt erneut ein (springt)");
+  // Route: Verkehrsmittel als runde Knöpfe
+  await rp(`closeCatPop(); openGo("p1")`); await page.waitForTimeout(100);
+  ok(await rp(`$("catPop").querySelectorAll(".gp-nav .gp-rb").length===5`), "Runde Knöpfe der Verkehrsmittel fehlen");
+  // nach unten wegwischen schließt
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const cdp = await page.context().newCDPSession(page);
+  const t0 = await rp(`$("catPop").querySelector(".pop-card").getBoundingClientRect().top`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + 20}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + 20 + 30*i}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await page.waitForFunction(() => window.__rp(`$("catPop").hidden`), null, {timeout:2500}).then(() => true).catch(() => false), "Wegwischen schließt „Route zu …“ nicht");
+  await cdp.detach();
+  ok(await visible("#jPop"), "Ort-Detail darunter wurde mit geschlossen");
+});
+
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);
@@ -7073,7 +7115,21 @@ await test("Tastatur auf der Seite Konto › Benutzername: Feld bleibt sichtbar,
   await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await rp(`document.activeElement.blur(); closeSettings(); true`);
 });
 await test("Tastatur im Dialog: Passwort ändern – Felder bleiben über der Tastatur", async () => { await kbPop(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); document.activeElement.blur(); true`, "#pwPop", "passwort"); });
-await test("Tastatur im Pop-up: mittige Karte (Neues Ziel) springt nicht", async () => { await kbPop(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`, "#catPop", "ziel"); });
+await test("Tastatur im Bereich von unten (Neues Ziel): bleibt unten angedockt, Feld über der Tastatur und unter dem Kopf", async () => {
+  await seed(); await rp(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`); await page.waitForTimeout(300); await kbSettle();
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  await page.tap("#catPop input[type=text]"); await page.waitForTimeout(80);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(700); await kbSettle();
+  ok(await rp(`document.body.classList.contains("kb")`), "Tastatur nicht erkannt");
+  const r = await page.evaluate(() => { const c = document.querySelector("#catPop > .pop-card"), f = document.activeElement, hd = c.querySelector(".pop-head"); const cb = c.getBoundingClientRect(), fb = f.getBoundingClientRect();
+    return {cb:Math.round(innerHeight - cb.bottom), ct:Math.round(cb.top), ft:Math.round(fb.top), fbot:Math.round(fb.bottom), hb:Math.round(hd.getBoundingClientRect().bottom), tag:f.tagName}; });
+  ok(r.tag==="INPUT", "Feld nicht fokussiert: "+JSON.stringify(r));
+  ok(r.cb===0, "Bereich nicht mehr unten angedockt: "+JSON.stringify(r));
+  ok(r.ct >= 0, "Bereich reicht über den oberen Rand: "+JSON.stringify(r));
+  ok(r.fbot <= VH && r.ft >= r.hb - 1, "Feld verdeckt (Tastatur oder Kopf): "+JSON.stringify({...r, VH}));
+});
 await test("Tastatur im Pop-up: Antippen fokussiert ohne iOS-Verschiebung (preventScroll), Feldwechsel klappt", async () => {
   await seed(); await rp(KB_PROFIL); await page.waitForTimeout(300); await kbSettle();
   await page.evaluate(() => { window.__fo = []; const f = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(o){ window.__fo.push((this.id||this.tagName)+":"+!!(o && o.preventScroll)); return f.call(this, o); }; });

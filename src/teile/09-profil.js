@@ -1131,7 +1131,7 @@ function ensureVis(el){
       if(!card || card.parentElement!==ov || other || (!inOv && !open)){ kbMove(ov, card, function(){ ov.classList.remove("kbpin"); }); return; }
       if(kb) kbPlace(ov, card, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
     });
-    document.querySelectorAll(".sh-card.sh-kb").forEach(function(c){
+    document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb").forEach(function(c){
       if(kb && c.contains(ae)) c.style.setProperty("--shkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px");
       else if(!(kbh > 120)){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu erst, wenn die Tastatur wirklich weg ist
     // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
@@ -1185,7 +1185,7 @@ function ensureVis(el){
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
-    var shc = ov.classList.contains("sh-on") && el.closest(".sh-card"); if(shc){ shc.classList.add("sh-kb");
+    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head)"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
     var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
     var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)

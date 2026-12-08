@@ -7087,6 +7087,56 @@ body.k2e .ltools .lt-c svg{width:21px;height:21px}
 body.k2e .ltools .lt-k[aria-checked="true"] .lt-c{background:var(--accent);color:var(--onac,#fff)}
 /* Reise-Menü: × und Lupe mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786) */
 #tripMenu button.tm-x,#tripMenu button.tm-sq{justify-content:center;align-content:center;text-align:center}
+/* ===== Pop-ups mit Kopf (.pop-head) als Bereich von unten (Ferdinand 08.12.2026: „Die Menüs sollen von unten erscheinen, so wie die anderen auch“).
+   Gilt für alle Pop-ups in #catPop/#zPop/#wishPop (Route zu …, Gruppen für …, Spots gruppieren, Kategorie, Wegpunkt …): unten bündig, helles Glas,
+   Griff, × links, Titel mittig; fährt beim Öffnen mit UPV ein (shIn → .sh-in, srup), nach unten wegwischbar (WEG), Tastatur: wächst um --shkb. ===== */
+.pop:has(> .pop-card > .pop-head){align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+.pop > .pop-card:has(> .pop-head){box-sizing:border-box;width:100% !important;max-width:520px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 16px calc(18px + env(safe-area-inset-bottom,0px) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:color-mix(in srgb,var(--sheet) 90%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+.pop > .pop-card.sh-in:has(> .pop-head){animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
+.pop > .pop-card:has(> .pop-head)::before{display:none !important}
+/* Tastatur: Fläche bleibt unten angedockt (nicht wie zentrierte Karten hochschieben/festhalten), sie wächst innen um --shkb */
+body.kb .pop:has(> .pop-card > .pop-head),.pop.kbpin:has(> .pop-card > .pop-head){padding:0 !important;align-items:flex-end !important}
+.pop > .pop-card > .pop-head{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:8px;margin:0 -16px 8px;padding:18px 16px 10px;background:color-mix(in srgb,var(--sheet) 88%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+.pop > .pop-card > .pop-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42)}
+.pop > .pop-card > .pop-head .x{grid-column:1;grid-row:1;width:36px;height:36px;border:0;border-radius:50%;background:var(--chip);color:var(--muted);font-size:17px;font-weight:600;display:grid;place-items:center;padding:0}
+.pop > .pop-card > .pop-head h4{grid-column:2;grid-row:1;margin:0;text-align:center;font:600 17px/1.25 var(--f-body);letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Sicherheitsnetz: Symbole ohne eigene Größe (z. B. Kategorie-Symbole) nie riesig (IMG_3302: „Spots gruppieren“ mit bildschirmgroßen Symbolen) */
+.pop > .pop-card:has(> .pop-head) svg:not([width]){max-width:28px;max-height:28px}
+@media (min-width:900px){ .pop > .pop-card:has(> .pop-head){max-height:min(80vh,760px) !important} }
+/* Listen in Gruppen-Bereichen als Insel: Zeilen 15,5/500, gewählt = blauer Haken (keine weiße Fläche), Kategorie grau im grauen Kreis */
+.pop > .pop-card > .glist{display:block;padding:4px 0;border-radius:16px;background:var(--pg-isl,var(--card));margin:0 0 6px}
+.pop > .pop-card > .glist > button,.pop > .pop-card > .glist .grow > button:first-child{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;margin:0;padding:6px 14px;border:0;border-radius:0;background:none !important;color:var(--ink);font:500 15.5px/1.25 var(--f-body);text-align:left}
+.pop > .pop-card > .glist > button + button,.pop > .pop-card > .glist > * + .grow,.pop > .pop-card > .glist > .grow + *{box-shadow:inset 0 .5px 0 var(--hair,rgba(60,60,67,.14))}
+.pop > .pop-card > .glist .grow{gap:0;padding-right:8px}
+.pop > .pop-card > .glist button > span:not(.cic){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop > .pop-card > .glist button small{margin-left:0;font:400 13.5px/1 var(--f-body);color:var(--muted)}
+.pop > .pop-card > .glist button[aria-pressed]::after{content:"";flex:0 0 22px;width:22px;height:22px;margin-left:4px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--hair,rgba(60,60,67,.22))}
+.pop > .pop-card > .glist button[aria-pressed="true"]::after{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.4l3 3 6-6.6'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
+.pop > .pop-card > .glist .gedbtn{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;background:var(--chip);color:var(--muted)}
+.pop > .pop-card > .glist .gedbtn svg{width:16px;height:16px}
+.pop > .pop-card > .glist .gname{flex:1;padding:12px 14px;font:500 15.5px/1.25 var(--f-body)}
+.pop > .pop-card > .glist .gedit{margin:0;padding:8px 10px}
+.pop > .pop-card > .glist > .note{margin:0;padding:8px 14px 10px;font:400 13.5px/1.35 var(--f-body);color:var(--muted)}
+.pop > .pop-card > .glist .cic{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
+.pop > .pop-card > .glist .cic svg{width:16px;height:16px}
+.pop > .pop-card > .dg-list{max-height:min(46vh,420px);overflow-y:auto}
+.pop > .pop-card .gnew{gap:8px;margin:10px 0 0}
+.pop > .pop-card .gnew input{height:46px;box-sizing:border-box;border:0;border-radius:23px;background:var(--fill);padding:0 16px;font:400 16px/1 var(--f-body)}
+.pop > .pop-card .gnew .btn,.pop > .pop-card .gedit .btn{height:46px;border-radius:23px;padding:0 18px;white-space:nowrap}
+.pop > .pop-card > .dg-hint{margin:0 2px 10px;font:400 13.5px/1.35 var(--f-body);color:var(--muted)}
+.pop > .pop-card > .dg-ok{height:50px;border-radius:25px;margin-top:12px;font:600 16px/1 var(--f-body)}
+/* „Route zu …“: Start als graue Kapseln (gewählt blau), Verkehrsmittel als runde 52-px-Knöpfe mit Text darunter (statt grüner Kacheln) */
+.pop > .pop-card .gp-lbl{margin:10px 2px 8px}
+.pop > .pop-card .gp-from{gap:8px;margin:0 0 6px}
+.pop > .pop-card .gp-from button{height:38px;padding:0 15px;border:0;border-radius:19px;background:var(--fill);color:var(--ink);font:500 14.5px/38px var(--f-body)}
+.pop > .pop-card .gp-from button[aria-pressed="true"]{background:var(--accent);color:var(--onac,#fff)}
+.pop > .pop-card .gp-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 14px}
+.pop > .pop-card .gp-nav button{gap:7px;padding:0;border-radius:0;background:none !important;color:var(--ink)}
+.gp-nav .gp-rb{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--pg-btn,var(--chip));box-shadow:0 2px 8px rgba(0,0,0,.08),inset 0 0 0 .5px var(--hair,var(--line));color:var(--ink)}
+.pop > .pop-card .gp-nav .gp-rb svg{width:22px;height:22px}
+.pop > .pop-card .gp-nav button b{font:500 12.5px/1.2 var(--f-body)}
+.pop > .pop-card .gp-nav button:active .gp-rb{filter:brightness(.94)}
+.pop > .pop-card .gp-ext{height:50px;border:0;border-radius:16px;background:var(--pg-isl,var(--card));color:var(--accent);font:500 15.5px/1 var(--f-body)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -7388,7 +7438,10 @@ var FX = (function(){
       else { el.classList.add("fx-pg"); later(el, "fx-pg", 420); }
       return; }
     if(k==="menu"){ from(el); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
-    var c = el.firstElementChild; if(c) from(c); else { el.style.setProperty("--fxdx", "0px"); el.style.setProperty("--fxdy", "14px"); }
+    var c = el.firstElementChild;
+    // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
+    if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
+    if(c) from(c); else { el.style.setProperty("--fxdx", "0px"); el.style.setProperty("--fxdy", "14px"); }
     el.classList.add("fx-in"); later(el, "fx-in", 460);
   }
   /* Foto-Vollbild: das Foto fliegt aus dem angetippten Vorschaubild auf volle Größe (Ecken und Ausschnitt gleiten mit)
@@ -14670,7 +14723,7 @@ function ensureVis(el){
       if(!card || card.parentElement!==ov || other || (!inOv && !open)){ kbMove(ov, card, function(){ ov.classList.remove("kbpin"); }); return; }
       if(kb) kbPlace(ov, card, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
     });
-    document.querySelectorAll(".sh-card.sh-kb").forEach(function(c){
+    document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb").forEach(function(c){
       if(kb && c.contains(ae)) c.style.setProperty("--shkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px");
       else if(!(kbh > 120)){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu erst, wenn die Tastatur wirklich weg ist
     // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
@@ -14724,7 +14777,7 @@ function ensureVis(el){
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
-    var shc = ov.classList.contains("sh-on") && el.closest(".sh-card"); if(shc){ shc.classList.add("sh-kb");
+    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head)"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
     var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
     var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)
@@ -21799,7 +21852,7 @@ function renderGo(live){
   h += "<div class=\"gp-lbl\">Start</div><div class=\"gp-from\" role=\"group\" aria-label=\"Start\"><button type=\"button\" data-act=\"gofrom\" data-from=\"me\" aria-pressed=\""+(goSt.from==="me")+"\">Mein Standort</button>";
   if(prev) h += "<button type=\"button\" data-act=\"gofrom\" data-from=\"prev\" aria-pressed=\""+(goSt.from==="prev")+"\">"+(D && (prev===D.hotel || prev===D.hotelS) ? "Hotel" : "Vorheriger Stopp")+": "+esc(prev.n)+"</button>";
   h += "</div><div class=\"gp-lbl\">In der App navigieren</div><div class=\"gp-nav\" role=\"group\" aria-label=\"In der App navigieren\">"+
-    [["walk", LMWALK, "Zu Fuß"], ["bike", LMBIKE, esc(cbName())], ["oepnv", LMSUB, "U-Bahn & Bus"], ["ferry", LMFERRY, "Fähre"], ["car", LMCAR, "Auto"]].map(function(m){ return "<button type=\"button\" data-act=\"navstart\" data-mode=\""+m[0]+"\">"+m[1]+"<b>"+m[2]+"</b></button>"; }).join("")+"</div>";
+    [["walk", LMWALK, "Zu Fuß"], ["bike", LMBIKE, esc(cbName())], ["oepnv", LMSUB, "U-Bahn & Bus"], ["ferry", LMFERRY, "Fähre"], ["car", LMCAR, "Auto"]].map(function(m){ return "<button type=\"button\" data-act=\"navstart\" data-mode=\""+m[0]+"\"><span class=\"gp-rb\">"+m[1]+"</span><b>"+m[2]+"</b></button>"; }).join("")+"</div>";
   // andere Karten-App: ein Knopf, dann Auswahl Apple Karten / Google Maps – das Verkehrsmittel wählt man dort
   h += "<button type=\"button\" class=\"btn g gp-ext\" data-act=\"goext\" aria-haspopup=\"dialog\" aria-expanded=\""+!!goSt.ext+"\">"+NAVGOICO+"In anderer App navigieren</button>";
   if(from==="me" && !me) h += "<p class=\"gp-note\">Dein Standort wird in der Karten-App bestimmt.</p>";
@@ -23055,6 +23108,7 @@ var WEG = [
   {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
   {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
+  {m:".pop > .pop-card:has(> .pop-head)", close:function(el){ var x = el.querySelector(".pop-head .x"); if(x) x.click(); else closeCatPop(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];
 (function(){
@@ -24781,7 +24835,7 @@ function openGrpPop(pid){
   });
   if(!gs.length) h += "<p class=\"note\">Noch keine Gruppen. Lege unten die erste an, z. B. „Central Park“.</p>";
   else if(p) h += "<p class=\"note\">Mehrere Gruppen möglich.</p>";
-  h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe, z. B. Central Park\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button></form></div>";
+  h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button></form></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 // gid leer = aus allen Gruppen nehmen; sonst Gruppe an- oder abwählen (on: true = nur hinzufügen)

@@ -163,7 +163,10 @@ var FX = (function(){
       else { el.classList.add("fx-pg"); later(el, "fx-pg", 420); }
       return; }
     if(k==="menu"){ from(el); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
-    var c = el.firstElementChild; if(c) from(c); else { el.style.setProperty("--fxdx", "0px"); el.style.setProperty("--fxdy", "14px"); }
+    var c = el.firstElementChild;
+    // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
+    if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
+    if(c) from(c); else { el.style.setProperty("--fxdx", "0px"); el.style.setProperty("--fxdy", "14px"); }
     el.classList.add("fx-in"); later(el, "fx-in", 460);
   }
   /* Foto-Vollbild: das Foto fliegt aus dem angetippten Vorschaubild auf volle Größe (Ecken und Ausschnitt gleiten mit)

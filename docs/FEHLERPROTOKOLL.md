@@ -592,3 +592,13 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** `canRename(p)` (10-karte.js, neben `canMove`): nur bei `own`/photo/spot/slot, Besuchskopien (`of`) zählen wie ihr Ursprung. Sonst Name als Text; der Änderungs-Handler prüft dieselbe Regel. Bestehende Daten unverändert.
 
 **Test:** „Umbenennen nur bei selbst gesetzten Orten …“.
+
+## 2026-12-08 · „Spots gruppieren“ mit riesigen schwarzen Symbolen; Route/Gruppen noch als zentrierte Pop-ups
+
+**Meldung (Ferdinand, IMG_3300–3302):** „Route zu …“, „Gruppen für …“ und „Spots gruppieren“ (aus der Ort-Detailansicht bzw. Ort-Menü „Am Tag gruppieren“/„Zu Gruppe hinzufügen“) sollen wie die anderen Menüs von unten erscheinen; in „Spots gruppieren“ überlagern bildschirmgroße Symbole die Namen.
+
+**Ursache:** (1) Die Kategorie-Symbole in `.dg-list` sitzen in `.cic`, das nur eine Kastengröße hatte – das `<svg>` darin hatte keine eigene Größe und füllte die ganze Breite. (2) Alle Pop-ups in `#catPop`/`#zPop`/`#wishPop` mit `.pop-head` (rund 30) liefen noch über die alte Regel „zentriertes Glas-Pop-up“ (`.pop{align-items:center !important}`), nur „Tag wählen“ war schon umgestellt.
+
+**Lösung:** Allgemein statt einzeln: Schicht am Ende von `src/app.css` – jedes `.pop > .pop-card` mit `.pop-head` ist ein Bereich von unten (unten bündig, helles Glas, Griff, × links, Titel mittig, Kopf klebt). Einfahren nur beim Öffnen (`FX.into` → `shIn`, srup mit UPV 840 px/s), Neuzeichnen ohne erneutes Einfahren. WEG-Eintrag (wegwischen schließt über das × des Kopfs), Tastatur wie bei anderen Bereichen von unten (`sh-kb`/`--shkb`). Sicherheitsnetz: SVGs ohne Größe in diesen Bereichen höchstens 28 px. Route: Verkehrsmittel als runde 52-px-Knöpfe (statt grüner Kacheln), Gruppen-Listen als Insel mit blauem Haken.
+
+**Test:** „Pop-ups mit Kopf als Bereich von unten …“.
