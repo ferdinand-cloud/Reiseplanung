@@ -10786,6 +10786,9 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   // erst messen, wenn das Karten-Menü zur Ruhe gekommen ist (Hinweise wie „Bezirke werden geladen“ kommen asynchron – unter Last im Volltest später)
   const still = async () => { let a = await lay(); for(let i = 0; i < 10; i++){ await page.waitForTimeout(150); const b = await lay(); if(a===b) return a; a = b; } return a; };
   await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  // Bezirke des Ziels laden asynchron; schlägt das fehl (im Test ohne Netz), erscheint der Hinweis „Bezirke … kamen nicht an“ im Karten-Menü.
+  // Unter Last entsteht das Ziel (DEST) erst Sekunden später, das Laden startet erst danach, und der Hinweis kam nach der Messung → erst messen, wenn Bezirke da sind oder der Fehler steht.
+  await page.waitForFunction(() => window.__rp(`typeof DEST!=="undefined" && !!DEST && DEST.rd && (!!DEST.nb || /err|off/.test(DEST.st.nb||""))`), null, {timeout:20000}).catch(() => {});
   const w1 = await still();
   await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
   const w2 = await lay(); ok(w1===w2, "Karten-Menü verändert sich beim Öffnen von Wünsche: "+w1+" → "+w2);
@@ -11541,6 +11544,19 @@ await test("Umbenennen nur bei selbst gesetzten Orten: gesuchte/hinzugefügte Or
   await page.fill("#jPop .jp-name", "Aussichtspunkt"); await page.press("#jPop .jp-name", "Enter"); await page.locator("#jPop .jp-name").evaluate(e => e.dispatchEvent(new Event("change", {bubbles:true})));
   ok(await rp(`P("own1").n`)==="Aussichtspunkt", "Eigener Ort wurde nicht umbenannt: "+await rp(`P("own1").n`));
   await shot("umbenennen-eigen");
+});
+
+await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details, auch Beobachter)", async () => {
+  // Ferdinand 08.12.2026 (Analyse Punkt 1): Knopf und Aktion „reset“ ganz entfernt
+  await seed();
+  const n0 = await rp(`Object.keys(S.trips).length`);
+  await rp(`closeMenus(); tdraft = null; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(300);
+  ok(await rp(`/Reisetagebuch/.test(document.body.innerHTML)`), "Reise-Details nicht geöffnet");
+  ok(await rp(`!document.querySelector("[data-act=reset]") && !/Prototyp zurücksetzen/.test(document.body.innerHTML)`), "Knopf „Prototyp zurücksetzen“ noch da");
+  // auch ein untergeschobener Knopf setzt nichts zurück
+  await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-act", "reset"); b.id = "fakeReset"; document.body.appendChild(b); b.click(); b.remove(); })(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!!S.trips.t_test && Object.keys(S.trips).length===${n0}`), "Aktion reset wirkt noch");
+  await rp(`tab = "day"; renderSheet(); true`);
 });
 
 srv.close();

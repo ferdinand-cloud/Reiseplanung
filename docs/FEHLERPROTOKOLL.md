@@ -21,6 +21,31 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** `openChPage` schließt fremdes Profil/Konto-Seite und merkt sie in CHBK (Zurück öffnet sie wieder, Konto samt Unterseite: `accReturn`). Verlauf nur noch die letzten 100 (`CHN`), ältere beim Hochscrollen (`chOlder`), neue Nachrichten in geschlossenen Chats einzeln (`chFresh`, `startAfter`), Live-Fenster führt ältere mit (`chMerge`). Persönliche Felder privat in `chcfg/{uid}/c/{chatId}` (08f-chat-privat.js) mit Übernahme der alten Einträge; Regeln (13). Suche nutzt `chsText()` wie die Chat-Info. Gruppen-Info nur noch auf der Chat-Info-Seite, Admin-Nachfolge beim Verlassen, verwaiste Gruppen übernimmt das erste Mitglied. „@“ vor Namen im Chat entfernt.
 
 **Tests:** „Chat-Analyse 08.12.: …“ (4 neue), Gruppenchat-/Reisechat-Test angepasst; Regeln: `firestore/regeln-test-chatprivat.mjs` 33/33.
+---
+
+## 2026-12-08 · Klicktest rot: Karten-Menü „springt“ beim Öffnen von Wünsche (Analyse Punkt 6)
+
+**Meldung:** Nacht-Analyse 08.12. (Volllauf lokal): „Karten-Menü verändert sich beim Öffnen von Wünsche: 311,533 → 256,588“ (55 px höher).
+
+**Ursache (nachgestellt mit gedrosselter CPU, Zeitleiste aus der Seite):** Nicht das Öffnen von Wünsche verändert das Menü. Unter Last entsteht das Ziel (`DEST`) erst ~4,7 s nach dem Öffnen des Karten-Menüs, erst dann startet `destNeed("nb")` das Laden der Bezirke. Im Test gibt es kein Netz → das Laden scheitert und der Hinweis `#nbErr` „Bezirke … kamen nicht an“ (48 px + Abstand) erscheint im Karten-Menü – zufällig genau in den 400 ms zwischen Messung und Tipp auf Wünsche. Die bisherige Warteschleife („bis 1,5 s ruhig“) sah zu diesem Zeitpunkt noch kein `DEST` und hielt das Menü für ruhig. Ohne Last ist alles schon vor der Messung fertig → Test grün.
+
+**Lösung:** Test wartet gezielt auf den Zustand: `DEST` vorhanden, bereit (`rd`) und Bezirke geladen oder Fehler/offline gesetzt (höchstens 20 s, ohne Last sofort). Danach 5 Läufe mit 4- bis 10-fach gedrosselter CPU grün (vorher etwa jeder zweite rot). Die App selbst ist unverändert: Während der Filter-Bereich offen ist, bleibt die Höhe des Karten-Menüs ohnehin festgehalten.
+
+**Test:** „Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich von unten …“.
+
+---
+
+## 2026-12-08 · „Prototyp zurücksetzen“ noch erreichbar (Analyse Punkt 1)
+
+**Meldung:** Nacht-Analyse 08.12.: Knopf in der alten Reise-Detailansicht (Konto → Reisen → Details ansehen, Beobachter über `opentrip`) ersetzte alle Reisen auf dem Gerät durch die Startreise (`S = fresh()`).
+
+**Ursache:** Überbleibsel aus der Prototyp-Zeit ohne Konto; beim Umbau auf Konto/Abgleich nie entfernt.
+
+**Lösung:** Knopf (`renderTrip`) und Aktion `reset` (18-aktionen.js, auch aus `RO_ACTS`) entfernt. Ferdinand 08.12.: ganz entfernen, auch für Beobachter.
+
+**Test:** „Altlasten: Prototyp zurücksetzen gibt es nicht mehr“.
+
+---
 
 ## 2026-12-08 · Reise-Menü › Planer schließen → Karte statt Reise-Menü (Regel VERLAUF allgemein)
 
