@@ -7294,6 +7294,11 @@ body.kb-shut :is(.pop,.acctpop,.supop,.sh-card,.pop-card,.ag-card,.kbdock,.pv-pa
 /* Ortskarte: zweite, kleine Stufe (Ferdinand 08.12.2026) – nur Kopf, Tag/Reise und Knopfleiste; Rest abgeschnitten, unten angedockt (15c-wegwischen.js cardMini) */
 #card.cmini{max-height:var(--cmh) !important;overflow:hidden !important}
 #card.cmini > .cpw,#card.cmini > .cisl{visibility:hidden}
+/* Knopf „Pausieren“ klebt unten und deckt den Inhalt darunter ganz ab (auch den unteren Innenabstand des Bereichs) */
+body.k2e #laySub .frl-foot{bottom:calc(-22px - env(safe-area-inset-bottom,0px));margin:0 -16px calc(-22px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(22px + env(safe-area-inset-bottom,0px));background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%)}
+body.k2e #laySub .frl-foot{background:#F7F8FA}
+[data-theme=dark] body.k2e #laySub .frl-foot{background:#1C1C1E}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.k2e #laySub .frl-foot{background:#1C1C1E}}
 /*@@ ende @@*/
 </style>
 </head>
