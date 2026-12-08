@@ -6776,6 +6776,30 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .ask-card textarea{border:0;border-radius:18px;background:var(--chip);padding:12px 14px}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
 #body:has(.wtop input:not(:placeholder-shown)) .k2sugs{display:none} /* beim Suchen in Gemerkt nur die Treffer */
+
+/* „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026): Bereich von unten wie „Tipps holen“ – fährt ganz von unten ein (srup, UPV),
+   deckende Fläche, Höhe nach Inhalt; Reise-Karte mit Titelbild, runde Knöpfe „Wer sieht es“ */
+#anPop.sh-on > .ag-card.sh-card{animation:none !important}
+#anPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+#anPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
+.an-hero{display:flex;align-items:center;gap:14px;margin:4px 16px 0;padding:12px;border-radius:20px;background:var(--chip)}
+.an-im{width:74px;height:74px;flex:0 0 74px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:var(--fill)}
+.an-im img{width:100%;height:100%;object-fit:cover;display:block}
+.an-im.lt{background:var(--cc)}
+.an-im.lt i{font:600 26px/1 var(--f-body);font-style:normal;color:#fff}
+.an-ht{flex:1;min-width:0;display:flex;flex-direction:column}
+.an-ht b{font:600 19px/1.25 var(--f-body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-ht small{font:400 13.5px/1.35 var(--f-body);color:var(--muted)}
+.an-htg{all:unset;cursor:pointer;flex:0 0 auto}
+.an-card .an-dates{padding:10px 16px 0}
+.an-rbs{display:flex;justify-content:space-around;gap:4px;margin:0 10px}
+.an-rb{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:78px;font:500 12.5px/1.2 var(--f-body);color:var(--ink);text-align:center}
+.an-rb span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.an-rb span svg{width:22px;height:22px}
+.an-rb.on span{background:var(--accent);color:var(--onac,#fff)}
+.an-selsum{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;margin:12px 16px 0;font:500 13.5px var(--f-body);color:var(--accent);text-align:center;width:calc(100% - 32px)}
+.an-selsum svg{width:14px;height:14px}
+.an-htg .an-tgl{display:block;width:51px;height:31px;border-radius:16px}.an-htg .an-tgl i{width:27px;height:27px}.an-htg .an-tgl.on i{transform:translateX(20px)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -15420,8 +15444,8 @@ function anRender(){
   if(ANED) h = anEdHTML(); else if(ANS) h = anSendHTML(); else if(ANT) h = anTipsHTML(); else { anClose(); return; }
   var ae = document.activeElement, fid = ae && el.contains(ae) && ae.id ? ae.id : "", pos = fid ? ae.selectionStart : 0;
   el.innerHTML = "<div class=\"ag-card sh-card hl-card an-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+(ANED ? "Reise ankündigen" : ANS ? "Tipp schicken" : "Tipps")+"\">"+h+"</div>";
-  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
-  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0;
+  var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el); // ganz von unten einfahren wie „Tipps holen“
+  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0; fillPhotos(el);
   if(fid && $(fid)){ var e2 = $(fid); e2.focus(); try { e2.setSelectionRange(pos, pos); } catch(e){} }
   anBind(el);
 }
@@ -15438,23 +15462,25 @@ function anBind(el){
 function anEdHTML(){
   var E = ANED, me = PROF || {}, cr = me.creator===true;
   if(E.step==="sel") return anSelHTML();
+  // Entwurf B (Ferdinand 08.12.): Reise-Karte mit Titelbild + Zeitraum-Schalter, Nachricht, runde Knöpfe „Wer sieht es“, blauer Hauptknopf
   var h = shHead(shBtn("anclose"), E.id ? "Ankündigung ändern" : "Reise ankündigen", "", "<span class=\"sh-sp\"></span>");
-  h += "<div class=\"ag-grp hl-isl an-isl\"><div class=\"hl-row1 an-r\"><span class=\"hl-ri\">"+ic("pin")+"</span><span class=\"hl-rt\">"+esc(E.name)+"<small>"+(E.z ? "aus deinem Ziel" : "aus „"+esc(E.tname)+"“")+"</small></span></div>"+
-    (E.z ? "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"andate\" aria-pressed=\""+E.d+"\"><span class=\"hl-ri\">"+ic("cal")+"</span><span class=\"hl-rt\">Datum angeben<small>optional</small></span>"+anTgl(E.d)+"</button>"+
-      (E.d ? "<div class=\"an-dates\"><label><span>Von</span><input id=\"anFrom\" type=\"date\" value=\""+esc(E.from||"")+"\"></label><label><span>Bis</span><input id=\"anTo\" type=\"date\" value=\""+esc(E.to||"")+"\"></label></div>" : "")
-     : (E.from ? "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"andate\" aria-pressed=\""+E.d+"\"><span class=\"hl-ri\">"+ic("cal")+"</span><span class=\"hl-rt\">"+esc(rangeLabel(E.from, E.to) || shortD(E.from))+"<small>Zeitraum der Reise "+(E.d ? "zeigen" : "nicht zeigen")+"</small></span>"+anTgl(E.d)+"</button>" : ""))+"</div>";
-  h += "<div class=\"hl-lb\">Nachricht (optional)</div><label class=\"hl-fld an-ta\"><textarea id=\"anMsg\" rows=\"3\" maxlength=\"300\" placeholder=\"Wo soll ich unbedingt hin? Hast du Tipps?\" aria-label=\"Nachricht\">"+esc(E.msg)+"</textarea></label>";
-  var nSel = anRcp({aud:"sel", sel:E.sel, grp:E.grp}, []).length;
-  h += "<div class=\"hl-lb\">Wer sieht es</div><div class=\"hl-seg\" role=\"radiogroup\" aria-label=\"Wer sieht es\">"+
-    "<button type=\"button\" role=\"radio\" aria-checked=\""+(E.aud==="fr")+"\" class=\""+(E.aud==="fr" ? "on" : "")+"\" data-act=\"anaud\" data-v=\"fr\"><span>Alle Freunde</span></button>"+
-    "<button type=\"button\" role=\"radio\" aria-checked=\""+(E.aud==="sel")+"\" class=\""+(E.aud==="sel" ? "on" : "")+"\" data-act=\"anaud\" data-v=\"sel\"><span>Auswahl"+(E.aud==="sel" && nSel ? " · "+nSel : "")+"</span></button></div>";
-  if(E.aud==="sel") h += "<div class=\"ag-grp hl-isl\"><button type=\"button\" class=\"hl-row1\" data-act=\"ansel\"><span class=\"hl-ri\">"+ic("friends")+"</span><span class=\"hl-rt\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Freunde wählen")+"<small>"+esc(anSelSum() || "Gruppen und einzelne Freunde")+"</small></span>"+ic("chev")+"</button></div>";
-  if(cr) h += "<div class=\"ag-grp hl-isl\"><button type=\"button\" class=\"hl-row1 an-r\" data-act=\"ansubs\" aria-pressed=\""+E.subs+"\"><span class=\"hl-ri\">"+ic("bell")+"</span><span class=\"hl-rt\">Auch Abonnenten<small>Creator-Konto</small></span>"+anTgl(E.subs)+"</button></div>";
-  h += "<p class=\"note hl-foot\">"+ic("lock", "ii")+" Sichtbar sind nur Ziel, Zeitraum und Nachricht. Dein Plan, deine Orte und Mitreisenden bleiben privat. Tipps siehst nur du.</p>";
+  var cv = tripCover(E.src), st = S.trips[E.src] || {}, nd = E.from && E.to ? Math.round((new Date(E.to) - new Date(E.from)) / 864e5) + 1 : 0;
+  var when = E.z ? (E.d ? (E.from ? (E.to && E.to!==E.from ? rangeLabel(E.from, E.to) : shortD(E.from)) : "Datum wählen") : "ohne Datum") : (E.from ? rangeLabel(E.from, E.to) || shortD(E.from) : "noch ohne Termin");
+  var canD = E.z || !!E.from;
+  h += "<div class=\"an-hero\">"+(cv ? "<span class=\"an-im\"><img data-ph=\""+esc(cv)+"\" alt=\"\"></span>" : "<span class=\"an-im lt\" style=\"--cc:"+tripColor(E.src)+"\"><i>"+esc(tripInitials(st.name || E.name))+"</i></span>")+
+    "<span class=\"an-ht\"><b>"+esc(E.name)+"</b><small>"+esc(when)+(nd > 1 && E.d ? " · "+nd+" Tage" : "")+"</small><small>"+(E.z ? "Datum mitschicken" : "Zeitraum mitschicken")+"</small></span>"+
+    (canD ? "<button type=\"button\" class=\"an-htg\" data-act=\"andate\" aria-pressed=\""+E.d+"\" aria-label=\""+(E.z ? "Datum mitschicken" : "Zeitraum mitschicken")+"\">"+anTgl(E.d)+"</button>" : "")+"</div>";
+  if(E.z && E.d) h += "<div class=\"an-dates\"><label><span>Von</span><input id=\"anFrom\" type=\"date\" value=\""+esc(E.from||"")+"\"></label><label><span>Bis</span><input id=\"anTo\" type=\"date\" value=\""+esc(E.to||"")+"\"></label></div>";
+  h += "<div class=\"hl-lb\">Nachricht</div><label class=\"hl-fld an-ta\"><textarea id=\"anMsg\" rows=\"3\" maxlength=\"300\" placeholder=\"Wo soll ich unbedingt hin? Hast du Tipps?\" aria-label=\"Nachricht\">"+esc(E.msg)+"</textarea></label>";
+  var nSel = anRcp({aud:"sel", sel:E.sel, grp:E.grp}, []).length, pk = E.aud==="sel" ? (E.pick || (E.grp.length && !E.sel.length ? "grp" : "sel")) : "";
+  var rb = function(v, icn, lbl, on, act){ return "<button type=\"button\" class=\"an-rb"+(on ? " on" : "")+"\" data-act=\""+(act || "anaud")+"\" data-v=\""+v+"\" aria-pressed=\""+on+"\"><span>"+ic(icn)+"</span>"+lbl+"</button>"; };
+  h += "<div class=\"hl-lb\">Wer sieht es</div><div class=\"an-rbs\" role=\"group\" aria-label=\"Wer sieht es\">"+rb("fr", "friends", "Alle Freunde", E.aud==="fr")+
+    (FG.length ? rb("grp", "group", "Gruppen", pk==="grp") : "")+rb("sel", "useradd", "Auswahl", pk==="sel")+(cr ? rb("subs", "bell", "Abonnenten", E.subs, "ansubs") : "")+"</div>";
+  if(E.aud==="sel") h += "<button type=\"button\" class=\"an-selsum\" data-act=\"ansel\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Noch niemand gewählt")+(anSelSum() ? " · "+esc(anSelSum()) : "")+ic("chev")+"</button>";
   var ok = E.aud==="fr" ? FR.friends.length > 0 || (cr && E.subs) : nSel > 0 || (cr && E.subs);
   h += "<button type=\"button\" class=\"an-main\" data-act=\"ansave\""+(ok ? "" : " disabled")+">"+ic("send")+"<span>"+(E.id ? "Speichern" : "Ankündigen")+"</span></button>";
   var until = E.z ? (E.d && (E.to || E.from)) || "" : E.to || "";
-  h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+"</p>";
+  h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+" · Tipps siehst nur du</p>";
   if(!FR.friends.length && !cr) h += "<p class=\"note an-end\">Du hast noch keine Freunde, die es sehen könnten.</p>";
   return h;
 }
@@ -15649,7 +15675,7 @@ function anAct(a, t){
     case "annew": anEdit(v, null); break;
     case "anclose": if(ANED && ANED.back && ANED.step==="main" && anGet(ANED.back)) anTipsOpen(ANED.back); else anClose(); break;
     case "andate": if(ANED){ ANED.d = !ANED.d; anRender(); } break;
-    case "anaud": if(ANED){ ANED.aud = v; anRender(); } break;
+    case "anaud": if(ANED){ if(v==="fr"){ ANED.aud = "fr"; ANED.pick = ""; } else { ANED.aud = "sel"; ANED.pick = v; ANED.step = "sel"; ANED.q = ""; } anRender(); } break;
     case "ansel": if(ANED){ ANED.step = "sel"; ANED.q = ""; anRender(); } break;
     case "anselback": if(ANED){ ANED.step = "main"; anRender(); } break;
     case "angrp": if(ANED){ var i = ANED.grp.indexOf(v); if(i > -1) ANED.grp.splice(i, 1); else ANED.grp.push(v); anRender(); } break;
@@ -22594,6 +22620,7 @@ var WEG = [
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
   {m:"#askPop.sh-on > .ag-card", close:function(){ askClose(); }},
+  {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];

@@ -10626,8 +10626,12 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   ok(await rp(`!$("anPop").hidden && $("anPop").querySelector(".sh-t h2").textContent==="Reise ankündigen" && $("anPop").textContent.indexOf("New York") > -1`), "Ankündigen-Bereich öffnet nicht richtig");
   ok(await rp(`$("anPop").textContent.indexOf("Endet automatisch am") > -1 && !$("anPop").querySelector("[data-act=ansubs]")`), "Ende-Hinweis falsch oder Abonnenten-Schalter ohne Creator");
   await shot("ankuendigen");
-  await page.tap("#anPop [data-act=anaud][data-v=sel]"); await page.waitForTimeout(120);
-  ok(await rp(`$("anPop").querySelector("[data-act=ansave]").disabled`), "Auswahl leer: Ankündigen müsste gesperrt sein");
+  // Entwurf B: runde Knöpfe; „Auswahl“ öffnet gleich die Auswahl, zurück zeigt die Zusammenfassung
+  ok(await page.locator("#anPop .an-hero").count()===1 && await page.locator("#anPop .an-rb.on[data-v=fr]").count()===1, "Entwurf B: Reise-Karte oder runder Knopf „Alle Freunde“ fehlt");
+  await page.tap("#anPop [data-act=anaud][data-v=sel]"); await page.waitForTimeout(150);
+  ok(await rp(`ANED.step==="sel" && ANED.aud==="sel"`), "„Auswahl“ öffnet die Auswahl nicht");
+  await page.tap("#anPop .sh-x[data-act=anselback]"); await page.waitForTimeout(150);
+  ok(await rp(`$("anPop").querySelector("[data-act=ansave]").disabled`) && await page.locator("#anPop .an-rb.on[data-v=sel]").count()===1, "Auswahl leer: Ankündigen müsste gesperrt sein / Auswahl nicht markiert");
   await page.tap("#anPop [data-act=ansel]"); await page.waitForTimeout(150);
   await page.tap("#anPop [data-act=angrp][data-v=g1]"); await page.tap("#anPop [data-act=anfr][data-v=u1]"); await page.waitForTimeout(120);
   ok(await rp(`$("anPop").querySelectorAll(".an-chk.on").length===2 && $("anPop").querySelector("[data-v=u2] small").textContent==="über Gruppe"`), "Auswahl: Gruppe/Freund nicht markiert");
@@ -10691,8 +10695,9 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   // Ziel: Kachel „Ankündigen“, Datum optional (ohne Datum: bleibt bis zum Beenden)
   await rp(`anClose(); S.trips.z1 = newTripObj({id:"z1", name:"Porto", start:"", end:"", orte:[{id:"oz", n:"Porto", la:41.15, lo:-8.61, r:30000}]}); S.trips.z1.ziel = 1; true`);
   ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");
-  await rp(`anOpen("z1"); true`); await page.waitForTimeout(200);
-  ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("aus deinem Ziel") > -1`), "Ziel: Datumsfelder fehlen");
+  await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.waitForTimeout(500);
+  ok(await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top > 120`), "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm)");
+  ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("Datum mitschicken") > -1`), "Ziel: Datumsfelder fehlen");
   await page.tap("#anPop [data-act=andate]"); await page.waitForTimeout(100);
   ok(await rp(`!$("anFrom") && $("anPop").textContent.indexOf("Bleibt, bis du sie beendest") > -1`), "Ziel ohne Datum: Hinweis falsch");
   await page.tap("#anPop [data-act=ansave]"); await page.waitForTimeout(200);

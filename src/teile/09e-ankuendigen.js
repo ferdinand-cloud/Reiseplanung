@@ -136,8 +136,8 @@ function anRender(){
   if(ANED) h = anEdHTML(); else if(ANS) h = anSendHTML(); else if(ANT) h = anTipsHTML(); else { anClose(); return; }
   var ae = document.activeElement, fid = ae && el.contains(ae) && ae.id ? ae.id : "", pos = fid ? ae.selectionStart : 0;
   el.innerHTML = "<div class=\"ag-card sh-card hl-card an-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+(ANED ? "Reise ankündigen" : ANS ? "Tipp schicken" : "Tipps")+"\">"+h+"</div>";
-  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
-  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0;
+  var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el); // ganz von unten einfahren wie „Tipps holen“
+  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0; fillPhotos(el);
   if(fid && $(fid)){ var e2 = $(fid); e2.focus(); try { e2.setSelectionRange(pos, pos); } catch(e){} }
   anBind(el);
 }
@@ -154,23 +154,25 @@ function anBind(el){
 function anEdHTML(){
   var E = ANED, me = PROF || {}, cr = me.creator===true;
   if(E.step==="sel") return anSelHTML();
+  // Entwurf B (Ferdinand 08.12.): Reise-Karte mit Titelbild + Zeitraum-Schalter, Nachricht, runde Knöpfe „Wer sieht es“, blauer Hauptknopf
   var h = shHead(shBtn("anclose"), E.id ? "Ankündigung ändern" : "Reise ankündigen", "", "<span class=\"sh-sp\"></span>");
-  h += "<div class=\"ag-grp hl-isl an-isl\"><div class=\"hl-row1 an-r\"><span class=\"hl-ri\">"+ic("pin")+"</span><span class=\"hl-rt\">"+esc(E.name)+"<small>"+(E.z ? "aus deinem Ziel" : "aus „"+esc(E.tname)+"“")+"</small></span></div>"+
-    (E.z ? "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"andate\" aria-pressed=\""+E.d+"\"><span class=\"hl-ri\">"+ic("cal")+"</span><span class=\"hl-rt\">Datum angeben<small>optional</small></span>"+anTgl(E.d)+"</button>"+
-      (E.d ? "<div class=\"an-dates\"><label><span>Von</span><input id=\"anFrom\" type=\"date\" value=\""+esc(E.from||"")+"\"></label><label><span>Bis</span><input id=\"anTo\" type=\"date\" value=\""+esc(E.to||"")+"\"></label></div>" : "")
-     : (E.from ? "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"andate\" aria-pressed=\""+E.d+"\"><span class=\"hl-ri\">"+ic("cal")+"</span><span class=\"hl-rt\">"+esc(rangeLabel(E.from, E.to) || shortD(E.from))+"<small>Zeitraum der Reise "+(E.d ? "zeigen" : "nicht zeigen")+"</small></span>"+anTgl(E.d)+"</button>" : ""))+"</div>";
-  h += "<div class=\"hl-lb\">Nachricht (optional)</div><label class=\"hl-fld an-ta\"><textarea id=\"anMsg\" rows=\"3\" maxlength=\"300\" placeholder=\"Wo soll ich unbedingt hin? Hast du Tipps?\" aria-label=\"Nachricht\">"+esc(E.msg)+"</textarea></label>";
-  var nSel = anRcp({aud:"sel", sel:E.sel, grp:E.grp}, []).length;
-  h += "<div class=\"hl-lb\">Wer sieht es</div><div class=\"hl-seg\" role=\"radiogroup\" aria-label=\"Wer sieht es\">"+
-    "<button type=\"button\" role=\"radio\" aria-checked=\""+(E.aud==="fr")+"\" class=\""+(E.aud==="fr" ? "on" : "")+"\" data-act=\"anaud\" data-v=\"fr\"><span>Alle Freunde</span></button>"+
-    "<button type=\"button\" role=\"radio\" aria-checked=\""+(E.aud==="sel")+"\" class=\""+(E.aud==="sel" ? "on" : "")+"\" data-act=\"anaud\" data-v=\"sel\"><span>Auswahl"+(E.aud==="sel" && nSel ? " · "+nSel : "")+"</span></button></div>";
-  if(E.aud==="sel") h += "<div class=\"ag-grp hl-isl\"><button type=\"button\" class=\"hl-row1\" data-act=\"ansel\"><span class=\"hl-ri\">"+ic("friends")+"</span><span class=\"hl-rt\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Freunde wählen")+"<small>"+esc(anSelSum() || "Gruppen und einzelne Freunde")+"</small></span>"+ic("chev")+"</button></div>";
-  if(cr) h += "<div class=\"ag-grp hl-isl\"><button type=\"button\" class=\"hl-row1 an-r\" data-act=\"ansubs\" aria-pressed=\""+E.subs+"\"><span class=\"hl-ri\">"+ic("bell")+"</span><span class=\"hl-rt\">Auch Abonnenten<small>Creator-Konto</small></span>"+anTgl(E.subs)+"</button></div>";
-  h += "<p class=\"note hl-foot\">"+ic("lock", "ii")+" Sichtbar sind nur Ziel, Zeitraum und Nachricht. Dein Plan, deine Orte und Mitreisenden bleiben privat. Tipps siehst nur du.</p>";
+  var cv = tripCover(E.src), st = S.trips[E.src] || {}, nd = E.from && E.to ? Math.round((new Date(E.to) - new Date(E.from)) / 864e5) + 1 : 0;
+  var when = E.z ? (E.d ? (E.from ? (E.to && E.to!==E.from ? rangeLabel(E.from, E.to) : shortD(E.from)) : "Datum wählen") : "ohne Datum") : (E.from ? rangeLabel(E.from, E.to) || shortD(E.from) : "noch ohne Termin");
+  var canD = E.z || !!E.from;
+  h += "<div class=\"an-hero\">"+(cv ? "<span class=\"an-im\"><img data-ph=\""+esc(cv)+"\" alt=\"\"></span>" : "<span class=\"an-im lt\" style=\"--cc:"+tripColor(E.src)+"\"><i>"+esc(tripInitials(st.name || E.name))+"</i></span>")+
+    "<span class=\"an-ht\"><b>"+esc(E.name)+"</b><small>"+esc(when)+(nd > 1 && E.d ? " · "+nd+" Tage" : "")+"</small><small>"+(E.z ? "Datum mitschicken" : "Zeitraum mitschicken")+"</small></span>"+
+    (canD ? "<button type=\"button\" class=\"an-htg\" data-act=\"andate\" aria-pressed=\""+E.d+"\" aria-label=\""+(E.z ? "Datum mitschicken" : "Zeitraum mitschicken")+"\">"+anTgl(E.d)+"</button>" : "")+"</div>";
+  if(E.z && E.d) h += "<div class=\"an-dates\"><label><span>Von</span><input id=\"anFrom\" type=\"date\" value=\""+esc(E.from||"")+"\"></label><label><span>Bis</span><input id=\"anTo\" type=\"date\" value=\""+esc(E.to||"")+"\"></label></div>";
+  h += "<div class=\"hl-lb\">Nachricht</div><label class=\"hl-fld an-ta\"><textarea id=\"anMsg\" rows=\"3\" maxlength=\"300\" placeholder=\"Wo soll ich unbedingt hin? Hast du Tipps?\" aria-label=\"Nachricht\">"+esc(E.msg)+"</textarea></label>";
+  var nSel = anRcp({aud:"sel", sel:E.sel, grp:E.grp}, []).length, pk = E.aud==="sel" ? (E.pick || (E.grp.length && !E.sel.length ? "grp" : "sel")) : "";
+  var rb = function(v, icn, lbl, on, act){ return "<button type=\"button\" class=\"an-rb"+(on ? " on" : "")+"\" data-act=\""+(act || "anaud")+"\" data-v=\""+v+"\" aria-pressed=\""+on+"\"><span>"+ic(icn)+"</span>"+lbl+"</button>"; };
+  h += "<div class=\"hl-lb\">Wer sieht es</div><div class=\"an-rbs\" role=\"group\" aria-label=\"Wer sieht es\">"+rb("fr", "friends", "Alle Freunde", E.aud==="fr")+
+    (FG.length ? rb("grp", "group", "Gruppen", pk==="grp") : "")+rb("sel", "useradd", "Auswahl", pk==="sel")+(cr ? rb("subs", "bell", "Abonnenten", E.subs, "ansubs") : "")+"</div>";
+  if(E.aud==="sel") h += "<button type=\"button\" class=\"an-selsum\" data-act=\"ansel\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Noch niemand gewählt")+(anSelSum() ? " · "+esc(anSelSum()) : "")+ic("chev")+"</button>";
   var ok = E.aud==="fr" ? FR.friends.length > 0 || (cr && E.subs) : nSel > 0 || (cr && E.subs);
   h += "<button type=\"button\" class=\"an-main\" data-act=\"ansave\""+(ok ? "" : " disabled")+">"+ic("send")+"<span>"+(E.id ? "Speichern" : "Ankündigen")+"</span></button>";
   var until = E.z ? (E.d && (E.to || E.from)) || "" : E.to || "";
-  h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+"</p>";
+  h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+" · Tipps siehst nur du</p>";
   if(!FR.friends.length && !cr) h += "<p class=\"note an-end\">Du hast noch keine Freunde, die es sehen könnten.</p>";
   return h;
 }
@@ -365,7 +367,7 @@ function anAct(a, t){
     case "annew": anEdit(v, null); break;
     case "anclose": if(ANED && ANED.back && ANED.step==="main" && anGet(ANED.back)) anTipsOpen(ANED.back); else anClose(); break;
     case "andate": if(ANED){ ANED.d = !ANED.d; anRender(); } break;
-    case "anaud": if(ANED){ ANED.aud = v; anRender(); } break;
+    case "anaud": if(ANED){ if(v==="fr"){ ANED.aud = "fr"; ANED.pick = ""; } else { ANED.aud = "sel"; ANED.pick = v; ANED.step = "sel"; ANED.q = ""; } anRender(); } break;
     case "ansel": if(ANED){ ANED.step = "sel"; ANED.q = ""; anRender(); } break;
     case "anselback": if(ANED){ ANED.step = "main"; anRender(); } break;
     case "angrp": if(ANED){ var i = ANED.grp.indexOf(v); if(i > -1) ANED.grp.splice(i, 1); else ANED.grp.push(v); anRender(); } break;
