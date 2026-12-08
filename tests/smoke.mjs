@@ -10635,6 +10635,26 @@ await test("Globus mittig zwischen Statusleiste und unteren Bedienelementen (Lei
   ok(p.top===0 && p.bottom===0, "Kartenausschnitt nah dran verschoben: "+JSON.stringify(p));
   await rp(`GLOBE = false; globeSet(); true`);
 }, {safe:{top:47, bottom:34}});
+await test("Globus-Versatz bricht keine Kamerafahrt und keine Geste ab: Reise-Kreis antippen zoomt hinein, Zoomen zwischen 4 und 7 läuft durch", async () => {
+  await seed(); await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(600);
+  await rp(`setSheet("peek"); GLOBE = true; globeSet(); FARZ = 9; sel = null; map.stop(); map.jumpTo({center:[-74, 40.7], zoom:5, pitch:0, bearing:0}); placeFloating(); true`);
+  await page.waitForFunction(() => window.__rp(`TCMK.some(function(m){ return m.cur; }) && !map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(500);
+  const pd = JSON.parse(await rp(`JSON.stringify(map.getPadding())`));
+  ok(pd.top + pd.bottom > 0, "Voraussetzung: bei Zoom 5 ist der Globus-Versatz aktiv: "+JSON.stringify(pd));
+  // eine Kamerafahrt durch den Bereich mit Versatz (Zoom 4–7) muss ankommen (vorher brach setPadding sie bei jedem Bild ab)
+  await rp(`map.easeTo({zoom:6.5, duration:500}); true`);
+  await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(400);
+  ok(Math.abs(await rp(`map.getZoom()`) - 6.5) < .05, "Kamerafahrt im Globus-Bereich abgebrochen: Zoom "+await rp(`map.getZoom()`));
+  // Tipp auf den Kreis der gewählten Reise zoomt bis in die Stadt
+  const m = await rp(`(function(){ var m = TCMK.filter(function(m){ return m.cur; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
+  ok(m && await rp(`farTap(${m && m.x}, ${m && m.y})`), "Reise-Kreis nicht gefunden: "+await rp(`JSON.stringify(TCMK)`));
+  await page.waitForFunction(() => window.__rp(`map.getZoom() > 9 && !map.isMoving()`), null, {timeout:5000}).catch(() => {});
+  ok(await rp(`map.getZoom()`) > 9, "Tipp auf den Reise-Kreis zoomt nicht hinein: Zoom "+await rp(`map.getZoom()`));
+  await page.waitForTimeout(500);
+  const p2 = JSON.parse(await rp(`JSON.stringify(map.getPadding())`));
+  ok(p2.top===0 && p2.bottom===0, "Nach dem Hineinzoomen bleibt der Globus-Versatz stehen: "+JSON.stringify(p2));
+  await rp(`GLOBE = false; globeSet(); FARZ = 0; true`);
+}, {safe:{top:47, bottom:34}});
 await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der Rückseite verdeckt, Stadtzoom flach", async () => {
   await seed(); await rp(`GLOBE = true; globeSet(); map.jumpTo({center:[-74, 40.7], zoom:1.5, pitch:0, bearing:0}); true`);
   await page.waitForTimeout(300);

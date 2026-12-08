@@ -17270,17 +17270,25 @@ function globeBg(){
 /* Globus mittig in der FREIEN Fläche (Ferdinand 08.12.2026, IMG_3329): seit die Leiste unten liegt, ist oben nur noch die Statusleiste, unten aber
    Kapsel + Planungsleiste (bzw. der Tagesplan-Bereich). Weit rausgezoomt rückt die Kartenmitte per Kamera-Padding in die Mitte zwischen
    Statusleiste und Oberkante der unteren Bedienelemente; ab Zoom 4 läuft das bis Zoom 7 (SPACEZ) gleitend aus, nah dran bleibt alles wie bisher. */
-var globePadV = "";
-function globePad(z){
+var globePadV = "", globePadW = false;
+function globePad(z, after){
   if(!map) return; var t = 0, b = 0;
   if(GLOBE && typeof nbOn==="function" && nbOn()){
     var k = Math.max(0, Math.min(1, (SPACEZ - z)/(SPACEZ - 4)));
     if(k > 0){ var H = window.innerHeight, dk = document.querySelector(".k2dock"), dr = dk && dk.offsetParent && document.body.classList.contains("sheetmin") ? dk.getBoundingClientRect() : null;
       var bot = Math.min(H - nbLift(), dr ? dr.top - 8 : H - sheetVisible()), d = (topEdge() + bot)/2 - H/2;
       if(d < 0) b = Math.round(-2*d*k); else t = Math.round(2*d*k); } }
-  var v = t+"|"+b; if(v===globePadV) return; globePadV = v;
-  try { map.setPadding({top:t, bottom:b, left:0, right:0}); } catch(e){}
+  // Vergleich mit dem tatsächlichen Versatz der Karte (nicht mit einem gemerkten Wert): eine abgebrochene Fahrt heilt sich so beim nächsten Aufruf selbst.
+  var pc = map.getPadding(), same = Math.abs((pc.top||0) - t) < 1 && Math.abs((pc.bottom||0) - b) < 1; globePadV = t+"|"+b;
+  if(same) return;
+  // map.setPadding ist ein jumpTo und bricht JEDE laufende Kamerafahrt und Fingergeste ab. Zwischen Zoom 4 und 7 ändert sich der Versatz mit jedem Bild →
+  // Tipp auf den Reise-Kreis zoomte nicht hinein, Ziehen/Zoomen hing (Fehlerprotokoll 08.12., v864). Deshalb: nur setzen, wenn die Karte ruht,
+  // sonst nach dem Ende der Bewegung nachholen – dann als kurze, weiche Fahrt (after = Aufruf aus diesem Nachholen).
+  if(map.isMoving()){ if(!globePadW){ globePadW = true; map.once("moveend", function(){ setTimeout(function(){ globePadW = false; if(map) globePad(map.getZoom(), true); }, 0); }); } return; }
+  var pad = {top:t, bottom:b, left:0, right:0};
+  try { if(after && !reduceMotion) map.easeTo({padding:pad, duration:220, essential:true}); else map.setPadding(pad); } catch(e){}
 }
+
 /* Heller Nebel mit Schatten hinter der Kugel (Ferdinand 08.12.): Mitte und Rand der Kugel auf dem Bildschirm als CSS-Werte --gx/--gy/--gr an #gl.
    Rand = letzter sichtbarer Punkt auf dem Großkreis nach Osten (Halbierungssuche über isLocationOccluded), gemessen in Bildschirm-Pixeln. */
 var globeRandV = "";
