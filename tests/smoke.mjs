@@ -11499,6 +11499,48 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await page.waitForTimeout(200); await shot("reisemenue-hj-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
 });
 
+await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopfleiste, Karte oben frei), öffnet immer groß, weiteres Ziehen schließt", async () => {
+  await seed();
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (y0, y1, n = 10, dt = 30) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:y0}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + (y1 - y0)*i/n}]}); await page.waitForTimeout(dt); }
+    await page.waitForTimeout(120); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
+  const st = () => page.evaluate(() => { const c = document.getElementById("card"), r = c.getBoundingClientRect(), tl = c.querySelector(":scope > .ctiles"), tr = tl && tl.getBoundingClientRect(), isl = c.querySelector(":scope > .cpw, :scope > .cisl");
+    return {hid:c.hidden, mini:c.classList.contains("cmini"), top:r.top, bot:r.bottom, h:r.height, tlb:tr ? tr.bottom : null, tlt:tr ? tr.top : null, isl:isl ? getComputedStyle(isl).visibility : null, tr:c.style.transform, inner:innerHeight}; });
+  const wait = (js) => page.waitForFunction(js => window.__rp(js), js, {timeout:3000}).then(() => true).catch(() => false);
+  const settle = async () => { await page.waitForTimeout(150); await page.waitForFunction(() => { const c = document.getElementById("card"); return !c.style.transform && c.getAnimations().every(a => a.playState!=="running"); }, null, {timeout:3000}).catch(() => {}); };
+  await rp(`select("p1")`); await settle(); await page.waitForTimeout(300);
+  const g = await st(); ok(!g.hid && !g.mini && g.tlb, "Ortskarte nicht groß mit Knopfleiste: "+JSON.stringify(g));
+  // langsamer, weiter Zug (über der Schwelle) → kleine Stufe statt Schließen
+  await swipe(g.top + 30, g.top + 30 + Math.round(Math.min(g.h * .5, g.h - (g.tlb - g.top) - 20)));
+  ok(await wait(`$("card").classList.contains("cmini")`), "Kleine Stufe rastet nicht ein"); await settle();
+  const m = await st();
+  ok(!m.hid, "Ortskarte hat sich geschlossen statt kleiner zu werden");
+  ok(Math.abs(m.bot - g.bot) < 2, "Kleine Stufe nicht unten angedockt: "+m.bot+" statt "+g.bot);
+  ok(m.h < g.h - 60, "Kleine Stufe nicht kleiner: "+m.h+" / "+g.h);
+  ok(m.tlt >= m.top && m.tlb <= m.bot - 4, "Knopfleiste in der kleinen Stufe nicht ganz sichtbar: "+JSON.stringify(m));
+  ok(m.bot - m.tlb < 40, "Unter der Knopfleiste bleibt zu viel: "+(m.bot - m.tlb));
+  ok(m.isl==="hidden", "Infos unter der Knopfleiste nicht ausgeblendet");
+  ok(await page.evaluate(([y]) => { const e = document.elementFromPoint(200, y); return !!(e && e.closest("#map")); }, [Math.round((g.top + m.top) / 2)]), "Freie Fläche über der kleinen Karte ist nicht die bewegbare Karte");
+  // Neu zeichnen (z. B. Bewertung) behält die kleine Stufe
+  await rp(`renderCard(); true`); ok(await rp(`$("card").classList.contains("cmini")`), "Neu zeichnen macht die Karte wieder groß");
+  // nach oben wischen → wieder groß
+  await swipe(m.top + 25, m.top - 120, 8, 20); await settle();
+  ok(await wait(`!$("card").classList.contains("cmini")`), "Nach oben wischen macht die Karte nicht groß");
+  ok(Math.abs((await st()).h - g.h) < 3, "Nach dem Vergrößern andere Höhe");
+  // klein → Titel antippen → groß
+  await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(100);
+  await page.locator("#card .cht h3").click(); ok(await wait(`!$("card").classList.contains("cmini")`), "Titel antippen macht die Karte nicht groß");
+  // klein, dann anderer Ort → öffnet groß
+  await rp(`cardMini($("card"), true); select("p2"); true`); await settle();
+  ok(!(await st()).mini, "Anderer Ort öffnet nicht groß");
+  // klein, dann weiter ziehen → schließt; erneut öffnen → groß
+  await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(100); const m2 = await st();
+  await swipe(m2.top + 20, m2.top + 20 + 200); ok(await wait(`$("card").hidden`), "Weiteres Ziehen schließt die kleine Ortskarte nicht");
+  await rp(`select("p2")`); await settle(); ok(!(await st()).mini && !(await st()).hid, "Wieder geöffnet nicht groß");
+  await shot("ortskarte-gross");
+  await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(150); await shot("ortskarte-klein");
+});
 await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem Finger, Schwelle/Schwung schließt, sonst zurück; Inhalt oben am Anfang)", async () => {
   await seed();
   const cdp = await page.context().newCDPSession(page);
@@ -11527,10 +11569,14 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   const ch = await page.evaluate(() => document.getElementById("card").offsetHeight);
   // unter der Schwelle (35 % der Höhe), aber schnell: im Seitenkontext mit festem Takt (CDP-Takt schwankt unter Last)
   await page.waitForFunction(() => { const r = document.getElementById("card").getBoundingClientRect(); return Math.abs(r.bottom - innerHeight) < 3; }, null, {timeout:3000}).catch(() => {});
-  await page.evaluate(async ([y0, d]) => { const c = document.getElementById("card"); y0 = c.getBoundingClientRect().top + 40; const t = document.elementFromPoint(200, y0) || c.querySelector("h3") || c, mk = (y) => new Touch({identifier:7, target:t, clientX:200, clientY:y});
+  const flick = (d) => page.evaluate(async ([d]) => { const c = document.getElementById("card"), y0 = c.getBoundingClientRect().top + 30; const t = document.elementFromPoint(200, y0) || c.querySelector("h3") || c, mk = (y) => new Touch({identifier:7, target:t, clientX:200, clientY:y});
     const fire = (type, y) => t.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches: type==="touchend" ? [] : [mk(y)], changedTouches:[mk(y)]}));
-    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ await new Promise(r => setTimeout(r, 12)); fire("touchmove", y0 + d*i/4); } fire("touchend", y0 + d); }, [t0 + 40, Math.min(110, Math.round(ch*.3))]);
-  ok(await gone(`$("card").hidden`), "Schneller Wisch schließt die Ortskarte nicht");
+    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ await new Promise(r => setTimeout(r, 12)); fire("touchmove", y0 + d*i/4); } fire("touchend", y0 + d); }, [d]);
+  // seit 08.12.: erst kleine Stufe, zweiter Wisch schließt
+  await flick(Math.min(110, Math.round(ch*.3)));
+  ok(await gone(`$("card").classList.contains("cmini") && !$("card").hidden`), "Schneller Wisch bringt die Ortskarte nicht auf die kleine Stufe");
+  await page.waitForTimeout(150); await flick(60);
+  ok(await gone(`$("card").hidden`), "Schneller Wisch schließt die kleine Ortskarte nicht");
   // Etappen-Menü („Unterwegs“)
   await rp(`select(null); legsList = true; setSheet("full"); renderSheet();`); await page.waitForTimeout(200);
   await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await still("#jpMenu.lm-sheet"); t0 = await top("#jpMenu.lm-sheet");

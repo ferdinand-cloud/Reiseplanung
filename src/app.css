@@ -7216,3 +7216,6 @@ body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
 /* Feste Kopfzeile wackelt nicht beim Überscrollen (Fehlerprotokoll 08.12.2026): Seiten und Bereiche mit oben festem Kopf federn oben nicht nach –
    der Kopf steht, der Inhalt bleibt am Anfang. Weitere Behälter markiert 08b-chat-info.js (ovMark) beim ersten Berühren mit .ov-fest. */
 .ov-fest,.profview,.chi,.ag-card.ag-pg,.ag-card:has(> :is(.fr-head,.sh-head,.frp-h,.chi-top,.zhead,.pl-head)),#rc,#trc{overscroll-behavior-y:none !important}
+/* Ortskarte: zweite, kleine Stufe (Ferdinand 08.12.2026) – nur Kopf, Tag/Reise und Knopfleiste; Rest abgeschnitten, unten angedockt (15c-wegwischen.js cardMini) */
+#card.cmini{max-height:var(--cmh) !important;overflow:hidden !important}
+#card.cmini > .cpw,#card.cmini > .cisl{visibility:hidden}
