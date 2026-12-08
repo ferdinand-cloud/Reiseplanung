@@ -7230,6 +7230,11 @@ body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
 /* Feste Kopfzeile wackelt nicht beim Überscrollen (Fehlerprotokoll 08.12.2026): Seiten und Bereiche mit oben festem Kopf federn oben nicht nach –
    der Kopf steht, der Inhalt bleibt am Anfang. Weitere Behälter markiert 08b-chat-info.js (ovMark) beim ersten Berühren mit .ov-fest. */
 .ov-fest,.profview,.chi,.ag-card.ag-pg,.ag-card:has(> :is(.fr-head,.sh-head,.frp-h,.chi-top,.zhead,.pl-head)),#rc,#trc{overscroll-behavior-y:none !important}
+/* REGEL (Ferdinand 08.12.2026): Tastatur geht zu → Eingabefelder und Flächen fahren GLEICHZEITIG mit ihr nach unten, überall.
+   body.kb-shut gilt ab dem Verlassen des Felds ~400 ms; Dauer/Kurve wie die iOS-Tastatur. */
+:root{--kbdur:.25s;--kbease:cubic-bezier(.38,.7,.125,1)}
+body.kb-shut :is(.pop,.acctpop,.supop,.sh-card,.pop-card,.ag-card,.kbdock,.pv-panel,.jp-cmf,.jp-body,.sh-foot,.pop-foot,.ai-foot){transition:padding-bottom var(--kbdur) var(--kbease),height var(--kbdur) var(--kbease),bottom var(--kbdur) var(--kbease),margin-bottom var(--kbdur) var(--kbease) !important}
+@media (prefers-reduced-motion: reduce){ body.kb-shut :is(.pop,.acctpop,.supop,.sh-card,.pop-card,.ag-card,.kbdock,.pv-panel,.jp-cmf,.jp-body,.sh-foot,.pop-foot,.ai-foot){transition:none !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -14972,6 +14977,7 @@ function openSettings(){ if(accView==="profile") accView = "s-konto"; if($("acct
   // Freunde, Reisen, Leute suchen: Bereich von unten statt Pop-up in der Mitte (Ferdinand 08.12.2026); fährt nur beim Öffnen ein
   var BUV = /^(search|friends|trips)$/, bu = BUV.test(accView); el.classList.toggle("bupop", bu); if(bu && (wasHid || !BUV.test(prevV || "") || prevV===accView && !c0)) shIn(c1); }
 /* Tastatur: alles am sichtbaren Bereich ausrichten und das aktive Feld im Blick halten */
+var KBSHUT = false;   // Tastatur geht gerade zu (Feld verlassen)
 var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), KBVH = [0, 0], VVBASE = [0, 0];
 // erwartete sichtbare Höhe bei offener Tastatur: vom letzten Öffnen, sonst vorsichtig geschätzt (lieber zu klein als zu groß)
 var KBFLOAT = "#jpMenu, .addmenu, .tripmenu";
@@ -15004,6 +15010,9 @@ function ensureVis(el){
     if(vv && (!isTypeField(ae) || !VVBASE[q])) VVBASE[q] = Math.max(VVBASE[q], vv.height);
     var kbh = vv ? Math.max(0, Math.max(window.innerHeight, VVBASE[q]) - vv.height) : 0;
     var kb = kbh > 120 && isTypeField(ae);
+    // Tastatur geht zu (Feld verlassen, kein neues): alles fährt SOFORT mit ihr nach unten, nicht erst, wenn sie ganz weg ist (Ferdinand 08.12.2026, allgemeine Regel)
+    if(!(kbh > 120) || isTypeField(ae)) KBSHUT = false;
+    var kbo = kbh > 120 && !KBSHUT;
     body.classList.toggle("kb", kb); de.style.setProperty("--kbh", (kb ? Math.max(0, kbh - (vv ? vv.offsetTop : 0)) : 0)+"px");
     if(kb && vv) KBVH[innerWidth > innerHeight ? 1 : 0] = vv.height;   // für die Vorhersage beim nächsten Antippen
     // iOS schiebt die ganze Seite hoch, wenn das Feld sonst unter der Tastatur läge: dann rutschen die Hauptleiste und Köpfe aus dem Bild.
@@ -15012,7 +15021,7 @@ function ensureVis(el){
     document.querySelectorAll(".kbpin").forEach(function(ov){
       var card = ov._kbc;
       // Feld verlassen: festhalten, bis die Tastatur wirklich zu ist – dann Lage und Größe in EINER Bewegung zurück
-      var open = kbh > 120, inOv = ae && ov.contains(ae) && isTypeField(ae), other = ae && isTypeField(ae) && !inOv;
+      var open = kbo, inOv = ae && ov.contains(ae) && isTypeField(ae), other = ae && isTypeField(ae) && !inOv;
       if(!card || card.parentElement!==ov || other || (!inOv && !open)){ kbMove(ov, card, function(){ ov.classList.remove("kbpin"); }); return; }
       if(kb) kbPlace(ov, card, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
     });
@@ -15022,16 +15031,16 @@ function ensureVis(el){
     var sha = kb && shKbCard(ae); if(sha) sha.classList.add("sh-kb");
     document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb").forEach(function(c){
       if(kb && c.contains(ae)) c.style.setProperty("--shkb", shKbH(c, kbh)+"px");
-      else if(!(kbh > 120)){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu erst, wenn die Tastatur wirklich weg ist
+      else if(!kbo){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu, sobald die Tastatur zugeht (gleitet mit ihr)
     // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
     var fm = ae && isTypeField(ae) && ae.closest && ae.closest(KBFLOAT);
     if(kb && fm) kbFloat(fm, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
-    document.querySelectorAll(".kbfl").forEach(function(m){ if(m!==fm && !(kbh > 120 && m.contains(ae))) kbFloatOff(m); });
-    if(!(kbh > 120) && fm && !kb) kbFloatOff(fm);
+    document.querySelectorAll(".kbfl").forEach(function(m){ if(m!==fm && !(kbo && m.contains(ae))) kbFloatOff(m); });
+    if(!kbo && fm && !kb) kbFloatOff(fm);
     // Eingabebereiche, die unten an einer Vollbild-Ebene kleben (.kbdock, z. B. Kommentare in der Foto-Ansicht): Unterkante an die Tastatur
     var dk = ae && isTypeField(ae) && ae.closest && ae.closest(".kbdock");
     if(kb && dk){ body.classList.add("kb-dock"); de.style.setProperty("--dkkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px"); }
-    else if((!dk && !(kbh > 120)) || (ae && isTypeField(ae) && !dk)){ body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // erst, wenn die Tastatur wirklich zu ist
+    else if((!dk && !kbo) || (ae && isTypeField(ae) && !dk)){ body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // sobald die Tastatur zugeht
     body.classList.toggle("kb-sheet", kb && !!(ae && ae.closest && ae.closest(".sheet")));
     if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
   }
@@ -15049,6 +15058,8 @@ function ensureVis(el){
   function safeTop(){ if(!satEl){ satEl = document.createElement("div"); satEl.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; body.appendChild(satEl); } return satEl.offsetHeight; }
   /* Schwebendes Menü (position:fixed, oben am Knopf) bei offener Tastatur: passt es an seiner Stelle über die Tastatur, bleibt es;
      sonst rückt es nach oben (höchstens bis unter die Statusleiste) und scrollt innen. Wächst der Inhalt (Vorschläge kommen), wird neu gerechnet. */
+  // gleitet mit der Tastatur zurück (gleiche Dauer/Kurve wie die iOS-Tastatur, --kbdur/--kbease in app.css)
+  function kbGlide(m, prop){ if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; m.style.transition = prop+" var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease)"; clearTimeout(m._kbg); m._kbg = setTimeout(function(){ m.style.transition = ""; }, 420); }
   function kbFloat(m, vt, vh){
     if(!m.classList.contains("kbfl")){ m.classList.add("kbfl"); m.dataset.kbt0 = parseFloat(m.style.top) || m.getBoundingClientRect().top;
       if(window.ResizeObserver && !m._kbro){ m._kbro = new ResizeObserver(function(){ if(m.classList.contains("kbfl")) upd(); }); m._kbro.observe(m.firstElementChild || m); [].forEach.call(m.children, function(c){ m._kbro.observe(c); }); } }
@@ -15058,11 +15069,11 @@ function ensureVis(el){
     // Platz reicht nicht: Feld nach oben ins Menü holen, damit darunter möglichst viele Vorschläge sichtbar sind
     var f = document.activeElement; if(f && m.contains(f) && m.scrollHeight > m.clientHeight + 1){ var fr = f.getBoundingClientRect(), mr = m.getBoundingClientRect(), want = fr.top - mr.top - 8; if(Math.abs(want) > 2) m.scrollTop += want; }
   }
-  function kbFloatOff(m){ if(!m.classList.contains("kbfl")) return; m.classList.remove("kbfl"); if(m.dataset.kbt0) m.style.top = Math.round(+m.dataset.kbt0)+"px"; m.style.maxHeight = ""; m.style.overflowY = ""; delete m.dataset.kbt0; }
+  function kbFloatOff(m){ if(!m.classList.contains("kbfl")) return; m.classList.remove("kbfl"); kbGlide(m, "top"); if(m.dataset.kbt0) m.style.top = Math.round(+m.dataset.kbt0)+"px"; m.style.maxHeight = ""; m.style.overflowY = ""; delete m.dataset.kbt0; }
   // Karte gleitet an die neue Stelle, statt zu springen
   function kbMove(ov, card, change){ var a = card && card.parentElement===ov ? card.getBoundingClientRect().top : null; change();
     if(a===null || !card.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-    var d = a - card.getBoundingClientRect().top; if(Math.abs(d) > 1) card.animate([{transform:"translateY("+d+"px)"}, {transform:"none"}], {duration:240, easing:"cubic-bezier(.2,.8,.2,1)"}); }
+    var d = a - card.getBoundingClientRect().top; if(Math.abs(d) > 1) card.animate([{transform:"translateY("+d+"px)"}, {transform:"none"}], {duration:body.classList.contains("kb-shut") ? 250 : 240, easing:body.classList.contains("kb-shut") ? "cubic-bezier(.38,.7,.125,1)" : "cubic-bezier(.2,.8,.2,1)"}); }
   /* Karte bei offener Tastatur platzieren. Alles in BILDSCHIRM-Koordinaten des sichtbaren Bereichs (visualViewport):
      iOS verschiebt die Seite beim Fokus oft um offsetTop nach oben – die Karte wird um genau diesen Betrag gegengerechnet.
      Regel: passt die Karte an ihrer bisherigen Stelle über die Tastatur, bleibt sie dort. Sonst sitzt ihre Unterkante knapp über
@@ -15098,8 +15109,9 @@ function ensureVis(el){
       var rel = el.getBoundingClientRect().top - card.getBoundingClientRect().top, fh = Math.min(el.offsetHeight, 140);
       var si = stickyInsets(card, el), lo = pmax - 16 - si.bot, hi = 8 + si.top;
       if(rel + fh > lo) card.scrollTop += rel + fh - lo; else if(rel < hi) card.scrollTop += rel - hi; } }
-  document.addEventListener("focusin", function(e){ if(!isTypeField(e.target)) return; var el = e.target; kbPin(el); setTimeout(function(){ upd(); ensureVis(el); }, 320); setTimeout(function(){ ensureVis(el); }, 700); });
-  document.addEventListener("focusout", function(){ setTimeout(upd, 80); });
+  document.addEventListener("focusin", function(e){ if(!isTypeField(e.target)) return; KBSHUT = false; var el = e.target; kbPin(el); setTimeout(function(){ upd(); ensureVis(el); }, 320); setTimeout(function(){ ensureVis(el); }, 700); });
+  // Feld verlassen: steht danach kein Feld im Fokus (auch nicht beim Wechsel zum nächsten), geht die Tastatur zu – gleich mitfahren
+  document.addEventListener("focusout", function(){ setTimeout(function(){ if(!isTypeField(document.activeElement)){ KBSHUT = true; body.classList.add("kb-shut"); setTimeout(function(){ body.classList.remove("kb-shut"); }, 400); } upd(); }, 0); });
   upd(); })();
 /* Felder auf der Anmeldeseite und die Chat-Eingabe selbst fokussieren, ohne dass iOS die Seite verschiebt. Gemessen am iPhone
    (?kbdiag): beim Wechsel E-Mail → Passwort schob iOS die Seite um 48 pt hoch (innerHeight 714→666, offsetTop 48) und 30 ms später
