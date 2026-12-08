@@ -7198,6 +7198,9 @@ body.k2e #layers.layers,body.k2e #laySub:not([hidden]){max-width:none;margin:0}
 body.k2e #tripMenu{top:auto !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 56px) !important}
 /* Bereiche in eigener Fläche (bekannte Einträge aus WEG, gleiche Liste wie NB_STATIC in 22-leiste-unten.js; deckende Formulare ausgenommen) */
 body.k2e :is(#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,:is(#plhPop,#stArPop,#hlPop,#stayPop,#jpTrip,#zPop,#wishPop).sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)){margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 56px)) !important}
+/* Ort-Detailansicht: eine Zeile in Höhe der Fläche, sonst wächst die Rasterzeile mit langem Inhalt (Kommentarfeld) über den Rand und der
+   Abstand unten geht verloren – die Kapsel lag dann über dem Kommentarfeld (Ferdinand 08.12.2026, IMG_3327) */
+body.k2e #jPop.jpsh{grid-template-rows:minmax(0,1fr)}
 /* feste Höhen von oben gerechnet: um den Abstand kürzer, damit oben gleich viel Karte frei bleibt */
 body.k2e #aiPop > .pop-card.ai-chat{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px - var(--nbx)) !important}
 @media (max-width:700px){ body.k2e #srchPop.sh-on > .ag-card.sh-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 150px - var(--nbx))} }
