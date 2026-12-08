@@ -137,6 +137,7 @@ function lfHead(){
 }
 function lfOpen(k){
   if(k==="frl"){ if(LF.k) lfClose(true); var L0 = $("layers"), lh0 = L0.getBoundingClientRect().height; if(lh0) L0.style.height = lh0+"px";
+    if(FRL.noRules) frlStart(); // Regeln inzwischen veröffentlicht? erneut versuchen
     LF.k = k; LF.pg = null; $("lsB").innerHTML = ""; $("lsB")._frl = ""; frlUi(); $("laySub").hidden = false; document.body.classList.add("k2sub"); $("laySub").scrollTop = 0; k2LayKbs(); return; }
   if(!LFID[k]) return; if(LF.k) lfClose(true);
   var el = $(LFID[k]); if(!el) return;

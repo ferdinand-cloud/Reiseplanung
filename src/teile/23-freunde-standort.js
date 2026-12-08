@@ -29,7 +29,7 @@ function frlSentSave(){ lsSet(frlSentKey(), JSON.stringify(FRL.sent)); }
 function frlStart(){
   if(!FRL || !fbDb || !frlMe() || FRL.cu) return;
   try { FRL.sent = JSON.parse(lsGet(frlSentKey())||"{}") || {}; } catch(e){ FRL.sent = {}; }
-  FRL.cu = frlCfgRef().onSnapshot(function(d){ FRL.cfg = d.exists ? d.data() || {} : {}; FRL.got = true; frlCfgGot(); }, function(){ FRL.got = true; });
+  FRL.cu = frlCfgRef().onSnapshot(function(d){ FRL.cfg = d.exists ? d.data() || {} : {}; FRL.got = true; FRL.noRules = false; frlCfgGot(); }, function(e){ FRL.got = true; FRL.noRules = /permission/i.test(e && (e.code || e.message) || ""); FRL.cu = null; frlUi(); });
   clearInterval(FRL.timer); FRL.timer = setInterval(function(){ if(document.visibilityState==="visible") frlTick(); }, 60000);
 }
 function frlStop(){
@@ -228,6 +228,7 @@ function frlMainHtml(){
 }
 function frlPageHtml(){
   var on = frlOn(), c = FRL.cfg, p = frlPaused();
+  if(FRL.noRules) return "<p class=\"frl-note\">Standort teilen ist noch nicht freigeschaltet (Firestore-Regeln 16 werden gerade veröffentlicht). Bitte später noch einmal versuchen.</p>";
   var h = "<div class=\"frl-isl\"><div class=\"frl-li\"><span class=\"frl-lt\"><b>Standort teilen</b><small>Nur Freunde, nie Abonnenten</small></span>"+frlSw("frlon", on, "Standort teilen")+"</div>"+
     "<div class=\"frl-li\"><span class=\"frl-lt\"><b>Wie lange</b></span>"+frlSeg("frldur", FRL_DUR, c.dur || "immer", "Wie lange")+"</div>"+
     "<div class=\"frl-li\"><span class=\"frl-lt\"><b>Neue Freunde</b><small>Was Freunde ohne eigene Auswahl sehen</small></span>"+frlSeg("frlnf", [["c", "Stadt"], ["off", "Aus"]], c.nf==="c" ? "c" : "off", "Neue Freunde")+"</div></div>";
