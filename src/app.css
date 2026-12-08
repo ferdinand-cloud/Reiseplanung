@@ -6839,6 +6839,41 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button .cm-t b{font-weight:500}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button.cm-del{border-radius:15px}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide):has(.cm-h) > button:not(.cm-del){padding:9px 12px}
+#anPop .an-card .an-opts{background:var(--chip);box-shadow:none;border:0;border-radius:20px;margin:18px 16px 0}#anPop .an-opts .hl-row1{background:transparent}
+/* ===== Reise-Menü Entwurf H + J (Ferdinand 08.12.2026): oben gewählte Reise + runde Knöpfe (gleich in Ansicht und Planung, kein Umschalter),
+   grauer Balken, darunter „Reise wechseln“: Suche als runder Knopf, leise Filterzeile, Liste, „Ohne Reise stöbern“ als leiser Text ===== */
+#tripMenu .tm-top{display:block}
+#tripMenu .tm-head,#tripMenu .tm-head[aria-current="true"]{display:flex;align-items:center;gap:12px;margin:0;padding:4px 2px 0 4px;background:none;border:0;border-radius:0;min-height:56px}
+#tripMenu .tm-head .tm-th{width:50px;height:50px;flex:0 0 50px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
+#tripMenu .tm-head .tm-th img{width:100%;height:100%;object-fit:cover;display:block}
+#tripMenu .tm-head .tm-th svg{width:22px;height:22px}
+#tripMenu .tm-head .tm-cn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#tripMenu .tm-head .tm-cn b{font:600 20px/1.2 var(--f-body);letter-spacing:-.3px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+#tripMenu .tm-head .tm-cn small{font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-head .tm-cn small .tst{font-style:normal}
+#tripMenu .tm-head .tm-oi{display:grid;place-items:center;color:var(--muted);font-style:normal;width:auto;height:auto;background:none}
+#tripMenu .tm-head .tm-oi svg{width:18px;height:18px}
+#tripMenu button.tm-x{flex:none;align-self:flex-start;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center;font:500 20px/1 var(--f-body)}
+#tripMenu .tm-acts{display:flex;justify-content:space-around;align-items:flex-start;margin:14px 0 0;flex:none}
+#tripMenu button.tm-rb{width:92px;margin:0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:7px;font:400 12.5px/1.2 var(--f-body);color:var(--ink);white-space:nowrap}
+#tripMenu .tm-rb .k{position:relative;width:52px;height:52px;border-radius:50%;background:var(--pg-btn,var(--pg-isl,var(--card)));box-shadow:0 0 0 .5px var(--line);display:grid;place-items:center;color:var(--ink)}
+#tripMenu .tm-rb .k svg{width:22px;height:22px}
+#tripMenu .tm-rb .tm-n{position:absolute;right:-3px;top:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--onac,#fff);font:600 11px/19px var(--f-body);font-style:normal;text-align:center}
+#tripMenu .tm-sep{flex:none;height:8px;margin:16px -12px 0;background:rgba(60,60,67,.07);box-shadow:inset 0 .5px 0 rgba(60,60,67,.12),inset 0 -.5px 0 rgba(60,60,67,.12)}
+#tripMenu .tm-swh{display:flex;align-items:center;gap:10px;min-height:40px;margin:12px 2px 4px 4px;flex:none}
+#tripMenu .tm-swh b{flex:1;min-width:0;font:600 17px/1.2 var(--f-body);letter-spacing:-.2px;color:var(--ink)}
+#tripMenu .tm-swh .tm-q{flex:1;min-width:0;margin:0}
+#tripMenu button.tm-sq{flex:none;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center;font:500 19px/1 var(--f-body)}
+#tripMenu button.tm-sq svg{width:17px;height:17px}
+#tripMenu .tm-tabs.tm-ft{height:auto;margin:4px 4px 10px;padding:0;border-radius:0;background:none;justify-content:space-between;gap:6px}
+#tripMenu .tm-tabs.tm-ft button{flex:0 1 auto;height:auto;padding:4px 0 6px;border-radius:0;background:none;box-shadow:none;font:400 13.5px/1.2 var(--f-body);color:var(--muted);gap:4px}
+#tripMenu .tm-tabs.tm-ft button small{font-size:12px}
+#tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none;box-shadow:inset 0 -2px 0 var(--accent);color:var(--ink);font-weight:600}
+:root[data-theme="dark"] #tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none} }
+#tripMenu .tm-list{margin-top:0}
+#tripMenu button.tm-brw{flex:none;align-self:center;display:flex;align-items:center;gap:7px;margin:12px 0 4px;padding:6px 12px;border:0;border-radius:16px;background:none;color:var(--muted);font:400 14px/1.2 var(--f-body)}
+#tripMenu button.tm-brw .ii{width:16px;height:16px}
 /* Chat-Design je Chat (Ferdinand 08.12.2026, Entwurf A): Hintergrund, eigene Blasenfarbe, Muster, größere Schrift – nur für mich.
    Gilt am offenen Chat (#chView.conv) und an der Vorschau der Seite Chat-Design (.chl-pv). */
 #chView.conv.chlk-bg,.chl-pv.chlk-bg{background-color:var(--chlbg,var(--sheet))}

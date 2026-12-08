@@ -928,33 +928,35 @@ function cbCard(id){
     (sy.web ? "<a class=\"jp-tile\" target=\"_blank\" rel=\"noopener\" href=\""+esc(sy.web)+"\">"+LMBIKE+"<span>So geht’s</span></a>" : "")+
     "<button type=\"button\" class=\"jp-tile\" data-act=\"cbrefresh\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2\"/></svg><span>Aktualisieren</span></button></div>";
 }
-/* Reise-Menü: Zustand der Auswahl (offen?, Reiter, Suchtext) */
-var tmPick = false, tmTab = "now", tmQ = "";
+/* Reise-Menü (Ferdinand 08.12.2026, Entwurf H oben + J unten): oben die gewählte Reise mit runden Knöpfen (Planer, Einstellungen, Ankündigen),
+   grauer Balken, darunter „Reise wechseln“ mit leiser Filterzeile Aktuell/Ziele/Vergangen/Beobachtet, Liste und „Ohne Reise stöbern“.
+   Kein Umschalter Ansicht/Bearbeiten mehr (Stift/Auge im Tagesplan-Kopf), Menü in Ansicht und Planung gleich. */
+var tmPick = false, tmTab = "", tmQ = "", tmSq = false; // tmPick bleibt nur für alte Aufrufer; tmSq = Suchfeld offen
 function tmLists(){ return {now:scopeNow("map"), z:zielIds(), past:scopePast("map"), obs:scopeObs("map")}; }
 function tmTabOf(id){ var L = tmLists(); return ["z", "past", "obs"].filter(function(k){ return L[k].indexOf(id) > -1; })[0] || "now"; }
+function tmRb(act, v, ico, lbl, n){ return "<button type=\"button\" class=\"tm-rb\" data-act=\""+act+"\""+(v ? " data-v=\""+esc(v)+"\"" : "")+"><span class=\"k\">"+ico+(n ? "<i class=\"tm-n\">"+n+"</i>" : "")+"</span><span class=\"l\">"+lbl+"</span></button>"; }
 // Reise ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js): nur eigene, nicht abgeschlossene Reisen
 function tmAnBtn(cur){ if(typeof anCanFor!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); if(!anCanFor(cur) && !b.id) return "";
-  return b.on || b.old ? "<button type=\"button\" class=\"tm-ic\" data-act=\"antips\" data-v=\""+esc(b.id)+"\">"+ic("bulb", "ii")+"<span>Tipps</span>"+(b.n ? "<i class=\"tm-n\">"+b.n+"</i>" : "<small>"+(b.on ? "angekündigt" : "beendet")+"</small>")+"</button>" :
-    "<button type=\"button\" class=\"tm-ic\" data-act=\"anopen\" data-v=\""+esc(cur)+"\">"+ic("send", "ii")+"<span>Ankündigen</span><small>Tipps sammeln</small></button>"; }
+  return b.on || b.old ? tmRb("antips", b.id, ic("bulb", "ii"), "Tipps", b.n) : tmRb("anopen", cur, ic("send", "ii"), "Ankündigen"); }
 function tmHTML(){
   var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
   var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
   var sub = zs===BRW ? "Keine Reise" : !t ? "" : t.ziel ? "Ziel" : ob ? esc(obsSub(cur)) : tstatHTML(t)+esc(t.opt ? "" : " · "+rangeLabel(t.start, t.end));
-  var fld = "<button type=\"button\" class=\"tm-cur tm-fld"+(ob ? " tm-obs" : "")+"\" data-act=\"tmpick\" aria-current=\"true\" aria-expanded=\""+tmPick+"\" aria-label=\"Reise wählen: "+esc(nm)+"\">"+
-    (ob ? "<span class=\"tm-oi\">"+ic("eye")+"</span>" : zs===BRW ? "<span class=\"tm-oi\">"+ic("roam")+"</span>" : "")+"<span class=\"tm-cn\"><b>"+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span><span class=\"tm-chev"+(tmPick ? " up" : "")+"\">"+CHEV+"</span></button>";
-  var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\">"+fld+finRow()+"</div><div class=\"tm-body\">";
-  if(!tmPick){
-    if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
-    var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
-      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>"+tmAnBtn(cur);
-    if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
-    if(zs!==BRW) h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
-    return h+"</div>";
-  }
+  if(!tmTab) tmTab = cur && cur!==BRW ? tmTabOf(cur) : "now";
+  var th = zs ? "<span class=\"tm-th\">"+(zs===BRW ? ic("roam") : ZBM)+"</span>" : (typeof k2TripThumb==="function" ? k2TripThumb().replace("k2th", "k2th tm-th") : "");
+  var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\"><div class=\"tm-cur tm-head"+(ob ? " tm-obs" : "")+"\" aria-current=\"true\">"+th+
+    "<span class=\"tm-cn\"><b>"+(ob ? "<i class=\"tm-oi\">"+ic("eye")+"</i>" : "")+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+
+    "<button type=\"button\" class=\"tm-x\" data-act=\"tmcur\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div></div><div class=\"tm-body\">";
+  // Knöpfe dieser Reise – gleich in Ansicht und Planung (Rechte: Beobachter nur Reise-Details)
+  var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :
+    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmAnBtn(cur);
+  if(acts) h += "<div class=\"tm-acts\">"+acts+"</div><div class=\"tm-sep\" aria-hidden=\"true\"></div>";
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
-  h += "<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\">";
-  h += "<div class=\"tm-tabs\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"tmtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===tmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
+  var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
+  h += "<div class=\"tm-swh\">"+(tmSq || tmQ ? "<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"><button type=\"button\" class=\"tm-sq on\" data-act=\"tmsq\" aria-label=\"Suche schließen\">×</button>" :
+    "<b>Reise wechseln</b><button type=\"button\" class=\"tm-sq\" data-act=\"tmsq\" aria-label=\"Suchen\" title=\"Suchen\">"+SQ+"</button>")+"</div>";
+  h += "<div class=\"tm-tabs tm-ft\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"tmtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===tmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
   var q = tmQ.trim().toLowerCase(), n = 0, rows = ids.map(function(id){ var x = S.trips[id]; if(!x) return "";
     var frn = ((x.name||"")+" "+(zz ? (x.orte||[]).map(function(o){ return o.n||""; }).join(" ") : (x.start||"").slice(0, 4))).toLowerCase(), hid = q && frn.indexOf(q) < 0; if(!hid) n++;
     var sb = zz ? esc([zOpenPl(id).length+" gemerkt", zVisited(id).length ? zVisited(id).length+" besucht" : ""].filter(Boolean).join(" · ")) : obT ? esc(obsSub(id))+(x.start ? esc(" · "+lsTripSub(x).replace(/^[^·]*· /, "")) : "") : tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start, x.end));
@@ -962,9 +964,11 @@ function tmHTML(){
     return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
   var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
   h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
+  if(zs!==BRW) h += "<button type=\"button\" class=\"tm-brw\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Ohne Reise stöbern</span></button>";
   return h+"</div>";
 }
-function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); placeFloating(); } }
+function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); tmPh(); placeFloating(); } }
+function tmPh(){ if(typeof fillPhotos==="function") fillPhotos($("tripMenu")); }
 // Suche im Reise-Menü: filtert die Liste des gewählten Reiters, ohne das Menü neu zu bauen (Tastatur bleibt offen)
 document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("tm-q")) return;
   tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
@@ -975,9 +979,9 @@ var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" str
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);
   $("tripBtn").innerHTML = zs===BRW ? "<b>Stöbern</b><span>Keine Reise</span>"+CHEV : zt ? "<b>"+esc(zt.name)+"</b><span>Ziel</span>"+CHEV : (isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\" aria-label=\"Beobachtet\">"+ic("eye")+"</i>" : "")+"<b>"+esc(t.name)+"</b><span>"+esc(t.opt ? "Option" : rangeLabel(t.start,t.end))+"</span>"+CHEV; tripFit(); requestAnimationFrame(tripFit);
-  // Reise-Menü (Entwurf B1, Ferdinand 07.12.): Feld + Umschalter; beim Tippen aufs Feld Suche + Reiter Aktuell/Ziele/Vergangen/Beobachtet
-  var tmA = document.activeElement, tmKeep = !$("tripMenu").hidden && tmPick && tmA && tmA.classList && tmA.classList.contains("tm-q") && $("tripMenu").contains(tmA);
-  if(!tmKeep) $("tripMenu").innerHTML = tmHTML();
+  // Reise-Menü (Entwurf H + J, 08.12.): beim Tippen in die Suche nicht neu bauen (Tastatur bleibt offen)
+  var tmA = document.activeElement, tmKeep = !$("tripMenu").hidden && tmA && tmA.classList && tmA.classList.contains("tm-q") && $("tripMenu").contains(tmA);
+  if(!tmKeep){ $("tripMenu").innerHTML = tmHTML(); tmPh(); }
   var d = dayByKey(cur), r = "";
   if(d && allOn()) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"b ab\" style=\"--dc:"+allDc()+"\"></span>Alle<span class=\"cnt\">"+days().length+" Tage</span><span class=\"chev\">"+CHEV+"</span></button>";
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";

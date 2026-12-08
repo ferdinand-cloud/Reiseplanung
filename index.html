@@ -6862,6 +6862,41 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button .cm-t b{font-weight:500}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button.cm-del{border-radius:15px}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide):has(.cm-h) > button:not(.cm-del){padding:9px 12px}
+#anPop .an-card .an-opts{background:var(--chip);box-shadow:none;border:0;border-radius:20px;margin:18px 16px 0}#anPop .an-opts .hl-row1{background:transparent}
+/* ===== Reise-Menü Entwurf H + J (Ferdinand 08.12.2026): oben gewählte Reise + runde Knöpfe (gleich in Ansicht und Planung, kein Umschalter),
+   grauer Balken, darunter „Reise wechseln“: Suche als runder Knopf, leise Filterzeile, Liste, „Ohne Reise stöbern“ als leiser Text ===== */
+#tripMenu .tm-top{display:block}
+#tripMenu .tm-head,#tripMenu .tm-head[aria-current="true"]{display:flex;align-items:center;gap:12px;margin:0;padding:4px 2px 0 4px;background:none;border:0;border-radius:0;min-height:56px}
+#tripMenu .tm-head .tm-th{width:50px;height:50px;flex:0 0 50px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
+#tripMenu .tm-head .tm-th img{width:100%;height:100%;object-fit:cover;display:block}
+#tripMenu .tm-head .tm-th svg{width:22px;height:22px}
+#tripMenu .tm-head .tm-cn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#tripMenu .tm-head .tm-cn b{font:600 20px/1.2 var(--f-body);letter-spacing:-.3px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+#tripMenu .tm-head .tm-cn small{font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-head .tm-cn small .tst{font-style:normal}
+#tripMenu .tm-head .tm-oi{display:grid;place-items:center;color:var(--muted);font-style:normal;width:auto;height:auto;background:none}
+#tripMenu .tm-head .tm-oi svg{width:18px;height:18px}
+#tripMenu button.tm-x{flex:none;align-self:flex-start;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center;font:500 20px/1 var(--f-body)}
+#tripMenu .tm-acts{display:flex;justify-content:space-around;align-items:flex-start;margin:14px 0 0;flex:none}
+#tripMenu button.tm-rb{width:92px;margin:0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:7px;font:400 12.5px/1.2 var(--f-body);color:var(--ink);white-space:nowrap}
+#tripMenu .tm-rb .k{position:relative;width:52px;height:52px;border-radius:50%;background:var(--pg-btn,var(--pg-isl,var(--card)));box-shadow:0 0 0 .5px var(--line);display:grid;place-items:center;color:var(--ink)}
+#tripMenu .tm-rb .k svg{width:22px;height:22px}
+#tripMenu .tm-rb .tm-n{position:absolute;right:-3px;top:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--onac,#fff);font:600 11px/19px var(--f-body);font-style:normal;text-align:center}
+#tripMenu .tm-sep{flex:none;height:8px;margin:16px -12px 0;background:rgba(60,60,67,.07);box-shadow:inset 0 .5px 0 rgba(60,60,67,.12),inset 0 -.5px 0 rgba(60,60,67,.12)}
+#tripMenu .tm-swh{display:flex;align-items:center;gap:10px;min-height:40px;margin:12px 2px 4px 4px;flex:none}
+#tripMenu .tm-swh b{flex:1;min-width:0;font:600 17px/1.2 var(--f-body);letter-spacing:-.2px;color:var(--ink)}
+#tripMenu .tm-swh .tm-q{flex:1;min-width:0;margin:0}
+#tripMenu button.tm-sq{flex:none;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center;font:500 19px/1 var(--f-body)}
+#tripMenu button.tm-sq svg{width:17px;height:17px}
+#tripMenu .tm-tabs.tm-ft{height:auto;margin:4px 4px 10px;padding:0;border-radius:0;background:none;justify-content:space-between;gap:6px}
+#tripMenu .tm-tabs.tm-ft button{flex:0 1 auto;height:auto;padding:4px 0 6px;border-radius:0;background:none;box-shadow:none;font:400 13.5px/1.2 var(--f-body);color:var(--muted);gap:4px}
+#tripMenu .tm-tabs.tm-ft button small{font-size:12px}
+#tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none;box-shadow:inset 0 -2px 0 var(--accent);color:var(--ink);font-weight:600}
+:root[data-theme="dark"] #tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none} }
+#tripMenu .tm-list{margin-top:0}
+#tripMenu button.tm-brw{flex:none;align-self:center;display:flex;align-items:center;gap:7px;margin:12px 0 4px;padding:6px 12px;border:0;border-radius:16px;background:none;color:var(--muted);font:400 14px/1.2 var(--f-body)}
+#tripMenu button.tm-brw .ii{width:16px;height:16px}
 /* Chat-Design je Chat (Ferdinand 08.12.2026, Entwurf A): Hintergrund, eigene Blasenfarbe, Muster, größere Schrift – nur für mich.
    Gilt am offenen Chat (#chView.conv) und an der Vorschau der Seite Chat-Design (.chl-pv). */
 #chView.conv.chlk-bg,.chl-pv.chlk-bg{background-color:var(--chlbg,var(--sheet))}
@@ -15522,7 +15557,7 @@ function anWatch(){
   anUns.push(anCol("in", me).onSnapshot(function(qs){
     AN.inbox = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.key = d.id; return v; });
     (qs.docChanges ? qs.docChanges() : []).forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data()||{};
-      if((v.at||0) > sIn && anActive(v)) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
+      if((v.at||0) > sIn && anActive(v) && v.nt!==false) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
     anFirst["in"] = false; anRefresh();
   }, function(){}));
   anUns.push(anCol("tips", me).onSnapshot(function(qs){
@@ -15573,7 +15608,7 @@ function anRcp(x, subs){
   (subs || (x.subs ? (x.rcp||[]).filter(function(u){ return fr.indexOf(u) < 0; }) : [])).forEach(function(u){ out[u] = 1; });
   delete out[anMe()]; return Object.keys(out).sort();
 }
-function anPub(x){ return {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[]).slice(0, 5), from:x.from||"", to:x.to||"", msg:x.msg||"", until:x.until||"", at:x.at}; }
+function anPub(x){ var d = {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[]).slice(0, 5), from:x.from||"", to:x.to||"", msg:x.msg||"", until:x.until||"", at:x.at}; if(x.nt===false) d.nt = false; return d; }
 // speichert die Ankündigung und gleicht die Kopien bei den Empfängern ab (anlegen/aktualisieren/entfernen)
 function anWrite(x, rcp, patch){
   var old = x.rcp || []; Object.assign(x, patch||{}); x.rcp = rcp;
@@ -15638,7 +15673,7 @@ function anEdit(src, id){
   var back = ANT && ANT.id || ""; // aus den Tipps geöffnet: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   ANT = null; ANS = null;
   ANED = {id:x ? x.id : "", src:src, z:I0.z, name:I0.name, o:I0.o, tname:I0.t.name, d:x ? !!x.from : true, from:x ? x.from : (I0.z ? "" : I0.t.start||""), to:x ? x.to : (I0.z ? "" : I0.t.end||""),
-          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, step:"main", q:"", back:back};
+          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, nt:x ? x.nt!==false : true, st:x ? !!(x.stid && typeof stOwnGet==="function" && stOwnGet(x.stid) && stLive(stOwnGet(x.stid))) : true, step:"main", q:"", back:back};
   if(!I0.z && !I0.t.start) ANED.d = false;
   anRender();
 }
@@ -15682,6 +15717,9 @@ function anEdHTML(){
     (FG.length ? rb("grp", "group", "Gruppen", pk==="grp") : "")+rb("sel", "useradd", "Auswahl", pk==="sel")+(cr ? rb("subs", "bell", "Abonnenten", E.subs, "ansubs") : "")+"</div>";
   if(E.aud==="sel") h += "<button type=\"button\" class=\"an-selsum\" data-act=\"ansel\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Noch niemand gewählt")+(anSelSum() ? " · "+esc(anSelSum()) : "")+ic("chev")+"</button>";
   var ok = E.aud==="fr" ? FR.friends.length > 0 || (cr && E.subs) : nSel > 0 || (cr && E.subs);
+  // Ferdinand 08.12.: Mitteilung und Story wählbar (Standard: beides an)
+  h += "<div class=\"ag-grp hl-isl an-opts\"><button type=\"button\" class=\"hl-row1 an-r\" data-act=\"annt\" aria-pressed=\""+E.nt+"\"><span class=\"hl-ri\">"+ic("bell")+"</span><span class=\"hl-rt\">Mitteilung senden<small>Bei ihnen unter Mitteilungen</small></span>"+anTgl(E.nt)+"</button>"+
+    "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"anst\" aria-pressed=\""+E.st+"\"><span class=\"hl-ri\">"+ic("camera")+"</span><span class=\"hl-rt\">Als Story teilen<small>"+stDur()+" Std. in ihrer Story-Leiste</small></span>"+anTgl(E.st)+"</button></div>";
   h += "<button type=\"button\" class=\"an-main\" data-act=\"ansave\""+(ok ? "" : " disabled")+">"+ic("send")+"<span>"+(E.id ? "Speichern" : "Ankündigen")+"</span></button>";
   var until = E.z ? (E.d && (E.to || E.from)) || "" : E.to || "";
   h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+" · Tipps siehst nur du</p>";
@@ -15714,9 +15752,10 @@ function anSave(){
   x.src = E.src; x.kind = E.z ? "z" : "t"; x.z = E.name; x.o = E.o; x.msg = String(E.msg||"").trim().slice(0, 300);
   x.from = E.d ? E.from||"" : ""; x.to = E.d ? (E.to || "") : "";
   if(E.z && x.from && !x.to) x.to = x.from;
-  x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now();
+  x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now(); x.nt = E.nt ? true : false; var wantSt = !!E.st;
   var go = function(subs){ var rcp = anRcp(x, subs); var n = rcp.length;
-    var isNew = !E.id; anWrite(x, rcp, {}).then(function(r){ if(isNew && n && r && r.ok) anStory(x, rcp); if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
+    var s0 = x.stid && stOwnGet(x.stid), hasSt = !!(s0 && stLive(s0)); if(!wantSt && hasSt) anStoryDel(x);
+    anWrite(x, rcp, {}).then(function(r){ if(wantSt && !hasSt && n && r && r.ok) anStory(x, rcp); if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
   if(x.subs && fbDb) subRef(anMe()).collection("by").limit(5000).get().then(function(qs){ go(qs.docs.map(function(d){ return d.id; })); }, function(){ go([]); });
   else go(x.subs ? (typeof ANTSUBS!=="undefined" ? ANTSUBS : []) : []);
 }
@@ -15885,6 +15924,8 @@ function anAct(a, t){
     case "angrp": if(ANED){ var i = ANED.grp.indexOf(v); if(i > -1) ANED.grp.splice(i, 1); else ANED.grp.push(v); anRender(); } break;
     case "anfr": if(ANED){ if(t.getAttribute("data-grp")){ toast("Über eine gewählte Gruppe dabei", false); break; } var j = ANED.sel.indexOf(v); if(j > -1) ANED.sel.splice(j, 1); else ANED.sel.push(v); anRender(); } break;
     case "ansubs": if(ANED){ ANED.subs = !ANED.subs; anRender(); } break;
+    case "annt": if(ANED){ ANED.nt = !ANED.nt; anRender(); } break;
+    case "anst": if(ANED){ ANED.st = !ANED.st; anRender(); } break;
     case "ansave": anSave(); break;
     case "anedit": var x = anGet(v); if(x) anEdit(x.src, x.id); break;
     case "anend": anEnd(v); break;
@@ -20916,7 +20957,7 @@ document.addEventListener("change", function(e){ if((e.target.id==="impFile" || 
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
 window.addEventListener("resize", function(){ tripFit(); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tripFit(); });
-function closeMenus(){ if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); if(tmPick){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); } tmQ = ""; }
+function closeMenus(){ if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); var tmW = tmSq || tmQ || (tmTab && tmTab!==tmTabOf(scopeCur("map"))); tmPick = false; tmQ = ""; tmSq = false; if(tmW){ tmTab = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); } }
 
 function tap(x, y){
   closeMenus();
@@ -22736,33 +22777,35 @@ function cbCard(id){
     (sy.web ? "<a class=\"jp-tile\" target=\"_blank\" rel=\"noopener\" href=\""+esc(sy.web)+"\">"+LMBIKE+"<span>So geht’s</span></a>" : "")+
     "<button type=\"button\" class=\"jp-tile\" data-act=\"cbrefresh\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2\"/></svg><span>Aktualisieren</span></button></div>";
 }
-/* Reise-Menü: Zustand der Auswahl (offen?, Reiter, Suchtext) */
-var tmPick = false, tmTab = "now", tmQ = "";
+/* Reise-Menü (Ferdinand 08.12.2026, Entwurf H oben + J unten): oben die gewählte Reise mit runden Knöpfen (Planer, Einstellungen, Ankündigen),
+   grauer Balken, darunter „Reise wechseln“ mit leiser Filterzeile Aktuell/Ziele/Vergangen/Beobachtet, Liste und „Ohne Reise stöbern“.
+   Kein Umschalter Ansicht/Bearbeiten mehr (Stift/Auge im Tagesplan-Kopf), Menü in Ansicht und Planung gleich. */
+var tmPick = false, tmTab = "", tmQ = "", tmSq = false; // tmPick bleibt nur für alte Aufrufer; tmSq = Suchfeld offen
 function tmLists(){ return {now:scopeNow("map"), z:zielIds(), past:scopePast("map"), obs:scopeObs("map")}; }
 function tmTabOf(id){ var L = tmLists(); return ["z", "past", "obs"].filter(function(k){ return L[k].indexOf(id) > -1; })[0] || "now"; }
+function tmRb(act, v, ico, lbl, n){ return "<button type=\"button\" class=\"tm-rb\" data-act=\""+act+"\""+(v ? " data-v=\""+esc(v)+"\"" : "")+"><span class=\"k\">"+ico+(n ? "<i class=\"tm-n\">"+n+"</i>" : "")+"</span><span class=\"l\">"+lbl+"</span></button>"; }
 // Reise ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js): nur eigene, nicht abgeschlossene Reisen
 function tmAnBtn(cur){ if(typeof anCanFor!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); if(!anCanFor(cur) && !b.id) return "";
-  return b.on || b.old ? "<button type=\"button\" class=\"tm-ic\" data-act=\"antips\" data-v=\""+esc(b.id)+"\">"+ic("bulb", "ii")+"<span>Tipps</span>"+(b.n ? "<i class=\"tm-n\">"+b.n+"</i>" : "<small>"+(b.on ? "angekündigt" : "beendet")+"</small>")+"</button>" :
-    "<button type=\"button\" class=\"tm-ic\" data-act=\"anopen\" data-v=\""+esc(cur)+"\">"+ic("send", "ii")+"<span>Ankündigen</span><small>Tipps sammeln</small></button>"; }
+  return b.on || b.old ? tmRb("antips", b.id, ic("bulb", "ii"), "Tipps", b.n) : tmRb("anopen", cur, ic("send", "ii"), "Ankündigen"); }
 function tmHTML(){
   var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
   var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
   var sub = zs===BRW ? "Keine Reise" : !t ? "" : t.ziel ? "Ziel" : ob ? esc(obsSub(cur)) : tstatHTML(t)+esc(t.opt ? "" : " · "+rangeLabel(t.start, t.end));
-  var fld = "<button type=\"button\" class=\"tm-cur tm-fld"+(ob ? " tm-obs" : "")+"\" data-act=\"tmpick\" aria-current=\"true\" aria-expanded=\""+tmPick+"\" aria-label=\"Reise wählen: "+esc(nm)+"\">"+
-    (ob ? "<span class=\"tm-oi\">"+ic("eye")+"</span>" : zs===BRW ? "<span class=\"tm-oi\">"+ic("roam")+"</span>" : "")+"<span class=\"tm-cn\"><b>"+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span><span class=\"tm-chev"+(tmPick ? " up" : "")+"\">"+CHEV+"</span></button>";
-  var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\">"+fld+finRow()+"</div><div class=\"tm-body\">";
-  if(!tmPick){
-    if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
-    var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
-      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>"+tmAnBtn(cur);
-    if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
-    if(zs!==BRW) h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
-    return h+"</div>";
-  }
+  if(!tmTab) tmTab = cur && cur!==BRW ? tmTabOf(cur) : "now";
+  var th = zs ? "<span class=\"tm-th\">"+(zs===BRW ? ic("roam") : ZBM)+"</span>" : (typeof k2TripThumb==="function" ? k2TripThumb().replace("k2th", "k2th tm-th") : "");
+  var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\"><div class=\"tm-cur tm-head"+(ob ? " tm-obs" : "")+"\" aria-current=\"true\">"+th+
+    "<span class=\"tm-cn\"><b>"+(ob ? "<i class=\"tm-oi\">"+ic("eye")+"</i>" : "")+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+
+    "<button type=\"button\" class=\"tm-x\" data-act=\"tmcur\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div></div><div class=\"tm-body\">";
+  // Knöpfe dieser Reise – gleich in Ansicht und Planung (Rechte: Beobachter nur Reise-Details)
+  var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :
+    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmAnBtn(cur);
+  if(acts) h += "<div class=\"tm-acts\">"+acts+"</div><div class=\"tm-sep\" aria-hidden=\"true\"></div>";
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
-  h += "<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\">";
-  h += "<div class=\"tm-tabs\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"tmtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===tmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
+  var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
+  h += "<div class=\"tm-swh\">"+(tmSq || tmQ ? "<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"><button type=\"button\" class=\"tm-sq on\" data-act=\"tmsq\" aria-label=\"Suche schließen\">×</button>" :
+    "<b>Reise wechseln</b><button type=\"button\" class=\"tm-sq\" data-act=\"tmsq\" aria-label=\"Suchen\" title=\"Suchen\">"+SQ+"</button>")+"</div>";
+  h += "<div class=\"tm-tabs tm-ft\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"tmtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===tmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
   var q = tmQ.trim().toLowerCase(), n = 0, rows = ids.map(function(id){ var x = S.trips[id]; if(!x) return "";
     var frn = ((x.name||"")+" "+(zz ? (x.orte||[]).map(function(o){ return o.n||""; }).join(" ") : (x.start||"").slice(0, 4))).toLowerCase(), hid = q && frn.indexOf(q) < 0; if(!hid) n++;
     var sb = zz ? esc([zOpenPl(id).length+" gemerkt", zVisited(id).length ? zVisited(id).length+" besucht" : ""].filter(Boolean).join(" · ")) : obT ? esc(obsSub(id))+(x.start ? esc(" · "+lsTripSub(x).replace(/^[^·]*· /, "")) : "") : tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start, x.end));
@@ -22770,9 +22813,11 @@ function tmHTML(){
     return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
   var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
   h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
+  if(zs!==BRW) h += "<button type=\"button\" class=\"tm-brw\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Ohne Reise stöbern</span></button>";
   return h+"</div>";
 }
-function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); placeFloating(); } }
+function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); tmPh(); placeFloating(); } }
+function tmPh(){ if(typeof fillPhotos==="function") fillPhotos($("tripMenu")); }
 // Suche im Reise-Menü: filtert die Liste des gewählten Reiters, ohne das Menü neu zu bauen (Tastatur bleibt offen)
 document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("tm-q")) return;
   tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
@@ -22783,9 +22828,9 @@ var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" str
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);
   $("tripBtn").innerHTML = zs===BRW ? "<b>Stöbern</b><span>Keine Reise</span>"+CHEV : zt ? "<b>"+esc(zt.name)+"</b><span>Ziel</span>"+CHEV : (isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\" aria-label=\"Beobachtet\">"+ic("eye")+"</i>" : "")+"<b>"+esc(t.name)+"</b><span>"+esc(t.opt ? "Option" : rangeLabel(t.start,t.end))+"</span>"+CHEV; tripFit(); requestAnimationFrame(tripFit);
-  // Reise-Menü (Entwurf B1, Ferdinand 07.12.): Feld + Umschalter; beim Tippen aufs Feld Suche + Reiter Aktuell/Ziele/Vergangen/Beobachtet
-  var tmA = document.activeElement, tmKeep = !$("tripMenu").hidden && tmPick && tmA && tmA.classList && tmA.classList.contains("tm-q") && $("tripMenu").contains(tmA);
-  if(!tmKeep) $("tripMenu").innerHTML = tmHTML();
+  // Reise-Menü (Entwurf H + J, 08.12.): beim Tippen in die Suche nicht neu bauen (Tastatur bleibt offen)
+  var tmA = document.activeElement, tmKeep = !$("tripMenu").hidden && tmA && tmA.classList && tmA.classList.contains("tm-q") && $("tripMenu").contains(tmA);
+  if(!tmKeep){ $("tripMenu").innerHTML = tmHTML(); tmPh(); }
   var d = dayByKey(cur), r = "";
   if(d && allOn()) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"b ab\" style=\"--dc:"+allDc()+"\"></span>Alle<span class=\"cnt\">"+days().length+" Tage</span><span class=\"chev\">"+CHEV+"</span></button>";
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";
@@ -23267,7 +23312,7 @@ function renderDay(){
   var dd = parseD(D.key), dv = dViewOf(), RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var mshort = zl ? [zl] : []; mshort = mshort.concat([sIds.length ? (dv==="j" || RO ? sIds.length+(sIds.length===1 ? " Ort" : " Orte") : nDone+"/"+sIds.length+" erledigt") : "noch leer"]); if(pts.length && !zl) mshort.push(fmtDist(km));
   var h = zielHint()+"<div class=\"dh dhx dh2\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\" title=\""+esc(meta.join(" · "))+"\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(mshort.join(" · "))+"</p></button>";
-  h += edPen("dhi dpen");
+  h += edToggle("dhi dpen");
   if(!k2() && dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
   h += dayKbs(D, "day");
@@ -25401,6 +25446,9 @@ function finRO(){ return ownTrip() && tripMode()==="view"; }
    wo sie gerade sind – kleiner grauer Kreis links neben dem × bzw. ⋯; Antippen schaltet die Reise auf „Bearbeiten“, alles bleibt offen */
 // nach dem Stift steht an derselben Stelle das Auge: zurück in die Ansicht (Ferdinand 07.12. 20:51); gilt, solange man über den Stift im Bearbeiten ist
 var penEd = "";
+// Tageskopf (Telefon k2 und Breitbild .dh2): einziger Wechsel Ansicht/Bearbeiten (Ferdinand 08.12.2026) – Stift in der Ansicht, Auge beim Bearbeiten
+function edToggle(cls){ var p = edPen(cls); if(p) return p;
+  return ownTrip() && !isViewer() && !zsOn() && tripMode()==="edit" ? "<button type=\"button\" class=\"edpen "+(cls||"")+" edeye\" data-act=\"roview\" aria-label=\"Zur Ansicht\" title=\"Ansicht\">"+ic("eye")+"</button>" : ""; }
 function edPen(cls){
   var c = "edpen"+(cls ? " "+cls : "");
   if(finRO()) return "<button type=\"button\" class=\""+c+"\" data-act=\"roedit\" aria-label=\"Bearbeiten\" title=\"Bearbeiten\">"+ic("edit")+"</button>";
@@ -26146,7 +26194,7 @@ document.addEventListener("click", function(e){
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
-    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
+    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "annt": case "anst": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
     case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfoblk": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
@@ -26288,7 +26336,7 @@ document.addEventListener("click", function(e){
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
-    case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
+    case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
     case "lsttab": lsTmTab = t.getAttribute("data-k"); lsTmQ = ""; lsTmRefresh(); break;
     case "scopepop": scopePop(t.getAttribute("data-k"), t.getAttribute("data-ctx")); break;
     case "scopeset": scopeSet(t.getAttribute("data-ctx"), t.getAttribute("data-v")); if(lsPage) renderLs(); break;
@@ -26379,8 +26427,9 @@ document.addEventListener("click", function(e){
     case "tmcur": closeMenus(); closeJpMore(); break;
     case "roedit": case "roview": // Stift im Ansichtsmodus: Bearbeiten an derselben Stelle starten (Karte, Details, Tag bleiben offen); Auge danach: zurück zur Ansicht
       var rov = act==="roview"; setTripMode(rov ? "view" : "edit"); if(!rov) penEd = S.cur; closeJpMore(); renderAll(); if(jp && (jp.view || !$("jPop").hidden)) renderJPop(); if(sel) renderCard(); if(lsPage) renderLs(); toast(rov ? "Ansicht an" : "Bearbeiten an"); break;
-    case "tmpick": tmPick = !tmPick; tmQ = ""; if(tmPick) tmTab = tmTabOf(scopeCur("map")); tmRefresh(); break;
-    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); break;
+    case "tmpick": break; // Feld gibt es nicht mehr (Entwurf H + J): Auswahl steht immer im Menü
+    case "tmsq": tmSq = !(tmSq || tmQ); tmQ = ""; tmRefresh(); if(tmSq){ var tq = $("tripMenu").querySelector(".tm-q"); if(tq) tq.focus(); } break;
+    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); if(tmSq){ var tq2 = $("tripMenu").querySelector(".tm-q"); if(tq2) tq2.focus(); } break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
       var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;
@@ -26394,7 +26443,7 @@ document.addEventListener("click", function(e){
     case "nwday": nwDay(t.getAttribute("data-k")); break;
     case "nwmon": var cm = tdraft && tdraft.cm; if(cm){ cm.m += +t.getAttribute("data-d"); if(cm.m < 0){ cm.m = 11; cm.y--; } if(cm.m > 11){ cm.m = 0; cm.y++; } renderSheet(); } break;
     case "tunk": tdraft.opt = t.getAttribute("data-v")==="1"; tdraft.err = ""; renderSheet(); break;
-    case "plopen": closeMenus(); plOpen("plan"); break;
+    case "plopen": closeMenus(); if(finRO()){ setTripMode("edit"); penEd = S.cur; renderAll(); } plOpen("plan"); break; // Menü gleich in Ansicht und Planung: Planer startet das Bearbeiten
     case "plsetopen": closeMenus(); plOpen("set"); break;
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
@@ -27787,7 +27836,7 @@ function k2Head(){
     k2TripThumb()+"<span class=\"k2tn\"><b>"+(!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\">"+ic("eye")+"</i>" : "")+esc(k2TripName())+"</b></span>"+CHEV+"</button>";
   if(all) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
   else if(d) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
-  if(!zs && !noTrip()) h += edPen("k2m k2pen"); // Stift nur im Ansichtsmodus: Bearbeiten direkt hier starten
+  if(!zs && !noTrip()) h += edToggle("k2m k2pen"); // Wechsel Ansicht/Bearbeiten nur noch hier (Ferdinand 08.12.): Stift in der Ansicht, Auge beim Bearbeiten
   h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
   // Vergleich mit dem zuletzt geschriebenen HTML (nicht innerHTML): das Titelbild bekommt src nachträglich, sonst würde jeder Aufruf neu schreiben und laden
   if(el._k2h!==h || !el.firstChild){ el._k2h = h; el.innerHTML = h; fillPhotos(el); }
