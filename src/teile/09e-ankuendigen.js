@@ -31,7 +31,7 @@ function anSig(){ return AN.inbox.map(function(x){ return x.key+":"+x.at+":"+anA
 function anWatch(){
   if(anUns.length || !fbDb || !acct.user) return; var me = anMe();
   ["mine", "in", "tips"].forEach(function(k){ anFirst[k] = true; });
-  var since = function(k){ var K = "rp-an-"+k+"-"+me, v = +(lsGet(K)||0); if(!v){ v = Date.now(); lsSet(K, String(v)); } return v; };
+  var since = function(k){ var K = "rp-an-"+k+"-"+me, v = +(lsGet(K)||0); if(!v){ v = Date.now() - 21*864e5; lsSet(K, String(v)); } return v; }; // erstes Mal: auch Ankündigungen der letzten 3 Wochen melden
   var sIn = since("in"), sTip = since("tip");
   anUns.push(anCol("mine").onSnapshot(function(qs){
     AN.mine = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.id = d.id; return v; });
@@ -64,6 +64,9 @@ function anRefresh(){
   if(profOpen && typeof renderProfile==="function") renderProfile();
   if(typeof PFO!=="undefined" && PFO && PFO.uid && typeof pfoRender==="function") pfoRender(true);
   if(dcPage) renderDc();
+  // Reise- und Zielseite sofort neu zeichnen (Ferdinand 08.12.: nach Anlegen/Ändern/Beenden zeigten sie den alten Stand)
+  if(typeof RSP!=="undefined" && RSP && typeof rspRender==="function") rspRender();
+  if(typeof zOpen!=="undefined" && zOpen && $("zsView") && !$("zsView").hidden && typeof zRenderPop==="function") zRenderPop();
   if(typeof zOpen!=="undefined" && zOpen && typeof renderProfile==="function" && profOpen) renderProfile();
 }
 /* Empfänger nachführen: neue Freunde bekommen laufende „Alle Freunde“-Ankündigungen, beendete Freundschaften verlieren sie;
@@ -94,7 +97,8 @@ function anPub(x){ return {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[
 function anWrite(x, rcp, patch){
   var old = x.rcp || []; Object.assign(x, patch||{}); x.rcp = rcp;
   var i = AN.mine.indexOf(anGet(x.id)); if(i > -1) AN.mine[i] = x; else AN.mine.push(x);
-  if(!fbDb || !acct.user){ anRefresh(); return Promise.resolve(); }
+  anRefresh();
+  if(!fbDb || !acct.user) return Promise.resolve();
   var me = anMe(), d = anPub(x), dels = [], puts = [];
   // Löschen braucht in den Regeln keine Nachschlagungen → gesammelt; Anlegen prüft je Empfänger die Freundschaft (2–5 Dokumentzugriffe).
   // Firestore erlaubt je Sammel-Schreiben nur 20 solcher Zugriffe insgesamt → ab ~9 Freunden scheiterte alles (Fehler 08.12.): Kopien einzeln schreiben.
@@ -109,6 +113,33 @@ function anWrite(x, rcp, patch){
     return {ok:ok, n:n};
   }, function(e){ toast("Ankündigung konnte nicht gespeichert werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : ""), false); });
 }
+
+/* Ankündigung als Story (Ferdinand 08.12.2026): erscheint in der Story-Leiste der Empfänger (Alle Freunde → lv f, mit Abonnenten → lv a,
+   Auswahl → lv g mit genau diesen Empfängern), läuft so lange wie eigene Stories (24/48 h). Bild = verkleinertes Titelbild (th), sonst Farbfläche. */
+function anThumb(src){ var ph = tripCover(src); if(!ph) return Promise.resolve("");
+  return phGet(ph).then(function(u){ if(!u) return ""; return new Promise(function(res){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 480/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); try { res(c.toDataURL("image/jpeg", .72)); } catch(e){ res(""); } };
+    im.onerror = function(){ res(""); }; im.src = u; }); }, function(){ return ""; }); }
+function anStory(x, rcp){
+  if(!fbDb || !acct.user || typeof stCol!=="function") return Promise.resolve(); var me = anMe();
+  return anThumb(x.src).then(function(th){
+    var now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc(), lv = x.aud==="sel" ? "g" : x.subs ? "a" : "f";
+    var an = {pid:x.id, z:String(x.z||"").slice(0, 200), from:x.from||"", tt:x.to||"", msg:x.msg||""};
+    var d = {by:me, lv:lv, at:now, tx:"", exp:stTs(exp), th:th||"", pl:null, tr:"", name:(PROF && PROF.name)||"", an:an};
+    if(lv==="g") d.to = rcp.slice(0, 200);
+    var y = {id:ref.id, tx:"", by:me, lv:lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:null, tr:"", name:d.name, an:an};
+    return ref.set(d).then(function(){ if(!stOwnGet(y.id)) ST.own.unshift(y); if(th) CVTH[y.id] = th; stIdxWrite(); stRowRender();
+      x.stid = ref.id; var m = anGet(x.id); if(m) m.stid = ref.id; anCol("mine").doc(x.id).set({stid:ref.id}, {merge:true}).catch(function(){}); }, function(){});
+  }); }
+function anStoryDel(x){ var sid = x && x.stid; if(!sid || !fbDb || !acct.user || typeof stCol!=="function") return; var s0 = stOwnGet(sid); if(s0 && !stLive(s0)) return;
+  stCol(anMe()).doc(sid).delete().catch(function(){}); ST.own = ST.own.filter(function(y){ return y.id!==sid; }); stIdxWrite(); stRowRender(); }
+// Story-Inhalt einer Ankündigung (im Story-Vollbild): Ziel, Zeitraum, Nachricht, Knopf „Tipp schicken“ bzw. „Tipps ansehen“
+function anStoryHTML(x, owner, mine){ var a = x.an || {}, when = a.from && a.tt ? rangeLabel(a.from, a.tt) : a.from ? "ab "+shortD(a.from) : "";
+  var key = owner+"_"+a.pid, inb = !mine && AN.inbox.filter(function(v){ return v.key===key && anActive(v); })[0];
+  return "<div class=\"stv-an\"><span class=\"stv-an-ic\">"+ic("plane")+"</span><small>"+esc(mine ? "Deine Ankündigung" : (x.name ? atn(x.name) : chName(owner))+" plant eine Reise")+"</small>"+
+    "<b>"+esc(a.z||"")+"</b>"+(when ? "<em>"+esc(when)+"</em>" : "")+(a.msg ? "<p>"+esc(a.msg)+"</p>" : "")+
+    (mine ? "<button type=\"button\" class=\"stv-an-b\" data-sv=\"antips\" data-v=\""+esc(a.pid)+"\">"+ic("bulb")+"Tipps ansehen</button>"
+      : inb ? "<button type=\"button\" class=\"stv-an-b\" data-sv=\"ansend\" data-v=\""+esc(key)+"\">"+ic("bulb")+"Tipp schicken</button>" : "")+"</div>"; }
 
 /* ---------- Ankündigen (Bereich von unten) ---------- */
 function anEl(){ var el = $("anPop"); if(!el){ el = document.createElement("div"); el.id = "anPop"; el.className = "acctpop trippop hlpop anpop"; el.hidden = true; document.body.appendChild(el); } return el; }
@@ -204,14 +235,14 @@ function anSave(){
   if(E.z && x.from && !x.to) x.to = x.from;
   x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now();
   var go = function(subs){ var rcp = anRcp(x, subs); var n = rcp.length;
-    anWrite(x, rcp, {}).then(function(r){ if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
+    var isNew = !E.id; anWrite(x, rcp, {}).then(function(r){ if(isNew && n && r && r.ok) anStory(x, rcp); if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
   if(x.subs && fbDb) subRef(anMe()).collection("by").limit(5000).get().then(function(qs){ go(qs.docs.map(function(d){ return d.id; })); }, function(){ go([]); });
   else go(x.subs ? (typeof ANTSUBS!=="undefined" ? ANTSUBS : []) : []);
 }
 function anEnd(id){
   var x = anGet(id); if(!x) return;
   askConfirm("Ankündigung beenden?", "Freunde sehen sie danach nicht mehr und können keine Tipps mehr schicken. Erhaltene Tipps bleiben.", "Beenden", function(){
-    anWrite(Object.assign({}, x), [], {end:true}); toast("Ankündigung beendet", false); anRender(); });
+    anWrite(Object.assign({}, x), [], {end:true}); anStoryDel(x); toast("Ankündigung beendet", false); anRender(); });
 }
 
 /* ---------- Tipps-Eingang ---------- */
