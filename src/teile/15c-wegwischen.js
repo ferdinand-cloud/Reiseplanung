@@ -13,7 +13,8 @@ var WEG = [
   {m:"#laySub", ok:function(){ return k2(); }, close:function(){ lfClose(); }},
   {m:"#layers", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
   {m:"#jpMenu.lm-sheet", close:function(){ closeJpMore(); }, dim:function(){ return $("lmScrim"); }},
-  {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }},
+  // Kartenansicht V1: Suche wie Gemerkt/Plan mit zwei Höhen (Ferdinand 08.12.2026 23:37) – halbhoch ⇄ hoch (kv-hi) per Ziehen, von halbhoch nach unten schließt
+  {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }, mini:function(el){ return kvSrMini(el); }, isMini:function(el){ return kv() && !el.parentNode.classList.contains("kv-hi"); }, setMini:function(el, on){ el.parentNode.classList.toggle("kv-hi", !on); if(on && document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); kvLoop(); }},
   {m:"#jPop.jpsh .jp-wrap", close:function(){ closeJPop(); }},
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},

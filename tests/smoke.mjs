@@ -523,6 +523,34 @@ await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter R
   ok(f.length && f.every(x => x==="f"), "Foto-Knöpfe nicht kräftiger: "+JSON.stringify(f));
   c = await symCheck(); ok(!c.bad.length, "Foto-Ansicht: "+JSON.stringify(c.bad));
 });
+/* Ferdinand 08.12.2026 23:37: (1) Umschalten Suche ⇄ Gemerkt/Plan bewegt die Karte nicht (wie Gemerkt ⇄ Plan) – auch rausgezoomt mit Globus-Versatz;
+   (2) die Suche lässt sich wie der Bereich in die hohe Stufe ziehen und wieder auf halbhoch, von halbhoch nach unten schließt sie. */
+await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan bewegt die Karte nicht; Suche per Ziehen hoch und wieder halbhoch", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await rp(`GLOBE = true; globeSet(); map.jumpTo({center:[-40,30], zoom:2.5}); true`); await page.waitForTimeout(1500);
+  const pos = () => rp(`(function(){ var p = map.project([-74,40.7]); return Math.round(p.y); })()`);
+  await click('#sheetOpen'); await page.waitForTimeout(1000);
+  for (const hi of [false, true]) {
+    if (hi) { await rp(`setSheet("full"); true`); await page.waitForTimeout(1000); }
+    const y0 = await pos();
+    for (const k of ["s","w","s","d"]) { await click('#kvSel [data-k="'+k+'"]'); await page.waitForTimeout(700); const y = await pos(); ok(Math.abs(y - y0) <= 2, (hi ? "hoch" : "halbhoch")+": Umschalten auf "+k+" bewegt die Karte ("+y0+" → "+y+")"); }
+  }
+  await rp(`setSheet("mid"); true`); await page.waitForTimeout(800);
+  await click('#kvSel [data-k="s"]'); await page.waitForTimeout(800);
+  const top = () => rp(`Math.round($("srchPop").querySelector(".ag-card").getBoundingClientRect().top)`);
+  const t0 = await top();
+  const cdp = await page.context().newCDPSession(page);
+  const drag = async (y0, y1) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:195, y:y0, id:1}]});
+    for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:195, y:y0 + (y1 - y0)*i/8, id:1}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(900); };
+  await drag(t0 + 10, t0 - 160);
+  const t1 = await top(), lim = await rp(`Math.round($("kvSel").getBoundingClientRect().bottom)`);
+  ok(await rp(`$("srchPop").classList.contains("kv-hi")`) && t1 >= lim && t1 - lim < 20, "Suche lässt sich nicht hochziehen: "+JSON.stringify([t0, t1, lim]));
+  await drag(t1 + 10, t1 + 160);
+  ok(!(await rp(`$("srchPop").hidden || $("srchPop").classList.contains("kv-hi")`)) && Math.abs(await top() - t0) <= 3, "Suche kehrt nicht auf halbhoch zurück: "+(await top())+" statt "+t0);
+  await drag(t0 + 10, t0 + 260);
+  ok(await rp(`$("srchPop").hidden`), "Von halbhoch nach unten schließt die Suche nicht");
+});
 await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   ok(await visible("#kvSrch") && await visible("#kvWish") && await visible("#sheetOpen"), "Element unten unvollständig");
@@ -2535,7 +2563,7 @@ await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erl
   ok(r.flow && !r.plan && !r.seg && r.hide, "Ansicht zeigt noch Plan/Tagebuch oder „Erledigte ausblenden“ fehlt "+JSON.stringify(r));
   ok(r.want && r.want===r.got, "Stopps nicht vollständig in Reihenfolge "+JSON.stringify(r));
   ok(r.note, "Tagebuch-Notiz fehlt im Tagesablauf");
-  ok(await page.evaluate(() => { const f = document.querySelector("#body .jflow"), b = document.querySelector("#body"); return f.getBoundingClientRect().top >= b.getBoundingClientRect().top + 4; }), "Tagesablauf rutscht unter den Kopf (Erledigte ausblenden angeschnitten)");
+  ok(await page.evaluate(() => { const f0 = document.querySelector("#body .jflow"), f = f0.querySelector(".hdrow") || f0, b = document.querySelector("#body"); return f.getBoundingClientRect().top >= b.getBoundingClientRect().top + 4; }), "Tagesablauf rutscht unter den Kopf (Erledigte ausblenden angeschnitten)");
   await shot("ansicht-tagesablauf");
   await click("#body .jflow input[data-act=hidedone]"); await page.waitForTimeout(250);
   ok(!(await visible("#toast")) || !/Erledigte/.test(await page.locator("#toast").innerText().catch(() => "")), "Ein-/Ausblenden der Erledigten zeigt einen Hinweis (soll still sein)");
@@ -3929,7 +3957,7 @@ await test("Stöbern: keine Reise, Karte frei, ÖPNV nach Ausschnitt beim Hinein
   ok(await rp(`!!brwView() && Math.abs(brwView().lo - 2.35) < 0.05`), "Stöbern-Ausschnitt nicht gemerkt: "+await rp(`lsGet("rp-brwv")`));
   // × beendet Stöbern: zurück zur Reise (Kartenansicht V1: Hinweis steht im Bereich – erst öffnen)
   if(!(await visible("#body .brw [data-act=zsclose]"))){ await page.locator("#sheetOpen").click(); await page.waitForTimeout(450); }
-  await page.locator("#body .brw [data-act=zsclose]").click();
+  if(await visible("#body .brw [data-act=zsclose]")) await page.locator("#body .brw [data-act=zsclose]").click(); else await rp(`document.querySelector("#body .brw [data-act=zsclose]").click(); true`); // Kartenansicht V1 (v901): nur ein × im Bereich, Stöbern endet über „Stöbern ⌄“ oben
   ok(await rp(`!brwOn() && !zsOn()`), "× beendet Stöbern nicht");
   ok((await page.locator("#k2trip").innerText()).includes(tname), "Kopf zeigt nicht wieder die Reise");
 });
@@ -12790,8 +12818,8 @@ await test("Kopf der Bereiche von unten nahtlos (Entwurf A): kein eigenes Band, 
     return {bg:cs.backgroundColor, bf:cs.backdropFilter, xr:Math.round(r.right - x.right), mid:Math.round(Math.abs((t.left + t.right)/2 - (r.left + r.right)/2))}; });
   ok(/rgba\(0, 0, 0, 0\)|transparent/.test(h0.bg) && (h0.bf==="none" || !h0.bf), "Kopf hat noch ein eigenes Band: "+JSON.stringify(h0));
   ok(h0.xr < 30 && h0.mid < 6, "× nicht rechts oder Titel nicht mittig: "+JSON.stringify(h0));
-  const h1 = await page.evaluate(async () => { const c = document.querySelector(".pop > .pop-card:has(> .pop-head)"); const sp = document.createElement("div"); sp.style.height = "900px"; c.appendChild(sp); c.scrollTop = 60; c.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 300));
-    const h = c.querySelector(".pop-head"); return {scr:c.classList.contains("hd-scr"), bf:getComputedStyle(h).backdropFilter, fade:getComputedStyle(h, "::after").opacity}; });
+  const h1 = await page.evaluate(async () => { const c = document.querySelector(".pop > .pop-card:has(> .pop-head)"); const sp = document.createElement("div"); sp.style.height = "900px"; c.appendChild(sp); c.scrollTop = 60; c.dispatchEvent(new Event("scroll"));
+    const h = c.querySelector(".pop-head"); for(let i = 0; i < 40 && getComputedStyle(h, "::after").opacity!=="1"; i++) await new Promise(r => setTimeout(r, 50)); /* Übergang .2 s abwarten (Volllauf unter Last: feste 300 ms reichten nicht) */ return {scr:c.classList.contains("hd-scr"), bf:getComputedStyle(h).backdropFilter, fade:getComputedStyle(h, "::after").opacity}; });
   ok(h1.scr && /blur/.test(h1.bf) && h1.fade==="1", "Beim Scrollen kein weiches Glas mit Übergang: "+JSON.stringify(h1));
   await rp(`closeCatPop(); true`);
 });
@@ -13100,7 +13128,8 @@ await test("Kopf der Filter-Bereiche im Karten-Menü (ÖPNV, Wünsche, Cafés, F
     ok(h.mid < 6 && h.xr < 30, k+": Titel nicht mittig oder × nicht rechts: "+JSON.stringify(h));
     ok(h.sub && h.lo.length===0, k+": Inhalt des Karten-Menüs scheint hinter dem Bereich durch: "+JSON.stringify(h.lo));
     if(k==="tr"){
-      const s = await page.evaluate(async () => { const s = document.getElementById("laySub"), sp = document.createElement("div"); sp.style.height = "900px"; s.appendChild(sp); s.scrollTop = 60; s.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 300));
+      const s = await page.evaluate(async () => { const s = document.getElementById("laySub"), sp = document.createElement("div"); sp.style.height = "900px"; s.appendChild(sp); s.scrollTop = 60; s.dispatchEvent(new Event("scroll"));
+        const hd0 = s.querySelector(".ls-hd"); for(let i = 0; i < 40 && getComputedStyle(hd0, "::after").opacity!=="1"; i++) await new Promise(r => setTimeout(r, 50));  /* Übergang abwarten statt fester Zeit */
         const hd = s.querySelector(".ls-hd"), o = {scr:s.classList.contains("hd-scr"), bf:getComputedStyle(hd).backdropFilter, fade:getComputedStyle(hd, "::after").opacity}; sp.remove(); s.scrollTop = 0; s.dispatchEvent(new Event("scroll")); return o; });
       ok(s.scr && /blur/.test(s.bf) && s.fade==="1", "Beim Scrollen kein weiches Glas im Kopf: "+JSON.stringify(s));
     }

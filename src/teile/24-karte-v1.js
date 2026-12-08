@@ -156,9 +156,12 @@ function kvSelPlace(){
 }
 var kvRaf = 0;
 // Suche wie Gemerkt/Plan (Entwurf A, Ferdinand 08.12.2026): Kartenknöpfe folgen der Oberkante der Suche (auch beim Einfahren/Ziehen), ohne Platz weichen sie
+function kvSrMini(el){ var p = el.parentNode; if(!kv() || !p.classList.contains("kv-hi")) return 0; p.classList.remove("kv-hi"); var h = el.offsetHeight; p.classList.add("kv-hi"); return h; }
+function kvSrchTop(){ var sq = $("srchPop"), sc = kv() && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!sc) return 0; var r = sc.getBoundingClientRect(); return r.height ? r.top : 0; }
 function kvCtrlSync(){
   var c = $("ctrl"), sq = $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(!c || !sc || document.body.classList.contains("navon")) return;
   var r = sc.getBoundingClientRect(); if(!r.height) return;
+  if(map && typeof globePad==="function") globePad(map.getZoom()); // Globus-Versatz nach der Oberkante der Suche (sonst springt die Karte beim Umschalten)
   var H = window.innerHeight, nb = Math.round(Math.max(sheetVisible(), H - r.top) + 10), hide = H - nb - c.offsetHeight < topEdge() + 8;
   if(c.style.bottom!==nb+"px"){ c.style.top = "auto"; c.style.bottom = nb+"px"; }
   if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : "";
