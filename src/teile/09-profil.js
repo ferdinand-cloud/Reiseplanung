@@ -1301,41 +1301,71 @@ function refreshSettings(){
   openSettings();
 }
 /* Anmeldefenster vor der App */
-/* Anmeldeseite (Entwurf E „Collage + Insel“, 08.12.2026): Collage aus Reisebildern, Freunden und Chat über der Feld-Insel.
-   Beim Antippen eines Felds klappt die Collage gleichzeitig mit der aufgehenden Tastatur zu (#gate.gi-kb), Felder und Knopf
-   liegen dann oben über der Tastatur; beim Verlassen fährt alles gleichzeitig mit der Tastatur zurück. */
+/* Anmeldeseite (Entwurf N „Flugbahn + Ortskarte“, 08.12.2026; löst Entwurf E ab): oben sanfter Verlauf in den Logo-Farben mit
+   Stadtplan-Linien, darauf Flugstrecke mit Reisebildern, Freunden, Bewertung („Must Have“) und einer empfohlenen Ortskarte; Logo mittig,
+   Felder als Insel. Beim Antippen eines Felds BLEIBT das Bild stehen und wird nur so weit kleiner (#gate.gi-kb, --gi-kbart), dass
+   Felder und Knopf über der Tastatur liegen; alles fährt gleichzeitig mit der Tastatur. */
 var SPLOGO = "<svg viewBox=\"0 0 1024 1024\" aria-hidden=\"true\"><defs><linearGradient id=\"lgO\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#6FAE8B\"/><stop offset=\"1\" stop-color=\"#6F93CC\"/></linearGradient></defs><rect width=\"1024\" height=\"1024\" fill=\"url(#lgO)\"/><path d=\"M512 190c-160 0-285 122-285 278 0 196 285 386 285 386s285-190 285-386c0-156-125-278-285-278z\" fill=\"#fff\"/><path d=\"M372 470 660 345 560 620 505 510Z\" fill=\"#6F9DB5\"/><path d=\"M505 510 660 345\" fill=\"none\" stroke=\"#fff\" stroke-width=\"22\" stroke-linecap=\"round\"/></svg>";   // App-Logo (Startbild, Ladeanzeige, Anmeldung) – beim neuen Logo nur hier tauschen
 var GI_IC = {mail:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5.5\" width=\"18\" height=\"13\" rx=\"3\"/><path d=\"M4 7.5l8 6 8-6\"/></svg>",
   lock:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2.5\"/><path d=\"M8 10.5V8a4 4 0 018 0v2.5\"/></svg>"};
-function giScene(x, y, w, h, rot){
-  // gezeichnetes Reisebild (Küste, Abendhimmel) – keine echten Fotos vor der Anmeldung
-  var cx = x + w/2, cy = y + h/2, id = "gc"+Math.round(x)+"_"+Math.round(y);
-  return "<g transform=\"rotate("+rot+" "+cx+" "+cy+")\"><rect x=\""+(x-3)+"\" y=\""+(y-3)+"\" width=\""+(w+6)+"\" height=\""+(h+6)+"\" rx=\"19\" class=\"gi-fr\" filter=\"url(#giSh)\"/>"+
-    "<clipPath id=\""+id+"\"><rect x=\""+x+"\" y=\""+y+"\" width=\""+w+"\" height=\""+h+"\" rx=\"16\"/></clipPath><g clip-path=\"url(#"+id+")\">"+
-    "<svg x=\""+x+"\" y=\""+y+"\" width=\""+w+"\" height=\""+h+"\" viewBox=\"0 0 390 600\" preserveAspectRatio=\"xMidYMid slice\">"+
-    "<rect width=\"390\" height=\"600\" fill=\"url(#giSky)\"/><circle cx=\"268\" cy=\"300\" r=\"110\" fill=\"url(#giSun)\"/><circle cx=\"268\" cy=\"300\" r=\"26\" fill=\"#FFF1DA\"/>"+
+var GI_SC = {
+  // gezeichnete Reisebilder (Küste am Abend, Bergsee, Altstadt) – keine echten Fotos vor der Anmeldung
+  kueste:"<rect width=\"390\" height=\"600\" fill=\"url(#giSky)\"/><circle cx=\"268\" cy=\"300\" r=\"110\" fill=\"url(#giSun)\"/><circle cx=\"268\" cy=\"300\" r=\"26\" fill=\"#FFF1DA\"/>"+
     "<path d=\"M0 300 C60 270 110 262 160 285 S260 270 390 292 V340 H0z\" fill=\"#A9A3B8\" opacity=\".55\"/><rect y=\"330\" width=\"390\" height=\"270\" fill=\"url(#giSea)\"/>"+
     "<path d=\"M200 335 h140 M220 350 h100 M240 368 h60\" stroke=\"#FCE3C6\" stroke-width=\"3\" opacity=\".6\" stroke-linecap=\"round\"/>"+
     "<path d=\"M-10 600 V410 C30 390 60 380 95 372 L120 360 L150 372 C180 380 200 400 215 430 C230 470 220 540 250 600z\" fill=\"#6F7E6A\"/>"+
     "<g fill=\"#F4ECE2\"><rect x=\"40\" y=\"380\" width=\"22\" height=\"20\" rx=\"2\"/><rect x=\"66\" y=\"372\" width=\"18\" height=\"28\" rx=\"2\"/><rect x=\"90\" y=\"368\" width=\"26\" height=\"22\" rx=\"2\"/><rect x=\"120\" y=\"376\" width=\"20\" height=\"24\" rx=\"2\"/><rect x=\"58\" y=\"404\" width=\"30\" height=\"22\" rx=\"2\"/><rect x=\"96\" y=\"398\" width=\"22\" height=\"26\" rx=\"2\"/><rect x=\"140\" y=\"400\" width=\"24\" height=\"22\" rx=\"2\"/></g>"+
     "<g fill=\"#D69189\"><path d=\"M38 380 l13-9 13 9z\"/><path d=\"M88 368 l15-10 15 10z\"/><path d=\"M56 404 l17-10 17 10z\"/><path d=\"M138 400 l14-9 14 9z\"/></g>"+
-    "<rect x=\"104\" y=\"330\" width=\"8\" height=\"40\" fill=\"#EDE4D8\"/><path d=\"M100 332 l8-14 8 14z\" fill=\"#D8A06C\"/></svg></g></g>";
+    "<rect x=\"104\" y=\"330\" width=\"8\" height=\"40\" fill=\"#EDE4D8\"/><path d=\"M100 332 l8-14 8 14z\" fill=\"#D8A06C\"/>",
+  berg:"<rect width=\"390\" height=\"600\" fill=\"url(#giBs)\"/><ellipse cx=\"90\" cy=\"120\" rx=\"60\" ry=\"16\" fill=\"#fff\" opacity=\".7\"/><ellipse cx=\"290\" cy=\"80\" rx=\"46\" ry=\"12\" fill=\"#fff\" opacity=\".6\"/>"+
+    "<path d=\"M-20 400 L90 190 L150 290 L230 150 L330 320 L410 240 V420 H-20z\" fill=\"#9AA7B8\"/><path d=\"M90 190 l-24 46 20-8 12 14 14-12 10 6z M230 150 l-28 50 22-10 14 16 16-14 14 8z\" fill=\"#fff\" opacity=\".92\"/>"+
+    "<path d=\"M-20 420 C60 370 120 380 190 400 S320 370 410 400 V440 H-20z\" fill=\"#6E9478\"/><rect y=\"430\" width=\"390\" height=\"170\" fill=\"url(#giBl)\"/>"+
+    "<path d=\"M60 470 h120 M210 500 h110 M100 530 h80\" stroke=\"#fff\" stroke-width=\"3\" opacity=\".35\" stroke-linecap=\"round\"/>"+
+    "<g fill=\"#4E7358\"><path d=\"M40 430 l14-40 14 40z\"/><path d=\"M70 432 l12-34 12 34z\"/><path d=\"M320 426 l14-42 14 42z\"/><path d=\"M348 430 l11-32 11 32z\"/></g>",
+  stadt:"<rect width=\"390\" height=\"600\" fill=\"url(#giCs)\"/><circle cx=\"200\" cy=\"250\" r=\"44\" fill=\"#FFF1DA\" opacity=\".9\"/>"+
+    "<path d=\"M0 600 V200 L120 250 V600z\" fill=\"#E7C9A8\"/><path d=\"M390 600 V170 L260 240 V600z\" fill=\"#D9A98F\"/><path d=\"M120 600 V300 L175 320 V600z\" fill=\"#EAD9C2\"/><path d=\"M260 600 V290 L210 315 V600z\" fill=\"#C8B1C4\"/>"+
+    "<g fill=\"#7C8FA8\" opacity=\".85\"><rect x=\"24\" y=\"270\" width=\"26\" height=\"40\" rx=\"3\"/><rect x=\"70\" y=\"290\" width=\"26\" height=\"38\" rx=\"3\"/><rect x=\"24\" y=\"350\" width=\"26\" height=\"40\" rx=\"3\"/><rect x=\"70\" y=\"366\" width=\"26\" height=\"38\" rx=\"3\"/><rect x=\"296\" y=\"268\" width=\"28\" height=\"40\" rx=\"3\"/><rect x=\"344\" y=\"244\" width=\"28\" height=\"42\" rx=\"3\"/><rect x=\"296\" y=\"350\" width=\"28\" height=\"40\" rx=\"3\"/><rect x=\"344\" y=\"332\" width=\"28\" height=\"42\" rx=\"3\"/></g>"+
+    "<path d=\"M175 600 L195 380 H212 L260 600z\" fill=\"#BFAE9E\"/><path d=\"M120 300 Q190 330 260 290\" fill=\"none\" stroke=\"#7E8088\" stroke-width=\"1.5\"/>"+
+    "<path d=\"M140 306 l8 14 8-12z\" fill=\"#D69189\"/><path d=\"M165 314 l8 14 8-13z\" fill=\"#86B496\"/><path d=\"M192 316 l8 14 8-14z\" fill=\"#D8A06C\"/><path d=\"M220 310 l8 14 8-15z\" fill=\"#8DA4D0\"/>"};
+function giScene(x, y, w, h, rot, kind){
+  var cx = x + w/2, cy = y + h/2, id = "gc"+Math.round(x)+"_"+Math.round(y);
+  return "<g transform=\"rotate("+rot+" "+cx+" "+cy+")\"><rect x=\""+(x-3)+"\" y=\""+(y-3)+"\" width=\""+(w+6)+"\" height=\""+(h+6)+"\" rx=\"19\" class=\"gi-fr\" filter=\"url(#giSh)\"/>"+
+    "<clipPath id=\""+id+"\"><rect x=\""+x+"\" y=\""+y+"\" width=\""+w+"\" height=\""+h+"\" rx=\"16\"/></clipPath><g clip-path=\"url(#"+id+")\">"+
+    "<svg x=\""+x+"\" y=\""+y+"\" width=\""+w+"\" height=\""+h+"\" viewBox=\"0 0 390 600\" preserveAspectRatio=\"xMidYMid slice\">"+GI_SC[kind || "kueste"]+"</svg></g></g>";
+}
+var GI_STAR = "M12 3.2l2.7 5.5 6 .9-4.4 4.2 1.1 6L12 17l-5.4 2.8 1.1-6L3.3 9.6l6-.9z";
+// Hintergrund oben: Verlauf in den Logo-Farben (CSS) + helle Stadtplan-Linien, läuft nach unten aus
+function giMap(){
+  return "<svg viewBox=\"0 0 390 420\" preserveAspectRatio=\"xMidYMin slice\" class=\"gi-map\"><g fill=\"none\" stroke-linecap=\"round\">"+
+    "<g stroke-width=\"7\"><path d=\"M-220 180 C-100 160 -40 170 -20 150 C90 120 180 190 410 130 C480 112 560 140 620 120\"/><path d=\"M130 -20 C110 120 190 240 150 440\"/><path d=\"M-220 350 C-100 340 -40 345 -20 330 C120 300 250 350 410 300 C480 280 560 310 620 290\"/><path d=\"M300 -20 C280 100 340 220 310 440\"/></g>"+
+    "<g stroke-width=\"2.5\"><path d=\"M-220 80 C-100 70 -40 70 -20 60 C100 40 220 90 410 50 C480 36 560 60 620 40\"/><path d=\"M-220 260 C-100 250 -40 250 -20 240 C100 215 240 270 410 220 C480 200 560 230 620 210\"/><path d=\"M40 -20 C30 140 70 260 50 440\"/><path d=\"M220 -20 C205 120 250 250 228 440\"/><path d=\"M370 -20 C355 120 392 250 376 440\"/><path d=\"M-110 -20 C-120 140 -84 260 -100 440\"/><path d=\"M500 -20 C486 120 524 250 506 440\"/>"+
+    "<path d=\"M134 100 L226 140\"/><path d=\"M52 200 L140 232\"/><path d=\"M232 190 L308 160\"/><path d=\"M152 300 L226 262\"/><path d=\"M312 250 L376 270\"/><path d=\"M48 90 L128 62\"/></g></g></svg>";
 }
 function giArt(){
   var av = function(x, y, r, c, t){ return "<circle cx=\""+x+"\" cy=\""+y+"\" r=\""+r+"\" fill=\""+c+"\"/><circle cx=\""+x+"\" cy=\""+y+"\" r=\""+(r-2.5)+"\" class=\"gi-bg\"/><circle cx=\""+x+"\" cy=\""+y+"\" r=\""+(r-5)+"\" class=\"gi-av\"/><text x=\""+x+"\" y=\""+(y+r*.3)+"\" text-anchor=\"middle\" font-size=\""+Math.round(r*.72)+"\" font-weight=\"600\" class=\"gi-avt\">"+t+"</text>"; };
   var dot = function(x, y, c, n){ return "<circle cx=\""+x+"\" cy=\""+y+"\" r=\"13\" fill=\""+c+"\"/><text x=\""+x+"\" y=\""+(y+4.5)+"\" text-anchor=\"middle\" font-size=\"12.5\" font-weight=\"600\" fill=\"#fff\">"+n+"</text>"; };
-  var grid = ""; for(var i = 0; i < 12; i++) grid += "<path d=\"M"+(i*36)+" 0V300\"/>"; for(i = 0; i < 9; i++) grid += "<path d=\"M0 "+(i*36)+"H390\"/>";
-  return "<svg viewBox=\"0 20 390 290\" preserveAspectRatio=\"xMidYMid meet\"><defs>"+
+  return "<svg viewBox=\"0 44 390 292\" preserveAspectRatio=\"xMidYMid meet\"><defs>"+
     "<linearGradient id=\"giSky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#9DB4D6\"/><stop offset=\".55\" stop-color=\"#E9C7B5\"/><stop offset=\"1\" stop-color=\"#F3D9C2\"/></linearGradient>"+
     "<linearGradient id=\"giSea\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7FA3C4\"/><stop offset=\"1\" stop-color=\"#4E7598\"/></linearGradient>"+
     "<radialGradient id=\"giSun\"><stop offset=\"0\" stop-color=\"#FFF4DE\"/><stop offset=\".5\" stop-color=\"#FBE2BE\" stop-opacity=\".8\"/><stop offset=\"1\" stop-color=\"#FBE2BE\" stop-opacity=\"0\"/></radialGradient>"+
-    "<filter id=\"giSh\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feDropShadow dx=\"0\" dy=\"8\" stdDeviation=\"10\" flood-color=\"#3C3228\" flood-opacity=\".16\"/></filter>"+
-    "<linearGradient id=\"giFade\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\".55\" stop-color=\"#fff\"/><stop offset=\"1\" stop-color=\"#fff\" stop-opacity=\"0\"/></linearGradient><mask id=\"giM\"><rect width=\"390\" height=\"330\" fill=\"url(#giFade)\"/></mask></defs>"+
-    "<g mask=\"url(#giM)\"><g class=\"gi-grid\">"+grid+"</g><path d=\"M30 290 C90 280 90 200 160 200 S250 240 290 170 S330 90 370 70\" class=\"gi-route\"/>"+dot(30, 290, "#D69189", 1)+dot(370, 70, "#8DA4D0", 4)+"</g>"+
-    giScene(40, 80, 120, 150, -6)+giScene(196, 70, 130, 96, 5)+giScene(220, 180, 104, 110, -3)+
-    av(163, 229, 23, "#86B496", "L")+av(330, 170, 20, "#D8A06C", "M")+
-    "<g filter=\"url(#giSh)\"><rect x=\"60\" y=\"252\" width=\"140\" height=\"36\" rx=\"18\" class=\"gi-bub\"/><rect x=\"60\" y=\"270\" width=\"24\" height=\"18\" rx=\"6\" class=\"gi-bub\"/></g>"+
-    "<text x=\"74\" y=\"275\" font-size=\"14\" class=\"gi-bubt\">Morgen zum Strand?</text></svg>";
+    "<linearGradient id=\"giBs\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8FB3D9\"/><stop offset=\"1\" stop-color=\"#DCE9F0\"/></linearGradient>"+
+    "<linearGradient id=\"giBl\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7FB0B4\"/><stop offset=\"1\" stop-color=\"#4F8A93\"/></linearGradient>"+
+    "<linearGradient id=\"giCs\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#B7A6CF\"/><stop offset=\".6\" stop-color=\"#F0C3A8\"/><stop offset=\"1\" stop-color=\"#F6DDBE\"/></linearGradient>"+
+    "<linearGradient id=\"giRt\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#5E9F7B\"/><stop offset=\"1\" stop-color=\"#5F85C2\"/></linearGradient>"+
+    "<linearGradient id=\"giLg\" x1=\"0\" y1=\"1\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#6FAE8B\"/><stop offset=\"1\" stop-color=\"#6F93CC\"/></linearGradient>"+
+    "<filter id=\"giSh\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feDropShadow dx=\"0\" dy=\"8\" stdDeviation=\"10\" flood-color=\"#283C46\" flood-opacity=\".16\"/></filter></defs>"+
+    "<path d=\"M34 282 C88 278 74 214 130 206 S214 262 262 200 S292 110 334 86\" class=\"gi-route\"/>"+dot(34, 282, "#D69189", 1)+dot(130, 206, "#86B496", 2)+dot(262, 200, "#D8A06C", 3)+
+    giScene(30, 70, 112, 124, -6, "kueste")+giScene(152, 92, 96, 96, 3, "berg")+giScene(214, 214, 98, 84, -3, "stadt")+
+    av(128, 254, 22, "#86B496", "L")+av(252, 170, 20, "#D8A06C", "M")+
+    // Flieger am Ende der Strecke (Zeichen des Logos)
+    "<g filter=\"url(#giSh)\"><circle cx=\"340\" cy=\"78\" r=\"24\" fill=\"url(#giLg)\"/></g><g transform=\"translate(339 79) scale(.085) translate(-520 -480)\"><path d=\"M372 470 660 345 560 620 505 510Z\" fill=\"#fff\" stroke=\"#fff\" stroke-width=\"14\" stroke-linejoin=\"round\"/><path d=\"M505 510 660 345\" fill=\"none\" stroke=\"#6F9DB5\" stroke-width=\"20\" stroke-linecap=\"round\"/></g>"+
+    // Bewertung am Foto
+    "<g class=\"gi-chip\"><rect x=\"20\" y=\"180\" width=\"101\" height=\"26\" rx=\"13\" class=\"gi-bub\" filter=\"url(#giSh)\"/><path d=\""+GI_STAR+"\" fill=\"#D8A06C\" transform=\"translate(27 186) scale(.583)\"/><text x=\"46\" y=\"197.5\" font-size=\"12.5\" font-weight=\"600\" class=\"gi-bubt\">Must Have</text></g>"+
+    // empfohlener Ort mit Bewertung (Ortskarte)
+    "<g class=\"gi-rec\"><rect x=\"62\" y=\"280\" width=\"274\" height=\"50\" rx=\"16\" class=\"gi-bub\" filter=\"url(#giSh)\"/><circle cx=\"87\" cy=\"305\" r=\"17\" class=\"gi-catc\"/>"+
+    "<g transform=\"translate(78 296) scale(.75)\" class=\"gi-cat\"><path d=\"M5 9h11v5a5 5 0 01-5 5h-1a5 5 0 01-5-5z\"/><path d=\"M16 10h1.5a2.5 2.5 0 010 5H16\"/><path d=\"M8 5v1.5M11.5 5v1.5\"/></g>"+
+    "<text x=\"114\" y=\"301\" font-size=\"14.5\" font-weight=\"600\" class=\"gi-bubt\">Café Lisboa</text><path d=\""+GI_STAR+"\" fill=\"#D8A06C\" transform=\"translate(113.5 308) scale(.5)\"/>"+
+    "<text x=\"129\" y=\"318.5\" font-size=\"12.5\" class=\"gi-avt\">Very Good · von Max empfohlen</text></g></svg>";
 }
 
 // Ladeanzeige (Start und direkt nach der Anmeldung): gleiches Aussehen, damit nichts wechselt
@@ -1378,16 +1408,40 @@ function renderGate(force){
   g.hidden = false; document.body.classList.add("gated");
   if(!acct.ready){ if(!g.querySelector(".gate-load")) g.innerHTML = GATELOAD; return; }
   if(g.querySelector("#acForm") && !force){ var n = $("acctNote"); if(n) n.innerHTML = acctNote(); return; }
-  g.innerHTML = "<div class=\"gate-card gate-in\"><div class=\"gi-art\" aria-hidden=\"true\">"+giArt()+"</div>"+
-    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div><h1>Reiseplan</h1><p class=\"sub\">Deine Reisen, deine Leute.</p></div></div>"+
+  g.classList.remove("gi-kb", "gi-kb0");
+  g.innerHTML = "<div class=\"gi-bgd\" aria-hidden=\"true\">"+giMap()+"</div><div class=\"gate-card gate-in\"><div class=\"gi-art\" aria-hidden=\"true\">"+giArt()+"</div>"+
+    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Reiseplan</h1><p class=\"sub\">Planen, empfehlen, bewerten – mit Freunden.</p></div></div>"+
     "<form class=\"af\" id=\"acForm\"><div class=\"gi-isl\"><label class=\"gi-row\">"+GI_IC.mail+"<input type=\"email\" id=\"acMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" required></label>"+
     "<label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"acPw\" autocomplete=\"current-password\" minlength=\"8\" placeholder=\"Passwort\" aria-label=\"Passwort\"><button type=\"button\" class=\"gi-fg\" data-act=\"acforgot\" aria-label=\"Passwort vergessen\">Vergessen?</button></label></div>"+
     "<button type=\"submit\" class=\"btn gi-go\">Anmelden</button><p class=\"gi-new\">Noch kein Konto? <button type=\"button\" data-act=\"acsignup\">Konto erstellen</button></p></form>"+
     "<p class=\"note\" id=\"acctNote\" role=\"status\">"+acctNote()+"</p></div>";
 }
-// Collage klappt zu, solange ein Feld der Anmeldung aktiv ist (gleichzeitig mit der Tastatur, Dauer wie KBSHUT)
-document.addEventListener("focusin", function(e){ var g = $("gate"); if(g && e.target && e.target.closest && e.target.closest("#acForm") && isTypeField(e.target)) g.classList.add("gi-kb"); });
-document.addEventListener("focusout", function(){ setTimeout(function(){ var g = $("gate"), a = document.activeElement; if(g && !(a && a.closest && a.closest("#acForm") && isTypeField(a))) g.classList.remove("gi-kb"); }, 0); });
+// Feld der Anmeldung aktiv: Bild bleibt stehen und wird nur so weit kleiner, dass Kopf, Felder und Knopf über der Tastatur liegen
+// (Höhe aus der Tastatur-Vorhersage; reicht der Platz nicht für ein erkennbares Bild, klappt es ganz zu). Gleichzeitig mit der Tastatur (Dauer wie KBSHUT).
+var GI_REST = 257;   // Kopfzeile (Logo + Name), Insel, Knopf und Abstände unter dem Bild bei aktivem Feld
+function giFit(vis, shrinkOnly){
+  var g = $("gate"), c = g && g.querySelector(".gate-in"), art = g && g.querySelector(".gi-art"); if(!c || !art) return;
+  var pad = parseFloat(getComputedStyle(c).paddingTop) || 0, full = parseFloat(g.dataset.giFull) || art.getBoundingClientRect().height, a = Math.min(full, Math.floor(vis - pad - GI_REST));
+  if(a < 110) a = 0;
+  if(shrinkOnly && g.dataset.giKbart!=null && a >= +g.dataset.giKbart) return;
+  g.dataset.giKbart = a; g.style.setProperty("--gi-kbart", a+"px"); g.classList.toggle("gi-kb0", !a);
+}
+function giKb(on){
+  var g = $("gate"); if(!g || !g.querySelector(".gate-in") || g.classList.contains("gi-kb")===on) return;
+  var els = [].slice.call(g.querySelectorAll(".gi-logo, .gi-head h1")), r0 = els.map(function(el){ return el.getBoundingClientRect(); });
+  if(on){ g.dataset.giFull = g.querySelector(".gi-art").getBoundingClientRect().height; delete g.dataset.giKbart; giFit(KBPRED || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches) ? kbPredH() : innerHeight); }
+  g.classList.toggle("gi-kb", on); if(!on) g.classList.remove("gi-kb0");
+  if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Logo und Name wechseln zwischen mittig (groß) und Zeile (klein): Weg per Transform nachfahren, damit nichts springt
+  els.forEach(function(el, i){ var r1 = el.getBoundingClientRect(); if(!r1.width || !r0[i].width) return; el.style.transition = "none"; el.style.transformOrigin = "0 0";
+    el.style.transform = "translate("+(r0[i].left - r1.left)+"px,"+(r0[i].top - r1.top)+"px) scale("+(r0[i].height/r1.height)+")"; });
+  void g.offsetWidth;
+  els.forEach(function(el){ el.style.transition = "transform var(--kbdur,.25s) var(--kbease,ease)"; el.style.transform = ""; });
+}
+document.addEventListener("focusin", function(e){ if(e.target && e.target.closest && e.target.closest("#acForm") && isTypeField(e.target)) giKb(true); });
+document.addEventListener("focusout", function(){ setTimeout(function(){ var a = document.activeElement; if(!(a && a.closest && a.closest("#acForm") && isTypeField(a))) giKb(false); }, 0); });
+// echte Tastatur höher als vorhergesagt: Bild weiter verkleinern (nie wieder vergrößern, solange das Feld aktiv ist – sonst springen die Felder)
+if(window.visualViewport) visualViewport.addEventListener("resize", function(){ var g = $("gate"); if(g && g.classList.contains("gi-kb") && visualViewport.height < innerHeight - 100) giFit(visualViewport.height, true); });
 function openSignup(){
   var g = $("gate"); if(!g) return; var old = $("suPop"); if(old) old.remove();
   var d = document.createElement("div"); d.className = "supop"; d.id = "suPop";
