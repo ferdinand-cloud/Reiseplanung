@@ -338,6 +338,12 @@ await test("Kartenansicht V1: Linie antippen = kompakter Plan mit Etappen, Verke
   await page.locator("#kvPlan .kvp-seg [data-mode=car]").click(); await page.waitForTimeout(300);
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])==="car"`), "Verkehrsmittel nicht übernommen");
   ok(await visible("#kvPlan"), "Plan schließt beim Wählen");
+  // Tag-Kapsel oben im Plan (Vorschlag 1): ein Tipp öffnet den ganzen Plan
+  ok(await visible("#kvPlan .kvp-day") && /Ganzer Plan/.test(await page.locator("#kvPlan .kvp-day").innerText()), "Tag-Kapsel „Ganzer Plan“ fehlt im kompakten Plan");
+  await click("#kvPlan .kvp-day"); await page.waitForTimeout(500);
+  ok(await rp(`$("kvPlan").hidden && sheetState==="mid" && tab==="day"`), "Tag-Kapsel öffnet nicht den ganzen Plan");
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await page.locator("#kvLine .kv-st").first().click(); await page.waitForTimeout(300);
   await click("#kvPlan .kvp-x"); await page.waitForTimeout(200);
   ok(!(await visible("#kvPlan")), "× schließt den Plan nicht");
   // Wunsch (Joe's Pizza) von der Karte in die Linie ziehen: zwischen Stopp 2 und 3
@@ -381,6 +387,10 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
     for(let k = 1; k <= 6; k++){ await T("touchMove", to[0] + (t2[0]-to[0])*k/6, to[1] + (t2[1]-to[1])*k/6); await page.waitForTimeout(20); }
     await page.waitForTimeout(150);
     ok(await rp(`(function(){ var c = $("kvLift").getBoundingClientRect(); return c.bottom <= ${t2[1]} - 4; })()`), "Schwebende Karte liegt unter dem Finger");
+    // Ruhe: kleines Zittern des Fingers (±6 px) wechselt die Ablagestelle nicht
+    const g1 = await rp(`kvG && kvG.g`);
+    for(const dy of [6, -6, 5, -5, 0]){ await T("touchMove", t2[0], t2[1] + dy); await page.waitForTimeout(30); }
+    ok(await rp(`kvG && kvG.g`)===g1, "Ablagestelle springt bei kleinen Fingerbewegungen");
     ok(await rp(`$("kvPlan").classList.contains("kvdrop") && document.querySelectorAll("#kvPlan [data-kvdy]").length > 0 || ${t2[1]} > $("kvPlan").querySelector(".kvp-r:last-child").getBoundingClientRect().bottom`), "Einträge rücken an der Ablagestelle nicht auseinander");
     await T("touchEnd"); await page.waitForTimeout(350);
     ok(await rp(`!mv && !document.body.classList.contains("kvdrag")`), "Ziehen endet nicht sauber");

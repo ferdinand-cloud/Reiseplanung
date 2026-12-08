@@ -13,6 +13,7 @@ var KVBOOK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" s
 var KVSTAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z\"/></svg>";
 var KVPEN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.5 5.5l3 3L8 19H5v-3z\"/><path d=\"M13.5 7.5l3 3\"/></svg>";
 var KVWALK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"13\" cy=\"4.5\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M9 21l2.5-6 2.5 2.5V21M11.5 15l1-5.5-3 1.5-1.5 3M12.5 9.5l2 3 3 1\"/></svg>";
+var KVCHEV = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg>";
 var KVCHK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg>";
 
 /* ---- Kopfleiste ---- */
@@ -95,7 +96,11 @@ function kvPlanOpen(nf){ var P0 = $("kvPlan"); kvLegOpen = -1; P0.hidden = false
 function kvPlanClose(){ var P0 = $("kvPlan"); if(!P0 || P0.hidden) return; P0.hidden = true; P0.innerHTML = ""; P0._h = ""; document.body.classList.remove("kvp-on"); }
 function kvPlanRender(){
   var P0 = $("kvPlan"), s = kvStops(); if(!s){ kvPlanClose(); return; }
-  var ro = isRO(), LG = ro ? [] : dayLegs(cur), h = "<button type=\"button\" class=\"kvp-x\" data-act=\"kvplanx\" aria-label=\"Plan schließen\">×</button><ol class=\"kvp\">";
+  var ro = isRO(), LG = ro ? [] : dayLegs(cur), h = "<button type=\"button\" class=\"kvp-x\" data-act=\"kvplanx\" aria-label=\"Plan schließen\">×</button>";
+  // Ferdinand 08.12. 22:36 (Vorschlag 1): Tag-Kapsel oben öffnet mit einem Tipp den ganzen Plan bzw. das Tagebuch
+  var dd = s.d && parseD(s.d.key), wl = ro ? "Tagebuch" : "Ganzer Plan";
+  if(dd) h += "<button type=\"button\" class=\"kvp-day\" data-act=\"kvfull\" aria-label=\""+esc(s.d.title+" – "+wl+" öffnen")+"\"><i style=\"background:"+dayColor(s.d)+"\">"+s.d.n+"</i><b>"+esc(s.d.wd+" "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0, 3))+"</b><span>· "+wl+"</span>"+KVCHEV+"</button>";
+  h += "<ol class=\"kvp\">";
   s.ids.forEach(function(id, i){ var p = P(id), dn = !!T().done[id], lbl = p.k==="slot" ? "" : stopNo(id, cur), tm = T().times && T().times[id];
     if(i > 0 && !ro){ var li = -1; LG.forEach(function(pr, j){ if(pr[1] && pr[1].id===id) li = j; });
       if(li > -1){ var lm = kvLegMins(LG[li][0], LG[li][1]), op = kvLegOpen===li;
@@ -107,6 +112,7 @@ function kvPlanRender(){
   });
   h += "</ol>"+(ro ? "" : "<button type=\"button\" class=\"kvp-add\" data-act=\"dayadd\">"+ic("plus")+"<span>Ort hinzufügen</span></button>");
   if(P0._h!==h){ var sc = P0.querySelector(".kvp"), st = sc ? sc.scrollTop : 0; P0._h = h; P0.innerHTML = h; var sc2 = P0.querySelector(".kvp"); if(sc2) sc2.scrollTop = st; }
+  if(document.body.classList.contains("kvdrag") && P0.style.top) return; // beim Ziehen steht der Plan still (sonst springt er mit jeder Höhenänderung)
   var sp = kvSpace(), ln = $("kvLine"), mh = Math.round(sp.bot - sp.top - 20);
   P0.style.maxHeight = mh+"px";
   var y = ln && !ln.hidden ? Math.round(ln.getBoundingClientRect().top + ln.offsetHeight/2 - P0.offsetHeight/2) : sp.top + 10;
@@ -193,15 +199,15 @@ function kvIn(d, x, y){ return !!d && x >= d.r.left - 30 && x <= d.r.right + 70 
 function kvItems(el, skip){ return Array.prototype.filter.call(el.querySelectorAll(".kv-st[data-id],.kvp-r[data-id]"), function(b){ return b.getAttribute("data-id")!==skip; }).map(function(b){
   var r = b.getBoundingClientRect(), dy = +(b.getAttribute("data-kvdy") || 0); return {b:b, id:b.getAttribute("data-id"), top:r.top - dy, bot:r.bottom - dy}; }); }
 function kvGap(y, it){ for(var i = 0; i < it.length; i++){ if(y < (it[i].top + it[i].bot)/2) return i; } return it.length; }
-function kvDropIdx(y, el, skip){ // Stelle in ord(cur) ohne den gezogenen Punkt
-  var o = ord(cur).filter(function(x){ return x!==skip; }), it = kvItems(el, skip), g = kvGap(y, it);
+function kvDropIdx(y, el, skip, g0){ // Stelle in ord(cur) ohne den gezogenen Punkt (g0: gerade gezeigte Lücke)
+  var o = ord(cur).filter(function(x){ return x!==skip; }), it = kvItems(el, skip), g = g0!=null && g0 <= it.length ? g0 : kvGap(y, it);
   if(g < it.length){ var at = o.indexOf(it[g].id); if(at > -1) return at; }
   var li = it.length ? o.indexOf(it[it.length - 1].id) : -1; return li > -1 ? li + 1 : o.length;
 }
 /* Ferdinand 08.12. 21:27: Beim Hineinziehen verschwand der Punkt unter dem Finger. Jetzt: Sobald der Finger die Linie erreicht, geht der kompakte
    Plan auf (wie beim Antippen). Der Ort schwebt als Karte ÜBER der Fingerspitze (KVLIFT), die Einträge rücken an dieser Stelle auseinander –
    was man sieht, ist genau, wo er landet. Am Rand der Liste rollt sie mit. Nach dem Ablegen leuchtet der neue Stopp kurz, der Plan schließt sich. */
-var KVLIFT = 52, KVGAP = 46, kvAuto = false, kvAutoT = 0;
+var KVLIFT = 52, KVGAP = 46, KVHYS = 10, kvAuto = false, kvAutoT = 0, kvG = null;
 function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); }
 function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")===id) return c;
   if(!c){ c = document.createElement("div"); c.id = "kvLift"; c.className = "kvlift"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
@@ -210,7 +216,7 @@ function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")=
   return c; }
 function kvGapClear(){ Array.prototype.forEach.call(document.querySelectorAll("[data-kvdy]"), function(e){ e.removeAttribute("data-kvdy"); e.style.transform = ""; });
   Array.prototype.forEach.call(document.querySelectorAll(".kv-dragged"), function(e){ e.classList.remove("kv-dragged"); }); }
-function kvDropOff(){ kvGapClear(); var c = $("kvLift"); if(c) c.remove(); var bar = $("kvDropBar"); if(bar) bar.remove();
+function kvDropOff(){ kvGapClear(); kvG = null; var c = $("kvLift"); if(c) c.remove(); var bar = $("kvDropBar"); if(bar) bar.remove();
   [$("kvLine"), $("kvPlan")].forEach(function(e){ if(e) e.classList.remove("kvdrop"); }); document.body.classList.remove("kvover"); }
 function kvDropHint(x, y, id){
   if(!id || !kvCanPlan(id)){ kvDropOff(); return; }
@@ -222,6 +228,10 @@ function kvDropHint(x, y, id){
   if(sc){ var sr = sc.getBoundingClientRect(); if(yl < sr.top + 26) sc.scrollTop -= 9; else if(yl > sr.bottom - 26) sc.scrollTop += 9; } // am Rand mitrollen
   P0.classList.add("kvdrop"); document.body.classList.add("kvover");
   var it = kvItems(P0, id), g = kvGap(yl, it);
+  // Ruhe: die Lücke wechselt erst, wenn der Finger die Grenze zwischen zwei Einträgen um KVHYS px überschritten hat
+  if(kvG && kvG.id===id && kvG.g!==g && kvG.g <= it.length){ var a = Math.min(g, kvG.g), b2 = Math.max(g, kvG.g), lo = it[a] ? (it[a].top + it[a].bot)/2 : null, hi = it[b2 - 1] ? (it[b2 - 1].top + it[b2 - 1].bot)/2 : null;
+    var bd = g > kvG.g ? hi : lo; if(bd!=null && Math.abs(yl - bd) < KVHYS) g = kvG.g; }
+  if(!kvG || kvG.id!==id || kvG.g!==g){ kvG = {id:id, g:g}; try { navigator.vibrate && navigator.vibrate(6); } catch(e){} }
   var dr = P0.querySelector(".kvp-r[data-id=\""+id+"\"]"); if(dr) dr.classList.add("kv-dragged");
   // ab der Lücke rückt alles (Stopps und Etappen dazwischen) nach unten
   var lis = sc ? Array.prototype.slice.call(sc.children) : [], from = lis.length;
@@ -233,7 +243,7 @@ function kvDropHint(x, y, id){
 }
 function kvDropAt(x, y, id){
   var d = kvDropRect(); if(!d || !kvCanPlan(id) || !kvIn(d, x, y)){ kvDropEnd(false); return false; }
-  var yl = d.el.id==="kvPlan" ? y - KVLIFT : y, at = kvDropIdx(yl, d.el, id);
+  var yl = d.el.id==="kvPlan" ? y - KVLIFT : y, at = kvDropIdx(yl, d.el, id, kvG && kvG.id===id ? kvG.g : null);
   kvGapClear();
   if(id==="poi"){ poiSel = kvPoi; kvPoi = null; poiAdd("day", at, cur); id = sel; select(null); }
   else { var p = P(id), from = dayOf(id);
@@ -271,6 +281,7 @@ document.addEventListener("click", function(e){
     $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); kvTopRender(); }
   else if(a==="kvplan"){ if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
   else if(a==="kvplanx") kvPlanClose();
+  else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }
   else if(a==="kvshift"){ kvOff = parseInt(t.getAttribute("data-to"), 10) || 0; kvLineRender(); }
   else if(a==="kvleg"){ var li = parseInt(t.getAttribute("data-leg"), 10); kvLegOpen = kvLegOpen===li ? -1 : li; kvPlanRender(); }
   else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) map.easeTo({center:[+p.lo, +p.la], duration:500}); }
