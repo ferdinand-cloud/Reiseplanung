@@ -21,6 +21,7 @@ var WEG = [
   {m:"#askPop.sh-on > .ag-card", close:function(){ askClose(); }},
   {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
+  {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];
 (function(){

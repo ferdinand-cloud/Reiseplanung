@@ -285,7 +285,7 @@ await test("Tag wählen: „Alle Tage anzeigen“ zeigt die gesamte Reise auf de
   const k = await rp(`(function(){ var ds = days(); T().order[ds[3].key] = ["p6"]; renderAll(); return {Y:ds[1].key, H:ds[2].key, M:ds[3].key}; })()`);
   await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dayall"), "Knopf „Alle Tage anzeigen“ fehlt");
-  ok(await rp(`$("catPop").querySelector(".daylist button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
+  ok(await rp(`$("catPop").querySelector(".dp-b button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
   await shot("alle-tage-pop");
   await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))); await click("#catPop .dayall"); // Pop-up erst fertig einblenden lassen
   ok(await rp(`allOn()`), "Gesamtansicht nicht aktiv");
@@ -2185,7 +2185,7 @@ await test("ÖPNV nach Kartenausschnitt: Linien und Bezirke aus OpenStreetMap (L
   ok(await page.locator("#dLines-bus [data-id='bus:758']").isVisible(), "Buslinie fehlt");
   await jump(-9.14, 38.715, 12.5);
   ok(await rp(`!VV.bus && map.getSource("dbus")._data.features.length===0`), "Busse bleiben beim Herauszoomen geladen");
-  await jump(-9.14, 38.715, 9);
+  await jump(-9.14, 38.715, 9); await lfZurueck(); // Hinweis steht in der Verkehrsmittel-Liste, nicht auf der Linien-Seite
   ok(await rp(`!VV.tr`) && (await page.locator("#lTrDyn").innerText()).includes("Näher heranzoomen"), "Weit herausgezoomt: kein Hinweis / Linien bleiben");
   await jump(-9.14, 38.715, 13);
   // Bezirke des Ziels: Liste, Hervorheben, Umgebung (Nachbarort) nicht dabei
@@ -3726,12 +3726,47 @@ await test("Flüge privat: Buchungscode und Sitz nur für Mitreisende (privater 
   ok(v.ro && v.fl && !v.bk && !v.go, "Beobachter-Ansicht falsch: "+JSON.stringify(v));
 });
 
+await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
+  await seed();
+  const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);
+  await click("#k2h [data-act=daypop]");
+  ok(await visible("#catPop .dp-sh"), "Bereich „Tag wählen“ fehlt");
+  ok(await rp(`getComputedStyle($("catPop").querySelector(".dp-sh")).animationName==="srup"`), "Fährt nicht von unten ein (srup)");
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const g = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".dp-sh"), r = c.getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, h:!!c.querySelector(".sh-head .sh-x[data-act=catclose]"), t:c.querySelector(".sh-t h2").textContent, all:!!c.querySelector(".dp-acts .dayall .dp-rb"), rc:!!c.querySelector(".dp-acts .dprc"), n:c.querySelectorAll(".dp-tl .dp-r").length, nd:days().length, sel:(c.querySelector(".dp-r[aria-pressed=true]")||{}).getAttribute && c.querySelector(".dp-r[aria-pressed=true]").getAttribute("data-day"), bar:(c.querySelector(".dp-r[data-day='${k.A}'] .dp-bar i")||{style:{}}).style.width}); })()`));
+  ok(g.b===0 && Math.abs(g.w - g.iw) <= 1, "Nicht unten bündig über volle Breite: "+JSON.stringify(g));
+  ok(g.h && g.t==="Tag wählen", "Kopf mit × links und Titel fehlt: "+JSON.stringify(g));
+  ok(g.all && g.rc, "Runde Knöpfe „Alle Tage“/„Rückblick“ fehlen: "+JSON.stringify(g));
+  ok(g.n===g.nd && g.sel===k.A, "Zeitleiste/Markierung falsch: "+JSON.stringify(g));
+  ok(g.bar==="50%", "Fortschrittsbalken falsch: "+g.bar);
+  ok(!(await rp(`!!$("catPop").querySelector(".daylist")`)), "Altes Pop-up (daylist) noch da");
+  await shot("tag-waehlen-zeitleiste");
+  // nach unten wegwischen schließt
+  const cdp = await page.context().newCDPSession(page);
+  const t0 = await rp(`$("catPop").querySelector(".dp-sh").getBoundingClientRect().top`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + 20}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + 20 + 30*i}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await page.waitForFunction(() => window.__rp(`$("catPop").hidden`), null, {timeout:2500}).then(() => true).catch(() => false), "Wegwischen schließt „Tag wählen“ nicht");
+  await cdp.detach();
+  // Tag wählen funktioniert weiter (der Tipp direkt nach dem Wischen wird 0,4 s lang verschluckt)
+  await page.waitForTimeout(450);
+  for(let i = 0; i < 3 && !(await visible("#catPop .dp-sh")); i++){ await click("#k2h [data-act=daypop]"); await page.waitForTimeout(300); }
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await click("#catPop [data-act=daypick][data-day='"+k.B+"']");
+  ok(await rp(`cur`)===k.B && !(await visible("#catPop")), "Tag wählen wechselt den Tag nicht");
+  // Verschieben: gleicher Bereich, eigener Titel, ohne Knöpfe
+  await rp(`openDayPop("p1", true); true`);
+  ok(await rp(`!!$("catPop").querySelector(".dp-sh") && !$("catPop").querySelector(".dp-acts") && /verschieben/.test($("catPop").querySelector(".sh-t h2").textContent)`), "Verschieben nicht als Bereich von unten");
+  await rp(`closeCatPop(); true`);
+});
+
 await test("Mehrere Ziele: „Tag wählen“ nach Ziel gruppiert (Wechseltag „A → B“), Ziel im Tageskopf, Lücken werden genannt", async () => {
   await seed();
   await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:addD(t.start, 2)}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 2), to:t.end}]; dirty(); cur = addD(t.start, 2); allD = ""; tab = "day"; renderAll(); return true; })()`);
   ok(/New York → Boston/.test(await page.locator(".dh").first().innerText()), "Tageskopf am Wechseltag ohne „New York → Boston“");
   await rp(`openDayPop(); true`); await page.waitForTimeout(200);
-  const hs = await page.locator("#catPop .dp-z").allTextContents();
+  const hs = await page.locator("#catPop .dp-z b").allTextContents();
   ok(hs.length===3 && hs[0].trim()==="New York" && /New York → Boston/.test(hs[1]) && hs[2].trim()==="Boston", "Tag wählen nicht nach Ziel gruppiert: "+JSON.stringify(hs));
   await rp(`closeCatPop(); true`);
   // Formular ohne Nächte-Kette (Option ohne Termin): Lücken-Hinweis bleibt für alte Daten
@@ -10140,6 +10175,7 @@ await test("Karten-Menü: Privatsphäre auch im Ansichtsmodus bedienbar", async 
   await rp(`closeMenus(); $("layersBtn").click(); true`); await page.waitForTimeout(400);
   await rp(`k2Tools(); true`);
   ok(await rp(`!!document.querySelector("#lTools [data-act=k2ghost]")`), "Privatsphäre-Kachel fehlt im Karten-Menü (Ansicht)");
+  ok(await rp(`var t = $("lTools"), cs = getComputedStyle(t), c = getComputedStyle(t.querySelector(".lt-c")); parseFloat(cs.borderTopLeftRadius) >= 16 && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && parseFloat(c.width) === 46`), "Werkzeuge nicht als weiße Insel mit grauen Kreisen abgesetzt");
   await rp(`setGhost(true); true`);
   ok(await rp(`ghostOn() && $("ghostBtn").classList.contains("on")`), "Privatsphäre lässt sich in der Ansicht nicht einschalten");
   await rp(`setGhost(false); closeMenus(); T().fin = 0; save(); renderAll(); true`);
