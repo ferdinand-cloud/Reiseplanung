@@ -11604,7 +11604,9 @@ await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details,
   await seed();
   const n0 = await rp(`Object.keys(S.trips).length`);
   await rp(`closeMenus(); tdraft = null; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(300);
-  ok(await rp(`/Reisetagebuch/.test(document.body.innerHTML)`), "Reise-Details nicht geöffnet");
+  // alte Reise-Detailkarte entfällt (Design-Funde 08.12.) → Reiseseite öffnet sich
+  await page.waitForTimeout(300);
+  ok(await rp(`!!document.querySelector("#rspView") && !$("rspView").hidden`), "Reiseseite nicht geöffnet");
   ok(await rp(`!document.querySelector("[data-act=reset]") && !/Prototyp zurücksetzen/.test(document.body.innerHTML)`), "Knopf „Prototyp zurücksetzen“ noch da");
   // auch ein untergeschobener Knopf setzt nichts zurück
   await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-act", "reset"); b.id = "fakeReset"; document.body.appendChild(b); b.click(); b.remove(); })(); true`); await page.waitForTimeout(200);
