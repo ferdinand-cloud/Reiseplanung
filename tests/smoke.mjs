@@ -1275,6 +1275,27 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   ok(await page.locator("#body .dkbs [data-tab=wish], #body .dkbs [data-act=sugtoggle], #body [data-act=dview]").count()===0, "Wunschliste/Vorschläge/Plan-Tagebuch in der Ansicht");
   ok(await rp(`!!$("body").querySelector(".jflow") && !$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Tagesablauf in der Ansicht fehlt oder ist bearbeitbar");
 });
+await test("Platzhalter und erledigte Stopps: Wischen nach links zeigt „Löschen“ (wie bei anderen Orten), kein Zurück in die Wunschliste", async () => {
+  await seed(); const Y = await rp(`dayOf("p4")`);
+  const sid = await rp(`(function(){ var id = "s_t1"; T().places[id] = {id:id, k:"slot", n:"Mittagessen", st:"mi", c:"essen", alt:[]}; ord(cur).push(id); doneShow = true; setSheet("full"); renderAll(); return id; })()`); await page.waitForTimeout(300);
+  const cdp = await page.context().newCDPSession(page);
+  const swipeHold = async (sel, dxs) => { const b = await page.locator(sel).boundingBox(); const y = b.y + b.height/2, x0 = b.x + b.width - 30;
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(const d of dxs){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + d, y}]}); await page.waitForTimeout(16); } };
+  await page.locator(`#body li.plh[data-id="${sid}"]`).scrollIntoViewIfNeeded();
+  await swipeHold(`#body li.plh[data-id="${sid}"] > .stc`, [-10, -30, -60, -90]);
+  ok(await page.evaluate(id => { const r = document.querySelector('#body li.plh[data-id="'+id+'"] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }, sid), "Platzhalter: „Löschen“ beim Wischen nicht sichtbar");
+  ok(await page.locator(`#body li.plh[data-id="${sid}"] > .swl`).count()===0, "Platzhalter hat „Zurück in die Wunschliste“");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+  await page.waitForTimeout(200); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen");
+  { const rb = await page.locator(`#body li.plh[data-id="${sid}"] > .swr`).boundingBox(); await page.mouse.click(rb.x + rb.width - 40, rb.y + rb.height/2); } await page.waitForTimeout(300); // sichtbarer Teil rechts
+  ok(await rp(`ord(cur).indexOf("${sid}") < 0`), "Platzhalter nicht gelöscht");
+  // erledigter Stopp: ebenfalls „Löschen“ sichtbar
+  await rp(`(function(){ cur = "${Y}"; doneShow = true; renderAll(); return true; })()`); await page.waitForTimeout(300);
+  await swipeHold(`#body li.st.done[data-id=p4] > .stc`, [-10, -30, -60, -90]);
+  ok(await page.evaluate(() => { const r = document.querySelector('#body li.st.done[data-id=p4] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }), "Erledigter Stopp: „Löschen“ beim Wischen nicht sichtbar");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+});
 await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich + Ort-Menü), Ringe auf der Karte, wählen, tauschen, zurück", async () => {
   await seed();
   await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Los Tacos No. 1", c:"essen", la:40.7425, lo:-74.0060, list:"l_main", note:""}; legsList = false; setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(250);
