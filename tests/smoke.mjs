@@ -437,13 +437,26 @@ await test("Kartenansicht V1: unten Suche · Wunschliste · Tagebuch in einem El
   ok(await rp(`sheetTab==="day"`) && await sel()==="d", "Wechsel zum Tag");
   await click("#k2h .k2x"); await page.waitForTimeout(600);
   ok(await sel()==="", "Kapsel bleibt nach dem Schließen");
-  // Plus: Fächer mit Foto, Mediathek, Ort, Standort und zurücktretendem Hintergrund
+  // Plus: Fächer mit Foto, Mediathek, Standort und zurücktretendem Hintergrund
   await click("#k2add"); await page.waitForTimeout(400);
   const acts = await page.locator("#addMenu.kvfan > button[data-act]").evaluateAll(b => b.map(x => x.getAttribute("data-act")));
-  ok(JSON.stringify(acts)===JSON.stringify(["camshot","libpick","dayadd","locset","addclose"]), "Fächer: "+JSON.stringify(acts));
+  ok(JSON.stringify(acts)===JSON.stringify(["camshot","libpick","locset","addclose"]), "Fächer: "+JSON.stringify(acts));
   ok(await page.evaluate(() => { const s = document.getElementById("kvScrim"); return !!s && /blur/.test(getComputedStyle(s).backdropFilter || getComputedStyle(s).webkitBackdropFilter || ""); }), "Hintergrund tritt nicht zurück");
   await click("#addMenu .kvf-x"); await page.waitForTimeout(250);
   ok(await rp(`$("addMenu").hidden && !$("kvScrim")`), "× schließt den Fächer nicht");
+  // Ferdinand 08.12. 23:10: „Standort“ und „Foto einordnen“ (Mediathek) aus dem Fächer = Bereich von unten statt altem Pop-up am +
+  await rp(`window.__cw0 = camWhere; camWhere = function(){ return Promise.resolve({la:40.7306, lo:-73.9973, acc:20}); }; true`);
+  await click("#k2add"); await page.waitForTimeout(400); await click("#addMenu.kvfan [data-act=locset]"); await page.waitForTimeout(700);
+  const ls = await page.evaluate(() => { const c = document.querySelector("#catPop #locCard"), r = c && c.getBoundingClientRect(), x = c && c.querySelector(".pop-head .x").getBoundingClientRect(), b = c && c.querySelector("#locForm button[type=submit]").getBoundingClientRect();
+    return c && {add:document.getElementById("addMenu").hidden, scrim:!!document.getElementById("kvScrim"), b:Math.round(r.bottom), H:innerHeight, w:Math.round(r.width), W:innerWidth, xr:x.left > r.left + r.width/2, bw:Math.round(b.width), cw:Math.round(r.width), ok:!b.disabled !== false, en:!c.querySelector("#locForm button[type=submit]").disabled, t:c.querySelector(".pop-head h4").textContent}; });
+  ok(ls && ls.add && !ls.scrim && ls.t==="Standort setzen" && ls.xr && ls.w >= ls.W - 16 && ls.b >= ls.H - 90 && ls.bw >= ls.cw - 40 && ls.en, "Standort setzen nicht als Bereich von unten: "+JSON.stringify(ls));
+  await page.fill("#locName", "Testpunkt"); await click("#locForm button[type=submit]"); await page.waitForTimeout(500);
+  ok(await rp(`$("catPop").hidden && Object.keys(T().places).some(function(k){ return T().places[k].n==="Testpunkt"; })`), "Standort wird nicht gespeichert oder Bereich bleibt offen");
+  await rp(`closeJPop && closeJPop(); libImport([new File(["x"], "a.jpg", {type:"image/jpeg"})]); true`); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => { const c = document.querySelector("#catPop:not([hidden]) .lib-card"); return !!c && document.getElementById("addMenu").hidden && /Foto einordnen/.test(c.querySelector(".pop-head h4").textContent) && !!c.querySelector("[data-act=libcur]"); }), "Foto einordnen nicht als Bereich von unten");
+  await click("#catPop .lib-card .pop-head .x"); await page.waitForTimeout(300);
+  ok(await rp(`$("catPop").hidden && LIBP===null`), "× schließt „Foto einordnen“ nicht");
+  await rp(`camWhere = window.__cw0; true`);
 });
 await test("Kartenansicht V1: Tag wählen zeigt jedes Ziel als eigene Insel", async () => {
   await seed();
@@ -11659,7 +11672,7 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   // Vorschlag 1: Fächer im Viertelkreis über dem + (alle Knöpfe im Bild, keiner unter dem +)
   await page.waitForTimeout(450);
   ok(await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")];
-    return bs.length===4 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
+    return bs.length===3 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
   // Ferdinand 08.12. 22:45: gleichmäßig auf dem Bogen, keine Beschriftung überdeckt einen anderen Knopf oder Text
   const fan = await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), cx = k.left + k.width/2, cy = k.top + k.height/2;
     const bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")], rs = [document.querySelector("#addMenu .kvf-x").getBoundingClientRect()], pol = [];

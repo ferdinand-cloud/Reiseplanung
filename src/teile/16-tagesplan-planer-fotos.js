@@ -1243,16 +1243,17 @@ var LIBP = null;
 function libImport(fs){
   Promise.all(fs.map(function(f){ return photoMeta(f).then(function(m){ m.f = f; return m; }); })).then(function(ms){
     LIBP = ms; var n = ms.length, g = ms.filter(function(m){ return m.gps; }).length;
-    var m = $("addMenu");
-    m.innerHTML = "<div class=\"am-head\"><b>"+(n===1 ? "Foto einordnen" : n+" Fotos einordnen")+"</b><button type=\"button\" class=\"x\" data-act=\"libcancel\" aria-label=\"Abbrechen\">✕</button></div>"+
-      "<button type=\"button\" data-act=\"libcur\"><span class=\"ai\">"+IPIN+"</span><span>Aktueller Standort<small>"+(n===1 ? "Fotospot" : "Ein Fotospot")+" hier, im Plan von heute</small></span></button>"+
-      "<button type=\"button\" data-act=\"libexif\""+(g ? "" : " disabled")+"><span class=\"ai\">"+ILIB+"</span><span>Aufnahmeort aus Metadaten<small>"+
-        (g ? (n===1 ? "Ort und Zeit aus dem Foto" : g+" von "+n+" mit Ortsdaten"+(g<n ? ", Rest an deinen Standort" : "")) : "Keine Ortsdaten im Foto – Safari gibt sie derzeit nicht an Web-Apps weiter")+"</small></span></button>";
-    m.classList.add("wide"); placeAddMenu(); m.hidden = false; $("camBtn").setAttribute("aria-expanded", "true");
+    // Bereich von unten (#catPop mit .pop-head) statt altem Pop-up am + (Ferdinand 08.12. 23:10)
+    closeAddMenu(); closeMenus();
+    $("catPop").innerHTML = "<div class=\"pop-card lib-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Fotos einordnen\"><div class=\"pop-head\"><h4>"+(n===1 ? "Foto einordnen" : n+" Fotos einordnen")+"</h4><button type=\"button\" class=\"x\" data-act=\"libcancel\" aria-label=\"Abbrechen\">×</button></div><div class=\"pop-list glist gt-list\">"+
+      "<button type=\"button\" data-act=\"libcur\"><span class=\"cic\">"+IPIN+"</span><span class=\"gt-t\"><span>Aktueller Standort</span><small>"+(n===1 ? "Fotospot" : "Ein Fotospot")+" hier, im Plan von heute</small></span></button>"+
+      "<button type=\"button\" data-act=\"libexif\""+(g ? "" : " disabled")+"><span class=\"cic\">"+ILIB+"</span><span class=\"gt-t\"><span>Aufnahmeort aus Metadaten</span><small>"+
+        (g ? (n===1 ? "Ort und Zeit aus dem Foto" : g+" von "+n+" mit Ortsdaten"+(g<n ? ", Rest an deinen Standort" : "")) : "Keine Ortsdaten im Foto – Safari gibt sie derzeit nicht an Web-Apps weiter")+"</small></span></button></div></div>";
+    $("catPop").hidden = false;
   });
 }
 function libApply(useExif){
-  var ms = LIBP; LIBP = null; closeAddMenu(); if(!ms || !ms.length) return;
+  var ms = LIBP; LIBP = null; closeAddMenu(); closeCatPop(); if(!ms || !ms.length) return;
   toast((ms.length > 1 ? "Fotos werden" : "Foto wird")+" eingeordnet …", false);
   var groups = [], noGps = [];
   ms.forEach(function(m){
@@ -1340,8 +1341,9 @@ function openAddPop(){
   m.classList.remove("wide"); placeAddMenu(); m.hidden = false; $("camBtn").setAttribute("aria-expanded", "true");
   if(typeof kvFan==="function" && kv() && !document.body.classList.contains("navon")) kvFan(); // Vorschlag 1: Fächer am + mit zurücktretendem Hintergrund
 }
+/* Standort setzen als Bereich von unten (#catPop mit .pop-head, Ferdinand 08.12. 23:10: nicht mehr das alte schwebende Pop-up am +) */
 function locStart(){
-  var tk = todayKey(), D = dayByKey(tk);
+  closeAddMenu(); closeMenus();
   locSt = {loc:null, err:"", name:"", note:""};
   renderLocPop();
   camLocate();
@@ -1349,21 +1351,29 @@ function locStart(){
     if(!locSt) return;
     if(!loc){ locSt.err = "Standort nicht verfügbar. Erlaube den Zugriff unter Einstellungen › Datenschutz › Ortungsdienste."; }
     else { locSt.loc = loc; var nb = nbOf({la:loc.la, lo:loc.lo}); locSt.def = nb ? "Standort "+nb : "Mein Standort"; }
-    var ni = $("locName"), nt = $("locNote"); if(ni) locSt.name = ni.value; if(nt) locSt.note = nt.value;
     renderLocPop(true);
   });
 }
+function locStHtml(){
+  var L = locSt.loc;
+  return locSt.err ? "<p class=\"note loc-err\">"+esc(locSt.err)+"</p>" : L ? "<p class=\"loc-st ok\">"+IPIN+"<span>Standort gefunden"+(L.acc ? " · ±"+Math.round(L.acc)+" m" : "")+(nbOf({la:L.la, lo:L.lo}) ? " · "+esc(nbOf({la:L.la, lo:L.lo})) : "")+"</span></p>" : "<p class=\"loc-st\"><i class=\"spin\"></i><span>Standort wird bestimmt …</span></p>";
+}
 function renderLocPop(keep){
   if(!locSt) return;
-  var D = dayByKey(todayKey()), L = locSt.loc;
-  var st = locSt.err ? "<p class=\"note loc-err\">"+esc(locSt.err)+"</p>" : L ? "<p class=\"loc-st ok\">"+IPIN+"<span>Standort gefunden"+(L.acc ? " · ±"+Math.round(L.acc)+" m" : "")+(nbOf({la:L.la, lo:L.lo}) ? " · "+esc(nbOf({la:L.la, lo:L.lo})) : "")+"</span></p>" : "<p class=\"loc-st\"><i class=\"spin\"></i><span>Standort wird bestimmt …</span></p>";
-  var h = "<div class=\"am-head\"><b>Standort setzen</b><button type=\"button\" class=\"x\" data-act=\"addclose\" aria-label=\"Schließen\">×</button></div>"+st+
+  var D = dayByKey(todayKey()), L = locSt.loc, card = $("locCard");
+  // Aktualisieren (Standort gefunden): nur Zeile und Knopf tauschen – Eingaben, Fokus und Bereich bleiben stehen, nichts fährt neu ein
+  if(keep && card && !$("catPop").hidden){
+    $("locStat").innerHTML = locStHtml();
+    var ni = $("locName"); if(ni) ni.placeholder = locSt.def || "Mein Standort";
+    var sb = card.querySelector("button[type=submit]"); if(sb) sb.disabled = !L;
+    return;
+  }
+  var h = "<div class=\"pop-card loc-card\" id=\"locCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Standort setzen\"><div class=\"pop-head\"><h4>Standort setzen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<div id=\"locStat\">"+locStHtml()+"</div>"+
     "<form id=\"locForm\" class=\"locform\"><label><span>Name</span><input type=\"text\" id=\"locName\" maxlength=\"80\" autocomplete=\"off\" placeholder=\""+esc(locSt.def || "Mein Standort")+"\" value=\""+esc(locSt.name||"")+"\"></label>"+
     "<label><span>Kommentar</span><textarea id=\"locNote\" rows=\"3\" maxlength=\"5000\" placeholder=\"Was ist hier? Woran willst du dich erinnern?\">"+esc(locSt.note||"")+"</textarea></label>"+
-    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "Zu "+esc(D.lbl)+" hinzufügen" : "In Wunschliste speichern")+"</button></form>";
-  var ae = document.activeElement, fid = ae && (ae.id==="locName" || ae.id==="locNote") ? ae.id : null, pos = fid ? ae.selectionStart : 0;
-  var m = $("addMenu"); m.innerHTML = h; m.classList.add("wide"); placeAddMenu(); m.hidden = false;
-  if(fid){ var e2 = $(fid); e2.focus(); try { e2.setSelectionRange(pos, pos); } catch(e){} }
+    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "Zu "+esc(D.lbl)+" hinzufügen" : "In Wunschliste speichern")+"</button></form></div>";
+  $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 function locSave(){
   if(!locSt || !locSt.loc) return;
@@ -1373,7 +1383,7 @@ function locSave(){
   t.places[pid] = {id:pid, k:"spot", n:nm, c:"sight", list:(t.lists && t.lists[0] || {}).id || null, note:"", addr:"", la:+L.la.toFixed(6), lo:+L.lo.toFixed(6)};
   if(note){ t.notes = t.notes || {}; t.notes[pid] = note.slice(0,5000); }
   if(D){ ord(tk).splice(insertIdx(tk), 0, pid); t.times = t.times || {}; t.times[pid] = new Date().toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}); }
-  save(); locSt = null; closeAddMenu();
+  save(); closeCatPop();
   if(D) cur = tk; tab = D ? "day" : "wish"; renderAll(); select(pid); revealPoint(P(pid), 16, true); openJPop(pid, D ? tk : "");
   toast("„"+nm+"“ "+(D ? "im Plan von "+D.lbl : "in der Wunschliste"), true);
 }

@@ -797,7 +797,7 @@ document.addEventListener("click", function(e){
     case "libpick": closeAddMenu(); closeCatPop(); libPick(); break;
     case "libcur": libApply(false); break;
     case "libexif": libApply(true); break;
-    case "libcancel": LIBP = null; closeAddMenu(); break;
+    case "libcancel": LIBP = null; closeAddMenu(); closeCatPop(); break;
     case "addclose": closeAddMenu(); break;
     case "addpop": var wasOpen = !$("addMenu").hidden; closeMenus(); if(!wasOpen) openAddPop(); break;
     case "cardmore": moreDel = false; openCardMore(t); break;

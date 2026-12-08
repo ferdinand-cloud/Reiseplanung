@@ -7,7 +7,7 @@
    - Kompakter Plan ohne Kopf: Orte in Reihenfolge, dazwischen je Etappe Verkehrsmittel + Dauer (antippen = Zu Fuß/ÖPNV/Rad/Auto wählen);
      Ort halten und ziehen sortiert um; Punkte von der Karte/Wunschliste lassen sich in die Linie ziehen (kvDrag).
    - Unten zwischen KI und +: ein Element Suche · Wunschliste · Tagebuch (#kvBar). Offen schwebt darüber die Auswahl-Kapsel (#kvSel).
-   - + fächert Foto, Mediathek, Ort, Standort auf, der Hintergrund tritt zurück (addMenu.kvfan). */
+   - + fächert Foto, Mediathek, Standort auf, der Hintergrund tritt zurück (addMenu.kvfan). */
 function kv(){ return k2(); }
 var KVBOOK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.6 1.6 0 0 0-1.6-1.6H5.5A1.5 1.5 0 0 1 4 16.9z\"/><path d=\"M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.6 1.6 0 0 1 1.6-1.6h4.9a1.5 1.5 0 0 0 1.5-1.5z\"/></svg>";
 var KVSTAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z\"/></svg>";
@@ -169,8 +169,8 @@ function kvOpen(k){
   kvLoop();
 }
 
-/* ---- Plus: Fächer mit Foto, Mediathek, Ort, Standort; Hintergrund tritt zurück ---- */
-var KVFAN = [["camshot", "Foto"], ["libpick", "Mediathek"], ["dayadd", "Ort"], ["locset", "Standort"]];
+/* ---- Plus: Fächer mit Foto, Mediathek, Standort; Hintergrund tritt zurück ---- */
+var KVFAN = [["camshot", "Foto"], ["libpick", "Mediathek"], ["locset", "Standort"]]; // „Ort“ entfällt (Ferdinand 08.12. 23:11: öffnet nur die Suche, die unten schon da ist)
 function kvFan(){
   var m = $("addMenu"), b = $("k2add"); if(!m || !b || !b.offsetHeight) return;
   var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
@@ -206,8 +206,7 @@ function kvFanPlace(m, n){
   m.setAttribute("data-r", R);
 }
 function kvFanOff(){ var m = $("addMenu"); if(m) m.classList.remove("kvfan"); var sc = $("kvScrim"); if(sc) sc.remove(); document.body.classList.remove("kvfan-on"); }
-// Standort setzen öffnet das bisherige Formular an derselben Stelle: Fächer vorher auflösen
-document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("#addMenu.kvfan [data-act=locset]"); if(!t) return; kvFanOff(); var m = $("addMenu"); m.style.left = m.style.top = ""; placeAddMenu(); }, true);
+// Standort setzen öffnet einen Bereich von unten (locStart schließt den Fächer)
 
 /* ---- Punkte von der Karte in die Linie ziehen (gedrückt halten, mv in 10-karte.js) ----
    Ferdinand 08.12.: muss „richtig smooth und einfach“ gehen. Ziehbar: Wunschorte, Stopps anderer Tage (werden verschoben), Stopps des Tages
