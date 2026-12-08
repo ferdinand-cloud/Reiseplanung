@@ -11856,6 +11856,42 @@ await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit 
   ok(await rp(`welcShow(true)===false`), "Willkommen ohne laufende oder geplante Reise");
 });
 
+await test("Startbild: ohne Willkommen öffnet die App dort, wo man aufgehört hat (Seite, Tagesplan, Tag, Reise); × am Willkommen führt auch dorthin", async () => {
+  await seed();
+  const d = JSON.parse(await rp(`JSON.stringify({Y:days()[1].key, H:todayKey()})`));
+  // Karte: Tagesplan hoch, gestern gewählt
+  await rp(`LST.test = true; LST.done = true; cur = "${d.Y}"; tab = "day"; renderSheet(); setSheet("full"); true`); await page.waitForTimeout(500);
+  ok(await rp(`!!lstSave()`), "Lage wird nicht gemerkt");
+  await rp(`cur = "${d.H}"; renderSheet(); setSheet("min"); true`); await page.waitForTimeout(400);
+  await rp(`lstRestore(true)`); await page.waitForTimeout(600);
+  ok(await rp(`cur==="${d.Y}" && sheetState==="full"`), "Tag/Tagesplan-Höhe nicht wiederhergestellt: "+await rp(`cur+" "+sheetState`));
+  // Profil-Seite
+  await rp(`setSheet("min"); openProfile(); true`); await page.waitForTimeout(500);
+  ok(await rp(`lstSave().pg==="prof"`), "Profil-Seite nicht gemerkt");
+  await rp(`closeProfile(); true`); await page.waitForTimeout(300);
+  await rp(`lstRestore(true)`); await page.waitForTimeout(600);
+  ok(await rp(`profOpen===true`), "Profil-Seite nicht wiederhergestellt");
+  // Chats
+  await rp(`closeProfile(); openChPage(); true`); await page.waitForTimeout(500);
+  ok(await rp(`lstSave().pg==="ch"`), "Chats nicht gemerkt");
+  await rp(`closeChPage(); true`); await page.waitForTimeout(300);
+  await rp(`lstRestore(true)`); await page.waitForTimeout(600);
+  ok(await rp(`chPage===true`), "Chats nicht wiederhergestellt");
+  // andere Reise gewählt → zurück zur gemerkten Reise
+  await rp(`closeChPage(); lstSave(); var t = newTripObj({id:"t_alt", name:"Andere", start:"2030-01-01", end:"2030-01-03"}); S.trips.t_alt = t; tripSwitch("t_alt"); true`); await page.waitForTimeout(300);
+  await rp(`lstRestore(true)`); await page.waitForTimeout(500);
+  ok(await rp(`S.cur==="t_test"`), "Reise nicht wiederhergestellt");
+  // Willkommen mit × schließen → gemerkte Lage (Profil)
+  await rp(`openProfile(); lstSave(); closeProfile(); welcShow(true)`); await page.waitForTimeout(500);
+  await page.locator('#welc .wl-x').click();
+  await page.waitForFunction(() => window.__rp(`profOpen===true`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`profOpen===true && !WELC.on`), "× am Willkommen führt nicht zur gemerkten Lage");
+  // während das Willkommen offen ist, wird nichts gemerkt
+  await rp(`closeProfile(); welcShow(true)`); await page.waitForTimeout(300);
+  ok(await rp(`lstSave()===undefined`), "Lage wird gemerkt, während das Willkommen offen ist");
+  await rp(`welcClose(); LST.test = false; true`); await page.waitForTimeout(400);
+});
+
 
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
