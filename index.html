@@ -7165,6 +7165,15 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 /* Seitenwischen zwischen den Seiten der Leiste (21b-seitenwischen.js) */
 .profview.swp-in{will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.18)}
 .profview.swp-in.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
+/* ===== Kopf der Bereiche von unten NAHTLOS (Ferdinand 08.12.2026 12:45, Entwurf A): kein eigenes helleres Band mit harter Kante mehr –
+   Titel mittig auf demselben Glas, × rechts. Erst wenn der Inhalt darunter scrollt (.hd-scr), bekommt der Kopf weiches Glas,
+   das nach unten ausläuft (Maske) statt einer Kante. ===== */
+.pop > .pop-card > .pop-head,.sh-on > .ag-card.sh-card .sh-head,.bupop > .ag-card .fr-head{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important;border-bottom:0 !important}
+.pop > .pop-card > .pop-head{padding:22px 16px 6px}
+.pop > .pop-card > .pop-head .x{width:30px;height:30px;font-size:14px}
+.pop > .pop-card.hd-scr > .pop-head,.sh-on > .ag-card.sh-card.hd-scr .sh-head,.bupop > .ag-card.hd-scr .fr-head{background:color-mix(in srgb,var(--sheet) 84%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(180%) !important;backdrop-filter:blur(24px) saturate(180%) !important}
+.pop > .pop-card > .pop-head::after,.sh-on > .ag-card.sh-card .sh-head::after,.bupop > .ag-card .fr-head::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(color-mix(in srgb,var(--sheet) 84%,transparent),transparent)}
+.pop > .pop-card.hd-scr > .pop-head::after,.sh-on > .ag-card.sh-card.hd-scr .sh-head::after,.bupop > .ag-card.hd-scr .fr-head::after{opacity:1}
 /*@@ ende @@*/
 </style>
 </head>
@@ -23277,6 +23286,12 @@ var WEG = [
 function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
   if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
 new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});
+/* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
+document.addEventListener("scroll", function(e){
+  var t = e.target; if(!t || !t.classList || !t.matches) return;
+  if(!t.matches(".pop > .pop-card, .sh-on > .ag-card.sh-card, .bupop > .ag-card")) return;
+  var on = t.scrollTop > 4; if(on !== t.classList.contains("hd-scr")) t.classList.toggle("hd-scr", on);
+}, true);
 /*@@ src/teile/16-tagesplan-planer-fotos.js @@*/
 /* ---------- Inhalt: Tagesplan ---------- */
 var legsList = lsGet("rp-legs")!=="0";

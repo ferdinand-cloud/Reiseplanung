@@ -106,3 +106,9 @@ var WEG = [
 function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
   if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
 new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});
+/* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
+document.addEventListener("scroll", function(e){
+  var t = e.target; if(!t || !t.classList || !t.matches) return;
+  if(!t.matches(".pop > .pop-card, .sh-on > .ag-card.sh-card, .bupop > .ag-card")) return;
+  var on = t.scrollTop > 4; if(on !== t.classList.contains("hd-scr")) t.classList.toggle("hd-scr", on);
+}, true);

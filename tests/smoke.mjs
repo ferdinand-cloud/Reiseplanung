@@ -11661,6 +11661,21 @@ await test("Umbenennen nur bei selbst gesetzten Orten: gesuchte/hinzugefügte Or
   await shot("umbenennen-eigen");
 });
 
+await test("Kopf der Bereiche von unten nahtlos (Entwurf A): kein eigenes Band, Titel mittig, × rechts; erst beim Scrollen weiches Glas ohne Kante", async () => {
+  // Ferdinand 08.12.2026 12:45 (IMG_3323): Kopf als eigenes helles Band „sieht unmodern aus“ → Entwurf A gewählt
+  await seed();
+  await rp(`openWFilt("cat"); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+  const h0 = await page.evaluate(() => { const c = document.querySelector(".pop > .pop-card:has(> .pop-head)"), h = c.querySelector(".pop-head"), cs = getComputedStyle(h), x = h.querySelector(".x").getBoundingClientRect(), t = h.querySelector("h4").getBoundingClientRect(), r = c.getBoundingClientRect();
+    return {bg:cs.backgroundColor, bf:cs.backdropFilter, xr:Math.round(r.right - x.right), mid:Math.round(Math.abs((t.left + t.right)/2 - (r.left + r.right)/2))}; });
+  ok(/rgba\(0, 0, 0, 0\)|transparent/.test(h0.bg) && (h0.bf==="none" || !h0.bf), "Kopf hat noch ein eigenes Band: "+JSON.stringify(h0));
+  ok(h0.xr < 30 && h0.mid < 6, "× nicht rechts oder Titel nicht mittig: "+JSON.stringify(h0));
+  const h1 = await page.evaluate(async () => { const c = document.querySelector(".pop > .pop-card:has(> .pop-head)"); const sp = document.createElement("div"); sp.style.height = "900px"; c.appendChild(sp); c.scrollTop = 60; c.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 300));
+    const h = c.querySelector(".pop-head"); return {scr:c.classList.contains("hd-scr"), bf:getComputedStyle(h).backdropFilter, fade:getComputedStyle(h, "::after").opacity}; });
+  ok(h1.scr && /blur/.test(h1.bf) && h1.fade==="1", "Beim Scrollen kein weiches Glas mit Übergang: "+JSON.stringify(h1));
+  await rp(`closeCatPop(); true`);
+});
+
 await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details, auch Beobachter)", async () => {
   // Ferdinand 08.12.2026 (Analyse Punkt 1): Knopf und Aktion „reset“ ganz entfernt
   await seed();
