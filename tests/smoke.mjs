@@ -12074,6 +12074,68 @@ await test("Startbild: ohne Willkommen öffnet die App dort, wo man aufgehört h
   await rp(`welcClose(); LST.test = false; true`); await page.waitForTimeout(400);
 });
 
+/* Standort mit Freunden teilen (Ferdinand 08.12.2026, Bauauftrag standort-freunde/konzept.md): Knopf „Freunde“ in der Werkzeug-Zeile,
+   Bereich „Freunde auf der Karte“ (2. Bereich von unten), Seite „Mein Standort teilen“, Profilbilder ohne Namen gebündelt, Liste beim Antippen */
+await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen, Profilbilder gebündelt, Liste von unten", async () => {
+  await seed();
+  await rp(`FRL.got = true; FRL.cfg = {}; FRL.list = []; lsSet("rp-frl-ok-u_me", "1"); watchId = -1; true`); // watchId: im Test keine echte Ortung starten
+  await click("#layersBtn"); await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  // Freunde in derselben Zeile wie 3D/Tagesroute/Privatsphäre, rund, Text darunter, mit ⌄
+  const kz = await page.evaluate(() => [...document.querySelectorAll("#lTools .lt-k")].map(b => ({a:b.getAttribute("data-act"), top:Math.round(b.getBoundingClientRect().top), w:Math.round(b.querySelector(".lt-c").getBoundingClientRect().width), cut:b.querySelector(".lt-t").scrollWidth > b.querySelector(".lt-t").clientWidth + 1})));
+  ok(kz.some(k => k.a==="k2frl") && kz.every(k => k.top===kz[0].top && k.w===46 && !k.cut), "Freunde-Knopf fehlt oder nicht in einer Zeile: "+JSON.stringify(kz));
+  ok(await visible("#lTools [data-act=k2frlsub]"), "⌄ am Freunde-Knopf fehlt"); await shot("freunde-1-kartenmenue");
+  // teilt man noch nicht: Tipp öffnet gleich den Bereich mit Hinweis
+  await click("#lTools [data-act=k2frl]"); await page.waitForTimeout(250);
+  ok(await visible("#laySub") && /Freunde auf der Karte/.test(await page.locator("#lsT").innerText()), "Bereich „Freunde auf der Karte“ öffnet nicht");
+  ok(/solange du selbst/.test(await page.locator("#lsB").innerText()), "Hinweis „nur wer teilt, sieht“ fehlt");
+  ok(await rp(`(function(){ var r = $("laySub").getBoundingClientRect(); return r.bottom > innerHeight - 120 && r.left >= 0 && r.right <= innerWidth; })()`), "Bereich nicht unten");
+  // zweite Seite „Mein Standort teilen“: ‹ links, × rechts
+  await click("#lsB [data-act=frlpg]"); await page.waitForTimeout(200);
+  ok(/Mein Standort teilen/.test(await page.locator("#lsT").innerText()) && await visible("#laySub .ls-bk"), "Seite „Mein Standort teilen“ ohne Zurück");
+  const hx = await page.evaluate(() => ({bk:document.querySelector("#laySub .ls-bk").getBoundingClientRect().left, x:document.querySelector("#laySub .ls-x").getBoundingClientRect().left, xt:document.querySelector("#laySub .ls-x").textContent}));
+  ok(hx.bk < hx.x && hx.xt==="×", "‹ nicht links oder × nicht rechts: "+JSON.stringify(hx));
+  await click("#lsB [data-act=frlon]"); await page.waitForTimeout(150);
+  ok(await rp(`frlOn() && FRL.cfg.dur==="immer"`) && (await page.locator("#lsB [data-act=frlon]").getAttribute("aria-checked"))==="true", "Schalter „Standort teilen“ wirkt nicht");
+  ok(await rp(`frlG("u_anna")==="off"`), "Standard für Freunde sollte Aus sein");
+  await click('#lsB [data-act=frlje][data-uid=u_anna][data-v=e]'); await click('#lsB [data-act=frlje][data-uid=u_clara][data-v=c]'); await page.waitForTimeout(100);
+  ok(await rp(`frlG("u_anna")==="e" && frlG("u_clara")==="c" && frlG("u_ludwig")==="off" && frlTargets().length===2`), "Genau/Stadt/Aus je Freund wirkt nicht: "+await rp(`JSON.stringify(FRL.cfg.je)`));
+  await click('#lsB [data-act=frldur][data-v="1h"]'); ok(await rp(`FRL.cfg.dur==="1h" && frlMs(FRL.cfg.bis) > Date.now() + 3500e3`), "Dauer 1 Std. setzt kein Ende");
+  await click("#lsB [data-act=frlpause]"); await page.waitForTimeout(100);
+  ok(await rp(`frlPaused() > 0`) && /Wieder teilen/.test(await page.locator("#lsB .frl-pause").innerText()), "Pausieren wirkt nicht");
+  await click("#lsB [data-act=frlpause]"); ok(await rp(`!frlPaused()`), "Pause lässt sich nicht beenden");
+  await click("#laySub .ls-bk"); await page.waitForTimeout(150);
+  ok(/Freunde auf der Karte/.test(await page.locator("#lsT").innerText()) && /An · 2 Freunde/.test(await page.locator("#lsB").innerText()), "Zurück/Zusammenfassung falsch: "+await page.locator("#lsB").innerText());
+  // Freunde teilen mit mir: zwei nah beieinander (gebündelt), einer weiter weg
+  await rp(`(function(){ var n = Date.now(); CHPROF.u_anna = {name:"anna", photo:""}; CHPROF.u_clara = {name:"Clara", photo:""}; CHPROF.u_ludwig = {name:"Ludwig", photo:""};
+    FRL.list = [{uid:"u_anna", la:40.7300, lo:-73.9950, g:"e", city:"New York, Manhattan", at:n - 4*60e3, ex:n + 864e5}, {uid:"u_clara", la:40.7303, lo:-73.9952, g:"c", city:"New York", at:n - 50*60e3, ex:n + 864e5},
+      {uid:"u_ludwig", la:40.7600, lo:-73.9800, g:"e", city:"New York, Midtown", at:n - 2*3600e3, ex:n + 864e5}, {uid:"u_fremd", la:40.73, lo:-73.99, g:"e", city:"X", at:n, ex:n + 864e5}];
+    frlUi(); return true; })()`);
+  const rows = await page.locator("#lsB [data-act=frlhid]").count();
+  ok(rows===3, "„Wen du siehst“ sollte 3 Freunde zeigen (kein Nicht-Freund): "+rows); await shot("freunde-2-wen-sehen");
+  await click('#lsB [data-act=frlhid][data-uid=u_ludwig]'); ok(await rp(`frlVisible().length===2 && FRL.cfg.hid.u_ludwig===true`), "Ausblenden wirkt nicht");
+  await click('#lsB [data-act=frlhid][data-uid=u_ludwig]'); ok(await rp(`frlVisible().length===3`), "Einblenden wirkt nicht");
+  await click("#laySub .ls-x"); await page.waitForTimeout(150); ok(!(await visible("#laySub")), "× schließt den Bereich nicht");
+  await rp(`closeMenus(); map.jumpTo({center:[-73.99, 40.74], zoom:12}); scheduleOverlay(); true`); await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.__rp(`FRLMK.length > 0`), null, {timeout:4000}).catch(() => {});
+  const mk = JSON.parse(await rp(`JSON.stringify(FRLMK)`));
+  ok(mk.length===2 && mk.some(m => m.uids.length===2) && mk.some(m => m.uids.length===1), "Profilbilder nicht gebündelt: "+JSON.stringify(mk));
+  ok(!/anna|Clara|Ludwig/.test(await page.evaluate(() => document.getElementById("ov").textContent)), "Name auf der Karte sichtbar"); await shot("freunde-4-karte");
+  // Antippen des Bündels → Liste von unten „Hier · 2“ + „Weitere“
+  const g = mk.find(m => m.uids.length===2);
+  await rp(`tap(${g.x}, ${g.y}); true`); await page.waitForTimeout(400);
+  ok(await visible("#frlPop .pop-card"), "Liste öffnet nicht");
+  const lt = await page.locator("#frlPop").innerText();
+  ok(/Hier · 2/.test(lt) && /Weitere/.test(lt) && /Ludwig/.test(lt) && /vor 4 Min\./.test(lt), "Liste unvollständig: "+lt);
+  ok(await page.locator("#frlPop [data-act=frlchat]").count()===3, "Chat-Knopf je Freund fehlt");
+  const fb = await page.evaluate(() => { const r = document.querySelector("#frlPop .pop-card").getBoundingClientRect(); return {b:Math.round(r.bottom), H:innerHeight}; });
+  ok(Math.abs(fb.b - (fb.H - await LIFT())) < 3 || Math.abs(fb.b - fb.H) < 3, "Liste nicht als Bereich von unten: "+JSON.stringify(fb));
+  await shot("freunde-liste");
+  await click("#frlPop .pop-head .x"); await page.waitForTimeout(200); ok(!(await visible("#frlPop .pop-card")), "× schließt die Liste nicht");
+  // Freunde zeigen aus → keine Profilbilder; Teilen aus → nichts sichtbar
+  await rp(`frlSave({show:false}); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0`), "Freunde zeigen aus blendet nicht aus");
+  await rp(`frlSave({show:true}); frlSetOn(false); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0 && FRL.list.length===0`), "Teilen aus: Freunde bleiben sichtbar");
+});
+
 
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

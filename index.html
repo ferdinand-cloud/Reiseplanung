@@ -7239,6 +7239,53 @@ body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
 /* Feste Kopfzeile wackelt nicht beim Überscrollen (Fehlerprotokoll 08.12.2026): Seiten und Bereiche mit oben festem Kopf federn oben nicht nach –
    der Kopf steht, der Inhalt bleibt am Anfang. Weitere Behälter markiert 08b-chat-info.js (ovMark) beim ersten Berühren mit .ov-fest. */
 .ov-fest,.profview,.chi,.ag-card.ag-pg,.ag-card:has(> :is(.fr-head,.sh-head,.frp-h,.chi-top,.zhead,.pl-head)),#rc,#trc{overscroll-behavior-y:none !important}
+/* ===== Standort mit Freunden teilen (08.12.2026): Knopf „Freunde“ in der Werkzeug-Zeile, Bereich „Freunde auf der Karte“, Liste #frlPop ===== */
+body.k2e .ltools .lt-w{position:relative;display:grid;justify-items:center;min-width:0}
+body.k2e .ltools .lt-s{position:absolute;top:28px;left:calc(50% + 12px);width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--pg-top,#fff);box-shadow:0 1px 4px rgba(0,0,0,.2);display:grid;place-items:center;color:var(--ink);cursor:pointer}
+body.k2e .ltools .lt-s svg{width:12px;height:12px;transition:transform .2s}
+body.k2e .ltools .lt-s.open svg{transform:rotate(180deg)}
+body.k2e #laySub .ls-bk{grid-column:1;grid-row:2;width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;color:var(--ink);padding:0;cursor:pointer}
+body.k2e #laySub .ls-bk[hidden]{display:none}
+body.k2e #laySub .ls-bk svg{width:16px;height:16px}
+.frl-isl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;box-shadow:inset 0 0 0 .5px rgba(60,60,67,.10);margin:0 0 10px;overflow:hidden}
+.frl-li{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+div.frl-li{cursor:default}
+.frl-li + .frl-li{border-top:.5px solid rgba(60,60,67,.14)}
+.frl-lt{flex:1;min-width:0;display:grid;gap:2px}
+.frl-lt b{font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frl-lt small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.frl-h{font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:14px 4px 8px}
+.frl-note{font:400 13px/1.4 var(--f-body);color:var(--muted);margin:2px 4px 12px}
+.frl-av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;color:#fff;font:600 15px/1 var(--f-body)}
+.frl-av.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.frl-ic{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+.frl-ic svg{width:19px;height:19px}
+.frl-go{color:var(--muted);font:400 22px/1 var(--f-body)}
+.frl-ck{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(60,60,67,.3)}
+.frl-li[aria-checked="true"] .frl-ck{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
+.frl-sw{flex:none;width:51px;height:31px;border:0;border-radius:16px;background:rgba(120,120,128,.24);position:relative;padding:0;cursor:pointer;transition:background .2s}
+.frl-sw i{position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18);transition:transform .2s}
+.frl-sw[aria-checked="true"]{background:var(--accent)}
+.frl-sw[aria-checked="true"] i{transform:translateX(20px)}
+.frl-seg{flex:none;display:flex;gap:2px;padding:2px;border-radius:10px;background:rgba(118,118,128,.12)}
+.frl-seg button{border:0;background:none;padding:6px 9px;border-radius:8px;font:500 13px/1.1 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.frl-seg button[aria-checked="true"]{background:var(--pg-top,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(60,60,67,.1)}
+[data-theme=dark] .frl-seg button[aria-checked="true"]{background:#636366}
+.frl-foot{position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(to top,var(--pg-top,var(--sheet)) 70%,transparent)}
+.frl-pause{display:block;width:100%;height:50px;border:0;border-radius:25px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body);cursor:pointer}
+/* Liste beim Antippen eines Profilbilds */
+#frlPop .frl-body{padding:0 2px 6px}
+.frl-r{display:flex;align-items:center;gap:8px;padding:0 12px 0 0}
+.frl-r + .frl-r{border-top:.5px solid rgba(60,60,67,.14)}
+.frl-rm{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0 8px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.frl-rm .frl-av{width:42px;height:42px}
+.frl-t{flex:1;min-width:0;display:grid;gap:2px}
+.frl-t b{font:500 15.5px/1.25 var(--f-body)}
+.frl-t small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.frl-km{flex:none;font:400 13.5px/1 var(--f-body);color:var(--muted)}
+.frl-ch{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.frl-ch svg{width:18px;height:18px}
+.frl-t small,.frl-lt small{white-space:normal;overflow:visible;text-overflow:clip}
 /*@@ ende @@*/
 </style>
 </head>
@@ -7336,7 +7383,7 @@ body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
   <p class="note dnote" id="nbErr" hidden></p>
   <div class="hl-list" id="nbList"></div>
 </div>
-<div class="laysub" id="laySub" hidden role="dialog" aria-labelledby="lsT"><div class="ls-hd"><span class="ls-grip" aria-hidden="true"></span><button type="button" class="ls-x" data-act="lsback" aria-label="Schließen" title="Schließen">×</button><b id="lsT"></b><span></span></div><span class="ls-h" id="lsH"></span><div class="ls-b" id="lsB"></div></div>
+<div class="laysub" id="laySub" hidden role="dialog" aria-labelledby="lsT"><div class="ls-hd"><span class="ls-grip" aria-hidden="true"></span><button type="button" class="ls-bk" data-act="lsback" aria-label="Zurück" title="Zurück" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button><button type="button" class="ls-x" data-act="lsback" aria-label="Schließen" title="Schließen">×</button><b id="lsT"></b><span></span></div><span class="ls-h" id="lsH"></span><div class="ls-b" id="lsB"></div></div>
 <input type="file" id="cphIn" accept="image/*,image/heic,image/heif" multiple hidden>
 <div class="banner" id="pick" hidden><span>Tippe auf die Karte, um den Ort zu setzen.</span><button type="button" id="pickCancel">Abbrechen</button></div>
 <div class="mapnote" id="mapnote" hidden></div>
@@ -8566,8 +8613,8 @@ function authApply(u){
       blog("Anmeldung: "+(u ? "ja" : "nein")+", vorher "+(was ? "angemeldet" : "nicht")+", noTrip "+noTrip());
       if(u && was!==u.uid && noTrip()) bootWait(u); else if(!u) bootDone(true);
       if(u){ tlCfgLoad(); satCfgLoad(); } // bei jedem Start, nicht nur bei neuer Anmeldung (die Anmeldung bleibt über Neustarts bestehen)
-      if(u && was!==u.uid){ acctMigrate().then(function(){ acctLive(); setTimeout(phFlush, 1500); cmWatch(); frWatch(); ntStart(); }); }
-      if(!u){ pvStopAll(); if(fbUnsub){ fbUnsub(); fbUnsub = null; } if(invUnsub){ invUnsub(); invUnsub = null; } if(VL.unsub){ VL.unsub(); VL.unsub = null; VL.req = []; } if(cmUnsub){ cmUnsub(); cmUnsub = null; } frStop(); ntStop(); acct.state = "off"; INVITES = []; invBadge(); }
+      if(u && was!==u.uid){ acctMigrate().then(function(){ acctLive(); setTimeout(phFlush, 1500); cmWatch(); frWatch(); ntStart(); if(typeof frlStart==="function") frlStart(); }); }
+      if(!u){ pvStopAll(); if(fbUnsub){ fbUnsub(); fbUnsub = null; } if(invUnsub){ invUnsub(); invUnsub = null; } if(VL.unsub){ VL.unsub(); VL.unsub = null; VL.req = []; } if(cmUnsub){ cmUnsub(); cmUnsub = null; } frStop(); ntStop(); if(typeof frlStop==="function") frlStop(); acct.state = "off"; INVITES = []; invBadge(); }
       acct.ready = true; renderGate(); refreshSettings();
     })();
 }
@@ -8604,7 +8651,7 @@ function frWatch(){
     FRREADY = gotI && gotO; folMail(); aboSync(); stSync(); if(DC.live) dcLoad(); if(FRREADY && typeof anSync==="function") setTimeout(anSync, 1500);
     setNavDot(INVITES.length > 0 || frUnread() > 0);
     var fb = $("frBadge"), un = frUnread(); if(fb){ fb.hidden = !un; fb.textContent = un; }
-    frNotify(); pfoMyCount(folOk!==false);
+    frNotify(); pfoMyCount(folOk!==false); if(typeof frlFriends==="function") frlFriends();
     refreshSettings(); if(FRPOP==="req") frPopRender(); if(tab==="trip") renderSheet();
     var sig = [FR.friends.length, ABO.c.length, un].join(); if(profOpen && sig!==frSig) renderProfile(); frSig = sig;
   };
@@ -11333,7 +11380,8 @@ function locWipe(){ if(!acct.user || !fbDb) return; var me0 = acct.user.uid; loc
 function setGhost(on){
   lsSet(ghostKey(), on ? "1" : "0"); ghostBtn();
   if(on){ locWipe(); toast("Privatsphäre-Modus an – dein Standort wird nicht geteilt", false); }
-  else { locShare(true); toast(locTargets().length ? "Dein Standort wird wieder mit Mitreisenden und Beobachtern geteilt" : "Privatsphäre-Modus aus", false); if(!me && watchId===null) startLocate(true); }
+  if(typeof frlTick==="function") frlTick(true); // Privatsphäre-Modus = Hauptschalter auch für „Standort mit Freunden teilen“
+  if(!on){ locShare(true); toast(locTargets().length ? "Dein Standort wird wieder mit Mitreisenden und Beobachtern geteilt" : "Privatsphäre-Modus aus", false); if(!me && watchId===null) startLocate(true); }
   scheduleOverlay();
 }
 function ghostBtn(){ var b = $("ghostBtn"); if(!b) return; var on = ghostOn(); b.hidden = !acct.user; /* eigener Standort ist in jedem Modus sichtbar → Privatsphäre immer bedienbar (nicht an isRO koppeln) */ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
@@ -14441,7 +14489,8 @@ function acctWipe(me){
       return quiet(fbDb.runTransaction(function(tx){ return tx.get(m).then(function(md){ return tx.get(s).then(function(sd){ if(md.exists){ tx.set(s, {n:Math.max(0, (sd.exists ? sd.data().n||0 : 0) - 1)}); tx.delete(m); } }); }); })); }));
   }).then(function(){ return fbDb.collection("abos").doc(me).delete(); }));
   var an = typeof anWipe==="function" ? quiet(anWipe(me, each)) : Promise.resolve(); // Ankündigungen, Eingang, erhaltene Tipps
-  return Promise.all([trips, inv, fol, frq, pub, abo, an]).then(function(){
+  var frl = typeof frlWipe==="function" ? quiet(frlWipe(me)) : Promise.resolve(); // Standort bei Freunden + eigene Einstellungen
+  return Promise.all([trips, inv, fol, frq, pub, abo, an, frl]).then(function(){
     // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
     return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
       return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});
@@ -20525,7 +20574,7 @@ function drawOverlay(){
   })();
   if(far) farDraw(MK);
   mkSet();
-  s += drawLocs(); ghostBtn();
+  s += drawLocs() + (typeof frlDraw==="function" ? frlDraw() : ""); ghostBtn();
   s += flushLabels(MK) + clSvg; // zusammengefasste Punkte und Gruppen-Kapseln über Wegen und Linien
   var dl = draft.open ? parseLoc(draft.loc) : null;
   if(dl){ var pq = pt(dl); s += "<circle cx=\""+f1(pq[0])+"\" cy=\""+f1(pq[1])+"\" r=\"7\" fill=\"var(--land)\" stroke=\"var(--ink)\" stroke-width=\"2.5\" stroke-dasharray=\"3 3\"/>"; }
@@ -20742,7 +20791,7 @@ function startLocate(silent){
     me = {la:pos.coords.latitude, lo:pos.coords.longitude, acc:pos.coords.accuracy, hd:pos.coords.heading, spd:pos.coords.speed};
     if(me.acc < 60){ var lt = trail[trail.length-1]; if(!lt || dist(lt, me) > 6){ trail.push({la:me.la, lo:me.lo, t:Date.now()}); if(trail.length > 400) trail.shift(); } }
     if(firstFix){ firstFix = false; centerOn(me, 15.5); }
-    setLocBtn(); scheduleOverlay(); locShare();
+    setLocBtn(); scheduleOverlay(); locShare(); if(typeof frlTick==="function") frlTick();
     // Orts-Pop-up bei Standort-Updates höchstens alle 15 s neu aufbauen (sonst flackert es)
     if(sel && !$("card").hidden && Date.now() - (window.__cardLoc||0) > 15000){ window.__cardLoc = Date.now(); renderCard(); }
     var oldA = meA; meAnchor(); if(meA!==oldA && cur===todayKey()){ if(tab==="day") renderSheetSoon(); scheduleOverlay(); }
@@ -21375,6 +21424,7 @@ function tap(x, y){
     else { var ll = map.unproject([x, y]); addVia(lp[0], lp[1], {la:ll.lat, lo:ll.lng}); }
     viaBanner(); scheduleOverlay(); renderSheetSoon(); return;
   }
+  if(typeof frlTap==="function" && frlTap(x, y)) return; // Freunde (Profilbild) antippen → Liste von unten
   var lhit = LOCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; })[0];
   if(!lhit && flTap(x, y)) return;
   if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
@@ -28740,6 +28790,7 @@ function k2Tools(pitch){
   var ks = [kb("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", p3)];
   if(d) ks.push(kb("k2fit", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M10 1v3M10 16v3M1 10h3M16 10h3\"/></svg>", "Tagesroute"));
   if(gh && !gh.hidden) ks.push(kb("k2ghost", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z\"/><circle cx=\"8\" cy=\"9\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\".9\" fill=\"currentColor\"/></svg>", "Privatsphäre", ghostOn()));
+  if(typeof frlToolBtn==="function") ks.push(frlToolBtn()); // Freunde auf der Karte (Ferdinand 08.12.2026): Schalter + ⌄ für den Bereich
   el.innerHTML = ks.join("");
   k2LayKbs();
 }
@@ -28799,21 +28850,28 @@ document.addEventListener("click", function(e){
   else if(a==="k2lk"){ e.stopPropagation(); var li = $(t.getAttribute("data-in")); if(li) li.click(); k2LayKbs(); setTimeout(k2LayKbs, 60); }
   else if(a==="k2lsub"){ e.stopPropagation(); var lk = t.getAttribute("data-k"); if(LF.k===lk) lfClose(); else lfOpen(lk); }
   else if(a==="k2ghost"){ e.stopPropagation(); setGhost(!ghostOn()); k2Tools(); }
+  else if(a==="k2frl"){ e.stopPropagation(); if(!frlOn()) lfOpen("frl"); else { frlSave({show:!frlShow()}); } k2Tools(); }   // teilt man noch nicht, sieht man niemanden → gleich die Einstellungen
+  else if(a==="k2frlsub"){ e.stopPropagation(); if(LF.k==="frl") lfClose(); else lfOpen("frl"); k2Tools(); }
 }, true);
 /* Filter als zweiter Bereich von unten (Ferdinand 08.12.2026): ⌄ an ÖPNV, Wünsche oder Cafés öffnet #laySub über dem Karten-Menü.
    Die bisherigen Auswahlen (#lTrGrp, #wishCats, #poiCats) samt ihrer Logik werden dafür hineinverschoben und beim Schließen zurückgelegt.
    Linien eines Verkehrsmittels: zweite Seite im selben Bereich (data-pg), ‹ führt zurück zur Liste. */
 var LF = {k:null, pg:null, home:{}};
 var LFBACK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.5 5.5 8l4.5 4.5\"/></svg>";
-var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Wünsche", poi:"Cafés, Lokale & Sehenswertes"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien"};
+var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Wünsche", poi:"Cafés, Lokale & Sehenswertes", frl:"Freunde auf der Karte"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien", frl:""};
 function lfRender(k){ if(k==="tr"){ trOpen0 = true; trSync(); } else { lcatOpen[k] = true; if(k==="poi") renderPoiCats(); else renderWishCats(); } }
 function lfHead(){
   var x = document.querySelector("#laySub .ls-x"), pg = LF.pg;
   $("lsT").textContent = pg ? pg.t : LFTTL[LF.k] || ""; $("lsH").textContent = LFH[LF.k] || "";
-  x.innerHTML = pg ? LFBACK : "×"; x.setAttribute("aria-label", pg ? "Zurück" : "Schließen"); x.title = pg ? "Zurück" : "Schließen";
+  // Freunde (frl): ‹ links, × bleibt rechts (Regel 08.12.); die älteren Filter tauschen × gegen ‹
+  var own = LF.k==="frl", bk = document.querySelector("#laySub .ls-bk"); if(bk) bk.hidden = !(own && pg);
+  x.setAttribute("data-act", own ? "lsclose" : "lsback");
+  x.innerHTML = pg && !own ? LFBACK : "×"; x.setAttribute("aria-label", pg && !own ? "Zurück" : "Schließen"); x.title = pg && !own ? "Zurück" : "Schließen";
   if(pg) $("laySub").setAttribute("data-pg", pg.k); else $("laySub").removeAttribute("data-pg");
 }
 function lfOpen(k){
+  if(k==="frl"){ if(LF.k) lfClose(true); var L0 = $("layers"), lh0 = L0.getBoundingClientRect().height; if(lh0) L0.style.height = lh0+"px";
+    LF.k = k; LF.pg = null; $("lsB").innerHTML = ""; $("lsB")._frl = ""; frlUi(); $("laySub").hidden = false; document.body.classList.add("k2sub"); $("laySub").scrollTop = 0; k2LayKbs(); return; }
   if(!LFID[k]) return; if(LF.k) lfClose(true);
   var el = $(LFID[k]); if(!el) return;
   if(!LF.home[k]){ LF.home[k] = document.createComment("laySub:"+k); el.parentNode.insertBefore(LF.home[k], el); }
@@ -28830,10 +28888,12 @@ function lfPage(kind, key){
 }
 function lfBack(){
   if(!LF.pg){ lfClose(); return; }
+  if(LF.pg.kind==="frl"){ LF.pg = null; $("lsB")._frl = ""; frlUi(); $("laySub").scrollTop = 0; return; }
   var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); lfHead();
 }
 function lfClose(keep){
   if(!LF.k) return; var k = LF.k, el = $(LFID[k]), h = LF.home[k];
+  if(k==="frl"){ LF.k = null; LF.pg = null; $("lsB").innerHTML = ""; $("lsB")._frl = ""; if(!keep){ $("laySub").hidden = true; document.body.classList.remove("k2sub"); $("layers").style.height = ""; } lfHead(); k2LayKbs(); if(!$("layers").hidden) k2Tools(); return; }
   if(LF.pg){ var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); }
   if(el && h && h.parentNode) h.parentNode.insertBefore(el, h.nextSibling);
   LF.k = null; if(k==="tr"){ trOpen0 = false; trSync(); } else { lcatOpen[k] = false; if(k==="poi") renderPoiCats(); else renderWishCats(); }
@@ -28841,10 +28901,10 @@ function lfClose(keep){
 }
 // Linien-Pfeil im Bereich: zweite Seite statt Aufklappen darunter; Tipp auf das Karten-Menü dahinter schließt nur den Bereich
 $("laySub").addEventListener("click", function(e){
-  var t = e.target.closest && e.target.closest("[data-act=lnfold],[data-act=dfold],[data-act=lsback]"); if(!t) return;
+  var t = e.target.closest && e.target.closest("[data-act=lnfold],[data-act=dfold],[data-act=lsback],[data-act=lsclose]"); if(!t) return;
   e.stopPropagation(); e.preventDefault();
   var a = t.getAttribute("data-act");
-  if(a==="lsback") lfBack(); else if(a==="lnfold") lfPage("ln", t.getAttribute("data-k")); else lfPage("d", t.getAttribute("data-m"));
+  if(a==="lsclose") lfClose(); else if(a==="lsback") lfBack(); else if(a==="lnfold") lfPage("ln", t.getAttribute("data-k")); else lfPage("d", t.getAttribute("data-m"));
 }, true);
 $("layers").addEventListener("click", function(e){ if(!LF.k || !e.isTrusted) return; e.stopPropagation(); e.preventDefault(); lfClose(); }, true);
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});
@@ -29223,6 +29283,266 @@ function nbSync(){
   var ed = document.createElement("div"); ed.id = "nbEdge"; ed.setAttribute("aria-hidden", "true"); sheet.parentNode.insertBefore(ed, sheet);
   nbSync();
 })();
+/*@@ src/teile/23-freunde-standort.js @@*/
+/* ---------- Standort mit Freunden teilen (Ferdinand 08.12.2026, Bauauftrag Projektdatei standort-freunde/konzept.md) ----------
+   Freunde erscheinen auf der HAUPTKARTE (keine eigene Seite): Knopf „Freunde“ in der Werkzeug-Zeile des Karten-Menüs (k2Tools),
+   ⌄ öffnet den zweiten Bereich von unten (#laySub, LF.k = "frl") „Freunde auf der Karte“, zweite Seite „Mein Standort teilen“.
+   Auf der Karte nur Profilbilder ohne Namen, nahe Personen gebündelt mit Zahl; Antippen öffnet die Liste als Bereich von unten (#frlPop).
+   Daten „Briefkasten je Empfänger“ (Firestore-Regeln 16):
+   - fl/{empfänger}/von/{absender} = {la, lo, g:'e'|'c', city, at (Serverzeit), ex (Ablauf +24 Std.)} – jede Person bekommt nur ihre eigene Kopie;
+     bei „Stadt“ (g 'c') sind die Koordinaten auf 0,05° (~5 km) gerundet, der genaue Wert wird für diese Person nie gespeichert.
+   - flcfg/{uid} = eigene Einstellungen {on, dur, bis, pause, nf, je:{uid:'e'|'c'|'off'}, show, hid:{uid:true}, at} – nur die Person selbst.
+   - Nur wer teilt, sieht: Lesen von fl/{ich}/von erlauben die Regeln nur, solange flcfg/{ich}.on (und bis nicht abgelaufen).
+   Web-App: Position nur, solange die App offen ist (Hintergrund später in der iPhone-App). Privatsphäre-Modus (#ghostBtn) ist Hauptschalter. */
+var FRL = {cfg:{}, got:false, cu:null, lu:null, list:[], sent:{}, lastW:0, lastP:null, lastSig:"", geo:null, geoP:null, geoBusy:false, at:null, timer:null};
+var FRL_DUR = [["1h", "1 Std."], ["heute", "Heute"], ["immer", "Immer"]], FRL_G = [["e", "Genau"], ["c", "Stadt"], ["off", "Aus"]];
+function frlMe(){ return acct.user ? acct.user.uid : null; }
+function frlTs(ms){ try { return window.firebase.firestore.Timestamp.fromMillis(ms); } catch(e){ return ms; } }
+function frlMs(v){ return v && v.toMillis ? v.toMillis() : typeof v==="number" ? v : 0; }
+function frlCfgRef(){ return fbDb.collection("flcfg").doc(frlMe()); }
+function frlBox(to){ return fbDb.collection("fl").doc(to).collection("von"); }
+/* eingeschaltet und Dauer nicht abgelaufen (wie die Regel flOn) */
+function frlOn(){ var c = FRL.cfg; return !!(c.on && (!c.bis || frlMs(c.bis) > Date.now())); }
+function frlPaused(){ var p = frlMs(FRL.cfg.pause); return p > Date.now() ? p : 0; }
+function frlShow(){ return FRL.cfg.show!==false; }
+function frlG(u){ var j = FRL.cfg.je || {}; return j[u] || FRL.cfg.nf || "off"; }
+function frlTargets(){ return FR.friends.filter(function(f){ return frlG(f.uid)!=="off"; }); }
+function frlHm(ms){ var d = new Date(ms); return d.getHours()+":"+("0"+d.getMinutes()).slice(-2); }
+function frlSentKey(){ return "rp-frl-sent-"+(frlMe()||""); }
+function frlSentSave(){ lsSet(frlSentKey(), JSON.stringify(FRL.sent)); }
+
+/* ---------- Einstellungen laden/speichern ---------- */
+function frlStart(){
+  if(!FRL || !fbDb || !frlMe() || FRL.cu) return;
+  try { FRL.sent = JSON.parse(lsGet(frlSentKey())||"{}") || {}; } catch(e){ FRL.sent = {}; }
+  FRL.cu = frlCfgRef().onSnapshot(function(d){ FRL.cfg = d.exists ? d.data() || {} : {}; FRL.got = true; frlCfgGot(); }, function(){ FRL.got = true; });
+  clearInterval(FRL.timer); FRL.timer = setInterval(function(){ if(document.visibilityState==="visible") frlTick(); }, 60000);
+}
+function frlStop(){
+  if(!FRL) return;
+  if(FRL.cu){ FRL.cu(); FRL.cu = null; } frlListen(false); clearInterval(FRL.timer); FRL.timer = null;
+  FRL.cfg = {}; FRL.got = false; FRL.list = []; FRL.sent = {}; FRL.lastW = 0; FRL.lastSig = ""; scheduleOverlay();
+}
+function frlCfgGot(){
+  frlListen(frlOn());
+  if(frlOn() && !frlPaused() && !ghostOn() && watchId===null && navigator.permissions && navigator.permissions.query){
+    navigator.permissions.query({name:"geolocation"}).then(function(r){ if(r.state==="granted" && watchId===null) startLocate(true); }, function(){});
+  }
+  frlTick(); frlUi(); scheduleOverlay();
+}
+function frlSave(patch){
+  if(!frlMe()) return Promise.resolve();
+  // sofort anzeigen, Server bestätigt per onSnapshot; Karten (je, hid) werden wie beim Speichern mit merge zusammengeführt
+  Object.keys(patch).forEach(function(k){ FRL.cfg[k] = (k==="je" || k==="hid") ? Object.assign({}, FRL.cfg[k] || {}, patch[k]) : patch[k]; });
+  patch.at = Date.now();
+  frlUi(); frlListen(frlOn()); frlTick(true); scheduleOverlay();
+  if(!fbDb) return Promise.resolve();
+  return frlCfgRef().set(patch, {merge:true}).catch(function(e){ toast("Speichern fehlgeschlagen – bitte erneut versuchen.", false); });
+}
+function frlBisFor(dur){ var n = Date.now(); if(dur==="1h") return frlTs(n + 3600e3); if(dur==="heute"){ var d = new Date(); d.setHours(23, 59, 59, 0); return frlTs(d.getTime()); } return null; }
+function frlSetOn(on){
+  if(!on){ frlSave({on:false, bis:null, pause:null}); return; }
+  var go = function(){ lsSet("rp-frl-ok-"+frlMe(), "1"); var dur = FRL.cfg.dur || "immer"; frlSave({on:true, dur:dur, bis:frlBisFor(dur), pause:null}); if(watchId===null && !ghostOn()) startLocate(true); };
+  if(lsGet("rp-frl-ok-"+frlMe())==="1"){ go(); return; }
+  askConfirm("Standort mit Freunden teilen?", "Nur Freunde, die du auswählst, sehen dich – genau oder nur die Stadt, nie Abonnenten. Gespeichert wird nur deine letzte Position, kein Verlauf; nach 24 Std. ohne Aktualisierung wird sie gelöscht. Freunde siehst du nur, solange du selbst teilst. Du kannst es jederzeit ausschalten.", "Einschalten", go);
+}
+
+/* ---------- Lesen: ein Listener auf den eigenen Briefkasten (nur erlaubt, solange man selbst teilt) ---------- */
+function frlListen(on){
+  if(!on){ if(FRL.lu){ FRL.lu(); FRL.lu = null; } if(FRL.list.length){ FRL.list = []; scheduleOverlay(); frlUi(); } return; }
+  if(FRL.lu || !fbDb || !frlMe()) return;
+  FRL.lu = frlBox(frlMe()).onSnapshot(function(qs){
+    FRL.list = qs.docs.map(function(d){ var v = d.data() || {}; return {uid:d.id, la:+v.la, lo:+v.lo, g:v.g, city:v.city||"", at:frlMs(v.at), ex:frlMs(v.ex)}; })
+      .filter(function(v){ return isFinite(v.la) && isFinite(v.lo) && v.at; });
+    FRL.list.forEach(function(v){ chProf(v.uid); });
+    scheduleOverlay(); frlUi();
+  }, function(){ FRL.lu = null; FRL.list = []; scheduleOverlay(); });
+}
+/* sichtbare Freunde: noch befreundet, nicht abgelaufen, nicht ausgeblendet */
+function frlVisible(all){
+  var now = Date.now(), fr = {}; FR.friends.forEach(function(f){ fr[f.uid] = 1; });
+  var hid = FRL.cfg.hid || {};
+  return FRL.list.filter(function(v){ return fr[v.uid] && (!v.ex || v.ex > now) && now - v.at < 864e5 && (all || !hid[v.uid]); });
+}
+
+/* ---------- Schreiben: eigene Position in die Briefkästen der Freunde (nur bei offener App) ---------- */
+function frlWant(){ return frlOn() && !frlPaused() && !ghostOn() && !!acct.user && !!fbDb; }
+function frlWipeOut(){
+  var me0 = frlMe(); if(!me0 || !fbDb) return;
+  Object.keys(FRL.sent).forEach(function(u){ frlBox(u).doc(me0).delete().catch(function(){}); });
+  FRL.sent = {}; frlSentSave(); FRL.lastSig = ""; FRL.lastW = 0;
+}
+function frlCity(p){
+  // Ort nur neu bestimmen, wenn man sich gut 1,5 km bewegt hat
+  if(FRL.geo && FRL.geoP && dist(FRL.geoP, p) < 1500) return Promise.resolve(FRL.geo);
+  if(!navigator.onLine || FRL.geoBusy) return Promise.resolve(FRL.geo || {c:"", d:""});
+  FRL.geoBusy = true;
+  return fetch("https://photon.komoot.io/reverse?lat="+p.la.toFixed(4)+"&lon="+p.lo.toFixed(4)+"&lang=de&limit=1").then(function(r){ return r.json(); }).then(function(j){
+    var pr = (j && j.features && j.features[0] || {}).properties || {};
+    FRL.geo = {c:String(pr.city || pr.town || pr.village || pr.county || pr.state || "").slice(0, 60), d:String(pr.district || pr.locality || pr.suburb || "").slice(0, 40)}; FRL.geoP = {la:p.la, lo:p.lo};
+    FRL.geoBusy = false; return FRL.geo;
+  }).catch(function(){ FRL.geoBusy = false; return FRL.geo || {c:"", d:""}; });
+}
+function frlRound(x){ return Math.round(x*20)/20; }
+function frlTick(force){
+  if(!FRL || !acct.user || !fbDb || !FRL.got) return;
+  if(!frlWant()){ if(Object.keys(FRL.sent).length) frlWipeOut(); return; }
+  var me0 = frlMe(), tg = frlTargets(), want = {};
+  tg.forEach(function(f){ want[f.uid] = frlG(f.uid); });
+  // nicht mehr gewünschte Empfänger (Aus, Freundschaft beendet): Kopie sofort löschen
+  var drop = Object.keys(FRL.sent).filter(function(u){ return !want[u]; });
+  drop.forEach(function(u){ frlBox(u).doc(me0).delete().catch(function(){}); delete FRL.sent[u]; });
+  if(drop.length) frlSentSave();
+  if(!me || !tg.length) return;
+  var now = Date.now(), sig = JSON.stringify(want), cell = frlRound(me.la)+","+frlRound(me.lo);
+  var changed = sig!==FRL.lastSig, moved = !FRL.lastP || dist(FRL.lastP, me) > 300, cellCh = !FRL.lastP || cell!==frlRound(FRL.lastP.la)+","+frlRound(FRL.lastP.lo);
+  var hasE = tg.some(function(f){ return want[f.uid]==="e"; });
+  // höchstens alle 2 Min.; sonst bei Bewegung > 300 m (genau) bzw. Stadtwechsel (Stadt), spätestens alle 15 Min.
+  if(!changed && !force && now - FRL.lastW < 120e3) return;
+  if(!changed && !(hasE ? moved : cellCh) && now - FRL.lastW < 15*60e3) return;
+  FRL.lastW = now; FRL.lastSig = sig; FRL.lastP = {la:me.la, lo:me.lo};
+  var p = {la:me.la, lo:me.lo};
+  frlCity(p).then(function(geo){
+    if(!frlWant()) return;
+    var FV = window.firebase.firestore.FieldValue, ex = frlTs(Date.now() + 864e5);
+    tg.forEach(function(f){ var g = want[f.uid];
+      var d = g==="e" ? {la:+p.la.toFixed(5), lo:+p.lo.toFixed(5), g:"e", city:[geo.c, geo.d].filter(Boolean).join(", ")} : {la:frlRound(p.la), lo:frlRound(p.lo), g:"c", city:geo.c};
+      d.at = FV.serverTimestamp(); d.ex = ex;
+      frlBox(f.uid).doc(me0).set(d).then(function(){ FRL.sent[f.uid] = g; frlSentSave(); }, function(){});
+      FRL.sent[f.uid] = g; });
+    frlSentSave();
+  });
+}
+/* Konto löschen / Abmelden: eigene Kopien bei allen Freunden entfernen */
+function frlWipe(me0){
+  var ps = []; try { var s = JSON.parse(lsGet("rp-frl-sent-"+me0)||"{}") || {}; Object.keys(s).forEach(function(u){ ps.push(frlBox(u).doc(me0).delete().catch(function(){})); }); } catch(e){}
+  FR.friends.forEach(function(f){ ps.push(frlBox(f.uid).doc(me0).delete().catch(function(){})); });
+  ps.push(fbDb.collection("flcfg").doc(me0).delete().catch(function(){}));
+  return Promise.all(ps);
+}
+function frlFriends(){ if(FRL && FRL.got){ frlTick(); frlUi(); } }
+
+/* ---------- Karte: Profilbilder (ohne Namen), nahe Personen gebündelt ---------- */
+var FRLMK = [];
+function frlAvSvg(x, y, r, u, op){
+  var p = CHPROF[u] || {}, nm = chName(u), id = "fq"+u.replace(/[^A-Za-z0-9]/g, "")+Math.round(x)+"_"+Math.round(y);
+  var s = "<g opacity=\""+op+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y+1.5)+"\" r=\""+(r+2.5)+"\" fill=\"#000\" opacity=\".16\"/><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+(r+2.5)+"\" fill=\"#fff\"/>";
+  if(p.photo) s += "<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+r+"\"/></clipPath><image href=\""+p.photo+"\" x=\""+f1(x-r)+"\" y=\""+f1(y-r)+"\" width=\""+2*r+"\" height=\""+2*r+"\" clip-path=\"url(#"+id+")\" preserveAspectRatio=\"xMidYMid slice\"/>";
+  else s += "<circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+r+"\" fill=\"hsl("+chHue(u)+" 28% 62%)\"/><text x=\""+f1(x)+"\" y=\""+f1(y+r*.36)+"\" text-anchor=\"middle\" font-size=\""+Math.round(r*1.05)+"\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>";
+  return s+"</g>";
+}
+function frlDraw(){
+  if(!FRL) return ""; FRLMK = [];
+  if(!frlShow() || !FRL.list.length) return "";
+  var now = Date.now(), pts = [];
+  frlVisible().forEach(function(v){ var q = pt(v); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });
+  pts.sort(function(a, b){ return b.v.at - a.v.at; });
+  var cl = [];
+  pts.forEach(function(p){ var c = cl.filter(function(c){ return Math.hypot(c.x - p.x, c.y - p.y) < 40; })[0];
+    if(c) c.m.push(p.v); else cl.push({x:p.x, y:p.y, m:[p.v]}); });
+  var s = "";
+  cl.forEach(function(c){
+    var r = 17, a = c.m[0], op = now - a.at > 3600e3 ? .6 : 1;
+    if(c.m.length > 1) s += frlAvSvg(c.x - 11, c.y - 5, r - 2, c.m[1].uid, op*.95);
+    s += frlAvSvg(c.x, c.y, r, a.uid, op);
+    if(c.m.length > 1) s += "<g><circle cx=\""+f1(c.x+15)+"\" cy=\""+f1(c.y-15)+"\" r=\"9.5\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(c.x+15)+"\" y=\""+f1(c.y-11.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+c.m.length+"</text></g>";
+    FRLMK.push({x:c.x, y:c.y, uids:c.m.map(function(v){ return v.uid; })});
+  });
+  return s;
+}
+function frlTap(x, y){
+  if(!FRLMK) return false; var h = FRLMK.filter(function(m){ return Math.hypot(m.x - x, m.y - y) < 24; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
+  if(!h) return false; frlListOpen(h.uids); return true;
+}
+
+/* ---------- Liste beim Antippen: Bereich von unten „Freunde“ (Hier · N, Weitere) ---------- */
+var FRLHERE = null, FRLCH = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg>"; // wie Chat in der Leiste
+function frlAgo(at){ var m = Math.round((Date.now() - at)/60000); return m < 1 ? "gerade eben" : m < 60 ? "vor "+m+" Min." : m < 24*60 ? "vor "+Math.round(m/60)+" Std." : "gestern"; }
+function frlKm(v){ if(!me) return ""; var d = dist(me, v)/1000; return d < 1 ? "< 1 "+uLbl() : kmN(d < 10 ? Math.round(d*10)/10 : Math.round(d))+" "+uLbl(); }
+function frlRow(v){
+  return "<div class=\"frl-r\" role=\"listitem\"><button type=\"button\" class=\"frl-rm\" data-act=\"frlgo\" data-uid=\""+esc(v.uid)+"\" aria-label=\""+esc(chName(v.uid))+" auf der Karte zeigen\">"+chAv(v.uid, "frl-av")+
+    "<span class=\"frl-t\"><b>"+esc(chName(v.uid))+"</b><small>"+esc([v.city || (v.g==="c" ? "Ungefährer Ort" : ""), frlAgo(v.at)].filter(Boolean).join(" · "))+"</small></span>"+
+    "<span class=\"frl-km\">"+esc(frlKm(v))+"</span></button>"+
+    "<button type=\"button\" class=\"frl-ch\" data-act=\"frlchat\" data-uid=\""+esc(v.uid)+"\" aria-label=\"Nachricht an "+esc(chName(v.uid))+"\">"+FRLCH+"</button></div>";
+}
+function frlListOpen(here){
+  FRLHERE = here || FRLHERE || [];
+  var vis = frlVisible(), by = {}; vis.forEach(function(v){ by[v.uid] = v; });
+  var h1 = FRLHERE.map(function(u){ return by[u]; }).filter(Boolean), hs = {}; h1.forEach(function(v){ hs[v.uid] = 1; });
+  var rest = vis.filter(function(v){ return !hs[v.uid]; }).sort(function(a, b){ return me ? dist(me, a) - dist(me, b) : b.at - a.at; });
+  var el = buPop("frlPop", frlListClose);
+  var body = (h1.length ? "<div class=\"frl-h\">Hier · "+h1.length+"</div><div class=\"frl-isl\" role=\"list\">"+h1.map(frlRow).join("")+"</div>" : "")+
+    (rest.length ? "<div class=\"frl-h\">"+(h1.length ? "Weitere" : "Freunde")+"</div><div class=\"frl-isl\" role=\"list\">"+rest.map(frlRow).join("")+"</div>" : "")+
+    (!h1.length && !rest.length ? "<p class=\"note\">Gerade teilt niemand seinen Standort mit dir.</p>" : "");
+  buShow(el, "<div class=\"pop-card frl-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"frlT\">"+buHead("<span id=\"frlT\">Freunde</span>", "data-act=\"frlx\"")+"<div class=\"frl-body\">"+body+"</div></div>");
+  el.onclick = function(ev){ var t = ev.target.closest && ev.target.closest("[data-act]"); if(!t) return; ev.stopPropagation(); var a = t.getAttribute("data-act"), u = t.getAttribute("data-uid");
+    if(a==="frlx") frlListClose();
+    else if(a==="frlgo"){ var v = by[u]; if(v && map) map.flyTo({center:[v.lo, v.la], zoom:Math.max(map.getZoom(), v.g==="c" ? 10 : 14), duration:900}); }
+    else if(a==="frlchat"){ var cid = chWith(u); if(!cid) return; frlListClose(); openChPage(cid); } };
+}
+function frlListClose(){ var el = $("frlPop"); if(el){ el.hidden = true; el.innerHTML = ""; } FRLHERE = null; }
+
+/* ---------- Karten-Menü: Knopf „Freunde“ (Werkzeug-Zeile) und Bereich „Freunde auf der Karte“ ---------- */
+var FRLICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+IC.friends+"</svg>";
+function frlToolBtn(){
+  if(!FRL || !acct.user) return "";
+  var on = frlOn() && frlShow(), sub = LF.k==="frl";
+  return "<div class=\"lt-w\"><button type=\"button\" class=\"lt-k\" data-act=\"k2frl\" role=\"switch\" aria-checked=\""+on+"\" aria-label=\"Freunde auf der Karte "+(on ? "an" : "aus")+"\"><span class=\"lt-c\">"+FRLICO+"</span><span class=\"lt-t\">Freunde</span></button>"+
+    "<button type=\"button\" class=\"lt-s"+(sub ? " open" : "")+"\" data-act=\"k2frlsub\" aria-expanded=\""+sub+"\" aria-label=\"Freunde auf der Karte einstellen\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6l4 4 4-4\"/></svg></button></div>";
+}
+function frlSw(act, on, lbl){ return "<button type=\"button\" class=\"frl-sw\" data-act=\""+act+"\" role=\"switch\" aria-checked=\""+on+"\" aria-label=\""+esc(lbl)+"\"><i></i></button>"; }
+function frlSeg(act, opts, val, lbl, uid){ return "<div class=\"frl-seg\" role=\"radiogroup\" aria-label=\""+esc(lbl)+"\">"+opts.map(function(o){ return "<button type=\"button\" role=\"radio\" aria-checked=\""+(o[0]===val)+"\" data-act=\""+act+"\" data-v=\""+o[0]+"\""+(uid ? " data-uid=\""+esc(uid)+"\"" : "")+">"+o[1]+"</button>"; }).join("")+"</div>"; }
+function frlShareSub(){
+  if(!frlOn()) return "Aus";
+  var p = frlPaused(); if(p) return "Pausiert bis "+frlHm(p);
+  var n = frlTargets().length, c = FRL.cfg, b = frlMs(c.bis);
+  return ["An", n===1 ? "1 Freund" : n+" Freunde", !b ? "immer" : c.dur==="heute" ? "bis heute Abend" : "bis "+frlHm(b)].join(" · ");
+}
+function frlMainHtml(){
+  var on = frlOn(), vis = frlVisible(true).sort(function(a, b){ return chName(a.uid).localeCompare(chName(b.uid), "de"); }), hid = FRL.cfg.hid || {};
+  var h = "<div class=\"frl-isl\"><div class=\"frl-li\"><span class=\"frl-lt\"><b>Freunde zeigen</b></span>"+frlSw("frlshow", frlShow(), "Freunde zeigen")+"</div></div>";
+  if(!on) h += "<p class=\"frl-note\">Freunde siehst du nur, solange du selbst deinen Standort teilst.</p>";
+  else {
+    h += "<div class=\"frl-h\">Wen du auf der Karte siehst</div>";
+    h += vis.length ? "<div class=\"frl-isl\" role=\"list\">"+vis.map(function(v){ var sh = !hid[v.uid];
+      return "<button type=\"button\" class=\"frl-li\" role=\"checkbox\" aria-checked=\""+sh+"\" data-act=\"frlhid\" data-uid=\""+esc(v.uid)+"\">"+chAv(v.uid, "frl-av")+"<span class=\"frl-lt\"><b>"+esc(chName(v.uid))+"</b><small>"+esc([v.city, frlAgo(v.at)].filter(Boolean).join(" · "))+"</small></span><span class=\"frl-ck\" aria-hidden=\"true\"></span></button>"; }).join("")+"</div>"
+      : "<p class=\"frl-note\">Gerade teilt noch niemand seinen Standort mit dir.</p>";
+    h += "<p class=\"frl-note\">Ändert nur, was du siehst. Ob jemand dich sieht, stellst du unten ein.</p>";
+  }
+  h += "<div class=\"frl-isl\"><button type=\"button\" class=\"frl-li\" data-act=\"frlpg\"><span class=\"frl-ic\">"+ic("eye")+"</span><span class=\"frl-lt\"><b>Mein Standort teilen</b><small>"+esc(frlShareSub())+"</small></span><span class=\"frl-go\" aria-hidden=\"true\">›</span></button></div>";
+  return h;
+}
+function frlPageHtml(){
+  var on = frlOn(), c = FRL.cfg, p = frlPaused();
+  var h = "<div class=\"frl-isl\"><div class=\"frl-li\"><span class=\"frl-lt\"><b>Standort teilen</b><small>Nur Freunde, nie Abonnenten</small></span>"+frlSw("frlon", on, "Standort teilen")+"</div>"+
+    "<div class=\"frl-li\"><span class=\"frl-lt\"><b>Wie lange</b></span>"+frlSeg("frldur", FRL_DUR, c.dur || "immer", "Wie lange")+"</div>"+
+    "<div class=\"frl-li\"><span class=\"frl-lt\"><b>Neue Freunde</b><small>Was Freunde ohne eigene Auswahl sehen</small></span>"+frlSeg("frlnf", [["c", "Stadt"], ["off", "Aus"]], c.nf==="c" ? "c" : "off", "Neue Freunde")+"</div></div>";
+  if(ghostOn()) h += "<p class=\"frl-note\">Privatsphäre-Modus ist an: Dein Standort wird gerade mit niemandem geteilt.</p>";
+  h += "<div class=\"frl-h\">Wer dich sieht · wie genau</div>";
+  h += FR.friends.length ? "<div class=\"frl-isl\" role=\"list\">"+FR.friends.map(function(f){ return "<div class=\"frl-li\" role=\"listitem\">"+chAv(f.uid, "frl-av")+"<span class=\"frl-lt\"><b>"+esc(chName(f.uid))+"</b></span>"+frlSeg("frlje", FRL_G, frlG(f.uid), "Wie genau sieht "+chName(f.uid)+" dich", f.uid)+"</div>"; }).join("")+"</div>"
+    : "<p class=\"frl-note\">Du hast noch keine Freunde. Teilen geht nur mit Freunden.</p>";
+  h += "<p class=\"frl-note\">Gespeichert wird nur deine letzte Position, kein Verlauf. Nach 24 Std. ohne Aktualisierung wird sie gelöscht. Aktualisiert wird, solange die App offen ist.</p>";
+  if(on) h += "<div class=\"frl-foot\"><button type=\"button\" class=\"frl-pause\" data-act=\"frlpause\">"+(p ? "Wieder teilen" : "Für 1 Stunde pausieren")+"</button></div>";
+  return h;
+}
+function frlUi(){
+  if(typeof LF==="undefined") return;
+  if(LF.k==="frl"){ var b = $("lsB"), st = $("laySub").scrollTop, h = LF.pg ? frlPageHtml() : frlMainHtml(); if(b._frl!==h){ b._frl = h; b.innerHTML = h; $("laySub").scrollTop = st; } lfHead(); }
+  if(!$("layers").hidden) k2Tools();
+}
+document.addEventListener("click", function(e){
+  var t = e.target.closest && e.target.closest("#laySub [data-act^=frl]"); if(!t) return;
+  e.stopPropagation(); e.preventDefault();
+  var a = t.getAttribute("data-act"), v = t.getAttribute("data-v"), u = t.getAttribute("data-uid");
+  if(a==="frlshow") frlSave({show:!frlShow()});
+  else if(a==="frlpg"){ LF.pg = {kind:"frl", k:"frl-teilen", t:"Mein Standort teilen"}; $("lsB")._frl = ""; frlUi(); $("laySub").scrollTop = 0; }
+  else if(a==="frlon") frlSetOn(!frlOn());
+  else if(a==="frldur"){ var pt0 = {dur:v}; if(frlOn()) pt0.bis = frlBisFor(v); frlSave(pt0); }
+  else if(a==="frlnf") frlSave({nf:v});
+  else if(a==="frlje"){ var je = {}; je[u] = v; frlSave({je:je}); }
+  else if(a==="frlhid"){ var hd = {}; hd[u] = !(FRL.cfg.hid || {})[u]; frlSave({hid:hd}); }
+  else if(a==="frlpause"){ if(frlPaused()) frlSave({pause:null}); else { frlSave({pause:frlTs(Date.now() + 3600e3)}); toast("Pausiert bis "+frlHm(Date.now() + 3600e3), false); } }
+}, true);
 /*@@ ende @@*/
 })();
 </script>

@@ -66,6 +66,7 @@ function tap(x, y){
     else { var ll = map.unproject([x, y]); addVia(lp[0], lp[1], {la:ll.lat, lo:ll.lng}); }
     viaBanner(); scheduleOverlay(); renderSheetSoon(); return;
   }
+  if(typeof frlTap==="function" && frlTap(x, y)) return; // Freunde (Profilbild) antippen → Liste von unten
   var lhit = LOCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; })[0];
   if(!lhit && flTap(x, y)) return;
   if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }

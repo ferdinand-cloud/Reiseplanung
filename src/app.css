@@ -7216,3 +7216,50 @@ body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
 /* Feste Kopfzeile wackelt nicht beim Überscrollen (Fehlerprotokoll 08.12.2026): Seiten und Bereiche mit oben festem Kopf federn oben nicht nach –
    der Kopf steht, der Inhalt bleibt am Anfang. Weitere Behälter markiert 08b-chat-info.js (ovMark) beim ersten Berühren mit .ov-fest. */
 .ov-fest,.profview,.chi,.ag-card.ag-pg,.ag-card:has(> :is(.fr-head,.sh-head,.frp-h,.chi-top,.zhead,.pl-head)),#rc,#trc{overscroll-behavior-y:none !important}
+/* ===== Standort mit Freunden teilen (08.12.2026): Knopf „Freunde“ in der Werkzeug-Zeile, Bereich „Freunde auf der Karte“, Liste #frlPop ===== */
+body.k2e .ltools .lt-w{position:relative;display:grid;justify-items:center;min-width:0}
+body.k2e .ltools .lt-s{position:absolute;top:28px;left:calc(50% + 12px);width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--pg-top,#fff);box-shadow:0 1px 4px rgba(0,0,0,.2);display:grid;place-items:center;color:var(--ink);cursor:pointer}
+body.k2e .ltools .lt-s svg{width:12px;height:12px;transition:transform .2s}
+body.k2e .ltools .lt-s.open svg{transform:rotate(180deg)}
+body.k2e #laySub .ls-bk{grid-column:1;grid-row:2;width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;color:var(--ink);padding:0;cursor:pointer}
+body.k2e #laySub .ls-bk[hidden]{display:none}
+body.k2e #laySub .ls-bk svg{width:16px;height:16px}
+.frl-isl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;box-shadow:inset 0 0 0 .5px rgba(60,60,67,.10);margin:0 0 10px;overflow:hidden}
+.frl-li{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+div.frl-li{cursor:default}
+.frl-li + .frl-li{border-top:.5px solid rgba(60,60,67,.14)}
+.frl-lt{flex:1;min-width:0;display:grid;gap:2px}
+.frl-lt b{font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frl-lt small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.frl-h{font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:14px 4px 8px}
+.frl-note{font:400 13px/1.4 var(--f-body);color:var(--muted);margin:2px 4px 12px}
+.frl-av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;color:#fff;font:600 15px/1 var(--f-body)}
+.frl-av.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.frl-ic{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+.frl-ic svg{width:19px;height:19px}
+.frl-go{color:var(--muted);font:400 22px/1 var(--f-body)}
+.frl-ck{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(60,60,67,.3)}
+.frl-li[aria-checked="true"] .frl-ck{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
+.frl-sw{flex:none;width:51px;height:31px;border:0;border-radius:16px;background:rgba(120,120,128,.24);position:relative;padding:0;cursor:pointer;transition:background .2s}
+.frl-sw i{position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18);transition:transform .2s}
+.frl-sw[aria-checked="true"]{background:var(--accent)}
+.frl-sw[aria-checked="true"] i{transform:translateX(20px)}
+.frl-seg{flex:none;display:flex;gap:2px;padding:2px;border-radius:10px;background:rgba(118,118,128,.12)}
+.frl-seg button{border:0;background:none;padding:6px 9px;border-radius:8px;font:500 13px/1.1 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.frl-seg button[aria-checked="true"]{background:var(--pg-top,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(60,60,67,.1)}
+[data-theme=dark] .frl-seg button[aria-checked="true"]{background:#636366}
+.frl-foot{position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(to top,var(--pg-top,var(--sheet)) 70%,transparent)}
+.frl-pause{display:block;width:100%;height:50px;border:0;border-radius:25px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body);cursor:pointer}
+/* Liste beim Antippen eines Profilbilds */
+#frlPop .frl-body{padding:0 2px 6px}
+.frl-r{display:flex;align-items:center;gap:8px;padding:0 12px 0 0}
+.frl-r + .frl-r{border-top:.5px solid rgba(60,60,67,.14)}
+.frl-rm{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0 8px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.frl-rm .frl-av{width:42px;height:42px}
+.frl-t{flex:1;min-width:0;display:grid;gap:2px}
+.frl-t b{font:500 15.5px/1.25 var(--f-body)}
+.frl-t small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.frl-km{flex:none;font:400 13.5px/1 var(--f-body);color:var(--muted)}
+.frl-ch{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.frl-ch svg{width:18px;height:18px}
+.frl-t small,.frl-lt small{white-space:normal;overflow:visible;text-overflow:clip}

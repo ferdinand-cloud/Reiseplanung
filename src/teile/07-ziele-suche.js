@@ -945,7 +945,8 @@ function locWipe(){ if(!acct.user || !fbDb) return; var me0 = acct.user.uid; loc
 function setGhost(on){
   lsSet(ghostKey(), on ? "1" : "0"); ghostBtn();
   if(on){ locWipe(); toast("Privatsphäre-Modus an – dein Standort wird nicht geteilt", false); }
-  else { locShare(true); toast(locTargets().length ? "Dein Standort wird wieder mit Mitreisenden und Beobachtern geteilt" : "Privatsphäre-Modus aus", false); if(!me && watchId===null) startLocate(true); }
+  if(typeof frlTick==="function") frlTick(true); // Privatsphäre-Modus = Hauptschalter auch für „Standort mit Freunden teilen“
+  if(!on){ locShare(true); toast(locTargets().length ? "Dein Standort wird wieder mit Mitreisenden und Beobachtern geteilt" : "Privatsphäre-Modus aus", false); if(!me && watchId===null) startLocate(true); }
   scheduleOverlay();
 }
 function ghostBtn(){ var b = $("ghostBtn"); if(!b) return; var on = ghostOn(); b.hidden = !acct.user; /* eigener Standort ist in jedem Modus sichtbar → Privatsphäre immer bedienbar (nicht an isRO koppeln) */ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
