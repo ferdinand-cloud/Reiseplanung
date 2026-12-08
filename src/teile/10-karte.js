@@ -918,7 +918,7 @@ function mvEnd(cancel){
   document.body.classList.remove("mving");
   m.g.classList.add("drop"); setTimeout(function(){ m.g.remove(); }, 220);
   var kvd = kv() && !cancel && kvDropAt(m.x, m.y, m.id); // in die Tageslinie gezogen: einplanen/verschieben
-  if(kv()){ kvDropHint(-1, -1); document.body.classList.remove("kvdrag"); }
+  if(kv()){ if(cancel) kvDropEnd(false); kvDropHint(-1, -1); document.body.classList.remove("kvdrag"); }
   if(cancel || kvd) return;
   if(m.id==="poi") return;
   if(!/^via:/.test(m.id)){ m.id = rootOf(m.id); if(!canMove(P(m.id))) return; }

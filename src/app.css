@@ -7535,6 +7535,20 @@ body.kvdrag .kvline.kvdrop{animation:none}
 .kvline .kv-st.kv-dragged{opacity:.3}
 body.kvdrag .kvline.kvdrop .kv-add,body.kvdrag .kvline.kvdrop .kv-more{opacity:.5}
 .mvghost .mvpin,.mvghost b{transition:left .18s ease,top .18s ease,transform .18s ease}
-body.kvover .mvghost .mvpin{left:46px;top:-23px}
-body.kvover .mvghost b{left:102px;top:-14px;transform:none}
-body.kvover .kvdropbar span{display:none}
+/* Ziehen in den Plan (08.12. 21:27): der Ort schwebt als Karte über der Fingerspitze, die Einträge rücken auseinander */
+body.kvover .mvghost{opacity:0}
+.kvplan .kvp>li{transition:transform .2s cubic-bezier(.3,1.25,.5,1)}
+.kvplan .kvp-r.kv-dragged{opacity:.28}
+.kvplan.kvdrop{box-shadow:var(--lg-sh),0 0 0 2.5px var(--blue,#3b6fd8) !important}
+.kvlift{position:fixed;top:0;z-index:96;display:flex;align-items:center;gap:10px;height:44px;padding:0 12px 0 7px;border-radius:14px;pointer-events:none;will-change:transform;
+  background:var(--lg-bg,var(--sheet));-webkit-backdrop-filter:var(--lg-blur,blur(18px));backdrop-filter:var(--lg-blur,blur(18px));border:.5px solid var(--lg-bd,var(--line));
+  box-shadow:0 14px 30px rgba(0,0,0,.22),0 0 0 2px var(--blue,#3b6fd8);animation:kvLiftIn .18s cubic-bezier(.3,1.4,.5,1)}
+@keyframes kvLiftIn{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+.kvlift .kvl-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--blue,#3b6fd8);color:#fff}
+.kvlift .kvl-n svg{width:15px;height:15px}
+.kvlift .kvl-t{display:grid;gap:1px;min-width:0}
+.kvlift .kvl-t b{font:600 14.5px/1.2 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kvlift .kvl-t small{font:500 11.5px/1.2 var(--f-body);color:var(--blue,#3b6fd8)}
+.kvplan .kvp-r.kvp-new .kvp-st{animation:kvNew 1.4s ease-out}
+@keyframes kvNew{0%{background:color-mix(in srgb,var(--blue,#3b6fd8) 22%,transparent)}100%{background:transparent}}
+.kvplan.kvdrop .kvp{padding-bottom:46px}

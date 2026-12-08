@@ -346,46 +346,62 @@ await test("Kartenansicht V1: Linie antippen = kompakter Plan mit Etappen, Verke
   const L = await rp(`(function(){ var b = document.querySelectorAll("#kvLine .kv-st"), r2 = b[1].getBoundingClientRect(), r3 = b[2].getBoundingClientRect(); return [r2.left + r2.width/2, (r2.bottom + r3.top)/2]; })()`);
   await page.mouse.move(q[0], q[1]); await page.mouse.down(); await page.waitForTimeout(700);
   await page.mouse.move((q[0]+L[0])/2, (q[1]+L[1])/2, {steps:5}); await page.mouse.move(L[0], L[1], {steps:8}); await page.waitForTimeout(200);
-  ok(await rp(`!!$("kvDropBar") && $("kvLine").classList.contains("kvdrop")`), "Beim Ziehen keine Ablage-Stelle in der Linie");
+  ok(await visible("#kvPlan") && await rp(`!!$("kvLift")`), "An der Linie öffnet sich der Plan nicht bzw. keine schwebende Karte");
+  const P3 = await rp(`(function(){ var r = [].slice.call(document.querySelectorAll("#kvPlan .kvp-r")).map(function(b){ var q = b.getBoundingClientRect(), dy = +(b.getAttribute("data-kvdy")||0); return [q.left, q.top - dy, q.bottom - dy]; }); return [r[1][0] + 60, (r[1][2] + r[2][1])/2 + KVLIFT]; })()`);
+  await page.mouse.move(P3[0], P3[1], {steps:6}); await page.waitForTimeout(250);
+  ok(await rp(`$("kvPlan").classList.contains("kvdrop")`), "Beim Ziehen keine Ablage-Stelle im Plan");
   await page.mouse.up(); await page.waitForTimeout(400);
   ok(await rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()==="p1,p2,p6,p3"`), "Punkt nicht an der Stelle eingeplant: "+await rp(`ord(cur).join()`));
 });
 await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wunsch, Umsortieren, Ort der Karte, anderer Tag; Neuzeichnen der Karte bricht nichts ab", async () => {
-  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await seed(); await rp(`closeMenus(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
   await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {});
   await rp(`map.stop(); map.jumpTo({center:[-73.995, 40.728], zoom:13}); true`); await page.waitForTimeout(300);
   await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(200);
   const cdp = await page.context().newCDPSession(page);
   const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y, id:1}]});
   const at = async (id) => rp(`(function(){ var g = $("gl").getBoundingClientRect(), q = pt(${id==="poi" ? "poiSel" : `P("${id}")`}); return [q[0]+g.left, q[1]+g.top]; })()`);
-  const gap = async (i) => rp(`(function(){ var b = document.querySelectorAll("#kvLine .kv-st"), r = b[${i}].getBoundingClientRect(); return [r.left + r.width/2, r.top - 3]; })()`);
+  const line = async () => rp(`(function(){ var r = $("kvLine").getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; })()`);
+  // Stelle im (beim Ziehen geöffneten) Plan: vor Eintrag i bzw. ans Ende; der Finger liegt KVLIFT unter der schwebenden Karte
+  const gapP = async (i, skip) => rp(`(function(){ var r = [].slice.call(document.querySelectorAll("#kvPlan .kvp-r")).filter(function(b){ return b.getAttribute("data-id")!=="${skip||""}"; }).map(function(b){ var q = b.getBoundingClientRect(), dy = +(b.getAttribute("data-kvdy")||0); return [q.left, q.top - dy, q.bottom - dy]; });
+    var y = ${i} >= r.length ? r[r.length-1][2] + 8 : ${i}===0 ? r[0][1] + 3 : (r[${i}-1][2] + r[${i}][1])/2; return [r[0][0] + 60, y + KVLIFT]; })()`);
   async function drag(fid, tof, redraw){
     await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {});
     await rp(`map.stop(); map.jumpTo({center:[-73.995, 40.728], zoom:13}); true`); await page.waitForTimeout(250); // späte Kamerafahrten (Startseite, Auswahl) abfangen
-    const from = await at(fid), to = await tof();
+    const from = await at(fid), to = await line();
+    // erst wenn nichts mehr über dem Punkt liegt (Bereich fährt noch zu, Hinweis blendet aus)
+    await page.waitForFunction(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest("#map")); }, from, {timeout:4000}).catch(() => {});
     await T("touchStart", from[0], from[1]); await page.waitForTimeout(380);
-    ok(await rp(`!!mv && document.body.classList.contains("kvdrag")`), "Gedrückt halten (0,3 s) hebt den Punkt nicht an: "+fid+" "+JSON.stringify(from)+" "+await rp(`JSON.stringify([movableAt(${from[0]}, ${from[1]}), !!pick, !!vmPick, !!viaPick, zsOn(), mapWishes().map(function(w){ return w.id; }).join(), JSON.stringify(pt(P("p6"))), !!lp, wishOn(), kv(), isRO(), allOn(), sheetState])`));
+    ok(await rp(`!!mv && document.body.classList.contains("kvdrag")`), "Gedrückt halten (0,3 s) hebt den Punkt nicht an: "+fid+" "+JSON.stringify(from)+" "+await rp(`JSON.stringify([(function(){ var e = document.elementFromPoint(${from[0]}, ${from[1]}); return e && (e.tagName+"#"+e.id+"."+String(e.className && e.className.baseVal!=null ? e.className.baseVal : e.className)+"<"+(e.parentElement && (e.parentElement.id || e.parentElement.className))); })(), movableAt(${from[0]}, ${from[1]}), !!pick, !!vmPick, !!viaPick, zsOn(), mapWishes().map(function(w){ return w.id; }).join(), JSON.stringify(pt(P("p6"))), !!lp, wishOn(), kv(), isRO(), allOn(), sheetState])`));
     for(let k = 1; k <= 10; k++){ await T("touchMove", from[0] + (to[0]-from[0])*k/10, from[1] + (to[1]-from[1])*k/10); await page.waitForTimeout(16);
       if(redraw && k===4) await rp(`$("ov").innerHTML = ""; drawOverlay(); true`); } // Karte zeichnet ihre Punkte neu: Element unter dem Finger hängt nicht mehr im Dokument
     await page.waitForTimeout(150);
-    ok(await rp(`$("kvLine").classList.contains("kvdrop") && !!$("kvDropBar")`), "Über der Linie keine Ablagestelle");
+    ok(await visible("#kvPlan") && await rp(`!!$("kvLift") && document.body.classList.contains("kvover")`), "An der Linie öffnet sich der Plan nicht bzw. Ort nicht als Karte über dem Finger");
+    const t2 = await tof();
+    for(let k = 1; k <= 6; k++){ await T("touchMove", to[0] + (t2[0]-to[0])*k/6, to[1] + (t2[1]-to[1])*k/6); await page.waitForTimeout(20); }
+    await page.waitForTimeout(150);
+    ok(await rp(`(function(){ var c = $("kvLift").getBoundingClientRect(); return c.bottom <= ${t2[1]} - 4; })()`), "Schwebende Karte liegt unter dem Finger");
+    ok(await rp(`$("kvPlan").classList.contains("kvdrop") && document.querySelectorAll("#kvPlan [data-kvdy]").length > 0 || ${t2[1]} > $("kvPlan").querySelector(".kvp-r:last-child").getBoundingClientRect().bottom`), "Einträge rücken an der Ablagestelle nicht auseinander");
     await T("touchEnd"); await page.waitForTimeout(350);
     ok(await rp(`!mv && !document.body.classList.contains("kvdrag")`), "Ziehen endet nicht sauber");
   }
   const ids = async () => rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()`);
   // 1) Wunsch zwischen Stopp 2 und 3 – mit Neuzeichnen mittendrin
-  await drag("p6", () => gap(2), true);
+  await drag("p6", () => gapP(2), true);
   ok(await ids()==="p1,p2,p6,p3", "Wunsch nicht an der Stelle eingeplant: "+await ids());
   // 2) Stopp des Tages umsortieren: Washington Square Park (p2) ganz nach vorn
-  await drag("p2", () => gap(0));
+  await rp(`kvPlanClose(); true`); await page.waitForTimeout(100);
+  await drag("p2", () => gapP(0, "p2"));
   ok(await ids()==="p2,p1,p6,p3", "Umsortieren per Ziehen klappt nicht: "+await ids());
   // 3) Ort der Karte / Suchtreffer (noch nicht in der Reise) ans Ende
   await rp(`poiSel = {n:"Café Test", cls:"cafe", sub:"cafe", c:"cafe", la:40.7290, lo:-73.9990, addr:""}; sel = null; select("poi"); scheduleOverlay(); true`); await page.waitForTimeout(400);
-  await drag("poi", () => rp(`(function(){ var b = document.querySelectorAll("#kvLine .kv-st"), r = b[b.length-1].getBoundingClientRect(); return [r.left + r.width/2, r.bottom + 4]; })()`));
+  await rp(`kvPlanClose(); true`); await page.waitForTimeout(100);
+  await drag("poi", () => gapP(99));
   ok(await rp(`(function(){ var o = ord(cur), id = o[o.length-1], p = P(id); return !!p && p.n==="Café Test"; })()`) || await rp(`(function(){ var o = ord(cur).filter(function(x){ return !isHStop(x); }); var p = P(o[o.length-1]); return !!p && p.n==="Café Test"; })()`), "Ort der Karte nicht gemerkt und eingeplant: "+await ids());
   // 4) Stopp eines anderen Tages wird hierher verschoben (Ablage direkt, wie nach dem Ziehen)
   const Y = await rp(`days().filter(function(d){ return (T().order[d.key]||[]).indexOf("p4") > -1; })[0].key`);
-  const g0 = await gap(0);
+  await rp(`kvPlanOpen(); true`); await page.waitForTimeout(150);
+  const g0 = await gapP(0);
   ok(await rp(`kvDropAt(${g0[0]}, ${g0[1]}, "p4")`), "Stopp eines anderen Tages lässt sich nicht ablegen");
   ok(await rp(`ord(cur)[0]==="p4" && ord("${Y}").indexOf("p4")===-1`), "Stopp nicht vom anderen Tag verschoben: "+await ids());
   await cdp.detach();
