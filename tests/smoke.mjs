@@ -7645,6 +7645,9 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   ok(await rp(`!$("hlSt").hidden && $("hlSt").querySelectorAll(".hls-bars i").length===2 && $("hlSt").querySelector(".hls-cap").textContent.indexOf("Brooklyn Bridge")===0`), "Story öffnet nicht richtig");
   await shot("highlight-story");
   { const bad = await stLesbar("#hlSt", [".hls-n", ".hls-b", ".hls-cap"]); ok(!bad, "Highlight-Story: Text/Knöpfe ohne weichen Schatten: "+bad); }
+  // zweite Zeile (Ort/Stadt) weiß, nicht grau aus allgemeiner small-Regel (Ferdinand 08.12., IMG_3310)
+  await rp(`$("hlSt").querySelector(".hls-cap").innerHTML = "<b>Central Park</b><small>New York</small>"; true`);
+  ok(await rp(`[].every.call($("hlSt").querySelectorAll(".hls-cap b,.hls-cap small"), function(n){ var c = getComputedStyle(n); return c.color==="rgb(255, 255, 255)" && +c.opacity >= .85; })`), "Highlight: zweite Zeile nicht weiß: "+await rp(`getComputedStyle($("hlSt").querySelector(".hls-cap small")).color`));
   // kein Seitenzoom in der Story (Ferdinand 07.12.: Zoomen → verzogen/Absturz)
   // Wischen nach unten: kurz und langsam → federt zurück, Story bleibt; weit → schließt (gemeinsame Funktion pullDown)
   const cdpH = await page.context().newCDPSession(page);

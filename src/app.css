@@ -6852,6 +6852,7 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #stV .stv-an{background:rgba(12,13,16,.48);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.18)}
 #stV .stv-an p,#stV .stv-an em,#stV .stv-an b{color:#fff !important}
 #hlSt .hls-cap{text-shadow:var(--sttsh)}#hlSt .hls-cap b{font-weight:500}
+#hlSt .hls-cap small,#hlSt .hls-cap b,#stV .stv-n b,#stV .stv-n small,#stV .stv-tx{color:#fff !important;-webkit-text-fill-color:#fff}#hlSt .hls-cap small,#stV .stv-n small{opacity:.9 !important}
 #hlSt .hls-img::after{content:"";position:absolute;left:0;right:0;bottom:0;height:240px;background:linear-gradient(transparent,rgba(0,0,0,.45));pointer-events:none}
 .st-ptx{top:auto;transform:none;left:10px;right:10px;bottom:44px;text-align:left;font:400 13px/1.35 var(--f-body);text-shadow:0 0 2px rgba(0,0,0,.55),0 1px 10px rgba(0,0,0,.6)}
 /* Pop-up-Menüs am Knopf: „Ruhige Glasliste“ (Ferdinand 08.12.2026, Entwurf A, Bilder popup-menues/) – gilt für ALLE kleinen Menüs (#addMenu „+“, #jpMenu ⋯/Auswahl).
