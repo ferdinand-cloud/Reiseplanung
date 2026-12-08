@@ -108,3 +108,10 @@ export function absender(mail) {
   if (/^mailto:[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(m) || /^https:\/\/[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(m)) return m;
   return ABSENDER;
 }
+
+/** Hat der Empfänger die Nachricht schon gelesen? chread/{uid} = {m:{chatId: Zeitpunkt}} (08c-lesen.js).
+    Fehler 08.12.2026: nach Behebung der Aufrufrechte kamen ältere, längst gelesene Nachrichten als Push nach. */
+export function schonGelesen(chread, cid, msg) {
+  const t = chread && chread.m && chread.m[cid];
+  return typeof t === "number" && msg && typeof msg.at === "number" && t >= msg.at;
+}

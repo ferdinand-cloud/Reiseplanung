@@ -13,7 +13,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen } from "./lib/push-logik.js";
 
 initializeApp();
 const db = getFirestore();
@@ -79,8 +79,9 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
   const chatN = Object.assign({}, chat, { names: { [msg.from]: name } });
   let gesendet = 0, entfernt = 0;
   await Promise.all(an.map(async (uid) => {
-    const [cfg, pref, blk] = await Promise.all([db.doc(`chcfg/${uid}/c/${cid}`).get(), db.doc(`push/${uid}`).get(), db.doc(`blocks/${uid}_${msg.from}`).get()]);
+    const [cfg, pref, blk, rd] = await Promise.all([db.doc(`chcfg/${uid}/c/${cid}`).get(), db.doc(`push/${uid}`).get(), db.doc(`blocks/${uid}_${msg.from}`).get(), db.doc(`chread/${uid}`).get()]);
     if (blk.exists) return; // Empfänger hat den Absender blockiert
+    if (schonGelesen(rd.exists ? rd.data() : null, cid, msg)) return; // verspätet zugestellt (z. B. Wiederholung), aber schon im Chat gelesen
     const p = pref.exists ? pref.data() : null;
     if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
     const payload = JSON.stringify(inhalt(chatN, msg, cid, p.pv !== "name"));
