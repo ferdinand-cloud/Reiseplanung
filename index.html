@@ -29373,7 +29373,7 @@ function frlSentSave(){ lsSet(frlSentKey(), JSON.stringify(FRL.sent)); }
 function frlStart(){
   if(!FRL || !fbDb || !frlMe() || FRL.cu) return;
   try { FRL.sent = JSON.parse(lsGet(frlSentKey())||"{}") || {}; } catch(e){ FRL.sent = {}; }
-  FRL.cu = frlCfgRef().onSnapshot(function(d){ FRL.cfg = d.exists ? d.data() || {} : {}; FRL.got = true; FRL.noRules = false; frlCfgGot(); }, function(e){ FRL.got = true; FRL.noRules = /permission/i.test(e && (e.code || e.message) || ""); FRL.cu = null; frlUi(); });
+  FRL.cu = frlCfgRef().onSnapshot(function(d){ FRL.cfg = d.exists ? d.data() || {} : {}; FRL.got = true; FRL.noRules = false; if(d.metadata && d.metadata.hasPendingWrites){ frlUi(); return; } frlCfgGot(); }, function(e){ FRL.got = true; FRL.noRules = /permission/i.test(e && (e.code || e.message) || ""); FRL.cu = null; frlUi(); });
   clearInterval(FRL.timer); FRL.timer = setInterval(function(){ if(document.visibilityState==="visible") frlTick(); }, 60000);
 }
 function frlStop(){
@@ -29393,9 +29393,11 @@ function frlSave(patch){
   // sofort anzeigen, Server bestätigt per onSnapshot; Karten (je, hid) werden wie beim Speichern mit merge zusammengeführt
   Object.keys(patch).forEach(function(k){ FRL.cfg[k] = (k==="je" || k==="hid") ? Object.assign({}, FRL.cfg[k] || {}, patch[k]) : patch[k]; });
   patch.at = Date.now();
-  frlUi(); frlListen(frlOn()); frlTick(true); scheduleOverlay();
-  if(!fbDb) return Promise.resolve();
-  return frlCfgRef().set(patch, {merge:true}).catch(function(e){ toast("Speichern fehlgeschlagen – bitte erneut versuchen.", false); });
+  frlUi(); scheduleOverlay();
+  if(!fbDb){ frlListen(frlOn()); frlTick(true); return Promise.resolve(); }
+  if(!frlOn()) frlListen(false);
+  // Lesen/Schreiben erst, wenn der Server die Einstellung hat – die Regeln prüfen flcfg.on (sonst „keine Berechtigung“, Fehlerprotokoll 08.12.)
+  return frlCfgRef().set(patch, {merge:true}).then(function(){ frlListen(frlOn()); frlTick(true); }).catch(function(e){ toast("Speichern fehlgeschlagen – bitte erneut versuchen.", false); });
 }
 function frlBisFor(dur){ var n = Date.now(); if(dur==="1h") return frlTs(n + 3600e3); if(dur==="heute"){ var d = new Date(); d.setHours(23, 59, 59, 0); return frlTs(d.getTime()); } return null; }
 function frlSetOn(on){
@@ -29410,11 +29412,13 @@ function frlListen(on){
   if(!on){ if(FRL.lu){ FRL.lu(); FRL.lu = null; } if(FRL.list.length){ FRL.list = []; scheduleOverlay(); frlUi(); } return; }
   if(FRL.lu || !fbDb || !frlMe()) return;
   FRL.lu = frlBox(frlMe()).onSnapshot(function(qs){
+    FRL.lr = 0;
     FRL.list = qs.docs.map(function(d){ var v = d.data() || {}; return {uid:d.id, la:+v.la, lo:+v.lo, g:v.g, city:v.city||"", at:frlMs(v.at), ex:frlMs(v.ex)}; })
       .filter(function(v){ return isFinite(v.la) && isFinite(v.lo) && v.at; });
     FRL.list.forEach(function(v){ chProf(v.uid); });
     scheduleOverlay(); frlUi();
-  }, function(){ FRL.lu = null; FRL.list = []; scheduleOverlay(); });
+  }, function(){ FRL.lu = null; FRL.list = []; scheduleOverlay();
+    if(frlOn() && (FRL.lr = (FRL.lr||0) + 1) <= 5) setTimeout(function(){ frlListen(frlOn()); }, 3000*FRL.lr); }); // Einstellung noch unterwegs: später erneut
 }
 /* sichtbare Freunde: noch befreundet, nicht abgelaufen, nicht ausgeblendet */
 function frlVisible(all){
@@ -29466,7 +29470,7 @@ function frlTick(force){
     tg.forEach(function(f){ var g = want[f.uid];
       var d = g==="e" ? {la:+p.la.toFixed(5), lo:+p.lo.toFixed(5), g:"e", city:[geo.c, geo.d].filter(Boolean).join(", ")} : {la:frlRound(p.la), lo:frlRound(p.lo), g:"c", city:geo.c};
       d.at = FV.serverTimestamp(); d.ex = ex;
-      frlBox(f.uid).doc(me0).set(d).then(function(){ FRL.sent[f.uid] = g; frlSentSave(); }, function(){});
+      frlBox(f.uid).doc(me0).set(d).then(function(){ FRL.sent[f.uid] = g; frlSentSave(); }, function(){ FRL.lastSig = ""; FRL.lastW = 0; }); // fehlgeschlagen: beim nächsten Mal erneut
       FRL.sent[f.uid] = g; });
     frlSentSave();
   });

@@ -744,3 +744,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 08.12.2026 – Datenmüll: Altbestand entfernen (v822)
 - Ursache: Vor v818 ließ „Ort löschen“ Bewertung, Notiz und Fotoliste zurück (bei Ferdinand: New York, 3 Einträge zu 2 gelöschten Orten).
 - Lösung: Konto › Daten › Datenmüll prüfen hat jetzt „Reste entfernen“ (mit Rückfrage). Gelöscht wird nur, was die Prüfung gezählt hat: verwaiste Einträge, Fotos, die nur an gelöschten Orten hingen, Unter-Sammlungen endgültig gelöschter eigener Reisen. Freigabe Ferdinand per Karte 08.12. 11:10.
+
+## 08.12.2026 – Standort mit Freunden: Freund sieht mich erst nach Neuladen (v841, Live-Test mit zwei Konten)
+- Ursache: Beim Einschalten startete die App das Lesen des eigenen Briefkastens (fl/{ich}/von) und das erste Schreiben sofort, noch bevor der Server die Einstellung flcfg.on hatte. Die Regeln (16) prüfen genau dieses Feld → „keine Berechtigung“, der Listener blieb danach aus; das erste Schreiben ging verloren, galt aber als gesendet.
+- Lösung (v842): Lesen/Schreiben erst nach bestätigtem Speichern (Promise von set), lokale Zwischenstände (hasPendingWrites) lösen nichts aus; Listener versucht es bei Fehler bis zu 5-mal erneut; fehlgeschlagenes Schreiben wird beim nächsten Takt wiederholt. Live erneut mit zwei Testkonten geprüft.
