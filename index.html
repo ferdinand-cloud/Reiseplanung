@@ -7257,6 +7257,17 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #aiPop .ai-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #aiPop .pop-card.sh-kb .ai-foot{padding-bottom:10px}
 @media (min-width:900px){ #aiPop > .pop-card.ai-chat{height:min(80vh,760px) !important;max-height:min(80vh,760px) !important} }
+/* Entdecken-Leiste im Stil der Liste (Ferdinand 08.12.2026, Bildvorschlag freigegeben): graue Kapseln wie „Testreise“/„Orte ⌄“/Filter */
+#dcView .dc-bar.ls-one{gap:8px}
+#dcView .dc-bar .ls-tripdds{flex:1 1 auto;min-width:0;margin:0}
+#dcView .dc-bar .dc-tgt{max-width:none;width:100%;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+#dcView .dc-bar .dc-tgt .ls-ddg small .tst{font-style:normal}
+#dcView .dc-bar .dc-src{flex:0 0 auto;margin:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+#dcView .dc-bar .dc-cat{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+#dcView .dc-bar .dc-cat svg{width:20px;height:20px}
+#dcView .dc-bar .dc-tz svg{width:18px;height:18px}
+#dcView .dc-bar.ls-one{position:relative;z-index:2;margin:-6px -16px 0;padding:8px 16px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 8px 12px -10px rgba(0,0,0,.25)}
+#dcView .dc-bar.ls-one::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:inherit;-webkit-backdrop-filter:inherit;backdrop-filter:inherit}
 /*@@ ende @@*/
 </style>
 </head>
@@ -10259,9 +10270,14 @@ function dcFill(){
 function renderDc(){
   var el = $("dcView"); if(!el) return;
   var tg = dcTgt(), tc = tg ? tripColor(tg.id) : "var(--accent)";
-  var head = "<div class=\"dc-bar\"><button type=\"button\" class=\"dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\"><span class=\"dc-tgd"+(tg ? (tg.z ? " z" : "") : " in")+"\" style=\"--cc:"+tc+"\">"+(tg ? (tg.z ? ZBM : "") : ic("compass"))+"</span><span class=\"dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+dcSV("<path d=\"m7 10 5 5 5-5\"/>")+"</button>"+
-    (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+
-    "<div class=\"pf-seg dc-src\" role=\"tablist\" aria-label=\"Quelle\">"+[["abos", "Abos"], ["friends", "Freunde"], ["all", "Alle"]].map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" aria-selected=\""+(dcSrc===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</div></div>";
+  /* Leiste wie in der Liste (Ferdinand 08.12.2026, Vorschlag freigegeben): graue Kapseln – Reisefeld zweizeilig, „Alle ⌄“ für die Quelle, runder Filter rechts */
+  var tt = tg && tg.t, tsub = !tg ? "aus aller Welt" : tg.z ? "Ziel" : tt.opt || !tt.start ? esc(TSTAT[tripStatus(tt)]) : esc(shortD(tt.start)+"–"+shortD(tt.end))+" · "+tstatHTML(tt);
+  var SRCN = {abos:"Abos", friends:"Freunde", all:"Alle"};
+  var head = "<div class=\"dc-bar ls-one\"><div class=\"ls-dds ls-tripdds\"><button type=\"button\" class=\"ls-dd ls-tripdd dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\">"+
+      (!tg ? "<span class=\"dc-tz\">"+ic("compass")+"</span>" : tg.z ? "<span class=\"dc-tz\">"+ZBM+"</span>" : "")+
+      "<span class=\"ls-ddg\"><span class=\"ls-ddn dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+(tsub ? "<small>"+tsub+"</small>" : "")+"</span>"+CHEV+"</button></div>"+
+    "<button type=\"button\" class=\"ls-cap dc-src\" data-act=\"dcsrcpick\" aria-haspopup=\"menu\" aria-label=\"Quelle: "+SRCN[dcSrc]+"\">"+ic("friends", "ii")+"<span>"+SRCN[dcSrc]+"</span>"+CHEV+"</button>"+
+    (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"ls-fbtn dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+"</div>";
   if(!acct.user){ DCSIG = ""; el.innerHTML = "<div class=\"dc-page\">"+head+"<p class=\"note nt-empty\">Melde dich an, um Vorschläge zu sehen.</p></div>"; return; }
   if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad(); stLoad();
   var list = dcList(), busy = dcSrc==="abos" ? ABP.busy : DC.busy || (dcSrc==="all" && PUB.busy), err = dcSrc==="all" ? PUB.err : dcSrc==="abos" ? ABP.err : "";
@@ -10300,6 +10316,11 @@ function dcTgtMenu(btn){
   if(tr.length) h += "<div class=\"dc-dh\">Reisen</div>"+tr.map(function(id){ return row(id, "<i class=\"dc-tdot\" style=\"--cc:"+tripColor(id)+"\"></i>", S.trips[id].name || "Reise", !!cur && cur.id===id); }).join("");
   h += scopeBtns("dc");
   jpPopover("dct", btn, h, "dctgt");
+}
+// Quelle (Abos · Freunde · Alle) als kleine Glasliste am Knopf „Alle ⌄“
+function dcSrcMenu(btn){
+  jpPopover("dcs", btn, "<div class=\"vp-h\">Vorschläge von</div>"+[["abos", "Abos", "Creator, die du abonnierst"], ["friends", "Freunde", "Tipps deiner Freunde"], ["all", "Alle", "Freunde und öffentliche Tipps"]].map(function(x){ var on = dcSrc===x[0];
+    return "<button type=\"button\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<span class=\"ck\">✓</span>" : "")+"</button>"; }).join(""), "dcsrcm");
 }
 function dcSetScope(v){ dcScope = v==="all" ? "all" : v===S.cur ? "here" : (S.trips[v] ? v : "here"); lsSet("rp-dcscope", dcScope); var f = $("dcFeed"); if(f) f.scrollTop = 0; renderDc(); }
 function dcMore(key, btn){
@@ -26908,7 +26929,8 @@ document.addEventListener("click", function(e){
     case "rvopen": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel){ poiRv = poiRv===rvTab ? "" : rvTab; renderCard(); break; } if(sel && P(sel)){ openJPop(sel, dayOf(sel) || ""); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"start", behavior: reduceMotion ? "auto" : "smooth"}); }, 120); } break;
     case "rvtab": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel && !(jp && $("jPop") && !$("jPop").hidden)){ poiRv = rvTab; renderCard(); break; } renderJPop(); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"nearest"}); }, 0); break;
     case "navdisc": if(dcPage) pageTop("dcView"); else openDcPage(); break;
-    case "dcsrc": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); renderDc(); break;
+    case "dcsrc": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); closeJpMore(); renderDc(); break;
+    case "dcsrcpick": dcSrcMenu(t); break;
     case "dcreport": dcReport(t.getAttribute("data-k")); break;
     case "dcrepgo": dcReportGo(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
     case "dcscope": dcScope = t.getAttribute("data-v"); renderDc(); break;

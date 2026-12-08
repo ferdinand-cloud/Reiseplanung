@@ -1546,8 +1546,8 @@ await test("Entdecken: nach Kategorien filtern (Mehrfachauswahl, kombinierbar mi
   ok(await page.locator("#dcView .dc-reel").count()===3, "Ohne Filter nicht alle Vorschläge der Reise");
   await page.waitForFunction(() => { const v = document.getElementById("dcView"); return !v.getAnimations({subtree:true}).some(a => a.playState==="running"); }, null, {timeout:3000}).catch(() => {});
   const bar = await page.evaluate(() => { const b = document.querySelector("#dcView .dc-bar").getBoundingClientRect(), c = document.querySelector("#dcView .dc-cat").getBoundingClientRect(), s = document.querySelector("#dcView .dc-src").getBoundingClientRect(), t = document.querySelector("#dcView .dc-tgt").getBoundingClientRect();
-    return {t:[t.left,t.right], c:[c.left,c.right], s:[s.left,s.right], b:b.right, ok: c.left >= t.right - 1 && c.right <= s.left + 1 && s.right <= b.right + 1 && b.right <= innerWidth, h: b.height}; });
-  ok(bar.ok && bar.h <= 40, "Kategorie-Knopf passt nicht in die Leiste: "+JSON.stringify(bar));
+    return {t:[t.left,t.right], c:[c.left,c.right], s:[s.left,s.right], b:b.right, ok: s.left >= t.right - 1 && c.left >= s.right - 1 && c.right <= innerWidth - 8 && b.right <= innerWidth + 1, h: b.height}; });
+  ok(bar.ok && bar.h <= 64, "Kategorie-Knopf passt nicht in die Leiste: "+JSON.stringify(bar));
   ok(await rp(`document.querySelector("#dcView .dc-cat path").getAttribute("d")==="M3 5h14M5.5 10h9M8 15h4"`), "Kategorie-Knopf ohne Filter-Symbol");
   await click("#dcView [data-act=dccatpick]");
   const mt = await page.locator("#jpMenu").innerText();
@@ -1564,7 +1564,7 @@ await test("Entdecken: nach Kategorien filtern (Mehrfachauswahl, kombinierbar mi
   // kombiniert mit Inspiration: Café in Lissabon kommt dazu
   await rp(`dcSetScope("all"); true`); await page.waitForTimeout(200);
   ok(await page.locator("#dcView .dc-reel").count()===3 && (await page.locator("#dcView .dc-feed").innerText()).includes("Pastéis"), "Kategorie-Filter nicht mit Inspiration kombinierbar");
-  ok(await page.evaluate(() => { const s = document.querySelector("#dcView .dc-src").getBoundingClientRect(), c = document.querySelector("#dcView .dc-cat").getBoundingClientRect(); return s.right <= innerWidth - 8 && c.right <= s.left + 1; }), "Leiste ragt bei „Inspiration“ über den Rand");
+  ok(await page.evaluate(() => { const s = document.querySelector("#dcView .dc-src").getBoundingClientRect(), c = document.querySelector("#dcView .dc-cat").getBoundingClientRect(); return c.right <= innerWidth - 8 && s.right <= c.left + 1; }), "Leiste ragt bei „Inspiration“ über den Rand");
   await rp(`dcCatSet(""); dcCatSet("bar"); renderDc(); true`); await page.waitForTimeout(200);
   ok(await page.locator("#dcView .dc-reel").count()===0 && (await page.locator("#dcView .dc-end").innerText()).includes("Kategorie „Bar“"), "Leerer Filter ohne Hinweis");
   await click("#dcView .dc-end [data-act=dccat]");
@@ -9203,6 +9203,18 @@ await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto e
   await shot("abonnenten-liste");
   await rp(`closeCatPop(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRREADY = false; aboReady = false; PROF = null; true`);
 });
+await test("Entdecken-Leiste im Stil der Liste: graue Kapseln Reise (zweizeilig) · Quelle „Alle ⌄“ · runder Filter, gleiche Höhe wie in der Liste", async () => {
+  await seed();
+  await click("#tbList"); await page.waitForTimeout(600);
+  const L = await rp(`(function(){ var a = document.querySelector("#lsView .ls-trip1, #lsView .ls-tripdd").getBoundingClientRect(), f = document.querySelector("#lsView .ls-fbtn"); return JSON.stringify({h:Math.round(a.height), bg:getComputedStyle(f).backgroundColor}); })()`).then(JSON.parse);
+  await click("#tbDisc"); await page.waitForTimeout(800);
+  const D = await rp(`(function(){ var t = document.querySelector("#dcView .dc-tgt"), s = document.querySelector("#dcView .dc-src"), c = document.querySelector("#dcView .dc-cat"), rt = t.getBoundingClientRect(), rs = s.getBoundingClientRect(), rc = c.getBoundingClientRect();
+    return JSON.stringify({h:[Math.round(rt.height), Math.round(rs.height), Math.round(rc.height)], bg:[getComputedStyle(t).backgroundColor, getComputedStyle(s).backgroundColor, getComputedStyle(c).backgroundColor], sh:getComputedStyle(t).boxShadow, sub:(t.querySelector("small")||{}).textContent||"", src:s.textContent.trim(), order:rt.right <= rs.left + 1 && rs.right <= rc.left + 1, seg:!!document.querySelector("#dcView .pf-seg")}); })()`).then(JSON.parse);
+  ok(D.h.every(h => Math.abs(h - L.h) <= 1), "Höhe weicht von der Liste ab: "+JSON.stringify({L, D}));
+  ok(D.bg.every(b => b===L.bg) && D.sh==="none", "Kapseln nicht grau wie in der Liste: "+JSON.stringify({L, D}));
+  ok(/Aktuell/.test(D.sub) && D.src==="Alle" && D.order && !D.seg, "Aufbau falsch: "+JSON.stringify(D));
+  await shot("entdecken-leiste-wie-liste");
+});
 await test("Entdecken: Abos | Freunde | Alle – nicht abonnierte Freunde erscheinen nirgends", async () => {
   await seed();
   await rp(`fbDb = null; acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_ludwig", name:"Ludwig"}];
@@ -9214,14 +9226,19 @@ await test("Entdecken: Abos | Freunde | Alle – nicht abonnierte Freunde ersche
     dcScope = "all"; dcSrc = "friends"; DCSIG = ""; openDcPage(); true`);
   await page.waitForTimeout(300);
   const names = () => rp(`[].map.call(document.querySelectorAll("#dcView .dc-reel"), function(e){ return e.getAttribute("data-k"); }).sort().join()`);
-  ok(await rp(`[].map.call(document.querySelectorAll("#dcView [data-act=dcsrc]"), function(b){ return b.textContent.trim(); }).join("|")==="Abos|Freunde|Alle"`), "Reiter nicht Abos | Freunde | Alle");
+  // Quelle als Kapsel „Freunde ⌄“ wie in der Liste (08.12.2026), Auswahl in kleiner Glasliste
+  ok((await page.locator("#dcView .dc-src").innerText()).trim()==="Freunde", "Kapsel zeigt nicht die gewählte Quelle");
+  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250);
+  ok(await rp(`[].map.call(document.querySelectorAll("#jpMenu [data-act=dcsrc] b"), function(b){ return b.textContent.trim(); }).join("|")==="Abos|Freunde|Alle"`), "Auswahl nicht Abos | Freunde | Alle");
+  await tapS('#jpMenu [data-act=dcsrc][data-v="friends"]'); await page.waitForTimeout(250);
   ok(await names()==="u_anna/a", "Freunde zeigt nicht nur abonnierte Freunde: "+await names());
-  await tapS('#dcView [data-act=dcsrc][data-v="abos"]'); await page.waitForTimeout(250);
+  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250); await tapS('#jpMenu [data-act=dcsrc][data-v="abos"]'); await page.waitForTimeout(250);
+  ok(await rp(`!$("jpMenu") || $("jpMenu").hidden`), "Auswahl bleibt nach Wahl offen");
   ok(await names()==="u_c/c", "Abos zeigt nicht nur Creator: "+await names());
   await shot("entdecken-abos");
-  await tapS('#dcView [data-act=dcsrc][data-v="all"]'); await page.waitForTimeout(250);
+  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250); await tapS('#jpMenu [data-act=dcsrc][data-v="all"]'); await page.waitForTimeout(250);
   ok(await names()==="u_anna/a,u_fremd/q", "Alle zeigt nicht abonnierte Freunde oder zu wenig: "+await names());
-  const w = await rp(`var s = document.querySelector("#dcView .dc-bar").getBoundingClientRect(), b = document.querySelectorAll("#dcView [data-act=dcsrc]"); [].every.call(b, function(e){ var r = e.getBoundingClientRect(); return r.right <= s.right + 1 && e.scrollWidth <= e.clientWidth + 1; })`);
+  const w = await rp(`var s = document.querySelector("#dcView .dc-bar").getBoundingClientRect(), b = document.querySelectorAll("#dcView .dc-src, #dcView .dc-tgt"); [].every.call(b, function(e){ var r = e.getBoundingClientRect(); return r.right <= s.right + 1 && e.scrollWidth <= e.clientWidth + 1; })`);
   ok(w, "Reiter passen nicht in die Leiste: "+await rp(`JSON.stringify([].map.call(document.querySelectorAll("#dcView .dc-bar > *, #dcView [data-act=dcsrc]"), function(e){ var r = e.getBoundingClientRect(); return [e.className || e.textContent, Math.round(r.left), Math.round(r.right), e.scrollWidth, e.clientWidth]; }))`));
   await rp(`closeDcPage(); dcSrc = "all"; lsSet("rp-dcsrc", "all"); FR.friends = []; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; ABP.items = []; true`);
 });

@@ -673,9 +673,14 @@ function dcFill(){
 function renderDc(){
   var el = $("dcView"); if(!el) return;
   var tg = dcTgt(), tc = tg ? tripColor(tg.id) : "var(--accent)";
-  var head = "<div class=\"dc-bar\"><button type=\"button\" class=\"dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\"><span class=\"dc-tgd"+(tg ? (tg.z ? " z" : "") : " in")+"\" style=\"--cc:"+tc+"\">"+(tg ? (tg.z ? ZBM : "") : ic("compass"))+"</span><span class=\"dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+dcSV("<path d=\"m7 10 5 5 5-5\"/>")+"</button>"+
-    (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+
-    "<div class=\"pf-seg dc-src\" role=\"tablist\" aria-label=\"Quelle\">"+[["abos", "Abos"], ["friends", "Freunde"], ["all", "Alle"]].map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" aria-selected=\""+(dcSrc===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</div></div>";
+  /* Leiste wie in der Liste (Ferdinand 08.12.2026, Vorschlag freigegeben): graue Kapseln – Reisefeld zweizeilig, „Alle ⌄“ für die Quelle, runder Filter rechts */
+  var tt = tg && tg.t, tsub = !tg ? "aus aller Welt" : tg.z ? "Ziel" : tt.opt || !tt.start ? esc(TSTAT[tripStatus(tt)]) : esc(shortD(tt.start)+"–"+shortD(tt.end))+" · "+tstatHTML(tt);
+  var SRCN = {abos:"Abos", friends:"Freunde", all:"Alle"};
+  var head = "<div class=\"dc-bar ls-one\"><div class=\"ls-dds ls-tripdds\"><button type=\"button\" class=\"ls-dd ls-tripdd dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\">"+
+      (!tg ? "<span class=\"dc-tz\">"+ic("compass")+"</span>" : tg.z ? "<span class=\"dc-tz\">"+ZBM+"</span>" : "")+
+      "<span class=\"ls-ddg\"><span class=\"ls-ddn dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+(tsub ? "<small>"+tsub+"</small>" : "")+"</span>"+CHEV+"</button></div>"+
+    "<button type=\"button\" class=\"ls-cap dc-src\" data-act=\"dcsrcpick\" aria-haspopup=\"menu\" aria-label=\"Quelle: "+SRCN[dcSrc]+"\">"+ic("friends", "ii")+"<span>"+SRCN[dcSrc]+"</span>"+CHEV+"</button>"+
+    (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"ls-fbtn dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+"</div>";
   if(!acct.user){ DCSIG = ""; el.innerHTML = "<div class=\"dc-page\">"+head+"<p class=\"note nt-empty\">Melde dich an, um Vorschläge zu sehen.</p></div>"; return; }
   if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad(); stLoad();
   var list = dcList(), busy = dcSrc==="abos" ? ABP.busy : DC.busy || (dcSrc==="all" && PUB.busy), err = dcSrc==="all" ? PUB.err : dcSrc==="abos" ? ABP.err : "";
@@ -714,6 +719,11 @@ function dcTgtMenu(btn){
   if(tr.length) h += "<div class=\"dc-dh\">Reisen</div>"+tr.map(function(id){ return row(id, "<i class=\"dc-tdot\" style=\"--cc:"+tripColor(id)+"\"></i>", S.trips[id].name || "Reise", !!cur && cur.id===id); }).join("");
   h += scopeBtns("dc");
   jpPopover("dct", btn, h, "dctgt");
+}
+// Quelle (Abos · Freunde · Alle) als kleine Glasliste am Knopf „Alle ⌄“
+function dcSrcMenu(btn){
+  jpPopover("dcs", btn, "<div class=\"vp-h\">Vorschläge von</div>"+[["abos", "Abos", "Creator, die du abonnierst"], ["friends", "Freunde", "Tipps deiner Freunde"], ["all", "Alle", "Freunde und öffentliche Tipps"]].map(function(x){ var on = dcSrc===x[0];
+    return "<button type=\"button\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<span class=\"ck\">✓</span>" : "")+"</button>"; }).join(""), "dcsrcm");
 }
 function dcSetScope(v){ dcScope = v==="all" ? "all" : v===S.cur ? "here" : (S.trips[v] ? v : "here"); lsSet("rp-dcscope", dcScope); var f = $("dcFeed"); if(f) f.scrollTop = 0; renderDc(); }
 function dcMore(key, btn){
