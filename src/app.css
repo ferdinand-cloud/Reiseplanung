@@ -7282,30 +7282,38 @@ body.k2e #laySub .frl-foot{bottom:calc(-22px - env(safe-area-inset-bottom,0px));
 body.k2e #laySub .frl-foot{background:#F7F8FA}
 [data-theme=dark] body.k2e #laySub .frl-foot{background:#1C1C1E}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.k2e #laySub .frl-foot{background:#1C1C1E}}
-/* ---------- Anmeldeseite (Entwurf E „Collage + Insel“, 08.12.2026) ----------
-   Collage oben, Logo + Titel, Felder als eine Insel, Hauptaktion blau volle Breite. Mit aktivem Feld (#gate.gi-kb) klappt die
-   Collage gleichzeitig mit der Tastatur zu – Felder und Knopf liegen dann oben über der Tastatur, iOS muss nichts verschieben. */
-:root{--gi-bg:#F6F3EF;--gi-av:#E6E1DA;--gi-fr:#FFFFFF}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A} }
-:root[data-theme="dark"]{--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A}
+/* ---------- Anmeldeseite (Entwurf N „Flugbahn + Ortskarte“, 08.12.2026; löst Entwurf E ab) ----------
+   Oben sanfter Verlauf in den Logo-Farben mit Stadtplan-Linien (.gi-bgd, läuft nach unten aus), darauf Flugstrecke, Reisebilder, Bewertung
+   und empfohlene Ortskarte (.gi-art); Logo mittig, Felder als eine Insel, Hauptaktion blau volle Breite. Mit aktivem Feld (#gate.gi-kb)
+   BLEIBT das Bild stehen und wird nur kleiner (--gi-kbart aus der Tastatur-Vorhersage), Logo + Name rücken als Zeile nach links –
+   Felder und Knopf liegen über der Tastatur, iOS muss nichts verschieben. Bei wenig Platz weicht zuerst die Zeile mit Logo + Name (gi-kbh);
+   nur wenn selbst dann kein erkennbares Bild passt (gi-kb0), klappt das Bild zu. */
+:root{--gi-bg:#F6F3EF;--gi-av:#E6E1DA;--gi-fr:#FFFFFF;--gi-ml:rgba(255,255,255,.62);--gi-wash:.34;--gi-card:rgba(255,255,255,.95)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E} }
+:root[data-theme="dark"]{--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E}
 .gi-fr{fill:var(--gi-fr)}
-.gate:has(> .gate-in){background:var(--gi-bg);display:block;padding:0}
-.gate-card.gate-in{width:min(430px,100%);min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 4px) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));font-family:var(--f-body);color:var(--ink)}
-.gi-art{height:min(300px,36vh);margin:0 -20px;overflow:hidden;opacity:1;transition:height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease}
+.gate:has(> .gate-in){background:var(--gi-bg);display:block;padding:0;--gi-arth:min(292px,38vh)}
+.gate.gi-kb:has(> .gate-in){--gi-arth:var(--gi-kbart,0px)}
+.gi-bgd{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + var(--gi-arth) + 84px);overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(180deg,#000 48%,transparent);mask:linear-gradient(180deg,#000 48%,transparent);transition:height var(--kbdur,.25s) var(--kbease,ease)}
+.gi-bgd::before{content:"";position:absolute;inset:0;background:linear-gradient(45deg,#6FAE8B,#6F93CC);opacity:var(--gi-wash)}
+.gi-map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gi-map path{stroke:var(--gi-ml)}
+.gate-card.gate-in{position:relative;width:min(430px,100%);min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 4px) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));font-family:var(--f-body);color:var(--ink)}
+.gi-art{height:var(--gi-arth);flex:none;margin:0 -20px;overflow:hidden;opacity:1;transition:height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease}
 .gi-art svg{display:block;width:100%;height:100%}
 .gi-art text{font-family:var(--f-body)}
-.gi-grid path{stroke:var(--hair,rgba(60,60,67,.14));stroke-width:1;opacity:.45}
-.gi-route{fill:none;stroke:#C9CBD2;stroke-width:3;stroke-dasharray:1 8;stroke-linecap:round}
+.gi-route{fill:none;stroke:url(#giRt);stroke-width:3.5;stroke-dasharray:1 9;stroke-linecap:round}
 .gi-bg{fill:var(--gi-bg)}
 .gi-av{fill:var(--gi-av)}
 .gi-avt{fill:var(--muted)}
-.gi-bub{fill:var(--pg-isl,#fff)}
+.gi-bub{fill:var(--gi-card)}
 .gi-bubt{fill:var(--ink)}
-.gi-head{display:flex;align-items:center;gap:14px;margin:22px 4px 24px;transition:margin var(--kbdur,.25s) var(--kbease,ease)}
-.gi-logo{width:52px;height:52px;flex:none;border-radius:15px;background:var(--sp-logo);box-shadow:0 6px 22px rgba(79,116,179,.14),inset 0 0 0 .5px rgba(60,60,67,.08);display:grid;place-items:center;transition:width var(--kbdur,.25s) var(--kbease,ease),height var(--kbdur,.25s) var(--kbease,ease)}
-.gi-logo svg{width:70%;height:70%}
-.gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink)}
-.gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted);max-height:22px;overflow:hidden;transition:max-height var(--kbdur,.25s) ease,opacity var(--kbdur,.25s) ease,margin var(--kbdur,.25s) ease}
+.gi-catc{fill:rgba(118,118,128,.14)}
+.gi-cat path{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gi-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:8px 4px 20px;max-height:190px;transition:max-height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease,margin var(--kbdur,.25s) var(--kbease,ease)}
+.gi-logo{width:68px;height:68px;flex:none;border-radius:19px;box-shadow:0 8px 22px rgba(79,116,150,.28);display:grid;place-items:center}
+.gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink);display:inline-block}
+.gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted)}
 .gate-in .af{display:block}
 .gi-isl{background:var(--pg-isl,#fff);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .gi-row{display:flex;align-items:center;gap:12px;height:54px;padding:0 16px;color:var(--muted);cursor:text}
@@ -7320,13 +7328,16 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gi-new button{border:0;background:none;padding:6px 2px;font:600 14px var(--f-body);color:var(--accent)}
 .gate-in > .note{margin:14px 0 0;text-align:center;font-size:13.5px;color:var(--muted)}
 .gate-in > .note:empty{display:none}
-/* Feld aktiv: Collage zu, Logo kleiner, Unterzeile weg – alles gleichzeitig mit der Tastatur */
-.gate.gi-kb .gi-art{height:0;opacity:0}
-.gate.gi-kb .gi-head{margin:22px 4px 18px}
-.gate.gi-kb .gi-logo{width:44px;height:44px}
-.gate.gi-kb .gi-head .sub{max-height:0;opacity:0;margin:0}
+/* Feld aktiv: Bild kleiner (bleibt sichtbar), Logo + Name als Zeile links, Unterzeile weg – alles gleichzeitig mit der Tastatur */
+.gate.gi-kb0 .gi-art{opacity:0}
+.gate.gi-kb .gi-head{flex-direction:row;text-align:left;margin:6px 4px 10px}
+/* wenig Platz: Zeile mit Logo + Name weicht, das Bild bleibt */
+.gate.gi-kbh .gi-head{max-height:0;margin:0 4px 12px;opacity:0;overflow:hidden}
+.gate.gi-kb .gi-logo{width:44px;height:44px;border-radius:13px}
+.gate.gi-kb .gi-head h1{font-size:24px}
+.gate.gi-kb .gi-head .sub{display:none}
 .gate.gi-kb .gi-new{display:none}
-@media (prefers-reduced-motion: reduce){ .gi-art,.gi-head,.gi-logo,.gate-in .gi-head .sub{transition:none} }
+@media (prefers-reduced-motion: reduce){ .gi-art,.gi-bgd,.gi-head{transition:none} }
 
 /* Neues App-Logo (O „Ort mit Flieger“, 08.12.2026): das Symbol füllt die Logo-Kachel ganz aus (Verlauf Grün-Blau, weiße Ortsnadel mit Papierflieger) */
 .sp-logo,.gi-logo{overflow:hidden;background:none}

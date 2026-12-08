@@ -9057,12 +9057,16 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50); await rp(`CHKB.fb = 1200; true`);
 });
 
-await test("Anmeldung: Collage + Insel (Entwurf E), Feld antippen klappt Collage zu, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
+await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);
   await page.waitForTimeout(200);
   ok(await visible("#gate #acMail"), "Anmeldefenster fehlt");
   ok(await visible("#gate .gi-art svg") && await visible("#gate .gi-logo svg") && await visible("#gate .gi-isl #acPw") && await visible("#gate .gi-isl [data-act=acforgot]") && await visible("#gate .gi-new [data-act=acsignup]"), "Collage, Logo, Insel, Vergessen? oder Konto erstellen fehlt");
+  // Entwurf N: Kartenoptik im Hintergrund, Bewertung am Foto, empfohlene Ortskarte, Logo mittig
+  ok(await visible("#gate .gi-bgd .gi-map") && await page.locator("#gate .gi-map path").count() > 8, "Stadtplan-Hintergrund fehlt");
+  ok(await page.evaluate(() => { const t = document.querySelector("#gate .gi-art").textContent; return /Must Have/.test(t) && /Café Lisboa/.test(t) && /Very Good · von Max empfohlen/.test(t) && !!document.querySelector("#gate .gi-rec") && !!document.querySelector("#gate .gi-chip"); }), "Bewertung oder Empfehlung fehlt im Bild");
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gi-logo").getBoundingClientRect(); return Math.abs(l.left + l.width/2 - innerWidth/2) < 2 && l.width >= 64; }), "Logo steht nicht groß in der Mitte");
   ok(await page.evaluate(() => { const c = document.querySelector("#gate .gate-in").getBoundingClientRect(), b = document.querySelector("#gate .gi-go").getBoundingClientRect(); return Math.abs(b.width - (c.width - 40)) < 2 && b.height >= 50; }), "Anmelden nicht blau über die volle Breite");
   const H = page.viewportSize().height;
   const st = () => page.evaluate(() => { const vv = visualViewport, t = vv.offsetTop, pw = document.getElementById("acPw").getBoundingClientRect(), go = document.querySelector("#gate .gi-go").getBoundingClientRect(), hole = [];
@@ -9074,17 +9078,35 @@ await test("Anmeldung: Collage + Insel (Entwurf E), Feld antippen klappt Collage
   await shot("anmeldung");
   await page.locator("#acMail").focus(); await page.waitForTimeout(450);
   const s1 = await st();
-  ok(s1.art===0 && await rp(`$("gate").classList.contains("gi-kb")`), "Collage klappt beim Antippen nicht zu: "+s1.art);
-  ok(s1.go <= H - 400, "Anmelden-Knopf läge unter der Tastatur: "+s1.go);
+  ok(s1.art >= 110 && s1.art < s0.art && await rp(`$("gate").classList.contains("gi-kb") && !$("gate").classList.contains("gi-kb0")`), "Bild bleibt beim Antippen nicht (verkleinert) stehen: "+s1.art);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#gate .gi-art")).opacity==="1" && document.querySelector("#gate .gi-rec").getBoundingClientRect().height > 10), "Bild mit Feld nicht sichtbar");
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gi-logo").getBoundingClientRect(), h = document.querySelector("#gate h1").getBoundingClientRect(); return l.left < 40 && h.left > l.right && Math.abs((l.top + l.bottom)/2 - (h.top + h.bottom)/2) < 6; }), "Mit Feld: Logo und Name nicht als Zeile links");
+  ok(s1.go <= Math.round(H/2), "Anmelden-Knopf läge unter der Tastatur: "+s1.go+" (sichtbar bis "+Math.round(H/2)+")");
   ok(!s1.hole.length && s1.sc===0, "Mit Feld: Hintergrund nicht überall oder Seite verschoben");
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, H - 400);
   await page.waitForTimeout(200); const s2 = await st(); ok(Math.abs(s2.pw - s1.pw) <= 1 && s2.sc===0, "Tastatur offen: Felder springen ("+s1.pw+" → "+s2.pw+")");
   await page.locator("#acPw").focus(); await page.waitForTimeout(200);
-  const s3 = await st(); ok(Math.abs(s3.pw - s1.pw) <= 1 && s3.art===0, "Feldwechsel: Collage geht auf oder Felder springen");
+  const s3 = await st(); ok(Math.abs(s3.pw - s1.pw) <= 1 && s3.art===s1.art, "Feldwechsel: Bild ändert sich oder Felder springen");
   await shot("anmeldung-tastatur");
   await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
   await page.waitForTimeout(450);
-  ok((await st()).art > 150 && !(await rp(`$("gate").classList.contains("gi-kb")`)), "Collage kommt nach dem Verlassen nicht zurück");
+  ok((await st()).art===s0.art && !(await rp(`$("gate").classList.contains("gi-kb")`)), "Bild kommt nach dem Verlassen nicht in voller Größe zurück");
+  // höhere Tastatur als vorhergesagt: Bild wird kleiner, Knopf bleibt frei; reicht der Platz gar nicht, klappt das Bild zu
+  await page.locator("#acMail").focus(); await page.waitForTimeout(450);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, Math.round(H/2) - 40);
+  await page.waitForTimeout(350); const s4 = await st();
+  ok(s4.go <= Math.round(H/2) - 40 && s4.art >= 110, "Höhere Tastatur: Knopf verdeckt oder Bild weg (Knopf "+s4.go+", Bild "+s4.art+")");
+  ok(await rp(`$("gate").classList.contains("gi-kbh")`) && await page.evaluate(() => document.querySelector("#gate .gi-head").getBoundingClientRect().height < 2), "Wenig Platz: Zeile mit Logo + Name weicht nicht zuerst");
+  // wie Safari am iPhone mit Leisten (sichtbar ca. 330 px): das Bild BLEIBT (Fehler v854: klappte dort ganz zu)
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 330}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(350); const s45 = await st();
+  ok(s45.art >= 90 && s45.go <= 330, "Wenig Platz (330 px): Bild weg oder Knopf verdeckt (Knopf "+s45.go+", Bild "+s45.art+")");
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 270}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(350); const s5 = await st();
+  ok(s5.art===0 && s5.go <= 270 && !(await rp(`$("gate").classList.contains("gi-kbh")`)), "Sehr wenig Platz: Bild klappt nicht zu oder Knopf verdeckt (Knopf "+s5.go+", Bild "+s5.art+")");
+  await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(450);
+  ok((await st()).art===s0.art, "Bild kommt nach wenig Platz nicht zurück");
   // dunkler Modus: Fläche dunkel, Schrift hell, Insel abgesetzt
   await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(150);
   const dk = await page.evaluate(() => { const L = c => { const m = c.match(/[\d.]+/g).map(Number); return (m[0]*299 + m[1]*587 + m[2]*114)/1000; };
