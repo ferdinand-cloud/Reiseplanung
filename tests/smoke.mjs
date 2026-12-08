@@ -11572,7 +11572,9 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   await rp(`anClose(); S.trips.z1 = newTripObj({id:"z1", name:"Porto", start:"", end:"", orte:[{id:"oz", n:"Porto", la:41.15, lo:-8.61, r:30000}]}); S.trips.z1.ziel = 1; true`);
   ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");
   await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.waitForTimeout(500);
-  ok(await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top > 120`), "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm)");
+  // nach dem Einfahren messen (vorher bestand die Prüfung nur, weil die Fläche nach 500 ms noch unterwegs war)
+  await page.evaluate(() => document.querySelectorAll("#anPop .ag-card").forEach(c => c.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} })));
+  ok(await rp(`(function(){ var c = $("anPop").querySelector(".ag-card"), r = c.getBoundingClientRect(), mh = parseFloat(getComputedStyle(c).maxHeight); return r.height < mh - 20 && r.top > 80; })()`), "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm)");
   ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("Datum mitschicken") > -1`), "Ziel: Datumsfelder fehlen");
   await page.tap("#anPop [data-act=andate]"); await page.waitForTimeout(100);
   ok(await rp(`!$("anFrom") && $("anPop").textContent.indexOf("Bleibt, bis du sie beendest") > -1`), "Ziel ohne Datum: Hinweis falsch");
