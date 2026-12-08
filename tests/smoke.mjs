@@ -2000,6 +2000,38 @@ await test("Profil: Kacheln ohne ⋯ (Reiseseite), Titelbild in den Reise-Einste
   ok(!(await visible("#profView")) && await rp(`T().name==="Porto"`), "Nach dem Anlegen nicht auf der Karte");
 });
 
+await test("Reiseseite: Letzte Aktivitäten (Ort, Foto, Besuch, Bewertung, Kommentar), antippen öffnet den Ort, Privates nicht für Beobachter", async () => {
+  await seed();
+  // Serverstand = Seed; danach eigene Änderungen → Ereignisse in t.akt
+  await rp(`(function(){ setBase("t_test", S.trips.t_test); var t = S.trips.t_test; PROF = {name:"tester"};
+    t.places.p9 = {id:"p9", n:"Neues Café", c:"essen", la:40.73, lo:-73.99, list:"l_main", note:"", addr:""}; save();
+    t.photos.p3 = ["ph_x"]; PHC.ph_x = PHC.ph_a; save();
+    t.done.p3 = 1; save(); t.rateU = {u_me:{p3:6}}; save();
+    AKC.t_test = [{id:"c1", pid:"p2", text:"Tolle Wiese", by:"u_anna", at:Date.now()-6e4}];
+    openProfile(); })()`);
+  await page.waitForTimeout(300);
+  const ks = await rp(`Object.keys(S.trips.t_test.akt||{}).sort().join(",")`);
+  ok(ks==="ph_ph_x,pl_p9,rt_u_me_p3,vs_p3", "Ereignisse werden beim Speichern nicht erkannt: "+ks);
+  await rp(`save(); true`);
+  ok(await rp(`Object.keys(S.trips.t_test.akt).length`)===4, "Ereignisse werden doppelt festgehalten");
+  await page.locator("#profView .pf-trip[data-trip=t_test]").click(); await page.waitForTimeout(600);
+  ok(await visible("#rspView .akt-list"), "Abschnitt „Letzte Aktivitäten“ fehlt auf der Reiseseite");
+  const txt = await page.locator("#rspView .akt-list").innerText();
+  ["Neues Café", "Tolle Wiese", "Very Good", "warst bei"].forEach(w => ok(txt.includes(w), "Aktivität fehlt: "+w));
+  ok(await page.locator("#rspView .akt-row.akt-ph img").count()===1, "Foto-Aktivität ohne Vorschaubild");
+  ok(await rp(`$("rspView").scrollWidth <= $("rspView").clientWidth`), "Reiseseite lässt sich seitlich verschieben");
+  await rp(`document.querySelector("#rspView .akt-list").scrollIntoView({block:"end"}); true`); await page.waitForTimeout(200); await shot("aktivitaeten");
+  // Antippen → Ort öffnet über der Reiseseite, Schließen → zurück auf die Reiseseite
+  await page.locator("#rspView .akt-row.akt-cm").click(); await page.waitForTimeout(500);
+  ok(await rp(`jp && jp.pid`)==="p2" && await visible("#jPop"), "Kommentar antippen öffnet den Ort nicht");
+  ok(await page.evaluate(() => { const b = document.querySelector("#jPop .ag-card").getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width/2, b.top + 40); return !!(e && e.closest("#jPop")); }), "Ort liegt unter der Reiseseite");
+  await rp(`closeJPop(); true`); await page.waitForTimeout(400);
+  ok(await visible("#rspView"), "Nach dem Schließen ist die Reiseseite weg");
+  // Beobachter: Einträge zu privaten Orten werden entfernt
+  ok(await rp(`(function(){ var t = jclone(S.trips.t_test); t.privP = {p9:1}; var c = pubOf(t); return !c.akt.pl_p9 && !!c.akt.vs_p3; })()`), "Privater Ort steht in den Aktivitäten für Beobachter");
+  await rp(`rspClose(true); closeProfile(); AKC = {}; true`);
+});
+
 await test("Reiseseite: Kachel im Profil öffnet Reiseseite, Knöpfe/Tage/Heute, Zurück und Wege zurück", async () => {
   await seed();
   await rp(`(function(){ S.trips.t_alt = newTripObj({id:"t_alt", name:"Mallorca", start:"2020-05-01", end:"2020-05-04"}); S.trips.t_alt.fin = 1; PROF = {name:"tester"}; openProfile(); })()`);
@@ -5385,7 +5417,7 @@ await test("Ziele: neue Reise bietet gemerkte Orte an, Besuch erscheint sofort i
   await click("#catPop [data-act=zcat][data-cat=essen]");
   await shot("ziel-filter-pop");
   await click("#catPop .btn[data-act=catclose]");
-  let ft = await page.locator("#zsView").innerText();
+  let ft = await page.evaluate(() => { const c = document.querySelector("#zsView").cloneNode(true); c.querySelectorAll(".akt-list").forEach(x => x.remove()); document.body.appendChild(c); const s = c.innerText; c.remove(); return s; }); // Letzte Aktivitäten sind nicht gefiltert
   ok(ft.includes("Trattoria Roma") && !ft.includes("Pantheon") && /Besucht auf Reisen · 0 von 1/i.test(ft), "Filter Essen wirkt nicht auf beide Abschnitte: "+ft.replace(/\n/g, " / "));
   ok((await page.locator("#zsView [data-act=zcatpop]").innerText()).includes(await rp(`CATNAME.essen`)), "Filter-Knopf zeigt die Kategorie nicht");
   await shot("ziel-filter");

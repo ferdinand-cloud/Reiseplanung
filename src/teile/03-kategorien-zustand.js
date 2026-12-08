@@ -188,6 +188,7 @@ function save(){
     setTimeout(function(){ dirty(); renderAll(); }, 0);
   }
   defVisApply();
+  aktScan(); // Letzte Aktivitäten (09h-aktivitaeten.js)
   var js = JSON.stringify(S);
   if(!lsSet(KEY, js)){
     // Speicher voll: zwischengespeicherte Fußwege opfern, der Plan hat Vorrang

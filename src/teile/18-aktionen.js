@@ -415,6 +415,8 @@ document.addEventListener("click", function(e){
     case "zdel": zDel(t.getAttribute("data-z")); break;
     case "zarea": var zf = zEdit && zEdit.res[+t.getAttribute("data-i")]; if(zf){ if($("zName")) zEdit.n = $("zName").value; zEdit.orte.push(zOrt(zf)); if(!zEdit.n.trim()) zEdit.n = (zf.properties||{}).name || ""; zEdit.q = ""; zEdit.res = []; zEdit.err = ""; zRenderEdit(); } break;
     case "zareadel": if(zEdit){ if($("zName")) zEdit.n = $("zName").value; zEdit.orte.splice(+t.getAttribute("data-i"), 1); zRenderEdit(); } break;
+    case "aktgo": aktGo(t); break;
+    case "aktall": var akid = t.getAttribute("data-trip"); AKALL[akid] = !AKALL[akid]; aktRefresh(akid); break;
     case "zshow": zShow(t.getAttribute("data-z"), t.getAttribute("data-pid")); break;
     case "zpldel": zDelPlace(t.getAttribute("data-z"), t.getAttribute("data-pid")); break;
     case "zplan": zPlanTrip(t.getAttribute("data-z")); break;

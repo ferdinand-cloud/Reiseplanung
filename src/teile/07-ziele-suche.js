@@ -545,6 +545,7 @@ function zDetailHTML(zid){
     return "<button type=\"button\" class=\"ls-row\" data-act=\"gsplace\" data-trip=\""+esc(x.tid)+"\" data-pid=\""+esc(x.p.id)+"\"><span class=\"ls-th ico\" style=\"--cc:"+catCol(x.p.c)+"\">"+icon(x.p.c)+"</span><span class=\"ls-t\"><b>"+esc(x.p.n)+"</b><small>"+[esc(S.trips[x.tid].name), RR ? "<i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : ""].filter(Boolean).join(" · ")+"</small></span><span class=\"ls-go\">"+MAPGO+"</span></button>"; }).join("")+"</div>";
   // Mehr
   h += "<div class=\"rsp-hd\"><span>Mehr</span></div><div class=\"rsp-isl\"><label class=\"rsp-row\" for=\"ziFile\" data-act=\"zimp\""+zd+"><span class=\"rsp-ri\">"+I(IC.imp)+"</span><span class=\"rsp-rt\"><b>Liste importieren</b><small>Google Maps, KML, GPX, CSV</small></span>"+chev+"</label></div>";
+  h += aktHTML(zid); // Letzte Aktivitäten (09h-aktivitaeten.js)
   return h+"</div>";
 }
 // Ziel-Einstellungen (Unterseite der Zielseite): Titelbild, Name und Gebiet, Mit Freunden teilen, Löschen/Verlassen
@@ -572,7 +573,7 @@ function zRenderPop(){
   if(fresh){ clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
   if(kf && $("zLink")){ var i = $("zLink"); i.focus(); try { i.setSelectionRange(ss, ss); } catch(x){} }
 }
-function zClosePop(){ zOpen = ""; zLk.zid = ""; zSetV = false; zAll = false; var el = $("zsView");
+function zClosePop(){ aktStop(); zOpen = ""; zLk.zid = ""; zSetV = false; zAll = false; var el = $("zsView");
   if(el && !el.hidden){ var g = el.cloneNode(true); g.removeAttribute("id"); g.classList.add("on"); g.setAttribute("aria-hidden", "true"); el.hidden = true; el.innerHTML = ""; el.classList.remove("on");
     if(!reduceMotion){ document.body.appendChild(g); void g.offsetWidth; g.classList.remove("on"); setTimeout(function(){ g.remove(); }, 520); } }
   zFromNt = false; if(profOpen) renderProfile(); }
