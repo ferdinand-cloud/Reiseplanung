@@ -7191,3 +7191,19 @@ li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2p
 .gt-list{max-height:min(46vh,380px);overflow-y:auto}
 .gt-list .cic{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center}
 .gt-list .cic svg{width:18px;height:18px}
+
+/* Entdecken: Auswahlmenü „Ort ⌄“ als Ruhige Glasliste (Entwurf A, 08.12.2026) – Sammlungen als normale Zeilen, keine Kästen, gewählt = graue Fläche */
+#jpMenu[data-kind=dctgt]{min-width:270px}
+#jpMenu[data-kind=dctgt] .dc-dh{padding:10px 12px 4px}
+#jpMenu[data-kind=dctgt] .dc-tdot{width:10px;height:10px;background:color-mix(in srgb,var(--cc) 72%,#fff)}
+#jpMenu[data-kind=dctgt] > button .ck{margin-left:auto;padding-left:10px;color:var(--accent)}
+#jpMenu[data-kind=dctgt] .sc-btns{display:block;gap:0;padding:0;margin:4px 0 0;border-top:0}
+#jpMenu[data-kind=dctgt] .sc-btns::before{content:"";display:block;height:.5px;background:var(--line);margin:0 12px 4px}
+#jpMenu[data-kind=dctgt] .sc-btns button{border:0;background:none;border-radius:15px;padding:11px 12px;gap:12px;font:500 15.5px/1.25 var(--f-body)}
+#jpMenu[data-kind=dctgt] .sc-btns button:is(:active,.on){background:var(--fill)}
+@media (hover:hover){ #jpMenu[data-kind=dctgt] .sc-btns button:hover{background:var(--fill)} }
+#jpMenu[data-kind=dctgt] .sc-btns .sc-i{width:22px;height:22px;color:var(--ink)}
+#jpMenu[data-kind=dctgt] .sc-btns .sc-i svg{width:20px;height:20px}
+#jpMenu[data-kind=dctgt] .sc-btns small{font:500 14px/1 var(--f-body);color:var(--muted);display:flex;align-items:center;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jpMenu[data-kind=dctgt] .sc-btns small.sc-cur{color:var(--accent);display:block}
+#jpMenu[data-kind=dctgt] .sc-btns small::after{color:var(--muted);opacity:.7}

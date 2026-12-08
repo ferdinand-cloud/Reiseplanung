@@ -236,7 +236,7 @@ function obsSub(id){ var o = ownerName(id); return "Beobachtet"+(o ? " · von "+
 function scopeCur(ctx){ if(ctx==="dc"){ var tg = dcTgt(); return tg ? tg.id : ""; } if(ctx==="ls" && brwOn()) return S.cur; return zsOn() || S.cur; }
 function scopeBtns(ctx){
   var nz = zielIds().length, np = scopePast(ctx).length, no = scopeObs(ctx).length, cur = scopeCur(ctx), b = function(k, ico, lbl, n, on){
-    return "<button type=\"button\" class=\"sc-b"+(on ? " on" : "")+"\" data-act=\"scopepop\" data-k=\""+k+"\" data-ctx=\""+ctx+"\" aria-haspopup=\"dialog\"><span class=\"sc-i\">"+ico+"</span><span class=\"sc-l\">"+lbl+"</span><small>"+n+"</small></button>"; };
+    return "<button type=\"button\" class=\"sc-b"+(on ? " on" : "")+"\" data-act=\"scopepop\" data-k=\""+k+"\" data-ctx=\""+ctx+"\" aria-haspopup=\"dialog\"><span class=\"sc-i\">"+ico+"</span><span class=\"sc-l\">"+lbl+"</span><small"+(on && ctx==="dc" && cur && S.trips[cur] ? " class=\"sc-cur\">"+esc(S.trips[cur].name||"") : ">"+n)+"</small></button>"; };
   if(ctx==="map") return "<div class=\"sc-btns\">"+b("brw", ic("roam"), "Stöbern", "", cur===BRW).replace("data-act=\"scopepop\"", "data-act=\"brw\"").replace(" aria-haspopup=\"dialog\"", "")+
     (nz ? b("z", ZBM, "Ziele", nz, false) : "")+(np ? b("past", ic("trip"), "Vergangene Reisen", np, false) : "")+(no ? b("obs", ic("eye"), "Beobachtete Reisen", no, false) : "")+"</div>";
   if(!nz && !np && !no) return "";

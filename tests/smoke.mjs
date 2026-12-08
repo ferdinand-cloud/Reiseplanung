@@ -1504,6 +1504,13 @@ await test("Entdecken: Reels-Feed mit Auswahl Reise/Ziel/Inspiration, Like, Übe
   ok(await rp(`Object.keys(S.trips[zielIds()[0]].places).some(function(k){ return S.trips[zielIds()[0]].places[k].n==="Time Out Market"; })`), "Nicht ins gewählte Ziel übernommen");
   await rp(`$("toast").hidden = true; true`);
   await click("#dcView [data-act=dctgt]");
+  // Design „Ruhige Glasliste“ (08.12.2026): Sammlungen ohne Kasten/Rahmen, gewählt = graue Fläche + Name in Akzentfarbe
+  const gl = await page.evaluate(() => { const m = document.getElementById("jpMenu"), b = [...m.querySelectorAll(".sc-btns button")], on = m.querySelector(".sc-btns button.on"), cs = (e) => getComputedStyle(e);
+    return {n:b.length, off:b.filter(x => !x.classList.contains("on")).map(x => cs(x).backgroundColor), bw:b.map(x => cs(x).borderTopWidth), fw:b.map(x => cs(x).fontWeight), bt:cs(m.querySelector(".sc-btns")).borderTopWidth,
+      onBg:on && cs(on).backgroundColor, cur:on && on.querySelector("small.sc-cur") && on.querySelector("small.sc-cur").textContent, curC:on && on.querySelector("small.sc-cur") && cs(on.querySelector("small.sc-cur")).color, rad:cs(m).borderTopLeftRadius}; });
+  ok(gl.n >= 1 && gl.off.every(c => c==="rgba(0, 0, 0, 0)") && gl.bw.every(w => w==="0px") && gl.fw.every(w => w==="500") && gl.bt==="0px" && gl.rad==="22px", "Entdecken-Menü nicht als Ruhige Glasliste: "+JSON.stringify(gl));
+  ok(gl.onBg && gl.onBg!=="rgba(0, 0, 0, 0)" && gl.cur==="Lissabon" && gl.curC!=="rgb(28, 28, 30)", "Gewählte Sammlung ohne graue Fläche/Namen in Akzentfarbe: "+JSON.stringify(gl));
+  await shot("entdecken-menue-glasliste");
   await page.locator("#jpMenu [data-act=dcscopeset][data-v=all]").click(); await page.waitForTimeout(250);
   ok(await page.locator("#dcView .dc-reel").count()===2 && (await page.locator("#dcView .dc-tgt").innerText()).includes("Inspiration"), "Inspiration zeigt nicht alle Vorschläge");
   await rp(`document.getElementById("dcFeed").scrollTop = document.getElementById("dcFeed").clientHeight; true`); await page.waitForTimeout(300);
