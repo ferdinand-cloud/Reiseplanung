@@ -5,6 +5,24 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Chat-Analyse (Funde H1–H3, M1–M6), Auswahl Ferdinand Punkte 2, 3, 4, 12, 13, 14
+
+**Meldung:** Analyse-Bericht `analyse-2026-12-08/3-chat.md` (Live-Seite v817), Ferdinand wählte die Punkte per Karte am 08.12. 09:28–09:40.
+
+**Ursachen (im Code belegt):**
+- Banner-Tipp über fremdem Profil/Konto-Seite (H1): `chPage0()` schloss Profil, Mitteilungen, Liste usw., aber nicht `#pfoView` und nicht `#acctPop` – der Chat ging dahinter auf und galt trotzdem als gelesen.
+- Lesekosten (H2): `chWatch()` löschte bei jeder fremden Nachricht in einem nicht offenen Chat den gemerkten Verlauf (`delete CHMC[cid]`) und lud mit `chPre` die letzten 300 neu.
+- Private Einstellungen lesbar (H3): `mute/clr/del/hide/look.{uid}` lagen im gemeinsamen Chat-Dokument, das alle Mitglieder abonnieren.
+- „[object Object]“ in der Suche (M1): `chSearchHTML` nutzte `m.t || m.place`, `place` ist ein Objekt.
+- Weiterleiten-Hinweis (M2): fester Text „Sprachnachrichten …“ auch bei Alben/Abstimmungen.
+- Gruppe ohne Admin (M3): `chGrpLeave` entfernte den Ersteller aus `members`, ließ `admin` aber auf ihm stehen; die Regeln erlaubten nur dem Admin Hinzufügen/Entfernen.
+- Verlauf bei 300 Schluss (M6): `chQ` immer `limitToLast(300)`, kein Nachladen.
+
+**Lösung:** `openChPage` schließt fremdes Profil/Konto-Seite und merkt sie in CHBK (Zurück öffnet sie wieder, Konto samt Unterseite: `accReturn`). Verlauf nur noch die letzten 100 (`CHN`), ältere beim Hochscrollen (`chOlder`), neue Nachrichten in geschlossenen Chats einzeln (`chFresh`, `startAfter`), Live-Fenster führt ältere mit (`chMerge`). Persönliche Felder privat in `chcfg/{uid}/c/{chatId}` (08f-chat-privat.js) mit Übernahme der alten Einträge; Regeln (13). Suche nutzt `chsText()` wie die Chat-Info. Gruppen-Info nur noch auf der Chat-Info-Seite, Admin-Nachfolge beim Verlassen, verwaiste Gruppen übernimmt das erste Mitglied. „@“ vor Namen im Chat entfernt.
+
+**Tests:** „Chat-Analyse 08.12.: …“ (4 neue), Gruppenchat-/Reisechat-Test angepasst; Regeln: `firestore/regeln-test-chatprivat.mjs` 33/33.
+---
+
 ## 2026-12-08 · Klicktest rot: Karten-Menü „springt“ beim Öffnen von Wünsche (Analyse Punkt 6)
 
 **Meldung:** Nacht-Analyse 08.12. (Volllauf lokal): „Karten-Menü verändert sich beim Öffnen von Wünsche: 311,533 → 256,588“ (55 px höher).

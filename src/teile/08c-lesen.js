@@ -88,7 +88,7 @@ function rdInfoOpen(id){
   var m = chMsgById(id), c = CH.byId[chOpen], me = acct.user && acct.user.uid; if(!m || !c || !me) return; var at = m.at || 0;
   var us = (c.members || []).filter(function(u){ return u!==me; }), dl = c.dl || {}, rd = rdOn() && RDO.cid===chOpen ? RDO.r : {};
   var gel = us.filter(function(u){ return (rd[u] || 0) >= at; }), zu = us.filter(function(u){ return gel.indexOf(u) < 0 && (dl[u] || 0) >= at; }), aus = us.filter(function(u){ return gel.indexOf(u) < 0 && zu.indexOf(u) < 0; });
-  var row = function(u){ return "<div class=\"ag-row\">"+chAv(u, "rdi-av")+"<span><b>"+esc(atn(chName(u)))+"</b></span></div>"; };
+  var row = function(u){ return "<div class=\"ag-row\">"+chAv(u, "rdi-av")+"<span><b>"+esc(chName(u))+"</b></span></div>"; };
   var sec = function(t, tick, l){ return l.length ? "<div class=\"ag-lbl rdi-lbl\">"+tick+t+"</div><div class=\"ag-grp\">"+l.map(row).join("")+"</div>" : ""; };
   var pv = m.t ? "<div class=\"rdi-msg\">"+esc(m.t.length > 160 ? m.t.slice(0, 160)+"…" : m.t)+"</div>" : "";
   var note = !rdOn() ? "Deine Lesebestätigungen sind aus. Darum siehst du auch bei anderen nicht, ob sie gelesen haben. Ändern: Konto › Privatsphäre."

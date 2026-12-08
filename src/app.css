@@ -5793,6 +5793,19 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .chi-ri.n{font:600 13px/1 var(--f-body);color:#fff;background:#8E9099}
 .chi-rt{flex:1;min-width:0;font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis}
 .chi-rt small{display:block;font:400 13.5px/1.3 var(--f-body);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Gruppen-Info auf der Chat-Info-Seite (08.12.2026): Name, Mitglieder, Admin */
+.chi-grpn{padding:8px}
+.chi-grpn .ch-grpn{display:flex;gap:8px;align-items:center;margin:0}
+.chi-grpn .poll-q{flex:1;min-width:0;box-sizing:border-box;height:42px;margin:0;padding:0 12px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:500 16px/1.2 var(--f-body);outline:none;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .15s}
+.chi-grpn .poll-q:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.chi-lbl{margin:2px 32px 6px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+.chi-mem{cursor:default}
+.chi-mem[data-act]{cursor:pointer}
+.chi-mav{object-fit:cover;overflow:hidden}
+.chi-mav.init{color:#fff;font:600 14px/1 var(--f-body);background:hsl(var(--avh,210) 30% 62%)}
+.chi-mem .ch-grprm{margin-left:auto;flex:none}
+.chi-row.add,.chi-row.add .chi-ri{color:var(--accent)}
+.chi-note{margin:-4px 32px 14px}
 .chi-rv{display:flex;align-items:center;gap:4px;font:400 15px/1 var(--f-body);color:var(--muted);flex:none}
 .chi-rv svg{width:15px;height:15px}
 .chi-row.del,.chi-row.del .chi-ri{color:var(--del,#C4584F)}

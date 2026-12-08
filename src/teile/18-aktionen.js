@@ -1147,6 +1147,7 @@ document.addEventListener("submit", function(e){
   e.preventDefault();
   var id = e.target.id;
   if(id==="unForm"){ setUsername($("unIn").value); return; }
+  if(id==="chGrpRenF"){ chGrpRename(); return; }
   if(id==="invForm" || id==="invFormV"){
     invRole = id==="invFormV" ? "viewer" : "member"; if(invRole==="member" && !canManage(S.cur)) return;
     var im = ($(id==="invFormV" ? "invMailV" : "invMail").value||"").trim().toLowerCase(); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(im)){ toast("Bitte eine gültige E-Mail eingeben", false); return; }

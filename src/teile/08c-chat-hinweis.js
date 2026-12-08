@@ -16,7 +16,7 @@ function cbnText(c, L){ var t = L.t || "", E = L.ev;
   if(!t && L.ph) return "<i class=\"cbn-ti\">"+ic("camera")+"</i>Foto";
   return esc(t || "Neue Nachricht"); }
 function cbnTop(c, L){
-  var grp = !!c.grp, who = atn(chName(L.from)), gav = grp ? chGrpAv(c, "ch-av cbn-av") : "", av = grp ? "<span class=\"cbn-avw\">"+gav+(gav.indexOf("ch-gav")<0 ? chAv(L.from, "ch-av cbn-mini") : "")+"</span>" : "<span class=\"cbn-avw\">"+chAv(L.from, "ch-av cbn-av")+"</span>";
+  var grp = !!c.grp, who = chName(L.from), gav = grp ? chGrpAv(c, "ch-av cbn-av") : "", av = grp ? "<span class=\"cbn-avw\">"+gav+(gav.indexOf("ch-gav")<0 ? chAv(L.from, "ch-av cbn-mini") : "")+"</span>" : "<span class=\"cbn-avw\">"+chAv(L.from, "ch-av cbn-av")+"</span>";
   return "<div class=\"cbn-top\">"+av+"<div class=\"cbn-b\"><div class=\"cbn-r1\"><b class=\"cbn-nm\">"+esc(grp ? chGrpName(c) : who)+"</b><span class=\"cbn-tm\">jetzt</span></div>"
     +"<div class=\"cbn-tx\">"+(grp ? "<b>"+esc(who)+(L.ev ? "</b> " : ":</b> ") : "")+cbnText(c, L)+"</div></div></div>"; }
 function cbnSlideIn(el){ el.classList.remove("cbn-out"); el.style.transform = ""; if(el.hidden){ el.hidden = false; el.classList.add("cbn-in"); void el.offsetWidth; el.classList.remove("cbn-in"); } }

@@ -116,7 +116,7 @@ function mapRestore(m, noCam){ if(!m) return;
   if(m.cam && map && !noCam) setTimeout(function(){ map.easeTo(Object.assign({duration:450}, m.cam)); }, 40); }
 function pgFrom(to){ var k = pgNow() || "map", el = PGV[k] && $(PGV[k]), big = !el || el.getElementsByTagName("*").length > 2500 || el.getElementsByTagName("img").length > 30 || k==="dc";
   return {to:to || null, pg:k, ms:k==="map" ? mapSnap() : null, rs:k==="prof" && RSP ? RSP.id : "", rsc:RSP ? ($("rspView")||{}).scrollTop || 0 : 0, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
-function pgBack(b){ if(!b || !b.pg) return; if(b.pg==="map"){ mapRestore(b.ms); return; }
+function pgBack(b){ if(!b || !b.pg) return; if(b.acc) setTimeout(function(){ accReturn(b.acc); }, 0); if(b.pg==="map"){ mapRestore(b.ms); return; }
   swbQuiet(function(){ if(b.pg==="prof") openProfile(); else if(b.pg==="nt") openNtPage(); else if(b.pg==="ls") openLsPage(); else if(b.pg==="dc") openDcPage(); else if(b.pg==="gs") openGsPage(); });
   var el = $(PGV[b.pg]); if(el) el.scrollTop = b.sc || 0;
   // Reiseseite lag über dem Profil (09g-reiseseite.js): wieder öffnen
@@ -144,3 +144,6 @@ function retCheck(){ RETW = RETW.filter(function(w){ if(w.els.some(function(el){
       if(shown.length) RETW.push({m:m, els:shown, p:{tab:tab, cur:cur, sh:sheetState}}); }, 450);
   }, true);
 })();
+// Konto-Seite lag oben, als der Chat aufging (Hinweis-Banner): dieselbe Unterseite mit Verlauf und Scrollstand wieder öffnen
+function accReturn(a){ if(!a) return; swbQuiet(function(){ accView = a.v; openSettings(); ACCSTK = (a.stk || []).slice(); });
+  var c = $("acctPop").querySelector(":scope > .ag-pg, :scope > .ag-card"); if(c) c.scrollTop = a.sc || 0; }
