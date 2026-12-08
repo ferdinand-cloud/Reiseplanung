@@ -8507,7 +8507,7 @@ function acctPush(){
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
     var job = (!m || m.owner===acct.user.uid) ? tripRef(id).set({json:"", deleted:true, updatedAt:delPend[id]}, {merge:true})
             : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
-    if(!m || m.owner===acct.user.uid) privRef(id).delete().catch(function(){});
+    if(!m || m.owner===acct.user.uid){ privRef(id).delete().catch(function(){}); job = job.then(function(){ tripPurgeSubs(id); }); }
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); });
   }));
   Promise.all(jobs).then(function(){
@@ -8520,6 +8520,16 @@ function acctPush(){
     setAcct("error", navigator.onLine ? (e && e.message) : "offline");
     setTimeout(acctPush, 15000);
   });
+}
+/* Reise endgültig gelöscht (Besitzer): Unter-Sammlungen mitlöschen – Firestore löscht sie nicht von selbst (Ferdinand 08.12.2026, Analyse Punkt 5).
+   Fotos, Kommentare, private Kommentare und Live-Standorte; je 50 Dokumente, bis leer. Fremde Standorte nur mit Regel (13). Läuft im Hintergrund. */
+function tripPurgeSubs(id){
+  var ref = tripRef(id), n = 0;
+  function wipe(c){ return ref.collection(c).limit(50).get().then(function(qs){
+    if(!qs.size) return;
+    return Promise.all(qs.docs.map(function(d){ return d.ref.delete().then(function(){ n++; }, function(){ return "x"; }); })).then(function(r){ if(r.indexOf("x") < 0 && qs.size===50) return wipe(c); });
+  }, function(){}); }
+  return ["photos", "comments", "pcomments", "loc", "share"].reduce(function(pr, c){ return pr.then(function(){ return wipe(c); }); }, Promise.resolve()).then(function(){ return n; });
 }
 function fbRows(qs){ setTimeout(function(){ lsSet("rp-meta", JSON.stringify(META)); if(ntUid){ ntMembers(); ntSyncTrips(); } }, 0); return qs.docs.map(function(d){ var v = d.data()||{}, data = null; try { data = v.json ? JSON.parse(v.json) : null; } catch(e){}
   META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[], admins:v.admins||[], vlink:v.vlink||""};
@@ -25468,14 +25478,34 @@ function fitNbs(ns){
   ns.forEach(function(n){ var i = nbByName(n); if(i<0) return; NBPTS[i].forEach(function(r){ r.forEach(function(q){ pts.push({la: LAT0 - q[1]/KM, lo: q[0]/(COS*KM) - 74}); }); }); });
   if(pts.length) fitPoints(pts, 1);
 }
+/* Ort löschen (Wischen und Menü): Ort samt allem, was an ihm hängt (Ferdinand 08.12.2026, Analyse Punkt 5).
+   Sofort aus der Reise: Tag, erledigt, Zeiten, Bewertungen (alt + je Person), Overrated, Notizen, Privat-Merker, Foto-Liste,
+   Bildunterschriften, Routen-Einstellungen der Wege zu/von dem Ort (Kopien mit of: sehen die Bewertung des gelöschten Hauptorts
+   ohnehin nicht mehr, rootOf fällt auf die Kopie zurück). Die Fotos selbst (Gerät + Konto) erst, wenn „Rückgängig“ abgelaufen ist (undoLater). */
+function placePurge(t, id){
+  var ph = ((t.photos||{})[id]||[]).slice();
+  delete t.places[id];
+  Object.keys(t.order||{}).forEach(function(dk){ t.order[dk] = (t.order[dk]||[]).filter(function(x){ return x!==id; }); });
+  ["done","times","photos","privP","rating","overrated","notes","privN"].forEach(function(k){ if(t[k]) delete t[k][id]; });
+  ["rateU","overU"].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(u){ if(t[k][u]) delete t[k][u][id]; }); });
+  ["legMode","legAlt","legOpt","legLine","via"].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(lk){ if(lk.split(/\|?>/).indexOf(id)>-1) delete t[k][lk]; }); });
+  ph.forEach(function(x){ if(t.capt) delete t.capt[x]; if(t.privPh) delete t.privPh[x]; });
+  if(t.cover && t.cover.ph && ph.indexOf(t.cover.ph)>-1) delete t.cover;
+  return ph;
+}
+/* Fotos endgültig löschen: Gerät (Zwischenspeicher, IndexedDB) und Konto (Warteschlange → trips/{id}/photos) */
+function phPurge(ids){
+  if(!ids || !ids.length) return;
+  var q = phQueue(); q.up = q.up.filter(function(x){ return ids.indexOf(x) < 0; });
+  ids.forEach(function(id){ delete PHC[id]; idbDo("readwrite", function(st){ st.delete(id); }).catch(function(){}); if(q.del.indexOf(id) < 0) q.del.push(id); });
+  phSaveQ(q); phFlush();
+}
 function deletePlace(id){
   var p = P(id); if(!p) return;
   undoSnap = snapshot();
-  var k0 = dayOf(id);
-  if(k0) T().order[k0] = ord(k0).filter(function(x){ return x!==id; });
-  delete T().places[id]; delete T().done[id]; delete T().times[id];
-  if(sel===id) sel = null;
-  save(); toast(p.n+" gelöscht", true); renderAll();
+  var ph = placePurge(T(), id);
+  if(sel===id) sel = null; confirmKey = null;
+  save(); toast(p.n+" gelöscht", true); undoLater(function(){ phPurge(ph); }); renderAll();
 }
 /* Wunschliste: nach links wischen zeigt „Löschen“, weit wischen löscht direkt */
 (function(){
@@ -26915,11 +26945,16 @@ function frToast(msg, act, v){
   el.hidden = false; clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ el.hidden = true; }, 7000);
 }
+/* undoLater(fn): fn läuft erst, wenn „Rückgängig“ nicht mehr möglich ist (Hinweis abgelaufen oder vom nächsten ersetzt), bei Rückgängig nie */
+var UNDOQ = [];
+function undoCommit(){ var q = UNDOQ; UNDOQ = []; q.forEach(function(fn){ try { fn(); } catch(e){} }); }
+function undoLater(fn){ UNDOQ.push(fn); }
 function toast(msg, undo){
   var el = $("toast");
+  undoCommit();
   el.innerHTML = "<span>"+esc(msg)+"</span>"+(undo?"<button type=\"button\" data-act=\"undo\">Rückgängig</button>":"");
   el.hidden = false; clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.hidden = true; undoSnap = null; }, 5000);
+  toastTimer = setTimeout(function(){ el.hidden = true; undoSnap = null; undoCommit(); }, 5000);
 }
 function plan(id, k, at){
   var p = P(id); if(!p || dayOf(id) || !dayByKey(k)) return;
@@ -27975,12 +28010,7 @@ document.addEventListener("click", function(e){
     case "arm": arm(t.getAttribute("data-key")); break;
     case "swdel": deletePlace(id); break;
     case "delplace":
-      if(!P(sel)) return; closeCatPop(); moreDel = false;
-      undoSnap = snapshot();
-      var nm = P(sel).n, k0 = dayOf(sel);
-      if(k0) T().order[k0] = ord(k0).filter(function(x){ return x!==sel; });
-      delete T().places[sel]; delete T().done[sel]; delete T().times[sel];
-      confirmKey = null; sel = null; save(); toast(nm+" gelöscht", true); renderAll(); break;
+      if(!P(sel)) return; closeCatPop(); moreDel = false; deletePlace(sel); break;
     case "dellist":
       var lid = activeList; undoSnap = snapshot();
       Object.keys(T().places).forEach(function(k){ if(T().places[k].list===lid) T().places[k].list = null; });
@@ -27993,7 +28023,7 @@ document.addEventListener("click", function(e){
     case "trippurge":
       var pid0 = t.getAttribute("data-trip"), pt = S.trips[pid0]; if(!pt || !pt.arch || !canDelTrip(pid0)) break;
       delete S.trips[pid0]; save(); dirty(); toast("Reise „"+pt.name+"“ endgültig gelöscht", false); renderAll(); if(accView==="trips") openSettings(); break;
-    case "undo": if(undoSnap){ S = JSON.parse(undoSnap); undoSnap = null; save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); } break;
+    case "undo": UNDOQ = []; if(undoSnap){ S = JSON.parse(undoSnap); undoSnap = null; save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); } break;
   }
 });
 $("pickCancel").addEventListener("click", function(){ endPick(); setSheet("mid"); renderSheet(); });

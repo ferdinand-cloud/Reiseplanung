@@ -458,7 +458,7 @@ function acctPush(){
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
     var job = (!m || m.owner===acct.user.uid) ? tripRef(id).set({json:"", deleted:true, updatedAt:delPend[id]}, {merge:true})
             : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
-    if(!m || m.owner===acct.user.uid) privRef(id).delete().catch(function(){});
+    if(!m || m.owner===acct.user.uid){ privRef(id).delete().catch(function(){}); job = job.then(function(){ tripPurgeSubs(id); }); }
     return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); });
   }));
   Promise.all(jobs).then(function(){
@@ -471,6 +471,16 @@ function acctPush(){
     setAcct("error", navigator.onLine ? (e && e.message) : "offline");
     setTimeout(acctPush, 15000);
   });
+}
+/* Reise endgültig gelöscht (Besitzer): Unter-Sammlungen mitlöschen – Firestore löscht sie nicht von selbst (Ferdinand 08.12.2026, Analyse Punkt 5).
+   Fotos, Kommentare, private Kommentare und Live-Standorte; je 50 Dokumente, bis leer. Fremde Standorte nur mit Regel (13). Läuft im Hintergrund. */
+function tripPurgeSubs(id){
+  var ref = tripRef(id), n = 0;
+  function wipe(c){ return ref.collection(c).limit(50).get().then(function(qs){
+    if(!qs.size) return;
+    return Promise.all(qs.docs.map(function(d){ return d.ref.delete().then(function(){ n++; }, function(){ return "x"; }); })).then(function(r){ if(r.indexOf("x") < 0 && qs.size===50) return wipe(c); });
+  }, function(){}); }
+  return ["photos", "comments", "pcomments", "loc", "share"].reduce(function(pr, c){ return pr.then(function(){ return wipe(c); }); }, Promise.resolve()).then(function(){ return n; });
 }
 function fbRows(qs){ setTimeout(function(){ lsSet("rp-meta", JSON.stringify(META)); if(ntUid){ ntMembers(); ntSyncTrips(); } }, 0); return qs.docs.map(function(d){ var v = d.data()||{}, data = null; try { data = v.json ? JSON.parse(v.json) : null; } catch(e){}
   META[d.id] = {owner:v.owner, members:v.members||[], memberEmails:v.memberEmails||{}, invites:v.invites||[], viewers:v.viewers||[], viewInvites:v.viewInvites||[], admins:v.admins||[], vlink:v.vlink||""};

@@ -7,11 +7,16 @@ function frToast(msg, act, v){
   el.hidden = false; clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ el.hidden = true; }, 7000);
 }
+/* undoLater(fn): fn läuft erst, wenn „Rückgängig“ nicht mehr möglich ist (Hinweis abgelaufen oder vom nächsten ersetzt), bei Rückgängig nie */
+var UNDOQ = [];
+function undoCommit(){ var q = UNDOQ; UNDOQ = []; q.forEach(function(fn){ try { fn(); } catch(e){} }); }
+function undoLater(fn){ UNDOQ.push(fn); }
 function toast(msg, undo){
   var el = $("toast");
+  undoCommit();
   el.innerHTML = "<span>"+esc(msg)+"</span>"+(undo?"<button type=\"button\" data-act=\"undo\">Rückgängig</button>":"");
   el.hidden = false; clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.hidden = true; undoSnap = null; }, 5000);
+  toastTimer = setTimeout(function(){ el.hidden = true; undoSnap = null; undoCommit(); }, 5000);
 }
 function plan(id, k, at){
   var p = P(id); if(!p || dayOf(id) || !dayByKey(k)) return;
@@ -1067,12 +1072,7 @@ document.addEventListener("click", function(e){
     case "arm": arm(t.getAttribute("data-key")); break;
     case "swdel": deletePlace(id); break;
     case "delplace":
-      if(!P(sel)) return; closeCatPop(); moreDel = false;
-      undoSnap = snapshot();
-      var nm = P(sel).n, k0 = dayOf(sel);
-      if(k0) T().order[k0] = ord(k0).filter(function(x){ return x!==sel; });
-      delete T().places[sel]; delete T().done[sel]; delete T().times[sel];
-      confirmKey = null; sel = null; save(); toast(nm+" gelöscht", true); renderAll(); break;
+      if(!P(sel)) return; closeCatPop(); moreDel = false; deletePlace(sel); break;
     case "dellist":
       var lid = activeList; undoSnap = snapshot();
       Object.keys(T().places).forEach(function(k){ if(T().places[k].list===lid) T().places[k].list = null; });
@@ -1085,7 +1085,7 @@ document.addEventListener("click", function(e){
     case "trippurge":
       var pid0 = t.getAttribute("data-trip"), pt = S.trips[pid0]; if(!pt || !pt.arch || !canDelTrip(pid0)) break;
       delete S.trips[pid0]; save(); dirty(); toast("Reise „"+pt.name+"“ endgültig gelöscht", false); renderAll(); if(accView==="trips") openSettings(); break;
-    case "undo": if(undoSnap){ S = JSON.parse(undoSnap); undoSnap = null; save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); } break;
+    case "undo": UNDOQ = []; if(undoSnap){ S = JSON.parse(undoSnap); undoSnap = null; save(); $("toast").hidden = true; dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); } break;
   }
 });
 $("pickCancel").addEventListener("click", function(){ endPick(); setSheet("mid"); renderSheet(); });

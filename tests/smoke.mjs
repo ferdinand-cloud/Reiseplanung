@@ -11470,6 +11470,46 @@ await test("Altlasten: Prototyp zurücksetzen gibt es nicht mehr (Reise-Details,
   await rp(`tab = "day"; renderSheet(); true`);
 });
 
+await test("Altlasten: Ort löschen nimmt Fotos, Bewertungen und Notizen mit – Fotos erst nach Ablauf von Rückgängig", async () => {
+  // Ferdinand 08.12.2026 (Analyse Punkt 5)
+  await seed();
+  await rp(`(function(){ var t = T(); t.rating = {p4:2, p1:3}; t.overrated = {p4:1}; t.rateU = {u_me:{p4:1, p1:2}, u_x:{p4:4}}; t.overU = {u_x:{p4:1}};
+    t.notes = {p4:"Notiz", p1:"bleibt"}; t.privN = {p4:1}; t.capt = {ph_a:"Text", ph_c:"bleibt"}; t.cover = {ph:"ph_b"};
+    var q = phQueue(); q.del = []; q.up = []; phSaveQ(q); save(); })(); true`);
+  await rp(`deletePlace("p4"); true`);
+  const r = await rp(`(function(){ var t = T(); return JSON.stringify({pl:!!t.places.p4, done:!!t.done.p4, ph:!!(t.photos||{}).p4, r:(t.rating||{}).p4, o:(t.overrated||{}).p4, ru:t.rateU.u_me.p4||t.rateU.u_x.p4, ou:t.overU.u_x.p4, n:(t.notes||{}).p4, pn:(t.privN||{}).p4, c:(t.capt||{}).ph_a, cv:!!t.cover,
+    keep:[t.rating.p1, t.rateU.u_me.p1, t.notes.p1, t.capt.ph_c, (t.photos.p5||[]).length].join(), ord:Object.keys(t.order).some(function(k){ return t.order[k].indexOf("p4")>-1; }), del:phQueue().del.length}); })()`);
+  ok(r==='{"pl":false,"done":false,"ph":false,"cv":false,"keep":"3,2,bleibt,bleibt,1","ord":false,"del":0}', "Ort-Daten nicht vollständig entfernt (oder Fotos zu früh gelöscht): "+r);
+  // Rückgängig: alles wieder da, keine Fotos gelöscht
+  await page.locator("#toast [data-act=undo]").click(); await page.waitForTimeout(200);
+  ok(await rp(`!!T().places.p4 && T().photos.p4.length===2 && T().rating.p4===2 && T().notes.p4==="Notiz" && !!PHC.ph_a`), "Rückgängig stellt den Ort nicht vollständig her");
+  await page.waitForTimeout(5300);
+  ok(await rp(`phQueue().del.length===0 && !!PHC.ph_a`), "Fotos trotz Rückgängig gelöscht");
+  // Löschen über das Menü (delplace): Fotos erst, wenn der Hinweis abläuft
+  await rp(`sel = "p4"; true`);
+  await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-act", "delplace"); document.body.appendChild(b); b.click(); b.remove(); })(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!T().places.p4 && phQueue().del.length===0`), "Löschen über das Menü wirkt nicht (oder Fotos zu früh)");
+  await page.waitForTimeout(5300);
+  ok(await rp(`phQueue().del.slice().sort().join()==="ph_a,ph_b" && !PHC.ph_a && !PHC.ph_b && !!PHC.ph_c`), "Fotos nach Ablauf nicht gelöscht: "+await rp(`JSON.stringify(phQueue().del)`));
+});
+
+await test("Altlasten: Reise endgültig löschen leert Fotos, Kommentare, private Kommentare, Standorte und Freigaben im Konto", async () => {
+  // Ferdinand 08.12.2026 (Analyse Punkt 5): Firestore löscht Unter-Sammlungen nicht mit
+  await seed();
+  const r = await rp(`(function(){
+    var D = {photos:120, comments:3, pcomments:1, loc:2, share:1}, del = {}, cols = {};
+    Object.keys(D).forEach(function(c){ cols[c] = []; for(var i = 0; i < D[c]; i++) cols[c].push(c+i); });
+    var fake = {collection:function(c){ return {limit:function(n){ return {get:function(){
+      var docs = (cols[c]||[]).slice(0, n).map(function(id){ return {id:id, ref:{delete:function(){ if(c==="loc" && id==="loc1") return Promise.reject(new Error("fremder Standort")); cols[c] = cols[c].filter(function(x){ return x!==id; }); del[c] = (del[c]||0) + 1; return Promise.resolve(); }}}; });
+      return Promise.resolve({size:docs.length, docs:docs}); }}; }}; }};
+    var old = tripRef; tripRef = function(){ return fake; };
+    return tripPurgeSubs("t_x").then(function(n){ tripRef = old; return JSON.stringify({n:n, del:del, left:Object.keys(cols).map(function(c){ return c+":"+cols[c].length; }).join()}); });
+  })()`);
+  ok(r==='{"n":126,"del":{"photos":120,"comments":3,"pcomments":1,"loc":1,"share":1},"left":"photos:0,comments:0,pcomments:0,loc:1,share:0"}', "Unter-Sammlungen nicht geleert: "+r);
+  // der Lösch-Abgleich des Besitzers ruft es auf
+  ok(await rp(`String(acctPush).indexOf("tripPurgeSubs(id)") > -1`), "acctPush ruft tripPurgeSubs nicht auf");
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

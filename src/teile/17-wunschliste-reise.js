@@ -455,14 +455,34 @@ function fitNbs(ns){
   ns.forEach(function(n){ var i = nbByName(n); if(i<0) return; NBPTS[i].forEach(function(r){ r.forEach(function(q){ pts.push({la: LAT0 - q[1]/KM, lo: q[0]/(COS*KM) - 74}); }); }); });
   if(pts.length) fitPoints(pts, 1);
 }
+/* Ort löschen (Wischen und Menü): Ort samt allem, was an ihm hängt (Ferdinand 08.12.2026, Analyse Punkt 5).
+   Sofort aus der Reise: Tag, erledigt, Zeiten, Bewertungen (alt + je Person), Overrated, Notizen, Privat-Merker, Foto-Liste,
+   Bildunterschriften, Routen-Einstellungen der Wege zu/von dem Ort (Kopien mit of: sehen die Bewertung des gelöschten Hauptorts
+   ohnehin nicht mehr, rootOf fällt auf die Kopie zurück). Die Fotos selbst (Gerät + Konto) erst, wenn „Rückgängig“ abgelaufen ist (undoLater). */
+function placePurge(t, id){
+  var ph = ((t.photos||{})[id]||[]).slice();
+  delete t.places[id];
+  Object.keys(t.order||{}).forEach(function(dk){ t.order[dk] = (t.order[dk]||[]).filter(function(x){ return x!==id; }); });
+  ["done","times","photos","privP","rating","overrated","notes","privN"].forEach(function(k){ if(t[k]) delete t[k][id]; });
+  ["rateU","overU"].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(u){ if(t[k][u]) delete t[k][u][id]; }); });
+  ["legMode","legAlt","legOpt","legLine","via"].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(lk){ if(lk.split(/\|?>/).indexOf(id)>-1) delete t[k][lk]; }); });
+  ph.forEach(function(x){ if(t.capt) delete t.capt[x]; if(t.privPh) delete t.privPh[x]; });
+  if(t.cover && t.cover.ph && ph.indexOf(t.cover.ph)>-1) delete t.cover;
+  return ph;
+}
+/* Fotos endgültig löschen: Gerät (Zwischenspeicher, IndexedDB) und Konto (Warteschlange → trips/{id}/photos) */
+function phPurge(ids){
+  if(!ids || !ids.length) return;
+  var q = phQueue(); q.up = q.up.filter(function(x){ return ids.indexOf(x) < 0; });
+  ids.forEach(function(id){ delete PHC[id]; idbDo("readwrite", function(st){ st.delete(id); }).catch(function(){}); if(q.del.indexOf(id) < 0) q.del.push(id); });
+  phSaveQ(q); phFlush();
+}
 function deletePlace(id){
   var p = P(id); if(!p) return;
   undoSnap = snapshot();
-  var k0 = dayOf(id);
-  if(k0) T().order[k0] = ord(k0).filter(function(x){ return x!==id; });
-  delete T().places[id]; delete T().done[id]; delete T().times[id];
-  if(sel===id) sel = null;
-  save(); toast(p.n+" gelöscht", true); renderAll();
+  var ph = placePurge(T(), id);
+  if(sel===id) sel = null; confirmKey = null;
+  save(); toast(p.n+" gelöscht", true); undoLater(function(){ phPurge(ph); }); renderAll();
 }
 /* Wunschliste: nach links wischen zeigt „Löschen“, weit wischen löscht direkt */
 (function(){
