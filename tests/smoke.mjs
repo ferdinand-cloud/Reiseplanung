@@ -10639,6 +10639,40 @@ await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseit
   ok(await rp(`!PL.open && $("acctPop").hidden`) && await gone(), "Wischen auf der Karte löst etwas aus");
 });
 
+await test("Reise ankündigen: erscheint als Story bei den Empfängern (Tipp schicken aus der Story), Reiseseite sofort aktuell, Mitteilung auch für Ankündigungen vor dem ersten Start", async () => {
+  await seed();
+  // Reiseseite: nach Ankündigen ohne Schließen aktuell
+  await rp(`(function(){ PROF = {name:"tester"}; FR.friends = [{uid:"u1", name:"Anna"}]; rspOpen("t_test"); return 1; })()`); await page.waitForTimeout(300);
+  ok(await rp(`$("rspView").innerHTML.indexOf("Reise ankündigen") > -1`), "Ausgangslage: Reiseseite ohne „Reise ankündigen“");
+  await rp(`(function(){ anWrite({id:"anR1", src:"t_test", kind:"t", z:"New York", o:[], msg:"", from:"", to:"", aud:"fr", at:Date.now(), until:"", rcp:[]}, ["u1"], {}); return 1; })()`); await page.waitForTimeout(200);
+  ok(await rp(`$("rspView").innerHTML.indexOf("Tipps zu deiner Ankündigung") > -1`), "Reiseseite nach dem Ankündigen nicht sofort aktuell");
+  await rp(`(function(){ anWrite(Object.assign({}, anGet("anR1")), [], {end:true}); return 1; })()`); await page.waitForTimeout(200);
+  ok(await rp(`$("rspView").innerHTML.indexOf("Tipps zu deiner Ankündigung")===-1`), "Reiseseite nach dem Beenden nicht sofort aktuell");
+  await rp(`rspClose(true); true`);
+  // Story anlegen: Auswahl → lv g mit genau den Empfängern, Ankündigungsdaten an der Story
+  const st = await rp(`(function(){ window.__sets = []; var D = function(){ return {exists:false, data:function(){ return null; }}; };
+    var mk = function(path){ return {doc:function(id){ var pth = path+"/"+(id||"auto"); return {id:id||"s_an", get:function(){ return Promise.resolve(D()); }, set:function(d){ __sets.push([pth, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(c){ return mk(pth+"/"+c); }}; },
+      orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[], size:0}); }, onSnapshot:function(){ return function(){}; }}; };
+    fbDb = {collection:mk, runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }};
+    AN.mine.push({id:"anS1", src:"t_test", z:"Lissabon", from:"2027-04-12", to:"2027-04-19", msg:"Tipps?", aud:"sel"});
+    return anStory({id:"anS1", src:"t_test", z:"Lissabon", from:"2027-04-12", to:"2027-04-19", msg:"Tipps?", aud:"sel"}, ["u1", "u2"]).then(function(){ var x = __sets.filter(function(y){ return y[0].indexOf("stories/u_me/items/")===0; })[0];
+      return x ? {lv:x[1].lv, to:(x[1].to||[]).join(), z:x[1].an && x[1].an.z, tt:x[1].an && x[1].an.tt, idx:__sets.some(function(y){ return y[0].indexOf("stidx/u_me")===0; }), stid:anGet("anS1").stid} : null; }); })()`);
+  ok(st && st.lv==="g" && st.to==="u1,u2" && st.z==="Lissabon" && st.tt==="2027-04-19", "Story der Ankündigung falsch: "+JSON.stringify(st));
+  ok(st.stid==="s_an", "Story-Kennung nicht an der Ankündigung gemerkt (für Beenden)");
+  // Empfänger: Story in der Leiste, Vollbild mit Ziel/Zeitraum/Nachricht, „Tipp schicken“ öffnet das Tipp-Fenster
+  await rp(`(function(){ var now = Date.now(); FR.friends = [{uid:"u1", name:"Anna"}]; CHPROF.u1 = {name:"Anna"};
+    AN.inbox = [{key:"u1_anX", by:"u1", byn:"Anna", pid:"anX", z:"Lissabon", o:[{n:"Lissabon", la:38.72, lo:-9.14, r:30000}], from:"2027-04-12", to:"2027-04-19", msg:"Wo soll ich hin?", until:"2099-01-01", at:now}];
+    ST.by = {u1:[{id:"sA", by:"u1", lv:"f", to:[], at:now-60000, exp:now+3600000, th:"", pl:null, tr:"", name:"Anna", tx:"", an:{pid:"anX", z:"Lissabon", from:"2027-04-12", tt:"2027-04-19", msg:"Wo soll ich hin?"}}]};
+    ST.at = now; ST.own = []; STSEEN = {}; openDcPage(); return 1; })()`); await page.waitForTimeout(300);
+  await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
+  ok(await rp(`var a = $("stV").querySelector(".stv-an"); !!a && a.textContent.indexOf("Lissabon") > -1 && a.textContent.indexOf("Wo soll ich hin?") > -1 && a.textContent.indexOf("plant eine Reise") > -1`), "Story der Ankündigung zeigt Ziel/Nachricht nicht");
+  await shot("ankuendigung-story");
+  await page.tap("#stV [data-sv=ansend]"); await page.waitForTimeout(400);
+  ok(await rp(`$("stV").hidden !== false || !$("stV").classList.contains("on")`) && await rp(`!!ANS && !$("anPop").hidden`), "„Tipp schicken“ aus der Story öffnet das Tipp-Fenster nicht");
+  // Mitteilung: erstes Beobachten meldet auch Ankündigungen von vor dem ersten Start (bis 3 Wochen)
+  ok(await rp(`anWatch.toString().indexOf("21*864e5") > -1`), "Erster Start: Zeitgrenze für Mitteilungen fehlt");
+});
+
 await test("Reise ankündigen mit vielen Freunden: Kopien einzeln geschrieben (Firestore-Grenze 20 Zugriffe je Sammel-Schreiben, Fehler 08.12.)", async () => {
   await seed();
   const r = await rp(`(function(){

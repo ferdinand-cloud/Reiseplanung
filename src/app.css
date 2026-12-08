@@ -6808,3 +6808,16 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 .an-selsum{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;margin:12px 16px 0;font:500 13.5px var(--f-body);color:var(--accent);text-align:center;width:calc(100% - 32px)}
 .an-selsum svg{width:14px;height:14px}
 .an-htg .an-tgl{display:block;width:51px;height:31px;border-radius:16px}.an-htg .an-tgl i{width:27px;height:27px}.an-htg .an-tgl.on i{transform:translateX(20px)}
+
+/* Ankündigung als Story (08.12.2026): Glas-Karte mittig über dem (unscharfen) Titelbild, sonst ruhiger Blauverlauf */
+#stV:has(.stv-an) .stv-img{background:linear-gradient(165deg,#7d9bd0 0%,#4F74B3 55%,#2c4677 100%)}
+#stV .stv-an{position:absolute;left:22px;right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px 20px 20px;border-radius:26px;
+  background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.18);color:#fff}
+#stV .stv-an-ic{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#4F74B3;margin-bottom:6px}
+#stV .stv-an-ic svg{width:24px;height:24px}
+#stV .stv-an small{font:500 13.5px/1.3 var(--f-body);color:rgba(255,255,255,.88) !important;opacity:1}
+#stV .stv-an b{font:600 28px/1.2 var(--f-body);overflow-wrap:anywhere}
+#stV .stv-an em{font:500 15.5px/1.3 var(--f-body);font-style:normal;opacity:.95}
+#stV .stv-an p{margin:8px 0 0;font:400 15.5px/1.4 var(--f-body);opacity:.95;overflow-wrap:anywhere}
+#stV .stv-an-b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;margin-top:16px;height:44px;padding:0 20px;border-radius:22px;background:#fff;color:#1C1C1E;font:600 15px var(--f-body)}
+#stV .stv-an-b svg{width:18px;height:18px;color:#4F74B3}
