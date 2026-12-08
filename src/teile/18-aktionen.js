@@ -610,12 +610,12 @@ document.addEventListener("click", function(e){
     case "nwinvadd": if(tdraft){ (tdraft.inv = tdraft.inv || []).push({mail:t.getAttribute("data-mail"), name:t.getAttribute("data-name")||""}); renderSheet(); frsPopRender(); } break;
     case "nnstep": ortStep(parseInt(t.getAttribute("data-i"), 10), parseInt(t.getAttribute("data-d"), 10)); break;
     case "tfopen": var tk2 = t.getAttribute("data-k"); tdraft.ok = tdraft.ok===tk2 ? "" : tk2; renderSheet(); break;
-    case "close": if(!evLocBack()) select(null); break;
+    case "close": if(!evLocBack() && !shRetBack()) select(null); break;
     // Handy: Planung ganz einklappen, auf den Punkt zoomen und dessen Pop-up zeigen – Punkt mit Abstand oberhalb des Pop-ups
-    case "stopopen": select(id); if(desktop.matches){ openJPop(id, cur); revealPoint(P(id), 15, true); } else if(hasLoc(P(id))){ setSheet("min"); setTimeout(function(){ revealPoint(P(id), 16, true); }, 60); } else openJPop(id, cur); break;
-    case "wopen": select(id); if(desktop.matches){ openJPop(id); revealPoint(P(id), 15, true); } else if(hasLoc(P(id))){ setSheet("min"); setTimeout(function(){ revealPoint(P(id), 16, true); }, 60); } else openJPop(id); break;
+    case "stopopen": shRetSave(id); select(id); if(desktop.matches){ openJPop(id, cur); revealPoint(P(id), 15, true); } else if(hasLoc(P(id))){ setSheet("min"); setTimeout(function(){ revealPoint(P(id), 16, true); }, 60); } else openJPop(id, cur); break;
+    case "wopen": shRetSave(id); select(id); if(desktop.matches){ openJPop(id); revealPoint(P(id), 15, true); } else if(hasLoc(P(id))){ setSheet("min"); setTimeout(function(){ revealPoint(P(id), 16, true); }, 60); } else openJPop(id); break;
     case "jpedit": openJPop(t.getAttribute("data-pid") || sel); break;
-    case "focus": select(id); if(!desktop.matches) setSheet("min"); // Planung ganz einklappen, Punkt oberhalb des Pop-ups zeigen
+    case "focus": shRetSave(id); select(id); if(!desktop.matches) setSheet("min"); // Planung ganz einklappen, Punkt oberhalb des Pop-ups zeigen
       setTimeout(function(){ revealPoint(P(id), 16, true); }, desktop.matches ? 0 : 60); break;
     case "plan": plan(id, cur); sel = id; renderAll(); break;
     case "planpick": if(t.closest("#jpMenu")) closeJpMore(); planPick(t); break;

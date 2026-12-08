@@ -97,7 +97,13 @@ function tap(x, y){
 }
 
 /* ---------- Auswahl-Karte ---------- */
-function select(id){ if(EVRET && id!==EVRET.lid) EVRET = null; if(id!==sel) meRoute = false; if(id!=="poi") poiSel = null; poiRv = ""; sel = id; renderCard(); scheduleOverlay(); }
+// Ort aus dem Tagesplan-Bereich (Plan/Gemerkt) geöffnet: Bereich klappt für die Ortskarte ein – Schließen führt genau dorthin zurück (Höhe, Reiter, Tag, Scrollstand; Regel VERLAUF, v805)
+var SHRET = null;
+function shRetSave(id){ var b = $("body"); SHRET = !desktop.matches && sheetState!=="min" ? {lid:id, st:sheetState, tab:tab, cur:cur, sc:b ? b.scrollTop : 0, cam:map ? {center:map.getCenter(), zoom:map.getZoom(), bearing:map.getBearing(), pitch:map.getPitch()} : null} : null; }
+function shRetBack(){ var r = SHRET; SHRET = null; if(!r || desktop.matches || sheetState!=="min") return false;
+  if(r.tab!==tab || r.cur!==cur){ tab = r.tab; cur = r.cur; renderSheet(); }
+  select(null); setSheet(r.st); if(r.cam && map) map.easeTo(Object.assign({duration:450}, r.cam)); var b = $("body"); if(b){ b.scrollTop = r.sc; requestAnimationFrame(function(){ b.scrollTop = r.sc; }); } return true; }
+function select(id){ if(EVRET && id!==EVRET.lid) EVRET = null; if(!id) SHRET = null; if(id!==sel) meRoute = false; if(id!=="poi") poiSel = null; poiRv = ""; sel = id; renderCard(); scheduleOverlay(); }
 /* ---------- Tatsächliche Wege: Fußwege über OSM-Routing, U-Bahn entlang der Gleise ---------- */
 var WALKC = {}, walkQ = [], walkBusy = 0;
 try { WALKC = JSON.parse(lsGet("nyc-walk-cache")||"{}") || {}; } catch(e){ WALKC = {}; }

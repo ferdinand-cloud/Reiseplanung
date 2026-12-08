@@ -5,6 +5,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Ortskarte aus dem Tagesplan schließen → Karte ohne Tagesplan statt zurück
+
+**Meldung (Ferdinand, Screenshot iPhone):** Im Tagesplan-Bereich von unten einen Ort antippen öffnet die Ortskarte. Nach dem Schließen ist man auf der Karte ohne geöffneten Tagesplan statt dort, wo man herkam.
+
+**Ursache:** Die Aktionen `stopopen` (Ort im Plan), `wopen` (Ort unter Gemerkt) und `focus` (18-aktionen.js) klappen auf dem Telefon den Bereich mit `setSheet("min")` ein, damit Punkt und Ortskarte sichtbar sind, merken sich aber nicht, woher man kam. `close` (× und Wegwischen der Ortskarte) ruft nur `select(null)` – der Bereich bleibt eingeklappt. Nur für Event-Orte gab es schon eine Rückkehr (`EVRET`/`evLocBack`). Belegt mit dem neuen Test vor der Änderung: „Schließen führt nicht zum offenen Bereich zurück (day): min“.
+
+**Lösung:** Allgemeine Rückkehr `SHRET` (14-wege-orte.js): `shRetSave(id)` merkt sich vor dem Einklappen Höhe (halbhoch/fast Vollbild), Reiter (Plan/Gemerkt), Tag, Scrollstand und Kartenausschnitt; `shRetBack()` stellt beim Schließen der Ortskarte alles wieder her (Karte fährt zurück). Gilt für alle drei Einstiege; Ort-Details aus der Ortskarte führen wie bisher zur Ortskarte und von dort zurück. Tippt man einen Ort direkt auf der Karte an (Bereich zu), öffnet Schließen den Bereich nicht. `select(null)` von woanders verwirft die Rückkehr.
+
+**Version:** SW v805. **Test:** „Verlauf: Ort aus dem Tagesplan-Bereich (Plan und Gemerkt) öffnen, Ortskarte schließen …“.
+
+---
+
 ## 2026-12-08 · Profil: Beim Scrollen scheinen Reise-Kacheln zwischen Leiste und Reiter-Zeile durch
 
 **Meldung (Ferdinand, Screenshot iPhone):** Beim Scrollen der eigenen Profilseite bleibt die Reiter-Zeile (Koffer/Pin/Raster/Globus) nicht bündig unter der oberen Leiste hängen; in der Lücke dazwischen sieht man die Oberkanten der Reise-Kacheln.

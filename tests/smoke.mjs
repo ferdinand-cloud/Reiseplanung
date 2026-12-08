@@ -4217,6 +4217,39 @@ await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, 
   ok(await st()==="min", "Kleine Zwischenstufe existiert noch: "+await st());
 });
 
+await test("Verlauf: Ort aus dem Tagesplan-Bereich (Plan und Gemerkt) öffnen, Ortskarte schließen (× und Wegwischen) → zurück zum offenen Bereich mit gleicher Höhe, Reiter, Tag und Scrollstand", async () => {
+  await seed();
+  const settle = () => page.waitForTimeout(1300);
+  for(const [tb, act, hi] of [["day", "stopopen", "full"], ["wish", "wopen", "mid"]]){
+    await rp(`select(null); tab = "${tb}"; renderSheet(); setSheet("${hi}"); true`); await settle();
+    await rp(`var b = document.getElementById("body"); b.style.minHeight = ""; b.scrollTop = 0; true`);
+    const sc0 = await rp(`var b = document.getElementById("body"); b.scrollTop = Math.min(60, b.scrollHeight - b.clientHeight); b.scrollTop`);
+    const cur0 = await rp(`cur`);
+    const n = await page.locator(`#body [data-act=${act}]`).count();
+    ok(n > 0, "Kein Ort zum Antippen im Reiter "+tb);
+    // einen Ort mit Lage antippen
+    const idx = await rp(`[].findIndex.call(document.querySelectorAll("#body [data-act=${act}]"), function(b){ var li = b.closest("[data-id]"); return li && P(li.getAttribute("data-id")) && hasLoc(P(li.getAttribute("data-id"))) && b.getBoundingClientRect().height > 0; })`);
+    ok(idx >= 0, "Kein Ort mit Lage im Reiter "+tb);
+    await rp(`document.querySelectorAll("#body [data-act=${act}]")[${idx}].click(); true`); await settle();
+    ok(await rp(`sheetState`)==="min" && await visible("#card"), "Ortskarte öffnet nicht mit eingeklapptem Bereich ("+tb+")");
+    await click("#card [data-act=close]"); await settle();
+    ok(!(await visible("#card")), "Ortskarte bleibt offen ("+tb+")");
+    ok(await rp(`sheetState`)===hi, "Schließen führt nicht zum offenen Bereich zurück ("+tb+"): "+await rp(`sheetState`));
+    ok(await rp(`tab`)===tb && await rp(`cur`)===cur0, "Reiter/Tag nicht wie vorher ("+tb+")");
+    ok(Math.abs(await rp(`document.getElementById("body").scrollTop`) - sc0) <= 2, "Scrollstand nicht wie vorher ("+tb+"): "+await rp(`document.getElementById("body").scrollTop`)+" statt "+sc0);
+  }
+  // Wegwischen der Ortskarte (gleicher Weg wie ×) führt ebenfalls zurück
+  await rp(`select(null); tab = "day"; renderSheet(); setSheet("mid"); true`); await settle();
+  const idx2 = await rp(`[].findIndex.call(document.querySelectorAll("#body [data-act=stopopen]"), function(b){ var li = b.closest("[data-id]"); return li && hasLoc(P(li.getAttribute("data-id"))); })`);
+  await rp(`document.querySelectorAll("#body [data-act=stopopen]")[${idx2}].click(); true`); await settle();
+  await rp(`wegAct(document.getElementById("card"), "close"); true`); await settle();
+  ok(await rp(`sheetState`)==="mid", "Wegwischen der Ortskarte führt nicht zum Bereich zurück: "+await rp(`sheetState`));
+  // Ort direkt auf der Karte angetippt (Bereich zu): Schließen öffnet den Bereich NICHT
+  await rp(`setSheet("min"); select(Object.keys(T().places).filter(function(k){ return hasLoc(P(k)); })[0]); true`); await settle();
+  await click("#card [data-act=close]"); await settle();
+  ok(await rp(`sheetState`)==="min", "Bereich öffnet sich nach Ort von der Karte");
+});
+
 await test("Reise löschen über Reisekachel › Reise-Einstellungen; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {
   await seed();
   const id = await rp(`S.cur`), nm = await rp(`T().name`);
