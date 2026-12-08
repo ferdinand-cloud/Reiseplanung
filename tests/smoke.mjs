@@ -9077,9 +9077,14 @@ await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antipp
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, Math.round(H/2) - 40);
   await page.waitForTimeout(350); const s4 = await st();
   ok(s4.go <= Math.round(H/2) - 40 && s4.art >= 110, "Höhere Tastatur: Knopf verdeckt oder Bild weg (Knopf "+s4.go+", Bild "+s4.art+")");
+  ok(await rp(`$("gate").classList.contains("gi-kbh")`) && await page.evaluate(() => document.querySelector("#gate .gi-head").getBoundingClientRect().height < 2), "Wenig Platz: Zeile mit Logo + Name weicht nicht zuerst");
+  // wie Safari am iPhone mit Leisten (sichtbar ca. 330 px): das Bild BLEIBT (Fehler v854: klappte dort ganz zu)
   await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 330}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(350); const s45 = await st();
+  ok(s45.art >= 90 && s45.go <= 330, "Wenig Platz (330 px): Bild weg oder Knopf verdeckt (Knopf "+s45.go+", Bild "+s45.art+")");
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 270}); visualViewport.dispatchEvent(new Event("resize")); });
   await page.waitForTimeout(350); const s5 = await st();
-  ok(s5.art===0 && s5.go <= 330, "Sehr wenig Platz: Bild klappt nicht zu oder Knopf verdeckt (Knopf "+s5.go+", Bild "+s5.art+")");
+  ok(s5.art===0 && s5.go <= 270 && !(await rp(`$("gate").classList.contains("gi-kbh")`)), "Sehr wenig Platz: Bild klappt nicht zu oder Knopf verdeckt (Knopf "+s5.go+", Bild "+s5.art+")");
   await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
   await page.waitForTimeout(450);
   ok((await st()).art===s0.art, "Bild kommt nach wenig Platz nicht zurück");

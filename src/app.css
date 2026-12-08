@@ -7286,7 +7286,8 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
    Oben sanfter Verlauf in den Logo-Farben mit Stadtplan-Linien (.gi-bgd, läuft nach unten aus), darauf Flugstrecke, Reisebilder, Bewertung
    und empfohlene Ortskarte (.gi-art); Logo mittig, Felder als eine Insel, Hauptaktion blau volle Breite. Mit aktivem Feld (#gate.gi-kb)
    BLEIBT das Bild stehen und wird nur kleiner (--gi-kbart aus der Tastatur-Vorhersage), Logo + Name rücken als Zeile nach links –
-   Felder und Knopf liegen über der Tastatur, iOS muss nichts verschieben. Reicht der Platz nicht (gi-kb0), klappt das Bild zu. */
+   Felder und Knopf liegen über der Tastatur, iOS muss nichts verschieben. Bei wenig Platz weicht zuerst die Zeile mit Logo + Name (gi-kbh);
+   nur wenn selbst dann kein erkennbares Bild passt (gi-kb0), klappt das Bild zu. */
 :root{--gi-bg:#F6F3EF;--gi-av:#E6E1DA;--gi-fr:#FFFFFF;--gi-ml:rgba(255,255,255,.62);--gi-wash:.34;--gi-card:rgba(255,255,255,.95)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E} }
 :root[data-theme="dark"]{--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E}
@@ -7309,7 +7310,7 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gi-bubt{fill:var(--ink)}
 .gi-catc{fill:rgba(118,118,128,.14)}
 .gi-cat path{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.gi-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:8px 4px 20px}
+.gi-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:8px 4px 20px;max-height:190px;transition:max-height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease,margin var(--kbdur,.25s) var(--kbease,ease)}
 .gi-logo{width:68px;height:68px;flex:none;border-radius:19px;box-shadow:0 8px 22px rgba(79,116,150,.28);display:grid;place-items:center}
 .gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink);display:inline-block}
 .gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted)}
@@ -7329,12 +7330,14 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gate-in > .note:empty{display:none}
 /* Feld aktiv: Bild kleiner (bleibt sichtbar), Logo + Name als Zeile links, Unterzeile weg – alles gleichzeitig mit der Tastatur */
 .gate.gi-kb0 .gi-art{opacity:0}
-.gate.gi-kb .gi-head{flex-direction:row;text-align:left;margin:10px 4px 14px}
+.gate.gi-kb .gi-head{flex-direction:row;text-align:left;margin:6px 4px 10px}
+/* wenig Platz: Zeile mit Logo + Name weicht, das Bild bleibt */
+.gate.gi-kbh .gi-head{max-height:0;margin:0 4px 12px;opacity:0;overflow:hidden}
 .gate.gi-kb .gi-logo{width:44px;height:44px;border-radius:13px}
 .gate.gi-kb .gi-head h1{font-size:24px}
 .gate.gi-kb .gi-head .sub{display:none}
 .gate.gi-kb .gi-new{display:none}
-@media (prefers-reduced-motion: reduce){ .gi-art,.gi-bgd{transition:none} }
+@media (prefers-reduced-motion: reduce){ .gi-art,.gi-bgd,.gi-head{transition:none} }
 
 /* Neues App-Logo (O „Ort mit Flieger“, 08.12.2026): das Symbol füllt die Logo-Kachel ganz aus (Verlauf Grün-Blau, weiße Ortsnadel mit Papierflieger) */
 .sp-logo,.gi-logo{overflow:hidden;background:none}

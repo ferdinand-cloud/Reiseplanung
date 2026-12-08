@@ -1199,7 +1199,7 @@ function ensureVis(el){
   // gleitet mit der Tastatur zurück (gleiche Dauer/Kurve wie die iOS-Tastatur, --kbdur/--kbease in app.css)
   // Element gleitet beim Zugehen der Tastatur mit ihr (Klasse kb-gl, nur kurz – andere Übergänge, z. B. Seitenwechsel, bleiben unberührt)
   function kbGl(el){ if(!el || !el.classList) return; el.classList.add("kb-gl"); clearTimeout(el._kbgl); el._kbgl = setTimeout(function(){ el.classList.remove("kb-gl"); }, 400); }
-  function kbGlide(m, prop){ if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; m.style.transition = prop+" var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease)"; clearTimeout(m._kbg); m._kbg = setTimeout(function(){ m.style.transition = ""; }, 420); }
+  function kbGlide(m, prop){ if(g.classList.contains("gi-kbh") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ els.forEach(function(el){ el.style.transition = el.style.transform = ""; }); return; } m.style.transition = prop+" var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease)"; clearTimeout(m._kbg); m._kbg = setTimeout(function(){ m.style.transition = ""; }, 420); }
   function kbFloat(m, vt, vh){
     if(!m.classList.contains("kbfl")){ m.classList.add("kbfl"); m.dataset.kbt0 = parseFloat(m.style.top) || m.getBoundingClientRect().top;
       if(window.ResizeObserver && !m._kbro){ m._kbro = new ResizeObserver(function(){ if(m.classList.contains("kbfl")) upd(); }); m._kbro.observe(m.firstElementChild || m); [].forEach.call(m.children, function(c){ m._kbro.observe(c); }); } }
@@ -1408,7 +1408,7 @@ function renderGate(force){
   g.hidden = false; document.body.classList.add("gated");
   if(!acct.ready){ if(!g.querySelector(".gate-load")) g.innerHTML = GATELOAD; return; }
   if(g.querySelector("#acForm") && !force){ var n = $("acctNote"); if(n) n.innerHTML = acctNote(); return; }
-  g.classList.remove("gi-kb", "gi-kb0");
+  g.classList.remove("gi-kb", "gi-kb0", "gi-kbh");
   g.innerHTML = "<div class=\"gi-bgd\" aria-hidden=\"true\">"+giMap()+"</div><div class=\"gate-card gate-in\"><div class=\"gi-art\" aria-hidden=\"true\">"+giArt()+"</div>"+
     "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Reiseplan</h1><p class=\"sub\">Planen, empfehlen, bewerten – mit Freunden.</p></div></div>"+
     "<form class=\"af\" id=\"acForm\"><div class=\"gi-isl\"><label class=\"gi-row\">"+GI_IC.mail+"<input type=\"email\" id=\"acMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" required></label>"+
@@ -1418,20 +1418,23 @@ function renderGate(force){
 }
 // Feld der Anmeldung aktiv: Bild bleibt stehen und wird nur so weit kleiner, dass Kopf, Felder und Knopf über der Tastatur liegen
 // (Höhe aus der Tastatur-Vorhersage; reicht der Platz nicht für ein erkennbares Bild, klappt es ganz zu). Gleichzeitig mit der Tastatur (Dauer wie KBSHUT).
-var GI_REST = 257;   // Kopfzeile (Logo + Name), Insel, Knopf und Abstände unter dem Bild bei aktivem Feld
+// Wenig Platz (z. B. Safari mit Leisten): erst weicht die Zeile mit Logo + Name (gi-kbh), das Bild bleibt; nur wenn selbst dann kein erkennbares Bild passt, klappt es zu (gi-kb0).
+var GI_REST = 245, GI_REST0 = 197;   // Höhe unter dem Bild bei aktivem Feld: mit Kopfzeile (Logo + Name) / ohne
 function giFit(vis, shrinkOnly){
   var g = $("gate"), c = g && g.querySelector(".gate-in"), art = g && g.querySelector(".gi-art"); if(!c || !art) return;
-  var pad = parseFloat(getComputedStyle(c).paddingTop) || 0, full = parseFloat(g.dataset.giFull) || art.getBoundingClientRect().height, a = Math.min(full, Math.floor(vis - pad - GI_REST));
-  if(a < 110) a = 0;
-  if(shrinkOnly && g.dataset.giKbart!=null && a >= +g.dataset.giKbart) return;
-  g.dataset.giKbart = a; g.style.setProperty("--gi-kbart", a+"px"); g.classList.toggle("gi-kb0", !a);
+  var pad = parseFloat(getComputedStyle(c).paddingTop) || 0, full = parseFloat(g.dataset.giFull) || art.getBoundingClientRect().height;
+  var a = Math.min(full, Math.floor(vis - pad - GI_REST)), noHead = false;
+  if(a < 150){ a = Math.min(full, Math.floor(vis - pad - GI_REST0)); noHead = true; if(a < 90){ a = 0; noHead = false; } }
+  var bot = pad + a + (noHead ? GI_REST0 : GI_REST);
+  if(shrinkOnly && g.dataset.giBot!=null && bot >= +g.dataset.giBot) return;
+  g.dataset.giBot = bot; g.style.setProperty("--gi-kbart", a+"px"); g.classList.toggle("gi-kb0", !a); g.classList.toggle("gi-kbh", noHead);
 }
 function giKb(on){
   var g = $("gate"); if(!g || !g.querySelector(".gate-in") || g.classList.contains("gi-kb")===on) return;
   var els = [].slice.call(g.querySelectorAll(".gi-logo, .gi-head h1")), r0 = els.map(function(el){ return el.getBoundingClientRect(); });
-  if(on){ g.dataset.giFull = g.querySelector(".gi-art").getBoundingClientRect().height; delete g.dataset.giKbart; giFit(KBPRED || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches) ? kbPredH() : innerHeight); }
-  g.classList.toggle("gi-kb", on); if(!on) g.classList.remove("gi-kb0");
-  if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(on){ g.dataset.giFull = g.querySelector(".gi-art").getBoundingClientRect().height; delete g.dataset.giBot; giFit(KBPRED || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches) ? kbPredH() : innerHeight); }
+  g.classList.toggle("gi-kb", on); if(!on) g.classList.remove("gi-kb0", "gi-kbh");
+  if(g.classList.contains("gi-kbh") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ els.forEach(function(el){ el.style.transition = el.style.transform = ""; }); return; }
   // Logo und Name wechseln zwischen mittig (groß) und Zeile (klein): Weg per Transform nachfahren, damit nichts springt
   els.forEach(function(el, i){ var r1 = el.getBoundingClientRect(); if(!r1.width || !r0[i].width) return; el.style.transition = "none"; el.style.transformOrigin = "0 0";
     el.style.transform = "translate("+(r0[i].left - r1.left)+"px,"+(r0[i].top - r1.top)+"px) scale("+(r0[i].height/r1.height)+")"; });
