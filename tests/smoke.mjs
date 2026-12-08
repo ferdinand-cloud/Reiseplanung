@@ -341,6 +341,25 @@ await test("Navigationsleiste unten: Ort-Detailansicht mit Kommentarfeld endet �
   await rp(`closeJPop(); true`); await page.waitForTimeout(400);
   ok(await page.evaluate(() => getComputedStyle(document.getElementById("ctrl")).visibility!=="hidden"), "Kartenknöpfe nach dem Schließen weg");
 }, {safe:{top:47, bottom:34}});
+await test("Statusleiste: Karte reicht bis oben, Glas-Unschärfe unter der Statusleiste, ohne Statusleiste kein Schleier", async () => {
+  await seed(); await rp(`setSheet("peek"); true`); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content)==="black-translucent", "Seite reicht am iPhone nicht unter die Statusleiste (black-translucent fehlt)");
+  const g = await page.evaluate(() => { const b = s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), c = getComputedStyle(e); return {t:Math.round(r.top), h:Math.round(r.height), pe:c.pointerEvents, bf:c.backdropFilter || c.webkitBackdropFilter, par:e.parentElement.id}; };
+    return {map:b("#map"), m:b("#sbMap"), l3:b("#sbMap i:nth-child(3)"), bar:b("#sbBar"), hit:document.elementFromPoint(200, 30).closest("#sbMap,#sbBar") ? "schleier" : "frei"}; });
+  ok(g.map.t===0, "Karte beginnt nicht ganz oben: "+g.map.t);
+  ok(g.m.par==="map" && g.m.t===0 && g.m.h >= 85 && g.m.h <= 95, "Glas-Schleier der Karte nicht rund doppelt so hoch wie die Statusleiste (47 px): "+JSON.stringify(g.m));
+  ok(/blur/.test(g.l3.bf) && g.l3.h < g.m.h, "Unschärfe nimmt nach oben nicht zu: "+JSON.stringify(g.l3));
+  ok(g.bar.t===0 && g.bar.h===47 && /blur/.test(g.bar.bf), "Unschärfe über Seiten nicht in Höhe der Statusleiste: "+JSON.stringify(g.bar));
+  ok(g.m.pe==="none" && g.bar.pe==="none" && g.hit==="frei", "Schleier fängt Tipps ab: "+JSON.stringify(g));
+  // Seiten (Profil) liegen über dem Karten-Schleier, die Unschärfe in Höhe der Statusleiste liegt darüber
+  ok(await page.evaluate(() => +getComputedStyle(document.querySelector("#sbBar")).zIndex > 9000 && getComputedStyle(document.querySelector("#sbMap")).zIndex==="3"), "Ebenen des Schleiers falsch");
+  await shot("statusleiste-glas");
+}, {safe:{top:47, bottom:34}});
+await test("Statusleiste: ohne Statusleiste über der Seite (Browser) ist der Glas-Schleier 0 px hoch", async () => {
+  await seed();
+  const h = await page.evaluate(() => [document.querySelector("#sbMap").getBoundingClientRect().height, document.querySelector("#sbBar").getBoundingClientRect().height]);
+  ok(h[0]===0 && h[1]===0, "Schleier ohne Statusleiste sichtbar: "+h);
+});
 await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
   await seed();
   const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, k2:document.body.classList.contains("k2e")}; });
@@ -9040,12 +9059,16 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50); await rp(`CHKB.fb = 1200; true`);
 });
 
-await test("Anmeldung: Collage + Insel (Entwurf E), Feld antippen klappt Collage zu, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
+await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);
   await page.waitForTimeout(200);
   ok(await visible("#gate #acMail"), "Anmeldefenster fehlt");
   ok(await visible("#gate .gi-art svg") && await visible("#gate .gi-logo svg") && await visible("#gate .gi-isl #acPw") && await visible("#gate .gi-isl [data-act=acforgot]") && await visible("#gate .gi-new [data-act=acsignup]"), "Collage, Logo, Insel, Vergessen? oder Konto erstellen fehlt");
+  // Entwurf N: Kartenoptik im Hintergrund, Bewertung am Foto, empfohlene Ortskarte, Logo mittig
+  ok(await visible("#gate .gi-bgd .gi-map") && await page.locator("#gate .gi-map path").count() > 8, "Stadtplan-Hintergrund fehlt");
+  ok(await page.evaluate(() => { const t = document.querySelector("#gate .gi-art").textContent; return /Must Have/.test(t) && /Café Lisboa/.test(t) && /Very Good · von Max empfohlen/.test(t) && !!document.querySelector("#gate .gi-rec") && !!document.querySelector("#gate .gi-chip"); }), "Bewertung oder Empfehlung fehlt im Bild");
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gi-logo").getBoundingClientRect(); return Math.abs(l.left + l.width/2 - innerWidth/2) < 2 && l.width >= 64; }), "Logo steht nicht groß in der Mitte");
   ok(await page.evaluate(() => { const c = document.querySelector("#gate .gate-in").getBoundingClientRect(), b = document.querySelector("#gate .gi-go").getBoundingClientRect(); return Math.abs(b.width - (c.width - 40)) < 2 && b.height >= 50; }), "Anmelden nicht blau über die volle Breite");
   const H = page.viewportSize().height;
   const st = () => page.evaluate(() => { const vv = visualViewport, t = vv.offsetTop, pw = document.getElementById("acPw").getBoundingClientRect(), go = document.querySelector("#gate .gi-go").getBoundingClientRect(), hole = [];
@@ -9057,17 +9080,35 @@ await test("Anmeldung: Collage + Insel (Entwurf E), Feld antippen klappt Collage
   await shot("anmeldung");
   await page.locator("#acMail").focus(); await page.waitForTimeout(450);
   const s1 = await st();
-  ok(s1.art===0 && await rp(`$("gate").classList.contains("gi-kb")`), "Collage klappt beim Antippen nicht zu: "+s1.art);
-  ok(s1.go <= H - 400, "Anmelden-Knopf läge unter der Tastatur: "+s1.go);
+  ok(s1.art >= 110 && s1.art < s0.art && await rp(`$("gate").classList.contains("gi-kb") && !$("gate").classList.contains("gi-kb0")`), "Bild bleibt beim Antippen nicht (verkleinert) stehen: "+s1.art);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#gate .gi-art")).opacity==="1" && document.querySelector("#gate .gi-rec").getBoundingClientRect().height > 10), "Bild mit Feld nicht sichtbar");
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gi-logo").getBoundingClientRect(), h = document.querySelector("#gate h1").getBoundingClientRect(); return l.left < 40 && h.left > l.right && Math.abs((l.top + l.bottom)/2 - (h.top + h.bottom)/2) < 6; }), "Mit Feld: Logo und Name nicht als Zeile links");
+  ok(s1.go <= Math.round(H/2), "Anmelden-Knopf läge unter der Tastatur: "+s1.go+" (sichtbar bis "+Math.round(H/2)+")");
   ok(!s1.hole.length && s1.sc===0, "Mit Feld: Hintergrund nicht überall oder Seite verschoben");
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, H - 400);
   await page.waitForTimeout(200); const s2 = await st(); ok(Math.abs(s2.pw - s1.pw) <= 1 && s2.sc===0, "Tastatur offen: Felder springen ("+s1.pw+" → "+s2.pw+")");
   await page.locator("#acPw").focus(); await page.waitForTimeout(200);
-  const s3 = await st(); ok(Math.abs(s3.pw - s1.pw) <= 1 && s3.art===0, "Feldwechsel: Collage geht auf oder Felder springen");
+  const s3 = await st(); ok(Math.abs(s3.pw - s1.pw) <= 1 && s3.art===s1.art, "Feldwechsel: Bild ändert sich oder Felder springen");
   await shot("anmeldung-tastatur");
   await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
   await page.waitForTimeout(450);
-  ok((await st()).art > 150 && !(await rp(`$("gate").classList.contains("gi-kb")`)), "Collage kommt nach dem Verlassen nicht zurück");
+  ok((await st()).art===s0.art && !(await rp(`$("gate").classList.contains("gi-kb")`)), "Bild kommt nach dem Verlassen nicht in voller Größe zurück");
+  // höhere Tastatur als vorhergesagt: Bild wird kleiner, Knopf bleibt frei; reicht der Platz gar nicht, klappt das Bild zu
+  await page.locator("#acMail").focus(); await page.waitForTimeout(450);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, Math.round(H/2) - 40);
+  await page.waitForTimeout(350); const s4 = await st();
+  ok(s4.go <= Math.round(H/2) - 40 && s4.art >= 110, "Höhere Tastatur: Knopf verdeckt oder Bild weg (Knopf "+s4.go+", Bild "+s4.art+")");
+  ok(await rp(`$("gate").classList.contains("gi-kbh")`) && await page.evaluate(() => document.querySelector("#gate .gi-head").getBoundingClientRect().height < 2), "Wenig Platz: Zeile mit Logo + Name weicht nicht zuerst");
+  // wie Safari am iPhone mit Leisten (sichtbar ca. 330 px): das Bild BLEIBT (Fehler v854: klappte dort ganz zu)
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 330}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(350); const s45 = await st();
+  ok(s45.art >= 90 && s45.go <= 330, "Wenig Platz (330 px): Bild weg oder Knopf verdeckt (Knopf "+s45.go+", Bild "+s45.art+")");
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 270}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(350); const s5 = await st();
+  ok(s5.art===0 && s5.go <= 270 && !(await rp(`$("gate").classList.contains("gi-kbh")`)), "Sehr wenig Platz: Bild klappt nicht zu oder Knopf verdeckt (Knopf "+s5.go+", Bild "+s5.art+")");
+  await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(450);
+  ok((await st()).art===s0.art, "Bild kommt nach wenig Platz nicht zurück");
   // dunkler Modus: Fläche dunkel, Schrift hell, Insel abgesetzt
   await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(150);
   const dk = await page.evaluate(() => { const L = c => { const m = c.match(/[\d.]+/g).map(Number); return (m[0]*299 + m[1]*587 + m[2]*114)/1000; };
@@ -10543,6 +10584,17 @@ await test("Rauszoomen: je Ziel ein Fotokreis statt Punkthaufen; alle eigenen Re
   ok(await rp(`map.getZoom() >= 9`), "Nicht hineingezoomt: "+await rp(`map.getZoom()`));
 });
 
+await test("Globus mittig zwischen Statusleiste und unteren Bedienelementen (Leiste unten, IMG_3329); nah dran kein Versatz", async () => {
+  await seed(); await rp(`setSheet("peek"); GLOBE = true; globeSet(); map.jumpTo({center:[0, 20], zoom:0, pitch:0, bearing:0}); placeFloating(); true`);
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(() => { const d = document.querySelector(".k2dock").getBoundingClientRect(); return {cy:window.__rp("map.project(map.getCenter()).y"), dt:d.top, top:window.__rp("topEdge()"), H:innerHeight, pad:window.__rp("JSON.stringify(map.getPadding())")}; });
+  const want = (r.top + r.dt - 8)/2;
+  ok(Math.abs(r.cy - want) <= 3, "Globus nicht mittig in der freien Fläche: "+JSON.stringify(Object.assign(r, {want})));
+  await rp(`map.jumpTo({center:[-74, 40.7], zoom:12}); true`); await page.waitForTimeout(300);
+  const p = JSON.parse(await rp(`JSON.stringify(map.getPadding())`));
+  ok(p.top===0 && p.bottom===0, "Kartenausschnitt nah dran verschoben: "+JSON.stringify(p));
+  await rp(`GLOBE = false; globeSet(); true`);
+}, {safe:{top:47, bottom:34}});
 await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der Rückseite verdeckt, Stadtzoom flach", async () => {
   await seed(); await rp(`GLOBE = true; globeSet(); map.jumpTo({center:[-74, 40.7], zoom:1.5, pitch:0, bearing:0}); true`);
   await page.waitForTimeout(300);

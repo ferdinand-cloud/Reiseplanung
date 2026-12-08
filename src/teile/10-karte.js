@@ -181,9 +181,24 @@ function globeBg(){
   var z = map.getZoom(), mz = globeMinZ();
   if(Math.abs(mz - globeMinSet) > .01){ globeMinSet = mz; try { map.setMinZoom(mz); } catch(e){} }
   if(GLOBE) $("gl").classList.toggle("space", z < SPACEZ);
+  globePad(z);
   if(GLOBE && z < SPACEZ) globeRand();
   var sp = GLOBE && z < Math.log2(window.innerHeight*Math.PI/512) + .2;
   if(document.body.classList.contains("mapspace")!==sp) document.body.classList.toggle("mapspace", sp);
+}
+/* Globus mittig in der FREIEN Fläche (Ferdinand 08.12.2026, IMG_3329): seit die Leiste unten liegt, ist oben nur noch die Statusleiste, unten aber
+   Kapsel + Planungsleiste (bzw. der Tagesplan-Bereich). Weit rausgezoomt rückt die Kartenmitte per Kamera-Padding in die Mitte zwischen
+   Statusleiste und Oberkante der unteren Bedienelemente; ab Zoom 4 läuft das bis Zoom 7 (SPACEZ) gleitend aus, nah dran bleibt alles wie bisher. */
+var globePadV = "";
+function globePad(z){
+  if(!map) return; var t = 0, b = 0;
+  if(GLOBE && typeof nbOn==="function" && nbOn()){
+    var k = Math.max(0, Math.min(1, (SPACEZ - z)/(SPACEZ - 4)));
+    if(k > 0){ var H = window.innerHeight, dk = document.querySelector(".k2dock"), dr = dk && dk.offsetParent && document.body.classList.contains("sheetmin") ? dk.getBoundingClientRect() : null;
+      var bot = Math.min(H - nbLift(), dr ? dr.top - 8 : H - sheetVisible()), d = (topEdge() + bot)/2 - H/2;
+      if(d < 0) b = Math.round(-2*d*k); else t = Math.round(2*d*k); } }
+  var v = t+"|"+b; if(v===globePadV) return; globePadV = v;
+  try { map.setPadding({top:t, bottom:b, left:0, right:0}); } catch(e){}
 }
 /* Heller Nebel mit Schatten hinter der Kugel (Ferdinand 08.12.): Mitte und Rand der Kugel auf dem Bildschirm als CSS-Werte --gx/--gy/--gr an #gl.
    Rand = letzter sichtbarer Punkt auf dem Großkreis nach Osten (Halbierungssuche über isLocationOccluded), gemessen in Bildschirm-Pixeln. */
