@@ -3607,6 +3607,22 @@ await test("Ganze Linie zeigen: Linie in der Wegbeschreibung antippen, Strecke v
   ok(await rp(`LINEV===null && !document.getElementById("lineV")`), "Ganze Linie lässt sich nicht ausblenden");
 });
 
+await test("Pop-up-Menüs „Ruhige Glasliste“: +-Menü und ⋯-Menüs mit Glas, Ecken 22, Symbol ohne Kasten, keine Trennlinien", async () => {
+  await seed();
+  const look = (id) => rp(`(function(){ var m = document.getElementById("${id}"), s = getComputedStyle(m), b = [].slice.call(m.querySelectorAll(":scope > button:not(.cm-del)")), a = m.querySelector(":scope > button > .ai:not(.on)");
+    return {r:s.borderRadius, bf:s.backdropFilter, n:b.length, w:b.map(function(x){ return getComputedStyle(x).fontWeight; }), sep:b.slice(1).filter(function(x){ return getComputedStyle(x, "::before").display!=="none"; }).length,
+      aibg:a ? getComputedStyle(a).backgroundColor : "", aiw:a ? a.getBoundingClientRect().width : 0}; })()`);
+  const chk = (v, wo) => { ok(v.n > 1, wo+": keine Einträge"); ok(v.r==="22px", wo+": Ecken nicht 22: "+v.r); ok(/blur\(40px\)/.test(v.bf), wo+": kein Glas: "+v.bf);
+    ok(v.sep===0, wo+": Trennlinien zwischen Einträgen"); ok(v.w.every(w => w==="500"), wo+": Schrift nicht 500: "+v.w); ok(v.aibg==="rgba(0, 0, 0, 0)" && v.aiw <= 22, wo+": Symbol im Kasten: "+JSON.stringify(v)); };
+  await rp(`openAddPop(); true`); await page.waitForTimeout(150);
+  chk(await look("addMenu"), "Plus-Menü"); await rp(`closeAddMenu(); true`);
+  await rp(`openDayMore(cur, $("k2h").querySelector(".k2x") || $("camBtn")); true`); await page.waitForTimeout(150);
+  chk(await look("jpMenu"), "⋯ am Tag"); await rp(`closeJpMore(); true`);
+  await rp(`openCardMore($("camBtn"), "p1", "more"); true`); await page.waitForTimeout(150);
+  chk(await look("jpMenu"), "⋯ am Ort");
+  ok(await page.locator("#jpMenu .cm-del").count()===1, "Löschen fehlt im Ort-Menü");
+});
+
 await test("Plus auf der Karte: Menü geht einmal auf und zuckt danach nicht erneut", async () => {
   await seed();
   await rp(`openAddPop(); true`);

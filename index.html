@@ -6831,6 +6831,20 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 .an-selsum{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;margin:12px 16px 0;font:500 13.5px var(--f-body);color:var(--accent);text-align:center;width:calc(100% - 32px)}
 .an-selsum svg{width:14px;height:14px}
 .an-htg .an-tgl{display:block;width:51px;height:31px;border-radius:16px}.an-htg .an-tgl i{width:27px;height:27px}.an-htg .an-tgl.on i{transform:translateX(20px)}
+/* Pop-up-Menüs am Knopf: „Ruhige Glasliste“ (Ferdinand 08.12.2026, Entwurf A, Bilder popup-menues/) – gilt für ALLE kleinen Menüs (#addMenu „+“, #jpMenu ⋯/Auswahl).
+   Glas wie die Menüs der Kartensuche, Ecken 22, Symbol frei ohne Kasten, keine Trennlinien, gedrückt/gewählt = graue Fläche. Nicht: Bereich von unten (.lm-sheet), Formular (.wide). */
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-radius:22px;background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid color-mix(in srgb,#fff 45%,transparent) !important;box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06) !important}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-color:rgba(255,255,255,.08) !important} }
+:root[data-theme="dark"] :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-color:rgba(255,255,255,.08) !important}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button:not(.cm-del){border-radius:15px;padding:11px 12px;gap:12px;font:500 15.5px/1.25 var(--f-body);background:none}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button + button::before{display:none}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button:not(.cm-del):is(:active,.sel,[aria-checked=true]){background:var(--fill)}
+@media (hover:hover){ :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button:not(.cm-del):hover{background:var(--fill)} }
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button > .ai:not(.on):not(:has(.ch-av)){width:22px;height:22px;flex:0 0 22px;border-radius:0;background:none}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button > .ai svg{width:20px;height:20px}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button .cm-t b{font-weight:500}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button.cm-del{border-radius:15px}
+:is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide):has(.cm-h) > button:not(.cm-del){padding:9px 12px}
 /*@@ ende @@*/
 </style>
 </head>
