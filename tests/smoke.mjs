@@ -146,6 +146,8 @@ async function click(sel){
   // Filter-Bereich (Ferdinand 08.12.): Linien sind eine eigene Seite – erneutes Antippen des Pfeils = ‹ zurück; × des Karten-Menüs schließt erst den Bereich darüber
   const lnm = /^#lnBtn-(sub|bus)$/.exec(sel), lpg = await page.evaluate(() => { const s = document.getElementById("laySub"); return s && !s.hidden ? (s.getAttribute("data-pg") || "-") : ""; });
   if(lnm && lpg && lpg!=="-"){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); if(lpg===lnm[1]) return; }
+  const dfm = /^\[data-act=dfold\]\[data-m=(\w+)\]$/.exec(sel);
+  if(dfm && lpg && lpg!=="-"){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); if(lpg==="d-"+dfm[1]) return; }
   if(sel==="#lKbs [data-k=tr]" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } return; } // offener ÖPNV-Bereich: zuklappen = ×
     if(sel==="#layers .l-x" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } }
   const km = /^(?:#body )?\.dkbs \[data-act=(daymore|recap|rtoggle)\]$/.exec(sel);
@@ -157,6 +159,7 @@ async function click(sel){
   }
   const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((process.env.FULLERR ? (e.message||String(e)).split("\n").slice(0,14).join(" | ") : (e.message||String(e)).split("\n")[0])+" ("+sel+")"); } await page.waitForTimeout(250); }
 // „Auf der Karte“ (Aufbau 2E, Entwurf B): runde Knöpfe statt Kästchen – Tests schalten über den Knopf, sonst über das Kästchen
+async function lfZurueck(){ if(await page.evaluate(() => { const l = document.getElementById("laySub"); return !!l && !l.hidden && l.hasAttribute("data-pg"); })){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } } // Filter-Bereich: von der Linien-Seite zurück zur Verkehrsmittel-Liste
 async function layK2(){ const k = await page.evaluate(() => document.body.classList.contains("k2e")); if(k) await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {})))); return k; }
 async function layVis(id){ return (await layK2()) ? visible("#lKbs [data-in="+id+"]") : visible("#"+id); }
 // Filter-Bereich (#laySub) offen: das Karten-Menü dahinter schließt beim Antippen nur den Bereich – Tests schalten die Kachel dann direkt (wie ihr Knopf)
@@ -2158,7 +2161,7 @@ await test("ÖPNV nach Kartenausschnitt: Linien und Bezirke aus OpenStreetMap (L
   ok(/1 von 2/.test(await page.locator("label:has(#ld-tram)").innerText()), "Zähler der Tram-Linien fehlt");
   // Busse erst bei Bedarf und erst auf Straßenebene
   ok(!OVQ.some(q => /trolleybus\)\$"\]\([^)]*\)->\.r/.test(q)), "Busse werden ohne Bedarf geladen");
-  await page.locator("#ld-bus").check(); await click("[data-act=dfold][data-m=bus]");
+  await lfZurueck(); await page.locator("#ld-bus").check(); await click("[data-act=dfold][data-m=bus]");
   ok((await page.locator("#dLines-bus").innerText()).includes("Heranzoomen"), "Kein Hinweis, dass Busse erst näher erscheinen");
   await jump(-9.14, 38.715, 14.5);
   await page.waitForFunction(() => window.__rp("!!VV.bus"), null, {timeout:5000}); await page.waitForTimeout(100);
@@ -2357,6 +2360,7 @@ await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Aus
   await click("[data-act=dfold][data-m=metro]");
   await click("#dLines-metro [data-id='metro:U2']");
   ok(await rp(`DOFF["metro:U2"] && JSON.stringify(map.getFilter("tl-rail")).indexOf("metro:U2") > -1`), "Linie lässt sich nicht ausblenden");
+  await lfZurueck();
   await page.locator("#ld-bus").check(); await page.waitForTimeout(100);
   ok(await rp(`map.getLayoutProperty("tl-bus","visibility")==="visible"`), "Busse aus Transitland nicht sichtbar");
   await shot("transitland-menue");
