@@ -2,7 +2,9 @@
 var sheet = $("sheet"), grab = $("grab");
 /* Zwei feste Höhen (Ferdinand 07.12.2026): halbhoch beim Öffnen und fast Vollbild knapp unter der Leiste oben (kleiner Abstand, Karte bleibt sichtbar) */
 var SHEET_GAP = 14;
-function sheetFullH(){ var h = window.innerHeight, t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
+// Ferdinand 08.12.2026: hohe Stufe auf dem Telefon = ganz nach oben, überdeckt die Leiste (body.sheetfull/.sheetover hebt das Blatt darüber)
+function sheetFullH(){ var h = window.innerHeight; if(document.body.classList.contains("k2e")) return h; var t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
+function sheetOverSync(top){ var t = document.querySelector(".top"), tb = t ? t.getBoundingClientRect().bottom : 0; document.body.classList.toggle("sheetover", top!==null && top < tb); }
 function sheetMidH(){ return Math.round(window.innerHeight*0.5); }
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
 var sheetPx = 0;
@@ -86,7 +88,7 @@ function sheetSnap(from, vis, v){
     g = {y:y, t0:off, hh:hh, moved:false, last:y, lt:performance.now(), v:0, from:sheetState==="full" ? "full" : "mid"};
     sheet.classList.add("dragging");
   }
-  function paint(){ raf = 0; if(g) sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; }
+  function paint(){ raf = 0; if(g){ sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; sheetOverSync(window.innerHeight - g.hh + nextY); } } // beim Ziehen über die Leiste: Blatt liegt darüber
   function move(y){
     if(!g) return;
     var dy = y - g.y; if(Math.abs(dy) > 10) g.moved = true;
@@ -97,7 +99,7 @@ function sheetSnap(from, vis, v){
   function end(y, tapToggles){
     if(!g) return; sheet.classList.remove("dragging");
     if(raf){ cancelAnimationFrame(raf); raf = 0; }
-    var G = g; g = null;
+    var G = g; g = null; sheetOverSync(null);
     if(!G.moved){ if(tapToggles) setSheet(sheetState==="full" ? "mid" : "full"); else applySheet(); return; }
     noClick = Date.now();
     setSheet(sheetSnap(G.from, G.hh - Math.max(0, G.t0 + (y - G.y)), G.v));

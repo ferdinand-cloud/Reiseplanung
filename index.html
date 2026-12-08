@@ -7352,6 +7352,11 @@ body.k2e #body .k2seg .dkb, .pf-seg > button{flex:1 1 0 !important;min-width:0}
 .gm-sec h4 small{margin-left:auto;font:400 12.5px var(--f-body);color:var(--muted)}
 #body:has(.wtop input:not(:placeholder-shown)) .gm-sug{display:none}
 #body .gm-sec + .gm-sec{margin-top:14px}
+/* Tagesplan-Bereich hohe Stufe = ganz oben über der Leiste (Ferdinand 08.12.2026) */
+body.k2e .sheet{height:100%}
+body.k2e.sheetfull .sheet,body.k2e.sheetover .sheet{z-index:23}
+body.k2e.sheetfull .sheet{padding-top:env(safe-area-inset-top,0px)}
+body.k2e.k2tm #tripMenu{z-index:25} body.k2e.k2tm.sheetfull::after{z-index:24} /* Reise-Menü + Abdunklung über dem hohen Bereich */
 /*@@ ende @@*/
 </style>
 </head>
@@ -22440,7 +22445,9 @@ function arm(key){ confirmKey = key; clearTimeout(confirmTimer); confirmTimer = 
 var sheet = $("sheet"), grab = $("grab");
 /* Zwei feste Höhen (Ferdinand 07.12.2026): halbhoch beim Öffnen und fast Vollbild knapp unter der Leiste oben (kleiner Abstand, Karte bleibt sichtbar) */
 var SHEET_GAP = 14;
-function sheetFullH(){ var h = window.innerHeight, t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
+// Ferdinand 08.12.2026: hohe Stufe auf dem Telefon = ganz nach oben, überdeckt die Leiste (body.sheetfull/.sheetover hebt das Blatt darüber)
+function sheetFullH(){ var h = window.innerHeight; if(document.body.classList.contains("k2e")) return h; var t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
+function sheetOverSync(top){ var t = document.querySelector(".top"), tb = t ? t.getBoundingClientRect().bottom : 0; document.body.classList.toggle("sheetover", top!==null && top < tb); }
 function sheetMidH(){ return Math.round(window.innerHeight*0.5); }
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
 var sheetPx = 0;
@@ -22524,7 +22531,7 @@ function sheetSnap(from, vis, v){
     g = {y:y, t0:off, hh:hh, moved:false, last:y, lt:performance.now(), v:0, from:sheetState==="full" ? "full" : "mid"};
     sheet.classList.add("dragging");
   }
-  function paint(){ raf = 0; if(g) sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; }
+  function paint(){ raf = 0; if(g){ sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; sheetOverSync(window.innerHeight - g.hh + nextY); } } // beim Ziehen über die Leiste: Blatt liegt darüber
   function move(y){
     if(!g) return;
     var dy = y - g.y; if(Math.abs(dy) > 10) g.moved = true;
@@ -22535,7 +22542,7 @@ function sheetSnap(from, vis, v){
   function end(y, tapToggles){
     if(!g) return; sheet.classList.remove("dragging");
     if(raf){ cancelAnimationFrame(raf); raf = 0; }
-    var G = g; g = null;
+    var G = g; g = null; sheetOverSync(null);
     if(!G.moved){ if(tapToggles) setSheet(sheetState==="full" ? "mid" : "full"); else applySheet(); return; }
     noClick = Date.now();
     setSheet(sheetSnap(G.from, G.hh - Math.max(0, G.t0 + (y - G.y)), G.v));

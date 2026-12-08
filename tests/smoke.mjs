@@ -4217,7 +4217,7 @@ await test("Planung lässt sich mit der Maus hochziehen, auch mit schneller Bewe
   ok(v1 > v0 + 150, "Planung lässt sich mit der Maus nicht hochziehen: "+v0+" → "+v1);
 });
 
-await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, hochwischen = fast Vollbild unter der Leiste, runter = Stufe zurück bzw. schließen", async () => {
+await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, hochwischen = ganz oben über der Leiste, runter = Stufe zurück bzw. schließen", async () => {
   await seed();
   const H = await rp(`window.innerHeight`);
   const top = () => rp(`Math.round(document.getElementById("sheet").getBoundingClientRect().top)`);
@@ -4245,7 +4245,10 @@ await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, 
   await drag(g.y + 8, g.y - 120, false);
   ok(await st()==="full", "Hochwischen ergibt nicht fast Vollbild: "+await st());
   const t = await top();
-  ok(t > barB + 6 && t < barB + 30, "Vollbild nicht knapp unter der Leiste: Blatt oben "+t+", Leiste unten "+barB);
+  // seit 08.12.: ganz nach oben, das Blatt liegt über der Leiste (Ferdinand)
+  ok(t <= 1, "Hohe Stufe geht nicht ganz nach oben: Blatt oben "+t+", Leiste unten "+barB);
+  ok(await rp(`(function(){ var e = document.elementFromPoint(window.innerWidth/2, ${barB} - 20); return !!(e && e.closest("#sheet")); })()`), "Leiste liegt in der hohen Stufe noch über dem Bereich");
+  ok(await rp(`(function(){ var k = document.querySelector("#k2h"); return !k || k.getBoundingClientRect().top >= 0; })()`), "Kopf des Bereichs ragt oben heraus");
   // Ziehen über „fast Vollbild“ hinaus geht nicht
   g = await page.locator("#grab").boundingBox();
   await drag(g.y + 8, 20, false);
@@ -4260,6 +4263,17 @@ await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, 
   // die frühere kleine Stufe gibt es auf dem Telefon nicht mehr
   await rp(`setSheet("peek"); true`);
   ok(await st()==="min", "Kleine Zwischenstufe existiert noch: "+await st());
+});
+
+await test("Hohe Stufe über der Leiste: Pop-ups (Tag wählen, Reise, Ort hinzufügen) liegen trotzdem über dem Bereich", async () => {
+  await seed();
+  await rp(`setTripMode("edit"); tab = "day"; renderSheet(); setSheet("full"); true`); await page.waitForTimeout(1300);
+  for(const [name, open, sel] of [["Tag wählen", `openDayPop(); true`, "#catPop .pop-card"], ["Reise", `document.querySelector("#k2trip").click(); true`, "#tripMenu"], ["Ort hinzufügen", `openSearch(true, cur); true`, "#srchPop"]]){
+    await rp(open); await page.waitForTimeout(1000);
+    const r = await rp(`(function(){ var el = document.querySelector(${JSON.stringify(sel)}); if(!el || !el.offsetWidth) return "nicht offen"; var b = el.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width/2, b.top + b.height/2); return e && el.contains(e) ? "ok" : "verdeckt von "+(e && ((e.closest("[id]")||{}).id)+" "+getComputedStyle(el).zIndex+" "+Math.round(b.top)+" "+Math.round(b.height)); })()`);
+    ok(r==="ok", name+": "+r);
+    await rp(`closeMenus(); closeCatPop(); closeSearch(); select(null); setSheet("full"); true`); await page.waitForTimeout(700);
+  }
 });
 
 await test("Verlauf: Ort aus dem Tagesplan-Bereich (Plan und Gemerkt) öffnen, Ortskarte schließen (× und Wegwischen) → zurück zum offenen Bereich mit gleicher Höhe, Reiter, Tag und Scrollstand", async () => {
