@@ -13,7 +13,7 @@ function rspOk(id){ var t = S.trips[id]; return !!(t && !t.arch && !t.ziel); }
 function rspOpen(id){ if(!rspOk(id)) return; var el = rspEl(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); closeJpMore();
   RSP = {id:id}; el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Reise"); rspRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
-function rspClose(now){ var el = $("rspView"); if(!RSP && (!el || el.hidden)) return; RSP = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
+function rspClose(now){ var el = $("rspView"); if(!RSP && (!el || el.hidden)) return; RSP = null; aktStop(); if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!RSP){ el.hidden = true; el.innerHTML = ""; } }, 520); }
 function rspSI(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; }
 // Tage der Reise (ohne die gewählte Reise umzustellen)
@@ -74,6 +74,8 @@ function rspHTML(){
       "<div class=\"rsp-phs\">"+phs.slice(-4).reverse().map(function(p){ return "<span><img data-ph=\""+p+"\" alt=\"\"></span>"; }).join("")+(phs.length > 4 ? "<span class=\"more\">+"+(phs.length-4)+"</span>" : "")+"</div></div>";
     if(rec && !recB) h += "<div class=\"rsp-isl\">"+rec+"</div>"; }
   // Gemeinsam: Reisechat nur, wenn er nicht schon oben als Knopf steht (keine Doppelungen)
+  // Letzte Aktivitäten (09h-aktivitaeten.js)
+  h += aktHTML(id);
   return h+"</div>";
 }
 function rspRender(){ var el = $("rspView"); if(!el || !RSP) return; if(!rspOk(RSP.id)){ rspClose(true); return; } var sc = el.scrollTop;

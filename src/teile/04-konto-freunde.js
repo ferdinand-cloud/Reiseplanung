@@ -35,7 +35,7 @@ function renameLocal(){
 var BASE = {}; try { BASE = JSON.parse(lsGet("rp-base")||"{}") || {}; } catch(e){ BASE = {}; }
 function saveBase(){ lsSet("rp-base", JSON.stringify(BASE)); }
 function setBase(id, t){ if(t) BASE[id] = JSON.parse(JSON.stringify(t)); else delete BASE[id]; saveBase(); }
-var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB"];
+var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB","akt"];
 /* ---------- Privat: Orte, Notizen und Fotos, die Beobachter nicht bekommen ----------
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
@@ -59,6 +59,7 @@ function pubOf(M){
         if(typeof J.text==="string") J.text = J.text.split("\n").filter(function(l){ return l.indexOf("• "+nm)!==0; }).join("\n"); });
     });
     Object.keys(N0).forEach(function(pid){ if(c.notes) delete c.notes[pid]; });
+    aktPub(c, S0, H0); // Letzte Aktivitäten: nichts zu Privatem für Beobachter
     Object.keys(c.photos||{}).forEach(function(pid){ c.photos[pid] = (c.photos[pid]||[]).filter(function(x){ return !H0[x]; }); if(!c.photos[pid].length) delete c.photos[pid]; });
   }
   // Titelbild nur weitergeben, wenn das Foto für Beobachter sichtbar ist (sonst sehen sie das automatische)

@@ -6854,6 +6854,28 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #stV .stv-an p{margin:8px 0 0;font:400 15.5px/1.4 var(--f-body);opacity:.95;overflow-wrap:anywhere}
 #stV .stv-an-b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;margin-top:16px;height:44px;padding:0 20px;border-radius:22px;background:#fff;color:#1C1C1E;font:600 15px var(--f-body)}
 #stV .stv-an-b svg{width:18px;height:18px;color:#4F74B3}
+/* Stories/Highlights immer lesbar (Ferdinand 08.12.2026, wie Chat mit Fotohintergrund v770): Texte und Bedienelemente auf dem Bild leicht dunkel hinterlegt (Glas),
+   damit sie auf hellen UND dunklen Bildern lesbar sind. Gilt für Story-Ansicht #stV (Name/Zeit, ×, Text, Antwortzeile, Herz/Senden, eigene Knöpfe, Ankündigung) und Highlights #hlSt. */
+#stV,#hlSt{--stg:rgba(12,13,16,.5);--stgb:blur(16px)}
+#stV .stv-n small{opacity:1;color:rgba(255,255,255,.8)}
+#stV .stv-bars i,#hlSt .hls-bars i{background:rgba(150,150,155,.55);box-shadow:0 0 2px rgba(0,0,0,.3)}
+#stV .stv-n,#hlSt .hls-n{flex:0 1 auto;padding:6px 11px;border-radius:15px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
+#hlSt .hls-n{font-size:14.5px}
+#stV .stv-top{text-shadow:none}
+#stV .stv-top > .stv-b,#hlSt .hls-top > .hls-b:first-of-type{margin-left:auto}
+#stV .stv-b,#hlSt .hls-b{filter:none}
+#stV .stv-b::before,#hlSt .hls-b::before{content:"";position:absolute;width:36px;height:36px;border-radius:50%;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);z-index:-1}
+#stV .stv-b,#hlSt .hls-b{position:relative;isolation:isolate}
+#stV .stv-rp .stv-b{width:44px;height:44px}#stV .stv-rp .stv-b::before{width:44px;height:44px}
+#stV .stv-tx{left:50%;right:auto;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 44px);box-sizing:border-box;padding:9px 15px;border-radius:16px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
+#stV .stv-rp input{background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);border-color:rgba(255,255,255,.38)}
+#stV .stv-rp input::placeholder{color:rgba(255,255,255,.82)}
+#stV .stv-own button span{background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb)}
+#stV .stv-own button small{font:inherit;padding:2px 8px;border-radius:9px;background:var(--stg)}
+#stV .stv-an{background:rgba(12,13,16,.48);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.18)}
+#hlSt .hls-cap{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 36px);box-sizing:border-box;text-align:center;padding:9px 15px;border-radius:16px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
+#hlSt .hls-cap:empty{display:none}
+#stV .stv-an p,#stV .stv-an em,#stV .stv-an b{color:#fff !important}
 /* Pop-up-Menüs am Knopf: „Ruhige Glasliste“ (Ferdinand 08.12.2026, Entwurf A, Bilder popup-menues/) – gilt für ALLE kleinen Menüs (#addMenu „+“, #jpMenu ⋯/Auswahl).
    Glas wie die Menüs der Kartensuche, Ecken 22, Symbol frei ohne Kasten, keine Trennlinien, gedrückt/gewählt = graue Fläche. Nicht: Bereich von unten (.lm-sheet), Formular (.wide). */
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-radius:22px;background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid color-mix(in srgb,#fff 45%,transparent) !important;box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06) !important}
@@ -7085,6 +7107,19 @@ body.k2e .ltools{background:var(--pg-isl,#fff);border-radius:18px;padding:14px 4
 body.k2e .ltools .lt-c{width:46px;height:46px;background:var(--fill,rgba(118,118,128,.12));box-shadow:none}
 body.k2e .ltools .lt-c svg{width:21px;height:21px}
 body.k2e .ltools .lt-k[aria-checked="true"] .lt-c{background:var(--accent);color:var(--onac,#fff)}
+/* ---------- Letzte Aktivitäten (09h-aktivitaeten.js): Zeilen wie rsp-row, Person links, Foto rechts ---------- */
+.akt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 14px;border:0;background:none;color:inherit;text-align:left;font:inherit;position:relative}
+button.akt-row{cursor:pointer}
+.akt-row + .akt-row::before{content:"";position:absolute;top:0;left:58px;right:0;height:.5px;background:rgba(60,60,67,.14)}
+.akt-av{width:32px;height:32px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;font:600 13.5px var(--f-body);color:#fff;background:hsl(var(--avh,210) 30% 58%)}
+.akt-av.ico{background:rgba(118,118,128,.12);color:var(--muted)}.akt-av.ico svg{width:16px;height:16px}
+.akt-tx{flex:1;min-width:0;display:block}
+.akt-tx > span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:400 14.5px/1.32 var(--f-body);overflow-wrap:anywhere}
+.akt-tx b{font-weight:600}.akt-tx i{font-style:normal;font-weight:600}.akt-tx q{color:var(--muted)}
+.akt-tx small{display:block;font:400 12.5px/1.3 var(--f-body);color:var(--muted);margin-top:2px}
+.akt-th{width:42px;height:42px;border-radius:9px;overflow:hidden;flex:none;background:rgba(118,118,128,.12)}.akt-th img{width:100%;height:100%;object-fit:cover;display:block}
+/* Ort-Detail aus den Aktivitäten liegt ÜBER der Reiseseite (z 66) */
+body:has(#rspView.on:not([hidden])) #jPop{z-index:67}
 /* Reise-Menü: × und Lupe mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786) */
 #tripMenu button.tm-x,#tripMenu button.tm-sq{justify-content:center;align-content:center;text-align:center}
 /* ===== Pop-ups mit Kopf (.pop-head) als Bereich von unten (Ferdinand 08.12.2026: „Die Menüs sollen von unten erscheinen, so wie die anderen auch“).
@@ -7814,6 +7849,7 @@ function save(){
     setTimeout(function(){ dirty(); renderAll(); }, 0);
   }
   defVisApply();
+  aktScan(); // Letzte Aktivitäten (09h-aktivitaeten.js)
   var js = JSON.stringify(S);
   if(!lsSet(KEY, js)){
     // Speicher voll: zwischengespeicherte Fußwege opfern, der Plan hat Vorrang
@@ -7862,7 +7898,7 @@ function renameLocal(){
 var BASE = {}; try { BASE = JSON.parse(lsGet("rp-base")||"{}") || {}; } catch(e){ BASE = {}; }
 function saveBase(){ lsSet("rp-base", JSON.stringify(BASE)); }
 function setBase(id, t){ if(t) BASE[id] = JSON.parse(JSON.stringify(t)); else delete BASE[id]; saveBase(); }
-var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB"];
+var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB","akt"];
 /* ---------- Privat: Orte, Notizen und Fotos, die Beobachter nicht bekommen ----------
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
@@ -7886,6 +7922,7 @@ function pubOf(M){
         if(typeof J.text==="string") J.text = J.text.split("\n").filter(function(l){ return l.indexOf("• "+nm)!==0; }).join("\n"); });
     });
     Object.keys(N0).forEach(function(pid){ if(c.notes) delete c.notes[pid]; });
+    aktPub(c, S0, H0); // Letzte Aktivitäten: nichts zu Privatem für Beobachter
     Object.keys(c.photos||{}).forEach(function(pid){ c.photos[pid] = (c.photos[pid]||[]).filter(function(x){ return !H0[x]; }); if(!c.photos[pid].length) delete c.photos[pid]; });
   }
   // Titelbild nur weitergeben, wenn das Foto für Beobachter sichtbar ist (sonst sehen sie das automatische)
@@ -9177,6 +9214,7 @@ function invAccept(id){
   var iv = INVITES.filter(function(x){ return x.id===id; })[0];
   if(iv && iv.viewer){ u.viewers = FV.arrayUnion(acct.user.uid); u.viewInvites = FV.arrayRemove(myMail()); }
   u["memberEmails."+acct.user.uid] = myMail();
+  if(!(iv && iv.viewer)) akJoinMark(id); // Beitritt als Aktivität festhalten, sobald die Reise da ist
   tripRef(id).update(u).then(function(){ toast("Einladung angenommen", false); if(!(iv && iv.ziel)){ S.cur = id; lsSet(KEY, JSON.stringify(S)); } acctPull(); closeSettings(); if(iv && iv.ziel) setTimeout(function(){ openZiele(S.trips[id] ? id : ""); }, 600); }, function(e){ toast("Annehmen fehlgeschlagen: "+(e && e.message), false); });
 }
 function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){}); }
@@ -10752,6 +10790,7 @@ function zDetailHTML(zid){
     return "<button type=\"button\" class=\"ls-row\" data-act=\"gsplace\" data-trip=\""+esc(x.tid)+"\" data-pid=\""+esc(x.p.id)+"\"><span class=\"ls-th ico\" style=\"--cc:"+catCol(x.p.c)+"\">"+icon(x.p.c)+"</span><span class=\"ls-t\"><b>"+esc(x.p.n)+"</b><small>"+[esc(S.trips[x.tid].name), RR ? "<i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : ""].filter(Boolean).join(" · ")+"</small></span><span class=\"ls-go\">"+MAPGO+"</span></button>"; }).join("")+"</div>";
   // Mehr
   h += "<div class=\"rsp-hd\"><span>Mehr</span></div><div class=\"rsp-isl\"><label class=\"rsp-row\" for=\"ziFile\" data-act=\"zimp\""+zd+"><span class=\"rsp-ri\">"+I(IC.imp)+"</span><span class=\"rsp-rt\"><b>Liste importieren</b><small>Google Maps, KML, GPX, CSV</small></span>"+chev+"</label></div>";
+  h += aktHTML(zid); // Letzte Aktivitäten (09h-aktivitaeten.js)
   return h+"</div>";
 }
 // Ziel-Einstellungen (Unterseite der Zielseite): Titelbild, Name und Gebiet, Mit Freunden teilen, Löschen/Verlassen
@@ -10779,7 +10818,7 @@ function zRenderPop(){
   if(fresh){ clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
   if(kf && $("zLink")){ var i = $("zLink"); i.focus(); try { i.setSelectionRange(ss, ss); } catch(x){} }
 }
-function zClosePop(){ zOpen = ""; zLk.zid = ""; zSetV = false; zAll = false; var el = $("zsView");
+function zClosePop(){ aktStop(); zOpen = ""; zLk.zid = ""; zSetV = false; zAll = false; var el = $("zsView");
   if(el && !el.hidden){ var g = el.cloneNode(true); g.removeAttribute("id"); g.classList.add("on"); g.setAttribute("aria-hidden", "true"); el.hidden = true; el.innerHTML = ""; el.classList.remove("on");
     if(!reduceMotion){ document.body.appendChild(g); void g.offsetWidth; g.classList.remove("on"); setTimeout(function(){ g.remove(); }, 520); } }
   zFromNt = false; if(profOpen) renderProfile(); }
@@ -15530,7 +15569,7 @@ function stShow(){
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
     "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
-    (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
+    (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span><small>Gesehen</small></button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span><small>Zu Highlight</small></button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span><small>Löschen</small></button></div>"
       : "<div class=\"stv-rp kbdock\">"+(fr ? "<input id=\"stRe\" type=\"text\" maxlength=\"500\" autocomplete=\"off\" enterkeyhint=\"send\" placeholder=\"Antworten …\" aria-label=\"Auf die Story antworten\">" : "<span class=\"stv-sp\"></span>")+
         "<button type=\"button\" class=\"stv-b stv-lk"+(STV.lk && STV.lk[x.id] ? " on" : "")+"\" data-sv=\"like\" aria-pressed=\""+!!(STV.lk && STV.lk[x.id])+"\" aria-label=\"Gefällt mir\">"+(STV.lk && STV.lk[x.id] ? icf("like") : ic("like"))+"</button>"+(fr ? "<button type=\"button\" class=\"stv-b\" data-sv=\"send\" aria-label=\"Antwort senden\">"+ic("send")+"</button>" : "")+"</div>");
   el.querySelectorAll(".stv-bars b").forEach(function(b, k){ b.style.width = k < STV.i ? "100%" : "0%"; });
@@ -16231,7 +16270,7 @@ function rspOk(id){ var t = S.trips[id]; return !!(t && !t.arch && !t.ziel); }
 function rspOpen(id){ if(!rspOk(id)) return; var el = rspEl(); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); closeJpMore();
   RSP = {id:id}; el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Reise"); rspRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); }
-function rspClose(now){ var el = $("rspView"); if(!RSP && (!el || el.hidden)) return; RSP = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
+function rspClose(now){ var el = $("rspView"); if(!RSP && (!el || el.hidden)) return; RSP = null; aktStop(); if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!RSP){ el.hidden = true; el.innerHTML = ""; } }, 520); }
 function rspSI(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; }
 // Tage der Reise (ohne die gewählte Reise umzustellen)
@@ -16292,6 +16331,8 @@ function rspHTML(){
       "<div class=\"rsp-phs\">"+phs.slice(-4).reverse().map(function(p){ return "<span><img data-ph=\""+p+"\" alt=\"\"></span>"; }).join("")+(phs.length > 4 ? "<span class=\"more\">+"+(phs.length-4)+"</span>" : "")+"</div></div>";
     if(rec && !recB) h += "<div class=\"rsp-isl\">"+rec+"</div>"; }
   // Gemeinsam: Reisechat nur, wenn er nicht schon oben als Knopf steht (keine Doppelungen)
+  // Letzte Aktivitäten (09h-aktivitaeten.js)
+  h += aktHTML(id);
   return h+"</div>";
 }
 function rspRender(){ var el = $("rspView"); if(!el || !RSP) return; if(!rspOk(RSP.id)){ rspClose(true); return; } var sc = el.scrollTop;
@@ -16309,6 +16350,89 @@ function rspAct(a, t){ var id = t.getAttribute("data-trip"), v = t.getAttribute(
   if(a==="rspchat"){ rcOpen(id); return; }
   if(a==="rspoff"){ tripSwitch(id); offStart(); return; }
 }
+/*@@ src/teile/09h-aktivitaeten.js @@*/
+/* ---------- Letzte Aktivitäten auf Reise- und Zielseite (Ferdinand 08.12.2026) ----------
+   Ereignisse: Ort hinzugefügt, Foto hinzugefügt, Kommentar, Bewertung, Besuch abgehakt, Beitritt.
+   Eigene Änderungen werden beim Speichern erkannt (Vergleich mit dem letzten Serverstand BASE) und in t.akt
+   abgelegt: {schlüssel: {t:"pl"|"ph"|"vs"|"rt"|"jn", by, at, p (Ort), ph (Foto), v (Bewertung)}}. Feste Schlüssel
+   (z. B. "pl_<Ort>") → jedes Ereignis nur einmal. Kommentare kommen live aus trips/{id}/comments (+pcomments für Mitreisende).
+   Sichtbarkeit: Mitreisende alles; Beobachter nur, was sie ohnehin sehen (pubOf entfernt Einträge zu Privatem,
+   Einträge ohne sichtbaren Ort/Foto werden nicht angezeigt). Antippen führt zur Stelle. */
+var AKMAX = 60, AKALL = {}, AKC = {}, akUn = null, akTid = "";
+function akJoinGet(){ try { return JSON.parse(lsGet("rp-akjoin") || "{}") || {}; } catch(e){ return {}; } }
+function akJoinMark(id){ var j = akJoinGet(); j[id] = 1; lsSet("rp-akjoin", JSON.stringify(j)); }
+// beim Speichern: eigene, noch nicht übertragene Änderungen als Ereignisse festhalten
+function aktScan(){
+  if(!acct.user) return; var me = acct.user.uid, now = Date.now(), J = null;
+  Object.keys(S.trips).forEach(function(id){ var t = S.trips[id], B = BASE[id]; if(!t || !B || t.arch || isViewerOf(id)) return;
+    var add = {}, P0 = t.places || {}, PB = B.places || {}, put = function(k, e){ e.by = me; e.at = now; add[k] = e; };
+    Object.keys(P0).forEach(function(pid){ var p = P0[pid]; if(p && p.k!=="hotel" && !PB[pid]) put("pl_"+pid, {t:"pl", p:pid}); });
+    var PhB = {}; Object.keys(B.photos||{}).forEach(function(pid){ (B.photos[pid]||[]).forEach(function(x){ PhB[x] = 1; }); });
+    Object.keys(t.photos||{}).forEach(function(pid){ (t.photos[pid]||[]).forEach(function(x){ if(!PhB[x]) put("ph_"+x, {t:"ph", p:pid, ph:x}); }); });
+    Object.keys(t.done||{}).forEach(function(pid){ if(t.done[pid] && !(B.done||{})[pid] && P0[pid] && P0[pid].k!=="hotel") put("vs_"+pid, {t:"vs", p:pid}); });
+    var RU = (t.rateU||{})[me] || {}, RB = (B.rateU||{})[me] || {};
+    Object.keys(RU).forEach(function(pid){ if(RU[pid] && RU[pid]!==RB[pid] && P0[pid]) put("rt_"+me+"_"+pid, {t:"rt", p:pid, v:RU[pid]}); });
+    if(!J) J = akJoinGet(); if(J[id]){ put("jn_"+me, {t:"jn"}); delete J[id]; lsSet("rp-akjoin", JSON.stringify(J)); }
+    var ks = Object.keys(add).filter(function(k){ var o = (t.akt||{})[k]; return !o || (add[k].t==="rt" && o.v!==add[k].v); });
+    if(!ks.length) return;
+    t.akt = t.akt || {}; ks.forEach(function(k){ t.akt[k] = add[k]; });
+    var all = Object.keys(t.akt); if(all.length > AKMAX) all.sort(function(a, b){ return (t.akt[b].at||0) - (t.akt[a].at||0); }).slice(AKMAX).forEach(function(k){ delete t.akt[k]; });
+  });
+}
+// für Beobachter: Einträge zu privaten Orten/Fotos entfernen (aus pubOf)
+function aktPub(c, S0, H0){ if(!c.akt) return; var hid = {}; Object.keys(H0||{}).forEach(function(x){ hid[x] = 1; }); S0.forEach(function(pid){ ((c.photos||{})[pid]||[]).forEach(function(x){ hid[x] = 1; }); });
+  Object.keys(c.akt).forEach(function(k){ var e = c.akt[k]; if(!e || (e.p && S0.indexOf(e.p) > -1) || (e.ph && hid[e.ph])) delete c.akt[k]; }); }
+// Zeitpunkt aus der Kennung (uid(): Präfix + Date.now() zur Basis 36 + 4 Zeichen) – für Orte/Fotos von vor dieser Funktion
+function akIdAt(id, pre){ if(!id || id.indexOf(pre)!==0) return 0; var n = parseInt(id.slice(pre.length, -4), 36); return n > 1.6e12 && n < Date.now() + 864e5 ? n : 0; }
+// Kommentare live, solange Reise-/Zielseite offen ist
+function aktWatch(id){ var gid = gidFor(id); if(akTid===gid && akUn) return; aktStop(); akTid = gid;
+  if(!fbDb || !acct.user || !KNOWN[gid]) return; var R = {comments:[], pcomments:[]}, uns = [];
+  var on = function(col){ return function(qs){ R[col] = qs.docs.map(function(d){ var v = d.data(); return {id:d.id, pid:v.pid||"", text:v.text||"", by:v.by||"", at:v.at||0, re:!!v.replyTo}; });
+    AKC[gid] = R.comments.concat(R.pcomments); aktRefresh(id); }; };
+  uns.push(tripRef(gid).collection("comments").orderBy("at", "desc").limit(20).onSnapshot(on("comments"), function(){}));
+  if(!isViewerOf(id)) uns.push(tripRef(gid).collection("pcomments").orderBy("at", "desc").limit(20).onSnapshot(on("pcomments"), function(){}));
+  akUn = function(){ uns.forEach(function(f){ try { f(); } catch(e){} }); }; }
+function aktStop(){ if(akUn){ akUn(); akUn = null; } akTid = ""; }
+function aktRefresh(id){ if(typeof RSP!=="undefined" && RSP && RSP.id===id) rspRender(); else if(zOpen===id && !zSetV) zRenderPop(); }
+function akPhPlace(t, ph){ var r = ""; Object.keys(t.photos||{}).forEach(function(k){ if((t.photos[k]||[]).indexOf(ph) > -1) r = k; }); return r; }
+// alle Einträge einer Reise/eines Ziels, neueste zuerst
+function aktList(id){ var t = S.trips[id]; if(!t) return []; var P0 = t.places || {}, A = t.akt || {}, out = [], seen = {};
+  Object.keys(A).forEach(function(k){ var e = A[k]; if(!e || !e.at) return; if(e.p && !P0[e.p]) return;
+    if(e.t==="ph" && ((t.photos||{})[e.p]||[]).indexOf(e.ph) < 0) return; seen[k] = 1; out.push(Object.assign({k:k}, e)); });
+  // ältere Orte/Fotos ohne Eintrag: Zeitpunkt aus at (Ziele) oder der Kennung, ohne Person (außer p.by)
+  Object.keys(P0).forEach(function(pid){ var p = P0[pid]; if(!p || p.k==="hotel" || seen["pl_"+pid]) return; var at = p.at || akIdAt(pid, "p") || akIdAt(pid, "w");
+    if(at) out.push({k:"pl_"+pid, t:"pl", p:pid, at:at, by:p.by||""}); });
+  Object.keys(t.photos||{}).forEach(function(pid){ if(!P0[pid]) return; (t.photos[pid]||[]).forEach(function(x){ if(seen["ph_"+x]) return; var at = akIdAt(x, "ph"); if(at) out.push({k:"ph_"+x, t:"ph", p:pid, ph:x, at:at, by:""}); }); });
+  (AKC[gidFor(id)] || []).forEach(function(c){ if(/^lc:/.test(c.pid) || !c.at) return; var m = /^ph:(.+)$/.exec(c.pid), pid = m ? akPhPlace(t, m[1]) : c.pid;
+    if(!pid || !P0[pid]) return; out.push({k:"cm_"+c.id, t:"cm", p:pid, ph:m ? m[1] : "", at:c.at, by:c.by, x:c.text, re:c.re}); });
+  out.sort(function(a, b){ return b.at - a.at; });
+  // mehrere Fotos derselben Person zum selben Ort kurz hintereinander: ein Eintrag
+  var res = []; out.forEach(function(e){ var l = res[res.length-1];
+    if(l && e.t==="ph" && l.t==="ph" && l.p===e.p && l.by===e.by && l.at - e.at < 36e5){ l.n = (l.n||1) + 1; return; } res.push(e); });
+  return res; }
+function akWho(id, u){ if(!u) return ""; if(acct.user && u===acct.user.uid) return "Du"; var n = chName(u); return n && n!=="Freund" ? atn(n) : rsName(gidFor(id), u); }
+function aktRowHTML(id, e){ var t = S.trips[id], p = (t.places||{})[e.p] || {}, who = akWho(id, e.by), du = who==="Du", on = "„"+esc(p.n||"Ort")+"“", txt;
+  var hat = du ? " hast " : " hat ", w = who ? "<b>"+esc(who)+"</b>" : "";
+  if(e.t==="pl") txt = w ? w+hat+on+" hinzugefügt" : on+" hinzugefügt";
+  else if(e.t==="ph"){ var f = e.n > 1 ? e.n+" Fotos" : "ein Foto"; txt = w ? w+hat+f+" zu "+on+" hinzugefügt" : (e.n > 1 ? e.n+" Fotos" : "Foto")+" zu "+on+" hinzugefügt"; }
+  else if(e.t==="vs") txt = w+(du ? " warst bei " : " war bei ")+on;
+  else if(e.t==="rt"){ var RR = RATES.filter(function(r){ return r[0]===e.v; })[0]; txt = w+hat+on+" bewertet"+(RR ? ": <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : ""); }
+  else if(e.t==="jn") txt = w+(du ? " bist der " : " ist der ")+(t.ziel ? "Liste beigetreten" : "Reise beigetreten");
+  else txt = w+(e.re ? (du ? " hast " : " hat ")+"bei "+on+" geantwortet" : hat+(e.ph ? "ein Foto von "+on : on)+" kommentiert")+(e.x ? ": <q>"+esc(String(e.x).slice(0, 90))+"</q>" : "");
+  var ico = {pl:"pin", ph:"camera", vs:"ok", rt:"star", jn:"friends", cm:"comment"}[e.t] || "pin";
+  var lead = du ? avHTML("akt-av") : e.by ? chAv(e.by, "akt-av") : "<span class=\"akt-av ico\">"+ic(ico)+"</span>";
+  var th = e.t==="ph" ? "<span class=\"akt-th\"><img data-ph=\""+esc(e.ph)+"\" alt=\"\"></span>" : "";
+  var go = e.t==="jn" ? "" : " data-act=\"aktgo\" data-trip=\""+esc(id)+"\" data-pid=\""+esc(e.p||"")+"\" data-ph=\""+esc(e.ph||"")+"\"";
+  return "<"+(go ? "button type=\"button\"" : "div")+" class=\"akt-row akt-"+e.t+"\""+go+">"+lead+"<span class=\"akt-tx\"><span>"+txt+"</span><small>"+esc(cmAgo(e.at))+"</small></span>"+th+(go ? "</button>" : "</div>"); }
+// Abschnitt unten auf Reise- und Zielseite
+function aktHTML(id){ aktWatch(id); var L = aktList(id); if(!L.length) return "";
+  var n = AKALL[id] ? 30 : 5;
+  return "<div class=\"rsp-hd\"><span>Letzte Aktivitäten</span></div><div class=\"rsp-isl akt-list\">"+L.slice(0, n).map(function(e){ return aktRowHTML(id, e); }).join("")+
+    (L.length > 5 ? "<button type=\"button\" class=\"zs-more akt-more\" data-act=\"aktall\" data-trip=\""+esc(id)+"\">"+(AKALL[id] ? "Weniger anzeigen" : "Alle anzeigen")+"</button>" : "")+"</div>"; }
+// Antippen: Reise → Ort (bzw. Foto) im Detail über der Reiseseite; Ziel → Ort auf der Karte
+function aktGo(t){ var id = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"), ph = t.getAttribute("data-ph"), tr = S.trips[id]; if(!tr || !pid || !(tr.places||{})[pid]) return;
+  if(tr.ziel){ zShow(id, pid); return; }
+  tripSwitch(id); if(!P(pid)) return; openJPop(pid, dayOf(pid) || "", ph || null); }
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
 var DAYCACHE = null;
@@ -26554,6 +26678,8 @@ document.addEventListener("click", function(e){
     case "zdel": zDel(t.getAttribute("data-z")); break;
     case "zarea": var zf = zEdit && zEdit.res[+t.getAttribute("data-i")]; if(zf){ if($("zName")) zEdit.n = $("zName").value; zEdit.orte.push(zOrt(zf)); if(!zEdit.n.trim()) zEdit.n = (zf.properties||{}).name || ""; zEdit.q = ""; zEdit.res = []; zEdit.err = ""; zRenderEdit(); } break;
     case "zareadel": if(zEdit){ if($("zName")) zEdit.n = $("zName").value; zEdit.orte.splice(+t.getAttribute("data-i"), 1); zRenderEdit(); } break;
+    case "aktgo": aktGo(t); break;
+    case "aktall": var akid = t.getAttribute("data-trip"); AKALL[akid] = !AKALL[akid]; aktRefresh(akid); break;
     case "zshow": zShow(t.getAttribute("data-z"), t.getAttribute("data-pid")); break;
     case "zpldel": zDelPlace(t.getAttribute("data-z"), t.getAttribute("data-pid")); break;
     case "zplan": zPlanTrip(t.getAttribute("data-z")); break;

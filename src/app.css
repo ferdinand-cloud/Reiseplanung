@@ -6831,6 +6831,28 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #stV .stv-an p{margin:8px 0 0;font:400 15.5px/1.4 var(--f-body);opacity:.95;overflow-wrap:anywhere}
 #stV .stv-an-b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;margin-top:16px;height:44px;padding:0 20px;border-radius:22px;background:#fff;color:#1C1C1E;font:600 15px var(--f-body)}
 #stV .stv-an-b svg{width:18px;height:18px;color:#4F74B3}
+/* Stories/Highlights immer lesbar (Ferdinand 08.12.2026, wie Chat mit Fotohintergrund v770): Texte und Bedienelemente auf dem Bild leicht dunkel hinterlegt (Glas),
+   damit sie auf hellen UND dunklen Bildern lesbar sind. Gilt für Story-Ansicht #stV (Name/Zeit, ×, Text, Antwortzeile, Herz/Senden, eigene Knöpfe, Ankündigung) und Highlights #hlSt. */
+#stV,#hlSt{--stg:rgba(12,13,16,.5);--stgb:blur(16px)}
+#stV .stv-n small{opacity:1;color:rgba(255,255,255,.8)}
+#stV .stv-bars i,#hlSt .hls-bars i{background:rgba(150,150,155,.55);box-shadow:0 0 2px rgba(0,0,0,.3)}
+#stV .stv-n,#hlSt .hls-n{flex:0 1 auto;padding:6px 11px;border-radius:15px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
+#hlSt .hls-n{font-size:14.5px}
+#stV .stv-top{text-shadow:none}
+#stV .stv-top > .stv-b,#hlSt .hls-top > .hls-b:first-of-type{margin-left:auto}
+#stV .stv-b,#hlSt .hls-b{filter:none}
+#stV .stv-b::before,#hlSt .hls-b::before{content:"";position:absolute;width:36px;height:36px;border-radius:50%;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);z-index:-1}
+#stV .stv-b,#hlSt .hls-b{position:relative;isolation:isolate}
+#stV .stv-rp .stv-b{width:44px;height:44px}#stV .stv-rp .stv-b::before{width:44px;height:44px}
+#stV .stv-tx{left:50%;right:auto;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 44px);box-sizing:border-box;padding:9px 15px;border-radius:16px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
+#stV .stv-rp input{background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);border-color:rgba(255,255,255,.38)}
+#stV .stv-rp input::placeholder{color:rgba(255,255,255,.82)}
+#stV .stv-own button span{background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb)}
+#stV .stv-own button small{font:inherit;padding:2px 8px;border-radius:9px;background:var(--stg)}
+#stV .stv-an{background:rgba(12,13,16,.48);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.18)}
+#hlSt .hls-cap{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 36px);box-sizing:border-box;text-align:center;padding:9px 15px;border-radius:16px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
+#hlSt .hls-cap:empty{display:none}
+#stV .stv-an p,#stV .stv-an em,#stV .stv-an b{color:#fff !important}
 /* Pop-up-Menüs am Knopf: „Ruhige Glasliste“ (Ferdinand 08.12.2026, Entwurf A, Bilder popup-menues/) – gilt für ALLE kleinen Menüs (#addMenu „+“, #jpMenu ⋯/Auswahl).
    Glas wie die Menüs der Kartensuche, Ecken 22, Symbol frei ohne Kasten, keine Trennlinien, gedrückt/gewählt = graue Fläche. Nicht: Bereich von unten (.lm-sheet), Formular (.wide). */
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-radius:22px;background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid color-mix(in srgb,#fff 45%,transparent) !important;box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06) !important}
@@ -7062,6 +7084,19 @@ body.k2e .ltools{background:var(--pg-isl,#fff);border-radius:18px;padding:14px 4
 body.k2e .ltools .lt-c{width:46px;height:46px;background:var(--fill,rgba(118,118,128,.12));box-shadow:none}
 body.k2e .ltools .lt-c svg{width:21px;height:21px}
 body.k2e .ltools .lt-k[aria-checked="true"] .lt-c{background:var(--accent);color:var(--onac,#fff)}
+/* ---------- Letzte Aktivitäten (09h-aktivitaeten.js): Zeilen wie rsp-row, Person links, Foto rechts ---------- */
+.akt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:10px 14px;border:0;background:none;color:inherit;text-align:left;font:inherit;position:relative}
+button.akt-row{cursor:pointer}
+.akt-row + .akt-row::before{content:"";position:absolute;top:0;left:58px;right:0;height:.5px;background:rgba(60,60,67,.14)}
+.akt-av{width:32px;height:32px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;font:600 13.5px var(--f-body);color:#fff;background:hsl(var(--avh,210) 30% 58%)}
+.akt-av.ico{background:rgba(118,118,128,.12);color:var(--muted)}.akt-av.ico svg{width:16px;height:16px}
+.akt-tx{flex:1;min-width:0;display:block}
+.akt-tx > span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font:400 14.5px/1.32 var(--f-body);overflow-wrap:anywhere}
+.akt-tx b{font-weight:600}.akt-tx i{font-style:normal;font-weight:600}.akt-tx q{color:var(--muted)}
+.akt-tx small{display:block;font:400 12.5px/1.3 var(--f-body);color:var(--muted);margin-top:2px}
+.akt-th{width:42px;height:42px;border-radius:9px;overflow:hidden;flex:none;background:rgba(118,118,128,.12)}.akt-th img{width:100%;height:100%;object-fit:cover;display:block}
+/* Ort-Detail aus den Aktivitäten liegt ÜBER der Reiseseite (z 66) */
+body:has(#rspView.on:not([hidden])) #jPop{z-index:67}
 /* Reise-Menü: × und Lupe mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786) */
 #tripMenu button.tm-x,#tripMenu button.tm-sq{justify-content:center;align-content:center;text-align:center}
 /* ===== Pop-ups mit Kopf (.pop-head) als Bereich von unten (Ferdinand 08.12.2026: „Die Menüs sollen von unten erscheinen, so wie die anderen auch“).
