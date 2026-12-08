@@ -6926,6 +6926,19 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #chView.conv.chlk-dk .ch-msg .ch-tm,#chView.conv.chlk-dk .ch-msg small{color:rgba(242,242,247,.6)}
 #chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-gh *{text-shadow:none}
 #chView.conv.chlk-dk .ch-head .ch-back,#chView.conv.chlk-dk .ch-head .ch-hbtn,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(255,255,255,.12);color:#F2F2F7;box-shadow:none}
+/* Chat-Design: Lesbarkeit auf eigenem Hintergrund (Ferdinand 08.12.2026): Eingabe/Plus/Mikrofon als Glas, kleine graue Texte
+   (Uhrzeit, Gesehen, „hat dir geantwortet“ mit Zitat, Datum, Systemzeilen, Neue Nachrichten) leicht hinterlegt. Nur ohne Blur bei den kleinen Texten (viele Elemente). */
+#chView.conv.chlk-bg .ch-comp textarea,#chView.conv.chlk-bg .ch-comp .ch-att,#chView.conv.chlk-bg .ch-comp .ch-rec{background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border-color:rgba(60,60,67,.12);box-shadow:0 1px 6px rgba(0,0,0,.08);color:var(--ink)}
+#chView.conv.chlk-bg .ch-comp textarea::placeholder{color:#7E8088}
+#chView.conv.chlk-dk .ch-comp textarea,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(58,62,72,.78);color:#F2F2F7;border-color:rgba(255,255,255,.12)}
+#chView.conv.chlk-dk .ch-comp textarea::placeholder{color:rgba(242,242,247,.55)}
+#chView.conv.chlk-bg .ch-tm,#chView.conv.chlk-bg .ch-seen,#chView.conv.chlk-bg .ch-rq small,#chView.conv.chlk-bg .ch-day,#chView.conv.chlk-bg .ch-sys,#chView.conv.chlk-bg .ch-new span{
+  background:rgba(255,255,255,.72);color:#5E6068;border-radius:9px;padding:2px 7px;width:fit-content;box-shadow:0 .5px 2px rgba(0,0,0,.06)}
+#chView.conv.chlk-bg .ch-tm{margin-top:2px}
+#chView.conv.chlk-bg .ch-rqb{background:rgba(255,255,255,.72);box-shadow:none;color:#4A4C52}
+#chView.conv.chlk-dk .ch-tm,#chView.conv.chlk-dk .ch-seen,#chView.conv.chlk-dk .ch-rq small,#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-sys,#chView.conv.chlk-dk .ch-new span{background:rgba(20,22,28,.55);color:rgba(242,242,247,.78);box-shadow:none}
+#chView.conv.chlk-dk .ch-rqb{background:rgba(20,22,28,.55);color:rgba(242,242,247,.8)}
+.chl-sw{gap:10px 12px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -13008,8 +13021,12 @@ document.addEventListener("scroll", function(e){ var c = e.target; if(!c || c.no
    Gespeichert je Person im Chat-Dokument: look.{uid} = {bg, me, pat, big} (bestehende Regeln erlauben eigene Felder wie mute.{uid}),
    zusätzlich lokal (rp-chlook) für sofortige Anzeige. Eigenes Foto nur auf diesem Gerät (rp-chbg-{Chat}), zu groß fürs Chat-Dokument. ---------- */
 Object.assign(IC, { brush:"<path d=\"M16.5 3.5 9 11l1.8 1.8 7.5-7.5a1.3 1.3 0 0 0-1.8-1.8z\"/><path d=\"M8.3 12.2c-1.8 0-3 1.2-3 3 0 1-.6 1.6-1.8 1.8 1 .8 2.3 1 3.5 1 2 0 3.4-1.4 3.4-3.3z\"/>" });
-var CHLBG = [{k:"", n:"Standard"}, {k:"meer", n:"Meer", c:"#E6EEF7"}, {k:"sand", n:"Sand", c:"#F3ECE2"}, {k:"wald", n:"Wald", c:"#E5F0E8"}, {k:"abend", n:"Abend", c:"#F2E6EE"}, {k:"nacht", n:"Nacht", c:"#2B2F38"}, {k:"foto", n:"Eigenes Foto"}];
-var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#5B8BD0"}, {k:"wald", n:"Salbei", c:"#6FA58A"}, {k:"sand", n:"Terrakotta", c:"#C98A5E"}, {k:"abend", n:"Flieder", c:"#A97BB5"}, {k:"grau", n:"Grau", c:"#7C8088"}];
+var CHLBG = [{k:"", n:"Standard"}, {k:"meer", n:"Meer", c:"#E6EEF7"}, {k:"himmel", n:"Himmel", c:"#E1F0F6"}, {k:"minze", n:"Minze", c:"#E0F1EC"}, {k:"wald", n:"Wald", c:"#E5F0E8"}, {k:"zitrone", n:"Zitrone", c:"#F5F1DA"},
+  {k:"sand", n:"Sand", c:"#F3ECE2"}, {k:"pfirsich", n:"Pfirsich", c:"#F8E6DB"}, {k:"rose", n:"Rosé", c:"#F6E3E4"}, {k:"abend", n:"Abend", c:"#F2E6EE"}, {k:"lavendel", n:"Lavendel", c:"#EAE6F5"}, {k:"stein", n:"Stein", c:"#ECEBE8"},
+  {k:"nacht", n:"Nacht", c:"#2B2F38", dk:1}, {k:"schiefer", n:"Schiefer", c:"#34404F", dk:1}, {k:"tanne", n:"Tanne", c:"#25332D", dk:1}, {k:"foto", n:"Eigenes Foto"}];
+var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#5B8BD0"}, {k:"indigo", n:"Indigo", c:"#6672C1"}, {k:"petrol", n:"Petrol", c:"#3F8E92"}, {k:"wald", n:"Salbei", c:"#6FA58A"}, {k:"oliv", n:"Oliv", c:"#7F8B4E"},
+  {k:"senf", n:"Senf", c:"#BE9440"}, {k:"sand", n:"Terrakotta", c:"#C98A5E"}, {k:"koralle", n:"Koralle", c:"#D0705F"}, {k:"rose", n:"Rosé", c:"#C9799A"}, {k:"abend", n:"Flieder", c:"#A97BB5"}, {k:"pflaume", n:"Pflaume", c:"#86557F"},
+  {k:"grau", n:"Grau", c:"#7C8088"}, {k:"graphit", n:"Graphit", c:"#3A3B40"}];
 function chLkLoc(){ try { return JSON.parse(lsGet("rp-chlook") || "{}") || {}; } catch(e){ return {}; } }
 function chLook(cid){ var me = chMe(), c = CH.byId[cid], d = c && me && c.look && c.look[me], l = chLkLoc()[cid]; var o = d || l || {};
   return {bg:o.bg || "", me:o.me || "", pat:!!o.pat, big:!!o.big}; }
@@ -13018,7 +13035,7 @@ function chLkPhoto(cid){ return lsGet("rp-chbg-"+cid) || ""; }
 function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(cid) : "", st = "";
   if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
 function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
-  return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", lk.bg==="nacht" ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
+  return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", chLkFind(CHLBG, lk.bg).dk ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
 var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"];
 /* Auf den offenen Chat anwenden (nach jedem Neuaufbau und bei Änderung) */
 function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });

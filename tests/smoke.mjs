@@ -7769,7 +7769,7 @@ await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergr
   await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
   ok(await rp(`(document.querySelector("#chInfo [data-act=chilook]")||{}).textContent.indexOf("Standard") > -1`), "Zeile „Chat-Design“ mit „Standard“ fehlt in der Chat-Info");
   await page.tap("#chInfo [data-act=chilook]"); await page.waitForTimeout(650);
-  ok(await visible("#chInfo .chl-pv") && await rp(`document.querySelectorAll("#chInfo .chl-s").length===13`), "Seite Chat-Design mit Vorschau und Farbkreisen fehlt");
+  ok(await visible("#chInfo .chl-pv") && await rp(`document.querySelectorAll("#chInfo .chl-s").length===30`), "Seite Chat-Design mit Vorschau und Farbkreisen fehlt");
   await page.tap("#chInfo .chl-s[data-f=bg][data-k=meer]"); await page.waitForTimeout(150);
   await page.tap("#chInfo .chl-s[data-f=me][data-k=wald]"); await page.waitForTimeout(150);
   await page.tap("#chInfo [data-act=chlooktg][data-f=pat]"); await page.waitForTimeout(150);
@@ -7785,6 +7785,14 @@ await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergr
   const C = JSON.parse(await rp(`var b = document.querySelector("#chMsgs .ch-msg.me .ch-bub"); JSON.stringify({bg:getComputedStyle($("chView")).backgroundColor, me:b && getComputedStyle(b).backgroundColor})`));
   ok(C.bg==="rgb(230, 238, 247)" && C.me==="rgb(111, 165, 138)", "Chat zeigt Hintergrund/Blasenfarbe nicht: "+JSON.stringify(C));
   if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-chat.png"});
+  // Lesbarkeit auf Foto-Hintergrund: Eingabe/Plus/Mikrofon und kleine Texte hinterlegt (Ferdinand 08.12.)
+  const F = JSON.parse(await rp(`var c = document.createElement("canvas"); c.width = 300; c.height = 600; var g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 300, 600); gr.addColorStop(0, "#3b6fa8"); gr.addColorStop(.5, "#e0b46a"); gr.addColorStop(1, "#2d4a30"); g.fillStyle = gr; g.fillRect(0, 0, 300, 600);
+    localStorage.setItem("rp-chbg-u1_u_me", c.toDataURL("image/jpeg", .7)); CHMC.u1_u_me.push({id:"m3", from:"u1", t:"Klar, bis gleich", at:Date.now()-10000, re:{id:"m2", from:"u_me", t:"Hi!"}}); chMsgs = CHMC.u1_u_me.slice();
+    CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"foto", pat:false}); CHI = null; renderCh(true);
+    var cs = function(q){ var e = document.querySelector(q); return e ? getComputedStyle(e).backgroundColor : "fehlt"; };
+    JSON.stringify({v:$("chView").className, ta:cs("#chView .ch-comp textarea"), att:cs("#chView .ch-comp .ch-att"), tm:cs("#chMsgs .ch-tm"), rq:cs("#chMsgs .ch-rq small"), day:cs("#chMsgs .ch-day")})`));
+  ok(/chlk-ph/.test(F.v) && [F.ta, F.att, F.tm, F.rq, F.day].every(c => /rgba\(255, 255, 255, 0\.7/.test(c)), "Auf dem Foto-Hintergrund fehlt die Hinterlegung: "+JSON.stringify(F));
+  if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-foto.png"});
   if(process.env.SHOTS){ await rp(`CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"nacht", pat:false}); CHI = null; true`); await page.waitForTimeout(200); await page.screenshot({path:process.env.SHOTS+"/chat-design-nacht.png"}); await rp(`CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"meer", pat:true}); CHI = null; true`); }
   // anderer Chat bleibt Standard
   await rp(`CH.byId.u2_u_me = {id:"u2_u_me", members:["u2","u_me"], last:{t:"x", at:Date.now()}}; CHMC.u2_u_me = [{id:"n1", from:"u2", t:"Hey", at:Date.now()-1000}]; chOpenConv("u2_u_me", true); true`); await page.waitForTimeout(300);

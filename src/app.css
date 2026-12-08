@@ -6903,3 +6903,16 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #chView.conv.chlk-dk .ch-msg .ch-tm,#chView.conv.chlk-dk .ch-msg small{color:rgba(242,242,247,.6)}
 #chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-gh *{text-shadow:none}
 #chView.conv.chlk-dk .ch-head .ch-back,#chView.conv.chlk-dk .ch-head .ch-hbtn,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(255,255,255,.12);color:#F2F2F7;box-shadow:none}
+/* Chat-Design: Lesbarkeit auf eigenem Hintergrund (Ferdinand 08.12.2026): Eingabe/Plus/Mikrofon als Glas, kleine graue Texte
+   (Uhrzeit, Gesehen, „hat dir geantwortet“ mit Zitat, Datum, Systemzeilen, Neue Nachrichten) leicht hinterlegt. Nur ohne Blur bei den kleinen Texten (viele Elemente). */
+#chView.conv.chlk-bg .ch-comp textarea,#chView.conv.chlk-bg .ch-comp .ch-att,#chView.conv.chlk-bg .ch-comp .ch-rec{background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border-color:rgba(60,60,67,.12);box-shadow:0 1px 6px rgba(0,0,0,.08);color:var(--ink)}
+#chView.conv.chlk-bg .ch-comp textarea::placeholder{color:#7E8088}
+#chView.conv.chlk-dk .ch-comp textarea,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(58,62,72,.78);color:#F2F2F7;border-color:rgba(255,255,255,.12)}
+#chView.conv.chlk-dk .ch-comp textarea::placeholder{color:rgba(242,242,247,.55)}
+#chView.conv.chlk-bg .ch-tm,#chView.conv.chlk-bg .ch-seen,#chView.conv.chlk-bg .ch-rq small,#chView.conv.chlk-bg .ch-day,#chView.conv.chlk-bg .ch-sys,#chView.conv.chlk-bg .ch-new span{
+  background:rgba(255,255,255,.72);color:#5E6068;border-radius:9px;padding:2px 7px;width:fit-content;box-shadow:0 .5px 2px rgba(0,0,0,.06)}
+#chView.conv.chlk-bg .ch-tm{margin-top:2px}
+#chView.conv.chlk-bg .ch-rqb{background:rgba(255,255,255,.72);box-shadow:none;color:#4A4C52}
+#chView.conv.chlk-dk .ch-tm,#chView.conv.chlk-dk .ch-seen,#chView.conv.chlk-dk .ch-rq small,#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-sys,#chView.conv.chlk-dk .ch-new span{background:rgba(20,22,28,.55);color:rgba(242,242,247,.78);box-shadow:none}
+#chView.conv.chlk-dk .ch-rqb{background:rgba(20,22,28,.55);color:rgba(242,242,247,.8)}
+.chl-sw{gap:10px 12px}
