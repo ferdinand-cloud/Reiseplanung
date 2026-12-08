@@ -670,7 +670,7 @@ function dcFill(){
   [idx, idx+1].forEach(function(i){ if(DCL[i]) spotLoad(DCL[i]); });
 }
 function renderDc(){
-  var el = $("dcView"); if(!el) return;
+  var el = $("dcView"); if(!el || (SWP.keep==="dcView" && el.firstChild)) return;
   var tg = dcTgt(), tc = tg ? tripColor(tg.id) : "var(--accent)";
   /* Leiste wie in der Liste (Ferdinand 08.12.2026, Vorschlag freigegeben): graue Kapseln – Reisefeld zweizeilig, „Alle ⌄“ für die Quelle, runder Filter rechts */
   var tt = tg && tg.t, tsub = !tg ? "aus aller Welt" : tg.z ? "Ziel" : tt.opt || !tt.start ? esc(TSTAT[tripStatus(tt)]) : esc(shortD(tt.start)+"–"+shortD(tt.end))+" · "+tstatHTML(tt);

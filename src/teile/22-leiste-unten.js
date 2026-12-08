@@ -58,6 +58,32 @@ function nbSync(){
     if(!nbOn() || !document.body.classList.contains("nbo") || !e.target.closest(".tb")) return;
     WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER)) return; try { w.close(el); } catch(_){} }); });
   }, true);
+  // Beim Scrollen nach unten wird die Kapsel klein (body.nbsm, gleiche Größe wie bei offenem Bereich), beim Scrollen nach oben wieder groß
+  var lastY = new WeakMap();
+  document.addEventListener("scroll", function(e){
+    var t = e.target===document ? document.scrollingElement : e.target; if(!t || t.nodeType!==1) return;
+    var y = t.scrollTop, p = lastY.get(t) || 0; lastY.set(t, y); // erstes Ereignis: von 0 aus gerechnet (Ereignisse kommen je Bild nur einmal)
+    if(!nbOn() || document.body.classList.contains("nbo")) return;
+    var d = y - p; if(Math.abs(d) < 3) return;
+    var sm = document.body.classList.contains("nbsm"), lim = t.scrollHeight - t.clientHeight - 2;
+    if(d > 0 && y > 30 && !sm) document.body.classList.add("nbsm");
+    else if(sm && (y <= 8 || (d < -3 && y < lim))) document.body.classList.remove("nbsm"); // am Ende federt iOS zurück – das ist kein Hochscrollen
+  }, {capture:true, passive:true});
+  bar.addEventListener("click", function(e){ if(e.target.closest(".tb")) document.body.classList.remove("nbsm"); }, true);
+  // Inhalte hinter und unter der Kapsel sind nicht antippbar (erst, wenn sie darüber liegen). Gilt nur, wenn die Kapsel oben liegt
+  // (nicht von einer Vollbild-Ebene verdeckt) – geprüft per elementFromPoint in ihrer Mitte.
+  function nbBlocks(x, y){
+    if(!nbOn()) return false; var b = document.body.classList;
+    if(b.contains("kb") || b.contains("nbh") || b.contains("welc-on")) return false;
+    var r = bar.getBoundingClientRect(); if(!r.height || y < r.top - 2) return false;
+    var hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
+    return !!(hit && hit.closest(".top"));
+  }
+  NBU.blocks = nbBlocks;
+  window.addEventListener("click", function(e){
+    if(!e.isTrusted || (e.clientX===0 && e.clientY===0) || (e.target.closest && e.target.closest(".top"))) return;
+    if(nbBlocks(e.clientX, e.clientY)){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
+  }, true);
   // Kapsel wird kleiner/größer (Übergang): Pille danach neu setzen
   bar.addEventListener("transitionend", function(e){ if(e.target===bar && typeof tbPillSync==="function") tbPillSync(); });
   // Schatten unter der Endkante des Tagesplan-Bereichs (der Bereich selbst ist abgeschnitten und kann keinen Schatten werfen)

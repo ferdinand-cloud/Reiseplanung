@@ -889,7 +889,7 @@ function gsPeopleSearch(q){
   }, 280);
 }
 function renderGs(full){
-  var el = $("gsView"); if(!el) return;
+  var el = $("gsView"); if(!el || (SWP.keep==="gsView" && el.firstChild)) return;
   var q = gsQ.trim(), w = norm(q).split(/\s+/).filter(Boolean), hit = function(txt){ var h = norm(txt||""); return w.length && w.every(function(x){ return h.indexOf(x) > -1; }); };
   var res = "";
   if(!q){ res = "<p class=\"note nt-empty\">Suche nach Personen, deinen Reisen, Orten aus allen Reisen und Empfehlungen deiner Freunde.</p>"; }

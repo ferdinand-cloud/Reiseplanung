@@ -291,6 +291,36 @@ await test("Navigationsleiste unten: deckendes Formular (Neue Reise) blendet die
   ok(await visible("#tripPop #tForm"), "Neue Reise nicht offen");
   ok(await page.evaluate(() => document.body.classList.contains("nbh") && getComputedStyle(document.querySelector(".top")).visibility==="hidden"), "Leiste über dem Formular Neue Reise sichtbar");
 });
+await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen klein, Inhalt hinter der Kapsel nicht antippbar", async () => {
+  await seed();
+  const g = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById("tabbar")); const p = document.querySelector("#tbMap svg path");
+    return {bf:cs.backdropFilter||cs.webkitBackdropFilter, bg:cs.backgroundImage, sw:parseFloat(getComputedStyle(p).strokeWidth)}; });
+  ok(/blur/.test(g.bf) && /rgba\(255, 255, 255, 0\.(4|1|2|3)/.test(g.bg), "Leiste nicht durchscheinend: "+JSON.stringify(g));
+  ok(g.sw < 1.8, "Symbole nicht feiner: "+g.sw);
+  // Seite scrollen: nach unten → klein, nach oben → groß
+  await rp(`openProfile(); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; const f = document.createElement("div"); f.style.height = "2000px"; f.id = "nbFill"; v.appendChild(f); });
+  await page.waitForFunction(() => !document.body.classList.contains("nbo") && document.getElementById("tabbar").getBoundingClientRect().width > 300, null, {timeout:4000}).catch(() => {});
+  const W0 = await page.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().width);
+  for(const y of [60, 160, 300]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(450);
+  const W1 = await page.evaluate(() => [document.body.classList.contains("nbsm"), document.getElementById("tabbar").getBoundingClientRect().width]);
+  ok(W1[0] && W1[1] <= 272 && W0 > 300, "Leiste wird beim Scrollen nach unten nicht klein: "+JSON.stringify([W0, W1]));
+  for(const y of [250, 180]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(450);
+  ok(!(await page.evaluate(() => document.body.classList.contains("nbsm"))), "Leiste wird beim Scrollen nach oben nicht wieder groß");
+  // Inhalt hinter/unter der Kapsel: nicht antippbar; darüber schon; die Leiste selbst bleibt bedienbar
+  await page.evaluate(() => { const b = document.createElement("button"); b.id = "nbT"; b.style.cssText = "position:fixed;left:0;right:0;bottom:0;height:200px;z-index:25;background:transparent;border:0"; window.__nbT = 0; b.onclick = () => window.__nbT++; document.body.appendChild(b); });
+  const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, l:b.left, ri:b.right, b:b.bottom}; });
+  await page.mouse.click(4, r.t + 10); await page.mouse.click(200, r.b + 12);
+  await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__nbT) === 0, "Inhalt neben/unter der Kapsel lässt sich antippen");
+  await page.mouse.click(200, r.t - 30); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__nbT) === 1, "Inhalt über der Kapsel lässt sich nicht antippen");
+  await page.evaluate(() => document.getElementById("nbT").remove());
+  await page.locator("#tbMap").click(); await page.waitForTimeout(500);
+  ok(await rp(`!document.querySelector(".profview:not([hidden])") && !document.body.classList.contains("nbsm")`), "Leiste nach dem Scrollen nicht bedienbar oder bleibt klein");
+}, {safe:{top:47, bottom:34}});
 await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
   await seed();
   const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, k2:document.body.classList.contains("k2e")}; });
@@ -7757,7 +7787,7 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
     const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("tripPop")), c = getComputedStyle(document.querySelector("#tripPop .ag-card")), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
       return {obf:o.backdropFilter || o.webkitBackdropFilter || "none", cbg:c.backgroundColor, hbg:h.backgroundColor}; });
     ok(/none/.test(st.obf) && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(st.cbg) && st.cbg===st.hbg, scheme+": Hintergrund unscharf oder Fläche durchsichtig/zweifarbig "+JSON.stringify(st));
-    ok(Math.abs(b0.y + b0.height - (H - await LIFT())) <= 1, scheme+": Fläche nicht unten angedockt");
+    ok(Math.abs(b0.y + b0.height - H) <= 1, scheme+": Fläche nicht unten angedockt (Neue Reise deckt, Leiste weg)");
     await shot("neue-reise-sheet-"+scheme);
     ok(b0.y <= 120, scheme+": Fläche öffnet nicht in voller Höhe "+JSON.stringify(b0));
     const f0 = await page.locator("#tForm [data-f=name]").boundingBox();
@@ -10162,7 +10192,8 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
     for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1-x0)*i/n, y:y + i}]}); await page.waitForTimeout(16); }
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450); };
   const now = () => rp(`swpNow()`);
-  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swb-dim,.swp-in") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.translate));
+  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swp-mv,.swp-dim:not([hidden]),.tabbar.swp") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.transform)
+    && document.querySelectorAll(".profview:not([hidden])").length <= 1);
   await rp(`setSheet("min")`); await page.waitForTimeout(400);
   ok(await now()==="tbMap", "Start nicht auf der Karte");
   const c0 = await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
@@ -10207,6 +10238,24 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   await rp(`openChPage()`); await page.waitForTimeout(400);
   await swipe(320, 40, 500);
   ok(["bellBtn", "tbProf"].includes(await now()) && await clean(), "Von „Chats“ nach links wischen öffnet nicht die nächste Seite: "+await now());
+  // schneller kurzer Wisch (Schwung) wechselt; zweiter Wisch während der Fahrt landet genau eine Seite weiter, nie auf einer falschen
+  await rp(`openLsPage()`); await page.waitForTimeout(600);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [285, 255, 215, 170]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(12); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(40);
+  ok(await rp(`!!SWP.g && SWP.g.to && SWP.g.to.id==="tbDisc"`), "Schneller kurzer Wisch (Schwung) fährt nicht zur nächsten Seite");
+  await swipe(320, 40, 560); await page.waitForTimeout(200);
+  ok(await now()==="tbSearch" && await clean(), "Schwung-Wisch + Wisch während der Fahrt landet nicht genau zwei Seiten weiter (Suche): "+await now());
+  // Seite folgt dem Finger 1:1, Auswahl in der Leiste gleitet mit
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [290, 270, 240, 200, 150, 100]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(20); }
+  await page.waitForTimeout(60);
+  const mid = await page.evaluate(() => { const c = document.getElementById("gsView"), n = document.getElementById("chView"), p = document.getElementById("tbPill");
+    return {c:c.getBoundingClientRect().left, n:n.hidden ? null : n.getBoundingClientRect().left, px:parseFloat(p.style.getPropertyValue("--x")), a:document.getElementById("tbSearch").offsetLeft, b:document.getElementById("tbChat").offsetLeft}; });
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(mid.c < -165 && mid.c > -205 && mid.n!==null && Math.abs(mid.n - mid.c - W) < 2, "Seiten folgen dem Finger nicht 1:1: "+JSON.stringify(mid));
+  ok(mid.px > mid.a + 2 && mid.px < mid.b - 2, "Auswahl in der Leiste gleitet nicht mit: "+JSON.stringify(mid));
+  ok(await now()==="tbChat" && await clean(), "Langsamer Zug über die Hälfte wechselt nicht: "+await now());
   // letzte Seite: nach links passiert nichts
   await rp(`openProfile()`); await page.waitForTimeout(400);
   await swipe(320, 40, 150);
