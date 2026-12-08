@@ -983,7 +983,7 @@ img.loading{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 :root[data-theme="light"] .sh-card .nw-seg button[aria-checked=true]{background:var(--sheet)}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   .trippop.sh-on{place-items:end stretch;padding:calc(env(safe-area-inset-top) + 40px) 0 0}
-  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;height:calc(100vh - env(safe-area-inset-top) - 40px);height:calc(100dvh - env(safe-area-inset-top) - 40px);max-height:none;border-radius:22px 22px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px) + var(--shkb,0px));transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1);animation:shup .32s cubic-bezier(.2,.8,.2,1)}
+  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;height:calc(100vh - env(safe-area-inset-top) - 40px);height:calc(100dvh - env(safe-area-inset-top) - 40px);max-height:none;border-radius:22px 22px 0 0;padding-bottom:calc(18px + var(--shsab,env(safe-area-inset-bottom,0px)) + var(--shkb,0px));transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1);animation:shup .32s cubic-bezier(.2,.8,.2,1)}
 } }
 @keyframes shup{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 .acctpop{inset:0}
@@ -4562,6 +4562,9 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
    Feld mit × daneben, Filter als leise Textzeile, Arten als runde Knöpfe zum Wischen, Listen als helle Inseln.
    Feste Höhe; Feld, Filter und Arten stehen, nur die Treffer scrollen. Tastatur: Fläche bleibt unten, wächst nur innen (--shkb). */
 #srchPop.sh-on{background:rgba(0,0,0,.08)}
+/* Tastatur offen: Treffer reichen bis direkt an die Tastatur (Ferdinand 08.12.2026, IMG_3358) – kein Grundabstand unten */
+#srchPop .ag-card.srch.sh-card.sh-kb[style*="--shkb"]{padding-bottom:var(--shkb) !important}
+
 #srchPop{--sr-fill:rgba(118,118,128,.12);--sr-isl:rgba(255,255,255,.72);--sr-btn:rgba(255,255,255,.82)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #srchPop{--sr-fill:rgba(118,118,128,.24);--sr-isl:rgba(255,255,255,.06);--sr-btn:rgba(255,255,255,.09)} }
 :root[data-theme="dark"] #srchPop{--sr-fill:rgba(118,118,128,.24);--sr-isl:rgba(255,255,255,.06);--sr-btn:rgba(255,255,255,.09)}
@@ -4989,8 +4992,8 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
   #jPop.jpsh .ag-card.jp::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;z-index:3}
   #jPop.jpsh .jp-body{padding:22px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
   #jPop.jpsh .jp-body:has(+ .jp-cmf){padding-bottom:12px}
-  #jPop.jpsh .jp-cmf{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px) + var(--shkb,0px))}
-  #jPop.jpsh .jp-body:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--shkb,0px))}
+  #jPop.jpsh .jp-cmf{padding-bottom:calc(10px + var(--shsab,env(safe-area-inset-bottom,0px)) + var(--shkb,0px))}
+  #jPop.jpsh .jp-body:last-child{padding-bottom:calc(16px + var(--shsab,env(safe-area-inset-bottom,0px)) + var(--shkb,0px))}
   #jPop.jpsh .jp-wrap > .ag-x{top:18px}
 }}
 @media (prefers-reduced-motion: reduce){ #jPop.jpsh .ag-card.jp,#jPop.jpsh > .jp-wrap,#jPop.jpsh.fx-in > .jp-wrap{animation:none !important} }
@@ -6800,7 +6803,7 @@ body:has(#rspView.on:not([hidden])) #jPop{z-index:67}
    Gilt für alle Pop-ups in #catPop/#zPop/#wishPop (Route zu …, Gruppen für …, Spots gruppieren, Kategorie, Wegpunkt …): unten bündig, helles Glas,
    Griff, × links, Titel mittig; fährt beim Öffnen mit UPV ein (shIn → .sh-in, srup), nach unten wegwischbar (WEG), Tastatur: wächst um --shkb. ===== */
 .pop:has(> .pop-card > .pop-head){align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
-.pop > .pop-card:has(> .pop-head){box-sizing:border-box;width:100% !important;max-width:520px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 16px calc(18px + env(safe-area-inset-bottom,0px) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:color-mix(in srgb,var(--sheet) 90%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+.pop > .pop-card:has(> .pop-head){box-sizing:border-box;width:100% !important;max-width:520px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 16px calc(18px + var(--shsab,env(safe-area-inset-bottom,0px)) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:color-mix(in srgb,var(--sheet) 90%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
 .pop > .pop-card.sh-in:has(> .pop-head){animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
 .pop > .pop-card:has(> .pop-head)::before{display:none !important}
 /* Tastatur: Fläche bleibt unten angedockt (nicht wie zentrierte Karten hochschieben/festhalten), sie wächst innen um --shkb */
@@ -7026,14 +7029,17 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #jpMenu.lm-sheet .lm-hd .lm-tt{flex:1;min-width:0}
 /* ===== REGEL HAUPTAKTION UNTEN (Ferdinand 08.12.2026): Fertig/Sichern/Übernehmen/Hinzufügen/Weiter … als blauer Knopf unten über die volle Breite,
    klebt am unteren Rand des Bereichs (.sh-foot, von shHead erzeugt, footPlace setzt ihn ans Ende). ===== */
-.sh-foot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px) - var(--shkb,0px));z-index:4;margin:16px -18px calc(-18px - env(safe-area-inset-bottom,0px) - var(--shkb,0px));padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px) + var(--shkb,0px));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sheet) 92%,transparent) 14px)}
+/* Tastatur offen: sie deckt den Home-Balken ab – Abstand für den Balken (safe-area unten) entfällt, sonst Lücke über der Tastatur
+   (Fehler 08.12.2026, Kartensuche: 18 px + 34 pt Home-Balken zusätzlich zur Tastaturhöhe) */
+.sh-kb[style*="--shkb"]{--shsab:0px}
+.sh-foot{position:sticky;bottom:calc(-18px - var(--shsab,env(safe-area-inset-bottom,0px)) - var(--shkb,0px));z-index:4;margin:16px -18px calc(-18px - var(--shsab,env(safe-area-inset-bottom,0px)) - var(--shkb,0px));padding:10px 18px calc(14px + var(--shsab,env(safe-area-inset-bottom,0px)) + var(--shkb,0px));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sheet) 92%,transparent) 14px)}
 .sh-foot .sh-go,.sh-card .sh-foot .sh-go{display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);letter-spacing:-.01em;cursor:pointer}
 .sh-foot .sh-go:disabled{opacity:.38;cursor:default}
 .sh-foot .sh-go:active:not(:disabled){transform:scale(.985)}
 /* Bereiche mit .sh-card fahren beim Öffnen einmal ganz von unten ein (UPV), nicht per Zoom in der Mitte (Platzhalter, Story-Archiv, Highlight) */
 .sh-on > .ag-card.sh-card.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
 /* Hauptaktion in Pop-ups mit Kopf (.pop-foot): blauer Knopf unten über die volle Breite, klebt am unteren Rand; Nebenaktion leise darunter */
-.pop > .pop-card > .pop-foot,.pop > .pop-card > form > .pop-foot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px) - var(--shkb,0px));z-index:4;display:flex;flex-direction:column;gap:2px;margin:14px -16px calc(-18px - env(safe-area-inset-bottom,0px) - var(--shkb,0px));padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px) + var(--shkb,0px));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sheet) 92%,transparent) 12px)}
+.pop > .pop-card > .pop-foot,.pop > .pop-card > form > .pop-foot{position:sticky;bottom:calc(-18px - var(--shsab,env(safe-area-inset-bottom,0px)) - var(--shkb,0px));z-index:4;display:flex;flex-direction:column;gap:2px;margin:14px -16px calc(-18px - var(--shsab,env(safe-area-inset-bottom,0px)) - var(--shkb,0px));padding:10px 16px calc(12px + var(--shsab,env(safe-area-inset-bottom,0px)) + var(--shkb,0px));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sheet) 92%,transparent) 12px)}
 .pop-foot .pf-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);letter-spacing:-.01em;cursor:pointer}
 .pop-foot .pf-go svg{width:19px;height:19px}
 .pop-foot .pf-go:disabled{opacity:.38;cursor:default}
@@ -7043,7 +7049,7 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 /* Freunde, Reisen, Leute suchen (#acctPop) und Mitreisende & Beobachter (#shPop) als Bereich von unten: Glas, Griff, × rechts, Titel mittig */
 .bupop{display:flex !important;align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 .bupop[hidden]{display:none !important}
-.bupop > .ag-card{position:relative;box-sizing:border-box;width:100% !important;max-width:520px !important;height:auto !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;margin:0 !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:24px 18px calc(18px + env(safe-area-inset-bottom,0px) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:var(--pg-sheet,color-mix(in srgb,var(--sheet) 90%,transparent)) !important;-webkit-backdrop-filter:blur(40px) saturate(200%) !important;backdrop-filter:blur(40px) saturate(200%) !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;transform:none}
+.bupop > .ag-card{position:relative;box-sizing:border-box;width:100% !important;max-width:520px !important;height:auto !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;margin:0 !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:24px 18px calc(18px + var(--shsab,env(safe-area-inset-bottom,0px)) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:var(--pg-sheet,color-mix(in srgb,var(--sheet) 90%,transparent)) !important;-webkit-backdrop-filter:blur(40px) saturate(200%) !important;backdrop-filter:blur(40px) saturate(200%) !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;transform:none}
 .bupop > .ag-card[data-fr]{padding-top:0 !important}
 .bupop > .ag-card[data-fr] .fr-head{padding-top:24px}
 .bupop > .ag-card.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}

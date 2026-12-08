@@ -8156,6 +8156,30 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await rp(`lsSet("rp-sr-hist", ""); true`);
 });
 
+await test("Tastatur: keine Lücke über der Tastatur – Suchtreffer reichen bis an die Tastatur, Home-Balken-Abstand entfällt (alle Bereiche von unten, Fehler 08.12., IMG_3358)", async () => {
+  // iPhone mit Home-Balken (safe-area unten 34): die Tastatur deckt den Balken ab – früher kamen 18 px + 34 pt zusätzlich zur Tastaturhöhe dazu (Lücke)
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); true`);
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  const kbOpen = () => page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  const kbClose = () => page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+  await page.evaluate(() => document.getElementById("k2srch").click()); await page.waitForTimeout(500); await kbSettle();
+  await page.locator("#srchIn").tap(); await page.waitForTimeout(450);   // iPhone: Tastatur erst nach dem ersten Abgleich offen
+  await kbOpen(); await page.waitForTimeout(600); await kbSettle();
+  await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(600); await kbSettle();
+  const r = await page.evaluate(() => { const e = document.getElementById("srchRes").getBoundingClientRect(), c = document.querySelector("#srchPop .ag-card"); return {rb:Math.round(e.bottom), pb:getComputedStyle(c).paddingBottom, kb:c.style.getPropertyValue("--shkb")}; });
+  ok(r.rb <= VH + 1 && r.rb >= VH - 4, "Lücke zwischen Treffern und Tastatur "+JSON.stringify({r, VH}));
+  await kbClose(); await page.waitForTimeout(500); await kbSettle();
+  const c = await page.evaluate(() => getComputedStyle(document.querySelector("#srchPop .ag-card")).paddingBottom);
+  ok(parseFloat(c) >= 18 + 34, "Ohne Tastatur fehlt der Abstand zum Home-Balken: "+c);
+  await rp(`closeSearch(); true`); await page.waitForTimeout(500);
+  // allgemein: Bereich von unten mit Knopf unten (Passwort) – Knopf sitzt direkt über der Tastatur, nicht 34 pt höher
+  await rp(`pwOpen(""); true`); await page.waitForTimeout(500); await kbSettle();
+  await page.locator("#pwNew2").tap(); await page.waitForTimeout(450); await kbOpen(); await page.waitForTimeout(700); await kbSettle();
+  const p = await page.evaluate(() => { const c = document.querySelector("#pwPop > .pop-card"), f = c.querySelector(".pop-foot button:last-of-type, .pop-foot .btn"); return {fb:f ? Math.round(f.getBoundingClientRect().bottom) : null, cb:Math.round(c.getBoundingClientRect().bottom), pb:getComputedStyle(c).paddingBottom, sab:getComputedStyle(c).getPropertyValue("--shsab")}; });
+  ok(p.sab.trim()==="0px", "Home-Balken-Abstand bleibt bei offener Tastatur "+JSON.stringify(p));
+  if(p.fb!==null) ok(p.fb <= VH + 1 && p.fb >= VH - 30, "Knopfleiste nicht direkt über der Tastatur "+JSON.stringify({p, VH}));
+  await kbClose(); await page.waitForTimeout(400); await rp(`pwClose(); true`).catch(() => {});
+}, {safe:{top:47, bottom:34}});
 await test("Tastatur: Feld in einem schwebenden Menü („Anderen Ort suchen“ in der Suche) liegt mit seinen Vorschlägen über der Tastatur, danach wieder an seiner Stelle", async () => {
   await seed(); await rp(`closeMenus(); openSearch(); true`); await page.waitForTimeout(400);
   await click("#srchPop [data-act=srlocpick]"); await page.waitForTimeout(300);
