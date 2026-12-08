@@ -7505,11 +7505,12 @@ body.k2e .kvsel:not([hidden]){display:flex;gap:2px;position:fixed;z-index:62;lef
 .kvsel button svg{width:19px;height:19px;flex:none}
 .kvsel button.on{background:var(--blue,#3b6fd8);color:#fff;padding:0 14px 0 12px}
 /* Kopf im Bereich: Reise, Tag und Stift sitzen jetzt oben in der Kopfleiste, Plan|Gemerkt wählt die Kapsel */
-body.k2e #k2h .k2trip,body.k2e #k2h .k2day,body.k2e #k2h .k2pen,body.k2e .k2pg{display:none !important}
+/* ganz hoch (Kopfleiste und schwebende Auswahl treten zurück): Reise · Tag und Plan | Gemerkt wieder im Kopf des Bereichs */
+body.k2e:not(.sheetfull) #k2h .k2trip,body.k2e:not(.sheetfull) #k2h .k2day,body.k2e:not(.sheetfull) #k2h .k2pen,body.k2e:not(.sheetfull) .k2pg{display:none !important}
 body.k2e #k2h .k2one{justify-content:flex-end}
-body.k2e #k2h{position:absolute;top:8px;right:12px;z-index:3;min-height:0}
+body.k2e:not(.sheetfull) #k2h{position:absolute;top:8px;right:12px;z-index:3;min-height:0}
 body.k2e .sheet .grab{position:relative;min-height:48px}
-body.kvsel-on .ctrl{opacity:0;pointer-events:none}
+
 /* Plus-Fächer (Vorschlag 1): runde Knöpfe im Viertelkreis über dem +, Hintergrund unscharf und abgedunkelt */
 .kvscrim{position:fixed;inset:0;z-index:88;background:rgba(245,244,240,.45);-webkit-backdrop-filter:blur(10px) saturate(120%);backdrop-filter:blur(10px) saturate(120%);animation:kvFade .2s ease}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .kvscrim{background:rgba(10,12,16,.45)} }
@@ -21650,7 +21651,7 @@ var DM_VIEW = {
   friends: function(){ closeMenus(); accView = "friends"; unameMsg = ""; frTab = "fol"; frMain = "fol"; frFilt = ""; openSettings(); },
   prof: function(){ openProfile(); }
 };
-var K2DM = {"#rail":["#k2h .k2day", "up"], "#body .dkbs [data-act=recap]":["#k2h .k2day", "up"], "#body li.wi":["#body li.wi", "up"], "#tripBtn":["#k2trip", "up"], "#srchBtn":["#k2srch"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]};
+var K2DM = {"#rail":["#kvTop .kv-day", "min"], "#body .dkbs [data-act=recap]":["#kvTop .kv-day", "min"], "#body li.wi":["#body li.wi", "up"], "#tripBtn":["#kvTrip", "min"], "#srchBtn":["#kvSrch", "min"], "#camBtn":["#k2add", "min"], "#aiBtn":["#k2ai", "min"]}; // Kartenansicht V1: Reise/Tag oben, Suche unten
 function dmGo(i){
   var st = DM_STEPS_NOW()[i], dm = $("demo"); if(!st || !st.real || !dm) return null;
   dmPrev = {i:i, prof:profOpen, dc:dcPage, ls:lsPage, ch:chPage, gs:gsPage, nt:ntPage, tab:tab, sheet:sheetState, lay:!$("layers").hidden, acc:!$("acctPop").hidden};
