@@ -117,11 +117,10 @@ async function newPage(vp, safe){
   return p;
 }
 const rp = (code) => page.evaluate(c => window.__rp(c), code);
-// Stories/Highlights immer lesbar (Ferdinand 08.12.2026): jedes Text-/Bedienelement auf dem Bild hat eine eigene dunkle Hinterlegung
+// Stories/Highlights immer lesbar (Ferdinand 08.12.2026, wie Foto-Vollbild): Text ohne Kasten, mit weichem Schatten; Symbole mit drop-shadow
 const stLesbar = (root, sels) => rp(`(function(){ var bad = []; ${JSON.stringify(sels)}.forEach(function(q){ document.querySelectorAll("${root} "+q).forEach(function(n){
-  var cs = getComputedStyle(n), b = getComputedStyle(n, "::before"), al = function(c){ var m = /rgba?\\(([^)]+)\\)/.exec(c); if(!m) return 0; var p = m[1].split(","); return p.length > 3 ? +p[3] : 1; };
-  var a = Math.max(al(cs.backgroundColor), b.content!=="none" ? al(b.backgroundColor) : 0); var m = /rgba?\\(([^)]+)\\)/.exec(cs.backgroundColor||""), dark = !m || m[1].split(",").slice(0, 3).every(function(v){ return +v < 80; });
-  if(a < .4 || (al(cs.backgroundColor) >= .4 && !dark && !n.classList.contains("stv-pl"))) bad.push(q+":"+cs.backgroundColor+"/"+b.backgroundColor); }); }); return bad.join(" | "); })()`);
+  var cs = getComputedStyle(n), m = /rgba?\\(([^)]+)\\)/.exec(cs.backgroundColor), a = m ? (m[1].split(",")[3]===undefined ? 1 : +m[1].split(",")[3]) : 0;
+  var btn = n.tagName==="BUTTON"; if(btn ? cs.filter.indexOf("drop-shadow") < 0 : (a > .05 || cs.textShadow==="none" || (cs.textShadow.match(/rgba/g)||[]).length < 2)) bad.push(q+": bg "+cs.backgroundColor+" sh "+cs.textShadow+" f "+cs.filter); }); }); return bad.join(" | "); })()`);
 function ok(cond, msg){ if(!cond) throw new Error(msg); }
 /* Planer: am Griff ziehen bis über das Ziel – Ziel wird je Schritt neu gemessen (Rand scrollt mit) */
 async function plDrag(from, to){
@@ -1546,8 +1545,8 @@ await test("Entdecken: nach Kategorien filtern (Mehrfachauswahl, kombinierbar mi
   ok(await page.locator("#dcView .dc-reel").count()===3, "Ohne Filter nicht alle Vorschläge der Reise");
   await page.waitForFunction(() => { const v = document.getElementById("dcView"); return !v.getAnimations({subtree:true}).some(a => a.playState==="running"); }, null, {timeout:3000}).catch(() => {});
   const bar = await page.evaluate(() => { const b = document.querySelector("#dcView .dc-bar").getBoundingClientRect(), c = document.querySelector("#dcView .dc-cat").getBoundingClientRect(), s = document.querySelector("#dcView .dc-src").getBoundingClientRect(), t = document.querySelector("#dcView .dc-tgt").getBoundingClientRect();
-    return {t:[t.left,t.right], c:[c.left,c.right], s:[s.left,s.right], b:b.right, ok: c.left >= t.right - 1 && c.right <= s.left + 1 && s.right <= b.right + 1 && b.right <= innerWidth, h: b.height}; });
-  ok(bar.ok && bar.h <= 40, "Kategorie-Knopf passt nicht in die Leiste: "+JSON.stringify(bar));
+    return {t:[t.left,t.right], c:[c.left,c.right], s:[s.left,s.right], b:b.right, ok: s.left >= t.right - 1 && c.left >= s.right - 1 && c.right <= innerWidth - 8 && b.right <= innerWidth + 1, h: b.height}; });
+  ok(bar.ok && bar.h <= 64, "Kategorie-Knopf passt nicht in die Leiste: "+JSON.stringify(bar));
   ok(await rp(`document.querySelector("#dcView .dc-cat path").getAttribute("d")==="M3 5h14M5.5 10h9M8 15h4"`), "Kategorie-Knopf ohne Filter-Symbol");
   await click("#dcView [data-act=dccatpick]");
   const mt = await page.locator("#jpMenu").innerText();
@@ -1564,7 +1563,7 @@ await test("Entdecken: nach Kategorien filtern (Mehrfachauswahl, kombinierbar mi
   // kombiniert mit Inspiration: Café in Lissabon kommt dazu
   await rp(`dcSetScope("all"); true`); await page.waitForTimeout(200);
   ok(await page.locator("#dcView .dc-reel").count()===3 && (await page.locator("#dcView .dc-feed").innerText()).includes("Pastéis"), "Kategorie-Filter nicht mit Inspiration kombinierbar");
-  ok(await page.evaluate(() => { const s = document.querySelector("#dcView .dc-src").getBoundingClientRect(), c = document.querySelector("#dcView .dc-cat").getBoundingClientRect(); return s.right <= innerWidth - 8 && c.right <= s.left + 1; }), "Leiste ragt bei „Inspiration“ über den Rand");
+  ok(await page.evaluate(() => { const s = document.querySelector("#dcView .dc-src").getBoundingClientRect(), c = document.querySelector("#dcView .dc-cat").getBoundingClientRect(); return c.right <= innerWidth - 8 && s.right <= c.left + 1; }), "Leiste ragt bei „Inspiration“ über den Rand");
   await rp(`dcCatSet(""); dcCatSet("bar"); renderDc(); true`); await page.waitForTimeout(200);
   ok(await page.locator("#dcView .dc-reel").count()===0 && (await page.locator("#dcView .dc-end").innerText()).includes("Kategorie „Bar“"), "Leerer Filter ohne Hinweis");
   await click("#dcView .dc-end [data-act=dccat]");
@@ -3825,6 +3824,34 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   ok(await visible("#jPop"), "Ort-Detail darunter wurde mit geschlossen");
 });
 
+await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × links, wegwischbar, Tastatur angedockt", async () => {
+  await seed();
+  await rp(`openAiChat()`); await page.waitForTimeout(60);
+  ok(await rp(`getComputedStyle($("aiPop").querySelector(".ai-chat")).animationName==="srup"`), "KI fährt nicht von unten ein");
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const g = JSON.parse(await rp(`(function(){ var c = $("aiPop").querySelector(".ai-chat"), r = c.getBoundingClientRect(), x = c.querySelector("[data-ai=close]").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, top:Math.round(r.top), xl:Math.round(x.left - r.left)}); })()`));
+  ok(g.b===0 && Math.abs(g.w - g.iw) <= 1 && g.top > 30, "KI nicht unten bündig über volle Breite: "+JSON.stringify(g));
+  ok(g.xl < 30, "× nicht links: "+JSON.stringify(g));
+  await shot("ki-von-unten");
+  // Tastatur: Fläche bleibt unten, Eingabe über der Tastatur
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  await page.tap("#aiTa"); await page.waitForTimeout(80);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(700);
+  const k = JSON.parse(await rp(`(function(){ var c = $("aiPop").querySelector(".ai-chat"), f = $("aiTa").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - c.getBoundingClientRect().bottom), fb:Math.round(f.bottom), ft:Math.round(f.top)}); })()`));
+  ok(k.b===0 && k.fb <= VH && k.ft > 0, "Tastatur verdeckt die KI-Eingabe: "+JSON.stringify({...k, VH}));
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; Object.defineProperty(visualViewport, "height", {configurable:true, get:() => innerHeight}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(500);
+  // nach unten wegwischen schließt
+  const cdp = await page.context().newCDPSession(page);
+  const t0 = await rp(`$("aiPop").querySelector(".ai-chat").getBoundingClientRect().top`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + 12}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + 12 + 40*i}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await page.waitForFunction(() => window.__rp(`$("aiPop").hidden`), null, {timeout:2500}).then(() => true).catch(() => false), "Wegwischen schließt die KI nicht");
+  await cdp.detach();
+});
+
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);
@@ -5742,6 +5769,8 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await page.locator("#plView [data-geo='plz.1']").fill("Phil"); await rp(`plRender(); true`);
   ok(await page.locator("#plView [data-geo='plz.1']").inputValue()==="Phil" && await rp(`document.activeElement.getAttribute("data-geo")==="plz.1"`), "Neuzeichnen verliert die Eingabe");
   await shot("planer-suchfeld");
+  // echte Ortssuche für „Phil“ abschalten: sonst überschreibt eine späte Antwort (z. B. „On Store Midtown“) die Testergebnisse (wackelte im Volltest)
+  await rp(`window.__gsOrig = geoSearch; geoSearch = function(){}; geoSeq++; true`);
   await rp(`geoRes["plz.1"] = [{n:"Philadelphia", sub:"USA", la:39.95, lo:-75.16}]; document.getElementById("geo-plz-1").innerHTML = '<button type="button" data-act="geopick" data-path="plz.1" data-i="0"><b>Philadelphia</b></button>'; true`);
   await click("#plView [data-act=geopick]"); await page.waitForTimeout(200);
   ok(await visible("#cfPop .cf-card") && (await page.locator("#cfPop").innerText()).includes("Manhattan"), "Keine Rückfrage, woher die Nacht kommt");
@@ -5750,7 +5779,8 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await page.waitForFunction(() => { const c = document.querySelector("#cfPop .cf-ok"); return (c && !document.getElementById("cfPop").hidden) || window.__rp("T().orte.length")===3; }, null, {timeout:5000}).catch(() => {});
   if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); }
   await page.waitForFunction(() => window.__rp("T().orte.length")===3, null, {timeout:5000}).catch(() => {});
-  ok(await rp(`T().orte.map(function(o){ return o.n; }).join()`)==="Manhattan,Philadelphia,Boston" && await rp(`nCount(T().orte[1].from, T().orte[1].to)`)===1 && await rp(`T().orte[2].to===T().end`), "Ziel nicht an der Stelle mit 1 Nacht eingefügt");
+  ok(await rp(`T().orte.map(function(o){ return o.n; }).join()`)==="Manhattan,Philadelphia,Boston" && await rp(`nCount(T().orte[1].from, T().orte[1].to)`)===1 && await rp(`T().orte[2].to===T().end`), "Ziel nicht an der Stelle mit 1 Nacht eingefügt "+await rp(`JSON.stringify(T().orte.map(function(o){ return [o.n,o.from,o.to]; }))+" end "+T().end+" cf "+$("cfPop").hidden+" "+$("cfPop").innerText.slice(0,200)`));
+  await rp(`geoSearch = window.__gsOrig; true`);
   ok(await page.locator("#plView .pl-zb").count()===3 && !(await visible("#plView .pl-addin")), "Planer zeigt das neue Ziel nicht");
   // Abbrechen: Suchfeld wird wieder zum Knopf
   await click("#plView .pl-addz"); await page.waitForTimeout(150);
@@ -7667,7 +7697,10 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   await page.tap("#profView .hl-row [data-act=hlopen]"); await page.waitForTimeout(200);
   ok(await rp(`!$("hlSt").hidden && $("hlSt").querySelectorAll(".hls-bars i").length===2 && $("hlSt").querySelector(".hls-cap").textContent.indexOf("Brooklyn Bridge")===0`), "Story öffnet nicht richtig");
   await shot("highlight-story");
-  { const bad = await stLesbar("#hlSt", [".hls-n", ".hls-b", ".hls-cap"]); ok(!bad, "Highlight-Story: Text/Knöpfe nicht hinterlegt: "+bad); }
+  { const bad = await stLesbar("#hlSt", [".hls-n", ".hls-b", ".hls-cap"]); ok(!bad, "Highlight-Story: Text/Knöpfe ohne weichen Schatten: "+bad); }
+  // zweite Zeile (Ort/Stadt) weiß, nicht grau aus allgemeiner small-Regel (Ferdinand 08.12., IMG_3310)
+  await rp(`$("hlSt").querySelector(".hls-cap").innerHTML = "<b>Central Park</b><small>New York</small>"; true`);
+  ok(await rp(`[].every.call($("hlSt").querySelectorAll(".hls-cap b,.hls-cap small"), function(n){ var c = getComputedStyle(n); return c.color==="rgb(255, 255, 255)" && +c.opacity >= .85; })`), "Highlight: zweite Zeile nicht weiß: "+await rp(`getComputedStyle($("hlSt").querySelector(".hls-cap small")).color`));
   // kein Seitenzoom in der Story (Ferdinand 07.12.: Zoomen → verzogen/Absturz)
   // Wischen nach unten: kurz und langsam → federt zurück, Story bleibt; weit → schließt (gemeinsame Funktion pullDown)
   const cdpH = await page.context().newCDPSession(page);
@@ -7794,7 +7827,8 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`var r = $("stV").querySelector(".stv-img").getBoundingClientRect(), i = $("stV").querySelector(".stv-img img"); r.top===0 && Math.abs(r.bottom - innerHeight) < 1 && r.width===innerWidth && (!i || getComputedStyle(i).objectFit==="cover")`), "Story füllt den Bildschirm nicht (schwarzer Rand)");
   ok(await rp(`!!STSEEN.s1 && __sets.some(function(x){ return /s1\\/v$/.test(x[0]) === false && x[1] && x[1].name==="tester"; })`), "Gesehen nicht vermerkt");
   await shot("stories-ansehen");
-  { const bad = await stLesbar("#stV", [".stv-n", ".stv-top > .stv-b", ".stv-tx", ".stv-rp input", ".stv-rp .stv-b", ".stv-pl"]); ok(!bad, "Story-Text/Knöpfe nicht hinterlegt (auf hellen/dunklen Bildern unlesbar): "+bad); }
+  { const bad = await stLesbar("#stV", [".stv-n", ".stv-top > .stv-b", ".stv-tx", ".stv-rp .stv-b"]); ok(!bad, "Story-Text/Knöpfe nicht lesbar wie im Foto-Vollbild (Kasten statt Schatten): "+bad);
+    ok(await rp(`var t = $("stV").querySelector(".stv-tx"), r = t.getBoundingClientRect(), p = $("stV").querySelector(".stv-pl").getBoundingClientRect(), c = getComputedStyle(t); c.textAlign==="left" && +c.fontWeight <= 500 && r.left < 30 && r.bottom <= p.top && r.top > innerHeight*.6`), "Story-Text nicht unten links in feiner Schrift über dem Ort"); }
   await page.tap("#stV [data-sv=like]"); await page.waitForTimeout(80);
   ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on") && __sets.some(function(x){ return x[1] && x[1].lk===true; })`), "Herz nicht gesetzt");
   await page.fill("#stRe", "Sieht super aus!"); await page.tap("#stV [data-sv=send]"); await page.waitForTimeout(150);
@@ -7828,7 +7862,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   // Eigene Story: Gesehen, Zu Highlight, Löschen
   await page.tap("#stRowBox .st-me .st-ring"); await page.waitForTimeout(300);
   ok(await rp(`!$("stV").hidden && $("stV").querySelectorAll(".stv-own button").length===3 && !$("stRe")`), "Eigene Story: Knöpfe falsch");
-  { const bad = await stLesbar("#stV", [".stv-own button span", ".stv-own button small"]); ok(!bad, "Eigene Story: Knöpfe/Beschriftung nicht hinterlegt: "+bad); }
+  ok(await rp(`[].every.call($("stV").querySelectorAll(".stv-own button"), function(b){ return (getComputedStyle(b).textShadow.match(/rgba/g)||[]).length >= 2; })`), "Eigene Story: Beschriftung ohne weichen Schatten");
   await page.tap("#stV [data-sv=views]"); await page.waitForTimeout(200);
   ok(await rp(`!!$("stV").querySelector(".stv-vw") && $("stV").querySelector(".stv-vw").textContent.indexOf("0 gesehen") > -1`), "Gesehen-Liste fehlt");
   await shot("stories-gesehen");
@@ -9225,6 +9259,18 @@ await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto e
   await shot("abonnenten-liste");
   await rp(`closeCatPop(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRREADY = false; aboReady = false; PROF = null; true`);
 });
+await test("Entdecken-Leiste im Stil der Liste: graue Kapseln Reise (zweizeilig) · Quelle „Alle ⌄“ · runder Filter, gleiche Höhe wie in der Liste", async () => {
+  await seed();
+  await click("#tbList"); await page.waitForTimeout(600);
+  const L = await rp(`(function(){ var a = document.querySelector("#lsView .ls-trip1, #lsView .ls-tripdd").getBoundingClientRect(), f = document.querySelector("#lsView .ls-fbtn"); return JSON.stringify({h:Math.round(a.height), bg:getComputedStyle(f).backgroundColor}); })()`).then(JSON.parse);
+  await click("#tbDisc"); await page.waitForTimeout(800);
+  const D = await rp(`(function(){ var t = document.querySelector("#dcView .dc-tgt"), s = document.querySelector("#dcView .dc-src"), c = document.querySelector("#dcView .dc-cat"), rt = t.getBoundingClientRect(), rs = s.getBoundingClientRect(), rc = c.getBoundingClientRect();
+    return JSON.stringify({h:[Math.round(rt.height), Math.round(rs.height), Math.round(rc.height)], bg:[getComputedStyle(t).backgroundColor, getComputedStyle(s).backgroundColor, getComputedStyle(c).backgroundColor], sh:getComputedStyle(t).boxShadow, sub:(t.querySelector("small")||{}).textContent||"", src:s.textContent.trim(), order:rt.right <= rs.left + 1 && rs.right <= rc.left + 1, seg:!!document.querySelector("#dcView .pf-seg")}); })()`).then(JSON.parse);
+  ok(D.h.every(h => Math.abs(h - L.h) <= 1), "Höhe weicht von der Liste ab: "+JSON.stringify({L, D}));
+  ok(D.bg.every(b => b===L.bg) && D.sh==="none", "Kapseln nicht grau wie in der Liste: "+JSON.stringify({L, D}));
+  ok(/Aktuell/.test(D.sub) && D.src==="Alle" && D.order && !D.seg, "Aufbau falsch: "+JSON.stringify(D));
+  await shot("entdecken-leiste-wie-liste");
+});
 await test("Entdecken: Abos | Freunde | Alle – nicht abonnierte Freunde erscheinen nirgends", async () => {
   await seed();
   await rp(`fbDb = null; acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_ludwig", name:"Ludwig"}];
@@ -9236,14 +9282,19 @@ await test("Entdecken: Abos | Freunde | Alle – nicht abonnierte Freunde ersche
     dcScope = "all"; dcSrc = "friends"; DCSIG = ""; openDcPage(); true`);
   await page.waitForTimeout(300);
   const names = () => rp(`[].map.call(document.querySelectorAll("#dcView .dc-reel"), function(e){ return e.getAttribute("data-k"); }).sort().join()`);
-  ok(await rp(`[].map.call(document.querySelectorAll("#dcView [data-act=dcsrc]"), function(b){ return b.textContent.trim(); }).join("|")==="Abos|Freunde|Alle"`), "Reiter nicht Abos | Freunde | Alle");
+  // Quelle als Kapsel „Freunde ⌄“ wie in der Liste (08.12.2026), Auswahl in kleiner Glasliste
+  ok((await page.locator("#dcView .dc-src").innerText()).trim()==="Freunde", "Kapsel zeigt nicht die gewählte Quelle");
+  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250);
+  ok(await rp(`[].map.call(document.querySelectorAll("#jpMenu [data-act=dcsrc] b"), function(b){ return b.textContent.trim(); }).join("|")==="Abos|Freunde|Alle"`), "Auswahl nicht Abos | Freunde | Alle");
+  await tapS('#jpMenu [data-act=dcsrc][data-v="friends"]'); await page.waitForTimeout(250);
   ok(await names()==="u_anna/a", "Freunde zeigt nicht nur abonnierte Freunde: "+await names());
-  await tapS('#dcView [data-act=dcsrc][data-v="abos"]'); await page.waitForTimeout(250);
+  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250); await tapS('#jpMenu [data-act=dcsrc][data-v="abos"]'); await page.waitForTimeout(250);
+  ok(await rp(`!$("jpMenu") || $("jpMenu").hidden`), "Auswahl bleibt nach Wahl offen");
   ok(await names()==="u_c/c", "Abos zeigt nicht nur Creator: "+await names());
   await shot("entdecken-abos");
-  await tapS('#dcView [data-act=dcsrc][data-v="all"]'); await page.waitForTimeout(250);
+  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250); await tapS('#jpMenu [data-act=dcsrc][data-v="all"]'); await page.waitForTimeout(250);
   ok(await names()==="u_anna/a,u_fremd/q", "Alle zeigt nicht abonnierte Freunde oder zu wenig: "+await names());
-  const w = await rp(`var s = document.querySelector("#dcView .dc-bar").getBoundingClientRect(), b = document.querySelectorAll("#dcView [data-act=dcsrc]"); [].every.call(b, function(e){ var r = e.getBoundingClientRect(); return r.right <= s.right + 1 && e.scrollWidth <= e.clientWidth + 1; })`);
+  const w = await rp(`var s = document.querySelector("#dcView .dc-bar").getBoundingClientRect(), b = document.querySelectorAll("#dcView .dc-src, #dcView .dc-tgt"); [].every.call(b, function(e){ var r = e.getBoundingClientRect(); return r.right <= s.right + 1 && e.scrollWidth <= e.clientWidth + 1; })`);
   ok(w, "Reiter passen nicht in die Leiste: "+await rp(`JSON.stringify([].map.call(document.querySelectorAll("#dcView .dc-bar > *, #dcView [data-act=dcsrc]"), function(e){ var r = e.getBoundingClientRect(); return [e.className || e.textContent, Math.round(r.left), Math.round(r.right), e.scrollWidth, e.clientWidth]; }))`));
   await rp(`closeDcPage(); dcSrc = "all"; lsSet("rp-dcsrc", "all"); FR.friends = []; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; ABP.items = []; true`);
 });
@@ -10445,7 +10496,10 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   // Ferdinand 08.12.: auch bei Wünsche/Cafés bleibt das Karten-Menü stehen (zugeklappte Kategorien nehmen keinen Platz ein)
   const lay = () => page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return [r.top, r.height].map(Math.round).join(); });
   ok(await page.evaluate(() => ["wishCats","poiCats"].every(id => document.getElementById(id).getBoundingClientRect().height===0)), "zugeklappte Kategorien nehmen im Karten-Menü Platz ein");
-  const w1 = await lay();
+  // erst messen, wenn das Karten-Menü zur Ruhe gekommen ist (Hinweise wie „Bezirke werden geladen“ kommen asynchron – unter Last im Volltest später)
+  const still = async () => { let a = await lay(); for(let i = 0; i < 10; i++){ await page.waitForTimeout(150); const b = await lay(); if(a===b) return a; a = b; } return a; };
+  await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  const w1 = await still();
   await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
   const w2 = await lay(); ok(w1===w2, "Karten-Menü verändert sich beim Öffnen von Wünsche: "+w1+" → "+w2);
   ok(await page.evaluate(() => document.getElementById("lsT").textContent==="Wünsche" && document.getElementById("laySub").contains(document.getElementById("wishCats"))) && await visible("#wishCats .pc"), "Wünsche-Filter nicht im Bereich");
@@ -10454,7 +10508,7 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   await page.mouse.click(195, (await page.locator("#layers .l-hd b").boundingBox()).y + 8); await page.waitForTimeout(250);
   ok(!(await visible("#laySub")) && await visible("#layers") && await rp(`layers.wish`)===w0, "Tipp aufs Karten-Menü schließt den Filter-Bereich nicht (oder schaltet um)");
   // Cafés: Kategorien; Tipp auf die Karte schließt alles
-  const p1 = await lay();
+  const p1 = await still();
   await page.locator("#lKbs [data-k=poi]").click(); await page.waitForTimeout(400);
   const p2 = await lay(); ok(p1===p2, "Karten-Menü verändert sich beim Öffnen von Cafés: "+p1+" → "+p2);
   ok(await page.evaluate(() => /Cafés/.test(document.getElementById("lsT").textContent)) && await visible("#poiCats .pc"), "Cafés-Filter nicht im Bereich");
@@ -10579,6 +10633,20 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
   await shot("ort-detail-ansicht");
   const v = await page.evaluate(() => { const el = document.querySelector("#jPop"); return {n:el.querySelectorAll(".jp-kl > .jp-k").length, ro:el.querySelectorAll(".jp-kl .vis-ro").length, vm:el.querySelectorAll("[data-act=jpvm]").length, add:el.querySelectorAll(".jp-add").length, ro2:!!el.querySelector("#nText[readonly]")}; });
   ok(v.n===3 && v.vm===0 && v.add===0 && v.ro2, "Ansicht nicht ruhig (3 Felder, nichts bearbeitbar) "+JSON.stringify(v));
+  // runde Knöpfe gleichmäßig verteilt, auch mit gesetzter Bewertung (Ferdinand 08.12.: „Alignment“)
+  const al = await page.evaluate(() => { const c = document.querySelector("#jPop .ag-card.jp").getBoundingClientRect(), xs = [...document.querySelectorAll("#jPop .jp-rk .jp-o")].map(e => { const r = e.getBoundingClientRect(); return r.left + r.width/2; }); return {xs, mid:c.left + c.width/2}; });
+  const dd = al.xs.slice(1).map((x, i) => x - al.xs[i]);
+  ok(al.xs.length===3 && Math.max(...dd) - Math.min(...dd) <= 2 && Math.abs(al.xs[1] - al.mid) <= 2, "runde Knöpfe ungleich verteilt: "+JSON.stringify(al));
+  // × und Stift: deckendes helles Glas, auch über dunklen Fotos sichtbar (Ferdinand 08.12.)
+  const xb = await page.evaluate(() => [...document.querySelectorAll("#jPop .jp-wrap > .ag-x, #jPop .jp-wrap > .edpen")].map(e => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number); return (m[3]===undefined ? 1 : m[3]) >= .8 && m[0] > 200; }));
+  ok(xb.length===2 && xb.every(Boolean), "× oder Stift nicht deckend hell: "+JSON.stringify(xb));
+  // ÖPNV auch in der Ansicht; Aufklappen springt nicht nach oben, der aufgeklappte Inhalt wird sichtbar (Ferdinand 08.12.)
+  ok(await page.locator("#jPop .jp-infs [data-act=tropen]").count()===1, "ÖPNV fehlt im Ansichtsmodus");
+  await page.evaluate(() => { const b = document.querySelector("#jPop .jp-body"), t = document.querySelector("#jPop .jp-infs .trbox"); b.scrollTop += t.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom + 4; });
+  const st1 = await page.evaluate(() => document.querySelector("#jPop .jp-body").scrollTop);
+  await page.locator("#jPop .jp-infs [data-act=tropen]").click(); await page.waitForTimeout(250);
+  const tv = await page.evaluate(() => { const b = document.querySelector("#jPop .jp-body"), t = document.querySelector("#jPop .jp-infs .trbox.open"), br = b.getBoundingClientRect(), tr = t ? t.getBoundingClientRect() : null; return {st:b.scrollTop, open:!!t, top:tr && tr.top - br.top, bot:tr && br.bottom - tr.bottom}; });
+  ok(tv.open && tv.st >= st1 - 2 && tv.top >= 0 && tv.bot >= 0, "Aufklappen springt weg oder ÖPNV nicht sichtbar: vorher "+st1+" "+JSON.stringify(tv));
   await rp(`closeJPop(); setTripMode("edit"); true`);
 });
 
@@ -10985,7 +11053,7 @@ await test("Reise ankündigen: erscheint als Story bei den Empfängern (Tipp sch
   await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
   ok(await rp(`var a = $("stV").querySelector(".stv-an"); !!a && a.textContent.indexOf("Lissabon") > -1 && a.textContent.indexOf("Wo soll ich hin?") > -1 && a.textContent.indexOf("plant eine Reise") > -1`), "Story der Ankündigung zeigt Ziel/Nachricht nicht");
   await shot("ankuendigung-story");
-  { const bad = await stLesbar("#stV", [".stv-an", ".stv-n"]); ok(!bad && await rp(`getComputedStyle($("stV").querySelector(".stv-an p")).color==="rgb(255, 255, 255)"`), "Ankündigungs-Story nicht hinterlegt oder Nachricht nicht weiß: "+bad); }
+  { const bad = await stLesbar("#stV", [".stv-n"]); ok(!bad && await rp(`getComputedStyle($("stV").querySelector(".stv-an p")).color==="rgb(255, 255, 255)"`), "Ankündigungs-Story: Name ohne Schatten oder Nachricht nicht weiß: "+bad); }
   await page.tap("#stV [data-sv=ansend]"); await page.waitForTimeout(400);
   ok(await rp(`$("stV").hidden !== false || !$("stV").classList.contains("on")`) && await rp(`!!ANS && !$("anPop").hidden`), "„Tipp schicken“ aus der Story öffnet das Tipp-Fenster nicht");
   // Schalter „Mitteilung senden“ / „Als Story teilen“ (Standard an); aus → Kopie trägt nt:false, keine Story

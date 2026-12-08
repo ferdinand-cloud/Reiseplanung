@@ -386,7 +386,8 @@ document.addEventListener("click", function(e){
     case "rvopen": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel){ poiRv = poiRv===rvTab ? "" : rvTab; renderCard(); break; } if(sel && P(sel)){ openJPop(sel, dayOf(sel) || ""); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"start", behavior: reduceMotion ? "auto" : "smooth"}); }, 120); } break;
     case "rvtab": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel && !(jp && $("jPop") && !$("jPop").hidden)){ poiRv = rvTab; renderCard(); break; } renderJPop(); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"nearest"}); }, 0); break;
     case "navdisc": if(dcPage) pageTop("dcView"); else openDcPage(); break;
-    case "dcsrc": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); renderDc(); break;
+    case "dcsrc": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); closeJpMore(); renderDc(); break;
+    case "dcsrcpick": dcSrcMenu(t); break;
     case "dcreport": dcReport(t.getAttribute("data-k")); break;
     case "dcrepgo": dcReportGo(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
     case "dcscope": dcScope = t.getAttribute("data-v"); renderDc(); break;
@@ -889,13 +890,13 @@ document.addEventListener("click", function(e){
     case "flhotel": var fhD = dayByKey(t.getAttribute("data-day")); if(fhD && fhD.hotel) navPick(fhD.hotel, t, "noext"); break;
     case "appick": apPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
     case "apclr": apClear(t.getAttribute("data-path")); break;
-    case "tropen": trOpen = !trOpen; renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
+    case "tropen": trOpen = !trOpen; renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(trOpen) jpReveal(".jp-infs .trbox.open"); } break;
     case "htbd": var hx = tdraft && tdraft.hotels[+t.getAttribute("data-i")]; if(hx){ hx.tbd = !hx.tbd; tdraft.ok = hx.tbd ? "" : "hotels."+t.getAttribute("data-i"); tdraft.err = ""; renderSheet(); } break;
     case "zoffer": zOffer(S.cur); break;
     case "zofferhint": var zht = t.getAttribute("data-tid"); $("toast").hidden = true; clearTimeout(toastTimer); if(S.trips[zht]) zTake(zht, zOfferItems(zht)); break;
     case "rngopen": rngOpen(t.getAttribute("data-f")); break;
-    case "ohopen": ohOpen = ohOpen===t.getAttribute("data-id") ? null : t.getAttribute("data-id"); renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
-    case "depopen": var dsi = t.getAttribute("data-st"); depOpen[dsi] = !depOpen[dsi]; renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
+    case "ohopen": ohOpen = ohOpen===t.getAttribute("data-id") ? null : t.getAttribute("data-id"); renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(ohOpen) jpReveal(".jp-infs .ohbox.open"); } break;
+    case "depopen": var dsi = t.getAttribute("data-st"); depOpen[dsi] = !depOpen[dsi]; renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(depOpen[dsi]) jpReveal(".jp-infs .trbox"); } break;
     case "jgtoggle": var jgk = t.getAttribute("data-k"); if(jgOpen[jgk]) delete jgOpen[jgk]; else jgOpen[jgk] = 1; lsSet("rp-jg", JSON.stringify(jgOpen)); renderSheet(); break;
     case "dgpick": closeJpMore(); openDgPop(t.getAttribute("data-day"), dgFor(t.getAttribute("data-day"), t.getAttribute("data-pid")), t.getAttribute("data-pid")); break;
     case "dgedit": openDgPop(t.getAttribute("data-day"), t.getAttribute("data-g")); break;

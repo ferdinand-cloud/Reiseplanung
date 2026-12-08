@@ -722,8 +722,14 @@ function renderJPop(){
   var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); var jpn = jcd.querySelector(":scope > .edpen"); if(jpn) jw.appendChild(jpn);
     // die ganze Hülle (Karte + × + Stift/Auge) fährt ein und wird gewischt – sonst blieben × und Stift stehen (Ferdinand 08.12.2026)
     if(was) jw.style.setProperty("animation", "none", "important"); }
+  // Scrollstand NACH dem Einhängen in die Hülle setzen: Verschieben im DOM setzt scrollTop auf 0 (Sprung nach oben beim Aufklappen, Ferdinand 08.12.)
+  if(was){ var jb2 = el.querySelector(".jp-body"); if(jb2) jb2.scrollTop = st0; }
   if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
+/* REGEL Aufklappen (Ferdinand 08.12.): nie wegspringen – der aufgeklappte Inhalt wird ganz sichtbar (nur so weit scrollen wie nötig) */
+function jpReveal(sel){ var el = $("jPop"); if(!el || el.hidden) return; var b = el.querySelector(".jp-body"), x = el.querySelector(sel); if(!b || !x) return;
+  var br = b.getBoundingClientRect(), xr = x.getBoundingClientRect(), pad = 12;
+  if(xr.bottom > br.bottom - pad) b.scrollTop += Math.min(xr.bottom - br.bottom + pad, xr.top - br.top - pad); }
 /* Notiz wächst mit dem Text – nie abgeschnitten (Ferdinand 07.12.) */
 function jpGrow(t){ if(!t || t.tagName!=="TEXTAREA") return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2)+"px"; }
 document.addEventListener("input", function(e){ if(e.target && e.target.id==="nText") jpGrow(e.target); });

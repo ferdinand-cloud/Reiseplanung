@@ -6160,8 +6160,8 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 /* Eigenes Profil: Die Seite (.profview) hat oben Innenabstand Notch+76px, die schwebende Leiste endet bei Notch+66px. Mit top:0 blieb die Reiter-Zeile 10px unter der Leiste hängen und
    Kacheln schienen in der Lücke durch (Fehlerprotokoll 08.12.2026). Jetzt hängt sie bündig an der Leiste (--pf-stick misst pfStick() in 09-profil.js), die Lücke darüber deckt ihr Schatten in Reiterfarbe ab. */
-.profview .pf .pfo-tabs{top:var(--pf-stick,-10px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 3%,var(--sheet))}
-/* festgehalten: randbündig (s. o.) und darüber bis zum oberen Bildschirmrand deckend, hinter der Leiste scheint nichts durch (08.12.2026) */
+.profview .pf .pfo-tabs{top:var(--pf-stick,-10px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:0 max(calc(50vw - 50%),env(safe-area-inset-right,0px)) 0 max(calc(50vw - 50%),env(safe-area-inset-left,0px));box-sizing:border-box;box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 3%,var(--sheet))}
+/* Fläche randbündig, Reiter-Knöpfe per Innenabstand weiter in der Inhaltsspalte (nie unter der Notch, Test „Querformat: unter der Notch“). festgehalten: randbündig (s. o.) und darüber bis zum oberen Bildschirmrand deckend, hinter der Leiste scheint nichts durch (08.12.2026) */
 .profview .pfo-tabs.stuck::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:color-mix(in srgb,var(--ink) 3%,var(--sheet));pointer-events:none}
 .pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
 .pfo-tb svg{width:21px;height:21px}
@@ -6856,28 +6856,28 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #stV .stv-an p{margin:8px 0 0;font:400 15.5px/1.4 var(--f-body);opacity:.95;overflow-wrap:anywhere}
 #stV .stv-an-b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;margin-top:16px;height:44px;padding:0 20px;border-radius:22px;background:#fff;color:#1C1C1E;font:600 15px var(--f-body)}
 #stV .stv-an-b svg{width:18px;height:18px;color:#4F74B3}
-/* Stories/Highlights immer lesbar (Ferdinand 08.12.2026, wie Chat mit Fotohintergrund v770): Texte und Bedienelemente auf dem Bild leicht dunkel hinterlegt (Glas),
-   damit sie auf hellen UND dunklen Bildern lesbar sind. Gilt für Story-Ansicht #stV (Name/Zeit, ×, Text, Antwortzeile, Herz/Senden, eigene Knöpfe, Ankündigung) und Highlights #hlSt. */
-#stV,#hlSt{--stg:rgba(12,13,16,.5);--stgb:blur(16px)}
-#stV .stv-n small{opacity:1;color:rgba(255,255,255,.8)}
-#stV .stv-bars i,#hlSt .hls-bars i{background:rgba(150,150,155,.55);box-shadow:0 0 2px rgba(0,0,0,.3)}
-#stV .stv-n,#hlSt .hls-n{flex:0 1 auto;padding:6px 11px;border-radius:15px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
-#hlSt .hls-n{font-size:14.5px}
-#stV .stv-top{text-shadow:none}
-#stV .stv-top > .stv-b,#hlSt .hls-top > .hls-b:first-of-type{margin-left:auto}
-#stV .stv-b,#hlSt .hls-b{filter:none}
-#stV .stv-b::before,#hlSt .hls-b::before{content:"";position:absolute;width:36px;height:36px;border-radius:50%;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);z-index:-1}
-#stV .stv-b,#hlSt .hls-b{position:relative;isolation:isolate}
-#stV .stv-rp .stv-b{width:44px;height:44px}#stV .stv-rp .stv-b::before{width:44px;height:44px}
-#stV .stv-tx{left:50%;right:auto;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 44px);box-sizing:border-box;padding:9px 15px;border-radius:16px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
-#stV .stv-rp input{background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);border-color:rgba(255,255,255,.38)}
-#stV .stv-rp input::placeholder{color:rgba(255,255,255,.82)}
-#stV .stv-own button span{background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb)}
-#stV .stv-own button small{font:inherit;padding:2px 8px;border-radius:9px;background:var(--stg)}
+/* Stories/Highlights immer lesbar (Ferdinand 08.12.2026): wie das Foto-Vollbild (v602) – KEINE Kästen. Text unten links in feiner Schrift,
+   lesbar durch weichen Verlauf unten + weichen Schatten (0 0 2px / 0 1px 12px / 0 0 20px); Symbole mit drop-shadow. Auf hellen und dunklen Bildern. */
+#stV,#hlSt{--sttsh:0 0 2px rgba(0,0,0,.55),0 1px 12px rgba(0,0,0,.6),0 0 20px rgba(0,0,0,.3);--stdsh:drop-shadow(0 0 2px rgba(0,0,0,.5)) drop-shadow(0 1px 12px rgba(0,0,0,.6)) drop-shadow(0 0 20px rgba(0,0,0,.25))}
+#stV .stv-sh{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.14) 10%,transparent 18%,transparent 52%,rgba(0,0,0,.18) 66%,rgba(0,0,0,.55))}
+#stV .stv-bars i,#hlSt .hls-bars i{box-shadow:0 0 3px rgba(0,0,0,.3)}
+#stV .stv-top,#hlSt .hls-n{text-shadow:var(--sttsh)}
+#stV .stv-n small{opacity:1;color:rgba(255,255,255,.88)}
+#stV .stv-b,#hlSt .hls-b{filter:var(--stdsh)}
+#stV .stv-tx{top:auto;transform:none;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);text-align:left;font:400 15.5px/1.4 var(--f-body);text-shadow:var(--sttsh)}
+#stV:has(.stv-pl) .stv-tx{bottom:calc(env(safe-area-inset-bottom,0px) + 120px)}
+#stV:has(.stv-own) .stv-tx{bottom:calc(env(safe-area-inset-bottom,0px) + 82px)}
+#stV:has(.stv-own):has(.stv-pl) .stv-tx{bottom:calc(env(safe-area-inset-bottom,0px) + 128px)}
+#stV .stv-rp input{background:rgba(0,0,0,.24)}
+#stV .stv-rp input::placeholder{color:rgba(255,255,255,.85)}
+#stV .stv-own button{text-shadow:var(--sttsh)}
+#stV .stv-own button span{background:rgba(0,0,0,.26);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #stV .stv-an{background:rgba(12,13,16,.48);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.18)}
-#hlSt .hls-cap{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 36px);box-sizing:border-box;text-align:center;padding:9px 15px;border-radius:16px;background:var(--stg);-webkit-backdrop-filter:var(--stgb);backdrop-filter:var(--stgb);text-shadow:none}
-#hlSt .hls-cap:empty{display:none}
 #stV .stv-an p,#stV .stv-an em,#stV .stv-an b{color:#fff !important}
+#hlSt .hls-cap{text-shadow:var(--sttsh)}#hlSt .hls-cap b{font-weight:500}
+#hlSt .hls-cap small,#hlSt .hls-cap b,#stV .stv-n b,#stV .stv-n small,#stV .stv-tx{color:#fff !important;-webkit-text-fill-color:#fff}#hlSt .hls-cap small,#stV .stv-n small{opacity:.9 !important}
+#hlSt .hls-img::after{content:"";position:absolute;left:0;right:0;bottom:0;height:240px;background:linear-gradient(transparent,rgba(0,0,0,.45));pointer-events:none}
+.st-ptx{top:auto;transform:none;left:10px;right:10px;bottom:44px;text-align:left;font:400 13px/1.35 var(--f-body);text-shadow:0 0 2px rgba(0,0,0,.55),0 1px 10px rgba(0,0,0,.6)}
 /* Pop-up-Menüs am Knopf: „Ruhige Glasliste“ (Ferdinand 08.12.2026, Entwurf A, Bilder popup-menues/) – gilt für ALLE kleinen Menüs (#addMenu „+“, #jpMenu ⋯/Auswahl).
    Glas wie die Menüs der Kartensuche, Ecken 22, Symbol frei ohne Kasten, keine Trennlinien, gedrückt/gewählt = graue Fläche. Nicht: Bereich von unten (.lm-sheet), Formular (.wide). */
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide){border-radius:22px;background:color-mix(in srgb,var(--sheet) 82%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:.5px solid color-mix(in srgb,#fff 45%,transparent) !important;box-shadow:0 12px 40px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.06) !important}
@@ -7245,6 +7245,36 @@ li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2p
 .ge-sh .ge-ok{height:50px;border-radius:25px;margin-top:16px;justify-content:center;font:600 16px/1 var(--f-body)}
 .ge-sh .ge-del{width:100%;height:50px;border-radius:25px;margin-top:10px;justify-content:center;font:500 16px/1 var(--f-body)}
 #catPop > .pop-card.ge-sh{background:color-mix(in srgb,var(--sheet) 98%,transparent) !important}
+/* KI-Assistent als Bereich von unten (Ferdinand 08.12.2026: „soll auch von unten nach oben erscheinen, wie andere Sachen auch“): unten bündig, fast deckendes helles Glas,
+   Griff, × links; fährt beim Öffnen mit UPV ein (shIn), nach unten wegwischbar (WEG), Tastatur: Fläche bleibt angedockt, Eingabe wandert um --shkb hoch */
+#aiPop{align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important}
+#aiPop > .pop-card.ai-chat{box-sizing:border-box;width:100% !important;max-width:520px;height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:radial-gradient(90% 30% at 0% 0%,rgba(79,116,179,.08),transparent 70%),color-mix(in srgb,var(--sheet) 94%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;padding-bottom:var(--shkb,0px) !important;transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+#aiPop > .pop-card.ai-chat.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
+#aiPop > .ai-chat::after{left:50%;right:auto;top:6px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);opacity:1}
+#aiPop .ai-top{padding-top:20px}
+#aiPop .ai-top [data-ai=close]{order:-1;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted)}
+#aiPop .ai-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#aiPop .pop-card.sh-kb .ai-foot{padding-bottom:10px}
+@media (min-width:900px){ #aiPop > .pop-card.ai-chat{height:min(80vh,760px) !important;max-height:min(80vh,760px) !important} }
+/* Entdecken-Leiste im Stil der Liste (Ferdinand 08.12.2026, Bildvorschlag freigegeben): graue Kapseln wie „Testreise“/„Orte ⌄“/Filter */
+#dcView .dc-bar.ls-one{gap:8px}
+#dcView .dc-bar .ls-tripdds{flex:1 1 auto;min-width:0;margin:0}
+#dcView .dc-bar .dc-tgt{max-width:none;width:100%;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+#dcView .dc-bar .dc-tgt .ls-ddg small .tst{font-style:normal}
+#dcView .dc-bar .dc-src{flex:0 0 auto;margin:0;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+#dcView .dc-bar .dc-cat{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+#dcView .dc-bar .dc-cat svg{width:20px;height:20px}
+#dcView .dc-bar .dc-tz svg{width:18px;height:18px}
+#dcView .dc-bar.ls-one{position:relative;z-index:2;margin:-6px -16px 0;padding:8px 16px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 8px 12px -10px rgba(0,0,0,.25)}
+#dcView .dc-bar.ls-one::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:inherit;-webkit-backdrop-filter:inherit;backdrop-filter:inherit}
+/* runde Knöpfe immer gleich breit verteilt, auch die gesetzte Bewertung (Ferdinand 08.12.: „Alignment“); lange Stufe ragt mittig über die eigene Spalte */
+#jPop.jpsh .jp-kl.jp-rk > .jp-k,#jPop.jpsh .jp-kl.jp-rk > .jq-r.set{flex:1 1 0;overflow:visible}
+#jPop.jpsh .jp-rk .jq-r .jq-rt{width:max-content;max-width:none}
+/* × und Stift/Auge der Ort-Details schweben über dem gescrollten Inhalt: immer als helles Glas mit Schatten, auch über dunklen Fotos sichtbar (Ferdinand 08.12.) */
+#jPop.jpsh .jp-wrap > .ag-x,#jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);color:#1C1C1E}
+:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .ag-x,:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .ag-x,:root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)} }
 /* Zusammenfassen beim Rauszoomen (Kreise mit Zahl) und Gruppen-Vorschläge (gestrichelte Kapsel) */
 #ov .clu circle{fill:var(--sheet);stroke:rgba(0,0,0,.08);stroke-width:1;filter:drop-shadow(0 2px 5px rgba(0,0,0,.2))}
 #ov .clu text{font:700 13px var(--f-body);fill:var(--ink)}
@@ -10256,9 +10286,14 @@ function dcFill(){
 function renderDc(){
   var el = $("dcView"); if(!el) return;
   var tg = dcTgt(), tc = tg ? tripColor(tg.id) : "var(--accent)";
-  var head = "<div class=\"dc-bar\"><button type=\"button\" class=\"dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\"><span class=\"dc-tgd"+(tg ? (tg.z ? " z" : "") : " in")+"\" style=\"--cc:"+tc+"\">"+(tg ? (tg.z ? ZBM : "") : ic("compass"))+"</span><span class=\"dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+dcSV("<path d=\"m7 10 5 5 5-5\"/>")+"</button>"+
-    (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+
-    "<div class=\"pf-seg dc-src\" role=\"tablist\" aria-label=\"Quelle\">"+[["abos", "Abos"], ["friends", "Freunde"], ["all", "Alle"]].map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" aria-selected=\""+(dcSrc===x[0])+"\">"+x[1]+"</button>"; }).join("")+"</div></div>";
+  /* Leiste wie in der Liste (Ferdinand 08.12.2026, Vorschlag freigegeben): graue Kapseln – Reisefeld zweizeilig, „Alle ⌄“ für die Quelle, runder Filter rechts */
+  var tt = tg && tg.t, tsub = !tg ? "aus aller Welt" : tg.z ? "Ziel" : tt.opt || !tt.start ? esc(TSTAT[tripStatus(tt)]) : esc(shortD(tt.start)+"–"+shortD(tt.end))+" · "+tstatHTML(tt);
+  var SRCN = {abos:"Abos", friends:"Freunde", all:"Alle"};
+  var head = "<div class=\"dc-bar ls-one\"><div class=\"ls-dds ls-tripdds\"><button type=\"button\" class=\"ls-dd ls-tripdd dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\">"+
+      (!tg ? "<span class=\"dc-tz\">"+ic("compass")+"</span>" : tg.z ? "<span class=\"dc-tz\">"+ZBM+"</span>" : "")+
+      "<span class=\"ls-ddg\"><span class=\"ls-ddn dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+(tsub ? "<small>"+tsub+"</small>" : "")+"</span>"+CHEV+"</button></div>"+
+    "<button type=\"button\" class=\"ls-cap dc-src\" data-act=\"dcsrcpick\" aria-haspopup=\"menu\" aria-label=\"Quelle: "+SRCN[dcSrc]+"\">"+ic("friends", "ii")+"<span>"+SRCN[dcSrc]+"</span>"+CHEV+"</button>"+
+    (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"ls-fbtn dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+"</div>";
   if(!acct.user){ DCSIG = ""; el.innerHTML = "<div class=\"dc-page\">"+head+"<p class=\"note nt-empty\">Melde dich an, um Vorschläge zu sehen.</p></div>"; return; }
   if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad(); stLoad();
   var list = dcList(), busy = dcSrc==="abos" ? ABP.busy : DC.busy || (dcSrc==="all" && PUB.busy), err = dcSrc==="all" ? PUB.err : dcSrc==="abos" ? ABP.err : "";
@@ -10297,6 +10332,11 @@ function dcTgtMenu(btn){
   if(tr.length) h += "<div class=\"dc-dh\">Reisen</div>"+tr.map(function(id){ return row(id, "<i class=\"dc-tdot\" style=\"--cc:"+tripColor(id)+"\"></i>", S.trips[id].name || "Reise", !!cur && cur.id===id); }).join("");
   h += scopeBtns("dc");
   jpPopover("dct", btn, h, "dctgt");
+}
+// Quelle (Abos · Freunde · Alle) als kleine Glasliste am Knopf „Alle ⌄“
+function dcSrcMenu(btn){
+  jpPopover("dcs", btn, "<div class=\"vp-h\">Vorschläge von</div>"+[["abos", "Abos", "Creator, die du abonnierst"], ["friends", "Freunde", "Tipps deiner Freunde"], ["all", "Alle", "Freunde und öffentliche Tipps"]].map(function(x){ var on = dcSrc===x[0];
+    return "<button type=\"button\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<span class=\"ck\">✓</span>" : "")+"</button>"; }).join(""), "dcsrcm");
 }
 function dcSetScope(v){ dcScope = v==="all" ? "all" : v===S.cur ? "here" : (S.trips[v] ? v : "here"); lsSet("rp-dcscope", dcScope); var f = $("dcFeed"); if(f) f.scrollTop = 0; renderDc(); }
 function dcMore(key, btn){
@@ -14902,7 +14942,7 @@ function ensureVis(el){
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
-    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head)"); if(shc){ shc.classList.add("sh-kb");
+    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
     var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
     var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)
@@ -15655,7 +15695,7 @@ function stShow(){
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
     "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
-    (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span><small>Gesehen</small></button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span><small>Zu Highlight</small></button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span><small>Löschen</small></button></div>"
+    (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
       : "<div class=\"stv-rp kbdock\">"+(fr ? "<input id=\"stRe\" type=\"text\" maxlength=\"500\" autocomplete=\"off\" enterkeyhint=\"send\" placeholder=\"Antworten …\" aria-label=\"Auf die Story antworten\">" : "<span class=\"stv-sp\"></span>")+
         "<button type=\"button\" class=\"stv-b stv-lk"+(STV.lk && STV.lk[x.id] ? " on" : "")+"\" data-sv=\"like\" aria-pressed=\""+!!(STV.lk && STV.lk[x.id])+"\" aria-label=\"Gefällt mir\">"+(STV.lk && STV.lk[x.id] ? icf("like") : ic("like"))+"</button>"+(fr ? "<button type=\"button\" class=\"stv-b\" data-sv=\"send\" aria-label=\"Antwort senden\">"+ic("send")+"</button>" : "")+"</div>");
   el.querySelectorAll(".stv-bars b").forEach(function(b, k){ b.style.width = k < STV.i ? "100%" : "0%"; });
@@ -21312,7 +21352,7 @@ function openAiChat(){
     "<button type=\"button\" class=\"ai-mic\" data-ai=\"dictate\" aria-label=\"Diktieren\" aria-pressed=\"false\" title=\"Diktieren\">"+AI_IC_MIC+"</button>"+
     "<button type=\"button\" class=\"ai-voice\" data-ai=\"voice\" aria-label=\"Sprachchat mit der KI\" title=\"Sprachchat\">"+AI_IC_WAVE+"</button>"+
     "<button type=\"submit\" class=\"ai-send\" id=\"aiSendBtn\" aria-label=\"Senden\" disabled><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 16V4M5 9l5-5 5 5\"/></svg></button></form></div></div>";
-  el.hidden = false;
+  el.hidden = false; shIn(el.firstElementChild);   // Bereich von unten: fährt einmal mit UPV ein
   aiView = "chat"; aiBusy = false;
   aiRender();
   var ta = $("aiTa");
@@ -21729,7 +21769,7 @@ var TICBUS = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" s
 /* ÖPNV in der Karte eines Ortes: eingeklappt nur eine Zeile, ausgeklappt Stationen, Linien und Abfahrten */
 var trOpen = false, trFor = null;
 function stationLine(p){
-  if(isRO()) return ""; // Beobachter: keine öffentlichen Verkehrsmittel
+  if(isViewer()) return ""; // Beobachter: keine öffentlichen Verkehrsmittel; im eigenen Ansichtsmodus schon (Ferdinand 08.12.)
   var key = p.id || (p.la+","+p.lo); if(trFor!==key){ trFor = key; trOpen = false; }
   var full = stationLineFull(p); if(!full) return "";
   var x = nearStation(p);
@@ -23323,6 +23363,7 @@ var WEG = [
   {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
   {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
+  {m:"#aiPop > .ai-chat", close:function(){ var a = $("aiPop"); if(a && !a.hidden) a.click(); }},   // Klick auf die Fläche selbst schließt die KI
   {m:".pop > .pop-card:has(> .pop-head)", close:function(el){ var x = el.querySelector(".pop-head .x"); if(x) x.click(); else closeCatPop(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];
@@ -24122,8 +24163,14 @@ function renderJPop(){
   var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); var jpn = jcd.querySelector(":scope > .edpen"); if(jpn) jw.appendChild(jpn);
     // die ganze Hülle (Karte + × + Stift/Auge) fährt ein und wird gewischt – sonst blieben × und Stift stehen (Ferdinand 08.12.2026)
     if(was) jw.style.setProperty("animation", "none", "important"); }
+  // Scrollstand NACH dem Einhängen in die Hülle setzen: Verschieben im DOM setzt scrollTop auf 0 (Sprung nach oben beim Aufklappen, Ferdinand 08.12.)
+  if(was){ var jb2 = el.querySelector(".jp-body"); if(jb2) jb2.scrollTop = st0; }
   if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
+/* REGEL Aufklappen (Ferdinand 08.12.): nie wegspringen – der aufgeklappte Inhalt wird ganz sichtbar (nur so weit scrollen wie nötig) */
+function jpReveal(sel){ var el = $("jPop"); if(!el || el.hidden) return; var b = el.querySelector(".jp-body"), x = el.querySelector(sel); if(!b || !x) return;
+  var br = b.getBoundingClientRect(), xr = x.getBoundingClientRect(), pad = 12;
+  if(xr.bottom > br.bottom - pad) b.scrollTop += Math.min(xr.bottom - br.bottom + pad, xr.top - br.top - pad); }
 /* Notiz wächst mit dem Text – nie abgeschnitten (Ferdinand 07.12.) */
 function jpGrow(t){ if(!t || t.tagName!=="TEXTAREA") return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2)+"px"; }
 document.addEventListener("input", function(e){ if(e.target && e.target.id==="nText") jpGrow(e.target); });
@@ -27007,7 +27054,8 @@ document.addEventListener("click", function(e){
     case "rvopen": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel){ poiRv = poiRv===rvTab ? "" : rvTab; renderCard(); break; } if(sel && P(sel)){ openJPop(sel, dayOf(sel) || ""); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"start", behavior: reduceMotion ? "auto" : "smooth"}); }, 120); } break;
     case "rvtab": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel && !(jp && $("jPop") && !$("jPop").hidden)){ poiRv = rvTab; renderCard(); break; } renderJPop(); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"nearest"}); }, 0); break;
     case "navdisc": if(dcPage) pageTop("dcView"); else openDcPage(); break;
-    case "dcsrc": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); renderDc(); break;
+    case "dcsrc": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); closeJpMore(); renderDc(); break;
+    case "dcsrcpick": dcSrcMenu(t); break;
     case "dcreport": dcReport(t.getAttribute("data-k")); break;
     case "dcrepgo": dcReportGo(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
     case "dcscope": dcScope = t.getAttribute("data-v"); renderDc(); break;
@@ -27510,13 +27558,13 @@ document.addEventListener("click", function(e){
     case "flhotel": var fhD = dayByKey(t.getAttribute("data-day")); if(fhD && fhD.hotel) navPick(fhD.hotel, t, "noext"); break;
     case "appick": apPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
     case "apclr": apClear(t.getAttribute("data-path")); break;
-    case "tropen": trOpen = !trOpen; renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
+    case "tropen": trOpen = !trOpen; renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(trOpen) jpReveal(".jp-infs .trbox.open"); } break;
     case "htbd": var hx = tdraft && tdraft.hotels[+t.getAttribute("data-i")]; if(hx){ hx.tbd = !hx.tbd; tdraft.ok = hx.tbd ? "" : "hotels."+t.getAttribute("data-i"); tdraft.err = ""; renderSheet(); } break;
     case "zoffer": zOffer(S.cur); break;
     case "zofferhint": var zht = t.getAttribute("data-tid"); $("toast").hidden = true; clearTimeout(toastTimer); if(S.trips[zht]) zTake(zht, zOfferItems(zht)); break;
     case "rngopen": rngOpen(t.getAttribute("data-f")); break;
-    case "ohopen": ohOpen = ohOpen===t.getAttribute("data-id") ? null : t.getAttribute("data-id"); renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
-    case "depopen": var dsi = t.getAttribute("data-st"); depOpen[dsi] = !depOpen[dsi]; renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
+    case "ohopen": ohOpen = ohOpen===t.getAttribute("data-id") ? null : t.getAttribute("data-id"); renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(ohOpen) jpReveal(".jp-infs .ohbox.open"); } break;
+    case "depopen": var dsi = t.getAttribute("data-st"); depOpen[dsi] = !depOpen[dsi]; renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(depOpen[dsi]) jpReveal(".jp-infs .trbox"); } break;
     case "jgtoggle": var jgk = t.getAttribute("data-k"); if(jgOpen[jgk]) delete jgOpen[jgk]; else jgOpen[jgk] = 1; lsSet("rp-jg", JSON.stringify(jgOpen)); renderSheet(); break;
     case "dgpick": closeJpMore(); openDgPop(t.getAttribute("data-day"), dgFor(t.getAttribute("data-day"), t.getAttribute("data-pid")), t.getAttribute("data-pid")); break;
     case "dgedit": openDgPop(t.getAttribute("data-day"), t.getAttribute("data-g")); break;

@@ -382,7 +382,7 @@ var TICBUS = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" s
 /* ÖPNV in der Karte eines Ortes: eingeklappt nur eine Zeile, ausgeklappt Stationen, Linien und Abfahrten */
 var trOpen = false, trFor = null;
 function stationLine(p){
-  if(isRO()) return ""; // Beobachter: keine öffentlichen Verkehrsmittel
+  if(isViewer()) return ""; // Beobachter: keine öffentlichen Verkehrsmittel; im eigenen Ansichtsmodus schon (Ferdinand 08.12.)
   var key = p.id || (p.la+","+p.lo); if(trFor!==key){ trFor = key; trOpen = false; }
   var full = stationLineFull(p); if(!full) return "";
   var x = nearStation(p);

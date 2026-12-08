@@ -15,7 +15,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Version:** SW v785. **Test:** „Profil: Reiter-Zeile beim Scrollen bündig unter der Leiste, nichts scheint durch“ (Hoch- und Querformat geprüft).
 
-**Nachtrag (Ferdinand, Screenshot):** Festgehaltene Reiter-Zeile war schmaler als der Bildschirm (Kacheln liefen seitlich vorbei), und hinter/neben der Leiste schien der Inhalt durch. Ursache: Reiter-Zeile lag im Seiten-Innenabstand (16 px je Seite), und über ihr gab es nur die halbdurchsichtige Glasfläche der Leiste. Lösung: `.profview .pf .pfo-tabs` randbündig (`margin: calc(50% - 50vw)`), `pfStuck()` setzt beim Scrollen die Klasse `stuck`, dann deckt `::before` die Fläche bis zum oberen Rand in Reiterfarbe ab (ohne Scrollen nicht, sonst wäre der Profilkopf verdeckt). SW v791, Test erweitert.
+**Nachtrag (Ferdinand, Screenshot):** Festgehaltene Reiter-Zeile war schmaler als der Bildschirm (Kacheln liefen seitlich vorbei), und hinter/neben der Leiste schien der Inhalt durch. Ursache: Reiter-Zeile lag im Seiten-Innenabstand (16 px je Seite), und über ihr gab es nur die halbdurchsichtige Glasfläche der Leiste. Lösung: `.profview .pf .pfo-tabs` randbündig (`margin: calc(50% - 50vw)`), `pfStuck()` setzt beim Scrollen die Klasse `stuck`, dann deckt `::before` die Fläche bis zum oberen Rand in Reiterfarbe ab (ohne Scrollen nicht, sonst wäre der Profilkopf verdeckt). SW v791, Test erweitert. **Folgefehler:** Test „Querformat: unter der Notch“ schlug fehl, weil die randbündige Reiter-Zeile ihre Knöpfe bis unter die Notch verteilte. Lösung: Fläche bleibt randbündig, Knöpfe per Innenabstand `max(calc(50vw - 50%), env(safe-area-inset-*))` in der Inhaltsspalte.
 
 ---
 
@@ -614,3 +614,13 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Eigener zweiter Bereich von unten `.ge-sh` über dem Gruppen-Menü (wie `#laySub` über dem Karten-Menü): Name, Art Ort/Thema, Anzahl/Fortschritt, „Sichern“, „Gruppe löschen“ (gedämpft rot, volle Breite, mit Rückgängig). Fährt beim Öffnen mit UPV ein (`shIn`), × / Wegwischen / Tipp daneben führen zurück ins Gruppen-Menü (`grpeditx`). Eingetippter Name bleibt beim Umschalten Ort/Thema erhalten.
 
 **Test:** „Pop-ups mit Kopf als Bereich von unten …“ (Abschnitt Stift).
+
+## 2026-12-08 · KI-Assistent noch als zentriertes, leicht durchsichtiges Pop-up
+
+**Meldung (Ferdinand):** Die KI soll wie die anderen Bereiche von unten erscheinen.
+
+**Ursache:** `#aiPop` (openAiChat, 13-kartenpunkte.js) hat keinen `.pop-head` und fiel deshalb nicht unter die allgemeine Regel v789; es galt weiter `.pop{align-items:center}` mit Glas-Karte.
+
+**Lösung:** Eigene Regeln für `#aiPop` am Ende von app.css: unten bündig, fast Vollbild, fast deckendes helles Glas, Griff, × links; `shIn` beim Öffnen (UPV), WEG-Eintrag `#aiPop > .ai-chat`, Tastatur über den sh-kb-Weg (Fläche bleibt angedockt, Eingabe rückt um `--shkb` hoch).
+
+**Test:** „KI-Assistent als Bereich von unten …“.
