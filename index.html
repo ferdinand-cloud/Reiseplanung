@@ -21484,7 +21484,7 @@ function tap(x, y){
 }
 
 /* ---------- Auswahl-Karte ---------- */
-// Ort aus dem Tagesplan-Bereich (Plan/Gemerkt) geöffnet: Bereich klappt für die Ortskarte ein – Schließen führt genau dorthin zurück (Höhe, Reiter, Tag, Scrollstand; Regel VERLAUF, v805)
+// Ort aus dem Tagesplan-Bereich (Plan/Gemerkt) geöffnet: Bereich klappt für die Ortskarte ein – Schließen führt genau dorthin zurück (Höhe, Reiter, Tag, Scrollstand; Regel VERLAUF, v806)
 var SHRET = null;
 function shRetSave(id){ var b = $("body"); SHRET = !desktop.matches && sheetState!=="min" ? {lid:id, st:sheetState, tab:tab, cur:cur, sc:b ? b.scrollTop : 0, cam:map ? {center:map.getCenter(), zoom:map.getZoom(), bearing:map.getBearing(), pitch:map.getPitch()} : null} : null; }
 function shRetBack(){ var r = SHRET; SHRET = null; if(!r || desktop.matches || sheetState!=="min") return false;

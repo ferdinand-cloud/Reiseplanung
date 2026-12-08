@@ -13,7 +13,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Lösung:** Allgemeine Rückkehr `SHRET` (14-wege-orte.js): `shRetSave(id)` merkt sich vor dem Einklappen Höhe (halbhoch/fast Vollbild), Reiter (Plan/Gemerkt), Tag, Scrollstand und Kartenausschnitt; `shRetBack()` stellt beim Schließen der Ortskarte alles wieder her (Karte fährt zurück). Gilt für alle drei Einstiege; Ort-Details aus der Ortskarte führen wie bisher zur Ortskarte und von dort zurück. Tippt man einen Ort direkt auf der Karte an (Bereich zu), öffnet Schließen den Bereich nicht. `select(null)` von woanders verwirft die Rückkehr.
 
-**Version:** SW v805. **Test:** „Verlauf: Ort aus dem Tagesplan-Bereich (Plan und Gemerkt) öffnen, Ortskarte schließen …“.
+**Version:** SW v806. **Test:** „Verlauf: Ort aus dem Tagesplan-Bereich (Plan und Gemerkt) öffnen, Ortskarte schließen …“.
 
 ---
 
