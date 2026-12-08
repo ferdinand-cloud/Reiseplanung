@@ -290,6 +290,7 @@ document.addEventListener("click", function(e){
     case "chnewtog": chNewStart(); break;
     case "chback": chBackToList(); break;
     case "chsend": chSend(); break;
+    case "chdown": chDnGo(); break;
     case "chpick": closeJpMore(); chPickOn = !chPickOn; chPickQ = ""; var chpk = $("chPick"); if(chpk){ chpk.hidden = !chPickOn; if(chPickOn){ $("chPickIn").value = ""; $("chPickRes").innerHTML = chPickHTML(); } } break;
     case "chpickp": chPickOn = false; $("chPick").hidden = true; chPlaceFrom(t.getAttribute("data-trip"), t.getAttribute("data-pid")).then(function(pl){ chDraft = pl; renderChDraft(); var ci = $("chIn"); if(ci) ci.focus(); }); break;
     case "chdrx": chDraft = null; renderChDraft(); break;

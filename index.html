@@ -7581,6 +7581,19 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
 .kvp-day i{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 10.5px/1 var(--f-body);font-style:normal}
 .kvp-day span{color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .kvp-day svg{flex:none;width:13px;height:13px;color:var(--muted)}
+/* Chat: Knopf „Nach unten“ (08h-chat-nachunten.js) – runder Glas-Knopf unten rechts, Zähler im Akzent, weich ein-/ausblenden */
+.ch-dn{position:absolute;right:14px;bottom:84px;z-index:4;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);
+  background:color-mix(in srgb,var(--sheet) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.1);
+  opacity:0;transform:translateY(8px) scale(.86);pointer-events:none;transition:opacity .2s ease,transform .24s cubic-bezier(.32,.72,0,1);-webkit-tap-highlight-color:transparent}
+.ch-dn.on{opacity:1;transform:none;pointer-events:auto}
+.ch-dn:active{transform:scale(.92)}
+.ch-dn svg{width:20px;height:20px}
+.ch-dnn{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:600;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--sheet)}
+.ch-dnn[hidden]{display:none}
+#chView.conv.chlk-bg .ch-dn{background:rgba(255,255,255,.78);color:#1C1C1E}
+#chView.conv.chlk-dk .ch-dn{background:rgba(58,62,72,.78);color:#F2F2F7;box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.25)}
+#chView.conv.chlk-bg .ch-dnn{box-shadow:none}
+@media (prefers-reduced-motion: reduce){ .ch-dn{transition:opacity .15s} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -12433,7 +12446,7 @@ function renderChMsgs(stick){
     box.scrollTop = Math.min(box.scrollHeight, box.scrollTop + nm.getBoundingClientRect().top - box.getBoundingClientRect().top - pt + 4); }
   else if(stick === true || (stick == null && atEnd)) box.scrollTop = box.scrollHeight;
   else if(anc){ var a = box.querySelector(".ch-msg[data-mid=\""+anc+"\"]"); if(a) box.scrollTop += a.getBoundingClientRect().top - box.getBoundingClientRect().top - off; }
-  fillPhotos(box); vpUi(); chTypUpd();
+  fillPhotos(box); vpUi(); chTypUpd(); chDnQ();
 }
 function chPickHTML(){
   var t = T(), q = norm(chPickQ.trim()), all = [];
@@ -12527,7 +12540,7 @@ function renderCh0(full){
     chsEnd(true); el.classList.add("conv");
     el.innerHTML = "<div class=\"ch-conv\"><div class=\"ch-head\">"+chHeadIn(u)+"</div>"+
       (chNewOn ? "<div class=\"ch-newres\" id=\"chNewRes\"></div>" : "")+
-      "<div class=\"ch-msgs\" id=\"chMsgs\"></div>"+
+      "<div class=\"ch-msgs\" id=\"chMsgs\"></div>"+CHDNHTML+
       "<div class=\"ch-pick\" id=\"chPick\" hidden><div class=\"ch-pickh\"><div class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"chPickIn\" placeholder=\"Ort aus deinen Reisen teilen\" autocomplete=\"off\"></div><button type=\"button\" class=\"btn g s\" data-act=\"chpick\">Fertig</button></div><div class=\"ag-grp ls-list\" id=\"chPickRes\"></div></div>"+
       "<div class=\"ch-rebar\" id=\"chReBox\" hidden></div><div class=\"ch-sug\" id=\"chSugBox\" hidden></div><div class=\"ch-draft\" id=\"chDraftBox\"></div>"+
       "<div class=\"ch-comp\"><button type=\"button\" class=\"ch-att\" data-act=\"chplus\" aria-label=\"Anhängen: Ort, Fotos, Abstimmung\" title=\"Anhängen\" aria-haspopup=\"menu\">"+ic("plus")+"</button><input type=\"file\" id=\"chPhIn\" accept=\"image/*\" multiple hidden>"+
@@ -13390,7 +13403,7 @@ setInterval(function(){ if(!CHKB.on || CHKB.anim) return; var vv = window.visual
 document.addEventListener("focusin", function(e){ if(chPage && (chOpen || chNewOn) && e.target && isTypeField(e.target) && $("chView").contains(e.target)) chVV(); });
 document.addEventListener("focusout", function(){ if(CHKB.on) setTimeout(chVV, 0); });
 // Senden-Knopf nimmt dem Feld den Fokus nicht – die Tastatur bleibt offen wie in Nachrichten-Apps
-document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-send, #chView .ch-vrec, #chView .ch-vp, #chView .ch-vw, #chView .ch-rex, #chView .ch-rq, #chNewRes [data-act=chnew]") && chTyping()) e.preventDefault(); }, true);
+document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-send, #chView .ch-dn, #chView .ch-vrec, #chView .ch-vp, #chView .ch-vw, #chView .ch-rex, #chView .ch-rq, #chNewRes [data-act=chnew]") && chTyping()) e.preventDefault(); }, true);
 document.addEventListener("change", function(e){ if(e.target && (e.target.id==="syFrom" || e.target.id==="syTo") && STAY){ stayKeep(); if(STAY.to <= STAY.from){ var ds = days(), i = ds.map(function(D){ return D.key; }).indexOf(STAY.from); if(ds[i+1]) STAY.to = ds[i+1].key; } STAY.err = ""; renderStayPop(); return; }
   if(e.target && e.target.id==="chPhIn"){ var fs = [].slice.call(e.target.files || []); e.target.value = ""; if(fs.length) chAlPick(fs); } });
 document.addEventListener("input", function(e){ if(!e.target) return; if(e.target.classList && e.target.classList.contains("ch-sin")){ chLsSet(e.target.value); return; } if(e.target.id==="chIn"){ chGrow(); chTypPing(); chSugScan(); chDrSave(); } if(e.target.id==="chNewIn"){ chNewQ = e.target.value; renderChNew(); } if(e.target.id==="chPickIn"){ chPickQ = e.target.value; $("chPickRes").innerHTML = chPickHTML(); } });
@@ -14332,6 +14345,42 @@ function pushClear(cid){ if(!pushKann() || !navigator.serviceWorker.controller) 
 var PUSHBADGE = -1;
 function pushAppBadge(n){ n = Math.max(0, n|0); if(n===PUSHBADGE) return; PUSHBADGE = n;
   try { if(!navigator.setAppBadge) return; (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function(){}); } catch(e){} }
+/*@@ src/teile/08h-chat-nachunten.js @@*/
+/* ---------- Chat: Knopf „Nach unten“ (Ferdinand 08.12.2026, wie WhatsApp) ----------
+   Nach CHDN.on px Hochscrollen erscheint unten rechts über der Eingabe ein runder Glas-Knopf mit Pfeil; Antippen springt ans Ende.
+   Zähler (Akzent) = Nachrichten anderer, die unterhalb der sichtbaren Stelle liegen und noch nicht im Bild waren.
+   iOS: Während Schwung-Scrollen ignoriert Safari gesetztes scrollTop (WebKit-Bug 187449) → Schwung erst anhalten (overflow kurz aus),
+   dann selbst gleiten (rAF), weite Strecken springen zuerst bis eine Bildschirmhöhe vor das Ende. Knopf nimmt der Eingabe den Fokus nicht (Tastatur bleibt). */
+var CHDN = {on:320, off:120, vis:false, cid:null, seen:0, raf:0, q:false, ro:null, box:null};
+function chDnBtn(){ return document.querySelector("#chView .ch-dn"); }
+// sichtbare Nachrichten als gesehen merken (höchster Zeitstempel einer Nachricht, deren Oberkante im Bild ist)
+function chDnSeen(box){ var bb = box.getBoundingClientRect().bottom, ms = box.querySelectorAll(".ch-msg[data-mid]");
+  for(var i = ms.length - 1; i >= 0; i--){ if(ms[i].getBoundingClientRect().top < bb - 8){ var m = chMsgById(ms[i].getAttribute("data-mid")); if(m && (m.at||0) > CHDN.seen) CHDN.seen = m.at || 0; return; } } }
+function chDnCount(){ var me = acct.user && acct.user.uid, hid = chHidden(), n = 0;
+  chMsgs.forEach(function(m){ if(m.from && m.from!==me && !m.sys && !hid[m.id] && (m.at||0) > CHDN.seen) n++; }); return n; }
+function chDnUpd(){ var box = $("chMsgs"), b = chDnBtn(); if(!box || !b || !chOpen){ if(b) b.classList.remove("on"); CHDN.vis = false; return; }
+  if(CHDN.cid!==chOpen){ CHDN.cid = chOpen; CHDN.seen = 0; CHDN.vis = false; }
+  if(CHDN.box!==box){ CHDN.box = box; if(CHDN.ro) CHDN.ro.disconnect(); if(window.ResizeObserver){ CHDN.ro = new ResizeObserver(function(){ chDnQ(); }); CHDN.ro.observe(box); } }
+  var cv = b.parentNode, rest = box.scrollHeight - box.scrollTop - box.clientHeight;
+  chDnSeen(box);
+  CHDN.vis = CHDN.vis ? rest > CHDN.off : rest > CHDN.on;
+  // Lage: 12 px über der Unterkante des Verlaufs (Eingabe, Antwort-/Entwurfsleiste und Tastatur werden so mit berücksichtigt)
+  b.style.bottom = Math.max(0, cv.clientHeight - (box.offsetTop + box.offsetHeight)) + 12 + "px";
+  var n = CHDN.vis ? chDnCount() : 0, z = b.querySelector(".ch-dnn");
+  z.textContent = n > 99 ? "99+" : n; z.hidden = !n; b.classList.toggle("on", CHDN.vis);
+  b.setAttribute("aria-label", n ? "Nach unten, "+n+" neue Nachricht"+(n===1 ? "" : "en") : "Nach unten");
+  b.tabIndex = CHDN.vis ? 0 : -1; }
+function chDnQ(){ if(CHDN.q) return; CHDN.q = true; requestAnimationFrame(function(){ CHDN.q = false; chDnUpd(); }); }
+document.addEventListener("scroll", function(e){ if(e.target && e.target.id==="chMsgs") chDnQ(); }, true);
+function chDnGo(){ var box = $("chMsgs"); if(!box) return; cancelAnimationFrame(CHDN.raf);
+  box.style.overflowY = "hidden"; void box.offsetHeight;   // Schwung anhalten (iOS)
+  requestAnimationFrame(function(){ box.style.overflowY = "";
+    var end = function(){ return box.scrollHeight - box.clientHeight; }, far = box.clientHeight * 1.5;
+    if(end() - box.scrollTop > far) box.scrollTop = end() - far;
+    var from = box.scrollTop, t0 = performance.now(), D = 320;
+    (function st(now){ var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      box.scrollTop = from + (end() - from) * e; if(k < 1) CHDN.raf = requestAnimationFrame(st); else { box.scrollTop = end(); chDnQ(); } })(t0); }); }
+var CHDNHTML = "<button type=\"button\" class=\"ch-dn\" data-act=\"chdown\" aria-label=\"Nach unten\" tabindex=\"-1\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5.5 8l4.5 4.5L14.5 8\"/></svg><span class=\"ch-dnn\" hidden></span></button>";
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -27683,6 +27732,7 @@ document.addEventListener("click", function(e){
     case "chnewtog": chNewStart(); break;
     case "chback": chBackToList(); break;
     case "chsend": chSend(); break;
+    case "chdown": chDnGo(); break;
     case "chpick": closeJpMore(); chPickOn = !chPickOn; chPickQ = ""; var chpk = $("chPick"); if(chpk){ chpk.hidden = !chPickOn; if(chPickOn){ $("chPickIn").value = ""; $("chPickRes").innerHTML = chPickHTML(); } } break;
     case "chpickp": chPickOn = false; $("chPick").hidden = true; chPlaceFrom(t.getAttribute("data-trip"), t.getAttribute("data-pid")).then(function(pl){ chDraft = pl; renderChDraft(); var ci = $("chIn"); if(ci) ci.focus(); }); break;
     case "chdrx": chDraft = null; renderChDraft(); break;
