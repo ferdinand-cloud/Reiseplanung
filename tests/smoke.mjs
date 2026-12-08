@@ -2185,7 +2185,7 @@ await test("ÖPNV nach Kartenausschnitt: Linien und Bezirke aus OpenStreetMap (L
   ok(await page.locator("#dLines-bus [data-id='bus:758']").isVisible(), "Buslinie fehlt");
   await jump(-9.14, 38.715, 12.5);
   ok(await rp(`!VV.bus && map.getSource("dbus")._data.features.length===0`), "Busse bleiben beim Herauszoomen geladen");
-  await jump(-9.14, 38.715, 9);
+  await jump(-9.14, 38.715, 9); await lfZurueck(); // Hinweis steht in der Verkehrsmittel-Liste, nicht auf der Linien-Seite
   ok(await rp(`!VV.tr`) && (await page.locator("#lTrDyn").innerText()).includes("Näher heranzoomen"), "Weit herausgezoomt: kein Hinweis / Linien bleiben");
   await jump(-9.14, 38.715, 13);
   // Bezirke des Ziels: Liste, Hervorheben, Umgebung (Nachbarort) nicht dabei
