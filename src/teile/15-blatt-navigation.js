@@ -994,6 +994,9 @@ function tmHTML(){
   var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :
     tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmChatBtn(cur)+tmAnBtn(cur);
   if(acts) h += "<div class=\"tm-acts\">"+acts+"</div><div class=\"tm-sep\" aria-hidden=\"true\"></div>";
+  // Vorschlag 1 (Ferdinand 08.12.2026): Stöbern als eigene farbige Zeile direkt unter den Knöpfen statt leise ganz unten
+  var brwTop = k2() && zs!==BRW;
+  if(brwTop) h += "<button type=\"button\" class=\"tm-brw tm-brwx\" data-act=\"brw\"><span class=\"tm-bi\">"+ic("globe")+"</span><span class=\"tm-bt\"><b>Stöbern</b><small>Ohne Reise: Freunde auf der Karte, Reisen anderer</small></span>"+CHEV+"</button>";
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
   var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
@@ -1007,7 +1010,7 @@ function tmHTML(){
     return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
   var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
   h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
-  if(zs!==BRW) h += "<button type=\"button\" class=\"tm-brw\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Ohne Reise stöbern</span></button>";
+  if(zs!==BRW && !brwTop) h += "<button type=\"button\" class=\"tm-brw\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Ohne Reise stöbern</span></button>";
   return h+"</div>";
 }
 function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); tmPh(); placeFloating(); } }

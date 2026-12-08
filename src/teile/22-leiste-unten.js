@@ -43,7 +43,20 @@ function nbSync(){
     NBU.els = now;
     if(b.classList.contains("nbo")!==open) b.classList.toggle("nbo", open);
     if(b.classList.contains("nbh")!==cover) b.classList.toggle("nbh", cover);
+    sbSync(); clearTimeout(NBU.sbT); NBU.sbT = setTimeout(sbSync, 480); // nach dem Einfahren eines Bereichs noch einmal prüfen
   } finally { NBU.busy = false; }
+}
+/* Glas-Unschärfe unter der Statusleiste (#sbMap) nur, solange dort wirklich die Karte zu sehen ist.
+   Am iPhone schlug die Unschärfe sonst auf Seiten durch, die über der Karte liegen (Profil: Name und Profilbild unscharf, IMG_3345) –
+   Seite, hoher Tagesplan-Bereich, Foto-Ansicht usw. schalten sie ab. Ohne Statusleiste über der Seite (Browser) passiert nichts. */
+function sbSync(){
+  var m = $("sbMap"); if(!m) return;
+  var st = safeTop(), on = false;
+  if(st > 0 && !document.body.classList.contains("profopen")){
+    var e = document.elementFromPoint(Math.round(innerWidth / 2), Math.max(2, Math.round(st / 2)));
+    on = !!(e && (e.id==="map" || (e.closest && e.closest("#map"))));
+  }
+  if(m.classList.contains("off")===on) m.classList.toggle("off", !on);
 }
 (function(){
   var q = 0;

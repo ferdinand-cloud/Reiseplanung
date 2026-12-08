@@ -285,6 +285,105 @@ await test("Navigationsleiste unten: Kapsel über dem Home-Balken, Bereiche ende
   // Tastatur offen: keine Leiste
   ok(await page.evaluate(() => { document.body.classList.add("kb"); const v = getComputedStyle(document.querySelector(".top")).visibility; document.body.classList.remove("kb"); return v==="hidden"; }), "Leiste bei offener Tastatur sichtbar");
 }, {safe:{top:47, bottom:34}});
+/* Kartenansicht Vorschlag 1 „Tageskapsel, Auswahl schwebt“ (Ferdinand 08.12.2026) */
+await test("Kartenansicht V1: Kopfleiste mit Reise, Tag und Planen/Unterwegs, rechts oben frei, Tageslinie mittig", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  const box = (sel) => page.evaluate(s => { const e = document.querySelector(s); if(!e) return null; const r = e.getBoundingClientRect(); return {t:r.top, b:r.bottom, l:r.left, r:r.right, h:r.height}; }, sel);
+  ok(await visible("#kvTrip") && await visible("#kvTop .kv-day") && await visible("#kvTop .kv-mode"), "Kopfleiste unvollständig");
+  ok((await box("#kvTop .kv-mode")).r <= 390 - 12 && !(await page.evaluate(() => { const e = document.elementFromPoint(372, 70); return !!e && !!e.closest("button"); })), "Rechts oben nicht frei");
+  ok(!(await visible("#k2srch")), "Lupe rechts noch da");
+  // Linie: 3 Stopps, senkrecht mittig zwischen Kopfleiste und KI
+  ok(await page.locator("#kvLine .kv-st").count()===3, "Tageslinie zeigt nicht 3 Stopps");
+  const tp = await box("#kvTop"), ai = await box("#k2ai"), ln = await box("#kvLine");
+  ok(Math.abs((ln.t + ln.b)/2 - (tp.b + ai.t)/2) < 6, "Linie nicht mittig: "+JSON.stringify([tp, ai, ln]));
+  // Umschalter: Fußgänger = Unterwegs (Ansicht), Stift = Planen
+  await click("#kvTop .kv-mode [data-v=view]"); await page.waitForTimeout(300);
+  ok(await rp(`isRO()`) && !(await visible("#kvLine .kv-add")), "Unterwegs schaltet nicht in die Ansicht");
+  ok(await visible("#kvLine .kv-nxl"), "Unterwegs: nächster Stopp ohne Namen an der Linie");
+  await click("#kvTop .kv-mode [data-v=edit]"); await page.waitForTimeout(300);
+  ok(!(await rp(`isRO()`)), "Planen schaltet nicht zurück");
+  // viele Stopps: Sammelkreise +n als Glieder der Linie, Linie bleibt zwischen Kopf und KI
+  await rp(`(function(){ var t = T(); for(var i = 0; i < 14; i++){ var id = "px"+i; t.places[id] = {id:id, n:"Ort "+i, c:"sight", la:40.72+i*0.002, lo:-73.99, list:"l_main"}; ord(cur).push(id); } renderAll(); return true; })()`);
+  await page.waitForTimeout(400);
+  const more = await page.locator("#kvLine .kv-more").allTextContents();
+  ok(more.length >= 1 && more.every(x => /^\+\d+$/.test(x)), "Keine Sammelkreise bei vielen Stopps: "+JSON.stringify(more));
+  const ln2 = await box("#kvLine"), tp2 = await box("#kvTop"), ai2 = await box("#k2ai");
+  ok(ln2.t >= tp2.b && ln2.b <= ai2.t, "Linie ragt über Kopf oder KI: "+JSON.stringify([tp2, ln2, ai2]));
+  await page.locator("#kvLine .kv-more").last().click(); await page.waitForTimeout(250);
+  ok(await page.locator("#kvLine .kv-more").first().textContent().then(x => /^\+\d+$/.test(x)), "Tipp auf +n rückt die Linie nicht weiter");
+  // Reise-Menü: höher, Stöbern als farbige Zeile direkt unter den Knöpfen
+  await click("#kvTrip"); await page.waitForTimeout(500);
+  ok(await visible("#tripMenu .tm-brwx"), "Stöbern nicht als eigene Zeile");
+  ok((await box("#tripMenu")).t < 130, "Reise-Menü nicht höher gezogen");
+  await click("#tripMenu .tm-brwx"); await page.waitForTimeout(400);
+  ok(await rp(`zsOn()===BRW`) && (await page.locator("#kvTrip").textContent()).includes("Stöbern") && !(await visible("#kvTop .kv-day")) && !(await visible("#kvLine")), "Stöbern: Kopf zeigt nicht nur „Stöbern“");
+}, {safe:{top:47, bottom:34}});
+await test("Kartenansicht V1: Linie antippen = kompakter Plan mit Etappen, Verkehrsmittel dort wählbar, Punkt in die Linie ziehen", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await page.locator("#kvLine .kv-st").first().click(); await page.waitForTimeout(300);
+  ok(await visible("#kvPlan"), "Kompakter Plan geht nicht auf");
+  ok(await page.locator("#kvPlan .kvp-r").count()===3 && !(await page.locator("#kvPlan .dh,#kvPlan h2").count()), "Plan nicht kompakt (Orte) oder mit Kopf");
+  const lg = page.locator("#kvPlan .kvp-lb").first(); ok(await lg.count(), "Keine Etappe zwischen den Orten");
+  await lg.click(); await page.waitForTimeout(250);
+  ok(await page.locator("#kvPlan .kvp-seg [data-mode]").count()===4, "Verkehrsmittel nicht wählbar");
+  const li = +(await page.locator("#kvPlan .kvp-seg [data-mode=car]").getAttribute("data-leg"));
+  await page.locator("#kvPlan .kvp-seg [data-mode=car]").click(); await page.waitForTimeout(300);
+  ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])==="car"`), "Verkehrsmittel nicht übernommen");
+  ok(await visible("#kvPlan"), "Plan schließt beim Wählen");
+  await click("#kvPlan .kvp-x"); await page.waitForTimeout(200);
+  ok(!(await visible("#kvPlan")), "× schließt den Plan nicht");
+  // Wunsch (Joe's Pizza) von der Karte in die Linie ziehen: zwischen Stopp 2 und 3
+  await rp(`map.jumpTo({center:[-73.995, 40.728], zoom:13}); true`); await page.waitForTimeout(700);
+  const q = await rp(`(function(){ var g = $("gl").getBoundingClientRect(), q = pt(P("p6")); return [q[0]+g.left, q[1]+g.top]; })()`);
+  const L = await rp(`(function(){ var b = document.querySelectorAll("#kvLine .kv-st"), r2 = b[1].getBoundingClientRect(), r3 = b[2].getBoundingClientRect(); return [r2.left + r2.width/2, (r2.bottom + r3.top)/2]; })()`);
+  await page.mouse.move(q[0], q[1]); await page.mouse.down(); await page.waitForTimeout(700);
+  await page.mouse.move((q[0]+L[0])/2, (q[1]+L[1])/2, {steps:5}); await page.mouse.move(L[0], L[1], {steps:8}); await page.waitForTimeout(200);
+  ok(await rp(`!!$("kvDropBar") && $("kvLine").classList.contains("kvdrop")`), "Beim Ziehen keine Ablage-Stelle in der Linie");
+  await page.mouse.up(); await page.waitForTimeout(400);
+  ok(await rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()==="p1,p2,p6,p3"`), "Punkt nicht an der Stelle eingeplant: "+await rp(`ord(cur).join()`));
+});
+await test("Kartenansicht V1: unten Suche · Wunschliste · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  ok(await visible("#kvSrch") && await visible("#kvWish") && await visible("#sheetOpen"), "Element unten unvollständig");
+  await click("#kvSrch"); await page.waitForTimeout(700);
+  ok(await visible("#srchPop .sr-fld") && await visible("#srCats"), "Suche nicht in vollem Umfang");
+  const sel = async () => page.evaluate(() => { const e = document.getElementById("kvSel"); const on = e.querySelector("[aria-selected=true]"); return e.hidden ? "" : on && on.getAttribute("data-k"); });
+  ok(await sel()==="s", "Auswahl-Kapsel fehlt über der Suche");
+  ok(await page.evaluate(() => { const k = document.getElementById("kvSel").getBoundingClientRect(), c = document.querySelector("#srchPop .ag-card").getBoundingClientRect(); return k.bottom <= c.top; }), "Kapsel schwebt nicht über dem Bereich");
+  await click("#kvSel [data-k=w]"); await page.waitForTimeout(800);
+  ok(await rp(`$("srchPop").hidden && sheetTab==="wish" && sheetState!=="min"`) && await sel()==="w", "Wechsel zur Wunschliste");
+  await click("#kvSel [data-k=d]"); await page.waitForTimeout(600);
+  ok(await rp(`sheetTab==="day"`) && await sel()==="d", "Wechsel zum Tag");
+  await click("#k2h .k2x"); await page.waitForTimeout(600);
+  ok(await sel()==="", "Kapsel bleibt nach dem Schließen");
+  // Plus: Fächer mit Foto, Mediathek, Ort, Standort und zurücktretendem Hintergrund
+  await click("#k2add"); await page.waitForTimeout(400);
+  const acts = await page.locator("#addMenu.kvfan > button[data-act]").evaluateAll(b => b.map(x => x.getAttribute("data-act")));
+  ok(JSON.stringify(acts)===JSON.stringify(["camshot","libpick","dayadd","locset","addclose"]), "Fächer: "+JSON.stringify(acts));
+  ok(await page.evaluate(() => { const s = document.getElementById("kvScrim"); return !!s && /blur/.test(getComputedStyle(s).backdropFilter || getComputedStyle(s).webkitBackdropFilter || ""); }), "Hintergrund tritt nicht zurück");
+  await click("#addMenu .kvf-x"); await page.waitForTimeout(250);
+  ok(await rp(`$("addMenu").hidden && !$("kvScrim")`), "× schließt den Fächer nicht");
+});
+await test("Kartenansicht V1: Tag wählen zeigt jedes Ziel als eigene Insel", async () => {
+  await seed();
+  await rp(`(function(){ var ds = days(), t = T(); t.orte = [{id:"o1", n:"New York", la:NYC.la, lo:NYC.lo, from:ds[0].key, to:ds[3].key}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:ds[3].key, to:ds[ds.length-1].key}]; renderAll(); return true; })()`);
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvTop .kv-day"); await page.waitForTimeout(500);
+  const isl = await page.locator("#catPop .dp-isl").evaluateAll(a => a.map(x => [x.querySelector(".dp-z b").textContent, x.querySelectorAll(".dp-r").length]));
+  ok(isl.length >= 2 && isl.some(x => x[0]==="Boston" && x[1] >= 1) && isl.reduce((a, x) => a + x[1], 0)===await rp(`days().length`), "Ziele nicht als Inseln: "+JSON.stringify(isl));
+});
+await test("Suche: mehrere Arten gleichzeitig wählbar (Mehrfachauswahl)", async () => {
+  await seed(); await rp(`openSearch(false); true`); await page.waitForTimeout(500);
+  await click("#srCats [data-v=essen]"); await page.waitForTimeout(150); await click("#srCats [data-v=park]"); await page.waitForTimeout(150);
+  ok(await rp(`srCats().sort().join()==="essen,park"`), "Zweite Art ersetzt die erste: "+await rp(`srch.cat`));
+  const on = await page.locator("#srCats [aria-selected=true]").evaluateAll(b => b.map(x => x.getAttribute("data-v")).sort());
+  ok(JSON.stringify(on)==='["essen","park"]', "Knöpfe zeigen nicht beide Arten: "+JSON.stringify(on));
+  ok(await rp(`srchCatOk({c:"park"}) && srchCatOk({c:"essen"}) && !srchCatOk({c:"bar"})`), "Filter lässt nicht beide Arten durch");
+  await click("#srCats [data-v=essen]"); await page.waitForTimeout(150);
+  ok(await rp(`srch.cat==="park"`), "Erneutes Antippen nimmt die Art nicht heraus");
+  await click("#srCats [data-v=\"\"]"); await page.waitForTimeout(150);
+  ok(await rp(`srch.cat===""`), "„Alle“ setzt nicht zurück");
+});
 await test("Navigationsleiste unten: deckendes Formular (Neue Reise) blendet die Leiste aus, quer bleibt sie oben", async () => {
   await seed(); await rp(`openProfile(); true`); await page.waitForTimeout(250);
   await click("#profView [data-act=pfnew]"); await page.waitForTimeout(800);
@@ -355,6 +454,13 @@ await test("Statusleiste: Karte reicht bis oben, Glas-Unschärfe unter der Statu
   const pf = await page.evaluate(() => { const out = []; for(const y of [10, 40, 60, 80, 100]) for(const e of document.elementsFromPoint(200, y)){ if(e.closest(".profview")) break; const c = getComputedStyle(e); if(/blur/.test(c.backdropFilter || c.webkitBackdropFilter || "") || /blur/.test(c.filter)) out.push(y+":"+(e.id || e.className)); }
     const sm = document.elementsFromPoint(200, 40); return {out, page:!!document.querySelector(".profview"), mapOnTop:sm.length && !!sm[0].closest("#map")}; });
   ok(pf.page && !pf.mapOnTop && !pf.out.length && !(await page.evaluate(() => document.querySelector("#sbBar"))), "Über dem Profil liegt oben eine Unschärfe: "+JSON.stringify(pf));
+  // … und unter einer Seite ist auch der Karten-Schleier ganz aus (am iPhone schlug er auf die Seite durch, IMG_3345); alle Unschärfen im oberen Bereich gehören zur Seite selbst
+  const blurTop = () => page.evaluate(() => [].filter.call(document.querySelectorAll("body *"), e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return /blur/.test(c.backdropFilter || c.webkitBackdropFilter || "") && r.width > 40 && r.height > 2 && r.top < 110 && r.bottom > 5 && c.visibility!=="hidden" && !e.closest("[hidden]") && !e.closest(".profview"); }).map(e => e.id || e.parentElement.id || e.className));
+  ok(!(await blurTop()).length, "Unter/über dem Profil liegt oben noch eine Unschärfe: "+JSON.stringify(await blurTop()));
+  await rp(`closeProfile(); true`); await page.waitForTimeout(700);
+  ok((await blurTop()).filter(x => x==="sbMap").length===3, "Zurück auf der Karte fehlt die Glas-Unschärfe: "+JSON.stringify(await blurTop()));
+  await rp(`$("sheetOpen").click(); true`); await page.waitForTimeout(400); await rp(`setSheet("full"); true`); await page.waitForTimeout(900);
+  ok(!(await blurTop()).includes("sbMap"), "Hoher Tagesplan-Bereich: Karten-Schleier liegt noch darunter: "+JSON.stringify(await blurTop()));
   await shot("statusleiste-glas");
 }, {safe:{top:47, bottom:34}});
 await test("Statusleiste: App vom Home-Bildschirm füllt den Bildschirm bis unten (iOS-Fehler kurze Fläche, IMG_3339), Seite wird nie scrollbar", async () => {
@@ -11229,21 +11335,21 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
   ok(await rp(`k2()`), "Aufbau 2E auf dem Telefon hoch nicht aktiv");
   ok(!(await visible(".toprow")) && !(await visible("#rail")) && !(await visible("#tripBtn")), "Reise-/Tag-Kapsel oder Tagesleiste noch auf der Karte");
-  for(const sel of ["#k2ai", "#sheetOpen", "#k2add"]) ok(await visible(sel) && await insideViewport(sel), "Unten fehlt: "+sel);
-  const bar = await page.evaluate(() => { const b = document.getElementById("sheetOpen"), s = b.querySelector(".k2t small"), q = id => document.getElementById(id).getBoundingClientRect();
-    return {t:b.querySelector(".k2t b").textContent, sub:s.textContent, cut:[...s.children].some(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1), y:[q("k2ai"), q("sheetOpen"), q("k2add")].map(r => Math.round(r.top + r.height/2)), x:[q("k2ai").right <= q("sheetOpen").left, q("sheetOpen").right <= q("k2add").left]}; });
-  ok(bar.t==="Planung" && /Mo|Di|Mi|Do|Fr|Sa|So/.test(bar.sub), "Leiste zeigt beim Bearbeiten nicht „Planung“ mit Tag: "+JSON.stringify(bar));
-  ok(!bar.cut && bar.y.every(y => Math.abs(y - bar.y[0]) <= 1) && bar.x.every(Boolean), "KI · Leiste · + nicht in einer Reihe oder Text angeschnitten: "+JSON.stringify(bar));
+  for(const sel of ["#k2ai", "#kvSrch", "#kvWish", "#sheetOpen", "#k2add"]) ok(await visible(sel) && await insideViewport(sel), "Unten fehlt: "+sel);
+  // Vorschlag 1: KI · [Suchen ☆ Tagebuch] · + in einer Reihe
+  const bar = await page.evaluate(() => { const q = id => document.getElementById(id).getBoundingClientRect();
+    return {y:[q("k2ai"), q("kvBar"), q("k2add")].map(r => Math.round(r.top + r.height/2)), x:[q("k2ai").right <= q("kvBar").left, q("kvBar").right <= q("k2add").left]}; });
+  ok(bar.y.every(y => Math.abs(y - bar.y[0]) <= 1) && bar.x.every(Boolean), "KI · Suche/Wunschliste/Tagebuch · + nicht in einer Reihe: "+JSON.stringify(bar));
   await shot("k2e-karte");
   // ganze Leiste öffnet nur den Bereich
   await click("#sheetOpen"); await page.waitForTimeout(350);
   ok(await rp(`sheetState!=="min" && tab==="day"`) && !(await visible("#k2dock")), "Leiste öffnet den Bereich nicht");
-  ok(await visible("#k2h #k2trip") && await visible("#k2h .k2day") && await visible("#k2h .k2x"), "Reise ⌄ | Tag ⌄ | × fehlen im Bereich");
+  ok(await visible("#kvTrip") && await visible("#kvTop .kv-day") && await visible("#k2h .k2x"), "Reise ⌄ | Tag ⌄ (Kopfleiste) | × (Bereich) fehlen");
   await shot("k2e-bereich");
-  await click("#k2h .k2day"); ok(await visible("#catPop [data-act=daypick]"), "Tag-Feld öffnet „Tag wählen“ nicht");
+  await click("#kvTop .kv-day"); ok(await visible("#catPop [data-act=daypick]"), "Tag-Kapsel öffnet „Tag wählen“ nicht");
   await rp(`closeCatPop(); true`); await page.waitForTimeout(150);
   // Ferdinand 07.12.: Menü springt beim Aufgehen nicht; geht an „Reise ⌄“ auf (Entwurf B1)
-  const tmf = await page.evaluate(() => new Promise(res => { document.getElementById("k2trip").click(); const m = document.getElementById("tripMenu"), out = []; let n = 0;
+  const tmf = await page.evaluate(() => new Promise(res => { document.getElementById("kvTrip").click(); const m = document.getElementById("tripMenu"), out = []; let n = 0;
     (function f(){ const r = m.getBoundingClientRect(); if(!m.hidden && r.width) out.push(Math.round(r.left)+"/"+Math.round(r.top)); if(++n < 30) requestAnimationFrame(f); else res(out); })(); }));
   const tmL = tmf.slice(-1)[0] || "0/0";
   // Entwurf C1: Bereich gleitet von unten hoch – links immer gleich, oben nur kleiner werdend (kein Sprung zurück)
@@ -11258,12 +11364,12 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await shot("k2e-reiseauswahl");
   // Ferdinand 07.12.: nach dem Schließen (Tipp daneben) darf die Abdunklung nicht stehen bleiben
   const tmTop = await page.evaluate(() => document.getElementById("tripMenu").getBoundingClientRect().top);
-  await page.mouse.click(195, Math.max(5, tmTop - 14)); await page.waitForTimeout(250); // Tipp daneben (über dem Bereich)
+  await page.mouse.click(375, Math.max(5, tmTop - 14)); await page.waitForTimeout(250); // Tipp daneben (über dem Bereich, rechts oben ist frei)
   ok(await page.evaluate(() => document.getElementById("tripMenu").hidden && getComputedStyle(document.body, "::after").content==="none"), "Abdunklung bleibt nach dem Schließen der Reiseauswahl");
-  await click("#k2trip"); await page.waitForTimeout(150); ok(await visible("#tripMenu"), "Reiseauswahl geht nicht wieder auf");
+  await click("#kvTrip"); await page.waitForTimeout(150); ok(await visible("#tripMenu"), "Reiseauswahl geht nicht wieder auf");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
   ok(await page.evaluate(() => getComputedStyle(document.body, "::after").content==="none"), "Abdunklung bleibt nach closeMenus");
-  await click("#k2h .k2x"); ok(await rp(`sheetState==="min"`) && await visible("#k2dock"), "× schließt den Bereich nicht");
+  ok(await rp(`sheetState==="min"`) && await visible("#k2dock"), "Bereich bleibt hinter der Reiseauswahl offen");
   // Werkzeugknopf: Glas-Menü mit Kartenart, 3D, Tagesroute; geht über dem Knopf auf
   await click("#layersBtn"); await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
   ok(await visible("#layers") && await insideViewport("#layers"), "Werkzeug-Menü öffnet nicht im Bild");
@@ -11284,12 +11390,14 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await click("#lTools [data-act=k2fit]"); ok(!(await visible("#layers")), "„Tagesroute zeigen“ schließt das Menü nicht"); await page.waitForTimeout(400);
   // Plus über dem + unten rechts
   await click("#k2add"); await page.evaluate(() => Promise.all(document.getElementById("addMenu").getAnimations().map(a => a.finished.catch(() => {})))); await page.waitForTimeout(150); // Öffnen-Animation (wächst aus dem Knopf)
-  ok(await visible("#addMenu") && await insideViewport("#addMenu"), "Plus-Menü öffnet nicht im Bild");
-  ok(await page.evaluate(() => document.getElementById("addMenu").getBoundingClientRect().bottom <= document.getElementById("k2add").getBoundingClientRect().top), "Plus-Menü verdeckt den +-Knopf");
+  // Vorschlag 1: Fächer im Viertelkreis über dem + (alle Knöpfe im Bild, keiner unter dem +)
+  await page.waitForTimeout(450);
+  ok(await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")];
+    return bs.length===4 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
   // Lupe der Leiste = Kartensuche (auf der Karte), erneut = zu
   // eigene Lupe rechts (Ferdinand 07.12.) = Kartensuche; Lupe der Leiste oben bleibt die allgemeine Suche
-  await click("#k2srch"); ok(await visible("#srchPop") && !(await rp(`gsPage`)), "Lupe rechts öffnet nicht die Kartensuche");
+  await click("#kvSrch"); ok(await visible("#srchPop") && !(await rp(`gsPage`)), "„Suchen“ unten öffnet nicht die Kartensuche");
   await click("#srchPop .sr-x"); ok(!(await visible("#srchPop")), "× schließt die Kartensuche nicht");
   await click("#tbSearch"); ok(await rp(`gsPage`) && !(await visible("#srchPop")), "Lupe oben öffnet nicht die allgemeine Suche");
   await click("#tbMap");
@@ -11378,7 +11486,7 @@ await test("Kartenknöpfe Aufbau 2E: KI rund mit Funken unten links, rechts nur 
   for(const th of ["light", "dark", null]){
     await rp(th ? `document.documentElement.setAttribute("data-theme", "${th}"); 1` : `document.documentElement.removeAttribute("data-theme"); 1`); await page.waitForTimeout(150);
     const g = await mess();
-    ok(JSON.stringify(g.map(x => x.btn))===JSON.stringify([["k2srch"], ["layersBtn"], ["locBtn"]]), "rechts nicht nur Lupe, Werkzeug und Standort: "+JSON.stringify(g));
+    ok(JSON.stringify(g.map(x => x.btn))===JSON.stringify([["layersBtn"], ["locBtn"]]), "rechts nicht nur Werkzeug und Standort (Vorschlag 1: Suche sitzt unten): "+JSON.stringify(g));
     g.forEach(x => ok(Math.abs(x.w - x.h) <= 1 && x.rad >= x.w/2 - 3, "Knopf nicht rund: "+JSON.stringify(x)));
     g.forEach(x => ok(/^rgba?\(/.test(x.bg) && (/^rgb\(/.test(x.bg) || parseFloat(x.bg.split(",")[3]) >= .6) && /blur/.test(x.bf || ""), "Knopf nicht aus hellem Glas (Designsprache Pastell): "+JSON.stringify(x)));
     const want = th==="dark" ? "rgba(44, 44, 46, 0.82)" : "rgba(255, 255, 255, 0.72)"; ok(g[0].bg===want, "Knopffarbe (Designsprache Pastell) "+(th||"Gerät")+": "+g[0].bg);
@@ -12358,7 +12466,8 @@ await test("Startbild: Logo-Start weg; Startseite je nach Lage – laufende Reis
   ok(await visible("#stsBox .sts-cap"), "Kapsel „Der Tag“ fehlt");
   const cap = await page.locator("#stsBox .sts-cap").innerText();
   ok(/Tag 3/.test(cap) && /Als Nächstes: Washington Square Park/.test(cap) && /11:00/.test(cap), "Kapsel ohne Tag/nächsten Stopp/Uhrzeit: "+cap);
-  let m = await box(); ok(m.t < 120 && m.sw <= m.iw + 1, "Kapsel nicht oben oder Seite verschiebbar: "+JSON.stringify(m)); await shot("startseite-tag");
+  let m = await box(); ok(m.t < 120 && m.sw <= m.iw + 1, "Kapsel nicht oben oder Seite verschiebbar: "+JSON.stringify(m));
+  ok(await rp(`insets().top >= document.getElementById("stsBox").getBoundingClientRect().bottom`), "Tagesroute wird nicht unterhalb der Kapsel eingepasst: "+await rp(`insets().top+" / "+document.getElementById("stsBox").getBoundingClientRect().bottom`)); await shot("startseite-tag");
   await page.locator("#stsBox .sts-cap").click();
   await page.waitForFunction(() => window.__rp(`sel==="p2"`), null, {timeout:4000}).catch(() => {});
   ok(await rp(`sel==="p2" && STS.mode==="" && document.getElementById("stsBox").hidden`), "Tipp auf die Kapsel öffnet den nächsten Stopp nicht / Kapsel bleibt");
