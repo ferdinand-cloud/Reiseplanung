@@ -1482,7 +1482,9 @@ function chBackToPg(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop &&
    statt erst nach dem Wischen aufzutauchen (Ferdinand 07.12.2026). Im Vollbild-Chat ist die echte Leiste ausgeblendet. */
 function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!u || !t || chWide()) return;
   // ids bleiben (Gestaltung hängt daran); die Kopie steht im DOM hinter dem Original, getElementById findet weiter das Original
-  var c = t.cloneNode(true); c.classList.add("ch-utop"); c.setAttribute("aria-hidden", "true"); c.inert = true; c.style.top = (u.scrollTop || 0)+"px"; u.appendChild(c); }
+  var c = t.cloneNode(true); c.classList.add("ch-utop"); c.setAttribute("aria-hidden", "true"); c.inert = true;
+  // Leiste unten (Telefon hoch): Kopie an derselben Stelle wie das Original
+  c.style.top = ((u.scrollTop || 0) + (nbOn() ? Math.round(t.getBoundingClientRect().top - u.getBoundingClientRect().top) : 0))+"px"; c.style.bottom = "auto"; u.appendChild(c); }
 /* Zurück zur Chat-Übersicht: dieselbe Scrollposition wie vorher, der Chat, aus dem man kommt, ist sichtbar und kurz markiert */
 var CHRET = {sc:0}, chPopIgn = false, chPopping = false, chSwOn = false;
 function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid = nw ? null : chOpen; if(!el || !chPage || (!cid && !nw)) return;
