@@ -6160,8 +6160,8 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 /* Eigenes Profil: Die Seite (.profview) hat oben Innenabstand Notch+76px, die schwebende Leiste endet bei Notch+66px. Mit top:0 blieb die Reiter-Zeile 10px unter der Leiste hängen und
    Kacheln schienen in der Lücke durch (Fehlerprotokoll 08.12.2026). Jetzt hängt sie bündig an der Leiste (--pf-stick misst pfStick() in 09-profil.js), die Lücke darüber deckt ihr Schatten in Reiterfarbe ab. */
-.profview .pf .pfo-tabs{top:var(--pf-stick,-10px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 3%,var(--sheet))}
-/* festgehalten: randbündig (s. o.) und darüber bis zum oberen Bildschirmrand deckend, hinter der Leiste scheint nichts durch (08.12.2026) */
+.profview .pf .pfo-tabs{top:var(--pf-stick,-10px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:0 max(calc(50vw - 50%),env(safe-area-inset-right,0px)) 0 max(calc(50vw - 50%),env(safe-area-inset-left,0px));box-sizing:border-box;box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 3%,var(--sheet))}
+/* Fläche randbündig, Reiter-Knöpfe per Innenabstand weiter in der Inhaltsspalte (nie unter der Notch, Test „Querformat: unter der Notch“). festgehalten: randbündig (s. o.) und darüber bis zum oberen Bildschirmrand deckend, hinter der Leiste scheint nichts durch (08.12.2026) */
 .profview .pfo-tabs.stuck::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:color-mix(in srgb,var(--ink) 3%,var(--sheet));pointer-events:none}
 .pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
 .pfo-tb svg{width:21px;height:21px}
@@ -6875,6 +6875,7 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #stV .stv-an{background:rgba(12,13,16,.48);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.18)}
 #stV .stv-an p,#stV .stv-an em,#stV .stv-an b{color:#fff !important}
 #hlSt .hls-cap{text-shadow:var(--sttsh)}#hlSt .hls-cap b{font-weight:500}
+#hlSt .hls-cap small,#hlSt .hls-cap b,#stV .stv-n b,#stV .stv-n small,#stV .stv-tx{color:#fff !important;-webkit-text-fill-color:#fff}#hlSt .hls-cap small,#stV .stv-n small{opacity:.9 !important}
 #hlSt .hls-img::after{content:"";position:absolute;left:0;right:0;bottom:0;height:240px;background:linear-gradient(transparent,rgba(0,0,0,.45));pointer-events:none}
 .st-ptx{top:auto;transform:none;left:10px;right:10px;bottom:44px;text-align:left;font:400 13px/1.35 var(--f-body);text-shadow:0 0 2px rgba(0,0,0,.55),0 1px 10px rgba(0,0,0,.6)}
 /* Pop-up-Menüs am Knopf: „Ruhige Glasliste“ (Ferdinand 08.12.2026, Entwurf A, Bilder popup-menues/) – gilt für ALLE kleinen Menüs (#addMenu „+“, #jpMenu ⋯/Auswahl).
@@ -7270,6 +7271,10 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 /* runde Knöpfe immer gleich breit verteilt, auch die gesetzte Bewertung (Ferdinand 08.12.: „Alignment“); lange Stufe ragt mittig über die eigene Spalte */
 #jPop.jpsh .jp-kl.jp-rk > .jp-k,#jPop.jpsh .jp-kl.jp-rk > .jq-r.set{flex:1 1 0;overflow:visible}
 #jPop.jpsh .jp-rk .jq-r .jq-rt{width:max-content;max-width:none}
+/* × und Stift/Auge der Ort-Details schweben über dem gescrollten Inhalt: immer als helles Glas mit Schatten, auch über dunklen Fotos sichtbar (Ferdinand 08.12.) */
+#jPop.jpsh .jp-wrap > .ag-x,#jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);color:#1C1C1E}
+:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .ag-x,:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .ag-x,:root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -21753,7 +21758,7 @@ var TICBUS = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" s
 /* ÖPNV in der Karte eines Ortes: eingeklappt nur eine Zeile, ausgeklappt Stationen, Linien und Abfahrten */
 var trOpen = false, trFor = null;
 function stationLine(p){
-  if(isRO()) return ""; // Beobachter: keine öffentlichen Verkehrsmittel
+  if(isViewer()) return ""; // Beobachter: keine öffentlichen Verkehrsmittel; im eigenen Ansichtsmodus schon (Ferdinand 08.12.)
   var key = p.id || (p.la+","+p.lo); if(trFor!==key){ trFor = key; trOpen = false; }
   var full = stationLineFull(p); if(!full) return "";
   var x = nearStation(p);
@@ -24147,8 +24152,14 @@ function renderJPop(){
   var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); var jpn = jcd.querySelector(":scope > .edpen"); if(jpn) jw.appendChild(jpn);
     // die ganze Hülle (Karte + × + Stift/Auge) fährt ein und wird gewischt – sonst blieben × und Stift stehen (Ferdinand 08.12.2026)
     if(was) jw.style.setProperty("animation", "none", "important"); }
+  // Scrollstand NACH dem Einhängen in die Hülle setzen: Verschieben im DOM setzt scrollTop auf 0 (Sprung nach oben beim Aufklappen, Ferdinand 08.12.)
+  if(was){ var jb2 = el.querySelector(".jp-body"); if(jb2) jb2.scrollTop = st0; }
   if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
+/* REGEL Aufklappen (Ferdinand 08.12.): nie wegspringen – der aufgeklappte Inhalt wird ganz sichtbar (nur so weit scrollen wie nötig) */
+function jpReveal(sel){ var el = $("jPop"); if(!el || el.hidden) return; var b = el.querySelector(".jp-body"), x = el.querySelector(sel); if(!b || !x) return;
+  var br = b.getBoundingClientRect(), xr = x.getBoundingClientRect(), pad = 12;
+  if(xr.bottom > br.bottom - pad) b.scrollTop += Math.min(xr.bottom - br.bottom + pad, xr.top - br.top - pad); }
 /* Notiz wächst mit dem Text – nie abgeschnitten (Ferdinand 07.12.) */
 function jpGrow(t){ if(!t || t.tagName!=="TEXTAREA") return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2)+"px"; }
 document.addEventListener("input", function(e){ if(e.target && e.target.id==="nText") jpGrow(e.target); });
@@ -27428,13 +27439,13 @@ document.addEventListener("click", function(e){
     case "flhotel": var fhD = dayByKey(t.getAttribute("data-day")); if(fhD && fhD.hotel) navPick(fhD.hotel, t, "noext"); break;
     case "appick": apPick(t.getAttribute("data-path"), +t.getAttribute("data-i")); break;
     case "apclr": apClear(t.getAttribute("data-path")); break;
-    case "tropen": trOpen = !trOpen; renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
+    case "tropen": trOpen = !trOpen; renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(trOpen) jpReveal(".jp-infs .trbox.open"); } break;
     case "htbd": var hx = tdraft && tdraft.hotels[+t.getAttribute("data-i")]; if(hx){ hx.tbd = !hx.tbd; tdraft.ok = hx.tbd ? "" : "hotels."+t.getAttribute("data-i"); tdraft.err = ""; renderSheet(); } break;
     case "zoffer": zOffer(S.cur); break;
     case "zofferhint": var zht = t.getAttribute("data-tid"); $("toast").hidden = true; clearTimeout(toastTimer); if(S.trips[zht]) zTake(zht, zOfferItems(zht)); break;
     case "rngopen": rngOpen(t.getAttribute("data-f")); break;
-    case "ohopen": ohOpen = ohOpen===t.getAttribute("data-id") ? null : t.getAttribute("data-id"); renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
-    case "depopen": var dsi = t.getAttribute("data-st"); depOpen[dsi] = !depOpen[dsi]; renderCard(); if(jp && !jp.view && !$("jPop").hidden) renderJPop(); break;
+    case "ohopen": ohOpen = ohOpen===t.getAttribute("data-id") ? null : t.getAttribute("data-id"); renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(ohOpen) jpReveal(".jp-infs .ohbox.open"); } break;
+    case "depopen": var dsi = t.getAttribute("data-st"); depOpen[dsi] = !depOpen[dsi]; renderCard(); if(jp && !jp.view && !$("jPop").hidden){ renderJPop(); if(depOpen[dsi]) jpReveal(".jp-infs .trbox"); } break;
     case "jgtoggle": var jgk = t.getAttribute("data-k"); if(jgOpen[jgk]) delete jgOpen[jgk]; else jgOpen[jgk] = 1; lsSet("rp-jg", JSON.stringify(jgOpen)); renderSheet(); break;
     case "dgpick": closeJpMore(); openDgPop(t.getAttribute("data-day"), dgFor(t.getAttribute("data-day"), t.getAttribute("data-pid")), t.getAttribute("data-pid")); break;
     case "dgedit": openDgPop(t.getAttribute("data-day"), t.getAttribute("data-g")); break;

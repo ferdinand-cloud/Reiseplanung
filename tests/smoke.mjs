@@ -7648,6 +7648,9 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   ok(await rp(`!$("hlSt").hidden && $("hlSt").querySelectorAll(".hls-bars i").length===2 && $("hlSt").querySelector(".hls-cap").textContent.indexOf("Brooklyn Bridge")===0`), "Story öffnet nicht richtig");
   await shot("highlight-story");
   { const bad = await stLesbar("#hlSt", [".hls-n", ".hls-b", ".hls-cap"]); ok(!bad, "Highlight-Story: Text/Knöpfe ohne weichen Schatten: "+bad); }
+  // zweite Zeile (Ort/Stadt) weiß, nicht grau aus allgemeiner small-Regel (Ferdinand 08.12., IMG_3310)
+  await rp(`$("hlSt").querySelector(".hls-cap").innerHTML = "<b>Central Park</b><small>New York</small>"; true`);
+  ok(await rp(`[].every.call($("hlSt").querySelectorAll(".hls-cap b,.hls-cap small"), function(n){ var c = getComputedStyle(n); return c.color==="rgb(255, 255, 255)" && +c.opacity >= .85; })`), "Highlight: zweite Zeile nicht weiß: "+await rp(`getComputedStyle($("hlSt").querySelector(".hls-cap small")).color`));
   // kein Seitenzoom in der Story (Ferdinand 07.12.: Zoomen → verzogen/Absturz)
   // Wischen nach unten: kurz und langsam → federt zurück, Story bleibt; weit → schließt (gemeinsame Funktion pullDown)
   const cdpH = await page.context().newCDPSession(page);
@@ -10443,7 +10446,10 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   // Ferdinand 08.12.: auch bei Wünsche/Cafés bleibt das Karten-Menü stehen (zugeklappte Kategorien nehmen keinen Platz ein)
   const lay = () => page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return [r.top, r.height].map(Math.round).join(); });
   ok(await page.evaluate(() => ["wishCats","poiCats"].every(id => document.getElementById(id).getBoundingClientRect().height===0)), "zugeklappte Kategorien nehmen im Karten-Menü Platz ein");
-  const w1 = await lay();
+  // erst messen, wenn das Karten-Menü zur Ruhe gekommen ist (Hinweise wie „Bezirke werden geladen“ kommen asynchron – unter Last im Volltest später)
+  const still = async () => { let a = await lay(); for(let i = 0; i < 10; i++){ await page.waitForTimeout(150); const b = await lay(); if(a===b) return a; a = b; } return a; };
+  await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  const w1 = await still();
   await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
   const w2 = await lay(); ok(w1===w2, "Karten-Menü verändert sich beim Öffnen von Wünsche: "+w1+" → "+w2);
   ok(await page.evaluate(() => document.getElementById("lsT").textContent==="Wünsche" && document.getElementById("laySub").contains(document.getElementById("wishCats"))) && await visible("#wishCats .pc"), "Wünsche-Filter nicht im Bereich");
@@ -10452,7 +10458,7 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   await page.mouse.click(195, (await page.locator("#layers .l-hd b").boundingBox()).y + 8); await page.waitForTimeout(250);
   ok(!(await visible("#laySub")) && await visible("#layers") && await rp(`layers.wish`)===w0, "Tipp aufs Karten-Menü schließt den Filter-Bereich nicht (oder schaltet um)");
   // Cafés: Kategorien; Tipp auf die Karte schließt alles
-  const p1 = await lay();
+  const p1 = await still();
   await page.locator("#lKbs [data-k=poi]").click(); await page.waitForTimeout(400);
   const p2 = await lay(); ok(p1===p2, "Karten-Menü verändert sich beim Öffnen von Cafés: "+p1+" → "+p2);
   ok(await page.evaluate(() => /Cafés/.test(document.getElementById("lsT").textContent)) && await visible("#poiCats .pc"), "Cafés-Filter nicht im Bereich");
@@ -10581,6 +10587,16 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
   const al = await page.evaluate(() => { const c = document.querySelector("#jPop .ag-card.jp").getBoundingClientRect(), xs = [...document.querySelectorAll("#jPop .jp-rk .jp-o")].map(e => { const r = e.getBoundingClientRect(); return r.left + r.width/2; }); return {xs, mid:c.left + c.width/2}; });
   const dd = al.xs.slice(1).map((x, i) => x - al.xs[i]);
   ok(al.xs.length===3 && Math.max(...dd) - Math.min(...dd) <= 2 && Math.abs(al.xs[1] - al.mid) <= 2, "runde Knöpfe ungleich verteilt: "+JSON.stringify(al));
+  // × und Stift: deckendes helles Glas, auch über dunklen Fotos sichtbar (Ferdinand 08.12.)
+  const xb = await page.evaluate(() => [...document.querySelectorAll("#jPop .jp-wrap > .ag-x, #jPop .jp-wrap > .edpen")].map(e => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number); return (m[3]===undefined ? 1 : m[3]) >= .8 && m[0] > 200; }));
+  ok(xb.length===2 && xb.every(Boolean), "× oder Stift nicht deckend hell: "+JSON.stringify(xb));
+  // ÖPNV auch in der Ansicht; Aufklappen springt nicht nach oben, der aufgeklappte Inhalt wird sichtbar (Ferdinand 08.12.)
+  ok(await page.locator("#jPop .jp-infs [data-act=tropen]").count()===1, "ÖPNV fehlt im Ansichtsmodus");
+  await page.evaluate(() => { const b = document.querySelector("#jPop .jp-body"), t = document.querySelector("#jPop .jp-infs .trbox"); b.scrollTop += t.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom + 4; });
+  const st1 = await page.evaluate(() => document.querySelector("#jPop .jp-body").scrollTop);
+  await page.locator("#jPop .jp-infs [data-act=tropen]").click(); await page.waitForTimeout(250);
+  const tv = await page.evaluate(() => { const b = document.querySelector("#jPop .jp-body"), t = document.querySelector("#jPop .jp-infs .trbox.open"), br = b.getBoundingClientRect(), tr = t ? t.getBoundingClientRect() : null; return {st:b.scrollTop, open:!!t, top:tr && tr.top - br.top, bot:tr && br.bottom - tr.bottom}; });
+  ok(tv.open && tv.st >= st1 - 2 && tv.top >= 0 && tv.bot >= 0, "Aufklappen springt weg oder ÖPNV nicht sichtbar: vorher "+st1+" "+JSON.stringify(tv));
   await rp(`closeJPop(); setTripMode("edit"); true`);
 });
 

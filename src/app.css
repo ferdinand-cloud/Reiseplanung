@@ -6137,8 +6137,8 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 /* Eigenes Profil: Die Seite (.profview) hat oben Innenabstand Notch+76px, die schwebende Leiste endet bei Notch+66px. Mit top:0 blieb die Reiter-Zeile 10px unter der Leiste hängen und
    Kacheln schienen in der Lücke durch (Fehlerprotokoll 08.12.2026). Jetzt hängt sie bündig an der Leiste (--pf-stick misst pfStick() in 09-profil.js), die Lücke darüber deckt ihr Schatten in Reiterfarbe ab. */
-.profview .pf .pfo-tabs{top:var(--pf-stick,-10px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 3%,var(--sheet))}
-/* festgehalten: randbündig (s. o.) und darüber bis zum oberen Bildschirmrand deckend, hinter der Leiste scheint nichts durch (08.12.2026) */
+.profview .pf .pfo-tabs{top:var(--pf-stick,-10px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:0 max(calc(50vw - 50%),env(safe-area-inset-right,0px)) 0 max(calc(50vw - 50%),env(safe-area-inset-left,0px));box-sizing:border-box;box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 3%,var(--sheet))}
+/* Fläche randbündig, Reiter-Knöpfe per Innenabstand weiter in der Inhaltsspalte (nie unter der Notch, Test „Querformat: unter der Notch“). festgehalten: randbündig (s. o.) und darüber bis zum oberen Bildschirmrand deckend, hinter der Leiste scheint nichts durch (08.12.2026) */
 .profview .pfo-tabs.stuck::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:color-mix(in srgb,var(--ink) 3%,var(--sheet));pointer-events:none}
 .pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
 .pfo-tb svg{width:21px;height:21px}
@@ -6852,6 +6852,7 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #stV .stv-an{background:rgba(12,13,16,.48);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.18)}
 #stV .stv-an p,#stV .stv-an em,#stV .stv-an b{color:#fff !important}
 #hlSt .hls-cap{text-shadow:var(--sttsh)}#hlSt .hls-cap b{font-weight:500}
+#hlSt .hls-cap small,#hlSt .hls-cap b,#stV .stv-n b,#stV .stv-n small,#stV .stv-tx{color:#fff !important;-webkit-text-fill-color:#fff}#hlSt .hls-cap small,#stV .stv-n small{opacity:.9 !important}
 #hlSt .hls-img::after{content:"";position:absolute;left:0;right:0;bottom:0;height:240px;background:linear-gradient(transparent,rgba(0,0,0,.45));pointer-events:none}
 .st-ptx{top:auto;transform:none;left:10px;right:10px;bottom:44px;text-align:left;font:400 13px/1.35 var(--f-body);text-shadow:0 0 2px rgba(0,0,0,.55),0 1px 10px rgba(0,0,0,.6)}
 /* Pop-up-Menüs am Knopf: „Ruhige Glasliste“ (Ferdinand 08.12.2026, Entwurf A, Bilder popup-menues/) – gilt für ALLE kleinen Menüs (#addMenu „+“, #jpMenu ⋯/Auswahl).
@@ -7247,3 +7248,7 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 /* runde Knöpfe immer gleich breit verteilt, auch die gesetzte Bewertung (Ferdinand 08.12.: „Alignment“); lange Stufe ragt mittig über die eigene Spalte */
 #jPop.jpsh .jp-kl.jp-rk > .jp-k,#jPop.jpsh .jp-kl.jp-rk > .jq-r.set{flex:1 1 0;overflow:visible}
 #jPop.jpsh .jp-rk .jq-r .jq-rt{width:max-content;max-width:none}
+/* × und Stift/Auge der Ort-Details schweben über dem gescrollten Inhalt: immer als helles Glas mit Schatten, auch über dunklen Fotos sichtbar (Ferdinand 08.12.) */
+#jPop.jpsh .jp-wrap > .ag-x,#jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);color:#1C1C1E}
+:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .ag-x,:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .ag-x,:root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)} }
