@@ -498,6 +498,31 @@ await test("Kartenansicht V1: Kopf von Gemerkt und Plan ohne leere Zeile (erste 
   const j = await row("#body .jflow > .k2meta");
   ok(j && j.dy <= 4 && j.gap <= 36 && j.hit, "Unterwegs/Tagebuch: × liegt über der Liste statt neben der ersten Zeile: "+JSON.stringify(j));
 });
+// REGEL Symbole filigran (Ferdinand 08.12.2026): Strich in echten px – Text 1,0 · Listen 1,1 · größer 1,25 · Fotos 1,8; gewählter Reiter gefüllt
+const symCheck = () => page.evaluate(() => { const W = {t:1, l:1.1, g:1.25, f:1.8}, bad = [], n = {};
+  document.querySelectorAll("svg[data-sw]").forEach(s => { const r = s.getBoundingClientRect(); if(!r.width || s.querySelector("use")) return;
+    const el = [...s.querySelectorAll("path,circle,rect,line,polyline,polygon,ellipse")].find(e => getComputedStyle(e).stroke!=="none"); if(!el) return;
+    const px = parseFloat(getComputedStyle(el).strokeWidth) * parseFloat(getComputedStyle(s).width) / s.viewBox.baseVal.width;
+    n[s.dataset.sw] = (n[s.dataset.sw]||0) + 1; if(Math.abs(px - W[s.dataset.sw]) > .06) bad.push((s.parentElement.id||s.parentElement.className)+" "+s.dataset.sw+" "+px.toFixed(2)); });
+  return {bad, n}; });
+await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
+  let c = await symCheck();
+  ok(!c.bad.length && c.n.g && (c.n.l || c.n.t), "Strichstärken falsch: "+JSON.stringify(c));
+  const tb = await page.evaluate(() => { const px = s => parseFloat(getComputedStyle(s).width) / s.viewBox.baseVal.width; const sv = document.querySelector("#tbList svg"), p = sv.querySelector("path");
+    return {sw:parseFloat(getComputedStyle(p).strokeWidth) * px(sv), on:getComputedStyle(document.querySelector("#tbMap.on svg path")).fill, off:getComputedStyle(document.querySelector("#tbChat svg path")).fill}; });
+  ok(Math.abs(tb.sw - 1.25) < .06 && tb.on!=="none" && tb.off==="none", "Leiste: "+JSON.stringify(tb));
+  await click("#k2add"); await page.waitForTimeout(500);
+  c = await symCheck(); ok(!c.bad.length, "Plus-Fächer: "+JSON.stringify(c.bad));
+  await rp(`closeAddMenu(); true`);
+  await click("#tbChat"); await page.waitForTimeout(600);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#tbChat svg path")).fill!=="none" && getComputedStyle(document.querySelector("#tbMap svg path")).fill==="none"), "Gewählter Reiter nicht gefüllt / alter noch gefüllt");
+  await click("#tbMap"); await page.waitForTimeout(500);
+  await rp(`openJPop("p4", dayOf("p4"), "ph_a")`); await page.waitForTimeout(600);
+  const f = await page.evaluate(() => [...document.querySelectorAll("#pvLayer .pv-side svg")].filter(s => s.getBoundingClientRect().width).map(s => s.dataset.sw));
+  ok(f.length && f.every(x => x==="f"), "Foto-Knöpfe nicht kräftiger: "+JSON.stringify(f));
+  c = await symCheck(); ok(!c.bad.length, "Foto-Ansicht: "+JSON.stringify(c.bad));
+});
 await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   ok(await visible("#kvSrch") && await visible("#kvWish") && await visible("#sheetOpen"), "Element unten unvollständig");

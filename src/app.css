@@ -7529,7 +7529,6 @@ body.k2e .sheet .grab{position:relative;min-height:48px}
 :root[data-theme="dark"] .kvscrim{background:rgba(10,12,16,.28) !important}
 #addMenu.kvfan>button:not(.kvf-x){width:54px;height:54px;margin:-27px 0 0 -27px;display:block}
 #addMenu.kvfan>button:not(.kvf-x) .ai{background:color-mix(in srgb,var(--sheet,#fff) 82%,transparent) !important;-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:.5px solid rgba(255,255,255,.7)}
-#addMenu.kvfan>button .ai svg,#addMenu.kvfan>button .ai svg *{stroke-width:1.4 !important}
 #addMenu.kvfan>button .kvf-l{position:absolute;left:calc(27px + var(--lx,0px));top:calc(27px + var(--ly,0px));transform:translate(-100%,-50%);height:18px;font:500 14px/18px var(--f-body);color:var(--ink);pointer-events:none;
   text-shadow:0 0 2px var(--bg,#fff),0 0 6px var(--bg,#fff),0 0 12px var(--bg,#fff)}
 #addMenu.kvfan>button.kvf-x .ai,#addMenu.kvfan>button.kvf-x>svg{background:color-mix(in srgb,var(--ink) 88%,transparent)}
@@ -7662,3 +7661,15 @@ body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
   /* Suche wie Gemerkt und Plan: Tageslinie links bleibt (nur ganz hoch weicht sie, wie beim Bereich) */
   body.k2e.kvcap.srch-open:not(.profopen):not(.navon):not(.sheetfull):not(.k2tm):not(.mapspace):not(.kvp-on):not(:has(#srchPop.kv-hi)) .kvline{visibility:visible}
 }
+
+/* ===== REGEL Symbole filigran (Ferdinand 08.12.2026, regel-symbole-filigran) =====
+   Strich in echten Pixeln: im Text 1,0 · Listen 1,1 · größer 1,25 · auf Fotos/Stories 1,8. --sw (in Rastereinheiten) setzt 25-symbole-fein.js je Symbol.
+   Gilt für Inline-Symbole und <use> auf <symbol> (--sw erbt in die Kopie). Gewählt = gefüllt statt kräftiger. */
+svg[data-sw] [stroke="currentColor"],
+svg[data-sw][stroke="currentColor"] :is(path,circle,rect,line,polyline,polygon,ellipse):not([stroke]){stroke-width:var(--sw) !important}
+symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
+/* gewählt: Reiter der Leiste und Auswahl-Kapsel der Kartenansicht gefüllt; innere Linien in der Fläche der Leiste ausgespart */
+:is(.tabbar .tb.on:not(#tbSearch),#kvSel button.on:not([data-k="s"])) svg :is(path,circle,rect,polygon,ellipse){fill:currentColor}   /* Lupe hat wie bei Apple keine gefüllte Form */
+:is(#tbMap,#tbDisc).on svg > :nth-child(2){fill:var(--pg-top,#fff);stroke:var(--pg-top,#fff)}
+#tbMap.on svg > :nth-child(2){fill:none}
+
