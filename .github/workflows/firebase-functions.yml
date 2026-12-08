@@ -1,0 +1,79 @@
+# Server-Teil (functions/) nach Firebase bringen: Push bei Chat-Nachrichten + stufenweise Notbremse.
+# Sicherheit (Prüfung 08.12.2026, analyse-reifegrad/push-sicherheit-pruefung.md):
+# - KEIN Schlüssel in GitHub: Anmeldung bei Google per Workload Identity Federation, nur dieses Repo, nur main, nur diese Datei.
+# - Jeder Lauf wartet auf Ferdinands Klick „Approve“ (GitHub-Umgebung „produktion“ mit Pflicht-Freigabe).
+# - Fremd-Actions per Commit-Hash festgenagelt, firebase-tools mit fester Version.
+# Startet nur bei Änderungen in functions/ auf main oder von Hand.
+name: Firebase Functions
+on:
+  push:
+    branches: [main]
+    paths: ["functions/**", "firebase.json", ".github/workflows/firebase-functions.yml"]
+  workflow_dispatch:
+concurrency:
+  group: firebase-functions
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  PROJEKT: reiseplan-849ef
+  FIREBASE_TOOLS: firebase-tools@15.38.1
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Tests
+        working-directory: functions
+        run: |
+          npm ci
+          npm test
+  hochladen:
+    needs: pruefen
+    # Erst wenn Ferdinand die Anmeldung eingerichtet hat (Repo-Variable WIF_PROVIDER), sonst wird nur geprüft
+    if: vars.WIF_PROVIDER != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: produktion          # Pflicht-Freigabe durch Ferdinand
+    permissions:
+      contents: read
+      id-token: write                # nur für die schlüssellose Anmeldung bei Google
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Anmeldung bei Google (ohne Schlüssel)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.WIF_SA }}
+      - name: Abhängigkeiten
+        working-directory: functions
+        run: npm ci
+      - name: Region der Firestore-Datenbank
+        run: |
+          LOC=$(gcloud firestore databases describe --database='(default)' --project="$PROJEKT" --format='value(locationId)')
+          case "$LOC" in
+            nam5) REG=us-central1 ;;
+            eur3) REG=europe-west1 ;;
+            "") echo "::error::Firestore-Ort nicht lesbar"; exit 1 ;;
+            *) REG="$LOC" ;;
+          esac
+          echo "Firestore: $LOC → Functions-Region: $REG"
+          echo "REGION=$REG" >> "$GITHUB_ENV"
+          printf 'REGION=%s\nPROJEKT=%s\n' "$REG" "$PROJEKT" > functions/.env
+      - name: VAPID-Schlüssel sicherstellen (einmalig, privater Teil nur in Firestore srv/)
+        working-directory: functions
+        run: node scripts/vapid-sicher.mjs
+      - name: Hochladen
+        run: |
+          npx --yes "$FIREBASE_TOOLS" functions:artifacts:setpolicy --project "$PROJEKT" --location "$REGION" --days 1 --force || echo "::warning::Aufräum-Regel nicht gesetzt"
+          npx --yes "$FIREBASE_TOOLS" deploy --only functions --project "$PROJEKT" --non-interactive --force
+      - name: Aufräumen
+        if: always()
+        run: rm -f functions/.env

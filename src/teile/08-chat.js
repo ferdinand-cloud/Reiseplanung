@@ -119,6 +119,7 @@ function chRefresh(){
 })();
 function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; chBadge(); }
 function openChPage(cid, after, force){
+  if(cid) pushClear(cid);
   // Chat mit unbekanntem Verlauf: erst laden, dann öffnen (kein leerer Chat, der sich danach füllt)
   // höchstens 2,5 s warten (chPre), danach öffnen, auch wenn der Verlauf noch fehlt – er kommt über chSubMsgs nach (sonst Endlosschleife, s. Fehlerprotokoll 07.12. v744)
   if(cid && !force && !CHMC[cid] && fbDb && acct.user){ chPendId = cid; chLdMark(cid, true);

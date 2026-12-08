@@ -431,6 +431,7 @@ function accSubHTML(v){
       "<button type=\"button\" class=\"ag-row\" id=\"onSet\" data-act=\"onset\" role=\"switch\" aria-checked=\""+onOn()+"\"><span class=\"ag-ic\">"+ic("clock")+"</span><span><b>Online-Status</b><small>Im Chat steht „online“ oder „zuletzt online um …“. Aus gilt in beide Richtungen: Andere sehen deinen Status nicht, und du siehst ihren nicht.</small></span><em class=\"sw-mini"+(onOn()?" on":"")+"\"></em></button></div>";
     if(u) h += "<div class=\"ag-lbl\">Personen</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"accview\" data-v=\"friends\"><span class=\"ag-ic\">"+ic("friends")+"</span><span><b>Freunde und Gruppen</b><small>Freunde, Abos, deine Freundesgruppen</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-blk\"><span class=\"ag-ic\">"+ic("ban")+"</span><span><b>Blockiert</b><small>"+(BLK.got ? (BLK.list.length ? BLK.list.length+(BLK.list.length===1 ? " Person" : " Personen") : "Niemand") : "Personen, die dich nicht erreichen")+"</small></span><em class=\"chev\">›</em></button>"+"</div>";
   } else if(v==="s-mitt"){
+    if(u){ h += "<div class=\"ag-lbl\">Push</div>"+pushRowsHTML(); if(!PUSH.cfg) pushCfgLoad().then(refreshPushRows); }
     h += "<div class=\"ag-lbl\">Hinweise in der App</div><div class=\"ag-grp\" id=\"ntKinds\">"+NTK.map(function(k){ var on = ntOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"ntgrp\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
     h += "<p class=\"ag-note\">Aus heißt: kein Hinweis oben im Bild. Unter „Mitteilungen“ im Profil steht alles weiterhin.</p>";
     var mu = (typeof CH!=="undefined" ? CH.list : []).filter(function(c){ return chMuted(c) && !chDelHid(c); });
@@ -588,7 +589,7 @@ function acctDelete(pw){
   acdelOpen("", true);
   var me = u.uid, step = "auth";
   u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
-    step = "data"; return acctWipe(me);
+    step = "data"; return pushAllesWeg(me).then(function(){ return acctWipe(me); });
   }).then(function(){ step = "user"; return u.delete(); }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){

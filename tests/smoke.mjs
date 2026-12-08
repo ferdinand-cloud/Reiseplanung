@@ -9305,6 +9305,39 @@ await test("Chat-Analyse 08.12.: Banner-Tipp über fremdem Profil bzw. Konto-Sei
   await rp(`closeSettings(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
+await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm / an), Vorschau, Gerät abmelden, Tipp öffnet Chat", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__pb = pushBrauchtHome; window.__db0 = fbDb; window.__ps = [];
+    PUSH.cfg = true; PUSH.vapid = ""; PUSH.on = false; closeMenus(); accView = "s-mitt"; openSettings(); true`); await page.waitForTimeout(700);
+  const row = () => rp(`($("pushRows") || {}).textContent || ""`);
+  ok(/Sperrbildschirm/.test(await row()) && /noch nicht verfügbar/.test(await row()), "Ohne Schlüssel nicht als „noch nicht verfügbar“: "+await row());
+  // Schlüssel da, aber Safari-Tab auf dem iPhone → Hinweis Home-Bildschirm
+  await rp(`PUSH.vapid = "BOz"; pushBrauchtHome = function(){ return true; }; refreshPushRows(); true`);
+  ok(/Home-Bildschirm/.test(await row()), "Hinweis Home-Bildschirm fehlt: "+await row());
+  // eingeschaltet (Berechtigung erteilt): Schalter an + Vorschau-Wahl
+  await rp(`pushBrauchtHome = function(){ return false; }; Object.defineProperty(Notification, "permission", {configurable:true, get:function(){ return "granted"; }});
+    var col = function(path){ return {doc:function(id){ var me = {set:function(o){ window.__ps.push(["set", path+"/"+id, o]); return Promise.resolve(); }, delete:function(){ window.__ps.push(["del", path+"/"+id]); return Promise.resolve(); }, collection:function(c){ return col(path+"/"+id+"/"+c); }}; return me; }}; };
+    fbDb = {collection:col}; lsSet("rp-pushsid", "dtest"); lsSet("rp-pushpv", ""); PUSH.on = true; refreshPushRows(); true`);
+  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="true" && !!$("pushPv")`), "Schalter nicht an oder Vorschau fehlt: "+await row());
+  await click('#pushRows [data-act=pushpv][data-v="name"]'); await page.waitForTimeout(200);
+  ok(await rp(`pushPv()==="name" && window.__ps.some(function(x){ return x[0]==="set" && x[1]==="push/"+acct.user.uid && x[2].pv==="name"; })`), "Vorschau nicht gespeichert: "+await rp(`JSON.stringify(window.__ps)`));
+  // Chat-Mitteilungen aus → Server erfährt es
+  await click('#acctPop [data-act=ntgrp][data-k="chat"]'); await page.waitForTimeout(200);
+  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.chat===true; })`), "Chat aus nicht an den Server gemeldet");
+  await click('#acctPop [data-act=ntgrp][data-k="chat"]'); await page.waitForTimeout(200);
+  // Ausschalten = Gerät abmelden
+  await click('#pushRows [data-act=pushset]'); await page.waitForTimeout(400);
+  ok(await rp(`window.__ps.some(function(x){ return x[0]==="del" && x[1]==="push/"+acct.user.uid+"/subs/dtest"; }) && !PUSH.on && !lsGet("rp-pushsid")`), "Gerät nicht abgemeldet: "+await rp(`JSON.stringify(window.__ps)`));
+  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && !$("pushPv")`), "Schalter nach Aus nicht aus");
+  // Tipp auf Mitteilung (Nachricht vom Service Worker) öffnet den Chat; ungültige Kennung wird ignoriert
+  await rp(`fbDb = window.__db0; closeSettings(); window.__op = []; window.__ocp = openChPage; openChPage = function(id){ window.__op.push(id); };
+    CH.got = true; CH.byId = {c_push:{id:"c_push", members:["u_me", "u_x"]}}; pushOpenChat("c_push"); pushOpenChat("../x"); true`); await page.waitForTimeout(400);
+  ok(await rp(`window.__op.length===1 && window.__op[0]==="c_push"`), "Chat nicht geöffnet: "+await rp(`JSON.stringify(window.__op)`));
+  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
+  ok(/addEventListener\("push"/.test(sw) && /notificationclick/.test(sw) && /rpPush/.test(sw), "Service Worker ohne Push-Empfang");
+  await rp(`openChPage = window.__ocp; pushBrauchtHome = window.__pb; delete Notification.permission; PUSH.on = false; PUSH.vapid = ""; PUSH.cfg = false; lsSet("rp-pushpv", ""); CH.byId = {}; CH.list = []; CH.got = false; true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];

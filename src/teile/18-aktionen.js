@@ -468,7 +468,9 @@ document.addEventListener("click", function(e){
     case "editprof": closeMenus(); accView = "s-konto"; openSettings(); break;   // Zurück führt aufs Profil, woher man kam (nicht zur Konto-Hauptseite)
     case "dlall": dlAllData(); break;
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
-    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
+    case "pushset": if(PUSH.on) pushAus(); else pushEin(); break;
+    case "pushpv": pushSetPv(t.getAttribute("data-v")); break;
+    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); if(ntk==="chat") pushPrefSave(); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
@@ -849,14 +851,14 @@ document.addEventListener("click", function(e){
     case "vcheck": acct.vmsg = "Prüfe …"; renderGate(true); verifyCheck(true); break;
     case "bootgo": blog("Ohne Reisen fortgefahren"); bootDone(); break;
     case "vresend": sendVerify().then(function(){ acct.vmsg = "Neue E-Mail ist unterwegs."; renderGate(true); }, function(e){ acct.vmsg = /too-many/.test(e && e.code || "") ? "Gerade erst gesendet – bitte ein paar Minuten warten." : acctErr(e); renderGate(true); }); break;
-    case "vout": window.firebase.auth().signOut(); break;
+    case "vout": pushAusDann(function(){ window.firebase.auth().signOut(); }); break;
     case "acforgot": var cf = acctCreds(); if(!cf.email){ setAcct("off", "Bitte zuerst die E-Mail eingeben."); break; }
       window.firebase.auth().sendPasswordResetEmail(cf.email).then(function(){ setAcct("off", "Wir haben dir einen Link zum Zurücksetzen geschickt. Danach hier mit dem neuen Passwort anmelden."); }, function(e){ setAcct("off", acctErr(e)); });
       break;
-    case "acout": closeSettings(); window.firebase.auth().signOut().then(function(){
+    case "acout": closeSettings(); pushAusDann(function(){ window.firebase.auth().signOut().then(function(){
         // Gerät freigeben: lokale Kopie entfernen, sie liegt im Konto
         acctLocalClear("Abgemeldet.");
-      }); break;
+      }); }); break;
     case "acdel": acdelOpen(""); break;
     case "pwopen": pwOpen(""); break;
     case "openacct": closeMenus(); accView = "main"; openSettings(); break;

@@ -1,0 +1,17 @@
+{
+  "name": "reiseplan-functions",
+  "private": true,
+  "description": "Server-Teil der Reiseplan-App: Push-Mitteilungen bei Chat-Nachrichten und Notbremse für die Abrechnung. Deploy nur über die GitHub Action „Firebase Functions“.",
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@google-cloud/billing": "^6.3.0",
+    "firebase-admin": "^14.5.1",
+    "firebase-functions": "^7.4.0",
+    "web-push": "^4.0.0"
+  }
+}

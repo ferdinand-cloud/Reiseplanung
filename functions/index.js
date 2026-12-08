@@ -1,0 +1,132 @@
+/* Reiseplan – Server-Teil (Firebase Cloud Functions, 2. Generation)
+   1) pushChat: neue Chat-Nachricht → Web-Push an die anderen Mitglieder (Home-Bildschirm-App, iOS 16.4+)
+   2) notbremse: Budget-Meldung über Pub/Sub → Stufe 1 Push aus, Stufe 2 Abrechnung trennen
+
+   Kostenbremsen im Code: wenige Instanzen (maxInstances), kleiner Speicher, keine Wiederholung bei Fehlern,
+   höchstens MAX_EMPF Empfänger und MAX_GERAETE Geräte je Person, alte Ereignisse werden übersprungen.
+   Deploy nur über die GitHub Action „Firebase Functions“ (manuell gestartet). */
+import { initializeApp } from "firebase-admin/app";
+import { getFirestore } from "firebase-admin/firestore";
+import { setGlobalOptions } from "firebase-functions/v2";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onMessagePublished } from "firebase-functions/v2/pubsub";
+import { logger } from "firebase-functions";
+import * as webpush from "web-push";
+import { CloudBillingClient } from "@google-cloud/billing";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE } from "./lib/push-logik.js";
+
+initializeApp();
+const db = getFirestore();
+
+// Region = Ort der Firestore-Datenbank (setzt die GitHub Action in functions/.env)
+const REGION = process.env.REGION || "europe-west3";
+const PROJ = process.env.PROJEKT || "reiseplan-849ef";
+setGlobalOptions({ region: REGION, maxInstances: 2, memory: "256MiB", timeoutSeconds: 30, concurrency: 1, cpu: "gcf_gen1" });
+// Jede Funktion läuft mit eigenem Dienstkonto und nur den nötigen Rechten (nicht mit dem Standardkonto, das oft „Bearbeiter“ ist):
+// push-chat: nur Firestore · notbremse: Abrechnung des Projekts trennen + Firestore srv/bremse (functions/einrichten.sh legt beide an)
+const SA_PUSH = `push-chat@${PROJ}.iam.gserviceaccount.com`;
+const SA_BREMSE = `notbremse@${PROJ}.iam.gserviceaccount.com`;
+
+/* ---------- 1) Push bei neuer Chat-Nachricht ---------- */
+let VAPID = null;
+async function vapid() {
+  if (VAPID) return VAPID;
+  const d = await db.doc("srv/vapid").get(); // nur der Server liest srv/* (Regeln: kein Zugriff aus der App)
+  const v = d.exists ? d.data() : null;
+  if (!v || !v.pub || !v.priv) return null;
+  webpush.setVapidDetails("mailto:" + (v.mail || "push@reiseplan.invalid"), v.pub, v.priv);
+  VAPID = v;
+  return v;
+}
+
+// Stufe 1 der Notbremse schaltet Push über srv/bremse = {push:false} ab (höchstens einmal je Minute gelesen)
+let BREMSE = { at: 0, aus: false };
+async function pushAus() {
+  if (Date.now() - BREMSE.at < 60000) return BREMSE.aus;
+  const d = await db.doc("srv/bremse").get();
+  BREMSE = { at: Date.now(), aus: d.exists && d.data().push === false };
+  return BREMSE.aus;
+}
+// Ratenbremse je Absender (srv/rl_{uid}), in einer Transaktion
+async function rateOk(uid) {
+  const ref = db.doc("srv/rl_" + uid);
+  return db.runTransaction(async (tx) => {
+    const d = await tx.get(ref);
+    const r = rate(d.exists ? d.data() : null);
+    if (r.ok) tx.set(ref, r.neu);
+    return r.ok;
+  });
+}
+
+export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const msg = ev.data && ev.data.data();
+  if (!meldenswert(msg)) return;
+  const cid = ev.params.cid;
+  if (await pushAus()) { logger.info("Push aus (Notbremse Stufe 1)"); return; }
+  if (!(await vapid())) { logger.warn("Kein VAPID-Schlüssel in srv/vapid – Push übersprungen"); return; }
+  const cs = await db.doc("chats/" + cid).get();
+  if (!cs.exists) return;
+  const chat = cs.data();
+  // Empfänger nur aus der Mitgliederliste auf dem Server, nie aus Feldern der Nachricht; Absender muss Mitglied sein
+  const an = empfaenger(chat, msg.from);
+  if (!an.length) return;
+  if (!(await rateOk(msg.from))) { logger.warn("Ratenbremse", { from: msg.from }); return; }
+  // Name aus profiles/{absender} (ändert nur die Person selbst) statt chat.names (dürfen alle Mitglieder schreiben → fälschbar)
+  const pf = await db.doc("profiles/" + msg.from).get();
+  const name = pf.exists && typeof pf.data().name === "string" ? pf.data().name : "";
+  const chatN = Object.assign({}, chat, { names: { [msg.from]: name } });
+  let gesendet = 0, entfernt = 0;
+  await Promise.all(an.map(async (uid) => {
+    const [cfg, pref, blk] = await Promise.all([db.doc(`chcfg/${uid}/c/${cid}`).get(), db.doc(`push/${uid}`).get(), db.doc(`blocks/${uid}_${msg.from}`).get()]);
+    if (blk.exists) return; // Empfänger hat den Absender blockiert
+    const p = pref.exists ? pref.data() : null;
+    if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
+    const payload = JSON.stringify(inhalt(chatN, msg, cid, p.pv !== "name"));
+    const subs = await db.collection(`push/${uid}/subs`).limit(MAX_GERAETE).get();
+    await Promise.all(subs.docs.map(async (s) => {
+      const a = abo(s.data());
+      if (!a) return;
+      try {
+        await webpush.sendNotification(a, payload, { TTL: 86400, urgency: "high", topic: ("c" + cid).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) });
+        gesendet++;
+      } catch (e) {
+        // Gerät abgemeldet / Abo abgelaufen → Eintrag löschen
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) { await s.ref.delete().catch(() => {}); entfernt++; }
+        else logger.warn("Push fehlgeschlagen", { status: e && e.statusCode });
+      }
+    }));
+  }));
+  logger.info("pushChat", { cid, an: an.length, gesendet, entfernt });
+});
+
+/* ---------- 2) Notbremse, stufenweise (Sicherheitsprüfung 08.12.2026, K2/K3) ----------
+   Das Budget (Google Cloud › Abrechnung › Budgets, 5 €) meldet sich mehrmals täglich über das Pub/Sub-Thema „budget-notbremse“.
+   Stufe 1 (Kosten ≥ Budget): nur Push aus (srv/bremse.push = false). Wird automatisch wieder an, sobald die Kosten unter dem Budget
+           liegen (neuer Monat).
+   Stufe 2 (Kosten ≥ 3 × Budget): Abrechnung des Projekts trennen (Google-Anleitung „Disable billing usage with notifications“).
+           Alle kostenpflichtigen Dienste stoppen, das Projekt fällt auf die kostenlosen Grenzen zurück. Wieder verknüpfen nur von Hand.
+   Eigenes Dienstkonto „notbremse“: nur „Projekt-Abrechnungsmanager“ + Firestore (für srv/bremse), kein Recht auf Code. */
+const billing = new CloudBillingClient();
+export const notbremse = onMessagePublished({ topic: "budget-notbremse", retry: false, maxInstances: 1, serviceAccount: SA_BREMSE }, async (ev) => {
+  let daten = null;
+  try { daten = ev.data.message.json; } catch (e) { daten = null; }
+  if (!daten) { try { daten = JSON.parse(Buffer.from(ev.data.message.data, "base64").toString()); } catch (e) { daten = null; } }
+  const stufe = bremsStufe(daten);
+  const info = { stufe, kosten: daten && daten.costAmount, budget: daten && daten.budgetAmount };
+  if (stufe < 0) { logger.warn("Budget-Meldung unlesbar", info); return; }
+  const ref = db.doc("srv/bremse");
+  const alt = (await ref.get()).data() || {};
+  if (stufe === 0) {
+    if (alt.push === false) { await ref.set({ push: true, at: Date.now(), ...info }, { merge: true }); logger.info("Notbremse gelöst: Push wieder an", info); }
+    return;
+  }
+  if (alt.push !== false) { await ref.set({ push: false, at: Date.now(), ...info }, { merge: true }); logger.warn("NOTBREMSE Stufe 1: Push aus", info); }
+  if (stufe < 2) return;
+  const name = "projects/" + PROJ;
+  let an = true;
+  try { const [b] = await billing.getProjectBillingInfo({ name }); an = !!b.billingEnabled; } catch (e) { an = true; }
+  if (!an) { logger.info("Abrechnung schon getrennt"); return; }
+  await billing.updateProjectBillingInfo({ name, projectBillingInfo: { billingAccountName: "" } });
+  await ref.set({ abrechnung: "getrennt", atAbr: Date.now() }, { merge: true });
+  logger.error("NOTBREMSE Stufe 2: Abrechnung getrennt", info);
+});

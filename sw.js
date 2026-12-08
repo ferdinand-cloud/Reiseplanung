@@ -1,5 +1,5 @@
 // Reiseplan – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v826";
+const VERSION = "reiseplan-v827";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -82,4 +82,33 @@ self.addEventListener("fetch", (e) => {
       return hit || net;
     }));
   }
+});
+
+// ---------- Push-Mitteilungen (Server: functions/index.js pushChat) ----------
+// Inhalt {title, body, tag, cid} kommt verschlüsselt vom eigenen Server. iOS verlangt zu jedem Push eine sichtbare Mitteilung.
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
+  const title = String(d.title || "Reiseplan").slice(0, 80);
+  const cid = /^[A-Za-z0-9_-]{1,80}$/.test(String(d.cid || "")) ? d.cid : "";
+  e.waitUntil(self.registration.showNotification(title, {
+    body: String(d.body || "Neue Nachricht").slice(0, 200),
+    tag: cid ? "chat-" + cid : "rp",
+    renotify: true,
+    icon: "./icons/icon-192.png",
+    badge: "./icons/icon-192.png",
+    data: { cid },
+  }));
+});
+// Tipp auf die Mitteilung: offene App nach vorn holen und den Chat öffnen, sonst App mit ?chat=ID starten
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const cid = e.notification.data && e.notification.data.cid;
+  const ziel = new URL("./" + (cid ? "?chat=" + encodeURIComponent(cid) : ""), self.registration.scope).href;
+  const neu = new URL("./neu/", self.registration.scope).pathname;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((L) => {
+    const c = L.find((w) => new URL(w.url).pathname.indexOf(neu) !== 0);
+    if (c) { if (cid) c.postMessage({ rpPush: { cid } }); return c.focus(); }
+    return self.clients.openWindow(ziel);
+  }));
 });
