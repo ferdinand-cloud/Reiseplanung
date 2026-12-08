@@ -173,14 +173,37 @@ function kvOpen(k){
 var KVFAN = [["camshot", "Foto"], ["libpick", "Mediathek"], ["dayadd", "Ort"], ["locset", "Standort"]];
 function kvFan(){
   var m = $("addMenu"), b = $("k2add"); if(!m || !b || !b.offsetHeight) return;
-  var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2, R = 162;
+  var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
   var src = {}; Array.prototype.forEach.call(m.querySelectorAll("button[data-act]"), function(x){ src[x.getAttribute("data-act")] = x.querySelector(".ai").innerHTML; });
-  m.innerHTML = KVFAN.filter(function(f){ return src[f[0]]; }).map(function(f, i, A){ var a = ([90, 119, 150, 180][i] || 90)*Math.PI/180;
-    return "<button type=\"button\" data-act=\""+f[0]+"\" style=\"--fx:"+Math.round(Math.cos(a)*R)+"px;--fy:"+Math.round(-Math.sin(a)*R)+"px;--fd:"+(i*35)+"ms\"><span class=\"ai\">"+src[f[0]]+"</span><span>"+f[1]+"</span></button>"; }).join("")+
+  var F = KVFAN.filter(function(f){ return src[f[0]]; }), n = F.length;
+  m.innerHTML = F.map(function(f, i){ return "<button type=\"button\" data-act=\""+f[0]+"\" style=\"--fd:"+(i*35)+"ms\"><span class=\"ai\">"+src[f[0]]+"</span><span class=\"kvf-l\">"+f[1]+"</span></button>"; }).join("")+
     "<button type=\"button\" class=\"kvf-x\" data-act=\"addclose\" aria-label=\"Schließen\">"+ic("plus")+"</button>";
   m.classList.add("kvfan"); m.style.left = Math.round(cx)+"px"; m.style.top = Math.round(cy)+"px"; m.style.right = m.style.bottom = "auto";
+  kvFanPlace(m, n);
   if(!$("kvScrim")){ var sc = document.createElement("div"); sc.id = "kvScrim"; sc.className = "kvscrim"; document.body.insertBefore(sc, m); }
   document.body.classList.add("kvfan-on");
+}
+/* Ferdinand 08.12. 22:45: Knöpfe gleichmäßig auf dem Viertelkreis (gleiche Winkel), Beschriftung darunter darf nie einen
+   anderen Knopf oder Text berühren: kleinsten Radius suchen, bei dem alle Knopf- und Textflächen frei bleiben. */
+var KVF_D = 54, KVF_GAP = 5, KVF_LH = 15, KVF_PAD = 12;
+function kvFanRects(R, W, n){
+  var out = [{l:-26, t:-26, r:26, b:26}];
+  for(var i = 0; i < n; i++){ var a = (90 + (n > 1 ? 90*i/(n-1) : 0))*Math.PI/180, x = Math.cos(a)*R, y = -Math.sin(a)*R, h = KVF_D/2;
+    out.push({l:x-h, t:y-h, r:x+h, b:y+h, x:x, y:y}, {l:x-W[i]/2, t:y+h+KVF_GAP, r:x+W[i]/2, b:y+h+KVF_GAP+KVF_LH}); }
+  return out;
+}
+function kvFanFree(rs){
+  for(var i = 0; i < rs.length; i++) for(var j = i+1; j < rs.length; j++){ var a = rs[i], c = rs[j]; if(i % 2 && j===i+1) continue; // Knopf und eigene Beschriftung
+    if(a.l < c.r + KVF_PAD && c.l < a.r + KVF_PAD && a.t < c.b + KVF_PAD && c.t < a.b + KVF_PAD) return false; }
+  return true;
+}
+function kvFanPlace(m, n){
+  var bs = m.querySelectorAll("button[data-act]:not(.kvf-x)"), W = Array.prototype.map.call(bs, function(b){ var l = b.querySelector(".kvf-l"); return l ? Math.ceil(l.getBoundingClientRect().width) : 60; });
+  var R = 150, rs;
+  for(; R < 260; R += 4){ rs = kvFanRects(R, W, n); if(kvFanFree(rs)) break; }
+  rs = kvFanRects(R, W, n);
+  Array.prototype.forEach.call(bs, function(b, i){ var c = rs[1+2*i]; b.style.setProperty("--fx", Math.round(c.x)+"px"); b.style.setProperty("--fy", Math.round(c.y)+"px"); });
+  m.setAttribute("data-r", R);
 }
 function kvFanOff(){ var m = $("addMenu"); if(m) m.classList.remove("kvfan"); var sc = $("kvScrim"); if(sc) sc.remove(); document.body.classList.remove("kvfan-on"); }
 // Standort setzen öffnet das bisherige Formular an derselben Stelle: Fächer vorher auflösen

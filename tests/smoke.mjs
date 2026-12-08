@@ -11504,6 +11504,16 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await page.waitForTimeout(450);
   ok(await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")];
     return bs.length===4 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
+  // Ferdinand 08.12. 22:45: gleichmäßig auf dem Bogen, keine Beschriftung überdeckt einen anderen Knopf oder Text
+  const fan = await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), cx = k.left + k.width/2, cy = k.top + k.height/2;
+    const bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")], rs = [document.querySelector("#addMenu .kvf-x").getBoundingClientRect()], pol = [];
+    bs.forEach(b => { const c = b.querySelector(".ai").getBoundingClientRect(), l = b.querySelector(".kvf-l").getBoundingClientRect(); rs.push(c, l);
+      pol.push({d:Math.hypot(c.left + c.width/2 - cx, c.top + c.height/2 - cy), a:(Math.atan2(cy - (c.top + c.height/2), c.left + c.width/2 - cx)*180/Math.PI + 360) % 360}); });
+    let hit = ""; for(let i = 0; i < rs.length; i++) for(let j = i+1; j < rs.length; j++){ const a = rs[i], c = rs[j]; if(a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom) hit += i+"/"+j+" "; }
+    const st = pol.slice(1).map((p, i) => p.a - pol[i].a);
+    return {hit, even: Math.max(...pol.map(p => p.d)) - Math.min(...pol.map(p => p.d)) < 2 && Math.max(...st) - Math.min(...st) < 2, pol, inb: rs.every(r => r.left >= 0 && r.right <= innerWidth)}; });
+  ok(!fan.hit && fan.even && fan.inb, "Plus-Fächer ungleichmäßig oder Texte überdecken Knöpfe: "+JSON.stringify(fan));
+  await shot("plus-faecher");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
   // Lupe der Leiste = Kartensuche (auf der Karte), erneut = zu
   // eigene Lupe rechts (Ferdinand 07.12.) = Kartensuche; Lupe der Leiste oben bleibt die allgemeine Suche
