@@ -7735,6 +7735,29 @@ await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, S
   await rp(`pfoClose(true); chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
+await test("Chat schließen lässt keinen Vorwärts-Eintrag im Verlauf (Safari-Wischen von rechts öffnete den letzten Chat, Ferdinand 08.12.)", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage(); true`); await page.waitForTimeout(300);
+  const L0 = await page.evaluate(() => history.length);
+  for(let i = 0; i < 3; i++){
+    await rp(`chOpenConv("u1_u_me", true); true`); await page.waitForTimeout(250);
+    ok(await page.evaluate(() => !!(history.state && history.state.rpch)), "Chat ohne eigenen Verlaufseintrag");
+    await rp(`chBackToList(false, true); true`); await page.waitForTimeout(350);
+    ok(await rp(`!chOpen`), "Chat nicht geschlossen");
+  }
+  const L1 = await page.evaluate(() => history.length);
+  ok(L1 - L0 <= 1, "Verlauf wächst bei jedem Chat: "+L0+" → "+L1);
+  // Vorwärts darf nichts mehr öffnen: es gibt keinen Eintrag nach vorn
+  await page.evaluate(() => history.forward()); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !(history.state && history.state.rpch)), "Nach dem Schließen gibt es einen Vorwärts-Eintrag zum Chat");
+  ok(await rp(`!chOpen`), "Vorwärts öffnet wieder den Chat");
+  // Zurück aus dem Chat (Safari-Zurück) schließt weiterhin
+  await rp(`chOpenConv("u1_u_me", true); true`); await page.waitForTimeout(250);
+  await page.evaluate(() => history.back()); await page.waitForTimeout(500);
+  ok(await rp(`!chOpen`), "Safari-Zurück schließt den Chat nicht mehr");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+
 await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergrund/Blasenfarbe/Muster/Schrift wirken nur auf diesen Chat, Zurücksetzen", async () => {
   await seed();
   await rp(`localStorage.removeItem("rp-chlook"); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}, {id:"m2", from:"u_me", t:"Hi!", at:Date.now()-30000}]; ${CHMOCK}
