@@ -733,7 +733,12 @@ function renderGo(live){
   goSt.html = h; cp.innerHTML = h; cp.hidden = false;
   if(open){ var nc = cp.querySelector(".pop-card"); if(nc){ nc.style.setProperty("animation", "none", "important"); nc.scrollTop = st; } }
 }
-function renderCard(){
+/* × und Stift der Ortskarte liegen in einer klebenden Kopfzeile (.ctop) IN der Karte, damit sie beim Einfahren und Herunterziehen
+   mit der Karte mitfahren – auf dem iPhone blieben absolut gesetzte Knöpfe sonst stehen (Ferdinand 08.12.2026) */
+function renderCard(){ renderCardIn(); var el = $("card"); if(!el || el.hidden) return;
+  var bs = [].filter.call(el.children, function(c){ return c.matches(".x,.edpen"); }); if(!bs.length) return;
+  var w = document.createElement("div"); w.className = "ctop"; el.insertBefore(w, el.firstChild); bs.forEach(function(b){ w.appendChild(b); }); }
+function renderCardIn(){
   var el = $("card");
   if(!sel){ el.hidden = true; return; }
   if(sel==="poi" && poiSel){ el.innerHTML = poiCard(); el.hidden = false; placeFloating(); return; }

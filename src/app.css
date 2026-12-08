@@ -6510,7 +6510,7 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .edpen{border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sr-fill,var(--fill));color:var(--ink);cursor:pointer}
 .edpen svg{width:17px;height:17px}
 .card .edpen.cpen{position:absolute;top:18px;right:calc(max(14px,env(safe-area-inset-right,0px)) + 44px);width:36px;height:36px;z-index:2}
-.card:has(> .cpen) .ch{padding-right:90px !important}
+.card:has(.cpen) .ch{padding-right:90px !important}
 .jp-wrap > .edpen.jpen{position:absolute;top:14px;right:58px;width:36px;height:36px;z-index:5;background:var(--jf,var(--fill))}
 #jPop.jpsh:has(.jpen) .jp-head{padding-right:90px}
 #body .dh2 .dpen{flex:none;width:46px;height:46px;margin:0;background:var(--fill)}
@@ -6923,3 +6923,13 @@ body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-fi
 body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 :root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.97)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.97)} }
+/* Ortskarte: × und Stift fahren mit der Karte (klebende Kopfzeile ohne Höhe statt absolut am Scroll-Bereich, 08.12.2026) */
+.card > .ctop{display:contents}
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  .card > .ctop{display:block;position:sticky;top:0;z-index:3;height:0;pointer-events:none;
+    margin:0 0 -10px}
+  /* Lage wie vorher (18 px unter der Kartenkante, 14 px vom Rand): relativ zur Inhaltsfläche (Rand oben 20, seitlich 16) */
+  .card > .ctop > .x,.card > .ctop > .edpen{pointer-events:auto;top:-2px !important}
+  .card > .ctop > .x{right:-2px !important}
+  .card > .ctop > .edpen.cpen{right:42px !important}
+}}
