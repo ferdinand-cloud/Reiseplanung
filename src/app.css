@@ -7268,3 +7268,5 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 .gs-h{margin:12px 4px 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .gs-no{width:100%;margin-top:8px}
 #toast [data-act=grpaskyes]{font-weight:700}
+/* REGEL Umschalter (Ferdinand 08.12.2026): Segmente immer gleich breit, unabhängig von der Textlänge (Plan | Gemerkt hälftig) */
+body.k2e #body .k2seg .dkb, .pf-seg > button{flex:1 1 0 !important;min-width:0}

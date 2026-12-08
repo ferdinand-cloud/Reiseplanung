@@ -1911,6 +1911,9 @@ await test("Planungsmodus Reiter oben: Kopf in einer Zeile (Reise · Tag · ×),
     p4: !!p4, dn: b.querySelector(".k2dn .tdet") ? b.querySelector(".k2dn .tdet").textContent : "", add: !!b.querySelector(".k2plan .k2add[data-act=dayadd]"), meta: !!b.querySelector(".k2meta") }; })()`);
   ok(e.kids==="trip,day,eye,x", "Bearbeiten: Kopf nicht Reise · Tag · Auge · × "+JSON.stringify(e));
   ok(/^Plan\|Gemerkt/.test(e.seg) && !e.sug && !e.tb && !e.hd, "Umschalter nicht Plan | Gemerkt oder alte Schalter da "+JSON.stringify(e));
+  // Umschalter hälftig, auch bei langem „Gemerkt · 90“ (Ferdinand 08.12.)
+  const sw = await rp(`(function(){ return [].map.call(document.querySelectorAll("#body .k2seg .dkb"), function(b){ return Math.round(b.getBoundingClientRect().width); }); })()`);
+  ok(sw.length===2 && Math.abs(sw[0] - sw[1]) <= 1, "Plan | Gemerkt nicht gleich breit "+JSON.stringify(sw));
   ok(!e.p4 && /1 erledigt · zeigen/.test(e.dn) && e.add && e.meta, "Erledigte nicht eingeklappt oder Ort hinzufügen fehlt "+JSON.stringify(e));
   await shot("planung-reiter-oben");
   await click("#body .k2dn .tdet"); await page.waitForTimeout(250);
