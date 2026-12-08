@@ -140,6 +140,12 @@ async function zSet(){ if(await page.locator("#zsView .rsp-gear").count()){ awai
 async function pfSetClose(){ await click("#plView [data-act=plclose]"); await page.waitForTimeout(250); if(await visible("#rspView")){ await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600); } }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
+// Wunschliste-Filter öffnen: Telefon (Gemerkt, Entwurf C2) über „Nach … ⌄“ → Filter, sonst Chip
+async function wfOpen(k){
+  if(await page.locator("#body .gm-so").count()){ await click("#body .gm-so"); await page.waitForTimeout(150); await click(`#jpMenu [data-act=wfilt][data-k=${k}]`); }
+  else await click(`#body .fchip[data-k=${k}]`);
+  await page.waitForTimeout(150);
+}
 async function click(sel){
   // Aufbau 2E (Telefon hoch): Reise/Tag sitzen im geöffneten Bereich (erst die Leiste unten antippen), + und KI nur bei eingeklapptem Bereich (erst ×)
   if(/^#k2(trip|h)\b/.test(sel) && await visible("#sheetOpen")){ await page.locator("#sheetOpen").click(); await page.waitForTimeout(350); }
@@ -1896,6 +1902,40 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await rp(`setTripMode("view"); renderAll(); true`);
   ok(await rp(`isRO() && !finJ() && $("tabDay").textContent==="Tagesplan"`) && await page.locator("#body .jflow").count()===1 && await page.locator("#body ol.plan").count()===0, "Ansichtsmodus einer aktiven Reise falsch");
   ok(await page.locator("#jpMenu .sc-b.on").count()===0, "„Vergangene Reisen“ in der Liste noch hervorgehoben");
+});
+
+await test("Gemerkt (Entwurf C2): Kategorie-Kreise mit Mehrfachauswahl, Status-Menü, Ordnen nach Bezirk/Gruppe/Kategorie, Passt zu Tag als Kärtchen", async () => {
+  await seed(); const Y = await rp(`dayOf("p4")`);
+  await rp(`(function(){ cur = "${Y}"; [["w1","Balthazar","essen",40.7226,-73.9981],["w2","Whitney","kultur",40.7396,-74.0089],["w3","Neiberhud","cafe",40.7258,-74.0021],["w4","Lombardi","essen",40.7216,-73.9956],["w5","Met","kultur",40.7794,-73.9632]].forEach(function(x){ T().places[x[0]] = {id:x[0], n:x[1], c:x[2], la:x[3], lo:x[4]}; }); T().places.p7.park = 1; catFilter = {}; gmStat = "open"; gmView = "nb"; setTripMode("edit"); tab = "wish"; setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  if(!(await rp(`k2()`))) return;
+  const h = await rp(`(function(){ var b = $("body"); return {cats: b.querySelectorAll(".gm-cats .gmc").length, all: b.querySelector(".gm-cats .gmc[data-cat='']").getAttribute("aria-pressed"), chips: b.querySelectorAll(".fchips").length, tiles: b.querySelectorAll(".wtiles").length, st: b.querySelector(".gm-st").textContent, so: b.querySelector(".gm-so").textContent, cards: b.querySelectorAll(".gm-cards .gm-cd").length, secs: b.querySelectorAll("#wishRes .gm-sec").length }; })()`);
+  ok(h.cats >= 3 && h.all==="true" && !h.chips && !h.tiles, "Kopf nicht als Kategorie-Kreise oder alte Chips/Kacheln noch da "+JSON.stringify(h));
+  ok(/^Offen · \d+/.test(h.st) && /Nach Bezirk/.test(h.so) && h.cards >= 1 && h.secs >= 1, "Leise Zeile, Kärtchen oder Abschnitte fehlen "+JSON.stringify(h));
+  await shot("gemerkt-c2");
+  // Mehrfachauswahl
+  await click("#body .gmc[data-cat=essen]"); await page.waitForTimeout(150);
+  await click("#body .gmc[data-cat=kultur]"); await page.waitForTimeout(150);
+  const m = await rp(`(function(){ var ids = [].map.call(document.querySelectorAll("#wishRes li.wi"), function(l){ return l.getAttribute("data-id"); }); return {k: catKeys().sort().join(","), ok: ids.length > 0 && ids.every(function(i){ return /^(essen|kultur)$/.test(P(i).c); }), on: document.querySelectorAll("#body .gmc[aria-pressed=true]").length}; })()`);
+  ok(m.k==="essen,kultur" && m.ok && m.on===2, "Mehrfachauswahl der Kategorien klappt nicht "+JSON.stringify(m));
+  await click("#body .gmc[data-cat='']"); await page.waitForTimeout(150);
+  ok(await rp(`!catAny()`), "„Alle“ setzt die Kategorien nicht zurück");
+  // Status-Menü: Zurückgestellt
+  await click("#body .gm-st"); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu[data-kind=gmst] [data-act=gmst]").count()===3, "Status-Menü ohne Offen/Eingeplant/Zurückgestellt");
+  await click("#jpMenu [data-act=gmst][data-v=parked]"); await page.waitForTimeout(200);
+  ok(await rp(`gmStat==="parked" && !!document.querySelector("#wishRes li.wi[data-id=p7]") && !document.querySelector("#body .gm-cards")`), "Zurückgestellt zeigt den zurückgestellten Ort nicht");
+  await click("#body .gm-st"); await page.waitForTimeout(200); await click("#jpMenu [data-act=gmst][data-v=open]"); await page.waitForTimeout(200);
+  // Ordnen nach Kategorie per Pop-up
+  await click("#body .gm-so"); await page.waitForTimeout(200);
+  ok(await page.locator("#jpMenu[data-kind=gmsort] [data-act=gmsort]").count() >= 3, "Ordnen-Menü ohne Bezirk/Kategorie/Entfernung");
+  await click("#jpMenu [data-act=gmsort][data-v=cat]"); await page.waitForTimeout(200);
+  const c = await rp(`[].map.call(document.querySelectorAll("#wishRes .gm-sec h4 span"), function(x){ return x.textContent; }).join("|")`);
+  ok(/Restaurant · \d/.test(c) && (await page.locator("#body .gm-so").innerText()).includes("Kategorie"), "Ordnen nach Kategorie ohne Kategorie-Abschnitte: "+c);
+  // Passt zu Tag: Kärtchen plant ein
+  const pid = await page.locator("#body .gm-cd").first().getAttribute("data-id");
+  await click("#body .gm-cd .gm-pl"); await page.waitForTimeout(250);
+  ok(await rp(`dayOf("${pid}")==="${Y}"`), "„+ Tag“ im Kärtchen plant nicht ein");
+  await rp(`gmView = "nb"; lsSet("rp-gmview", "nb"); true`);
 });
 
 await test("Planungsmodus Reiter oben: Kopf in einer Zeile (Reise · Tag · ×), Plan | Gemerkt, Ort hinzufügen mit Platzhalter, Erledigte eingeklappt, Rückblick in Tag wählen", async () => {
@@ -3992,11 +4032,11 @@ await test("Roadtrip-Wunschliste: Filter „Ziel“ (nächstes Ziel bis 100 km),
     t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:w}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:w, to:t.end}];
     t.places.pb = {id:"pb", n:"Fenway Park", c:"sight", la:42.3467, lo:-71.0972, list:"l_main", note:"", addr:""};
     dirty(); cur = t.start; allD = ""; tab = "wish"; wZiel = ""; renderAll(); return true; })()`); await page.waitForTimeout(200);
-  ok(await page.locator("#sheet [data-act=wfilt][data-k=zf]").count()===1, "Filter „Ziel“ fehlt in der Wunschliste");
-  await click("#sheet [data-act=wfilt][data-k=zf]");
+  ok(await rp(`k2() ? /data-k="zf"/.test(gmSortMenu()) : !!document.querySelector("#sheet [data-act=wfilt][data-k=zf]")`), "Filter „Ziel“ fehlt in der Wunschliste");
+  await wfOpen("zf");
   await click("#catPop [data-act=wzf][data-z=o2]");
   const r = JSON.parse(await rp(`(function(){ var vis = listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }).map(function(p){ return p.id; });
-    var chip = document.querySelector("#sheet [data-act=wfilt][data-k=zf]").textContent; wZiel = ""; renderSheet(); return JSON.stringify({vis:vis, chip:chip}); })()`));
+    var chip = k2() ? gmSortMenu() : document.querySelector("#sheet [data-act=wfilt][data-k=zf]").textContent; wZiel = ""; renderSheet(); return JSON.stringify({vis:vis, chip:chip}); })()`));
   ok(r.vis.length===1 && r.vis[0]==="pb" && /Boston/.test(r.chip), "Filter Boston falsch: "+JSON.stringify(r));
   // Einplanen von Fenway Park vom ersten Tag (New York) aus → Vorschlag: erster Boston-Tag, Boston-Tage markiert
   const q = JSON.parse(await rp(`(function(){ PLANCTX = {pid:"pb", name:"Fenway Park"}; planAsk(); var on = document.querySelector("#planPop .pd.on"), fit = document.querySelectorAll("#planPop .pd.fit").length;
@@ -4070,7 +4110,8 @@ await test("Leerer Tag: „Ort hinzufügen“ öffnet die Suche in „Neu entdec
   await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
   // Wunschliste: Sortier-Knopf klar benannt
   await rp(`tab = "wish"; renderSheet(); true`); await page.waitForTimeout(150);
-  ok((await page.locator("#body .fchip.sort").innerText()).includes("Sortiert:"), "Sortier-Knopf heißt nicht „Sortiert: …“");
+  if(await rp(`k2()`)) ok((await page.locator("#body .gm-so").innerText()).includes("Nach"), "Ordnen-Knopf heißt nicht „Nach …“");
+  else ok((await page.locator("#body .fchip.sort").innerText()).includes("Sortiert:"), "Sortier-Knopf heißt nicht „Sortiert: …“");
 });
 
 await test("Bewertung: Highlight/Overrated als eigene Schalter über der Skala, Stufe als Text am Stern, Kapseln mit Erklärung", async () => {
@@ -5114,7 +5155,7 @@ await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-
   // nicht mehr in der Wunschliste, keine Liste „Unterkünfte“ mehr
   await rp(`select(null); tab = "wish"; setSheet("full"); renderSheet();`); await page.waitForTimeout(300);
   ok(await page.locator('#wishRes li[data-id="p7"]').count()===0, "Unterkunft steht noch in der Wunschliste");
-  await click("#body .fchip[data-k=list]");
+  await wfOpen("list");
   ok(await page.locator("#catPop [data-act=wlist][data-l=stay]").count()===0, "Liste „Unterkünfte“ noch in der Wunschliste");
   await rp(`closeCatPop()`);
   // eigener Reiter mit Nächte-Leiste: Hotel Test deckt alle 5 Nächte
@@ -5184,9 +5225,9 @@ await test("Ebene Wünsche aus: nach Listenwechsel und Einklappen keine Wunsch-P
   await rp(`layers.wish = false; select(null); tab = "wish"; setSheet("mid"); renderSheet(); fitPoints(wishes()); drawOverlay();`);
   for(let i=0; i<30 && !(await rp(`WISHN>0`)); i++) await page.waitForTimeout(100);
   ok(await rp(`WISHN>0`), "Offene Wunschliste zeigt keine Wünsche auf der Karte");
-  await click("#body .fchip[data-k=list]");
+  await wfOpen("list");
   await click("#catPop [data-act=wlist][data-l=l_main]"); await page.waitForTimeout(200);
-  await click("#body .fchip[data-k=list]");
+  await wfOpen("list");
   await click("#catPop [data-act=wlist][data-l=open]"); await page.waitForTimeout(200);
   await rp(`setSheet("min")`); await page.waitForTimeout(300);
   ok(await rp(`activeList==="open" && WISHN===0`), "Eingeklappt mit Ebene „Wünsche“ aus werden Wünsche gezeigt");
@@ -5198,7 +5239,7 @@ await test("Ebene Wünsche aus: nach Listenwechsel und Einklappen keine Wunsch-P
 await test("Wunschliste: kleine Abstände Suche → Filter-Chips → Kacheln; Tageskopf → Route", async () => {
   await seed();
   await rp(`T().places.p6.park = 1; select(null); tab = "wish"; setSheet("full"); renderSheet();`); await page.waitForTimeout(300);
-  const g = await rp(`(function(){ var r = function(s){ return document.querySelector("#body "+s).getBoundingClientRect(); }; var a = r(".wtop"), b = r(".fchips"), c = document.querySelector("#body .k2sugs, #wishRes .wtiles").getBoundingClientRect(); return {g1: b.top - a.bottom, g2: c.top - b.bottom}; })()`);
+  const g = await rp(`(function(){ var r = function(s){ return document.querySelector("#body "+s).getBoundingClientRect(); }; var a = r(".wtop"), b = r(k2() ? ".gm-cats" : ".fchips"), c = document.querySelector("#body .gm-line, #body .k2sugs, #wishRes .wtiles").getBoundingClientRect(); return {g1: b.top - a.bottom, g2: c.top - b.bottom}; })()`);
   ok(g.g1 >= 4 && g.g1 <= 12, "Abstand Suche → Chips zu groß/klein: "+g.g1);
   ok(g.g2 >= 4 && g.g2 <= 12, "Abstand Chips → Kacheln zu groß/klein: "+g.g2);
   await rp(`tab = "day"; renderSheet();`); await page.waitForTimeout(300);
@@ -5215,19 +5256,29 @@ await test("Wünsche zurückstellen, ein-/ausblenden, zurückholen, weiterhin l�
   ok(await rp(`!!T().places.p6`), "Zurückstellen hat den Wunsch gelöscht");
   await rp(`select(null); tab = "wish"; setSheet("full"); renderSheet();`); await page.waitForTimeout(300);
   ok(!(await visible("#wishRes li[data-id=p6]")), "Zurückgestellter Wunsch steht noch in der Wunschliste");
-  const pt = await page.locator("#wishRes .wtiles [data-act=wparked]").innerText();
-  ok(pt.includes("Zurückgestellt") && pt.includes("1"), "Kachel „Zurückgestellt“ fehlt");
-  ok(await rp(`(function(){ var w = document.querySelector("#wishRes .wtiles"), l = document.querySelector("#wishRes li.wi"); return !!w && !!l && w.getBoundingClientRect().bottom <= l.getBoundingClientRect().top; })()`), "Kacheln stehen nicht oben über der Liste");
-  ok(await page.locator("#wishRes .fold").count()===0, "Alte Zeilen unten in der Wunschliste noch da");
-  await click("#wishRes .wtiles [data-act=wplanned]"); await page.waitForTimeout(150);
-  ok(await rp(`(function(){ var ids = Object.keys(T().places).filter(function(k){ return !P(k).of && dayOf(k); }); return ids.length > 0 && ids.every(function(k){ return !!document.querySelector('#wishRes li[data-id="'+k+'"]'); }); })()`), "Kachel „Eingeplant“ zeigt die eingeplanten Orte nicht");
-  ok(await page.locator("#wishRes .wtiles [data-act=wplanned]").getAttribute("aria-pressed")==="true", "Kachel „Eingeplant“ nicht aktiv");
-  await shot("wunsch-kacheln-eingeplant");
-  await click("#wishRes .wtiles [data-act=wplanned]"); await page.waitForTimeout(150);
-  await click("#wishRes [data-act=wparked]"); await page.waitForTimeout(150);
-  ok(await visible("#wishRes li.parked[data-id=p6]"), "Zurückgestellte lassen sich nicht einblenden");
+  if(await rp(`k2()`)){ // Telefon (Gemerkt, Entwurf C2): Status-Menü in der leisen Zeile statt Kacheln
+    await click("#body .gm-st"); await page.waitForTimeout(150);
+    const pt = await page.locator("#jpMenu [data-act=gmst][data-v=parked]").innerText();
+    ok(pt.includes("Zurückgestellt") && pt.includes("1"), "Menüpunkt „Zurückgestellt“ fehlt");
+    await click("#jpMenu [data-act=gmst][data-v=planned]"); await page.waitForTimeout(150);
+    ok(await rp(`(function(){ var ids = Object.keys(T().places).filter(function(k){ return !P(k).of && dayOf(k); }); return ids.length > 0 && ids.every(function(k){ return !!document.querySelector('#wishRes li[data-id="'+k+'"]'); }); })()`), "„Schon eingeplant“ zeigt die eingeplanten Orte nicht");
+    await click("#body .gm-st"); await page.waitForTimeout(150); await click("#jpMenu [data-act=gmst][data-v=parked]"); await page.waitForTimeout(150);
+  } else {
+    const pt = await page.locator("#wishRes .wtiles [data-act=wparked]").innerText();
+    ok(pt.includes("Zurückgestellt") && pt.includes("1"), "Kachel „Zurückgestellt“ fehlt");
+    ok(await rp(`(function(){ var w = document.querySelector("#wishRes .wtiles"), l = document.querySelector("#wishRes li.wi"); return !!w && !!l && w.getBoundingClientRect().bottom <= l.getBoundingClientRect().top; })()`), "Kacheln stehen nicht oben über der Liste");
+    ok(await page.locator("#wishRes .fold").count()===0, "Alte Zeilen unten in der Wunschliste noch da");
+    await click("#wishRes .wtiles [data-act=wplanned]"); await page.waitForTimeout(150);
+    ok(await rp(`(function(){ var ids = Object.keys(T().places).filter(function(k){ return !P(k).of && dayOf(k); }); return ids.length > 0 && ids.every(function(k){ return !!document.querySelector('#wishRes li[data-id="'+k+'"]'); }); })()`), "Kachel „Eingeplant“ zeigt die eingeplanten Orte nicht");
+    ok(await page.locator("#wishRes .wtiles [data-act=wplanned]").getAttribute("aria-pressed")==="true", "Kachel „Eingeplant“ nicht aktiv");
+    await shot("wunsch-kacheln-eingeplant");
+    await click("#wishRes .wtiles [data-act=wplanned]"); await page.waitForTimeout(150);
+    await click("#wishRes [data-act=wparked]"); await page.waitForTimeout(150);
+    ok(await visible("#wishRes li.parked[data-id=p6]"), "Zurückgestellte lassen sich nicht einblenden");
+  }
   await click("#wishRes li[data-id=p6] [data-act=wunpark]"); await page.waitForTimeout(200);
   ok(await rp(`!T().places.p6.park && wishes().some(function(w){ return w.id==="p6"; })`), "Zurückholen funktioniert nicht");
+  await rp(`gmStat = "open"; true`);
   await rp(`setPark("p6", true); setSheet("mid"); select("p6");`); await page.waitForTimeout(300);
   await click("#card [data-act=cardmore]");
   ok(await page.locator("#jpMenu [data-act=moredel]").count()===1 && await page.locator("#jpMenu [data-act=wunpark]").count()===1, "Zurückgestellter Wunsch lässt sich nicht löschen oder zurückholen");
@@ -5690,12 +5741,16 @@ await test("Ziele: neue Reise bietet gemerkte Orte an, Besuch erscheint sofort i
   // nicht übernehmen: später in der Wunschliste übernehmen
   await rp(`document.getElementById("toast").hidden = true; true`);
   await rp(`tab = "wish"; renderSheet(); true`); await page.waitForTimeout(150);
-  const zt = await page.locator("#body .wtiles [data-act=zoffer]").innerText();
-  ok(zt.includes("2") && zt.includes("Im Ziel gemerkt"), "Kachel „Im Ziel gemerkt“ in der Wunschliste fehlt");
+  const ZK = await rp(`k2()`), ZS = ZK ? "#jpMenu [data-act=zoffer]" : "#body .wtiles [data-act=zoffer]";
+  if(ZK){ await click("#body .gm-st"); await page.waitForTimeout(150); }
+  const zt = await page.locator(ZS).innerText();
+  ok(zt.includes("2") && /Im Ziel gemerkt|Aus deinen Zielen/.test(zt), "„Im Ziel gemerkt“ in der Wunschliste fehlt");
   await shot("wunsch-kacheln");
-  await click("#body [data-act=zoffer]"); await page.waitForTimeout(150);
+  await click(ZS); await page.waitForTimeout(150);
   await click("#cfPop .cf-ok"); await page.waitForTimeout(200);
-  ok(await page.locator("#body [data-act=zoffer]:not([disabled])").count()===0, "Angebot bleibt nach dem Übernehmen stehen");
+  if(ZK){ await click("#body .gm-st"); await page.waitForTimeout(150); }
+  ok(await page.locator(ZK ? "#jpMenu [data-act=zoffer]" : "#body [data-act=zoffer]:not([disabled])").count()===0, "Angebot bleibt nach dem Übernehmen stehen");
+  if(ZK) await rp(`closeJpMore(); true`);
   ok(await rp(`Object.keys(T().places).filter(function(k){ return T().places[k].zl; }).length`)===2, "Orte nicht übernommen");
   ok(await rp(`!T().ziel && !noTrip()`), "Neue Reise ist nicht aktiv");
   await rp(`var k = Object.keys(T().places).filter(function(k){ return T().places[k].n==="Pantheon"; })[0], d = days()[0].key; T().order[d] = [k]; T().done[k] = true; T().rating = {}; T().rating[k] = 2; save(); openZiele(zielIds()[0]);`);
@@ -6509,7 +6564,8 @@ await test("Tagesvorschlag: angezeigte Wünsche nach Nähe auf die übrigen Tage
   await rp(`[["q1","Bryant Park",40.7536,-73.9832],["q2","Grand Central",40.7527,-73.9772],["q3","DUMBO",40.7033,-73.9881],["q4","Brooklyn Museum",40.6712,-73.9636]].forEach(function(r){ T().places[r[0]] = {id:r[0], n:r[1], c:"sight", la:r[2], lo:r[3], list:"l_main", note:"", addr:"x"}; });
     save(); tab = "wish"; renderAll(); true`);
   await page.waitForTimeout(200);
-  await click("[data-act=dsopen]"); await page.waitForTimeout(200);
+  if(await page.locator("#body .gm-so").count()){ await click("#body .gm-so"); await page.waitForTimeout(150); await click("#jpMenu [data-act=dsopen]"); } else await click("[data-act=dsopen]");
+  await page.waitForTimeout(200);
   ok(await page.locator("#catPop .ds-day").count() >= 2, "Vorschau zeigt keine Tage");
   await shot("tage-verteilen");
   const n = await rp(`dsPool().length`);
