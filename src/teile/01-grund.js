@@ -354,3 +354,34 @@ document.addEventListener("animationstart", function(e){
     if(!(h > 0)){ if(n < 30) requestAnimationFrame(function(){ set(n + 1); }); return; }
     el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, f*h/UPV)).toFixed(3)+"s", "important"); })(0);
 }, true);
+/* iOS-Fehler beim Fortsetzen der Home-Bildschirm-App (Ferdinand 08.12.2026, IMG_3353): Holt man die App aus dem Multitasking zurück, legt iOS
+   (26/27) die Seite manchmal so an, als gäbe es kein viewport-fit=cover – die Webansicht beginnt erst unter der Statusleiste und alle
+   Sicherheitsränder melden 0 (oben UND unten). Folge: alles rutscht um die Statusleiste nach unten, Eingaben/Leisten liegen auf dem
+   Home-Balken. Erst ein Tastatur-Fokus bringt iOS dazu, die Seite wieder richtig anzulegen.
+   Abhilfe: Ränder im richtigen Zustand merken (rp-sa). Melden sie beim Fortsetzen/Größenwechsel plötzlich 0, (1) Viewport-Angabe kurz
+   ohne und wieder mit viewport-fit=cover setzen – iOS legt die Seite dann neu an; (2) hilft das nicht, unteren Rand aus dem gemerkten
+   Wert ersetzen (--sabfix → --sab in app.css), damit nichts auf dem Home-Balken liegt. Kommt der richtige Zustand zurück, entfällt der Ersatz. */
+var SAF = {probe:null, heal:0, t:0, log:[]};
+function saMeasure(){ var p = SAF.el; if(!p){ p = SAF.el = document.createElement("div"); p.style.cssText = "position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)"; document.body.appendChild(p); }
+  if(SAF.probe) return SAF.probe(); var cs = getComputedStyle(p); return {t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0}; }
+function saApp(){ return SAF.force || navigator.standalone===true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+function saTyping(){ var a = document.activeElement; return !!(a && (a.tagName==="INPUT" || a.tagName==="TEXTAREA" || a.isContentEditable)); }
+function saSaved(){ try { return JSON.parse(localStorage.getItem("rp-sa") || "null"); } catch(e){ return null; } }
+function saFix(px){ var de = document.documentElement; if(px > 0){ de.style.setProperty("--sabfix", px+"px"); de.classList.add("sa-lost"); } else { de.style.removeProperty("--sabfix"); de.classList.remove("sa-lost"); } }
+function saCheck(why){ if(!document.body || !saApp()) return; var m = saMeasure(), quer = innerWidth > innerHeight, sv = saSaved();
+  SAF.log.push((why || "")+" t"+m.t+" b"+m.b+" h"+innerHeight); if(SAF.log.length > 20) SAF.log.shift();
+  if(m.t > 0 && !quer){ SAF.heal = 0; saFix(0); if(m.b > 0 && (!sv || sv.t!==m.t || sv.b!==m.b)) try { localStorage.setItem("rp-sa", JSON.stringify({t: m.t, b: m.b})); } catch(e){} return; }
+  if(quer || !sv || !(sv.t > 0) || m.t > 0 || m.b > 0 || saTyping()) return;   // Querformat/Tastatur: Ränder sind dort zu Recht anders
+  if(SAF.heal < 2){ SAF.heal++; saKick(); clearTimeout(SAF.t); SAF.t = setTimeout(function(){ saCheck("nach"); }, 450); return; }
+  saFix(sv.b); }
+// Viewport-Angabe neu setzen: iOS legt die Webansicht danach mit viewport-fit=cover neu an (Inhalt der Angabe bleibt am Ende gleich)
+function saKick(){ var mv = document.querySelector('meta[name="viewport"]'); if(!mv) return; var c = mv.getAttribute("content") || "";
+  SAF.kicks = (SAF.kicks || 0) + 1; mv.setAttribute("content", c.replace(/,\s*viewport-fit=cover/, ""));
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ mv.setAttribute("content", c); try { window.scrollTo(0, 0); } catch(e){} }); }); }
+function saSoon(why){ clearTimeout(SAF.s); SAF.s = setTimeout(function(){ saCheck(why); }, 120); }
+window.addEventListener("pageshow", function(){ SAF.heal = 0; saSoon("pageshow"); });
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible"){ SAF.heal = 0; saSoon("sichtbar"); setTimeout(function(){ saCheck("sichtbar2"); }, 700); } });
+window.addEventListener("resize", function(){ saSoon("resize"); });
+window.addEventListener("orientationchange", function(){ setTimeout(function(){ saCheck("drehen"); }, 400); });
+document.addEventListener("focusout", function(){ setTimeout(function(){ saCheck("focusout"); }, 600); });
+setTimeout(function(){ saCheck("start"); }, 300);

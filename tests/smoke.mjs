@@ -360,7 +360,7 @@ await test("Kartenansicht V1: Linie antippen = kompakter Plan mit Etappen, Verke
   ok(await rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()==="p1,p2,p6,p3"`), "Punkt nicht an der Stelle eingeplant: "+await rp(`ord(cur).join()`));
 });
 await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wunsch, Umsortieren, Ort der Karte, anderer Tag; Neuzeichnen der Karte bricht nichts ab", async () => {
-  await seed(); await rp(`closeMenus(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
   await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {});
   await rp(`map.stop(); map.jumpTo({center:[-73.995, 40.728], zoom:13}); true`); await page.waitForTimeout(300);
   await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(200);
@@ -391,6 +391,13 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
     const g1 = await rp(`kvG && kvG.g`);
     for(const dy of [6, -6, 5, -5, 0]){ await T("touchMove", t2[0], t2[1] + dy); await page.waitForTimeout(30); }
     ok(await rp(`kvG && kvG.g`)===g1, "Ablagestelle springt bei kleinen Fingerbewegungen");
+    // Grenzfall (Ferdinand 22:44): Ort genau AUF einem Stopp halten, Finger zittert leicht – die Lücke bleibt stehen (kein Hin und Her vor/nach)
+    const mid = await rp(`(function(){ var b = document.querySelectorAll("#kvPlan .kvp-r")[1], sc = b.offsetParent, r = sc.getBoundingClientRect(); return r.top + b.offsetTop - sc.scrollTop + b.offsetHeight/2 + KVLIFT; })()`);
+    const seen = new Set();
+    for(let k = 0; k < 36; k++){ await T("touchMove", t2[0], mid + [0, 2, -2, 1, -1, 3, -3][k % 7]); await page.waitForTimeout(16); seen.add(await rp(`kvG && kvG.g`)); }
+    await page.waitForTimeout(300); seen.add(await rp(`kvG && kvG.g`));
+    ok(seen.size===1, "Ort auf einem Stopp gehalten: Ablagestelle springt hin und her "+JSON.stringify([...seen]));
+    for(let k = 1; k <= 6; k++){ await T("touchMove", t2[0], mid + (t2[1] - mid)*k/6); await page.waitForTimeout(30); } await page.waitForTimeout(150); // zurück an die Zielstelle
     ok(await rp(`$("kvPlan").classList.contains("kvdrop") && document.querySelectorAll("#kvPlan [data-kvdy]").length > 0 || ${t2[1]} > $("kvPlan").querySelector(".kvp-r:last-child").getBoundingClientRect().bottom`), "Einträge rücken an der Ablagestelle nicht auseinander");
     await T("touchEnd"); await page.waitForTimeout(350);
     ok(await rp(`!mv && !document.body.classList.contains("kvdrag")`), "Ziehen endet nicht sauber");
@@ -905,6 +912,38 @@ await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", asyn
   ok(lsN.length && !lsN.some(t => t.indexOf("@") > -1), "Übersicht zeigt Namen mit @: "+lsN.join(", "));
 });
 
+await test("Chat nach App-Wechsel: verliert iOS beim Fortsetzen die Sicherheitsränder, wird die Seite neu angelegt, sonst Eingabe über dem Home-Balken (IMG_3353)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; CH.byId = {}; CH.list = []; CH.got = true;
+    CH.byId.u_me_u1 = {id:"u_me_u1", members:["u_me","u1"], names:{u1:"anna"}, at:1000, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}; CH.list.push(CH.byId.u_me_u1);
+    openChPage(); true`);
+  await page.waitForTimeout(300);
+  await page.tap('#chView [data-act=chopen][data-v="u_me_u1"]');
+  await page.waitForFunction(() => document.querySelector("#chView.conv .ch-comp"), null, {timeout:5000});
+  const pad = () => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#chView .ch-comp")).paddingBottom));
+  const p0 = await pad();
+  // installierte App im richtigen Zustand: Ränder werden gemerkt
+  await rp(`SAF.force = true; SAF.probe = function(){ return {t:62, b:34}; }; saCheck("test"); localStorage.getItem("rp-sa")`);
+  ok(await page.evaluate(() => localStorage.getItem("rp-sa"))==='{"t":62,"b":34}', "richtige Ränder nicht gemerkt");
+  // Fortsetzen aus dem Multitasking: iOS meldet beide Ränder 0 → erst Neuanlage über die Viewport-Angabe
+  const vp0 = await page.evaluate(() => document.querySelector('meta[name="viewport"]').getAttribute("content"));
+  await rp(`SAF.kicks = 0; SAF.probe = function(){ return {t:0, b:0}; }; SAF.heal = 0; saCheck("test"); true`);
+  await page.waitForFunction(() => window.__rp("SAF.kicks") >= 1, null, {timeout:2000});
+  await page.waitForTimeout(100);
+  ok(await page.evaluate(() => document.querySelector('meta[name="viewport"]').getAttribute("content"))===vp0, "Viewport-Angabe nicht wiederhergestellt");
+  // bleibt der Zustand falsch: unterer Rand aus dem gemerkten Wert → Eingabe liegt nicht auf dem Home-Balken
+  await page.waitForFunction(() => document.documentElement.classList.contains("sa-lost"), null, {timeout:3000});
+  ok((await rp(`SAF.kicks`)) === 2, "nicht zweimal neu angelegt: "+(await rp(`SAF.kicks`)));
+  const p1 = await pad();
+  ok(Math.abs(p1 - (p0 + 34)) < 1.5, "Eingabe nicht über dem Home-Balken: "+p0+" → "+p1);
+  // richtiger Zustand zurück (z. B. nach Tippen ins Feld): Ersatz entfällt
+  await rp(`SAF.probe = function(){ return {t:62, b:0}; }; saCheck("test"); true`);
+  ok(!(await page.evaluate(() => document.documentElement.classList.contains("sa-lost"))) && Math.abs((await pad()) - p0) < 1, "Ersatzrand bleibt nach Rückkehr des richtigen Zustands");
+  // Tastatur offen oder Querformat: kein Eingriff
+  await rp(`SAF.probe = function(){ return {t:0, b:0}; }; SAF.heal = 2; document.querySelector("#chView .ch-comp textarea").focus(); saCheck("test"); true`);
+  ok(!(await page.evaluate(() => document.documentElement.classList.contains("sa-lost"))), "Eingriff trotz offener Tastatur");
+  await rp(`document.activeElement.blur(); SAF.probe = null; SAF.force = false; saFix(0); localStorage.removeItem("rp-sa"); true`);
+});
 await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position und Chat bleiben erhalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; CH.byId = {}; CH.list = []; CH.got = true;
@@ -8156,6 +8195,30 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await rp(`lsSet("rp-sr-hist", ""); true`);
 });
 
+await test("Tastatur: keine Lücke über der Tastatur – Suchtreffer reichen bis an die Tastatur, Home-Balken-Abstand entfällt (alle Bereiche von unten, Fehler 08.12., IMG_3358)", async () => {
+  // iPhone mit Home-Balken (safe-area unten 34): die Tastatur deckt den Balken ab – früher kamen 18 px + 34 pt zusätzlich zur Tastaturhöhe dazu (Lücke)
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); true`);
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  const kbOpen = () => page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  const kbClose = () => page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+  await page.evaluate(() => document.getElementById("k2srch").click()); await page.waitForTimeout(500); await kbSettle();
+  await page.locator("#srchIn").tap(); await page.waitForTimeout(450);   // iPhone: Tastatur erst nach dem ersten Abgleich offen
+  await kbOpen(); await page.waitForTimeout(600); await kbSettle();
+  await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(600); await kbSettle();
+  const r = await page.evaluate(() => { const e = document.getElementById("srchRes").getBoundingClientRect(), c = document.querySelector("#srchPop .ag-card"); return {rb:Math.round(e.bottom), pb:getComputedStyle(c).paddingBottom, kb:c.style.getPropertyValue("--shkb")}; });
+  ok(r.rb <= VH + 1 && r.rb >= VH - 4, "Lücke zwischen Treffern und Tastatur "+JSON.stringify({r, VH}));
+  await kbClose(); await page.waitForTimeout(500); await kbSettle();
+  const c = await page.evaluate(() => getComputedStyle(document.querySelector("#srchPop .ag-card")).paddingBottom);
+  ok(parseFloat(c) >= 18 + 34, "Ohne Tastatur fehlt der Abstand zum Home-Balken: "+c);
+  await rp(`closeSearch(); true`); await page.waitForTimeout(500);
+  // allgemein: Bereich von unten mit Knopf unten (Passwort) – Knopf sitzt direkt über der Tastatur, nicht 34 pt höher
+  await rp(`pwOpen(""); true`); await page.waitForTimeout(500); await kbSettle();
+  await page.locator("#pwNew2").tap(); await page.waitForTimeout(450); await kbOpen(); await page.waitForTimeout(700); await kbSettle();
+  const p = await page.evaluate(() => { const c = document.querySelector("#pwPop > .pop-card"), f = c.querySelector(".pop-foot button:last-of-type, .pop-foot .btn"); return {fb:f ? Math.round(f.getBoundingClientRect().bottom) : null, cb:Math.round(c.getBoundingClientRect().bottom), pb:getComputedStyle(c).paddingBottom, sab:getComputedStyle(c).getPropertyValue("--shsab")}; });
+  ok(p.sab.trim()==="0px", "Home-Balken-Abstand bleibt bei offener Tastatur "+JSON.stringify(p));
+  if(p.fb!==null) ok(p.fb <= VH + 1 && p.fb >= VH - 30, "Knopfleiste nicht direkt über der Tastatur "+JSON.stringify({p, VH}));
+  await kbClose(); await page.waitForTimeout(400); await rp(`pwClose(); true`).catch(() => {});
+}, {safe:{top:47, bottom:34}});
 await test("Tastatur: Feld in einem schwebenden Menü („Anderen Ort suchen“ in der Suche) liegt mit seinen Vorschlägen über der Tastatur, danach wieder an seiner Stelle", async () => {
   await seed(); await rp(`closeMenus(); openSearch(); true`); await page.waitForTimeout(400);
   await click("#srchPop [data-act=srlocpick]"); await page.waitForTimeout(300);
@@ -11537,6 +11600,16 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await page.waitForTimeout(450);
   ok(await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")];
     return bs.length===4 && bs.every(b => { const r = b.querySelector(".ai").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= k.bottom + 3 && r.right <= k.right + 3; }); }), "Plus-Fächer nicht im Bild über dem +");
+  // Ferdinand 08.12. 22:45: gleichmäßig auf dem Bogen, keine Beschriftung überdeckt einen anderen Knopf oder Text
+  const fan = await page.evaluate(() => { const k = document.getElementById("k2add").getBoundingClientRect(), cx = k.left + k.width/2, cy = k.top + k.height/2;
+    const bs = [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")], rs = [document.querySelector("#addMenu .kvf-x").getBoundingClientRect()], pol = [];
+    bs.forEach(b => { const c = b.querySelector(".ai").getBoundingClientRect(), l = b.querySelector(".kvf-l").getBoundingClientRect(); rs.push(c, l);
+      pol.push({d:Math.hypot(c.left + c.width/2 - cx, c.top + c.height/2 - cy), a:(Math.atan2(cy - (c.top + c.height/2), c.left + c.width/2 - cx)*180/Math.PI + 360) % 360}); });
+    let hit = ""; for(let i = 0; i < rs.length; i++) for(let j = i+1; j < rs.length; j++){ const a = rs[i], c = rs[j]; if(a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom) hit += i+"/"+j+" "; }
+    const st = pol.slice(1).map((p, i) => p.a - pol[i].a);
+    return {hit, even: Math.max(...pol.map(p => p.d)) - Math.min(...pol.map(p => p.d)) < 2 && Math.max(...st) - Math.min(...st) < 2, pol, inb: rs.every(r => r.left >= 0 && r.right <= innerWidth)}; });
+  ok(!fan.hit && fan.even && fan.inb, "Plus-Fächer ungleichmäßig oder Texte überdecken Knöpfe: "+JSON.stringify(fan));
+  await shot("plus-faecher");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
   // Lupe der Leiste = Kartensuche (auf der Karte), erneut = zu
   // eigene Lupe rechts (Ferdinand 07.12.) = Kartensuche; Lupe der Leiste oben bleibt die allgemeine Suche

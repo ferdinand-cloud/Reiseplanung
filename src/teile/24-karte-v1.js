@@ -173,14 +173,37 @@ function kvOpen(k){
 var KVFAN = [["camshot", "Foto"], ["libpick", "Mediathek"], ["dayadd", "Ort"], ["locset", "Standort"]];
 function kvFan(){
   var m = $("addMenu"), b = $("k2add"); if(!m || !b || !b.offsetHeight) return;
-  var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2, R = 162;
+  var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
   var src = {}; Array.prototype.forEach.call(m.querySelectorAll("button[data-act]"), function(x){ src[x.getAttribute("data-act")] = x.querySelector(".ai").innerHTML; });
-  m.innerHTML = KVFAN.filter(function(f){ return src[f[0]]; }).map(function(f, i, A){ var a = ([90, 119, 150, 180][i] || 90)*Math.PI/180;
-    return "<button type=\"button\" data-act=\""+f[0]+"\" style=\"--fx:"+Math.round(Math.cos(a)*R)+"px;--fy:"+Math.round(-Math.sin(a)*R)+"px;--fd:"+(i*35)+"ms\"><span class=\"ai\">"+src[f[0]]+"</span><span>"+f[1]+"</span></button>"; }).join("")+
+  var F = KVFAN.filter(function(f){ return src[f[0]]; }), n = F.length;
+  m.innerHTML = F.map(function(f, i){ return "<button type=\"button\" data-act=\""+f[0]+"\" style=\"--fd:"+(i*35)+"ms\"><span class=\"ai\">"+src[f[0]]+"</span><span class=\"kvf-l\">"+f[1]+"</span></button>"; }).join("")+
     "<button type=\"button\" class=\"kvf-x\" data-act=\"addclose\" aria-label=\"Schließen\">"+ic("plus")+"</button>";
   m.classList.add("kvfan"); m.style.left = Math.round(cx)+"px"; m.style.top = Math.round(cy)+"px"; m.style.right = m.style.bottom = "auto";
+  kvFanPlace(m, n);
   if(!$("kvScrim")){ var sc = document.createElement("div"); sc.id = "kvScrim"; sc.className = "kvscrim"; document.body.insertBefore(sc, m); }
   document.body.classList.add("kvfan-on");
+}
+/* Ferdinand 08.12. 22:45: Knöpfe gleichmäßig auf dem Viertelkreis (gleiche Winkel), Beschriftung darunter darf nie einen
+   anderen Knopf oder Text berühren: kleinsten Radius suchen, bei dem alle Knopf- und Textflächen frei bleiben. */
+var KVF_D = 54, KVF_GAP = 5, KVF_LH = 15, KVF_PAD = 12;
+function kvFanRects(R, W, n){
+  var out = [{l:-26, t:-26, r:26, b:26}];
+  for(var i = 0; i < n; i++){ var a = (90 + (n > 1 ? 90*i/(n-1) : 0))*Math.PI/180, x = Math.cos(a)*R, y = -Math.sin(a)*R, h = KVF_D/2;
+    out.push({l:x-h, t:y-h, r:x+h, b:y+h, x:x, y:y}, {l:x-W[i]/2, t:y+h+KVF_GAP, r:x+W[i]/2, b:y+h+KVF_GAP+KVF_LH}); }
+  return out;
+}
+function kvFanFree(rs){
+  for(var i = 0; i < rs.length; i++) for(var j = i+1; j < rs.length; j++){ var a = rs[i], c = rs[j]; if(i % 2 && j===i+1) continue; // Knopf und eigene Beschriftung
+    if(a.l < c.r + KVF_PAD && c.l < a.r + KVF_PAD && a.t < c.b + KVF_PAD && c.t < a.b + KVF_PAD) return false; }
+  return true;
+}
+function kvFanPlace(m, n){
+  var bs = m.querySelectorAll("button[data-act]:not(.kvf-x)"), W = Array.prototype.map.call(bs, function(b){ var l = b.querySelector(".kvf-l"); return l ? Math.ceil(l.getBoundingClientRect().width) : 60; });
+  var R = 150, rs;
+  for(; R < 260; R += 4){ rs = kvFanRects(R, W, n); if(kvFanFree(rs)) break; }
+  rs = kvFanRects(R, W, n);
+  Array.prototype.forEach.call(bs, function(b, i){ var c = rs[1+2*i]; b.style.setProperty("--fx", Math.round(c.x)+"px"); b.style.setProperty("--fy", Math.round(c.y)+"px"); });
+  m.setAttribute("data-r", R);
 }
 function kvFanOff(){ var m = $("addMenu"); if(m) m.classList.remove("kvfan"); var sc = $("kvScrim"); if(sc) sc.remove(); document.body.classList.remove("kvfan-on"); }
 // Standort setzen öffnet das bisherige Formular an derselben Stelle: Fächer vorher auflösen
@@ -196,8 +219,10 @@ function kvCanPlan(id){ if(!kvBase()) return false; if(id==="poi") return !!(kvP
 function kvDropRect(){ var a = [$("kvPlan"), $("kvLine")].filter(function(e){ return e && !e.hidden && e.offsetHeight; })[0]; return a ? {el:a, r:a.getBoundingClientRect()} : null; }
 function kvIn(d, x, y){ return !!d && x >= d.r.left - 30 && x <= d.r.right + 70 && y >= d.r.top - 36 && y <= d.r.bottom + 36; }
 // Lage der Einträge ohne den Versatz, den das Auseinanderrücken gerade setzt (data-kvdy)
+// Ruhige Lage (Ferdinand 22:44): aus offsetTop, das Verschiebungen (transform) und laufende Übergänge NICHT kennt – so wirkt das
+// Auseinanderrücken nie auf die Entscheidung zurück (vorher: Lage mitten im Übergang gemessen → Lücke sprang hin und her)
 function kvItems(el, skip){ return Array.prototype.filter.call(el.querySelectorAll(".kv-st[data-id],.kvp-r[data-id]"), function(b){ return b.getAttribute("data-id")!==skip; }).map(function(b){
-  var r = b.getBoundingClientRect(), dy = +(b.getAttribute("data-kvdy") || 0); return {b:b, id:b.getAttribute("data-id"), top:r.top - dy, bot:r.bottom - dy}; }); }
+  var op = b.offsetParent || el, r = op.getBoundingClientRect(), t = r.top + (op.clientTop || 0) + b.offsetTop - (op.scrollTop || 0); return {b:b, id:b.getAttribute("data-id"), top:t, bot:t + b.offsetHeight}; }); }
 function kvGap(y, it){ for(var i = 0; i < it.length; i++){ if(y < (it[i].top + it[i].bot)/2) return i; } return it.length; }
 function kvDropIdx(y, el, skip, g0){ // Stelle in ord(cur) ohne den gezogenen Punkt (g0: gerade gezeigte Lücke)
   var o = ord(cur).filter(function(x){ return x!==skip; }), it = kvItems(el, skip), g = g0!=null && g0 <= it.length ? g0 : kvGap(y, it);
@@ -207,7 +232,7 @@ function kvDropIdx(y, el, skip, g0){ // Stelle in ord(cur) ohne den gezogenen Pu
 /* Ferdinand 08.12. 21:27: Beim Hineinziehen verschwand der Punkt unter dem Finger. Jetzt: Sobald der Finger die Linie erreicht, geht der kompakte
    Plan auf (wie beim Antippen). Der Ort schwebt als Karte ÜBER der Fingerspitze (KVLIFT), die Einträge rücken an dieser Stelle auseinander –
    was man sieht, ist genau, wo er landet. Am Rand der Liste rollt sie mit. Nach dem Ablegen leuchtet der neue Stopp kurz, der Plan schließt sich. */
-var KVLIFT = 52, KVGAP = 46, KVHYS = 10, kvAuto = false, kvAutoT = 0, kvG = null;
+var KVLIFT = 52, KVGAP = 46, KVHYS = 10, kvAuto = false, kvAutoT = 0, kvG = null, kvEdge = 0;
 function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); }
 function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")===id) return c;
   if(!c){ c = document.createElement("div"); c.id = "kvLift"; c.className = "kvlift"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
@@ -225,10 +250,14 @@ function kvDropHint(x, y, id){
   if(on && d.el.id==="kvLine"){ clearTimeout(kvAutoT); kvAuto = true; kvPlanOpen(true); try { navigator.vibrate && navigator.vibrate(12); } catch(e){} d = kvDropRect(); on = kvIn(d, x, y); }
   if(!on || d.el.id!=="kvPlan"){ kvDropOff(); return; }
   var P0 = d.el, sc = P0.querySelector(".kvp"), yl = y - KVLIFT;
-  if(sc){ var sr = sc.getBoundingClientRect(); if(yl < sr.top + 26) sc.scrollTop -= 9; else if(yl > sr.bottom - 26) sc.scrollTop += 9; } // am Rand mitrollen
+  // am Rand mitrollen – nur wenn die Liste wirklich länger ist und der Finger kurz am Rand verweilt (sonst rollt sie beim Halten unter dem Finger weg)
+  if(sc && sc.scrollHeight - KVGAP > sc.clientHeight + 2){ var sr = sc.getBoundingClientRect(), edge = yl < sr.top + 22 ? -1 : yl > sr.bottom - 22 ? 1 : 0, now = Date.now();
+    if(!edge) kvEdge = 0; else if(!kvEdge) kvEdge = now; else if(now - kvEdge > 280) sc.scrollTop += edge * 5; } else kvEdge = 0;
   P0.classList.add("kvdrop"); document.body.classList.add("kvover");
   var it = kvItems(P0, id), g = kvGap(yl, it);
   // Ruhe: die Lücke wechselt erst, wenn der Finger die Grenze zwischen zwei Einträgen um KVHYS px überschritten hat
+  // feste Entscheidungszone: liegt die Karte über der Mitte eines Stopps (mittlere Hälfte), bleibt die Lücke, wo sie war (davor oder danach)
+  if(kvG && kvG.id===id && kvG.g!==g) it.some(function(o, i){ var h = o.bot - o.top; if(yl >= o.top + h*.25 && yl <= o.bot - h*.25){ if(kvG.g===i || kvG.g===i + 1) g = kvG.g; return true; } return false; });
   if(kvG && kvG.id===id && kvG.g!==g && kvG.g <= it.length){ var a = Math.min(g, kvG.g), b2 = Math.max(g, kvG.g), lo = it[a] ? (it[a].top + it[a].bot)/2 : null, hi = it[b2 - 1] ? (it[b2 - 1].top + it[b2 - 1].bot)/2 : null;
     var bd = g > kvG.g ? hi : lo; if(bd!=null && Math.abs(yl - bd) < KVHYS) g = kvG.g; }
   if(!kvG || kvG.id!==id || kvG.g!==g){ kvG = {id:id, g:g}; try { navigator.vibrate && navigator.vibrate(6); } catch(e){} }
