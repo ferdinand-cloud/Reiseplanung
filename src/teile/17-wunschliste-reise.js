@@ -953,7 +953,6 @@ function renderTrip(){
     });
     h += "<div class=\"sec\"><h4>Reisetagebuch</h4>"+(any ? jh : "<p class=\"empty\">Noch keine Einträge. Schreib im Tagesplan unter „Tagebuch“, was ihr erlebt habt.</p>")+"</div>";
     h += "<div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"export\">Plan als Datei sichern</button><label class=\"btn g s\" for=\"impFile\">Sicherung laden</label><input type=\"file\" id=\"impFile\" accept=\"application/json,.json\"></div>";
-    h += "<div class=\"row\">"+confirmBtn("reset", "Prototyp zurücksetzen", "Wirklich alles zurücksetzen?", "reset")+"</div>";
     return h;
   }
   var d = tdraft; ortInit(d);
@@ -1163,7 +1162,7 @@ function renderSheet(){
   renderWishPop(); shRender();
   if(toStay && !(PL.open && PL.v==="stay")){ plOpen("stay"); scheduleOverlay(); }
 }
-var RO_ACTS = {"gssave":1,"gsno":1,"grpaskyes":1,"grpplan":1,"gtsave":1,"chgrptake":1,"grpkind":1,"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"reset":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
+var RO_ACTS = {"gssave":1,"gsno":1,"grpaskyes":1,"grpplan":1,"gtsave":1,"chgrptake":1,"grpkind":1,"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
 function isViewer(){ return !!(acct.user && S && isViewerOf(S.cur)); }
 /* Abgeschlossene Reise: Ansicht wie für Beobachter, bis man „Reise bearbeiten“ wählt (gilt nur in dieser Sitzung und für diese Reise) */
 /* Ansichts- und Bearbeitungsmodus eigener Reisen: abgeschlossene starten in der Ansicht, alle anderen im Bearbeiten.

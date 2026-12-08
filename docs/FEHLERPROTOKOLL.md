@@ -5,6 +5,30 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Klicktest rot: Karten-Menü „springt“ beim Öffnen von Wünsche (Analyse Punkt 6)
+
+**Meldung:** Nacht-Analyse 08.12. (Volllauf lokal): „Karten-Menü verändert sich beim Öffnen von Wünsche: 311,533 → 256,588“ (55 px höher).
+
+**Ursache (nachgestellt mit gedrosselter CPU, Zeitleiste aus der Seite):** Nicht das Öffnen von Wünsche verändert das Menü. Unter Last entsteht das Ziel (`DEST`) erst ~4,7 s nach dem Öffnen des Karten-Menüs, erst dann startet `destNeed("nb")` das Laden der Bezirke. Im Test gibt es kein Netz → das Laden scheitert und der Hinweis `#nbErr` „Bezirke … kamen nicht an“ (48 px + Abstand) erscheint im Karten-Menü – zufällig genau in den 400 ms zwischen Messung und Tipp auf Wünsche. Die bisherige Warteschleife („bis 1,5 s ruhig“) sah zu diesem Zeitpunkt noch kein `DEST` und hielt das Menü für ruhig. Ohne Last ist alles schon vor der Messung fertig → Test grün.
+
+**Lösung:** Test wartet gezielt auf den Zustand: `DEST` vorhanden, bereit (`rd`) und Bezirke geladen oder Fehler/offline gesetzt (höchstens 20 s, ohne Last sofort). Danach 5 Läufe mit 4- bis 10-fach gedrosselter CPU grün (vorher etwa jeder zweite rot). Die App selbst ist unverändert: Während der Filter-Bereich offen ist, bleibt die Höhe des Karten-Menüs ohnehin festgehalten.
+
+**Test:** „Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich von unten …“.
+
+---
+
+## 2026-12-08 · „Prototyp zurücksetzen“ noch erreichbar (Analyse Punkt 1)
+
+**Meldung:** Nacht-Analyse 08.12.: Knopf in der alten Reise-Detailansicht (Konto → Reisen → Details ansehen, Beobachter über `opentrip`) ersetzte alle Reisen auf dem Gerät durch die Startreise (`S = fresh()`).
+
+**Ursache:** Überbleibsel aus der Prototyp-Zeit ohne Konto; beim Umbau auf Konto/Abgleich nie entfernt.
+
+**Lösung:** Knopf (`renderTrip`) und Aktion `reset` (18-aktionen.js, auch aus `RO_ACTS`) entfernt. Ferdinand 08.12.: ganz entfernen, auch für Beobachter.
+
+**Test:** „Altlasten: Prototyp zurücksetzen gibt es nicht mehr“.
+
+---
+
 ## 2026-12-08 · Reise-Menü › Planer schließen → Karte statt Reise-Menü (Regel VERLAUF allgemein)
 
 **Meldung (Ferdinand, Screenshot iPhone):** Aus dem Reise-Menü (Planer · Einstellungen · Reisechat, „Reise wechseln“) in den Planer und wieder raus landet man nicht im Reise-Menü. „Ich möchte nicht jedes Beispiel einzeln prüfen“ – die Regel soll allgemein gelten.
