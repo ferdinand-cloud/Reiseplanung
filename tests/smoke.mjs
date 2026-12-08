@@ -4920,9 +4920,10 @@ await test("Gruppen ausbauen: Gruppe auf einen Tag legen (Häkchen-Liste), Forts
 await test("Rauszoomen fasst nahe Punkte zusammen (Wünsche, Stopps), Tipp zoomt bzw. Liste; Gruppen-Vorschläge auf Karte und im Menü; neuer Spot fragt nach Gruppe", async () => {
   await seed();
   // Stopps des Tages: weit rausgezoomt → ein Kreis in Tagesfarbe „1–2“ bzw. „1–3“
-  await rp(`(function(){ tab = "day"; sel = null; setSheet("min"); renderAll(); var p = P(ord(cur)[0]); map.jumpTo({center:[+p.lo, +p.la], zoom:10}); return 1; })()`);
+  await rp(`(function(){ T().photos[ord(cur)[1]] = ["ph_a"]; tab = "day"; sel = null; setSheet("min"); renderAll(); var p = P(ord(cur)[0]); map.jumpTo({center:[+p.lo, +p.la], zoom:10}); return 1; })()`);
   await page.waitForFunction(() => window.__rp(`CLMK.length > 0 && !map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
   ok(await rp(`!!document.querySelector("#ov .clu-s") && /^1–[23]$/.test(document.querySelector("#ov .clu-s").textContent)`), "Kein Stopp-Kreis „1–2/3“ beim Rauszoomen: "+await rp(`V.m+" "+CLMK.length`));
+  ok(await rp(`!!document.querySelector("#ov .clu-s image")`), "Stopp-Kreis zeigt kein Foto (Ferdinand: Foto statt grauer Kreis)");
   await shot("zusammenfassen-stopps");
   const z0 = await rp(`map.getZoom()`), c = await rp(`(function(){ var m = CLMK.filter(function(m){ return m.ids.length > 1; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
   ok(c && await rp(`clTap(${c.x}, ${c.y})`), "Tipp auf Kreis nicht erkannt: "+JSON.stringify(c)+" "+await rp(`JSON.stringify(CLMK.map(function(m){ return [m.x, m.y, m.r, m.ids.length]; }))`));
@@ -4933,6 +4934,7 @@ await test("Rauszoomen fasst nahe Punkte zusammen (Wünsche, Stopps), Tipp zoomt
   await page.waitForFunction(() => window.__rp(`CLMK.some(function(m){ return m.ids.indexOf("w_a") > -1; })`), null, {timeout:4000}).catch(() => {});
   const c2 = await rp(`(function(){ var m = CLMK.filter(function(m){ return m.ids.indexOf("w_a") > -1; })[0]; return m ? {x:m.x, y:m.y} : null; })()`);
   ok(c2, "Wünsche am selben Punkt nicht zusammengefasst");
+  ok(await rp(`!!document.querySelector("#ov .clu:not(.clu-s) svg") && !document.querySelector("#ov .clu:not(.clu-s) image")`), "Wunsch-Kreis ohne Foto zeigt kein Kategorie-Symbol");
   await rp(`clTap(${c2.x}, ${c2.y})`);
   ok(await visible("#catPop .cl-card [data-act=clpick]"), "Liste der Orte an derselben Stelle fehlt");
   await click(`#catPop [data-act=clpick][data-pid="w_b"]`);

@@ -149,17 +149,28 @@ function chGrpTake(key){
    1. Ortsgruppe → Kapsel „Name · n“   2. Vorschlag für eine neue Ortsgruppe → gestrichelte Kapsel „Name? · n“
    3. sonst nahe Punkte → Kreis mit Zahl (Wünsche weiß „5“, Stopps in Tagesfarbe „2–4“; Route bleibt).
    Tipp: Kapsel filtert bzw. öffnet den Vorschlag; Kreis zoomt hinein, liegen die Orte fast aufeinander → Liste von unten. */
-var CLSKIP = {}, CLMK = [], GSUGC = null, CLL = null;
+var CLSKIP = {}, CLMK = [], GSUGC = null, CLL = null, CLPN = 0;
+// Bild für zusammengefasste Punkte (Ferdinand 08.12.: Foto statt grauer Kreis): erstes Foto der Orte, sonst Symbol der häufigsten Kategorie
+function clThumb(ids){ for(var i = 0; i < ids.length; i++){ var t = firstThumb(ids[i]) || firstThumb(rootOf(ids[i])); if(t) return t; } return null; }
+function clCat(ps){ var c = {}, b = ""; ps.forEach(function(p){ var k = CATNAME[p.c] ? p.c : "sight"; c[k] = (c[k]||0) + 1; if(!b || c[k] > c[b]) b = k; }); return b || "sight"; }
+function clPic(x, y, r, ring, ids, ps){
+  var th = clThumb(ids), id = "clp"+(++CLPN), s = "<circle class=\"clu-bg\" cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + 2.5)+"\" style=\"fill:"+ring+"\"/>";
+  if(th) return s+"<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r - .5)+"\"/></clipPath><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + .3)+"\" fill=\"#fff\"/>"+
+    "<image href=\""+esc(th)+"\" x=\""+f1(x - r)+"\" y=\""+f1(y - r)+"\" width=\""+f1(2*r)+"\" height=\""+f1(2*r)+"\" preserveAspectRatio=\"xMidYMid slice\" clip-path=\"url(#"+id+")\"/>";
+  var c = clCat(ps), sz = r*1.1;
+  return s+"<circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r)+"\" fill=\"#fff\"/>"+icon(c).replace("<svg", "<svg x=\""+f1(x - sz/2)+"\" y=\""+f1(y - sz/2)+"\" width=\""+f1(sz)+"\" height=\""+f1(sz)+"\" style=\"color:"+catCol(c)+"\"");
+}
 // it: {id, p (Ort mit Lage), q (Bildschirm), b ("w" oder "s|Tag"), n (Stopp-Nr.), col}
 function clPlan(items){
-  CLSKIP = {}; CLMK = []; GCMK = []; var svg = "";
+  CLSKIP = {}; CLMK = []; GCMK = []; CLPN = 0; var svg = "";
   var free = function(it){ return !CLSKIP[it.id]; }, grpOf = function(it){ return gidsOf(dgRoot(it.id)); };
   var cap = function(ms, lbl, extra, dashed){ var x = 0, y = 0; ms.forEach(function(m){ x += m.q[0]; y += m.q[1]; }); x /= ms.length; y /= ms.length;
     if(!ms.every(function(m){ return Math.hypot(m.q[0]-x, m.q[1]-y) < 70; })) return null;
     ms.forEach(function(m){ CLSKIP[m.id] = 1; }); if(!onScreen([x, y], 80)) return null;
-    var t = lbl.length > 20 ? lbl.slice(0, 19)+"…" : lbl, w = Math.min(200, Math.round(t.length*7.2 + String(ms.length).length*8 + (dashed ? 42 : 34))), hh = 30, x0 = x - w/2, y0 = y - hh/2;
-    svg += "<g class=\"gcap"+(dashed ? " gsug" : "")+"\"><rect x=\""+f1(x0)+"\" y=\""+f1(y0)+"\" width=\""+w+"\" height=\""+hh+"\" rx=\"15\"/>"+
-      "<text x=\""+f1(x0 + 14)+"\" y=\""+f1(y + 4.5)+"\"><tspan class=\"gcap-n\">"+esc(t)+(dashed ? "?" : "")+"</tspan><tspan class=\"gcap-c\"> · "+ms.length+"</tspan></text></g>";
+    var t = lbl.length > 20 ? lbl.slice(0, 19)+"…" : lbl, w = Math.min(230, Math.round(t.length*7.2 + String(ms.length).length*8 + (dashed ? 42 : 34) + 30)), hh = 34, x0 = x - w/2, y0 = y - hh/2;
+    svg += "<g class=\"gcap"+(dashed ? " gsug" : "")+"\"><rect x=\""+f1(x0)+"\" y=\""+f1(y0)+"\" width=\""+w+"\" height=\""+hh+"\" rx=\"17\"/>"+
+      clPic(x0 + 17, y, 12.5, "#fff", ms.map(function(m){ return m.id; }), ms.map(function(m){ return m.p; }))+
+      "<text x=\""+f1(x0 + 36)+"\" y=\""+f1(y + 4.5)+"\"><tspan class=\"gcap-n\">"+esc(t)+(dashed ? "?" : "")+"</tspan><tspan class=\"gcap-c\"> · "+ms.length+"</tspan></text></g>";
     var o = {x0:x0, y0:y0, x1:x0 + w, y1:y0 + hh, pts:ms.map(function(m){ return m.p; })}; Object.keys(extra).forEach(function(k){ o[k] = extra[k]; }); GCMK.push(o); return o; };
   // 1. Ortsgruppen (größte zuerst)
   var by = {}; items.forEach(function(it){ grpOf(it).forEach(function(g){ (by[g] = by[g] || []).push(it); }); });
@@ -174,10 +185,12 @@ function clPlan(items){
     var x = 0, y = 0; ms.forEach(function(m){ x += m.q[0]; y += m.q[1]; CLSKIP[m.id] = 1; }); x /= ms.length; y /= ms.length;
     if(!onScreen([x, y], 40)) return;
     var st = a.b!=="w", ns = st ? ms.map(function(m){ return m.n; }).sort(function(u, v){ return u - v; }) : [], lbl = st ? (ns[0]===ns[ns.length-1] ? String(ns[0]) : ns[0]+"–"+ns[ns.length-1]) : String(ms.length);
-    var r = Math.max(15, 7 + lbl.length*4.2);
+    var r = 19;
     // nicht über eine Kapsel legen: über bzw. unter die Kapsel ausweichen
     GCMK.forEach(function(k){ if(x + r > k.x0 - 4 && x - r < k.x1 + 4 && y + r > k.y0 - 4 && y - r < k.y1 + 4) y = y <= (k.y0 + k.y1)/2 ? k.y0 - r - 5 : k.y1 + r + 5; });
-    svg += "<g class=\"clu"+(st ? " clu-s" : "")+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r)+"\""+(st ? " style=\"fill:"+a.col+"\"" : "")+"/><text x=\""+f1(x)+"\" y=\""+f1(y + 4.5)+"\" text-anchor=\"middle\">"+esc(lbl)+"</text></g>";
+    var ring = st ? a.col : "#fff", bw = Math.max(20, 9 + lbl.length*7), bx = x + r*.72, by = y - r*.72;
+    svg += "<g class=\"clu"+(st ? " clu-s" : "")+"\">"+clPic(x, y, r, ring, ms.map(function(m){ return m.id; }), ms.map(function(m){ return m.p; }))+
+      "<rect class=\"clu-b\" x=\""+f1(bx - bw/2)+"\" y=\""+f1(by - 10)+"\" width=\""+f1(bw)+"\" height=\"20\" rx=\"10\""+(st ? " style=\"fill:"+a.col+"\"" : "")+"/><text x=\""+f1(bx)+"\" y=\""+f1(by + 4.3)+"\" text-anchor=\"middle\">"+esc(lbl)+"</text></g>";
     CLMK.push({x:x, y:y, r:r, ids:ms.map(function(m){ return m.id; }), pts:ms.map(function(m){ return m.p; })});
   });
   return svg;
