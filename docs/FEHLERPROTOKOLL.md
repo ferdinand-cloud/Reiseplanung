@@ -536,3 +536,13 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Highlight-Auswahl als Bereich in der Story selbst (Neues Highlight + vorhandene mit Haken), ⋯-Menü entfernt (Knöpfe unten genügen); Rückfrage bei offener Story über dem Vollbild (body.st-open #cfPop z-index 9100); Tipp bei offenem Bereich schließt nur den Bereich; Foto ohne Zeiger-Ereignisse, `-webkit-touch-callout:none`, Kontextmenü/Ziehen gesperrt (auch in der Highlight-Story #hlSt).
 
 **Test:** „Stories: …“ prüft Tipp bei offenem Bereich, kein Sichern/⋯, Highlight-Auswahl + Hinzufügen + Neues Highlight, Rückfrage über der Story.
+
+## 2026-12-08 · „Ankündigung konnte nicht gespeichert werden (Regeln noch nicht aktiv?)“ trotz veröffentlichter Regeln
+
+**Meldung (Ferdinand, iPhone):** Beim Ankündigen einer Reise kommt der Fehler, obwohl Regelsatz (11) mit Teil (6) veröffentlicht ist.
+
+**Ursache:** Die App schrieb die eigene Ankündigung und die Kopien für ALLE Empfänger in einem Sammel-Schreiben (batch). Die Regel für `planIn` prüft je Empfänger die Freundschaft (`follows` beider Richtungen, ggf. alte `friendReqs`, `subs`). Firestore erlaubt je Sammel-Schreiben höchstens 20 solcher Dokumentzugriffe insgesamt → ab etwa 9 Freunden scheitert das ganze Schreiben mit „permission-denied“. Im Emulator nachgestellt: 5 Freunde ok, ab 9 Fehler. Der Live-Test lief nur mit 1 Freund.
+
+**Lösung:** Eigene Ankündigung zuerst allein, Kopien je Empfänger einzeln (je Schreiben ≤ 10 Zugriffe), Entfernen weiter gesammelt (braucht keine Zugriffe). Scheitern einzelne Empfänger (z. B. einseitige Freundschaft), meldet die App „erreicht N von M Personen“ statt alles abzubrechen. Emulator: 25 Freunde einzeln → 25 ok, einseitiger Kontakt korrekt abgelehnt; 10 Tipps im Sammel-Schreiben ok (gleiche planIn-Kopie zählt einmal).
+
+**Test:** „Reise ankündigen mit vielen Freunden: Kopien einzeln geschrieben …“ (12 Freunde, kein planIn-Anlegen im Sammel-Schreiben).
