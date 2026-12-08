@@ -59,7 +59,8 @@ let page, errs = [], OSRMREQ = [];
 
 async function newPage(vp, safe){
   // je Test ein frischer Browser (das mitgelieferte Chromium läuft als ein Prozess; mehrere Karten-Seiten nacheinander blockieren sonst)
-  browser = await pw.launch({ executablePath: exe, args, headless: true });
+  // Wischen nach rechts darf im Test nicht die Browser-Zurück-Geste auslösen (Seite → about:blank; iOS hat diese Geste mitten im Bild nicht)
+  browser = await pw.launch({ executablePath: exe, args: [...args, "--overscroll-history-navigation=0"], headless: true });
   const ctx = await browser.newContext({ viewport: vp || {width:VP0[0], height:VP0[1]}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "de-DE", timezoneId: "America/New_York" });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => {
     const u = rt.request().url();
