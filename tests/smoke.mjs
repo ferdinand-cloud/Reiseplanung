@@ -1282,16 +1282,17 @@ await test("Platzhalter und erledigte Stopps: Wischen nach links zeigt „Lösch
   const swipeHold = async (sel, dxs) => { const b = await page.locator(sel).boundingBox(); const y = b.y + b.height/2, x0 = b.x + b.width - 30;
     await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
     for(const d of dxs){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + d, y}]}); await page.waitForTimeout(16); } };
-  await page.locator(`#body li.plh[data-id="${sid}"]`).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(700); await page.evaluate(id => { const e = document.querySelector('#body li.plh[data-id="'+id+'"]'); if(e) e.scrollIntoView({block:"center"}); }, sid); await page.waitForTimeout(300);
   await swipeHold(`#body li.plh[data-id="${sid}"] > .stc`, [-10, -30, -60, -90]);
   ok(await page.evaluate(id => { const r = document.querySelector('#body li.plh[data-id="'+id+'"] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }, sid), "Platzhalter: „Löschen“ beim Wischen nicht sichtbar");
   ok(await page.locator(`#body li.plh[data-id="${sid}"] > .swl`).count()===0, "Platzhalter hat „Zurück in die Wunschliste“");
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
-  await page.waitForTimeout(200); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen");
-  { const rb = await page.locator(`#body li.plh[data-id="${sid}"] > .swr`).boundingBox(); await page.mouse.click(rb.x + rb.width - 40, rb.y + rb.height/2); } await page.waitForTimeout(300); // sichtbarer Teil rechts
+  await page.waitForFunction(id => { const l = document.querySelector('#body li.plh[data-id="'+id+'"]'); return l && l.classList.contains("open"); }, sid, {timeout:3000}).catch(() => {}); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`) && await rp(`$("body").querySelector('li.plh[data-id="${sid}"]').classList.contains("open")`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen");
+  await page.waitForTimeout(400); { const rb = await page.locator(`#body li.plh[data-id="${sid}"] > .swr`).boundingBox(); await page.mouse.click(rb.x + rb.width - 40, rb.y + rb.height/2); } await page.waitForTimeout(300); // sichtbarer Teil rechts
   ok(await rp(`ord(cur).indexOf("${sid}") < 0`), "Platzhalter nicht gelöscht");
   // erledigter Stopp: ebenfalls „Löschen“ sichtbar
-  await rp(`(function(){ cur = "${Y}"; doneShow = true; renderAll(); return true; })()`); await page.waitForTimeout(300);
+  await rp(`(function(){ cur = "${Y}"; doneShow = true; renderAll(); return true; })()`); await page.waitForTimeout(800);
+  await page.evaluate(() => { const e = document.querySelector("#body li.st.done[data-id=p4]"); if(e) e.scrollIntoView({block:"center"}); }); await page.waitForTimeout(300);
   await swipeHold(`#body li.st.done[data-id=p4] > .stc`, [-10, -30, -60, -90]);
   ok(await page.evaluate(() => { const r = document.querySelector('#body li.st.done[data-id=p4] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }), "Erledigter Stopp: „Löschen“ beim Wischen nicht sichtbar");
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
@@ -3990,9 +3991,10 @@ await test("Leerer Tag: „Ort hinzufügen“ öffnet die Suche in „Neu entdec
   const has = await rp(`(function(){ var d = days().filter(function(D){ return !ord(D.key).filter(function(x){ return !isHStop(x); }).length; })[0]; if(!d) return false; cur = d.key; tab = "day"; renderSheet(); return true; })()`);
   ok(has, "Kein leerer Tag in den Testdaten");
   await page.waitForTimeout(150);
-  ok(await visible("#body .dempty [data-act=dayadd]"), "Knopf „Ort hinzufügen“ im leeren Tag fehlt");
-  ok(await rp(`wishes().length > 0`) === (await page.locator("#body .dempty [data-tab=wish]").count() === 1), "„Aus Wunschliste“ passt nicht zu den offenen Wünschen");
-  await click("#body .dempty [data-act=dayadd]"); await page.waitForTimeout(250);
+  const K2P = await rp(`k2() && !isRO()`), AD = K2P ? "#body .k2add[data-act=dayadd]" : "#body .dempty [data-act=dayadd]"; // Telefon: ein Knopf „Ort hinzufügen“ unten, Gemerkt über den Umschalter
+  ok(await visible(AD), "Knopf „Ort hinzufügen“ im leeren Tag fehlt");
+  if(!K2P) ok(await rp(`wishes().length > 0`) === (await page.locator("#body .dempty [data-tab=wish]").count() === 1), "„Aus Wunschliste“ passt nicht zu den offenen Wünschen");
+  await click(AD); await page.waitForTimeout(250);
   ok(await visible("#srchPop") && await rp(`srch.src==="neu"`), "Suche nicht in „Neu entdecken“ geöffnet");
   ok((await page.locator("#srCats [data-act=srcat]").first().getAttribute("aria-label"))==="Alle Arten", "Erster Arten-Knopf ist nicht „Alle Arten“");
   await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
@@ -4683,7 +4685,7 @@ await test("Gruppe am Tag: Spots zusammenfassen – Kopfzeile im Tagesplan, Tage
   await rp(`(function(){ setSheet("full"); return true; })()`); await page.waitForTimeout(400);
   await page.evaluate(() => { const e = document.querySelector("#body li.dgh"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagesplan");
   // Tagebuch: Gruppe als ein Eintrag, zugeklappt; aufgeklappt einzelne Spots
-  await rp(`(function(){ ${JSON.stringify(ids)}.forEach(function(k){ T().done[k] = Date.now(); }); setDView("j"); hideDone = false; renderAll(); return true; })()`);
+  await rp(`(function(){ ${JSON.stringify(ids)}.forEach(function(k){ T().done[k] = Date.now(); }); if(k2()) setTripMode("view"); else setDView("j"); hideDone = false; renderAll(); return true; })()`); // Telefon: Tagebuch steckt in der Ansicht
   ok(await rp(`$("body").querySelectorAll(".jlist > .jgrp").length===1 && $("body").querySelectorAll(".jlist > li > .jcard[data-act=jopen]").length===2 && !$("body").querySelector(".jg-l")`), "Tagebuch zeigt die Gruppe nicht als einen zugeklappten Eintrag");
   ok(await rp(`/2 Spots/.test($("body").querySelector(".jg-h").textContent)`), "Anzahl Spots fehlt im Tagebuch-Eintrag");
   await page.evaluate(() => { const e = document.querySelector("#body .jgrp"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagebuch-zu");
@@ -4696,7 +4698,7 @@ await test("Gruppe am Tag: Spots zusammenfassen – Kopfzeile im Tagesplan, Tage
   // Chat: Tag teilen nennt die Gruppe
   ok(await rp(`(function(){ var o = chDayFrom(cur); return o.st.filter(function(s){ return s.g==="Brooklyn Bridge"; }).length===2 && chDayCard(o, "x").indexOf("ch-dyg") > -1; })()`), "Tag im Chat zeigt die Gruppe nicht");
   // Auflösen über die Kopfzeile, mit Rückfrage; Reise-Gruppe bleibt
-  await rp(`(function(){ T().done = {}; setDView("p"); select(null); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  await rp(`(function(){ T().done = {}; setTripMode("edit"); setDView("p"); select(null); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
   await click("#body li.dgh [data-act=dgedit]");
   ok(await visible("#catPop .dg-del"), "Auflösen fehlt beim Bearbeiten");
   await click("#catPop .dg-del");
@@ -4934,7 +4936,7 @@ await test("Ebene Wünsche aus: nach Listenwechsel und Einklappen keine Wunsch-P
 await test("Wunschliste: kleine Abstände Suche → Filter-Chips → Kacheln; Tageskopf → Route", async () => {
   await seed();
   await rp(`T().places.p6.park = 1; select(null); tab = "wish"; setSheet("full"); renderSheet();`); await page.waitForTimeout(300);
-  const g = await rp(`(function(){ var r = function(s){ return document.querySelector("#body "+s).getBoundingClientRect(); }; var a = r(".wtop"), b = r(".fchips"), c = r("#wishRes .wtiles"); return {g1: b.top - a.bottom, g2: c.top - b.bottom}; })()`);
+  const g = await rp(`(function(){ var r = function(s){ return document.querySelector("#body "+s).getBoundingClientRect(); }; var a = r(".wtop"), b = r(".fchips"), c = document.querySelector("#body .k2sugs, #wishRes .wtiles").getBoundingClientRect(); return {g1: b.top - a.bottom, g2: c.top - b.bottom}; })()`);
   ok(g.g1 >= 4 && g.g1 <= 12, "Abstand Suche → Chips zu groß/klein: "+g.g1);
   ok(g.g2 >= 4 && g.g2 <= 12, "Abstand Chips → Kacheln zu groß/klein: "+g.g2);
   await rp(`tab = "day"; renderSheet();`); await page.waitForTimeout(300);
