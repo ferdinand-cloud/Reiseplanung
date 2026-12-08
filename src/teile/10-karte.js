@@ -865,11 +865,13 @@ function lpInit(){
     var ring = document.createElement("div"); ring.className = "lpring"; ring.style.left = p[0]+"px"; ring.style.top = p[1]+"px"; document.body.appendChild(ring);
     var gr = $("gl").getBoundingClientRect(), mid = movableAt(p[0] - gr.left, p[1] - gr.top);
     if(mid) ring.classList.add("mvring");
-    lp = {x:p[0], y:p[1], ring:ring, mid:mid, t:setTimeout(mid ? function(){ mvStart(mid); } : lpFire, mid ? 420 : LP_MS)};
+    lp = {x:p[0], y:p[1], ring:ring, mid:mid, t:setTimeout(mid ? function(){ mvStart(mid); } : lpFire, mid ? (kv() ? 300 : 420) : LP_MS)};
   }
-  function move(e){ if(mv){ var q = xy(e); if(q){ mvMove(q[0], q[1]); if(e.cancelable) e.preventDefault(); } return; } if(!lp) return; if(e.touches && e.touches.length > 1){ lpCancel(); return; } var p = xy(e); if(p && Math.hypot(p[0]-lp.x, p[1]-lp.y) > 12) lpCancel(); }
+  function endT(e){ if(e.__rpLp) return; e.__rpLp = 1; if(mv){ mvEnd(false); return; } lpCancel(); }
+  function cancelT(e){ if(e.__rpLp) return; e.__rpLp = 1; if(mv){ mvEnd(true); return; } lpCancel(); }
+  function move(e){ if(e.__rpLp) return; e.__rpLp = 1; if(mv){ var q = xy(e); if(q){ mvMove(q[0], q[1]); if(e.cancelable) e.preventDefault(); } return; } if(!lp) return; if(e.touches && e.touches.length > 1){ lpCancel(); return; } var p = xy(e); if(p && Math.hypot(p[0]-lp.x, p[1]-lp.y) > 12) lpCancel(); }
   el.addEventListener("touchstart", start, {passive:true}); el.addEventListener("touchmove", move, {passive:false});
-  el.addEventListener("touchend", function(e){ if(mv){ mvEnd(false); return; } lpCancel(); }); el.addEventListener("touchcancel", function(){ if(mv){ mvEnd(true); return; } lpCancel(); });
+  el.addEventListener("touchend", endT); el.addEventListener("touchcancel", cancelT);
   el.addEventListener("mousedown", start); window.addEventListener("mousemove", move); window.addEventListener("mouseup", function(){ if(mv){ mvEnd(false); return; } lpCancel(); });
   el.addEventListener("contextmenu", function(e){ if(lp || Date.now()-lpAt < 900) e.preventDefault(); });
 }
@@ -882,10 +884,11 @@ function canMove(p){ return !!p && !isRO() && hasLoc(p) && (p.own || p.k==="phot
 function movableAt(x, y){
   if(pick || vmPick || viaPick || isRO() || !map || zsOn()) return null;
   var best = null, bd = 26, D = dayByKey(cur);
-  function test(id){ var r = rootOf(id), p = P(r); if(!canMove(p) && !(kv() && kvCanPlan(id))) return; /* Vorschlag 1: Wünsche lassen sich in die Tageslinie ziehen */ var q = pt(P(id)), d = Math.hypot(q[0]-x, q[1]-y); if(d < bd){ best = r; bd = d; } }
+  function test(id){ var r = rootOf(id), p = P(r), kp = kv() && kvCanPlan(id); if(!canMove(p) && !kp) return; /* Vorschlag 1: Punkte lassen sich in die Tageslinie ziehen (dann die Besuchs-id) */ var q = pt(P(id)), d = Math.hypot(q[0]-x, q[1]-y); if(d < bd){ best = kp ? id : r; bd = d; } }
   mapDays().forEach(function(dk){ ord(dk).forEach(test); });
   if(wishOn()) mapWishes().forEach(function(w){ test(w.id); });
   PHMK.forEach(test);
+  if(!best && kv()) best = kvPoiAt(x, y); // Ort der Karte oder Suchtreffer: in die Tageslinie ziehen
   // Wegpunkte der Route (liegen über den Stopps nur, wenn sie näher sind)
   if(layers.route && D) VIAMK.forEach(function(m){ var d = Math.hypot(m.x-x, m.y-y); if(d < Math.min(bd, 22)){ best = "via:"+m.li+":"+m.vi; bd = d; } });
   return best;
@@ -893,20 +896,20 @@ function movableAt(x, y){
 function viaOfMv(id){ var a = String(id).split(":"), li = +a[1], vi = +a[2], lp2 = dayLegs(cur)[li], q = lp2 && legVia(lp2[0], lp2[1])[vi]; return q ? {li:li, vi:vi, lp:lp2, q:q} : null; }
 function mvStart(id){
   var x = lp.x, y = lp.y; lpCancel(); lpAt = Date.now();
-  var isVia = /^via:/.test(id), vo = isVia && viaOfMv(id), p = isVia ? null : P(id);
+  var isVia = /^via:/.test(id), vo = isVia && viaOfMv(id), p = isVia ? null : id==="poi" ? kvPoi : P(id);
   var kvp = !isVia && kv() && kvCanPlan(id);
   if(isVia ? !vo || isRO() : !canMove(p) && !kvp) return;
   try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
   var g = document.createElement("div"); g.className = "mvghost";
-  var ph = isVia ? null : photosOf(id)[0];
+  var ph = isVia || id==="poi" ? null : photosOf(id)[0];
   g.innerHTML = isVia ? "<span class=\"mvpin\" style=\"--cc:"+dayColor(cur)+"\">"+VIAICO+"</span><b>Wegpunkt</b><i class=\"mvdot\"></i>"
     : "<span class=\"mvpin\" style=\"--cc:"+catCol(p.c)+"\">"+(ph ? "<img data-ph=\""+ph+"\" alt=\"\">" : icon(p.c))+"</span><b>"+esc(p.n)+"</b><i class=\"mvdot\"></i>";
   document.body.appendChild(g); fillPhotos(g);
   mv = {id:id, g:g, x:x, y:y};
   ["dragPan","touchZoomRotate","dragRotate","doubleClickZoom"].forEach(function(h){ try { map[h].disable(); } catch(e){} });
-  document.body.classList.add("mving");
+  document.body.classList.add("mving"); if(kvp) kvDragOn(true);
   mvMove(x, y);
-  toast(kvp ? (canMove(p) ? "In die Tageslinie ziehen zum Einplanen – oder an eine neue Stelle" : "In die Tageslinie links ziehen und loslassen") : "Verschieben: an die neue Stelle ziehen und loslassen", false);
+  if(!kvp) toast("Verschieben: an die neue Stelle ziehen und loslassen", false); // beim Ziehen in die Linie zeigt die leuchtende Linie den Weg
 }
 function mvMove(x, y){ if(!mv) return; mv.x = x; mv.y = y; mv.g.style.transform = "translate3d("+x+"px,"+y+"px,0)"; if(kv()) kvDropHint(x, y, mv.id); }
 function mvEnd(cancel){
@@ -914,10 +917,11 @@ function mvEnd(cancel){
   ["dragPan","touchZoomRotate","dragRotate","doubleClickZoom"].forEach(function(h){ try { map[h].enable(); } catch(e){} });
   document.body.classList.remove("mving");
   m.g.classList.add("drop"); setTimeout(function(){ m.g.remove(); }, 220);
-  if(kv()) kvDropHint(-1, -1);
-  if(cancel) return;
-  if(kv() && kvDropAt(m.x, m.y, m.id)) return; // in die Tageslinie gezogen: einplanen
-  if(!/^via:/.test(m.id) && !canMove(P(m.id))) return;
+  var kvd = kv() && !cancel && kvDropAt(m.x, m.y, m.id); // in die Tageslinie gezogen: einplanen/verschieben
+  if(kv()){ kvDropHint(-1, -1); document.body.classList.remove("kvdrag"); }
+  if(cancel || kvd) return;
+  if(m.id==="poi") return;
+  if(!/^via:/.test(m.id)){ m.id = rootOf(m.id); if(!canMove(P(m.id))) return; }
   var gr = $("gl").getBoundingClientRect(), ll = map.unproject([m.x - gr.left, m.y - gr.top]);
   if(/^via:/.test(m.id)){ var vo = viaOfMv(m.id); if(!vo) return; undoSnap = snapshot();
     var vv = legVia(vo.lp[0], vo.lp[1]).slice(); vv.splice(vo.vi, 1); setLegVia(vo.lp[0], vo.lp[1], vv);

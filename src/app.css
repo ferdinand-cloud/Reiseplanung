@@ -32,7 +32,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--c4);outline-offset:2px}
 
 /* Karte */
-#map{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;background:var(--water)}
+#map{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:var(--water)}
 #map svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #base .land{fill:var(--land);stroke:var(--coast);stroke-width:1}
 #base .far{fill:var(--land-far);stroke:var(--coast);stroke-width:1}
@@ -7524,3 +7524,16 @@ body.k2e #tripMenu .tm-body{flex:1;min-height:0}
 /* Startseite „Der Tag“: Kapsel sitzt unter der Kopfleiste der Kartenansicht (Vorschlag 1) */
 body.k2e.sheetmin #stsBox.st-o{top:calc(env(safe-area-inset-top,0px) + 58px)}
 .kvp-seg button small{color:inherit}
+/* Kartenansicht V1: Ziehen in die Tageslinie – Linie leuchtet, Kreise rücken an der Ablagestelle auseinander */
+body.kvdrag .kvline{box-shadow:var(--lg-sh),0 0 0 2px rgba(59,111,216,.45);animation:kvPulse 1.1s ease-in-out infinite alternate}
+body.kvdrag .kvline.kvdrop{animation:none}
+@keyframes kvPulse{from{box-shadow:var(--lg-sh),0 0 0 2px rgba(59,111,216,.25)}to{box-shadow:var(--lg-sh),0 0 0 6px rgba(59,111,216,.35)}}
+.kvline .kv-st,.kvline .kv-add,.kvline .kv-more{transition:transform .18s cubic-bezier(.3,1.2,.5,1),opacity .15s}
+.kvline .kv-st.kv-gd{transform:translateY(14px)}
+.kvline .kv-st.kv-gu{transform:translateY(-14px)}
+.kvline .kv-st.kv-dragged{opacity:.3}
+body.kvdrag .kvline.kvdrop .kv-add,body.kvdrag .kvline.kvdrop .kv-more{opacity:.5}
+.mvghost .mvpin,.mvghost b{transition:left .18s ease,top .18s ease,transform .18s ease}
+body.kvover .mvghost .mvpin{left:46px;top:-23px}
+body.kvover .mvghost b{left:102px;top:-14px;transform:none}
+body.kvover .kvdropbar span{display:none}
