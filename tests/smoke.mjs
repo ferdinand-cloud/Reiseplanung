@@ -10253,6 +10253,14 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   ok(tk[0] < -1000, "Tokio auf der Rückseite scheint durch: "+JSON.stringify(tk));
   // Globus-Rand: Bildecke zeigt den Weltraum (Hintergrund des Kartenbehälters), die Mitte die Erde
   await page.waitForTimeout(300); await shot("globus");
+  // heller Nebel statt dunklem Weltraum im hellen Design (Ferdinand 08.12., Entwurf A); dunkles Design bleibt dunkel
+  const bgL = await rp(`(function(){ document.documentElement.setAttribute("data-theme","light"); return getComputedStyle($("gl")).backgroundImage; })()`);
+  ok(/radial-gradient/.test(bgL) && /221, 227, 236/.test(bgL) && /rgba\(60, 70, 90, 0\.2\)/.test(bgL), "Heller Globus-Hintergrund mit Schatten fehlt: "+bgL);
+  // Schatten sitzt am Rand der Kugel: --gr = Abstand Mitte → letzter sichtbarer Punkt (globeRand)
+  const gr = await rp(`(function(){ var s = $("gl").style; return [parseFloat(s.getPropertyValue("--gr")), parseFloat(s.getPropertyValue("--gx")), parseFloat(s.getPropertyValue("--gy"))]; })()`);
+  ok(gr[0] > 100 && gr[0] < 2000 && gr[1] > 0 && gr[2] > 0, "Kugelrand für den Schatten nicht gesetzt: "+JSON.stringify(gr));
+  const bgD = await rp(`(function(){ document.documentElement.setAttribute("data-theme","dark"); var s = getComputedStyle($("gl")); var r = [s.backgroundImage, s.backgroundColor]; document.documentElement.removeAttribute("data-theme"); return r; })()`);
+  ok(bgD[0]==="none" && bgD[1]==="rgb(11, 16, 32)", "Dunkles Design: Weltraum nicht dunkel: "+JSON.stringify(bgD));
   // Stadtzoom: flach wie bisher, Punkte deckungsgleich mit Mercator
   await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:14}); true`); await page.waitForTimeout(200);
   ok(!await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund bei Stadtzoom");
