@@ -6120,7 +6120,7 @@ await test("Öffnungszeiten (online): Warnung bei später Uhrzeit, Anzeige in de
     var k = days().map(function(d){ return d.key; }).filter(function(x){ var w = parseD(x).getUTCDay(); return w>=2 && w<=6; })[0];
     if(dayOf("p3")!==k){ Object.keys(T().order).forEach(function(d){ T().order[d] = T().order[d].filter(function(x){ return x!=="p3"; }); }); ord(k).push("p3"); }
     save(); openJPop("p3", k); true`); await page.waitForTimeout(300);
-  ok((await page.locator("#jPop .jp-info").innerText()).includes("10:00–18:00"), "Öffnungszeiten fehlen in der Detailansicht");
+  ok((await page.locator("#jPop .jp-infs").innerText()).includes("10:00–18:00"), "Öffnungszeiten fehlen in der Detailansicht");
   // Uhrzeit wie auf dem iPhone setzen: Feld hat den Fokus, Rad meldet input/change, gespeichert wird beim Verlassen (blur).
   // Bewusst im Seitenkontext statt page.fill/locator.blur – Google Chrome (Action) verhielt sich dabei anders als Chromium.
   ok(await rp(`var i = document.querySelector("#jPop input[data-act=time]"); i.focus(); i.value = "19:30";
@@ -6132,7 +6132,7 @@ await test("Öffnungszeiten (online): Warnung bei später Uhrzeit, Anzeige in de
   ok(await rp(`timeOf("p3")==="19:30"`), "Uhrzeit nicht gespeichert: "+await rp(`JSON.stringify({t:timeOf("p3"), v:(document.querySelector("#jPop input[data-act=time]")||{}).value, ae:document.activeElement && document.activeElement.tagName, foc:document.hasFocus()})`));
   const tt = await page.locator("#toast").innerText();
   ok(tt.includes("19:30") && tt.includes("zu"), "Keine Warnung bei Uhrzeit außerhalb der Öffnungszeiten: "+tt);
-  ok((await page.locator("#jPop .jp-info").innerText()).includes("Um 19:30 geschlossen"), "Detailansicht zeigt nicht, dass um 19:30 zu ist");
+  ok((await page.locator("#jPop .jp-infs").innerText()).includes("Um 19:30 geschlossen"), "Detailansicht zeigt nicht, dass um 19:30 zu ist");
   await shot("oh-notiz-detail");
   await rp(`var p = P("p4"); p.note = "Di–Sa 10:00–18:00."; ohCache()[ohKey(p)] = {o:"", at:Date.now()}; true`);
   ok(await rp(`ohInfo(P("p4"))===null`), "Öffnungszeiten aus der Notiz übernommen");
@@ -9245,13 +9245,13 @@ await test("Bewegung: Foto fliegt aus dem Vorschaubild ins Vollbild und zurück,
   // bis der Flug vorbei ist (höchstens 3 s) – unter Last (Action) begann er erst nach den früher festen 900 ms
   const rec = () => page.evaluate(() => new Promise(res => { const ws = []; const t0 = performance.now(); (function f(){ const e = document.querySelector(".fx-fly"); if(e) ws.push(Math.round(e.getBoundingClientRect().width)); const t = performance.now() - t0; if(t < 3000 && !(ws.length && !e)) requestAnimationFrame(f); else res(ws); })(); }));
   let r = rec(); await page.locator("#jPop [data-act=phview]").first().click(); let ws = await r, la = await rp(`FX.last`);
-  ok(ws.length && la && la.d==="in" && la.from < 120 && la.to > 300, "Foto fliegt nicht aus dem Vorschaubild: "+JSON.stringify(la)+" "+ws.join(","));
+  ok(ws.length && la && la.d==="in" && la.from < 220 && la.to > la.from + 120, "Foto fliegt nicht aus dem Vorschaubild: "+JSON.stringify(la)+" "+ws.join(","));
   // unter Last (parallele Testprozesse) kann der Flug länger dauern: auf das Aufräumen warten statt fester Zeit
   await page.waitForFunction(() => window.__rp(`!$("pvLayer").classList.contains("fx-flying") && !document.querySelector(".fx-fly")`), null, {timeout:4000}).catch(() => {});
   ok(await rp(`!$("pvLayer").classList.contains("fx-flying") && !document.querySelector(".fx-fly")`), "Flug räumt nicht auf");
   ok(await rp(`!!document.querySelector("#pvLayer .pv-amb[src]")`), "Weicher Fotohintergrund fehlt");
   r = rec(); await click("#pvLayer [data-act=phback]"); ws = await r; la = await rp(`FX.last`);
-  ok(ws.length && la.d==="out" && la.from > 300 && la.to > 0 && la.to < 120, "Foto fliegt nicht zurück: "+JSON.stringify(la)+" "+ws.join(","));
+  ok(ws.length && la.d==="out" && la.from > 300 && la.to > 0 && la.to < 220, "Foto fliegt nicht zurück: "+JSON.stringify(la)+" "+ws.join(","));
   ok(await rp(`[].every.call(document.querySelectorAll("#jPop img[data-ph]"), function(i){ return !i.style.visibility; }) && !document.querySelector("#fxL > *")`), "Vorschaubild bleibt versteckt oder Reste bleiben");
   // herunterziehen: fliegt ebenfalls zurück
   await page.locator("#jPop [data-act=phview]").first().click(); await page.waitForTimeout(700);
@@ -9264,7 +9264,7 @@ await test("Bewegung: Foto fliegt aus dem Vorschaubild ins Vollbild und zurück,
   await page.waitForFunction(() => window.__rp("FX.last"), null, {timeout:3000}).catch(() => {});
   ok(await rp(`$("pvLayer").hidden && !$("pvLayer").style.background`), "Herunterziehen schließt nicht sauber: "+JSON.stringify(await rp(`[$("pvLayer").hidden, $("pvLayer").style.background, FX.last]`)));
   la = await rp(`FX.last`);
-  ok(la && la.d==="out" && la.to > 0 && la.to < 120 && la.from < 390, "Nach dem Herunterziehen fliegt das Foto nicht zurück: "+JSON.stringify(la));
+  ok(la && la.d==="out" && la.to > 0 && la.to < 220 && la.from < 390, "Nach dem Herunterziehen fliegt das Foto nicht zurück: "+JSON.stringify(la));
 });
 
 await test("Foto-Ansicht: Runterziehen wie in Apple Fotos – Foto folgt dem Finger, wird kleiner, Hintergrund blendet aus, federt zurück", async () => {
@@ -10241,7 +10241,7 @@ await test("Karte warm wie im Design Papier (auch im bisherigen Design): Land cr
   await rp(`document.documentElement.removeAttribute("data-theme")`);
 });
 
-await test("Ort-Detail als Bereich von unten (Entwurf 1 · Ruhig wie die Ortsleiste): Knopfleiste, Fotos mit Kachel rechts, ganze Notiz, Freunde | Öffentlich, Kommentare, Feld fest unten über der Tastatur, Sichtbarkeit als Glas-Menü", async () => {
+await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander): runde Knöpfe, Fotoraster, Abschnitte Notiz · Bewertungen · Infos · Kommentare, scrollbar, Feld fest unten über der Tastatur, Sichtbarkeit als Glas-Menü", async () => {
   // Ferdinand 07.12.2026: Detail-Pop-up war „zu viel los, zu unübersichtlich“ → Entwurf 1 gewählt
   await seed();
   const NOTE = "Sehr lecker! Beim Bestellen darauf achten, dass man das Pastrami bestellt, aber nicht als Sandwich, sondern als Baguettebrot! Sonst bekommt man es zwischen zwei dünnen Scheiben und das wäre schade.";
@@ -10254,26 +10254,29 @@ await test("Ort-Detail als Bereich von unten (Entwurf 1 · Ruhig wie die Ortslei
   for(const vp of [{width:390, height:844}, {width:360, height:740}]){
     await page.setViewportSize(vp); await rp(`renderJPop(); true`); await page.waitForTimeout(350); await kbSettle();
     await shot("ort-detail-"+vp.width);
+    if(SHOTS && vp.width===390) for(const y of [520, 2000]){ await page.evaluate(y => { document.querySelector("#jPop .jp-body").scrollTop = y; }, y); await page.waitForTimeout(150); await shot("ort-detail-390-gescrollt-"+y); await page.evaluate(() => { document.querySelector("#jPop .jp-body").scrollTop = 0; }); }
     const r = await page.evaluate(() => { const el = document.querySelector("#jPop"), c = el.querySelector(".ag-card.jp"), cr = c.getBoundingClientRect(), q = s => { const e = el.querySelector(s); return e ? e.getBoundingClientRect() : null; };
       const ks = [...el.querySelectorAll(".jp-kl > .jp-k:not(.jq-r)")].map(e => e.getBoundingClientRect()), kr = el.querySelector(".jp-kl > .jq-r .jq-rt"), x = el.querySelector(".jp-wrap > .ag-x").getBoundingClientRect(), ht = q(".jp-ht");
-      const st = el.querySelector(".jp-strip"), add = el.querySelector(".jp-strip .jp-add"), nt = el.querySelector("#nText");
+      const gr = el.querySelector(".jp-phs .jp-grid"), add = el.querySelector(".jp-phs .jp-h .jp-add"), nt = el.querySelector("#nText"), bd = el.querySelector(".jp-body"), ko = [...el.querySelectorAll(".jp-kl.jp-rk > .jp-k > .jp-o")].map(e => e.getBoundingClientRect());
       const glas = getComputedStyle(c).backdropFilter || getComputedStyle(c).webkitBackdropFilter || "";
       const cut = [...el.querySelectorAll(".jp-body *, .jp-cmf *")].filter(e => e.offsetParent && !e.children.length && e.textContent.trim() && e.tagName!=="TEXTAREA" && (e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(getComputedStyle(e).overflowX))).map(e => e.textContent.trim().slice(0, 30));
       return {jpsh:el.classList.contains("jpsh"), l:cr.left, r:cr.right, b:cr.bottom, top:cr.top, W:innerWidth, H:innerHeight, glas:/blur/.test(glas), bg:getComputedStyle(el).backdropFilter,
-        ord:[".jp-head", ".jp-ql", ".jp-kl", ".jp-phs", ".jp-isl", ".rvsec", ".jp-cms"].map(s => { const b = q(s); return b ? Math.round(b.top) : null; }),
+        ord:[".jp-head", ".jp-ql", ".jp-kl", ".jp-phs", ".jp-nsw", ".jp-rvs", ".jp-infs", ".jp-cms"].map(s => { const b = q(s); return b ? Math.round(b.top) : null; }),
         nk:ks.length + 1, rt1:kr && kr.getBoundingClientRect().height < 20 && kr.scrollWidth <= kr.clientWidth + 1, kw:ks.map(k => Math.round(k.width)), kTop:ks.map(k => Math.round(k.top)), kv:(el.querySelector(".jp-kv")||{}).textContent,
-        xIn:x.top >= cr.top && x.right <= cr.right, xFree:ht && ht.right <= x.left + 1, addLast:st.lastElementChild===add, addR:add.getBoundingClientRect().right, stR:st.getBoundingClientRect().right,
+        xIn:x.top >= cr.top && x.right <= cr.right, xFree:ht && ht.right <= x.left + 1, grid:!!gr && gr.querySelectorAll("[data-act=phview]").length > 0, add:!!add, rund:ko.length===5 && ko.every(k => Math.round(k.width)===52 && Math.round(k.height)===52), scroll:bd.scrollHeight > bd.clientHeight + 20, hs:[...el.querySelectorAll(".jp-h > span:first-child")].map(e => e.textContent), rows:el.querySelectorAll(".jp-rvs .jp-row").length, gm:!!el.querySelector(".jp-infs a.jp-gm[href*='google.com/maps']"),
         ntOk:nt && nt.scrollHeight <= nt.clientHeight + 2, ntV:nt && nt.value.length, cut, cms:el.querySelectorAll("#cmList .cm.ig").length, hrt:el.querySelectorAll("#cmList .cm-hrt").length,
         fIn:!!el.querySelector(".jp-body #cmForm"), f:q("#cmForm"), sh:(el.querySelector(".jp-cmsh")||{}).textContent, upper:[...el.querySelectorAll(".jp-lbl")].some(e => getComputedStyle(e).textTransform==="uppercase"),
         rv:el.querySelectorAll(".rvisl .rvc").length, old:el.querySelectorAll(".vis-seg, .cmshrow, .rvseg").length}; });
     const m = vp.width+": "+JSON.stringify(r);
     ok(r.jpsh && r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5 && r.top > 40, "nicht als Bereich von unten angedockt (oben Karte frei) "+m);
     ok(r.glas && r.bg==="none", "Fläche nicht aus Glas oder Hintergrund unscharf "+m);
-    ok(r.ord.every((y, i) => y!==null && (!i || y > r.ord[i-1])), "Reihenfolge Kopf → Zeile → Knopfleiste → Fotos → Notiz → Bewertungen → Kommentare stimmt nicht "+m);
-    ok(r.nk===5 && Math.max(...r.kw) - Math.min(...r.kw) <= 1 && new Set(r.kTop).size===1 && r.kv==="Freunde", "Knopfleiste nicht 5 gleich breite Felder mit „Freunde“ "+m);
+    ok(r.ord.every((y, i) => y!==null && (!i || y > r.ord[i-1])), "Reihenfolge Kopf → Zeile → Knöpfe → Fotos → Notiz → Bewertungen → Infos → Kommentare stimmt nicht "+m);
+    ok(r.nk===5 && Math.max(...r.kw) - Math.min(...r.kw) <= 1 && new Set(r.kTop).size===1 && r.kv==="Freunde" && r.rund, "Knöpfe nicht 5 runde 52-px-Knöpfe gleich verteilt mit „Freunde“ "+m);
+    ok(r.scroll && ["Notiz", "Bewertungen", "Infos", "Kommentare"].every(t => r.hs.includes(t)), "nicht ausführlich mit Abschnitten oder nicht scrollbar "+m);
+    ok(r.rows >= 1 && r.gm, "Bewertung je Person oder Google-Maps-Zeile fehlt "+m);
     ok(r.rt1, "Bewertung „Outstanding“ bricht mitten im Wort um "+m);
     ok(r.xIn && r.xFree, "× nicht frei oben rechts "+m);
-    ok(r.addLast && r.addR <= r.stR + 1, "Kachel „Foto“ nicht rechts in der Fotoreihe "+m);
+    ok(r.grid && r.add, "Fotoraster oder „Hinzufügen“ in der Überschrift fehlt "+m);
     ok(r.ntOk && r.ntV > 150, "Notiz angeschnitten (Feld wächst nicht mit) "+m);
     ok(!r.cut.length, "Text angeschnitten: "+r.cut.join(", "));
     ok(r.cms===2 && r.hrt===2, "Kommentare nicht wie in der Foto-Ansicht (Herz, Antworten eingerückt) "+m);

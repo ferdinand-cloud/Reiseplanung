@@ -6949,3 +6949,69 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 .card .ch:has(> .cbt){padding-right:0 !important}
 .card .ch > .cbt{display:flex;gap:8px;margin-left:auto;align-self:flex-start;flex:0 0 auto}
 .card .ch > .cbt > .x,.card .ch > .cbt > .edpen{position:static !important;inset:auto !important;top:auto !important;right:auto !important;flex:0 0 36px;width:36px !important;height:36px !important;margin:0 !important;transform:none !important}
+/* ===== Ort-Detail Entwurf A „Alles untereinander“ (Ferdinand 08.12.2026): ausführlich und scrollbar, Abschnitte mit Überschrift.
+   Runde Knöpfe mit Text darunter (wie die Kartensuche), Fotoraster, dann Notiz · Bewertungen · Infos · Besuche · Kommentare als Inseln. ===== */
+#jPop.jpsh .jp-body{gap:0}
+#jPop.jpsh .jp-body > * + *{margin-top:12px}
+#jPop.jpsh .jp-body > .jp-sec + .jp-sec{margin-top:18px}
+#jPop.jpsh .jp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:20px;margin:0 4px 7px;font:600 12.5px/1.2 var(--f-body);color:var(--jm)}
+#jPop.jpsh .jp-h .jp-pv{margin-left:auto;padding:2px 0;background:none !important;font:500 12.5px/1.2 var(--f-body);color:var(--muted)}
+#jPop.jpsh .jp-h .jp-pv svg,#jPop.jpsh .jp-h .jp-pv .lk{color:var(--jm)}
+/* runde Knöpfe */
+#jPop.jpsh .jp-kl.jp-rk{justify-content:space-between;gap:2px;padding:2px 0 0;background:none;border-radius:0}
+#jPop.jpsh .jp-rk .jp-k{flex:1 1 0;gap:6px;padding:0;border-radius:0;background:none !important;font:500 12px/1.2 var(--f-body);color:var(--jt)}
+#jPop.jpsh .jp-rk .jp-k::before{display:none !important}
+#jPop.jpsh .jp-rk .jp-o{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--jb);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 .5px 0 rgba(255,255,255,.9);color:var(--jt);font-style:normal}
+#jPop.jpsh .jp-rk .jp-o svg{width:22px;height:22px;color:inherit}
+#jPop.jpsh .jp-rk .jp-k > span{opacity:1;color:var(--jt);font-weight:500}
+#jPop.jpsh .jp-rk .jp-kd.on .jp-o{background:var(--ja);color:#fff;box-shadow:none}
+#jPop.jpsh .jp-rk .jp-kd.on svg{color:#fff}
+#jPop.jpsh .jp-rk .jp-kv.open .jp-o{background:var(--jf)}
+#jPop.jpsh .jp-rk .jq-r .jq-rt{white-space:nowrap}
+/* Fotoraster: eins groß, zwei klein; „Hinzufügen“ in der Überschrift */
+#jPop.jpsh .jp-grid{display:grid;gap:6px;height:198px}
+#jPop.jpsh .jp-grid.g1{grid-template-columns:1fr}
+#jPop.jpsh .jp-grid.g2{grid-template-columns:1fr 1fr}
+#jPop.jpsh .jp-grid.g3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+#jPop.jpsh .jp-grid.g3 > :first-child{grid-row:span 2}
+#jPop.jpsh .jp-grid > button{position:relative;display:block;width:100%;height:100%;min-height:0;padding:0;margin:0;border:0;border-radius:14px;overflow:hidden;background:var(--jf)}
+#jPop.jpsh .jp-grid img{width:100%;height:100%;object-fit:cover;display:block}
+#jPop.jpsh .jp-grid > button > i{position:absolute;top:6px;left:6px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff}
+#jPop.jpsh .jp-grid > button > i svg{width:13px;height:13px}
+#jPop.jpsh .jp-grid .phday{position:absolute;left:6px;bottom:6px}
+#jPop.jpsh .jp-grid .jp-gm{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.36);color:#fff;font:600 17px/1 var(--f-body)}
+#jPop.jpsh .jp-h .jp-add{display:inline-flex;align-items:center;gap:5px;width:auto;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;color:var(--ja);font:500 12.5px/1.2 var(--f-body);cursor:pointer}
+#jPop.jpsh .jp-h .jp-add svg{width:16px;height:16px}
+#jPop.jpsh .jp-h .jp-add{aspect-ratio:auto;min-height:0}
+#jPop.jpsh .jp-h .jp-add span{font:inherit;line-height:inherit}
+/* Zeilen in Inseln: Symbol links, Titel 500, rechts Wert oder › */
+#jPop.jpsh .jp-rows > * + *{border-top:.5px solid var(--jh)}
+#jPop.jpsh .jp-row{display:flex;align-items:center;gap:11px;width:100%;margin:0;padding:10px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--jt);text-align:left;text-decoration:none;font:500 15.5px/1.25 var(--f-body);cursor:default}
+#jPop.jpsh a.jp-row,#jPop.jpsh button.jp-row{cursor:pointer}
+#jPop.jpsh .jp-rt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#jPop.jpsh .jp-rt b{font:500 15.5px/1.25 var(--f-body);color:var(--jt);overflow-wrap:anywhere}
+#jPop.jpsh .jp-rt small{font:400 13.5px/1.3 var(--f-body);color:var(--jm)}
+#jPop.jpsh .jp-rv{flex:none;font:400 14.5px/1.2 var(--f-body);color:var(--jm)}
+#jPop.jpsh .jp-av{flex:0 0 30px;width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--jf)}
+#jPop.jpsh .jp-ri{flex:0 0 30px;width:30px;height:30px;padding:7px;border-radius:50%;background:var(--jf);color:var(--jm)}
+#jPop.jpsh .jp-chev{flex:none;width:15px;height:15px;color:var(--jm);opacity:.7}
+#jPop.jpsh .jp-ok{flex:none;width:17px;height:17px;color:var(--ja)}
+#jPop.jpsh .jp-db{flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 13px/1 var(--f-body)}
+#jPop.jpsh .jp-rvs .jp-rows + .rvsec{margin-top:10px}
+#jPop.jpsh .jp-infs .jp-info{padding:11px 14px}
+#jPop.jpsh .jp-infs .jp-info .note{margin:0;font-size:14.5px;line-height:1.45;color:var(--ink)}
+#jPop.jpsh .jp-infs .ohl{margin:0;padding:10px 14px}
+#jPop.jpsh .jp-infs .ohbox .ohsum{display:flex;align-items:center;gap:11px;width:100%;padding:0;margin:0;border:0;background:none;color:var(--jt);text-align:left;font:500 15.5px/1.25 var(--f-body)}
+#jPop.jpsh .jp-infs .ohbox .ohsum > svg:first-child{flex:0 0 30px;width:30px;height:30px;padding:7px;border-radius:50%;background:var(--jf);color:var(--jm)}
+#jPop.jpsh .jp-infs .ohbox .ohsum > span{flex:1}
+#jPop.jpsh .jp-infs .ohbox > small{display:block;padding:8px 0 2px 41px;font:400 14px/1.7 var(--f-body);color:var(--ink)}
+#jPop.jpsh .jp-infs .trbox{margin:0;padding:10px 14px;border-radius:0;background:none}
+#jPop.jpsh .jp-cms .cmlist{padding:2px 12px;border-radius:16px;background:var(--ji)}
+#jPop.jpsh .jp-cms .cmlist > .note{margin:0;padding:10px 2px}
+#jPop.jpsh .jp-av{display:grid;place-items:center;font:600 13px/1 var(--f-body);color:var(--jm)}
+#jPop.jpsh .jp-infs .trsum{gap:11px;padding:0;font:500 15.5px/1.25 var(--f-body)}
+#jPop.jpsh .jp-infs .trsum .tic{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--jf)}
+#jPop.jpsh .jp-infs .trsum .tic svg{width:16px;height:16px}
+#jPop.jpsh .jp-infs .trsum .trt{white-space:normal;overflow:visible;text-overflow:clip}
+#jPop.jpsh .jp-infs .trsum .trt b{font-weight:500}
+#jPop.jpsh .jp-infs .trbody{padding:8px 0 0 41px}
