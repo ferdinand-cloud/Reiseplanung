@@ -12188,6 +12188,22 @@ await test("Altlasten: Reste entfernen (Datenmüll) löscht nach Bestätigung nu
   await rp(`closeSettings(); fbDb = null; MUELL = null; myTrips = __myt; tripPurgeSubs = __tps; true`);
 });
 
+await test("Logo: neues App-Symbol (Ortsnadel mit Flieger auf Grün-Blau) in Startbild, Ladeanzeige, Anmeldung und Home-Bildschirm-Symbolen", async () => {
+  await seed();
+  // ein Logo für alle Stellen in der App
+  ok(await rp(`SPLOGO.indexOf("lgO") > -1 && SPLOGO.indexOf("M14 60") < 0 && GATELOAD.indexOf(SPLOGO) > -1`), "SPLOGO ist nicht das neue Logo");
+  ok(await page.evaluate(() => { const s = document.querySelector("#splash .sp-logo svg"); return !s || (s.innerHTML.indexOf("lgO") > -1 && s.innerHTML.indexOf("M14 60") < 0); }), "Startbild zeigt noch das alte Logo");
+  await rp(`bootWait(); renderGate(); true`); await page.waitForTimeout(250);
+  // das Symbol füllt die Kachel ganz aus
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gate-load .sp-logo"), v = l && l.querySelector("svg"); if(!v) return false; const a = l.getBoundingClientRect(), b = v.getBoundingClientRect(); return Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1 && a.width > 60; }), "Logo füllt die Kachel der Ladeanzeige nicht");
+  await shot("logo-ladeanzeige");
+  // Home-Bildschirm-Symbole: Ecke grün-blau (nicht mehr dunkel), Mitte der Nadel weiß
+  const px = await page.evaluate(async () => { const out = {}; for(const f of ["apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"]){ const im = new Image(); im.src = "icons/" + f + "?t=" + Date.now(); await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d"); x.drawImage(im, 0, 0); out[f] = [Array.from(x.getImageData(3, 3, 1, 1).data), Array.from(x.getImageData(Math.round(c.width*.3), Math.round(c.height*.4), 1, 1).data)]; } return out; });
+  for(const f in px){ const e = px[f][0], m = px[f][1]; ok(e[0] > 90 && e[0] < 130 && e[1] > 130 && e[2] > 130, f + ": Ecke nicht grün-blau " + e); ok(m[0] > 245 && m[1] > 245 && m[2] > 245, f + ": Ortsnadel nicht weiß " + m); }
+  ok(await page.evaluate(async () => { const m = await (await fetch("manifest.webmanifest?t=" + Date.now())).json(); return m.icons.length === 3 && m.icons.every((i) => /^icons\/icon-/.test(i.src)); }), "Manifest-Symbole fehlen");
+  await rp(`acct.boot = false; clearTimeout(bootT); renderGate(); true`);
+});
+
 await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit heutigen Stopps und führt zur Karte", async () => {
   await seed();
   ok(await rp(`!document.getElementById("splash") || document.getElementById("splash").classList.contains("off")`), "Logo-Start bleibt im Test stehen");

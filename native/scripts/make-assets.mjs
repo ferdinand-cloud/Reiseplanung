@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "..", "assets");
 const svg = readFileSync(join(dir, "icon.svg"), "utf8");
-const BG = "#17212c";
+const BG = "#6FA0AC";   // Mitte des Grün-Blau-Verlaufs aus icon.svg
 // Nur das Motiv ohne Hintergrund (für Android-Vordergrund und Startbild)
 const motiv = svg.replace(/<rect[^>]*\/>/, "");
 
