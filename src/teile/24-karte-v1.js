@@ -5,12 +5,12 @@
    - Tageslinie links (#kvLine): Stopps des Tages als Kreise, senkrecht mittig zwischen Kopfleiste und KI-Knopf, wächst gleichmäßig nach oben und unten.
      Zu viele Stopps: erstes/letztes Glied wird ein Sammelkreis „+n“ (Tipp rückt die Linie weiter). Tipp auf die Linie = kompakter Plan (#kvPlan).
    - Kompakter Plan ohne Kopf: Orte in Reihenfolge, dazwischen je Etappe Verkehrsmittel + Dauer (antippen = Zu Fuß/ÖPNV/Rad/Auto wählen);
-     Ort halten und ziehen sortiert um; Punkte von der Karte/Wunschliste lassen sich in die Linie ziehen (kvDrag).
-   - Unten zwischen KI und +: ein Element Suche · Wunschliste · Tagebuch (#kvBar). Offen schwebt darüber die Auswahl-Kapsel (#kvSel).
+     Ort halten und ziehen sortiert um; Punkte von der Karte/aus Gemerkt lassen sich in die Linie ziehen (kvDrag).
+   - Unten zwischen KI und +: ein Element Suche · Gemerkt · Tagebuch (#kvBar). Offen schwebt darüber die Auswahl-Kapsel (#kvSel).
    - + fächert Foto, Mediathek, Standort auf, der Hintergrund tritt zurück (addMenu.kvfan). */
 function kv(){ return k2(); }
 var KVBOOK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.6 1.6 0 0 0-1.6-1.6H5.5A1.5 1.5 0 0 1 4 16.9z\"/><path d=\"M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.6 1.6 0 0 1 1.6-1.6h4.9a1.5 1.5 0 0 0 1.5-1.5z\"/></svg>";
-var KVSTAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z\"/></svg>";
+var KVMARK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3.5h8a2 2 0 0 1 2 2v13.6a1 1 0 0 1-1.6.8L12 16.2l-4.4 3.7a1 1 0 0 1-1.6-.8V5.5a2 2 0 0 1 2-2z\"/></svg>";
 var KVPEN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.5 5.5l3 3L8 19H5v-3z\"/><path d=\"M13.5 7.5l3 3\"/></svg>";
 var KVWALK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"13\" cy=\"4.5\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M9 21l2.5-6 2.5 2.5V21M11.5 15l1-5.5-3 1.5-1.5 3M12.5 9.5l2 3 3 1\"/></svg>";
 var KVCHEV = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg>";
@@ -119,7 +119,7 @@ function kvPlanRender(){
   P0.style.top = Math.max(Math.round(sp.top + 8), Math.min(y, Math.round(sp.bot - P0.offsetHeight - 8)))+"px";
 }
 
-/* ---- Unten: Suche · Wunschliste · Tagebuch ---- */
+/* ---- Unten: Suche · Gemerkt · Tagebuch ---- */
 function kvDayLbl(){ return zsOn() ? "Orte" : !isRO() ? "Plan" : "Tagebuch"; }
 function kvBarRender(){
   var w = $("kvWish"), b = $("sheetOpen"); if(!w || !b) return;
@@ -139,7 +139,7 @@ function kvSelRender(){
   if(document.body.classList.contains("kvsel-on")===hide) document.body.classList.toggle("kvsel-on", !hide);
   if(hide){ if(!el.hidden){ el.hidden = true; } return; }
   var canW = !zsOn() && !noTrip() && !isRO(), it = function(k, ico, lbl){ var on = w===k; return "<button type=\"button\" role=\"tab\" data-act=\"kvsel\" data-k=\""+k+"\" aria-selected=\""+on+"\" aria-label=\""+lbl+"\""+(on ? " class=\"on\"" : "")+">"+ico+(on ? "<span>"+lbl+"</span>" : "")+"</button>"; };
-  var h = it("s", SRLUPE, "Suche")+(canW ? it("w", KVSTAR, "Wunschliste") : "")+(zsOn()===BRW ? "" : it("d", KVBOOK, kvDayLbl()));
+  var h = it("s", SRLUPE, "Suche")+(canW ? it("w", KVMARK, "Gemerkt") : "")+(zsOn()===BRW ? "" : it("d", KVBOOK, kvDayLbl()));
   if(el._h!==h){ el._h = h; el.innerHTML = h; }
   if(el.hidden) el.hidden = false;
   kvSelPlace();
@@ -236,7 +236,7 @@ function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); }
 function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")===id) return c;
   if(!c){ c = document.createElement("div"); c.id = "kvLift"; c.className = "kvlift"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
   var p = id==="poi" ? kvPoi : P(id), s = kvStops(); c.setAttribute("data-id", id);
-  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "#3b6fd8")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus der Wunschliste")+"</small></span>";
+  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "#3b6fd8")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus Gemerkt")+"</small></span>";
   return c; }
 function kvGapClear(){ Array.prototype.forEach.call(document.querySelectorAll("[data-kvdy]"), function(e){ e.removeAttribute("data-kvdy"); e.style.transform = ""; });
   Array.prototype.forEach.call(document.querySelectorAll(".kv-dragged"), function(e){ e.classList.remove("kv-dragged"); }); }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yovamo</title>
-<meta name="description" content="Reisen planen mit Karte, Wunschliste, Tagesrouten und U-Bahn-Verbindungen.">
+<meta name="description" content="Reisen planen mit Karte, gemerkten Orten, Tagesrouten und U-Bahn-Verbindungen.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141d26" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7661,7 +7661,7 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
 <div class="kvtop" id="kvTop" role="group" aria-label="Reise, Tag und Modus"></div>
 <nav class="kvline" id="kvLine" aria-label="Stopps des Tages" hidden></nav>
 <div class="kvplan" id="kvPlan" role="dialog" aria-label="Plan des Tages" hidden></div>
-<div class="kvsel" id="kvSel" role="tablist" aria-label="Suche, Wunschliste oder Tagebuch" hidden></div>
+<div class="kvsel" id="kvSel" role="tablist" aria-label="Suche, Gemerkt oder Tagebuch" hidden></div>
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="libIn" accept="image/*,image/heic,image/heif" multiple hidden>
 <div class="ctrl" id="ctrl">
@@ -7698,7 +7698,7 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
   <label><input type="checkbox" id="lBike"><span class="sw" style="background:#0A6CDB;border-radius:50%"></span>Bike Share</label>
   </div>
   <input type="checkbox" id="lRoute" checked hidden aria-hidden="true" tabindex="-1">
-  <label><input type="checkbox" id="lWish" checked><span class="sw" style="background:var(--wish)"></span>Wünsche</label>
+  <label><input type="checkbox" id="lWish" checked><span class="sw" style="background:var(--wish)"></span>Gemerkt</label>
   <div class="lines lcats" id="wishCats"></div>
   <label><input type="checkbox" id="lVis" checked><span class="sw" style="background:linear-gradient(135deg,#7d8a96 0 50%,#5E9970 50%)"></span>Besuchte Orte &amp; Fotospots</label>
   <label><input type="checkbox" id="lAllP"><span class="sw" style="background:conic-gradient(var(--c1) 0 25%,var(--c2) 25% 50%,var(--c3) 50% 75%,var(--c4) 75%)"></span>Alle Orte der Reise</label>
@@ -7738,13 +7738,13 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
     <div class="k2h" id="k2h" role="group" aria-label="Reise und Tag"></div>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tabDay" data-tab="day">Tagesplan</button>
-      <button type="button" role="tab" id="tabWish" data-tab="wish">Wunschliste</button>
+      <button type="button" role="tab" id="tabWish" data-tab="wish">Gemerkt</button>
       <button type="button" role="tab" id="tabStay" data-tab="stay" hidden>Unterkünfte</button>
     </div>
   </div>
   <div class="body" id="body"></div>
 </section>
-<div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button><div class="kvbar" id="kvBar"><button type="button" class="kv-s" id="kvSrch" data-act="kvsrch" aria-label="Suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><span>Suchen</span></button><button type="button" class="kv-w" id="kvWish" data-act="kvwish" aria-label="Wunschliste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg><b id="kvWn" hidden></b></button><button type="button" id="sheetOpen" aria-label="Tagebuch öffnen"></button></div><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
+<div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button><div class="kvbar" id="kvBar"><button type="button" class="kv-s" id="kvSrch" data-act="kvsrch" aria-label="Suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><span>Suchen</span></button><button type="button" class="kv-w" id="kvWish" data-act="kvwish" aria-label="Gemerkt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5h8a2 2 0 0 1 2 2v13.6a1 1 0 0 1-1.6.8L12 16.2l-4.4 3.7a1 1 0 0 1-1.6-.8V5.5a2 2 0 0 1 2-2z"/></svg><b id="kvWn" hidden></b></button><button type="button" id="sheetOpen" aria-label="Tagebuch öffnen"></button></div><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
 
 <script>
 (function(){
@@ -7796,7 +7796,7 @@ var IC = {
   pin:"<path d=\"M10 17.5s-5.5-5-5.5-9a5.5 5.5 0 0 1 11 0c0 4-5.5 9-5.5 9z\"/><circle cx=\"10\" cy=\"8.5\" r=\"2\"/>", // Ort, Ort zuordnen
   comment:"<path d=\"M4 4.5h12v8.5H9l-3.5 3v-3H4z\"/>", // Kommentare
   like:"<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>", // Gefällt mir
-  save:"<path d=\"M6 3.5h8v13l-4-3-4 3z\"/>", // Merken, Wunschliste, Ziel
+  save:"<path d=\"M6.8 3h6.4A1.8 1.8 0 0 1 15 4.8v11.1a.8.8 0 0 1-1.3.6L10 13.4l-3.7 3.1a.8.8 0 0 1-1.3-.6V4.8A1.8 1.8 0 0 1 6.8 3z\"/>", // Merken/Gemerkt (abgerundetes Lesezeichen mit Kerbe, Ferdinand 08.12.2026), Ziel
   friends:"<circle cx=\"7.5\" cy=\"7\" r=\"2.6\"/><circle cx=\"13.6\" cy=\"7.8\" r=\"2.1\"/><path d=\"M2.6 16c.5-2.7 2.4-4.1 4.9-4.1s4.4 1.4 4.9 4.1M12.6 11.9c2.4-.3 4.3.9 4.8 3.4\"/>", // Freunde
   useradd:"<circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/>", // Einladen, Freundschaftsanfrage
   trip:"<rect x=\"3\" y=\"6.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M7.5 6.5V5A1.5 1.5 0 0 1 9 3.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 11h14\"/>", // Reise (Sichtbarkeit)
@@ -8224,7 +8224,7 @@ function starterTrip(){
 function tripHasContent(t){ if(!t) return false; var J = t.journal || {}; return !!(Object.keys(t.places||{}).length || (t.hotels||[]).length || (t.orte||[]).length || Object.keys(t.photos||{}).length || Object.keys(J).some(function(k){ return J[k] && (J[k].text || J[k].hl); })); }
 function noTrip(){ var ks = S && S.trips ? Object.keys(S.trips).filter(function(k){ return !S.trips[k].arch && !S.trips[k].ziel; }) : []; return !ks.length || ks.every(function(k){ var t = S.trips[k]; return t.starter && t.seed; }); }
 function noTripHTML(){
-  return "<div class=\"notrip\"><div class=\"nt-ic\" aria-hidden=\"true\">🧳</div><h2>Noch keine eigene Reise erstellt</h2><p>Lege deine erste Reise an – mit Reiseziel, Zeitraum und Hotel. Danach füllst du deine Wunschliste und planst die Tage.</p>"+
+  return "<div class=\"notrip\"><div class=\"nt-ic\" aria-hidden=\"true\">🧳</div><h2>Noch keine eigene Reise erstellt</h2><p>Lege deine erste Reise an – mit Reiseziel, Zeitraum und Hotel. Danach merkst du dir Orte und planst die Tage.</p>"+
     "<button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button>"+
     (INVITES.length ? "<button type=\"button\" class=\"btn g\" data-act=\"opentrips\" data-v=\"req\">"+INVITES.length+(INVITES.length===1?" Einladung":" Einladungen")+" ansehen</button>" : "<p class=\"note\">Hat dich jemand zu einer Reise eingeladen? Die Einladung erscheint bei den Mitteilungen und oben im Profil.</p>")+"</div>";
 }
@@ -9850,7 +9850,7 @@ function shareBlock(){
     "<form class=\"gnew inv-"+role+"\" id=\""+(role==="viewer" ? "invFormV" : "invForm")+"\"><input type=\"email\" id=\""+(role==="viewer" ? "invMailV" : "invMail")+"\" inputmode=\"email\" placeholder=\""+(FR.friends.length ? "oder E-Mail der Person" : "E-Mail der Person")+"\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>"; };
   // Mitreisende
   h += "<div class=\"sh-sec sh-mates\"><h4>Mitreisende</h4><ul class=\"mlist\">"+mates.map(row).join("")+invM.map(function(em){ return invRow(em, false); }).join("")+"</ul>";
-  if(man) h += invUi("member", "Mitreisende einladen")+"<p class=\"note\">Mitreisende planen mit: Stopps, Wunschliste, Tagebuch, Fotos und Kommentare. Admins verwalten zusätzlich Personen, Name und Status.</p>";
+  if(man) h += invUi("member", "Mitreisende einladen")+"<p class=\"note\">Mitreisende planen mit: Stopps, Gemerkt, Tagebuch, Fotos und Kommentare. Admins verwalten zusätzlich Personen, Name und Status.</p>";
   h += "</div>";
   // Beobachter
   h += "<div class=\"sh-sec sh-obs\"><h4>Beobachter</h4>"+(obs.length || invV.length ? "<ul class=\"mlist\">"+obs.map(row).join("")+invV.map(function(em){ return invRow(em, true); }).join("")+"</ul>" : "<p class=\"note sh-none\">Noch keine Beobachter.</p>");
@@ -10666,7 +10666,7 @@ function dcCnt(n){ return n==null ? "" : n >= 10000 ? Math.round(n/1000)+"k" : n
 function dcSideHTML(r){
   var s = spotOf(r), k = esc(r.key), tg = dcTgt(), has = dcHas(r, tg), nr = dcRevs(r).length, cmn = dcCmN(r);
   return "<button type=\"button\" class=\"dc-sb dc-like"+(s.me ? " on" : "")+"\" data-act=\"dclike\" data-k=\""+k+"\" aria-pressed=\""+s.me+"\" aria-label=\"Gefällt mir\">"+ic("like", "", s.me ? "currentColor" : "none")+"<span>"+dcCnt(s.likes)+"</span></button>"+
-    "<button type=\"button\" class=\"dc-sb dc-take"+(has ? " on" : "")+"\" data-act=\"dctake\" data-k=\""+k+"\" aria-label=\""+(has ? "Übernommen – tippen zum Entfernen" : esc(tg ? "In Wunschliste von „"+dcTgtName(tg)+"“ übernehmen" : "Merken – passendes oder neues Ziel"))+"\" title=\""+(s.adds ? s.adds+"× in Wunschlisten übernommen" : "In Wunschliste übernehmen")+"\">"+ic("save", "", has ? "currentColor" : "none")+"<span>"+dcCnt(s.adds)+"</span></button>"+
+    "<button type=\"button\" class=\"dc-sb dc-take"+(has ? " on" : "")+"\" data-act=\"dctake\" data-k=\""+k+"\" aria-label=\""+(has ? "Übernommen – tippen zum Entfernen" : esc(tg ? "Merken in „"+dcTgtName(tg)+"“" : "Merken – passendes oder neues Ziel"))+"\" title=\""+(s.adds ? s.adds+"× gemerkt" : "Merken")+"\">"+ic("save", "", has ? "currentColor" : "none")+"<span>"+dcCnt(s.adds)+"</span></button>"+
     "<button type=\"button\" class=\"dc-sb\" data-act=\"dcrate\" data-k=\""+k+"\" aria-label=\"Bewertungen und Kommentare\">"+ic("comment")+"<span>"+(nr + cmn > 1 || cmn ? dcCnt(Math.max(nr, cmn)) : "")+"</span></button>"+
     "<button type=\"button\" class=\"dc-sb\" data-act=\"dcmore\" data-k=\""+k+"\" aria-label=\"Mehr\">"+ic("more")+"</button>";
 }
@@ -10780,7 +10780,7 @@ function dcRatings(key){
   var h = "<div class=\"pop-card zpop dc-rpop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bewertungen\"><div class=\"pop-head\"><h4>"+esc(r.n)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
   h += "<div class=\"dc-rsum\">"+(A ? "<div class=\"dc-ravg\"><small>Durchschnitt</small><b style=\"color:"+A.R[2]+"\">Ø "+A.R[1]+"</b><small>"+A.n+" "+(A.n===1 ? "Bewertung" : "Bewertungen")+"</small></div>" : "<div class=\"dc-ravg\"><small>Noch keine Bewertung</small></div>")+
     "<div class=\"dc-rbars\">"+RATES.map(function(R){ var c = cnt[R[0]]||0, w = A ? Math.round(100*c/A.n) : 0; return "<div class=\"dc-rbar\"><span>"+R[1]+"</span><i><em style=\"width:"+w+"%;background:"+R[2]+"\"></em></i><small>"+(c||"")+"</small></div>"; }).join("")+"</div></div>";
-  h += "<p class=\"dc-rstat\">"+icf("like", "ii")+" "+(s.likes||0)+" · "+icf("save", "ii")+" "+(s.adds||0)+"× in Wunschlisten übernommen</p><div class=\"dc-rlist\">";
+  h += "<p class=\"dc-rstat\">"+icf("like", "ii")+" "+(s.likes||0)+" · "+icf("save", "ii")+" "+(s.adds||0)+"× gemerkt</p><div class=\"dc-rlist\">";
   revs.forEach(function(x){ var R = RATES.filter(function(y){ return y[0]===x.rating; })[0];
     h += "<div class=\"dc-rv\"><div class=\"dc-rvh\""+pfoA(x.by)+"><span class=\"dc-av\">"+esc(((x.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(x.fname||"Freund"))+"</b>"+(R ? "<i style=\"color:"+R[2]+"\">"+R[1]+"</i>" : "<i class=\"mu\">ohne Bewertung</i>")+(x.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
       "<small>"+esc([x.pub ? "öffentlich" : "Freund", x.trip, x.at ? new Date(x.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+
@@ -10943,7 +10943,7 @@ function zOffer(tid){
   var it = zOfferItems(tid); if(!it.length) return;
   var zs = []; it.forEach(function(x){ if(zs.indexOf(x.zid) < 0) zs.push(x.zid); });
   askConfirm(it.length+(it.length===1 ? " gemerkter Ort" : " gemerkte Orte")+" aus "+zs.map(function(z){ return "„"+S.trips[z].name+"“"; }).join(", "),
-    "In die Wunschliste dieser Reise übernehmen? Was du dort besuchst und bewertest, siehst du danach auch im Ziel.", "Übernehmen", function(){ zTake(tid, it); }, "Erstmal nicht", "(ist später noch möglich)");
+    "In dieser Reise merken? Was du dort besuchst und bewertest, siehst du danach auch im Ziel.", "Übernehmen", function(){ zTake(tid, it); }, "Erstmal nicht", "(ist später noch möglich)");
 }
 /* direkt nach dem Anlegen: kein Dialog über der neuen Reise, sondern ein Hinweis unten mit „Übernehmen“ */
 function zOfferHint(tid){
@@ -10956,7 +10956,7 @@ function zTake(tid, it){
   var t = S.trips[tid]; if(!t) return;
   it.forEach(function(x){ var p = x.p, id = uid("w"), q = {id:id, n:p.n, c:p.c, la:p.la, lo:p.lo, addr:p.addr||"", note:p.note||"", list:(t.lists[0]||{}).id || null, zl:x.zid+"/"+p.id};
     if(p.rec) q.rec = p.rec; if(p.gid) q.gid = p.gid; t.places[id] = q; });
-  save(); dirty(); renderAll(); toast(it.length+(it.length===1 ? " Ort steht" : " Orte stehen")+" jetzt in der Wunschliste", false);
+  save(); dirty(); renderAll(); toast(it.length+(it.length===1 ? " Ort ist" : " Orte sind")+" jetzt gemerkt", false);
 }
 /* Ziel in Karte und Liste zeigen (zSel): statt der Reise die Orte des Ziels, „Gemerkt“ und „Besucht auf Reisen“.
    Die aktive Reise (S.cur) bleibt dabei unverändert; wechselt sie (anderswo geöffnet), endet die Ziel-Ansicht. */
@@ -11237,7 +11237,7 @@ function zDelPlace(zid, pid){
 function zStatusText(st){
   if(!st) return "";
   var RR = RATES.filter(function(x){ return x[0]===st.rating; })[0], tn = (S.trips[st.tid]||{}).name || "Reise";
-  return st.done ? "✓ besucht"+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "") : (st.planned ? "eingeplant in „"+esc(tn)+"“" : "auf der Wunschliste von „"+esc(tn)+"“");
+  return st.done ? "✓ besucht"+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "") : (st.planned ? "eingeplant in „"+esc(tn)+"“" : "gemerkt in „"+esc(tn)+"“");
 }
 function zielsHTML(){
   var zo = !!(zOpen && Z(zOpen)); if(!zo){ zOpen = ""; zLk.zid = ""; }
@@ -11616,7 +11616,7 @@ function dcvMeta(){
   var cm = r.cm || [], inT = dcHas(r, dcTgt()), h = "<div class=\"pv-side\">";
   h += "<button type=\"button\" class=\"pvi"+(DCV.cm?" on":"")+"\" data-act=\"dcvcm\" aria-expanded=\""+DCV.cm+"\" aria-label=\"Kommentare\">"+pvSV("cm")+"<span>"+(cm.length || "")+"</span></button>";
   if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+pvSV("send")+"</button>";
-  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zur Wunschliste\">"+pvSV("save")+"</button>";
+  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zu Gemerkt\">"+pvSV("save")+"</button>";
   if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+pvSV("map")+"</button>";
   h += "</div>";
   if(DCV.cm){
@@ -11662,8 +11662,8 @@ function dcAdd(key, dk, tid){
   var id = uid("w");
   t.places[id] = {id:id, n:r.n, c:CATNAME[r.c] ? r.c : "sight", la:r.la, lo:r.lo, addr:r.addr||"", note:"Empfehlung von @"+(r.fname||"Freund")+(r.note ? ": "+r.note.slice(0, 200) : ""), list:(t.lists && t.lists[0] || {}).id || null, rec:{by:r.by, name:r.fname||""}};
   save(); spotAdd(r);
-  if(tid!==S.cur){ toast("„"+r.n+"“ liegt jetzt in der Wunschliste von „"+t.name+"“", false); renderDc(); return; }
-  if(dk && dayByKey(dk)){ plan(id, dk); } else toast("„"+r.n+"“ liegt jetzt in der Wunschliste", true);
+  if(tid!==S.cur){ toast("„"+r.n+"“ ist jetzt gemerkt in „"+t.name+"“", false); renderDc(); return; }
+  if(dk && dayByKey(dk)){ plan(id, dk); } else toast("„"+r.n+"“ ist jetzt gemerkt", true);
   dirty(); renderSheet(); scheduleOverlay(); renderDc();
 }
 /* ---------- Suche (Leiste oben): Personen, Reisen, Orte aus allen Reisen, Empfehlungen ---------- */
@@ -11983,7 +11983,7 @@ function renderSug(first){
   SUG.list = list;
   var h = "<div class=\"pop-card sug-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Vorschläge auf dem Weg\"><div class=\"pop-head\"><h4>Vorschläge auf dem Weg</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<p class=\"note\" style=\"margin:0 2px 10px\">"+esc(pr[0].n || "Hotel")+" → "+esc(pr[1].n || "Hotel")+" · bis "+(SUG.tab!=="pub" ? Math.round(SUGR*1.6) : SUGR)+" m vom Weg</p>"+
-    "<div class=\"pf-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"wish\" aria-selected=\""+(SUG.tab==="wish")+"\">Wunschliste</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"zl\" aria-selected=\""+(SUG.tab==="zl")+"\">Gemerkt</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"fr\" aria-selected=\""+(SUG.tab==="fr")+"\">Freunde</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"pub\" aria-selected=\""+(SUG.tab==="pub")+"\">Öffentlich</button></div>"+
+    "<div class=\"pf-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"wish\" aria-selected=\""+(SUG.tab==="wish")+"\">Gemerkt</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"zl\" aria-selected=\""+(SUG.tab==="zl")+"\">Gemerkt</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"fr\" aria-selected=\""+(SUG.tab==="fr")+"\">Freunde</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"pub\" aria-selected=\""+(SUG.tab==="pub")+"\">Öffentlich</button></div>"+
     "<div class=\"srcats sugcats\" role=\"tablist\" aria-label=\"Kategorie\"><button type=\"button\" role=\"tab\" data-act=\"sugcat\" data-v=\"\" aria-selected=\""+(!SUG.cat)+"\">Alle</button>"+
       CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"sugcat\" data-v=\""+c[0]+"\" aria-selected=\""+(SUG.cat===c[0])+"\" style=\"--cc:"+catCol(c[0])+"\">"+icon(c[0])+"<span>"+esc(c[1])+(counts[c[0]] ? " · "+counts[c[0]] : "")+"</span></button>"; }).join("")+"</div><div class=\"sug-list\">";
   if(SUG.tab==="pub" && SUG.busy) h += "<p class=\"note nt-empty\">Suche Orte entlang des Wegs …</p>";
@@ -11991,7 +11991,7 @@ function renderSug(first){
   else if(SUG.tab==="fr" && !acct.user) h += "<p class=\"note nt-empty\">Melde dich an, um Empfehlungen deiner Freunde zu sehen.</p>";
   else if(SUG.tab==="fr" && !FR.friends.length) h += "<p class=\"note nt-empty\">Schick Freundschaftsanfragen – die besuchten und gut bewerteten Orte deiner Freunde erscheinen dann hier.</p>";
   else if(SUG.tab==="fr" && DC.busy && !DC.items.length) h += "<p class=\"note nt-empty\">Lädt Empfehlungen deiner Freunde …</p>";
-  else if(!list.length) h += "<p class=\"note nt-empty\">"+(SUG.tab==="fr" ? "Deine Freunde haben entlang dieses Wegs noch nichts empfohlen." : SUG.tab==="wish" ? "Keine Wünsche"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : SUG.tab==="zl" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : "Keine öffentlichen Orte"+(SUG.cat ? " dieser Kategorie" : "")+" direkt am Weg gefunden.")+"</p>";
+  else if(!list.length) h += "<p class=\"note nt-empty\">"+(SUG.tab==="fr" ? "Deine Freunde haben entlang dieses Wegs noch nichts empfohlen." : SUG.tab==="wish" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : SUG.tab==="zl" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : "Keine öffentlichen Orte"+(SUG.cat ? " dieser Kategorie" : "")+" direkt am Weg gefunden.")+"</p>";
   else h += "<ul class=\"srlist\">"+list.slice(0, 60).map(function(r, i){
       return "<li class=\"sug-row\"><button type=\"button\" class=\"srow\" data-act=\"sugmap\" data-i=\""+i+"\"><span class=\"sric\" style=\"color:"+catCol(r.c)+"\">"+icon(r.c)+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc([Math.round(r.d/10)*10+" m vom Weg", CATNAME[r.c], r.sub].filter(Boolean).join(" · "))+"</small></span></button>"+
         (r.inT ? "<span class=\"dc-in sug-in\">✓ In Reise</span>" : "<button type=\"button\" class=\"btn s sug-add\" data-act=\"sugadd\" data-i=\""+i+"\">Einschieben</button>")+"</li>"; }).join("")+"</ul>";
@@ -12459,7 +12459,7 @@ function chPlaceCard(pl, key, draft){
     "<div class=\"ch-plb\"><div class=\"ch-pln\"><span class=\"cic\" style=\"--cc:"+catCol(pl.c)+"\">"+icon(pl.c)+"</span><b>"+esc(pl.n)+"</b></div>"+
     "<small>"+esc([CATNAME[pl.c], pl.addr].filter(Boolean).join(" · "))+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+"</small>"+
     (draft ? "" : "<div class=\"ch-pla\">"+
-      (inT ? "<span class=\"dc-in\">✓ In deiner Reise</span>" : (isRO() ? "" : "<button type=\"button\" class=\"btn g s\" data-act=\"chwish\" data-k=\""+key+"\">"+ic("save", "ii")+" Wunschliste</button><button type=\"button\" class=\"btn s\" data-act=\"chplan\" data-k=\""+key+"\">Einplanen</button>"))+(hasLoc(pl) ? zMkBtn(pl, "chmerk", key, "dc-map ch-map") : "")+"<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+key+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button></div>")+
+      (inT ? "<span class=\"dc-in\">✓ In deiner Reise</span>" : (isRO() ? "" : "<button type=\"button\" class=\"btn g s\" data-act=\"chwish\" data-k=\""+key+"\">"+ic("save", "ii")+" Merken</button><button type=\"button\" class=\"btn s\" data-act=\"chplan\" data-k=\""+key+"\">Einplanen</button>"))+(hasLoc(pl) ? zMkBtn(pl, "chmerk", key, "dc-map ch-map") : "")+"<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+key+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button></div>")+
     "</div></div>";
 }
 var chNewMk = null;
@@ -13598,7 +13598,7 @@ function chAddPlace(key, dk){
   var t = T(), id = uid("w");
   t.places[id] = {id:id, n:pl.n, c:CATNAME[pl.c] ? pl.c : "sight", la:pl.la, lo:pl.lo, addr:pl.addr||"", note:"Geteilt von @"+nm+" im Chat", list:(t.lists && t.lists[0] || {}).id || null, rec:{by:by||"", name:nm}};
   save();
-  if(dk && dayByKey(dk)) plan(id, dk); else toast("„"+pl.n+"“ liegt jetzt in der Wunschliste", true);
+  if(dk && dayByKey(dk)) plan(id, dk); else toast("„"+pl.n+"“ ist jetzt gemerkt", true);
   dirty(); renderSheet(); scheduleOverlay(); renderChMsgs(false);
 }
 // Ort aus einer Chat-Karte auf der Karte zeigen: eigener Ort (auch in anderer Reise) oder als fremder Punkt
@@ -14781,7 +14781,7 @@ function accDschHTML(){
     it("lock", "Privat ist privat", "Was du auf „Privat“ stellst, sieht nur du – das prüft der Server, nicht nur die App.")+
     it("eye", "Du wählst die Sichtbarkeit", "Privat, Reise (nur Mitreisende), Freunde oder Alle. „Alle“ nur nach Rückfrage. Ein Inhalt ist nie sichtbarer als sein Ort.")+
     it("share", "Veröffentlichen nur bewusst", "Orte erscheinen bei Freunden erst, wenn du sie selbst veröffentlichst. Private Notizen und Fotos nie.")+
-    it("friends", "Beobachter sehen weniger", "Keine Routen, keine Wunschliste, kein Bearbeiten, kein Herunterladen von Fotos.")+"</div>";
+    it("friends", "Beobachter sehen weniger", "Keine Routen, nichts Gemerktes, kein Bearbeiten, kein Herunterladen von Fotos.")+"</div>";
   h += "<div class=\"ag-lbl\">Was die App verwendet</div><div class=\"ag-grp\">"+
     it("pin", "Standort", "Für Karte und Navigation. Geteilt nur während einer laufenden gemeinsamen Reise – abschaltbar unter Privatsphäre.")+
     it("camera", "Fotos", "Nur die, die du auswählst. Der Ort eines Fotos kommt nur aus seinen eigenen Angaben.")+
@@ -17015,7 +17015,7 @@ function anTipSt(id, st){
     if(tr && tr.ziel && !tr.arch){ var a = zielAdd(x.src, q); if(a){ save(); toast(a.dup ? "„"+t.n+"“ war schon in „"+tr.name+"“" : "„"+t.n+"“ gemerkt in „"+tr.name+"“", false); } }
     else if(tr && !tr.arch && !isViewerOf(x.src)){
       if(dcInT(tr, q)) toast("„"+t.n+"“ ist schon in „"+tr.name+"“", false);
-      else { var pid = uid("w"); tr.places[pid] = {id:pid, n:String(q.n).slice(0, 80), c:q.c, la:q.la, lo:q.lo, addr:q.addr, note:q.note, list:(tr.lists && tr.lists[0] || {}).id || null, rec:q.rec}; save(); toast("„"+t.n+"“ liegt jetzt in der Wunschliste von „"+tr.name+"“", false); if(x.src===S.cur){ dirty(); renderSheet(); scheduleOverlay(); } }
+      else { var pid = uid("w"); tr.places[pid] = {id:pid, n:String(q.n).slice(0, 80), c:q.c, la:q.la, lo:q.lo, addr:q.addr, note:q.note, list:(tr.lists && tr.lists[0] || {}).id || null, rec:q.rec}; save(); toast("„"+t.n+"“ ist jetzt gemerkt in „"+tr.name+"“", false); if(x.src===S.cur){ dirty(); renderSheet(); scheduleOverlay(); } }
     } else merken(q);
   }
   t.st = st; anRender();
@@ -17272,7 +17272,7 @@ function rspHTML(){
         : "<span class=\"rsp-stp more\">Für heute ist noch nichts geplant</span>")+"</button>"; }
   // Reise
   var np = Object.keys(t.places||{}).filter(function(k){ return t.places[k] && t.places[k].k!=="hotel"; }).length, nh = (t.hotels||[]).length;
-  if(!vw){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Wunschliste", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
+  if(!vw){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Gemerkt", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
       (st!=="done" ? row("rspgo", ic("hotel"), "Unterkünfte", nh ? nh+(nh===1 ? " Unterkunft" : " Unterkünfte") : "Noch keine Unterkunft", "", " data-v=\"stay\"") : "")+
       (st!=="done" ? row("rspoff", ic("download"), "Offline-Karte", "Karte und Orte ohne Netz", "") : "")+"</div>"; }
   // Erinnerungen
@@ -17431,7 +17431,9 @@ function dayColor(k){ var d = typeof k==="object" ? k : dayByKey(k); return d ? 
 function yel(k){ return ""; } /* Pastell-Tage: Zahl immer weiß, keine dunkle Schrift auf Gelb mehr */
 function ord(k){ var t = T(); if(!t.order[k]) t.order[k] = []; return t.order[k]; }
 function dayOf(id){ var ds = days(); for(var i=0;i<ds.length;i++){ if((T().order[ds[i].key]||[]).indexOf(id)>-1) return ds[i].key; } return ""; }
-function listName(id){ var ls = T().lists; for(var i=0;i<ls.length;i++){ if(ls[i].id===id) return ls[i].name; } return "Ohne Liste"; }
+/* Anzeigename einer Liste: die Hauptliste heißt in den Daten weiter „Wunschliste“, angezeigt wird „Gemerkt“ (Ferdinand 08.12.2026) */
+function lstNm(l){ return l && l.id==="l_main" && l.name==="Wunschliste" ? "Gemerkt" : (l && l.name) || ""; }
+function listName(id){ var ls = T().lists; for(var i=0;i<ls.length;i++){ if(ls[i].id===id) return lstNm(ls[i]); } return "Ohne Liste"; }
 function timeOf(id){ return T().times[id] || ""; }
 function P(id){ return T().places[id]; }
 function wishes0(){ var t = T(); return Object.keys(t.places).filter(function(id){ return !t.places[id].of && !t.places[id].park && t.places[id].k!=="slot" && !dayOf(id); }).map(function(id){ return t.places[id]; }); }
@@ -17447,7 +17449,7 @@ function setPark(id, on){
   var p = T().places[id]; if(!p || isRO()) return;
   undoSnap = snapshot();
   if(on){ p.park = 1; if(sel===id) sel = null; } else delete p.park;
-  save(); toast(on ? "„"+p.n+"“ zurückgestellt" : "„"+p.n+"“ ist wieder auf der Wunschliste", true); renderAll();
+  save(); toast(on ? "„"+p.n+"“ zurückgestellt" : "„"+p.n+"“ ist wieder gemerkt", true); renderAll();
 }
 /* Mehrfach besuchen: weitere Besuche sind Kopien mit Verweis „of“ auf den Ursprungsort */
 function rootOf(id){ var p = P(id); return p && p.of && P(p.of) ? p.of : id; }
@@ -18058,7 +18060,7 @@ function srchCatOk(r){ var L = srCats(); return !L.length || r.kind==="web" || L
 /* Worin gesucht wird: Alle · Meine Reise (Plan & Wunschliste) · Neu entdecken (Karte & weitere Orte); gemerkt auf diesem Gerät */
 srch.src = (function(){ var v = lsGet("rp-sr-src")||""; return v==="mine" || v==="neu" ? v : ""; })();
 function srKindOk(r){ return srch.src==="mine" ? r.kind==="place" : srch.src==="neu" ? r.kind!=="place" : true; }
-var SRSRC = function(){ return [["","Alle Orte","Plan, Wunschliste und neue Orte"],["mine", isRO() ? "Diese Reise" : "Meine Reise", isRO() ? "nur die Orte der Reise" : "nur Plan und Wunschliste"],["neu","Neu entdecken","nur Orte, die noch nicht in der Reise sind"]]; };
+var SRSRC = function(){ return [["","Alle Orte","Plan, Gemerkt und neue Orte"],["mine", isRO() ? "Diese Reise" : "Meine Reise", isRO() ? "nur die Orte der Reise" : "nur Plan und Gemerkt"],["neu","Neu entdecken","nur Orte, die noch nicht in der Reise sind"]]; };
 function openSrSrc(btn){
   jpPopover("srsrc", btn, "<div class=\"vp-h\">Suchen in</div>"+SRSRC().map(function(x){ var on = srch.src===x[0]; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srsrc");
 }
@@ -18129,7 +18131,7 @@ function srchLocal(q){
   Object.keys(T().places).map(P).forEach(function(p){
     if(p.of || p.k==="slot" || (isRO() && !visitsOf(p.id).length) || !hit([p.n, p.addr, p.note, CATNAME[p.c], nbOf(p), grpNames(p)].join(" "))) return;
     var vs = visitsOf(p.id);
-    out.push({kind:"place", id:p.id, n:p.n, c:p.c, sub:(vs.length ? vs.map(function(v){ return "Tag "+dayByKey(v.k).n; }).join(", ") : "Wunschliste")+(p.addr ? " · "+p.addr : ""), d: hasLoc(p) ? dist(C, p) : null});
+    out.push({kind:"place", id:p.id, n:p.n, c:p.c, sub:(vs.length ? vs.map(function(v){ return "Tag "+dayByKey(v.k).n; }).join(", ") : "Gemerkt")+(p.addr ? " · "+p.addr : ""), d: hasLoc(p) ? dist(C, p) : null});
     if(hasLoc(p)) seen[norm(p.n).slice(0,10)+Math.round(p.la*2000)+","+Math.round(p.lo*2000)] = 1;
   });
   // Punkte aus den geladenen Kartenkacheln (auch ohne eingeschaltete Ebene)
@@ -18203,12 +18205,12 @@ function renderSearch(focus){
       : "<p class=\"note\">Keine "+esc(srCatName(true))+" im aktuellen Kartenausschnitt oder in deinem Plan. Gib einen Suchbegriff ein, um weiter zu suchen.</p>";
   }
   else if(!q.trim() && srHist().length) h = "<div class=\"srlbl\">Zuletzt gesucht</div><ul class=\"srlist\">"+srHist().map(function(r, i){ return "<li><button type=\"button\" class=\"srow\" data-act=\"srhist\" data-i=\""+i+"\"><span class=\"sric sr-clock\">"+SRCLOCK+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b>"+(r.sub ? "<small>"+esc(r.sub)+"</small>" : "")+"</span>"+(r.la!=null ? "<span class=\"srd\">"+fmtDist(dist(srchCenter(), r))+"</span>" : "")+"</button></li>"; }).join("")+"</ul>";
-  else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und die Wunschliste")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, die Wunschliste")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
+  else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und deine gemerkten Orte")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, deine gemerkten Orte")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
   else {
     var grp = function(kind, title){ var xs = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return x.r.kind===kind && srKindOk(x.r); }); if(!xs.length) return "";
       return "<div class=\"srlbl\">"+title+" · "+xs.length+"</div><ul class=\"srlist\">"+xs.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+hlq(r.n, q)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"; };
-    h = grp("place", isRO() ? "Orte der Reise" : "Dein Plan & Wunschliste") + grp("poi", "Auf der Karte") + grp("web", "Weitere Orte");
-    if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und der Wunschliste")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
+    h = grp("place", isRO() ? "Orte der Reise" : "Dein Plan & Gemerkt") + grp("poi", "Auf der Karte") + grp("web", "Weitere Orte");
+    if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und deinen gemerkten Orten")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
     if(!h) h = "<p class=\"note\">"+(q.trim().length < 3 ? "Weiter tippen …" : "Suche läuft … (im Umkreis von "+esc((SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"–"])[1])+" um „"+esc(srLocName())+"“)")+"</p>";
   }
   $("srchRes").innerHTML = (slotRowS || "")+h;
@@ -18372,7 +18374,7 @@ function lpRender(){
   h += "<div class=\"lpinfo\"><b>"+esc(lpPt.busy ? "Adresse wird gesucht …" : (lpPt.n || (lpPt.off ? "Offline – Adresse folgt mit Internet" : "Unbenannter Ort")))+"</b><small>"+esc((lpPt.addr && lpPt.addr!==lpPt.n ? lpPt.addr+" · " : "")+lpPt.la.toFixed(5)+", "+lpPt.lo.toFixed(5))+"</small></div>";
   if(noTrip()) h += "<div class=\"lpacts\"><button type=\"button\" class=\"btn lpphoto\" data-act=\"lpmerk\">"+ZBM+"Für später merken</button></div>";
   else if(ro) h += "<p class=\"note\">"+(isViewer() ? "Als Beobachter kannst du nichts übernehmen." : "Abgeschlossene Reise: Zum Übernehmen erst „Reise bearbeiten“ wählen.")+"</p>";
-  else h += "<div class=\"lpacts\">"+(dayByKey(cur) ? "<button type=\"button\" class=\"btn\" data-act=\"planpick\" data-lp=\"1\">Zum Tagesplan "+esc(dayByKey(cur).lbl)+" hinzufügen</button>" : "")+(dayByKey(cur) && dayLegs(cur).length ? "<button type=\"button\" class=\"btn g\" data-act=\"lpvia\">Als Wegpunkt für die Gehroute</button>" : "")+"<button type=\"button\" class=\"btn"+(dayByKey(cur)?" g":"")+"\" data-act=\"lpwish\">Als Wunschziel übernehmen</button>"+(dayByKey(cur) ? "<label class=\"btn g lpphoto\" for=\"cphIn\" data-act=\"lpphoto\">"+LPCAM+"Als Fotospot – Fotos hinzufügen</label>" : "")+"<button type=\"button\" class=\"btn g\" data-act=\"lphotel\">Als Hotel übernehmen</button><button type=\"button\" class=\"btn g lpphoto\" data-act=\"lpmerk\">"+ZBM+"Für später merken</button></div>";
+  else h += "<div class=\"lpacts\">"+(dayByKey(cur) ? "<button type=\"button\" class=\"btn\" data-act=\"planpick\" data-lp=\"1\">Zum Tagesplan "+esc(dayByKey(cur).lbl)+" hinzufügen</button>" : "")+(dayByKey(cur) && dayLegs(cur).length ? "<button type=\"button\" class=\"btn g\" data-act=\"lpvia\">Als Wegpunkt für die Gehroute</button>" : "")+"<button type=\"button\" class=\"btn"+(dayByKey(cur)?" g":"")+"\" data-act=\"lpwish\">Merken</button>"+(dayByKey(cur) ? "<label class=\"btn g lpphoto\" for=\"cphIn\" data-act=\"lpphoto\">"+LPCAM+"Als Fotospot – Fotos hinzufügen</label>" : "")+"<button type=\"button\" class=\"btn g\" data-act=\"lphotel\">Als Hotel übernehmen</button><button type=\"button\" class=\"btn g lpphoto\" data-act=\"lpmerk\">"+ZBM+"Für später merken</button></div>";
   if(lpPt.off && !ro) h += "<p class=\"note lpoff\">Offline: Fotospot und Fotos bleiben auf dem Gerät und werden hochgeladen, sobald du wieder Internet hast.</p>";
   el.innerHTML = h+"</div>"; el.hidden = false;
 }
@@ -21059,7 +21061,7 @@ function mkiTrip(th, r, col, ini, ziel, badge){
     else if(ziel){ g.fillStyle = "#fff"; g.fill(); }
     else { g.fillStyle = mkCol(col); g.fill(); mkT(g, x, y + r*.36, ini, r*.95, "#fff"); }
     g.restore();
-    if(ziel && !(img && img.naturalWidth)){ var sc = r/11; g.save(); g.translate(x - 10*sc, y - 10*sc); g.scale(sc, sc); g.strokeStyle = mkCol(col); g.lineWidth = 1.9; g.lineJoin = "round"; g.stroke(new Path2D("M6 3.5h8v13l-4-3-4 3z")); g.restore(); }
+    if(ziel && !(img && img.naturalWidth)){ var sc = r/11; g.save(); g.translate(x - 10*sc, y - 10*sc); g.scale(sc, sc); g.strokeStyle = mkCol(col); g.lineWidth = 1.9; g.lineJoin = "round"; g.stroke(new Path2D("M6.8 3h6.4A1.8 1.8 0 0 1 15 4.8v11.1a.8.8 0 0 1-1.3.6L10 13.4l-3.7 3.1a.8.8 0 0 1-1.3-.6V4.8A1.8 1.8 0 0 1 6.8 3z")); g.restore(); }
     if(badge){ var bx = x + r*.74, by = y - r*.74; mkC(g, bx, by, 10, "#fff"); mkC(g, bx, by, 8.3, "#007AFF"); mkT(g, bx, by + 4, String(badge), 11.5, "#fff"); } }; };
   if(MKIM[name]) return name;
   mkImg(name, 2*h, 2*h, draw(null));
@@ -21508,7 +21510,7 @@ var DM_ROLES = {
     {ch:"plan", t:"Die Leiste", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
     {ch:"plan", s:"trips", t:"Deine Reisen auf einen Blick", p:"Tippe auf die Reise und dann aufs Reisefeld: Dort wechselst du zwischen Reisen und siehst ihren Status – Aktuell, In Planung, Option oder Abgeschlossen. Ziele, vergangene und beobachtete Reisen haben eigene Reiter, mit Suche.", ring:".mt-now", f:[60,50], real:{v:"tripmenu", el:"#tripMenu"}},
     {ch:"plan", s:"opt", t:"Noch nicht sicher? Als Option anlegen", p:"Im Profil bei „Neue Reise“ schaltest du „Option“ ein: Die Reise braucht dann keinen Termin und kein Hotel, nur Name und Ziel. Sammle schon Ideen und leg sie später fest.", ring:".mo-sw", f:[192,64], real:{v:"prof", el:"#profView [data-act=pfnew]"}},
-    {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
+    {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, merkst du dir mit dem Lesezeichen unter „Gemerkt“. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
     {ch:"plan", s:"stay", t:"Unterkünfte planen", p:"Im Planer unter „Unterkünfte“ siehst du für jede Nacht, wo ihr schlaft, und offene Nächte fallen sofort auf. Kandidaten vergleichst du nach Bewertung, Preis und Lage; „Einplanen“ legt die Nächte fest.", ring:".ms-h2", f:[176,226], real:{v:"stay", el:"#plView .stay"}},
     {ch:"plan", t:"Tag für Tag planen", p:"Links wählst du den Reisetag. Im Tagesplan stehen deine Stopps in der richtigen Reihenfolge, auf der Karte siehst du die Route mit Fußwegen und U-Bahn.", on:".m-rail,.m-sheet,.m-route,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], real:{v:"day", el:"#rail"}},
     {ch:"plan", t:"Reihenfolge ändern", p:"Halte einen Stopp 1 Sekunde gedrückt, bis er sich anhebt, und zieh ihn an die gewünschte Stelle. Die Route passt sich automatisch an.", on:".m-sheet", a:"sort", real:{v:"day", el:"#body li.st > .stc"}},
@@ -21524,7 +21526,7 @@ var DM_ROLES = {
     {ch:"share", s:"chat", t:"Chatten", p:"In den Chats stimmt ihr euch ab. Geteilte Orte und Fotos erscheinen als Karte – ein Tipp öffnet sie auf deiner Karte.", ring:".mh-card", f:[160,68], real:{v:"map", el:"#tbChat"}},
     {ch:"share", s:"recap", t:"Tagesrückblick", p:"Aus deinen Stopps, Fotos und Notizen entsteht für jeden Tag ein Rückblick mit animierter Route. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body .dkbs [data-act=recap]"}},
     {ch:"share", s:"share", t:"Gemeinsam reisen", p:"Lade Freunde als Mitreisende ein – sie planen mit. Beobachter sehen die Reise mit Fotos und Rückblick, können aber nichts ändern.", ring:".mx-seg", f:[75,193], real:{v:"tripset", el:"#plView .rs-isl"}},
-    {ch:"comm", s:"reels", t:"Entdecken: Tipps zum Durchwischen", p:"Wische nach oben durch Fotos und Bewertungen von Freunden und der Community – passend zu deiner Reise. Mit dem Herz gefällt dir ein Ort, das Lesezeichen übernimmt ihn in deine Wunschliste.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
+    {ch:"comm", s:"reels", t:"Entdecken: Tipps zum Durchwischen", p:"Wische nach oben durch Fotos und Bewertungen von Freunden und der Community – passend zu deiner Reise. Mit dem Herz gefällt dir ein Ort, mit dem Lesezeichen merkst du ihn dir.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
     {ch:"comm", s:"insp", t:"Inspiration für später", p:"Unter „Inspiration“ siehst du Orte aus aller Welt. Übernimmst du einen, landet er in einem Ziel – auch ohne geplante Reise. Fährst du später hin, liegt alles schon bereit.", ring:".mi-z", f:[112,212], real:{v:"disc", el:"#dcView .dc-tgt"}},
     {ch:"comm", s:"fol", t:"Freunde und Abos", p:"Schick Leuten eine Freundschaftsanfrage – nehmen sie an, seid ihr Freunde: Ihr seht Freunde-Inhalte, chattet und ladet euch zu Reisen ein. Creator kannst du auch ohne Freundschaft abonnieren.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
     {ch:"comm", s:"grp", t:"Gruppen für deine Leute", p:"Fasse Freunde in Gruppen zusammen, etwa Familie oder Lauftreff. Gruppen siehst nur du. Beim Einladen, Teilen oder Tipps-Fragen wählst du eine ganze Gruppe mit einem Tipp.", ring:".mg-q", f:[70,250], real:{v:"friends", el:"#acctPop [data-act=frmain][data-v=grp]"}},
@@ -21617,7 +21619,7 @@ function dmScreensHTML(){
     "<div class=\"mzo-l\">Reiseziel</div><div class=\"mzo-g\"><span>Ort</span><b>Tokio</b></div><div class=\"mzo-g\"><span>Ort</span><b>Kyoto</b></div>"+
     "<div class=\"mzo-f\"><span>Abbrechen</span><span class=\"p\">Reise anlegen</span></div></div>"+
   // Unterkünfte im eigenen Reiter
-  "<div class=\"ms mz mz-stay\" data-sc=\"stay\"><div class=\"mzs-sh\"><span class=\"m-handle\"></span><div class=\"m-tabs\"><span>Tagesplan</span><span>Wunschliste</span><span class=\"a\">Unterkünfte</span></div>"+
+  "<div class=\"ms mz mz-stay\" data-sc=\"stay\"><div class=\"mzs-sh\"><span class=\"m-handle\"></span><div class=\"m-tabs\"><span>Tagesplan</span><span>Gemerkt</span><span class=\"a\">Unterkünfte</span></div>"+
     "<div class=\"mzs-ch\"><span class=\"y\">5 von 6 Nächten</span><span>Mo 26. offen</span></div>"+
     "<div class=\"mzs-r\"><i>"+I("hotel")+"</i><span><b>voco Times Square South</b><small>Gebucht · Mi 21. – So 25. · 4 Nächte</small></span></div>"+
     "<div class=\"mzs-r\"><i>"+I("hotel")+"</i><span><b>The Hoxton Williamsburg</b><small>Very Good · Tipp von @anna</small></span><em class=\"mk ms-h2\">Einplanen</em></div>"+
@@ -21628,7 +21630,7 @@ function dmScreensHTML(){
     "<div class=\"mz-pop mzl-pop\"><div class=\"mzo-l\">Auf der Karte</div>"+
       "<p class=\"mk ml-tr\"><i class=\"ck part\"></i><span class=\"sw\" style=\"background:linear-gradient(90deg,#3a8fd6 0 33%,#E5A100 33% 66%,#d6453a 66%)\"></span><b>ÖPNV</b><small>3 von 6</small><em class=\"cv\">⌃</em></p>"+
       "<div class=\"mzl-sub\"><p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#3a8fd6\"></span>Metro / U-Bahn</p><p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#E5A100\"></span>Tram</p><p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#d6453a\"></span>Seilbahnen</p><p><i class=\"ck\"></i><span class=\"sw\" style=\"background:#2f6fd6\"></span>Busse</p><p><i class=\"ck\"></i><span class=\"sw\" style=\"background:#1BA1E2\"></span>Fähren</p><p><i class=\"ck\"></i><span class=\"sw\" style=\"background:#0A6CDB\"></span>Bike Share</p></div>"+
-      "<p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#8e8e93\"></span><b>Wünsche</b></p><p><i class=\"ck\"></i><span class=\"sw dash\"></span><b>Bezirke</b></p></div></div>"+
+      "<p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#8e8e93\"></span><b>Gemerkt</b></p><p><i class=\"ck\"></i><span class=\"sw dash\"></span><b>Bezirke</b></p></div></div>"+
   // Leihräder (Station mit Live-Verfügbarkeit, hier Paris)
   "<div class=\"ms mz mz-bike\" data-sc=\"bike\"><div class=\"mzb-map\"><i style=\"left:40px;top:70px\">7</i><i style=\"left:120px;top:52px\">3</i><i class=\"z\" style=\"left:170px;top:110px\">0</i><i style=\"left:84px;top:132px\">12</i><i style=\"left:150px;top:168px\">5</i></div>"+
     "<div class=\"mk mb-card\"><div class=\"mzb-h\"><span class=\"cic\">"+LMBIKE+"</span><span><b>Rue de Rivoli – Louvre</b><small>Vélib’ Station · 35 Plätze</small></span></div>"+
@@ -21685,7 +21687,7 @@ function dmMockHTML(){
     "<div class=\"mk m-rail\"><b>2</b>So 25.</div>"+
     "<div class=\"mk m-cb m-ki\"><span>KI</span></div><div class=\"mk m-cb m-lay\"></div><div class=\"mk m-cb m-side\"></div><div class=\"mk m-cb m-loc\"></div>"+
     "<div class=\"mk m-sheet\"><span class=\"m-handle\"></span><div class=\"m-hf\"></div>"+
-      "<div class=\"m-tabs\"><span class=\"tp\">Tagesplan</span><span class=\"tw\">Wunschliste</span></div>"+
+      "<div class=\"m-tabs\"><span class=\"tp\">Tagesplan</span><span class=\"tw\">Gemerkt</span></div>"+
       "<div class=\"m-rows m-plan\">"+
         "<div class=\"m-row\"><span class=\"g\">⋮⋮</span><span class=\"n\">1</span><span class=\"t\">Flatiron Building</span></div>"+
         "<div class=\"m-row\"><span class=\"g\">⋮⋮</span><span class=\"n\">2</span><span class=\"t\">Ralph's Coffee</span></div>"+
@@ -21710,7 +21712,7 @@ function dmMockHTML(){
     // Mitteilungen
     "<div class=\"ms ms-nt\"><div class=\"dh\">Mitteilungen</div><p class=\"mk mn-first\"><i style=\"background:#007AFF\">F</i><span><b>@Ferdinand</b> hat 4 neue Fotos hinzugefügt<small>vor 5 Min.</small></span></p><p><i style=\"background:#E5A100\">A</i><span><b>@anna</b> hat dein Foto kommentiert<small>vor 1 Std.</small></span></p><p><i style=\"background:#5E9970\">✓</i><span>Tag 3 ist abgeschlossen – Rückblick ansehen<small>gestern</small></span></p></div>"+
     // Mitreisende einladen
-    "<div class=\"ms ms-sh\"><div class=\"dh\">Mitreisende & Beobachter</div><div class=\"vh\">Einladen als</div><div class=\"mk mx-seg\"><span class=\"a\">Mitreisende</span><span>Beobachter</span></div><div class=\"sx\">Mitreisende planen mit: Stopps, Wunschliste, Tagebuch, Fotos und Kommentare.</div>"+
+    "<div class=\"ms ms-sh\"><div class=\"dh\">Mitreisende & Beobachter</div><div class=\"vh\">Einladen als</div><div class=\"mk mx-seg\"><span class=\"a\">Mitreisende</span><span>Beobachter</span></div><div class=\"sx\">Mitreisende planen mit: Stopps, Gemerkt, Tagebuch, Fotos und Kommentare.</div>"+
       "<div class=\"vh\">Personen</div><p><i style=\"background:#007AFF\">F</i><span><b>@Ferdinand</b> (du)<small>Besitzer</small></span></p><p><i style=\"background:#E5A100\">A</i><span><b>@anna</b><small>Mitreisende</small></span></p><p><i style=\"background:#8C78AE\">M</i><span><b>@Mama</b><small>Beobachterin</small></span></p></div>"+
     dmScreensHTML()+
     "<div class=\"m-fing\"></div>";
@@ -22579,7 +22581,7 @@ function renderWishCats(){
   var el = $("wishCats"); if(!el) return; var show = !!(layers.wish || isRO()) && !isRO(); el.hidden = !show; var fb1 = $("lWish").closest(".lrow"); fb1 = fb1 && fb1.querySelector(".lfbtn"); if(fb1) fb1.hidden = !show; if(!show) return; el.classList.toggle("shut", !lcatOpen.wish);
   var ks = catKeys(), none = !!catFilter._none, act = none || ks.length > 0, cc = {}; wishes().forEach(function(p){ cc[p.c] = (cc[p.c]||0) + 1; });
   el.innerHTML = lcatHead("wish", none ? "Keine" : act ? ks.map(function(k){ return CATNAME[k]; }).slice(0, 2).join(", ")+(ks.length > 2 ? " +"+(ks.length-2) : "") : "Alle", act)+
-    (lcatOpen.wish ? "<div class=\"la\"><button type=\"button\" data-act=\"lwcat\" data-cat=\"\">Alle</button><button type=\"button\" data-act=\"lwnone\">Keine</button><span class=\"cnt\">wirkt auch auf die Wunschliste</span></div><div class=\"pc\">"+
+    (lcatOpen.wish ? "<div class=\"la\"><button type=\"button\" data-act=\"lwcat\" data-cat=\"\">Alle</button><button type=\"button\" data-act=\"lwnone\">Keine</button><span class=\"cnt\">wirkt auch auf Gemerkt</span></div><div class=\"pc\">"+
       CATS.filter(function(c){ return cc[c[0]] || catFilter[c[0]]; }).map(function(c){ var on = !act || !!catFilter[c[0]]; return "<button type=\"button\" data-act=\"lwcat\" data-cat=\""+c[0]+"\" aria-pressed=\""+on+"\"><i style=\"background:"+catCol(c[0])+"\"></i>"+esc(c[1])+" <small>"+(cc[c[0]]||0)+"</small></button>"; }).join("")+"</div>" : "");
 }
 function poiAt(x, y){
@@ -22617,7 +22619,7 @@ function poiCard(){
   else if(D && !isRO() && !noTrip()) c += "<button type=\"button\" class=\"jp-tile pri\" data-act=\"planpick\" data-poi=\"1\">"+I(IC.add)+"<span>Zur Planung</span></button>";
   var zr = q.zr ? {zid:q.zr.split("/")[0]} : (hasLoc(q) ? zFind(q) : null), zz = zr && Z(zr.zid), TC = tripCenter(), far = hasLoc(q) && (noTrip() || !TC || dist(TC, q) > 60000);
   if(far && !zz) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"poimerk\">"+ZBM+"<span>Merken</span></button>";
-  else if(!isRO()) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"poiadd\" data-to=\"wish\">"+I(IC.save)+"<span>Wunschliste</span></button>";
+  else if(!isRO()) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"poiadd\" data-to=\"wish\">"+I(IC.save)+"<span>Merken</span></button>";
   if(hasLoc(q)) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"navpick\" data-poi=\"1\">"+I(IC.route)+"<span>Route</span></button>";
   c += "<button type=\"button\" class=\"jp-tile\" data-act=\"poimore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
   c += "</div>";
@@ -22634,7 +22636,7 @@ function openPoiMore(btn){
   var row = function(act, ic, t, sub, extra){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\""+(extra||"")+">"+ic+"<span class=\"cm-t\"><b>"+t+"</b>"+(sub?"<small>"+sub+"</small>":"")+"</span></button>"; };
   var h = "", lists = T().lists;
   if(poiStayOk(q) && dayByKey(cur)) h += row("poiplan", I(IC.add), "Zum Tagesplan", "Als Stopp an einem Tag einplanen");
-  if(!isRO() && lists.length > 1) lists.forEach(function(l){ h += row("poiadd", I("<path d=\"M4 5h12M4 10h12M4 15h7\"/>"), "In „"+esc(l.name)+"“ speichern", "Zur Wunschliste in dieser Liste", " data-to=\"wish\" data-list=\""+l.id+"\""); });
+  if(!isRO() && lists.length > 1) lists.forEach(function(l){ h += row("poiadd", I("<path d=\"M4 5h12M4 10h12M4 15h7\"/>"), "In „"+esc(lstNm(l))+"“ speichern", "In dieser Liste merken", " data-to=\"wish\" data-list=\""+l.id+"\""); });
   if(hasLoc(q) && !q.zr && !zFind(q)) h += row("poimerk", I(IC.save), "Für später merken", "Im passenden Ziel, auch ohne Reise");
   h += row("poigm", I(IC.ext), "In Google Maps öffnen", "Öffnungszeiten, Bewertungen, Fotos");
   jpPopover("poi", btn, h, "poimore");
@@ -22646,7 +22648,7 @@ function poiAdd(to, at, k, lsel){
     ex = rootOf(ex);
     if(to==="day" && !dayOf(ex)){ plan(ex, k, at); }
     else if(to==="day" && !visitsOf(ex).some(function(v){ return v.k===k; })){ revisit(ex, k, at); }
-    else toast(q.n+" ist schon "+(dayOf(ex) ? "am "+dayByKey(dayOf(ex)).lbl+" geplant" : "in der Wunschliste"), false);
+    else toast(q.n+" ist schon "+(dayOf(ex) ? "am "+dayByKey(dayOf(ex)).lbl+" geplant" : "gemerkt"), false);
     poiSel = null; renderAll(); select(ex); if(SLOTADD && to!=="day") slotAfterAdd(ex); return;
   }
   var lid = lsel ? lsel : ((activeList && T().lists.some(function(l){ return l.id===activeList; })) ? activeList : (T().lists[0]||{}).id || null);
@@ -22654,7 +22656,7 @@ function poiAdd(to, at, k, lsel){
   if(gq && gq.st==="ok"){ p.gid = gq.d.id; gInfo[gK(p)] = gq; }
   if(q.zr) p.zl = q.zr;
   T().places[pid] = p;
-  if(to==="day") plan(pid, k, at); else { save(); toast(p.n+" steht in der Wunschliste", false); }
+  if(to==="day") plan(pid, k, at); else { save(); toast(p.n+" ist gemerkt", false); }
   poiSel = null; renderAll(); select(pid);
   if(SLOTADD && to!=="day") slotAfterAdd(pid); // aus dem Platzhalter gesucht: gleich als Alternative
 }
@@ -22785,9 +22787,9 @@ function renderCardIn(){
     var open = all.filter(function(p){ return !dayOf(p.id); }).length;
     var cc = {}; all.forEach(function(p){ cc[p.c] = (cc[p.c]||0)+1; });
     var ro = isRO(); // Ansicht/Beobachter: keine Wunschliste, also auch keine Wünsche im Bezirk
-    var c0 = x+"<h3>"+esc(nn)+"</h3><p>"+esc(NB[i].b)+(ro ? "" : " · "+all.length+(all.length===1?" Ort":" Orte")+" aus der Wunschliste, davon "+open+" offen")+"</p>";
+    var c0 = x+"<h3>"+esc(nn)+"</h3><p>"+esc(NB[i].b)+(ro ? "" : " · "+all.length+(all.length===1?" Ort":" Orte")+" gemerkt, davon "+open+" offen")+"</p>";
     if(all.length && !ro) c0 += "<p>"+CATS.filter(function(c){ return cc[c[0]]; }).map(function(c){ return "<span class=\"cat\">"+icon(c[0])+cc[c[0]]+"</span>"; }).join(" &nbsp;")+"</p>";
-    c0 += "<div class=\"row\">"+(all.length && !ro?"<button class=\"btn\" type=\"button\" data-act=\"nbshow\" data-nb=\""+esc(nn)+"\">Wünsche hier zeigen</button>":"")+
+    c0 += "<div class=\"row\">"+(all.length && !ro?"<button class=\"btn\" type=\"button\" data-act=\"nbshow\" data-nb=\""+esc(nn)+"\">Gemerkte hier zeigen</button>":"")+
           "<button class=\"btn g\" type=\"button\" data-act=\"nbtoggle\" data-nb=\""+esc(nn)+"\">"+(nbHi[nn]?"Hervorhebung aufheben":"Hervorheben")+"</button></div>";
     el.innerHTML = c0; el.hidden = false; placeFloating(); return;
   }
@@ -22799,7 +22801,7 @@ function renderCardIn(){
   }
   var p = P(sel); if(!p){ sel = null; el.hidden = true; return; }
   var dk = dayOf(sel), D = dayByKey(cur), cc = catCol(p.c);
-  var c = xp+"<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(p.c)+"</span><div class=\"cht\"><h3>"+esc(p.n)+"</h3><p>"+esc([CATNAME[p.c], evLoc(p) ? "in "+evLoc(p).n : p.nl ? "Ort fehlt" : nbOf(p), dk ? (visitsOf(sel).length>1 ? visitsOf(sel).length+" Besuche geplant" : "") : p.c==="hotel" && stayHotel(sel) ? "Gebucht" : p.c==="hotel" ? "Kandidat" : "Wunsch in „"+listName(p.list)+"“"].filter(Boolean).join(" · "))+"</p></div></div>";
+  var c = xp+"<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(p.c)+"</span><div class=\"cht\"><h3>"+esc(p.n)+"</h3><p>"+esc([CATNAME[p.c], evLoc(p) ? "in "+evLoc(p).n : p.nl ? "Ort fehlt" : nbOf(p), dk ? (visitsOf(sel).length>1 ? visitsOf(sel).length+" Besuche geplant" : "") : p.c==="hotel" && stayHotel(sel) ? "Gebucht" : p.c==="hotel" ? "Kandidat" : "Gemerkt in „"+listName(p.list)+"“"].filter(Boolean).join(" · "))+"</p></div></div>";
   var cph = photosAll(sel);
   var cadd = isRO() ? "" : "<label class=\"cphadd"+(cph.length?" sm":"")+"\" for=\"cphIn\" data-act=\"cphpick\" data-pid=\""+sel+"\" title=\"Fotos hinzufügen\" aria-label=\"Fotos hinzufügen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/></svg><span>"+(cph.length ? "Foto" : "Foto hinzufügen")+"</span></label>";
   // Aufbau wie die Kartensuche (Ferdinand 07.12., Entwurf K): Kopf, leise Zeile (Tag · Reise), runde Knöpfe, Fotos mit Kachel „Foto“ rechts daneben, dann Infos als helle Inseln
@@ -22848,16 +22850,16 @@ function openCardMore(btn, id, kind){
   var dk = dayOf(id), I = function(d, cls){ return "<span class=\"ai"+(cls?" "+cls:"")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };
   // t = Titel, v = kurzer Wert rechts, tip = Erklärung (nur als Tooltip/Vorlesetext, damit die Zeile einzeilig bleibt)
   var row = function(act, ic, t, v, tip, extra){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\""+(tip ? " title=\""+tip+"\"" : "")+(extra||"")+">"+ic+"<span class=\"cm-t\"><b>"+t+"</b></span>"+(v ? "<small class=\"cm-v\">"+v+"</small>" : "")+"</button>"; };
-  var hdk = dk && dayByKey(dk), isHs = p.k==="hotel", dn = !!T().done[id]; // erledigte Punkte: kein Hotel danach, kein Wegpunkt, nicht zurück in die Wunschliste
+  var hdk = dk && dayByKey(dk), isHs = p.k==="hotel", dn = !!T().done[id]; // erledigte Punkte: kein Hotel danach, kein Wegpunkt, nicht zurück zu Gemerkt
   var pl = "", as = "", inf = "";
   if(hdk && hdk.hotel && !isHs && !dn) pl += row("hotelafter", I(IC.hotel), "Danach ins Hotel", esc(hdk.hotel.n), "Zwischenstopp im Hotel einplanen", " data-pid=\""+id+"\"");
   if(!dk && !isHs && !p.of && p.c==="hotel" && dayByKey(cur) && !isRO()) pl += row("planpick", I(IC.add), "Zum Tagesplan", "", "Als Stopp an einem Tag einplanen", " data-pid=\""+id+"\"");
   if(dk && !isHs) pl += row("revisit", I(IC.again), "Nochmal besuchen", "", "Zusätzlich an einem weiteren Tag einplanen", " data-pid=\""+id+"\"");
   if(dk && dk!==cur) pl += row("gotoday", I(IC.cal), "Tag "+dayByKey(dk).n+" öffnen", esc(dayByKey(dk).lbl), "", " data-day=\""+dk+"\"");
   if(dk && !dn && !isRO() && p.k!=="hotel" && hasLoc(p)) pl += row("tovia", "<span class=\"ai\">"+VIAICO+"</span>", "Nur als Wegpunkt", "", "Aus dem Tagesplan nehmen, Gehroute führt hier vorbei", " data-pid=\""+id+"\"");
-  if(dk===cur && !dn) pl += row("unplan", I(IC.back), isHs ? "Zwischenstopp entfernen" : p.of ? "Diesen Besuch entfernen" : "Zurück in Wunschliste", "", "Aus dem Tagesplan nehmen");
-  if(!dk && !isHs && !p.of && !isRO()) pl += p.park ? row("wunpark", I(IC.again), "Wieder auf Wunschliste", "", "Zurückstellen aufheben", " data-pid=\""+id+"\"")
-    : row("wpark", I(IC.park), "Zurückstellen", "", "Aus der Wunschliste nehmen, ohne zu löschen", " data-pid=\""+id+"\"");
+  if(dk===cur && !dn) pl += row("unplan", I(IC.back), isHs ? "Zwischenstopp entfernen" : p.of ? "Diesen Besuch entfernen" : "Zurück zu Gemerkt", "", "Aus dem Tagesplan nehmen");
+  if(!dk && !isHs && !p.of && !isRO()) pl += p.park ? row("wunpark", I(IC.again), "Wieder zu Gemerkt", "", "Zurückstellen aufheben", " data-pid=\""+id+"\"")
+    : row("wpark", I(IC.park), "Zurückstellen", "", "Aus Gemerkt nehmen, ohne zu löschen", " data-pid=\""+id+"\"");
   if(dk && !isHs && !isRO()){ var dg0 = dgFor(dk, id); as += row("dgpick", I(IC.group), dg0 ? "Gruppe am Tag" : "Am Tag gruppieren", dg0 ? esc(grpName(dg0)) : "", "Mehrere Spots dieses Tages zusammenfassen – im Tagebuch ein Eintrag, auf der Karte einzeln", " data-pid=\""+id+"\" data-day=\""+dk+"\""); }
   if(!isHs && !isRO() && p.k!=="slot" && hasLoc(p) && slotsOpen().length){ var nsl = slotsOpen().filter(function(x){ return slotAlts(x.id).indexOf(rootOf(id)) > -1; }).length;
     as += row("slotformenu", "<span class=\"ai\">"+slotSvg("dash")+"</span>", "Als Alternative für …", nsl ? String(nsl) : "", "Einem Platzhalter (z. B. Mittagessen) als Alternative zuordnen", " data-pid=\""+id+"\""); }
@@ -24468,7 +24470,7 @@ function plEdit(fn){
 }
 function plMoveText(mp){
   var tx = "Tagespläne wandern mit ihren Zielen.";
-  if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück in die Wunschliste.";
+  if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück zu Gemerkt.";
   if(mp.hs.length) tx += " "+(mp.hs.length===1 ? "Die Unterkunft" : "Die Unterkünfte")+" "+mp.hs.map(function(x){ return "„"+x.n+"“"; }).join(", ")+" "+(mp.hs.length===1 ? "zieht" : "ziehen")+" mit ("+mp.hs.map(function(x){ return shortD(x.from)+"–"+shortD(x.to); }).join(", ")+"). Deine echte Buchung ändert sich dadurch nicht.";
   return tx;
 }
@@ -24521,7 +24523,7 @@ function dayKbs(D, where){
   return "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
     (RO ? "" : kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", ic("stops"), "Plan")+
     kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", ic("note"), "Tagebuch"))+
-    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, ic("save"), "Wunschliste"))+
+    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Gemerkt\" aria-pressed=\""+inW+"\"", inW, ic("save"), "Gemerkt"))+
     (RO || !D ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", !inW && sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
     (RO || inW || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
     (!inW && rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
@@ -24531,7 +24533,7 @@ function dayKbs(D, where){
 function renderDay(){
   if(allOn()) return renderAllDays();
   var D = dayByKey(cur);
-  if(!D && T().opt) return zielHint()+"<p class=\"empty\">Option ohne Termin: Sammle Orte in der Wunschliste. Für Tagespläne unter „Reise bearbeiten“ die Option ausschalten und An- und Abreise eintragen.</p>";
+  if(!D && T().opt) return zielHint()+"<p class=\"empty\">Option ohne Termin: Sammle Orte unter Gemerkt. Für Tagespläne unter „Reise bearbeiten“ die Option ausschalten und An- und Abreise eintragen.</p>";
   if(!D) return "<p class=\"empty\">Diese Reise hat noch keine gültigen Daten. Trage im Reiter „Reise“ An- und Abreise ein.</p>";
   var ids = ord(cur), pts = routePts(cur), HT = hRim(D), HS = hRimS(D), HD = D.hotel, km = 0;
   if(pts.length){ var all = (HS?[HS]:[]).concat(pts, HT?[HT]:[]); for(var i=0;i<all.length-1;i++) km += dist(all[i],all[i+1]); }
@@ -24557,7 +24559,7 @@ function renderDay(){
   var K2P = k2() && !RO; // Telefon beim Bearbeiten: Planungsmodus „Reiter oben“
   if(!RO && sugOpen && !K2P){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
     h += "<div class=\"sec dsugs\"><h5>"+sugT+"</h5>";
-    if(!sug.length){ h += "<p class=\"empty\">Keine offenen Wünsche mit Ort. Lege in der Wunschliste neue Wünsche an.</p>"; }
+    if(!sug.length){ h += "<p class=\"empty\">Keine offenen gemerkten Orte mit Adresse. Unter Gemerkt kannst du neue Orte anlegen.</p>"; }
     else {
       h += "<div class=\"sugs\">";
       sug.forEach(function(x){
@@ -24627,7 +24629,7 @@ function renderDay(){
     var dgi = dgFor(cur, id);
     if(dgi && dgi!==dgPrev){ var dgn = 0; for(var q = i; q < ids.length && dgFor(cur, ids[q])===dgi; q++) if(!hid(ids[q])) dgn++; h += dgHead(cur, dgi, dgn); }
     dgPrev = dgi;
-    h += "<li class=\"st"+(T().done[id]?" done":"")+(dgi?" dgm":"")+"\" data-id=\""+id+"\" style=\"--dc:"+dayColor(D)+"\"><button type=\"button\" class=\"swl\" data-act=\"unplan\" tabindex=\"-1\">"+(p.of ? "Besuch entfernen" : "← Wunschliste")+"</button><button type=\"button\" class=\"swr\" data-act=\"swdel\" tabindex=\"-1\">Löschen</button><div class=\"stc\">"+
+    h += "<li class=\"st"+(T().done[id]?" done":"")+(dgi?" dgm":"")+"\" data-id=\""+id+"\" style=\"--dc:"+dayColor(D)+"\"><button type=\"button\" class=\"swl\" data-act=\"unplan\" tabindex=\"-1\">"+(p.of ? "Besuch entfernen" : "← Gemerkt")+"</button><button type=\"button\" class=\"swr\" data-act=\"swdel\" tabindex=\"-1\">Löschen</button><div class=\"stc\">"+
       "<div class=\"lcol\">"+(isH ? "<button type=\"button\" class=\"no hs\" data-act=\"stopopen\" aria-label=\"Details öffnen\">"+(T().done[id]?"✓":"H")+"</button>"
             : "<button type=\"button\" class=\"no"+yel(D)+"\" data-act=\"stopopen\" style=\"background:"+dayColor(D)+"\" aria-label=\"Details öffnen\">"+(T().done[id]?"✓":n)+"</button>")+"<button type=\"button\" class=\"grip\" aria-label=\"Ziehen zum Verschieben (oder Pfeiltasten)\" title=\"Ziehen zum Verschieben\">"+GRIPSVG+"</button>"+"</div>"+
       "<div class=\"m\" data-act=\"stopopen\"><button type=\"button\" class=\"nm\" data-act=\"stopopen\"><span class=\"cic\">"+icon(p.c)+"</span>"+esc(p.n)+(canPriv() && isPrivP(id) ? "<span class=\"privmk\" title=\"Privat – nur Mitreisende\">"+ILOCK+"privat</span>" : "")+(canPriv() && isPubP(id) ? "<span class=\"pubmk\" title=\"Für Freunde veröffentlicht\">"+VISPUB+"</span>" : "")+"</button><div class=\"sub\">"+(timeOf(id)?"<b class=\"stime\">"+esc(timeOf(id))+"</b> · ":"")+ohRowMark(id)+esc(p.k==="hotel" ? (hFree(cur) && i===0 ? "Start im Hotel" : hFree(cur) && i===ids.length-1 ? "Zurück ins Hotel" : "Zwischenstopp im Hotel") : evLoc(p) || p.nl ? "" : CATNAME[p.c])+(evLoc(p) ? evInBtn(p) : evNlBtn(p))+(function(){ var gn = grpNames(P(rootOf(id))||p); return gn ? " · <span class=\"sgrp\" title=\"Gruppe\">"+GRPICO+esc(gn)+"</span>" : ""; })()+(p.note?" · "+esc(p.note):"")+(noteOf(id)||photosOf(id).length ? " · <span class=\"jmark\">"+(noteOf(id)?JMNOTE:"")+(photosOf(id).length?JMPH+photosOf(id).length:"")+"</span>" : "")+"</div>"+slotChip(id)+
@@ -24640,7 +24642,7 @@ function renderDay(){
   // Weg zum Hotel auch dann mit Details (Linien, Verkehrsmittel), wenn alle Stopps erledigt und ausgeblendet sind
   if(shown){ if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); h += hidLi; }
   else { h += hidLi; if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); }
-  if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : K2P ? "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p></li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Wunschliste</button>" : "")+"</div></li>";
+  if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : K2P ? "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p></li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Gemerkt</button>" : "")+"</div></li>";
   if(HT) h += hRow("@he", hOne ? "Start und Ziel" : "Ziel");
   FB.forEach(function(f){ h += flRow(f, cur, false); });
   h += "</ol>"+(K2P ? "<button type=\"button\" class=\"k2add\" data-act=\"dayadd\">"+ic("plus")+"Ort hinzufügen</button>" : "")+"</div>";
@@ -25060,10 +25062,10 @@ function openPhMove(ph){
   else list.sort(function(a, b){ return a.n.localeCompare(b.n); });
   var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto zuordnen\"><div class=\"pop-head\"><h4>Foto zuordnen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list addlist\">";
   if(src){ var sdk = dayOf(src.id), sD = sdk && dayByKey(sdk);
-    h += "<div class=\"phmv-lbl\">Aktuell zugeordnet</div><div class=\"phmv-cur\"><span class=\"ai\" style=\"--cc:"+catCol(src.c)+";color:var(--cc)\">"+icon(src.c)+"</span><span class=\"dt\"><b>"+esc(src.n)+"</b><small>"+esc(sD ? sD.lbl : "Wunschliste")+"</small></span><b class=\"ck\">✓</b></div><div class=\"phmv-lbl\">Anderem Ort zuordnen</div>"; }
+    h += "<div class=\"phmv-lbl\">Aktuell zugeordnet</div><div class=\"phmv-cur\"><span class=\"ai\" style=\"--cc:"+catCol(src.c)+";color:var(--cc)\">"+icon(src.c)+"</span><span class=\"dt\"><b>"+esc(src.n)+"</b><small>"+esc(sD ? sD.lbl : "Gemerkt")+"</small></span><b class=\"ck\">✓</b></div><div class=\"phmv-lbl\">Anderem Ort zuordnen</div>"; }
   list.slice(0, 12).forEach(function(p){
     var dk = dayOf(p.id), D = dk && dayByKey(dk), d = hasLoc(src) && hasLoc(p) ? dist(src, p) : null;
-    h += "<button type=\"button\" data-act=\"phmoveto\" data-v=\""+p.id+"\"><span class=\"ai\" style=\"--cc:"+catCol(p.c)+";color:var(--cc)\">"+icon(p.c)+"</span><span class=\"dt\"><b>"+esc(p.n)+"</b><small>"+esc([d!=null ? fmtDist(d) : "", D ? D.lbl : "Wunschliste"].filter(Boolean).join(" · "))+"</small></span></button>";
+    h += "<button type=\"button\" data-act=\"phmoveto\" data-v=\""+p.id+"\"><span class=\"ai\" style=\"--cc:"+catCol(p.c)+";color:var(--cc)\">"+icon(p.c)+"</span><span class=\"dt\"><b>"+esc(p.n)+"</b><small>"+esc([d!=null ? fmtDist(d) : "", D ? D.lbl : "Gemerkt"].filter(Boolean).join(" · "))+"</small></span></button>";
   });
   if(!list.length) h += "<p class=\"note\">Noch keine anderen Orte in dieser Reise.</p>";
   $("catPop").innerHTML = h+"</div></div>"; $("catPop").hidden = false;
@@ -25457,7 +25459,7 @@ function libApply(useExif){
       tab = dk ? "day" : "wish"; renderAll(); select(first.tg.pid); if(hasLoc(p)) revealPoint(p, 16, true);
       openJPop(first.tg.pid, dk, first.ph);
       var msg;
-      if(!useExif) msg = "Neuer Fotospot"+(dk ? " im Plan von heute" : " in der Wunschliste");
+      if(!useExif) msg = "Neuer Fotospot"+(dk ? " im Plan von heute" : " gemerkt");
       else {
         msg = withLoc ? (withLoc===1 ? "Fotospot am Aufnahmeort angelegt" : withLoc+" Fotospots an den Aufnahmeorten angelegt") : "";
         if(noGps.length) msg += (msg ? " · " : "")+(noGps.length===1 ? "1 Foto" : noGps.length+" Fotos")+" ohne Ortsdaten am aktuellen Standort";
@@ -25492,7 +25494,7 @@ document.addEventListener("change", function(e){
       var dk = dayOf(tg.pid); if(dk) cur = dk;
       tab = dk ? "day" : "wish"; renderAll(); select(tg.pid); if(hasLoc(p)) revealPoint(p, 16, true);
       openJPop(tg.pid, dk, ids[0]);
-      toast("Neuer Fotospot"+(tg.day ? " im Plan von heute" : " in der Wunschliste")+(!loc ? " (ohne Standort)" : ""), false);
+      toast("Neuer Fotospot"+(tg.day ? " im Plan von heute" : " gemerkt")+(!loc ? " (ohne Standort)" : ""), false);
     });
   });
 });
@@ -25554,7 +25556,7 @@ function renderLocPop(keep){
     "<div id=\"locStat\">"+locStHtml()+"</div>"+
     "<form id=\"locForm\" class=\"locform\"><label><span>Name</span><input type=\"text\" id=\"locName\" maxlength=\"80\" autocomplete=\"off\" placeholder=\""+esc(locSt.def || "Mein Standort")+"\" value=\""+esc(locSt.name||"")+"\"></label>"+
     "<label><span>Kommentar</span><textarea id=\"locNote\" rows=\"3\" maxlength=\"5000\" placeholder=\"Was ist hier? Woran willst du dich erinnern?\">"+esc(locSt.note||"")+"</textarea></label>"+
-    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "Zu "+esc(D.lbl)+" hinzufügen" : "In Wunschliste speichern")+"</button></form></div>";
+    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "Zu "+esc(D.lbl)+" hinzufügen" : "Merken")+"</button></form></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 function locSave(){
@@ -25567,7 +25569,7 @@ function locSave(){
   if(D){ ord(tk).splice(insertIdx(tk), 0, pid); t.times = t.times || {}; t.times[pid] = new Date().toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}); }
   save(); closeCatPop();
   if(D) cur = tk; tab = D ? "day" : "wish"; renderAll(); select(pid); revealPoint(P(pid), 16, true); openJPop(pid, D ? tk : "");
-  toast("„"+nm+"“ "+(D ? "im Plan von "+D.lbl : "in der Wunschliste"), true);
+  toast("„"+nm+"“ "+(D ? "im Plan von "+D.lbl : "gemerkt"), true);
 }
 /* Foto in die Fotomediathek: über das Teilen-Menü („Bild sichern“); Originalaufnahme, wenn vorhanden */
 function phFile(ph){
@@ -25662,7 +25664,7 @@ function renderLkIn(){
   var h = "<div class=\"pop-card lk-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Geteilte Liste\"><div class=\"pop-head\"><h4>"+esc(d.n)+"</h4><button type=\"button\" class=\"x\" data-act=\"lkclose\" aria-label=\"Schließen\">×</button></div>"+
     "<p class=\"note\" style=\"margin:0 2px 10px\">"+(d.by ? "Geteilt von "+esc(atn(d.by))+" · " : "")+d.p.length+(d.p.length===1 ? " Ort" : " Orte")+"</p><ul class=\"srlist lk-list\">"+
     d.p.map(function(p){ return "<li><span class=\"sric\" style=\"color:"+catCol(p.c)+"\">"+icon(p.c)+"</span><span class=\"srt\"><b>"+esc(p.n)+"</b><small>"+esc([CATNAME[p.c], p.addr, p.note].filter(Boolean).join(" · "))+"</small></span></li>"; }).join("")+"</ul>"+
-    "<div class=\"pf-acts\">"+(canW ? "<button type=\"button\" class=\"btn g\" data-act=\"lkwish\">In Wunschliste</button>" : "")+"<button type=\"button\" class=\"btn\" data-act=\"lkziel\">Als Ziel merken</button></div></div>";
+    "<div class=\"pf-acts\">"+(canW ? "<button type=\"button\" class=\"btn g\" data-act=\"lkwish\">Merken</button>" : "")+"<button type=\"button\" class=\"btn\" data-act=\"lkziel\">Als Ziel merken</button></div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
 }
 function lkTake(asZiel){
@@ -25711,9 +25713,9 @@ function dsPlan(ps){
 function openDaySug(){
   var ps = dsPool(); DSP = dsPlan(ps);
   var h = "<div class=\"pop-card ds-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Auf Tage verteilen\"><div class=\"pop-head\"><h4>Auf Tage verteilen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
-  if(!DSP) h += "<p class=\"note nt-empty\">"+(!ps.length ? "Keine offenen Wünsche mit Ort – die angezeigten Wünsche brauchen eine Adresse." : "Keine Reisetage mehr übrig.")+"</p>";
+  if(!DSP) h += "<p class=\"note nt-empty\">"+(!ps.length ? "Keine offenen gemerkten Orte mit Adresse – die angezeigten Orte brauchen eine Adresse." : "Keine Reisetage mehr übrig.")+"</p>";
   else {
-    h += "<p class=\"note\" style=\"margin:0 2px 10px\">"+ps.length+(ps.length===1 ? " Wunsch" : " Wünsche")+" nach Nähe gruppiert"+(listPool().filter(function(p){ return !dayOf(p.id) && hasLoc(p); }).length > ps.length ? " (nur die angezeigten)" : "")+". Bereits geplante Stopps bleiben.</p><div class=\"ds-list\">";
+    h += "<p class=\"note\" style=\"margin:0 2px 10px\">"+ps.length+(ps.length===1 ? " Ort" : " Orte")+" nach Nähe gruppiert"+(listPool().filter(function(p){ return !dayOf(p.id) && hasLoc(p); }).length > ps.length ? " (nur die angezeigten)" : "")+". Bereits geplante Stopps bleiben.</p><div class=\"ds-list\">";
     DSP.forEach(function(x){ h += "<div class=\"ds-day\"><div class=\"ds-h\"><span class=\"b"+yel(x.d)+"\" style=\"background:"+dayColor(x.d)+"\">"+x.d.n+"</span><b>"+esc(x.d.lbl)+"</b><small>"+(x.n0 ? x.n0+" geplant + " : "")+x.ps.length+" neu</small></div><p>"+x.ps.map(function(p){ return "<span style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+esc(p.n)+"</span>"; }).join("")+"</p></div>"; });
     h += "</div><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"catclose\">Abbrechen</button><button type=\"button\" class=\"btn\" data-act=\"dsapply\">Übernehmen</button></div>";
   }
@@ -25724,7 +25726,7 @@ function dsApply(){
   if(!DSP || isRO()) return; var n = 0, snap = snapshot();
   DSP.forEach(function(x){ x.ps.forEach(function(p){ if(P(p.id) && !dayOf(p.id)){ delete T().places[p.id].park; ord(x.d.key).splice(insertIdx(x.d.key), 0, p.id); n++; } }); });
   var nd = DSP.length; DSP = null; closeCatPop();
-  save(); dirty(); renderAll(); undoSnap = snap; toast(n+(n===1 ? " Wunsch" : " Wünsche")+" auf "+nd+(nd===1 ? " Tag" : " Tage")+" verteilt", true);
+  save(); dirty(); renderAll(); undoSnap = snap; toast(n+(n===1 ? " Ort" : " Orte")+" auf "+nd+(nd===1 ? " Tag" : " Tage")+" verteilt", true);
 }
 function renderWish(){
   var t = T();
@@ -25740,8 +25742,8 @@ function renderWish(){
   // Kopf: Suche + Hinzufügen, darunter eine Zeile Filter-Chips; Details jeweils im Auswahlfenster
   var gs = groups();
   if(wView==="grp" && !gs.length) wView = "cat";
-  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …")+"\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
-    "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\">+</button></div>";
+  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Gemerkt")+" durchsuchen …")+"\" aria-label=\"Gemerkt durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
+    "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Ort")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Ort")+" hinzufügen\">+</button></div>";
   var ck = catKeys();
   var catLbl = catFilter._none ? "Keine Kategorie" : !ck.length ? "Kategorie" : ck.length===1 ? CATNAME[ck[0]] : ck.length+" Kategorien";
   var grpLbl = !grpSel ? "Gruppe" : grpSel==="none" ? "Ohne Gruppe" : (grpName(grpSel) || "Gruppe");
@@ -25754,12 +25756,12 @@ function renderWish(){
     chip("cat", catLbl, ck.length>0)+
     (gs.length ? chip("grp", grpLbl, !!grpSel) : "")+
     "<button type=\"button\" class=\"fchip sort\" data-act=\"wfilt\" data-k=\"sort\" aria-haspopup=\"dialog\">"+ic("sort", "ii")+" Sortiert: "+esc(sortLbl)+CHEV+"</button>"+
-    (!isRO() && days().length > 1 ? "<button type=\"button\" class=\"fchip dschip\" data-act=\"dsopen\" aria-haspopup=\"dialog\" title=\"Wünsche nach Nähe auf die Tage verteilen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3M7 12h2M11 12h2\"/></svg>Auf Tage verteilen</button>" : "")+
-    "<button type=\"button\" class=\"fchip dschip\" data-act=\"lkshare\" title=\"Angezeigte Wünsche als Link teilen\" aria-label=\"Angezeigte Wünsche als Link teilen\">"+ic("share")+"Teilen</button></div>";
+    (!isRO() && days().length > 1 ? "<button type=\"button\" class=\"fchip dschip\" data-act=\"dsopen\" aria-haspopup=\"dialog\" title=\"Gemerkte Orte nach Nähe auf die Tage verteilen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3M7 12h2M11 12h2\"/></svg>Auf Tage verteilen</button>" : "")+
+    "<button type=\"button\" class=\"fchip dschip\" data-act=\"lkshare\" title=\"Angezeigte Orte als Link teilen\" aria-label=\"Angezeigte Orte als Link teilen\">"+ic("share")+"Teilen</button></div>";
   var anyF = keys.length || ck.length || grpSel || activeList!=="open" || wishQuery.trim() || zfOn();
   if(anyF){
     var wAll = wishes().length, wShown = listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }).length;
-    h += "<div class=\"fstat\"><span><b>"+wShown+"</b> von "+wAll+" Wünschen</span><button type=\"button\" class=\"tf-link\" data-act=\"wreset\">Filter zurücksetzen</button>"+(keys.length ? "<button type=\"button\" class=\"tf-link\" data-act=\"nbfit\">Auf Karte</button>" : "")+"</div>";
+    h += "<div class=\"fstat\"><span><b>"+wShown+"</b> von "+wAll+" gemerkten Orten</span><button type=\"button\" class=\"tf-link\" data-act=\"wreset\">Filter zurücksetzen</button>"+(keys.length ? "<button type=\"button\" class=\"tf-link\" data-act=\"nbfit\">Auf Karte</button>" : "")+"</div>";
   }
 
   if(newList.open){
@@ -25858,8 +25860,8 @@ function openWFilt(k){
     h += row("wgrp", "data-g=\"none\"", grpSel==="none", "Ohne Gruppe", gc.none||0);
     h += "</div><div class=\"row\" style=\"margin-top:8px\"><button type=\"button\" class=\"btn g\" data-act=\"grpmanage\">Gruppen bearbeiten</button></div></div>";
   } else if(k==="list"){
-    h += row("wlist", "data-l=\"open\"", activeList==="open", "Alle offenen Wünsche", wishes().length);
-    T().lists.forEach(function(l){ h += row("wlist", "data-l=\""+l.id+"\"", activeList===l.id, esc(l.name), openCount(l.id)); });
+    h += row("wlist", "data-l=\"open\"", activeList==="open", "Alle offenen Orte", wishes().length);
+    T().lists.forEach(function(l){ h += row("wlist", "data-l=\""+l.id+"\"", activeList===l.id, esc(lstNm(l)), openCount(l.id)); });
     if(openCount("none") || activeList==="none") h += row("wlist", "data-l=\"none\"", activeList==="none", "Ohne Liste", openCount("none"));
     h += "</div></div>";
   } else {
@@ -26024,16 +26026,16 @@ function wishResults(){
     var tile = function(act, n, t, on, tip){ return "<button type=\"button\" class=\"wtile"+(on ? " on" : "")+"\" data-act=\""+act+"\""+(n ? "" : " disabled")+(on!=null ? " aria-pressed=\""+on+"\"" : "")+" title=\""+tip+"\"><b>"+n+"</b><span>"+t+"</span></button>"; };
     h += "<div class=\"wtiles\">"+(zo > -1 ? tile("zoffer", zo, "Im Ziel gemerkt", null, "Gemerkte Orte aus deinen Zielen übernehmen") : "")+
       (pl ? tile("wplanned", pl.length, "Eingeplant", wPlannedOpen && pl.length > 0, "Schon eingeplante Orte – nochmal besuchen") : "")+
-      tile("wparked", pk.length, "Zurückgestellt", wParkedOpen && pk.length > 0, "Zurückgestellte Wünsche ein- oder ausblenden")+"</div>";
+      tile("wparked", pk.length, "Zurückgestellt", wParkedOpen && pk.length > 0, "Zurückgestellte Orte ein- oder ausblenden")+"</div>";
     if(pl && pl.length && wPlannedOpen) h += "<div class=\"sec\"><h4>Schon eingeplant · nochmal besuchen</h4><ul class=\"wl\">"+pl.map(wishRow).join("")+"</ul></div>";
     if(pk.length && wParkedOpen) h += "<div class=\"sec wpark\"><h4>Zurückgestellt</h4><ul class=\"wl\">"+pk.map(wishRow).join("")+"</ul></div>";
   }
   var open = pool.filter(function(p){ return !dayOf(p.id) && fc(p); });
-  h += open.length ? byCat(open) : activeList==="stay" && !catAny() && !keys.length ? "<p class=\"empty\">Noch keine Unterkünfte. Sammle hier mögliche Unterkünfte mit „+“ oder über die Suche (Kategorie Unterkunft). Bewerten, Fotos und Empfehlen wie bei jedem Ort; die gewählte übernimmst du als Hotel der Reise.</p>" : "<p class=\"empty\">"+(catAny()||keys.length?"Keine offenen Wünsche für diesen Filter.":"Noch keine offenen Wünsche. Lege oben den ersten an.")+"</p>";
+  h += open.length ? byCat(open) : activeList==="stay" && !catAny() && !keys.length ? "<p class=\"empty\">Noch keine Unterkünfte. Sammle hier mögliche Unterkünfte mit „+“ oder über die Suche (Kategorie Unterkunft). Bewerten, Fotos und Empfehlen wie bei jedem Ort; die gewählte übernimmst du als Hotel der Reise.</p>" : "<p class=\"empty\">"+(catAny()||keys.length?"Keine offenen Orte für diesen Filter.":"Noch nichts gemerkt. Lege oben den ersten Ort an.")+"</p>";
   if(activeList!=="open"){
     var planned = pool.filter(function(p){ return !p.of && p.k!=="slot" && dayOf(p.id) && fc(p); });
     if(planned.length) h += "<div class=\"sec\"><h4>Schon eingeplant · "+planned.length+"</h4><ul class=\"wl\">"+planned.map(wishRow).join("")+"</ul></div>";
-    if(activeList!=="none" && activeList!=="stay") h += "<div class=\"row\">"+confirmBtn("dell:"+activeList, "Liste löschen", "Liste wirklich löschen? Wünsche bleiben erhalten.", "dellist")+"</div>";
+    if(activeList!=="none" && activeList!=="stay") h += "<div class=\"row\">"+confirmBtn("dell:"+activeList, "Liste löschen", "Liste wirklich löschen? Die Orte bleiben gemerkt.", "dellist")+"</div>";
   }
   return h;
 }
@@ -26046,7 +26048,7 @@ function openNbPop(){
   var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bezirk wählen\"><div class=\"pop-head\"><h4>Bezirk wählen</h4><button type=\"button\" class=\"x\" data-act=\"nbdone\" aria-label=\"Schließen\">×</button></div>";
   h += "<p class=\"note\" style=\"margin:0 0 6px\">Mehrere möglich. Ausgewählte Bezirke leuchten auf der Karte.</p><div class=\"pop-list\">";
   names.forEach(function(n){ h += "<button type=\"button\" class=\"nbrow\" data-act=\"nbpick\" data-nb=\""+esc(n)+"\" aria-pressed=\""+(!!nbSel[n])+"\"><span class=\"box\"></span><span>"+esc(n)+"</span><small>"+(nc[n]||0)+"</small></button>"; });
-  if(!names.length) h += "<p class=\"empty\">Keine Wünsche mit Ort für diesen Filter.</p>";
+  if(!names.length) h += "<p class=\"empty\">Keine Orte mit Adresse für diesen Filter.</p>";
   h += "</div><div class=\"row\" style=\"margin-top:10px\"><button type=\"button\" class=\"btn\" data-act=\"nbdone\">Fertig</button>"+(nbKeys().length?"<button type=\"button\" class=\"btn g\" data-act=\"nbreset\">Alle Bezirke</button>":"")+"</div></div>";
   var st = $("catPop").querySelector(".pop-list"), top = st ? st.scrollTop : 0;
   $("catPop").innerHTML = h; $("catPop").hidden = false;
@@ -26095,7 +26097,7 @@ function deletePlace(id){
     var c = e.target.closest && (e.target.closest(".wi.sw .swc") || e.target.closest("li.st > .stc"));
     if(!c || e.target.closest(".grip,select,input,textarea") || (e.target.closest("ol.plan") && e.target.closest("ol.plan").classList.contains("sorting"))){ if(!(e.target.closest && e.target.closest(".swdel,.swl,.swr"))) closeOpen(null); sw = null; return; }
     var li = c.parentNode; closeOpen(li);
-    var t = e.touches[0], two = li.classList.contains("st") && !li.classList.contains("done") && !li.classList.contains("plh"); // erledigt: nicht per Wisch zurück in die Wunschliste
+    var t = e.touches[0], two = li.classList.contains("st") && !li.classList.contains("done") && !li.classList.contains("plh"); // erledigt: nicht per Wisch zurück zu Gemerkt
     sw = {li:li, c:c, x:t.clientX, y:t.clientY, base: li.classList.contains("open") ? (li.classList.contains("swl-on") ? 88 : -88) : 0, mode:null, dx:0, w:li.offsetWidth, two:two};
   }, {passive:true});
   document.addEventListener("touchmove", function(e){
@@ -26108,7 +26110,7 @@ function deletePlace(id){
     sw.dx = Math.min(sw.two ? sw.w : 0, Math.max(-sw.w, sw.base + dx));
     sw.c.style.transform = "translateX("+sw.dx+"px)";
     sw.li.classList.toggle("far", Math.abs(sw.dx) > sw.w*0.55);
-    // „Löschen“ rechts zeigt jede Zeile beim Wischen nach links – auch Platzhalter und erledigte Stopps (die nur nicht zurück in die Wunschliste können)
+    // „Löschen“ rechts zeigt jede Zeile beim Wischen nach links – auch Platzhalter und erledigte Stopps (die nur nicht zurück zu Gemerkt können)
     sw.li.classList.toggle("swr-on", sw.dx < 0); if(sw.two) sw.li.classList.toggle("swl-on", sw.dx > 0);
   }, {passive:false});
   function end(){
@@ -26143,15 +26145,15 @@ function wishRow(p){
                  : (D ? "<button type=\"button\" class=\"wplan\" data-act=\"planpick\" data-pid=\""+p.id+"\" aria-label=\"Zu "+esc(D.lbl)+" hinzufügen\" title=\"Zu "+esc(D.lbl)+" hinzufügen\"><b>+</b><small>"+D.wd+"</small></button>" : "");
   var hs = p.c==="hotel" && stayHotel(p.id);
   if(p.c==="hotel" && !dk && !p.park && !hs && !isRO()) right = "<button type=\"button\" class=\"wunpark wstay\" data-act=\"stay2h\" data-pid=\""+p.id+"\" aria-label=\"Als Hotel der Reise übernehmen\" title=\"Als Hotel der Reise übernehmen\">"+ic("hotel")+"<small>Als Hotel</small></button>";
-  if(p.park && !dk) right = "<button type=\"button\" class=\"wunpark\" data-act=\"wunpark\" aria-label=\"Wieder auf die Wunschliste\" title=\"Wieder auf die Wunschliste\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10a6 6 0 1 0 2-4.5M4 4v3h3\"/></svg><small>Zurück</small></button>";
+  if(p.park && !dk) right = "<button type=\"button\" class=\"wunpark\" data-act=\"wunpark\" aria-label=\"Wieder zu Gemerkt\" title=\"Wieder zu Gemerkt\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10a6 6 0 1 0 2-4.5M4 4v3h3\"/></svg><small>Zurück</small></button>";
   var rf = distRef(), dm = GMDD && p.id in GMDD ? GMDD[p.id] : rf && hasLoc(p) ? dist(rf.p, p) : null; // Gemerkt: Abstand zum gewählten Tag
   var nfr = acct.user && hasLoc(p) && DC.items.length ? frWho(p).length : 0;
   var meta = [hs ? "<b class=\"wsel\">"+ic("hotel", "ii")+" Hotel der Reise"+(hs.from && hs.to ? " "+shortD(hs.from)+"–"+shortD(hs.to) : "")+"</b>" : "", nfr ? "<b class=\"wfr\" title=\""+nfr+(nfr===1 ? " Freund empfiehlt" : " Freunde empfehlen")+" das\">"+ic("friends", "ii")+" "+nfr+"</b>" : "", p.park && !dk ? "<b class=\"wpk\">zurückgestellt</b>" : "", dm!=null ? "<b class=\"wdist\">"+fmtDist(dm)+"</b>" : "", nbOf(p) && nbKeys().length!==1 && !(GMDD && gmView0()==="nb") ? esc(nbOf(p)) : "", p.addr ? esc(p.addr) : "", grpNames(p) ? ic("group", "ii")+" "+esc(grpNames(p)) : "", hasLoc(p) ? "" : "<b>ohne Ort</b>"].filter(Boolean).join(" · ");
   return "<li class=\"wi sw"+(dk?" planned":"")+(p.park && !dk ? " parked" : "")+"\" data-id=\""+p.id+"\"><button type=\"button\" class=\"swdel\" data-act=\"swdel\" tabindex=\"-1\">Löschen</button><div class=\"swc\" data-act=\"wopen\"><span class=\"wic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><div class=\"m\"><button type=\"button\" class=\"nm\" data-act=\"wopen\">"+hl(p.n)+"</button>"+(meta ? "<div class=\"wmeta\">"+meta+"</div>" : "")+(p.note ? "<div class=\"wnote\">"+esc(p.note)+"</div>" : "")+"</div>"+right+"</div></li>";
 }
 function wishForm(){
-  var lists = "<option value=\"\">Ohne Liste</option>" + T().lists.map(function(l){ return "<option value=\""+l.id+"\""+(draft.list===l.id?" selected":"")+">"+esc(l.name)+"</option>"; }).join("");
-  var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wTitle\"><div class=\"pop-head\"><h4 id=\"wTitle\">Neuer Wunsch</h4><button type=\"button\" class=\"x\" data-act=\"wcancel\" aria-label=\"Schließen\">×</button></div><form class=\"f\" id=\"wForm\">";
+  var lists = "<option value=\"\">Ohne Liste</option>" + T().lists.map(function(l){ return "<option value=\""+l.id+"\""+(draft.list===l.id?" selected":"")+">"+esc(lstNm(l))+"</option>"; }).join("");
+  var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wTitle\"><div class=\"pop-head\"><h4 id=\"wTitle\">Ort merken</h4><button type=\"button\" class=\"x\" data-act=\"wcancel\" aria-label=\"Schließen\">×</button></div><form class=\"f\" id=\"wForm\">";
   h += "<label><span>Name</span><input type=\"text\" id=\"wName\" maxlength=\"80\" value=\""+esc(draft.n)+"\" placeholder=\"z. B. Joe’s Pizza\" autocomplete=\"off\"></label>";
   h += "<div><span class=\"lab\">Kategorie</span><button type=\"button\" class=\"catbtn\" data-act=\"catpop\" aria-haspopup=\"dialog\">"+badge(draft.c)+"<span>"+esc(CATNAME[draft.c])+"</span>"+CHEV+"</button></div>";
   h += "<label><span>Liste</span><select id=\"wList\">"+lists+"</select></label>";
@@ -26160,7 +26162,7 @@ function wishForm(){
   h += "<div class=\"row\" style=\"margin-top:6px\"><button type=\"button\" class=\"btn g s\" data-act=\"pick\" data-target=\"wish\">Auf der Karte wählen</button></div></div>";
   h += "<label><span>Notiz (optional)</span><input type=\"text\" id=\"wNote\" maxlength=\"200\" value=\""+esc(draft.note)+"\" autocomplete=\"off\"></label>";
   if(draft.err) h += "<p class=\"err\" role=\"alert\">"+esc(draft.err)+"</p>";
-  h += "<div class=\"row\"><button class=\"btn\" type=\"submit\">Wunsch speichern</button><button class=\"btn g\" type=\"button\" data-act=\"wcancel\">Abbrechen</button></div></form></div>";
+  h += "<div class=\"row\"><button class=\"btn\" type=\"submit\">Merken</button><button class=\"btn g\" type=\"button\" data-act=\"wcancel\">Abbrechen</button></div></form></div>";
   return h;
 }
 function parseLoc(s){
@@ -26360,7 +26362,7 @@ function tfSubmit(){
   var d = tdraft, mp = d.mvOk ? d.mvP : ortMovePlan(d);
   if(mp && !d.mvOk && (mp.lost.length || mp.hs.length)){
     var tx = "Tagespläne wandern mit ihren Zielen.";
-    if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück in die Wunschliste.";
+    if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück zu Gemerkt.";
     if(mp.hs.length) tx += " "+(mp.hs.length===1 ? "Die Unterkunft" : "Die Unterkünfte")+" "+mp.hs.map(function(x){ return "„"+x.n+"“"; }).join(", ")+" "+(mp.hs.length===1 ? "zieht" : "ziehen")+" mit ("+mp.hs.map(function(x){ return shortD(x.from)+"–"+shortD(x.to); }).join(", ")+"). Deine echte Buchung ändert sich dadurch nicht.";
     askConfirm("Ziele verschoben", tx, "Speichern", function(){ if(tdraft===d){ d.mvOk = true; d.mvP = mp; tfSubmit(); } });
     return;
@@ -26559,7 +26561,7 @@ function renderTrip(){
   if(d.ok===undefined){ d.ok = d.mode==="new" ? "orte.0" : ""; d.hotels.forEach(function(x,i){ if(!d.ok && !x.tbd && (!(x.n||"").trim() || !(x.loc||"").trim())) d.ok = "hotels."+i; }); }
   var h2 = "<form class=\"tf\" id=\"tForm\" novalidate>"+shHead(shBtn("tcancel"), d.mode==="new" ? "Neue Reise" : "Reise bearbeiten", "", shGo(d.mode==="new" ? "Anlegen" : "Sichern"));
   // Option: Reise ohne Termin, nur Name und mindestens ein Ort
-  h2 += "<div class=\"tf-grp tf-optg\"><button type=\"button\" class=\"tf-row tf-opt\" data-act=\"topt\" role=\"switch\" aria-checked=\""+!!d.opt+"\"><span class=\"tf-t\"><b>Option</b><small>"+(d.opt ? (d.mode==="edit" && T() && Object.keys(T().order||{}).some(function(k){ return (T().order[k]||[]).length; }) ? "Ohne Termin – geplante Tage wandern beim Speichern zurück in die Wunschliste" : "Ohne Termin – nur Name und Reiseziel nötig") : "Noch nicht fest? Ohne Termin anlegen")+"</small></span><span class=\"sw2\" aria-hidden=\"true\"></span></button></div>";
+  h2 += "<div class=\"tf-grp tf-optg\"><button type=\"button\" class=\"tf-row tf-opt\" data-act=\"topt\" role=\"switch\" aria-checked=\""+!!d.opt+"\"><span class=\"tf-t\"><b>Option</b><small>"+(d.opt ? (d.mode==="edit" && T() && Object.keys(T().order||{}).some(function(k){ return (T().order[k]||[]).length; }) ? "Ohne Termin – geplante Tage wandern beim Speichern zurück zu Gemerkt" : "Ohne Termin – nur Name und Reiseziel nötig") : "Noch nicht fest? Ohne Termin anlegen")+"</small></span><span class=\"sw2\" aria-hidden=\"true\"></span></button></div>";
   // Reihenfolge (Ferdinand 06.12.): Name → Reiseziele (mehrere) → Zeitraum → Flüge → Unterkunft (optional); Name leer = vom ersten Ziel übernommen – in „Neue Reise“ und „Reise bearbeiten“ gleich
   var nameBlk = "<div class=\"tf-lbl\">Name</div><div class=\"tf-grp\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\""+(d.mode==="edit" && !canManage(S.cur) ? " disabled" : "")+" maxlength=\"60\" placeholder=\"z. B. Portugal-Rundreise\" autocomplete=\"off\"></label></div>";
   function pill(f, typ, ph, al){ var v = d[f] || "";
@@ -26685,7 +26687,7 @@ function saveTrip(){
     if(d.mv) ortMoveApply(t2, d.mv); // Tagesplan und Unterkünfte ziehen mit ihrem Ziel
     if(fls.length || t2.flights) t2.flights = flSplitBk(t2, fls);
     t2.hotels.forEach(function(h){ if(h.from < d.start) h.from = d.start; if(h.to > d.end) h.to = d.end; }); // Unterkünfte bleiben, Nächte im neuen Zeitraum
-    Object.keys(t2.order).forEach(function(k){ if(k < d.start || k > d.end) delete t2.order[k]; }); // Stopps außerhalb wandern zurück in die Wunschliste
+    Object.keys(t2.order).forEach(function(k){ if(k < d.start || k > d.end) delete t2.order[k]; }); // Stopps außerhalb wandern zurück zu Gemerkt
   }
   return null;
 }
@@ -26706,7 +26708,7 @@ function saveOptTrip(d, name){
     S.trips[t.id] = t; S.cur = t.id;
   } else {
     var t2 = T(); t2.opt = true; t2.name = name.slice(0,60); t2.start = ""; t2.end = ""; t2.arr = ""; t2.dep = ""; t2.orte = orte;
-    t2.order = {}; // ohne Tage: geplante Stopps zurück in die Wunschliste
+    t2.order = {}; // ohne Tage: geplante Stopps zurück zu Gemerkt
   }
   return null;
 }
@@ -26724,7 +26726,7 @@ function wishTab(){
   var wAll = wishes().length, wPool = listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }).length;
   var wFilt = wPool!==wAll || activeList!=="open";
   var sc = noTrip() ? 0 : stayCount(), st = $("tabStay"), sh = "Unterkünfte"+(sc ? "<small>"+sc+"</small>" : ""); if(st && st.innerHTML!==sh) st.innerHTML = sh;
-  $("tabWish").innerHTML = "Wunschliste<small"+(wFilt?" class=\"filt\" title=\""+wPool+" von "+wAll+" (gefiltert)\"":"")+">"+wPool+(wFilt?"<i> / "+wAll+"</i>":"")+"</small>";
+  $("tabWish").innerHTML = "Gemerkt<small"+(wFilt?" class=\"filt\" title=\""+wPool+" von "+wAll+" (gefiltert)\"":"")+">"+wPool+(wFilt?"<i> / "+wAll+"</i>":"")+"</small>";
 }
 function renderSheet(){
 
@@ -27107,7 +27109,7 @@ function slotRender(){
     h += "<label class=\"plh-fld\">"+slotSvg("edit")+"<input id=\"plhName\" type=\"text\" maxlength=\"60\" autocomplete=\"off\" placeholder=\""+(tp ? esc(tp[1])+" – oder eigener Name" : "Eigener Name …")+"\" value=\""+esc(U.n)+"\"></label>";
     h += "<label class=\"plh-fld\"><span>Uhrzeit</span><input id=\"plhTime\" type=\"time\" value=\""+esc(U.tm)+"\"></label>";
     var cs = slotCands("", U.k).filter(function(w){ return !tp || [tp[2]].concat(tp[2]==="event" ? ["bar","erlebnis","kultur"] : ["essen","cafe","bar"]).indexOf(w.c) > -1; }).slice(0, 8);
-    if(cs.length) h += "<h5 class=\"plh-h\">Gleich Alternativen aus der Wunschliste wählen</h5><ul class=\"plh-isl\">"+cs.map(function(w){ var on = !!U.sel[w.id];
+    if(cs.length) h += "<h5 class=\"plh-h\">Gleich Alternativen aus Gemerkt wählen</h5><ul class=\"plh-isl\">"+cs.map(function(w){ var on = !!U.sel[w.id];
       return slotLi(w, "<button type=\"button\" class=\"plh-tick"+(on ? " on" : "")+"\" role=\"checkbox\" aria-checked=\""+on+"\" data-act=\"slotseltog\" data-pid=\""+w.id+"\" aria-label=\""+esc(w.n)+" als Alternative\">"+(on ? ic("ok") : "")+"</button>", esc(CATNAME[w.c] || "")); }).join("")+"</ul>";
     h += "</div>";
   } else {
@@ -27120,7 +27122,7 @@ function slotRender(){
       h += "<label class=\"plh-fld\"><span>Uhrzeit</span><input id=\"plhTime\" type=\"time\" value=\""+esc(timeOf(s.id))+"\"></label>";
     }
     if(!RO) h += "<div class=\"plh-kbs plh-add\" role=\"group\" aria-label=\"Alternative hinzufügen\">"+
-      "<button type=\"button\" class=\"plh-kb"+(U.wish ? " on" : "")+"\" data-act=\"slotwish\" aria-pressed=\""+!!U.wish+"\"><span class=\"plh-kc\">"+ic("save")+"</span><span class=\"plh-kl\">Wunschliste</span></button>"+
+      "<button type=\"button\" class=\"plh-kb"+(U.wish ? " on" : "")+"\" data-act=\"slotwish\" aria-pressed=\""+!!U.wish+"\"><span class=\"plh-kc\">"+ic("save")+"</span><span class=\"plh-kl\">Gemerkt</span></button>"+
       "<button type=\"button\" class=\"plh-kb\" data-act=\"slotsearch\"><span class=\"plh-kc\">"+slotSvg("search")+"</span><span class=\"plh-kl\">Suchen</span></button>"+
       "<button type=\"button\" class=\"plh-kb\" data-act=\"slotmap\"><span class=\"plh-kc\">"+ic("map")+"</span><span class=\"plh-kl\">Karte</span></button></div>";
     h += "<h5 class=\"plh-h\">"+(alts.length ? alts.length+(alts.length===1 ? " Alternative" : " Alternativen") : "Noch keine Alternative")+"</h5>";
@@ -27128,10 +27130,10 @@ function slotRender(){
       var right = RO ? "" : chosen ? "<span class=\"plh-on\">"+ic("ok")+"Gewählt</span>"
         : "<button type=\"button\" class=\"plh-pick\" data-act=\"slotpick\" data-pid=\""+a+"\">Wählen</button><button type=\"button\" class=\"plh-rm\" data-act=\"slotrm\" data-pid=\""+a+"\" aria-label=\""+esc(q.n)+" entfernen\">"+SHX+"</button>";
       return slotLi(q, right, slotAltSub(s.id, q)); }).join("")+"</ul>";
-    else if(!RO) h += "<p class=\"plh-note\">Orte aus der Wunschliste ankreuzen, suchen oder auf der Karte antippen und im Menü „Als Alternative für …“ wählen.</p>";
+    else if(!RO) h += "<p class=\"plh-note\">Gemerkte Orte ankreuzen, suchen oder auf der Karte antippen und im Menü „Als Alternative für …“ wählen.</p>";
     if(!RO && U.wish){ var cs2 = slotCands(s.id, U.k);
-      h += "<h5 class=\"plh-h\">Aus der Wunschliste</h5>"+(cs2.length ? "<ul class=\"plh-isl\">"+cs2.slice(0, 30).map(function(w){
-        return slotLi(w, "<button type=\"button\" class=\"plh-tick\" role=\"checkbox\" aria-checked=\"false\" data-act=\"slotaddalt\" data-pid=\""+w.id+"\" aria-label=\""+esc(w.n)+" als Alternative\"></button>", slotAltSub(s.id, w)); }).join("")+"</ul>" : "<p class=\"plh-note\">Die Wunschliste ist leer.</p>"); }
+      h += "<h5 class=\"plh-h\">Aus Gemerkt</h5>"+(cs2.length ? "<ul class=\"plh-isl\">"+cs2.slice(0, 30).map(function(w){
+        return slotLi(w, "<button type=\"button\" class=\"plh-tick\" role=\"checkbox\" aria-checked=\"false\" data-act=\"slotaddalt\" data-pid=\""+w.id+"\" aria-label=\""+esc(w.n)+" als Alternative\"></button>", slotAltSub(s.id, w)); }).join("")+"</ul>" : "<p class=\"plh-note\">Noch nichts gemerkt.</p>"); }
     if(!RO && alts.length >= 2 && acct.user && rcMates(gidFor(S.cur)).length >= 2) h += "<button type=\"button\" class=\"plh-back rc-vote\" data-act=\"rcslotfrom\">"+ic("poll")+"Im Reisechat abstimmen</button>";
     if(!RO && pk) h += "<button type=\"button\" class=\"plh-back\" data-act=\"slotback\" data-pid=\""+pk+"\">"+slotSvg("swap")+"Zurück zum Platzhalter</button>";
     if(!RO) h += "<button type=\"button\" class=\"plh-del\" data-act=\"slotdel\">Platzhalter löschen</button>";
@@ -27192,9 +27194,9 @@ document.addEventListener("click", function(e){
     case "slotpick": slotTakeFields(); var sp = P(U.id), cur0 = sp && sp.pick && dayOf(sp.pick) ? sp.pick : "", ok = cur0 ? slotSwap(cur0, pid) : slotPick(U.id, pid);
       if(ok){ toast(P(pid).n+" statt „"+sp.n+"“ eingeplant", true); slotClose(); renderAll(); } break;
     case "slotback": var bk = slotBack(pid); if(bk){ toast("Wieder Platzhalter „"+P(bk).n+"“", true); renderAll(); slotRender(); } break;
-    case "slotdel": var dn = U.id; askConfirm("„"+P(dn).n+"“ löschen?", "Die Orte bleiben in der Wunschliste.", "Löschen", function(){ slotDel(dn); slotClose(); renderAll(); }); break;
+    case "slotdel": var dn = U.id; askConfirm("„"+P(dn).n+"“ löschen?", "Die Orte bleiben gemerkt.", "Löschen", function(){ slotDel(dn); slotClose(); renderAll(); }); break;
     case "slotdelsw": slotDel(rid); renderAll(); break;
-    case "slotsearch": slotTakeFields(); SLOTADD = U.id; slotClose(); srch.src = "neu"; lsSet("rp-sr-src", "neu"); openSearch(true); toast("Ort suchen und „Wunschliste“ tippen – er wird Alternative", false); break;
+    case "slotsearch": slotTakeFields(); SLOTADD = U.id; slotClose(); srch.src = "neu"; lsSet("rp-sr-src", "neu"); openSearch(true); toast("Ort suchen und „Merken“ tippen – er wird Alternative", false); break;
     case "slotmap": slotTakeFields(); SLOTADD = ""; slotClose(); setSheet("min"); if(!layers.wish){ layers.wish = true; } scheduleOverlay(); toast("Ort auf der Karte antippen, dann im Menü „Als Alternative für …“", false); break;
     case "slotfor": slotToggleAlt(t.getAttribute("data-sid"), pid); closeJpMore(); renderSheet(); scheduleOverlay();
       toast(slotAlts(t.getAttribute("data-sid")).indexOf(pid) > -1 ? P(pid).n+" ist Alternative für „"+P(t.getAttribute("data-sid")).n+"“" : P(pid).n+" ist keine Alternative mehr", false); break;
@@ -27640,7 +27642,7 @@ function unplan(id){
     var t = T(); delete t.places[id]; ["times","rating","notes","photos","legMode","legAlt","legOpt","legLine"].forEach(function(f){ if(t[f]) delete t[f][id]; });
     save(); toast(p.k==="hotel" ? "Zwischenstopp im Hotel entfernt" : "Weiterer Besuch von "+p.n+" entfernt", true); return;
   }
-  save(); toast(P(id).n+" liegt wieder in der Wunschliste", true);
+  save(); toast(P(id).n+" ist wieder gemerkt", true);
 }
 function openCatPop(){
   var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Kategorie wählen\"><div class=\"pop-head\"><h4>Kategorie wählen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list\">";
@@ -28237,7 +28239,7 @@ document.addEventListener("click", function(e){
     case "grpset": setGroup(grpTarget, t.getAttribute("data-g")); openGrpPop(grpTarget); renderSheet(); renderCard(); scheduleOverlay(); if(jp && !$("jPop").hidden) renderJPop(); break;
     case "grpedit": grpEdit = t.getAttribute("data-g"); openGrpPop(grpTarget); shIn(document.querySelector("#catPop .ge-sh")); break;
     case "grpeditx": grpEdit = null; openGrpPop(grpTarget); break;
-    case "grpdel": var dg = t.getAttribute("data-g"), tg = T(); undoSnap = snapshot(); delete (tg.groups||{})[dg]; Object.keys(tg.places).forEach(function(k){ var q = tg.places[k]; if(inGrp(q, dg)) setGids(q, (Array.isArray(q.g) ? q.g : [q.g]).filter(function(x){ return x!==dg; })); }); if(grpSel===dg) grpSel = ""; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); toast("Gruppe gelöscht – die Orte bleiben in der Wunschliste", true); break;
+    case "grpdel": var dg = t.getAttribute("data-g"), tg = T(); undoSnap = snapshot(); delete (tg.groups||{})[dg]; Object.keys(tg.places).forEach(function(k){ var q = tg.places[k]; if(inGrp(q, dg)) setGids(q, (Array.isArray(q.g) ? q.g : [q.g]).filter(function(x){ return x!==dg; })); }); if(grpSel===dg) grpSel = ""; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); toast("Gruppe gelöscht – die Orte bleiben gemerkt", true); break;
     case "wzf": wZiel = t.getAttribute("data-z") || ""; renderSheet(); scheduleOverlay(); if(!$("catPop").hidden) closeCatPop(); break;
     case "wgrp": grpSel = t.getAttribute("data-g"); renderSheet(); scheduleOverlay(); if(wfiltK==="grp" && !$("catPop").hidden) closeCatPop(); break;
     case "wfilt": openWFilt(t.getAttribute("data-k")); break;
@@ -28248,7 +28250,7 @@ document.addEventListener("click", function(e){
     case "asksend": askSend(); break;
     case "askclose": askClose(); break;
     case "invshare": invShare(); break;
-    case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Wunschliste"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); })); break;
+    case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Gemerkt"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); })); break;
     case "lkzshare": { var lz = Z(t.getAttribute("data-z")); if(lz) lkShare(lz.name, Object.keys(lz.places).map(function(k){ return lz.places[k]; }).filter(function(p){ return !p.of; })); break; }
     case "lkclose": LKIN = null; closeCatPop(); break;
     case "lkwish": lkTake(false); break;
@@ -28551,7 +28553,7 @@ document.addEventListener("click", function(e){
       var lid = activeList; undoSnap = snapshot();
       Object.keys(T().places).forEach(function(k){ if(T().places[k].list===lid) T().places[k].list = null; });
       T().lists = T().lists.filter(function(l){ return l.id!==lid; });
-      confirmKey = null; activeList = "open"; save(); toast("Liste gelöscht, Wünsche liegen jetzt unter „Ohne Liste“", true); renderAll(); break;
+      confirmKey = null; activeList = "open"; save(); toast("Liste gelöscht, Orte liegen jetzt unter „Ohne Liste“", true); renderAll(); break;
     case "triprestore":
       var rid = t.getAttribute("data-trip"), rt = S.trips[rid]; if(!rt || !canDelTrip(rid)) break;
       delete rt.arch; S.cur = rid; sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb();
@@ -28700,7 +28702,7 @@ document.addEventListener("submit", function(e){
     if(loc){ p.la = loc.la; p.lo = loc.lo; }
     T().places[pid] = p; save();
     draft.open = false; activeList = p.list || "none";
-    toast(p.n+" steht in der Wunschliste", false);
+    toast(p.n+" ist gemerkt", false);
     renderAll(); if(loc) select(pid);
   }
 });
@@ -29597,7 +29599,7 @@ function k2Tools(pitch){
 /* „Auf der Karte“ als runde Knöpfe (Ferdinand 07.12., Entwurf B): jeder Knopf schaltet die bisherige Ebene (Kästchen bleiben unsichtbar die Quelle), ⌄ am Knopf öffnet deren Auswahl */
 var K2LK = [
   ["lTr", "tr", "ÖPNV", "<rect x=\"6\" y=\"3.5\" width=\"12\" height=\"14\" rx=\"3\"/><path d=\"M6 11h12M9 21l1.5-3.5M15 21l-1.5-3.5\"/><circle cx=\"9.5\" cy=\"14.3\" r=\".6\" fill=\"currentColor\"/><circle cx=\"14.5\" cy=\"14.3\" r=\".6\" fill=\"currentColor\"/>"],
-  ["lWish", "wish", "Wünsche", "<path d=\"M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z\"/>"],
+  ["lWish", "wish", "Gemerkt", "<path d=\"M8 3.5h8a2 2 0 0 1 2 2v13.6a1 1 0 0 1-1.6.8L12 16.2l-4.4 3.7a1 1 0 0 1-1.6-.8V5.5a2 2 0 0 1 2-2z\"/>"],
   ["lVis", "", "Besucht &amp; Fotospots", "<path d=\"M20 6 9 17l-5-5\"/>"],
   ["lAllP", "", "Alle Orte der Reise", "<circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z\"/>"],
   ["lPoi", "poi", "Cafés, Lokale &amp; Sehenswertes", "<path d=\"M5 3.5v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2v-7M7 12.5V21M16.5 21V3.5c-2 0-3.5 2.5-3.5 6s1.5 4 3.5 4\"/>"],
@@ -29668,7 +29670,7 @@ document.addEventListener("click", function(e){
    Linien eines Verkehrsmittels: zweite Seite im selben Bereich (data-pg), ‹ führt zurück zur Liste. */
 var LF = {k:null, pg:null, home:{}};
 var LFBACK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.5 5.5 8l4.5 4.5\"/></svg>";
-var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Wünsche", poi:"Cafés, Lokale & Sehenswertes", frl:"Freunde auf der Karte"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien", frl:""};
+var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Gemerkt", poi:"Cafés, Lokale & Sehenswertes", frl:"Freunde auf der Karte"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien", frl:""};
 function lfRender(k){ if(k==="tr"){ trOpen0 = true; trSync(); } else { lcatOpen[k] = true; if(k==="poi") renderPoiCats(); else renderWishCats(); } }
 function lfHead(){
   var x = document.querySelector("#laySub .ls-x"), pg = LF.pg;
@@ -30385,12 +30387,12 @@ document.addEventListener("click", function(e){
    - Tageslinie links (#kvLine): Stopps des Tages als Kreise, senkrecht mittig zwischen Kopfleiste und KI-Knopf, wächst gleichmäßig nach oben und unten.
      Zu viele Stopps: erstes/letztes Glied wird ein Sammelkreis „+n“ (Tipp rückt die Linie weiter). Tipp auf die Linie = kompakter Plan (#kvPlan).
    - Kompakter Plan ohne Kopf: Orte in Reihenfolge, dazwischen je Etappe Verkehrsmittel + Dauer (antippen = Zu Fuß/ÖPNV/Rad/Auto wählen);
-     Ort halten und ziehen sortiert um; Punkte von der Karte/Wunschliste lassen sich in die Linie ziehen (kvDrag).
-   - Unten zwischen KI und +: ein Element Suche · Wunschliste · Tagebuch (#kvBar). Offen schwebt darüber die Auswahl-Kapsel (#kvSel).
+     Ort halten und ziehen sortiert um; Punkte von der Karte/aus Gemerkt lassen sich in die Linie ziehen (kvDrag).
+   - Unten zwischen KI und +: ein Element Suche · Gemerkt · Tagebuch (#kvBar). Offen schwebt darüber die Auswahl-Kapsel (#kvSel).
    - + fächert Foto, Mediathek, Standort auf, der Hintergrund tritt zurück (addMenu.kvfan). */
 function kv(){ return k2(); }
 var KVBOOK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.6 1.6 0 0 0-1.6-1.6H5.5A1.5 1.5 0 0 1 4 16.9z\"/><path d=\"M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.6 1.6 0 0 1 1.6-1.6h4.9a1.5 1.5 0 0 0 1.5-1.5z\"/></svg>";
-var KVSTAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z\"/></svg>";
+var KVMARK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3.5h8a2 2 0 0 1 2 2v13.6a1 1 0 0 1-1.6.8L12 16.2l-4.4 3.7a1 1 0 0 1-1.6-.8V5.5a2 2 0 0 1 2-2z\"/></svg>";
 var KVPEN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.5 5.5l3 3L8 19H5v-3z\"/><path d=\"M13.5 7.5l3 3\"/></svg>";
 var KVWALK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"13\" cy=\"4.5\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M9 21l2.5-6 2.5 2.5V21M11.5 15l1-5.5-3 1.5-1.5 3M12.5 9.5l2 3 3 1\"/></svg>";
 var KVCHEV = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 6l6 6-6 6\"/></svg>";
@@ -30499,7 +30501,7 @@ function kvPlanRender(){
   P0.style.top = Math.max(Math.round(sp.top + 8), Math.min(y, Math.round(sp.bot - P0.offsetHeight - 8)))+"px";
 }
 
-/* ---- Unten: Suche · Wunschliste · Tagebuch ---- */
+/* ---- Unten: Suche · Gemerkt · Tagebuch ---- */
 function kvDayLbl(){ return zsOn() ? "Orte" : !isRO() ? "Plan" : "Tagebuch"; }
 function kvBarRender(){
   var w = $("kvWish"), b = $("sheetOpen"); if(!w || !b) return;
@@ -30519,7 +30521,7 @@ function kvSelRender(){
   if(document.body.classList.contains("kvsel-on")===hide) document.body.classList.toggle("kvsel-on", !hide);
   if(hide){ if(!el.hidden){ el.hidden = true; } return; }
   var canW = !zsOn() && !noTrip() && !isRO(), it = function(k, ico, lbl){ var on = w===k; return "<button type=\"button\" role=\"tab\" data-act=\"kvsel\" data-k=\""+k+"\" aria-selected=\""+on+"\" aria-label=\""+lbl+"\""+(on ? " class=\"on\"" : "")+">"+ico+(on ? "<span>"+lbl+"</span>" : "")+"</button>"; };
-  var h = it("s", SRLUPE, "Suche")+(canW ? it("w", KVSTAR, "Wunschliste") : "")+(zsOn()===BRW ? "" : it("d", KVBOOK, kvDayLbl()));
+  var h = it("s", SRLUPE, "Suche")+(canW ? it("w", KVMARK, "Gemerkt") : "")+(zsOn()===BRW ? "" : it("d", KVBOOK, kvDayLbl()));
   if(el._h!==h){ el._h = h; el.innerHTML = h; }
   if(el.hidden) el.hidden = false;
   kvSelPlace();
@@ -30616,7 +30618,7 @@ function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); }
 function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")===id) return c;
   if(!c){ c = document.createElement("div"); c.id = "kvLift"; c.className = "kvlift"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
   var p = id==="poi" ? kvPoi : P(id), s = kvStops(); c.setAttribute("data-id", id);
-  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "#3b6fd8")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus der Wunschliste")+"</small></span>";
+  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "#3b6fd8")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus Gemerkt")+"</small></span>";
   return c; }
 function kvGapClear(){ Array.prototype.forEach.call(document.querySelectorAll("[data-kvdy]"), function(e){ e.removeAttribute("data-kvdy"); e.style.transform = ""; });
   Array.prototype.forEach.call(document.querySelectorAll(".kv-dragged"), function(e){ e.classList.remove("kv-dragged"); }); }

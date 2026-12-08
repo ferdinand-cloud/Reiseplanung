@@ -445,7 +445,7 @@ function chPlaceCard(pl, key, draft){
     "<div class=\"ch-plb\"><div class=\"ch-pln\"><span class=\"cic\" style=\"--cc:"+catCol(pl.c)+"\">"+icon(pl.c)+"</span><b>"+esc(pl.n)+"</b></div>"+
     "<small>"+esc([CATNAME[pl.c], pl.addr].filter(Boolean).join(" · "))+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+"</small>"+
     (draft ? "" : "<div class=\"ch-pla\">"+
-      (inT ? "<span class=\"dc-in\">✓ In deiner Reise</span>" : (isRO() ? "" : "<button type=\"button\" class=\"btn g s\" data-act=\"chwish\" data-k=\""+key+"\">"+ic("save", "ii")+" Wunschliste</button><button type=\"button\" class=\"btn s\" data-act=\"chplan\" data-k=\""+key+"\">Einplanen</button>"))+(hasLoc(pl) ? zMkBtn(pl, "chmerk", key, "dc-map ch-map") : "")+"<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+key+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button></div>")+
+      (inT ? "<span class=\"dc-in\">✓ In deiner Reise</span>" : (isRO() ? "" : "<button type=\"button\" class=\"btn g s\" data-act=\"chwish\" data-k=\""+key+"\">"+ic("save", "ii")+" Merken</button><button type=\"button\" class=\"btn s\" data-act=\"chplan\" data-k=\""+key+"\">Einplanen</button>"))+(hasLoc(pl) ? zMkBtn(pl, "chmerk", key, "dc-map ch-map") : "")+"<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+key+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button></div>")+
     "</div></div>";
 }
 var chNewMk = null;
@@ -1584,7 +1584,7 @@ function chAddPlace(key, dk){
   var t = T(), id = uid("w");
   t.places[id] = {id:id, n:pl.n, c:CATNAME[pl.c] ? pl.c : "sight", la:pl.la, lo:pl.lo, addr:pl.addr||"", note:"Geteilt von @"+nm+" im Chat", list:(t.lists && t.lists[0] || {}).id || null, rec:{by:by||"", name:nm}};
   save();
-  if(dk && dayByKey(dk)) plan(id, dk); else toast("„"+pl.n+"“ liegt jetzt in der Wunschliste", true);
+  if(dk && dayByKey(dk)) plan(id, dk); else toast("„"+pl.n+"“ ist jetzt gemerkt", true);
   dirty(); renderSheet(); scheduleOverlay(); renderChMsgs(false);
 }
 // Ort aus einer Chat-Karte auf der Karte zeigen: eigener Ort (auch in anderer Reise) oder als fremder Punkt

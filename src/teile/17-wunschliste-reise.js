@@ -47,7 +47,7 @@ function renderLkIn(){
   var h = "<div class=\"pop-card lk-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Geteilte Liste\"><div class=\"pop-head\"><h4>"+esc(d.n)+"</h4><button type=\"button\" class=\"x\" data-act=\"lkclose\" aria-label=\"Schließen\">×</button></div>"+
     "<p class=\"note\" style=\"margin:0 2px 10px\">"+(d.by ? "Geteilt von "+esc(atn(d.by))+" · " : "")+d.p.length+(d.p.length===1 ? " Ort" : " Orte")+"</p><ul class=\"srlist lk-list\">"+
     d.p.map(function(p){ return "<li><span class=\"sric\" style=\"color:"+catCol(p.c)+"\">"+icon(p.c)+"</span><span class=\"srt\"><b>"+esc(p.n)+"</b><small>"+esc([CATNAME[p.c], p.addr, p.note].filter(Boolean).join(" · "))+"</small></span></li>"; }).join("")+"</ul>"+
-    "<div class=\"pf-acts\">"+(canW ? "<button type=\"button\" class=\"btn g\" data-act=\"lkwish\">In Wunschliste</button>" : "")+"<button type=\"button\" class=\"btn\" data-act=\"lkziel\">Als Ziel merken</button></div></div>";
+    "<div class=\"pf-acts\">"+(canW ? "<button type=\"button\" class=\"btn g\" data-act=\"lkwish\">Merken</button>" : "")+"<button type=\"button\" class=\"btn\" data-act=\"lkziel\">Als Ziel merken</button></div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
 }
 function lkTake(asZiel){
@@ -96,9 +96,9 @@ function dsPlan(ps){
 function openDaySug(){
   var ps = dsPool(); DSP = dsPlan(ps);
   var h = "<div class=\"pop-card ds-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Auf Tage verteilen\"><div class=\"pop-head\"><h4>Auf Tage verteilen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
-  if(!DSP) h += "<p class=\"note nt-empty\">"+(!ps.length ? "Keine offenen Wünsche mit Ort – die angezeigten Wünsche brauchen eine Adresse." : "Keine Reisetage mehr übrig.")+"</p>";
+  if(!DSP) h += "<p class=\"note nt-empty\">"+(!ps.length ? "Keine offenen gemerkten Orte mit Adresse – die angezeigten Orte brauchen eine Adresse." : "Keine Reisetage mehr übrig.")+"</p>";
   else {
-    h += "<p class=\"note\" style=\"margin:0 2px 10px\">"+ps.length+(ps.length===1 ? " Wunsch" : " Wünsche")+" nach Nähe gruppiert"+(listPool().filter(function(p){ return !dayOf(p.id) && hasLoc(p); }).length > ps.length ? " (nur die angezeigten)" : "")+". Bereits geplante Stopps bleiben.</p><div class=\"ds-list\">";
+    h += "<p class=\"note\" style=\"margin:0 2px 10px\">"+ps.length+(ps.length===1 ? " Ort" : " Orte")+" nach Nähe gruppiert"+(listPool().filter(function(p){ return !dayOf(p.id) && hasLoc(p); }).length > ps.length ? " (nur die angezeigten)" : "")+". Bereits geplante Stopps bleiben.</p><div class=\"ds-list\">";
     DSP.forEach(function(x){ h += "<div class=\"ds-day\"><div class=\"ds-h\"><span class=\"b"+yel(x.d)+"\" style=\"background:"+dayColor(x.d)+"\">"+x.d.n+"</span><b>"+esc(x.d.lbl)+"</b><small>"+(x.n0 ? x.n0+" geplant + " : "")+x.ps.length+" neu</small></div><p>"+x.ps.map(function(p){ return "<span style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+esc(p.n)+"</span>"; }).join("")+"</p></div>"; });
     h += "</div><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"catclose\">Abbrechen</button><button type=\"button\" class=\"btn\" data-act=\"dsapply\">Übernehmen</button></div>";
   }
@@ -109,7 +109,7 @@ function dsApply(){
   if(!DSP || isRO()) return; var n = 0, snap = snapshot();
   DSP.forEach(function(x){ x.ps.forEach(function(p){ if(P(p.id) && !dayOf(p.id)){ delete T().places[p.id].park; ord(x.d.key).splice(insertIdx(x.d.key), 0, p.id); n++; } }); });
   var nd = DSP.length; DSP = null; closeCatPop();
-  save(); dirty(); renderAll(); undoSnap = snap; toast(n+(n===1 ? " Wunsch" : " Wünsche")+" auf "+nd+(nd===1 ? " Tag" : " Tage")+" verteilt", true);
+  save(); dirty(); renderAll(); undoSnap = snap; toast(n+(n===1 ? " Ort" : " Orte")+" auf "+nd+(nd===1 ? " Tag" : " Tage")+" verteilt", true);
 }
 function renderWish(){
   var t = T();
@@ -125,8 +125,8 @@ function renderWish(){
   // Kopf: Suche + Hinzufügen, darunter eine Zeile Filter-Chips; Details jeweils im Auswahlfenster
   var gs = groups();
   if(wView==="grp" && !gs.length) wView = "cat";
-  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Wunschliste")+" durchsuchen …")+"\" aria-label=\"Wunschliste durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
-    "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Wunsch")+" hinzufügen\">+</button></div>";
+  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Gemerkt")+" durchsuchen …")+"\" aria-label=\"Gemerkt durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
+    "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Ort")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Ort")+" hinzufügen\">+</button></div>";
   var ck = catKeys();
   var catLbl = catFilter._none ? "Keine Kategorie" : !ck.length ? "Kategorie" : ck.length===1 ? CATNAME[ck[0]] : ck.length+" Kategorien";
   var grpLbl = !grpSel ? "Gruppe" : grpSel==="none" ? "Ohne Gruppe" : (grpName(grpSel) || "Gruppe");
@@ -139,12 +139,12 @@ function renderWish(){
     chip("cat", catLbl, ck.length>0)+
     (gs.length ? chip("grp", grpLbl, !!grpSel) : "")+
     "<button type=\"button\" class=\"fchip sort\" data-act=\"wfilt\" data-k=\"sort\" aria-haspopup=\"dialog\">"+ic("sort", "ii")+" Sortiert: "+esc(sortLbl)+CHEV+"</button>"+
-    (!isRO() && days().length > 1 ? "<button type=\"button\" class=\"fchip dschip\" data-act=\"dsopen\" aria-haspopup=\"dialog\" title=\"Wünsche nach Nähe auf die Tage verteilen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3M7 12h2M11 12h2\"/></svg>Auf Tage verteilen</button>" : "")+
-    "<button type=\"button\" class=\"fchip dschip\" data-act=\"lkshare\" title=\"Angezeigte Wünsche als Link teilen\" aria-label=\"Angezeigte Wünsche als Link teilen\">"+ic("share")+"Teilen</button></div>";
+    (!isRO() && days().length > 1 ? "<button type=\"button\" class=\"fchip dschip\" data-act=\"dsopen\" aria-haspopup=\"dialog\" title=\"Gemerkte Orte nach Nähe auf die Tage verteilen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4.5\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M3 8.5h14M7 3v3M13 3v3M7 12h2M11 12h2\"/></svg>Auf Tage verteilen</button>" : "")+
+    "<button type=\"button\" class=\"fchip dschip\" data-act=\"lkshare\" title=\"Angezeigte Orte als Link teilen\" aria-label=\"Angezeigte Orte als Link teilen\">"+ic("share")+"Teilen</button></div>";
   var anyF = keys.length || ck.length || grpSel || activeList!=="open" || wishQuery.trim() || zfOn();
   if(anyF){
     var wAll = wishes().length, wShown = listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }).length;
-    h += "<div class=\"fstat\"><span><b>"+wShown+"</b> von "+wAll+" Wünschen</span><button type=\"button\" class=\"tf-link\" data-act=\"wreset\">Filter zurücksetzen</button>"+(keys.length ? "<button type=\"button\" class=\"tf-link\" data-act=\"nbfit\">Auf Karte</button>" : "")+"</div>";
+    h += "<div class=\"fstat\"><span><b>"+wShown+"</b> von "+wAll+" gemerkten Orten</span><button type=\"button\" class=\"tf-link\" data-act=\"wreset\">Filter zurücksetzen</button>"+(keys.length ? "<button type=\"button\" class=\"tf-link\" data-act=\"nbfit\">Auf Karte</button>" : "")+"</div>";
   }
 
   if(newList.open){
@@ -243,8 +243,8 @@ function openWFilt(k){
     h += row("wgrp", "data-g=\"none\"", grpSel==="none", "Ohne Gruppe", gc.none||0);
     h += "</div><div class=\"row\" style=\"margin-top:8px\"><button type=\"button\" class=\"btn g\" data-act=\"grpmanage\">Gruppen bearbeiten</button></div></div>";
   } else if(k==="list"){
-    h += row("wlist", "data-l=\"open\"", activeList==="open", "Alle offenen Wünsche", wishes().length);
-    T().lists.forEach(function(l){ h += row("wlist", "data-l=\""+l.id+"\"", activeList===l.id, esc(l.name), openCount(l.id)); });
+    h += row("wlist", "data-l=\"open\"", activeList==="open", "Alle offenen Orte", wishes().length);
+    T().lists.forEach(function(l){ h += row("wlist", "data-l=\""+l.id+"\"", activeList===l.id, esc(lstNm(l)), openCount(l.id)); });
     if(openCount("none") || activeList==="none") h += row("wlist", "data-l=\"none\"", activeList==="none", "Ohne Liste", openCount("none"));
     h += "</div></div>";
   } else {
@@ -409,16 +409,16 @@ function wishResults(){
     var tile = function(act, n, t, on, tip){ return "<button type=\"button\" class=\"wtile"+(on ? " on" : "")+"\" data-act=\""+act+"\""+(n ? "" : " disabled")+(on!=null ? " aria-pressed=\""+on+"\"" : "")+" title=\""+tip+"\"><b>"+n+"</b><span>"+t+"</span></button>"; };
     h += "<div class=\"wtiles\">"+(zo > -1 ? tile("zoffer", zo, "Im Ziel gemerkt", null, "Gemerkte Orte aus deinen Zielen übernehmen") : "")+
       (pl ? tile("wplanned", pl.length, "Eingeplant", wPlannedOpen && pl.length > 0, "Schon eingeplante Orte – nochmal besuchen") : "")+
-      tile("wparked", pk.length, "Zurückgestellt", wParkedOpen && pk.length > 0, "Zurückgestellte Wünsche ein- oder ausblenden")+"</div>";
+      tile("wparked", pk.length, "Zurückgestellt", wParkedOpen && pk.length > 0, "Zurückgestellte Orte ein- oder ausblenden")+"</div>";
     if(pl && pl.length && wPlannedOpen) h += "<div class=\"sec\"><h4>Schon eingeplant · nochmal besuchen</h4><ul class=\"wl\">"+pl.map(wishRow).join("")+"</ul></div>";
     if(pk.length && wParkedOpen) h += "<div class=\"sec wpark\"><h4>Zurückgestellt</h4><ul class=\"wl\">"+pk.map(wishRow).join("")+"</ul></div>";
   }
   var open = pool.filter(function(p){ return !dayOf(p.id) && fc(p); });
-  h += open.length ? byCat(open) : activeList==="stay" && !catAny() && !keys.length ? "<p class=\"empty\">Noch keine Unterkünfte. Sammle hier mögliche Unterkünfte mit „+“ oder über die Suche (Kategorie Unterkunft). Bewerten, Fotos und Empfehlen wie bei jedem Ort; die gewählte übernimmst du als Hotel der Reise.</p>" : "<p class=\"empty\">"+(catAny()||keys.length?"Keine offenen Wünsche für diesen Filter.":"Noch keine offenen Wünsche. Lege oben den ersten an.")+"</p>";
+  h += open.length ? byCat(open) : activeList==="stay" && !catAny() && !keys.length ? "<p class=\"empty\">Noch keine Unterkünfte. Sammle hier mögliche Unterkünfte mit „+“ oder über die Suche (Kategorie Unterkunft). Bewerten, Fotos und Empfehlen wie bei jedem Ort; die gewählte übernimmst du als Hotel der Reise.</p>" : "<p class=\"empty\">"+(catAny()||keys.length?"Keine offenen Orte für diesen Filter.":"Noch nichts gemerkt. Lege oben den ersten Ort an.")+"</p>";
   if(activeList!=="open"){
     var planned = pool.filter(function(p){ return !p.of && p.k!=="slot" && dayOf(p.id) && fc(p); });
     if(planned.length) h += "<div class=\"sec\"><h4>Schon eingeplant · "+planned.length+"</h4><ul class=\"wl\">"+planned.map(wishRow).join("")+"</ul></div>";
-    if(activeList!=="none" && activeList!=="stay") h += "<div class=\"row\">"+confirmBtn("dell:"+activeList, "Liste löschen", "Liste wirklich löschen? Wünsche bleiben erhalten.", "dellist")+"</div>";
+    if(activeList!=="none" && activeList!=="stay") h += "<div class=\"row\">"+confirmBtn("dell:"+activeList, "Liste löschen", "Liste wirklich löschen? Die Orte bleiben gemerkt.", "dellist")+"</div>";
   }
   return h;
 }
@@ -431,7 +431,7 @@ function openNbPop(){
   var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bezirk wählen\"><div class=\"pop-head\"><h4>Bezirk wählen</h4><button type=\"button\" class=\"x\" data-act=\"nbdone\" aria-label=\"Schließen\">×</button></div>";
   h += "<p class=\"note\" style=\"margin:0 0 6px\">Mehrere möglich. Ausgewählte Bezirke leuchten auf der Karte.</p><div class=\"pop-list\">";
   names.forEach(function(n){ h += "<button type=\"button\" class=\"nbrow\" data-act=\"nbpick\" data-nb=\""+esc(n)+"\" aria-pressed=\""+(!!nbSel[n])+"\"><span class=\"box\"></span><span>"+esc(n)+"</span><small>"+(nc[n]||0)+"</small></button>"; });
-  if(!names.length) h += "<p class=\"empty\">Keine Wünsche mit Ort für diesen Filter.</p>";
+  if(!names.length) h += "<p class=\"empty\">Keine Orte mit Adresse für diesen Filter.</p>";
   h += "</div><div class=\"row\" style=\"margin-top:10px\"><button type=\"button\" class=\"btn\" data-act=\"nbdone\">Fertig</button>"+(nbKeys().length?"<button type=\"button\" class=\"btn g\" data-act=\"nbreset\">Alle Bezirke</button>":"")+"</div></div>";
   var st = $("catPop").querySelector(".pop-list"), top = st ? st.scrollTop : 0;
   $("catPop").innerHTML = h; $("catPop").hidden = false;
@@ -480,7 +480,7 @@ function deletePlace(id){
     var c = e.target.closest && (e.target.closest(".wi.sw .swc") || e.target.closest("li.st > .stc"));
     if(!c || e.target.closest(".grip,select,input,textarea") || (e.target.closest("ol.plan") && e.target.closest("ol.plan").classList.contains("sorting"))){ if(!(e.target.closest && e.target.closest(".swdel,.swl,.swr"))) closeOpen(null); sw = null; return; }
     var li = c.parentNode; closeOpen(li);
-    var t = e.touches[0], two = li.classList.contains("st") && !li.classList.contains("done") && !li.classList.contains("plh"); // erledigt: nicht per Wisch zurück in die Wunschliste
+    var t = e.touches[0], two = li.classList.contains("st") && !li.classList.contains("done") && !li.classList.contains("plh"); // erledigt: nicht per Wisch zurück zu Gemerkt
     sw = {li:li, c:c, x:t.clientX, y:t.clientY, base: li.classList.contains("open") ? (li.classList.contains("swl-on") ? 88 : -88) : 0, mode:null, dx:0, w:li.offsetWidth, two:two};
   }, {passive:true});
   document.addEventListener("touchmove", function(e){
@@ -493,7 +493,7 @@ function deletePlace(id){
     sw.dx = Math.min(sw.two ? sw.w : 0, Math.max(-sw.w, sw.base + dx));
     sw.c.style.transform = "translateX("+sw.dx+"px)";
     sw.li.classList.toggle("far", Math.abs(sw.dx) > sw.w*0.55);
-    // „Löschen“ rechts zeigt jede Zeile beim Wischen nach links – auch Platzhalter und erledigte Stopps (die nur nicht zurück in die Wunschliste können)
+    // „Löschen“ rechts zeigt jede Zeile beim Wischen nach links – auch Platzhalter und erledigte Stopps (die nur nicht zurück zu Gemerkt können)
     sw.li.classList.toggle("swr-on", sw.dx < 0); if(sw.two) sw.li.classList.toggle("swl-on", sw.dx > 0);
   }, {passive:false});
   function end(){
@@ -528,15 +528,15 @@ function wishRow(p){
                  : (D ? "<button type=\"button\" class=\"wplan\" data-act=\"planpick\" data-pid=\""+p.id+"\" aria-label=\"Zu "+esc(D.lbl)+" hinzufügen\" title=\"Zu "+esc(D.lbl)+" hinzufügen\"><b>+</b><small>"+D.wd+"</small></button>" : "");
   var hs = p.c==="hotel" && stayHotel(p.id);
   if(p.c==="hotel" && !dk && !p.park && !hs && !isRO()) right = "<button type=\"button\" class=\"wunpark wstay\" data-act=\"stay2h\" data-pid=\""+p.id+"\" aria-label=\"Als Hotel der Reise übernehmen\" title=\"Als Hotel der Reise übernehmen\">"+ic("hotel")+"<small>Als Hotel</small></button>";
-  if(p.park && !dk) right = "<button type=\"button\" class=\"wunpark\" data-act=\"wunpark\" aria-label=\"Wieder auf die Wunschliste\" title=\"Wieder auf die Wunschliste\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10a6 6 0 1 0 2-4.5M4 4v3h3\"/></svg><small>Zurück</small></button>";
+  if(p.park && !dk) right = "<button type=\"button\" class=\"wunpark\" data-act=\"wunpark\" aria-label=\"Wieder zu Gemerkt\" title=\"Wieder zu Gemerkt\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10a6 6 0 1 0 2-4.5M4 4v3h3\"/></svg><small>Zurück</small></button>";
   var rf = distRef(), dm = GMDD && p.id in GMDD ? GMDD[p.id] : rf && hasLoc(p) ? dist(rf.p, p) : null; // Gemerkt: Abstand zum gewählten Tag
   var nfr = acct.user && hasLoc(p) && DC.items.length ? frWho(p).length : 0;
   var meta = [hs ? "<b class=\"wsel\">"+ic("hotel", "ii")+" Hotel der Reise"+(hs.from && hs.to ? " "+shortD(hs.from)+"–"+shortD(hs.to) : "")+"</b>" : "", nfr ? "<b class=\"wfr\" title=\""+nfr+(nfr===1 ? " Freund empfiehlt" : " Freunde empfehlen")+" das\">"+ic("friends", "ii")+" "+nfr+"</b>" : "", p.park && !dk ? "<b class=\"wpk\">zurückgestellt</b>" : "", dm!=null ? "<b class=\"wdist\">"+fmtDist(dm)+"</b>" : "", nbOf(p) && nbKeys().length!==1 && !(GMDD && gmView0()==="nb") ? esc(nbOf(p)) : "", p.addr ? esc(p.addr) : "", grpNames(p) ? ic("group", "ii")+" "+esc(grpNames(p)) : "", hasLoc(p) ? "" : "<b>ohne Ort</b>"].filter(Boolean).join(" · ");
   return "<li class=\"wi sw"+(dk?" planned":"")+(p.park && !dk ? " parked" : "")+"\" data-id=\""+p.id+"\"><button type=\"button\" class=\"swdel\" data-act=\"swdel\" tabindex=\"-1\">Löschen</button><div class=\"swc\" data-act=\"wopen\"><span class=\"wic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><div class=\"m\"><button type=\"button\" class=\"nm\" data-act=\"wopen\">"+hl(p.n)+"</button>"+(meta ? "<div class=\"wmeta\">"+meta+"</div>" : "")+(p.note ? "<div class=\"wnote\">"+esc(p.note)+"</div>" : "")+"</div>"+right+"</div></li>";
 }
 function wishForm(){
-  var lists = "<option value=\"\">Ohne Liste</option>" + T().lists.map(function(l){ return "<option value=\""+l.id+"\""+(draft.list===l.id?" selected":"")+">"+esc(l.name)+"</option>"; }).join("");
-  var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wTitle\"><div class=\"pop-head\"><h4 id=\"wTitle\">Neuer Wunsch</h4><button type=\"button\" class=\"x\" data-act=\"wcancel\" aria-label=\"Schließen\">×</button></div><form class=\"f\" id=\"wForm\">";
+  var lists = "<option value=\"\">Ohne Liste</option>" + T().lists.map(function(l){ return "<option value=\""+l.id+"\""+(draft.list===l.id?" selected":"")+">"+esc(lstNm(l))+"</option>"; }).join("");
+  var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wTitle\"><div class=\"pop-head\"><h4 id=\"wTitle\">Ort merken</h4><button type=\"button\" class=\"x\" data-act=\"wcancel\" aria-label=\"Schließen\">×</button></div><form class=\"f\" id=\"wForm\">";
   h += "<label><span>Name</span><input type=\"text\" id=\"wName\" maxlength=\"80\" value=\""+esc(draft.n)+"\" placeholder=\"z. B. Joe’s Pizza\" autocomplete=\"off\"></label>";
   h += "<div><span class=\"lab\">Kategorie</span><button type=\"button\" class=\"catbtn\" data-act=\"catpop\" aria-haspopup=\"dialog\">"+badge(draft.c)+"<span>"+esc(CATNAME[draft.c])+"</span>"+CHEV+"</button></div>";
   h += "<label><span>Liste</span><select id=\"wList\">"+lists+"</select></label>";
@@ -545,7 +545,7 @@ function wishForm(){
   h += "<div class=\"row\" style=\"margin-top:6px\"><button type=\"button\" class=\"btn g s\" data-act=\"pick\" data-target=\"wish\">Auf der Karte wählen</button></div></div>";
   h += "<label><span>Notiz (optional)</span><input type=\"text\" id=\"wNote\" maxlength=\"200\" value=\""+esc(draft.note)+"\" autocomplete=\"off\"></label>";
   if(draft.err) h += "<p class=\"err\" role=\"alert\">"+esc(draft.err)+"</p>";
-  h += "<div class=\"row\"><button class=\"btn\" type=\"submit\">Wunsch speichern</button><button class=\"btn g\" type=\"button\" data-act=\"wcancel\">Abbrechen</button></div></form></div>";
+  h += "<div class=\"row\"><button class=\"btn\" type=\"submit\">Merken</button><button class=\"btn g\" type=\"button\" data-act=\"wcancel\">Abbrechen</button></div></form></div>";
   return h;
 }
 function parseLoc(s){
@@ -745,7 +745,7 @@ function tfSubmit(){
   var d = tdraft, mp = d.mvOk ? d.mvP : ortMovePlan(d);
   if(mp && !d.mvOk && (mp.lost.length || mp.hs.length)){
     var tx = "Tagespläne wandern mit ihren Zielen.";
-    if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück in die Wunschliste.";
+    if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück zu Gemerkt.";
     if(mp.hs.length) tx += " "+(mp.hs.length===1 ? "Die Unterkunft" : "Die Unterkünfte")+" "+mp.hs.map(function(x){ return "„"+x.n+"“"; }).join(", ")+" "+(mp.hs.length===1 ? "zieht" : "ziehen")+" mit ("+mp.hs.map(function(x){ return shortD(x.from)+"–"+shortD(x.to); }).join(", ")+"). Deine echte Buchung ändert sich dadurch nicht.";
     askConfirm("Ziele verschoben", tx, "Speichern", function(){ if(tdraft===d){ d.mvOk = true; d.mvP = mp; tfSubmit(); } });
     return;
@@ -944,7 +944,7 @@ function renderTrip(){
   if(d.ok===undefined){ d.ok = d.mode==="new" ? "orte.0" : ""; d.hotels.forEach(function(x,i){ if(!d.ok && !x.tbd && (!(x.n||"").trim() || !(x.loc||"").trim())) d.ok = "hotels."+i; }); }
   var h2 = "<form class=\"tf\" id=\"tForm\" novalidate>"+shHead(shBtn("tcancel"), d.mode==="new" ? "Neue Reise" : "Reise bearbeiten", "", shGo(d.mode==="new" ? "Anlegen" : "Sichern"));
   // Option: Reise ohne Termin, nur Name und mindestens ein Ort
-  h2 += "<div class=\"tf-grp tf-optg\"><button type=\"button\" class=\"tf-row tf-opt\" data-act=\"topt\" role=\"switch\" aria-checked=\""+!!d.opt+"\"><span class=\"tf-t\"><b>Option</b><small>"+(d.opt ? (d.mode==="edit" && T() && Object.keys(T().order||{}).some(function(k){ return (T().order[k]||[]).length; }) ? "Ohne Termin – geplante Tage wandern beim Speichern zurück in die Wunschliste" : "Ohne Termin – nur Name und Reiseziel nötig") : "Noch nicht fest? Ohne Termin anlegen")+"</small></span><span class=\"sw2\" aria-hidden=\"true\"></span></button></div>";
+  h2 += "<div class=\"tf-grp tf-optg\"><button type=\"button\" class=\"tf-row tf-opt\" data-act=\"topt\" role=\"switch\" aria-checked=\""+!!d.opt+"\"><span class=\"tf-t\"><b>Option</b><small>"+(d.opt ? (d.mode==="edit" && T() && Object.keys(T().order||{}).some(function(k){ return (T().order[k]||[]).length; }) ? "Ohne Termin – geplante Tage wandern beim Speichern zurück zu Gemerkt" : "Ohne Termin – nur Name und Reiseziel nötig") : "Noch nicht fest? Ohne Termin anlegen")+"</small></span><span class=\"sw2\" aria-hidden=\"true\"></span></button></div>";
   // Reihenfolge (Ferdinand 06.12.): Name → Reiseziele (mehrere) → Zeitraum → Flüge → Unterkunft (optional); Name leer = vom ersten Ziel übernommen – in „Neue Reise“ und „Reise bearbeiten“ gleich
   var nameBlk = "<div class=\"tf-lbl\">Name</div><div class=\"tf-grp\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" data-f=\"name\" value=\""+esc(d.name)+"\""+(d.mode==="edit" && !canManage(S.cur) ? " disabled" : "")+" maxlength=\"60\" placeholder=\"z. B. Portugal-Rundreise\" autocomplete=\"off\"></label></div>";
   function pill(f, typ, ph, al){ var v = d[f] || "";
@@ -1070,7 +1070,7 @@ function saveTrip(){
     if(d.mv) ortMoveApply(t2, d.mv); // Tagesplan und Unterkünfte ziehen mit ihrem Ziel
     if(fls.length || t2.flights) t2.flights = flSplitBk(t2, fls);
     t2.hotels.forEach(function(h){ if(h.from < d.start) h.from = d.start; if(h.to > d.end) h.to = d.end; }); // Unterkünfte bleiben, Nächte im neuen Zeitraum
-    Object.keys(t2.order).forEach(function(k){ if(k < d.start || k > d.end) delete t2.order[k]; }); // Stopps außerhalb wandern zurück in die Wunschliste
+    Object.keys(t2.order).forEach(function(k){ if(k < d.start || k > d.end) delete t2.order[k]; }); // Stopps außerhalb wandern zurück zu Gemerkt
   }
   return null;
 }
@@ -1091,7 +1091,7 @@ function saveOptTrip(d, name){
     S.trips[t.id] = t; S.cur = t.id;
   } else {
     var t2 = T(); t2.opt = true; t2.name = name.slice(0,60); t2.start = ""; t2.end = ""; t2.arr = ""; t2.dep = ""; t2.orte = orte;
-    t2.order = {}; // ohne Tage: geplante Stopps zurück in die Wunschliste
+    t2.order = {}; // ohne Tage: geplante Stopps zurück zu Gemerkt
   }
   return null;
 }
@@ -1109,7 +1109,7 @@ function wishTab(){
   var wAll = wishes().length, wPool = listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); }).length;
   var wFilt = wPool!==wAll || activeList!=="open";
   var sc = noTrip() ? 0 : stayCount(), st = $("tabStay"), sh = "Unterkünfte"+(sc ? "<small>"+sc+"</small>" : ""); if(st && st.innerHTML!==sh) st.innerHTML = sh;
-  $("tabWish").innerHTML = "Wunschliste<small"+(wFilt?" class=\"filt\" title=\""+wPool+" von "+wAll+" (gefiltert)\"":"")+">"+wPool+(wFilt?"<i> / "+wAll+"</i>":"")+"</small>";
+  $("tabWish").innerHTML = "Gemerkt<small"+(wFilt?" class=\"filt\" title=\""+wPool+" von "+wAll+" (gefiltert)\"":"")+">"+wPool+(wFilt?"<i> / "+wAll+"</i>":"")+"</small>";
 }
 function renderSheet(){
 

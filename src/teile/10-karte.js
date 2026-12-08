@@ -44,7 +44,9 @@ function dayColor(k){ var d = typeof k==="object" ? k : dayByKey(k); return d ? 
 function yel(k){ return ""; } /* Pastell-Tage: Zahl immer weiß, keine dunkle Schrift auf Gelb mehr */
 function ord(k){ var t = T(); if(!t.order[k]) t.order[k] = []; return t.order[k]; }
 function dayOf(id){ var ds = days(); for(var i=0;i<ds.length;i++){ if((T().order[ds[i].key]||[]).indexOf(id)>-1) return ds[i].key; } return ""; }
-function listName(id){ var ls = T().lists; for(var i=0;i<ls.length;i++){ if(ls[i].id===id) return ls[i].name; } return "Ohne Liste"; }
+/* Anzeigename einer Liste: die Hauptliste heißt in den Daten weiter „Wunschliste“, angezeigt wird „Gemerkt“ (Ferdinand 08.12.2026) */
+function lstNm(l){ return l && l.id==="l_main" && l.name==="Wunschliste" ? "Gemerkt" : (l && l.name) || ""; }
+function listName(id){ var ls = T().lists; for(var i=0;i<ls.length;i++){ if(ls[i].id===id) return lstNm(ls[i]); } return "Ohne Liste"; }
 function timeOf(id){ return T().times[id] || ""; }
 function P(id){ return T().places[id]; }
 function wishes0(){ var t = T(); return Object.keys(t.places).filter(function(id){ return !t.places[id].of && !t.places[id].park && t.places[id].k!=="slot" && !dayOf(id); }).map(function(id){ return t.places[id]; }); }
@@ -60,7 +62,7 @@ function setPark(id, on){
   var p = T().places[id]; if(!p || isRO()) return;
   undoSnap = snapshot();
   if(on){ p.park = 1; if(sel===id) sel = null; } else delete p.park;
-  save(); toast(on ? "„"+p.n+"“ zurückgestellt" : "„"+p.n+"“ ist wieder auf der Wunschliste", true); renderAll();
+  save(); toast(on ? "„"+p.n+"“ zurückgestellt" : "„"+p.n+"“ ist wieder gemerkt", true); renderAll();
 }
 /* Mehrfach besuchen: weitere Besuche sind Kopien mit Verweis „of“ auf den Ursprungsort */
 function rootOf(id){ var p = P(id); return p && p.of && P(p.of) ? p.of : id; }
@@ -671,7 +673,7 @@ function srchCatOk(r){ var L = srCats(); return !L.length || r.kind==="web" || L
 /* Worin gesucht wird: Alle · Meine Reise (Plan & Wunschliste) · Neu entdecken (Karte & weitere Orte); gemerkt auf diesem Gerät */
 srch.src = (function(){ var v = lsGet("rp-sr-src")||""; return v==="mine" || v==="neu" ? v : ""; })();
 function srKindOk(r){ return srch.src==="mine" ? r.kind==="place" : srch.src==="neu" ? r.kind!=="place" : true; }
-var SRSRC = function(){ return [["","Alle Orte","Plan, Wunschliste und neue Orte"],["mine", isRO() ? "Diese Reise" : "Meine Reise", isRO() ? "nur die Orte der Reise" : "nur Plan und Wunschliste"],["neu","Neu entdecken","nur Orte, die noch nicht in der Reise sind"]]; };
+var SRSRC = function(){ return [["","Alle Orte","Plan, Gemerkt und neue Orte"],["mine", isRO() ? "Diese Reise" : "Meine Reise", isRO() ? "nur die Orte der Reise" : "nur Plan und Gemerkt"],["neu","Neu entdecken","nur Orte, die noch nicht in der Reise sind"]]; };
 function openSrSrc(btn){
   jpPopover("srsrc", btn, "<div class=\"vp-h\">Suchen in</div>"+SRSRC().map(function(x){ var on = srch.src===x[0]; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+x[1]+"</b><small>"+x[2]+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srsrc");
 }
@@ -742,7 +744,7 @@ function srchLocal(q){
   Object.keys(T().places).map(P).forEach(function(p){
     if(p.of || p.k==="slot" || (isRO() && !visitsOf(p.id).length) || !hit([p.n, p.addr, p.note, CATNAME[p.c], nbOf(p), grpNames(p)].join(" "))) return;
     var vs = visitsOf(p.id);
-    out.push({kind:"place", id:p.id, n:p.n, c:p.c, sub:(vs.length ? vs.map(function(v){ return "Tag "+dayByKey(v.k).n; }).join(", ") : "Wunschliste")+(p.addr ? " · "+p.addr : ""), d: hasLoc(p) ? dist(C, p) : null});
+    out.push({kind:"place", id:p.id, n:p.n, c:p.c, sub:(vs.length ? vs.map(function(v){ return "Tag "+dayByKey(v.k).n; }).join(", ") : "Gemerkt")+(p.addr ? " · "+p.addr : ""), d: hasLoc(p) ? dist(C, p) : null});
     if(hasLoc(p)) seen[norm(p.n).slice(0,10)+Math.round(p.la*2000)+","+Math.round(p.lo*2000)] = 1;
   });
   // Punkte aus den geladenen Kartenkacheln (auch ohne eingeschaltete Ebene)
@@ -816,12 +818,12 @@ function renderSearch(focus){
       : "<p class=\"note\">Keine "+esc(srCatName(true))+" im aktuellen Kartenausschnitt oder in deinem Plan. Gib einen Suchbegriff ein, um weiter zu suchen.</p>";
   }
   else if(!q.trim() && srHist().length) h = "<div class=\"srlbl\">Zuletzt gesucht</div><ul class=\"srlist\">"+srHist().map(function(r, i){ return "<li><button type=\"button\" class=\"srow\" data-act=\"srhist\" data-i=\""+i+"\"><span class=\"sric sr-clock\">"+SRCLOCK+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b>"+(r.sub ? "<small>"+esc(r.sub)+"</small>" : "")+"</span>"+(r.la!=null ? "<span class=\"srd\">"+fmtDist(dist(srchCenter(), r))+"</span>" : "")+"</button></li>"; }).join("")+"</ul>";
-  else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und die Wunschliste")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, die Wunschliste")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
+  else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und deine gemerkten Orte")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, deine gemerkten Orte")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
   else {
     var grp = function(kind, title){ var xs = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return x.r.kind===kind && srKindOk(x.r); }); if(!xs.length) return "";
       return "<div class=\"srlbl\">"+title+" · "+xs.length+"</div><ul class=\"srlist\">"+xs.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+hlq(r.n, q)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"; };
-    h = grp("place", isRO() ? "Orte der Reise" : "Dein Plan & Wunschliste") + grp("poi", "Auf der Karte") + grp("web", "Weitere Orte");
-    if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und der Wunschliste")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
+    h = grp("place", isRO() ? "Orte der Reise" : "Dein Plan & Gemerkt") + grp("poi", "Auf der Karte") + grp("web", "Weitere Orte");
+    if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und deinen gemerkten Orten")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
     if(!h) h = "<p class=\"note\">"+(q.trim().length < 3 ? "Weiter tippen …" : "Suche läuft … (im Umkreis von "+esc((SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"–"])[1])+" um „"+esc(srLocName())+"“)")+"</p>";
   }
   $("srchRes").innerHTML = (slotRowS || "")+h;
@@ -985,7 +987,7 @@ function lpRender(){
   h += "<div class=\"lpinfo\"><b>"+esc(lpPt.busy ? "Adresse wird gesucht …" : (lpPt.n || (lpPt.off ? "Offline – Adresse folgt mit Internet" : "Unbenannter Ort")))+"</b><small>"+esc((lpPt.addr && lpPt.addr!==lpPt.n ? lpPt.addr+" · " : "")+lpPt.la.toFixed(5)+", "+lpPt.lo.toFixed(5))+"</small></div>";
   if(noTrip()) h += "<div class=\"lpacts\"><button type=\"button\" class=\"btn lpphoto\" data-act=\"lpmerk\">"+ZBM+"Für später merken</button></div>";
   else if(ro) h += "<p class=\"note\">"+(isViewer() ? "Als Beobachter kannst du nichts übernehmen." : "Abgeschlossene Reise: Zum Übernehmen erst „Reise bearbeiten“ wählen.")+"</p>";
-  else h += "<div class=\"lpacts\">"+(dayByKey(cur) ? "<button type=\"button\" class=\"btn\" data-act=\"planpick\" data-lp=\"1\">Zum Tagesplan "+esc(dayByKey(cur).lbl)+" hinzufügen</button>" : "")+(dayByKey(cur) && dayLegs(cur).length ? "<button type=\"button\" class=\"btn g\" data-act=\"lpvia\">Als Wegpunkt für die Gehroute</button>" : "")+"<button type=\"button\" class=\"btn"+(dayByKey(cur)?" g":"")+"\" data-act=\"lpwish\">Als Wunschziel übernehmen</button>"+(dayByKey(cur) ? "<label class=\"btn g lpphoto\" for=\"cphIn\" data-act=\"lpphoto\">"+LPCAM+"Als Fotospot – Fotos hinzufügen</label>" : "")+"<button type=\"button\" class=\"btn g\" data-act=\"lphotel\">Als Hotel übernehmen</button><button type=\"button\" class=\"btn g lpphoto\" data-act=\"lpmerk\">"+ZBM+"Für später merken</button></div>";
+  else h += "<div class=\"lpacts\">"+(dayByKey(cur) ? "<button type=\"button\" class=\"btn\" data-act=\"planpick\" data-lp=\"1\">Zum Tagesplan "+esc(dayByKey(cur).lbl)+" hinzufügen</button>" : "")+(dayByKey(cur) && dayLegs(cur).length ? "<button type=\"button\" class=\"btn g\" data-act=\"lpvia\">Als Wegpunkt für die Gehroute</button>" : "")+"<button type=\"button\" class=\"btn"+(dayByKey(cur)?" g":"")+"\" data-act=\"lpwish\">Merken</button>"+(dayByKey(cur) ? "<label class=\"btn g lpphoto\" for=\"cphIn\" data-act=\"lpphoto\">"+LPCAM+"Als Fotospot – Fotos hinzufügen</label>" : "")+"<button type=\"button\" class=\"btn g\" data-act=\"lphotel\">Als Hotel übernehmen</button><button type=\"button\" class=\"btn g lpphoto\" data-act=\"lpmerk\">"+ZBM+"Für später merken</button></div>";
   if(lpPt.off && !ro) h += "<p class=\"note lpoff\">Offline: Fotospot und Fotos bleiben auf dem Gerät und werden hochgeladen, sobald du wieder Internet hast.</p>";
   el.innerHTML = h+"</div>"; el.hidden = false;
 }

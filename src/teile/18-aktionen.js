@@ -129,7 +129,7 @@ function unplan(id){
     var t = T(); delete t.places[id]; ["times","rating","notes","photos","legMode","legAlt","legOpt","legLine"].forEach(function(f){ if(t[f]) delete t[f][id]; });
     save(); toast(p.k==="hotel" ? "Zwischenstopp im Hotel entfernt" : "Weiterer Besuch von "+p.n+" entfernt", true); return;
   }
-  save(); toast(P(id).n+" liegt wieder in der Wunschliste", true);
+  save(); toast(P(id).n+" ist wieder gemerkt", true);
 }
 function openCatPop(){
   var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Kategorie wählen\"><div class=\"pop-head\"><h4>Kategorie wählen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list\">";
@@ -726,7 +726,7 @@ document.addEventListener("click", function(e){
     case "grpset": setGroup(grpTarget, t.getAttribute("data-g")); openGrpPop(grpTarget); renderSheet(); renderCard(); scheduleOverlay(); if(jp && !$("jPop").hidden) renderJPop(); break;
     case "grpedit": grpEdit = t.getAttribute("data-g"); openGrpPop(grpTarget); shIn(document.querySelector("#catPop .ge-sh")); break;
     case "grpeditx": grpEdit = null; openGrpPop(grpTarget); break;
-    case "grpdel": var dg = t.getAttribute("data-g"), tg = T(); undoSnap = snapshot(); delete (tg.groups||{})[dg]; Object.keys(tg.places).forEach(function(k){ var q = tg.places[k]; if(inGrp(q, dg)) setGids(q, (Array.isArray(q.g) ? q.g : [q.g]).filter(function(x){ return x!==dg; })); }); if(grpSel===dg) grpSel = ""; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); toast("Gruppe gelöscht – die Orte bleiben in der Wunschliste", true); break;
+    case "grpdel": var dg = t.getAttribute("data-g"), tg = T(); undoSnap = snapshot(); delete (tg.groups||{})[dg]; Object.keys(tg.places).forEach(function(k){ var q = tg.places[k]; if(inGrp(q, dg)) setGids(q, (Array.isArray(q.g) ? q.g : [q.g]).filter(function(x){ return x!==dg; })); }); if(grpSel===dg) grpSel = ""; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); toast("Gruppe gelöscht – die Orte bleiben gemerkt", true); break;
     case "wzf": wZiel = t.getAttribute("data-z") || ""; renderSheet(); scheduleOverlay(); if(!$("catPop").hidden) closeCatPop(); break;
     case "wgrp": grpSel = t.getAttribute("data-g"); renderSheet(); scheduleOverlay(); if(wfiltK==="grp" && !$("catPop").hidden) closeCatPop(); break;
     case "wfilt": openWFilt(t.getAttribute("data-k")); break;
@@ -737,7 +737,7 @@ document.addEventListener("click", function(e){
     case "asksend": askSend(); break;
     case "askclose": askClose(); break;
     case "invshare": invShare(); break;
-    case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Wunschliste"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); })); break;
+    case "lkshare": lkShare(activeList!=="open" && activeList!=="none" ? listName(activeList) : (T().name || "Gemerkt"), listPool().filter(function(p){ return !dayOf(p.id) && catOk(p.c) && nbMatch(p) && grpOk(p) && qMatch(p); })); break;
     case "lkzshare": { var lz = Z(t.getAttribute("data-z")); if(lz) lkShare(lz.name, Object.keys(lz.places).map(function(k){ return lz.places[k]; }).filter(function(p){ return !p.of; })); break; }
     case "lkclose": LKIN = null; closeCatPop(); break;
     case "lkwish": lkTake(false); break;
@@ -1040,7 +1040,7 @@ document.addEventListener("click", function(e){
       var lid = activeList; undoSnap = snapshot();
       Object.keys(T().places).forEach(function(k){ if(T().places[k].list===lid) T().places[k].list = null; });
       T().lists = T().lists.filter(function(l){ return l.id!==lid; });
-      confirmKey = null; activeList = "open"; save(); toast("Liste gelöscht, Wünsche liegen jetzt unter „Ohne Liste“", true); renderAll(); break;
+      confirmKey = null; activeList = "open"; save(); toast("Liste gelöscht, Orte liegen jetzt unter „Ohne Liste“", true); renderAll(); break;
     case "triprestore":
       var rid = t.getAttribute("data-trip"), rt = S.trips[rid]; if(!rt || !canDelTrip(rid)) break;
       delete rt.arch; S.cur = rid; sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb();
@@ -1189,7 +1189,7 @@ document.addEventListener("submit", function(e){
     if(loc){ p.la = loc.la; p.lo = loc.lo; }
     T().places[pid] = p; save();
     draft.open = false; activeList = p.list || "none";
-    toast(p.n+" steht in der Wunschliste", false);
+    toast(p.n+" ist gemerkt", false);
     renderAll(); if(loc) select(pid);
   }
 });

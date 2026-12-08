@@ -64,7 +64,7 @@ function rspHTML(){
         : "<span class=\"rsp-stp more\">Für heute ist noch nichts geplant</span>")+"</button>"; }
   // Reise
   var np = Object.keys(t.places||{}).filter(function(k){ return t.places[k] && t.places[k].k!=="hotel"; }).length, nh = (t.hotels||[]).length;
-  if(!vw){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Wunschliste", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
+  if(!vw){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Gemerkt", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
       (st!=="done" ? row("rspgo", ic("hotel"), "Unterkünfte", nh ? nh+(nh===1 ? " Unterkunft" : " Unterkünfte") : "Noch keine Unterkunft", "", " data-v=\"stay\"") : "")+
       (st!=="done" ? row("rspoff", ic("download"), "Offline-Karte", "Karte und Orte ohne Netz", "") : "")+"</div>"; }
   // Erinnerungen

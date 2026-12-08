@@ -61,7 +61,7 @@ function k2Tools(pitch){
 /* „Auf der Karte“ als runde Knöpfe (Ferdinand 07.12., Entwurf B): jeder Knopf schaltet die bisherige Ebene (Kästchen bleiben unsichtbar die Quelle), ⌄ am Knopf öffnet deren Auswahl */
 var K2LK = [
   ["lTr", "tr", "ÖPNV", "<rect x=\"6\" y=\"3.5\" width=\"12\" height=\"14\" rx=\"3\"/><path d=\"M6 11h12M9 21l1.5-3.5M15 21l-1.5-3.5\"/><circle cx=\"9.5\" cy=\"14.3\" r=\".6\" fill=\"currentColor\"/><circle cx=\"14.5\" cy=\"14.3\" r=\".6\" fill=\"currentColor\"/>"],
-  ["lWish", "wish", "Wünsche", "<path d=\"M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1z\"/>"],
+  ["lWish", "wish", "Gemerkt", "<path d=\"M8 3.5h8a2 2 0 0 1 2 2v13.6a1 1 0 0 1-1.6.8L12 16.2l-4.4 3.7a1 1 0 0 1-1.6-.8V5.5a2 2 0 0 1 2-2z\"/>"],
   ["lVis", "", "Besucht &amp; Fotospots", "<path d=\"M20 6 9 17l-5-5\"/>"],
   ["lAllP", "", "Alle Orte der Reise", "<circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z\"/>"],
   ["lPoi", "poi", "Cafés, Lokale &amp; Sehenswertes", "<path d=\"M5 3.5v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2v-7M7 12.5V21M16.5 21V3.5c-2 0-3.5 2.5-3.5 6s1.5 4 3.5 4\"/>"],
@@ -132,7 +132,7 @@ document.addEventListener("click", function(e){
    Linien eines Verkehrsmittels: zweite Seite im selben Bereich (data-pg), ‹ führt zurück zur Liste. */
 var LF = {k:null, pg:null, home:{}};
 var LFBACK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.5 5.5 8l4.5 4.5\"/></svg>";
-var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Wünsche", poi:"Cafés, Lokale & Sehenswertes", frl:"Freunde auf der Karte"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien", frl:""};
+var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Gemerkt", poi:"Cafés, Lokale & Sehenswertes", frl:"Freunde auf der Karte"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien", frl:""};
 function lfRender(k){ if(k==="tr"){ trOpen0 = true; trSync(); } else { lcatOpen[k] = true; if(k==="poi") renderPoiCats(); else renderWishCats(); } }
 function lfHead(){
   var x = document.querySelector("#laySub .ls-x"), pg = LF.pg;

@@ -286,7 +286,7 @@ function plEdit(fn){
 }
 function plMoveText(mp){
   var tx = "Tagespläne wandern mit ihren Zielen.";
-  if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück in die Wunschliste.";
+  if(mp.lost.length) tx += " An "+(mp.lost.length===1 ? "einem Tag" : mp.lost.length+" Tagen")+" ("+mp.lost.map(shortD).join(", ")+") fallen Pläne weg – die Orte kommen zurück zu Gemerkt.";
   if(mp.hs.length) tx += " "+(mp.hs.length===1 ? "Die Unterkunft" : "Die Unterkünfte")+" "+mp.hs.map(function(x){ return "„"+x.n+"“"; }).join(", ")+" "+(mp.hs.length===1 ? "zieht" : "ziehen")+" mit ("+mp.hs.map(function(x){ return shortD(x.from)+"–"+shortD(x.to); }).join(", ")+"). Deine echte Buchung ändert sich dadurch nicht.";
   return tx;
 }
@@ -339,7 +339,7 @@ function dayKbs(D, where){
   return "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
     (RO ? "" : kb("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+(!inW && dv==="p")+"\"", !inW && dv==="p", ic("stops"), "Plan")+
     kb("data-act=\"dview\" data-v=\"j\" aria-pressed=\""+(!inW && dv==="j")+"\"", !inW && dv==="j", ic("note"), "Tagebuch"))+
-    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Wunschliste\" aria-pressed=\""+inW+"\"", inW, ic("save"), "Wunschliste"))+
+    (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Gemerkt\" aria-pressed=\""+inW+"\"", inW, ic("save"), "Gemerkt"))+
     (RO || !D ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", !inW && sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
     (RO || inW || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
     (!inW && rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
@@ -349,7 +349,7 @@ function dayKbs(D, where){
 function renderDay(){
   if(allOn()) return renderAllDays();
   var D = dayByKey(cur);
-  if(!D && T().opt) return zielHint()+"<p class=\"empty\">Option ohne Termin: Sammle Orte in der Wunschliste. Für Tagespläne unter „Reise bearbeiten“ die Option ausschalten und An- und Abreise eintragen.</p>";
+  if(!D && T().opt) return zielHint()+"<p class=\"empty\">Option ohne Termin: Sammle Orte unter Gemerkt. Für Tagespläne unter „Reise bearbeiten“ die Option ausschalten und An- und Abreise eintragen.</p>";
   if(!D) return "<p class=\"empty\">Diese Reise hat noch keine gültigen Daten. Trage im Reiter „Reise“ An- und Abreise ein.</p>";
   var ids = ord(cur), pts = routePts(cur), HT = hRim(D), HS = hRimS(D), HD = D.hotel, km = 0;
   if(pts.length){ var all = (HS?[HS]:[]).concat(pts, HT?[HT]:[]); for(var i=0;i<all.length-1;i++) km += dist(all[i],all[i+1]); }
@@ -375,7 +375,7 @@ function renderDay(){
   var K2P = k2() && !RO; // Telefon beim Bearbeiten: Planungsmodus „Reiter oben“
   if(!RO && sugOpen && !K2P){ // Beobachter sehen keine Wunschliste und keine Vorschläge daraus
     h += "<div class=\"sec dsugs\"><h5>"+sugT+"</h5>";
-    if(!sug.length){ h += "<p class=\"empty\">Keine offenen Wünsche mit Ort. Lege in der Wunschliste neue Wünsche an.</p>"; }
+    if(!sug.length){ h += "<p class=\"empty\">Keine offenen gemerkten Orte mit Adresse. Unter Gemerkt kannst du neue Orte anlegen.</p>"; }
     else {
       h += "<div class=\"sugs\">";
       sug.forEach(function(x){
@@ -445,7 +445,7 @@ function renderDay(){
     var dgi = dgFor(cur, id);
     if(dgi && dgi!==dgPrev){ var dgn = 0; for(var q = i; q < ids.length && dgFor(cur, ids[q])===dgi; q++) if(!hid(ids[q])) dgn++; h += dgHead(cur, dgi, dgn); }
     dgPrev = dgi;
-    h += "<li class=\"st"+(T().done[id]?" done":"")+(dgi?" dgm":"")+"\" data-id=\""+id+"\" style=\"--dc:"+dayColor(D)+"\"><button type=\"button\" class=\"swl\" data-act=\"unplan\" tabindex=\"-1\">"+(p.of ? "Besuch entfernen" : "← Wunschliste")+"</button><button type=\"button\" class=\"swr\" data-act=\"swdel\" tabindex=\"-1\">Löschen</button><div class=\"stc\">"+
+    h += "<li class=\"st"+(T().done[id]?" done":"")+(dgi?" dgm":"")+"\" data-id=\""+id+"\" style=\"--dc:"+dayColor(D)+"\"><button type=\"button\" class=\"swl\" data-act=\"unplan\" tabindex=\"-1\">"+(p.of ? "Besuch entfernen" : "← Gemerkt")+"</button><button type=\"button\" class=\"swr\" data-act=\"swdel\" tabindex=\"-1\">Löschen</button><div class=\"stc\">"+
       "<div class=\"lcol\">"+(isH ? "<button type=\"button\" class=\"no hs\" data-act=\"stopopen\" aria-label=\"Details öffnen\">"+(T().done[id]?"✓":"H")+"</button>"
             : "<button type=\"button\" class=\"no"+yel(D)+"\" data-act=\"stopopen\" style=\"background:"+dayColor(D)+"\" aria-label=\"Details öffnen\">"+(T().done[id]?"✓":n)+"</button>")+"<button type=\"button\" class=\"grip\" aria-label=\"Ziehen zum Verschieben (oder Pfeiltasten)\" title=\"Ziehen zum Verschieben\">"+GRIPSVG+"</button>"+"</div>"+
       "<div class=\"m\" data-act=\"stopopen\"><button type=\"button\" class=\"nm\" data-act=\"stopopen\"><span class=\"cic\">"+icon(p.c)+"</span>"+esc(p.n)+(canPriv() && isPrivP(id) ? "<span class=\"privmk\" title=\"Privat – nur Mitreisende\">"+ILOCK+"privat</span>" : "")+(canPriv() && isPubP(id) ? "<span class=\"pubmk\" title=\"Für Freunde veröffentlicht\">"+VISPUB+"</span>" : "")+"</button><div class=\"sub\">"+(timeOf(id)?"<b class=\"stime\">"+esc(timeOf(id))+"</b> · ":"")+ohRowMark(id)+esc(p.k==="hotel" ? (hFree(cur) && i===0 ? "Start im Hotel" : hFree(cur) && i===ids.length-1 ? "Zurück ins Hotel" : "Zwischenstopp im Hotel") : evLoc(p) || p.nl ? "" : CATNAME[p.c])+(evLoc(p) ? evInBtn(p) : evNlBtn(p))+(function(){ var gn = grpNames(P(rootOf(id))||p); return gn ? " · <span class=\"sgrp\" title=\"Gruppe\">"+GRPICO+esc(gn)+"</span>" : ""; })()+(p.note?" · "+esc(p.note):"")+(noteOf(id)||photosOf(id).length ? " · <span class=\"jmark\">"+(noteOf(id)?JMNOTE:"")+(photosOf(id).length?JMPH+photosOf(id).length:"")+"</span>" : "")+"</div>"+slotChip(id)+
@@ -458,7 +458,7 @@ function renderDay(){
   // Weg zum Hotel auch dann mit Details (Linien, Verkehrsmittel), wenn alle Stopps erledigt und ausgeblendet sind
   if(shown){ if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); h += hidLi; }
   else { h += hidLi; if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); }
-  if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : K2P ? "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p></li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Wunschliste</button>" : "")+"</div></li>";
+  if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : K2P ? "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p></li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Gemerkt</button>" : "")+"</div></li>";
   if(HT) h += hRow("@he", hOne ? "Start und Ziel" : "Ziel");
   FB.forEach(function(f){ h += flRow(f, cur, false); });
   h += "</ol>"+(K2P ? "<button type=\"button\" class=\"k2add\" data-act=\"dayadd\">"+ic("plus")+"Ort hinzufügen</button>" : "")+"</div>";
@@ -878,10 +878,10 @@ function openPhMove(ph){
   else list.sort(function(a, b){ return a.n.localeCompare(b.n); });
   var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto zuordnen\"><div class=\"pop-head\"><h4>Foto zuordnen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list addlist\">";
   if(src){ var sdk = dayOf(src.id), sD = sdk && dayByKey(sdk);
-    h += "<div class=\"phmv-lbl\">Aktuell zugeordnet</div><div class=\"phmv-cur\"><span class=\"ai\" style=\"--cc:"+catCol(src.c)+";color:var(--cc)\">"+icon(src.c)+"</span><span class=\"dt\"><b>"+esc(src.n)+"</b><small>"+esc(sD ? sD.lbl : "Wunschliste")+"</small></span><b class=\"ck\">✓</b></div><div class=\"phmv-lbl\">Anderem Ort zuordnen</div>"; }
+    h += "<div class=\"phmv-lbl\">Aktuell zugeordnet</div><div class=\"phmv-cur\"><span class=\"ai\" style=\"--cc:"+catCol(src.c)+";color:var(--cc)\">"+icon(src.c)+"</span><span class=\"dt\"><b>"+esc(src.n)+"</b><small>"+esc(sD ? sD.lbl : "Gemerkt")+"</small></span><b class=\"ck\">✓</b></div><div class=\"phmv-lbl\">Anderem Ort zuordnen</div>"; }
   list.slice(0, 12).forEach(function(p){
     var dk = dayOf(p.id), D = dk && dayByKey(dk), d = hasLoc(src) && hasLoc(p) ? dist(src, p) : null;
-    h += "<button type=\"button\" data-act=\"phmoveto\" data-v=\""+p.id+"\"><span class=\"ai\" style=\"--cc:"+catCol(p.c)+";color:var(--cc)\">"+icon(p.c)+"</span><span class=\"dt\"><b>"+esc(p.n)+"</b><small>"+esc([d!=null ? fmtDist(d) : "", D ? D.lbl : "Wunschliste"].filter(Boolean).join(" · "))+"</small></span></button>";
+    h += "<button type=\"button\" data-act=\"phmoveto\" data-v=\""+p.id+"\"><span class=\"ai\" style=\"--cc:"+catCol(p.c)+";color:var(--cc)\">"+icon(p.c)+"</span><span class=\"dt\"><b>"+esc(p.n)+"</b><small>"+esc([d!=null ? fmtDist(d) : "", D ? D.lbl : "Gemerkt"].filter(Boolean).join(" · "))+"</small></span></button>";
   });
   if(!list.length) h += "<p class=\"note\">Noch keine anderen Orte in dieser Reise.</p>";
   $("catPop").innerHTML = h+"</div></div>"; $("catPop").hidden = false;
@@ -1275,7 +1275,7 @@ function libApply(useExif){
       tab = dk ? "day" : "wish"; renderAll(); select(first.tg.pid); if(hasLoc(p)) revealPoint(p, 16, true);
       openJPop(first.tg.pid, dk, first.ph);
       var msg;
-      if(!useExif) msg = "Neuer Fotospot"+(dk ? " im Plan von heute" : " in der Wunschliste");
+      if(!useExif) msg = "Neuer Fotospot"+(dk ? " im Plan von heute" : " gemerkt");
       else {
         msg = withLoc ? (withLoc===1 ? "Fotospot am Aufnahmeort angelegt" : withLoc+" Fotospots an den Aufnahmeorten angelegt") : "";
         if(noGps.length) msg += (msg ? " · " : "")+(noGps.length===1 ? "1 Foto" : noGps.length+" Fotos")+" ohne Ortsdaten am aktuellen Standort";
@@ -1310,7 +1310,7 @@ document.addEventListener("change", function(e){
       var dk = dayOf(tg.pid); if(dk) cur = dk;
       tab = dk ? "day" : "wish"; renderAll(); select(tg.pid); if(hasLoc(p)) revealPoint(p, 16, true);
       openJPop(tg.pid, dk, ids[0]);
-      toast("Neuer Fotospot"+(tg.day ? " im Plan von heute" : " in der Wunschliste")+(!loc ? " (ohne Standort)" : ""), false);
+      toast("Neuer Fotospot"+(tg.day ? " im Plan von heute" : " gemerkt")+(!loc ? " (ohne Standort)" : ""), false);
     });
   });
 });
@@ -1372,7 +1372,7 @@ function renderLocPop(keep){
     "<div id=\"locStat\">"+locStHtml()+"</div>"+
     "<form id=\"locForm\" class=\"locform\"><label><span>Name</span><input type=\"text\" id=\"locName\" maxlength=\"80\" autocomplete=\"off\" placeholder=\""+esc(locSt.def || "Mein Standort")+"\" value=\""+esc(locSt.name||"")+"\"></label>"+
     "<label><span>Kommentar</span><textarea id=\"locNote\" rows=\"3\" maxlength=\"5000\" placeholder=\"Was ist hier? Woran willst du dich erinnern?\">"+esc(locSt.note||"")+"</textarea></label>"+
-    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "Zu "+esc(D.lbl)+" hinzufügen" : "In Wunschliste speichern")+"</button></form></div>";
+    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "Zu "+esc(D.lbl)+" hinzufügen" : "Merken")+"</button></form></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 function locSave(){
@@ -1385,7 +1385,7 @@ function locSave(){
   if(D){ ord(tk).splice(insertIdx(tk), 0, pid); t.times = t.times || {}; t.times[pid] = new Date().toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}); }
   save(); closeCatPop();
   if(D) cur = tk; tab = D ? "day" : "wish"; renderAll(); select(pid); revealPoint(P(pid), 16, true); openJPop(pid, D ? tk : "");
-  toast("„"+nm+"“ "+(D ? "im Plan von "+D.lbl : "in der Wunschliste"), true);
+  toast("„"+nm+"“ "+(D ? "im Plan von "+D.lbl : "gemerkt"), true);
 }
 /* Foto in die Fotomediathek: über das Teilen-Menü („Bild sichern“); Originalaufnahme, wenn vorhanden */
 function phFile(ph){

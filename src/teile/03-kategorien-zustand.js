@@ -79,7 +79,7 @@ function starterTrip(){
 function tripHasContent(t){ if(!t) return false; var J = t.journal || {}; return !!(Object.keys(t.places||{}).length || (t.hotels||[]).length || (t.orte||[]).length || Object.keys(t.photos||{}).length || Object.keys(J).some(function(k){ return J[k] && (J[k].text || J[k].hl); })); }
 function noTrip(){ var ks = S && S.trips ? Object.keys(S.trips).filter(function(k){ return !S.trips[k].arch && !S.trips[k].ziel; }) : []; return !ks.length || ks.every(function(k){ var t = S.trips[k]; return t.starter && t.seed; }); }
 function noTripHTML(){
-  return "<div class=\"notrip\"><div class=\"nt-ic\" aria-hidden=\"true\">🧳</div><h2>Noch keine eigene Reise erstellt</h2><p>Lege deine erste Reise an – mit Reiseziel, Zeitraum und Hotel. Danach füllst du deine Wunschliste und planst die Tage.</p>"+
+  return "<div class=\"notrip\"><div class=\"nt-ic\" aria-hidden=\"true\">🧳</div><h2>Noch keine eigene Reise erstellt</h2><p>Lege deine erste Reise an – mit Reiseziel, Zeitraum und Hotel. Danach merkst du dir Orte und planst die Tage.</p>"+
     "<button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button>"+
     (INVITES.length ? "<button type=\"button\" class=\"btn g\" data-act=\"opentrips\" data-v=\"req\">"+INVITES.length+(INVITES.length===1?" Einladung":" Einladungen")+" ansehen</button>" : "<p class=\"note\">Hat dich jemand zu einer Reise eingeladen? Die Einladung erscheint bei den Mitteilungen und oben im Profil.</p>")+"</div>";
 }

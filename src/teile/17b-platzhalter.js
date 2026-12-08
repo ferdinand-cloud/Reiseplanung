@@ -116,7 +116,7 @@ function slotRender(){
     h += "<label class=\"plh-fld\">"+slotSvg("edit")+"<input id=\"plhName\" type=\"text\" maxlength=\"60\" autocomplete=\"off\" placeholder=\""+(tp ? esc(tp[1])+" – oder eigener Name" : "Eigener Name …")+"\" value=\""+esc(U.n)+"\"></label>";
     h += "<label class=\"plh-fld\"><span>Uhrzeit</span><input id=\"plhTime\" type=\"time\" value=\""+esc(U.tm)+"\"></label>";
     var cs = slotCands("", U.k).filter(function(w){ return !tp || [tp[2]].concat(tp[2]==="event" ? ["bar","erlebnis","kultur"] : ["essen","cafe","bar"]).indexOf(w.c) > -1; }).slice(0, 8);
-    if(cs.length) h += "<h5 class=\"plh-h\">Gleich Alternativen aus der Wunschliste wählen</h5><ul class=\"plh-isl\">"+cs.map(function(w){ var on = !!U.sel[w.id];
+    if(cs.length) h += "<h5 class=\"plh-h\">Gleich Alternativen aus Gemerkt wählen</h5><ul class=\"plh-isl\">"+cs.map(function(w){ var on = !!U.sel[w.id];
       return slotLi(w, "<button type=\"button\" class=\"plh-tick"+(on ? " on" : "")+"\" role=\"checkbox\" aria-checked=\""+on+"\" data-act=\"slotseltog\" data-pid=\""+w.id+"\" aria-label=\""+esc(w.n)+" als Alternative\">"+(on ? ic("ok") : "")+"</button>", esc(CATNAME[w.c] || "")); }).join("")+"</ul>";
     h += "</div>";
   } else {
@@ -129,7 +129,7 @@ function slotRender(){
       h += "<label class=\"plh-fld\"><span>Uhrzeit</span><input id=\"plhTime\" type=\"time\" value=\""+esc(timeOf(s.id))+"\"></label>";
     }
     if(!RO) h += "<div class=\"plh-kbs plh-add\" role=\"group\" aria-label=\"Alternative hinzufügen\">"+
-      "<button type=\"button\" class=\"plh-kb"+(U.wish ? " on" : "")+"\" data-act=\"slotwish\" aria-pressed=\""+!!U.wish+"\"><span class=\"plh-kc\">"+ic("save")+"</span><span class=\"plh-kl\">Wunschliste</span></button>"+
+      "<button type=\"button\" class=\"plh-kb"+(U.wish ? " on" : "")+"\" data-act=\"slotwish\" aria-pressed=\""+!!U.wish+"\"><span class=\"plh-kc\">"+ic("save")+"</span><span class=\"plh-kl\">Gemerkt</span></button>"+
       "<button type=\"button\" class=\"plh-kb\" data-act=\"slotsearch\"><span class=\"plh-kc\">"+slotSvg("search")+"</span><span class=\"plh-kl\">Suchen</span></button>"+
       "<button type=\"button\" class=\"plh-kb\" data-act=\"slotmap\"><span class=\"plh-kc\">"+ic("map")+"</span><span class=\"plh-kl\">Karte</span></button></div>";
     h += "<h5 class=\"plh-h\">"+(alts.length ? alts.length+(alts.length===1 ? " Alternative" : " Alternativen") : "Noch keine Alternative")+"</h5>";
@@ -137,10 +137,10 @@ function slotRender(){
       var right = RO ? "" : chosen ? "<span class=\"plh-on\">"+ic("ok")+"Gewählt</span>"
         : "<button type=\"button\" class=\"plh-pick\" data-act=\"slotpick\" data-pid=\""+a+"\">Wählen</button><button type=\"button\" class=\"plh-rm\" data-act=\"slotrm\" data-pid=\""+a+"\" aria-label=\""+esc(q.n)+" entfernen\">"+SHX+"</button>";
       return slotLi(q, right, slotAltSub(s.id, q)); }).join("")+"</ul>";
-    else if(!RO) h += "<p class=\"plh-note\">Orte aus der Wunschliste ankreuzen, suchen oder auf der Karte antippen und im Menü „Als Alternative für …“ wählen.</p>";
+    else if(!RO) h += "<p class=\"plh-note\">Gemerkte Orte ankreuzen, suchen oder auf der Karte antippen und im Menü „Als Alternative für …“ wählen.</p>";
     if(!RO && U.wish){ var cs2 = slotCands(s.id, U.k);
-      h += "<h5 class=\"plh-h\">Aus der Wunschliste</h5>"+(cs2.length ? "<ul class=\"plh-isl\">"+cs2.slice(0, 30).map(function(w){
-        return slotLi(w, "<button type=\"button\" class=\"plh-tick\" role=\"checkbox\" aria-checked=\"false\" data-act=\"slotaddalt\" data-pid=\""+w.id+"\" aria-label=\""+esc(w.n)+" als Alternative\"></button>", slotAltSub(s.id, w)); }).join("")+"</ul>" : "<p class=\"plh-note\">Die Wunschliste ist leer.</p>"); }
+      h += "<h5 class=\"plh-h\">Aus Gemerkt</h5>"+(cs2.length ? "<ul class=\"plh-isl\">"+cs2.slice(0, 30).map(function(w){
+        return slotLi(w, "<button type=\"button\" class=\"plh-tick\" role=\"checkbox\" aria-checked=\"false\" data-act=\"slotaddalt\" data-pid=\""+w.id+"\" aria-label=\""+esc(w.n)+" als Alternative\"></button>", slotAltSub(s.id, w)); }).join("")+"</ul>" : "<p class=\"plh-note\">Noch nichts gemerkt.</p>"); }
     if(!RO && alts.length >= 2 && acct.user && rcMates(gidFor(S.cur)).length >= 2) h += "<button type=\"button\" class=\"plh-back rc-vote\" data-act=\"rcslotfrom\">"+ic("poll")+"Im Reisechat abstimmen</button>";
     if(!RO && pk) h += "<button type=\"button\" class=\"plh-back\" data-act=\"slotback\" data-pid=\""+pk+"\">"+slotSvg("swap")+"Zurück zum Platzhalter</button>";
     if(!RO) h += "<button type=\"button\" class=\"plh-del\" data-act=\"slotdel\">Platzhalter löschen</button>";
@@ -201,9 +201,9 @@ document.addEventListener("click", function(e){
     case "slotpick": slotTakeFields(); var sp = P(U.id), cur0 = sp && sp.pick && dayOf(sp.pick) ? sp.pick : "", ok = cur0 ? slotSwap(cur0, pid) : slotPick(U.id, pid);
       if(ok){ toast(P(pid).n+" statt „"+sp.n+"“ eingeplant", true); slotClose(); renderAll(); } break;
     case "slotback": var bk = slotBack(pid); if(bk){ toast("Wieder Platzhalter „"+P(bk).n+"“", true); renderAll(); slotRender(); } break;
-    case "slotdel": var dn = U.id; askConfirm("„"+P(dn).n+"“ löschen?", "Die Orte bleiben in der Wunschliste.", "Löschen", function(){ slotDel(dn); slotClose(); renderAll(); }); break;
+    case "slotdel": var dn = U.id; askConfirm("„"+P(dn).n+"“ löschen?", "Die Orte bleiben gemerkt.", "Löschen", function(){ slotDel(dn); slotClose(); renderAll(); }); break;
     case "slotdelsw": slotDel(rid); renderAll(); break;
-    case "slotsearch": slotTakeFields(); SLOTADD = U.id; slotClose(); srch.src = "neu"; lsSet("rp-sr-src", "neu"); openSearch(true); toast("Ort suchen und „Wunschliste“ tippen – er wird Alternative", false); break;
+    case "slotsearch": slotTakeFields(); SLOTADD = U.id; slotClose(); srch.src = "neu"; lsSet("rp-sr-src", "neu"); openSearch(true); toast("Ort suchen und „Merken“ tippen – er wird Alternative", false); break;
     case "slotmap": slotTakeFields(); SLOTADD = ""; slotClose(); setSheet("min"); if(!layers.wish){ layers.wish = true; } scheduleOverlay(); toast("Ort auf der Karte antippen, dann im Menü „Als Alternative für …“", false); break;
     case "slotfor": slotToggleAlt(t.getAttribute("data-sid"), pid); closeJpMore(); renderSheet(); scheduleOverlay();
       toast(slotAlts(t.getAttribute("data-sid")).indexOf(pid) > -1 ? P(pid).n+" ist Alternative für „"+P(t.getAttribute("data-sid")).n+"“" : P(pid).n+" ist keine Alternative mehr", false); break;

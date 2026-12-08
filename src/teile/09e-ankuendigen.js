@@ -287,7 +287,7 @@ function anTipSt(id, st){
     if(tr && tr.ziel && !tr.arch){ var a = zielAdd(x.src, q); if(a){ save(); toast(a.dup ? "„"+t.n+"“ war schon in „"+tr.name+"“" : "„"+t.n+"“ gemerkt in „"+tr.name+"“", false); } }
     else if(tr && !tr.arch && !isViewerOf(x.src)){
       if(dcInT(tr, q)) toast("„"+t.n+"“ ist schon in „"+tr.name+"“", false);
-      else { var pid = uid("w"); tr.places[pid] = {id:pid, n:String(q.n).slice(0, 80), c:q.c, la:q.la, lo:q.lo, addr:q.addr, note:q.note, list:(tr.lists && tr.lists[0] || {}).id || null, rec:q.rec}; save(); toast("„"+t.n+"“ liegt jetzt in der Wunschliste von „"+tr.name+"“", false); if(x.src===S.cur){ dirty(); renderSheet(); scheduleOverlay(); } }
+      else { var pid = uid("w"); tr.places[pid] = {id:pid, n:String(q.n).slice(0, 80), c:q.c, la:q.la, lo:q.lo, addr:q.addr, note:q.note, list:(tr.lists && tr.lists[0] || {}).id || null, rec:q.rec}; save(); toast("„"+t.n+"“ ist jetzt gemerkt in „"+tr.name+"“", false); if(x.src===S.cur){ dirty(); renderSheet(); scheduleOverlay(); } }
     } else merken(q);
   }
   t.st = st; anRender();

@@ -423,7 +423,7 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
   ok(await rp(`ord(cur)[0]==="p4" && ord("${Y}").indexOf("p4")===-1`), "Stopp nicht vom anderen Tag verschoben: "+await ids());
   await cdp.detach();
 });
-await test("Kartenansicht V1: unten Suche · Wunschliste · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
+await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   ok(await visible("#kvSrch") && await visible("#kvWish") && await visible("#sheetOpen"), "Element unten unvollständig");
   await click("#kvSrch"); await page.waitForTimeout(700);
@@ -728,7 +728,7 @@ await test("Neuer Ort (POI): Kacheln, Freunde/Öffentlich, keine Weg-Zeile", asy
   await rp(`poiSel = {n:"Test Café", cls:"cafe", sub:"cafe", c:"cafe", la:40.7290, lo:-74.0010, addr:"Bleecker St 1"}; sel = null; select("poi"); poiSel = poiSel || null; renderCard();`);
   ok(await visible("#card"), "POI-Pop-up nicht sichtbar");
   const tiles = await page.locator("#card .jp-tile").allInnerTexts();
-  ["Zur Planung","Wunschliste","Route","Mehr"].forEach(x => ok(tiles.some(t => t.includes(x)), "Kachel fehlt: "+x));
+  ["Zur Planung","Merken","Route","Mehr"].forEach(x => ok(tiles.some(t => t.includes(x)), "Kachel fehlt: "+x));
   ok(await page.locator("#card .rvchips").count()===1, "Freunde/Öffentlich fehlt");
   const rvTxt = await page.locator("#card .rvc").allInnerTexts();
   ok(rvTxt.length===2 && !rvTxt.some(t => /^\s*(keine|bald)\s*$/.test(t)), "Bewertungs-Kapseln ohne Erklärung (Freunde: keine / Öffentlich: bald): "+rvTxt.join(" | "));
@@ -776,7 +776,7 @@ await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, E
   // erneut antippen: Karte zeigt jetzt den Aufenthalt statt „Unterkunft“
   ok(r.sel && await page.locator("#card [data-act=stayedit]").count()===1, "Gespeicherte Unterkunft zeigt nicht den Aufenthalt");
   const sub = await page.locator("#card .cht p").innerText();
-  ok(/Gebucht/.test(sub) && !/Wunsch in/.test(sub) && !/Keinem Tag/.test(await page.locator("#card").innerText()), "Gebuchte Unterkunft wirkt wie ein Wunsch: "+sub);
+  ok(/Gebucht/.test(sub) && !/Gemerkt in/.test(sub) && !/Keinem Tag/.test(await page.locator("#card").innerText()), "Gebuchte Unterkunft wirkt wie ein Wunsch: "+sub);
   // gespeicherter Hotel-Kandidat: Kachel Unterkunft, Tagesplan unter Mehr
   await rp(`T().places.p7.c = "hotel"; select(null); select("p7")`); await page.waitForTimeout(150);
   ok(await page.locator("#card [data-act=stay2h]").count()===1 && await page.locator("#card .jp-tile[data-act=planpick]").count()===0, "Hotel-Kandidat ohne Kachel Unterkunft");
@@ -1968,6 +1968,31 @@ await test("Entdecken: nach Kategorien filtern (Mehrfachauswahl, kombinierbar mi
   await rp(`dcScope = "here"; lsSet("rp-dcscope", "here"); closeDcPage(); true`);
 });
 
+await test("Gemerkt statt Wunschliste: überall „Gemerkt“ mit Lesezeichen (kein Stern), alte Liste „Wunschliste“ heißt „Gemerkt“, Bewertungssterne bleiben", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  const MARK = "M8 3.5h8a2 2 0 0 1 2 2v13.6";
+  // Kartenleiste unten: Lesezeichen statt Stern, Beschriftung Gemerkt
+  ok(await rp(`var w = $("kvWish"); w.getAttribute("aria-label")==="Gemerkt" && w.innerHTML.indexOf("${MARK}") > -1 && w.innerHTML.indexOf("m12 3.6 2.5") < 0`), "Knopf unten: kein Lesezeichen/keine Beschriftung Gemerkt");
+  await click("#kvSrch"); await page.waitForTimeout(700);
+  ok(await rp(`var b = $("kvSel").querySelector("[data-k=w]"); !!b && b.getAttribute("aria-label")==="Gemerkt" && b.innerHTML.indexOf("${MARK}") > -1`), "Auswahl-Kapsel: Gemerkt mit Lesezeichen fehlt");
+  await rp(`closeSearch && closeSearch(); true`).catch(() => {}); await page.waitForTimeout(300);
+  // Merken-Symbol der Symboltabelle: abgerundetes Lesezeichen mit Kerbe
+  ok(await rp(`IC.save.indexOf("A1.8 1.8") > -1 && IC.save.indexOf("L10 13.4") > -1`), "IC.save ist nicht das abgerundete Lesezeichen");
+  // Karten-Menü: Ebene heißt Gemerkt
+  ok(await rp(`K2LK.some(function(x){ return x[0]==="lWish" && x[2]==="Gemerkt" && x[3].indexOf("${MARK}") > -1; }) && LFTTL.wish==="Gemerkt"`), "Karten-Menü: Ebene heißt nicht Gemerkt");
+  // Reiter und Liste: Anzeige Gemerkt, Daten bleiben
+  ok(await rp(`renderAll(); /^Gemerkt/.test($("tabWish").textContent) && listName("l_main")==="Gemerkt" && T().lists[0].name==="Wunschliste"`), "Reiter/Listenname nicht Gemerkt oder Daten verändert");
+  // Ort-Karte eines neuen Orts: Kachel „Merken“
+  await rp(`poiSel = {n:"Test Café", cls:"cafe", sub:"cafe", c:"cafe", la:40.7290, lo:-74.0010, addr:"Bleecker St 1"}; sel = null; select("poi"); renderCard(); true`); await page.waitForTimeout(300);
+  ok((await page.locator("#card [data-act=poiadd][data-to=wish]").first().innerText()).includes("Merken"), "Kachel „Merken“ fehlt");
+  // nirgends sichtbar „Wunschliste“ in Bereich, Karte, Leiste und Menüs
+  await rp(`tab = "wish"; setSheet("mid"); renderSheet(); true`); await page.waitForTimeout(500);
+  const vis = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(e => e.offsetParent && e.children.length===0 && /Wunschliste|Wünsche/.test((e.textContent||"")+(e.getAttribute("aria-label")||"")+(e.getAttribute("title")||"")+(e.getAttribute("placeholder")||""))).map(e => e.textContent||e.getAttribute("aria-label")));
+  ok(!vis.length, "Noch sichtbar: "+JSON.stringify(vis.slice(0, 5)));
+  // Bewertungs-/Highlight-Sterne bleiben Sterne
+  ok(await rp(`IC.star.indexOf("M10 3.2l2 4.2") === 0 || IC.star.indexOf("M10 3.2l2 4.2") > -1`), "Bewertungsstern verändert");
+});
+
 await test("Symbole: gleiche Funktion = gleiches Symbol (Schicken, Karte, Merken), keine Emojis in Menüs", async () => {
   await seed();
   const IC = await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u_anna", name:"anna"}]; IC`);
@@ -2203,7 +2228,7 @@ await test("Beobachter-Ansicht: abgeschlossene beobachtete Reise wie eigene Ansi
   ok(await layVis("lAllP"), "Beobachter: Filter „Alle Orte der Reise“ fehlt");
   // Bezirk-Karte: keine Wünsche/Wunschliste in der Ansicht
   await rp(`closeMenus(); sel = "nb:"+NB[0].n; renderCard(); true`); await page.waitForTimeout(150);
-  ok(await rp(`var c = $("card").textContent; c.indexOf("Wunschliste")<0 && !$("card").querySelector("[data-act=nbshow]") && !!$("card").querySelector("[data-act=nbtoggle]")`), "Bezirk zeigt Wünsche/Wunschliste in der Ansicht");
+  ok(await rp(`var c = $("card").textContent; c.indexOf("Wunschliste")<0 && c.indexOf("Gemerkt")<0 && !$("card").querySelector("[data-act=nbshow]") && !!$("card").querySelector("[data-act=nbtoggle]")`), "Bezirk zeigt Wünsche/Wunschliste in der Ansicht");
   await rp(`sel = null; renderCard(); true`);
   // 3D: Beobachter wird nicht mehr zwangsweise gekippt, gleiche Regeln wie alle (Knopf ab Zoom 15)
   ok(await rp(`applyRO.toString().indexOf("rp-vdef-") < 0`), "Beobachter-Sonderweg für 3D noch aktiv");
@@ -4886,7 +4911,7 @@ await test("Suche: Auswahl Alle · Meine Reise · Neu entdecken filtert vor der 
   // Meine Reise: nur Plan & Wunschliste, keine Websuche
   await click("#jpMenu [data-act=srsrc][data-v=mine]");
   ok(await page.locator("#srLoc [data-act=srradpick]").count()===0 && (await page.locator("#srSrc").innerText()).includes("Meine Reise"), "Bei „Meine Reise“ noch Ort/Umkreis oder falsche Beschriftung");
-  ok((await page.locator("#srchRes").innerText()).includes("nur deinen Plan und die Wunschliste"), "Hinweis für Meine Reise fehlt");
+  ok((await page.locator("#srchRes").innerText()).includes("nur deinen Plan und deine gemerkten Orte"), "Hinweis für Meine Reise fehlt");
   await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(700);
   let res = await page.locator("#srchRes").innerText();
   ok(res.includes("Katz Deli") && !res.includes("Weitere Orte") && !res.includes("Auf der Karte"), "Meine Reise zeigt fremde Treffer: "+res.slice(0, 200));
@@ -6303,7 +6328,7 @@ await test("Ziele: neue Reise bietet gemerkte Orte an, Besuch erscheint sofort i
   ok(/Besucht auf Reisen · 1/i.test(txt) && txt.includes("Must Have") && /Gemerkt · 1/i.test(txt), "Besuchter gemerkter Ort steht nicht unter „Besucht auf Reisen“: "+txt.replace(/\n/g, " / "));
   ok(await page.locator("#zsView .zrow").count()===1 && !(await page.locator("#zsView .zrow").innerText()).includes("Pantheon"), "Besuchter Ort steht noch unter „Gemerkt“");
   ok(await rp(`Object.keys(S.trips[zielIds()[0]].places).length`)===2, "Besuchter Ort wurde aus dem Ziel entfernt");
-  ok(txt.includes("Wunschliste"), "Übernommener, noch offener Ort zeigt keinen Stand");
+  ok(/gemerkt in/.test(txt), "Übernommener, noch offener Ort zeigt keinen Stand");
   await shot("ziel-besucht");
   // Kategorie-Filter wirkt auf „Gemerkt“ und „Besucht auf Reisen“
   await click("#zsView [data-act=zcatpop]");
@@ -11751,7 +11776,7 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   const w1 = await still();
   await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
   const w2 = await lay(); ok(w1===w2, "Karten-Menü verändert sich beim Öffnen von Wünsche: "+w1+" → "+w2);
-  ok(await page.evaluate(() => document.getElementById("lsT").textContent==="Wünsche" && document.getElementById("laySub").contains(document.getElementById("wishCats"))) && await visible("#wishCats .pc"), "Wünsche-Filter nicht im Bereich");
+  ok(await page.evaluate(() => document.getElementById("lsT").textContent==="Gemerkt" && document.getElementById("laySub").contains(document.getElementById("wishCats"))) && await visible("#wishCats .pc"), "Wünsche-Filter nicht im Bereich");
   await shot("karte-filter-wuensche");
   const w0 = await rp(`layers.wish`);
   await page.mouse.click(195, (await page.locator("#layers .l-hd b").boundingBox()).y + 8); await page.waitForTimeout(250);

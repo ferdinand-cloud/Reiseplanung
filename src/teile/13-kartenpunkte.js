@@ -383,7 +383,7 @@ function mkiTrip(th, r, col, ini, ziel, badge){
     else if(ziel){ g.fillStyle = "#fff"; g.fill(); }
     else { g.fillStyle = mkCol(col); g.fill(); mkT(g, x, y + r*.36, ini, r*.95, "#fff"); }
     g.restore();
-    if(ziel && !(img && img.naturalWidth)){ var sc = r/11; g.save(); g.translate(x - 10*sc, y - 10*sc); g.scale(sc, sc); g.strokeStyle = mkCol(col); g.lineWidth = 1.9; g.lineJoin = "round"; g.stroke(new Path2D("M6 3.5h8v13l-4-3-4 3z")); g.restore(); }
+    if(ziel && !(img && img.naturalWidth)){ var sc = r/11; g.save(); g.translate(x - 10*sc, y - 10*sc); g.scale(sc, sc); g.strokeStyle = mkCol(col); g.lineWidth = 1.9; g.lineJoin = "round"; g.stroke(new Path2D("M6.8 3h6.4A1.8 1.8 0 0 1 15 4.8v11.1a.8.8 0 0 1-1.3.6L10 13.4l-3.7 3.1a.8.8 0 0 1-1.3-.6V4.8A1.8 1.8 0 0 1 6.8 3z")); g.restore(); }
     if(badge){ var bx = x + r*.74, by = y - r*.74; mkC(g, bx, by, 10, "#fff"); mkC(g, bx, by, 8.3, "#007AFF"); mkT(g, bx, by + 4, String(badge), 11.5, "#fff"); } }; };
   if(MKIM[name]) return name;
   mkImg(name, 2*h, 2*h, draw(null));
@@ -832,7 +832,7 @@ var DM_ROLES = {
     {ch:"plan", t:"Die Leiste", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
     {ch:"plan", s:"trips", t:"Deine Reisen auf einen Blick", p:"Tippe auf die Reise und dann aufs Reisefeld: Dort wechselst du zwischen Reisen und siehst ihren Status – Aktuell, In Planung, Option oder Abgeschlossen. Ziele, vergangene und beobachtete Reisen haben eigene Reiter, mit Suche.", ring:".mt-now", f:[60,50], real:{v:"tripmenu", el:"#tripMenu"}},
     {ch:"plan", s:"opt", t:"Noch nicht sicher? Als Option anlegen", p:"Im Profil bei „Neue Reise“ schaltest du „Option“ ein: Die Reise braucht dann keinen Termin und kein Hotel, nur Name und Ziel. Sammle schon Ideen und leg sie später fest.", ring:".mo-sw", f:[192,64], real:{v:"prof", el:"#profView [data-act=pfnew]"}},
-    {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
+    {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, merkst du dir mit dem Lesezeichen unter „Gemerkt“. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
     {ch:"plan", s:"stay", t:"Unterkünfte planen", p:"Im Planer unter „Unterkünfte“ siehst du für jede Nacht, wo ihr schlaft, und offene Nächte fallen sofort auf. Kandidaten vergleichst du nach Bewertung, Preis und Lage; „Einplanen“ legt die Nächte fest.", ring:".ms-h2", f:[176,226], real:{v:"stay", el:"#plView .stay"}},
     {ch:"plan", t:"Tag für Tag planen", p:"Links wählst du den Reisetag. Im Tagesplan stehen deine Stopps in der richtigen Reihenfolge, auf der Karte siehst du die Route mit Fußwegen und U-Bahn.", on:".m-rail,.m-sheet,.m-route,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], real:{v:"day", el:"#rail"}},
     {ch:"plan", t:"Reihenfolge ändern", p:"Halte einen Stopp 1 Sekunde gedrückt, bis er sich anhebt, und zieh ihn an die gewünschte Stelle. Die Route passt sich automatisch an.", on:".m-sheet", a:"sort", real:{v:"day", el:"#body li.st > .stc"}},
@@ -848,7 +848,7 @@ var DM_ROLES = {
     {ch:"share", s:"chat", t:"Chatten", p:"In den Chats stimmt ihr euch ab. Geteilte Orte und Fotos erscheinen als Karte – ein Tipp öffnet sie auf deiner Karte.", ring:".mh-card", f:[160,68], real:{v:"map", el:"#tbChat"}},
     {ch:"share", s:"recap", t:"Tagesrückblick", p:"Aus deinen Stopps, Fotos und Notizen entsteht für jeden Tag ein Rückblick mit animierter Route. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body .dkbs [data-act=recap]"}},
     {ch:"share", s:"share", t:"Gemeinsam reisen", p:"Lade Freunde als Mitreisende ein – sie planen mit. Beobachter sehen die Reise mit Fotos und Rückblick, können aber nichts ändern.", ring:".mx-seg", f:[75,193], real:{v:"tripset", el:"#plView .rs-isl"}},
-    {ch:"comm", s:"reels", t:"Entdecken: Tipps zum Durchwischen", p:"Wische nach oben durch Fotos und Bewertungen von Freunden und der Community – passend zu deiner Reise. Mit dem Herz gefällt dir ein Ort, das Lesezeichen übernimmt ihn in deine Wunschliste.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
+    {ch:"comm", s:"reels", t:"Entdecken: Tipps zum Durchwischen", p:"Wische nach oben durch Fotos und Bewertungen von Freunden und der Community – passend zu deiner Reise. Mit dem Herz gefällt dir ein Ort, mit dem Lesezeichen merkst du ihn dir.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
     {ch:"comm", s:"insp", t:"Inspiration für später", p:"Unter „Inspiration“ siehst du Orte aus aller Welt. Übernimmst du einen, landet er in einem Ziel – auch ohne geplante Reise. Fährst du später hin, liegt alles schon bereit.", ring:".mi-z", f:[112,212], real:{v:"disc", el:"#dcView .dc-tgt"}},
     {ch:"comm", s:"fol", t:"Freunde und Abos", p:"Schick Leuten eine Freundschaftsanfrage – nehmen sie an, seid ihr Freunde: Ihr seht Freunde-Inhalte, chattet und ladet euch zu Reisen ein. Creator kannst du auch ohne Freundschaft abonnieren.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
     {ch:"comm", s:"grp", t:"Gruppen für deine Leute", p:"Fasse Freunde in Gruppen zusammen, etwa Familie oder Lauftreff. Gruppen siehst nur du. Beim Einladen, Teilen oder Tipps-Fragen wählst du eine ganze Gruppe mit einem Tipp.", ring:".mg-q", f:[70,250], real:{v:"friends", el:"#acctPop [data-act=frmain][data-v=grp]"}},
@@ -941,7 +941,7 @@ function dmScreensHTML(){
     "<div class=\"mzo-l\">Reiseziel</div><div class=\"mzo-g\"><span>Ort</span><b>Tokio</b></div><div class=\"mzo-g\"><span>Ort</span><b>Kyoto</b></div>"+
     "<div class=\"mzo-f\"><span>Abbrechen</span><span class=\"p\">Reise anlegen</span></div></div>"+
   // Unterkünfte im eigenen Reiter
-  "<div class=\"ms mz mz-stay\" data-sc=\"stay\"><div class=\"mzs-sh\"><span class=\"m-handle\"></span><div class=\"m-tabs\"><span>Tagesplan</span><span>Wunschliste</span><span class=\"a\">Unterkünfte</span></div>"+
+  "<div class=\"ms mz mz-stay\" data-sc=\"stay\"><div class=\"mzs-sh\"><span class=\"m-handle\"></span><div class=\"m-tabs\"><span>Tagesplan</span><span>Gemerkt</span><span class=\"a\">Unterkünfte</span></div>"+
     "<div class=\"mzs-ch\"><span class=\"y\">5 von 6 Nächten</span><span>Mo 26. offen</span></div>"+
     "<div class=\"mzs-r\"><i>"+I("hotel")+"</i><span><b>voco Times Square South</b><small>Gebucht · Mi 21. – So 25. · 4 Nächte</small></span></div>"+
     "<div class=\"mzs-r\"><i>"+I("hotel")+"</i><span><b>The Hoxton Williamsburg</b><small>Very Good · Tipp von @anna</small></span><em class=\"mk ms-h2\">Einplanen</em></div>"+
@@ -952,7 +952,7 @@ function dmScreensHTML(){
     "<div class=\"mz-pop mzl-pop\"><div class=\"mzo-l\">Auf der Karte</div>"+
       "<p class=\"mk ml-tr\"><i class=\"ck part\"></i><span class=\"sw\" style=\"background:linear-gradient(90deg,#3a8fd6 0 33%,#E5A100 33% 66%,#d6453a 66%)\"></span><b>ÖPNV</b><small>3 von 6</small><em class=\"cv\">⌃</em></p>"+
       "<div class=\"mzl-sub\"><p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#3a8fd6\"></span>Metro / U-Bahn</p><p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#E5A100\"></span>Tram</p><p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#d6453a\"></span>Seilbahnen</p><p><i class=\"ck\"></i><span class=\"sw\" style=\"background:#2f6fd6\"></span>Busse</p><p><i class=\"ck\"></i><span class=\"sw\" style=\"background:#1BA1E2\"></span>Fähren</p><p><i class=\"ck\"></i><span class=\"sw\" style=\"background:#0A6CDB\"></span>Bike Share</p></div>"+
-      "<p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#8e8e93\"></span><b>Wünsche</b></p><p><i class=\"ck\"></i><span class=\"sw dash\"></span><b>Bezirke</b></p></div></div>"+
+      "<p><i class=\"ck y\"></i><span class=\"sw\" style=\"background:#8e8e93\"></span><b>Gemerkt</b></p><p><i class=\"ck\"></i><span class=\"sw dash\"></span><b>Bezirke</b></p></div></div>"+
   // Leihräder (Station mit Live-Verfügbarkeit, hier Paris)
   "<div class=\"ms mz mz-bike\" data-sc=\"bike\"><div class=\"mzb-map\"><i style=\"left:40px;top:70px\">7</i><i style=\"left:120px;top:52px\">3</i><i class=\"z\" style=\"left:170px;top:110px\">0</i><i style=\"left:84px;top:132px\">12</i><i style=\"left:150px;top:168px\">5</i></div>"+
     "<div class=\"mk mb-card\"><div class=\"mzb-h\"><span class=\"cic\">"+LMBIKE+"</span><span><b>Rue de Rivoli – Louvre</b><small>Vélib’ Station · 35 Plätze</small></span></div>"+
@@ -1009,7 +1009,7 @@ function dmMockHTML(){
     "<div class=\"mk m-rail\"><b>2</b>So 25.</div>"+
     "<div class=\"mk m-cb m-ki\"><span>KI</span></div><div class=\"mk m-cb m-lay\"></div><div class=\"mk m-cb m-side\"></div><div class=\"mk m-cb m-loc\"></div>"+
     "<div class=\"mk m-sheet\"><span class=\"m-handle\"></span><div class=\"m-hf\"></div>"+
-      "<div class=\"m-tabs\"><span class=\"tp\">Tagesplan</span><span class=\"tw\">Wunschliste</span></div>"+
+      "<div class=\"m-tabs\"><span class=\"tp\">Tagesplan</span><span class=\"tw\">Gemerkt</span></div>"+
       "<div class=\"m-rows m-plan\">"+
         "<div class=\"m-row\"><span class=\"g\">⋮⋮</span><span class=\"n\">1</span><span class=\"t\">Flatiron Building</span></div>"+
         "<div class=\"m-row\"><span class=\"g\">⋮⋮</span><span class=\"n\">2</span><span class=\"t\">Ralph's Coffee</span></div>"+
@@ -1034,7 +1034,7 @@ function dmMockHTML(){
     // Mitteilungen
     "<div class=\"ms ms-nt\"><div class=\"dh\">Mitteilungen</div><p class=\"mk mn-first\"><i style=\"background:#007AFF\">F</i><span><b>@Ferdinand</b> hat 4 neue Fotos hinzugefügt<small>vor 5 Min.</small></span></p><p><i style=\"background:#E5A100\">A</i><span><b>@anna</b> hat dein Foto kommentiert<small>vor 1 Std.</small></span></p><p><i style=\"background:#5E9970\">✓</i><span>Tag 3 ist abgeschlossen – Rückblick ansehen<small>gestern</small></span></p></div>"+
     // Mitreisende einladen
-    "<div class=\"ms ms-sh\"><div class=\"dh\">Mitreisende & Beobachter</div><div class=\"vh\">Einladen als</div><div class=\"mk mx-seg\"><span class=\"a\">Mitreisende</span><span>Beobachter</span></div><div class=\"sx\">Mitreisende planen mit: Stopps, Wunschliste, Tagebuch, Fotos und Kommentare.</div>"+
+    "<div class=\"ms ms-sh\"><div class=\"dh\">Mitreisende & Beobachter</div><div class=\"vh\">Einladen als</div><div class=\"mk mx-seg\"><span class=\"a\">Mitreisende</span><span>Beobachter</span></div><div class=\"sx\">Mitreisende planen mit: Stopps, Gemerkt, Tagebuch, Fotos und Kommentare.</div>"+
       "<div class=\"vh\">Personen</div><p><i style=\"background:#007AFF\">F</i><span><b>@Ferdinand</b> (du)<small>Besitzer</small></span></p><p><i style=\"background:#E5A100\">A</i><span><b>@anna</b><small>Mitreisende</small></span></p><p><i style=\"background:#8C78AE\">M</i><span><b>@Mama</b><small>Beobachterin</small></span></p></div>"+
     dmScreensHTML()+
     "<div class=\"m-fing\"></div>";

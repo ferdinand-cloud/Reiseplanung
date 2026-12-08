@@ -518,7 +518,7 @@ function shareBlock(){
     "<form class=\"gnew inv-"+role+"\" id=\""+(role==="viewer" ? "invFormV" : "invForm")+"\"><input type=\"email\" id=\""+(role==="viewer" ? "invMailV" : "invMail")+"\" inputmode=\"email\" placeholder=\""+(FR.friends.length ? "oder E-Mail der Person" : "E-Mail der Person")+"\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">Einladen</button></form>"; };
   // Mitreisende
   h += "<div class=\"sh-sec sh-mates\"><h4>Mitreisende</h4><ul class=\"mlist\">"+mates.map(row).join("")+invM.map(function(em){ return invRow(em, false); }).join("")+"</ul>";
-  if(man) h += invUi("member", "Mitreisende einladen")+"<p class=\"note\">Mitreisende planen mit: Stopps, Wunschliste, Tagebuch, Fotos und Kommentare. Admins verwalten zusätzlich Personen, Name und Status.</p>";
+  if(man) h += invUi("member", "Mitreisende einladen")+"<p class=\"note\">Mitreisende planen mit: Stopps, Gemerkt, Tagebuch, Fotos und Kommentare. Admins verwalten zusätzlich Personen, Name und Status.</p>";
   h += "</div>";
   // Beobachter
   h += "<div class=\"sh-sec sh-obs\"><h4>Beobachter</h4>"+(obs.length || invV.length ? "<ul class=\"mlist\">"+obs.map(row).join("")+invV.map(function(em){ return invRow(em, true); }).join("")+"</ul>" : "<p class=\"note sh-none\">Noch keine Beobachter.</p>");

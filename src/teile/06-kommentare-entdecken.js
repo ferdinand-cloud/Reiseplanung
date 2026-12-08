@@ -626,7 +626,7 @@ function dcCnt(n){ return n==null ? "" : n >= 10000 ? Math.round(n/1000)+"k" : n
 function dcSideHTML(r){
   var s = spotOf(r), k = esc(r.key), tg = dcTgt(), has = dcHas(r, tg), nr = dcRevs(r).length, cmn = dcCmN(r);
   return "<button type=\"button\" class=\"dc-sb dc-like"+(s.me ? " on" : "")+"\" data-act=\"dclike\" data-k=\""+k+"\" aria-pressed=\""+s.me+"\" aria-label=\"Gefällt mir\">"+ic("like", "", s.me ? "currentColor" : "none")+"<span>"+dcCnt(s.likes)+"</span></button>"+
-    "<button type=\"button\" class=\"dc-sb dc-take"+(has ? " on" : "")+"\" data-act=\"dctake\" data-k=\""+k+"\" aria-label=\""+(has ? "Übernommen – tippen zum Entfernen" : esc(tg ? "In Wunschliste von „"+dcTgtName(tg)+"“ übernehmen" : "Merken – passendes oder neues Ziel"))+"\" title=\""+(s.adds ? s.adds+"× in Wunschlisten übernommen" : "In Wunschliste übernehmen")+"\">"+ic("save", "", has ? "currentColor" : "none")+"<span>"+dcCnt(s.adds)+"</span></button>"+
+    "<button type=\"button\" class=\"dc-sb dc-take"+(has ? " on" : "")+"\" data-act=\"dctake\" data-k=\""+k+"\" aria-label=\""+(has ? "Übernommen – tippen zum Entfernen" : esc(tg ? "Merken in „"+dcTgtName(tg)+"“" : "Merken – passendes oder neues Ziel"))+"\" title=\""+(s.adds ? s.adds+"× gemerkt" : "Merken")+"\">"+ic("save", "", has ? "currentColor" : "none")+"<span>"+dcCnt(s.adds)+"</span></button>"+
     "<button type=\"button\" class=\"dc-sb\" data-act=\"dcrate\" data-k=\""+k+"\" aria-label=\"Bewertungen und Kommentare\">"+ic("comment")+"<span>"+(nr + cmn > 1 || cmn ? dcCnt(Math.max(nr, cmn)) : "")+"</span></button>"+
     "<button type=\"button\" class=\"dc-sb\" data-act=\"dcmore\" data-k=\""+k+"\" aria-label=\"Mehr\">"+ic("more")+"</button>";
 }
@@ -740,7 +740,7 @@ function dcRatings(key){
   var h = "<div class=\"pop-card zpop dc-rpop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bewertungen\"><div class=\"pop-head\"><h4>"+esc(r.n)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
   h += "<div class=\"dc-rsum\">"+(A ? "<div class=\"dc-ravg\"><small>Durchschnitt</small><b style=\"color:"+A.R[2]+"\">Ø "+A.R[1]+"</b><small>"+A.n+" "+(A.n===1 ? "Bewertung" : "Bewertungen")+"</small></div>" : "<div class=\"dc-ravg\"><small>Noch keine Bewertung</small></div>")+
     "<div class=\"dc-rbars\">"+RATES.map(function(R){ var c = cnt[R[0]]||0, w = A ? Math.round(100*c/A.n) : 0; return "<div class=\"dc-rbar\"><span>"+R[1]+"</span><i><em style=\"width:"+w+"%;background:"+R[2]+"\"></em></i><small>"+(c||"")+"</small></div>"; }).join("")+"</div></div>";
-  h += "<p class=\"dc-rstat\">"+icf("like", "ii")+" "+(s.likes||0)+" · "+icf("save", "ii")+" "+(s.adds||0)+"× in Wunschlisten übernommen</p><div class=\"dc-rlist\">";
+  h += "<p class=\"dc-rstat\">"+icf("like", "ii")+" "+(s.likes||0)+" · "+icf("save", "ii")+" "+(s.adds||0)+"× gemerkt</p><div class=\"dc-rlist\">";
   revs.forEach(function(x){ var R = RATES.filter(function(y){ return y[0]===x.rating; })[0];
     h += "<div class=\"dc-rv\"><div class=\"dc-rvh\""+pfoA(x.by)+"><span class=\"dc-av\">"+esc(((x.fname||"?")[0]||"?").toUpperCase())+"</span><b>"+esc(atn(x.fname||"Freund"))+"</b>"+(R ? "<i style=\"color:"+R[2]+"\">"+R[1]+"</i>" : "<i class=\"mu\">ohne Bewertung</i>")+(x.hl ? "<span class=\"dc-hl\">★</span>" : "")+"</div>"+
       "<small>"+esc([x.pub ? "öffentlich" : "Freund", x.trip, x.at ? new Date(x.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+

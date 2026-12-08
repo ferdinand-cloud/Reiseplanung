@@ -150,7 +150,7 @@ function zOffer(tid){
   var it = zOfferItems(tid); if(!it.length) return;
   var zs = []; it.forEach(function(x){ if(zs.indexOf(x.zid) < 0) zs.push(x.zid); });
   askConfirm(it.length+(it.length===1 ? " gemerkter Ort" : " gemerkte Orte")+" aus "+zs.map(function(z){ return "„"+S.trips[z].name+"“"; }).join(", "),
-    "In die Wunschliste dieser Reise übernehmen? Was du dort besuchst und bewertest, siehst du danach auch im Ziel.", "Übernehmen", function(){ zTake(tid, it); }, "Erstmal nicht", "(ist später noch möglich)");
+    "In dieser Reise merken? Was du dort besuchst und bewertest, siehst du danach auch im Ziel.", "Übernehmen", function(){ zTake(tid, it); }, "Erstmal nicht", "(ist später noch möglich)");
 }
 /* direkt nach dem Anlegen: kein Dialog über der neuen Reise, sondern ein Hinweis unten mit „Übernehmen“ */
 function zOfferHint(tid){
@@ -163,7 +163,7 @@ function zTake(tid, it){
   var t = S.trips[tid]; if(!t) return;
   it.forEach(function(x){ var p = x.p, id = uid("w"), q = {id:id, n:p.n, c:p.c, la:p.la, lo:p.lo, addr:p.addr||"", note:p.note||"", list:(t.lists[0]||{}).id || null, zl:x.zid+"/"+p.id};
     if(p.rec) q.rec = p.rec; if(p.gid) q.gid = p.gid; t.places[id] = q; });
-  save(); dirty(); renderAll(); toast(it.length+(it.length===1 ? " Ort steht" : " Orte stehen")+" jetzt in der Wunschliste", false);
+  save(); dirty(); renderAll(); toast(it.length+(it.length===1 ? " Ort ist" : " Orte sind")+" jetzt gemerkt", false);
 }
 /* Ziel in Karte und Liste zeigen (zSel): statt der Reise die Orte des Ziels, „Gemerkt“ und „Besucht auf Reisen“.
    Die aktive Reise (S.cur) bleibt dabei unverändert; wechselt sie (anderswo geöffnet), endet die Ziel-Ansicht. */
@@ -444,7 +444,7 @@ function zDelPlace(zid, pid){
 function zStatusText(st){
   if(!st) return "";
   var RR = RATES.filter(function(x){ return x[0]===st.rating; })[0], tn = (S.trips[st.tid]||{}).name || "Reise";
-  return st.done ? "✓ besucht"+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "") : (st.planned ? "eingeplant in „"+esc(tn)+"“" : "auf der Wunschliste von „"+esc(tn)+"“");
+  return st.done ? "✓ besucht"+(RR ? " · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "") : (st.planned ? "eingeplant in „"+esc(tn)+"“" : "gemerkt in „"+esc(tn)+"“");
 }
 function zielsHTML(){
   var zo = !!(zOpen && Z(zOpen)); if(!zo){ zOpen = ""; zLk.zid = ""; }
@@ -823,7 +823,7 @@ function dcvMeta(){
   var cm = r.cm || [], inT = dcHas(r, dcTgt()), h = "<div class=\"pv-side\">";
   h += "<button type=\"button\" class=\"pvi"+(DCV.cm?" on":"")+"\" data-act=\"dcvcm\" aria-expanded=\""+DCV.cm+"\" aria-label=\"Kommentare\">"+pvSV("cm")+"<span>"+(cm.length || "")+"</span></button>";
   if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+pvSV("send")+"</button>";
-  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zur Wunschliste\">"+pvSV("save")+"</button>";
+  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zu Gemerkt\">"+pvSV("save")+"</button>";
   if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+pvSV("map")+"</button>";
   h += "</div>";
   if(DCV.cm){
@@ -869,8 +869,8 @@ function dcAdd(key, dk, tid){
   var id = uid("w");
   t.places[id] = {id:id, n:r.n, c:CATNAME[r.c] ? r.c : "sight", la:r.la, lo:r.lo, addr:r.addr||"", note:"Empfehlung von @"+(r.fname||"Freund")+(r.note ? ": "+r.note.slice(0, 200) : ""), list:(t.lists && t.lists[0] || {}).id || null, rec:{by:r.by, name:r.fname||""}};
   save(); spotAdd(r);
-  if(tid!==S.cur){ toast("„"+r.n+"“ liegt jetzt in der Wunschliste von „"+t.name+"“", false); renderDc(); return; }
-  if(dk && dayByKey(dk)){ plan(id, dk); } else toast("„"+r.n+"“ liegt jetzt in der Wunschliste", true);
+  if(tid!==S.cur){ toast("„"+r.n+"“ ist jetzt gemerkt in „"+t.name+"“", false); renderDc(); return; }
+  if(dk && dayByKey(dk)){ plan(id, dk); } else toast("„"+r.n+"“ ist jetzt gemerkt", true);
   dirty(); renderSheet(); scheduleOverlay(); renderDc();
 }
 /* ---------- Suche (Leiste oben): Personen, Reisen, Orte aus allen Reisen, Empfehlungen ---------- */
@@ -1190,7 +1190,7 @@ function renderSug(first){
   SUG.list = list;
   var h = "<div class=\"pop-card sug-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Vorschläge auf dem Weg\"><div class=\"pop-head\"><h4>Vorschläge auf dem Weg</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<p class=\"note\" style=\"margin:0 2px 10px\">"+esc(pr[0].n || "Hotel")+" → "+esc(pr[1].n || "Hotel")+" · bis "+(SUG.tab!=="pub" ? Math.round(SUGR*1.6) : SUGR)+" m vom Weg</p>"+
-    "<div class=\"pf-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"wish\" aria-selected=\""+(SUG.tab==="wish")+"\">Wunschliste</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"zl\" aria-selected=\""+(SUG.tab==="zl")+"\">Gemerkt</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"fr\" aria-selected=\""+(SUG.tab==="fr")+"\">Freunde</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"pub\" aria-selected=\""+(SUG.tab==="pub")+"\">Öffentlich</button></div>"+
+    "<div class=\"pf-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"wish\" aria-selected=\""+(SUG.tab==="wish")+"\">Gemerkt</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"zl\" aria-selected=\""+(SUG.tab==="zl")+"\">Gemerkt</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"fr\" aria-selected=\""+(SUG.tab==="fr")+"\">Freunde</button><button type=\"button\" role=\"tab\" data-act=\"sugtab\" data-v=\"pub\" aria-selected=\""+(SUG.tab==="pub")+"\">Öffentlich</button></div>"+
     "<div class=\"srcats sugcats\" role=\"tablist\" aria-label=\"Kategorie\"><button type=\"button\" role=\"tab\" data-act=\"sugcat\" data-v=\"\" aria-selected=\""+(!SUG.cat)+"\">Alle</button>"+
       CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"sugcat\" data-v=\""+c[0]+"\" aria-selected=\""+(SUG.cat===c[0])+"\" style=\"--cc:"+catCol(c[0])+"\">"+icon(c[0])+"<span>"+esc(c[1])+(counts[c[0]] ? " · "+counts[c[0]] : "")+"</span></button>"; }).join("")+"</div><div class=\"sug-list\">";
   if(SUG.tab==="pub" && SUG.busy) h += "<p class=\"note nt-empty\">Suche Orte entlang des Wegs …</p>";
@@ -1198,7 +1198,7 @@ function renderSug(first){
   else if(SUG.tab==="fr" && !acct.user) h += "<p class=\"note nt-empty\">Melde dich an, um Empfehlungen deiner Freunde zu sehen.</p>";
   else if(SUG.tab==="fr" && !FR.friends.length) h += "<p class=\"note nt-empty\">Schick Freundschaftsanfragen – die besuchten und gut bewerteten Orte deiner Freunde erscheinen dann hier.</p>";
   else if(SUG.tab==="fr" && DC.busy && !DC.items.length) h += "<p class=\"note nt-empty\">Lädt Empfehlungen deiner Freunde …</p>";
-  else if(!list.length) h += "<p class=\"note nt-empty\">"+(SUG.tab==="fr" ? "Deine Freunde haben entlang dieses Wegs noch nichts empfohlen." : SUG.tab==="wish" ? "Keine Wünsche"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : SUG.tab==="zl" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : "Keine öffentlichen Orte"+(SUG.cat ? " dieser Kategorie" : "")+" direkt am Weg gefunden.")+"</p>";
+  else if(!list.length) h += "<p class=\"note nt-empty\">"+(SUG.tab==="fr" ? "Deine Freunde haben entlang dieses Wegs noch nichts empfohlen." : SUG.tab==="wish" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : SUG.tab==="zl" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : "Keine öffentlichen Orte"+(SUG.cat ? " dieser Kategorie" : "")+" direkt am Weg gefunden.")+"</p>";
   else h += "<ul class=\"srlist\">"+list.slice(0, 60).map(function(r, i){
       return "<li class=\"sug-row\"><button type=\"button\" class=\"srow\" data-act=\"sugmap\" data-i=\""+i+"\"><span class=\"sric\" style=\"color:"+catCol(r.c)+"\">"+icon(r.c)+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc([Math.round(r.d/10)*10+" m vom Weg", CATNAME[r.c], r.sub].filter(Boolean).join(" · "))+"</small></span></button>"+
         (r.inT ? "<span class=\"dc-in sug-in\">✓ In Reise</span>" : "<button type=\"button\" class=\"btn s sug-add\" data-act=\"sugadd\" data-i=\""+i+"\">Einschieben</button>")+"</li>"; }).join("")+"</ul>";

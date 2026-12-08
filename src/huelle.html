@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yovamo</title>
-<meta name="description" content="Reisen planen mit Karte, Wunschliste, Tagesrouten und U-Bahn-Verbindungen.">
+<meta name="description" content="Reisen planen mit Karte, gemerkten Orten, Tagesrouten und U-Bahn-Verbindungen.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141d26" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -74,7 +74,7 @@
 <div class="kvtop" id="kvTop" role="group" aria-label="Reise, Tag und Modus"></div>
 <nav class="kvline" id="kvLine" aria-label="Stopps des Tages" hidden></nav>
 <div class="kvplan" id="kvPlan" role="dialog" aria-label="Plan des Tages" hidden></div>
-<div class="kvsel" id="kvSel" role="tablist" aria-label="Suche, Wunschliste oder Tagebuch" hidden></div>
+<div class="kvsel" id="kvSel" role="tablist" aria-label="Suche, Gemerkt oder Tagebuch" hidden></div>
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="libIn" accept="image/*,image/heic,image/heif" multiple hidden>
 <div class="ctrl" id="ctrl">
@@ -111,7 +111,7 @@
   <label><input type="checkbox" id="lBike"><span class="sw" style="background:#0A6CDB;border-radius:50%"></span>Bike Share</label>
   </div>
   <input type="checkbox" id="lRoute" checked hidden aria-hidden="true" tabindex="-1">
-  <label><input type="checkbox" id="lWish" checked><span class="sw" style="background:var(--wish)"></span>Wünsche</label>
+  <label><input type="checkbox" id="lWish" checked><span class="sw" style="background:var(--wish)"></span>Gemerkt</label>
   <div class="lines lcats" id="wishCats"></div>
   <label><input type="checkbox" id="lVis" checked><span class="sw" style="background:linear-gradient(135deg,#7d8a96 0 50%,#5E9970 50%)"></span>Besuchte Orte &amp; Fotospots</label>
   <label><input type="checkbox" id="lAllP"><span class="sw" style="background:conic-gradient(var(--c1) 0 25%,var(--c2) 25% 50%,var(--c3) 50% 75%,var(--c4) 75%)"></span>Alle Orte der Reise</label>
@@ -151,13 +151,13 @@
     <div class="k2h" id="k2h" role="group" aria-label="Reise und Tag"></div>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tabDay" data-tab="day">Tagesplan</button>
-      <button type="button" role="tab" id="tabWish" data-tab="wish">Wunschliste</button>
+      <button type="button" role="tab" id="tabWish" data-tab="wish">Gemerkt</button>
       <button type="button" role="tab" id="tabStay" data-tab="stay" hidden>Unterkünfte</button>
     </div>
   </div>
   <div class="body" id="body"></div>
 </section>
-<div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button><div class="kvbar" id="kvBar"><button type="button" class="kv-s" id="kvSrch" data-act="kvsrch" aria-label="Suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><span>Suchen</span></button><button type="button" class="kv-w" id="kvWish" data-act="kvwish" aria-label="Wunschliste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg><b id="kvWn" hidden></b></button><button type="button" id="sheetOpen" aria-label="Tagebuch öffnen"></button></div><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
+<div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button><div class="kvbar" id="kvBar"><button type="button" class="kv-s" id="kvSrch" data-act="kvsrch" aria-label="Suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><span>Suchen</span></button><button type="button" class="kv-w" id="kvWish" data-act="kvwish" aria-label="Gemerkt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5h8a2 2 0 0 1 2 2v13.6a1 1 0 0 1-1.6.8L12 16.2l-4.4 3.7a1 1 0 0 1-1.6-.8V5.5a2 2 0 0 1 2-2z"/></svg><b id="kvWn" hidden></b></button><button type="button" id="sheetOpen" aria-label="Tagebuch öffnen"></button></div><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
 
 <script>
 (function(){
