@@ -5,6 +5,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Ort-Details: × und Auge/Stift fahren nicht mit dem Bereich
+
+**Meldung (Ferdinand, Screenshot):** Beim Öffnen der Ort-Details sind × und Auge schon da, der Bereich fährt dahinter hoch. Beim Herunterziehen bleiben die Knöpfe stehen und verschwinden erst, wenn der Bereich zu ist.
+
+**Ursache:** `renderJPop` (16-tagesplan-planer-fotos.js) setzt × und Stift/Auge neben die Karte in eine Hülle `.jp-wrap` (damit sie nicht mitscrollen). Einfahr-Animation (`cardup`) und Wegwischen (WEG-Eintrag `#jPop.jpsh .ag-card.jp`) bewegten aber nur die Karte, nicht die Hülle. Zwei erste Anläufe (v775/v777) betrafen fälschlich die kleine Ortskarte `#card` – der Screenshot zeigte die Ort-Details.
+
+**Lösung:** Auf dem Telefon fährt die ganze Hülle ein (`#jPop.jpsh > .jp-wrap` mit `cardup`, Karte ohne eigene Animation), WEG wischt `#jPop.jpsh .jp-wrap`. Beim Neuzeichnen bekommt die Hülle `animation:none`. Lehre: Screenshot erst eindeutig der Ansicht zuordnen (Kommentarfeld, Knopfzeile) bevor man sucht.
+
+**Version:** v779 · c7f190c · **Test:** „Ort-Details (Bereich von unten): × und Auge/Stift fahren … mit“.
+
+---
+
 ## 2026-12-08 · Privatsphäre-Knopf im Karten-Menü erst im Planungsmodus bedienbar
 
 **Meldung (Ferdinand):** Der Privatsphäre-Knopf im Kartenfilter ist erst im Planungsmodus aktiv, obwohl der eigene Standort (bei erteilter Standortfreigabe) auch vorher schon sichtbar ist.
