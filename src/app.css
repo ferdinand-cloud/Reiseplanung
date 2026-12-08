@@ -7567,4 +7567,17 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
 .kvp-day i{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 10.5px/1 var(--f-body);font-style:normal}
 .kvp-day span{color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .kvp-day svg{flex:none;width:13px;height:13px;color:var(--muted)}
+/* Chat: Knopf „Nach unten“ (08h-chat-nachunten.js) – runder Glas-Knopf unten rechts, Zähler im Akzent, weich ein-/ausblenden */
+.ch-dn{position:absolute;right:14px;bottom:84px;z-index:4;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);
+  background:color-mix(in srgb,var(--sheet) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.1);
+  opacity:0;transform:translateY(8px) scale(.86);pointer-events:none;transition:opacity .2s ease,transform .24s cubic-bezier(.32,.72,0,1);-webkit-tap-highlight-color:transparent}
+.ch-dn.on{opacity:1;transform:none;pointer-events:auto}
+.ch-dn:active{transform:scale(.92)}
+.ch-dn svg{width:20px;height:20px}
+.ch-dnn{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:600;line-height:20px;text-align:center;box-shadow:0 0 0 2px var(--sheet)}
+.ch-dnn[hidden]{display:none}
+#chView.conv.chlk-bg .ch-dn{background:rgba(255,255,255,.78);color:#1C1C1E}
+#chView.conv.chlk-dk .ch-dn{background:rgba(58,62,72,.78);color:#F2F2F7;box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.25)}
+#chView.conv.chlk-bg .ch-dnn{box-shadow:none}
+@media (prefers-reduced-motion: reduce){ .ch-dn{transition:opacity .15s} }
 .kvplan .kvp{position:relative}
