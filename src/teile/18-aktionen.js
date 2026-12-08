@@ -306,6 +306,11 @@ document.addEventListener("click", function(e){
     case "chitab": chiGo("shared", t.getAttribute("data-tab")); break;
     case "chiplaces": chiGo("shared", "pl"); break;
     case "chitrips": chiGo("trips"); break;
+    case "chilook": chiGo("look"); break;
+    case "chlook": var clo = {}; clo[t.getAttribute("data-f")] = t.getAttribute("data-k"); chLookSet(clo); break;
+    case "chlookph": chLookPhoto(); break;
+    case "chlooktg": var clf = t.getAttribute("data-f"), clt = {}; clt[clf] = !chLook(CHI && CHI.cid)[clf]; chLookSet(clt); break;
+    case "chlookreset": chLookSet({bg:"", me:"", pat:false, big:false}); break;
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
@@ -454,7 +459,7 @@ document.addEventListener("click", function(e){
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
-    case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
+    case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
     case "lsttab": lsTmTab = t.getAttribute("data-k"); lsTmQ = ""; lsTmRefresh(); break;
     case "scopepop": scopePop(t.getAttribute("data-k"), t.getAttribute("data-ctx")); break;
     case "scopeset": scopeSet(t.getAttribute("data-ctx"), t.getAttribute("data-v")); if(lsPage) renderLs(); break;
@@ -545,8 +550,9 @@ document.addEventListener("click", function(e){
     case "tmcur": closeMenus(); closeJpMore(); break;
     case "roedit": case "roview": // Stift im Ansichtsmodus: Bearbeiten an derselben Stelle starten (Karte, Details, Tag bleiben offen); Auge danach: zurück zur Ansicht
       var rov = act==="roview"; setTripMode(rov ? "view" : "edit"); if(!rov) penEd = S.cur; closeJpMore(); renderAll(); if(jp && (jp.view || !$("jPop").hidden)) renderJPop(); if(sel) renderCard(); if(lsPage) renderLs(); toast(rov ? "Ansicht an" : "Bearbeiten an"); break;
-    case "tmpick": tmPick = !tmPick; tmQ = ""; if(tmPick) tmTab = tmTabOf(scopeCur("map")); tmRefresh(); break;
-    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); break;
+    case "tmpick": break; // Feld gibt es nicht mehr (Entwurf H + J): Auswahl steht immer im Menü
+    case "tmsq": tmSq = !(tmSq || tmQ); tmQ = ""; tmRefresh(); if(tmSq){ var tq = $("tripMenu").querySelector(".tm-q"); if(tq) tq.focus(); } break;
+    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); if(tmSq){ var tq2 = $("tripMenu").querySelector(".tm-q"); if(tq2) tq2.focus(); } break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
       var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;
@@ -560,7 +566,7 @@ document.addEventListener("click", function(e){
     case "nwday": nwDay(t.getAttribute("data-k")); break;
     case "nwmon": var cm = tdraft && tdraft.cm; if(cm){ cm.m += +t.getAttribute("data-d"); if(cm.m < 0){ cm.m = 11; cm.y--; } if(cm.m > 11){ cm.m = 0; cm.y++; } renderSheet(); } break;
     case "tunk": tdraft.opt = t.getAttribute("data-v")==="1"; tdraft.err = ""; renderSheet(); break;
-    case "plopen": closeMenus(); plOpen("plan"); break;
+    case "plopen": closeMenus(); if(finRO()){ setTripMode("edit"); penEd = S.cur; renderAll(); } plOpen("plan"); break; // Menü gleich in Ansicht und Planung: Planer startet das Bearbeiten
     case "plsetopen": closeMenus(); plOpen("set"); break;
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;

@@ -6863,6 +6863,69 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button.cm-del{border-radius:15px}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide):has(.cm-h) > button:not(.cm-del){padding:9px 12px}
 #anPop .an-card .an-opts{background:var(--chip);box-shadow:none;border:0;border-radius:20px;margin:18px 16px 0}#anPop .an-opts .hl-row1{background:transparent}
+/* ===== Reise-Menü Entwurf H + J (Ferdinand 08.12.2026): oben gewählte Reise + runde Knöpfe (gleich in Ansicht und Planung, kein Umschalter),
+   grauer Balken, darunter „Reise wechseln“: Suche als runder Knopf, leise Filterzeile, Liste, „Ohne Reise stöbern“ als leiser Text ===== */
+#tripMenu .tm-top{display:block}
+#tripMenu .tm-head,#tripMenu .tm-head[aria-current="true"]{display:flex;align-items:center;gap:12px;margin:0;padding:4px 2px 0 4px;background:none;border:0;border-radius:0;min-height:56px}
+#tripMenu .tm-head .tm-th{width:50px;height:50px;flex:0 0 50px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
+#tripMenu .tm-head .tm-th img{width:100%;height:100%;object-fit:cover;display:block}
+#tripMenu .tm-head .tm-th svg{width:22px;height:22px}
+#tripMenu .tm-head .tm-cn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#tripMenu .tm-head .tm-cn b{font:600 20px/1.2 var(--f-body);letter-spacing:-.3px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+#tripMenu .tm-head .tm-cn small{font:400 13px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-head .tm-cn small .tst{font-style:normal}
+#tripMenu .tm-head .tm-oi{display:grid;place-items:center;color:var(--muted);font-style:normal;width:auto;height:auto;background:none}
+#tripMenu .tm-head .tm-oi svg{width:18px;height:18px}
+#tripMenu button.tm-x{flex:none;align-self:flex-start;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center;font:500 20px/1 var(--f-body)}
+#tripMenu .tm-acts{display:flex;justify-content:space-around;align-items:flex-start;margin:14px 0 0;flex:none}
+#tripMenu button.tm-rb{width:92px;margin:0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:7px;font:400 12.5px/1.2 var(--f-body);color:var(--ink);white-space:nowrap}
+#tripMenu .tm-rb .k{position:relative;width:52px;height:52px;border-radius:50%;background:var(--pg-btn,var(--pg-isl,var(--card)));box-shadow:0 0 0 .5px var(--line);display:grid;place-items:center;color:var(--ink)}
+#tripMenu .tm-rb .k svg{width:22px;height:22px}
+#tripMenu .tm-rb .tm-n{position:absolute;right:-3px;top:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--onac,#fff);font:600 11px/19px var(--f-body);font-style:normal;text-align:center}
+#tripMenu .tm-sep{flex:none;height:8px;margin:16px -12px 0;background:rgba(60,60,67,.07);box-shadow:inset 0 .5px 0 rgba(60,60,67,.12),inset 0 -.5px 0 rgba(60,60,67,.12)}
+#tripMenu .tm-swh{display:flex;align-items:center;gap:10px;min-height:40px;margin:12px 2px 4px 4px;flex:none}
+#tripMenu .tm-swh b{flex:1;min-width:0;font:600 17px/1.2 var(--f-body);letter-spacing:-.2px;color:var(--ink)}
+#tripMenu .tm-swh .tm-q{flex:1;min-width:0;margin:0}
+#tripMenu button.tm-sq{flex:none;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center;font:500 19px/1 var(--f-body)}
+#tripMenu button.tm-sq svg{width:17px;height:17px}
+#tripMenu .tm-tabs.tm-ft{height:auto;margin:4px 4px 10px;padding:0;border-radius:0;background:none;justify-content:space-between;gap:6px}
+#tripMenu .tm-tabs.tm-ft button{flex:0 1 auto;height:auto;padding:4px 0 6px;border-radius:0;background:none;box-shadow:none;font:400 13.5px/1.2 var(--f-body);color:var(--muted);gap:4px}
+#tripMenu .tm-tabs.tm-ft button small{font-size:12px}
+#tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none;box-shadow:inset 0 -2px 0 var(--accent);color:var(--ink);font-weight:600}
+:root[data-theme="dark"] #tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #tripMenu .tm-tabs.tm-ft button[aria-selected="true"]{background:none} }
+#tripMenu .tm-list{margin-top:0}
+#tripMenu button.tm-brw{flex:none;align-self:center;display:flex;align-items:center;gap:7px;margin:12px 0 4px;padding:6px 12px;border:0;border-radius:16px;background:none;color:var(--muted);font:400 14px/1.2 var(--f-body)}
+#tripMenu button.tm-brw .ii{width:16px;height:16px}
+/* Chat-Design je Chat (Ferdinand 08.12.2026, Entwurf A): Hintergrund, eigene Blasenfarbe, Muster, größere Schrift – nur für mich.
+   Gilt am offenen Chat (#chView.conv) und an der Vorschau der Seite Chat-Design (.chl-pv). */
+#chView.conv.chlk-bg,.chl-pv.chlk-bg{background-color:var(--chlbg,var(--sheet))}
+#chView.conv.chlk-ph,.chl-pv.chlk-ph{background-image:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.42)),var(--chlph);background-size:cover;background-position:center}
+#chView.conv.chlk-pat:not(.chlk-ph),.chl-pv.chlk-pat:not(.chlk-ph){background-image:radial-gradient(rgba(60,60,67,.09) 1.1px,transparent 1.6px),radial-gradient(rgba(60,60,67,.06) 1.1px,transparent 1.6px);background-size:26px 26px,26px 26px;background-position:0 0,13px 13px}
+#chView.conv.chlk-dk.chlk-pat,.chl-pv.chlk-dk.chlk-pat{background-image:radial-gradient(rgba(255,255,255,.07) 1.1px,transparent 1.6px),radial-gradient(rgba(255,255,255,.05) 1.1px,transparent 1.6px)}
+#chView.conv.chlk-bg .ch-msg:not(.me)>.ch-bub,.chl-pv.chlk-bg .ch-msg:not(.me)>.ch-bub{background:#fff}
+#chView.conv.chlk-dk .ch-msg:not(.me)>.ch-bub,.chl-pv.chlk-dk .ch-msg:not(.me)>.ch-bub{background:#3D424D;color:#F2F2F7}
+#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-meta,#chView.conv.chlk-dk .ch-st{color:rgba(242,242,247,.62)}
+#chView.conv.chlk-me .ch-msg.me>.ch-bub,.chl-pv.chlk-me .ch-msg.me>.ch-bub{background:var(--chlme)}
+#chView.conv.chlk-big .ch-bub,.chl-pv.chlk-big .ch-bub{font-size:17.5px}
+.chl-pv{margin:4px 16px 14px;height:210px;border-radius:22px;padding:14px 14px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;background:var(--sheet);box-shadow:inset 0 0 0 .5px rgba(60,60,67,.14);overflow:hidden}
+.chl-pv .ch-msg{display:flex;flex-direction:column;max-width:78%;align-self:flex-start}
+.chl-pv .ch-msg.me{align-self:flex-end}
+.chl-pv .ch-bub{-webkit-user-select:none;user-select:none}
+.chl-isl{padding:14px}
+.chl-sw{display:flex;flex-wrap:wrap;gap:12px}
+.chl-s{all:unset;box-sizing:border-box;width:44px;height:44px;border-radius:50%;position:relative;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(60,60,67,.14);background:var(--sheet);background-size:cover;background-position:center;display:grid;place-items:center;color:var(--muted)}
+.chl-s.ph{background-color:var(--fill)}
+.chl-s svg{width:20px;height:20px}
+.chl-s.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px solid var(--accent)}
+.chl-s:active{transform:scale(.94)}
+.chl-note{margin:2px 20px 10px;font-size:12.5px}
+#chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-gh b{color:#F2F2F7}
+#chView.conv.chlk-dk .ch-comp textarea{background:rgba(255,255,255,.1);color:#F2F2F7;border-color:rgba(255,255,255,.14)}
+#chView.conv.chlk-dk .ch-comp textarea::placeholder{color:rgba(242,242,247,.5)}
+#chView.conv.chlk-dk .ch-msg .ch-tm,#chView.conv.chlk-dk .ch-msg small{color:rgba(242,242,247,.6)}
+#chView.conv.chlk-dk .ch-head .ch-gh,#chView.conv.chlk-dk .ch-head .ch-gh *{text-shadow:none}
+#chView.conv.chlk-dk .ch-head .ch-back,#chView.conv.chlk-dk .ch-head .ch-hbtn,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(255,255,255,.12);color:#F2F2F7;box-shadow:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11686,7 +11749,7 @@ function renderCh0(full){
     return;
   }
   if(!chOpen && !chNewOn){
-    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chVV();
+    var was = !el.classList.contains("conv"); el.classList.remove("conv"); chLookApply(); chVV();
     // nichts geändert: nicht neu zeichnen (kein Zucken); nur die Liste geändert: Kopf mit Suchfeld bleibt stehen
     if(!chLsPut(el, !was || chLsFx)) return;
     el.classList.toggle("ch-fx", chLsFx); if(chLsFx){ chLsFx = false; clearTimeout(el.__fx); el.__fx = setTimeout(function(){ el.classList.remove("ch-fx"); }, 900); }
@@ -11707,7 +11770,7 @@ function renderCh0(full){
   }
   if(chNewOn) renderChNew();
   renderChMsgs(full ? true : undefined); renderChDraft(); renderChRe(); chCompUpd(); renderChPin();
-  var cvg = el.querySelector(".ch-conv"); if(cvg) cvg.classList.toggle("gone", chGone(u));
+  var cvg = el.querySelector(".ch-conv"); if(cvg) cvg.classList.toggle("gone", chGone(u)); chLookApply();
   var pk = $("chPick"); if(pk){ pk.hidden = !chPickOn; if(chPickOn) $("chPickRes").innerHTML = chPickHTML(); }
 }
 // Senden = Papierflieger (Ferdinand 07.12.2026, wie Schnellantwort und Story-Antwort), leicht nach links unten gerückt, damit er im Kreis mittig wirkt
@@ -12832,6 +12895,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
     "<div class=\"chi-cs\">"+cir("search", "Suchen", "chisearch")+(grp ? cir("group", "Gruppe", "chgrpinfo") : cir("user", "Profil", "chiprof"))+cir("map", "Orte-Karte", "chiplaces")+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+"</div>"+
+    "<div class=\"chi-isl\">"+chiRow("brush", "Chat-Design", chLookName(chLook(CHI.cid)), "chilook")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("trip", "Gemeinsame Reisen", trips.length, "chitrips")+chiRow("poll", "Abstimmungen", open ? open+" offen" : polls.length, "chipolls")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("broom", "Chat leeren", null, "chiclear")+chiRow("del", "Chat löschen", null, "chidel", "", "del")+"</div>"; }
 function chiSubHead(title){ return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiup\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(title)+"</b><span class=\"chi-sp\"></span></div>"; }
@@ -12859,7 +12923,7 @@ function chiPollsHTML(){ var L = chiPolls();
     : chiEmpty("In diesem Chat gab es noch keine Abstimmung.")); }
 function chiRender(){ var el = $("chInfo"); if(!el || !CHI) return; chPlsStop();
   el.className = "chi"+(CHI.v==="info" ? " main" : "")+(el.classList.contains("on") ? " on" : "");
-  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="shared" ? chiSharedHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
+  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="shared" ? chiSharedHTML() : CHI.v==="look" ? chiLookHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
   fillPhotos(el); if(CHI.v==="shared" && CHI.tab==="pl") chiMap(); }
 function chiMap(){ var el = $("chiMap"), L = chPlsList(); if(!el || !window.maplibregl || !L.length) return;
   var b = new maplibregl.LngLatBounds(); L.forEach(function(x){ b.extend([x.pl.lo, x.pl.la]); });
@@ -12936,6 +13000,56 @@ document.addEventListener("scroll", function(e){ var c = e.target; if(!c || c.no
       var cs = getComputedStyle(x); if(cs.position!=="sticky" && !(cs.position==="absolute" && x.classList.contains("chi-top"))) return false;   /* Reise-/Zielseite: Kopf liegt absolut im Titelbild */ var y = x.getBoundingClientRect().top - cr.top + st; return y < 6; });
     c.__ovs.forEach(function(x){ x.__ovt = x.style.transform || ""; }); }
   c.__ovs.forEach(function(x){ x.style.transform = "translate3d(0,"+st+"px,0)"; }); }, true);
+
+/* ---------- Chat-Design je Chat (Ferdinand 08.12.2026, Entwurf A, „nur für mich“): Chat-Info › Chat-Design öffnet eine Seite von rechts
+   mit Vorschau oben, Hintergrund (gedämpfte Pastelltöne, Nacht, eigenes Foto), Farbe der eigenen Sprechblasen, Muster, größere Schrift.
+   Gespeichert je Person im Chat-Dokument: look.{uid} = {bg, me, pat, big} (bestehende Regeln erlauben eigene Felder wie mute.{uid}),
+   zusätzlich lokal (rp-chlook) für sofortige Anzeige. Eigenes Foto nur auf diesem Gerät (rp-chbg-{Chat}), zu groß fürs Chat-Dokument. ---------- */
+Object.assign(IC, { brush:"<path d=\"M16.5 3.5 9 11l1.8 1.8 7.5-7.5a1.3 1.3 0 0 0-1.8-1.8z\"/><path d=\"M8.3 12.2c-1.8 0-3 1.2-3 3 0 1-.6 1.6-1.8 1.8 1 .8 2.3 1 3.5 1 2 0 3.4-1.4 3.4-3.3z\"/>" });
+var CHLBG = [{k:"", n:"Standard"}, {k:"meer", n:"Meer", c:"#E6EEF7"}, {k:"sand", n:"Sand", c:"#F3ECE2"}, {k:"wald", n:"Wald", c:"#E5F0E8"}, {k:"abend", n:"Abend", c:"#F2E6EE"}, {k:"nacht", n:"Nacht", c:"#2B2F38"}, {k:"foto", n:"Eigenes Foto"}];
+var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#5B8BD0"}, {k:"wald", n:"Salbei", c:"#6FA58A"}, {k:"sand", n:"Terrakotta", c:"#C98A5E"}, {k:"abend", n:"Flieder", c:"#A97BB5"}, {k:"grau", n:"Grau", c:"#7C8088"}];
+function chLkLoc(){ try { return JSON.parse(lsGet("rp-chlook") || "{}") || {}; } catch(e){ return {}; } }
+function chLook(cid){ var me = chMe(), c = CH.byId[cid], d = c && me && c.look && c.look[me], l = chLkLoc()[cid]; var o = d || l || {};
+  return {bg:o.bg || "", me:o.me || "", pat:!!o.pat, big:!!o.big}; }
+function chLkFind(L, k){ for(var i = 0; i < L.length; i++) if(L[i].k===k) return L[i]; return L[0]; }
+function chLkPhoto(cid){ return lsGet("rp-chbg-"+cid) || ""; }
+function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(cid) : "", st = "";
+  if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
+function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
+  return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", lk.bg==="nacht" ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
+var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"];
+/* Auf den offenen Chat anwenden (nach jedem Neuaufbau und bei Änderung) */
+function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });
+  if(!chOpen || chNewOn || !el.classList.contains("conv")) return; var lk = chLook(chOpen);
+  chLkCls(lk, chOpen).forEach(function(k){ el.classList.add(k); }); var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(chOpen) : "";
+  if(b.c) el.style.setProperty("--chlbg", b.c); if(ph) el.style.setProperty("--chlph", "url('"+ph.replace(/'/g, "%27")+"')"); if(m.c) el.style.setProperty("--chlme", m.c); }
+function chLookSet(patch){ var me = chMe(), cid = CHI && CHI.cid; if(!cid) return; var lk = Object.assign(chLook(cid), patch), def = !lk.bg && !lk.me && !lk.pat && !lk.big;
+  var L = chLkLoc(); if(def) delete L[cid]; else L[cid] = lk; lsSet("rp-chlook", JSON.stringify(L));
+  var c = CH.byId[cid]; if(c && me){ c.look = Object.assign({}, c.look || {}); if(def) delete c.look[me]; else c.look[me] = lk; }
+  if(c && me && fbDb){ var o = {}; o["look."+me] = def ? window.firebase.firestore.FieldValue.delete() : lk; fbDb.collection("chats").doc(cid).update(o).catch(function(){ toast("Chat-Design nur auf diesem Gerät gespeichert", false); }); }
+  chLookApply(); chiLookUpd(); }
+function chLookName(lk){ var b = chLkFind(CHLBG, lk.bg); return lk.bg || lk.me || lk.pat || lk.big ? (lk.bg ? b.n : "Angepasst") : "Standard"; }
+function chiLookHTML(){ var cid = CHI.cid, lk = chLook(cid), ph = chLkPhoto(cid);
+  var sw = function(L, key){ return "<div class=\"chl-sw\" role=\"radiogroup\">"+L.map(function(x){ var on = lk[key]===x.k, isPh = key==="bg" && x.k==="foto";
+    return "<button type=\"button\" class=\"chl-s"+(on ? " on" : "")+(isPh ? " ph" : "")+(x.k ? "" : " std")+"\" data-act=\""+(isPh ? "chlookph" : "chlook")+"\" data-f=\""+key+"\" data-k=\""+x.k+"\" role=\"radio\" aria-checked=\""+on+"\" aria-label=\""+esc(x.n)+"\" title=\""+esc(x.n)+"\""+
+      " style=\""+(isPh && ph ? "background-image:url('"+ph.replace(/'/g, "%27")+"')" : x.c ? "background:"+x.c : key==="me" ? "background:var(--accent)" : "")+"\">"+(isPh && !ph ? ic("camera") : "")+"</button>"; }).join("")+"</div>"; };
+  var tg = function(key, label){ return "<button type=\"button\" class=\"chi-row\" data-act=\"chlooktg\" data-f=\""+key+"\" role=\"switch\" aria-checked=\""+lk[key]+"\"><span class=\"chi-rt\">"+label+"</span><em class=\"sw-mini"+(lk[key] ? " on" : "")+"\" aria-hidden=\"true\"></em></button>"; };
+  var cls = chLkCls(lk, cid).join(" "), st = chLkVars(lk, cid);
+  return chiSubHead("Chat-Design")+
+    "<div class=\"chl-pv "+cls+"\" style=\""+st+"\" aria-hidden=\"true\"><div class=\"ch-msg tail\"><div class=\"ch-bub\">Treffen wir uns am Hafen?</div></div><div class=\"ch-msg me tail\"><div class=\"ch-bub\">Ja, um 18 Uhr</div></div><div class=\"ch-msg tail\"><div class=\"ch-bub\">Perfekt, ich bring Pastéis mit</div></div></div>"+
+    "<div class=\"chi-lb\">Hintergrund</div><div class=\"chi-isl chl-isl\">"+sw(CHLBG, "bg")+"</div><input type=\"file\" id=\"chlPhIn\" accept=\"image/*\" hidden>"+
+    "<div class=\"chi-lb\">Meine Sprechblasen</div><div class=\"chi-isl chl-isl\">"+sw(CHLME, "me")+"</div>"+
+    "<div class=\"chi-isl\">"+tg("pat", "Muster (leise)")+tg("big", "Größere Schrift")+"</div>"+
+    "<p class=\"note chl-note\">Gilt nur für dich und nur für diesen Chat.</p>"+
+    (lk.bg || lk.me || lk.pat || lk.big ? "<div class=\"chi-isl\"><button type=\"button\" class=\"chi-row del\" data-act=\"chlookreset\"><span class=\"chi-rt\">Auf Standard zurücksetzen</span></button></div>" : ""); }
+function chiLookUpd(){ if(!CHI || CHI.v!=="look") return; var el = $("chInfo"), sc = el ? el.scrollTop : 0; chiRender(); if(el) el.scrollTop = sc; }
+function chLookPhoto(){ var i = $("chlPhIn"); if(!i) return; var cid = CHI && CHI.cid;
+  if(chLkPhoto(cid) && chLook(cid).bg!=="foto"){ chLookSet({bg:"foto"}); return; }
+  i.onchange = function(){ var f = i.files && i.files[0]; if(!f) return; var r = new FileReader(); r.onload = function(){ var im = new Image(); im.onload = function(){
+      var k = Math.min(1, 1100/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var d = c.toDataURL("image/jpeg", .74); c.width = c.height = 0;
+      if(!lsSet("rp-chbg-"+cid, d)){ toast("Foto zu groß für den Speicher", false); return; } chLookSet({bg:"foto"}); }; im.src = r.result; }; r.readAsDataURL(f); };
+  i.value = ""; i.click(); }
 /*@@ src/teile/08c-chat-hinweis.js @@*/
 /* ---------- Hinweis bei neuer Chat-Nachricht: Glas-Banner oben (Entwurf A, Ferdinand 07.12.2026) ----------
    Profilbild links, Name oben daneben, darunter bis zu zwei Zeilen Text. Gruppe: Gruppenbild mit kleinem Absenderbild, Text „@Ludwig: …“.
@@ -20841,7 +20955,7 @@ document.addEventListener("change", function(e){ if((e.target.id==="impFile" || 
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
 window.addEventListener("resize", function(){ tripFit(); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tripFit(); });
-function closeMenus(){ if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); if(tmPick){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); } tmQ = ""; }
+function closeMenus(){ if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); var tmW = tmSq || tmQ || (tmTab && tmTab!==tmTabOf(scopeCur("map"))); tmPick = false; tmQ = ""; tmSq = false; if(tmW){ tmTab = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); } }
 
 function tap(x, y){
   closeMenus();
@@ -22661,33 +22775,35 @@ function cbCard(id){
     (sy.web ? "<a class=\"jp-tile\" target=\"_blank\" rel=\"noopener\" href=\""+esc(sy.web)+"\">"+LMBIKE+"<span>So geht’s</span></a>" : "")+
     "<button type=\"button\" class=\"jp-tile\" data-act=\"cbrefresh\">"+"<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.2h-3.2\"/></svg><span>Aktualisieren</span></button></div>";
 }
-/* Reise-Menü: Zustand der Auswahl (offen?, Reiter, Suchtext) */
-var tmPick = false, tmTab = "now", tmQ = "";
+/* Reise-Menü (Ferdinand 08.12.2026, Entwurf H oben + J unten): oben die gewählte Reise mit runden Knöpfen (Planer, Einstellungen, Ankündigen),
+   grauer Balken, darunter „Reise wechseln“ mit leiser Filterzeile Aktuell/Ziele/Vergangen/Beobachtet, Liste und „Ohne Reise stöbern“.
+   Kein Umschalter Ansicht/Bearbeiten mehr (Stift/Auge im Tagesplan-Kopf), Menü in Ansicht und Planung gleich. */
+var tmPick = false, tmTab = "", tmQ = "", tmSq = false; // tmPick bleibt nur für alte Aufrufer; tmSq = Suchfeld offen
 function tmLists(){ return {now:scopeNow("map"), z:zielIds(), past:scopePast("map"), obs:scopeObs("map")}; }
 function tmTabOf(id){ var L = tmLists(); return ["z", "past", "obs"].filter(function(k){ return L[k].indexOf(id) > -1; })[0] || "now"; }
+function tmRb(act, v, ico, lbl, n){ return "<button type=\"button\" class=\"tm-rb\" data-act=\""+act+"\""+(v ? " data-v=\""+esc(v)+"\"" : "")+"><span class=\"k\">"+ico+(n ? "<i class=\"tm-n\">"+n+"</i>" : "")+"</span><span class=\"l\">"+lbl+"</span></button>"; }
 // Reise ankündigen bzw. Tipps-Eingang (09e-ankuendigen.js): nur eigene, nicht abgeschlossene Reisen
 function tmAnBtn(cur){ if(typeof anCanFor!=="function" || !cur || !S.trips[cur] || S.trips[cur].ziel) return ""; var b = anBtnInfo(cur); if(!anCanFor(cur) && !b.id) return "";
-  return b.on || b.old ? "<button type=\"button\" class=\"tm-ic\" data-act=\"antips\" data-v=\""+esc(b.id)+"\">"+ic("bulb", "ii")+"<span>Tipps</span>"+(b.n ? "<i class=\"tm-n\">"+b.n+"</i>" : "<small>"+(b.on ? "angekündigt" : "beendet")+"</small>")+"</button>" :
-    "<button type=\"button\" class=\"tm-ic\" data-act=\"anopen\" data-v=\""+esc(cur)+"\">"+ic("send", "ii")+"<span>Ankündigen</span><small>Tipps sammeln</small></button>"; }
+  return b.on || b.old ? tmRb("antips", b.id, ic("bulb", "ii"), "Tipps", b.n) : tmRb("anopen", cur, ic("send", "ii"), "Ankündigen"); }
 function tmHTML(){
   var zs = zsOn(), cur = scopeCur("map"), t = cur && cur!==BRW ? S.trips[cur] : null, ob = !!t && !t.ziel && isViewerOf(cur);
   var nm = zs===BRW ? "Stöbern" : t ? (t.name || (t.ziel ? "Ziel" : "Reise")) : "Reise wählen";
   var sub = zs===BRW ? "Keine Reise" : !t ? "" : t.ziel ? "Ziel" : ob ? esc(obsSub(cur)) : tstatHTML(t)+esc(t.opt ? "" : " · "+rangeLabel(t.start, t.end));
-  var fld = "<button type=\"button\" class=\"tm-cur tm-fld"+(ob ? " tm-obs" : "")+"\" data-act=\"tmpick\" aria-current=\"true\" aria-expanded=\""+tmPick+"\" aria-label=\"Reise wählen: "+esc(nm)+"\">"+
-    (ob ? "<span class=\"tm-oi\">"+ic("eye")+"</span>" : zs===BRW ? "<span class=\"tm-oi\">"+ic("roam")+"</span>" : "")+"<span class=\"tm-cn\"><b>"+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span><span class=\"tm-chev"+(tmPick ? " up" : "")+"\">"+CHEV+"</span></button>";
-  var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\">"+fld+finRow()+"</div><div class=\"tm-body\">";
-  if(!tmPick){
-    if(t && !zs && ownTrip()) h += "<p class=\"tm-hint\">"+ic(tripMode()==="view" ? "eye" : "edit", "ii")+"<span>"+(tripMode()==="view" ? "Ansicht" : "Bearbeiten")+" · "+esc(TSTAT[tripStatus(t)])+"</span></p>";
-    var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? "<button type=\"button\" class=\"tm-ic\" data-act=\"opentrip\">"+ic("friends", "ii")+"<span>Reise-Details</span><small>Mitglieder</small></button>" : finRO() ? "" :
-      "<button type=\"button\" class=\"tm-ic\" data-act=\"plopen\">"+ic("cal", "ii")+"<span>Planer</span><i class=\"tm-go\">›</i></button><button type=\"button\" class=\"tm-ic\" data-act=\"plsetopen\">"+PLGEAR+"<span>Einstellungen</span><i class=\"tm-go\">›</i></button>"+tmAnBtn(cur);
-    if(acts) h += "<div class=\"tm-isl\">"+acts+"</div>";
-    if(zs!==BRW) h += "<div class=\"tm-isl\"><button type=\"button\" class=\"tm-ic\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Stöbern</span><small>ohne Reise</small></button></div>";
-    return h+"</div>";
-  }
+  if(!tmTab) tmTab = cur && cur!==BRW ? tmTabOf(cur) : "now";
+  var th = zs ? "<span class=\"tm-th\">"+(zs===BRW ? ic("roam") : ZBM)+"</span>" : (typeof k2TripThumb==="function" ? k2TripThumb().replace("k2th", "k2th tm-th") : "");
+  var h = "<div class=\"tm-grip\" aria-hidden=\"true\"></div><div class=\"tm-top\"><div class=\"tm-cur tm-head"+(ob ? " tm-obs" : "")+"\" aria-current=\"true\">"+th+
+    "<span class=\"tm-cn\"><b>"+(ob ? "<i class=\"tm-oi\">"+ic("eye")+"</i>" : "")+esc(nm)+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+
+    "<button type=\"button\" class=\"tm-x\" data-act=\"tmcur\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div></div><div class=\"tm-body\">";
+  // Knöpfe dieser Reise – gleich in Ansicht und Planung (Rechte: Beobachter nur Reise-Details)
+  var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :
+    tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmAnBtn(cur);
+  if(acts) h += "<div class=\"tm-acts\">"+acts+"</div><div class=\"tm-sep\" aria-hidden=\"true\"></div>";
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
-  h += "<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\">";
-  h += "<div class=\"tm-tabs\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"tmtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===tmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
+  var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
+  h += "<div class=\"tm-swh\">"+(tmSq || tmQ ? "<input type=\"search\" class=\"tm-q\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(tmQ)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\"><button type=\"button\" class=\"tm-sq on\" data-act=\"tmsq\" aria-label=\"Suche schließen\">×</button>" :
+    "<b>Reise wechseln</b><button type=\"button\" class=\"tm-sq\" data-act=\"tmsq\" aria-label=\"Suchen\" title=\"Suchen\">"+SQ+"</button>")+"</div>";
+  h += "<div class=\"tm-tabs tm-ft\" role=\"tablist\">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"tmtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===tmTab)+"\">"+x[1]+"<small>"+(L[x[0]] || []).length+"</small></button>"; }).join("")+"</div>";
   var q = tmQ.trim().toLowerCase(), n = 0, rows = ids.map(function(id){ var x = S.trips[id]; if(!x) return "";
     var frn = ((x.name||"")+" "+(zz ? (x.orte||[]).map(function(o){ return o.n||""; }).join(" ") : (x.start||"").slice(0, 4))).toLowerCase(), hid = q && frn.indexOf(q) < 0; if(!hid) n++;
     var sb = zz ? esc([zOpenPl(id).length+" gemerkt", zVisited(id).length ? zVisited(id).length+" besucht" : ""].filter(Boolean).join(" · ")) : obT ? esc(obsSub(id))+(x.start ? esc(" · "+lsTripSub(x).replace(/^[^·]*· /, "")) : "") : tstatHTML(x)+esc(x.opt ? "" : " · "+rangeLabel(x.start, x.end));
@@ -22695,9 +22811,11 @@ function tmHTML(){
     return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
   var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
   h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
+  if(zs!==BRW) h += "<button type=\"button\" class=\"tm-brw\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Ohne Reise stöbern</span></button>";
   return h+"</div>";
 }
-function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); placeFloating(); } }
+function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); tmPh(); placeFloating(); } }
+function tmPh(){ if(typeof fillPhotos==="function") fillPhotos($("tripMenu")); }
 // Suche im Reise-Menü: filtert die Liste des gewählten Reiters, ohne das Menü neu zu bauen (Tastatur bleibt offen)
 document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("tm-q")) return;
   tmQ = q.value; var v = tmQ.trim().toLowerCase(), m = q.closest(".tripmenu"), n = 0, all = 0; if(!m) return;
@@ -22708,9 +22826,9 @@ var CHEV = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" str
 function renderTop(){
   var t = T(), zs = zsOn(), zt = zs && Z(zs);
   $("tripBtn").innerHTML = zs===BRW ? "<b>Stöbern</b><span>Keine Reise</span>"+CHEV : zt ? "<b>"+esc(zt.name)+"</b><span>Ziel</span>"+CHEV : (isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\" aria-label=\"Beobachtet\">"+ic("eye")+"</i>" : "")+"<b>"+esc(t.name)+"</b><span>"+esc(t.opt ? "Option" : rangeLabel(t.start,t.end))+"</span>"+CHEV; tripFit(); requestAnimationFrame(tripFit);
-  // Reise-Menü (Entwurf B1, Ferdinand 07.12.): Feld + Umschalter; beim Tippen aufs Feld Suche + Reiter Aktuell/Ziele/Vergangen/Beobachtet
-  var tmA = document.activeElement, tmKeep = !$("tripMenu").hidden && tmPick && tmA && tmA.classList && tmA.classList.contains("tm-q") && $("tripMenu").contains(tmA);
-  if(!tmKeep) $("tripMenu").innerHTML = tmHTML();
+  // Reise-Menü (Entwurf H + J, 08.12.): beim Tippen in die Suche nicht neu bauen (Tastatur bleibt offen)
+  var tmA = document.activeElement, tmKeep = !$("tripMenu").hidden && tmA && tmA.classList && tmA.classList.contains("tm-q") && $("tripMenu").contains(tmA);
+  if(!tmKeep){ $("tripMenu").innerHTML = tmHTML(); tmPh(); }
   var d = dayByKey(cur), r = "";
   if(d && allOn()) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"b ab\" style=\"--dc:"+allDc()+"\"></span>Alle<span class=\"cnt\">"+days().length+" Tage</span><span class=\"chev\">"+CHEV+"</span></button>";
   else if(d) r = "<button type=\"button\" class=\"rd-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+d.wd+"<span class=\"cnt\">"+shortD(d.key)+"</span><span class=\"chev\">"+CHEV+"</span></button>";
@@ -23192,7 +23310,7 @@ function renderDay(){
   var dd = parseD(D.key), dv = dViewOf(), RO = isRO(), sug = RO ? [] : suggest(cur, 3), sugT = ids.length ? "Passt zu diesem Tag" : (HD ? "Nah am Hotel" : "Vorschläge");
   var mshort = zl ? [zl] : []; mshort = mshort.concat([sIds.length ? (dv==="j" || RO ? sIds.length+(sIds.length===1 ? " Ort" : " Orte") : nDone+"/"+sIds.length+" erledigt") : "noch leer"]); if(pts.length && !zl) mshort.push(fmtDist(km));
   var h = zielHint()+"<div class=\"dh dhx dh2\"><button type=\"button\" class=\"dhd\" data-act=\"daypop\" aria-label=\""+esc(D.title)+" – Tag wechseln\" title=\""+esc(meta.join(" · "))+"\"><h2>"+esc(D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3))+"<svg class=\"dhchev\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></h2><p>"+esc(mshort.join(" · "))+"</p></button>";
-  h += edPen("dhi dpen");
+  h += edToggle("dhi dpen");
   if(!k2() && dayMoreItems(cur, sIds.length).length) h += "<button type=\"button\" class=\"dhi dmore\" data-act=\"daymore\" data-day=\""+cur+"\" aria-haspopup=\"menu\" title=\"Mehr\" aria-label=\"Mehr zu diesem Tag\">"+ic("more")+"</button>";
   h += "</div>";
   h += dayKbs(D, "day");
@@ -25326,6 +25444,9 @@ function finRO(){ return ownTrip() && tripMode()==="view"; }
    wo sie gerade sind – kleiner grauer Kreis links neben dem × bzw. ⋯; Antippen schaltet die Reise auf „Bearbeiten“, alles bleibt offen */
 // nach dem Stift steht an derselben Stelle das Auge: zurück in die Ansicht (Ferdinand 07.12. 20:51); gilt, solange man über den Stift im Bearbeiten ist
 var penEd = "";
+// Tageskopf (Telefon k2 und Breitbild .dh2): einziger Wechsel Ansicht/Bearbeiten (Ferdinand 08.12.2026) – Stift in der Ansicht, Auge beim Bearbeiten
+function edToggle(cls){ var p = edPen(cls); if(p) return p;
+  return ownTrip() && !isViewer() && !zsOn() && tripMode()==="edit" ? "<button type=\"button\" class=\"edpen "+(cls||"")+" edeye\" data-act=\"roview\" aria-label=\"Zur Ansicht\" title=\"Ansicht\">"+ic("eye")+"</button>" : ""; }
 function edPen(cls){
   var c = "edpen"+(cls ? " "+cls : "");
   if(finRO()) return "<button type=\"button\" class=\""+c+"\" data-act=\"roedit\" aria-label=\"Bearbeiten\" title=\"Bearbeiten\">"+ic("edit")+"</button>";
@@ -26060,6 +26181,11 @@ document.addEventListener("click", function(e){
     case "chitab": chiGo("shared", t.getAttribute("data-tab")); break;
     case "chiplaces": chiGo("shared", "pl"); break;
     case "chitrips": chiGo("trips"); break;
+    case "chilook": chiGo("look"); break;
+    case "chlook": var clo = {}; clo[t.getAttribute("data-f")] = t.getAttribute("data-k"); chLookSet(clo); break;
+    case "chlookph": chLookPhoto(); break;
+    case "chlooktg": var clf = t.getAttribute("data-f"), clt = {}; clt[clf] = !chLook(CHI && CHI.cid)[clf]; chLookSet(clt); break;
+    case "chlookreset": chLookSet({bg:"", me:"", pat:false, big:false}); break;
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
@@ -26208,7 +26334,7 @@ document.addEventListener("click", function(e){
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
-    case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
+    case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
     case "lsttab": lsTmTab = t.getAttribute("data-k"); lsTmQ = ""; lsTmRefresh(); break;
     case "scopepop": scopePop(t.getAttribute("data-k"), t.getAttribute("data-ctx")); break;
     case "scopeset": scopeSet(t.getAttribute("data-ctx"), t.getAttribute("data-v")); if(lsPage) renderLs(); break;
@@ -26299,8 +26425,9 @@ document.addEventListener("click", function(e){
     case "tmcur": closeMenus(); closeJpMore(); break;
     case "roedit": case "roview": // Stift im Ansichtsmodus: Bearbeiten an derselben Stelle starten (Karte, Details, Tag bleiben offen); Auge danach: zurück zur Ansicht
       var rov = act==="roview"; setTripMode(rov ? "view" : "edit"); if(!rov) penEd = S.cur; closeJpMore(); renderAll(); if(jp && (jp.view || !$("jPop").hidden)) renderJPop(); if(sel) renderCard(); if(lsPage) renderLs(); toast(rov ? "Ansicht an" : "Bearbeiten an"); break;
-    case "tmpick": tmPick = !tmPick; tmQ = ""; if(tmPick) tmTab = tmTabOf(scopeCur("map")); tmRefresh(); break;
-    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); break;
+    case "tmpick": break; // Feld gibt es nicht mehr (Entwurf H + J): Auswahl steht immer im Menü
+    case "tmsq": tmSq = !(tmSq || tmQ); tmQ = ""; tmRefresh(); if(tmSq){ var tq = $("tripMenu").querySelector(".tm-q"); if(tq) tq.focus(); } break;
+    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); if(tmSq){ var tq2 = $("tripMenu").querySelector(".tm-q"); if(tq2) tq2.focus(); } break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
       var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;
@@ -26314,7 +26441,7 @@ document.addEventListener("click", function(e){
     case "nwday": nwDay(t.getAttribute("data-k")); break;
     case "nwmon": var cm = tdraft && tdraft.cm; if(cm){ cm.m += +t.getAttribute("data-d"); if(cm.m < 0){ cm.m = 11; cm.y--; } if(cm.m > 11){ cm.m = 0; cm.y++; } renderSheet(); } break;
     case "tunk": tdraft.opt = t.getAttribute("data-v")==="1"; tdraft.err = ""; renderSheet(); break;
-    case "plopen": closeMenus(); plOpen("plan"); break;
+    case "plopen": closeMenus(); if(finRO()){ setTripMode("edit"); penEd = S.cur; renderAll(); } plOpen("plan"); break; // Menü gleich in Ansicht und Planung: Planer startet das Bearbeiten
     case "plsetopen": closeMenus(); plOpen("set"); break;
     case "plset": PL.v = "set"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; break;
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
@@ -27707,7 +27834,7 @@ function k2Head(){
     k2TripThumb()+"<span class=\"k2tn\"><b>"+(!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\" title=\"Beobachtete Reise\">"+ic("eye")+"</i>" : "")+esc(k2TripName())+"</b></span>"+CHEV+"</button>";
   if(all) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
   else if(d) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
-  if(!zs && !noTrip()) h += edPen("k2m k2pen"); // Stift nur im Ansichtsmodus: Bearbeiten direkt hier starten
+  if(!zs && !noTrip()) h += edToggle("k2m k2pen"); // Wechsel Ansicht/Bearbeiten nur noch hier (Ferdinand 08.12.): Stift in der Ansicht, Auge beim Bearbeiten
   h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
   // Vergleich mit dem zuletzt geschriebenen HTML (nicht innerHTML): das Titelbild bekommt src nachträglich, sonst würde jeder Aufruf neu schreiben und laden
   if(el._k2h!==h || !el.firstChild){ el._k2h = h; el.innerHTML = h; fillPhotos(el); }

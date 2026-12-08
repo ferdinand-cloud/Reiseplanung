@@ -1106,6 +1106,9 @@ function finRO(){ return ownTrip() && tripMode()==="view"; }
    wo sie gerade sind – kleiner grauer Kreis links neben dem × bzw. ⋯; Antippen schaltet die Reise auf „Bearbeiten“, alles bleibt offen */
 // nach dem Stift steht an derselben Stelle das Auge: zurück in die Ansicht (Ferdinand 07.12. 20:51); gilt, solange man über den Stift im Bearbeiten ist
 var penEd = "";
+// Tageskopf (Telefon k2 und Breitbild .dh2): einziger Wechsel Ansicht/Bearbeiten (Ferdinand 08.12.2026) – Stift in der Ansicht, Auge beim Bearbeiten
+function edToggle(cls){ var p = edPen(cls); if(p) return p;
+  return ownTrip() && !isViewer() && !zsOn() && tripMode()==="edit" ? "<button type=\"button\" class=\"edpen "+(cls||"")+" edeye\" data-act=\"roview\" aria-label=\"Zur Ansicht\" title=\"Ansicht\">"+ic("eye")+"</button>" : ""; }
 function edPen(cls){
   var c = "edpen"+(cls ? " "+cls : "");
   if(finRO()) return "<button type=\"button\" class=\""+c+"\" data-act=\"roedit\" aria-label=\"Bearbeiten\" title=\"Bearbeiten\">"+ic("edit")+"</button>";
