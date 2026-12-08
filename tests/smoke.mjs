@@ -487,6 +487,7 @@ await test("Chat-Hinweis: Glas-Banner mit Bild und Name, ziehen = Schnellantwort
   await page.press("#cbnIn", "Enter"); await page.waitForTimeout(350);
   ok(await rp(`window.__chdoc && window.__chdoc.last.t==="Gern, 9 Uhr?" && window.__chid==="c1" && CBN.cid2==="c3"`), "Antwort ging nicht an den ursprünglichen Chat");
   ok(await visible("#chBan2"), "Neuer Banner verschwindet mit dem Senden der Antwort");
+  ok(!(await visible("#toast")) || !(await page.locator("#toast").innerText()).includes("Gesendet"), "Nach der Schnellantwort erscheint „Gesendet“");
   ok(await rp(`window.__msgs.length===1 && window.__msgs[0].t==="Gern, 9 Uhr?"`), "Schnellantwort nicht gesendet");
   ok(await rp(`!!window.__chdoc && !("read" in window.__chdoc)`), "Schnellantwort schreibt „read“ ins Chat-Dokument (seit Regeln Stand 10 verboten)");
   ok(!(await visible("#chBan")), "Banner bleibt nach dem Senden stehen");
