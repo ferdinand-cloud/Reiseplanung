@@ -454,6 +454,13 @@ await test("Statusleiste: Karte reicht bis oben, Glas-Unschärfe unter der Statu
   const pf = await page.evaluate(() => { const out = []; for(const y of [10, 40, 60, 80, 100]) for(const e of document.elementsFromPoint(200, y)){ if(e.closest(".profview")) break; const c = getComputedStyle(e); if(/blur/.test(c.backdropFilter || c.webkitBackdropFilter || "") || /blur/.test(c.filter)) out.push(y+":"+(e.id || e.className)); }
     const sm = document.elementsFromPoint(200, 40); return {out, page:!!document.querySelector(".profview"), mapOnTop:sm.length && !!sm[0].closest("#map")}; });
   ok(pf.page && !pf.mapOnTop && !pf.out.length && !(await page.evaluate(() => document.querySelector("#sbBar"))), "Über dem Profil liegt oben eine Unschärfe: "+JSON.stringify(pf));
+  // … und unter einer Seite ist auch der Karten-Schleier ganz aus (am iPhone schlug er auf die Seite durch, IMG_3345); alle Unschärfen im oberen Bereich gehören zur Seite selbst
+  const blurTop = () => page.evaluate(() => [].filter.call(document.querySelectorAll("body *"), e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return /blur/.test(c.backdropFilter || c.webkitBackdropFilter || "") && r.width > 40 && r.height > 2 && r.top < 110 && r.bottom > 5 && c.visibility!=="hidden" && !e.closest("[hidden]") && !e.closest(".profview"); }).map(e => e.id || e.parentElement.id || e.className));
+  ok(!(await blurTop()).length, "Unter/über dem Profil liegt oben noch eine Unschärfe: "+JSON.stringify(await blurTop()));
+  await rp(`closeProfile(); true`); await page.waitForTimeout(700);
+  ok((await blurTop()).filter(x => x==="sbMap").length===3, "Zurück auf der Karte fehlt die Glas-Unschärfe: "+JSON.stringify(await blurTop()));
+  await rp(`$("sheetOpen").click(); true`); await page.waitForTimeout(400); await rp(`setSheet("full"); true`); await page.waitForTimeout(900);
+  ok(!(await blurTop()).includes("sbMap"), "Hoher Tagesplan-Bereich: Karten-Schleier liegt noch darunter: "+JSON.stringify(await blurTop()));
   await shot("statusleiste-glas");
 }, {safe:{top:47, bottom:34}});
 await test("Statusleiste: App vom Home-Bildschirm füllt den Bildschirm bis unten (iOS-Fehler kurze Fläche, IMG_3339), Seite wird nie scrollbar", async () => {

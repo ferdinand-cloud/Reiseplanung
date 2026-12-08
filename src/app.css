@@ -7382,6 +7382,7 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
 #sbMap i:nth-child(1){height:100%;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}
 #sbMap i:nth-child(2){height:84%;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent)}
 #sbMap i:nth-child(3){height:68%;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent)}
+#sbMap.off,body.profopen #sbMap,body.sheetfull #sbMap{display:none}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)} }
 :root[data-theme="dark"] #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)}
 /* iOS-Fehler (WebKit 301108/301994, IMG_3339): Reicht die App vom Home-Bildschirm unter die Statusleiste, gibt iOS der Seite eine um die Statusleiste zu kurze Fläche –

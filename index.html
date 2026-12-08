@@ -7405,6 +7405,7 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
 #sbMap i:nth-child(1){height:100%;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}
 #sbMap i:nth-child(2){height:84%;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent)}
 #sbMap i:nth-child(3){height:68%;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent)}
+#sbMap.off,body.profopen #sbMap,body.sheetfull #sbMap{display:none}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)} }
 :root[data-theme="dark"] #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)}
 /* iOS-Fehler (WebKit 301108/301994, IMG_3339): Reicht die App vom Home-Bildschirm unter die Statusleiste, gibt iOS der Seite eine um die Statusleiste zu kurze Fläche –
@@ -29871,7 +29872,20 @@ function nbSync(){
     NBU.els = now;
     if(b.classList.contains("nbo")!==open) b.classList.toggle("nbo", open);
     if(b.classList.contains("nbh")!==cover) b.classList.toggle("nbh", cover);
+    sbSync(); clearTimeout(NBU.sbT); NBU.sbT = setTimeout(sbSync, 480); // nach dem Einfahren eines Bereichs noch einmal prüfen
   } finally { NBU.busy = false; }
+}
+/* Glas-Unschärfe unter der Statusleiste (#sbMap) nur, solange dort wirklich die Karte zu sehen ist.
+   Am iPhone schlug die Unschärfe sonst auf Seiten durch, die über der Karte liegen (Profil: Name und Profilbild unscharf, IMG_3345) –
+   Seite, hoher Tagesplan-Bereich, Foto-Ansicht usw. schalten sie ab. Ohne Statusleiste über der Seite (Browser) passiert nichts. */
+function sbSync(){
+  var m = $("sbMap"); if(!m) return;
+  var st = safeTop(), on = false;
+  if(st > 0 && !document.body.classList.contains("profopen")){
+    var e = document.elementFromPoint(Math.round(innerWidth / 2), Math.max(2, Math.round(st / 2)));
+    on = !!(e && (e.id==="map" || (e.closest && e.closest("#map"))));
+  }
+  if(m.classList.contains("off")===on) m.classList.toggle("off", !on);
 }
 (function(){
   var q = 0;
