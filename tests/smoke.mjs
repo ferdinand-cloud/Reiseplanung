@@ -10710,6 +10710,14 @@ await test("Reise ankündigen: erscheint als Story bei den Empfängern (Tipp sch
   await shot("ankuendigung-story");
   await page.tap("#stV [data-sv=ansend]"); await page.waitForTimeout(400);
   ok(await rp(`$("stV").hidden !== false || !$("stV").classList.contains("on")`) && await rp(`!!ANS && !$("anPop").hidden`), "„Tipp schicken“ aus der Story öffnet das Tipp-Fenster nicht");
+  // Schalter „Mitteilung senden“ / „Als Story teilen“ (Standard an); aus → Kopie trägt nt:false, keine Story
+  await rp(`(function(){ fbDb = null; stClose(true); anClose(); anEdit("t_test", null); return 1; })()`); await page.waitForTimeout(200);
+  ok(await rp(`!!$("anPop").querySelector("[data-act=annt][aria-pressed=true]") && !!$("anPop").querySelector("[data-act=anst][aria-pressed=true]")`), "Schalter Mitteilung/Story fehlen oder nicht an");
+  await page.tap("#anPop [data-act=annt]"); await page.tap("#anPop [data-act=anst]"); await page.waitForTimeout(150);
+  ok(await rp(`ANED.nt===false && ANED.st===false`), "Schalter lassen sich nicht ausschalten");
+  await shot("ankuendigen-schalter");
+  ok(await rp(`anPub({id:"a1", z:"X", nt:false}).nt===false && !("nt" in anPub({id:"a1", z:"X", nt:true}))`), "nt wird nicht (nur bei „aus“) mitgeschickt");
+  ok(await rp(`anWatch.toString().indexOf("v.nt!==false") > -1`), "Empfänger beachtet „keine Mitteilung“ nicht");
   // Mitteilung: erstes Beobachten meldet auch Ankündigungen von vor dem ersten Start (bis 3 Wochen)
   ok(await rp(`anWatch.toString().indexOf("21*864e5") > -1`), "Erster Start: Zeitgrenze für Mitteilungen fehlt");
 });

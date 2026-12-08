@@ -41,7 +41,7 @@ function anWatch(){
   anUns.push(anCol("in", me).onSnapshot(function(qs){
     AN.inbox = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.key = d.id; return v; });
     (qs.docChanges ? qs.docChanges() : []).forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data()||{};
-      if((v.at||0) > sIn && anActive(v)) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
+      if((v.at||0) > sIn && anActive(v) && v.nt!==false) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
     anFirst["in"] = false; anRefresh();
   }, function(){}));
   anUns.push(anCol("tips", me).onSnapshot(function(qs){
@@ -92,7 +92,7 @@ function anRcp(x, subs){
   (subs || (x.subs ? (x.rcp||[]).filter(function(u){ return fr.indexOf(u) < 0; }) : [])).forEach(function(u){ out[u] = 1; });
   delete out[anMe()]; return Object.keys(out).sort();
 }
-function anPub(x){ return {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[]).slice(0, 5), from:x.from||"", to:x.to||"", msg:x.msg||"", until:x.until||"", at:x.at}; }
+function anPub(x){ var d = {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[]).slice(0, 5), from:x.from||"", to:x.to||"", msg:x.msg||"", until:x.until||"", at:x.at}; if(x.nt===false) d.nt = false; return d; }
 // speichert die Ankündigung und gleicht die Kopien bei den Empfängern ab (anlegen/aktualisieren/entfernen)
 function anWrite(x, rcp, patch){
   var old = x.rcp || []; Object.assign(x, patch||{}); x.rcp = rcp;
@@ -157,7 +157,7 @@ function anEdit(src, id){
   var back = ANT && ANT.id || ""; // aus den Tipps geöffnet: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   ANT = null; ANS = null;
   ANED = {id:x ? x.id : "", src:src, z:I0.z, name:I0.name, o:I0.o, tname:I0.t.name, d:x ? !!x.from : true, from:x ? x.from : (I0.z ? "" : I0.t.start||""), to:x ? x.to : (I0.z ? "" : I0.t.end||""),
-          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, step:"main", q:"", back:back};
+          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, nt:x ? x.nt!==false : true, st:x ? !!(x.stid && typeof stOwnGet==="function" && stOwnGet(x.stid) && stLive(stOwnGet(x.stid))) : true, step:"main", q:"", back:back};
   if(!I0.z && !I0.t.start) ANED.d = false;
   anRender();
 }
@@ -201,6 +201,9 @@ function anEdHTML(){
     (FG.length ? rb("grp", "group", "Gruppen", pk==="grp") : "")+rb("sel", "useradd", "Auswahl", pk==="sel")+(cr ? rb("subs", "bell", "Abonnenten", E.subs, "ansubs") : "")+"</div>";
   if(E.aud==="sel") h += "<button type=\"button\" class=\"an-selsum\" data-act=\"ansel\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Noch niemand gewählt")+(anSelSum() ? " · "+esc(anSelSum()) : "")+ic("chev")+"</button>";
   var ok = E.aud==="fr" ? FR.friends.length > 0 || (cr && E.subs) : nSel > 0 || (cr && E.subs);
+  // Ferdinand 08.12.: Mitteilung und Story wählbar (Standard: beides an)
+  h += "<div class=\"ag-grp hl-isl an-opts\"><button type=\"button\" class=\"hl-row1 an-r\" data-act=\"annt\" aria-pressed=\""+E.nt+"\"><span class=\"hl-ri\">"+ic("bell")+"</span><span class=\"hl-rt\">Mitteilung senden<small>Bei ihnen unter Mitteilungen</small></span>"+anTgl(E.nt)+"</button>"+
+    "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"anst\" aria-pressed=\""+E.st+"\"><span class=\"hl-ri\">"+ic("camera")+"</span><span class=\"hl-rt\">Als Story teilen<small>"+stDur()+" Std. in ihrer Story-Leiste</small></span>"+anTgl(E.st)+"</button></div>";
   h += "<button type=\"button\" class=\"an-main\" data-act=\"ansave\""+(ok ? "" : " disabled")+">"+ic("send")+"<span>"+(E.id ? "Speichern" : "Ankündigen")+"</span></button>";
   var until = E.z ? (E.d && (E.to || E.from)) || "" : E.to || "";
   h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+" · Tipps siehst nur du</p>";
@@ -233,9 +236,10 @@ function anSave(){
   x.src = E.src; x.kind = E.z ? "z" : "t"; x.z = E.name; x.o = E.o; x.msg = String(E.msg||"").trim().slice(0, 300);
   x.from = E.d ? E.from||"" : ""; x.to = E.d ? (E.to || "") : "";
   if(E.z && x.from && !x.to) x.to = x.from;
-  x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now();
+  x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now(); x.nt = E.nt ? true : false; var wantSt = !!E.st;
   var go = function(subs){ var rcp = anRcp(x, subs); var n = rcp.length;
-    var isNew = !E.id; anWrite(x, rcp, {}).then(function(r){ if(isNew && n && r && r.ok) anStory(x, rcp); if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
+    var s0 = x.stid && stOwnGet(x.stid), hasSt = !!(s0 && stLive(s0)); if(!wantSt && hasSt) anStoryDel(x);
+    anWrite(x, rcp, {}).then(function(r){ if(wantSt && !hasSt && n && r && r.ok) anStory(x, rcp); if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
   if(x.subs && fbDb) subRef(anMe()).collection("by").limit(5000).get().then(function(qs){ go(qs.docs.map(function(d){ return d.id; })); }, function(){ go([]); });
   else go(x.subs ? (typeof ANTSUBS!=="undefined" ? ANTSUBS : []) : []);
 }
@@ -404,6 +408,8 @@ function anAct(a, t){
     case "angrp": if(ANED){ var i = ANED.grp.indexOf(v); if(i > -1) ANED.grp.splice(i, 1); else ANED.grp.push(v); anRender(); } break;
     case "anfr": if(ANED){ if(t.getAttribute("data-grp")){ toast("Über eine gewählte Gruppe dabei", false); break; } var j = ANED.sel.indexOf(v); if(j > -1) ANED.sel.splice(j, 1); else ANED.sel.push(v); anRender(); } break;
     case "ansubs": if(ANED){ ANED.subs = !ANED.subs; anRender(); } break;
+    case "annt": if(ANED){ ANED.nt = !ANED.nt; anRender(); } break;
+    case "anst": if(ANED){ ANED.st = !ANED.st; anRender(); } break;
     case "ansave": anSave(); break;
     case "anedit": var x = anGet(v); if(x) anEdit(x.src, x.id); break;
     case "anend": anEnd(v); break;

@@ -6839,3 +6839,4 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button .cm-t b{font-weight:500}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button.cm-del{border-radius:15px}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide):has(.cm-h) > button:not(.cm-del){padding:9px 12px}
+#anPop .an-card .an-opts{background:var(--chip);box-shadow:none;border:0;border-radius:20px;margin:18px 16px 0}#anPop .an-opts .hl-row1{background:transparent}
