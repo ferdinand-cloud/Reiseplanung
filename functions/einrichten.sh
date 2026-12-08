@@ -49,6 +49,9 @@ role "service-$NUM@gcp-sa-pubsub.iam.gserviceaccount.com" roles/iam.serviceAccou
 # firebase deploy prüft diese Rechte und will sie sonst selbst setzen (dürfte es nicht): hier vorab vergeben
 role "$NUM-compute@developer.gserviceaccount.com" roles/run.invoker || true
 role "$NUM-compute@developer.gserviceaccount.com" roles/eventarc.eventReceiver || true
+role "service-$NUM@gcp-sa-eventarc.iam.gserviceaccount.com" roles/eventarc.serviceAgent || true
+role "push-chat@$PROJ.iam.gserviceaccount.com" roles/serviceusage.serviceUsageConsumer
+role "notbremse@$PROJ.iam.gserviceaccount.com" roles/serviceusage.serviceUsageConsumer
 # Hochlade-Konto darf die Projekt-Rechte nur LESEN (zum Prüfen), nicht ändern
 role "$DEP" roles/iam.securityReviewer
 
