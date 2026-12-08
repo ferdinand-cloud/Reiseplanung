@@ -140,8 +140,8 @@ function openDayPop(forId, mv){
   var rv = dayPopFor ? visitsOf(dayPopFor).map(function(v){ return v.k; }) : [];
   var tk = todayKey(), h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\"><div class=\"pop-head\"><h4>"+(dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list daylist\">";
   var ao = allOn();
-  if(!dayPopFor && k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcp = rcStops(cur); h += "<button type=\"button\" class=\"dayall dprc\" data-act=\"recap\" data-day=\""+cur+"\">"+ic("play")+(rcp.pre ? "Vorschau des Tages" : "Rückblick des Tages")+"</button>"; } // früher im ⋯ des Tages
   if(!dayPopFor) h += "<button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage anzeigen</button>";
+  if(!dayPopFor && k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcp = rcStops(cur); h += "<button type=\"button\" class=\"dprc\" data-act=\"recap\" data-day=\""+cur+"\">"+ic("play")+(rcp.pre ? "Vorschau des Tages" : "Rückblick des Tages")+"</button>"; } // früher im ⋯ des Tages
   var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null;
   if(zfit) h += "<p class=\"note dp-fit\">"+ic("pin", "ii")+"Passend: Tage in "+esc(zfit.n)+"</p>";
   days().forEach(function(d){

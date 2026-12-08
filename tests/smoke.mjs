@@ -146,6 +146,8 @@ async function click(sel){
   // Filter-Bereich (Ferdinand 08.12.): Linien sind eine eigene Seite – erneutes Antippen des Pfeils = ‹ zurück; × des Karten-Menüs schließt erst den Bereich darüber
   const lnm = /^#lnBtn-(sub|bus)$/.exec(sel), lpg = await page.evaluate(() => { const s = document.getElementById("laySub"); return s && !s.hidden ? (s.getAttribute("data-pg") || "-") : ""; });
   if(lnm && lpg && lpg!=="-"){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); if(lpg===lnm[1]) return; }
+  const dfm = /^\[data-act=dfold\]\[data-m=(\w+)\]$/.exec(sel);
+  if(dfm && lpg && lpg!=="-"){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); if(lpg==="d-"+dfm[1]) return; }
   if(sel==="#lKbs [data-k=tr]" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } return; } // offener ÖPNV-Bereich: zuklappen = ×
     if(sel==="#layers .l-x" && lpg){ for(let i = 0; i < 2 && await visible("#laySub"); i++){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } }
   const km = /^(?:#body )?\.dkbs \[data-act=(daymore|recap|rtoggle)\]$/.exec(sel);
@@ -157,6 +159,7 @@ async function click(sel){
   }
   const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((process.env.FULLERR ? (e.message||String(e)).split("\n").slice(0,14).join(" | ") : (e.message||String(e)).split("\n")[0])+" ("+sel+")"); } await page.waitForTimeout(250); }
 // „Auf der Karte“ (Aufbau 2E, Entwurf B): runde Knöpfe statt Kästchen – Tests schalten über den Knopf, sonst über das Kästchen
+async function lfZurueck(){ if(await page.evaluate(() => { const l = document.getElementById("laySub"); return !!l && !l.hidden && l.hasAttribute("data-pg"); })){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } } // Filter-Bereich: von der Linien-Seite zurück zur Verkehrsmittel-Liste
 async function layK2(){ const k = await page.evaluate(() => document.body.classList.contains("k2e")); if(k) await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {})))); return k; }
 async function layVis(id){ return (await layK2()) ? visible("#lKbs [data-in="+id+"]") : visible("#"+id); }
 // Filter-Bereich (#laySub) offen: das Karten-Menü dahinter schließt beim Antippen nur den Bereich – Tests schalten die Kachel dann direkt (wie ihr Knopf)
@@ -284,7 +287,7 @@ await test("Tag wählen: „Alle Tage anzeigen“ zeigt die gesamte Reise auf de
   ok(await visible("#catPop .dayall"), "Knopf „Alle Tage anzeigen“ fehlt");
   ok(await rp(`$("catPop").querySelector(".daylist button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
   await shot("alle-tage-pop");
-  await click("#catPop .dayall");
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))); await click("#catPop .dayall"); // Pop-up erst fertig einblenden lassen
   ok(await rp(`allOn()`), "Gesamtansicht nicht aktiv");
   ok(!(await visible("#catPop")), "Pop-up bleibt offen");
   ok(await rp(`$("k2h").textContent.indexOf("Alle") > -1`), "Tageskreis zeigt nicht „Alle“");
@@ -1284,16 +1287,17 @@ await test("Platzhalter und erledigte Stopps: Wischen nach links zeigt „Lösch
   const swipeHold = async (sel, dxs) => { const b = await page.locator(sel).boundingBox(); const y = b.y + b.height/2, x0 = b.x + b.width - 30;
     await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
     for(const d of dxs){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + d, y}]}); await page.waitForTimeout(16); } };
-  await page.locator(`#body li.plh[data-id="${sid}"]`).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(700); await page.evaluate(id => { const e = document.querySelector('#body li.plh[data-id="'+id+'"]'); if(e) e.scrollIntoView({block:"center"}); }, sid); await page.waitForTimeout(300);
   await swipeHold(`#body li.plh[data-id="${sid}"] > .stc`, [-10, -30, -60, -90]);
   ok(await page.evaluate(id => { const r = document.querySelector('#body li.plh[data-id="'+id+'"] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }, sid), "Platzhalter: „Löschen“ beim Wischen nicht sichtbar");
   ok(await page.locator(`#body li.plh[data-id="${sid}"] > .swl`).count()===0, "Platzhalter hat „Zurück in die Wunschliste“");
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
-  await page.waitForTimeout(200); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen");
-  { const rb = await page.locator(`#body li.plh[data-id="${sid}"] > .swr`).boundingBox(); await page.mouse.click(rb.x + rb.width - 40, rb.y + rb.height/2); } await page.waitForTimeout(300); // sichtbarer Teil rechts
+  await page.waitForFunction(id => { const l = document.querySelector('#body li.plh[data-id="'+id+'"]'); return l && l.classList.contains("open"); }, sid, {timeout:3000}).catch(() => {}); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`) && await rp(`$("body").querySelector('li.plh[data-id="${sid}"]').classList.contains("open")`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen");
+  await page.waitForTimeout(400); { const rb = await page.locator(`#body li.plh[data-id="${sid}"] > .swr`).boundingBox(); await page.mouse.click(rb.x + rb.width - 40, rb.y + rb.height/2); } await page.waitForTimeout(300); // sichtbarer Teil rechts
   ok(await rp(`ord(cur).indexOf("${sid}") < 0`), "Platzhalter nicht gelöscht");
   // erledigter Stopp: ebenfalls „Löschen“ sichtbar
-  await rp(`(function(){ cur = "${Y}"; doneShow = true; renderAll(); return true; })()`); await page.waitForTimeout(300);
+  await rp(`(function(){ cur = "${Y}"; doneShow = true; renderAll(); return true; })()`); await page.waitForTimeout(800);
+  await page.evaluate(() => { const e = document.querySelector("#body li.st.done[data-id=p4]"); if(e) e.scrollIntoView({block:"center"}); }); await page.waitForTimeout(300);
   await swipeHold(`#body li.st.done[data-id=p4] > .stc`, [-10, -30, -60, -90]);
   ok(await page.evaluate(() => { const r = document.querySelector('#body li.st.done[data-id=p4] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }), "Erledigter Stopp: „Löschen“ beim Wischen nicht sichtbar");
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
@@ -2159,7 +2163,7 @@ await test("ÖPNV nach Kartenausschnitt: Linien und Bezirke aus OpenStreetMap (L
   ok(/1 von 2/.test(await page.locator("label:has(#ld-tram)").innerText()), "Zähler der Tram-Linien fehlt");
   // Busse erst bei Bedarf und erst auf Straßenebene
   ok(!OVQ.some(q => /trolleybus\)\$"\]\([^)]*\)->\.r/.test(q)), "Busse werden ohne Bedarf geladen");
-  await page.locator("#ld-bus").check(); await click("[data-act=dfold][data-m=bus]");
+  await lfZurueck(); await page.locator("#ld-bus").check(); await click("[data-act=dfold][data-m=bus]");
   ok((await page.locator("#dLines-bus").innerText()).includes("Heranzoomen"), "Kein Hinweis, dass Busse erst näher erscheinen");
   await jump(-9.14, 38.715, 14.5);
   await page.waitForFunction(() => window.__rp("!!VV.bus"), null, {timeout:5000}); await page.waitForTimeout(100);
@@ -2358,6 +2362,7 @@ await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Aus
   await click("[data-act=dfold][data-m=metro]");
   await click("#dLines-metro [data-id='metro:U2']");
   ok(await rp(`DOFF["metro:U2"] && JSON.stringify(map.getFilter("tl-rail")).indexOf("metro:U2") > -1`), "Linie lässt sich nicht ausblenden");
+  await lfZurueck();
   await page.locator("#ld-bus").check(); await page.waitForTimeout(100);
   ok(await rp(`map.getLayoutProperty("tl-bus","visibility")==="visible"`), "Busse aus Transitland nicht sichtbar");
   await shot("transitland-menue");
@@ -4008,9 +4013,10 @@ await test("Leerer Tag: „Ort hinzufügen“ öffnet die Suche in „Neu entdec
   const has = await rp(`(function(){ var d = days().filter(function(D){ return !ord(D.key).filter(function(x){ return !isHStop(x); }).length; })[0]; if(!d) return false; cur = d.key; tab = "day"; renderSheet(); return true; })()`);
   ok(has, "Kein leerer Tag in den Testdaten");
   await page.waitForTimeout(150);
-  ok(await visible("#body .dempty [data-act=dayadd]"), "Knopf „Ort hinzufügen“ im leeren Tag fehlt");
-  ok(await rp(`wishes().length > 0`) === (await page.locator("#body .dempty [data-tab=wish]").count() === 1), "„Aus Wunschliste“ passt nicht zu den offenen Wünschen");
-  await click("#body .dempty [data-act=dayadd]"); await page.waitForTimeout(250);
+  const K2P = await rp(`k2() && !isRO()`), AD = K2P ? "#body .k2add[data-act=dayadd]" : "#body .dempty [data-act=dayadd]"; // Telefon: ein Knopf „Ort hinzufügen“ unten, Gemerkt über den Umschalter
+  ok(await visible(AD), "Knopf „Ort hinzufügen“ im leeren Tag fehlt");
+  if(!K2P) ok(await rp(`wishes().length > 0`) === (await page.locator("#body .dempty [data-tab=wish]").count() === 1), "„Aus Wunschliste“ passt nicht zu den offenen Wünschen");
+  await click(AD); await page.waitForTimeout(250);
   ok(await visible("#srchPop") && await rp(`srch.src==="neu"`), "Suche nicht in „Neu entdecken“ geöffnet");
   ok((await page.locator("#srCats [data-act=srcat]").first().getAttribute("aria-label"))==="Alle Arten", "Erster Arten-Knopf ist nicht „Alle Arten“");
   await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
@@ -4701,7 +4707,7 @@ await test("Gruppe am Tag: Spots zusammenfassen – Kopfzeile im Tagesplan, Tage
   await rp(`(function(){ setSheet("full"); return true; })()`); await page.waitForTimeout(400);
   await page.evaluate(() => { const e = document.querySelector("#body li.dgh"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagesplan");
   // Tagebuch: Gruppe als ein Eintrag, zugeklappt; aufgeklappt einzelne Spots
-  await rp(`(function(){ ${JSON.stringify(ids)}.forEach(function(k){ T().done[k] = Date.now(); }); setDView("j"); hideDone = false; renderAll(); return true; })()`);
+  await rp(`(function(){ ${JSON.stringify(ids)}.forEach(function(k){ T().done[k] = Date.now(); }); if(k2()) setTripMode("view"); else setDView("j"); hideDone = false; renderAll(); return true; })()`); // Telefon: Tagebuch steckt in der Ansicht
   ok(await rp(`$("body").querySelectorAll(".jlist > .jgrp").length===1 && $("body").querySelectorAll(".jlist > li > .jcard[data-act=jopen]").length===2 && !$("body").querySelector(".jg-l")`), "Tagebuch zeigt die Gruppe nicht als einen zugeklappten Eintrag");
   ok(await rp(`/2 Spots/.test($("body").querySelector(".jg-h").textContent)`), "Anzahl Spots fehlt im Tagebuch-Eintrag");
   await page.evaluate(() => { const e = document.querySelector("#body .jgrp"); if(e) e.scrollIntoView({block:"center"}); }); await shot("gruppe-tagebuch-zu");
@@ -4714,7 +4720,7 @@ await test("Gruppe am Tag: Spots zusammenfassen – Kopfzeile im Tagesplan, Tage
   // Chat: Tag teilen nennt die Gruppe
   ok(await rp(`(function(){ var o = chDayFrom(cur); return o.st.filter(function(s){ return s.g==="Brooklyn Bridge"; }).length===2 && chDayCard(o, "x").indexOf("ch-dyg") > -1; })()`), "Tag im Chat zeigt die Gruppe nicht");
   // Auflösen über die Kopfzeile, mit Rückfrage; Reise-Gruppe bleibt
-  await rp(`(function(){ T().done = {}; setDView("p"); select(null); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  await rp(`(function(){ T().done = {}; setTripMode("edit"); setDView("p"); select(null); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
   await click("#body li.dgh [data-act=dgedit]");
   ok(await visible("#catPop .dg-del"), "Auflösen fehlt beim Bearbeiten");
   await click("#catPop .dg-del");
@@ -4952,7 +4958,7 @@ await test("Ebene Wünsche aus: nach Listenwechsel und Einklappen keine Wunsch-P
 await test("Wunschliste: kleine Abstände Suche → Filter-Chips → Kacheln; Tageskopf → Route", async () => {
   await seed();
   await rp(`T().places.p6.park = 1; select(null); tab = "wish"; setSheet("full"); renderSheet();`); await page.waitForTimeout(300);
-  const g = await rp(`(function(){ var r = function(s){ return document.querySelector("#body "+s).getBoundingClientRect(); }; var a = r(".wtop"), b = r(".fchips"), c = r("#wishRes .wtiles"); return {g1: b.top - a.bottom, g2: c.top - b.bottom}; })()`);
+  const g = await rp(`(function(){ var r = function(s){ return document.querySelector("#body "+s).getBoundingClientRect(); }; var a = r(".wtop"), b = r(".fchips"), c = document.querySelector("#body .k2sugs, #wishRes .wtiles").getBoundingClientRect(); return {g1: b.top - a.bottom, g2: c.top - b.bottom}; })()`);
   ok(g.g1 >= 4 && g.g1 <= 12, "Abstand Suche → Chips zu groß/klein: "+g.g1);
   ok(g.g2 >= 4 && g.g2 <= 12, "Abstand Chips → Kacheln zu groß/klein: "+g.g2);
   await rp(`tab = "day"; renderSheet();`); await page.waitForTimeout(300);
