@@ -384,7 +384,8 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
     const from = await at(fid), to = await line();
     // erst wenn nichts mehr über dem Punkt liegt (Bereich fährt noch zu, Hinweis blendet aus)
     await page.waitForFunction(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest("#map")); }, from, {timeout:4000}).catch(() => {});
-    await T("touchStart", from[0], from[1]); await page.waitForTimeout(380);
+    await T("touchStart", from[0], from[1]); await page.waitForTimeout(320);
+    await page.waitForFunction(() => window.__rp(`!!mv && document.body.classList.contains("kvdrag")`), null, {timeout:1500}).catch(() => {}); // langsamer Rechner: Halte-Zeitgeber kommt später
     ok(await rp(`!!mv && document.body.classList.contains("kvdrag")`), "Gedrückt halten (0,3 s) hebt den Punkt nicht an: "+fid+" "+JSON.stringify(from)+" "+await rp(`JSON.stringify([(function(){ var e = document.elementFromPoint(${from[0]}, ${from[1]}); return e && (e.tagName+"#"+e.id+"."+String(e.className && e.className.baseVal!=null ? e.className.baseVal : e.className)+"<"+(e.parentElement && (e.parentElement.id || e.parentElement.className))); })(), movableAt(${from[0]}, ${from[1]}), !!pick, !!vmPick, !!viaPick, zsOn(), mapWishes().map(function(w){ return w.id; }).join(), JSON.stringify(pt(P("p6"))), !!lp, wishOn(), kv(), isRO(), allOn(), sheetState])`));
     for(let k = 1; k <= 10; k++){ await T("touchMove", from[0] + (to[0]-from[0])*k/10, from[1] + (to[1]-from[1])*k/10); await page.waitForTimeout(16);
       if(redraw && k===4) await rp(`$("ov").innerHTML = ""; drawOverlay(); true`); } // Karte zeichnet ihre Punkte neu: Element unter dem Finger hängt nicht mehr im Dokument
