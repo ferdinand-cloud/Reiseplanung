@@ -347,13 +347,27 @@ await test("Statusleiste: Karte reicht bis oben, Glas-Unschärfe unter der Statu
   const g = await page.evaluate(() => { const b = s => { const e = document.querySelector(s), r = e.getBoundingClientRect(), c = getComputedStyle(e); return {t:Math.round(r.top), h:Math.round(r.height), pe:c.pointerEvents, bf:c.backdropFilter || c.webkitBackdropFilter, par:e.parentElement.id}; };
     return {map:b("#map"), m:b("#sbMap"), l3:b("#sbMap i:nth-child(3)"), bar:b("#sbBar"), hit:document.elementFromPoint(200, 30).closest("#sbMap,#sbBar") ? "schleier" : "frei"}; });
   ok(g.map.t===0, "Karte beginnt nicht ganz oben: "+g.map.t);
-  ok(g.m.par==="map" && g.m.t===0 && g.m.h >= 85 && g.m.h <= 95, "Glas-Schleier der Karte nicht rund doppelt so hoch wie die Statusleiste (47 px): "+JSON.stringify(g.m));
+  ok(g.m.par==="map" && g.m.t===0 && g.m.h >= 58 && g.m.h <= 68, "Glas-Schleier der Karte reicht nicht nur knapp unter die Statusleiste (47 px, Faktor 1,35 – IMG_3339: begann zu früh): "+JSON.stringify(g.m));
   ok(/blur/.test(g.l3.bf) && g.l3.h < g.m.h, "Unschärfe nimmt nach oben nicht zu: "+JSON.stringify(g.l3));
   ok(g.bar.t===0 && g.bar.h===47 && /blur/.test(g.bar.bf), "Unschärfe über Seiten nicht in Höhe der Statusleiste: "+JSON.stringify(g.bar));
   ok(g.m.pe==="none" && g.bar.pe==="none" && g.hit==="frei", "Schleier fängt Tipps ab: "+JSON.stringify(g));
   // Seiten (Profil) liegen über dem Karten-Schleier, die Unschärfe in Höhe der Statusleiste liegt darüber
   ok(await page.evaluate(() => +getComputedStyle(document.querySelector("#sbBar")).zIndex > 9000 && getComputedStyle(document.querySelector("#sbMap")).zIndex==="3"), "Ebenen des Schleiers falsch");
   await shot("statusleiste-glas");
+}, {safe:{top:47, bottom:34}});
+await test("Statusleiste: App vom Home-Bildschirm füllt den Bildschirm bis unten (iOS-Fehler kurze Fläche, IMG_3339), Seite wird nie scrollbar", async () => {
+  await seed();
+  // die Regel gegen die zu kurze Fläche gibt es nur für die installierte App
+  const rule = () => page.evaluate(() => { let hit = ""; for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; } for(const r of rs) if(r.media && /display-mode:\s*standalone/.test(r.media.mediaText)) for(const q of r.cssRules) if(q.selectorText==="html" && q.style.minHeight) hit = q.style.minHeight; } return hit; });
+  const mh = await rule(); ok(/100lvh/.test(mh) && /safe-area-inset-top/.test(mh), "Regel html{min-height} für die installierte App fehlt: "+mh);
+  const dims = () => page.evaluate(() => ({ih:innerHeight, html:Math.round(document.documentElement.getBoundingClientRect().height), sh:document.documentElement.scrollHeight, sy:(window.scrollTo(0, 200), window.scrollY), tb:Math.round(document.querySelector("#tabbar").getBoundingClientRect().bottom)}));
+  const a = await dims();
+  // das Test-Chromium kann „installiert“ nicht nachstellen → die Regel direkt anwenden und ihre Wirkung messen
+  await page.evaluate(v => { document.documentElement.style.minHeight = v; }, mh); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => getComputedStyle(document.documentElement).minHeight!=="0px" && getComputedStyle(document.documentElement).minHeight!=="auto"), "Browser versteht die Regel nicht");
+  const b = await dims();
+  ok(b.html >= b.ih && b.sy===0 && b.sh <= b.ih, "Installierte App: Seite nicht bildschirmhoch oder scrollbar: "+JSON.stringify(b));
+  ok(b.tb===a.tb && b.ih - b.tb <= 34 + 6, "Leiste unten sitzt nicht direkt über dem Home-Balken: "+JSON.stringify({a, b}));
 }, {safe:{top:47, bottom:34}});
 await test("Statusleiste: ohne Statusleiste über der Seite (Browser) ist der Glas-Schleier 0 px hoch", async () => {
   await seed();
