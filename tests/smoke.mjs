@@ -9999,7 +9999,8 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
     for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1-x0)*i/n, y:y + i}]}); await page.waitForTimeout(16); }
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450); };
   const now = () => rp(`swpNow()`);
-  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swb-dim,.swp-in") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.translate));
+  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swp-mv,.swp-dim:not([hidden]),.tabbar.swp") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.transform)
+    && document.querySelectorAll(".profview:not([hidden])").length <= 1);
   await rp(`setSheet("min")`); await page.waitForTimeout(400);
   ok(await now()==="tbMap", "Start nicht auf der Karte");
   const c0 = await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
@@ -10044,6 +10045,24 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   await rp(`openChPage()`); await page.waitForTimeout(400);
   await swipe(320, 40, 500);
   ok(["bellBtn", "tbProf"].includes(await now()) && await clean(), "Von „Chats“ nach links wischen öffnet nicht die nächste Seite: "+await now());
+  // schneller kurzer Wisch (Schwung) wechselt; zweiter Wisch während der Fahrt landet genau eine Seite weiter, nie auf einer falschen
+  await rp(`openLsPage()`); await page.waitForTimeout(600);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [285, 255, 215, 170]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(12); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(40);
+  ok(await rp(`!!SWP.g && SWP.g.to && SWP.g.to.id==="tbDisc"`), "Schneller kurzer Wisch (Schwung) fährt nicht zur nächsten Seite");
+  await swipe(320, 40, 560); await page.waitForTimeout(200);
+  ok(await now()==="tbSearch" && await clean(), "Schwung-Wisch + Wisch während der Fahrt landet nicht genau zwei Seiten weiter (Suche): "+await now());
+  // Seite folgt dem Finger 1:1, Auswahl in der Leiste gleitet mit
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [290, 270, 240, 200, 150, 100]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(20); }
+  await page.waitForTimeout(60);
+  const mid = await page.evaluate(() => { const c = document.getElementById("gsView"), n = document.getElementById("chView"), p = document.getElementById("tbPill");
+    return {c:c.getBoundingClientRect().left, n:n.hidden ? null : n.getBoundingClientRect().left, px:parseFloat(p.style.getPropertyValue("--x")), a:document.getElementById("tbSearch").offsetLeft, b:document.getElementById("tbChat").offsetLeft}; });
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(mid.c < -165 && mid.c > -205 && mid.n!==null && Math.abs(mid.n - mid.c - W) < 2, "Seiten folgen dem Finger nicht 1:1: "+JSON.stringify(mid));
+  ok(mid.px > mid.a + 2 && mid.px < mid.b - 2, "Auswahl in der Leiste gleitet nicht mit: "+JSON.stringify(mid));
+  ok(await now()==="tbChat" && await clean(), "Langsamer Zug über die Hälfte wechselt nicht: "+await now());
   // letzte Seite: nach links passiert nichts
   await rp(`openProfile()`); await page.waitForTimeout(400);
   await swipe(320, 40, 150);
