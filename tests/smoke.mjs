@@ -10440,7 +10440,10 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   // Ferdinand 08.12.: auch bei Wünsche/Cafés bleibt das Karten-Menü stehen (zugeklappte Kategorien nehmen keinen Platz ein)
   const lay = () => page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return [r.top, r.height].map(Math.round).join(); });
   ok(await page.evaluate(() => ["wishCats","poiCats"].every(id => document.getElementById(id).getBoundingClientRect().height===0)), "zugeklappte Kategorien nehmen im Karten-Menü Platz ein");
-  const w1 = await lay();
+  // erst messen, wenn das Karten-Menü zur Ruhe gekommen ist (Hinweise wie „Bezirke werden geladen“ kommen asynchron – unter Last im Volltest später)
+  const still = async () => { let a = await lay(); for(let i = 0; i < 10; i++){ await page.waitForTimeout(150); const b = await lay(); if(a===b) return a; a = b; } return a; };
+  await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  const w1 = await still();
   await page.locator("#lKbs [data-k=wish]").click(); await page.waitForTimeout(400);
   const w2 = await lay(); ok(w1===w2, "Karten-Menü verändert sich beim Öffnen von Wünsche: "+w1+" → "+w2);
   ok(await page.evaluate(() => document.getElementById("lsT").textContent==="Wünsche" && document.getElementById("laySub").contains(document.getElementById("wishCats"))) && await visible("#wishCats .pc"), "Wünsche-Filter nicht im Bereich");
@@ -10449,7 +10452,7 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   await page.mouse.click(195, (await page.locator("#layers .l-hd b").boundingBox()).y + 8); await page.waitForTimeout(250);
   ok(!(await visible("#laySub")) && await visible("#layers") && await rp(`layers.wish`)===w0, "Tipp aufs Karten-Menü schließt den Filter-Bereich nicht (oder schaltet um)");
   // Cafés: Kategorien; Tipp auf die Karte schließt alles
-  const p1 = await lay();
+  const p1 = await still();
   await page.locator("#lKbs [data-k=poi]").click(); await page.waitForTimeout(400);
   const p2 = await lay(); ok(p1===p2, "Karten-Menü verändert sich beim Öffnen von Cafés: "+p1+" → "+p2);
   ok(await page.evaluate(() => /Cafés/.test(document.getElementById("lsT").textContent)) && await visible("#poiCats .pc"), "Cafés-Filter nicht im Bereich");
