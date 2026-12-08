@@ -642,6 +642,7 @@ document.addEventListener("click", function(e){
     case "ntread": NT.items.forEach(function(x){ x.read = true; }); ntSave(); ntBadge(); if(ntPage) renderNt(); else openSettings(); break;
     case "ntclear": NT.items = []; ntSave(); ntBadge(); ntKind = "all"; if(ntPage) renderNt(); else openSettings(); break;
     case "muellscan": MUELL = null; muellScan(); break;
+    case "muellclean": askConfirm("Reste entfernen?", "Gelöscht werden nur die gezählten Reste gelöschter Orte und Reisen. Das lässt sich nicht rückgängig machen.", "Entfernen", muellClean); break;
     case "accview": accGo(t.getAttribute("data-v")); unameMsg = ""; openSettings(); var fi = $(accView==="search" ? "frQ" : "unIn"); if(fi && accView!=="main") fi.focus(); break;
     case "folfol": folFollow(t.getAttribute("data-uid"), t.getAttribute("data-name")); if(gsPage) setTimeout(renderGs, 600); break;
     case "folunf": folUnfollow(t.getAttribute("data-uid")); break;

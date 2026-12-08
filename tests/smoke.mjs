@@ -11687,6 +11687,37 @@ await test("Altlasten: Datenmüll prüfen (Konto › Daten) zählt Reste gelösc
   await rp(`closeSettings(); fbDb = null; MUELL = null; myTrips = __myt; true`);
 });
 
+await test("Altlasten: Reste entfernen (Datenmüll) löscht nach Bestätigung nur die gezählten Reste", async () => {
+  // Ferdinand 08.12.2026: Freigabe per Karte – Knopf „Reste entfernen“, gelöscht wird erst auf seinen Tipp
+  await seed();
+  await rp(`(function(){
+    window.__md = [];
+    var t = T(); t.rating = {p1:3, weg1:4}; t.notes = {weg1:"x"}; t.rateU = {u_me:{weg2:2, p1:5}}; t.photos.weg1 = ["ph_x", "ph_k"]; t.photos.p1 = (t.photos.p1||[]).concat(["ph_k"]); t.capt = {ph_x:"a", ph_k:"b"}; save();
+    var tid = S.cur, docs = [{id:tid, v:{owner:"u_me", members:["u_me"], viewers:[], json:JSON.stringify(t), name:"Testreise"}}, {id:"t_weg", v:{owner:"u_me", members:["u_me"], json:"", deleted:true, name:"Alte Reise"}}];
+    var mk = function(path){ var f = function(){}; return new Proxy(f, {get:function(o, k){ if(k==="then") return undefined; return function(a){ if(k==="delete") __md.push(path); if(k==="onSnapshot") return function(){}; if(k==="get") return Promise.resolve({docs:[], exists:false, size:0, data:function(){ return {}; }, forEach:function(){}}); if(/^(set|update|delete|add|commit|runTransaction)$/.test(k)) return Promise.resolve(); return mk(path+"/"+(typeof a==="string" ? a : k)); }; }}); };
+    fbDb = mk("db");
+    window.__myt = myTrips; myTrips = function(){ return {get:function(){ return Promise.resolve({docs:docs.map(function(d){ return {id:d.id, data:function(){ return d.v; }}; })}); }}; };
+    window.__tps = tripPurgeSubs; window.__tp = []; tripPurgeSubs = function(id){ __tp.push(id); return Promise.resolve(0); };
+    muellRest = function(path, body){
+      if(/runAggregationQuery$/.test(path)) return Promise.resolve([{result:{aggregateFields:{n:{integerValue:/t_weg/.test(path) && body.structuredAggregationQuery.structuredQuery.from[0].collectionId==="photos" ? "2" : "0"}}}}]);
+      return Promise.resolve([{document:{name:"x/photos/ph_alt", fields:{place:{stringValue:"weg9"}}}}, {document:{name:"x/photos/ph_k", fields:{place:{stringValue:"weg1"}}}}]); };
+    closeMenus(); accView = "s-muell"; MUELL = null; openSettings(); })(); true`);
+  await page.waitForTimeout(600);
+  ok(await visible('#acctPop [data-act=muellclean]'), "Knopf „Reste entfernen“ fehlt");
+  ok(await rp(`__md.length===0 && __tp.length===0`), "Vor dem Tipp wurde schon gelöscht");
+  await page.locator('#acctPop [data-act=muellclean]').click(); await page.waitForTimeout(200);
+  ok(await visible('#cfPop .cf-ok'), "Keine Rückfrage vor dem Entfernen");
+  ok(await rp(`__md.length===0`), "Rückfrage allein hat gelöscht");
+  await page.locator('#cfPop .cf-ok').click(); await page.waitForTimeout(400);
+  const r = await rp(`(function(){ var t = T(); return JSON.stringify({rating:t.rating, notes:t.notes, rateU:t.rateU, photos:Object.keys(t.photos), p1ph:t.photos.p1.indexOf("ph_k")>-1, capt:t.capt, del:__md, tp:__tp}); })()`);
+  const o = JSON.parse(r);
+  ok(o.rating && o.rating.p1===3 && !("weg1" in o.rating) && !("weg1" in (o.notes||{})) && o.rateU.u_me.p1===5 && !("weg2" in o.rateU.u_me), "Verwaiste Einträge nicht (nur) entfernt: "+r);
+  ok(o.photos.indexOf("weg1") < 0 && o.p1ph && o.capt.ph_k==="b" && !("ph_x" in o.capt), "Fotoliste falsch bereinigt: "+r);
+  ok(o.del.some(d => /photos\/ph_x$/.test(d)) && o.del.some(d => /photos\/ph_alt$/.test(d)) && !o.del.some(d => /ph_k$/.test(d)), "Falsche Foto-Dokumente gelöscht: "+r);
+  ok(o.tp.length===1 && o.tp[0]==="t_weg", "Gelöschte Reise nicht geleert: "+r);
+  await rp(`closeSettings(); fbDb = null; MUELL = null; myTrips = __myt; tripPurgeSubs = __tps; true`);
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

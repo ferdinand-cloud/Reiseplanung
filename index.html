@@ -9446,8 +9446,8 @@ function muellScan(){
       var t = S.trips[id] && !S.trips[id].seed ? S.trips[id] : data, o = muellOrphans(t), refd = {};
       Object.keys(t.photos||{}).forEach(function(k){ (t.photos[k]||[]).forEach(function(x){ refd[x] = 1; }); });
       return muellPhotoPlaces(id).then(function(ps){
-        var lost = ps ? ps.filter(function(p){ return p.place && !(t.places||{})[p.place] && !refd[p.id]; }).length : null;
-        return {id:id, name:name, del:false, phDoc:lost, keys:o.keys, places:Object.keys(o.ids).length, phRef:o.ph};
+        var lost = ps ? ps.filter(function(p){ return p.place && !(t.places||{})[p.place] && !refd[p.id]; }).map(function(p){ return p.id; }) : null;
+        return {id:id, name:name, del:false, phDoc:lost ? lost.length : null, lost:lost || [], keys:o.keys, places:Object.keys(o.ids).length, phRef:o.ph};
       });
     }));
   }).then(function(rows){
@@ -9457,7 +9457,7 @@ function muellScan(){
 }
 function muellN(n, one, more){ return n===null ? "? "+more+" (nicht lesbar)" : n+" "+(n===1 ? one : more); }
 function muellHTML(){
-  var h = "<p class=\"ag-note\">Zählt Reste aus der Zeit, bevor Löschen alles mitnahm. Es wird nur gelesen, nichts gelöscht.</p>";
+  var h = "<p class=\"ag-note\">Zählt Reste aus der Zeit, bevor Löschen alles mitnahm. Prüfen liest nur; gelöscht wird erst mit „Reste entfernen“.</p>";
   if(!acct.user || !fbDb) return h+"<p class=\"ag-note\">Nur angemeldet möglich.</p>";
   if(!MUELL || MUELL.busy){ if(!MUELL) setTimeout(muellScan, 0); return h+"<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geprüft …</b></span></div></div>"; }
   if(MUELL.err) return h+"<p class=\"ag-note\">"+esc(MUELL.err)+"</p><div class=\"ag-grp ag-mt\"><button type=\"button\" class=\"ag-row\" data-act=\"muellscan\"><span><b>Erneut prüfen</b></span></button></div>";
@@ -9475,7 +9475,33 @@ function muellHTML(){
     h += "</div>";
   }
   h += "<div class=\"ag-grp ag-mt\"><button type=\"button\" class=\"ag-row\" data-act=\"muellscan\"><span><b>Erneut prüfen</b></span></button></div>";
+  if(R.length) h += "<p class=\"ag-note\">„Reste entfernen“ löscht nur die oben gezählten Reste. Orte, Fotos an bestehenden Orten und alles andere bleiben.</p><button type=\"button\" class=\"btn deltrip ag-kill\" data-act=\"muellclean\""+(MUELL.cleaning ? " disabled" : "")+">"+ic("del")+(MUELL.cleaning ? "Wird entfernt …" : "Reste entfernen")+"</button>";
   return h;
+}
+/* Reste entfernen (Ferdinand 08.12.2026: erst nach seiner Freigabe, nur auf seinen Tipp): genau das, was muellScan gezählt hat */
+function muellCleanTrip(t){ // verwaiste Einträge aus der Reise nehmen; gibt Foto-IDs zurück, die nur an gelöschten Orten hingen
+  var pl = t.places || {}, keep = {}, gone = {};
+  Object.keys(t.photos||{}).forEach(function(k){ (t.photos[k]||[]).forEach(function(x){ (pl[k] ? keep : gone)[x] = 1; }); });
+  MUELLF.forEach(function(k){ Object.keys(t[k]||{}).forEach(function(id){ if(!pl[id]) delete t[k][id]; }); });
+  ["rateU","overU"].forEach(function(k){ Object.keys(t[k]||{}).forEach(function(u){ Object.keys(t[k][u]||{}).forEach(function(id){ if(!pl[id]) delete t[k][u][id]; }); }); });
+  var ph = Object.keys(gone).filter(function(x){ return !keep[x]; });
+  ph.forEach(function(x){ if(t.capt) delete t.capt[x]; if(t.privPh) delete t.privPh[x]; });
+  if(t.cover && t.cover.ph && ph.indexOf(t.cover.ph) > -1) delete t.cover;
+  return ph;
+}
+function muellClean(){
+  if(!MUELL || MUELL.busy || MUELL.cleaning || !fbDb || !acct.user) return;
+  var rows = MUELL.rows.slice(), jobs = [];
+  MUELL.cleaning = true; refreshSettings();
+  rows.forEach(function(r){
+    if(r.del){ if(isOwnerOf(r.id) || !META[r.id]) jobs.push(tripPurgeSubs(r.id)); return; }
+    var t = S.trips[r.id]; if(isViewerOf(r.id)) return;
+    var ph = (r.lost||[]).slice();
+    if(t && r.keys) muellCleanTrip(t).forEach(function(x){ if(ph.indexOf(x) < 0) ph.push(x); });
+    ph.forEach(function(x){ delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); jobs.push(phCol(r.id).doc(x).delete().catch(function(){})); });
+  });
+  save(); renderAll();
+  Promise.all(jobs).then(function(){ setTimeout(function(){ MUELL = null; refreshSettings(); toast("Reste entfernt", false); }, 1500); });
 }
 /*@@ src/teile/06-kommentare-entdecken.js @@*/
 /* ---------- Kommentare je Punkt (trips/{id}/comments) ---------- */
@@ -27138,6 +27164,7 @@ document.addEventListener("click", function(e){
     case "ntread": NT.items.forEach(function(x){ x.read = true; }); ntSave(); ntBadge(); if(ntPage) renderNt(); else openSettings(); break;
     case "ntclear": NT.items = []; ntSave(); ntBadge(); ntKind = "all"; if(ntPage) renderNt(); else openSettings(); break;
     case "muellscan": MUELL = null; muellScan(); break;
+    case "muellclean": askConfirm("Reste entfernen?", "Gelöscht werden nur die gezählten Reste gelöschter Orte und Reisen. Das lässt sich nicht rückgängig machen.", "Entfernen", muellClean); break;
     case "accview": accGo(t.getAttribute("data-v")); unameMsg = ""; openSettings(); var fi = $(accView==="search" ? "frQ" : "unIn"); if(fi && accView!=="main") fi.focus(); break;
     case "folfol": folFollow(t.getAttribute("data-uid"), t.getAttribute("data-name")); if(gsPage) setTimeout(renderGs, 600); break;
     case "folunf": folUnfollow(t.getAttribute("data-uid")); break;

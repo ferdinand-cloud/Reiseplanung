@@ -710,3 +710,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Ursache:** Befehlskette `git commit -am … && git merge … ; … git commit -am` – der Merge mit origin/main lief in einen Konflikt am Ende von `src/app.css` (beide Seiten hatten Regeln angehängt), das folgende `git commit -am` hat die Datei samt `<<<<<<<`/`>>>>>>>` als Merge-Commit übernommen; `bauen.mjs --pruefen` prüft nur index.html = Bau aus src/, nicht Konfliktmarker.
 
 **Lösung:** Konfliktmarker entfernt (beide Regelblöcke behalten), index.html neu gebaut, SW v817. Künftig nach `git merge` den Rückgabewert prüfen und vor dem Commit `grep -n "^<<<<<<<" src/ -r` laufen lassen.
+
+## 08.12.2026 – Datenmüll: Altbestand entfernen (v822)
+- Ursache: Vor v818 ließ „Ort löschen“ Bewertung, Notiz und Fotoliste zurück (bei Ferdinand: New York, 3 Einträge zu 2 gelöschten Orten).
+- Lösung: Konto › Daten › Datenmüll prüfen hat jetzt „Reste entfernen“ (mit Rückfrage). Gelöscht wird nur, was die Prüfung gezählt hat: verwaiste Einträge, Fotos, die nur an gelöschten Orten hingen, Unter-Sammlungen endgültig gelöschter eigener Reisen. Freigabe Ferdinand per Karte 08.12. 11:10.
