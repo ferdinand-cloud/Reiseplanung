@@ -7191,11 +7191,18 @@ body.k2e .tabbar{max-width:440px;transition:max-width .28s cubic-bezier(.2,.8,.2
 body.k2e .tabbar .tb{transition:height .28s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.3,1.4,.5,1)}
 body.k2e .tabbar .tb svg{transition:width .28s,height .28s}
 body.k2e.nbo .top{z-index:130}
-body.k2e.nbo .tabbar{max-width:270px;padding:3px}
-body.k2e.nbo .tabbar .tb,body.k2e.nbo .tbpill{height:38px}
-body.k2e.nbo .tbpill{top:3px}
-body.k2e.nbo .tabbar .tb svg{width:19px;height:19px}
-body.k2e.nbo .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
+body.k2e:is(.nbo,.nbsm) .tabbar{max-width:270px;padding:3px}
+body.k2e:is(.nbo,.nbsm) .tabbar .tb,body.k2e:is(.nbo,.nbsm) .tbpill{height:38px}
+body.k2e:is(.nbo,.nbsm) .tbpill{top:3px}
+body.k2e:is(.nbo,.nbsm) .tabbar .tb svg{width:19px;height:19px}
+body.k2e:is(.nbo,.nbsm) .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
+/* Liquid Glass (Ferdinand 08.12. 13:39): durchscheinend, Inhalt dahinter verschwommen sichtbar, helle Lichtkante oben, feine Symbole */
+body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.26)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;border:.5px solid rgba(255,255,255,.7) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 0 .5px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06) !important}
+body.k2e .top .tabbar::before{background:radial-gradient(120% 140% at 15% -40%,rgba(255,255,255,.55),transparent 55%),radial-gradient(80% 120% at 95% 150%,rgba(255,255,255,.3),transparent 60%)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(60,60,66,.42),rgba(28,28,30,.3)) !important;border-color:rgba(255,255,255,.16) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 -1px 1px rgba(255,255,255,.06),0 8px 26px rgba(0,0,0,.45) !important} :root:not([data-theme="light"]) body.k2e .top .tabbar::before{opacity:.3} }
+:root[data-theme="dark"] body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(60,60,66,.42),rgba(28,28,30,.3)) !important;border-color:rgba(255,255,255,.16) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 -1px 1px rgba(255,255,255,.06),0 8px 26px rgba(0,0,0,.45) !important}
+:root[data-theme="dark"] body.k2e .top .tabbar::before{opacity:.3}
+body.k2e .tabbar .tb svg :is(path,circle,rect,line,polyline,polygon,ellipse){stroke-width:1.55}
 /* keine Leiste: Tastatur offen, deckende Formulare (Neue Reise …) */
 body.k2e.kb .top,body.k2e.nbh .top,body.k2e.welc-on .top{visibility:hidden;pointer-events:none}
 /* Planungsleiste und Kartenknöpfe eine Reihe höher */
@@ -7209,7 +7216,7 @@ body.k2e.sheetfull .sheet{border-radius:0 0 var(--nbr) var(--nbr) !important}
 /* feste Bereiche von unten */
 body.k2e #card,body.k2e #tripMenu,body.k2e #layers.layers,body.k2e #laySub:not([hidden]),body.k2e #jpMenu.lm-sheet{bottom:var(--nbx) !important;left:8px !important;right:8px !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important}
 body.k2e #layers.layers,body.k2e #laySub:not([hidden]){max-width:none;margin:0}
-body.k2e #tripMenu{top:auto !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 8px) !important}
+body.k2e #tripMenu{top:auto !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 56px) !important}
 /* Bereiche in eigener Fläche (bekannte Einträge aus WEG, gleiche Liste wie NB_STATIC in 22-leiste-unten.js; deckende Formulare ausgenommen) */
 body.k2e :is(#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,:is(#plhPop,#stArPop,#hlPop,#stayPop,#jpTrip,#zPop,#wishPop).sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)){margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 56px)) !important}
 /* feste Höhen von oben gerechnet: um den Abstand kürzer, damit oben gleich viel Karte frei bleibt */
@@ -29121,6 +29128,32 @@ function nbSync(){
   bar.addEventListener("click", function(e){
     if(!nbOn() || !document.body.classList.contains("nbo") || !e.target.closest(".tb")) return;
     WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER)) return; try { w.close(el); } catch(_){} }); });
+  }, true);
+  // Beim Scrollen nach unten wird die Kapsel klein (body.nbsm, gleiche Größe wie bei offenem Bereich), beim Scrollen nach oben wieder groß
+  var lastY = new WeakMap();
+  document.addEventListener("scroll", function(e){
+    var t = e.target===document ? document.scrollingElement : e.target; if(!t || t.nodeType!==1) return;
+    var y = t.scrollTop, p = lastY.get(t) || 0; lastY.set(t, y); // erstes Ereignis: von 0 aus gerechnet (Ereignisse kommen je Bild nur einmal)
+    if(!nbOn() || document.body.classList.contains("nbo")) return;
+    var d = y - p; if(Math.abs(d) < 3) return;
+    var sm = document.body.classList.contains("nbsm"), lim = t.scrollHeight - t.clientHeight - 2;
+    if(d > 0 && y > 30 && !sm) document.body.classList.add("nbsm");
+    else if(sm && (y <= 8 || (d < -3 && y < lim))) document.body.classList.remove("nbsm"); // am Ende federt iOS zurück – das ist kein Hochscrollen
+  }, {capture:true, passive:true});
+  bar.addEventListener("click", function(e){ if(e.target.closest(".tb")) document.body.classList.remove("nbsm"); }, true);
+  // Inhalte hinter und unter der Kapsel sind nicht antippbar (erst, wenn sie darüber liegen). Gilt nur, wenn die Kapsel oben liegt
+  // (nicht von einer Vollbild-Ebene verdeckt) – geprüft per elementFromPoint in ihrer Mitte.
+  function nbBlocks(x, y){
+    if(!nbOn()) return false; var b = document.body.classList;
+    if(b.contains("kb") || b.contains("nbh") || b.contains("welc-on")) return false;
+    var r = bar.getBoundingClientRect(); if(!r.height || y < r.top - 2) return false;
+    var hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
+    return !!(hit && hit.closest(".top"));
+  }
+  NBU.blocks = nbBlocks;
+  window.addEventListener("click", function(e){
+    if(!e.isTrusted || (e.clientX===0 && e.clientY===0) || (e.target.closest && e.target.closest(".top"))) return;
+    if(nbBlocks(e.clientX, e.clientY)){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
   }, true);
   // Kapsel wird kleiner/größer (Übergang): Pille danach neu setzen
   bar.addEventListener("transitionend", function(e){ if(e.target===bar && typeof tbPillSync==="function") tbPillSync(); });

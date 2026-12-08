@@ -291,6 +291,36 @@ await test("Navigationsleiste unten: deckendes Formular (Neue Reise) blendet die
   ok(await visible("#tripPop #tForm"), "Neue Reise nicht offen");
   ok(await page.evaluate(() => document.body.classList.contains("nbh") && getComputedStyle(document.querySelector(".top")).visibility==="hidden"), "Leiste über dem Formular Neue Reise sichtbar");
 });
+await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen klein, Inhalt hinter der Kapsel nicht antippbar", async () => {
+  await seed();
+  const g = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById("tabbar")); const p = document.querySelector("#tbMap svg path");
+    return {bf:cs.backdropFilter||cs.webkitBackdropFilter, bg:cs.backgroundImage, sw:parseFloat(getComputedStyle(p).strokeWidth)}; });
+  ok(/blur/.test(g.bf) && /rgba\(255, 255, 255, 0\.(4|1|2|3)/.test(g.bg), "Leiste nicht durchscheinend: "+JSON.stringify(g));
+  ok(g.sw < 1.8, "Symbole nicht feiner: "+g.sw);
+  // Seite scrollen: nach unten → klein, nach oben → groß
+  await rp(`openProfile(); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; const f = document.createElement("div"); f.style.height = "2000px"; f.id = "nbFill"; v.appendChild(f); });
+  await page.waitForFunction(() => !document.body.classList.contains("nbo") && document.getElementById("tabbar").getBoundingClientRect().width > 300, null, {timeout:4000}).catch(() => {});
+  const W0 = await page.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().width);
+  for(const y of [60, 160, 300]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(450);
+  const W1 = await page.evaluate(() => [document.body.classList.contains("nbsm"), document.getElementById("tabbar").getBoundingClientRect().width]);
+  ok(W1[0] && W1[1] <= 272 && W0 > 300, "Leiste wird beim Scrollen nach unten nicht klein: "+JSON.stringify([W0, W1]));
+  for(const y of [250, 180]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(450);
+  ok(!(await page.evaluate(() => document.body.classList.contains("nbsm"))), "Leiste wird beim Scrollen nach oben nicht wieder groß");
+  // Inhalt hinter/unter der Kapsel: nicht antippbar; darüber schon; die Leiste selbst bleibt bedienbar
+  await page.evaluate(() => { const b = document.createElement("button"); b.id = "nbT"; b.style.cssText = "position:fixed;left:0;right:0;bottom:0;height:200px;z-index:25;background:transparent;border:0"; window.__nbT = 0; b.onclick = () => window.__nbT++; document.body.appendChild(b); });
+  const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, l:b.left, ri:b.right, b:b.bottom}; });
+  await page.mouse.click(4, r.t + 10); await page.mouse.click(200, r.b + 12);
+  await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__nbT) === 0, "Inhalt neben/unter der Kapsel lässt sich antippen");
+  await page.mouse.click(200, r.t - 30); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__nbT) === 1, "Inhalt über der Kapsel lässt sich nicht antippen");
+  await page.evaluate(() => document.getElementById("nbT").remove());
+  await page.locator("#tbMap").click(); await page.waitForTimeout(500);
+  ok(await rp(`!document.querySelector(".profview:not([hidden])") && !document.body.classList.contains("nbsm")`), "Leiste nach dem Scrollen nicht bedienbar oder bleibt klein");
+}, {safe:{top:47, bottom:34}});
 await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
   await seed();
   const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, k2:document.body.classList.contains("k2e")}; });
@@ -7726,7 +7756,7 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
     const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("tripPop")), c = getComputedStyle(document.querySelector("#tripPop .ag-card")), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
       return {obf:o.backdropFilter || o.webkitBackdropFilter || "none", cbg:c.backgroundColor, hbg:h.backgroundColor}; });
     ok(/none/.test(st.obf) && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(st.cbg) && st.cbg===st.hbg, scheme+": Hintergrund unscharf oder Fläche durchsichtig/zweifarbig "+JSON.stringify(st));
-    ok(Math.abs(b0.y + b0.height - (H - await LIFT())) <= 1, scheme+": Fläche nicht unten angedockt");
+    ok(Math.abs(b0.y + b0.height - H) <= 1, scheme+": Fläche nicht unten angedockt (Neue Reise deckt, Leiste weg)");
     await shot("neue-reise-sheet-"+scheme);
     ok(b0.y <= 120, scheme+": Fläche öffnet nicht in voller Höhe "+JSON.stringify(b0));
     const f0 = await page.locator("#tForm [data-f=name]").boundingBox();
