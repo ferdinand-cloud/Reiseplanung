@@ -5292,7 +5292,10 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   #jPop.jpsh{place-items:end stretch;padding:calc(env(safe-area-inset-top,0px) + 44px) 0 0}
   #jPop.jpsh .jp-wrap{width:100%;max-height:100%}
-  #jPop.jpsh .ag-card.jp{max-height:calc(100vh - env(safe-area-inset-top,0px) - 44px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 44px);border-radius:22px 22px 0 0;border-width:.5px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.14);animation:cardup .28s cubic-bezier(.2,.8,.2,1)}
+  /* die ganze Hülle (Karte + × + Stift/Auge) fährt ein, die Karte selbst nicht (sonst bleiben die Knöpfe stehen, 08.12.2026) */
+  #jPop.jpsh > .jp-wrap,#jPop.jpsh.fx-in > .jp-wrap{animation:cardup .28s cubic-bezier(.2,.8,.2,1) !important}
+  #jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp{animation:none !important}
+  #jPop.jpsh .ag-card.jp{max-height:calc(100vh - env(safe-area-inset-top,0px) - 44px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 44px);border-radius:22px 22px 0 0;border-width:.5px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.14)}
   #jPop.jpsh .ag-card.jp::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;z-index:3}
   #jPop.jpsh .jp-body{padding:22px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
   #jPop.jpsh .jp-body:has(+ .jp-cmf){padding-bottom:12px}
@@ -5300,7 +5303,7 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
   #jPop.jpsh .jp-body:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px) + var(--shkb,0px))}
   #jPop.jpsh .jp-wrap > .ag-x{top:18px}
 }}
-@media (prefers-reduced-motion: reduce){ #jPop.jpsh .ag-card.jp{animation:none} }
+@media (prefers-reduced-motion: reduce){ #jPop.jpsh .ag-card.jp,#jPop.jpsh > .jp-wrap,#jPop.jpsh.fx-in > .jp-wrap{animation:none !important} }
 /* ===== Designsprache „Helles Glas, Pastell-Tage“ (Ferdinand 07.12.2026, Vorschlag 5) – zuletzt, überschreibt alle älteren Farbschichten =====
    Neutral, Akzent ruhiges Blau NUR für Gewähltes, Haken, Zähler und eine Hauptaktion; einzige Bedeutungsfarbe sind die Tage
    (gefüllte Pastellkreise, Zahl weiß, ab Tag 8 wiederholen). Kategorien immer grau (CATCOL im Skript). Schrift Inter, nichts über 600.
@@ -22921,7 +22924,7 @@ var WEG = [
   {m:"#layers", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
   {m:"#jpMenu.lm-sheet", close:function(){ closeJpMore(); }, dim:function(){ return $("lmScrim"); }},
   {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }},
-  {m:"#jPop.jpsh .ag-card.jp", close:function(){ closeJPop(); }},
+  {m:"#jPop.jpsh .jp-wrap", close:function(){ closeJPop(); }},
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
@@ -23702,7 +23705,9 @@ function renderJPop(){
   if(was){ var jc0 = el.querySelector(".ag-card"), jb = el.querySelector(".jp-body"); if(jc0) jc0.style.animation = "none"; if(jb) jb.scrollTop = st0; }
   jpGrow($("nText"));
   // × außerhalb der scrollenden Fläche: sitzt fest oben rechts
-  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); var jpn = jcd.querySelector(":scope > .edpen"); if(jpn) jw.appendChild(jpn); }
+  var jcd = el.querySelector(".ag-card.jp"), jx = jcd && jcd.querySelector(":scope > .ag-x"); if(jx){ var jw = document.createElement("div"); jw.className = "jp-wrap"; el.insertBefore(jw, jcd); jw.appendChild(jcd); jw.appendChild(jx); var jpn = jcd.querySelector(":scope > .edpen"); if(jpn) jw.appendChild(jpn);
+    // die ganze Hülle (Karte + × + Stift/Auge) fährt ein und wird gewischt – sonst blieben × und Stift stehen (Ferdinand 08.12.2026)
+    if(was) jw.style.setProperty("animation", "none", "important"); }
   if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
 /* Notiz wächst mit dem Text – nie abgeschnitten (Ferdinand 07.12.) */

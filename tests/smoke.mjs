@@ -9577,6 +9577,24 @@ await test("3D-Karte: nach Rauszoomen aus 3D (Karte wird flach) lässt sich die 
   await rp(`reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; true`);
 });
 
+await test("Ort-Details (Bereich von unten): × und Auge/Stift fahren beim Einfahren und Herunterziehen mit dem Bereich mit", async () => {
+  // Ferdinand 08.12. Screenshot: × und Auge blieben stehen, der Bereich fuhr dahinter (Animation/Wischen nur an der Karte, Knöpfe in der Hülle)
+  await seed();
+  await rp(`T().photos.p4 = ["ph_a","ph_b"]; T().notes = {p4:"am besten beim Sonnenuntergang"}; openJPop("p4", dayOf("p4"))`); await page.waitForTimeout(30);
+  const d = () => page.evaluate(() => { const c = document.querySelector("#jPop .ag-card.jp"), x = document.querySelector("#jPop .jp-wrap > .ag-x"); return Math.round(x.getBoundingClientRect().top - c.getBoundingClientRect().top); });
+  const d0 = await d(); const an = await page.evaluate(() => ["#jPop", "#jPop .jp-wrap", "#jPop .ag-card.jp", "#jPop .jp-wrap > .ag-x"].map(q => { const e = document.querySelector(q); return q+":"+e.getAnimations().map(a => a.animationName || a.transitionProperty).join("+")+"|"+getComputedStyle(e).transform; }).join(" ; "));
+  await page.waitForTimeout(700); const d1 = await d();
+  ok(Math.abs(d0 - d1) < 2 && d1 > 8 && d1 < 30, "× fährt beim Einfahren nicht mit: "+d0+" / "+d1+" "+an);
+  const b = await page.locator("#jPop .jp-head").boundingBox();
+  await page.mouse.move(b.x + 60, b.y + 8); await page.mouse.down(); await page.mouse.move(b.x + 60, b.y + 80, {steps:6});
+  const d2 = await d(); await page.mouse.move(b.x + 60, b.y + 8, {steps:3}); await page.mouse.up(); await page.waitForTimeout(500);
+  ok(Math.abs(d2 - d1) < 2, "× bleibt beim Herunterziehen stehen: "+d1+" / "+d2);
+  ok(await rp(`!$("jPop").hidden`), "Bereich nach Zurückfedern geschlossen");
+  await rp(`T().rating = {p4:6}; renderJPop(); true`); await page.waitForTimeout(40);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#jPop .jp-wrap")).animationName)==="none", "Bereich fährt beim Neuzeichnen erneut ein");
+  await page.locator("#jPop .jp-wrap > .ag-x").click(); await page.waitForTimeout(250);
+  ok(await rp(`$("jPop").hidden`), "× schließt nicht");
+});
 await test("Detail-Pop-up passt mit vielen Fotos ins Fenster, × erreichbar (schmales iPhone)", async () => {
   // Fehler: die Fotozeile gab dem Fenster eine Mindestbreite → Rasterspalte breiter als der Bildschirm, Fenster nach rechts verschoben, × außerhalb
   await seed();

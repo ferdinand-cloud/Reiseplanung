@@ -14,7 +14,7 @@ var WEG = [
   {m:"#layers", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
   {m:"#jpMenu.lm-sheet", close:function(){ closeJpMore(); }, dim:function(){ return $("lmScrim"); }},
   {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }},
-  {m:"#jPop.jpsh .ag-card.jp", close:function(){ closeJPop(); }},
+  {m:"#jPop.jpsh .jp-wrap", close:function(){ closeJPop(); }},
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
