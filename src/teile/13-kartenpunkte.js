@@ -541,10 +541,10 @@ function drawOverlay(){
         else if(l.t==="xfer"){ var tx = stLL(l.to); seg([at, tx], "var(--ink)", "1 6", OV.rt.foot); at = tx; }
         else if(l.t==="ride"){
           var ll = l.stops.map(stLL); seg(ridePath(l), NET.r[l.r][1], "", OV.rt.ride); at = ll[ll.length-1];
-          ll.forEach(function(q, j){ if(j===0 || j===ll.length-1){ var z = pt(q); if(!ALL) RTMK.push({x:z[0], y:z[1], si:j ? l.to : l.from, r:l.r}); s += "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"4.5\" fill=\"var(--land)\" stroke=\""+NET.r[l.r][1]+"\" stroke-width=\"2.5\" opacity=\""+op+"\"/>"; } });
+          ll.forEach(function(q, j){ if(j===0 || j===ll.length-1){ var z = pt(q); if(clHit(z[0], z[1], 6)) return; if(!ALL) RTMK.push({x:z[0], y:z[1], si:j ? l.to : l.from, r:l.r}); s += "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"4.5\" fill=\"var(--land)\" stroke=\""+NET.r[l.r][1]+"\" stroke-width=\"2.5\" opacity=\""+op+"\"/>"; } });
           if(op===1){
             var m = pt(ll[Math.floor(ll.length/2)]), rr = NET.r[l.r];
-            labels += lineBadge(m, l.r);
+            if(!clHit(m[0], m[1], 10)) labels += lineBadge(m, l.r); // Linien-Plakette nie auf einem Sammelkreis
             if(legSel===li || V.m < 3){ [l.from, l.to].forEach(function(si){ var z = pt(stLL(si)); labels += "<text class=\"stn\" x=\""+f1(z[0]+8)+"\" y=\""+f1(z[1]-8)+"\">"+esc(NET.s[si][0])+"</text>"; }); }
           }
         }
