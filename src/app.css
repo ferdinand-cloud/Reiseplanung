@@ -7291,3 +7291,13 @@ body.k2e #body .k2seg .dkb, .pf-seg > button{flex:1 1 0 !important;min-width:0}
 #profView .pf-tl .pf-trip{display:block;aspect-ratio:auto;border-radius:0;overflow:visible;background:none;box-shadow:none;padding:0;margin-bottom:16px;transform:none;color:var(--ink)}
 #profView .pf-tl .pf-trip:active{opacity:.6}
 #profView .pf-chips{padding-top:10px}
+/* Ansicht eigene Reisen: Zeitleiste oder Kacheln (Ferdinand 08.12.2026) */
+#profView .pf-chrow{display:flex;align-items:center;gap:8px;padding:10px 0}
+#profView .pf-chrow .pf-chips{flex:1;min-width:0;padding:0}
+#profView .pf-vw{flex:none;display:flex;gap:2px;padding:2px;border-radius:16px;background:var(--fill)}
+#profView .pf-vwb{all:unset;box-sizing:border-box;display:grid;place-items:center;width:34px;height:28px;border-radius:14px;color:var(--muted);cursor:pointer}
+#profView .pf-vwb svg{width:17px;height:17px}
+#profView .pf-vwb.on{background:var(--pg-btn,var(--sheet));color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#profView .pf-chrow + .pf-grid, #profView .pf-pass + .pf-grid{margin-top:12px}
+#profView .pf-chips .pf-stc:not(.on){padding:6px 10px}
+#profView .pf-chips .pf-stc:not(.on) svg{width:16px;height:16px}

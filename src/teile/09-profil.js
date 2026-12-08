@@ -937,6 +937,9 @@ function pfStick(){ var el = $("profView"), tp = document.querySelector(".top");
 function pfStuck(){ var el = $("profView"), t = el && el.querySelector(".pfo-tabs"), tp = document.querySelector(".top"); if(!t || !tp) return;
   var on = el.scrollTop > 0 && t.getBoundingClientRect().top <= tp.getBoundingClientRect().bottom + 1; if(t.classList.contains("stuck")!==on) t.classList.toggle("stuck", on); }
 addEventListener("resize", function(){ if(profOpen) pfStick(); });
+/* Ansicht der eigenen Reisen: "tl" Zeitleiste (Standard, wie fremde Profile) oder "grid" Kacheln; gemerkt in rp-pfview */
+function pfView(){ return lsGet("rp-pfview")==="grid" ? "grid" : "tl"; }
+IC.tline = IC.tline || "<path d=\"M5 3v14\"/><circle cx=\"5\" cy=\"5.5\" r=\"1.6\" fill=\"currentColor\"/><circle cx=\"5\" cy=\"14.5\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M9 5.5h8M9 14.5h8M9 8.5h5M9 17.5h5\"/>";
 /* Länder der eigenen Reisen (wie die Weltkarte: Städte der eigenen Reisen, ohne Beobachtete/Gelöschte) – für Zahl im Kopf und Reisepass */
 function pfCountries(){ var co = {}; try { wmData().cities.forEach(function(c){ var x = wmCountry(c); if(x){ var k = x.cc || x.c; if(!co[k]) co[k] = {cc:x.cc, c:x.c, n:0}; co[k].n++; } }); } catch(e){}
   return Object.keys(co).map(function(k){ return co[k]; }).sort(function(a, b){ return b.n - a.n; }); }
@@ -972,8 +975,11 @@ function renderProfile(){
   h += "<div class=\"pfo-tabs pf-tabs\" role=\"tablist\">"+mt("trips", "trip", "Reisen")+mt("tips", "pin", "Tipps")+mt("ph", "grid", "Fotos")+mt("welt", "globe", "Karte")+"</div>";
   // Nur für dich (Ferdinand 08.12.2026): Auswahl als Kapseln wie die Kategorien im Reiter Tipps, darunter Reisepass + Zeitleiste wie auf fremden Profilen
   if(RT[profTab]){ var stSel0 = pfStatSel();
-    h += "<div class=\"pfo-chips pf-chips\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length)+tb("ziele", "Ziele")+
-      (profTab==="mine" && (mine.length > 1 || stSel0.length) ? "<button type=\"button\" class=\"pfo-chip pf-stc"+(stSel0.length ? " on" : "")+"\" data-act=\"pfstatpick\" aria-haspopup=\"menu\">"+esc(stSel0.length ? pfStatLbl(stSel0) : "Status")+CHEV+"</button>" : "")+"</div>"; }
+    h += "<div class=\"pfo-chips pf-chips\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length || null)+tb("ziele", "Ziele")+
+      (profTab==="mine" && (mine.length > 1 || stSel0.length) ? "<button type=\"button\" class=\"pfo-chip pf-stc"+(stSel0.length ? " on" : "")+"\" data-act=\"pfstatpick\" aria-haspopup=\"menu\" aria-label=\"Status\">"+(stSel0.length ? esc(pfStatLbl(stSel0))+CHEV : ic("filter"))+"</button>" : "")+"</div>";
+    // Ansicht wählbar (Ferdinand 08.12.2026): Zeitleiste oder Kacheln, jederzeit umschaltbar, gemerkt auf dem Gerät
+    if(profTab!=="ziele") h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+"<span class=\"pf-vw\" role=\"group\" aria-label=\"Ansicht\">"+
+      [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = pfView()===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span></div>"; }); }
   if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
@@ -987,7 +993,19 @@ function renderProfile(){
   if(profTab==="mine" && pfCo.length && !stSel.length) h += pfPassHTML(pfCo);
   if(all0 && !list.length) h += "<p class=\"note pf-empty\">Keine Reisen mit diesem Status.</p>";
   if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button></div>" : "");
-  if(list.length || (profTab==="mine" && all0)){ var yr = null;
+  if(pfView()==="grid" && (list.length || (profTab==="mine" && all0))){
+    h += "<div class=\"pf-grid\">";
+    list.forEach(function(id){
+      var t = S.trips[id], m = META[id], cov = tripCover(id), n = m ? (m.members||[]).length : 1, own = m && acct.user && m.owner===acct.user.uid, vw = isViewerOf(id);
+      var role = vw ? "Beobachter" : own || !m ? (n > 1 ? "mit "+(n-1)+(n===2?" Person":" Personen") : "Privat") : "Mitreisende/r";
+      h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-trip"+(id===S.cur?" cur":"")+"\" data-act=\"pfopen\" data-trip=\""+esc(id)+"\">"+
+           "<span class=\"pf-cov"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+"</span>"+
+           "<span class=\"pf-bdg\"><em class=\"pf-st pfs-"+tripStatus(t)+"\">"+TSTAT[tripStatus(t)]+"</em>"+(id===S.cur ? "<em class=\"pf-act\">Aktiv</em>" : "")+"</span>"+
+           "<span class=\"pf-tt\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small></span></button></div>";
+    });
+    if(profTab==="mine" && all0) h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-new\" data-act=\"pfnew\"><span class=\"pf-plus\" aria-hidden=\"true\">＋</span><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button></div>";
+    h += "</div>";
+  } else if(list.length || (profTab==="mine" && all0)){ var yr = null;
     h += "<div class=\"pfo-tl pf-tl\">"+(profTab==="mine" ? "<button type=\"button\" class=\"pfo-ti pf-new\" data-act=\"pfnew\"><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button>" : "");
     list.forEach(function(id){
       var t = S.trips[id], m = META[id], n = m ? (m.members||[]).length : 1, own = m && acct.user && m.owner===acct.user.uid, vw = isViewerOf(id), st = tripStatus(t);

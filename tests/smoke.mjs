@@ -4021,6 +4021,9 @@ await test("Rechner (Maus, 1440 px): keine doppelte Tagesleiste auf der Karte, E
   await rp(`openProfile(); true`);
   await page.waitForTimeout(400);
   ok(await rp(`!!document.querySelector("#profView .pf-tl .pf-trip")`), "Profil am Rechner ohne Zeitleiste der Reisen");
+  await rp(`lsSet("rp-pfview", "grid"); renderProfile(); true`); await page.waitForTimeout(200);
+  const cols = await rp(`(function(){ var g = document.querySelector("#profView .pf-grid"); return g ? getComputedStyle(g).gridTemplateColumns.split(" ").length : 0; })()`);
+  ok(cols >= 3, "Kacheln am Rechner nur "+cols+" Spalten"); await rp(`lsSet("rp-pfview", "tl"); true`);
   await rp(`document.body.classList.remove("mouse"); true`);
   await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(300);
 });
@@ -7136,11 +7139,21 @@ const pfStatsSide = async (n) => {
   // gleiche Zahlen wie auf fremden Profilen: Freunde · Reisen · Länder · Tipps (Ferdinand 08.12.2026)
   ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent, n = liveIds().filter(function(id){ return !isViewerOf(id); }).length; /Freunde?/.test(t) && !/Abos/.test(t) && new RegExp(n+"\\s*Reisen?").test(t) && /Länder|Land/.test(t) && /Tipps/.test(t)`), "Zahlen Freunde/Reisen/Länder/Tipps fehlen: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
   ok(await rp(`var t = document.querySelectorAll("#profView .pfo-tabs .pfo-tb"); t.length===4 && t[0].classList.contains("on")`), "Symbol-Reiter Reisen/Tipps/Fotos/Karte fehlen");
-  ok(await rp(`var t = document.querySelectorAll("#profView .pf-chips [data-act=pftab]"); t.length===3 && t[0].classList.contains("on") && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !!t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Kapseln Alle/Beobachtet/Ziele fehlen");
+  ok(await rp(`var t = document.querySelectorAll("#profView .pf-chips [data-act=pftab]"); t.length===3 && t[0].classList.contains("on") && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Kapseln Alle/Beobachtet/Ziele fehlen");
   // Reisen als Zeitleiste wie auf fremden Profilen (statt Kacheln), mit Reisepass, „Neue Reise“ oben; kein Demo-Knopf mehr (steht unter Konto)
   ok(await rp(`var r = document.querySelectorAll("#profView .pf-tl .pf-trip"); r.length===liveIds().filter(function(id){ return !isViewerOf(id); }).length && !!document.querySelector("#profView .pf-tl .pf-new[data-act=pfnew]") && !!document.querySelector("#profView .pf-tl .pfo-yr") && !document.querySelector("#profView .pf-grid, #profView .pf-demo")`), "Zeitleiste der eigenen Reisen fehlt");
   ok(await rp(`[].every.call(document.querySelectorAll("#profView .pf-chips button"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Kapsel-Beschriftung abgeschnitten");
   ok(await rp(`document.querySelector("#profView").scrollWidth <= document.querySelector("#profView").clientWidth + 1`), "Profil lässt sich seitlich verschieben");
+  // Ansicht umschalten: Kacheln ↔ Zeitleiste, wird gemerkt (Ferdinand 08.12.2026)
+  ok(await rp(`var v = document.querySelectorAll("#profView .pf-vw .pf-vwb"); v.length===2 && v[0].classList.contains("on")`), "Umschalter Zeitleiste/Kacheln fehlt");
+  await tapS('#profView .pf-vwb[data-v="grid"]'); await page.waitForTimeout(150);
+  ok(await rp(`lsGet("rp-pfview")==="grid" && document.querySelectorAll("#profView .pf-grid .pf-trip").length===liveIds().filter(function(id){ return !isViewerOf(id); }).length && !document.querySelector("#profView .pf-tl") && !!document.querySelector("#profView .pf-grid .pf-new")`), "Kachelansicht fehlt");
+  ok(await rp(`var r = document.querySelector("#profView .pf-chrow").getBoundingClientRect(), v = document.querySelector("#profView .pf-vw").getBoundingClientRect(); v.right <= r.right + 1 && v.left >= r.left`), "Umschalter ragt aus der Zeile");
+  await shot("profil-eigen-kacheln-"+n);
+  await rp(`closeProfile(); openProfile(); true`); await page.waitForTimeout(300);
+  ok(await rp(`!!document.querySelector("#profView .pf-grid") && document.querySelector("#profView .pf-vwb.on").getAttribute("data-v")==="grid"`), "Kachelansicht nicht gemerkt");
+  await tapS('#profView .pf-vwb[data-v="tl"]'); await page.waitForTimeout(150);
+  ok(await rp(`!!document.querySelector("#profView .pf-tl") && !document.querySelector("#profView .pf-grid") && lsGet("rp-pfview")==="tl"`), "Zurück zur Zeitleiste geht nicht");
   await tapS('#profView .pf-chips [data-v="obs"]'); await page.waitForTimeout(150);
   ok(await rp(`profTab==="obs" && document.querySelector("#profView .pfo-tb.on[data-v=mine]")`), "Reiter Beobachtet reagiert nicht");
   // Tipps/Fotos: eigene veröffentlichte Orte, so wie andere sie sehen (Baustein der fremden Profilseite)
