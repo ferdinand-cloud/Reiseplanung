@@ -1084,6 +1084,19 @@ await test("Chat-Übersicht: ohne Kasten, Zeit neben Name, Ungelesen hervorgehob
   await page.waitForTimeout(950);
   ok(await rp(`renderCh(); document.querySelector('#chView [data-v="u1_u_me"]')===window.__row && !$("chView").classList.contains("ch-fx")`), "Übersicht wird ohne Änderung neu gezeichnet");
   ok(await rp(`CH.byId.u1_u_me.read = {u_me:Date.now()}; renderCh(); var r = document.querySelector('#chView [data-v="u1_u_me"]'); r!==window.__row && !r.classList.contains("un") && !$("chView").classList.contains("ch-fx")`), "Änderung wird nicht übernommen");
+  // zweizeilige Vorschau wie WhatsApp: Text grau bis 2 Zeilen, endet links von der festen Zeit-Spalte, Name größer/kräftiger
+  await rp(`CH.byId.u1_u_me.last = {t:"Das ist eine ziemlich lange Nachricht, die nicht in eine Zeile passt und deshalb in die zweite Zeile umbricht und am Ende gekürzt wird, weil sie noch viel länger ist", from:"u1", at:Date.now()}; CH.byId.u1_u_me.read = {}; renderCh(); true`);
+  await page.waitForTimeout(100);
+  const z = await page.evaluate(() => { const rows = document.querySelectorAll("#chView .ch-list .ls-row"), pv = rows[0].querySelector(".ch-pv"), pv1 = rows[1].querySelector(".ch-pv"), tm = rows[0].querySelector(".ch-when"), tm1 = rows[1].querySelector(".ch-when"), dot = rows[0].querySelector(".ch-dot"), b = rows[0].querySelector("b");
+    const r = pv.getBoundingClientRect(), lh = parseFloat(getComputedStyle(pv).lineHeight), cb = getComputedStyle(b), cp = getComputedStyle(pv);
+    return {lines:Math.round(r.height / lh), cut:pv.scrollHeight > pv.clientHeight + 2, right:r.right <= tm.getBoundingClientRect().left + 1 && r.right <= dot.getBoundingClientRect().left - 4,
+      col:Math.abs(r.right - pv1.getBoundingClientRect().right) < 1 && Math.abs(tm.getBoundingClientRect().right - tm1.getBoundingClientRect().right) < 1,
+      big:parseFloat(cb.fontSize) > parseFloat(cp.fontSize) && +cb.fontWeight >= 600 && cb.color!==cp.color, one:Math.round(pv1.getBoundingClientRect().height / lh)}; });
+  ok(z.lines===2 && z.cut, "lange Vorschau nicht genau 2 Zeilen mit Kürzung: "+JSON.stringify(z));
+  ok(z.one===1, "kurze Vorschau nicht einzeilig: "+JSON.stringify(z));
+  ok(z.right && z.col, "Vorschau läuft unter Zeit/Punkt oder keine feste Spalte: "+JSON.stringify(z));
+  ok(z.big, "Name hebt sich nicht vom Text ab: "+JSON.stringify(z));
+  await shot("chat-uebersicht-zweizeilig");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; true`);
 });
 

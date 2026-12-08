@@ -2098,7 +2098,16 @@ form.gnew{position:relative}
 .ch-pv .ii{width:14px;height:14px;vertical-align:-2px;margin-right:3px}
 .ch-pv .ch-drl{color:var(--accent);font-weight:600}
 .ch-list .ls-row.un b{font-weight:600}
-.ch-list .ls-row.un .ch-pv{color:var(--ink)}
+/* Zeile wie WhatsApp (Ferdinand 08.12.2026): Name kräftig, Vorschau grau bis 2 Zeilen, rechts feste Spalte für Zeit/Punkt – Text läuft nie darunter */
+.ch-list .ls-t{display:grid;grid-template-columns:minmax(0,1fr) 58px;column-gap:10px;row-gap:2px;align-content:center}
+.ch-list .ch-l1,.ch-list .ch-l2{display:contents}
+.ch-list .ch-l1 b{grid-column:1;grid-row:1;font:600 17px/1.25 var(--f-body);color:var(--ink);letter-spacing:-.01em}
+.ch-list .ls-t small.ch-when{grid-column:2;grid-row:1;justify-self:end;align-self:center;font-size:13px}
+.ch-list .ls-t small.ch-pv{grid-column:1;grid-row:2;font-size:15px;line-height:1.32;color:var(--muted);white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.ch-list .ch-pv .ch-who{color:color-mix(in srgb,var(--ink) 72%,var(--muted))}
+.ch-list .ch-ind{grid-column:2;grid-row:2;justify-self:end;align-self:start;display:flex;align-items:center;gap:6px;padding-top:4px}
+.ch-list .ch-ind .ch-mu{margin-left:0}
+.ch-list .ch-ind .ch-dot{margin-right:3px}
 .ch-list .ls-row.un .ch-when{color:var(--accent);font-weight:600}
 .chview.ch-fx .ch-list .ls-row{animation:chIn .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 35ms)}
 @keyframes chIn{from{opacity:0;transform:translateY(10px)}}
