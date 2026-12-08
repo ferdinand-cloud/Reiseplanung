@@ -1929,6 +1929,7 @@ await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erl
   ok(await page.evaluate(() => { const f = document.querySelector("#body .jflow"), b = document.querySelector("#body"); return f.getBoundingClientRect().top >= b.getBoundingClientRect().top + 4; }), "Tagesablauf rutscht unter den Kopf (Erledigte ausblenden angeschnitten)");
   await shot("ansicht-tagesablauf");
   await click("#body .jflow input[data-act=hidedone]"); await page.waitForTimeout(250);
+  ok(!(await visible("#toast")) || !/Erledigte/.test(await page.locator("#toast").innerText().catch(() => "")), "Ein-/Ausblenden der Erledigten zeigt einen Hinweis (soll still sein)");
   ok(await page.locator("#body .jflow .jcard[data-pid=p4]").count()===0 && await page.locator("#body .jflow .jhid").count()===1, "Erledigte ausblenden wirkt in der Ansicht nicht");
   await click("#body .jflow .jhid"); await page.waitForTimeout(250);
   ok(await page.locator("#body .jflow .jcard[data-pid=p4]").count()===1, "Einblenden klappt nicht");
@@ -7735,6 +7736,29 @@ await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, S
   await rp(`pfoClose(true); chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
+await test("Chat schließen lässt keinen Vorwärts-Eintrag im Verlauf (Safari-Wischen von rechts öffnete den letzten Chat, Ferdinand 08.12.)", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage(); true`); await page.waitForTimeout(300);
+  const L0 = await page.evaluate(() => history.length);
+  for(let i = 0; i < 3; i++){
+    await rp(`chOpenConv("u1_u_me", true); true`); await page.waitForTimeout(250);
+    ok(await page.evaluate(() => !!(history.state && history.state.rpch)), "Chat ohne eigenen Verlaufseintrag");
+    await rp(`chBackToList(false, true); true`); await page.waitForTimeout(350);
+    ok(await rp(`!chOpen`), "Chat nicht geschlossen");
+  }
+  const L1 = await page.evaluate(() => history.length);
+  ok(L1 - L0 <= 1, "Verlauf wächst bei jedem Chat: "+L0+" → "+L1);
+  // Vorwärts darf nichts mehr öffnen: es gibt keinen Eintrag nach vorn
+  await page.evaluate(() => history.forward()); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => !(history.state && history.state.rpch)), "Nach dem Schließen gibt es einen Vorwärts-Eintrag zum Chat");
+  ok(await rp(`!chOpen`), "Vorwärts öffnet wieder den Chat");
+  // Zurück aus dem Chat (Safari-Zurück) schließt weiterhin
+  await rp(`chOpenConv("u1_u_me", true); true`); await page.waitForTimeout(250);
+  await page.evaluate(() => history.back()); await page.waitForTimeout(500);
+  ok(await rp(`!chOpen`), "Safari-Zurück schließt den Chat nicht mehr");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+
 await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergrund/Blasenfarbe/Muster/Schrift wirken nur auf diesen Chat, Zurücksetzen", async () => {
   await seed();
   await rp(`localStorage.removeItem("rp-chlook"); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}, {id:"m2", from:"u_me", t:"Hi!", at:Date.now()-30000}]; ${CHMOCK}
@@ -7745,7 +7769,7 @@ await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergr
   await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
   ok(await rp(`(document.querySelector("#chInfo [data-act=chilook]")||{}).textContent.indexOf("Standard") > -1`), "Zeile „Chat-Design“ mit „Standard“ fehlt in der Chat-Info");
   await page.tap("#chInfo [data-act=chilook]"); await page.waitForTimeout(650);
-  ok(await visible("#chInfo .chl-pv") && await rp(`document.querySelectorAll("#chInfo .chl-s").length===13`), "Seite Chat-Design mit Vorschau und Farbkreisen fehlt");
+  ok(await visible("#chInfo .chl-pv") && await rp(`document.querySelectorAll("#chInfo .chl-s").length===30`), "Seite Chat-Design mit Vorschau und Farbkreisen fehlt");
   await page.tap("#chInfo .chl-s[data-f=bg][data-k=meer]"); await page.waitForTimeout(150);
   await page.tap("#chInfo .chl-s[data-f=me][data-k=wald]"); await page.waitForTimeout(150);
   await page.tap("#chInfo [data-act=chlooktg][data-f=pat]"); await page.waitForTimeout(150);
@@ -7761,6 +7785,14 @@ await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergr
   const C = JSON.parse(await rp(`var b = document.querySelector("#chMsgs .ch-msg.me .ch-bub"); JSON.stringify({bg:getComputedStyle($("chView")).backgroundColor, me:b && getComputedStyle(b).backgroundColor})`));
   ok(C.bg==="rgb(230, 238, 247)" && C.me==="rgb(111, 165, 138)", "Chat zeigt Hintergrund/Blasenfarbe nicht: "+JSON.stringify(C));
   if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-chat.png"});
+  // Lesbarkeit auf Foto-Hintergrund: Eingabe/Plus/Mikrofon und kleine Texte hinterlegt (Ferdinand 08.12.)
+  const F = JSON.parse(await rp(`var c = document.createElement("canvas"); c.width = 300; c.height = 600; var g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 300, 600); gr.addColorStop(0, "#3b6fa8"); gr.addColorStop(.5, "#e0b46a"); gr.addColorStop(1, "#2d4a30"); g.fillStyle = gr; g.fillRect(0, 0, 300, 600);
+    localStorage.setItem("rp-chbg-u1_u_me", c.toDataURL("image/jpeg", .7)); CHMC.u1_u_me.push({id:"m3", from:"u1", t:"Klar, bis gleich", at:Date.now()-10000, re:{id:"m2", from:"u_me", t:"Hi!"}}); chMsgs = CHMC.u1_u_me.slice();
+    CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"foto", pat:false}); CHI = null; renderCh(true);
+    var cs = function(q){ var e = document.querySelector(q); return e ? getComputedStyle(e).backgroundColor : "fehlt"; };
+    JSON.stringify({v:$("chView").className, ta:cs("#chView .ch-comp textarea"), att:cs("#chView .ch-comp .ch-att"), tm:cs("#chMsgs .ch-tm"), rq:cs("#chMsgs .ch-rq small"), day:cs("#chMsgs .ch-day")})`));
+  ok(/chlk-ph/.test(F.v) && [F.ta, F.att, F.tm, F.rq, F.day].every(c => /rgba\(255, 255, 255, 0\.7/.test(c)), "Auf dem Foto-Hintergrund fehlt die Hinterlegung: "+JSON.stringify(F));
+  if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-foto.png"});
   if(process.env.SHOTS){ await rp(`CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"nacht", pat:false}); CHI = null; true`); await page.waitForTimeout(200); await page.screenshot({path:process.env.SHOTS+"/chat-design-nacht.png"}); await rp(`CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"meer", pat:true}); CHI = null; true`); }
   // anderer Chat bleibt Standard
   await rp(`CH.byId.u2_u_me = {id:"u2_u_me", members:["u2","u_me"], last:{t:"x", at:Date.now()}}; CHMC.u2_u_me = [{id:"n1", from:"u2", t:"Hey", at:Date.now()-1000}]; chOpenConv("u2_u_me", true); true`); await page.waitForTimeout(300);
@@ -10760,6 +10792,14 @@ await test("Reise ankündigen: erscheint als Story bei den Empfängern (Tipp sch
   await shot("ankuendigung-story");
   await page.tap("#stV [data-sv=ansend]"); await page.waitForTimeout(400);
   ok(await rp(`$("stV").hidden !== false || !$("stV").classList.contains("on")`) && await rp(`!!ANS && !$("anPop").hidden`), "„Tipp schicken“ aus der Story öffnet das Tipp-Fenster nicht");
+  // Schalter „Mitteilung senden“ / „Als Story teilen“ (Standard an); aus → Kopie trägt nt:false, keine Story
+  await rp(`(function(){ fbDb = null; stClose(true); anClose(); anEdit("t_test", null); return 1; })()`); await page.waitForTimeout(200);
+  ok(await rp(`!!$("anPop").querySelector("[data-act=annt][aria-pressed=true]") && !!$("anPop").querySelector("[data-act=anst][aria-pressed=true]")`), "Schalter Mitteilung/Story fehlen oder nicht an");
+  await page.tap("#anPop [data-act=annt]"); await page.tap("#anPop [data-act=anst]"); await page.waitForTimeout(150);
+  ok(await rp(`ANED.nt===false && ANED.st===false`), "Schalter lassen sich nicht ausschalten");
+  await shot("ankuendigen-schalter");
+  ok(await rp(`anPub({id:"a1", z:"X", nt:false}).nt===false && !("nt" in anPub({id:"a1", z:"X", nt:true}))`), "nt wird nicht (nur bei „aus“) mitgeschickt");
+  ok(await rp(`anWatch.toString().indexOf("v.nt!==false") > -1`), "Empfänger beachtet „keine Mitteilung“ nicht");
   // Mitteilung: erstes Beobachten meldet auch Ankündigungen von vor dem ersten Start (bis 3 Wochen)
   ok(await rp(`anWatch.toString().indexOf("21*864e5") > -1`), "Erster Start: Zeitgrenze für Mitteilungen fehlt");
 });

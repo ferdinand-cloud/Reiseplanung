@@ -6862,6 +6862,7 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button .cm-t b{font-weight:500}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide) > button.cm-del{border-radius:15px}
 :is(#addMenu,#jpMenu):not(.lm-sheet):not(.wide):has(.cm-h) > button:not(.cm-del){padding:9px 12px}
+#anPop .an-card .an-opts{background:var(--chip);box-shadow:none;border:0;border-radius:20px;margin:18px 16px 0}#anPop .an-opts .hl-row1{background:transparent}
 /* ===== Reise-Menü Entwurf H + J (Ferdinand 08.12.2026): oben gewählte Reise + runde Knöpfe (gleich in Ansicht und Planung, kein Umschalter),
    grauer Balken, darunter „Reise wechseln“: Suche als runder Knopf, leise Filterzeile, Liste, „Ohne Reise stöbern“ als leiser Text ===== */
 #tripMenu .tm-top{display:block}
@@ -6929,6 +6930,19 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 #tripMenu .tm-body{overflow-x:hidden}
 #tripMenu .tm-sep{margin-left:0;margin-right:0;border-radius:4px}
 body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%)}
+/* Chat-Design: Lesbarkeit auf eigenem Hintergrund (Ferdinand 08.12.2026): Eingabe/Plus/Mikrofon als Glas, kleine graue Texte
+   (Uhrzeit, Gesehen, „hat dir geantwortet“ mit Zitat, Datum, Systemzeilen, Neue Nachrichten) leicht hinterlegt. Nur ohne Blur bei den kleinen Texten (viele Elemente). */
+#chView.conv.chlk-bg .ch-comp textarea,#chView.conv.chlk-bg .ch-comp .ch-att,#chView.conv.chlk-bg .ch-comp .ch-rec{background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border-color:rgba(60,60,67,.12);box-shadow:0 1px 6px rgba(0,0,0,.08);color:var(--ink)}
+#chView.conv.chlk-bg .ch-comp textarea::placeholder{color:#7E8088}
+#chView.conv.chlk-dk .ch-comp textarea,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(58,62,72,.78);color:#F2F2F7;border-color:rgba(255,255,255,.12)}
+#chView.conv.chlk-dk .ch-comp textarea::placeholder{color:rgba(242,242,247,.55)}
+#chView.conv.chlk-bg .ch-tm,#chView.conv.chlk-bg .ch-seen,#chView.conv.chlk-bg .ch-rq small,#chView.conv.chlk-bg .ch-day,#chView.conv.chlk-bg .ch-sys,#chView.conv.chlk-bg .ch-new span{
+  background:rgba(255,255,255,.72);color:#5E6068;border-radius:9px;padding:2px 7px;width:fit-content;box-shadow:0 .5px 2px rgba(0,0,0,.06)}
+#chView.conv.chlk-bg .ch-tm{margin-top:2px}
+#chView.conv.chlk-bg .ch-rqb{background:rgba(255,255,255,.72);box-shadow:none;color:#4A4C52}
+#chView.conv.chlk-dk .ch-tm,#chView.conv.chlk-dk .ch-seen,#chView.conv.chlk-dk .ch-rq small,#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-sys,#chView.conv.chlk-dk .ch-new span{background:rgba(20,22,28,.55);color:rgba(242,242,247,.78);box-shadow:none}
+#chView.conv.chlk-dk .ch-rqb{background:rgba(20,22,28,.55);color:rgba(242,242,247,.8)}
+.chl-sw{gap:10px 12px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11341,7 +11355,7 @@ function chOpenConv(cid, force){
   if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; }
   var cv = $("chView"); CHRET.sc = cv && chPage && !chOpen && !cv.classList.contains("conv") ? cv.scrollTop : CHRET.sc;
   // eigener Verlaufseintrag: Safaris Zurück (auch Wischen vom linken Rand) führt so genau zur Chat-Übersicht
-  try { if(history.state && history.state.rpch) history.replaceState({rpch:cid}, ""); else history.pushState({rpch:cid}, ""); } catch(e){}
+  try { if(history.state && (history.state.rpch || history.state.rpx)) history.replaceState({rpch:cid}, ""); else history.pushState({rpch:cid}, ""); } catch(e){}
   // „Neue Nachrichten“: Trennlinie über der ersten ungelesenen fremden Nachricht, beim Öffnen dorthin springen
   var c0 = CH.byId[cid], me0 = acct.user && acct.user.uid; chNewMk = c0 && chUnread(c0) ? {cid:cid, at:chMyRead(c0), jump:true} : null;
   var fromList = !!(cv && chPage && !chOpen && !chNewOn && !cv.classList.contains("conv") && !reduceMotion && !chWide()), under = null;
@@ -11369,7 +11383,9 @@ function chSubMsgs(cid){
 function chOpenAt(cid, mid){ chOpenConv(cid); var n = 0;
   (function w(){ var b = $("chMsgs"); if(chOpen===cid && b && b.querySelector(".ch-msg[data-mid=\""+mid+"\"]")){ setTimeout(function(){ if(chOpen===cid) chReJump(mid); }, 120); return; }
     if(chPage && ++n < 40) setTimeout(w, 100); })(); }
-function chCloseConv(){ chiClose(true); chsEnd(true); chPendId = null; chTypStop(); if(VR) vrStop(false); vpStop(); if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } if((chOpen || chNewOn) && !chPopping && history.state && history.state.rpch){ chPopIgn = true; setTimeout(function(){ chPopIgn = false; }, 600); try { history.back(); } catch(e){ chPopIgn = false; } } chOpen = null; chNewOn = false; chNewQ = ""; chMsgs = []; chPickOn = false; chRe = null; rdOthersWatch(null); presWatch(); chActClose(true); chVV(); }
+function chCloseConv(){ chiClose(true); chsEnd(true); chPendId = null; chTypStop(); if(VR) vrStop(false); vpStop(); if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } /* Kein history.back(): das ließ einen Vorwärts-Eintrag {rpch} stehen – Safaris Wischen von rechts (Vorwärts) zeigte dann irgendwo in der App
+     wieder den letzten Chat (Ferdinand 08.12.2026). Eintrag wird stattdessen umgeschrieben und beim nächsten Chat wiederverwendet. */
+  if((chOpen || chNewOn) && !chPopping && history.state && history.state.rpch){ try { history.replaceState({rpx:1}, ""); } catch(e){} } chOpen = null; chNewOn = false; chNewQ = ""; chMsgs = []; chPickOn = false; chRe = null; rdOthersWatch(null); presWatch(); chActClose(true); chVV(); }
 function chWith(u){ var me = acct.user && acct.user.uid; if(!me || !u) return null; return chId(me, u); }
 function chMatch(pl){ var out = null; Object.keys(S.trips).some(function(tid){ var t = S.trips[tid]; if(t.ziel) return false; return Object.keys(t.places||{}).some(function(pid){ var p = t.places[pid]; if(p && !p.of && hasLoc(p) && dist(p, pl) < 120 && (p.n||"").toLowerCase().slice(0, 6)===(pl.n||"").toLowerCase().slice(0, 6)){ out = {tid:tid, pid:pid}; return true; } return false; }); }); return out; }
 function chPhotoCard(ph, key, draft){
@@ -11813,7 +11829,7 @@ function renderChNew(){
 }
 function chNewStart(){ var el = $("chView"); if(!el || !acct.user) return;
   CHRET.sc = chPage && !chOpen && !el.classList.contains("conv") ? el.scrollTop : CHRET.sc;
-  try { if(history.state && history.state.rpch) history.replaceState({rpch:"new"}, ""); else history.pushState({rpch:"new"}, ""); } catch(e){}
+  try { if(history.state && (history.state.rpch || history.state.rpx)) history.replaceState({rpch:"new"}, ""); else history.pushState({rpch:"new"}, ""); } catch(e){}
   if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } chOpen = null; chMsgs = []; chNewOn = true; chNewQ = ""; chNewU = ""; chDraft = null; chPickOn = false; chRe = null; renderCh(true);
   var i = $("chNewIn"); if(i) try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } }
 // Vorschlag angetippt: Name übernehmen, weiter zur Nachricht
@@ -13009,8 +13025,12 @@ document.addEventListener("scroll", function(e){ var c = e.target; if(!c || c.no
    Gespeichert je Person im Chat-Dokument: look.{uid} = {bg, me, pat, big} (bestehende Regeln erlauben eigene Felder wie mute.{uid}),
    zusätzlich lokal (rp-chlook) für sofortige Anzeige. Eigenes Foto nur auf diesem Gerät (rp-chbg-{Chat}), zu groß fürs Chat-Dokument. ---------- */
 Object.assign(IC, { brush:"<path d=\"M16.5 3.5 9 11l1.8 1.8 7.5-7.5a1.3 1.3 0 0 0-1.8-1.8z\"/><path d=\"M8.3 12.2c-1.8 0-3 1.2-3 3 0 1-.6 1.6-1.8 1.8 1 .8 2.3 1 3.5 1 2 0 3.4-1.4 3.4-3.3z\"/>" });
-var CHLBG = [{k:"", n:"Standard"}, {k:"meer", n:"Meer", c:"#E6EEF7"}, {k:"sand", n:"Sand", c:"#F3ECE2"}, {k:"wald", n:"Wald", c:"#E5F0E8"}, {k:"abend", n:"Abend", c:"#F2E6EE"}, {k:"nacht", n:"Nacht", c:"#2B2F38"}, {k:"foto", n:"Eigenes Foto"}];
-var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#5B8BD0"}, {k:"wald", n:"Salbei", c:"#6FA58A"}, {k:"sand", n:"Terrakotta", c:"#C98A5E"}, {k:"abend", n:"Flieder", c:"#A97BB5"}, {k:"grau", n:"Grau", c:"#7C8088"}];
+var CHLBG = [{k:"", n:"Standard"}, {k:"meer", n:"Meer", c:"#E6EEF7"}, {k:"himmel", n:"Himmel", c:"#E1F0F6"}, {k:"minze", n:"Minze", c:"#E0F1EC"}, {k:"wald", n:"Wald", c:"#E5F0E8"}, {k:"zitrone", n:"Zitrone", c:"#F5F1DA"},
+  {k:"sand", n:"Sand", c:"#F3ECE2"}, {k:"pfirsich", n:"Pfirsich", c:"#F8E6DB"}, {k:"rose", n:"Rosé", c:"#F6E3E4"}, {k:"abend", n:"Abend", c:"#F2E6EE"}, {k:"lavendel", n:"Lavendel", c:"#EAE6F5"}, {k:"stein", n:"Stein", c:"#ECEBE8"},
+  {k:"nacht", n:"Nacht", c:"#2B2F38", dk:1}, {k:"schiefer", n:"Schiefer", c:"#34404F", dk:1}, {k:"tanne", n:"Tanne", c:"#25332D", dk:1}, {k:"foto", n:"Eigenes Foto"}];
+var CHLME = [{k:"", n:"Blau", c:""}, {k:"meer", n:"Taubenblau", c:"#5B8BD0"}, {k:"indigo", n:"Indigo", c:"#6672C1"}, {k:"petrol", n:"Petrol", c:"#3F8E92"}, {k:"wald", n:"Salbei", c:"#6FA58A"}, {k:"oliv", n:"Oliv", c:"#7F8B4E"},
+  {k:"senf", n:"Senf", c:"#BE9440"}, {k:"sand", n:"Terrakotta", c:"#C98A5E"}, {k:"koralle", n:"Koralle", c:"#D0705F"}, {k:"rose", n:"Rosé", c:"#C9799A"}, {k:"abend", n:"Flieder", c:"#A97BB5"}, {k:"pflaume", n:"Pflaume", c:"#86557F"},
+  {k:"grau", n:"Grau", c:"#7C8088"}, {k:"graphit", n:"Graphit", c:"#3A3B40"}];
 function chLkLoc(){ try { return JSON.parse(lsGet("rp-chlook") || "{}") || {}; } catch(e){ return {}; } }
 function chLook(cid){ var me = chMe(), c = CH.byId[cid], d = c && me && c.look && c.look[me], l = chLkLoc()[cid]; var o = d || l || {};
   return {bg:o.bg || "", me:o.me || "", pat:!!o.pat, big:!!o.big}; }
@@ -13019,7 +13039,7 @@ function chLkPhoto(cid){ return lsGet("rp-chbg-"+cid) || ""; }
 function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(cid) : "", st = "";
   if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
 function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
-  return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", lk.bg==="nacht" ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
+  return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", chLkFind(CHLBG, lk.bg).dk ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
 var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"];
 /* Auf den offenen Chat anwenden (nach jedem Neuaufbau und bei Änderung) */
 function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });
@@ -15558,7 +15578,7 @@ function anWatch(){
   anUns.push(anCol("in", me).onSnapshot(function(qs){
     AN.inbox = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.key = d.id; return v; });
     (qs.docChanges ? qs.docChanges() : []).forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data()||{};
-      if((v.at||0) > sIn && anActive(v)) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
+      if((v.at||0) > sIn && anActive(v) && v.nt!==false) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
     anFirst["in"] = false; anRefresh();
   }, function(){}));
   anUns.push(anCol("tips", me).onSnapshot(function(qs){
@@ -15609,7 +15629,7 @@ function anRcp(x, subs){
   (subs || (x.subs ? (x.rcp||[]).filter(function(u){ return fr.indexOf(u) < 0; }) : [])).forEach(function(u){ out[u] = 1; });
   delete out[anMe()]; return Object.keys(out).sort();
 }
-function anPub(x){ return {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[]).slice(0, 5), from:x.from||"", to:x.to||"", msg:x.msg||"", until:x.until||"", at:x.at}; }
+function anPub(x){ var d = {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[]).slice(0, 5), from:x.from||"", to:x.to||"", msg:x.msg||"", until:x.until||"", at:x.at}; if(x.nt===false) d.nt = false; return d; }
 // speichert die Ankündigung und gleicht die Kopien bei den Empfängern ab (anlegen/aktualisieren/entfernen)
 function anWrite(x, rcp, patch){
   var old = x.rcp || []; Object.assign(x, patch||{}); x.rcp = rcp;
@@ -15674,7 +15694,7 @@ function anEdit(src, id){
   var back = ANT && ANT.id || ""; // aus den Tipps geöffnet: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   ANT = null; ANS = null;
   ANED = {id:x ? x.id : "", src:src, z:I0.z, name:I0.name, o:I0.o, tname:I0.t.name, d:x ? !!x.from : true, from:x ? x.from : (I0.z ? "" : I0.t.start||""), to:x ? x.to : (I0.z ? "" : I0.t.end||""),
-          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, step:"main", q:"", back:back};
+          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, nt:x ? x.nt!==false : true, st:x ? !!(x.stid && typeof stOwnGet==="function" && stOwnGet(x.stid) && stLive(stOwnGet(x.stid))) : true, step:"main", q:"", back:back};
   if(!I0.z && !I0.t.start) ANED.d = false;
   anRender();
 }
@@ -15718,6 +15738,9 @@ function anEdHTML(){
     (FG.length ? rb("grp", "group", "Gruppen", pk==="grp") : "")+rb("sel", "useradd", "Auswahl", pk==="sel")+(cr ? rb("subs", "bell", "Abonnenten", E.subs, "ansubs") : "")+"</div>";
   if(E.aud==="sel") h += "<button type=\"button\" class=\"an-selsum\" data-act=\"ansel\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Noch niemand gewählt")+(anSelSum() ? " · "+esc(anSelSum()) : "")+ic("chev")+"</button>";
   var ok = E.aud==="fr" ? FR.friends.length > 0 || (cr && E.subs) : nSel > 0 || (cr && E.subs);
+  // Ferdinand 08.12.: Mitteilung und Story wählbar (Standard: beides an)
+  h += "<div class=\"ag-grp hl-isl an-opts\"><button type=\"button\" class=\"hl-row1 an-r\" data-act=\"annt\" aria-pressed=\""+E.nt+"\"><span class=\"hl-ri\">"+ic("bell")+"</span><span class=\"hl-rt\">Mitteilung senden<small>Bei ihnen unter Mitteilungen</small></span>"+anTgl(E.nt)+"</button>"+
+    "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"anst\" aria-pressed=\""+E.st+"\"><span class=\"hl-ri\">"+ic("camera")+"</span><span class=\"hl-rt\">Als Story teilen<small>"+stDur()+" Std. in ihrer Story-Leiste</small></span>"+anTgl(E.st)+"</button></div>";
   h += "<button type=\"button\" class=\"an-main\" data-act=\"ansave\""+(ok ? "" : " disabled")+">"+ic("send")+"<span>"+(E.id ? "Speichern" : "Ankündigen")+"</span></button>";
   var until = E.z ? (E.d && (E.to || E.from)) || "" : E.to || "";
   h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+" · Tipps siehst nur du</p>";
@@ -15750,9 +15773,10 @@ function anSave(){
   x.src = E.src; x.kind = E.z ? "z" : "t"; x.z = E.name; x.o = E.o; x.msg = String(E.msg||"").trim().slice(0, 300);
   x.from = E.d ? E.from||"" : ""; x.to = E.d ? (E.to || "") : "";
   if(E.z && x.from && !x.to) x.to = x.from;
-  x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now();
+  x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now(); x.nt = E.nt ? true : false; var wantSt = !!E.st;
   var go = function(subs){ var rcp = anRcp(x, subs); var n = rcp.length;
-    var isNew = !E.id; anWrite(x, rcp, {}).then(function(r){ if(isNew && n && r && r.ok) anStory(x, rcp); if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
+    var s0 = x.stid && stOwnGet(x.stid), hasSt = !!(s0 && stLive(s0)); if(!wantSt && hasSt) anStoryDel(x);
+    anWrite(x, rcp, {}).then(function(r){ if(wantSt && !hasSt && n && r && r.ok) anStory(x, rcp); if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
   if(x.subs && fbDb) subRef(anMe()).collection("by").limit(5000).get().then(function(qs){ go(qs.docs.map(function(d){ return d.id; })); }, function(){ go([]); });
   else go(x.subs ? (typeof ANTSUBS!=="undefined" ? ANTSUBS : []) : []);
 }
@@ -15921,6 +15945,8 @@ function anAct(a, t){
     case "angrp": if(ANED){ var i = ANED.grp.indexOf(v); if(i > -1) ANED.grp.splice(i, 1); else ANED.grp.push(v); anRender(); } break;
     case "anfr": if(ANED){ if(t.getAttribute("data-grp")){ toast("Über eine gewählte Gruppe dabei", false); break; } var j = ANED.sel.indexOf(v); if(j > -1) ANED.sel.splice(j, 1); else ANED.sel.push(v); anRender(); } break;
     case "ansubs": if(ANED){ ANED.subs = !ANED.subs; anRender(); } break;
+    case "annt": if(ANED){ ANED.nt = !ANED.nt; anRender(); } break;
+    case "anst": if(ANED){ ANED.st = !ANED.st; anRender(); } break;
     case "ansave": anSave(); break;
     case "anedit": var x = anGet(v); if(x) anEdit(x.src, x.id); break;
     case "anend": anEnd(v); break;
@@ -26189,7 +26215,7 @@ document.addEventListener("click", function(e){
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
-    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
+    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "annt": case "anst": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
     case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfoblk": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
@@ -26746,7 +26772,7 @@ document.addEventListener("click", function(e){
     case "jall": jAppend(ord(cur).filter(function(x){ return T().done[x] && P(x); }), true); break;
     case "jhl": var trj = T(); trj.journal = trj.journal || {}; var Jh = trj.journal[cur] = trj.journal[cur] || {}; Jh.hl = Jh.hl===P(id).n ? "" : P(id).n; Jh.at = Date.now(); save(); renderSheet(); break;
     case "hidedone": if(k2() && !isRO()){ doneShow = !doneShow; legSel = -1; renderSheet(); scheduleOverlay(); break; }
-      hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); toast(hideDone ? "Erledigte Stopps ausgeblendet" : "Erledigte Stopps eingeblendet", false); break;
+      hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); break;
     case "poiall": poiOff = {}; lsSet("nyc-poi-off", "{}"); applyPoi(); break;
     case "poinone": poiOff = {}; POIGROUPS.forEach(function(g){ poiOff[g[0]] = 1; }); lsSet("nyc-poi-off", JSON.stringify(poiOff)); applyPoi(); break;
     case "gkeysave":

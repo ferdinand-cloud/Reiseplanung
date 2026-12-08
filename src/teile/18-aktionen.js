@@ -317,7 +317,7 @@ document.addEventListener("click", function(e){
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
-    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
+    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "annt": case "anst": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
     case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfoblk": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
@@ -874,7 +874,7 @@ document.addEventListener("click", function(e){
     case "jall": jAppend(ord(cur).filter(function(x){ return T().done[x] && P(x); }), true); break;
     case "jhl": var trj = T(); trj.journal = trj.journal || {}; var Jh = trj.journal[cur] = trj.journal[cur] || {}; Jh.hl = Jh.hl===P(id).n ? "" : P(id).n; Jh.at = Date.now(); save(); renderSheet(); break;
     case "hidedone": if(k2() && !isRO()){ doneShow = !doneShow; legSel = -1; renderSheet(); scheduleOverlay(); break; }
-      hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); toast(hideDone ? "Erledigte Stopps ausgeblendet" : "Erledigte Stopps eingeblendet", false); break;
+      hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); break;
     case "poiall": poiOff = {}; lsSet("nyc-poi-off", "{}"); applyPoi(); break;
     case "poinone": poiOff = {}; POIGROUPS.forEach(function(g){ poiOff[g[0]] = 1; }); lsSet("nyc-poi-off", JSON.stringify(poiOff)); applyPoi(); break;
     case "gkeysave":
