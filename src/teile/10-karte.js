@@ -639,7 +639,7 @@ function initMap(){
   var bv = brwOn() && brwView(); // Stöbern: dort weiter, wo man zuletzt war
   map = new maplibregl.Map({container:"gl", style:STYLE_URL, center:bv ? [bv.lo, bv.la] : c0 ? [c0.lo, c0.la] : [NYC.lo, NYC.la], zoom:bv ? bv.z : 12, attributionControl:false, pitchWithRotate:false, touchPitch:false, dragRotate:true, maxPitch:0, fadeDuration:0});
   map.touchZoomRotate.enableRotation();
-  if(b3dOn){ map.setMaxPitch(60); map.touchPitch.enable(); }
+  if(b3dOn && !v3dLock){ map.setMaxPitch(60); map.touchPitch.enable(); } // 3D gesperrt: flach ab dem ersten Bild
   map.on("style.load", addLayers);
   map.on("styleimagemissing", function(e){ if(!poiImg(e.id)) tpImg(e.id); }); // ÖPNV-Plaketten erst zeichnen, wenn die Karte sie braucht
   map.on("move", onMove);

@@ -10962,6 +10962,8 @@ await test("3D-Sperre: Schloss am Knopf 3D-Ansicht – gesperrt nie 3D (kein Kip
   ok(await rp(`!nav3dCan({mode:"walk"})`), "3D-Navigation trotz Sperre möglich");
   // nach Neuladen weiterhin gesperrt
   ok(await rp(`lsGet("rp-3dlock")`)==="1", "Sperre nicht auf dem Gerät gemerkt");
+  // beim Start (vor dem Laden des Kartenstils) keine Neigung freigeben – live nach Neuladen war maxPitch sonst 60
+  ok(await rp(`/b3dOn && !v3dLock/.test(initMap.toString())`), "Kartenstart gibt die Neigung trotz Sperre frei");
   // entsperren: 3D wieder möglich
   await click("#layersBtn"); await page.locator("#lTools [data-act=k23dlock]").click(); await page.waitForTimeout(200);
   ok(await rp(`!v3dLock && map.getMaxPitch() >= 60 && map.touchPitch.isEnabled() && lsGet("rp-3dlock")==="0"`), "Entsperren gibt 3D nicht frei");
