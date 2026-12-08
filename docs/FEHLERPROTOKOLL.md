@@ -5,6 +5,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Reise-Menü › Planer schließen → Karte statt Reise-Menü (Regel VERLAUF allgemein)
+
+**Meldung (Ferdinand, Screenshot iPhone):** Aus dem Reise-Menü (Planer · Einstellungen · Reisechat, „Reise wechseln“) in den Planer und wieder raus landet man nicht im Reise-Menü. „Ich möchte nicht jedes Beispiel einzeln prüfen“ – die Regel soll allgemein gelten.
+
+**Ursache:** Der Verlauf (`pgFrom`/`pgBack`, v712) kannte nur Seiten mit Leiste (Profil, Mitteilungen, Liste …). Kam man von der Karte, war das Ziel einfach „map“ – ohne die Lage darauf. Zusätzlich schließen die Aktionen (`plopen`, `plsetopen`, `anopen`, `rcopen` …) das Reise-Menü mit `closeMenus()` schon, bevor die neue Seite sich etwas merken könnte, und `closeMenus()` setzt auch den Filter (Aktuell/Ziele/Vergangen) zurück. Jede Funktion hätte die Rückkehr einzeln bauen müssen; das war bei den meisten nicht der Fall.
+
+**Lösung (zentral, 21-zurueckwischen.js):** `mapSnap()` hält die Lage auf der Karte fest (Tagesplan-Bereich mit Höhe, Reiter, Tag, Scrollstand; Reise-Menü mit Filter und Scrollstand; Ortskarte; Kartenausschnitt), `mapRestore()` stellt sie her. (1) `pgFrom()` merkt sie jetzt auch, wenn man von der Karte kommt, `pgBack()` stellt sie wieder her (Planer, Chat). (2) Allgemeine Rückkehr `RETW`: Vor JEDEM Tipp auf ein Bedienelement (Klick-Abhörer auf `window`, läuft vor allen Aktionen) wird die Lage gemerkt. Schließt der Tipp dabei das Reise-Menü oder klappt den Tagesplan ein und öffnet etwas Großes direkt unter `<body>` (Seite, Bereich von unten, Pop-up), wartet RETW, bis das wieder zu ist, und stellt dann die Lage her – egal ob ×, Zurück-Pfeil oder Wischen. Ausnahmen: Wechsel auf eine Seite der Leiste dazwischen, und Schließen, das selbst woandershin führt (z. B. „Tag auf der Karte planen“ ändert Tag/Höhe → dessen Ziel gilt). Die Ortskarte aus dem Tagesplan (`SHRET`, v806) nutzt jetzt dieselbe `mapSnap`/`mapRestore`.
+
+**Version:** SW v807. **Tests:** „Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankündigen schließen …“ und „Verlauf: Ort aus dem Tagesplan-Bereich …“.
+
+---
+
 ## 2026-12-08 · Ortskarte aus dem Tagesplan schließen → Karte ohne Tagesplan statt zurück
 
 **Meldung (Ferdinand, Screenshot iPhone):** Im Tagesplan-Bereich von unten einen Ort antippen öffnet die Ortskarte. Nach dem Schließen ist man auf der Karte ohne geöffneten Tagesplan statt dort, wo man herkam.

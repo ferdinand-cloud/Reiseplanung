@@ -21486,10 +21486,9 @@ function tap(x, y){
 /* ---------- Auswahl-Karte ---------- */
 // Ort aus dem Tagesplan-Bereich (Plan/Gemerkt) geöffnet: Bereich klappt für die Ortskarte ein – Schließen führt genau dorthin zurück (Höhe, Reiter, Tag, Scrollstand; Regel VERLAUF, v806)
 var SHRET = null;
-function shRetSave(id){ var b = $("body"); SHRET = !desktop.matches && sheetState!=="min" ? {lid:id, st:sheetState, tab:tab, cur:cur, sc:b ? b.scrollTop : 0, cam:map ? {center:map.getCenter(), zoom:map.getZoom(), bearing:map.getBearing(), pitch:map.getPitch()} : null} : null; }
+function shRetSave(id){ SHRET = !desktop.matches && sheetState!=="min" ? Object.assign(mapSnap(), {lid:id}) : null; }
 function shRetBack(){ var r = SHRET; SHRET = null; if(!r || desktop.matches || sheetState!=="min") return false;
-  if(r.tab!==tab || r.cur!==cur){ tab = r.tab; cur = r.cur; renderSheet(); }
-  select(null); setSheet(r.st); if(r.cam && map) map.easeTo(Object.assign({duration:450}, r.cam)); var b = $("body"); if(b){ b.scrollTop = r.sc; requestAnimationFrame(function(){ b.scrollTop = r.sc; }); } return true; }
+  r.sel = null; select(null); mapRestore(r); return true; }
 function select(id){ if(EVRET && id!==EVRET.lid) EVRET = null; if(!id) SHRET = null; if(id!==sel) meRoute = false; if(id!=="poi") poiSel = null; poiRv = ""; sel = id; renderCard(); scheduleOverlay(); }
 /* ---------- Tatsächliche Wege: Fußwege über OSM-Routing, U-Bahn entlang der Gleise ---------- */
 var WALKC = {}, walkQ = [], walkBusy = 0;
@@ -28913,13 +28912,50 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
 var PGV = {prof:"profView", nt:"ntView", ls:"lsView", dc:"dcView", gs:"gsView"};
 function pgNow(){ return profOpen ? "prof" : ntPage ? "nt" : lsPage ? "ls" : dcPage ? "dc" : gsPage ? "gs" : ""; }
 // {to, pg:Seite ("map" = Karte), sc:Scrollstelle, html/cls: Bild der Seite für die Unterlage beim Wischen (nicht bei sehr großen Seiten)}
+/* Ausgangslage auf der Karte (Regel VERLAUF allgemein, Ferdinand 08.12.2026: „nicht jedes Beispiel einzeln“): offene Bereiche von unten mit Höhe,
+   Reiter (Plan/Gemerkt), Tag, Scrollstand, Reise-Menü (Filter, Scrollstand), Ortskarte und Kartenausschnitt. pgFrom() merkt sie, wenn man von der Karte
+   aus eine Seite öffnet (Planer, Chat …); pgBack() stellt sie wieder her. Neue Seiten: beim Öffnen pgFrom(), beim Schließen pgBack(). */
+function mapSnap(){ var b = $("body"), tm = $("tripMenu"), tmb = tm && (tm.querySelector(".tm-body") || tm);
+  return {sh:sheetState, tab:tab, cur:cur, bsc:b ? b.scrollTop : 0, tm:!!tm && !tm.hidden, tmTab:tmTab, tmsc:tmb ? tmb.scrollTop : 0, sel:sel,
+    cam:map ? {center:map.getCenter(), zoom:map.getZoom(), bearing:map.getBearing(), pitch:map.getPitch()} : null}; }
+function mapRestore(m, noCam){ if(!m) return;
+  if(m.tab!==tab || m.cur!==cur){ if(m.tab!=="trip") tab = m.tab; if(!m.cur || dayByKey(m.cur) || m.cur==="all") cur = m.cur; renderSheet(); }
+  if(!desktop.matches && m.sh!==sheetState) setSheet(m.sh);
+  var b = $("body"); if(b){ b.scrollTop = m.bsc; requestAnimationFrame(function(){ b.scrollTop = m.bsc; }); }
+  if(m.sel && m.sel!==sel && (m.sel==="poi" || P(m.sel))) select(m.sel);
+  if(m.tm && $("tripMenu").hidden){ var tm = $("tripMenu"); tmTab = m.tmTab; tmQ = ""; tmSq = false; tm.innerHTML = tmHTML(); tmPh(); tm.hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating();
+    var tmb = tm.querySelector(".tm-body") || tm; tmb.scrollTop = m.tmsc; requestAnimationFrame(function(){ tmb.scrollTop = m.tmsc; }); }
+  if(m.cam && map && !noCam) setTimeout(function(){ map.easeTo(Object.assign({duration:450}, m.cam)); }, 40); }
 function pgFrom(to){ var k = pgNow() || "map", el = PGV[k] && $(PGV[k]), big = !el || el.getElementsByTagName("*").length > 2500 || el.getElementsByTagName("img").length > 30 || k==="dc";
-  return {to:to || null, pg:k, rs:k==="prof" && RSP ? RSP.id : "", rsc:RSP ? ($("rspView")||{}).scrollTop || 0 : 0, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
-function pgBack(b){ if(!b || !b.pg || b.pg==="map") return;
+  return {to:to || null, pg:k, ms:k==="map" ? mapSnap() : null, rs:k==="prof" && RSP ? RSP.id : "", rsc:RSP ? ($("rspView")||{}).scrollTop || 0 : 0, sc:el ? el.scrollTop : 0, html:el && !big ? el.innerHTML : "", cls:el ? el.className : ""}; }
+function pgBack(b){ if(!b || !b.pg) return; if(b.pg==="map"){ mapRestore(b.ms); return; }
   swbQuiet(function(){ if(b.pg==="prof") openProfile(); else if(b.pg==="nt") openNtPage(); else if(b.pg==="ls") openLsPage(); else if(b.pg==="dc") openDcPage(); else if(b.pg==="gs") openGsPage(); });
   var el = $(PGV[b.pg]); if(el) el.scrollTop = b.sc || 0;
   // Reiseseite lag über dem Profil (09g-reiseseite.js): wieder öffnen
   if(b.pg==="prof" && b.rs && rspOk(b.rs)){ swbQuiet(function(){ rspOpen(b.rs); }); var re = $("rspView"); if(re) re.scrollTop = b.rsc || 0; } }
+
+/* Allgemeine Rückkehr (Regel VERLAUF, Ferdinand 08.12.2026): Öffnet ein Tipp auf der Karte etwas Großes (Seite, Bereich von unten, Pop-up)
+   und schließt dabei das Reise-Menü oder klappt den Tagesplan-Bereich ein, merkt sich RETW die Lage vorher. Sobald alles, was dieser Tipp
+   geöffnet hat, wieder zu ist (×, Zurück, Wischen …) und man nicht auf eine andere Seite gewechselt ist, kommt die Lage zurück –
+   ohne dass jede Funktion es einzeln können muss. Gilt nur für Dinge direkt unter <body>, die über [hidden] ein- und ausgeblendet werden. */
+var RETW = [], retTok = 0;
+function retLost(m){ return (m.tm && $("tripMenu").hidden) || (!desktop.matches && m.sh!=="min" && sheetState==="min"); }
+function retBig(el){ if(!el || el.hidden || el.id==="tripMenu" || el.id==="sheet") return false; var r = el.getBoundingClientRect(); return r.height > innerHeight * 0.2 && r.width > 0; }
+function retCheck(){ RETW = RETW.filter(function(w){ if(w.els.some(function(el){ return !el.hidden && el.isConnected; })) return true;
+  // hat das Schließen selbst woandershin geführt (z. B. Planer › „Tag auf der Karte planen“), gilt das Ziel dieser Aktion
+  var nav = w.p.tab!==tab || w.p.cur!==cur || w.p.sh!==sheetState;
+  if(!nav && !pgNow() && retLost(w.m) && !PL.open && !chPage) mapRestore(w.m, true); return false; }); }
+(function(){
+  var mo = new MutationObserver(function(){ if(RETW.length) setTimeout(retCheck, 60); });
+  mo.observe(document.body, {attributes:true, attributeFilter:["hidden"], subtree:true, childList:true});
+  window.addEventListener("click", function(e){ if(!e.target || !e.target.closest || !e.target.closest("[data-act]")) return; if(pgNow() || (typeof PL!=="undefined" && PL.open)) return;
+    var m = mapSnap(); if(!m.tm && (desktop.matches || m.sh==="min")) return; // nichts offen, das verloren gehen könnte
+    var tok = ++retTok, shown = [], kids = [].slice.call(document.body.children), was = kids.map(function(el){ return el.hidden; });
+    setTimeout(function(){ if(tok!==retTok || !retLost(m) || pgNow()) return; // ein späterer Tipp gilt (nur dessen Lage vorher zählt)
+      document.body.childNodes.forEach(function(el){ if(el.nodeType!==1) return; var i = kids.indexOf(el); if((i < 0 || was[i]) && retBig(el)) shown.push(el); });
+      if(shown.length) RETW.push({m:m, els:shown, p:{tab:tab, cur:cur, sh:sheetState}}); }, 450);
+  }, true);
+})();
 /*@@ ende @@*/
 })();
 </script>

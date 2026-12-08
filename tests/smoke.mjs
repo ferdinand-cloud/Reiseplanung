@@ -4250,6 +4250,35 @@ await test("Verlauf: Ort aus dem Tagesplan-Bereich (Plan und Gemerkt) öffnen, O
   ok(await rp(`sheetState`)==="min", "Bereich öffnet sich nach Ort von der Karte");
 });
 
+await test("Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankündigen schließen → Reise-Menü wieder offen (Filter, Scrollstand) über gleich hohem Tagesplan-Bereich", async () => {
+  await seed();
+  const settle = () => page.waitForTimeout(1300);
+  const lage = () => rp(`JSON.stringify({sh:sheetState, tab:tab, cur:cur, tm:!document.getElementById("tripMenu").hidden, tmTab:tmTab, pl:PL.open})`);
+  for(const [act, zu] of [["plopen", "#plView [data-act=plclose]"], ["plsetopen", "#plView [data-act=plclose]"], ["anopen", "#anPop [data-act=anclose]"]]){
+    await rp(`closeMenus(); select(null); tab = "day"; renderSheet(); setSheet("full"); true`); await settle();
+    const k2 = await page.locator("#sheet [data-act=k2trip]").count();
+    ok(k2 > 0, "Reisefeld im Bereich fehlt");
+    await tapS("#sheet [data-act=k2trip]"); await settle();
+    ok(await visible("#tripMenu"), "Reise-Menü öffnet nicht");
+    await tapS("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(300);
+    const vor = await lage();
+    const b = page.locator("#tripMenu [data-act="+act+"]");
+    ok(await b.count() > 0, act+" fehlt im Reise-Menü");
+    await b.first().tap(); await settle();
+    ok(!(await visible("#tripMenu")), act+": Reise-Menü bleibt offen statt der Seite");
+    ok(await visible(zu), act+": Schließen-Knopf fehlt ("+zu+")");
+    await page.locator(zu).first().tap(); await settle();
+    const nach = await lage();
+    ok(nach===vor, act+": nach dem Schließen nicht dort, wo man herkam: vorher "+vor+" | nachher "+nach);
+  }
+  // Seite von der Leiste (Profil) dazwischen: dann KEINE Rückkehr ins Reise-Menü
+  await rp(`closeMenus(); setSheet("mid"); true`); await settle();
+  await tapS("#sheet [data-act=k2trip]"); await settle();
+  await page.locator("#tripMenu [data-act=plopen]").first().tap(); await settle();
+  await rp(`closePl(); openProfile(); true`); await settle();
+  ok(!(await visible("#tripMenu")), "Reise-Menü springt über die Profilseite auf");
+});
+
 await test("Reise löschen über Reisekachel › Reise-Einstellungen; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {
   await seed();
   const id = await rp(`S.cur`), nm = await rp(`T().name`);
