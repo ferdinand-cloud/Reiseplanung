@@ -10237,9 +10237,9 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   ok(await visible("#layers") && await insideViewport("#layers"), "Werkzeug-Menü öffnet nicht im Bild");
   const lt = await page.locator("#lTools").innerText();
   ok(!(await visible("#layers .lmode")) && !(await visible("#layers .lh-art")) && /3D-Ansicht/.test(lt) && /Tagesroute/.test(lt), "Werkzeug-Menü unvollständig oder Kartenart sichtbar: "+lt);
-  // 3D, Tagesroute, Privatsphäre in EINER Zeile als runde Knöpfe (52 px) mit Text darunter
+  // 3D, Tagesroute, Privatsphäre in EINER Zeile als runde Knöpfe (46 px in weißer Insel, Entwurf E v781) mit Text darunter
   const kz = await page.evaluate(() => [...document.querySelectorAll("#lTools .lt-k")].map(b => { const r = b.getBoundingClientRect(), c = b.querySelector(".lt-c").getBoundingClientRect(), t = b.querySelector(".lt-t"); return {top:Math.round(r.top), w:Math.round(c.width), h:Math.round(c.height), rad:getComputedStyle(b.querySelector(".lt-c")).borderRadius, cut:t.scrollWidth > t.clientWidth + 1, under:t.getBoundingClientRect().top >= c.bottom - 1}; }));
-  ok(kz.length >= 2 && kz.every(k => k.top===kz[0].top && k.w===52 && k.h===52 && k.rad==="50%" && !k.cut && k.under), "Werkzeug-Knöpfe nicht in einer Zeile/rund/Text darunter: "+JSON.stringify(kz));
+  ok(kz.length >= 2 && kz.every(k => k.top===kz[0].top && k.w===46 && k.h===46 && k.rad==="50%" && !k.cut && k.under), "Werkzeug-Knöpfe nicht in einer Zeile/rund/Text darunter: "+JSON.stringify(kz));
   const k3 = await page.evaluate(() => { const b = document.querySelector("#lTools [data-act=k23d]"); return {on:b.getAttribute("aria-checked"), bg:getComputedStyle(b.querySelector(".lt-c")).backgroundColor}; });
   ok(k3.on==="false" && !/79, 116, 179/.test(k3.bg), "3D-Knopf sollte aus (nicht blau) sein: "+JSON.stringify(k3));
   // Ferdinand 07.12.: Bereich von unten statt Pop-up – volle Breite unten, Griff + × + Titel, Hintergrund abgedunkelt; × schließt
