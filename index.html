@@ -6946,6 +6946,8 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #aiPop .ai-top [data-ai=close]{order:-1;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted)}
 #aiPop .ai-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #aiPop .pop-card.sh-kb .ai-foot{padding-bottom:10px}
+/* verkleinert iOS die Seite für die Tastatur, passt die Fläche trotzdem ganz hinein (Kopf bleibt sichtbar) */
+#aiPop > .pop-card.ai-chat.sh-kb{max-height:min(calc(100dvh - env(safe-area-inset-top,0px) - 56px),calc(100% - env(safe-area-inset-top,0px) - 8px)) !important}
 @media (min-width:900px){ #aiPop > .pop-card.ai-chat{height:min(80vh,760px) !important;max-height:min(80vh,760px) !important} }
 /* Entdecken-Leiste im Stil der Liste (Ferdinand 08.12.2026, Bildvorschlag freigegeben): graue Kapseln wie „Testreise“/„Orte ⌄“/Filter */
 #dcView .dc-bar.ls-one{gap:8px}
@@ -7180,6 +7182,51 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #gl.space{background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(60,70,90,.2) 0,rgba(60,70,90,.2) calc(var(--gr,46vw) - 1px),rgba(60,70,90,.13) var(--gr,46vw),rgba(60,70,90,.05) calc(var(--gr,46vw) + 22px),rgba(60,70,90,0) calc(var(--gr,46vw) + 60px)),radial-gradient(circle at var(--gx,50%) var(--gy,50%),#fff 0,#fff calc(var(--gr,46vw) + 30px),#F7F8FB calc(var(--gr,46vw) + 110px),#DDE3EC 100%)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #gl.space{background:#0b1020} }
 :root[data-theme="dark"] #gl.space{background:#0b1020}
+/* ---------- Navigationsleiste unten (Ferdinand 08.12.2026, Variante 1 „Kleine Kapsel“), nur Telefon hoch: body.k2e (22-leiste-unten.js) ----------
+   Kapsel über dem Home-Balken; Bereich von unten offen (body.nbo) → kleine Kapsel, Bereich endet darüber (--nbx), 8 px Rand, Ecken 26 px. */
+body.k2e{--nbx:calc(env(safe-area-inset-bottom,0px) + 58px);--nbs:calc(env(safe-area-inset-bottom,0px) + 58px);--nbr:26px}
+body.k2e .top{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));z-index:30;gap:0}
+body.k2e .top::before{display:none !important}
+body.k2e .tabbar{max-width:440px;transition:max-width .28s cubic-bezier(.2,.8,.2,1),padding .28s cubic-bezier(.2,.8,.2,1)}
+body.k2e .tabbar .tb{transition:height .28s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.3,1.4,.5,1)}
+body.k2e .tabbar .tb svg{transition:width .28s,height .28s}
+body.k2e.nbo .top{z-index:130}
+body.k2e.nbo .tabbar{max-width:270px;padding:3px}
+body.k2e.nbo .tabbar .tb,body.k2e.nbo .tbpill{height:38px}
+body.k2e.nbo .tbpill{top:3px}
+body.k2e.nbo .tabbar .tb svg{width:19px;height:19px}
+body.k2e.nbo .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
+/* keine Leiste: Tastatur offen, deckende Formulare (Neue Reise …) */
+body.k2e.kb .top,body.k2e.nbh .top,body.k2e.welc-on .top{visibility:hidden;pointer-events:none}
+/* Planungsleiste und Kartenknöpfe eine Reihe höher */
+body.k2e.sheetmin .k2dock{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+/* Seiten beginnen direkt unter der Statusleiste, unten Platz für die Kapsel */
+body.k2e .profview:not(.conv){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+/* Tagesplan-Bereich: endet über der Kapsel (Höhe = Bildschirm minus Abstand), hohe Stufe reicht bis ganz oben */
+body.k2e.kb{--nbx:0px}
+body.k2e .sheet{bottom:var(--nbs);height:calc(100% - var(--nbs));left:8px;right:8px;border-radius:var(--nbr) !important;transition-property:transform,clip-path}
+body.k2e.sheetfull .sheet{border-radius:0 0 var(--nbr) var(--nbr) !important}
+/* feste Bereiche von unten */
+body.k2e #card,body.k2e #tripMenu,body.k2e #layers.layers,body.k2e #laySub:not([hidden]),body.k2e #jpMenu.lm-sheet{bottom:var(--nbx) !important;left:8px !important;right:8px !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important}
+body.k2e #layers.layers,body.k2e #laySub:not([hidden]){max-width:none;margin:0}
+body.k2e #tripMenu{top:auto !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 8px) !important}
+/* Bereiche in eigener Fläche (bekannte Einträge aus WEG, gleiche Liste wie NB_STATIC in 22-leiste-unten.js; deckende Formulare ausgenommen) */
+body.k2e :is(#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,:is(#plhPop,#stArPop,#hlPop,#stayPop,#jpTrip,#zPop,#wishPop).sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)){margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 56px)) !important}
+/* feste Höhen von oben gerechnet: um den Abstand kürzer, damit oben gleich viel Karte frei bleibt */
+body.k2e #aiPop > .pop-card.ai-chat{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px - var(--nbx)) !important}
+@media (max-width:700px){ body.k2e #srchPop.sh-on > .ag-card.sh-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 150px - var(--nbx))} }
+/* übrige (neue) Bereiche aus WEG: per Skript markiert – nb-lf = selbst fest positioniert, nb-lc = liegt in einer Fläche */
+body.k2e :not(#nbx).nb-lf{bottom:var(--nbx) !important;left:8px !important;right:8px !important;width:auto !important;max-width:none !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 8px) !important}
+body.k2e :not(#nbx).nb-lc{margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 8px)) !important}
+#nbEdge{display:none}
+body.k2e:not(.sheetmin) #nbEdge{display:block;position:fixed;left:8px;right:8px;bottom:var(--nbs);height:40px;border-radius:0 0 var(--nbr) var(--nbr);box-shadow:0 8px 24px rgba(0,0,0,.14),0 .5px 0 rgba(0,0,0,.06);z-index:15;pointer-events:none}
+body.k2e.sheetfull #nbEdge{z-index:22}
+/* Bereiche von unten mit eigener Fläche (.trippop.sh-on) blendeten die Leiste oben aus – unten bleibt die kleine Kapsel sichtbar */
+body.k2e.nbo:not(.nbh) .top #tabbar{opacity:1;pointer-events:auto}
+body.k2e #dcView{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+body.k2e .ch-under:not(.ch-unpf){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+/* Auswahl „In anderer App navigieren“ (Aktionsblatt im Routen-Bereich): über der Kapsel */
+body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -13031,7 +13078,9 @@ function chBackToPg(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop &&
    statt erst nach dem Wischen aufzutauchen (Ferdinand 07.12.2026). Im Vollbild-Chat ist die echte Leiste ausgeblendet. */
 function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!u || !t || chWide()) return;
   // ids bleiben (Gestaltung hängt daran); die Kopie steht im DOM hinter dem Original, getElementById findet weiter das Original
-  var c = t.cloneNode(true); c.classList.add("ch-utop"); c.setAttribute("aria-hidden", "true"); c.inert = true; c.style.top = (u.scrollTop || 0)+"px"; u.appendChild(c); }
+  var c = t.cloneNode(true); c.classList.add("ch-utop"); c.setAttribute("aria-hidden", "true"); c.inert = true;
+  // Leiste unten (Telefon hoch): Kopie an derselben Stelle wie das Original
+  c.style.top = ((u.scrollTop || 0) + (nbOn() ? Math.round(t.getBoundingClientRect().top - u.getBoundingClientRect().top) : 0))+"px"; c.style.bottom = "auto"; u.appendChild(c); }
 /* Zurück zur Chat-Übersicht: dieselbe Scrollposition wie vorher, der Chat, aus dem man kommt, ist sichtbar und kurz markiert */
 var CHRET = {sc:0}, chPopIgn = false, chPopping = false, chSwOn = false;
 function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid = nw ? null : chOpen; if(!el || !chPage || (!cid && !nw)) return;
@@ -14719,11 +14768,11 @@ function pfStatMenu(){ var sel = pfStatSel();
 /* Reiter-Zeile bündig unter der schwebenden Leiste festhalten (Fehlerprotokoll 08.12.2026): Leistenunterkante minus Innenabstand oben der Seite,
    gemessen statt fest, weil Leiste und Abstand je Notch/Hoch-/Querformat verschieden sind. */
 function pfStick(){ var el = $("profView"), tp = document.querySelector(".top"); if(!el || !tp) return;
-  var pt = parseFloat(getComputedStyle(el).paddingTop) || 0, b = tp.getBoundingClientRect().bottom; el.style.setProperty("--pf-stick", Math.min(0, Math.round(b - pt))+"px");
+  var pt = parseFloat(getComputedStyle(el).paddingTop) || 0, b = topEdge(); el.style.setProperty("--pf-stick", Math.min(0, Math.round(b - pt))+"px");
   if(!el._pfStk){ el._pfStk = 1; el.addEventListener("scroll", pfStuck, {passive:true}); } pfStuck(); }
 /* Reiter-Zeile festgehalten → Klasse „stuck“: Fläche darüber bis zum oberen Rand deckend (Ferdinand 08.12.2026: nichts darf durchscheinen) */
 function pfStuck(){ var el = $("profView"), t = el && el.querySelector(".pfo-tabs"), tp = document.querySelector(".top"); if(!t || !tp) return;
-  var on = el.scrollTop > 0 && t.getBoundingClientRect().top <= tp.getBoundingClientRect().bottom + 1; if(t.classList.contains("stuck")!==on) t.classList.toggle("stuck", on); }
+  var on = el.scrollTop > 0 && t.getBoundingClientRect().top <= topEdge() + 1; if(t.classList.contains("stuck")!==on) t.classList.toggle("stuck", on); }
 addEventListener("resize", function(){ if(profOpen) pfStick(); });
 /* Ansicht der eigenen Reisen: "tl" Zeitleiste (Standard, wie fremde Profile) oder "grid" Kacheln; gemerkt in rp-pfview */
 function pfView(){ return lsGet("rp-pfview")==="grid" ? "grid" : "tl"; }
@@ -14954,8 +15003,12 @@ function ensureVis(el){
       if(!card || card.parentElement!==ov || other || (!inOv && !open)){ kbMove(ov, card, function(){ ov.classList.remove("kbpin"); }); return; }
       if(kb) kbPlace(ov, card, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
     });
+    // Bereich von unten mit aktivem Feld: Zustand hier (wieder) setzen, nicht nur beim Antippen. iOS fährt die Tastatur langsamer aus, als der
+    // erste Abgleich nach dem Fokus kommt (320 ms) – der sah noch keine Tastatur, nahm sh-kb wieder weg, und danach fand die Schleife unten
+    // die Fläche nicht mehr: Eingabe der KI blieb unter der Tastatur (Fehler 08.12.2026).
+    var sha = kb && shKbCard(ae); if(sha) sha.classList.add("sh-kb");
     document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb").forEach(function(c){
-      if(kb && c.contains(ae)) c.style.setProperty("--shkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px");
+      if(kb && c.contains(ae)) c.style.setProperty("--shkb", shKbH(c, kbh)+"px");
       else if(!(kbh > 120)){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu erst, wenn die Tastatur wirklich weg ist
     // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
     var fm = ae && isTypeField(ae) && ae.closest && ae.closest(KBFLOAT);
@@ -14969,6 +15022,15 @@ function ensureVis(el){
     body.classList.toggle("kb-sheet", kb && !!(ae && ae.closest && ae.closest(".sheet")));
     if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
   }
+  // Bereich von unten (angedockt), in dem ein Feld liegt – gleiche Auswahl beim Antippen (kbPin) und bei jedem Abgleich (upd)
+  function shKbCard(el){ var ov = el && el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || !isTypeField(el)) return null;
+    return (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat,.bupop > .ag-card"); }
+  /* Wie weit die Fläche innen wachsen muss: von ihrer Unterkante (= Unterkante der Ebene) bis zur Unterkante des sichtbaren Bereichs. Gemessen statt
+     angenommen: verkleinert iOS die Seite für die Tastatur selbst (fixe Ebenen enden dann schon über ihr), braucht es nichts mehr; sonst Tastaturhöhe
+     abzüglich Verschiebung (offsetTop). */
+  function shKbH(c, kbh){ var vt = vv ? vv.offsetTop : 0, vb = vt + (vv ? vv.height : window.innerHeight), p = c.parentElement, est = Math.max(0, kbh - vt);
+    if(!p) return est; var b = p.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0);
+    return Math.round(Math.max(0, Math.min(est, b - vb))); }
   if(vv){ vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); }
   var satEl = null;
   function safeTop(){ if(!satEl){ satEl = document.createElement("div"); satEl.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; body.appendChild(satEl); } return satEl.offsetHeight; }
@@ -15008,7 +15070,7 @@ function ensureVis(el){
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
-    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat,.bupop > .ag-card"); if(shc){ shc.classList.add("sh-kb");
+    var shc = shKbCard(el); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
     var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
     var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)
@@ -20455,10 +20517,10 @@ function drawOverlay(){
 
 /* ---------- Ausschnitt ---------- */
 // Telefon: Ortskarte ist unten angedockt und fährt hoch – ihre Endlage (ohne die laufende Einblend-Bewegung) zählt, sonst springt die Karte zweimal
-function cardTopPx(){ var cd = $("card"); return desktop.matches ? cd.getBoundingClientRect().top : window.innerHeight - cd.offsetHeight; }
+function cardTopPx(){ var cd = $("card"); return desktop.matches ? cd.getBoundingClientRect().top : window.innerHeight - nbLift() - cd.offsetHeight; }
 var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function insets(){
-  var top = document.querySelector(".top").getBoundingClientRect().bottom + 8;
+  var top = topEdge() + 8;
   var rail = $("rail").getBoundingClientRect(), mr = mapEl.getBoundingClientRect();
   // rechts: Kartenknöpfe (KI, Zoom, Ebenen …) plus Platz für den Namen am Punkt
   var cr = $("ctrl") && $("ctrl").getBoundingClientRect(), right = cr && cr.width ? Math.max(56, mr.right - cr.left + 8) : 56;
@@ -20545,7 +20607,7 @@ function revealFree(p, z, always, mr, els){
   var L = Math.max(mr.left, 0), R = Math.min(mr.right, window.innerWidth), Tp = Math.max(mr.top, 0), B = Math.min(mr.bottom, window.innerHeight);
   var rs = [];
   els.forEach(function(el){ if(el){ var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 8, r.top - 8, r.right + 8, r.bottom + 8]); } });
-  var tb = document.querySelector(".top"); if(tb){ var tr = tb.getBoundingClientRect(); if(tr.bottom > Tp && tr.bottom < B/2) Tp = tr.bottom + 6; }
+  var tbB = topEdge(); if(tbB > Tp && tbB < B/2) Tp = tbB + 6; if(nbOn()){ var nbt = document.querySelector(".top").getBoundingClientRect(); if(nbt.height && nbt.top < B) B = nbt.top - 6; }
   [$("rail"), $("sheet"), $("edgeBtn")].concat([].slice.call(document.querySelectorAll("#ctrl .cg"))).forEach(function(el){ if(!el || el.hidden) return; var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]); });
   var clr = function(x, y){ var c = Math.min(x - L, R - x - 60, y - Tp, B - y); // rechts Platz für den Namen am Punkt
     for(var i = 0; i < rs.length && c > 0; i++){ var r = rs[i], dx = Math.max(r[0] - x - 60, 0, x - r[2]), dy = Math.max(r[1] - y, 0, y - r[3]); c = Math.min(c, dx || dy ? Math.sqrt(dx*dx + dy*dy) : 0); }
@@ -20685,7 +20747,7 @@ var DM_ROLES = {
     {ch:"start", s:"hero", t:"Willkommen bei Reiseplan", p:"Deine Reisen, deine Freunde und ihre besten Tipps an einem Ort. Plane jeden Tag mit echten Wegen, entdecke, was Menschen empfehlen, denen du vertraust, und teile deine schönsten Momente."},
     {ch:"start", s:"why", t:"Tipps von Freunden statt anonymer Sterne", p:"Sieh, wo deine Freunde waren und was sie wirklich lieben. Ein Tipp – und der Ort liegt in deinem Plan, samt Fußweg und U-Bahn dorthin.", ring:".mw-take", f:[195,142]},
     {ch:"start", s:"pillars", t:"Vorher, unterwegs, danach", p:"Vorher planst du Tag für Tag. Unterwegs führt dich die Karte und du hältst Fotos fest – auch ohne Netz. Danach bleibt ein Rückblick, den du mit Freunden teilst."},
-    {ch:"plan", t:"Die Leiste oben", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
+    {ch:"plan", t:"Die Leiste", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
     {ch:"plan", s:"trips", t:"Deine Reisen auf einen Blick", p:"Tippe auf die Reise und dann aufs Reisefeld: Dort wechselst du zwischen Reisen und siehst ihren Status – Aktuell, In Planung, Option oder Abgeschlossen. Ziele, vergangene und beobachtete Reisen haben eigene Reiter, mit Suche.", ring:".mt-now", f:[60,50], real:{v:"tripmenu", el:"#tripMenu"}},
     {ch:"plan", s:"opt", t:"Noch nicht sicher? Als Option anlegen", p:"Im Profil bei „Neue Reise“ schaltest du „Option“ ein: Die Reise braucht dann keinen Termin und kein Hotel, nur Name und Ziel. Sammle schon Ideen und leg sie später fest.", ring:".mo-sw", f:[192,64], real:{v:"prof", el:"#profView [data-act=pfnew]"}},
     {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
@@ -20713,7 +20775,7 @@ var DM_ROLES = {
   ],
   obs: [
     {ch:"start", s:"hero", t:"Willkommen an Bord", p:"Jemand nimmt dich mit auf die Reise! Du siehst Plan, Karte, Fotos und Rückblicke, likest, kommentierst und chattest. Ändern können nur die Mitreisenden."},
-    {ch:"follow", t:"Die Leiste oben", p:"Karte, Liste, Entdecken, Suche, Chats, Mitteilungen und dein Profil. Über die Glocke erfährst du, wenn es Neues von der Reise gibt.", on:".m-bar", ring:".m-bar", f:[170,21], real:{v:"map", el:"#tabbar"}},
+    {ch:"follow", t:"Die Leiste", p:"Karte, Liste, Entdecken, Suche, Chats, Mitteilungen und dein Profil. Über die Glocke erfährst du, wenn es Neues von der Reise gibt.", on:".m-bar", ring:".m-bar", f:[170,21], real:{v:"map", el:"#tabbar"}},
     {ch:"follow", t:"Beobachtete Reisen", p:"Oben steht die Reise, die du gerade ansiehst. Tippe darauf, um zwischen beobachteten Reisen zu wechseln. Im Profil findest du sie unter „Beobachtet“.", on:".m-trip", ring:".m-trip", f:[42,50], real:{v:"map", el:"#tripBtn"}},
     {ch:"follow", t:"Den Tag verfolgen", p:"Links wählst du den Reisetag. Im Tagesplan siehst du alle Stopps, abgehakte sind schon besucht. Auf der Karte erscheinen die Orte mit ihren Fotos.", on:".m-rail,.m-sheet,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], a:"done", real:{v:"day", el:"#rail"}},
     {ch:"follow", s:"notif", t:"Neues mitbekommen", p:"Neue Fotos, Kommentare und abgeschlossene Tage meldet dir die Glocke oben. Ein Tipp bringt dich direkt dorthin.", ring:".mn-first", f:[150,62], real:{v:"map", el:"#bellBtn"}},
@@ -22162,7 +22224,7 @@ var sheet = $("sheet"), grab = $("grab");
 var SHEET_GAP = 14;
 // Ferdinand 08.12.2026: hohe Stufe auf dem Telefon = ganz nach oben, überdeckt die Leiste (body.sheetfull/.sheetover hebt das Blatt darüber)
 function sheetFullH(){ var h = window.innerHeight; if(document.body.classList.contains("k2e")) return h; var t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
-function sheetOverSync(top){ var t = document.querySelector(".top"), tb = t ? t.getBoundingClientRect().bottom : 0; document.body.classList.toggle("sheetover", top!==null && top < tb); }
+function sheetOverSync(top){ var tb = topEdge(); document.body.classList.toggle("sheetover", top!==null && top < tb); }
 function sheetMidH(){ return Math.round(window.innerHeight*0.5); }
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
 var sheetPx = 0;
@@ -22173,11 +22235,11 @@ function minVisible(){ var b = $("sheetOpen"); if(!b || !b.offsetHeight) return 
 function applySheet(){
   var body = $("body");
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
-  var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - sheetVisible());
+  var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - (sheetVisible() - sheetLift()));
   // gleiche Geschwindigkeit wie alles von unten (UPV px/s): Dauer nach Strecke
   var m = /,(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
   sheet.style.transitionDuration = d ? Math.max(.18, Math.min(1.2, d/UPV)).toFixed(3)+"s" : "";
-  sheet.style.transform = "translate3d(0,"+off+"px,0)";
+  sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
   var pb = "calc("+(off+28)+"px + env(safe-area-inset-bottom,0px))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
@@ -22204,11 +22266,11 @@ function placeFloating(){
   var sv = desktop.matches ? 0 : sheetVisible();
   // Telefon: Ortskarte als Bereich von unten (Ferdinand 07.12.2026) – unten angedockt, Höhe fest nach Inhalt (nicht verschiebbar), höchstens 60 %
   $("card").style.bottom = desktop.matches ? "16px" : "";
-  var topB = document.querySelector(".top").getBoundingClientRect().bottom;
+  var topB = topEdge();
   // Karte nach oben begrenzen: nie hinter die Leiste oben rutschen, Inhalt scrollt stattdessen
   var tr = document.querySelector(".toprow"), cardTop = Math.max(topB, tr && tr.offsetParent ? tr.getBoundingClientRect().bottom : 0);
   var cmax = window.innerHeight - (desktop.matches ? 16 : 0) - (cardTop + 10);
-  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.7)); // oberhalb bleibt Platz für den Punkt (70 %: Inhalt soll ohne Scrollen passen)
+  if(!desktop.matches) cmax = Math.min(cmax - nbLift(), Math.round(nbOn() ? (window.innerHeight - nbLift())*0.78 : window.innerHeight*0.7)); // Leiste unten: 8 px Rand je Seite → etwas schmaler, daher 78 % der Fläche über der Kapsel // oberhalb bleibt Platz für den Punkt (70 %: Inhalt soll ohne Scrollen passen)
   $("card").style.maxHeight = Math.max(160, cmax)+"px";
   $("ctrl").style.top = (topB + 10)+"px"; navPlace();
   $("layers").style.top = Math.round($("layersBtn").getBoundingClientRect().top)+"px";
@@ -22242,16 +22304,16 @@ function sheetSnap(from, vis, v){
   /* Ziehen am Blatt: über Griff und Reiter (Maus/Finger) und aus der Liste heraus (Finger) */
   var g = null, raf = 0, nextY = 0, noClick = 0;
   function start(y){
-    var hh = sheet.offsetHeight, off = Math.max(0, hh - sheetVisible());
-    g = {y:y, t0:off, hh:hh, moved:false, last:y, lt:performance.now(), v:0, from:sheetState==="full" ? "full" : "mid"};
+    var hh = sheet.offsetHeight, lf = sheetLift(), off = Math.max(0, hh - (sheetVisible() - lf));
+    g = {y:y, t0:off, hh:hh, lf:lf, moved:false, last:y, lt:performance.now(), v:0, from:sheetState==="full" ? "full" : "mid"};
     sheet.classList.add("dragging");
   }
-  function paint(){ raf = 0; if(g){ sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; sheetOverSync(window.innerHeight - g.hh + nextY); } } // beim Ziehen über die Leiste: Blatt liegt darüber
+  function paint(){ raf = 0; if(g){ sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; sheetClip(nextY); sheetOverSync(window.innerHeight - g.lf - g.hh + nextY); } } // beim Ziehen über die Leiste: Blatt liegt darüber
   function move(y){
     if(!g) return;
     var dy = y - g.y; if(Math.abs(dy) > 10) g.moved = true;
     var now = performance.now(), dt = now - g.lt; if(dt > 0){ g.v = .7*((y - g.last)/dt) + .3*g.v; g.last = y; g.lt = now; }
-    nextY = Math.max(Math.max(0, g.hh - sheetFullH()), Math.min(g.hh, g.t0 + dy)); // nur bis „fast Vollbild“, nach unten bis ganz weg
+    nextY = Math.max(Math.max(0, g.hh - (sheetFullH() - g.lf)), Math.min(g.hh, g.t0 + dy)); // nur bis „fast Vollbild“, nach unten bis ganz weg
     if(!raf) raf = requestAnimationFrame(paint);
   }
   function end(y, tapToggles){
@@ -22260,7 +22322,7 @@ function sheetSnap(from, vis, v){
     var G = g; g = null; sheetOverSync(null);
     if(!G.moved){ if(tapToggles) setSheet(sheetState==="full" ? "mid" : "full"); else applySheet(); return; }
     noClick = Date.now();
-    setSheet(sheetSnap(G.from, G.hh - Math.max(0, G.t0 + (y - G.y)), G.v));
+    setSheet(sheetSnap(G.from, G.hh + G.lf - Math.max(0, G.t0 + (y - G.y)), G.v));
   }
   // Knopf im eingeklappten Zustand: Tippen oder Hochwischen öffnet die Planung
   var so = $("sheetOpen"), soY = null;
@@ -23237,7 +23299,7 @@ var WEG = [
   function spec(t){ if(!t || !t.closest) return null;
     for(var i = 0; i < WEG.length; i++){ var w = WEG[i], el = t.closest(w.m); if(!el || el.hidden || (w.ok && !w.ok())) continue;
       // nur, solange der Bereich wirklich unten anliegt (nicht bei offener Tastatur, nicht als schwebende Karte am Laptop)
-      var r = el.getBoundingClientRect(); if(r.height < 40 || Math.abs(r.bottom - window.innerHeight) > 6) return null;
+      var r = el.getBoundingClientRect(); if(r.height < 40 || (Math.abs(r.bottom - window.innerHeight) > 6 && Math.abs(r.bottom - (window.innerHeight - nbLift())) > 6)) return null;
       return {w:w, el:el}; }
     return null; }
   function scrolled(t, el){ for(var n = t; n && n.nodeType===1; n = n.parentElement){
@@ -24039,6 +24101,7 @@ function renderJPop(){
     if(was) jw.style.setProperty("animation", "none", "important"); }
   // Scrollstand NACH dem Einhängen in die Hülle setzen: Verschieben im DOM setzt scrollTop auf 0 (Sprung nach oben beim Aufklappen, Ferdinand 08.12.)
   if(was){ var jb2 = el.querySelector(".jp-body"); if(jb2) jb2.scrollTop = st0; }
+  if(nbOn()) jpGrow($("nText")); // Leiste unten: in der Hülle 8 px Rand je Seite → Notiz neu messen
   if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
 }
 /* REGEL Aufklappen (Ferdinand 08.12.): nie wegspringen – der aufgeklappte Inhalt wird ganz sichtbar (nur so weit scrollen wie nötig) */
@@ -24642,7 +24705,7 @@ function placeAddMenu(){
   if(nv){ m.style.bottom = ""; m.style.top = Math.round(b.top)+"px"; m.style.left = Math.round(b.right + 8)+"px"; m.style.right = "auto"; return; }
   m.style.bottom = "";
   if(k2() && !nv){ var k = $("k2add").getBoundingClientRect(); m.style.left = ""; if(k.height){ m.style.top = "auto"; m.style.bottom = Math.round(window.innerHeight - k.top + 8)+"px"; m.style.right = Math.max(12, Math.round(window.innerWidth - k.right))+"px"; return; }
-    m.style.top = Math.round(document.querySelector(".top").getBoundingClientRect().bottom + 8)+"px"; m.style.right = "max(12px, env(safe-area-inset-right, 0px))"; return; } // Bereich offen: unter der Leiste oben rechts // Aufbau 2E: über dem + unten rechts
+    m.style.top = Math.round(topEdge() + 8)+"px"; m.style.right = "max(12px, env(safe-area-inset-right, 0px))"; return; } // Bereich offen: unter der Leiste oben rechts // Aufbau 2E: über dem + unten rechts
   m.style.left = ""; m.style.top = Math.round(b.bottom + 8)+"px"; m.style.right = Math.max(12, Math.round(window.innerWidth - b.right))+"px";
 }
 function openAddPop(){
@@ -28685,10 +28748,10 @@ function k2Place(){
   if(document.body.classList.contains("navon")) c.style.bottom = ""; // Navigation: Knöpfe bleiben oben unter den Hinweisen (navPlace)
   else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px";
     // Bereich fast ganz offen: kein Platz über ihm → Kartenknöpfe ausblenden statt unter die Leiste oben zu rutschen
-    var tb0 = document.querySelector(".top").getBoundingClientRect().bottom, ch = c.offsetHeight, hide = H - sv - 10 - ch < tb0 + 8;
+    var tb0 = topEdge(), ch = c.offsetHeight, hide = H - sv - 10 - ch < tb0 + 8;
     if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : ""; }
   // Werkzeug-Menü ist ein Bereich von unten (Ferdinand 07.12.): Lage nur per CSS, keine Werte am Knopf; Abdunklung solange offen
-  var topB = document.querySelector(".top").getBoundingClientRect().bottom, L = $("layers"); if(L.style.top || L.style.bottom || L.style.right || L.style.maxHeight){ L.style.top = L.style.bottom = L.style.right = L.style.maxHeight = ""; }
+  var topB = topEdge(), L = $("layers"); if(L.style.top || L.style.bottom || L.style.right || L.style.maxHeight){ L.style.top = L.style.bottom = L.style.right = L.style.maxHeight = ""; }
   if(document.body.classList.contains("k2lay")===L.hidden) document.body.classList.toggle("k2lay", !L.hidden);
   var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
@@ -28997,6 +29060,73 @@ function swpBlocked(t, root){ if(t.closest("input,textarea,select,[contenteditab
     var w = innerWidth, a = Math.abs(g.dx), v = a / Math.max(1, Date.now() - g.t); finish(!cancel && (a > w * 0.33 || (v > 0.45 && a > 50))); }
   document.addEventListener("touchend", function(e){ end(e, false); }, {passive:false, capture:true});
   document.addEventListener("touchcancel", function(e){ end(e, true); }, {capture:true});
+})();
+/*@@ src/teile/22-leiste-unten.js @@*/
+/* ---------- Navigationsleiste unten (Ferdinand 08.12.2026, Variante 1 „Kleine Kapsel“) ----------
+   Nur Telefon hoch (body.k2e): .top enthält dort nur noch die Leiste und sitzt unten als helle Glaskapsel über dem Home-Balken
+   (Abstand Safe Area + 2 px, der unterste Rand bleibt frei für die iOS-Geste). Die Planungsleiste (.k2dock) liegt eine Reihe darüber.
+   Ist ein Bereich von unten offen (Tagesplan, Ortskarte, Suche, Tag wählen, alle Bereiche aus WEG), wird die Kapsel klein (body.nbo)
+   und der Bereich endet als Karte darüber: Abstand nbLift() = Safe Area + 58 px, seitlich 8 px Rand, Ecken 26 px.
+   Bereiche, die bewusst den ganzen Bildschirm decken (Formulare wie Neue Reise), blenden die Leiste aus (body.nbh).
+   Tastatur offen (body.kb), offenes Chat-Gespräch und Planer: keine Leiste (CSS).
+   Oberkante für Knöpfe/Menüs ist dort nur noch die Statusleiste: topEdge() statt .top.getBoundingClientRect().bottom.
+   NEUE Bereiche von unten: in WEG (15c-wegwischen.js) eintragen – dann enden sie automatisch über der Kapsel. */
+var NB_ADD = 58, NB_COVER = "#tripPop,#askPop,#anPop";
+// Bekannte Bereiche: Lage fest per CSS (app.css, gleicher Selektor) – gleich im ersten Bild richtig breit (Textfelder messen sonst falsch)
+var NB_STATIC = "#card,#tripMenu,#layers,#laySub,#jpMenu,#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,.sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)";
+function nbOn(){ return document.body.classList.contains("k2e"); }
+function safeTop(){ var p = $("stProbe"); if(!p){ p = document.createElement("div"); p.id = "stProbe"; p.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; document.body.appendChild(p); } return p.offsetHeight || 0; }
+// Oberkante der freien Fläche: unter der Leiste oben, auf dem Telefon hoch nur unter der Statusleiste
+function topEdge(){ if(nbOn()) return safeTop(); var t = document.querySelector(".top"); return t ? t.getBoundingClientRect().bottom : 0; }
+// Abstand eines offenen Bereichs von unten zum Bildschirmrand (Platz für die kleine Kapsel)
+function nbLift(){ return nbOn() && !document.body.classList.contains("kb") ? safeBottom() + NB_ADD : 0; } // Tastatur offen: Leiste weg, Bereiche docken wie bisher unten an
+// Tagesplan-Bereich: endet immer über der Kapsel (eingeklappt ganz abgeschnitten)
+function sheetLift(){ return nbOn() ? safeBottom() + NB_ADD : 0; } // unabhängig von der Tastatur (sonst verrutscht der Bereich beim Tippen)
+// Der Bereich fährt per translate; alles, was dabei unter seine Endkante (über der Kapsel) rutscht, wird abgeschnitten
+function sheetClip(off){ sheet.style.clipPath = nbOn() ? "inset(-40px 0 "+Math.max(0, Math.round(off))+"px 0 round 0 0 26px 26px)" : ""; }
+var NBU = {els:[], busy:false};
+function nbVis(el){ if(!el || el.hidden || !el.isConnected || el.closest("[hidden]")) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility!=="hidden"; }
+function nbSync(){
+  if(NBU.busy) return; NBU.busy = true;
+  try {
+    var b = document.body, on = nbOn(), open = false, cover = false, now = [];
+    if(on){
+      var page = [].some.call(document.querySelectorAll(".profview"), function(p){ return !p.hidden && !p.classList.contains("swb-gh"); });
+      if(sheetState!=="min" && !page) open = true;
+      if(nbVis($("card"))) open = true;
+      WEG.forEach(function(w){ if(w.ok && !w.ok()) return;
+        [].forEach.call(document.querySelectorAll(w.m), function(el){
+          if(el.classList.contains("swb-gh") || !nbVis(el)) return;
+          if(el.closest(NB_COVER)){ cover = true; return; }
+          open = true; if(el.matches(NB_STATIC)) return; // per CSS gesetzt
+          now.push(el); }); });
+    }
+    NBU.els.forEach(function(el){ if(now.indexOf(el) < 0) el.classList.remove("nb-lf", "nb-lc"); });
+    now.forEach(function(el){ if(el.classList.contains("nb-lf") || el.classList.contains("nb-lc")) return;
+      var ps = getComputedStyle(el).position; el.classList.add(ps==="fixed" || ps==="absolute" ? "nb-lf" : "nb-lc"); });
+    NBU.els = now;
+    if(b.classList.contains("nbo")!==open) b.classList.toggle("nbo", open);
+    if(b.classList.contains("nbh")!==cover) b.classList.toggle("nbh", cover);
+  } finally { NBU.busy = false; }
+}
+(function(){
+  var q = 0;
+  // sofort (vor dem Zeichnen) nachziehen, sonst blitzt ein neuer Bereich einen Moment am unteren Rand auf
+  try { new MutationObserver(function(ms){
+    for(var i = 0; i < ms.length; i++){ var t = ms[i].target; if(t.nodeType===1 && (t.id==="tabbar" || t.id==="tbPill" || (t.closest && t.closest("#tabbar")))) continue; nbSync(); return; }
+  }).observe(document.body, {subtree:true, attributes:true, attributeFilter:["hidden", "class"], childList:true}); } catch(e){}
+  window.addEventListener("resize", function(){ if(!q) q = requestAnimationFrame(function(){ q = 0; nbSync(); }); });
+  var bar = $("tabbar");
+  // Leiste antippen, während ein Bereich von unten offen ist: erst den Bereich schließen (er läge sonst über der neuen Seite)
+  bar.addEventListener("click", function(e){
+    if(!nbOn() || !document.body.classList.contains("nbo") || !e.target.closest(".tb")) return;
+    WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER)) return; try { w.close(el); } catch(_){} }); });
+  }, true);
+  // Kapsel wird kleiner/größer (Übergang): Pille danach neu setzen
+  bar.addEventListener("transitionend", function(e){ if(e.target===bar && typeof tbPillSync==="function") tbPillSync(); });
+  // Schatten unter der Endkante des Tagesplan-Bereichs (der Bereich selbst ist abgeschnitten und kann keinen Schatten werfen)
+  var ed = document.createElement("div"); ed.id = "nbEdge"; ed.setAttribute("aria-hidden", "true"); sheet.parentNode.insertBefore(ed, sheet);
+  nbSync();
 })();
 /*@@ ende @@*/
 })();

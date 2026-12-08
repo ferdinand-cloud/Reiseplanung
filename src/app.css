@@ -6923,6 +6923,8 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #aiPop .ai-top [data-ai=close]{order:-1;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted)}
 #aiPop .ai-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #aiPop .pop-card.sh-kb .ai-foot{padding-bottom:10px}
+/* verkleinert iOS die Seite für die Tastatur, passt die Fläche trotzdem ganz hinein (Kopf bleibt sichtbar) */
+#aiPop > .pop-card.ai-chat.sh-kb{max-height:min(calc(100dvh - env(safe-area-inset-top,0px) - 56px),calc(100% - env(safe-area-inset-top,0px) - 8px)) !important}
 @media (min-width:900px){ #aiPop > .pop-card.ai-chat{height:min(80vh,760px) !important;max-height:min(80vh,760px) !important} }
 /* Entdecken-Leiste im Stil der Liste (Ferdinand 08.12.2026, Bildvorschlag freigegeben): graue Kapseln wie „Testreise“/„Orte ⌄“/Filter */
 #dcView .dc-bar.ls-one{gap:8px}
@@ -7157,3 +7159,48 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #gl.space{background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(60,70,90,.2) 0,rgba(60,70,90,.2) calc(var(--gr,46vw) - 1px),rgba(60,70,90,.13) var(--gr,46vw),rgba(60,70,90,.05) calc(var(--gr,46vw) + 22px),rgba(60,70,90,0) calc(var(--gr,46vw) + 60px)),radial-gradient(circle at var(--gx,50%) var(--gy,50%),#fff 0,#fff calc(var(--gr,46vw) + 30px),#F7F8FB calc(var(--gr,46vw) + 110px),#DDE3EC 100%)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #gl.space{background:#0b1020} }
 :root[data-theme="dark"] #gl.space{background:#0b1020}
+/* ---------- Navigationsleiste unten (Ferdinand 08.12.2026, Variante 1 „Kleine Kapsel“), nur Telefon hoch: body.k2e (22-leiste-unten.js) ----------
+   Kapsel über dem Home-Balken; Bereich von unten offen (body.nbo) → kleine Kapsel, Bereich endet darüber (--nbx), 8 px Rand, Ecken 26 px. */
+body.k2e{--nbx:calc(env(safe-area-inset-bottom,0px) + 58px);--nbs:calc(env(safe-area-inset-bottom,0px) + 58px);--nbr:26px}
+body.k2e .top{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));z-index:30;gap:0}
+body.k2e .top::before{display:none !important}
+body.k2e .tabbar{max-width:440px;transition:max-width .28s cubic-bezier(.2,.8,.2,1),padding .28s cubic-bezier(.2,.8,.2,1)}
+body.k2e .tabbar .tb{transition:height .28s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.3,1.4,.5,1)}
+body.k2e .tabbar .tb svg{transition:width .28s,height .28s}
+body.k2e.nbo .top{z-index:130}
+body.k2e.nbo .tabbar{max-width:270px;padding:3px}
+body.k2e.nbo .tabbar .tb,body.k2e.nbo .tbpill{height:38px}
+body.k2e.nbo .tbpill{top:3px}
+body.k2e.nbo .tabbar .tb svg{width:19px;height:19px}
+body.k2e.nbo .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
+/* keine Leiste: Tastatur offen, deckende Formulare (Neue Reise …) */
+body.k2e.kb .top,body.k2e.nbh .top,body.k2e.welc-on .top{visibility:hidden;pointer-events:none}
+/* Planungsleiste und Kartenknöpfe eine Reihe höher */
+body.k2e.sheetmin .k2dock{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+/* Seiten beginnen direkt unter der Statusleiste, unten Platz für die Kapsel */
+body.k2e .profview:not(.conv){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+/* Tagesplan-Bereich: endet über der Kapsel (Höhe = Bildschirm minus Abstand), hohe Stufe reicht bis ganz oben */
+body.k2e.kb{--nbx:0px}
+body.k2e .sheet{bottom:var(--nbs);height:calc(100% - var(--nbs));left:8px;right:8px;border-radius:var(--nbr) !important;transition-property:transform,clip-path}
+body.k2e.sheetfull .sheet{border-radius:0 0 var(--nbr) var(--nbr) !important}
+/* feste Bereiche von unten */
+body.k2e #card,body.k2e #tripMenu,body.k2e #layers.layers,body.k2e #laySub:not([hidden]),body.k2e #jpMenu.lm-sheet{bottom:var(--nbx) !important;left:8px !important;right:8px !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important}
+body.k2e #layers.layers,body.k2e #laySub:not([hidden]){max-width:none;margin:0}
+body.k2e #tripMenu{top:auto !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 8px) !important}
+/* Bereiche in eigener Fläche (bekannte Einträge aus WEG, gleiche Liste wie NB_STATIC in 22-leiste-unten.js; deckende Formulare ausgenommen) */
+body.k2e :is(#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,:is(#plhPop,#stArPop,#hlPop,#stayPop,#jpTrip,#zPop,#wishPop).sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)){margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 56px)) !important}
+/* feste Höhen von oben gerechnet: um den Abstand kürzer, damit oben gleich viel Karte frei bleibt */
+body.k2e #aiPop > .pop-card.ai-chat{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px - var(--nbx)) !important}
+@media (max-width:700px){ body.k2e #srchPop.sh-on > .ag-card.sh-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 150px - var(--nbx))} }
+/* übrige (neue) Bereiche aus WEG: per Skript markiert – nb-lf = selbst fest positioniert, nb-lc = liegt in einer Fläche */
+body.k2e :not(#nbx).nb-lf{bottom:var(--nbx) !important;left:8px !important;right:8px !important;width:auto !important;max-width:none !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 8px) !important}
+body.k2e :not(#nbx).nb-lc{margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 8px)) !important}
+#nbEdge{display:none}
+body.k2e:not(.sheetmin) #nbEdge{display:block;position:fixed;left:8px;right:8px;bottom:var(--nbs);height:40px;border-radius:0 0 var(--nbr) var(--nbr);box-shadow:0 8px 24px rgba(0,0,0,.14),0 .5px 0 rgba(0,0,0,.06);z-index:15;pointer-events:none}
+body.k2e.sheetfull #nbEdge{z-index:22}
+/* Bereiche von unten mit eigener Fläche (.trippop.sh-on) blendeten die Leiste oben aus – unten bleibt die kleine Kapsel sichtbar */
+body.k2e.nbo:not(.nbh) .top #tabbar{opacity:1;pointer-events:auto}
+body.k2e #dcView{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+body.k2e .ch-under:not(.ch-unpf){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+/* Auswahl „In anderer App navigieren“ (Aktionsblatt im Routen-Bereich): über der Kapsel */
+body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}

@@ -4,7 +4,7 @@ var sheet = $("sheet"), grab = $("grab");
 var SHEET_GAP = 14;
 // Ferdinand 08.12.2026: hohe Stufe auf dem Telefon = ganz nach oben, überdeckt die Leiste (body.sheetfull/.sheetover hebt das Blatt darüber)
 function sheetFullH(){ var h = window.innerHeight; if(document.body.classList.contains("k2e")) return h; var t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
-function sheetOverSync(top){ var t = document.querySelector(".top"), tb = t ? t.getBoundingClientRect().bottom : 0; document.body.classList.toggle("sheetover", top!==null && top < tb); }
+function sheetOverSync(top){ var tb = topEdge(); document.body.classList.toggle("sheetover", top!==null && top < tb); }
 function sheetMidH(){ return Math.round(window.innerHeight*0.5); }
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
 var sheetPx = 0;
@@ -15,11 +15,11 @@ function minVisible(){ var b = $("sheetOpen"); if(!b || !b.offsetHeight) return 
 function applySheet(){
   var body = $("body");
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
-  var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - sheetVisible());
+  var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - (sheetVisible() - sheetLift()));
   // gleiche Geschwindigkeit wie alles von unten (UPV px/s): Dauer nach Strecke
   var m = /,(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
   sheet.style.transitionDuration = d ? Math.max(.18, Math.min(1.2, d/UPV)).toFixed(3)+"s" : "";
-  sheet.style.transform = "translate3d(0,"+off+"px,0)";
+  sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
   var pb = "calc("+(off+28)+"px + env(safe-area-inset-bottom,0px))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
@@ -46,11 +46,11 @@ function placeFloating(){
   var sv = desktop.matches ? 0 : sheetVisible();
   // Telefon: Ortskarte als Bereich von unten (Ferdinand 07.12.2026) – unten angedockt, Höhe fest nach Inhalt (nicht verschiebbar), höchstens 60 %
   $("card").style.bottom = desktop.matches ? "16px" : "";
-  var topB = document.querySelector(".top").getBoundingClientRect().bottom;
+  var topB = topEdge();
   // Karte nach oben begrenzen: nie hinter die Leiste oben rutschen, Inhalt scrollt stattdessen
   var tr = document.querySelector(".toprow"), cardTop = Math.max(topB, tr && tr.offsetParent ? tr.getBoundingClientRect().bottom : 0);
   var cmax = window.innerHeight - (desktop.matches ? 16 : 0) - (cardTop + 10);
-  if(!desktop.matches) cmax = Math.min(cmax, Math.round(window.innerHeight*0.7)); // oberhalb bleibt Platz für den Punkt (70 %: Inhalt soll ohne Scrollen passen)
+  if(!desktop.matches) cmax = Math.min(cmax - nbLift(), Math.round(nbOn() ? (window.innerHeight - nbLift())*0.78 : window.innerHeight*0.7)); // Leiste unten: 8 px Rand je Seite → etwas schmaler, daher 78 % der Fläche über der Kapsel // oberhalb bleibt Platz für den Punkt (70 %: Inhalt soll ohne Scrollen passen)
   $("card").style.maxHeight = Math.max(160, cmax)+"px";
   $("ctrl").style.top = (topB + 10)+"px"; navPlace();
   $("layers").style.top = Math.round($("layersBtn").getBoundingClientRect().top)+"px";
@@ -84,16 +84,16 @@ function sheetSnap(from, vis, v){
   /* Ziehen am Blatt: über Griff und Reiter (Maus/Finger) und aus der Liste heraus (Finger) */
   var g = null, raf = 0, nextY = 0, noClick = 0;
   function start(y){
-    var hh = sheet.offsetHeight, off = Math.max(0, hh - sheetVisible());
-    g = {y:y, t0:off, hh:hh, moved:false, last:y, lt:performance.now(), v:0, from:sheetState==="full" ? "full" : "mid"};
+    var hh = sheet.offsetHeight, lf = sheetLift(), off = Math.max(0, hh - (sheetVisible() - lf));
+    g = {y:y, t0:off, hh:hh, lf:lf, moved:false, last:y, lt:performance.now(), v:0, from:sheetState==="full" ? "full" : "mid"};
     sheet.classList.add("dragging");
   }
-  function paint(){ raf = 0; if(g){ sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; sheetOverSync(window.innerHeight - g.hh + nextY); } } // beim Ziehen über die Leiste: Blatt liegt darüber
+  function paint(){ raf = 0; if(g){ sheet.style.transform = "translate3d(0,"+nextY+"px,0)"; sheetClip(nextY); sheetOverSync(window.innerHeight - g.lf - g.hh + nextY); } } // beim Ziehen über die Leiste: Blatt liegt darüber
   function move(y){
     if(!g) return;
     var dy = y - g.y; if(Math.abs(dy) > 10) g.moved = true;
     var now = performance.now(), dt = now - g.lt; if(dt > 0){ g.v = .7*((y - g.last)/dt) + .3*g.v; g.last = y; g.lt = now; }
-    nextY = Math.max(Math.max(0, g.hh - sheetFullH()), Math.min(g.hh, g.t0 + dy)); // nur bis „fast Vollbild“, nach unten bis ganz weg
+    nextY = Math.max(Math.max(0, g.hh - (sheetFullH() - g.lf)), Math.min(g.hh, g.t0 + dy)); // nur bis „fast Vollbild“, nach unten bis ganz weg
     if(!raf) raf = requestAnimationFrame(paint);
   }
   function end(y, tapToggles){
@@ -102,7 +102,7 @@ function sheetSnap(from, vis, v){
     var G = g; g = null; sheetOverSync(null);
     if(!G.moved){ if(tapToggles) setSheet(sheetState==="full" ? "mid" : "full"); else applySheet(); return; }
     noClick = Date.now();
-    setSheet(sheetSnap(G.from, G.hh - Math.max(0, G.t0 + (y - G.y)), G.v));
+    setSheet(sheetSnap(G.from, G.hh + G.lf - Math.max(0, G.t0 + (y - G.y)), G.v));
   }
   // Knopf im eingeklappten Zustand: Tippen oder Hochwischen öffnet die Planung
   var so = $("sheetOpen"), soY = null;

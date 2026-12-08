@@ -34,7 +34,7 @@ var WEG = [
   function spec(t){ if(!t || !t.closest) return null;
     for(var i = 0; i < WEG.length; i++){ var w = WEG[i], el = t.closest(w.m); if(!el || el.hidden || (w.ok && !w.ok())) continue;
       // nur, solange der Bereich wirklich unten anliegt (nicht bei offener Tastatur, nicht als schwebende Karte am Laptop)
-      var r = el.getBoundingClientRect(); if(r.height < 40 || Math.abs(r.bottom - window.innerHeight) > 6) return null;
+      var r = el.getBoundingClientRect(); if(r.height < 40 || (Math.abs(r.bottom - window.innerHeight) > 6 && Math.abs(r.bottom - (window.innerHeight - nbLift())) > 6)) return null;
       return {w:w, el:el}; }
     return null; }
   function scrolled(t, el){ for(var n = t; n && n.nodeType===1; n = n.parentElement){
