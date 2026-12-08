@@ -298,7 +298,12 @@ await test("Kartenansicht V1: Kopfleiste mit Reise, Tag und Planen/Unterwegs, re
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   const box = (sel) => page.evaluate(s => { const e = document.querySelector(s); if(!e) return null; const r = e.getBoundingClientRect(); return {t:r.top, b:r.bottom, l:r.left, r:r.right, h:r.height}; }, sel);
   ok(await visible("#kvTrip") && await visible("#kvTop .kv-day") && await visible("#kvTop .kv-mode"), "Kopfleiste unvollständig");
-  ok((await box("#kvTop .kv-mode")).r <= 390 - 12 && !(await page.evaluate(() => { const e = document.elementFromPoint(372, 70); return !!e && !!e.closest("button"); })), "Rechts oben nicht frei");
+  // Umschalter fest oben rechts (Ferdinand 08.12. 22:24); darunter bleibt rechts frei
+  const kb0 = await box("#kvTop .kv-mode");
+  ok(Math.abs(kb0.r - (390 - 12)) <= 1 && !(await page.evaluate(y => { const e = document.elementFromPoint(372, y); return !!e && !!e.closest("button"); }, kb0.b + 24)), "Rechts oben nicht frei bzw. Umschalter nicht am rechten Rand "+JSON.stringify(kb0));
+  const kvTripLen = async (n) => { await rp(`T().name = ${JSON.stringify(n)}; kvRender(); true`); await page.waitForTimeout(150); return (await box("#kvTop .kv-mode")).l; };
+  const nm0 = await rp(`T().name`), l1 = await kvTripLen("NY"), l2 = await kvTripLen("Eine sehr lange Reise durch Kalifornien und Mexiko"); await kvTripLen(nm0);
+  ok(l1===l2 && l1===kb0.l, "Umschalter verschiebt sich mit dem Reisenamen: "+[kb0.l, l1, l2]);
   ok(!(await visible("#k2srch")), "Lupe rechts noch da");
   // Linie: 3 Stopps, senkrecht mittig zwischen Kopfleiste und KI
   ok(await page.locator("#kvLine .kv-st").count()===3, "Tageslinie zeigt nicht 3 Stopps");
@@ -421,7 +426,28 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
   const g0 = await gapP(0);
   ok(await rp(`kvDropAt(${g0[0]}, ${g0[1]}, "p4")`), "Stopp eines anderen Tages lässt sich nicht ablegen");
   ok(await rp(`ord(cur)[0]==="p4" && ord("${Y}").indexOf("p4")===-1`), "Stopp nicht vom anderen Tag verschoben: "+await ids());
+  ok(await rp(`$("toast").hidden`), "Nach dem Ablegen erscheint eine Meldung (soll nicht, Aufleuchten reicht)");
   await cdp.detach();
+});
+await test("Kartenansicht V1: Umschalten Suche · Gemerkt · Plan wechselt nur den Inhalt – gleiche Höhe, kein Zu- und Auffahren; höchste Stufe direkt unter der Auswahl", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await click("#kvSrch");
+  await page.waitForFunction(() => { const c = document.querySelector("#srchPop .ag-card"); if (!c) return false; const t = Math.round(c.getBoundingClientRect().top); const ok = window.__kvT===t; window.__kvT = t; return ok && Math.abs(t - innerHeight/2) <= 3; }, null, { polling: 120, timeout: 6000 });
+  const top = () => rp('(function(){var w=kvWhich(),e=w==="s"?$("srchPop").querySelector(".ag-card"):$("sheet");return [w,Math.round(e.getBoundingClientRect().top)];})()');
+  const cyc = async (lbl) => { const [w0, h] = await top();
+    for (const k of ["d", "w", "s", "d"]) { if (k===(await top())[0]) continue;
+      await click('#kvSel [data-k="'+k+'"]');
+      for (let i = 0; i < 8; i++) { const [w, v] = await top(); if (w!==k || Math.abs(v - h) > 3) throw new Error(lbl+": Umschalten auf "+k+" → "+w+":"+v+" statt "+h); await page.waitForTimeout(50); } }
+    return h; };
+  const hm = await cyc("halbhoch");
+  ok(Math.abs(hm - 422) <= 3, "Halbhoch nicht bei 50 %: "+hm);
+  await rp(`setSheet("full"); true`); await page.waitForTimeout(900);
+  const hf = await cyc("hoch");
+  const lim = await rp(`Math.round($("kvSel").getBoundingClientRect().bottom)`), kt = await rp(`Math.round($("kvTop").getBoundingClientRect().bottom)`);
+  ok(hf >= lim && hf - lim < 20 && kt < await rp(`Math.round($("kvSel").getBoundingClientRect().top)`), "Höchste Stufe nicht direkt unter der Auswahl: "+hf+" / Auswahl "+lim+" / Kopfleiste "+kt);
+  ok(await rp(`getComputedStyle($("kvTop")).visibility==="visible"`), "Kopfleiste über dem hohen Bereich verdeckt");
+  ok(await rp(`!$("k2h").querySelector(".k2trip") || !$("k2h").querySelector(".k2trip").offsetHeight`), "Reise/Tag doppelt im hohen Bereich");
+  await rp('closeSearch(); setSheet("min")');
 });
 await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
@@ -4781,9 +4807,12 @@ await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, 
   ok(await st()==="full", "Hochwischen ergibt nicht fast Vollbild: "+await st());
   const t = await top();
   // seit 08.12.: ganz nach oben, das Blatt liegt über der Leiste (Ferdinand)
-  ok(t <= 1, "Hohe Stufe geht nicht ganz nach oben: Blatt oben "+t+", Leiste unten "+barB);
+  // seit 08.12. 22:15 (Kartenansicht V1): höchste Stufe endet unter der Auswahl Suche · Wunschliste · Plan, die unter der Kopfleiste schwebt – nie höher
+  const kvmt = await rp(`document.body.classList.contains("kvcap") ? kvMaxTop() : 0`);
+  ok(kvmt ? Math.abs(t - kvmt) <= 3 : t <= 1, "Hohe Stufe an falscher Stelle: Blatt oben "+t+" (Soll "+kvmt+"), Leiste unten "+barB);
   // Leiste unten (08.12., Variante 1): oben deckt der Bereich alles, die kleine Kapsel unten bleibt sichtbar und antippbar
-  ok(await rp(`(function(){ var e = document.elementFromPoint(window.innerWidth/2, 30); return !!(e && e.closest("#sheet")); })()`), "Bereich deckt in der hohen Stufe oben nicht alles");
+  if (!kvmt) ok(await rp(`(function(){ var e = document.elementFromPoint(window.innerWidth/2, 30); return !!(e && e.closest("#sheet")); })()`), "Bereich deckt in der hohen Stufe oben nicht alles");
+  else ok(await rp(`getComputedStyle($("kvTop")).visibility==="visible" && !$("kvSel").hidden`), "Kopfleiste/Auswahl über der hohen Stufe nicht sichtbar");
   ok(await rp(`(function(){ var r = $("tabbar").getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); return !!(e && e.closest("#tabbar")); })()`), "Leiste unten in der hohen Stufe verdeckt");
   ok(await rp(`(function(){ var k = document.querySelector("#k2h"); return !k || k.getBoundingClientRect().top >= 0; })()`), "Kopf des Bereichs ragt oben heraus");
   // Ziehen über „fast Vollbild“ hinaus geht nicht
@@ -5812,7 +5841,7 @@ await test("Wunschliste: kleine Abstände Suche → Filter-Chips → Kacheln; Ta
   ok(g.g1 >= 4 && g.g1 <= 12, "Abstand Suche → Chips zu groß/klein: "+g.g1);
   ok(g.g2 >= 4 && g.g2 <= 12, "Abstand Chips → Kacheln zu groß/klein: "+g.g2);
   await rp(`tab = "day"; renderSheet();`); await page.waitForTimeout(300);
-  const d = await rp(`(function(){ var h = document.querySelector("#body > .dkbs") || document.querySelector("#body > .dh"), s = h && h.nextElementSibling; return s ? s.getBoundingClientRect().top - h.getBoundingClientRect().bottom : -1; })()`);
+  const d = await rp(`(function(){ var h = document.querySelector("#body > .dkbs") || document.querySelector("#body > .dh"), s = h && h.nextElementSibling; if(h && !h.offsetHeight) return 8; /* Kartenansicht V1: Umschalter im hohen Bereich ausgeblendet (Kopfleiste bleibt oben) */ return s ? s.getBoundingClientRect().top - h.getBoundingClientRect().bottom : -1; })()`);
   ok(d >= 4 && d <= 14, "Abstand Tageskopf → Route zu groß/klein: "+d);
 });
 
@@ -8164,7 +8193,7 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   ok(await rp(`$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-grip") && !document.querySelector("#srchPop h2, #srchPop h3, #srchPop .sh-head")`), "Griff fehlt oder noch ein Titel");
   const b0 = await page.locator(card).boundingBox(), x = await page.locator("#srchPop .sr-x").boundingBox(), f = await page.locator("#srchPop .sr-fld").boundingBox();
   ok(Math.abs(b0.y + b0.height - (H - await LIFT())) <= 1, "Fläche nicht unten angedockt "+JSON.stringify(b0));
-  ok(b0.y >= 140 && b0.y <= H*0.35, "Oben keine Karte sichtbar oder Fläche zu klein "+JSON.stringify(b0));
+  ok(b0.y >= 140 && b0.y <= (await rp(`document.body.classList.contains("kvcap")`) ? H*0.52 : H*0.35), "Oben keine Karte sichtbar oder Fläche zu klein "+JSON.stringify(b0)); // Kartenansicht V1: ohne Tippen halbhoch wie Plan/Wunschliste
   ok(x.x > f.x + f.width && Math.abs((x.y + x.height/2) - (f.y + f.height/2)) <= 2, "× steht nicht rechts neben dem Feld");
   const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("srchPop")), c = getComputedStyle(document.querySelector("#srchPop .ag-card")); return {o:o.backdropFilter || o.webkitBackdropFilter || "none", c:c.backdropFilter || c.webkitBackdropFilter || "none", bg:c.backgroundColor}; });
   ok(/none/.test(st.o) && /blur/.test(st.c) && /(rgba|color\(srgb).*0\.[5-9]/.test(st.bg), "Kein mattes Glas / Karte oben unscharf "+JSON.stringify(st));
@@ -8182,14 +8211,16 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
     await rp(`closeJpMore(); true`); await page.waitForTimeout(150);
   }
   // Tastatur: Fläche und Feld bleiben stehen, Treffer liegen über der Tastatur und scrollen innen
-  const f0 = await page.locator("#srchIn").boundingBox();
+  let f0 = await page.locator("#srchIn").boundingBox();
   await page.locator("#srchIn").focus();
+  // Kartenansicht V1: Antippen des Felds hebt die Suche auf die hohe Stufe (unter der Auswahl) – ab dort darf die Tastatur nichts mehr bewegen
+  let bk = b0; if (await rp(`document.body.classList.contains("kvcap")`)) { await page.waitForTimeout(500); bk = await page.locator(card).boundingBox(); f0 = await page.locator("#srchIn").boundingBox(); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
   await page.waitForTimeout(500); await kbSettle();
   const b1 = await page.locator(card).boundingBox(), f1 = await page.locator("#srchIn").boundingBox(), r1 = await page.locator("#srchRes").boundingBox();
   const info = JSON.stringify({b0:[b0.y, b0.height], b1:[b1.y, b1.height], f0:f0.y, f1:f1.y, r1:[r1.y, r1.height], VH});
   // Leiste unten (08.12.): mit Tastatur ist die Kapsel weg, die Fläche reicht dann (hinter der Tastatur) bis zum Rand – oben bewegt sich nichts
-  ok(Math.abs(b1.y - b0.y) <= 1 && (Math.abs(b1.height - b0.height) <= 1 || Math.abs(b1.y + b1.height - H) <= 1), "Fläche bewegt sich mit Tastatur "+info);
+  ok(Math.abs(b1.y - bk.y) <= 1 && (Math.abs(b1.height - bk.height) <= 1 || Math.abs(b1.y + b1.height - H) <= 1), "Fläche bewegt sich mit Tastatur "+info);
   ok(Math.abs(f1.y - f0.y) <= 1, "Suchfeld springt "+info);
   ok(r1.y + r1.height <= VH + 1 && r1.height >= 60, "Trefferbereich unter der Tastatur oder zu klein "+info);
   // Treffer wählen → beim nächsten Öffnen unter „Zuletzt gesucht“, Antippen springt wieder hin

@@ -14,6 +14,7 @@ function undoLater(fn){ UNDOQ.push(fn); }
 function toast(msg, undo){
   var el = $("toast");
   undoCommit();
+  if(kvMute){ undoSnap = null; return; } // Ziehen in den Plan der Kartenansicht: keine Meldung (Aufleuchten reicht)
   el.innerHTML = "<span>"+esc(msg)+"</span>"+(undo?"<button type=\"button\" data-act=\"undo\">Rückgängig</button>":"");
   el.hidden = false; clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ el.hidden = true; undoSnap = null; undoCommit(); }, 5000);

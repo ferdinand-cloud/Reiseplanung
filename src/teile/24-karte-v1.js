@@ -135,7 +135,7 @@ function kvWhich(){ // welcher der drei Bereiche ist offen?
 }
 function kvSelRender(){
   var el = $("kvSel"); if(!el) return; var w = kv() ? kvWhich() : "";
-  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || bc.contains("kb") || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull"));
+  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || bc.contains("kb") || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
   if(document.body.classList.contains("kvsel-on")===hide) document.body.classList.toggle("kvsel-on", !hide);
   if(hide){ if(!el.hidden){ el.hidden = true; } return; }
   var canW = !zsOn() && !noTrip() && !isRO(), it = function(k, ico, lbl){ var on = w===k; return "<button type=\"button\" role=\"tab\" data-act=\"kvsel\" data-k=\""+k+"\" aria-selected=\""+on+"\" aria-label=\""+lbl+"\""+(on ? " class=\"on\"" : "")+">"+ico+(on ? "<span>"+lbl+"</span>" : "")+"</button>"; };
@@ -159,12 +159,16 @@ function kvLoop(){ // folgt dem Bereich beim Ziehen/Einfahren (nur solange einer
   var f = function(){ kvRaf = 0; kvSelRender(); if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
   kvRaf = requestAnimationFrame(f);
 }
+// Ferdinand 08.12. 21:53: Umschalten über die schwebende Auswahl wechselt nur den Inhalt – kein Zu- und Auffahren, alle drei auf gleicher Höhe (Suche ohne Tastatur = halbhoch wie das Blatt)
+function kvSheetNow(s){ sheet.style.transition = "none"; setSheet(s); void sheet.offsetHeight; sheet.style.transition = ""; }
 function kvOpen(k){
-  if(k==="s"){ if(kvWhich()==="s") return; closeMenus(); if(sheetState!=="min") setSheet("min"); openSearch(false); }
+  var from = kvWhich(), sw = !!from && from!==k, sp = $("srchPop"), hi = from==="s" ? sp.classList.contains("kv-hi") : sheetState==="full"; // Höhe beim Umschalten mitnehmen
+  if(k==="s"){ if(from==="s") return; closeMenus(); sp.classList.toggle("kv-sw", sw); sp.classList.toggle("kv-hi", sw && hi); // bleiben bis zum Schließen (Entfernen würde die Einfahr-Animation neu starten)
+    if(sheetState!=="min"){ if(sw) kvSheetNow("min"); else setSheet("min"); } openSearch(false); }
   else {
-    if(!$("srchPop").hidden) closeSearch();
+    if(!sp.hidden) closeSearch();
     tab = k==="w" ? "wish" : "day"; if(tab==="day" && typeof setDView==="function" && dViewOf()==="j" && !isRO()) setDView("p");
-    renderSheet(); if(sheetState==="min" || sheetState==="peek") setSheet("mid");
+    renderSheet(); if(sheetState==="min" || sheetState==="peek"){ if(sw) kvSheetNow(hi ? "full" : "mid"); else setSheet("mid"); }
   }
   kvLoop();
 }
@@ -231,8 +235,8 @@ function kvDropIdx(y, el, skip, g0){ // Stelle in ord(cur) ohne den gezogenen Pu
 /* Ferdinand 08.12. 21:27: Beim Hineinziehen verschwand der Punkt unter dem Finger. Jetzt: Sobald der Finger die Linie erreicht, geht der kompakte
    Plan auf (wie beim Antippen). Der Ort schwebt als Karte ÜBER der Fingerspitze (KVLIFT), die Einträge rücken an dieser Stelle auseinander –
    was man sieht, ist genau, wo er landet. Am Rand der Liste rollt sie mit. Nach dem Ablegen leuchtet der neue Stopp kurz, der Plan schließt sich. */
-var KVLIFT = 52, KVGAP = 46, KVHYS = 10, kvAuto = false, kvAutoT = 0, kvG = null, kvEdge = 0;
-function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); }
+var kvMute = false, KVLIFT = 52, KVGAP = 46, KVHYS = 10, kvAuto = false, kvAutoT = 0, kvG = null, kvEdge = 0;
+function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); var s = on && kvStops(); if(s) document.body.style.setProperty("--dc", dayColor(s.d)); else document.body.style.removeProperty("--dc"); }
 function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")===id) return c;
   if(!c){ c = document.createElement("div"); c.id = "kvLift"; c.className = "kvlift"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
   var p = id==="poi" ? kvPoi : P(id), s = kvStops(); c.setAttribute("data-id", id);
@@ -266,19 +270,28 @@ function kvDropHint(x, y, id){
   if(g < it.length){ var li = it[g].b, k = lis.indexOf(li); if(k > 0 && lis[k-1].classList.contains("kvp-leg")) k--; from = k; }
   lis.forEach(function(e, i){ var dy = i >= from ? KVGAP : 0; if(+(e.getAttribute("data-kvdy") || 0)!==dy){ if(dy){ e.setAttribute("data-kvdy", dy); e.style.transform = "translateY("+dy+"px)"; } else { e.removeAttribute("data-kvdy"); e.style.transform = ""; } } });
   var c = kvLiftCard(id), lr = sc ? sc.getBoundingClientRect() : d.r;
+  // B „Tagesfarbe“ (Ferdinand 08.12. 22:23): Plan zart in der Tagesfarbe, die Karte zeigt die künftige Nummer
+  var ks = kvStops(), dc = ks ? dayColor(ks.d) : ""; if(dc && P0.style.getPropertyValue("--dc")!==dc){ P0.style.setProperty("--dc", dc); c.style.setProperty("--dc", dc); }
+  var nn = c.querySelector(".kvl-n"), sm = c.querySelector(".kvl-t small"), nt = String(g + 1); if(nn && nn.textContent!==nt){ nn.textContent = nt; if(sm) sm.textContent = "wird Stopp "+nt; }
   c.style.left = Math.round(d.r.left + 6)+"px"; c.style.width = Math.round(d.r.width - 12)+"px";
-  c.style.transform = "translate3d(0,"+Math.round(Math.max(lr.top - 8, Math.min(lr.bottom - 20, yl - 22)))+"px,0)";
+  // Karte rastet in der Lücke ein (sanft, .kvlift-Übergang) statt halb über dem Eintrag davor zu hängen
+  var gy = yl - 22; if(sc){ var sb = sc.getBoundingClientRect(), base = sb.top + (sc.clientTop || 0) - sc.scrollTop;
+    gy = from < lis.length ? base + lis[from].offsetTop + 1 : (lis.length ? base + lis[lis.length - 1].offsetTop + lis[lis.length - 1].offsetHeight + 1 : yl - 22); }
+  c.style.transform = "translate3d(0,"+Math.round(Math.max(lr.top - 8, Math.min(lr.bottom - 20, gy)))+"px,0)";
+  if(!c.classList.contains("kvl-on")) requestAnimationFrame(function(){ c.classList.add("kvl-on"); });
 }
 function kvDropAt(x, y, id){
   var d = kvDropRect(); if(!d || !kvCanPlan(id) || !kvIn(d, x, y)){ kvDropEnd(false); return false; }
   var yl = d.el.id==="kvPlan" ? y - KVLIFT : y, at = kvDropIdx(yl, d.el, id, kvG && kvG.id===id ? kvG.g : null);
-  kvGapClear();
+  kvGapClear(); kvMute = true; // Ferdinand 08.12. 22:02: keine Meldung „… ist jetzt Stopp n“ – das Aufleuchten im Plan reicht
+  try {
   if(id==="poi"){ poiSel = kvPoi; kvPoi = null; poiAdd("day", at, cur); id = sel; select(null); }
   else { var p = P(id), from = dayOf(id);
     if(!from){ plan(id, cur, at); }
     else if(!(from===cur && ord(from).indexOf(id)===at)){
       undoSnap = snapshot(); T().order[from] = ord(from).filter(function(q){ return q!==id; }); ord(cur).splice(Math.max(0, Math.min(at, ord(cur).length)), 0, id);
       save(); toast(from===cur ? (p.n||"Ort")+" ist jetzt Stopp "+stopNo(id, cur) : (p.n||"Ort")+" verschoben von "+dayByKey(from).lbl+" auf "+dayByKey(cur).lbl+" (Stopp "+stopNo(id, cur)+")", true); } }
+  } finally { kvMute = false; }
   kvOff = null; dirty(); renderAll(); // keine Ortskarte öffnen: der Plan zeigt den neuen Stopp
   kvDropEnd(true, id); return true;
 }
@@ -298,8 +311,15 @@ function kvPoiAt(x, y){ if(!kvBase()) return null;
   var f = typeof poiAt==="function" ? poiAt(x, y) : null; if(f && f.n){ kvPoi = f; return "poi"; } return null; }
 
 /* ---- Zusammenspiel ---- */
-function kvRender(){ if(!kv()) return; kvTopRender(); kvBarRender(); kvLineRender(); kvSelRender(); }
-function kvPlace(){ if(!kv()) return; kvLinePlace(); kvSelRender(); if(kvWhich()) kvLoop(); if(!$("kvPlan").hidden) kvPlanRender();
+function kvRender(){ if(!kv()) return; kvCapSync(); kvTopRender(); kvBarRender(); kvLineRender(); kvSelRender(); }
+// Ferdinand 08.12. 22:15: höchste Stufe von Plan, Wunschliste und Suche = direkt unter der Auswahl, die unter der Kopfleiste schwebt (nie höher)
+function kvCapOn(){ return kv() && !desktop.matches && !quer.matches && !!$("kvTop"); }
+function kvMaxTop(){ var t = $("kvTop"), s = $("kvSel"), tb = t && t.offsetHeight ? t.getBoundingClientRect().bottom : safeTop() + 52, sh = s && s.offsetHeight ? s.offsetHeight : 52; return Math.round(tb + 8 + sh + 10); }
+function kvCapSync(){ var on = kvCapOn(), bc = document.body.classList; if(bc.contains("kvcap")!==on) bc.toggle("kvcap", on);
+  var v = on ? kvMaxTop()+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvmt")!==v){ if(v) document.documentElement.style.setProperty("--kvmt", v); else document.documentElement.style.removeProperty("--kvmt"); } }
+// Suche: wer ins Feld tippt, bekommt die hohe Stufe – und behält sie bis zum Schließen (kein Springen beim Antippen von Filtern danach)
+document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); } });
+function kvPlace(){ if(!kv()) return; kvCapSync(); kvLinePlace(); kvSelRender(); if(kvWhich()) kvLoop(); if(!$("kvPlan").hidden) kvPlanRender();
   var tm = $("tripMenu"); if(!tm.hidden){ var t = $("kvTop"); if(t && t.offsetHeight) tm.style.top = Math.round(t.getBoundingClientRect().bottom + 8)+"px"; } }
 document.addEventListener("click", function(e){
   var t = e.target.closest && e.target.closest("[data-act^=kv]"); if(!t) return;
