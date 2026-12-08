@@ -13,6 +13,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Lösung (allgemein):** Neuer Zustand `KBSHUT`: Verlässt der Fokus ein Feld und steht danach kein anderes Feld im Fokus, gilt die Tastatur sofort als „geht zu“ – alle vier Mechanismen fahren zurück, während die Tastatur noch runterfährt. `body.kb-shut` gibt dabei allen betroffenen Flächen/Feldern dieselbe Dauer und Kurve wie die iOS-Tastatur (`--kbdur` .25s, `--kbease`); Pop-up-Karten (kbMove) und schwebende Menüs (kbGlide) ebenso. Beim Wechsel in ein anderes Feld bleibt alles stehen. Die echte Höhenmeldung am Ende ändert nichts mehr (kein zweiter Sprung).
 
+**Nachtrag (Volllauf v836):** Die erste Fassung setzte den Übergang per `body.kb-shut` auf alle Flächen (`.acctpop` u. a.) – das überschrieb kurz den Seitenwechsel-Übergang der Konto-Seite, ihre Kopie blieb liegen (Test „Konto-Seite …“ rot). Jetzt markiert `upd()` nur die Flächen, die sich wirklich bewegen (`kb-gl`, 400 ms).
+
 **Test:** „Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur nach unten …“ (KI, Passwort, Text zum Foto; Bewegung nach 120 ms begonnen, nach 0,4 s unten, danach kein Nachspringen); Foto-Kommentar-Test auf die neue Regel umgestellt.
 
 ## 2026-12-08 · Feste Kopfzeile wackelt beim Überscrollen oben (iPhone)

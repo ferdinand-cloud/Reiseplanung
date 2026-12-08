@@ -1168,7 +1168,7 @@ function ensureVis(el){
     var sha = kb && shKbCard(ae); if(sha) sha.classList.add("sh-kb");
     document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb").forEach(function(c){
       if(kb && c.contains(ae)) c.style.setProperty("--shkb", shKbH(c, kbh)+"px");
-      else if(!kbo){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu, sobald die Tastatur zugeht (gleitet mit ihr)
+      else if(!kbo){ if(KBSHUT) kbGl(c); c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu, sobald die Tastatur zugeht (gleitet mit ihr)
     // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
     var fm = ae && isTypeField(ae) && ae.closest && ae.closest(KBFLOAT);
     if(kb && fm) kbFloat(fm, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
@@ -1177,7 +1177,7 @@ function ensureVis(el){
     // Eingabebereiche, die unten an einer Vollbild-Ebene kleben (.kbdock, z. B. Kommentare in der Foto-Ansicht): Unterkante an die Tastatur
     var dk = ae && isTypeField(ae) && ae.closest && ae.closest(".kbdock");
     if(kb && dk){ body.classList.add("kb-dock"); de.style.setProperty("--dkkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px"); }
-    else if((!dk && !kbo) || (ae && isTypeField(ae) && !dk)){ body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // sobald die Tastatur zugeht
+    else if((!dk && !kbo) || (ae && isTypeField(ae) && !dk)){ if(KBSHUT && body.classList.contains("kb-dock")) document.querySelectorAll(".kbdock,.pv-panel").forEach(kbGl); body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // sobald die Tastatur zugeht
     body.classList.toggle("kb-sheet", kb && !!(ae && ae.closest && ae.closest(".sheet")));
     if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
   }
@@ -1196,6 +1196,8 @@ function ensureVis(el){
   /* Schwebendes Menü (position:fixed, oben am Knopf) bei offener Tastatur: passt es an seiner Stelle über die Tastatur, bleibt es;
      sonst rückt es nach oben (höchstens bis unter die Statusleiste) und scrollt innen. Wächst der Inhalt (Vorschläge kommen), wird neu gerechnet. */
   // gleitet mit der Tastatur zurück (gleiche Dauer/Kurve wie die iOS-Tastatur, --kbdur/--kbease in app.css)
+  // Element gleitet beim Zugehen der Tastatur mit ihr (Klasse kb-gl, nur kurz – andere Übergänge, z. B. Seitenwechsel, bleiben unberührt)
+  function kbGl(el){ if(!el || !el.classList) return; el.classList.add("kb-gl"); clearTimeout(el._kbgl); el._kbgl = setTimeout(function(){ el.classList.remove("kb-gl"); }, 400); }
   function kbGlide(m, prop){ if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; m.style.transition = prop+" var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease)"; clearTimeout(m._kbg); m._kbg = setTimeout(function(){ m.style.transition = ""; }, 420); }
   function kbFloat(m, vt, vh){
     if(!m.classList.contains("kbfl")){ m.classList.add("kbfl"); m.dataset.kbt0 = parseFloat(m.style.top) || m.getBoundingClientRect().top;

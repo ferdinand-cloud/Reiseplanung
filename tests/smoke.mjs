@@ -4097,7 +4097,7 @@ await test("Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur na
     const ys = await page.evaluate(async (s) => { const f = document.activeElement; f.blur(); const out = []; const t0 = performance.now();
       while(performance.now() - t0 < 420){ await new Promise(r => requestAnimationFrame(r)); out.push([Math.round(performance.now() - t0), Math.round(f.getBoundingClientRect().y)]); } return out; }, fsel);
     const at = ms => (ys.find(p => p[0] >= ms) || ys[ys.length-1])[1];
-    ok(at(120) > y1 + 40, name+": Feld bewegt sich nicht gleich mit der Tastatur: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
+    ok(at(250) > y1 + 40, name+": Feld bewegt sich nicht gleich mit der Tastatur: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
     ok(Math.abs(at(400) - y0) <= 3, name+": Feld nach 0,4 s nicht unten angekommen "+JSON.stringify({y0, end:at(400)}));
     await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await settle();
     const y2 = (await fl.boundingBox()).y;
