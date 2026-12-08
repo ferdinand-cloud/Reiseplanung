@@ -687,6 +687,9 @@ function renderJPop(){
   h += "<div class=\"jp-sec jp-nsw\"><div class=\"jp-h\"><span>Notiz</span>"+nvb+"</div><div class=\"jp-isl\">"+isl+"</div></div>";
   // Bewertungen: jede Person der Reise, darunter Freunde | Öffentlich
   var me = rateMe(), ra = rateAll(T(), S.cur, jp.pid); if(rv0 && !isViewerOf(S.cur) && !ra.some(function(x){ return x.uid===me; })) ra.unshift({uid:me, v:rv0});
+  // Mitreisende, die schon unter „Freunde“ stehen (mit Bewertung), nicht doppelt zeigen
+  var frU = {}; if(hasLoc(p)) friendRecs(p).forEach(function(r){ frU[r.by || String(r.key||"").split("/")[0]] = 1; });
+  ra = ra.filter(function(x){ return x.uid===me || !frU[x.uid]; });
   ra.sort(function(a, b){ return (b.uid===me) - (a.uid===me); });
   var rws = ra.map(function(x){ var R = RATES.filter(function(r){ return r[0]===x.v; })[0];
     return "<div class=\"jp-row\">"+(x.uid==="_" ? "<span class=\"jp-av\"></span>" : cmAv(x.uid, "jp-av"))+"<span class=\"jp-rt\"><b>"+(x.uid===me ? "Du" : esc(atn(personName(x.uid) || "Mitreisende")))+"</b></span><span class=\"jp-rv\">"+(R ? esc(R[1]) : "")+(x.ov ? (R ? " · " : "")+"Overrated" : "")+"</span></div>"; }).join("");

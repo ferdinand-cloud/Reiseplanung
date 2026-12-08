@@ -10320,6 +10320,10 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
     ok(r.sh==="Sichtbar nur für die Reise", "leise Zeile zur Sichtbarkeit des Kommentars fehlt "+m);
     ok(!r.upper && r.rv===2 && r.old===0, "alte Kapseln/Überschriften in Großbuchstaben noch da "+m);
   }
+  // Bewertung je Person: Mitreisende, die schon unter „Freunde“ stehen, nicht doppelt
+  await rp(`T().rateU = {u_me:{p4:2}, u_anna:{p4:3}}; renderJPop(); true`); await page.waitForTimeout(200);
+  const an = await page.evaluate(() => (document.querySelector("#jPop .jp-rvs").textContent.match(/anna/g) || []).length);
+  ok(an===1, "Mitreisende Anna steht doppelt in den Bewertungen: "+an);
   // Sichtbarkeit des Kommentars: Menü statt zwei großer Knöpfe
   await click("#jPop .jp-cmsh"); await page.waitForTimeout(150);
   ok(await page.locator("#jpMenu[data-kind=cmsh] [data-act=cmshare]").count()===2, "Menü für die Sichtbarkeit des Kommentars fehlt");
