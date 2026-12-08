@@ -7244,3 +7244,6 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #dcView .dc-bar .dc-tz svg{width:18px;height:18px}
 #dcView .dc-bar.ls-one{position:relative;z-index:2;margin:-6px -16px 0;padding:8px 16px;background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 8px 12px -10px rgba(0,0,0,.25)}
 #dcView .dc-bar.ls-one::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:120px;background:inherit;-webkit-backdrop-filter:inherit;backdrop-filter:inherit}
+/* runde Knöpfe immer gleich breit verteilt, auch die gesetzte Bewertung (Ferdinand 08.12.: „Alignment“); lange Stufe ragt mittig über die eigene Spalte */
+#jPop.jpsh .jp-kl.jp-rk > .jp-k,#jPop.jpsh .jp-kl.jp-rk > .jq-r.set{flex:1 1 0;overflow:visible}
+#jPop.jpsh .jp-rk .jq-r .jq-rt{width:max-content;max-width:none}

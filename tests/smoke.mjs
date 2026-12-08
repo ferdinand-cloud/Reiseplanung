@@ -10574,6 +10574,10 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
   await shot("ort-detail-ansicht");
   const v = await page.evaluate(() => { const el = document.querySelector("#jPop"); return {n:el.querySelectorAll(".jp-kl > .jp-k").length, ro:el.querySelectorAll(".jp-kl .vis-ro").length, vm:el.querySelectorAll("[data-act=jpvm]").length, add:el.querySelectorAll(".jp-add").length, ro2:!!el.querySelector("#nText[readonly]")}; });
   ok(v.n===3 && v.vm===0 && v.add===0 && v.ro2, "Ansicht nicht ruhig (3 Felder, nichts bearbeitbar) "+JSON.stringify(v));
+  // runde Knöpfe gleichmäßig verteilt, auch mit gesetzter Bewertung (Ferdinand 08.12.: „Alignment“)
+  const al = await page.evaluate(() => { const c = document.querySelector("#jPop .ag-card.jp").getBoundingClientRect(), xs = [...document.querySelectorAll("#jPop .jp-rk .jp-o")].map(e => { const r = e.getBoundingClientRect(); return r.left + r.width/2; }); return {xs, mid:c.left + c.width/2}; });
+  const dd = al.xs.slice(1).map((x, i) => x - al.xs[i]);
+  ok(al.xs.length===3 && Math.max(...dd) - Math.min(...dd) <= 2 && Math.abs(al.xs[1] - al.mid) <= 2, "runde Knöpfe ungleich verteilt: "+JSON.stringify(al));
   await rp(`closeJPop(); setTripMode("edit"); true`);
 });
 
