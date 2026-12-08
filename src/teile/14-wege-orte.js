@@ -756,7 +756,7 @@ function renderCard(){
   var cadd = isRO() ? "" : "<label class=\"cphadd"+(cph.length?" sm":"")+"\" for=\"cphIn\" data-act=\"cphpick\" data-pid=\""+sel+"\" title=\"Fotos hinzufügen\" aria-label=\"Fotos hinzufügen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/></svg></label>";
   if(cph.length || cadd) c = c.replace(/<\/div><\/div>$/, "</div>"+(cph.length ? "<button type=\"button\" class=\"cph\" data-act=\"cphopen\" data-ph=\""+cph[0]+"\" aria-label=\""+cph.length+(cph.length===1?" Foto":" Fotos")+" ansehen\">"+
          cph.slice(0,3).map(function(x){ return "<img data-ph=\""+x+"\" alt=\"\">"; }).join("")+(cph.length>1 ? "<b>"+cph.length+"</b>" : "")+"</button>" : "")+cadd+"</div>");
-  c += "<div class=\"cchips\">"+dayChip(sel)+(p.nl ? evNlBtn(p) : "")+(evLoc(p) ? "<button type=\"button\" class=\"gtag evat\" data-act=\"evloc\" data-pid=\""+esc(evLoc(p).id)+"\" aria-label=\"Location öffnen: "+esc(evLoc(p).n)+"\">"+ic("pin", "ii")+" "+esc(evLoc(p).n)+"</button>" : "")+visBtn(sel, "cvis", true)+(grpNames(p) ? "<button type=\"button\" class=\"gtag on\" data-act=\"grppick\" data-id=\""+sel+"\">"+ic("group", "ii")+" "+esc(grpNames(p))+"</button>" : "")+"</div>";
+  c += "<div class=\"cchips\">"+dayChip(sel)+(evLoc(p) ? "<button type=\"button\" class=\"gtag evat\" data-act=\"evloc\" data-pid=\""+esc(evLoc(p).id)+"\" aria-label=\"Location öffnen: "+esc(evLoc(p).n)+"\">"+ic("pin", "ii")+" "+esc(evLoc(p).n)+"</button>" : "")+visBtn(sel, "cvis", true)+(grpNames(p) ? "<button type=\"button\" class=\"gtag on\" data-act=\"grppick\" data-id=\""+sel+"\">"+ic("group", "ii")+" "+esc(grpNames(p))+"</button>" : "")+"</div>";
   var cad = evLoc(p) ? (evLoc(p).addr||"") : p.addr;
   if(cad || p.note || noteOf(sel)) c += "<p class=\"cnote\">"+[cad ? esc(cad) : "", p.note ? esc(p.note) : "", noteOf(sel) ? "<span class=\"cmine\">"+esc(noteOf(sel).length > 140 ? noteOf(sel).slice(0,138)+" …" : noteOf(sel))+"</span>" : ""].filter(Boolean).join("<br>")+"</p>";
   if(hasLoc(p) && !p.nl) c += ohLine(p, dk);
@@ -809,9 +809,9 @@ function openCardMore(btn, id, kind){
   if(hasLoc(p) && !isHs && acct.user) sh += row("chshare", I(IC.send), "Im Chat schicken", "", "Einem Freund im Chat schicken", " data-pid=\""+id+"\"");
   // Privat/Reise/Freunde steht bei Orten unter „Sichtbarkeit“ im Detail-Fenster – nur das Hotel hat dieses Feld nicht
   if(isHs && canPriv()){ var pv = isPrivP(id); sh += row("privp", "<span class=\"ai"+(pv?" on":"")+"\">"+ILOCK+"</span>", pv ? "Privat – wieder für alle" : "Als privat markieren", "", "", " aria-checked=\""+pv+"\""); }
-  if(!isHs && !isEv(p) && hasLoc(p) && days().length){ var nev = evsAt(id).length; inf += row("evplace", I(IC.event), "Events", nev ? String(nev) : "", "Eigene Events und Ticketmaster-Termine hier im Reisezeitraum"); }
+  // Events entfernt (Ferdinand 08.12.): kein Menüpunkt „Events“ mehr am Ort
   if(evLoc(p)) inf += row("evloc", I(IC.pin), "Location", esc(evLoc(p).n), "Ort des Events öffnen", " data-pid=\""+esc(evLoc(p).id)+"\"");
-  if(isEv(p) && !isRO()) as += row("evsetloc", I(IC.pin), p.nl ? "Location eintragen" : "Location ändern", p.nl ? "fehlt" : "", "Ort des Events wählen", " data-pid=\""+esc(id)+"\"");
+  // alte Event-Einträge bleiben sichtbar, lassen sich aber nicht mehr als Event bearbeiten
   inf += row("gmopen", I(IC.ext), "In Google Maps öffnen", "", "Öffnungszeiten, Bewertungen, Fotos");
   var sec = function(t, x){ return x ? "<div class=\"vp-h cm-h\">"+t+"</div>"+x : ""; };
   var h = sec("Planen", pl)+sec("Zuordnen", as)+sec("Teilen", sh)+sec("Infos", inf)+

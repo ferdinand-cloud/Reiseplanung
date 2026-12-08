@@ -1313,7 +1313,7 @@ function chDayCard(d, key, draft){
 }
 function dayMoreItems(dk, nStops){
   var a = [];
-  if(!isRO() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]);
+  // Events entfernt (Ferdinand 08.12.): kein Menüpunkt „Events in der Nähe“ mehr
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
   return a;
 }
