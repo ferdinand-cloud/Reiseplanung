@@ -96,19 +96,20 @@ function kvPlanOpen(nf){ var P0 = $("kvPlan"); kvLegOpen = -1; P0.hidden = false
 function kvPlanClose(){ var P0 = $("kvPlan"); if(!P0 || P0.hidden) return; P0.hidden = true; P0.innerHTML = ""; P0._h = ""; document.body.classList.remove("kvp-on"); }
 function kvPlanRender(){
   var P0 = $("kvPlan"), s = kvStops(); if(!s){ kvPlanClose(); return; }
-  var ro = isRO(), LG = ro ? [] : dayLegs(cur), h = "<button type=\"button\" class=\"kvp-x\" data-act=\"kvplanx\" aria-label=\"Plan schließen\">×</button>";
+  var ro = isRO(), vw = isViewer(), LG = vw ? [] : dayLegs(cur), // Unterwegs (eigene Reise): Etappen mit Routen + Navigation (Ferdinand 08.12. 22:56); Beobachter sehen keine Routen
+    nx = ro && !vw ? s.ids.filter(function(q){ return !T().done[q] && P(q).k!=="slot"; })[0] : null, h = "<button type=\"button\" class=\"kvp-x\" data-act=\"kvplanx\" aria-label=\"Plan schließen\">×</button>";
   // Ferdinand 08.12. 22:36 (Vorschlag 1): Tag-Kapsel oben öffnet mit einem Tipp den ganzen Plan bzw. das Tagebuch
   var dd = s.d && parseD(s.d.key), wl = ro ? "Tagebuch" : "Ganzer Plan";
   if(dd) h += "<button type=\"button\" class=\"kvp-day\" data-act=\"kvfull\" aria-label=\""+esc(s.d.title+" – "+wl+" öffnen")+"\"><i style=\"background:"+dayColor(s.d)+"\">"+s.d.n+"</i><b>"+esc(s.d.wd+" "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0, 3))+"</b><span>· "+wl+"</span>"+KVCHEV+"</button>";
   h += "<ol class=\"kvp\">";
   s.ids.forEach(function(id, i){ var p = P(id), dn = !!T().done[id], lbl = p.k==="slot" ? "" : stopNo(id, cur), tm = T().times && T().times[id];
-    if(i > 0 && !ro){ var li = -1; LG.forEach(function(pr, j){ if(pr[1] && pr[1].id===id) li = j; });
+    if(i > 0 && !vw){ var li = -1; LG.forEach(function(pr, j){ if(pr[1] && pr[1].id===id) li = j; });
       if(li > -1){ var lm = kvLegMins(LG[li][0], LG[li][1]), op = kvLegOpen===li;
-        h += "<li class=\"kvp-leg"+(op ? " open" : "")+"\"><button type=\"button\" class=\"kvp-lb\" data-act=\"kvleg\" data-leg=\""+li+"\" aria-expanded=\""+op+"\" aria-label=\""+esc(LMNAME[lm.m]||"")+(lm.min ? ", "+lm.min+" Minuten" : "")+" – Verkehrsmittel ändern\">"+kvModeIco(lm.m)+"<span>"+(lm.min ? lm.min+" min" : "…")+"</span>"+CHEV+"</button>";
-        if(op) h += "<div class=\"kvp-seg\" role=\"radiogroup\" aria-label=\"Verkehrsmittel\">"+LMSEG.map(function(x){ var on = lmSegOf(lm.m)===x[0];
+        h += "<li class=\"kvp-leg"+(op && !ro ? " open" : "")+"\"><button type=\"button\" class=\"kvp-lb\" data-act=\""+(ro ? "kvlegm" : "kvleg")+"\" data-leg=\""+li+"\" aria-expanded=\""+op+"\" aria-label=\""+esc(LMNAME[lm.m]||"")+(lm.min ? ", "+lm.min+" Minuten" : "")+" – Verkehrsmittel ändern\">"+kvModeIco(lm.m)+"<span>"+(lm.min ? lm.min+" min" : "…")+"</span>"+CHEV+"</button>";
+        if(op && !ro) h += "<div class=\"kvp-seg\" role=\"radiogroup\" aria-label=\"Verkehrsmittel\">"+LMSEG.map(function(x){ var on = lmSegOf(lm.m)===x[0];
           return "<button type=\"button\" role=\"radio\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+on+"\" aria-label=\""+x[1]+"\">"+kvModeIco(x[0])+"<small>"+esc(x[1])+"</small></button>"; }).join("")+"</div>";
         h += "</li>"; } }
-    h += "<li class=\"kvp-r"+(dn ? " dn" : "")+"\" data-id=\""+id+"\"><button type=\"button\" class=\"kvp-st\" data-act=\"kvgo\" data-id=\""+id+"\" style=\"--dc:"+dayColor(s.d)+"\"><span class=\"kvp-n"+(p.k==="slot" ? " slot" : "")+"\">"+(dn ? KVCHK : lbl || "·")+"</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b>"+(tm ? "<small>"+esc(tm)+"</small>" : "")+"</span></button></li>";
+    h += "<li class=\"kvp-r"+(dn ? " dn" : "")+"\" data-id=\""+id+"\"><button type=\"button\" class=\"kvp-st\" data-act=\"kvgo\" data-id=\""+id+"\" style=\"--dc:"+dayColor(s.d)+"\"><span class=\"kvp-n"+(p.k==="slot" ? " slot" : "")+"\">"+(dn ? KVCHK : lbl || "·")+"</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b>"+(tm ? "<small>"+esc(tm)+"</small>" : "")+"</span></button>"+(ro && !vw && hasLoc(p) ? "<button type=\"button\" class=\"kvp-go"+(id===nx ? " nx" : "")+"\" data-act=\"kvnav\" data-id=\""+id+"\" aria-label=\"Navigation zu "+esc(p.n || "Ort")+" starten\">"+NAVGOICO+"</button>" : "")+"</li>";
   });
   h += "</ol>"+(ro ? "" : "<button type=\"button\" class=\"kvp-add\" data-act=\"dayadd\">"+ic("plus")+"<span>Ort hinzufügen</span></button>");
   if(P0._h!==h){ var sc = P0.querySelector(".kvp"), st = sc ? sc.scrollTop : 0; P0._h = h; P0.innerHTML = h; var sc2 = P0.querySelector(".kvp"); if(sc2) sc2.scrollTop = st; }
@@ -331,6 +332,8 @@ document.addEventListener("click", function(e){
   else if(a==="kvplanx") kvPlanClose();
   else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }
   else if(a==="kvshift"){ kvOff = parseInt(t.getAttribute("data-to"), 10) || 0; kvLineRender(); }
+  else if(a==="kvlegm"){ var lgi = parseInt(t.getAttribute("data-leg"), 10); kvPlanClose(); setTimeout(function(){ openLegModes(lgi, $("kvLine") || $("kvBar")); }, 0); } // als Bereich von unten (Anker nur fürs Pop-up)
+  else if(a==="kvnav"){ var gid = t.getAttribute("data-id"); kvPlanClose(); if(P(gid)) openGo(gid); }
   else if(a==="kvleg"){ var li = parseInt(t.getAttribute("data-leg"), 10); kvLegOpen = kvLegOpen===li ? -1 : li; kvPlanRender(); }
   else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) map.easeTo({center:[+p.lo, +p.la], duration:500}); }
   else if(a==="kvsrch") kvOpen("s");

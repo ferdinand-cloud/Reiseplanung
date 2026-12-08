@@ -7598,3 +7598,15 @@ body.k2e.kvcap.sheetfull .sheet{padding-top:0;border-radius:var(--nbr) !importan
 /* Kopfleiste: Umschalter Planen/Unterwegs immer fest oben rechts (Ferdinand 08.12. 22:24), Reise-Kapsel nimmt den freien Platz und kürzt den Namen */
 .kvtop .kv-mode{margin-left:auto}
 .kvtop .kv-trip{flex:0 1 auto;min-width:0;max-width:none}
+
+/* kompakter Plan im Unterwegs-Modus: Navigation je Stopp (nächster offener Stopp hervorgehoben) */
+.kvp-r{display:flex;align-items:center}
+.kvp-r .kvp-st{flex:1 1 auto;min-width:0}
+.kvp-go{flex:none;width:34px;height:34px;margin-left:4px;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(118,118,128,.12);color:var(--ink);cursor:pointer}
+.kvp-go svg{width:17px;height:17px}
+.kvp-go.nx{background:var(--accent,#4F74B3);color:#fff}
+.kvp-go:active{transform:scale(.94)}
+
+/* Unterwegs (eigene Reise): Verkehrsmittel/Route einer Etappe bleiben wählbar – nur Beobachter sehen sie nicht */
+body.ro:not(.rovw) #jpMenu [data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:grid !important}
+body.ro:not(.rovw) #jpMenu .lm-row[data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:flex !important}

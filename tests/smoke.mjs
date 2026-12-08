@@ -429,7 +429,31 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
   ok(await rp(`$("toast").hidden`), "Nach dem Ablegen erscheint eine Meldung (soll nicht, Aufleuchten reicht)");
   await cdp.detach();
 });
+<<<<<<< Updated upstream
 await test("Kartenansicht V1: Umschalten Suche · Gemerkt · Plan wechselt nur den Inhalt – gleiche Höhe, kein Zu- und Auffahren; höchste Stufe direkt unter der Auswahl", async () => {
+=======
+await test("Kartenansicht V1: Unterwegs zeigt im kleinen Plan Etappen mit Routenoptionen und startet die Navigation je Stopp", async () => {
+  await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvTop [data-act=tripmode][data-v=view]"); await page.waitForTimeout(400);
+  ok(await rp(`isRO() && !isViewer()`), "Unterwegs-Modus nicht aktiv");
+  await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(400);
+  ok(await page.locator("#kvPlan .kvp-leg").count() >= 1, "Unterwegs: keine Etappen im kleinen Plan");
+  ok(await page.locator("#kvPlan .kvp-go").count() >= 2 && await page.locator("#kvPlan .kvp-go.nx").count()===1, "Unterwegs: Navigationsknöpfe je Stopp fehlen");
+  const lgi = await page.locator("#kvPlan .kvp-leg [data-act=kvlegm]").first().getAttribute("data-leg");
+  await click("#kvPlan .kvp-leg [data-act=kvlegm]"); await page.waitForTimeout(400);
+  ok(await visible("#jpMenu .lm-seg") && await visible("#jpMenu .lm-body"), "Etappe antippen zeigt keine Routenoptionen");
+  await click("#jpMenu .lm-seg [data-mode=car]"); await page.waitForTimeout(300);
+  ok(await rp(`(function(){ var l = dayLegs(cur)[${lgi}]; return legMode(l[0], l[1])==="car"; })()`), "Unterwegs lässt sich das Verkehrsmittel nicht wechseln");
+  await rp(`closeJpMore(); true`); await page.waitForTimeout(200);
+  if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
+  await click("#kvPlan .kvp-go.nx"); await page.waitForTimeout(500);
+  ok(await rp(`$("kvPlan").hidden && !!goSt && !!P(goSt.id)`), "Navigation-Knopf öffnet die Wegansicht nicht");
+  ok(await page.locator("[data-act=navstart]").count() > 0, "Wegansicht ohne „Navigation starten“");
+  await rp(`closeCatPop(); setTripMode && 0; true`);
+  await click("#kvTop [data-act=tripmode][data-v=edit]"); await page.waitForTimeout(300);
+});
+await test("Kartenansicht V1: Umschalten Suche · Wunschliste · Plan wechselt nur den Inhalt – gleiche Höhe, kein Zu- und Auffahren; höchste Stufe direkt unter der Auswahl", async () => {
+>>>>>>> Stashed changes
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   await click("#kvSrch");
   await page.waitForFunction(() => { const c = document.querySelector("#srchPop .ag-card"); if (!c) return false; const t = Math.round(c.getBoundingClientRect().top); const ok = window.__kvT===t; window.__kvT = t; return ok && Math.abs(t - innerHeight/2) <= 3; }, null, { polling: 120, timeout: 6000 });
