@@ -41,7 +41,11 @@ for SA in push-chat notbremse "$NUM-compute"; do
 done
 
 echo "4/6 Rechte der Google-Dienste für Ereignisse (sonst müsste das Hochladen Projekt-Rechte ändern dürfen)"
-role "service-$NUM@gcp-sa-pubsub.iam.gserviceaccount.com" roles/iam.serviceAccountTokenCreator
+# Das Pub/Sub-Dienstkonto von Google entsteht oft erst bei Bedarf – hier ausdrücklich anlegen
+gcloud beta services identity create --service=pubsub.googleapis.com --project="$PROJ" --quiet >/dev/null 2>&1 || true
+gcloud beta services identity create --service=eventarc.googleapis.com --project="$PROJ" --quiet >/dev/null 2>&1 || true
+sleep 5
+role "service-$NUM@gcp-sa-pubsub.iam.gserviceaccount.com" roles/iam.serviceAccountTokenCreator || echo "   (Pub/Sub-Dienstkonto noch nicht da – erledigt das Hochladen später selbst)"
 
 echo "5/6 Anmeldung ohne Schlüssel für GitHub (nur $REPO, nur main)"
 gcloud iam workload-identity-pools describe github --location=global >/dev/null 2>&1 || \
