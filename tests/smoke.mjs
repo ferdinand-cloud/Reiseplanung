@@ -10593,7 +10593,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   ok(await page.locator("#tripMenu .tm-brw[data-act=brw]").count()===1, "„Ohne Reise stöbern“ fehlt");
   // Ferdinand 08.12. 02:01: nichts seitlich verschiebbar, Kartenknöpfe scheinen nicht durch
   ok(await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-body"), m = document.getElementById("tripMenu"); return b.scrollWidth <= b.clientWidth + 1 && m.scrollWidth <= m.clientWidth + 1 && getComputedStyle(b).overflowX==="hidden"; }), "Reise-Menü lässt sich seitlich verschieben");
-  ok(await page.evaluate(() => { const cs = getComputedStyle(document.getElementById("tripMenu")); return /blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || ""); }), "Reise-Menü ohne Glas-Unschärfe: Kartenknöpfe scheinen durch");
+  ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById("tripMenu")).backgroundColor, m = c.match(/rgba?\(([^)]+)\)/), a = m ? (m[1].split(",")[3]===undefined ? 1 : +m[1].split(",")[3]) : 0; return a >= .95; }), "Reise-Menü zu durchsichtig: Kartenknöpfe scheinen unter × und Suche durch");
   // Bereich von unten, fester Kopf
   await page.waitForFunction(() => document.getElementById("tripMenu").getAnimations().every(x => x.playState!=="running"), null, {timeout:3000}).catch(() => {});
   const pos = await page.evaluate(() => { const m = document.getElementById("tripMenu").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-head").getBoundingClientRect(); return {t:m.top, b:m.bottom, l:m.left, r:m.right, f:f.top, W:innerWidth, H:innerHeight}; });

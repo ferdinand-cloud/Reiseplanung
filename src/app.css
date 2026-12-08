@@ -6920,3 +6920,6 @@ body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-fi
 #chView.conv.chlk-dk .ch-tm,#chView.conv.chlk-dk .ch-seen,#chView.conv.chlk-dk .ch-rq small,#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-sys,#chView.conv.chlk-dk .ch-new span{background:rgba(20,22,28,.55);color:rgba(242,242,247,.78);box-shadow:none}
 #chView.conv.chlk-dk .ch-rqb{background:rgba(20,22,28,.55);color:rgba(242,242,247,.8)}
 .chl-sw{gap:10px 12px}
+body.k2e #tripMenu{background:rgba(244,244,247,.97)}
+:root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.97)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.97)} }
