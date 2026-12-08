@@ -7735,6 +7735,45 @@ await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, S
   await rp(`pfoClose(true); chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
+await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergrund/Blasenfarbe/Muster/Schrift wirken nur auf diesen Chat, Zurücksetzen", async () => {
+  await seed();
+  await rp(`localStorage.removeItem("rp-chlook"); window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}, {id:"m2", from:"u_me", t:"Hi!", at:Date.now()-30000}]; ${CHMOCK}
+    window.__lkw = []; var oc = fbDb.collection; fbDb.collection = function(n){ var r = oc.apply(this, arguments); if(n==="chats"){ var od = r.doc; r.doc = function(id){ var d = od.apply(this, arguments); d.update = function(o){ __lkw.push(o); return Promise.resolve(); }; return d; }; } return r; };
+    openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await page.tap("#chView .ch-head [data-act=chinfo]");
+  await page.waitForFunction(() => { const e = document.getElementById("chInfo"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  ok(await rp(`(document.querySelector("#chInfo [data-act=chilook]")||{}).textContent.indexOf("Standard") > -1`), "Zeile „Chat-Design“ mit „Standard“ fehlt in der Chat-Info");
+  await page.tap("#chInfo [data-act=chilook]"); await page.waitForTimeout(650);
+  ok(await visible("#chInfo .chl-pv") && await rp(`document.querySelectorAll("#chInfo .chl-s").length===13`), "Seite Chat-Design mit Vorschau und Farbkreisen fehlt");
+  await page.tap("#chInfo .chl-s[data-f=bg][data-k=meer]"); await page.waitForTimeout(150);
+  await page.tap("#chInfo .chl-s[data-f=me][data-k=wald]"); await page.waitForTimeout(150);
+  await page.tap("#chInfo [data-act=chlooktg][data-f=pat]"); await page.waitForTimeout(150);
+  await page.tap("#chInfo [data-act=chlooktg][data-f=big]"); await page.waitForTimeout(150);
+  const P = JSON.parse(await rp(`var pv = document.querySelector("#chInfo .chl-pv"), me = pv.querySelector(".ch-msg.me .ch-bub"); JSON.stringify({pv:getComputedStyle(pv).backgroundColor, me:getComputedStyle(me).backgroundColor, fs:getComputedStyle(me).fontSize,
+    on:[].map.call(document.querySelectorAll("#chInfo .chl-s.on"), function(x){ return x.getAttribute("data-k"); }), w:__lkw[__lkw.length-1], v:$("chView").className})`));
+  ok(P.pv==="rgb(230, 238, 247)" && P.me==="rgb(111, 165, 138)" && P.fs==="17.5px", "Vorschau zeigt die Wahl nicht: "+JSON.stringify(P));
+  ok(P.on.join()==="meer,wald", "Gewählte Kreise falsch markiert: "+JSON.stringify(P.on));
+  ok(P.w && P.w["look.u_me"] && P.w["look.u_me"].bg==="meer" && P.w["look.u_me"].me==="wald" && P.w["look.u_me"].pat===true && P.w["look.u_me"].big===true, "Nicht je Person im Chat gespeichert: "+JSON.stringify(P.w));
+  ok(/chlk-bg/.test(P.v) && /chlk-me/.test(P.v) && /chlk-pat/.test(P.v) && /chlk-big/.test(P.v), "Offener Chat übernimmt das Design nicht: "+P.v);
+  if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-seite.png"});
+  await rp(`chiClose(true); true`); await page.waitForTimeout(200);
+  const C = JSON.parse(await rp(`var b = document.querySelector("#chMsgs .ch-msg.me .ch-bub"); JSON.stringify({bg:getComputedStyle($("chView")).backgroundColor, me:b && getComputedStyle(b).backgroundColor})`));
+  ok(C.bg==="rgb(230, 238, 247)" && C.me==="rgb(111, 165, 138)", "Chat zeigt Hintergrund/Blasenfarbe nicht: "+JSON.stringify(C));
+  if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-chat.png"});
+  if(process.env.SHOTS){ await rp(`CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"nacht", pat:false}); CHI = null; true`); await page.waitForTimeout(200); await page.screenshot({path:process.env.SHOTS+"/chat-design-nacht.png"}); await rp(`CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"meer", pat:true}); CHI = null; true`); }
+  // anderer Chat bleibt Standard
+  await rp(`CH.byId.u2_u_me = {id:"u2_u_me", members:["u2","u_me"], last:{t:"x", at:Date.now()}}; CHMC.u2_u_me = [{id:"n1", from:"u2", t:"Hey", at:Date.now()-1000}]; chOpenConv("u2_u_me", true); true`); await page.waitForTimeout(300);
+  ok(await rp(`!/chlk-/.test($("chView").className)`), "Design färbt auch einen anderen Chat");
+  await rp(`chOpenConv("u1_u_me", true); true`); await page.waitForTimeout(300);
+  ok(await rp(`/chlk-bg/.test($("chView").className)`), "Design nach erneutem Öffnen weg");
+  await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(600);
+  await page.tap("#chInfo [data-act=chilook]"); await page.waitForTimeout(650);
+  await page.tap("#chInfo [data-act=chlookreset]"); await page.waitForTimeout(150);
+  ok(await rp(`!/chlk-/.test($("chView").className) && !document.querySelector("#chInfo [data-act=chlookreset]") && !JSON.parse(localStorage.getItem("rp-chlook")||"{}").u1_u_me`), "Zurücksetzen wirkt nicht");
+  await rp(`chiClose(true); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; localStorage.removeItem("rp-chlook"); true`);
+});
+
 await test("Chat-Info: Herunterziehen über den Anfang hinaus – Zurück-Knopf bleibt auf seiner Höhe (Ferdinand 07.12.)", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
@@ -7904,7 +7943,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   const I = JSON.parse(await rp(`var e = $("chInfo"); JSON.stringify({nm:e.querySelector(".chi-nm").textContent, cs:[].map.call(e.querySelectorAll(".chi-c"), function(b){ return b.textContent; }),
     rows:[].map.call(e.querySelectorAll(".chi-row"), function(b){ return b.textContent; })})`));
   ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Orte-Karte,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
-  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[5]==="Abstimmungen1 offen" && I.rows[6]==="Chat leeren" && I.rows[7]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
+  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Chat-DesignStandard" && I.rows[6]==="Abstimmungen1 offen" && I.rows[7]==="Chat leeren" && I.rows[8]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
   // Antippen der Kreise: keine eckige Tipp-Markierung (auch bei all:unset), nur der Kreis selbst ist rund
   const hl = await page.evaluate(() => [].concat([].slice.call(document.querySelectorAll("#chInfo button, #chInfo .chi-c"))).map(b => getComputedStyle(b).webkitTapHighlightColor).filter(c => !/rgba\(0, 0, 0, 0\)|transparent/.test(c)));
   ok(!hl.length, "Knöpfe der Chat-Info zeigen beim Antippen eine eckige Markierung: "+hl.slice(0,3));

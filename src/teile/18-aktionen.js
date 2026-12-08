@@ -306,6 +306,11 @@ document.addEventListener("click", function(e){
     case "chitab": chiGo("shared", t.getAttribute("data-tab")); break;
     case "chiplaces": chiGo("shared", "pl"); break;
     case "chitrips": chiGo("trips"); break;
+    case "chilook": chiGo("look"); break;
+    case "chlook": var clo = {}; clo[t.getAttribute("data-f")] = t.getAttribute("data-k"); chLookSet(clo); break;
+    case "chlookph": chLookPhoto(); break;
+    case "chlooktg": var clf = t.getAttribute("data-f"), clt = {}; clt[clf] = !chLook(CHI && CHI.cid)[clf]; chLookSet(clt); break;
+    case "chlookreset": chLookSet({bg:"", me:"", pat:false, big:false}); break;
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
