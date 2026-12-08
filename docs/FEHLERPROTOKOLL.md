@@ -5,6 +5,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Profil: Beim Scrollen scheinen Reise-Kacheln zwischen Leiste und Reiter-Zeile durch
+
+**Meldung (Ferdinand, Screenshot iPhone):** Beim Scrollen der eigenen Profilseite bleibt die Reiter-Zeile (Koffer/Pin/Raster/Globus) nicht bündig unter der oberen Leiste hängen; in der Lücke dazwischen sieht man die Oberkanten der Reise-Kacheln.
+
+**Ursache:** Die Profilseite `.profview` ist ein Vollbild-Scrollbereich mit Innenabstand oben `Notch + 76px`, über ihr schwebt die Leiste `.top`, die bei `Notch + 66px` endet (Hochformat; im Querformat anders). Die Reiter-Zeile `.pfo-tabs` ist `position:sticky; top:0` – sticky rechnet ab dem Innenabstand, also blieb sie bei `Notch + 76px` hängen. Zwischen Leistenunterkante und Reiter-Zeile blieben 10 px (Querformat 12 px) frei, durch die der Inhalt sichtbar weiterscrollte. Nachgestellt im Test: Abstand 10 px.
+
+**Lösung:** `pfStick()` (09-profil.js) misst nach jedem Zeichnen und bei Größenänderung Leistenunterkante minus Innenabstand und setzt `--pf-stick` an `#profView`; `.profview .pfo-tabs` hängt mit `top:var(--pf-stick)` bündig an der Leiste, ein Schatten in Reiterfarbe deckt den Streifen darüber ab. Gemessen statt fest, weil Leiste/Abstand je Notch und Hoch-/Querformat verschieden sind.
+
+**Version:** SW v785. **Test:** „Profil: Reiter-Zeile beim Scrollen bündig unter der Leiste, nichts scheint durch“ (Hoch- und Querformat geprüft).
+
+---
+
 ## 2026-12-08 · Ort-Details: × und Auge/Stift fahren nicht mit dem Bereich
 
 **Meldung (Ferdinand, Screenshot):** Beim Öffnen der Ort-Details sind × und Auge schon da, der Bereich fährt dahinter hoch. Beim Herunterziehen bleiben die Knöpfe stehen und verschwinden erst, wenn der Bereich zu ist.

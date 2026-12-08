@@ -10916,6 +10916,22 @@ await test("Regel: Zurück führt dorthin, wo man herkam – Profil › Profil b
   ok(await rp(`chPage && !chOpen && !$("chView").hidden`), "Chat aus der Übersicht: Wischen führt nicht in die Übersicht");
 });
 
+await test("Profil: Reiter-Zeile beim Scrollen bündig unter der Leiste, nichts scheint durch", async () => {
+  // Fehler 08.12.2026: Reiter-Zeile blieb 10px unter der Leiste hängen, Kacheln schienen in der Lücke durch
+  await seed();
+  await rp(`for(var i=0;i<8;i++){ var t = newTripObj({id:"t_x"+i, name:"Reise "+i, start:"2025-0"+(i+1)+"-01", end:"2025-0"+(i+1)+"-05"}); S.trips[t.id] = t; } PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine"; openProfile(); true`); await page.waitForTimeout(500);
+  for(const sc of [600, 900]){
+    await rp(`$("profView").scrollTop = ${sc}; true`); await page.waitForTimeout(300);
+    const m = await rp(`var tb = document.querySelector("#profView .pfo-tabs").getBoundingClientRect(), tr = document.querySelector(".top").getBoundingClientRect();
+      // Punkte in einer möglichen Lücke zwischen Leiste und Reiter-Zeile: dort darf keine Reise-Kachel liegen
+      var hit = [0.3, 0.7].map(function(f){ var e = document.elementFromPoint(tb.left + tb.width*f, tr.bottom + 2); return e && e.closest("#profView .pfo-tabs, .top") ? "" : (e ? e.className : "nichts"); }).filter(Boolean);
+      ({gap: tb.top - tr.bottom, hit: hit})`);
+    ok(Math.abs(m.gap) <= 1, "Reiter-Zeile nicht bündig unter der Leiste (Abstand "+m.gap+" px)");
+    ok(!m.hit.length, "In der Lücke über der Reiter-Zeile scheint etwas durch: "+m.hit.join(", "));
+  }
+  await shot("profil-reiter-scroll");
+});
+
 await test("Umbenennen nur bei selbst gesetzten Orten: gesuchte/hinzugefügte Orte behalten ihren Namen", async () => {
   // Ferdinand 08.12.2026: Orte aus Suche/Karte/Empfehlung dürfen in der Detailansicht nicht umbenannt werden, eigene Pins schon
   await seed();

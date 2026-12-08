@@ -6135,6 +6135,9 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-hc svg{width:22px;height:22px}
 .pfo-hc>i{font-style:normal;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
+/* Eigenes Profil: Die Seite (.profview) hat oben Innenabstand Notch+76px, die schwebende Leiste endet bei Notch+66px. Mit top:0 blieb die Reiter-Zeile 10px unter der Leiste hängen und
+   Kacheln schienen in der Lücke durch (Fehlerprotokoll 08.12.2026). Jetzt hängt sie bündig an der Leiste (--pf-stick misst pfStick() in 09-profil.js), die Lücke darüber deckt ihr Schatten in Reiterfarbe ab. */
+.profview .pfo-tabs{top:var(--pf-stick,-10px);box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 .pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
 .pfo-tb svg{width:21px;height:21px}
 .pfo-tb.on{color:var(--ink)}
