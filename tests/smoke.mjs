@@ -360,7 +360,7 @@ await test("Kartenansicht V1: Linie antippen = kompakter Plan mit Etappen, Verke
   ok(await rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()==="p1,p2,p6,p3"`), "Punkt nicht an der Stelle eingeplant: "+await rp(`ord(cur).join()`));
 });
 await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wunsch, Umsortieren, Ort der Karte, anderer Tag; Neuzeichnen der Karte bricht nichts ab", async () => {
-  await seed(); await rp(`closeMenus(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
   await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {});
   await rp(`map.stop(); map.jumpTo({center:[-73.995, 40.728], zoom:13}); true`); await page.waitForTimeout(300);
   await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(200);
@@ -391,6 +391,13 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
     const g1 = await rp(`kvG && kvG.g`);
     for(const dy of [6, -6, 5, -5, 0]){ await T("touchMove", t2[0], t2[1] + dy); await page.waitForTimeout(30); }
     ok(await rp(`kvG && kvG.g`)===g1, "Ablagestelle springt bei kleinen Fingerbewegungen");
+    // Grenzfall (Ferdinand 22:44): Ort genau AUF einem Stopp halten, Finger zittert leicht – die Lücke bleibt stehen (kein Hin und Her vor/nach)
+    const mid = await rp(`(function(){ var b = document.querySelectorAll("#kvPlan .kvp-r")[1], sc = b.offsetParent, r = sc.getBoundingClientRect(); return r.top + b.offsetTop - sc.scrollTop + b.offsetHeight/2 + KVLIFT; })()`);
+    const seen = new Set();
+    for(let k = 0; k < 36; k++){ await T("touchMove", t2[0], mid + [0, 2, -2, 1, -1, 3, -3][k % 7]); await page.waitForTimeout(16); seen.add(await rp(`kvG && kvG.g`)); }
+    await page.waitForTimeout(300); seen.add(await rp(`kvG && kvG.g`));
+    ok(seen.size===1, "Ort auf einem Stopp gehalten: Ablagestelle springt hin und her "+JSON.stringify([...seen]));
+    for(let k = 1; k <= 6; k++){ await T("touchMove", t2[0], mid + (t2[1] - mid)*k/6); await page.waitForTimeout(30); } await page.waitForTimeout(150); // zurück an die Zielstelle
     ok(await rp(`$("kvPlan").classList.contains("kvdrop") && document.querySelectorAll("#kvPlan [data-kvdy]").length > 0 || ${t2[1]} > $("kvPlan").querySelector(".kvp-r:last-child").getBoundingClientRect().bottom`), "Einträge rücken an der Ablagestelle nicht auseinander");
     await T("touchEnd"); await page.waitForTimeout(350);
     ok(await rp(`!mv && !document.body.classList.contains("kvdrag")`), "Ziehen endet nicht sauber");
