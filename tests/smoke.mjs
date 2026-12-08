@@ -9038,28 +9038,41 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50); await rp(`CHKB.fb = 1200; true`);
 });
 
-await test("Anmeldung: Hintergrund bleibt ganz, beim Antippen und mit Tastatur bewegt sich nichts", async () => {
+await test("Anmeldung: Collage + Insel (Entwurf E), Feld antippen klappt Collage zu, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);
   await page.waitForTimeout(200);
   ok(await visible("#gate #acMail"), "Anmeldefenster fehlt");
+  ok(await visible("#gate .gi-art svg") && await visible("#gate .gi-logo svg") && await visible("#gate .gi-isl #acPw") && await visible("#gate .gi-isl [data-act=acforgot]") && await visible("#gate .gi-new [data-act=acsignup]"), "Collage, Logo, Insel, Vergessen? oder Konto erstellen fehlt");
+  ok(await page.evaluate(() => { const c = document.querySelector("#gate .gate-in").getBoundingClientRect(), b = document.querySelector("#gate .gi-go").getBoundingClientRect(); return Math.abs(b.width - (c.width - 40)) < 2 && b.height >= 50; }), "Anmelden nicht blau über die volle Breite");
   const H = page.viewportSize().height;
-  const st = () => page.evaluate(() => { const vv = visualViewport, t = vv.offsetTop, c = document.querySelector("#gate .gate-card").getBoundingClientRect(), pw = document.getElementById("acPw").getBoundingClientRect(), hole = [];
+  const st = () => page.evaluate(() => { const vv = visualViewport, t = vv.offsetTop, pw = document.getElementById("acPw").getBoundingClientRect(), go = document.querySelector("#gate .gi-go").getBoundingClientRect(), hole = [];
     for(let y = t + 3; y < t + vv.height; y += 20) for(const x of [5, innerWidth/2, innerWidth - 5]){ const e = document.elementFromPoint(x, y); if(!e || !e.closest("#gate")) hole.push(Math.round(x)+"/"+Math.round(y)); }
-    return {card:Math.round(c.top - t), pw:Math.round(pw.bottom - t), hole}; });
+    return {pw:Math.round(pw.bottom - t), go:Math.round(go.bottom - t), art:Math.round(document.querySelector("#gate .gi-art").getBoundingClientRect().height), sc:document.getElementById("gate").scrollTop, hole}; });
   const s0 = await st();
   ok(!s0.hole.length, "Hintergrund nicht überall: "+s0.hole.join(" "));
-  ok(s0.pw <= H - 400, "Passwortfeld läge unter der Tastatur (iOS müsste verschieben): "+s0.pw);
-  await page.locator("#acMail").focus(); await page.waitForTimeout(200);
-  const chk = async (w) => { const s1 = await st(); ok(Math.abs(s1.card - s0.card) <= 1, w+": Karte springt ("+s0.card+" → "+s1.card+")"); ok(!s1.hole.length, w+": Hintergrund nicht überall: "+s1.hole.join(" ")); };
-  await chk("Antippen");
+  ok(s0.art > 150, "Collage zu klein: "+s0.art);
+  await shot("anmeldung");
+  await page.locator("#acMail").focus(); await page.waitForTimeout(450);
+  const s1 = await st();
+  ok(s1.art===0 && await rp(`$("gate").classList.contains("gi-kb")`), "Collage klappt beim Antippen nicht zu: "+s1.art);
+  ok(s1.go <= H - 400, "Anmelden-Knopf läge unter der Tastatur: "+s1.go);
+  ok(!s1.hole.length && s1.sc===0, "Mit Feld: Hintergrund nicht überall oder Seite verschoben");
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, H - 400);
-  await page.waitForTimeout(200); await chk("Tastatur offen");
-  await page.locator("#acPw").focus(); await page.waitForTimeout(200); await chk("Zweites Feld");
-  await page.setViewportSize({width:page.viewportSize().width, height:H - 400}); await page.waitForTimeout(200);
-  const s2 = await st(); ok(Math.abs(s2.card - s0.card) <= 1, "Layout verkleinert: Karte springt"); ok(!s2.hole.length, "Layout verkleinert: Hintergrund nicht überall");
+  await page.waitForTimeout(200); const s2 = await st(); ok(Math.abs(s2.pw - s1.pw) <= 1 && s2.sc===0, "Tastatur offen: Felder springen ("+s1.pw+" → "+s2.pw+")");
+  await page.locator("#acPw").focus(); await page.waitForTimeout(200);
+  const s3 = await st(); ok(Math.abs(s3.pw - s1.pw) <= 1 && s3.art===0, "Feldwechsel: Collage geht auf oder Felder springen");
+  await shot("anmeldung-tastatur");
   await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
-  await page.setViewportSize({width:page.viewportSize().width, height:H}); await page.waitForTimeout(200);
+  await page.waitForTimeout(450);
+  ok((await st()).art > 150 && !(await rp(`$("gate").classList.contains("gi-kb")`)), "Collage kommt nach dem Verlassen nicht zurück");
+  // dunkler Modus: Fläche dunkel, Schrift hell, Insel abgesetzt
+  await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(150);
+  const dk = await page.evaluate(() => { const L = c => { const m = c.match(/[\d.]+/g).map(Number); return (m[0]*299 + m[1]*587 + m[2]*114)/1000; };
+    return {bg:L(getComputedStyle(document.getElementById("gate")).backgroundColor), h:L(getComputedStyle(document.querySelector("#gate h1")).color), isl:L(getComputedStyle(document.querySelector("#gate .gi-isl")).backgroundColor)}; });
+  ok(dk.bg < 60 && dk.h > 200 && dk.isl > dk.bg, "Dunkler Modus passt nicht: "+JSON.stringify(dk));
+  await shot("anmeldung-dunkel");
+  await page.emulateMedia({colorScheme:"light"});
   // Antippen fokussiert selbst und OHNE Verschieben (iOS schob am iPhone beim Feldwechsel kurz um 48 pt) – Feldwechsel per Tippen
   await page.evaluate(() => { window.__fo = []; const f = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(o){ window.__fo.push((this.id||"?")+":"+!!(o && o.preventScroll)); return f.call(this, o); }; });
   await page.tap("#acMail"); await page.waitForTimeout(100); await page.tap("#acPw"); await page.waitForTimeout(100);
@@ -9069,7 +9082,6 @@ await test("Anmeldung: Hintergrund bleibt ganz, beim Antippen und mit Tastatur b
   await page.tap("#acPw"); await page.waitForTimeout(50);
   ok(await page.evaluate(() => document.activeElement.id)==="acPw", "Erneutes Tippen ins aktive Feld verliert den Fokus");
   await page.evaluate(() => document.activeElement.blur());
-  await shot("anmeldung");
 });
 
 await test("Freunde: Suche statt Liste bei 200 Freunden (Ziel teilen)", async () => {
