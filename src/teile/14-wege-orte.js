@@ -66,6 +66,7 @@ function tap(x, y){
     else { var ll = map.unproject([x, y]); addVia(lp[0], lp[1], {la:ll.lat, lo:ll.lng}); }
     viaBanner(); scheduleOverlay(); renderSheetSoon(); return;
   }
+  if(typeof frlTap==="function" && frlTap(x, y)) return; // Freunde (Profilbild) antippen → Liste von unten
   var lhit = LOCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; })[0];
   if(!lhit && flTap(x, y)) return;
   if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
@@ -720,14 +721,15 @@ function renderGo(live){
 }
 /* × und Stift der Ortskarte liegen in einer klebenden Kopfzeile (.ctop) IN der Karte, damit sie beim Einfahren und Herunterziehen
    mit der Karte mitfahren – auf dem iPhone blieben absolut gesetzte Knöpfe sonst stehen (Ferdinand 08.12.2026) */
-function renderCard(){ renderCardIn(); var el = $("card"); if(!el || el.hidden) return;
+function renderCard(){ renderCardIn(); try { renderCardBt(); } finally { cardMiniSync(); } }
+function renderCardBt(){ var el = $("card"); if(!el || el.hidden) return;
   var bs = [].filter.call(el.children, function(c){ return c.matches(".x,.edpen"); }); if(!bs.length) return;
   // mit Titelzeile (.ch): Knöpfe als normale Elemente am Ende der Titelzeile – ohne eigene Ebene (iOS verschob absolut/klebend gesetzte nicht mit)
   var ch = [].filter.call(el.children, function(c){ return c.classList.contains("ch"); })[0], w = document.createElement(ch ? "span" : "div");
   w.className = ch ? "cbt" : "ctop"; if(ch) ch.appendChild(w); else el.insertBefore(w, el.firstChild); bs.sort(function(a, b){ return (a.classList.contains("x") ? 1 : 0) - (b.classList.contains("x") ? 1 : 0); }).forEach(function(b){ w.appendChild(b); }); } // Stift/Auge links, × rechts
 function renderCardIn(){
   var el = $("card");
-  if(!sel){ el.hidden = true; return; }
+  if(!sel){ var was = !el.hidden; el.hidden = true; if(was) placeFloating(); return; }
   if(sel==="poi" && poiSel){ el.innerHTML = poiCard(); el.hidden = false; placeFloating(); return; }
   if(sel.indexOf("cb:")===0){ el.innerHTML = cbCard(sel.slice(3)); el.hidden = false; placeFloating(); return; }
   if(sel.indexOf("sub:")===0){ el.innerHTML = subCard(+sel.slice(4)); el.hidden = false; placeFloating(); return; }

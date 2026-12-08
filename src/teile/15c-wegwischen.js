@@ -27,14 +27,35 @@ var WEG = [
   {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
   {m:"#aiPop > .ai-chat", close:function(){ var a = $("aiPop"); if(a && !a.hidden) a.click(); }},   // Klick auf die Fläche selbst schließt die KI
   {m:".pop > .pop-card:has(> .pop-head)", close:function(el){ var x = el.querySelector(".pop-head .x"); if(x) x.click(); else closeCatPop(); }},
-  {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
+  {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }, mini:cardMiniH, isMini:function(el){ return el.classList.contains("cmini"); }, setMini:cardMini}
 ];
+/* Ortskarte: zweite, kleine Stufe (Ferdinand 08.12.2026, IMG_3325). Öffnet immer groß; Herunterziehen rastet zuerst so ein, dass nur
+   Kopf (Name, Kategorie), Tag/Reise und die Knopfleiste sichtbar bleiben → oben mehr Karte zum Ansehen und Bewegen.
+   Weiteres Ziehen schließt; nach oben wischen oder Kopf/Griff antippen macht sie wieder groß. Gilt für alle Karten in #card
+   (Orte, Fotospots, Hotels, Orte der Karte …); ohne Knopfleiste endet die kleine Stufe nach dem Kopf. */
+function cardMiniH(el){ var end = el.querySelector(":scope > .ctiles") || el.querySelector(":scope > .ch") || el.querySelector(":scope > h3 + p") || el.querySelector(":scope > h3");
+  if(!end) return 0; var r0 = el.getBoundingClientRect(), mh = Math.ceil(end.getBoundingClientRect().bottom - r0.top + (parseFloat(getComputedStyle(el).paddingBottom) || 14));
+  return mh > 0 && mh < el.offsetHeight - 70 ? mh : 0; }
+/* Kartenknöpfe (#ctrl) folgen der Ortskarte beim Ziehen/Einrasten (Ferdinand 08.12.2026, IMG_3326) – nur, wenn sie über der Karte sitzen */
+function ctrlFollow(el, dy, tr){ var c = $("ctrl"); if(!c || !el || el.id!=="card") return;
+  if(dy===null){ c._drag = 0; c.style.removeProperty("transform"); c.style.removeProperty("transition"); return; }
+  c._drag = 1; c.style.setProperty("transition", (tr || "none")+", opacity .2s ease"); c.style.transform = "translateY("+Math.max(0, dy).toFixed(1)+"px)"; }
+function cardMini(el, on){ el.classList.toggle("cmini", !!on);
+  if(on){ el.dataset.msel = String(sel); el.style.setProperty("--cmh", cardMiniH(el)+"px"); el.scrollTop = 0; }
+  else { delete el.dataset.msel; el.style.removeProperty("--cmh"); }
+  placeFloating(); if(!on && sel && typeof P==="function" && P(sel)) revealPoint(P(sel)); }
+// Kleine Stufe nachführen: neuer Ort → wieder groß; gleicher Ort neu gezeichnet (Bewertung …) → Höhe neu messen
+function cardMiniSync(){ var el = $("card"); if(!el || !el.classList.contains("cmini")) return;
+  if(el.hidden || !sel || el.dataset.msel!==String(sel) || desktop.matches){ el.classList.remove("cmini"); delete el.dataset.msel; el.style.removeProperty("--cmh"); return; }
+  el.classList.remove("cmini"); var mh = cardMiniH(el); if(mh){ el.style.setProperty("--cmh", mh+"px"); el.classList.add("cmini"); } }
+document.addEventListener("click", function(e){ var el = $("card"); if(!el || !el.classList.contains("cmini") || !el.contains(e.target)) return;
+  if(e.target.closest("button,a,label,input,select,textarea,[data-act]")) return; cardMini(el, false); }, false);
 (function(){
   var G = null, NOCLICK = 0, LASTT = 0;
   function spec(t){ if(!t || !t.closest) return null;
     for(var i = 0; i < WEG.length; i++){ var w = WEG[i], el = t.closest(w.m); if(!el || el.hidden || (w.ok && !w.ok())) continue;
       // nur, solange der Bereich wirklich unten anliegt (nicht bei offener Tastatur, nicht als schwebende Karte am Laptop)
-      var r = el.getBoundingClientRect(); if(r.height < 40 || Math.abs(r.bottom - window.innerHeight) > 6) return null;
+      var r = el.getBoundingClientRect(); if(r.height < 40 || (Math.abs(r.bottom - window.innerHeight) > 6 && Math.abs(r.bottom - (window.innerHeight - nbLift())) > 6)) return null;
       return {w:w, el:el}; }
     return null; }
   function scrolled(t, el){ for(var n = t; n && n.nodeType===1; n = n.parentElement){
@@ -55,21 +76,40 @@ var WEG = [
   function move(x, y, ev){
     if(!G) return; var dx = x - G.x0, dy = y - G.y0;
     if(G.on===0){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      if(dy <= 0 || Math.abs(dx) * 1.2 > dy || G.sc || scrolled(G.t, G.el)){ G = null; return; }
+      var upMini = dy < 0 && G.s.w.isMini && G.s.w.isMini(G.el) && -dy > Math.abs(dx) * 1.2;
+      if(!upMini && (dy <= 0 || Math.abs(dx) * 1.2 > dy || G.sc || scrolled(G.t, G.el))){ G = null; return; }
       take(); }
     if(G.on===1 && !G.h) take();
     if(ev && ev.cancelable) ev.preventDefault();
     G.dy = dy > 0 ? dy : dy / 6; // nach oben nur leicht nachgeben
     G.el.style.setProperty("transform", "translateY("+G.dy.toFixed(1)+"px)", "important");
+    ctrlFollow(G.el, G.dy);
     if(G.dim) G.dim.style.opacity = String(Math.max(0, 1 - G.dy / G.h));
     var now = performance.now(); G.pts.push([now, y]); while(G.pts.length > 2 && now - G.pts[0][0] > 100) G.pts.shift(); }
-  function clear(el, dim){ ["transform", "transition", "will-change"].forEach(function(p){ el.style.removeProperty(p); }); if(dim) dim.style.opacity = ""; }
+  function clear(el, dim){ ["transform", "transition", "will-change"].forEach(function(p){ el.style.removeProperty(p); }); if(dim) dim.style.opacity = ""; ctrlFollow(el, null); }
   function end(){
     if(!G) return; var g = G; G = null; if(g.on!==1 || !g.h) return;
     if(Math.abs(g.dy) > 6) NOCLICK = Date.now() + 400;
     var a = g.pts[0], b = g.pts[g.pts.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms, + = nach unten
     var shut = v > -.1 && (g.dy > Math.min(140, g.h * .35) || (v > .5 && g.dy > 14));
-    var el = g.el, dim = g.dim;
+    var el = g.el, dim = g.dim, w = g.s.w;
+    // kleine Stufe: aus „klein“ nach oben → wieder groß; aus „groß“ nach unten → erst klein (weites Ziehen über die kleine Stufe hinaus schließt)
+    if(w.isMini && w.isMini(el) && (g.dy < -24 || (v < -.3 && g.dy < -6))){
+      clear(el, dim); ctrlFollow(el, 0); w.setMini(el, false); var hf = el.offsetHeight, off = Math.max(0, hf - g.h);
+      if(!off || reduceMotion){ ctrlFollow(el, null); return; }
+      el.style.setProperty("transition", "none", "important"); el.style.setProperty("transform", "translateY("+off+"px)", "important"); el.offsetHeight;
+      ctrlFollow(el, off); $("ctrl").offsetHeight;
+      el.style.setProperty("transition", "transform "+Math.max(.12, off / UPV).toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform "+Math.max(.12, off / UPV).toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
+      setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, off / UPV * 1000 + 80); return; }
+    var mh = shut && w.mini && !(w.isMini && w.isMini(el)) ? w.mini(el) : 0;
+    if(mh && g.dy < g.h - mh + Math.min(120, mh * .6)){
+      var off2 = g.h - mh, d2 = reduceMotion ? 0 : Math.max(.12, Math.min(1.4, Math.abs(off2 - g.dy) / UPV)), dn2 = false;
+      var fin2 = function(){ if(dn2) return; dn2 = true; w.setMini(el, true); clear(el, dim); };
+      if(!d2){ fin2(); return; }
+      el.style.setProperty("transition", "transform "+d2.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important");
+      el.style.setProperty("transform", "translateY("+off2+"px)", "important"); ctrlFollow(el, off2, "transform "+d2.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
+      el.addEventListener("transitionend", function te2(e){ if(e.target===el){ el.removeEventListener("transitionend", te2); fin2(); } });
+      setTimeout(fin2, d2 * 1000 + 80); return; }
     if(shut){
       var rest = Math.max(0, g.h + 12 - g.dy), dur = reduceMotion ? 0 : Math.max(.12, Math.min(1.4, rest / UPV));
       var done = false, fin = function(){ if(done) return; done = true;
@@ -80,12 +120,12 @@ var WEG = [
         else clear(el, dim); };
       if(!dur){ fin(); return; }
       el.style.setProperty("transition", "transform "+dur.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important");
-      el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important");
+      el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important"); ctrlFollow(el, g.h + 12, "transform "+dur.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
       if(dim){ dim.style.transition = "opacity "+dur.toFixed(3)+"s linear"; dim.style.opacity = "0"; }
       el.addEventListener("transitionend", function te(e){ if(e.target===el){ el.removeEventListener("transitionend", te); fin(); } });
       setTimeout(fin, dur * 1000 + 80);
     } else {
-      el.style.setProperty("transition", "transform .3s cubic-bezier(.2,.8,.2,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important");
+      el.style.setProperty("transition", "transform .3s cubic-bezier(.2,.8,.2,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform .3s cubic-bezier(.2,.8,.2,1)");
       if(dim){ dim.style.transition = "opacity .3s"; dim.style.opacity = ""; }
       setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, 340);
     }

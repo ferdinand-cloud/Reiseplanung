@@ -2,9 +2,9 @@
    Logo-Start: #splash steht schon im HTML (vor jedem Skript), damit beim Öffnen nie das halbfertige Gerüst oder eine dunkle Fläche
    aufblitzt. Die Ladeanzeige (GATELOAD) sieht gleich aus. splashOff() blendet es aus, sobald das erste echte Bild steht.
    Foto-Willkommen: beim Öffnen der App, wenn eine Reise läuft (sonst die nächste geplante): Titelbild, Begrüßung, „Tag n von N“,
-   die Stopps von heute und „Tag n auf der Karte“. Höchstens alle 3 Stunden (iOS beendet die App im Hintergrund oft).
+   die Stopps von heute und „Tag n auf der Karte“. Höchstens alle 5 Stunden (Ferdinand 08.12. 13:23) (iOS beendet die App im Hintergrund oft).
    Tests (?rptest): Logo-Start sofort weg, Willkommen nur auf Aufruf (welcShow(true)). */
-var WELC = {on:false, shown:false, id:"", auto:!/[?&]rptest/.test(location.search), gap:3*3600e3};
+var WELC = {on:false, shown:false, id:"", auto:!/[?&]rptest/.test(location.search), gap:5*3600e3};
 function splashOff(){ var s = $("splash"); if(!s || s.classList.contains("off")) return; s.classList.add("off"); setTimeout(function(){ if(s.parentNode) s.remove(); }, 420); }
 function welcToday(){ return todayKey(); }
 /* laufende Reise (gewählte zuerst), sonst die nächste geplante */
@@ -77,16 +77,45 @@ function welcGo(pid){
 }
 function welcWire(el){
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-wl]"); if(!b) return; var a = b.getAttribute("data-wl");
-    if(a==="close") welcClose(); else if(a==="go") welcGo(); else if(a==="stop") welcGo(b.getAttribute("data-pid")); });
+    if(a==="close") welcClose(function(){ lstRestore(true); }); else if(a==="go") welcGo(); else if(a==="stop") welcGo(b.getAttribute("data-pid")); });
   // nach unten wischen schließt (folgt dem Finger, wie andere Bereiche)
   var y0 = null, x0 = 0, dy = 0;
   el.addEventListener("touchstart", function(e){ if(e.touches.length!==1) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; el.style.transition = "none"; }, {passive:true});
   el.addEventListener("touchmove", function(e){ if(y0===null) return; dy = e.touches[0].clientY - y0; var dx = e.touches[0].clientX - x0;
     if(dy > 0 && dy > Math.abs(dx)){ el.style.transform = "translateY("+(dy*.6)+"px)"; el.style.opacity = String(Math.max(.4, 1 - dy/700)); } }, {passive:true});
-  el.addEventListener("touchend", function(){ if(y0===null) return; y0 = null; el.style.transition = ""; el.style.transform = ""; el.style.opacity = ""; if(dy > 110) welcClose(); }, {passive:true});
+  el.addEventListener("touchend", function(){ if(y0===null) return; y0 = null; el.style.transition = ""; el.style.transform = ""; el.style.opacity = ""; if(dy > 110) welcClose(function(){ lstRestore(true); }); }, {passive:true});
 }
-/* Start: Logo-Start weg, sobald das erste echte Bild steht; Willkommen, wenn das Anmeldefenster nicht (mehr) davor liegt */
-function welcMaybe(){ if(!WELC) return; var g = $("gate"); if(g && !g.hidden) return; if(welcShow()) setTimeout(splashOff, 60); }
+/* ---------- Ohne Willkommen: dort weiter, wo man aufgehört hat (Ferdinand 08.12.2026 13:27, Vorschlag 1) ----------
+   Beim Verlassen (App in den Hintergrund, Seite schließen) merkt sich die App die Lage im Gerät (rp-last): Reise, Seite der Leiste
+   (Karte, Profil samt Reiseseite, Mitteilungen, Liste, Entdecken, Suche, Chats samt offenem Chat), Scrollstand und auf der Karte
+   Tagesplan-Bereich (Höhe, Reiter, Tag, Scrollstand), Reise-Menü, Ortskarte und Kartenausschnitt (mapSnap, Regel VERLAUF).
+   Beim Öffnen ohne Willkommen – und beim Schließen des Willkommens mit × oder Wischen – kommt diese Lage zurück. */
+var LST = {done:false};
+function lstSave(){
+  if(!LST.done || (WELC && WELC.on) || (!WELC.auto && !LST.test) || !S || !S.trips[S.cur]) return;
+  try { var ms = mapSnap(); if(ms.cam) ms.cam = {center:[ms.cam.center.lng, ms.cam.center.lat], zoom:ms.cam.zoom, bearing:ms.cam.bearing, pitch:ms.cam.pitch};
+    var pg = chPage ? "ch" : (pgNow() || "map"), el = PGV[pg] ? $(PGV[pg]) : null, rv = $("rspView");
+    var o = {at:Date.now(), trip:S.cur, pg:pg, ms:ms, sc:el ? el.scrollTop : 0, ch:chPage ? (chOpen || "") : "", rs:profOpen && RSP && rv && !rv.hidden ? RSP.id : "", rsc:rv ? rv.scrollTop : 0};
+    lsSet("rp-last", JSON.stringify(o)); return o; } catch(e){ return null; } }
+document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="hidden") lstSave(); });
+window.addEventListener("pagehide", lstSave);
+function lstCam(c){ if(!c || !c.center) return; var go = function(){ try { map.jumpTo({center:c.center, zoom:c.zoom, bearing:c.bearing || 0, pitch:c.pitch || 0}); } catch(e){} };
+  if(mapReady){ go(); return; } var n = 0, t = setInterval(function(){ if(mapReady || ++n > 60){ clearInterval(t); if(mapReady) setTimeout(go, 60); } }, 150); }
+function lstRestore(force){
+  if(!force && (LST.done || !WELC.auto)) return false; LST.done = true;
+  var o = null; try { o = JSON.parse(lsGet("rp-last") || "null"); } catch(e){} if(!o || !o.pg) return false;
+  if(o.trip && o.trip!==S.cur && rspOk(o.trip)) tripSwitch(o.trip);
+  if(o.trip && o.trip!==S.cur) o.ms = null;   // Reise gibt es nicht mehr: nur die Seite
+  if(o.ms){ var m = o.ms, cam = m.cam; m.cam = null; mapRestore(m, true); lstCam(cam); }
+  var sc = function(id, v){ var el = $(id); if(!el || !v) return; el.scrollTop = v; requestAnimationFrame(function(){ el.scrollTop = v; }); setTimeout(function(){ el.scrollTop = v; }, 400); };
+  if(o.pg==="ch") swbQuiet(function(){ openChPage(o.ch || undefined); });
+  else if(PGV[o.pg]){ swbQuiet(function(){ if(o.pg==="prof") openProfile(); else if(o.pg==="nt") openNtPage(); else if(o.pg==="ls") openLsPage(); else if(o.pg==="dc") openDcPage(); else if(o.pg==="gs") openGsPage(); });
+    sc(PGV[o.pg], o.sc);
+    if(o.pg==="prof" && o.rs && rspOk(o.rs)){ swbQuiet(function(){ rspOpen(o.rs); }); sc("rspView", o.rsc); } }
+  return true; }
+/* Start: Logo-Start weg, sobald das erste echte Bild steht; Willkommen, wenn das Anmeldefenster nicht (mehr) davor liegt, sonst die alte Lage */
+function welcMaybe(){ if(!WELC) return; var g = $("gate"); if(g && !g.hidden) return; if(LST.done) return;
+  if(welcShow()){ LST.done = true; setTimeout(splashOff, 60); } else lstRestore(); }
 /* Anmeldefenster: steht es, ist der Logo-Start fertig (die Ladeanzeige sieht gleich aus); geht es weg, kommt ggf. das Willkommen */
 var renderGate0 = renderGate; renderGate = function(){ var r = renderGate0.apply(this, arguments), g = $("gate"); if(g && !g.hidden) splashOff(); else welcMaybe(); return r; };
 (function(){

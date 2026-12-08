@@ -553,7 +553,7 @@ function chSideUpd(){
 if(CHWIDE.addEventListener) CHWIDE.addEventListener("change", function(){ if(chPage){ $("chView").__hh = null; renderCh(true); } });
 function renderCh(full){ renderCh0(full); chSideUpd(); presListSync(); }
 function renderCh0(full){
-  var el = $("chView"); if(!el) return; var me = acct.user && acct.user.uid;
+  var el = $("chView"); if(!el || (SWP.keep==="chView" && el.firstChild && !chOpen && !chNewOn)) return; var me = acct.user && acct.user.uid;
   if(!chOpen && !chNewOn && chWide()){
     el.classList.remove("conv"); el.__hh = null;
     if(!el.querySelector(".ch-pick0")) el.innerHTML = "<div class=\"ch-pick0\">"+ic("comment")+"<b>Wähle links einen Chat</b><small>oder starte mit Plus einen neuen.</small></div>";
@@ -1483,7 +1483,9 @@ function chBackToPg(b, fromPop, noAnim){ var el = $("chView"), old = !fromPop &&
    statt erst nach dem Wischen aufzutauchen (Ferdinand 07.12.2026). Im Vollbild-Chat ist die echte Leiste ausgeblendet. */
 function chTopCopy(u){ var t = document.querySelector("body > .top, .top"); if(!u || !t || chWide()) return;
   // ids bleiben (Gestaltung hängt daran); die Kopie steht im DOM hinter dem Original, getElementById findet weiter das Original
-  var c = t.cloneNode(true); c.classList.add("ch-utop"); c.setAttribute("aria-hidden", "true"); c.inert = true; c.style.top = (u.scrollTop || 0)+"px"; u.appendChild(c); }
+  var c = t.cloneNode(true); c.classList.add("ch-utop"); c.setAttribute("aria-hidden", "true"); c.inert = true;
+  // Leiste unten (Telefon hoch): Kopie an derselben Stelle wie das Original
+  c.style.top = ((u.scrollTop || 0) + (nbOn() ? Math.round(t.getBoundingClientRect().top - u.getBoundingClientRect().top) : 0))+"px"; c.style.bottom = "auto"; u.appendChild(c); }
 /* Zurück zur Chat-Übersicht: dieselbe Scrollposition wie vorher, der Chat, aus dem man kommt, ist sichtbar und kurz markiert */
 var CHRET = {sc:0}, chPopIgn = false, chPopping = false, chSwOn = false;
 function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid = nw ? null : chOpen; if(!el || !chPage || (!cid && !nw)) return;

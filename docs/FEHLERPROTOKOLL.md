@@ -5,6 +5,38 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Tastatur schließen: Eingabe springt verzögert nach unten (überall)
+
+**Meldung (Ferdinand, 08.12. 13:54):** Beim Schließen fährt die Tastatur runter, das Eingabefeld springt erst danach mit Verzögerung nach unten. Allgemeine Regel: Felder fahren gleichzeitig mit der Tastatur runter, überall.
+
+**Ursache:** Bewusst so gebaut (v280 ff., „festhalten, bis die Tastatur wirklich zu ist, dann eine Bewegung zurück“): `upd()` (09-profil.js) nahm `sh-kb`/`--shkb` (Bereiche von unten, KI), `kbpin` (Pop-ups), `kbfl` (schwebende Menüs) und `kb-dock` (Foto-Kommentare) erst zurück, wenn die gemessene Tastaturhöhe unter 120 lag. iOS meldet die neue Höhe aber erst, wenn die Tastatur schon ganz weg ist → erst Tastatur, dann Sprung des Felds. Der Chat (eigene Logik chVV) glitt schon beim Verlassen mit.
+
+**Lösung (allgemein):** Neuer Zustand `KBSHUT`: Verlässt der Fokus ein Feld und steht danach kein anderes Feld im Fokus, gilt die Tastatur sofort als „geht zu“ – alle vier Mechanismen fahren zurück, während die Tastatur noch runterfährt. `body.kb-shut` gibt dabei allen betroffenen Flächen/Feldern dieselbe Dauer und Kurve wie die iOS-Tastatur (`--kbdur` .25s, `--kbease`); Pop-up-Karten (kbMove) und schwebende Menüs (kbGlide) ebenso. Beim Wechsel in ein anderes Feld bleibt alles stehen. Die echte Höhenmeldung am Ende ändert nichts mehr (kein zweiter Sprung).
+
+**Nachtrag (Volllauf v836):** Die erste Fassung setzte den Übergang per `body.kb-shut` auf alle Flächen (`.acctpop` u. a.) – das überschrieb kurz den Seitenwechsel-Übergang der Konto-Seite, ihre Kopie blieb liegen (Test „Konto-Seite …“ rot). Jetzt markiert `upd()` nur die Flächen, die sich wirklich bewegen (`kb-gl`, 400 ms). Außerdem sprang das KI-Feld mit der Leiste unten beim Schließen erst 58 px hoch: `body.kb` setzt `--nbx` (Abstand zur Leiste) auf 0, und `upd()` erzwang durch eine Messung eine Neuberechnung, bevor `kb-gl` gesetzt war → Abstand und Höhe ohne Übergang. Jetzt bekommen die Flächen `kb-gl` schon im focusout vor dem Abgleich; der Test prüft, dass das Feld nie nach oben springt. Dazu: die Höchsthöhe der Fläche hängt mit der Leiste ebenfalls an `--nbx` und sprang ohne Übergang (Oberkante kurz 58 px tiefer) – `max-height` gleitet jetzt mit; Test prüft auch die Oberkante.
+
+**Test:** „Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur nach unten …“ (KI, Passwort, Text zum Foto; Bewegung nach 120 ms begonnen, nach 0,4 s unten, danach kein Nachspringen); Foto-Kommentar-Test auf die neue Regel umgestellt.
+
+## 2026-12-08 · Feste Kopfzeile wackelt beim Überscrollen oben (iPhone)
+
+**Meldung (Ferdinand, 08.12. 12:40):** Auf Seiten mit oben fester Zeile (Konto, Follower, Chats, Liste, Chat-Info, Profilseiten …) wackeln die Inhalte der Kopfzeile, wenn man über den Anfang hinaus nach unten zieht (iOS-Gummiband) und der Inhalt zurückfedert. Sie sollen fest stehen.
+
+**Ursache (im Code belegt):** Seit 07.12. schiebt ein Scroll-Listener (`OVSTK`, 08b-chat-info.js) klebende Köpfe bei negativem `scrollTop` per `transform` zurück, damit sie beim Nachfedern stehen bleiben. iOS scrollt aber außerhalb des Skripts (eigener Scroll-Thread): Der Inhalt samt Kopf bewegt sich zuerst, das Scroll-Ereignis kommt danach, erst dann wird der Kopf zurückgeschoben. Der Kopf läuft so in jedem Bild ein Stück mit und springt zurück → Wackeln, besonders beim Zurückfedern. Ohne Gegenschieben würde der Kopf dagegen ruhig, aber sichtbar mitfedern.
+
+**Lösung (allgemein):** Behälter mit oben festem Kopf federn oben gar nicht mehr nach: `overscroll-behavior-y:none` (iOS ab 16). Per CSS für alle bekannten Seiten (`.profview`, `.chi`, `.ag-card.ag-pg`, Bereiche mit `.fr-head/.sh-head/.frp-h/.chi-top/.zhead/.pl-head`, Rückblick); jeder weitere scrollende Behälter mit festem Kopf wird beim ersten Berühren erkannt und bekommt `.ov-fest` (`ovMark`). Das Gegenschieben bleibt nur als Rückfall für ältere Geräte. Folge: Diese Seiten federn auch unten nicht mehr nach.
+
+**Test:** „Regel: fester Kopf oben wackelt beim Überscrollen nicht …“ – Konto + Unterseiten, Profil bearbeiten, Follower, Profil, Reiseseite, Chats, Liste, Mitteilungen, fremdes Profil: jeder Behälter mit klebendem Kopf hat `overscroll-behavior-y:none`; neuer Behälter wird beim Berühren markiert.
+
+## 2026-12-08 · KI-Assistent: Tastatur verdeckt das Textfeld (iPhone)
+
+**Meldung (Ferdinand, 08.12. 13:17):** Im KI-Assistenten sieht man beim Schreiben nicht, was man tippt – das Feld liegt unter der Tastatur.
+
+**Ursache (nachgestellt):** Bereiche von unten bekommen beim Antippen eines Felds die Klasse `sh-kb` (kbPin) und wachsen dann innen um `--shkb`. Den Wert setzt `upd()` (09-profil.js) – aber nur für Flächen, die `sh-kb` schon haben. Der erste Abgleich läuft 320 ms nach dem Fokus. Auf dem iPhone ist die Tastatur dann oft noch nicht ganz offen (sichtbare Höhe noch fast voll) → `upd()` hielt die Tastatur für zu und nahm `sh-kb` wieder weg. Als die Tastatur danach wirklich offen war, fand `upd()` die Fläche nicht mehr: `--shkb` blieb leer. Die KI-Fläche hat eine feste Höhe und scrollt nicht (overflow hidden, Eingabe ganz unten) – darum blieb das Feld unter der Tastatur. Andere Bereiche scrollen und holten das Feld über `ensureVis` meist noch ins Bild, deshalb fiel es dort kaum auf. Die Tests sahen es nicht, weil sie die Tastatur schon 80 ms nach dem Antippen „öffneten“ (vor dem ersten Abgleich). Beleg: neuer Test mit Tastatur nach 450 ms → Feld bei y 793–828, sichtbarer Bereich endet bei 464.
+
+**Lösung (allgemein):** `upd()` setzt `sh-kb` bei offener Tastatur selbst wieder für die Fläche des aktiven Felds (gemeinsame Auswahl `shKbCard()`, auch von kbPin genutzt). `--shkb` wird gemessen statt angenommen (`shKbH()`: Unterkante der Ebene bis Unterkante des sichtbaren Bereichs) – verkleinert iOS die Seite für die Tastatur selbst, rückt nichts doppelt hoch; die KI-Fläche passt sich dann zusätzlich in die kleinere Seite ein (max-height 100 %). Gilt für alle Bereiche von unten (.pop-head-Pop-ups, .sh-card, .bupop, KI).
+
+**Test:** „Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst nach dem ersten Abgleich offen ist …“ – KI, Passwort, Text zum Foto, Neues Ziel, Platzhalter, je mit Tastatur über der Seite, mit Vorhersage, mit verschobener und mit verkleinerter Seite.
+
 ## 2026-12-08 · Chat-Analyse (Funde H1–H3, M1–M6), Auswahl Ferdinand Punkte 2, 3, 4, 12, 13, 14
 
 **Meldung:** Analyse-Bericht `analyse-2026-12-08/3-chat.md` (Live-Seite v817), Ferdinand wählte die Punkte per Karte am 08.12. 09:28–09:40.
@@ -714,3 +746,11 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 08.12.2026 – Datenmüll: Altbestand entfernen (v822)
 - Ursache: Vor v818 ließ „Ort löschen“ Bewertung, Notiz und Fotoliste zurück (bei Ferdinand: New York, 3 Einträge zu 2 gelöschten Orten).
 - Lösung: Konto › Daten › Datenmüll prüfen hat jetzt „Reste entfernen“ (mit Rückfrage). Gelöscht wird nur, was die Prüfung gezählt hat: verwaiste Einträge, Fotos, die nur an gelöschten Orten hingen, Unter-Sammlungen endgültig gelöschter eigener Reisen. Freigabe Ferdinand per Karte 08.12. 11:10.
+
+## 08.12.2026 – Standort mit Freunden: Freund sieht mich erst nach Neuladen (v841, Live-Test mit zwei Konten)
+- Ursache: Beim Einschalten startete die App das Lesen des eigenen Briefkastens (fl/{ich}/von) und das erste Schreiben sofort, noch bevor der Server die Einstellung flcfg.on hatte. Die Regeln (16) prüfen genau dieses Feld → „keine Berechtigung“, der Listener blieb danach aus; das erste Schreiben ging verloren, galt aber als gesendet.
+- Lösung (v842): Lesen/Schreiben erst nach bestätigtem Speichern (Promise von set), lokale Zwischenstände (hasPendingWrites) lösen nichts aus; Listener versucht es bei Fehler bis zu 5-mal erneut; fehlgeschlagenes Schreiben wird beim nächsten Takt wiederholt. Live erneut mit zwei Testkonten geprüft.
+
+## 08.12.2026 – Kartenknöpfe rechts liegen hinter der Ortskarte (IMG_3326)
+- Ursache: k2Place (20-karte-aufbau.js) setzt die Kartenknöpfe (#ctrl) nur über den Tagesplan-Bereich (sheetVisible). Ist die Ortskarte offen, tritt der Bereich zurück (unsichtbar) – war er klein, lagen die Knöpfe tief und damit hinter der Ortskarte (z 19 über z 15); bei der neuen kleinen Stufe und beim Ziehen bewegten sie sich gar nicht.
+- Lösung (v846): k2Place rechnet mit der Oberkante der Ortskarte (cardTopPx, Endlage) → Knöpfe 10 px über der Karte, groß wie klein; beim Öffnen/Schließen/Einrasten gleiten sie mit, beim Wegwischen folgen sie dem Finger (ctrlFollow in 15c-wegwischen.js); Schließen der Ortskarte setzt sie zurück. Test „Kartenknöpfe rechts sitzen immer über der Ortskarte …“.

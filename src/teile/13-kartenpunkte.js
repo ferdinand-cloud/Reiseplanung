@@ -575,7 +575,7 @@ function drawOverlay(){
   })();
   if(far) farDraw(MK);
   mkSet();
-  s += drawLocs(); ghostBtn();
+  s += drawLocs() + (typeof frlDraw==="function" ? frlDraw() : ""); ghostBtn();
   s += flushLabels(MK) + clSvg; // zusammengefasste Punkte und Gruppen-Kapseln über Wegen und Linien
   var dl = draft.open ? parseLoc(draft.loc) : null;
   if(dl){ var pq = pt(dl); s += "<circle cx=\""+f1(pq[0])+"\" cy=\""+f1(pq[1])+"\" r=\"7\" fill=\"var(--land)\" stroke=\"var(--ink)\" stroke-width=\"2.5\" stroke-dasharray=\"3 3\"/>"; }
@@ -589,10 +589,10 @@ function drawOverlay(){
 
 /* ---------- Ausschnitt ---------- */
 // Telefon: Ortskarte ist unten angedockt und fährt hoch – ihre Endlage (ohne die laufende Einblend-Bewegung) zählt, sonst springt die Karte zweimal
-function cardTopPx(){ var cd = $("card"); return desktop.matches ? cd.getBoundingClientRect().top : window.innerHeight - cd.offsetHeight; }
+function cardTopPx(){ var cd = $("card"); return desktop.matches ? cd.getBoundingClientRect().top : window.innerHeight - nbLift() - cd.offsetHeight; }
 var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 function insets(){
-  var top = document.querySelector(".top").getBoundingClientRect().bottom + 8;
+  var top = topEdge() + 8;
   var rail = $("rail").getBoundingClientRect(), mr = mapEl.getBoundingClientRect();
   // rechts: Kartenknöpfe (KI, Zoom, Ebenen …) plus Platz für den Namen am Punkt
   var cr = $("ctrl") && $("ctrl").getBoundingClientRect(), right = cr && cr.width ? Math.max(56, mr.right - cr.left + 8) : 56;
@@ -679,7 +679,7 @@ function revealFree(p, z, always, mr, els){
   var L = Math.max(mr.left, 0), R = Math.min(mr.right, window.innerWidth), Tp = Math.max(mr.top, 0), B = Math.min(mr.bottom, window.innerHeight);
   var rs = [];
   els.forEach(function(el){ if(el){ var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 8, r.top - 8, r.right + 8, r.bottom + 8]); } });
-  var tb = document.querySelector(".top"); if(tb){ var tr = tb.getBoundingClientRect(); if(tr.bottom > Tp && tr.bottom < B/2) Tp = tr.bottom + 6; }
+  var tbB = topEdge(); if(tbB > Tp && tbB < B/2) Tp = tbB + 6; if(nbOn()){ var nbt = document.querySelector(".top").getBoundingClientRect(); if(nbt.height && nbt.top < B) B = nbt.top - 6; }
   [$("rail"), $("sheet"), $("edgeBtn")].concat([].slice.call(document.querySelectorAll("#ctrl .cg"))).forEach(function(el){ if(!el || el.hidden) return; var r = el.getBoundingClientRect(); if(r.width && r.height) rs.push([r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]); });
   var clr = function(x, y){ var c = Math.min(x - L, R - x - 60, y - Tp, B - y); // rechts Platz für den Namen am Punkt
     for(var i = 0; i < rs.length && c > 0; i++){ var r = rs[i], dx = Math.max(r[0] - x - 60, 0, x - r[2]), dy = Math.max(r[1] - y, 0, y - r[3]); c = Math.min(c, dx || dy ? Math.sqrt(dx*dx + dy*dy) : 0); }
@@ -792,7 +792,7 @@ function startLocate(silent){
     me = {la:pos.coords.latitude, lo:pos.coords.longitude, acc:pos.coords.accuracy, hd:pos.coords.heading, spd:pos.coords.speed};
     if(me.acc < 60){ var lt = trail[trail.length-1]; if(!lt || dist(lt, me) > 6){ trail.push({la:me.la, lo:me.lo, t:Date.now()}); if(trail.length > 400) trail.shift(); } }
     if(firstFix){ firstFix = false; centerOn(me, 15.5); }
-    setLocBtn(); scheduleOverlay(); locShare();
+    setLocBtn(); scheduleOverlay(); locShare(); if(typeof frlTick==="function") frlTick();
     // Orts-Pop-up bei Standort-Updates höchstens alle 15 s neu aufbauen (sonst flackert es)
     if(sel && !$("card").hidden && Date.now() - (window.__cardLoc||0) > 15000){ window.__cardLoc = Date.now(); renderCard(); }
     var oldA = meA; meAnchor(); if(meA!==oldA && cur===todayKey()){ if(tab==="day") renderSheetSoon(); scheduleOverlay(); }
@@ -819,7 +819,7 @@ var DM_ROLES = {
     {ch:"start", s:"hero", t:"Willkommen bei Reiseplan", p:"Deine Reisen, deine Freunde und ihre besten Tipps an einem Ort. Plane jeden Tag mit echten Wegen, entdecke, was Menschen empfehlen, denen du vertraust, und teile deine schönsten Momente."},
     {ch:"start", s:"why", t:"Tipps von Freunden statt anonymer Sterne", p:"Sieh, wo deine Freunde waren und was sie wirklich lieben. Ein Tipp – und der Ort liegt in deinem Plan, samt Fußweg und U-Bahn dorthin.", ring:".mw-take", f:[195,142]},
     {ch:"start", s:"pillars", t:"Vorher, unterwegs, danach", p:"Vorher planst du Tag für Tag. Unterwegs führt dich die Karte und du hältst Fotos fest – auch ohne Netz. Danach bleibt ein Rückblick, den du mit Freunden teilst."},
-    {ch:"plan", t:"Die Leiste oben", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
+    {ch:"plan", t:"Die Leiste", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
     {ch:"plan", s:"trips", t:"Deine Reisen auf einen Blick", p:"Tippe auf die Reise und dann aufs Reisefeld: Dort wechselst du zwischen Reisen und siehst ihren Status – Aktuell, In Planung, Option oder Abgeschlossen. Ziele, vergangene und beobachtete Reisen haben eigene Reiter, mit Suche.", ring:".mt-now", f:[60,50], real:{v:"tripmenu", el:"#tripMenu"}},
     {ch:"plan", s:"opt", t:"Noch nicht sicher? Als Option anlegen", p:"Im Profil bei „Neue Reise“ schaltest du „Option“ ein: Die Reise braucht dann keinen Termin und kein Hotel, nur Name und Ziel. Sammle schon Ideen und leg sie später fest.", ring:".mo-sw", f:[192,64], real:{v:"prof", el:"#profView [data-act=pfnew]"}},
     {ch:"plan", t:"Orte sammeln", p:"Über die Lupe findest du Cafés, Sehenswürdigkeiten und mehr. Alles, was dich interessiert, landet auf deiner Wunschliste. Mit dem ＋ planst du einen Ort für einen Tag ein.", on:".m-srch,.m-sheet", ring:".m-srch", v:"wish", f:[199,232], real:{v:"map", el:"#srchBtn"}},
@@ -847,7 +847,7 @@ var DM_ROLES = {
   ],
   obs: [
     {ch:"start", s:"hero", t:"Willkommen an Bord", p:"Jemand nimmt dich mit auf die Reise! Du siehst Plan, Karte, Fotos und Rückblicke, likest, kommentierst und chattest. Ändern können nur die Mitreisenden."},
-    {ch:"follow", t:"Die Leiste oben", p:"Karte, Liste, Entdecken, Suche, Chats, Mitteilungen und dein Profil. Über die Glocke erfährst du, wenn es Neues von der Reise gibt.", on:".m-bar", ring:".m-bar", f:[170,21], real:{v:"map", el:"#tabbar"}},
+    {ch:"follow", t:"Die Leiste", p:"Karte, Liste, Entdecken, Suche, Chats, Mitteilungen und dein Profil. Über die Glocke erfährst du, wenn es Neues von der Reise gibt.", on:".m-bar", ring:".m-bar", f:[170,21], real:{v:"map", el:"#tabbar"}},
     {ch:"follow", t:"Beobachtete Reisen", p:"Oben steht die Reise, die du gerade ansiehst. Tippe darauf, um zwischen beobachteten Reisen zu wechseln. Im Profil findest du sie unter „Beobachtet“.", on:".m-trip", ring:".m-trip", f:[42,50], real:{v:"map", el:"#tripBtn"}},
     {ch:"follow", t:"Den Tag verfolgen", p:"Links wählst du den Reisetag. Im Tagesplan siehst du alle Stopps, abgehakte sind schon besucht. Auf der Karte erscheinen die Orte mit ihren Fotos.", on:".m-rail,.m-sheet,.m-pin,.m-hotel", ring:".m-rail", f:[22,87], a:"done", real:{v:"day", el:"#rail"}},
     {ch:"follow", s:"notif", t:"Neues mitbekommen", p:"Neue Fotos, Kommentare und abgeschlossene Tage meldet dir die Glocke oben. Ein Tipp bringt dich direkt dorthin.", ring:".mn-first", f:[150,62], real:{v:"map", el:"#bellBtn"}},

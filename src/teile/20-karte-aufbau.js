@@ -56,6 +56,7 @@ function k2Tools(pitch){
   var ks = [kb("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", p3)];
   if(d) ks.push(kb("k2fit", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M10 1v3M10 16v3M1 10h3M16 10h3\"/></svg>", "Tagesroute"));
   if(gh && !gh.hidden) ks.push(kb("k2ghost", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z\"/><circle cx=\"8\" cy=\"9\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\".9\" fill=\"currentColor\"/></svg>", "Privatsphäre", ghostOn()));
+  if(typeof frlToolBtn==="function") ks.push(frlToolBtn()); // Freunde auf der Karte (Ferdinand 08.12.2026): Schalter + ⌄ für den Bereich
   el.innerHTML = ks.join("");
   k2LayKbs();
 }
@@ -84,12 +85,18 @@ function k2Place(){
   k2Fit();
   var sv = sheetVisible(), H = window.innerHeight, c = $("ctrl");
   if(document.body.classList.contains("navon")) c.style.bottom = ""; // Navigation: Knöpfe bleiben oben unter den Hinweisen (navPlace)
-  else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px";
+  else { // Ortskarte offen (Telefon): Knöpfe sitzen über ihr – groß wie klein – statt hinter ihr (Ferdinand 08.12.2026, IMG_3326)
+    var cd = $("card"), cv = !desktop.matches && cd && !cd.hidden && cd.getClientRects().length, cb = cv ? Math.max(0, H - cardTopPx()) : 0;
+    var nb = Math.round(Math.max(sv, cb) + 10), ob = parseFloat(c.style.bottom) || 0;
+    c.style.top = "auto"; c.style.bottom = nb+"px";
+    // nur wenn sich die Ortskarte geändert hat (Öffnen, Schließen, kleine Stufe): Knöpfe gleiten mit, sonst sofort (Bereich ziehen)
+    var ck = cv ? "c"+cd.offsetHeight : "-"; if(c._ck!==undefined && c._ck!==ck && ob && ob!==nb && !reduceMotion && !c._drag){ try { c.animate([{transform:"translateY("+(nb - ob)+"px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.2,1)"}); } catch(e){} }
+    c._ck = ck;
     // Bereich fast ganz offen: kein Platz über ihm → Kartenknöpfe ausblenden statt unter die Leiste oben zu rutschen
-    var tb0 = document.querySelector(".top").getBoundingClientRect().bottom, ch = c.offsetHeight, hide = H - sv - 10 - ch < tb0 + 8;
+    var tb0 = topEdge(), ch = c.offsetHeight, hide = H - sv - 10 - ch < tb0 + 8;
     if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : ""; }
   // Werkzeug-Menü ist ein Bereich von unten (Ferdinand 07.12.): Lage nur per CSS, keine Werte am Knopf; Abdunklung solange offen
-  var topB = document.querySelector(".top").getBoundingClientRect().bottom, L = $("layers"); if(L.style.top || L.style.bottom || L.style.right || L.style.maxHeight){ L.style.top = L.style.bottom = L.style.right = L.style.maxHeight = ""; }
+  var topB = topEdge(), L = $("layers"); if(L.style.top || L.style.bottom || L.style.right || L.style.maxHeight){ L.style.top = L.style.bottom = L.style.right = L.style.maxHeight = ""; }
   if(document.body.classList.contains("k2lay")===L.hidden) document.body.classList.toggle("k2lay", !L.hidden);
   var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
@@ -115,21 +122,29 @@ document.addEventListener("click", function(e){
   else if(a==="k2lk"){ e.stopPropagation(); var li = $(t.getAttribute("data-in")); if(li) li.click(); k2LayKbs(); setTimeout(k2LayKbs, 60); }
   else if(a==="k2lsub"){ e.stopPropagation(); var lk = t.getAttribute("data-k"); if(LF.k===lk) lfClose(); else lfOpen(lk); }
   else if(a==="k2ghost"){ e.stopPropagation(); setGhost(!ghostOn()); k2Tools(); }
+  else if(a==="k2frl"){ e.stopPropagation(); if(!frlOn()) lfOpen("frl"); else { frlSave({show:!frlShow()}); } k2Tools(); }   // teilt man noch nicht, sieht man niemanden → gleich die Einstellungen
+  else if(a==="k2frlsub"){ e.stopPropagation(); if(LF.k==="frl") lfClose(); else lfOpen("frl"); k2Tools(); }
 }, true);
 /* Filter als zweiter Bereich von unten (Ferdinand 08.12.2026): ⌄ an ÖPNV, Wünsche oder Cafés öffnet #laySub über dem Karten-Menü.
    Die bisherigen Auswahlen (#lTrGrp, #wishCats, #poiCats) samt ihrer Logik werden dafür hineinverschoben und beim Schließen zurückgelegt.
    Linien eines Verkehrsmittels: zweite Seite im selben Bereich (data-pg), ‹ führt zurück zur Liste. */
 var LF = {k:null, pg:null, home:{}};
 var LFBACK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 3.5 5.5 8l4.5 4.5\"/></svg>";
-var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Wünsche", poi:"Cafés, Lokale & Sehenswertes"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien"};
+var LFID = {tr:"lTrGrp", wish:"wishCats", poi:"poiCats"}, LFTTL = {tr:"ÖPNV", wish:"Wünsche", poi:"Cafés, Lokale & Sehenswertes", frl:"Freunde auf der Karte"}, LFH = {tr:"Verkehrsmittel", wish:"Kategorien", poi:"Kategorien", frl:""};
 function lfRender(k){ if(k==="tr"){ trOpen0 = true; trSync(); } else { lcatOpen[k] = true; if(k==="poi") renderPoiCats(); else renderWishCats(); } }
 function lfHead(){
   var x = document.querySelector("#laySub .ls-x"), pg = LF.pg;
   $("lsT").textContent = pg ? pg.t : LFTTL[LF.k] || ""; $("lsH").textContent = LFH[LF.k] || "";
-  x.innerHTML = pg ? LFBACK : "×"; x.setAttribute("aria-label", pg ? "Zurück" : "Schließen"); x.title = pg ? "Zurück" : "Schließen";
+  // Freunde (frl): ‹ links, × bleibt rechts (Regel 08.12.); die älteren Filter tauschen × gegen ‹
+  var own = LF.k==="frl", bk = document.querySelector("#laySub .ls-bk"); if(bk) bk.hidden = !(own && pg);
+  x.setAttribute("data-act", own ? "lsclose" : "lsback");
+  x.innerHTML = pg && !own ? LFBACK : "×"; x.setAttribute("aria-label", pg && !own ? "Zurück" : "Schließen"); x.title = pg && !own ? "Zurück" : "Schließen";
   if(pg) $("laySub").setAttribute("data-pg", pg.k); else $("laySub").removeAttribute("data-pg");
 }
 function lfOpen(k){
+  if(k==="frl"){ if(LF.k) lfClose(true); var L0 = $("layers"), lh0 = L0.getBoundingClientRect().height; if(lh0) L0.style.height = lh0+"px";
+    if(FRL.noRules) frlStart(); // Regeln inzwischen veröffentlicht? erneut versuchen
+    LF.k = k; LF.pg = null; $("lsB").innerHTML = ""; $("lsB")._frl = ""; frlUi(); $("laySub").hidden = false; document.body.classList.add("k2sub"); $("laySub").scrollTop = 0; k2LayKbs(); return; }
   if(!LFID[k]) return; if(LF.k) lfClose(true);
   var el = $(LFID[k]); if(!el) return;
   if(!LF.home[k]){ LF.home[k] = document.createComment("laySub:"+k); el.parentNode.insertBefore(LF.home[k], el); }
@@ -146,10 +161,12 @@ function lfPage(kind, key){
 }
 function lfBack(){
   if(!LF.pg){ lfClose(); return; }
+  if(LF.pg.kind==="frl"){ LF.pg = null; $("lsB")._frl = ""; frlUi(); $("laySub").scrollTop = 0; return; }
   var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); lfHead();
 }
 function lfClose(keep){
   if(!LF.k) return; var k = LF.k, el = $(LFID[k]), h = LF.home[k];
+  if(k==="frl"){ LF.k = null; LF.pg = null; $("lsB").innerHTML = ""; $("lsB")._frl = ""; if(!keep){ $("laySub").hidden = true; document.body.classList.remove("k2sub"); $("layers").style.height = ""; } lfHead(); k2LayKbs(); if(!$("layers").hidden) k2Tools(); return; }
   if(LF.pg){ var kind = LF.pg.kind; LF.pg = null; lfLinesOff(); if(kind==="ln") renderLineMenus(); else destUi(); }
   if(el && h && h.parentNode) h.parentNode.insertBefore(el, h.nextSibling);
   LF.k = null; if(k==="tr"){ trOpen0 = false; trSync(); } else { lcatOpen[k] = false; if(k==="poi") renderPoiCats(); else renderWishCats(); }
@@ -157,10 +174,10 @@ function lfClose(keep){
 }
 // Linien-Pfeil im Bereich: zweite Seite statt Aufklappen darunter; Tipp auf das Karten-Menü dahinter schließt nur den Bereich
 $("laySub").addEventListener("click", function(e){
-  var t = e.target.closest && e.target.closest("[data-act=lnfold],[data-act=dfold],[data-act=lsback]"); if(!t) return;
+  var t = e.target.closest && e.target.closest("[data-act=lnfold],[data-act=dfold],[data-act=lsback],[data-act=lsclose]"); if(!t) return;
   e.stopPropagation(); e.preventDefault();
   var a = t.getAttribute("data-act");
-  if(a==="lsback") lfBack(); else if(a==="lnfold") lfPage("ln", t.getAttribute("data-k")); else lfPage("d", t.getAttribute("data-m"));
+  if(a==="lsclose") lfClose(); else if(a==="lsback") lfBack(); else if(a==="lnfold") lfPage("ln", t.getAttribute("data-k")); else lfPage("d", t.getAttribute("data-m"));
 }, true);
 $("layers").addEventListener("click", function(e){ if(!LF.k || !e.isTrusted) return; e.stopPropagation(); e.preventDefault(); lfClose(); }, true);
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});

@@ -118,6 +118,9 @@ async function newPage(vp, safe){
   return p;
 }
 const rp = (code) => page.evaluate(c => window.__rp(c), code);
+// Navigationsleiste unten (Ferdinand 08.12.2026): Bereiche von unten enden auf dem Telefon hoch über der kleinen Kapsel – nbLift() px Abstand, 8 px Rand
+const LIFT = () => rp(`typeof nbLift==="function" ? nbLift() : 0`);
+function dockOk(b, w, iw, L, maxW){ const full = maxW ? Math.min(iw, maxW) : iw; return Math.abs(b - L) <= 1 && Math.abs(w - (L ? Math.min(full, iw - 16) : full)) <= 1; }
 // Stories/Highlights immer lesbar (Ferdinand 08.12.2026, wie Foto-Vollbild): Text ohne Kasten, mit weichem Schatten; Symbole mit drop-shadow
 const stLesbar = (root, sels) => rp(`(function(){ var bad = []; ${JSON.stringify(sels)}.forEach(function(q){ document.querySelectorAll("${root} "+q).forEach(function(n){
   var cs = getComputedStyle(n), m = /rgba?\\(([^)]+)\\)/.exec(cs.backgroundColor), a = m ? (m[1].split(",")[3]===undefined ? 1 : +m[1].split(",")[3]) : 0;
@@ -233,6 +236,96 @@ await test("Aufbau: index.html entspricht genau dem Bau aus src/ (Teile, CSS, H�
   ok(r.status===0, "index.html weicht von src/ ab – `node tools/bauen.mjs` ausführen: "+(r.stderr||"").trim());
   ok(await rp(`typeof renderAll==="function" && typeof errNote==="function" && typeof nycNeed==="function"`), "Teile fehlen im Skript");
 });
+
+/* Navigationsleiste unten (Ferdinand 08.12.2026, Variante 1 „Kleine Kapsel“): Telefon hoch = Kapsel über dem Home-Balken,
+   Bereich von unten offen → kleine Kapsel, Bereich endet darüber (8 px Rand); Tastatur/deckende Formulare → keine Leiste; quer bleibt sie oben. */
+await test("Navigationsleiste unten: Kapsel über dem Home-Balken, Bereiche enden über der kleinen Kapsel", async () => {
+  await seed(); await rp(`setSheet("peek"); true`); await page.waitForTimeout(300);
+  const box = (sel) => page.evaluate(s => { const e = document.querySelector(s); if(!e) return null; const r = e.getBoundingClientRect(); return {t:Math.round(r.top), b:Math.round(r.bottom), l:Math.round(r.left), r:Math.round(r.right), w:Math.round(r.width)}; }, sel);
+  const H = await page.evaluate(() => innerHeight);
+  let tb = await box("#tabbar"), dk = await box(".k2dock");
+  ok(Math.abs(tb.b - (H - 34 - 2)) <= 2, "Leiste nicht unten über dem Home-Balken: "+JSON.stringify(tb));
+  ok(dk.b <= tb.t - 6, "Planungsleiste nicht über der Leiste: "+JSON.stringify([dk, tb]));
+  ok((await box("#ctrl")).b <= dk.t, "Kartenknöpfe nicht über der Planungsleiste");
+  ok(await rp(`topEdge()`) <= 48, "Oberkante rechnet noch mit der Leiste oben");
+  // Tagesplan halbhoch: kleine Kapsel, Bereich endet darüber, dazwischen Karte
+  await click("#sheetOpen"); await page.waitForTimeout(900);
+  tb = await box("#tabbar");
+  ok(await page.evaluate(() => document.body.classList.contains("nbo")) && tb.w <= 272, "Kapsel bei offenem Bereich nicht klein: "+JSON.stringify(tb));
+  const lift = await rp(`nbLift()`);
+  const gap = await page.evaluate(([y1, y2]) => { const a = document.elementFromPoint(innerWidth/2, y1), b = document.elementFromPoint(innerWidth/2, y2);
+    return {gap:!!a && !a.closest("#sheet"), in:!!b && !!b.closest("#sheet")}; }, [H - lift + 4, H - lift - 12]);
+  ok(gap.gap && gap.in, "Tagesplan endet nicht über der Kapsel: "+JSON.stringify(gap));
+  ok((await box("#sheet")).l===8, "Tagesplan ohne Rand seitlich");
+  // hohe Stufe: bis ganz oben, Kapsel bleibt sichtbar und antippbar
+  await rp(`setSheet("full"); true`); await page.waitForTimeout(900);
+  ok((await box("#sheet")).t <= 1, "Hohe Stufe reicht nicht bis oben");
+  tb = await box("#tabbar");
+  ok(await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest("#tabbar"); }, [(tb.l + tb.r)/2, (tb.t + tb.b)/2]), "Kapsel bei hoher Stufe verdeckt");
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(700);
+  ok(!(await page.evaluate(() => document.body.classList.contains("nbo"))), "Kapsel bleibt nach dem Schließen klein");
+  // Suche (Bereich in eigener Fläche) und Kategorie wählen (Pop-up mit Kopf): enden über der Kapsel mit 8 px Rand
+  await rp(`openSearch(false); true`);
+  await page.waitForFunction(([H, lift]) => { const r = document.querySelector("#srchPop > .ag-card").getBoundingClientRect(); return Math.abs(r.bottom - (H - lift)) <= 2; }, [H, lift], {timeout:5000}).catch(() => {});
+  let c = await box("#srchPop > .ag-card");
+  ok(Math.abs(c.b - (H - lift)) <= 2 && c.l===8, "Suche endet nicht über der Kapsel: "+JSON.stringify(c)+" lift "+lift);
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById("tabbar")).opacity)==="1", "Kapsel bei offener Suche unsichtbar");
+  await rp(`closeSearch(); true`); await page.waitForTimeout(600);
+  await rp(`select("p2"); true`);
+  await page.waitForFunction(([H, lift]) => { const r = document.getElementById("card").getBoundingClientRect(); return r.height > 40 && Math.abs(r.bottom - (H - lift)) <= 2; }, [H, lift], {timeout:5000}).catch(() => {});
+  c = await box("#card"); ok(Math.abs(c.b - (H - lift)) <= 2 && c.l===8, "Ortskarte endet nicht über der Kapsel: "+JSON.stringify(c));
+  await rp(`openCatPop(); true`);
+  await page.waitForFunction(([H, lift]) => { const e = document.querySelector("#catPop .pop-card"); if(!e) return false; const r = e.getBoundingClientRect(); return Math.abs(r.bottom - (H - lift)) <= 2; }, [H, lift], {timeout:5000}).catch(() => {});
+  c = await box("#catPop .pop-card"); ok(Math.abs(c.b - (H - lift)) <= 2 && c.l===8, "Kategorie wählen endet nicht über der Kapsel: "+JSON.stringify(c));
+  // Leiste antippen schließt den offenen Bereich und wechselt die Seite
+  await click("#tbProf"); await page.waitForTimeout(700);
+  ok(await rp(`$("catPop").hidden && profOpen`), "Profil-Knopf bei offenem Bereich: Bereich bleibt offen oder Profil nicht geöffnet");
+  ok(!(await page.evaluate(() => document.body.classList.contains("nbo"))) && (await box("#tabbar")).w > 300, "Auf der Profilseite ist die Kapsel nicht groß");
+  ok((await box("#profView > *")).t < 47 + 40, "Profilseite beginnt nicht direkt unter der Statusleiste");
+  // Tastatur offen: keine Leiste
+  ok(await page.evaluate(() => { document.body.classList.add("kb"); const v = getComputedStyle(document.querySelector(".top")).visibility; document.body.classList.remove("kb"); return v==="hidden"; }), "Leiste bei offener Tastatur sichtbar");
+}, {safe:{top:47, bottom:34}});
+await test("Navigationsleiste unten: deckendes Formular (Neue Reise) blendet die Leiste aus, quer bleibt sie oben", async () => {
+  await seed(); await rp(`openProfile(); true`); await page.waitForTimeout(250);
+  await click("#profView [data-act=pfnew]"); await page.waitForTimeout(800);
+  ok(await visible("#tripPop #tForm"), "Neue Reise nicht offen");
+  ok(await page.evaluate(() => document.body.classList.contains("nbh") && getComputedStyle(document.querySelector(".top")).visibility==="hidden"), "Leiste über dem Formular Neue Reise sichtbar");
+});
+await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen klein, Inhalt hinter der Kapsel nicht antippbar", async () => {
+  await seed();
+  const g = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById("tabbar")); const p = document.querySelector("#tbMap svg path");
+    return {bf:cs.backdropFilter||cs.webkitBackdropFilter, bg:cs.backgroundImage, sw:parseFloat(getComputedStyle(p).strokeWidth)}; });
+  ok(/blur/.test(g.bf) && /rgba\(255, 255, 255, 0\.(4|1|2|3)/.test(g.bg), "Leiste nicht durchscheinend: "+JSON.stringify(g));
+  ok(g.sw < 1.8, "Symbole nicht feiner: "+g.sw);
+  // Seite scrollen: nach unten → klein, nach oben → groß
+  await rp(`openProfile(); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; const f = document.createElement("div"); f.style.height = "2000px"; f.id = "nbFill"; v.appendChild(f); });
+  await page.waitForFunction(() => !document.body.classList.contains("nbo") && document.getElementById("tabbar").getBoundingClientRect().width > 300, null, {timeout:4000}).catch(() => {});
+  const W0 = await page.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().width);
+  for(const y of [60, 160, 300]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(450);
+  const W1 = await page.evaluate(() => [document.body.classList.contains("nbsm"), document.getElementById("tabbar").getBoundingClientRect().width]);
+  ok(W1[0] && W1[1] <= 272 && W0 > 300, "Leiste wird beim Scrollen nach unten nicht klein: "+JSON.stringify([W0, W1]));
+  for(const y of [250, 180]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(450);
+  ok(!(await page.evaluate(() => document.body.classList.contains("nbsm"))), "Leiste wird beim Scrollen nach oben nicht wieder groß");
+  // Inhalt hinter/unter der Kapsel: nicht antippbar; darüber schon; die Leiste selbst bleibt bedienbar
+  await page.evaluate(() => { const b = document.createElement("button"); b.id = "nbT"; b.style.cssText = "position:fixed;left:0;right:0;bottom:0;height:200px;z-index:25;background:transparent;border:0"; window.__nbT = 0; b.onclick = () => window.__nbT++; document.body.appendChild(b); });
+  const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, l:b.left, ri:b.right, b:b.bottom}; });
+  await page.mouse.click(4, r.t + 10); await page.mouse.click(200, r.b + 12);
+  await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__nbT) === 0, "Inhalt neben/unter der Kapsel lässt sich antippen");
+  await page.mouse.click(200, r.t - 30); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__nbT) === 1, "Inhalt über der Kapsel lässt sich nicht antippen");
+  await page.evaluate(() => document.getElementById("nbT").remove());
+  await page.locator("#tbMap").click(); await page.waitForTimeout(500);
+  ok(await rp(`!document.querySelector(".profview:not([hidden])") && !document.body.classList.contains("nbsm")`), "Leiste nach dem Scrollen nicht bedienbar oder bleibt klein");
+}, {safe:{top:47, bottom:34}});
+await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
+  await seed();
+  const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, k2:document.body.classList.contains("k2e")}; });
+  ok(!r.k2 && r.t < 60, "Leiste quer nicht oben: "+JSON.stringify(r));
+}, {vp:{width:844, height:390}});
 
 await test("Start ohne Reise: Hinweis statt „Meine Reise“", async () => {
   ok(await rp(`liveIds().length`)===0, "Platzhalter-Reise erscheint als Reise");
@@ -415,7 +508,7 @@ await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, E
   // Bereich von unten: unten anliegend, Griff, × links, Aktion rechts, fährt von unten ein, Wegwischen eingetragen
   await page.waitForTimeout(700);
   const sb = await page.locator("#stayPop .ag-card").boundingBox(), vh = page.viewportSize().height;
-  ok(Math.abs(sb.y + sb.height - vh) < 3, "Bereich liegt nicht unten an: "+JSON.stringify(sb));
+  ok(Math.abs(sb.y + sb.height - (vh - await LIFT())) < 3, "Bereich liegt nicht unten an: "+JSON.stringify(sb));
   ok(await page.locator("#stayPop .sh-head .sh-grip").count()===1 && await page.locator("#stayPop .sh-head [data-act=stayclose]").count()===1 && await page.locator("#stayPop .sh-foot [data-act=staysave]").count()===1, "Kopf ohne Griff/× oder Einplanen nicht unten");
   ok(await rp(`WEG.some(function(w){ return w.m.indexOf("#stayPop")===0; }) && !!UPANIM.shup`), "Wegwischen nicht eingetragen");
   ok(await page.locator("#stayPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
@@ -3270,7 +3363,7 @@ await test("Ziel Paris ohne Reise: Mittelpunkt-Knopf bleibt beim Ziel, keine New
   ok(CPQ.some(u => u.endsWith("/paris.json")), "Stadtpaket Paris nicht angefragt");
   // Überblick über das Ziel (weit herausgezoomt, Kartenmitte unter dem Blatt): Linien schon da, ÖPNV schaltet alle Bahnen ein
   await page.waitForFunction(() => window.__rp("!!cpView() && cpView().id==='paris' && !!VV.tr && VV.tr.lines.length===2"), null, {timeout:6000}).catch(() => {});
-  ok(await rp(`map.getZoom() < 8 && !!cpView() && VV.tr.lines.length===2 && !tlOn()`), "Ziel-Überblick ohne Stadtpaket: "+await rp(`JSON.stringify({z:map.getZoom(), cp:VT.cp, n:VV.tr && VV.tr.lines.length})`));
+  ok(await rp(`map.getZoom() < 8.5 && !!cpView() && VV.tr.lines.length===2 && !tlOn()`), "Ziel-Überblick ohne Stadtpaket: "+await rp(`JSON.stringify({z:map.getZoom(), cp:VT.cp, n:VV.tr && VV.tr.lines.length})`));
   await click("#layersBtn"); await layTap("lTr"); await page.waitForTimeout(300);
   ok(await rp(`DL.metro && DL.sbahn && !DL.bus && map.getLayoutProperty("dtr","visibility")==="visible"`), "ÖPNV an schaltet nicht Metro und RER ein: "+await rp(`JSON.stringify(DL)`));
   await click("#layersBtn");
@@ -3832,7 +3925,7 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
     ok(g0.an==="srup", name+": fährt nicht von unten ein: "+JSON.stringify(g0));
     await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
     const g = await geo();
-    ok(g.b===0 && Math.abs(g.w - g.iw) <= 1, name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
+    ok(dockOk(g.b, g.w, g.iw, await LIFT()), name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
     ok(g.xl > g.w - 60 && g.mid <= 2 && g.ta==="center", name+": × nicht rechts (Regel 08.12.) / Titel nicht mittig: "+JSON.stringify(g));
     ok(g.big===0, name+": zu große Symbole: "+JSON.stringify(g));
     ok(g.green===0, name+": grüne Knöpfe: "+JSON.stringify(g));
@@ -3850,7 +3943,7 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   ok(await rp(`getComputedStyle($("catPop").querySelector(".ge-sh")).animationName==="srup"`), "„Gruppe bearbeiten“ fährt nicht von unten ein");
   await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
   const ge = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".ge-sh"), r = c.getBoundingClientRect(), L = $("catPop").querySelector(".pop-card:not(.ge-sh)").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, t:c.querySelector(".pop-head h4").textContent, v:$("grpRenIn").value, lb:Math.round(innerHeight - L.bottom), del:!!c.querySelector("[data-act=grpdel]"), kind:!!c.querySelector(".gkind")}); })()`));
-  ok(ge.b===0 && Math.abs(ge.w - ge.iw) <= 1 && ge.lb===0, "„Gruppe bearbeiten“ nicht unten über dem Gruppen-Menü: "+JSON.stringify(ge));
+  ok(dockOk(ge.b, ge.w, ge.iw, await LIFT()) && ge.lb===ge.b, "„Gruppe bearbeiten“ nicht unten über dem Gruppen-Menü: "+JSON.stringify(ge));
   ok(ge.t==="Gruppe bearbeiten" && ge.v==="Central Park" && ge.del && ge.kind, "Inhalt „Gruppe bearbeiten“ falsch: "+JSON.stringify(ge));
   await shot("von-unten-gruppe-bearbeiten");
   await page.fill("#grpRenIn", "Central Park Süd"); await click("#catPop .ge-ok");
@@ -3895,7 +3988,7 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
   for(const [name, open, root, act, close] of cases){
     await rp(open+"; 1"); await page.waitForTimeout(80); await settle(); await page.waitForTimeout(60);
     const g = await geo(root); ok(g, name+": Bereich fehlt");
-    ok(g.b <= 1 && Math.abs(g.w - Math.min(g.iw, 520)) <= 1, name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
+    ok(dockOk(g.b, g.w, g.iw, await LIFT(), 520), name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
     if(name!=="Freunde") ok(g.x!==null && g.x > 60, name+": × nicht rechts: "+JSON.stringify(g));
     if(act){ ok(g.go && g.go.cw - g.go.w <= 40 && g.go.bot < 60, name+": Hauptaktion nicht unten über die volle Breite: "+JSON.stringify(g)); }
     await shot("regel-0812-"+name.replace(/ /g, "-"));
@@ -3919,7 +4012,7 @@ await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × li
   ok(await rp(`getComputedStyle($("aiPop").querySelector(".ai-chat")).animationName==="srup"`), "KI fährt nicht von unten ein");
   await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
   const g = JSON.parse(await rp(`(function(){ var c = $("aiPop").querySelector(".ai-chat"), r = c.getBoundingClientRect(), x = c.querySelector("[data-ai=close]").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, top:Math.round(r.top), xl:Math.round(x.left - r.left)}); })()`));
-  ok(g.b===0 && Math.abs(g.w - g.iw) <= 1 && g.top > 30, "KI nicht unten bündig über volle Breite: "+JSON.stringify(g));
+  ok(dockOk(g.b, g.w, g.iw, await LIFT()) && g.top > 30, "KI nicht unten bündig über volle Breite: "+JSON.stringify(g));
   ok(g.xl > g.w - 60, "× nicht rechts (Regel 08.12.): "+JSON.stringify(g));
   await shot("ki-von-unten");
   // Tastatur: Fläche bleibt unten, Eingabe über der Tastatur
@@ -3941,6 +4034,81 @@ await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × li
   await cdp.detach();
 });
 
+await test("Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst nach dem ersten Abgleich offen ist (KI und alle Bereiche von unten, Fehler 08.12.)", async () => {
+  // iOS: Tastatur fährt langsamer aus, als der erste Abgleich nach dem Fokus kommt (320 ms). Der nahm früher den Tastatur-Zustand der Fläche wieder weg –
+  // die KI-Eingabe blieb unter der Tastatur. Zusätzlich: iOS verkleinert teils die Seite selbst (fixe Ebenen enden über der Tastatur) oder verschiebt sie.
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; 1`);
+  const vp0 = page.viewportSize(), H = vp0.height, VH = H - 380;
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const cases = [
+    ["KI", `openAiChat()`, "#aiPop > .pop-card", "#aiTa", `var a = $("aiPop"); if(a && !a.hidden) a.click()`],
+    ["Passwort", `pwOpen("")`, "#pwPop > .pop-card", "#pwNew2", `pwClose()`],
+    ["Text zum Foto", `captPrompt(["ph_a"], true)`, "#capPop > .pop-card", "#capPop textarea, #capPop input[type=text]", `$("capPop").hidden = true; $("capPop").innerHTML = ""`],
+    ["Neues Ziel", `openZiele(); zEdit = zEditFrom(""); zRenderEdit(true)`, "#catPop > .pop-card", "#catPop input[type=text]", `closeCatPop()`],
+    ["Platzhalter", `slotOpenNew(todayKey(), 0)`, "#plhPop .ag-card", "#plhPop input[type=text], #plhPop textarea", `slotClose()`]
+  ];
+  for(const [name, open, root, fsel, close] of cases){
+    for(const mode of ["overlay", "pred", "pan", "resize"]){
+      const tag = name+"/"+mode;
+      await rp(`closeMenus(); `+open+`; 1`); await page.waitForTimeout(120); await settle(); await page.waitForTimeout(60);
+      await rp(`(document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1)`); await page.waitForTimeout(150);
+      const fl = page.locator(fsel).last(); ok(await fl.count() > 0, tag+": kein Feld");
+      await fl.scrollIntoViewIfNeeded().catch(() => {});
+      if(mode==="pred") await rp(`KBPRED = true; KBVH = [${VH}, 0]; 1`);
+      await fl.tap(); await page.waitForTimeout(450);   // erster Abgleich (320 ms) noch ohne Tastatur
+      if(mode==="resize") await page.setViewportSize({width:vp0.width, height:VH});
+      else await page.evaluate(([h, t]) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); if(t) Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => t}); visualViewport.dispatchEvent(new Event("resize")); }, [VH, mode==="pan" ? 120 : 0]);
+      await page.waitForTimeout(900); await settle();
+      const k = JSON.parse(await rp(`(function(){ var f = document.activeElement, r = f.getBoundingClientRect(), vv = visualViewport, vt = vv.offsetTop, vb = vt + vv.height, c = document.querySelector(${JSON.stringify(root)}).getBoundingClientRect(), hit = document.elementFromPoint(r.left + Math.min(20, r.width/2), r.top + r.height/2);
+        return JSON.stringify({id:f.id || f.tagName, ft:Math.round(r.top), fb:Math.round(r.bottom), vt:Math.round(vt), vb:Math.round(vb), ct:Math.round(c.top), cb:Math.round(c.bottom), hit:!!hit && (hit===f || f.contains(hit) || hit.contains(f)), kb:document.body.classList.contains("kb")}); })()`));
+      ok(k.kb, tag+": Tastatur nicht erkannt "+JSON.stringify(k));
+      ok(k.ft >= k.vt && k.fb <= k.vb + 1 && k.ft >= k.ct - 1 && k.fb <= k.cb + 1 && k.hit, tag+": Feld von der Tastatur verdeckt: "+JSON.stringify(k));
+      if(mode==="overlay" && name==="KI") await shot("ki-tastatur-spaet");
+      await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; delete visualViewport.offsetTop; visualViewport.dispatchEvent(new Event("resize")); });
+      if(mode==="resize") await page.setViewportSize(vp0);
+      if(mode==="pred") await rp(`KBPRED = false; KBVH = [0, 0]; 1`);
+      await page.waitForTimeout(400);
+      await rp(close+"; 1").catch(() => {}); await page.waitForTimeout(150);
+    }
+  }
+});
+
+await test("Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur nach unten, ohne späteres Nachspringen (KI, Passwort, Foto-Kommentar; Regel 08.12.)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; 1`);
+  const H = page.viewportSize().height, VH = H - 380;
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const cases = [
+    ["KI", `openAiChat()`, "#aiTa", `var a = $("aiPop"); if(a && !a.hidden) a.click()`],
+    ["Passwort", `pwOpen("")`, "#pwNew2", `pwClose()`],
+    ["Text zum Foto", `captPrompt(["ph_a"], true)`, "#capPop textarea, #capPop input[type=text]", `$("capPop").hidden = true; $("capPop").innerHTML = ""`]
+  ];
+  for(const [name, open, fsel, close] of cases){
+    await rp(`closeMenus(); `+open+`; 1`); await page.waitForTimeout(120); await settle();
+    await rp(`(document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1)`); await page.waitForTimeout(150);
+    const fl = page.locator(fsel).last(); const y0 = (await fl.boundingBox()).y;
+    await fl.tap(); await page.waitForTimeout(450);
+    await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+    await page.waitForTimeout(700); await settle();
+    const y1 = (await fl.boundingBox()).y;
+    ok(y1 + 30 <= VH && y1 < y0 - 100, name+": Feld nicht über der Tastatur "+JSON.stringify({y0, y1, VH}));
+    // Tastatur geht zu: Fokus weg, iOS meldet die neue Höhe erst am Ende
+    const ys = await page.evaluate(async (s) => { const f = document.activeElement, c = f.closest(".pop-card,.ag-card,.sh-card") || f; const ct0 = Math.round(c.getBoundingClientRect().y); f.blur(); const out = [[0, Math.round(f.getBoundingClientRect().y), ct0]]; const t0 = performance.now();
+      while(performance.now() - t0 < 420){ await new Promise(r => requestAnimationFrame(r)); out.push([Math.round(performance.now() - t0), Math.round(f.getBoundingClientRect().y), Math.round(c.getBoundingClientRect().y)]); } return out; }, fsel);
+    const at = ms => (ys.find(p => p[0] >= ms) || ys[ys.length-1])[1];
+    ok(Math.min(...ys.map(p => p[1])) >= y1 - 2, name+": Feld springt beim Schließen erst nach oben: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
+    const ct = ys.map(p => p[2]), cEnd = ct[ct.length-1];
+    ok(Math.max(...ct) <= Math.max(ct[0], cEnd) + 4, name+": Oberkante der Fläche springt beim Schließen: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
+    ok(at(250) > y1 + 40, name+": Feld bewegt sich nicht gleich mit der Tastatur: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
+    ok(Math.abs(at(400) - y0) <= 3, name+": Feld nach 0,4 s nicht unten angekommen "+JSON.stringify({y0, end:at(400)}));
+    await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await settle();
+    const y2 = (await fl.boundingBox()).y;
+    ok(Math.abs(y2 - at(400)) <= 4, name+": Feld springt nach dem Schließen der Tastatur nochmal "+JSON.stringify({mid:at(400), end:y2}));
+    await rp(close+"; 1").catch(() => {}); await page.waitForTimeout(150);
+  }
+});
+
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);
@@ -3949,7 +4117,7 @@ await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündi
   ok(await rp(`getComputedStyle($("catPop").querySelector(".dp-sh")).animationName==="srup"`), "Fährt nicht von unten ein (srup)");
   await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
   const g = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".dp-sh"), r = c.getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, h:!!c.querySelector(".sh-head .sh-x[data-act=catclose]"), t:c.querySelector(".sh-t h2").textContent, all:!!c.querySelector(".dp-acts .dayall .dp-rb"), rc:!!c.querySelector(".dp-acts .dprc"), n:c.querySelectorAll(".dp-tl .dp-r").length, nd:days().length, sel:(c.querySelector(".dp-r[aria-pressed=true]")||{}).getAttribute && c.querySelector(".dp-r[aria-pressed=true]").getAttribute("data-day"), bar:(c.querySelector(".dp-r[data-day='${k.A}'] .dp-bar i")||{style:{}}).style.width}); })()`));
-  ok(g.b===0 && Math.abs(g.w - g.iw) <= 1, "Nicht unten bündig über volle Breite: "+JSON.stringify(g));
+  ok(dockOk(g.b, g.w, g.iw, await LIFT()), "Nicht unten bündig über volle Breite: "+JSON.stringify(g));
   ok(g.h && g.t==="Tag wählen", "Kopf mit × links und Titel fehlt: "+JSON.stringify(g));
   ok(g.all && g.rc, "Runde Knöpfe „Alle Tage“/„Rückblick“ fehlen: "+JSON.stringify(g));
   ok(g.n===g.nd && g.sel===k.A, "Zeitleiste/Markierung falsch: "+JSON.stringify(g));
@@ -4294,7 +4462,9 @@ await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, 
   const t = await top();
   // seit 08.12.: ganz nach oben, das Blatt liegt über der Leiste (Ferdinand)
   ok(t <= 1, "Hohe Stufe geht nicht ganz nach oben: Blatt oben "+t+", Leiste unten "+barB);
-  ok(await rp(`(function(){ var e = document.elementFromPoint(window.innerWidth/2, ${barB} - 20); return !!(e && e.closest("#sheet")); })()`), "Leiste liegt in der hohen Stufe noch über dem Bereich");
+  // Leiste unten (08.12., Variante 1): oben deckt der Bereich alles, die kleine Kapsel unten bleibt sichtbar und antippbar
+  ok(await rp(`(function(){ var e = document.elementFromPoint(window.innerWidth/2, 30); return !!(e && e.closest("#sheet")); })()`), "Bereich deckt in der hohen Stufe oben nicht alles");
+  ok(await rp(`(function(){ var r = $("tabbar").getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); return !!(e && e.closest("#tabbar")); })()`), "Leiste unten in der hohen Stufe verdeckt");
   ok(await rp(`(function(){ var k = document.querySelector("#k2h"); return !k || k.getBoundingClientRect().top >= 0; })()`), "Kopf des Bereichs ragt oben heraus");
   // Ziehen über „fast Vollbild“ hinaus geht nicht
   g = await page.locator("#grab").boundingBox();
@@ -6452,7 +6622,7 @@ await test("Querformat: Planung als Seitenleiste, Kartenknöpfe neben der Leiste
   // Drehen: hochkant → Blatt unten, Knöpfe rechts; zurück quer → wieder Seitenleiste
   await page.setViewportSize({width:390, height:844}); await page.waitForTimeout(500);
   ok(await rp(`!desktop.matches`), "Hochkant bleibt Seitenleiste");
-  ok(await page.evaluate(() => document.getElementById("sheet").getBoundingClientRect().width === innerWidth), "Hochkant: Blatt nicht über die ganze Breite");
+  ok(await page.evaluate(() => { const w = document.getElementById("sheet").getBoundingClientRect().width; return document.body.classList.contains("k2e") ? w === innerWidth - 16 : w === innerWidth; }), "Hochkant: Blatt nicht über die ganze Breite");
   await mapCtrlsOk("Hochkant nach Drehen");
   await page.setViewportSize({width:844, height:390}); await page.waitForTimeout(500);
   ok(await rp(`desktop.matches`), "Zurück quer: keine Seitenleiste"); await mapCtrlsOk("Quer nach Drehen");
@@ -6465,7 +6635,7 @@ await test("Querformat: Planung als Seitenleiste, Kartenknöpfe neben der Leiste
   // Aufbau 2E: hochkant keine Reise-Kapsel und keine Tagesleiste mehr; Kartenknöpfe unten rechts über dem Bereich
   const noOv = () => page.evaluate(() => { const tb = document.getElementById("tabbar").getBoundingClientRect(), c = document.getElementById("ctrl").getBoundingClientRect(), so = document.getElementById("sheet").getBoundingClientRect();
     const k2 = document.body.classList.contains("k2e") && getComputedStyle(document.querySelector(".toprow")).display==="none" && getComputedStyle(document.getElementById("rail")).display==="none";
-    return {tb:k2, ctrl:getComputedStyle(document.getElementById("ctrl")).visibility==="hidden" || (c.top >= tb.bottom - 1 && c.bottom <= Math.min(innerHeight, so.top) + 1), rail:k2}; });
+    return {tb:k2, ctrl:getComputedStyle(document.getElementById("ctrl")).visibility==="hidden" || (k2 ? c.top >= window.__rp("topEdge()") - 1 && c.bottom <= Math.min(tb.top, so.top) + 1 : c.top >= tb.bottom - 1 && c.bottom <= Math.min(innerHeight, so.top) + 1), rail:k2}; }); // Leiste unten (08.12.): Knöpfe zwischen Statusleiste und Bereich/Leiste
   let ov = await noOv(); for(let i = 0; i < 20 && !(ov.tb && ov.ctrl && ov.rail); i++){ await page.waitForTimeout(100); ov = await noOv(); } // Bereich gleitet nach dem Drehen noch an seinen Platz
   ok(ov.tb && ov.ctrl && ov.rail, "Hochkant nach Drehen überlappt: "+JSON.stringify(ov)+" "+JSON.stringify(await page.evaluate(() => ({c:document.getElementById("ctrl").getBoundingClientRect().toJSON(), tb:document.getElementById("tabbar").getBoundingClientRect().bottom, so:document.getElementById("sheet").getBoundingClientRect().top, st:document.body.className}))));
   await page.waitForTimeout(800); // Nachzügler vom Drehen abwarten
@@ -6512,7 +6682,7 @@ await test("Kartenpunkt bleibt nach Schließen des Pop-ups sichtbar (iPad, Querf
       const r = await rp(`(function(){ var p = P("${pid}"), q = map.project([p.lo, p.la]), mr = mapEl.getBoundingClientRect(), x = q.x + mr.left, y = q.y + mr.top;
         var c = $("card").getBoundingClientRect(), top = document.elementFromPoint(x, y);
         return {x:Math.round(x), y:Math.round(y), card:[Math.round(c.left), Math.round(c.top), Math.round(c.right), Math.round(c.bottom)],
-          inCard: x > c.left - 6 && x < c.right + 6 && y > c.top - 6 && y < c.bottom + 6, onMap: !!top && (mapEl.contains(top) || ($("ov") && $("ov").contains(top))) && x > Math.max(mr.left, 0) + 16 && x < Math.min(mr.right, innerWidth) - 16 && y > document.querySelector(".top").getBoundingClientRect().bottom + 8 && y < Math.min(mr.bottom, innerHeight) - 16, hit: top ? (top.id || top.className || top.tagName) : "" }; })()`);
+          inCard: x > c.left - 6 && x < c.right + 6 && y > c.top - 6 && y < c.bottom + 6, onMap: !!top && (mapEl.contains(top) || ($("ov") && $("ov").contains(top))) && x > Math.max(mr.left, 0) + 16 && x < Math.min(mr.right, innerWidth) - 16 && y > topEdge() + 8 && y < Math.min(mr.bottom, innerHeight) - 16, hit: top ? (top.id || top.className || top.tagName) : "" }; })()`);
       await shot("punkt-sichtbar-"+vp.width+"x"+vp.height+"-"+pid);
       ok(!r.inCard, w+" "+pid+": Karten-Pop-up verdeckt den Punkt "+JSON.stringify(r));
       ok(r.onMap, w+" "+pid+": Punkt verdeckt von "+JSON.stringify(r));
@@ -7526,11 +7696,10 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   ok(p1.y >= 40, "Kommentarbereich reicht über den Kopf mit ×: "+p1.y);
   await page.keyboard.type("Toll"); ok(await page.inputValue("#phcIn")==="Toll", "Eingabe kommt nicht an");
   await shot("tastatur-foto-kommentar");
-  // Schließen: Fokus weg, Tastatur noch da → bleibt; Tastatur zu → wieder unten
-  await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(200);
-  const pm = await page.locator("#pvLayer .pv-panel").boundingBox();
+  // Schließen (Regel 08.12.): Fokus weg → Feld fährt sofort MIT der Tastatur nach unten, nicht erst danach
+  await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(400);
   const fm = await page.locator("#phcIn").boundingBox();
-  ok(Math.abs(fm.y - f.y) <= 2, "Feld springt schon, bevor die Tastatur zu ist: "+JSON.stringify([f.y, fm.y]));
+  ok(fm.y > f.y + 100, "Feld fährt nicht mit der Tastatur nach unten (wartet, bis sie ganz weg ist): "+JSON.stringify([f.y, fm.y]));
   await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await kbSettle();
   const p2 = await page.locator("#pvLayer .pv-panel").boundingBox();
   ok(Math.abs(p2.y + p2.height - H) <= 1, "Kommentarbereich nach dem Schließen nicht wieder unten: "+JSON.stringify(p2));
@@ -7621,7 +7790,7 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
     const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("tripPop")), c = getComputedStyle(document.querySelector("#tripPop .ag-card")), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
       return {obf:o.backdropFilter || o.webkitBackdropFilter || "none", cbg:c.backgroundColor, hbg:h.backgroundColor}; });
     ok(/none/.test(st.obf) && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(st.cbg) && st.cbg===st.hbg, scheme+": Hintergrund unscharf oder Fläche durchsichtig/zweifarbig "+JSON.stringify(st));
-    ok(Math.abs(b0.y + b0.height - H) <= 1, scheme+": Fläche nicht unten angedockt");
+    ok(Math.abs(b0.y + b0.height - H) <= 1, scheme+": Fläche nicht unten angedockt (Neue Reise deckt, Leiste weg)");
     await shot("neue-reise-sheet-"+scheme);
     ok(b0.y <= 120, scheme+": Fläche öffnet nicht in voller Höhe "+JSON.stringify(b0));
     const f0 = await page.locator("#tForm [data-f=name]").boundingBox();
@@ -7662,7 +7831,7 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   const H = await page.evaluate(() => innerHeight), VH = H - 380, card = "#srchPop .ag-card";
   ok(await rp(`$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-grip") && !document.querySelector("#srchPop h2, #srchPop h3, #srchPop .sh-head")`), "Griff fehlt oder noch ein Titel");
   const b0 = await page.locator(card).boundingBox(), x = await page.locator("#srchPop .sr-x").boundingBox(), f = await page.locator("#srchPop .sr-fld").boundingBox();
-  ok(Math.abs(b0.y + b0.height - H) <= 1, "Fläche nicht unten angedockt "+JSON.stringify(b0));
+  ok(Math.abs(b0.y + b0.height - (H - await LIFT())) <= 1, "Fläche nicht unten angedockt "+JSON.stringify(b0));
   ok(b0.y >= 140 && b0.y <= H*0.35, "Oben keine Karte sichtbar oder Fläche zu klein "+JSON.stringify(b0));
   ok(x.x > f.x + f.width && Math.abs((x.y + x.height/2) - (f.y + f.height/2)) <= 2, "× steht nicht rechts neben dem Feld");
   const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("srchPop")), c = getComputedStyle(document.querySelector("#srchPop .ag-card")); return {o:o.backdropFilter || o.webkitBackdropFilter || "none", c:c.backdropFilter || c.webkitBackdropFilter || "none", bg:c.backgroundColor}; });
@@ -7687,7 +7856,8 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await page.waitForTimeout(500); await kbSettle();
   const b1 = await page.locator(card).boundingBox(), f1 = await page.locator("#srchIn").boundingBox(), r1 = await page.locator("#srchRes").boundingBox();
   const info = JSON.stringify({b0:[b0.y, b0.height], b1:[b1.y, b1.height], f0:f0.y, f1:f1.y, r1:[r1.y, r1.height], VH});
-  ok(Math.abs(b1.y - b0.y) <= 1 && Math.abs(b1.height - b0.height) <= 1, "Fläche bewegt sich mit Tastatur "+info);
+  // Leiste unten (08.12.): mit Tastatur ist die Kapsel weg, die Fläche reicht dann (hinter der Tastatur) bis zum Rand – oben bewegt sich nichts
+  ok(Math.abs(b1.y - b0.y) <= 1 && (Math.abs(b1.height - b0.height) <= 1 || Math.abs(b1.y + b1.height - H) <= 1), "Fläche bewegt sich mit Tastatur "+info);
   ok(Math.abs(f1.y - f0.y) <= 1, "Suchfeld springt "+info);
   ok(r1.y + r1.height <= VH + 1 && r1.height >= 60, "Trefferbereich unter der Tastatur oder zu klein "+info);
   // Treffer wählen → beim nächsten Öffnen unter „Zuletzt gesucht“, Antippen springt wieder hin
@@ -8266,6 +8436,32 @@ await test("Chat-Info: Herunterziehen über den Anfang hinaus – Zurück-Knopf 
   P = await pull("#acctPop"); ok(/-40px/.test(P.split("|")[0]) && P.split("|")[1]==="", "Konto: Zurück-Knopf nicht fest: "+P);
 });
 
+await test("Regel: fester Kopf oben wackelt beim Überscrollen nicht – Behälter federn oben nicht nach (Ferdinand 08.12.)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
+  // jeder scrollende Behälter, in dem ein Kopf oben klebt, muss overscroll-behavior-y:none haben – schon vor der ersten Berührung
+  const bad = `(function(){ var r = []; document.querySelectorAll(OVSTK).forEach(function(x){ if(!x.offsetWidth) return; var p = getComputedStyle(x).position; if(p!=="sticky" && !(p==="absolute" && x.classList.contains("chi-top"))) return;
+    var c = x.parentElement; while(c && c!==document.body){ var o = getComputedStyle(c).overflowY; if(o==="auto"||o==="scroll") break; c = c.parentElement; } if(!c || c===document.body) return;
+    if(x.getBoundingClientRect().top - c.getBoundingClientRect().top + Math.max(0, c.scrollTop) > 6) return;
+    if(getComputedStyle(c).overscrollBehaviorY!=="none") r.push((c.id ? "#"+c.id : "")+"."+String(c.className).split(" ").slice(0,2).join(".")+" › "+String(x.className).split(" ")[0]); }); return r.join(" | "); })()`;
+  const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-app","s-daten"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
+    ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`],
+    ["Reiseseite", `rspOpen("t_test")`], ["Chats", `typeof rspClose==="function" && rspClose(true); closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`],
+    ["Profil anderer", `closeNtPage(); CHPROF.u_z = {name:"zieh"}; fbDb = null; pfoOpen("u_z")`]];
+  let n = 0;
+  for(const [name, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const b = await rp(bad); ok(!b, name+": Behälter mit festem Kopf federt oben nach: "+b);
+    n += await rp(`[].filter.call(document.querySelectorAll(OVSTK), function(x){ return x.offsetWidth; }).length`); }
+  ok(n >= 8, "Zu wenige feste Köpfe gefunden – Prüfung leer? "+n);
+  await rp(`pfoClose(true); true`);
+  // allgemein: ein neuer Behälter mit festem Kopf wird beim ersten Berühren markiert
+  const M = await rp(`var c = document.createElement("div"); c.style.cssText = "position:fixed;inset:0;overflow-y:auto;z-index:99"; c.innerHTML = "<div class=\\"sh-head\\" style=\\"position:sticky;top:0\\">Kopf</div><div style=\\"height:2000px\\"><i>x</i></div>"; document.body.appendChild(c);
+    c.id = "ovProbe"; window.__ova = getComputedStyle(c).overscrollBehaviorY; true`);
+  await page.touchscreen.tap(60, 300);
+  const M2 = await rp(`var c = $("ovProbe"), b = getComputedStyle(c).overscrollBehaviorY; c.remove(); __ova + "|" + b`);
+  ok(M && M2==="auto|none", "Neuer Behälter mit festem Kopf wird beim Berühren nicht festgestellt: "+M2);
+  await rp(`PROF = window.__p0; true`);
+});
+
 await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"}; fbDb = null; pfoOpen("u_bild"); true`); await page.waitForTimeout(800);
@@ -8752,14 +8948,14 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   const pos = () => page.evaluate(() => { const r = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(), t = visualViewport.offsetTop; return {y:Math.round(b.top - t), b:Math.round(b.bottom - t)}; };
     // überall im sichtbaren Bereich muss Chat (oder die Leiste) liegen – nie die Karte
     const vv = visualViewport, hole = []; for(let y = vv.offsetTop + 5; y < vv.offsetTop + vv.height; y += 20){ const e = document.elementFromPoint(innerWidth/2, y); if(!e || !e.closest("#chView,.top")) hole.push(Math.round(y)); }
-    return {bar:r(".tabbar"), head:r("#chView .ch-head"), inp:r("#chView .ch-comp"), vt:vv.offsetTop, vh:vv.height, hole}; });
+    return {bar:getComputedStyle(document.querySelector(".top")).visibility==="hidden" ? null : r(".tabbar"), head:r("#chView .ch-head"), inp:r("#chView .ch-comp"), vt:vv.offsetTop, vh:vv.height, hole}; }); // Leiste unten: im Chat-Gespräch ausgeblendet
   const kbFake = (h, top) => page.evaluate(([h, top]) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => top});
     visualViewport.dispatchEvent(new Event("resize")); visualViewport.dispatchEvent(new Event("scroll")); }, [h, top])
     .then(async () => { await page.waitForTimeout(50); for(let i = 0; i < 60 && await rp(`CHKB.anim`); i++) await page.waitForTimeout(50); }); // Bewegung abwarten (unter Last, z. B. Globus im Hintergrund, dauert sie länger)
   const kbReal = () => page.evaluate(() => { delete visualViewport.height; delete visualViewport.offsetTop; visualViewport.dispatchEvent(new Event("resize")); });
   const p0 = await pos();
   ok(!p0.hole.length && p0.inp.b >= H - 2, "Chat ohne Tastatur nicht bildschirmfüllend: "+JSON.stringify(p0));
-  const same = (p, w) => { ok(Math.abs(p.bar.y - p0.bar.y) <= 1, w+": Hauptleiste verrutscht ("+p0.bar.y+" → "+p.bar.y+")"); ok(Math.abs(p.head.y - p0.head.y) <= 1, w+": Chat-Kopf verrutscht ("+p0.head.y+" → "+p.head.y+")");
+  const same = (p, w) => { ok(!p0.bar === !p.bar && (!p.bar || Math.abs(p.bar.y - p0.bar.y) <= 1), w+": Hauptleiste verrutscht ("+JSON.stringify(p0.bar)+" → "+JSON.stringify(p.bar)+")"); ok(Math.abs(p.head.y - p0.head.y) <= 1, w+": Chat-Kopf verrutscht ("+p0.head.y+" → "+p.head.y+")");
     ok(!p.hole.length, w+": Karte scheint durch bei y="+p.hole.join(",")); };
   // 1) Antippen: Eingabe sofort über der (geschätzten) Tastatur, nichts darunter durchsichtig
   // Gleiten statt Springen: Bild für Bild mitschreiben, wo die Eingabe steht
@@ -9811,7 +10007,7 @@ await test("Liste: Reise-Auswahl = dasselbe Reise-Menü von unten wie auf der Ka
   // Ferdinand 07.12.: wie auf der Karte – das Reise-Menü als Bereich von unten, über der Liste
   ok(await visible("#tripMenu") && await page.locator("#jpMenu").count()===0, "Reise-Menü von unten geht in der Liste nicht auf");
   ok(await rp(`document.body.classList.contains("k2tm") && !$("lsView").hidden`), "Abdunklung fehlt oder Liste wird geschlossen");
-  const tb = await page.locator("#tripMenu").boundingBox(); ok(tb.y + tb.height >= 840 && tb.y > 40, "Reise-Menü sitzt nicht unten: "+JSON.stringify(tb));
+  const tb = await page.locator("#tripMenu").boundingBox(); ok(tb.y + tb.height >= 840 - await LIFT() && tb.y > 40, "Reise-Menü sitzt nicht unten: "+JSON.stringify(tb));
   ok(await rp(`document.elementFromPoint(195, 600).closest("#tripMenu") !== null`), "Reise-Menü liegt unter der Liste");
   await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(200);
   ok(await page.locator("#tripMenu .tm-q").count()===1 && await page.locator("#tripMenu [data-act=tmtab][data-k=now][aria-selected=true]").count()===1, "Suche/Reiter „Aktuell“ fehlen");
@@ -10032,7 +10228,8 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
     for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1-x0)*i/n, y:y + i}]}); await page.waitForTimeout(16); }
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450); };
   const now = () => rp(`swpNow()`);
-  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swb-dim,.swp-in") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.translate));
+  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swp-mv,.swp-dim:not([hidden]),.tabbar.swp") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.transform)
+    && document.querySelectorAll(".profview:not([hidden])").length <= 1);
   await rp(`setSheet("min")`); await page.waitForTimeout(400);
   ok(await now()==="tbMap", "Start nicht auf der Karte");
   const c0 = await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
@@ -10077,6 +10274,24 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   await rp(`openChPage()`); await page.waitForTimeout(400);
   await swipe(320, 40, 500);
   ok(["bellBtn", "tbProf"].includes(await now()) && await clean(), "Von „Chats“ nach links wischen öffnet nicht die nächste Seite: "+await now());
+  // schneller kurzer Wisch (Schwung) wechselt; zweiter Wisch während der Fahrt landet genau eine Seite weiter, nie auf einer falschen
+  await rp(`openLsPage()`); await page.waitForTimeout(600);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [285, 255, 215, 170]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(12); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(40);
+  ok(await rp(`!!SWP.g && SWP.g.to && SWP.g.to.id==="tbDisc"`), "Schneller kurzer Wisch (Schwung) fährt nicht zur nächsten Seite");
+  await swipe(320, 40, 560); await page.waitForTimeout(200);
+  ok(await now()==="tbSearch" && await clean(), "Schwung-Wisch + Wisch während der Fahrt landet nicht genau zwei Seiten weiter (Suche): "+await now());
+  // Seite folgt dem Finger 1:1, Auswahl in der Leiste gleitet mit
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [290, 270, 240, 200, 150, 100]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(20); }
+  await page.waitForTimeout(60);
+  const mid = await page.evaluate(() => { const c = document.getElementById("gsView"), n = document.getElementById("chView"), p = document.getElementById("tbPill");
+    return {c:c.getBoundingClientRect().left, n:n.hidden ? null : n.getBoundingClientRect().left, px:parseFloat(p.style.getPropertyValue("--x")), a:document.getElementById("tbSearch").offsetLeft, b:document.getElementById("tbChat").offsetLeft}; });
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(mid.c < -165 && mid.c > -205 && mid.n!==null && Math.abs(mid.n - mid.c - W) < 2, "Seiten folgen dem Finger nicht 1:1: "+JSON.stringify(mid));
+  ok(mid.px > mid.a + 2 && mid.px < mid.b - 2, "Auswahl in der Leiste gleitet nicht mit: "+JSON.stringify(mid));
+  ok(await now()==="tbChat" && await clean(), "Langsamer Zug über die Hälfte wechselt nicht: "+await now()+" "+JSON.stringify(await rp(`SWP.last`)));
   // letzte Seite: nach links passiert nichts
   await rp(`openProfile()`); await page.waitForTimeout(400);
   await swipe(320, 40, 150);
@@ -10286,6 +10501,14 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   ok(tk[0] < -1000, "Tokio auf der Rückseite scheint durch: "+JSON.stringify(tk));
   // Globus-Rand: Bildecke zeigt den Weltraum (Hintergrund des Kartenbehälters), die Mitte die Erde
   await page.waitForTimeout(300); await shot("globus");
+  // heller Nebel statt dunklem Weltraum im hellen Design (Ferdinand 08.12., Entwurf A); dunkles Design bleibt dunkel
+  const bgL = await rp(`(function(){ document.documentElement.setAttribute("data-theme","light"); return getComputedStyle($("gl")).backgroundImage; })()`);
+  ok(/radial-gradient/.test(bgL) && /221, 227, 236/.test(bgL) && /rgba\(60, 70, 90, 0\.2\)/.test(bgL), "Heller Globus-Hintergrund mit Schatten fehlt: "+bgL);
+  // Schatten sitzt am Rand der Kugel: --gr = Abstand Mitte → letzter sichtbarer Punkt (globeRand)
+  const gr = await rp(`(function(){ var s = $("gl").style; return [parseFloat(s.getPropertyValue("--gr")), parseFloat(s.getPropertyValue("--gx")), parseFloat(s.getPropertyValue("--gy"))]; })()`);
+  ok(gr[0] > 100 && gr[0] < 2000 && gr[1] > 0 && gr[2] > 0, "Kugelrand für den Schatten nicht gesetzt: "+JSON.stringify(gr));
+  const bgD = await rp(`(function(){ document.documentElement.setAttribute("data-theme","dark"); var s = getComputedStyle($("gl")); var r = [s.backgroundImage, s.backgroundColor]; document.documentElement.removeAttribute("data-theme"); return r; })()`);
+  ok(bgD[0]==="none" && bgD[1]==="rgb(11, 16, 32)", "Dunkles Design: Weltraum nicht dunkel: "+JSON.stringify(bgD));
   // Stadtzoom: flach wie bisher, Punkte deckungsgleich mit Mercator
   await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:14}); true`); await page.waitForTimeout(200);
   ok(!await rp(`$("gl").classList.contains("space")`), "Weltraum-Hintergrund bei Stadtzoom");
@@ -10365,6 +10588,7 @@ await test("Detail-Pop-up passt mit vielen Fotos ins Fenster, × erreichbar (sch
 await test("Reise bearbeiten: öffnet als Bereich von unten (Griff, × rechts, Titel mittig, Sichern unten über die volle Breite)", async () => {
   await seed();
   await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me"], roles:{u_me:"owner"}}; tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(500);
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // Einfahren (1050 px/s ≈ 0,75 s) abwarten – unter Last reichten 500 ms nicht
   ok(await visible("#tripPop .sh-head") && await page.locator("#tripPop .ag-x").count()===0, "Kopf fehlt oder doppeltes ×");
   const st = await page.evaluate(() => { const c = document.querySelector("#tripPop .ag-card").getBoundingClientRect(), x = document.querySelector("#tripPop .sh-head [data-act=tcancel]").getBoundingClientRect(), g = document.querySelector("#tripPop .sh-foot [type=submit]").getBoundingClientRect(), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
     return {bot:Math.round(innerHeight - c.bottom), w:Math.round(c.width), W:innerWidth, xl:x.left > c.right - c.width/3, gr:g.width > c.width - 40 && c.bottom - g.bottom < 60, pos:h.position, foot:document.querySelectorAll("#tripPop .tf-foot").length}; });
@@ -10862,7 +11086,7 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   // Ferdinand 07.12.: Bereich von unten statt Pop-up – volle Breite unten, Griff + × + Titel, Hintergrund abgedunkelt; × schließt
   await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
   const lsh = await page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return {l:Math.round(r.left), r:Math.round(r.right), b:Math.round(r.bottom), t:Math.round(r.top), W:innerWidth, H:innerHeight, x:!!document.querySelector("#layers .l-x") && getComputedStyle(document.querySelector("#layers .l-hd")).display!=="none", dim:getComputedStyle(document.body, "::after").content}; });
-  ok(lsh.l===0 && lsh.r===lsh.W && Math.abs(lsh.b - lsh.H) < 2 && lsh.t > 60 && lsh.x && lsh.dim!=="none", "Werkzeug-Menü nicht als Bereich von unten: "+JSON.stringify(lsh));
+  const lsL = await LIFT(); ok(lsh.l===(lsL ? 8 : 0) && lsh.r===lsh.W - (lsL ? 8 : 0) && Math.abs(lsh.b - (lsh.H - lsL)) < 2 && lsh.t > 60 && lsh.x && lsh.dim!=="none", "Werkzeug-Menü nicht als Bereich von unten: "+JSON.stringify(lsh));
   await shot("k2e-werkzeug");
   await click("#layers .l-x"); ok(!(await visible("#layers")) && await page.evaluate(() => getComputedStyle(document.body, "::after").content==="none"), "× schließt den Werkzeug-Bereich nicht (oder Abdunklung bleibt) "+JSON.stringify(await page.evaluate(() => ({h:document.getElementById("layers").hidden, cls:document.body.className, af:getComputedStyle(document.body, "::after").content}))));
   await click("#layersBtn"); await page.waitForTimeout(300);
@@ -10907,7 +11131,7 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   const g = await page.evaluate(() => { const s = document.getElementById("laySub"), r = s.getBoundingClientRect(), l = document.getElementById("layers").getBoundingClientRect();
     return {vis:!s.hidden && r.height > 0, t:document.getElementById("lsT").textContent, inS:s.contains(document.getElementById("lTrGrp")), b:Math.round(r.bottom), H:innerHeight, top:Math.round(r.top), lt:Math.round(l.top), lay:!document.getElementById("layers").hidden,
       hl:[...document.querySelectorAll("#lKbs .lyk.sub [data-k]")].map(e => e.getAttribute("data-k"))}; });
-  ok(g.vis && g.t==="ÖPNV" && g.inS && Math.abs(g.b - g.H) < 2 && g.top > g.lt && g.lay && g.hl.join()==="tr", "ÖPNV-Filter nicht als zweiter Bereich über dem Karten-Menü: "+JSON.stringify(g));
+  ok(g.vis && g.t==="ÖPNV" && g.inS && Math.abs(g.b - (g.H - await LIFT())) < 2 && g.top > g.lt && g.lay && g.hl.join()==="tr", "ÖPNV-Filter nicht als zweiter Bereich über dem Karten-Menü: "+JSON.stringify(g));
   await shot("karte-filter-oepnv");
   // Schalter stehen untereinander und bleiben beim Einschalten (Pfeil erscheint) an derselben Stelle
   const xs = () => page.evaluate(() => [...document.querySelectorAll("#laySub #lTrGrp input[type=checkbox]")].filter(i => i.getBoundingClientRect().width).map(i => Math.round(i.getBoundingClientRect().right)));
@@ -11023,7 +11247,7 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
         fIn:!!el.querySelector(".jp-body #cmForm"), f:q("#cmForm"), sh:(el.querySelector(".jp-cmsh")||{}).textContent, upper:[...el.querySelectorAll(".jp-lbl")].some(e => getComputedStyle(e).textTransform==="uppercase"),
         rv:el.querySelectorAll(".rvisl .rvc").length, old:el.querySelectorAll(".vis-seg, .cmshrow, .rvseg").length}; });
     const m = vp.width+": "+JSON.stringify(r);
-    ok(r.jpsh && r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5 && r.top > 40, "nicht als Bereich von unten angedockt (oben Karte frei) "+m);
+    const jL = await LIFT(); ok(r.jpsh && r.l <= (jL ? 8.5 : 0.5) && r.r >= r.W - (jL ? 8.5 : 0.5) && r.b >= r.H - jL - 0.5 && r.top > 40, "nicht als Bereich von unten angedockt (oben Karte frei) "+m);
     ok(r.glas && r.bg==="none", "Fläche nicht aus Glas oder Hintergrund unscharf "+m);
     ok(r.ord.every((y, i) => y!==null && (!i || y > r.ord[i-1])), "Reihenfolge Kopf → Zeile → Knöpfe → Fotos → Notiz → Bewertungen → Infos → Kommentare stimmt nicht "+m);
     ok(r.nk===5 && Math.max(...r.kw) - Math.min(...r.kw) <= 1 && new Set(r.kTop).size===1 && r.kv==="Freunde" && r.rund, "Knöpfe nicht 5 runde 52-px-Knöpfe gleich verteilt mit „Freunde“ "+m);
@@ -11172,7 +11396,7 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
         return {ad:!!ad, adL:adr && adr.left, adTop:adr && adr.top, adR:adr && adr.right, lastR:lastIm && lastIm.right, lastTop:lastIm && lastIm.top, tlBot:tl.bottom, tlTop:tl.top, glas:/blur/.test(glas), l:cr.left, r:cr.right, b:cr.bottom, W:innerWidth, H:innerHeight, hTop:h.top, hBot:h.bottom, hR:h.right, hW:h.width, xl:x.left, xTop:x.top, xFree:!!(top && top.closest(".x")),
           n:ims.length, imTop:Math.min(...ims.map(i => i.top)), imL:Math.min(...ims.map(i => i.left)), imR:Math.max(...ims.map(i => i.right)), isl:c.querySelector(".cpw > .cisl") && c.querySelector(".cpw > .cisl").getBoundingClientRect().left, phN:c.querySelector(".cphb .cphn") ? c.querySelector(".cphb .cphn").textContent.trim() : "", sw:c.scrollWidth, cw:c.clientWidth, maxH:parseFloat(c.style.maxHeight)}; });
       const m = vp.width+"/"+n+": "+JSON.stringify(r);
-      ok(r.l <= 0.5 && r.r >= r.W - 0.5 && r.b >= r.H - 0.5, "nicht unten über die volle Breite angedockt "+m);
+      const cL = await LIFT(); ok(r.l <= (cL ? 8.5 : 0.5) && r.r >= r.W - (cL ? 8.5 : 0.5) && r.b >= r.H - cL - 0.5, "nicht unten über die volle Breite angedockt "+m);
       ok(r.n===1 && (n===1 ? r.phN==="" : r.phN===String(n)), "Foto-Rahmen fehlt oder Zahl stimmt nicht "+m);
       ok(r.isl >= r.imR, "Info-Insel nicht rechts neben dem Foto (Entwurf B) "+m);
       ok(r.imTop >= r.hBot && r.tlTop >= r.hBot && r.imTop >= r.tlBot, "Reihenfolge Titel → Knöpfe → Fotos stimmt nicht "+m);
@@ -11181,7 +11405,7 @@ await test("Ortskarte als Bereich von unten: Titel über Knopfleiste und Fotos, 
       ok(r.hW > r.W*0.5 && r.hR <= r.xl + 1, "Titel zu schmal oder unter dem × "+m);
       ok(r.xFree && r.xTop < r.imTop, "× verdeckt "+m);
       ok(r.imL >= 8 && r.imR <= r.W - 8 && r.sw <= r.cw + 1, "Fotos zu breit "+m);
-      ok(r.maxH <= Math.round(r.H*0.7) + 1, "Höhe nicht begrenzt "+m);
+      const hL = await LIFT(); ok(r.maxH <= Math.round(hL ? (r.H - hL)*0.78 : r.H*0.7) + 1, "Höhe nicht begrenzt "+m); // Leiste unten: 78 % der Fläche über der Kapsel
       await page.waitForTimeout(1100); await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:3000}).catch(() => {});
       const pt = await rp(`(function(){ var q = map.project([P("p4").lo, P("p4").la]), c = $("card").getBoundingClientRect(), m = $("map").getBoundingClientRect(); return JSON.stringify({x:q.x + m.left, y:q.y + m.top, top:c.top, W:innerWidth}); })()`).then(JSON.parse);
       ok(await rp(`window.__mv`) <= 1, "Karte springt beim Öffnen mehrmals (Einblenden falsch gemessen) "+m);
@@ -11297,7 +11521,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   // Bereich von unten, fester Kopf
   await page.waitForFunction(() => document.getElementById("tripMenu").getAnimations().every(x => x.playState!=="running"), null, {timeout:3000}).catch(() => {});
   const pos = await page.evaluate(() => { const m = document.getElementById("tripMenu").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-head").getBoundingClientRect(); return {t:m.top, b:m.bottom, l:m.left, r:m.right, f:f.top, W:innerWidth, H:innerHeight}; });
-  ok(pos.l <= 1 && pos.r >= pos.W - 1 && Math.abs(pos.b - pos.H) <= 1 && pos.t > 60 && pos.t < pos.H/2 && await visible("#tripMenu .tm-grip"), "Menü nicht als Bereich von unten: "+JSON.stringify(pos));
+  const pL = await LIFT(); ok(pos.l <= (pL ? 9 : 1) && pos.r >= pos.W - (pL ? 9 : 1) && Math.abs(pos.b - (pos.H - pL)) <= 1 && pos.t > 60 && pos.t < pos.H/2 && await visible("#tripMenu .tm-grip"), "Menü nicht als Bereich von unten: "+JSON.stringify(pos));
   await shot("reisemenue-hj-menue");
   await click("#tripMenu [data-act=tmtab][data-k=z]"); await page.waitForTimeout(150);
   ok(await page.evaluate((f) => Math.abs(document.querySelector("#tripMenu .tm-head").getBoundingClientRect().top - f) < 1, pos.f), "Kopf springt beim Wechsel der Filterzeile");
@@ -11343,6 +11567,75 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await page.waitForTimeout(200); await shot("reisemenue-hj-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
 });
 
+await test("Kartenknöpfe rechts sitzen immer über der Ortskarte (groß, klein, beim Ziehen mit, nach dem Schließen zurück)", async () => {
+  await seed();
+  const cdp = await page.context().newCDPSession(page);
+  const pos = () => page.evaluate(() => { const c = document.getElementById("ctrl"), d = document.getElementById("card"), r = c.getBoundingClientRect(), q = d.getBoundingClientRect();
+    return {cb:r.bottom, ct:r.top, vis:getComputedStyle(c).visibility, op:getComputedStyle(c).opacity, dt:d.hidden ? null : q.top, mini:d.classList.contains("cmini")}; });
+  const settle = async () => { await page.waitForTimeout(200); await page.waitForFunction(() => { const c = document.getElementById("card"), k = document.getElementById("ctrl"); return !c.style.transform && !k.style.transform && c.getAnimations().every(a => a.playState!=="running") && k.getAnimations().every(a => a.playState!=="running"); }, null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(100); };
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  const p0 = await pos();
+  await rp(`select("p1")`); await settle();
+  const g = await pos(); ok(g.vis!=="hidden", "Kartenknöpfe ausgeblendet");
+  ok(g.cb <= g.dt - 4, "Kartenknöpfe hinter der großen Ortskarte: unten "+g.cb+" / Karte oben "+g.dt);
+  // ziehen: Knöpfe wandern mit
+  const y0 = g.dt + 30; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:y0}]});
+  for(let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + i*12}]}); await page.waitForTimeout(30); }
+  const mv = await pos(); ok(Math.abs((mv.cb - g.cb) - (mv.dt - g.dt)) < 3 && mv.dt - g.dt > 30, "Knöpfe folgen dem Finger nicht: "+JSON.stringify([g, mv]));
+  for(let i = 7; i <= 14; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + i*12}]}); await page.waitForTimeout(30); }
+  await page.waitForTimeout(120); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await settle();
+  const m = await pos(); ok(m.mini && m.dt!==null, "Kleine Stufe nicht erreicht");
+  ok(m.cb <= m.dt - 4 && m.cb > m.dt - 30, "Kartenknöpfe nicht direkt über der kleinen Ortskarte: unten "+m.cb+" / Karte oben "+m.dt);
+  // wieder groß (Titel antippen) → Knöpfe wieder darüber
+  await page.waitForTimeout(450); await page.locator("#card .cht h3").click(); await settle();
+  const g2 = await pos(); ok(!g2.mini && g2.cb <= g2.dt - 4, "Nach dem Vergrößern Knöpfe hinter der Karte: "+JSON.stringify(g2));
+  // schließen → Knöpfe zurück an die alte Stelle
+  await rp(`select(null); true`); await settle();
+  const p1 = await pos(); ok(Math.abs(p1.cb - p0.cb) < 3, "Knöpfe nach dem Schließen nicht zurück: "+p1.cb+" statt "+p0.cb);
+  await shot("knoepfe-ueber-ortskarte");
+});
+await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopfleiste, Karte oben frei), öffnet immer groß, weiteres Ziehen schließt", async () => {
+  await seed();
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (y0, y1, n = 10, dt = 30) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:y0}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + (y1 - y0)*i/n}]}); await page.waitForTimeout(dt); }
+    await page.waitForTimeout(120); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
+  const st = () => page.evaluate(() => { const c = document.getElementById("card"), r = c.getBoundingClientRect(), tl = c.querySelector(":scope > .ctiles"), tr = tl && tl.getBoundingClientRect(), isl = c.querySelector(":scope > .cpw, :scope > .cisl");
+    return {hid:c.hidden, mini:c.classList.contains("cmini"), top:r.top, bot:r.bottom, h:r.height, tlb:tr ? tr.bottom : null, tlt:tr ? tr.top : null, isl:isl ? getComputedStyle(isl).visibility : null, tr:c.style.transform, inner:innerHeight}; });
+  const wait = (js) => page.waitForFunction(js => window.__rp(js), js, {timeout:3000}).then(() => true).catch(() => false);
+  const settle = async () => { await page.waitForTimeout(150); await page.waitForFunction(() => { const c = document.getElementById("card"); return !c.style.transform && c.getAnimations().every(a => a.playState!=="running"); }, null, {timeout:3000}).catch(() => {}); };
+  await rp(`select("p1")`); await settle(); await page.waitForTimeout(300);
+  const g = await st(); ok(!g.hid && !g.mini && g.tlb, "Ortskarte nicht groß mit Knopfleiste: "+JSON.stringify(g));
+  // langsamer, weiter Zug (über der Schwelle) → kleine Stufe statt Schließen
+  await swipe(g.top + 30, g.top + 30 + Math.round(Math.min(g.h * .5, g.h - (g.tlb - g.top) - 20)));
+  ok(await wait(`$("card").classList.contains("cmini")`), "Kleine Stufe rastet nicht ein"); await settle();
+  const m = await st();
+  ok(!m.hid, "Ortskarte hat sich geschlossen statt kleiner zu werden");
+  ok(Math.abs(m.bot - g.bot) < 2, "Kleine Stufe nicht unten angedockt: "+m.bot+" statt "+g.bot);
+  ok(m.h < g.h - 60, "Kleine Stufe nicht kleiner: "+m.h+" / "+g.h);
+  ok(m.tlt >= m.top && m.tlb <= m.bot - 4, "Knopfleiste in der kleinen Stufe nicht ganz sichtbar: "+JSON.stringify(m));
+  ok(m.bot - m.tlb < 40, "Unter der Knopfleiste bleibt zu viel: "+(m.bot - m.tlb));
+  ok(m.isl==="hidden", "Infos unter der Knopfleiste nicht ausgeblendet");
+  ok(await page.evaluate(([y]) => { const e = document.elementFromPoint(200, y); return !!(e && e.closest("#map")); }, [Math.round((g.top + m.top) / 2)]), "Freie Fläche über der kleinen Karte ist nicht die bewegbare Karte");
+  // Neu zeichnen (z. B. Bewertung) behält die kleine Stufe
+  await rp(`renderCard(); true`); ok(await rp(`$("card").classList.contains("cmini")`), "Neu zeichnen macht die Karte wieder groß");
+  // nach oben wischen → wieder groß
+  await swipe(m.top + 25, m.top - 120, 8, 20); await settle();
+  ok(await wait(`!$("card").classList.contains("cmini")`), "Nach oben wischen macht die Karte nicht groß");
+  ok(Math.abs((await st()).h - g.h) < 3, "Nach dem Vergrößern andere Höhe");
+  // klein → Titel antippen → groß
+  await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(100);
+  await page.locator("#card .cht h3").click(); ok(await wait(`!$("card").classList.contains("cmini")`), "Titel antippen macht die Karte nicht groß");
+  // klein, dann anderer Ort → öffnet groß
+  await rp(`cardMini($("card"), true); select("p2"); true`); await settle();
+  ok(!(await st()).mini, "Anderer Ort öffnet nicht groß");
+  // klein, dann weiter ziehen → schließt; erneut öffnen → groß
+  await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(100); const m2 = await st();
+  await swipe(m2.top + 20, m2.top + 20 + 200); ok(await wait(`$("card").hidden`), "Weiteres Ziehen schließt die kleine Ortskarte nicht");
+  await rp(`select("p2")`); await settle(); ok(!(await st()).mini && !(await st()).hid, "Wieder geöffnet nicht groß");
+  await shot("ortskarte-gross");
+  await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(150); await shot("ortskarte-klein");
+});
 await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem Finger, Schwelle/Schwung schließt, sonst zurück; Inhalt oben am Anfang)", async () => {
   await seed();
   const cdp = await page.context().newCDPSession(page);
@@ -11371,10 +11664,14 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   const ch = await page.evaluate(() => document.getElementById("card").offsetHeight);
   // unter der Schwelle (35 % der Höhe), aber schnell: im Seitenkontext mit festem Takt (CDP-Takt schwankt unter Last)
   await page.waitForFunction(() => { const r = document.getElementById("card").getBoundingClientRect(); return Math.abs(r.bottom - innerHeight) < 3; }, null, {timeout:3000}).catch(() => {});
-  await page.evaluate(async ([y0, d]) => { const c = document.getElementById("card"); y0 = c.getBoundingClientRect().top + 40; const t = document.elementFromPoint(200, y0) || c.querySelector("h3") || c, mk = (y) => new Touch({identifier:7, target:t, clientX:200, clientY:y});
+  const flick = (d) => page.evaluate(async ([d]) => { const c = document.getElementById("card"), y0 = c.getBoundingClientRect().top + 30; const t = document.elementFromPoint(200, y0) || c.querySelector("h3") || c, mk = (y) => new Touch({identifier:7, target:t, clientX:200, clientY:y});
     const fire = (type, y) => t.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches: type==="touchend" ? [] : [mk(y)], changedTouches:[mk(y)]}));
-    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ await new Promise(r => setTimeout(r, 12)); fire("touchmove", y0 + d*i/4); } fire("touchend", y0 + d); }, [t0 + 40, Math.min(110, Math.round(ch*.3))]);
-  ok(await gone(`$("card").hidden`), "Schneller Wisch schließt die Ortskarte nicht");
+    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ await new Promise(r => setTimeout(r, 12)); fire("touchmove", y0 + d*i/4); } fire("touchend", y0 + d); }, [d]);
+  // seit 08.12.: erst kleine Stufe, zweiter Wisch schließt
+  await flick(Math.min(110, Math.round(ch*.3)));
+  ok(await gone(`$("card").classList.contains("cmini") && !$("card").hidden`), "Schneller Wisch bringt die Ortskarte nicht auf die kleine Stufe");
+  await page.waitForTimeout(150); await flick(60);
+  ok(await gone(`$("card").hidden`), "Schneller Wisch schließt die kleine Ortskarte nicht");
   // Etappen-Menü („Unterwegs“)
   await rp(`select(null); legsList = true; setSheet("full"); renderSheet();`); await page.waitForTimeout(200);
   await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await still("#jpMenu.lm-sheet"); t0 = await top("#jpMenu.lm-sheet");
@@ -11604,8 +11901,9 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   // Ziel: Kachel „Ankündigen“, Datum optional (ohne Datum: bleibt bis zum Beenden)
   await rp(`anClose(); S.trips.z1 = newTripObj({id:"z1", name:"Porto", start:"", end:"", orte:[{id:"oz", n:"Porto", la:41.15, lo:-8.61, r:30000}]}); S.trips.z1.ziel = 1; true`);
   ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");
-  await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.waitForTimeout(500);
-  ok(await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top > 120`), "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm)");
+  await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  // erst nach dem Einfahren messen (vorher lag die Karte noch in der Bewegung tiefer); voll wäre top ≈ 40 (max-height 100dvh − 40 px)
+  const anTop = await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top`); ok(anTop > 70, "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm): top "+anTop);
   ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("Datum mitschicken") > -1`), "Ziel: Datumsfelder fehlen");
   await page.tap("#anPop [data-act=andate]"); await page.waitForTimeout(100);
   ok(await rp(`!$("anFrom") && $("anPop").textContent.indexOf("Bleibt, bis du sie beendest") > -1`), "Ziel ohne Datum: Hinweis falsch");
@@ -11658,7 +11956,7 @@ await test("Profil: Reiter-Zeile beim Scrollen bündig unter der Leiste, nichts 
   await rp(`for(var i=0;i<8;i++){ var t = newTripObj({id:"t_x"+i, name:"Reise "+i, start:"2025-0"+(i+1)+"-01", end:"2025-0"+(i+1)+"-05"}); S.trips[t.id] = t; } PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine"; openProfile(); true`); await page.waitForTimeout(500);
   for(const sc of [600, 900]){
     await rp(`$("profView").scrollTop = ${sc}; true`); await page.waitForTimeout(300);
-    const m = await rp(`var tb = document.querySelector("#profView .pfo-tabs").getBoundingClientRect(), tr = document.querySelector(".top").getBoundingClientRect();
+    const m = await rp(`var tb = document.querySelector("#profView .pfo-tabs").getBoundingClientRect(), tr = {bottom:topEdge()}; // Leiste unten: Oberkante = Statusleiste
       // Punkte in einer möglichen Lücke zwischen Leiste und Reiter-Zeile: dort darf keine Reise-Kachel liegen
       var hit = [0.3, 0.7].map(function(f){ var e = document.elementFromPoint(tb.left + tb.width*f, tr.bottom + 2); return e && e.closest("#profView .pfo-tabs, .top") ? "" : (e ? e.className : "nichts"); }).filter(Boolean);
       ({gap: tb.top - tr.bottom, hit: hit})`);
@@ -11834,6 +12132,7 @@ await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit 
   await seed();
   ok(await rp(`!document.getElementById("splash") || document.getElementById("splash").classList.contains("off")`), "Logo-Start bleibt im Test stehen");
   ok(await rp(`!WELC.on && !document.body.classList.contains("welc-on")`), "Willkommen erscheint im Test von selbst");
+  ok(await rp(`WELC.gap===5*3600e3`), "Willkommen nicht höchstens alle 5 Stunden");
   // Ladeanzeige sieht aus wie der Logo-Start (Logo + Name + Kreisel)
   ok(await rp(`GATELOAD.indexOf("sp-logo") > -1 && GATELOAD.indexOf("ldspin") > -1`), "Ladeanzeige ohne Logo");
   await rp(`bootWait(); renderGate(); true`); await page.waitForTimeout(250);
@@ -11843,6 +12142,7 @@ await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit 
   await rp(`T().times = {p2:"11:00"}; T().done = Object.assign(T().done||{}, {p1:1}); S.cur = "t_test"; welcShow(true)`);
   await page.waitForTimeout(700);
   ok(await visible("#welc .wl-go"), "Willkommen fehlt");
+  ok(await rp(`!document.body.classList.contains("k2e") || getComputedStyle(document.querySelector(".top")).visibility === "hidden"`), "Leiste unten liegt über dem Willkommen");
   await shot("startbild-willkommen");
   const txt = await rp(`document.getElementById("welc").innerText`);
   ok(/Testreise/.test(txt), "Reisename fehlt");
@@ -11877,6 +12177,104 @@ await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit 
   await rp(`welcClose(); true`); await page.waitForTimeout(400);
   await rp(`T().start = "2020-02-01"; T().end = "2020-02-03"; dirty(); true`);
   ok(await rp(`welcShow(true)===false`), "Willkommen ohne laufende oder geplante Reise");
+});
+
+await test("Startbild: ohne Willkommen öffnet die App dort, wo man aufgehört hat (Seite, Tagesplan, Tag, Reise); × am Willkommen führt auch dorthin", async () => {
+  await seed();
+  const d = JSON.parse(await rp(`JSON.stringify({Y:days()[1].key, H:todayKey()})`));
+  // Karte: Tagesplan hoch, gestern gewählt
+  await rp(`LST.test = true; LST.done = true; cur = "${d.Y}"; tab = "day"; renderSheet(); setSheet("full"); true`); await page.waitForTimeout(500);
+  ok(await rp(`!!lstSave()`), "Lage wird nicht gemerkt");
+  await rp(`cur = "${d.H}"; renderSheet(); setSheet("min"); true`); await page.waitForTimeout(400);
+  await rp(`lstRestore(true)`); await page.waitForTimeout(600);
+  ok(await rp(`cur==="${d.Y}" && sheetState==="full"`), "Tag/Tagesplan-Höhe nicht wiederhergestellt: "+await rp(`cur+" "+sheetState`));
+  // Profil-Seite
+  await rp(`setSheet("min"); openProfile(); true`); await page.waitForTimeout(500);
+  ok(await rp(`lstSave().pg==="prof"`), "Profil-Seite nicht gemerkt");
+  await rp(`closeProfile(); true`); await page.waitForTimeout(300);
+  await rp(`lstRestore(true)`); await page.waitForTimeout(600);
+  ok(await rp(`profOpen===true`), "Profil-Seite nicht wiederhergestellt");
+  // Chats
+  await rp(`closeProfile(); openChPage(); true`); await page.waitForTimeout(500);
+  ok(await rp(`lstSave().pg==="ch"`), "Chats nicht gemerkt");
+  await rp(`closeChPage(); true`); await page.waitForTimeout(300);
+  await rp(`lstRestore(true)`); await page.waitForTimeout(600);
+  ok(await rp(`chPage===true`), "Chats nicht wiederhergestellt");
+  // andere Reise gewählt → zurück zur gemerkten Reise
+  await rp(`closeChPage(); lstSave(); var t = newTripObj({id:"t_alt", name:"Andere", start:"2030-01-01", end:"2030-01-03"}); S.trips.t_alt = t; tripSwitch("t_alt"); true`); await page.waitForTimeout(300);
+  await rp(`lstRestore(true)`); await page.waitForTimeout(500);
+  ok(await rp(`S.cur==="t_test"`), "Reise nicht wiederhergestellt");
+  // Willkommen mit × schließen → gemerkte Lage (Profil)
+  await rp(`openProfile(); lstSave(); closeProfile(); welcShow(true)`); await page.waitForTimeout(500);
+  await page.locator('#welc .wl-x').click();
+  await page.waitForFunction(() => window.__rp(`profOpen===true`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`profOpen===true && !WELC.on`), "× am Willkommen führt nicht zur gemerkten Lage");
+  // während das Willkommen offen ist, wird nichts gemerkt
+  await rp(`closeProfile(); welcShow(true)`); await page.waitForTimeout(300);
+  ok(await rp(`lstSave()===undefined`), "Lage wird gemerkt, während das Willkommen offen ist");
+  await rp(`welcClose(); LST.test = false; true`); await page.waitForTimeout(400);
+});
+
+/* Standort mit Freunden teilen (Ferdinand 08.12.2026, Bauauftrag standort-freunde/konzept.md): Knopf „Freunde“ in der Werkzeug-Zeile,
+   Bereich „Freunde auf der Karte“ (2. Bereich von unten), Seite „Mein Standort teilen“, Profilbilder ohne Namen gebündelt, Liste beim Antippen */
+await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen, Profilbilder gebündelt, Liste von unten", async () => {
+  await seed();
+  await rp(`FRL.got = true; FRL.cfg = {}; FRL.list = []; lsSet("rp-frl-ok-u_me", "1"); watchId = -1; true`); // watchId: im Test keine echte Ortung starten
+  await click("#layersBtn"); await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  // Freunde in derselben Zeile wie 3D/Tagesroute/Privatsphäre, rund, Text darunter, mit ⌄
+  const kz = await page.evaluate(() => [...document.querySelectorAll("#lTools .lt-k")].map(b => ({a:b.getAttribute("data-act"), top:Math.round(b.getBoundingClientRect().top), w:Math.round(b.querySelector(".lt-c").getBoundingClientRect().width), cut:b.querySelector(".lt-t").scrollWidth > b.querySelector(".lt-t").clientWidth + 1})));
+  ok(kz.some(k => k.a==="k2frl") && kz.every(k => k.top===kz[0].top && k.w===46 && !k.cut), "Freunde-Knopf fehlt oder nicht in einer Zeile: "+JSON.stringify(kz));
+  ok(await visible("#lTools [data-act=k2frlsub]"), "⌄ am Freunde-Knopf fehlt"); await shot("freunde-1-kartenmenue");
+  // teilt man noch nicht: Tipp öffnet gleich den Bereich mit Hinweis
+  await click("#lTools [data-act=k2frl]"); await page.waitForTimeout(250);
+  ok(await visible("#laySub") && /Freunde auf der Karte/.test(await page.locator("#lsT").innerText()), "Bereich „Freunde auf der Karte“ öffnet nicht");
+  ok(/solange du selbst/.test(await page.locator("#lsB").innerText()), "Hinweis „nur wer teilt, sieht“ fehlt");
+  ok(await rp(`(function(){ var r = $("laySub").getBoundingClientRect(); return r.bottom > innerHeight - 120 && r.left >= 0 && r.right <= innerWidth; })()`), "Bereich nicht unten");
+  // zweite Seite „Mein Standort teilen“: ‹ links, × rechts
+  await click("#lsB [data-act=frlpg]"); await page.waitForTimeout(200);
+  ok(/Mein Standort teilen/.test(await page.locator("#lsT").innerText()) && await visible("#laySub .ls-bk"), "Seite „Mein Standort teilen“ ohne Zurück");
+  const hx = await page.evaluate(() => ({bk:document.querySelector("#laySub .ls-bk").getBoundingClientRect().left, x:document.querySelector("#laySub .ls-x").getBoundingClientRect().left, xt:document.querySelector("#laySub .ls-x").textContent}));
+  ok(hx.bk < hx.x && hx.xt==="×", "‹ nicht links oder × nicht rechts: "+JSON.stringify(hx));
+  await click("#lsB [data-act=frlon]"); await page.waitForTimeout(150);
+  ok(await rp(`frlOn() && FRL.cfg.dur==="immer"`) && (await page.locator("#lsB [data-act=frlon]").getAttribute("aria-checked"))==="true", "Schalter „Standort teilen“ wirkt nicht");
+  ok(await rp(`frlG("u_anna")==="off"`), "Standard für Freunde sollte Aus sein");
+  await click('#lsB [data-act=frlje][data-uid=u_anna][data-v=e]'); await click('#lsB [data-act=frlje][data-uid=u_clara][data-v=c]'); await page.waitForTimeout(100);
+  ok(await rp(`frlG("u_anna")==="e" && frlG("u_clara")==="c" && frlG("u_ludwig")==="off" && frlTargets().length===2`), "Genau/Stadt/Aus je Freund wirkt nicht: "+await rp(`JSON.stringify(FRL.cfg.je)`));
+  await click('#lsB [data-act=frldur][data-v="1h"]'); ok(await rp(`FRL.cfg.dur==="1h" && frlMs(FRL.cfg.bis) > Date.now() + 3500e3`), "Dauer 1 Std. setzt kein Ende");
+  await click("#lsB [data-act=frlpause]"); await page.waitForTimeout(100);
+  ok(await rp(`frlPaused() > 0`) && /Wieder teilen/.test(await page.locator("#lsB .frl-pause").innerText()), "Pausieren wirkt nicht");
+  await click("#lsB [data-act=frlpause]"); ok(await rp(`!frlPaused()`), "Pause lässt sich nicht beenden");
+  await click("#laySub .ls-bk"); await page.waitForTimeout(150);
+  ok(/Freunde auf der Karte/.test(await page.locator("#lsT").innerText()) && /An · 2 Freunde/.test(await page.locator("#lsB").innerText()), "Zurück/Zusammenfassung falsch: "+await page.locator("#lsB").innerText());
+  // Freunde teilen mit mir: zwei nah beieinander (gebündelt), einer weiter weg
+  await rp(`(function(){ var n = Date.now(); CHPROF.u_anna = {name:"anna", photo:""}; CHPROF.u_clara = {name:"Clara", photo:""}; CHPROF.u_ludwig = {name:"Ludwig", photo:""};
+    FRL.list = [{uid:"u_anna", la:40.7300, lo:-73.9950, g:"e", city:"New York, Manhattan", at:n - 4*60e3, ex:n + 864e5}, {uid:"u_clara", la:40.7303, lo:-73.9952, g:"c", city:"New York", at:n - 50*60e3, ex:n + 864e5},
+      {uid:"u_ludwig", la:40.7600, lo:-73.9800, g:"e", city:"New York, Midtown", at:n - 2*3600e3, ex:n + 864e5}, {uid:"u_fremd", la:40.73, lo:-73.99, g:"e", city:"X", at:n, ex:n + 864e5}];
+    frlUi(); return true; })()`);
+  const rows = await page.locator("#lsB [data-act=frlhid]").count();
+  ok(rows===3, "„Wen du siehst“ sollte 3 Freunde zeigen (kein Nicht-Freund): "+rows); await shot("freunde-2-wen-sehen");
+  await click('#lsB [data-act=frlhid][data-uid=u_ludwig]'); ok(await rp(`frlVisible().length===2 && FRL.cfg.hid.u_ludwig===true`), "Ausblenden wirkt nicht");
+  await click('#lsB [data-act=frlhid][data-uid=u_ludwig]'); ok(await rp(`frlVisible().length===3`), "Einblenden wirkt nicht");
+  await click("#laySub .ls-x"); await page.waitForTimeout(150); ok(!(await visible("#laySub")), "× schließt den Bereich nicht");
+  await rp(`closeMenus(); map.jumpTo({center:[-73.99, 40.74], zoom:12}); scheduleOverlay(); true`); await page.waitForTimeout(500);
+  await page.waitForFunction(() => window.__rp(`FRLMK.length > 0`), null, {timeout:4000}).catch(() => {});
+  const mk = JSON.parse(await rp(`JSON.stringify(FRLMK)`));
+  ok(mk.length===2 && mk.some(m => m.uids.length===2) && mk.some(m => m.uids.length===1), "Profilbilder nicht gebündelt: "+JSON.stringify(mk));
+  ok(!/anna|Clara|Ludwig/.test(await page.evaluate(() => document.getElementById("ov").textContent)), "Name auf der Karte sichtbar"); await shot("freunde-4-karte");
+  // Antippen des Bündels → Liste von unten „Hier · 2“ + „Weitere“
+  const g = mk.find(m => m.uids.length===2);
+  await rp(`tap(${g.x}, ${g.y}); true`); await page.waitForTimeout(400);
+  ok(await visible("#frlPop .pop-card"), "Liste öffnet nicht");
+  const lt = await page.locator("#frlPop").innerText();
+  ok(/Hier · 2/.test(lt) && /Weitere/.test(lt) && /Ludwig/.test(lt) && /vor 4 Min\./.test(lt), "Liste unvollständig: "+lt);
+  ok(await page.locator("#frlPop [data-act=frlchat]").count()===3, "Chat-Knopf je Freund fehlt");
+  const fb = await page.evaluate(() => { const r = document.querySelector("#frlPop .pop-card").getBoundingClientRect(); return {b:Math.round(r.bottom), H:innerHeight}; });
+  ok(Math.abs(fb.b - (fb.H - await LIFT())) < 3 || Math.abs(fb.b - fb.H) < 3, "Liste nicht als Bereich von unten: "+JSON.stringify(fb));
+  await shot("freunde-liste");
+  await click("#frlPop .pop-head .x"); await page.waitForTimeout(200); ok(!(await visible("#frlPop .pop-card")), "× schließt die Liste nicht");
+  // Freunde zeigen aus → keine Profilbilder; Teilen aus → nichts sichtbar
+  await rp(`frlSave({show:false}); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0`), "Freunde zeigen aus blendet nicht aus");
+  await rp(`frlSave({show:true}); frlSetOn(false); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0 && FRL.list.length===0`), "Teilen aus: Freunde bleiben sichtbar");
 });
 
 

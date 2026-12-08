@@ -6923,6 +6923,8 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #aiPop .ai-top [data-ai=close]{order:-1;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted)}
 #aiPop .ai-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #aiPop .pop-card.sh-kb .ai-foot{padding-bottom:10px}
+/* verkleinert iOS die Seite für die Tastatur, passt die Fläche trotzdem ganz hinein (Kopf bleibt sichtbar) */
+#aiPop > .pop-card.ai-chat.sh-kb{max-height:min(calc(100dvh - env(safe-area-inset-top,0px) - 56px),calc(100% - env(safe-area-inset-top,0px) - 8px)) !important}
 @media (min-width:900px){ #aiPop > .pop-card.ai-chat{height:min(80vh,760px) !important;max-height:min(80vh,760px) !important} }
 /* Entdecken-Leiste im Stil der Liste (Ferdinand 08.12.2026, Bildvorschlag freigegeben): graue Kapseln wie „Testreise“/„Orte ⌄“/Filter */
 #dcView .dc-bar.ls-one{gap:8px}
@@ -7139,15 +7141,138 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 .wl-more{margin:8px 4px 0;font:400 13px/1.3 var(--f-body);color:var(--muted)}
 .wl-empty{padding:16px 14px;font:400 15px/1.35 var(--f-body);color:var(--muted)}
 .wl-go{flex:none;width:100%;height:52px;margin-top:14px;border:0;border-radius:16px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body)}
-/* Seitenwischen zwischen den Seiten der Leiste (21b-seitenwischen.js) */
-.profview.swp-in{will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.18)}
-.profview.swp-in.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
+/* Seitenwischen zwischen den Seiten der Leiste (21b-seitenwischen.js): echte Seiten folgen dem Finger */
+.profview.swp-mv{will-change:transform}
+.profview.swp-over{box-shadow:-10px 0 28px rgba(0,0,0,.16)}
+.swp-dim{position:fixed;inset:0;background:rgba(0,0,0,.10);pointer-events:none;opacity:0}
+.tabbar.swp .tbpill{transition:none}
+/* (deckende Formulare Neue Reise/Tipps holen/Ankündigen: Kopf = Fläche, bleibt unverändert)
 /* ===== Kopf der Bereiche von unten NAHTLOS (Ferdinand 08.12.2026 12:45, Entwurf A): kein eigenes helleres Band mit harter Kante mehr –
    Titel mittig auf demselben Glas, × rechts. Erst wenn der Inhalt darunter scrollt (.hd-scr), bekommt der Kopf weiches Glas,
    das nach unten ausläuft (Maske) statt einer Kante. ===== */
-.pop > .pop-card > .pop-head,.sh-on > .ag-card.sh-card .sh-head,.bupop > .ag-card .fr-head{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important;border-bottom:0 !important}
+.pop > .pop-card > .pop-head,:is(#plhPop,#stArPop,#hlPop,#stayPop).sh-on > .ag-card.sh-card .sh-head,.bupop > .ag-card .fr-head{background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;box-shadow:none !important;border-bottom:0 !important}
 .pop > .pop-card > .pop-head{padding:22px 16px 6px}
 .pop > .pop-card > .pop-head .x{width:30px;height:30px;font-size:14px}
-.pop > .pop-card.hd-scr > .pop-head,.sh-on > .ag-card.sh-card.hd-scr .sh-head,.bupop > .ag-card.hd-scr .fr-head{background:color-mix(in srgb,var(--sheet) 84%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(180%) !important;backdrop-filter:blur(24px) saturate(180%) !important}
-.pop > .pop-card > .pop-head::after,.sh-on > .ag-card.sh-card .sh-head::after,.bupop > .ag-card .fr-head::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(color-mix(in srgb,var(--sheet) 84%,transparent),transparent)}
-.pop > .pop-card.hd-scr > .pop-head::after,.sh-on > .ag-card.sh-card.hd-scr .sh-head::after,.bupop > .ag-card.hd-scr .fr-head::after{opacity:1}
+.pop > .pop-card.hd-scr > .pop-head,.sh-on > .ag-card.sh-card.hd-scr .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *),.bupop > .ag-card.hd-scr .fr-head{background:color-mix(in srgb,var(--sheet) 84%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(180%) !important;backdrop-filter:blur(24px) saturate(180%) !important}
+.pop > .pop-card > .pop-head::after,.sh-on > .ag-card.sh-card .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *)::after,.bupop > .ag-card .fr-head::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(color-mix(in srgb,var(--sheet) 84%,transparent),transparent)}
+.pop > .pop-card.hd-scr > .pop-head::after,.sh-on > .ag-card.sh-card.hd-scr .sh-head:not(#tripPop *):not(#askPop *):not(#anPop *)::after,.bupop > .ag-card.hd-scr .fr-head::after{opacity:1}
+/* Globus-Hintergrund im hellen Design: heller Nebel mit weichem Schatten statt dunklem Weltraum (Ferdinand 08.12., Entwurf A + Schatten aus B).
+   Mitte/Radius der Kugel setzt globeRand() (--gx/--gy/--gr); um die Kugel ein weicher Schatten, dann fast weiß, nach außen sanft blaugrau. Dunkles Design bleibt #0b1020. */
+#gl.space{background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(60,70,90,.2) 0,rgba(60,70,90,.2) calc(var(--gr,46vw) - 1px),rgba(60,70,90,.13) var(--gr,46vw),rgba(60,70,90,.05) calc(var(--gr,46vw) + 22px),rgba(60,70,90,0) calc(var(--gr,46vw) + 60px)),radial-gradient(circle at var(--gx,50%) var(--gy,50%),#fff 0,#fff calc(var(--gr,46vw) + 30px),#F7F8FB calc(var(--gr,46vw) + 110px),#DDE3EC 100%)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #gl.space{background:#0b1020} }
+:root[data-theme="dark"] #gl.space{background:#0b1020}
+/* ---------- Navigationsleiste unten (Ferdinand 08.12.2026, Variante 1 „Kleine Kapsel“), nur Telefon hoch: body.k2e (22-leiste-unten.js) ----------
+   Kapsel über dem Home-Balken; Bereich von unten offen (body.nbo) → kleine Kapsel, Bereich endet darüber (--nbx), 8 px Rand, Ecken 26 px. */
+body.k2e{--nbx:calc(env(safe-area-inset-bottom,0px) + 58px);--nbs:calc(env(safe-area-inset-bottom,0px) + 58px);--nbr:26px}
+body.k2e .top{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));z-index:30;gap:0}
+body.k2e .top::before{display:none !important}
+body.k2e .tabbar{max-width:440px;transition:max-width .28s cubic-bezier(.2,.8,.2,1),padding .28s cubic-bezier(.2,.8,.2,1)}
+body.k2e .tabbar .tb{transition:height .28s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.3,1.4,.5,1)}
+body.k2e .tabbar .tb svg{transition:width .28s,height .28s}
+body.k2e.nbo .top{z-index:130}
+body.k2e:is(.nbo,.nbsm) .tabbar{max-width:270px;padding:3px}
+body.k2e:is(.nbo,.nbsm) .tabbar .tb,body.k2e:is(.nbo,.nbsm) .tbpill{height:38px}
+body.k2e:is(.nbo,.nbsm) .tbpill{top:3px}
+body.k2e:is(.nbo,.nbsm) .tabbar .tb svg{width:19px;height:19px}
+body.k2e:is(.nbo,.nbsm) .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
+/* Liquid Glass (Ferdinand 08.12. 13:39): durchscheinend, Inhalt dahinter verschwommen sichtbar, helle Lichtkante oben, feine Symbole */
+body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.26)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;border:.5px solid rgba(255,255,255,.7) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 0 .5px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06) !important}
+body.k2e .top .tabbar::before{background:radial-gradient(120% 140% at 15% -40%,rgba(255,255,255,.55),transparent 55%),radial-gradient(80% 120% at 95% 150%,rgba(255,255,255,.3),transparent 60%)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(60,60,66,.42),rgba(28,28,30,.3)) !important;border-color:rgba(255,255,255,.16) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 -1px 1px rgba(255,255,255,.06),0 8px 26px rgba(0,0,0,.45) !important} :root:not([data-theme="light"]) body.k2e .top .tabbar::before{opacity:.3} }
+:root[data-theme="dark"] body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(60,60,66,.42),rgba(28,28,30,.3)) !important;border-color:rgba(255,255,255,.16) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.22),inset 0 -1px 1px rgba(255,255,255,.06),0 8px 26px rgba(0,0,0,.45) !important}
+:root[data-theme="dark"] body.k2e .top .tabbar::before{opacity:.3}
+body.k2e .tabbar .tb svg :is(path,circle,rect,line,polyline,polygon,ellipse){stroke-width:1.55}
+/* keine Leiste: Tastatur offen, deckende Formulare (Neue Reise …) */
+body.k2e.kb .top,body.k2e.nbh .top,body.k2e.welc-on .top{visibility:hidden;pointer-events:none}
+/* Planungsleiste und Kartenknöpfe eine Reihe höher */
+body.k2e.sheetmin .k2dock{bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+/* Seiten beginnen direkt unter der Statusleiste, unten Platz für die Kapsel */
+body.k2e .profview:not(.conv){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+/* Tagesplan-Bereich: endet über der Kapsel (Höhe = Bildschirm minus Abstand), hohe Stufe reicht bis ganz oben */
+body.k2e.kb{--nbx:0px}
+body.k2e .sheet{bottom:var(--nbs);height:calc(100% - var(--nbs));left:8px;right:8px;border-radius:var(--nbr) !important;transition-property:transform,clip-path}
+body.k2e.sheetfull .sheet{border-radius:0 0 var(--nbr) var(--nbr) !important}
+/* feste Bereiche von unten */
+body.k2e #card,body.k2e #tripMenu,body.k2e #layers.layers,body.k2e #laySub:not([hidden]),body.k2e #jpMenu.lm-sheet{bottom:var(--nbx) !important;left:8px !important;right:8px !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important}
+body.k2e #layers.layers,body.k2e #laySub:not([hidden]){max-width:none;margin:0}
+body.k2e #tripMenu{top:auto !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 56px) !important}
+/* Bereiche in eigener Fläche (bekannte Einträge aus WEG, gleiche Liste wie NB_STATIC in 22-leiste-unten.js; deckende Formulare ausgenommen) */
+body.k2e :is(#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,:is(#plhPop,#stArPop,#hlPop,#stayPop,#jpTrip,#zPop,#wishPop).sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)){margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 56px)) !important}
+/* feste Höhen von oben gerechnet: um den Abstand kürzer, damit oben gleich viel Karte frei bleibt */
+body.k2e #aiPop > .pop-card.ai-chat{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px - var(--nbx)) !important}
+@media (max-width:700px){ body.k2e #srchPop.sh-on > .ag-card.sh-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 150px - var(--nbx))} }
+/* übrige (neue) Bereiche aus WEG: per Skript markiert – nb-lf = selbst fest positioniert, nb-lc = liegt in einer Fläche */
+body.k2e :not(#nbx).nb-lf{bottom:var(--nbx) !important;left:8px !important;right:8px !important;width:auto !important;max-width:none !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 8px) !important}
+body.k2e :not(#nbx).nb-lc{margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 8px)) !important}
+#nbEdge{display:none}
+body.k2e:not(.sheetmin) #nbEdge{display:block;position:fixed;left:8px;right:8px;bottom:var(--nbs);height:40px;border-radius:0 0 var(--nbr) var(--nbr);box-shadow:0 8px 24px rgba(0,0,0,.14),0 .5px 0 rgba(0,0,0,.06);z-index:15;pointer-events:none}
+body.k2e.sheetfull #nbEdge{z-index:22}
+/* Bereiche von unten mit eigener Fläche (.trippop.sh-on) blendeten die Leiste oben aus – unten bleibt die kleine Kapsel sichtbar */
+body.k2e.nbo:not(.nbh) .top #tabbar{opacity:1;pointer-events:auto}
+body.k2e #dcView{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
+body.k2e .ch-under:not(.ch-unpf){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+/* Auswahl „In anderer App navigieren“ (Aktionsblatt im Routen-Bereich): über der Kapsel */
+body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
+/* Feste Kopfzeile wackelt nicht beim Überscrollen (Fehlerprotokoll 08.12.2026): Seiten und Bereiche mit oben festem Kopf federn oben nicht nach –
+   der Kopf steht, der Inhalt bleibt am Anfang. Weitere Behälter markiert 08b-chat-info.js (ovMark) beim ersten Berühren mit .ov-fest. */
+.ov-fest,.profview,.chi,.ag-card.ag-pg,.ag-card:has(> :is(.fr-head,.sh-head,.frp-h,.chi-top,.zhead,.pl-head)),#rc,#trc{overscroll-behavior-y:none !important}
+/* ===== Standort mit Freunden teilen (08.12.2026): Knopf „Freunde“ in der Werkzeug-Zeile, Bereich „Freunde auf der Karte“, Liste #frlPop ===== */
+body.k2e .ltools .lt-w{position:relative;display:grid;justify-items:center;min-width:0}
+body.k2e .ltools .lt-s{position:absolute;top:28px;left:calc(50% + 12px);width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--pg-top,#fff);box-shadow:0 1px 4px rgba(0,0,0,.2);display:grid;place-items:center;color:var(--ink);cursor:pointer}
+body.k2e .ltools .lt-s svg{width:12px;height:12px;transition:transform .2s}
+body.k2e .ltools .lt-s.open svg{transform:rotate(180deg)}
+body.k2e #laySub .ls-bk{grid-column:1;grid-row:2;width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;color:var(--ink);padding:0;cursor:pointer}
+body.k2e #laySub .ls-bk[hidden]{display:none}
+body.k2e #laySub .ls-bk svg{width:16px;height:16px}
+.frl-isl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;box-shadow:inset 0 0 0 .5px rgba(60,60,67,.10);margin:0 0 10px;overflow:hidden}
+.frl-li{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+div.frl-li{cursor:default}
+.frl-li + .frl-li{border-top:.5px solid rgba(60,60,67,.14)}
+.frl-lt{flex:1;min-width:0;display:grid;gap:2px}
+.frl-lt b{font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frl-lt small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.frl-h{font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:14px 4px 8px}
+.frl-note{font:400 13px/1.4 var(--f-body);color:var(--muted);margin:2px 4px 12px}
+.frl-av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;color:#fff;font:600 15px/1 var(--f-body)}
+.frl-av.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.frl-ic{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+.frl-ic svg{width:19px;height:19px}
+.frl-go{color:var(--muted);font:400 22px/1 var(--f-body)}
+.frl-ck{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(60,60,67,.3)}
+.frl-li[aria-checked="true"] .frl-ck{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
+.frl-sw{flex:none;width:51px;height:31px;border:0;border-radius:16px;background:rgba(120,120,128,.24);position:relative;padding:0;cursor:pointer;transition:background .2s}
+.frl-sw i{position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.18);transition:transform .2s}
+.frl-sw[aria-checked="true"]{background:var(--accent)}
+.frl-sw[aria-checked="true"] i{transform:translateX(20px)}
+.frl-seg{flex:none;display:flex;gap:2px;padding:2px;border-radius:10px;background:rgba(118,118,128,.12)}
+.frl-seg button{border:0;background:none;padding:6px 9px;border-radius:8px;font:500 13px/1.1 var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.frl-seg button[aria-checked="true"]{background:var(--pg-top,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(60,60,67,.1)}
+[data-theme=dark] .frl-seg button[aria-checked="true"]{background:#636366}
+.frl-foot{position:sticky;bottom:0;padding:8px 0 2px;background:linear-gradient(to top,var(--pg-top,var(--sheet)) 70%,transparent)}
+.frl-pause{display:block;width:100%;height:50px;border:0;border-radius:25px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body);cursor:pointer}
+/* Liste beim Antippen eines Profilbilds */
+#frlPop .frl-body{padding:0 2px 6px}
+.frl-r{display:flex;align-items:center;gap:8px;padding:0 12px 0 0}
+.frl-r + .frl-r{border-top:.5px solid rgba(60,60,67,.14)}
+.frl-rm{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0 8px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.frl-rm .frl-av{width:42px;height:42px}
+.frl-t{flex:1;min-width:0;display:grid;gap:2px}
+.frl-t b{font:500 15.5px/1.25 var(--f-body)}
+.frl-t small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.frl-km{flex:none;font:400 13.5px/1 var(--f-body);color:var(--muted)}
+.frl-ch{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.frl-ch svg{width:18px;height:18px}
+.frl-t small,.frl-lt small{white-space:normal;overflow:visible;text-overflow:clip}
+/* REGEL (Ferdinand 08.12.2026): Tastatur geht zu → Eingabefelder und Flächen fahren GLEICHZEITIG mit ihr nach unten, überall.
+   kb-gl (von upd beim Zugehen gesetzt, ~400 ms) nur an den Flächen, die sich bewegen; Dauer/Kurve wie die iOS-Tastatur. */
+:root{--kbdur:.25s;--kbease:cubic-bezier(.38,.7,.125,1)}
+.kb-gl,.kb-gl :is(.sh-foot,.pop-foot,.ai-foot,.jp-cmf,.jp-body){transition:padding-bottom var(--kbdur) var(--kbease),height var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease),bottom var(--kbdur) var(--kbease),margin-bottom var(--kbdur) var(--kbease) !important}
+@media (prefers-reduced-motion: reduce){ .kb-gl,.kb-gl :is(.sh-foot,.pop-foot,.ai-foot,.jp-cmf,.jp-body){transition:none !important} }
+/* Ortskarte: zweite, kleine Stufe (Ferdinand 08.12.2026) – nur Kopf, Tag/Reise und Knopfleiste; Rest abgeschnitten, unten angedockt (15c-wegwischen.js cardMini) */
+#card.cmini{max-height:var(--cmh) !important;overflow:hidden !important}
+#card.cmini > .cpw,#card.cmini > .cisl{visibility:hidden}
+/* Knopf „Pausieren“ klebt unten und deckt den Inhalt darunter ganz ab (auch den unteren Innenabstand des Bereichs) */
+body.k2e #laySub .frl-foot{bottom:calc(-22px - env(safe-area-inset-bottom,0px));margin:0 -16px calc(-22px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(22px + env(safe-area-inset-bottom,0px));background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%)}
+body.k2e #laySub .frl-foot{background:#F7F8FA}
+[data-theme=dark] body.k2e #laySub .frl-foot{background:#1C1C1E}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.k2e #laySub .frl-foot{background:#1C1C1E}}
