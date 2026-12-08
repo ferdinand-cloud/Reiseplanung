@@ -7331,3 +7331,14 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 /* Neues App-Logo (O „Ort mit Flieger“, 08.12.2026): das Symbol füllt die Logo-Kachel ganz aus (Verlauf Grün-Blau, weiße Ortsnadel mit Papierflieger) */
 .sp-logo,.gi-logo{overflow:hidden;background:none}
 .sp-logo svg,.gi-logo svg{width:100%;height:100%;display:block}
+/* Zweiter Bereich von unten (#laySub: Freunde, ÖPNV, Wünsche, Cafés) mit Kopf A NAHTLOS wie alle Bereiche (Ferdinand 08.12. 16:27, Fehlerprotokoll):
+   kein eigenes Band, gleiches Glas, Titel mittig, × rechts klein und grau; erst beim Scrollen (.hd-scr) weiches Glas mit Verlauf statt Kante.
+   Das Karten-Menü dahinter tritt zurück (leicht abgedunkelt), damit seine Zeilen nicht wie Teil des Bereichs wirken. */
+body.k2e #laySub .ls-hd{background:transparent !important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-bottom:0;padding:8px 16px 6px;margin:-8px -16px 4px}
+body.k2e #laySub .ls-hd::after{content:"";position:absolute;left:0;right:0;top:100%;height:18px;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(color-mix(in srgb,var(--sheet) 84%,transparent),transparent)}
+body.k2e #laySub.hd-scr .ls-hd{background:color-mix(in srgb,var(--sheet) 84%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+body.k2e #laySub.hd-scr .ls-hd::after{opacity:1}
+body.k2e.k2sub #layers::after{content:"";position:fixed;inset:0;border-radius:inherit;background:rgba(0,0,0,.10);pointer-events:none;z-index:5}
+[data-theme=dark] body.k2e.k2sub #layers::after{background:rgba(0,0,0,.35)}
+/* Inhalt des Karten-Menüs unter der Werkzeug-Zeile ausblenden, solange der zweite Bereich offen ist – sonst schauen „Auf der Karte“ und die runden Knöpfe am Rand und durchs Glas durch */
+body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}

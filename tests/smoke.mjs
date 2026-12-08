@@ -2396,8 +2396,10 @@ await test("ÖPNV nach Kartenausschnitt: Linien und Bezirke aus OpenStreetMap (L
   ok(await rp(`NB.length===3 && nbByName("Estrela") > -1 && nbByName("Oeiras-Nachbar") < 0 && map.getSource("nb")._data.features.length===3`), "Bezirke falsch: "+await rp(`NB.map(function(x){ return x.n; }).join(",")`));
   ok(await rp(`NB[0].r[0].length >= 8`), "Bezirks-Umriss nicht zusammengesetzt");
   ok(await rp(`nbOf({la:38.705, lo:-9.175})`)==="Misericórdia", "Ort wird keinem Bezirk zugeordnet");
+  await rp(`lfClose(); true`); await page.waitForTimeout(200); // Bezirke stehen im Karten-Menü, das hinter offenem ÖPNV-Bereich verdeckt ist
   await page.locator("#nbAdd").selectOption("Alfama"); await page.waitForTimeout(150);
   ok(await rp(`nbHi.Alfama && JSON.parse(lsGet("rp-nb-hi-"+DEST.k)).indexOf("Alfama") > -1 && JSON.parse(lsGet("nyc-nb-hi")||"[]").indexOf("Alfama") < 0`), "Bezirk wird nicht je Ziel hervorgehoben");
+  await rp(`lfOpen("tr"); true`); await page.waitForTimeout(300);
   // zurück nach New York: eingebaute Daten; wieder Lissabon: aus dem Speicher, ohne neue Abfrage
   const n0 = OVQ.length;
   await rp(`S.cur = "t_test"; renderAll(); true`); await page.waitForTimeout(300); await jump(-73.99, 40.73, 13); await page.waitForTimeout(100);
@@ -2434,7 +2436,7 @@ await test("ÖPNV nach Kartenausschnitt: Zeitlimit und Fehler statt endlosem Lad
   await page.waitForFunction(() => window.__rp("vtStat().load===0 && vtStat().err > 0 && DEST.st.nb==='err'"), null, {timeout:30000});
   ok(n >= 4, "Ersatzserver wird nicht versucht ("+n+" Abfragen)");
   ok(await rp(`Object.keys(VT.fail).some(function(k){ return VT.fail[k] > VTBACK.length; })`), "Ausgelasteter Server wird nicht mit Pause erneut gefragt");
-  ok(await page.locator("#lTrDyn [data-act=dretry]").isVisible() && await page.locator("#nbErr [data-act=dretry]").isVisible(), "Fehlermeldung mit „Erneut versuchen“ fehlt");
+  ok(await page.locator("#lTrDyn [data-act=dretry]").isVisible() && await rp(`!$("nbErr").hidden && !!$("nbErr").querySelector("[data-act=dretry]")`), "Fehlermeldung mit „Erneut versuchen“ fehlt"); // #nbErr: im Karten-Menü hinter dem ÖPNV-Bereich
   await shot("ziel-fehler");
   // abgebrochene Abfrage mit unvollständigen Daten: Fehler, nichts gespeichert
   mode = "remark"; await click("#lTrDyn [data-act=dretry]");
@@ -12351,6 +12353,31 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   // Freunde zeigen aus → keine Profilbilder; Teilen aus → nichts sichtbar
   await rp(`frlSave({show:false}); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0`), "Freunde zeigen aus blendet nicht aus");
   await rp(`frlSave({show:true}); frlSetOn(false); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0 && FRL.list.length===0`), "Teilen aus: Freunde bleiben sichtbar");
+});
+
+await test("Kopf der Filter-Bereiche im Karten-Menü (ÖPNV, Wünsche, Cafés, Freunde) nahtlos: kein Band, Menü dahinter scheint nicht durch", async () => {
+  // Ferdinand 08.12.2026 16:27 (IMG_3331): Kopf „Freunde auf der Karte“ als eigenes Band, darunter schien „Auf der Karte“ durch
+  await seed();
+  await rp(`FRL.got = true; FRL.cfg = {}; FRL.list = []; watchId = -1; true`);
+  await click("#layersBtn"); await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
+  for(const k of ["tr", "wish", "poi", "frl"]){
+    await rp(`lfOpen(${JSON.stringify(k)}); true`); await page.waitForTimeout(450);
+    await page.evaluate(() => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }));
+    const h = await page.evaluate(() => { const s = document.getElementById("laySub"), hd = s.querySelector(".ls-hd"), cs = getComputedStyle(hd), t = document.getElementById("lsT").getBoundingClientRect(), x = s.querySelector(".ls-x").getBoundingClientRect(), r = s.getBoundingClientRect();
+      const lay = document.getElementById("layers"), lo = [...lay.children].filter(c => !c.matches(".l-hd, #lTools") && c.getBoundingClientRect().height > 0 && getComputedStyle(c).visibility !== "hidden").map(c => c.id || c.className);
+      return {bg:cs.backgroundColor, bf:cs.backdropFilter, bb:cs.borderBottomWidth, mid:Math.round(Math.abs((t.left + t.right)/2 - (r.left + r.right)/2)), xr:Math.round(r.right - x.right), sub:document.body.classList.contains("k2sub"), lo}; });
+    ok(/rgba\(0, 0, 0, 0\)|transparent/.test(h.bg) && (h.bf==="none" || !h.bf) && h.bb==="0px", k+": Kopf hat noch ein eigenes Band: "+JSON.stringify(h));
+    ok(h.mid < 6 && h.xr < 30, k+": Titel nicht mittig oder × nicht rechts: "+JSON.stringify(h));
+    ok(h.sub && h.lo.length===0, k+": Inhalt des Karten-Menüs scheint hinter dem Bereich durch: "+JSON.stringify(h.lo));
+    if(k==="tr"){
+      const s = await page.evaluate(async () => { const s = document.getElementById("laySub"), sp = document.createElement("div"); sp.style.height = "900px"; s.appendChild(sp); s.scrollTop = 60; s.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 300));
+        const hd = s.querySelector(".ls-hd"), o = {scr:s.classList.contains("hd-scr"), bf:getComputedStyle(hd).backdropFilter, fade:getComputedStyle(hd, "::after").opacity}; sp.remove(); s.scrollTop = 0; s.dispatchEvent(new Event("scroll")); return o; });
+      ok(s.scr && /blur/.test(s.bf) && s.fade==="1", "Beim Scrollen kein weiches Glas im Kopf: "+JSON.stringify(s));
+    }
+    await rp(`lfClose(); true`); await page.waitForTimeout(300);
+  }
+  ok(await rp(`!document.body.classList.contains("k2sub")`), "k2sub bleibt nach dem Schließen");
+  await rp(`closeMenus(); true`);
 });
 
 

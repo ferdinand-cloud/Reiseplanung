@@ -5,6 +5,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Filter-Bereiche im Karten-Menü: Kopf als altes Band, Menü scheint durch
+
+**Meldung (Ferdinand, 08.12. 16:27, IMG_3331):** „Hier sind noch welche im falschen Design vorhanden.“ Der Kopf „Freunde auf der Karte“ sitzt als eigenes, abgesetztes Band über dem Bereich; dahinter scheint die Zeile „Auf der Karte“ des Karten-Menüs durch.
+
+**Ursache:** Der zweite Bereich `#laySub` (ÖPNV, Wünsche, Cafés, Freunde) stammt von v741, also vor der Kopf-Regel A „Nahtlos“ (v826). Sein Kopf `.ls-hd` war klebend mit `background:inherit` und Trennlinie – ein eigenes Band. Der Block „Kopf … NAHTLOS“ von v826 erfasste nur `.pop-head`, `.sh-head` und `.fr-head`, nicht `.ls-hd`; auch der Scroll-Zuhörer für `.hd-scr` kannte `#laySub` nicht. Durch das helle Glas des Bereichs schimmerte außerdem der übrige Inhalt des Karten-Menüs (Auf der Karte, Kartenart …) durch, weil er dahinter sichtbar blieb.
+
+**Lösung (für alle Bereiche über #laySub):** `.ls-hd` ohne Band (durchsichtig, ohne Unschärfe und Linie), Titel mittig, × rechts; beim Scrollen weiches Glas mit Verlauf wie bei den übrigen Bereichen (`#laySub` im Scroll-Zuhörer, 15c-wegwischen.js). Solange der zweite Bereich offen ist (`body.k2sub`), ist im Karten-Menü nur noch Kopf und Werkzeug-Zeile sichtbar, leicht abgedunkelt; der Rest ist verborgen und scheint nicht mehr durch.
+
+**Test:** „Kopf der Filter-Bereiche im Karten-Menü (ÖPNV, Wünsche, Cafés, Freunde) nahtlos …“; zwei ÖPNV-Tests, die Bezirke im verdeckten Menü bedienten, schließen dafür jetzt den Bereich.
+
 ## 2026-12-08 · Tastatur schließen: Eingabe springt verzögert nach unten (überall)
 
 **Meldung (Ferdinand, 08.12. 13:54):** Beim Schließen fährt die Tastatur runter, das Eingabefeld springt erst danach mit Verzögerung nach unten. Allgemeine Regel: Felder fahren gleichzeitig mit der Tastatur runter, überall.
