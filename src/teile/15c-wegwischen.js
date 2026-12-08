@@ -36,10 +36,14 @@ var WEG = [
 function cardMiniH(el){ var end = el.querySelector(":scope > .ctiles") || el.querySelector(":scope > .ch") || el.querySelector(":scope > h3 + p") || el.querySelector(":scope > h3");
   if(!end) return 0; var r0 = el.getBoundingClientRect(), mh = Math.ceil(end.getBoundingClientRect().bottom - r0.top + (parseFloat(getComputedStyle(el).paddingBottom) || 14));
   return mh > 0 && mh < el.offsetHeight - 70 ? mh : 0; }
+/* Kartenknöpfe (#ctrl) folgen der Ortskarte beim Ziehen/Einrasten (Ferdinand 08.12.2026, IMG_3326) – nur, wenn sie über der Karte sitzen */
+function ctrlFollow(el, dy, tr){ var c = $("ctrl"); if(!c || !el || el.id!=="card") return;
+  if(dy===null){ c._drag = 0; c.style.removeProperty("transform"); c.style.removeProperty("transition"); return; }
+  c._drag = 1; c.style.setProperty("transition", (tr || "none")+", opacity .2s ease"); c.style.transform = "translateY("+Math.max(0, dy).toFixed(1)+"px)"; }
 function cardMini(el, on){ el.classList.toggle("cmini", !!on);
   if(on){ el.dataset.msel = String(sel); el.style.setProperty("--cmh", cardMiniH(el)+"px"); el.scrollTop = 0; }
   else { delete el.dataset.msel; el.style.removeProperty("--cmh"); }
-  if(!on && sel && typeof P==="function" && P(sel)) revealPoint(P(sel)); }
+  placeFloating(); if(!on && sel && typeof P==="function" && P(sel)) revealPoint(P(sel)); }
 // Kleine Stufe nachführen: neuer Ort → wieder groß; gleicher Ort neu gezeichnet (Bewertung …) → Höhe neu messen
 function cardMiniSync(){ var el = $("card"); if(!el || !el.classList.contains("cmini")) return;
   if(el.hidden || !sel || el.dataset.msel!==String(sel) || desktop.matches){ el.classList.remove("cmini"); delete el.dataset.msel; el.style.removeProperty("--cmh"); return; }
@@ -79,9 +83,10 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
     if(ev && ev.cancelable) ev.preventDefault();
     G.dy = dy > 0 ? dy : dy / 6; // nach oben nur leicht nachgeben
     G.el.style.setProperty("transform", "translateY("+G.dy.toFixed(1)+"px)", "important");
+    ctrlFollow(G.el, G.dy);
     if(G.dim) G.dim.style.opacity = String(Math.max(0, 1 - G.dy / G.h));
     var now = performance.now(); G.pts.push([now, y]); while(G.pts.length > 2 && now - G.pts[0][0] > 100) G.pts.shift(); }
-  function clear(el, dim){ ["transform", "transition", "will-change"].forEach(function(p){ el.style.removeProperty(p); }); if(dim) dim.style.opacity = ""; }
+  function clear(el, dim){ ["transform", "transition", "will-change"].forEach(function(p){ el.style.removeProperty(p); }); if(dim) dim.style.opacity = ""; ctrlFollow(el, null); }
   function end(){
     if(!G) return; var g = G; G = null; if(g.on!==1 || !g.h) return;
     if(Math.abs(g.dy) > 6) NOCLICK = Date.now() + 400;
@@ -90,18 +95,19 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
     var el = g.el, dim = g.dim, w = g.s.w;
     // kleine Stufe: aus „klein“ nach oben → wieder groß; aus „groß“ nach unten → erst klein (weites Ziehen über die kleine Stufe hinaus schließt)
     if(w.isMini && w.isMini(el) && (g.dy < -24 || (v < -.3 && g.dy < -6))){
-      clear(el, dim); w.setMini(el, false); var hf = el.offsetHeight, off = Math.max(0, hf - g.h);
-      if(!off || reduceMotion) return;
+      clear(el, dim); ctrlFollow(el, 0); w.setMini(el, false); var hf = el.offsetHeight, off = Math.max(0, hf - g.h);
+      if(!off || reduceMotion){ ctrlFollow(el, null); return; }
       el.style.setProperty("transition", "none", "important"); el.style.setProperty("transform", "translateY("+off+"px)", "important"); el.offsetHeight;
-      el.style.setProperty("transition", "transform "+Math.max(.12, off / UPV).toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important");
+      ctrlFollow(el, off); $("ctrl").offsetHeight;
+      el.style.setProperty("transition", "transform "+Math.max(.12, off / UPV).toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform "+Math.max(.12, off / UPV).toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
       setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, off / UPV * 1000 + 80); return; }
     var mh = shut && w.mini && !(w.isMini && w.isMini(el)) ? w.mini(el) : 0;
     if(mh && g.dy < g.h - mh + Math.min(120, mh * .6)){
       var off2 = g.h - mh, d2 = reduceMotion ? 0 : Math.max(.12, Math.min(1.4, Math.abs(off2 - g.dy) / UPV)), dn2 = false;
-      var fin2 = function(){ if(dn2) return; dn2 = true; clear(el, dim); w.setMini(el, true); };
+      var fin2 = function(){ if(dn2) return; dn2 = true; w.setMini(el, true); clear(el, dim); };
       if(!d2){ fin2(); return; }
       el.style.setProperty("transition", "transform "+d2.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important");
-      el.style.setProperty("transform", "translateY("+off2+"px)", "important");
+      el.style.setProperty("transform", "translateY("+off2+"px)", "important"); ctrlFollow(el, off2, "transform "+d2.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
       el.addEventListener("transitionend", function te2(e){ if(e.target===el){ el.removeEventListener("transitionend", te2); fin2(); } });
       setTimeout(fin2, d2 * 1000 + 80); return; }
     if(shut){
@@ -114,12 +120,12 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
         else clear(el, dim); };
       if(!dur){ fin(); return; }
       el.style.setProperty("transition", "transform "+dur.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important");
-      el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important");
+      el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important"); ctrlFollow(el, g.h + 12, "transform "+dur.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
       if(dim){ dim.style.transition = "opacity "+dur.toFixed(3)+"s linear"; dim.style.opacity = "0"; }
       el.addEventListener("transitionend", function te(e){ if(e.target===el){ el.removeEventListener("transitionend", te); fin(); } });
       setTimeout(fin, dur * 1000 + 80);
     } else {
-      el.style.setProperty("transition", "transform .3s cubic-bezier(.2,.8,.2,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important");
+      el.style.setProperty("transition", "transform .3s cubic-bezier(.2,.8,.2,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform .3s cubic-bezier(.2,.8,.2,1)");
       if(dim){ dim.style.transition = "opacity .3s"; dim.style.opacity = ""; }
       setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, 340);
     }

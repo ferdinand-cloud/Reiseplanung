@@ -11534,6 +11534,33 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await page.waitForTimeout(200); await shot("reisemenue-hj-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
 });
 
+await test("Kartenknöpfe rechts sitzen immer über der Ortskarte (groß, klein, beim Ziehen mit, nach dem Schließen zurück)", async () => {
+  await seed();
+  const cdp = await page.context().newCDPSession(page);
+  const pos = () => page.evaluate(() => { const c = document.getElementById("ctrl"), d = document.getElementById("card"), r = c.getBoundingClientRect(), q = d.getBoundingClientRect();
+    return {cb:r.bottom, ct:r.top, vis:getComputedStyle(c).visibility, op:getComputedStyle(c).opacity, dt:d.hidden ? null : q.top, mini:d.classList.contains("cmini")}; });
+  const settle = async () => { await page.waitForTimeout(200); await page.waitForFunction(() => { const c = document.getElementById("card"), k = document.getElementById("ctrl"); return !c.style.transform && !k.style.transform && c.getAnimations().every(a => a.playState!=="running") && k.getAnimations().every(a => a.playState!=="running"); }, null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(100); };
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  const p0 = await pos();
+  await rp(`select("p1")`); await settle();
+  const g = await pos(); ok(g.vis!=="hidden", "Kartenknöpfe ausgeblendet");
+  ok(g.cb <= g.dt - 4, "Kartenknöpfe hinter der großen Ortskarte: unten "+g.cb+" / Karte oben "+g.dt);
+  // ziehen: Knöpfe wandern mit
+  const y0 = g.dt + 30; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:y0}]});
+  for(let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + i*12}]}); await page.waitForTimeout(30); }
+  const mv = await pos(); ok(Math.abs((mv.cb - g.cb) - (mv.dt - g.dt)) < 3 && mv.dt - g.dt > 30, "Knöpfe folgen dem Finger nicht: "+JSON.stringify([g, mv]));
+  for(let i = 7; i <= 14; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + i*12}]}); await page.waitForTimeout(30); }
+  await page.waitForTimeout(120); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await settle();
+  const m = await pos(); ok(m.mini && m.dt!==null, "Kleine Stufe nicht erreicht");
+  ok(m.cb <= m.dt - 4 && m.cb > m.dt - 30, "Kartenknöpfe nicht direkt über der kleinen Ortskarte: unten "+m.cb+" / Karte oben "+m.dt);
+  // wieder groß (Titel antippen) → Knöpfe wieder darüber
+  await page.waitForTimeout(450); await page.locator("#card .cht h3").click(); await settle();
+  const g2 = await pos(); ok(!g2.mini && g2.cb <= g2.dt - 4, "Nach dem Vergrößern Knöpfe hinter der Karte: "+JSON.stringify(g2));
+  // schließen → Knöpfe zurück an die alte Stelle
+  await rp(`select(null); true`); await settle();
+  const p1 = await pos(); ok(Math.abs(p1.cb - p0.cb) < 3, "Knöpfe nach dem Schließen nicht zurück: "+p1.cb+" statt "+p0.cb);
+  await shot("knoepfe-ueber-ortskarte");
+});
 await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopfleiste, Karte oben frei), öffnet immer groß, weiteres Ziehen schließt", async () => {
   await seed();
   const cdp = await page.context().newCDPSession(page);

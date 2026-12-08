@@ -85,7 +85,13 @@ function k2Place(){
   k2Fit();
   var sv = sheetVisible(), H = window.innerHeight, c = $("ctrl");
   if(document.body.classList.contains("navon")) c.style.bottom = ""; // Navigation: Knöpfe bleiben oben unter den Hinweisen (navPlace)
-  else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px";
+  else { // Ortskarte offen (Telefon): Knöpfe sitzen über ihr – groß wie klein – statt hinter ihr (Ferdinand 08.12.2026, IMG_3326)
+    var cd = $("card"), cv = !desktop.matches && cd && !cd.hidden && cd.getClientRects().length, cb = cv ? Math.max(0, H - cardTopPx()) : 0;
+    var nb = Math.round(Math.max(sv, cb) + 10), ob = parseFloat(c.style.bottom) || 0;
+    c.style.top = "auto"; c.style.bottom = nb+"px";
+    // nur wenn sich die Ortskarte geändert hat (Öffnen, Schließen, kleine Stufe): Knöpfe gleiten mit, sonst sofort (Bereich ziehen)
+    var ck = cv ? "c"+cd.offsetHeight : "-"; if(c._ck!==undefined && c._ck!==ck && ob && ob!==nb && !reduceMotion && !c._drag){ try { c.animate([{transform:"translateY("+(nb - ob)+"px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.2,1)"}); } catch(e){} }
+    c._ck = ck;
     // Bereich fast ganz offen: kein Platz über ihm → Kartenknöpfe ausblenden statt unter die Leiste oben zu rutschen
     var tb0 = topEdge(), ch = c.offsetHeight, hide = H - sv - 10 - ch < tb0 + 8;
     if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : ""; }
