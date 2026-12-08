@@ -134,25 +134,37 @@ function openCatPop(){
   var b = $("catPop").querySelector("[aria-pressed=true]") || $("catPop").querySelector("[data-act=dcat]"); if(b) b.focus();
 }
 var dayPopFor = null, dayPopMove = false;
+/* „Tag wählen“ als Bereich von unten, Entwurf C „Zeitleiste“ (Ferdinand 08.12.2026): Griff, × links, Titel mittig; oben runde Knöpfe
+   „Alle Tage“/„Rückblick“, darunter die Tage an einer senkrechten Linie, Ziele als Abschnitte, rechts Balken „erledigt“ in Tagesfarbe.
+   Fährt mit UPV ein (srup), lässt sich nach unten wegwischen (WEG). Gleicher Aufbau beim Verschieben/Hinzufügen. */
 function openDayPop(forId, mv){
   dayPopFor = forId || null; dayPopMove = !!(mv && dayPopFor && dayOf(dayPopFor));
   var mvFrom = dayPopMove ? dayOf(dayPopFor) : "";
   var rv = dayPopFor ? visitsOf(dayPopFor).map(function(v){ return v.k; }) : [];
-  var tk = todayKey(), h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\"><div class=\"pop-head\"><h4>"+(dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list daylist\">";
-  var ao = allOn();
-  if(!dayPopFor) h += "<button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage anzeigen</button>";
-  if(!dayPopFor && k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcp = rcStops(cur); h += "<button type=\"button\" class=\"dprc\" data-act=\"recap\" data-day=\""+cur+"\">"+ic("play")+(rcp.pre ? "Vorschau des Tages" : "Rückblick des Tages")+"</button>"; } // früher im ⋯ des Tages
-  var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null;
+  var tt = dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen";
+  var tk = todayKey(), ao = allOn(), h = "<div class=\"pop-card dp-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\">"+shHead(shBtn("catclose"), esc(tt), "", "")+"<div class=\"dp-b\">";
+  if(!dayPopFor){
+    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span></span><span class=\"dp-l\">Alle Tage</span></button>";
+    if(k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcp = rcStops(cur); h += "<button type=\"button\" class=\"dprc\" data-act=\"recap\" data-day=\""+cur+"\" aria-label=\""+(rcp.pre ? "Vorschau des Tages" : "Rückblick des Tages")+"\"><span class=\"dp-rb\">"+ic("play")+"</span><span class=\"dp-l\">"+(rcp.pre ? "Vorschau" : "Rückblick")+"</span></button>"; } // früher im ⋯ des Tages
+    h += "</div>";
+  }
+  var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null, ds = days();
   if(zfit) h += "<p class=\"note dp-fit\">"+ic("pin", "ii")+"Passend: Tage in "+esc(zfit.n)+"</p>";
-  days().forEach(function(d){
-    var zl = ortLbl(d.key); if(zMulti() && zl!==zl0){ h += "<h5 class=\"dp-z\">"+ic("pin", "ii")+esc(zl || "ohne Ziel")+"</h5>"; zl0 = zl; }
+  h += "<div class=\"dp-tl\">";
+  ds.forEach(function(d){
+    var zl = ortLbl(d.key); if(zMulti() && zl!==zl0){ var zn = ds.filter(function(x){ return ortLbl(x.key)===zl; }).length;
+      h += "<h5 class=\"dp-z\"><span class=\"dp-zp\">"+ic("pin", "ii")+"</span><b>"+esc(zl || "ohne Ziel")+"</b><small> · "+zn+(zn===1 ? " Tag" : " Tage")+"</small></h5>"; zl0 = zl; }
     var ids = T().order[d.key]||[], dn = ids.filter(function(x){ return T().done[x]; }).length;
     var here = dayPopMove && d.key===mvFrom, already = rv.indexOf(d.key) > -1 && !here;
-    var fit = zfit && ortsOn(d.key).indexOf(zfit) > -1;
-    h += "<button type=\"button\""+(fit ? " class=\"dp-ok\"" : "")+" data-act=\""+(dayPopMove?"movepick":dayPopFor?"revpick":"daypick")+"\" data-day=\""+d.key+"\" aria-pressed=\""+(dayPopMove ? here : dayPopFor ? already : !ao && cur===d.key)+"\""+(already?" disabled":"")+"><span class=\"b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><span class=\"dt\"><b>"+esc(d.title)+(d.key===tk?" <em>Heute</em>":"")+"</b><small>"+(here ? "aktueller Tag · " : already ? "schon eingeplant · " : "")+(ids.length ? ids.length+(ids.length===1?" Stopp":" Stopps")+(dn?" · "+dn+" erledigt":"") : "noch leer")+(d.hint?" · "+esc(d.hint):"")+"</small></span></button>";
+    var fit = zfit && ortsOn(d.key).indexOf(zfit) > -1, on = dayPopMove ? here : dayPopFor ? already : !ao && cur===d.key;
+    h += "<button type=\"button\" class=\"dp-r"+(fit ? " dp-ok" : "")+(tk && d.key < tk ? " dp-past" : "")+"\" data-act=\""+(dayPopMove?"movepick":dayPopFor?"revpick":"daypick")+"\" data-day=\""+d.key+"\" aria-pressed=\""+on+"\""+(already?" disabled":"")+" style=\"--dc:"+dayColor(d)+"\">"+
+      "<span class=\"b"+yel(d)+"\">"+d.n+"</span><span class=\"dt\"><b>"+esc(d.title)+(d.key===tk?" <em>Heute</em>":"")+"</b><small>"+(here ? "aktueller Tag · " : already ? "schon eingeplant · " : "")+(ids.length ? ids.length+(ids.length===1?" Stopp":" Stopps")+(dn?" · "+dn+" erledigt":"") : "noch leer")+(d.hint?" · "+esc(d.hint):"")+"</small></span>"+
+      (ids.length ? "<span class=\"dp-bar\" aria-hidden=\"true\"><i style=\"width:"+Math.round(dn*100/ids.length)+"%\"></i></span>" : "")+"</button>";
   });
-  $("catPop").innerHTML = h+"</div></div>"; $("catPop").hidden = false;
-  var b = $("catPop").querySelector("[aria-pressed=true]"); if(b) b.focus();
+  var cp = $("catPop"); cp.innerHTML = h+"</div></div></div>"; cp.hidden = false;
+  var b = cp.querySelector(".dp-r[aria-pressed=true]") || cp.querySelector("[aria-pressed=true]");
+  if(b){ try { b.focus({preventScroll:true}); } catch(e){ b.focus(); }
+    var sc = cp.querySelector(".dp-b"); if(sc && b.classList.contains("dp-r")){ var r = b.getBoundingClientRect(), rs = sc.getBoundingClientRect(); if(r.bottom > rs.bottom - 8) sc.scrollTop += r.top - rs.top - rs.height/3; } }
 }
 function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; EV = null; }
 function endPick(){ pick = null; $("pick").hidden = true; if(viaPick) endViaPick(); if(vmPick) endVmPick(); }
