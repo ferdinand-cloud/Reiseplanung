@@ -9532,7 +9532,7 @@ await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm /
   ok(/Home-Bildschirm/.test(await row()), "Hinweis Home-Bildschirm fehlt: "+await row());
   // eingeschaltet (Berechtigung erteilt): Schalter an + Vorschau-Wahl
   await rp(`pushBrauchtHome = function(){ return false; }; Object.defineProperty(Notification, "permission", {configurable:true, get:function(){ return "granted"; }});
-    var col = function(path){ return {doc:function(id){ var me = {set:function(o){ window.__ps.push(["set", path+"/"+id, o]); return Promise.resolve(); }, delete:function(){ window.__ps.push(["del", path+"/"+id]); return Promise.resolve(); }, collection:function(c){ return col(path+"/"+id+"/"+c); }}; return me; }}; };
+    var nop = function(){ return function(){}; }, col = function(path){ return {onSnapshot:nop, where:function(){ return col(path); }, doc:function(id){ var me = {set:function(o){ window.__ps.push(["set", path+"/"+id, o]); return Promise.resolve(); }, delete:function(){ window.__ps.push(["del", path+"/"+id]); return Promise.resolve(); }, collection:function(c){ return col(path+"/"+id+"/"+c); }, onSnapshot:nop, get:function(){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }}; return me; }}; };
     fbDb = {collection:col}; lsSet("rp-pushsid", "dtest"); lsSet("rp-pushpv", ""); PUSH.on = true; refreshPushRows(); true`);
   ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="true" && !!$("pushPv")`), "Schalter nicht an oder Vorschau fehlt: "+await row());
   await click('#pushRows [data-act=pushpv][data-v="name"]'); await page.waitForTimeout(200);
@@ -9552,6 +9552,34 @@ await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm /
   const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
   ok(/addEventListener\("push"/.test(sw) && /notificationclick/.test(sw) && /rpPush/.test(sw), "Service Worker ohne Push-Empfang");
   await rp(`openChPage = window.__ocp; pushBrauchtHome = window.__pb; delete Notification.permission; PUSH.on = false; PUSH.vapid = ""; PUSH.cfg = false; lsSet("rp-pushpv", ""); CH.byId = {}; CH.list = []; CH.got = false; true`);
+});
+
+await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zeilen), ohne Vorschau nur Anzahl, Zahl am App-Symbol", async () => {
+  await seed();
+  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
+  const a = sw.indexOf("function pushMerge("), b = sw.indexOf("\n}\n", a) + 3;
+  ok(a > 0 && b > a, "pushMerge fehlt im Service Worker");
+  const r = await page.evaluate((src) => { const pushMerge = new Function(src + "; return pushMerge;")();
+    const g = (body, wer) => ({ title: wer + " in Tokio 2027", body, wer, grp: 1, gname: "Tokio 2027", cid: "g1" });
+    let m = pushMerge(null, g("Foto", "Max")); const eins = m;
+    for (const [t, w] of [["Sieht super aus!", "Anna"], ["Wer kommt mit?", "Lena"], ["Treffen 19 Uhr am Hotel?", "Max"]]) m = pushMerge({ n: m.n, L: m.L }, g(t, w));
+    const e1 = pushMerge(null, { title: "Lena", body: "Bist du schon gelandet?", wer: "Lena" }), e2 = pushMerge({ n: e1.n, L: e1.L }, { title: "Lena", body: "Ruf mich kurz an", wer: "Lena" });
+    const np = pushMerge({ n: 1, L: ["Neue Nachricht von Lena"] }, { title: "Lena", body: "Neue Nachricht von Lena", wer: "Lena", np: 1 });
+    return { eins, m, e2, np }; }, sw.slice(a, b));
+  ok(r.eins.title === "Max in Tokio 2027" && r.eins.body === "Foto" && r.eins.n === 1, "Erste Mitteilung falsch: " + JSON.stringify(r.eins));
+  ok(r.m.title === "Tokio 2027 · 4 neue" && r.m.body === "Anna: Sieht super aus!\nLena: Wer kommt mit?\nMax: Treffen 19 Uhr am Hotel?", "Gruppe nicht zusammengefasst: " + JSON.stringify(r.m));
+  ok(r.e2.title === "Lena · 2 neue" && r.e2.body === "Bist du schon gelandet?\nRuf mich kurz an", "Einzelchat nicht zusammengefasst: " + JSON.stringify(r.e2));
+  ok(r.np.title === "Lena · 2 neue" && r.np.body === "2 neue Nachrichten von Lena", "Ohne Vorschau zeigt Text: " + JSON.stringify(r.np));
+  // Zahl am App-Symbol = ungelesene, nicht stumme Chats
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__bd = []; window.__sab = navigator.setAppBadge; window.__cab = navigator.clearAppBadge;
+    navigator.setAppBadge = function(n){ window.__bd.push(n); return Promise.resolve(); }; navigator.clearAppBadge = function(){ window.__bd.push(0); return Promise.resolve(); };
+    PUSHBADGE = -1; var t = Date.now();
+    CH.list = [{id:"b1", members:["u_me","u_x"], last:{at:t, from:"u_x"}}, {id:"b2", members:["u_me","u_y"], last:{at:t, from:"u_y"}}, {id:"b3", members:["u_me","u_z"], last:{at:t, from:"u_z"}, mute:{u_me:true}}, {id:"b4", members:["u_me","u_w"], last:{at:t, from:"u_me"}}];
+    CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true; chBadge(); true`);
+  ok(await rp(`window.__bd[window.__bd.length-1]===2`), "Zahl am App-Symbol falsch: " + await rp(`JSON.stringify(window.__bd)`));
+  await rp(`CH.list.forEach(function(c){ c.last.from = "u_me"; }); chBadge(); true`);
+  ok(await rp(`window.__bd[window.__bd.length-1]===0`), "Zahl am App-Symbol nicht gelöscht: " + await rp(`JSON.stringify(window.__bd)`));
+  await rp(`navigator.setAppBadge = window.__sab; navigator.clearAppBadge = window.__cab; PUSHBADGE = -1; CH.list = []; CH.byId = {}; CH.got = false; true`);
 });
 
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {

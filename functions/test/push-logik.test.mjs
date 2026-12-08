@@ -22,14 +22,21 @@ test("stumm: Chat stumm oder Chat-Mitteilungen aus", () => {
   assert.equal(stumm(null, { off: { chat: true } }), true);
   assert.equal(stumm({ mute: false }, { off: {} }), false);
 });
-test("inhalt: Einzelchat, Gruppe, Reisechat, Sprachnachricht", () => {
+test("inhalt (Gestaltung A): Einzelchat, Gruppe „Max in …“, Reisechat, Arten", () => {
   const c = { members: ["a", "b"], names: { a: "Anna" } };
-  assert.deepEqual(inhalt(c, { from: "a", t: "Hallo  du" }, "a_b"), { title: "Anna", body: "Hallo du", tag: "chat-a_b", cid: "a_b" });
-  const g = { grp: true, name: "Lissabon", names: { a: "Anna" } };
-  assert.equal(inhalt(g, { from: "a", t: "Wo seid ihr?" }, "g1").body, "Anna: Wo seid ihr?");
-  assert.equal(inhalt(g, { from: "a", t: "x" }, "g1").title, "Lissabon");
-  assert.equal(inhalt({ grp: true, trip: "t1", name: "" }, { from: "a", t: "x" }, "gt1").title, "Reisechat");
-  assert.equal(inhalt(c, { from: "a", t: "", vo: { id: "v" } }, "a_b").body, "Sprachnachricht");
+  assert.deepEqual(inhalt(c, { from: "a", t: "Hallo  du" }, "a_b"), { title: "Anna", body: "Hallo du", tag: "chat-a_b", cid: "a_b", wer: "Anna" });
+  const g = { grp: true, name: "Tokio 2027", names: { a: "Max" } };
+  const gi = inhalt(g, { from: "a", t: "Wo seid ihr?" }, "g1");
+  assert.equal(gi.title, "Max in Tokio 2027");
+  assert.equal(gi.body, "Wo seid ihr?");
+  assert.equal(gi.grp, 1); assert.equal(gi.gname, "Tokio 2027");
+  assert.equal(inhalt({ grp: true, trip: "t1", name: "", names: { a: "Max" } }, { from: "a", t: "x" }, "gt1").title, "Max in Reisechat");
+  assert.equal(inhalt(c, { from: "a", t: "", vo: { id: "v", d: 14.2 } }, "a_b").body, "Sprachnachricht · 0:14");
+  assert.equal(inhalt(c, { from: "a", t: "", photo: { n: "Senso-ji" } }, "a_b").body, "Foto · Senso-ji");
+  assert.equal(inhalt(c, { from: "a", t: "", al: [{}, {}, {}] }, "a_b").body, "3 Fotos");
+  assert.equal(inhalt(c, { from: "a", t: "", place: { n: "Shibuya Sky" } }, "a_b").body, "Ort · Shibuya Sky");
+  assert.equal(inhalt(c, { from: "a", t: "", poll: { q: "Welches Restaurant?", o: [{}, {}, {}] } }, "a_b").body, "Abstimmung: Welches Restaurant? · 3 Optionen");
+  assert.equal(inhalt(c, { from: "a", t: "Schau mal", photo: { n: "x" } }, "a_b").body, "Schau mal"); // Text geht vor
   assert.ok(inhalt(c, { from: "a", t: "x".repeat(500) }, "a_b").body.length <= 140);
 });
 test("abo: nur gültige https-Abos", () => {
@@ -41,7 +48,8 @@ test("inhalt ohne Vorschau: kein Text auf dem Sperrbildschirm", () => {
   const c = { members: ["a", "b"], names: { a: "Anna" } };
   assert.equal(inhalt(c, { from: "a", t: "Geheim" }, "a_b", false).body, "Neue Nachricht von Anna");
   const g = { grp: true, name: "Lissabon", names: { a: "Anna" } };
-  assert.equal(inhalt(g, { from: "a", t: "Geheim" }, "g1", false).body, "Anna: Neue Nachricht");
+  const gn = inhalt(g, { from: "a", t: "Geheim" }, "g1", false);
+  assert.equal(gn.body, "Neue Nachricht"); assert.equal(gn.title, "Anna in Lissabon"); assert.equal(gn.np, 1);
 });
 test("bremsStufe: stufenweise", () => {
   assert.equal(bremsStufe({ costAmount: 1.99, budgetAmount: 2 }), 0);

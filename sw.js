@@ -1,5 +1,5 @@
 // Reiseplan – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v849";
+const VERSION = "reiseplan-v850";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -85,24 +85,51 @@ self.addEventListener("fetch", (e) => {
 });
 
 // ---------- Push-Mitteilungen (Server: functions/index.js pushChat) ----------
-// Inhalt {title, body, tag, cid} kommt verschlüsselt vom eigenen Server. iOS verlangt zu jedem Push eine sichtbare Mitteilung.
+// Inhalt {title, body, tag, cid, wer, grp?, gname?, np?} kommt verschlüsselt vom eigenen Server. iOS verlangt zu jedem Push eine sichtbare Mitteilung.
+// Gestaltung B (Ferdinand 08.12.2026): je Chat EINE Mitteilung; weitere Nachrichten werden zusammengefasst („Tokio 2027 · 4 neue“, letzte 3 Zeilen).
+// pushMerge ist rein (ohne Service-Worker-Teile), damit der Klicktest sie prüfen kann.
+function pushMerge(prev, d) {
+  const cl = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
+  const wer = cl(d.wer, 40), body = cl(d.body || "Neue Nachricht", 200);
+  const zeile = d.grp && !d.np ? (wer ? wer + ": " : "") + body : body;
+  const p = prev && typeof prev === "object" ? prev : {};
+  const n = (+p.n || 0) + 1, L = (Array.isArray(p.L) ? p.L : []).concat([zeile]).slice(-3);
+  if (n < 2) return { title: cl(d.title || "Reiseplan", 80), body, n, L };
+  const kopf = cl(d.grp ? d.gname || d.title : wer || d.title, 60) + " · " + n + " neue";
+  // ohne Vorschau: kein Text, nur die Anzahl
+  return { title: kopf, body: d.np ? n + " neue Nachrichten" + (!d.grp && wer ? " von " + wer : "") : L.join("\n"), n, L };
+}
+// Zahl am App-Symbol = Chats mit offener Mitteilung (die App setzt beim Öffnen die echte Zahl ungelesener Chats)
+function pushBadge() {
+  if (!self.navigator || !self.navigator.setAppBadge) return Promise.resolve();
+  return self.registration.getNotifications().then((L) => {
+    const n = new Set(L.map((x) => x.tag).filter((t) => /^chat-/.test(t))).size;
+    return n ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge();
+  }).catch(() => {});
+}
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
-  const title = String(d.title || "Reiseplan").slice(0, 80);
   const cid = /^[A-Za-z0-9_-]{1,80}$/.test(String(d.cid || "")) ? d.cid : "";
-  e.waitUntil(self.registration.showNotification(title, {
-    body: String(d.body || "Neue Nachricht").slice(0, 200),
-    tag: cid ? "chat-" + cid : "rp",
-    renotify: true,
-    icon: "./icons/icon-192.png",
-    badge: "./icons/icon-192.png",
-    data: { cid },
-  }));
+  const tag = cid ? "chat-" + cid : "rp";
+  const reg = self.registration;
+  e.waitUntil((reg.getNotifications ? reg.getNotifications({ tag }).catch(() => []) : Promise.resolve([])).then((alt) => {
+    const prev = alt && alt.length ? alt[alt.length - 1].data : null;
+    const m = pushMerge(cid ? prev : null, d);
+    return reg.showNotification(m.title, {
+      body: m.body,
+      tag,
+      renotify: true,
+      icon: "./icons/icon-192.png",
+      badge: "./icons/icon-192.png",
+      data: { cid, n: m.n, L: m.L },
+    });
+  }).then(pushBadge));
 });
 // Tipp auf die Mitteilung: offene App nach vorn holen und den Chat öffnen, sonst App mit ?chat=ID starten
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  pushBadge();
   const cid = e.notification.data && e.notification.data.cid;
   const ziel = new URL("./" + (cid ? "?chat=" + encodeURIComponent(cid) : ""), self.registration.scope).href;
   const neu = new URL("./neu/", self.registration.scope).pathname;

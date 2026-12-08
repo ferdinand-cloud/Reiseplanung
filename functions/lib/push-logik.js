@@ -40,29 +40,39 @@ export function stumm(cfg, pref) {
 
 function kurz(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
 
-/** Inhalt der Mitteilung: Titel = Absender (Gruppe: Gruppenname), Text = Nachricht oder Art.
+function dauer(s) { s = Math.max(0, Math.round(+s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+/** Art der Nachricht in Worten, wenn sie keinen Text hat (Gestaltung A, Ferdinand 08.12.2026) */
+export function art(msg) {
+  if (msg.vo) return "Sprachnachricht" + (+msg.vo.d > 0 ? " · " + dauer(msg.vo.d) : "");
+  if (Array.isArray(msg.al)) return msg.al.length > 1 ? msg.al.length + " Fotos" : "Foto";
+  if (msg.photo) return "Foto" + (msg.photo.n ? " · " + kurz(msg.photo.n, 60) : "");
+  if (msg.poll) { const n = Array.isArray(msg.poll.o) ? msg.poll.o.length : 0; return "Abstimmung: " + kurz(msg.poll.q, 90) + (n ? " · " + n + " Optionen" : ""); }
+  if (msg.day) return "Tag geteilt" + (msg.day.dt ? " · " + kurz(msg.day.dt, 30) : "");
+  if (msg.place) return "Ort · " + kurz(msg.place.n || msg.place.name, 90);
+  return "Neue Nachricht";
+}
+
+/** Inhalt der Mitteilung (Gestaltung A, wie iMessage): Einzelchat Titel = Absender, Gruppe Titel = „Max in Tokio 2027“;
+    Text = Nachricht oder Art. Zusätzlich für das Zusammenfassen im Service Worker (Gestaltung B):
+    wer (Absender), grp/gname (Gruppe), np (keine Vorschau).
     vorschau = false („nur Neue Nachricht von …“, Einstellung je Person push/{uid}.pv === "name"): kein Inhalt auf dem Sperrbildschirm */
 export function inhalt(chat, msg, cid, vorschau = true) {
   const names = (chat && chat.names) || {};
-  const wer = kurz(names[msg.from] || "Neue Nachricht", 40);
+  const wer = kurz(names[msg.from] || "Jemand", 40);
   const grp = !!(chat && chat.grp);
   const gname = grp ? kurz(chat.name || (chat.trip ? "Reisechat" : "Gruppe"), 40) : "";
-  let text = vorschau ? kurz(msg.t, 140) : "Neue Nachricht";
+  let text = vorschau ? (kurz(msg.t, 140) || art(msg)) : "Neue Nachricht";
   if (!vorschau && !grp) text = "Neue Nachricht von " + wer;
-  if (!text) {
-    if (msg.vo) text = "Sprachnachricht";
-    else if (msg.photo || msg.al) text = "Foto";
-    else if (msg.poll) text = "Abstimmung: " + kurz(msg.poll.q, 100);
-    else if (msg.day) text = "Tag geteilt";
-    else if (msg.place) text = "Ort: " + kurz(msg.place.n || msg.place.name, 100);
-    else text = "Neue Nachricht";
-  }
-  return {
-    title: grp ? gname : wer,
-    body: grp ? wer + ": " + text : text,
-    tag: "chat-" + cid,     // gleiche Unterhaltung ersetzt die vorige Mitteilung
+  const o = {
+    title: grp ? kurz(wer + " in " + gname, 80) : wer,
+    body: text,
+    tag: "chat-" + cid,     // gleiche Unterhaltung: Service Worker fasst zusammen („4 neue“)
     cid,
+    wer,
   };
+  if (grp) { o.grp = 1; o.gname = gname; }
+  if (!vorschau) o.np = 1;
+  return o;
 }
 
 /** Abo aus Firestore → Format für web-push */

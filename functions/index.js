@@ -87,7 +87,7 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
       const a = abo(s.data());
       if (!a) return;
       try {
-        await webpush.sendNotification(a, payload, { TTL: 86400, urgency: "high", topic: ("c" + cid).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) });
+        await webpush.sendNotification(a, payload, { TTL: 86400, urgency: "high" }); // ohne topic: jede Nachricht kommt an, der Service Worker zählt sie („4 neue“)
         gesendet++;
       } catch (e) {
         // Gerät abgemeldet / Abo abgelaufen → Eintrag löschen
