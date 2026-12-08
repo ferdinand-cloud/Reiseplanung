@@ -7405,12 +7405,148 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
 #sbMap i:nth-child(1){height:100%;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 55%,transparent)}
 #sbMap i:nth-child(2){height:84%;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 50%,transparent)}
 #sbMap i:nth-child(3){height:68%;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 0,#000 45%,transparent)}
+#sbMap.off,body.profopen #sbMap,body.sheetfull #sbMap{display:none}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)} }
 :root[data-theme="dark"] #sbMap{background:linear-gradient(180deg,rgba(18,18,20,.5) 0,rgba(18,18,20,.34) 50%,rgba(18,18,20,0) 100%)}
 /* iOS-Fehler (WebKit 301108/301994, IMG_3339): Reicht die App vom Home-Bildschirm unter die Statusleiste, gibt iOS der Seite eine um die Statusleiste zu kurze Fläche –
    alles endet zu früh, unten bleibt ein leerer Balken. Die kurze Fläche gilt nur, solange das Dokument kürzer als der Bildschirm ist: html mindestens bildschirmhoch → iOS gibt die ganze Fläche frei.
    Deckel 100lvh: ohne Statusleiste über der Seite (alte Installation) bleibt alles wie bisher, die Seite wird nie scrollbar. */
 @media (display-mode: standalone), (display-mode: fullscreen){ html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))} }
+
+/* ---------- Kartenansicht Vorschlag 1 „Tageskapsel, Auswahl schwebt“ (Ferdinand 08.12.2026, 24-karte-v1.js) ---------- */
+.kvtop,.kvline,.kvplan,.kvsel,.kvbar{display:none}
+body.k2e .kvtop{display:flex;align-items:center;gap:8px;position:fixed;z-index:16;top:calc(env(safe-area-inset-top,0px) + 8px);left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));pointer-events:none}
+body.k2e .kvtop>*{pointer-events:auto}
+.kv-cap{display:inline-flex;align-items:center;gap:7px;height:40px;min-width:0;padding:0 11px 0 5px;border-radius:20px;color:var(--ink);font:600 15px/1 var(--f-body);cursor:pointer;position:relative;isolation:isolate;
+  background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh);-webkit-tap-highlight-color:transparent}
+.kv-cap::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:var(--lg-glare)}
+.kv-cap:active{transform:scale(.97)}
+.kv-cap b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:600}
+.kv-cap svg{width:12px;height:12px;flex:none;color:var(--muted)}
+.kv-trip{flex:0 1 auto;max-width:46vw}
+.kv-trip .k2th{width:30px;height:30px;flex:none}
+.kv-trip .kv-glob{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--blue,#3b6fd8) 14%,transparent);color:var(--blue,#3b6fd8)}
+.kv-trip .kv-glob svg{width:17px;height:17px;color:inherit}
+.kv-trip .tb-obs svg{width:13px;height:13px;margin-right:3px;vertical-align:-1px}
+.kv-day{flex:none;padding-left:6px}
+.kv-day .k2b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 12.5px/1 var(--f-body);flex:none}
+.kv-day .k2b.ab{background:conic-gradient(var(--c1) 0 25%,var(--c2) 25% 50%,var(--c3) 50% 75%,var(--c4) 75%)}
+.kv-mode{display:inline-flex;gap:2px;padding:3px;border-radius:21px;flex:none;position:relative;isolation:isolate;background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh)}
+.kv-mode button{width:34px;height:34px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:none;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+.kv-mode button svg{width:19px;height:19px}
+.kv-mode button[aria-pressed=true]{background:var(--ink);color:var(--bg,#fff)}
+body.profopen .kvtop,body.navon .kvtop,body.sheetfull .kvtop,body.srch-open .kvtop,body.mapspace .kvtop{visibility:hidden}
+/* Tageslinie links, senkrecht mittig zwischen Kopfleiste und KI */
+body.k2e .kvline:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;position:fixed;z-index:15;left:max(12px,env(safe-area-inset-left,0px));width:46px;padding:7px 0;border-radius:23px;isolation:isolate;
+  background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh)}
+.kvline::before{content:"";position:absolute;left:50%;top:22px;bottom:22px;width:2px;margin-left:-1px;background:color-mix(in srgb,var(--ink) 14%,transparent);z-index:-1;border-radius:1px}
+.kv-st{position:relative;width:32px;height:32px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--dc);color:#fff;font:700 13.5px/1 var(--f-body);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18);-webkit-tap-highlight-color:transparent}
+.kv-st i{font-style:normal}
+.kv-st.slot{background:var(--sheet,#fff);color:var(--muted);box-shadow:inset 0 0 0 1.6px color-mix(in srgb,var(--dc) 70%,transparent)}
+.kv-st.dn{background:var(--sheet,#fff);color:var(--dc);box-shadow:inset 0 0 0 1.8px var(--dc)}
+.kv-st.dn svg{width:15px;height:15px}
+body.ro .kv-st.nx{box-shadow:0 0 0 3px var(--sheet,#fff),0 0 0 5px var(--dc)}
+.kv-st:active{transform:scale(.92)}
+.kv-nxl{position:absolute;left:44px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;white-space:nowrap;color:var(--ink);background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh);pointer-events:none}
+.kv-nxl b{font:600 13.5px/1.2 var(--f-body)}
+.kv-nxl small{display:inline-flex;align-items:center;gap:3px;font:500 12px/1 var(--f-body);color:var(--muted)}
+.kv-nxl small svg{width:13px;height:13px}
+.kv-more{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--sheet,#fff);color:var(--muted);font:700 11.5px/1 var(--f-body);box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--ink) 22%,transparent);cursor:pointer}
+.kv-add{width:30px;height:30px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);cursor:pointer}
+.kv-add svg{width:16px;height:16px}
+body.profopen .kvline,body.navon .kvline,body.sheetfull .kvline,body.srch-open .kvline,body.k2tm .kvline,body.mapspace .kvline,body.kvp-on .kvline{visibility:hidden}
+/* Kompakter Plan: nur Orte und Etappen */
+body.k2e .kvplan:not([hidden]){display:flex;flex-direction:column;position:fixed;z-index:24;left:max(12px,env(safe-area-inset-left,0px));width:min(262px,calc(100vw - 90px));padding:10px 8px 8px;border-radius:22px;isolation:isolate;
+  background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh),0 18px 50px rgba(0,0,0,.14);animation:kvIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes kvIn{from{opacity:0;transform:scale(.94) translateX(-12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){ body.k2e .kvplan:not([hidden]){animation:none} }
+.kvp-x{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;border:0;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);font:500 17px/1 var(--f-body);cursor:pointer;z-index:2}
+.kvp{list-style:none;margin:0;padding:0 2px;overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1}
+.kvp-r{position:relative}
+.kvp-st{display:flex;align-items:center;gap:10px;width:100%;padding:5px 30px 5px 2px;border:0;background:none;text-align:left;color:var(--ink);cursor:pointer;border-radius:12px}
+.kvp-st:active{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.kvp-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--dc);color:#fff;font:700 13px/1 var(--f-body)}
+.kvp-n.slot{background:none;color:var(--muted);box-shadow:inset 0 0 0 1.6px var(--dc)}
+.kvp-r.dn .kvp-n{background:var(--sheet,#fff);color:var(--dc);box-shadow:inset 0 0 0 1.8px var(--dc)}
+.kvp-n svg{width:14px;height:14px}
+.kvp-t{display:grid;gap:2px;min-width:0}
+.kvp-t b{font:600 14.5px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kvp-t small{font:400 12px/1.2 var(--f-body);color:var(--muted)}
+.kvp-r.dn .kvp-t b{color:var(--muted)}
+.kvp-leg{margin-left:16px;padding-left:16px;border-left:2px dotted color-mix(in srgb,var(--ink) 20%,transparent);padding-top:1px;padding-bottom:1px}
+.kvp-lb{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:0;border-radius:11px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--muted);font:600 12.5px/1 var(--f-body);cursor:pointer}
+.kvp-lb svg{width:14px;height:14px}
+.kvp-lb svg:last-child{width:10px;height:10px}
+.kvp-leg.open .kvp-lb{color:var(--ink)}
+.kvp-seg{display:flex;gap:4px;margin:6px 0 4px}
+.kvp-seg button{flex:1;display:grid;justify-items:center;gap:3px;padding:6px 2px;border:0;border-radius:11px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--muted);cursor:pointer}
+.kvp-seg button svg{width:17px;height:17px}
+.kvp-seg button small{font:500 10.5px/1 var(--f-body)}
+.kvp-seg button[aria-checked=true]{background:var(--blue,#3b6fd8);color:#fff}
+.kvp-add{display:flex;align-items:center;gap:10px;margin-top:4px;padding:6px 4px;border:0;background:none;color:var(--muted);font:500 14px/1 var(--f-body);cursor:pointer}
+.kvp-add svg{width:16px;height:16px;margin:0 7px}
+/* Unten: Suche · Wunschliste · Tagebuch in einem Element */
+body.k2e .k2dock .kvbar{display:flex;align-items:center;flex:1;min-width:0;height:52px;padding:0 6px 0 4px;border-radius:26px;position:relative;isolation:isolate;
+  background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh)}
+.kvbar::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:var(--lg-glare)}
+.kv-s{flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;border:0;background:none;color:var(--muted);font:500 16px/1 var(--f-body);text-align:left;cursor:pointer;border-radius:22px}
+.kv-s svg{width:18px;height:18px;flex:none}
+.kv-w{position:relative}
+.kv-w,body.k2e .k2dock .kvbar #sheetOpen{flex:none;width:40px;height:40px;border-radius:50%;padding:0;display:grid;place-items:center;border:0 !important;background:none !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:var(--ink);cursor:pointer;transform:none}
+body.k2e .k2dock .kvbar #sheetOpen::before{display:none}
+.kv-w svg,.kvbar #sheetOpen svg{width:21px;height:21px}
+.kv-w b{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--blue,#3b6fd8);color:#fff;font:700 10px/16px var(--f-body);text-align:center}
+.kv-s:active,.kv-w:active,.kvbar #sheetOpen:active{background:color-mix(in srgb,var(--ink) 7%,transparent) !important}
+body.k2e .ctrl .cg-k2s{display:none !important}
+/* Bereich offen: Auswahl-Kapsel schwebt darüber */
+body.k2e .kvsel:not([hidden]){display:flex;gap:2px;position:fixed;z-index:62;left:50%;transform:translateX(-50%);padding:4px;border-radius:24px;isolation:isolate;
+  background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh),0 10px 30px rgba(0,0,0,.12)}
+.kvsel button{height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border:0;border-radius:20px;background:none;color:var(--ink);font:600 14.5px/1 var(--f-body);cursor:pointer;transition:background .2s,color .2s}
+.kvsel button svg{width:19px;height:19px;flex:none}
+.kvsel button.on{background:var(--blue,#3b6fd8);color:#fff;padding:0 14px 0 12px}
+/* Kopf im Bereich: Reise, Tag und Stift sitzen jetzt oben in der Kopfleiste, Plan|Gemerkt wählt die Kapsel */
+body.k2e #k2h .k2trip,body.k2e #k2h .k2day,body.k2e #k2h .k2pen,body.k2e .k2pg{display:none !important}
+body.k2e #k2h .k2one{justify-content:flex-end}
+body.k2e #k2h{position:absolute;top:8px;right:12px;z-index:3;min-height:0}
+body.k2e .sheet .grab{position:relative;min-height:48px}
+body.kvsel-on .ctrl{opacity:0;pointer-events:none}
+/* Plus-Fächer (Vorschlag 1): runde Knöpfe im Viertelkreis über dem +, Hintergrund unscharf und abgedunkelt */
+.kvscrim{position:fixed;inset:0;z-index:88;background:rgba(245,244,240,.45);-webkit-backdrop-filter:blur(10px) saturate(120%);backdrop-filter:blur(10px) saturate(120%);animation:kvFade .2s ease}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .kvscrim{background:rgba(10,12,16,.45)} }
+:root[data-theme="dark"] .kvscrim{background:rgba(10,12,16,.45)}
+@keyframes kvFade{from{opacity:0}to{opacity:1}}
+#addMenu.kvfan{position:fixed;z-index:90;width:0;height:0;min-width:0;padding:0;margin:0;border:0;background:none !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;overflow:visible;display:block}
+#addMenu.kvfan>button{position:absolute;left:0;top:0;width:76px;min-height:0;margin:-27px 0 0 -38px;padding:0 !important;display:grid;justify-items:center;gap:5px;border:0;background:none;color:var(--ink);font:600 12px/1.1 var(--f-body);transform:translate(var(--fx),var(--fy));animation:kvFanIn .28s cubic-bezier(.2,.9,.25,1.15) both;animation-delay:var(--fd)}
+#addMenu.kvfan>button .ai{width:54px !important;height:54px !important;border-radius:50% !important;display:grid !important;place-items:center;margin:0 !important;background:var(--sheet,#fff) !important;color:var(--ink) !important;box-shadow:0 6px 20px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.08)}
+#addMenu.kvfan>button .ai svg{width:23px !important;height:23px !important}
+#addMenu.kvfan>button.kvf-x{transform:none;animation:none;width:52px;margin:-26px 0 0 -26px}
+#addMenu.kvfan>button.kvf-x .ai,#addMenu.kvfan>button.kvf-x>svg{width:52px;height:52px;padding:14px;border-radius:50%;background:var(--ink);color:var(--bg,#fff);transform:rotate(45deg);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+@keyframes kvFanIn{from{opacity:0;transform:translate(0,0) scale(.4)}to{opacity:1;transform:translate(var(--fx),var(--fy))}}
+@media (prefers-reduced-motion: reduce){ #addMenu.kvfan>button{animation:none} .kvscrim{animation:none} }
+/* Reise-Menü: Stöbern als farbige Zeile unter den Knöpfen */
+body.k2e #tripMenu .tm-brwx{display:flex !important;align-items:center;gap:12px;width:100%;margin:4px 0 10px;padding:12px 12px !important;border:0;border-radius:16px !important;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--blue,#3b6fd8) 11%,var(--sheet,#fff)) !important;cursor:pointer;justify-content:flex-start}
+body.k2e #tripMenu .tm-brwx .tm-bi{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--blue,#3b6fd8);color:#fff}
+body.k2e #tripMenu .tm-brwx .tm-bi svg{width:20px;height:20px}
+body.k2e #tripMenu .tm-brwx .tm-bt{display:grid;gap:2px;flex:1;min-width:0}
+body.k2e #tripMenu .tm-brwx .tm-bt b{font:600 15.5px/1.2 var(--f-body);color:var(--blue,#3b6fd8)}
+body.k2e #tripMenu .tm-brwx .tm-bt small{font:400 12.5px/1.3 var(--f-body);color:var(--muted);text-align:left}
+body.k2e #tripMenu .tm-brwx>svg{width:12px;height:12px;flex:none;color:var(--muted);transform:rotate(-90deg)}
+/* Reise-Menü höher (Ferdinand 17:40): reicht bis unter die Kopfleiste, unten mehr Reisen/Ziele sichtbar */
+body.k2e #tripMenu{top:calc(env(safe-area-inset-top,0px) + 58px) !important}
+body.k2e #tripMenu .tm-body{flex:1;min-height:0}
+/* Tag wählen: Ziele als Inseln */
+.dp-isl{background:var(--sheet,#fff);border-radius:18px;padding:4px 6px 6px;margin:0 0 10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.dp-isl .dp-z{margin:6px 8px 4px}
+.dp-tl:has(.dp-isl)::before{display:none}
+/* Hineinziehen: Linie/Plan leuchtet, Strich zeigt die Stelle */
+.kvline.kvdrop,.kvplan.kvdrop{box-shadow:var(--lg-sh),0 0 0 2.5px var(--blue,#3b6fd8) !important}
+.kvdropbar{position:fixed;z-index:95;height:0;pointer-events:none}
+.kvdropbar::before{content:"";position:absolute;left:0;top:-1.5px;width:38px;height:3px;border-radius:2px;background:var(--blue,#3b6fd8)}
+.kvdropbar span{position:absolute;left:46px;top:-12px;padding:4px 9px;border-radius:10px;background:var(--blue,#3b6fd8);color:#fff;font:600 12px/1.2 var(--f-body);white-space:nowrap}
+.kvsel.kv-no{opacity:0;pointer-events:none}
+/* Startseite „Der Tag“: Kapsel sitzt unter der Kopfleiste der Kartenansicht (Vorschlag 1) */
+body.k2e.sheetmin #stsBox.st-o{top:calc(env(safe-area-inset-top,0px) + 58px)}
+.kvp-seg button small{color:inherit}
 /*@@ ende @@*/
 </style>
 </head>
@@ -7461,6 +7597,10 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
 <div class="tripmenu" id="mainMenu" hidden><button type="button" data-act="opentrips"><span>Reisen <b class="mbadge" id="invBadge" hidden></b></span><small>Private, gemeinsame Reisen, Anfragen</small></button><button type="button" data-act="openfriends"><span>Follower <b class="mbadge" id="frBadge" hidden></b></span><small>Follower, Gefolgt, Leute suchen</small></button><button type="button" data-act="openacct"><span>Mein Konto</span><small>Anmeldung, Abgleich, Einstellungen</small></button></div>
 
 <nav class="rail" id="rail" aria-label="Reisetage"></nav>
+<div class="kvtop" id="kvTop" role="group" aria-label="Reise, Tag und Modus"></div>
+<nav class="kvline" id="kvLine" aria-label="Stopps des Tages" hidden></nav>
+<div class="kvplan" id="kvPlan" role="dialog" aria-label="Plan des Tages" hidden></div>
+<div class="kvsel" id="kvSel" role="tablist" aria-label="Suche, Wunschliste oder Tagebuch" hidden></div>
 <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <input type="file" id="libIn" accept="image/*,image/heic,image/heif" multiple hidden>
 <div class="ctrl" id="ctrl">
@@ -7543,7 +7683,7 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
   </div>
   <div class="body" id="body"></div>
 </section>
-<div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button><button type="button" id="sheetOpen" aria-label="Planung öffnen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5-5 5 5"/></svg><span>Planung</span></button><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
+<div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="KI-Assistent" title="KI-Assistent"><svg class="ai-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4L4 10.5l4.4-1.6z"/><path d="M17.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></button><div class="kvbar" id="kvBar"><button type="button" class="kv-s" id="kvSrch" data-act="kvsrch" aria-label="Suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><span>Suchen</span></button><button type="button" class="kv-w" id="kvWish" data-act="kvwish" aria-label="Wunschliste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg><b id="kvWn" hidden></b></button><button type="button" id="sheetOpen" aria-label="Tagebuch öffnen"></button></div><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
 
 <script>
 (function(){
@@ -17764,7 +17904,12 @@ var srch = {q:"", res:[], web:[], busy:false, cat:""}, srchT = null;
 var SRCAT = {essen:["amenity:restaurant","amenity:fast_food","amenity:food_court"], cafe:["amenity:cafe","shop:bakery","amenity:ice_cream","shop:confectionery"], bar:["amenity:bar","amenity:pub","amenity:biergarten","amenity:nightclub"],
   kultur:["tourism:museum","tourism:gallery","amenity:theatre","amenity:arts_centre","amenity:cinema"], aussicht:["tourism:viewpoint"], sight:["tourism:attraction","historic:monument","historic:memorial","amenity:place_of_worship","tourism:artwork"],
   park:["leisure:park","leisure:garden","tourism:zoo"], shop:["shop"], erlebnis:["leisure:sports_centre","leisure:fitness_centre","amenity:spa","leisure:water_park","tourism:theme_park","leisure:bowling_alley"], hotel:["tourism:hotel","tourism:hostel","tourism:guest_house","tourism:motel","tourism:apartment"]};
-function srchCatOk(r){ return !srch.cat || r.kind==="web" || r.c===srch.cat; }
+/* Arten mit Mehrfachauswahl (Ferdinand 08.12.2026): srch.cat = gewählte Arten mit Komma getrennt, "" = alle */
+function srCats(){ return srch.cat ? srch.cat.split(",").filter(Boolean) : []; }
+function srCatOn(c){ return srCats().indexOf(c) > -1; }
+function srCatToggle(v){ if(!v){ srch.cat = ""; return; } var L = srCats(), i = L.indexOf(v); if(i > -1) L.splice(i, 1); else L.push(v); srch.cat = L.join(","); }
+function srCatName(lang){ var L = srCats(); if(!L.length) return "Alle Arten"; if(L.length===1) return lang ? CATNAME[L[0]] : (SRSHORT[L[0]] || CATNAME[L[0]]).replace("\u00AD", ""); return lang ? L.map(function(c){ return CATNAME[c]; }).join(", ") : L.length+" Arten"; }
+function srchCatOk(r){ var L = srCats(); return !L.length || r.kind==="web" || L.indexOf(r.c) > -1; }
 /* Worin gesucht wird: Alle · Meine Reise (Plan & Wunschliste) · Neu entdecken (Karte & weitere Orte); gemerkt auf diesem Gerät */
 srch.src = (function(){ var v = lsGet("rp-sr-src")||""; return v==="mine" || v==="neu" ? v : ""; })();
 function srKindOk(r){ return srch.src==="mine" ? r.kind==="place" : srch.src==="neu" ? r.kind!=="place" : true; }
@@ -17828,8 +17973,8 @@ function openSrRad(btn){
 }
 /* Art als Menü in der Filterzeile – nur beim Tippen, wenn die Reihe der Arten-Knöpfe ausgeblendet ist (Ferdinand 07.12.2026) */
 function openSrCat(btn){
-  jpPopover("srcatm", btn, "<div class=\"vp-h\">Art</div>"+[["", "Alle Arten"]].concat(CATS.filter(function(c){ return c[0]!=="event"; })).map(function(c){ var on = (srch.cat||"")===c[0];
-    return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srcatset\" data-v=\""+c[0]+"\" aria-checked=\""+on+"\"><span class=\"sr-mic\""+(c[0] ? " style=\"--cc:"+catCol(c[0])+"\"" : "")+">"+(c[0] ? icon(c[0]) : SRALL)+"</span><span class=\"cm-t\"><b>"+esc(c[1])+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srcatm");
+  jpPopover("srcatm", btn, "<div class=\"vp-h\">Art</div>"+[["", "Alle Arten"]].concat(CATS.filter(function(c){ return c[0]!=="event"; })).map(function(c){ var on = c[0] ? srCatOn(c[0]) : !srch.cat;
+    return "<button type=\"button\" role=\""+(c[0] ? "menuitemcheckbox" : "menuitemradio")+"\" data-act=\"srcatset\" data-v=\""+c[0]+"\" aria-checked=\""+on+"\"><span class=\"sr-mic\""+(c[0] ? " style=\"--cc:"+catCol(c[0])+"\"" : "")+">"+(c[0] ? icon(c[0]) : SRALL)+"</span><span class=\"cm-t\"><b>"+esc(c[1])+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srcatm");
 }
 function srchMapCenter(){ if(map){ var c = map.getCenter(); return {la:c.lat, lo:c.lng}; } var h = T().hotels.filter(hasLoc)[0]; return h || {la:40.758, lo:-73.985}; }
 function srchLocal(q){
@@ -17870,14 +18015,14 @@ function srchWeb(q){
   srchT = setTimeout(function(){
     var C = srchCenter(), qq = q, rad0 = srch.rad, bb = "";
     if(rad0){ var dla = rad0/111320, dlo = rad0/(111320*Math.cos(C.la*Math.PI/180)); bb = "&bbox="+[(C.lo-dlo).toFixed(4), (C.la-dla).toFixed(4), (C.lo+dlo).toFixed(4), (C.la+dla).toFixed(4)].join(","); }
-    var tagq = srch.cat && SRCAT[srch.cat] ? SRCAT[srch.cat].map(function(x){ return "&osm_tag="+encodeURIComponent(x); }).join("") : "", cat0 = srch.cat;
+    var tagq = srCats().reduce(function(a, c){ return a.concat(SRCAT[c] || []); }, []).map(function(x){ return "&osm_tag="+encodeURIComponent(x); }).join(""), cat0 = srch.cat, cat1 = srCats().length===1 ? cat0 : "";
     fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit="+(tagq ? 12 : 8)+"&lang=de&lat="+C.la.toFixed(4)+"&lon="+C.lo.toFixed(4)+bb+tagq).then(function(r){ return r.json(); }).then(function(j){
       if(srch.q!==qq || srch.cat!==cat0 || srch.rad!==rad0) return;
       var seen = {}; srch.res.forEach(function(r){ seen[norm(r.n)] = 1; });
       srch.web = (j.features||[]).map(function(f){ var pr = f.properties||{}, co = f.geometry && f.geometry.coordinates; if(!co) return null;
         var str = [pr.street, pr.housenumber].filter(Boolean).join(" "), nm = pr.name || str; if(!nm || seen[norm(nm)]) return null;
         if(!srInRad({la:co[1], lo:co[0]}, C)) return null; seen[norm(nm)] = 1;
-        return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:[pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat0 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
+        return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:[pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat1 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
       }).filter(Boolean);
       renderSearch(false);
     }).catch(function(){});
@@ -17900,8 +18045,8 @@ function renderSearch(focus){
     var srn0 = SRSRC().filter(function(x){ return x[0]===srch.src; })[0], srn = srch.src==="neu" ? "Neu" : srch.src ? srn0[1] : "Überall"; // kurz in der Kapsel, ausführlich im Menü
     // „Suchen in“ als kleine Kapsel in derselben Zeile wie Ort und Umkreis (spart eine ganze Zeile); bei „Meine Reise“ spielen Ort und Umkreis keine Rolle
     sl.innerHTML = "<button type=\"button\" id=\"srSrc\" data-act=\"srsrcpick\" aria-haspopup=\"menu\" aria-label=\"Suchen in: "+esc(srn0[1])+"\">"+ic("filter")+"<span><b>"+esc(srn)+"</b></span>"+SRCHEV+"</button>"+(srch.src==="mine" ? "" : "<button type=\"button\" data-act=\"srlocpick\" aria-haspopup=\"menu\" aria-label=\"Suchen bei: "+esc(srLocName())+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 18s5.5-5.2 5.5-9.5a5.5 5.5 0 0 0-11 0C4.5 12.8 10 18 10 18z\"/><circle cx=\"10\" cy=\"8.5\" r=\"2\"/></svg><span><b>"+esc(srLocName())+"</b></span>"+SRCHEV+"</button>"+
-      "<button type=\"button\" data-act=\"srradpick\" aria-haspopup=\"menu\" aria-label=\"Umkreis: "+rl+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"7\" stroke-dasharray=\"2.5 2.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/></svg><span><b>"+rl+"</b></span>"+SRCHEV+"</button>"+(srch.q.trim() ? "<button type=\"button\" id=\"srCatBtn\" data-act=\"srcatpick\" aria-haspopup=\"menu\" aria-label=\"Art: "+esc(srch.cat ? CATNAME[srch.cat] : "Alle Arten")+"\"><span><b>"+esc(srch.cat ? (SRSHORT[srch.cat] || CATNAME[srch.cat]).replace("\u00AD","") : "Alle Arten")+"</b></span>"+SRCHEV+"</button>" : "")+""); }
-  var cats = $("srCats"); if(cats) cats.innerHTML = "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\"\" aria-selected=\""+(!srch.cat)+"\" aria-label=\"Alle Arten\"><i>"+SRALL+"</i><span>Alle</span></button>"+CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\""+c[0]+"\" aria-selected=\""+(srch.cat===c[0])+"\" aria-label=\""+esc(c[1])+"\" style=\"--cc:"+catCol(c[0])+"\"><i>"+icon(c[0])+"</i><span>"+esc(SRSHORT[c[0]] || c[1])+"</span></button>"; }).join("");
+      "<button type=\"button\" data-act=\"srradpick\" aria-haspopup=\"menu\" aria-label=\"Umkreis: "+rl+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"7\" stroke-dasharray=\"2.5 2.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/></svg><span><b>"+rl+"</b></span>"+SRCHEV+"</button>"+(srch.q.trim() ? "<button type=\"button\" id=\"srCatBtn\" data-act=\"srcatpick\" aria-haspopup=\"menu\" aria-label=\"Art: "+esc(srCatName(true))+"\"><span><b>"+esc(srCatName())+"</b></span>"+SRCHEV+"</button>" : "")+""); }
+  var cats = $("srCats"); if(cats) cats.innerHTML = "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\"\" aria-selected=\""+(!srch.cat)+"\" aria-label=\"Alle Arten\"><i>"+SRALL+"</i><span>Alle</span></button>"+CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\""+c[0]+"\" aria-selected=\""+srCatOn(c[0])+"\" aria-label=\""+esc(c[1])+"\" style=\"--cc:"+catCol(c[0])+"\"><i>"+icon(c[0])+"</i><span>"+esc(SRSHORT[c[0]] || c[1])+"</span></button>"; }).join("");
   // Beim Tippen brauchen die Treffer den Platz über der Tastatur (am iPhone liegen dort zusätzlich Safaris Leisten): Arten-Reihe ausblenden,
   // solange ein Suchbegriff steht; die Art ist dann als Menü in der Filterzeile wählbar (Ferdinand 07.12.2026: „Suchergebnisse werden nicht angezeigt“)
   var card0 = el.querySelector(".ag-card.srch"); if(card0) card0.classList.toggle("sr-typing", !!q.trim());
@@ -17909,8 +18054,8 @@ function renderSearch(focus){
   var slotRowS = srch.day && !isRO() && dayByKey(srch.day) && !q.trim() && !srch.cat ? "<ul class=\"srlist srslot\"><li><button type=\"button\" class=\"srow\" data-act=\"srslot\"><span class=\"sric\">"+ic("add")+"</span><span class=\"srt\"><b>Platzhalter</b><small>z. B. Mittagessen – Ort später wählen</small></span></button></li></ul>" : "";
   var all = srch.res.concat(srch.web), h = "";
   if(!q.trim() && srch.cat){ var near = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return srKindOk(x.r); });
-    h = near.length ? "<div class=\"srlbl\">"+esc(CATNAME[srch.cat])+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
-      : "<p class=\"note\">Keine "+esc(CATNAME[srch.cat])+" im aktuellen Kartenausschnitt oder in deinem Plan. Gib einen Suchbegriff ein, um weiter zu suchen.</p>";
+    h = near.length ? "<div class=\"srlbl\">"+esc(srCatName(true))+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
+      : "<p class=\"note\">Keine "+esc(srCatName(true))+" im aktuellen Kartenausschnitt oder in deinem Plan. Gib einen Suchbegriff ein, um weiter zu suchen.</p>";
   }
   else if(!q.trim() && srHist().length) h = "<div class=\"srlbl\">Zuletzt gesucht</div><ul class=\"srlist\">"+srHist().map(function(r, i){ return "<li><button type=\"button\" class=\"srow\" data-act=\"srhist\" data-i=\""+i+"\"><span class=\"sric sr-clock\">"+SRCLOCK+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b>"+(r.sub ? "<small>"+esc(r.sub)+"</small>" : "")+"</span>"+(r.la!=null ? "<span class=\"srd\">"+fmtDist(dist(srchCenter(), r))+"</span>" : "")+"</button></li>"; }).join("")+"</ul>";
   else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und die Wunschliste")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, die Wunschliste")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
@@ -17993,7 +18138,7 @@ function canMove(p){ return !!p && !isRO() && hasLoc(p) && (p.own || p.k==="phot
 function movableAt(x, y){
   if(pick || vmPick || viaPick || isRO() || !map || zsOn()) return null;
   var best = null, bd = 26, D = dayByKey(cur);
-  function test(id){ var r = rootOf(id), p = P(r); if(!canMove(p)) return; var q = pt(P(id)), d = Math.hypot(q[0]-x, q[1]-y); if(d < bd){ best = r; bd = d; } }
+  function test(id){ var r = rootOf(id), p = P(r); if(!canMove(p) && !(kv() && kvCanPlan(id))) return; /* Vorschlag 1: Wünsche lassen sich in die Tageslinie ziehen */ var q = pt(P(id)), d = Math.hypot(q[0]-x, q[1]-y); if(d < bd){ best = r; bd = d; } }
   mapDays().forEach(function(dk){ ord(dk).forEach(test); });
   if(wishOn()) mapWishes().forEach(function(w){ test(w.id); });
   PHMK.forEach(test);
@@ -18005,7 +18150,8 @@ function viaOfMv(id){ var a = String(id).split(":"), li = +a[1], vi = +a[2], lp2
 function mvStart(id){
   var x = lp.x, y = lp.y; lpCancel(); lpAt = Date.now();
   var isVia = /^via:/.test(id), vo = isVia && viaOfMv(id), p = isVia ? null : P(id);
-  if(isVia ? !vo || isRO() : !canMove(p)) return;
+  var kvp = !isVia && kv() && kvCanPlan(id);
+  if(isVia ? !vo || isRO() : !canMove(p) && !kvp) return;
   try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
   var g = document.createElement("div"); g.className = "mvghost";
   var ph = isVia ? null : photosOf(id)[0];
@@ -18016,15 +18162,18 @@ function mvStart(id){
   ["dragPan","touchZoomRotate","dragRotate","doubleClickZoom"].forEach(function(h){ try { map[h].disable(); } catch(e){} });
   document.body.classList.add("mving");
   mvMove(x, y);
-  toast("Verschieben: an die neue Stelle ziehen und loslassen", false);
+  toast(kvp ? (canMove(p) ? "In die Tageslinie ziehen zum Einplanen – oder an eine neue Stelle" : "In die Tageslinie links ziehen und loslassen") : "Verschieben: an die neue Stelle ziehen und loslassen", false);
 }
-function mvMove(x, y){ if(!mv) return; mv.x = x; mv.y = y; mv.g.style.transform = "translate3d("+x+"px,"+y+"px,0)"; }
+function mvMove(x, y){ if(!mv) return; mv.x = x; mv.y = y; mv.g.style.transform = "translate3d("+x+"px,"+y+"px,0)"; if(kv()) kvDropHint(x, y, mv.id); }
 function mvEnd(cancel){
   if(!mv) return; var m = mv; mv = null; lpAt = Date.now();
   ["dragPan","touchZoomRotate","dragRotate","doubleClickZoom"].forEach(function(h){ try { map[h].enable(); } catch(e){} });
   document.body.classList.remove("mving");
   m.g.classList.add("drop"); setTimeout(function(){ m.g.remove(); }, 220);
+  if(kv()) kvDropHint(-1, -1);
   if(cancel) return;
+  if(kv() && kvDropAt(m.x, m.y, m.id)) return; // in die Tageslinie gezogen: einplanen
+  if(!/^via:/.test(m.id) && !canMove(P(m.id))) return;
   var gr = $("gl").getBoundingClientRect(), ll = map.unproject([m.x - gr.left, m.y - gr.top]);
   if(/^via:/.test(m.id)){ var vo = viaOfMv(m.id); if(!vo) return; undoSnap = snapshot();
     var vv = legVia(vo.lp[0], vo.lp[1]).slice(); vv.splice(vo.vi, 1); setLegVia(vo.lp[0], vo.lp[1], vv);
@@ -23675,6 +23824,9 @@ function tmHTML(){
   var acts = zs ? "" : acct.user && isViewerOf(S.cur) ? tmRb("opentrip", "", ic("friends", "ii"), "Reise-Details") :
     tmRb("plopen", "", ic("cal", "ii"), "Planer")+tmRb("plsetopen", "", PLGEAR, "Einstellungen")+tmChatBtn(cur)+tmAnBtn(cur);
   if(acts) h += "<div class=\"tm-acts\">"+acts+"</div><div class=\"tm-sep\" aria-hidden=\"true\"></div>";
+  // Vorschlag 1 (Ferdinand 08.12.2026): Stöbern als eigene farbige Zeile direkt unter den Knöpfen statt leise ganz unten
+  var brwTop = k2() && zs!==BRW;
+  if(brwTop) h += "<button type=\"button\" class=\"tm-brw tm-brwx\" data-act=\"brw\"><span class=\"tm-bi\">"+ic("globe")+"</span><span class=\"tm-bt\"><b>Stöbern</b><small>Ohne Reise: Freunde auf der Karte, Reisen anderer</small></span>"+CHEV+"</button>";
   var L = tmLists(), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ids = L[tmTab] || [], zz = tmTab==="z", obT = tmTab==="obs";
   var ph = zz ? "In Zielen suchen" : tmTab==="past" ? "In vergangenen Reisen suchen" : obT ? "In beobachteten Reisen suchen" : "In aktuellen Reisen suchen";
   var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
@@ -23688,7 +23840,7 @@ function tmHTML(){
     return "<button type=\"button\" class=\"tm-row\" "+(zz ? "data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\"" : "data-act=\"trip\" data-trip=\""+esc(id)+"\"")+" data-frn=\""+esc(frn)+"\" aria-current=\""+(id===cur)+"\""+(hid ? " hidden" : "")+">"+ico+"<span class=\"tm-rn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+sb+"</small></span>"+(id===cur ? "<i class=\"ck\">✓</i>" : "")+"</button>"; }).join("");
   var none = zz ? "Noch keine Ziele" : tmTab==="past" ? "Noch keine vergangenen Reisen" : obT ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise";
   h += "<div class=\"tm-list\">"+rows+"<p class=\"tm-none\""+(n ? " hidden" : "")+">"+(ids.length ? "Nichts gefunden" : none)+"</p></div>";
-  if(zs!==BRW) h += "<button type=\"button\" class=\"tm-brw\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Ohne Reise stöbern</span></button>";
+  if(zs!==BRW && !brwTop) h += "<button type=\"button\" class=\"tm-brw\" data-act=\"brw\">"+ic("roam", "ii")+"<span>Ohne Reise stöbern</span></button>";
   return h+"</div>";
 }
 function tmRefresh(){ if(!$("tripMenu").hidden){ $("tripMenu").innerHTML = tmHTML(); tmPh(); placeFloating(); } }
@@ -25199,7 +25351,7 @@ var locSt = null;
 var ICAM = ic("camera");
 var ILIB = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14l4-4 3 3 2-2 4 4\"/></svg>";
 var IPIN = ic("pin");
-function closeAddMenu(){ var m = $("addMenu"); if(m && !m.hidden){ m.hidden = true; locSt = null; } var b = $("camBtn"); if(b) b.setAttribute("aria-expanded", "false"); }
+function closeAddMenu(){ var m = $("addMenu"); if(m && !m.hidden){ m.hidden = true; locSt = null; } if(typeof kvFanOff==="function") kvFanOff(); var b = $("camBtn"); if(b) b.setAttribute("aria-expanded", "false"); }
 function placeAddMenu(){
   var nv = document.body.classList.contains("navon") && $("navAdd") && $("navAdd").offsetParent, m = $("addMenu"), b = (nv ? $("navAdd") : $("camBtn")).getBoundingClientRect();
   // während der Navigation klappt das Menü neben der linken Leiste auf
@@ -25219,6 +25371,7 @@ function openAddPop(){
     "<button type=\"button\" data-act=\"libpick\"><span class=\"ai\">"+ILIB+"</span><span>Foto aus Mediathek</span></button>"+
     "<button type=\"button\" data-act=\"locset\"><span class=\"ai\">"+IPIN+"</span><span>Standort setzen</span></button>";
   m.classList.remove("wide"); placeAddMenu(); m.hidden = false; $("camBtn").setAttribute("aria-expanded", "true");
+  if(typeof kvFan==="function" && kv() && !document.body.classList.contains("navon")) kvFan(); // Vorschlag 1: Fächer am + mit zurücktretendem Hintergrund
 }
 function locStart(){
   var tk = todayKey(), D = dayByKey(tk);
@@ -27357,8 +27510,10 @@ function openDayPop(forId, mv){
   if(zfit) h += "<p class=\"note dp-fit\">"+ic("pin", "ii")+"Passend: Tage in "+esc(zfit.n)+"</p>";
   h += "<div class=\"dp-tl\">";
   ds.forEach(function(d){
-    var zl = ortLbl(d.key); if(zMulti() && zl!==zl0){ var zn = ds.filter(function(x){ return ortLbl(x.key)===zl; }).length;
-      h += "<h5 class=\"dp-z\"><span class=\"dp-zp\">"+ic("pin", "ii")+"</span><b>"+esc(zl || "ohne Ziel")+"</b><small> · "+zn+(zn===1 ? " Tag" : " Tage")+"</small></h5>"; zl0 = zl; }
+    var zl = ortLbl(d.key); if(zMulti() && zl!==zl0){ var zds = ds.filter(function(x){ return ortLbl(x.key)===zl; }), zn = zds.length;
+      // Vorschlag 1 (Ferdinand 17:42): jedes Ziel als eigene Insel mit Name, Anzahl Tage und Zeitraum
+      if(zl0!==null) h += "</div>"; h += "<div class=\"dp-isl\">";
+      h += "<h5 class=\"dp-z\"><span class=\"dp-zp\">"+ic("pin", "ii")+"</span><b>"+esc(zl || "ohne Ziel")+"</b><small> · "+zn+(zn===1 ? " Tag" : " Tage")+(zn > 1 ? " · "+esc(rangeLabel(zds[0].key, zds[zn-1].key)) : "")+"</small></h5>"; zl0 = zl; }
     var ids = T().order[d.key]||[], dn = ids.filter(function(x){ return T().done[x]; }).length;
     var here = dayPopMove && d.key===mvFrom, already = rv.indexOf(d.key) > -1 && !here;
     var fit = zfit && ortsOn(d.key).indexOf(zfit) > -1, on = dayPopMove ? here : dayPopFor ? already : !ao && cur===d.key;
@@ -27366,6 +27521,7 @@ function openDayPop(forId, mv){
       "<span class=\"b"+yel(d)+"\">"+d.n+"</span><span class=\"dt\"><b>"+esc(d.title)+(d.key===tk?" <em>Heute</em>":"")+"</b><small>"+(here ? "aktueller Tag · " : already ? "schon eingeplant · " : "")+(ids.length ? ids.length+(ids.length===1?" Stopp":" Stopps")+(dn?" · "+dn+" erledigt":"") : "noch leer")+(d.hint?" · "+esc(d.hint):"")+"</small></span>"+
       (ids.length ? "<span class=\"dp-bar\" aria-hidden=\"true\"><i style=\"width:"+Math.round(dn*100/ids.length)+"%\"></i></span>" : "")+"</button>";
   });
+  if(zl0!==null) h += "</div>";
   var cp = $("catPop"); cp.innerHTML = h+"</div></div></div>"; cp.hidden = false;
   var b = cp.querySelector(".dp-r[aria-pressed=true]") || cp.querySelector("[aria-pressed=true]");
   if(b){ try { b.focus({preventScroll:true}); } catch(e){ b.focus(); }
@@ -27749,7 +27905,7 @@ document.addEventListener("click", function(e){
     case "demo": openDemo(); break;
     case "pfnew": var tnb = document.createElement("button"); tnb.setAttribute("data-act", "tripnew"); tnb.hidden = true; document.body.appendChild(tnb); tnb.click(); tnb.remove(); if(tdraft) tdraft.back = "prof"; break;
     case "srchclose": closeSearch(); break;
-    case "srcat": srch.cat = t.getAttribute("data-v") || ""; srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
+    case "srcat": srCatToggle(t.getAttribute("data-v") || ""); srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
     case "srchgo": srchGo(+t.getAttribute("data-i")); break;
     case "srhist": srHistGo(+t.getAttribute("data-i")); break;
     case "srsrc": srch.src = t.getAttribute("data-v") || ""; lsSet("rp-sr-src", srch.src); srSet(); break;
@@ -28136,7 +28292,7 @@ document.addEventListener("click", function(e){
     case "srlocpick": openSrLoc(t); break;
     case "srradpick": openSrRad(t); break;
     case "srcatpick": openSrCat(t); break;
-    case "srcatset": srch.cat = t.getAttribute("data-v") || ""; closeJpMore(); srSet(); break;
+    case "srcatset": srCatToggle(t.getAttribute("data-v") || ""); closeJpMore(); srSet(); if(t.getAttribute("data-v") && $("srCatBtn")) openSrCat($("srCatBtn")); break; // Mehrfachauswahl: Menü bleibt offen
     case "srsrcpick": openSrSrc(t); break;
     case "srlocset": var slc = srLocCands()[parseInt(t.getAttribute("data-i"),10)]; if(slc) setSrLoc({k:slc.k, n:slc.n, la:slc.la, lo:slc.lo}); break;
     case "srlocq": var slq = srLocHits[parseInt(t.getAttribute("data-i"),10)]; if(slq) setSrLoc({k:"q:"+slq.n, n:slq.n, sub:slq.sub, la:slq.la, lo:slq.lo}); break;
@@ -29131,7 +29287,7 @@ function stsWeltHTML(){
 function stsEl(){ var el = $("stsBox"); if(!el){ el = document.createElement("div"); el.id = "stsBox"; el.hidden = true; el.setAttribute("data-nowisch", ""); document.body.appendChild(el); stsWire(el); } return el; }
 // Höhe des Elements über der Planungsleiste: Kartenknöpfe, Ausschnitt und Globus rücken darüber (minVisible, globePad)
 function stsLift(){ var el = $("stsBox"); return el && !el.hidden && el.classList.contains("st-u") && el.offsetHeight ? el.offsetHeight + 8 : 0; }
-function stsTopLift(){ var el = $("stsBox"); return el && !el.hidden && el.classList.contains("st-o") && el.offsetHeight ? el.offsetHeight + 6 : 0; }
+function stsTopLift(){ var el = $("stsBox"); return el && !el.hidden && el.classList.contains("st-o") && el.offsetHeight ? Math.max(0, Math.round(el.getBoundingClientRect().bottom - topEdge() - 8) + 6) : 0; } // bis zur Unterkante der Kapsel (sie sitzt unter der Kopfleiste der Karte)
 function stsCam(fn){ var go = function(){ try { fn(); } catch(e){} }; if(mapReady){ go(); return; } var n = 0, t = setInterval(function(){ if(mapReady || ++n > 60){ clearInterval(t); if(mapReady) setTimeout(go, 60); } }, 150); }
 function stsGlobe(id, dur){ if(!map) return; var c = id && S.trips[id] ? tripCenter(S.trips[id]) : null, o = {bearing:0, pitch:0};
   if(c) o.center = [c.lo, Math.max(-35, Math.min(42, c.la))];
@@ -29256,14 +29412,9 @@ var K2NOTE = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" s
 var K2UP = "<svg class=\"k2up\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10l4-4 4 4\"/></svg>";
 function k2Bar(){
   var b = $("sheetOpen"); if(!b) return;
-  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
-  var ttl = zs ? "Orte" : !isRO() ? "Planung" : finJ() ? "Tagebuch" : "Tagesplan"; // bearbeiten = Planung (wie vorher), Ansicht = Tagebuch
-  var sub = "<span class=\"k2s-n\">"+esc(zs===BRW ? "Keine Reise" : k2TripName())+"</span>"+
-    (all ? " <span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage" : d ? " <span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+esc(k2DayLbl(d)) : "");
-  var h = "<span class=\"k2i\">"+K2NOTE+"</span><span class=\"k2t\"><b>"+ttl+"</b><small>"+sub+"</small></span>"+K2UP;
-  if(b.innerHTML!==h) b.innerHTML = h;
-  b.setAttribute("aria-label", ttl+" öffnen – "+b.querySelector("small").textContent);
-  k2Fit(); requestAnimationFrame(k2Fit);
+  // Vorschlag 1 (Ferdinand 08.12.2026): die Leiste ist jetzt das Element Suche · Wunschliste · Tagebuch (24-karte-v1.js); #sheetOpen = Tagebuch-Knopf
+  if(KVBOOK && b.innerHTML!==KVBOOK) b.innerHTML = KVBOOK;
+  if(typeof kvRender==="function") kvRender();
 }
 /* kein angeschnittener Text: passt Reise + Tag nicht in die Leiste, bleibt nur der Tag stehen */
 function k2Fit(){ var s = $("sheetOpen") && $("sheetOpen").querySelector("small"); if(!s || !s.querySelector(".k2b")) return; s.classList.remove("nonm"); var n = s.querySelector(".k2s-n"); if(n && n.scrollWidth > n.clientWidth + 1) s.classList.add("nonm"); }
@@ -29324,6 +29475,7 @@ function k2Place(){
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
   // Entwurf C1 (Ferdinand 07.12.): Reise-Menü als Bereich von unten in fester Höhe – Kopf (Reisefeld + Umschalter) steht immer an derselben Stelle, nur der Inhalt darunter wechselt
   if(pop){ tm.style.left = ""; tm.style.right = ""; tm.style.width = ""; tm.style.bottom = ""; tm.style.maxHeight = ""; tm.style.top = Math.round(topB + 34)+"px"; }
+  if(typeof kvPlace==="function") kvPlace();
 
 }
 function k2TripMenu(btn){
@@ -29733,7 +29885,20 @@ function nbSync(){
     NBU.els = now;
     if(b.classList.contains("nbo")!==open) b.classList.toggle("nbo", open);
     if(b.classList.contains("nbh")!==cover) b.classList.toggle("nbh", cover);
+    sbSync(); clearTimeout(NBU.sbT); NBU.sbT = setTimeout(sbSync, 480); // nach dem Einfahren eines Bereichs noch einmal prüfen
   } finally { NBU.busy = false; }
+}
+/* Glas-Unschärfe unter der Statusleiste (#sbMap) nur, solange dort wirklich die Karte zu sehen ist.
+   Am iPhone schlug die Unschärfe sonst auf Seiten durch, die über der Karte liegen (Profil: Name und Profilbild unscharf, IMG_3345) –
+   Seite, hoher Tagesplan-Bereich, Foto-Ansicht usw. schalten sie ab. Ohne Statusleiste über der Seite (Browser) passiert nichts. */
+function sbSync(){
+  var m = $("sbMap"); if(!m) return;
+  var st = safeTop(), on = false;
+  if(st > 0 && !document.body.classList.contains("profopen")){
+    var e = document.elementFromPoint(Math.round(innerWidth / 2), Math.max(2, Math.round(st / 2)));
+    on = !!(e && (e.id==="map" || (e.closest && e.closest("#map"))));
+  }
+  if(m.classList.contains("off")===on) m.classList.toggle("off", !on);
 }
 (function(){
   var q = 0;
@@ -30045,6 +30210,244 @@ document.addEventListener("click", function(e){
   else if(a==="frlhid"){ var hd = {}; hd[u] = !(FRL.cfg.hid || {})[u]; frlSave({hid:hd}); }
   else if(a==="frlpause"){ if(frlPaused()) frlSave({pause:null}); else { frlSave({pause:frlTs(Date.now() + 3600e3)}); toast("Pausiert bis "+frlHm(Date.now() + 3600e3), false); } }
 }, true);
+/*@@ src/teile/24-karte-v1.js @@*/
+/* ---------- Kartenansicht „Vorschlag 1 · Tageskapsel, Auswahl schwebt“ (Ferdinand 08.12.2026, Runde 6) ----------
+   Nur Telefon hoch (body.k2e). Zielbild: Projektdatei karte-oben/runde-6/1-tageskapsel-schwebende-auswahl.png
+   - Kopfleiste oben (#kvTop): Reise-Kapsel (Reise-Menü), Tageskapsel (Tag wählen), Umschalter Planen (Stift) | Unterwegs (Fußgänger) = Bearbeiten | Ansicht.
+     Rechts oben bleibt frei. Stöbern: nur „Stöbern ⌄“.
+   - Tageslinie links (#kvLine): Stopps des Tages als Kreise, senkrecht mittig zwischen Kopfleiste und KI-Knopf, wächst gleichmäßig nach oben und unten.
+     Zu viele Stopps: erstes/letztes Glied wird ein Sammelkreis „+n“ (Tipp rückt die Linie weiter). Tipp auf die Linie = kompakter Plan (#kvPlan).
+   - Kompakter Plan ohne Kopf: Orte in Reihenfolge, dazwischen je Etappe Verkehrsmittel + Dauer (antippen = Zu Fuß/ÖPNV/Rad/Auto wählen);
+     Ort halten und ziehen sortiert um; Punkte von der Karte/Wunschliste lassen sich in die Linie ziehen (kvDrag).
+   - Unten zwischen KI und +: ein Element Suche · Wunschliste · Tagebuch (#kvBar). Offen schwebt darüber die Auswahl-Kapsel (#kvSel).
+   - + fächert Foto, Mediathek, Ort, Standort auf, der Hintergrund tritt zurück (addMenu.kvfan). */
+function kv(){ return k2(); }
+var KVBOOK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a1.6 1.6 0 0 0-1.6-1.6H5.5A1.5 1.5 0 0 1 4 16.9z\"/><path d=\"M20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a1.6 1.6 0 0 1 1.6-1.6h4.9a1.5 1.5 0 0 0 1.5-1.5z\"/></svg>";
+var KVSTAR = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 3.6 2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z\"/></svg>";
+var KVPEN = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.5 5.5l3 3L8 19H5v-3z\"/><path d=\"M13.5 7.5l3 3\"/></svg>";
+var KVWALK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"13\" cy=\"4.5\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M9 21l2.5-6 2.5 2.5V21M11.5 15l1-5.5-3 1.5-1.5 3M12.5 9.5l2 3 3 1\"/></svg>";
+var KVCHK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg>";
+
+/* ---- Kopfleiste ---- */
+function kvTopRender(){
+  var el = $("kvTop"); if(!el) return;
+  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
+  var h = "<button type=\"button\" class=\"kv-cap kv-trip"+(zs===BRW ? " kv-brw" : "")+"\" id=\"kvTrip\" data-act=\"kvtrip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
+    (zs===BRW ? "<span class=\"k2th kv-glob\">"+ic("globe")+"</span>" : k2TripThumb())+"<b>"+(!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\">"+ic("eye")+"</i>" : "")+esc(k2TripName())+"</b>"+CHEV+"</button>";
+  if(all) h += "<button type=\"button\" class=\"kv-cap kv-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle</b>"+CHEV+"</button>";
+  else if(d){ var dd = parseD(d.key);
+    h += "<button type=\"button\" class=\"kv-cap kv-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(d.wd+" "+dd.getUTCDate()+".")+"</b>"+CHEV+"</button>"; }
+  if(!zs && ownTrip() && !isViewer()){ var m = tripMode();
+    h += "<span class=\"kv-mode\" role=\"group\" aria-label=\"Modus\"><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
+      "<button type=\"button\" data-act=\"tripmode\" data-v=\"view\" aria-pressed=\""+(m==="view")+"\" aria-label=\"Unterwegs\" title=\"Unterwegs\">"+KVWALK+"</button></span>"; }
+  if(el._h!==h){ el._h = h; el.innerHTML = h; fillPhotos(el); }
+}
+
+/* ---- Tageslinie ---- */
+var kvOff = null; // erster sichtbarer Stopp bei vielen Stopps (null = automatisch um den nächsten Stopp)
+function kvStops(){
+  var d = !zsOn() && !noTrip() && !allOn() ? dayByKey(cur) : null; if(!d) return null;
+  return {d:d, ids:ord(cur).filter(function(id){ var p = P(id); return p && p.k!=="hotel"; })};
+}
+function kvNext(ids){ for(var i = 0; i < ids.length; i++) if(!T().done[ids[i]]) return i; return -1; }
+function kvLegOf(id){ var LG = isViewerOf(S.cur) ? [] : dayLegs(cur), li = -1; LG.forEach(function(pr, j){ if(pr[1] && pr[1].id===id) li = j; }); return li; }
+function kvLegMins(a, b){
+  var m = legMode(a, b), s = 0;
+  try {
+    if(m==="walk"){ var wd = walkDist(a, b, legVia(a, b)) || dist(a, b)*1.25; s = wd/1.33; }
+    else if(m==="car"){ var cp = carPath(a, b, legVia(a, b)), ce = cp || carEst(a, b, legVia(a, b)); s = ce.secs; }
+    else if(m==="bike"){ var br = bikeRoute(a, b); s = br.secs || 0; }
+    else { var r = legRoute(a, b, cur); s = r && r.secs || 0; }
+  } catch(e){}
+  return {m:m, min:s ? Math.max(1, Math.round(s/60)) : 0};
+}
+function kvModeIco(m){ return m==="bike" ? LMBIKE : m==="walk" ? LMWALK : m==="ferry" ? LMFERRY : m==="car" ? LMCAR : LMSUB; }
+function kvSpace(){ // Platz zwischen Kopfleiste und KI-Knopf
+  var t = $("kvTop"), a = $("k2ai"), H = window.innerHeight;
+  var top = t && t.offsetHeight ? t.getBoundingClientRect().bottom : 60, bot = a && a.offsetHeight ? a.getBoundingClientRect().top : H - 140;
+  return {top:top, bot:bot};
+}
+function kvLineRender(){
+  var el = $("kvLine"); if(!el) return;
+  var s = kvStops(), ro = isRO();
+  if(!s || (!s.ids.length && ro)){ if(!el.hidden){ el.hidden = true; el._h = ""; } kvPlanClose(); return; }
+  var ids = s.ids, n = ids.length, nx = cur===todayKey() ? kvNext(ids) : -1, sp = kvSpace();
+  var STEP = 40, cap = Math.max(3, Math.floor((sp.bot - sp.top - 24 - (ro ? 0 : 38) - 16) / STEP));
+  var a = 0, b = n; // sichtbarer Ausschnitt [a, b)
+  if(n > cap){
+    var vis = cap - 2, f = kvOff!=null ? kvOff : Math.max(0, (nx < 0 ? 0 : nx) - 1);
+    f = Math.max(0, Math.min(f, n - vis)); a = f; b = f + vis;
+    if(a===1){ a = 0; } if(b===n - 1){ b = n; } // ein einzelner Rest: lieber zeigen als „+1“
+  }
+  var h = "";
+  if(a > 0) h += "<button type=\"button\" class=\"kv-more\" data-act=\"kvshift\" data-to=\""+Math.max(0, a - (b - a))+"\" aria-label=\""+a+" Stopps davor zeigen\">+"+a+"</button>";
+  for(var i = a; i < b; i++){ var id = ids[i], p = P(id), dn = !!T().done[id], isN = i===nx && !ro;
+    var lbl = p.k==="slot" ? "" : stopNo(id, cur);
+    var nxl = ""; // Unterwegs: nächster Stopp mit Name und Gehzeit neben der Linie
+    if(i===nx && ro){ var li = kvLegOf(id), lg = li > -1 ? dayLegs(cur)[li] : null, lm = lg ? kvLegMins(lg[0], lg[1]) : null;
+      nxl = "<span class=\"kv-nxl\" aria-hidden=\"true\"><b>"+esc(p.n||"")+"</b>"+(lm && lm.min ? "<small>"+kvModeIco(lm.m)+lm.min+" min</small>" : "")+"</span>"; }
+    h += "<button type=\"button\" class=\"kv-st"+(dn ? " dn" : "")+(i===nx ? " nx" : "")+(p.k==="slot" ? " slot" : "")+"\" data-act=\"kvplan\" data-id=\""+id+"\" style=\"--dc:"+dayColor(s.d)+"\" aria-label=\""+esc((lbl ? "Stopp "+lbl+": " : "")+(p.n||"Ort"))+(dn ? " (erledigt)" : "")+"\">"+(dn ? KVCHK : "<i>"+(lbl || "·")+"</i>")+nxl+"</button>";
+  }
+  if(b < n) h += "<button type=\"button\" class=\"kv-more\" data-act=\"kvshift\" data-to=\""+b+"\" aria-label=\""+(n - b)+" Stopps danach zeigen\">+"+(n - b)+"</button>";
+  if(!ro) h += "<button type=\"button\" class=\"kv-add\" data-act=\"dayadd\" aria-label=\"Ort zum Tag hinzufügen\">"+ic("plus")+"</button>";
+  if(!n && !ro) h = "<button type=\"button\" class=\"kv-add\" data-act=\"dayadd\" aria-label=\"Ort zum Tag hinzufügen\">"+ic("plus")+"</button>";
+  if(el.hidden) el.hidden = false;
+  if(el._h!==h){ el._h = h; el.innerHTML = h; }
+  kvLinePlace();
+  if(!$("kvPlan").hidden) kvPlanRender();
+}
+function kvLinePlace(){
+  var el = $("kvLine"); if(!el || el.hidden) return; var sp = kvSpace(), hh = el.offsetHeight;
+  var y = Math.round((sp.top + sp.bot)/2 - hh/2); y = Math.max(Math.round(sp.top + 8), y);
+  if(el._y!==y){ el._y = y; el.style.top = y+"px"; }
+}
+
+/* ---- Kompakter Plan (Tipp auf die Linie) ---- */
+var kvLegOpen = -1;
+function kvPlanOpen(){ var P0 = $("kvPlan"); kvLegOpen = -1; P0.hidden = false; document.body.classList.add("kvp-on"); kvPlanRender(); var f = P0.querySelector(".kvp-st"); if(f) try { f.focus({preventScroll:true}); } catch(e){} }
+function kvPlanClose(){ var P0 = $("kvPlan"); if(!P0 || P0.hidden) return; P0.hidden = true; P0.innerHTML = ""; P0._h = ""; document.body.classList.remove("kvp-on"); }
+function kvPlanRender(){
+  var P0 = $("kvPlan"), s = kvStops(); if(!s){ kvPlanClose(); return; }
+  var ro = isRO(), LG = ro ? [] : dayLegs(cur), h = "<button type=\"button\" class=\"kvp-x\" data-act=\"kvplanx\" aria-label=\"Plan schließen\">×</button><ol class=\"kvp\">";
+  s.ids.forEach(function(id, i){ var p = P(id), dn = !!T().done[id], lbl = p.k==="slot" ? "" : stopNo(id, cur), tm = T().times && T().times[id];
+    if(i > 0 && !ro){ var li = -1; LG.forEach(function(pr, j){ if(pr[1] && pr[1].id===id) li = j; });
+      if(li > -1){ var lm = kvLegMins(LG[li][0], LG[li][1]), op = kvLegOpen===li;
+        h += "<li class=\"kvp-leg"+(op ? " open" : "")+"\"><button type=\"button\" class=\"kvp-lb\" data-act=\"kvleg\" data-leg=\""+li+"\" aria-expanded=\""+op+"\" aria-label=\""+esc(LMNAME[lm.m]||"")+(lm.min ? ", "+lm.min+" Minuten" : "")+" – Verkehrsmittel ändern\">"+kvModeIco(lm.m)+"<span>"+(lm.min ? lm.min+" min" : "…")+"</span>"+CHEV+"</button>";
+        if(op) h += "<div class=\"kvp-seg\" role=\"radiogroup\" aria-label=\"Verkehrsmittel\">"+LMSEG.map(function(x){ var on = lmSegOf(lm.m)===x[0];
+          return "<button type=\"button\" role=\"radio\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+on+"\" aria-label=\""+x[1]+"\">"+kvModeIco(x[0])+"<small>"+esc(x[1])+"</small></button>"; }).join("")+"</div>";
+        h += "</li>"; } }
+    h += "<li class=\"kvp-r"+(dn ? " dn" : "")+"\" data-id=\""+id+"\"><button type=\"button\" class=\"kvp-st\" data-act=\"kvgo\" data-id=\""+id+"\" style=\"--dc:"+dayColor(s.d)+"\"><span class=\"kvp-n"+(p.k==="slot" ? " slot" : "")+"\">"+(dn ? KVCHK : lbl || "·")+"</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b>"+(tm ? "<small>"+esc(tm)+"</small>" : "")+"</span></button></li>";
+  });
+  h += "</ol>"+(ro ? "" : "<button type=\"button\" class=\"kvp-add\" data-act=\"dayadd\">"+ic("plus")+"<span>Ort hinzufügen</span></button>");
+  if(P0._h!==h){ var sc = P0.querySelector(".kvp"), st = sc ? sc.scrollTop : 0; P0._h = h; P0.innerHTML = h; var sc2 = P0.querySelector(".kvp"); if(sc2) sc2.scrollTop = st; }
+  var sp = kvSpace(), ln = $("kvLine"), mh = Math.round(sp.bot - sp.top - 20);
+  P0.style.maxHeight = mh+"px";
+  var y = ln && !ln.hidden ? Math.round(ln.getBoundingClientRect().top + ln.offsetHeight/2 - P0.offsetHeight/2) : sp.top + 10;
+  P0.style.top = Math.max(Math.round(sp.top + 8), Math.min(y, Math.round(sp.bot - P0.offsetHeight - 8)))+"px";
+}
+
+/* ---- Unten: Suche · Wunschliste · Tagebuch ---- */
+function kvDayLbl(){ return zsOn() ? "Orte" : !isRO() ? "Plan" : "Tagebuch"; }
+function kvBarRender(){
+  var w = $("kvWish"), b = $("sheetOpen"); if(!w || !b) return;
+  var nW = !zsOn() && !noTrip() && !isRO() ? wishes().length : 0, n = $("kvWn"), canW = !zsOn() && !noTrip() && !isRO();
+  if(w.hidden===canW) w.hidden = !canW;
+  if(n && n.textContent!==(nW ? String(nW) : "")){ n.textContent = nW ? String(nW) : ""; n.hidden = !nW; }
+  var bl = kvDayLbl()+" öffnen"; if(b.getAttribute("aria-label")!==bl){ b.setAttribute("aria-label", bl); b.title = kvDayLbl(); }
+}
+function kvWhich(){ // welcher der drei Bereiche ist offen?
+  if(!$("srchPop").hidden && $("srchPop").classList.contains("srsh")) return "s";
+  if(sheetState!=="min" && !desktop.matches) return sheetTab==="wish" ? "w" : "d";
+  return "";
+}
+function kvSelRender(){
+  var el = $("kvSel"); if(!el) return; var w = kv() ? kvWhich() : "";
+  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || bc.contains("kb") || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull"));
+  if(document.body.classList.contains("kvsel-on")===hide) document.body.classList.toggle("kvsel-on", !hide);
+  if(hide){ if(!el.hidden){ el.hidden = true; } return; }
+  var canW = !zsOn() && !noTrip() && !isRO(), it = function(k, ico, lbl){ var on = w===k; return "<button type=\"button\" role=\"tab\" data-act=\"kvsel\" data-k=\""+k+"\" aria-selected=\""+on+"\" aria-label=\""+lbl+"\""+(on ? " class=\"on\"" : "")+">"+ico+(on ? "<span>"+lbl+"</span>" : "")+"</button>"; };
+  var h = it("s", SRLUPE, "Suche")+(canW ? it("w", KVSTAR, "Wunschliste") : "")+(zsOn()===BRW ? "" : it("d", KVBOOK, kvDayLbl()));
+  if(el._h!==h){ el._h = h; el.innerHTML = h; }
+  if(el.hidden) el.hidden = false;
+  kvSelPlace();
+}
+function kvSelPlace(){
+  var el = $("kvSel"); if(!el || el.hidden) return; var w = kvWhich(), top = 0;
+  if(w==="s"){ var c = $("srchPop").querySelector(".ag-card"); top = c ? c.getBoundingClientRect().top : 0; }
+  else if(w){ top = $("sheet").getBoundingClientRect().top; }
+  var y = Math.round(top - el.offsetHeight - 10), lim = Math.round(safeTop() + 6);
+  // kein Platz über dem Bereich (ganz hoch gezogen): Kapsel tritt zurück statt Inhalt zu verdecken
+  var no = y < lim; if(el.classList.contains("kv-no")!==no) el.classList.toggle("kv-no", no); y = Math.max(lim, y);
+  if(el._y!==y){ el._y = y; el.style.top = y+"px"; }
+}
+var kvRaf = 0;
+function kvLoop(){ // folgt dem Bereich beim Ziehen/Einfahren (nur solange einer offen ist)
+  if(kvRaf) return; var n = 0;
+  var f = function(){ kvRaf = 0; kvSelRender(); if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
+  kvRaf = requestAnimationFrame(f);
+}
+function kvOpen(k){
+  if(k==="s"){ if(kvWhich()==="s") return; closeMenus(); if(sheetState!=="min") setSheet("min"); openSearch(false); }
+  else {
+    if(!$("srchPop").hidden) closeSearch();
+    tab = k==="w" ? "wish" : "day"; if(tab==="day" && typeof setDView==="function" && dViewOf()==="j" && !isRO()) setDView("p");
+    renderSheet(); if(sheetState==="min" || sheetState==="peek") setSheet("mid");
+  }
+  kvLoop();
+}
+
+/* ---- Plus: Fächer mit Foto, Mediathek, Ort, Standort; Hintergrund tritt zurück ---- */
+var KVFAN = [["camshot", "Foto"], ["libpick", "Mediathek"], ["dayadd", "Ort"], ["locset", "Standort"]];
+function kvFan(){
+  var m = $("addMenu"), b = $("k2add"); if(!m || !b || !b.offsetHeight) return;
+  var r = b.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2, R = 162;
+  var src = {}; Array.prototype.forEach.call(m.querySelectorAll("button[data-act]"), function(x){ src[x.getAttribute("data-act")] = x.querySelector(".ai").innerHTML; });
+  m.innerHTML = KVFAN.filter(function(f){ return src[f[0]]; }).map(function(f, i, A){ var a = ([90, 119, 150, 180][i] || 90)*Math.PI/180;
+    return "<button type=\"button\" data-act=\""+f[0]+"\" style=\"--fx:"+Math.round(Math.cos(a)*R)+"px;--fy:"+Math.round(-Math.sin(a)*R)+"px;--fd:"+(i*35)+"ms\"><span class=\"ai\">"+src[f[0]]+"</span><span>"+f[1]+"</span></button>"; }).join("")+
+    "<button type=\"button\" class=\"kvf-x\" data-act=\"addclose\" aria-label=\"Schließen\">"+ic("plus")+"</button>";
+  m.classList.add("kvfan"); m.style.left = Math.round(cx)+"px"; m.style.top = Math.round(cy)+"px"; m.style.right = m.style.bottom = "auto";
+  if(!$("kvScrim")){ var sc = document.createElement("div"); sc.id = "kvScrim"; sc.className = "kvscrim"; document.body.insertBefore(sc, m); }
+  document.body.classList.add("kvfan-on");
+}
+function kvFanOff(){ var m = $("addMenu"); if(m) m.classList.remove("kvfan"); var sc = $("kvScrim"); if(sc) sc.remove(); document.body.classList.remove("kvfan-on"); }
+// Standort setzen öffnet das bisherige Formular an derselben Stelle: Fächer vorher auflösen
+document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest("#addMenu.kvfan [data-act=locset]"); if(!t) return; kvFanOff(); var m = $("addMenu"); m.style.left = m.style.top = ""; placeAddMenu(); }, true);
+
+/* ---- Punkte von der Karte in die Linie ziehen (gedrückt halten wie beim Verschieben, mv in 10-karte.js) ---- */
+function kvCanPlan(id){ var p = P(id); return !!p && !isRO() && !zsOn() && !allOn() && !!dayByKey(cur) && !dayOf(id) && !p.of && p.k!=="hotel" && p.k!=="slot"; }
+function kvDropRect(){ var a = [$("kvPlan"), $("kvLine")].filter(function(e){ return e && !e.hidden && e.offsetHeight; })[0]; return a ? {el:a, r:a.getBoundingClientRect()} : null; }
+function kvDropIdx(y, el){ // Stelle in ord(cur): vor dem ersten Stopp, dessen Mitte unter dem Finger liegt
+  var o = ord(cur), at = -1, last = null;
+  Array.prototype.some.call(el.querySelectorAll(".kv-st[data-id],.kvp-r[data-id]"), function(b){ var r = b.getBoundingClientRect(), id = b.getAttribute("data-id"); last = id;
+    if(y < r.top + r.height/2){ at = o.indexOf(id); return true; } return false; });
+  if(at < 0){ var li = last ? o.indexOf(last) : -1; at = li > -1 ? li + 1 : o.length; }
+  return at;
+}
+function kvDropHint(x, y, id){
+  var d = kvDropRect(), on = !!(d && id && kvCanPlan(id) && x >= d.r.left - 24 && x <= d.r.right + 36 && y >= d.r.top - 30 && y <= d.r.bottom + 30);
+  [$("kvLine"), $("kvPlan")].forEach(function(e){ if(e) e.classList.toggle("kvdrop", on && e===d.el); });
+  var bar = $("kvDropBar");
+  if(!on){ if(bar) bar.remove(); return; }
+  if(!bar){ bar = document.createElement("div"); bar.id = "kvDropBar"; bar.className = "kvdropbar"; bar.innerHTML = "<span>Hier ablegen</span>"; document.body.appendChild(bar); }
+  var ys = Array.prototype.map.call(d.el.querySelectorAll(".kv-st[data-id],.kvp-r[data-id]"), function(b){ var r = b.getBoundingClientRect(); return [r.top, r.bottom]; }), by = d.r.bottom - 22;
+  for(var i = 0; i < ys.length; i++){ if(y < (ys[i][0] + ys[i][1])/2){ by = i ? (ys[i-1][1] + ys[i][0])/2 : ys[i][0] - 4; break; } if(i===ys.length - 1) by = ys[i][1] + 4; }
+  bar.style.left = Math.round(d.r.left + 4)+"px"; bar.style.top = Math.round(by)+"px";
+}
+function kvDropAt(x, y, id){
+  var d = kvDropRect(); if(!d || !kvCanPlan(id)) return false;
+  if(!(x >= d.r.left - 24 && x <= d.r.right + 36 && y >= d.r.top - 30 && y <= d.r.bottom + 30)) return false;
+  var at = kvDropIdx(y, d.el); plan(id, cur, at); sel = id; kvOff = null; dirty(); renderAll(); return true;
+}
+
+/* ---- Zusammenspiel ---- */
+function kvRender(){ if(!kv()) return; kvTopRender(); kvBarRender(); kvLineRender(); kvSelRender(); }
+function kvPlace(){ if(!kv()) return; kvLinePlace(); kvSelRender(); if(kvWhich()) kvLoop(); if(!$("kvPlan").hidden) kvPlanRender();
+  var tm = $("tripMenu"); if(!tm.hidden){ var t = $("kvTop"); if(t && t.offsetHeight) tm.style.top = Math.round(t.getBoundingClientRect().bottom + 8)+"px"; } }
+document.addEventListener("click", function(e){
+  var t = e.target.closest && e.target.closest("[data-act^=kv]"); if(!t) return;
+  var a = t.getAttribute("data-act"); e.stopPropagation();
+  if(a==="kvtrip"){ var open = $("tripMenu").hidden; closeMenus(); kvPlanClose(); if(!open){ kvTopRender(); return; }
+    if(sheetState!=="min") setSheet("min"); if(!$("srchPop").hidden) closeSearch();
+    $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); kvTopRender(); }
+  else if(a==="kvplan"){ if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
+  else if(a==="kvplanx") kvPlanClose();
+  else if(a==="kvshift"){ kvOff = parseInt(t.getAttribute("data-to"), 10) || 0; kvLineRender(); }
+  else if(a==="kvleg"){ var li = parseInt(t.getAttribute("data-leg"), 10); kvLegOpen = kvLegOpen===li ? -1 : li; kvPlanRender(); }
+  else if(a==="kvgo"){ var id = t.getAttribute("data-id"), p = P(id); kvPlanClose(); if(!p) return; select(id); if(map && hasLoc(p)) map.easeTo({center:[+p.lo, +p.la], duration:500}); }
+  else if(a==="kvsrch") kvOpen("s");
+  else if(a==="kvwish") kvOpen("w");
+  else if(a==="kvsel"){ var k = t.getAttribute("data-k"); if(kvWhich()!==k) kvOpen(k); }
+}, true);
+// Tagebuch-Knopf (#sheetOpen) öffnet den Tag (nicht die Wunschliste, falls die zuletzt offen war)
+$("sheetOpen").addEventListener("click", function(){ if(!kv()) return; if(sheetTab==="wish"){ tab = "day"; renderSheet(); } kvLoop(); }, true);
+// Wechsel des Tages/der Reise: Linie wieder um den nächsten Stopp
+var kvCur0 = "";
+setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==kvCur0){ kvCur0 = k; kvOff = null; kvLegOpen = -1; kvLineRender(); } }, 500);
+window.addEventListener("resize", function(){ if(kv()){ kvLineRender(); kvPlace(); } });
+// Tipp neben den kompakten Plan schließt ihn (der Tipp wirkt dann nicht weiter)
+document.addEventListener("pointerdown", function(e){ var P0 = $("kvPlan"); if(!P0 || P0.hidden || !e.target.closest) return;
+  if(e.target.closest("#kvPlan,#kvLine,#jpMenu,#lmScrim")) return; kvPlanClose(); }, true);
+k2Bar();
 /*@@ ende @@*/
 })();
 </script>

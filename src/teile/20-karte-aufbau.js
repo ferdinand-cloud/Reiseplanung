@@ -36,14 +36,9 @@ var K2NOTE = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" s
 var K2UP = "<svg class=\"k2up\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 10l4-4 4 4\"/></svg>";
 function k2Bar(){
   var b = $("sheetOpen"); if(!b) return;
-  var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
-  var ttl = zs ? "Orte" : !isRO() ? "Planung" : finJ() ? "Tagebuch" : "Tagesplan"; // bearbeiten = Planung (wie vorher), Ansicht = Tagebuch
-  var sub = "<span class=\"k2s-n\">"+esc(zs===BRW ? "Keine Reise" : k2TripName())+"</span>"+
-    (all ? " <span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span>Alle Tage" : d ? " <span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span>"+esc(k2DayLbl(d)) : "");
-  var h = "<span class=\"k2i\">"+K2NOTE+"</span><span class=\"k2t\"><b>"+ttl+"</b><small>"+sub+"</small></span>"+K2UP;
-  if(b.innerHTML!==h) b.innerHTML = h;
-  b.setAttribute("aria-label", ttl+" öffnen – "+b.querySelector("small").textContent);
-  k2Fit(); requestAnimationFrame(k2Fit);
+  // Vorschlag 1 (Ferdinand 08.12.2026): die Leiste ist jetzt das Element Suche · Wunschliste · Tagebuch (24-karte-v1.js); #sheetOpen = Tagebuch-Knopf
+  if(KVBOOK && b.innerHTML!==KVBOOK) b.innerHTML = KVBOOK;
+  if(typeof kvRender==="function") kvRender();
 }
 /* kein angeschnittener Text: passt Reise + Tag nicht in die Leiste, bleibt nur der Tag stehen */
 function k2Fit(){ var s = $("sheetOpen") && $("sheetOpen").querySelector("small"); if(!s || !s.querySelector(".k2b")) return; s.classList.remove("nonm"); var n = s.querySelector(".k2s-n"); if(n && n.scrollWidth > n.clientWidth + 1) s.classList.add("nonm"); }
@@ -104,6 +99,7 @@ function k2Place(){
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
   // Entwurf C1 (Ferdinand 07.12.): Reise-Menü als Bereich von unten in fester Höhe – Kopf (Reisefeld + Umschalter) steht immer an derselben Stelle, nur der Inhalt darunter wechselt
   if(pop){ tm.style.left = ""; tm.style.right = ""; tm.style.width = ""; tm.style.bottom = ""; tm.style.maxHeight = ""; tm.style.top = Math.round(topB + 34)+"px"; }
+  if(typeof kvPlace==="function") kvPlace();
 
 }
 function k2TripMenu(btn){

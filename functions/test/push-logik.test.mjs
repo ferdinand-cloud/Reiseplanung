@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_EMPF, MAX_PRO_MIN } from "../lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, MAX_EMPF, MAX_PRO_MIN } from "../lib/push-logik.js";
 
 const T = 1_800_000_000_000;
 test("meldenswert: normale Nachricht ja, Teile/System/alt nein", () => {
@@ -63,4 +63,18 @@ test("rate: höchstens MAX_PRO_MIN je Minute", () => {
   for (let i = 0; i < MAX_PRO_MIN; i++) { const r = rate(rl, T0 + i); assert.equal(r.ok, true); rl = r.neu; }
   assert.equal(rate(rl, T0 + 500).ok, false);
   assert.equal(rate(rl, T0 + 60000).ok, true); // neue Minute
+});
+test("absender: Apple-taugliche Absenderangabe (Fehler 08.12.: .invalid → kein Push am iPhone)", () => {
+  assert.equal(absender(undefined), ABSENDER);
+  assert.equal(absender("push@reiseplan.invalid"), ABSENDER);
+  assert.equal(absender("mailto:push@reiseplan.invalid"), ABSENDER);
+  assert.equal(absender("mailto:a@localhost"), ABSENDER);
+  assert.equal(absender("mailto:ich@beispiel.de"), "mailto:ich@beispiel.de");
+  assert.ok(/^https:\/\/[a-z.-]+\.[a-z]{2,}\//.test(ABSENDER));
+});
+test("schonGelesen: gelesene Nachricht nicht mehr melden", () => {
+  assert.equal(schonGelesen({ m: { c1: 2000 } }, "c1", { at: 1500 }), true);
+  assert.equal(schonGelesen({ m: { c1: 1000 } }, "c1", { at: 1500 }), false);
+  assert.equal(schonGelesen({ m: { c2: 9000 } }, "c1", { at: 1500 }), false);
+  assert.equal(schonGelesen(null, "c1", { at: 1500 }), false);
 });
