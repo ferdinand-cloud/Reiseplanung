@@ -1042,8 +1042,6 @@ img.loading{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .gate-card input{width:100%;border:1px solid var(--line);border-radius:12px;background:transparent;padding:11px 12px;font:inherit;font-size:16px;color:inherit}
 .gate-card .btn{padding:11px 14px;font-size:15px}
 .gate-load .note{display:flex;align-items:center;gap:9px}
-.gate-log summary{font-size:12.5px;color:var(--muted);cursor:pointer}
-.gate-log pre{margin:6px 0 0;max-height:34vh;overflow:auto;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;color:var(--muted)}
 .ldspin{display:inline-block;flex:none;width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.7;animation:locspin .8s linear infinite}
 body.gated .sheet,body.gated .top,body.gated #rail,body.gated .ctrl{visibility:hidden}
 body.ro #camBtn,body.notrip #camBtn{display:none}

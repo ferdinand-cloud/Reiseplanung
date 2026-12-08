@@ -1065,8 +1065,6 @@ img.loading{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .gate-card input{width:100%;border:1px solid var(--line);border-radius:12px;background:transparent;padding:11px 12px;font:inherit;font-size:16px;color:inherit}
 .gate-card .btn{padding:11px 14px;font-size:15px}
 .gate-load .note{display:flex;align-items:center;gap:9px}
-.gate-log summary{font-size:12.5px;color:var(--muted);cursor:pointer}
-.gate-log pre{margin:6px 0 0;max-height:34vh;overflow:auto;font:11px/1.35 ui-monospace,monospace;white-space:pre-wrap;color:var(--muted)}
 .ldspin{display:inline-block;flex:none;width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.7;animation:locspin .8s linear infinite}
 body.gated .sheet,body.gated .top,body.gated #rail,body.gated .ctrl{visibility:hidden}
 body.ro #camBtn,body.notrip #camBtn{display:none}
@@ -7982,7 +7980,6 @@ var wasNoTrip = false;
 function applyNoTrip(){
   var nt = noTrip(); document.body.classList.toggle("notrip", nt);
   if(nt && !wasNoTrip && acct.user) blog("„Noch keine Reise“ angezeigt: Reisen im Speicher "+Object.keys(S.trips||{}).length+", Gate "+(document.body.classList.contains("gated") ? "an" : "aus")+", warten "+!!acct.boot);
-  if(nt && acct.user && !acct.boot && !document.body.classList.contains("gated") && Date.now() - BL0 < 180000 && !BLSHOW && !/[?&]rptest/.test(location.search)){ BLSHOW = true; blShow(); }
   if(nt && !wasNoTrip){ if(map){ try { map.jumpTo({center:[0, 25], zoom:1.2}); } catch(e){} } if(!desktop.matches && typeof setSheet==="function" && sheetState!=="mid") setTimeout(function(){ setSheet("mid"); }, 0); }
   wasNoTrip = nt;
 }
@@ -8721,7 +8718,8 @@ function authApply(u){
       blog("Anmeldung: "+(u ? "ja" : "nein")+", vorher "+(was ? "angemeldet" : "nicht")+", noTrip "+noTrip());
       if(u && was!==u.uid && noTrip()) bootWait(u); else if(!u) bootDone(true);
       if(u){ tlCfgLoad(); satCfgLoad(); pushStart(); } // bei jedem Start, nicht nur bei neuer Anmeldung (die Anmeldung bleibt über Neustarts bestehen)
-      if(u && was!==u.uid){ acctMigrate().then(function(){ acctLive(); setTimeout(phFlush, 1500); cmWatch(); frWatch(); ntStart(); if(typeof frlStart==="function") frlStart(); }); }
+      // Reisen sofort abrufen; die einmalige Übernahme des alten Speicherorts läuft daneben (neue Reisen meldet acctLive von selbst) – spart beim ersten Start einen Serverabruf
+      if(u && was!==u.uid){ acctMigrate(); acctLive(); setTimeout(phFlush, 1500); cmWatch(); frWatch(); ntStart(); if(typeof frlStart==="function") frlStart(); }
       if(!u){ pvStopAll(); if(fbUnsub){ fbUnsub(); fbUnsub = null; } if(invUnsub){ invUnsub(); invUnsub = null; } if(VL.unsub){ VL.unsub(); VL.unsub = null; VL.req = []; } if(cmUnsub){ cmUnsub(); cmUnsub = null; } frStop(); ntStop(); if(typeof frlStop==="function") frlStop(); acct.state = "off"; INVITES = []; invBadge(); }
       acct.ready = true; renderGate(); refreshSettings();
     })();
@@ -15496,21 +15494,22 @@ var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><div class=\"
 // Fehler beim ersten Abruf (z. B. Anmelde-Token noch nicht bestätigt) beenden das Warten nicht – nur echte Daten oder spätestens 40 s
 /* Diagnose Ladeablauf: mit ?bootdiag in der Adresse zeigt die App unten, was beim Anmelden passiert (Zeit, Abruf, Fehler, Anzahl Reisen) */
 var BOOTDIAG = /[?&]bootdiag/.test(location.search), BL0 = Date.now(), BLOG = [], BLSHOW = BOOTDIAG;
-// Protokoll läuft immer mit (letzte Anmeldung, im Gerät gespeichert); sichtbar mit ?bootdiag oder automatisch, wenn kurz nach der Anmeldung „Noch keine Reise“ erscheint
-function blog(t){ BLOG.push(((Date.now() - BL0)/1000).toFixed(1)+"s "+t); if(BLOG.length > 80) BLOG.shift(); lsSet("rp-bootlog", BLOG.join("\n")); blLog(); if(BLSHOW) blShow(); }
+// Protokoll läuft immer mit (letzte Anmeldung, im Gerät gespeichert, localStorage rp-bootlog); sichtbar nur mit ?bootdiag
+function blog(t){ BLOG.push(((Date.now() - BL0)/1000).toFixed(1)+"s "+t); if(BLOG.length > 80) BLOG.shift(); lsSet("rp-bootlog", BLOG.join("\n")); if(BLSHOW) blShow(); }
 function blShow(){ var b = $("bootDiag"); if(!b){ b = document.createElement("pre"); b.id = "bootDiag"; b.title = "Antippen schließt"; b.style.cssText = "position:fixed;left:6px;right:6px;bottom:90px;z-index:99999;max-height:45vh;overflow:auto;margin:0;padding:8px;font:11px/1.35 ui-monospace,monospace;background:rgba(0,0,0,.82);color:#fff;border-radius:10px;white-space:pre-wrap";
     b.addEventListener("click", function(){ BLSHOW = BOOTDIAG; b.remove(); }); document.body.appendChild(b); }
   b.textContent = "Ladeprotokoll (Antippen schließt)\n"+BLOG.join("\n"); b.scrollTop = b.scrollHeight; }
 // Warten endet nur mit echten Reisen; ein neues Konto (jünger als 2 Tage) ohne Reisen sieht nach kurzem Nachwarten „Noch keine Reise“.
-// Dauert es länger, bleibt die Ladeanzeige und bietet „Ohne Reisen fortfahren“ samt Ladeprotokoll an – nie automatisch eine leere Startseite.
+// Dauert es länger, bleibt nur die Ladeanzeige stehen – ohne Hinweis, Knopf oder Protokoll (Ferdinand 08.12.2026, IMG_3341).
+// Ausweg ohne Anzeige: nach BOOTMAX endet das Warten still; Reisen erscheinen, sobald sie ankommen (acctApply zeichnet neu).
 function bootWait(u){ var ct = u && u.metadata && Date.parse(u.metadata.creationTime); acct.bootNew = !!ct && Date.now() - ct < 2*864e5;
-  blog("Warten auf Reisen"+(acct.bootNew ? " (neues Konto)" : "")); acct.boot = true; acct.bootSlow = false; clearTimeout(bootT); clearTimeout(bootE); bootE = null; bootT = setTimeout(bootSlow, 12000); }
+  blog("Warten auf Reisen"+(acct.bootNew ? " (neues Konto)" : "")); acct.boot = true; acct.bootSlow = false; clearTimeout(bootT); clearTimeout(bootE); clearTimeout(bootX); bootE = null; bootT = setTimeout(bootSlow, 12000); bootX = setTimeout(bootEnd, BOOTMAX); }
+var BOOTMAX = 45000, bootX = null;
+// nur Protokoll (sichtbar mit ?bootdiag), nichts auf dem Bildschirm
 function bootSlow(){ if(!acct.boot) return; acct.bootSlow = true; blog("Dauert länger als 12 s");
-  var c = document.querySelector("#gate .gate-load"); if(!c) return;
-  c.insertAdjacentHTML("beforeend", "<p class=\"note\">Das dauert länger als sonst. Deine Reisen werden weiter geladen.</p><button type=\"button\" class=\"btn g s\" data-act=\"bootgo\">Ohne Reisen fortfahren</button><details class=\"gate-log\"><summary>Ladeprotokoll</summary><pre id=\"gateLog\"></pre></details>");
-  blLog(); try { caches.keys().then(function(ks){ var v = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).join(", "); blog("App-Stand: "+(v || "unbekannt")); }); } catch(e){} }
-function blLog(){ var g = $("gateLog"); if(g) g.textContent = BLOG.join("\n"); }
-function bootDone(quiet){ clearTimeout(bootT); clearTimeout(bootE); bootE = null; if(!acct.boot) return; blog("Ladeanzeige weg, Reisen: "+liveIds(true).length+", noTrip "+noTrip()); acct.boot = false; if(!quiet) renderGate(); }
+  try { caches.keys().then(function(ks){ var v = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).join(", "); blog("App-Stand: "+(v || "unbekannt")); }); } catch(e){} }
+function bootEnd(){ if(!acct.boot) return; blog("Warten nach "+BOOTMAX/1000+" s still beendet"); bootDone(); }
+function bootDone(quiet){ clearTimeout(bootT); clearTimeout(bootE); clearTimeout(bootX); bootE = null; if(!acct.boot) return; blog("Ladeanzeige weg, Reisen: "+liveIds(true).length+", noTrip "+noTrip()); acct.boot = false; if(!quiet) renderGate(); }
 function renderGate(force){
   var g = $("gate"); if(!g) return; setTimeout(lkCheck, 400);
   if(acct.verify){
@@ -15522,9 +15521,7 @@ function renderGate(force){
       "<p class=\"note\" id=\"acctNote\" role=\"status\">"+esc(acct.vmsg||"")+"</p></div>";
     return;
   }
-  if(acct.user && !acct.boot && !g.hidden){ blog("Gate weg (noTrip "+noTrip()+")");
-    // Diagnose: leere Startseite kurz nach der Anmeldung → Protokoll zeigen
-    if(noTrip() && !acct.bootNew && BLOG.join().indexOf("Ohne Reisen") < 0 && Date.now() - BL0 < 180000 && !/[?&]rptest/.test(location.search)){ BLSHOW = true; setTimeout(blShow, 300); } }
+  if(acct.user && !acct.boot && !g.hidden) blog("Gate weg (noTrip "+noTrip()+")"); // Protokoll nur mit ?bootdiag sichtbar
   if(acct.user && acct.boot){ g.hidden = false; document.body.classList.add("gated"); if(!g.querySelector(".gate-load")) g.innerHTML = GATELOAD; return; }
   if(acct.state==="unconf" || acct.user){ g.hidden = true; document.body.classList.remove("gated"); return; }
   g.hidden = false; document.body.classList.add("gated");
@@ -28013,7 +28010,6 @@ document.addEventListener("click", function(e){
     case "lpvia": lpToVia(); break;
     case "tovia": var tvid = t.getAttribute("data-pid") || (jp && jp.pid) || sel; closeCatPop(); closeJpMore(); if(jp) closeJPop(); stopToVia(tvid); break;
     case "vcheck": acct.vmsg = "Prüfe …"; renderGate(true); verifyCheck(true); break;
-    case "bootgo": blog("Ohne Reisen fortgefahren"); bootDone(); break;
     case "vresend": sendVerify().then(function(){ acct.vmsg = "Neue E-Mail ist unterwegs."; renderGate(true); }, function(e){ acct.vmsg = /too-many/.test(e && e.code || "") ? "Gerade erst gesendet – bitte ein paar Minuten warten." : acctErr(e); renderGate(true); }); break;
     case "vout": pushAusDann(function(){ window.firebase.auth().signOut(); }); break;
     case "acforgot": var cf = acctCreds(); if(!cf.email){ setAcct("off", "Bitte zuerst die E-Mail eingeben."); break; }

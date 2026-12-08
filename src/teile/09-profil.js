@@ -1374,21 +1374,22 @@ var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><div class=\"
 // Fehler beim ersten Abruf (z. B. Anmelde-Token noch nicht bestätigt) beenden das Warten nicht – nur echte Daten oder spätestens 40 s
 /* Diagnose Ladeablauf: mit ?bootdiag in der Adresse zeigt die App unten, was beim Anmelden passiert (Zeit, Abruf, Fehler, Anzahl Reisen) */
 var BOOTDIAG = /[?&]bootdiag/.test(location.search), BL0 = Date.now(), BLOG = [], BLSHOW = BOOTDIAG;
-// Protokoll läuft immer mit (letzte Anmeldung, im Gerät gespeichert); sichtbar mit ?bootdiag oder automatisch, wenn kurz nach der Anmeldung „Noch keine Reise“ erscheint
-function blog(t){ BLOG.push(((Date.now() - BL0)/1000).toFixed(1)+"s "+t); if(BLOG.length > 80) BLOG.shift(); lsSet("rp-bootlog", BLOG.join("\n")); blLog(); if(BLSHOW) blShow(); }
+// Protokoll läuft immer mit (letzte Anmeldung, im Gerät gespeichert, localStorage rp-bootlog); sichtbar nur mit ?bootdiag
+function blog(t){ BLOG.push(((Date.now() - BL0)/1000).toFixed(1)+"s "+t); if(BLOG.length > 80) BLOG.shift(); lsSet("rp-bootlog", BLOG.join("\n")); if(BLSHOW) blShow(); }
 function blShow(){ var b = $("bootDiag"); if(!b){ b = document.createElement("pre"); b.id = "bootDiag"; b.title = "Antippen schließt"; b.style.cssText = "position:fixed;left:6px;right:6px;bottom:90px;z-index:99999;max-height:45vh;overflow:auto;margin:0;padding:8px;font:11px/1.35 ui-monospace,monospace;background:rgba(0,0,0,.82);color:#fff;border-radius:10px;white-space:pre-wrap";
     b.addEventListener("click", function(){ BLSHOW = BOOTDIAG; b.remove(); }); document.body.appendChild(b); }
   b.textContent = "Ladeprotokoll (Antippen schließt)\n"+BLOG.join("\n"); b.scrollTop = b.scrollHeight; }
 // Warten endet nur mit echten Reisen; ein neues Konto (jünger als 2 Tage) ohne Reisen sieht nach kurzem Nachwarten „Noch keine Reise“.
-// Dauert es länger, bleibt die Ladeanzeige und bietet „Ohne Reisen fortfahren“ samt Ladeprotokoll an – nie automatisch eine leere Startseite.
+// Dauert es länger, bleibt nur die Ladeanzeige stehen – ohne Hinweis, Knopf oder Protokoll (Ferdinand 08.12.2026, IMG_3341).
+// Ausweg ohne Anzeige: nach BOOTMAX endet das Warten still; Reisen erscheinen, sobald sie ankommen (acctApply zeichnet neu).
 function bootWait(u){ var ct = u && u.metadata && Date.parse(u.metadata.creationTime); acct.bootNew = !!ct && Date.now() - ct < 2*864e5;
-  blog("Warten auf Reisen"+(acct.bootNew ? " (neues Konto)" : "")); acct.boot = true; acct.bootSlow = false; clearTimeout(bootT); clearTimeout(bootE); bootE = null; bootT = setTimeout(bootSlow, 12000); }
+  blog("Warten auf Reisen"+(acct.bootNew ? " (neues Konto)" : "")); acct.boot = true; acct.bootSlow = false; clearTimeout(bootT); clearTimeout(bootE); clearTimeout(bootX); bootE = null; bootT = setTimeout(bootSlow, 12000); bootX = setTimeout(bootEnd, BOOTMAX); }
+var BOOTMAX = 45000, bootX = null;
+// nur Protokoll (sichtbar mit ?bootdiag), nichts auf dem Bildschirm
 function bootSlow(){ if(!acct.boot) return; acct.bootSlow = true; blog("Dauert länger als 12 s");
-  var c = document.querySelector("#gate .gate-load"); if(!c) return;
-  c.insertAdjacentHTML("beforeend", "<p class=\"note\">Das dauert länger als sonst. Deine Reisen werden weiter geladen.</p><button type=\"button\" class=\"btn g s\" data-act=\"bootgo\">Ohne Reisen fortfahren</button><details class=\"gate-log\"><summary>Ladeprotokoll</summary><pre id=\"gateLog\"></pre></details>");
-  blLog(); try { caches.keys().then(function(ks){ var v = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).join(", "); blog("App-Stand: "+(v || "unbekannt")); }); } catch(e){} }
-function blLog(){ var g = $("gateLog"); if(g) g.textContent = BLOG.join("\n"); }
-function bootDone(quiet){ clearTimeout(bootT); clearTimeout(bootE); bootE = null; if(!acct.boot) return; blog("Ladeanzeige weg, Reisen: "+liveIds(true).length+", noTrip "+noTrip()); acct.boot = false; if(!quiet) renderGate(); }
+  try { caches.keys().then(function(ks){ var v = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).join(", "); blog("App-Stand: "+(v || "unbekannt")); }); } catch(e){} }
+function bootEnd(){ if(!acct.boot) return; blog("Warten nach "+BOOTMAX/1000+" s still beendet"); bootDone(); }
+function bootDone(quiet){ clearTimeout(bootT); clearTimeout(bootE); clearTimeout(bootX); bootE = null; if(!acct.boot) return; blog("Ladeanzeige weg, Reisen: "+liveIds(true).length+", noTrip "+noTrip()); acct.boot = false; if(!quiet) renderGate(); }
 function renderGate(force){
   var g = $("gate"); if(!g) return; setTimeout(lkCheck, 400);
   if(acct.verify){
@@ -1400,9 +1401,7 @@ function renderGate(force){
       "<p class=\"note\" id=\"acctNote\" role=\"status\">"+esc(acct.vmsg||"")+"</p></div>";
     return;
   }
-  if(acct.user && !acct.boot && !g.hidden){ blog("Gate weg (noTrip "+noTrip()+")");
-    // Diagnose: leere Startseite kurz nach der Anmeldung → Protokoll zeigen
-    if(noTrip() && !acct.bootNew && BLOG.join().indexOf("Ohne Reisen") < 0 && Date.now() - BL0 < 180000 && !/[?&]rptest/.test(location.search)){ BLSHOW = true; setTimeout(blShow, 300); } }
+  if(acct.user && !acct.boot && !g.hidden) blog("Gate weg (noTrip "+noTrip()+")"); // Protokoll nur mit ?bootdiag sichtbar
   if(acct.user && acct.boot){ g.hidden = false; document.body.classList.add("gated"); if(!g.querySelector(".gate-load")) g.innerHTML = GATELOAD; return; }
   if(acct.state==="unconf" || acct.user){ g.hidden = true; document.body.classList.remove("gated"); return; }
   g.hidden = false; document.body.classList.add("gated");

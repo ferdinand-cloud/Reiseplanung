@@ -87,7 +87,6 @@ var wasNoTrip = false;
 function applyNoTrip(){
   var nt = noTrip(); document.body.classList.toggle("notrip", nt);
   if(nt && !wasNoTrip && acct.user) blog("„Noch keine Reise“ angezeigt: Reisen im Speicher "+Object.keys(S.trips||{}).length+", Gate "+(document.body.classList.contains("gated") ? "an" : "aus")+", warten "+!!acct.boot);
-  if(nt && acct.user && !acct.boot && !document.body.classList.contains("gated") && Date.now() - BL0 < 180000 && !BLSHOW && !/[?&]rptest/.test(location.search)){ BLSHOW = true; blShow(); }
   if(nt && !wasNoTrip){ if(map){ try { map.jumpTo({center:[0, 25], zoom:1.2}); } catch(e){} } if(!desktop.matches && typeof setSheet==="function" && sheetState!=="mid") setTimeout(function(){ setSheet("mid"); }, 0); }
   wasNoTrip = nt;
 }

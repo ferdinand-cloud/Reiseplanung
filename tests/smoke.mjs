@@ -1181,14 +1181,15 @@ await test("Anmeldung: erst Reisen laden, dann Startseite – kein „Noch keine
   ok(await rp(`$("gate").hidden && !document.body.classList.contains("gated") && !acct.boot && !noTrip()`), "Nach dem Laden bleibt die Ladeanzeige stehen oder keine Reise");
   ok(await page.locator("#sheet .notrip, .notrip h2").count()===0, "„Noch keine Reise“ erscheint trotz geladener Reise");
   // neues Konto ohne Reisen: nach kurzem Warten „Noch keine Reise“
-  // bestehendes Konto, Server meldet (noch) nichts: Ladeanzeige bleibt, nach einer Weile „Ohne Reisen fortfahren“ mit Protokoll
+  // bestehendes Konto, Server meldet (noch) nichts: nur die Ladeanzeige bleibt – kein Hinweis, Knopf oder Protokoll (IMG_3341); nach BOOTMAX endet das Warten still
   await rp(`bootWait({metadata:{creationTime:"2025-01-01T00:00:00Z"}}); renderGate(); S = {trips:{}, cur:null}; acctApply([]); true`); await page.waitForTimeout(4400);
   ok(await rp(`acct.boot && !$("gate").hidden`), "Leerer Serverstand bei bestehendem Konto zeigt „Noch keine Reise“");
   await rp(`bootSlow(); true`); await page.waitForTimeout(100);
-  ok(await visible("#gate [data-act=bootgo]") && await rp(`$("gateLog").textContent.includes("Warten auf Reisen")`), "Kein „Ohne Reisen fortfahren“/Protokoll bei langer Ladezeit");
+  ok(await rp(`acct.bootSlow && !!document.querySelector("#gate .gate-load .ldspin") && !document.querySelector("#gate [data-act=bootgo], #gate details, #gateLog, #bootDiag") && !/länger als sonst/.test($("gate").textContent)`), "Bei langer Ladezeit erscheinen Hinweis, Knopf oder Ladeprotokoll");
   await shot("anmeldung-dauert");
-  await page.tap("#gate [data-act=bootgo]"); await page.waitForTimeout(150);
-  ok(await rp(`!acct.boot && $("gate").hidden`), "„Ohne Reisen fortfahren“ wirkt nicht");
+  await rp(`clearTimeout(bootX); BOOTMAX = 300; bootX = setTimeout(bootEnd, BOOTMAX); true`); await page.waitForTimeout(500);
+  ok(await rp(`!acct.boot && $("gate").hidden && !document.getElementById("bootDiag")`), "Ladeanzeige bleibt ohne Ausweg hängen (oder Protokoll erscheint danach)");
+  await rp(`BOOTMAX = 45000; true`);
   // neues Konto ohne Reisen: nach kurzem Warten „Noch keine Reise“
   await rp(`bootWait({metadata:{creationTime:new Date().toISOString()}}); renderGate(); S = {trips:{}, cur:null}; acctApply([]); true`); await page.waitForTimeout(4400);
   ok(await rp(`!acct.boot && $("gate").hidden`), "Neues Konto ohne Reisen bleibt in der Ladeanzeige hängen");
