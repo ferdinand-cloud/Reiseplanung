@@ -321,6 +321,25 @@ await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen 
   await page.locator("#tbMap").click(); await page.waitForTimeout(500);
   ok(await rp(`!document.querySelector(".profview:not([hidden])") && !document.body.classList.contains("nbsm")`), "Leiste nach dem Scrollen nicht bedienbar oder bleibt klein");
 }, {safe:{top:47, bottom:34}});
+await test("Navigationsleiste unten: Ort-Detailansicht mit Kommentarfeld endet über der Kapsel, Kartenknöpfe darüber oder ausgeblendet (IMG_3327)", async () => {
+  await seed();
+  const chk = async (lbl) => {
+    await page.waitForFunction(() => { const w = document.querySelector("#jPop .jp-wrap"); return w && w.getAnimations().length===0 && Math.abs(w.getBoundingClientRect().bottom - (innerHeight - window.__rp("nbLift()"))) <= 2; }, null, {timeout:4000}).catch(() => {});
+    await page.waitForTimeout(150);
+    const r = await page.evaluate(() => { const q = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:Math.round(b.top), b:Math.round(b.bottom), l:Math.round(b.left)}; };
+      const c = document.getElementById("ctrl"); return {w:q("#jPop .jp-wrap"), f:q("#jPop .jp-cmf"), bar:q("#tabbar"), c:q("#ctrl"), cv:getComputedStyle(c).visibility, H:innerHeight}; });
+    const L = await LIFT();
+    ok(r.w && Math.abs(r.w.b - (r.H - L)) <= 2 && r.w.l===8, lbl+": Detailansicht endet nicht über der Kapsel "+JSON.stringify(r));
+    if(r.f) ok(r.f.b <= r.bar.t - 6, lbl+": Kommentarfeld unter der Kapsel "+JSON.stringify(r));
+    ok(r.cv==="hidden" || r.c.b <= r.w.t - 4, lbl+": Kartenknöpfe hinter der Detailansicht "+JSON.stringify(r));
+    return r; };
+  await rp(`META.t_test = {owner:"u_me", members:["u_me","u_anna"], memberEmails:{}, invites:[], viewers:[], viewInvites:[]}; KNOWN.t_test = 1; T().notes = {p4:"gutes Preis-Leistungs-Verhältnis und schön von innen zum Sitzen"}; renderAll(); openJPop("p4", dayOf("p4")); true`);
+  const a = await chk("mit Kommentarfeld"); ok(!!a.f, "Kommentarfeld fehlt im Test");
+  await rp(`closeJPop(); delete META.t_test; KNOWN.t_test = 0; T().notes = {}; renderAll(); openJPop("p2", dayOf("p2")); true`);
+  await chk("ohne Kommentarfeld");
+  await rp(`closeJPop(); true`); await page.waitForTimeout(400);
+  ok(await page.evaluate(() => getComputedStyle(document.getElementById("ctrl")).visibility!=="hidden"), "Kartenknöpfe nach dem Schließen weg");
+}, {safe:{top:47, bottom:34}});
 await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
   await seed();
   const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, k2:document.body.classList.contains("k2e")}; });

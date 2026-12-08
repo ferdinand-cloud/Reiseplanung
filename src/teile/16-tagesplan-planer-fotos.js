@@ -723,6 +723,7 @@ function renderJPop(){
   if(was){ var jb2 = el.querySelector(".jp-body"); if(jb2) jb2.scrollTop = st0; }
   if(nbOn()) jpGrow($("nText")); // Leiste unten: in der Hülle 8 px Rand je Seite → Notiz neu messen
   if(jp.vm && canPriv() && p.k!=="hotel") jpVisMenu(el.querySelector(".jp-wrap"));
+  if(nbOn()) placeFloating(); // Kartenknöpfe über die Detailansicht (oder ausblenden)
 }
 /* REGEL Aufklappen (Ferdinand 08.12.): nie wegspringen – der aufgeklappte Inhalt wird ganz sichtbar (nur so weit scrollen wie nötig) */
 function jpReveal(sel){ var el = $("jPop"); if(!el || el.hidden) return; var b = el.querySelector(".jp-body"), x = el.querySelector(sel); if(!b || !x) return;
@@ -1055,7 +1056,7 @@ function phLike(ph){
   phMetaRefresh();
   (mine ? ref.delete() : ref.set({pid:"lk:"+ph, text:"❤", by:me, email:myMail(), at:Date.now()})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
 }
-function closeJPop(){ var rcph = jp && jp.ret==="recap" ? jp.view : null; closeJpMore(); pvHide(); jp = null; $("jPop").hidden = true; document.body.classList.remove("glass"); renderSheet();
+function closeJPop(){ var rcph = jp && jp.ret==="recap" ? jp.view : null; closeJpMore(); pvHide(); jp = null; $("jPop").hidden = true; if(nbOn()) placeFloating(); document.body.classList.remove("glass"); renderSheet();
   // Fenster zu: Punkt neu prüfen, damit die Karte des Ortes ihn nicht verdeckt
   if(sel && sel!=="poi" && P(sel) && hasLoc(P(sel)) && map) revealPoint(P(sel), 0, false);
   if(rcph && $("rc") && !$("rc").hidden){ if(RC.dirty){ RC.dirty = false; var rlf = RC.lbFrom; renderRecap(RC.key); RC.lbFrom = rlf; } rcGoToPh(rcph); } }
