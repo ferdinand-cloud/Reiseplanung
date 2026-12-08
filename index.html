@@ -15179,7 +15179,7 @@ function ensureVis(el){
       if(rel + fh > lo) card.scrollTop += rel + fh - lo; else if(rel < hi) card.scrollTop += rel - hi; } }
   document.addEventListener("focusin", function(e){ if(!isTypeField(e.target)) return; KBSHUT = false; var el = e.target; kbPin(el); setTimeout(function(){ upd(); ensureVis(el); }, 320); setTimeout(function(){ ensureVis(el); }, 700); });
   // Feld verlassen: steht danach kein Feld im Fokus (auch nicht beim Wechsel zum nächsten), geht die Tastatur zu – gleich mitfahren
-  document.addEventListener("focusout", function(){ setTimeout(function(){ if(!isTypeField(document.activeElement)){ KBSHUT = true; body.classList.add("kb-shut"); setTimeout(function(){ body.classList.remove("kb-shut"); }, 400); } upd(); }, 0); });
+  document.addEventListener("focusout", function(){ setTimeout(function(){ if(!isTypeField(document.activeElement)){ KBSHUT = true; body.classList.add("kb-shut"); document.querySelectorAll(".sh-kb,.kbdock,.pv-panel").forEach(kbGl);   /* vor dem Abgleich: upd misst zwischendurch (erzwingt Neuberechnung), sonst sprängen z. B. Abstand zur Leiste (--nbx) und Höhe ohne Übergang */ setTimeout(function(){ body.classList.remove("kb-shut"); }, 400); } upd(); }, 0); });
   upd(); })();
 /* Felder auf der Anmeldeseite und die Chat-Eingabe selbst fokussieren, ohne dass iOS die Seite verschiebt. Gemessen am iPhone
    (?kbdiag): beim Wechsel E-Mail → Passwort schob iOS die Seite um 48 pt hoch (innerHeight 714→666, offsetTop 48) und 30 ms später
