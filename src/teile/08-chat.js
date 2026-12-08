@@ -1591,7 +1591,7 @@ function dayMoreItems(dk, nStops){
   var a = [];
   if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
   if(!isRO()) a.push(["slotnew", "add", "Platzhalter hinzufügen"]); // z. B. Mittagessen – Orte als Alternativen sammeln
-  if(!isRO() && !k2() && evAnchor({k:dk})) a.push(["evday", "event", "Events in der Nähe"]); // Telefon (08.12.): Events nicht mehr im Tagesplan
+  // Events entfernt (Ferdinand 08.12.): kein Menüpunkt „Events in der Nähe“ mehr
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
   if(k2()){ // Aufbau 2E, Kopf C: Karte und Rückblick sind keine eigenen Knöpfe mehr
     var rc = dayByKey(dk) ? rcStops(dk) : {all:[]};

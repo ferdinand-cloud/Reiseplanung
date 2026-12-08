@@ -1,6 +1,6 @@
 // Reiseplan – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
 // Neues Design unter …/Reiseplanung/neu/: eigener Speichername, damit sich Haupt- und Neu-Seite (gleiche Herkunft) nicht gegenseitig löschen
-const VERSION = "reiseplan-neu-v577";
+const VERSION = "reiseplan-neu-v775";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",
   "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2", "./fonts/newsreader-latin.woff2", "./fonts/newsreader-latin-ext.woff2"];

@@ -426,7 +426,9 @@ function renderDay(){
   var hRow = function(tok, lbl){ var hs = tok==="@hs", sub = lbl+(hs && HS!==HT ? " · Check-out" : !hs && HS!==HT ? " · Check-in" : ""), tm = stayTime(hs ? HS : HT, hs ? "co" : "ci"); return "<li class=\"ht hx\" data-id=\""+tok+"\"><span class=\"h\">H</span><span><b>"+(hs ? hnS : hn)+"</b> <span class=\"sub\">"+sub+(tm ? " "+esc(tm) : "")+"</span></span>"+(isRO() ? "" : "<button type=\"button\" class=\"grip\" aria-label=\"Hotel ziehen zum Verschieben (oder Pfeiltasten)\" title=\"Ziehen zum Verschieben – Ziele können auch nach dem Hotel stehen\">"+GRIPSVG+"</button>")+"</li>"; };
   var FD = flOn(cur), FT = FD.filter(function(f){ return flTop(f, cur); }), FB = FD.filter(function(f){ return FT.indexOf(f) < 0; });
   FT.forEach(function(f){ h += flRow(f, cur, true); });
-  if(HS && (!LG.length || LG[0][0]===HS)) h += hRow("@hs", "Start");
+  // Planungsmodus (Ferdinand 08.12.): Hotel als leise Zeile; ist kein Stopp zu sehen und Start = Ziel, steht es nur einmal da
+  var hOne = K2P && HS && HT && (HS.id || HS.n)===(HT.id || HT.n) && !ids.some(function(x){ return P(x) && !hid(x) && !isHStop(x); });
+  if(HS && !hOne && (!LG.length || LG[0][0]===HS)) h += hRow("@hs", "Start");
   var prev = HS, n = 0;
   var nHid = 0, shown = 0, dgPrev = "";
   ids.forEach(function(id, i){
@@ -456,7 +458,7 @@ function renderDay(){
   if(shown){ if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); h += hidLi; }
   else { h += hidLi; if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); }
   if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : K2P ? "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p></li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Wunschliste</button>" : "")+"</div></li>";
-  if(HT) h += hRow("@he", "Ziel");
+  if(HT) h += hRow("@he", hOne ? "Start und Ziel" : "Ziel");
   FB.forEach(function(f){ h += flRow(f, cur, false); });
   h += "</ol>"+(K2P ? "<button type=\"button\" class=\"k2add\" data-act=\"dayadd\">"+ic("plus")+"Ort hinzufügen</button>" : "")+"</div>";
   return h;

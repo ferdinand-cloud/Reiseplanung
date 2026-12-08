@@ -471,8 +471,7 @@ function accSubHTML(v){
   if(tlOpen) h += "<div class=\"ag-in\"><div class=\"gkey\"><input type=\"password\" id=\"tlKeyIn\" autocomplete=\"off\" spellcheck=\"false\" autocapitalize=\"off\" placeholder=\""+(tk?"••••••••"+esc(tk.slice(-4)):"iwa_live_…")+"\" aria-label=\"Transitland-API-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"tlkeysave\">Speichern</button>"+(tk?"<button type=\"button\" class=\"btn g s\" data-act=\"tlkeydel\">Entfernen</button>":"")+"</div>"+(tlMsg?"<p class=\"note\">"+esc(tlMsg)+"</p>":"")+"</div>";
   h += "</div>";
   }
-  // Events (Ticketmaster): Schlüssel wird im Events-Fenster eingetragen, hier nur Status und Entfernen
-  if(tmKey) h += "<div class=\"ag-lbl\">Events</div><div class=\"ag-grp\"><div class=\"ag-row\"><span><b>Ticketmaster-Schlüssel</b><small>Aktiv – nur auf diesem Gerät</small></span><button type=\"button\" class=\"btn g s\" data-act=\"evkeydel\">Entfernen</button></div></div>";
+  // Events entfernt (Ferdinand 08.12.): kein Ticketmaster-Bereich mehr im Konto
   } else if(v==="s-daten"){
   // Sicherung
   h += "<div class=\"ag-lbl\">Sicherung</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"export\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Plan als Datei sichern</b></span><em class=\"chev\">›</em></button><label class=\"ag-row\" for=\"impFileG\"><span class=\"ag-ic\">"+ic("imp")+"</span><span><b>Sicherung laden</b></span><em class=\"chev\">›</em></label></div>";

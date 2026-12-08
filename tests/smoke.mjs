@@ -1293,7 +1293,8 @@ await test("Platzhalter und erledigte Stopps: Wischen nach links zeigt „Lösch
   ok(await page.locator(`#body li.plh[data-id="${sid}"] > .swl`).count()===0, "Platzhalter hat „Zurück in die Wunschliste“");
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
   await page.waitForFunction(id => { const l = document.querySelector('#body li.plh[data-id="'+id+'"]'); return l && l.classList.contains("open"); }, sid, {timeout:3000}).catch(() => {}); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`) && await rp(`$("body").querySelector('li.plh[data-id="${sid}"]').classList.contains("open")`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen");
-  await page.waitForTimeout(400); { const rb = await page.locator(`#body li.plh[data-id="${sid}"] > .swr`).boundingBox(); await page.mouse.click(rb.x + rb.width - 40, rb.y + rb.height/2); } await page.waitForTimeout(300); // sichtbarer Teil rechts
+  await page.waitForTimeout(450); await page.evaluate(id => document.querySelector('#body li.plh[data-id="'+id+'"] > .swr').click(), sid); // Knopf „Löschen“ auslösen (Lage oben geprüft)
+  await page.waitForFunction(id => window.__rp('ord(cur).indexOf("'+id+'") < 0'), sid, {timeout:3000}).catch(() => {});
   ok(await rp(`ord(cur).indexOf("${sid}") < 0`), "Platzhalter nicht gelöscht");
   // erledigter Stopp: ebenfalls „Löschen“ sichtbar
   await rp(`(function(){ cur = "${Y}"; doneShow = true; renderAll(); return true; })()`); await page.waitForTimeout(800);
@@ -1915,6 +1916,19 @@ await test("Planungsmodus Reiter oben: Kopf in einer Zeile (Reise · Tag · ×),
   await click("#srchPop [data-act=srslot]"); await page.waitForTimeout(400);
   ok(await page.locator("#srchPop").isHidden() && await visible("#plhPop"), "Suche bleibt offen oder Platzhalter-Bereich fehlt");
   await rp(`slotClose(); true`);
+});
+await test("Planungsmodus: Hotel als Start/Ziel leise, bei allen Erledigten nur einmal „Start und Ziel“", async () => {
+  await seed(); const Y = await rp(`dayOf("p4")`);
+  await rp(`(function(){ cur = "${Y}"; tab = "day"; T().done = {}; doneShow = false; setTripMode("edit"); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  const a = await rp(`(function(){ var r = [].slice.call(document.querySelectorAll("#body .k2plan ol.plan > li.ht.hx")), st = document.querySelector("#body .k2plan ol.plan > li.st"), h = r[0] && r[0].querySelector(".h");
+    return {n: r.length, subs: r.map(function(x){ return x.querySelector(".sub").textContent; }).join("|"), hh: r[0] ? r[0].getBoundingClientRect().height : 0, sh: st ? st.getBoundingClientRect().height : 0, hw: h ? h.getBoundingClientRect().width : 0, bg: h ? getComputedStyle(h).backgroundColor : "", st: !!st }; })()`);
+  ok(a.st && a.n===2 && /^Start/.test(a.subs) && /Ziel/.test(a.subs), "Mit offenen Stopps nicht Start + Ziel "+JSON.stringify(a));
+  ok(a.hh && a.hh < 44 && a.hw <= 24 && a.hh < a.sh, "Hotelzeile nicht dezent (Höhe/Symbol) "+JSON.stringify(a));
+  await rp(`(function(){ ord(cur).forEach(function(x){ var p = P(x); if(p && p.k!=="slot" && p.k!=="hotel") T().done[x] = 1; }); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  const b = await rp(`(function(){ var r = document.querySelectorAll("#body .k2plan ol.plan > li.ht.hx"); return {n: r.length, sub: r[0] ? r[0].querySelector(".sub").textContent : "", st: document.querySelectorAll("#body .k2plan ol.plan > li.st").length }; })()`);
+  ok(b.st===0 && b.n===1 && /^Start und Ziel/.test(b.sub), "Alles erledigt: Hotel nicht genau einmal als „Start und Ziel“ "+JSON.stringify(b));
+  await shot("planung-hotel-leise");
+  await rp(`T().done = {}; renderAll(); true`);
 });
 
 await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erledigte ausblenden bleibt", async () => {
@@ -3396,11 +3410,10 @@ await test("Tickets entfernt: kein Ticket-Eintrag an Etappe, Ort und in der Demo
     ok(await page.locator(`[data-act=lmpick][data-leg="${li}"].tk`).count()===0, "Etappe zeigt noch Ticket-Punkt");
   }
   await rp(`closeJpMore()`);
-  // Ort → Mehr: kein Ticket-Eintrag (Events bleiben)
+  // Ort → Mehr: kein Ticket-Eintrag
   await rp(`(function(){ setSheet("mid"); select("p3"); })()`); await page.waitForTimeout(250);
   await click("#card [data-act=cardmore]");
   ok(await page.locator("#jpMenu [data-act=tkplace]").count()===0 && !/Tickets/.test(await page.locator("#jpMenu").innerText()), "Ort-Menü zeigt noch Tickets");
-  ok(await page.locator("#jpMenu [data-act=evplace]").count()===1, "Events fehlen im Ort-Menü");
   await shot("ohne-tickets-ort");
   // Daten unverändert, weiter privat
   ok(await rp(`T().tickets.tkAlt.code==="X1" && pubOf(T()).tickets===undefined`), "Alte Ticket-Daten verändert oder öffentlich");
@@ -3408,161 +3421,25 @@ await test("Tickets entfernt: kein Ticket-Eintrag an Etappe, Ort und in der Demo
   ok(await rp(`!JSON.stringify(DM_STEPS_NOW()).includes("Ticket")`), "Demo erklärt noch Tickets");
 });
 
-await test("Events: Ticketmaster-Termine am Ort und am Tag, Einplanen mit Uhrzeit (ohne Ticket)", async () => {
+await test("Events entfernt: kein Menüpunkt am Ort, im Tag-⋯ (Telefon und Desktop) und im Konto; alte Event-Einträge bleiben erhalten", async () => {
   await seed();
-  const H = await rp(`cur`), N = await rp(`addD(cur, 1)`), REQ = [];
-  await rp(`(function(){ tmKey = ""; EVC = {}; try { localStorage.removeItem("rp-tmkey"); } catch(e){} })()`);
-  const ev = (id, n, d, tm, vn, la, lo, seg, x) => Object.assign({id, name:n, url:"https://www.ticketmaster.com/event/"+id, dates:{start:{localDate:d, localTime:tm+":00"}, status:{code:"onsale"}},
-    classifications:[{segment:{name:seg}, genre:{name:"Rock"}}], priceRanges:[{type:"standard", currency:"USD", min:45.5, max:120}],
-    _embedded:{venues:[{name:vn, location:{latitude:String(la), longitude:String(lo)}, address:{line1:"Teststraße 2"}, city:{name:"New York"}}]}}, x||{});
-  await page.route(/app\.ticketmaster\.com/, rt => { const u = rt.request().url(); REQ.push(u);
-    if(!u.includes("apikey=gut")) return rt.fulfill({ status:401, contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body:"{}" });
-    return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body: JSON.stringify({_embedded:{events:[
-      ev("E1", "Konzert im MoMA", H, "19:30", "MoMA", 40.7613, -73.9777, "Music"),
-      ev("E3", "Abgesagte Show", H, "21:00", "Irgendwo", 40.7590, -73.9850, "Arts & Theatre", {dates:{start:{localDate:H, localTime:"21:00:00"}, status:{code:"cancelled"}}}),
-      ev("E2", "Knicks – Celtics", N, "20:00", "Madison Square Garden", 40.7505, -73.9934, "Sports")]}}) }); });
-  await rp(`(function(){ select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(200);
-  // ohne Schlüssel: Erklärung und Eingabe direkt im Fenster, falscher Schlüssel wird abgelehnt
-  await rp(`evOpen({k:cur}); true`); await page.waitForTimeout(200);
-  ok(await visible("#catPop .evpop #evKeyIn"), "Schlüssel-Eingabe fehlt");
-  await page.locator("#evKeyIn").fill("falsch"); await click("#catPop [data-act=evkeysave]");
-  await page.waitForFunction(() => /lehnt/.test(document.querySelector("#catPop").innerText), null, {timeout:5000});
-  await page.locator("#evKeyIn").fill("gut"); await click("#catPop [data-act=evkeysave]");
-  await page.waitForSelector("#catPop .evrow", {timeout:5000});
-  ok(await rp(`tmKey==="gut" && lsGet("rp-tmkey")==="gut"`), "Schlüssel nicht gespeichert");
-  const q = new URL(REQ[REQ.length-1]);
-  ok(q.searchParams.get("geoPoint") && q.searchParams.get("radius")==="5" && /T00:00:00Z$/.test(q.searchParams.get("startDateTime")), "Abfrage falsch: "+q.search);
-  // Tag: nur Events dieses Tages, abgesagte durchgestrichen und nicht einplanbar
-  ok(await page.locator("#catPop .evrow").count()===2, "Tagesliste zeigt Events anderer Tage");
-  ok(await page.locator("#catPop .evrow.off [data-act=evplan]").count()===0, "Abgesagtes Event ist einplanbar");
-  ok((await page.locator("#catPop .evrow").first().innerText()).includes("19:30"), "Uhrzeit fehlt");
-  ok((await page.locator("#catPop .evrow a.tkopen").first().getAttribute("href"))==="https://www.ticketmaster.com/event/E1", "Link zu Ticketmaster fehlt");
-  await shot("events-tag");
-  // Einplanen: eigener Event-Eintrag mit MoMA als Location (kein zweites MoMA), Uhrzeit + geplantes Ticket; MoMA selbst bleibt unverändert
-  const np = await rp(`Object.keys(T().places).length`);
-  await click("#catPop .evrow [data-act=evplan]");
-  const eid = await rp(`Object.keys(T().places).filter(function(x){ return P(x).ev==="E1"; })[0] || ""`);
-  ok(eid && await rp(`P("${eid}").c==="event" && P("${eid}").loc==="p3" && dayOf("${eid}")===cur && timeOf("${eid}")==="19:30"`), "Event-Eintrag falsch");
-  ok(await rp(`Object.keys(T().places).length===${np}+1 && !timeOf("p3")`), "Location wurde verändert oder doppelt angelegt");
-  ok(await rp(`!Object.keys(tkAll()).length && P("${eid}").url==="https://www.ticketmaster.com/event/E1"`), "Einplanen legt noch ein Ticket an oder Link fehlt");
-  ok(await page.locator("#catPop .evrow.ok [data-act=evplan][aria-pressed=true]").count()===1, "Eingeplant wird nicht angezeigt");
-  await click("#catPop [data-act=evclose]");
-  ok(await page.locator("#catPop").isHidden(), "Fenster schließt nicht");
-  // Ort → Mehr → Events: nur Termine an diesem Ort, im ganzen Reisezeitraum
+  await rp(`(function(){ tmKey = "alt"; var t = T(); t.places.e_alt = {id:"e_alt", n:"Altes Konzert", c:"event", loc:"p3", la:t.places.p3.la, lo:t.places.p3.lo, list:"l_main", note:"", addr:"in X", nl:1}; t.order[cur] = (t.order[cur]||[]).concat(["e_alt"]); renderSheet(); })()`);
+  // Ort → Mehr: kein „Events“
   await rp(`(function(){ setSheet("mid"); select("p3"); })()`); await page.waitForTimeout(250);
-  await click("#card [data-act=cardmore]"); await click("#jpMenu [data-act=evplace]");
-  await page.waitForSelector("#catPop .evrow", {timeout:5000});
-  ok(await page.locator("#catPop .tmrow").count()===1 && (await page.locator("#catPop .tmrow").innerText()).includes("Konzert im MoMA"), "Ort zeigt fremde Events");
-  ok(await page.locator("#catPop .evmine .evrow").count()===1, "Eingeplantes Event fehlt unter „Deine Events hier“");
-  await shot("events-ort");
-  await click("#catPop [data-act=evclose]");
-  // neuer Veranstaltungsort: wird als Ort angelegt und am Event-Tag mit Uhrzeit eingeplant
-  await rp(`(function(){ select(null); cur = "${N}"; setSheet("full"); renderAll(); })()`); await page.waitForTimeout(200);
-  await rp(`evOpen({k:cur}); true`); await page.waitForTimeout(200); await page.waitForSelector("#catPop .evrow", {timeout:5000});
-  await click("#catPop .evrow [data-act=evplan]");
-  const msg = await rp(`(function(){ var id = ord("${N}").filter(function(x){ return P(x).ev==="E2"; })[0], l = id && P(P(id).loc); return id && l ? [P(id).c, l.n, l.c, !!dayOf(l.id), timeOf(id), Object.keys(tkAll()).length].join("|") : ""; })()`);
-  ok(msg==="event|Madison Square Garden|erlebnis|false|20:00|0", "Neuer Veranstaltungsort nicht richtig eingeplant: "+msg);
-  ok((await page.locator("#toast").innerText()).includes("20:00"), "Hinweis mit Uhrzeit fehlt");
-  await click("#toast [data-act=undo]");
-  ok(await rp(`!Object.keys(T().places).some(function(x){ return P(x).n==="Madison Square Garden" || P(x).ev==="E2"; })`), "Rückgängig lässt Event oder Location stehen");
-});
-
-await test("Events: eigenes Event mit Location – Bewertung und Notiz bleiben beim Event, Merken gilt der Location", async () => {
-  await seed();
-  const N = await rp(`addD(cur, 1)`);
-  await rp(`(function(){ tmKey = ""; try { localStorage.removeItem("rp-tmkey"); } catch(e){} setSheet("mid"); select("p2"); })()`); await page.waitForTimeout(250);
-  // Ort → Mehr → Events → Eigenes Event (Location fest)
-  await click("#card [data-act=cardmore]"); await click("#jpMenu [data-act=evplace]");
-  ok(await visible("#catPop #evKeyIn"), "Ticketmaster-Hinweis fehlt ohne Schlüssel");
-  await click("#catPop [data-act=evnew]");
-  ok(await page.locator("#catPop .evsel").count()===1 && (await page.locator("#catPop .evsel").innerText()).includes("Washington Square Park"), "Location nicht vorbelegt");
-  await page.locator("#evfN").fill("Jazz im Park"); await page.locator("#evfD").selectOption(N);
-  await page.locator("#evfT").fill("18:00"); await page.locator("#evfE").fill("20:00");
-  await shot("event-eigenes");
-  await click("#catPop [data-act=evfsave]");
-  const eid = await rp(`Object.keys(T().places).filter(function(x){ return P(x).n==="Jazz im Park"; })[0] || ""`);
-  ok(eid, "Event nicht angelegt");
-  ok(await rp(`isEv(P("${eid}")) && P("${eid}").loc==="p2" && dayOf("${eid}")==="${N}" && timeOf("${eid}")==="18:00" && P("${eid}").te==="20:00" && /^in Washington Square Park/.test(P("${eid}").addr)`), "Event-Daten falsch");
-  ok(await rp(`dayOf("p2")===cur && !timeOf("p2")`), "Location wurde mit verplant");
-  ok(await page.locator("#catPop .evmine .evrow").count()===1, "Eigenes Event fehlt in der Liste der Location");
-  // Bewertung/Notiz am Event fließen nicht in die Location
-  await rp(`(function(){ var t = T(); t.rating = t.rating || {}; t.rating["${eid}"] = 7; t.notes = t.notes || {}; t.notes["${eid}"] = "Toller Abend"; t.done["${eid}"] = true; save(); })()`);
-  ok(await rp(`rateOf("p2")===0 && noteOf("p2")==="" && rateOf("${eid}")===7`), "Bewertung/Notiz des Events landet bei der Location");
-  ok(await rp(`jItem("${eid}", "${N}").indexOf("in Washington Square Park") > -1`), "Tagebuch zeigt die Location nicht");
-  // Event-Karte: Location-Knopf öffnet die Location
-  await click("#catPop [data-act=evgo]"); await page.waitForTimeout(200);
-  ok(await visible("#card .evat"), "Location-Knopf am Event fehlt");
-  await click("#card .evat"); await page.waitForTimeout(200);
-  ok(await rp(`sel==="p2"`), "Location öffnet nicht");
-  ok(await visible("#card [data-act=cardmore]") && await page.locator("#jPop").isHidden(), "Location nicht als normale Ort-Karte geöffnet");
-  await click("#card [data-act=close]"); await page.waitForTimeout(150);
-  ok(await rp(`sel==="${eid}"`), "Schließen der Location führt nicht zum Event zurück");
-  // aus dem Detail-Fenster des Events: Location öffnen, Schließen führt zurück ins Detail-Fenster
-  await rp(`openJPop("${eid}", "${N}")`); await page.waitForTimeout(150);
-  await click("#jPop .evin"); await page.waitForTimeout(200);
-  ok(await rp(`sel==="p2"`) && await page.locator("#jPop").isHidden(), "Location aus dem Detail-Fenster öffnet nicht");
-  await click("#card [data-act=close]"); await page.waitForTimeout(150);
-  ok(await visible("#jPop") && await rp(`jp && jp.pid==="${eid}"`), "Zurück ins Detail-Fenster des Events fehlt");
-  await click("#jPop [data-act=jclose]");
-  // Tagesplan: „in <Location>“ als Knopf am Stopp
-  await page.waitForFunction(() => !window.__rp("map.isMoving()"), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(1200); // Punkt-Einblenden nach dem Schließen des Detail-Fensters abwarten (verkleinert sonst den Bereich danach)
-  await rp(`(function(){ select(null); cur = "${N}"; doneShow = true; renderAll(); })()`); await page.waitForTimeout(1200);
-  await rp(`(function(){ clearTimeout(revealPoint.t); setSheet("full"); })()`); await page.waitForTimeout(200);
-  await click(`.st[data-id="${eid}"] .evin`); await page.waitForTimeout(200);
-  ok(await rp(`sel==="p2"`), "Location aus dem Tagesplan öffnet nicht");
-  await click("#card [data-act=close]");
-  await page.waitForFunction(() => window.__rp(`sel===null && sheetState==="full"`), null, {timeout:3000}).catch(() => {}); // auf den Zustand warten statt fester Zeit (wackelte im Volllauf)
-  ok(await rp(`sel===null && sheetState==="full"`), "Schließen führt nicht zum Tagesplan zurück");
-  await rp(`(function(){ cur = todayKey(); renderAll(); })()`);
-  // Merken / Übernehmen eines Events meint die Location
-  ok(await rp(`(function(){ var q = evLocQ({n:"Jazz im Park", c:"event", la:1, lo:2, addr:"in Washington Square Park · Teststraße 1"}); return q.n==="Washington Square Park" && q.c!=="event" && q.addr==="Teststraße 1"; })()`), "evLocQ falsch");
-  // Tageskopf: eigenes Event mit Location-Suche
-  await rp(`(function(){ select(null); setSheet("full"); renderSheet(); })()`); await page.waitForTimeout(200);
-  await rp(`evOpen({k:cur}); true`); await page.waitForTimeout(200); await click("#catPop [data-act=evnew]");
-  await page.locator("#evLocQ").fill("katz"); await page.waitForTimeout(100);
-  ok(await page.locator("#catPop .evlocs .evloc:visible").count()===1, "Location-Suche filtert nicht");
-  // nur vorgeschlagen ist nicht gewählt: Hinweis + Kreis, erst Antippen wählt (dann Häkchen und „Ändern“)
-  ok(await visible("#catPop .evpick") && await page.locator("#catPop .evsel").count()===0, "Vorschlag sieht wie gewählt aus");
-  await shot("event-loc-auswahl");
-  await click("#catPop .evlocs .evloc:visible");
-  ok(await page.locator("#catPop .evsel").count()===1 && (await page.locator("#catPop .evsel").innerText()).includes("Katz Deli"), "Gewählte Location nicht deutlich angezeigt");
-  await click("#catPop [data-act=evfsave]");
-  ok((await page.locator("#catPop .err").innerText()).includes("Namen"), "Fehlender Name wird nicht gemeldet");
-  await page.locator("#evfN").fill("Pastrami-Tasting"); await page.locator("#evfT").fill("12:00");
-  await click("#catPop [data-act=evfsave]");
-  ok(await rp(`(function(){ var id = Object.keys(T().places).filter(function(x){ return P(x).n==="Pastrami-Tasting"; })[0]; return !!id && P(id).loc==="p1" && dayOf(id)===cur && timeOf(id)==="12:00"; })()`), "Event aus dem Tageskopf falsch");
-  // Location noch unklar: Event steht im Tagesplan und auf der Karte (beim Hotel, gekennzeichnet), nicht in der Route; später eintragen
-  await click("#catPop [data-act=evclose]");
-  await rp(`evOpen({k:cur}); true`); await page.waitForTimeout(200); await click("#catPop [data-act=evnew]");
-  await page.locator("#evfN").fill("Geheimkonzert");
-  await click("#catPop [data-act=evfsave]");
-  ok((await page.locator("#catPop .err").innerText()).includes("Noch unklar"), "Ohne Location kein Hinweis auf „Noch unklar“");
-  await click("#catPop .evlater"); ok(await visible("#catPop .evsel .evq"), "„Noch unklar“ nicht als gewählt angezeigt");
-  await click("#catPop [data-act=evfsave]");
-  const nl = await rp(`Object.keys(T().places).filter(function(x){ return P(x).n==="Geheimkonzert"; })[0] || ""`);
-  ok(nl && await rp(`(function(){ var p = P("${nl}"); return p.nl===1 && !p.loc && dayOf("${nl}")===cur && hasLoc(p) && dist(p, {la:40.7561, lo:-73.9930}) < 5 && !routePts(cur).some(function(q){ return q.id==="${nl}"; }) && !dayLegs(cur).some(function(l){ return l[1].id==="${nl}"; }); })()`), "Event ohne Ort falsch angelegt");
-  await click("#catPop [data-act=evclose]");
-  ok(await visible(`.st[data-id="${nl}"] .evnl`), "Tagesplan kennzeichnet fehlenden Ort nicht");
-  await page.locator(`.st[data-id="${nl}"]`).scrollIntoViewIfNeeded(); await shot("event-ort-fehlt");
-  await click(`.st[data-id="${nl}"] .evnl`);
-  ok(await visible("#catPop .evlocs") && (await page.locator("#catPop h4").innerText()).includes("Location eintragen"), "Nachtragen öffnet nicht");
-  // Ort des Events überall suchen (nicht nur Orte der Reise): Treffer wird beim Speichern als Ort angelegt
-  const PQ = [];
-  await page.route(/photon\.komoot\.io\/api/, rt => { PQ.push(rt.request().url()); return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body: JSON.stringify({features:[
-    {geometry:{coordinates:[-74.0004, 40.7308]}, properties:{name:"Blue Note", osm_value:"nightclub", street:"West 3rd Street", housenumber:"131", city:"New York"}}]}) }); });
-  const np0 = await rp(`Object.keys(T().places).length`);
-  await page.locator("#evLocQ").fill("blue note");
-  await page.waitForSelector("#catPop .evwebr", {timeout:5000});
-  ok(PQ.length && PQ[PQ.length-1].includes("q=blue%20note"), "Ortssuche nicht abgefragt");
-  ok(await rp(`Object.keys(T().places).length===${np0}`), "Suchtreffer wird schon vor dem Speichern angelegt");
-  await click("#catPop .evwebr");
-  ok((await page.locator("#catPop .evsel").innerText()).includes("Blue Note"), "Suchtreffer nicht als gewählt angezeigt");
-  await click("#catPop [data-act=evfsave]");
-  ok(await rp(`(function(){ var p = P("${nl}"), l = p && P(p.loc); return !p.nl && l && l.n==="Blue Note" && l.c==="bar" && l.addr==="West 3rd Street 131, New York" && dist(p, l) < 1 && !dayOf(l.id) && routePts(cur).some(function(q){ return q.id==="${nl}"; }); })()`), "Nachgetragene Location aus der Suche nicht übernommen");
-  ok(await page.locator(`.st[data-id="${nl}"] .evin`).count()===1, "Tagesplan zeigt die nachgetragene Location nicht");
-  // v388-Daten (Uhrzeit + Ticket an der Location) werden zu Event-Einträgen
-  ok(await rp(`(function(){ var t = JSON.parse(JSON.stringify(T())); t.order[cur] = ["p1","p3"]; t.times = {p3:"19:30"}; t.tickets = {tkA:{on:"p:p3", k:"event", n:"Altes Konzert", d:cur, tm:"19:30", ev:"X1", st:"plan"}};
-    normTrip(t); var o = t.order[cur]; return o[1]==="e_tkA" && t.places.e_tkA.c==="event" && t.places.e_tkA.loc==="p3" && t.times.e_tkA==="19:30" && !t.times.p3 && t.tickets.tkA.on==="p:e_tkA" && !!t.places.p3; })()`), "Umstellung alter Event-Tickets falsch");
+  await click("#card [data-act=cardmore]");
+  ok(await page.locator("#jpMenu [data-act=evplace]").count()===0 && !/Events/.test(await page.locator("#jpMenu").innerText()), "Ort-Menü zeigt noch Events");
+  await rp(`closeJpMore(); select(null); true`);
+  // Tag-⋯: weder Telefon noch Desktop bieten „Events in der Nähe“
+  ok(await rp(`!JSON.stringify(dayMoreItems(cur, 3)).includes("evday")`), "Tag-⋯ zeigt noch Events (Telefon)");
+  ok(await rp(`(function(){ var b = document.body.classList, o = b.contains("k2e"); b.toggle("k2e", !o); try { return !JSON.stringify(dayMoreItems(cur, 3)).includes("evday"); } finally { b.toggle("k2e", o); } })()`), "Tag-⋯ zeigt noch Events (Desktop)");
+  // Alter Event-Eintrag ohne Ort: sichtbar, aber ohne Knopf zum Nachtragen
+  ok(await page.locator(`.st[data-id="e_alt"]`).count()===1, "Alter Event-Eintrag fehlt im Tagesplan");
+  ok(await page.locator(`[data-act=evsetloc]`).count()===0, "Event-Ort lässt sich noch nachtragen");
+  // Konto: kein Ticketmaster-Bereich, auch wenn ein alter Schlüssel auf dem Gerät liegt
+  await rp(`closeMenus(); accView = "s-app"; openSettings(); true`); await page.waitForTimeout(200);
+  ok(!/Ticketmaster|Events/.test(await page.locator("#acctPop").innerText()), "Konto zeigt noch Events/Ticketmaster");
+  await rp(`closeSettings(); tmKey = ""; true`);
+  ok(await rp(`T().places.e_alt && T().places.e_alt.c==="event"`), "Alter Event-Eintrag verändert");
 });
 
 await test("Linie wählen: bei mehreren möglichen Linien (z. B. A/C/E) eine bestimmte festlegen", async () => {
@@ -4048,14 +3925,14 @@ await test("Bewertung: Highlight/Overrated als eigene Schalter über der Skala, 
   await rp(`closeJPop(); true`);
 });
 
-await test("Tageskopf: Events und „Tag im Chat schicken“ im ⋯-Menü mit Text; „Zu welchem Tag“ verrutscht nicht", async () => {
+await test("Tageskopf: „Tag im Chat schicken“ im ⋯-Menü mit Text; „Zu welchem Tag“ verrutscht nicht", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; tab = "day"; renderSheet(); true`); await page.waitForTimeout(150);
   ok(await page.locator(".dh [data-act=dayshare], .dh [data-act=evday]").count()===0, "Seltene Aktionen stehen noch als Symbole im Tageskopf");
   if(await page.locator(".dkbs [data-act=daymore]").count()){
     await click(".dkbs [data-act=daymore]"); await page.waitForTimeout(150);
     const tx = await page.locator("#jpMenu").innerText();
-    ok(/Tag im Chat schicken|Events/.test(tx), "⋯-Menü ohne Text: "+tx);
+    ok(/Tag im Chat schicken|Platzhalter/.test(tx) && !/Events/.test(tx), "⋯-Menü ohne Text oder mit Events: "+tx);
     await rp(`closeJpMore(); true`);
   }
   // Einplanen-Dialog: „Ans Ende“ bleibt beim Tageswechsel an derselben Stelle
@@ -10237,6 +10114,18 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   await click("#tbMap");
 });
 
+await test("Karten-Menü: Privatsphäre auch im Ansichtsmodus bedienbar", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet(ghostKey(), "0"); T().fin = 1; save(); renderAll(); ghostBtn(); true`); await page.waitForTimeout(200);
+  ok(await rp(`finRO() && isRO()`), "Reise nicht im Ansichtsmodus");
+  ok(await rp(`!$("ghostBtn").hidden`), "Privatsphäre-Knopf im Ansichtsmodus ausgeblendet");
+  await rp(`closeMenus(); $("layersBtn").click(); true`); await page.waitForTimeout(400);
+  await rp(`k2Tools(); true`);
+  ok(await rp(`!!document.querySelector("#lTools [data-act=k2ghost]")`), "Privatsphäre-Kachel fehlt im Karten-Menü (Ansicht)");
+  await rp(`setGhost(true); true`);
+  ok(await rp(`ghostOn() && $("ghostBtn").classList.contains("on")`), "Privatsphäre lässt sich in der Ansicht nicht einschalten");
+  await rp(`setGhost(false); closeMenus(); T().fin = 0; save(); renderAll(); true`);
+});
 await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich von unten, Kachel hervorgehoben, Linien als Seite mit ‹, Schalter springen nicht", async () => {
   // Ferdinand 07.12.2026 (IMG_3281): Kachel hervorheben, Schalter dürfen nicht rutschen; 08.12.: Filter als eigener Bereich von unten statt weiter unten im selben Bereich
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
@@ -10404,12 +10293,27 @@ await test("Ort-Detail als Bereich von unten (Entwurf 1 · Ruhig wie die Ortslei
   await rp(`closeJPop(); setTripMode("edit"); true`);
 });
 
+await test("Ortskarte: × und Stift liegen in der Titelzeile der Karte und fahren beim Einfahren und Herunterziehen mit", async () => {
+  await seed();
+  await rp(`select("p1"); true`); await page.waitForTimeout(40);
+  const d = () => page.evaluate(() => { const c = document.getElementById("card"), x = c.querySelector(".x"); return x ? Math.round(x.getBoundingClientRect().top - c.getBoundingClientRect().top) : null; });
+  const d0 = await d(); await page.waitForTimeout(600); const d1 = await d();
+  ok(d0!==null && Math.abs(d0 - d1) < 2 && d1 > 8 && d1 < 30, "× fährt beim Einfahren nicht mit der Karte: "+d0+" / "+d1);
+  ok(await page.evaluate(() => { const x = document.querySelector("#card .ch > .cbt > .x"); return !!x && getComputedStyle(x).position==="static" && !document.querySelector("#card .ch .x").closest(".ctop"); }), "× nicht als normales Element in der Titelzeile der Karte");
+  // Karte nach unten ziehen (Wegwischen) – × bleibt an der Karte
+  const b = await page.locator("#card h3").first().boundingBox();
+  await page.mouse.move(b.x + 40, b.y + 5); await page.mouse.down(); await page.mouse.move(b.x + 40, b.y + 60, {steps:6});
+  const d2 = await d(); await page.mouse.move(b.x + 40, b.y + 5, {steps:3}); await page.mouse.up(); await page.waitForTimeout(400);
+  ok(Math.abs(d2 - d1) < 2, "× bleibt beim Herunterziehen stehen: "+d1+" / "+d2);
+  await page.locator("#card .x").click(); await page.waitForTimeout(300);
+  ok(await rp(`$("card").hidden`), "× schließt die Karte nicht");
+});
 await test("Stift im Ansichtsmodus: Ortskarte, Details und Tageskopf starten das Bearbeiten an derselben Stelle (nicht für Beobachter)", async () => {
   // Ferdinand 07.12.: Besitzer, Admins und Mitreisende sollen in der Ansicht per Stift direkt bearbeiten (Fotos, Notizen …)
   await seed();
   await rp(`setTripMode("view"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(400);
   await shot("stift-ortskarte");
-  const c = await page.evaluate(() => { const p = document.querySelector("#card .edpen"), x = document.querySelector("#card > .x"); if(!p || !x) return null; const a = p.getBoundingClientRect(), b = x.getBoundingClientRect(), h = document.querySelector("#card .cht h3").getBoundingClientRect(); return {gap:b.left - a.right, top:Math.abs(a.top - b.top), h:h.right <= a.left + 1}; });
+  const c = await page.evaluate(() => { const p = document.querySelector("#card .edpen"), x = document.querySelector("#card .x"); if(!p || !x) return null; const a = p.getBoundingClientRect(), b = x.getBoundingClientRect(), h = document.querySelector("#card .cht h3").getBoundingClientRect(); return {gap:b.left - a.right, top:Math.abs(a.top - b.top), h:h.right <= a.left + 1}; });
   ok(c && c.gap >= 4 && c.gap <= 14 && c.top < 2 && c.h, "Stift an der Ortskarte fehlt oder liegt nicht links neben dem × "+JSON.stringify(c));
   ok(await page.locator("#body .dh2 .dpen").count()===1 && await page.locator("#k2h .k2pen").count()===1, "Stift im Tageskopf fehlt");
   await rp(`sel = null; renderCard(); setSheet("mid"); true`); await page.waitForTimeout(400); await shot("stift-tageskopf");

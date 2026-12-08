@@ -956,7 +956,7 @@ function setGhost(on){
   else { locShare(true); toast(locTargets().length ? "Dein Standort wird wieder mit Mitreisenden und Beobachtern geteilt" : "Privatsphäre-Modus aus", false); if(!me && watchId===null) startLocate(true); }
   scheduleOverlay();
 }
-function ghostBtn(){ var b = $("ghostBtn"); if(!b) return; var on = ghostOn(); b.hidden = !acct.user || isRO(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+function ghostBtn(){ var b = $("ghostBtn"); if(!b) return; var on = ghostOn(); b.hidden = !acct.user; /* eigener Standort ist in jedem Modus sichtbar → Privatsphäre immer bedienbar (nicht an isRO koppeln) */ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
   b.setAttribute("aria-label", on ? "Privatsphäre-Modus an: Standort wird nicht geteilt" : "Privatsphäre-Modus aus: Standort wird geteilt"); b.title = on ? "Privatsphäre-Modus an" : "Standort wird geteilt"; }
 /* Standorte der anderen in der aktuellen Reise beobachten */
 function locSync(){
