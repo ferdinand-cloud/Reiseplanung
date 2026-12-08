@@ -194,20 +194,27 @@ function chLkLoc(){ try { return JSON.parse(lsGet("rp-chlook") || "{}") || {}; }
 function chLook(cid){ var c = CH.byId[cid] || {id:cid}, d = cfgGet(c, "look") || cfgOld(c, "look"), l = chLkLoc()[cid]; var o = d || l || {};
   return {bg:o.bg || "", me:o.me || "", pat:!!o.pat, big:!!o.big}; }
 function chLkFind(L, k){ for(var i = 0; i < L.length; i++) if(L[i].k===k) return L[i]; return L[0]; }
-function chLkPhoto(cid){ return lsGet("rp-chbg-"+cid) || ""; }
+/* Eigenes Foto: zusätzlich privat im Konto (chcfg/{uid}/c/{Chat}.bgph), weil es nur im localStorage nach dem Neuladen auf dem iPhone
+   immer wieder fehlte (Ferdinand 08.12.2026). Konto zuerst, dann Gerät. Altes, nur lokales Foto wird einmal ins Konto übernommen. */
+var CHLKUP = {}, CHLKMAX = 420000;
+function chLkPhoto(cid){ var p = cid && CFG[cid]; return (p && p.bgph) || lsGet("rp-chbg-"+cid) || ""; }
+function chLkPhUp(cid, d){ if(!cid || !d || !acct.user || !fbDb || CHLKUP[cid]===d) return Promise.resolve(); CHLKUP[cid] = d;
+  return cfgSet(cid, {bgph:d}).catch(function(e){ delete CHLKUP[cid]; throw e; }); }
+function chLkPhSync(cid){ if(!CFG_OK || !cid || CHLKUP[cid]) return; var p = CFG[cid] || {}, d = lsGet("rp-chbg-"+cid);
+  if(d && !p.bgph && chLook(cid).bg==="foto") chLkPhUp(cid, d).catch(function(){}); }
 function chLkVars(lk, cid){ var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(cid) : "", st = "";
   if(b.c) st += "--chlbg:"+b.c+";"; if(ph) st += "--chlph:url('"+ph.replace(/'/g, "%27")+"');"; if(m.c) st += "--chlme:"+m.c+";"; return st; }
 function chLkCls(lk, cid){ var ph = lk.bg==="foto" && chLkPhoto(cid);
   return [lk.bg && (lk.bg!=="foto" || ph) ? "chlk-bg" : "", chLkFind(CHLBG, lk.bg).dk ? "chlk-dk" : "", ph ? "chlk-ph" : "", lk.me ? "chlk-me" : "", lk.pat ? "chlk-pat" : "", lk.big ? "chlk-big" : ""].filter(Boolean); }
 /* Eigenes Foto vorab dekodieren (beim Zeichnen der Übersicht), damit es beim Öffnen des Chats sofort im ersten Bild steht */
 var CHLKIMG = {};
-function chLkPre(){ (CH.list || []).forEach(function(c){ var lk = chLook(c.id), ph = lk.bg==="foto" ? chLkPhoto(c.id) : "";
+function chLkPre(){ (CH.list || []).forEach(function(c){ var lk = chLook(c.id), ph = lk.bg==="foto" ? chLkPhoto(c.id) : ""; if(ph) chLkPhSync(c.id);
   if(!ph){ delete CHLKIMG[c.id]; return; } if(CHLKIMG[c.id] && CHLKIMG[c.id].__s===ph.length) return;
   var im = new Image(); im.__s = ph.length; im.src = ph; if(im.decode) im.decode().catch(function(){}); CHLKIMG[c.id] = im; }); }
 var CHLKC = ["chlk-bg", "chlk-dk", "chlk-ph", "chlk-me", "chlk-pat", "chlk-big"];
 /* Auf den offenen Chat anwenden (nach jedem Neuaufbau und bei Änderung) */
 function chLookApply(){ var el = $("chView"); if(!el) return; CHLKC.forEach(function(k){ el.classList.remove(k); }); ["--chlbg", "--chlph", "--chlme"].forEach(function(k){ el.style.removeProperty(k); });
-  if(!chOpen || chNewOn || !el.classList.contains("conv")) return; var lk = chLook(chOpen);
+  if(!chOpen || chNewOn || !el.classList.contains("conv")) return; var lk = chLook(chOpen); if(lk.bg==="foto") chLkPhSync(chOpen);
   chLkCls(lk, chOpen).forEach(function(k){ el.classList.add(k); }); var b = chLkFind(CHLBG, lk.bg), m = chLkFind(CHLME, lk.me), ph = lk.bg==="foto" ? chLkPhoto(chOpen) : "";
   if(b.c) el.style.setProperty("--chlbg", b.c); if(ph) el.style.setProperty("--chlph", "url('"+ph.replace(/'/g, "%27")+"')"); if(m.c) el.style.setProperty("--chlme", m.c); }
 function chLookSet(patch){ var me = chMe(), cid = CHI && CHI.cid; if(!cid) return; var lk = Object.assign(chLook(cid), patch), def = !lk.bg && !lk.me && !lk.pat && !lk.big;
@@ -235,6 +242,12 @@ function chLookPhoto(){ var i = $("chlPhIn"); if(!i) return; var cid = CHI && CH
   if(chLkPhoto(cid) && chLook(cid).bg!=="foto"){ chLookSet({bg:"foto"}); return; }
   i.onchange = function(){ var f = i.files && i.files[0]; if(!f) return; var r = new FileReader(); r.onload = function(){ var im = new Image(); im.onload = function(){
       var k = Math.min(1, 1100/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
-      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var d = c.toDataURL("image/jpeg", .74); c.width = c.height = 0;
-      if(!lsSet("rp-chbg-"+cid, d)){ toast("Foto zu groß für den Speicher", false); return; } chLookSet({bg:"foto"}); }; im.src = r.result; }; r.readAsDataURL(f); };
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var d = c.toDataURL("image/jpeg", .74);
+      // fürs Konto klein halten (Firestore-Dokument höchstens 1 MB, wird bei jeder Änderung der Chat-Einstellungen mitgeladen)
+      for(var n = 0; d.length > CHLKMAX && n < 6; n++){ var w = Math.round(c.width*.82), h = Math.round(c.height*.82), c2 = document.createElement("canvas"); c2.width = w; c2.height = h;
+        c2.getContext("2d").drawImage(c, 0, 0, w, h); c.width = c.height = 0; c = c2; d = c.toDataURL("image/jpeg", .7); }
+      c.width = c.height = 0;
+      var loc = lsSet("rp-chbg-"+cid, d); if(!loc) try { localStorage.removeItem("rp-chbg-"+cid); } catch(e){}
+      chLkPhUp(cid, d).then(function(){}, function(){ if(!loc) toast("Foto konnte nicht gespeichert werden", false); else toast("Foto nur auf diesem Gerät gespeichert", false); });
+      if(!loc && !acct.user){ toast("Foto zu groß für den Speicher", false); return; } chLookSet({bg:"foto"}); }; im.src = r.result; }; r.readAsDataURL(f); };
   i.value = ""; i.click(); }
