@@ -3,7 +3,7 @@ var sheet = $("sheet"), grab = $("grab");
 /* Zwei feste Höhen (Ferdinand 07.12.2026): halbhoch beim Öffnen und fast Vollbild knapp unter der Leiste oben (kleiner Abstand, Karte bleibt sichtbar) */
 var SHEET_GAP = 14;
 // Ferdinand 08.12.2026: hohe Stufe auf dem Telefon = ganz nach oben, überdeckt die Leiste (body.sheetfull/.sheetover hebt das Blatt darüber)
-function sheetFullH(){ var h = window.innerHeight; if(document.body.classList.contains("k2e")) return h; var t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
+function sheetFullH(){ var h = window.innerHeight; if(document.body.classList.contains("kvcap") && typeof kvMaxTop==="function") return h - kvMaxTop(); if(document.body.classList.contains("k2e")) return h; var t = document.querySelector(".top"); var tb = t ? t.getBoundingClientRect().bottom : 0; return Math.round(Math.min(h*0.92, h - tb - SHEET_GAP)); }
 function sheetOverSync(top){ var tb = topEdge(); document.body.classList.toggle("sheetover", top!==null && top < tb); }
 function sheetMidH(){ return Math.round(window.innerHeight*0.5); }
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
