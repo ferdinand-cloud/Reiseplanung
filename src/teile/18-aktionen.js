@@ -700,6 +700,7 @@ document.addEventListener("click", function(e){
     case "askopen": { var az = t.getAttribute("data-z"); openAsk(az && Z(az) ? Z(az).name : (T().orte[0] && T().orte[0].n) || T().name || "meine Reise", az || ""); break; }
     case "askpick": askKeep(); if(ASK){ var au = t.getAttribute("data-uid"); if(ASK.sel[au]) delete ASK.sel[au]; else ASK.sel[au] = 1; renderAsk(); } break;
     case "askall": askKeep(); if(ASK){ var aa = Object.keys(ASK.sel).length===FR.friends.length; ASK.sel = {}; if(!aa) FR.friends.forEach(function(f){ ASK.sel[f.uid] = 1; }); renderAsk(); } break;
+    case "askaud": askKeep(); if(ASK){ ASK.aud = t.getAttribute("data-v") || "all"; renderAsk(); } break;
     case "asksend": askSend(); break;
     case "askclose": askClose(); break;
     case "invshare": invShare(); break;

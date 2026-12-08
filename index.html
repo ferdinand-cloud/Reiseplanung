@@ -6773,11 +6773,64 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 #askPop.sh-on > .ag-card.sh-card,#tripPop.sh-on > .ag-card.sh-card{animation:none !important}
 #askPop.sh-on.sh-in > .ag-card.sh-card,#tripPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
 #askPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
-.ask-card textarea{border:0;border-radius:18px;background:var(--chip);padding:12px 14px}
-.ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
+/* „Tipps holen“ im Aufbau von „Reise ankündigen“ Entwurf B (08.12.2026) */
+.ask-card{overflow-x:hidden}
+.ak-b{padding:4px 2px 0}
+.ak-hero{display:flex;gap:14px;align-items:center;padding:12px;border-radius:20px;background:var(--chip)}
+.ak-im{width:74px;height:74px;border-radius:14px;flex:0 0 74px;overflow:hidden;display:grid;place-items:center;background:var(--fill)}
+.ak-im img{width:100%;height:100%;object-fit:cover;display:block}
+.ak-ini{background:var(--cc);color:#fff;font:600 24px/1 var(--f-body)}
+.ak-ht{flex:1;min-width:0}
+.ak-ht b{display:block;font:600 19px/1.25 var(--f-body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ak-ht small{display:block;font:400 13.5px/1.35 var(--f-body);color:var(--muted);margin-top:2px}
+.ak-lb{margin:16px 6px 8px;font:600 12.5px var(--f-body);color:var(--muted)}
+.ask-card textarea#askT{width:100%;box-sizing:border-box;border:0;border-radius:18px;background:var(--chip);padding:12px 14px;font:400 15.5px/1.4 var(--f-body);color:var(--ink);resize:none;display:block}
+.ak-rbs{display:flex;justify-content:space-around;padding:0 4px}
+.ak-rb{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;font:500 12.5px/1.2 var(--f-body);color:var(--ink);text-align:center;cursor:pointer}
+.ak-rb span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink);transition:background .15s,color .15s}
+.ak-rb span svg{width:22px;height:22px}
+.ak-rb.on span{background:var(--accent);color:var(--onac,#fff)}
+.ak-q{display:flex;align-items:center;gap:8px;height:46px;border-radius:23px;background:var(--chip);padding:0 14px;margin-top:14px;color:var(--muted)}
+.ak-q svg{width:17px;height:17px;flex:0 0 17px}
+.ak-q input{all:unset;flex:1;min-width:0;font:400 16px var(--f-body);color:var(--ink)}
+.ak-lst{margin-top:10px;border-radius:16px;background:var(--chip);overflow:hidden}
+.ak-li{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;cursor:pointer}
+.ak-li[hidden]{display:none}
+.ak-li + .ak-li{border-top:.5px solid rgba(60,60,67,.14)}
+.ak-av{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--onac,#fff);display:grid;place-items:center;font:600 14px var(--f-body);flex:0 0 34px}
+.ak-av.g{background:var(--fill);color:var(--muted)}.ak-av svg{width:18px;height:18px}
+.ak-li b{flex:1;min-width:0;font:500 15.5px/1.25 var(--f-body);color:var(--ink)}
+.ak-li b small{display:block;font:400 13.5px var(--f-body);color:var(--muted)}
+.ak-ck{width:24px;height:24px;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(60,60,67,.3);display:grid;place-items:center;flex:0 0 24px}
+.ak-ck.on{background:var(--accent);border-color:var(--accent);color:var(--onac,#fff)}.ak-ck svg{width:14px;height:14px}
+.ask-card .ak-main{margin:20px 0 0;width:100%}
 #body:has(.wtop input:not(:placeholder-shown)) .k2sugs{display:none} /* beim Suchen in Gemerkt nur die Treffer */
 /* zugeklappte Kategorien (Wünsche/Cafés) nehmen im Karten-Menü keinen Platz ein (.lines-Regel oben setzte display:grid) – sonst springt das Menü beim Öffnen des Filter-Bereichs */
 body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[hidden]{display:none !important}
+
+/* „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026): Bereich von unten wie „Tipps holen“ – fährt ganz von unten ein (srup, UPV),
+   deckende Fläche, Höhe nach Inhalt; Reise-Karte mit Titelbild, runde Knöpfe „Wer sieht es“ */
+#anPop.sh-on > .ag-card.sh-card{animation:none !important}
+#anPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+#anPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
+.an-hero{display:flex;align-items:center;gap:14px;margin:4px 16px 0;padding:12px;border-radius:20px;background:var(--chip)}
+.an-im{width:74px;height:74px;flex:0 0 74px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:var(--fill)}
+.an-im img{width:100%;height:100%;object-fit:cover;display:block}
+.an-im.lt{background:var(--cc)}
+.an-im.lt i{font:600 26px/1 var(--f-body);font-style:normal;color:#fff}
+.an-ht{flex:1;min-width:0;display:flex;flex-direction:column}
+.an-ht b{font:600 19px/1.25 var(--f-body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-ht small{font:400 13.5px/1.35 var(--f-body);color:var(--muted)}
+.an-htg{all:unset;cursor:pointer;flex:0 0 auto}
+.an-card .an-dates{padding:10px 16px 0}
+.an-rbs{display:flex;justify-content:space-around;gap:4px;margin:0 10px}
+.an-rb{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:78px;font:500 12.5px/1.2 var(--f-body);color:var(--ink);text-align:center}
+.an-rb span{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.an-rb span svg{width:22px;height:22px}
+.an-rb.on span{background:var(--accent);color:var(--onac,#fff)}
+.an-selsum{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;margin:12px 16px 0;font:500 13.5px var(--f-body);color:var(--accent);text-align:center;width:calc(100% - 32px)}
+.an-selsum svg{width:14px;height:14px}
+.an-htg .an-tgl{display:block;width:51px;height:31px;border-radius:16px}.an-htg .an-tgl i{width:27px;height:27px}.an-htg .an-tgl.on i{transform:translateX(20px)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -8776,9 +8829,8 @@ function fgQuickHTML(cand, act, sel){
     return "<button type=\"button\" class=\"fg-chip"+(on ? " on" : "")+"\" data-act=\""+act+"\" data-g=\""+esc(x.g.id)+"\" aria-pressed=\""+!!on+"\">"+FGICO+"<span>"+esc(x.g.n)+"</span><small>"+x.u.length+"</small></button>"; }).join("")+"</div>";
 }
 function askGrp(gid){
-  var g = fgGet(gid); if(!g || !ASK) return; var ok = {}; FR.friends.forEach(function(f){ if(f.uid) ok[f.uid] = 1; });
-  var us = g.m.filter(function(u){ return ok[u]; }), all = us.length && us.every(function(u){ return ASK.sel[u]; });
-  us.forEach(function(u){ if(all) delete ASK.sel[u]; else ASK.sel[u] = 1; }); renderAsk();
+  // „Tipps holen“ › Gruppen: Gruppe an-/abwählen (Empfänger = alle Mitglieder der gewählten Gruppen)
+  var g = fgGet(gid); if(!g || !ASK) return; if(ASK.grp[gid]) delete ASK.grp[gid]; else ASK.grp[gid] = 1; renderAsk();
 }
 // Ganze Gruppe einladen: dieselbe Aktion wie beim Antippen einzelner Freunde, nach einer Rückfrage
 function fgInvite(gid){
@@ -11246,33 +11298,61 @@ function chSendText(u, txt){
 function openAsk(name, zid){
   if(!acct.user){ toast("Melde dich an, um Freunde zu fragen", false); return; }
   if(!FR.friends.length){ toast("Werdet zuerst Freunde (Freundschaftsanfrage)", false); return; }
-  ASK = {name:name, zid:zid || "", sel:{}, txt:"Ich plane gerade „"+name+"“ – hast du Tipps für mich? Schick mir gern Orte hier im Chat, ich merke sie mir direkt. 🙏"};
+  ASK = {name:name, zid:zid || "", sel:{}, grp:{}, aud:"all", q:"", txt:"Ich plane gerade „"+name+"“ – hast du Tipps für mich? Schick mir gern Orte hier im Chat, ich merke sie mir direkt. 🙏"};
   renderAsk(true);
 }
-/* „Tipps holen“ (Freunde fragen) als Bereich von unten (Ferdinand 07.12.2026) statt Pop-up: Griff, × links, Titel, „Senden“ rechts;
-   fährt mit UPV ein und lässt sich nach unten wegwischen (WEG in 15c-wegwischen.js) */
+/* „Tipps holen“ als Bereich von unten im Aufbau von „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026, Bild reise-seite/4+5):
+   Zielkarte mit Titelbild, Nachricht, runde Knöpfe Alle Freunde · Gruppen · Auswahl, blauer Hauptknopf unten.
+   Fährt ganz von unten ein (shIn/srup, UPV), deckend wie „Neue Reise“, wegwischbar (WEG in 15c-wegwischen.js) */
 function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop askpop"; el.hidden = true; document.body.appendChild(el);
-    el.addEventListener("click", function(e){ if(e.target===el) askClose(); }); } return el; }
+    el.addEventListener("click", function(e){ if(e.target===el) askClose(); });
+    el.addEventListener("input", function(e){ var t = e.target; if(!ASK || !t) return; if(t.id==="askT") ASK.txt = t.value; else if(t.id==="askQ"){ ASK.q = t.value; askFilter(); } }); } return el; }
 function askClose(){ var el = $("askPop"); ASK = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function askFr(){ return FR.friends.filter(function(f){ return f.uid; }); }
+function askGroups(){ var ok = {}; askFr().forEach(function(f){ ok[f.uid] = 1; });
+  return FG.map(function(g){ return {g:g, u:g.m.filter(function(u){ return ok[u]; })}; }).filter(function(x){ return x.u.length; }); }
+// Empfänger je nach Knopf: alle Freunde, Mitglieder der gewählten Gruppen oder einzeln gewählte Freunde
+function askRcp(){ if(!ASK) return []; var r = {};
+  if(ASK.aud==="all") askFr().forEach(function(f){ r[f.uid] = 1; });
+  else if(ASK.aud==="grp") askGroups().forEach(function(x){ if(ASK.grp[x.g.id]) x.u.forEach(function(u){ r[u] = 1; }); });
+  else Object.keys(ASK.sel).forEach(function(u){ r[u] = 1; });
+  return Object.keys(r); }
+function askFilter(){ var el = $("askPop"), q = norm((ASK && ASK.q || "").trim().replace(/^@/, "")); if(!el) return;
+  el.querySelectorAll(".ak-li[data-n]").forEach(function(r){ r.hidden = !!q && r.getAttribute("data-n").indexOf(q) < 0; }); }
+function askHTML(){
+  var A = ASK, z = A.zid && S.trips[A.zid], cov = z ? tripCover(A.zid) : null, n = askRcp().length, gs = askGroups();
+  var npl = z ? zOpenPl(A.zid).length : 0;
+  var h = shHead(shBtn("askclose"), "Tipps holen", "", "<span class=\"sh-sp\"></span>");
+  h += "<div class=\"ak-b\"><div class=\"ak-hero\">"+(cov ? "<span class=\"ak-im\"><img data-ph=\""+cov+"\" alt=\"\"></span>" : "<span class=\"ak-im ak-ini\" style=\"--cc:"+(z ? tripColor(A.zid) : "var(--accent)")+"\">"+esc(tripInitials(A.name))+"</span>")+
+    "<span class=\"ak-ht\"><b>"+esc(A.name)+"</b>"+(z ? "<small>Ziel · "+npl+(npl===1 ? " Ort" : " Orte")+" gemerkt</small>" : "")+"<small>Antworten kommen in den Chat</small></span></div>";
+  h += "<div class=\"ak-lb\">Nachricht</div><textarea id=\"askT\" rows=\"3\" maxlength=\"1000\" aria-label=\"Nachricht\">"+esc(A.txt)+"</textarea>";
+  var rb = function(v, ico, t){ return "<button type=\"button\" class=\"ak-rb"+(A.aud===v ? " on" : "")+"\" role=\"radio\" aria-checked=\""+(A.aud===v)+"\" data-act=\"askaud\" data-v=\""+v+"\"><span>"+ic(ico)+"</span>"+t+"</button>"; };
+  h += "<div class=\"ak-lb\">Wen fragen</div><div class=\"ak-rbs\" role=\"radiogroup\" aria-label=\"Wen fragen\">"+rb("all", "friends", "Alle Freunde")+(gs.length ? rb("grp", "group", "Gruppen") : "")+rb("sel", "useradd", "Auswahl")+"</div>";
+  var ck = function(on){ return "<span class=\"ak-ck"+(on ? " on" : "")+"\" aria-hidden=\"true\">"+(on ? ic("ok") : "")+"</span>"; };
+  if(A.aud==="grp") h += "<div class=\"ak-lst\">"+gs.map(function(x){ var on = !!A.grp[x.g.id];
+      return "<button type=\"button\" class=\"ak-li\" data-act=\"askgrp\" data-g=\""+esc(x.g.id)+"\" aria-pressed=\""+on+"\"><span class=\"ak-av g\">"+ic("group")+"</span><b>"+esc(x.g.n)+"<small>"+x.u.length+(x.u.length===1 ? " Freund" : " Freunde")+"</small></b>"+ck(on)+"</button>"; }).join("")+"</div>";
+  if(A.aud==="sel"){
+    h += "<label class=\"ak-q\">"+FRSICO+"<input id=\"askQ\" type=\"search\" value=\""+esc(A.q)+"\" placeholder=\"Freunde suchen\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\" aria-label=\"Freunde suchen\"></label>";
+    h += "<div class=\"ak-lst\">"+askFr().map(function(f){ return {uid:f.uid, n:atn(chName(f.uid))}; }).sort(function(a, b){ return a.n.localeCompare(b.n); }).map(function(f){ var on = !!A.sel[f.uid];
+      return "<button type=\"button\" class=\"ak-li\" data-act=\"askpick\" data-uid=\""+esc(f.uid)+"\" data-n=\""+esc(norm(f.n.replace(/^@/, "")))+"\" aria-pressed=\""+on+"\"><span class=\"ak-av\">"+esc((f.n.replace(/^@/, "")[0] || "?").toUpperCase())+"</span><b>"+esc(f.n)+"</b>"+ck(on)+"</button>"; }).join("")+"</div>";
+  }
+  h += "<button type=\"button\" class=\"an-main ak-main\" data-act=\"asksend\""+(n ? "" : " disabled")+">"+ic("send")+"<span>"+(n ? "An "+n+(n===1 ? " Freund" : " Freunde")+" senden" : A.aud==="grp" ? "Gruppe wählen" : "Freunde wählen")+"</span></button>";
+  h += "<p class=\"note an-end\">Geht als Chatnachricht an jeden einzeln · Tipps siehst nur du</p></div>";
+  return h;
+}
 function renderAsk(first){
-  if(!ASK) return; var n = Object.keys(ASK.sel).length, all = FR.friends.length && n===FR.friends.length, el = askEl();
-  var card = el.querySelector(".ag-card"), st = card && !first ? card.scrollTop : 0, res = el.querySelector(".frs-big"), rst = res && !first ? res.scrollTop : 0, ae = document.activeElement, kf = !first && ae && el.contains(ae) && ae.classList.contains("frs-in");
-  var h = shHead("<button type=\"button\" class=\"sh-x\" data-act=\"askclose\" aria-label=\"Schließen\">"+SHX+"</button>", "Tipps holen", esc(ASK.name),
-      "<button type=\"button\" class=\"sh-go\" data-act=\"asksend\""+(n ? "" : " disabled")+">Senden</button>")+
-    "<div class=\"ask-b\"><textarea id=\"askT\" rows=\"3\" maxlength=\"1000\" aria-label=\"Nachricht\">"+esc(ASK.txt)+"</textarea>"+
-    "<div class=\"ask-h\"><span>An"+(n ? " · "+n+(n===1 ? " Freund" : " Freunde") : "")+"</span><button type=\"button\" class=\"tf-link\" data-act=\"askall\">"+(all ? "Keinen" : "Alle")+" auswählen</button></div>"+
-    fgQuickHTML(FR.friends, "askgrp", ASK.sel)+
-    (n ? "<div class=\"frs-sel\">"+Object.keys(ASK.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"askpick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
-    frSearchHTML("ask", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "askpick", "", ASK.sel, true)+"</div>";
+  if(!ASK) return; var el = askEl(), card = el.querySelector(".ag-card"), st = card && !first ? card.scrollTop : 0, ae = document.activeElement, kf = !first && ae && ae.id && el.contains(ae) ? ae.id : "";
+  var h = askHTML();
   if(card && !first) card.innerHTML = h; // Karte bleibt stehen → kein erneutes Einfahren beim Auswählen
   else el.innerHTML = "<div class=\"ag-card sh-card ask-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freunde nach Tipps fragen\">"+h+"</div>";
   var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el);
-  var c2 = el.querySelector(".ag-card"); if(c2) c2.scrollTop = st; var r2 = el.querySelector(".frs-big"); if(r2) r2.scrollTop = rst;
-  if(kf){ var i = el.querySelector(".frs-in"); if(i) i.focus(); }
+  fillPhotos(el); askFilter();
+  var c2 = el.querySelector(".ag-card"); if(c2) c2.scrollTop = st;
+  if(kf && $(kf)) try { $(kf).focus({preventScroll:true}); } catch(e){}
 }
 function askKeep(){ var t = $("askT"); if(t && ASK) ASK.txt = t.value; }
 function askSend(){
-  askKeep(); if(!ASK || !fbDb || !acct.user) return; var us = Object.keys(ASK.sel), txt = ASK.txt.trim().slice(0, 1000); if(!us.length || !txt) return;
+  askKeep(); if(!ASK || !fbDb || !acct.user) return; var us = askRcp(), txt = ASK.txt.trim().slice(0, 1000); if(!us.length || !txt) return;
   askClose(); var n = us.length;
   Promise.all(us.map(function(u){ return chSendText(u, txt).then(function(){ return 1; }, function(){ return 0; }); })).then(function(r){
     var ok = r.reduce(function(a, b){ return a + b; }, 0);
@@ -15422,8 +15502,8 @@ function anRender(){
   if(ANED) h = anEdHTML(); else if(ANS) h = anSendHTML(); else if(ANT) h = anTipsHTML(); else { anClose(); return; }
   var ae = document.activeElement, fid = ae && el.contains(ae) && ae.id ? ae.id : "", pos = fid ? ae.selectionStart : 0;
   el.innerHTML = "<div class=\"ag-card sh-card hl-card an-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+(ANED ? "Reise ankündigen" : ANS ? "Tipp schicken" : "Tipps")+"\">"+h+"</div>";
-  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
-  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0;
+  var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el); // ganz von unten einfahren wie „Tipps holen“
+  card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0; fillPhotos(el);
   if(fid && $(fid)){ var e2 = $(fid); e2.focus(); try { e2.setSelectionRange(pos, pos); } catch(e){} }
   anBind(el);
 }
@@ -15440,23 +15520,25 @@ function anBind(el){
 function anEdHTML(){
   var E = ANED, me = PROF || {}, cr = me.creator===true;
   if(E.step==="sel") return anSelHTML();
+  // Entwurf B (Ferdinand 08.12.): Reise-Karte mit Titelbild + Zeitraum-Schalter, Nachricht, runde Knöpfe „Wer sieht es“, blauer Hauptknopf
   var h = shHead(shBtn("anclose"), E.id ? "Ankündigung ändern" : "Reise ankündigen", "", "<span class=\"sh-sp\"></span>");
-  h += "<div class=\"ag-grp hl-isl an-isl\"><div class=\"hl-row1 an-r\"><span class=\"hl-ri\">"+ic("pin")+"</span><span class=\"hl-rt\">"+esc(E.name)+"<small>"+(E.z ? "aus deinem Ziel" : "aus „"+esc(E.tname)+"“")+"</small></span></div>"+
-    (E.z ? "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"andate\" aria-pressed=\""+E.d+"\"><span class=\"hl-ri\">"+ic("cal")+"</span><span class=\"hl-rt\">Datum angeben<small>optional</small></span>"+anTgl(E.d)+"</button>"+
-      (E.d ? "<div class=\"an-dates\"><label><span>Von</span><input id=\"anFrom\" type=\"date\" value=\""+esc(E.from||"")+"\"></label><label><span>Bis</span><input id=\"anTo\" type=\"date\" value=\""+esc(E.to||"")+"\"></label></div>" : "")
-     : (E.from ? "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"andate\" aria-pressed=\""+E.d+"\"><span class=\"hl-ri\">"+ic("cal")+"</span><span class=\"hl-rt\">"+esc(rangeLabel(E.from, E.to) || shortD(E.from))+"<small>Zeitraum der Reise "+(E.d ? "zeigen" : "nicht zeigen")+"</small></span>"+anTgl(E.d)+"</button>" : ""))+"</div>";
-  h += "<div class=\"hl-lb\">Nachricht (optional)</div><label class=\"hl-fld an-ta\"><textarea id=\"anMsg\" rows=\"3\" maxlength=\"300\" placeholder=\"Wo soll ich unbedingt hin? Hast du Tipps?\" aria-label=\"Nachricht\">"+esc(E.msg)+"</textarea></label>";
-  var nSel = anRcp({aud:"sel", sel:E.sel, grp:E.grp}, []).length;
-  h += "<div class=\"hl-lb\">Wer sieht es</div><div class=\"hl-seg\" role=\"radiogroup\" aria-label=\"Wer sieht es\">"+
-    "<button type=\"button\" role=\"radio\" aria-checked=\""+(E.aud==="fr")+"\" class=\""+(E.aud==="fr" ? "on" : "")+"\" data-act=\"anaud\" data-v=\"fr\"><span>Alle Freunde</span></button>"+
-    "<button type=\"button\" role=\"radio\" aria-checked=\""+(E.aud==="sel")+"\" class=\""+(E.aud==="sel" ? "on" : "")+"\" data-act=\"anaud\" data-v=\"sel\"><span>Auswahl"+(E.aud==="sel" && nSel ? " · "+nSel : "")+"</span></button></div>";
-  if(E.aud==="sel") h += "<div class=\"ag-grp hl-isl\"><button type=\"button\" class=\"hl-row1\" data-act=\"ansel\"><span class=\"hl-ri\">"+ic("friends")+"</span><span class=\"hl-rt\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Freunde wählen")+"<small>"+esc(anSelSum() || "Gruppen und einzelne Freunde")+"</small></span>"+ic("chev")+"</button></div>";
-  if(cr) h += "<div class=\"ag-grp hl-isl\"><button type=\"button\" class=\"hl-row1 an-r\" data-act=\"ansubs\" aria-pressed=\""+E.subs+"\"><span class=\"hl-ri\">"+ic("bell")+"</span><span class=\"hl-rt\">Auch Abonnenten<small>Creator-Konto</small></span>"+anTgl(E.subs)+"</button></div>";
-  h += "<p class=\"note hl-foot\">"+ic("lock", "ii")+" Sichtbar sind nur Ziel, Zeitraum und Nachricht. Dein Plan, deine Orte und Mitreisenden bleiben privat. Tipps siehst nur du.</p>";
+  var cv = tripCover(E.src), st = S.trips[E.src] || {}, nd = E.from && E.to ? Math.round((new Date(E.to) - new Date(E.from)) / 864e5) + 1 : 0;
+  var when = E.z ? (E.d ? (E.from ? (E.to && E.to!==E.from ? rangeLabel(E.from, E.to) : shortD(E.from)) : "Datum wählen") : "ohne Datum") : (E.from ? rangeLabel(E.from, E.to) || shortD(E.from) : "noch ohne Termin");
+  var canD = E.z || !!E.from;
+  h += "<div class=\"an-hero\">"+(cv ? "<span class=\"an-im\"><img data-ph=\""+esc(cv)+"\" alt=\"\"></span>" : "<span class=\"an-im lt\" style=\"--cc:"+tripColor(E.src)+"\"><i>"+esc(tripInitials(st.name || E.name))+"</i></span>")+
+    "<span class=\"an-ht\"><b>"+esc(E.name)+"</b><small>"+esc(when)+(nd > 1 && E.d ? " · "+nd+" Tage" : "")+"</small><small>"+(E.z ? "Datum mitschicken" : "Zeitraum mitschicken")+"</small></span>"+
+    (canD ? "<button type=\"button\" class=\"an-htg\" data-act=\"andate\" aria-pressed=\""+E.d+"\" aria-label=\""+(E.z ? "Datum mitschicken" : "Zeitraum mitschicken")+"\">"+anTgl(E.d)+"</button>" : "")+"</div>";
+  if(E.z && E.d) h += "<div class=\"an-dates\"><label><span>Von</span><input id=\"anFrom\" type=\"date\" value=\""+esc(E.from||"")+"\"></label><label><span>Bis</span><input id=\"anTo\" type=\"date\" value=\""+esc(E.to||"")+"\"></label></div>";
+  h += "<div class=\"hl-lb\">Nachricht</div><label class=\"hl-fld an-ta\"><textarea id=\"anMsg\" rows=\"3\" maxlength=\"300\" placeholder=\"Wo soll ich unbedingt hin? Hast du Tipps?\" aria-label=\"Nachricht\">"+esc(E.msg)+"</textarea></label>";
+  var nSel = anRcp({aud:"sel", sel:E.sel, grp:E.grp}, []).length, pk = E.aud==="sel" ? (E.pick || (E.grp.length && !E.sel.length ? "grp" : "sel")) : "";
+  var rb = function(v, icn, lbl, on, act){ return "<button type=\"button\" class=\"an-rb"+(on ? " on" : "")+"\" data-act=\""+(act || "anaud")+"\" data-v=\""+v+"\" aria-pressed=\""+on+"\"><span>"+ic(icn)+"</span>"+lbl+"</button>"; };
+  h += "<div class=\"hl-lb\">Wer sieht es</div><div class=\"an-rbs\" role=\"group\" aria-label=\"Wer sieht es\">"+rb("fr", "friends", "Alle Freunde", E.aud==="fr")+
+    (FG.length ? rb("grp", "group", "Gruppen", pk==="grp") : "")+rb("sel", "useradd", "Auswahl", pk==="sel")+(cr ? rb("subs", "bell", "Abonnenten", E.subs, "ansubs") : "")+"</div>";
+  if(E.aud==="sel") h += "<button type=\"button\" class=\"an-selsum\" data-act=\"ansel\">"+(nSel ? nSel+(nSel===1 ? " Freund" : " Freunde")+" gewählt" : "Noch niemand gewählt")+(anSelSum() ? " · "+esc(anSelSum()) : "")+ic("chev")+"</button>";
   var ok = E.aud==="fr" ? FR.friends.length > 0 || (cr && E.subs) : nSel > 0 || (cr && E.subs);
   h += "<button type=\"button\" class=\"an-main\" data-act=\"ansave\""+(ok ? "" : " disabled")+">"+ic("send")+"<span>"+(E.id ? "Speichern" : "Ankündigen")+"</span></button>";
   var until = E.z ? (E.d && (E.to || E.from)) || "" : E.to || "";
-  h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+"</p>";
+  h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+" · Tipps siehst nur du</p>";
   if(!FR.friends.length && !cr) h += "<p class=\"note an-end\">Du hast noch keine Freunde, die es sehen könnten.</p>";
   return h;
 }
@@ -15651,7 +15733,7 @@ function anAct(a, t){
     case "annew": anEdit(v, null); break;
     case "anclose": if(ANED && ANED.back && ANED.step==="main" && anGet(ANED.back)) anTipsOpen(ANED.back); else anClose(); break;
     case "andate": if(ANED){ ANED.d = !ANED.d; anRender(); } break;
-    case "anaud": if(ANED){ ANED.aud = v; anRender(); } break;
+    case "anaud": if(ANED){ if(v==="fr"){ ANED.aud = "fr"; ANED.pick = ""; } else { ANED.aud = "sel"; ANED.pick = v; ANED.step = "sel"; ANED.q = ""; } anRender(); } break;
     case "ansel": if(ANED){ ANED.step = "sel"; ANED.q = ""; anRender(); } break;
     case "anselback": if(ANED){ ANED.step = "main"; anRender(); } break;
     case "angrp": if(ANED){ var i = ANED.grp.indexOf(v); if(i > -1) ANED.grp.splice(i, 1); else ANED.grp.push(v); anRender(); } break;
@@ -22596,6 +22678,7 @@ var WEG = [
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
   {m:"#askPop.sh-on > .ag-card", close:function(){ askClose(); }},
+  {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];
@@ -24480,7 +24563,8 @@ function deletePlace(id){
     sw.dx = Math.min(sw.two ? sw.w : 0, Math.max(-sw.w, sw.base + dx));
     sw.c.style.transform = "translateX("+sw.dx+"px)";
     sw.li.classList.toggle("far", Math.abs(sw.dx) > sw.w*0.55);
-    if(sw.two){ sw.li.classList.toggle("swl-on", sw.dx > 0); sw.li.classList.toggle("swr-on", sw.dx < 0); }
+    // „Löschen“ rechts zeigt jede Zeile beim Wischen nach links – auch Platzhalter und erledigte Stopps (die nur nicht zurück in die Wunschliste können)
+    sw.li.classList.toggle("swr-on", sw.dx < 0); if(sw.two) sw.li.classList.toggle("swl-on", sw.dx > 0);
   }, {passive:false});
   function end(){
     if(!sw) return; var s0 = sw; sw = null;
@@ -26298,6 +26382,7 @@ document.addEventListener("click", function(e){
     case "askopen": { var az = t.getAttribute("data-z"); openAsk(az && Z(az) ? Z(az).name : (T().orte[0] && T().orte[0].n) || T().name || "meine Reise", az || ""); break; }
     case "askpick": askKeep(); if(ASK){ var au = t.getAttribute("data-uid"); if(ASK.sel[au]) delete ASK.sel[au]; else ASK.sel[au] = 1; renderAsk(); } break;
     case "askall": askKeep(); if(ASK){ var aa = Object.keys(ASK.sel).length===FR.friends.length; ASK.sel = {}; if(!aa) FR.friends.forEach(function(f){ ASK.sel[f.uid] = 1; }); renderAsk(); } break;
+    case "askaud": askKeep(); if(ASK){ ASK.aud = t.getAttribute("data-v") || "all"; renderAsk(); } break;
     case "asksend": askSend(); break;
     case "askclose": askClose(); break;
     case "invshare": invShare(); break;

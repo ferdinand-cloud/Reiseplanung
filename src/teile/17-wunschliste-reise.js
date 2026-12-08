@@ -415,7 +415,8 @@ function deletePlace(id){
     sw.dx = Math.min(sw.two ? sw.w : 0, Math.max(-sw.w, sw.base + dx));
     sw.c.style.transform = "translateX("+sw.dx+"px)";
     sw.li.classList.toggle("far", Math.abs(sw.dx) > sw.w*0.55);
-    if(sw.two){ sw.li.classList.toggle("swl-on", sw.dx > 0); sw.li.classList.toggle("swr-on", sw.dx < 0); }
+    // „Löschen“ rechts zeigt jede Zeile beim Wischen nach links – auch Platzhalter und erledigte Stopps (die nur nicht zurück in die Wunschliste können)
+    sw.li.classList.toggle("swr-on", sw.dx < 0); if(sw.two) sw.li.classList.toggle("swl-on", sw.dx > 0);
   }, {passive:false});
   function end(){
     if(!sw) return; var s0 = sw; sw = null;

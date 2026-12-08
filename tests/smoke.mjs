@@ -1276,6 +1276,27 @@ await test("Tagesplan S2: Plan/Tagebuch als runde Knöpfe, Stopps und Einträge 
   ok(await page.locator("#body .dkbs [data-tab=wish], #body .dkbs [data-act=sugtoggle], #body [data-act=dview]").count()===0, "Wunschliste/Vorschläge/Plan-Tagebuch in der Ansicht");
   ok(await rp(`!!$("body").querySelector(".jflow") && !$("body").querySelector("ol.plan")`) && await page.locator("#body [data-act=done]:visible").count()===0, "Tagesablauf in der Ansicht fehlt oder ist bearbeitbar");
 });
+await test("Platzhalter und erledigte Stopps: Wischen nach links zeigt „Löschen“ (wie bei anderen Orten), kein Zurück in die Wunschliste", async () => {
+  await seed(); const Y = await rp(`dayOf("p4")`);
+  const sid = await rp(`(function(){ var id = "s_t1"; T().places[id] = {id:id, k:"slot", n:"Mittagessen", st:"mi", c:"essen", alt:[]}; ord(cur).push(id); doneShow = true; setSheet("full"); renderAll(); return id; })()`); await page.waitForTimeout(300);
+  const cdp = await page.context().newCDPSession(page);
+  const swipeHold = async (sel, dxs) => { const b = await page.locator(sel).boundingBox(); const y = b.y + b.height/2, x0 = b.x + b.width - 30;
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(const d of dxs){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + d, y}]}); await page.waitForTimeout(16); } };
+  await page.locator(`#body li.plh[data-id="${sid}"]`).scrollIntoViewIfNeeded();
+  await swipeHold(`#body li.plh[data-id="${sid}"] > .stc`, [-10, -30, -60, -90]);
+  ok(await page.evaluate(id => { const r = document.querySelector('#body li.plh[data-id="'+id+'"] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }, sid), "Platzhalter: „Löschen“ beim Wischen nicht sichtbar");
+  ok(await page.locator(`#body li.plh[data-id="${sid}"] > .swl`).count()===0, "Platzhalter hat „Zurück in die Wunschliste“");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+  await page.waitForTimeout(200); ok(await visible(`#body li.plh[data-id="${sid}"] > .swr`), "Platzhalter: „Löschen“ bleibt nach dem Loslassen nicht stehen");
+  { const rb = await page.locator(`#body li.plh[data-id="${sid}"] > .swr`).boundingBox(); await page.mouse.click(rb.x + rb.width - 40, rb.y + rb.height/2); } await page.waitForTimeout(300); // sichtbarer Teil rechts
+  ok(await rp(`ord(cur).indexOf("${sid}") < 0`), "Platzhalter nicht gelöscht");
+  // erledigter Stopp: ebenfalls „Löschen“ sichtbar
+  await rp(`(function(){ cur = "${Y}"; doneShow = true; renderAll(); return true; })()`); await page.waitForTimeout(300);
+  await swipeHold(`#body li.st.done[data-id=p4] > .stc`, [-10, -30, -60, -90]);
+  ok(await page.evaluate(() => { const r = document.querySelector('#body li.st.done[data-id=p4] > .swr'); return !!r && getComputedStyle(r).visibility==="visible"; }), "Erledigter Stopp: „Löschen“ beim Wischen nicht sichtbar");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+});
 await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich + Ort-Menü), Ringe auf der Karte, wählen, tauschen, zurück", async () => {
   await seed();
   await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Los Tacos No. 1", c:"essen", la:40.7425, lo:-74.0060, list:"l_main", note:""}; legsList = false; setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(250);
@@ -4286,7 +4307,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   await page.waitForFunction(() => !document.getElementById("askPop").classList.contains("sh-in"), null, {timeout:3000}).catch(() => {}); await shot("von-unten-tipps");
   const fl = await page.evaluate(() => ["#askPop .ag-card", "#askPop .sh-head"].map(q => getComputedStyle(document.querySelector(q)).backgroundColor));
   ok(fl[0]===fl[1] && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(fl[0]), "„Tipps holen“ durchsichtig/zweifarbig (anders als „Neue Reise“): "+fl.join(" / "));
-  await page.locator("#askPop [data-act=askpick]").first().click(); await page.waitForTimeout(60);
+  await page.locator("#askPop [data-act=askaud][data-v=sel]").click(); await page.waitForTimeout(60);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector("#askPop .ag-card")).animationName)==="none", "„Tipps holen“ fährt beim Auswählen erneut ein");
   await rp(`askClose(); true`);
   await page.locator("#zsView [data-act=zplan]").click(); await page.waitForTimeout(60);
@@ -6339,12 +6360,21 @@ await test("Social: Freunde nach Tipps für ein Ziel fragen", async () => {
   ok(await rp(`$("askPop").hidden && !$("zsView").hidden && !ASK`), "Schließen führt nicht zurück auf die Zielseite");
   await click("#zsView [data-act=askopen]");
   ok((await page.locator("#askT").inputValue()).includes("„Rom“"), "Nachricht nennt das Ziel nicht");
+  // Aufbau wie „Reise ankündigen“ B: Zielkarte, Nachricht, runde Knöpfe, blauer Hauptknopf
+  ok(await page.locator("#askPop .ak-hero").count()===1 && (await page.locator("#askPop .ak-hero b").innerText())==="Rom", "Zielkarte fehlt");
+  ok(await page.locator("#askPop .ak-rb").count()>=2 && await page.locator("#askPop .ak-rb.on[data-v=all]").count()===1, "Runde Knöpfe fehlen / Alle Freunde nicht vorgewählt");
+  const nAll = await rp(`askRcp().length`);
+  ok(nAll >= 2 && (await page.locator("#askPop .ak-main").innerText()).includes("An "+nAll+" Freunde senden"), "Hauptknopf nennt nicht alle Freunde");
+  await click("#askPop [data-act=askaud][data-v=sel]");
   ok(await page.locator("#askPop [data-act=asksend][disabled]").count()===1, "Senden ohne Auswahl möglich");
-  await page.fill("#askPop .frs-in", "ann"); await page.waitForTimeout(150);
+  ok(await rp(`getComputedStyle($("askPop").querySelector(".ag-card")).animationName`)==="none", "Bereich fährt beim Umschalten erneut ein");
+  await page.fill("#askQ", "ann"); await page.waitForTimeout(150);
+  ok(await page.locator("#askPop .ak-li[data-act=askpick]:visible").count()===1, "Suche filtert die Freunde nicht");
   await click("#askPop [data-act=askpick][data-uid=u_anna]");
-  ok(await page.locator("#askPop .frs-chip[data-uid=u_anna]").count()===1, "Ausgewählter Freund nicht oben angezeigt");
-  await page.fill("#askPop .frs-in", "cla"); await page.waitForTimeout(150);
+  ok(await page.locator("#askPop [data-act=askpick][data-uid=u_anna] .ak-ck.on").count()===1, "Häkchen beim gewählten Freund fehlt");
+  await page.fill("#askQ", "cla"); await page.waitForTimeout(150);
   await click("#askPop [data-act=askpick][data-uid=u_clara]");
+  ok((await page.locator("#askPop .ak-main").innerText()).includes("An 2 Freunde senden"), "Hauptknopf zählt die Auswahl nicht");
   await shot("social-fragen");
   await click("#askPop [data-act=asksend]"); await page.waitForTimeout(250);
   ok(await rp(`window.__msgs.length===2 && window.__msgs.every(function(m){ return /Rom/.test(m.t) && !m.place; })`), "Nicht an beide Freunde gesendet");
@@ -8342,12 +8372,13 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   ok(await rp(`/Enger Kreis · Familie/.test(document.querySelector('#acctPop [data-uid="u_clara"]').closest(".ag-row").textContent)`), "Gruppen stehen nicht beim Freund");
   // Schnellauswahl: Freunde fragen
   await rp(`closeSettings(); openAsk("Rom"); true`); await page.waitForTimeout(200);
-  ok(await page.locator("#askPop .ask-card .fg-chip").count()===2, "Gruppen fehlen beim Freunde-Fragen");
+  await tapS("#askPop [data-act=askaud][data-v=grp]"); await page.waitForTimeout(150);
+  ok(await page.locator("#askPop .ak-li[data-act=askgrp]").count()===2, "Gruppen fehlen beim Freunde-Fragen");
   await shot("fg-fragen");
-  await tapS('#askPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
-  ok(await rp(`Object.keys(ASK.sel).sort().join()==="u_anna,u_clara,u_ludwig"`), "Gruppe wählt nicht alle aus");
-  await tapS('#askPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
-  ok(await rp(`Object.keys(ASK.sel).length===0`), "Zweites Antippen hebt die Auswahl nicht auf");
+  await tapS('#askPop .ak-li[data-act=askgrp]:has-text("Familie")'); await page.waitForTimeout(150);
+  ok(await rp(`askRcp().sort().join()==="u_anna,u_clara,u_ludwig"`), "Gruppe wählt nicht alle aus");
+  await tapS('#askPop .ak-li[data-act=askgrp]:has-text("Familie")'); await page.waitForTimeout(150);
+  ok(await rp(`askRcp().length===0`), "Zweites Antippen hebt die Auswahl nicht auf");
   await rp(`askClose(); true`);
   // Schnellauswahl: Ziel teilen (einladen) mit Rückfrage
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); META[z] = {owner:"u_me", members:["u_me"], invites:["a@x.de"]}; window.__z = z; save(); openZiele(z); true`);
@@ -10637,8 +10668,12 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   ok(await rp(`!$("anPop").hidden && $("anPop").querySelector(".sh-t h2").textContent==="Reise ankündigen" && $("anPop").textContent.indexOf("New York") > -1`), "Ankündigen-Bereich öffnet nicht richtig");
   ok(await rp(`$("anPop").textContent.indexOf("Endet automatisch am") > -1 && !$("anPop").querySelector("[data-act=ansubs]")`), "Ende-Hinweis falsch oder Abonnenten-Schalter ohne Creator");
   await shot("ankuendigen");
-  await page.tap("#anPop [data-act=anaud][data-v=sel]"); await page.waitForTimeout(120);
-  ok(await rp(`$("anPop").querySelector("[data-act=ansave]").disabled`), "Auswahl leer: Ankündigen müsste gesperrt sein");
+  // Entwurf B: runde Knöpfe; „Auswahl“ öffnet gleich die Auswahl, zurück zeigt die Zusammenfassung
+  ok(await page.locator("#anPop .an-hero").count()===1 && await page.locator("#anPop .an-rb.on[data-v=fr]").count()===1, "Entwurf B: Reise-Karte oder runder Knopf „Alle Freunde“ fehlt");
+  await page.tap("#anPop [data-act=anaud][data-v=sel]"); await page.waitForTimeout(150);
+  ok(await rp(`ANED.step==="sel" && ANED.aud==="sel"`), "„Auswahl“ öffnet die Auswahl nicht");
+  await page.tap("#anPop .sh-x[data-act=anselback]"); await page.waitForTimeout(150);
+  ok(await rp(`$("anPop").querySelector("[data-act=ansave]").disabled`) && await page.locator("#anPop .an-rb.on[data-v=sel]").count()===1, "Auswahl leer: Ankündigen müsste gesperrt sein / Auswahl nicht markiert");
   await page.tap("#anPop [data-act=ansel]"); await page.waitForTimeout(150);
   await page.tap("#anPop [data-act=angrp][data-v=g1]"); await page.tap("#anPop [data-act=anfr][data-v=u1]"); await page.waitForTimeout(120);
   ok(await rp(`$("anPop").querySelectorAll(".an-chk.on").length===2 && $("anPop").querySelector("[data-v=u2] small").textContent==="über Gruppe"`), "Auswahl: Gruppe/Freund nicht markiert");
@@ -10702,8 +10737,9 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   // Ziel: Kachel „Ankündigen“, Datum optional (ohne Datum: bleibt bis zum Beenden)
   await rp(`anClose(); S.trips.z1 = newTripObj({id:"z1", name:"Porto", start:"", end:"", orte:[{id:"oz", n:"Porto", la:41.15, lo:-8.61, r:30000}]}); S.trips.z1.ziel = 1; true`);
   ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");
-  await rp(`anOpen("z1"); true`); await page.waitForTimeout(200);
-  ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("aus deinem Ziel") > -1`), "Ziel: Datumsfelder fehlen");
+  await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.waitForTimeout(500);
+  ok(await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top > 120`), "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm)");
+  ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("Datum mitschicken") > -1`), "Ziel: Datumsfelder fehlen");
   await page.tap("#anPop [data-act=andate]"); await page.waitForTimeout(100);
   ok(await rp(`!$("anFrom") && $("anPop").textContent.indexOf("Bleibt, bis du sie beendest") > -1`), "Ziel ohne Datum: Hinweis falsch");
   await page.tap("#anPop [data-act=ansave]"); await page.waitForTimeout(200);
