@@ -552,7 +552,7 @@ function chSideUpd(){
 if(CHWIDE.addEventListener) CHWIDE.addEventListener("change", function(){ if(chPage){ $("chView").__hh = null; renderCh(true); } });
 function renderCh(full){ renderCh0(full); chSideUpd(); presListSync(); }
 function renderCh0(full){
-  var el = $("chView"); if(!el) return; var me = acct.user && acct.user.uid;
+  var el = $("chView"); if(!el || (SWP.keep==="chView" && el.firstChild && !chOpen && !chNewOn)) return; var me = acct.user && acct.user.uid;
   if(!chOpen && !chNewOn && chWide()){
     el.classList.remove("conv"); el.__hh = null;
     if(!el.querySelector(".ch-pick0")) el.innerHTML = "<div class=\"ch-pick0\">"+ic("comment")+"<b>Wähle links einen Chat</b><small>oder starte mit Plus einen neuen.</small></div>";

@@ -94,7 +94,7 @@ function lsFiltMenu(){
   return h; }
 function lsFiltRefresh(){ var m = $("jpMenu"), b = document.querySelector("#lsView [data-act=lsfiltpick]"); if(m && !m.hidden && b && !b.hidden){ m.innerHTML = lsFiltMenu(); } else closeJpMore(); }
 function renderLs(){
-  var el = $("lsView"); if(!el) return;
+  var el = $("lsView"); if(!el || (SWP.keep==="lsView" && el.firstChild)) return;   // Seitenwischen: schon vorgezeichnet
   var t = T(), ds = days(), ids = liveIds().filter(function(id){ return !isViewerOf(id); }); // nur eigene Reisen, keine beobachteten
   var h = "<div class=\"pf ls-page\"><div class=\"ls-head\">";
   if(!ids.length){ el.innerHTML = h+"</div><p class=\"note nt-empty\">„Besucht“ gibt es für deine eigenen Reisen. Du hast noch keine.</p></div>"; return; }
@@ -207,7 +207,7 @@ var NTKINDS = [["all","Alle"],["mention","Erwähnungen"],["reply","Antworten"],[
 function openNtPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeLsPage(); closeDcPage(); ntPage = true; renderNt(); $("ntView").hidden = false; document.body.classList.add("profopen"); navActive(); }
 function closeNtPage(){ if(!ntPage) return; ntPage = false; $("ntView").hidden = true; if(!profOpen) document.body.classList.remove("profopen"); navActive(); }
 function renderNt(){
-  var el = $("ntView"); if(!el) return;
+  var el = $("ntView"); if(!el || (SWP.keep==="ntView" && el.firstChild)) return;
   var items = NT.items, cnt = {}; items.forEach(function(x){ if(!x.read){ cnt[x.type] = (cnt[x.type]||0) + 1; cnt.all = (cnt.all||0) + 1; } });
   var has = {}; items.forEach(function(x){ has[x.type] = 1; });
   var h = "<div class=\"pf nt-page\"><h2 class=\"nt-h\">Mitteilungen</h2>";
@@ -639,7 +639,7 @@ function acctLocalClear(msg){
 var profOpen = false, profTab = "mine";
 function setNavDot(on){ var a = $("menuBtn"); if(a) a.classList.toggle("dot", !!on); var b = $("tbProf"); if(b) b.classList.toggle("dot", !!on); }
 function tbPillSync(){
-  var bar = $("tabbar"), pill = $("tbPill"); if(!bar || !pill || bar.classList.contains("drag")) return;
+  var bar = $("tabbar"), pill = $("tbPill"); if(!bar || !pill || bar.classList.contains("drag") || bar.classList.contains("swp")) return;
   var on = bar.querySelector(".tb.on"); if(!on || !on.offsetWidth){ pill.classList.remove("ready"); return; }
   pill.style.width = on.offsetWidth+"px"; pill.style.setProperty("--x", on.offsetLeft+"px");
   if(!pill.classList.contains("ready")) requestAnimationFrame(function(){ pill.classList.add("ready"); });
@@ -667,7 +667,7 @@ setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTime
 })();
 function navActive(){ var pm = profOpen, np = ntPage, lp = lsPage, dp = dcPage, gp = gsPage || chPage; $("tbChat").classList.toggle("on", chPage); $("tbSearch").classList.toggle("on", gsPage); $("tbMap").classList.toggle("on", !pm && !np && !lp && !dp && !gp); $("tbProf").classList.toggle("on", pm); $("bellBtn").classList.toggle("on", np); $("tbList").classList.toggle("on", lp); $("tbDisc").classList.toggle("on", dp);
   document.body.classList.toggle("profopen", pm || np || lp || dp || gp || PL.open);
-  if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); }
+  if(pm){ $("tbProf").setAttribute("aria-current", "page"); $("tbMap").removeAttribute("aria-current"); } else { $("tbMap").setAttribute("aria-current", "page"); $("tbProf").removeAttribute("aria-current"); }  tbPillSync(); swpSoon(); }
 function avHTML(cls){ var ph = PROF && PROF.photo, nm = (PROF && PROF.name) || myMail() || "?";
   return ph ? "<img class=\""+cls+"\" src=\""+ph+"\" alt=\"\">" : "<span class=\""+cls+" init\">"+esc((nm[0]||"?").toUpperCase())+"</span>"; }
 function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? avHTML("tbimg") : "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/><path d=\"M6.2 18.4a7 7 0 0 1 11.6 0\"/></svg>"; }
@@ -937,7 +937,7 @@ function pfCountries(){ var co = {}; try { wmData().cities.forEach(function(c){ 
 function pfPassHTML(C){ return "<div class=\"pfo-pass pf-pass\"><div class=\"pfo-pl1\"><span>Reisepass · "+C.length+(C.length===1 ? " Land" : " Länder")+"</span></div><div class=\"pfo-stps\">"+
   C.map(function(c){ return "<span class=\"pfo-stp\" title=\""+esc(c.c)+"\">"+esc(c.cc || c.c.slice(0, 3).toUpperCase())+"<small>"+c.n+"</small></span>"; }).join("")+"</div></div>"; }
 function renderProfile(){
-  var el = $("profView"); if(!el) return; if(profTab!=="welt") wmStop();
+  var el = $("profView"); if(!el || (SWP.keep==="profView" && el.firstChild)) return; if(profTab!=="welt") wmStop();
   var h = "<div class=\"pf\">";
   if(!acct.user){
     h += "<div class=\"pf-head\">"+avHTML("pf-av")+"<div class=\"pf-id\"><b>Nicht angemeldet</b><small>Melde dich an, um ein Profil zu haben und Reisen zu teilen.</small></div></div>";

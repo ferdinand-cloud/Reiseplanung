@@ -7141,9 +7141,11 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 .wl-more{margin:8px 4px 0;font:400 13px/1.3 var(--f-body);color:var(--muted)}
 .wl-empty{padding:16px 14px;font:400 15px/1.35 var(--f-body);color:var(--muted)}
 .wl-go{flex:none;width:100%;height:52px;margin-top:14px;border:0;border-radius:16px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body)}
-/* Seitenwischen zwischen den Seiten der Leiste (21b-seitenwischen.js) */
-.profview.swp-in{will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.18)}
-.profview.swp-in.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
+/* Seitenwischen zwischen den Seiten der Leiste (21b-seitenwischen.js): echte Seiten folgen dem Finger */
+.profview.swp-mv{will-change:transform}
+.profview.swp-over{box-shadow:-10px 0 28px rgba(0,0,0,.16)}
+.swp-dim{position:fixed;inset:0;background:rgba(0,0,0,.10);pointer-events:none;opacity:0}
+.tabbar.swp .tbpill{transition:none}
 /* (deckende Formulare Neue Reise/Tipps holen/Ankündigen: Kopf = Fläche, bleibt unverändert)
 /* ===== Kopf der Bereiche von unten NAHTLOS (Ferdinand 08.12.2026 12:45, Entwurf A): kein eigenes helleres Band mit harter Kante mehr –
    Titel mittig auf demselben Glas, × rechts. Erst wenn der Inhalt darunter scrollt (.hd-scr), bekommt der Kopf weiches Glas,
@@ -7211,3 +7213,6 @@ body.k2e #dcView{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}
 body.k2e .ch-under:not(.ch-unpf){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 /* Auswahl „In anderer App navigieren“ (Aktionsblatt im Routen-Bereich): über der Kapsel */
 body.k2e.nbo .gp-sheet{padding-bottom:calc(var(--nbx) + 12px)}
+/* Feste Kopfzeile wackelt nicht beim Überscrollen (Fehlerprotokoll 08.12.2026): Seiten und Bereiche mit oben festem Kopf federn oben nicht nach –
+   der Kopf steht, der Inhalt bleibt am Anfang. Weitere Behälter markiert 08b-chat-info.js (ovMark) beim ersten Berühren mit .ov-fest. */
+.ov-fest,.profview,.chi,.ag-card.ag-pg,.ag-card:has(> :is(.fr-head,.sh-head,.frp-h,.chi-top,.zhead,.pl-head)),#rc,#trc{overscroll-behavior-y:none !important}

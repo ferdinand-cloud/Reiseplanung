@@ -5,6 +5,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Feste Kopfzeile wackelt beim Überscrollen oben (iPhone)
+
+**Meldung (Ferdinand, 08.12. 12:40):** Auf Seiten mit oben fester Zeile (Konto, Follower, Chats, Liste, Chat-Info, Profilseiten …) wackeln die Inhalte der Kopfzeile, wenn man über den Anfang hinaus nach unten zieht (iOS-Gummiband) und der Inhalt zurückfedert. Sie sollen fest stehen.
+
+**Ursache (im Code belegt):** Seit 07.12. schiebt ein Scroll-Listener (`OVSTK`, 08b-chat-info.js) klebende Köpfe bei negativem `scrollTop` per `transform` zurück, damit sie beim Nachfedern stehen bleiben. iOS scrollt aber außerhalb des Skripts (eigener Scroll-Thread): Der Inhalt samt Kopf bewegt sich zuerst, das Scroll-Ereignis kommt danach, erst dann wird der Kopf zurückgeschoben. Der Kopf läuft so in jedem Bild ein Stück mit und springt zurück → Wackeln, besonders beim Zurückfedern. Ohne Gegenschieben würde der Kopf dagegen ruhig, aber sichtbar mitfedern.
+
+**Lösung (allgemein):** Behälter mit oben festem Kopf federn oben gar nicht mehr nach: `overscroll-behavior-y:none` (iOS ab 16). Per CSS für alle bekannten Seiten (`.profview`, `.chi`, `.ag-card.ag-pg`, Bereiche mit `.fr-head/.sh-head/.frp-h/.chi-top/.zhead/.pl-head`, Rückblick); jeder weitere scrollende Behälter mit festem Kopf wird beim ersten Berühren erkannt und bekommt `.ov-fest` (`ovMark`). Das Gegenschieben bleibt nur als Rückfall für ältere Geräte. Folge: Diese Seiten federn auch unten nicht mehr nach.
+
+**Test:** „Regel: fester Kopf oben wackelt beim Überscrollen nicht …“ – Konto + Unterseiten, Profil bearbeiten, Follower, Profil, Reiseseite, Chats, Liste, Mitteilungen, fremdes Profil: jeder Behälter mit klebendem Kopf hat `overscroll-behavior-y:none`; neuer Behälter wird beim Berühren markiert.
+
 ## 2026-12-08 · KI-Assistent: Tastatur verdeckt das Textfeld (iPhone)
 
 **Meldung (Ferdinand, 08.12. 13:17):** Im KI-Assistenten sieht man beim Schreiben nicht, was man tippt – das Feld liegt unter der Tastatur.

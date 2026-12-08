@@ -161,6 +161,16 @@ function chsEnd(silent){ if(!CHS) return; CHS = null; chsMarkOff(); var r = $("c
    aber an ihrem Platz (Ferdinand 07.12.2026). Klebende Köpfe ganz oben im Inhalt werden um die negative Scrollhöhe gegengeschoben.
    Gilt für alle Seiten mit solchen Köpfen (Chat-Info, Profilseiten, Unterseiten, Bereiche mit .sh-head/.rc-bar …). */
 var OVSTK = ".chi-top,.chi-stick,.rc-bar,.fr-head,.frp-h,.ls-head,.sh-head,.pl-head,.zhead";
+/* Fehlerprotokoll 08.12.2026 „Kopfzeile wackelt beim Überscrollen“: Das Gegenschieben unten läuft im Skript, iOS bewegt den Inhalt beim
+   Nachfedern aber schon vorher (Scrollen läuft außerhalb des Skripts) → der Kopf zuckte Bild für Bild hinterher. Darum federt ein
+   Behälter mit festem Kopf oben gar nicht mehr nach (overscroll-behavior-y:none, Klasse ov-fest; die bekannten Seiten schon per CSS).
+   Hier allgemein für alle weiteren: beim ersten Berühren wird der scrollende Behälter mit festem Kopf markiert. Das Gegenschieben bleibt
+   nur als Rückfall für Geräte ohne overscroll-behavior (iOS < 16). */
+function ovMark(c){ if(!c || c.nodeType!==1 || c.classList.contains("ov-fest") || c===document.body || c===document.documentElement) return;
+  var cs = getComputedStyle(c); if(cs.overflowY!=="auto" && cs.overflowY!=="scroll") return;
+  var cr = c.getBoundingClientRect(), st = Math.max(0, c.scrollTop);
+  if([].some.call(c.querySelectorAll(OVSTK), function(x){ var p = getComputedStyle(x).position; if(p!=="sticky" && !(p==="absolute" && x.classList.contains("chi-top"))) return false; return x.getBoundingClientRect().top - cr.top + st < 6; })) c.classList.add("ov-fest"); }
+document.addEventListener("touchstart", function(e){ for(var n = e.target; n && n.nodeType===1 && n!==document.body; n = n.parentElement) ovMark(n); }, {capture:true, passive:true});
 document.addEventListener("scroll", function(e){ var c = e.target; if(!c || c.nodeType!==1) return; var st = c.scrollTop;
   if(st >= 0){ if(c.__ovs){ c.__ovs.forEach(function(x){ x.style.transform = x.__ovt || ""; }); c.__ovs = null; } return; }
   if(!c.__ovs){ var cr = c.getBoundingClientRect();

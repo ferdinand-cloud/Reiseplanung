@@ -8402,6 +8402,32 @@ await test("Chat-Info: Herunterziehen über den Anfang hinaus – Zurück-Knopf 
   P = await pull("#acctPop"); ok(/-40px/.test(P.split("|")[0]) && P.split("|")[1]==="", "Konto: Zurück-Knopf nicht fest: "+P);
 });
 
+await test("Regel: fester Kopf oben wackelt beim Überscrollen nicht – Behälter federn oben nicht nach (Ferdinand 08.12.)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);
+  // jeder scrollende Behälter, in dem ein Kopf oben klebt, muss overscroll-behavior-y:none haben – schon vor der ersten Berührung
+  const bad = `(function(){ var r = []; document.querySelectorAll(OVSTK).forEach(function(x){ if(!x.offsetWidth) return; var p = getComputedStyle(x).position; if(p!=="sticky" && !(p==="absolute" && x.classList.contains("chi-top"))) return;
+    var c = x.parentElement; while(c && c!==document.body){ var o = getComputedStyle(c).overflowY; if(o==="auto"||o==="scroll") break; c = c.parentElement; } if(!c || c===document.body) return;
+    if(x.getBoundingClientRect().top - c.getBoundingClientRect().top + Math.max(0, c.scrollTop) > 6) return;
+    if(getComputedStyle(c).overscrollBehaviorY!=="none") r.push((c.id ? "#"+c.id : "")+"."+String(c.className).split(" ").slice(0,2).join(".")+" › "+String(x.className).split(" ")[0]); }); return r.join(" | "); })()`;
+  const views = [["Konto", `closeMenus(); accView = "main"; openSettings()`], ...["s-konto","s-priv","s-app","s-daten"].map(v => ["Konto "+v, `accGo("${v}"); openSettings()`]),
+    ["Profil bearbeiten", `accView = "profile"; openSettings()`], ["Follower", `accView = "friends"; openSettings()`], ["Profil", `closeSettings(); openProfile()`],
+    ["Reiseseite", `rspOpen("t_test")`], ["Chats", `typeof rspClose==="function" && rspClose(true); closeProfile(); openChPage()`], ["Liste", `closeChPage(); openLsPage()`], ["Mitteilungen", `closeLsPage(); openNtPage()`],
+    ["Profil anderer", `closeNtPage(); CHPROF.u_z = {name:"zieh"}; fbDb = null; pfoOpen("u_z")`]];
+  let n = 0;
+  for(const [name, o] of views){ await rp(o+"; true"); await page.waitForTimeout(700); const b = await rp(bad); ok(!b, name+": Behälter mit festem Kopf federt oben nach: "+b);
+    n += await rp(`[].filter.call(document.querySelectorAll(OVSTK), function(x){ return x.offsetWidth; }).length`); }
+  ok(n >= 8, "Zu wenige feste Köpfe gefunden – Prüfung leer? "+n);
+  await rp(`pfoClose(true); true`);
+  // allgemein: ein neuer Behälter mit festem Kopf wird beim ersten Berühren markiert
+  const M = await rp(`var c = document.createElement("div"); c.style.cssText = "position:fixed;inset:0;overflow-y:auto;z-index:99"; c.innerHTML = "<div class=\\"sh-head\\" style=\\"position:sticky;top:0\\">Kopf</div><div style=\\"height:2000px\\"><i>x</i></div>"; document.body.appendChild(c);
+    c.id = "ovProbe"; window.__ova = getComputedStyle(c).overscrollBehaviorY; true`);
+  await page.touchscreen.tap(60, 300);
+  const M2 = await rp(`var c = $("ovProbe"), b = getComputedStyle(c).overscrollBehaviorY; c.remove(); __ova + "|" + b`);
+  ok(M && M2==="auto|none", "Neuer Behälter mit festem Kopf wird beim Berühren nicht festgestellt: "+M2);
+  await rp(`PROF = window.__p0; true`);
+});
+
 await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schließen führt aufs Profil zurück", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E"}; fbDb = null; pfoOpen("u_bild"); true`); await page.waitForTimeout(800);
@@ -10135,7 +10161,8 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
     for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1-x0)*i/n, y:y + i}]}); await page.waitForTimeout(16); }
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450); };
   const now = () => rp(`swpNow()`);
-  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swb-dim,.swp-in") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.translate));
+  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swp-mv,.swp-dim:not([hidden]),.tabbar.swp") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.transform)
+    && document.querySelectorAll(".profview:not([hidden])").length <= 1);
   await rp(`setSheet("min")`); await page.waitForTimeout(400);
   ok(await now()==="tbMap", "Start nicht auf der Karte");
   const c0 = await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
@@ -10180,6 +10207,24 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   await rp(`openChPage()`); await page.waitForTimeout(400);
   await swipe(320, 40, 500);
   ok(["bellBtn", "tbProf"].includes(await now()) && await clean(), "Von „Chats“ nach links wischen öffnet nicht die nächste Seite: "+await now());
+  // schneller kurzer Wisch (Schwung) wechselt; zweiter Wisch während der Fahrt landet genau eine Seite weiter, nie auf einer falschen
+  await rp(`openLsPage()`); await page.waitForTimeout(600);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [285, 255, 215, 170]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(12); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(40);
+  ok(await rp(`!!SWP.g && SWP.g.to && SWP.g.to.id==="tbDisc"`), "Schneller kurzer Wisch (Schwung) fährt nicht zur nächsten Seite");
+  await swipe(320, 40, 560); await page.waitForTimeout(200);
+  ok(await now()==="tbSearch" && await clean(), "Schwung-Wisch + Wisch während der Fahrt landet nicht genau zwei Seiten weiter (Suche): "+await now());
+  // Seite folgt dem Finger 1:1, Auswahl in der Leiste gleitet mit
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [290, 270, 240, 200, 150, 100]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(20); }
+  await page.waitForTimeout(60);
+  const mid = await page.evaluate(() => { const c = document.getElementById("gsView"), n = document.getElementById("chView"), p = document.getElementById("tbPill");
+    return {c:c.getBoundingClientRect().left, n:n.hidden ? null : n.getBoundingClientRect().left, px:parseFloat(p.style.getPropertyValue("--x")), a:document.getElementById("tbSearch").offsetLeft, b:document.getElementById("tbChat").offsetLeft}; });
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(mid.c < -165 && mid.c > -205 && mid.n!==null && Math.abs(mid.n - mid.c - W) < 2, "Seiten folgen dem Finger nicht 1:1: "+JSON.stringify(mid));
+  ok(mid.px > mid.a + 2 && mid.px < mid.b - 2, "Auswahl in der Leiste gleitet nicht mit: "+JSON.stringify(mid));
+  ok(await now()==="tbChat" && await clean(), "Langsamer Zug über die Hälfte wechselt nicht: "+await now());
   // letzte Seite: nach links passiert nichts
   await rp(`openProfile()`); await page.waitForTimeout(400);
   await swipe(320, 40, 150);
