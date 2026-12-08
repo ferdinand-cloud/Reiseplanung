@@ -283,9 +283,8 @@ function fgQuickHTML(cand, act, sel){
     return "<button type=\"button\" class=\"fg-chip"+(on ? " on" : "")+"\" data-act=\""+act+"\" data-g=\""+esc(x.g.id)+"\" aria-pressed=\""+!!on+"\">"+FGICO+"<span>"+esc(x.g.n)+"</span><small>"+x.u.length+"</small></button>"; }).join("")+"</div>";
 }
 function askGrp(gid){
-  var g = fgGet(gid); if(!g || !ASK) return; var ok = {}; FR.friends.forEach(function(f){ if(f.uid) ok[f.uid] = 1; });
-  var us = g.m.filter(function(u){ return ok[u]; }), all = us.length && us.every(function(u){ return ASK.sel[u]; });
-  us.forEach(function(u){ if(all) delete ASK.sel[u]; else ASK.sel[u] = 1; }); renderAsk();
+  // „Tipps holen“ › Gruppen: Gruppe an-/abwählen (Empfänger = alle Mitglieder der gewählten Gruppen)
+  var g = fgGet(gid); if(!g || !ASK) return; if(ASK.grp[gid]) delete ASK.grp[gid]; else ASK.grp[gid] = 1; renderAsk();
 }
 // Ganze Gruppe einladen: dieselbe Aktion wie beim Antippen einzelner Freunde, nach einer Rückfrage
 function fgInvite(gid){

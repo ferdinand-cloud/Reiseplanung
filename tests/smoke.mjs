@@ -4285,7 +4285,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   await page.waitForFunction(() => !document.getElementById("askPop").classList.contains("sh-in"), null, {timeout:3000}).catch(() => {}); await shot("von-unten-tipps");
   const fl = await page.evaluate(() => ["#askPop .ag-card", "#askPop .sh-head"].map(q => getComputedStyle(document.querySelector(q)).backgroundColor));
   ok(fl[0]===fl[1] && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(fl[0]), "„Tipps holen“ durchsichtig/zweifarbig (anders als „Neue Reise“): "+fl.join(" / "));
-  await page.locator("#askPop [data-act=askpick]").first().click(); await page.waitForTimeout(60);
+  await page.locator("#askPop [data-act=askaud][data-v=sel]").click(); await page.waitForTimeout(60);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector("#askPop .ag-card")).animationName)==="none", "„Tipps holen“ fährt beim Auswählen erneut ein");
   await rp(`askClose(); true`);
   await page.locator("#zsView [data-act=zplan]").click(); await page.waitForTimeout(60);
@@ -6338,12 +6338,21 @@ await test("Social: Freunde nach Tipps für ein Ziel fragen", async () => {
   ok(await rp(`$("askPop").hidden && !$("zsView").hidden && !ASK`), "Schließen führt nicht zurück auf die Zielseite");
   await click("#zsView [data-act=askopen]");
   ok((await page.locator("#askT").inputValue()).includes("„Rom“"), "Nachricht nennt das Ziel nicht");
+  // Aufbau wie „Reise ankündigen“ B: Zielkarte, Nachricht, runde Knöpfe, blauer Hauptknopf
+  ok(await page.locator("#askPop .ak-hero").count()===1 && (await page.locator("#askPop .ak-hero b").innerText())==="Rom", "Zielkarte fehlt");
+  ok(await page.locator("#askPop .ak-rb").count()>=2 && await page.locator("#askPop .ak-rb.on[data-v=all]").count()===1, "Runde Knöpfe fehlen / Alle Freunde nicht vorgewählt");
+  const nAll = await rp(`askRcp().length`);
+  ok(nAll >= 2 && (await page.locator("#askPop .ak-main").innerText()).includes("An "+nAll+" Freunde senden"), "Hauptknopf nennt nicht alle Freunde");
+  await click("#askPop [data-act=askaud][data-v=sel]");
   ok(await page.locator("#askPop [data-act=asksend][disabled]").count()===1, "Senden ohne Auswahl möglich");
-  await page.fill("#askPop .frs-in", "ann"); await page.waitForTimeout(150);
+  ok(await rp(`getComputedStyle($("askPop").querySelector(".ag-card")).animationName`)==="none", "Bereich fährt beim Umschalten erneut ein");
+  await page.fill("#askQ", "ann"); await page.waitForTimeout(150);
+  ok(await page.locator("#askPop .ak-li[data-act=askpick]:visible").count()===1, "Suche filtert die Freunde nicht");
   await click("#askPop [data-act=askpick][data-uid=u_anna]");
-  ok(await page.locator("#askPop .frs-chip[data-uid=u_anna]").count()===1, "Ausgewählter Freund nicht oben angezeigt");
-  await page.fill("#askPop .frs-in", "cla"); await page.waitForTimeout(150);
+  ok(await page.locator("#askPop [data-act=askpick][data-uid=u_anna] .ak-ck.on").count()===1, "Häkchen beim gewählten Freund fehlt");
+  await page.fill("#askQ", "cla"); await page.waitForTimeout(150);
   await click("#askPop [data-act=askpick][data-uid=u_clara]");
+  ok((await page.locator("#askPop .ak-main").innerText()).includes("An 2 Freunde senden"), "Hauptknopf zählt die Auswahl nicht");
   await shot("social-fragen");
   await click("#askPop [data-act=asksend]"); await page.waitForTimeout(250);
   ok(await rp(`window.__msgs.length===2 && window.__msgs.every(function(m){ return /Rom/.test(m.t) && !m.place; })`), "Nicht an beide Freunde gesendet");
@@ -8341,12 +8350,13 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   ok(await rp(`/Enger Kreis · Familie/.test(document.querySelector('#acctPop [data-uid="u_clara"]').closest(".ag-row").textContent)`), "Gruppen stehen nicht beim Freund");
   // Schnellauswahl: Freunde fragen
   await rp(`closeSettings(); openAsk("Rom"); true`); await page.waitForTimeout(200);
-  ok(await page.locator("#askPop .ask-card .fg-chip").count()===2, "Gruppen fehlen beim Freunde-Fragen");
+  await tapS("#askPop [data-act=askaud][data-v=grp]"); await page.waitForTimeout(150);
+  ok(await page.locator("#askPop .ak-li[data-act=askgrp]").count()===2, "Gruppen fehlen beim Freunde-Fragen");
   await shot("fg-fragen");
-  await tapS('#askPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
-  ok(await rp(`Object.keys(ASK.sel).sort().join()==="u_anna,u_clara,u_ludwig"`), "Gruppe wählt nicht alle aus");
-  await tapS('#askPop .fg-chip:has-text("Familie")'); await page.waitForTimeout(150);
-  ok(await rp(`Object.keys(ASK.sel).length===0`), "Zweites Antippen hebt die Auswahl nicht auf");
+  await tapS('#askPop .ak-li[data-act=askgrp]:has-text("Familie")'); await page.waitForTimeout(150);
+  ok(await rp(`askRcp().sort().join()==="u_anna,u_clara,u_ludwig"`), "Gruppe wählt nicht alle aus");
+  await tapS('#askPop .ak-li[data-act=askgrp]:has-text("Familie")'); await page.waitForTimeout(150);
+  ok(await rp(`askRcp().length===0`), "Zweites Antippen hebt die Auswahl nicht auf");
   await rp(`askClose(); true`);
   // Schnellauswahl: Ziel teilen (einladen) mit Rückfrage
   await rp(`var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); META[z] = {owner:"u_me", members:["u_me"], invites:["a@x.de"]}; window.__z = z; save(); openZiele(z); true`);
