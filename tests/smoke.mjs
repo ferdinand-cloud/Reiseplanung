@@ -11721,6 +11721,56 @@ await test("Altlasten: Reste entfernen (Datenmüll) löscht nach Bestätigung nu
   await rp(`closeSettings(); fbDb = null; MUELL = null; myTrips = __myt; tripPurgeSubs = __tps; true`);
 });
 
+await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit heutigen Stopps und führt zur Karte", async () => {
+  await seed();
+  ok(await rp(`!document.getElementById("splash") || document.getElementById("splash").classList.contains("off")`), "Logo-Start bleibt im Test stehen");
+  ok(await rp(`!WELC.on && !document.body.classList.contains("welc-on")`), "Willkommen erscheint im Test von selbst");
+  // Ladeanzeige sieht aus wie der Logo-Start (Logo + Name + Kreisel)
+  ok(await rp(`GATELOAD.indexOf("sp-logo") > -1 && GATELOAD.indexOf("ldspin") > -1`), "Ladeanzeige ohne Logo");
+  await rp(`bootWait(); renderGate(); true`); await page.waitForTimeout(250);
+  ok(await page.evaluate(() => { const l = document.querySelector("#gate .gate-load .sp-logo"); if(!l) return false; const r = l.getBoundingClientRect(); return Math.abs(r.left + r.width/2 - innerWidth/2) < 2 && r.top > innerHeight*0.3; }), "Logo der Ladeanzeige nicht mittig");
+  await shot("startbild-ladeanzeige");
+  await rp(`acct.boot = false; renderGate(); true`); await page.waitForTimeout(200);
+  await rp(`T().times = {p2:"11:00"}; T().done = Object.assign(T().done||{}, {p1:1}); S.cur = "t_test"; welcShow(true)`);
+  await page.waitForTimeout(700);
+  ok(await visible("#welc .wl-go"), "Willkommen fehlt");
+  await shot("startbild-willkommen");
+  const txt = await rp(`document.getElementById("welc").innerText`);
+  ok(/Testreise/.test(txt), "Reisename fehlt");
+  ok(/Tag 3 von 6/.test(txt), "„Tag 3 von 6“ fehlt: "+txt.slice(0, 120));
+  ok(/Katz Deli/.test(txt) && /Washington Square Park/.test(txt) && /MoMA/.test(txt), "Heutige Stopps fehlen");
+  ok(await rp(`document.querySelector('#welc .wl-row[data-pid=p1]').classList.contains("done")`), "Erledigter Stopp nicht blass");
+  ok(await rp(`!!document.querySelector('#welc .wl-row[data-pid=p2] .wl-nx')`), "„Als Nächstes“ steht nicht am ersten offenen Stopp");
+  ok(/11:00/.test(txt), "Uhrzeit fehlt");
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Willkommen lässt sich seitlich verschieben");
+  // gewählt ist eine andere Reise → Knopf wechselt zur laufenden Reise und zu heute
+  await rp(`welcClose(); true`); await page.waitForTimeout(400);
+  await rp(`(function(){ var t = newTripObj({id:"t_alt", name:"Alte Reise", start:"2020-01-01", end:"2020-01-03"}); S.trips.t_alt = t; tripSwitch("t_alt"); return welcShow(true); })()`);
+  await page.waitForTimeout(500);
+  ok(await rp(`WELC.id==="t_test"`), "Willkommen zeigt nicht die laufende Reise");
+  await page.locator("#welc .wl-go").click();
+  await page.waitForFunction(() => window.__rp(`S.cur==="t_test" && !WELC.on && document.getElementById("welc").hidden`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`S.cur==="t_test" && cur===todayKey() && !WELC.on && document.getElementById("welc").hidden`), "„Tag … auf der Karte“ führt nicht zur laufenden Reise/heute: "+await rp(`JSON.stringify([S.cur, cur, todayKey(), WELC.on, document.getElementById("welc").hidden])`));
+  // Stopp antippen öffnet ihn auf der Karte
+  await rp(`welcShow(true)`); await page.waitForTimeout(500);
+  await page.locator('#welc .wl-row[data-pid=p3]').click();
+  await page.waitForFunction(() => window.__rp(`sel==="p3"`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`sel==="p3"`), "Stopp antippen wählt den Ort nicht");
+  // × schließt
+  await rp(`select(null); welcShow(true)`); await page.waitForTimeout(400);
+  await page.locator('#welc .wl-x').click();
+  await page.waitForFunction(() => window.__rp(`!WELC.on && document.getElementById("welc").hidden`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`!WELC.on && document.getElementById("welc").hidden`), "× schließt nicht");
+  // keine laufende Reise → nächste Reise mit Countdown; keine → kein Willkommen
+  await rp(`(function(){ function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); } var t = T(); t.start = dk(5); t.end = dk(9); dirty(); return welcShow(true); })()`);
+  await page.waitForTimeout(400);
+  ok(/In 5 Tagen/.test(await rp(`document.getElementById("welc").innerText`)) && /Reise ansehen/.test(await rp(`document.getElementById("welc").innerText`)), "Nächste Reise ohne „In 5 Tagen“/„Reise ansehen“");
+  await rp(`welcClose(); true`); await page.waitForTimeout(400);
+  await rp(`T().start = "2020-02-01"; T().end = "2020-02-03"; dirty(); true`);
+  ok(await rp(`welcShow(true)===false`), "Willkommen ohne laufende oder geplante Reise");
+});
+
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
