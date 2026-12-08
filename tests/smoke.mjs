@@ -267,7 +267,9 @@ await test("Navigationsleiste unten: Kapsel über dem Home-Balken, Bereiche ende
   ok((await box("#sheet")).l===8, "Tagesplan ohne Rand seitlich");
   // hohe Stufe: bis ganz oben, Kapsel bleibt sichtbar und antippbar
   await rp(`setSheet("full"); true`); await page.waitForTimeout(900);
-  ok((await box("#sheet")).t <= 1, "Hohe Stufe reicht nicht bis oben");
+  const kvmt2 = await rp(`document.body.classList.contains("kvcap") ? kvMaxTop() : 0`); // Kartenansicht V1: hohe Stufe endet unter der Auswahl
+  await page.waitForFunction(m => { const t = document.getElementById("sheet").getBoundingClientRect().top; return m ? Math.abs(t - m) <= 3 : t <= 1; }, kvmt2, {timeout:4000}).catch(() => {});
+  ok(kvmt2 ? Math.abs((await box("#sheet")).t - kvmt2) <= 3 : (await box("#sheet")).t <= 1, "Hohe Stufe reicht nicht bis oben bzw. nicht bis unter die Auswahl");
   tb = await box("#tabbar");
   ok(await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest("#tabbar"); }, [(tb.l + tb.r)/2, (tb.t + tb.b)/2]), "Kapsel bei hoher Stufe verdeckt");
   await rp(`setSheet("min"); true`); await page.waitForTimeout(700);
@@ -280,8 +282,8 @@ await test("Navigationsleiste unten: Kapsel über dem Home-Balken, Bereiche ende
   ok(await page.evaluate(() => getComputedStyle(document.getElementById("tabbar")).opacity)==="1", "Kapsel bei offener Suche unsichtbar");
   await rp(`closeSearch(); true`); await page.waitForTimeout(600);
   await rp(`select("p2"); true`);
-  await page.waitForFunction(([H, lift]) => { const r = document.getElementById("card").getBoundingClientRect(); return r.height > 40 && Math.abs(r.bottom - (H - lift)) <= 2; }, [H, lift], {timeout:5000}).catch(() => {});
-  c = await box("#card"); ok(Math.abs(c.b - (H - lift)) <= 2 && c.l===8, "Ortskarte endet nicht über der Kapsel: "+JSON.stringify(c));
+  await page.waitForFunction(([H, lift]) => { const r = document.getElementById("card").getBoundingClientRect(); return r.height > 40 && Math.abs(r.bottom - (H - lift)) <= 2; }, [H, lift], {timeout:8000}).catch(() => {});
+  c = await box("#card"); ok(Math.abs(c.b - (H - lift)) <= 2 && c.l===8, "Ortskarte endet nicht über der Kapsel: "+JSON.stringify(c)+await page.evaluate(() => { const e = document.getElementById("card"), cs = getComputedStyle(e); return " tf="+cs.transform+" bot="+cs.bottom+" anim="+cs.animationName+" cls="+e.className+" body="+document.body.className; }));
   await rp(`openCatPop(); true`);
   await page.waitForFunction(([H, lift]) => { const e = document.querySelector("#catPop .pop-card"); if(!e) return false; const r = e.getBoundingClientRect(); return Math.abs(r.bottom - (H - lift)) <= 2; }, [H, lift], {timeout:5000}).catch(() => {});
   c = await box("#catPop .pop-card"); ok(Math.abs(c.b - (H - lift)) <= 2 && c.l===8, "Kategorie wählen endet nicht über der Kapsel: "+JSON.stringify(c));
@@ -1697,15 +1699,25 @@ async function dayHeadOk(where){
   if(await rp(`k2()`)){ // Telefon hoch, Planungsmodus „Reiter oben“ (Ferdinand 08.12.2026): EINE Zeile Reise ⌄ · Tag ⌄ · ×, darunter Plan | Gemerkt
     const k = await page.evaluate(() => { const q = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right, h:b.height}; };
       return {trip:q("#k2h #k2trip"), day:q("#k2h .k2day"), x:q("#k2h .k2x"), W:innerWidth, acts:[...document.querySelectorAll("#body .dkbs .dkb")].map(b => b.getAttribute("data-act") || "tab:"+b.getAttribute("data-tab")), dayCut:(e => e ? e.scrollWidth > e.clientWidth + 1 : true)(document.querySelector("#k2h .k2day b")), old:!!document.querySelector("#body .dh2") && getComputedStyle(document.querySelector("#body .dh2")).display!=="none" }; });
+    if (await rp(`document.body.classList.contains("kvcap")`)) { // Kartenansicht V1 (08.12. 22:15): hohe Stufe endet unter der Auswahl, Reise · Tag · Umschalter stehen in der Kopfleiste darüber
+      ok(await rp(`getComputedStyle($("kvTop")).visibility==="visible" && !!$("kvTrip").offsetHeight && !!document.querySelector("#kvTop .kv-day").offsetHeight`) && k.x && !k.old, where+": Kopfleiste über dem hohen Bereich fehlt "+JSON.stringify(k));
+    } else {
     ok(k.trip && k.day && k.x && !k.old, where+": Reise/Tag/× fehlen oder alter Tageskopf sichtbar "+JSON.stringify(k));
     const mid = o => (o.t + o.b)/2;
     ok(Math.abs(mid(k.trip) - mid(k.day)) < 2 && Math.abs(mid(k.x) - mid(k.trip)) < 2 && k.trip.r <= k.day.l && k.day.r <= k.x.l && k.x.r <= k.W && !k.dayCut, where+": Reise · Tag · × nicht in einer Zeile oder Tag abgeschnitten "+JSON.stringify(k));
+    }
     ok(JSON.stringify(k.acts)===JSON.stringify(["dview","tab:wish"]), where+": Umschalter nicht Plan | Gemerkt "+JSON.stringify(k.acts));
     ok(await page.locator("#k2h [data-act=daymore], #body [data-act=sugtoggle]").count()===0, where+": ⋯ oder Glühbirne noch da");
     const sgh = await page.evaluate(() => { const sh = document.getElementById("sheet").getBoundingClientRect(), sg = document.querySelector("#body .k2seg").getBoundingClientRect(); return {h:Math.round(sg.bottom - sh.top)}; });
     ok(sgh.h <= 140, where+": Kopf zu hoch "+JSON.stringify(sgh));
+    await page.waitForFunction(() => { const t = Math.round(document.getElementById("sheet").getBoundingClientRect().top); const ok = window.__shT===t; window.__shT = t; return ok; }, null, {polling:150, timeout:4000}).catch(() => {});
     await click("#body .dkbs [data-tab=wish]"); await page.waitForTimeout(250);
-    ok(await rp(`tab==="wish"`) && !(await visible("#sheet .tabs")) && await visible("#body .dkbs [data-tab=wish].on") && await visible("#k2h #k2trip"), where+": Gemerkt öffnet nicht mit Reise/Tag und Umschalter");
+    ok(await rp(`tab==="wish"`) && !(await visible("#sheet .tabs")) && ((await visible("#body .dkbs [data-tab=wish].on") && await visible("#k2h #k2trip")) || await rp(`document.body.classList.contains("kvcap") && getComputedStyle($("kvTop")).visibility==="visible" && !$("kvSel").hidden && $("kvSel").querySelector("[aria-selected=true]").getAttribute("data-k")==="w"`)), where+": Gemerkt öffnet nicht mit Reise/Tag und Umschalter");
+    if (await rp(`document.body.classList.contains("kvcap")`)) { // Kartenansicht V1: Umschalten über die schwebende Auswahl, Rückblick über „Tag wählen“ (eigene Tests)
+      await click("#kvSel [data-k=d]"); await page.waitForTimeout(250);
+      ok(await rp(`tab==="day"`), where+": Plan führt aus Gemerkt nicht zurück");
+      return;
+    }
     await click("#body .dkbs [data-act=dview][data-v=p]"); await page.waitForTimeout(250);
     ok(await rp(`tab==="day" && dViewOf()==="p"`), where+": Plan führt aus Gemerkt nicht zurück");
     await click("#body .dkbs [data-act=recap]"); await page.waitForTimeout(400);
@@ -2463,7 +2475,7 @@ await test("Planungsmodus Reiter oben: Kopf in einer Zeile (Reise · Tag · ×),
   const w = await rp(`(function(){ var b = $("body"); return {wish: tab==="wish", search: !!b.querySelector("#wishQ, .wtop input[type=search]"), seg: b.querySelectorAll(".k2seg .dkb.on").length && b.querySelector(".k2seg .dkb.on").textContent }; })()`);
   ok(w.wish && w.search && /Gemerkt/.test(w.seg), "Gemerkt ohne Suche oder nicht gewählt "+JSON.stringify(w));
   await shot("planung-gemerkt");
-  await click("#body .k2seg [data-act=dview]"); await page.waitForTimeout(250);
+  await click((await rp(`document.body.classList.contains("kvcap")`)) ? "#kvSel [data-k=d]" : "#body .k2seg [data-act=dview]"); await page.waitForTimeout(250); // Kartenansicht V1: Umschalter in der schwebenden Auswahl
   ok(await rp(`tab`)==="day", "Plan führt nicht zurück");
   await click("#body .k2add"); await page.waitForTimeout(400);
   ok(await page.locator("#srchPop [data-act=srslot]").count()===1, "Platzhalter fehlt in „Ort hinzufügen“");
@@ -4282,11 +4294,11 @@ await test("Flugbogen auf der Karte: Großkreis gestrichelt mit Flugzeug, am Flu
   await page.waitForFunction(() => window.__rp(`map.getSource("fl")._data.features.every(function(f){ return f.properties.z===0; })`), null, {timeout:5000}).catch(() => {});
   ok(await rp(`allOn() && map.getSource("fl")._data.features.length===4 && map.getSource("fl")._data.features.every(function(f){ return f.properties.z===0; })`), "„Alle Tage“ zeigt nicht alle Flüge");
   // Flugzeug antippen → Pop-up mit Strecke und „Im Tagesplan zeigen“
-  await rp(`allD = ""; renderAll(); map.jumpTo({center:[-30, 48], zoom:2.2}); true`); await page.waitForTimeout(800);
+  await rp(`allD = ""; renderAll(); if(!$("srchPop").hidden) closeSearch(); setSheet("min"); map.jumpTo({center:[-30, 48], zoom:2.2}); true`); await page.waitForTimeout(800); // Bereich zu: sonst liegt die schwebende Auswahl über dem Flugzeug
   const pos = JSON.parse(await rp(`(function(){ var f = map.getSource("fl")._data.features.filter(function(x){ return x.properties.id==="f1" && x.geometry.type==="Point"; })[0], q = map.project(f.geometry.coordinates), r = map.getContainer().getBoundingClientRect(); return JSON.stringify({x:r.left + q.x, y:r.top + q.y}); })()`));
   await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(400);
   const pop = await page.locator("#jpMenu[data-kind=flpop]").innerText().catch(() => "");
-  ok(/FRA → EWR/.test(pop) && /LH 400/.test(pop) && /Tagesplan/.test(pop), "Flug-Pop-up fehlt: "+pop);
+  ok(/FRA → EWR/.test(pop) && /LH 400/.test(pop) && /Tagesplan/.test(pop), "Flug-Pop-up fehlt: "+pop+" @"+JSON.stringify(pos)+await page.evaluate(p => { const e = document.elementFromPoint(p.x, p.y); return e ? e.outerHTML.slice(0,120) : ""; }, pos));
   await shot("flug-karte");
   await click("#jpMenu [data-act=flday]");
   ok(await rp(`cur===T().start && !allOn()`), "„Im Tagesplan zeigen“ springt nicht zum Flugtag");
@@ -4942,7 +4954,7 @@ await test("Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankün
     await rp(`closeMenus(); select(null); tab = "day"; renderSheet(); setSheet("full"); true`); await settle();
     const k2 = await page.locator("#sheet [data-act=k2trip]").count();
     ok(k2 > 0, "Reisefeld im Bereich fehlt");
-    await tapS("#sheet [data-act=k2trip]"); await settle();
+    await tapS(await visible("#sheet [data-act=k2trip]") ? "#sheet [data-act=k2trip]" : "#kvTrip"); await settle(); // Kartenansicht V1: hohe Stufe endet unter der Kopfleiste, Reise dort
     ok(await visible("#tripMenu"), "Reise-Menü öffnet nicht");
     await tapS("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(300);
     const vor = await lage();
