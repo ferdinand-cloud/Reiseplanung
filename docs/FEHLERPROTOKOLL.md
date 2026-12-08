@@ -5,6 +5,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · KI-Assistent: Tastatur verdeckt das Textfeld (iPhone)
+
+**Meldung (Ferdinand, 08.12. 13:17):** Im KI-Assistenten sieht man beim Schreiben nicht, was man tippt – das Feld liegt unter der Tastatur.
+
+**Ursache (nachgestellt):** Bereiche von unten bekommen beim Antippen eines Felds die Klasse `sh-kb` (kbPin) und wachsen dann innen um `--shkb`. Den Wert setzt `upd()` (09-profil.js) – aber nur für Flächen, die `sh-kb` schon haben. Der erste Abgleich läuft 320 ms nach dem Fokus. Auf dem iPhone ist die Tastatur dann oft noch nicht ganz offen (sichtbare Höhe noch fast voll) → `upd()` hielt die Tastatur für zu und nahm `sh-kb` wieder weg. Als die Tastatur danach wirklich offen war, fand `upd()` die Fläche nicht mehr: `--shkb` blieb leer. Die KI-Fläche hat eine feste Höhe und scrollt nicht (overflow hidden, Eingabe ganz unten) – darum blieb das Feld unter der Tastatur. Andere Bereiche scrollen und holten das Feld über `ensureVis` meist noch ins Bild, deshalb fiel es dort kaum auf. Die Tests sahen es nicht, weil sie die Tastatur schon 80 ms nach dem Antippen „öffneten“ (vor dem ersten Abgleich). Beleg: neuer Test mit Tastatur nach 450 ms → Feld bei y 793–828, sichtbarer Bereich endet bei 464.
+
+**Lösung (allgemein):** `upd()` setzt `sh-kb` bei offener Tastatur selbst wieder für die Fläche des aktiven Felds (gemeinsame Auswahl `shKbCard()`, auch von kbPin genutzt). `--shkb` wird gemessen statt angenommen (`shKbH()`: Unterkante der Ebene bis Unterkante des sichtbaren Bereichs) – verkleinert iOS die Seite für die Tastatur selbst, rückt nichts doppelt hoch; die KI-Fläche passt sich dann zusätzlich in die kleinere Seite ein (max-height 100 %). Gilt für alle Bereiche von unten (.pop-head-Pop-ups, .sh-card, .bupop, KI).
+
+**Test:** „Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst nach dem ersten Abgleich offen ist …“ – KI, Passwort, Text zum Foto, Neues Ziel, Platzhalter, je mit Tastatur über der Seite, mit Vorhersage, mit verschobener und mit verkleinerter Seite.
+
 ## 2026-12-08 · Chat-Analyse (Funde H1–H3, M1–M6), Auswahl Ferdinand Punkte 2, 3, 4, 12, 13, 14
 
 **Meldung:** Analyse-Bericht `analyse-2026-12-08/3-chat.md` (Live-Seite v817), Ferdinand wählte die Punkte per Karte am 08.12. 09:28–09:40.

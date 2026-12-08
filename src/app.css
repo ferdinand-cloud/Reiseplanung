@@ -6923,6 +6923,8 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 #aiPop .ai-top [data-ai=close]{order:-1;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted)}
 #aiPop .ai-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #aiPop .pop-card.sh-kb .ai-foot{padding-bottom:10px}
+/* verkleinert iOS die Seite für die Tastatur, passt die Fläche trotzdem ganz hinein (Kopf bleibt sichtbar) */
+#aiPop > .pop-card.ai-chat.sh-kb{max-height:min(calc(100dvh - env(safe-area-inset-top,0px) - 56px),calc(100% - env(safe-area-inset-top,0px) - 8px)) !important}
 @media (min-width:900px){ #aiPop > .pop-card.ai-chat{height:min(80vh,760px) !important;max-height:min(80vh,760px) !important} }
 /* Entdecken-Leiste im Stil der Liste (Ferdinand 08.12.2026, Bildvorschlag freigegeben): graue Kapseln wie „Testreise“/„Orte ⌄“/Filter */
 #dcView .dc-bar.ls-one{gap:8px}

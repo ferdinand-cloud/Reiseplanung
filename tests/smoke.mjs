@@ -3941,6 +3941,46 @@ await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × li
   await cdp.detach();
 });
 
+await test("Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst nach dem ersten Abgleich offen ist (KI und alle Bereiche von unten, Fehler 08.12.)", async () => {
+  // iOS: Tastatur fährt langsamer aus, als der erste Abgleich nach dem Fokus kommt (320 ms). Der nahm früher den Tastatur-Zustand der Fläche wieder weg –
+  // die KI-Eingabe blieb unter der Tastatur. Zusätzlich: iOS verkleinert teils die Seite selbst (fixe Ebenen enden über der Tastatur) oder verschiebt sie.
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; 1`);
+  const vp0 = page.viewportSize(), H = vp0.height, VH = H - 380;
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const cases = [
+    ["KI", `openAiChat()`, "#aiPop > .pop-card", "#aiTa", `var a = $("aiPop"); if(a && !a.hidden) a.click()`],
+    ["Passwort", `pwOpen("")`, "#pwPop > .pop-card", "#pwNew2", `pwClose()`],
+    ["Text zum Foto", `captPrompt(["ph_a"], true)`, "#capPop > .pop-card", "#capPop textarea, #capPop input[type=text]", `$("capPop").hidden = true; $("capPop").innerHTML = ""`],
+    ["Neues Ziel", `openZiele(); zEdit = zEditFrom(""); zRenderEdit(true)`, "#catPop > .pop-card", "#catPop input[type=text]", `closeCatPop()`],
+    ["Platzhalter", `slotOpenNew(todayKey(), 0)`, "#plhPop .ag-card", "#plhPop input[type=text], #plhPop textarea", `slotClose()`]
+  ];
+  for(const [name, open, root, fsel, close] of cases){
+    for(const mode of ["overlay", "pred", "pan", "resize"]){
+      const tag = name+"/"+mode;
+      await rp(`closeMenus(); `+open+`; 1`); await page.waitForTimeout(120); await settle(); await page.waitForTimeout(60);
+      await rp(`(document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1)`); await page.waitForTimeout(150);
+      const fl = page.locator(fsel).last(); ok(await fl.count() > 0, tag+": kein Feld");
+      await fl.scrollIntoViewIfNeeded().catch(() => {});
+      if(mode==="pred") await rp(`KBPRED = true; KBVH = [${VH}, 0]; 1`);
+      await fl.tap(); await page.waitForTimeout(450);   // erster Abgleich (320 ms) noch ohne Tastatur
+      if(mode==="resize") await page.setViewportSize({width:vp0.width, height:VH});
+      else await page.evaluate(([h, t]) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); if(t) Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => t}); visualViewport.dispatchEvent(new Event("resize")); }, [VH, mode==="pan" ? 120 : 0]);
+      await page.waitForTimeout(900); await settle();
+      const k = JSON.parse(await rp(`(function(){ var f = document.activeElement, r = f.getBoundingClientRect(), vv = visualViewport, vt = vv.offsetTop, vb = vt + vv.height, c = document.querySelector(${JSON.stringify(root)}).getBoundingClientRect(), hit = document.elementFromPoint(r.left + Math.min(20, r.width/2), r.top + r.height/2);
+        return JSON.stringify({id:f.id || f.tagName, ft:Math.round(r.top), fb:Math.round(r.bottom), vt:Math.round(vt), vb:Math.round(vb), ct:Math.round(c.top), cb:Math.round(c.bottom), hit:!!hit && (hit===f || f.contains(hit) || hit.contains(f)), kb:document.body.classList.contains("kb")}); })()`));
+      ok(k.kb, tag+": Tastatur nicht erkannt "+JSON.stringify(k));
+      ok(k.ft >= k.vt && k.fb <= k.vb + 1 && k.ft >= k.ct - 1 && k.fb <= k.cb + 1 && k.hit, tag+": Feld von der Tastatur verdeckt: "+JSON.stringify(k));
+      if(mode==="overlay" && name==="KI") await shot("ki-tastatur-spaet");
+      await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; delete visualViewport.offsetTop; visualViewport.dispatchEvent(new Event("resize")); });
+      if(mode==="resize") await page.setViewportSize(vp0);
+      if(mode==="pred") await rp(`KBPRED = false; KBVH = [0, 0]; 1`);
+      await page.waitForTimeout(400);
+      await rp(close+"; 1").catch(() => {}); await page.waitForTimeout(150);
+    }
+  }
+});
+
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);
