@@ -905,6 +905,38 @@ await test("Chat: offener Chat im Vollbild ohne obere Leiste, Name ohne @", asyn
   ok(lsN.length && !lsN.some(t => t.indexOf("@") > -1), "Übersicht zeigt Namen mit @: "+lsN.join(", "));
 });
 
+await test("Chat nach App-Wechsel: verliert iOS beim Fortsetzen die Sicherheitsränder, wird die Seite neu angelegt, sonst Eingabe über dem Home-Balken (IMG_3353)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; CH.byId = {}; CH.list = []; CH.got = true;
+    CH.byId.u_me_u1 = {id:"u_me_u1", members:["u_me","u1"], names:{u1:"anna"}, at:1000, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}; CH.list.push(CH.byId.u_me_u1);
+    openChPage(); true`);
+  await page.waitForTimeout(300);
+  await page.tap('#chView [data-act=chopen][data-v="u_me_u1"]');
+  await page.waitForFunction(() => document.querySelector("#chView.conv .ch-comp"), null, {timeout:5000});
+  const pad = () => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#chView .ch-comp")).paddingBottom));
+  const p0 = await pad();
+  // installierte App im richtigen Zustand: Ränder werden gemerkt
+  await rp(`SAF.force = true; SAF.probe = function(){ return {t:62, b:34}; }; saCheck("test"); localStorage.getItem("rp-sa")`);
+  ok(await page.evaluate(() => localStorage.getItem("rp-sa"))==='{"t":62,"b":34}', "richtige Ränder nicht gemerkt");
+  // Fortsetzen aus dem Multitasking: iOS meldet beide Ränder 0 → erst Neuanlage über die Viewport-Angabe
+  const vp0 = await page.evaluate(() => document.querySelector('meta[name="viewport"]').getAttribute("content"));
+  await rp(`SAF.kicks = 0; SAF.probe = function(){ return {t:0, b:0}; }; SAF.heal = 0; saCheck("test"); true`);
+  await page.waitForFunction(() => window.__rp("SAF.kicks") >= 1, null, {timeout:2000});
+  await page.waitForTimeout(100);
+  ok(await page.evaluate(() => document.querySelector('meta[name="viewport"]').getAttribute("content"))===vp0, "Viewport-Angabe nicht wiederhergestellt");
+  // bleibt der Zustand falsch: unterer Rand aus dem gemerkten Wert → Eingabe liegt nicht auf dem Home-Balken
+  await page.waitForFunction(() => document.documentElement.classList.contains("sa-lost"), null, {timeout:3000});
+  ok((await rp(`SAF.kicks`)) === 2, "nicht zweimal neu angelegt: "+(await rp(`SAF.kicks`)));
+  const p1 = await pad();
+  ok(Math.abs(p1 - (p0 + 34)) < 1.5, "Eingabe nicht über dem Home-Balken: "+p0+" → "+p1);
+  // richtiger Zustand zurück (z. B. nach Tippen ins Feld): Ersatz entfällt
+  await rp(`SAF.probe = function(){ return {t:62, b:0}; }; saCheck("test"); true`);
+  ok(!(await page.evaluate(() => document.documentElement.classList.contains("sa-lost"))) && Math.abs((await pad()) - p0) < 1, "Ersatzrand bleibt nach Rückkehr des richtigen Zustands");
+  // Tastatur offen oder Querformat: kein Eingriff
+  await rp(`SAF.probe = function(){ return {t:0, b:0}; }; SAF.heal = 2; document.querySelector("#chView .ch-comp textarea").focus(); saCheck("test"); true`);
+  ok(!(await page.evaluate(() => document.documentElement.classList.contains("sa-lost"))), "Eingriff trotz offener Tastatur");
+  await rp(`document.activeElement.blur(); SAF.probe = null; SAF.force = false; saFix(0); localStorage.removeItem("rp-sa"); true`);
+});
 await test("Chat: nach rechts wischen führt zurück zur Übersicht, Position und Chat bleiben erhalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; CH.byId = {}; CH.list = []; CH.got = true;
