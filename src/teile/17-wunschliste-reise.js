@@ -30,7 +30,7 @@ function lkUnpack(s){
 function lkShare(name, ps){
   ps = ps.filter(hasLoc); if(!ps.length){ toast("Keine Orte mit Adresse zum Teilen", false); return; }
   lkPack(name, ps).then(function(code){
-    var u = location.origin+location.pathname+"#liste="+code, txt = "„"+name+"“ – "+ps.length+(ps.length===1 ? " Ort" : " Orte")+" in Reiseplan";
+    var u = location.origin+location.pathname+"#liste="+code, txt = "„"+name+"“ – "+ps.length+(ps.length===1 ? " Ort" : " Orte")+" in Yovamo";
     if(navigator.share) navigator.share({title:name, text:txt, url:u}).catch(function(){});
     else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link zur Liste kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); });
   }, function(){ toast("Link konnte nicht erstellt werden", false); });

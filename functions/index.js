@@ -1,4 +1,4 @@
-/* Reiseplan – Server-Teil (Firebase Cloud Functions, 2. Generation)
+/* Yovamo – Server-Teil (Firebase Cloud Functions, 2. Generation)
    1) pushChat: neue Chat-Nachricht → Web-Push an die anderen Mitglieder (Home-Bildschirm-App, iOS 16.4+)
    2) notbremse: Budget-Meldung über Pub/Sub → Stufe 1 Push aus, Stufe 2 Abrechnung trennen
 

@@ -816,7 +816,7 @@ $("locBtn").addEventListener("click", function(){ startLocate(); });
 var DM_CH = {start:"Willkommen", plan:"Planen", go:"Unterwegs", follow:"Mitverfolgen", photo:"Fotos", share:"Teilen", comm:"Community", end:"Los geht’s"};
 var DM_ROLES = {
   trav: [
-    {ch:"start", s:"hero", t:"Willkommen bei Reiseplan", p:"Deine Reisen, deine Freunde und ihre besten Tipps an einem Ort. Plane jeden Tag mit echten Wegen, entdecke, was Menschen empfehlen, denen du vertraust, und teile deine schönsten Momente."},
+    {ch:"start", s:"hero", t:"Willkommen bei Yovamo", p:"Deine Reisen, deine Freunde und ihre besten Tipps an einem Ort. Plane jeden Tag mit echten Wegen, entdecke, was Menschen empfehlen, denen du vertraust, und teile deine schönsten Momente."},
     {ch:"start", s:"why", t:"Tipps von Freunden statt anonymer Sterne", p:"Sieh, wo deine Freunde waren und was sie wirklich lieben. Ein Tipp – und der Ort liegt in deinem Plan, samt Fußweg und U-Bahn dorthin.", ring:".mw-take", f:[195,142]},
     {ch:"start", s:"pillars", t:"Vorher, unterwegs, danach", p:"Vorher planst du Tag für Tag. Unterwegs führt dich die Karte und du hältst Fotos fest – auch ohne Netz. Danach bleibt ein Rückblick, den du mit Freunden teilst."},
     {ch:"plan", t:"Die Leiste", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
@@ -900,7 +900,7 @@ function dmScreensHTML(){
     "<svg class=\"mzh-map\" viewBox=\"0 0 224 316\" aria-hidden=\"true\"><path class=\"st\" d=\"M-10 210 L240 120 M-10 120 L240 250 M40 -10 L120 330 M150 -10 L190 330\"/>"+
       "<path class=\"rt\" d=\"M44 236 C70 200 60 170 96 158 S150 150 158 116 S176 74 186 60\"/>"+
       "<circle class=\"pn p1\" cx=\"44\" cy=\"236\" r=\"6\"/><circle class=\"pn p2\" cx=\"96\" cy=\"158\" r=\"6\"/><circle class=\"pn p3\" cx=\"158\" cy=\"116\" r=\"6\"/><circle class=\"pn p4\" cx=\"186\" cy=\"60\" r=\"6\"/></svg>"+
-    "<div class=\"mzh-brand\"><b>Reiseplan</b><small>Planen · Entdecken · Teilen</small></div>"+
+    "<div class=\"mzh-brand\"><b>Yovamo</b><small>Planen · Entdecken · Teilen</small></div>"+
     "<div class=\"mzh-c mzh-c1\">"+dmAv("#E5A100", "A")+"<span><b>@anna empfiehlt</b><small>Katz’s Delicatessen</small></span><em>Outstanding</em></div>"+
     "<div class=\"mzh-c mzh-c2\"><span class=\"hz\">"+HEART+"</span><b>128</b></div>"+
     "<div class=\"mzh-c mzh-c3\"><span class=\"ok\">✓</span><span><b>Eingeplant</b><small>Tag 2 · 12 Min. zu Fuß</small></span></div>"+

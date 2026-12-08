@@ -325,7 +325,7 @@ function dlAllData(){
   Promise.all(jobs).then(function(){
     if(miss.length) out.fehlt = miss;
     var blob = new Blob([JSON.stringify(out, null, 1)], {type:"application/json"}), a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "reiseplan-alle-daten-"+todayKey()+".json"; document.body.appendChild(a); a.click();
+    a.href = URL.createObjectURL(blob); a.download = "yovamo-alle-daten-"+todayKey()+".json"; document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     ACCDL = "Heruntergeladen: "+accMB(blob.size)+(miss.length ? " · nicht alles erreichbar ("+miss.length+")" : ""); refreshSettings();
   });
@@ -1370,7 +1370,7 @@ function giArt(){
 
 // Ladeanzeige (Start und direkt nach der Anmeldung): gleiches Aussehen, damit nichts wechselt
 /* gleiches Bild wie der Logo-Start #splash (Startbild 08.12.2026) */
-var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><div class=\"sp-logo\">"+SPLOGO+"</div><h1>Reiseplan</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
+var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><div class=\"sp-logo\">"+SPLOGO+"</div><h1>Yovamo</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
 // Fehler beim ersten Abruf (z. B. Anmelde-Token noch nicht bestätigt) beenden das Warten nicht – nur echte Daten oder spätestens 40 s
 /* Diagnose Ladeablauf: mit ?bootdiag in der Adresse zeigt die App unten, was beim Anmelden passiert (Zeit, Abruf, Fehler, Anzahl Reisen) */
 var BOOTDIAG = /[?&]bootdiag/.test(location.search), BL0 = Date.now(), BLOG = [], BLSHOW = BOOTDIAG;
@@ -1410,7 +1410,7 @@ function renderGate(force){
   if(g.querySelector("#acForm") && !force){ var n = $("acctNote"); if(n) n.innerHTML = acctNote(); return; }
   g.classList.remove("gi-kb", "gi-kb0", "gi-kbh");
   g.innerHTML = "<div class=\"gi-bgd\" aria-hidden=\"true\">"+giMap()+"</div><div class=\"gate-card gate-in\"><div class=\"gi-art\" aria-hidden=\"true\">"+giArt()+"</div>"+
-    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Reiseplan</h1><p class=\"sub\">Planen, empfehlen, bewerten – mit Freunden.</p></div></div>"+
+    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Yovamo</h1><p class=\"sub\">Planen, empfehlen, bewerten – mit Freunden.</p></div></div>"+
     "<form class=\"af\" id=\"acForm\"><div class=\"gi-isl\"><label class=\"gi-row\">"+GI_IC.mail+"<input type=\"email\" id=\"acMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" required></label>"+
     "<label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"acPw\" autocomplete=\"current-password\" minlength=\"8\" placeholder=\"Passwort\" aria-label=\"Passwort\"><button type=\"button\" class=\"gi-fg\" data-act=\"acforgot\" aria-label=\"Passwort vergessen\">Vergessen?</button></label></div>"+
     "<button type=\"submit\" class=\"btn gi-go\">Anmelden</button><p class=\"gi-new\">Noch kein Konto? <button type=\"button\" data-act=\"acsignup\">Konto erstellen</button></p></form>"+

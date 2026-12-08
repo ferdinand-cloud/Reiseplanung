@@ -9331,7 +9331,7 @@ await test("Einstellungen › Daten: Alle Daten herunterladen als eine Datei (Re
       get:function(){ return sub==="msgs" ? qs([{id:"m1", from:"u_x", t:"Hallo Test", at:1}]) : qs([{id:"p1", by:"u_me", th:"data:x"}]); }}; return q; }}; }}; }};
     document.querySelector('#acctPop [data-act=dlall]').click(); fbDb = db0; true`);
   const d = await dl; const path = await d.path(); const fs = await import("fs"); const j = JSON.parse(fs.readFileSync(path, "utf8"));
-  ok(/reiseplan-alle-daten-/.test(d.suggestedFilename()), "Dateiname: "+d.suggestedFilename());
+  ok(/yovamo-alle-daten-/.test(d.suggestedFilename()), "Dateiname: "+d.suggestedFilename());
   ok(j.reisen && j.reisen.trips && Object.keys(j.reisen.trips).length > 0, "Reisen fehlen");
   ok(j.chats.length===1 && j.chats[0].nachrichten[0].t==="Hallo Test" && /Mia Muster/.test(j.chats[0].name), "Chat fehlt: "+JSON.stringify(j.chats));
   ok(Object.keys(j.fotos).length > 0, "Fotos fehlen");
@@ -12430,6 +12430,26 @@ await test("Kopf der Filter-Bereiche im Karten-Menü (ÖPNV, Wünsche, Cafés, F
   }
   ok(await rp(`!document.body.classList.contains("k2sub")`), "k2sub bleibt nach dem Schließen");
   await rp(`closeMenus(); true`);
+});
+
+await test("App-Name Yovamo: Titel, Home-Bildschirm-Name, Manifest, Startbild, Ladeanzeige, Anmeldung, Push", async () => {
+  await seed();
+  ok(await page.title() === "Yovamo", "Seitentitel: " + await page.title());
+  ok(await page.evaluate(() => document.querySelector('meta[name="apple-mobile-web-app-title"]').content) === "Yovamo", "Name auf dem Home-Bildschirm (iOS) nicht Yovamo");
+  const m = await page.evaluate(async () => (await fetch("manifest.webmanifest?t=" + Date.now())).json());
+  ok(m.name === "Yovamo" && m.short_name === "Yovamo", "Manifest: " + m.name + " / " + m.short_name);
+  ok(await page.evaluate(() => { const h = document.querySelector("#splash h1"); return !h || h.textContent === "Yovamo"; }), "Startbild zeigt alten Namen");
+  ok(await rp(`GATELOAD.indexOf("<h1>Yovamo</h1>") > -1 && GATELOAD.indexOf("Reiseplan") < 0`), "Ladeanzeige zeigt alten Namen");
+  await rp(`acct.boot = false; clearTimeout(bootT); renderGate(); true`); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => { const h = document.querySelector("#gate .gi-head h1"); return !!h && h.textContent === "Yovamo"; }), "Anmeldeseite zeigt alten Namen");
+  ok(await page.evaluate(() => !/Reiseplan/.test(document.getElementById("gate").textContent)), "Anmeldeseite enthält noch „Reiseplan“");
+  await shot("yovamo-anmeldung");
+  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
+  const a = sw.indexOf("function pushMerge("), b = sw.indexOf("\n}\n", a) + 3;
+  const t = await page.evaluate((src) => new Function(src + "; return pushMerge;")()(null, { body: "Hallo" }).title, sw.slice(a, b));
+  ok(t === "Yovamo", "Push ohne Titel zeigt: " + t);
+  // Daten bleiben: Speichernamen und Sicherungs-Kennung unverändert
+  ok(/const VERSION = "reiseplan-v\d+"/.test(sw), "Speichername geändert – Offline-Daten gingen verloren");
 });
 
 

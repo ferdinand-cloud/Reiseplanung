@@ -52,7 +52,7 @@ function pdfHTML(){
   var fv = favs.filter(okP);
   if(fv.length) h += "<section class=\"pg\"><h2>Lieblingsorte</h2><p class=\"sub\">Mit Outstanding oder Must Have bewertet</p>"+fv.map(function(id){ var p = P(id), r = rateDef(rateOf(id)), q = photosAll(id).filter(function(z){ return okPh(z, id); })[0], D = dayByKey(dayOf(id));
     return "<div class=\"fav\">"+(q ? "<img data-ph=\""+q+"\" alt=\"\">" : "")+"<div><b>"+esc(p.n)+"</b>"+(r ? " <span style=\"color:"+r[2]+";font-weight:700;font-size:8.5pt\">"+esc(r[1])+"</span>" : "")+"<br><small style=\"color:#777\">"+esc([CATNAME[p.c]||"", D ? "Tag "+D.n : ""].filter(Boolean).join(" · "))+"</small></div></div>"; }).join("")+
-    "<p class=\"ft\">Erstellt mit Reiseplan</p></section>";
+    "<p class=\"ft\">Erstellt mit Yovamo</p></section>";
   return h;
 }
 function pdfMake(){

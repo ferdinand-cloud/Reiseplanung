@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Reiseplan</title>
+<title>Yovamo</title>
 <meta name="description" content="Reisen planen mit Karte, Wunschliste, Tagesrouten und U-Bahn-Verbindungen.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141d26" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Reiseplan">
+<meta name="apple-mobile-web-app-title" content="Yovamo">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -7394,7 +7394,7 @@ body.k2e.k2sub #layers > :not(.l-hd):not(#lTools){visibility:hidden}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-logo"><svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lgO" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6FAE8B"/><stop offset="1" stop-color="#6F93CC"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#lgO)"/><path d="M512 190c-160 0-285 122-285 278 0 196 285 386 285 386s285-190 285-386c0-156-125-278-285-278z" fill="#fff"/><path d="M372 470 660 345 560 620 505 510Z" fill="#6F9DB5"/><path d="M505 510 660 345" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/></svg></div><h1>Reiseplan</h1><p class="note">&nbsp;</p></div></div>
+<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-logo"><svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="lgO" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6FAE8B"/><stop offset="1" stop-color="#6F93CC"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#lgO)"/><path d="M512 190c-160 0-285 122-285 278 0 196 285 386 285 386s285-190 285-386c0-156-125-278-285-278z" fill="#fff"/><path d="M372 470 660 345 560 620 505 510Z" fill="#6F9DB5"/><path d="M505 510 660 345" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round"/></svg></div><h1>Yovamo</h1><p class="note">&nbsp;</p></div></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="hdgGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-44"><stop offset="0" stop-color="#007AFF" stop-opacity=".55"/><stop offset="1" stop-color="#007AFF" stop-opacity="0"/></linearGradient>
 <symbol id="i-essen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2.2 1.2-3.5 3.6-3.5 7v3.5h3.5"/></symbol>
@@ -8992,8 +8992,8 @@ var INVFR = (function(){ var m = /[?&]freund=([^&#]+)/.exec(location.search), v 
 function invLink(){ return location.origin+location.pathname+"?freund="+encodeURIComponent((PROF && PROF.nameLower) || ""); }
 function invShare(){
   if(!PROF || !PROF.nameLower){ toast("Lege zuerst einen Benutzernamen fest", false); return; }
-  var u = invLink(), txt = "Lass uns in Reiseplan Freunde sein – dann sehen wir unsere Empfehlungen und können Reisen zusammen planen.";
-  if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
+  var u = invLink(), txt = "Lass uns in Yovamo Freunde sein – dann sehen wir unsere Empfehlungen und können Reisen zusammen planen.";
+  if(navigator.share) navigator.share({title:"Yovamo", text:txt, url:u}).catch(function(){});
   else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Einladungslink kopiert", false); }, function(){ toast(u, false); });
   else toast(u, false);
 }
@@ -9042,8 +9042,8 @@ function vlSet(id, on){
       function(e){ toast("Link konnte nicht geändert werden"+(e && e.message ? ": "+e.message : ""), false); });
 }
 function vlShare(id){ var m = META[id], t = S.trips[id]; if(!m || !m.vlink) return;
-  var u = vlUrl(m.vlink), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Reiseplan.";
-  if(navigator.share) navigator.share({title:"Reiseplan", text:txt, url:u}).catch(function(){});
+  var u = vlUrl(m.vlink), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Yovamo.";
+  if(navigator.share) navigator.share({title:"Yovamo", text:txt, url:u}).catch(function(){});
   else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link kopiert", false); }, function(){ toast(u, false); });
   else toast(u, false); }
 function vlWatch(){
@@ -9132,7 +9132,7 @@ function pdfHTML(){
   var fv = favs.filter(okP);
   if(fv.length) h += "<section class=\"pg\"><h2>Lieblingsorte</h2><p class=\"sub\">Mit Outstanding oder Must Have bewertet</p>"+fv.map(function(id){ var p = P(id), r = rateDef(rateOf(id)), q = photosAll(id).filter(function(z){ return okPh(z, id); })[0], D = dayByKey(dayOf(id));
     return "<div class=\"fav\">"+(q ? "<img data-ph=\""+q+"\" alt=\"\">" : "")+"<div><b>"+esc(p.n)+"</b>"+(r ? " <span style=\"color:"+r[2]+";font-weight:700;font-size:8.5pt\">"+esc(r[1])+"</span>" : "")+"<br><small style=\"color:#777\">"+esc([CATNAME[p.c]||"", D ? "Tag "+D.n : ""].filter(Boolean).join(" · "))+"</small></div></div>"; }).join("")+
-    "<p class=\"ft\">Erstellt mit Reiseplan</p></section>";
+    "<p class=\"ft\">Erstellt mit Yovamo</p></section>";
   return h;
 }
 function pdfMake(){
@@ -14445,7 +14445,7 @@ function dlAllData(){
   Promise.all(jobs).then(function(){
     if(miss.length) out.fehlt = miss;
     var blob = new Blob([JSON.stringify(out, null, 1)], {type:"application/json"}), a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "reiseplan-alle-daten-"+todayKey()+".json"; document.body.appendChild(a); a.click();
+    a.href = URL.createObjectURL(blob); a.download = "yovamo-alle-daten-"+todayKey()+".json"; document.body.appendChild(a); a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     ACCDL = "Heruntergeladen: "+accMB(blob.size)+(miss.length ? " · nicht alles erreichbar ("+miss.length+")" : ""); refreshSettings();
   });
@@ -15490,7 +15490,7 @@ function giArt(){
 
 // Ladeanzeige (Start und direkt nach der Anmeldung): gleiches Aussehen, damit nichts wechselt
 /* gleiches Bild wie der Logo-Start #splash (Startbild 08.12.2026) */
-var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><div class=\"sp-logo\">"+SPLOGO+"</div><h1>Reiseplan</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
+var GATELOAD = "<div class=\"gate-card gate-load\" role=\"status\"><div class=\"sp-logo\">"+SPLOGO+"</div><h1>Yovamo</h1><p class=\"note\"><i class=\"ldspin\" aria-hidden=\"true\"></i>Lade deine Reisen …</p></div>", bootT = null, bootE = null;
 // Fehler beim ersten Abruf (z. B. Anmelde-Token noch nicht bestätigt) beenden das Warten nicht – nur echte Daten oder spätestens 40 s
 /* Diagnose Ladeablauf: mit ?bootdiag in der Adresse zeigt die App unten, was beim Anmelden passiert (Zeit, Abruf, Fehler, Anzahl Reisen) */
 var BOOTDIAG = /[?&]bootdiag/.test(location.search), BL0 = Date.now(), BLOG = [], BLSHOW = BOOTDIAG;
@@ -15530,7 +15530,7 @@ function renderGate(force){
   if(g.querySelector("#acForm") && !force){ var n = $("acctNote"); if(n) n.innerHTML = acctNote(); return; }
   g.classList.remove("gi-kb", "gi-kb0", "gi-kbh");
   g.innerHTML = "<div class=\"gi-bgd\" aria-hidden=\"true\">"+giMap()+"</div><div class=\"gate-card gate-in\"><div class=\"gi-art\" aria-hidden=\"true\">"+giArt()+"</div>"+
-    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Reiseplan</h1><p class=\"sub\">Planen, empfehlen, bewerten – mit Freunden.</p></div></div>"+
+    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Yovamo</h1><p class=\"sub\">Planen, empfehlen, bewerten – mit Freunden.</p></div></div>"+
     "<form class=\"af\" id=\"acForm\"><div class=\"gi-isl\"><label class=\"gi-row\">"+GI_IC.mail+"<input type=\"email\" id=\"acMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" required></label>"+
     "<label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"acPw\" autocomplete=\"current-password\" minlength=\"8\" placeholder=\"Passwort\" aria-label=\"Passwort\"><button type=\"button\" class=\"gi-fg\" data-act=\"acforgot\" aria-label=\"Passwort vergessen\">Vergessen?</button></label></div>"+
     "<button type=\"submit\" class=\"btn gi-go\">Anmelden</button><p class=\"gi-new\">Noch kein Konto? <button type=\"button\" data-act=\"acsignup\">Konto erstellen</button></p></form>"+
@@ -21143,7 +21143,7 @@ $("locBtn").addEventListener("click", function(){ startLocate(); });
 var DM_CH = {start:"Willkommen", plan:"Planen", go:"Unterwegs", follow:"Mitverfolgen", photo:"Fotos", share:"Teilen", comm:"Community", end:"Los geht’s"};
 var DM_ROLES = {
   trav: [
-    {ch:"start", s:"hero", t:"Willkommen bei Reiseplan", p:"Deine Reisen, deine Freunde und ihre besten Tipps an einem Ort. Plane jeden Tag mit echten Wegen, entdecke, was Menschen empfehlen, denen du vertraust, und teile deine schönsten Momente."},
+    {ch:"start", s:"hero", t:"Willkommen bei Yovamo", p:"Deine Reisen, deine Freunde und ihre besten Tipps an einem Ort. Plane jeden Tag mit echten Wegen, entdecke, was Menschen empfehlen, denen du vertraust, und teile deine schönsten Momente."},
     {ch:"start", s:"why", t:"Tipps von Freunden statt anonymer Sterne", p:"Sieh, wo deine Freunde waren und was sie wirklich lieben. Ein Tipp – und der Ort liegt in deinem Plan, samt Fußweg und U-Bahn dorthin.", ring:".mw-take", f:[195,142]},
     {ch:"start", s:"pillars", t:"Vorher, unterwegs, danach", p:"Vorher planst du Tag für Tag. Unterwegs führt dich die Karte und du hältst Fotos fest – auch ohne Netz. Danach bleibt ein Rückblick, den du mit Freunden teilst."},
     {ch:"plan", t:"Die Leiste", p:"Karte, Liste deiner Orte, Entdecken, Suche, Chats, Mitteilungen und dein Profil – von hier erreichst du alles mit einem Tipp.", on:".m-bar", ring:".m-bar", f:[112,21], real:{v:"map", el:"#tabbar"}},
@@ -21227,7 +21227,7 @@ function dmScreensHTML(){
     "<svg class=\"mzh-map\" viewBox=\"0 0 224 316\" aria-hidden=\"true\"><path class=\"st\" d=\"M-10 210 L240 120 M-10 120 L240 250 M40 -10 L120 330 M150 -10 L190 330\"/>"+
       "<path class=\"rt\" d=\"M44 236 C70 200 60 170 96 158 S150 150 158 116 S176 74 186 60\"/>"+
       "<circle class=\"pn p1\" cx=\"44\" cy=\"236\" r=\"6\"/><circle class=\"pn p2\" cx=\"96\" cy=\"158\" r=\"6\"/><circle class=\"pn p3\" cx=\"158\" cy=\"116\" r=\"6\"/><circle class=\"pn p4\" cx=\"186\" cy=\"60\" r=\"6\"/></svg>"+
-    "<div class=\"mzh-brand\"><b>Reiseplan</b><small>Planen · Entdecken · Teilen</small></div>"+
+    "<div class=\"mzh-brand\"><b>Yovamo</b><small>Planen · Entdecken · Teilen</small></div>"+
     "<div class=\"mzh-c mzh-c1\">"+dmAv("#E5A100", "A")+"<span><b>@anna empfiehlt</b><small>Katz’s Delicatessen</small></span><em>Outstanding</em></div>"+
     "<div class=\"mzh-c mzh-c2\"><span class=\"hz\">"+HEART+"</span><b>128</b></div>"+
     "<div class=\"mzh-c mzh-c3\"><span class=\"ok\">✓</span><span><b>Eingeplant</b><small>Tag 2 · 12 Min. zu Fuß</small></span></div>"+
@@ -21709,7 +21709,7 @@ window.addEventListener("online", function(){ setNet(true); });
 window.addEventListener("offline", function(){ setNet(false); });
 function exportPlan(){
   var blob = new Blob([JSON.stringify({app:"reiseplan", v:1, at:new Date().toISOString(), data:S}, null, 1)], {type:"application/json"});
-  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "reiseplan-"+todayKey()+".json";
+  var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "yovamo-"+todayKey()+".json";
   document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function importPlan(file){
@@ -21723,7 +21723,7 @@ function importPlan(file){
       if(!n) throw 0;
       if(d.cur && S.trips[d.cur]) S.cur = d.cur;
       save(); dirty(); pickDefaultDay(); renderAll(); fitDay(); toast(n+(n===1?" Reise":" Reisen")+" geladen", true);
-    } catch(e){ toast("Die Datei ist keine Reiseplan-Sicherung.", false); }
+    } catch(e){ toast("Die Datei ist keine Yovamo-Sicherung.", false); }
   };
   fr.readAsText(file);
 }
@@ -25200,7 +25200,7 @@ function locSave(){
 /* Foto in die Fotomediathek: über das Teilen-Menü („Bild sichern“); Originalaufnahme, wenn vorhanden */
 function phFile(ph){
   if(CAMF[ph]) return Promise.resolve(CAMF[ph]);
-  return phGet(ph).then(function(d){ if(!d) throw new Error("Foto nicht geladen"); return fetch(d).then(function(r){ return r.blob(); }).then(function(b){ return new File([b], "Reiseplan-"+ph+".jpg", {type:b.type || "image/jpeg"}); }); });
+  return phGet(ph).then(function(d){ if(!d) throw new Error("Foto nicht geladen"); return fetch(d).then(function(r){ return r.blob(); }).then(function(b){ return new File([b], "Yovamo-"+ph+".jpg", {type:b.type || "image/jpeg"}); }); });
 }
 function phSaveLib(ph){
   if(isViewer()){ toast("Fotos herunterladen können nur Mitreisende.", false); return; }
@@ -25273,7 +25273,7 @@ function lkUnpack(s){
 function lkShare(name, ps){
   ps = ps.filter(hasLoc); if(!ps.length){ toast("Keine Orte mit Adresse zum Teilen", false); return; }
   lkPack(name, ps).then(function(code){
-    var u = location.origin+location.pathname+"#liste="+code, txt = "„"+name+"“ – "+ps.length+(ps.length===1 ? " Ort" : " Orte")+" in Reiseplan";
+    var u = location.origin+location.pathname+"#liste="+code, txt = "„"+name+"“ – "+ps.length+(ps.length===1 ? " Ort" : " Orte")+" in Yovamo";
     if(navigator.share) navigator.share({title:name, text:txt, url:u}).catch(function(){});
     else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link zur Liste kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); });
   }, function(){ toast("Link konnte nicht erstellt werden", false); });

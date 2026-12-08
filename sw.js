@@ -1,5 +1,5 @@
-// Reiseplan – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v857";
+// Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
+const VERSION = "reiseplan-v858";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -94,7 +94,7 @@ function pushMerge(prev, d) {
   const zeile = d.grp && !d.np ? (wer ? wer + ": " : "") + body : body;
   const p = prev && typeof prev === "object" ? prev : {};
   const n = (+p.n || 0) + 1, L = (Array.isArray(p.L) ? p.L : []).concat([zeile]).slice(-3);
-  if (n < 2) return { title: cl(d.title || "Reiseplan", 80), body, n, L };
+  if (n < 2) return { title: cl(d.title || "Yovamo", 80), body, n, L };
   const kopf = cl(d.grp ? d.gname || d.title : wer || d.title, 60) + " · " + n + " neue";
   // ohne Vorschau: kein Text, nur die Anzahl
   return { title: kopf, body: d.np ? n + " neue Nachrichten" + (!d.grp && wer ? " von " + wer : "") : L.join("\n"), n, L };
