@@ -298,9 +298,9 @@ function anTipSt(id, st){
 function anShow(key){
   var x = anIn(key); if(!x || !anActive(x)){ toast("Diese Ankündigung ist beendet", false); return; }
   anSentLoad(x);
-  var n = AN.sent[key] || 0, h = "<div class=\"pop-card an-show\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Ankündigung\"><div class=\"an-sh\">"+chAv(x.by, "an-av l")+"<div><b>Fährt nach "+esc(x.z)+"</b><small>"+esc(atn(anName(x.by, x.byn)))+" · "+esc(anWhen(x))+"</small></div><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
+  var n = AN.sent[key] || 0, h = "<div class=\"pop-card an-show\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Ankündigung\">"+buHead("Reise-Ankündigung", "data-act=\"catclose\"")+"<div class=\"an-sh\">"+chAv(x.by, "an-av l")+"<div><b>Fährt nach "+esc(x.z)+"</b><small>"+esc(atn(anName(x.by, x.byn)))+" · "+esc(anWhen(x))+"</small></div></div>"+
     (x.msg ? "<p class=\"an-msg\">„"+esc(x.msg)+"“</p>" : "")+(n ? "<p class=\"note an-sent\">"+ic("ok", "ii")+" Du hast schon "+n+(n===1 ? " Tipp" : " Tipps")+" geschickt</p>" : "")+
-    "<button type=\"button\" class=\"an-main\" data-act=\"ansend\" data-v=\""+esc(key)+"\">"+ic("bulb")+"<span>Tipp schicken</span></button></div>";
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go an-main\" data-act=\"ansend\" data-v=\""+esc(key)+"\">"+ic("bulb")+"<span>Tipp schicken</span></button></div></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 function anSentLoad(x){ if(!fbDb || !acct.user || AN.sent[x.key]!=null) return; AN.sent[x.key] = 0;

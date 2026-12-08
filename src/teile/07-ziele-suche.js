@@ -287,7 +287,7 @@ function shRender(){
     el.addEventListener("click", function(e){ if(e.target===el) shClose(); }); }
   var card = el.querySelector(".ag-card"), st = card ? card.scrollTop : 0;
   el.innerHTML = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitreisende und Beobachter\"><button type=\"button\" class=\"ag-x\" data-act=\"shclose\" aria-label=\"Schließen\">×</button><div class=\"sh-t\"><b>Mitreisende &amp; Beobachter</b><small>"+esc(T().name||"Reise")+"</small></div>"+shareBlock()+"</div>";
-  el.hidden = false; card = el.querySelector(".ag-card"); if(card) card.scrollTop = st;
+  var was = el.hidden; el.classList.add("bupop"); el.hidden = false; card = el.querySelector(".ag-card"); if(card) card.scrollTop = st; if(was) shIn(card);   // Bereich von unten (08.12.2026)
 }
 /* Zeitraum-Kalender: erster Tipp Anreise, zweiter Tipp Abreise, dazwischen markiert */
 var rng = null;
@@ -301,7 +301,7 @@ function rngOpen(which){
   var base = new Date(((which==="end" && e) || s || e || base0 || rngKey(new Date()))+"T12:00");
   rng = {s:s, e:e, fs:fs, fe:fe, it:it, y:base.getFullYear(), m:base.getMonth(), ph:(which==="end" && s) ? "end" : "start",
     lo:it ? tdraft.start || "" : "", hi:it ? tdraft.end || "" : ""}; // Hotel/Ort: nur innerhalb der Reise
-  var el = $("rngPop"); if(!el){ el = document.createElement("div"); el.id = "rngPop"; el.className = "cfpop rngpop"; document.body.appendChild(el);
+  var el = $("rngPop"); if(!el){ el = document.createElement("div"); el.id = "rngPop"; el.className = "pop bu-top rngpop"; document.body.appendChild(el);
     el.onclick = function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-r]");
       if(ev.target===el) return rngClose(true);
       if(!b) return; var r = b.getAttribute("data-r");
@@ -312,7 +312,7 @@ function rngOpen(which){
     };
     document.addEventListener("keydown", function(ev){ if(ev.key==="Escape" && rng){ ev.stopPropagation(); rngClose(true); } }, true);
   }
-  el.hidden = false; rngRender();
+  var was = el.hidden; el.hidden = false; rngRender(); if(was) shIn(el.firstElementChild);   // Bereich von unten (08.12.2026)
 }
 function rngPick(k){
   if((rng.lo && k < rng.lo) || (rng.hi && k > rng.hi)) return;
@@ -361,11 +361,11 @@ function rngRender(){
   var isH = rng.it.indexOf("hotels")===0, l1 = rng.it ? (isH ? "Check-in" : "Von") : "Anreise", l2 = rng.it ? (isH ? "Check-out" : "Bis") : "Abreise";
   var sum = rng.s ? tfPillTxt("d", rng.s)+" – "+(rng.e ? tfPillTxt("d", rng.e) : "…") : l1+" wählen";
   var n = tfNights({start:rng.s, end:rng.e});
-  el.innerHTML = "<div class=\"cf-card rng\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Zeitraum wählen\">"+
+  el.innerHTML = "<div class=\"pop-card rng\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Zeitraum wählen\">"+buHead("Zeitraum wählen", "data-r=\"ok\"")+
     "<div class=\"rng-top\"><b>"+esc(sum)+"</b><small>"+esc(n || (rng.ph==="end" ? "Jetzt "+l2+" wählen" : "Erst "+l1+", dann "+l2+" antippen"))+"</small></div>"+
     "<div class=\"rng-nav\"><button type=\"button\" data-r=\"prev\" aria-label=\"Voriger Monat\">‹</button><span>"+esc(mt)+"</span><button type=\"button\" data-r=\"next\" aria-label=\"Nächster Monat\">›</button></div>"+
     "<div class=\"rng-g\">"+g+"</div>"+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-r=\"clear\">Leeren</button><button type=\"button\" class=\"rng-ok\" data-r=\"ok\">Fertig</button></div></div>";
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go rng-ok\" data-r=\"ok\">Fertig</button>"+(rng.s ? "<button type=\"button\" class=\"pf-alt\" data-r=\"clear\">Leeren</button>" : "")+"</div></div>";
 }
 /* Zeitraum im Reiseformular: kompakte Felder mit lesbarem Datum, Nächte als Hinweis */
 function tfPillTxt(typ, v){

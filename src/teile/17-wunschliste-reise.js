@@ -903,11 +903,19 @@ function geoPick(path, i){
   renderSheet();
   if(map) map.easeTo({center:[r.lo, r.la], zoom: pp[0]==="orte" ? 11 : 15, duration: reduceMotion?0:600});
 }
-/* Kopf eines Bereichs, der sich von unten öffnet (wie Polarsteps): Griff, × links, Titel mittig, Aktion rechts */
+/* Kopf eines Bereichs, der sich von unten öffnet: Griff, Titel mittig.
+   REGELN (Ferdinand 08.12.2026): × steht IMMER RECHTS (ein Zurück-Pfeil bleibt links); die Hauptaktion (Fertig, Sichern, Weiter …)
+   steht NICHT im Kopf, sondern als blauer Knopf unten über die volle Breite (.sh-foot, wandert per footPlace ans Ende des Bereichs). */
 var SHX = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 5l10 10M15 5L5 15\"/></svg>";
 var SHBACK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.5 4.5 7 10l5.5 5.5\"/></svg>";
 function shHead(left, title, sub, right){
-  return "<div class=\"sh-head\"><i class=\"sh-grip\" aria-hidden=\"true\"></i>"+left+"<div class=\"sh-t\"><h2>"+title+"</h2>"+(sub ? "<p>"+sub+"</p>" : "")+"</div>"+(right || "<span class=\"sh-sp\"></span>")+"</div>";
+  var SP = "<span class=\"sh-sp\"></span>", r = right || "", go = "";
+  if(/class="sh-go/.test(r)){ go = r; r = ""; }
+  if(/^\s*<span class="sh-sp"><\/span>\s*$/.test(r)) r = "";
+  var l = left || "";
+  if(/class="sh-x/.test(l) && !/aria-label="Zurück/.test(l)){ var t = l; l = r; r = t; }   // × nach rechts, ein Knopf von rechts (z. B. Zahnrad) nach links
+  return "<div class=\"sh-head\"><i class=\"sh-grip\" aria-hidden=\"true\"></i>"+(l || SP)+"<div class=\"sh-t\"><h2>"+title+"</h2>"+(sub ? "<p>"+sub+"</p>" : "")+"</div>"+(r || SP)+"</div>"+
+    (go ? "<div class=\"sh-foot\">"+go+"</div>" : "");
 }
 function shBtn(act, back){ return "<button type=\"button\" class=\"sh-x\" data-act=\""+act+"\" aria-label=\""+(back ? "Zurück" : "Schließen")+"\">"+(back ? SHBACK : SHX)+"</button>"; }
 function shGo(lbl){ return "<button type=\"submit\" class=\"sh-go\">"+lbl+"</button>"; }
@@ -928,34 +936,7 @@ function nwDay(k){ var d = tdraft; if(!d) return; d.err = "";
   renderSheet(); }
 function renderTrip(){
   var t = T();
-  if(!tdraft){
-    var ro = acct.user && isViewerOf(S.cur);
-    var h = "<div class=\"tf-head\"><h2>"+esc(t.name)+"</h2><p>"+tstatHTML(t)+esc(t.opt ? " · noch ohne Termin" : " · "+rangeLabel(t.start,t.end)+" · "+days().length+" Tage")+"</p></div>";
-    h += "<div class=\"tf-grp ov\">";
-    if(!t.opt) h += "<div class=\"tf-row\"><span>Anreise</span><b>"+esc(dayByKey(t.start) ? dayByKey(t.start).title : t.start)+(t.arr?" · "+esc(t.arr):"")+"</b></div>";
-    if(!t.opt) h += "<div class=\"tf-row\"><span>Abreise</span><b>"+esc(dayByKey(t.end) ? dayByKey(t.end).title : t.end)+(t.dep?" · "+esc(t.dep):"")+"</b></div>";
-    (t.hotels.length ? t.hotels : t.opt ? [] : [null]).forEach(function(x, i){ h += "<div class=\"tf-row\"><span>"+(i===0?(t.hotels.length>1?"Hotels":"Hotel"):"")+"</span><b>"+(x ? esc(x.n)+"<small>"+shortD(x.from)+"–"+shortD(x.to)+"</small>" : "noch keins")+"</b></div>"; });
-    t.orte.forEach(function(x, i){ h += "<div class=\"tf-row\"><span>"+(i===0?(t.orte.length>1?"Orte":"Ort"):"")+"</span><b>"+esc(x.n)+(x.from?"<small>"+shortD(x.from)+"–"+shortD(x.to)+"</small>":"")+"</b></div>"; });
-    (t.flights||[]).forEach(function(f, i){ h += "<div class=\"tf-row fl-ov\"><span>"+(i===0?(t.flights.length>1?"Flüge":"Flug"):"")+"</span><b>"+esc(f.a.c+" → "+f.b.c)+"<small>"+esc(flSub(f))+"</small></b></div>"; });
-    if(!ro) h += finRO() ? "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"finedit\">Bearbeitungsmodus</button>" : "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"pfshare\" data-trip=\""+esc(S.cur)+"\">Reise-Einstellungen</button>";
-    h += "</div>";
-    h += shareBlock();
-    if(!ro) h += offHTML();
-    var jr = t.journal || {}, any = false, jh = "";
-    days().forEach(function(d){
-      var J = jr[d.key] || {}, done = (t.order[d.key]||[]).filter(function(id){ return t.done[id]; });
-      if(!J.hl && !J.text && !done.length) return; any = true;
-      jh += "<div class=\"jday\"><button type=\"button\" class=\"pill"+yel(d)+"\" style=\"background:"+dayColor(d)+"\" data-act=\"gotoday\" data-day=\""+d.key+"\">Tag "+d.n+" · "+esc(d.lbl)+"</button>";
-      if(J.hl) jh += "<p class=\"jhl\"><span class=\"star\">★</span> "+esc(J.hl)+"</p>";
-      if(done.length) jh += "<ul class=\"jlist\">"+jItems(done.filter(function(id){ return P(id); }), d.key)+"</ul>";
-      if(J.text) jh += "<textarea class=\"jedit\" id=\"jText-"+d.key+"\" data-j=\"text\" data-jd=\""+d.key+"\" rows=\"3\" maxlength=\"5000\" aria-label=\"Weitere Notizen "+esc(d.lbl)+"\">"+esc(J.text)+"</textarea>";
-      jh += "</div>";
-    });
-    h += "<div class=\"sec\"><h4>Reisetagebuch</h4>"+(any ? jh : "<p class=\"empty\">Noch keine Einträge. Schreib im Tagesplan unter „Tagebuch“, was ihr erlebt habt.</p>")+"</div>";
-    h += "<div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"export\">Plan als Datei sichern</button><label class=\"btn g s\" for=\"impFile\">Sicherung laden</label><input type=\"file\" id=\"impFile\" accept=\"application/json,.json\"></div>";
-    h += "<div class=\"row\">"+confirmBtn("reset", "Prototyp zurücksetzen", "Wirklich alles zurücksetzen?", "reset")+"</div>";
-    return h;
-  }
+  if(!tdraft) return ""; // alte Reise-Detailkarte entfällt (Ferdinand 08.12.2026): ohne Entwurf öffnet renderSheet die Reiseseite
   var d = tdraft; ortInit(d);
   if(d.ok===undefined){ d.ok = d.mode==="new" ? "orte.0" : ""; d.hotels.forEach(function(x,i){ if(!d.ok && !x.tbd && (!(x.n||"").trim() || !(x.loc||"").trim())) d.ok = "hotels."+i; }); }
   var h2 = "<form class=\"tf\" id=\"tForm\" novalidate>"+shHead(shBtn("tcancel"), d.mode==="new" ? "Neue Reise" : "Reise bearbeiten", "", shGo(d.mode==="new" ? "Anlegen" : "Sichern"));
@@ -1130,6 +1111,8 @@ function wishTab(){
 function renderSheet(){
 
   wishTab();
+  // Reise ohne Bearbeiten (z. B. „Details“, Beobachter, Mitteilung „beigetreten“): Reiseseite statt alter Detailkarte (08.12.2026)
+  if(tab==="trip" && !tdraft && !pick){ tab = sheetTab==="wish" ? "wish" : "day"; var rsid = S.cur; setTimeout(function(){ if(S.trips[rsid]) rspOpen(rsid); }, 0); }
   if(sorting){ sheetPending = true; return; }
   var toStay = tab==="stay"; if(toStay) tab = "day"; // früherer Reiter Unterkünfte → Unterseite im Planer
   if(tab==="day" || tab==="wish") sheetTab = tab;

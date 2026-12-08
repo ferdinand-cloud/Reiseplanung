@@ -611,16 +611,16 @@ function acctDelete(pw){
 }
 /* ---------- Passwort ändern (Einstellungen › Konto): aktuelles Passwort bestätigen, neues zweimal ---------- */
 function pwOpen(msg, busy, ok){
-  var el = $("pwPop"); if(!el){ el = document.createElement("div"); el.id = "pwPop"; el.className = "cfpop"; document.body.appendChild(el); }
-  var keep = ["pwOld", "pwNew", "pwNew2"].map(function(id){ var i = $(id); return i ? i.value : ""; });
-  if(ok){ el.innerHTML = "<div class=\"cf-card ad-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort geändert</b><p>Ab jetzt meldest du dich mit dem neuen Passwort an.</p><div class=\"cf-row\"><button type=\"button\" class=\"cf-ok\" data-act=\"pwno\">Fertig</button></div></div>"; }
-  else el.innerHTML = "<form class=\"cf-card ad-card\" id=\"pwForm\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort ändern</b>"+
+  var el = buPop("pwPop"); // Bereich von unten (08.12.2026)
+  var keep = ["pwOld", "pwNew", "pwNew2"].map(function(id){ var i = $(id); return i ? i.value : ""; }), h;
+  if(ok){ h = "<div class=\"pop-card ad-card pw-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pwT\">"+buHead("<span id=\"pwT\">Passwort geändert</span>", "data-act=\"pwno\"")+"<p class=\"note\">Ab jetzt meldest du dich mit dem neuen Passwort an.</p><div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cf-ok\" data-act=\"pwno\">Fertig</button></div></div>"; }
+  else h = "<form class=\"pop-card ad-card pw-card\" id=\"pwForm\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pwT\">"+buHead("<span id=\"pwT\">Passwort ändern</span>", "data-act=\"pwno\""+(busy ? " disabled" : ""))+
     "<input type=\"password\" id=\"pwOld\" autocomplete=\"current-password\" placeholder=\"Aktuelles Passwort\" aria-label=\"Aktuelles Passwort\""+(busy ? " disabled" : "")+">"+
     "<input type=\"password\" id=\"pwNew\" autocomplete=\"new-password\" placeholder=\"Neues Passwort (mind. 6 Zeichen)\" aria-label=\"Neues Passwort\""+(busy ? " disabled" : "")+">"+
     "<input type=\"password\" id=\"pwNew2\" autocomplete=\"new-password\" placeholder=\"Neues Passwort wiederholen\" aria-label=\"Neues Passwort wiederholen\""+(busy ? " disabled" : "")+">"+
     (msg ? "<p class=\"ad-msg\" role=\"status\">"+esc(msg)+"</p>" : "")+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-act=\"pwno\""+(busy ? " disabled" : "")+">Abbrechen</button><button type=\"submit\" class=\"cf-ok\""+(busy ? " disabled" : "")+">"+(busy ? "Ändere …" : "Ändern")+"</button></div></form>";
-  el.hidden = false; ["pwOld", "pwNew", "pwNew2"].forEach(function(id, i){ var f = $(id); if(f) f.value = keep[i]; });
+    "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go cf-ok\""+(busy ? " disabled" : "")+">"+(busy ? "Ändere …" : "Ändern")+"</button></div></form>";
+  buShow(el, h); ["pwOld", "pwNew", "pwNew2"].forEach(function(id, i){ var f = $(id); if(f) f.value = keep[i]; });
   el.onclick = function(ev){ ev.stopPropagation(); if(busy) return; if(ev.target===el || ev.target.closest("[data-act=pwno]")) pwClose(); };
   var fm = el.querySelector("form"); if(fm) fm.onsubmit = function(ev){ ev.preventDefault(); if(!busy) pwChange($("pwOld").value, $("pwNew").value, $("pwNew2").value); };
   if(!busy && !ok && !msg) setTimeout(function(){ var i = $("pwOld"); if(i) i.focus(); }, 0);
@@ -690,14 +690,18 @@ function openProfile(){ closeMenus(); closePl(); closeChPage(); closeGsPage(); c
 function closeProfile(){ closePl(); rspClose(true); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
 /* Titelbild einer Reise: gewähltes Foto, nur Buchstaben oder automatisch (neuestes Foto).
    Mitreisende speichern die Wahl in der Reise (für alle gleich), Beobachter nur auf ihrem Gerät. */
-var CV_COLS = ["#0A84FF","#5E5CE6","#BF5AF2","#FF375F","#FF9F0A","#30B0C7","#34C759","#8E8E93"];
+/* Titelbild-Farben in Pastell (Designsprache, Ferdinand 08.12.2026). Früher gespeicherte kräftige iOS-Farben werden nur in der Anzeige
+   auf den Pastellton an derselben Stelle abgebildet (cvPastel) – die gespeicherten Daten bleiben unverändert. */
+var CV_OLD = ["#0A84FF","#5E5CE6","#BF5AF2","#FF375F","#FF9F0A","#30B0C7","#34C759","#8E8E93"];
+var CV_COLS = ["#8DA4D0","#9D9BCB","#AC98D0","#D69189","#D8A06C","#7FB0B4","#86B496","#A3A3A8"];
+function cvPastel(c){ if(!c) return c; var i = CV_OLD.indexOf(String(c).toUpperCase()); return i > -1 ? CV_COLS[i] : c; }
 // Beobachter: eigene Wahl auf dem Gerät hat Vorrang, sonst gilt das Titelbild der Reisenden
 function coverOwn(id){ if(!isViewerOf(id)) return null; try { return JSON.parse(lsGet("rp-cover-"+id)||"null"); } catch(e){ return null; } }
 function coverSet(id){ var t = S.trips[id]; if(!t) return null; return coverOwn(id) || t.cover || null; }
 function tripPhotos(id){ var t = S.trips[id], ps = (t && t.photos) || {}, out = []; Object.keys(ps).forEach(function(k){ (ps[k]||[]).forEach(function(x){ if(out.indexOf(x) < 0) out.push(x); }); }); return out; }
 function tripCover(id){ var c = coverSet(id), all = tripPhotos(id); if(c && c.txt) return null; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; return all.length ? all[all.length-1] : null; }
 function tripInitials(n){ var w = String(n||"?").trim().split(/[\s\-–]+/).filter(Boolean); return (w.length > 1 ? w[0][0]+w[1][0] : (w[0]||"?")[0]).toUpperCase(); }
-function tripColor(id){ var c = coverSet(id); if(c && c.col) return c.col; var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
+function tripColor(id){ var c = coverSet(id); if(c && c.col) return cvPastel(c.col); var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
 function coverSave(id, v){
   if(isViewerOf(id)){ if(v) lsSet("rp-cover-"+id, JSON.stringify(v)); else try { localStorage.removeItem("rp-cover-"+id); } catch(e){} }
   else { var t = S.trips[id]; if(!t) return; if(v) t.cover = v; else delete t.cover; save(); }
@@ -707,20 +711,19 @@ function coverSave(id, v){
 var CVP = null;
 function openCoverPick(id, mode){
   closeJpMore(); var t = S.trips[id]; if(!t) return;
-  var c = coverSet(id) || {}; CVP = {id:id, mode:mode || (c.ph ? "photo" : c.txt ? "letters" : "auto"), col:c.col || tripColor(id)};
-  var el = $("cvPop"); if(!el){ el = document.createElement("div"); el.id = "cvPop"; el.className = "cfpop"; document.body.appendChild(el);
-    el.addEventListener("click", function(e){ if(e.target===el){ el.hidden = true; CVP = null; } }); }
+  var c = coverSet(id) || {}; CVP = {id:id, mode:mode || (c.ph ? "photo" : c.txt ? "letters" : "auto"), col:cvPastel(c.col) || tripColor(id)};
+  var el = buPop("cvPop", function(){ el.hidden = true; CVP = null; }); // Bereich von unten (08.12.2026)
   renderCoverPick();
 }
 function renderCoverPick(){
   var el = $("cvPop"); if(!el || !CVP) return; var t = S.trips[CVP.id], c = coverSet(CVP.id) || {};
-  var h = "<div class=\"cf-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\"><div class=\"cv-h\"><b>Titelbild</b><button type=\"button\" class=\"x\" data-act=\"cvclose\" aria-label=\"Schließen\">×</button></div>"+
+  var h = "<div class=\"pop-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\">"+buHead("Titelbild", "data-act=\"cvclose\"")+
     "<div class=\"pf-seg cv-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"auto\" aria-selected=\""+(CVP.mode==="auto")+"\">Automatisch</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"photo\" aria-selected=\""+(CVP.mode==="photo")+"\">Foto</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"letters\" aria-selected=\""+(CVP.mode==="letters")+"\">Buchstaben</button></div>";
   if(CVP.mode==="auto"){
     var la = tripPhotos(CVP.id).slice(-1)[0], on = !c.ph && !c.txt;
     h += "<p class=\"note cv-note\">Das Titelbild ist immer das neueste Foto der Reise und wechselt mit jedem neuen Foto.</p>"+
       (la ? "<div class=\"cv-grid cv-one\"><button type=\"button\" class=\"on\" data-act=\"cvauto\"><img data-cvth=\""+la+"\" alt=\"\"></button></div>" : "<div class=\"cv-prev\" style=\"--cc:"+tripColor(CVP.id)+"\"><i>"+esc(tripInitials(t.name))+"</i><b>Noch keine Fotos – bis dahin Buchstaben</b></div>")+
-      "<button type=\"button\" class=\"btn cv-ok\" data-act=\"cvauto\""+(on ? " disabled" : "")+">"+(on ? "Ist eingestellt" : "Automatisch verwenden")+"</button>";
+      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cv-ok\" data-act=\"cvauto\""+(on ? " disabled" : "")+">"+(on ? "Ist eingestellt" : "Automatisch verwenden")+"</button></div>";
   } else if(CVP.mode==="photo"){
     var all = tripPhotos(CVP.id).slice().reverse();
     h += all.length ? "<div class=\"cv-grid\">"+all.map(function(x){ return "<button type=\"button\" data-act=\"cvph\" data-ph=\""+x+"\""+(c.ph===x ? " class=\"on\"" : "")+"><img data-cvth=\""+x+"\" alt=\"\"></button>"; }).join("")+"</div>"
@@ -728,9 +731,9 @@ function renderCoverPick(){
   } else {
     h += "<div class=\"cv-prev\" style=\"--cc:"+CVP.col+"\"><i>"+esc(tripInitials(t.name))+"</i><b>"+esc(t.name||"Reise")+"</b></div>"+
       "<div class=\"cv-cols\" role=\"radiogroup\" aria-label=\"Farbe\">"+CV_COLS.map(function(k){ return "<button type=\"button\" role=\"radio\" data-act=\"cvcol\" data-v=\""+k+"\" aria-checked=\""+(k===CVP.col)+"\" style=\"background:"+k+"\" aria-label=\"Farbe\"></button>"; }).join("")+"</div>"+
-      "<button type=\"button\" class=\"btn cv-ok\" data-act=\"cvletters\">Übernehmen</button>";
+      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cv-ok\" data-act=\"cvletters\">Übernehmen</button></div>";
   }
-  el.innerHTML = h+"</div>"; el.hidden = false; cvThumbs(el);
+  buShow(el, h+"</div>"); cvThumbs(el);
 }
 /* Vorschaubilder für die Titelbild-Auswahl: 200 px, höchstens zwei gleichzeitig, nur was sichtbar ist.
    Originalfotos, die nur dafür geladen wurden, werden gleich wieder aus dem Speicher genommen (sonst Absturz bei vielen Fotos). */
@@ -1118,7 +1121,9 @@ function openSettings(){ if(accView==="profile") accView = "s-konto"; if($("acct
   el.classList.toggle("acpg", pg); el.classList.toggle("acpg-sub", pgBg); var c1 = el.querySelector(":scope > .ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } else if(pg && c1 && !wasHid) c1.scrollTop = fwd ? 0 : ACCSC[accView] || 0; if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
   if(gh){ if(fwd && c1) c1.classList.add("acpg-fwd"); else { void gh.offsetWidth; gh.classList.add("out"); }
     var rm = function(){ gh.remove(); if(c1) c1.classList.remove("acpg-fwd"); }; setTimeout(rm, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--slide")) || .5)*1000 + 80); }
-  el.setAttribute("data-v", accView); el.classList.toggle("agtop", accView==="profile" || accView==="search"); el.hidden = false; document.body.classList.add("glass"); }
+  el.setAttribute("data-v", accView); el.classList.toggle("agtop", accView==="profile" || accView==="search"); el.hidden = false; document.body.classList.add("glass");
+  // Freunde, Reisen, Leute suchen: Bereich von unten statt Pop-up in der Mitte (Ferdinand 08.12.2026); fährt nur beim Öffnen ein
+  var BUV = /^(search|friends|trips)$/, bu = BUV.test(accView); el.classList.toggle("bupop", bu); if(bu && (wasHid || !BUV.test(prevV || "") || prevV===accView && !c0)) shIn(c1); }
 /* Tastatur: alles am sichtbaren Bereich ausrichten und das aktive Feld im Blick halten */
 var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), KBVH = [0, 0], VVBASE = [0, 0];
 // erwartete sichtbare Höhe bei offener Tastatur: vom letzten Öffnen, sonst vorsichtig geschätzt (lieber zu klein als zu groß)
@@ -1218,7 +1223,7 @@ function ensureVis(el){
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
-    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat"); if(shc){ shc.classList.add("sh-kb");
+    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat,.bupop > .ag-card"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
     var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
     var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)

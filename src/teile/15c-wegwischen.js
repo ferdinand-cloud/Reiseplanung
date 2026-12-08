@@ -18,6 +18,9 @@ var WEG = [
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
+  {m:"#hlPop.sh-on > .ag-card", close:function(){ hlClose(); }},
+  {m:"#shPop.bupop > .ag-card", close:function(){ shClose(); }},
+  {m:"#acctPop.bupop > .ag-card", close:function(el){ wegAct(el, "acctclose"); }},
   {m:"#askPop.sh-on > .ag-card", close:function(){ askClose(); }},
   {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
@@ -97,3 +100,9 @@ var WEG = [
   document.addEventListener("mouseup", function(){ if(G && G.mouse) end(); }, true);
   document.addEventListener("click", function(e){ if(e.isTrusted && Date.now() < NOCLICK){ NOCLICK = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 })();
+/* REGEL (Ferdinand 08.12.2026): Die Hauptaktion eines Bereichs (Fertig, Sichern, Weiter, Hinzufügen …) steht als blauer Knopf
+   unten über die volle Breite, das × allein oben rechts. shHead liefert die Aktion als .sh-foot direkt hinter dem Kopf;
+   hier wandert sie ans Ende desselben Bereichs (bleibt im selben Formular → Absenden geht weiter) und klebt dort unten. */
+function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
+  if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
+new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});

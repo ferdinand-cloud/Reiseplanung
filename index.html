@@ -5912,7 +5912,8 @@ body.k2e #tripMenu .tm-grip{display:block;flex:none;width:36px;height:5px;border
 body.k2e #tripMenu .tm-grip::after{content:"";position:absolute;left:-60px;right:-60px;top:-10px;bottom:-10px}
 body.k2e #tripMenu .tm-top{flex:none}
 body.k2e #tripMenu .tm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:k2up .26s cubic-bezier(.2,.8,.2,1) backwards !important}
+/* Reise-Menü fährt wie alle Bereiche ganz von unten mit UPV (840 px/s) ein (srup in UPANIM, Analyse 08.12.2026 Punkt 10) */
+body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:srup .4s cubic-bezier(.2,.85,.25,1) backwards !important}
 @keyframes k2up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.92)} }
 :root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.92)}
@@ -7358,6 +7359,75 @@ body.k2e .sheet{height:100%}
 body.k2e.sheetfull .sheet,body.k2e.sheetover .sheet{z-index:23}
 body.k2e.sheetfull .sheet{padding-top:env(safe-area-inset-top,0px)}
 body.k2e.k2tm #tripMenu{z-index:25} body.k2e.k2tm.sheetfull::after{z-index:24} /* Reise-Menü + Abdunklung über dem hohen Bereich */
+/* ===== REGEL × RECHTS (Ferdinand 08.12.2026, ersetzt „× links“): Das × steht in jedem Bereich oben rechts; ein Zurück-Pfeil bleibt links.
+   Pop-ups mit Kopf (.pop-head), Karten-Menü (.l-hd/.ls-hd), Unterwegs (.lm-hd); shHead tauscht im JS. ===== */
+.pop > .pop-card > .pop-head .x{grid-column:3}
+body.k2e #layers .l-hd .l-x,body.k2e #laySub .ls-hd .ls-x{grid-column:3;grid-row:2}
+body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
+#jpMenu.lm-sheet .lm-hd .lm-x{order:3}
+#jpMenu.lm-sheet .lm-hd .lm-tt{flex:1;min-width:0}
+/* ===== REGEL HAUPTAKTION UNTEN (Ferdinand 08.12.2026): Fertig/Sichern/Übernehmen/Hinzufügen/Weiter … als blauer Knopf unten über die volle Breite,
+   klebt am unteren Rand des Bereichs (.sh-foot, von shHead erzeugt, footPlace setzt ihn ans Ende). ===== */
+.sh-foot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px) - var(--shkb,0px));z-index:4;margin:16px -18px calc(-18px - env(safe-area-inset-bottom,0px) - var(--shkb,0px));padding:10px 18px calc(14px + env(safe-area-inset-bottom,0px) + var(--shkb,0px));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sheet) 92%,transparent) 14px)}
+.sh-foot .sh-go,.sh-card .sh-foot .sh-go{display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);letter-spacing:-.01em;cursor:pointer}
+.sh-foot .sh-go:disabled{opacity:.38;cursor:default}
+.sh-foot .sh-go:active:not(:disabled){transform:scale(.985)}
+/* Bereiche mit .sh-card fahren beim Öffnen einmal ganz von unten ein (UPV), nicht per Zoom in der Mitte (Platzhalter, Story-Archiv, Highlight) */
+.sh-on > .ag-card.sh-card.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
+/* Hauptaktion in Pop-ups mit Kopf (.pop-foot): blauer Knopf unten über die volle Breite, klebt am unteren Rand; Nebenaktion leise darunter */
+.pop > .pop-card > .pop-foot,.pop > .pop-card > form > .pop-foot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px) - var(--shkb,0px));z-index:4;display:flex;flex-direction:column;gap:2px;margin:14px -16px calc(-18px - env(safe-area-inset-bottom,0px) - var(--shkb,0px));padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px) + var(--shkb,0px));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sheet) 92%,transparent) 12px)}
+.pop-foot .pf-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);letter-spacing:-.01em;cursor:pointer}
+.pop-foot .pf-go svg{width:19px;height:19px}
+.pop-foot .pf-go:disabled{opacity:.38;cursor:default}
+.pop-foot .pf-alt{display:block;width:100%;margin:0;padding:12px 8px 4px;border:0;background:none;color:var(--muted);font:500 15px/1.2 var(--f-body);text-align:center;cursor:pointer}
+/* eigene Flächen der früheren Mitte-Pop-ups (PDF, Text zum Foto, Einplanen, Titelbild, Passwort, Zeitraum) liegen über allem wie früher cfPop; Rückfragen (cfPop) darüber */
+.pop.bu-top{z-index:94}
+/* Freunde, Reisen, Leute suchen (#acctPop) und Mitreisende & Beobachter (#shPop) als Bereich von unten: Glas, Griff, × rechts, Titel mittig */
+.bupop{display:flex !important;align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+.bupop[hidden]{display:none !important}
+.bupop > .ag-card{position:relative;box-sizing:border-box;width:100% !important;max-width:520px !important;height:auto !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;margin:0 !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:24px 18px calc(18px + env(safe-area-inset-bottom,0px) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:var(--pg-sheet,color-mix(in srgb,var(--sheet) 90%,transparent)) !important;-webkit-backdrop-filter:blur(40px) saturate(200%) !important;backdrop-filter:blur(40px) saturate(200%) !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;transform:none}
+.bupop > .ag-card[data-fr]{padding-top:0 !important}
+.bupop > .ag-card[data-fr] .fr-head{padding-top:24px}
+.bupop > .ag-card.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
+.bupop > .ag-card::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);z-index:6}
+.bupop > .ag-card > .ag-x{position:absolute;top:16px;right:16px;left:auto;width:36px;height:36px;border:0;border-radius:50%;background:var(--chip);color:var(--muted);font-size:17px;font-weight:600;display:grid;place-items:center;padding:0;z-index:7}
+.bupop > .ag-card > h3.ag-title,.bupop > .ag-card > .sh-t{display:block;margin:4px 48px 14px;text-align:center;font:600 17px/1.25 var(--f-body);letter-spacing:-.01em}
+.bupop > .ag-card > .sh-t b{display:block;font:600 17px/1.25 var(--f-body)}
+.bupop > .ag-card > .sh-t small{display:block;margin-top:2px;font:400 13.5px/1.2 var(--f-body);color:var(--muted)}
+.bupop > .ag-card > .back{position:absolute;top:16px;left:12px;margin:0;z-index:7}
+/* ===== Glasflächen vereinheitlicht (Analyse 08.12.2026 Punkt 11, Regelwerk „Helles Glas“): jeder Bereich von unten = --pg-sheet (hell 62 %, dunkel 72 %)
+   + blur(40px) saturate(200%), Ecken 24. Ausnahmen: Ortskarte (#card) bleibt ausdrücklich unverändert; Formulare mit Tastatur (Neue Reise/Reise bearbeiten,
+   Tipps holen, Ankündigen) und das Reise-Menü bleiben nach früherer Entscheidung deckend und einfarbig (Tests „kein bunter Hintergrund“, „Reise-Menü zu durchsichtig“). ===== */
+.pop > .pop-card:has(> .pop-head),body.k2e #layers.layers,body.k2e #laySub,#jpMenu.lm-sheet,#aiPop > .pop-card.ai-chat,
+:is(#plhPop,#stArPop,#hlPop,#stayPop).sh-on > .ag-card.sh-card{background:var(--pg-sheet) !important;-webkit-backdrop-filter:blur(40px) saturate(200%) !important;backdrop-filter:blur(40px) saturate(200%) !important}
+.sh-on > .ag-card.sh-card,#srchPop .ag-card.srch.sh-card,body.k2e #laySub,#jpMenu.lm-sheet{border-radius:24px 24px 0 0 !important}
+/* Köpfe auf Glas: gleich wie der Kopf der Pop-ups (leicht deckend, unscharf), nicht mehr einfarbig */
+:is(#plhPop,#stArPop,#hlPop,#stayPop).sh-on > .ag-card.sh-card .sh-head{background:color-mix(in srgb,var(--sheet) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
+.pop > .pop-card > .pop-head{background:color-mix(in srgb,var(--sheet) 80%,transparent)}
+/* ===== Auswahl überall als runder Kreis rechts, gewählt blau mit weißem Haken (Punkt 11): Listen in Pop-ups mit Kopf (Bezirk, Wunsch-Filter …) ===== */
+.pop > .pop-card .pop-list > button[aria-pressed]{background:none !important}
+.pop > .pop-card .pop-list > button[aria-pressed] > .box{display:none}
+.pop > .pop-card .pop-list > button[aria-pressed]::after,.pop > .pop-card .pop-list > button.nbrow[aria-pressed]::after{content:"" !important;flex:0 0 22px;width:22px;height:22px;margin-left:auto;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--hair,rgba(60,60,67,.22));background:none}
+.pop > .pop-card .pop-list > button[aria-pressed="true"]::after,.pop > .pop-card .pop-list > button.nbrow[aria-pressed="true"]::after{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.4l3 3 6-6.6'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
+.pop > .pop-card .pop-list > button[aria-pressed] > small{margin-left:auto;margin-right:10px}
+.pop > .pop-card .pop-list > button[aria-pressed]:has(> small)::after{margin-left:0 !important}
+/* Aktionszeile in Pop-ups mit Kopf (.row mit .btn, z. B. „Fertig“ bei Bezirk/Filter): Hauptaktion blau über die volle Breite, Nebenaktion leise darunter */
+.pop > .pop-card:has(> .pop-head) > .row:has(> .btn){display:flex;flex-direction:column;align-items:stretch;gap:2px;margin-top:14px !important}
+.pop > .pop-card:has(> .pop-head) > .row > .btn:not(.g){order:-1;width:100%;height:50px;padding:0 16px;border-radius:14px;font:600 16.5px/1 var(--f-body);background:var(--accent);color:var(--onac,#fff)}
+.pop > .pop-card:has(> .pop-head) > .row > .btn.g{width:100%;padding:12px 8px 4px;border:0;background:none;color:var(--muted);font:500 15px/1.2 var(--f-body)}
+/* Chat › Neue Gruppe: Namensfeld wie bei Abstimmung/Freundesgruppe (volles graues Feld), statt Mini-Kapsel */
+.ch-grpc .poll-q{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:13px 14px;border:0;border-radius:14px;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);font:500 16px/1.3 var(--f-body);outline:none;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .15s}
+.ch-grpc .poll-q:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
+/* KI-Assistent: × rechts (Regel 08.12.2026), war per order:-1 links */
+#aiPop .ai-top [data-ai=close]{order:9}
+/* hohe Bereiche mit wenig Inhalt (Highlight, Platzhalter …): Hauptaktion trotzdem ganz unten */
+.sh-on > .ag-card.sh-card:has(> .sh-foot){display:flex;flex-direction:column}
+.sh-on > .ag-card.sh-card:has(> .sh-foot) > *{flex-shrink:0}
+.sh-on > .ag-card.sh-card > .sh-foot{margin-top:auto}
+/* Kommentare zum Foto (Bereich von unten im Foto-Vollbild): × rechts (Regel 08.12.2026) */
+.pv-ph > .x{grid-column:3;grid-row:1}
+.pv-ph > b{grid-column:2;grid-row:1}
+.pv-ph > .pv-sp{grid-column:1;grid-row:1}
 /*@@ ende @@*/
 </style>
 </head>
@@ -7662,6 +7732,8 @@ var FX = (function(){
     var c = el.firstElementChild;
     // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
     if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
+    // Bereich von unten mit .sh-card (Platzhalter, Story-Archiv, Highlight, Reise bearbeiten …): ebenso von unten statt Zoom in der Mitte (08.12.2026)
+    if(c && c.classList.contains("sh-card") && el.classList.contains("sh-on")){ shIn(c); return; }
     if(c) from(c); else { el.style.setProperty("--fxdx", "0px"); el.style.setProperty("--fxdy", "14px"); }
     el.classList.add("fx-in"); later(el, "fx-in", 460);
   }
@@ -7832,6 +7904,13 @@ var UPV = 840, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
 function shIn(el){ if(!el || reduceMotion) return; el.classList.add("sh-in"); clearTimeout(el.__shi);
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
   el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
+/* Frühere Pop-ups in der Mitte als Bereich von unten (Ferdinand 08.12.2026, Analyse Punkt 7). Eigene Fläche .pop.bu-top (liegt wie cfPop
+   über allem, Rückfragen in cfPop darüber); Inhalt .pop-card mit .pop-head → es gilt die Regel v789 (Glas, Griff, × rechts, Wegwischen, Tastatur).
+   Die Hauptaktion steht in .pop-foot unten über die volle Breite. Fährt nur beim Öffnen von unten ein. */
+function buPop(id, onBg){ var el = $(id); if(!el){ el = document.createElement("div"); el.id = id; el.className = "pop bu-top"; el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", function(e){ if(e.target===el && onBg) onBg(); }); } return el; }
+function buShow(el, html){ var was = el.hidden; el.innerHTML = html; el.hidden = false; if(was) shIn(el.firstElementChild); }
+function buHead(title, closeAttr){ return "<div class=\"pop-head\"><h4>"+title+"</h4><button type=\"button\" class=\"x\" "+closeAttr+" aria-label=\"Schließen\">×</button></div>"; }
 document.addEventListener("animationstart", function(e){
   var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
@@ -9082,14 +9161,14 @@ var PDF = {fmt:"A5", many:false, priv:false, busy:false};
 function pdfCan(){ return !!T() && !T().ziel && !isViewer(); }
 function pdfAsk(){
   if(!pdfCan()){ toast("Nur Reisende können die Reise als PDF sichern", false); return; }
-  var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var el = buPop("pdfPop"); // Bereich von unten (08.12.2026)
   var draw = function(){ var x = tripStats(T());
-    el.innerHTML = "<div class=\"cf-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pdfT\"><b id=\"pdfT\">Reise als PDF</b><p>"+esc(T().name||"Reise")+" · "+x.days+(x.days===1 ? " Tag" : " Tage")+" · "+x.photos+(x.photos===1 ? " Foto" : " Fotos")+"</p>"+
+    buShow(el, "<div class=\"pop-card pdf-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise als PDF\">"+buHead("Reise als PDF", "data-pdf=\"no\"")+"<p class=\"note pdf-sub\">"+esc(T().name||"Reise")+" · "+x.days+(x.days===1 ? " Tag" : " Tage")+" · "+x.photos+(x.photos===1 ? " Foto" : " Fotos")+"</p>"+
       "<div class=\"pdf-opt\"><label>Format</label><div class=\"seg2\"><button type=\"button\" data-pdf=\"A5\" aria-pressed=\""+(PDF.fmt==="A5")+"\">A5 wie ein Buch</button><button type=\"button\" data-pdf=\"A4\" aria-pressed=\""+(PDF.fmt==="A4")+"\">A4</button></div>"+
       "<label>Fotos je Tag</label><div class=\"seg2\"><button type=\"button\" data-pdf=\"few\" aria-pressed=\""+!PDF.many+"\">Wenige (bis 2)</button><button type=\"button\" data-pdf=\"many\" aria-pressed=\""+PDF.many+"\">Viele (bis 6)</button></div>"+
       "<button type=\"button\" class=\"ck\" data-pdf=\"priv\" style=\"border:0;background:none;padding:4px 0;cursor:pointer\"><em class=\"sw-mini"+(PDF.priv ? " on" : "")+"\" aria-hidden=\"true\"></em>Private Notizen und Fotos mitnehmen</button></div>"+
-      "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-pdf=\"no\">Abbrechen</button><button type=\"button\" class=\"cf-ok\" data-pdf=\"ok\">PDF erstellen</button></div></div>"; };
-  draw(); el.hidden = false;
+      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-pdf=\"ok\">PDF erstellen</button></div></div>"); };
+  draw();
   el.onclick = function(e){ var b = e.target.closest("[data-pdf]"); if(!b){ if(e.target===el){ el.hidden = true; el.innerHTML = ""; el.onclick = null; } return; } var a = b.getAttribute("data-pdf");
     if(a==="A5" || a==="A4") PDF.fmt = a; else if(a==="few") PDF.many = false; else if(a==="many") PDF.many = true; else if(a==="priv") PDF.priv = !PDF.priv;
     else { el.hidden = true; el.innerHTML = ""; el.onclick = null; if(a==="ok") pdfMake(); return; }
@@ -10728,7 +10807,7 @@ function shRender(){
     el.addEventListener("click", function(e){ if(e.target===el) shClose(); }); }
   var card = el.querySelector(".ag-card"), st = card ? card.scrollTop : 0;
   el.innerHTML = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitreisende und Beobachter\"><button type=\"button\" class=\"ag-x\" data-act=\"shclose\" aria-label=\"Schließen\">×</button><div class=\"sh-t\"><b>Mitreisende &amp; Beobachter</b><small>"+esc(T().name||"Reise")+"</small></div>"+shareBlock()+"</div>";
-  el.hidden = false; card = el.querySelector(".ag-card"); if(card) card.scrollTop = st;
+  var was = el.hidden; el.classList.add("bupop"); el.hidden = false; card = el.querySelector(".ag-card"); if(card) card.scrollTop = st; if(was) shIn(card);   // Bereich von unten (08.12.2026)
 }
 /* Zeitraum-Kalender: erster Tipp Anreise, zweiter Tipp Abreise, dazwischen markiert */
 var rng = null;
@@ -10742,7 +10821,7 @@ function rngOpen(which){
   var base = new Date(((which==="end" && e) || s || e || base0 || rngKey(new Date()))+"T12:00");
   rng = {s:s, e:e, fs:fs, fe:fe, it:it, y:base.getFullYear(), m:base.getMonth(), ph:(which==="end" && s) ? "end" : "start",
     lo:it ? tdraft.start || "" : "", hi:it ? tdraft.end || "" : ""}; // Hotel/Ort: nur innerhalb der Reise
-  var el = $("rngPop"); if(!el){ el = document.createElement("div"); el.id = "rngPop"; el.className = "cfpop rngpop"; document.body.appendChild(el);
+  var el = $("rngPop"); if(!el){ el = document.createElement("div"); el.id = "rngPop"; el.className = "pop bu-top rngpop"; document.body.appendChild(el);
     el.onclick = function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-r]");
       if(ev.target===el) return rngClose(true);
       if(!b) return; var r = b.getAttribute("data-r");
@@ -10753,7 +10832,7 @@ function rngOpen(which){
     };
     document.addEventListener("keydown", function(ev){ if(ev.key==="Escape" && rng){ ev.stopPropagation(); rngClose(true); } }, true);
   }
-  el.hidden = false; rngRender();
+  var was = el.hidden; el.hidden = false; rngRender(); if(was) shIn(el.firstElementChild);   // Bereich von unten (08.12.2026)
 }
 function rngPick(k){
   if((rng.lo && k < rng.lo) || (rng.hi && k > rng.hi)) return;
@@ -10802,11 +10881,11 @@ function rngRender(){
   var isH = rng.it.indexOf("hotels")===0, l1 = rng.it ? (isH ? "Check-in" : "Von") : "Anreise", l2 = rng.it ? (isH ? "Check-out" : "Bis") : "Abreise";
   var sum = rng.s ? tfPillTxt("d", rng.s)+" – "+(rng.e ? tfPillTxt("d", rng.e) : "…") : l1+" wählen";
   var n = tfNights({start:rng.s, end:rng.e});
-  el.innerHTML = "<div class=\"cf-card rng\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Zeitraum wählen\">"+
+  el.innerHTML = "<div class=\"pop-card rng\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Zeitraum wählen\">"+buHead("Zeitraum wählen", "data-r=\"ok\"")+
     "<div class=\"rng-top\"><b>"+esc(sum)+"</b><small>"+esc(n || (rng.ph==="end" ? "Jetzt "+l2+" wählen" : "Erst "+l1+", dann "+l2+" antippen"))+"</small></div>"+
     "<div class=\"rng-nav\"><button type=\"button\" data-r=\"prev\" aria-label=\"Voriger Monat\">‹</button><span>"+esc(mt)+"</span><button type=\"button\" data-r=\"next\" aria-label=\"Nächster Monat\">›</button></div>"+
     "<div class=\"rng-g\">"+g+"</div>"+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-r=\"clear\">Leeren</button><button type=\"button\" class=\"rng-ok\" data-r=\"ok\">Fertig</button></div></div>";
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go rng-ok\" data-r=\"ok\">Fertig</button>"+(rng.s ? "<button type=\"button\" class=\"pf-alt\" data-r=\"clear\">Leeren</button>" : "")+"</div></div>";
 }
 /* Zeitraum im Reiseformular: kompakte Felder mit lesbarem Datum, Nächte als Hinweis */
 function tfPillTxt(typ, v){
@@ -14438,16 +14517,16 @@ function acctDelete(pw){
 }
 /* ---------- Passwort ändern (Einstellungen › Konto): aktuelles Passwort bestätigen, neues zweimal ---------- */
 function pwOpen(msg, busy, ok){
-  var el = $("pwPop"); if(!el){ el = document.createElement("div"); el.id = "pwPop"; el.className = "cfpop"; document.body.appendChild(el); }
-  var keep = ["pwOld", "pwNew", "pwNew2"].map(function(id){ var i = $(id); return i ? i.value : ""; });
-  if(ok){ el.innerHTML = "<div class=\"cf-card ad-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort geändert</b><p>Ab jetzt meldest du dich mit dem neuen Passwort an.</p><div class=\"cf-row\"><button type=\"button\" class=\"cf-ok\" data-act=\"pwno\">Fertig</button></div></div>"; }
-  else el.innerHTML = "<form class=\"cf-card ad-card\" id=\"pwForm\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"pwT\"><b id=\"pwT\">Passwort ändern</b>"+
+  var el = buPop("pwPop"); // Bereich von unten (08.12.2026)
+  var keep = ["pwOld", "pwNew", "pwNew2"].map(function(id){ var i = $(id); return i ? i.value : ""; }), h;
+  if(ok){ h = "<div class=\"pop-card ad-card pw-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pwT\">"+buHead("<span id=\"pwT\">Passwort geändert</span>", "data-act=\"pwno\"")+"<p class=\"note\">Ab jetzt meldest du dich mit dem neuen Passwort an.</p><div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cf-ok\" data-act=\"pwno\">Fertig</button></div></div>"; }
+  else h = "<form class=\"pop-card ad-card pw-card\" id=\"pwForm\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pwT\">"+buHead("<span id=\"pwT\">Passwort ändern</span>", "data-act=\"pwno\""+(busy ? " disabled" : ""))+
     "<input type=\"password\" id=\"pwOld\" autocomplete=\"current-password\" placeholder=\"Aktuelles Passwort\" aria-label=\"Aktuelles Passwort\""+(busy ? " disabled" : "")+">"+
     "<input type=\"password\" id=\"pwNew\" autocomplete=\"new-password\" placeholder=\"Neues Passwort (mind. 6 Zeichen)\" aria-label=\"Neues Passwort\""+(busy ? " disabled" : "")+">"+
     "<input type=\"password\" id=\"pwNew2\" autocomplete=\"new-password\" placeholder=\"Neues Passwort wiederholen\" aria-label=\"Neues Passwort wiederholen\""+(busy ? " disabled" : "")+">"+
     (msg ? "<p class=\"ad-msg\" role=\"status\">"+esc(msg)+"</p>" : "")+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-act=\"pwno\""+(busy ? " disabled" : "")+">Abbrechen</button><button type=\"submit\" class=\"cf-ok\""+(busy ? " disabled" : "")+">"+(busy ? "Ändere …" : "Ändern")+"</button></div></form>";
-  el.hidden = false; ["pwOld", "pwNew", "pwNew2"].forEach(function(id, i){ var f = $(id); if(f) f.value = keep[i]; });
+    "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go cf-ok\""+(busy ? " disabled" : "")+">"+(busy ? "Ändere …" : "Ändern")+"</button></div></form>";
+  buShow(el, h); ["pwOld", "pwNew", "pwNew2"].forEach(function(id, i){ var f = $(id); if(f) f.value = keep[i]; });
   el.onclick = function(ev){ ev.stopPropagation(); if(busy) return; if(ev.target===el || ev.target.closest("[data-act=pwno]")) pwClose(); };
   var fm = el.querySelector("form"); if(fm) fm.onsubmit = function(ev){ ev.preventDefault(); if(!busy) pwChange($("pwOld").value, $("pwNew").value, $("pwNew2").value); };
   if(!busy && !ok && !msg) setTimeout(function(){ var i = $("pwOld"); if(i) i.focus(); }, 0);
@@ -14517,14 +14596,18 @@ function openProfile(){ closeMenus(); closePl(); closeChPage(); closeGsPage(); c
 function closeProfile(){ closePl(); rspClose(true); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
 /* Titelbild einer Reise: gewähltes Foto, nur Buchstaben oder automatisch (neuestes Foto).
    Mitreisende speichern die Wahl in der Reise (für alle gleich), Beobachter nur auf ihrem Gerät. */
-var CV_COLS = ["#0A84FF","#5E5CE6","#BF5AF2","#FF375F","#FF9F0A","#30B0C7","#34C759","#8E8E93"];
+/* Titelbild-Farben in Pastell (Designsprache, Ferdinand 08.12.2026). Früher gespeicherte kräftige iOS-Farben werden nur in der Anzeige
+   auf den Pastellton an derselben Stelle abgebildet (cvPastel) – die gespeicherten Daten bleiben unverändert. */
+var CV_OLD = ["#0A84FF","#5E5CE6","#BF5AF2","#FF375F","#FF9F0A","#30B0C7","#34C759","#8E8E93"];
+var CV_COLS = ["#8DA4D0","#9D9BCB","#AC98D0","#D69189","#D8A06C","#7FB0B4","#86B496","#A3A3A8"];
+function cvPastel(c){ if(!c) return c; var i = CV_OLD.indexOf(String(c).toUpperCase()); return i > -1 ? CV_COLS[i] : c; }
 // Beobachter: eigene Wahl auf dem Gerät hat Vorrang, sonst gilt das Titelbild der Reisenden
 function coverOwn(id){ if(!isViewerOf(id)) return null; try { return JSON.parse(lsGet("rp-cover-"+id)||"null"); } catch(e){ return null; } }
 function coverSet(id){ var t = S.trips[id]; if(!t) return null; return coverOwn(id) || t.cover || null; }
 function tripPhotos(id){ var t = S.trips[id], ps = (t && t.photos) || {}, out = []; Object.keys(ps).forEach(function(k){ (ps[k]||[]).forEach(function(x){ if(out.indexOf(x) < 0) out.push(x); }); }); return out; }
 function tripCover(id){ var c = coverSet(id), all = tripPhotos(id); if(c && c.txt) return null; if(c && c.ph && all.indexOf(c.ph) > -1) return c.ph; return all.length ? all[all.length-1] : null; }
 function tripInitials(n){ var w = String(n||"?").trim().split(/[\s\-–]+/).filter(Boolean); return (w.length > 1 ? w[0][0]+w[1][0] : (w[0]||"?")[0]).toUpperCase(); }
-function tripColor(id){ var c = coverSet(id); if(c && c.col) return c.col; var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
+function tripColor(id){ var c = coverSet(id); if(c && c.col) return cvPastel(c.col); var h = 0; String(id).split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
 function coverSave(id, v){
   if(isViewerOf(id)){ if(v) lsSet("rp-cover-"+id, JSON.stringify(v)); else try { localStorage.removeItem("rp-cover-"+id); } catch(e){} }
   else { var t = S.trips[id]; if(!t) return; if(v) t.cover = v; else delete t.cover; save(); }
@@ -14534,20 +14617,19 @@ function coverSave(id, v){
 var CVP = null;
 function openCoverPick(id, mode){
   closeJpMore(); var t = S.trips[id]; if(!t) return;
-  var c = coverSet(id) || {}; CVP = {id:id, mode:mode || (c.ph ? "photo" : c.txt ? "letters" : "auto"), col:c.col || tripColor(id)};
-  var el = $("cvPop"); if(!el){ el = document.createElement("div"); el.id = "cvPop"; el.className = "cfpop"; document.body.appendChild(el);
-    el.addEventListener("click", function(e){ if(e.target===el){ el.hidden = true; CVP = null; } }); }
+  var c = coverSet(id) || {}; CVP = {id:id, mode:mode || (c.ph ? "photo" : c.txt ? "letters" : "auto"), col:cvPastel(c.col) || tripColor(id)};
+  var el = buPop("cvPop", function(){ el.hidden = true; CVP = null; }); // Bereich von unten (08.12.2026)
   renderCoverPick();
 }
 function renderCoverPick(){
   var el = $("cvPop"); if(!el || !CVP) return; var t = S.trips[CVP.id], c = coverSet(CVP.id) || {};
-  var h = "<div class=\"cf-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\"><div class=\"cv-h\"><b>Titelbild</b><button type=\"button\" class=\"x\" data-act=\"cvclose\" aria-label=\"Schließen\">×</button></div>"+
+  var h = "<div class=\"pop-card cv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Titelbild\">"+buHead("Titelbild", "data-act=\"cvclose\"")+
     "<div class=\"pf-seg cv-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"auto\" aria-selected=\""+(CVP.mode==="auto")+"\">Automatisch</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"photo\" aria-selected=\""+(CVP.mode==="photo")+"\">Foto</button><button type=\"button\" role=\"tab\" data-act=\"cvmode\" data-v=\"letters\" aria-selected=\""+(CVP.mode==="letters")+"\">Buchstaben</button></div>";
   if(CVP.mode==="auto"){
     var la = tripPhotos(CVP.id).slice(-1)[0], on = !c.ph && !c.txt;
     h += "<p class=\"note cv-note\">Das Titelbild ist immer das neueste Foto der Reise und wechselt mit jedem neuen Foto.</p>"+
       (la ? "<div class=\"cv-grid cv-one\"><button type=\"button\" class=\"on\" data-act=\"cvauto\"><img data-cvth=\""+la+"\" alt=\"\"></button></div>" : "<div class=\"cv-prev\" style=\"--cc:"+tripColor(CVP.id)+"\"><i>"+esc(tripInitials(t.name))+"</i><b>Noch keine Fotos – bis dahin Buchstaben</b></div>")+
-      "<button type=\"button\" class=\"btn cv-ok\" data-act=\"cvauto\""+(on ? " disabled" : "")+">"+(on ? "Ist eingestellt" : "Automatisch verwenden")+"</button>";
+      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cv-ok\" data-act=\"cvauto\""+(on ? " disabled" : "")+">"+(on ? "Ist eingestellt" : "Automatisch verwenden")+"</button></div>";
   } else if(CVP.mode==="photo"){
     var all = tripPhotos(CVP.id).slice().reverse();
     h += all.length ? "<div class=\"cv-grid\">"+all.map(function(x){ return "<button type=\"button\" data-act=\"cvph\" data-ph=\""+x+"\""+(c.ph===x ? " class=\"on\"" : "")+"><img data-cvth=\""+x+"\" alt=\"\"></button>"; }).join("")+"</div>"
@@ -14555,9 +14637,9 @@ function renderCoverPick(){
   } else {
     h += "<div class=\"cv-prev\" style=\"--cc:"+CVP.col+"\"><i>"+esc(tripInitials(t.name))+"</i><b>"+esc(t.name||"Reise")+"</b></div>"+
       "<div class=\"cv-cols\" role=\"radiogroup\" aria-label=\"Farbe\">"+CV_COLS.map(function(k){ return "<button type=\"button\" role=\"radio\" data-act=\"cvcol\" data-v=\""+k+"\" aria-checked=\""+(k===CVP.col)+"\" style=\"background:"+k+"\" aria-label=\"Farbe\"></button>"; }).join("")+"</div>"+
-      "<button type=\"button\" class=\"btn cv-ok\" data-act=\"cvletters\">Übernehmen</button>";
+      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cv-ok\" data-act=\"cvletters\">Übernehmen</button></div>";
   }
-  el.innerHTML = h+"</div>"; el.hidden = false; cvThumbs(el);
+  buShow(el, h+"</div>"); cvThumbs(el);
 }
 /* Vorschaubilder für die Titelbild-Auswahl: 200 px, höchstens zwei gleichzeitig, nur was sichtbar ist.
    Originalfotos, die nur dafür geladen wurden, werden gleich wieder aus dem Speicher genommen (sonst Absturz bei vielen Fotos). */
@@ -14945,7 +15027,9 @@ function openSettings(){ if(accView==="profile") accView = "s-konto"; if($("acct
   el.classList.toggle("acpg", pg); el.classList.toggle("acpg-sub", pgBg); var c1 = el.querySelector(":scope > .ag-card"); if(c0 && c1){ c1.style.animation = "none"; c1.scrollTop = st; } else if(pg && c1 && !wasHid) c1.scrollTop = fwd ? 0 : ACCSC[accView] || 0; if(c1 && c1.hasAttribute("data-fr")) c1.classList.toggle("fr-sc", c1.scrollTop > 4); if(fid && $("frFilt")){ var fi0 = $("frFilt"); fi0.focus(); try { fi0.setSelectionRange(fi0.value.length, fi0.value.length); } catch(e){} }
   if(gh){ if(fwd && c1) c1.classList.add("acpg-fwd"); else { void gh.offsetWidth; gh.classList.add("out"); }
     var rm = function(){ gh.remove(); if(c1) c1.classList.remove("acpg-fwd"); }; setTimeout(rm, (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--slide")) || .5)*1000 + 80); }
-  el.setAttribute("data-v", accView); el.classList.toggle("agtop", accView==="profile" || accView==="search"); el.hidden = false; document.body.classList.add("glass"); }
+  el.setAttribute("data-v", accView); el.classList.toggle("agtop", accView==="profile" || accView==="search"); el.hidden = false; document.body.classList.add("glass");
+  // Freunde, Reisen, Leute suchen: Bereich von unten statt Pop-up in der Mitte (Ferdinand 08.12.2026); fährt nur beim Öffnen ein
+  var BUV = /^(search|friends|trips)$/, bu = BUV.test(accView); el.classList.toggle("bupop", bu); if(bu && (wasHid || !BUV.test(prevV || "") || prevV===accView && !c0)) shIn(c1); }
 /* Tastatur: alles am sichtbaren Bereich ausrichten und das aktive Feld im Blick halten */
 var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), KBVH = [0, 0], VVBASE = [0, 0];
 // erwartete sichtbare Höhe bei offener Tastatur: vom letzten Öffnen, sonst vorsichtig geschätzt (lieber zu klein als zu groß)
@@ -15045,7 +15129,7 @@ function ensureVis(el){
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
-    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat"); if(shc){ shc.classList.add("sh-kb");
+    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat,.bupop > .ag-card"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
     var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
     var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)
@@ -16304,9 +16388,9 @@ function anTipSt(id, st){
 function anShow(key){
   var x = anIn(key); if(!x || !anActive(x)){ toast("Diese Ankündigung ist beendet", false); return; }
   anSentLoad(x);
-  var n = AN.sent[key] || 0, h = "<div class=\"pop-card an-show\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Ankündigung\"><div class=\"an-sh\">"+chAv(x.by, "an-av l")+"<div><b>Fährt nach "+esc(x.z)+"</b><small>"+esc(atn(anName(x.by, x.byn)))+" · "+esc(anWhen(x))+"</small></div><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
+  var n = AN.sent[key] || 0, h = "<div class=\"pop-card an-show\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Ankündigung\">"+buHead("Reise-Ankündigung", "data-act=\"catclose\"")+"<div class=\"an-sh\">"+chAv(x.by, "an-av l")+"<div><b>Fährt nach "+esc(x.z)+"</b><small>"+esc(atn(anName(x.by, x.byn)))+" · "+esc(anWhen(x))+"</small></div></div>"+
     (x.msg ? "<p class=\"an-msg\">„"+esc(x.msg)+"“</p>" : "")+(n ? "<p class=\"note an-sent\">"+ic("ok", "ii")+" Du hast schon "+n+(n===1 ? " Tipp" : " Tipps")+" geschickt</p>" : "")+
-    "<button type=\"button\" class=\"an-main\" data-act=\"ansend\" data-v=\""+esc(key)+"\">"+ic("bulb")+"<span>Tipp schicken</span></button></div>";
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go an-main\" data-act=\"ansend\" data-v=\""+esc(key)+"\">"+ic("bulb")+"<span>Tipp schicken</span></button></div></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 function anSentLoad(x){ if(!fbDb || !acct.user || AN.sent[x.key]!=null) return; AN.sent[x.key] = 0;
@@ -20961,7 +21045,7 @@ var DM_ROLES = {
     {ch:"plan", s:"card", t:"Ort antippen", p:"Ein Tipp auf einen Ort öffnet seine Karte: Tipps von Freunden, die nächste Haltestelle und darunter Zur Planung, Route, Details und Mehr.", ring:".mc-plan", f:[38,262], real:{v:"wish", el:"#body li.wi"}},
     {ch:"go", s:"lay", t:"Die Karte kennt dein Reiseziel", p:"Über die Ebenen blendest du ÖPNV, Bezirke und Cafés ein – vom Verkehrsmittel bis zur einzelnen Linie. Das gilt nicht nur für New York: Wohin du die Karte auch schiebst, lädt die App die Linien dazu, am Reiseziel auch die Bezirke.", ring:".ml-tr", f:[150,70], real:{v:"map", el:"#layersBtn"}},
     {ch:"go", s:"bike", t:"Leihräder in vielen Städten", p:"Bike Share zeigt Stationen mit freien Rädern und Plätzen live – in New York und vielen weiteren Städten. Plane eine Etappe mit dem Rad, die Navigation führt dich zur Station.", ring:".mb-card", f:[112,250], real:{v:"layers", el:"#layers label:has(#lBike)"}},
-    {ch:"go", s:"off", t:"Auch ohne Netz unterwegs", p:"Lade Karte und ÖPNV deiner Reise vorab herunter. Ohne Netz gehen Plan, Standort, Fotospots und Fotos weiter – hochgeladen wird, sobald wieder Internet da ist.", ring:".mf-btn", f:[60,125], real:{v:"trip", el:"#offBox"}},
+    {ch:"go", s:"off", t:"Auch ohne Netz unterwegs", p:"Lade Karte und ÖPNV deiner Reise vorab herunter. Ohne Netz gehen Plan, Standort, Fotospots und Fotos weiter – hochgeladen wird, sobald wieder Internet da ist.", ring:".mf-btn", f:[60,125], real:{v:"tripset", el:"#offBox"}},
     {ch:"go", t:"Unterwegs festhalten", p:"Mit ＋ hältst du Fotos und neue Orte fest, erledigte Stopps hakst du ab. Der Pfeil zeigt deinen Standort.", on:".m-loc,.m-add,.m-sheet", ring:".m-add", f:[205,50], real:{v:"map", el:"#camBtn"}},
     {ch:"go", s:"photo", t:"Fotos ansehen", p:"Tippe auf ein Foto für das Vollbild. Nach links und rechts wischen zeigt die weiteren Fotos, nach unten ziehen schließt. Rechts unten stehen immer die Optionen zum Foto.", ring:".ms-side", f:[150,145], fm:"swipe", real:{v:"photo", el:"#pvLayer .pv-side"}},
     {ch:"go", s:"comment", t:"Gefällt mir & kommentieren", p:"Mit dem Herz zeigst du, dass dir ein Foto gefällt. Über die Sprechblase kommentierst du – mit @Name erwähnst du Mitreisende.", ring:".ms-cm", f:[18,95], real:{v:"photo", el:"#pvLayer .pv-side"}},
@@ -20969,7 +21053,7 @@ var DM_ROLES = {
     {ch:"share", s:"send", t:"Foto oder Ort versenden", p:"Mit dem Papierflieger schickst du ein Foto oder einen Ort direkt in einen Chat. Oben suchst du den passenden Freund.", ring:".ms-pick", f:[110,128], real:{v:"photo", el:"#pvLayer [data-act=phsend]"}},
     {ch:"share", s:"chat", t:"Chatten", p:"In den Chats stimmt ihr euch ab. Geteilte Orte und Fotos erscheinen als Karte – ein Tipp öffnet sie auf deiner Karte.", ring:".mh-card", f:[160,68], real:{v:"map", el:"#tbChat"}},
     {ch:"share", s:"recap", t:"Tagesrückblick", p:"Aus deinen Stopps, Fotos und Notizen entsteht für jeden Tag ein Rückblick mit animierter Route. Seitlich wischen springt zum Vortag oder nächsten Tag.", f:[150,200], fm:"swipe", real:{v:"day", el:"#body .dkbs [data-act=recap]"}},
-    {ch:"share", s:"share", t:"Gemeinsam reisen", p:"Lade Freunde als Mitreisende ein – sie planen mit. Beobachter sehen die Reise mit Fotos und Rückblick, können aber nichts ändern.", ring:".mx-seg", f:[75,193], real:{v:"trip", el:"#tripPop .sec.share"}},
+    {ch:"share", s:"share", t:"Gemeinsam reisen", p:"Lade Freunde als Mitreisende ein – sie planen mit. Beobachter sehen die Reise mit Fotos und Rückblick, können aber nichts ändern.", ring:".mx-seg", f:[75,193], real:{v:"tripset", el:"#plView .rs-isl"}},
     {ch:"comm", s:"reels", t:"Entdecken: Tipps zum Durchwischen", p:"Wische nach oben durch Fotos und Bewertungen von Freunden und der Community – passend zu deiner Reise. Mit dem Herz gefällt dir ein Ort, das Lesezeichen übernimmt ihn in deine Wunschliste.", ring:".mr-take", f:[112,200], fm:"up", real:{v:"map", el:"#tbDisc"}},
     {ch:"comm", s:"insp", t:"Inspiration für später", p:"Unter „Inspiration“ siehst du Orte aus aller Welt. Übernimmst du einen, landet er in einem Ziel – auch ohne geplante Reise. Fährst du später hin, liegt alles schon bereit.", ring:".mi-z", f:[112,212], real:{v:"disc", el:"#dcView .dc-tgt"}},
     {ch:"comm", s:"fol", t:"Freunde und Abos", p:"Schick Leuten eine Freundschaftsanfrage – nehmen sie an, seid ihr Freunde: Ihr seht Freunde-Inhalte, chattet und ladet euch zu Reisen ein. Creator kannst du auch ohne Freundschaft abonnieren.", ring:".mf-ok", f:[137,134], real:{v:"friends", el:"#acctPop [data-act=frtab][data-v=req]"}},
@@ -21217,6 +21301,7 @@ var DM_VIEW = {
   wish: function(){ dmPages(); if(tab!=="wish"){ tab = "wish"; renderSheet(); } dmSheetUp(); },
   stay: function(){ dmPages(); plOpen("stay"); scheduleOverlay(); },
   trip: function(){ dmPages(); if(!tdraft && tab!=="trip"){ tab = "trip"; renderSheet(); } dmSheetUp(); },
+  tripset: function(){ dmPages(); plOpen("set"); },
   tripmenu: function(){ dmPages(); if(k2()) dmSheetUp(); $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); },
   layers: function(){ dmPages(); if($("layers").hidden) $("layersBtn").click(); var g = $("lTrGrp"); if(g && g.hidden && $("lTrBtn")){ $("lTrBtn").click(); dmPrev.lgrp = true; } },
   photo: function(){ dmPages(); var ph = T().photos || {}, pid = Object.keys(ph).filter(function(k){ return P(k) && (ph[k]||[]).length; })[0]; if(pid) openJPop(pid, dayOf(pid), ph[pid][0]); },
@@ -21231,7 +21316,7 @@ function dmGo(i){
   dm.hidden = true;
   (DM_VIEW[st.real.v] || DM_VIEW.map)();
   var sel = st.real.el, km = k2() && K2DM[sel]; if(km){ sel = km[0]; if(km[1]==="up") dmSheetUp(); else if(km[1]==="min") setSheet("min"); } // Aufbau 2E: Bedienelemente sitzen woanders
-  var t = document.querySelector(sel), lyA = t && t.closest && t.closest("#layers"); if(lyA && lyA.getAnimations) lyA.getAnimations().forEach(function(a){ try { a.finish(); } catch(e){} }); // Bereich von unten: Endlage messen, nicht mitten im Einfahren
+  var t = document.querySelector(sel), lyA = t && t.closest && t.closest("#layers,#tripMenu,.bupop > .ag-card,.pop > .pop-card,.sh-card"); if(lyA && lyA.getAnimations) lyA.getAnimations().forEach(function(a){ try { a.finish(); } catch(e){} }); // Bereich von unten: Endlage messen, nicht mitten im Einfahren
   var r = t && t.getBoundingClientRect();
   if(t && r.width && r.height){ try { t.scrollIntoView({block:"nearest", inline:"nearest"}); } catch(e){} r = t.getBoundingClientRect(); }
   // Bereich von unten halb offen: sein Scrollbereich reicht unter den Bildschirmrand, „nearest“ scrollt dann nicht – selbst nachschieben
@@ -22354,7 +22439,7 @@ var CAPQ = [];
 var CAPPV = {}, CAPDONE = [], CAPPID = {};
 var capEditFlag = false;
 function captPrompt(ids, edit, after){ capEditFlag = edit;
-  var el = $("capPop"); if(!el){ el = document.createElement("div"); el.id = "capPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var el = buPop("capPop"); // Bereich von unten (08.12.2026)
   var capSL = el.querySelector && el.querySelector(".cap-list"), capST = capSL ? capSL.scrollTop : 0;
   var keep = {}; el.querySelectorAll && el.querySelectorAll("textarea[data-cap]").forEach(function(x){ keep[x.getAttribute("data-cap")] = x.value; });
   if(after) CAPDONE.push(after);
@@ -22363,13 +22448,14 @@ function captPrompt(ids, edit, after){ capEditFlag = edit;
   var lockBtn = function(x){ var on = CAPPV[x] || placeP(x);
     return "<button type=\"button\" class=\"cap-lk"+(on?" on":"")+"\" data-cappv=\""+x+"\" aria-pressed=\""+on+"\""+(placeP(x) ? " disabled title=\"Der Ort ist privat\"" : "")+" aria-label=\""+(on ? "Privat – nur Mitreisende" : "Für alle sichtbar")+"\">"+ILOCK+"</button>"; };
   var allOn = CAPQ.every(function(x){ return CAPPV[x] || placeP(x); });
-  el.innerHTML = "<div class=\"cf-card cap-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bildunterschrift\"><b>"+(edit ? "Bildunterschrift" : n===1 ? "Text zum Foto" : "Text zu den Fotos")+"</b>"+(edit ? "" : "<p>Optional – erscheint unten am Foto."+(pv ? " Mit dem Schloss machst du ein Foto privat." : "")+"</p>")+
+  var capH = "<div class=\"pop-card cap-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bildunterschrift\">"+buHead(edit ? "Bildunterschrift" : n===1 ? "Text zum Foto" : "Text zu den Fotos", "data-capx=\"1\"").replace("class=\"x\"", "class=\"x cf-no\"")+(edit ? "" : "<p>Optional – erscheint unten am Foto."+(pv ? " Mit dem Schloss machst du ein Foto privat." : "")+"</p>")+
     (pv && n > 1 ? "<button type=\"button\" class=\"cap-all"+(allOn?" on":"")+"\" data-capall=\"1\" aria-pressed=\""+allOn+"\">"+ILOCK+"<span>"+(allOn ? "Alle privat" : "Alle privat machen")+"</span></button>" : "")+
     "<div class=\"cap-list\">"+CAPQ.map(function(x){ var v = keep[x]!==undefined ? keep[x] : captOf(x);
       return "<div class=\"cap-row\"><div class=\"cap-im\"><img data-ph=\""+x+"\" alt=\"\">"+(pv ? lockBtn(x) : "")+"</div><textarea data-cap=\""+x+"\" rows=\"2\" maxlength=\"500\" placeholder=\"Text zum Foto …\">"+esc(v)+"</textarea></div>"; }).join("")+"</div>"+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\">"+(edit ? "Abbrechen" : "Überspringen")+"</button><button type=\"button\" class=\"cf-ok cap-ok\">Speichern</button></div>"+
-    (CAPDONE.length ? "<button type=\"button\" class=\"cap-cancel\">Abbrechen – "+(n===1 ? "Foto nicht hinzufügen" : "Fotos nicht hinzufügen")+"</button>" : "")+"</div>";
-  el.hidden = false; fillPhotos(el);
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cap-ok\">Speichern</button>"+(edit ? "" : "<button type=\"button\" class=\"pf-alt cf-no\">Überspringen</button>")+
+    (CAPDONE.length ? "<button type=\"button\" class=\"pf-alt cap-cancel\">Abbrechen – "+(n===1 ? "Foto nicht hinzufügen" : "Fotos nicht hinzufügen")+"</button>" : "")+"</div></div>";
+  buShow(el, capH);
+  fillPhotos(el);
   // nach dem Neuaufbau (z. B. Schloss angetippt) an derselben Stelle der Liste bleiben
   var capL2 = el.querySelector(".cap-list"); if(capL2 && capST) capL2.scrollTop = capST;
   // Textfeld wächst mit dem Text (bis etwa ein Drittel des sichtbaren Bereichs), danach scrollt es
@@ -23507,6 +23593,9 @@ var WEG = [
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
   {m:"#stArPop.sh-on > .ag-card", close:function(){ stArClose(); }},
+  {m:"#hlPop.sh-on > .ag-card", close:function(){ hlClose(); }},
+  {m:"#shPop.bupop > .ag-card", close:function(){ shClose(); }},
+  {m:"#acctPop.bupop > .ag-card", close:function(el){ wegAct(el, "acctclose"); }},
   {m:"#askPop.sh-on > .ag-card", close:function(){ askClose(); }},
   {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
@@ -23586,6 +23675,12 @@ var WEG = [
   document.addEventListener("mouseup", function(){ if(G && G.mouse) end(); }, true);
   document.addEventListener("click", function(e){ if(e.isTrusted && Date.now() < NOCLICK){ NOCLICK = 0; e.stopPropagation(); e.preventDefault(); } }, true);
 })();
+/* REGEL (Ferdinand 08.12.2026): Die Hauptaktion eines Bereichs (Fertig, Sichern, Weiter, Hinzufügen …) steht als blauer Knopf
+   unten über die volle Breite, das × allein oben rechts. shHead liefert die Aktion als .sh-foot direkt hinter dem Kopf;
+   hier wandert sie ans Ende desselben Bereichs (bleibt im selben Formular → Absenden geht weiter) und klebt dort unten. */
+function footPlace(){ var L = document.querySelectorAll(".sh-foot"); for(var i = 0; i < L.length; i++){ var f = L[i], n = f.nextElementSibling;
+  if(n && !n.classList.contains("sh-foot") && f.parentNode) f.parentNode.appendChild(f); } }
+new MutationObserver(footPlace).observe(document.documentElement, {childList:true, subtree:true});
 /*@@ src/teile/16-tagesplan-planer-fotos.js @@*/
 /* ---------- Inhalt: Tagesplan ---------- */
 var legsList = lsGet("rp-legs")!=="0";
@@ -23848,6 +23943,8 @@ function plSetHTML(t){
     return "<button type=\"button\" class=\"pl-stb\""+(on || !man ? "" : " data-act=\"pffin\" data-trip=\""+esc(id)+"\"")+" aria-pressed=\""+on+"\""+(man ? "" : " disabled")+"><b>"+lbl+"</b></button>"; };
   h3 += "<div class=\"ag-lbl rs-lbl\">Status</div><div class=\"pl-stseg\" role=\"group\" aria-label=\"Status der Reise\">"+sb("act", "Aktiv")+sb("done", "Abgeschlossen")+"</div>";
   if(!man && !RO) h3 += "<p class=\"note\">Name und Status ändern nur Admins und der Besitzer.</p>";
+  // Offline-Paket (früher in der alten Reise-Detailkarte, die am 08.12.2026 entfiel)
+  if(!RO && id===S.cur) h3 += "<div class=\"ag-lbl rs-lbl\">Offline</div>"+offHTML();
   if(canDelTrip(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"pfdel\" data-trip=\""+esc(id)+"\">"+ic("del")+"Reise löschen</button></div>";
   else if(share && m.owner && !isOwnerOf(id)) h3 += "<div class=\"row tf-del pl-del\"><button type=\"button\" class=\"btn deltrip\" data-act=\"mleave\" data-trip=\""+esc(id)+"\">Reise verlassen</button></div>";
   return h3;
@@ -25916,11 +26013,19 @@ function geoPick(path, i){
   renderSheet();
   if(map) map.easeTo({center:[r.lo, r.la], zoom: pp[0]==="orte" ? 11 : 15, duration: reduceMotion?0:600});
 }
-/* Kopf eines Bereichs, der sich von unten öffnet (wie Polarsteps): Griff, × links, Titel mittig, Aktion rechts */
+/* Kopf eines Bereichs, der sich von unten öffnet: Griff, Titel mittig.
+   REGELN (Ferdinand 08.12.2026): × steht IMMER RECHTS (ein Zurück-Pfeil bleibt links); die Hauptaktion (Fertig, Sichern, Weiter …)
+   steht NICHT im Kopf, sondern als blauer Knopf unten über die volle Breite (.sh-foot, wandert per footPlace ans Ende des Bereichs). */
 var SHX = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 5l10 10M15 5L5 15\"/></svg>";
 var SHBACK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.5 4.5 7 10l5.5 5.5\"/></svg>";
 function shHead(left, title, sub, right){
-  return "<div class=\"sh-head\"><i class=\"sh-grip\" aria-hidden=\"true\"></i>"+left+"<div class=\"sh-t\"><h2>"+title+"</h2>"+(sub ? "<p>"+sub+"</p>" : "")+"</div>"+(right || "<span class=\"sh-sp\"></span>")+"</div>";
+  var SP = "<span class=\"sh-sp\"></span>", r = right || "", go = "";
+  if(/class="sh-go/.test(r)){ go = r; r = ""; }
+  if(/^\s*<span class="sh-sp"><\/span>\s*$/.test(r)) r = "";
+  var l = left || "";
+  if(/class="sh-x/.test(l) && !/aria-label="Zurück/.test(l)){ var t = l; l = r; r = t; }   // × nach rechts, ein Knopf von rechts (z. B. Zahnrad) nach links
+  return "<div class=\"sh-head\"><i class=\"sh-grip\" aria-hidden=\"true\"></i>"+(l || SP)+"<div class=\"sh-t\"><h2>"+title+"</h2>"+(sub ? "<p>"+sub+"</p>" : "")+"</div>"+(r || SP)+"</div>"+
+    (go ? "<div class=\"sh-foot\">"+go+"</div>" : "");
 }
 function shBtn(act, back){ return "<button type=\"button\" class=\"sh-x\" data-act=\""+act+"\" aria-label=\""+(back ? "Zurück" : "Schließen")+"\">"+(back ? SHBACK : SHX)+"</button>"; }
 function shGo(lbl){ return "<button type=\"submit\" class=\"sh-go\">"+lbl+"</button>"; }
@@ -25941,34 +26046,7 @@ function nwDay(k){ var d = tdraft; if(!d) return; d.err = "";
   renderSheet(); }
 function renderTrip(){
   var t = T();
-  if(!tdraft){
-    var ro = acct.user && isViewerOf(S.cur);
-    var h = "<div class=\"tf-head\"><h2>"+esc(t.name)+"</h2><p>"+tstatHTML(t)+esc(t.opt ? " · noch ohne Termin" : " · "+rangeLabel(t.start,t.end)+" · "+days().length+" Tage")+"</p></div>";
-    h += "<div class=\"tf-grp ov\">";
-    if(!t.opt) h += "<div class=\"tf-row\"><span>Anreise</span><b>"+esc(dayByKey(t.start) ? dayByKey(t.start).title : t.start)+(t.arr?" · "+esc(t.arr):"")+"</b></div>";
-    if(!t.opt) h += "<div class=\"tf-row\"><span>Abreise</span><b>"+esc(dayByKey(t.end) ? dayByKey(t.end).title : t.end)+(t.dep?" · "+esc(t.dep):"")+"</b></div>";
-    (t.hotels.length ? t.hotels : t.opt ? [] : [null]).forEach(function(x, i){ h += "<div class=\"tf-row\"><span>"+(i===0?(t.hotels.length>1?"Hotels":"Hotel"):"")+"</span><b>"+(x ? esc(x.n)+"<small>"+shortD(x.from)+"–"+shortD(x.to)+"</small>" : "noch keins")+"</b></div>"; });
-    t.orte.forEach(function(x, i){ h += "<div class=\"tf-row\"><span>"+(i===0?(t.orte.length>1?"Orte":"Ort"):"")+"</span><b>"+esc(x.n)+(x.from?"<small>"+shortD(x.from)+"–"+shortD(x.to)+"</small>":"")+"</b></div>"; });
-    (t.flights||[]).forEach(function(f, i){ h += "<div class=\"tf-row fl-ov\"><span>"+(i===0?(t.flights.length>1?"Flüge":"Flug"):"")+"</span><b>"+esc(f.a.c+" → "+f.b.c)+"<small>"+esc(flSub(f))+"</small></b></div>"; });
-    if(!ro) h += finRO() ? "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"finedit\">Bearbeitungsmodus</button>" : "<button type=\"button\" class=\"tf-row tf-add\" data-act=\"pfshare\" data-trip=\""+esc(S.cur)+"\">Reise-Einstellungen</button>";
-    h += "</div>";
-    h += shareBlock();
-    if(!ro) h += offHTML();
-    var jr = t.journal || {}, any = false, jh = "";
-    days().forEach(function(d){
-      var J = jr[d.key] || {}, done = (t.order[d.key]||[]).filter(function(id){ return t.done[id]; });
-      if(!J.hl && !J.text && !done.length) return; any = true;
-      jh += "<div class=\"jday\"><button type=\"button\" class=\"pill"+yel(d)+"\" style=\"background:"+dayColor(d)+"\" data-act=\"gotoday\" data-day=\""+d.key+"\">Tag "+d.n+" · "+esc(d.lbl)+"</button>";
-      if(J.hl) jh += "<p class=\"jhl\"><span class=\"star\">★</span> "+esc(J.hl)+"</p>";
-      if(done.length) jh += "<ul class=\"jlist\">"+jItems(done.filter(function(id){ return P(id); }), d.key)+"</ul>";
-      if(J.text) jh += "<textarea class=\"jedit\" id=\"jText-"+d.key+"\" data-j=\"text\" data-jd=\""+d.key+"\" rows=\"3\" maxlength=\"5000\" aria-label=\"Weitere Notizen "+esc(d.lbl)+"\">"+esc(J.text)+"</textarea>";
-      jh += "</div>";
-    });
-    h += "<div class=\"sec\"><h4>Reisetagebuch</h4>"+(any ? jh : "<p class=\"empty\">Noch keine Einträge. Schreib im Tagesplan unter „Tagebuch“, was ihr erlebt habt.</p>")+"</div>";
-    h += "<div class=\"backup\"><button type=\"button\" class=\"btn g s\" data-act=\"export\">Plan als Datei sichern</button><label class=\"btn g s\" for=\"impFile\">Sicherung laden</label><input type=\"file\" id=\"impFile\" accept=\"application/json,.json\"></div>";
-    h += "<div class=\"row\">"+confirmBtn("reset", "Prototyp zurücksetzen", "Wirklich alles zurücksetzen?", "reset")+"</div>";
-    return h;
-  }
+  if(!tdraft) return ""; // alte Reise-Detailkarte entfällt (Ferdinand 08.12.2026): ohne Entwurf öffnet renderSheet die Reiseseite
   var d = tdraft; ortInit(d);
   if(d.ok===undefined){ d.ok = d.mode==="new" ? "orte.0" : ""; d.hotels.forEach(function(x,i){ if(!d.ok && !x.tbd && (!(x.n||"").trim() || !(x.loc||"").trim())) d.ok = "hotels."+i; }); }
   var h2 = "<form class=\"tf\" id=\"tForm\" novalidate>"+shHead(shBtn("tcancel"), d.mode==="new" ? "Neue Reise" : "Reise bearbeiten", "", shGo(d.mode==="new" ? "Anlegen" : "Sichern"));
@@ -26143,6 +26221,8 @@ function wishTab(){
 function renderSheet(){
 
   wishTab();
+  // Reise ohne Bearbeiten (z. B. „Details“, Beobachter, Mitteilung „beigetreten“): Reiseseite statt alter Detailkarte (08.12.2026)
+  if(tab==="trip" && !tdraft && !pick){ tab = sheetTab==="wish" ? "wish" : "day"; var rsid = S.cur; setTimeout(function(){ if(S.trips[rsid]) rspOpen(rsid); }, 0); }
   if(sorting){ sheetPending = true; return; }
   var toStay = tab==="stay"; if(toStay) tab = "day"; // früherer Reiter Unterkünfte → Unterseite im Planer
   if(tab==="day" || tab==="wish") sheetTab = tab;
@@ -26952,17 +27032,16 @@ function planAsk(){
   if(zf && !c.k && ortsOn(cur).indexOf(zf) < 0){ var fd = days().filter(function(d){ return ortsOn(d.key).indexOf(zf) > -1; })[0]; if(fd) c.k = fd.key; }
   var k = c.k || cur, D = dayByKey(k); if(!D){ PLANCTX = null; return; }
   var n = ord(k).filter(function(id){ return !T().done[id]; }).length, N = ord(k).filter(function(id){ var q = P(id); return !(q && q.k==="hotel"); }).length;
-  var el = $("planPop"); if(!el){ el = document.createElement("div"); el.id = "planPop"; el.className = "cfpop"; document.body.appendChild(el); el.addEventListener("click", function(e){ if(e.target===el){ el.hidden = true; PLANCTX = null; } }); }
+  var el = buPop("planPop", function(){ el.hidden = true; PLANCTX = null; }); // Bereich von unten (08.12.2026)
   // Tag wählbar (außer bei „Nochmal besuchen“, dort ist der Tag schon gewählt); Kartentag und heute gekennzeichnet
   var tk0 = todayKey(), dl = days(), chips = (!c.rev && dl.length > 1) ? "<div class=\"plan-days\" role=\"radiogroup\" aria-label=\"Tag\">"+dl.map(function(d){
       var on = d.key===k, tags = (d.key===cur ? "<em class=\"pd-map\">Karte</em>" : "")+(d.key===tk0 ? "<em class=\"pd-today\">Heute</em>" : ""), fit = zf && ortsOn(d.key).indexOf(zf) > -1;
       return "<button type=\"button\" role=\"radio\" aria-checked=\""+on+"\" class=\"pd"+(on ? " on" : "")+(fit ? " fit" : "")+"\""+(fit ? " title=\"Tag in "+esc(zf.n)+"\"" : "")+" data-act=\"plankday\" data-day=\""+d.key+"\" style=\"--dc:"+dayColor(d)+"\"><i>"+d.n+"</i><b>"+esc(d.lbl)+"</b>"+(tags ? "<span>"+tags+"</span>" : "")+"</button>"; }).join("")+"</div>" : "";
-  el.innerHTML = "<div class=\"cf-card plan-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Einplanen\"><b>„"+esc(PLANCTX.name || "Ort")+"“</b><p>"+(chips ? "Zu welchem Tag – und wohin im Tagesplan?" : "Zu "+esc(D.lbl)+" hinzufügen – wohin im Tagesplan?")+"</p>"+chips+
+  buShow(el, "<div class=\"pop-card plan-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Einplanen\">"+buHead("„"+esc(PLANCTX.name || "Ort")+"“ einplanen", "data-act=\"plancancel\"")+"<p class=\"note plan-q\">"+(chips ? "Zu welchem Tag – und wohin im Tagesplan?" : "Zu "+esc(D.lbl)+" hinzufügen – wohin im Tagesplan?")+"</p>"+chips+
     "<button type=\"button\" class=\"plan-opt\" data-act=\"planend\"><span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h9M4 9h9M4 13h5M15 11v6M12 14h6\"/></svg></span><span><b>Ans Ende</b><small>als Stopp "+(N+1)+"</small></span></button>"+
     // „Dazwischen“ steht immer da (bei leerem Tag ausgegraut), damit „Ans Ende“ beim Tageswechsel nicht verrutscht
     (n || chips ? "<button type=\"button\" class=\"plan-opt\""+(n ? " data-act=\"planins\"" : " disabled aria-disabled=\"true\"")+"><span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 4h12M4 16h12M10 7v6M7 10h6\"/></svg></span><span><b>Dazwischen einschieben …</b><small>"+(n ? "zwischen zwei offene Punkte des Tages" : "an diesem Tag noch nichts offen")+"</small></span></button>" : "")+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-act=\"plancancel\">Abbrechen</button></div></div>";
-  el.hidden = false;
+    "</div>");
   // nur die Tagesleiste scrollen – scrollIntoView verschiebt sonst das ganze Popup aus dem Bild
   var on0 = el.querySelector(".pd.on"), row0 = el.querySelector(".plan-days"); if(on0 && row0) row0.scrollLeft = Math.max(0, on0.offsetLeft - (row0.clientWidth - on0.offsetWidth)/2);
   el.scrollLeft = 0; el.scrollTop = 0;

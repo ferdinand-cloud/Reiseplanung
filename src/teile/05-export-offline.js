@@ -4,14 +4,14 @@ var PDF = {fmt:"A5", many:false, priv:false, busy:false};
 function pdfCan(){ return !!T() && !T().ziel && !isViewer(); }
 function pdfAsk(){
   if(!pdfCan()){ toast("Nur Reisende können die Reise als PDF sichern", false); return; }
-  var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var el = buPop("pdfPop"); // Bereich von unten (08.12.2026)
   var draw = function(){ var x = tripStats(T());
-    el.innerHTML = "<div class=\"cf-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pdfT\"><b id=\"pdfT\">Reise als PDF</b><p>"+esc(T().name||"Reise")+" · "+x.days+(x.days===1 ? " Tag" : " Tage")+" · "+x.photos+(x.photos===1 ? " Foto" : " Fotos")+"</p>"+
+    buShow(el, "<div class=\"pop-card pdf-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise als PDF\">"+buHead("Reise als PDF", "data-pdf=\"no\"")+"<p class=\"note pdf-sub\">"+esc(T().name||"Reise")+" · "+x.days+(x.days===1 ? " Tag" : " Tage")+" · "+x.photos+(x.photos===1 ? " Foto" : " Fotos")+"</p>"+
       "<div class=\"pdf-opt\"><label>Format</label><div class=\"seg2\"><button type=\"button\" data-pdf=\"A5\" aria-pressed=\""+(PDF.fmt==="A5")+"\">A5 wie ein Buch</button><button type=\"button\" data-pdf=\"A4\" aria-pressed=\""+(PDF.fmt==="A4")+"\">A4</button></div>"+
       "<label>Fotos je Tag</label><div class=\"seg2\"><button type=\"button\" data-pdf=\"few\" aria-pressed=\""+!PDF.many+"\">Wenige (bis 2)</button><button type=\"button\" data-pdf=\"many\" aria-pressed=\""+PDF.many+"\">Viele (bis 6)</button></div>"+
       "<button type=\"button\" class=\"ck\" data-pdf=\"priv\" style=\"border:0;background:none;padding:4px 0;cursor:pointer\"><em class=\"sw-mini"+(PDF.priv ? " on" : "")+"\" aria-hidden=\"true\"></em>Private Notizen und Fotos mitnehmen</button></div>"+
-      "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-pdf=\"no\">Abbrechen</button><button type=\"button\" class=\"cf-ok\" data-pdf=\"ok\">PDF erstellen</button></div></div>"; };
-  draw(); el.hidden = false;
+      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-pdf=\"ok\">PDF erstellen</button></div></div>"); };
+  draw();
   el.onclick = function(e){ var b = e.target.closest("[data-pdf]"); if(!b){ if(e.target===el){ el.hidden = true; el.innerHTML = ""; el.onclick = null; } return; } var a = b.getAttribute("data-pdf");
     if(a==="A5" || a==="A4") PDF.fmt = a; else if(a==="few") PDF.many = false; else if(a==="many") PDF.many = true; else if(a==="priv") PDF.priv = !PDF.priv;
     else { el.hidden = true; el.innerHTML = ""; el.onclick = null; if(a==="ok") pdfMake(); return; }

@@ -166,6 +166,8 @@ var FX = (function(){
     var c = el.firstElementChild;
     // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
     if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
+    // Bereich von unten mit .sh-card (Platzhalter, Story-Archiv, Highlight, Reise bearbeiten …): ebenso von unten statt Zoom in der Mitte (08.12.2026)
+    if(c && c.classList.contains("sh-card") && el.classList.contains("sh-on")){ shIn(c); return; }
     if(c) from(c); else { el.style.setProperty("--fxdx", "0px"); el.style.setProperty("--fxdy", "14px"); }
     el.classList.add("fx-in"); later(el, "fx-in", 460);
   }
@@ -336,6 +338,13 @@ var UPV = 840, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
 function shIn(el){ if(!el || reduceMotion) return; el.classList.add("sh-in"); clearTimeout(el.__shi);
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
   el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
+/* Frühere Pop-ups in der Mitte als Bereich von unten (Ferdinand 08.12.2026, Analyse Punkt 7). Eigene Fläche .pop.bu-top (liegt wie cfPop
+   über allem, Rückfragen in cfPop darüber); Inhalt .pop-card mit .pop-head → es gilt die Regel v789 (Glas, Griff, × rechts, Wegwischen, Tastatur).
+   Die Hauptaktion steht in .pop-foot unten über die volle Breite. Fährt nur beim Öffnen von unten ein. */
+function buPop(id, onBg){ var el = $(id); if(!el){ el = document.createElement("div"); el.id = id; el.className = "pop bu-top"; el.hidden = true; document.body.appendChild(el);
+    el.addEventListener("click", function(e){ if(e.target===el && onBg) onBg(); }); } return el; }
+function buShow(el, html){ var was = el.hidden; el.innerHTML = html; el.hidden = false; if(was) shIn(el.firstElementChild); }
+function buHead(title, closeAttr){ return "<div class=\"pop-head\"><h4>"+title+"</h4><button type=\"button\" class=\"x\" "+closeAttr+" aria-label=\"Schließen\">×</button></div>"; }
 document.addEventListener("animationstart", function(e){
   var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen

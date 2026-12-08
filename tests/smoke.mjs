@@ -284,6 +284,7 @@ await test("Wunsch-Pop-up → Zur Planung: Tagesauswahl vollständig im Bild", a
   ok(await visible("#card"), "Orts-Pop-up nicht sichtbar");
   await click("#card [data-act=planpick]");
   ok(await visible("#planPop"), "Einplanen-Pop-up nicht sichtbar");
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // fährt von unten ein (08.12.2026)
   ok(await insideViewport("#planPop .plan-card"), "Einplanen-Pop-up ragt aus dem Bild");
   await shot("einplanen");
   await click("#planPop [data-act=plancancel]");
@@ -414,7 +415,7 @@ await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, E
   await page.waitForTimeout(700);
   const sb = await page.locator("#stayPop .ag-card").boundingBox(), vh = page.viewportSize().height;
   ok(Math.abs(sb.y + sb.height - vh) < 3, "Bereich liegt nicht unten an: "+JSON.stringify(sb));
-  ok(await page.locator("#stayPop .sh-head .sh-grip").count()===1 && await page.locator("#stayPop .sh-head [data-act=stayclose]").count()===1 && await page.locator("#stayPop .sh-head [data-act=staysave]").count()===1, "Kopf ohne Griff/×/Einplanen");
+  ok(await page.locator("#stayPop .sh-head .sh-grip").count()===1 && await page.locator("#stayPop .sh-head [data-act=stayclose]").count()===1 && await page.locator("#stayPop .sh-foot [data-act=staysave]").count()===1, "Kopf ohne Griff/× oder Einplanen nicht unten");
   ok(await rp(`WEG.some(function(w){ return w.m.indexOf("#stayPop")===0; }) && !!UPANIM.shup`), "Wegwischen nicht eingetragen");
   ok(await page.locator("#stayPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
   ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Vorschlag nicht die offenen Nächte: "+await rp(`JSON.stringify(STAY)`));
@@ -1155,7 +1156,7 @@ await test("Mitteilungen: Beitritt öffnet genau die Reise bzw. das Ziel, nicht 
   ok(await rp(`ntPage && !profOpen`) && await visible("#ntView"), "× am Ziel führt nicht zurück zu den Mitteilungen");
   await click("#ntView [data-act=ntgo][data-v=nt_jt]"); await page.waitForTimeout(400);
   ok(await rp(`S.cur`)==="t_ntb", "Reise aus der Mitteilung nicht geöffnet");
-  ok(await rp(`tab`)==="trip", "Beitritt zeigt nicht die Mitreisenden der Reise");
+  ok(await rp(`!!RSP && RSP.id==="t_ntb" && !$("rspView").hidden`), "Beitritt öffnet nicht die Reiseseite der Reise (alte Detailkarte entfällt, 08.12.2026)");
 });
 await test("Mitteilungen: Foto/Ort aus einer Mitteilung schließen (Wischen, ×) führt zurück zu den Mitteilungen", async () => {
   await seed();
@@ -1868,10 +1869,10 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   await page.locator("[data-act=navlist]").first().click({timeout:3000}); await page.waitForTimeout(250);
   ok(await rp(`lsPage && !$("lsView").hidden`), "Liste lässt sich nach dem Wechsel in den Bearbeitungsmodus nicht öffnen");
   await page.locator("[data-act=navmap]").first().click({timeout:3000}).catch(() => {}); await rp(`closeLsPage && closeLsPage(); true`);
-  // Wechsel aus dem Reise-Fenster: Fenster schließt, Kopfzeile bleibt bedienbar
-  await rp(`setTripMode("view"); tab = "trip"; renderAll(); true`); await page.waitForTimeout(300);
-  await click("#tripPop [data-act=finedit]"); await page.waitForTimeout(300);
-  ok(await rp(`tab!=="trip" && $("tripPop").hidden && tripMode()==="edit"`), "Reise-Fenster bleibt nach dem Wechsel offen");
+  // Reise ohne Bearbeiten öffnet die Reiseseite (alte Detailkarte mit „Bearbeitungsmodus“ entfällt, 08.12.2026); danach Bearbeiten, Kopfzeile bleibt bedienbar
+  await rp(`setTripMode("view"); tab = "trip"; renderAll(); true`); await page.waitForTimeout(400);
+  ok(await rp(`tab!=="trip" && $("tripPop").hidden && !!RSP`), "Reise ohne Bearbeiten öffnet nicht die Reiseseite");
+  await rp(`rspClose(true); setTripMode("edit"); renderAll(); true`); await page.waitForTimeout(300);
   ok(await page.evaluate(() => { const b = document.querySelector("[data-act=navlist]"), q = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(q.x+q.width/2, q.y+q.height/2)); }), "Listen-Knopf nach dem Wechsel verdeckt");
   await rp(`pickDefaultDay(); renderSheet(); true`);
   if(await rp(`k2()`)){ await rp(`k2Head(); openDayMore(cur, $("k2h").querySelector(".k2x")); true`); await page.waitForTimeout(200); ok(await page.locator("#jpMenu [data-act=rtoggle]").count()===1, "Routen-Schalter fehlt beim Bearbeiten (⋯-Menü)"); await rp(`closeJpMore(); true`); }
@@ -3696,8 +3697,8 @@ await test("Reiseformular: Neue Reise nur Name + Zeitraum oder „Weiß ich noch
   const jz = o.findIndex(x => x.startsWith("reiseziel")), jt = o.findIndex(x => x.startsWith("zeitraum")), jN = o.findIndex(x => x==="name"), ju = o.findIndex(x => x.startsWith("unterk"));
   ok(jN > -1 && jN < jz && jz < jt && jt < ju, "Reihenfolge Bearbeiten falsch: "+o.join(" | "));
   const pos = await rp(`(function(){ var f = document.querySelector("#tForm .sh-head"), dl = document.querySelector("[data-act=deltrip]");
-    return {head: !!f && f===document.querySelector("#tForm").firstElementChild && !!f.querySelector("[type=submit]"), dl: !dl || !!(f.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING)}; })()`);
-  ok(pos.head && pos.dl, "Kopf mit Sichern nicht oben bzw. Löschen nicht unten: "+JSON.stringify(pos));
+    var ft = document.querySelector("#tForm > .sh-foot"); return {head: !!f && f===document.querySelector("#tForm").firstElementChild && !!ft && ft===document.querySelector("#tForm").lastElementChild && !!ft.querySelector("[type=submit]"), dl: !dl || !!(f.compareDocumentPosition(dl) & Node.DOCUMENT_POSITION_FOLLOWING)}; })()`);
+  ok(pos.head && pos.dl, "Kopf nicht oben, Sichern nicht unten (Regel 08.12.) bzw. Löschen nicht unten: "+JSON.stringify(pos));
   await rp(`tdraft = null; renderSheet(); true`);
 });
 
@@ -3726,8 +3727,8 @@ await test("Flüge: im Reiseformular eintragen (Flughafensuche aus der Liste, Or
   const f = await rp(`JSON.stringify(T().flights)`), fl = JSON.parse(f);
   ok(fl.length===1 && fl[0].a.c==="FRA" && fl[0].b.c==="EWR" && fl[0].dt==="10:15" && fl[0].at==="13:05" && fl[0].no==="LH 400" && fl[0].ad===fl[0].dd && typeof fl[0].b.la==="number", "Flug falsch gespeichert: "+f);
   // Übersicht der Reise zeigt den Flug; Fehler bei gleichem Flughafen
-  await rp(`tab = "trip"; tdraft = null; renderSheet(); true`); await page.waitForTimeout(150);
-  ok(/FRA → EWR/.test(await page.locator(".fl-ov").first().innerText()), "Flug fehlt in der Reiseübersicht");
+  // (alte Reise-Detailkarte mit Flug-Übersicht entfällt seit 08.12.2026 – Strecke in den Reisedaten prüfen)
+  ok(await rp(`var f = (T().flights||[])[0]; !!f && f.a.c==="FRA" && f.b.c==="EWR"`), "Flug nicht in der Reise gespeichert");
   const e = await rp(`(function(){ tdraft = tripToDraft(T(), "edit"); tdraft.flights[0].b = tdraft.flights[0].a; var r = saveTrip(); tdraft = null; return r; })()`);
   ok(/gleich/.test(e || ""), "Gleicher Flughafen nicht abgelehnt: "+e);
   // Nachtflug: Ankunft vor Abflugzeit ohne Datum → Folgetag
@@ -3827,7 +3828,7 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
     await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
     const g = await geo();
     ok(g.b===0 && Math.abs(g.w - g.iw) <= 1, name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
-    ok(g.xl < 30 && g.mid <= 2 && g.ta==="center", name+": × nicht links / Titel nicht mittig: "+JSON.stringify(g));
+    ok(g.xl > g.w - 60 && g.mid <= 2 && g.ta==="center", name+": × nicht rechts (Regel 08.12.) / Titel nicht mittig: "+JSON.stringify(g));
     ok(g.big===0, name+": zu große Symbole: "+JSON.stringify(g));
     ok(g.green===0, name+": grüne Knöpfe: "+JSON.stringify(g));
     await shot("von-unten-"+name.replace(/ /g, "-"));
@@ -3865,6 +3866,47 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   await cdp.detach();
   ok(await visible("#jPop"), "Ort-Detail darunter wurde mit geschlossen");
 });
+await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptaktion blau unten über volle Breite", async () => {
+  await seed();
+  // Geometrie des offenen Bereichs: unten bündig, volle Breite, × in der rechten Hälfte, Hauptaktion (pf-go/sh-go/.row .btn) unten, volle Breite, blau
+  const geo = (root) => rp(`(function(){ var c = document.querySelector(${JSON.stringify(root)}); if(!c) return null; var r = c.getBoundingClientRect();
+    var x = c.querySelector(".pop-head .x, .sh-head .sh-x[aria-label=Schließen], :scope > .ag-x"), go = c.querySelector(".pop-foot .pf-go, .sh-foot .sh-go, .row > .btn:not(.g)");
+    var xr = x ? x.getBoundingClientRect() : null, gr = go ? go.getBoundingClientRect() : null;
+    return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, x:xr ? Math.round((xr.left + xr.right)/2 - (r.left + r.right)/2) : null,
+      go:gr ? {w:Math.round(gr.width), cw:Math.round(r.width), bot:Math.round(r.bottom - gr.bottom), bg:getComputedStyle(go).backgroundColor} : null, acc:getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()}); })()`).then(JSON.parse);
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const cases = [
+    ["PDF", `pdfAsk()`, "#pdfPop > .pop-card", true, `$("pdfPop").hidden = true`],
+    ["Passwort", `pwOpen("")`, "#pwPop > .pop-card", true, `pwClose()`],
+    ["Titelbild", `openCoverPick("t_test", "trip"); CVP.mode = "letters"; renderCoverPick()`, "#cvPop > .pop-card", true, `$("cvPop").hidden = true; CVP = null`],
+    ["Text zum Foto", `captPrompt(["ph_a"], true)`, "#capPop > .pop-card", true, `$("capPop").hidden = true; $("capPop").innerHTML = ""`],
+    ["Einplanen", `PLANCTX = {pid:"p6", name:"Joe's Pizza"}; planAsk()`, "#planPop > .pop-card", false, `planPopClose(); PLANCTX = null`],
+    ["Mitreisende", `shOpen("t_test")`, "#shPop > .ag-card", false, `shClose()`],
+    ["Freunde", `accView = "friends"; openSettings()`, "#acctPop > .ag-card", false, `closeSettings()`],
+    ["Reisen", `accView = "trips"; openSettings()`, "#acctPop > .ag-card", false, `closeSettings()`],
+    ["Bezirk", `openNbPop()`, "#catPop > .pop-card", true, `closeCatPop()`],
+    ["Platzhalter", `slotOpenNew(todayKey(), 0)`, "#plhPop .ag-card", true, `slotClose()`]
+  ];
+  for(const [name, open, root, act, close] of cases){
+    await rp(open+"; 1"); await page.waitForTimeout(80); await settle(); await page.waitForTimeout(60);
+    const g = await geo(root); ok(g, name+": Bereich fehlt");
+    ok(g.b <= 1 && Math.abs(g.w - Math.min(g.iw, 520)) <= 1, name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
+    if(name!=="Freunde") ok(g.x!==null && g.x > 60, name+": × nicht rechts: "+JSON.stringify(g));
+    if(act){ ok(g.go && g.go.cw - g.go.w <= 40 && g.go.bot < 60, name+": Hauptaktion nicht unten über die volle Breite: "+JSON.stringify(g)); }
+    await shot("regel-0812-"+name.replace(/ /g, "-"));
+    await rp(close+"; 1"); await page.waitForTimeout(150);
+  }
+  // Mitte bleibt nur für echte Entscheidungen
+  await rp(`askConfirm("Ort löschen?", "", "Löschen", function(){}); 1`); await page.waitForTimeout(250);
+  ok(await rp(`var r = document.querySelector("#cfPop .cf-card").getBoundingClientRect(); innerHeight - r.bottom > 100`), "Rückfrage steht nicht mehr in der Mitte");
+  await rp(`document.querySelector("#cfPop .cf-no").click(); 1`);
+  // Reise-Menü fährt mit der Einheitsgeschwindigkeit ein (srup in UPANIM), Highlight-Bereich ist wegwischbar, alte Reise-Detailkarte entfällt
+  await rp(`closeMenus(); $("tripBtn").click(); 1`); await page.waitForTimeout(60);
+  ok(await rp(`getComputedStyle($("tripMenu")).animationName==="srup"`), "Reise-Menü fährt nicht mit srup ein");
+  ok(await rp(`WEG.some(function(w){ return w.m.indexOf("#hlPop")===0; })`), "Highlight fehlt in WEG");
+  await rp(`closeMenus(); tdraft = null; tab = "trip"; renderSheet(); 1`); await page.waitForTimeout(300);
+  ok(await rp(`$("tripPop").hidden && !$("rspView").hidden`), "Reise ohne Bearbeiten öffnet noch die alte Detailkarte statt der Reiseseite");
+});
 
 await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × links, wegwischbar, Tastatur angedockt", async () => {
   await seed();
@@ -3873,7 +3915,7 @@ await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × li
   await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
   const g = JSON.parse(await rp(`(function(){ var c = $("aiPop").querySelector(".ai-chat"), r = c.getBoundingClientRect(), x = c.querySelector("[data-ai=close]").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, top:Math.round(r.top), xl:Math.round(x.left - r.left)}); })()`));
   ok(g.b===0 && Math.abs(g.w - g.iw) <= 1 && g.top > 30, "KI nicht unten bündig über volle Breite: "+JSON.stringify(g));
-  ok(g.xl < 30, "× nicht links: "+JSON.stringify(g));
+  ok(g.xl > g.w - 60, "× nicht rechts (Regel 08.12.): "+JSON.stringify(g));
   await shot("ki-von-unten");
   // Tastatur: Fläche bleibt unten, Eingabe über der Tastatur
   const H = await page.evaluate(() => innerHeight), VH = H - 380;
@@ -6606,7 +6648,7 @@ await test("Offline-Paket: ÖPNV und Bezirke aller Ziele der Reise mitladen (Lis
   await seed();
   await rp(`(function(){ var t = newTripObj({id:"t_pt", name:"Portugal", start:"2026-11-02", end:"2026-11-08", hotels:[{id:"h9", n:"Hotel Lisboa", la:38.7150, lo:-9.1400, from:"2026-11-02", to:"2026-11-05"}],
     orte:[{id:"o9", n:"Lissabon", la:38.7223, lo:-9.1393, from:"2026-11-02", to:"2026-11-05"}, {id:"o8", n:"Porto", la:41.1579, lo:-8.6291, from:"2026-11-05", to:"2026-11-08"}]});
-    S.trips.t_pt = t; S.cur = "t_pt"; DL = {}; OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 60; tab = "trip"; renderAll(); })()`);
+    S.trips.t_pt = t; S.cur = "t_pt"; DL = {}; OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 60; renderAll(); plOpen("set"); })()`);   // Offline-Paket steht seit 08.12.2026 in den Reise-Einstellungen
   await page.waitForTimeout(200);
   ok((await page.locator("#offBox").innerText()).includes("ÖPNV"), "Knopf erklärt ÖPNV nicht");
   ok((await page.locator("#offBox").innerText()).includes("noch nicht verfügbar"), "Hinweis auf die iPhone-App fehlt");
@@ -6655,8 +6697,8 @@ await test("Offline-Karte: Kacheln des Reisegebiets laden, anzeigen und löschen
   await seed();
   let tiles = 0;
   await page.route(/tiles\.test/, rt => { tiles++; return rt.fulfill({ contentType: "application/x-protobuf", headers: {"access-control-allow-origin":"*"}, body: "x".repeat(500) }); });
-  await rp(`OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 120; tab = "trip"; renderSheet(); true`); await page.waitForTimeout(200);
-  ok((await page.locator("#offBox").innerText()).includes("Kacheln"), "Offline-Bereich fehlt in „Reise“");
+  await rp(`OFFTPL = "https://tiles.test/{z}/{x}/{y}.pbf"; OFFMAX = 120; renderSheet(); plOpen("set"); true`); await page.waitForTimeout(200);
+  ok((await page.locator("#offBox").innerText()).includes("Kacheln"), "Offline-Bereich fehlt in den Reise-Einstellungen");
   await click("#offBox [data-act=offload]");
   await page.waitForFunction(() => window.__rp("!!offMeta(S.cur)"), null, {timeout:15000});
   ok(tiles > 20, "Kacheln nicht geladen");
@@ -6936,10 +6978,10 @@ await test("PDF-Export: Auswahl A5/A4, Fotos wenige/viele, private Inhalte nur a
   await page.waitForTimeout(400);
   ok(await page.locator("#trc [data-trc=pdf]").count()===1, "PDF-Knopf im Rückblick fehlt");
   await click("#trc [data-trc=pdf]"); await page.waitForTimeout(200);
-  ok(await visible("#cfPop [data-pdf=ok]"), "Auswahl-Dialog fehlt");
-  ok(await rp(`document.querySelector("#cfPop [data-pdf=A5]").getAttribute("aria-pressed")==="true"`), "A5 ist nicht Standard");
+  ok(await visible("#pdfPop [data-pdf=ok]"), "Auswahl-Dialog fehlt");
+  ok(await rp(`document.querySelector("#pdfPop [data-pdf=A5]").getAttribute("aria-pressed")==="true"`), "A5 ist nicht Standard");
   await shot("pdf-auswahl");
-  await click("#cfPop [data-pdf=many]"); await click("#cfPop [data-pdf=ok]");
+  await click("#pdfPop [data-pdf=many]"); await click("#pdfPop [data-pdf=ok]");
   await page.waitForFunction(() => document.body.classList.contains("pdfing"), null, {timeout:6000}).catch(() => {});
   ok(await rp(`document.body.classList.contains("pdfing") && !!document.getElementById("pdfp")`), "Druckseite nicht erstellt");
   const r = await rp(`var e = document.getElementById("pdfp"); ({pages:e.querySelectorAll(".pg").length, size:/size:A5/.test(e.innerHTML), txt:e.innerText, imgs:e.querySelectorAll("img[src]").length, phs:[].map.call(e.querySelectorAll("img[data-ph]"), function(i){ return i.getAttribute("data-ph"); })})`);
@@ -7415,10 +7457,10 @@ await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar,
     openJPop("p4", dayOf("p4"), "ph_a"); true`);
   await page.waitForSelector("#pvLayer [data-act=pvcm]"); await click("#pvLayer .pv-side [data-act=pvcm]");
   await page.waitForSelector("#pvLayer .pv-panel #pvCm"); await page.waitForTimeout(400);
-  // Kopf: Griff, × links, Titel mittig
+  // Kopf: Griff, × rechts (Regel 08.12.), Titel mittig
   const hd = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const p = r("#pvLayer .pv-panel"), x = r("#pvLayer .pv-ph .x"), b = r("#pvLayer .pv-ph b");
     return {grip:!!document.querySelector("#pvLayer .pv-grip"), xLeft:x.left - p.left, mid:Math.abs((b.left + b.right)/2 - (p.left + p.right)/2), h:p.height, H:innerHeight}; });
-  ok(hd.grip && hd.xLeft < 30 && hd.mid < 3, "Kopf nicht wie Bereich von unten: "+JSON.stringify(hd));
+  ok(hd.grip && hd.xLeft > (await page.evaluate(() => document.querySelector("#pvLayer .pv-panel").getBoundingClientRect().width)) - 60 && hd.mid < 3, "Kopf nicht wie Bereich von unten (× rechts): "+JSON.stringify(hd));
   ok(await page.locator("#pvLayer .pv-who .cmav").count() >= 1, "Gefällt-Zeile ohne Profilbilder");
   // Faden: c1 oben, Antworten (c2, c3 – auch Antwort auf Antwort) eingerückt darunter, erst eine sichtbar
   const th = () => page.evaluate(() => [...document.querySelectorAll("#pvCm .cm-th")].map(t => [...t.querySelectorAll(".cm")].map(c => c.getAttribute("data-cid")+(c.classList.contains("re") ? "r" : "")).join(",")).join("|"));
@@ -7501,7 +7543,20 @@ await test("Tastatur auf der Seite Konto › Benutzername: Feld bleibt sichtbar,
   ok(Math.abs(after.y - before.y) <= 1, "Seite springt: "+before.y+" → "+after.y);
   await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await rp(`document.activeElement.blur(); closeSettings(); true`);
 });
-await test("Tastatur im Dialog: Passwort ändern – Felder bleiben über der Tastatur", async () => { await kbPop(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); document.activeElement.blur(); true`, "#pwPop", "passwort"); });
+await test("Tastatur im Bereich von unten (Passwort ändern): bleibt unten angedockt, Feld über der Tastatur und unter dem Kopf", async () => {
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); true`); await page.waitForTimeout(300);
+  await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(200); await kbSettle();   // Feld erst nach dem automatischen Fokus verlassen (wie: Tastatur zu, dann neu antippen)
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  await page.tap("#pwPop #pwNew2"); await page.waitForTimeout(80);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(700); await kbSettle();
+  const r = await page.evaluate(() => { const c = document.querySelector("#pwPop > .pop-card"), f = document.activeElement, hd = c.querySelector(".pop-head"); const cb = c.getBoundingClientRect(), fb = f.getBoundingClientRect();
+    return {cb:Math.round(innerHeight - cb.bottom), ct:Math.round(cb.top), ft:Math.round(fb.top), fbot:Math.round(fb.bottom), hb:Math.round(hd.getBoundingClientRect().bottom), id:f.id}; });
+  ok(r.id==="pwNew2", "Feld nicht fokussiert: "+JSON.stringify(r));
+  ok(r.cb===0 && r.ct >= 0, "Bereich nicht unten angedockt oder über dem oberen Rand: "+JSON.stringify(r));
+  ok(r.fbot <= VH && r.ft >= r.hb - 1, "Feld verdeckt (Tastatur oder Kopf): "+JSON.stringify({...r, VH}));
+});
 await test("Tastatur im Bereich von unten (Neues Ziel): bleibt unten angedockt, Feld über der Tastatur und unter dem Kopf", async () => {
   await seed(); await rp(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`); await page.waitForTimeout(300); await kbSettle();
   await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
@@ -9406,8 +9461,8 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await visible("#acctPop .fr-none"), "Kein Hinweis bei leerer Suche");
   // Kopf bleibt beim Scrollen stehen
   await rp(`frFilt = ""; window.__fr0 = FR.friends; FR.friends = FR.friends.concat("abcdefghijklmnop".split("").map(function(c){ return {id:"u_"+c+"_u_me", uid:"u_"+c, name:c+"_test"}; })); openSettings(); true`); await page.waitForTimeout(150);
-  await rp(`document.querySelector("#acctPop .ag-card").scrollTop = 600; true`); await page.waitForTimeout(150);
-  ok(await rp(`var c = document.querySelector("#acctPop .ag-card"), h = document.querySelector("#acctPop .fr-head").getBoundingClientRect(), r = c.getBoundingClientRect(); c.scrollTop > 100 && Math.abs(h.top - r.top) < 3 && document.elementFromPoint(r.left + r.width/2, h.top + 30).closest(".fr-head")`), "Kopf bleibt beim Scrollen nicht stehen");
+  await rp(`document.querySelector("#acctPop .ag-card").scrollTop = 600; $("toast").hidden = true; true`); await page.waitForTimeout(150);   // Hinweis oben würde den (jetzt oben liegenden) Kopf überdecken
+  ok(await rp(`var c = document.querySelector("#acctPop .ag-card"), h = document.querySelector("#acctPop .fr-head").getBoundingClientRect(), r = c.getBoundingClientRect(); c.scrollTop > 100 && Math.abs(h.top - r.top) < 3 && document.elementFromPoint(r.left + r.width/2, h.top + 30).closest(".fr-head")`), "Kopf bleibt beim Scrollen nicht stehen: "+await rp(`var c = document.querySelector("#acctPop .ag-card"), h = document.querySelector("#acctPop .fr-head").getBoundingClientRect(), r = c.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width/2, h.top + 30); JSON.stringify({st:c.scrollTop, ht:h.top, rt:r.top, e:e && (e.className || e.tagName), cls:c.className})`));
   await rp(`FR.friends = __fr0; true`);
   // Hinzufügen oben: Leute suchen; Suchergebnis: Freund + (Anfrage) und Abonnieren nur bei Creator
   await tapS('#acctPop .fr-add[data-act=accview][data-v="search"]'); await page.waitForTimeout(200);
@@ -9723,9 +9778,10 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
 await test("Bewegung: Pop-up geht am Knopf auf, schließt sofort ohne Zucken, Seiten mit Richtung", async () => {
   await seed(); await rp(`select("p6")`); await page.waitForTimeout(200);
   await click("#card [data-act=planpick]");
-  const o = await page.evaluate(() => { const e = document.getElementById("planPop"), c = e.firstElementChild; return {fx:e.classList.contains("fx-in"), dx:c.style.getPropertyValue("--fxdx"), s:c.style.getPropertyValue("--fxs")}; });
-  ok(o.fx && o.s===".78" && o.dx!=="", "Pop-up geht nicht am Knopf auf: "+JSON.stringify(o));
-  await page.waitForTimeout(500);
+  // „Einplanen“ ist seit 08.12.2026 ein Bereich von unten: fährt einmal von unten ein (srup), kein Aufzoomen am Knopf
+  const o = await page.evaluate(() => { const e = document.getElementById("planPop"), c = e.firstElementChild; return {an:getComputedStyle(c).animationName, cls:c.className}; });
+  ok(o.an==="srup", "Einplanen fährt nicht von unten ein: "+JSON.stringify(o));
+  await page.waitForTimeout(1800);
   ok(await rp(`!$("planPop").classList.contains("fx-in")`), "Einblend-Klasse bleibt hängen (Neuzeichnen würde wieder animieren)");
   await page.locator("#planPop [data-act=plancancel]").click();
   // Schließen: sofort weg, keine ausblendende Kopie (die tauchte auf dem iPhone kurz wieder auf = Zucken)
@@ -10126,14 +10182,14 @@ await test("Detail-Pop-up passt mit vielen Fotos ins Fenster, × erreichbar (sch
   }
 });
 
-await test("Reise bearbeiten: öffnet als Bereich von unten (Griff, × links, Titel mittig, Sichern rechts)", async () => {
+await test("Reise bearbeiten: öffnet als Bereich von unten (Griff, × rechts, Titel mittig, Sichern unten über die volle Breite)", async () => {
   await seed();
   await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me"], roles:{u_me:"owner"}}; tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(500);
   ok(await visible("#tripPop .sh-head") && await page.locator("#tripPop .ag-x").count()===0, "Kopf fehlt oder doppeltes ×");
-  const st = await page.evaluate(() => { const c = document.querySelector("#tripPop .ag-card").getBoundingClientRect(), x = document.querySelector("#tripPop .sh-head [data-act=tcancel]").getBoundingClientRect(), g = document.querySelector("#tripPop .sh-head [type=submit]").getBoundingClientRect(), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
-    return {bot:Math.round(innerHeight - c.bottom), w:Math.round(c.width), W:innerWidth, xl:x.left < c.left + c.width/3, gr:g.right > c.right - c.width/3, pos:h.position, foot:document.querySelectorAll("#tripPop .tf-foot").length}; });
+  const st = await page.evaluate(() => { const c = document.querySelector("#tripPop .ag-card").getBoundingClientRect(), x = document.querySelector("#tripPop .sh-head [data-act=tcancel]").getBoundingClientRect(), g = document.querySelector("#tripPop .sh-foot [type=submit]").getBoundingClientRect(), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
+    return {bot:Math.round(innerHeight - c.bottom), w:Math.round(c.width), W:innerWidth, xl:x.left > c.right - c.width/3, gr:g.width > c.width - 40 && c.bottom - g.bottom < 60, pos:h.position, foot:document.querySelectorAll("#tripPop .tf-foot").length}; });
   ok(st.bot <= 1 && st.w===st.W, "Nicht unten über die volle Breite: "+JSON.stringify(st));
-  ok(st.xl && st.gr && st.pos==="sticky" && st.foot===0, "× links / Sichern rechts / fester Kopf falsch: "+JSON.stringify(st));
+  ok(st.xl && st.gr && st.pos==="sticky" && st.foot===0, "× rechts / Sichern unten / fester Kopf falsch: "+JSON.stringify(st));
   await shot("reise-bearbeiten-sheet");
   const hit = await page.evaluate(() => { const b = document.querySelector("#tripPop .sh-head [data-act=tcancel]"), r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); return e===b || b.contains(e) || [e && e.className, e && e.id, r.top, innerHeight]; });
   ok(hit===true, "× ist verdeckt: "+JSON.stringify(hit));
@@ -11092,6 +11148,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   ok(await rp(`tripMode()==="edit"`) && await page.locator("#k2h [data-act=roview]").count()===1, "Auge fehlt bei geplanter Reise im Tagesplan-Kopf");
   // am Griff nach unten ziehen schließt
   await click("#k2trip"); await page.waitForTimeout(250);
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // fährt seit 08.12. mit 840 px/s ein (länger als vorher)
   const gr = await page.locator("#tripMenu .tm-grip").boundingBox();
   await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up();
   await page.waitForFunction(() => document.getElementById("tripMenu").hidden, null, {timeout:2000}).catch(() => {});

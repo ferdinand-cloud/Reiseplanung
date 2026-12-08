@@ -864,7 +864,7 @@ var CAPQ = [];
 var CAPPV = {}, CAPDONE = [], CAPPID = {};
 var capEditFlag = false;
 function captPrompt(ids, edit, after){ capEditFlag = edit;
-  var el = $("capPop"); if(!el){ el = document.createElement("div"); el.id = "capPop"; el.className = "cfpop"; document.body.appendChild(el); }
+  var el = buPop("capPop"); // Bereich von unten (08.12.2026)
   var capSL = el.querySelector && el.querySelector(".cap-list"), capST = capSL ? capSL.scrollTop : 0;
   var keep = {}; el.querySelectorAll && el.querySelectorAll("textarea[data-cap]").forEach(function(x){ keep[x.getAttribute("data-cap")] = x.value; });
   if(after) CAPDONE.push(after);
@@ -873,13 +873,14 @@ function captPrompt(ids, edit, after){ capEditFlag = edit;
   var lockBtn = function(x){ var on = CAPPV[x] || placeP(x);
     return "<button type=\"button\" class=\"cap-lk"+(on?" on":"")+"\" data-cappv=\""+x+"\" aria-pressed=\""+on+"\""+(placeP(x) ? " disabled title=\"Der Ort ist privat\"" : "")+" aria-label=\""+(on ? "Privat – nur Mitreisende" : "Für alle sichtbar")+"\">"+ILOCK+"</button>"; };
   var allOn = CAPQ.every(function(x){ return CAPPV[x] || placeP(x); });
-  el.innerHTML = "<div class=\"cf-card cap-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bildunterschrift\"><b>"+(edit ? "Bildunterschrift" : n===1 ? "Text zum Foto" : "Text zu den Fotos")+"</b>"+(edit ? "" : "<p>Optional – erscheint unten am Foto."+(pv ? " Mit dem Schloss machst du ein Foto privat." : "")+"</p>")+
+  var capH = "<div class=\"pop-card cap-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bildunterschrift\">"+buHead(edit ? "Bildunterschrift" : n===1 ? "Text zum Foto" : "Text zu den Fotos", "data-capx=\"1\"").replace("class=\"x\"", "class=\"x cf-no\"")+(edit ? "" : "<p>Optional – erscheint unten am Foto."+(pv ? " Mit dem Schloss machst du ein Foto privat." : "")+"</p>")+
     (pv && n > 1 ? "<button type=\"button\" class=\"cap-all"+(allOn?" on":"")+"\" data-capall=\"1\" aria-pressed=\""+allOn+"\">"+ILOCK+"<span>"+(allOn ? "Alle privat" : "Alle privat machen")+"</span></button>" : "")+
     "<div class=\"cap-list\">"+CAPQ.map(function(x){ var v = keep[x]!==undefined ? keep[x] : captOf(x);
       return "<div class=\"cap-row\"><div class=\"cap-im\"><img data-ph=\""+x+"\" alt=\"\">"+(pv ? lockBtn(x) : "")+"</div><textarea data-cap=\""+x+"\" rows=\"2\" maxlength=\"500\" placeholder=\"Text zum Foto …\">"+esc(v)+"</textarea></div>"; }).join("")+"</div>"+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\">"+(edit ? "Abbrechen" : "Überspringen")+"</button><button type=\"button\" class=\"cf-ok cap-ok\">Speichern</button></div>"+
-    (CAPDONE.length ? "<button type=\"button\" class=\"cap-cancel\">Abbrechen – "+(n===1 ? "Foto nicht hinzufügen" : "Fotos nicht hinzufügen")+"</button>" : "")+"</div>";
-  el.hidden = false; fillPhotos(el);
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go cap-ok\">Speichern</button>"+(edit ? "" : "<button type=\"button\" class=\"pf-alt cf-no\">Überspringen</button>")+
+    (CAPDONE.length ? "<button type=\"button\" class=\"pf-alt cap-cancel\">Abbrechen – "+(n===1 ? "Foto nicht hinzufügen" : "Fotos nicht hinzufügen")+"</button>" : "")+"</div></div>";
+  buShow(el, capH);
+  fillPhotos(el);
   // nach dem Neuaufbau (z. B. Schloss angetippt) an derselben Stelle der Liste bleiben
   var capL2 = el.querySelector(".cap-list"); if(capL2 && capST) capL2.scrollTop = capST;
   // Textfeld wächst mit dem Text (bis etwa ein Drittel des sichtbaren Bereichs), danach scrollt es

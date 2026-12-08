@@ -43,17 +43,16 @@ function planAsk(){
   if(zf && !c.k && ortsOn(cur).indexOf(zf) < 0){ var fd = days().filter(function(d){ return ortsOn(d.key).indexOf(zf) > -1; })[0]; if(fd) c.k = fd.key; }
   var k = c.k || cur, D = dayByKey(k); if(!D){ PLANCTX = null; return; }
   var n = ord(k).filter(function(id){ return !T().done[id]; }).length, N = ord(k).filter(function(id){ var q = P(id); return !(q && q.k==="hotel"); }).length;
-  var el = $("planPop"); if(!el){ el = document.createElement("div"); el.id = "planPop"; el.className = "cfpop"; document.body.appendChild(el); el.addEventListener("click", function(e){ if(e.target===el){ el.hidden = true; PLANCTX = null; } }); }
+  var el = buPop("planPop", function(){ el.hidden = true; PLANCTX = null; }); // Bereich von unten (08.12.2026)
   // Tag wählbar (außer bei „Nochmal besuchen“, dort ist der Tag schon gewählt); Kartentag und heute gekennzeichnet
   var tk0 = todayKey(), dl = days(), chips = (!c.rev && dl.length > 1) ? "<div class=\"plan-days\" role=\"radiogroup\" aria-label=\"Tag\">"+dl.map(function(d){
       var on = d.key===k, tags = (d.key===cur ? "<em class=\"pd-map\">Karte</em>" : "")+(d.key===tk0 ? "<em class=\"pd-today\">Heute</em>" : ""), fit = zf && ortsOn(d.key).indexOf(zf) > -1;
       return "<button type=\"button\" role=\"radio\" aria-checked=\""+on+"\" class=\"pd"+(on ? " on" : "")+(fit ? " fit" : "")+"\""+(fit ? " title=\"Tag in "+esc(zf.n)+"\"" : "")+" data-act=\"plankday\" data-day=\""+d.key+"\" style=\"--dc:"+dayColor(d)+"\"><i>"+d.n+"</i><b>"+esc(d.lbl)+"</b>"+(tags ? "<span>"+tags+"</span>" : "")+"</button>"; }).join("")+"</div>" : "";
-  el.innerHTML = "<div class=\"cf-card plan-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Einplanen\"><b>„"+esc(PLANCTX.name || "Ort")+"“</b><p>"+(chips ? "Zu welchem Tag – und wohin im Tagesplan?" : "Zu "+esc(D.lbl)+" hinzufügen – wohin im Tagesplan?")+"</p>"+chips+
+  buShow(el, "<div class=\"pop-card plan-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Einplanen\">"+buHead("„"+esc(PLANCTX.name || "Ort")+"“ einplanen", "data-act=\"plancancel\"")+"<p class=\"note plan-q\">"+(chips ? "Zu welchem Tag – und wohin im Tagesplan?" : "Zu "+esc(D.lbl)+" hinzufügen – wohin im Tagesplan?")+"</p>"+chips+
     "<button type=\"button\" class=\"plan-opt\" data-act=\"planend\"><span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h9M4 9h9M4 13h5M15 11v6M12 14h6\"/></svg></span><span><b>Ans Ende</b><small>als Stopp "+(N+1)+"</small></span></button>"+
     // „Dazwischen“ steht immer da (bei leerem Tag ausgegraut), damit „Ans Ende“ beim Tageswechsel nicht verrutscht
     (n || chips ? "<button type=\"button\" class=\"plan-opt\""+(n ? " data-act=\"planins\"" : " disabled aria-disabled=\"true\"")+"><span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 4h12M4 16h12M10 7v6M7 10h6\"/></svg></span><span><b>Dazwischen einschieben …</b><small>"+(n ? "zwischen zwei offene Punkte des Tages" : "an diesem Tag noch nichts offen")+"</small></span></button>" : "")+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\" data-act=\"plancancel\">Abbrechen</button></div></div>";
-  el.hidden = false;
+    "</div>");
   // nur die Tagesleiste scrollen – scrollIntoView verschiebt sonst das ganze Popup aus dem Bild
   var on0 = el.querySelector(".pd.on"), row0 = el.querySelector(".plan-days"); if(on0 && row0) row0.scrollLeft = Math.max(0, on0.offsetLeft - (row0.clientWidth - on0.offsetWidth)/2);
   el.scrollLeft = 0; el.scrollTop = 0;
