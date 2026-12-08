@@ -10584,6 +10584,9 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
   const al = await page.evaluate(() => { const c = document.querySelector("#jPop .ag-card.jp").getBoundingClientRect(), xs = [...document.querySelectorAll("#jPop .jp-rk .jp-o")].map(e => { const r = e.getBoundingClientRect(); return r.left + r.width/2; }); return {xs, mid:c.left + c.width/2}; });
   const dd = al.xs.slice(1).map((x, i) => x - al.xs[i]);
   ok(al.xs.length===3 && Math.max(...dd) - Math.min(...dd) <= 2 && Math.abs(al.xs[1] - al.mid) <= 2, "runde Knöpfe ungleich verteilt: "+JSON.stringify(al));
+  // × und Stift: deckendes helles Glas, auch über dunklen Fotos sichtbar (Ferdinand 08.12.)
+  const xb = await page.evaluate(() => [...document.querySelectorAll("#jPop .jp-wrap > .ag-x, #jPop .jp-wrap > .edpen")].map(e => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number); return (m[3]===undefined ? 1 : m[3]) >= .8 && m[0] > 200; }));
+  ok(xb.length===2 && xb.every(Boolean), "× oder Stift nicht deckend hell: "+JSON.stringify(xb));
   // ÖPNV auch in der Ansicht; Aufklappen springt nicht nach oben, der aufgeklappte Inhalt wird sichtbar (Ferdinand 08.12.)
   ok(await page.locator("#jPop .jp-infs [data-act=tropen]").count()===1, "ÖPNV fehlt im Ansichtsmodus");
   await page.evaluate(() => { const b = document.querySelector("#jPop .jp-body"), t = document.querySelector("#jPop .jp-infs .trbox"); b.scrollTop += t.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom + 4; });

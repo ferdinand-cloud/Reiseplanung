@@ -7271,6 +7271,10 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 /* runde Knöpfe immer gleich breit verteilt, auch die gesetzte Bewertung (Ferdinand 08.12.: „Alignment“); lange Stufe ragt mittig über die eigene Spalte */
 #jPop.jpsh .jp-kl.jp-rk > .jp-k,#jPop.jpsh .jp-kl.jp-rk > .jq-r.set{flex:1 1 0;overflow:visible}
 #jPop.jpsh .jp-rk .jq-r .jq-rt{width:max-content;max-width:none}
+/* × und Stift/Auge der Ort-Details schweben über dem gescrollten Inhalt: immer als helles Glas mit Schatten, auch über dunklen Fotos sichtbar (Ferdinand 08.12.) */
+#jPop.jpsh .jp-wrap > .ag-x,#jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 1px 4px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);color:#1C1C1E}
+:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .ag-x,:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .ag-x,:root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)} }
 /*@@ ende @@*/
 </style>
 </head>
