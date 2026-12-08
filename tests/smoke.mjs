@@ -526,8 +526,10 @@ await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Elemen
   ok(ls && ls.add && !ls.scrim && ls.t==="Standort setzen" && ls.xr && ls.w >= ls.W - 16 && ls.b >= ls.H - 90 && ls.bw >= ls.cw - 40 && ls.en, "Standort setzen nicht als Bereich von unten: "+JSON.stringify(ls));
   await page.fill("#locName", "Testpunkt"); await click("#locForm button[type=submit]"); await page.waitForTimeout(500);
   ok(await rp(`$("catPop").hidden && Object.keys(T().places).some(function(k){ return T().places[k].n==="Testpunkt"; })`), "Standort wird nicht gespeichert oder Bereich bleibt offen");
-  await rp(`closeJPop && closeJPop(); libImport([new File(["x"], "a.jpg", {type:"image/jpeg"})]); true`); await page.waitForTimeout(600);
-  ok(await page.evaluate(() => { const c = document.querySelector("#catPop:not([hidden]) .lib-card"); return !!c && document.getElementById("addMenu").hidden && /Foto einordnen/.test(c.querySelector(".pop-head h4").textContent) && !!c.querySelector("[data-act=libcur]"); }), "Foto einordnen nicht als Bereich von unten");
+  await rp(`closeJPop && closeJPop(); libImport([new File(["x"], "a.jpg", {type:"image/jpeg"})]); true`);
+  await page.waitForFunction(() => !!document.querySelector("#catPop:not([hidden]) .lib-card"), null, {timeout:8000}).catch(() => {}); // Metadaten lesen dauert in der Action länger
+  const lib = await page.evaluate(() => { const c = document.querySelector("#catPop:not([hidden]) .lib-card"); return {c:!!c, am:document.getElementById("addMenu").hidden, h:c ? c.querySelector(".pop-head h4").textContent : "", cur:!!(c && c.querySelector("[data-act=libcur]")), cp:document.getElementById("catPop").hidden, html:document.getElementById("catPop").innerHTML.slice(0, 120)}; });
+  ok(lib.c && lib.am && /Foto einordnen/.test(lib.h) && lib.cur, "Foto einordnen nicht als Bereich von unten "+JSON.stringify(lib));
   await click("#catPop .lib-card .pop-head .x"); await page.waitForTimeout(300);
   ok(await rp(`$("catPop").hidden && LIBP===null`), "× schließt „Foto einordnen“ nicht");
   await rp(`camWhere = window.__cw0; true`);
