@@ -46,8 +46,8 @@ function pfmLoad(force){ var me = acct.user && acct.user.uid; if(!me || !fbDb) r
   var cat = PFME && PFME.uid===me ? PFME.cat : ""; PFME = {uid:me, items:PFME && PFME.uid===me ? PFME.items : null, cat:cat, at:Date.now(), busy:true};
   recCol(me).orderBy("at", "desc").limit(300).get().then(function(qs){ if(!PFME || PFME.uid!==me) return;
     PFME.items = qs.docs.map(function(d){ var v = Object.assign({}, d.data()); v.id = d.id; v.src = "recs"; v.key = "pfo:"+me+"/"+d.id; v.fname = v.name || (PROF && PROF.name) || ""; v.cm = v.cm || []; v.photos = v.photos || []; DC.byKey[v.key] = v; return v; });
-    PFME.busy = false; PFME.at = Date.now(); if(typeof profTab!=="undefined" && (profTab==="tips" || profTab==="ph")) renderProfile(); },
-    function(){ if(PFME){ PFME.busy = false; PFME.items = PFME.items || []; PFME.err = true; } if(profTab==="tips" || profTab==="ph") renderProfile(); }); }
+    PFME.busy = false; PFME.at = Date.now(); if(profOpen) renderProfile(); },   // auch Reiter Reisen: Zahl „Tipps“ im Kopf
+    function(){ if(PFME){ PFME.busy = false; PFME.items = PFME.items || []; PFME.err = true; } if(profOpen) renderProfile(); }); }
 function pfmPubHTML(tab){ if(!PFME || !PFME.items) return fbDb ? "<p class=\"note chi-none\">Lädt …</p>" : chiEmpty("Ohne Verbindung lassen sich deine veröffentlichten Orte nicht laden.");
   if(!PFME.items.length) return chiEmpty(PFME.err ? "Inhalte konnten nicht geladen werden." : "Du hast noch keine Orte veröffentlicht. Veröffentlichte Orte (Freunde oder Alle) erscheinen hier so, wie andere sie sehen.");
   var keep = PFO; PFO = PFME; try { return "<div class=\"pfo-body\">"+(tab==="ph" ? pfoPhHTML() : pfoTipsHTML())+"</div>"; } finally { PFO = keep; } }
