@@ -8,7 +8,7 @@ function sheetOverSync(top){ var tb = topEdge(); document.body.classList.toggle(
 function sheetMidH(){ return Math.round(window.innerHeight*0.5); }
 /* Blatt stufenlos: nach dem Ziehen bleibt es auf der losgelassenen Höhe (sheetPx); kleinste Höhe zeigt noch Griff und Reiter */
 var sheetPx = 0;
-function safeBottom(){ var p = $("sbProbe"); if(!p){ p = document.createElement("div"); p.id = "sbProbe"; p.style.cssText = "position:fixed;bottom:0;left:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none"; document.body.appendChild(p); } return p.offsetHeight || 0; }
+function safeBottom(){ var p = $("sbProbe"); if(!p){ p = document.createElement("div"); p.id = "sbProbe"; p.style.cssText = "position:fixed;bottom:0;left:0;width:0;height:var(--sab);visibility:hidden;pointer-events:none"; document.body.appendChild(p); } return p.offsetHeight || 0; }
 function sheetLow(){ var gh = grab ? grab.offsetHeight : 70; return Math.round(Math.max(PEEK, gh + 18) + safeBottom()); } // kleinste Höhe = Standardansicht (Reiter + Tagesüberschrift); darunter klappt es ein
 function sheetVisible(){ if(desktop.matches) return 0; var h = window.innerHeight; if(sheetPx && sheetState!=="min") return Math.max(sheetLow(), Math.min(sheetFullH(), sheetPx)); return sheetState==="min" ? minVisible() : sheetState==="peek" ? sheetLow() : sheetState==="full" ? sheetFullH() : Math.round(h*0.5); }
 function minVisible(){ var b = $("kvBar"); if(!b || !b.offsetHeight) b = $("sheetOpen"); if(!b || !b.offsetHeight) return MIN; /* Kartenansicht V1: #sheetOpen ist nur noch ein Knopf in der Leiste #kvBar – deren Oberkante zählt */ return Math.round(window.innerHeight - b.getBoundingClientRect().top + 6 + stsLift()); } // stsLift: Element der Startseite über der Planungsleiste (19b)
@@ -20,7 +20,7 @@ function applySheet(){
   var m = /,(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
   sheet.style.transitionDuration = d ? Math.max(.18, Math.min(1.2, d/UPV)).toFixed(3)+"s" : "";
   sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
-  var pb = "calc("+(off+28)+"px + env(safe-area-inset-bottom,0px))";
+  var pb = "calc("+(off+28)+"px + var(--sab))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
 function setSheet(s, px){ if(s==="peek" && !desktop.matches) s = "min"; // nur noch zwei Höhen: die frühere kleine Stufe klappt ein

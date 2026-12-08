@@ -1373,7 +1373,7 @@ function chKbGuess(){ var v = 0; try { v = +(JSON.parse(localStorage.getItem("rp
   var q = innerWidth > innerHeight; return v > 100 && v < CHKB.h0 - 100 ? v : Math.round(Math.max(CHKB.h0 * 0.35, CHKB.h0 - (q ? Math.min(300, CHKB.h0 * 0.6) : 400))); }
 function chKbSave(h){ try { var o = JSON.parse(localStorage.getItem("rp-chkb") || "{}"); o[chKbKey()] = Math.round(h); localStorage.setItem("rp-chkb", JSON.stringify(o)); } catch(e){} }
 var chSbEl = null;
-function chSafeB(){ if(!chSbEl){ chSbEl = document.createElement("div"); chSbEl.style.cssText = "position:fixed;bottom:0;left:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none"; document.body.appendChild(chSbEl); } return chSbEl.offsetHeight; }
+function chSafeB(){ if(!chSbEl){ chSbEl = document.createElement("div"); chSbEl.style.cssText = "position:fixed;bottom:0;left:0;width:0;height:var(--sab);visibility:hidden;pointer-events:none"; document.body.appendChild(chSbEl); } return chSbEl.offsetHeight; }
 function chTyping(){ var el = $("chView"), ae = document.activeElement; return !!(el && chPage && (chOpen || chNewOn) && ae && el.contains(ae) && isTypeField(ae)); }
 /* Höhe des Chat-Inhalts setzen – gleitend wie die iOS-Tastatur statt in einem Sprung. Beim ersten Antippen steht die Zielhöhe
    im selben Moment fest (iOS misst das Feld beim Fokus und verschiebt die Seite nur, wenn es unter der Tastatur läge);

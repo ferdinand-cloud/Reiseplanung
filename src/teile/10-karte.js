@@ -146,7 +146,7 @@ var newList = {open:false, name:""};
 var confirmKey = null, confirmTimer = null;
 var undoSnap = null, toastTimer = null;
 var sheetState = "peek", PEEK = 172, MIN = 30, sideOpen = true;
-(function(){ try { var pr = document.createElement("div"); pr.style.cssText = "position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden"; document.body.appendChild(pr); MIN = 26 + (parseFloat(getComputedStyle(pr).paddingBottom) || 0); pr.remove(); } catch(e){} })();
+(function(){ try { var pr = document.createElement("div"); pr.style.cssText = "position:fixed;bottom:0;height:0;padding-bottom:var(--sab);visibility:hidden"; document.body.appendChild(pr); MIN = 26 + (parseFloat(getComputedStyle(pr).paddingBottom) || 0); pr.remove(); } catch(e){} })();
 // Seitenleiste statt Blatt: breite Bildschirme und Telefone im Querformat
 var desktop = window.matchMedia("(min-width: 900px), (orientation:landscape) and (max-height:500px)");
 document.body.classList.toggle("k2e", !desktop.matches); // Aufbau 2E nur auf dem Telefon hoch (20-karte-aufbau.js)
