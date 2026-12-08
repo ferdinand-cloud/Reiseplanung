@@ -6056,8 +6056,8 @@ await test("Reise-Status und Option: abgeschlossen/aktuell/in Planung, Option oh
   await rp(`tdraft.start = addD(todayKey(), 10); tdraft.end = addD(todayKey(), 13); true`);
   await page.locator("#tForm [type=submit]").click(); await page.waitForTimeout(400);
   ok(await rp(`!T().opt && tripStatus(T())==="plan" && days().length===4`), "Aus Option wird keine geplante Reise");
-  // Profil: Status als Plakette auf der Kachel, Filter nach Status (Mehrfachauswahl)
-  await rp(`var o = newTripObj({name:"Irgendwann Japan", start:"", end:"", orte:[{id:"o_j", n:"Tokio", la:35.68, lo:139.69}], opt:true}); S.trips[o.id] = o; save(); pfStat = {}; openProfile(); true`); await page.waitForTimeout(300);
+  // Profil (Ansicht Kacheln): Status als Plakette auf der Kachel, Filter nach Status (Mehrfachauswahl)
+  await rp(`var o = newTripObj({name:"Irgendwann Japan", start:"", end:"", orte:[{id:"o_j", n:"Tokio", la:35.68, lo:139.69}], opt:true}); S.trips[o.id] = o; save(); pfStat = {}; lsSet("rp-pfview", "grid"); openProfile(); true`); await page.waitForTimeout(300);
   ok(await page.locator("#profView .pf-trip .pf-st").count()===3, "Status-Plakette fehlt auf den Kacheln");
   ok(await page.locator("#profView .pf-trip .pf-st.pfs-opt").count()===1, "Option-Plakette fehlt");
   ok(await page.locator("#profView .pf-trip").first().locator(".pfs-now").count()===1, "Aktuelle Reise steht nicht oben links");
