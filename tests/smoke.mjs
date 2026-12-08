@@ -11772,6 +11772,9 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
     const st = pol.slice(1).map((p, i) => p.a - pol[i].a);
     return {hit, even: Math.max(...pol.map(p => p.d)) - Math.min(...pol.map(p => p.d)) < 2 && Math.max(...st) - Math.min(...st) < 2, pol, inb: rs.every(r => r.left >= 0 && r.right <= innerWidth)}; });
   ok(!fan.hit && fan.even && fan.inb, "Plus-Fächer ungleichmäßig oder Texte überdecken Knöpfe: "+JSON.stringify(fan));
+  // Entwurf 4 (Ferdinand 08.12. 23:53): Text gerade oben links neben jedem Knopf, Karte nur leicht unscharf
+  ok(await page.evaluate(() => [...document.querySelectorAll("#addMenu.kvfan > button:not(.kvf-x)")].every(b => { const c = b.querySelector(".ai").getBoundingClientRect(), l = b.querySelector(".kvf-l").getBoundingClientRect();
+    return l.right <= c.left + 2 && l.top + l.height/2 <= c.top + c.height/2 + 1; }) && parseFloat((getComputedStyle(document.getElementById("kvScrim")).backdropFilter.match(/blur\(([\d.]+)/)||[0,99])[1]) <= 4), "Plus-Fächer: Text nicht oben links oder Hintergrund zu stark verwischt");
   await shot("plus-faecher");
   await rp(`closeMenus(); true`); await page.waitForTimeout(150);
   // Lupe der Leiste = Kartensuche (auf der Karte), erneut = zu
