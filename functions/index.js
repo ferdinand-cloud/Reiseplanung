@@ -100,10 +100,10 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
 });
 
 /* ---------- 2) Notbremse, stufenweise (Sicherheitsprüfung 08.12.2026, K2/K3) ----------
-   Das Budget (Google Cloud › Abrechnung › Budgets, 5 €) meldet sich mehrmals täglich über das Pub/Sub-Thema „budget-notbremse“.
-   Stufe 1 (Kosten ≥ Budget): nur Push aus (srv/bremse.push = false). Wird automatisch wieder an, sobald die Kosten unter dem Budget
+   Das Budget (Google Cloud › Abrechnung › Budgets, 2 €) meldet sich mehrmals täglich über das Pub/Sub-Thema „budget-notbremse“.
+   Stufe 1 (Kosten ≥ 2 €): nur Push aus (srv/bremse.push = false). Wird automatisch wieder an, sobald die Kosten unter dem Budget
            liegen (neuer Monat).
-   Stufe 2 (Kosten ≥ 3 × Budget): Abrechnung des Projekts trennen (Google-Anleitung „Disable billing usage with notifications“).
+   Stufe 2 (Kosten ≥ 5 €): Abrechnung des Projekts trennen (Google-Anleitung „Disable billing usage with notifications“).
            Alle kostenpflichtigen Dienste stoppen, das Projekt fällt auf die kostenlosen Grenzen zurück. Wieder verknüpfen nur von Hand.
    Eigenes Dienstkonto „notbremse“: nur „Projekt-Abrechnungsmanager“ + Firestore (für srv/bremse), kein Recht auf Code. */
 const billing = new CloudBillingClient();

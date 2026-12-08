@@ -14,7 +14,7 @@ Nichts davon legt einen Schlüssel ins Repo. Server-Code geht nur nach deinem Kl
 
 ## 2. Blaze + Budget
 1. Firebase-Konsole › Zahnrad › Nutzung und Abrechnung › Tarif „Blaze“.
-2. https://console.cloud.google.com/billing/budgets › Budget erstellen: nur dieses Projekt, **5 €/Monat**,
+2. https://console.cloud.google.com/billing/budgets › Budget erstellen: nur dieses Projekt, **2 €/Monat**,
    Warnungen bei **50 %, 90 %, 100 %**, E-Mail an Abrechnungsadministratoren an.
 3. Das Häkchen „Pub/Sub-Thema verbinden“ kommt erst in Schritt 4.
 
@@ -33,8 +33,8 @@ Abrechnung und Code zugleich), die schlüssellose Anmeldung für GitHub (nur die
 ## 4. Budget mit der Notbremse verbinden
 Budget aus Schritt 2 bearbeiten › „Pub/Sub-Thema mit diesem Budget verknüpfen“ anhaken › Thema
 `projects/reiseplan-849ef/topics/budget-notbremse` › Speichern.
-- Stufe 1 (Kosten ≥ 5 €): nur Push aus, geht im neuen Monat von selbst wieder an.
-- Stufe 2 (Kosten ≥ 15 €): Abrechnung wird getrennt, das Projekt läuft im Gratis-Rahmen weiter. Wieder verknüpfen nur von Hand.
+- Stufe 1 (Kosten ≥ 2 €): nur Push aus, geht im neuen Monat von selbst wieder an.
+- Stufe 2 (Kosten ≥ 5 €): Abrechnung wird getrennt, das Projekt läuft im Gratis-Rahmen weiter. Wieder verknüpfen nur von Hand.
 
 ## 5. GitHub: Freigabe-Umgebung
 1. https://github.com/ferdinand-cloud/Reiseplanung/settings/environments › „New environment“ › Name `produktion`.

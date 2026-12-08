@@ -44,12 +44,11 @@ test("inhalt ohne Vorschau: kein Text auf dem Sperrbildschirm", () => {
   assert.equal(inhalt(g, { from: "a", t: "Geheim" }, "g1", false).body, "Anna: Neue Nachricht");
 });
 test("bremsStufe: stufenweise", () => {
-  assert.equal(bremsStufe({ costAmount: 4.5, budgetAmount: 5 }), 0);
-  assert.equal(bremsStufe({ costAmount: 5, budgetAmount: 5 }), 1);
-  assert.equal(bremsStufe({ costAmount: 14.9, budgetAmount: 5 }), 1);
-  assert.equal(bremsStufe({ costAmount: 15, budgetAmount: 5 }), 2);
+  assert.equal(bremsStufe({ costAmount: 1.99, budgetAmount: 2 }), 0);
+  assert.equal(bremsStufe({ costAmount: 2, budgetAmount: 2 }), 1);
+  assert.equal(bremsStufe({ costAmount: 4.99, budgetAmount: 2 }), 1);
+  assert.equal(bremsStufe({ costAmount: 5, budgetAmount: 2 }), 2);
   assert.equal(bremsStufe({}), -1);
-  assert.equal(bremsStufe({ costAmount: 1, budgetAmount: 0 }), -1);
 });
 test("rate: höchstens MAX_PRO_MIN je Minute", () => {
   let rl = null; const T0 = 60000 * 1000;

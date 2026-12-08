@@ -9,8 +9,9 @@
 export const MAX_EMPF = 50;        // mehr Empfänger je Nachricht nie (Kostenbremse)
 export const MAX_GERAETE = 5;      // höchstens so viele Geräte je Person
 export const MAX_ALTER_MS = 10 * 60 * 1000; // ältere Nachrichten (z. B. nachgeholte Ereignisse) nicht mehr melden
-export const MAX_PRO_MIN = 20;     // höchstens so viele Push-auslösende Nachrichten je Absender und Minute
-export const STUFE2_FAKTOR = 3;    // Notbremse Stufe 2 (Abrechnung trennen) erst ab dem 3-fachen Budget
+export const MAX_PRO_MIN = 100;    // höchstens so viele Push-auslösende Nachrichten je Absender und Minute
+export const STUFE1_EUR = 2;       // Notbremse Stufe 1 (nur Push aus) ab 2 € im Monat (Ferdinand 08.12.2026)
+export const STUFE2_EUR = 5;       // Notbremse Stufe 2 (Abrechnung trennen) ab 5 € im Monat
 
 /** Soll diese Nachricht überhaupt eine Mitteilung auslösen? */
 export function meldenswert(msg, jetzt = Date.now()) {
@@ -71,11 +72,12 @@ export function abo(d) {
 }
 
 /** Budget-Meldung (Pub/Sub) auswerten → Stufe der Notbremse.
-    0 = im Rahmen (Push wieder an, z. B. im neuen Monat) · 1 = Budget erreicht → nur Push aus · 2 = 3-faches Budget → Abrechnung trennen */
+    Feste Grenzen in der Währung des Rechnungskontos (€), unabhängig von der Budgethöhe (Budget in Google: 2 €).
+    0 = unter 2 € (Push wieder an, z. B. im neuen Monat) · 1 = ab 2 € → nur Push aus · 2 = ab 5 € → Abrechnung trennen */
 export function bremsStufe(daten) {
-  if (!daten || typeof daten.costAmount !== "number" || typeof daten.budgetAmount !== "number" || !(daten.budgetAmount > 0)) return -1; // unbekannt: nichts tun
-  if (daten.costAmount >= daten.budgetAmount * STUFE2_FAKTOR) return 2;
-  if (daten.costAmount >= daten.budgetAmount) return 1;
+  if (!daten || typeof daten.costAmount !== "number") return -1; // unbekannt: nichts tun
+  if (daten.costAmount >= STUFE2_EUR) return 2;
+  if (daten.costAmount >= STUFE1_EUR) return 1;
   return 0;
 }
 
