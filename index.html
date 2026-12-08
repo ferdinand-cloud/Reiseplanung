@@ -6533,7 +6533,7 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .edpen{border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sr-fill,var(--fill));color:var(--ink);cursor:pointer}
 .edpen svg{width:17px;height:17px}
 .card .edpen.cpen{position:absolute;top:18px;right:calc(max(14px,env(safe-area-inset-right,0px)) + 44px);width:36px;height:36px;z-index:2}
-.card:has(> .cpen) .ch{padding-right:90px !important}
+.card:has(.cpen) .ch{padding-right:90px !important}
 .jp-wrap > .edpen.jpen{position:absolute;top:14px;right:58px;width:36px;height:36px;z-index:5;background:var(--jf,var(--fill))}
 #jPop.jpsh:has(.jpen) .jp-head{padding-right:90px}
 #body .dh2 .dpen{flex:none;width:46px;height:46px;margin:0;background:var(--fill)}
@@ -6951,6 +6951,16 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #body .k2plan ol.plan > li.ht.hx .h{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:var(--fill);color:var(--muted);font:600 11px/1 var(--f-body)}
 #body .k2plan ol.plan > li.ht.hx b{font:500 13.5px/1.3 var(--f-body);color:var(--muted)}
 #body .k2plan ol.plan > li.ht.hx .sub{font-size:12.5px}
+/* Ortskarte: × und Stift fahren mit der Karte (klebende Kopfzeile ohne Höhe statt absolut am Scroll-Bereich, 08.12.2026) */
+.card > .ctop{display:contents}
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  .card > .ctop{display:block;position:sticky;top:0;z-index:3;height:0;pointer-events:none;
+    margin:0 0 -10px}
+  /* Lage wie vorher (18 px unter der Kartenkante, 14 px vom Rand): relativ zur Inhaltsfläche (Rand oben 20, seitlich 16) */
+  .card > .ctop > .x,.card > .ctop > .edpen{pointer-events:auto;top:-2px !important}
+  .card > .ctop > .x{right:-2px !important}
+  .card > .ctop > .edpen.cpen{right:42px !important}
+}}
 /*@@ ende @@*/
 </style>
 </head>
@@ -21670,7 +21680,12 @@ function renderGo(live){
   goSt.html = h; cp.innerHTML = h; cp.hidden = false;
   if(open){ var nc = cp.querySelector(".pop-card"); if(nc){ nc.style.setProperty("animation", "none", "important"); nc.scrollTop = st; } }
 }
-function renderCard(){
+/* × und Stift der Ortskarte liegen in einer klebenden Kopfzeile (.ctop) IN der Karte, damit sie beim Einfahren und Herunterziehen
+   mit der Karte mitfahren – auf dem iPhone blieben absolut gesetzte Knöpfe sonst stehen (Ferdinand 08.12.2026) */
+function renderCard(){ renderCardIn(); var el = $("card"); if(!el || el.hidden) return;
+  var bs = [].filter.call(el.children, function(c){ return c.matches(".x,.edpen"); }); if(!bs.length) return;
+  var w = document.createElement("div"); w.className = "ctop"; el.insertBefore(w, el.firstChild); bs.forEach(function(b){ w.appendChild(b); }); }
+function renderCardIn(){
   var el = $("card");
   if(!sel){ el.hidden = true; return; }
   if(sel==="poi" && poiSel){ el.innerHTML = poiCard(); el.hidden = false; placeFloating(); return; }

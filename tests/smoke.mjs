@@ -10293,12 +10293,30 @@ await test("Ort-Detail als Bereich von unten (Entwurf 1 · Ruhig wie die Ortslei
   await rp(`closeJPop(); setTripMode("edit"); true`);
 });
 
+await test("Ortskarte: × und Stift liegen auf der Karte und fahren beim Einfahren und Herunterziehen mit", async () => {
+  await seed();
+  await rp(`select("p1"); true`); await page.waitForTimeout(40);
+  const d = () => page.evaluate(() => { const c = document.getElementById("card"), x = c.querySelector(".x"); return x ? Math.round(x.getBoundingClientRect().top - c.getBoundingClientRect().top) : null; });
+  const d0 = await d(); await page.waitForTimeout(600); const d1 = await d();
+  ok(d0!==null && Math.abs(d0 - d1) < 2 && d1 > 8 && d1 < 30, "× fährt beim Einfahren nicht mit der Karte: "+d0+" / "+d1);
+  ok(await page.evaluate(() => !!document.querySelector("#card > .ctop > .x")), "× nicht in der Kopfzeile der Karte");
+  // Karte nach unten ziehen (Wegwischen) – × bleibt an der Karte
+  const b = await page.locator("#card h3").first().boundingBox();
+  await page.mouse.move(b.x + 40, b.y + 5); await page.mouse.down(); await page.mouse.move(b.x + 40, b.y + 60, {steps:6});
+  const d2 = await d(); await page.mouse.move(b.x + 40, b.y + 5, {steps:3}); await page.mouse.up(); await page.waitForTimeout(400);
+  ok(Math.abs(d2 - d1) < 2, "× bleibt beim Herunterziehen stehen: "+d1+" / "+d2);
+  // nach dem Scrollen in der Karte weiter oben sichtbar
+  await page.evaluate(() => { document.getElementById("card").scrollTop = 200; }); await page.waitForTimeout(100);
+  ok(Math.abs(await d() - d1) < 2, "× scrollt mit dem Inhalt weg");
+  await page.locator("#card .x").click(); await page.waitForTimeout(300);
+  ok(await rp(`$("card").hidden`), "× schließt die Karte nicht");
+});
 await test("Stift im Ansichtsmodus: Ortskarte, Details und Tageskopf starten das Bearbeiten an derselben Stelle (nicht für Beobachter)", async () => {
   // Ferdinand 07.12.: Besitzer, Admins und Mitreisende sollen in der Ansicht per Stift direkt bearbeiten (Fotos, Notizen …)
   await seed();
   await rp(`setTripMode("view"); renderAll(); sel = null; select("p4"); true`); await page.waitForTimeout(400);
   await shot("stift-ortskarte");
-  const c = await page.evaluate(() => { const p = document.querySelector("#card .edpen"), x = document.querySelector("#card > .x"); if(!p || !x) return null; const a = p.getBoundingClientRect(), b = x.getBoundingClientRect(), h = document.querySelector("#card .cht h3").getBoundingClientRect(); return {gap:b.left - a.right, top:Math.abs(a.top - b.top), h:h.right <= a.left + 1}; });
+  const c = await page.evaluate(() => { const p = document.querySelector("#card .edpen"), x = document.querySelector("#card .x"); if(!p || !x) return null; const a = p.getBoundingClientRect(), b = x.getBoundingClientRect(), h = document.querySelector("#card .cht h3").getBoundingClientRect(); return {gap:b.left - a.right, top:Math.abs(a.top - b.top), h:h.right <= a.left + 1}; });
   ok(c && c.gap >= 4 && c.gap <= 14 && c.top < 2 && c.h, "Stift an der Ortskarte fehlt oder liegt nicht links neben dem × "+JSON.stringify(c));
   ok(await page.locator("#body .dh2 .dpen").count()===1 && await page.locator("#k2h .k2pen").count()===1, "Stift im Tageskopf fehlt");
   await rp(`sel = null; renderCard(); setSheet("mid"); true`); await page.waitForTimeout(400); await shot("stift-tageskopf");
