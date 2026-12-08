@@ -6988,3 +6988,8 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 .dp-r:disabled{opacity:.5;cursor:default}
 .dp-r:not(:disabled):active{background:color-mix(in srgb,var(--muted) 14%,transparent)}
 .dp-r:focus{outline:none}.dp-r:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* Werkzeuge im Karten-Menü (3D, Tagesroute, Privatsphäre) leicht abgesetzt von „Auf der Karte“: weiße Insel, graue Kreise (Ferdinand 08.12., Entwurf E) */
+body.k2e .ltools{background:var(--pg-isl,#fff);border-radius:18px;padding:14px 4px 12px;margin:6px 0 18px;box-shadow:0 1px 2px rgba(0,0,0,.05),inset 0 0 0 .5px var(--line,rgba(60,60,67,.12))}
+body.k2e .ltools .lt-c{width:46px;height:46px;background:var(--fill,rgba(118,118,128,.12));box-shadow:none}
+body.k2e .ltools .lt-c svg{width:21px;height:21px}
+body.k2e .ltools .lt-k[aria-checked="true"] .lt-c{background:var(--accent);color:var(--onac,#fff)}

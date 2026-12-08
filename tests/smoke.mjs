@@ -10175,6 +10175,7 @@ await test("Karten-Menü: Privatsphäre auch im Ansichtsmodus bedienbar", async 
   await rp(`closeMenus(); $("layersBtn").click(); true`); await page.waitForTimeout(400);
   await rp(`k2Tools(); true`);
   ok(await rp(`!!document.querySelector("#lTools [data-act=k2ghost]")`), "Privatsphäre-Kachel fehlt im Karten-Menü (Ansicht)");
+  ok(await rp(`var t = $("lTools"), cs = getComputedStyle(t), c = getComputedStyle(t.querySelector(".lt-c")); parseFloat(cs.borderTopLeftRadius) >= 16 && cs.backgroundColor !== "rgba(0, 0, 0, 0)" && parseFloat(c.width) === 46`), "Werkzeuge nicht als weiße Insel mit grauen Kreisen abgesetzt");
   await rp(`setGhost(true); true`);
   ok(await rp(`ghostOn() && $("ghostBtn").classList.contains("on")`), "Privatsphäre lässt sich in der Ansicht nicht einschalten");
   await rp(`setGhost(false); closeMenus(); T().fin = 0; save(); renderAll(); true`);
