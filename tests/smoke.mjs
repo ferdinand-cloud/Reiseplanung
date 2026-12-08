@@ -291,6 +291,36 @@ await test("Navigationsleiste unten: deckendes Formular (Neue Reise) blendet die
   ok(await visible("#tripPop #tForm"), "Neue Reise nicht offen");
   ok(await page.evaluate(() => document.body.classList.contains("nbh") && getComputedStyle(document.querySelector(".top")).visibility==="hidden"), "Leiste über dem Formular Neue Reise sichtbar");
 });
+await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen klein, Inhalt hinter der Kapsel nicht antippbar", async () => {
+  await seed();
+  const g = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById("tabbar")); const p = document.querySelector("#tbMap svg path");
+    return {bf:cs.backdropFilter||cs.webkitBackdropFilter, bg:cs.backgroundImage, sw:parseFloat(getComputedStyle(p).strokeWidth)}; });
+  ok(/blur/.test(g.bf) && /rgba\(255, 255, 255, 0\.(4|1|2|3)/.test(g.bg), "Leiste nicht durchscheinend: "+JSON.stringify(g));
+  ok(g.sw < 1.8, "Symbole nicht feiner: "+g.sw);
+  // Seite scrollen: nach unten → klein, nach oben → groß
+  await rp(`openProfile(); true`); await page.waitForTimeout(700);
+  await page.evaluate(() => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; const f = document.createElement("div"); f.style.height = "2000px"; f.id = "nbFill"; v.appendChild(f); });
+  await page.waitForFunction(() => !document.body.classList.contains("nbo") && document.getElementById("tabbar").getBoundingClientRect().width > 300, null, {timeout:4000}).catch(() => {});
+  const W0 = await page.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().width);
+  for(const y of [60, 160, 300]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(450);
+  const W1 = await page.evaluate(() => [document.body.classList.contains("nbsm"), document.getElementById("tabbar").getBoundingClientRect().width]);
+  ok(W1[0] && W1[1] <= 272 && W0 > 300, "Leiste wird beim Scrollen nach unten nicht klein: "+JSON.stringify([W0, W1]));
+  for(const y of [250, 180]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(450);
+  ok(!(await page.evaluate(() => document.body.classList.contains("nbsm"))), "Leiste wird beim Scrollen nach oben nicht wieder groß");
+  // Inhalt hinter/unter der Kapsel: nicht antippbar; darüber schon; die Leiste selbst bleibt bedienbar
+  await page.evaluate(() => { const b = document.createElement("button"); b.id = "nbT"; b.style.cssText = "position:fixed;left:0;right:0;bottom:0;height:200px;z-index:25;background:transparent;border:0"; window.__nbT = 0; b.onclick = () => window.__nbT++; document.body.appendChild(b); });
+  const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, l:b.left, ri:b.right, b:b.bottom}; });
+  await page.mouse.click(4, r.t + 10); await page.mouse.click(200, r.b + 12);
+  await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__nbT) === 0, "Inhalt neben/unter der Kapsel lässt sich antippen");
+  await page.mouse.click(200, r.t - 30); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__nbT) === 1, "Inhalt über der Kapsel lässt sich nicht antippen");
+  await page.evaluate(() => document.getElementById("nbT").remove());
+  await page.locator("#tbMap").click(); await page.waitForTimeout(500);
+  ok(await rp(`!document.querySelector(".profview:not([hidden])") && !document.body.classList.contains("nbsm")`), "Leiste nach dem Scrollen nicht bedienbar oder bleibt klein");
+}, {safe:{top:47, bottom:34}});
 await test("Navigationsleiste unten: Telefon quer und Laptop behalten die Leiste oben", async () => {
   await seed();
   const r = await page.evaluate(() => { const b = document.getElementById("tabbar").getBoundingClientRect(); return {t:b.top, k2:document.body.classList.contains("k2e")}; });
@@ -4044,6 +4074,38 @@ await test("Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst n
   }
 });
 
+await test("Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur nach unten, ohne späteres Nachspringen (KI, Passwort, Foto-Kommentar; Regel 08.12.)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; 1`);
+  const H = page.viewportSize().height, VH = H - 380;
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const cases = [
+    ["KI", `openAiChat()`, "#aiTa", `var a = $("aiPop"); if(a && !a.hidden) a.click()`],
+    ["Passwort", `pwOpen("")`, "#pwNew2", `pwClose()`],
+    ["Text zum Foto", `captPrompt(["ph_a"], true)`, "#capPop textarea, #capPop input[type=text]", `$("capPop").hidden = true; $("capPop").innerHTML = ""`]
+  ];
+  for(const [name, open, fsel, close] of cases){
+    await rp(`closeMenus(); `+open+`; 1`); await page.waitForTimeout(120); await settle();
+    await rp(`(document.activeElement && document.activeElement.blur && document.activeElement.blur(), 1)`); await page.waitForTimeout(150);
+    const fl = page.locator(fsel).last(); const y0 = (await fl.boundingBox()).y;
+    await fl.tap(); await page.waitForTimeout(450);
+    await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+    await page.waitForTimeout(700); await settle();
+    const y1 = (await fl.boundingBox()).y;
+    ok(y1 + 30 <= VH && y1 < y0 - 100, name+": Feld nicht über der Tastatur "+JSON.stringify({y0, y1, VH}));
+    // Tastatur geht zu: Fokus weg, iOS meldet die neue Höhe erst am Ende
+    const ys = await page.evaluate(async (s) => { const f = document.activeElement; f.blur(); const out = []; const t0 = performance.now();
+      while(performance.now() - t0 < 420){ await new Promise(r => requestAnimationFrame(r)); out.push([Math.round(performance.now() - t0), Math.round(f.getBoundingClientRect().y)]); } return out; }, fsel);
+    const at = ms => (ys.find(p => p[0] >= ms) || ys[ys.length-1])[1];
+    ok(at(120) > y1 + 40, name+": Feld bewegt sich nicht gleich mit der Tastatur: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
+    ok(Math.abs(at(400) - y0) <= 3, name+": Feld nach 0,4 s nicht unten angekommen "+JSON.stringify({y0, end:at(400)}));
+    await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await settle();
+    const y2 = (await fl.boundingBox()).y;
+    ok(Math.abs(y2 - at(400)) <= 2, name+": Feld springt nach dem Schließen der Tastatur nochmal "+JSON.stringify({mid:at(400), end:y2}));
+    await rp(close+"; 1").catch(() => {}); await page.waitForTimeout(150);
+  }
+});
+
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);
@@ -7631,11 +7693,10 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   ok(p1.y >= 40, "Kommentarbereich reicht über den Kopf mit ×: "+p1.y);
   await page.keyboard.type("Toll"); ok(await page.inputValue("#phcIn")==="Toll", "Eingabe kommt nicht an");
   await shot("tastatur-foto-kommentar");
-  // Schließen: Fokus weg, Tastatur noch da → bleibt; Tastatur zu → wieder unten
-  await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(200);
-  const pm = await page.locator("#pvLayer .pv-panel").boundingBox();
+  // Schließen (Regel 08.12.): Fokus weg → Feld fährt sofort MIT der Tastatur nach unten, nicht erst danach
+  await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(400);
   const fm = await page.locator("#phcIn").boundingBox();
-  ok(Math.abs(fm.y - f.y) <= 2, "Feld springt schon, bevor die Tastatur zu ist: "+JSON.stringify([f.y, fm.y]));
+  ok(fm.y > f.y + 100, "Feld fährt nicht mit der Tastatur nach unten (wartet, bis sie ganz weg ist): "+JSON.stringify([f.y, fm.y]));
   await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await kbSettle();
   const p2 = await page.locator("#pvLayer .pv-panel").boundingBox();
   ok(Math.abs(p2.y + p2.height - H) <= 1, "Kommentarbereich nach dem Schließen nicht wieder unten: "+JSON.stringify(p2));
@@ -7726,7 +7787,7 @@ await test("Neue Reise (Bereich von unten): Tastatur – Fläche öffnet in voll
     const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("tripPop")), c = getComputedStyle(document.querySelector("#tripPop .ag-card")), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
       return {obf:o.backdropFilter || o.webkitBackdropFilter || "none", cbg:c.backgroundColor, hbg:h.backgroundColor}; });
     ok(/none/.test(st.obf) && !/rgba\(.*, 0\.[0-8]\d*\)$/.test(st.cbg) && st.cbg===st.hbg, scheme+": Hintergrund unscharf oder Fläche durchsichtig/zweifarbig "+JSON.stringify(st));
-    ok(Math.abs(b0.y + b0.height - (H - await LIFT())) <= 1, scheme+": Fläche nicht unten angedockt");
+    ok(Math.abs(b0.y + b0.height - H) <= 1, scheme+": Fläche nicht unten angedockt (Neue Reise deckt, Leiste weg)");
     await shot("neue-reise-sheet-"+scheme);
     ok(b0.y <= 120, scheme+": Fläche öffnet nicht in voller Höhe "+JSON.stringify(b0));
     const f0 = await page.locator("#tForm [data-f=name]").boundingBox();
@@ -10491,6 +10552,7 @@ await test("Detail-Pop-up passt mit vielen Fotos ins Fenster, × erreichbar (sch
 await test("Reise bearbeiten: öffnet als Bereich von unten (Griff, × rechts, Titel mittig, Sichern unten über die volle Breite)", async () => {
   await seed();
   await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me"], roles:{u_me:"owner"}}; tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(500);
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // Einfahren (1050 px/s ≈ 0,75 s) abwarten – unter Last reichten 500 ms nicht
   ok(await visible("#tripPop .sh-head") && await page.locator("#tripPop .ag-x").count()===0, "Kopf fehlt oder doppeltes ×");
   const st = await page.evaluate(() => { const c = document.querySelector("#tripPop .ag-card").getBoundingClientRect(), x = document.querySelector("#tripPop .sh-head [data-act=tcancel]").getBoundingClientRect(), g = document.querySelector("#tripPop .sh-foot [type=submit]").getBoundingClientRect(), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
     return {bot:Math.round(innerHeight - c.bottom), w:Math.round(c.width), W:innerWidth, xl:x.left > c.right - c.width/3, gr:g.width > c.width - 40 && c.bottom - g.bottom < 60, pos:h.position, foot:document.querySelectorAll("#tripPop .tf-foot").length}; });
