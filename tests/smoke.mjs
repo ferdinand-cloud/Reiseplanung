@@ -9972,8 +9972,10 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   ok(await rp(`profTab`)==="tips", "Nach links wischen wechselt nicht zum Symbol-Reiter Tipps: "+await rp(`profTab`));
   await swipe(100, 300, y);
   ok(await rp(`profTab`)==="mine", "Nach rechts wischen führt nicht zurück");
-  await swipe(100, 300, y);
-  ok(await rp(`profTab`)==="mine", "Am ersten Reiter darf Wischen nichts ändern");
+  // am ersten Reiter: Seitenwischen (21b) führt zur Seite links daneben in der Leiste, der Reiter bleibt
+  await swipe(100, 300, y); await page.waitForTimeout(300);
+  ok(await rp(`profTab`)==="mine" && await rp(`!profOpen && (ntPage || chPage)`), "Am ersten Reiter führt Wischen nach rechts nicht zur vorigen Seite der Leiste");
+  await rp(`openProfile()`); await page.waitForTimeout(400);
   // kurzer Zug: bleibt, Inhalt springt zurück
   await swipe(250, 210, y);
   ok(await rp(`profTab`)==="mine" && await page.evaluate(() => [].every.call(document.querySelectorAll("#profView > *"), n => !n.style.transform)), "Kurzer Zug wechselt oder lässt Verschiebung zurück");
@@ -9987,6 +9989,65 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   ok(await page.waitForFunction(() => !!document.querySelector("#profView .pfo-tb.on[data-v=ph]"), null, {timeout:2000}).then(() => true, () => false), "Symbol-Reiter Fotos reagiert nicht auf Antippen");
   await page.waitForTimeout(600);
   ok(await page.evaluate(() => !document.querySelector(".fx-pill,.fx-seg")), "Gleit-Auswahl bleibt zurück");
+});
+
+await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte nur vom rechten Rand", async () => {
+  await seed(); await page.waitForTimeout(300);
+  const cdp = await page.context().newCDPSession(page);
+  const W = await page.evaluate(() => innerWidth);
+  const swipe = async (x0, x1, y, n) => { n = n || 8; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1-x0)*i/n, y:y + i}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450); };
+  const now = () => rp(`swpNow()`);
+  const clean = () => page.evaluate(() => !document.querySelector(".swb-gh,.swb-dim,.swp-in") && [].every.call(document.querySelectorAll(".profview"), e => !e.style.translate));
+  await rp(`setSheet("min")`); await page.waitForTimeout(400);
+  ok(await now()==="tbMap", "Start nicht auf der Karte");
+  const c0 = await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
+  // mitten auf der Karte: Karte wird verschoben, keine Seite
+  await swipe(250, 60, 420);
+  ok(await now()==="tbMap", "Wischen mitten auf der Karte wechselt die Seite");
+  ok(await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`)!==c0, "Karte lässt sich nicht mehr verschieben");
+  // vom rechten Rand: kurzer Zug federt zurück, Karte bleibt stehen
+  await page.waitForTimeout(1200); const c1 = await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
+  await swipe(W - 6, W - 50, 420, 3);
+  ok(await now()==="tbMap" && await clean(), "Kurzer Zug vom Rand bleibt nicht auf der Karte oder lässt Reste zurück");
+  ok(await rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`)===c1, "Karte wandert beim Wischen vom Rand mit");
+  // vom rechten Rand weit: Besucht
+  await swipe(W - 6, 60, 420);
+  ok(await now()==="tbList" && await clean(), "Wischen vom rechten Rand der Karte öffnet nicht „Besucht“: "+await now());
+  ok(await page.evaluate(() => document.querySelector("#tabbar .tb.on").id)==="tbList", "Leiste zeigt nicht „Besucht“ als gewählt");
+  // weiter nach links: Entdecken, Suche (ohne Tastatur), dann zurück
+  await swipe(320, 40, 560);
+  ok(await now()==="tbDisc", "Von „Besucht“ nach links wischen öffnet nicht „Entdecken“: "+await now());
+  await swipe(320, 40, 560);
+  ok(await now()==="tbSearch", "Von „Entdecken“ nach links wischen öffnet nicht die Suche: "+await now());
+  await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.id!=="gsIn"), "Hereingewischte Suche öffnet die Tastatur");
+  await swipe(60, 340, 560);
+  ok(await now()==="tbDisc", "Nach rechts wischen führt nicht zurück zu „Entdecken“");
+  await rp(`openLsPage()`); await page.waitForTimeout(300);
+  // kurzer Zug auf einer Seite: bleibt
+  await swipe(200, 170, 560, 3);
+  ok(await now()==="tbList" && await clean(), "Kurzer Zug auf „Besucht“ wechselt oder lässt Reste zurück");
+  // senkrecht: kein Wechsel
+  await swipe(200, 205, 600, 3); 
+  ok(await now()==="tbList", "Senkrechtes Wischen wechselt die Seite");
+  // nach rechts: zurück zur Karte
+  await swipe(60, 340, 560);
+  ok(await now()==="tbMap" && await clean() && await rp(`!lsPage`), "Von „Besucht“ nach rechts wischen führt nicht zur Karte");
+  // mit offenem Tagesplan-Bereich kein Seitenwechsel vom Rand
+  await rp(`setSheet("half")`); await page.waitForTimeout(300);
+  await swipe(W - 6, 60, 200);
+  ok(await now()==="tbMap", "Bei offenem Bereich von unten wechselt der Rand die Seite");
+  await rp(`setSheet("min")`); await page.waitForTimeout(300);
+  // Chats → nächste Seite rechts (Mitteilungen oder Profil)
+  await rp(`openChPage()`); await page.waitForTimeout(400);
+  await swipe(320, 40, 500);
+  ok(["bellBtn", "tbProf"].includes(await now()) && await clean(), "Von „Chats“ nach links wischen öffnet nicht die nächste Seite: "+await now());
+  // letzte Seite: nach links passiert nichts
+  await rp(`openProfile()`); await page.waitForTimeout(400);
+  await swipe(320, 40, 150);
+  ok(await now()==="tbProf" && await clean(), "Auf der letzten Seite (Profil) wechselt Wischen nach links");
 });
 
 await test("Design: Seiten der Leiste als mattes Glas, darunter keine Knöpfe als Schemen, Chats deckend", async () => {

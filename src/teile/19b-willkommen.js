@@ -54,7 +54,7 @@ function welcShow(force){
   if(!force){ if(!WELC.auto || WELC.shown) return false; var last = +(lsGet("rp-welc-at") || 0); if(Date.now() - last < WELC.gap) return false; }
   var p = welcPick(); if(!p) return false; var d = welcData(p); if(!d) return false;
   WELC.shown = true; WELC.on = true; WELC.id = p.id; WELC.run = p.run; WELC.day = d.D.key; lsSet("rp-welc-at", String(Date.now()));
-  var el = $("welc"); if(!el){ el = document.createElement("div"); el.id = "welc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Willkommen"); document.body.appendChild(el); welcWire(el); }
+  var el = $("welc"); if(!el){ el = document.createElement("div"); el.id = "welc"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Willkommen"); el.setAttribute("data-nowisch", ""); document.body.appendChild(el); welcWire(el); }
   el.className = p.run ? "run" : "next"; el.innerHTML = welcHTML(p, d); el.hidden = false; document.body.classList.add("welc-on");
   var im = el.querySelector(".wl-hero img"); if(im){ im.addEventListener("load", function(){ im.classList.add("in"); }); fillPhotos(el); }
   requestAnimationFrame(function(){ el.classList.add("on"); });
