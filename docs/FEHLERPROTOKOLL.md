@@ -13,7 +13,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Lösung:** Knopf nur noch ohne Anmeldung ausblenden (`b.hidden = !acct.user`), nicht mehr an `isRO()` gekoppelt. Damit ist Privatsphäre in Ansicht und Planung (und als Beobachter) gleich bedienbar.
 
-**Version:** v773 · **Test:** „Karten-Menü: Privatsphäre auch im Ansichtsmodus bedienbar“.
+**Version:** v774 · **Test:** „Karten-Menü: Privatsphäre auch im Ansichtsmodus bedienbar“.
 
 ---
 
