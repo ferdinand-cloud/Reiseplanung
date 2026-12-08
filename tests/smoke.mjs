@@ -331,6 +331,7 @@ await test("Navigationsleiste unten: Ort-Detailansicht mit Kommentarfeld endet �
     const L = await LIFT();
     ok(r.w && Math.abs(r.w.b - (r.H - L)) <= 2 && r.w.l===8, lbl+": Detailansicht endet nicht über der Kapsel "+JSON.stringify(r));
     if(r.f) ok(r.f.b <= r.bar.t - 6, lbl+": Kommentarfeld unter der Kapsel "+JSON.stringify(r));
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector("#jPop .ag-card.jp")).borderBottomLeftRadius==="26px"), lbl+": Detailansicht unten eckig statt gerundet");
     ok(r.cv==="hidden" || r.c.b <= r.w.t - 4, lbl+": Kartenknöpfe hinter der Detailansicht "+JSON.stringify(r));
     return r; };
   await rp(`META.t_test = {owner:"u_me", members:["u_me","u_anna"], memberEmails:{}, invites:[], viewers:[], viewInvites:[]}; KNOWN.t_test = 1; T().notes = {p4:"gutes Preis-Leistungs-Verhältnis und schön von innen zum Sitzen"}; renderAll(); openJPop("p4", dayOf("p4")); true`);
