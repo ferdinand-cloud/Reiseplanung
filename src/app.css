@@ -7062,3 +7062,5 @@ body.k2e .ltools{background:var(--pg-isl,#fff);border-radius:18px;padding:14px 4
 body.k2e .ltools .lt-c{width:46px;height:46px;background:var(--fill,rgba(118,118,128,.12));box-shadow:none}
 body.k2e .ltools .lt-c svg{width:21px;height:21px}
 body.k2e .ltools .lt-k[aria-checked="true"] .lt-c{background:var(--accent);color:var(--onac,#fff)}
+/* Reise-Menü: × und Lupe mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786) */
+#tripMenu button.tm-x,#tripMenu button.tm-sq{justify-content:center;align-content:center;text-align:center}
