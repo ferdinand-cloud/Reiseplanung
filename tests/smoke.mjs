@@ -7425,8 +7425,15 @@ await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übern
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} true`);
   // Tageskopf: Knopf „Tag im Chat schicken“ → Freund wählen → Chat mit Tageskarte als Entwurf
-  await rp(`openDayMore(cur, $("k2h").querySelector(".k2x")); true`); await page.waitForTimeout(150); await page.tap("#jpMenu [data-act=dayshare]"); await page.waitForTimeout(250);
-  ok(await rp(`!!document.querySelector("[data-act=chdayto][data-uid=u1]")`), "Freunde-Auswahl für den Tag fehlt");
+  // seit 08.12.: Kreiskachel „Teilen“ rechts neben Vorschau im Pop-up „Tag wählen“ (das ⋯ entfällt)
+  await click("#k2h .k2day"); await page.waitForTimeout(400);
+  const acts = await rp(`[].map.call(document.querySelectorAll("#catPop .dp-acts > button"), function(b){ return b.querySelector(".dp-l").textContent; }).join("|")`);
+  ok(/\|Teilen$/.test(acts), "Teilen nicht als letzte Kreiskachel im Pop-up Tag wählen: "+acts);
+  const ctr = await rp(`(function(){ var a = document.querySelector("#catPop .dp-acts"), bs = a.querySelectorAll(":scope > button"), r = a.getBoundingClientRect(), f = bs[0].getBoundingClientRect(), l = bs[bs.length-1].getBoundingClientRect(); return Math.abs((f.left - r.left) - (r.right - l.right)); })()`);
+  ok(ctr < 3, "Kreiskacheln nicht zentriert: "+ctr);
+  await shot("tag-waehlen-teilen");
+  await page.tap("#catPop [data-act=dayshare]"); await page.waitForTimeout(350);
+  ok(await rp(`$("catPop").hidden && !!document.querySelector("[data-act=chdayto][data-uid=u1]")`), "Freunde-Auswahl für den Tag fehlt");
   await page.tap("[data-act=chdayto][data-uid=u1]");
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && !!document.querySelector("#chDraftBox .ch-dy")`), null, {timeout:4000});
   ok(await rp(`var b = $("chDraftBox").textContent; b.includes("Katz Deli") && b.includes("3 Stopps")`), "Entwurf zeigt den Tag nicht: "+await rp(`$("chDraftBox").textContent`));

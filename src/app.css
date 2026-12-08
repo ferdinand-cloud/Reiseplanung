@@ -7207,3 +7207,5 @@ li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2p
 #jpMenu[data-kind=dctgt] .sc-btns small{font:500 14px/1 var(--f-body);color:var(--muted);display:flex;align-items:center;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #jpMenu[data-kind=dctgt] .sc-btns small.sc-cur{color:var(--accent);display:block}
 #jpMenu[data-kind=dctgt] .sc-btns small::after{color:var(--muted);opacity:.7}
+/* Tag wählen: alle Kreiskacheln gleich (Vorschau-Symbol nicht kleiner/grauer als Teilen), Ferdinand 08.12.2026 */
+#catPop .dp-acts .dp-rb svg{width:24px;height:24px;color:var(--ink)}
