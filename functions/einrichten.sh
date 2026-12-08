@@ -46,6 +46,11 @@ gcloud beta services identity create --service=pubsub.googleapis.com --project="
 gcloud beta services identity create --service=eventarc.googleapis.com --project="$PROJ" --quiet >/dev/null 2>&1 || true
 sleep 5
 role "service-$NUM@gcp-sa-pubsub.iam.gserviceaccount.com" roles/iam.serviceAccountTokenCreator || echo "   (Pub/Sub-Dienstkonto noch nicht da – erledigt das Hochladen später selbst)"
+# firebase deploy prüft diese Rechte und will sie sonst selbst setzen (dürfte es nicht): hier vorab vergeben
+role "$NUM-compute@developer.gserviceaccount.com" roles/run.invoker || true
+role "$NUM-compute@developer.gserviceaccount.com" roles/eventarc.eventReceiver || true
+# Hochlade-Konto darf die Projekt-Rechte nur LESEN (zum Prüfen), nicht ändern
+role "$DEP" roles/iam.securityReviewer
 
 echo "5/6 Anmeldung ohne Schlüssel für GitHub (nur $REPO, nur main)"
 gcloud iam workload-identity-pools describe github --location=global >/dev/null 2>&1 || \
