@@ -10913,6 +10913,43 @@ await test("3D-Karte: Knopf bei Suche und Plus erst ab Zoomstufe, Standard 3D ki
   await rp(`map.jumpTo({zoom:12, pitch:0}); reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; true`);
 });
 
+await test("3D-Sperre: Schloss am Knopf 3D-Ansicht – gesperrt nie 3D (kein Kippen beim Zoomen, keine Neigung, kein 3D-Knopf, keine 3D-Navigation), gemerkt", async () => {
+  await seed(); await rp(`reduceMotion = true; lsSet("rp-3dv", "1"); lsSet("rp-3dlock", ""); v3dLock = false; v3d = true; v3dDone = false; map.jumpTo({center:[-73.985, 40.758], zoom:16, pitch:50}); true`);
+  await page.waitForTimeout(200);
+  await click("#layersBtn");
+  const lk = page.locator("#lTools [data-act=k23dlock]");
+  ok(await lk.count()===1 && await lk.getAttribute("aria-pressed")==="false", "Schloss am 3D-Knopf fehlt");
+  // Schloss sitzt am runden 3D-Knopf (überlappt dessen Kreis)
+  const g = await page.evaluate(() => { const c = document.querySelector("#lTools [data-act=k23d] .lt-c").getBoundingClientRect(), l = document.querySelector("#lTools [data-act=k23dlock]").getBoundingClientRect(); return {c:[c.left, c.top, c.right, c.bottom], l:[l.left, l.top, l.right, l.bottom]}; });
+  ok(g.l[0] < g.c[2] && g.l[2] > g.c[2] - 12 && g.l[1] < g.c[3] && g.l[3] > g.c[1], "Schloss nicht am Knopf: "+JSON.stringify(g));
+  await lk.click(); await page.waitForTimeout(200);
+  ok(await rp(`map.getPitch()`) < 1, "Sperren macht die Karte nicht flach");
+  ok(await rp(`v3dLock && lsGet("rp-3dlock")==="1" && map.getMaxPitch()===0 && !map.touchPitch.isEnabled()`), "Sperre nicht gemerkt oder Neigung nicht gesperrt");
+  ok(await page.locator("#lTools [data-act=k23dlock]").getAttribute("aria-pressed")==="true" && await page.locator("#lTools [data-act=k23d]").getAttribute("aria-disabled")==="true", "Knopf zeigt Sperre nicht");
+  ok(!(await page.locator("#layers").isHidden()), "Menü schließt beim Sperren");
+  // 3D-Knopf antippen: bleibt flach, Hinweis
+  await page.locator("#lTools [data-act=k23d]").click({force:true}); await page.waitForTimeout(300);
+  ok(await rp(`map.getPitch()`) < 1 && /gesperrt/.test(await rp(`$("toast").textContent`)), "3D trotz Sperre oder kein Hinweis");
+  await rp(`closeMenus(); true`);
+  // Hineinzoomen per Geste, Kamera mit Neigung, Navigation: alles flach
+  await rp(`map.jumpTo({zoom:12}); true`); await page.waitForTimeout(200);
+  await rp(`map.jumpTo({zoom:16}, {originalEvent:{}}); true`); await page.waitForTimeout(700);
+  ok(await rp(`map.getPitch()`) < 1, "Kippt beim Hineinzoomen trotz Sperre");
+  await rp(`map.jumpTo({pitch:55}); true`); await page.waitForTimeout(100);
+  ok(await rp(`map.getPitch()`) < 1, "Neigung per Kamera trotz Sperre");
+  ok(await rp(`$("b3dBtn").hidden`), "2D/3D-Knopf oben trotz Sperre sichtbar");
+  ok(await rp(`!nav3dCan({mode:"walk"})`), "3D-Navigation trotz Sperre möglich");
+  // nach Neuladen weiterhin gesperrt
+  ok(await rp(`lsGet("rp-3dlock")`)==="1", "Sperre nicht auf dem Gerät gemerkt");
+  // entsperren: 3D wieder möglich
+  await click("#layersBtn"); await page.locator("#lTools [data-act=k23dlock]").click(); await page.waitForTimeout(200);
+  ok(await rp(`!v3dLock && map.getMaxPitch() >= 60 && map.touchPitch.isEnabled() && lsGet("rp-3dlock")==="0"`), "Entsperren gibt 3D nicht frei");
+  await page.locator("#lTools [data-act=k23d]").click();
+  await page.waitForFunction(() => window.__rp("map.getPitch() > 40 && !map.isMoving()"), null, {timeout:5000}).catch(() => {});
+  ok(await rp(`map.getPitch()`) > 40, "3D nach Entsperren nicht einschaltbar");
+  await rp(`closeMenus(); map.jumpTo({zoom:12, pitch:0}); reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; true`);
+});
+
 await test("Rauszoomen: je Ziel ein Fotokreis statt Punkthaufen; alle eigenen Reisen + Ziele; gewählte antippen zoomt, andere Pop-up", async () => {
   await seed(); await rp(`FARZ = 9; true`);
   await rp(`var a = newTripObj({id:"t_lis", name:"Lissabon", start:"2025-05-01", end:"2025-05-05", orte:[{id:"o1", n:"Lissabon", la:38.7223, lo:-9.1393, from:"2025-05-01", to:"2025-05-05"}]}); S.trips.t_lis = a;

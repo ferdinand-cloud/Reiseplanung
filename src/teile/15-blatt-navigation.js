@@ -653,7 +653,7 @@ function navFollow(zoom){
 /* ---------- 3D-Navigation (Zu Fuß, Citi Bike, Auto): geneigte Karte, Weg auf der Straße unter den Gebäuden,
    3D-Abbiegepfeil ab 60 m vor der Kurve; U-Bahn, Bus und Fähre bleiben flach. Schalter 2D/3D, gemerkt auf dem Gerät. */
 var nav3d = lsGet("rp-nav-3d")!=="0", NAV3DZ = {walk:18.2, bike:17.6, car:16.8}, nav3dArrowRaf = 0;
-function nav3dCan(N){ return !!(N && (N.mode==="walk" || N.mode==="bike" || N.mode==="car")); }
+function nav3dCan(N){ return !!(N && !v3dLock && (N.mode==="walk" || N.mode==="bike" || N.mode==="car")); }
 function nav3dOn(){ var N = NAV; return !!(nav3d && nav3dCan(N) && N.pts && !N.hidden && map); }
 function navAt(N, sm){ var P0 = N.pts, C = N.cum; if(sm <= 0) return P0[0]; var i = 1; while(i < C.length - 1 && C[i] < sm) i++;
   var a = P0[i-1], b = P0[i], L = C[i] - C[i-1] || 1, t = Math.max(0, Math.min(1, (sm - C[i-1]) / L)); return {la:a.la + (b.la - a.la)*t, lo:a.lo + (b.lo - a.lo)*t}; }

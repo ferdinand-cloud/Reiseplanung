@@ -7271,6 +7271,10 @@ body.k2e .ltools .lt-w{position:relative;display:grid;justify-items:center;min-w
 body.k2e .ltools .lt-s{position:absolute;top:28px;left:calc(50% + 12px);width:22px;height:22px;padding:0;border:0;border-radius:50%;background:var(--pg-top,#fff);box-shadow:0 1px 4px rgba(0,0,0,.2);display:grid;place-items:center;color:var(--ink);cursor:pointer}
 body.k2e .ltools .lt-s svg{width:12px;height:12px;transition:transform .2s}
 body.k2e .ltools .lt-s.open svg{transform:rotate(180deg)}
+/* 3D-Sperre: Schloss am Knopf „3D-Ansicht“ – zu = blau gefüllt, Knopf blass (Ferdinand 08.12.2026) */
+body.k2e .ltools .lt-lk.on{background:var(--accent);color:var(--onac,#fff);box-shadow:0 1px 4px rgba(0,0,0,.16)}
+body.k2e .ltools .lt-lk svg{width:12px;height:12px}
+body.k2e .ltools .lt-k.lt-off .lt-c,body.k2e .ltools .lt-k.lt-off .lt-t{opacity:.45}
 body.k2e #laySub .ls-bk{grid-column:1;grid-row:2;width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;color:var(--ink);padding:0;cursor:pointer}
 body.k2e #laySub .ls-bk[hidden]{display:none}
 body.k2e #laySub .ls-bk svg{width:16px;height:16px}
@@ -17943,8 +17947,9 @@ function onMove(){
 var b3dOn = true; // 3D-Gebäude sind Standard (kein Schalter mehr)
 function apply3d(silent){
   if(!map) return;
-  map.setMaxPitch(b3dOn ? 60 : 0);
-  if(b3dOn) map.touchPitch.enable(); else map.touchPitch.disable();
+  var can = b3dOn && !v3dLock; // 3D gesperrt (Schloss am Knopf „3D-Ansicht“): Karte bleibt flach, auch Zwei-Finger-Kippen aus
+  map.setMaxPitch(can ? 60 : 0);
+  if(can) map.touchPitch.enable(); else map.touchPitch.disable();
   if(!mapReady) return;
   var st = map.getStyle(), src = null;
   Object.keys(st.sources).forEach(function(k){ if(!src && st.sources[k].type==="vector") src = k; });
@@ -17963,13 +17968,25 @@ function apply3d(silent){
              "fill-extrusion-opacity":.88, "fill-extrusion-vertical-gradient":true}, layout:{visibility: satOn ? "none" : "visible"}}, firstSym);
   }
   if(!silent){
-    if(b3dOn) map.easeTo({pitch:50, zoom:Math.max(map.getZoom(), 15.5), duration: reduceMotion?0:700});
+    if(b3dOn && !v3dLock) map.easeTo({pitch:50, zoom:Math.max(map.getZoom(), 15.5), duration: reduceMotion?0:700});
     else map.easeTo({pitch:0, duration: reduceMotion?0:400});
   }
 }
 /* 3D-Ansicht (wie Apple Karten): Knopf erscheint erst ab Zoom 15, wo die Gebäude Höhe haben; Standard 3D,
    d. h. beim Hineinzoomen kippt die Karte einmal weich. Wahl 2D/3D gemerkt auf dem Gerät. */
 var v3d = lsGet("rp-3dv")!=="0", V3DZ = 15, v3dDone = false, v3dT = 0, v3dFingers = 0;
+/* 3D-Sperre (Ferdinand 08.12.2026): kleines Schloss am Knopf „3D-Ansicht“ im Karten-Menü. Gesperrt geht die Karte nie in 3D –
+   kein Kippen beim Hineinzoomen, keine Zwei-Finger-Neigung, keine 3D-Navigation (MapLibre: maxPitch 0 klemmt jede Kamera-Neigung,
+   touchPitch aus). Gemerkt auf dem Gerät wie die übrigen Karten-Einstellungen (rp-3dv, rp-nav-3d). */
+var v3dLock = lsGet("rp-3dlock")==="1";
+function v3dLockSet(on){
+  v3dLock = !!on; lsSet("rp-3dlock", v3dLock ? "1" : "0"); v3dDone = false;
+  if(!map) return;
+  if(v3dLock){ map.stop(); map.jumpTo({pitch:0}); } // sofort flach, dann klemmen (sonst springt maxPitch mitten in eine Animation)
+  apply3d(true); v3dShow();
+  if(typeof k2Rot==="function") k2Rot();
+  if(NAV && typeof navRender==="function"){ try { navRender(); } catch(e){} }
+}
 function v3dPlace(){
   var b = $("b3dBtn"), sb = $("srchBtn"); if(!b || b.hidden || !sb) return;
   if(getComputedStyle(b).position!=="absolute"){ b.style.top = b.style.left = ""; return; }
@@ -17979,7 +17996,7 @@ function v3dPlace(){
 function v3dShow(){
   var b = $("b3dBtn"); if(!b || !map) return;
   var z = map.getZoom(), p = map.getPitch() > 1, vis = !b.hidden;
-  var on = p || z >= V3DZ || (vis && z >= V3DZ - .4); // kleine Hysterese: kein Flackern an der Grenze
+  var on = !v3dLock && (p || z >= V3DZ || (vis && z >= V3DZ - .4)); // kleine Hysterese: kein Flackern an der Grenze
   if(on !== vis){ b.hidden = !on; if(on) v3dPlace(); }
   if(b.classList.contains("on") !== p){ b.classList.toggle("on", p); b.textContent = p ? "3D" : "2D"; b.title = p ? "3D" : "2D";
     b.setAttribute("aria-pressed", p); b.setAttribute("aria-label", p ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D"); }
@@ -17994,11 +18011,12 @@ function v3dMoveEnd(e){
     var z2 = map.getZoom();
     if(z2 < 13.5 && map.getPitch() > 1){ map.easeTo({pitch:0, duration: reduceMotion?0:400}); return; } // Gebäude weg → wieder flach
     // nur nach eigener Geste kippen: Sprünge der App zu einem Punkt bleiben, wie sie sind (Punkt bleibt sichtbar)
-    if(gesture && v3d && !v3dDone && z2 >= V3DZ && map.getPitch() < 5){ v3dDone = true; map.easeTo({pitch:50, duration: reduceMotion?0:600}); }
+    if(gesture && v3d && !v3dLock && !v3dDone && z2 >= V3DZ && map.getPitch() < 5){ v3dDone = true; map.easeTo({pitch:50, duration: reduceMotion?0:600}); }
   }, 60);
 }
 function v3dToggle(){
   if(!map) return;
+  if(v3dLock){ toast("3D ist gesperrt – Schloss antippen zum Entsperren", false); return; }
   var to3 = map.getPitch() <= 1; v3d = to3; v3dDone = true; lsSet("rp-3dv", to3 ? "1" : "0");
   var o = {pitch: to3 ? 50 : 0, duration: reduceMotion?0:600}; if(to3) o.zoom = Math.max(map.getZoom(), V3DZ + .3);
   map.easeTo(o);
@@ -23614,7 +23632,7 @@ function navFollow(zoom){
 /* ---------- 3D-Navigation (Zu Fuß, Citi Bike, Auto): geneigte Karte, Weg auf der Straße unter den Gebäuden,
    3D-Abbiegepfeil ab 60 m vor der Kurve; U-Bahn, Bus und Fähre bleiben flach. Schalter 2D/3D, gemerkt auf dem Gerät. */
 var nav3d = lsGet("rp-nav-3d")!=="0", NAV3DZ = {walk:18.2, bike:17.6, car:16.8}, nav3dArrowRaf = 0;
-function nav3dCan(N){ return !!(N && (N.mode==="walk" || N.mode==="bike" || N.mode==="car")); }
+function nav3dCan(N){ return !!(N && !v3dLock && (N.mode==="walk" || N.mode==="bike" || N.mode==="car")); }
 function nav3dOn(){ var N = NAV; return !!(nav3d && nav3dCan(N) && N.pts && !N.hidden && map); }
 function navAt(N, sm){ var P0 = N.pts, C = N.cum; if(sm <= 0) return P0[0]; var i = 1; while(i < C.length - 1 && C[i] < sm) i++;
   var a = P0[i-1], b = P0[i], L = C[i] - C[i-1] || 1, t = Math.max(0, Math.min(1, (sm - C[i-1]) / L)); return {la:a.la + (b.la - a.la)*t, lo:a.lo + (b.lo - a.lo)*t}; }
@@ -29556,7 +29574,10 @@ function k2Tools(pitch){
   var p3 = pitch!=null ? pitch > 1 : !!(map && map.getPitch() > 1), gh = $("ghostBtn"), d = dayByKey(cur) && !zsOn();
   // eine Zeile mit runden Knöpfen, Text darunter (Ferdinand 07.12.); Schalter = blau gefüllt, wenn an
   var kb = function(act, ico, lbl, on){ return "<button type=\"button\" class=\"lt-k\" data-act=\""+act+"\""+(on==null ? "" : " role=\"switch\" aria-checked=\""+on+"\" aria-label=\""+lbl+" "+(on ? "an" : "aus")+"\"")+"><span class=\"lt-c\">"+ico+"</span><span class=\"lt-t\">"+lbl+"</span></button>"; };
-  var ks = [kb("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", p3)];
+  // 3D-Ansicht mit kleinem Schloss am Knopf (Ferdinand 08.12.2026): gesperrt = Knopf blass, Schloss blau und zu
+  var lk = v3dLock, b3 = kb("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", lk ? false : p3);
+  if(lk) b3 = b3.replace("class=\"lt-k\"", "class=\"lt-k lt-off\" aria-disabled=\"true\"");
+  var ks = ["<div class=\"lt-w\">"+b3+"<button type=\"button\" class=\"lt-s lt-lk"+(lk ? " on" : "")+"\" data-act=\"k23dlock\" aria-pressed=\""+lk+"\" aria-label=\""+(lk ? "3D gesperrt – tippen zum Entsperren" : "3D sperren")+"\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"7\" width=\"9\" height=\"6.5\" rx=\"1.6\""+(lk ? " fill=\"currentColor\"" : "")+"/><path d=\""+(lk ? "M5.5 7V5a2.5 2.5 0 0 1 5 0v2" : "M5.5 7V5a2.5 2.5 0 0 1 4.9-.7")+"\"/></svg></button></div>"];
   if(d) ks.push(kb("k2fit", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M10 1v3M10 16v3M1 10h3M16 10h3\"/></svg>", "Tagesroute"));
   if(gh && !gh.hidden) ks.push(kb("k2ghost", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z\"/><circle cx=\"8\" cy=\"9\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\".9\" fill=\"currentColor\"/></svg>", "Privatsphäre", ghostOn()));
   if(typeof frlToolBtn==="function") ks.push(frlToolBtn()); // Freunde auf der Karte (Ferdinand 08.12.2026): Schalter + ⌄ für den Bereich
@@ -29622,6 +29643,7 @@ document.addEventListener("click", function(e){
   var a = t.getAttribute("data-act");
   if(a==="k2trip"){ e.stopPropagation(); k2TripMenu(t); }
   else if(a==="k2close"){ e.stopPropagation(); closeMenus(); setSheet("min"); }
+  else if(a==="k23dlock"){ e.stopPropagation(); v3dLockSet(!v3dLock); k2Tools(0); }
   else if(a==="k23d"){ e.stopPropagation(); var to3 = !(map && map.getPitch() > 1); v3dToggle(); k2Tools(to3 ? 50 : 0); }
   else if(a==="k2fit"){ e.stopPropagation(); closeMenus(); fitDay(); }
   else if(a==="k2lclose"){ e.stopPropagation(); closeMenus(); }

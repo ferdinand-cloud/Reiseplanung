@@ -560,8 +560,9 @@ function onMove(){
 var b3dOn = true; // 3D-Gebäude sind Standard (kein Schalter mehr)
 function apply3d(silent){
   if(!map) return;
-  map.setMaxPitch(b3dOn ? 60 : 0);
-  if(b3dOn) map.touchPitch.enable(); else map.touchPitch.disable();
+  var can = b3dOn && !v3dLock; // 3D gesperrt (Schloss am Knopf „3D-Ansicht“): Karte bleibt flach, auch Zwei-Finger-Kippen aus
+  map.setMaxPitch(can ? 60 : 0);
+  if(can) map.touchPitch.enable(); else map.touchPitch.disable();
   if(!mapReady) return;
   var st = map.getStyle(), src = null;
   Object.keys(st.sources).forEach(function(k){ if(!src && st.sources[k].type==="vector") src = k; });
@@ -580,13 +581,25 @@ function apply3d(silent){
              "fill-extrusion-opacity":.88, "fill-extrusion-vertical-gradient":true}, layout:{visibility: satOn ? "none" : "visible"}}, firstSym);
   }
   if(!silent){
-    if(b3dOn) map.easeTo({pitch:50, zoom:Math.max(map.getZoom(), 15.5), duration: reduceMotion?0:700});
+    if(b3dOn && !v3dLock) map.easeTo({pitch:50, zoom:Math.max(map.getZoom(), 15.5), duration: reduceMotion?0:700});
     else map.easeTo({pitch:0, duration: reduceMotion?0:400});
   }
 }
 /* 3D-Ansicht (wie Apple Karten): Knopf erscheint erst ab Zoom 15, wo die Gebäude Höhe haben; Standard 3D,
    d. h. beim Hineinzoomen kippt die Karte einmal weich. Wahl 2D/3D gemerkt auf dem Gerät. */
 var v3d = lsGet("rp-3dv")!=="0", V3DZ = 15, v3dDone = false, v3dT = 0, v3dFingers = 0;
+/* 3D-Sperre (Ferdinand 08.12.2026): kleines Schloss am Knopf „3D-Ansicht“ im Karten-Menü. Gesperrt geht die Karte nie in 3D –
+   kein Kippen beim Hineinzoomen, keine Zwei-Finger-Neigung, keine 3D-Navigation (MapLibre: maxPitch 0 klemmt jede Kamera-Neigung,
+   touchPitch aus). Gemerkt auf dem Gerät wie die übrigen Karten-Einstellungen (rp-3dv, rp-nav-3d). */
+var v3dLock = lsGet("rp-3dlock")==="1";
+function v3dLockSet(on){
+  v3dLock = !!on; lsSet("rp-3dlock", v3dLock ? "1" : "0"); v3dDone = false;
+  if(!map) return;
+  if(v3dLock){ map.stop(); map.jumpTo({pitch:0}); } // sofort flach, dann klemmen (sonst springt maxPitch mitten in eine Animation)
+  apply3d(true); v3dShow();
+  if(typeof k2Rot==="function") k2Rot();
+  if(NAV && typeof navRender==="function"){ try { navRender(); } catch(e){} }
+}
 function v3dPlace(){
   var b = $("b3dBtn"), sb = $("srchBtn"); if(!b || b.hidden || !sb) return;
   if(getComputedStyle(b).position!=="absolute"){ b.style.top = b.style.left = ""; return; }
@@ -596,7 +609,7 @@ function v3dPlace(){
 function v3dShow(){
   var b = $("b3dBtn"); if(!b || !map) return;
   var z = map.getZoom(), p = map.getPitch() > 1, vis = !b.hidden;
-  var on = p || z >= V3DZ || (vis && z >= V3DZ - .4); // kleine Hysterese: kein Flackern an der Grenze
+  var on = !v3dLock && (p || z >= V3DZ || (vis && z >= V3DZ - .4)); // kleine Hysterese: kein Flackern an der Grenze
   if(on !== vis){ b.hidden = !on; if(on) v3dPlace(); }
   if(b.classList.contains("on") !== p){ b.classList.toggle("on", p); b.textContent = p ? "3D" : "2D"; b.title = p ? "3D" : "2D";
     b.setAttribute("aria-pressed", p); b.setAttribute("aria-label", p ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D"); }
@@ -611,11 +624,12 @@ function v3dMoveEnd(e){
     var z2 = map.getZoom();
     if(z2 < 13.5 && map.getPitch() > 1){ map.easeTo({pitch:0, duration: reduceMotion?0:400}); return; } // Gebäude weg → wieder flach
     // nur nach eigener Geste kippen: Sprünge der App zu einem Punkt bleiben, wie sie sind (Punkt bleibt sichtbar)
-    if(gesture && v3d && !v3dDone && z2 >= V3DZ && map.getPitch() < 5){ v3dDone = true; map.easeTo({pitch:50, duration: reduceMotion?0:600}); }
+    if(gesture && v3d && !v3dLock && !v3dDone && z2 >= V3DZ && map.getPitch() < 5){ v3dDone = true; map.easeTo({pitch:50, duration: reduceMotion?0:600}); }
   }, 60);
 }
 function v3dToggle(){
   if(!map) return;
+  if(v3dLock){ toast("3D ist gesperrt – Schloss antippen zum Entsperren", false); return; }
   var to3 = map.getPitch() <= 1; v3d = to3; v3dDone = true; lsSet("rp-3dv", to3 ? "1" : "0");
   var o = {pitch: to3 ? 50 : 0, duration: reduceMotion?0:600}; if(to3) o.zoom = Math.max(map.getZoom(), V3DZ + .3);
   map.easeTo(o);

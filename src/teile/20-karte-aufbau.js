@@ -48,7 +48,10 @@ function k2Tools(pitch){
   var p3 = pitch!=null ? pitch > 1 : !!(map && map.getPitch() > 1), gh = $("ghostBtn"), d = dayByKey(cur) && !zsOn();
   // eine Zeile mit runden Knöpfen, Text darunter (Ferdinand 07.12.); Schalter = blau gefüllt, wenn an
   var kb = function(act, ico, lbl, on){ return "<button type=\"button\" class=\"lt-k\" data-act=\""+act+"\""+(on==null ? "" : " role=\"switch\" aria-checked=\""+on+"\" aria-label=\""+lbl+" "+(on ? "an" : "aus")+"\"")+"><span class=\"lt-c\">"+ico+"</span><span class=\"lt-t\">"+lbl+"</span></button>"; };
-  var ks = [kb("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", p3)];
+  // 3D-Ansicht mit kleinem Schloss am Knopf (Ferdinand 08.12.2026): gesperrt = Knopf blass, Schloss blau und zu
+  var lk = v3dLock, b3 = kb("k23d", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z\"/><path d=\"M9 4v14M15 6v14\"/></svg>", "3D-Ansicht", lk ? false : p3);
+  if(lk) b3 = b3.replace("class=\"lt-k\"", "class=\"lt-k lt-off\" aria-disabled=\"true\"");
+  var ks = ["<div class=\"lt-w\">"+b3+"<button type=\"button\" class=\"lt-s lt-lk"+(lk ? " on" : "")+"\" data-act=\"k23dlock\" aria-pressed=\""+lk+"\" aria-label=\""+(lk ? "3D gesperrt – tippen zum Entsperren" : "3D sperren")+"\"><svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3.5\" y=\"7\" width=\"9\" height=\"6.5\" rx=\"1.6\""+(lk ? " fill=\"currentColor\"" : "")+"/><path d=\""+(lk ? "M5.5 7V5a2.5 2.5 0 0 1 5 0v2" : "M5.5 7V5a2.5 2.5 0 0 1 4.9-.7")+"\"/></svg></button></div>"];
   if(d) ks.push(kb("k2fit", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"6\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M10 1v3M10 16v3M1 10h3M16 10h3\"/></svg>", "Tagesroute"));
   if(gh && !gh.hidden) ks.push(kb("k2ghost", "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 17.5V9a5 5 0 0 1 10 0v8.5l-1.7-1.3-1.6 1.3-1.7-1.3-1.7 1.3-1.6-1.3z\"/><circle cx=\"8\" cy=\"9\" r=\".9\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"9\" r=\".9\" fill=\"currentColor\"/></svg>", "Privatsphäre", ghostOn()));
   if(typeof frlToolBtn==="function") ks.push(frlToolBtn()); // Freunde auf der Karte (Ferdinand 08.12.2026): Schalter + ⌄ für den Bereich
@@ -114,6 +117,7 @@ document.addEventListener("click", function(e){
   var a = t.getAttribute("data-act");
   if(a==="k2trip"){ e.stopPropagation(); k2TripMenu(t); }
   else if(a==="k2close"){ e.stopPropagation(); closeMenus(); setSheet("min"); }
+  else if(a==="k23dlock"){ e.stopPropagation(); v3dLockSet(!v3dLock); k2Tools(0); }
   else if(a==="k23d"){ e.stopPropagation(); var to3 = !(map && map.getPitch() > 1); v3dToggle(); k2Tools(to3 ? 50 : 0); }
   else if(a==="k2fit"){ e.stopPropagation(); closeMenus(); fitDay(); }
   else if(a==="k2lclose"){ e.stopPropagation(); closeMenus(); }
