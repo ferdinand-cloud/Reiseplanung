@@ -7533,3 +7533,7 @@ body.kvdrag .kvline.kvdrop{animation:none}
 .kvline .kv-st.kv-gu{transform:translateY(-14px)}
 .kvline .kv-st.kv-dragged{opacity:.3}
 body.kvdrag .kvline.kvdrop .kv-add,body.kvdrag .kvline.kvdrop .kv-more{opacity:.5}
+.mvghost .mvpin,.mvghost b{transition:left .18s ease,top .18s ease,transform .18s ease}
+body.kvover .mvghost .mvpin{left:46px;top:-23px}
+body.kvover .mvghost b{left:102px;top:-14px;transform:none}
+body.kvover .kvdropbar span{display:none}

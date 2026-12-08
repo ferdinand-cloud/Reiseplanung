@@ -202,6 +202,7 @@ function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); }
 function kvDropHint(x, y, id){
   var d = kvDropRect(), on = !!(d && id && kvCanPlan(id) && kvIn(d, x, y));
   [$("kvLine"), $("kvPlan")].forEach(function(e){ if(e) e.classList.toggle("kvdrop", on && e===d.el); });
+  document.body.classList.toggle("kvover", on); // über der Linie: Punkt rückt rechts neben den Finger, die Linie bleibt sichtbar
   var all = document.querySelectorAll("#kvLine .kv-st,#kvLine .kv-add,#kvLine .kv-more");
   Array.prototype.forEach.call(all, function(b){ b.classList.toggle("kv-dragged", !!id && b.getAttribute("data-id")===id); });
   var bar = $("kvDropBar");
