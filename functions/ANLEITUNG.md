@@ -7,7 +7,7 @@ Nichts davon legt einen Schlüssel ins Repo. Server-Code geht nur nach deinem Kl
 1. https://console.cloud.google.com/apis/credentials?project=reiseplan-849ef öffnen.
 2. Den Schlüssel „Browser key (auto created by Firebase)“ antippen.
 3. **Anwendungseinschränkungen** → „Websites“ → hinzufügen:
-   `https://ferdinand-cloud.github.io/*` und `http://localhost/*` (für die Klicktests).
+   `https://ferdinand-cloud.github.io/*`
 4. **API-Einschränkungen** → „Schlüssel einschränken“ → nur diese anhaken:
    Identity Toolkit API, Token Service API, Cloud Firestore API, Firebase Installations API.
 5. Speichern. Danach in der App einmal ab- und anmelden und einen Chat öffnen (muss gehen).
@@ -22,7 +22,7 @@ Nichts davon legt einen Schlüssel ins Repo. Server-Code geht nur nach deinem Kl
 1. https://console.cloud.google.com/?project=reiseplan-849ef öffnen, oben rechts das Symbol **„>_“** (Cloud Shell).
 2. Diese Zeile einfügen und Enter:
    ```
-   git clone --depth 1 https://github.com/ferdinand-cloud/Reiseplanung && bash Reiseplanung/functions/einrichten.sh
+   git clone --depth 1 -b claude/project-thread-l09ivi https://github.com/ferdinand-cloud/Reiseplanung && bash Reiseplanung/functions/einrichten.sh
    ```
 3. Am Ende stehen zwei Zeilen `WIF_PROVIDER=…` und `WIF_SA=…` – an Claude schicken (keine Geheimnisse).
 
