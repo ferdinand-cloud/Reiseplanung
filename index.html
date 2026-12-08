@@ -29093,13 +29093,14 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
     var from = swpNow(); if(!from) return; var root = SWP_PG[from] ? $(SWP_PG[from]) : null;
     if(!root){ // Karte: nur vom rechten Rand, nur auf der freien Karte
       if(t.clientX < innerWidth - SWP_RAND || !swpMapFree() || !tg.closest("#map") || tg.closest("button,a,[data-act],[role=button]")) return;
-      s = {x:t.clientX, y:t.clientY, from:from, mode:0, map:true, v:[[performance.now(), t.clientX]]};
+      s = {x:t.clientX, y:t.clientY, from:from, mode:0, map:true, v:[[e.timeStamp, t.clientX]]};
       e.stopPropagation(); swpPrep(15000); return; }   // die Karte bekommt diese Berührung nicht (sie würde sonst mitwandern)
     if(!root.contains(tg) || swpBlocked(tg, root))return;
     if(t.clientX < 18 && !standalone()) return;   // linker Rand gehört Safari
-    s = {x:t.clientX, y:t.clientY, from:from, mode:0, v:[[performance.now(), t.clientX]]}; }, {passive:true, capture:true});
+    s = {x:t.clientX, y:t.clientY, from:from, mode:0, v:[[e.timeStamp, t.clientX]]}; }, {passive:true, capture:true});
   document.addEventListener("touchmove", function(e){ if(!s) return; if(e.touches.length!==1){ if(s.g) settle(false, 0); s = null; return; }
-    var t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, now = performance.now();
+    // Zeit des Ereignisses (Finger), nicht der Verarbeitung: hängt der Ablauf kurz, bleibt der Schwung richtig
+    var t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y, now = e.timeStamp;
     if(s.map) e.stopPropagation();
     if(!s.mode){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       // senkrecht oder Seite scrollt schon (Ereignis nicht mehr abbrechbar): nicht wischen
@@ -29107,17 +29108,18 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
       var dir = dx < 0 ? 1 : -1;
       if(s.map && dir < 0){ s = null; return; }
       if(!s.map && FX.tabCan(dir)){ s = null; return; }   // erst die Reiter der Seite
-      FX.tabStop(); begin(dir); s.mode = 1; s.x = t.clientX; dx = 0; }
+      FX.tabStop(); begin(dir); s.mode = 1; s.x0 = s.x; s.x = t.clientX; dx = 0; }
     if(e.cancelable) e.preventDefault();
     s.v.push([now, t.clientX]); while(s.v.length > 2 && now - s.v[0][0] > 100) s.v.shift();
-    lastDx = s.g.dir > 0 ? Math.min(0, dx) : Math.max(0, dx);
+    lastDx = s.g.dir > 0 ? Math.min(0, dx) : Math.max(0, dx); s.fx = t.clientX - s.x0;   // fx: ganzer Weg des Fingers (mit Anlauf)
     if(!raf) raf = requestAnimationFrame(paint); }, {passive:false, capture:true});
   function end(e, cancel){ if(!s) return; if(s.map) e.stopPropagation(); if(s.mode!==1 || !s.g){ s = null; return; }
     if(e.cancelable) e.preventDefault(); if(raf){ cancelAnimationFrame(raf); raf = 0; } paint();
     var a = s.v[0], b = s.v[s.v.length - 1], dt = b[0] - a[0], v = dt > 10 ? (b[1] - a[1]) / dt : 0;   // px/ms, negativ = nach links
-    if(performance.now() - b[0] > 120) v = 0;   // Finger stand zuletzt still
-    var g = s.g, w = g.w, along = -g.dir * v, proj = Math.abs(lastDx) + along * 200;   // Weg in Richtung des Ziels inkl. Schwung
+    if(e.timeStamp - b[0] > 120) v = 0;   // Finger stand vor dem Loslassen still
+    var g = s.g, w = g.w, along = -g.dir * v, proj = Math.max(0, -g.dir * (s.fx || 0)) + along * 200;   // Weg in Richtung des Ziels inkl. Schwung
     var go = !cancel && !!g.to && (along > 0.3 ? Math.abs(lastDx) > 24 : proj > w * 0.45) && along > -0.2;
+    SWP.last = {go:go, dx:Math.round(lastDx), v:+v.toFixed(2), to:g.to ? g.to.id : ""};   // für Tests
     settle(go, v); }
   document.addEventListener("touchend", function(e){ end(e, false); }, {passive:false, capture:true});
   document.addEventListener("touchcancel", function(e){ end(e, true); }, {capture:true});

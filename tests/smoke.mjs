@@ -10194,7 +10194,7 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
   ok(mid.c < -165 && mid.c > -205 && mid.n!==null && Math.abs(mid.n - mid.c - W) < 2, "Seiten folgen dem Finger nicht 1:1: "+JSON.stringify(mid));
   ok(mid.px > mid.a + 2 && mid.px < mid.b - 2, "Auswahl in der Leiste gleitet nicht mit: "+JSON.stringify(mid));
-  ok(await now()==="tbChat" && await clean(), "Langsamer Zug über die Hälfte wechselt nicht: "+await now());
+  ok(await now()==="tbChat" && await clean(), "Langsamer Zug über die Hälfte wechselt nicht: "+await now()+" "+JSON.stringify(await rp(`SWP.last`)));
   // letzte Seite: nach links passiert nichts
   await rp(`openProfile()`); await page.waitForTimeout(400);
   await swipe(320, 40, 150);
