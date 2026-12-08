@@ -6923,3 +6923,8 @@ body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-fi
 body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 :root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.97)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.97)} }
+/* Planungsmodus: Hotel als Start/Ziel leise (Ferdinand 08.12.2026) – wird nicht abgehakt, soll nicht wie ein Stopp wirken */
+#body .k2plan ol.plan > li.ht.hx{min-height:0;padding:7px 12px !important;gap:10px}
+#body .k2plan ol.plan > li.ht.hx .h{width:22px;height:22px;flex:0 0 22px;border-radius:50%;background:var(--fill);color:var(--muted);font:600 11px/1 var(--f-body)}
+#body .k2plan ol.plan > li.ht.hx b{font:500 13.5px/1.3 var(--f-body);color:var(--muted)}
+#body .k2plan ol.plan > li.ht.hx .sub{font-size:12.5px}

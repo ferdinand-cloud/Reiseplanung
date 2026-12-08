@@ -1917,6 +1917,19 @@ await test("Planungsmodus Reiter oben: Kopf in einer Zeile (Reise · Tag · ×),
   ok(await page.locator("#srchPop").isHidden() && await visible("#plhPop"), "Suche bleibt offen oder Platzhalter-Bereich fehlt");
   await rp(`slotClose(); true`);
 });
+await test("Planungsmodus: Hotel als Start/Ziel leise, bei allen Erledigten nur einmal „Start und Ziel“", async () => {
+  await seed(); const Y = await rp(`dayOf("p4")`);
+  await rp(`(function(){ cur = "${Y}"; tab = "day"; T().done = {}; doneShow = false; setTripMode("edit"); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  const a = await rp(`(function(){ var r = [].slice.call(document.querySelectorAll("#body .k2plan ol.plan > li.ht.hx")), st = document.querySelector("#body .k2plan ol.plan > li.st"), h = r[0] && r[0].querySelector(".h");
+    return {n: r.length, subs: r.map(function(x){ return x.querySelector(".sub").textContent; }).join("|"), hh: r[0] ? r[0].getBoundingClientRect().height : 0, sh: st ? st.getBoundingClientRect().height : 0, hw: h ? h.getBoundingClientRect().width : 0, bg: h ? getComputedStyle(h).backgroundColor : "", st: !!st }; })()`);
+  ok(a.st && a.n===2 && /^Start/.test(a.subs) && /Ziel/.test(a.subs), "Mit offenen Stopps nicht Start + Ziel "+JSON.stringify(a));
+  ok(a.hh && a.hh < 44 && a.hw <= 24 && a.hh < a.sh, "Hotelzeile nicht dezent (Höhe/Symbol) "+JSON.stringify(a));
+  await rp(`(function(){ ord(cur).forEach(function(x){ var p = P(x); if(p && p.k!=="slot" && p.k!=="hotel") T().done[x] = 1; }); renderAll(); return true; })()`); await page.waitForTimeout(300);
+  const b = await rp(`(function(){ var r = document.querySelectorAll("#body .k2plan ol.plan > li.ht.hx"); return {n: r.length, sub: r[0] ? r[0].querySelector(".sub").textContent : "", st: document.querySelectorAll("#body .k2plan ol.plan > li.st").length }; })()`);
+  ok(b.st===0 && b.n===1 && /^Start und Ziel/.test(b.sub), "Alles erledigt: Hotel nicht genau einmal als „Start und Ziel“ "+JSON.stringify(b));
+  await shot("planung-hotel-leise");
+  await rp(`T().done = {}; renderAll(); true`);
+});
 
 await test("Ansicht: Tagesablauf statt Plan/Tagebuch, Stopps in Reihenfolge, Erledigte ausblenden bleibt", async () => {
   await seed(); const Y = await rp(`dayOf("p4")`);
