@@ -7245,6 +7245,18 @@ li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2p
 .ge-sh .ge-ok{height:50px;border-radius:25px;margin-top:16px;justify-content:center;font:600 16px/1 var(--f-body)}
 .ge-sh .ge-del{width:100%;height:50px;border-radius:25px;margin-top:10px;justify-content:center;font:500 16px/1 var(--f-body)}
 #catPop > .pop-card.ge-sh{background:color-mix(in srgb,var(--sheet) 98%,transparent) !important}
+/* KI-Assistent als Bereich von unten (Ferdinand 08.12.2026: „soll auch von unten nach oben erscheinen, wie andere Sachen auch“): unten bündig, fast deckendes helles Glas,
+   Griff, × links; fährt beim Öffnen mit UPV ein (shIn), nach unten wegwischbar (WEG), Tastatur: Fläche bleibt angedockt, Eingabe wandert um --shkb hoch */
+#aiPop{align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important}
+#aiPop > .pop-card.ai-chat{box-sizing:border-box;width:100% !important;max-width:520px;height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:radial-gradient(90% 30% at 0% 0%,rgba(79,116,179,.08),transparent 70%),color-mix(in srgb,var(--sheet) 94%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;padding-bottom:var(--shkb,0px) !important;transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+#aiPop > .pop-card.ai-chat.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
+#aiPop > .ai-chat::after{left:50%;right:auto;top:6px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);opacity:1}
+#aiPop .ai-top{padding-top:20px}
+#aiPop .ai-top [data-ai=close]{order:-1;width:36px;height:36px;border-radius:50%;background:var(--chip);color:var(--muted)}
+#aiPop .ai-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#aiPop .pop-card.sh-kb .ai-foot{padding-bottom:10px}
+@media (min-width:900px){ #aiPop > .pop-card.ai-chat{height:min(80vh,760px) !important;max-height:min(80vh,760px) !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -14893,7 +14905,7 @@ function ensureVis(el){
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
-    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head)"); if(shc){ shc.classList.add("sh-kb");
+    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat"); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
     var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
     var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)
@@ -21302,7 +21314,7 @@ function openAiChat(){
     "<button type=\"button\" class=\"ai-mic\" data-ai=\"dictate\" aria-label=\"Diktieren\" aria-pressed=\"false\" title=\"Diktieren\">"+AI_IC_MIC+"</button>"+
     "<button type=\"button\" class=\"ai-voice\" data-ai=\"voice\" aria-label=\"Sprachchat mit der KI\" title=\"Sprachchat\">"+AI_IC_WAVE+"</button>"+
     "<button type=\"submit\" class=\"ai-send\" id=\"aiSendBtn\" aria-label=\"Senden\" disabled><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 16V4M5 9l5-5 5 5\"/></svg></button></form></div></div>";
-  el.hidden = false;
+  el.hidden = false; shIn(el.firstElementChild);   // Bereich von unten: fährt einmal mit UPV ein
   aiView = "chat"; aiBusy = false;
   aiRender();
   var ta = $("aiTa");
@@ -23312,6 +23324,7 @@ var WEG = [
   {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
   {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
+  {m:"#aiPop > .ai-chat", close:function(){ var a = $("aiPop"); if(a && !a.hidden) a.click(); }},   // Klick auf die Fläche selbst schließt die KI
   {m:".pop > .pop-card:has(> .pop-head)", close:function(el){ var x = el.querySelector(".pop-head .x"); if(x) x.click(); else closeCatPop(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }}
 ];

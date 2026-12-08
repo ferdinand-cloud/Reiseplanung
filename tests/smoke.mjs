@@ -3825,6 +3825,34 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   ok(await visible("#jPop"), "Ort-Detail darunter wurde mit geschlossen");
 });
 
+await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × links, wegwischbar, Tastatur angedockt", async () => {
+  await seed();
+  await rp(`openAiChat()`); await page.waitForTimeout(60);
+  ok(await rp(`getComputedStyle($("aiPop").querySelector(".ai-chat")).animationName==="srup"`), "KI fährt nicht von unten ein");
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const g = JSON.parse(await rp(`(function(){ var c = $("aiPop").querySelector(".ai-chat"), r = c.getBoundingClientRect(), x = c.querySelector("[data-ai=close]").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, top:Math.round(r.top), xl:Math.round(x.left - r.left)}); })()`));
+  ok(g.b===0 && Math.abs(g.w - g.iw) <= 1 && g.top > 30, "KI nicht unten bündig über volle Breite: "+JSON.stringify(g));
+  ok(g.xl < 30, "× nicht links: "+JSON.stringify(g));
+  await shot("ki-von-unten");
+  // Tastatur: Fläche bleibt unten, Eingabe über der Tastatur
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  await page.tap("#aiTa"); await page.waitForTimeout(80);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(700);
+  const k = JSON.parse(await rp(`(function(){ var c = $("aiPop").querySelector(".ai-chat"), f = $("aiTa").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - c.getBoundingClientRect().bottom), fb:Math.round(f.bottom), ft:Math.round(f.top)}); })()`));
+  ok(k.b===0 && k.fb <= VH && k.ft > 0, "Tastatur verdeckt die KI-Eingabe: "+JSON.stringify({...k, VH}));
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; Object.defineProperty(visualViewport, "height", {configurable:true, get:() => innerHeight}); visualViewport.dispatchEvent(new Event("resize")); });
+  await page.waitForTimeout(500);
+  // nach unten wegwischen schließt
+  const cdp = await page.context().newCDPSession(page);
+  const t0 = await rp(`$("aiPop").querySelector(".ai-chat").getBoundingClientRect().top`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + 12}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + 12 + 40*i}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await page.waitForFunction(() => window.__rp(`$("aiPop").hidden`), null, {timeout:2500}).then(() => true).catch(() => false), "Wegwischen schließt die KI nicht");
+  await cdp.detach();
+});
+
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);

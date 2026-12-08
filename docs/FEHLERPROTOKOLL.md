@@ -614,3 +614,13 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Eigener zweiter Bereich von unten `.ge-sh` über dem Gruppen-Menü (wie `#laySub` über dem Karten-Menü): Name, Art Ort/Thema, Anzahl/Fortschritt, „Sichern“, „Gruppe löschen“ (gedämpft rot, volle Breite, mit Rückgängig). Fährt beim Öffnen mit UPV ein (`shIn`), × / Wegwischen / Tipp daneben führen zurück ins Gruppen-Menü (`grpeditx`). Eingetippter Name bleibt beim Umschalten Ort/Thema erhalten.
 
 **Test:** „Pop-ups mit Kopf als Bereich von unten …“ (Abschnitt Stift).
+
+## 2026-12-08 · KI-Assistent noch als zentriertes, leicht durchsichtiges Pop-up
+
+**Meldung (Ferdinand):** Die KI soll wie die anderen Bereiche von unten erscheinen.
+
+**Ursache:** `#aiPop` (openAiChat, 13-kartenpunkte.js) hat keinen `.pop-head` und fiel deshalb nicht unter die allgemeine Regel v789; es galt weiter `.pop{align-items:center}` mit Glas-Karte.
+
+**Lösung:** Eigene Regeln für `#aiPop` am Ende von app.css: unten bündig, fast Vollbild, fast deckendes helles Glas, Griff, × links; `shIn` beim Öffnen (UPV), WEG-Eintrag `#aiPop > .ai-chat`, Tastatur über den sh-kb-Weg (Fläche bleibt angedockt, Eingabe rückt um `--shkb` hoch).
+
+**Test:** „KI-Assistent als Bereich von unten …“.
