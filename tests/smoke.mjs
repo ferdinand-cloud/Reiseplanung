@@ -11216,20 +11216,11 @@ await test("Bündel in Kurven wie Apple Karten: gemeinsame Grundlinie, gleiche A
   ok(r.j === 2 && r.k, "Stücke werden beim Verbinden umgedreht: "+JSON.stringify(r));
 });
 
-await test("Hauptseite und Neu-Seite nebeneinander: neu/ hat eigenen Service Worker und Speicher, die Hauptseite fängt dort nichts ab und löscht nichts", async () => {
-  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8"), neu = fs.readFileSync(path.join(ROOT, "neu", "sw.js"), "utf8");
-  ok(/const VERSION = "reiseplan-v\d+"/.test(sw) && /const VERSION = "reiseplan-neu-v\d+"/.test(neu), "Speichernamen nicht getrennt");
-  ok(sw.includes('!k.startsWith("reiseplan-neu-")'), "Hauptseite würde Speicher der Neu-Seite löschen");
-  ok(sw.includes('new URL("./neu/", self.location).pathname'), "Hauptseite fängt Abrufe der Neu-Seite ab");
-  ok(neu.includes('k.startsWith("reiseplan-neu-") && k !== VERSION'), "Neu-Seite würde Speicher der Hauptseite löschen");
-  for(const f of ["index.html", "manifest.webmanifest", "firebase.js", "maplibre-gl.js", "fonts/inter-latin.woff2"]) ok(fs.existsSync(path.join(ROOT, "neu", f)), "neu/"+f+" fehlt");
-  // die Neu-Seite startet aus dem Unterordner (alle Pfade relativ) und zeigt das neue Design, die Hauptseite das bisherige
-  const p2 = await page.context().newPage();
-  try {
-    await p2.goto(page.url().replace(/\/index\.html.*$/, "/neu/index.html?rptest")); await p2.waitForFunction(() => typeof window.__rp==="function" && window.__rp("mapReady"), null, {timeout:20000});
-    ok(await p2.evaluate(() => !!document.getElementById("askBar") && !!document.getElementById("sbBtn")), "neu/ zeigt nicht das neue Design");
-  } finally { await p2.close(); }
-  ok(await page.evaluate(() => !document.getElementById("askBar")), "Hauptseite zeigt das neue Design");
+await test("Alte Neu-Seite entfernt: kein neu/-Ordner, Service Worker räumt alte reiseplan-neu-Speicher mit auf und fängt neu/ nicht mehr gesondert ab", async () => {
+  const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  ok(!fs.existsSync(path.join(ROOT, "neu")), "neu/ existiert noch");
+  ok(!sw.includes("reiseplan-neu-") && !sw.includes("./neu/"), "sw.js verweist noch auf die Neu-Seite");
+  ok(/k !== VERSION && k !== TILES && k !== CITY && !k.startsWith\("reiseplan-offline-"\)\)/.test(sw), "Aufräumen behält fremde Speicher");
 });
 
 await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch · +, Reise ⌄ | Tag ⌄ | × im Bereich, Werkzeug-Menü, Lupe = Kartensuche", async () => {

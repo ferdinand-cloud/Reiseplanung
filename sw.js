@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v868";
+const VERSION = "reiseplan-v869";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -11,7 +11,7 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILES && k !== CITY && !k.startsWith("reiseplan-offline-") && !k.startsWith("reiseplan-neu-")).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILES && k !== CITY && !k.startsWith("reiseplan-offline-")).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -32,8 +32,6 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Neu-Seite (…/neu/, neues Design) hat ihren eigenen Service Worker: hier nichts abfangen und nichts speichern
-  if (url.origin === location.origin && url.pathname.startsWith(new URL("./neu/", self.location).pathname)) return;
   // Linienkarte (PMTiles): Teil-Abrufe per Range, nicht zwischenspeichern (Cache API kennt keine Teilantworten)
   if (req.headers.has("range") || url.pathname.endsWith(".pmtiles")) return;
 
@@ -132,9 +130,8 @@ self.addEventListener("notificationclick", (e) => {
   pushBadge();
   const cid = e.notification.data && e.notification.data.cid;
   const ziel = new URL("./" + (cid ? "?chat=" + encodeURIComponent(cid) : ""), self.registration.scope).href;
-  const neu = new URL("./neu/", self.registration.scope).pathname;
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((L) => {
-    const c = L.find((w) => new URL(w.url).pathname.indexOf(neu) !== 0);
+    const c = L[0];
     if (c) { if (cid) c.postMessage({ rpPush: { cid } }); return c.focus(); }
     return self.clients.openWindow(ziel);
   }));
