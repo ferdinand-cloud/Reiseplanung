@@ -604,3 +604,13 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Allgemein statt einzeln: Schicht am Ende von `src/app.css` – jedes `.pop > .pop-card` mit `.pop-head` ist ein Bereich von unten (unten bündig, helles Glas, Griff, × links, Titel mittig, Kopf klebt). Einfahren nur beim Öffnen (`FX.into` → `shIn`, srup mit UPV 840 px/s), Neuzeichnen ohne erneutes Einfahren. WEG-Eintrag (wegwischen schließt über das × des Kopfs), Tastatur wie bei anderen Bereichen von unten (`sh-kb`/`--shkb`). Sicherheitsnetz: SVGs ohne Größe in diesen Bereichen höchstens 28 px. Route: Verkehrsmittel als runde 52-px-Knöpfe (statt grüner Kacheln), Gruppen-Listen als Insel mit blauem Haken.
 
 **Test:** „Pop-ups mit Kopf als Bereich von unten …“.
+
+## 2026-12-08 · Stift im Gruppen-Menü öffnete ein Formular mitten in der Liste
+
+**Meldung (Ferdinand, IMG_3306):** „Gruppe bearbeiten“ über den Stift soll wie die anderen Menüs von unten aufgehen, nicht in der Liste.
+
+**Ursache:** `openGrpPop` ersetzte die Zeile der Gruppe durch ein Inline-Formular (`form.gedit`: Feld, OK, Löschen, Ort/Thema) – dadurch sprang die Liste, der OK-Knopf war unsichtbar (weiß auf hell).
+
+**Lösung:** Eigener zweiter Bereich von unten `.ge-sh` über dem Gruppen-Menü (wie `#laySub` über dem Karten-Menü): Name, Art Ort/Thema, Anzahl/Fortschritt, „Sichern“, „Gruppe löschen“ (gedämpft rot, volle Breite, mit Rückgängig). Fährt beim Öffnen mit UPV ein (`shIn`), × / Wegwischen / Tipp daneben führen zurück ins Gruppen-Menü (`grpeditx`). Eingetippter Name bleibt beim Umschalten Ort/Thema erhalten.
+
+**Test:** „Pop-ups mit Kopf als Bereich von unten …“ (Abschnitt Stift).

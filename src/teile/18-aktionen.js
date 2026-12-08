@@ -722,7 +722,8 @@ document.addEventListener("click", function(e){
     case "grpkind": grpKindSet(t.getAttribute("data-g"), t.getAttribute("data-k")); openGrpPop(grpTarget); renderSheet(); scheduleOverlay(); break;
     case "grpmanage": grpEdit = null; openGrpPop(null); break;
     case "grpset": setGroup(grpTarget, t.getAttribute("data-g")); openGrpPop(grpTarget); renderSheet(); renderCard(); scheduleOverlay(); if(jp && !$("jPop").hidden) renderJPop(); break;
-    case "grpedit": grpEdit = grpEdit===t.getAttribute("data-g") ? null : t.getAttribute("data-g"); openGrpPop(grpTarget); var gi = $("grpRenIn"); if(gi) gi.focus(); break;
+    case "grpedit": grpEdit = t.getAttribute("data-g"); openGrpPop(grpTarget); shIn(document.querySelector("#catPop .ge-sh")); break;
+    case "grpeditx": grpEdit = null; openGrpPop(grpTarget); break;
     case "grpdel": var dg = t.getAttribute("data-g"), tg = T(); undoSnap = snapshot(); delete (tg.groups||{})[dg]; Object.keys(tg.places).forEach(function(k){ var q = tg.places[k]; if(inGrp(q, dg)) setGids(q, (Array.isArray(q.g) ? q.g : [q.g]).filter(function(x){ return x!==dg; })); }); if(grpSel===dg) grpSel = ""; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); toast("Gruppe gelöscht – die Orte bleiben in der Wunschliste", true); break;
     case "wzf": wZiel = t.getAttribute("data-z") || ""; renderSheet(); scheduleOverlay(); if(!$("catPop").hidden) closeCatPop(); break;
     case "wgrp": grpSel = t.getAttribute("data-g"); renderSheet(); scheduleOverlay(); if(wfiltK==="grp" && !$("catPop").hidden) closeCatPop(); break;

@@ -7232,6 +7232,18 @@ li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2p
 #jpMenu[data-kind=dctgt] .sc-btns small::after{color:var(--muted);opacity:.7}
 /* Tag wählen: alle Kreiskacheln gleich (Vorschau-Symbol nicht kleiner/grauer als Teilen), Ferdinand 08.12.2026 */
 #catPop .dp-acts .dp-rb svg{width:24px;height:24px;color:var(--ink)}
+/* „Gruppe bearbeiten“ (Stift im Gruppen-Menü) als zweiter Bereich von unten über dem Gruppen-Menü (Ferdinand 08.12.2026, IMG_3306) */
+#catPop > .ge-dim{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.18)}
+#catPop > .ge-dim:has(+ .sh-in){animation:popfade .3s ease both}
+#catPop > .pop-card.ge-sh{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0 auto;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 90px) !important}
+.ge-sh .ge-f{display:flex;flex-direction:column}
+.ge-sh .ge-l{margin:6px 2px 8px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+.ge-sh .ge-f input{height:46px;box-sizing:border-box;border:0;border-radius:23px;background:var(--fill);padding:0 16px;font:400 16px/1 var(--f-body);color:var(--ink);margin-bottom:10px}
+.ge-sh .gkind{margin:0;height:40px;box-sizing:border-box;border-radius:20px}
+.ge-sh .gkind button{height:34px;border-radius:17px;font:500 14px var(--f-body)}
+.ge-sh .ge-n{margin:12px 2px 0;font:400 13.5px/1.35 var(--f-body);color:var(--muted)}
+.ge-sh .ge-ok{height:50px;border-radius:25px;margin-top:16px;justify-content:center;font:600 16px/1 var(--f-body)}
+.ge-sh .ge-del{width:100%;height:50px;border-radius:25px;margin-top:10px;justify-content:center;font:500 16px/1 var(--f-body)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -25017,16 +25029,21 @@ function openGrpPop(pid){
   if(p) h += "<button type=\"button\" data-act=\"grpset\" data-g=\"\" aria-pressed=\""+(!cur0.length)+"\"><span>Keine Gruppe</span></button>";
   gs.forEach(function(g){
     var cnt = Object.keys(T().places).filter(function(k){ return !T().places[k].of && inGrp(T().places[k], g.id); }).length;
-    if(grpEdit===g.id){
-      h += "<form class=\"gedit\" id=\"grpRen\" data-g=\""+g.id+"\"><input type=\"text\" id=\"grpRenIn\" value=\""+esc(g.n)+"\" maxlength=\"40\"><button type=\"submit\" class=\"btn s\">OK</button><button type=\"button\" class=\"btn g s warn\" data-act=\"grpdel\" data-g=\""+g.id+"\">Löschen</button>"+grpKindSeg("grpkind", grpIsOrt(g.id) ? "o" : "t", g.id)+"</form>";
-    } else {
-      h += "<div class=\"grow\">"+(p ? "<button type=\"button\" data-act=\"grpset\" data-g=\""+g.id+"\" aria-pressed=\""+(cur0.indexOf(g.id) > -1)+"\"><span class=\"gtx\"><span>"+esc(g.n)+"</span><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span><small>"+cnt+"</small></button>" : "<span class=\"gname\">"+esc(g.n)+" <small>"+cnt+"</small><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span>")+
-           "<button type=\"button\" class=\"gedbtn\" data-act=\"grpedit\" data-g=\""+g.id+"\" aria-label=\"Gruppe umbenennen oder löschen\">"+ic("edit", "ii")+"</button></div>";
-    }
+    h += "<div class=\"grow\">"+(p ? "<button type=\"button\" data-act=\"grpset\" data-g=\""+g.id+"\" aria-pressed=\""+(cur0.indexOf(g.id) > -1)+"\"><span class=\"gtx\"><span>"+esc(g.n)+"</span><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span><small>"+cnt+"</small></button>" : "<span class=\"gname\">"+esc(g.n)+" <small>"+cnt+"</small><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span>")+
+         "<button type=\"button\" class=\"gedbtn\" data-act=\"grpedit\" data-g=\""+g.id+"\" aria-label=\"Gruppe umbenennen oder löschen\">"+ic("edit", "ii")+"</button></div>";
   });
   if(!gs.length) h += "<p class=\"note\">Noch keine Gruppen. Lege unten die erste an, z. B. „Central Park“.</p>";
   else if(p) h += "<p class=\"note\">Mehrere Gruppen möglich.</p>";
   h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button>"+grpKindSeg("grpnk", GRPNEWK, "")+"</form></div>";
+  // „Gruppe bearbeiten“ (Stift): eigener Bereich von unten ÜBER dem Gruppen-Menü (Ferdinand 08.12.2026), nicht mehr als Formular in der Liste
+  var ge = grpEdit && (T().groups||{})[grpEdit];
+  if(ge){ var rin = $("grpRenIn"), nv = rin && rin.closest("[data-g=\""+grpEdit+"\"]") ? rin.value : ge.n, gp = grpProg(grpEdit);
+    h += "<div class=\"ge-dim\" data-act=\"grpeditx\"></div><div class=\"pop-card ge-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe bearbeiten\"><div class=\"pop-head\"><h4>Gruppe bearbeiten</h4><button type=\"button\" class=\"x\" data-act=\"grpeditx\" aria-label=\"Schließen\">×</button></div>"+
+      "<form class=\"ge-f\" id=\"grpRen\" data-g=\""+grpEdit+"\"><label class=\"ge-l\" for=\"grpRenIn\">Name</label><input type=\"text\" id=\"grpRenIn\" value=\""+esc(nv)+"\" maxlength=\"40\" autocomplete=\"off\">"+
+      "<div class=\"ge-l\">Art</div>"+grpKindSeg("grpkind", grpIsOrt(grpEdit) ? "o" : "t", grpEdit)+
+      "<p class=\"ge-n\">"+gp.n+(gp.n===1 ? " Ort" : " Orte")+(grpProgTxt(grpEdit) ? " · "+grpProgTxt(grpEdit) : "")+"</p>"+
+      "<button type=\"submit\" class=\"btn ge-ok\">Sichern</button></form>"+
+      "<button type=\"button\" class=\"btn deltrip ge-del\" data-act=\"grpdel\" data-g=\""+grpEdit+"\">"+ic("del")+"Gruppe löschen</button></div>"; }
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 // gid leer = aus allen Gruppen nehmen; sonst Gruppe an- oder abwählen (on: true = nur hinzufügen)
@@ -27213,7 +27230,8 @@ document.addEventListener("click", function(e){
     case "grpkind": grpKindSet(t.getAttribute("data-g"), t.getAttribute("data-k")); openGrpPop(grpTarget); renderSheet(); scheduleOverlay(); break;
     case "grpmanage": grpEdit = null; openGrpPop(null); break;
     case "grpset": setGroup(grpTarget, t.getAttribute("data-g")); openGrpPop(grpTarget); renderSheet(); renderCard(); scheduleOverlay(); if(jp && !$("jPop").hidden) renderJPop(); break;
-    case "grpedit": grpEdit = grpEdit===t.getAttribute("data-g") ? null : t.getAttribute("data-g"); openGrpPop(grpTarget); var gi = $("grpRenIn"); if(gi) gi.focus(); break;
+    case "grpedit": grpEdit = t.getAttribute("data-g"); openGrpPop(grpTarget); shIn(document.querySelector("#catPop .ge-sh")); break;
+    case "grpeditx": grpEdit = null; openGrpPop(grpTarget); break;
     case "grpdel": var dg = t.getAttribute("data-g"), tg = T(); undoSnap = snapshot(); delete (tg.groups||{})[dg]; Object.keys(tg.places).forEach(function(k){ var q = tg.places[k]; if(inGrp(q, dg)) setGids(q, (Array.isArray(q.g) ? q.g : [q.g]).filter(function(x){ return x!==dg; })); }); if(grpSel===dg) grpSel = ""; grpEdit = null; save(); openGrpPop(grpTarget); renderSheet(); toast("Gruppe gelöscht – die Orte bleiben in der Wunschliste", true); break;
     case "wzf": wZiel = t.getAttribute("data-z") || ""; renderSheet(); scheduleOverlay(); if(!$("catPop").hidden) closeCatPop(); break;
     case "wgrp": grpSel = t.getAttribute("data-g"); renderSheet(); scheduleOverlay(); if(wfiltK==="grp" && !$("catPop").hidden) closeCatPop(); break;

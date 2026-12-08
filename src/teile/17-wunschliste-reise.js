@@ -224,16 +224,21 @@ function openGrpPop(pid){
   if(p) h += "<button type=\"button\" data-act=\"grpset\" data-g=\"\" aria-pressed=\""+(!cur0.length)+"\"><span>Keine Gruppe</span></button>";
   gs.forEach(function(g){
     var cnt = Object.keys(T().places).filter(function(k){ return !T().places[k].of && inGrp(T().places[k], g.id); }).length;
-    if(grpEdit===g.id){
-      h += "<form class=\"gedit\" id=\"grpRen\" data-g=\""+g.id+"\"><input type=\"text\" id=\"grpRenIn\" value=\""+esc(g.n)+"\" maxlength=\"40\"><button type=\"submit\" class=\"btn s\">OK</button><button type=\"button\" class=\"btn g s warn\" data-act=\"grpdel\" data-g=\""+g.id+"\">Löschen</button>"+grpKindSeg("grpkind", grpIsOrt(g.id) ? "o" : "t", g.id)+"</form>";
-    } else {
-      h += "<div class=\"grow\">"+(p ? "<button type=\"button\" data-act=\"grpset\" data-g=\""+g.id+"\" aria-pressed=\""+(cur0.indexOf(g.id) > -1)+"\"><span class=\"gtx\"><span>"+esc(g.n)+"</span><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span><small>"+cnt+"</small></button>" : "<span class=\"gname\">"+esc(g.n)+" <small>"+cnt+"</small><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span>")+
-           "<button type=\"button\" class=\"gedbtn\" data-act=\"grpedit\" data-g=\""+g.id+"\" aria-label=\"Gruppe umbenennen oder löschen\">"+ic("edit", "ii")+"</button></div>";
-    }
+    h += "<div class=\"grow\">"+(p ? "<button type=\"button\" data-act=\"grpset\" data-g=\""+g.id+"\" aria-pressed=\""+(cur0.indexOf(g.id) > -1)+"\"><span class=\"gtx\"><span>"+esc(g.n)+"</span><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span><small>"+cnt+"</small></button>" : "<span class=\"gname\">"+esc(g.n)+" <small>"+cnt+"</small><em class=\"gpr\">"+(grpIsOrt(g.id) ? "Ort" : "Thema")+(grpProgTxt(g.id) ? " · "+grpProgTxt(g.id) : "")+"</em></span>")+
+         "<button type=\"button\" class=\"gedbtn\" data-act=\"grpedit\" data-g=\""+g.id+"\" aria-label=\"Gruppe umbenennen oder löschen\">"+ic("edit", "ii")+"</button></div>";
   });
   if(!gs.length) h += "<p class=\"note\">Noch keine Gruppen. Lege unten die erste an, z. B. „Central Park“.</p>";
   else if(p) h += "<p class=\"note\">Mehrere Gruppen möglich.</p>";
   h += "</div><form class=\"gnew\" id=\"grpNew\"><input type=\"text\" id=\"grpNewIn\" maxlength=\"40\" placeholder=\"Neue Gruppe\" autocomplete=\"off\"><button type=\"submit\" class=\"btn s\">"+(p ? "Anlegen &amp; zuordnen" : "Anlegen")+"</button>"+grpKindSeg("grpnk", GRPNEWK, "")+"</form></div>";
+  // „Gruppe bearbeiten“ (Stift): eigener Bereich von unten ÜBER dem Gruppen-Menü (Ferdinand 08.12.2026), nicht mehr als Formular in der Liste
+  var ge = grpEdit && (T().groups||{})[grpEdit];
+  if(ge){ var rin = $("grpRenIn"), nv = rin && rin.closest("[data-g=\""+grpEdit+"\"]") ? rin.value : ge.n, gp = grpProg(grpEdit);
+    h += "<div class=\"ge-dim\" data-act=\"grpeditx\"></div><div class=\"pop-card ge-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe bearbeiten\"><div class=\"pop-head\"><h4>Gruppe bearbeiten</h4><button type=\"button\" class=\"x\" data-act=\"grpeditx\" aria-label=\"Schließen\">×</button></div>"+
+      "<form class=\"ge-f\" id=\"grpRen\" data-g=\""+grpEdit+"\"><label class=\"ge-l\" for=\"grpRenIn\">Name</label><input type=\"text\" id=\"grpRenIn\" value=\""+esc(nv)+"\" maxlength=\"40\" autocomplete=\"off\">"+
+      "<div class=\"ge-l\">Art</div>"+grpKindSeg("grpkind", grpIsOrt(grpEdit) ? "o" : "t", grpEdit)+
+      "<p class=\"ge-n\">"+gp.n+(gp.n===1 ? " Ort" : " Orte")+(grpProgTxt(grpEdit) ? " · "+grpProgTxt(grpEdit) : "")+"</p>"+
+      "<button type=\"submit\" class=\"btn ge-ok\">Sichern</button></form>"+
+      "<button type=\"button\" class=\"btn deltrip ge-del\" data-act=\"grpdel\" data-g=\""+grpEdit+"\">"+ic("del")+"Gruppe löschen</button></div>"; }
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
 // gid leer = aus allen Gruppen nehmen; sonst Gruppe an- oder abwählen (on: true = nur hinzufügen)

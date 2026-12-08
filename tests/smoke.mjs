@@ -3797,6 +3797,19 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   await click(`#catPop [data-act=grpset][data-g=g1]`);
   ok(await rp(`T().places.p1.g.length===2`), "Gruppe nicht zugeordnet");
   ok((await geo()).an==="none", "Neuzeichnen fährt erneut ein (springt)");
+  // Stift: „Gruppe bearbeiten“ als zweiter Bereich von unten über dem Gruppen-Menü (nicht als Formular in der Liste)
+  await click(`#catPop [data-act=grpedit][data-g=g2]`);
+  ok(!(await rp(`!!$("catPop").querySelector(".glist form")`)), "Bearbeiten öffnet noch in der Liste");
+  ok(await rp(`getComputedStyle($("catPop").querySelector(".ge-sh")).animationName==="srup"`), "„Gruppe bearbeiten“ fährt nicht von unten ein");
+  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const ge = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".ge-sh"), r = c.getBoundingClientRect(), L = $("catPop").querySelector(".pop-card:not(.ge-sh)").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, t:c.querySelector(".pop-head h4").textContent, v:$("grpRenIn").value, lb:Math.round(innerHeight - L.bottom), del:!!c.querySelector("[data-act=grpdel]"), kind:!!c.querySelector(".gkind")}); })()`));
+  ok(ge.b===0 && Math.abs(ge.w - ge.iw) <= 1 && ge.lb===0, "„Gruppe bearbeiten“ nicht unten über dem Gruppen-Menü: "+JSON.stringify(ge));
+  ok(ge.t==="Gruppe bearbeiten" && ge.v==="Central Park" && ge.del && ge.kind, "Inhalt „Gruppe bearbeiten“ falsch: "+JSON.stringify(ge));
+  await shot("von-unten-gruppe-bearbeiten");
+  await page.fill("#grpRenIn", "Central Park Süd"); await click("#catPop .ge-ok");
+  ok(await rp(`T().groups.g2.n==="Central Park Süd" && !$("catPop").querySelector(".ge-sh") && !$("catPop").hidden`), "Umbenennen schließt nicht zurück ins Gruppen-Menü");
+  await click(`#catPop [data-act=grpedit][data-g=g2]`); await click("#catPop .ge-sh .pop-head .x");
+  ok(await rp(`!$("catPop").querySelector(".ge-sh") && !!$("catPop").querySelector(".glist")`), "× schließt „Gruppe bearbeiten“ nicht zurück ins Gruppen-Menü");
   // Route: Verkehrsmittel als runde Knöpfe
   await rp(`closeCatPop(); openGo("p1")`); await page.waitForTimeout(100);
   ok(await rp(`$("catPop").querySelectorAll(".gp-nav .gp-rb").length===5`), "Runde Knöpfe der Verkehrsmittel fehlen");
