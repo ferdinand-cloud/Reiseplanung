@@ -28474,9 +28474,9 @@ if(/[?&]rptest\b/.test(location.search)) window.__rp = function(code){ return ev
    Logo-Start: #splash steht schon im HTML (vor jedem Skript), damit beim Öffnen nie das halbfertige Gerüst oder eine dunkle Fläche
    aufblitzt. Die Ladeanzeige (GATELOAD) sieht gleich aus. splashOff() blendet es aus, sobald das erste echte Bild steht.
    Foto-Willkommen: beim Öffnen der App, wenn eine Reise läuft (sonst die nächste geplante): Titelbild, Begrüßung, „Tag n von N“,
-   die Stopps von heute und „Tag n auf der Karte“. Höchstens alle 3 Stunden (iOS beendet die App im Hintergrund oft).
+   die Stopps von heute und „Tag n auf der Karte“. Höchstens alle 5 Stunden (Ferdinand 08.12. 13:23) (iOS beendet die App im Hintergrund oft).
    Tests (?rptest): Logo-Start sofort weg, Willkommen nur auf Aufruf (welcShow(true)). */
-var WELC = {on:false, shown:false, id:"", auto:!/[?&]rptest/.test(location.search), gap:3*3600e3};
+var WELC = {on:false, shown:false, id:"", auto:!/[?&]rptest/.test(location.search), gap:5*3600e3};
 function splashOff(){ var s = $("splash"); if(!s || s.classList.contains("off")) return; s.classList.add("off"); setTimeout(function(){ if(s.parentNode) s.remove(); }, 420); }
 function welcToday(){ return todayKey(); }
 /* laufende Reise (gewählte zuerst), sonst die nächste geplante */

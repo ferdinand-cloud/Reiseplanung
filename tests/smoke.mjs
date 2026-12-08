@@ -11810,6 +11810,7 @@ await test("Startbild: Logo-Start weg, Foto-Willkommen zeigt laufende Reise mit 
   await seed();
   ok(await rp(`!document.getElementById("splash") || document.getElementById("splash").classList.contains("off")`), "Logo-Start bleibt im Test stehen");
   ok(await rp(`!WELC.on && !document.body.classList.contains("welc-on")`), "Willkommen erscheint im Test von selbst");
+  ok(await rp(`WELC.gap===5*3600e3`), "Willkommen nicht höchstens alle 5 Stunden");
   // Ladeanzeige sieht aus wie der Logo-Start (Logo + Name + Kreisel)
   ok(await rp(`GATELOAD.indexOf("sp-logo") > -1 && GATELOAD.indexOf("ldspin") > -1`), "Ladeanzeige ohne Logo");
   await rp(`bootWait(); renderGate(); true`); await page.waitForTimeout(250);
