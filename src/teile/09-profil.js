@@ -1429,17 +1429,23 @@ function giFit(vis, shrinkOnly){
   if(shrinkOnly && g.dataset.giBot!=null && bot >= +g.dataset.giBot) return;
   g.dataset.giBot = bot; g.style.setProperty("--gi-kbart", a+"px"); g.classList.toggle("gi-kb0", !a); g.classList.toggle("gi-kbh", noHead);
 }
+var giFlipT = null;
+function giFlipEnd(g){ clearTimeout(giFlipT); giFlipT = null; [].forEach.call(g.querySelectorAll(".gi-logo, .gi-head h1"), function(el){ el.style.transition = el.style.transform = el.style.transformOrigin = ""; }); }
 function giKb(on){
   var g = $("gate"); if(!g || !g.querySelector(".gate-in") || g.classList.contains("gi-kb")===on) return;
-  var els = [].slice.call(g.querySelectorAll(".gi-logo, .gi-head h1")), r0 = els.map(function(el){ return el.getBoundingClientRect(); });
+  giFlipEnd(g);
+  var hid = g.classList.contains("gi-kbh"), els = [].slice.call(g.querySelectorAll(".gi-logo, .gi-head h1")), r0 = els.map(function(el){ return el.getBoundingClientRect(); });
   if(on){ g.dataset.giFull = g.querySelector(".gi-art").getBoundingClientRect().height; delete g.dataset.giBot; giFit(KBPRED || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches) ? kbPredH() : innerHeight); }
   g.classList.toggle("gi-kb", on); if(!on) g.classList.remove("gi-kb0", "gi-kbh");
-  if(g.classList.contains("gi-kbh") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ els.forEach(function(el){ el.style.transition = el.style.transform = ""; }); return; }
-  // Logo und Name wechseln zwischen mittig (groß) und Zeile (klein): Weg per Transform nachfahren, damit nichts springt
+  // Kopfzeile ausgeblendet (wenig Platz) – vorher oder nachher: sie blendet nur ein/aus, kein Nachfahren
+  if(hid || g.classList.contains("gi-kbh") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  // Logo und Name wechseln zwischen mittig (groß) und Zeile (klein): Weg per Transform nachfahren, damit nichts springt.
+  // Der Name wird nur verschoben, nie skaliert, und alle Inline-Stile werden danach entfernt (am iPhone blieb der Name sonst unten angeschnitten stehen, v855).
   els.forEach(function(el, i){ var r1 = el.getBoundingClientRect(); if(!r1.width || !r0[i].width) return; el.style.transition = "none"; el.style.transformOrigin = "0 0";
-    el.style.transform = "translate("+(r0[i].left - r1.left)+"px,"+(r0[i].top - r1.top)+"px) scale("+(r0[i].height/r1.height)+")"; });
+    el.style.transform = "translate("+(r0[i].left - r1.left)+"px,"+(r0[i].top - r1.top)+"px)"+(el.tagName==="H1" ? "" : " scale("+(r0[i].height/r1.height)+")"); });
   void g.offsetWidth;
   els.forEach(function(el){ el.style.transition = "transform var(--kbdur,.25s) var(--kbease,ease)"; el.style.transform = ""; });
+  giFlipT = setTimeout(function(){ giFlipEnd(g); }, 450);
 }
 document.addEventListener("focusin", function(e){ if(e.target && e.target.closest && e.target.closest("#acForm") && isTypeField(e.target)) giKb(true); });
 document.addEventListener("focusout", function(){ setTimeout(function(){ var a = document.activeElement; if(!(a && a.closest && a.closest("#acForm") && isTypeField(a))) giKb(false); }, 0); });

@@ -9109,6 +9109,17 @@ await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antipp
   await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
   await page.waitForTimeout(450);
   ok((await st()).art===s0.art, "Bild kommt nach wenig Platz nicht zurück");
+  // nach dem Verlassen bleibt nichts am Namen hängen (am iPhone stand er sonst unten angeschnitten, v855) und er überlappt die Unterzeile nicht
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const h = document.querySelector("#gate h1"), l = document.querySelector("#gate .gi-logo"), s = document.querySelector("#gate .gi-head .sub").getBoundingClientRect(), r = h.getBoundingClientRect();
+    return !h.style.transform && !h.style.transition && !l.style.transform && getComputedStyle(h).transform==="none" && r.bottom <= s.top + 1 && h.scrollHeight <= h.clientHeight + 1; }), "Name behält nach dem Verlassen des Felds eine Verschiebung oder überlappt die Unterzeile");
+  // automatisch ausgefüllte Felder (Passwörter/Face ID): keine gelbe Fläche – Regel für alle Eingabefelder, Anmeldung deckend in Inselfarbe
+  const af = await page.evaluate(() => { const out = {all:false, gate:false}; for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; }
+      for(const r of rs){ const sel = r.selectorText || ""; if(!/:-webkit-autofill/.test(sel)) continue;
+        if(/(^|,)\s*input:-webkit-autofill\s*(,|$)/.test(sel) && /textarea:-webkit-autofill/.test(sel) && /text/.test(r.style.getPropertyValue("-webkit-background-clip") || r.style.getPropertyValue("background-clip")) && r.style.getPropertyValue("-webkit-text-fill-color") && /background-color/.test(r.style.getPropertyValue("transition"))) out.all = true;
+        if(/\.gi-row input:-webkit-autofill/.test(sel) && /inset/.test(r.style.getPropertyValue("box-shadow")) && /--gi-fld/.test(r.style.getPropertyValue("box-shadow"))) out.gate = true; } }
+    const m = getComputedStyle(document.querySelector("#gate .gi-isl")).backgroundColor.match(/[\d.]+/g); out.solid = m.length===3 || +m[3]===1; return out; });
+  ok(af.all && af.gate && af.solid, "Regel gegen gelbe Autofill-Felder fehlt: "+JSON.stringify(af));
   // dunkler Modus: Fläche dunkel, Schrift hell, Insel abgesetzt
   await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(150);
   const dk = await page.evaluate(() => { const L = c => { const m = c.match(/[\d.]+/g).map(Number); return (m[0]*299 + m[1]*587 + m[2]*114)/1000; };

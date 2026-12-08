@@ -7311,9 +7311,9 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
    BLEIBT das Bild stehen und wird nur kleiner (--gi-kbart aus der Tastatur-Vorhersage), Logo + Name rücken als Zeile nach links –
    Felder und Knopf liegen über der Tastatur, iOS muss nichts verschieben. Bei wenig Platz weicht zuerst die Zeile mit Logo + Name (gi-kbh);
    nur wenn selbst dann kein erkennbares Bild passt (gi-kb0), klappt das Bild zu. */
-:root{--gi-bg:#F6F3EF;--gi-av:#E6E1DA;--gi-fr:#FFFFFF;--gi-ml:rgba(255,255,255,.62);--gi-wash:.34;--gi-card:rgba(255,255,255,.95)}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E} }
-:root[data-theme="dark"]{--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E}
+:root{--gi-bg:#F6F3EF;--gi-av:#E6E1DA;--gi-fr:#FFFFFF;--gi-ml:rgba(255,255,255,.62);--gi-wash:.34;--gi-card:rgba(255,255,255,.95);--gi-fld:#FDFCFB}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E;--gi-fld:#2C2C2E} }
+:root[data-theme="dark"]{--gi-bg:#1C1C1E;--gi-av:#3A3A3C;--gi-fr:#48484A;--gi-ml:rgba(255,255,255,.09);--gi-wash:.3;--gi-card:#2C2C2E;--gi-fld:#2C2C2E}
 .gi-fr{fill:var(--gi-fr)}
 .gate:has(> .gate-in){background:var(--gi-bg);display:block;padding:0;--gi-arth:min(292px,38vh)}
 .gate.gi-kb:has(> .gate-in){--gi-arth:var(--gi-kbart,0px)}
@@ -7338,7 +7338,7 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink);display:inline-block}
 .gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted)}
 .gate-in .af{display:block}
-.gi-isl{background:var(--pg-isl,#fff);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.gi-isl{background:var(--gi-fld);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .gi-row{display:flex;align-items:center;gap:12px;height:54px;padding:0 16px;color:var(--muted);cursor:text}
 .gi-row + .gi-row{background:linear-gradient(var(--hair,rgba(60,60,67,.14)),var(--hair,rgba(60,60,67,.14))) 47px 0/calc(100% - 47px) 1px no-repeat}
 .gi-row svg{width:19px;height:19px;flex:none;transition:color .15s}
@@ -7357,10 +7357,15 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 /* wenig Platz: Zeile mit Logo + Name weicht, das Bild bleibt */
 .gate.gi-kbh .gi-head{max-height:0;margin:0 4px 12px;opacity:0;overflow:hidden}
 .gate.gi-kb .gi-logo{width:44px;height:44px;border-radius:13px}
-.gate.gi-kb .gi-head h1{font-size:24px}
 .gate.gi-kb .gi-head .sub{display:none}
 .gate.gi-kb .gi-new{display:none}
 @media (prefers-reduced-motion: reduce){ .gi-art,.gi-bgd,.gi-head{transition:none} }
+
+/* Automatisch ausgefüllte Felder (Passwörter/Face ID, Kontakt-Vorschläge): der Browser legt sonst eine gelbe bzw. hellblaue Fläche und schwarze
+   Schrift ins Feld. Regel für ALLE Eingabefelder: Fläche auf die Schrift begrenzt (unsichtbar), Schrift in der App-Farbe, Farbwechsel ausgebremst.
+   Anmeldung: zusätzlich deckend in der Farbe der Insel (--gi-fld, darum ist die Insel dort deckend). */
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active,textarea:-webkit-autofill,select:-webkit-autofill{-webkit-text-fill-color:var(--ink) !important;caret-color:var(--ink);-webkit-background-clip:text !important;background-clip:text !important;transition:background-color 600000s 0s,color 600000s 0s !important}
+.gate-in .gi-row input:-webkit-autofill,.gate-in .gi-row input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px var(--gi-fld) inset !important;box-shadow:0 0 0 100px var(--gi-fld) inset !important}
 
 /* Neues App-Logo (O „Ort mit Flieger“, 08.12.2026): das Symbol füllt die Logo-Kachel ganz aus (Verlauf Grün-Blau, weiße Ortsnadel mit Papierflieger) */
 .sp-logo,.gi-logo{overflow:hidden;background:none}
@@ -15549,17 +15554,23 @@ function giFit(vis, shrinkOnly){
   if(shrinkOnly && g.dataset.giBot!=null && bot >= +g.dataset.giBot) return;
   g.dataset.giBot = bot; g.style.setProperty("--gi-kbart", a+"px"); g.classList.toggle("gi-kb0", !a); g.classList.toggle("gi-kbh", noHead);
 }
+var giFlipT = null;
+function giFlipEnd(g){ clearTimeout(giFlipT); giFlipT = null; [].forEach.call(g.querySelectorAll(".gi-logo, .gi-head h1"), function(el){ el.style.transition = el.style.transform = el.style.transformOrigin = ""; }); }
 function giKb(on){
   var g = $("gate"); if(!g || !g.querySelector(".gate-in") || g.classList.contains("gi-kb")===on) return;
-  var els = [].slice.call(g.querySelectorAll(".gi-logo, .gi-head h1")), r0 = els.map(function(el){ return el.getBoundingClientRect(); });
+  giFlipEnd(g);
+  var hid = g.classList.contains("gi-kbh"), els = [].slice.call(g.querySelectorAll(".gi-logo, .gi-head h1")), r0 = els.map(function(el){ return el.getBoundingClientRect(); });
   if(on){ g.dataset.giFull = g.querySelector(".gi-art").getBoundingClientRect().height; delete g.dataset.giBot; giFit(KBPRED || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches) ? kbPredH() : innerHeight); }
   g.classList.toggle("gi-kb", on); if(!on) g.classList.remove("gi-kb0", "gi-kbh");
-  if(g.classList.contains("gi-kbh") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ els.forEach(function(el){ el.style.transition = el.style.transform = ""; }); return; }
-  // Logo und Name wechseln zwischen mittig (groß) und Zeile (klein): Weg per Transform nachfahren, damit nichts springt
+  // Kopfzeile ausgeblendet (wenig Platz) – vorher oder nachher: sie blendet nur ein/aus, kein Nachfahren
+  if(hid || g.classList.contains("gi-kbh") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  // Logo und Name wechseln zwischen mittig (groß) und Zeile (klein): Weg per Transform nachfahren, damit nichts springt.
+  // Der Name wird nur verschoben, nie skaliert, und alle Inline-Stile werden danach entfernt (am iPhone blieb der Name sonst unten angeschnitten stehen, v855).
   els.forEach(function(el, i){ var r1 = el.getBoundingClientRect(); if(!r1.width || !r0[i].width) return; el.style.transition = "none"; el.style.transformOrigin = "0 0";
-    el.style.transform = "translate("+(r0[i].left - r1.left)+"px,"+(r0[i].top - r1.top)+"px) scale("+(r0[i].height/r1.height)+")"; });
+    el.style.transform = "translate("+(r0[i].left - r1.left)+"px,"+(r0[i].top - r1.top)+"px)"+(el.tagName==="H1" ? "" : " scale("+(r0[i].height/r1.height)+")"); });
   void g.offsetWidth;
   els.forEach(function(el){ el.style.transition = "transform var(--kbdur,.25s) var(--kbease,ease)"; el.style.transform = ""; });
+  giFlipT = setTimeout(function(){ giFlipEnd(g); }, 450);
 }
 document.addEventListener("focusin", function(e){ if(e.target && e.target.closest && e.target.closest("#acForm") && isTypeField(e.target)) giKb(true); });
 document.addEventListener("focusout", function(){ setTimeout(function(){ var a = document.activeElement; if(!(a && a.closest && a.closest("#acForm") && isTypeField(a))) giKb(false); }, 0); });
