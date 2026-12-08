@@ -9792,6 +9792,8 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
   const a = sw.indexOf("function pushMerge("), b = sw.indexOf("\n}\n", a) + 3;
   ok(a > 0 && b > a, "pushMerge fehlt im Service Worker");
+  // iOS tauscht Mitteilungen mit gleichem tag still aus (kein Banner) → jede Mitteilung braucht einen eigenen tag (Fehler 08.12.2026)
+  ok(/tag: \(cid \? "chat-" \+ cid : "rp"\) \+ "-" \+ Date\.now\(\)/.test(sw) && !/renotify/.test(sw), "Service Worker nutzt festen tag je Chat (iOS zeigt dann kein Banner)");
   const r = await page.evaluate((src) => { const pushMerge = new Function(src + "; return pushMerge;")();
     const g = (body, wer) => ({ title: wer + " in Tokio 2027", body, wer, grp: 1, gname: "Tokio 2027", cid: "g1" });
     let m = pushMerge(null, g("Foto", "Max")); const eins = m;

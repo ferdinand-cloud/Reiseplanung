@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v876";
+const VERSION = "reiseplan-v877";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -101,27 +101,29 @@ function pushMerge(prev, d) {
 function pushBadge() {
   if (!self.navigator || !self.navigator.setAppBadge) return Promise.resolve();
   return self.registration.getNotifications().then((L) => {
-    const n = new Set(L.map((x) => x.tag).filter((t) => /^chat-/.test(t))).size;
+    const n = new Set(L.map((x) => x.data && x.data.cid).filter(Boolean)).size;
     return n ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge();
   }).catch(() => {});
 }
+// iOS zeigt eine Mitteilung mit schon vorhandenem tag nur still ausgetauscht (kein Banner, kein Ton) – Fehler 08.12.2026
+// („zweite Nachricht kommt nicht an“). Deshalb jede Mitteilung mit eigenem tag; die vorige desselben Chats wird gelesen
+// (für „4 neue“) und geschlossen.
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
   const cid = /^[A-Za-z0-9_-]{1,80}$/.test(String(d.cid || "")) ? d.cid : "";
-  const tag = cid ? "chat-" + cid : "rp";
   const reg = self.registration;
-  e.waitUntil((reg.getNotifications ? reg.getNotifications({ tag }).catch(() => []) : Promise.resolve([])).then((alt) => {
-    const prev = alt && alt.length ? alt[alt.length - 1].data : null;
-    const m = pushMerge(cid ? prev : null, d);
+  e.waitUntil((reg.getNotifications ? reg.getNotifications().catch(() => []) : Promise.resolve([])).then((alle) => {
+    const alt = cid ? (alle || []).filter((x) => x.data && x.data.cid === cid) : [];
+    const prev = alt.length ? alt[alt.length - 1].data : null;
+    const m = pushMerge(prev, d);
     return reg.showNotification(m.title, {
       body: m.body,
-      tag,
-      renotify: true,
+      tag: (cid ? "chat-" + cid : "rp") + "-" + Date.now().toString(36),
       icon: "./icons/icon-192.png",
       badge: "./icons/icon-192.png",
       data: { cid, n: m.n, L: m.L },
-    });
+    }).then(() => alt.forEach((x) => x.close()));
   }).then(pushBadge));
 });
 // Tipp auf die Mitteilung: offene App nach vorn holen und den Chat öffnen, sonst App mit ?chat=ID starten

@@ -88,7 +88,7 @@ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("messa
   try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])chat=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
   pushOpenChat(m[1]); })();
 // offene Mitteilungen einer Unterhaltung wegräumen, sobald sie in der App gelesen wird
-function pushClear(cid){ if(!pushKann() || !navigator.serviceWorker.controller) return; pushReg().then(function(r){ return r.getNotifications ? r.getNotifications({tag:"chat-"+cid}) : []; }).then(function(L){ (L || []).forEach(function(n){ n.close(); }); }).catch(function(){}); }
+function pushClear(cid){ if(!pushKann() || !navigator.serviceWorker.controller) return; pushReg().then(function(r){ return r.getNotifications ? r.getNotifications() : []; }).then(function(L){ (L || []).forEach(function(n){ if(n.data && n.data.cid===cid) n.close(); }); }).catch(function(){}); }
 // Zahl am App-Symbol (Ferdinand 08.12.2026): ungelesene Chats, ohne stumme; aus chBadge() bei jeder Änderung der Chat-Liste.
 // Nur Home-Bildschirm-App mit erlaubten Mitteilungen zeigt sie; sonst tut der Aufruf nichts.
 var PUSHBADGE = -1;
