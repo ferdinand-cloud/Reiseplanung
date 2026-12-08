@@ -648,7 +648,12 @@ var srch = {q:"", res:[], web:[], busy:false, cat:""}, srchT = null;
 var SRCAT = {essen:["amenity:restaurant","amenity:fast_food","amenity:food_court"], cafe:["amenity:cafe","shop:bakery","amenity:ice_cream","shop:confectionery"], bar:["amenity:bar","amenity:pub","amenity:biergarten","amenity:nightclub"],
   kultur:["tourism:museum","tourism:gallery","amenity:theatre","amenity:arts_centre","amenity:cinema"], aussicht:["tourism:viewpoint"], sight:["tourism:attraction","historic:monument","historic:memorial","amenity:place_of_worship","tourism:artwork"],
   park:["leisure:park","leisure:garden","tourism:zoo"], shop:["shop"], erlebnis:["leisure:sports_centre","leisure:fitness_centre","amenity:spa","leisure:water_park","tourism:theme_park","leisure:bowling_alley"], hotel:["tourism:hotel","tourism:hostel","tourism:guest_house","tourism:motel","tourism:apartment"]};
-function srchCatOk(r){ return !srch.cat || r.kind==="web" || r.c===srch.cat; }
+/* Arten mit Mehrfachauswahl (Ferdinand 08.12.2026): srch.cat = gewählte Arten mit Komma getrennt, "" = alle */
+function srCats(){ return srch.cat ? srch.cat.split(",").filter(Boolean) : []; }
+function srCatOn(c){ return srCats().indexOf(c) > -1; }
+function srCatToggle(v){ if(!v){ srch.cat = ""; return; } var L = srCats(), i = L.indexOf(v); if(i > -1) L.splice(i, 1); else L.push(v); srch.cat = L.join(","); }
+function srCatName(lang){ var L = srCats(); if(!L.length) return "Alle Arten"; if(L.length===1) return lang ? CATNAME[L[0]] : (SRSHORT[L[0]] || CATNAME[L[0]]).replace("\u00AD", ""); return lang ? L.map(function(c){ return CATNAME[c]; }).join(", ") : L.length+" Arten"; }
+function srchCatOk(r){ var L = srCats(); return !L.length || r.kind==="web" || L.indexOf(r.c) > -1; }
 /* Worin gesucht wird: Alle · Meine Reise (Plan & Wunschliste) · Neu entdecken (Karte & weitere Orte); gemerkt auf diesem Gerät */
 srch.src = (function(){ var v = lsGet("rp-sr-src")||""; return v==="mine" || v==="neu" ? v : ""; })();
 function srKindOk(r){ return srch.src==="mine" ? r.kind==="place" : srch.src==="neu" ? r.kind!=="place" : true; }
@@ -712,8 +717,8 @@ function openSrRad(btn){
 }
 /* Art als Menü in der Filterzeile – nur beim Tippen, wenn die Reihe der Arten-Knöpfe ausgeblendet ist (Ferdinand 07.12.2026) */
 function openSrCat(btn){
-  jpPopover("srcatm", btn, "<div class=\"vp-h\">Art</div>"+[["", "Alle Arten"]].concat(CATS.filter(function(c){ return c[0]!=="event"; })).map(function(c){ var on = (srch.cat||"")===c[0];
-    return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srcatset\" data-v=\""+c[0]+"\" aria-checked=\""+on+"\"><span class=\"sr-mic\""+(c[0] ? " style=\"--cc:"+catCol(c[0])+"\"" : "")+">"+(c[0] ? icon(c[0]) : SRALL)+"</span><span class=\"cm-t\"><b>"+esc(c[1])+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srcatm");
+  jpPopover("srcatm", btn, "<div class=\"vp-h\">Art</div>"+[["", "Alle Arten"]].concat(CATS.filter(function(c){ return c[0]!=="event"; })).map(function(c){ var on = c[0] ? srCatOn(c[0]) : !srch.cat;
+    return "<button type=\"button\" role=\""+(c[0] ? "menuitemcheckbox" : "menuitemradio")+"\" data-act=\"srcatset\" data-v=\""+c[0]+"\" aria-checked=\""+on+"\"><span class=\"sr-mic\""+(c[0] ? " style=\"--cc:"+catCol(c[0])+"\"" : "")+">"+(c[0] ? icon(c[0]) : SRALL)+"</span><span class=\"cm-t\"><b>"+esc(c[1])+"</b></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "srcatm");
 }
 function srchMapCenter(){ if(map){ var c = map.getCenter(); return {la:c.lat, lo:c.lng}; } var h = T().hotels.filter(hasLoc)[0]; return h || {la:40.758, lo:-73.985}; }
 function srchLocal(q){
@@ -754,14 +759,14 @@ function srchWeb(q){
   srchT = setTimeout(function(){
     var C = srchCenter(), qq = q, rad0 = srch.rad, bb = "";
     if(rad0){ var dla = rad0/111320, dlo = rad0/(111320*Math.cos(C.la*Math.PI/180)); bb = "&bbox="+[(C.lo-dlo).toFixed(4), (C.la-dla).toFixed(4), (C.lo+dlo).toFixed(4), (C.la+dla).toFixed(4)].join(","); }
-    var tagq = srch.cat && SRCAT[srch.cat] ? SRCAT[srch.cat].map(function(x){ return "&osm_tag="+encodeURIComponent(x); }).join("") : "", cat0 = srch.cat;
+    var tagq = srCats().reduce(function(a, c){ return a.concat(SRCAT[c] || []); }, []).map(function(x){ return "&osm_tag="+encodeURIComponent(x); }).join(""), cat0 = srch.cat, cat1 = srCats().length===1 ? cat0 : "";
     fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit="+(tagq ? 12 : 8)+"&lang=de&lat="+C.la.toFixed(4)+"&lon="+C.lo.toFixed(4)+bb+tagq).then(function(r){ return r.json(); }).then(function(j){
       if(srch.q!==qq || srch.cat!==cat0 || srch.rad!==rad0) return;
       var seen = {}; srch.res.forEach(function(r){ seen[norm(r.n)] = 1; });
       srch.web = (j.features||[]).map(function(f){ var pr = f.properties||{}, co = f.geometry && f.geometry.coordinates; if(!co) return null;
         var str = [pr.street, pr.housenumber].filter(Boolean).join(" "), nm = pr.name || str; if(!nm || seen[norm(nm)]) return null;
         if(!srInRad({la:co[1], lo:co[0]}, C)) return null; seen[norm(nm)] = 1;
-        return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:[pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat0 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
+        return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:[pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat1 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
       }).filter(Boolean);
       renderSearch(false);
     }).catch(function(){});
@@ -784,8 +789,8 @@ function renderSearch(focus){
     var srn0 = SRSRC().filter(function(x){ return x[0]===srch.src; })[0], srn = srch.src==="neu" ? "Neu" : srch.src ? srn0[1] : "Überall"; // kurz in der Kapsel, ausführlich im Menü
     // „Suchen in“ als kleine Kapsel in derselben Zeile wie Ort und Umkreis (spart eine ganze Zeile); bei „Meine Reise“ spielen Ort und Umkreis keine Rolle
     sl.innerHTML = "<button type=\"button\" id=\"srSrc\" data-act=\"srsrcpick\" aria-haspopup=\"menu\" aria-label=\"Suchen in: "+esc(srn0[1])+"\">"+ic("filter")+"<span><b>"+esc(srn)+"</b></span>"+SRCHEV+"</button>"+(srch.src==="mine" ? "" : "<button type=\"button\" data-act=\"srlocpick\" aria-haspopup=\"menu\" aria-label=\"Suchen bei: "+esc(srLocName())+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 18s5.5-5.2 5.5-9.5a5.5 5.5 0 0 0-11 0C4.5 12.8 10 18 10 18z\"/><circle cx=\"10\" cy=\"8.5\" r=\"2\"/></svg><span><b>"+esc(srLocName())+"</b></span>"+SRCHEV+"</button>"+
-      "<button type=\"button\" data-act=\"srradpick\" aria-haspopup=\"menu\" aria-label=\"Umkreis: "+rl+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"7\" stroke-dasharray=\"2.5 2.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/></svg><span><b>"+rl+"</b></span>"+SRCHEV+"</button>"+(srch.q.trim() ? "<button type=\"button\" id=\"srCatBtn\" data-act=\"srcatpick\" aria-haspopup=\"menu\" aria-label=\"Art: "+esc(srch.cat ? CATNAME[srch.cat] : "Alle Arten")+"\"><span><b>"+esc(srch.cat ? (SRSHORT[srch.cat] || CATNAME[srch.cat]).replace("\u00AD","") : "Alle Arten")+"</b></span>"+SRCHEV+"</button>" : "")+""); }
-  var cats = $("srCats"); if(cats) cats.innerHTML = "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\"\" aria-selected=\""+(!srch.cat)+"\" aria-label=\"Alle Arten\"><i>"+SRALL+"</i><span>Alle</span></button>"+CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\""+c[0]+"\" aria-selected=\""+(srch.cat===c[0])+"\" aria-label=\""+esc(c[1])+"\" style=\"--cc:"+catCol(c[0])+"\"><i>"+icon(c[0])+"</i><span>"+esc(SRSHORT[c[0]] || c[1])+"</span></button>"; }).join("");
+      "<button type=\"button\" data-act=\"srradpick\" aria-haspopup=\"menu\" aria-label=\"Umkreis: "+rl+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"7\" stroke-dasharray=\"2.5 2.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\"/></svg><span><b>"+rl+"</b></span>"+SRCHEV+"</button>"+(srch.q.trim() ? "<button type=\"button\" id=\"srCatBtn\" data-act=\"srcatpick\" aria-haspopup=\"menu\" aria-label=\"Art: "+esc(srCatName(true))+"\"><span><b>"+esc(srCatName())+"</b></span>"+SRCHEV+"</button>" : "")+""); }
+  var cats = $("srCats"); if(cats) cats.innerHTML = "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\"\" aria-selected=\""+(!srch.cat)+"\" aria-label=\"Alle Arten\"><i>"+SRALL+"</i><span>Alle</span></button>"+CATS.filter(function(c){ return c[0]!=="event"; }).map(function(c){ return "<button type=\"button\" role=\"tab\" data-act=\"srcat\" data-v=\""+c[0]+"\" aria-selected=\""+srCatOn(c[0])+"\" aria-label=\""+esc(c[1])+"\" style=\"--cc:"+catCol(c[0])+"\"><i>"+icon(c[0])+"</i><span>"+esc(SRSHORT[c[0]] || c[1])+"</span></button>"; }).join("");
   // Beim Tippen brauchen die Treffer den Platz über der Tastatur (am iPhone liegen dort zusätzlich Safaris Leisten): Arten-Reihe ausblenden,
   // solange ein Suchbegriff steht; die Art ist dann als Menü in der Filterzeile wählbar (Ferdinand 07.12.2026: „Suchergebnisse werden nicht angezeigt“)
   var card0 = el.querySelector(".ag-card.srch"); if(card0) card0.classList.toggle("sr-typing", !!q.trim());
@@ -793,8 +798,8 @@ function renderSearch(focus){
   var slotRowS = srch.day && !isRO() && dayByKey(srch.day) && !q.trim() && !srch.cat ? "<ul class=\"srlist srslot\"><li><button type=\"button\" class=\"srow\" data-act=\"srslot\"><span class=\"sric\">"+ic("add")+"</span><span class=\"srt\"><b>Platzhalter</b><small>z. B. Mittagessen – Ort später wählen</small></span></button></li></ul>" : "";
   var all = srch.res.concat(srch.web), h = "";
   if(!q.trim() && srch.cat){ var near = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return srKindOk(x.r); });
-    h = near.length ? "<div class=\"srlbl\">"+esc(CATNAME[srch.cat])+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
-      : "<p class=\"note\">Keine "+esc(CATNAME[srch.cat])+" im aktuellen Kartenausschnitt oder in deinem Plan. Gib einen Suchbegriff ein, um weiter zu suchen.</p>";
+    h = near.length ? "<div class=\"srlbl\">"+esc(srCatName(true))+" in der Nähe · "+near.length+"</div><ul class=\"srlist\">"+near.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"
+      : "<p class=\"note\">Keine "+esc(srCatName(true))+" im aktuellen Kartenausschnitt oder in deinem Plan. Gib einen Suchbegriff ein, um weiter zu suchen.</p>";
   }
   else if(!q.trim() && srHist().length) h = "<div class=\"srlbl\">Zuletzt gesucht</div><ul class=\"srlist\">"+srHist().map(function(r, i){ return "<li><button type=\"button\" class=\"srow\" data-act=\"srhist\" data-i=\""+i+"\"><span class=\"sric sr-clock\">"+SRCLOCK+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b>"+(r.sub ? "<small>"+esc(r.sub)+"</small>" : "")+"</span>"+(r.la!=null ? "<span class=\"srd\">"+fmtDist(dist(srchCenter(), r))+"</span>" : "")+"</button></li>"; }).join("")+"</ul>";
   else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und die Wunschliste")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, die Wunschliste")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
@@ -877,7 +882,7 @@ function canMove(p){ return !!p && !isRO() && hasLoc(p) && (p.own || p.k==="phot
 function movableAt(x, y){
   if(pick || vmPick || viaPick || isRO() || !map || zsOn()) return null;
   var best = null, bd = 26, D = dayByKey(cur);
-  function test(id){ var r = rootOf(id), p = P(r); if(!canMove(p)) return; var q = pt(P(id)), d = Math.hypot(q[0]-x, q[1]-y); if(d < bd){ best = r; bd = d; } }
+  function test(id){ var r = rootOf(id), p = P(r); if(!canMove(p) && !(kv() && kvCanPlan(id))) return; /* Vorschlag 1: Wünsche lassen sich in die Tageslinie ziehen */ var q = pt(P(id)), d = Math.hypot(q[0]-x, q[1]-y); if(d < bd){ best = r; bd = d; } }
   mapDays().forEach(function(dk){ ord(dk).forEach(test); });
   if(wishOn()) mapWishes().forEach(function(w){ test(w.id); });
   PHMK.forEach(test);
@@ -889,7 +894,8 @@ function viaOfMv(id){ var a = String(id).split(":"), li = +a[1], vi = +a[2], lp2
 function mvStart(id){
   var x = lp.x, y = lp.y; lpCancel(); lpAt = Date.now();
   var isVia = /^via:/.test(id), vo = isVia && viaOfMv(id), p = isVia ? null : P(id);
-  if(isVia ? !vo || isRO() : !canMove(p)) return;
+  var kvp = !isVia && kv() && kvCanPlan(id);
+  if(isVia ? !vo || isRO() : !canMove(p) && !kvp) return;
   try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
   var g = document.createElement("div"); g.className = "mvghost";
   var ph = isVia ? null : photosOf(id)[0];
@@ -900,15 +906,18 @@ function mvStart(id){
   ["dragPan","touchZoomRotate","dragRotate","doubleClickZoom"].forEach(function(h){ try { map[h].disable(); } catch(e){} });
   document.body.classList.add("mving");
   mvMove(x, y);
-  toast("Verschieben: an die neue Stelle ziehen und loslassen", false);
+  toast(kvp ? (canMove(p) ? "In die Tageslinie ziehen zum Einplanen – oder an eine neue Stelle" : "In die Tageslinie links ziehen und loslassen") : "Verschieben: an die neue Stelle ziehen und loslassen", false);
 }
-function mvMove(x, y){ if(!mv) return; mv.x = x; mv.y = y; mv.g.style.transform = "translate3d("+x+"px,"+y+"px,0)"; }
+function mvMove(x, y){ if(!mv) return; mv.x = x; mv.y = y; mv.g.style.transform = "translate3d("+x+"px,"+y+"px,0)"; if(kv()) kvDropHint(x, y, mv.id); }
 function mvEnd(cancel){
   if(!mv) return; var m = mv; mv = null; lpAt = Date.now();
   ["dragPan","touchZoomRotate","dragRotate","doubleClickZoom"].forEach(function(h){ try { map[h].enable(); } catch(e){} });
   document.body.classList.remove("mving");
   m.g.classList.add("drop"); setTimeout(function(){ m.g.remove(); }, 220);
+  if(kv()) kvDropHint(-1, -1);
   if(cancel) return;
+  if(kv() && kvDropAt(m.x, m.y, m.id)) return; // in die Tageslinie gezogen: einplanen
+  if(!/^via:/.test(m.id) && !canMove(P(m.id))) return;
   var gr = $("gl").getBoundingClientRect(), ll = map.unproject([m.x - gr.left, m.y - gr.top]);
   if(/^via:/.test(m.id)){ var vo = viaOfMv(m.id); if(!vo) return; undoSnap = snapshot();
     var vv = legVia(vo.lp[0], vo.lp[1]).slice(); vv.splice(vo.vi, 1); setLegVia(vo.lp[0], vo.lp[1], vv);

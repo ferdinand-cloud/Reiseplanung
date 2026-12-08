@@ -158,8 +158,10 @@ function openDayPop(forId, mv){
   if(zfit) h += "<p class=\"note dp-fit\">"+ic("pin", "ii")+"Passend: Tage in "+esc(zfit.n)+"</p>";
   h += "<div class=\"dp-tl\">";
   ds.forEach(function(d){
-    var zl = ortLbl(d.key); if(zMulti() && zl!==zl0){ var zn = ds.filter(function(x){ return ortLbl(x.key)===zl; }).length;
-      h += "<h5 class=\"dp-z\"><span class=\"dp-zp\">"+ic("pin", "ii")+"</span><b>"+esc(zl || "ohne Ziel")+"</b><small> · "+zn+(zn===1 ? " Tag" : " Tage")+"</small></h5>"; zl0 = zl; }
+    var zl = ortLbl(d.key); if(zMulti() && zl!==zl0){ var zds = ds.filter(function(x){ return ortLbl(x.key)===zl; }), zn = zds.length;
+      // Vorschlag 1 (Ferdinand 17:42): jedes Ziel als eigene Insel mit Name, Anzahl Tage und Zeitraum
+      if(zl0!==null) h += "</div>"; h += "<div class=\"dp-isl\">";
+      h += "<h5 class=\"dp-z\"><span class=\"dp-zp\">"+ic("pin", "ii")+"</span><b>"+esc(zl || "ohne Ziel")+"</b><small> · "+zn+(zn===1 ? " Tag" : " Tage")+(zn > 1 ? " · "+esc(rangeLabel(zds[0].key, zds[zn-1].key)) : "")+"</small></h5>"; zl0 = zl; }
     var ids = T().order[d.key]||[], dn = ids.filter(function(x){ return T().done[x]; }).length;
     var here = dayPopMove && d.key===mvFrom, already = rv.indexOf(d.key) > -1 && !here;
     var fit = zfit && ortsOn(d.key).indexOf(zfit) > -1, on = dayPopMove ? here : dayPopFor ? already : !ao && cur===d.key;
@@ -167,6 +169,7 @@ function openDayPop(forId, mv){
       "<span class=\"b"+yel(d)+"\">"+d.n+"</span><span class=\"dt\"><b>"+esc(d.title)+(d.key===tk?" <em>Heute</em>":"")+"</b><small>"+(here ? "aktueller Tag · " : already ? "schon eingeplant · " : "")+(ids.length ? ids.length+(ids.length===1?" Stopp":" Stopps")+(dn?" · "+dn+" erledigt":"") : "noch leer")+(d.hint?" · "+esc(d.hint):"")+"</small></span>"+
       (ids.length ? "<span class=\"dp-bar\" aria-hidden=\"true\"><i style=\"width:"+Math.round(dn*100/ids.length)+"%\"></i></span>" : "")+"</button>";
   });
+  if(zl0!==null) h += "</div>";
   var cp = $("catPop"); cp.innerHTML = h+"</div></div></div>"; cp.hidden = false;
   var b = cp.querySelector(".dp-r[aria-pressed=true]") || cp.querySelector("[aria-pressed=true]");
   if(b){ try { b.focus({preventScroll:true}); } catch(e){ b.focus(); }
@@ -550,7 +553,7 @@ document.addEventListener("click", function(e){
     case "demo": openDemo(); break;
     case "pfnew": var tnb = document.createElement("button"); tnb.setAttribute("data-act", "tripnew"); tnb.hidden = true; document.body.appendChild(tnb); tnb.click(); tnb.remove(); if(tdraft) tdraft.back = "prof"; break;
     case "srchclose": closeSearch(); break;
-    case "srcat": srch.cat = t.getAttribute("data-v") || ""; srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
+    case "srcat": srCatToggle(t.getAttribute("data-v") || ""); srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
     case "srchgo": srchGo(+t.getAttribute("data-i")); break;
     case "srhist": srHistGo(+t.getAttribute("data-i")); break;
     case "srsrc": srch.src = t.getAttribute("data-v") || ""; lsSet("rp-sr-src", srch.src); srSet(); break;
@@ -937,7 +940,7 @@ document.addEventListener("click", function(e){
     case "srlocpick": openSrLoc(t); break;
     case "srradpick": openSrRad(t); break;
     case "srcatpick": openSrCat(t); break;
-    case "srcatset": srch.cat = t.getAttribute("data-v") || ""; closeJpMore(); srSet(); break;
+    case "srcatset": srCatToggle(t.getAttribute("data-v") || ""); closeJpMore(); srSet(); if(t.getAttribute("data-v") && $("srCatBtn")) openSrCat($("srCatBtn")); break; // Mehrfachauswahl: Menü bleibt offen
     case "srsrcpick": openSrSrc(t); break;
     case "srlocset": var slc = srLocCands()[parseInt(t.getAttribute("data-i"),10)]; if(slc) setSrLoc({k:slc.k, n:slc.n, la:slc.la, lo:slc.lo}); break;
     case "srlocq": var slq = srLocHits[parseInt(t.getAttribute("data-i"),10)]; if(slq) setSrLoc({k:"q:"+slq.n, n:slq.n, sub:slq.sub, la:slq.la, lo:slq.lo}); break;
