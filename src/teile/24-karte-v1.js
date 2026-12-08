@@ -155,9 +155,17 @@ function kvSelPlace(){
   if(el._y!==y){ el._y = y; el.style.top = y+"px"; }
 }
 var kvRaf = 0;
+// Suche wie Gemerkt/Plan (Entwurf A, Ferdinand 08.12.2026): Kartenknöpfe folgen der Oberkante der Suche (auch beim Einfahren/Ziehen), ohne Platz weichen sie
+function kvCtrlSync(){
+  var c = $("ctrl"), sq = $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(!c || !sc || document.body.classList.contains("navon")) return;
+  var r = sc.getBoundingClientRect(); if(!r.height) return;
+  var H = window.innerHeight, nb = Math.round(Math.max(sheetVisible(), H - r.top) + 10), hide = H - nb - c.offsetHeight < topEdge() + 8;
+  if(c.style.bottom!==nb+"px"){ c.style.top = "auto"; c.style.bottom = nb+"px"; }
+  if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : "";
+}
 function kvLoop(){ // folgt dem Bereich beim Ziehen/Einfahren (nur solange einer offen ist)
   if(kvRaf) return; var n = 0;
-  var f = function(){ kvRaf = 0; kvSelRender(); if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
+  var f = function(){ kvRaf = 0; kvSelRender(); kvCtrlSync(); if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
   kvRaf = requestAnimationFrame(f);
 }
 // Ferdinand 08.12. 21:53: Umschalten über die schwebende Auswahl wechselt nur den Inhalt – kein Zu- und Auffahren, alle drei auf gleicher Höhe (Suche ohne Tastatur = halbhoch wie das Blatt)

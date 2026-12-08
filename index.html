@@ -7666,6 +7666,25 @@ body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
 #tripMenu .tm-gh{margin:14px 6px 6px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
 #tripMenu .tm-res .tm-gh:first-child{margin-top:6px}
 #tripMenu .tm-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:inherit;font-weight:600;border-radius:4px;padding:0 1px}
+.jflow > .k2meta{display:none}
+/* Kopf von Gemerkt und Plan ohne leere Zeile (Ferdinand 08.12.2026 23:07, Entwurf A „Inhalt rückt neben das ×“, Projektdateien bereich-kopf/):
+   Der Bereich hat oben nur noch den Griff; die erste Zeile des Inhalts steht neben dem × – Gemerkt: Suchfeld · + · ×, Plan: Stopps · km / erledigt · ×.
+   Die Zeile bleibt beim Scrollen oben stehen (sticky) und bekommt dann weiches Glas (.hd-scr wie alle Köpfe). */
+@media (max-width:700px){
+  body.k2e.kvcap .sheet .grab{min-height:18px}
+  body.k2e.kvcap #k2h{top:29px}
+  body.k2e.kvcap #body{padding-top:0;scroll-padding-top:56px}
+  body.k2e.kvcap #k2h{z-index:6}
+  body.k2e.kvcap #body > .dh + .sec.jflow{margin-top:0}
+  body.k2e.kvcap #body .jflow > .k2meta{display:flex;justify-content:space-between;gap:10px;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+  body.k2e.kvcap #body > .wtop,body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta{position:sticky;top:0;z-index:3;margin:0 -16px 8px;padding:6px 60px 6px 16px;box-sizing:border-box;min-height:52px;transition:background-color .2s}
+  body.k2e.kvcap #body > .wtop{padding-left:16px;margin-bottom:0}
+  body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta{flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;padding-left:20px}
+  body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta > span:first-child{color:var(--ink);font-weight:500;font-size:14px}
+  body.k2e.kvcap #body.hd-scr > .wtop,body.k2e.kvcap #body.hd-scr :is(.k2plan,.jflow) > .k2meta{background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+  /* Suche wie Gemerkt und Plan: Tageslinie links bleibt (nur ganz hoch weicht sie, wie beim Bereich) */
+  body.k2e.kvcap.srch-open:not(.profopen):not(.navon):not(.sheetfull):not(.k2tm):not(.mapspace):not(.kvp-on):not(:has(#srchPop.kv-hi)) .kvline{visibility:visible}
+}
 /*@@ ende @@*/
 </style>
 </head>
@@ -24252,7 +24271,7 @@ new MutationObserver(footPlace).observe(document.documentElement, {childList:tru
 /* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
 document.addEventListener("scroll", function(e){
   var t = e.target; if(!t || !t.classList || !t.matches) return;
-  if(!t.matches(".pop > .pop-card, .sh-on > .ag-card.sh-card, .bupop > .ag-card, #laySub")) return; // #laySub: zweiter Bereich im Karten-Menü
+  if(!t.matches(".pop > .pop-card, .sh-on > .ag-card.sh-card, .bupop > .ag-card, #laySub, #body")) return; // #laySub: zweiter Bereich im Karten-Menü; #body: erste Zeile von Gemerkt/Plan neben dem × (Entwurf A, 08.12.)
   var on = t.scrollTop > 4; if(on !== t.classList.contains("hd-scr")) t.classList.toggle("hd-scr", on);
 }, true);
 /*@@ src/teile/16-tagesplan-planer-fotos.js @@*/
@@ -24825,6 +24844,9 @@ function dayFlow(D){
   var ids = ord(dk).filter(function(id){ var p = P(id); return p && p.k!=="slot"; });
   var hrow = function(hh, lbl){ return hh ? "<li><div class=\"jcard jht\"><span class=\"jg-ic\">H</span><span class=\"jc-m\"><b>"+esc(hh.n)+"</b><small>"+lbl+"</small></span></div></li>" : ""; };
   var h = "<div class=\"sec jsolo jflow\">";
+  // Telefon (Kartenansicht V1, Entwurf A 08.12.2026): erste Zeile neben dem × – Stopps und erledigt, wie im Plan
+  if(k2()){ var jst = ids.filter(function(x){ return P(x).k!=="hotel"; }), jdn = jst.filter(function(x){ return T().done[x]; }).length;
+    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : "")+"</p>"; }
   flOn(dk).forEach(function(f){ if(f.ad===dk && f.dd!==dk) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };
@@ -29700,6 +29722,8 @@ function k2Place(){
     var cd = $("card"), cv = !desktop.matches && cd && !cd.hidden && cd.getClientRects().length, cb = cv ? Math.max(0, H - cardTopPx()) : 0;
     // Ort-Detailansicht (Bereich von unten über der Leiste): Knöpfe ebenso darüber, ohne Platz ausgeblendet (Ferdinand 08.12.2026, IMG_3327)
     var jw = !desktop.matches && document.querySelector("#jPop.jpsh:not([hidden]) .jp-wrap"), jb = jw ? nbLift() + jw.offsetHeight : 0; cb = Math.max(cb, jb);
+    // Kartenansicht V1: Suche wie Gemerkt/Plan – Kartenknöpfe stehen über dem Bereich statt dahinter (Ferdinand 08.12.2026, Entwurf A)
+    var sq = kv() && $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(sc){ var sr = sc.getBoundingClientRect(); if(sr.height) jb = Math.max(jb, Math.round(H - sr.top)); cb = Math.max(cb, jb); }
     var nb = Math.round(Math.max(sv, cb) + 10), ob = parseFloat(c.style.bottom) || 0;
     c.style.top = "auto"; c.style.bottom = nb+"px";
     // nur wenn sich die Ortskarte geändert hat (Öffnen, Schließen, kleine Stufe): Knöpfe gleiten mit, sonst sofort (Bereich ziehen)
@@ -30612,9 +30636,17 @@ function kvSelPlace(){
   if(el._y!==y){ el._y = y; el.style.top = y+"px"; }
 }
 var kvRaf = 0;
+// Suche wie Gemerkt/Plan (Entwurf A, Ferdinand 08.12.2026): Kartenknöpfe folgen der Oberkante der Suche (auch beim Einfahren/Ziehen), ohne Platz weichen sie
+function kvCtrlSync(){
+  var c = $("ctrl"), sq = $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(!c || !sc || document.body.classList.contains("navon")) return;
+  var r = sc.getBoundingClientRect(); if(!r.height) return;
+  var H = window.innerHeight, nb = Math.round(Math.max(sheetVisible(), H - r.top) + 10), hide = H - nb - c.offsetHeight < topEdge() + 8;
+  if(c.style.bottom!==nb+"px"){ c.style.top = "auto"; c.style.bottom = nb+"px"; }
+  if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : "";
+}
 function kvLoop(){ // folgt dem Bereich beim Ziehen/Einfahren (nur solange einer offen ist)
   if(kvRaf) return; var n = 0;
-  var f = function(){ kvRaf = 0; kvSelRender(); if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
+  var f = function(){ kvRaf = 0; kvSelRender(); kvCtrlSync(); if(kvWhich() || n++ < 30) kvRaf = requestAnimationFrame(f); };
   kvRaf = requestAnimationFrame(f);
 }
 // Ferdinand 08.12. 21:53: Umschalten über die schwebende Auswahl wechselt nur den Inhalt – kein Zu- und Auffahren, alle drei auf gleicher Höhe (Suche ohne Tastatur = halbhoch wie das Blatt)

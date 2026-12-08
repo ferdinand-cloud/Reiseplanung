@@ -469,6 +469,32 @@ await test("Kartenansicht V1: Umschalten Suche · Gemerkt · Plan wechselt nur d
   ok(await rp(`!$("k2h").querySelector(".k2trip") || !$("k2h").querySelector(".k2trip").offsetHeight`), "Reise/Tag doppelt im hohen Bereich");
   await rp('closeSearch(); setSheet("min")');
 });
+/* Ferdinand 08.12.2026 23:07 (Entwurf A „Inhalt rückt neben das ×“): Gemerkt und Plan ohne leere Kopfzeile – die erste Zeile steht neben dem ×;
+   Suche wie die anderen beiden: Tageslinie links und Kartenknöpfe rechts bleiben über dem Bereich. */
+await test("Kartenansicht V1: Kopf von Gemerkt und Plan ohne leere Zeile (erste Zeile neben dem ×), Suche behält Tageslinie und Kartenknöpfe", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  const row = (q) => page.evaluate(q => { const x = document.querySelector("#k2h .k2x"), e = document.querySelector(q), s = document.getElementById("sheet"); if(!x || !e) return null;
+    const a = x.getBoundingClientRect(), b = e.getBoundingClientRect(), t = s.getBoundingClientRect(), c = document.elementFromPoint(a.left + a.width/2, a.top + a.height/2);
+    return {dy:Math.round(Math.abs((a.top + a.height/2) - (b.top + b.height/2))), gap:Math.round(a.top - t.top), right:Math.round(b.right), xl:Math.round(a.left), hit:!!c && !!c.closest("#k2h .k2x")}; }, q);
+  await click("#kvSrch"); await page.waitForTimeout(900);
+  const s1 = await page.evaluate(() => { const l = document.getElementById("kvLine"), c = document.getElementById("ctrl"), k = document.querySelector("#srchPop .ag-card").getBoundingClientRect();
+    return {line:!l.hidden && getComputedStyle(l).visibility==="visible", ctrl:getComputedStyle(c).visibility==="visible" && c.getBoundingClientRect().bottom <= k.top + 1, lt:Math.round(l.getBoundingClientRect().top), kt:Math.round(k.top)}; });
+  ok(s1.line && s1.ctrl, "Suche: Tageslinie/Kartenknöpfe fehlen oder liegen hinter dem Bereich: "+JSON.stringify(s1));
+  await click('#kvSel [data-k="w"]'); await page.waitForTimeout(900);
+  const w = await row("#body > .wtop .search input") || await row("#body > .wtop");
+  ok(w && w.dy <= 4 && w.gap <= 36 && w.right <= w.xl && w.hit, "Gemerkt: Suchfeld nicht neben dem × oder leere Zeile: "+JSON.stringify(w));
+  await click('#kvSel [data-k="d"]'); await page.waitForTimeout(900);
+  const d = await row("#body .k2plan > .k2meta");
+  ok(d && d.dy <= 4 && d.gap <= 36 && d.hit, "Plan: Zahlen nicht neben dem × oder leere Zeile: "+JSON.stringify(d));
+  await rp(`$("body").scrollTop = 220; true`); await page.waitForTimeout(400);
+  const d2 = await row("#body .k2plan > .k2meta");
+  ok(d2 && d2.dy <= 4 && d2.hit, "Plan gescrollt: Zeile/× rutschen weg oder × verdeckt: "+JSON.stringify(d2));
+  ok(await rp(`$("body").classList.contains("hd-scr")`), "Plan gescrollt: Kopfzeile ohne Glas");
+  await rp(`$("body").scrollTop = 0; true`);
+  await click("#kvTop [data-act=tripmode][data-v=view]"); await page.waitForTimeout(900);
+  const j = await row("#body .jflow > .k2meta");
+  ok(j && j.dy <= 4 && j.gap <= 36 && j.hit, "Unterwegs/Tagebuch: × liegt über der Liste statt neben der ersten Zeile: "+JSON.stringify(j));
+});
 await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   ok(await visible("#kvSrch") && await visible("#kvWish") && await visible("#sheetOpen"), "Element unten unvollständig");

@@ -567,6 +567,9 @@ function dayFlow(D){
   var ids = ord(dk).filter(function(id){ var p = P(id); return p && p.k!=="slot"; });
   var hrow = function(hh, lbl){ return hh ? "<li><div class=\"jcard jht\"><span class=\"jg-ic\">H</span><span class=\"jc-m\"><b>"+esc(hh.n)+"</b><small>"+lbl+"</small></span></div></li>" : ""; };
   var h = "<div class=\"sec jsolo jflow\">";
+  // Telefon (Kartenansicht V1, Entwurf A 08.12.2026): erste Zeile neben dem × – Stopps und erledigt, wie im Plan
+  if(k2()){ var jst = ids.filter(function(x){ return P(x).k!=="hotel"; }), jdn = jst.filter(function(x){ return T().done[x]; }).length;
+    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : "")+"</p>"; }
   flOn(dk).forEach(function(f){ if(f.ad===dk && f.dd!==dk) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };

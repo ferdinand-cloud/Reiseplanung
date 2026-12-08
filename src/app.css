@@ -7643,3 +7643,22 @@ body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
 #tripMenu .tm-gh{margin:14px 6px 6px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
 #tripMenu .tm-res .tm-gh:first-child{margin-top:6px}
 #tripMenu .tm-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:inherit;font-weight:600;border-radius:4px;padding:0 1px}
+.jflow > .k2meta{display:none}
+/* Kopf von Gemerkt und Plan ohne leere Zeile (Ferdinand 08.12.2026 23:07, Entwurf A „Inhalt rückt neben das ×“, Projektdateien bereich-kopf/):
+   Der Bereich hat oben nur noch den Griff; die erste Zeile des Inhalts steht neben dem × – Gemerkt: Suchfeld · + · ×, Plan: Stopps · km / erledigt · ×.
+   Die Zeile bleibt beim Scrollen oben stehen (sticky) und bekommt dann weiches Glas (.hd-scr wie alle Köpfe). */
+@media (max-width:700px){
+  body.k2e.kvcap .sheet .grab{min-height:18px}
+  body.k2e.kvcap #k2h{top:29px}
+  body.k2e.kvcap #body{padding-top:0;scroll-padding-top:56px}
+  body.k2e.kvcap #k2h{z-index:6}
+  body.k2e.kvcap #body > .dh + .sec.jflow{margin-top:0}
+  body.k2e.kvcap #body .jflow > .k2meta{display:flex;justify-content:space-between;gap:10px;font:400 13px/1.3 var(--f-body);color:var(--muted)}
+  body.k2e.kvcap #body > .wtop,body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta{position:sticky;top:0;z-index:3;margin:0 -16px 8px;padding:6px 60px 6px 16px;box-sizing:border-box;min-height:52px;transition:background-color .2s}
+  body.k2e.kvcap #body > .wtop{padding-left:16px;margin-bottom:0}
+  body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta{flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;padding-left:20px}
+  body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta > span:first-child{color:var(--ink);font-weight:500;font-size:14px}
+  body.k2e.kvcap #body.hd-scr > .wtop,body.k2e.kvcap #body.hd-scr :is(.k2plan,.jflow) > .k2meta{background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+  /* Suche wie Gemerkt und Plan: Tageslinie links bleibt (nur ganz hoch weicht sie, wie beim Bereich) */
+  body.k2e.kvcap.srch-open:not(.profopen):not(.navon):not(.sheetfull):not(.k2tm):not(.mapspace):not(.kvp-on):not(:has(#srchPop.kv-hi)) .kvline{visibility:visible}
+}

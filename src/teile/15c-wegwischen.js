@@ -149,6 +149,6 @@ new MutationObserver(footPlace).observe(document.documentElement, {childList:tru
 /* Kopf nahtlos (08.12.2026, Entwurf A): erst beim Scrollen bekommt der Kopf weiches Glas (.hd-scr) */
 document.addEventListener("scroll", function(e){
   var t = e.target; if(!t || !t.classList || !t.matches) return;
-  if(!t.matches(".pop > .pop-card, .sh-on > .ag-card.sh-card, .bupop > .ag-card, #laySub")) return; // #laySub: zweiter Bereich im Karten-Menü
+  if(!t.matches(".pop > .pop-card, .sh-on > .ag-card.sh-card, .bupop > .ag-card, #laySub, #body")) return; // #laySub: zweiter Bereich im Karten-Menü; #body: erste Zeile von Gemerkt/Plan neben dem × (Entwurf A, 08.12.)
   var on = t.scrollTop > 4; if(on !== t.classList.contains("hd-scr")) t.classList.toggle("hd-scr", on);
 }, true);

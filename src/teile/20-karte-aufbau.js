@@ -87,6 +87,8 @@ function k2Place(){
     var cd = $("card"), cv = !desktop.matches && cd && !cd.hidden && cd.getClientRects().length, cb = cv ? Math.max(0, H - cardTopPx()) : 0;
     // Ort-Detailansicht (Bereich von unten über der Leiste): Knöpfe ebenso darüber, ohne Platz ausgeblendet (Ferdinand 08.12.2026, IMG_3327)
     var jw = !desktop.matches && document.querySelector("#jPop.jpsh:not([hidden]) .jp-wrap"), jb = jw ? nbLift() + jw.offsetHeight : 0; cb = Math.max(cb, jb);
+    // Kartenansicht V1: Suche wie Gemerkt/Plan – Kartenknöpfe stehen über dem Bereich statt dahinter (Ferdinand 08.12.2026, Entwurf A)
+    var sq = kv() && $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(sc){ var sr = sc.getBoundingClientRect(); if(sr.height) jb = Math.max(jb, Math.round(H - sr.top)); cb = Math.max(cb, jb); }
     var nb = Math.round(Math.max(sv, cb) + 10), ob = parseFloat(c.style.bottom) || 0;
     c.style.top = "auto"; c.style.bottom = nb+"px";
     // nur wenn sich die Ortskarte geändert hat (Öffnen, Schließen, kleine Stufe): Knöpfe gleiten mit, sonst sofort (Bereich ziehen)
