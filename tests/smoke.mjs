@@ -10597,6 +10597,26 @@ await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseit
   ok(await rp(`!PL.open && $("acctPop").hidden`) && await gone(), "Wischen auf der Karte löst etwas aus");
 });
 
+await test("Reise ankündigen mit vielen Freunden: Kopien einzeln geschrieben (Firestore-Grenze 20 Zugriffe je Sammel-Schreiben, Fehler 08.12.)", async () => {
+  await seed();
+  const r = await rp(`(function(){
+    var L = []; function ref(path){ return {id:path.split("/").pop(), parent:{parent:{id:path.split("/")[1]}}, path:path,
+      collection:function(c){ return col(path+"/"+c); }, set:function(){ L.push("set "+path); return Promise.resolve(); }, onSnapshot:function(){ return function(){}; } }; }
+    function col(path){ return {doc:function(id){ return ref(path+"/"+(id||"neu")); }, onSnapshot:function(){ return function(){}; }}; }
+    var batches = [];
+    fbDb = {collection:col, batch:function(){ var B = {ops:[], set:function(r){ B.ops.push("set "+r.path); }, delete:function(r){ B.ops.push("del "+r.path); }, commit:function(){ batches.push(B.ops); return Promise.resolve(); }}; return B; }};
+    FR.friends = []; for(var i = 0; i < 12; i++) FR.friends.push({uid:"u_f"+i, name:"F"+i});
+    var x = {id:"anT1", src:"t_test", kind:"t", z:"New York", o:[], msg:"", from:"", to:"", aud:"fr", rcp:[], at:1};
+    return anWrite(x, anRcp(x, []), {}).then(function(res){ var ins = L.filter(function(l){ return l.indexOf("planIn/") > -1; }).length;
+      var bSets = batches.reduce(function(a, b){ return a + b.filter(function(o){ return o.indexOf("set ") === 0; }).length; }, 0);
+      fbDb = null; return {ins:ins, bSets:bSets, own:L.some(function(l){ return l.indexOf("users/u_me/plans/anT1") > -1; }), res:res}; });
+  })()`);
+  ok(r.own, "Eigene Ankündigung nicht gespeichert");
+  ok(r.ins===12, "Nicht jede Kopie einzeln geschrieben: "+r.ins);
+  ok(r.bSets===0, "Kopien landen noch im Sammel-Schreiben: "+r.bSets);
+  ok(r.res && r.res.ok===12 && r.res.n===12, "Ergebnis ohne Zählung: "+JSON.stringify(r.res));
+});
+
 await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl mit Gruppe), Tipps-Eingang mit Merken/Ausblenden, Entdecken-Leiste, Profil-Kreise, Tipp schicken (eigene Orte + Notiz), Beenden", async () => {
   await seed();
   await rp(`FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"carla"}]; FG = [{id:"g1", n:"Familie", m:["u2"]}]; PROF = {name:"ferdi"}; AN = {mine:[], inbox:[], tips:[], sent:{}}; true`);

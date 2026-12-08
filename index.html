@@ -15379,14 +15379,19 @@ function anWrite(x, rcp, patch){
   var old = x.rcp || []; Object.assign(x, patch||{}); x.rcp = rcp;
   var i = AN.mine.indexOf(anGet(x.id)); if(i > -1) AN.mine[i] = x; else AN.mine.push(x);
   if(!fbDb || !acct.user){ anRefresh(); return Promise.resolve(); }
-  var me = anMe(), ops = [], d = anPub(x);
-  ops.push(function(b){ var y = Object.assign({}, x); delete y.id; b.set(anCol("mine").doc(x.id), y); });
-  old.filter(function(u){ return rcp.indexOf(u) < 0; }).forEach(function(u){ ops.push(function(b){ b.delete(anCol("in", u).doc(me+"_"+x.id)); }); });
-  if(!x.end) rcp.forEach(function(u){ ops.push(function(b){ b.set(anCol("in", u).doc(me+"_"+x.id), d); }); });
-  else old.forEach(function(u){ if(rcp.indexOf(u) < 0) return; ops.push(function(b){ b.delete(anCol("in", u).doc(me+"_"+x.id)); }); });
-  var ch = []; for(var k = 0; k < ops.length; k += 400) ch.push(ops.slice(k, k + 400));
-  return ch.reduce(function(p, part){ return p.then(function(){ var b = fbDb.batch(); part.forEach(function(f){ f(b); }); return b.commit(); }); }, Promise.resolve())
-    .catch(function(e){ toast("Ankündigung konnte nicht gespeichert werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : ""), false); });
+  var me = anMe(), d = anPub(x), dels = [], puts = [];
+  // Löschen braucht in den Regeln keine Nachschlagungen → gesammelt; Anlegen prüft je Empfänger die Freundschaft (2–5 Dokumentzugriffe).
+  // Firestore erlaubt je Sammel-Schreiben nur 20 solcher Zugriffe insgesamt → ab ~9 Freunden scheiterte alles (Fehler 08.12.): Kopien einzeln schreiben.
+  old.filter(function(u){ return rcp.indexOf(u) < 0 || x.end; }).forEach(function(u){ dels.push(anCol("in", u).doc(me+"_"+x.id)); });
+  if(!x.end) rcp.forEach(function(u){ puts.push(anCol("in", u).doc(me+"_"+x.id)); });
+  var y = Object.assign({}, x); delete y.id;
+  var chunks = []; for(var k = 0; k < dels.length; k += 400) chunks.push(dels.slice(k, k + 400));
+  var delP = chunks.reduce(function(p, part){ return p.then(function(){ var bt = fbDb.batch(); part.forEach(function(r){ bt.delete(r); }); return bt.commit(); }); }, Promise.resolve());
+  return anCol("mine").doc(x.id).set(y).then(function(){
+    return Promise.all([delP.catch(function(){ return null; })].concat(puts.map(function(r){ return r.set(d).then(function(){ return 1; }, function(e){ console.warn("Ankündigung an", r.parent.parent.id, e && e.code); return 0; }); })));
+  }).then(function(res){ var ok = res.slice(1).reduce(function(a, v){ return a + v; }, 0), n = puts.length;
+    return {ok:ok, n:n};
+  }, function(e){ toast("Ankündigung konnte nicht gespeichert werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : ""), false); });
 }
 
 /* ---------- Ankündigen (Bereich von unten) ---------- */
@@ -15481,7 +15486,7 @@ function anSave(){
   if(E.z && x.from && !x.to) x.to = x.from;
   x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now();
   var go = function(subs){ var rcp = anRcp(x, subs); var n = rcp.length;
-    anWrite(x, rcp, {}); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
+    anWrite(x, rcp, {}).then(function(r){ if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
   if(x.subs && fbDb) subRef(anMe()).collection("by").limit(5000).get().then(function(qs){ go(qs.docs.map(function(d){ return d.id; })); }, function(){ go([]); });
   else go(x.subs ? (typeof ANTSUBS!=="undefined" ? ANTSUBS : []) : []);
 }
