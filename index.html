@@ -6968,10 +6968,6 @@ body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important
 :root[data-theme="dark"] #jPop.jpsh .jp-wrap > .ag-x,:root[data-theme="dark"] #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .ag-x,:root:not([data-theme="light"]) #jPop.jpsh .jp-wrap > .edpen.jpen{background:rgba(44,44,46,.88);color:#F2F2F7;box-shadow:0 1px 4px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.08)} }
 /* Zusammenfassen beim Rauszoomen (Kreise mit Zahl) und Gruppen-Vorschläge (gestrichelte Kapsel) */
-#ov .clu-bg{filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
-#ov .clu-b{stroke:rgba(60,60,67,.2);stroke-width:.8}
-#ov .clu-bt{font:600 11px var(--f-body)}
-#ov .clu-n{font-family:var(--f-body);font-weight:600}
 .gs-h{margin:12px 4px 4px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .gs-no{width:100%;margin-top:8px}
 #toast [data-act=grpaskyes]{font-weight:700}
@@ -20880,10 +20876,10 @@ function drawOverlay(){
         else if(l.t==="xfer"){ var tx = stLL(l.to); seg([at, tx], "var(--ink)", "1 6", OV.rt.foot); at = tx; }
         else if(l.t==="ride"){
           var ll = l.stops.map(stLL); seg(ridePath(l), NET.r[l.r][1], "", OV.rt.ride); at = ll[ll.length-1];
-          ll.forEach(function(q, j){ if(j===0 || j===ll.length-1){ var z = pt(q); if(!ALL) RTMK.push({x:z[0], y:z[1], si:j ? l.to : l.from, r:l.r}); s += "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"4.5\" fill=\"var(--land)\" stroke=\""+NET.r[l.r][1]+"\" stroke-width=\"2.5\" opacity=\""+op+"\"/>"; } });
+          ll.forEach(function(q, j){ if(j===0 || j===ll.length-1){ var z = pt(q); if(clHit(z[0], z[1], 6)) return; if(!ALL) RTMK.push({x:z[0], y:z[1], si:j ? l.to : l.from, r:l.r}); s += "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"4.5\" fill=\"var(--land)\" stroke=\""+NET.r[l.r][1]+"\" stroke-width=\"2.5\" opacity=\""+op+"\"/>"; } });
           if(op===1){
             var m = pt(ll[Math.floor(ll.length/2)]), rr = NET.r[l.r];
-            labels += lineBadge(m, l.r);
+            if(!clHit(m[0], m[1], 10)) labels += lineBadge(m, l.r); // Linien-Plakette nie auf einem Sammelkreis
             if(legSel===li || V.m < 3){ [l.from, l.to].forEach(function(si){ var z = pt(stLL(si)); labels += "<text class=\"stn\" x=\""+f1(z[0]+8)+"\" y=\""+f1(z[1]-8)+"\">"+esc(NET.s[si][0])+"</text>"; }); }
           }
         }
@@ -26999,64 +26995,93 @@ function chGrpTake(key){
    - Stufen nach Kartenmaßstab (clStage): 3 nah (V.m < 3,6 m/px) = alles einzeln · 2 Stadtteile = Stopps des gewählten Tages, Hotel,
      Alternativen und der gewählte Ort bleiben einzeln (pin), Sammelkreise weichen ihnen aus · 1 Stadt (ab CLZ1 m/px) = alles gebündelt,
      einzelne Alternativen sind aus.
+   - Gezeichnet als Kartenbild auf der Grafikkarte (mkiClu, Ebene mk), nicht als SVG; beim Verschieben wird nichts neu gerechnet (v862).
    - Gruppen-Vorschläge („Name?“) stehen nicht mehr auf der Karte, nur noch im Gruppen-Menü (gsMenuRows).
    Tipp: Kreis zoomt hinein; liegen die Orte fast aufeinander → Liste von unten. */
-var CLSKIP = {}, CLMK = [], GSUGC = null, CLL = null, CLPN = 0, CLZ1 = 14.5;
+var CLSKIP = {}, CLMK = [], GSUGC = null, CLL = null, CLZ1 = 14.5, CLC = null, CLIM = {};
 function clStage(){ return V.m < 3.6 ? 3 : V.m < CLZ1 ? 2 : 1; }
 function clThumb(ids){ for(var i = 0; i < ids.length; i++){ var t = firstThumb(ids[i]) || firstThumb(rootOf(ids[i])); if(t) return t; } return null; }
-function clRad(n, ph){ return Math.min(30, Math.max(ph ? 18 : 0, 13.5 + 2.6*Math.log2(n))); }
-// Punkte für das Bündeln: {id, p (Ort), q (Bildschirm), col (Ringfarbe), g (grau = kein Stopp), r (Radius einzeln gezeichnet), th (hat Foto), pin (bleibt einzeln), alt}
+function clRad(n, ph){ return Math.round(Math.min(30, Math.max(ph ? 18 : 0, 13.5 + 2.6*Math.log2(n)))); }
+// Punkte für das Bündeln: {id, p (Ort), col (Ringfarbe), g (grau = kein Stopp), r (Radius einzeln gezeichnet), th (hat Foto), pin (bleibt einzeln), alt}
+// Ohne Bildschirmlage – die rechnet clPlan nur, wenn wirklich neu gebündelt wird (nicht bei jedem Bild beim Verschieben).
 function clItems(marks, alts, pho, st){
   var out = [], seen = {}, G = isDark() ? "#6E6E76" : "#B9BBC2", selDay = st===2 && !allOn() && dayByKey(cur) ? cur : "";
-  var add = function(o){ if(seen[o.id] || !hasLoc(o.p)) return; seen[o.id] = 1; o.q = o.q || pt(o.p); if(sel===o.id){ o.pin = true; o.r = Math.max(o.r, 20); } o.th = !!(firstThumb(o.id) || firstThumb(rootOf(o.id))); out.push(o); };
+  var add = function(o){ if(seen[o.id] || !hasLoc(o.p)) return; seen[o.id] = 1; if(sel===o.id){ o.pin = true; o.r = Math.max(o.r, 20); } o.th = !!(firstThumb(o.id) || firstThumb(rootOf(o.id))); out.push(o); };
   mapDays().forEach(function(dk){ var n = 0, col = dayColor(dk); ord(dk).forEach(function(id){ var p = P(id); if(p && p.k==="hotel") return; n++;
     if(!p || mapHid(id)) return; add({id:id, p:p, n:n, col:T().done[id] ? G : col, g:T().done[id] ? 1 : 0, r:firstThumb(id) ? 18 : 15.5, pin:dk===selDay}); }); });
   (alts||[]).forEach(function(w){ add({id:w.id, p:w, col:G, g:1, r:14, pin:st===2, alt:1}); });
-  marks.forEach(function(m){ add({id:m.w.id, p:m.w, q:m.q, col:G, g:1, r:m.strong || firstThumb(m.w.id) ? 14.5 : 7}); });
+  marks.forEach(function(m){ add({id:m.w.id, p:m.w, col:G, g:1, r:m.strong || firstThumb(m.w.id) ? 14.5 : 7}); });
   if(!zsOn()) T().hotels.forEach(function(h){ add({id:h.id, p:h, col:G, g:1, r:13.5, pin:st===2}); });
   (pho||[]).forEach(function(x){ add({id:x.id, p:x.p, col:x.dk ? dayColor(x.dk) : G, g:x.dk ? 0 : 1, r:13}); });
   return out;
 }
-// Sammelkreis: weißer Kreis, Ring in Anteilen, Anzahl bzw. Foto in der Mitte
-function clDonut(x, y, r, ms){
-  var dk = isDark(), parts = [], by = {}, n = ms.length;
-  ms.forEach(function(m){ if(by[m.col]==null){ by[m.col] = parts.length; parts.push({c:m.col, g:m.g, n:0}); } parts[by[m.col]].n++; });
-  parts.sort(function(a, b){ return a.g - b.g; });
-  var rr = r - 2.4, a0 = -Math.PI/2, s = "<circle class=\"clu-bg\" cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(r + 1.5)+"\" style=\"fill:"+(dk ? "#2C2C2E" : "#fff")+"\"/>";
-  if(parts.length===1) s += "<circle class=\"clu-seg\" cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(rr)+"\" fill=\"none\" stroke=\""+parts[0].c+"\" stroke-width=\"3.6\"/>";
-  else parts.forEach(function(p){ var a1 = a0 + 2*Math.PI*p.n/n, g = Math.min(.09, (a1 - a0)/4);
-    s += "<path class=\"clu-seg\" d=\"M"+f1(x + rr*Math.cos(a0 + g))+" "+f1(y + rr*Math.sin(a0 + g))+"A"+f1(rr)+" "+f1(rr)+" 0 "+(a1 - a0 - 2*g > Math.PI ? 1 : 0)+" 1 "+f1(x + rr*Math.cos(a1 - g))+" "+f1(y + rr*Math.sin(a1 - g))+"\" fill=\"none\" stroke=\""+p.c+"\" stroke-width=\"3.6\" stroke-linecap=\"round\"/>"; a0 = a1; });
-  var th = clThumb(ms.filter(function(m){ return m.th; }).map(function(m){ return m.id; }));
-  if(!th) return s+"<text class=\"clu-n\" x=\""+f1(x)+"\" y=\""+f1(y + r*.26)+"\" text-anchor=\"middle\" style=\"font-size:"+f1(Math.max(11.5, r*.72))+"px;fill:"+(dk ? "#F2F2F7" : "#1C1C1E")+"\">"+n+"</text>";
-  var id = "clp"+(++CLPN), ri = r - 5.6, t = String(n), bw = Math.max(19, 9 + t.length*7), bx = x + r*.74, by0 = y - r*.74;
-  return s+"<clipPath id=\""+id+"\"><circle cx=\""+f1(x)+"\" cy=\""+f1(y)+"\" r=\""+f1(ri)+"\"/></clipPath><image href=\""+esc(th)+"\" x=\""+f1(x - ri)+"\" y=\""+f1(y - ri)+"\" width=\""+f1(2*ri)+"\" height=\""+f1(2*ri)+"\" preserveAspectRatio=\"xMidYMid slice\" clip-path=\"url(#"+id+")\"/>"+
-    "<rect class=\"clu-b\" x=\""+f1(bx - bw/2)+"\" y=\""+f1(by0 - 9.5)+"\" width=\""+f1(bw)+"\" height=\"19\" rx=\"9.5\" style=\"fill:"+(dk ? "#3A3A3C" : "#fff")+"\"/><text class=\"clu-bt\" x=\""+f1(bx)+"\" y=\""+f1(by0 + 4)+"\" text-anchor=\"middle\" style=\"fill:"+(dk ? "#D1D1D6" : "#5C5E66")+"\">"+t+"</text>";
+// Anteile eines Sammelkreises: [{c:Farbe, g:grau, n:Anzahl}], Tage zuerst
+function clParts(ms){ var parts = [], by = {}; ms.forEach(function(m){ if(by[m.col]==null){ by[m.col] = parts.length; parts.push({c:m.col, g:m.g, n:0}); } parts[by[m.col]].n++; });
+  return parts.sort(function(a, b){ return a.g - b.g; }); }
+/* Sammelkreis als Kartenbild auf der Grafikkarte (wie alle Punkte seit v455): weißer Kreis, Ring in Anteilen, Anzahl bzw. Foto in der Mitte.
+   Vorher als SVG mit Schatten-Filter und eingebettetem Foto bei JEDEM Bild neu aufgebaut → Karte hing auf dem iPhone (Fehlerprotokoll 08.12.). */
+function mkiClu(parts, n, r, th){
+  var dk = isDark(), tid = ""; if(th){ tid = MKPH.get(th); if(!tid){ tid = "f"+(++MKPHN); MKPH.set(th, tid); } }
+  var name = "cl|"+(dk ? "d" : "h")+"|"+r+"|"+parts.map(function(p){ return p.c+":"+p.n; }).join(",")+"|"+tid, sz = 2*(r + 12);
+  CLIM[name] = 2;
+  if(MKIM[name]) return name;
+  var draw = function(img){ return function(g, x, y){
+    mkS(g, x, y, r + 1.5); mkC(g, x, y, r + 1.5, dk ? "#2C2C2E" : "#fff");
+    var rr = r - 2.4, a0 = -Math.PI/2; g.lineWidth = 3.6; g.lineCap = "round";
+    parts.forEach(function(p){ var a1 = a0 + 2*Math.PI*p.n/n, gp = parts.length > 1 ? Math.min(.09, (a1 - a0)/4) : 0;
+      g.beginPath(); g.arc(x, y, rr, a0 + gp, a1 - gp); g.strokeStyle = mkCol(p.c); g.stroke(); a0 = a1; });
+    if(!th){ mkT(g, x, y + r*.26, String(n), Math.max(11.5, r*.72), dk ? "#F2F2F7" : "#1C1C1E", 600); return; }
+    var ri = r - 5.6; g.save(); g.beginPath(); g.arc(x, y, ri, 0, 2*Math.PI); g.clip();
+    if(img && img.naturalWidth){ var s = Math.max(2*ri/img.naturalWidth, 2*ri/img.naturalHeight), w = img.naturalWidth*s, hh = img.naturalHeight*s; g.drawImage(img, x - w/2, y - hh/2, w, hh); }
+    else { g.fillStyle = dk ? "#48484A" : "#d9dee3"; g.fill(); }
+    g.restore();
+    var t = String(n), bw = Math.max(19, 9 + t.length*7), bx = x + r*.74, by = y - r*.74;
+    g.beginPath(); g.roundRect(bx - bw/2, by - 9.5, bw, 19, 9.5); g.fillStyle = dk ? "#3A3A3C" : "#fff"; g.fill(); g.lineWidth = .8; g.strokeStyle = "rgba(60,60,67,.2)"; g.stroke();
+    mkT(g, bx, by + 4, t, 11, dk ? "#D1D1D6" : "#5C5E66", 600); }; };
+  mkImg(name, sz, sz, draw(null));
+  if(th){ var im = new Image(); im.decoding = "async"; im.onload = function(){ if(!MKIM[name]) return; delete MKIM[name]; mkImg(name, sz, sz, draw(im)); map.triggerRepaint(); }; im.src = th; }
+  return name;
 }
+// Kartenbilder alter Sammelkreise wieder freigeben (beim Zoomen entstehen laufend neue Zusammensetzungen)
+function clImTrim(){ var ks = Object.keys(CLIM); if(ks.length < 80){ ks.forEach(function(k){ if(CLIM[k] > 1) CLIM[k] = 1; }); return; }
+  ks.forEach(function(k){ if(CLIM[k] > 1){ CLIM[k] = 1; return; } delete CLIM[k]; delete MKIM[k]; try { if(map.hasImage(k)) map.removeImage(k); } catch(e){} }); }
+/* Bündeln. Das Ergebnis hängt nur von Maßstab, Drehung und den Punkten ab, nicht vom Ausschnitt → beim Verschieben wird es wiederverwendet (CLC),
+   neu gerechnet wird nur beim Zoomen/Drehen oder wenn sich Punkte ändern. */
 function clPlan(items, st){
-  CLSKIP = {}; CLMK = []; CLPN = 0; var svg = "";
-  var cl = items.map(function(it){ return {x:it.q[0], y:it.q[1], ms:[it], pin:it.pin, r:it.r, ph:it.th}; });
-  var rad = function(c){ return c.ms.length > 1 ? clRad(c.ms.length, c.ph) : c.r; };
-  // zusammenfassen, bis sich nichts mehr berührt (feste Punkte ausgenommen)
-  for(var ch = true, pass = 0; ch && pass < 16; pass++){ ch = false;
-    for(var i = 0; i < cl.length; i++){ var a = cl[i]; if(!a || a.pin) continue;
-      for(var j = 0; j < cl.length; j++){ var b = cl[j]; if(!b || b===a || b.pin) continue;
-        if(Math.hypot(a.x - b.x, a.y - b.y) < rad(a) + rad(b) + 4){ var na = a.ms.length, nb = b.ms.length;
-          a.x = (a.x*na + b.x*nb)/(na + nb); a.y = (a.y*na + b.y*nb)/(na + nb); a.ms = a.ms.concat(b.ms); a.ph = a.ph || b.ph; cl[j] = null; ch = true; } } } }
-  cl = cl.filter(Boolean);
-  // Sammelkreise weichen den festen Punkten aus (gewählter Tag, Hotel, gewählter Ort)
-  var pins = cl.filter(function(c){ return c.pin; });
-  cl.forEach(function(c){ if(c.pin || c.ms.length < 2) return; var r = rad(c);
-    pins.forEach(function(p){ var d = Math.hypot(c.x - p.x, c.y - p.y), need = r + p.r + 3; if(d >= need) return;
-      var ux = d > .5 ? (c.x - p.x)/d : 0, uy = d > .5 ? (c.y - p.y)/d : -1; c.x = p.x + ux*need; c.y = p.y + uy*need; }); });
-  cl.forEach(function(c){
-    if(c.ms.length < 2){ var m = c.ms[0]; if(m.alt && st===1 && !m.pin) CLSKIP[m.id] = 1; return; } // Stadt-Stufe: einzelne Alternativen aus
-    var r = rad(c); c.ms.forEach(function(m){ CLSKIP[m.id] = 1; });
-    if(!onScreen([c.x, c.y], r + 8)) return;
-    svg += "<g class=\"clu\" data-n=\""+c.ms.length+"\">"+clDonut(c.x, c.y, r, c.ms)+"</g>";
-    CLMK.push({x:c.x, y:c.y, r:r, ids:c.ms.map(function(m){ return m.id; }), pts:c.ms.map(function(m){ return m.p; })});
-  });
-  return svg;
+  var key = map.getZoom().toFixed(3)+"|"+(map.getBearing ? map.getBearing().toFixed(1) : 0)+"|"+st+"|"+(isDark() ? 1 : 0)+"|"+items.map(function(o){ return o.id+(o.pin ? "!" : "")+(o.th ? "f" : "")+o.r+o.col+(+o.p.la).toFixed(5)+(+o.p.lo).toFixed(5); }).join(";");
+  if(!CLC || CLC.key!==key){
+    var skip = {}, out = [];
+    var cl = items.map(function(it){ var q = pt(it.p); return {x:q[0], y:q[1], ms:[it], pin:it.pin, r:it.r, ph:it.th}; });
+    var rad = function(c){ return c.ms.length > 1 ? clRad(c.ms.length, c.ph) : c.r; };
+    // zusammenfassen, bis sich nichts mehr berührt (feste Punkte ausgenommen)
+    for(var ch = true, pass = 0; ch && pass < 16; pass++){ ch = false;
+      for(var i = 0; i < cl.length; i++){ var a = cl[i]; if(!a || a.pin) continue; var ra = rad(a);
+        for(var j = 0; j < cl.length; j++){ var b = cl[j]; if(!b || b===a || b.pin) continue;
+          var dx = a.x - b.x, dy = a.y - b.y, lim = ra + rad(b) + 4; if(dx > lim || dx < -lim || dy > lim || dy < -lim || dx*dx + dy*dy >= lim*lim) continue;
+          var na = a.ms.length, nb = b.ms.length;
+          a.x = (a.x*na + b.x*nb)/(na + nb); a.y = (a.y*na + b.y*nb)/(na + nb); a.ms = a.ms.concat(b.ms); a.ph = a.ph || b.ph; cl[j] = null; ch = true; ra = rad(a); } } }
+    cl = cl.filter(Boolean);
+    // Sammelkreise weichen den festen Punkten aus (gewählter Tag, Hotel, gewählter Ort)
+    var pins = cl.filter(function(c){ return c.pin; });
+    cl.forEach(function(c){ if(c.pin || c.ms.length < 2) return; var r = rad(c);
+      pins.forEach(function(p){ var d = Math.hypot(c.x - p.x, c.y - p.y), need = r + p.r + 3; if(d >= need) return;
+        var ux = d > .5 ? (c.x - p.x)/d : 0, uy = d > .5 ? (c.y - p.y)/d : -1; c.x = p.x + ux*need; c.y = p.y + uy*need; }); });
+    cl.forEach(function(c){
+      if(c.ms.length < 2){ var m = c.ms[0]; if(m.alt && st===1 && !m.pin) skip[m.id] = 1; return; } // Stadt-Stufe: einzelne Alternativen aus
+      c.ms.forEach(function(m){ skip[m.id] = 1; });
+      var ll = map.unproject([c.x, c.y]), ids = c.ms.map(function(m){ return m.id; });
+      out.push({la:ll.lat, lo:ll.lng, r:rad(c), n:c.ms.length, parts:clParts(c.ms), th:clThumb(c.ms.filter(function(m){ return m.th; }).map(function(m){ return m.id; })), ids:ids, pts:c.ms.map(function(m){ return m.p; })});
+    });
+    CLC = {key:key, skip:skip, cl:out};
+  }
+  CLSKIP = CLC.skip; CLMK = [];
+  CLC.cl.forEach(function(c){ c.img = mkiClu(c.parts, c.n, c.r, c.th); mkPt(c, c.img, 9);
+    var q = pt(c); c.x = q[0]; c.y = q[1]; if(onScreen(q, c.r + 8)) CLMK.push(c); });
+  clImTrim();
+  return "";
 }
+// liegt die Stelle auf einem Sammelkreis? (SVG-Zeichen wie Linien-Plaketten und Ein-/Ausstiegspunkte liegen über der Grafikkarte und würden ihn verdecken)
+function clHit(x, y, pad){ return CLMK.some(function(m){ return Math.hypot(m.x - x, m.y - y) < m.r + (pad||0); }); }
 function clTap(x, y){
   var h = CLMK.filter(function(m){ return Math.hypot(m.x - x, m.y - y) < m.r + 6; })[0]; if(!h) return false;
   var c = grpCenter(h.pts), far = c && h.pts.some(function(p){ return dist(c, p) > 25; });

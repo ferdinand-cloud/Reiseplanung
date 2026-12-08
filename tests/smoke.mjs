@@ -5255,9 +5255,12 @@ await test("Rauszoomen: Sammelkreise wie Apple Karten (Ring in Tagesfarben, Anza
   await rp(`(function(){ T().photos[ord(cur)[1]] = ["ph_a"]; tab = "day"; sel = null; setSheet("min"); renderAll(); var p = P(ord(cur)[0]); map.jumpTo({center:[+p.lo, +p.la], zoom:10}); return 1; })()`);
   await page.waitForFunction(() => window.__rp(`CLMK.length > 0 && !map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
   ok(await rp(`clStage()===1 && ord(cur).filter(function(id){ return P(id).k!=="hotel" && hasLoc(P(id)); }).every(function(id){ return CLSKIP[id]; })`), "Stopps des Tages nicht in Sammelkreisen: "+await rp(`V.m+" "+JSON.stringify(CLMK.map(function(m){ return m.ids; }))`));
-  ok(await rp(`(function(){ var g = [].filter.call(document.querySelectorAll("#ov .clu"), function(e){ return e.querySelector("image"); })[0]; return !!g && g.querySelector(".clu-bt").textContent===g.getAttribute("data-n") && +g.getAttribute("data-n") >= 2 && g.querySelectorAll(".clu-bg").length===1; })()`), "Sammelkreis mit Foto falsch (ein Kreis, Foto, Anzahl als Abzeichen)");
-  ok(await rp(`(function(){ var c = dayColor(cur).toLowerCase(); return [].some.call(document.querySelectorAll("#ov .clu .clu-seg"), function(e){ return e.getAttribute("stroke").toLowerCase()===c; }); })()`), "Ring zeigt die Tagesfarbe nicht");
-  ok(await rp(`(function(){ var a = clDonut(0, 0, 16, [{id:"x1", col:"#D69189", g:0}, {id:"x2", col:"#B9BBC2", g:1}, {id:"x3", col:"#B9BBC2", g:1}]); return />3</.test(a) && a.indexOf("clu-n") > -1 && a.indexOf("<image") < 0 && (a.match(/clu-seg/g)||[]).length===2 && a.indexOf("var(--ink)") < 0; })()`), "Sammelkreis ohne Foto: Anzahl in der Mitte, zwei Ringteile");
+  ok(await rp(`(function(){ var m = CLMK.filter(function(m){ return m.th; })[0]; return !!m && m.n >= 2 && m.n===m.ids.length && /^cl[|]/.test(m.img) && /[|]f\\d+$/.test(m.img) && map.hasImage(m.img); })()`), "Sammelkreis mit Foto falsch (Foto in der Mitte): "+await rp(`JSON.stringify(CLMK.map(function(m){ return [m.n, m.img, !!m.th]; }))`));
+  ok(await rp(`(function(){ var c = dayColor(cur).toLowerCase(); return CLMK.some(function(m){ return m.parts.some(function(p){ return String(p.c).toLowerCase()===c && !p.g; }); }); })()`), "Ring zeigt die Tagesfarbe nicht");
+  ok(await rp(`(function(){ var p = clParts([{col:"#B9BBC2", g:1}, {col:"#D69189", g:0}, {col:"#B9BBC2", g:1}]), a = mkiClu(p, 3, 16, null); return p.length===2 && p[0].c==="#D69189" && p[1].n===2 && /^cl[|].*[|]$/.test(a) && map.hasImage(a); })()`), "Sammelkreis ohne Foto: zwei Ringteile, Tage zuerst, kein Foto");
+  // gezeichnet auf der Grafikkarte (Ebene mk), nicht als SVG: je Kreis ein Kartenbild, nichts davon in #ov (v862, Karte hing sonst beim Verschieben)
+  ok(await rp(`CLMK.length > 0 && CLMK.every(function(m){ return MKF.some(function(f){ return f.properties.i===m.img; }); }) && !document.querySelector("#ov .clu, #ov image")`), "Sammelkreise nicht als Kartenbild gezeichnet");
+  ok(await rp(`(function(){ var c0 = CLC, k0 = CLC.key, c = map.getCenter(); map.jumpTo({center:[c.lng + 0.01, c.lat + 0.004]}); drawOverlay(); var same = CLC===c0 && CLC.key===k0; map.jumpTo({center:[c.lng, c.lat]}); drawOverlay(); return same; })()`), "Beim Verschieben wird neu gebündelt (soll nur beim Zoomen geschehen)");
   ok(await rp(`clRad(30) > clRad(3) && clRad(2, true) >= 18`), "Kreis wächst nicht mit der Zahl der Orte");
   ok(await rp(noLap), "Sammelkreise überlappen (Stufe 1)");
   ok(await rp(`ord(cur).every(function(id){ return !MKF.some(function(f){ return f.properties.t==="m" && Math.abs(f.geometry.coordinates[0] - P(id).lo) < 1e-6 && Math.abs(f.geometry.coordinates[1] - P(id).la) < 1e-6; }) || !CLSKIP[id]; })`), "Gebündelter Stopp wird zusätzlich einzeln gezeichnet");
@@ -5292,7 +5295,7 @@ await test("Rauszoomen: Sammelkreise wie Apple Karten (Ring in Tagesfarben, Anza
   const sg = await rp(`grpSugs().filter(function(s){ return s.k==="o" && ["s1","s2","s3"].every(function(k){ return s.ids.indexOf(k) > -1; }); })[0]`);
   ok(sg, "Kein Vorschlag für drei nahe Orte: "+JSON.stringify(await rp(`grpSugs()`)));
   await page.waitForFunction(() => window.__rp(`!map.isMoving() && CLMK.some(function(m){ return m.ids.indexOf("s1") > -1; })`), null, {timeout:4000}).catch(() => {});
-  ok(await rp(`!document.querySelector("#ov .gsug") && document.getElementById("ov").textContent.indexOf("?") < 0`), "Vorschlag mit Fragezeichen steht noch auf der Karte");
+  ok(await rp(`!document.querySelector("#ov .gsug") && document.getElementById("ov").textContent.indexOf("?") < 0 && !MKF.some(function(f){ return /[?]/.test(f.properties.i); })`), "Vorschlag mit Fragezeichen steht noch auf der Karte");
   await rp(`(function(){ grpEdit = null; openGrpPop(null); return 1; })()`);
   ok(await visible("#catPop .gs-r[data-act=gsugopen]"), "Vorschläge fehlen im Gruppen-Menü");
   await click("#catPop .gs-r[data-act=gsugopen]");
