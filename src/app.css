@@ -5863,6 +5863,13 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 #jpMenu.lm-sheet .lm-tt b{display:block;font:600 17px/1.2 var(--f-body);color:var(--ink)}
 #jpMenu.lm-sheet .lm-tt small{display:block;margin-top:2px;font:400 13px/1.3 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
 #jpMenu.lm-sheet .lm-seg{margin:0 0 10px}
+/* Start der Routeninfos: vorheriger Ort oder Mein Standort (v807) */
+#jpMenu.lm-sheet .lm-from{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:-4px 0 10px;padding:3px;border-radius:999px;background:rgba(118,118,128,.12)}
+#jpMenu.lm-sheet .lm-from button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:32px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--muted);font:500 13.5px/1 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#jpMenu.lm-sheet .lm-from button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jpMenu.lm-sheet .lm-from button svg{flex:0 0 14px;width:14px;height:14px}
+#jpMenu.lm-sheet .lm-from button[aria-checked="true"]{background:var(--pg-top,#fff);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+#jpMenu.lm-sheet .lm-from button::before{display:none}
 #jpMenu.lm-sheet .lm-body{height:210px;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:0}
 #jpMenu.lm-sheet .lm-body > button{background:rgba(118,118,128,.08);border-radius:0;padding:11px 12px}
 #jpMenu.lm-sheet .lm-body > button:first-child{border-radius:16px 16px 0 0}

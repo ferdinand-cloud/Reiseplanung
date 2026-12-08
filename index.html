@@ -5886,6 +5886,13 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 #jpMenu.lm-sheet .lm-tt b{display:block;font:600 17px/1.2 var(--f-body);color:var(--ink)}
 #jpMenu.lm-sheet .lm-tt small{display:block;margin-top:2px;font:400 13px/1.3 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
 #jpMenu.lm-sheet .lm-seg{margin:0 0 10px}
+/* Start der Routeninfos: vorheriger Ort oder Mein Standort (v807) */
+#jpMenu.lm-sheet .lm-from{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin:-4px 0 10px;padding:3px;border-radius:999px;background:rgba(118,118,128,.12)}
+#jpMenu.lm-sheet .lm-from button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:32px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--muted);font:500 13.5px/1 var(--f-body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#jpMenu.lm-sheet .lm-from button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jpMenu.lm-sheet .lm-from button svg{flex:0 0 14px;width:14px;height:14px}
+#jpMenu.lm-sheet .lm-from button[aria-checked="true"]{background:var(--pg-top,#fff);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+#jpMenu.lm-sheet .lm-from button::before{display:none}
 #jpMenu.lm-sheet .lm-body{height:210px;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:0}
 #jpMenu.lm-sheet .lm-body > button{background:rgba(118,118,128,.08);border-radius:0;padding:11px 12px}
 #jpMenu.lm-sheet .lm-body > button:first-child{border-radius:16px 16px 0 0}
@@ -22488,24 +22495,61 @@ function ferryLabel(r){ var l = r.legs.filter(function(x){ return x.t==="ride" &
 function loptRow(li, b, m){ return "<button type=\"button\" role=\"menuitem\" class=\"lm-opt fg-keep\" data-act=\"loptopen\" data-leg=\""+li+"\"><span class=\"ai lmi\">"+LOICO+"</span><span class=\"cm-t\"><b>Routenoptionen</b><small>"+esc(loptSum(legOptOf(b), m).replace(/^Optionen: /, ""))+"</small></span></button>"; }
 var LMSEG = [["car", "Auto"], ["walk", "Zu Fuß"], ["oepnv", "ÖPNV"], ["bike", "Rad"]];
 function lmSegOf(m){ return m==="ferry" ? "oepnv" : m; }
+/* Start der Routeninfos (Ferdinand 08.12.2026): vorheriger Ort der Etappe oder „Mein Standort“. Die Wahl gilt für alle Etappen und bleibt gemerkt.
+   Der eigene Standort wird als fester Punkt genommen und erst nach 40 m Bewegung erneuert (sonst würden die Wege dauernd neu berechnet). */
+var LMFROM = lsGet("rp-lmfrom")==="me" ? "me" : "prev", LMME = null, LMTICK = null;
+var LMLOC = "<svg viewBox=\"0 0 20 20\" fill=\"currentColor\"><path d=\"M17.6 2.4 2.9 8.7c-.6.3-.5 1.1.1 1.3l5.6 1.6 1.6 5.6c.2.6 1 .7 1.3.1l6.3-14.7c.2-.5-.3-1-.8-.8z\"/></svg>";
+var LMPREV = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"10\" cy=\"10\" r=\"5.5\"/><circle cx=\"10\" cy=\"10\" r=\"1.6\" fill=\"currentColor\" stroke=\"none\"/></svg>";
+function lmMe(){
+  if(!me){ LMME = null; return null; }
+  if(!LMME || dist(LMME, me) > 40) LMME = {id:"me", la:+(+me.la).toFixed(5), lo:+(+me.lo).toFixed(5), n:"Mein Standort"};
+  return LMME;
+}
+function lmSetFrom(v){
+  LMFROM = v==="me" ? "me" : "prev"; try { lsSet("rp-lmfrom", LMFROM); } catch(e){}
+  if(LMFROM==="me" && !me && watchId===null && "geolocation" in navigator) startLocate(true);
+}
+/* Bereich offen: Angaben nachladen, sobald Wege/Verbindungen da sind oder der Standort sich bewegt (nur der Inhalt, Kopf bleibt stehen) */
+function lmTick(){
+  clearInterval(LMTICK); LMTICK = setInterval(function(){
+    var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="lmodes"){ clearInterval(LMTICK); LMTICK = null; return; }
+    if(typeof loptInSheet==="function" && loptInSheet()) return;
+    var li = parseInt((M.getAttribute("data-id")||"").slice(2), 10); if(!isNaN(li)) openLegModes(li, null, "soft");
+  }, 1200);
+}
 function openLegModes(li, btn, keep){
-  var lp = dayLegs(cur)[li]; if(!lp) return; var a = lp[0], b = lp[1], m = legMode(a, b), sg = lmSegOf(m);
+  var lp = dayLegs(cur)[li]; if(!lp) return; var a0 = lp[0], b = lp[1], m = legMode(a0, b), sg = lmSegOf(m);
+  if(LMFROM==="me" && !me && watchId===null && "geolocation" in navigator) startLocate(true);
+  var fromMe = LMFROM==="me", a = fromMe ? lmMe() : a0, noMe = fromMe && !a;
+  if(noMe) a = a0; // nur für die Aufrufe unten; angezeigt wird „Standort wird bestimmt …“
+  else if(fromMe) walkPath(a, b, legVia(a0, b)); // Fußweg ab Standort berechnen lassen (für die Etappe selbst macht das der Tagesplan)
   var mins = function(x){ return Math.max(1, Math.round(x/60))+" Min."; };
   var row = function(k, ico, sub, radio){ return "<button type=\"button\" role=\""+(radio ? "menuitemradio" : "menuitem")+"\" class=\"lm-row"+(radio ? " fg-keep" : " lm-info")+"\" data-act=\""+(radio ? "lmode" : "lmnone")+"\" data-leg=\""+li+"\" data-mode=\""+k+"\""+(radio ? " aria-checked=\""+(m===k)+"\"" : "")+"><span class=\"ai lmi\">"+ico+"</span><span class=\"cm-t\"><b>"+LMNAME[k]+"</b><small>"+sub+"</small></span>"+(radio && m===k ? "<b class=\"ck\">✓</b>" : "")+"</button>"; };
   var body = "";
-  if(sg==="walk"){ var wd = walkDist(a, b, legVia(a, b)) || dist(a, b)*1.25; body = row("walk", LMWALK, mins(wd/1.33)+" · "+fmtDist(wd)); }
-  else if(sg==="car"){ var cp = carPath(a, b, legVia(a, b)), ce = cp || carEst(a, b, legVia(a, b)); body = row("car", LMCAR, (cp ? "" : "ca. ")+mins(ce.secs)+" · "+fmtDist(ce.d)+" · ohne Verkehr")+loptRow(li, b, "car"); }
+  if(noMe){ var sw = watchId!==null || !("geolocation" in navigator) ? "Standort wird bestimmt …" : "Standort nicht freigegeben"; body = "<button type=\"button\" role=\"menuitem\" class=\"lm-row lm-info\" data-act=\"lmnone\"><span class=\"ai lmi\">"+LMLOC+"</span><span class=\"cm-t\"><b>Mein Standort</b><small>"+sw+"</small></span></button>"; }
+  else if(sg==="walk"){ var wd = walkDist(a, b, legVia(a0, b)) || dist(a, b)*1.25; body = row("walk", LMWALK, mins(wd/1.33)+" · "+fmtDist(wd)); }
+  else if(sg==="car"){ var cp = carPath(a, b, legVia(a0, b)), ce = cp || carEst(a, b, legVia(a0, b)); body = row("car", LMCAR, (cp ? "" : "ca. ")+mins(ce.secs)+" · "+fmtDist(ce.d)+" · ohne Verkehr")+loptRow(li, b, "car"); }
   else if(sg==="bike"){ var br = bikeRoute(a, b); body = row("bike", LMBIKE, br.wait ? (CB.err ? "Daten nicht erreichbar" : "Stationen werden geladen …") : br.nosys ? "Hier kein Leihrad-System mit Live-Daten" : br.none ? "Keine passende Station in der Nähe" : mins(br.secs)+" · inkl. Wege zur Station"); }
   else {
-    var tr = transit(a, b, cur, legXq(a, b)), fa = ferryAlts(a, b, cur);
+    var tr = transit(a, b, cur, legXq(a0, b)), fa = ferryAlts(a, b, cur);
     body = row("oepnv", LMSUB, tr.load ? "Verbindung wird gesucht …" : tr.none ? "Keine Verbindung gefunden" : tr.err ? "Fahrplan-Auskunft nicht erreichbar" : tr.walk ? "Kein Umstieg sinnvoll – zu Fuß schneller" : mins(tr.secs)+(tr.ext ? " · "+tr.legs.filter(function(l){ return l.t==="ride"; }).map(function(l){ return lineName(l.r); }).join(" › ") : ""), true)+
       row("ferry", LMFERRY, fa===null ? "Fahrpläne werden geladen …" : !fa.length ? "Keine sinnvolle Fährverbindung" : mins(fa[0].secs)+" · "+esc(ferryLabel(fa[0])), true)+
       loptRow(li, b, "oepnv");
   }
   var seg = "<div class=\"lm-seg\" role=\"radiogroup\" aria-label=\"Routenart\">"+LMSEG.map(function(x){ var ico = {car:LMCAR, walk:LMWALK, oepnv:LMSUB, bike:LMBIKE}[x[0]];
     return "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+(sg===x[0])+"\" aria-label=\""+x[1]+"\" title=\""+x[1]+"\">"+ico+"</button>"; }).join("")+"</div>";
-  var html = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Unterwegs</b><small>"+esc(a.n || "Start")+" → "+esc(b.n || "Ziel")+"</small></div></div>"+seg+"<div class=\"lm-body\">"+body+"</div>";
+  var html = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Unterwegs</b><small>"+(fromMe ? "Mein Standort" : esc(a0.n || "Start"))+" → "+esc(b.n || "Ziel")+"</small></div></div>"+
+    "<div class=\"lm-from\" role=\"radiogroup\" aria-label=\"Start\"><button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmfrom\" data-leg=\""+li+"\" data-from=\"prev\" aria-checked=\""+!fromMe+"\" title=\"Ab "+esc(a0.n || "vorherigem Ort")+"\">"+LMPREV+"<span>"+esc(a0.n || "Vorheriger Ort")+"</span></button>"+
+    "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"lmfrom\" data-leg=\""+li+"\" data-from=\"me\" aria-checked=\""+fromMe+"\" title=\"Ab meinem Standort\">"+LMLOC+"<span>Mein Standort</span></button></div>"+
+    seg+"<div class=\"lm-body\">"+body+"</div>";
   var M = $("jpMenu");
+  if(keep==="soft"){
+    // nur nachladen: Inhalt ersetzen, wenn er sich geändert hat (kein Flackern, gedrückte Knöpfe bleiben)
+    var bd = M && M.querySelector(".lm-body"), nb = document.createElement("div"); nb.innerHTML = body;
+    if(bd && bd.innerHTML!==nb.innerHTML) bd.innerHTML = body;
+    var tt = M && M.querySelector(".lm-tt small"); if(tt && tt.textContent!==(fromMe ? "Mein Standort" : (a0.n || "Start"))+" → "+(b.n || "Ziel")) tt.textContent = (fromMe ? "Mein Standort" : (a0.n || "Start"))+" → "+(b.n || "Ziel");
+    return;
+  }
   if(keep && M && M.getAttribute("data-kind")==="lmodes"){
     // an Ort und Stelle ersetzen: der Bereich hat eine feste Höhe, Kopf und Umschalter bleiben stehen, nur der Inhalt darunter ändert sich
     M.innerHTML = html; return;
@@ -22516,6 +22560,7 @@ function openLegModes(li, btn, keep){
   M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="lmodes") return;
   M.classList.add("lm-sheet"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Unterwegs auf dieser Etappe");
   var sr = document.createElement("div"); sr.id = "lmScrim"; document.body.insertBefore(sr, M);
+  lmTick();
 }
 var CB_BASE = "https://gbfs.lyft.com/gbfs/1.1/bkn/en/", CBCOL = OV.col.bike, BIKE = 4.2; // Fahrgeschwindigkeit in m/s (ca. 15 km/h)
 var CBNYC = [{n:"Citi Bike", by:"Citi Bike (Lyft)", web:"https://citibikenyc.com/how-it-works", info:CB_BASE+"station_information.json", stat:CB_BASE+"station_status.json"}];
@@ -27675,6 +27720,7 @@ document.addEventListener("click", function(e){
         // ÖPNV im Umschalter: bisherige Wahl U-Bahn & Bus / Fähre behalten
         if(t.getAttribute("data-seg") && lmm==="oepnv" && legMode(lp[0], lp[1])==="ferry") lmm = "ferry";
         setLegMode(lp[0], lp[1], lmm); renderSheet(); scheduleOverlay(); openLegModes(lmi, null, true); } else closeJpMore(); break;
+    case "lmfrom": lmSetFrom(t.getAttribute("data-from")); openLegModes(parseInt(t.getAttribute("data-leg"),10), null, true); break;
     case "lmnone": break;
     case "lmclose": closeJpMore(); break;
     case "legvis": var lp = dayLegs(cur)[+t.getAttribute("data-leg")]; if(lp){ var hk = legKey(lp[0], lp[1]); if(!layers.route){ dayLegs(cur).forEach(function(pr){ legHid[legKey(pr[0], pr[1])] = 1; }); layers.route = true; lsSet("nyc-l-route","1"); applyLayers(); }

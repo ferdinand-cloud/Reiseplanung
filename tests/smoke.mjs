@@ -4377,6 +4377,37 @@ await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt o
   ok((await page.locator("#jpMenu .lm-body [data-act=loptopen]").innerText()).includes("Mautstraßen meiden"), "Zusammenfassung fehlt / nicht zurück zur Etappe");
 });
 
+await test("Etappen-Menü: Start wählbar – vorheriger Ort oder Mein Standort", async () => {
+  await seed();
+  const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p2" && L[i][1] && L[i][1].id==="p3") return i; } return -1; })()`);
+  ok(li > -1, "Etappe nicht gefunden");
+  await rp(`lmSetFrom("prev"); var b = P("p3"); me = {la:b.la + 0.02, lo:b.lo + 0.01, acc:10}; LMME = null; setLegMode(dayLegs(cur)[${li}][0], b, "walk"); legsList = true; select(null); setSheet("full"); renderSheet(); true`);
+  await page.waitForTimeout(150);
+  await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(650);
+  ok(await page.locator("#jpMenu .lm-from [data-act=lmfrom]").count()===2, "Start-Umschalter fehlt");
+  const chk = async () => await page.locator('#jpMenu .lm-from [aria-checked="true"]').getAttribute("data-from");
+  ok(await chk()==="prev", "vorheriger Ort nicht vorausgewählt");
+  const prevName = await rp(`dayLegs(cur)[${li}][0].n`);
+  ok((await page.locator("#jpMenu .lm-from [data-from=prev]").innerText()).includes(prevName), "Name des vorherigen Orts fehlt im Umschalter");
+  const t0 = await page.locator("#jpMenu .lm-body").innerText();
+  const y0 = await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
+  await page.locator("#jpMenu .lm-from [data-from=me]").click(); await page.waitForTimeout(200);
+  ok(await visible("#jpMenu"), "Menü schließt beim Wechsel des Starts");
+  ok(await chk()==="me", "Mein Standort nicht gewählt");
+  ok((await page.locator("#jpMenu .lm-tt small").innerText()).startsWith("Mein Standort →"), "Kopf zeigt nicht Mein Standort → Ziel");
+  const t1 = await page.locator("#jpMenu .lm-body").innerText();
+  ok(t1.includes("Min.") && t1!==t0, "Routeninfos nicht ab Standort: "+t0+" / "+t1);
+  ok(await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top))===y0, "Umschalter springt beim Wechsel des Starts");
+  await shot("etappen-menue-ab-standort");
+  // Routenart wechseln: Start bleibt Mein Standort
+  await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(200);
+  ok(await chk()==="me", "Start springt beim Wechsel der Routenart zurück");
+  // ohne Standort: Hinweis statt falscher Zeiten
+  await rp(`me = null; LMME = null; watchId = 1; true`); await page.waitForTimeout(1500);
+  ok((await page.locator("#jpMenu .lm-body").innerText()).includes("Standort wird bestimmt"), "kein Hinweis ohne Standort");
+  await rp(`watchId = null; lmSetFrom("prev"); setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "oepnv"); closeJpMore(); true`);
+});
+
 await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 840 px/s)", async () => {
   await seed();
   // Dauer und Höhe im Moment des Einfahrens; Geschwindigkeit = Strecke / Dauer
