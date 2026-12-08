@@ -922,11 +922,11 @@ function pfStatMenu(){ var sel = pfStatSel();
 /* Reiter-Zeile bündig unter der schwebenden Leiste festhalten (Fehlerprotokoll 08.12.2026): Leistenunterkante minus Innenabstand oben der Seite,
    gemessen statt fest, weil Leiste und Abstand je Notch/Hoch-/Querformat verschieden sind. */
 function pfStick(){ var el = $("profView"), tp = document.querySelector(".top"); if(!el || !tp) return;
-  var pt = parseFloat(getComputedStyle(el).paddingTop) || 0, b = tp.getBoundingClientRect().bottom; el.style.setProperty("--pf-stick", Math.min(0, Math.round(b - pt))+"px");
+  var pt = parseFloat(getComputedStyle(el).paddingTop) || 0, b = topEdge(); el.style.setProperty("--pf-stick", Math.min(0, Math.round(b - pt))+"px");
   if(!el._pfStk){ el._pfStk = 1; el.addEventListener("scroll", pfStuck, {passive:true}); } pfStuck(); }
 /* Reiter-Zeile festgehalten → Klasse „stuck“: Fläche darüber bis zum oberen Rand deckend (Ferdinand 08.12.2026: nichts darf durchscheinen) */
 function pfStuck(){ var el = $("profView"), t = el && el.querySelector(".pfo-tabs"), tp = document.querySelector(".top"); if(!t || !tp) return;
-  var on = el.scrollTop > 0 && t.getBoundingClientRect().top <= tp.getBoundingClientRect().bottom + 1; if(t.classList.contains("stuck")!==on) t.classList.toggle("stuck", on); }
+  var on = el.scrollTop > 0 && t.getBoundingClientRect().top <= topEdge() + 1; if(t.classList.contains("stuck")!==on) t.classList.toggle("stuck", on); }
 addEventListener("resize", function(){ if(profOpen) pfStick(); });
 /* Ansicht der eigenen Reisen: "tl" Zeitleiste (Standard, wie fremde Profile) oder "grid" Kacheln; gemerkt in rp-pfview */
 function pfView(){ return lsGet("rp-pfview")==="grid" ? "grid" : "tl"; }
@@ -1157,8 +1157,12 @@ function ensureVis(el){
       if(!card || card.parentElement!==ov || other || (!inOv && !open)){ kbMove(ov, card, function(){ ov.classList.remove("kbpin"); }); return; }
       if(kb) kbPlace(ov, card, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
     });
+    // Bereich von unten mit aktivem Feld: Zustand hier (wieder) setzen, nicht nur beim Antippen. iOS fährt die Tastatur langsamer aus, als der
+    // erste Abgleich nach dem Fokus kommt (320 ms) – der sah noch keine Tastatur, nahm sh-kb wieder weg, und danach fand die Schleife unten
+    // die Fläche nicht mehr: Eingabe der KI blieb unter der Tastatur (Fehler 08.12.2026).
+    var sha = kb && shKbCard(ae); if(sha) sha.classList.add("sh-kb");
     document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb").forEach(function(c){
-      if(kb && c.contains(ae)) c.style.setProperty("--shkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px");
+      if(kb && c.contains(ae)) c.style.setProperty("--shkb", shKbH(c, kbh)+"px");
       else if(!(kbh > 120)){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu erst, wenn die Tastatur wirklich weg ist
     // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
     var fm = ae && isTypeField(ae) && ae.closest && ae.closest(KBFLOAT);
@@ -1172,6 +1176,15 @@ function ensureVis(el){
     body.classList.toggle("kb-sheet", kb && !!(ae && ae.closest && ae.closest(".sheet")));
     if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
   }
+  // Bereich von unten (angedockt), in dem ein Feld liegt – gleiche Auswahl beim Antippen (kbPin) und bei jedem Abgleich (upd)
+  function shKbCard(el){ var ov = el && el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || !isTypeField(el)) return null;
+    return (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat,.bupop > .ag-card"); }
+  /* Wie weit die Fläche innen wachsen muss: von ihrer Unterkante (= Unterkante der Ebene) bis zur Unterkante des sichtbaren Bereichs. Gemessen statt
+     angenommen: verkleinert iOS die Seite für die Tastatur selbst (fixe Ebenen enden dann schon über ihr), braucht es nichts mehr; sonst Tastaturhöhe
+     abzüglich Verschiebung (offsetTop). */
+  function shKbH(c, kbh){ var vt = vv ? vv.offsetTop : 0, vb = vt + (vv ? vv.height : window.innerHeight), p = c.parentElement, est = Math.max(0, kbh - vt);
+    if(!p) return est; var b = p.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0);
+    return Math.round(Math.max(0, Math.min(est, b - vb))); }
   if(vv){ vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); }
   var satEl = null;
   function safeTop(){ if(!satEl){ satEl = document.createElement("div"); satEl.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; body.appendChild(satEl); } return satEl.offsetHeight; }
@@ -1211,7 +1224,7 @@ function ensureVis(el){
     var fm = el.closest && el.closest(KBFLOAT); if(fm){ if(KBPRED && !body.classList.contains("kb")) kbFloat(fm, 0, kbPredH()); return; }
     var ov = el.closest && el.closest(".pop,.acctpop,.supop,.cfpop"); if(!ov || ov.classList.contains("kbpin")) return;
     // Bereich von unten: bleibt angedockt, wächst nur um die (vorhergesagte) Tastaturhöhe – kein Hochspringen der ganzen Fläche
-    var shc = (ov.classList.contains("sh-on") && el.closest(".sh-card")) || el.closest(".pop > .pop-card:has(> .pop-head),#aiPop > .ai-chat,.bupop > .ag-card"); if(shc){ shc.classList.add("sh-kb");
+    var shc = shKbCard(el); if(shc){ shc.classList.add("sh-kb");
       if(KBPRED && !body.classList.contains("kb")) shc.style.setProperty("--shkb", Math.max(0, window.innerHeight - kbPredH())+"px"); return; }
     var card = el; while(card.parentElement && card.parentElement!==ov) card = card.parentElement; if(card.parentElement!==ov) return;
     var t = card.offsetTop;   // ohne laufende Einblend-Animation (transform)

@@ -5,6 +5,26 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-08 · Feste Kopfzeile wackelt beim Überscrollen oben (iPhone)
+
+**Meldung (Ferdinand, 08.12. 12:40):** Auf Seiten mit oben fester Zeile (Konto, Follower, Chats, Liste, Chat-Info, Profilseiten …) wackeln die Inhalte der Kopfzeile, wenn man über den Anfang hinaus nach unten zieht (iOS-Gummiband) und der Inhalt zurückfedert. Sie sollen fest stehen.
+
+**Ursache (im Code belegt):** Seit 07.12. schiebt ein Scroll-Listener (`OVSTK`, 08b-chat-info.js) klebende Köpfe bei negativem `scrollTop` per `transform` zurück, damit sie beim Nachfedern stehen bleiben. iOS scrollt aber außerhalb des Skripts (eigener Scroll-Thread): Der Inhalt samt Kopf bewegt sich zuerst, das Scroll-Ereignis kommt danach, erst dann wird der Kopf zurückgeschoben. Der Kopf läuft so in jedem Bild ein Stück mit und springt zurück → Wackeln, besonders beim Zurückfedern. Ohne Gegenschieben würde der Kopf dagegen ruhig, aber sichtbar mitfedern.
+
+**Lösung (allgemein):** Behälter mit oben festem Kopf federn oben gar nicht mehr nach: `overscroll-behavior-y:none` (iOS ab 16). Per CSS für alle bekannten Seiten (`.profview`, `.chi`, `.ag-card.ag-pg`, Bereiche mit `.fr-head/.sh-head/.frp-h/.chi-top/.zhead/.pl-head`, Rückblick); jeder weitere scrollende Behälter mit festem Kopf wird beim ersten Berühren erkannt und bekommt `.ov-fest` (`ovMark`). Das Gegenschieben bleibt nur als Rückfall für ältere Geräte. Folge: Diese Seiten federn auch unten nicht mehr nach.
+
+**Test:** „Regel: fester Kopf oben wackelt beim Überscrollen nicht …“ – Konto + Unterseiten, Profil bearbeiten, Follower, Profil, Reiseseite, Chats, Liste, Mitteilungen, fremdes Profil: jeder Behälter mit klebendem Kopf hat `overscroll-behavior-y:none`; neuer Behälter wird beim Berühren markiert.
+
+## 2026-12-08 · KI-Assistent: Tastatur verdeckt das Textfeld (iPhone)
+
+**Meldung (Ferdinand, 08.12. 13:17):** Im KI-Assistenten sieht man beim Schreiben nicht, was man tippt – das Feld liegt unter der Tastatur.
+
+**Ursache (nachgestellt):** Bereiche von unten bekommen beim Antippen eines Felds die Klasse `sh-kb` (kbPin) und wachsen dann innen um `--shkb`. Den Wert setzt `upd()` (09-profil.js) – aber nur für Flächen, die `sh-kb` schon haben. Der erste Abgleich läuft 320 ms nach dem Fokus. Auf dem iPhone ist die Tastatur dann oft noch nicht ganz offen (sichtbare Höhe noch fast voll) → `upd()` hielt die Tastatur für zu und nahm `sh-kb` wieder weg. Als die Tastatur danach wirklich offen war, fand `upd()` die Fläche nicht mehr: `--shkb` blieb leer. Die KI-Fläche hat eine feste Höhe und scrollt nicht (overflow hidden, Eingabe ganz unten) – darum blieb das Feld unter der Tastatur. Andere Bereiche scrollen und holten das Feld über `ensureVis` meist noch ins Bild, deshalb fiel es dort kaum auf. Die Tests sahen es nicht, weil sie die Tastatur schon 80 ms nach dem Antippen „öffneten“ (vor dem ersten Abgleich). Beleg: neuer Test mit Tastatur nach 450 ms → Feld bei y 793–828, sichtbarer Bereich endet bei 464.
+
+**Lösung (allgemein):** `upd()` setzt `sh-kb` bei offener Tastatur selbst wieder für die Fläche des aktiven Felds (gemeinsame Auswahl `shKbCard()`, auch von kbPin genutzt). `--shkb` wird gemessen statt angenommen (`shKbH()`: Unterkante der Ebene bis Unterkante des sichtbaren Bereichs) – verkleinert iOS die Seite für die Tastatur selbst, rückt nichts doppelt hoch; die KI-Fläche passt sich dann zusätzlich in die kleinere Seite ein (max-height 100 %). Gilt für alle Bereiche von unten (.pop-head-Pop-ups, .sh-card, .bupop, KI).
+
+**Test:** „Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst nach dem ersten Abgleich offen ist …“ – KI, Passwort, Text zum Foto, Neues Ziel, Platzhalter, je mit Tastatur über der Seite, mit Vorhersage, mit verschobener und mit verkleinerter Seite.
+
 ## 2026-12-08 · Chat-Analyse (Funde H1–H3, M1–M6), Auswahl Ferdinand Punkte 2, 3, 4, 12, 13, 14
 
 **Meldung:** Analyse-Bericht `analyse-2026-12-08/3-chat.md` (Live-Seite v817), Ferdinand wählte die Punkte per Karte am 08.12. 09:28–09:40.

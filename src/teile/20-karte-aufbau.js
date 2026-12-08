@@ -86,10 +86,10 @@ function k2Place(){
   if(document.body.classList.contains("navon")) c.style.bottom = ""; // Navigation: Knöpfe bleiben oben unter den Hinweisen (navPlace)
   else { c.style.top = "auto"; c.style.bottom = Math.round(sv + 10)+"px";
     // Bereich fast ganz offen: kein Platz über ihm → Kartenknöpfe ausblenden statt unter die Leiste oben zu rutschen
-    var tb0 = document.querySelector(".top").getBoundingClientRect().bottom, ch = c.offsetHeight, hide = H - sv - 10 - ch < tb0 + 8;
+    var tb0 = topEdge(), ch = c.offsetHeight, hide = H - sv - 10 - ch < tb0 + 8;
     if((c.style.visibility==="hidden")!==hide) c.style.visibility = hide ? "hidden" : ""; }
   // Werkzeug-Menü ist ein Bereich von unten (Ferdinand 07.12.): Lage nur per CSS, keine Werte am Knopf; Abdunklung solange offen
-  var topB = document.querySelector(".top").getBoundingClientRect().bottom, L = $("layers"); if(L.style.top || L.style.bottom || L.style.right || L.style.maxHeight){ L.style.top = L.style.bottom = L.style.right = L.style.maxHeight = ""; }
+  var topB = topEdge(), L = $("layers"); if(L.style.top || L.style.bottom || L.style.right || L.style.maxHeight){ L.style.top = L.style.bottom = L.style.right = L.style.maxHeight = ""; }
   if(document.body.classList.contains("k2lay")===L.hidden) document.body.classList.toggle("k2lay", !L.hidden);
   var tm = $("tripMenu"), pop = !tm.hidden; // Reiseauswahl als Pop-up in der Mitte (Ferdinand 07.12.: alles sichtbar, nichts abgeschnitten)
   if(document.body.classList.contains("k2tm")!==pop) document.body.classList.toggle("k2tm", pop);
