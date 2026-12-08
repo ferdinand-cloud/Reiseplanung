@@ -1195,7 +1195,7 @@ var roWas = null;
 function applyRO(){
   if(finEd && finEd!==S.cur){ finEd = ""; finM = ""; } // andere Reise gewählt: Modus wieder Standard
   var ro = isRO(), k = ro ? S.cur : "";
-  document.body.classList.toggle("ro", ro); document.body.classList.toggle("tro", trRO());
+  document.body.classList.toggle("ro", ro); document.body.classList.toggle("tro", trRO()); document.body.classList.toggle("rovw", ro && isViewer()); // rovw: Beobachter (Unterwegs auf eigener Reise darf Etappen-Verkehrsmittel wechseln)
   // Ansicht: keine Wunschliste; abgeschlossene Reise zeigt nur das Tagebuch und heißt auch so
   var dl = finJ() ? "Tagebuch" : "Tagesplan"; k2Bar();
   var tdy = $("tabDay"); if(tdy && tdy.textContent!==dl) tdy.textContent = dl;
