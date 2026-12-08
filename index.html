@@ -6160,8 +6160,8 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-tabs{position:sticky;top:0;z-index:3;display:flex;margin-top:12px;border-bottom:.5px solid var(--sep);background:color-mix(in srgb,var(--ink) 4%,var(--sheet))}
 /* Eigenes Profil: Die Seite (.profview) hat oben Innenabstand Notch+76px, die schwebende Leiste endet bei Notch+66px. Mit top:0 blieb die Reiter-Zeile 10px unter der Leiste hängen und
    Kacheln schienen in der Lücke durch (Fehlerprotokoll 08.12.2026). Jetzt hängt sie bündig an der Leiste (--pf-stick misst pfStick() in 09-profil.js), die Lücke darüber deckt ihr Schatten in Reiterfarbe ab. */
-.profview .pf .pfo-tabs{top:var(--pf-stick,-10px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 3%,var(--sheet))}
-/* festgehalten: randbündig (s. o.) und darüber bis zum oberen Bildschirmrand deckend, hinter der Leiste scheint nichts durch (08.12.2026) */
+.profview .pf .pfo-tabs{top:var(--pf-stick,-10px);margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:0 max(calc(50vw - 50%),env(safe-area-inset-right,0px)) 0 max(calc(50vw - 50%),env(safe-area-inset-left,0px));box-sizing:border-box;box-shadow:0 calc(var(--pf-stick,-10px) - 1px) 0 0 color-mix(in srgb,var(--ink) 3%,var(--sheet))}
+/* Fläche randbündig, Reiter-Knöpfe per Innenabstand weiter in der Inhaltsspalte (nie unter der Notch, Test „Querformat: unter der Notch“). festgehalten: randbündig (s. o.) und darüber bis zum oberen Bildschirmrand deckend, hinter der Leiste scheint nichts durch (08.12.2026) */
 .profview .pfo-tabs.stuck::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:color-mix(in srgb,var(--ink) 3%,var(--sheet));pointer-events:none}
 .pfo-tb{all:unset;flex:1;height:44px;display:grid;place-items:center;color:var(--muted);position:relative;cursor:pointer}
 .pfo-tb svg{width:21px;height:21px}
