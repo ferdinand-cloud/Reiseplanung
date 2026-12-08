@@ -117,6 +117,11 @@ async function newPage(vp, safe){
   return p;
 }
 const rp = (code) => page.evaluate(c => window.__rp(c), code);
+// Stories/Highlights immer lesbar (Ferdinand 08.12.2026): jedes Text-/Bedienelement auf dem Bild hat eine eigene dunkle Hinterlegung
+const stLesbar = (root, sels) => rp(`(function(){ var bad = []; ${JSON.stringify(sels)}.forEach(function(q){ document.querySelectorAll("${root} "+q).forEach(function(n){
+  var cs = getComputedStyle(n), b = getComputedStyle(n, "::before"), al = function(c){ var m = /rgba?\\(([^)]+)\\)/.exec(c); if(!m) return 0; var p = m[1].split(","); return p.length > 3 ? +p[3] : 1; };
+  var a = Math.max(al(cs.backgroundColor), b.content!=="none" ? al(b.backgroundColor) : 0); var m = /rgba?\\(([^)]+)\\)/.exec(cs.backgroundColor||""), dark = !m || m[1].split(",").slice(0, 3).every(function(v){ return +v < 80; });
+  if(a < .4 || (al(cs.backgroundColor) >= .4 && !dark && !n.classList.contains("stv-pl"))) bad.push(q+":"+cs.backgroundColor+"/"+b.backgroundColor); }); }); return bad.join(" | "); })()`);
 function ok(cond, msg){ if(!cond) throw new Error(msg); }
 /* Planer: am Griff ziehen bis über das Ziel – Ziel wird je Schritt neu gemessen (Rand scrollt mit) */
 async function plDrag(from, to){
@@ -7474,6 +7479,7 @@ await test("Eigene Highlights: Kreis „Neu“ im Profil, Fotos aus allen Reisen
   await page.tap("#profView .hl-row [data-act=hlopen]"); await page.waitForTimeout(200);
   ok(await rp(`!$("hlSt").hidden && $("hlSt").querySelectorAll(".hls-bars i").length===2 && $("hlSt").querySelector(".hls-cap").textContent.indexOf("Brooklyn Bridge")===0`), "Story öffnet nicht richtig");
   await shot("highlight-story");
+  { const bad = await stLesbar("#hlSt", [".hls-n", ".hls-b", ".hls-cap"]); ok(!bad, "Highlight-Story: Text/Knöpfe nicht hinterlegt: "+bad); }
   // kein Seitenzoom in der Story (Ferdinand 07.12.: Zoomen → verzogen/Absturz)
   // Wischen nach unten: kurz und langsam → federt zurück, Story bleibt; weit → schließt (gemeinsame Funktion pullDown)
   const cdpH = await page.context().newCDPSession(page);
@@ -7600,6 +7606,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`var r = $("stV").querySelector(".stv-img").getBoundingClientRect(), i = $("stV").querySelector(".stv-img img"); r.top===0 && Math.abs(r.bottom - innerHeight) < 1 && r.width===innerWidth && (!i || getComputedStyle(i).objectFit==="cover")`), "Story füllt den Bildschirm nicht (schwarzer Rand)");
   ok(await rp(`!!STSEEN.s1 && __sets.some(function(x){ return /s1\\/v$/.test(x[0]) === false && x[1] && x[1].name==="tester"; })`), "Gesehen nicht vermerkt");
   await shot("stories-ansehen");
+  { const bad = await stLesbar("#stV", [".stv-n", ".stv-top > .stv-b", ".stv-tx", ".stv-rp input", ".stv-rp .stv-b", ".stv-pl"]); ok(!bad, "Story-Text/Knöpfe nicht hinterlegt (auf hellen/dunklen Bildern unlesbar): "+bad); }
   await page.tap("#stV [data-sv=like]"); await page.waitForTimeout(80);
   ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on") && __sets.some(function(x){ return x[1] && x[1].lk===true; })`), "Herz nicht gesetzt");
   await page.fill("#stRe", "Sieht super aus!"); await page.tap("#stV [data-sv=send]"); await page.waitForTimeout(150);
@@ -7633,6 +7640,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   // Eigene Story: Gesehen, Zu Highlight, Löschen
   await page.tap("#stRowBox .st-me .st-ring"); await page.waitForTimeout(300);
   ok(await rp(`!$("stV").hidden && $("stV").querySelectorAll(".stv-own button").length===3 && !$("stRe")`), "Eigene Story: Knöpfe falsch");
+  { const bad = await stLesbar("#stV", [".stv-own button span", ".stv-own button small"]); ok(!bad, "Eigene Story: Knöpfe/Beschriftung nicht hinterlegt: "+bad); }
   await page.tap("#stV [data-sv=views]"); await page.waitForTimeout(200);
   ok(await rp(`!!$("stV").querySelector(".stv-vw") && $("stV").querySelector(".stv-vw").textContent.indexOf("0 gesehen") > -1`), "Gesehen-Liste fehlt");
   await shot("stories-gesehen");
@@ -10789,6 +10797,7 @@ await test("Reise ankündigen: erscheint als Story bei den Empfängern (Tipp sch
   await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
   ok(await rp(`var a = $("stV").querySelector(".stv-an"); !!a && a.textContent.indexOf("Lissabon") > -1 && a.textContent.indexOf("Wo soll ich hin?") > -1 && a.textContent.indexOf("plant eine Reise") > -1`), "Story der Ankündigung zeigt Ziel/Nachricht nicht");
   await shot("ankuendigung-story");
+  { const bad = await stLesbar("#stV", [".stv-an", ".stv-n"]); ok(!bad && await rp(`getComputedStyle($("stV").querySelector(".stv-an p")).color==="rgb(255, 255, 255)"`), "Ankündigungs-Story nicht hinterlegt oder Nachricht nicht weiß: "+bad); }
   await page.tap("#stV [data-sv=ansend]"); await page.waitForTimeout(400);
   ok(await rp(`$("stV").hidden !== false || !$("stV").classList.contains("on")`) && await rp(`!!ANS && !$("anPop").hidden`), "„Tipp schicken“ aus der Story öffnet das Tipp-Fenster nicht");
   // Schalter „Mitteilung senden“ / „Als Story teilen“ (Standard an); aus → Kopie trägt nt:false, keine Story
