@@ -7289,7 +7289,7 @@ div.frl-li{cursor:default}
 /* REGEL (Ferdinand 08.12.2026): Tastatur geht zu → Eingabefelder und Flächen fahren GLEICHZEITIG mit ihr nach unten, überall.
    kb-gl (von upd beim Zugehen gesetzt, ~400 ms) nur an den Flächen, die sich bewegen; Dauer/Kurve wie die iOS-Tastatur. */
 :root{--kbdur:.25s;--kbease:cubic-bezier(.38,.7,.125,1)}
-.kb-gl,.kb-gl :is(.sh-foot,.pop-foot,.ai-foot,.jp-cmf,.jp-body){transition:padding-bottom var(--kbdur) var(--kbease),height var(--kbdur) var(--kbease),bottom var(--kbdur) var(--kbease),margin-bottom var(--kbdur) var(--kbease) !important}
+.kb-gl,.kb-gl :is(.sh-foot,.pop-foot,.ai-foot,.jp-cmf,.jp-body){transition:padding-bottom var(--kbdur) var(--kbease),height var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease),bottom var(--kbdur) var(--kbease),margin-bottom var(--kbdur) var(--kbease) !important}
 @media (prefers-reduced-motion: reduce){ .kb-gl,.kb-gl :is(.sh-foot,.pop-foot,.ai-foot,.jp-cmf,.jp-body){transition:none !important} }
 /* Ortskarte: zweite, kleine Stufe (Ferdinand 08.12.2026) – nur Kopf, Tag/Reise und Knopfleiste; Rest abgeschnitten, unten angedockt (15c-wegwischen.js cardMini) */
 #card.cmini{max-height:var(--cmh) !important;overflow:hidden !important}

@@ -4094,10 +4094,12 @@ await test("Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur na
     const y1 = (await fl.boundingBox()).y;
     ok(y1 + 30 <= VH && y1 < y0 - 100, name+": Feld nicht über der Tastatur "+JSON.stringify({y0, y1, VH}));
     // Tastatur geht zu: Fokus weg, iOS meldet die neue Höhe erst am Ende
-    const ys = await page.evaluate(async (s) => { const f = document.activeElement; f.blur(); const out = []; const t0 = performance.now();
-      while(performance.now() - t0 < 420){ await new Promise(r => requestAnimationFrame(r)); out.push([Math.round(performance.now() - t0), Math.round(f.getBoundingClientRect().y)]); } return out; }, fsel);
+    const ys = await page.evaluate(async (s) => { const f = document.activeElement, c = f.closest(".pop-card,.ag-card,.sh-card") || f; const ct0 = Math.round(c.getBoundingClientRect().y); f.blur(); const out = [[0, Math.round(f.getBoundingClientRect().y), ct0]]; const t0 = performance.now();
+      while(performance.now() - t0 < 420){ await new Promise(r => requestAnimationFrame(r)); out.push([Math.round(performance.now() - t0), Math.round(f.getBoundingClientRect().y), Math.round(c.getBoundingClientRect().y)]); } return out; }, fsel);
     const at = ms => (ys.find(p => p[0] >= ms) || ys[ys.length-1])[1];
     ok(Math.min(...ys.map(p => p[1])) >= y1 - 2, name+": Feld springt beim Schließen erst nach oben: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
+    const ct = ys.map(p => p[2]), cEnd = ct[ct.length-1];
+    ok(Math.max(...ct) <= Math.max(ct[0], cEnd) + 4, name+": Oberkante der Fläche springt beim Schließen: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
     ok(at(250) > y1 + 40, name+": Feld bewegt sich nicht gleich mit der Tastatur: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
     ok(Math.abs(at(400) - y0) <= 3, name+": Feld nach 0,4 s nicht unten angekommen "+JSON.stringify({y0, end:at(400)}));
     await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await settle();
