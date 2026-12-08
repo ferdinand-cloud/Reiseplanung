@@ -10916,6 +10916,25 @@ await test("Regel: Zurück führt dorthin, wo man herkam – Profil › Profil b
   ok(await rp(`chPage && !chOpen && !$("chView").hidden`), "Chat aus der Übersicht: Wischen führt nicht in die Übersicht");
 });
 
+await test("Umbenennen nur bei selbst gesetzten Orten: gesuchte/hinzugefügte Orte behalten ihren Namen", async () => {
+  // Ferdinand 08.12.2026: Orte aus Suche/Karte/Empfehlung dürfen in der Detailansicht nicht umbenannt werden, eigene Pins schon
+  await seed();
+  await rp(`setTripMode("edit"); T().places.own1 = {id:"own1", own:1, n:"Mein Punkt", c:"sight", la:40.75, lo:-73.99, list:(T().lists[0]||{}).id||null, note:"", addr:""}; plan("own1", cur); renderAll(); true`);
+  ok(await rp(`!canRename(P("p4")) && canRename(P("own1")) && canRename({k:"photo"}) && canRename({k:"spot"}) && !canRename({c:"essen"})`), "canRename-Regel falsch");
+  await rp(`sel = null; renderCard(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(500);
+  ok(await page.locator("#jPop .jp-name").count()===0 && await page.locator("#jPop .jp-ht b").count()===1, "Gesuchter Ort zeigt ein Namensfeld");
+  await shot("umbenennen-gesucht");
+  // auch ein gefälschtes Änderungs-Ereignis ändert den Namen nicht
+  const n0 = await rp(`P("p4").n`);
+  await rp(`(function(){ var i = document.createElement("input"); i.setAttribute("data-act", "rename"); i.value = "Neu"; document.querySelector("#jPop .ag-card").appendChild(i); i.dispatchEvent(new Event("change", {bubbles:true})); i.remove(); return true; })()`);
+  ok(await rp(`P("p4").n`)===n0, "Gesuchter Ort wurde trotzdem umbenannt");
+  await rp(`closeJPop ? closeJPop() : 0; openJPop("own1", dayOf("own1")); true`); await page.waitForTimeout(500);
+  ok(await page.locator("#jPop .jp-name").count()===1, "Selbst gesetzter Ort lässt sich nicht umbenennen");
+  await page.fill("#jPop .jp-name", "Aussichtspunkt"); await page.press("#jPop .jp-name", "Enter"); await page.locator("#jPop .jp-name").evaluate(e => e.dispatchEvent(new Event("change", {bubbles:true})));
+  ok(await rp(`P("own1").n`)==="Aussichtspunkt", "Eigener Ort wurde nicht umbenannt: "+await rp(`P("own1").n`));
+  await shot("umbenennen-eigen");
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

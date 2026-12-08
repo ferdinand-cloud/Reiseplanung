@@ -17081,6 +17081,9 @@ function lpInit(){
 }
 /* ---------- Eigene Orte und Fotospots durch Gedrückthalten verschieben ---------- */
 var mv = null;
+/* Umbenennen nur bei selbst gesetzten Orten (Ferdinand 08.12.2026): eigener Pin/markierter Ort/eigener Wunsch (own), Fotospot (k photo),
+   Standort (k spot), Platzhalter (k slot). Orte aus Suche, Karte (OSM), Empfehlungen, Chat oder Import behalten ihren Namen. Besuchskopien (of) zählen wie ihr Ursprung. */
+function canRename(p){ if(!p || isRO()) return false; var r = (p.of && P(p.of)) || p; return !!(r.own || r.k==="photo" || r.k==="spot" || r.k==="slot"); }
 function canMove(p){ return !!p && !isRO() && hasLoc(p) && (p.own || p.k==="photo" || p.k==="spot"); }
 function movableAt(x, y){
   if(pick || vmPick || viaPick || isRO() || !map || zsOn()) return null;
@@ -23765,7 +23768,7 @@ function renderJPop(){
   // Knopfleiste wie an der Ortskarte, Fotos mit Kachel „Foto“ rechts, EINE Insel mit Kurztext/Öffnungszeiten und ganzer Notiz,
   // Freunde | Öffentlich nebeneinander, Kommentare wie in der Foto-Ansicht, Kommentarfeld fest unten. Sichtbarkeit des Orts als Glas-Menü am Knopf.
   h += "<div class=\"jp-body\">";
-  h += "<div class=\"jp-head\"><span class=\"jp-ic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><div class=\"jp-ht\">"+(isRO() ? "<b>"+esc(p.n)+"</b>" : "<input type=\"text\" class=\"jp-name\" data-act=\"rename\" value=\""+esc(p.n)+"\" maxlength=\"80\" aria-label=\"Name\" autocomplete=\"off\">")+"<small>"+(p.nl ? esc(CATNAME[p.c])+" · "+evNlBtn(p) : evLoc(p) ? esc(CATNAME[p.c])+" · "+evInBtn(p) : esc([CATNAME[p.c], p.addr || nbOf(p) || ""].filter(Boolean).join(" · ")))+"</small></div></div>";
+  h += "<div class=\"jp-head\"><span class=\"jp-ic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><div class=\"jp-ht\">"+(!canRename(p) ? "<b>"+esc(p.n)+"</b>" : "<input type=\"text\" class=\"jp-name\" data-act=\"rename\" value=\""+esc(p.n)+"\" maxlength=\"80\" aria-label=\"Name\" autocomplete=\"off\">")+"<small>"+(p.nl ? esc(CATNAME[p.c])+" · "+evNlBtn(p) : evLoc(p) ? esc(CATNAME[p.c])+" · "+evInBtn(p) : esc([CATNAME[p.c], p.addr || nbOf(p) || ""].filter(Boolean).join(" · ")))+"</small></div></div>";
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var rv0 = rateOf(jp.pid), rr = RATES.filter(function(r){ return r[0]===rv0; })[0], pv0 = canPriv() && isPrivP(jp.pid);
   // leise Zeile: Tag (antippen = anderer Tag), Uhrzeit, Gruppe
@@ -27147,7 +27150,7 @@ document.addEventListener("change", function(e){
     var to = t.value; if(to===cur || !dayByKey(to)) return;
     if(!moveToDay(id, to)) t.value = cur;
     renderAll();
-  } else if(act==="rename"){ var nn = (t.value||"").trim().slice(0,80); if(nn && P(id) && nn!==P(id).n){ P(id).n = nn; save(); renderSheet(); renderCard(); toast("Umbenannt in „"+nn+"“", false); } else if(!nn && P(id)) t.value = P(id).n;
+  } else if(act==="rename"){ if(!canRename(P(id))){ if(P(id)) t.value = P(id).n; return; } var nn = (t.value||"").trim().slice(0,80); if(nn && P(id) && nn!==P(id).n){ P(id).n = nn; save(); renderSheet(); renderCard(); toast("Umbenannt in „"+nn+"“", false); } else if(!nn && P(id)) t.value = P(id).n;
   } else if(act==="time"){
     // iOS meldet beim Drehen des Uhrzeit-Rads jede Änderung; neu zeichnen würde das Rad schließen – erst beim Verlassen übernehmen
     if(document.activeElement===t){ if(!t._tb){ t._tb = 1; t.addEventListener("blur", function(){ t._tb = 0; timeSave(t, id); }, {once:true}); } return; }

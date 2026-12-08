@@ -647,7 +647,7 @@ function renderJPop(){
   // Knopfleiste wie an der Ortskarte, Fotos mit Kachel „Foto“ rechts, EINE Insel mit Kurztext/Öffnungszeiten und ganzer Notiz,
   // Freunde | Öffentlich nebeneinander, Kommentare wie in der Foto-Ansicht, Kommentarfeld fest unten. Sichtbarkeit des Orts als Glas-Menü am Knopf.
   h += "<div class=\"jp-body\">";
-  h += "<div class=\"jp-head\"><span class=\"jp-ic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><div class=\"jp-ht\">"+(isRO() ? "<b>"+esc(p.n)+"</b>" : "<input type=\"text\" class=\"jp-name\" data-act=\"rename\" value=\""+esc(p.n)+"\" maxlength=\"80\" aria-label=\"Name\" autocomplete=\"off\">")+"<small>"+(p.nl ? esc(CATNAME[p.c])+" · "+evNlBtn(p) : evLoc(p) ? esc(CATNAME[p.c])+" · "+evInBtn(p) : esc([CATNAME[p.c], p.addr || nbOf(p) || ""].filter(Boolean).join(" · ")))+"</small></div></div>";
+  h += "<div class=\"jp-head\"><span class=\"jp-ic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span><div class=\"jp-ht\">"+(!canRename(p) ? "<b>"+esc(p.n)+"</b>" : "<input type=\"text\" class=\"jp-name\" data-act=\"rename\" value=\""+esc(p.n)+"\" maxlength=\"80\" aria-label=\"Name\" autocomplete=\"off\">")+"<small>"+(p.nl ? esc(CATNAME[p.c])+" · "+evNlBtn(p) : evLoc(p) ? esc(CATNAME[p.c])+" · "+evInBtn(p) : esc([CATNAME[p.c], p.addr || nbOf(p) || ""].filter(Boolean).join(" · ")))+"</small></div></div>";
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var rv0 = rateOf(jp.pid), rr = RATES.filter(function(r){ return r[0]===rv0; })[0], pv0 = canPriv() && isPrivP(jp.pid);
   // leise Zeile: Tag (antippen = anderer Tag), Uhrzeit, Gruppe

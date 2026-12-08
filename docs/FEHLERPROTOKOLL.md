@@ -570,3 +570,13 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 **Lösung:** Eigene Ankündigung zuerst allein, Kopien je Empfänger einzeln (je Schreiben ≤ 10 Zugriffe), Entfernen weiter gesammelt (braucht keine Zugriffe). Scheitern einzelne Empfänger (z. B. einseitige Freundschaft), meldet die App „erreicht N von M Personen“ statt alles abzubrechen. Emulator: 25 Freunde einzeln → 25 ok, einseitiger Kontakt korrekt abgelehnt; 10 Tipps im Sammel-Schreiben ok (gleiche planIn-Kopie zählt einmal).
 
 **Test:** „Reise ankündigen mit vielen Freunden: Kopien einzeln geschrieben …“ (12 Freunde, kein planIn-Anlegen im Sammel-Schreiben).
+
+## 2026-12-08 · Gesuchte/hinzugefügte Orte ließen sich in der Ort-Detailansicht umbenennen
+
+**Meldung (Ferdinand):** Die App muss zwischen selbst gesetzten und gesuchten/hinzugefügten Orten unterscheiden; nur selbst gesetzte dürfen umbenannt werden.
+
+**Ursache:** Das Namensfeld im Kopf der Ort-Detailansicht (`renderJPop`, `.jp-name`, Aktion `rename`) prüfte nur `isRO()` (Beobachter), nicht die Herkunft des Orts. Die Herkunft wird schon gespeichert: `own:1` bei markiertem Ort/eigenem Pin/eigenem Wunsch, `k:"photo"` Fotospot, `k:"spot"` Standort, `k:"slot"` Platzhalter. Orte aus Suche/Karte (OSM), Empfehlungen, Chat, Import haben nichts davon.
+
+**Lösung:** `canRename(p)` (10-karte.js, neben `canMove`): nur bei `own`/photo/spot/slot, Besuchskopien (`of`) zählen wie ihr Ursprung. Sonst Name als Text; der Änderungs-Handler prüft dieselbe Regel. Bestehende Daten unverändert.
+
+**Test:** „Umbenennen nur bei selbst gesetzten Orten …“.

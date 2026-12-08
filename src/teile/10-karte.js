@@ -832,6 +832,9 @@ function lpInit(){
 }
 /* ---------- Eigene Orte und Fotospots durch Gedrückthalten verschieben ---------- */
 var mv = null;
+/* Umbenennen nur bei selbst gesetzten Orten (Ferdinand 08.12.2026): eigener Pin/markierter Ort/eigener Wunsch (own), Fotospot (k photo),
+   Standort (k spot), Platzhalter (k slot). Orte aus Suche, Karte (OSM), Empfehlungen, Chat oder Import behalten ihren Namen. Besuchskopien (of) zählen wie ihr Ursprung. */
+function canRename(p){ if(!p || isRO()) return false; var r = (p.of && P(p.of)) || p; return !!(r.own || r.k==="photo" || r.k==="spot" || r.k==="slot"); }
 function canMove(p){ return !!p && !isRO() && hasLoc(p) && (p.own || p.k==="photo" || p.k==="spot"); }
 function movableAt(x, y){
   if(pick || vmPick || viaPick || isRO() || !map || zsOn()) return null;

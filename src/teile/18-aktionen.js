@@ -1075,7 +1075,7 @@ document.addEventListener("change", function(e){
     var to = t.value; if(to===cur || !dayByKey(to)) return;
     if(!moveToDay(id, to)) t.value = cur;
     renderAll();
-  } else if(act==="rename"){ var nn = (t.value||"").trim().slice(0,80); if(nn && P(id) && nn!==P(id).n){ P(id).n = nn; save(); renderSheet(); renderCard(); toast("Umbenannt in „"+nn+"“", false); } else if(!nn && P(id)) t.value = P(id).n;
+  } else if(act==="rename"){ if(!canRename(P(id))){ if(P(id)) t.value = P(id).n; return; } var nn = (t.value||"").trim().slice(0,80); if(nn && P(id) && nn!==P(id).n){ P(id).n = nn; save(); renderSheet(); renderCard(); toast("Umbenannt in „"+nn+"“", false); } else if(!nn && P(id)) t.value = P(id).n;
   } else if(act==="time"){
     // iOS meldet beim Drehen des Uhrzeit-Rads jede Änderung; neu zeichnen würde das Rad schließen – erst beim Verlassen übernehmen
     if(document.activeElement===t){ if(!t._tb){ t._tb = 1; t.addEventListener("blur", function(){ t._tb = 0; timeSave(t, id); }, {once:true}); } return; }
