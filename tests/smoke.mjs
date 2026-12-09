@@ -10427,12 +10427,13 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
       const set = (hh, t) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => hh}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => t}); };
       set(h, 0); visualViewport.dispatchEvent(new Event("resize"));
       for(const t of [11, 19, 14, 23, 4, 4, 0]){ await new Promise(r => setTimeout(r, 30)); set(h, t); visualViewport.dispatchEvent(new Event("scroll"));
-        await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(c.getBoundingClientRect().bottom)); ct.push(document.documentElement.style.getPropertyValue("--chtop")); }
+        await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(c.getBoundingClientRect().bottom - visualViewport.offsetTop)); ct.push(document.documentElement.style.getPropertyValue("--chtop")); }
       const free = window.__rp("KBFREE > Date.now()"); await new Promise(r => setTimeout(r, 800)); return {ys, ct, free, free2:window.__rp("KBFREE > Date.now()"), end:document.documentElement.style.getPropertyValue("--chtop")}; }, VH - 60);
     // iOS darf die Seite während des Wechsels selbst scrollen (kein Zurücksetzen gegen die laufende Bewegung), danach nicht mehr
     ok(r.free && !r.free2, "Emoji-Wechsel: Seiten-Zurücksetzen nicht kurz ausgesetzt (KBFREE): "+JSON.stringify(r));
     const yEnd = (await pos()).inp.b;
-    ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && r.ct.every(v => !v || v==="0px") && (!r.end || r.end==="0px") && Math.abs(yEnd - (VH - 60)) <= 1, "Emoji-Wechsel: Chat folgt dem kurzen Verschieben durch iOS oder geht wieder runter: "+JSON.stringify(r)+" Ende "+yEnd); }
+    // sichtbare Lage (abzüglich der iOS-Verschiebung) geht nur nach oben, die App gleicht die iOS-Verschiebung aus (--chtop folgt), am Ende ohne Ausgleich genau über der Tastatur
+    ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && r.ct.some(v => v && v!=="0px") && (!r.end || r.end==="0px") && Math.abs(yEnd - (VH - 60)) <= 1, "Emoji-Wechsel: Feld geht nicht gleichmäßig nur nach oben (iOS-Verschiebung nicht ausgeglichen oder Rücksprung): "+JSON.stringify(r)+" Ende "+yEnd); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(700);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });

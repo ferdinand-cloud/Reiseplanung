@@ -1386,7 +1386,7 @@ function ensureVis(el){
 })();
 /* Diagnose für echte iPhones: mit ?kbdiag in der Adresse zeigt die App oben links, was iOS beim Tippen meldet (Zeit seit Fokus,
    Fensterhöhe, sichtbare Höhe/Oberkante, Seiten-Scroll, Lage des aktiven Felds). Nur zum Fehlersuchen. */
-if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewport, box = document.createElement("pre"), L = [], f0 = Date.now();
+if(/[?&]kbdiag/.test(location.search) || (function(){ try { return !!localStorage.getItem("rp-kbdiag"); } catch(e){ return false; } })()) (function(){ var vv = window.visualViewport, box = document.createElement("pre"), L = [], f0 = Date.now();
   box.style.cssText = "position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:99999;margin:0;padding:4px 6px;max-width:72vw;font:10px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:6px;pointer-events:none;white-space:pre";
   document.body.appendChild(box);
   function log(ev, x){ var ae = document.activeElement, r = ae && ae!==document.body && ae.getBoundingClientRect ? ae.getBoundingClientRect() : null, vt = vv ? vv.offsetTop : 0;

@@ -13725,6 +13725,8 @@ function chFwdTo(u){ var f = chFwd; closeCatPop(); chFwd = null; if(!f || !u || 
   b.commit().then(function(){ toast("An "+chName(u)+" weitergeleitet", false); }, function(){ toast("Weiterleiten fehlgeschlagen", false); }); }
 function chSend(){
   var me = acct.user && acct.user.uid, inp = $("chIn"), txt = inp ? inp.value.trim().slice(0, 4000) : "";
+  // Diagnose auch in der Home-Bildschirm-App (dort geht ?kbdiag nicht): „/kbdiag“ senden schaltet das Tastatur-Protokoll ein/aus, wird nicht verschickt
+  if(txt==="/kbdiag"){ try { if(localStorage.getItem("rp-kbdiag")) localStorage.removeItem("rp-kbdiag"); else localStorage.setItem("rp-kbdiag", "1"); } catch(e){} inp.value = ""; location.reload(); return; }
   if(me && chNewOn && !chOpen && (txt || chDraft)){ toast("Gib zuerst oben den Namen eines Freundes ein", false); var ni = $("chNewIn"); if(ni) try { ni.focus({preventScroll:true}); } catch(e){} return; }
   if(!me || !chOpen || chSending || (!txt && !chDraft) || chGone(chPartner(chOpen))) return;
   if(chDraft && chDraft.al){ chAlSend(txt); return; }
@@ -13960,31 +13962,26 @@ function chTyping(){ var el = $("chView"), ae = document.activeElement; return !
 var CHKBT = 500;
 var KBFREE = 0;
 var KBDLOG = null;   // ?kbdiag: Protokollzeile schreiben (09-profil.js)   // bis zu dieser Zeit darf iOS die Seite selbst scrollen (Tastatur wechselt die Höhe), siehe 09-profil.js
-/* Tastatur wird bei offener Eingabe HÖHER (Wechsel auf Emoji/Genmoji). iOS scrollt dann die Seite selbst, um das Feld freizuräumen –
-   und genau das ist die Bewegung nach oben (gleichmäßig, von iOS). Gelernt am iPhone (?kbdiag IMG_3388–3390, Ferdinand 09.12.):
-   - Gleitet die App das Feld selbst (transform), liegt es im ersten Moment unter der Tastatur → iOS scrollt trotzdem.
-   - Folgt die App den Zwischenwerten (offsetTop) oder setzt den Seiten-Scroll zurück, schaukeln App und iOS sich auf.
-   - Holt die App die Seite danach weich zurück, geht das Feld erst zu hoch und dann wieder runter („weicht aus und geht zurück“).
-   Darum: In der Phase nichts anfassen (KBFREE, kein Layout, kein Gegenrechnen). Erst wenn iOS fertig ist (keine Scroll-Ereignisse mehr),
-   Seite zurück auf 0 und Layout auf die neue Höhe – im selben Bild, gemessen und per transform ausgeglichen (FLIP), so dass das Feld
-   sichtbar stehen bleibt. Was dabei doch abweicht (z. B. der mit hochgeschobene Kopf), gleitet weich an seinen Platz. */
+/* Tastatur wird bei offener Eingabe HÖHER (Wechsel auf Emoji/Genmoji). Wie bei WhatsApp soll das Feld EINMAL gleichmäßig über die neue
+   Tastaturkante gleiten. iOS scrollt dabei aber die ganze Seite selbst hoch (?kbdiag IMG_3394: sY 32→46 in ~120 ms) – und zwar weiter
+   als nötig (Feld landet ~40 pt über der Tastatur). Gelernt am iPhone (IMG_3388–3394, Ferdinand 09.12.):
+   - Seiten-Scroll sofort zurücksetzen → iOS setzt neu an, Seite schaukelt (Wächter in 09-profil.js, deshalb Pause KBFREE).
+   - iOS machen lassen und danach angleichen → Feld geht erst zu hoch, dann wieder runter.
+   Darum: Die App gleitet das Feld selbst (chSetH, 0,5 s, wie beim Öffnen) und hebt das iOS-Scrollen live auf, indem der Chat-Inhalt um
+   genau die Verschiebung (visualViewport.offsetTop) zurückgesetzt wird (--cht/--chtop). Der Seiten-Scroll selbst bleibt in Ruhe, bis
+   iOS fertig ist; dann im selben Bild Seite auf 0 und Ausgleich weg (chKbAdopt), ein kleiner Rest gleitet weich. */
 function chKbWait(ms){ clearTimeout(CHKB.ht); CHKB.ht = setTimeout(chKbAdopt, Date.now() + ms > CHKB.pdl ? Math.max(0, CHKB.pdl - Date.now()) : ms); }
-function chKbAdopt(){ clearTimeout(CHKB.ht); if(!CHKB.pend) return; CHKB.pend = 0; KBFREE = 0;
+function chKbAdopt(){ clearTimeout(CHKB.ht); if(!CHKB.pend) return;
   var el = $("chView"), conv = el && el.querySelector(".ch-conv"), vv = window.visualViewport, de = document.documentElement;
-  if(!CHKB.on || !conv || !vv || !chTyping()){ if(window.scrollY > 0) window.scrollTo(0, 0); return; }
-  var box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
-  var end = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 80, head = conv.querySelector(".ch-head");
-  var all = chMvEls(conv, box); if(end) all.push(box); if(head) all.push(head);
-  var vis = function(x){ return x.getBoundingClientRect().top - (vv.offsetTop || 0); }, b0 = all.map(vis);
+  if(!CHKB.on || !conv || !vv || !chTyping()){ CHKB.pend = 0; KBFREE = 0; if(window.scrollY > 0) window.scrollTo(0, 0); return; }
+  if(CHKB.anim && Date.now() < CHKB.pdl + 600){ CHKB.ht = setTimeout(chKbAdopt, 80); return; }   // eigenes Gleiten erst zu Ende
+  CHKB.pend = 0; KBFREE = 0;
+  var box = $("chMsgs"), ref = chMvEls(conv, box)[0] || conv, vis = function(){ return ref.getBoundingClientRect().top - (vv.offsetTop || 0); }, y0 = vis();
   CHKB.asY = window.scrollY || 0; CHKB.avT = vv.offsetTop || 0;
   if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0);
-  var t = Math.max(0, vv.offsetTop || 0); CHKB.tl = t;
-  chSetH(el, vv.height, 0, null, function(){ el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px"); });
-  if(end) box.scrollTop = box.scrollHeight;
-  var b1 = all.map(vis); if(KBDLOG) KBDLOG("adopt", " s"+Math.round(CHKB.asY)+" t"+Math.round(CHKB.avT)+" d"+(all.length ? Math.round(b0[0] - b1[0]) : "-")+" w"+(Date.now() - CHKB.pt0));   // ?kbdiag
-  if(reduceMotion) return;
-  all.forEach(function(x, i){ var d = b0[i] - b1[i]; if(Math.abs(d) < 1 || !x.animate) return;
-    x.animate([{transform:"translate3d(0,"+d.toFixed(1)+"px,0)"}, {transform:"translate3d(0,0,0)"}], {duration:250, easing:"cubic-bezier(.38,.7,.125,1)"}); }); }
+  var t = Math.max(0, vv.offsetTop || 0); CHKB.tl = t; el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px");
+  var d = y0 - vis(); if(KBDLOG) KBDLOG("adopt", " s"+Math.round(CHKB.asY)+" t"+Math.round(CHKB.avT)+" d"+Math.round(d)+" w"+(Date.now() - CHKB.pt0));   // ?kbdiag
+  if(Math.abs(d) >= 1 && !reduceMotion && conv.animate) conv.animate([{transform:"translateY("+(t + d).toFixed(1)+"px)"}, {transform:"translateY("+t+"px)"}], {duration:250, easing:"cubic-bezier(.38,.7,.125,1)"}); }
 function chMvEls(conv, box){ var kids = [].slice.call(conv.children), i = kids.indexOf(box); return kids.slice(i + 1).filter(function(x){ return !x.hidden && x.getClientRects().length; }); }
 function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); CHKB.shOn = false;
   var conv = el.querySelector(".ch-conv"), box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
@@ -14021,13 +14018,10 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
     CHKB.t = setTimeout(function(){ if(CHKB.on && !CHKB.got){ CHKB.got = true; chVV(); } }, CHKB.fb); }
   if(!CHKB.got && vv.height < CHKB.h0 - 120){ CHKB.got = true; }
   var h = CHKB.got ? vv.height : Math.min(vv.height, chKbGuess()), t = CHKB.got ? Math.max(0, vv.offsetTop) : 0;
-  // Tastatur wird bei offener Eingabe höher (Emoji): iOS bewegt, die App wartet (chKbAdopt, siehe oben)
+  // Tastatur wird bei offener Eingabe höher (Emoji): App gleitet selbst, gleicht das iOS-Scrollen live aus, übernimmt bei Ruhe (siehe oben)
   var grow = !first && CHKB.cur && h < CHKB.cur - 1;
-  if(grow || CHKB.pend){
-    if(grow){ if(!CHKB.pend){ CHKB.pend = 1; CHKB.pt0 = Date.now(); if(KBDLOG) KBDLOG("emoji", ""); CHKB.pdl = Date.now() + 1100; KBFREE = CHKB.pdl + 100; } chKbWait(160); return; }
-    if(h > CHKB.cur + 1){ chKbAdopt(); }   // während des Wartens wieder kleiner geworden: Lage übernehmen, dann normal gleiten
-    else { chKbWait(130); return; } }   // iOS scrollt noch (Ereignisse): weiter warten, bis Ruhe ist
-  if(!first && CHKB.tl != null && CHKB.got) t = Math.max(0, vv.offsetTop);
+  if(grow && !CHKB.pend){ CHKB.pend = 1; CHKB.pt0 = Date.now(); if(KBDLOG) KBDLOG("emoji", ""); CHKB.pdl = Date.now() + 1100; KBFREE = CHKB.pdl + 100; }
+  if(CHKB.pend){ if(!grow && h > CHKB.cur + 1) chKbAdopt(); else chKbWait(grow ? 160 : 130); }
   CHKB.tl = t;
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");
@@ -16450,7 +16444,7 @@ function ensureVis(el){
 })();
 /* Diagnose für echte iPhones: mit ?kbdiag in der Adresse zeigt die App oben links, was iOS beim Tippen meldet (Zeit seit Fokus,
    Fensterhöhe, sichtbare Höhe/Oberkante, Seiten-Scroll, Lage des aktiven Felds). Nur zum Fehlersuchen. */
-if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewport, box = document.createElement("pre"), L = [], f0 = Date.now();
+if(/[?&]kbdiag/.test(location.search) || (function(){ try { return !!localStorage.getItem("rp-kbdiag"); } catch(e){ return false; } })()) (function(){ var vv = window.visualViewport, box = document.createElement("pre"), L = [], f0 = Date.now();
   box.style.cssText = "position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:99999;margin:0;padding:4px 6px;max-width:72vw;font:10px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:6px;pointer-events:none;white-space:pre";
   document.body.appendChild(box);
   function log(ev, x){ var ae = document.activeElement, r = ae && ae!==document.body && ae.getBoundingClientRect ? ae.getBoundingClientRect() : null, vt = vv ? vv.offsetTop : 0;
