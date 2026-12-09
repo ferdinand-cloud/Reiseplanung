@@ -2587,7 +2587,7 @@ await test("Entdecken: Reels-Feed mit Auswahl Reise/Ziel/Inspiration, Like, Übe
   const fd = await page.evaluate(() => { const f = document.getElementById("dcFeed"), r = f.querySelector(".dc-reel").getBoundingClientRect(), b = f.getBoundingClientRect();
     return {snap:getComputedStyle(f).scrollSnapType, h:r.height, fh:b.height, bottom:b.bottom, vh:innerHeight}; });
   ok(fd.snap.includes("y") && fd.h >= fd.fh - 1 && fd.fh > 500, "Kein Vollbild-Feed: "+JSON.stringify(fd));
-  ok((await page.locator("#dcView .fb-grip").innerText()).includes("Für Testreise"), "Griff oben zeigt die Reise nicht");
+  ok((await page.locator("#dcView .fb-grip").innerText()).trim()==="Testreise", "Griff oben zeigt die Reise nicht (nur Name, ohne „Für“)");
   ok(fd.bottom >= fd.vh - 1, "Feed reicht nicht randlos bis an den unteren Rand (Punkt 6): "+JSON.stringify(fd));
   ok(await page.locator("#dcView .dc-reel .dc-ph img").count()===2, "Fotos des sichtbaren Vorschlags fehlen");
   ok((await page.locator("#dcView .dc-avg").innerText()).includes("Must Have"), "Durchschnittsbewertung falsch (Outstanding + Nice ≈ Must Have)");
@@ -11521,9 +11521,9 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
   await page.waitForFunction(() => document.getElementById("fbPanel").hidden, null, {timeout:3000}).catch(() => {});
   ok(await rp(`$("fbPanel").hidden`), "Wischen nach oben schließt nicht");
   await rp(`lsTab = "places"; renderLs(); true`);
-  // Entdecken: gleicher Griff „Für …“, Inspiration zuerst, Darstellung Alle/Freunde/Abos
+  // Entdecken: gleicher Griff (nur Reisename), Inspiration zuerst, Darstellung Alle/Freunde/Abos
   await click("#tbDisc"); await page.waitForTimeout(800);
-  ok((await page.locator("#dcView .fb-grip").innerText()).includes("Für Testreise") && await page.locator("#dcView .dc-src, #dcView .dc-cat, #dcView .dc-tgt").count()===0, "Entdecken: Griff fehlt oder alte Kapseln");
+  ok((await page.locator("#dcView .fb-grip").innerText()).trim()==="Testreise" && await page.locator("#dcView .dc-src, #dcView .dc-cat, #dcView .dc-tgt").count()===0, "Entdecken: Griff fehlt oder alte Kapseln");
   await fbAuf("dc");
   const D = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {first:(p.querySelector(".fb-tile b")||{}).textContent, seg:[...p.querySelectorAll("[data-act=dcsrc]")].map(b => b.textContent).join("|")}; });
   ok(D.first==="Inspiration" && D.seg==="Alle|Freunde|Abos", "Entdecken-Bereich falsch: "+JSON.stringify(D));
@@ -14423,6 +14423,35 @@ await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur ho
   }
 }, {safe:{top:47,bottom:34}});
 
+
+await test("Filtergriff (Punkt 4 Runde 2): eingeklappt auf Liste und Entdecken gleich (Größe, Höhe, Lage), nur Reisename ohne „Für“, Herunterwischen am Griff öffnet (folgt dem Finger), kurzer langsamer Zug fährt zurück", async () => {
+  await seed();
+  const m = (pg) => rp(`(function(){ var g = document.querySelector("#`+pg+` .fb-grip"), r = g.getBoundingClientRect(), b = g.querySelector(".fb-gb").getBoundingClientRect(), n = g.querySelector(".fb-gn").getBoundingClientRect(); return JSON.stringify({g:[r.left,r.top,r.width,r.height].map(Math.round), b:[b.left,b.top,b.width,b.height].map(Math.round), n:[n.left,n.top,n.height].map(Math.round), t:g.textContent}); })()`).then(JSON.parse);
+  await click("#tbList"); await page.waitForTimeout(600); const L = await m("lsView");
+  await click("#tbDisc"); await page.waitForTimeout(900); const D = await m("dcView");
+  ok(JSON.stringify(L)===JSON.stringify(D) && D.t==="Testreise", "Griff Liste ≠ Entdecken: "+JSON.stringify({L, D}));
+  // Herunterwischen am Griff: Bereich folgt dem Finger, nach der Hälfte öffnet er ganz
+  const cdp = await page.context().newCDPSession(page), gx = D.g[0] + D.g[2]/2, gy = D.g[1] + D.g[3]/2;
+  const T = (type, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x:gx, y, id:1}]});
+  await T("touchStart", gy); for(let i = 1; i <= 6; i++){ await T("touchMove", gy + i*20); await page.waitForTimeout(40); }
+  const mid = await rp(`(function(){ var p = $("fbPanel"); return JSON.stringify({vis:!p.hidden, bot:Math.round(p.getBoundingClientRect().bottom), h:p.offsetHeight}); })()`).then(JSON.parse);
+  ok(mid.vis && Math.abs(mid.bot - (120 - 8 - 12 + 12)) < 30, "Bereich folgt dem Finger nicht: "+JSON.stringify(mid));
+  for(let i = 1; i <= 12; i++){ await T("touchMove", gy + 120 + i*30); await page.waitForTimeout(40); } await page.waitForTimeout(150); await T("touchEnd");
+  await page.waitForFunction(() => { const p = document.getElementById("fbPanel"); return !p.hidden && Math.abs(p.getBoundingClientRect().top) < 1; }, null, {timeout:3000}).catch(async () => { throw new Error("Warten W1: "+await rp(`JSON.stringify({h:$("fbPanel").hidden, top:Math.round($("fbPanel").getBoundingClientRect().top), tr:$("fbPanel").style.transform, ctx:FBR.ctx, g:FBG})`)); });
+  ok(await rp(`FBR.ctx==="dc" && !$("fbPanel").hidden && dcPage`), "Weit gewischt: Bereich nicht offen");
+  await shot("filtergriff-gewischt-offen");
+  await fbZu();
+  // Kurzer, langsamer Zug: fährt zurück nach oben, bleibt zu, kein Klick löst nachträglich Öffnen aus
+  await T("touchStart", gy); for(let i = 1; i <= 4; i++){ await T("touchMove", gy + i*12); await page.waitForTimeout(60); } await page.waitForTimeout(200); await T("touchEnd");
+  await page.waitForFunction(() => document.getElementById("fbPanel").hidden, null, {timeout:3000}).catch(async () => { throw new Error("Warten W2: "+await rp(`JSON.stringify({h:$("fbPanel").hidden, top:Math.round($("fbPanel").getBoundingClientRect().top), tr:$("fbPanel").style.transform, ctx:FBR.ctx, g:FBG})`)); });
+  ok(await rp(`!FBR.ctx`), "Kurzer Zug öffnet den Bereich");
+  // Liste: auch dort öffnet Herunterwischen
+  await click("#tbList"); await page.waitForFunction(([x, y]) => { const e = document.elementFromPoint(x, y), g = e && e.closest(".fb-grip"); return g && g.getAttribute("data-ctx")==="ls" && !document.querySelector(".tabbar.swp"); }, [gx, gy], {timeout:4000}); await page.waitForTimeout(300);
+  await T("touchStart", gy); for(let i = 1; i <= 16; i++){ await T("touchMove", gy + i*40); await page.waitForTimeout(30); } await T("touchEnd");   // Liste: Bereich ist höher, weit genug ziehen
+  await page.waitForFunction(() => { const p = document.getElementById("fbPanel"); return !p.hidden && Math.abs(p.getBoundingClientRect().top) < 1; }, null, {timeout:3000}).catch(async () => { throw new Error("Warten W3: "+await rp(`JSON.stringify({h:$("fbPanel").hidden, top:Math.round($("fbPanel").getBoundingClientRect().top), tr:$("fbPanel").style.transform, ctx:FBR.ctx, g:FBG})`)); });
+  ok(await rp(`FBR.ctx==="ls"`), "Liste: Wischen öffnet nicht");
+  await fbZu();
+});
 
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
