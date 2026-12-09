@@ -8366,6 +8366,10 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .ch-grpc .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:#fff}
 .ch-grpc .chg-ck svg{width:13px;height:13px}
 .ch-grpc .on .chg-ck{background:var(--accent);box-shadow:none}
+
+/* REGEL Kontrast Dunkelmodus (09.12.2026): --bg war nirgends gesetzt → Rückfall #fff auch im Dunkelmodus (weißes Symbol auf hellem --ink, z. B. Umschalter Planen/Unterwegs).
+   --bg = Fläche, die sich von --ink abhebt; folgt hell/dunkel über --sheet. Neue „umgekehrte“ Knöpfe (Hintergrund --ink) nehmen color:var(--bg). */
+:root{--bg:var(--sheet)}
 /*@@ ende @@*/
 </style>
 </head>

@@ -14972,6 +14972,22 @@ await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, 
 });
 function innerW(){ return 390; }
 
+/* Kontrast Dunkelmodus (Ferdinand 09.12.2026): Symbole/Texte heben sich deutlich von ihrem Hintergrund ab */
+async function kontrast(sel){ return page.evaluate(s => {
+  const p = c => { const m = c.match(/[\d.]+/g).map(Number); return {r:m[0], g:m[1], b:m[2], a:m.length > 3 ? m[3] : 1}; };
+  const L = c => { const f = v => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }; return .2126*f(c.r) + .7152*f(c.g) + .0722*f(c.b); };
+  const e = document.querySelector(s); if(!e) return -1;
+  let bg = null; for(let n = e; n; n = n.parentElement){ const c = p(getComputedStyle(n).backgroundColor); if(c.a > .5){ bg = c; break; } }
+  const fg = p(getComputedStyle(e).color); if(!bg) return -2;
+  const a = L(fg), b = L(bg); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }, sel); }
+await test("Kontrast Dunkelmodus: Umschalter Planen/Unterwegs oben rechts, gewähltes Symbol sichtbar", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  for(const scheme of ["dark", "light"]){ await page.emulateMedia({colorScheme:scheme}); await page.waitForTimeout(250);
+    for(const v of ["view", "edit"]){ await click("#kvTop .kv-mode [data-v="+v+"]"); await page.waitForTimeout(300);
+      const k = await kontrast("#kvTop .kv-mode [aria-pressed=true]"); ok(k >= 4.5, scheme+"/"+v+": gewähltes Symbol zu schwach ("+k.toFixed(2)+":1)"); }
+    if(scheme==="dark") await shot("kontrast-dunkel-umschalter"); }
+  ok(await rp(`getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()!==""`), "--bg nicht gesetzt");
+}, {safe:{top:47, bottom:34}});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

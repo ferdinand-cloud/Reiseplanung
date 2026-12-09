@@ -81,6 +81,7 @@
 - **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)
+- **Dunkelmodus: gewähltes Symbol weiß auf hellem Grund (Umschalter Planen/Unterwegs)** · *falsch:* `color:var(--bg,#fff)` mit nie gesetztem `--bg` bzw. feste Farben (#fff/#000) auf Flächen, die mit dem Modus wechseln · *richtig:* Paare aus Variablen, die gemeinsam wechseln (`--ink` + `--bg`, `--accent` + `--onac`); `--bg` ist seit v998 gesetzt · Test „Kontrast Dunkelmodus …“ (Helfer `kontrast()`, ≥ 4,5:1) · v998.
 - **„In Google Maps öffnen“ im Routen-Menü verzerrt (blau, unterstrichen, Symbol darüber)** · *falsch:* Link `<a>` in `#jpMenu`, die Menü-Gestaltung gilt nur für `> button` · *richtig:* eigene Klasse `a.np-ext` als abgesetzte graue Kapsel; Links in Menüs immer selbst gestalten · Test „Navigation zu U-Bahn- und Citi-Bike-Stationen“ · v980.
 - **Filtergriff springt beim Wechsel Liste ⇄ Entdecken (8 px tiefer, „Für“ breiter)** · *falsch:* jede Seite eigener Kopf-Abstand (`.ls-head` margin -6 px, `.dc-bar` ohne) · *richtig:* Entdecken per `margin-top` auf die Lage der Liste, nur Reisename · Test „Filtergriff (Punkt 4 Runde 2) …“ vergleicht beide Rechtecke · v973
 - **Unten leerer Balken in der Home-Bildschirm-App** · *falsch:* iOS gibt bei `black-translucent` eine zu kurze Fläche · *richtig:* `html` mindestens bildschirmhoch · v859.
