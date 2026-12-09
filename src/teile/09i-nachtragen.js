@@ -76,6 +76,7 @@ function rnClose(){ var el = $("rnPop"); RN = null; clearTimeout(rnSearch.t); if
 function rnRender(first){
   if(!RN) return; var el = rnEl(), card = el.querySelector(".ag-card"), same = card && !first && card.getAttribute("data-st")===RN.step;
   var st = same ? card.scrollTop : 0, ae = document.activeElement, kf = same && ae && ae.id && el.contains(ae) ? ae.id : "", ss = kf && ae.selectionStart;
+  var ysl = same ? [].map.call(card.querySelectorAll(".rn-yrs"), function(r){ return r.scrollLeft; }) : [];   // Jahr-Leisten springen beim Neuzeichnen nicht zurück
   var h = RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
   if(card && !first){ card.innerHTML = h; card.setAttribute("data-st", RN.step); }
   else el.innerHTML = "<div class=\"ag-card sh-card ask-card rn-card\" data-st=\""+RN.step+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise nachtragen\">"+h+"</div>";
@@ -83,7 +84,7 @@ function rnRender(first){
   fillPhotos(el);
   var c2 = el.querySelector(".ag-card"); if(c2) c2.scrollTop = st;
   if(kf && $(kf)) try { $(kf).focus({preventScroll:true}); if(typeof ss==="number" && $(kf).setSelectionRange) $(kf).setSelectionRange(ss, ss); } catch(e){}
-  var yr = el.querySelector(".rn-yrs .on"); if(yr && !same) rnYrScroll(yr);
+  [].forEach.call(el.querySelectorAll(".rn-yrs"), function(r, i){ if(same && ysl[i]!=null){ r.scrollLeft = ysl[i]; var b = r.querySelector(".on"); if(b){ var R = r.getBoundingClientRect(), B = b.getBoundingClientRect(); if(B.left < R.left) r.scrollLeft -= R.left - B.left + 6; else if(B.right > R.right) r.scrollLeft += B.right - R.right + 6; } } else { var on = r.querySelector(".on"); if(on) rnYrScroll(on); } });
 }
 function rnYrScroll(b){ var r = b.parentNode; if(r && r.scrollWidth > r.clientWidth) r.scrollLeft = Math.max(0, b.offsetLeft - (r.clientWidth - b.offsetWidth)/2); }
 var RNPIN = ic("pin"), RNCAL = ic("cal"), RNLOCK = ic("lock");
