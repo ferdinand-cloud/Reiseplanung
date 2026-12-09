@@ -66,6 +66,7 @@
 
 ## 7 Fotos und Stories
 - **Zoomen im Highlight verzerrt die Seite, App stürzt ab** · *falsch:* Safari-`gesture*` nicht abgefangen, ganze Seite gezoomt · *richtig:* `noPinch(el)`, sehr große Fotos auf 2048 px · v742.
+- **Leiste unten bleibt über dem Foto-Vollbild sichtbar (Foto aus der Ortskarte)** · *falsch:* Leiste bei offenem Bereich von unten (`body.nbo`) auf z-index 130 gehoben, Vollbild (`#pvLayer`) liegt mit 68 darunter · *richtig:* offenes Vollbild aus `NB_FULL` setzt `body.nbh` (Leiste ganz weg) → Regel 7 Nr. 10 · Test „Foto-Vollbild aus der Ortskarte …“ · v996.
 
 ## 8 Laden und Rückmeldung
 - **Zahlen zählen beim Öffnen hoch (Profil-Weltkarte, Reiseseite)** · *falsch:* Zähler beim Öffnen auf „0“ gesetzt, damit sie hochrollen (`ROLLV`, `rollTo`) · *richtig:* Zahl sofort hinschreiben, keine Roll-Animation → Regel 8 Nr. 2 · Test „Regel BEWEGUNG.md Block 8 Nr. 2 …“ · v969

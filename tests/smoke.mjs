@@ -13710,6 +13710,24 @@ await test("Ortskarte Fotos Entwurf B: Hochformat-Rahmen links neben den Infos, 
   await rp(`isRO = window.__ro0; true`);
 });
 
+/* Ferdinand 09.12.2026: Foto aus der Ortskarte im Vollbild – Leiste unten muss ganz weg sein und erst nach dem Schließen wiederkommen (gilt für jede Foto-Vollansicht, body.pvfull) */
+await test("Foto-Vollbild aus der Ortskarte: Leiste unten verschwindet ganz und kommt beim Schließen wieder", async () => {
+  await seed(); await rp(`sel = null; select("p4"); true`);
+  await page.waitForSelector("#card:not([hidden]) .cphb .cphi", {timeout:3000});
+  const bar = () => page.evaluate(() => { const b = document.querySelector("#tabbar"), r = b.getBoundingClientRect(), cs = getComputedStyle(document.querySelector(".top"));
+    const hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
+    return {vis:cs.visibility!=="hidden" && getComputedStyle(b).opacity!=="0" && r.height > 0, top:!!(hit && hit.closest(".top")), pe:cs.pointerEvents}; });
+  const a = await bar(); ok(a.vis && a.top, "Leiste vor dem Vollbild nicht sichtbar "+JSON.stringify(a));
+  await page.locator("#card .cphb .cphi").click();
+  await page.waitForFunction(() => document.body.classList.contains("pvfull") && !document.querySelector("#pvLayer").hidden, null, {timeout:3000});
+  await page.waitForTimeout(450);
+  const b = await bar(); ok(!b.vis && !b.top && b.pe==="none", "Leiste im Foto-Vollbild noch sichtbar "+JSON.stringify(b));
+  await shot("foto-vollbild-ohne-leiste");
+  await page.locator("#pvLayer [data-act=phback]").click();
+  await page.waitForFunction(() => !document.body.classList.contains("pvfull"), null, {timeout:3000}); await page.waitForTimeout(500);
+  const c = await bar(); ok(c.vis && c.top, "Leiste nach dem Schließen nicht wieder da "+JSON.stringify(c));
+});
+
 /* ------------------------------------------------------------------ Ergebnis */
 await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges Blau, 7 Pastell-Tage (ab Tag 8 wiederholt), Kategorien grau, Gewähltes in Akzent, nichts über 600", async () => {
   await seed();

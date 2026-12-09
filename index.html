@@ -32032,6 +32032,9 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
    Oberkante für Knöpfe/Menüs ist dort nur noch die Statusleiste: topEdge() statt .top.getBoundingClientRect().bottom.
    NEUE Bereiche von unten: in WEG (15c-wegwischen.js) eintragen – dann enden sie automatisch über der Kapsel. */
 var NB_ADD = 58, NB_COVER = "#tripPop,#askPop,#anPop,#rnPop";
+// Foto-/Story-Vollbilder (Ferdinand 09.12.2026): Leiste ganz weg, erst nach dem Schließen wieder da. Ist dabei ein Bereich von unten offen,
+// lag die Kapsel (z-index 130 bei body.nbo) sonst über dem Foto. Neue Vollbild-Ansichten (über [hidden] direkt unter body) hier eintragen.
+var NB_FULL = "#pvLayer,#chPhView,#trs,#stV,#hlSt";
 // Bekannte Bereiche: Lage fest per CSS (app.css, gleicher Selektor) – gleich im ersten Bild richtig breit (Textfelder messen sonst falsch)
 var NB_STATIC = "#card,#tripMenu,#layers,#laySub,#jpMenu,#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,.sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)";
 function nbOn(){ return document.body.classList.contains("k2e"); }
@@ -32057,6 +32060,7 @@ function nbSync(){
       var page = [].some.call(document.querySelectorAll(".profview"), function(p){ return !p.hidden && !p.classList.contains("swb-gh"); });
       if(sheetState!=="min" && !page) open = true;
       if(nbVis($("card"))) open = true;
+      if([].some.call(document.querySelectorAll(NB_FULL), function(el){ return !el.hidden; })) cover = true;
       WEG.forEach(function(w){ if(w.ok && !w.ok()) return;
         [].forEach.call(document.querySelectorAll(w.m), function(el){
           if(el.classList.contains("swb-gh") || !nbVis(el)) return;
