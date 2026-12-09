@@ -7736,8 +7736,14 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 /* Listen beim Öffnen alle zusammen weich einblenden, nicht gestaffelt (R2-19) */
 .chview.ch-fx .ch-list .ls-row{animation-delay:0s !important;animation-duration:.3s !important}
 /* Bereich auf Bereich (R6-7): der untere tritt leicht zurück */
-[data-stkt]{transition:scale var(--stkd,.4s) cubic-bezier(.32,.72,0,1),translate var(--stkd,.4s) cubic-bezier(.32,.72,0,1),filter var(--stkd,.4s) ease !important}
-[data-stk]{scale:.93 !important;translate:0 -14px !important;filter:brightness(.88) !important;transform-origin:50% 0}
+/* Nachgeschärft 09.12. (Zucken): transform-origin bleibt auch während des Zurückgleitens oben (sonst springt der Bereich ~20 px, wenn data-stk
+   wegfällt und der Ursprung mitten in der Verkleinerung auf die Mitte wechselt). Abdunkeln nicht per filter (WebKit malt gefilterte Ebenen
+   neu, und filter macht den Bereich zur „Backdrop Root“ – Glas darin sieht plötzlich anders aus), sondern per eigener Schicht mit opacity. */
+[data-stkt]{transition:scale var(--stkd,.4s) cubic-bezier(.32,.72,0,1),translate var(--stkd,.4s) cubic-bezier(.32,.72,0,1) !important;transform-origin:50% 0 !important}
+[data-stk]{scale:.93 !important;translate:0 -14px !important;transform-origin:50% 0 !important}
+.fx-udim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+.fx-stkdim{position:absolute;inset:0;border-radius:inherit;background:#000;opacity:0;pointer-events:none;z-index:2147483000;transition:opacity var(--stkd,.4s) ease}
+[data-stk] > .fx-stkdim{opacity:.12}
 @media (prefers-reduced-motion: reduce){ [data-stk]{scale:none !important;translate:none !important} }
 /* Effekte Schritt 5 – Chat (R1-8, R3-3, R3-4, R5-2) */
 .ch-pollb::before{transition:width .55s cubic-bezier(.32,.72,0,1)}

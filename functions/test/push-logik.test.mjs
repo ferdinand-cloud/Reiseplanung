@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, nachricht, MAX_NUTZLAST, MAX_EMPF, MAX_PRO_MIN } from "../lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, nachricht, MAX_NUTZLAST, aktiv, MAX_EMPF, MAX_PRO_MIN } from "../lib/push-logik.js";
 
 const T = 1_800_000_000_000;
 test("meldenswert: normale Nachricht ja, Teile/System/alt nein", () => {
@@ -91,4 +91,13 @@ test("nachricht: Declarative Web Push (Apple-Format), klein genug, Tipp öffnet 
   assert.ok(!("app_badge" in m.notification) && !("tag" in m.notification)); // nichts, was der strenge Parser ablehnen könnte
   const gross = nachricht({ title: "x", body: "y".repeat(5000), cid: "c", wer: "z" });
   assert.ok(Buffer.byteLength(gross) <= MAX_NUTZLAST);
+});
+test("aktiv: App offen → kein Push", () => {
+  const T0 = 1_800_000_000_000;
+  assert.equal(aktiv({ akt: T0 - 20000 }, T0), true);
+  assert.equal(aktiv({ akt: T0 - 61000 }, T0), false);
+  assert.equal(aktiv({ akt: 0 }, T0), false);
+  assert.equal(aktiv({}, T0), false);
+  assert.equal(aktiv(null, T0), false);
+  assert.equal(aktiv({ akt: T0 + 3600e3 }, T0), false); // Uhr in der Zukunft zählt nicht
 });

@@ -50,7 +50,11 @@ function tPlace(){
   var top = base;
   all.forEach(function(r){ if(r.bottom >= H*0.5 && r.top >= H*0.4 && r.top < top) top = r.top; });
   for(var i = 0; i < 4; i++) all.forEach(function(r){ if(r.top < top && r.bottom >= top - 24 && r.top >= H*0.3) top = r.top; });
-  el.style.top = "auto"; el.style.bottom = Math.round(innerHeight - top + 10)+"px";
+  var nb = Math.round(innerHeight - top + 10), ob = parseFloat(el.style.bottom) || 0;
+  el.style.top = "auto"; el.style.bottom = nb+"px";
+  // Meldung steht schon: neue Lage weich ansteuern statt zu springen (Zucken, 09.12.); beim Erscheinen (tIn läuft) sofort richtig
+  if(ob && Math.abs(nb - ob) > 2 && !reduceMotion && el.animate && !el.getAnimations().some(function(a){ return a.animationName==="tIn"; }))
+    try { el.animate([{translate:"0 "+(nb - ob)+"px"}, {translate:"0 0"}], {duration:320, easing:"cubic-bezier(.32,.72,0,1)"}); } catch(e){}
   tCtrl();
 }
 var tTap = 0;

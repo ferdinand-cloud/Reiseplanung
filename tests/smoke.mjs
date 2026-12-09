@@ -599,13 +599,49 @@ await test("Effekte: Abhaken – Haken zeichnet sich, Zeile gleitet an ihre Stel
   ok(await rp(`document.querySelectorAll(".fx-spark").length`) > 3, "Keine Funken");
 });
 
+await test("Effekte flüssig (09.12.): Menü fährt nur einmal auf, Bereiche von unten laufen ohne Rücksprung, unterer Bereich kommt ohne Sprung und sofort zurück, Kartenknöpfe springen nicht vor dem Ausblenden, kein filter beim Zurücktreten", async () => {
+  await seed(); await page.waitForTimeout(400);
+  // Bildfolge eines Elements: je Bild Oberkante (y) und Breite (w)
+  await page.evaluate(() => { window.__fr = (sel, ms) => new Promise(res => { const out = [], t0 = performance.now(); (function f(){ const e = document.querySelector(sel);
+    if(e && e.getClientRects().length){ const r = e.getBoundingClientRect(); out.push([Math.round(performance.now() - t0), Math.round(r.top*10)/10, Math.round(r.width*10)/10, +getComputedStyle(e).opacity]); } else out.push([Math.round(performance.now() - t0), null]);
+    if(performance.now() - t0 < ms) requestAnimationFrame(f); else res(out); })(); });
+    window.__as = []; document.addEventListener("animationstart", e => { if(e.target.id==="jpMenu") window.__as.push(e.animationName); }, true); });
+  const mono = (L, i) => { const v = L.filter(x => x[1]!==null).map(x => x[i]); let up = 0, dn = 0; for(let k = 1; k < v.length; k++){ const d = v[k] - v[k-1]; if(d > 1.5) up++; if(d < -1.5) dn++; } return {up, dn, v:v.slice(0, 14)}; };
+  // 1) Ortskarte von unten: fährt nur nach oben, nie zurück
+  const p1 = page.evaluate(() => window.__fr("#jPop .jp-wrap", 800)); await page.waitForTimeout(20); await rp(`openJPop("p1", dayOf("p1")); true`);
+  const m1 = mono(await p1, 1); ok(m1.up===0 && m1.dn > 3, "Ortskarte fährt nicht gleichmäßig hoch (springt zurück): "+JSON.stringify(m1));
+  // 2) ⋯-Menü: genau eine Einblend-Animation (vorher startete nach 0,38 s die Grund-Animation „amin“ ein zweites Mal)
+  await page.evaluate(() => { window.__as.length = 0; }); await page.tap("#jPop [data-act=jpmore]"); await page.waitForTimeout(900);
+  const as = await page.evaluate(() => window.__as.slice()); ok(as.length <= 1, "Menü fährt mehrfach auf: "+as.join(","));
+  await page.touchscreen.tap(30, 120); await page.waitForTimeout(400);
+  // 3) Bereich auf Bereich: unterer tritt ohne filter zurück, kommt beim Schließen sofort und ohne Sprung zurück
+  await rp(`openGo("p1"); true`); await page.waitForFunction(() => window.__rp(`STK.length===1`), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(500);
+  const f3 = await rp(`(function(){ var w = document.querySelector("#jPop .jp-wrap"); return {stk:w.hasAttribute("data-stk"), f:getComputedStyle(w).filter, dim:!!w.querySelector(":scope > .fx-stkdim")}; })()`);
+  ok(f3.stk && f3.f==="none" && f3.dim, "Zurücktreten nutzt filter oder dunkelt nicht ab: "+JSON.stringify(f3));
+  // gezählt in Bildern (nicht ms), damit der Test unter Last nicht wackelt: vorher lag bis zu 120 ms (≈ 7 Bilder) dazwischen
+  await page.evaluate(() => { const w = document.querySelector("#jPop .jp-wrap"); window.__fk = 0; window.__fkOff = -1; (function c(){ window.__fk++; if(window.__fk < 60) requestAnimationFrame(c); })();
+    new MutationObserver((m, o) => { if(!w.hasAttribute("data-stk")){ window.__fkOff = window.__fk; o.disconnect(); } }).observe(w, {attributes:true, attributeFilter:["data-stk"]}); });
+  const p3 = page.evaluate(() => window.__fr("#jPop .jp-wrap", 700)); await page.waitForTimeout(20); const fk0 = await page.evaluate(() => { window.__rp(`closeCatPop()`); return window.__fk; });
+  const L3 = (await p3).filter(x => x[1]!==null), fkOff = await page.evaluate(() => window.__fkOff);
+  const m3 = mono(L3, 1); ok(fkOff > -1 && fkOff - fk0 <= 2, "Unterer Bereich kommt verzögert zurück (Bilder): "+fk0+" → "+fkOff);
+  ok(!(m3.up && m3.dn) && Math.max(...L3.slice(1).map((x, k) => Math.abs(x[1] - L3[k][1]))) < 12, "Unterer Bereich springt beim Zurückkommen: "+JSON.stringify(m3));
+  await rp(`closeJPop(); true`); await page.waitForTimeout(400);
+  // 4) Bereich ganz hoch: Kartenknöpfe blenden an Ort und Stelle aus (springen nicht vorher nach oben)
+  await rp(`setSheet("half"); true`); await page.waitForTimeout(600);
+  const c0 = await page.evaluate(() => Math.round(document.getElementById("ctrl").getBoundingClientRect().top));
+  const p4 = page.evaluate(() => window.__fr("#ctrl", 400)); await page.waitForTimeout(20); await rp(`setSheet("full"); true`);
+  const L4 = (await p4).filter(x => x[1]!==null && x[3] > .3);
+  ok(L4.every(x => Math.abs(x[1] - c0) < 3), "Kartenknöpfe springen beim Hochziehen, bevor sie ausblenden: "+c0+" "+JSON.stringify(L4.slice(0, 6)));
+  await rp(`setSheet("min"); true`);
+});
+
 await test("Effekte: Bereich auf Bereich – Ortskarte tritt hinter Ort-Details zurück und kommt beim Schließen wieder; Reiter-Inhalt schiebt sich herein", async () => {
   await seed(); await rp(`setSheet("min"); select("p1"); true`); await page.waitForTimeout(700);
   ok(await visible("#card"), "Ortskarte nicht offen");
   await rp(`openJPop("p1", dayOf("p1")); true`);
   await page.waitForFunction(() => window.__rp(`STK.length===1 && Math.abs(parseFloat(getComputedStyle($("card")).scale) - .93) < .01`), null, {timeout:4000}).catch(() => {});
-  const st = await rp(`(function(){ var c = $("card"), cs = getComputedStyle(c); return {sc:cs.scale, f:cs.filter, stk:STK.length}; })()`);
-  ok(st.stk===1 && Math.abs(parseFloat(st.sc) - .93) < .01 && /brightness/.test(st.f), "Ortskarte tritt nicht zurück: "+JSON.stringify(st)+await rp(`JSON.stringify({card:stkVis($("card")), cls:$("jPop").className, sh:stkSheets().map(function(e){ return e.id || e.className; }), an:getComputedStyle(document.querySelector("#jPop .jp-wrap")||document.body).animationName, stk:STK.map(function(k){ return [k.u.id, k.u.isConnected, k.u.hasAttribute("data-stk"), k.u===$("card"), k.t.className, getComputedStyle(k.u).scale]; }), cst:$("card").getAttribute("style"), cr:$("card").getBoundingClientRect().bottom, H:innerHeight})`));
+  const st = await rp(`(function(){ var c = $("card"), cs = getComputedStyle(c); var d = c.querySelector(":scope > .fx-stkdim"); return {sc:cs.scale, f:cs.filter, dim:d ? +getComputedStyle(d).opacity : -1, stk:STK.length}; })()`);
+  ok(st.stk===1 && Math.abs(parseFloat(st.sc) - .93) < .01 && st.f==="none" && st.dim > .05, "Ortskarte tritt nicht zurück: "+JSON.stringify(st)+await rp(`JSON.stringify({card:stkVis($("card")), cls:$("jPop").className, sh:stkSheets().map(function(e){ return e.id || e.className; }), an:getComputedStyle(document.querySelector("#jPop .jp-wrap")||document.body).animationName, stk:STK.map(function(k){ return [k.u.id, k.u.isConnected, k.u.hasAttribute("data-stk"), k.u===$("card"), k.t.className, getComputedStyle(k.u).scale]; }), cst:$("card").getAttribute("style"), cr:$("card").getBoundingClientRect().bottom, H:innerHeight})`));
   await shot("effekte-bereich-auf-bereich");
   await rp(`closeJPop(); true`);
   await page.waitForFunction(() => window.__rp(`!STK.length && ["none","1"].indexOf(getComputedStyle($("card")).scale) > -1`), null, {timeout:4000}).catch(() => {});
@@ -837,8 +873,9 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   await rp(`FXGROW.on = true; var t = T(), d = new Date(); t.start = dKey(new Date(d.getTime() - 864e5)); t.end = dKey(new Date(d.getTime() + 3*864e5)); save(); openProfile(); true`); await page.waitForTimeout(700);
   await rp(`FXLOG.length = 0; true`);
   await page.tap("#profView .pf-trip[data-trip=t_test]"); await page.waitForTimeout(80);
-  const g = await rp(`({log:FXLOG.join(), clip:$("rspView").getAnimations().map(function(a){ return a.effect.getKeyframes()[0].clipPath || ""; }).join("|")})`);
-  ok(/tile-grow/.test(g.log) && /inset\(/.test(g.clip), "Kachel wächst nicht zur Reiseseite: "+JSON.stringify(g));
+  // nur transform + opacity (läuft auf der Grafikkarte), kein clip-path (WebKit rechnet das auf dem Hauptfaden → Rand und Inhalt liefen auseinander)
+  const g = await rp(`({log:FXLOG.join(), tf:$("rspView").getAnimations().map(function(a){ return a.effect.getKeyframes()[0].transform || ""; }).join("|"), clip:$("rspView").getAnimations({subtree:true}).some(function(a){ return a.effect.getKeyframes().some(function(f){ return f.clipPath; }); })})`);
+  ok(/tile-grow/.test(g.log) && /scale\(0\./.test(g.tf) && !g.clip, "Kachel wächst nicht zur Reiseseite: "+JSON.stringify(g));
   await page.waitForTimeout(700); ok(await rp(`!$("rspView").hidden && $("rspView").getBoundingClientRect().left < 2`), "Reiseseite nach dem Wachsen nicht voll da");
   // Scrollkopf (R1-12): Parallaxe, Titel tritt zurück, Glas-Kopf mit kleinem Titel
   await rp(`var el = $("rspView"); el.querySelector(".chi-in").style.minHeight = "2400px"; el.scrollTop = 120; true`); await page.waitForTimeout(150);
@@ -5646,7 +5683,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   const d1 = await v("#srchPop .ag-card.srch"); ok(near(d1), "Suche: "+d1+" px/s "+await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card.srch"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" "+cs.animationName+" "+cs.animationDuration+" "+cs.animationPlayState+" "+e.getAnimations().length+" "+document.querySelector("#srchPop").className; }));
   await rp(`closeSearch()`); await page.waitForTimeout(200);
   await rp(`select("p1")`); await page.waitForTimeout(400);
-  const d2 = await v("#card"); ok(near(d2), "Ortskarte: "+d2+" px/s");
+  const d2 = await v("#card"); ok(near(d2), "Ortskarte: "+d2+" px/s "+await page.evaluate(() => { const e = document.getElementById("card"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" h="+e.getBoundingClientRect().height+" "+cs.animationName+" "+cs.animationDuration; }));
   await rp(`select(null); legsList = true; setSheet("full"); renderSheet();`); await page.waitForTimeout(200);
   await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await page.waitForTimeout(400);
   const d4 = await v("#jpMenu.lm-sheet"); ok(near(d4), "Etappen-Menü: "+d4+" px/s");
@@ -10658,7 +10695,7 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   // iOS-Regeln im Service Worker: Ersatz-Mitteilung bei Fehlern, getNotifications mit Zeitgrenze, navigate für den Tipp
   ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw), "iOS-Regeln im Service Worker fehlen");
   // Abo von iOS still gelöscht → beim Start still neu anmelden (war an diesem Gerät an)
-  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__re = []; window.__db2 = fbDb; var nx = function(){ var o = {}; o.collection = o.doc = o.where = o.orderBy = o.limit = function(){ return nx(); }; o.onSnapshot = function(){ return function(){}; }; o.get = function(){ return Promise.resolve({exists:false, docs:[], data:function(){ return {}; }}); }; o.set = o.update = o.delete = function(){ return Promise.resolve(); }; return o; }; fbDb = fbDb || nx(); window.__pr = pushReg; window.__pc = pushCfgLoad; window.__psv = pushSave;
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__re = []; window.__db2 = fbDb; var nx = function(){ var o = {}; o.collection = o.doc = o.where = o.orderBy = o.limit = function(){ return nx(); }; o.onSnapshot = function(){ return function(){}; }; o.get = function(){ return Promise.resolve({exists:false, docs:[], data:function(){ return {}; }}); }; o.set = o.update = o.delete = o.runTransaction = function(){ return Promise.resolve(); }; o.batch = function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }; return o; }; window.__nx = nx; fbDb = fbDb || nx(); window.__pr = pushReg; window.__pc = pushCfgLoad; window.__psv = pushSave;
     Object.defineProperty(Notification, "permission", {configurable:true, get:function(){ return "granted"; }});
     pushCfgLoad = function(){ PUSH.vapid = "BOzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"; PUSH.cfg = true; return Promise.resolve(); };
     pushReg = function(){ return Promise.resolve({pushManager:{getSubscription:function(){ return Promise.resolve(null); }, subscribe:function(o){ window.__re.push("sub"); return Promise.resolve({endpoint:"https://web.push.apple.com/neu"}); }}}); };
@@ -10669,6 +10706,22 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   await rp(`window.__re = []; lsSet("rp-pushsid", ""); pushStart(); true`); await page.waitForTimeout(300);
   ok(await rp(`window.__re.length===0`), "Ohne früheres Einschalten trotzdem angemeldet");
   await rp(`pushReg = window.__pr; pushCfgLoad = window.__pc; pushSave = window.__psv; fbDb = window.__db2; delete Notification.permission; PUSH.on = false; PUSH.vapid = ""; PUSH.cfg = false; lsSet("rp-pushuid", ""); true`);
+  // Mitteilungen gelesener Chats werden geschlossen (iOS: nach 31 s nachfassen); App offen → akt-Lebenszeichen, beim Verlassen 0
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__cl = []; window.__pr2 = pushReg; window.__sd = pushSwda; pushSwda = function(){ return true; };
+    var mk = function(tag, data){ return {tag:tag, data:data, close:function(){ window.__cl.push(tag); }}; };
+    pushReg = function(){ return Promise.resolve({getNotifications:function(){ return Promise.resolve([mk("chat-c1-abc", {cid:"c1"}), mk("chat-c2-abd", {}), mk("chat-c3-abe", {cid:"c3"}), mk("rp-x", {})]); }}); };
+    var t = Date.now(); CH.list = [{id:"c1", members:["u_me","u_x"], last:{at:t, from:"u_x"}}, {id:"c2", members:["u_me","u_y"], last:{at:t, from:"u_me"}}, {id:"c3", members:["u_me","u_z"], last:{at:t, from:"u_z"}}];
+    CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true; pushSweep("c1"); true`);
+  await page.waitForFunction(() => window.__rp(`window.__cl.length >= 2`), null, { timeout: 3000 }).catch(() => {});
+  ok(await rp(`window.__cl.sort().join(",")==="chat-c1-abc,chat-c2-abd"`), "Falsche Mitteilungen geschlossen (erwartet: geöffneter c1 + gelesener c2 per tag): " + await rp(`JSON.stringify(window.__cl)`));
+  ok(await rp(`!!PUSHSW`), "Kein Nachfassen nach 31 s geplant (iOS lehnt close() für junge Mitteilungen ab)");
+  await rp(`clearTimeout(PUSHSW); PUSHSW = 0; pushReg = window.__pr2; pushSwda = window.__sd; window.__ak = []; window.__rf = pushRef; window.__db3 = fbDb; fbDb = fbDb || window.__nx(); PUSH.on = true;
+    pushRef = function(){ return {set:function(o){ window.__ak.push(o.akt); return Promise.resolve(); }}; }; PUSHAKT.last = -1; pushAktBeat(); true`);
+  ok(await rp(`window.__ak.length===1 && window.__ak[0] > Date.now() - 5000 && !!PUSHAKT.tm`), "App offen meldet kein Lebenszeichen: " + await rp(`JSON.stringify(window.__ak)`));
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+  ok(await rp(`window.__ak[window.__ak.length-1]===0 && !PUSHAKT.tm`), "Beim Verlassen kein akt=0: " + await rp(`JSON.stringify(window.__ak)`));
+  await page.evaluate(() => { delete document.visibilityState; });
+  await rp(`pushRef = window.__rf; fbDb = window.__db3; PUSH.on = false; clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; true`);
   // Zahl am App-Symbol = ungelesene, nicht stumme Chats
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__bd = []; window.__sab = navigator.setAppBadge; window.__cab = navigator.clearAppBadge;
     navigator.setAppBadge = function(n){ window.__bd.push(n); return Promise.resolve(); }; navigator.clearAppBadge = function(){ window.__bd.push(0); return Promise.resolve(); };
@@ -11255,13 +11308,13 @@ await test("Bewegung: Pop-up geht am Knopf auf, schließt sofort ohne Zucken, Se
   await page.locator("#tbMap").click();
   ok(await page.evaluate(() => document.querySelectorAll("#fxL > :not(.fx-pgbg)").length)===0, "Seite hinterlässt Inhalts-Kopie");
   await page.waitForTimeout(350);
-  // Seiten: Profil → Entdecken (Reiter weiter links) gleitet von links, die leere Fläche des Profils entfällt sofort
+  // Seiten: Reiter in der Leiste antippen wechselt SOFORT wie iOS (Effekte R6-1, Ferdinand 09.12.) – kein Gleiten, keine ausblendende Fläche
   await rp(`openProfile()`); await page.waitForTimeout(450);
   await click("#tbDisc");
-  const pg = await page.evaluate(() => ({c:document.getElementById("dcView").classList.contains("fx-pgc"), x:document.getElementById("dcView").style.getPropertyValue("--fxx"), bg:document.querySelectorAll("#fxL .fx-pgbg").length}));
-  ok(pg.c && pg.x==="-28px" && pg.bg===0, "Seitenwechsel ohne Richtung: "+JSON.stringify(pg));
+  const pg = await page.evaluate(() => ({c:document.getElementById("dcView").classList.contains("fx-pgc") || document.getElementById("dcView").classList.contains("fx-pg"), bg:document.querySelectorAll("#fxL .fx-pgbg").length, an:document.getElementById("dcView").getAnimations().length}));
+  ok(!pg.c && pg.bg===0 && pg.an===0, "Reiterwechsel nicht sofort: "+JSON.stringify(pg));
   await click("#tbChat");
-  ok(await rp(`$("chView").style.getPropertyValue("--fxx")`)==="28px", "Reiter weiter rechts gleitet nicht von rechts");
+  ok(await rp(`!$("chView").classList.contains("fx-pg") && !$("chView").classList.contains("fx-pgc")`), "Reiter weiter rechts: Seite gleitet statt sofort zu wechseln");
   // Bewegung reduzieren: keine Kopien, keine Klassen
   await page.emulateMedia({reducedMotion:"reduce"});
   await click("#tbMap"); await rp(`select("p6")`); await page.waitForTimeout(200);

@@ -13,7 +13,7 @@ import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv } from "./lib/push-logik.js";
 
 initializeApp();
 const db = getFirestore();
@@ -88,13 +88,14 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
   const pf = await db.doc("profiles/" + msg.from).get();
   const name = pf.exists && typeof pf.data().name === "string" ? pf.data().name : "";
   const chatN = Object.assign({}, chat, { names: { [msg.from]: name } });
-  let gesendet = 0, entfernt = 0;
+  let gesendet = 0, entfernt = 0, offen = 0;
   await Promise.all(an.map(async (uid) => {
     const [cfg, pref, blk, rd] = await Promise.all([db.doc(`chcfg/${uid}/c/${cid}`).get(), db.doc(`push/${uid}`).get(), db.doc(`blocks/${uid}_${msg.from}`).get(), db.doc(`chread/${uid}`).get()]);
     if (blk.exists) return; // Empfänger hat den Absender blockiert
     if (schonGelesen(rd.exists ? rd.data() : null, cid, msg)) return; // verspätet zugestellt (z. B. Wiederholung), aber schon im Chat gelesen
     const p = pref.exists ? pref.data() : null;
     if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
+    if (aktiv(p)) { offen++; return; } // App gerade offen → eigener Hinweis in der App statt Push
     const payload = nachricht(inhalt(chatN, msg, cid, p.pv !== "name"));
     const subs = await db.collection(`push/${uid}/subs`).limit(MAX_GERAETE).get();
     await Promise.all(subs.docs.map(async (s) => {
@@ -114,7 +115,7 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
       }
     }));
   }));
-  logger.info("pushChat", { cid, an: an.length, gesendet, entfernt });
+  logger.info("pushChat", { cid, an: an.length, gesendet, entfernt, offen });
 });
 
 /* ---------- 2) Notbremse, stufenweise (Sicherheitsprüfung 08.12.2026, K2/K3) ----------

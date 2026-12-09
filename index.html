@@ -7759,8 +7759,14 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 /* Listen beim Öffnen alle zusammen weich einblenden, nicht gestaffelt (R2-19) */
 .chview.ch-fx .ch-list .ls-row{animation-delay:0s !important;animation-duration:.3s !important}
 /* Bereich auf Bereich (R6-7): der untere tritt leicht zurück */
-[data-stkt]{transition:scale var(--stkd,.4s) cubic-bezier(.32,.72,0,1),translate var(--stkd,.4s) cubic-bezier(.32,.72,0,1),filter var(--stkd,.4s) ease !important}
-[data-stk]{scale:.93 !important;translate:0 -14px !important;filter:brightness(.88) !important;transform-origin:50% 0}
+/* Nachgeschärft 09.12. (Zucken): transform-origin bleibt auch während des Zurückgleitens oben (sonst springt der Bereich ~20 px, wenn data-stk
+   wegfällt und der Ursprung mitten in der Verkleinerung auf die Mitte wechselt). Abdunkeln nicht per filter (WebKit malt gefilterte Ebenen
+   neu, und filter macht den Bereich zur „Backdrop Root“ – Glas darin sieht plötzlich anders aus), sondern per eigener Schicht mit opacity. */
+[data-stkt]{transition:scale var(--stkd,.4s) cubic-bezier(.32,.72,0,1),translate var(--stkd,.4s) cubic-bezier(.32,.72,0,1) !important;transform-origin:50% 0 !important}
+[data-stk]{scale:.93 !important;translate:0 -14px !important;transform-origin:50% 0 !important}
+.fx-udim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+.fx-stkdim{position:absolute;inset:0;border-radius:inherit;background:#000;opacity:0;pointer-events:none;z-index:2147483000;transition:opacity var(--stkd,.4s) ease}
+[data-stk] > .fx-stkdim{opacity:.12}
 @media (prefers-reduced-motion: reduce){ [data-stk]{scale:none !important;translate:none !important} }
 /* Effekte Schritt 5 – Chat (R1-8, R3-3, R3-4, R5-2) */
 .ch-pollb::before{transition:width .55s cubic-bezier(.32,.72,0,1)}
@@ -8125,7 +8131,17 @@ var FX = (function(){
     if(el.id==="pvLayer") return "photo";
     return ""; }
   function layer(){ var l = document.getElementById("fxL"); if(!l){ l = document.createElement("div"); l.id = "fxL"; l.setAttribute("aria-hidden", "true"); l.inert = true; document.body.appendChild(l); } return l; }
-  function later(el, cls, ms){ clearTimeout(el["_fx"+cls]); el["_fx"+cls] = setTimeout(function(){ el.classList.remove(cls); }, ms); }
+  function tabTap(){ return Date.now() - tap.t < 700 && !!(tap.el && tap.el.closest && tap.el.closest(".tabbar,#tabbar")); }
+  function later(el, cls, ms){ clearTimeout(el["_fx"+cls]); el["_fx"+cls] = setTimeout(function(){ settle(el, cls); }, ms); }
+  /* Einblend-Klasse entfernen, ohne dass eine andere Animation neu startet (Ferdinand 09.12.: „zuckt beim Öffnen“): .fx-in überschreibt die
+     Grund-Animation (z. B. .addmenu → amin). Fällt die Klasse weg, wechselt animation-name zurück und der Browser spielt die Grund-Animation
+     ein zweites Mal ab – das Menü blendete nach 0,38 s erneut ein. Daher: wechselt der Name beim Entfernen, bleibt das Element ruhig
+     (animation:none), bis es das nächste Mal geöffnet wird (unrest). */
+  function anOf(n){ return getComputedStyle(n).animationName; }
+  function settle(el, cls){ if(!el.classList.contains(cls)) return; var L = [el].concat(Array.prototype.slice.call(el.children, 0, 6)), b = L.map(anOf);
+    el.classList.remove(cls);
+    L.forEach(function(n, i){ var a = anOf(n); if(a!=="none" && a!==b[i]){ n.style.setProperty("animation", "none", "important"); n.setAttribute("data-fxrest", ""); } }); }
+  function unrest(el){ if(!el || !el.querySelectorAll) return; [el].concat(Array.prototype.slice.call(el.querySelectorAll(":scope > [data-fxrest]"))).forEach(function(n){ if(n.hasAttribute("data-fxrest")){ n.style.removeProperty("animation"); n.removeAttribute("data-fxrest"); } }); }
   // Kopie zum Ausblenden: Eingaben, Haken und Scrollstellen wie im Original, keine IDs (sonst fände $() die Kopie)
   function ghost(el, deep){
     var g = el.cloneNode(deep), all = deep ? el.querySelectorAll("*") : [];
@@ -8147,6 +8163,7 @@ var FX = (function(){
   function out(el, k){
     if(k==="page") prevPg = {i:tbIdx(PAGES[el.id]), t:Date.now()};
     if(off() || !el.isConnected || !el.offsetWidth || !el.animate) return;
+    if(k==="page" && tabTap()) return;   // R6-1: Reiterwechsel sofort, ohne ausblendende Fläche
     if(k==="page"){   // nur die leere Fläche blendet aus, darunter erscheint die Karte (folgt gleich eine andere Seite, entfällt sie)
       var p = ghost(el, false); if(!p) return; p.classList.add("fx-pgbg"); prevPg.g = p;
       p.animate([{opacity:1}, {opacity:0}], {duration:240, easing:"ease-out", fill:"forwards"}); done(p, 260); return; }
@@ -8166,8 +8183,11 @@ var FX = (function(){
     s.setProperty("--fxdx", "0px"); s.setProperty("--fxdy", "0px"); s.setProperty("--fxs", ".42");
   }
   function into(el, k){
+    unrest(el);
     if(off()) return;
     if(k==="page"){
+      // R6-1 (Ferdinand 09.12.): Reiter in der Leiste antippen = SOFORT wie iOS, nur die Auswahl gleitet (Schieben nur beim Wischen)
+      if(tabTap()){ if(prevPg.g && prevPg.g.parentNode) prevPg.g.parentNode.removeChild(prevPg.g); prevPg.g = null; return; }
       // vorher offene Seite (wurde gerade geschlossen) oder sonst der aktive Reiter, meist die Karte
       var a = Date.now() - prevPg.t < 120 ? prevPg.i : Array.prototype.indexOf.call(document.querySelectorAll("#tabbar .tb"), document.querySelector("#tabbar .tb.on")),
           b = tbIdx(PAGES[el.id]), dir = a < 0 || b < 0 || a===b ? 0 : (b > a ? 1 : -1);
@@ -8176,8 +8196,10 @@ var FX = (function(){
       if(Date.now() - prevPg.t < 120 && prevPg.g){ if(prevPg.g.parentNode) prevPg.g.parentNode.removeChild(prevPg.g); prevPg.g = null; el.classList.add("fx-pgc"); later(el, "fx-pgc", 420); }
       else { el.classList.add("fx-pg"); later(el, "fx-pg", 420); }
       return; }
-    if(k==="menu"){ from(el, true); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
+    if(k==="menu"){ if(UPANIM[getComputedStyle(el).animationName]) return;   // Menü als Bereich von unten (z. B. Etappen-Menü .lm-sheet): fährt selbst von unten ein, nicht zusätzlich aus dem Knopf
+      from(el, true); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
     var c = el.firstElementChild;
+    if(c && k==="ov") Promise.resolve().then(function(){ upPre(el.firstElementChild); });   // nach dem Aufbau des Inhalts, vor dem ersten Bild
     // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
     if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
     // Bereich von unten mit .sh-card (Platzhalter, Story-Archiv, Highlight, Reise bearbeiten …): ebenso von unten statt Zoom in der Mitte (08.12.2026)
@@ -8341,7 +8363,7 @@ var FX = (function(){
   var api = {
     out:function(el){ try { var k = kind(el) || (el.classList && el.classList.contains("addmenu") ? "menu" : "ov"); out(el, k); } catch(e){} },   // vor remove() aufrufen
     into:function(el){ try { into(el, kind(el) || "ov"); } catch(e){} },
-    off:off, last:null,
+    off:off, last:null, unrest:unrest,
     hold:function(d){ hold = Math.max(0, hold + d); },
     // Reiter-Wischen und Zurückwischen (swb): nach rechts gewischt und links gibt es noch einen Reiter → der Reiter gewinnt; sonst Zurück
     tabPrev:function(){ return !!(sg && sg.i > 0); },
@@ -8355,8 +8377,13 @@ var FX = (function(){
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
    Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s; 08.12.2026 nochmals 25 % schneller (Ferdinand) → 1050 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
 var UPV = 1050, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+/* Nachgeschärft 09.12. (Zucken): Dauer und Apple-Kurve schon setzen, bevor das erste Bild gemalt ist – dann läuft der Bereich von Anfang an
+   gleichmäßig statt im ersten Bild mit der steilen CSS-Kurve vorzuschnellen und danach umzuschalten. */
+function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; var f = UPANIM[getComputedStyle(el).animationName]; if(f!==1) return; var h = el.offsetHeight; if(!(h > 0)) return;
+  el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, h/UPV)).toFixed(3)+"s", "important");
+  el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important"); }
 /* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
-function shIn(el){ if(!el || reduceMotion) return; el.classList.add("sh-in"); clearTimeout(el.__shi);
+function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); clearTimeout(el.__shi);
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
   el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
 /* Frühere Pop-ups in der Mitte als Bereich von unten (Ferdinand 08.12.2026, Analyse Punkt 7). Eigene Fläche .pop.bu-top (liegt wie cfPop
@@ -8366,14 +8393,29 @@ function buPop(id, onBg){ var el = $(id); if(!el){ el = document.createElement("
     el.addEventListener("click", function(e){ if(e.target===el && onBg) onBg(); }); } return el; }
 function buShow(el, html){ var was = el.hidden; el.innerHTML = html; el.hidden = false; if(was) shIn(el.firstElementChild); }
 function buHead(title, closeAttr){ return "<div class=\"pop-head\"><h4>"+title+"</h4><button type=\"button\" class=\"x\" "+closeAttr+" aria-label=\"Schließen\">×</button></div>"; }
+/* Kurven-Rechner für cubic-bezier (wie im Browser): Wert y zu Zeitanteil x und umgekehrt (Zeitanteil zu gegebenem Wert) */
+var BZK = {"linear":[0,0,1,1], "ease":[.25,.1,.25,1], "ease-in":[.42,0,1,1], "ease-out":[0,0,.58,1], "ease-in-out":[.42,0,.58,1]};
+function bzOf(s){ s = String(s || "ease").trim(); if(BZK[s]) return BZK[s]; var m = /cubic-bezier\(([^)]+)\)/.exec(s); if(!m) return null; var v = m[1].split(",").map(parseFloat); return v.length===4 && v.every(isFinite) ? v : null; }
+function bzAt(b, x){ if(x <= 0) return 0; if(x >= 1) return 1; var lo = 0, hi = 1, t = x;
+  for(var i = 0; i < 30; i++){ t = (lo + hi)/2; var bx = 3*b[0]*t*(1-t)*(1-t) + 3*b[2]*t*t*(1-t) + t*t*t; if(bx < x) lo = t; else hi = t; }
+  return 3*b[1]*t*(1-t)*(1-t) + 3*b[3]*t*t*(1-t) + t*t*t; }
+function bzInv(b, y){ if(y <= 0) return 0; if(y >= 1) return 1; var lo = 0, hi = 1, x = y; for(var i = 0; i < 30; i++){ x = (lo + hi)/2; if(bzAt(b, x) < y) lo = x; else hi = x; } return x; }
 document.addEventListener("animationstart", function(e){
-  var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
+  var f = UPANIM[e.animationName], el = e.target, nm = e.animationName; if(!f || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
   (function set(n){ var h = el.getBoundingClientRect().height;
     if(!(h > 0)){ if(n < 30) requestAnimationFrame(function(){ set(n + 1); }); return; }
-    el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, f*h/UPV)).toFixed(3)+"s", "important");
+    // Nachgeschärft 09.12. (Zucken): Die Animation läuft schon (mit Dauer/Kurve aus dem CSS). Dauer und Kurve jetzt umzustellen, ließ den
+    // Bereich im zweiten Bild zurück- oder vorspringen. Darum die laufende Stelle merken und nach dem Umstellen genau dort weiterfahren.
+    var an = null; try { an = el.getAnimations().filter(function(a){ return a.animationName===nm; })[0] || null; } catch(err){}
+    var tm0 = an && an.effect ? an.effect.getComputedTiming() : null, d0 = tm0 ? +tm0.duration : 0, c0 = an ? +an.currentTime : 0, b0 = an ? bzOf(an.effect.getTiming().easing==="linear" ? getComputedStyle(el).animationTimingFunction : an.effect.getTiming().easing) : null;
+    var dur = Math.max(.18, Math.min(1.4, f*h/UPV));
+    el.style.setProperty("animation-duration", dur.toFixed(3)+"s", "important");
     // Effekte (09.12.2026): ganz von unten immer mit der Apple-Kurve – schnell los, weich ankommen, nie über die Unterkante federn
-    if(f===1) el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important"); })(0);
+    if(f===1) el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important");
+    if(an && d0 > 0 && c0 > 0 && c0 < d0){ try { getComputedStyle(el).animationDuration;
+      var b1 = f===1 ? [.32,.72,0,1] : bzOf(getComputedStyle(el).animationTimingFunction), y = b0 ? bzAt(b0, c0/d0) : c0/d0, x1 = b1 ? bzInv(b1, y) : c0/d0;
+      an.currentTime = x1 * dur * 1000; } catch(err){} } })(0);
 }, true);
 /* iOS-Fehler beim Fortsetzen der Home-Bildschirm-App (Ferdinand 08.12.2026, IMG_3353): Holt man die App aus dem Multitasking zurück, legt iOS
    (26/27) die Seite manchmal so an, als gäbe es kein viewport-fit=cover – die Webansicht beginnt erst unter der Statusleiste und alle
@@ -12330,7 +12372,7 @@ function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date
   var y = new Date(n); y.setDate(n.getDate()-1); if(d.toDateString()===y.toDateString()) return "Gestern"+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : "");
   return d.toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : ""); }
 function chUnread(c){ var me = acct.user && acct.user.uid, L = c.last || {}; return !!(L.at && L.from && L.from!==me && L.at > chMyRead(c)); }
-function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got) pushAppBadge(CH.list.filter(function(c){ return chUnread(c) && !chMuted(c); }).length); }
+function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ pushAppBadge(CH.list.filter(function(c){ return chUnread(c) && !chMuted(c); }).length); pushSweepSoon(); } }
 function chWatch(){
   if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
   if(!chUnReg){ chUnReg = true; frUnsub.push(function(){ if(chUn){ chUn(); chUn = null; } chUnReg = false; }); }
@@ -14599,7 +14641,7 @@ function pushSave(sub){ var j = sub.toJSON ? sub.toJSON() : {}, ep = sub.endpoin
   b.set(pushRef(), {off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true});
   b.set(pushRef().collection("subs").doc(sid), {ep:ep, k:{p256dh:k.p256dh, auth:k.auth}, at:Date.now(), ua:String(navigator.userAgent).slice(0, 200)});
   if(old && old!==sid) b.delete(pushRef().collection("subs").doc(old));
-  return b.commit().then(function(){ lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; }); }
+  return b.commit().then(function(){ lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; PUSHAKT.last = -1; pushAktBeat(); }); }
 // nach der Anmeldung: vorhandenes Abo auffrischen; gehörte es einem anderen Konto, nicht übernehmen
 function pushStart(){ if(!acct.user || !fbDb) return; pushCfgLoad().then(function(){
   if(!pushKann() || !PUSH.vapid || Notification.permission!=="granted") { PUSH.on = false; refreshPushRows(); return; }
@@ -14626,7 +14668,7 @@ function pushEin(){
   .then(function(){ PUSH.busy = false; refreshPushRows(); });
 }
 // Gerät abmelden (Schalter aus, Abmelden, Konto löschen); Firestore zuerst, solange die Anmeldung noch gilt
-function pushAus(){ var sid = lsGet("rp-pushsid"); PUSH.on = false;
+function pushAus(){ var sid = lsGet("rp-pushsid"); if(PUSH.on) pushAktWrite(0); clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; PUSH.on = false;
   var del = acct.user && fbDb && sid ? pushRef().collection("subs").doc(sid).delete().catch(function(){}) : Promise.resolve();
   var un = pushKann() && navigator.serviceWorker.controller ? pushReg().then(function(r){ return r.pushManager.getSubscription(); }).then(function(s){ return s && s.unsubscribe(); }).catch(function(){}) : Promise.resolve();
   return Promise.all([del, un]).then(function(){ lsSet("rp-pushsid", ""); lsSet("rp-pushuid", ""); refreshPushRows(); }); }
@@ -14658,8 +14700,40 @@ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("messa
 (function(){ var m = /[?&]chat=([A-Za-z0-9_-]{1,80})/.exec(location.search); if(!m) return;
   try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])chat=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
   pushOpenChat(m[1]); })();
-// offene Mitteilungen einer Unterhaltung wegräumen, sobald sie in der App gelesen wird
-function pushClear(cid){ if(!pushKann() || !navigator.serviceWorker.controller) return; pushReg().then(function(r){ return r.getNotifications ? r.getNotifications() : []; }).then(function(L){ (L || []).forEach(function(n){ if(n.data && n.data.cid===cid) n.close(); }); }).catch(function(){}); }
+/* ---------- Mitteilungen wegräumen + keine Push-Mitteilung, solange die App offen ist (Ferdinand 09.12.2026) ----------
+   Recherche (Projektdatei push-mitteilungen/ios-regeln.md, Abschnitt „Offen und gelesen“):
+   - Unterdrücken kann nur der SERVER: Der Service Worker muss auf iOS jeden Push anzeigen (sonst Abo weg nach 3 stillen Pushes).
+     Bewährt (z. B. Slack, fleetyards #5518): Push zurückhalten, solange die Person die App aktiv nutzt. Die App setzt dazu
+     push/{uid}.akt = Zeitpunkt (Lebenszeichen alle 40 s, solange sichtbar; 0 beim Verlassen); der Server schickt nicht, wenn akt
+     jünger als 60 s ist. In der offenen App erscheint stattdessen der eigene Hinweis (Glas-Banner).
+   - Wegräumen: Web-Push kann eine zugestellte Mitteilung nicht zurückholen; WebKit ignoriert tag beim Ersetzen und lehnt close()
+     für Mitteilungen jünger als 30 s ab (WebKit 309940). Bewährt (your-attention #239, seance #131): beim Lesen/Öffnen per
+     getNotifications() alle Mitteilungen gelesener Chats schließen und nach 31 s noch einmal nachfassen. */
+var PUSHAKT = {tm:0, last:-1};
+function pushAktWrite(t){ if(!PUSH.on || !acct.user || !fbDb) return; if(t===PUSHAKT.last && t===0) return; PUSHAKT.last = t;
+  try { var p = pushRef().set({akt:t}, {merge:true}); if(p && p.catch) p.catch(function(){}); } catch(e){} }
+function pushAktBeat(){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; if(!PUSH.on || !acct.user) return;
+  if(document.visibilityState==="hidden"){ pushAktWrite(0); return; }
+  pushAktWrite(Date.now()); PUSHAKT.tm = setInterval(function(){ if(!PUSH.on || !acct.user || document.visibilityState==="hidden"){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; return; } pushAktWrite(Date.now()); }, 40000); }
+document.addEventListener("visibilitychange", function(){ pushAktBeat(); if(document.visibilityState!=="hidden") pushSweep(); });
+window.addEventListener("pagehide", function(){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; pushAktWrite(0); });
+// gehört die Mitteilung zu Chat cid? (tag „chat-ID-…“ bleibt auf iOS erhalten, data zur Sicherheit auch)
+function pushNtCid(n){ var d = n && n.data, m = /^chat-([A-Za-z0-9_-]{1,80})-[a-z0-9]+$/.exec(String(n && n.tag || "")); return (d && d.cid) || (m ? m[1] : ""); }
+// Mitteilungen schließen, deren Chat gelesen ist (cid: diesen Chat sicher schließen); nach 31 s nachfassen (iOS: close() erst ab 30 s)
+var PUSHSW = 0;
+function pushSwda(){ return pushKann() && !!navigator.serviceWorker.controller; }
+function pushSweep(cid, nach){ if(!pushSwda()) return;
+  pushReg().then(function(r){ return r.getNotifications ? r.getNotifications() : []; }).then(function(L){
+    var rest = 0;
+    (L || []).forEach(function(n){ var c = pushNtCid(n); if(!c) return;
+      var weg = c===cid || (typeof CH!=="undefined" && CH.got && (!CH.byId[c] || !chUnread(CH.byId[c])));
+      if(weg){ try { n.close(); } catch(e){} rest++; } });
+    if(rest && !nach){ clearTimeout(PUSHSW); PUSHSW = setTimeout(function(){ pushSweep(cid, true); }, 31000); }
+  }).catch(function(){}); }
+function pushClear(cid){ pushSweep(cid); }
+// Chat-Liste ändert sich oft (Tippen, Reaktionen) → höchstens alle 2 s aufräumen
+var PUSHSS = 0;
+function pushSweepSoon(){ if(PUSHSS) return; PUSHSS = setTimeout(function(){ PUSHSS = 0; if(document.visibilityState!=="hidden") pushSweep(); }, 2000); }
 // Zahl am App-Symbol (Ferdinand 08.12.2026): ungelesene Chats, ohne stumme; aus chBadge() bei jeder Änderung der Chat-Liste.
 // Nur Home-Bildschirm-App mit erlaubten Mitteilungen zeigt sie; sonst tut der Aufruf nichts.
 var PUSHBADGE = -1;
@@ -27933,7 +28007,11 @@ function tPlace(){
   var top = base;
   all.forEach(function(r){ if(r.bottom >= H*0.5 && r.top >= H*0.4 && r.top < top) top = r.top; });
   for(var i = 0; i < 4; i++) all.forEach(function(r){ if(r.top < top && r.bottom >= top - 24 && r.top >= H*0.3) top = r.top; });
-  el.style.top = "auto"; el.style.bottom = Math.round(innerHeight - top + 10)+"px";
+  var nb = Math.round(innerHeight - top + 10), ob = parseFloat(el.style.bottom) || 0;
+  el.style.top = "auto"; el.style.bottom = nb+"px";
+  // Meldung steht schon: neue Lage weich ansteuern statt zu springen (Zucken, 09.12.); beim Erscheinen (tIn läuft) sofort richtig
+  if(ob && Math.abs(nb - ob) > 2 && !reduceMotion && el.animate && !el.getAnimations().some(function(a){ return a.animationName==="tIn"; }))
+    try { el.animate([{translate:"0 "+(nb - ob)+"px"}, {translate:"0 0"}], {duration:320, easing:"cubic-bezier(.32,.72,0,1)"}); } catch(e){}
   tCtrl();
 }
 var tTap = 0;
@@ -30076,6 +30154,9 @@ function k2Place(){
     // Kartenansicht V1: Suche wie Gemerkt/Plan – Kartenknöpfe stehen über dem Bereich statt dahinter (Ferdinand 08.12.2026, Entwurf A)
     var sq = kv() && $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(sc){ var sr = sc.getBoundingClientRect(); if(sr.height) jb = Math.max(jb, Math.round(H - sr.top)); cb = Math.max(cb, jb); }
     var nb = Math.round(Math.max(sv, cb) + 10), ob = parseFloat(c.style.bottom) || 0;
+    // Bereich ganz hoch (sheetfull): Knöpfe blenden per CSS aus – an ihrer Stelle, statt erst nach oben zu springen und dort auszublenden (Zucken, 09.12.)
+    var fullHide = document.body.classList.contains("sheetfull") && !matchMedia("(min-width:900px), (orientation:landscape) and (max-height:500px)").matches;
+    if(fullHide && ob) nb = ob;
     c.style.top = "auto"; c.style.bottom = nb+"px";
     // nur wenn sich die Ortskarte geändert hat (Öffnen, Schließen, kleine Stufe): Knöpfe gleiten mit, sonst sofort (Bereich ziehen)
     var ck = (cv ? "c"+cd.offsetHeight : "-")+(jw ? "j"+jw.offsetHeight : ""); if(c._ck!==undefined && c._ck!==ck && ob && ob!==nb && !reduceMotion && !c._drag){ try { c.animate([{transform:"translateY("+(nb - ob)+"px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.2,1)"}); } catch(e){} }
@@ -31508,11 +31589,17 @@ var UNDER_X = .3, UNDER_B = .88;
 // oberste sichtbare Ebene unter einem Element (direktes Kind von body), z. B. Profilseite, Chat-Übersicht oder Karte
 function underLayer(over){ var L = document.elementsFromPoint(innerWidth * .25, innerHeight * .5);
   for(var i = 0; i < L.length; i++){ var e = L[i]; if(e===document.documentElement || e===document.body) continue; if(over && (over===e || over.contains(e))) continue;
-    if(e.closest(".swb-dim,.swb-gh,.ch-ghost,.chi-gh.over,.acpg-gh,.fx-conf,#toast,.offline")) continue;
+    if(e.closest(".swb-dim,.swb-gh,.ch-ghost,.chi-gh.over,.acpg-gh,.fx-conf,#toast,.offline,.fx-udim")) continue;
     while(e.parentElement && e.parentElement!==document.body) e = e.parentElement; if(over && (e===over || e.contains(over))) continue; return e; }
   return null; }
-function underAnim(el, toBack, ms){ if(!el || reduceMotion) return null; var a = {translate:"0 0", filter:"brightness(1)"}, b = {translate:(-UNDER_X * 100)+"% 0", filter:"brightness("+UNDER_B+")"};
-  return el.animate(toBack ? [b, a] : [a, b], {duration:ms || 500, easing:EASE.sheet}); }
+// Nachgeschärft 09.12. (Zucken): nur translate bewegen (läuft auf der Grafikkarte); das Abdunkeln übernimmt eine eigene schwarze Schicht
+// mit opacity direkt über der Seite – filter:brightness auf einer ganzen Seite (samt Karte) zwang WebKit, jedes Bild neu zu malen.
+function underAnim(el, toBack, ms){ if(!el || reduceMotion) return null; var d = ms || 500, a = {translate:"0 0"}, b = {translate:(-UNDER_X * 100)+"% 0"};
+  try { var p = el.parentNode, dm = document.createElement("div"), z = getComputedStyle(el).zIndex; dm.className = "fx-udim"; dm.setAttribute("aria-hidden", "true");
+    dm.style.zIndex = z==="auto" ? "0" : z; p.insertBefore(dm, el.nextSibling);
+    var o0 = {opacity:0}, o1 = {opacity:+(1 - UNDER_B).toFixed(3)}, da = dm.animate(toBack ? [o1, o0] : [o0, o1], {duration:d, easing:EASE.sheet, fill:"forwards"});
+    var rm = function(){ if(dm.parentNode) dm.parentNode.removeChild(dm); }; da.onfinish = rm; setTimeout(rm, d + 200); } catch(e){}
+  return el.animate(toBack ? [b, a] : [a, b], {duration:d, easing:EASE.sheet}); }
 // Hereinschieben: Konto-Seiten (acpgIn) – darunter liegt die echte App bzw. bei Unterseiten die Kopie der vorigen Seite
 document.addEventListener("animationstart", function(e){ if(e.animationName!=="acpgIn") return; var pop = e.target.closest(".acctpop"); if(!pop) return;
   var bg = pop.querySelector(":scope > .acpg-bg"); underAnim(bg && bg.offsetParent ? bg : underLayer(pop), false, parseFloat(getComputedStyle(e.target).animationDuration) * 1000 || 500); }, true);
@@ -31539,15 +31626,21 @@ function stkAbove(a, b){ function chain(e){ var L = []; for(; e && e!==document.
   function z(L){ for(var k = i; k < L.length; k++){ var cs = getComputedStyle(L[k]); if(cs.zIndex!=="auto" && cs.position!=="static") return +cs.zIndex; } return 0; }
   var za = z(A), zb = z(B); if(za!==zb) return za > zb;
   return !!(A[i].compareDocumentPosition(B[i]) & Node.DOCUMENT_POSITION_PRECEDING); }
-function stkSet(el, on, s){ fxLog(on ? "stk-on" : "stk-off"); el.style.setProperty("--stkd", (s || .38).toFixed(3)+"s"); el.setAttribute("data-stkt", ""); if(on) el.setAttribute("data-stk", ""); else el.removeAttribute("data-stk");
+function stkDim(el){ var d = el.querySelector(":scope > .fx-stkdim"); if(d) return d; d = document.createElement("i"); d.className = "fx-stkdim"; d.setAttribute("aria-hidden", "true");
+  if(getComputedStyle(el).position==="static") el.style.position = "relative"; el.appendChild(d); void d.offsetWidth; return d; }
+function stkSet(el, on, s){ fxLog(on ? "stk-on" : "stk-off"); el.style.setProperty("--stkd", (s || .38).toFixed(3)+"s"); if(on) stkDim(el); el.setAttribute("data-stkt", ""); if(on) el.setAttribute("data-stk", ""); else el.removeAttribute("data-stk");
   clearTimeout(el.__stkT); el.__stkT = setTimeout(function(){ el.removeAttribute("data-stkt"); }, (s || .38) * 1000 + 60); }
 function stkWatch(){ if(stkWatch.on) return; stkWatch.on = 1;
   (function tick(){ STK = STK.filter(function(k){
       // neu gezeichnet (Element ersetzt oder Attribut verloren): Zustand ohne Übergang wiederherstellen
       if(!k.u.isConnected && k.id && document.getElementById(k.id)) k.u = document.getElementById(k.id);
-      if(stkVis(k.t) && stkVis(k.u)){ if(!k.u.hasAttribute("data-stk")) k.u.setAttribute("data-stk", ""); return true; }
+      if(stkVis(k.t) && stkVis(k.u)){ stkDim(k.u); if(!k.u.hasAttribute("data-stk")) k.u.setAttribute("data-stk", ""); return true; }
       stkSet(k.u, false, .38); return false; });
-    if(STK.length) setTimeout(tick, 120); else stkWatch.on = 0; })(); }
+    if(STK.length) stkWatch.t = setTimeout(tick, 120); else { stkWatch.on = 0; if(stkWatch.mo) stkWatch.mo.disconnect(); } })();
+  // Schließt der obere Bereich, kommt der untere im selben Bild zurück (vorher bis zu 120 ms Verzögerung, dann Sprung)
+  if(!stkWatch.mo && window.MutationObserver) stkWatch.mo = new MutationObserver(function(){ if(!STK.length) return; cancelAnimationFrame(stkWatch.r);
+    stkWatch.r = requestAnimationFrame(function(){ if(!stkWatch.on) return; clearTimeout(stkWatch.t); stkWatch.on = 0; stkWatch(); }); });
+  if(stkWatch.mo) stkWatch.mo.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["hidden", "class"]}); }
 
 /* ---------- Neues von anderen live (R3-8): kurz zart blau hinterlegt, verblasst in 2 s ---------- */
 function fxAccA(a){ var c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#007AFF", m = /^#([0-9a-f]{6})$/i.exec(c);
@@ -31981,11 +32074,14 @@ document.addEventListener("pointerdown", function(e){ FXTAPEL = {el:e.target && 
 function rspTileOf(id){ var e = FXTAPEL.el; if(!FXGROW.on || !e || Date.now() - FXTAPEL.t > 1200 || e.getAttribute("data-trip")!==id || !e.isConnected || e.closest("#rspView")) return null;
   var r = e.getBoundingClientRect(); return r.width >= 60 && r.height >= 40 && r.bottom > 0 && r.top < innerHeight ? {el:e, r:r} : null; }
 function rspClipOf(r){ return "inset("+r.top+"px "+(innerWidth - r.right)+"px "+(innerHeight - r.bottom)+"px "+r.left+"px round 18px)"; }
-function rspGrow(el, r, back){ var inn = el.querySelector(".chi-in"), k = r.width / Math.max(1, el.clientWidth), y0 = r.top + (back ? 0 : 0);
-  var c0 = rspClipOf(r), c1 = "inset(0px 0px 0px 0px round 0px)", t0 = "translate("+r.left+"px,"+(y0 + el.scrollTop * k - el.scrollTop)+"px) scale("+k+")";
+// Nachgeschärft 09.12. (Zucken): früher clip-path (Rand) + transform (Inhalt). WebKit rechnet clip-path auf dem Hauptfaden, transform auf der
+// Grafikkarte – ist der Hauptfaden beim Aufbau der Reiseseite beschäftigt, laufen Rand und Inhalt auseinander. Jetzt nur transform + opacity
+// (wie der Zoom-Übergang von iOS 18): die Seite wächst aus der Kachel und blendet dabei ein; beim Zurück umgekehrt.
+function rspGrow(el, r, back){ var k = r.width / Math.max(1, el.clientWidth), t0 = "translate("+r.left.toFixed(1)+"px,"+r.top.toFixed(1)+"px) scale("+k.toFixed(4)+")";
   var o = {duration:back ? 420 : 500, easing:EASE.sheet, fill:back ? "forwards" : "none"};
-  var a = el.animate([{clipPath:back ? c1 : c0}, {clipPath:back ? c0 : c1}], o);
-  if(inn){ inn.style.transformOrigin = "0 "+el.scrollTop+"px"; inn.animate([{transform:back ? "none" : t0}, {transform:back ? t0 : "none"}], o); }
+  el.style.transformOrigin = "0 0"; el.style.borderRadius = Math.round(18 / Math.max(.2, k))+"px";
+  var a = el.animate(back ? [{transform:"none", opacity:1}, {opacity:1, offset:.6}, {transform:t0, opacity:0}] : [{transform:t0, opacity:0}, {opacity:1, offset:.35}, {transform:"none", opacity:1}], o);
+  var end = function(){ el.style.borderRadius = ""; el.style.transformOrigin = ""; }; a.addEventListener("finish", end); a.addEventListener("cancel", end);
   return a; }
 (function(){
   var o0 = rspOpen; rspOpen = function(id){ var T0 = reduceMotion ? null : rspTileOf(id), el = rspEl();
