@@ -14718,6 +14718,25 @@ await test("Kartenansicht (Punkt 1): Suche und Tagesplan öffnen flüssig – Au
   await shot("kartenansicht-oeffnen-mitlaeufer");
 });
 
+await test("Seitenwischen (Punkt 2): voller Wisch Chats → Suche bleibt auf der Suche, auch wenn iOS die Geste mit touchcancel beendet; kurzer Zug mit touchcancel federt zurück", async () => {
+  await seed(); await page.waitForTimeout(600);
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (x0, x1, n, endType) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y:500}]});
+    for (let i = 1; i <= n; i++) { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1-x0)*i/n, y:500 + i}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:endType, touchPoints:[]});
+    await page.waitForFunction(() => !document.querySelector(".swp-mv"), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(150); };
+  for (const endType of ["touchEnd", "touchCancel"]) {
+    await rp(`openChPage(); true`); await page.waitForTimeout(800);
+    await swipe(40, 370, 10, endType);
+    const r = await rp(`JSON.stringify({now:swpNow(), last:SWP.last, gs:!$("gsView").hidden, ch:!$("chView").hidden})`);
+    ok(/"now":"tbSearch"/.test(r) && /"gs":true/.test(r) && /"ch":false/.test(r), endType+": voller Wisch springt zurück: "+r);
+    await page.waitForTimeout(600); ok(await rp(`swpNow()`)==="tbSearch", endType+": Suche springt nachträglich zurück");
+  }
+  await rp(`openChPage(); true`); await page.waitForTimeout(800);
+  await swipe(40, 120, 4, "touchCancel");
+  ok(await rp(`swpNow()`)==="tbChat", "Kurzer Zug mit touchcancel wechselt die Seite");
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

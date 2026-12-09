@@ -122,8 +122,11 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
     var a = s.v[0], b = s.v[s.v.length - 1], dt = b[0] - a[0], v = dt > 10 ? (b[1] - a[1]) / dt : 0;   // px/ms, negativ = nach links
     if(e.timeStamp - b[0] > 120) v = 0;   // Finger stand vor dem Loslassen still
     var g = s.g, w = g.w, along = -g.dir * v, proj = Math.max(0, -g.dir * (s.fx || 0)) + along * 200;   // Weg in Richtung des Ziels inkl. Schwung
-    var go = !cancel && !!g.to && wischGo(Math.abs(lastDx), w, along);   // REGEL Wisch-Schwelle (R6-4): halber Weg oder Schwung
-    SWP.last = {go:go, dx:Math.round(lastDx), v:+v.toFixed(2), to:g.to ? g.to.id : ""};   // für Tests
+    // touchcancel (Punkt 2, Ferdinand 09.12.2026: „nach vollem Wisch erscheint die Seite und springt zurück“): iOS bricht eine lange Geste
+    // oft mit touchcancel statt touchend ab (Finger am Bildschirmrand, System übernimmt). Der Weg ist dann trotzdem gewischt → gleiche Schwelle
+    // nach Lage (halber Weg), nur ohne Schwung. Vorher hieß jedes touchcancel „zurück“.
+    var go = !!g.to && (cancel ? Math.abs(lastDx) > w * WISCH.half : wischGo(Math.abs(lastDx), w, along));   // REGEL Wisch-Schwelle (R6-4): halber Weg oder Schwung
+    SWP.last = {go:go, dx:Math.round(lastDx), v:+v.toFixed(2), to:g.to ? g.to.id : "", end:cancel ? "cancel" : "end"};   // für Tests
     settle(go, v); }
   document.addEventListener("touchend", function(e){ end(e, false); }, {passive:false, capture:true});
   document.addEventListener("touchcancel", function(e){ end(e, true); }, {capture:true});
