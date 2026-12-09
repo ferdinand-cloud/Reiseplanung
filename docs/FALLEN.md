@@ -45,6 +45,8 @@
 - **Tastatur zu aus Emoji: Feld bleibt auf halbem Weg stehen, springt dann den Rest** · *falsch:* beim Schließen per `scrollTo(0,0)` die iOS-Verschiebung vorweggenommen und nachher mit neuem offsetTop gemessen · *richtig:* iOS nimmt seine Verschiebung beim Schließen selbst zurück; FLIP vorher/nachher mit derselben Verschiebung messen, `KBFREE` erst nach dem Gleiten aus · *Test:* „Tastatur im Chat …“ 4e · v974.
 - **Schreib-Strich (Caret) steht beim Öffnen über dem Feld, springt dann hinein** · *falsch:* Feld gleitet per `transform`, iOS zeichnet den Caret aber an der Endlage · *richtig:* während des Gleitens `caret-color:transparent` (`.kbmv`) · *Test:* „Tastatur im Chat …“ (Caret) · v974.
 
+- **Umschaltleiste lässt sich mit Tastatur herunterziehen, alles zittert beim Hochziehen** · *falsch:* iOS durfte die Seite verschieben (kein Abfangen auf Flächen ohne Scrollen), der Wächter „Seite scrollt nie“ setzte dagegen; Hochziehen am Griff schloss die Tastatur mitten im Ziehen (`kbFlip` setzte den Bereich neu) · *richtig:* mit Tastatur Ziehen ohne scrollbaren Inhalt abfangen (`KBPAN`), nur Ziehen nach unten schließt die Tastatur → Regel 5 Nr. 8 · Test „Suche groß mit Tastatur …“ · v975.
+
 ## 6 Scrollen und Köpfe
 - **Fester Kopf wackelt beim Überscrollen oben** · *falsch:* Kopf per Scroll-Ereignis zurückgeschoben (läuft iOS hinterher) · *richtig:* `overscroll-behavior-y:none`, `ovMark` · v833.
 - **Herunterziehen in Chats zuckt** · *falsch:* Ziehen verband die Liste neu (`chWatch` leerte sie kurz) und FLIP lief gegen das Ziehen · *richtig:* nur neu zeichnen, während des Ziehens nichts leeren und kein FLIP (`!PTR.g`) · v943.

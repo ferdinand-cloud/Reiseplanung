@@ -5286,6 +5286,47 @@ await test("Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur na
   }
 });
 
+await test("Suche groß mit Tastatur (Punkte 1+2, 09.12.): Umschaltleiste und Kopf verschieben die Seite nicht, Liste scrollt; Griff nach oben = Gummiband, Tastatur bleibt offen", async () => {
+  await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
+  await rp(`openSearch(false); true`); await page.waitForTimeout(800);
+  ok(await rp(`$("srchPop").classList.contains("kvsr")`), "Suche nicht im Bereich der Kartenansicht");
+  await rp(`setSheet("full"); true`); await page.waitForTimeout(1000);
+  const H = await page.evaluate(() => innerHeight), VH = H - 336;
+  await page.evaluate(() => { const f = document.querySelector("#srchPop input[type=search]"); f.focus(); });
+  await page.waitForTimeout(450);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(700);
+  // künstliches Ziehen (TouchEvent) – fängt die App es ab (preventDefault), kann iOS die Seite nicht verschieben
+  const drag = (sel, dy) => page.evaluate(([sel, dy]) => { const el = typeof sel==="string" ? document.querySelector(sel) : null; if(!el) return "fehlt "+sel;
+    const r = el.getBoundingClientRect(), x = r.left + Math.min(30, r.width/2), y = r.top + Math.min(12, r.height/2);
+    const mk = (yy) => new Touch({identifier:7, target:el, clientX:x, clientY:yy});
+    el.dispatchEvent(new TouchEvent("touchstart", {bubbles:true, cancelable:true, touches:[mk(y)], targetTouches:[mk(y)], changedTouches:[mk(y)]}));
+    const ev = new TouchEvent("touchmove", {bubbles:true, cancelable:true, touches:[mk(y + dy)], targetTouches:[mk(y + dy)], changedTouches:[mk(y + dy)]});
+    el.dispatchEvent(ev); el.dispatchEvent(new TouchEvent("touchend", {bubbles:true, cancelable:true, touches:[], targetTouches:[], changedTouches:[mk(y + dy)]}));
+    return ev.defaultPrevented; }, [sel, dy]);
+  ok(await drag("#kvSel", 40)===true, "Umschaltleiste: Ziehen nach unten verschiebt die Seite (nicht abgefangen)");
+  ok(await drag("#kvSel", -40)===true, "Umschaltleiste: Ziehen nach oben verschiebt die Seite (nicht abgefangen)");
+  ok(await rp(`getComputedStyle($("kvSel")).touchAction==="none"`), "Umschaltleiste ohne touch-action:none");
+  // Liste mit Inhalt, mittendrin gescrollt: Ziehen bleibt normales Scrollen
+  const L = await page.evaluate(() => { const c = document.querySelector("#sheet #body"); const f = document.createElement("div"); f.id = "kbpFill"; f.style.height = "2000px"; c.appendChild(f); c.scrollTop = 200; return c.scrollTop; });
+  ok(L > 100, "Liste scrollt im Test nicht: "+L);
+  ok(await drag("#kbpFill", 40)===false, "Liste: Scrollen mit Tastatur wird blockiert");
+  ok(await rp(`document.activeElement && document.activeElement.type==="search"`), "Tastatur (Fokus) ging beim Ziehen verloren");
+  await page.evaluate(() => { const f = document.getElementById("kbpFill"); if(f) f.remove(); });
+  // Griff nach oben: leichter Gummiband-Zug (höchstens SHRB px), Fokus bleibt; beim Loslassen zurück
+  const g = await page.evaluate(() => new Promise(res => { const gr = document.querySelector("#sheet .grab"), s = document.getElementById("sheet"), r = gr.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + 6;
+    const m0 = new DOMMatrix(getComputedStyle(s).transform).m42, pe = (t, yy) => gr.dispatchEvent(new PointerEvent(t, {bubbles:true, cancelable:true, pointerId:11, pointerType:"touch", isPrimary:true, clientX:x, clientY:yy}));
+    pe("pointerdown", y); let i = 0, out = [];
+    const f = () => { i++; pe("pointermove", y - i * 25); requestAnimationFrame(() => { out.push(new DOMMatrix(getComputedStyle(s).transform).m42); if(i < 10) f(); else { const foc = document.activeElement && document.activeElement.type==="search"; pe("pointerup", y - i * 25); setTimeout(() => res({m0, out, foc, end:new DOMMatrix(getComputedStyle(s).transform).m42}), 900); } }); };
+    f(); }));
+  const pulled = Math.max(...g.out.map(v => g.m0 - v));
+  ok(pulled > 3 && pulled <= 29, "Gummiband nach oben fehlt oder zu stark: "+JSON.stringify(g));
+  ok(g.out.every((v, k) => !k || v <= g.out[k-1] + 0.5), "Bereich zittert beim Hochziehen (Lage springt zurück): "+g.out.map(v => v.toFixed(1)).join(","));
+  ok(g.foc, "Hochziehen am Griff schließt die Tastatur");
+  ok(Math.abs(g.end - g.m0) <= 1.5, "Nach dem Loslassen nicht zurückgefedert: "+JSON.stringify(g));
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+  await rp(`closeSearch(); true`);
+}, {safe:{top:47, bottom:34}});
 await test("Tastatur überall flüssig: Bereiche, Pop-ups, Foto-Kommentar, Menüs, Reise-Suche und Anmeldung setzen die Endlage nur einmal und gleiten per transform (0,5 s, Ferdinand 09.12.)", async () => {
   // REGEL TASTATUR-FLÜSSIG (docs/BEWEGUNG.md): nie Höhe/Abstand Bild für Bild ändern (jedes Bild Layout → ruckelt auf dem iPhone), sondern
   // Endlage einmal setzen und sichtbar per transform gleiten, auf und zu gleich lang wie die Tastatur (≈ 0,5 s).

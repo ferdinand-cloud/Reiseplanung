@@ -88,6 +88,7 @@ function sheetSnap(from, vis, v){
   var c = [["min", 0], ["mid", M], ["full", F]].sort(function(a, b){ return Math.abs(vis - a[1]) - Math.abs(vis - b[1]); });
   return c[0][0];
 }
+var SHRB = 28; // Gummiband über der hohen Stufe (px, höchstens)
 (function(){
   /* Ziehen am Blatt: über Griff und Reiter (Maus/Finger) und aus der Liste heraus (Finger) */
   var g = null, raf = 0, nextY = 0, noClick = 0;
@@ -104,7 +105,9 @@ function sheetSnap(from, vis, v){
     if(!g) return;
     var dy = y - g.y; if(Math.abs(dy) > 10) g.moved = true;
     var now = performance.now(), dt = now - g.lt; if(dt > 0){ g.v = .7*((y - g.last)/dt) + .3*g.v; g.last = y; g.lt = now; }
-    nextY = Math.max(Math.max(0, g.hh - (sheetFullH() - g.lf)), Math.min(g.hh, g.t0 + dy)); // nur bis „fast Vollbild“, nach unten bis ganz weg
+    // nur bis „fast Vollbild“, nach unten bis ganz weg. Darüber hinaus leichter Gummiband-Zug (Ferdinand 09.12.2026: zäh, höchstens ~28 px, federt beim Loslassen zurück)
+    var top = Math.max(0, g.hh - (sheetFullH() - g.lf)), raw = g.t0 + dy;
+    nextY = raw < top ? top - SHRB * (1 - Math.exp(-(top - raw) / 90)) : Math.min(g.hh, raw);
     if(!raf) raf = requestAnimationFrame(paint);
   }
   function end(y, tapToggles){
@@ -130,7 +133,10 @@ function sheetSnap(from, vis, v){
   grab.addEventListener("pointermove", function(e){
     if(!g || e.pointerId!==pid) return;
     move(e.clientY);
-    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} if(typeof kbAway==="function") kbAway(sheet); } // Ziehen: Tastatur geht mit weg
+    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} }
+    // Nur Ziehen NACH UNTEN nimmt die Tastatur mit (BEWEGUNG.md 5 Nr. 5). Nach oben bleibt sie offen: vorher ging sie auch beim Hochziehen zu,
+    // der Bereich wurde mitten im Ziehen neu gesetzt (kbFlip) → Zittern (Ferdinand 09.12.2026, Punkt 2)
+    if(g && g.moved && !g.kbz && e.clientY - g.y > 10){ g.kbz = true; if(typeof kbAway==="function") kbAway(sheet); }
   });
   function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.type==="pointercancel" ? g.last : e.clientY, !onTab); } // abgebrochen: letzte bekannte Fingerposition
   grab.addEventListener("pointerup", pend); grab.addEventListener("pointercancel", pend);

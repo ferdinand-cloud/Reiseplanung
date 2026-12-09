@@ -8210,6 +8210,8 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 @media (prefers-reduced-motion:reduce){.dc-vsym.show{animation-duration:.01s}}
 /* Rückblick erst ab dem Tag selbst (Ferdinand 09.12.2026, Punkt 3): zukünftige Tage ausgegraut, Antippen zeigt nur einen Hinweis */
 #catPop .dprc.off,.dkb[data-act=recap][aria-disabled=true],.rc-days button.rc-off,.rc-next.rc-off{opacity:.38}
+/* Umschaltleiste Suche · Gemerkt · Plan verschiebt sich nie (Ferdinand 09.12.2026, Punkt 1) – Tippen bleibt, iOS darf hier nichts schieben */
+#kvSel{touch-action:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -16407,6 +16409,19 @@ function ensureVis(el){
 }
 (function(){ var vv = window.visualViewport, de = document.documentElement, body = document.body;
   /* Tastaturhöhe (gegen die volle Höhe ohne Tastatur, wie in updNow) */
+  /* Bei offener Tastatur lässt iOS die ganze Seite verschieben, sobald man auf einer Fläche ohne eigenes Scrollen zieht (z. B. Umschaltleiste
+     Suche · Gemerkt · Plan); sie federt zurück, und der Wächter „Seite scrollt nie“ setzt dagegen → Zittern (Ferdinand 09.12.2026, Punkte 1+2).
+     Darum: mit Tastatur wird jedes Ziehen abgefangen, das kein Inhalt selbst scrollen kann. Listen scrollen weiter, Textfelder bleiben bedienbar. */
+  var KBPAN = null;
+  function kbPanOpen(){ return isTypeField(document.activeElement) && kbHNow() > 120; }
+  function kbPanCan(t, dy){ for(var n = t; n && n.nodeType===1 && n!==document.body; n = n.parentElement){ var cs = getComputedStyle(n), oy = cs.overflowY;
+      if((oy==="auto" || oy==="scroll") && n.scrollHeight > n.clientHeight + 1){ if(dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true; return false; }
+      if(cs.overflowX!=="visible" && cs.overflowX!=="hidden" && n.scrollWidth > n.clientWidth + 1) return true; } // seitliche Leisten
+    return false; }
+  document.addEventListener("touchstart", function(e){ KBPAN = e.touches.length===1 && kbPanOpen() ? {y:e.touches[0].clientY, t:e.target} : null; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", function(e){ if(!KBPAN || !e.cancelable || e.defaultPrevented) return; if(e.touches.length!==1){ KBPAN = null; return; }
+    var t = KBPAN.t; if(isTypeField(t) && t===document.activeElement) return; // Textauswahl/Lupe im Feld
+    var dy = e.touches[0].clientY - KBPAN.y; if(!dy) return; if(!kbPanCan(t, dy)) e.preventDefault(); }, {passive:false});
   function kbHNow(){ if(!vv) return 0; var q = innerWidth > innerHeight ? 1 : 0, base = isTypeField(document.activeElement) && VVBASE[q] ? VVBASE[q] : Math.max(VVBASE[q], vv.height); return Math.max(0, Math.max(window.innerHeight, base) - vv.height); }
   /* Was sich mit der Tastatur bewegt (für kbFlip): Bereiche/Karten, ihre festen Fußzeilen, angedockte Eingaben, schwebende Menüs, Reise-Suche */
   function kbEls(ae){ var L = [], add = function(n){ if(n && L.indexOf(n) < 0) L.push(n); }, tf = ae && isTypeField(ae) && ae.closest;
@@ -24443,6 +24458,7 @@ function sheetSnap(from, vis, v){
   var c = [["min", 0], ["mid", M], ["full", F]].sort(function(a, b){ return Math.abs(vis - a[1]) - Math.abs(vis - b[1]); });
   return c[0][0];
 }
+var SHRB = 28; // Gummiband über der hohen Stufe (px, höchstens)
 (function(){
   /* Ziehen am Blatt: über Griff und Reiter (Maus/Finger) und aus der Liste heraus (Finger) */
   var g = null, raf = 0, nextY = 0, noClick = 0;
@@ -24459,7 +24475,9 @@ function sheetSnap(from, vis, v){
     if(!g) return;
     var dy = y - g.y; if(Math.abs(dy) > 10) g.moved = true;
     var now = performance.now(), dt = now - g.lt; if(dt > 0){ g.v = .7*((y - g.last)/dt) + .3*g.v; g.last = y; g.lt = now; }
-    nextY = Math.max(Math.max(0, g.hh - (sheetFullH() - g.lf)), Math.min(g.hh, g.t0 + dy)); // nur bis „fast Vollbild“, nach unten bis ganz weg
+    // nur bis „fast Vollbild“, nach unten bis ganz weg. Darüber hinaus leichter Gummiband-Zug (Ferdinand 09.12.2026: zäh, höchstens ~28 px, federt beim Loslassen zurück)
+    var top = Math.max(0, g.hh - (sheetFullH() - g.lf)), raw = g.t0 + dy;
+    nextY = raw < top ? top - SHRB * (1 - Math.exp(-(top - raw) / 90)) : Math.min(g.hh, raw);
     if(!raf) raf = requestAnimationFrame(paint);
   }
   function end(y, tapToggles){
@@ -24485,7 +24503,10 @@ function sheetSnap(from, vis, v){
   grab.addEventListener("pointermove", function(e){
     if(!g || e.pointerId!==pid) return;
     move(e.clientY);
-    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} if(typeof kbAway==="function") kbAway(sheet); } // Ziehen: Tastatur geht mit weg
+    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} }
+    // Nur Ziehen NACH UNTEN nimmt die Tastatur mit (BEWEGUNG.md 5 Nr. 5). Nach oben bleibt sie offen: vorher ging sie auch beim Hochziehen zu,
+    // der Bereich wurde mitten im Ziehen neu gesetzt (kbFlip) → Zittern (Ferdinand 09.12.2026, Punkt 2)
+    if(g && g.moved && !g.kbz && e.clientY - g.y > 10){ g.kbz = true; if(typeof kbAway==="function") kbAway(sheet); }
   });
   function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.type==="pointercancel" ? g.last : e.clientY, !onTab); } // abgebrochen: letzte bekannte Fingerposition
   grab.addEventListener("pointerup", pend); grab.addEventListener("pointercancel", pend);
