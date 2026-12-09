@@ -707,6 +707,33 @@ await test("Effekte: Karte – Tageswechsel zeichnet die Route und lässt Punkte
   await rp(`MFX.on = false; true`);
 });
 
+await test("Effekte: Ortskarte seitlich wischen – links nächster, rechts voriger Stopp des Tages, ohne Nachbarn Gummiband; Bereich rastet mit Schwung ein", async () => {
+  await seed(); await page.waitForTimeout(400);
+  const cdp = await page.context().newCDPSession(page);
+  const swipe = async (pts) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:pts[0][0], y:pts[0][1]}]});
+    for(const p of pts.slice(1)){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:p[0], y:p[1]}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
+  const ids = await rp(`(function(){ setSheet("min"); var L = ord(cur).filter(function(x){ var p = P(x); return p && p.k!=="slot" && p.k!=="hotel" && hasLoc(p); }); select(L[0]); return L; })()`);
+  await page.waitForTimeout(700);
+  await page.waitForFunction(() => window.__rp(`!$("card").getAnimations().length`), null, {timeout:3000}).catch(() => {});
+  const y = Math.round(await rp(`$("card").getBoundingClientRect().top`)) + 60;
+  // rechts am ersten Stopp: Gummiband, bleibt
+  await rp(`FXLOG.length = 0; true`);
+  await swipe([[100, y], [140, y + 1], [200, y + 2], [260, y + 2]]); await page.waitForTimeout(450);
+  ok(await rp(`sel==="${ids[0]}" && FXLOG.indexOf("card-swipe") < 0 && !$("card").style.translate`), "Ohne vorigen Stopp gewechselt oder Karte bleibt verschoben");
+  // links: nächster Stopp, neue Karte gleitet herein
+  await swipe([[320, y], [280, y + 1], [200, y + 2], [120, y + 2], [60, y + 2]]); await page.waitForTimeout(700);
+  ok(await rp(`sel==="${ids[1]}" && FXLOG.indexOf("card-swipe") > -1`), "Wischen nach links zeigt nicht den nächsten Stopp: "+await rp(`JSON.stringify({sel:sel, log:FXLOG.join(), L:cardSwList(), card:$("card").getBoundingClientRect().top, y:${y}, top:(function(){ var e = document.elementFromPoint(200, ${y}); return e && (e.id || e.className); })()})`));
+  // kurzer, langsamer Zug: federt zurück
+  await swipe([[300, y], [290, y], [280, y], [270, y]]); await page.waitForTimeout(450);
+  ok(await rp(`sel==="${ids[1]}"`), "Kurzer Zug wechselt schon");
+  // rechts: zurück zum ersten
+  await swipe([[60, y], [120, y + 1], [200, y + 2], [280, y + 2], [330, y + 2]]); await page.waitForTimeout(700);
+  ok(await rp(`sel==="${ids[0]}"`), "Wischen nach rechts zeigt nicht den vorigen Stopp");
+  // Bereich rastet mit Schwung ein: schneller Wisch → kürzere Fahrt als nach Regel-Tempo
+  ok(await rp(`(function(){ var a = fxFling(400, 5), b = fxFling(400, 0); return a < b && a >= .16; })()`), "Schwung verkürzt die Fahrt nicht");
+});
+
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   let c = await symCheck();
@@ -9844,7 +9871,10 @@ await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antipp
   ok(!s0.hole.length, "Hintergrund nicht überall: "+s0.hole.join(" "));
   ok(s0.art > 150, "Collage zu klein: "+s0.art);
   await shot("anmeldung");
-  await page.locator("#acMail").focus(); await page.waitForTimeout(450);
+  await page.locator("#acMail").focus(); await page.waitForTimeout(300);
+  // unter Last kann das Verkleinern länger laufen: auf das Ende der Übergänge warten statt fester Zeit
+  await page.waitForFunction(() => !document.getAnimations().some(a => a.playState==="running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#gate")), null, {timeout:3000}).catch(() => {});
+  await page.waitForTimeout(60);
   const s1 = await st();
   ok(s1.art >= 110 && s1.art < s0.art && await rp(`$("gate").classList.contains("gi-kb") && !$("gate").classList.contains("gi-kb0")`), "Bild bleibt beim Antippen nicht (verkleinert) stehen: "+s1.art);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector("#gate .gi-art")).opacity==="1" && document.querySelector("#gate .gi-rec").getBoundingClientRect().height > 10), "Bild mit Feld nicht sichtbar");

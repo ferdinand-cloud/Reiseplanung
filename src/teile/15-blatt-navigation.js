@@ -12,13 +12,17 @@ function safeBottom(){ var p = $("sbProbe"); if(!p){ p = document.createElement(
 function sheetLow(){ var gh = grab ? grab.offsetHeight : 70; return Math.round(Math.max(PEEK, gh + 18) + safeBottom()); } // kleinste Höhe = Standardansicht (Reiter + Tagesüberschrift); darunter klappt es ein
 function sheetVisible(){ if(desktop.matches) return 0; var h = window.innerHeight; if(sheetPx && sheetState!=="min") return Math.max(sheetLow(), Math.min(sheetFullH(), sheetPx)); return sheetState==="min" ? minVisible() : sheetState==="peek" ? sheetLow() : sheetState==="full" ? sheetFullH() : Math.round(h*0.5); }
 function minVisible(){ var b = $("kvBar"); if(!b || !b.offsetHeight) b = $("sheetOpen"); if(!b || !b.offsetHeight) return MIN; /* Kartenansicht V1: #sheetOpen ist nur noch ein Knopf in der Leiste #kvBar – deren Oberkante zählt */ return Math.round(window.innerHeight - b.getBoundingClientRect().top + 6 + stsLift()); } // stsLift: Element der Startseite über der Planungsleiste (19b)
+var SHEETV = 0;
 function applySheet(){
   var body = $("body");
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
   var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - (sheetVisible() - sheetLift()));
   // gleiche Geschwindigkeit wie alles von unten (UPV px/s): Dauer nach Strecke
   var m = /,(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
-  sheet.style.transitionDuration = d ? Math.max(.18, Math.min(1.2, d/UPV)).toFixed(3)+"s" : "";
+  // Einrasten mit Schwung (R6-9): Fingertempo beim Loslassen (SHEETV, px/ms) bestimmt die Dauer, Apple-Kurve bremst weich an der Stufe
+  var vt = m ? (off < parseFloat(m[1]) ? -SHEETV : SHEETV) : 0; SHEETV = 0;
+  sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
+  sheet.style.transitionTimingFunction = d ? EASE.sheet : "";
   sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
   var pb = "calc("+(off+28)+"px + var(--sab))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
@@ -101,7 +105,7 @@ function sheetSnap(from, vis, v){
     if(raf){ cancelAnimationFrame(raf); raf = 0; }
     var G = g; g = null; sheetOverSync(null);
     if(!G.moved){ if(tapToggles) setSheet(sheetState==="full" ? "mid" : "full"); else applySheet(); return; }
-    noClick = Date.now();
+    noClick = Date.now(); SHEETV = G.v;
     setSheet(sheetSnap(G.from, G.hh + G.lf - Math.max(0, G.t0 + (y - G.y)), G.v));
   }
   // Knopf im eingeklappten Zustand: Tippen oder Hochwischen öffnet die Planung

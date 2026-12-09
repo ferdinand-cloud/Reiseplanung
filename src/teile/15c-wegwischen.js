@@ -101,19 +101,20 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
       if(!off || reduceMotion){ ctrlFollow(el, null); return; }
       el.style.setProperty("transition", "none", "important"); el.style.setProperty("transform", "translateY("+off+"px)", "important"); el.offsetHeight;
       ctrlFollow(el, off); $("ctrl").offsetHeight;
-      el.style.setProperty("transition", "transform "+Math.max(.12, off / UPV).toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform "+Math.max(.12, off / UPV).toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
-      setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, off / UPV * 1000 + 80); return; }
+      var du = fxFling(off, -v), tr = "transform "+du.toFixed(3)+"s "+EASE.sheet;   // Einrasten mit Schwung (R6-9)
+      el.style.setProperty("transition", tr, "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, tr);
+      setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, du * 1000 + 80); return; }
     var mh = shut && w.mini && !(w.isMini && w.isMini(el)) ? w.mini(el) : 0;
     if(mh && g.dy < g.h - mh + Math.min(120, mh * .6)){
-      var off2 = g.h - mh, d2 = reduceMotion ? 0 : Math.max(.12, Math.min(1.4, Math.abs(off2 - g.dy) / UPV)), dn2 = false;
+      var off2 = g.h - mh, d2 = fxFling(off2 - g.dy, v), dn2 = false;
       var fin2 = function(){ if(dn2) return; dn2 = true; w.setMini(el, true); clear(el, dim); };
       if(!d2){ fin2(); return; }
-      el.style.setProperty("transition", "transform "+d2.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important");
-      el.style.setProperty("transform", "translateY("+off2+"px)", "important"); ctrlFollow(el, off2, "transform "+d2.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
+      el.style.setProperty("transition", "transform "+d2.toFixed(3)+"s "+EASE.sheet, "important");
+      el.style.setProperty("transform", "translateY("+off2+"px)", "important"); ctrlFollow(el, off2, "transform "+d2.toFixed(3)+"s "+EASE.sheet);
       el.addEventListener("transitionend", function te2(e){ if(e.target===el){ el.removeEventListener("transitionend", te2); fin2(); } });
       setTimeout(fin2, d2 * 1000 + 80); return; }
     if(shut){
-      var rest = Math.max(0, g.h + 12 - g.dy), dur = reduceMotion ? 0 : Math.max(.12, Math.min(1.4, rest / UPV));
+      var rest = Math.max(0, g.h + 12 - g.dy), dur = fxFling(rest, v);
       var done = false, fin = function(){ if(done) return; done = true;
         try { g.s.w.close(el); } catch(e){}
         var still = el.isConnected && !el.hidden && el.getClientRects().length && !el.closest("[hidden]");
@@ -121,8 +122,8 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
           setTimeout(function(){ clear(el, dim); }, 340); }
         else clear(el, dim); };
       if(!dur){ fin(); return; }
-      el.style.setProperty("transition", "transform "+dur.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)", "important");
-      el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important"); ctrlFollow(el, g.h + 12, "transform "+dur.toFixed(3)+"s cubic-bezier(.3,.6,.5,1)");
+      el.style.setProperty("transition", "transform "+dur.toFixed(3)+"s "+EASE.sheet, "important");
+      el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important"); ctrlFollow(el, g.h + 12, "transform "+dur.toFixed(3)+"s "+EASE.sheet);
       if(dim){ dim.style.transition = "opacity "+dur.toFixed(3)+"s linear"; dim.style.opacity = "0"; }
       el.addEventListener("transitionend", function te(e){ if(e.target===el){ el.removeEventListener("transitionend", te); fin(); } });
       setTimeout(fin, dur * 1000 + 80);

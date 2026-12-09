@@ -442,3 +442,35 @@ function fxPageAway(S0){ if(!S0) return; var el = S0.el; if(el.isConnected && !e
   a.onfinish = function(){ g.remove(); }; setTimeout(function(){ g.remove(); }, 900); }
 function fxToMap(fn){ return function(){ var s0 = fxPageSnap(), r = fn.apply(this, arguments); try { fxPageAway(s0); } catch(e){} return r; }; }
 chShowPl = fxToMap(chShowPl); lsGoMap = fxToMap(lsGoMap);
+
+/* ---------- Einrasten mit Schwung (R6-9): übernimmt das Fingertempo beim Loslassen und bremst weich an der Stufe (Apple-Kurve, kein Nachschwingen).
+   dist = Reststrecke (px), v = Tempo in Zielrichtung (px/ms), base = Regel-Dauer (s, sonst 1050 px/s). Anfangstempo der Apple-Kurve = 2,25 × Strecke/Dauer. ---------- */
+function fxFling(dist, v, base){ dist = Math.abs(dist || 0); if(reduceMotion) return 0;
+  var d = base != null ? base : Math.max(.12, Math.min(1.4, dist / UPV));
+  if(v > .25 && dist > 0){ d = Math.max(.16, Math.min(d, dist * 2.25 / v / 1000)); fxLog("fling"); } return d; }
+
+/* ---------- Ortskarte seitlich wischen (R6-13): links = nächster, rechts = voriger Stopp desselben Tages; die Karte folgt dem Finger 1:1,
+   fährt mit Schwung hinaus, die nächste gleitet von der anderen Seite herein, die Karte fliegt zum Stopp. Ohne Nachbarn: Gummiband.
+   Hat Vorrang vor dem Seitenwischen vom Kartenrand (das ist bei offener Ortskarte ohnehin aus). ---------- */
+function cardSwList(){ var id = sel, dk = id && dayOf(id); if(!dk) return null; var L = ord(dk).filter(function(x){ var p = P(x); return p && p.k!=="slot" && p.k!=="hotel" && hasLoc(p) && !mapHid(x); });
+  var i = L.indexOf(id); return i < 0 ? null : {L:L, i:i}; }
+(function(){ var G = null, NOCL = 0;
+  function blocked(t){ return !!t.closest("input,textarea,select,[contenteditable],[role=slider],.grip,.sh-grip,[data-nowisch]") ||
+    (function(){ for(var n = t; n && n.id!=="card" && n!==document.body; n = n.parentElement){ var cs = getComputedStyle(n); if(n.scrollWidth > n.clientWidth + 2 && (cs.overflowX==="auto" || cs.overflowX==="scroll")) return true; } return false; })(); }
+  document.addEventListener("touchstart", function(e){ G = null; if(e.touches.length!==1 || desktop.matches) return; var c = $("card"); if(!c || c.hidden || !c.contains(e.target) || blocked(e.target)) return;
+    var S0 = cardSwList(); if(!S0) return; var p = e.touches[0]; G = {el:c, x0:p.clientX, y0:p.clientY, dx:0, on:0, S:S0, pts:[[performance.now(), p.clientX]], w:c.getBoundingClientRect().width}; }, {capture:true, passive:true});
+  document.addEventListener("touchmove", function(e){ if(!G) return; var p = e.touches[0], dx = p.clientX - G.x0, dy = p.clientY - G.y0;
+    if(!G.on){ if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if(Math.abs(dx) < Math.abs(dy) * 1.3){ G = null; return; } G.on = 1; try { G.el.getAnimations().forEach(function(a){ a.cancel(); }); } catch(x){} }
+    if(e.cancelable) e.preventDefault(); e.stopPropagation();
+    var has = dx < 0 ? G.S.i < G.S.L.length - 1 : G.S.i > 0; G.dx = has ? dx : dx * .28;   // ohne Nachbarn: Gummiband
+    G.el.style.translate = G.dx.toFixed(1)+"px 0"; var now = performance.now(); G.pts.push([now, p.clientX]); while(G.pts.length > 2 && now - G.pts[0][0] > 100) G.pts.shift(); }, {capture:true, passive:false});
+  function end(){ var g = G; G = null; if(!g || !g.on) return; NOCL = Date.now() + 400; var el = g.el, a = g.pts[0], b = g.pts[g.pts.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0;
+    var dir = g.dx < 0 ? 1 : -1, j = g.S.i + dir, nx = g.S.L[j], go = !!nx && wischGo(Math.abs(g.dx), g.w, -dir * v);
+    if(!go){ el.animate([{translate:g.dx+"px 0"}, {translate:"0 0"}], {duration:320, easing:EASE.sheet}); el.style.translate = ""; return; }
+    fxLog("card-swipe"); var out = -dir * (g.w + 24), du = fxFling(Math.abs(out - g.dx), Math.abs(v), .26) * 1000 || 1;
+    var an = el.animate([{translate:g.dx+"px 0"}, {translate:out+"px 0"}], {duration:du, easing:EASE.sheet, fill:"forwards"});
+    an.onfinish = function(){ el.style.translate = ""; select(nx); try { revealPoint(P(nx), 0, true); } catch(x){} an.cancel();
+      var c2 = $("card"); if(c2 && !c2.hidden && !reduceMotion) c2.animate([{translate:(-out * .6)+"px 0", opacity:.4}, {translate:"0 0", opacity:1}], {duration:340, easing:EASE.sheet}); }; }
+  document.addEventListener("touchend", end, {capture:true, passive:true}); document.addEventListener("touchcancel", end, {capture:true, passive:true});
+  document.addEventListener("click", function(e){ if(Date.now() < NOCL && $("card") && $("card").contains(e.target)){ e.preventDefault(); e.stopPropagation(); } }, true);
+})();
