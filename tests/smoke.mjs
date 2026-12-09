@@ -5337,6 +5337,31 @@ await test("Tastatur überall flüssig: Bereiche, Pop-ups, Foto-Kommentar, Menü
   }
 });
 
+await test("Tag wählen: zukünftiger Tag zeigt „Rückblick“ ausgegraut (keine Vorschau), Antippen nur Hinweis; heute und vorher öffnet der Rückblick", async () => {
+  await seed();
+  const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().order[ds[1].key] = ["p3"]; cur = ds[1].key; allD = ""; tab = "day"; window.__tk0 = todayKey; todayKey = function(){ return ds[0].key; }; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);
+  try {
+    await click("#k2h [data-act=daypop]"); await page.waitForTimeout(400);
+    const b = await rp(`(function(){ var b = $("catPop").querySelector(".dprc"); return b ? JSON.stringify({t:b.textContent, off:b.classList.contains("off"), dis:b.getAttribute("aria-disabled"), op:+getComputedStyle(b).opacity}) : "null"; })()`);
+    const r = JSON.parse(b);
+    ok(r && r.t==="Rückblick" && r.off && r.dis==="true" && r.op < 0.6, "Zukünftiger Tag: Rückblick nicht ausgegraut oder heißt noch Vorschau: "+b);
+    ok(!(await rp(`/Vorschau/.test($("catPop").textContent)`)), "„Vorschau“ steht noch im Tagesmenü");
+    await page.evaluate(() => document.querySelector("#catPop .dprc").click()); await page.waitForTimeout(300); // aria-disabled: Playwright-Klick wartet sonst
+    ok(!(await visible("#rc")), "Zukünftiger Tag: Rückblick öffnet trotzdem");
+    ok(await rp(`!$("toast").hidden && $("toast").textContent.indexOf(RCFUT) > -1`), "Kein Hinweis „"+await rp(`RCFUT`)+"“");
+    // heute: antippbar, heißt „Heute bisher“
+    await rp(`closeCatPop(); cur = "${k.A}"; renderAll(); true`); await page.waitForTimeout(200);
+    await click("#k2h [data-act=daypop]"); await page.waitForTimeout(400);
+    ok(await rp(`(function(){ var b = $("catPop").querySelector(".dprc"); return !!b && !b.classList.contains("off"); })()`), "Heute: Rückblick ausgegraut");
+    await click("#catPop .dprc"); await page.waitForTimeout(500);
+    ok(await visible("#rc"), "Heute: Rückblick öffnet nicht");
+    ok(await rp(`/Heute bisher/.test($("rc").querySelector(".rc-kick").textContent)`), "Heute: Überschrift nicht „Heute bisher“");
+    ok(await rp(`(function(){ var b = $("rc").querySelector(".rc-days [data-day=\\"${k.B}\\"]"); return !!b && b.classList.contains("rc-off"); })()`), "Im Rückblick: zukünftiger Tag nicht ausgegraut");
+    await page.evaluate((B) => document.querySelector(`#rc .rc-days [data-day="${B}"]`).click(), k.B); await page.waitForTimeout(300);
+    ok(await rp(`RC.key==="${k.A}"`), "Im Rückblick: zukünftiger Tag lässt sich öffnen");
+    await rp(`closeRecap(); true`);
+  } finally { await rp(`todayKey = window.__tk0; true`); }
+});
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);

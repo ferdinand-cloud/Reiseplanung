@@ -1656,7 +1656,7 @@ function dayMoreItems(dk, nStops){
   if(k2()){ // Aufbau 2E, Kopf C: Karte und Rückblick sind keine eigenen Knöpfe mehr
     var rc = dayByKey(dk) ? rcStops(dk) : {all:[]};
     if(!isRO() && tab!=="wish" && dViewOf()!=="j" && nStops) a.unshift(["rtoggle", "eye", routeAnyVisible() ? "Route auf der Karte ausblenden" : "Route auf der Karte zeigen"]);
-    if(rc.all.length) a.unshift(["recap", "play", rc.pre ? "Vorschau des Tages" : "Rückblick des Tages"]);
+    if(rc.all.length && !rcFut(dk)) a.unshift(["recap", "play", "Rückblick des Tages"]);
   }
   return a;
 }

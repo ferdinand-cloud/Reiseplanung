@@ -18,6 +18,11 @@ window.addEventListener("resize", markLegOverflow);
 /* ---------- Tagesrückblick: Karte mit animierter Route, Stationen, Fotos und Tagebuch pro Tag ---------- */
 var RC = {key:null, map:null, io:null, raf:0, ph:[], mks:[], drawn:false};
 function rcColor(D){ var v = getComputedStyle(document.documentElement).getPropertyValue("--c"+((D.i%7)+1)).trim(); return v || "#0A84FF"; }
+/* Rückblick erst ab dem Tag selbst (Ferdinand 09.12.2026, Punkt 3): zukünftige Tage zeigen „Rückblick“ ausgegraut, Antippen = kurzer Hinweis.
+   Heute heißt er „Heute bisher“. Eine „Vorschau“ gibt es nicht mehr. */
+var RCFUT = "Verfügbar, sobald der Tag begonnen hat";
+function rcFut(k){ return !!k && String(k) > todayKey(); }
+function rcFutHint(){ toast(RCFUT); }
 function rcStops(k){
   var all = ord(k).filter(function(id){ return P(id); }), done = all.filter(function(id){ return T().done[id]; });
   return {list: done.length ? done : all, pre: !done.length, all: all};
@@ -33,9 +38,9 @@ function rcHTML(k){
   var D = dayByKey(k), ds = days(), s = rcStops(k), list = s.list, ph = rcPhotos(list), J = (T().journal||{})[k] || {};
   var km = rcKm(D, list), hlId = J.hl ? list.filter(function(id){ return P(id).n===J.hl; })[0] : null;
   var heroPh = (hlId && photosOf(hlId)[0]) || (ph[0] && ph[0].ph) || "";
-  var kick = s.pre ? "Vorschau" : k===todayKey() ? "Heute bisher" : "Rückblick";
+  var kick = k===todayKey() ? "Heute bisher" : "Rückblick";
   var h = "<div class=\"rc-bar\"><button type=\"button\" class=\"rc-x rc-glass\" data-rc=\"close\" aria-label=\"Schließen\">×</button><div class=\"rc-days rc-glass\" role=\"tablist\" aria-label=\"Tag wählen\">"+
-    ds.map(function(d){ return "<button type=\"button\" role=\"tab\" data-rc=\"day\" data-day=\""+d.key+"\" aria-current=\""+(d.key===k)+"\">"+d.n+"<span class=\"d\">"+esc(d.wd)+"</span></button>"; }).join("")+"</div></div>";
+    ds.map(function(d){ return "<button type=\"button\" role=\"tab\" data-rc=\"day\" data-day=\""+d.key+"\" aria-current=\""+(d.key===k)+"\""+(rcFut(d.key) ? " class=\"rc-off\" aria-disabled=\"true\"" : "")+">"+d.n+"<span class=\"d\">"+esc(d.wd)+"</span></button>"; }).join("")+"</div></div>";
   h += "<section class=\"rc-hero"+(heroPh?" ph":"")+"\">"+(heroPh ? "<div class=\"rc-hbg\"><img data-ph=\""+heroPh+"\" alt=\"\"></div>" : "")+
     "<div class=\"rc-in\"><div class=\"rc-kick rc-rv\"><i></i>"+kick+" · "+esc(T().name)+"</div>"+
     "<div class=\"rc-big rc-rv\" style=\"--dl:.08s\">Tag "+D.n+"</div><div class=\"rc-date rc-rv\" style=\"--dl:.14s\">"+esc(D.title)+"</div>"+
@@ -71,7 +76,7 @@ function rcHTML(k){
   if(J.text) h += "<section class=\"rc-sec\"><h2 class=\"rc-h rc-rv\">Tagebuch</h2><div class=\"rc-quote rc-glass rc-rv\">"+esc(J.text)+"</div></section>";
   // weiter
   var nx = ds[D.i+1];
-  h += "<section class=\"rc-sec\">"+(nx ? "<button type=\"button\" class=\"rc-next rc-glass rc-rv\" data-rc=\"day\" data-day=\""+nx.key+"\"><span><small>Nächster Tag</small><b>Tag "+nx.n+" · "+esc(nx.title)+"</b></span><span class=\"ar\">→</span></button>"
+  h += "<section class=\"rc-sec\">"+(nx ? "<button type=\"button\" class=\"rc-next rc-glass rc-rv"+(rcFut(nx.key) ? " rc-off\" aria-disabled=\"true" : "")+"\" data-rc=\"day\" data-day=\""+nx.key+"\"><span><small>Nächster Tag</small><b>Tag "+nx.n+" · "+esc(nx.title)+"</b></span><span class=\"ar\">→</span></button>"
     : "<button type=\"button\" class=\"rc-next rc-glass rc-rv\" data-rc=\"trip\"><span><small>Ende der Reise</small><b>Rückblick auf die ganze Reise</b></span><span class=\"ar\">→</span></button>")+"</section><div class=\"rc-end\"></div></div>";
   RC.ph = ph.map(function(x){ return x.ph; });
   return h;
@@ -166,10 +171,10 @@ function openRecap(k){
     var pgOf = function(){ return el.querySelector(".rc-pg"); };
     el.addEventListener("touchmove", function(e){ if(!dsw || e.touches.length!==1) return; var t = e.touches[0], dx = t.clientX - dsw.x, dy = t.clientY - dsw.y;
       if(dsw.h===null){ if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return; dsw.h = Math.abs(dx) > Math.abs(dy)*1.5; if(!dsw.h){ dsw = null; return; } }
-      var ds = days(), D = dayByKey(RC.key), nb = D && ds[D.i + (dx < 0 ? 1 : -1)], pg = pgOf(); if(!pg) return;
+      var ds = days(), D = dayByKey(RC.key), nb = D && ds[D.i + (dx < 0 ? 1 : -1)], pg = pgOf(); if(nb && rcFut(nb.key)) nb = null; if(!pg) return;
       pg.style.transition = "none"; pg.style.transform = "translateX("+(nb ? dx : dx*0.25)+"px)"; dsw.dx = dx; }, {passive:true});
     var dend = function(){ if(!dsw || !dsw.h){ dsw = null; return; } var s0 = dsw, dx = s0.dx || 0; dsw = null;
-      var ds = days(), D = dayByKey(RC.key), nb = D && ds[D.i + (dx < 0 ? 1 : -1)], pg = pgOf(), W = el.clientWidth || window.innerWidth; if(!pg) return;
+      var ds = days(), D = dayByKey(RC.key), nb = D && ds[D.i + (dx < 0 ? 1 : -1)], pg = pgOf(), W = el.clientWidth || window.innerWidth; if(nb && rcFut(nb.key)) nb = null; if(!pg) return;
       if(nb && (Math.abs(dx) > 80 || (Math.abs(dx) > 40 && Date.now() - s0.t < 250))){
         pg.style.transition = "transform .2s cubic-bezier(.4,0,.6,1)"; pg.style.transform = "translateX("+(dx < 0 ? -W : W)+"px)";
         setTimeout(function(){
@@ -559,7 +564,7 @@ function rcClick(e){
   var a = t.getAttribute("data-rc");
   if(a==="close") closeRecap();
   else if(a==="trip"){ if(trcOpen()) closeRecap(); else { closeRecap(); openTripRecap(); } }
-  else if(a==="day"){ var k = t.getAttribute("data-day"); if(k!==RC.key) renderRecap(k); }
+  else if(a==="day"){ var k = t.getAttribute("data-day"); if(rcFut(k)){ rcFutHint(); return; } if(k!==RC.key) renderRecap(k); }
   else if(a==="ph"){ e.stopPropagation(); RC.lbFrom = t; var rph = t.getAttribute("data-ph"), rpid = phPlace(rph) || (t.closest("[data-pid]") && t.closest("[data-pid]").getAttribute("data-pid"));
     if(!rpid || !P(rpid)) return; pvCm = false; jp = {pid:rpid, dk:dayOf(rpid) || RC.key, view:rph, list:RC.ph.slice(), ret:"recap"}; renderJPop(); }
   else if(a==="mapmove" && RC.map){
