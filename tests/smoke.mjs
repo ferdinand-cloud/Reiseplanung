@@ -536,7 +536,7 @@ await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile gr
   const old = await page.evaluate(() => { let n = []; for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; } for(const r of rs){ if(r.selectorText && /:active/.test(r.selectorText) && /scale\(\.9/.test(r.cssText) && !/lt-c|lyk-c|chi-c|cha-rx|rc-mo|rc-strip/.test(r.selectorText)) n.push(r.selectorText); } } return n; });
   ok(!old.length, "Alte :active-Verkleinerung: "+old.join(" | "));
   // Bereich von unten: Apple-Kurve
-  await rp(`openSearch()`); await page.waitForTimeout(120);
+  await rp(`openSearch()`); await page.waitForFunction(() => /animation-timing-function/.test(document.querySelector("#srchPop .ag-card.srch").getAttribute("style") || ""), null, {timeout:3000}).catch(() => {});
   ok(/cubic-bezier\(0\.32, 0\.72, 0, 1\)/.test(await page.evaluate(() => getComputedStyle(document.querySelector("#srchPop .ag-card.srch")).animationTimingFunction)), "Suche fährt nicht mit der Apple-Kurve ein");
   await rp(`closeSearch(); true`);
 });
@@ -546,10 +546,10 @@ await test("Effekte: Laden atmet (Skelett), Zähler rollen, Fotos blenden ein, O
   ok(/sk-row/.test(await rp(`skel(3)`)) && await rp(`(skel(4).match(/sk-row/g)||[]).length`)===4, "Skelett falsch");
   // Zähler: gleicher Schlüssel, neue Zahl → geänderte Ziffern rollen, danach wieder reiner Text
   await rp(`var d = document.createElement("div"); d.id = "rlT"; d.innerHTML = "<b data-roll=\\"t:x\\">12</b>"; document.body.appendChild(d); true`); await page.waitForTimeout(50);
-  await rp(`document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:x\\">13</b>"; true`); await page.waitForTimeout(60);
-  const r1 = await rp(`(function(){ var b = document.querySelector("#rlT b"); return {rl:b.querySelectorAll(".rl").length, t:b.textContent, a:b.querySelector(".rl") ? b.querySelector(".rl").getAnimations().length : 0}; })()`);
-  ok(r1.rl===1 && r1.t==="13" && r1.a===1, "Ziffer rollt nicht: "+JSON.stringify(r1));
-  await page.waitForTimeout(700);
+  await rp(`FXLOG.length = 0; document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:x\\">13</b>"; true`); await page.waitForTimeout(30);
+  const r1 = await rp(`(function(){ var b = document.querySelector("#rlT b"); return {rl:b.querySelectorAll(".rl").length, t:b.textContent, log:FXLOG.join()}; })()`);
+  ok(r1.rl===1 && r1.t==="13" && /roll/.test(r1.log), "Ziffer rollt nicht: "+JSON.stringify(r1));
+  await page.waitForFunction(() => window.__rp(`document.querySelector("#rlT b").innerHTML==="13"`), null, {timeout:4000}).catch(() => {});
   ok(await rp(`document.querySelector("#rlT b").innerHTML`)==="13", "Nach dem Rollen kein reiner Text");
   await rp(`document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:y\\">5</b>"; true`); await page.waitForTimeout(60);
   ok(!(await rp(`document.querySelectorAll("#rlT .rl").length`)), "Erstes Erscheinen rollt");
@@ -603,7 +603,7 @@ await test("Effekte: Bereich auf Bereich – Ortskarte tritt hinter Ort-Details 
   await rp(`openJPop("p1", dayOf("p1")); true`);
   await page.waitForFunction(() => window.__rp(`STK.length===1 && Math.abs(parseFloat(getComputedStyle($("card")).scale) - .93) < .01`), null, {timeout:4000}).catch(() => {});
   const st = await rp(`(function(){ var c = $("card"), cs = getComputedStyle(c); return {sc:cs.scale, f:cs.filter, stk:STK.length}; })()`);
-  ok(st.stk===1 && Math.abs(parseFloat(st.sc) - .93) < .01 && /brightness/.test(st.f), "Ortskarte tritt nicht zurück: "+JSON.stringify(st)+await rp(`JSON.stringify({card:stkVis($("card")), cls:$("jPop").className, sh:stkSheets().map(function(e){ return e.id || e.className; }), an:getComputedStyle(document.querySelector("#jPop .jp-wrap")||document.body).animationName, cr:$("card").getBoundingClientRect().bottom, H:innerHeight})`));
+  ok(st.stk===1 && Math.abs(parseFloat(st.sc) - .93) < .01 && /brightness/.test(st.f), "Ortskarte tritt nicht zurück: "+JSON.stringify(st)+await rp(`JSON.stringify({card:stkVis($("card")), cls:$("jPop").className, sh:stkSheets().map(function(e){ return e.id || e.className; }), an:getComputedStyle(document.querySelector("#jPop .jp-wrap")||document.body).animationName, stk:STK.map(function(k){ return [k.u.id, k.u.isConnected, k.u.hasAttribute("data-stk"), k.u===$("card"), k.t.className, getComputedStyle(k.u).scale]; }), cst:$("card").getAttribute("style"), cr:$("card").getBoundingClientRect().bottom, H:innerHeight})`));
   await shot("effekte-bereich-auf-bereich");
   await rp(`closeJPop(); true`);
   await page.waitForFunction(() => window.__rp(`!STK.length && ["none","1"].indexOf(getComputedStyle($("card")).scale) > -1`), null, {timeout:4000}).catch(() => {});
@@ -4299,7 +4299,7 @@ await test("Pop-up-Menüs „Ruhige Glasliste“: +-Menü und ⋯-Menüs mit Gla
   await seed();
   const look = (id) => rp(`(function(){ var m = document.getElementById("${id}"), s = getComputedStyle(m), b = [].slice.call(m.querySelectorAll(":scope > button:not(.cm-del)")), a = m.querySelector(":scope > button > .ai:not(.on)");
     return {r:s.borderRadius, bf:s.backdropFilter, n:b.length, w:b.map(function(x){ return getComputedStyle(x).fontWeight; }), sep:b.slice(1).filter(function(x){ return getComputedStyle(x, "::before").display!=="none"; }).length,
-      aibg:a ? getComputedStyle(a).backgroundColor : "", aiw:a ? a.getBoundingClientRect().width : 0}; })()`);
+      aibg:a ? getComputedStyle(a).backgroundColor : "", aiw:a ? a.offsetWidth : 0}; })()`);   // Layoutbreite: während das Menü federnd aufgeht, ist die sichtbare Breite kurz größer
   const chk = (v, wo) => { ok(v.n > 1, wo+": keine Einträge"); ok(v.r==="22px", wo+": Ecken nicht 22: "+v.r); ok(/blur\(40px\)/.test(v.bf), wo+": kein Glas: "+v.bf);
     ok(v.sep===0, wo+": Trennlinien zwischen Einträgen"); ok(v.w.every(w => w==="500"), wo+": Schrift nicht 500: "+v.w); ok(v.aibg==="rgba(0, 0, 0, 0)" && v.aiw <= 22, wo+": Symbol im Kasten: "+JSON.stringify(v)); };
   await rp(`openAddPop(); true`); await page.waitForTimeout(150);
