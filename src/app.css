@@ -8497,3 +8497,8 @@ body.k2e.nbu .top{opacity:0;pointer-events:none}
 .ag-pg .ag-out{margin-top:0}
 .ag-pg .ag-out .ag-row b{color:var(--del,#C4584F);font-weight:500}
 .ag-pg > p.note{margin:8px 16px 4px;font:400 13px/1.4 var(--f-body);color:var(--muted)}
+/* Freunde-Bereich (Ferdinand 10.12.2026): feste Höhe – beim Umschalten Freunde · Abos · Anfragen · Gruppen bleibt die Oberkante stehen;
+   der Griff sitzt im festen Kopf und scrollt nicht mit weg */
+body.k2e #acctPop.bupop[data-v=friends] > .ag-card[data-fr]{height:min(100%,calc(100dvh - env(safe-area-inset-top,0px) - 56px)) !important}
+#acctPop.bupop > .ag-card[data-fr]::before{display:none}
+#acctPop.bupop > .ag-card[data-fr] .fr-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42)}

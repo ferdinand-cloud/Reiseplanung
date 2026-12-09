@@ -11886,6 +11886,22 @@ await test("Freunde-Bereich (09.12.): Design Helles Glas (Hinzufügen · Umschal
   ok(await rp(`$("acctPop").hidden && !document.body.classList.contains("nbu") && getComputedStyle(document.querySelector(".top")).opacity==="1"`), "Leiste kommt nach dem Schließen nicht wieder");
 });
 
+await test("Freunde-Bereich (10.12.): feste Höhe beim Umschalten Freunde · Abos · Anfragen · Gruppen, Griff bleibt beim Scrollen im festen Kopf", async () => {
+  await seed(); await rp(`PROF = {name:"ich"}; FR.friends = "abcdefghijklmnop".split("").map(function(c){ return {uid:"u"+c, name:"Person "+c}; }); openProfile(); true`); await page.waitForTimeout(500);
+  await page.locator("#profView [data-act=openfriends]").first().click();
+  await page.waitForFunction(() => window.__rp(`!$("acctPop").hidden && !document.querySelector("#acctPop .ag-card").getAnimations().length`), null, {timeout:4000}).catch(() => {});
+  const top = () => rp(`Math.round(document.querySelector("#acctPop .ag-card").getBoundingClientRect().top)`);
+  const t0 = await top(), tops = [];
+  for(const sel of ["[data-act=frtab][data-v=ing]", "[data-act=frtab][data-v=req]", "[data-act=frmain][data-v=grp]", "[data-act=frmain][data-v=fol]"]){
+    await page.locator("#acctPop "+sel).first().click(); await page.waitForTimeout(30); tops.push(await top());
+  }
+  ok(tops.every(t => t===t0), "Oberkante springt beim Umschalten: "+t0+" → "+tops);
+  await page.locator("#acctPop [data-act=frtab][data-v=fol]").first().click(); await page.waitForTimeout(200);
+  await rp(`document.querySelector("#acctPop .ag-card").scrollTop = 400; true`); await page.waitForTimeout(200);
+  const g = await rp(`(function(){ var c = document.querySelector("#acctPop .ag-card"), h = c.querySelector(".fr-head"), a = getComputedStyle(h, "::before"); return {sc:c.scrollTop, card:getComputedStyle(c, "::before").display, hg:a.content!=="none" && a.width==="36px", d:Math.round(h.getBoundingClientRect().top - c.getBoundingClientRect().top)}; })()`);
+  ok(g.sc > 100 && g.card==="none" && g.hg && Math.abs(g.d) <= 1, "Griff scrollt mit weg: "+JSON.stringify(g));
+});
+
 await test("Schalter wie iOS (09.12.): 51 × 31, nur der Schalter reagiert (Zeile ohne Rückmeldung), Knopf gleitet auch nach Neuzeichnen per CSS-Übergang", async () => {
   await seed(); await rp(`PROF = {name:"ich"}; accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
   const sz = await rp(`(function(){ var t = document.querySelector('#acctPop [data-act=recshare] .sw-mini'), r = t.getBoundingClientRect(), a = getComputedStyle(t, "::after"); return [Math.round(r.width), Math.round(r.height), parseFloat(a.width)]; })()`);
