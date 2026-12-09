@@ -1123,7 +1123,11 @@ var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==
 var KBFLOAT = "#jpMenu, .addmenu, .tripmenu";
 function kbPredH(){ var q = innerWidth > innerHeight ? 1 : 0; return KBVH[q] || Math.round(innerHeight * (q ? 0.4 : 0.5)); }
 // Die App-Seite selbst scrollt nie. Schiebt iOS sie für die Tastatur hoch, sofort zurück – sonst rutschen Leiste und Köpfe aus dem Bild.
-window.addEventListener("scroll", function(){ if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); }, {passive:true});
+// Ausnahme KBFREE: Wechselt die Tastatur bei offenem Feld die Höhe (Emoji), scrollt iOS die Seite selbst ein Stück, um das Feld zu zeigen.
+// Sofort zurücksetzen hieße gegen die laufende iOS-Bewegung arbeiten → iOS setzt neu an, die Seite schaukelt (?kbdiag IMG_3390:
+// sY kurz 4–5, vT 11/16/5/11/8/14/4/5/0). Dann iOS ausrollen lassen; der Chat holt die Seite danach einmal weich zurück (chKbSettle).
+var KBRS = {n:0, v:0};
+window.addEventListener("scroll", function(){ if(window.scrollY > 0 || window.pageYOffset > 0){ if(Date.now() < KBFREE) return; KBRS.n++; KBRS.v = window.scrollY; window.scrollTo(0, 0); } }, {passive:true});
 function isTypeField(el){ if(!el || !el.tagName) return false; var tg = el.tagName; if(tg==="TEXTAREA" || tg==="SELECT") return true; if(tg!=="INPUT") return false; return !/^(checkbox|radio|button|submit|range|file|color|hidden)$/.test(el.type); }
 function scrollParent(el){ for(var n = el.parentElement; n && n!==document.body; n = n.parentElement){ var oy = getComputedStyle(n).overflowY; if((oy==="auto" || oy==="scroll") && n.scrollHeight > n.clientHeight) return n; } return null; }
 /* feste Kopf-/Fußleisten (position:sticky) im Scrollbereich – sie verdecken oben/unten einen Streifen (z. B. „Abbrechen · Reise anlegen“) */
@@ -1157,7 +1161,7 @@ function ensureVis(el){
     if(kb && vv) KBVH[innerWidth > innerHeight ? 1 : 0] = vv.height;   // für die Vorhersage beim nächsten Antippen
     // iOS schiebt die ganze Seite hoch, wenn das Feld sonst unter der Tastatur läge: dann rutschen die Hauptleiste und Köpfe aus dem Bild.
     // Die App-Seite selbst scrollt nie – also sofort zurück; Pop-ups und Chat sitzen ohnehin über der Tastatur.
-    if(kbh > 120 && (window.scrollY > 0 || window.pageYOffset > 0)) window.scrollTo(0, 0);
+    if(kbh > 120 && (window.scrollY > 0 || window.pageYOffset > 0) && Date.now() >= KBFREE) window.scrollTo(0, 0);
     document.querySelectorAll(".kbpin").forEach(function(ov){
       var card = ov._kbc;
       // Feld verlassen: festhalten, bis die Tastatur wirklich zu ist – dann Lage und Größe in EINER Bewegung zurück
@@ -1283,7 +1287,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
   document.body.appendChild(box);
   function log(ev){ var ae = document.activeElement, r = ae && ae!==document.body && ae.getBoundingClientRect ? ae.getBoundingClientRect() : null, vt = vv ? vv.offsetTop : 0;
     if(ev==="focusin") f0 = Date.now();
-    L.push(((Date.now() - f0)+"").padStart(5)+" "+ev.padEnd(8)+" iH"+innerHeight+" vH"+(vv ? Math.round(vv.height) : "-")+" vT"+Math.round(vt)+" sY"+Math.round(scrollY)+(r ? " f"+Math.round(r.top - vt)+"–"+Math.round(r.bottom - vt) : "")+(document.body.classList.contains("chkb") ? " c"+(document.documentElement.style.getPropertyValue("--chtop") || "-").replace("px","")+(typeof CHKB!=="undefined" && CHKB.rs ? " R"+CHKB.rs+"/"+Math.round(CHKB.rsv) : "") : ""));
+    L.push(((Date.now() - f0)+"").padStart(5)+" "+ev.padEnd(8)+" iH"+innerHeight+" vH"+(vv ? Math.round(vv.height) : "-")+" vT"+Math.round(vt)+" sY"+Math.round(scrollY)+(r ? " f"+Math.round(r.top - vt)+"–"+Math.round(r.bottom - vt) : "")+(document.body.classList.contains("chkb") ? " c"+(document.documentElement.style.getPropertyValue("--chtop") || "-").replace("px","")+(typeof CHKB!=="undefined" && CHKB.rs ? " R"+CHKB.rs+"/"+Math.round(CHKB.rsv) : "") : "")+(KBRS.n ? " W"+KBRS.n+"/"+Math.round(KBRS.v) : "")+(Date.now() < KBFREE ? " F" : ""));
     if(L.length > 18) L.shift(); box.textContent = L.join("\n"); }
   ["focusin", "focusout"].forEach(function(n){ document.addEventListener(n, function(){ log(n); }, true); });
   window.addEventListener("scroll", function(){ log("wscroll"); }, {passive:true});

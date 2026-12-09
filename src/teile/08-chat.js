@@ -1394,6 +1394,12 @@ function chTyping(){ var el = $("chView"), ae = document.activeElement; return !
 // Dauer wie die iPhone-Tastatur: Kurve (.38,.7,.125,1) über 0,5 s (Apple-Entwicklerforum 48088: Tastatur-Kurve mit doppelter Dauer;
 // Ferdinand 09.12.: mit 0,3/0,25 s lief der Chat der Tastatur auf beiden Wegen voraus)
 var CHKBT = 500;
+var KBFREE = 0;   // bis zu dieser Zeit darf iOS die Seite selbst scrollen (Tastatur wechselt die Höhe), siehe 09-profil.js
+// nach dem Höhenwechsel: hat iOS die Seite ein Stück gescrollt, einmal zurück – sichtbar weich (Inhalt startet um den Betrag höher und gleitet)
+function chKbSettle(){ var s = window.scrollY || window.pageYOffset || 0; if(s < 1) return; window.scrollTo(0, 0);
+  var conv = document.querySelector("#chView .ch-conv"); if(!conv || reduceMotion || !conv.animate) return;
+  var c = parseFloat(getComputedStyle($("chView")).getPropertyValue("--cht")) || 0;
+  conv.animate([{transform:"translateY("+(c - s).toFixed(1)+"px)"}, {transform:"translateY("+c+"px)"}], {duration:250, easing:"cubic-bezier(.38,.7,.125,1)"}); }
 function chMvEls(conv, box){ var kids = [].slice.call(conv.children), i = kids.indexOf(box); return kids.slice(i + 1).filter(function(x){ return !x.hidden && x.getClientRects().length; }); }
 function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); CHKB.shOn = false;
   var conv = el.querySelector(".ch-conv"), box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
@@ -1434,8 +1440,8 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   // ~300 ms, ?kbdiag IMG_3388/3389). Folgt die App jedem Zwischenwert per transform, bewegt sie das Feld, iOS rechnet neu nach → beide
   // schaukeln sich auf (Zittern). Daher: in dieser Phase die Verschiebung NICHT nachführen, erst wenn iOS fertig ist einmal übernehmen.
   var now = Date.now();
-  if(!first && CHKB.cur && Math.abs(CHKB.cur - h) >= 1){ CHKB.hc = now; clearTimeout(CHKB.ht); CHKB.ht = setTimeout(function(){ CHKB.lv = ""; if(CHKB.on) chVV(); }, 520); }
-  if(!first && CHKB.hc && now - CHKB.hc < 500) t = CHKB.tl || 0;
+  if(!first && CHKB.cur && Math.abs(CHKB.cur - h) >= 1){ CHKB.hc = now; KBFREE = now + 650; clearTimeout(CHKB.ht); CHKB.ht = setTimeout(function(){ KBFREE = 0; CHKB.lv = ""; if(CHKB.on){ chKbSettle(); chVV(); } else if(window.scrollY > 0) window.scrollTo(0, 0); }, 680); }
+  if(!first && CHKB.hc && now - CHKB.hc < 660) t = CHKB.tl || 0;
   CHKB.tl = t;
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");
