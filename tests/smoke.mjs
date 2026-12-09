@@ -12415,6 +12415,7 @@ await test("Kartenknöpfe Aufbau 2E: KI rund mit Tavi unten links, rechts nur We
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
   ok((await page.locator("#k2ai img.tavi-ic").count())===1 && !/KI/.test(await page.locator("#k2ai").innerText()) && await visible("#k2ai"), "KI-Knopf unten zeigt nicht Tavi");
   ok((await page.locator('#navTools [data-act=navai] img.tavi-ic').count())===1, "KI in der Navigation ohne Tavi");
+  await shot("kartenknoepfe-tavi");
   const mess = () => page.evaluate(() => [...document.querySelectorAll("#ctrl .cg")].filter(g => g.getBoundingClientRect().width).map(g => { const cs = getComputedStyle(g), r = g.getBoundingClientRect();
     return {w:Math.round(r.width), h:Math.round(r.height), rad:parseFloat(cs.borderTopLeftRadius), bg:cs.backgroundColor, bf:cs.backdropFilter, btn:[...g.querySelectorAll("button")].filter(b => b.getBoundingClientRect().width).map(b => b.id)}; }));
   for(const th of ["light", "dark", null]){
