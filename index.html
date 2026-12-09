@@ -8308,6 +8308,11 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .chm-row > span{flex:1;text-align:left}
 .chpv-menu .chm-row > span{order:0}.chpv-menu .chm-row > i{order:1}
 .chm-head .chm-av{margin:0 4px 0 0 !important}
+/* Tagesleiste: Wischen von rechts nach links = Entfernen (Ferdinand 09.12.2026, wie überall), dahinter gedämpft rot, über der Schwelle kräftiger */
+#kvPlan .kvp-r.kvsw{overflow:hidden;border-radius:12px}
+#kvPlan .kvp-r.kvsw::before{content:"Entfernen";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;border-radius:12px;background:rgba(118,118,128,.16);color:var(--muted);font:600 13px/1 var(--f-body);transition:background-color .22s ease,color .22s ease}
+#kvPlan .kvp-r.kvsw.far::before{background:#C4584F;color:#fff}
+#kvPlan .kvp-r.kvsw .kvp-st{position:relative;z-index:1;background:var(--sheet,#fff)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -9552,7 +9557,8 @@ function tripPurgeSubs(id){
   var ref = tripRef(id), n = 0;
   function wipe(c){ return ref.collection(c).limit(50).get().then(function(qs){
     if(!qs.size) return;
-    return Promise.all(qs.docs.map(function(d){ return d.ref.delete().then(function(){ n++; }, function(){ return "x"; }); })).then(function(r){ if(r.indexOf("x") < 0 && qs.size===50) return wipe(c); });
+    return Promise.all(qs.docs.map(function(d){ // Fotos in Storage zuerst (solange die Reise noch da ist, prüfen die Regeln die Rolle)
+      return (c==="photos" && d.data && (d.data()||{}).st ? fstDel(id, d.id) : Promise.resolve()).then(function(){ return d.ref.delete(); }).then(function(){ n++; }, function(){ return "x"; }); })).then(function(r){ if(r.indexOf("x") < 0 && qs.size===50) return wipe(c); });
   }, function(){}); }
   return ["photos", "comments", "pcomments", "loc", "share"].reduce(function(pr, c){ return pr.then(function(){ return wipe(c); }); }, Promise.resolve()).then(function(){ return n; });
 }
@@ -10672,6 +10678,8 @@ function wipeMine(id){
     ids.forEach(function(x){ if(t.capt) delete t.capt[x]; delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); });
     if(t.cover && t.cover.ph && ids.indexOf(t.cover.ph) > -1) delete t.cover;
     save(); acctTrack(); return acctFlushTrip(id).then(function(){ return docs; });
+  }).then(function(docs){ // Dateien in Storage mitlöschen (st-Fotos)
+    return Promise.all(docs.map(function(d){ return d.data && (d.data()||{}).st ? fstDel(id, d.id).catch(function(){}) : null; })).then(function(){ return docs; });
   }).then(del).then(function(){
     return Promise.all((ed ? ["comments", "pcomments"] : ["comments"]).map(function(c){ return ref.collection(c).where("by", "==", me).get().then(function(qs){ return qs.docs; }); }));
   }).then(function(r){ return del([].concat.apply([], r)); }).then(function(){ return n; });
@@ -10781,7 +10789,7 @@ function muellClean(){
     var t = S.trips[r.id]; if(isViewerOf(r.id)) return;
     var ph = (r.lost||[]).slice();
     if(t && r.keys) muellCleanTrip(t).forEach(function(x){ if(ph.indexOf(x) < 0) ph.push(x); });
-    ph.forEach(function(x){ delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); jobs.push(phCol(r.id).doc(x).delete().catch(function(){})); });
+    ph.forEach(function(x){ delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); jobs.push(phCol(r.id).doc(x).delete().then(function(){ return fstDel(r.id, x); }).catch(function(){})); });
   });
   save(); renderAll();
   Promise.all(jobs).then(function(){ setTimeout(function(){ MUELL = null; refreshSettings(); toast("Reste entfernt", false); }, 1500); });
@@ -15817,7 +15825,10 @@ function dlAllData(){
   var jobs = [];
   if(fbDb){
     Object.keys(S.trips||{}).forEach(function(id){ if(isViewerOf(id)) return;
-      jobs.push(tripRef(id).collection("photos").where("by", "==", me).get().then(function(qs){ if(qs.size) out.fotos[id] = qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }); }, function(){ miss.push("Fotos „"+tripName(id)+"“"); })); });
+      jobs.push(tripRef(id).collection("photos").where("by", "==", me).get().then(function(qs){ if(!qs.size) return;
+        // Fotos in Storage (st) für die Sicherung mit laden
+        return Promise.all(qs.docs.map(function(d){ var v = Object.assign({id:d.id}, d.data()); if(v.data || !v.st) return v;
+          return fstLoad(id, d.id).then(function(x){ v.data = x; return v; }, function(){ miss.push("Foto "+d.id); return v; }); })).then(function(l){ out.fotos[id] = l; }); }, function(){ miss.push("Fotos „"+tripName(id)+"“"); })); });
     (typeof CH!=="undefined" ? CH.list : []).forEach(function(c){
       jobs.push(fbDb.collection("chats").doc(c.id).collection("msgs").orderBy("at").get().then(function(qs){
         out.chats.push({id:c.id, name:c.grp ? chGrpName(c) : atn(chName(chOther(c))), gruppe:!!c.grp, nachrichten:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}); }, function(){ miss.push("Chat"); })); });
@@ -27024,6 +27035,24 @@ function idbDo(mode, fn){ return idbDo1(mode, fn).catch(function(e){ phDB = null
 function phQueue(){ try { return JSON.parse(lsGet("rp-ph-q")||'{"up":[],"del":[]}'); } catch(e){ return {up:[], del:[]}; } }
 function phSaveQ(q){ lsSet("rp-ph-q", JSON.stringify(q)); netUi(); }
 function phCol(tid){ return tripRef(tid || S.cur).collection("photos"); }
+/* ---------- Fotos in Firebase Storage (09.12.2026, docs Plan „Fotos nach Storage“) ----------
+   Datei: trips/{reise}/fotos/{fotoId} (JPEG). Foto-Dokument trägt dann st:1 statt data.
+   Laden NUR über getBlob (Storage-Regeln prüfen Rolle in der Reise und privat/shareTo),
+   NIE Download-Links (getDownload…URL): solche Links sind öffentlich und gelten dauerhaft.
+   ST_ON schaltet das Hochladen neuer Fotos nach Storage ein; Lesen von st-Fotos geht immer. */
+var ST_ON = true, fstInst = null; // an seit 09.12.2026 (Storage us-central1, Regeln (1), CORS eingerichtet)
+function fstGet(){
+  if(fstInst) return fstInst;
+  if(!fb || !window.rpStorage) return null;
+  try { fstInst = window.rpStorage.getStorage(fb._delegate || fb); } catch(e){ fstInst = null; }
+  return fstInst;
+}
+function fstRef(tid, id){ var s = fstGet(); return s && tid && id ? window.rpStorage.ref(s, "trips/"+tid+"/fotos/"+id) : null; }
+function d2blob(d){ var i = d.indexOf(","), b = atob(d.slice(i+1)), u = new Uint8Array(b.length); for(var k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return new Blob([u], {type:"image/jpeg"}); }
+function blob2d(b){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).replace(/^data:[^;,]*/, "data:image/jpeg")); }; r.onerror = function(){ rej(r.error); }; r.readAsDataURL(b); }); }
+function fstUp(tid, id, d){ var r = fstRef(tid, id); if(!r) return Promise.reject(new Error("Storage nicht verfügbar")); return window.rpStorage.uploadBytes(r, d2blob(d), {contentType:"image/jpeg"}); }
+function fstLoad(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.reject(new Error("Storage nicht verfügbar")); return window.rpStorage.getBlob(r, 4*1024*1024).then(blob2d); }
+function fstDel(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.resolve(); return window.rpStorage.deleteObject(r).catch(function(e){ if(e && e.code==="storage/object-not-found") return; throw e; }); }
 var PHERR = {}, PHMEM = {};
 function phGet(id){
   if(PHC[id]) return Promise.resolve(PHC[id]);
@@ -27036,9 +27065,12 @@ function phGet(id){
     var denied = false;
     var tryAt = function(i){
       if(i >= tids.length){ PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
-      return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || !v.data) return tryAt(i+1);
-        PHC[id] = v.data; delete PHERR[id]; idbDo("readwrite", function(st){ st.put({id:id, data:v.data, place:v.place, trip:v.trip}); }).catch(function(){}); return v.data; },
-        function(e){ if(/permission/i.test((e && (e.code||e.message))||"")) denied = true; return tryAt(i+1); });
+      var miss = function(e){ if(/permission|unauthorized/i.test((e && (e.code||e.message))||"")) denied = true; return tryAt(i+1); };
+      return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || (!v.data && !v.st)) return tryAt(i+1);
+        // st = Datei liegt in Storage (Laden über die Regeln, kein öffentlicher Link)
+        return (v.data ? Promise.resolve(v.data) : fstLoad(d.ref.parent.parent.id, id)).then(function(data){
+          PHC[id] = data; delete PHERR[id]; idbDo("readwrite", function(st){ st.put({id:id, data:data, place:v.place, trip:v.trip}); }).catch(function(){}); return data; }, miss); },
+        miss);
     };
     return tryAt(0);
   }).catch(function(e){ PHERR[id] = "Fehler: "+(e && e.message || e); return null; });
@@ -27363,8 +27395,11 @@ function phFlush(){
   phBusy = true;
   var ups = q.up.filter(function(id){ return CAPQ.indexOf(id) < 0; }), dels = q.del.slice();
   if(!ups.length && !dels.length){ phBusy = false; return; }
-  Promise.all(ups.map(function(id){ return idbDo("readonly", function(st){ return st.get(id); }).catch(function(){ return null; }).then(function(r){ r = r || PHMEM[id]; if(!r) return; var tid = gidFor(r.trip||S.cur); if(!KNOWN[tid]) throw new Error("Reise noch nicht im Konto"); return phCol(tid).doc(id).set({data:r.data, place:r.place||"", trip:tid, by:acct.user.uid, at:Date.now(), shareTo:phShareTo(id), priv:isPrivPh(id, r.place)}); }).then(function(){ var q2 = phQueue(); q2.up = q2.up.filter(function(x){ return x!==id; }); phSaveQ(q2); }); })
-    .concat(dels.map(function(id){ return phCol(S.cur).doc(id).delete().then(function(){ var q2 = phQueue(); q2.del = q2.del.filter(function(x){ return x!==id; }); phSaveQ(q2); }); })))
+  Promise.all(ups.map(function(id){ return idbDo("readonly", function(st){ return st.get(id); }).catch(function(){ return null; }).then(function(r){ r = r || PHMEM[id]; if(!r) return; var tid = gidFor(r.trip||S.cur); if(!KNOWN[tid]) throw new Error("Reise noch nicht im Konto"); var meta = {place:r.place||"", trip:tid, by:acct.user.uid, at:Date.now(), shareTo:phShareTo(id), priv:isPrivPh(id, r.place)};
+      // neu: erst die Datei nach Storage, dann das Dokument mit st:1; geht Storage nicht, wie bisher mit data im Dokument
+      var viaSt = ST_ON && fstGet() ? fstUp(tid, id, r.data).then(function(){ return true; }, function(e){ errNote("Storage-Upload: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return false; }) : Promise.resolve(false);
+      return viaSt.then(function(ok){ return phCol(tid).doc(id).set(Object.assign(ok ? {st:1} : {data:r.data}, meta)); }); }).then(function(){ var q2 = phQueue(); q2.up = q2.up.filter(function(x){ return x!==id; }); phSaveQ(q2); }); })
+    .concat(dels.map(function(id){ return phCol(S.cur).doc(id).delete().then(function(){ return fstDel(S.cur, id).catch(function(){}); }).then(function(){ var q2 = phQueue(); q2.del = q2.del.filter(function(x){ return x!==id; }); phSaveQ(q2); }); })))
     .then(function(){ phBusy = false; }, function(){ phBusy = false; setTimeout(phFlush, 20000); });
 }
 function jAppend(ids, focus){
@@ -32703,21 +32738,37 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
   function end(cancel){ var R = KVRD; if(!R) return; KVRD = null; kvDragOn(false); eat = Date.now() + 600;
     if(cancel){ kvDropOff(); return; }
     if(!R.out){ kvDropAt(R.x, R.y, R.id); kvDropOff(); if(!$("kvPlan").hidden) kvPlanRender(); return; }
-    kvDropOff(); var p = P(R.id), D = dayByKey(dayOf(R.id) || cur); if(!p) return;
+    kvDropOff(); kvRowAsk(R.id); }
+  // gleiche Rückfrage für Herausziehen und Wischen von rechts nach links (Ferdinand 09.12.2026: Löschen = überall rechts→links)
+  function kvRowAsk(id, back){ var p = P(id), D = dayByKey(dayOf(id) || cur); if(!p){ if(back) back(); return; }
     askChoice("„"+(p.n || "Ort")+"“ aus "+(D ? "Tag "+D.n : "dem Tag")+" entfernen?", "", [
-      {lbl:"Nach Gemerkt", sub:"Bleibt in der Reise", fn:function(){ unplan(R.id); renderAll(); }},
-      {lbl:"Löschen", sub:"Aus der Reise entfernen", cls:"del", fn:function(){ deletePlace(R.id); }}]); }
+      {lbl:"Nach Gemerkt", sub:"Bleibt in der Reise", fn:function(){ unplan(id); renderAll(); }},
+      {lbl:"Löschen", sub:"Aus der Reise entfernen", cls:"del", fn:function(){ deletePlace(id); }}]);
+    if(back){ var cf = $("cfPop"), mo = new MutationObserver(function(){ if(cf.hidden){ mo.disconnect(); back(); } }); mo.observe(cf, {attributes:true, attributeFilter:["hidden"]}); } }
+  /* Wischen von rechts nach links auf einem Ort der Leiste: Zeile folgt dem Finger, dahinter gedämpft rot „Entfernen“; über die Wisch-Schwelle
+     (Hälfte oder Schwung, wischGo) → Rückfrage; Abbrechen oder Entscheidung → Zeile gleitet zurück. Nach rechts passiert nichts. */
+  var sw = null;
+  function swMove(x, y){ var dx = x - sw.x; if(!sw.on){ if(Math.abs(dx) < 8 && Math.abs(y - sw.y) < 8) return false; if(Math.abs(dx) <= Math.abs(y - sw.y)){ sw = null; return false; } sw.on = true; lpStop(); sw.r.classList.add("kvsw"); sw.st.style.transition = "none"; }
+    var now = performance.now(); sw.v = (sw.lx - x) / Math.max(1, now - sw.lt); sw.lx = x; sw.lt = now;
+    sw.dx = Math.max(0, -dx); sw.st.style.transform = "translate3d("+(-sw.dx).toFixed(1)+"px,0,0)"; sw.r.classList.toggle("far", sw.dx > sw.r.offsetWidth * WISCH.half); return true; }
+  function swEnd(){ var S0 = sw; sw = null; if(!S0 || !S0.on) return; eat = Date.now() + 400;
+    var back = function(){ S0.st.style.transition = "transform .3s "+EASE.sheet; S0.st.style.transform = ""; S0.r.classList.remove("far");
+      setTimeout(function(){ S0.st.style.transition = ""; S0.r.classList.remove("kvsw"); }, 320); };
+    if(wischGo(S0.dx, S0.r.offsetWidth, S0.v)){ S0.st.style.transition = "transform .2s "+EASE.sheet; S0.st.style.transform = "translate3d("+(-S0.r.offsetWidth)+"px,0,0)"; kvRowAsk(S0.r.getAttribute("data-id"), back); }
+    else back(); }
 
   document.addEventListener("click", function(e){ if(Date.now() < eat && e.target.closest && e.target.closest("#kvPlan")){ e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener("contextmenu", function(e){ if((lp || KVRD) && e.target.closest && e.target.closest("#kvPlan")) e.preventDefault(); });
   document.addEventListener("selectstart", function(e){ if(lp || KVRD) e.preventDefault(); }, true); // iOS: Halten soll nicht markieren
   function noSel(){ try { var g = window.getSelection && window.getSelection(); if(g && g.rangeCount) g.removeAllRanges(); } catch(e){} }
-  document.addEventListener("touchstart", function(e){ if(e.touches.length!==1 || KVRD){ lpStop(); return; } var r = row(e.target); if(r) lpStart(r, e.touches[0].clientX, e.touches[0].clientY, "t"); }, {passive:true});
+  document.addEventListener("touchstart", function(e){ sw = null; if(e.touches.length!==1 || KVRD){ lpStop(); return; } var r = row(e.target); if(!r) return; var t = e.touches[0];
+    lpStart(r, t.clientX, t.clientY, "t"); sw = {r:r, st:r.querySelector(".kvp-st"), x:t.clientX, y:t.clientY, lx:t.clientX, lt:performance.now(), v:0, dx:0, on:false}; if(!sw.st) sw = null; }, {passive:true});
   document.addEventListener("touchmove", function(e){ var t = e.touches[0];
     if(KVRD && KVRD.pid==="t"){ if(e.cancelable) e.preventDefault(); move(t.clientX, t.clientY); return; }
+    if(sw && swMove(t.clientX, t.clientY)){ if(e.cancelable) e.preventDefault(); return; }
     if(lp && (Math.abs(t.clientX - lp.x) > 8 || Math.abs(t.clientY - lp.y) > 8)) lpStop(); }, {passive:false});
-  document.addEventListener("touchend", function(){ lpStop(); if(KVRD && KVRD.pid==="t") end(false); });
-  document.addEventListener("touchcancel", function(){ lpStop(); if(KVRD && KVRD.pid==="t") end(true); });
+  document.addEventListener("touchend", function(){ lpStop(); swEnd(); if(KVRD && KVRD.pid==="t") end(false); });
+  document.addEventListener("touchcancel", function(){ lpStop(); if(sw){ sw.dx = 0; sw.v = 0; swEnd(); } if(KVRD && KVRD.pid==="t") end(true); });
   document.addEventListener("pointerdown", function(e){ if(e.pointerType==="touch" || e.button>0) return; var r = row(e.target); if(r) lpStart(r, e.clientX, e.clientY, e.pointerId); });
   document.addEventListener("pointermove", function(e){ if(e.pointerType==="touch") return; if(KVRD && KVRD.pid===e.pointerId){ move(e.clientX, e.clientY); return; }
     if(lp && lp.pid===e.pointerId && (Math.abs(e.clientX - lp.x) > 8 || Math.abs(e.clientY - lp.y) > 8)) lpStop(); });

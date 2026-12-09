@@ -1,0 +1,10 @@
+{
+  "name": "reiseplan-fotos-umzug",
+  "private": true,
+  "description": "Einmaliger Umzug der Reisefotos aus Firestore (Base64 in trips/{reise}/photos/{id}.data) nach Cloud Storage (trips/{reise}/fotos/{id}). Läuft nur als GitHub Action mit Freigabe.",
+  "type": "module",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  }
+}

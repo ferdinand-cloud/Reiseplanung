@@ -591,6 +591,8 @@ function wipeMine(id){
     ids.forEach(function(x){ if(t.capt) delete t.capt[x]; delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); });
     if(t.cover && t.cover.ph && ids.indexOf(t.cover.ph) > -1) delete t.cover;
     save(); acctTrack(); return acctFlushTrip(id).then(function(){ return docs; });
+  }).then(function(docs){ // Dateien in Storage mitlöschen (st-Fotos)
+    return Promise.all(docs.map(function(d){ return d.data && (d.data()||{}).st ? fstDel(id, d.id).catch(function(){}) : null; })).then(function(){ return docs; });
   }).then(del).then(function(){
     return Promise.all((ed ? ["comments", "pcomments"] : ["comments"]).map(function(c){ return ref.collection(c).where("by", "==", me).get().then(function(qs){ return qs.docs; }); }));
   }).then(function(r){ return del([].concat.apply([], r)); }).then(function(){ return n; });
@@ -700,7 +702,7 @@ function muellClean(){
     var t = S.trips[r.id]; if(isViewerOf(r.id)) return;
     var ph = (r.lost||[]).slice();
     if(t && r.keys) muellCleanTrip(t).forEach(function(x){ if(ph.indexOf(x) < 0) ph.push(x); });
-    ph.forEach(function(x){ delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); jobs.push(phCol(r.id).doc(x).delete().catch(function(){})); });
+    ph.forEach(function(x){ delete PHC[x]; idbDo("readwrite", function(st){ st.delete(x); }).catch(function(){}); jobs.push(phCol(r.id).doc(x).delete().then(function(){ return fstDel(r.id, x); }).catch(function(){})); });
   });
   save(); renderAll();
   Promise.all(jobs).then(function(){ setTimeout(function(){ MUELL = null; refreshSettings(); toast("Reste entfernt", false); }, 1500); });

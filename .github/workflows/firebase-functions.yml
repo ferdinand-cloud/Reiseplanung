@@ -4,12 +4,21 @@
 # - Jeder Lauf wartet auf Ferdinands Klick „Approve“ (GitHub-Umgebung „produktion“ mit Pflicht-Freigabe).
 # - Fremd-Actions per Commit-Hash festgenagelt, firebase-tools mit fester Version.
 # Startet nur bei Änderungen in functions/ auf main oder von Hand.
+# Von Hand zusätzlich: Fotos nach Storage umziehen (tools/fotos-umzug, Plan „Fotos nach Storage“ 09.12.2026) –
+#   fotos-zaehlen = nur lesen; fotos-kopieren = Dateien nach Storage, Bild bleibt in Firestore. Gelöscht wird nichts.
+#   Läuft hier, weil die schlüssellose Anmeldung nur für diese Datei gilt; auch das wartet auf Ferdinands Freigabe.
 name: Firebase Functions
 on:
   push:
     branches: [main]
-    paths: ["functions/**", "firebase.json", ".github/workflows/firebase-functions.yml"]
+    paths: ["functions/**", "firebase.json"]
   workflow_dispatch:
+    inputs:
+      aufgabe:
+        description: "Was soll passieren?"
+        type: choice
+        default: functions-hochladen
+        options: [functions-hochladen, fotos-zaehlen, fotos-kopieren]
 concurrency:
   group: firebase-functions
   cancel-in-progress: false
@@ -23,6 +32,7 @@ env:
   FIREBASE_TOOLS: firebase-tools@15.38.1
 jobs:
   pruefen:
+    if: github.event_name == 'push' || inputs.aufgabe == 'functions-hochladen'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -78,3 +88,29 @@ jobs:
       - name: Aufräumen
         if: always()
         run: rm -f functions/.env
+  fotos:
+    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.aufgabe, 'fotos-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: produktion          # Pflicht-Freigabe durch Ferdinand
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Anmeldung bei Google (ohne Schlüssel)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+      - name: Abhängigkeiten
+        working-directory: tools/fotos-umzug
+        run: npm ci
+      - name: Fotos ${{ inputs.aufgabe }}
+        working-directory: tools/fotos-umzug
+        env:
+          MODUS: ${{ inputs.aufgabe }}
+        run: node umzug.mjs "${MODUS#fotos-}"

@@ -488,6 +488,33 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
   await cdp.detach();
 });
+await test("Wischrichtung einheitlich (09.12.): Tagesleiste rechts→links fragt Gemerkt/Löschen (wie überall), nach rechts nichts", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  const ids = async () => rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()`);
+  const cdp = await page.context().newCDPSession(page);
+  const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y, id:1}]});
+  const swipe = async (x0, y, dxs) => { await T("touchStart", x0, y); for(const d of dxs){ await T("touchMove", x0 + d, y + 1); await page.waitForTimeout(16); } };
+  await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300);
+  const o0 = (await ids()).split(","), id1 = o0[0];
+  const r = await rp(`(function(){ var b = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]").getBoundingClientRect(); return [b.right - 20, b.top + b.height/2, b.width]; })()`);
+  // nach rechts: nichts
+  await swipe(r[0] - 140, r[1], [12, 40, 80, 120]); await T("touchEnd"); await page.waitForTimeout(400);
+  ok(await rp(`$("cfPop") ? $("cfPop").hidden : true`) && (await ids())===o0.join(), "Tagesleiste: Wischen nach rechts löst etwas aus");
+  // nach links über die Hälfte: Rückfrage, erst nach Bestätigung entfernt
+  await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]);
+  ok(await rp(`document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]").classList.contains("kvsw")`), "Tagesleiste: Zeile folgt dem Wischen nicht");
+  await T("touchEnd"); await page.waitForTimeout(400);
+  ok(await visible("#cfPop .cf-card") && await rp(`/Nach Gemerkt/.test($("cfPop").textContent) && /Löschen/.test($("cfPop").textContent)`), "Tagesleiste: keine Rückfrage nach dem Wischen");
+  ok((await ids()).split(",").indexOf(id1) > -1, "Tagesleiste: schon vor der Bestätigung entfernt");
+  await shot("tagesleiste-wischen-rueckfrage");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(450);
+  ok((await ids())===o0.join() && await rp(`(function(){ var r = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]"); return !r || !r.classList.contains("kvsw"); })()`), "Tagesleiste: Abbrechen lässt den Ort nicht stehen/Zeile nicht zurück");
+  await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]); await T("touchEnd"); await page.waitForTimeout(400);
+  await click("#cfPop [data-ci=\"1\"]"); await page.waitForTimeout(400);
+  ok(!(await rp(`!!P("${id1}")`)), "Tagesleiste: „Löschen“ löscht den Ort nicht");
+  await rp(`kvPlanClose(); true`);
+  await cdp.detach();
+}, {safe:{top:47, bottom:34}});
 await test("Kartenansicht V1: Unterwegs zeigt im kleinen Plan Etappen mit Routenoptionen und startet die Navigation je Stopp", async () => {
   await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
   await click("#kvTop [data-act=tripmode][data-v=view]"); await page.waitForTimeout(400);
@@ -1291,6 +1318,50 @@ await test("NYC-Busdaten (bus.json) und U-Bahn-Fahrplan (nyc-sched.json) nur bei
   ok(await rp(`(function(){ var si = -1; NET.s.forEach(function(s, i){ if(si < 0 && /Times Sq-42 St/.test(s[0])) si = i; }); return si > -1 && departures(si, "2026-10-22", 8*3600, 5).length > 0; })()`), "Keine Abfahrten nach dem Laden des Fahrplans");
 });
 
+await test("Fotos in Storage: Hochladen als Datei (st:1 ohne data), Laden über getBlob, Löschen, nie öffentliche Links", async () => {
+  await seed();
+  // kein öffentlicher Dauer-Link in der App (getDownloadURL wäre für jeden mit dem Link lesbar)
+  ok(!fs.readFileSync(path.join(ROOT, "index.html"), "utf8").includes("getDownloadURL("), "App nutzt getDownloadURL");
+  ok(fs.readFileSync(path.join(ROOT, "firebase.js"), "utf8").includes("/*@@firebase-storage 12.19.0@@*/"), "Storage-Teil fehlt in firebase.js");
+  const r = await rp(`(function(){
+    var FILES = {}, log = [], docs = {}, keep = {fb:fb, fbDb:fbDb, ST_ON:ST_ON, rs:window.rpStorage, user:acct.user, known:JSON.stringify(KNOWN)};
+    window.rpStorage = {getStorage:function(){ return {s:1}; }, ref:function(s, p){ return {p:p}; },
+      uploadBytes:function(r, b, m){ log.push("up:"+r.p+":"+m.contentType+":"+b.type); return b.arrayBuffer().then(function(a){ FILES[r.p] = a; }); },
+      getBlob:function(r){ log.push("get:"+r.p); return FILES[r.p] ? Promise.resolve(new Blob([FILES[r.p]], {type:"image/jpeg"})) : Promise.reject({code:"storage/unauthorized"}); },
+      deleteObject:function(r){ log.push("del:"+r.p); delete FILES[r.p]; return Promise.resolve(); }};
+    var mkDoc = function(tid, id){ var k = tid+"/"+id; return {id:id, get:function(){ return Promise.resolve({exists:!!docs[k], data:function(){ return docs[k]; }, ref:{parent:{parent:{id:tid}}}}); },
+      set:function(v){ docs[k] = v; return Promise.resolve(); }, delete:function(){ delete docs[k]; return Promise.resolve(); }}; };
+    fb = {_delegate:{}}; fstInst = null; ST_ON = true; acct.user = {uid:"u_me"}; KNOWN[S.cur] = 1;
+    var qy = function(){ var o = {where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      get:function(){ return Promise.resolve({docs:[], size:0, empty:true, forEach:function(){}}); }}; return o; };
+    var any = function(id){ var o = qy(); o.id = id; o.get = function(){ return Promise.resolve({exists:false, data:function(){ return null; }}); }; o.set = o.update = o.delete = function(){ return Promise.resolve(); }; o.collection = function(){ return col(); }; return o; };
+    var col = function(ph){ var o = qy(); o.doc = function(id){ return ph ? mkDoc(ph, id) : any(id); }; return o; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; },
+      collection:function(n){ if(n!=="trips") return col(); var o = col(); o.doc = function(tid){ var d = any(tid); d.collection = function(c){ return c==="photos" ? col(tid) : col(); }; return d; }; return o; }};
+    var d0 = "data:image/jpeg;base64,"+btoa("JPEGTESTDATEN-"+"x".repeat(200));
+    var id = "ph_sttest"; PHMEM[id] = {id:id, data:d0, place:"", trip:S.cur};
+    var q = phQueue(); q.up.push(id); phSaveQ(q); phBusy = false;
+    var restore = function(){ fb = keep.fb; fbDb = keep.fbDb; ST_ON = keep.ST_ON; window.rpStorage = keep.rs; acct.user = keep.user; KNOWN = JSON.parse(keep.known); fstInst = null; delete PHMEM[id]; delete PHC[id]; };
+    phFlush();
+    return new Promise(function(res){ var n = 0; (function wait(){ if(docs[S.cur+"/"+id] || ++n > 50) return res(); setTimeout(wait, 50); })(); }).then(function(){
+      var doc = docs[S.cur+"/"+id] || {};
+      var out = {st:doc.st, hasData:"data" in doc, up:log.slice()};
+      delete PHC[id]; return idbDo("readwrite", function(st){ st.delete(id); }).catch(function(){}).then(function(){ return phGet(id); }).then(function(got){
+        out.same = got===d0; out.get = log.filter(function(x){ return /^get:/.test(x); });
+        // fremdes Foto ohne Recht: Fehlermeldung „Kein Zugriff“
+        docs[S.cur+"/ph_fremd"] = {st:1}; return phGet("ph_fremd"); }).then(function(g2){ out.denied = g2===null && /Kein Zugriff/.test(PHERR.ph_fremd||"");
+        var q2 = phQueue(); q2.del.push(id); phSaveQ(q2); phBusy = false; phFlush();
+        return new Promise(function(res){ setTimeout(res, 300); }); }).then(function(){ out.del = log.filter(function(x){ return /^del:/.test(x); }); out.docGone = !docs[S.cur+"/"+id]; restore(); return out; },
+        function(e){ restore(); return {err:String(e && e.message || e)}; });
+    });
+  })()`);
+  ok(!r.err, "Fehler: "+r.err);
+  ok(r.st===1 && !r.hasData, "Dokument hat nicht st:1 ohne data: "+JSON.stringify(r));
+  ok(r.up.length===1 && /^up:trips\/[^/]+\/fotos\/ph_sttest:image\/jpeg:image\/jpeg$/.test(r.up[0]), "Hochladen falsch: "+JSON.stringify(r.up));
+  ok(r.same && r.get.length===1, "Laden über getBlob liefert nicht dasselbe Bild: "+JSON.stringify(r));
+  ok(r.denied, "Fehlendes Recht wird nicht als „Kein Zugriff“ gemeldet");
+  ok(r.del.length===1 && r.docGone, "Löschen entfernt Datei/Dokument nicht: "+JSON.stringify(r));
+});
 await test("Fehlerfänger: Fehler und abgelehnte Promises landen im Fehlerprotokoll (Einstellungen, Kopieren, Senden-Schalter)", async () => {
   await seed();
   await rp(`localStorage.removeItem("rp-err"); setTimeout(function(){ throw new Error("Testfehler A"); }, 0); Promise.reject(new Error("Testfehler B")); true`);
