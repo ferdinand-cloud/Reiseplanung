@@ -686,11 +686,13 @@ function openSrSrc(btn){
    Ferdinand 09.12.2026 („Suche auf Gemerkt-Grundlage neu bauen“): gleiche Höhen, gleiches Ziehen, gleiche Tastatur, gleiches Feld und ×.
    #srchPop wird dafür in #body eingehängt (KVSR) und dort per display:contents wie der Inhalt von Gemerkt angezeigt; sonst (Laptop, quer) wie bisher. */
 var KVSR = false, KVSRHOME = null;
+// nur wenn die Karte wirklich vorne liegt (keine Vollbildseite wie Planer/Ziele darüber) – sonst wie bisher als eigene Ebene über der Seite
+function kvMapFree(){ var e = document.elementFromPoint(innerWidth/2, innerHeight*.3); return !e || !!e.closest("#map,#sheet,#kvTop,#kvSel,#kvLine,#ctrl,#kvBar,.k2dock,#k2ai,#srchPop"); }
 function kvSrOn(){ return KVSR && typeof kvCapOn==="function" && kvCapOn(); }
 function srMount(){ var el = $("srchPop"), b = $("body"); if(!el || !b) return; if(!KVSRHOME){ KVSRHOME = {p:el.parentNode, n:el.nextSibling}; } if(el.parentNode!==b){ b.innerHTML = ""; b.appendChild(el); b.scrollTop = 0; } }
 function srUnmount(){ var el = $("srchPop"); KVSR = false; if(!el) return; el.classList.remove("kvsr"); if(KVSRHOME && el.parentNode!==KVSRHOME.p){ KVSRHOME.p.insertBefore(el, KVSRHOME.n && KVSRHOME.n.parentNode===KVSRHOME.p ? KVSRHOME.n : null); } }
 function openSearch(focus, day){ srch.day = day || ""; var el = $("srchPop");
-  if(typeof kvCapOn==="function" && kvCapOn()){ KVSR = true; el.classList.remove("sh-on", "kv-sw", "kv-hi"); el.classList.add("srsh", "kvsr"); el.hidden = false; el.innerHTML = ""; srMount(); renderSearch(false); renderSheet(); if(sheetState==="min" || sheetState==="peek") setSheet("mid"); if(typeof kvLoop==="function") kvLoop();
+  if(typeof kvCapOn==="function" && kvCapOn() && (KVSR || kvMapFree())){ KVSR = true; el.classList.remove("sh-on", "kv-sw", "kv-hi"); el.classList.add("srsh", "kvsr"); el.hidden = false; el.innerHTML = ""; srMount(); renderSearch(false); renderSheet(); if(sheetState==="min" || sheetState==="peek") setSheet("mid"); if(typeof kvLoop==="function") kvLoop();
     if(focus){ var i = $("srchIn"); if(i){ try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } } return; }
   el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
 // keep: Umschalten auf Gemerkt/Plan – der Bereich bleibt offen und auf seiner Höhe

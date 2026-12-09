@@ -919,7 +919,7 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   Object.assign(sw, await rp(`var d = $("fxSw"), w = d.firstChild, o = {a:__swa, b:getComputedStyle(w.querySelector(".nt-swr")).backgroundColor, sv:getComputedStyle(w.querySelector(".nt-swr svg")).transform}; d.remove(); o`));
   ok(/rgba\(118, 118, 128/.test(sw.a) && /rgb\(196, 88, 79\)/.test(sw.b) && sw.sv==="none", "Wisch-Fläche färbt sich nicht gedämpft: "+JSON.stringify(sw));
   // Route unterwegs ruhig (R2-18) und Tastatur-Kurve (R6-14)
-  ok(await rp(`var d = document.createElement("div"); d.innerHTML = "<svg><path class=\\"nv-flow\\" d=\\"M0 0L9 9\\"/></svg><div class=\\"kbdock\\"></div>"; document.body.appendChild(d); var an = getComputedStyle(d.querySelector(".nv-flow")).animationName, tf = getComputedStyle(d.querySelector(".kbdock")).transitionTimingFunction; d.remove(); an==="none" && /0\\.38, 0\\.7, 0\\.125, 1/.test(tf)`), "Route wandert noch oder Tastatur-Kurve fehlt");
+  ok(await rp(`var d = document.createElement("div"); d.innerHTML = "<svg><path class=\\"nv-flow\\" d=\\"M0 0L9 9\\"/></svg><div class=\\"kbdock\\"></div>"; document.body.appendChild(d); var an = getComputedStyle(d.querySelector(".nv-flow")).animationName; d.remove(); an==="none" && KBEASE==="cubic-bezier(.38,.7,.125,1)" && KBT===500 && getComputedStyle(document.documentElement).getPropertyValue("--kbease").trim()==="cubic-bezier(.38,.7,.125,1)"`), "Route wandert noch oder Tastatur-Kurve (kbFlip 0,5 s) fehlt");
 });
 
 
@@ -5183,17 +5183,70 @@ await test("Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur na
     ok(y1 + 30 <= VH && y1 < y0 - 100, name+": Feld nicht über der Tastatur "+JSON.stringify({y0, y1, VH}));
     // Tastatur geht zu: Fokus weg, iOS meldet die neue Höhe erst am Ende
     const ys = await page.evaluate(async (s) => { const f = document.activeElement, c = f.closest(".pop-card,.ag-card,.sh-card") || f; const ct0 = Math.round(c.getBoundingClientRect().y); f.blur(); const out = [[0, Math.round(f.getBoundingClientRect().y), ct0]]; const t0 = performance.now();
-      while(performance.now() - t0 < 420){ await new Promise(r => requestAnimationFrame(r)); out.push([Math.round(performance.now() - t0), Math.round(f.getBoundingClientRect().y), Math.round(c.getBoundingClientRect().y)]); } return out; }, fsel);
+      while(performance.now() - t0 < 620){ await new Promise(r => requestAnimationFrame(r)); out.push([Math.round(performance.now() - t0), Math.round(f.getBoundingClientRect().y), Math.round(c.getBoundingClientRect().y)]); } return out; }, fsel);
     const at = ms => (ys.find(p => p[0] >= ms) || ys[ys.length-1])[1];
     ok(Math.min(...ys.map(p => p[1])) >= y1 - 2, name+": Feld springt beim Schließen erst nach oben: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
     const ct = ys.map(p => p[2]), cEnd = ct[ct.length-1];
     ok(Math.max(...ct) <= Math.max(ct[0], cEnd) + 4, name+": Oberkante der Fläche springt beim Schließen: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
     ok(at(250) > y1 + 40, name+": Feld bewegt sich nicht gleich mit der Tastatur: "+JSON.stringify(ys.filter((p, i) => i % 3===0)));
-    ok(Math.abs(at(400) - y0) <= 3, name+": Feld nach 0,4 s nicht unten angekommen "+JSON.stringify({y0, end:at(400)}));
+    ok(Math.abs(at(580) - y0) <= 3, name+": Feld nach 0,58 s nicht unten angekommen (Tastatur-Tempo 0,5 s) "+JSON.stringify({y0, end:at(580)}));
     await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await settle();
     const y2 = (await fl.boundingBox()).y;
-    ok(Math.abs(y2 - at(400)) <= 4, name+": Feld springt nach dem Schließen der Tastatur nochmal "+JSON.stringify({mid:at(400), end:y2}));
+    ok(Math.abs(y2 - at(580)) <= 4, name+": Feld springt nach dem Schließen der Tastatur nochmal "+JSON.stringify({mid:at(580), end:y2}));
     await rp(close+"; 1").catch(() => {}); await page.waitForTimeout(150);
+  }
+});
+
+await test("Tastatur überall flüssig: Bereiche, Pop-ups, Foto-Kommentar, Menüs, Reise-Suche und Anmeldung setzen die Endlage nur einmal und gleiten per transform (0,5 s, Ferdinand 09.12.)", async () => {
+  // REGEL TASTATUR-FLÜSSIG (docs/BEWEGUNG.md): nie Höhe/Abstand Bild für Bild ändern (jedes Bild Layout → ruckelt auf dem iPhone), sondern
+  // Endlage einmal setzen und sichtbar per transform gleiten, auf und zu gleich lang wie die Tastatur (≈ 0,5 s).
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; 1`);
+  const H = page.viewportSize().height, VH = H - 336;
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
+  const PH = `window.__log = []; var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); }, set:function(){ return Promise.resolve(); }, add:function(){ return Promise.resolve(); }, delete:function(){ return Promise.resolve(); },
+      where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }}; return o; };
+    fbDb = Object.assign(mk(""), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }}); acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"Ferdinand_V"}; phSocial = function(){ return true; };
+    CMTS = {}; CMTS["ph:ph_a"] = [{id:"c1", pid:"ph:ph_a", text:"Sieht lecker aus", by:"u_anna", at:Date.now() - 7200000, col:"comments"}]; openJPop("p4", dayOf("p4"), "ph_a")`;
+  const cases = [
+    ["KI", `openAiChat()`, "#aiTa", `var a = $("aiPop"); if(a && !a.hidden) a.click()`],
+    ["Passwort", `pwOpen("")`, "#pwNew2", `pwClose()`],
+    ["Neues Ziel", `openZiele(); zEdit = zEditFrom(""); zRenderEdit(true)`, "#catPop input[type=text]", `closeCatPop()`],
+    ["Platzhalter", `slotOpenNew(todayKey(), 0)`, "#plhPop input[type=text]", `slotClose()`],
+    ["Anderen Ort (Menü)", `openSearch()`, "#srLocQ", `closeMenus(); if($("jpMenu")) closeJpMore(); closeSearch()`, async () => { await page.waitForTimeout(300); await click("#srchPop [data-act=srlocpick]"); }],
+    ["Reise-Suche", `closeProfile(); closeNtPage()`, "#tripMenu .tm-q", `closeMenus()`, async () => { await click("#k2trip"); await page.waitForTimeout(400); await settle(); await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(100); await rp(`document.activeElement.blur(); 1`); }],
+    ["Anmeldung", `acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true)`, "#acMail", `acct.user = {uid:"u_me", email:"me@test.de"}; acct.state = "ok"; renderGate()`],
+    ["Foto-Kommentar", PH, "#pvLayer .pv-panel input[type=text], #pvLayer .pv-panel textarea", `closeMenus()`, async () => { await page.waitForSelector("#pvLayer [data-act=pvcm]"); await click("#pvLayer .pv-side [data-act=pvcm]"); await page.waitForSelector("#pvLayer .pv-panel #pvCm"); }],
+  ];
+  // je Bild: sichtbare Lage des Felds und seine Layout-Lage (ohne transform, inkl. Höhe der Fläche); Layout darf sich je Vorgang nur wenige Male ändern
+  const run = (fsel, act, vh) => page.evaluate(async ([fsel, act, vh]) => { const f = [...document.querySelectorAll(fsel)].pop(), card = f.closest(".pop-card,.ag-card,.sh-card,.pv-panel,.tripmenu,#jpMenu,.gate-in") || f.parentElement;
+    const lay = () => { let y = 0; for(let n = f; n; n = n.offsetParent) y += n.offsetTop; return Math.round(y)+"/"+card.offsetHeight; };   // Scrollen (ensureVis) ist kein Layout
+    let t0 = 0; const fr = () => ({y:Math.round(f.getBoundingClientRect().top), k:lay(), t:t0 ? Math.round(performance.now() - t0) : 0});
+    const s = [fr()];
+    if(act==="open"){ Object.defineProperty(visualViewport, "height", {configurable:true, get:() => vh}); visualViewport.dispatchEvent(new Event("resize")); }
+    else { f.blur(); }
+    t0 = performance.now(); const dt = []; let closed = false;
+    while(performance.now() - t0 < 900){ const t = performance.now(); await new Promise(r => requestAnimationFrame(r)); dt.push(performance.now() - t); s.push(fr());
+      if(act==="close" && !closed && performance.now() - t0 > 450){ closed = true; delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); } }   // iOS meldet die volle Höhe erst am Ende
+    const ks = []; s.forEach(x => { if(ks[ks.length-1]!==x.k) ks.push(x.k); });
+    return {s, nk:ks.length - 1, ks, slow:dt.slice(0, 25).some(d => d > 60)}; }, [fsel, act, vh]);
+  for(const [name, open, fsel, close, after] of cases){
+    await rp(`closeMenus(); `+open+`; 1`); if(after) await after(); await page.waitForTimeout(150); await settle();
+    const fl = page.locator(fsel).last(); ok(await fl.count() > 0, name+": kein Feld");
+    await fl.tap(); await page.waitForTimeout(450); await settle();   // iPhone: Tastatur erst nach dem ersten Abgleich offen (Vorhersage/Anmeldung bewegen schon beim Antippen)
+    for(const act of ["open", "close"]){
+      const r = await run(fsel, act, VH), ys = r.s.map(x => x.y), a = ys[0], z = ys[ys.length - 1];
+      ok(r.nk <= 2, name+"/"+act+": Layout ändert sich "+r.nk+"-mal statt einmal (Höhe/Abstand Bild für Bild): "+r.ks.slice(0, 8).join(" "));
+      if(act==="open") ok(z + 20 <= VH, name+": Feld nicht über der Tastatur "+JSON.stringify({z, VH}));
+      if(Math.abs(z - a) > 40 && !r.slow){ const tot = Math.abs(z - a); let big = 0, mid = 0; for(let i = 1; i < ys.length; i++){ if(Math.abs(ys[i] - ys[i-1]) > Math.max(30, tot*.45)) big++; if(Math.abs(ys[i] - a) > 8 && Math.abs(ys[i] - z) > 8) mid++; }
+        ok(!big && mid >= 3, name+"/"+act+": springt statt zu gleiten: "+r.s.map(x => x.t+":"+x.y).join(" "));
+        const m = r.s.filter(x => x.t >= 280 && x.t <= 340); ok(!m.length || m.every(x => Math.abs(x.y - z) > 2), name+"/"+act+": nach 0,3 s schon fertig – schneller als die Tastatur: "+r.s.map(x => x.t+":"+x.y).join(" ")); }
+      if(r.slow) console.log("    ("+name+"/"+act+": Gleiten nicht beurteilt – Rechner unter Last)");
+      if(act==="open") await page.waitForTimeout(100);
+    }
+    await page.waitForTimeout(150); await settle();
+    ok(!(await rp(`document.querySelectorAll(".kbnow").length`)), name+": .kbnow bleibt hängen");
+    await rp(close+"; 1").catch(() => {}); await page.waitForTimeout(200);
   }
 });
 
@@ -8973,7 +9026,7 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   // Kartenansicht V1: Antippen des Felds hebt die Suche auf die hohe Stufe (unter der Auswahl) – ab dort darf die Tastatur nichts mehr bewegen
   let bk = b0; if (await rp(`document.body.classList.contains("kvcap")`)) { await page.waitForTimeout(500); bk = await page.locator(card).boundingBox(); f0 = await page.locator("#srchIn").boundingBox(); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
-  await page.waitForTimeout(500); await kbSettle();
+  await page.waitForTimeout(650); await kbSettle();
   const b1 = await page.locator(card).boundingBox(), f1 = await page.locator("#srchIn").boundingBox(), r1 = await page.locator("#srchRes").boundingBox();
   const info = JSON.stringify({b0:[b0.y, b0.height], b1:[b1.y, b1.height], f0:f0.y, f1:f1.y, r1:[r1.y, r1.height], VH});
   // Leiste unten (08.12.): mit Tastatur ist die Kapsel weg, die Fläche reicht dann (hinter der Tastatur) bis zum Rand – oben bewegt sich nichts
@@ -9085,21 +9138,21 @@ await test("Tastatur: Feld in einem schwebenden Menü („Anderen Ort suchen“ 
   const m0 = await page.locator("#jpMenu").boundingBox();
   await page.locator("#srLocQ").focus();
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(650);
   let f = await page.locator("#srLocQ").boundingBox(), m = await page.locator("#jpMenu").boundingBox();
   ok(await rp(`document.body.classList.contains("kb")`), "Tastatur nicht erkannt");
   ok(f.y + f.height <= VH - 4 && f.y >= 0, "Feld unter der Tastatur "+JSON.stringify({f, VH}));
   ok(m.y + m.height <= VH + 1, "Menü reicht unter die Tastatur "+JSON.stringify({m, VH}));
   // Vorschläge kommen: Menü wächst, bleibt aber über der Tastatur, Feld bleibt sichtbar
   await page.evaluate(() => { document.getElementById("srLocRes").innerHTML = Array.from({length:6}, (_, i) => '<button type="button" role="menuitem"><span class="cm-t"><b>Ort '+i+'</b><small>Stadt, Land</small></span></button>').join(""); });
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(650);
   f = await page.locator("#srLocQ").boundingBox(); m = await page.locator("#jpMenu").boundingBox();
   const r0 = await page.locator("#srLocRes button").first().boundingBox();
   ok(m.y + m.height <= VH + 1 && m.y >= 0, "Menü mit Vorschlägen unter der Tastatur "+JSON.stringify({m, VH}));
   ok(f.y >= m.y - 1 && f.y + f.height <= VH - 4, "Feld mit Vorschlägen verdeckt "+JSON.stringify({f, m, VH}));
   ok(r0.y + r0.height <= VH, "Erster Vorschlag unter der Tastatur "+JSON.stringify({r0, VH}));
   await shot("tastatur-menue-ort");
-  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(400);
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(650);
   const m2 = await page.locator("#jpMenu").boundingBox();
   ok(Math.abs(m2.y - m0.y) <= 1, "Menü kehrt nicht an seine Stelle zurück "+JSON.stringify([m0.y, m2.y]));
   await rp(`closeJpMore(); closeSearch(); true`);
@@ -10305,7 +10358,7 @@ await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antipp
   const s3 = await st(); ok(Math.abs(s3.pw - s1.pw) <= 1 && s3.art===s1.art, "Feldwechsel: Bild ändert sich oder Felder springen");
   await shot("anmeldung-tastatur");
   await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); });
-  await page.waitForTimeout(450);
+  await page.waitForTimeout(650);   // gleitet 0,5 s wie die Tastatur
   ok((await st()).art===s0.art && !(await rp(`$("gate").classList.contains("gi-kb")`)), "Bild kommt nach dem Verlassen nicht in voller Größe zurück");
   // höhere Tastatur als vorhergesagt: Bild wird kleiner, Knopf bleibt frei; reicht der Platz gar nicht, klappt das Bild zu
   await page.locator("#acMail").focus(); await page.waitForTimeout(450);
@@ -12788,7 +12841,7 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
   await page.setViewportSize({width:390, height:844}); await rp(`renderJPop(); true`); await page.waitForTimeout(300);
   await page.locator("#cmIn").focus();
   await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 844 - 336}); visualViewport.dispatchEvent(new Event("resize")); });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(650);
   await shot("ort-detail-tastatur");
   const kb = await page.evaluate(() => { const f = document.querySelector("#cmIn").getBoundingClientRect(), c = document.querySelector("#jPop .ag-card").getBoundingClientRect(); return {fb:f.bottom, ft:f.top, cb:c.bottom, ct:c.top}; });
   ok(kb.fb <= 844 - 336 && kb.ft > 60 && kb.cb >= 843, "Kommentarfeld unter der Tastatur oder Fläche nicht angedockt "+JSON.stringify(kb));
