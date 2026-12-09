@@ -327,7 +327,10 @@ function dlAllData(){
   var jobs = [];
   if(fbDb){
     Object.keys(S.trips||{}).forEach(function(id){ if(isViewerOf(id)) return;
-      jobs.push(tripRef(id).collection("photos").where("by", "==", me).get().then(function(qs){ if(qs.size) out.fotos[id] = qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); }); }, function(){ miss.push("Fotos „"+tripName(id)+"“"); })); });
+      jobs.push(tripRef(id).collection("photos").where("by", "==", me).get().then(function(qs){ if(!qs.size) return;
+        // Fotos in Storage (st) für die Sicherung mit laden
+        return Promise.all(qs.docs.map(function(d){ var v = Object.assign({id:d.id}, d.data()); if(v.data || !v.st) return v;
+          return fstLoad(id, d.id).then(function(x){ v.data = x; return v; }, function(){ miss.push("Foto "+d.id); return v; }); })).then(function(l){ out.fotos[id] = l; }); }, function(){ miss.push("Fotos „"+tripName(id)+"“"); })); });
     (typeof CH!=="undefined" ? CH.list : []).forEach(function(c){
       jobs.push(fbDb.collection("chats").doc(c.id).collection("msgs").orderBy("at").get().then(function(qs){
         out.chats.push({id:c.id, name:c.grp ? chGrpName(c) : atn(chName(chOther(c))), gruppe:!!c.grp, nachrichten:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}); }, function(){ miss.push("Chat"); })); });

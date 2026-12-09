@@ -477,7 +477,8 @@ function tripPurgeSubs(id){
   var ref = tripRef(id), n = 0;
   function wipe(c){ return ref.collection(c).limit(50).get().then(function(qs){
     if(!qs.size) return;
-    return Promise.all(qs.docs.map(function(d){ return d.ref.delete().then(function(){ n++; }, function(){ return "x"; }); })).then(function(r){ if(r.indexOf("x") < 0 && qs.size===50) return wipe(c); });
+    return Promise.all(qs.docs.map(function(d){ // Fotos in Storage zuerst (solange die Reise noch da ist, prüfen die Regeln die Rolle)
+      return (c==="photos" && d.data && (d.data()||{}).st ? fstDel(id, d.id) : Promise.resolve()).then(function(){ return d.ref.delete(); }).then(function(){ n++; }, function(){ return "x"; }); })).then(function(r){ if(r.indexOf("x") < 0 && qs.size===50) return wipe(c); });
   }, function(){}); }
   return ["photos", "comments", "pcomments", "loc", "share"].reduce(function(pr, c){ return pr.then(function(){ return wipe(c); }); }, Promise.resolve()).then(function(){ return n; });
 }

@@ -1101,6 +1101,24 @@ function idbDo(mode, fn){ return idbDo1(mode, fn).catch(function(e){ phDB = null
 function phQueue(){ try { return JSON.parse(lsGet("rp-ph-q")||'{"up":[],"del":[]}'); } catch(e){ return {up:[], del:[]}; } }
 function phSaveQ(q){ lsSet("rp-ph-q", JSON.stringify(q)); netUi(); }
 function phCol(tid){ return tripRef(tid || S.cur).collection("photos"); }
+/* ---------- Fotos in Firebase Storage (09.12.2026, docs Plan „Fotos nach Storage“) ----------
+   Datei: trips/{reise}/fotos/{fotoId} (JPEG). Foto-Dokument trägt dann st:1 statt data.
+   Laden NUR über getBlob (Storage-Regeln prüfen Rolle in der Reise und privat/shareTo),
+   NIE Download-Links (getDownload…URL): solche Links sind öffentlich und gelten dauerhaft.
+   ST_ON schaltet das Hochladen neuer Fotos nach Storage ein; Lesen von st-Fotos geht immer. */
+var ST_ON = false, fstInst = null;
+function fstGet(){
+  if(fstInst) return fstInst;
+  if(!fb || !window.rpStorage) return null;
+  try { fstInst = window.rpStorage.getStorage(fb._delegate || fb); } catch(e){ fstInst = null; }
+  return fstInst;
+}
+function fstRef(tid, id){ var s = fstGet(); return s && tid && id ? window.rpStorage.ref(s, "trips/"+tid+"/fotos/"+id) : null; }
+function d2blob(d){ var i = d.indexOf(","), b = atob(d.slice(i+1)), u = new Uint8Array(b.length); for(var k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return new Blob([u], {type:"image/jpeg"}); }
+function blob2d(b){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).replace(/^data:[^;,]*/, "data:image/jpeg")); }; r.onerror = function(){ rej(r.error); }; r.readAsDataURL(b); }); }
+function fstUp(tid, id, d){ var r = fstRef(tid, id); if(!r) return Promise.reject(new Error("Storage nicht verfügbar")); return window.rpStorage.uploadBytes(r, d2blob(d), {contentType:"image/jpeg"}); }
+function fstLoad(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.reject(new Error("Storage nicht verfügbar")); return window.rpStorage.getBlob(r, 4*1024*1024).then(blob2d); }
+function fstDel(tid, id){ var r = fstRef(tid, id); if(!r) return Promise.resolve(); return window.rpStorage.deleteObject(r).catch(function(e){ if(e && e.code==="storage/object-not-found") return; throw e; }); }
 var PHERR = {}, PHMEM = {};
 function phGet(id){
   if(PHC[id]) return Promise.resolve(PHC[id]);
@@ -1113,9 +1131,12 @@ function phGet(id){
     var denied = false;
     var tryAt = function(i){
       if(i >= tids.length){ PHERR[id] = denied ? "Kein Zugriff auf das Foto (Anmeldung/Regeln prüfen)." : "Das Foto ist nicht im Konto – es liegt nur auf dem Gerät, auf dem es aufgenommen wurde, und wurde noch nicht hochgeladen."; return null; }
-      return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || !v.data) return tryAt(i+1);
-        PHC[id] = v.data; delete PHERR[id]; idbDo("readwrite", function(st){ st.put({id:id, data:v.data, place:v.place, trip:v.trip}); }).catch(function(){}); return v.data; },
-        function(e){ if(/permission/i.test((e && (e.code||e.message))||"")) denied = true; return tryAt(i+1); });
+      var miss = function(e){ if(/permission|unauthorized/i.test((e && (e.code||e.message))||"")) denied = true; return tryAt(i+1); };
+      return phCol(tids[i]).doc(id).get().then(function(d){ var v = d.exists && d.data(); if(!v || (!v.data && !v.st)) return tryAt(i+1);
+        // st = Datei liegt in Storage (Laden über die Regeln, kein öffentlicher Link)
+        return (v.data ? Promise.resolve(v.data) : fstLoad(d.ref.parent.parent.id, id)).then(function(data){
+          PHC[id] = data; delete PHERR[id]; idbDo("readwrite", function(st){ st.put({id:id, data:data, place:v.place, trip:v.trip}); }).catch(function(){}); return data; }, miss); },
+        miss);
     };
     return tryAt(0);
   }).catch(function(e){ PHERR[id] = "Fehler: "+(e && e.message || e); return null; });
@@ -1440,8 +1461,11 @@ function phFlush(){
   phBusy = true;
   var ups = q.up.filter(function(id){ return CAPQ.indexOf(id) < 0; }), dels = q.del.slice();
   if(!ups.length && !dels.length){ phBusy = false; return; }
-  Promise.all(ups.map(function(id){ return idbDo("readonly", function(st){ return st.get(id); }).catch(function(){ return null; }).then(function(r){ r = r || PHMEM[id]; if(!r) return; var tid = gidFor(r.trip||S.cur); if(!KNOWN[tid]) throw new Error("Reise noch nicht im Konto"); return phCol(tid).doc(id).set({data:r.data, place:r.place||"", trip:tid, by:acct.user.uid, at:Date.now(), shareTo:phShareTo(id), priv:isPrivPh(id, r.place)}); }).then(function(){ var q2 = phQueue(); q2.up = q2.up.filter(function(x){ return x!==id; }); phSaveQ(q2); }); })
-    .concat(dels.map(function(id){ return phCol(S.cur).doc(id).delete().then(function(){ var q2 = phQueue(); q2.del = q2.del.filter(function(x){ return x!==id; }); phSaveQ(q2); }); })))
+  Promise.all(ups.map(function(id){ return idbDo("readonly", function(st){ return st.get(id); }).catch(function(){ return null; }).then(function(r){ r = r || PHMEM[id]; if(!r) return; var tid = gidFor(r.trip||S.cur); if(!KNOWN[tid]) throw new Error("Reise noch nicht im Konto"); var meta = {place:r.place||"", trip:tid, by:acct.user.uid, at:Date.now(), shareTo:phShareTo(id), priv:isPrivPh(id, r.place)};
+      // neu: erst die Datei nach Storage, dann das Dokument mit st:1; geht Storage nicht, wie bisher mit data im Dokument
+      var viaSt = ST_ON && fstGet() ? fstUp(tid, id, r.data).then(function(){ return true; }, function(e){ errNote("Storage-Upload: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return false; }) : Promise.resolve(false);
+      return viaSt.then(function(ok){ return phCol(tid).doc(id).set(Object.assign(ok ? {st:1} : {data:r.data}, meta)); }); }).then(function(){ var q2 = phQueue(); q2.up = q2.up.filter(function(x){ return x!==id; }); phSaveQ(q2); }); })
+    .concat(dels.map(function(id){ return phCol(S.cur).doc(id).delete().then(function(){ return fstDel(S.cur, id).catch(function(){}); }).then(function(){ var q2 = phQueue(); q2.del = q2.del.filter(function(x){ return x!==id; }); phSaveQ(q2); }); })))
     .then(function(){ phBusy = false; }, function(){ phBusy = false; setTimeout(phFlush, 20000); });
 }
 function jAppend(ids, focus){
