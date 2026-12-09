@@ -31,7 +31,7 @@ function pushSave(sub){ var j = sub.toJSON ? sub.toJSON() : {}, ep = sub.endpoin
   b.set(pushRef(), {off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true});
   b.set(pushRef().collection("subs").doc(sid), {ep:ep, k:{p256dh:k.p256dh, auth:k.auth}, at:Date.now(), ua:String(navigator.userAgent).slice(0, 200)});
   if(old && old!==sid) b.delete(pushRef().collection("subs").doc(old));
-  return b.commit().then(function(){ lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; }); }
+  return b.commit().then(function(){ lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; PUSHAKT.last = -1; pushAktBeat(); }); }
 // nach der Anmeldung: vorhandenes Abo auffrischen; gehörte es einem anderen Konto, nicht übernehmen
 function pushStart(){ if(!acct.user || !fbDb) return; pushCfgLoad().then(function(){
   if(!pushKann() || !PUSH.vapid || Notification.permission!=="granted") { PUSH.on = false; refreshPushRows(); return; }
@@ -58,7 +58,7 @@ function pushEin(){
   .then(function(){ PUSH.busy = false; refreshPushRows(); });
 }
 // Gerät abmelden (Schalter aus, Abmelden, Konto löschen); Firestore zuerst, solange die Anmeldung noch gilt
-function pushAus(){ var sid = lsGet("rp-pushsid"); PUSH.on = false;
+function pushAus(){ var sid = lsGet("rp-pushsid"); if(PUSH.on) pushAktWrite(0); clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; PUSH.on = false;
   var del = acct.user && fbDb && sid ? pushRef().collection("subs").doc(sid).delete().catch(function(){}) : Promise.resolve();
   var un = pushKann() && navigator.serviceWorker.controller ? pushReg().then(function(r){ return r.pushManager.getSubscription(); }).then(function(s){ return s && s.unsubscribe(); }).catch(function(){}) : Promise.resolve();
   return Promise.all([del, un]).then(function(){ lsSet("rp-pushsid", ""); lsSet("rp-pushuid", ""); refreshPushRows(); }); }
@@ -90,8 +90,40 @@ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("messa
 (function(){ var m = /[?&]chat=([A-Za-z0-9_-]{1,80})/.exec(location.search); if(!m) return;
   try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])chat=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
   pushOpenChat(m[1]); })();
-// offene Mitteilungen einer Unterhaltung wegräumen, sobald sie in der App gelesen wird
-function pushClear(cid){ if(!pushKann() || !navigator.serviceWorker.controller) return; pushReg().then(function(r){ return r.getNotifications ? r.getNotifications() : []; }).then(function(L){ (L || []).forEach(function(n){ if(n.data && n.data.cid===cid) n.close(); }); }).catch(function(){}); }
+/* ---------- Mitteilungen wegräumen + keine Push-Mitteilung, solange die App offen ist (Ferdinand 09.12.2026) ----------
+   Recherche (Projektdatei push-mitteilungen/ios-regeln.md, Abschnitt „Offen und gelesen“):
+   - Unterdrücken kann nur der SERVER: Der Service Worker muss auf iOS jeden Push anzeigen (sonst Abo weg nach 3 stillen Pushes).
+     Bewährt (z. B. Slack, fleetyards #5518): Push zurückhalten, solange die Person die App aktiv nutzt. Die App setzt dazu
+     push/{uid}.akt = Zeitpunkt (Lebenszeichen alle 40 s, solange sichtbar; 0 beim Verlassen); der Server schickt nicht, wenn akt
+     jünger als 60 s ist. In der offenen App erscheint stattdessen der eigene Hinweis (Glas-Banner).
+   - Wegräumen: Web-Push kann eine zugestellte Mitteilung nicht zurückholen; WebKit ignoriert tag beim Ersetzen und lehnt close()
+     für Mitteilungen jünger als 30 s ab (WebKit 309940). Bewährt (your-attention #239, seance #131): beim Lesen/Öffnen per
+     getNotifications() alle Mitteilungen gelesener Chats schließen und nach 31 s noch einmal nachfassen. */
+var PUSHAKT = {tm:0, last:-1};
+function pushAktWrite(t){ if(!PUSH.on || !acct.user || !fbDb) return; if(t===PUSHAKT.last && t===0) return; PUSHAKT.last = t;
+  try { var p = pushRef().set({akt:t}, {merge:true}); if(p && p.catch) p.catch(function(){}); } catch(e){} }
+function pushAktBeat(){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; if(!PUSH.on || !acct.user) return;
+  if(document.visibilityState==="hidden"){ pushAktWrite(0); return; }
+  pushAktWrite(Date.now()); PUSHAKT.tm = setInterval(function(){ if(!PUSH.on || !acct.user || document.visibilityState==="hidden"){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; return; } pushAktWrite(Date.now()); }, 40000); }
+document.addEventListener("visibilitychange", function(){ pushAktBeat(); if(document.visibilityState!=="hidden") pushSweep(); });
+window.addEventListener("pagehide", function(){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; pushAktWrite(0); });
+// gehört die Mitteilung zu Chat cid? (tag „chat-ID-…“ bleibt auf iOS erhalten, data zur Sicherheit auch)
+function pushNtCid(n){ var d = n && n.data, m = /^chat-([A-Za-z0-9_-]{1,80})-[a-z0-9]+$/.exec(String(n && n.tag || "")); return (d && d.cid) || (m ? m[1] : ""); }
+// Mitteilungen schließen, deren Chat gelesen ist (cid: diesen Chat sicher schließen); nach 31 s nachfassen (iOS: close() erst ab 30 s)
+var PUSHSW = 0;
+function pushSwda(){ return pushKann() && !!navigator.serviceWorker.controller; }
+function pushSweep(cid, nach){ if(!pushSwda()) return;
+  pushReg().then(function(r){ return r.getNotifications ? r.getNotifications() : []; }).then(function(L){
+    var rest = 0;
+    (L || []).forEach(function(n){ var c = pushNtCid(n); if(!c) return;
+      var weg = c===cid || (typeof CH!=="undefined" && CH.got && (!CH.byId[c] || !chUnread(CH.byId[c])));
+      if(weg){ try { n.close(); } catch(e){} rest++; } });
+    if(rest && !nach){ clearTimeout(PUSHSW); PUSHSW = setTimeout(function(){ pushSweep(cid, true); }, 31000); }
+  }).catch(function(){}); }
+function pushClear(cid){ pushSweep(cid); }
+// Chat-Liste ändert sich oft (Tippen, Reaktionen) → höchstens alle 2 s aufräumen
+var PUSHSS = 0;
+function pushSweepSoon(){ if(PUSHSS) return; PUSHSS = setTimeout(function(){ PUSHSS = 0; if(document.visibilityState!=="hidden") pushSweep(); }, 2000); }
 // Zahl am App-Symbol (Ferdinand 08.12.2026): ungelesene Chats, ohne stumme; aus chBadge() bei jeder Änderung der Chat-Liste.
 // Nur Home-Bildschirm-App mit erlaubten Mitteilungen zeigt sie; sonst tut der Aufruf nichts.
 var PUSHBADGE = -1;
