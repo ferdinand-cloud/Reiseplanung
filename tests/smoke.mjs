@@ -11368,6 +11368,36 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   await rp(`navigator.setAppBadge = window.__sab; navigator.clearAppBadge = window.__cab; PUSHBADGE = -1; CH.list = []; CH.byId = {}; CH.got = false; true`);
 });
 
+await test("Zahl am App-Symbol (Punkt 6): Push löscht die Zahl nie (iOS liefert getNotifications leer), zählt seinen Chat zur Liste der App dazu; App schickt ihre Liste ungelesener Chats an den Service Worker", async () => {
+  await seed();
+  const sw = await page.evaluate(() => fetch("sw.js?t=" + Date.now()).then((r) => r.text()));
+  const r = await page.evaluate(async (src) => {
+    const H = {}, bd = [], store = {};
+    const caches = { open: () => Promise.resolve({ match: (k) => Promise.resolve(store[k] ? new Response(store[k]) : undefined), put: (k, res) => res.text().then((t) => { store[k] = t; }) }), keys: () => Promise.resolve([]) };
+    const self = { addEventListener: (t, f) => { H[t] = f; }, registration: { scope: "https://x/app/", showNotification: () => Promise.resolve(), getNotifications: () => Promise.resolve([]) },
+      navigator: { setAppBadge: (n) => { bd.push(n); return Promise.resolve(); }, clearAppBadge: () => { bd.push(0); return Promise.resolve(); } }, clients: {}, skipWaiting: () => {} };
+    new Function("self", "caches", "fetch", src)(self, caches, () => Promise.reject());
+    const run = async (t, ev) => { let w = Promise.resolve(); ev.waitUntil = (p) => { w = p; }; H[t](ev); await w; };
+    const ps = (cid) => run("push", { data: { json: () => ({ title: "Lena", body: "Hi", cid }) } });
+    await ps("c9"); const a = bd.slice();                                  // ohne Liste der App: nur dieser Chat
+    await run("message", { data: { rpBadge: ["c1", "../x", "c2"] } }); bd.length = 0;
+    await ps("c3"); await ps("c1"); await ps("c3");
+    return { a, b: bd.slice() }; }, sw);
+  ok(JSON.stringify(r.a) === "[1]", "Erster Push ohne Liste setzt nicht 1: " + JSON.stringify(r.a));
+  ok(JSON.stringify(r.b) === "[3,3,3]" && r.b.indexOf(0) < 0, "Push zählt falsch oder löscht die Zahl: " + JSON.stringify(r.b));
+  ok(!/clearAppBadge/.test(sw.slice(sw.indexOf("function pushBadge("), sw.indexOf('self.addEventListener("message"'))), "pushBadge im Service Worker kann die Zahl noch löschen");
+  // App: Liste ungelesener, nicht stummer Chats geht an den Service Worker (nur bei Änderung)
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__sm = []; window.__ctl = Object.getOwnPropertyDescriptor(ServiceWorkerContainer.prototype, "controller");
+    Object.defineProperty(navigator.serviceWorker, "controller", {configurable:true, get:function(){ return {postMessage:function(m){ window.__sm.push(m); }}; }});
+    PUSHBSW = null; var t = Date.now();
+    CH.list = [{id:"b1", members:["u_me","u_x"], last:{at:t, from:"u_x"}}, {id:"b3", members:["u_me","u_z"], last:{at:t, from:"u_z"}, mute:{u_me:true}}, {id:"b4", members:["u_me","u_w"], last:{at:t, from:"u_me"}}];
+    CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true; chBadge(); chBadge(); true`);
+  ok(await rp(`window.__sm.length===1 && JSON.stringify(window.__sm[0].rpBadge)==='["b1"]'`), "App schickt Liste nicht (einmal) an den Service Worker: " + await rp(`JSON.stringify(window.__sm)`));
+  await rp(`CH.list[0].last.from = "u_me"; chBadge(); true`);
+  ok(await rp(`window.__sm.length===2 && window.__sm[1].rpBadge.length===0`), "Gelesen: leere Liste nicht geschickt: " + await rp(`JSON.stringify(window.__sm)`));
+  await rp(`delete navigator.serviceWorker.controller; PUSHBSW = null; PUSHBADGE = -1; CH.list = []; CH.byId = {}; CH.got = false; true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];

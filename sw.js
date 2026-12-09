@@ -1,17 +1,18 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v983";
+const VERSION = "reiseplan-v984";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./laender.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.png", "./icons/tavi-main.png", "./icons/tavi-listen.png", "./icons/tavi-think.png", "./icons/tavi-happy.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
 const MAX_TILES = 3000;
 const CITY = "reiseplan-stadt"; // Stadtpakete (ÖPNV Berlin, Paris, London)
+const BADGE = "reiseplan-badge"; // ungelesene Chats für die Zahl am App-Symbol (schickt die App, siehe pushBadge)
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILES && k !== CITY && !k.startsWith("reiseplan-offline-")).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== TILES && k !== CITY && k !== BADGE && !k.startsWith("reiseplan-offline-")).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -97,14 +98,32 @@ function pushMerge(prev, d) {
   // ohne Vorschau: kein Text, nur die Anzahl
   return { title: kopf, body: d.np ? n + " neue Nachrichten" + (!d.grp && wer ? " von " + wer : "") : L.join("\n"), n, L };
 }
-// Zahl am App-Symbol = Chats mit offener Mitteilung (die App setzt beim Öffnen die echte Zahl ungelesener Chats)
-function pushBadge() {
+// Zahl am App-Symbol = ungelesene Chats (Ferdinand 09.12.2026: „Wenn die Pushnachricht erscheint … geht die rote Eins am App-Icon weg“).
+// Fehler bis v983: hier wurde aus getNotifications() neu gezählt – iOS liefert dort die gerade gezeigte Mitteilung oft nicht
+// (leere Liste) → clearAppBadge löschte die Zahl, die die App kurz vorher gesetzt hatte. Jetzt: die App schickt ihre Liste
+// ungelesener, nicht stummer Chats (Nachricht rpBadge, gespeichert in BADGE); ein Push zählt seinen Chat dazu. Hier wird nie gelöscht –
+// kleiner wird die Zahl nur durch die App (Chat geöffnet = gelesen).
+const BADGEKEY = "./__badge";
+function badgeLesen() {
+  return caches.open(BADGE).then((c) => c.match(BADGEKEY)).then((r) => (r ? r.json() : [])).then((L) => (Array.isArray(L) ? L : [])).catch(() => []);
+}
+function badgeSchreiben(L) {
+  return caches.open(BADGE).then((c) => c.put(BADGEKEY, new Response(JSON.stringify(L), { headers: { "content-type": "application/json" } }))).catch(() => {});
+}
+function pushBadge(cid) {
   if (!self.navigator || !self.navigator.setAppBadge) return Promise.resolve();
-  return self.registration.getNotifications().then((L) => {
-    const n = new Set(L.map((x) => x.data && x.data.cid).filter(Boolean)).size;
-    return n ? self.navigator.setAppBadge(n) : self.navigator.clearAppBadge();
+  const kurz = new Promise((r) => setTimeout(() => r(null), 400));
+  return Promise.race([badgeLesen(), kurz]).then((L) => {
+    L = (L || []).filter((x) => typeof x === "string").slice(0, 500);
+    const neu = !!cid && L.indexOf(cid) < 0;
+    if (neu) L.push(cid);
+    return (neu ? Promise.race([badgeSchreiben(L), kurz]) : Promise.resolve()).then(() => (L.length ? self.navigator.setAppBadge(L.length) : null));
   }).catch(() => {});
 }
+self.addEventListener("message", (e) => {
+  const d = e.data;
+  if (d && Array.isArray(d.rpBadge)) e.waitUntil(badgeSchreiben(d.rpBadge.filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)).slice(0, 500)));
+});
 // Regeln für iOS (Recherche 08.12.2026, Bericht push-mitteilungen/ios-regeln.md in den Projektdateien):
 // 1. JEDER Push muss sofort sichtbar werden – sonst zählt iOS einen „stillen Push“ und löscht nach dem 3. das Abo.
 //    Darum: alles in e.waitUntil, nichts darf hängen (getNotifications höchstens 400 ms) oder werfen (Ersatz-Mitteilung).
@@ -148,12 +167,11 @@ self.addEventListener("push", (e) => {
     try { m = pushMerge(alt.length ? alt[alt.length - 1].data : null, d); } catch (err) { m = { title: d.title || "Yovamo", body: d.body || "Neue Nachricht" }; }
     return zeigen(m).then(() => { alt.forEach((x) => { try { x.close(); } catch (err) {} }); });
   }).catch(() => zeigen({ title: "Yovamo", body: "Neue Nachricht" }).catch(() => {}))
-    .then(() => { pushBadge(); }));
+    .then(() => pushBadge(cid)));
 });
 // Tipp auf die Mitteilung: offene App nach vorn holen und den Chat öffnen, sonst App mit ?chat=ID starten
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  pushBadge();
   const cid = e.notification.data && e.notification.data.cid;
   const ziel = pushZiel(cid);
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((L) => {

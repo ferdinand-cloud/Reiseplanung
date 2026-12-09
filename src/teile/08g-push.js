@@ -63,7 +63,7 @@ function pushAus(){ var sid = lsGet("rp-pushsid"); if(PUSH.on) pushAktWrite(0); 
   var un = pushKann() && navigator.serviceWorker.controller ? pushReg().then(function(r){ return r.pushManager.getSubscription(); }).then(function(s){ return s && s.unsubscribe(); }).catch(function(){}) : Promise.resolve();
   return Promise.all([del, un]).then(function(){ lsSet("rp-pushsid", ""); lsSet("rp-pushuid", ""); refreshPushRows(); }); }
 // höchstens 3 s auf das Abmelden des Geräts warten, dann trotzdem weiter
-function pushAusDann(fn){ var done = false, go = function(){ if(!done){ done = true; fn(); } }; pushAppBadge(0); pushAus().then(go, go); setTimeout(go, 3000); }
+function pushAusDann(fn){ var done = false, go = function(){ if(!done){ done = true; fn(); } }; pushAppBadge(0); pushBadgeSw([]); pushAus().then(go, go); setTimeout(go, 3000); }
 // Konto löschen: alle Geräte und Einstellungen
 function pushAllesWeg(uid){ if(!fbDb) return Promise.resolve(); var r = fbDb.collection("push").doc(uid);
   return r.collection("subs").get().then(function(qs){ return Promise.all(qs.docs.map(function(d){ return d.ref.delete(); })); }).then(function(){ return r.delete(); }).catch(function(){}).then(function(){ return pushAus(); }); }
@@ -126,6 +126,10 @@ var PUSHSS = 0;
 function pushSweepSoon(){ if(PUSHSS) return; PUSHSS = setTimeout(function(){ PUSHSS = 0; if(document.visibilityState!=="hidden") pushSweep(); }, 2000); }
 // Zahl am App-Symbol (Ferdinand 08.12.2026): ungelesene Chats, ohne stumme; aus chBadge() bei jeder Änderung der Chat-Liste.
 // Nur Home-Bildschirm-App mit erlaubten Mitteilungen zeigt sie; sonst tut der Aufruf nichts.
-var PUSHBADGE = -1;
+var PUSHBADGE = -1, PUSHBSW = null;
+// Liste ungelesener Chats an den Service Worker: ein Push zählt dort seinen Chat dazu statt neu zu zählen (sw.js pushBadge, Punkt 6, 09.12.2026)
+function pushBadgeSw(ids){ var k = ids.slice().sort().join(","); if(k===PUSHBSW) return; PUSHBSW = k;
+  try { if(!("serviceWorker" in navigator)) return; var m = {rpBadge:ids.slice(0, 500)}, c = navigator.serviceWorker.controller;
+    if(c) c.postMessage(m); else navigator.serviceWorker.ready.then(function(r){ if(r.active) r.active.postMessage(m); }, function(){}); } catch(e){} }
 function pushAppBadge(n){ n = Math.max(0, n|0); if(n===PUSHBADGE) return; PUSHBADGE = n;
   try { if(!navigator.setAppBadge) return; (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function(){}); } catch(e){} }

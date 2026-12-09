@@ -6,6 +6,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Rote Zahl am App-Symbol verschwindet, sobald die Push-Mitteilung erscheint
+
+**Meldung:** Ferdinand 19:26 MEZ (Punkt 6): „Wenn die Pushnachricht erscheint am Homescreen des iPhones geht die rote Eins an dem App-Icon weg (die kommt kurz vorher). Das Gleiche ist in der App selber …: erst erscheint die 1 unten bei dem Chat-Icon und dann erscheint die Pushnachricht in der App und die 1 verschwindet.“
+
+**Ursache (App-Symbol):** `sw.js` `pushBadge()` zählte nach jedem Push neu aus `registration.getNotifications()` (Chats mit offener Mitteilung) und rief bei 0 `clearAppBadge()`. iOS liefert die gerade gezeigte Mitteilung dort oft nicht (Declarative Web Push zeigt iOS selbst; WebKit gibt nur eigene, teils keine Einträge zurück) → leere Liste → Zahl gelöscht, die die App kurz vorher gesetzt hatte.
+
+**Lösung:** Die App schickt bei jeder Änderung ihre Liste ungelesener, nicht stummer Chats an den Service Worker (`pushBadgeSw`, Nachricht `rpBadge`, gespeichert im Cache `reiseplan-badge`). Ein Push zählt seinen Chat dazu und setzt die Zahl; der Service Worker löscht nie. Kleiner wird die Zahl nur in der App (Chat geöffnet).
+
+**Chat-Reiter in der App:** Ursache noch nicht gefunden (die Zahl unten ändert nur `chBadge()`, kleiner nur über `chMarkRead` oder die eigene Lesestelle `chread/{uid}` vom Server). Nachfrage an Ferdinand.
+
+**Version:** v984. **Test:** „Zahl am App-Symbol (Punkt 6) …“.
+
 ## 09.12.2026 · Volltest: Feedback-Formular teilte Zustand mit dem Filterbereich, Meldung lag zu tief, App-Demo fand Entdecken-Knopf nicht
 
 **Meldung:** Koordinator/Nachbar-Thread 18:12–18:19 MEZ nach dem Volllauf auf 0d07d37: „App-Demo … #dcView .dc-tgt nicht gefunden“, „Meldungen: Glasinsel … Meldung liegt über dem Bereich/Umschalter“, dazu Hinweis auf doppeltes `var FB`.

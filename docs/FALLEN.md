@@ -66,6 +66,7 @@
 
 ## 8 Laden und Rückmeldung
 - **Zahlen zählen beim Öffnen hoch (Profil-Weltkarte, Reiseseite)** · *falsch:* Zähler beim Öffnen auf „0“ gesetzt, damit sie hochrollen (`ROLLV`, `rollTo`) · *richtig:* Zahl sofort hinschreiben, keine Roll-Animation → Regel 8 Nr. 2 · Test „Regel BEWEGUNG.md Block 8 Nr. 2 …“ · v969
+- **Rote Zahl am App-Symbol verschwindet, sobald die Push-Mitteilung erscheint** · *falsch:* Service Worker zählte bei jedem Push neu aus `getNotifications()` und rief bei 0 `clearAppBadge()` – iOS liefert dort die gerade gezeigte Mitteilung oft nicht · *richtig:* App schickt ihre Liste ungelesener Chats (`pushBadgeSw` → `rpBadge`), der Push zählt seinen Chat dazu, der Service Worker löscht nie · Test „Zahl am App-Symbol (Punkt 6) …“ · v984.
 
 ## 9 Listen, Chat, Karte
 - **Neue Zeilen gleiten aus falscher Lage** · *falsch:* FLIP gemessen, während der Inhalt verschoben ist (Ziehen) · *richtig:* FLIP aussetzen, solange gezogen wird → siehe 6.
