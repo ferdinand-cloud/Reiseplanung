@@ -18,16 +18,20 @@ function applySheet(){
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
   var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - (sheetVisible() - sheetLift()));
   // gleiche Geschwindigkeit wie alles von unten (UPV px/s): Dauer nach Strecke
-  var m = /,(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
+  var m = /,\s*(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
   // Einrasten mit Schwung (R6-9): Fingertempo beim Loslassen (SHEETV, px/ms) bestimmt die Dauer, Apple-Kurve bremst weich an der Stufe
   var vt = m ? (off < parseFloat(m[1]) ? -SHEETV : SHEETV) : 0; SHEETV = 0;
-  sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
-  sheet.style.transitionTimingFunction = d ? EASE.sheet : "";
+  // gleiche Stelle (d = 0, z. B. zweiter Abgleich direkt nach setSheet): laufende Fahrt nicht auf die CSS-Grundwerte (.28 s) zurücksetzen – sonst fuhren
+  // Suche/Gemerkt/Plan beim Öffnen aus der Kartenansicht nicht mit Einheitstempo und Apple-Kurve (gefunden 09.12. beim Neubau der Suche)
+  if(d || !m){ sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
+  sheet.style.transitionTimingFunction = d ? EASE.sheet : ""; }
   sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
-  var pb = "calc("+(off+28)+"px + var(--sab) + var(--kvkb,0px))"; // --kvkb: Tastatur über dem Blatt in der Kartenansicht (09-profil upd)
+  // --kvkb: Tastatur über dem Blatt in der Kartenansicht (09-profil upd). Mit Tastatur reicht der Inhalt bis direkt an sie heran (kein Home-Balken-Abstand, IMG_3358 – wie früher die Suche)
+  var pb = "calc("+off+"px + max(28px + var(--sab), var(--kvkb,0px)))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
 function setSheet(s, px){ if(s==="peek" && !desktop.matches) s = "min"; // nur noch zwei Höhen: die frühere kleine Stufe klappt ein
+  if(s==="min" && typeof KVSR!=="undefined" && KVSR){ sheetState = "min"; closeSearch(true); } // Suche im Bereich: einklappen = Suche schließen
   sheetPx = px || 0; sheetState = s; document.body.classList.toggle("sheetfull", s==="full"); document.body.classList.toggle("sheetmin", s==="min"); if(s!=="min") sideOpen = true; syncSide(); applySheet(); placeFloating(); }
 // Wünsche auf der Karte ohne Ebene „Wünsche“ nur, solange die Wunschliste wirklich offen ist (eingeklappt zählt die Ebene)
 function planOpen(){ return desktop.matches ? sideOpen : sheetState!=="min"; }

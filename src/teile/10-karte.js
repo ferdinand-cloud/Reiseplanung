@@ -682,8 +682,21 @@ function openSrSrc(btn){
 }
 /* Lupe auf der Karte öffnet die Suche OHNE Tastatur (Ferdinand 07.12.2026: erst beim Antippen des Felds); „Ort hinzufügen“ fokussiert gleich (focus = true).
    Die obere Leiste bleibt dabei sichtbar und bedienbar (body.srch-open hebt .top über die Abdunklung). */
-function openSearch(focus, day){ srch.day = day || ""; var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
-function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.classList.remove("kv-sw", "kv-hi"); el.innerHTML = ""; document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+/* Kartenansicht (Telefon hoch, kvcap): Die Suche ist KEINE eigene Ebene mehr, sondern läuft im selben Bereich wie Gemerkt und Plan (#sheet) –
+   Ferdinand 09.12.2026 („Suche auf Gemerkt-Grundlage neu bauen“): gleiche Höhen, gleiches Ziehen, gleiche Tastatur, gleiches Feld und ×.
+   #srchPop wird dafür in #body eingehängt (KVSR) und dort per display:contents wie der Inhalt von Gemerkt angezeigt; sonst (Laptop, quer) wie bisher. */
+var KVSR = false, KVSRHOME = null;
+function kvSrOn(){ return KVSR && typeof kvCapOn==="function" && kvCapOn(); }
+function srMount(){ var el = $("srchPop"), b = $("body"); if(!el || !b) return; if(!KVSRHOME){ KVSRHOME = {p:el.parentNode, n:el.nextSibling}; } if(el.parentNode!==b){ b.innerHTML = ""; b.appendChild(el); b.scrollTop = 0; } }
+function srUnmount(){ var el = $("srchPop"); KVSR = false; if(!el) return; el.classList.remove("kvsr"); if(KVSRHOME && el.parentNode!==KVSRHOME.p){ KVSRHOME.p.insertBefore(el, KVSRHOME.n && KVSRHOME.n.parentNode===KVSRHOME.p ? KVSRHOME.n : null); } }
+function openSearch(focus, day){ srch.day = day || ""; var el = $("srchPop");
+  if(typeof kvCapOn==="function" && kvCapOn()){ KVSR = true; el.classList.remove("sh-on", "kv-sw", "kv-hi"); el.classList.add("srsh", "kvsr"); el.hidden = false; el.innerHTML = ""; srMount(); renderSearch(false); renderSheet(); if(sheetState==="min" || sheetState==="peek") setSheet("mid"); if(typeof kvLoop==="function") kvLoop();
+    if(focus){ var i = $("srchIn"); if(i){ try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } } return; }
+  el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
+// keep: Umschalten auf Gemerkt/Plan – der Bereich bleibt offen und auf seiner Höhe
+function closeSearch(keep){ var el = $("srchPop"), was = KVSR; el.hidden = true; el.classList.remove("kv-sw", "kv-hi"); el.innerHTML = "";
+  if(was){ var a = document.activeElement; if(a && el.contains(a)) a.blur(); srUnmount(); if(keep!==true){ if(sheetState!=="min") setSheet("min"); } renderSheet(); }
+  document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
 srch.rad = (function(){ var v = parseInt(lsGet("rp-sr-rad")||"10000", 10); return SRRAD.some(function(x){ return x[0]===v; }) ? v : 10000; })();

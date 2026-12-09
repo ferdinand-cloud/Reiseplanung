@@ -8001,6 +8001,19 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
 /* BEWEGUNG.md Block 8 Nr. 1 (Ferdinand 09.12.2026): Laden ohne Kreisel – die kleinen Lade-Zeichen („Lade deine Reisen …“, Standort, Speicher)
    atmen ruhig wie das Skelett (skBreath 1,6 s) statt sich zu drehen. */
 .ldspin,.loc-st .spin{border:0 !important;border-radius:50% !important;background:color-mix(in srgb,currentColor 38%,transparent) !important;opacity:1 !important;animation:skBreath 1.6s ease-in-out infinite alternate !important}
+
+/* Suche auf Gemerkt-Grundlage (Ferdinand 09.12.2026, „Suche neu aufbauen, Gemerkt als Grundlage“): In der Kartenansicht (kvcap) läuft die Suche
+   im selben Bereich #sheet wie Gemerkt und Plan (KVSR, #srchPop.kvsr in #body). Keine eigene Ebene, Höhe, Animation oder Tastaturlogik mehr.
+   Kopfzeile .sr-top genau wie .wtop von Gemerkt (sticky, Feld 46 neben dem × des Bereichs); Abstand Feld → Filter wie bisher (12 px). */
+@media (max-width:700px){
+  body.k2e.kvcap #srchPop.kvsr:not([hidden]){display:contents;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  body.k2e.kvcap #srchPop.kvsr > .ag-card.srch{position:static;display:block;flex:none !important;height:auto !important;max-height:none !important;min-height:0;margin:0 -16px;padding:0 18px !important;background:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:0 !important;box-shadow:none !important;border-radius:0;overflow:visible !important;animation:none !important;transform:none !important;width:auto;max-width:none}
+  body.k2e.kvcap #srchPop.kvsr .sh-grip,body.k2e.kvcap #srchPop.kvsr .sr-x{display:none !important}
+  body.k2e.kvcap #srchPop.kvsr .sr-top{position:sticky;top:0;z-index:3;margin:0 -18px;padding:1px 74px 6px 18px;min-height:53px;box-sizing:border-box;gap:10px;transition:background-color .2s}
+  body.k2e.kvcap #body.hd-scr #srchPop.kvsr .sr-top{background:var(--pg-sheet)}
+  body.k2e.kvcap #srchPop.kvsr .srloc{margin-top:6px}
+  body.k2e.kvcap #srchPop.kvsr #srchRes{overflow:visible;flex:none;min-height:0}
+}
 /*@@ ende @@*/
 </style>
 </head>
@@ -18853,8 +18866,21 @@ function openSrSrc(btn){
 }
 /* Lupe auf der Karte öffnet die Suche OHNE Tastatur (Ferdinand 07.12.2026: erst beim Antippen des Felds); „Ort hinzufügen“ fokussiert gleich (focus = true).
    Die obere Leiste bleibt dabei sichtbar und bedienbar (body.srch-open hebt .top über die Abdunklung). */
-function openSearch(focus, day){ srch.day = day || ""; var el = $("srchPop"); el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
-function closeSearch(){ var el = $("srchPop"); el.hidden = true; el.classList.remove("kv-sw", "kv-hi"); el.innerHTML = ""; document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+/* Kartenansicht (Telefon hoch, kvcap): Die Suche ist KEINE eigene Ebene mehr, sondern läuft im selben Bereich wie Gemerkt und Plan (#sheet) –
+   Ferdinand 09.12.2026 („Suche auf Gemerkt-Grundlage neu bauen“): gleiche Höhen, gleiches Ziehen, gleiche Tastatur, gleiches Feld und ×.
+   #srchPop wird dafür in #body eingehängt (KVSR) und dort per display:contents wie der Inhalt von Gemerkt angezeigt; sonst (Laptop, quer) wie bisher. */
+var KVSR = false, KVSRHOME = null;
+function kvSrOn(){ return KVSR && typeof kvCapOn==="function" && kvCapOn(); }
+function srMount(){ var el = $("srchPop"), b = $("body"); if(!el || !b) return; if(!KVSRHOME){ KVSRHOME = {p:el.parentNode, n:el.nextSibling}; } if(el.parentNode!==b){ b.innerHTML = ""; b.appendChild(el); b.scrollTop = 0; } }
+function srUnmount(){ var el = $("srchPop"); KVSR = false; if(!el) return; el.classList.remove("kvsr"); if(KVSRHOME && el.parentNode!==KVSRHOME.p){ KVSRHOME.p.insertBefore(el, KVSRHOME.n && KVSRHOME.n.parentNode===KVSRHOME.p ? KVSRHOME.n : null); } }
+function openSearch(focus, day){ srch.day = day || ""; var el = $("srchPop");
+  if(typeof kvCapOn==="function" && kvCapOn()){ KVSR = true; el.classList.remove("sh-on", "kv-sw", "kv-hi"); el.classList.add("srsh", "kvsr"); el.hidden = false; el.innerHTML = ""; srMount(); renderSearch(false); renderSheet(); if(sheetState==="min" || sheetState==="peek") setSheet("mid"); if(typeof kvLoop==="function") kvLoop();
+    if(focus){ var i = $("srchIn"); if(i){ try { i.focus({preventScroll:true}); } catch(e){ i.focus(); } } } return; }
+  el.classList.add("sh-on", "srsh"); el.hidden = false; document.body.classList.add("glass", "srch-open"); renderSearch(!!focus); }
+// keep: Umschalten auf Gemerkt/Plan – der Bereich bleibt offen und auf seiner Höhe
+function closeSearch(keep){ var el = $("srchPop"), was = KVSR; el.hidden = true; el.classList.remove("kv-sw", "kv-hi"); el.innerHTML = "";
+  if(was){ var a = document.activeElement; if(a && el.contains(a)) a.blur(); srUnmount(); if(keep!==true){ if(sheetState!=="min") setSheet("min"); } renderSheet(); }
+  document.body.classList.remove("srch-open"); if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 /* Suchort und Umkreis: Kartenmitte, mein Standort, Hotel, Reiseziel oder ein anderer Ort; gemerkt auf diesem Gerät */
 var SRRAD = [[500,"500 m"],[1000,"1 km"],[2000,"2 km"],[5000,"5 km"],[10000,"10 km"],[25000,"25 km"],[50000,"50 km"],[0,"Unbegrenzt"]];
 srch.rad = (function(){ var v = parseInt(lsGet("rp-sr-rad")||"10000", 10); return SRRAD.some(function(x){ return x[0]===v; }) ? v : 10000; })();
@@ -23839,16 +23865,20 @@ function applySheet(){
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
   var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - (sheetVisible() - sheetLift()));
   // gleiche Geschwindigkeit wie alles von unten (UPV px/s): Dauer nach Strecke
-  var m = /,(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
+  var m = /,\s*(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
   // Einrasten mit Schwung (R6-9): Fingertempo beim Loslassen (SHEETV, px/ms) bestimmt die Dauer, Apple-Kurve bremst weich an der Stufe
   var vt = m ? (off < parseFloat(m[1]) ? -SHEETV : SHEETV) : 0; SHEETV = 0;
-  sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
-  sheet.style.transitionTimingFunction = d ? EASE.sheet : "";
+  // gleiche Stelle (d = 0, z. B. zweiter Abgleich direkt nach setSheet): laufende Fahrt nicht auf die CSS-Grundwerte (.28 s) zurücksetzen – sonst fuhren
+  // Suche/Gemerkt/Plan beim Öffnen aus der Kartenansicht nicht mit Einheitstempo und Apple-Kurve (gefunden 09.12. beim Neubau der Suche)
+  if(d || !m){ sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
+  sheet.style.transitionTimingFunction = d ? EASE.sheet : ""; }
   sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
-  var pb = "calc("+(off+28)+"px + var(--sab) + var(--kvkb,0px))"; // --kvkb: Tastatur über dem Blatt in der Kartenansicht (09-profil upd)
+  // --kvkb: Tastatur über dem Blatt in der Kartenansicht (09-profil upd). Mit Tastatur reicht der Inhalt bis direkt an sie heran (kein Home-Balken-Abstand, IMG_3358 – wie früher die Suche)
+  var pb = "calc("+off+"px + max(28px + var(--sab), var(--kvkb,0px)))";
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
 function setSheet(s, px){ if(s==="peek" && !desktop.matches) s = "min"; // nur noch zwei Höhen: die frühere kleine Stufe klappt ein
+  if(s==="min" && typeof KVSR!=="undefined" && KVSR){ sheetState = "min"; closeSearch(true); } // Suche im Bereich: einklappen = Suche schließen
   sheetPx = px || 0; sheetState = s; document.body.classList.toggle("sheetfull", s==="full"); document.body.classList.toggle("sheetmin", s==="min"); if(s!=="min") sideOpen = true; syncSide(); applySheet(); placeFloating(); }
 // Wünsche auf der Karte ohne Ebene „Wünsche“ nur, solange die Wunschliste wirklich offen ist (eingeklappt zählt die Ebene)
 function planOpen(){ return desktop.matches ? sideOpen : sheetState!=="min"; }
@@ -27623,8 +27653,9 @@ function renderSheet(){
   if(ae && (body.contains(ae) || tp.contains(ae)) && ae.id && /INPUT|TEXTAREA/.test(ae.tagName)){ fk = {id:ae.id, v:ae.value, a:ae.selectionStart, b:ae.selectionEnd}; }
   applyRO();
   var zsv = zsOn(); document.body.classList.toggle("zsel", !!zsv);
-  body.innerHTML = zsv===BRW ? brwHTML() : zsv ? zsListHTML(zsv, "map") : noTrip() ? noTripHTML() : sheetTab==="wish" ? renderWish() : renderDay();
-  body.scrollTop = st;
+  if(typeof kvSrOn==="function" && kvSrOn()) srMount(); // Suche im Bereich (Kartenansicht): Inhalt bleibt die Suche
+  else { body.innerHTML = zsv===BRW ? brwHTML() : zsv ? zsListHTML(zsv, "map") : noTrip() ? noTripHTML() : sheetTab==="wish" ? renderWish() : renderDay();
+  body.scrollTop = st; }
   fillPhotos(body);
   // Reise-Ansicht als eigenes Fenster
   if(tab==="trip" && !pick){
@@ -28717,7 +28748,7 @@ document.addEventListener("click", function(e){
   if(e.target.id==="acctPop"){ accBack(); return; }
   if(e.target.id==="suPop"){ closeSignup(); return; }
   if(e.target.id==="tripPop"){ if(!tdraft) closeTrip(); return; } // Formular: nur × oder Abbrechen schließen, ein Fehltipp verwirft keine Eingaben
-  if(e.target.id==="srchPop"){ closeSearch(); return; }
+  if(e.target.id==="srchPop"){ if(!KVSR) closeSearch(); return; }
   if(e.target.id==="jPop"){ closeJPop(); return; }
   var t = e.target.closest("[data-act],[data-tab]");
   if(!t) return;
@@ -30587,7 +30618,7 @@ function k2Place(){
     // Ort-Detailansicht (Bereich von unten über der Leiste): Knöpfe ebenso darüber, ohne Platz ausgeblendet (Ferdinand 08.12.2026, IMG_3327)
     var jw = !desktop.matches && document.querySelector("#jPop.jpsh:not([hidden]) .jp-wrap"), jb = jw ? nbLift() + jw.offsetHeight : 0; cb = Math.max(cb, jb);
     // Kartenansicht V1: Suche wie Gemerkt/Plan – Kartenknöpfe stehen über dem Bereich statt dahinter (Ferdinand 08.12.2026, Entwurf A)
-    var sq = kv() && $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(sc){ var sr = sc.getBoundingClientRect(); if(sr.height) jb = Math.max(jb, Math.round(H - sr.top)); cb = Math.max(cb, jb); }
+    var sq = kv() && !KVSR && $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(sc){ var sr = sc.getBoundingClientRect(); if(sr.height) jb = Math.max(jb, Math.round(H - sr.top)); cb = Math.max(cb, jb); }
     var nb = Math.round(Math.max(sv, cb) + 10), ob = parseFloat(c.style.bottom) || 0;
     // Bereich ganz hoch (sheetfull): Knöpfe blenden per CSS aus – an ihrer Stelle, statt erst nach oben zu springen und dort auszublenden (Zucken, 09.12.)
     var fullHide = document.body.classList.contains("sheetfull") && !matchMedia("(min-width:900px), (orientation:landscape) and (max-height:500px)").matches;
@@ -31492,6 +31523,7 @@ function kvBarRender(){
   var bl = kvDayLbl()+" öffnen"; if(b.getAttribute("aria-label")!==bl){ b.setAttribute("aria-label", bl); b.title = kvDayLbl(); }
 }
 function kvWhich(){ // welcher der drei Bereiche ist offen?
+  if(KVSR) return sheetState!=="min" && !desktop.matches ? "s" : "";
   if(!$("srchPop").hidden && $("srchPop").classList.contains("srsh")) return "s";
   if(sheetState!=="min" && !desktop.matches) return sheetTab==="wish" ? "w" : "d";
   return "";
@@ -31501,7 +31533,7 @@ function kvKbIn(){ var a = document.activeElement; return !!(a && a.closest && k
 /* Abdunkeln (Ferdinand 09.12.2026, gewählt „Nur ganz hoch abdunkeln“): halbhoch bleibt die Karte bei Suche, Gemerkt und Plan klar,
    in der hohen Stufe liegt bei allen dreien derselbe leichte Schleier (#kvDim) über der Karte – unter Tageslinie, Kartenknöpfen, Kopfleiste und Bereich. */
 function kvDimSync(w){
-  var on = !!w && kvCapOn() && !document.body.classList.contains("profopen") && !document.body.classList.contains("navon") && (w==="s" ? $("srchPop").classList.contains("kv-hi") : sheetState==="full");
+  var on = !!w && kvCapOn() && !document.body.classList.contains("profopen") && !document.body.classList.contains("navon") && (w==="s" && !KVSR ? $("srchPop").classList.contains("kv-hi") : sheetState==="full");
   var d = $("kvDim"); if(!d){ if(!on) return; d = document.createElement("div"); d.id = "kvDim"; d.className = "kvdim"; d.setAttribute("aria-hidden", "true"); document.body.appendChild(d); }
   if(d.classList.contains("on")!==on) d.classList.toggle("on", on);
 }
@@ -31518,7 +31550,7 @@ function kvSelRender(){
 }
 function kvSelPlace(){
   var el = $("kvSel"); if(!el || el.hidden) return; var w = kvWhich(), top = 0;
-  if(w==="s"){ var c = $("srchPop").querySelector(".ag-card"); top = c ? c.getBoundingClientRect().top : 0; }
+  if(w==="s" && !KVSR){ var c = $("srchPop").querySelector(".ag-card"); top = c ? c.getBoundingClientRect().top : 0; }
   else if(w){ top = $("sheet").getBoundingClientRect().top; }
   var y = Math.round(top - el.offsetHeight - 10), lim = Math.round(safeTop() + 6);
   // kein Platz über dem Bereich (ganz hoch gezogen): Kapsel tritt zurück statt Inhalt zu verdecken
@@ -31528,9 +31560,9 @@ function kvSelPlace(){
 var kvRaf = 0;
 // Suche wie Gemerkt/Plan (Entwurf A, Ferdinand 08.12.2026): Kartenknöpfe folgen der Oberkante der Suche (auch beim Einfahren/Ziehen), ohne Platz weichen sie
 function kvSrMini(el){ var p = el.parentNode; if(!kv() || !p.classList.contains("kv-hi")) return 0; p.classList.remove("kv-hi"); var h = el.offsetHeight; p.classList.add("kv-hi"); return h; }
-function kvSrchTop(){ var sq = $("srchPop"), sc = kv() && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!sc) return 0; var r = sc.getBoundingClientRect(); return r.height ? r.top : 0; }
+function kvSrchTop(){ var sq = $("srchPop"), sc = kv() && !KVSR && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!sc) return 0; var r = sc.getBoundingClientRect(); return r.height ? r.top : 0; }
 function kvCtrlSync(){
-  var c = $("ctrl"), sq = $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(!c || !sc || document.body.classList.contains("navon")) return;
+  var c = $("ctrl"), sq = $("srchPop"), sc = !KVSR && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!c || !sc || document.body.classList.contains("navon")) return;
   var r = sc.getBoundingClientRect(); if(!r.height) return;
   if(map && typeof globePad==="function") globePad(map.getZoom()); // Globus-Versatz nach der Oberkante der Suche (sonst springt die Karte beim Umschalten)
   var H = window.innerHeight, nb = Math.round(Math.max(sheetVisible(), H - r.top) + 10), hide = H - nb - c.offsetHeight < topEdge() + 8;
@@ -31546,10 +31578,12 @@ function kvLoop(){ // folgt dem Bereich beim Ziehen/Einfahren (nur solange einer
 function kvSheetNow(s){ sheet.style.transition = "none"; setSheet(s); void sheet.offsetHeight; sheet.style.transition = ""; }
 function kvOpen(k){
   var from = kvWhich(), sw = !!from && from!==k, sp = $("srchPop"), hi = from==="s" ? sp.classList.contains("kv-hi") : sheetState==="full"; // Höhe beim Umschalten mitnehmen
-  if(k==="s"){ if(from==="s") return; closeMenus(); sp.classList.toggle("kv-sw", sw); sp.classList.toggle("kv-hi", sw && hi); // bleiben bis zum Schließen (Entfernen würde die Einfahr-Animation neu starten)
+  if(k==="s"){ if(from==="s") return; closeMenus();
+    if(kvCapOn()){ openSearch(false); kvLoop(); return; } // Suche im selben Bereich: Höhe bleibt, nur der Inhalt wechselt
+    sp.classList.toggle("kv-sw", sw); sp.classList.toggle("kv-hi", sw && hi); // bleiben bis zum Schließen (Entfernen würde die Einfahr-Animation neu starten)
     if(sheetState!=="min"){ if(sw) kvSheetNow("min"); else setSheet("min"); } openSearch(false); }
   else {
-    if(!sp.hidden) closeSearch();
+    if(!sp.hidden) closeSearch(true);
     tab = k==="w" ? "wish" : "day"; if(tab==="day" && typeof setDView==="function" && dViewOf()==="j" && !isRO()) setDView("p");
     renderSheet(); if(sheetState==="min" || sheetState==="peek"){ if(sw) kvSheetNow(hi ? "full" : "mid"); else setSheet("mid"); }
   }
@@ -31710,7 +31744,7 @@ function kvCapSync(){ var on = kvCapOn(), bc = document.body.classList; if(bc.co
   var v = on ? kvMaxTop()+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvmt")!==v){ if(v) document.documentElement.style.setProperty("--kvmt", v); else document.documentElement.style.removeProperty("--kvmt"); } }
 // Suche: wer ins Feld tippt, bekommt die hohe Stufe – und behält sie bis zum Schließen (kein Springen beim Antippen von Filtern danach)
 // Gemerkt/Plan genauso (Ferdinand 09.12.2026): Feld antippen = hohe Stufe; vorher sprang das Blatt bei Tastatur ganz nach oben unter die Statusleiste (kb-sheet)
-document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); }
+document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && !KVSR && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); }
   else if(kvCapOn() && isTypeField(e.target) && e.target.closest && e.target.closest("#sheet") && (sheetState==="mid" || (sheetPx && sheetState!=="min"))){ setSheet("full"); kvLoop(); } });
 function kvPlace(){ if(!kv()) return; kvCapSync(); kvLinePlace(); kvSelRender(); if(kvWhich()) kvLoop(); if(!$("kvPlan").hidden) kvPlanRender();
   var tm = $("tripMenu"); if(!tm.hidden){ var t = $("kvTop"); if(t && t.offsetHeight) tm.style.top = Math.round(t.getBoundingClientRect().bottom + 8)+"px"; } }
@@ -31722,7 +31756,7 @@ document.addEventListener("click", function(e){
     $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); kvTopRender(); }
   else if(a==="kvplan"){ if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
   else if(a==="kvplanx") kvPlanClose();
-  else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }
+  else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(true); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }
   else if(a==="kvshift"){ kvOff = parseInt(t.getAttribute("data-to"), 10) || 0; kvLineRender(); }
   else if(a==="kvlegm"){ var lgi = parseInt(t.getAttribute("data-leg"), 10); kvPlanClose(); setTimeout(function(){ openLegModes(lgi, $("kvLine") || $("kvBar")); }, 0); } // als Bereich von unten (Anker nur fürs Pop-up)
   else if(a==="kvnav"){ var gid = t.getAttribute("data-id"); kvPlanClose(); if(P(gid)) openGo(gid); }
@@ -31733,7 +31767,7 @@ document.addEventListener("click", function(e){
   else if(a==="kvsel"){ var k = t.getAttribute("data-k"); if(kvWhich()!==k) kvOpen(k); }
 }, true);
 // Tagebuch-Knopf (#sheetOpen) öffnet den Tag (nicht die Wunschliste, falls die zuletzt offen war)
-$("sheetOpen").addEventListener("click", function(){ if(!kv()) return; if(sheetTab==="wish"){ tab = "day"; renderSheet(); } kvLoop(); }, true);
+$("sheetOpen").addEventListener("click", function(){ if(!kv()) return; if(KVSR) closeSearch(true); if(sheetTab==="wish"){ tab = "day"; renderSheet(); } kvLoop(); }, true);
 // Wechsel des Tages/der Reise: Linie wieder um den nächsten Stopp
 var kvCur0 = "";
 setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==kvCur0){ kvCur0 = k; kvOff = null; kvLegOpen = -1; kvLineRender(); } }, 500);

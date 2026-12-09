@@ -7978,3 +7978,16 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
 /* BEWEGUNG.md Block 8 Nr. 1 (Ferdinand 09.12.2026): Laden ohne Kreisel – die kleinen Lade-Zeichen („Lade deine Reisen …“, Standort, Speicher)
    atmen ruhig wie das Skelett (skBreath 1,6 s) statt sich zu drehen. */
 .ldspin,.loc-st .spin{border:0 !important;border-radius:50% !important;background:color-mix(in srgb,currentColor 38%,transparent) !important;opacity:1 !important;animation:skBreath 1.6s ease-in-out infinite alternate !important}
+
+/* Suche auf Gemerkt-Grundlage (Ferdinand 09.12.2026, „Suche neu aufbauen, Gemerkt als Grundlage“): In der Kartenansicht (kvcap) läuft die Suche
+   im selben Bereich #sheet wie Gemerkt und Plan (KVSR, #srchPop.kvsr in #body). Keine eigene Ebene, Höhe, Animation oder Tastaturlogik mehr.
+   Kopfzeile .sr-top genau wie .wtop von Gemerkt (sticky, Feld 46 neben dem × des Bereichs); Abstand Feld → Filter wie bisher (12 px). */
+@media (max-width:700px){
+  body.k2e.kvcap #srchPop.kvsr:not([hidden]){display:contents;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  body.k2e.kvcap #srchPop.kvsr > .ag-card.srch{position:static;display:block;flex:none !important;height:auto !important;max-height:none !important;min-height:0;margin:0 -16px;padding:0 18px !important;background:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:0 !important;box-shadow:none !important;border-radius:0;overflow:visible !important;animation:none !important;transform:none !important;width:auto;max-width:none}
+  body.k2e.kvcap #srchPop.kvsr .sh-grip,body.k2e.kvcap #srchPop.kvsr .sr-x{display:none !important}
+  body.k2e.kvcap #srchPop.kvsr .sr-top{position:sticky;top:0;z-index:3;margin:0 -18px;padding:1px 74px 6px 18px;min-height:53px;box-sizing:border-box;gap:10px;transition:background-color .2s}
+  body.k2e.kvcap #body.hd-scr #srchPop.kvsr .sr-top{background:var(--pg-sheet)}
+  body.k2e.kvcap #srchPop.kvsr .srloc{margin-top:6px}
+  body.k2e.kvcap #srchPop.kvsr #srchRes{overflow:visible;flex:none;min-height:0}
+}

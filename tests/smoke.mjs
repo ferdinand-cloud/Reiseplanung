@@ -143,7 +143,7 @@ async function pfSet(trip){ await page.locator(`#profView .pf-trip[data-trip=${t
 async function zSet(){ if(await page.locator("#zsView .rsp-gear").count()){ await click("#zsView .rsp-gear"); await page.waitForTimeout(200); } }
 async function pfSetClose(){ await click("#plView [data-act=plclose]"); await page.waitForTimeout(250); if(await visible("#rspView")){ await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600); } }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
-async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
+async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const cs = getComputedStyle(e), b = cs.display==="contents" && e.firstElementChild; if(b && b.offsetParent===null) return false; const r = (b || e).getBoundingClientRect(); /* display:contents (Suche im Bereich der Kartenansicht): Kasten des ersten Kinds */ return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
 // Wunschliste-Filter öffnen: Telefon (Gemerkt, Entwurf C2) über „Nach … ⌄“ → Filter, sonst Chip
 async function wfOpen(k){
   if(await page.locator("#body .gm-so").count()){ await click("#body .gm-so"); await page.waitForTimeout(150); await click(`#jpMenu [data-act=wfilt][data-k=${k}]`); }
@@ -158,6 +158,8 @@ async function click(sel){
     // Plan | Gemerkt steht nur noch ganz hoch im Bereich; sonst wählt die schwebende Auswahl (Wunschliste / Plan)
     const kvs = /\[data-tab=wish\]$/.test(sel) ? "w" : /\[data-act=dview\]\[data-v=p\]$/.test(sel) ? "d" : "";
     if(kvs && /k2seg|dkbs/.test(sel) && !(await visible(sel)) && await visible("#kvSel")) sel = "#kvSel [data-k="+kvs+"]";
+    // Suche im Bereich (Neubau 09.12.): eigenes × der Suche entfällt, es schließt das × des Bereichs
+    if(sel==="#srchPop .sr-x" && await page.evaluate(() => document.getElementById("srchPop").classList.contains("kvsr"))) sel = "#k2h .k2x";
   }
   // Aufbau 2E (Telefon hoch): Reise/Tag sitzen im geöffneten Bereich (erst die Leiste unten antippen), + und KI nur bei eingeklapptem Bereich (erst ×)
   if(/^#k2(trip|h)\b/.test(sel) && await visible("#sheetOpen")){ await page.locator("#sheetOpen").click(); await page.waitForTimeout(350); }
@@ -455,8 +457,8 @@ await test("Kartenansicht V1: Unterwegs zeigt im kleinen Plan Etappen mit Routen
 await test("Kartenansicht V1: Umschalten Suche · Gemerkt · Plan wechselt nur den Inhalt – gleiche Höhe, kein Zu- und Auffahren; höchste Stufe direkt unter der Auswahl", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   await click("#kvSrch");
-  await page.waitForFunction(() => { const c = document.querySelector("#srchPop .ag-card"); if (!c) return false; const t = Math.round(c.getBoundingClientRect().top); const ok = window.__kvT===t; window.__kvT = t; return ok && Math.abs(t - innerHeight/2) <= 3; }, null, { polling: 120, timeout: 6000 });
-  const top = () => rp('(function(){var w=kvWhich(),e=w==="s"?$("srchPop").querySelector(".ag-card"):$("sheet");return [w,Math.round(e.getBoundingClientRect().top)];})()');
+  await page.waitForFunction(() => { const c = document.getElementById("sheet"); if (!c) return false; const t = Math.round(c.getBoundingClientRect().top); const ok = window.__kvT===t; window.__kvT = t; return ok && Math.abs(t - innerHeight/2) <= 3; }, null, { polling: 120, timeout: 6000 });
+  const top = () => rp('(function(){var w=kvWhich(),e=$("sheet");return [w,Math.round(e.getBoundingClientRect().top)];})()');
   const cyc = async (lbl) => { const [w0, h] = await top();
     for (const k of ["d", "w", "s", "d"]) { if (k===(await top())[0]) continue;
       await click('#kvSel [data-k="'+k+'"]');
@@ -480,7 +482,7 @@ await test("Kartenansicht V1: Kopf von Gemerkt und Plan ohne leere Zeile (erste 
     const a = x.getBoundingClientRect(), b = e.getBoundingClientRect(), t = s.getBoundingClientRect(), c = document.elementFromPoint(a.left + a.width/2, a.top + a.height/2);
     return {dy:Math.round(Math.abs((a.top + a.height/2) - (b.top + b.height/2))), gap:Math.round(a.top - t.top), right:Math.round(b.right), xl:Math.round(a.left), hit:!!c && !!c.closest("#k2h .k2x")}; }, q);
   await click("#kvSrch"); await page.waitForTimeout(900);
-  const s1 = await page.evaluate(() => { const l = document.getElementById("kvLine"), c = document.getElementById("ctrl"), k = document.querySelector("#srchPop .ag-card").getBoundingClientRect();
+  const s1 = await page.evaluate(() => { const l = document.getElementById("kvLine"), c = document.getElementById("ctrl"), k = document.getElementById("sheet").getBoundingClientRect();
     return {line:!l.hidden && getComputedStyle(l).visibility==="visible", ctrl:getComputedStyle(c).visibility==="visible" && c.getBoundingClientRect().bottom <= k.top + 1, lt:Math.round(l.getBoundingClientRect().top), kt:Math.round(k.top)}; });
   ok(s1.line && s1.ctrl, "Suche: Tageslinie/Kartenknöpfe fehlen oder liegen hinter dem Bereich: "+JSON.stringify(s1));
   await click('#kvSel [data-k="w"]'); await page.waitForTimeout(900);
@@ -536,8 +538,13 @@ await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile gr
   const old = await page.evaluate(() => { let n = []; for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; } for(const r of rs){ if(r.selectorText && /:active/.test(r.selectorText) && /scale\(\.9/.test(r.cssText) && !/lt-c|lyk-c|chi-c|cha-rx|rc-mo|rc-strip/.test(r.selectorText)) n.push(r.selectorText); } } return n; });
   ok(!old.length, "Alte :active-Verkleinerung: "+old.join(" | "));
   // Bereich von unten: Apple-Kurve
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
+  if (await rp(`kvCapOn()`)) { // Neubau 09.12.: Suche fährt als Inhalt des Bereichs #sheet ein – dessen Apple-Kurve
+    await rp(`openSearch()`); ok(/cubic-bezier\(0\.32, 0\.72, 0, 1\)/.test(await rp(`$("sheet").style.transitionTimingFunction`)), "Suche fährt nicht mit der Apple-Kurve ein: "+await rp(`$("sheet").style.transitionTimingFunction`));
+  } else {
   await rp(`openSearch()`); await page.waitForFunction(() => /animation-timing-function/.test(document.querySelector("#srchPop .ag-card.srch").getAttribute("style") || ""), null, {timeout:3000}).catch(() => {});
   ok(/cubic-bezier\(0\.32, 0\.72, 0, 1\)/.test(await page.evaluate(() => getComputedStyle(document.querySelector("#srchPop .ag-card.srch")).animationTimingFunction)), "Suche fährt nicht mit der Apple-Kurve ein");
+  }
   await rp(`closeSearch(); true`);
 });
 
@@ -948,19 +955,19 @@ await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan und Hochziehen b
   }
   await rp(`setSheet("mid"); true`); await page.waitForTimeout(800);
   await click('#kvSel [data-k="s"]'); await page.waitForTimeout(800);
-  const top = () => rp(`Math.round($("srchPop").querySelector(".ag-card").getBoundingClientRect().top)`);
+  const top = () => rp(`Math.round($("sheet").getBoundingClientRect().top)`); // Neubau 09.12.: Suche im Bereich #sheet, gezogen am Griff wie Gemerkt
   const t0 = await top();
   const cdp = await page.context().newCDPSession(page);
   const drag = async (y0, y1) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:195, y:y0, id:1}]});
     for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:195, y:y0 + (y1 - y0)*i/8, id:1}]}); await page.waitForTimeout(16); }
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(900); };
-  await drag(t0 + 10, t0 - 160);
+  await drag(t0 + 8, t0 - 160);
   const t1 = await top(), lim = await rp(`Math.round($("kvSel").getBoundingClientRect().bottom)`);
   ok(await rp(`getComputedStyle($("kvLine")).opacity==="0" && /opacity/.test(getComputedStyle($("ctrl")).transitionProperty)`), "Hoch: Tageslinie blendet nicht weich aus");
-  ok(await rp(`$("srchPop").classList.contains("kv-hi")`) && t1 >= lim && t1 - lim < 20, "Suche lässt sich nicht hochziehen: "+JSON.stringify([t0, t1, lim]));
-  await drag(t1 + 10, t1 + 160);
-  ok(!(await rp(`$("srchPop").hidden || $("srchPop").classList.contains("kv-hi")`)) && Math.abs(await top() - t0) <= 3, "Suche kehrt nicht auf halbhoch zurück: "+(await top())+" statt "+t0);
-  await drag(t0 + 10, t0 + 260);
+  ok(await rp(`sheetState==="full" && kvWhich()==="s"`) && t1 >= lim && t1 - lim < 20, "Suche lässt sich nicht hochziehen: "+JSON.stringify([t0, t1, lim]));
+  await drag(t1 + 8, t1 + 160);
+  ok(!(await rp(`$("srchPop").hidden || sheetState==="full"`)) && Math.abs(await top() - t0) <= 3, "Suche kehrt nicht auf halbhoch zurück: "+(await top())+" statt "+t0);
+  await drag(t0 + 8, t0 + 260);
   ok(await rp(`$("srchPop").hidden`), "Von halbhoch nach unten schließt die Suche nicht");
 });
 await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
@@ -970,7 +977,7 @@ await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Elemen
   ok(await visible("#srchPop .sr-fld") && await visible("#srCats"), "Suche nicht in vollem Umfang");
   const sel = async () => page.evaluate(() => { const e = document.getElementById("kvSel"); const on = e.querySelector("[aria-selected=true]"); return e.hidden ? "" : on && on.getAttribute("data-k"); });
   ok(await sel()==="s", "Auswahl-Kapsel fehlt über der Suche");
-  ok(await page.evaluate(() => { const k = document.getElementById("kvSel").getBoundingClientRect(), c = document.querySelector("#srchPop .ag-card").getBoundingClientRect(); return k.bottom <= c.top; }), "Kapsel schwebt nicht über dem Bereich");
+  ok(await page.evaluate(() => { const k = document.getElementById("kvSel").getBoundingClientRect(), c = document.getElementById("sheet").getBoundingClientRect(); return k.bottom <= c.top; }), "Kapsel schwebt nicht über dem Bereich");
   await click("#kvSel [data-k=w]"); await page.waitForTimeout(800);
   ok(await rp(`$("srchPop").hidden && sheetTab==="wish" && sheetState!=="min"`) && await sel()==="w", "Wechsel zur Wunschliste");
   await click("#kvSel [data-k=d]"); await page.waitForTimeout(600);
@@ -5401,14 +5408,15 @@ await test("Leerer Tag: „Ort hinzufügen“ öffnet die Suche in „Neu entdec
   await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
   if(await page.locator("#body .dempty [data-tab=wish]").count()){ await click("#body .dempty [data-tab=wish]"); await page.waitForTimeout(200); ok(await rp(`tab==="wish"`), "„Aus Wunschliste“ öffnet die Wunschliste nicht"); }
   // Plus oben: erste Zeile „Ort hinzufügen“
-  await rp(`tab = "day"; renderSheet(); openAddPop(); true`); await page.waitForTimeout(150);
+  await rp(`closeSearch(); tab = "day"; renderSheet(); openAddPop(); true`); await page.waitForTimeout(150); // Suche liegt in der Kartenansicht im Bereich – Plus gibt es nur bei eingeklapptem Bereich
   const first = page.locator("#addMenu > button").first();
-  ok(await first.getAttribute("data-act")==="dayadd" && (await first.innerText()).includes("Ort hinzufügen"), "Plus-Menü beginnt nicht mit „Ort hinzufügen“");
-  await click("#addMenu [data-act=dayadd]"); await page.waitForTimeout(200);
-  ok(await visible("#srchPop") && !(await visible("#addMenu")), "Plus → „Ort hinzufügen“ öffnet die Suche nicht");
+  const fan = await rp(`$("addMenu").classList.contains("kvfan")`); // Kartenansicht: Plus fächert auf (Foto, Mediathek, Standort) – „Ort“ entfällt dort bewusst (Ferdinand 08.12. 23:11, KVFAN)
+  ok(fan ? await page.locator("#addMenu > button[data-act=camshot]").count()===1 : await first.getAttribute("data-act")==="dayadd" && (await first.innerText()).includes("Ort hinzufügen"), "Plus-Menü beginnt nicht mit „Ort hinzufügen“");
+  if (!fan) { await click("#addMenu [data-act=dayadd]"); await page.waitForTimeout(200);
+  ok(await visible("#srchPop") && !(await visible("#addMenu")), "Plus → „Ort hinzufügen“ öffnet die Suche nicht"); } else await rp(`closeMenus(); true`);
   await rp(`closeSearch(); srch.src = ""; lsSet("rp-sr-src", ""); true`);
   // Wunschliste: Sortier-Knopf klar benannt
-  await rp(`tab = "wish"; renderSheet(); true`); await page.waitForTimeout(150);
+  await rp(`tab = "wish"; if(kvCapOn()) setSheet("mid"); renderSheet(); true`); await page.waitForTimeout(150);
   if(await rp(`k2()`)) ok((await page.locator("#body .gm-so").innerText()).includes("Nach"), "Ordnen-Knopf heißt nicht „Nach …“");
   else ok((await page.locator("#body .fchip.sort").innerText()).includes("Sortiert:"), "Sortier-Knopf heißt nicht „Sortiert: …“");
 });
@@ -5806,8 +5814,15 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   const v = async (sel) => { await page.waitForFunction(sel => { const e = document.querySelector(sel); return e && /animation-duration/.test(e.getAttribute("style")||""); }, sel, {timeout:2000}).catch(() => {}); return await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return "fehlt"; const cs = getComputedStyle(e); if(cs.animationName==="none") return "keine";
     const f = {lmUp:1, srup:1, cardup:1, shup:.4}[cs.animationName] || 1; return Math.round(f*e.getBoundingClientRect().height / parseFloat(cs.animationDuration)); }, sel); };
   const near = (x) => typeof x==="number" && Math.abs(x - 1050) < 55;
+  if (await rp(`kvCapOn()`)) { // Neubau 09.12.: Suche fährt als Inhalt des Bereichs #sheet ein – Strecke / Dauer der Bereichsfahrt
+    const ty = `parseFloat(/,\\s*(-?[\\d.]+)px/.exec($("sheet").style.transform)[1])`;
+    await rp(`setSheet("min"); true`); await page.waitForTimeout(900); const a0 = await rp(ty);
+    await rp(`openSearch()`); const du = parseFloat(await rp(`$("sheet").style.transitionDuration`)); await page.waitForTimeout(1300);
+    const sv = Math.round(Math.abs(a0 - await rp(ty)) / du); ok(near(sv) || (du >= 1.19 && sv < 1050), "Suche (im Bereich): "+sv+" px/s, Dauer "+du);
+  } else {
   await rp(`openSearch()`); await page.waitForTimeout(400);
   const d1 = await v("#srchPop .ag-card.srch"); ok(near(d1), "Suche: "+d1+" px/s "+await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card.srch"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" "+cs.animationName+" "+cs.animationDuration+" "+cs.animationPlayState+" "+e.getAnimations().length+" "+document.querySelector("#srchPop").className; }));
+  }
   await rp(`closeSearch()`); await page.waitForTimeout(200);
   await rp(`select("p1")`); await page.waitForTimeout(400);
   const d2 = await v("#card"); ok(near(d2), "Ortskarte: "+d2+" px/s "+await page.evaluate(() => { const e = document.getElementById("card"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" h="+e.getBoundingClientRect().height+" "+cs.animationName+" "+cs.animationDuration; }));
@@ -8920,22 +8935,24 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   await seed(); await rp(`lsSet("rp-sr-hist", ""); closeMenus(); true`);
   // Lupe auf der Karte: Suche geht OHNE Tastatur auf (erst beim Antippen des Felds); obere Leiste bleibt sichtbar und bedienbar
   // Öffnen: fährt von unten hoch, ohne Ein-/Ausblenden über opacity (sonst setzt das Glas erst am Ende ein); kurz nach dem Antippen gemessen
-  const an = await page.evaluate(async () => { document.getElementById("k2srch").click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const o = document.getElementById("srchPop"), c = o.querySelector(".ag-card"), m = new DOMMatrix(getComputedStyle(c).transform);
-    return {oo:getComputedStyle(o).opacity, co:getComputedStyle(c).opacity, name:getComputedStyle(c).animationName, ty:m.m42}; });
+  // Neubau 09.12. (K): in der Kartenansicht ist die Suche Inhalt des Bereichs #sheet (wie Gemerkt) – Griff, ×, Glas und Fahrt kommen vom Bereich
+  const K = await rp(`kvCapOn()`); if (K) { await rp(`setSheet("min"); true`); await page.waitForTimeout(900); }
+  const an = await page.evaluate(async (K) => { const s0 = document.getElementById("sheet").getBoundingClientRect().top; document.getElementById("k2srch").click(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const o = document.getElementById("srchPop"), c = K ? document.getElementById("sheet") : o.querySelector(".ag-card"), m = new DOMMatrix(getComputedStyle(c).transform);
+    return K ? {oo:getComputedStyle(o).opacity, co:getComputedStyle(c).opacity, name:"srup", ty:Math.round(c.getBoundingClientRect().top - (innerHeight*.5)), s0:Math.round(s0)} : {oo:getComputedStyle(o).opacity, co:getComputedStyle(c).opacity, name:getComputedStyle(c).animationName, ty:m.m42}; }, K);
   ok(an.name==="srup" && an.oo==="1" && an.co==="1" && an.ty > 10, "Suche fährt nicht einfach von unten hoch "+JSON.stringify(an));
   await page.waitForTimeout(450); await kbSettle();
   ok(await visible("#srchPop") && await rp(`document.activeElement!==$("srchIn")`), "Suche öffnet gleich mit Tastatur (Feld fokussiert)");
   const tb = await page.evaluate(() => { const t = document.getElementById("tabbar"), r = t.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2);
     return {op:getComputedStyle(t).opacity, top:!!(hit && hit.closest(".top")), h:r.height}; });
   ok(tb.op==="1" && tb.top && tb.h > 0, "Obere Leiste bei offener Suche weg oder verdeckt "+JSON.stringify(tb));
-  const H = await page.evaluate(() => innerHeight), VH = H - 380, card = "#srchPop .ag-card";
-  ok(await rp(`$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-grip") && !document.querySelector("#srchPop h2, #srchPop h3, #srchPop .sh-head")`), "Griff fehlt oder noch ein Titel");
-  const b0 = await page.locator(card).boundingBox(), x = await page.locator("#srchPop .sr-x").boundingBox(), f = await page.locator("#srchPop .sr-fld").boundingBox();
-  ok(Math.abs(b0.y + b0.height - (H - await LIFT())) <= 1, "Fläche nicht unten angedockt "+JSON.stringify(b0));
+  const H = await page.evaluate(() => innerHeight), VH = H - 380, card = K ? "#sheet" : "#srchPop .ag-card";
+  ok(await rp(K ? `$("srchPop").classList.contains("kvsr") && $("sheet").contains($("srchPop")) && $("grab").offsetHeight > 0 && !document.querySelector("#srchPop h2, #srchPop h3, #srchPop .sh-head")` : `$("srchPop").classList.contains("sh-on") && !!document.querySelector("#srchPop .sh-grip") && !document.querySelector("#srchPop h2, #srchPop h3, #srchPop .sh-head")`), "Griff fehlt oder noch ein Titel");
+  const b0 = await page.locator(card).boundingBox(), x = await page.locator(K ? "#k2h .k2x" : "#srchPop .sr-x").boundingBox(), f = await page.locator("#srchPop .sr-fld").boundingBox();
+  ok(K || Math.abs(b0.y + b0.height - (H - await LIFT())) <= 1, "Fläche nicht unten angedockt "+JSON.stringify(b0));
   ok(b0.y >= 140 && b0.y <= (await rp(`document.body.classList.contains("kvcap")`) ? H*0.52 : H*0.35), "Oben keine Karte sichtbar oder Fläche zu klein "+JSON.stringify(b0)); // Kartenansicht V1: ohne Tippen halbhoch wie Plan/Wunschliste
   ok(x.x > f.x + f.width && Math.abs((x.y + x.height/2) - (f.y + f.height/2)) <= 2, "× steht nicht rechts neben dem Feld");
-  const st = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("srchPop")), c = getComputedStyle(document.querySelector("#srchPop .ag-card")); return {o:o.backdropFilter || o.webkitBackdropFilter || "none", c:c.backdropFilter || c.webkitBackdropFilter || "none", bg:c.backgroundColor}; });
+  const st = await page.evaluate((K) => { const o = getComputedStyle(document.getElementById("srchPop")), c = getComputedStyle(K ? document.getElementById("sheet") : document.querySelector("#srchPop .ag-card")); return {o:o.backdropFilter || o.webkitBackdropFilter || "none", c:c.backdropFilter || c.webkitBackdropFilter || "none", bg:c.backgroundColor}; }, K);
   ok(/none/.test(st.o) && /blur/.test(st.c) && /(rgba|color\(srgb).*0\.[5-9]/.test(st.bg), "Kein mattes Glas / Karte oben unscharf "+JSON.stringify(st));
   for(const s of ["#srSrc", "[data-act=srlocpick]", "[data-act=srradpick]", "#srCats [data-act=srcat][data-v='']"]) ok(await visible("#srchPop "+s), "Bedienelement fehlt: "+s);
   ok((await page.locator("#srSrc").innerText()).includes("Überall"), "Filterzeile zeigt nicht „Überall“");
@@ -8962,7 +8979,8 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   // Leiste unten (08.12.): mit Tastatur ist die Kapsel weg, die Fläche reicht dann (hinter der Tastatur) bis zum Rand – oben bewegt sich nichts
   ok(Math.abs(b1.y - bk.y) <= 1 && (Math.abs(b1.height - bk.height) <= 1 || Math.abs(b1.y + b1.height - H) <= 1), "Fläche bewegt sich mit Tastatur "+info);
   ok(Math.abs(f1.y - f0.y) <= 1, "Suchfeld springt "+info);
-  ok(r1.y + r1.height <= VH + 1 && r1.height >= 60, "Trefferbereich unter der Tastatur oder zu klein "+info);
+  if (K) { const ce = await rp(`Math.round($("body").getBoundingClientRect().bottom - parseFloat(getComputedStyle($("body")).paddingBottom))`); ok(ce <= VH + 1 && ce - f1.y >= 60, "Trefferbereich unter der Tastatur oder zu klein "+info+" Ende "+ce); }
+  else ok(r1.y + r1.height <= VH + 1 && r1.height >= 60, "Trefferbereich unter der Tastatur oder zu klein "+info);
   // Treffer wählen → beim nächsten Öffnen unter „Zuletzt gesucht“, Antippen springt wieder hin
   await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(600);
   ok(await page.locator("#srchRes [data-act=srchgo]").count() > 0, "Kein Treffer für „katz“");
@@ -9014,7 +9032,8 @@ await test("Suche nach unten wegwischen (Kartenansicht): schließt sauber, sprin
   ok(await visible("#srchPop"), "Suche nicht offen");
   const cdp = await page.context().newCDPSession(page);
   const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y, id:1}]});
-  const r = await page.locator("#srchPop .ag-card").boundingBox(), x = r.x + r.width/2, y0 = r.y + 12;
+  const kvsr = await rp(`$("srchPop").classList.contains("kvsr")`); // Neubau 09.12.: Suche im Bereich #sheet – gezogen wird wie bei Gemerkt am Griff
+  const r = await page.locator(kvsr ? "#grab" : "#srchPop .ag-card").boundingBox(), x = r.x + r.width/2, y0 = r.y + (kvsr ? Math.min(8, r.height/2) : 12);
   const log = [];
   await T("touchStart", x, y0);
   for(let k = 1; k <= 12; k++){ await T("touchMove", x, y0 + k*25); await page.waitForTimeout(16); }
@@ -9035,11 +9054,21 @@ await test("Tastatur: keine Lücke über der Tastatur – Suchtreffer reichen bi
   await page.locator("#srchIn").tap(); await page.waitForTimeout(450);   // iPhone: Tastatur erst nach dem ersten Abgleich offen
   await kbOpen(); await page.waitForTimeout(600); await kbSettle();
   await page.locator("#srchIn").fill("katz"); await page.waitForTimeout(600); await kbSettle();
+  if(await rp(`$("srchPop").classList.contains("kvsr")`)){
+    // Neubau 09.12.: Suche im Bereich #sheet (wie Gemerkt) – ganz nach unten gerollt endet der letzte Treffer knapp über der Tastatur, nicht dahinter
+    const r = await page.evaluate(() => { const b = document.getElementById("body"); return {bb:Math.round(b.getBoundingClientRect().bottom - parseFloat(getComputedStyle(b).paddingBottom))}; });
+    ok(r.bb <= VH + 1 && r.bb >= VH - 4, "Lücke zwischen Inhalt und Tastatur "+JSON.stringify({r, VH}));
+    await kbClose(); await page.waitForTimeout(500); await kbSettle();
+    const c = await rp(`(function(){ var b = $("body"); return Math.round(innerHeight - sheetLift() - (b.getBoundingClientRect().bottom - parseFloat(getComputedStyle(b).paddingBottom))); })()`);
+    ok(c >= 18 + 34, "Ohne Tastatur fehlt der Abstand zum Home-Balken: "+c);
+  } else {
   const r = await page.evaluate(() => { const e = document.getElementById("srchRes").getBoundingClientRect(), c = document.querySelector("#srchPop .ag-card"); return {rb:Math.round(e.bottom), pb:getComputedStyle(c).paddingBottom, kb:c.style.getPropertyValue("--shkb")}; });
   ok(r.rb <= VH + 1 && r.rb >= VH - 4, "Lücke zwischen Treffern und Tastatur "+JSON.stringify({r, VH}));
   await kbClose(); await page.waitForTimeout(500); await kbSettle();
   const c = await page.evaluate(() => getComputedStyle(document.querySelector("#srchPop .ag-card")).paddingBottom);
   ok(parseFloat(c) >= 18 + 34, "Ohne Tastatur fehlt der Abstand zum Home-Balken: "+c);
+  }
+  await kbClose(); await page.waitForTimeout(300);
   await rp(`closeSearch(); true`); await page.waitForTimeout(500);
   // allgemein: Bereich von unten mit Knopf unten (Passwort) – Knopf sitzt direkt über der Tastatur, nicht 34 pt höher
   await rp(`pwOpen(""); true`); await page.waitForTimeout(500); await kbSettle();
@@ -13164,13 +13193,15 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   const top = async (sel) => { const v = await page.evaluate(sel => { const e = document.querySelector(sel); return e ? e.getBoundingClientRect().top : null; }, sel); ok(v!==null, "fehlt: "+sel); return v; };
   const gone = (js) => page.waitForFunction(js => window.__rp(js), js, {timeout:2500}).then(() => true).catch(() => false);
   // Kartensuche: kurzer, langsamer Zug federt zurück; Bereich folgt dabei dem Finger
-  await rp(`openSearch()`); await still("#srchPop .ag-card"); let t0 = await top("#srchPop .ag-card");
-  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + 30}]});
-  for(const d of [12, 30, 50, 60]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + 30 + d}]}); await page.waitForTimeout(60); }
-  const fol = await top("#srchPop .ag-card"); ok(fol - t0 > 30, "Bereich folgt dem Finger nicht: "+(fol - t0));
+  // Neubau 09.12.: in der Kartenansicht ist die Suche Inhalt des Bereichs #sheet (wie Gemerkt) – gezogen wird am Griff des Bereichs
+  const K = await rp(`kvCapOn()`), SC = K ? "#sheet" : "#srchPop .ag-card", dy = K ? 8 : 30;
+  await rp(`openSearch()`); if (K) await page.waitForTimeout(900); else await still(SC); let t0 = await top(SC);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + dy}]});
+  for(const d of [12, 30, 50, 60]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + dy + d}]}); await page.waitForTimeout(60); }
+  const fol = await top(SC); ok(fol - t0 > 30, "Bereich folgt dem Finger nicht: "+(fol - t0));
   await page.waitForTimeout(150); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450);
   ok(await rp(`!$("srchPop").hidden`), "Kurzer Zug schließt die Suche");
-  ok(Math.abs(await top("#srchPop .ag-card") - t0) < 2, "Suche federt nicht zurück");
+  ok(Math.abs(await top(SC) - t0) < 2, "Suche federt nicht zurück");
   // langer Zug schließt; Wegfahren mit 1050 px/s
   await swipe(200, t0 + 30, t0 + 330, 10, 16);
   const tr = await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card"); return e ? [e.style.transition, e.offsetHeight] : null; });
@@ -13219,7 +13250,7 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   await swipe(200, t0 + 30, t0 + 330, 10, 16);
   ok(await gone(`!jp && $("jPop").hidden`), "Ort-Detail schließt nicht");
   // Antippen nach dem Öffnen funktioniert weiterhin (kein verschluckter Klick)
-  await rp(`openSearch()`); await still("#srchPop .ag-card");
+  await rp(`openSearch()`); if (K) await page.waitForTimeout(700); else await still("#srchPop .ag-card");
   ok(await rp(`WEG.length >= 8`), "Liste der Bereiche von unten unvollständig");
   await rp(`closeSearch()`);
 });
@@ -13912,10 +13943,10 @@ await test("Planungsmodus: kurzes Tippen auf die Karte hinterlässt keine Leucht
 await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur hoch, Feld/× gleich, Tageslinie steht, Tastatur ohne Springen)", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   const st = () => page.evaluate(() => { const q = s => document.querySelector(s), R = e => e ? e.getBoundingClientRect() : null, vis = e => e && e.offsetParent!==null;
-    const sp = q("#srchPop"), so = !sp.hidden, f = [...document.querySelectorAll(so ? "#srchPop .srch input" : "#body .wtop input")].filter(vis)[0];
-    const x = [...document.querySelectorAll(so ? "#srchPop .sr-x" : "#k2h .k2x")].filter(vis)[0], d = q("#kvDim");
+    const sp = q("#srchPop"), so = !sp.hidden, f = [...document.querySelectorAll(so ? "#sheet #srchPop .srch input" : "#body .wtop input")].filter(vis)[0];
+    const x = [...document.querySelectorAll("#k2h .k2x")].filter(vis)[0], d = q("#kvDim");
     return {line:Math.round(R(q("#kvLine")).top), dim:!!d && getComputedStyle(d).opacity, spBg:so ? getComputedStyle(sp).backgroundColor : "", f:f ? [Math.round(R(f).top), Math.round(R(f).height)] : null,
-      x:x ? [Math.round(R(x).left), Math.round(R(x).top), Math.round(R(x).width)] : null, card:Math.round(R(so ? sp.querySelector(".ag-card") : q("#sheet")).top)}; });
+      x:x ? [Math.round(R(x).left), Math.round(R(x).top), Math.round(R(x).width)] : null, card:Math.round(R(q("#sheet")).top)}; });
   const z0 = await st(), seen = {};
   await click("#kvSrch"); await page.waitForTimeout(900);
   for (const k of ["s","w","d","s","d","w","s"]) { if (k!=="s" || seen.s) { await click('#kvSel [data-k="'+k+'"]'); await page.waitForTimeout(900); } const a = await st(); seen[k] = a;
@@ -13923,10 +13954,16 @@ await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur ho
     ok(a.dim==="0" || a.dim===false, "Halbhoch abgedunkelt bei "+k+": "+a.dim);
     ok(!a.spBg || a.spBg==="rgba(0, 0, 0, 0)", "Suche dunkelt selbst ab: "+a.spBg);
     ok(Math.abs(a.card - seen.s.card) <= 1, "Bereich "+k+" nicht auf Höhe der Suche: "+a.card+" / "+seen.s.card); }
+  // Neubau 09.12. (Suche auf Gemerkt-Grundlage): Suche liegt im selben Bereich #sheet, eigener Griff/× entfallen, Abstand Feld → Filter wie vorher 12 px
   ok(seen.s.f && seen.w.f && Math.abs(seen.s.f[0] - seen.w.f[0]) <= 1 && seen.s.f[1]===seen.w.f[1], "Feld Suche/Gemerkt verschieden: "+JSON.stringify([seen.s.f, seen.w.f]));
   ok(seen.s.x && seen.w.x && seen.s.x.every((v, i) => Math.abs(v - seen.w.x[i]) <= 1) && seen.d.x && seen.d.x.every((v, i) => Math.abs(v - seen.w.x[i]) <= 1), "× verschieden: "+JSON.stringify([seen.s.x, seen.w.x, seen.d.x]));
   // hohe Stufe: alle drei gleich abgedunkelt
-  await rp(`$("srchPop").classList.add("kv-hi"); kvLoop(); true`); await page.waitForTimeout(900);
+  await click('#kvSel [data-k="s"]'); await page.waitForTimeout(900);
+  const gp = await page.evaluate(() => { const q = s => document.querySelector(s), R = e => e.getBoundingClientRect(); return {inSheet:q("#sheet").contains(q("#srchPop")), eigen:[...document.querySelectorAll("#srchPop .sh-grip,#srchPop .sr-x")].some(e => e.offsetParent!==null), gap:Math.round(R(q("#srLoc")).top - R(q("#srchPop .sr-fld")).bottom), fr:Math.round(R(q("#srchPop .sr-fld")).right)}; });
+  ok(gp.inSheet && !gp.eigen, "Suche nicht im Bereich von Gemerkt/Plan oder eigener Griff/× sichtbar: "+JSON.stringify(gp));
+  ok(gp.gap===12, "Abstand Feld → Filter nicht wie vorher (12): "+gp.gap);
+  ok(Math.abs(gp.fr - (seen.s.x[0] - 10)) <= 1, "Feld reicht nicht bis 10 px vor das ×: "+gp.fr+" / "+seen.s.x[0]);
+  await rp(`setSheet("full"); true`); await page.waitForTimeout(900);
   const hs = await st(); ok(hs.dim==="1", "Suche hoch nicht abgedunkelt: "+hs.dim);
   for (const k of ["w","d"]) { await click('#kvSel [data-k="'+k+'"]'); await page.waitForTimeout(900); const a = await st();
     ok(a.dim==="1" && Math.abs(a.card - hs.card) <= 1, k+" hoch: "+JSON.stringify(a)+" / Suche "+hs.card+" "+await rp(`[kvMaxTop(), getComputedStyle(document.documentElement).getPropertyValue("--kvmt"), sheet.offsetHeight, sheetVisible(), sheetLift(), sheet.style.transform, $("kvTop").getBoundingClientRect().bottom, $("kvSel").offsetHeight].join()`)); }
@@ -13938,7 +13975,7 @@ await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur ho
     if (k==="w") await click("#kvWish"); else await click("#kvSrch");
     await page.waitForTimeout(1000);
     const fs = k==="s" ? "#srchIn" : "#wSearch";
-    await page.evaluate(fs => { window.__S = []; const f = document.querySelector(fs), t0 = performance.now(), card = () => f.closest(".ag-card") || document.getElementById("sheet");
+    await page.evaluate(fs => { window.__S = []; const f = document.querySelector(fs), t0 = performance.now(), card = () => document.getElementById("sheet");
       (function lp(){ const s = document.getElementById("kvSel"); window.__S.push([Math.round(card().getBoundingClientRect().top), Math.round(f.getBoundingClientRect().top), s.hidden ? -1 : Math.round(s.getBoundingClientRect().top), document.body.classList.contains("kb") ? 1 : 0]); if(performance.now() - t0 < 1700) requestAnimationFrame(lp); })(); }, fs);
     const b = await page.locator(fs).boundingBox(); await page.touchscreen.tap(b.x + 30, b.y + b.height/2);
     await page.waitForTimeout(450);
@@ -13956,12 +13993,12 @@ await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur ho
     ok(fd.ol==="none" && fd.sh==="none" && fd.lupe===19 && Math.abs(fd.tx - 70) <= 1, k+": Feld anders als die Suche: "+JSON.stringify(fd));
     // mit offener Tastatur am Griff nach unten ziehen: Bereich folgt und rastet halbhoch ein, Tastatur geht gleichzeitig weg (IMG_3386)
     const cdp = await page.context().newCDPSession(page);
-    const g = await page.evaluate(k => { const e = k==="s" ? document.querySelector("#srchPop .sh-grip") : document.getElementById("grab"), r = e.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + Math.min(8, r.height/2)}; }, k);
+    const g = await page.evaluate(k => { const e = document.getElementById("grab"), r = e.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + Math.min(8, r.height/2)}; }, k);
     await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:g.x, y:g.y, id:1}]});
     for (let i = 1; i <= 10; i++) { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:g.x, y:g.y + 30*i, id:1}]}); await page.waitForTimeout(16); if (i===3) ok(!(await rp(`isTypeField(document.activeElement)`)), k+": Tastatur bleibt beim Ziehen offen"); }
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
     await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(1200);
-    const hm = await rp(`Math.round(innerHeight*.5)`), ct = await page.evaluate(fs => Math.round((document.querySelector(fs).closest(".ag-card") || document.getElementById("sheet")).getBoundingClientRect().top), fs);
+    const hm = await rp(`Math.round(innerHeight*.5)`), ct = await page.evaluate(fs => Math.round(document.getElementById("sheet").getBoundingClientRect().top), fs);
     ok(Math.abs(ct - hm) <= 2, k+": nach dem Ziehen nicht halbhoch: "+ct+" / "+hm);
     await rp(`closeSearch(); setSheet("min"); true`); await page.waitForTimeout(700);
   }

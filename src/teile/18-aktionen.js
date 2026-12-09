@@ -327,7 +327,7 @@ document.addEventListener("click", function(e){
   if(e.target.id==="acctPop"){ accBack(); return; }
   if(e.target.id==="suPop"){ closeSignup(); return; }
   if(e.target.id==="tripPop"){ if(!tdraft) closeTrip(); return; } // Formular: nur × oder Abbrechen schließen, ein Fehltipp verwirft keine Eingaben
-  if(e.target.id==="srchPop"){ closeSearch(); return; }
+  if(e.target.id==="srchPop"){ if(!KVSR) closeSearch(); return; }
   if(e.target.id==="jPop"){ closeJPop(); return; }
   var t = e.target.closest("[data-act],[data-tab]");
   if(!t) return;
