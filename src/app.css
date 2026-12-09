@@ -7717,7 +7717,6 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .sk-row:nth-child(2) i{animation-delay:.12s}.sk-row:nth-child(3) i{animation-delay:.24s}.sk-row:nth-child(4) i{animation-delay:.36s}
 @keyframes skBreath{from{opacity:.55}to{opacity:1}}
 /* Zähler rollen (R1-11) */
-.rl{display:inline-block}
 /* Leiste unten: gewähltes Symbol füllt sich weich, kein Hüpfen (R1-11) */
 .tabbar .tb.on:not(#tbSearch) svg :is(path,circle,rect,polygon,ellipse){animation:tbFill .28s ease both}
 @keyframes tbFill{from{fill-opacity:0}to{fill-opacity:1}}

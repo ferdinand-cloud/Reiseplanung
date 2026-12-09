@@ -7740,7 +7740,6 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .sk-row:nth-child(2) i{animation-delay:.12s}.sk-row:nth-child(3) i{animation-delay:.24s}.sk-row:nth-child(4) i{animation-delay:.36s}
 @keyframes skBreath{from{opacity:.55}to{opacity:1}}
 /* Zähler rollen (R1-11) */
-.rl{display:inline-block}
 /* Leiste unten: gewähltes Symbol füllt sich weich, kein Hüpfen (R1-11) */
 .tabbar .tb.on:not(#tbSearch) svg :is(path,circle,rect,polygon,ellipse){animation:tbFill .28s ease both}
 @keyframes tbFill{from{fill-opacity:0}to{fill-opacity:1}}
@@ -32444,28 +32443,8 @@ document.addEventListener("load", function(e){ var im = e.target; if(!im || im.t
   if(reduceMotion || im.closest(".tabbar,.sp-logo,.maplibregl-ctrl,[data-nofx]") || im.width < 28) return;
   try { im.animate([{opacity:0, offset:0}], {duration:320, easing:"ease-out"}); } catch(err){} }, true);
 
-/* ---------- Zähler (R1-11, R4-1): Ziffern rollen federnd zur neuen Zahl. Element mit data-roll="Schlüssel":
-   Ändert sich die Zahl unter demselben Schlüssel (auch wenn das Element neu gezeichnet wurde), rollen die geänderten Ziffern
-   von unten (mehr) bzw. von oben (weniger) herein. Erstes Erscheinen und „–“ → Zahl rollt nicht. ---------- */
-var ROLLV = {};
-function rollNum(t){ var m = /-?\d[\d.,]*/.exec(t || ""); return m ? parseFloat(m[0].replace(/\./g, "").replace(",", ".")) : NaN; }
-function rollTo(el, from, to){
-  var up = rollNum(to) >= rollNum(from), a = String(from), b = String(to), off = b.length - a.length, h = "";
-  for(var i = 0; i < b.length; i++){ var c = b.charAt(i), o = a.charAt(i - off), ch = /\d/.test(c) && c!==o;
-    h += ch ? "<span class=\"rl\" style=\"--rd:"+(up ? 1 : -1)+"\">"+esc(c)+"</span>" : esc(c); }
-  el.innerHTML = h; var n = 0; fxLog("roll");
-  el.querySelectorAll(".rl").forEach(function(s, k){ n++; s.animate([{transform:"translateY(calc(var(--rd) * 70%))", opacity:0, filter:"blur(2px)"}, {transform:"none", opacity:1, filter:"none"}], {duration:420, delay:k * 30, easing:EASE.spring, fill:"backwards"}); });
-  clearTimeout(el._rlT); el._rlT = setTimeout(function(){ if(el.isConnected && el.textContent===b) el.textContent = b; }, 520 + n * 30); }
-function rollScan(root){
-  var L = root.matches && root.matches("[data-roll]") ? [root] : [];
-  if(root.querySelectorAll) L = L.concat([].slice.call(root.querySelectorAll("[data-roll]")));
-  L.forEach(function(el){ var k = el.getAttribute("data-roll"), t = el.textContent.trim(), o = ROLLV[k]; ROLLV[k] = t;
-    if(o==null || o===t || reduceMotion || isNaN(rollNum(o)) || isNaN(rollNum(t))) return;
-    rollTo(el, o, t); });
-}
-new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++){ var m = ms[i];
-  if(m.target.nodeType===1 && m.target.closest && m.target.closest("[data-roll]") && !(m.target.classList && m.target.classList.contains("rl"))){ var r = m.target.closest("[data-roll]"); if(!r.querySelector(".rl")) rollScan(r); }
-  for(var j = 0; j < m.addedNodes.length; j++){ var nd = m.addedNodes[j]; if(nd.nodeType===1 && !(nd.classList && nd.classList.contains("rl"))) rollScan(nd); } } }).observe(document.documentElement, {childList:true, subtree:true});
+/* ---------- Zähler: Zahlen stehen sofort da, nichts zählt oder rollt hoch (Ferdinand 09.12.2026, ersetzt R1-11/R4-1 „Zahlen rollen“).
+   data-roll an Zahlen ist nur noch Markierung (Tests, Leiste); bewusst keine Animation mehr – BEWEGUNG.md Block 8 Nr. 2. ---------- */
 
 /* ---------- Kein Internet (R5-1): kleine graue Glasinsel oben unter der Statusleiste; zurück online kurz „Wieder online“, dann weg ---------- */
 var NETI;   // netUi läuft schon beim Start (vor diesem Teil) → hier nichts voraussetzen
@@ -33011,10 +32990,10 @@ function fxRateFx(){ var f = FXRT, o = FXRP && Date.now() - FXRP.t < 30000 ? FXR
     var sh = [].slice.call(b.children).filter(function(c){ var r = getComputedStyle(c).borderTopLeftRadius; return c.offsetWidth > 24 && r && r!=="0px"; })[0] || b;
     if(f.shim){ fxLog("shimmer"); sh.classList.remove("fx-shim"); void sh.offsetWidth; sh.classList.add("fx-shim"); clearTimeout(sh._shT); sh._shT = setTimeout(function(){ sh.classList.remove("fx-shim"); }, 1300); } }); }
 
-/* ---------- Reise-Fortschritt (R3-9): Ring in der Statuszeile der Reiseseite füllt sich beim Öffnen, die Zahl rollt hoch.
+/* ---------- Reise-Fortschritt (R3-9): Ring in der Statuszeile der Reiseseite füllt sich beim Öffnen, die Zahl steht sofort da.
    Läuft: Tag x von n · Geplant: Anteil geplanter Tage (Zahl = Tage bis zur Abreise) · Abgeschlossen: voll. ---------- */
 function rspRing(k){ k = Math.max(0, Math.min(1, k)); return "<svg class=\"rsp-rg\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle class=\"r0\" cx=\"10\" cy=\"10\" r=\"7.6\"/><circle class=\"r1\" cx=\"10\" cy=\"10\" r=\"7.6\" pathLength=\"1\" style=\"stroke-dasharray:"+k.toFixed(3)+" 1\" transform=\"rotate(-90 10 10)\"/></svg>"; }
-(function(){ var o0 = rspOpen; rspOpen = function(id){ ROLLV["rsp:n"] = "0"; var r = o0.apply(this, arguments), el = $("rspView");
+(function(){ var o0 = rspOpen; rspOpen = function(id){ var r = o0.apply(this, arguments), el = $("rspView");
   var c = el && !el.hidden && el.querySelector(".rsp-rg .r1"); if(c && !reduceMotion){ fxLog("ring-fill"); var k = (c.style.strokeDasharray || "0").split(/[ ,]+/)[0];
     c.animate([{strokeDasharray:"0 1"}, {strokeDasharray:k+" 1"}], {duration:900, delay:260, easing:EASE.sheet, fill:"backwards"}); }
   return r; }; })();
@@ -33108,7 +33087,7 @@ function wmRank(){ var L = Object.keys(S.trips).filter(function(k){ return S.tri
   L.forEach(function(k, i){ o[k] = i + 1; }); return o; }
 (function(){
   var g0 = wmGeo; wmGeo = function(list){ var r = g0.apply(this, arguments), R = wmRank(); r.features.forEach(function(f){ f.properties.i = R[f.properties.tid] || 0; }); return r; };
-  var m0 = wmMount; wmMount = function(){ var fresh = !PFMAP; if(fresh && !reduceMotion){ ["wm:co", "wm:ci", "wm:or"].forEach(function(k){ ROLLV[k] = "0"; }); WMFX.run = 1; } return m0.apply(this, arguments); };
+  var m0 = wmMount; wmMount = function(){ var fresh = !PFMAP; if(fresh && !reduceMotion) WMFX.run = 1; return m0.apply(this, arguments); };
   var f0 = wmFill; wmFill = function(){ var res = f0.apply(this, arguments), m = PFMAP; if(!WMFX.run || !m || !m.getLayer || !m.getLayer("wmv")) return res; WMFX.run = 0;
     var mx = 0; Object.keys(wmRank()).length && (mx = Object.keys(wmRank()).length); if(!mx) return res; fxLog("wm-seq");
     var L = ["wml", "wmlo", "wmlp", "wmc", "wmv", "wmz"].filter(function(l){ return m.getLayer(l); }), t0 = performance.now(), D = 1500;

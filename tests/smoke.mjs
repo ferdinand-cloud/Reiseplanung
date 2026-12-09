@@ -554,18 +554,14 @@ await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile gr
   await rp(`closeSearch(); true`);
 });
 
-await test("Effekte: Laden atmet (Skelett), Zähler rollen, Fotos blenden ein, Offline-Insel oben mit „Wieder online“, Leistensymbol füllt sich weich", async () => {
+await test("Effekte: Laden atmet (Skelett), Regel BEWEGUNG.md Block 8 Nr. 2 Zahlen sofort da, Fotos blenden ein, Offline-Insel oben mit „Wieder online“, Leistensymbol füllt sich weich", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
   ok(/sk-row/.test(await rp(`skel(3)`)) && await rp(`(skel(4).match(/sk-row/g)||[]).length`)===4, "Skelett falsch");
-  // Zähler: gleicher Schlüssel, neue Zahl → geänderte Ziffern rollen, danach wieder reiner Text
+  // Regel BEWEGUNG.md Block 8 Nr. 2 (Ferdinand 09.12.2026): Zahlen stehen sofort da, nichts rollt
   await rp(`var d = document.createElement("div"); d.id = "rlT"; d.innerHTML = "<b data-roll=\\"t:x\\">12</b>"; document.body.appendChild(d); true`); await page.waitForTimeout(50);
   await rp(`FXLOG.length = 0; document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:x\\">13</b>"; true`); await page.waitForTimeout(30);
-  const r1 = await rp(`(function(){ var b = document.querySelector("#rlT b"); return {rl:b.querySelectorAll(".rl").length, t:b.textContent, log:FXLOG.join()}; })()`);
-  ok(r1.rl===1 && r1.t==="13" && /roll/.test(r1.log), "Ziffer rollt nicht: "+JSON.stringify(r1));
-  await page.waitForFunction(() => window.__rp(`document.querySelector("#rlT b").innerHTML==="13"`), null, {timeout:4000}).catch(() => {});
-  ok(await rp(`document.querySelector("#rlT b").innerHTML`)==="13", "Nach dem Rollen kein reiner Text");
-  await rp(`document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:y\\">5</b>"; true`); await page.waitForTimeout(60);
-  ok(!(await rp(`document.querySelectorAll("#rlT .rl").length`)), "Erstes Erscheinen rollt");
+  const r1 = await rp(`(function(){ var b = document.querySelector("#rlT b"); return {h:b.innerHTML, an:b.getAnimations({subtree:true}).length, log:FXLOG.join()}; })()`);
+  ok(r1.h==="13" && !r1.an && !/roll/.test(r1.log), "Regel BEWEGUNG.md Block 8 Nr. 2: Zahl rollt noch: "+JSON.stringify(r1));
   await rp(`document.getElementById("rlT").remove(); true`);
   // Offline-Insel
   const ctx = page.context(); await ctx.setOffline(true); await page.waitForTimeout(200);
@@ -856,10 +852,10 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   await click("#jpMenu [data-act=rate][data-v=\"4\"]"); await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("rate-glide") > -1`), null, {timeout:2000}).catch(()=>{}); await page.waitForTimeout(120);
   ok(await rp(`FXLOG.indexOf("rate-glide") > -1 && FXLOG.indexOf("shimmer") < 0`), "Bei Okay darf kein Schimmer laufen: "+await rp(`FXLOG.join()`));
   await rp(`closeJPop(); true`); await page.waitForTimeout(300);
-  // Fortschrittsring (R3-9) auf der Reiseseite: füllt sich beim Öffnen, Zahl rollt
+  // Fortschrittsring (R3-9) auf der Reiseseite: füllt sich beim Öffnen, Zahl steht sofort da (Block 8 Nr. 2)
   await rp(`var t = T(), d = new Date(); t.start = dKey(new Date(d.getTime() - 864e5)); t.end = dKey(new Date(d.getTime() + 3*864e5)); save(); FXLOG.length = 0; rspOpen(S.cur); true`); await page.waitForTimeout(120);
   ok(await rp(`!!document.querySelector("#rspView .rsp-st .rsp-rg .r1") && FXLOG.indexOf("ring-fill") > -1`), "Fortschrittsring fehlt oder füllt sich nicht: "+await rp(`FXLOG.join()+" | "+(document.querySelector("#rspView .rsp-st")||{}).outerHTML`));
-  await page.waitForTimeout(250); ok(await rp(`FXLOG.indexOf("roll") > -1 && /Tag\\s*2\\s*von\\s*5/.test($("rspView").querySelector(".rsp-st").textContent)`), "Zahl rollt nicht: "+await rp(`$("rspView").querySelector(".rsp-st").textContent`));
+  await page.waitForTimeout(250); ok(await rp(`FXLOG.indexOf("roll") < 0 && !$("rspView").querySelector(".rsp-st .rl") && /Tag\\s*2\\s*von\\s*5/.test($("rspView").querySelector(".rsp-st").textContent)`), "Zahl rollt noch oder fehlt: "+await rp(`$("rspView").querySelector(".rsp-st").textContent`));
   await shot("effekte-fortschrittsring");
   await rp(`rspClose(true); true`);
   // Fotoauswahl (R4-6): gewählt = kleiner, Nummer ploppt

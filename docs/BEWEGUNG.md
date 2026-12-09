@@ -153,7 +153,7 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 *Fallen dazu: `docs/FALLEN.md` Abschnitt 8.*
 
 1. **Erst laden, dann zeigen.** Laden: Der Umriss der kommenden Zeilen atmet ruhig (~1,6 s), ohne Glanzstreifen und ohne Kreisel. Ausnahmen sind nur der drehende Story-Ring und der Kreisel beim Herunterziehen. Fotos blenden weich ein. Diagnosen sind nie sichtbar (nur hinter `?bootdiag`).
-2. **Zahlen rollen** federnd zur neuen Zahl. Das Leistensymbol füllt sich weich, ohne Hüpfen.
+2. **Zahlen stehen sofort da,** überall in der App. Nichts zählt oder rollt hoch, weder beim Öffnen noch bei einer Änderung (Ferdinand 09.12.2026, ersetzt „Zahlen rollen“). Das Leistensymbol füllt sich weich, ohne Hüpfen.
 3. **Erfolg:** Ein Haken zeichnet sich im blauen Kreis, ein Herz ploppt leicht federnd, das Lesezeichen füllt sich mit kleinem Ploppen. Keine Funken.
 4. **Kopiert / Geteilt / Link:** Das Symbol im Knopf wird ~1,5 s zum blauen Haken, ohne Meldung.
 5. **Fehler:** Das Feld schüttelt kurz und bleibt gedämpft rot umrandet (#C4584F) bis zur Korrektur, mit einem Satz darunter. Eine nicht gesendete Nachricht wackelt, wird blasser und bekommt ein gedämpft rotes !. Antippen sendet erneut.
@@ -161,12 +161,12 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 7. **Feiern:** Konfetti (Pastell-Tagesfarben, ~1,5 s) nur bei großen Momenten (Reise geschafft, neues Land, erste Reise). „Tag erledigt“ bekommt nur einen sanften Schimmer mit wenigen Funken.
 8. **Leere Bereiche:** Ein feines Linien-Symbol schwebt langsam (~3 s) auf und ab, darunter stehen Satz und Knopf. **Animierte Symbole** passend je Symbol: Die Glocke wackelt bei neuer Mitteilung, der Papierflieger zischt beim Senden ab und kommt zurück, das Lesezeichen füllt sich.
 9. **Weich überblenden:** Hell/Dunkel (~0,4 s, Farben und Karte), nach dem Anmelden (~0,4 s), neues Profil-/Titelbild (0,3 s).
-10. **Bewerten:** Die Auswahl gleitet zur Stufe. Bei Outstanding, Must Have und Highlight schimmert kurz der Kreis. **Reise-Fortschritt:** Der Ring füllt sich beim Öffnen der Reiseseite, die Zahl rollt.
+10. **Bewerten:** Die Auswahl gleitet zur Stufe. Bei Outstanding, Must Have und Highlight schimmert kurz der Kreis. **Reise-Fortschritt:** Der Ring füllt sich beim Öffnen der Reiseseite, die Zahl steht sofort da.
 11. **„mehr“ bei langem Text** klappt weich auf (~0,3 s), der Inhalt darunter gleitet mit, „mehr“ blendet aus.
 12. **Glas:** fester, feiner heller Glanz an der Oberkante, ohne Bewegung.
 13. **Wetter-Symbole** (falls die App einmal Wetter zeigt) bewegen sich nur einmal beim Erscheinen.
 
-**Im Code:** `skel()`, `IMGSEEN`, `data-roll`, `tbFill`, `netIsland`, `FXT`, `fxCopied`, `fxBad`/`fxErrField`, `confetti`/`sparks`/`fxMilestones`, `emIc`, `fxXfade`/`FXVT`, `fxRateFx`, `rspRing`, `fxExpand` in `26-effekte.js`; Laden nach Anmeldung `bootWait`/`GATELOAD` in `09-profil.js`. Kleine Lade-Zeichen (`.ldspin`, `.loc-st .spin`) atmen mit `skBreath` statt zu drehen (Test „Regel BEWEGUNG.md Block 8 …“).
+**Im Code:** `skel()`, `IMGSEEN`, `data-roll` (nur noch Markierung, ohne Animation, Test „Regel BEWEGUNG.md Block 8 Nr. 2 …“), `tbFill`, `netIsland`, `FXT`, `fxCopied`, `fxBad`/`fxErrField`, `confetti`/`sparks`/`fxMilestones`, `emIc`, `fxXfade`/`FXVT`, `fxRateFx`, `rspRing`, `fxExpand` in `26-effekte.js`; Laden nach Anmeldung `bootWait`/`GATELOAD` in `09-profil.js`. Kleine Lade-Zeichen (`.ldspin`, `.loc-st .spin`) atmen mit `skBreath` statt zu drehen (Test „Regel BEWEGUNG.md Block 8 …“).
 
 ---
 
@@ -178,14 +178,14 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 2. **Neues von anderen** ist kurz zart blau hinterlegt und verblasst in 2 s.
 3. **Zeile wischen:** Die Fläche dahinter färbt sich gedämpft (rot löschen, blau gelesen), das Symbol bleibt gleich groß.
 4. **Chat wie iMessage:** Die eigene Blase steigt aus dem Eingabefeld auf, fremde gleiten weich herein, „Tippt“ = drei hüpfende Punkte, eine Reaktion ploppt leicht federnd.
-5. **Abstimmung:** Die Balken wachsen weich, die Prozente rollen, die eigene Wahl bekommt einen Haken. **Sprachnachricht:** Die Wellen tanzen bei der Aufnahme, beim Abspielen füllt sich die Wellenform von links blau.
+5. **Abstimmung:** Die Balken wachsen weich, die Zahlen stehen sofort da, die eigene Wahl bekommt einen Haken. **Sprachnachricht:** Die Wellen tanzen bei der Aufnahme, beim Abspielen füllt sich die Wellenform von links blau.
 6. **Karte lebendig nur beim Wechsel:** Bei Tages-/Reisewechsel zeichnet sich die Route entlang, und die Punkte ploppen nacheinander auf. Beim Schieben und Zoomen bleibt alles ruhig. Der eigene Standort pulsiert.
 7. **Kartenflug nach Entfernung:** bis 50 km gleiten (0,8 s), bis 2.000 km Bogen (1,5 s), darüber über den Globus (2,5 s).
 8. **Kartenpunkt antippen:** Er wächst federnd zur Nadel mit Symbol und schrumpft beim Schließen zurück. **2D ↔ 3D:** weich kippen ~0,6 s, die Gebäude wachsen mit, keine Feder. **Standorte von Freunden** gleiten ~1 s zur neuen Stelle, ohne Spur.
-9. **Ort merken:** Das Lesezeichen ploppt, die Zahl am Gemerkt-Knopf rollt. **Einplanen:** Der Punkt färbt sich in die Tagesfarbe, die Stopp-Nummer ploppt, die Route zeichnet sich weiter. **Abhaken:** Der Haken zeichnet sich, Zeile und Punkt werden blasser, durchgestrichen wird nichts. Bei „Erledigte ausblenden“ faltet sich die Zeile danach weg. Nichts fliegt.
+9. **Ort merken:** Das Lesezeichen ploppt, die Zahl am Gemerkt-Knopf steht sofort da. **Einplanen:** Der Punkt färbt sich in die Tagesfarbe, die Stopp-Nummer ploppt, die Route zeichnet sich weiter. **Abhaken:** Der Haken zeichnet sich, Zeile und Punkt werden blasser, durchgestrichen wird nichts. Bei „Erledigte ausblenden“ faltet sich die Zeile danach weg. Nichts fliegt.
 10. **Unterwegs:** Die zurückgelegte Strecke wird blass/grau, die Linie bleibt sonst ruhig.
 11. **Ortskarte seitlich wischen** = nächster/voriger Stopp des Tages, die Karte gleitet mit. Der Wisch auf der Ortskarte gewinnt gegen das Seitenwischen vom Rand. **„Auf Karte zeigen“:** Die Seite gleitet weg, die Karte fliegt zum Ort, der Punkt wird zur Nadel, die Ortskarte fährt hoch.
-12. **Profil-Weltkarte:** Die Länder färben sich nacheinander (Reihenfolge der Reisen, ~1,5 s), die Zähler rollen.
+12. **Profil-Weltkarte:** Die Länder färben sich nacheinander (Reihenfolge der Reisen, ~1,5 s), die Zähler stehen sofort da.
 13. **Profil-Weltkarte, Fotokreis antippen** (Entwurf A Fotokreise, Ferdinand 09.12.2026): Der Kreis wächst leicht federnd (~0,3 s) und bekommt einen blauen Rand, die Glas-Karte der Reise gleitet unten in der Karte ein (0,3 s, Apple-Kurve). Sammelkreis antippen: Die Karte zoomt hinein (0,65 s), bis die Reisen einzeln stehen.
 
 **Im Code:** `flipSnap`/`flipPlay`, `fxNew`, `fxListWrap`, Chat `chFxSnap`/`chFxPlay`/`chCommit`/`CHFAIL`, Karte `mfxIntro`/`mkiNeedle`/`fxMapPatch`/`FXFLY`/`fxB3dGrow`/`frlGlide`/`mfxPlanFx`, Ortskarte `cardSwList`, Weltkarte `WMFX` in `26-effekte.js` (färbt die Länder-Ebenen `wml`/`wmlp` und die Fotokreise `wmc` nacheinander), Antippen `wmSel` in `09j-weltkarte.js`. In Klicktests (`?rptest`) sind `MFX.on` und `FXFLY.on` aus, eigene Tests schalten sie ein.
