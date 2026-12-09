@@ -5525,7 +5525,7 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .ch-conv.ch-slin{position:relative;z-index:1;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);animation:chSlIn var(--slide,.5s) cubic-bezier(.32,.72,0,1) both}
 @keyframes chSlIn{from{transform:translateX(100%)}to{transform:none}}
 .ch-under.ch-slund{animation:chSlDim var(--slide,.5s) ease both}
-@keyframes chSlDim{from{filter:none}to{filter:brightness(.86)}}
+@keyframes chSlDim{from{filter:none;transform:none}to{filter:brightness(.88);transform:translateX(-30%)}}
 .ch-ghost{position:fixed;z-index:22;overflow:hidden;pointer-events:none;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);transition:transform var(--slide,.5s) cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column}
 .ch-ghost>.ch-conv{height:100%}
 .ch-ghost.out{transform:translateX(100%)}
@@ -5594,7 +5594,7 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 @keyframes chiFwd{from{transform:translateX(100%)}to{transform:none}}
 .chi.chi-gh{pointer-events:none;transition:transform var(--slide,.5s) cubic-bezier(.32,.72,0,1)}
 .chi.chi-gh.under{z-index:44;animation:chiDim var(--slide,.5s) ease both}
-@keyframes chiDim{to{filter:brightness(.88)}}
+@keyframes chiDim{to{filter:brightness(.88);transform:translateX(-30%)}}
 .chi.chi-gh.over{z-index:46;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
 .chi.chi-gh.over.out{transform:translateX(100%)}
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
@@ -7734,3 +7734,7 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .fx-spark{position:fixed;width:6px;height:6px;border-radius:50%;z-index:9900;pointer-events:none;box-shadow:0 0 6px rgba(255,240,200,.9)}
 /* Listen beim Öffnen alle zusammen weich einblenden, nicht gestaffelt (R2-19) */
 .chview.ch-fx .ch-list .ls-row{animation-delay:0s !important;animation-duration:.3s !important}
+/* Bereich auf Bereich (R6-7): der untere tritt leicht zurück */
+[data-stkt]{transition:scale var(--stkd,.4s) cubic-bezier(.32,.72,0,1),translate var(--stkd,.4s) cubic-bezier(.32,.72,0,1),filter var(--stkd,.4s) ease !important}
+[data-stk]{scale:.93 !important;translate:0 -14px !important;filter:brightness(.88) !important;transform-origin:50% 0}
+@media (prefers-reduced-motion: reduce){ [data-stk]{scale:none !important;translate:none !important} }

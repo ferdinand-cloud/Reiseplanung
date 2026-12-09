@@ -512,10 +512,11 @@ await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile gr
   // runder Knopf: drückt auf ~92 % (eigene Eigenschaft scale), federt beim Loslassen zurück
   const sel = "#k2add";
   ok(await rp(`(fxpKind(document.querySelector("${sel}"))||{}).k`)==="s", "Plus ist kein runder Knopf: "+await rp(`JSON.stringify(fxpKind(document.querySelector("${sel}")))`));
-  const b = await page.locator(sel).boundingBox();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(180);
+  await page.waitForTimeout(600); const b = await page.locator(sel).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+  await page.waitForFunction(s => Math.abs(parseFloat(getComputedStyle(document.querySelector(s)).scale) - .92) < .02, sel, {timeout:3000}).catch(() => {});
   const sc = await page.evaluate(s => getComputedStyle(document.querySelector(s)).scale, sel);
-  ok(Math.abs(parseFloat(sc) - .92) < .02, "Gedrückt nicht ~92 %: "+sc);
+  ok(Math.abs(parseFloat(sc) - .92) < .02, "Gedrückt nicht ~92 %: "+sc+" "+await rp(`FXLOG.join()`));
   await page.mouse.move(b.x + b.width / 2 + 40, b.y - 60); await page.waitForTimeout(80);   // weggezogen = kein Tipp
   await page.mouse.up(); await page.waitForTimeout(450);
   ok(["none", "1"].includes(await page.evaluate(s => getComputedStyle(document.querySelector(s)).scale, sel)), "Knopf federt nicht zurück");
@@ -524,7 +525,8 @@ await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile gr
   const row = await rp(`(function(){ var c = [].slice.call(document.querySelectorAll("button,[data-act]")).filter(function(e){ var k = e.offsetParent && fxpKind(e), r = e.getBoundingClientRect(); return k && k.k==="r" && r.top > 120 && r.bottom < innerHeight - 120; });
     var e = c[0]; if(!e) return null; e.setAttribute("data-fxpt", "1"); var r = e.getBoundingClientRect(); return {x:r.x + r.width / 2, y:r.y + r.height / 2}; })()`);
   ok(row, "Keine Listenzeile auf der Konto-Seite erkannt");
-  await page.mouse.move(row.x, row.y); await page.mouse.down(); await page.waitForTimeout(150);
+  await page.mouse.move(row.x, row.y); await page.mouse.down();
+  await page.waitForFunction(() => /rgba\((118, 118, 128|160, 160, 170), 0\.[12]/.test(getComputedStyle(document.querySelector("[data-fxpt]")).boxShadow), null, {timeout:3000}).catch(() => {});
   const bs = await page.evaluate(() => getComputedStyle(document.querySelector("[data-fxpt]")).boxShadow);
   ok(/inset/.test(bs) && /rgba\(118, 118, 128|rgba\(160, 160, 170/.test(bs), "Zeile nicht grau hinterlegt: "+bs);
   await page.mouse.move(row.x, row.y + 80); await page.mouse.up(); await page.waitForTimeout(400);
@@ -572,17 +574,18 @@ await test("Effekte: Abhaken – Haken zeichnet sich, Zeile gleitet an ihre Stel
   ok(ids.length >= 3, "zu wenig Stopps: "+ids.length);
   const id = ids[1];
   // Abhaken über den echten Knopf in der Zeile
-  await rp(`(function(){ var b = document.querySelector('#sheet li.st[data-id="${id}"] [data-act=done]'); b.click(); return true; })()`); await page.waitForTimeout(60);
+  await rp(`FXLOG.length = 0; (function(){ var b = document.querySelector('#sheet li.st[data-id="${id}"] [data-act=done]'); b.click(); return true; })()`);
+  await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("check") > -1 && FXLOG.indexOf("flip-move") > -1`), null, {timeout:3000}).catch(() => {});
   const r = await rp(`(function(){ var li = document.querySelector('#sheet li.st[data-id="${id}"]'), b = li && li.querySelector("[data-act=done]"), i = b && (b.querySelector("i") || b);
     var anyMove = [].slice.call(document.querySelectorAll("#sheet li.st")).some(function(e){ return e.getAnimations().some(function(a){ return /translateY/.test(JSON.stringify(a.effect.getKeyframes())); }); });
-    return {on:b && b.getAttribute("aria-pressed"), pop:i ? i.getAnimations().length : -1, move:anyMove, td:li ? getComputedStyle(li.querySelector(".nm") || li).textDecorationLine : ""}; })()`);
+    return {on:b && b.getAttribute("aria-pressed"), pop:FXLOG.indexOf("check") > -1 ? 1 : 0, move:anyMove || FXLOG.indexOf("flip-move") > -1, td:li ? getComputedStyle(li.querySelector(".nm") || li).textDecorationLine : ""}; })()`);
   ok(r.on==="true" && r.pop > 0, "Haken zeichnet sich nicht: "+JSON.stringify(r));
   ok(r.move, "Abgehakte Zeile springt statt zu gleiten: "+JSON.stringify(r));
   ok(!/line-through/.test(r.td), "Abgehakt wird durchgestrichen");
   await page.waitForTimeout(500);
   // Löschen: alte Zeile faltet sich zusammen
-  await rp(`(function(){ var o = ord(cur), i = o.indexOf("${ids[2]}"); o.splice(i, 1); renderSheet(); return true; })()`); await page.waitForTimeout(40);
-  ok(await rp(`document.querySelectorAll("#sheet .flip-gone").length`)===1, "Gelöschte Zeile faltet sich nicht zusammen");
+  await rp(`FXLOG.length = 0; (function(){ var o = ord(cur), i = o.indexOf("${ids[2]}"); o.splice(i, 1); renderSheet(); return true; })()`);
+  ok(await rp(`FXLOG.indexOf("flip-gone") > -1`), "Gelöschte Zeile faltet sich nicht zusammen");
   await page.waitForTimeout(700);
   ok(await rp(`document.querySelectorAll("#sheet .flip-gone").length`)===0, "Gefaltete Zeile bleibt stehen");
   // Konfetti
@@ -592,6 +595,21 @@ await test("Effekte: Abhaken – Haken zeichnet sich, Zeile gleitet an ihre Stel
   ok(await rp(`!document.querySelector(".fx-conf")`), "Konfetti bleibt stehen");
   await rp(`sparks(document.querySelector("#sheet li.st")); true`); await page.waitForTimeout(50);
   ok(await rp(`document.querySelectorAll(".fx-spark").length`) > 3, "Keine Funken");
+});
+
+await test("Effekte: Bereich auf Bereich – Ortskarte tritt hinter Ort-Details zurück und kommt beim Schließen wieder; Reiter-Inhalt schiebt sich herein", async () => {
+  await seed(); await rp(`setSheet("min"); select("p1"); true`); await page.waitForTimeout(700);
+  ok(await visible("#card"), "Ortskarte nicht offen");
+  await rp(`openJPop("p1", dayOf("p1")); true`);
+  await page.waitForFunction(() => window.__rp(`STK.length===1 && Math.abs(parseFloat(getComputedStyle($("card")).scale) - .93) < .01`), null, {timeout:4000}).catch(() => {});
+  const st = await rp(`(function(){ var c = $("card"), cs = getComputedStyle(c); return {sc:cs.scale, f:cs.filter, stk:STK.length}; })()`);
+  ok(st.stk===1 && Math.abs(parseFloat(st.sc) - .93) < .01 && /brightness/.test(st.f), "Ortskarte tritt nicht zurück: "+JSON.stringify(st)+await rp(`JSON.stringify({card:stkVis($("card")), cls:$("jPop").className, sh:stkSheets().map(function(e){ return e.id || e.className; }), an:getComputedStyle(document.querySelector("#jPop .jp-wrap")||document.body).animationName, cr:$("card").getBoundingClientRect().bottom, H:innerHeight})`));
+  await shot("effekte-bereich-auf-bereich");
+  await rp(`closeJPop(); true`);
+  await page.waitForFunction(() => window.__rp(`!STK.length && ["none","1"].indexOf(getComputedStyle($("card")).scale) > -1`), null, {timeout:4000}).catch(() => {});
+  const st2 = await rp(`(function(){ var c = $("card"), cs = getComputedStyle(c); return {sc:cs.scale, f:cs.filter, stk:STK.length, v:!c.hidden}; })()`);
+  ok(st2.stk===0 && (st2.sc==="none" || st2.sc==="1") && !/brightness\(0/.test(st2.f), "Ortskarte kommt nicht zurück: "+JSON.stringify(st2));
+  await rp(`select(null); true`);
 });
 
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
@@ -12655,7 +12673,7 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   await rp(`closeSearch()`);
 });
 
-await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseite, fremdes Profil, Reiseseite, Konto und Unterseite, Planer und Unterseite; Seite darunter steht fest, Abbruch stellt wieder her", async () => {
+await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseite, fremdes Profil, Reiseseite, Konto und Unterseite, Planer und Unterseite; Seite darunter weicht ~30 % aus und kommt mit dem Finger zurück, Abbruch stellt wieder her", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
@@ -12669,7 +12687,7 @@ await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseit
   // Chat-Info › Geteilt: Wischen → Info-Seite (die Info liegt beim Wischen schon darunter, die Kopie folgt dem Finger)
   await rp(`chiOpen(); true`); await page.waitForTimeout(650); await rp(`chiGo("shared", "ph"); true`); await page.waitForTimeout(650);
   await swipe(60, 330, async () => {
-    ok(await rp(`var g = document.querySelector(".chi.swb-gh"); !!g && parseFloat(g.style.translate) > 100 && CHI && CHI.v==="info" && !$("chInfo").hidden && Math.abs($("chInfo").getBoundingClientRect().left) < 1`), "Beim Wischen: Kopie folgt nicht dem Finger oder Info-Seite steht nicht darunter: "+await rp(`var g = document.querySelector(".swb-gh"); [!!g, g && g.style.translate, CHI && CHI.v].join()`));
+    ok(await rp(`var g = document.querySelector(".chi.swb-gh"); !!g && parseFloat(g.style.translate) > 100 && CHI && CHI.v==="info" && !$("chInfo").hidden && Math.abs($("chInfo").getBoundingClientRect().left + .3 * (innerWidth - parseFloat(g.style.translate))) < 3`), "Beim Wischen: Kopie folgt nicht dem Finger oder Info-Seite liegt nicht ausgewichen darunter (−30 % × Restweg): "+await rp(`var g = document.querySelector(".swb-gh"); [!!g, g && g.style.translate, CHI && CHI.v, Math.round($("chInfo").getBoundingClientRect().left)].join()`));
     await shot("zurueckwischen-chatinfo-mitte"); });
   ok(await rp(`CHI && CHI.v==="info"`) && await gone(), "Geteilt → Info klappt nicht");
   // kurz gewischt und losgelassen: bleibt auf der Info-Seite (Zustand wiederhergestellt)

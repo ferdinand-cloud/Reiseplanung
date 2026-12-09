@@ -60,11 +60,17 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
     var dim = document.createElement("div"); dim.className = "swb-dim"; dim.setAttribute("aria-hidden", "true"); dim.style.zIndex = gh.z;
     gh.el.style.zIndex = gh.z; document.body.appendChild(dim); document.body.appendChild(gh.el);
     gh.el.scrollTop = gh.top; gh.sc.forEach(function(s){ s[0].scrollTop = s[1]; s[0].scrollLeft = s[2]; });
-    G = {gh:gh.el, dim:dim, redo:redo}; SWB.g = G; return true; }
-  function move(d){ if(!G) return; G.gh.style.translate = d+"px 0"; G.dim.style.opacity = Math.max(0, 1 - d / innerWidth).toFixed(3); }
+    G = {gh:gh.el, dim:dim, redo:redo}; SWB.g = G;
+    // Effekte R6-2: die Seite darunter liegt ~30 % links und kommt mit dem Finger zurück (wie iOS)
+    var un = !reduceMotion && underLayer(gh.el); if(un && un!==dim){ G.un = un; un.style.translate = (-UNDER_X * innerWidth).toFixed(1)+"px 0"; }
+    return true; }
+  function move(d){ if(!G) return; G.gh.style.translate = d+"px 0"; G.dim.style.opacity = Math.max(0, 1 - d / innerWidth).toFixed(3);
+    if(G.un) G.un.style.translate = (-UNDER_X * (innerWidth - d)).toFixed(1)+"px 0"; }
   function finish(go){ var g = G; G = null; mode = 0; L = null; if(!g) return; var w = innerWidth;
     g.gh.classList.add("swb-end"); g.dim.classList.add("swb-end"); void g.gh.offsetWidth;
     g.gh.style.translate = (go ? w : 0)+"px 0"; g.dim.style.opacity = go ? "0" : "1";
+    if(g.un){ var un = g.un; un.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; un.style.translate = go ? "0px 0" : (-UNDER_X * w).toFixed(1)+"px 0";
+      setTimeout(function(){ un.style.transition = ""; un.style.translate = ""; }, 250); }
     setTimeout(function(){ if(!go) swbQuiet(function(){ try { g.redo(); } catch(e){} }); g.gh.remove(); g.dim.remove(); if(SWB.g===g) SWB.g = null; }, 240); }
   document.addEventListener("touchstart", function(e){ mode = 0; L = null; if(G || e.touches.length!==1) return; var t = e.touches[0];
     L = swbTop(e.target); if(!L){ mode = -1; return; } edge = t.clientX < 24;

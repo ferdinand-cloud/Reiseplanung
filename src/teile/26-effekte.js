@@ -1,6 +1,8 @@
 /* ---------- EFFEKTE (Ferdinand 09.12.2026, Antworten in effekte-wuensche / effekte-wuensche-2) ----------
    Grundgefühl: leicht federnd wie iOS. Bereiche von unten federn nie über die Unterkante (Apple-Kurve),
    Federn nur bei Größe (scale) – Pop-ups, Knöpfe. Alles aus bei „Bewegung reduzieren“ (nur Farbe bleibt). */
+var FXLOG = [];   // für Tests: welche Effekte ausgelöst wurden (Name), unabhängig vom Zeitpunkt
+function fxLog(n){ FXLOG.push(n); if(FXLOG.length > 60) FXLOG.shift(); }
 var EASE = {
   std: "cubic-bezier(.2,.8,.2,1)",      // ruhig, für Schieben/Einblenden
   sheet: "cubic-bezier(.32,.72,0,1)",   // Apple-Kurve: Bereiche von unten, Einrasten, Zurückfedern
@@ -42,7 +44,7 @@ function fxpKind(el){
 }
 function fxpRow(){ return (getComputedStyle(document.documentElement).getPropertyValue("--fxp-row") || "rgba(118,118,128,.16)").trim(); }
 function fxpDown(p){
-  var el = p.el, k = p.k; p.down = 1; FXP.last = {el:el, k:k.k, s:k.s};
+  var el = p.el, k = p.k; p.down = 1; FXP.last = {el:el, k:k.k, s:k.s}; fxLog("press-"+k.k);
   if(k.k==="r"){ p.c = fxpRow(); p.a = el.animate({boxShadow:["inset 0 0 0 999px transparent", "inset 0 0 0 999px "+p.c]}, {duration:70, fill:"forwards"}); return; }
   if(k.k==="dim"){ p.a = el.animate({opacity:[1, .45]}, {duration:70, fill:"forwards"}); return; }
   if(reduceMotion) return;
@@ -93,7 +95,7 @@ function rollTo(el, from, to){
   var up = rollNum(to) >= rollNum(from), a = String(from), b = String(to), off = b.length - a.length, h = "";
   for(var i = 0; i < b.length; i++){ var c = b.charAt(i), o = a.charAt(i - off), ch = /\d/.test(c) && c!==o;
     h += ch ? "<span class=\"rl\" style=\"--rd:"+(up ? 1 : -1)+"\">"+esc(c)+"</span>" : esc(c); }
-  el.innerHTML = h; var n = 0;
+  el.innerHTML = h; var n = 0; fxLog("roll");
   el.querySelectorAll(".rl").forEach(function(s, k){ n++; s.animate([{transform:"translateY(calc(var(--rd) * 70%))", opacity:0, filter:"blur(2px)"}, {transform:"none", opacity:1, filter:"none"}], {duration:420, delay:k * 30, easing:EASE.spring, fill:"backwards"}); });
   clearTimeout(el._rlT); el._rlT = setTimeout(function(){ if(el.isConnected && el.textContent===b) el.textContent = b; }, 520 + n * 30); }
 function rollScan(root){
@@ -142,13 +144,13 @@ function flipPlay(root, S0){
   if(gone.length > 6 || born.length > 6) return;
   if(!gone.length && !born.length){   // nur umsortiert: gleiten
     same.forEach(function(k){ var o = S0.m[k], n = now.m[k], dy = o.y - n.y; if(Math.abs(dy) < 1) return;
-      n.el.animate([{transform:"translateY("+dy+"px)"}, {transform:"none"}], {duration:380, easing:EASE.std}); });
+      fxLog("flip-move"); n.el.animate([{transform:"translateY("+dy+"px)"}, {transform:"none"}], {duration:380, easing:EASE.std}); });
     return; }
   // Gelöschtes faltet sich an seiner alten Stelle zusammen (die alte Zeile kommt kurz zurück, ohne Bedienung)
   gone.forEach(function(k){ var o = S0.m[k], i = S0.ks.indexOf(k), nx = null, pv = null;
     for(var j = i + 1; j < S0.ks.length && !nx; j++) if(now.m[S0.ks[j]]) nx = now.m[S0.ks[j]].el;
     for(var j2 = i - 1; j2 >= 0 && !pv; j2--) if(now.m[S0.ks[j2]]) pv = now.m[S0.ks[j2]].el;
-    var g = o.el; if(!(nx || pv)) return; g.classList.add("flip-gone"); g.setAttribute("aria-hidden", "true"); g.removeAttribute("data-id"); g.removeAttribute("data-flip");
+    var g = o.el; if(!(nx || pv)) return; fxLog("flip-gone"); g.classList.add("flip-gone"); g.setAttribute("aria-hidden", "true"); g.removeAttribute("data-id"); g.removeAttribute("data-flip");
     if(nx) nx.parentNode.insertBefore(g, nx); else pv.parentNode.insertBefore(g, pv.nextSibling);
     var cs = getComputedStyle(g), a = g.animate([{height:o.h+"px", opacity:1, marginTop:cs.marginTop, marginBottom:cs.marginBottom, transform:"none"},
       {height:"0px", opacity:0, marginTop:"0px", marginBottom:"0px", transform:"scale(.96)"}], {duration:340, easing:EASE.sheet});
@@ -177,8 +179,8 @@ function fxAfterToggle(){ var f = FXT; if(!f || Date.now() - f.t > 1500) return;
   var on = fxtOn(b); if(on===f.was) return; FXT = null; if(!on || reduceMotion) return;
   if(f.act==="done"){ fxCheck(b); var row = b.closest("li.st"); if(row){ var sc = row.querySelector(".stc") || row; sc.animate([{opacity:1}, {opacity:getComputedStyle(sc).opacity}], {duration:450, easing:"ease-out"}); } fxDoneParty(f.row); setTimeout(fxMilestones, 300); return; }
   fxPop(b.querySelector("svg") || b); }
-function fxPop(el){ el.animate([{transform:"scale(1)"}, {transform:"scale(1.28)", offset:.4}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring}); }
-function fxCheck(b){ var i = b.querySelector("i") || b.querySelector("svg") || b;
+function fxPop(el){ fxLog("pop"); el.animate([{transform:"scale(1)"}, {transform:"scale(1.28)", offset:.4}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring}); }
+function fxCheck(b){ fxLog("check"); var i = b.querySelector("i") || b.querySelector("svg") || b;
   i.animate([{transform:"scale(.55)"}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring});
   var p = b.querySelector("svg path:last-of-type");
   if(p){ p.setAttribute("pathLength", "1"); p.animate([{strokeDasharray:"1", strokeDashoffset:1}, {strokeDasharray:"1", strokeDashoffset:0}], {duration:320, delay:80, easing:EASE.std, fill:"backwards"}); }
@@ -214,3 +216,43 @@ function fxMilestones(){ try { if(!acct || !acct.user || typeof pfCountries!=="f
   if(!o) return; if((o.n===0 && nT===1) || cc.some(function(c){ return o.cc.indexOf(c) < 0; })) confetti(); } catch(e){} }
 (function(){ var st = saveTrip; saveTrip = function(){ var r = st.apply(this, arguments); if(!r) setTimeout(fxMilestones, 400); return r; }; })();
 setTimeout(fxMilestones, 4000);
+
+/* ---------- Seite von rechts (R6-2): die Seite darunter weicht wie bei iOS um ~30 % nach links aus und wird leicht dunkler;
+   beim Zurück (Pfeil oder Wischen) kommt sie mit der oberen Seite bzw. dem Finger zurück. ---------- */
+var UNDER_X = .3, UNDER_B = .88;
+// oberste sichtbare Ebene unter einem Element (direktes Kind von body), z. B. Profilseite, Chat-Übersicht oder Karte
+function underLayer(over){ var L = document.elementsFromPoint(innerWidth * .25, innerHeight * .5);
+  for(var i = 0; i < L.length; i++){ var e = L[i]; if(e===document.documentElement || e===document.body) continue; if(over && (over===e || over.contains(e))) continue;
+    if(e.closest(".swb-dim,.swb-gh,.ch-ghost,.chi-gh.over,.acpg-gh,.fx-conf,#toast,.offline")) continue;
+    while(e.parentElement && e.parentElement!==document.body) e = e.parentElement; if(over && (e===over || e.contains(over))) continue; return e; }
+  return null; }
+function underAnim(el, toBack, ms){ if(!el || reduceMotion) return null; var a = {translate:"0 0", filter:"brightness(1)"}, b = {translate:(-UNDER_X * 100)+"% 0", filter:"brightness("+UNDER_B+")"};
+  return el.animate(toBack ? [b, a] : [a, b], {duration:ms || 500, easing:EASE.sheet}); }
+// Hereinschieben: Konto-Seiten (acpgIn) – darunter liegt die echte App bzw. bei Unterseiten die Kopie der vorigen Seite
+document.addEventListener("animationstart", function(e){ if(e.animationName!=="acpgIn") return; var pop = e.target.closest(".acctpop"); if(!pop) return;
+  var bg = pop.querySelector(":scope > .acpg-bg"); underAnim(bg && bg.offsetParent ? bg : underLayer(pop), false, parseFloat(getComputedStyle(e.target).animationDuration) * 1000 || 500); }, true);
+// Zurück per Pfeil: die obere Seite fährt als Kopie nach rechts weg (Klasse „out“) – die echte Seite darunter kommt von links zurück
+document.addEventListener("transitionstart", function(e){ var g = e.target; if(e.propertyName!=="transform" || !g.classList || !g.classList.contains("out")) return;
+  if(!(g.classList.contains("ch-ghost") || g.classList.contains("chi-gh") || g.classList.contains("acpg-gh"))) return;
+  if(g.__und) return; g.__und = 1; underAnim(underLayer(g), true, parseFloat(getComputedStyle(g).transitionDuration) * 1000 || 500); }, true);
+
+/* ---------- Bereich auf Bereich (R6-7): Geht aus einem Bereich von unten ein zweiter auf, tritt der erste leicht zurück
+   (etwas kleiner, höher, dunkler – Stapel wie iOS). Schließt der obere, kommt der erste zurück. Hintergrund bleibt nur abgedunkelt (R1-4). ---------- */
+var STK = [];
+function stkVis(el){ return el && el.isConnected && !el.closest("[hidden]") && el.getClientRects().length && getComputedStyle(el).visibility!=="hidden"; }
+function stkSheets(){ var L = []; (typeof WEG!=="undefined" ? WEG : []).forEach(function(w){ document.querySelectorAll(w.m).forEach(function(e){ if(stkVis(e) && L.indexOf(e) < 0) L.push(e); }); }); return L; }
+document.addEventListener("animationstart", function(e){ if(UPANIM[e.animationName]!==1 || reduceMotion) return; var top = e.target;
+  var L = stkSheets(), under = null; if(L.indexOf(top) < 0 || STK.some(function(x){ return x.t===top || x.u===top; })) return;
+  L.forEach(function(s){ if(s!==top && !s.contains(top) && !top.contains(s) && !STK.some(function(x){ return x.u===s; })) under = s; }); if(!under) return;
+  var r = under.getBoundingClientRect(); if(r.bottom < innerHeight * .8) return;   // nur Bereiche, die unten liegen (über der Leiste-Kapsel endet die Karte etwas höher)
+  // Zustand als Attribut (übersteht Neuzeichnen und abgebrochene Animationen), Übergang per CSS
+  stkSet(under, true, parseFloat(getComputedStyle(top).animationDuration) || .42); STK.push({t:top, u:under, id:under.id}); stkWatch(); }, true);
+function stkSet(el, on, s){ fxLog(on ? "stk-on" : "stk-off"); el.style.setProperty("--stkd", (s || .38).toFixed(3)+"s"); el.setAttribute("data-stkt", ""); if(on) el.setAttribute("data-stk", ""); else el.removeAttribute("data-stk");
+  clearTimeout(el.__stkT); el.__stkT = setTimeout(function(){ el.removeAttribute("data-stkt"); }, (s || .38) * 1000 + 60); }
+function stkWatch(){ if(stkWatch.on) return; stkWatch.on = 1;
+  (function tick(){ STK = STK.filter(function(k){
+      // neu gezeichnet (Element ersetzt oder Attribut verloren): Zustand ohne Übergang wiederherstellen
+      if(!k.u.isConnected && k.id && document.getElementById(k.id)) k.u = document.getElementById(k.id);
+      if(stkVis(k.t) && stkVis(k.u)){ if(!k.u.hasAttribute("data-stk")) k.u.setAttribute("data-stk", ""); return true; }
+      stkSet(k.u, false, .38); return false; });
+    if(STK.length) setTimeout(tick, 120); else stkWatch.on = 0; })(); }

@@ -5548,7 +5548,7 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 .ch-conv.ch-slin{position:relative;z-index:1;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);animation:chSlIn var(--slide,.5s) cubic-bezier(.32,.72,0,1) both}
 @keyframes chSlIn{from{transform:translateX(100%)}to{transform:none}}
 .ch-under.ch-slund{animation:chSlDim var(--slide,.5s) ease both}
-@keyframes chSlDim{from{filter:none}to{filter:brightness(.86)}}
+@keyframes chSlDim{from{filter:none;transform:none}to{filter:brightness(.88);transform:translateX(-30%)}}
 .ch-ghost{position:fixed;z-index:22;overflow:hidden;pointer-events:none;background:var(--sheet);box-shadow:-10px 0 28px rgba(0,0,0,.16);transition:transform var(--slide,.5s) cubic-bezier(.32,.72,0,1);display:flex;flex-direction:column}
 .ch-ghost>.ch-conv{height:100%}
 .ch-ghost.out{transform:translateX(100%)}
@@ -5617,7 +5617,7 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 @keyframes chiFwd{from{transform:translateX(100%)}to{transform:none}}
 .chi.chi-gh{pointer-events:none;transition:transform var(--slide,.5s) cubic-bezier(.32,.72,0,1)}
 .chi.chi-gh.under{z-index:44;animation:chiDim var(--slide,.5s) ease both}
-@keyframes chiDim{to{filter:brightness(.88)}}
+@keyframes chiDim{to{filter:brightness(.88);transform:translateX(-30%)}}
 .chi.chi-gh.over{z-index:46;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
 .chi.chi-gh.over.out{transform:translateX(100%)}
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
@@ -7757,6 +7757,10 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .fx-spark{position:fixed;width:6px;height:6px;border-radius:50%;z-index:9900;pointer-events:none;box-shadow:0 0 6px rgba(255,240,200,.9)}
 /* Listen beim Öffnen alle zusammen weich einblenden, nicht gestaffelt (R2-19) */
 .chview.ch-fx .ch-list .ls-row{animation-delay:0s !important;animation-duration:.3s !important}
+/* Bereich auf Bereich (R6-7): der untere tritt leicht zurück */
+[data-stkt]{transition:scale var(--stkd,.4s) cubic-bezier(.32,.72,0,1),translate var(--stkd,.4s) cubic-bezier(.32,.72,0,1),filter var(--stkd,.4s) ease !important}
+[data-stk]{scale:.93 !important;translate:0 -14px !important;filter:brightness(.88) !important;transform-origin:50% 0}
+@media (prefers-reduced-motion: reduce){ [data-stk]{scale:none !important;translate:none !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -8161,8 +8165,10 @@ var FX = (function(){
   function below(box, T){ var a = T.list; while(a.parentElement && a.parentElement!==box) a = a.parentElement; var out = [];
     if(a.parentElement!==box) return out; for(var n = a.nextElementSibling; n; n = n.nextElementSibling) if(!/^(SCRIPT|STYLE)$/.test(n.tagName) && getComputedStyle(n).position!=="fixed") out.push(n); return out; }
   function boxOf(el){ var b = el && el.closest && el.closest(BOX); if(!b) return null; if(b.closest("#chView.conv,#sheet,#pvLayer,#fxL")) return null; return b; }
-  function slideIn(box, dir){ if(off() || !dir) return; var T = tabsIn(box); if(!T) return;
-    below(box, T).forEach(function(n){ n.animate([{transform:"translateX("+(dir*48)+"px)", opacity:0}, {transform:"none", opacity:1}], {duration:300, easing:"cubic-bezier(.2,.8,.2,1)"}); }); }
+  // Effekte R6-6: neuer Inhalt schiebt sich aus der Richtung des Reiters herein (nach einem Wisch von dort, wo er neben dem alten lag)
+  var slide0 = null;
+  function slideIn(box, dir){ if(off() || !dir) return; var T = tabsIn(box); if(!T) return; var x0 = slide0!=null ? slide0 : dir * Math.min(innerWidth, 520) * .45; slide0 = null;
+    below(box, T).forEach(function(n){ n.animate([{transform:"translateX("+x0.toFixed(1)+"px)", opacity:.35}, {transform:"none", opacity:1}], {duration:360, easing:"cubic-bezier(.32,.72,0,1)"}); }); }
   // angetippt oder gewischt: nach dem Neuzeichnen hereingleiten lassen
   document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[role=tab][data-act]"), box = b && boxOf(b); if(!box) return;
     var T = tabsIn(box); if(!T || T.tabs.indexOf(b) < 0) return; var a = selIdx(T), n = T.tabs.indexOf(b); if(a < 0 || a===n) return;
@@ -8185,22 +8191,23 @@ var FX = (function(){
   document.addEventListener("touchstart", function(e){ sg = null; if(e.touches.length!==1) return; var t = e.touches[0], box = boxOf(e.target); if(!box || blocked(e.target, box)) return;
     if(t.clientX < 18 || t.clientX > innerWidth - 18) return;   // Ränder gehören iOS (Zurück-Geste in Safari)
     var T = tabsIn(box); if(!T || selIdx(T) < 0 || t.clientY < T.list.getBoundingClientRect().bottom) return;   // nur der Inhalt unter den Reitern
-    sg = {x:t.clientX, y:t.clientY, t:Date.now(), box:box, T:T, i:selIdx(T), mode:0, dx:0, els:null}; }, {passive:true});
+    sg = {x:t.clientX, y:t.clientY, t:Date.now(), box:box, T:T, i:selIdx(T), mode:0, dx:0, els:null, v:[]}; }, {passive:true});
   document.addEventListener("touchmove", function(e){ if(!sg) return; if(e.touches.length!==1){ swEnd(true); return; }
     var t = e.touches[0], dx = t.clientX - sg.x, dy = t.clientY - sg.y;
     if(!sg.mode){ if(Math.abs(dx) < 10 && Math.abs(dy) < 10) return; sg.mode = Math.abs(dx) > Math.abs(dy)*1.4 ? 1 : -1; if(sg.mode < 0){ sg = null; return; }
       sg.els = below(sg.box, sg.T); }
     if(e.cancelable) e.preventDefault();
     var nxt = sg.i + (dx < 0 ? 1 : -1), edge = nxt < 0 || nxt >= sg.T.tabs.length;
-    sg.dx = edge ? dx*.18 : dx*.6;   // am Rand nur ein kleiner Gummiband-Zug
-    if(!off()) sg.els.forEach(function(n){ n.style.transition = "none"; n.style.transform = "translateX("+sg.dx+"px)"; n.style.opacity = String(1 - Math.min(.5, Math.abs(sg.dx)/400)); });
+    sg.dx = edge ? dx*.18 : dx;   // folgt dem Finger 1:1 (Effekte R6-6); am Rand nur ein kleiner Gummiband-Zug
+    var now = Date.now(); sg.v.push([now, dx]); while(sg.v.length > 2 && now - sg.v[0][0] > 100) sg.v.shift();
+    if(!off()) sg.els.forEach(function(n){ n.style.transition = "none"; n.style.transform = "translateX("+sg.dx+"px)"; n.style.opacity = String(1 - Math.min(.35, Math.abs(sg.dx)/innerWidth*.6)); });
   }, {passive:false});
   function swEnd(cancel){ var g = sg; sg = null; if(!g || g.mode!==1) return;
-    var dx = g.dx/.6, fast = Math.abs(dx) > 30 && Math.abs(dx)/Math.max(1, Date.now() - g.t) > .45, nxt = g.i + (dx < 0 ? 1 : -1);
-    var go = !cancel && (Math.abs(dx) > 70 || fast) && nxt >= 0 && nxt < g.T.tabs.length;
+    var dx = g.dx, nxt = g.i + (dx < 0 ? 1 : -1), a = g.v[0], z = g.v[g.v.length - 1], v = a && z && z[0] > a[0] && Date.now() - z[0] < 120 ? Math.abs(z[1] - a[1]) / (z[0] - a[0]) * (((z[1] - a[1]) < 0) === (dx < 0) ? 1 : -1) : 0;
+    var go = !cancel && nxt >= 0 && nxt < g.T.tabs.length && wischGo(Math.abs(dx), innerWidth, v);   // REGEL Wisch-Schwelle (R6-4)
     (g.els || []).forEach(function(n){ n.style.transition = go ? "" : "transform .25s cubic-bezier(.2,.8,.2,1), opacity .25s ease"; n.style.transform = ""; n.style.opacity = "";
       if(!go) setTimeout(function(){ n.style.transition = ""; }, 260); });
-    if(go){ eatClick = Date.now(); g.T.tabs[nxt].click(); if(navigator.vibrate) navigator.vibrate(5); } }
+    if(go){ slide0 = (dx < 0 ? 1 : -1) * innerWidth + dx; eatClick = Date.now(); g.T.tabs[nxt].click(); if(navigator.vibrate) navigator.vibrate(5); } }
   var eatClick = 0;
   document.addEventListener("touchend", function(){ swEnd(false); }, {passive:true});
   document.addEventListener("touchcancel", function(){ swEnd(true); }, {passive:true});
@@ -30036,11 +30043,17 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
     var dim = document.createElement("div"); dim.className = "swb-dim"; dim.setAttribute("aria-hidden", "true"); dim.style.zIndex = gh.z;
     gh.el.style.zIndex = gh.z; document.body.appendChild(dim); document.body.appendChild(gh.el);
     gh.el.scrollTop = gh.top; gh.sc.forEach(function(s){ s[0].scrollTop = s[1]; s[0].scrollLeft = s[2]; });
-    G = {gh:gh.el, dim:dim, redo:redo}; SWB.g = G; return true; }
-  function move(d){ if(!G) return; G.gh.style.translate = d+"px 0"; G.dim.style.opacity = Math.max(0, 1 - d / innerWidth).toFixed(3); }
+    G = {gh:gh.el, dim:dim, redo:redo}; SWB.g = G;
+    // Effekte R6-2: die Seite darunter liegt ~30 % links und kommt mit dem Finger zurück (wie iOS)
+    var un = !reduceMotion && underLayer(gh.el); if(un && un!==dim){ G.un = un; un.style.translate = (-UNDER_X * innerWidth).toFixed(1)+"px 0"; }
+    return true; }
+  function move(d){ if(!G) return; G.gh.style.translate = d+"px 0"; G.dim.style.opacity = Math.max(0, 1 - d / innerWidth).toFixed(3);
+    if(G.un) G.un.style.translate = (-UNDER_X * (innerWidth - d)).toFixed(1)+"px 0"; }
   function finish(go){ var g = G; G = null; mode = 0; L = null; if(!g) return; var w = innerWidth;
     g.gh.classList.add("swb-end"); g.dim.classList.add("swb-end"); void g.gh.offsetWidth;
     g.gh.style.translate = (go ? w : 0)+"px 0"; g.dim.style.opacity = go ? "0" : "1";
+    if(g.un){ var un = g.un; un.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; un.style.translate = go ? "0px 0" : (-UNDER_X * w).toFixed(1)+"px 0";
+      setTimeout(function(){ un.style.transition = ""; un.style.translate = ""; }, 250); }
     setTimeout(function(){ if(!go) swbQuiet(function(){ try { g.redo(); } catch(e){} }); g.gh.remove(); g.dim.remove(); if(SWB.g===g) SWB.g = null; }, 240); }
   document.addEventListener("touchstart", function(e){ mode = 0; L = null; if(G || e.touches.length!==1) return; var t = e.touches[0];
     L = swbTop(e.target); if(!L){ mode = -1; return; } edge = t.clientX < 24;
@@ -31079,6 +31092,8 @@ symScan(document.body);
 /* ---------- EFFEKTE (Ferdinand 09.12.2026, Antworten in effekte-wuensche / effekte-wuensche-2) ----------
    Grundgefühl: leicht federnd wie iOS. Bereiche von unten federn nie über die Unterkante (Apple-Kurve),
    Federn nur bei Größe (scale) – Pop-ups, Knöpfe. Alles aus bei „Bewegung reduzieren“ (nur Farbe bleibt). */
+var FXLOG = [];   // für Tests: welche Effekte ausgelöst wurden (Name), unabhängig vom Zeitpunkt
+function fxLog(n){ FXLOG.push(n); if(FXLOG.length > 60) FXLOG.shift(); }
 var EASE = {
   std: "cubic-bezier(.2,.8,.2,1)",      // ruhig, für Schieben/Einblenden
   sheet: "cubic-bezier(.32,.72,0,1)",   // Apple-Kurve: Bereiche von unten, Einrasten, Zurückfedern
@@ -31120,7 +31135,7 @@ function fxpKind(el){
 }
 function fxpRow(){ return (getComputedStyle(document.documentElement).getPropertyValue("--fxp-row") || "rgba(118,118,128,.16)").trim(); }
 function fxpDown(p){
-  var el = p.el, k = p.k; p.down = 1; FXP.last = {el:el, k:k.k, s:k.s};
+  var el = p.el, k = p.k; p.down = 1; FXP.last = {el:el, k:k.k, s:k.s}; fxLog("press-"+k.k);
   if(k.k==="r"){ p.c = fxpRow(); p.a = el.animate({boxShadow:["inset 0 0 0 999px transparent", "inset 0 0 0 999px "+p.c]}, {duration:70, fill:"forwards"}); return; }
   if(k.k==="dim"){ p.a = el.animate({opacity:[1, .45]}, {duration:70, fill:"forwards"}); return; }
   if(reduceMotion) return;
@@ -31171,7 +31186,7 @@ function rollTo(el, from, to){
   var up = rollNum(to) >= rollNum(from), a = String(from), b = String(to), off = b.length - a.length, h = "";
   for(var i = 0; i < b.length; i++){ var c = b.charAt(i), o = a.charAt(i - off), ch = /\d/.test(c) && c!==o;
     h += ch ? "<span class=\"rl\" style=\"--rd:"+(up ? 1 : -1)+"\">"+esc(c)+"</span>" : esc(c); }
-  el.innerHTML = h; var n = 0;
+  el.innerHTML = h; var n = 0; fxLog("roll");
   el.querySelectorAll(".rl").forEach(function(s, k){ n++; s.animate([{transform:"translateY(calc(var(--rd) * 70%))", opacity:0, filter:"blur(2px)"}, {transform:"none", opacity:1, filter:"none"}], {duration:420, delay:k * 30, easing:EASE.spring, fill:"backwards"}); });
   clearTimeout(el._rlT); el._rlT = setTimeout(function(){ if(el.isConnected && el.textContent===b) el.textContent = b; }, 520 + n * 30); }
 function rollScan(root){
@@ -31220,13 +31235,13 @@ function flipPlay(root, S0){
   if(gone.length > 6 || born.length > 6) return;
   if(!gone.length && !born.length){   // nur umsortiert: gleiten
     same.forEach(function(k){ var o = S0.m[k], n = now.m[k], dy = o.y - n.y; if(Math.abs(dy) < 1) return;
-      n.el.animate([{transform:"translateY("+dy+"px)"}, {transform:"none"}], {duration:380, easing:EASE.std}); });
+      fxLog("flip-move"); n.el.animate([{transform:"translateY("+dy+"px)"}, {transform:"none"}], {duration:380, easing:EASE.std}); });
     return; }
   // Gelöschtes faltet sich an seiner alten Stelle zusammen (die alte Zeile kommt kurz zurück, ohne Bedienung)
   gone.forEach(function(k){ var o = S0.m[k], i = S0.ks.indexOf(k), nx = null, pv = null;
     for(var j = i + 1; j < S0.ks.length && !nx; j++) if(now.m[S0.ks[j]]) nx = now.m[S0.ks[j]].el;
     for(var j2 = i - 1; j2 >= 0 && !pv; j2--) if(now.m[S0.ks[j2]]) pv = now.m[S0.ks[j2]].el;
-    var g = o.el; if(!(nx || pv)) return; g.classList.add("flip-gone"); g.setAttribute("aria-hidden", "true"); g.removeAttribute("data-id"); g.removeAttribute("data-flip");
+    var g = o.el; if(!(nx || pv)) return; fxLog("flip-gone"); g.classList.add("flip-gone"); g.setAttribute("aria-hidden", "true"); g.removeAttribute("data-id"); g.removeAttribute("data-flip");
     if(nx) nx.parentNode.insertBefore(g, nx); else pv.parentNode.insertBefore(g, pv.nextSibling);
     var cs = getComputedStyle(g), a = g.animate([{height:o.h+"px", opacity:1, marginTop:cs.marginTop, marginBottom:cs.marginBottom, transform:"none"},
       {height:"0px", opacity:0, marginTop:"0px", marginBottom:"0px", transform:"scale(.96)"}], {duration:340, easing:EASE.sheet});
@@ -31255,8 +31270,8 @@ function fxAfterToggle(){ var f = FXT; if(!f || Date.now() - f.t > 1500) return;
   var on = fxtOn(b); if(on===f.was) return; FXT = null; if(!on || reduceMotion) return;
   if(f.act==="done"){ fxCheck(b); var row = b.closest("li.st"); if(row){ var sc = row.querySelector(".stc") || row; sc.animate([{opacity:1}, {opacity:getComputedStyle(sc).opacity}], {duration:450, easing:"ease-out"}); } fxDoneParty(f.row); setTimeout(fxMilestones, 300); return; }
   fxPop(b.querySelector("svg") || b); }
-function fxPop(el){ el.animate([{transform:"scale(1)"}, {transform:"scale(1.28)", offset:.4}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring}); }
-function fxCheck(b){ var i = b.querySelector("i") || b.querySelector("svg") || b;
+function fxPop(el){ fxLog("pop"); el.animate([{transform:"scale(1)"}, {transform:"scale(1.28)", offset:.4}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring}); }
+function fxCheck(b){ fxLog("check"); var i = b.querySelector("i") || b.querySelector("svg") || b;
   i.animate([{transform:"scale(.55)"}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring});
   var p = b.querySelector("svg path:last-of-type");
   if(p){ p.setAttribute("pathLength", "1"); p.animate([{strokeDasharray:"1", strokeDashoffset:1}, {strokeDasharray:"1", strokeDashoffset:0}], {duration:320, delay:80, easing:EASE.std, fill:"backwards"}); }
@@ -31292,6 +31307,46 @@ function fxMilestones(){ try { if(!acct || !acct.user || typeof pfCountries!=="f
   if(!o) return; if((o.n===0 && nT===1) || cc.some(function(c){ return o.cc.indexOf(c) < 0; })) confetti(); } catch(e){} }
 (function(){ var st = saveTrip; saveTrip = function(){ var r = st.apply(this, arguments); if(!r) setTimeout(fxMilestones, 400); return r; }; })();
 setTimeout(fxMilestones, 4000);
+
+/* ---------- Seite von rechts (R6-2): die Seite darunter weicht wie bei iOS um ~30 % nach links aus und wird leicht dunkler;
+   beim Zurück (Pfeil oder Wischen) kommt sie mit der oberen Seite bzw. dem Finger zurück. ---------- */
+var UNDER_X = .3, UNDER_B = .88;
+// oberste sichtbare Ebene unter einem Element (direktes Kind von body), z. B. Profilseite, Chat-Übersicht oder Karte
+function underLayer(over){ var L = document.elementsFromPoint(innerWidth * .25, innerHeight * .5);
+  for(var i = 0; i < L.length; i++){ var e = L[i]; if(e===document.documentElement || e===document.body) continue; if(over && (over===e || over.contains(e))) continue;
+    if(e.closest(".swb-dim,.swb-gh,.ch-ghost,.chi-gh.over,.acpg-gh,.fx-conf,#toast,.offline")) continue;
+    while(e.parentElement && e.parentElement!==document.body) e = e.parentElement; if(over && (e===over || e.contains(over))) continue; return e; }
+  return null; }
+function underAnim(el, toBack, ms){ if(!el || reduceMotion) return null; var a = {translate:"0 0", filter:"brightness(1)"}, b = {translate:(-UNDER_X * 100)+"% 0", filter:"brightness("+UNDER_B+")"};
+  return el.animate(toBack ? [b, a] : [a, b], {duration:ms || 500, easing:EASE.sheet}); }
+// Hereinschieben: Konto-Seiten (acpgIn) – darunter liegt die echte App bzw. bei Unterseiten die Kopie der vorigen Seite
+document.addEventListener("animationstart", function(e){ if(e.animationName!=="acpgIn") return; var pop = e.target.closest(".acctpop"); if(!pop) return;
+  var bg = pop.querySelector(":scope > .acpg-bg"); underAnim(bg && bg.offsetParent ? bg : underLayer(pop), false, parseFloat(getComputedStyle(e.target).animationDuration) * 1000 || 500); }, true);
+// Zurück per Pfeil: die obere Seite fährt als Kopie nach rechts weg (Klasse „out“) – die echte Seite darunter kommt von links zurück
+document.addEventListener("transitionstart", function(e){ var g = e.target; if(e.propertyName!=="transform" || !g.classList || !g.classList.contains("out")) return;
+  if(!(g.classList.contains("ch-ghost") || g.classList.contains("chi-gh") || g.classList.contains("acpg-gh"))) return;
+  if(g.__und) return; g.__und = 1; underAnim(underLayer(g), true, parseFloat(getComputedStyle(g).transitionDuration) * 1000 || 500); }, true);
+
+/* ---------- Bereich auf Bereich (R6-7): Geht aus einem Bereich von unten ein zweiter auf, tritt der erste leicht zurück
+   (etwas kleiner, höher, dunkler – Stapel wie iOS). Schließt der obere, kommt der erste zurück. Hintergrund bleibt nur abgedunkelt (R1-4). ---------- */
+var STK = [];
+function stkVis(el){ return el && el.isConnected && !el.closest("[hidden]") && el.getClientRects().length && getComputedStyle(el).visibility!=="hidden"; }
+function stkSheets(){ var L = []; (typeof WEG!=="undefined" ? WEG : []).forEach(function(w){ document.querySelectorAll(w.m).forEach(function(e){ if(stkVis(e) && L.indexOf(e) < 0) L.push(e); }); }); return L; }
+document.addEventListener("animationstart", function(e){ if(UPANIM[e.animationName]!==1 || reduceMotion) return; var top = e.target;
+  var L = stkSheets(), under = null; if(L.indexOf(top) < 0 || STK.some(function(x){ return x.t===top || x.u===top; })) return;
+  L.forEach(function(s){ if(s!==top && !s.contains(top) && !top.contains(s) && !STK.some(function(x){ return x.u===s; })) under = s; }); if(!under) return;
+  var r = under.getBoundingClientRect(); if(r.bottom < innerHeight * .8) return;   // nur Bereiche, die unten liegen (über der Leiste-Kapsel endet die Karte etwas höher)
+  // Zustand als Attribut (übersteht Neuzeichnen und abgebrochene Animationen), Übergang per CSS
+  stkSet(under, true, parseFloat(getComputedStyle(top).animationDuration) || .42); STK.push({t:top, u:under, id:under.id}); stkWatch(); }, true);
+function stkSet(el, on, s){ fxLog(on ? "stk-on" : "stk-off"); el.style.setProperty("--stkd", (s || .38).toFixed(3)+"s"); el.setAttribute("data-stkt", ""); if(on) el.setAttribute("data-stk", ""); else el.removeAttribute("data-stk");
+  clearTimeout(el.__stkT); el.__stkT = setTimeout(function(){ el.removeAttribute("data-stkt"); }, (s || .38) * 1000 + 60); }
+function stkWatch(){ if(stkWatch.on) return; stkWatch.on = 1;
+  (function tick(){ STK = STK.filter(function(k){
+      // neu gezeichnet (Element ersetzt oder Attribut verloren): Zustand ohne Übergang wiederherstellen
+      if(!k.u.isConnected && k.id && document.getElementById(k.id)) k.u = document.getElementById(k.id);
+      if(stkVis(k.t) && stkVis(k.u)){ if(!k.u.hasAttribute("data-stk")) k.u.setAttribute("data-stk", ""); return true; }
+      stkSet(k.u, false, .38); return false; });
+    if(STK.length) setTimeout(tick, 120); else stkWatch.on = 0; })(); }
 /*@@ ende @@*/
 })();
 </script>
