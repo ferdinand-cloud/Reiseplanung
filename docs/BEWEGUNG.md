@@ -1,0 +1,175 @@
+# Bewegung & Flüssigkeit – Regelwerk
+
+**Die einzige gültige Quelle für Bewegung, Effekte, Übergänge, Wischen, Scrollen und Tastatur in der App.**
+Mit Ferdinand Block für Block besprochen und übernommen am 09.12.2026 (Stand App v934).
+
+So ist die Datei aufgebaut:
+- **Regeln** = von Ferdinand entschieden. Daran hält sich jeder Thread.
+- **Offen** = Widerspruch zum Code, noch nicht gebaut oder beschlossener Umbau. Das ist keine Regel, nur ein Hinweis.
+- **Im Code** = wo es liegt und was man bei Neuem eintragen muss (für Threads).
+
+---
+
+## 0 Pflege (Pflicht für jeden Thread)
+
+1. Vor jeder Arbeit an Bewegung, Effekten, Übergängen, Wischen, Scrollen, Tastatur oder Bereichen/Pop-ups diese Datei lesen und sich daran halten.
+2. Wer eine Bewegung oder einen Effekt ändert (Tempo, Kurve, Verhalten, neuer Bereich, neue Seite), passt die Regel hier **im selben Commit** an. Eine neue Entscheidung von Ferdinand kommt mit Datum hinein. Code und Regelwerk dürfen nie auseinanderlaufen.
+3. Widerspricht ein Wunsch einer Regel, wird Ferdinand zuerst per Entscheidungskarte gefragt. Danach wird die Regel geändert und nicht still umgangen.
+4. Nur Entschiedenes ist eine Regel. Vorschläge und noch nicht Gebautes stehen unter „Offen“. Nichts vermischen.
+5. Ist ein Punkt unter „Offen“ erledigt, wird er dort gestrichen und, falls nötig, als Regel übernommen.
+6. Im Projektgedächtnis steht nur ein Verweis auf diese Datei. Die alten Einzelnotizen sind Vorgeschichte, gültig ist diese Datei.
+
+---
+
+## 1 Grundsätze (gelten für jede Bewegung)
+
+1. **Grundgefühl:** leicht federnd wie iOS. Federn gibt es nur bei Größe (Pop-ups, Knöpfe, Ploppen). Was von unten kommt, federt nie über die Unterkante hinaus.
+2. **Tempo kleiner Effekte:** mittel, etwa 0,3 s (Pop-up öffnen, Rückfedern beim Tippen, Einblenden).
+3. **Vier feste Kurven** (neue Effekte nehmen eine davon):
+   - Apple-Kurve `cubic-bezier(.32,.72,0,1)`: Bereiche, Seiten, Einrasten, Zurückfedern (schnell los, weich ankommen).
+   - Ruhig `cubic-bezier(.2,.8,.2,1)`: Schieben, Einblenden.
+   - Feder `cubic-bezier(.34,1.3,.64,1)`: Größe (Knöpfe, Ploppen).
+   - Rückfedern nach Druck `cubic-bezier(.34,1.56,.64,1)`.
+4. **Nichts springt, flackert oder zuckt.** Schließen geht sofort, ohne Ausblend-Kopie, weil Inhalte beim Ausblenden auf dem iPhone kurz wieder auftauchten.
+5. **Flüssig ist nur Verschieben, Vergrößern und Durchsichtigkeit** (`transform`/`translate`/`scale`, `opacity`). Höhe, Abstände, Ränder, `filter` oder `clip-path` werden nie Bild für Bild bewegt. Abdunkeln läuft über eine eigene dunkle Schicht mit `opacity`. Quellen: web.dev „Stick to compositor-only properties“, WebKit-Fehler 185816 (clip-path).
+6. **Jede Bewegung startet genau einmal.** Dauer und Kurve stehen fest, bevor das erste Bild gemalt ist. Wird doch umgestellt, läuft sie an derselben Stelle weiter.
+7. **Jede laufende Bewegung ist greifbar:** Antippen hält sie an, und sie folgt sofort dem Finger.
+8. **„Bewegung reduzieren“** (iPhone-Einstellung, `prefers-reduced-motion`) schaltet alle Bewegungen ab, nur Farbe bleibt. Einen eigenen Schalter in der App gibt es nicht.
+9. **Keine Töne.** Haptik erst in der iPhone-App (Capacitor Haptics). Im Web gibt es keinen Trick, vorhandene `navigator.vibrate`-Aufrufe (nur Android) dürfen bleiben.
+10. **Zucken wird gemessen, nicht geraten:** Bewegung Bild für Bild aufzeichnen (rAF-Messung der Lage je Element), dann beheben. „Fertig“ erst nach Prüfung im iPhone-Format auf der Live-Seite.
+
+**Im Code:** Kurven `EASE` in `26-effekte.js`; `reduceMotion`; `settle()`/`unrest()` und `upPre` in `01-grund.js`. Neue Namen in `26-effekte.js` vorher mit `grep -n "var NAME\|function NAME" src/teile/*.js` prüfen (Kollisionen). Endlose Animationen filtern Tests über `iterations===Infinity`.
+**Offen:** Beim Rauswischen aus dem offenen Chat dunkelt die Seite darunter noch per `filter:brightness` ab (`.ch-under` in `app.css`), entgegen Regel 5. Umbau auf eine Schicht mit `opacity` steht aus.
+
+---
+
+## 2 Bereiche von unten
+
+1. **Gleiche Geschwindigkeit statt gleicher Dauer:** Alles, was von unten erscheint, fährt mit **1050 px/s** (Dauer = Strecke ÷ 1050, z. B. 694 px ≈ 0,66 s, Grenzen 0,18–1,4 s), mit der Apple-Kurve. Wegfahren geht im selben Tempo. (Verlauf: 700 → 840 → 1050 px/s, Ferdinand 07./08.12.2026.)
+2. **Dahinter wird nur abgedunkelt** (0,4 s), ohne Zurückweichen und ohne Weichzeichner. Kartenansicht (Suche · Gemerkt · Plan): halbhoch bleibt die Karte klar, nur ganz hoch wird abgedunkelt.
+3. **Jeder Bereich von unten lässt sich nach unten wegwischen:** Er folgt dem Finger 1:1, schließt nach der Wisch-Schwelle (Block 3 Nr. 3), sonst federt er zurück. Das geht nur, wenn der Inhalt oben am Anfang steht. Bei Bereichen mit kleiner Stufe rastet ein kürzerer Zug dort ein. Ziehen nach unten schließt eine offene Tastatur.
+4. **Bereich auf Bereich:** Der untere tritt leicht zurück (93 %, 14 px höher, 12 % dunkler), der neue fährt darüber. Schließt der obere, kommt der untere im selben Bild zurück.
+5. **Tagesplan-Bereich: nur zwei Höhen,** halbhoch und hoch. Hoch endet direkt unter der Auswahl Suche · Gemerkt · Plan. Zwischen den Stufen rastet er mit dem Fingertempo ein, ohne Nachschwingen. Das gilt auch für die Ortskarte klein/groß.
+6. **Umschalten Suche ⇄ Gemerkt ⇄ Plan** geht ohne Animation. Die Höhe bleibt, und die Karte steht.
+7. **Jedes Pop-up mit Kopfzeile (`.pop-head`) ist automatisch ein Bereich von unten,** mit Griff, Titel mittig und × rechts.
+
+**Im Code:** `UPV`/`UPANIM`/`upPre`/`shIn` und der `animationstart`-Abfang in `01-grund.js`; Rückfall `--in-up`/`--in-dim` am Ende von `app.css`; Wegwischen `WEG` in `15c-wegwischen.js`; Stapel `STK`/`stkSet` in `26-effekte.js`; Stufen `sheetSnap`/`sheetFullH` in `15-blatt-navigation.js`; Einrasten `fxFling`.
+**Neuer Bereich von unten:** Keyframe mit `translateY(100%)` anlegen und den Namen in `UPANIM` eintragen, Eintrag in `WEG`, Tests „Regel: alles, was von unten erscheint …“ und „Regel: Menüs von unten lassen sich nach unten wegwischen …“.
+
+---
+
+## 3 Seiten von rechts, Zurück, Wischen zwischen Seiten
+
+1. **Seiten von rechts** fahren in **0,5 s** mit der Apple-Kurve herein. Die Seite darunter weicht wie bei iOS um 30 % nach links aus und wird **12 % dunkler**. Beim Zurück (Pfeil oder Wischen) kommt sie mit. (Ersetzt seit 09.12.2026 „Seite darunter steht fest“.)
+2. **Zurückwischen** von links nach rechts geht auf jeder Vollbildseite, egal wo man ansetzt, Ebene für Ebene bis zur Seite mit Leiste. Die obere Seite folgt dem Finger. Ausgenommen sind Eingaben, Karte, Regler und seitlich wischbare Leisten.
+3. **Eine Wisch-Schwelle für alles** (Zurückwischen, Seitenwischen, Wegwischen, Reiter): über die Hälfte gezogen **oder** mit Schwung geschnippt (> 0,35 px/ms), sonst zurückfedern.
+4. **Zurück und Schließen führen genau dorthin, wo man herkam** (Höhe, Reiter, Tag, Scrollstand, offenes Menü, Kartenausschnitt). Ausnahmen: abgeschlossene Aktionen (Reise anlegen, Navigation starten) und der Umschalter Suche · Gemerkt · Plan.
+5. **Wischen zwischen den Hauptseiten der Leiste** folgt dem Finger 1:1. Auf der Karte geht es nur vom rechten Rand aus (22 px). Über die erste oder letzte Seite hinaus wirkt ein Gummiband (gebremst ziehen, zurückfedern).
+6. **Leisten-Knopf antippen:** Die Seite wechselt sofort, nur die Auswahl-Kapsel gleitet.
+7. **Reiter innerhalb einer Seite** schieben, auch per Wisch 1:1, die Kapsel gleitet mit. Am ersten Reiter wirkt ein Wisch nach rechts als Zurück.
+8. **Reise öffnen:** Die Kachel wächst zur Reiseseite und schrumpft beim Schließen zurück. Ein Profil, das man aus einem Profilbild öffnet, kommt nur von rechts (kein fliegendes Bild).
+9. **Bewusst kein Wischen:** im Chat nicht zum nächsten Chat (links = antworten, rechts = zurück) und im Tagesplan nicht zum nächsten Tag. Der Tageswechsel geht per Tipp, dann schiebt der Tag aus seiner Richtung herein (Folgetag von rechts).
+
+**Im Code:** `swbAdd` in `21-zurueckwischen.js` (neue Vollbildseiten dort eintragen + Test „Regel: Zurückwischen auf Vollbildseiten …“); Verlauf `pgFrom`/`pgBack`, `RETW`, `mapSnap` (neue Bereiche über `[hidden]` direkt unter `body`, dann greift `RETW`); Seitenwischen `21b-seitenwischen.js` (neue Leisten-Seite: `SWP_PG` + `SWP_R`, Zeichenfunktion prüft `SWP.keep`); Seite darunter `underAnim`/`UNDER_X` in `26-effekte.js`; Schwelle `wischGo`/`WISCH` in `26-effekte.js`.
+
+---
+
+## 4 Kleine Menüs, Pop-ups, Tippen
+
+1. **Kleine Menüs am Knopf** (+, ⋯) wachsen als Ganzes leicht federnd aus dem angetippten Knopf.
+2. **Öffnet ein Pop-up direkt mit Tastatur,** blendet es nur ein, ohne Bewegung (sonst schiebt iOS an eine Zwischenstelle).
+3. **Tippen außerhalb eines Menüs** schließt nur das Menü. Die Ebene darunter löst dabei nichts aus.
+4. **Rückmeldung beim Tippen:** Runde Knöpfe geben auf 92 % nach und federn zurück, Kapseln und Kacheln auf 96 %, große Karten auf 98,5 %. Listenzeilen werden kurz grau hinterlegt, Symbole ohne Fläche und Textverweise kurz blasser. Die Leiste unten hüpft nicht. Ausgenommen sind Eingaben, Karte, Griffe, Chat-Blasen und Foto-/Story-Vollbild.
+5. **Langes Drücken:** Das Element drückt kurz ein, hebt sich auf etwa 108 % mit Schatten, der Rest wird dunkler (ohne Weichzeichner), und das Menü federt daneben auf.
+6. **An/Aus-Schalter wie iOS 26:** Beim Drücken dehnt sich der Knopf zur Glaslinse, er gleitet federnd, die Fläche wird blau (an) bzw. grau (aus).
+
+**Im Code:** `FX`/`from()` in `01-grund.js`; Tipp außerhalb `MENUS`/`ABOVE` (neue schwebende Menüs ohne Hintergrund dort eintragen); Tippen `fxp*`/`FXP_SEL`/`FXP_OWN`/`FXP_NO`, `fxLift`, Schalter `SWK` in `26-effekte.js`.
+
+---
+
+## 5 Tastatur
+
+1. **Die Tastatur verdeckt nie ein aktives Feld** und auch nicht dessen Vorschläge, überall.
+2. **Felder und Flächen fahren gleichzeitig mit der Tastatur** auf und zu, nie hinterherspringen.
+3. **Flüssig-Regel:** Bei Tastatur auf/zu nie `height`/`padding`/`max-height`/`top`/`bottom` Bild für Bild ändern (weder per rAF noch per CSS-Übergang). Die Endlage wird einmal sofort gesetzt, sichtbar gleitet es nur per `transform` von der alten Lage auf 0 (FLIP). Kurve `--kbease` = `cubic-bezier(.38,.7,.125,1)`, Dauer **0,5 s auf und zu** (wie die iPhone-Tastatur). Bei Unterbrechung geht es von der sichtbaren Lage weiter.
+4. **Wird die Tastatur bei offenem Feld höher** (Emoji), steht das Feld sofort an der Endlage. Ein fokussiertes Feld darf in keinem Bild unter der Tastatur liegen, sonst schiebt iOS die Seite selbst (Zittern).
+5. **Die Kartensuche öffnet ohne Tastatur,** erst Antippen des Felds öffnet sie. Ziehen eines Bereichs nach unten schließt die Tastatur.
+6. **Unterer Sicherheitsrand** nur als `var(--sab)` bzw. mit Tastatur als `var(--shsab,var(--sab))`, nie `env(safe-area-inset-bottom)` direkt.
+7. **Tests mit Tastatur** erst nach ~450 ms simulieren und in Bereichen von unten mit `{safe:{top:47,bottom:34}}` laufen lassen.
+
+**Im Code:** Chat `chSetH`/`CHKBT` in `08-chat.js` (Vorbild für Regel 3); übrige Ebenen `kbPin`/`kbPlace`/`KBSHUT`/`kbGlide`/`.kbdock`/`sh-kb` in `09-profil.js`, `--kbdur`/`--kbease` in `app.css`. Neue Ebenen mit Feldern in diese Logik einhängen. Diagnose am iPhone: `?kbdiag` in Safari.
+**Offen (Umbau beschlossen, Ferdinand 09.12.2026):** Bereiche von unten (`.kb-gl`/`KBSHUT`), Pop-ups mit Kopf, `.kbdock`, `#jPop .jp-cmf`, `#aiPop`, `kbGlide` (Menüs), Suche im Reise-Menü und die Anmeldung gleiten noch nach alter Art (0,25 s über Abstand/Höhe). Sie werden nach Regel 3 umgebaut, danach wird dieser Punkt gestrichen.
+
+---
+
+## 6 Scrollen und Köpfe
+
+1. **Ein fester Kopf oben wackelt nie,** auch nicht beim Überscrollen am Anfang. Behälter mit festem Kopf federn dafür nicht nach.
+2. **Scrollkopf wie iOS:** Der große Titel schrumpft beim Scrollen in den Kopf, das Glas im Kopf erscheint erst beim Scrollen. Das Titelbild (Reise, Profil) zieht langsamer mit (Parallaxe). Es wächst nicht beim Herunterziehen, weil das Regel 1 widerspräche.
+3. **Keine Seite lässt sich seitlich verschieben.** Ausnahmen sind nur Inhalte, die das brauchen (Karte, Wischleisten).
+4. **Der Entdecken-Feed rastet ein wie TikTok,** in voller Höhe, ohne Zoom.
+5. **Listen und Suchergebnisse** blenden beim Öffnen alle zusammen weich ein, nicht gestaffelt. Treffer beim Tippen erscheinen sofort, ohne Bewegung.
+6. **Herunterziehen zum Aktualisieren** zeigt den iOS-Kreisel, einheitlich in Chats, Entdecken und Mitteilungen.
+
+**Im Code:** fester Kopf `OVSTK`/`ovMark`/`.ov-fest` (neue Köpfe dort aufnehmen, Test „Regel: fester Kopf oben wackelt …“); Scrollkopf `schApply`; seitlich Test „Regel: keine Seite lässt sich seitlich verschieben“ (neue Seiten ergänzen); Kreisel `#chPtr` in `08-chat.js`.
+**Offen (beschlossen 09.12.2026):** Der Kreisel ist Ferdinand noch zu unflüssig. Er wird gemessen und flüssig gemacht und danach in Entdecken und Mitteilungen eingebaut (bisher nur in Chats).
+
+---
+
+## 7 Fotos und Stories
+
+1. **Ein Foto fliegt aus dem Vorschaubild ins Vollbild** und beim Schließen zurück an seinen Platz, auch nach dem Herunterziehen.
+2. **Wischen nach unten schließt jede Foto- und Story-Vollansicht:** Das Bild folgt dem Finger (auch seitlich) und wird kleiner, der Hintergrund blendet aus, die Knöpfe verschwinden. Ab der Schwelle oder mit Schwung schließt es, sonst federt es zurück.
+3. **Fotowechsel** wie in der Fotos-App: schieben, 1:1 mit dem Finger. **Stories zwischen Personen:** Würfel drehen wie Instagram, innerhalb einer Person schnell weiter.
+4. **Zoom** federt an der Grenze zurück, Kleinziehen schließt nicht. Kein Safari-Seitenzoom in Vollbildern.
+5. **Fotos mehrfach auswählen:** Das Foto schrumpft auf 88 %, und eine blaue Reihenfolge-Nummer ploppt oben rechts.
+6. **Hochladen:** Die Vorschau ist sofort da, aber blass. Ein feiner weißer Ring füllt sich, fertig heißt kräftig mit Haken.
+7. **Story veröffentlicht:** Sie schrumpft und fliegt in den eigenen Kreis der Stories-Leiste, dort dreht der Ring bis zum Hochladen, dann wird er farbig.
+
+**Im Code:** Foto-Flug `phIn`/`phOut` in `01-grund.js`; Schließen `phPull`/`pullDown`/`dragDownClose` in `19-start-rueckblick.js` (neue Foto-Ansichten immer daran anschließen); `noPinch` in `09c-highlights.js`; Upload `UPFX`, Story `STUP` in `26-effekte.js`.
+
+---
+
+## 8 Laden und Rückmeldung
+
+1. **Erst laden, dann zeigen.** Laden: Der Umriss der kommenden Zeilen atmet ruhig (~1,6 s), ohne Glanzstreifen und ohne Kreisel. Ausnahmen sind nur der drehende Story-Ring und der Kreisel beim Herunterziehen. Fotos blenden weich ein. Diagnosen sind nie sichtbar (nur hinter `?bootdiag`).
+2. **Zahlen rollen** federnd zur neuen Zahl. Das Leistensymbol füllt sich weich, ohne Hüpfen.
+3. **Erfolg:** Ein Haken zeichnet sich im blauen Kreis, ein Herz ploppt leicht federnd, das Lesezeichen füllt sich mit kleinem Ploppen. Keine Funken.
+4. **Kopiert / Geteilt / Link:** Das Symbol im Knopf wird ~1,5 s zum blauen Haken, ohne Meldung.
+5. **Fehler:** Das Feld schüttelt kurz und bleibt gedämpft rot umrandet (#C4584F) bis zur Korrektur, mit einem Satz darunter. Eine nicht gesendete Nachricht wackelt, wird blasser und bekommt ein gedämpft rotes !. Antippen sendet erneut.
+6. **Kein Internet:** Eine graue Glasinsel „Offline“ federt oben herein und bleibt. Bei Rückkehr steht kurz „Wieder online“ da.
+7. **Feiern:** Konfetti (Pastell-Tagesfarben, ~1,5 s) nur bei großen Momenten (Reise geschafft, neues Land, erste Reise). „Tag erledigt“ bekommt nur einen sanften Schimmer mit wenigen Funken.
+8. **Leere Bereiche:** Ein feines Linien-Symbol schwebt langsam (~3 s) auf und ab, darunter stehen Satz und Knopf. **Animierte Symbole** passend je Symbol: Die Glocke wackelt bei neuer Mitteilung, der Papierflieger zischt beim Senden ab und kommt zurück, das Lesezeichen füllt sich.
+9. **Weich überblenden:** Hell/Dunkel (~0,4 s, Farben und Karte), nach dem Anmelden (~0,4 s), neues Profil-/Titelbild (0,3 s).
+10. **Bewerten:** Die Auswahl gleitet zur Stufe. Bei Outstanding, Must Have und Highlight schimmert kurz der Kreis. **Reise-Fortschritt:** Der Ring füllt sich beim Öffnen der Reiseseite, die Zahl rollt.
+11. **„mehr“ bei langem Text** klappt weich auf (~0,3 s), der Inhalt darunter gleitet mit, „mehr“ blendet aus.
+12. **Glas:** fester, feiner heller Glanz an der Oberkante, ohne Bewegung.
+13. **Wetter-Symbole** (falls die App einmal Wetter zeigt) bewegen sich nur einmal beim Erscheinen.
+
+**Im Code:** `skel()`, `IMGSEEN`, `data-roll`, `tbFill`, `netIsland`, `FXT`, `fxCopied`, `fxBad`/`fxErrField`, `confetti`/`sparks`/`fxMilestones`, `emIc`, `fxXfade`/`FXVT`, `fxRateFx`, `rspRing`, `fxExpand` in `26-effekte.js`; Laden nach Anmeldung `bootWait`/`GATELOAD` in `09-profil.js`.
+**Offen (beschlossen 09.12.2026):** Zwei alte Kreisel (`.ldspin` bei „Lade deine Reisen …“ und `.loc-st .spin` beim Standort) werden durch ruhiges Atmen ersetzt.
+
+---
+
+## 9 Listen, Chat, Karte
+
+1. **Listen: alles gleitet.** Eine gezogene Zeile hebt sich mit Schatten an, die anderen gleiten aus. Gelöschtes faltet sich zusammen, Neues gleitet herein.
+2. **Neues von anderen** ist kurz zart blau hinterlegt und verblasst in 2 s.
+3. **Zeile wischen:** Die Fläche dahinter färbt sich gedämpft (rot löschen, blau gelesen), das Symbol bleibt gleich groß.
+4. **Chat wie iMessage:** Die eigene Blase steigt aus dem Eingabefeld auf, fremde gleiten weich herein, „Tippt“ = drei hüpfende Punkte, eine Reaktion ploppt leicht federnd.
+5. **Abstimmung:** Die Balken wachsen weich, die Prozente rollen, die eigene Wahl bekommt einen Haken. **Sprachnachricht:** Die Wellen tanzen bei der Aufnahme, beim Abspielen füllt sich die Wellenform von links blau.
+6. **Karte lebendig nur beim Wechsel:** Bei Tages-/Reisewechsel zeichnet sich die Route entlang, und die Punkte ploppen nacheinander auf. Beim Schieben und Zoomen bleibt alles ruhig. Der eigene Standort pulsiert.
+7. **Kartenflug nach Entfernung:** bis 50 km gleiten (0,8 s), bis 2.000 km Bogen (1,5 s), darüber über den Globus (2,5 s).
+8. **Kartenpunkt antippen:** Er wächst federnd zur Nadel mit Symbol und schrumpft beim Schließen zurück. **2D ↔ 3D:** weich kippen ~0,6 s, die Gebäude wachsen mit, keine Feder. **Standorte von Freunden** gleiten ~1 s zur neuen Stelle, ohne Spur.
+9. **Ort merken:** Das Lesezeichen ploppt, die Zahl am Gemerkt-Knopf rollt. **Einplanen:** Der Punkt färbt sich in die Tagesfarbe, die Stopp-Nummer ploppt, die Route zeichnet sich weiter. **Abhaken:** Der Haken zeichnet sich, Zeile und Punkt werden blasser, durchgestrichen wird nichts. Bei „Erledigte ausblenden“ faltet sich die Zeile danach weg. Nichts fliegt.
+10. **Unterwegs:** Die zurückgelegte Strecke wird blass/grau, die Linie bleibt sonst ruhig.
+11. **Ortskarte seitlich wischen** = nächster/voriger Stopp des Tages, die Karte gleitet mit. Der Wisch auf der Ortskarte gewinnt gegen das Seitenwischen vom Rand. **„Auf Karte zeigen“:** Die Seite gleitet weg, die Karte fliegt zum Ort, der Punkt wird zur Nadel, die Ortskarte fährt hoch.
+12. **Profil-Weltkarte:** Die Länder färben sich nacheinander (Reihenfolge der Reisen, ~1,5 s), die Zähler rollen.
+
+**Im Code:** `flipSnap`/`flipPlay`, `fxNew`, `fxListWrap`, Chat `chFxSnap`/`chFxPlay`/`chCommit`/`CHFAIL`, Karte `mfxIntro`/`mkiNeedle`/`fxMapPatch`/`FXFLY`/`fxB3dGrow`/`frlGlide`/`mfxPlanFx`, Ortskarte `cardSwList`, Weltkarte `WMFX` in `26-effekte.js`. In Klicktests (`?rptest`) sind `MFX.on` und `FXFLY.on` aus, eigene Tests schalten sie ein.
+
+---
+
+## 10 Herkunft (zum Nachschlagen)
+
+Entscheidungen Ferdinand: Effekte-Runden 1–6 (09.12.2026, Notizen `effekte-wuensche`, `effekte-wuensche-2`), Regeln vom 07./08.12.2026 (von unten, Wegwischen, Zurückwischen, Verlauf, Kopf fest, Tastatur), Nachschärfen „zuckt“ (09.12.2026, v921–v925), Tastatur flüssig im Chat (09.12.2026, v931–v934). Diese Datei fasst alles zusammen. Gültig ist nur der Stand hier.
