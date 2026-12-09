@@ -1,6 +1,7 @@
 # Arbeitsregeln für dieses Repository
 
 - **Bewegung & Effekte: Pflicht `docs/BEWEGUNG.md`.** Vor jeder Arbeit an Animationen, Effekten, Übergängen, Wischen, Scrollen, Tastatur oder Bereichen/Pop-ups (Erscheinen/Verschwinden) diese Datei lesen und einhalten. Wer dort etwas ändert (Tempo, Kurve, Verhalten, neuer Bereich/neue Seite), passt die Regel in `docs/BEWEGUNG.md` **im selben Commit** an; neue Entscheidungen von Ferdinand mit Datum. Widerspricht ein Wunsch einer Regel: Ferdinand zuerst per Entscheidungskarte fragen, dann Regel ändern – nie still umgehen. Erledigte Punkte unter „Offen“ dort streichen.
+- **Behobene Fehler: Pflicht `docs/FALLEN.md`.** Vor dem Bauen an Bewegung, Effekten oder Darstellung den Abschnitt zum Thema lesen (gleiche Nummern wie `BEWEGUNG.md`) und die dort genannte falsche Lösung nie wieder einbauen. Wer einen solchen Fehler behebt, trägt ihn dort im selben Commit in einer Zeile ein (Symptom · falsch · richtig · Test · Version). Das Fehlerprotokoll bleibt das zeitliche Log.
 - Die App ist `index.html` (ein Skript in einer IIFE, `"use strict"`), erzeugt aus `src/` (siehe unten). Nach jeder Änderung an der App `sw.js` → `VERSION` hochzählen.
 - **Klicktests blockieren die Arbeit nicht – erst live, dann Volltest:**
   1. Vor dem Push nur die betroffenen Tests (Sekunden): `cd tests && npm install && node smoke.mjs "Stichwort"` (Teil des Testnamens, z. B. `"Rückblick"`, `"Ziele"`). Bei Fehlern dort: erst beheben.

@@ -17,11 +17,14 @@ So ist die Datei aufgebaut:
 3. Widerspricht ein Wunsch einer Regel, wird Ferdinand zuerst per Entscheidungskarte gefragt. Danach wird die Regel geändert und nicht still umgangen.
 4. Nur Entschiedenes ist eine Regel. Vorschläge und noch nicht Gebautes stehen unter „Offen“. Nichts vermischen.
 5. Ist ein Punkt unter „Offen“ erledigt, wird er dort gestrichen und, falls nötig, als Regel übernommen.
-6. Im Projektgedächtnis steht nur ein Verweis auf diese Datei. Die alten Einzelnotizen sind Vorgeschichte, gültig ist diese Datei.
+6. **Fallen:** Zu jedem Block stehen behobene Fehler (Symptom, falsche Ursache, richtige Lösung) in `docs/FALLEN.md` unter derselben Nummer. Vor dem Bauen lesen. Wer so einen Fehler behebt, trägt ihn dort im selben Commit ein (Ferdinand 09.12.2026).
+7. Im Projektgedächtnis steht nur ein Verweis auf diese Datei. Die alten Einzelnotizen sind Vorgeschichte, gültig ist diese Datei.
 
 ---
 
 ## 1 Grundsätze (gelten für jede Bewegung)
+
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 1.*
 
 1. **Grundgefühl:** leicht federnd wie iOS. Federn gibt es nur bei Größe (Pop-ups, Knöpfe, Ploppen). Was von unten kommt, federt nie über die Unterkante hinaus.
 2. **Tempo kleiner Effekte:** mittel, etwa 0,3 s (Pop-up öffnen, Rückfedern beim Tippen, Einblenden).
@@ -44,6 +47,8 @@ So ist die Datei aufgebaut:
 
 ## 2 Bereiche von unten
 
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 2.*
+
 1. **Gleiche Geschwindigkeit statt gleicher Dauer:** Alles, was von unten erscheint, fährt mit **1050 px/s** (Dauer = Strecke ÷ 1050, z. B. 694 px ≈ 0,66 s, Grenzen 0,18–1,4 s), mit der Apple-Kurve. Wegfahren geht im selben Tempo. (Verlauf: 700 → 840 → 1050 px/s, Ferdinand 07./08.12.2026.)
 2. **Dahinter wird nur abgedunkelt** (0,4 s), ohne Zurückweichen und ohne Weichzeichner. Kartenansicht (Suche · Gemerkt · Plan): halbhoch bleibt die Karte klar, nur ganz hoch wird abgedunkelt.
 3. **Jeder Bereich von unten lässt sich nach unten wegwischen:** Er folgt dem Finger 1:1, schließt nach der Wisch-Schwelle (Block 3 Nr. 3), sonst federt er zurück. Das geht nur, wenn der Inhalt oben am Anfang steht. Bei Bereichen mit kleiner Stufe rastet ein kürzerer Zug dort ein. Ziehen nach unten schließt eine offene Tastatur.
@@ -60,6 +65,8 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 ---
 
 ## 3 Seiten von rechts, Zurück, Wischen zwischen Seiten
+
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 3.*
 
 1. **Seiten von rechts** fahren in **0,5 s** mit der Apple-Kurve herein. Die Seite darunter weicht wie bei iOS um 30 % nach links aus und wird **12 % dunkler**. Beim Zurück (Pfeil oder Wischen) kommt sie mit. (Ersetzt seit 09.12.2026 „Seite darunter steht fest“.)
 2. **Zurückwischen** von links nach rechts geht auf jeder Vollbildseite, egal wo man ansetzt, Ebene für Ebene bis zur Seite mit Leiste. Die obere Seite folgt dem Finger. Ausgenommen sind Eingaben, Karte, Regler und seitlich wischbare Leisten.
@@ -78,6 +85,8 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 
 ## 4 Kleine Menüs, Pop-ups, Tippen
 
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 4.*
+
 1. **Kleine Menüs am Knopf** (+, ⋯) wachsen als Ganzes leicht federnd aus dem angetippten Knopf.
 2. **Öffnet ein Pop-up direkt mit Tastatur,** blendet es nur ein, ohne Bewegung (sonst schiebt iOS an eine Zwischenstelle).
 3. **Tippen außerhalb eines Menüs** schließt nur das Menü. Die Ebene darunter löst dabei nichts aus.
@@ -90,6 +99,8 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 ---
 
 ## 5 Tastatur
+
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 5.*
 
 1. **Die Tastatur verdeckt nie ein aktives Feld** und auch nicht dessen Vorschläge, überall.
 2. **Felder und Flächen fahren gleichzeitig mit der Tastatur** auf und zu, nie hinterherspringen.
@@ -106,6 +117,8 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 
 ## 6 Scrollen und Köpfe
 
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 6.*
+
 1. **Ein fester Kopf oben wackelt nie,** auch nicht beim Überscrollen am Anfang. Behälter mit festem Kopf federn dafür nicht nach.
 2. **Scrollkopf wie iOS:** Der große Titel schrumpft beim Scrollen in den Kopf, das Glas im Kopf erscheint erst beim Scrollen. Das Titelbild (Reise, Profil) zieht langsamer mit (Parallaxe). Es wächst nicht beim Herunterziehen, weil das Regel 1 widerspräche.
 3. **Keine Seite lässt sich seitlich verschieben.** Ausnahmen sind nur Inhalte, die das brauchen (Karte, Wischleisten).
@@ -120,6 +133,8 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 
 ## 7 Fotos und Stories
 
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 7.*
+
 1. **Ein Foto fliegt aus dem Vorschaubild ins Vollbild** und beim Schließen zurück an seinen Platz, auch nach dem Herunterziehen.
 2. **Wischen nach unten schließt jede Foto- und Story-Vollansicht:** Das Bild folgt dem Finger (auch seitlich) und wird kleiner, der Hintergrund blendet aus, die Knöpfe verschwinden. Ab der Schwelle oder mit Schwung schließt es, sonst federt es zurück.
 3. **Fotowechsel** wie in der Fotos-App: schieben, 1:1 mit dem Finger. **Stories zwischen Personen:** Würfel drehen wie Instagram, innerhalb einer Person schnell weiter.
@@ -133,6 +148,8 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 ---
 
 ## 8 Laden und Rückmeldung
+
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 8.*
 
 1. **Erst laden, dann zeigen.** Laden: Der Umriss der kommenden Zeilen atmet ruhig (~1,6 s), ohne Glanzstreifen und ohne Kreisel. Ausnahmen sind nur der drehende Story-Ring und der Kreisel beim Herunterziehen. Fotos blenden weich ein. Diagnosen sind nie sichtbar (nur hinter `?bootdiag`).
 2. **Zahlen rollen** federnd zur neuen Zahl. Das Leistensymbol füllt sich weich, ohne Hüpfen.
@@ -153,6 +170,8 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 ---
 
 ## 9 Listen, Chat, Karte
+
+*Fallen dazu: `docs/FALLEN.md` Abschnitt 9.*
 
 1. **Listen: alles gleitet.** Eine gezogene Zeile hebt sich mit Schatten an, die anderen gleiten aus. Gelöschtes faltet sich zusammen, Neues gleitet herein.
 2. **Neues von anderen** ist kurz zart blau hinterlegt und verblasst in 2 s.
