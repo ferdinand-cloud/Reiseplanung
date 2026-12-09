@@ -5170,7 +5170,8 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
   for(const [name, open, root, act, close] of cases){
     await rp(open+"; 1"); await page.waitForTimeout(80); await settle(); await page.waitForTimeout(60);
     const g = await geo(root); ok(g, name+": Bereich fehlt");
-    ok(dockOk(g.b, g.w, g.iw, await LIFT(), 520), name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
+    // Freunde fährt seit 09.12. vom Bildschirmrand über die Leiste (BEWEGUNG.md Block 2 Nr. 10): unten 0, volle Breite
+    ok(name==="Freunde" ? g.b===0 && g.w===g.iw : dockOk(g.b, g.w, g.iw, await LIFT(), 520), name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
     if(name!=="Freunde") ok(g.x!==null && g.x > 60, name+": × nicht rechts: "+JSON.stringify(g));
     if(act){ ok(g.go && g.go.cw - g.go.w <= 40 && g.go.bot < 60, name+": Hauptaktion nicht unten über die volle Breite: "+JSON.stringify(g)); }
     await shot("regel-0812-"+name.replace(/ /g, "-"));
