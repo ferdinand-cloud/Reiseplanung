@@ -5343,8 +5343,8 @@ await test("Tastatur wird höher (Emoji) in Bereichen: App wartet, bis iOS ferti
     const kb = () => getComputedStyle(document.documentElement).getPropertyValue("--kbh").trim();
     const k0 = kb(), y0 = Math.round(f.getBoundingClientRect().bottom);
     Object.defineProperty(visualViewport, "height", {configurable:true, get:() => vh - 60}); visualViewport.dispatchEvent(new Event("resize"));
-    const t0 = performance.now(); let free = false;
-    while(performance.now() - t0 < 1000){ await new Promise(r => requestAnimationFrame(r)); const t = Math.round(performance.now() - t0); if(t < 100 && Date.now() < __rp("KBFREE")) free = true; s.push({t, k:kb(), y:Math.round(f.getBoundingClientRect().bottom)}); }
+    const t0 = performance.now(); const free = Date.now() < __rp("KBFREE");   // gleich nach dem Ereignis (unter Last kommt das erste Bild spät)
+    while(performance.now() - t0 < 1000){ await new Promise(r => requestAnimationFrame(r)); const t = Math.round(performance.now() - t0); s.push({t, k:kb(), y:Math.round(f.getBoundingClientRect().bottom)}); }
     return {k0, y0, s, free, freeEnd:Date.now() < __rp("KBFREE")}; }, VH);
   const early = r.s.filter(x => x.t < 100), last = r.s[r.s.length - 1];
   ok(r.free, "iOS darf während des Höhenwechsels nicht gestört werden (KBFREE)");
