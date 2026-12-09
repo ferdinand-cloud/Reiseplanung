@@ -10166,6 +10166,16 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   { const ed = await emv(VH), a = ed[0], z = VH; let mono = true, mid = 0; for(let i = 1; i < ed.length; i++){ if(ed[i] < ed[i-1] - 1) mono = false; if(Math.abs(ed[i] - a) > 6 && Math.abs(ed[i] - z) > 6) mid++; }
     ok(Math.abs(ed[1] - a) <= 30 && mono && mid >= 2 && Math.abs(ed[ed.length-1] - z) <= 1, "Zurück zur normalen Tastatur: Eingabe springt oder zuckt statt zu gleiten: "+ed.join(",")); }
   await page.waitForTimeout(400);
+  // 4d) Wechsel auf Emoji mit kurzem Selbst-Verschieben durch iOS (offsetTop 11/19/14/23/4/0, ?kbdiag IMG_3389): Chat folgt den
+  //     Zwischenwerten NICHT (sonst schaukeln sich App und iOS auf), Eingabe steht ruhig über der Tastatur
+  { const r = await page.evaluate(async (h) => { const c = document.querySelector("#chView .ch-comp"), ys = [], ct = [];
+      const set = (hh, t) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => hh}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => t}); };
+      set(h, 0); visualViewport.dispatchEvent(new Event("resize"));
+      for(const t of [11, 19, 14, 23, 4, 4, 0]){ await new Promise(r => setTimeout(r, 30)); set(h, t); visualViewport.dispatchEvent(new Event("scroll"));
+        await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(c.getBoundingClientRect().bottom)); ct.push(document.documentElement.style.getPropertyValue("--chtop")); }
+      await new Promise(r => setTimeout(r, 650)); return {ys, ct, end:document.documentElement.style.getPropertyValue("--chtop")}; }, VH - 60);
+    ok(r.ys.every(y => Math.abs(y - (VH - 60)) <= 1) && r.ct.every(v => !v || v==="0px") && (!r.end || r.end==="0px"), "Emoji-Wechsel: Chat folgt dem kurzen Verschieben durch iOS (Zittern): "+JSON.stringify(r)); }
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(700);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
   ok(await page.evaluate(() => window.__md), "Senden-Knopf nimmt dem Feld den Fokus (Tastatur ginge zu)");

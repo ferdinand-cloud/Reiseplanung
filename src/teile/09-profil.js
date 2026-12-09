@@ -1283,7 +1283,7 @@ if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewpo
   document.body.appendChild(box);
   function log(ev){ var ae = document.activeElement, r = ae && ae!==document.body && ae.getBoundingClientRect ? ae.getBoundingClientRect() : null, vt = vv ? vv.offsetTop : 0;
     if(ev==="focusin") f0 = Date.now();
-    L.push(((Date.now() - f0)+"").padStart(5)+" "+ev.padEnd(8)+" iH"+innerHeight+" vH"+(vv ? Math.round(vv.height) : "-")+" vT"+Math.round(vt)+" sY"+Math.round(scrollY)+(r ? " f"+Math.round(r.top - vt)+"–"+Math.round(r.bottom - vt) : ""));
+    L.push(((Date.now() - f0)+"").padStart(5)+" "+ev.padEnd(8)+" iH"+innerHeight+" vH"+(vv ? Math.round(vv.height) : "-")+" vT"+Math.round(vt)+" sY"+Math.round(scrollY)+(r ? " f"+Math.round(r.top - vt)+"–"+Math.round(r.bottom - vt) : "")+(document.body.classList.contains("chkb") ? " c"+(document.documentElement.style.getPropertyValue("--chtop") || "-").replace("px","") : ""));
     if(L.length > 18) L.shift(); box.textContent = L.join("\n"); }
   ["focusin", "focusout"].forEach(function(n){ document.addEventListener(n, function(){ log(n); }, true); });
   window.addEventListener("scroll", function(){ log("wscroll"); }, {passive:true});

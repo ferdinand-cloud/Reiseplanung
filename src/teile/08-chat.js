@@ -1430,6 +1430,13 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
     CHKB.t = setTimeout(function(){ if(CHKB.on && !CHKB.got){ CHKB.got = true; chVV(); } }, CHKB.fb); }
   if(!CHKB.got && vv.height < CHKB.h0 - 120){ CHKB.got = true; }
   var h = CHKB.got ? vv.height : Math.min(vv.height, chKbGuess()), t = CHKB.got ? Math.max(0, vv.offsetTop) : 0;
+  // Tastatur wechselt bei offener Eingabe die Höhe (Emoji): iOS verschiebt die Seite dabei kurz selbst (offsetTop 11/19/14/23/4/0 in
+  // ~300 ms, ?kbdiag IMG_3388/3389). Folgt die App jedem Zwischenwert per transform, bewegt sie das Feld, iOS rechnet neu nach → beide
+  // schaukeln sich auf (Zittern). Daher: in dieser Phase die Verschiebung NICHT nachführen, erst wenn iOS fertig ist einmal übernehmen.
+  var now = Date.now();
+  if(!first && CHKB.cur && Math.abs(CHKB.cur - h) >= 1){ CHKB.hc = now; clearTimeout(CHKB.ht); CHKB.ht = setTimeout(function(){ CHKB.lv = ""; if(CHKB.on) chVV(); }, 520); }
+  if(!first && CHKB.hc && now - CHKB.hc < 500) t = CHKB.tl || 0;
+  CHKB.tl = t;
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");
     el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px"); };
