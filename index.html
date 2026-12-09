@@ -2151,7 +2151,7 @@ form.gnew{position:relative}
   body.mouse.chwide #chSide .ls-row.cur{background:var(--fill)}
 }
 /* Tippen: #chView bleibt bildschirmfüllend, nur der Inhalt folgt dem sichtbaren Bereich (Höhe/Oberkante aus chVV) */
-/* --chh = sichtbare Höhe + iOS-Verschiebung (offsetTop): die Eingabe fährt mit der iOS-Verschiebung von selbst mit, nur Kopf/Angeheftet bleiben per --cht stehen (v959) */
+/* --chh = sichtbare Höhe + iOS-Verschiebung (offsetTop): die Eingabe fährt mit der iOS-Verschiebung von selbst mit, nur Kopf/Angeheftet bleiben per --cht stehen (v960) */
 .chview.conv.kbt .ch-conv{flex:0 0 auto;height:var(--chh,100%)}
 .chview.conv.kbt .ch-conv>.ch-head,.chview.conv.kbt .ch-pin{translate:0 var(--cht,0px)}
 .chview.conv.kbt .ch-comp{padding-bottom:8px}
@@ -13987,7 +13987,7 @@ var KBDLOG = null;   // ?kbdiag: Protokollzeile schreiben (09-profil.js)   // bi
    und es läuft außerhalb von JavaScript (Quellen: mo4tech „iOS keyboard puzzles“: erzwungenes Scrollen lässt sich nicht verhindern;
    viewport-lock/README: scrollTo(0,0) dagegen flackert; wingo-ui: offsetTop gehört in die Rechnung). Gelernt am iPhone (IMG_3388–3395):
    - dagegen zurücksetzen → Seite schaukelt; danach angleichen → Feld geht hoch und wieder runter; live per JS ausgleichen → hinkt ein Bild nach, zuckt.
-   Darum (v959): Die iOS-Verschiebung NICHT bekämpfen, sondern mitnutzen. Der Chat ist offsetTop + sichtbare Höhe hoch (--chh), die Eingabe
+   Darum (v960): Die iOS-Verschiebung NICHT bekämpfen, sondern mitnutzen. Der Chat ist offsetTop + sichtbare Höhe hoch (--chh), die Eingabe
    fährt also mit der iOS-Verschiebung ohne JavaScript flüssig nach oben; nur der Kopf bleibt per --cht stehen. Die App ergänzt sofort
    per Gleiten nur den Rest (Tastatur-Zuwachs minus iOS-Verschiebung). Wie weit iOS verschiebt, merkt sich die App je Gerät/Modus
    (rp-chkbp) und rechnet beim nächsten Wechsel gleich damit; bei Ruhe einmal angleichen. Die Seite bleibt verschoben, bis die Tastatur zugeht. */
@@ -16289,7 +16289,7 @@ function kbPredH(){ var q = innerWidth > innerHeight ? 1 : 0; return KBVH[q] || 
 // Die App-Seite selbst scrollt nie. Schiebt iOS sie für die Tastatur hoch, sofort zurück – sonst rutschen Leiste und Köpfe aus dem Bild.
 // Ausnahme KBFREE: Wechselt die Tastatur bei offenem Feld die Höhe (Emoji), scrollt iOS die Seite selbst ein Stück, um das Feld zu zeigen.
 // Sofort zurücksetzen hieße gegen die laufende iOS-Bewegung arbeiten → iOS setzt neu an, die Seite schaukelt (?kbdiag IMG_3390:
-// sY kurz 4–5, vT 11/16/5/11/8/14/4/5/0). Dann iOS ausrollen lassen; danach übernimmt der Chat die Lage ohne sichtbaren Rücksprung (chKbAdopt).
+// sY kurz 4–5, vT 11/16/5/11/8/14/4/5/0). Dann iOS ausrollen lassen; danach übernimmt der Chat die Lage ohne sichtbaren Rücksprung (chKbAdopt, seit v960 bleibt die Seite im Chat bis zum Schließen verschoben).
 var KBRS = {n:0, v:0};
 window.addEventListener("scroll", function(){ if(window.scrollY > 0 || window.pageYOffset > 0){ if(Date.now() < KBFREE) return; KBRS.n++; KBRS.v = window.scrollY; window.scrollTo(0, 0); } }, {passive:true});
 function isTypeField(el){ if(!el || !el.tagName) return false; var tg = el.tagName; if(tg==="TEXTAREA" || tg==="SELECT") return true; if(tg!=="INPUT") return false; return !/^(checkbox|radio|button|submit|range|file|color|hidden)$/.test(el.type); }
@@ -25541,13 +25541,16 @@ function plOpen(v){
   setTimeout(plFit, 30);
 }
 /* Routenkarte des Planers = die Hauptkarte im Streifen über (Telefon) bzw. neben (Rechner) dem Planer: alle Ziele im Bild */
+/* Telefon: der Planer deckt die Karte ganz zu (Vollbild) – dort bleibt die Karte unberührt stehen und muss beim Schließen nicht zurückfliegen
+   (Ferdinand 09.12.2026: „Karte soll so stehen bleiben, wie sie war“ – vorher zoomte der Globus beim Schließen heraus und wieder hinein) */
+var PLMAP = window.matchMedia("(min-width: 900px) and (min-height: 501px)");
 function plFit(){
-  if(!PL.open || !map) return; var t = T(), os = (t.orte||[]).filter(hasLoc); PL.fit = true;
+  if(!PL.open || !map || !PLMAP.matches) return; var t = T(), os = (t.orte||[]).filter(hasLoc); PL.fit = true;
   if(os.length > 1) return fitPoints(os, 1.6);
   if(os.length===1){ var c = os[0]; return fitPoints([{la:c.la+0.08, lo:c.lo+0.08}, {la:c.la-0.08, lo:c.lo-0.08}], 1.6); }
   fitDay();
 }
-function closePl(){ if(!PL.open) return; PL.open = false; PL.add = null; if(PL.fit){ PL.fit = false; setTimeout(function(){ if(!PL.open) fitDay(); }, 0); } // Karte zeigt wieder den Tag statt aller Ziele
+function closePl(){ if(!PL.open) return; PL.open = false; PL.add = null; if(PL.fit){ PL.fit = false; if(!(PL.ret && PL.ret.pg==="map")) setTimeout(function(){ if(!PL.open) fitDay(); }, 0); } // Karte zeigt wieder den Tag statt aller Ziele (kam man von der Karte, stellt pgBack den alten Ausschnitt her)
   var el = $("plView"); el.hidden = true; el.innerHTML = ""; if(!ntPage && !profOpen) document.body.classList.remove("profopen"); navActive(); }
 var plRT = 0;
 function plRenderSoon(){ if(!PL.open || plRT) return; plRT = requestAnimationFrame(function(){ plRT = 0; var ae = document.activeElement; if(ae && $("plView").contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName)) return; plRender(); }); }
@@ -29519,7 +29522,7 @@ document.addEventListener("click", function(e){
     case "plstays": PL.v = "stay"; PL.from = "plan"; plRender(); $("plView").scrollTop = 0; scheduleOverlay(); break;
     case "plclose": if(PL.dir && PL.v===PL.dir) PL.v = "set";   // direkt aus der Reiseseite geöffnet: Zurück schließt
       else if(/^set[mvli]$/.test(PL.v)){ PL.v = PL.v==="seti" ? (PL.ir==="viewer" ? "setv" : "setm") : "set"; PL.q = ""; plRender(); $("plView").scrollTop = 0; break; }
-      if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { var plr = PL.ret; closePl(); fitDay(); if(plr) pgBack(plr); } break;
+      if(PL.v!=="plan" && PL.from==="plan"){ if(PL.v==="stay") setTimeout(scheduleOverlay, 0); PL.v = "plan"; plRender(); $("plView").scrollTop = 0; } else { var plr = PL.ret; closePl(); if(!plr || plr.pg!=="map") fitDay(); if(plr) pgBack(plr); } break; // von der Karte: Ausschnitt bleibt, kein Raus-/Reinzoomen (09.12.2026)
     case "plrng": if(isRO()) break; tdraft = tripToDraft(T(), "edit"); tdraft.pl = 1; ortInit(tdraft); rngOpen("start"); break;
     case "plnn": var pi = +t.getAttribute("data-i"), pdl = +t.getAttribute("data-d"); plEdit(function(d){ var u0 = ortUsed(d); ortStep(pi, pdl); return ortUsed(d)!==u0 || pdl < 0 ? true : false; }); break;
     case "plleg": var li = +t.getAttribute("data-i"); PL.leg = PL.leg===li ? -1 : li; plRender(); break;

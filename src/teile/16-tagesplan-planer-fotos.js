@@ -48,13 +48,16 @@ function plOpen(v){
   setTimeout(plFit, 30);
 }
 /* Routenkarte des Planers = die Hauptkarte im Streifen über (Telefon) bzw. neben (Rechner) dem Planer: alle Ziele im Bild */
+/* Telefon: der Planer deckt die Karte ganz zu (Vollbild) – dort bleibt die Karte unberührt stehen und muss beim Schließen nicht zurückfliegen
+   (Ferdinand 09.12.2026: „Karte soll so stehen bleiben, wie sie war“ – vorher zoomte der Globus beim Schließen heraus und wieder hinein) */
+var PLMAP = window.matchMedia("(min-width: 900px) and (min-height: 501px)");
 function plFit(){
-  if(!PL.open || !map) return; var t = T(), os = (t.orte||[]).filter(hasLoc); PL.fit = true;
+  if(!PL.open || !map || !PLMAP.matches) return; var t = T(), os = (t.orte||[]).filter(hasLoc); PL.fit = true;
   if(os.length > 1) return fitPoints(os, 1.6);
   if(os.length===1){ var c = os[0]; return fitPoints([{la:c.la+0.08, lo:c.lo+0.08}, {la:c.la-0.08, lo:c.lo-0.08}], 1.6); }
   fitDay();
 }
-function closePl(){ if(!PL.open) return; PL.open = false; PL.add = null; if(PL.fit){ PL.fit = false; setTimeout(function(){ if(!PL.open) fitDay(); }, 0); } // Karte zeigt wieder den Tag statt aller Ziele
+function closePl(){ if(!PL.open) return; PL.open = false; PL.add = null; if(PL.fit){ PL.fit = false; if(!(PL.ret && PL.ret.pg==="map")) setTimeout(function(){ if(!PL.open) fitDay(); }, 0); } // Karte zeigt wieder den Tag statt aller Ziele (kam man von der Karte, stellt pgBack den alten Ausschnitt her)
   var el = $("plView"); el.hidden = true; el.innerHTML = ""; if(!ntPage && !profOpen) document.body.classList.remove("profopen"); navActive(); }
 var plRT = 0;
 function plRenderSoon(){ if(!PL.open || plRT) return; plRT = requestAnimationFrame(function(){ plRT = 0; var ae = document.activeElement; if(ae && $("plView").contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName)) return; plRender(); }); }

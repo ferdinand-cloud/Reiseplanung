@@ -6,6 +6,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Reise-Menü › Planer oder Reiseeinstellungen schließen: Globus zoomt heraus und wieder hinein
+
+**Meldung:** Ferdinand 16:48 UTC (Punkt 1): Oben in der Kartenansicht Reise antippen → Reise-Menü → Reiseeinstellungen (× oben rechts) oder Planer schließen: der Globus zoomt aus der Reise heraus und wieder hinein. Die Karte soll stehen bleiben (auch nach Änderungen im Planer, Entscheidung 16:50).
+
+**Ursache:** Beim Öffnen fliegt `plFit` die Hauptkarte auf alle Ziele (`PL.fit`), auch auf dem Telefon, wo der Planer die Karte ganz verdeckt. Beim Schließen (`plclose` in `18-aktionen.js`) liefen dann `closePl` → `fitDay()` (Tag ins Bild) und `pgBack` → `mapRestore` (`easeTo` zurück zum alten Ausschnitt) nacheinander. Sichtbar: heraus (fitDay) und wieder hinein (mapRestore).
+
+**Lösung:** `plFit` bewegt die Karte nur, wenn sie neben dem Planer sichtbar ist (`PLMAP`, Laptop). Kam man von der Karte (`PL.ret.pg==="map"`), ruft weder `closePl` noch `plclose` `fitDay`, `pgBack` stellt den Ausschnitt her (unverändert = keine Bewegung).
+
+**Version:** v958. **Test:** „Karte bleibt stehen: Reise-Menü › Planer/Einstellungen …“ (Kamera Bild für Bild).
+
 ## 09.12.2026 · Bereich unten (Suche · Gemerkt · Plan): Unterkante läuft beim Ziehen mit und springt
 
 **Meldung:** Ferdinand 15:35 UTC (Punkt 2): Beim Hochziehen klein → groß und zurück bewegt sich die Unterkante mit und springt; sie soll stehen bleiben.
