@@ -525,14 +525,14 @@ await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter R
 });
 /* Ferdinand 08.12.2026 23:37: (1) Umschalten Suche ⇄ Gemerkt/Plan bewegt die Karte nicht (wie Gemerkt ⇄ Plan) – auch rausgezoomt mit Globus-Versatz;
    (2) die Suche lässt sich wie der Bereich in die hohe Stufe ziehen und wieder auf halbhoch, von halbhoch nach unten schließt sie. */
-await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan bewegt die Karte nicht; Suche per Ziehen hoch und wieder halbhoch", async () => {
+await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan und Hochziehen bewegen die Karte nicht; Suche per Ziehen hoch und wieder halbhoch (weich wie Apple Karten)", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   await rp(`GLOBE = true; globeSet(); map.jumpTo({center:[-40,30], zoom:2.5}); true`); await page.waitForTimeout(1500);
   const pos = () => rp(`(function(){ var p = map.project([-74,40.7]); return Math.round(p.y); })()`);
   await click('#sheetOpen'); await page.waitForTimeout(1000);
+  const y0 = await pos();
   for (const hi of [false, true]) {
-    if (hi) { await rp(`setSheet("full"); true`); await page.waitForTimeout(1000); }
-    const y0 = await pos();
+    if (hi) { await rp(`setSheet("full"); true`); await page.waitForTimeout(1000); const yh = await pos(); ok(Math.abs(yh - y0) <= 2, "Hochziehen bewegt die Karte ("+y0+" → "+yh+")"); } // Übergang wie Apple Karten: Karte bleibt stehen
     for (const k of ["s","w","s","d"]) { await click('#kvSel [data-k="'+k+'"]'); await page.waitForTimeout(700); const y = await pos(); ok(Math.abs(y - y0) <= 2, (hi ? "hoch" : "halbhoch")+": Umschalten auf "+k+" bewegt die Karte ("+y0+" → "+y+")"); }
   }
   await rp(`setSheet("mid"); true`); await page.waitForTimeout(800);
@@ -545,6 +545,7 @@ await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan bewegt die Karte
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(900); };
   await drag(t0 + 10, t0 - 160);
   const t1 = await top(), lim = await rp(`Math.round($("kvSel").getBoundingClientRect().bottom)`);
+  ok(await rp(`getComputedStyle($("kvLine")).opacity==="0" && /opacity/.test(getComputedStyle($("ctrl")).transitionProperty)`), "Hoch: Tageslinie blendet nicht weich aus");
   ok(await rp(`$("srchPop").classList.contains("kv-hi")`) && t1 >= lim && t1 - lim < 20, "Suche lässt sich nicht hochziehen: "+JSON.stringify([t0, t1, lim]));
   await drag(t1 + 10, t1 + 160);
   ok(!(await rp(`$("srchPop").hidden || $("srchPop").classList.contains("kv-hi")`)) && Math.abs(await top() - t0) <= 3, "Suche kehrt nicht auf halbhoch zurück: "+(await top())+" statt "+t0);

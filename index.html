@@ -7475,7 +7475,7 @@ body.ro .kv-st.nx{box-shadow:0 0 0 3px var(--sheet,#fff),0 0 0 5px var(--dc)}
 .kv-more{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--sheet,#fff);color:var(--muted);font:700 11.5px/1 var(--f-body);box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--ink) 22%,transparent);cursor:pointer}
 .kv-add{width:30px;height:30px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);cursor:pointer}
 .kv-add svg{width:16px;height:16px}
-body.profopen .kvline,body.navon .kvline,body.sheetfull .kvline,body.srch-open .kvline,body.k2tm .kvline,body.mapspace .kvline,body.kvp-on .kvline{visibility:hidden}
+body.profopen .kvline,body.navon .kvline,body.sheetfull .kvline,body.srch-open .kvline,body.k2tm .kvline,body.mapspace .kvline,body.kvp-on .kvline{visibility:hidden;opacity:0}
 /* Kompakter Plan: nur Orte und Etappen */
 body.k2e .kvplan:not([hidden]){display:flex;flex-direction:column;position:fixed;z-index:24;left:max(12px,env(safe-area-inset-left,0px));width:min(262px,calc(100vw - 90px));padding:10px 8px 8px;border-radius:22px;isolation:isolate;
   background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh),0 18px 50px rgba(0,0,0,.14);animation:kvIn .22s cubic-bezier(.2,.8,.2,1)}
@@ -7631,8 +7631,8 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
 .kvplan .kvp{position:relative}
 
 /* Kartenansicht V1: Suche ohne Tastatur auf derselben Höhe wie Plan/Wunschliste halbhoch; Umschalten ohne Einfahren (kv-sw) */
-@media (max-width:700px){ body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{height:calc(100dvh - var(--kvmt,150px) - var(--nbx)) !important}
-  body.k2e.kvcap:not(.kb) #srchPop.sh-on:not(.kv-hi) > .ag-card.srch.sh-card{height:calc(50dvh - var(--nbx)) !important} }
+@media (max-width:700px){ body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh) - var(--kvmt,150px) - var(--nbx)) !important}
+  body.k2e.kvcap:not(.kb) #srchPop.sh-on:not(.kv-hi) > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh)*.5 - var(--nbx)) !important} }
 /* Kopfleiste bleibt über dem hohen Bereich sichtbar (er endet unter der Auswahl) */
 body.kvcap.sheetfull:not(.profopen):not(.navon):not(.mapspace):not(.srch-open) .kvtop,body.kvcap.srch-open:not(.kb):not(.profopen):not(.navon):not(.mapspace) .kvtop{visibility:visible}
 body.k2e.kvcap.sheetfull .sheet{padding-top:0;border-radius:var(--nbr) !important}
@@ -7685,7 +7685,7 @@ body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
   body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta > span:first-child{color:var(--ink);font-weight:500;font-size:14px}
   body.k2e.kvcap #body.hd-scr > .wtop,body.k2e.kvcap #body.hd-scr :is(.k2plan,.jflow) > .k2meta{background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
   /* Suche wie Gemerkt und Plan: Tageslinie links bleibt (nur ganz hoch weicht sie, wie beim Bereich) */
-  body.k2e.kvcap.srch-open:not(.profopen):not(.navon):not(.sheetfull):not(.k2tm):not(.mapspace):not(.kvp-on):not(:has(#srchPop.kv-hi)) .kvline{visibility:visible}
+  body.k2e.kvcap.srch-open:not(.profopen):not(.navon):not(.sheetfull):not(.k2tm):not(.mapspace):not(.kvp-on):not(:has(#srchPop.kv-hi)) .kvline{visibility:visible;opacity:1}
 }
 
 /* ===== REGEL Symbole filigran (Ferdinand 08.12.2026, regel-symbole-filigran) =====
@@ -7699,6 +7699,32 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 :is(#tbMap,#tbDisc).on svg > :nth-child(2){fill:var(--pg-top,#fff);stroke:var(--pg-top,#fff)}
 #tbMap.on svg > :nth-child(2){fill:none}
 
+/* Gemerkt und Plan wie die Suche (Ferdinand 09.12.2026 01:06, IMG_3378/3379: „Der Master ist Suchen“): gleiche Glasfläche, gleiche Lage oben,
+   Feld als runde Kapsel 46 px (Schrift 17), + und × als runde 46-px-Knöpfe in derselben Füllung, × an derselben Stelle (18 px vom Rand, 25 px unter der Oberkante). */
+@media (max-width:700px){
+  body.k2e.kvcap #sheet{--sr-fill:rgba(118,118,128,.12);background:var(--pg-sheet);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%)}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e.kvcap #sheet{--sr-fill:rgba(118,118,128,.24)} }
+  :root[data-theme="dark"] body.k2e.kvcap #sheet{--sr-fill:rgba(118,118,128,.24)}
+  body.k2e.kvcap #k2h{top:24px;right:18px}
+  body.k2e.kvcap #k2h .k2x{width:46px;height:46px;flex:0 0 46px;border:0;background:var(--sr-fill);color:var(--ink);display:grid;place-items:center;padding:0}
+  body.k2e.kvcap #k2h .k2x svg{width:15px;height:15px}
+  body.k2e.kvcap #body > .wtop{padding:1px 74px 6px 18px;min-height:53px;gap:10px}
+  body.k2e.kvcap #body > .wtop .search{height:46px}
+  body.k2e.kvcap #body > .wtop .search input{height:46px;border-radius:23px;background:var(--sr-fill);font-size:17px;padding:0 14px 0 43px;border:0}
+  body.k2e.kvcap #body > .wtop .search svg{left:16px;width:18px;height:18px;color:var(--muted)}
+  body.k2e.kvcap #body > .wtop .wadd{width:46px;height:46px;flex:0 0 46px;border:0;background:var(--sr-fill);color:var(--ink)}
+  body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta{padding:1px 74px 6px 22px;min-height:53px}
+  body.k2e.kvcap #body.hd-scr > .wtop,body.k2e.kvcap #body.hd-scr :is(.k2plan,.jflow) > .k2meta{background:var(--pg-sheet)}
+}
+/* Übergang klein ⇄ groß wie Apple Karten (Ferdinand 09.12.2026 01:00): Bereich gleitet mit Einheitsgeschwindigkeit, die Auswahl fährt mit der Oberkante
+   (kvLoop), die Karte bleibt stehen (globePad rechnet in der Kartenansicht immer mit halbhoch); Tageslinie und Kartenknöpfe blenden weich aus/ein. */
+@media (max-width:700px){
+  body.k2e.kvcap .kvline{transition:opacity .22s ease,visibility .22s}
+  body.k2e #ctrl{transition:opacity .22s ease,visibility .22s}
+  body.k2e #ctrl[style*="visibility: hidden"]{opacity:0}
+  body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{transition:height var(--kvhd,.28s) cubic-bezier(.3,.6,.5,1)}
+  body.k2e.kvcap #srchPop.kv-nt > .ag-card.srch.sh-card{transition:none}
+}
 /*@@ ende @@*/
 </style>
 </head>
@@ -17678,8 +17704,9 @@ function globePad(z, after){
     var k = Math.max(0, Math.min(1, (SPACEZ - z)/(SPACEZ - 4)));
     if(k > 0){ var H = window.innerHeight, dk = document.querySelector(".k2dock"), dr = dk && dk.offsetParent && document.body.classList.contains("sheetmin") ? dk.getBoundingClientRect() : null;
       // Suche (Kartenansicht V1) zählt wie der Bereich: sonst springt die Karte beim Umschalten Suche ⇄ Gemerkt/Plan (Ferdinand 08.12. 23:37)
-      var sst = typeof kvSrchTop==="function" ? kvSrchTop() : 0;
-      var bot = Math.min(H - nbLift(), sst ? sst : dr ? dr.top - 8 - stsLift() : H - sheetVisible()), d = (topEdge() + bot)/2 - H/2;
+      // Übergang wie Apple Karten (09.12.): solange Suche/Gemerkt/Plan offen ist, gilt immer die Oberkante „halbhoch“ → kein Versatz beim Hochziehen oder Umschalten
+      var kvo = typeof kvWhich==="function" && kv() && kvWhich() ? Math.round(H - sheetMidH()) : 0, sst = !kvo && typeof kvSrchTop==="function" ? kvSrchTop() : 0;
+      var bot = Math.min(H - nbLift(), kvo || sst || (dr ? dr.top - 8 - stsLift() : H - sheetVisible())), d = (topEdge() + bot)/2 - H/2;
       if(d < 0) b = Math.round(-2*d*k); else t = Math.round(2*d*k); } }
   // Vergleich mit dem tatsächlichen Versatz der Karte (nicht mit einem gemerkten Wert): eine abgebrochene Fahrt heilt sich so beim nächsten Aufruf selbst.
   var pc = map.getPadding(), same = Math.abs((pc.top||0) - t) < 1 && Math.abs((pc.bottom||0) - b) < 1; globePadV = t+"|"+b;
@@ -24152,7 +24179,7 @@ var WEG = [
   {m:"#layers", ok:function(){ return k2(); }, close:function(){ closeMenus(); }},
   {m:"#jpMenu.lm-sheet", close:function(){ closeJpMore(); }, dim:function(){ return $("lmScrim"); }},
   // Kartenansicht V1: Suche wie Gemerkt/Plan mit zwei Höhen (Ferdinand 08.12.2026 23:37) – halbhoch ⇄ hoch (kv-hi) per Ziehen, von halbhoch nach unten schließt
-  {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }, mini:function(el){ return kvSrMini(el); }, isMini:function(el){ return kv() && !el.parentNode.classList.contains("kv-hi"); }, setMini:function(el, on){ el.parentNode.classList.toggle("kv-hi", !on); if(on && document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); kvLoop(); }},
+  {m:"#srchPop.sh-on > .ag-card", close:function(){ closeSearch(); }, mini:function(el){ return kvSrMini(el); }, isMini:function(el){ return kv() && !el.parentNode.classList.contains("kv-hi"); }, setMini:function(el, on){ var sp = el.parentNode; if(on){ sp.classList.add("kv-nt"); requestAnimationFrame(function(){ requestAnimationFrame(function(){ sp.classList.remove("kv-nt"); }); }); } sp.classList.toggle("kv-hi", !on); if(on && document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); kvLoop(); }},
   {m:"#jPop.jpsh .jp-wrap", close:function(){ closeJPop(); }},
   {m:"#tripPop.sh-on > .ag-card", close:function(el){ wegAct(el, "tcancel"); }},
   {m:"#plhPop.sh-on > .ag-card", close:function(){ slotClose(); }},
@@ -29679,7 +29706,7 @@ function k2Head(){
   if(all) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
   else if(d) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
   if(!zs && !noTrip()) h += edToggle("k2m k2pen"); // Wechsel Ansicht/Bearbeiten nur noch hier (Ferdinand 08.12.): Stift in der Ansicht, Auge beim Bearbeiten
-  h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
+  h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">"+(kv() ? SHX : "×")+"</button></div>";
   // Vergleich mit dem zuletzt geschriebenen HTML (nicht innerHTML): das Titelbild bekommt src nachträglich, sonst würde jeder Aufruf neu schreiben und laden
   if(el._k2h!==h || !el.firstChild){ el._k2h = h; el.innerHTML = h; fillPhotos(el); }
 }
@@ -30829,6 +30856,9 @@ function kvRender(){ if(!kv()) return; kvCapSync(); kvTopRender(); kvBarRender()
 function kvCapOn(){ return kv() && !desktop.matches && !quer.matches && !!$("kvTop"); }
 function kvMaxTop(){ var t = $("kvTop"), s = $("kvSel"), tb = t && t.offsetHeight ? t.getBoundingClientRect().bottom : safeTop() + 52, sh = s && s.offsetHeight ? s.offsetHeight : 52; return Math.round(tb + 8 + sh + 10); }
 function kvCapSync(){ var on = kvCapOn(), bc = document.body.classList; if(bc.contains("kvcap")!==on) bc.toggle("kvcap", on);
+  // Suche und Blatt mit derselben Bildschirmhöhe rechnen (iPhone: 100dvh ≠ innerHeight → Suche saß 3 pt höher als Gemerkt/Plan)
+  var vh = on ? window.innerHeight+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvh")!==vh){ if(vh) document.documentElement.style.setProperty("--kvh", vh); else document.documentElement.style.removeProperty("--kvh"); }
+  var hd = on ? Math.max(.15, Math.min(.6, (window.innerHeight*.5 - kvMaxTop()) / UPV)).toFixed(3)+"s" : ""; if(document.documentElement.style.getPropertyValue("--kvhd")!==hd){ if(hd) document.documentElement.style.setProperty("--kvhd", hd); else document.documentElement.style.removeProperty("--kvhd"); } // Suche halbhoch ⇄ hoch mit Einheitsgeschwindigkeit
   var v = on ? kvMaxTop()+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvmt")!==v){ if(v) document.documentElement.style.setProperty("--kvmt", v); else document.documentElement.style.removeProperty("--kvmt"); } }
 // Suche: wer ins Feld tippt, bekommt die hohe Stufe – und behält sie bis zum Schließen (kein Springen beim Antippen von Filtern danach)
 document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); } });

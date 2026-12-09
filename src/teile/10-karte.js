@@ -198,8 +198,9 @@ function globePad(z, after){
     var k = Math.max(0, Math.min(1, (SPACEZ - z)/(SPACEZ - 4)));
     if(k > 0){ var H = window.innerHeight, dk = document.querySelector(".k2dock"), dr = dk && dk.offsetParent && document.body.classList.contains("sheetmin") ? dk.getBoundingClientRect() : null;
       // Suche (Kartenansicht V1) zählt wie der Bereich: sonst springt die Karte beim Umschalten Suche ⇄ Gemerkt/Plan (Ferdinand 08.12. 23:37)
-      var sst = typeof kvSrchTop==="function" ? kvSrchTop() : 0;
-      var bot = Math.min(H - nbLift(), sst ? sst : dr ? dr.top - 8 - stsLift() : H - sheetVisible()), d = (topEdge() + bot)/2 - H/2;
+      // Übergang wie Apple Karten (09.12.): solange Suche/Gemerkt/Plan offen ist, gilt immer die Oberkante „halbhoch“ → kein Versatz beim Hochziehen oder Umschalten
+      var kvo = typeof kvWhich==="function" && kv() && kvWhich() ? Math.round(H - sheetMidH()) : 0, sst = !kvo && typeof kvSrchTop==="function" ? kvSrchTop() : 0;
+      var bot = Math.min(H - nbLift(), kvo || sst || (dr ? dr.top - 8 - stsLift() : H - sheetVisible())), d = (topEdge() + bot)/2 - H/2;
       if(d < 0) b = Math.round(-2*d*k); else t = Math.round(2*d*k); } }
   // Vergleich mit dem tatsächlichen Versatz der Karte (nicht mit einem gemerkten Wert): eine abgebrochene Fahrt heilt sich so beim nächsten Aufruf selbst.
   var pc = map.getPadding(), same = Math.abs((pc.top||0) - t) < 1 && Math.abs((pc.bottom||0) - b) < 1; globePadV = t+"|"+b;
