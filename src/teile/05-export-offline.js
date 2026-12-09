@@ -115,12 +115,16 @@ function friendsPageHTML(){
   var x = "<button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
   if(!acct.user) return h+"<div class=\"fr-top\"><h3 class=\"ag-title\">Freunde</h3>"+x+"</div></div><p class=\"note\">Melde dich an, um Freunde zu finden.</p></div>";
   var gr = frMain==="grp";
-  h += "<div class=\"fr-top\"><div class=\"fr-tt\" role=\"tablist\"><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"fol\" aria-selected=\""+!gr+"\">Freunde</button><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"grp\" aria-selected=\""+gr+"\">Gruppen</button></div>"+
-    (gr ? (FR.friends.length ? "<button type=\"button\" class=\"fr-add\" data-act=\"fgnew\" aria-label=\"Neue Gruppe\" title=\"Neue Gruppe\">"+ic("plus")+"</button>" : "")
-        : "<button type=\"button\" class=\"fr-add\" data-act=\"accview\" data-v=\"search\" aria-label=\"Leute hinzufügen\" title=\"Leute hinzufügen\">"+ic("useradd")+"</button>")+x+"</div>";
+  // Kopf im Design „Helles Glas“ (Ferdinand 09.12.2026): Hinzufügen links, Umschalter Freunde | Gruppen mittig als Kapsel, × rechts
+  h += "<div class=\"fr-top\">"+(gr ? (FR.friends.length ? "<button type=\"button\" class=\"fr-add\" data-act=\"fgnew\" aria-label=\"Neue Gruppe\" title=\"Neue Gruppe\">"+ic("plus")+"</button>" : "<span class=\"fr-add fr-nil\" aria-hidden=\"true\"></span>")
+        : "<button type=\"button\" class=\"fr-add\" data-act=\"accview\" data-v=\"search\" aria-label=\"Leute hinzufügen\" title=\"Leute hinzufügen\">"+ic("useradd")+"</button>")+
+    "<div class=\"fr-tt\" role=\"tablist\"><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"fol\" aria-selected=\""+!gr+"\">Freunde</button><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"grp\" aria-selected=\""+gr+"\">Gruppen</button></div>"+x+"</div>";
   if(gr) return h+"</div>"+fgListHTML(1)+"<p class=\"note\">Gruppen sind nur für dich sichtbar.</p></div>";
   return h+frTilesHTML()+frFiltHTML()+"</div>"+friendsHTML()+"</div>";
 }
+// Profilbild bzw. Buchstabe im gedämpften Farbton je Person (wie „Neue Gruppe“), nur aus schon geladenen Profilen
+function frAv(f){ var p = typeof CHPROF!=="undefined" && CHPROF[f.uid], c = String(f.name || "?")[0].toUpperCase();
+  return p && p.photo ? "<img class=\"mav fr-av\" src=\""+esc(p.photo)+"\" alt=\"\">" : "<span class=\"mav fr-av init\" style=\"--avh:"+(typeof chHue==="function" ? chHue(f.uid) : 212)+"\">"+esc(c)+"</span>"; }
 function frList(){ return frTab==="ing" ? aboCreators().map(function(u){ return {uid:u, name:FRNAMES[u] || ""}; }).sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); }) : frTab==="req" ? FR.inc : FR.friends; }
 function frFiltHTML(){
   var ing = frTab==="ing", rq = frTab==="req", ph = ing ? "Abos durchsuchen" : rq ? "Anfragen durchsuchen" : "Freunde durchsuchen";
@@ -132,7 +136,7 @@ function friendsHTML(){
   if(frTab==="req"){
     h += "<div class=\"ag-grp\">";
     if(!list.length) h += "<p class=\"note\">Keine offenen Anfragen. Wer mit dir befreundet sein möchte, erscheint hier.</p>";
-    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\""+pfoA(r.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
+    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\""+pfoA(r.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+">"+frAv(r)+"<span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
     if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
     return h+"</div>";
   }
@@ -140,7 +144,7 @@ function friendsHTML(){
   if(!list.length) h += "<p class=\"note\">"+(ing ? "Du hast noch keine Creator abonniert. Creator findest du über die Suche – ihre öffentlichen Beiträge erscheinen dann in Entdecken." : "Noch keine Freunde. Such Leute über ihren Benutzernamen oder schick deinen Einladungslink.")+"</p>";
   list.forEach(function(f){ var gs = ing ? [] : fgOf(f.uid), fn = norm(f.name||""), off = !ing && !aboOn(f.uid);
     var sub = ing ? "Creator · abonniert" : [gs.map(function(g){ return g.n; }).join(" · ") || "Freund", off ? "nicht abonniert" : ""].filter(Boolean).join(" · ");
-    h += "<div class=\"ag-row\""+pfoA(f.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((f.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
+    h += "<div class=\"ag-row\""+pfoA(f.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+">"+frAv(f)+"<span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
       (ing ? aboBtn(f.uid) : "<button type=\"button\" class=\"fg-for"+(gs.length ? " on" : "")+"\" data-act=\"fgfor\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Gruppen für "+esc(atn(f.name))+"\">"+FGICO+"</button>"+
         "<button type=\"button\" class=\"fg-for fr-more\" data-act=\"frmenu\" data-uid=\""+esc(f.uid)+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu "+esc(atn(f.name))+"\" title=\"Abonniert · Freundschaft beenden\">"+ic("more")+"</button>")+"</div>"; });
   if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
@@ -212,7 +216,7 @@ function frReqHTML(){
   var h = "<div class=\"pop-card fr-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freundschaftsanfragen\"><div class=\"pop-head\"><h4>Freundschaftsanfragen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
   if(!FR.inc.length) return h+"<p class=\"note\">Keine offenen Anfragen.</p></div>";
   h += "<div class=\"ag-grp\">";
-  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\""+pfoA(r.uid)+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
+  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\""+pfoA(r.uid)+">"+frAv(r)+"<span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
   return h+"</div></div>";
 }
 function frPopRender(first){

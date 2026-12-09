@@ -7762,8 +7762,6 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw,.an-tgl.on,.frl-sw[aria-checked="true"]{background:var(--accent)}
 .sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw{transition:background-color .3s ease}
 .sw-mini::after,.sw2::after,.nw-zt .sw::after,.an-tgl i,.frl-sw i{transition:transform .42s cubic-bezier(.3,1.25,.5,1),scale .25s cubic-bezier(.3,1.25,.5,1),background-color .2s,box-shadow .2s;transform-origin:0 50%}
-:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw)::after,:is(.an-tgl.on,.frl-sw[aria-checked="true"]) i{transform-origin:100% 50%}
-:is([role=switch],.tf-opt,.frl-sw,.an-tgl):active :is(.sw-mini,.sw2,.sw)::after,:is([role=switch],.an-tgl,.frl-sw):active i,.frl-sw:active i,.an-tgl:active i{scale:1.28 1;background-color:rgba(255,255,255,.72);box-shadow:0 0 0 .5px rgba(255,255,255,.9) inset,0 2px 8px rgba(0,0,0,.22)}
 @media (prefers-reduced-motion:reduce){.sw-mini::after,.sw2::after,.nw-zt .sw::after,.an-tgl i,.frl-sw i{transition:none}}
 /* Effekte Schritt 6 – Kopiert-Haken (R3-2), Fehlerfeld (R2-3) */
 .fx-ok{color:var(--accent) !important}
@@ -8408,3 +8406,58 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .cp-none{padding:18px 20px;text-align:center}
 #chView .ch-att.on{color:var(--accent)}
 @media (prefers-reduced-motion: reduce){ .cp,.cp-body,.cp-dim,.cp-opts,.cp-head,.cp-seg i{transition:none!important} }
+
+/* Profil › Freunde im Design „Helles Glas“ (Ferdinand 09.12.2026): Kopf = Hinzufügen links · Umschalter Freunde | Gruppen mittig · × rechts,
+   Reiter als Kapsel-Umschalter, Suche als runde Kapsel (46 px), Liste als Insel mit eingerückten Haarlinien und Profilbildern im gedämpften Farbton.
+   Fährt vom Bildschirmrand hoch und liegt dabei ÜBER der Leiste (NB_OVER in 22-leiste-unten.js, gleicher Selektor): Oberkante wie bisher,
+   unten verlängert um den Platz der Leiste (--nbs), volle Breite, nur oben abgerundet. */
+body.k2e #acctPop.bupop:is([data-v=friends],[data-v=search]) > .ag-card{margin:0 !important;width:100% !important;max-width:100% !important;border-radius:24px 24px 0 0 !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;padding-bottom:calc(18px + var(--nbs) + var(--shkb,0px)) !important;max-height:min(100%,calc(100dvh - env(safe-area-inset-top,0px) - 56px)) !important}
+body.k2e.kb #acctPop.bupop:is([data-v=friends],[data-v=search]) > .ag-card{padding-bottom:calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px)) !important}
+#acctPop.bupop > .ag-card[data-fr] .fr-head{padding-top:22px}
+#acctPop .ag-card[data-fr] .fr-top{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:10px;margin:0 0 14px}
+#acctPop .ag-card[data-fr] .fr-tt{justify-self:center;display:flex;gap:0;width:min(100%,232px);height:36px;padding:2px;box-sizing:border-box;border-radius:18px;background:var(--fill,rgba(118,118,128,.12))}
+#acctPop .ag-card[data-fr] .fr-tt .ag-title{flex:1 1 0;min-width:0;height:32px;margin:0;padding:0 8px !important;border:0;border-radius:16px;background:none;opacity:1;color:var(--muted);font:500 14px/32px var(--f-body);letter-spacing:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background-color .25s,color .25s,box-shadow .25s}
+#acctPop .ag-card[data-fr] .fr-tt .ag-title[aria-selected="true"]{background:var(--sheet,#fff);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.04)}
+#acctPop .ag-card[data-fr] .fr-head .ag-x{position:static;width:36px;height:36px;flex:none;justify-self:end;border:0;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--muted);font-size:17px;font-weight:600;display:grid;place-items:center;padding:0}
+#acctPop .ag-card[data-fr] .fr-add{width:36px;height:36px;flex:none;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--ink)}
+#acctPop .ag-card[data-fr] .fr-add svg{width:18px;height:18px}
+#acctPop .ag-card[data-fr] .fr-add.fr-nil{visibility:hidden}
+#acctPop .ag-card[data-fr] .fr-seg{height:36px;padding:2px;gap:0;box-sizing:border-box;border-radius:18px;background:var(--fill,rgba(118,118,128,.12));margin:0 0 10px}
+#acctPop .ag-card[data-fr] .fr-seg button{height:32px;padding:0 6px;border-radius:16px;font:500 14px/32px var(--f-body);color:var(--muted)}
+#acctPop .ag-card[data-fr] .fr-seg button[aria-selected="true"]{background:var(--sheet,#fff);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.04)}
+#acctPop .ag-card[data-fr] .fr-seg em{font-style:normal;color:var(--muted);font-weight:500;margin-left:3px}
+#acctPop .ag-card[data-fr] .fr-filt{min-height:46px;border-radius:23px;padding:0 16px;background:var(--fill,rgba(118,118,128,.12));margin:0 0 10px}
+#acctPop .ag-card[data-fr] > .ag-grp{border-radius:16px;background:var(--pg-isl,var(--sheet,#fff));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow:hidden}
+#acctPop .ag-card[data-fr] > .ag-grp > .ag-row{position:relative;min-height:62px;padding:9px 12px 9px 14px;gap:12px;border:0 !important;border-radius:0;background:none}
+#acctPop .ag-card[data-fr] > .ag-grp > .ag-row + .ag-row::before{content:"";position:absolute;top:0;left:70px;right:0;height:.5px;background:var(--hair,var(--line))}
+#acctPop .ag-card[data-fr] .fr-av{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;object-fit:cover;font:600 17px/1 var(--f-body);background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+#acctPop .ag-card[data-fr] .ag-row .fn{flex:1 1 auto;min-width:0}
+#acctPop .ag-card[data-fr] .ag-row .fn b{display:block;font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acctPop .ag-card[data-fr] .ag-row .fn small{display:block;margin-top:2px;font:400 13.5px/1.25 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acctPop .ag-card[data-fr] .fg-for{width:34px;height:34px;flex:0 0 34px;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+#acctPop .ag-card[data-fr] .fg-for.on{color:var(--accent)}
+#acctPop .ag-card[data-fr] > .note,#acctPop .ag-card[data-fr] > .ag-grp > .note{margin:12px 6px 0;font:400 13px/1.4 var(--f-body);color:var(--muted)}
+#acctPop .ag-card[data-fr] > .ag-grp > .note{margin:14px}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #acctPop .ag-card[data-fr] .fr-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] #acctPop .ag-card[data-fr] .fr-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
+/* Leiste unter dem Freunde-Bereich: soll nicht durchs Glas scheinen – blendet weich aus (nur opacity), beim Schließen wieder ein */
+body.k2e .top{transition:opacity .2s ease}
+body.k2e.nbu .top{opacity:0;pointer-events:none}
+
+/* REGEL An/Aus-Schalter wie iOS (Ferdinand 09.12.2026, BEWEGUNG.md Block 4 Nr. 6): alle Bauarten gleich groß wie bei iOS (51 × 31, Knopf 27 –
+   rund 25 % größer als die alten 42 × 25), nur der Schalter reagiert. Beim Drücken dehnt sich der Knopf zur Glaslinse – per scale aus der Mitte
+   plus translate zur Innenseite (früher wechselte transform-origin beim Umschalten mitten in der Bewegung → Knopf sprang). Gleiten nur per transform. */
+:is(.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw){position:relative;box-sizing:border-box;width:51px !important;height:31px !important;flex:0 0 51px !important;border-radius:16px !important;padding:0;background-color:rgba(120,120,128,.16)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) :is(.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw){background-color:rgba(120,120,128,.32)} }
+:root[data-theme="dark"] :is(.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw){background-color:rgba(120,120,128,.32)}
+:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw,.an-tgl.on,.frl-sw[aria-checked="true"]){background-color:var(--accent)}
+.vis-all .sw-mini.on{background-color:var(--accent)}
+:is(.sw-mini,.sw2,.nw-zt .sw)::after,:is(.an-tgl,.frl-sw) i{top:2px !important;left:2px !important;width:27px !important;height:27px !important;border-radius:50%;background-color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16) !important;transform-origin:50% 50% !important;
+  transition:transform .38s cubic-bezier(.3,1.12,.5,1),scale .28s cubic-bezier(.3,1.12,.5,1),translate .28s cubic-bezier(.3,1.12,.5,1),background-color .2s,box-shadow .2s !important}
+:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw)::after,:is(.an-tgl.on,.frl-sw[aria-checked="true"]) i{transform:translateX(20px) !important}
+:is(.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw){transition:background-color .3s ease !important}
+:is(.sw-mini,.sw2,.nw-zt .sw):active::after,:is(.an-tgl,.frl-sw):active i{scale:1.26 1;translate:3.5px 0;background-color:rgba(255,255,255,.78)}
+:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw):active::after,:is(.an-tgl.on,.frl-sw[aria-checked="true"]):active i{translate:-3.5px 0}
+/* swGlide (26-effekte.js): für einen Augenblick ohne Übergang auf den alten Zustand */
+.sw-now.sw-now.sw-now,.sw-now.sw-now.sw-now::after,.sw-now.sw-now.sw-now i{transition:none !important}
+@media (prefers-reduced-motion:reduce){ :is(.sw-mini,.sw2,.nw-zt .sw)::after,:is(.an-tgl,.frl-sw) i{transition:background-color .2s !important} }

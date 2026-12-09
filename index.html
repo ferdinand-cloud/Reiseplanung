@@ -7785,8 +7785,6 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw,.an-tgl.on,.frl-sw[aria-checked="true"]{background:var(--accent)}
 .sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw{transition:background-color .3s ease}
 .sw-mini::after,.sw2::after,.nw-zt .sw::after,.an-tgl i,.frl-sw i{transition:transform .42s cubic-bezier(.3,1.25,.5,1),scale .25s cubic-bezier(.3,1.25,.5,1),background-color .2s,box-shadow .2s;transform-origin:0 50%}
-:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw)::after,:is(.an-tgl.on,.frl-sw[aria-checked="true"]) i{transform-origin:100% 50%}
-:is([role=switch],.tf-opt,.frl-sw,.an-tgl):active :is(.sw-mini,.sw2,.sw)::after,:is([role=switch],.an-tgl,.frl-sw):active i,.frl-sw:active i,.an-tgl:active i{scale:1.28 1;background-color:rgba(255,255,255,.72);box-shadow:0 0 0 .5px rgba(255,255,255,.9) inset,0 2px 8px rgba(0,0,0,.22)}
 @media (prefers-reduced-motion:reduce){.sw-mini::after,.sw2::after,.nw-zt .sw::after,.an-tgl i,.frl-sw i{transition:none}}
 /* Effekte Schritt 6 – Kopiert-Haken (R3-2), Fehlerfeld (R2-3) */
 .fx-ok{color:var(--accent) !important}
@@ -8431,6 +8429,61 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .cp-none{padding:18px 20px;text-align:center}
 #chView .ch-att.on{color:var(--accent)}
 @media (prefers-reduced-motion: reduce){ .cp,.cp-body,.cp-dim,.cp-opts,.cp-head,.cp-seg i{transition:none!important} }
+
+/* Profil › Freunde im Design „Helles Glas“ (Ferdinand 09.12.2026): Kopf = Hinzufügen links · Umschalter Freunde | Gruppen mittig · × rechts,
+   Reiter als Kapsel-Umschalter, Suche als runde Kapsel (46 px), Liste als Insel mit eingerückten Haarlinien und Profilbildern im gedämpften Farbton.
+   Fährt vom Bildschirmrand hoch und liegt dabei ÜBER der Leiste (NB_OVER in 22-leiste-unten.js, gleicher Selektor): Oberkante wie bisher,
+   unten verlängert um den Platz der Leiste (--nbs), volle Breite, nur oben abgerundet. */
+body.k2e #acctPop.bupop:is([data-v=friends],[data-v=search]) > .ag-card{margin:0 !important;width:100% !important;max-width:100% !important;border-radius:24px 24px 0 0 !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;padding-bottom:calc(18px + var(--nbs) + var(--shkb,0px)) !important;max-height:min(100%,calc(100dvh - env(safe-area-inset-top,0px) - 56px)) !important}
+body.k2e.kb #acctPop.bupop:is([data-v=friends],[data-v=search]) > .ag-card{padding-bottom:calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px)) !important}
+#acctPop.bupop > .ag-card[data-fr] .fr-head{padding-top:22px}
+#acctPop .ag-card[data-fr] .fr-top{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:10px;margin:0 0 14px}
+#acctPop .ag-card[data-fr] .fr-tt{justify-self:center;display:flex;gap:0;width:min(100%,232px);height:36px;padding:2px;box-sizing:border-box;border-radius:18px;background:var(--fill,rgba(118,118,128,.12))}
+#acctPop .ag-card[data-fr] .fr-tt .ag-title{flex:1 1 0;min-width:0;height:32px;margin:0;padding:0 8px !important;border:0;border-radius:16px;background:none;opacity:1;color:var(--muted);font:500 14px/32px var(--f-body);letter-spacing:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:background-color .25s,color .25s,box-shadow .25s}
+#acctPop .ag-card[data-fr] .fr-tt .ag-title[aria-selected="true"]{background:var(--sheet,#fff);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.04)}
+#acctPop .ag-card[data-fr] .fr-head .ag-x{position:static;width:36px;height:36px;flex:none;justify-self:end;border:0;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--muted);font-size:17px;font-weight:600;display:grid;place-items:center;padding:0}
+#acctPop .ag-card[data-fr] .fr-add{width:36px;height:36px;flex:none;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--ink)}
+#acctPop .ag-card[data-fr] .fr-add svg{width:18px;height:18px}
+#acctPop .ag-card[data-fr] .fr-add.fr-nil{visibility:hidden}
+#acctPop .ag-card[data-fr] .fr-seg{height:36px;padding:2px;gap:0;box-sizing:border-box;border-radius:18px;background:var(--fill,rgba(118,118,128,.12));margin:0 0 10px}
+#acctPop .ag-card[data-fr] .fr-seg button{height:32px;padding:0 6px;border-radius:16px;font:500 14px/32px var(--f-body);color:var(--muted)}
+#acctPop .ag-card[data-fr] .fr-seg button[aria-selected="true"]{background:var(--sheet,#fff);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.04)}
+#acctPop .ag-card[data-fr] .fr-seg em{font-style:normal;color:var(--muted);font-weight:500;margin-left:3px}
+#acctPop .ag-card[data-fr] .fr-filt{min-height:46px;border-radius:23px;padding:0 16px;background:var(--fill,rgba(118,118,128,.12));margin:0 0 10px}
+#acctPop .ag-card[data-fr] > .ag-grp{border-radius:16px;background:var(--pg-isl,var(--sheet,#fff));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow:hidden}
+#acctPop .ag-card[data-fr] > .ag-grp > .ag-row{position:relative;min-height:62px;padding:9px 12px 9px 14px;gap:12px;border:0 !important;border-radius:0;background:none}
+#acctPop .ag-card[data-fr] > .ag-grp > .ag-row + .ag-row::before{content:"";position:absolute;top:0;left:70px;right:0;height:.5px;background:var(--hair,var(--line))}
+#acctPop .ag-card[data-fr] .fr-av{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;object-fit:cover;font:600 17px/1 var(--f-body);background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+#acctPop .ag-card[data-fr] .ag-row .fn{flex:1 1 auto;min-width:0}
+#acctPop .ag-card[data-fr] .ag-row .fn b{display:block;font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acctPop .ag-card[data-fr] .ag-row .fn small{display:block;margin-top:2px;font:400 13.5px/1.25 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#acctPop .ag-card[data-fr] .fg-for{width:34px;height:34px;flex:0 0 34px;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+#acctPop .ag-card[data-fr] .fg-for.on{color:var(--accent)}
+#acctPop .ag-card[data-fr] > .note,#acctPop .ag-card[data-fr] > .ag-grp > .note{margin:12px 6px 0;font:400 13px/1.4 var(--f-body);color:var(--muted)}
+#acctPop .ag-card[data-fr] > .ag-grp > .note{margin:14px}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #acctPop .ag-card[data-fr] .fr-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] #acctPop .ag-card[data-fr] .fr-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
+/* Leiste unter dem Freunde-Bereich: soll nicht durchs Glas scheinen – blendet weich aus (nur opacity), beim Schließen wieder ein */
+body.k2e .top{transition:opacity .2s ease}
+body.k2e.nbu .top{opacity:0;pointer-events:none}
+
+/* REGEL An/Aus-Schalter wie iOS (Ferdinand 09.12.2026, BEWEGUNG.md Block 4 Nr. 6): alle Bauarten gleich groß wie bei iOS (51 × 31, Knopf 27 –
+   rund 25 % größer als die alten 42 × 25), nur der Schalter reagiert. Beim Drücken dehnt sich der Knopf zur Glaslinse – per scale aus der Mitte
+   plus translate zur Innenseite (früher wechselte transform-origin beim Umschalten mitten in der Bewegung → Knopf sprang). Gleiten nur per transform. */
+:is(.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw){position:relative;box-sizing:border-box;width:51px !important;height:31px !important;flex:0 0 51px !important;border-radius:16px !important;padding:0;background-color:rgba(120,120,128,.16)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) :is(.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw){background-color:rgba(120,120,128,.32)} }
+:root[data-theme="dark"] :is(.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw){background-color:rgba(120,120,128,.32)}
+:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw,.an-tgl.on,.frl-sw[aria-checked="true"]){background-color:var(--accent)}
+.vis-all .sw-mini.on{background-color:var(--accent)}
+:is(.sw-mini,.sw2,.nw-zt .sw)::after,:is(.an-tgl,.frl-sw) i{top:2px !important;left:2px !important;width:27px !important;height:27px !important;border-radius:50%;background-color:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16) !important;transform-origin:50% 50% !important;
+  transition:transform .38s cubic-bezier(.3,1.12,.5,1),scale .28s cubic-bezier(.3,1.12,.5,1),translate .28s cubic-bezier(.3,1.12,.5,1),background-color .2s,box-shadow .2s !important}
+:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw)::after,:is(.an-tgl.on,.frl-sw[aria-checked="true"]) i{transform:translateX(20px) !important}
+:is(.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw){transition:background-color .3s ease !important}
+:is(.sw-mini,.sw2,.nw-zt .sw):active::after,:is(.an-tgl,.frl-sw):active i{scale:1.26 1;translate:3.5px 0;background-color:rgba(255,255,255,.78)}
+:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw):active::after,:is(.an-tgl.on,.frl-sw[aria-checked="true"]):active i{translate:-3.5px 0}
+/* swGlide (26-effekte.js): für einen Augenblick ohne Übergang auf den alten Zustand */
+.sw-now.sw-now.sw-now,.sw-now.sw-now.sw-now::after,.sw-now.sw-now.sw-now i{transition:none !important}
+@media (prefers-reduced-motion:reduce){ :is(.sw-mini,.sw2,.nw-zt .sw)::after,:is(.an-tgl,.frl-sw) i{transition:background-color .2s !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -10320,12 +10373,16 @@ function friendsPageHTML(){
   var x = "<button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button>";
   if(!acct.user) return h+"<div class=\"fr-top\"><h3 class=\"ag-title\">Freunde</h3>"+x+"</div></div><p class=\"note\">Melde dich an, um Freunde zu finden.</p></div>";
   var gr = frMain==="grp";
-  h += "<div class=\"fr-top\"><div class=\"fr-tt\" role=\"tablist\"><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"fol\" aria-selected=\""+!gr+"\">Freunde</button><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"grp\" aria-selected=\""+gr+"\">Gruppen</button></div>"+
-    (gr ? (FR.friends.length ? "<button type=\"button\" class=\"fr-add\" data-act=\"fgnew\" aria-label=\"Neue Gruppe\" title=\"Neue Gruppe\">"+ic("plus")+"</button>" : "")
-        : "<button type=\"button\" class=\"fr-add\" data-act=\"accview\" data-v=\"search\" aria-label=\"Leute hinzufügen\" title=\"Leute hinzufügen\">"+ic("useradd")+"</button>")+x+"</div>";
+  // Kopf im Design „Helles Glas“ (Ferdinand 09.12.2026): Hinzufügen links, Umschalter Freunde | Gruppen mittig als Kapsel, × rechts
+  h += "<div class=\"fr-top\">"+(gr ? (FR.friends.length ? "<button type=\"button\" class=\"fr-add\" data-act=\"fgnew\" aria-label=\"Neue Gruppe\" title=\"Neue Gruppe\">"+ic("plus")+"</button>" : "<span class=\"fr-add fr-nil\" aria-hidden=\"true\"></span>")
+        : "<button type=\"button\" class=\"fr-add\" data-act=\"accview\" data-v=\"search\" aria-label=\"Leute hinzufügen\" title=\"Leute hinzufügen\">"+ic("useradd")+"</button>")+
+    "<div class=\"fr-tt\" role=\"tablist\"><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"fol\" aria-selected=\""+!gr+"\">Freunde</button><button type=\"button\" role=\"tab\" class=\"ag-title\" data-act=\"frmain\" data-v=\"grp\" aria-selected=\""+gr+"\">Gruppen</button></div>"+x+"</div>";
   if(gr) return h+"</div>"+fgListHTML(1)+"<p class=\"note\">Gruppen sind nur für dich sichtbar.</p></div>";
   return h+frTilesHTML()+frFiltHTML()+"</div>"+friendsHTML()+"</div>";
 }
+// Profilbild bzw. Buchstabe im gedämpften Farbton je Person (wie „Neue Gruppe“), nur aus schon geladenen Profilen
+function frAv(f){ var p = typeof CHPROF!=="undefined" && CHPROF[f.uid], c = String(f.name || "?")[0].toUpperCase();
+  return p && p.photo ? "<img class=\"mav fr-av\" src=\""+esc(p.photo)+"\" alt=\"\">" : "<span class=\"mav fr-av init\" style=\"--avh:"+(typeof chHue==="function" ? chHue(f.uid) : 212)+"\">"+esc(c)+"</span>"; }
 function frList(){ return frTab==="ing" ? aboCreators().map(function(u){ return {uid:u, name:FRNAMES[u] || ""}; }).sort(function(a, b){ return String(a.name).localeCompare(b.name, "de", {sensitivity:"base"}); }) : frTab==="req" ? FR.inc : FR.friends; }
 function frFiltHTML(){
   var ing = frTab==="ing", rq = frTab==="req", ph = ing ? "Abos durchsuchen" : rq ? "Anfragen durchsuchen" : "Freunde durchsuchen";
@@ -10337,7 +10394,7 @@ function friendsHTML(){
   if(frTab==="req"){
     h += "<div class=\"ag-grp\">";
     if(!list.length) h += "<p class=\"note\">Keine offenen Anfragen. Wer mit dir befreundet sein möchte, erscheint hier.</p>";
-    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\""+pfoA(r.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
+    list.forEach(function(r){ var fn = norm(r.name||""); h += "<div class=\"ag-row fr-req\""+pfoA(r.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+">"+frAv(r)+"<span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"fr-yn\"><button type=\"button\" class=\"fr-no\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" ablehnen\" title=\"Ablehnen\">"+ic("close")+"</button><button type=\"button\" class=\"fr-ok\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\" aria-label=\"Anfrage von "+esc(atn(r.name))+" annehmen\" title=\"Annehmen\">"+ic("ok")+"</button></span></div>"; });
     if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
     return h+"</div>";
   }
@@ -10345,7 +10402,7 @@ function friendsHTML(){
   if(!list.length) h += "<p class=\"note\">"+(ing ? "Du hast noch keine Creator abonniert. Creator findest du über die Suche – ihre öffentlichen Beiträge erscheinen dann in Entdecken." : "Noch keine Freunde. Such Leute über ihren Benutzernamen oder schick deinen Einladungslink.")+"</p>";
   list.forEach(function(f){ var gs = ing ? [] : fgOf(f.uid), fn = norm(f.name||""), off = !ing && !aboOn(f.uid);
     var sub = ing ? "Creator · abonniert" : [gs.map(function(g){ return g.n; }).join(" · ") || "Freund", off ? "nicht abonniert" : ""].filter(Boolean).join(" · ");
-    h += "<div class=\"ag-row\""+pfoA(f.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+"><span class=\"mav\">"+esc((f.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
+    h += "<div class=\"ag-row\""+pfoA(f.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+">"+frAv(f)+"<span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
       (ing ? aboBtn(f.uid) : "<button type=\"button\" class=\"fg-for"+(gs.length ? " on" : "")+"\" data-act=\"fgfor\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Gruppen für "+esc(atn(f.name))+"\">"+FGICO+"</button>"+
         "<button type=\"button\" class=\"fg-for fr-more\" data-act=\"frmenu\" data-uid=\""+esc(f.uid)+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu "+esc(atn(f.name))+"\" title=\"Abonniert · Freundschaft beenden\">"+ic("more")+"</button>")+"</div>"; });
   if(list.length > 1) h += "<p class=\"note fr-none\""+(q && !list.some(function(f){ return norm(f.name||"").indexOf(q) > -1; }) ? "" : " hidden")+">Niemand mit diesem Namen.</p>";
@@ -10417,7 +10474,7 @@ function frReqHTML(){
   var h = "<div class=\"pop-card fr-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Freundschaftsanfragen\"><div class=\"pop-head\"><h4>Freundschaftsanfragen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
   if(!FR.inc.length) return h+"<p class=\"note\">Keine offenen Anfragen.</p></div>";
   h += "<div class=\"ag-grp\">";
-  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\""+pfoA(r.uid)+"><span class=\"mav\">"+esc((r.name||"?")[0].toUpperCase())+"</span><span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
+  FR.inc.forEach(function(r){ h += "<div class=\"ag-row inv\""+pfoA(r.uid)+">"+frAv(r)+"<span class=\"fn\"><b>"+esc(atn(r.name))+"</b><small>möchte mit dir befreundet sein</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"folacc\" data-uid=\""+esc(r.uid)+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"folrej\" data-uid=\""+esc(r.uid)+"\">Ablehnen</button></span></div>"; });
   return h+"</div></div>";
 }
 function frPopRender(first){
@@ -32256,6 +32313,9 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
    Oberkante für Knöpfe/Menüs ist dort nur noch die Statusleiste: topEdge() statt .top.getBoundingClientRect().bottom.
    NEUE Bereiche von unten: in WEG (15c-wegwischen.js) eintragen – dann enden sie automatisch über der Kapsel. */
 var NB_ADD = 58, NB_COVER = "#tripPop,#askPop,#anPop,#rnPop";
+// Bereiche, die vom Bildschirmrand hochfahren und dabei ÜBER die Leiste gleiten (Ferdinand 09.12.2026, Profil › Freunde): Leiste bleibt
+// groß an ihrem Platz und liegt darunter (z-index), kein body.nbo/nbh. Neue solche Bereiche hier und im CSS (gleicher Selektor) eintragen.
+var NB_OVER = "#acctPop.bupop:is([data-v=friends],[data-v=search])";
 // Foto-/Story-Vollbilder (Ferdinand 09.12.2026): Leiste ganz weg, erst nach dem Schließen wieder da. Ist dabei ein Bereich von unten offen,
 // lag die Kapsel (z-index 130 bei body.nbo) sonst über dem Foto. Neue Vollbild-Ansichten (über [hidden] direkt unter body) hier eintragen.
 var NB_FULL = "#pvLayer,#chPhView,#trs,#stV,#hlSt";
@@ -32279,7 +32339,7 @@ function nbVis(el){ if(!el || el.hidden || !el.isConnected || el.closest("[hidde
 function nbSync(){
   if(NBU.busy) return; NBU.busy = true;
   try {
-    var b = document.body, on = nbOn(), open = false, cover = false, now = [];
+    var b = document.body, on = nbOn(), open = false, cover = false, under = false, now = [];
     if(on){
       var page = [].some.call(document.querySelectorAll(".profview"), function(p){ return !p.hidden && !p.classList.contains("swb-gh"); });
       if(sheetState!=="min" && !page) open = true;
@@ -32289,6 +32349,7 @@ function nbSync(){
         [].forEach.call(document.querySelectorAll(w.m), function(el){
           if(el.classList.contains("swb-gh") || !nbVis(el)) return;
           if(el.closest(NB_COVER)){ cover = true; return; }
+          if(el.closest(NB_OVER)){ under = true; return; }
           open = true; if(el.matches(NB_STATIC)) return; // per CSS gesetzt
           now.push(el); }); });
     }
@@ -32298,6 +32359,7 @@ function nbSync(){
     NBU.els = now;
     if(b.classList.contains("nbo")!==open) b.classList.toggle("nbo", open);
     if(b.classList.contains("nbh")!==cover) b.classList.toggle("nbh", cover);
+    if(b.classList.contains("nbu")!==under) b.classList.toggle("nbu", under); // Leiste unter einem Bereich (NB_OVER): blendet aus, scheint nicht durchs Glas
     sbSync(); clearTimeout(NBU.sbT); NBU.sbT = setTimeout(sbSync, 480); // nach dem Einfahren eines Bereichs noch einmal prüfen
   } finally { NBU.busy = false; }
 }
@@ -32324,11 +32386,11 @@ function sbSync(){
   // Leiste antippen, während ein Bereich von unten offen ist: erst den Bereich schließen (er läge sonst über der neuen Seite)
   bar.addEventListener("click", function(e){
     if(!nbOn() || !document.body.classList.contains("nbo") || !e.target.closest(".tb")) return;
-    WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER)) return; try { w.close(el); } catch(_){} }); });
+    WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER) || el.closest(NB_OVER)) return; try { w.close(el); } catch(_){} }); });
   }, true);
   // Beim Scrollen nach unten wird die Kapsel klein (body.nbsm, gleiche Größe wie bei offenem Bereich), beim Scrollen nach oben wieder groß
   // Fenster IN einer Seite (Ferdinand 09.12.2026, Punkt 6): Scrollen dort bewegt die Leiste nicht, nur ganze Seiten. Neue Fenster hier eintragen.
-  var lastY = new WeakMap(), NB_WIN = "#kvPlan,#kvLine";
+  var lastY = new WeakMap(), NB_WIN = "#kvPlan,#kvLine,#acctPop.bupop";
   document.addEventListener("scroll", function(e){
     var t = e.target===document ? document.scrollingElement : e.target; if(!t || t.nodeType!==1 || (t.closest && t.closest(NB_WIN))) return;
     var y = t.scrollTop, p = lastY.get(t) || 0; lastY.set(t, y); // erstes Ereignis: von 0 aus gerechnet (Ereignisse kommen je Bild nur einmal)
@@ -33294,6 +33356,7 @@ document.addEventListener("pointerdown", function(e){
   fxpEnd(false); if(e.button || !e.isPrimary) return;
   var t = e.target, el = t && t.closest && t.closest(FXP_SEL); if(!el || el.disabled || el.getAttribute("aria-disabled")==="true") return;
   if(t.closest(FXP_NO) || el.closest(FXP_OWN)) return;
+  if(el.matches("[role=switch],.tf-opt,.frl-sw,.an-tgl") && typeof swTrack==="function" && swTrack(el)) return;   // Zeile mit An/Aus-Schalter: nur der Schalter reagiert (Ferdinand 09.12.2026)
   var k = fxpKind(el); if(!k) return;
   var p = FXP.on = {el:el, k:k, x:e.clientX, y:e.clientY, down:0};
   // Touch: kurz warten, damit Scrollen nichts aufblitzen lässt (wie iOS); Maus sofort
@@ -33718,21 +33781,30 @@ function cardSwList(){ var id = sel, dk = id && dayOf(id); if(!dk) return null; 
   document.addEventListener("click", function(e){ if(Date.now() < NOCL && $("card") && $("card").contains(e.target)){ e.preventDefault(); e.stopPropagation(); } }, true);
 })();
 
-/* ---------- Schalter (R3-7): wird der Schalter nach dem Antippen neu gezeichnet, gleitet der Knopf trotzdem federnd von der alten Seite herüber
-   und die Fläche wechselt weich die Farbe (sonst springt er). Knopf je Bauart: Pseudo-Element ::after oder <i>. ---------- */
+/* ---------- Schalter wie iOS (R3-7, Ferdinand 09.12.2026): nur der Schalter reagiert (die Zeile bleibt ruhig, FXP_NO), die Fläche wechselt weich
+   die Farbe, der Knopf gleitet von seiner Seite herüber. Wird der Schalter beim Antippen neu gezeichnet (Einstellungen zeichnen die Seite neu),
+   setzt swGlide den neuen Schalter für einen Augenblick ohne Übergang auf den alten Zustand und dann auf den neuen – so läuft derselbe
+   CSS-Übergang wie ohne Neuzeichnen (früher Web-Animation auf ::after, die auf dem iPhone nicht flüssig lief). Läuft noch vor dem Malen
+   (Lauscher am Fenster = nach allen anderen), Rückfall im nächsten Bild. Knopf je Bauart: Pseudo-Element ::after oder <i>. ---------- */
 var SWK = [[".sw-mini", "::after"], [".frl-sw", "i"], [".an-tgl", "i"], [".sw2", "::after"], [".nw-zt .sw", "::after"]];
 function swTrack(b){ for(var i = 0; i < SWK.length; i++){ var t = b.matches(SWK[i][0]) ? b : b.querySelector(SWK[i][0]); if(t) return {t:t, k:SWK[i][1]}; } return null; }
 function swOn(b, t){ return b.getAttribute("aria-checked")==="true" || t.classList.contains("on") || t.getAttribute("aria-checked")==="true"; }
+// Wo der sichtbare Zustand hängt: Klasse .on am Schalter oder aria-checked am Schalter bzw. an der Zeile
+function swHolder(t){ if(t.matches(".sw-mini,.an-tgl")) return {el:t, cls:"on"}; if(t.matches(".frl-sw")) return {el:t};
+  var p = t.closest(".tf-opt,.nw-zt,[aria-checked]"); return p ? {el:p} : null; }
+function swShow(h, v){ if(h.cls) h.el.classList.toggle(h.cls, v); else h.el.setAttribute("aria-checked", String(v)); }
+function swGlide(T, was, on){ var h = swHolder(T.t); if(!h) return; var t = T.t, kn = T.k==="i" ? t.querySelector("i") : null;
+  t.classList.add("sw-now"); swShow(h, was);
+  void t.offsetWidth; void getComputedStyle(t).backgroundColor; void (kn ? getComputedStyle(kn).transform : getComputedStyle(t, "::after").transform);   // alter Zustand steht (Layout, ohne Übergang)
+  t.classList.remove("sw-now"); swShow(h, on); }
 document.addEventListener("click", function(e){ if(reduceMotion) return; var b = e.target.closest && e.target.closest("[role=switch],.tf-opt,.frl-sw,.an-tgl"); if(!b) return; var T0 = swTrack(b); if(!T0) return;
-  var q = b.hasAttribute("data-act") ? "[data-act=\""+b.getAttribute("data-act")+"\"]" : null; if(q) ["data-v", "data-f", "data-k", "data-id"].forEach(function(a){ var v = b.getAttribute(a); if(v) q += "["+a+"=\""+v.replace(/"/g, "\\\"")+"\"]"; });
-  var was = swOn(b, T0.t), bg = getComputedStyle(T0.t).backgroundColor;
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ var nb = b.isConnected ? b : q && document.querySelector(q); if(!nb || nb===b) return;   // nicht neu gezeichnet: CSS-Übergang genügt
-    var T = swTrack(nb); if(!T) return; var on = swOn(nb, T.t); if(on===was) return;
-    var tr = T.t.getBoundingClientRect(), kn = T.k==="i" ? T.t.querySelector("i") : null, kw, inset;
-    if(kn){ var kr = kn.getBoundingClientRect(); kw = kr.width; inset = Math.min(kr.left - tr.left, tr.right - kr.right); } else { var cs = getComputedStyle(T.t, "::after"); kw = parseFloat(cs.width) || 22; inset = parseFloat(cs.left) || 2; }
-    var D = Math.max(0, tr.width - kw - 2 * inset), from = (on ? -D : D)+"px 0", o = {duration:420, easing:"cubic-bezier(.3,1.25,.5,1)"};
-    fxLog("switch"); try { (kn || T.t).animate([{translate:from}, {translate:"0 0"}], kn ? o : Object.assign({pseudoElement:"::after"}, o)); } catch(x){}
-    T.t.animate([{backgroundColor:bg}, {backgroundColor:getComputedStyle(T.t).backgroundColor}], {duration:300, easing:"ease"}); }); }); }, true);
+  var q = b.hasAttribute("data-act") ? "[data-act=\""+b.getAttribute("data-act")+"\"]" : null; if(q) ["data-v", "data-f", "data-k", "data-id", "data-uid"].forEach(function(a){ var v = b.getAttribute(a); if(v) q += "["+a+"=\""+v.replace(/"/g, "\\\"")+"\"]"; });
+  var was = swOn(b, T0.t), done = false;
+  var fin = function(){ if(done) return; var nb = b.isConnected ? b : q && document.querySelector(q); if(!nb) return;
+    if(nb===b){ if(swOn(b, T0.t)!==was) done = true; return; }   // nicht neu gezeichnet: der CSS-Übergang läuft von selbst
+    var T = swTrack(nb); if(!T) return; var on = swOn(nb, T.t); if(on===was) return; done = true; fxLog("switch"); swGlide(T, was, on); };
+  var w = function(){ window.removeEventListener("click", w); fin(); }; window.addEventListener("click", w);
+  requestAnimationFrame(function(){ fin(); requestAnimationFrame(function(){ fin(); window.removeEventListener("click", w); }); }); }, true);
 
 /* ---------- Kopiert / Link geteilt (R3-2): keine Meldung – das Symbol im gedrückten Knopf wird ~1,5 s zum blauen Haken.
    Ohne passenden Knopf (z. B. Menü schon zu) bleibt die Meldung. ---------- */

@@ -62,6 +62,7 @@ document.addEventListener("pointerdown", function(e){
   fxpEnd(false); if(e.button || !e.isPrimary) return;
   var t = e.target, el = t && t.closest && t.closest(FXP_SEL); if(!el || el.disabled || el.getAttribute("aria-disabled")==="true") return;
   if(t.closest(FXP_NO) || el.closest(FXP_OWN)) return;
+  if(el.matches("[role=switch],.tf-opt,.frl-sw,.an-tgl") && typeof swTrack==="function" && swTrack(el)) return;   // Zeile mit An/Aus-Schalter: nur der Schalter reagiert (Ferdinand 09.12.2026)
   var k = fxpKind(el); if(!k) return;
   var p = FXP.on = {el:el, k:k, x:e.clientX, y:e.clientY, down:0};
   // Touch: kurz warten, damit Scrollen nichts aufblitzen lässt (wie iOS); Maus sofort
@@ -486,21 +487,30 @@ function cardSwList(){ var id = sel, dk = id && dayOf(id); if(!dk) return null; 
   document.addEventListener("click", function(e){ if(Date.now() < NOCL && $("card") && $("card").contains(e.target)){ e.preventDefault(); e.stopPropagation(); } }, true);
 })();
 
-/* ---------- Schalter (R3-7): wird der Schalter nach dem Antippen neu gezeichnet, gleitet der Knopf trotzdem federnd von der alten Seite herüber
-   und die Fläche wechselt weich die Farbe (sonst springt er). Knopf je Bauart: Pseudo-Element ::after oder <i>. ---------- */
+/* ---------- Schalter wie iOS (R3-7, Ferdinand 09.12.2026): nur der Schalter reagiert (die Zeile bleibt ruhig, FXP_NO), die Fläche wechselt weich
+   die Farbe, der Knopf gleitet von seiner Seite herüber. Wird der Schalter beim Antippen neu gezeichnet (Einstellungen zeichnen die Seite neu),
+   setzt swGlide den neuen Schalter für einen Augenblick ohne Übergang auf den alten Zustand und dann auf den neuen – so läuft derselbe
+   CSS-Übergang wie ohne Neuzeichnen (früher Web-Animation auf ::after, die auf dem iPhone nicht flüssig lief). Läuft noch vor dem Malen
+   (Lauscher am Fenster = nach allen anderen), Rückfall im nächsten Bild. Knopf je Bauart: Pseudo-Element ::after oder <i>. ---------- */
 var SWK = [[".sw-mini", "::after"], [".frl-sw", "i"], [".an-tgl", "i"], [".sw2", "::after"], [".nw-zt .sw", "::after"]];
 function swTrack(b){ for(var i = 0; i < SWK.length; i++){ var t = b.matches(SWK[i][0]) ? b : b.querySelector(SWK[i][0]); if(t) return {t:t, k:SWK[i][1]}; } return null; }
 function swOn(b, t){ return b.getAttribute("aria-checked")==="true" || t.classList.contains("on") || t.getAttribute("aria-checked")==="true"; }
+// Wo der sichtbare Zustand hängt: Klasse .on am Schalter oder aria-checked am Schalter bzw. an der Zeile
+function swHolder(t){ if(t.matches(".sw-mini,.an-tgl")) return {el:t, cls:"on"}; if(t.matches(".frl-sw")) return {el:t};
+  var p = t.closest(".tf-opt,.nw-zt,[aria-checked]"); return p ? {el:p} : null; }
+function swShow(h, v){ if(h.cls) h.el.classList.toggle(h.cls, v); else h.el.setAttribute("aria-checked", String(v)); }
+function swGlide(T, was, on){ var h = swHolder(T.t); if(!h) return; var t = T.t, kn = T.k==="i" ? t.querySelector("i") : null;
+  t.classList.add("sw-now"); swShow(h, was);
+  void t.offsetWidth; void getComputedStyle(t).backgroundColor; void (kn ? getComputedStyle(kn).transform : getComputedStyle(t, "::after").transform);   // alter Zustand steht (Layout, ohne Übergang)
+  t.classList.remove("sw-now"); swShow(h, on); }
 document.addEventListener("click", function(e){ if(reduceMotion) return; var b = e.target.closest && e.target.closest("[role=switch],.tf-opt,.frl-sw,.an-tgl"); if(!b) return; var T0 = swTrack(b); if(!T0) return;
-  var q = b.hasAttribute("data-act") ? "[data-act=\""+b.getAttribute("data-act")+"\"]" : null; if(q) ["data-v", "data-f", "data-k", "data-id"].forEach(function(a){ var v = b.getAttribute(a); if(v) q += "["+a+"=\""+v.replace(/"/g, "\\\"")+"\"]"; });
-  var was = swOn(b, T0.t), bg = getComputedStyle(T0.t).backgroundColor;
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){ var nb = b.isConnected ? b : q && document.querySelector(q); if(!nb || nb===b) return;   // nicht neu gezeichnet: CSS-Übergang genügt
-    var T = swTrack(nb); if(!T) return; var on = swOn(nb, T.t); if(on===was) return;
-    var tr = T.t.getBoundingClientRect(), kn = T.k==="i" ? T.t.querySelector("i") : null, kw, inset;
-    if(kn){ var kr = kn.getBoundingClientRect(); kw = kr.width; inset = Math.min(kr.left - tr.left, tr.right - kr.right); } else { var cs = getComputedStyle(T.t, "::after"); kw = parseFloat(cs.width) || 22; inset = parseFloat(cs.left) || 2; }
-    var D = Math.max(0, tr.width - kw - 2 * inset), from = (on ? -D : D)+"px 0", o = {duration:420, easing:"cubic-bezier(.3,1.25,.5,1)"};
-    fxLog("switch"); try { (kn || T.t).animate([{translate:from}, {translate:"0 0"}], kn ? o : Object.assign({pseudoElement:"::after"}, o)); } catch(x){}
-    T.t.animate([{backgroundColor:bg}, {backgroundColor:getComputedStyle(T.t).backgroundColor}], {duration:300, easing:"ease"}); }); }); }, true);
+  var q = b.hasAttribute("data-act") ? "[data-act=\""+b.getAttribute("data-act")+"\"]" : null; if(q) ["data-v", "data-f", "data-k", "data-id", "data-uid"].forEach(function(a){ var v = b.getAttribute(a); if(v) q += "["+a+"=\""+v.replace(/"/g, "\\\"")+"\"]"; });
+  var was = swOn(b, T0.t), done = false;
+  var fin = function(){ if(done) return; var nb = b.isConnected ? b : q && document.querySelector(q); if(!nb) return;
+    if(nb===b){ if(swOn(b, T0.t)!==was) done = true; return; }   // nicht neu gezeichnet: der CSS-Übergang läuft von selbst
+    var T = swTrack(nb); if(!T) return; var on = swOn(nb, T.t); if(on===was) return; done = true; fxLog("switch"); swGlide(T, was, on); };
+  var w = function(){ window.removeEventListener("click", w); fin(); }; window.addEventListener("click", w);
+  requestAnimationFrame(function(){ fin(); requestAnimationFrame(function(){ fin(); window.removeEventListener("click", w); }); }); }, true);
 
 /* ---------- Kopiert / Link geteilt (R3-2): keine Meldung – das Symbol im gedrückten Knopf wird ~1,5 s zum blauen Haken.
    Ohne passenden Knopf (z. B. Menü schon zu) bleibt die Meldung. ---------- */

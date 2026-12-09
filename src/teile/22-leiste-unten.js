@@ -8,6 +8,9 @@
    Oberkante für Knöpfe/Menüs ist dort nur noch die Statusleiste: topEdge() statt .top.getBoundingClientRect().bottom.
    NEUE Bereiche von unten: in WEG (15c-wegwischen.js) eintragen – dann enden sie automatisch über der Kapsel. */
 var NB_ADD = 58, NB_COVER = "#tripPop,#askPop,#anPop,#rnPop";
+// Bereiche, die vom Bildschirmrand hochfahren und dabei ÜBER die Leiste gleiten (Ferdinand 09.12.2026, Profil › Freunde): Leiste bleibt
+// groß an ihrem Platz und liegt darunter (z-index), kein body.nbo/nbh. Neue solche Bereiche hier und im CSS (gleicher Selektor) eintragen.
+var NB_OVER = "#acctPop.bupop:is([data-v=friends],[data-v=search])";
 // Foto-/Story-Vollbilder (Ferdinand 09.12.2026): Leiste ganz weg, erst nach dem Schließen wieder da. Ist dabei ein Bereich von unten offen,
 // lag die Kapsel (z-index 130 bei body.nbo) sonst über dem Foto. Neue Vollbild-Ansichten (über [hidden] direkt unter body) hier eintragen.
 var NB_FULL = "#pvLayer,#chPhView,#trs,#stV,#hlSt";
@@ -31,7 +34,7 @@ function nbVis(el){ if(!el || el.hidden || !el.isConnected || el.closest("[hidde
 function nbSync(){
   if(NBU.busy) return; NBU.busy = true;
   try {
-    var b = document.body, on = nbOn(), open = false, cover = false, now = [];
+    var b = document.body, on = nbOn(), open = false, cover = false, under = false, now = [];
     if(on){
       var page = [].some.call(document.querySelectorAll(".profview"), function(p){ return !p.hidden && !p.classList.contains("swb-gh"); });
       if(sheetState!=="min" && !page) open = true;
@@ -41,6 +44,7 @@ function nbSync(){
         [].forEach.call(document.querySelectorAll(w.m), function(el){
           if(el.classList.contains("swb-gh") || !nbVis(el)) return;
           if(el.closest(NB_COVER)){ cover = true; return; }
+          if(el.closest(NB_OVER)){ under = true; return; }
           open = true; if(el.matches(NB_STATIC)) return; // per CSS gesetzt
           now.push(el); }); });
     }
@@ -50,6 +54,7 @@ function nbSync(){
     NBU.els = now;
     if(b.classList.contains("nbo")!==open) b.classList.toggle("nbo", open);
     if(b.classList.contains("nbh")!==cover) b.classList.toggle("nbh", cover);
+    if(b.classList.contains("nbu")!==under) b.classList.toggle("nbu", under); // Leiste unter einem Bereich (NB_OVER): blendet aus, scheint nicht durchs Glas
     sbSync(); clearTimeout(NBU.sbT); NBU.sbT = setTimeout(sbSync, 480); // nach dem Einfahren eines Bereichs noch einmal prüfen
   } finally { NBU.busy = false; }
 }
@@ -76,11 +81,11 @@ function sbSync(){
   // Leiste antippen, während ein Bereich von unten offen ist: erst den Bereich schließen (er läge sonst über der neuen Seite)
   bar.addEventListener("click", function(e){
     if(!nbOn() || !document.body.classList.contains("nbo") || !e.target.closest(".tb")) return;
-    WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER)) return; try { w.close(el); } catch(_){} }); });
+    WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER) || el.closest(NB_OVER)) return; try { w.close(el); } catch(_){} }); });
   }, true);
   // Beim Scrollen nach unten wird die Kapsel klein (body.nbsm, gleiche Größe wie bei offenem Bereich), beim Scrollen nach oben wieder groß
   // Fenster IN einer Seite (Ferdinand 09.12.2026, Punkt 6): Scrollen dort bewegt die Leiste nicht, nur ganze Seiten. Neue Fenster hier eintragen.
-  var lastY = new WeakMap(), NB_WIN = "#kvPlan,#kvLine";
+  var lastY = new WeakMap(), NB_WIN = "#kvPlan,#kvLine,#acctPop.bupop";
   document.addEventListener("scroll", function(e){
     var t = e.target===document ? document.scrollingElement : e.target; if(!t || t.nodeType!==1 || (t.closest && t.closest(NB_WIN))) return;
     var y = t.scrollTop, p = lastY.get(t) || 0; lastY.set(t, y); // erstes Ereignis: von 0 aus gerechnet (Ereignisse kommen je Bild nur einmal)

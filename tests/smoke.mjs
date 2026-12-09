@@ -11764,7 +11764,7 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
     for(const [w, f, full] of [[vp0.width, "DejaVu Sans", 1], [320, "DejaVu Sans", 0]]){
       await page.setViewportSize({width:w, height:vp0.height});
       await rp(`document.documentElement.style.setProperty("--f-display", ${JSON.stringify(f ? '"'+f+'"' : "")}); true`); await page.waitForTimeout(150);
-      const r = await rp(`(function(){ var q = function(s){ return document.querySelector("#acctPop "+s); }, g = q('[data-act=frmain][data-v="grp"]'), a = q(".fr-add"), x = q(".ag-x"), t = q(".fr-tt"); var G = g.getBoundingClientRect(), A = a.getBoundingClientRect(), X = x.getBoundingClientRect(), T = t.getBoundingClientRect(); return {ok: G.right <= T.right + .5 && G.right <= A.left - 4 && A.right <= X.left && X.right <= innerWidth && (!${full} || g.scrollWidth <= g.clientWidth + 1), g:[G.left, G.right], tt:T.right, add:A.left, cut:g.scrollWidth+"/"+g.clientWidth}; })()`);
+      const r = await rp(`(function(){ var q = function(s){ return document.querySelector("#acctPop "+s); }, g = q('[data-act=frmain][data-v="grp"]'), a = q(".fr-add"), x = q(".ag-x"), t = q(".fr-tt"); var G = g.getBoundingClientRect(), A = a.getBoundingClientRect(), X = x.getBoundingClientRect(), T = t.getBoundingClientRect(); return {ok: A.right <= T.left && G.right <= T.right + .5 && T.right <= X.left && X.right <= innerWidth && (!${full} || g.scrollWidth <= g.clientWidth + 1), g:[G.left, G.right], tt:[T.left, T.right], add:A.right, cut:g.scrollWidth+"/"+g.clientWidth}; })()`);
       ok(r.ok, `Kopf zu eng bei ${w} px${f ? " mit "+f : ""}: `+JSON.stringify(r));
     }
     await rp(`document.documentElement.style.removeProperty("--f-display"); true`); await page.setViewportSize(vp0); await page.waitForTimeout(150); }
@@ -11847,6 +11847,42 @@ await test("Freunde-Seite: Freunde/Abos/Anfragen, roter Zähler, fixierter Kopf,
   ok(await rp(`var t = document.querySelector("#profView .pf-side").textContent; /1\\s*Freund(?!e)/.test(t) && !/Abonnent/.test(t)`), "Einzahl Freund fehlt: "+await rp(`document.querySelector("#profView .pf-side").textContent`));
   await rp(`closeProfile(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRIN = {}; FROUT = {}; true`);
 });
+await test("Freunde-Bereich (09.12.): Design Helles Glas (Hinzufügen · Umschalter · ×), fährt vom Rand über die Leiste, Leiste darunter ausgeblendet", async () => {
+  await seed(); await rp(`PROF = {name:"ich"}; openProfile(); true`); await page.waitForTimeout(500);
+  await page.locator("#profView [data-act=openfriends]").first().click();
+  await page.waitForFunction(() => window.__rp(`!$("acctPop").hidden && !document.querySelector("#acctPop .ag-card").getAnimations().length`), null, {timeout:4000}).catch(() => {});
+  await page.waitForTimeout(300);
+  const r = await rp(`(function(){ var c = document.querySelector("#acctPop .ag-card").getBoundingClientRect(), q = function(s){ return document.querySelector("#acctPop "+s).getBoundingClientRect(); }, A = q(".fr-add"), T = q(".fr-tt"), X = q(".ag-x"), b = document.body.classList;
+    return {bot:Math.round(c.bottom), H:innerHeight, l:Math.round(c.left), w:Math.round(c.width), W:innerWidth, nbo:b.contains("nbo"), nbh:b.contains("nbh"), nbu:b.contains("nbu"), op:getComputedStyle(document.querySelector(".top")).opacity,
+      order:A.right <= T.left && T.right <= X.left, mid:Math.abs((T.left + T.right)/2 - (c.left + c.right)/2) < 2, av:!!document.querySelector("#acctPop .fr-av.init"), seg:getComputedStyle(document.querySelector("#acctPop .fr-tt")).borderRadius}; })()`);
+  ok(r.bot===r.H && r.l===0 && r.w===r.W, "Freunde-Bereich reicht nicht bis zum Rand: "+JSON.stringify(r));
+  ok(!r.nbo && !r.nbh && r.nbu && r.op==="0", "Leiste nicht unter dem Bereich ausgeblendet: "+JSON.stringify(r));
+  ok(r.order && r.mid && r.av && parseFloat(r.seg) >= 16, "Kopf/Liste nicht im neuen Design: "+JSON.stringify(r));
+  // Oberkante wie bei einem normalen Bereich: über der Leiste so hoch wie vorher (Inhalt + Platz der Leiste)
+  const pad = await rp(`parseFloat(getComputedStyle(document.querySelector("#acctPop .ag-card")).paddingBottom) - 18`);
+  ok(Math.abs(pad - await LIFT()) <= 1, "Unten nicht um den Platz der Leiste verlängert: "+pad);
+  await shot("freunde-bereich-0912");
+  await tapS("#acctPop .ag-x");
+  await page.waitForFunction(() => window.__rp(`$("acctPop").hidden && getComputedStyle(document.querySelector(".top")).opacity==="1"`), null, {timeout:4000}).catch(() => {});
+  ok(await rp(`$("acctPop").hidden && !document.body.classList.contains("nbu") && getComputedStyle(document.querySelector(".top")).opacity==="1"`), "Leiste kommt nach dem Schließen nicht wieder");
+});
+
+await test("Schalter wie iOS (09.12.): 51 × 31, nur der Schalter reagiert (Zeile ohne Rückmeldung), Knopf gleitet auch nach Neuzeichnen per CSS-Übergang", async () => {
+  await seed(); await rp(`PROF = {name:"ich"}; accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
+  const sz = await rp(`(function(){ var t = document.querySelector('#acctPop [data-act=recshare] .sw-mini'), r = t.getBoundingClientRect(), a = getComputedStyle(t, "::after"); return [Math.round(r.width), Math.round(r.height), parseFloat(a.width)]; })()`);
+  ok(sz[0]===51 && sz[1]===31 && sz[2]===27, "Schalter nicht 51 × 31 mit Knopf 27: "+sz);
+  const was = await rp(`document.querySelector('#acctPop [data-act=recshare]').getAttribute("aria-checked")`);
+  await rp(`FXLOG.length = 0; true`);
+  const row = await page.locator("#acctPop [data-act=recshare]").boundingBox();
+  await page.mouse.move(row.x + 60, row.y + row.height/2); await page.mouse.down(); await page.waitForTimeout(160);
+  ok(!(await rp(`FXLOG.some(function(x){ return /^press-/.test(x); })`)), "Zeile mit Schalter gibt Tipp-Rückmeldung: "+await rp(`FXLOG.join()`));
+  await page.mouse.up(); await page.waitForTimeout(40);
+  const s1 = await rp(`(function(){ var t = document.querySelector('#acctPop [data-act=recshare] .sw-mini'); return {on:String(t.classList.contains("on")), an:t.getAnimations({subtree:true}).filter(function(a){ return window.CSSTransition && a instanceof CSSTransition; }).map(function(a){ return a.transitionProperty; }), log:FXLOG.join()}; })()`);
+  ok(s1.on!==was && s1.an.indexOf("transform") > -1 && s1.an.indexOf("background-color") > -1 && /switch/.test(s1.log), "Knopf gleitet nach dem Neuzeichnen nicht per CSS-Übergang: "+JSON.stringify(s1));
+  // Dehnen beim Drücken: Mitte als Ursprung, kein Wechsel beim Umschalten
+  ok(await rp(`getComputedStyle(document.querySelector('#acctPop .sw-mini'), "::after").transformOrigin.indexOf("13.5px") === 0`), "Knopf dehnt sich nicht aus der Mitte");
+});
+
 await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto einmal, Freunde nie einzeln gezählt, Liste für den Creator", async () => {
   await seed();
   await rp(`window.__tx = []; acct.user = acct.user || {uid:"u_me", email:"me@test.de"};

@@ -38,6 +38,7 @@
 
 ## 4 Kleine Menüs, Pop-ups, Tippen
 - **Plus-Menü am Globus (Profil) schließt beim Tipp daneben nicht** · *falsch:* Menü nur per Klasse `.addon` geöffnet und nicht in `MENUS` eingetragen · *richtig:* `.wm-box.addon .wm-addm` in `MENUS`, `closeMenus` nimmt `.addon` weg · Test „Reise nachtragen …“ · v980.
+- **Schalter in den Einstellungen springt statt zu gleiten, ganze Zeile wird grau** · *falsch:* Seite beim Antippen neu gezeichnet, Knopf per Web-Animation auf `::after` (iPhone nicht flüssig); `transform-origin` wechselte beim Umschalten mitten im Zurückschrumpfen; Zeile bekam die Listen-Rückmeldung · *richtig:* neuen Schalter kurz ohne Übergang auf den alten Zustand, dann neuer Zustand → CSS-Übergang (`swGlide`; die Klasse `.sw-now` braucht höhere Spezifität als die Schalter-Regeln, sonst hebt sich der Übergang auf), Dehnen per scale aus der Mitte + translate, Zeilen mit Schalter ohne `fxp` → Regel 4 Nr. 6 · Test „Schalter wie iOS (09.12.) …“ · v1001.
 - **Zwei Tipp-Effekte gleichzeitig** · *falsch:* alte `:active`-scale-Regeln neben dem neuen Tippen-Effekt stehen lassen · *richtig:* nur `fxp*` per WAAPI, alte Regeln entfernt · v906.
 
 ## 5 Tastatur
