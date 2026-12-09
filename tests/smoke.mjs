@@ -5327,30 +5327,6 @@ await test("Tastatur überall flüssig: Bereiche, Pop-ups, Foto-Kommentar, Menü
     await rp(close+"; 1").catch(() => {}); await page.waitForTimeout(200);
   }
 });
-await test("Tastatur wird höher (Emoji) in Bereichen: App wartet, bis iOS fertig ist, dann Endlage ohne Rücksprung (wie Chat, BEWEGUNG.md Block 5 Nr. 4)", async () => {
-  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); openAiChat(); 1`);
-  const H = page.viewportSize().height, VH = H - 336;
-  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
-  await page.waitForTimeout(300); await settle(); await page.locator("#aiTa").tap(); await page.waitForTimeout(450); await settle();
-  await page.evaluate(vh => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => vh}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
-  await page.waitForTimeout(650); await settle();
-  const r = await page.evaluate(async vh => { const f = document.getElementById("aiTa"), s = [];
-    const kb = () => getComputedStyle(document.documentElement).getPropertyValue("--kbh").trim();
-    const k0 = kb(), y0 = Math.round(f.getBoundingClientRect().bottom);
-    Object.defineProperty(visualViewport, "height", {configurable:true, get:() => vh - 60}); visualViewport.dispatchEvent(new Event("resize"));
-    const t0 = performance.now(); const free = Date.now() < __rp("KBFREE");   // gleich nach dem Ereignis (unter Last kommt das erste Bild spät)
-    while(performance.now() - t0 < 1000){ await new Promise(r => requestAnimationFrame(r)); const t = Math.round(performance.now() - t0); s.push({t, k:kb(), y:Math.round(f.getBoundingClientRect().bottom)}); }
-    return {k0, y0, s, free, freeEnd:Date.now() < __rp("KBFREE")}; }, VH);
-  const early = r.s.filter(x => x.t < 100), last = r.s[r.s.length - 1];
-  ok(r.free, "iOS darf während des Höhenwechsels nicht gestört werden (KBFREE)");
-  ok(early.every(x => x.k===r.k0), "App fasst während iOS bewegt das Layout an: "+early.map(x => x.k).join(" "));
-  ok(last.y <= VH - 60 + 1, "Feld liegt nach dem Wechsel unter der Emoji-Tastatur: "+JSON.stringify({y:last.y, VH}));
-  ok(!r.freeEnd, "KBFREE bleibt nach der Übernahme an");
-  let back = 0; for(let i = 1; i < r.s.length; i++) if(r.s[i].y - r.s[i-1].y > 1) back++;
-  ok(!back, "Feld geht zwischendurch wieder nach unten (Rücksprung): "+r.s.map(x => x.t+":"+x.y).join(" "));
-  await page.evaluate(() => { delete visualViewport.height; document.activeElement.blur(); visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(650);
-  await rp(`var a = $("aiPop"); if(a && !a.hidden) a.click(); 1`);
-});
 
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();

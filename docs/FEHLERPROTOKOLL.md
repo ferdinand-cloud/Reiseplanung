@@ -35,6 +35,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Version:** v947. **Test:** „Tastatur wird höher (Emoji) in Bereichen …“ (Layout in den ersten 100 ms unverändert, danach Feld über der Emoji-Tastatur, kein Rücksprung). Am iPhone noch unbestätigt.
 
+**Nachtrag 09.12. 17:43 MEZ:** Ferdinand: „Jetzt ruckelt und zuckt es wieder“, überall beim Emoji-Wechsel. Ursache am iPhone noch nicht gemessen. Auf seine Wahl hin ist das Warten in Bereichen/Pop-ups zurückgenommen (v956, Stand v940 wieder hergestellt, Test entfernt). Nächster Schritt: Messung mit `?kbdiag` am iPhone, erst dann neu bauen.
+
 ## 09.12.2026 · Leiste unten: Kleinwerden flüssig, Großwerden springt (Ferdinand 15:06 UTC)
 
 **Meldung:** Die untere Navigationsleiste wird beim Scrollen klein (nach unten) und groß (nach oben). Kleinwerden läuft weich, Großwerden springt.
