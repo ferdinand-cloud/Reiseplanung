@@ -14988,6 +14988,28 @@ await test("Kontrast Dunkelmodus: Umschalter Planen/Unterwegs oben rechts, gewä
     if(scheme==="dark") await shot("kontrast-dunkel-umschalter"); }
   ok(await rp(`getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()!==""`), "--bg nicht gesetzt");
 }, {safe:{top:47, bottom:34}});
+await test("Kontrast Dunkelmodus: Schrift auf Akzent (eigene Chat-Blase, Haken, Profilbild-Buchstabe) und gewähltes Feld in Umschaltern", async () => {
+  await seed(); await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(250);
+  ok(await kontrast("#tbAv .tbimg") >= 4.5 || !(await rp(`!!document.querySelector("#tbAv .tbimg.init")`)), "Profilbild-Buchstabe auf Akzent zu schwach");
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Ok", from:"u_me", at:3000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;
+    CHMC.u1_u_me = [{id:"m1", from:"u1", t:"Hallo", at:2500}, {id:"m2", from:"u_me", t:"Meine Nachricht", at:3000}];
+    chSubMsgs = function(cid){ chMsgs = (CHMC[cid] || []).slice(); renderChMsgs(true); }; openChPage(); chOpenConv("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector('#chMsgs .ch-msg.me .ch-bub')`), null, {timeout:4000});
+  let k = await kontrast("#chMsgs .ch-msg.me .ch-bub"); ok(k >= 4.5, "Eigene Chat-Blase dunkel: "+k.toFixed(2)+":1");
+  await shot("kontrast-dunkel-chat");
+  await page.emulateMedia({colorScheme:"light"}); await page.waitForTimeout(200);
+  ok(await rp(`getComputedStyle(document.querySelector("#chMsgs .ch-msg.me .ch-bub")).color`)==="rgb(255, 255, 255)", "Eigene Chat-Blase hell nicht mehr weiß");
+  await page.emulateMedia({colorScheme:"dark"}); await rp(`closeChPage(); accGo("s-app"); openSettings(); true`); await page.waitForTimeout(700);
+  const sg = await rp(`(function(){ var b = document.querySelector('#acctPop .ag-seg button[aria-checked="true"]'); if(!b) return null; var t = getComputedStyle(b.parentNode).backgroundColor, s = getComputedStyle(b).backgroundColor; return [s, t]; })()`);
+  ok(sg && sg[0]==="rgb(99, 99, 102)", "Gewähltes Feld im Umschalter (Konto › App und Karte) dunkel nicht hellgrau: "+JSON.stringify(sg));
+  await shot("kontrast-dunkel-umschalter-konto");
+  ok(await rp(`[].slice.call(document.styleSheets).length > 0`), "");
+  const css = fs.readFileSync(path.join(ROOT, "src/app.css"), "utf8");
+  const bad = (css.match(/[^{}]+\{[^{}]*\}/g) || []).filter(r => /background:var\(--accent[^;}]*\)/.test(r) && !/background:color-mix/.test(r) && /(^|[;{])color:(#fff\b|#ffffff\b|white\b)/i.test(r));
+  ok(!bad.length, "Weiß fest auf Akzent (im Dunkelmodus hell) – var(--onac) nehmen: "+bad.map(r => r.split("{")[0].trim()).slice(0, 5).join(" | "));
+}, {safe:{top:47, bottom:34}});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
