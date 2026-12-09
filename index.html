@@ -8165,6 +8165,20 @@ body.k2e #dcView .dc-pn{top:62px}
 body.k2e #dcView .dc-info{bottom:calc(var(--nbs) + 16px);left:16px}
 body.k2e #dcView .dc-side{bottom:calc(var(--nbs) + 16px)}
 body.k2e #dcView .dc-end{padding:20px 16px calc(var(--nbs) + 20px)}
+
+/* ===== Entdecken Vollbild (Punkt 7, Ferdinand 09.12.2026: „Alles außer Foto und Aktionen“ verschwindet, Knopf oben rechts auf dem Foto, raus nur per Knopf) ===== */
+.dc-fs{position:absolute;top:10px;right:10px;z-index:3;width:32px;height:32px;border-radius:50%;border:0;padding:0;background:rgba(0,0,0,.26);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;opacity:.85}
+.dc-fs svg{width:16px;height:16px}
+.dc-fs .fs-out,body.dcfull .dc-fs .fs-in{display:none}
+body.dcfull .dc-fs .fs-out{display:block}
+.dc-rc .dc-pn{right:50px}
+body.k2e #dcView .dc-fs{top:62px}
+body.dcfull #dcView .fb-one,body.dcfull #stRowBox,body.dcfull .tabbar{display:none !important}
+body.dcfull #dcView{padding-top:0 !important}
+body.dcfull #dcView .dc-fs{top:calc(env(safe-area-inset-top,0px) + 8px)}
+body.dcfull #dcView .dc-pn{top:calc(env(safe-area-inset-top,0px) + 12px)}
+body.dcfull #dcView .dc-info,body.dcfull #dcView .dc-side{bottom:calc(var(--sab) + 16px)}
+body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11023,7 +11037,7 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
 var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
 function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); dcLoad(); }
-function closeDcPage(){ if(!dcPage) return; if(FB.ctx==="dc") fbClose(true); dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
+function closeDcPage(){ if(!dcPage) return; if(FB.ctx==="dc") fbClose(true); if(document.body.classList.contains("dcfull")) dcFs(false, true); dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
 /* Entdecken live (Ferdinand 07.12.2026: Hochgeladenes ist ohne Neuladen für alle da): Abfragen bleiben als Zuhörer offen statt
    alle 2 Minuten neu zu laden. LQ[name] = {key, un, res}. Kosten: Start wie get, danach nur geänderte/neue Beiträge.
    Ist der Feed gerade nach unten gescrollt, wird erst neu gezeichnet, wenn man wieder oben ist (nichts springt beim Ansehen). */
@@ -11266,6 +11280,23 @@ function dcList(allCats){
   return kept;
 }
 var DCSIG = "", DCL = [], DCI = 0;
+/* Vollbild im Entdecken (Punkt 7, Ferdinand 09.12.2026): dezenter Knopf oben rechts auf dem Foto. Im Vollbild verschwinden Griff, Stories und Leiste unten,
+   Foto und Aktionen bleiben; man scrollt weiter durch die Beiträge. Verlassen nur über denselben Knopf (kein Wischen), zurück an denselben Beitrag. */
+var DCFSB = "<button type=\"button\" class=\"dc-fs\" data-act=\"dcfs\" aria-label=\"Vollbild\"><svg class=\"fs-in\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12\"/></svg><svg class=\"fs-out\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3.5V8H3.5M16.5 8H12V3.5M12 16.5V12h4.5M3.5 12H8v4.5\"/></svg></button>";
+function dcFs(on, now){
+  var f = $("dcFeed"), b = document.body; if(!!on===b.classList.contains("dcfull")) return;
+  var i = DCI, y0 = f ? f.getBoundingClientRect().top : 0;
+  b.classList.toggle("dcfull", !!on);
+  [].forEach.call(document.querySelectorAll("#dcView .dc-fs"), function(x){ x.setAttribute("aria-label", on ? "Vollbild beenden" : "Vollbild"); });
+  if(!f) return;
+  f.scrollTop = i * f.clientHeight; DCI = i;   // derselbe Beitrag bleibt stehen
+  var d = y0 - f.getBoundingClientRect().top;
+  if(now || !d || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Feed gleitet von seiner alten Lage an die neue (nur transform, BEWEGUNG.md Block 1 Nr. 5)
+  f.style.transition = "none"; f.style.transform = "translate3d(0,"+d+"px,0)"; void f.offsetWidth;
+  f.style.transition = "transform .35s cubic-bezier(.32,.72,0,1)"; f.style.transform = "";
+  setTimeout(function(){ f.style.transition = ""; }, 400);
+}
 function dcCnt(n){ return n==null ? "" : n >= 10000 ? Math.round(n/1000)+"k" : n >= 1000 ? (n/1000).toFixed(1).replace(".", ",")+"k" : String(n); }
 function dcSideHTML(r){
   var s = spotOf(r), k = esc(r.key), tg = dcTgt(), has = dcHas(r, tg), nr = dcRevs(r).length, cmn = dcCmN(r);
@@ -11330,7 +11361,7 @@ function renderDc(){
   list.forEach(function(r){
     var n = Math.min(6, (r.photos||[]).length);
     h += "<article class=\"dc-card dc-reel\" data-k=\""+esc(r.key)+"\"><div class=\"dc-rc"+(n ? "" : " noph")+"\" style=\"--cc:"+catCol(r.c)+"\">"+
-      (n ? "<div class=\"dc-ph\"></div>"+(n > 1 ? "<span class=\"dc-pn\">1/"+n+"</span>" : "") : "<div class=\"dc-big\">"+icon(r.c)+"</div>")+
+      (n ? "<div class=\"dc-ph\"></div>"+(n > 1 ? "<span class=\"dc-pn\">1/"+n+"</span>" : "") : "<div class=\"dc-big\">"+icon(r.c)+"</div>")+DCFSB+
       "<div class=\"dc-grad\"></div><div class=\"dc-info"+(DCX[r.key] ? " open" : "")+"\">"+dcInfoHTML(r)+"</div><div class=\"dc-side\">"+dcSideHTML(r)+"</div></div></article>";
   });
   var cf = dcCatSel().length > 0;
@@ -29333,6 +29364,7 @@ document.addEventListener("click", function(e){
     case "dccatpick": jpPopover("dcc", t, dcCatMenu(), "dccat"); break;
     case "dccat": dcCatSet(t.getAttribute("data-v")); var dcf = $("dcFeed"); if(dcf) dcf.scrollTop = 0; renderDc(); var dcm = $("jpMenu"); if(dcm && dcm.getAttribute("data-kind")==="dccat") dcm.innerHTML = dcCatMenu(); break;
     case "dcscopeset": dcSetScope(t.getAttribute("data-v")); break;
+    case "dcfs": dcFs(!document.body.classList.contains("dcfull")); break;
     case "dcplanm": var dpk = t.getAttribute("data-k"); setTimeout(function(){ var b = dcMoreBtn(dpk); if(b) jpPopover("dc", b, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dpk)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); }, 0); break;
     case "dcsend": var dsk = t.getAttribute("data-k"); setTimeout(function(){ dcSendMenu(dsk); }, 0); break;
     case "dcsendto": dcvSendTo(t.getAttribute("data-uid"), t.getAttribute("data-k")); break;
@@ -31405,7 +31437,7 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
   function swpFinishNow(){ var g = SWP.g; if(g && g.done) g.done(); }
   SWP.finishNow = swpFinishNow;
 
-  document.addEventListener("touchstart", function(e){ if(s && s.g){ settle(false, 0); } s = null; if(e.touches.length!==1 || desktop.matches) return;
+  document.addEventListener("touchstart", function(e){ if(s && s.g){ settle(false, 0); } s = null; if(e.touches.length!==1 || desktop.matches || document.body.classList.contains("dcfull")) return;   // Entdecken-Vollbild: raus nur per Knopf (Punkt 7)
     var t = e.touches[0], tg = e.target;
     // noch in Fahrt: erst zu Ende bringen, dann die neue Geste – auf der Seite, die jetzt unter dem Finger liegt
     if(SWP.g){ swpFinishNow(); tg = document.elementFromPoint(t.clientX, t.clientY) || tg; } if(!tg || !tg.closest || SWB.g || swbTop(tg))return;

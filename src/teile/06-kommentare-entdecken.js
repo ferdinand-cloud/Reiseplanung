@@ -377,7 +377,7 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
 var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
 function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); dcLoad(); }
-function closeDcPage(){ if(!dcPage) return; if(FB.ctx==="dc") fbClose(true); dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
+function closeDcPage(){ if(!dcPage) return; if(FB.ctx==="dc") fbClose(true); if(document.body.classList.contains("dcfull")) dcFs(false, true); dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
 /* Entdecken live (Ferdinand 07.12.2026: Hochgeladenes ist ohne Neuladen für alle da): Abfragen bleiben als Zuhörer offen statt
    alle 2 Minuten neu zu laden. LQ[name] = {key, un, res}. Kosten: Start wie get, danach nur geänderte/neue Beiträge.
    Ist der Feed gerade nach unten gescrollt, wird erst neu gezeichnet, wenn man wieder oben ist (nichts springt beim Ansehen). */
@@ -620,6 +620,23 @@ function dcList(allCats){
   return kept;
 }
 var DCSIG = "", DCL = [], DCI = 0;
+/* Vollbild im Entdecken (Punkt 7, Ferdinand 09.12.2026): dezenter Knopf oben rechts auf dem Foto. Im Vollbild verschwinden Griff, Stories und Leiste unten,
+   Foto und Aktionen bleiben; man scrollt weiter durch die Beiträge. Verlassen nur über denselben Knopf (kein Wischen), zurück an denselben Beitrag. */
+var DCFSB = "<button type=\"button\" class=\"dc-fs\" data-act=\"dcfs\" aria-label=\"Vollbild\"><svg class=\"fs-in\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8V3.5H8M12 3.5h4.5V8M16.5 12v4.5H12M8 16.5H3.5V12\"/></svg><svg class=\"fs-out\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3.5V8H3.5M16.5 8H12V3.5M12 16.5V12h4.5M3.5 12H8v4.5\"/></svg></button>";
+function dcFs(on, now){
+  var f = $("dcFeed"), b = document.body; if(!!on===b.classList.contains("dcfull")) return;
+  var i = DCI, y0 = f ? f.getBoundingClientRect().top : 0;
+  b.classList.toggle("dcfull", !!on);
+  [].forEach.call(document.querySelectorAll("#dcView .dc-fs"), function(x){ x.setAttribute("aria-label", on ? "Vollbild beenden" : "Vollbild"); });
+  if(!f) return;
+  f.scrollTop = i * f.clientHeight; DCI = i;   // derselbe Beitrag bleibt stehen
+  var d = y0 - f.getBoundingClientRect().top;
+  if(now || !d || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // Feed gleitet von seiner alten Lage an die neue (nur transform, BEWEGUNG.md Block 1 Nr. 5)
+  f.style.transition = "none"; f.style.transform = "translate3d(0,"+d+"px,0)"; void f.offsetWidth;
+  f.style.transition = "transform .35s cubic-bezier(.32,.72,0,1)"; f.style.transform = "";
+  setTimeout(function(){ f.style.transition = ""; }, 400);
+}
 function dcCnt(n){ return n==null ? "" : n >= 10000 ? Math.round(n/1000)+"k" : n >= 1000 ? (n/1000).toFixed(1).replace(".", ",")+"k" : String(n); }
 function dcSideHTML(r){
   var s = spotOf(r), k = esc(r.key), tg = dcTgt(), has = dcHas(r, tg), nr = dcRevs(r).length, cmn = dcCmN(r);
@@ -684,7 +701,7 @@ function renderDc(){
   list.forEach(function(r){
     var n = Math.min(6, (r.photos||[]).length);
     h += "<article class=\"dc-card dc-reel\" data-k=\""+esc(r.key)+"\"><div class=\"dc-rc"+(n ? "" : " noph")+"\" style=\"--cc:"+catCol(r.c)+"\">"+
-      (n ? "<div class=\"dc-ph\"></div>"+(n > 1 ? "<span class=\"dc-pn\">1/"+n+"</span>" : "") : "<div class=\"dc-big\">"+icon(r.c)+"</div>")+
+      (n ? "<div class=\"dc-ph\"></div>"+(n > 1 ? "<span class=\"dc-pn\">1/"+n+"</span>" : "") : "<div class=\"dc-big\">"+icon(r.c)+"</div>")+DCFSB+
       "<div class=\"dc-grad\"></div><div class=\"dc-info"+(DCX[r.key] ? " open" : "")+"\">"+dcInfoHTML(r)+"</div><div class=\"dc-side\">"+dcSideHTML(r)+"</div></div></article>";
   });
   var cf = dcCatSel().length > 0;

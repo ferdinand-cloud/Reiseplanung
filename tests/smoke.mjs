@@ -11523,6 +11523,30 @@ await test("Entdecken randlos (Punkt 6): Kacheln bis an linken, rechten und unte
   ok(R.inf <= R.nbTop - 4 && R.sd <= R.nbTop - 4, "Infos/Aktionen liegen unter der Leiste: "+JSON.stringify(R));
   await shot("entdecken-randlos");
 });
+await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stories/Leiste weg, Foto und Aktionen bleiben, weiter scrollen, raus nur per Knopf an denselben Beitrag", async () => {
+  await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
+  await click("#tbDisc"); await page.waitForTimeout(900);
+  await rp(`document.getElementById("dcFeed").scrollTop = document.getElementById("dcFeed").clientHeight; true`); await page.waitForTimeout(500);
+  ok(await rp(`DCI===1`), "Feed nicht auf dem zweiten Beitrag");
+  const fs = await page.evaluate(() => { const b = document.querySelectorAll("#dcView .dc-fs")[1], r = b.getBoundingClientRect(), c = b.closest(".dc-rc").getBoundingClientRect(); return {w:Math.round(r.width), right:Math.round(c.right - r.right), top:Math.round(r.top - c.top)}; });
+  ok(fs.w <= 34 && fs.right <= 14 && fs.top <= 70, "Vollbild-Knopf nicht dezent oben rechts: "+JSON.stringify(fs));
+  await page.locator("#dcView .dc-fs").nth(1).click(); await page.waitForTimeout(500);
+  const V = await page.evaluate(() => { const f = document.getElementById("dcFeed").getBoundingClientRect(), vis = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; };
+    return {full:document.body.classList.contains("dcfull"), top:Math.round(f.top), bot:Math.round(innerHeight - f.bottom), grip:vis("#dcView .fb-grip"), st:vis("#stRowBox"), nav:vis(".tabbar"), side:vis("#dcView .dc-reel:nth-of-type(2) .dc-side .dc-like") || vis("#dcView .dc-side .dc-like")}; });
+  ok(V.full && V.top===0 && V.bot<=0 && !V.grip && !V.st && !V.nav && V.side, "Vollbild zeigt nicht nur Foto und Aktionen: "+JSON.stringify(V));
+  ok(await rp(`DCI===1 && Math.round($("dcFeed").scrollTop / $("dcFeed").clientHeight)===1`), "Vollbild springt auf einen anderen Beitrag");
+  await shot("entdecken-vollbild");
+  // weiter scrollen geht, Wischen von rechts wechselt nicht die Seite
+  await rp(`$("dcFeed").scrollTop = 2*$("dcFeed").clientHeight; true`); await page.waitForTimeout(500); ok(await rp(`DCI===2`), "Im Vollbild lässt sich nicht weiterscrollen");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:380, y:400}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:380 - i*30, y:402}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(700);
+  ok(await rp(`dcPage && document.body.classList.contains("dcfull")`), "Wischen verlässt das Vollbild");
+  await page.locator("#dcView .dc-fs").nth(2).click(); await page.waitForTimeout(500);
+  ok(await rp(`!document.body.classList.contains("dcfull") && DCI===2 && Math.round($("dcFeed").scrollTop / $("dcFeed").clientHeight)===2`) && await visible("#dcView .fb-grip") && await visible(".tabbar"), "Knopf führt nicht zurück an denselben Beitrag");
+  await rp(`closeDcPage(); true`);
+});
 await test("Entdecken: Aktionen rechts ohne hinterlegte Knöpfe – nur Symbol und Zahl wie in der Foto-Ansicht (Punkt 9)", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
   await click("#tbDisc"); await page.waitForTimeout(900);

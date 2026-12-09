@@ -8142,3 +8142,17 @@ body.k2e #dcView .dc-pn{top:62px}
 body.k2e #dcView .dc-info{bottom:calc(var(--nbs) + 16px);left:16px}
 body.k2e #dcView .dc-side{bottom:calc(var(--nbs) + 16px)}
 body.k2e #dcView .dc-end{padding:20px 16px calc(var(--nbs) + 20px)}
+
+/* ===== Entdecken Vollbild (Punkt 7, Ferdinand 09.12.2026: „Alles außer Foto und Aktionen“ verschwindet, Knopf oben rechts auf dem Foto, raus nur per Knopf) ===== */
+.dc-fs{position:absolute;top:10px;right:10px;z-index:3;width:32px;height:32px;border-radius:50%;border:0;padding:0;background:rgba(0,0,0,.26);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;opacity:.85}
+.dc-fs svg{width:16px;height:16px}
+.dc-fs .fs-out,body.dcfull .dc-fs .fs-in{display:none}
+body.dcfull .dc-fs .fs-out{display:block}
+.dc-rc .dc-pn{right:50px}
+body.k2e #dcView .dc-fs{top:62px}
+body.dcfull #dcView .fb-one,body.dcfull #stRowBox,body.dcfull .tabbar{display:none !important}
+body.dcfull #dcView{padding-top:0 !important}
+body.dcfull #dcView .dc-fs{top:calc(env(safe-area-inset-top,0px) + 8px)}
+body.dcfull #dcView .dc-pn{top:calc(env(safe-area-inset-top,0px) + 12px)}
+body.dcfull #dcView .dc-info,body.dcfull #dcView .dc-side{bottom:calc(var(--sab) + 16px)}
+body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
