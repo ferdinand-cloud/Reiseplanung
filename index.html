@@ -8190,7 +8190,10 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
   box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px rgba(0,0,0,.08),0 8px 22px rgba(0,0,0,.18)}
 :root[data-theme="dark"] .tbpill::after{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.4)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tbpill::after{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.4)} }
-.tabbar.tlens .tbpill{--s:1.18;transition:transform .3s cubic-bezier(.34,1.3,.64,1),opacity .2s}
+/* Doppelt so langsam (Ferdinand 09.12.2026, „Effekt blitzt nur kurz auf“): Aufblähen und Schrumpfen je 0,6 s, Glasschicht 0,4 s. Schrumpfen = .tlout (lensOff) */
+.tabbar.tlens .tbpill{--s:1.18;transition:transform .6s cubic-bezier(.34,1.3,.64,1),opacity .2s}
+.tabbar.tlout .tbpill{transition:transform .6s cubic-bezier(.34,1.3,.64,1),width .6s cubic-bezier(.34,1.3,.64,1),opacity .2s}
+.tabbar:is(.tlens,.tlout) .tbpill::after{transition-duration:.4s}
 .tabbar.tlens .tbpill::after{opacity:1}
 @media (prefers-reduced-motion: reduce){ .tabbar.tlens .tbpill{--s:1} }
 .tabbar.drag.tlens .tbpill{--s:1.16;transition:width .2s,opacity .2s}
@@ -8216,6 +8219,11 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .kvlift.kvl-out{box-shadow:0 10px 24px rgba(0,0,0,.16),0 0 0 1.5px color-mix(in srgb,var(--del,#C4584F) 55%,transparent)}
 .kvlift.kvl-out .kvl-t small{color:var(--del,#C4584F)}
 .kvlift.kvl-out .kvl-n{background:var(--del,#C4584F)}
+
+/* Routen-Menü „Navigieren zu“: „In Google Maps öffnen“ als abgesetzte graue Kapsel unter der Liste (Ferdinand 09.12.2026: „etwas abgesetzt als Kapsel“).
+   Vorher ein ungestalteter Link (blau, unterstrichen, Symbol verzerrt), weil die Menü-Gestaltung nur für Knöpfe galt. */
+#jpMenu > a.np-ext{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;margin:8px 4px 4px;padding:0 16px;border-radius:999px;background:var(--fill);color:var(--ink);font:500 15px/1 var(--f-body);text-decoration:none;white-space:nowrap}
+#jpMenu > a.np-ext svg{width:17px;height:17px;flex:0 0 17px;color:var(--muted)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -23519,7 +23527,7 @@ document.addEventListener("change", function(e){ if((e.target.id==="impFile" || 
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
 window.addEventListener("resize", function(){ tripFit(); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tripFit(); });
-function closeMenus(){ if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); var tmW = tmSq || tmQ || (tmTab && tmTab!==tmTabOf(scopeCur("map"))); tmPick = false; tmQ = ""; tmSq = false; if(tmW){ tmTab = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); } }
+function closeMenus(){ document.querySelectorAll(".wm-box.addon").forEach(function(w){ w.classList.remove("addon"); var a = w.querySelector(".wm-add"); if(a) a.setAttribute("aria-expanded", "false"); }); if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); var tmW = tmSq || tmQ || (tmTab && tmTab!==tmTabOf(scopeCur("map"))); tmPick = false; tmQ = ""; tmSq = false; if(tmW){ tmTab = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); } }
 
 function tap(x, y){
   closeMenus();
@@ -24958,10 +24966,10 @@ function navPick(tg, btn, ext){
   var d = me ? dist(me, NAVPICK) : null;
   var h = "<div class=\"vp-h\">Navigieren zu „"+esc(NAVPICK.n)+"“</div>"+
     row("walk", LMWALK, "Zu Fuß", d!=null ? "ca. "+navMins(d*1.25/1.33)+" Min. · "+fmtDist(d*1.25) : "")+
-    (cbState()==="nosys" ? "" : row("bike", LMBIKE, esc(cbName()), "Station holen, fahren, abgeben"))+
+    (cbState()==="nosys" ? "" : row("bike", LMBIKE, "Fahrrad", (cbName()!=="Leihrad" ? esc(cbName())+" · " : "")+"Station holen, fahren, abgeben"))+
     row("car", LMCAR, "Auto", "Fahrweg mit Abbiegehinweisen")+
     (ext==="nosub" ? "" : row("oepnv", LMSUB, "U-Bahn & Bus", "")+row("ferry", LMFERRY, "Fähre", "NYC Ferry, Staten Island Ferry …"));
-  if(ext!=="noext") h += "<a role=\"menuitem\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&destination="+NAVPICK.la+","+NAVPICK.lo+"&travelmode=walking\"><span class=\"ai lmi\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4h5v5M16 4l-7 7M14 11v5H4V6h5\"/></svg></span><span class=\"cm-t\"><b>In Google Maps öffnen</b></span></a>";
+  if(ext!=="noext") h += "<a class=\"np-ext\" role=\"menuitem\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&destination="+NAVPICK.la+","+NAVPICK.lo+"&travelmode=walking\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4h5v5M16 4l-7 7M14 11v5H4V6h5\"/></svg><span>In Google Maps öffnen</span></a>";   // abgesetzte Kapsel (Ferdinand 09.12.2026)
   jpPopover("nav", btn, h, "navpick");
 }
 // Navigation starten ist eine abgeschlossene Aktion: alle Pop-ups, Detail- und Listenansichten schließen, damit die Navigation sichtbar ist
@@ -29297,7 +29305,7 @@ function endViaPick(){ viaPick = null; legSel = -1; $("pick").hidden = true; $("
    der ganze Tipp wird verschluckt (pointer/touch/mouse/click, auch der Fokus-Abfang der Tastaturlogik), erst der nächste wirkt darunter.
    Am window in der Capture-Phase – läuft damit vor allen document-Abfängen. Pop-ups mit eigenem Hintergrund fangen den Tipp selbst. */
 (function(){
-  var MENUS = "#jpMenu,#mainMenu,#tripMenu,#layers,#laySub,#addMenu", ABOVE = "#dmSpot";   // ABOVE: Ebenen über dem Menü (Demo-Hinweis „Zurück zur Demo“)
+  var MENUS = "#jpMenu,#mainMenu,#tripMenu,#layers,#laySub,#addMenu,.wm-box.addon .wm-addm", ABOVE = "#dmSpot";   // ABOVE: Ebenen über dem Menü (Demo-Hinweis „Zurück zur Demo“)
   var on = false, ended = false, until = 0;
   function open(){ return [].slice.call(document.querySelectorAll(MENUS)).filter(function(m){ return !m.hidden && m.isConnected; }); }
   function eat(e){ e.stopImmediatePropagation(); if(e.cancelable && !/^(touchstart|pointerdown|touchmove|pointermove)$/.test(e.type)) e.preventDefault(); }   // Bewegen nicht verhindern: Wischen scrollt weiter
@@ -31728,9 +31736,11 @@ function sbSync(){
    Keine Vibration (Regel 1 Nr. 9). */
 (function(){
   var bar = $("tabbar"); if(!bar) return; var pid = null, offT = 0;
-  function lensOff(){ clearTimeout(offT); offT = setTimeout(function(){ bar.classList.remove("tlens"); if(typeof tbPillSync==="function") tbPillSync(); }, 140); }
+  var outT = 0;   // .tlout: Schrumpfen läuft wie das Aufblähen 0,6 s (Ferdinand 09.12.2026: „Alles doppelt so langsam“)
+  function lensOff(){ clearTimeout(offT); offT = setTimeout(function(){ clearTimeout(outT); bar.classList.add("tlout"); bar.classList.remove("tlens"); if(typeof tbPillSync==="function") tbPillSync();
+    outT = setTimeout(function(){ bar.classList.remove("tlout"); }, 650); }, 140); }
   bar.addEventListener("pointerdown", function(e){ if(e.button > 0 || reduceMotion) return; var b = e.target.closest && e.target.closest(".tb"), pill = $("tbPill");
-    if(!b || !pill || !pill.classList.contains("ready")) return; pid = e.pointerId; clearTimeout(offT);
+    if(!b || !pill || !pill.classList.contains("ready")) return; pid = e.pointerId; clearTimeout(offT); clearTimeout(outT); bar.classList.remove("tlout");
     pill.style.width = b.offsetWidth+"px"; pill.style.setProperty("--x", b.offsetLeft+"px"); bar.classList.add("tlens"); });
   var up = function(e){ if(pid===null || e.pointerId!==pid) return; pid = null; lensOff(); };
   bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);

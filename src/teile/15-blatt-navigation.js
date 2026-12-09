@@ -553,10 +553,10 @@ function navPick(tg, btn, ext){
   var d = me ? dist(me, NAVPICK) : null;
   var h = "<div class=\"vp-h\">Navigieren zu „"+esc(NAVPICK.n)+"“</div>"+
     row("walk", LMWALK, "Zu Fuß", d!=null ? "ca. "+navMins(d*1.25/1.33)+" Min. · "+fmtDist(d*1.25) : "")+
-    (cbState()==="nosys" ? "" : row("bike", LMBIKE, esc(cbName()), "Station holen, fahren, abgeben"))+
+    (cbState()==="nosys" ? "" : row("bike", LMBIKE, "Fahrrad", (cbName()!=="Leihrad" ? esc(cbName())+" · " : "")+"Station holen, fahren, abgeben"))+
     row("car", LMCAR, "Auto", "Fahrweg mit Abbiegehinweisen")+
     (ext==="nosub" ? "" : row("oepnv", LMSUB, "U-Bahn & Bus", "")+row("ferry", LMFERRY, "Fähre", "NYC Ferry, Staten Island Ferry …"));
-  if(ext!=="noext") h += "<a role=\"menuitem\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&destination="+NAVPICK.la+","+NAVPICK.lo+"&travelmode=walking\"><span class=\"ai lmi\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4h5v5M16 4l-7 7M14 11v5H4V6h5\"/></svg></span><span class=\"cm-t\"><b>In Google Maps öffnen</b></span></a>";
+  if(ext!=="noext") h += "<a class=\"np-ext\" role=\"menuitem\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&destination="+NAVPICK.la+","+NAVPICK.lo+"&travelmode=walking\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4h5v5M16 4l-7 7M14 11v5H4V6h5\"/></svg><span>In Google Maps öffnen</span></a>";   // abgesetzte Kapsel (Ferdinand 09.12.2026)
   jpPopover("nav", btn, h, "navpick");
 }
 // Navigation starten ist eine abgeschlossene Aktion: alle Pop-ups, Detail- und Listenansichten schließen, damit die Navigation sichtbar ist

@@ -34,6 +34,7 @@
 - **Seite darunter wird beim Wischen grau/ruckelt** · *falsch:* Abdunkeln per `filter` · *richtig:* eigene dunkle Schicht mit `opacity` (12 %) → Regel 1 Nr. 5 · v921/v937.
 
 ## 4 Kleine Menüs, Pop-ups, Tippen
+- **Plus-Menü am Globus (Profil) schließt beim Tipp daneben nicht** · *falsch:* Menü nur per Klasse `.addon` geöffnet und nicht in `MENUS` eingetragen · *richtig:* `.wm-box.addon .wm-addm` in `MENUS`, `closeMenus` nimmt `.addon` weg · Test „Reise nachtragen …“ · v980.
 - **Zwei Tipp-Effekte gleichzeitig** · *falsch:* alte `:active`-scale-Regeln neben dem neuen Tippen-Effekt stehen lassen · *richtig:* nur `fxp*` per WAAPI, alte Regeln entfernt · v906.
 
 ## 5 Tastatur
@@ -72,6 +73,7 @@
 - **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)
+- **„In Google Maps öffnen“ im Routen-Menü verzerrt (blau, unterstrichen, Symbol darüber)** · *falsch:* Link `<a>` in `#jpMenu`, die Menü-Gestaltung gilt nur für `> button` · *richtig:* eigene Klasse `a.np-ext` als abgesetzte graue Kapsel; Links in Menüs immer selbst gestalten · Test „Navigation zu U-Bahn- und Citi-Bike-Stationen“ · v980.
 - **Filtergriff springt beim Wechsel Liste ⇄ Entdecken (8 px tiefer, „Für“ breiter)** · *falsch:* jede Seite eigener Kopf-Abstand (`.ls-head` margin -6 px, `.dc-bar` ohne) · *richtig:* Entdecken per `margin-top` auf die Lage der Liste, nur Reisename · Test „Filtergriff (Punkt 4 Runde 2) …“ vergleicht beide Rechtecke · v973
 - **Unten leerer Balken in der Home-Bildschirm-App** · *falsch:* iOS gibt bei `black-translucent` eine zu kurze Fläche · *richtig:* `html` mindestens bildschirmhoch · v859.
 - **Oben unscharf (Name, Profilbild)** · nicht die App: iOS 26 „scroll pocket“, im Web nicht abschaltbar · Ferdinand akzeptiert (08.12.) · App-Ebenen dagegen abzuschalten war ein Irrweg (v867/v874).

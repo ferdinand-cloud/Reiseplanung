@@ -5224,6 +5224,13 @@ await test("Reise nachtragen: Kapsel neben Neue Reise, Name zuerst, Städte/Regi
   ok(await rp(`document.querySelector("#profView .wm-box").classList.contains("addon") && getComputedStyle(document.querySelector("#profView .wm-addm")).opacity==="1"`), "Menü am +-Knopf öffnet nicht");
   ok(await rp(`var b = document.querySelectorAll("#profView .wm-addm button"); b.length===2 && /Neue Reise/.test(b[0].textContent) && /Vergangene Reise/.test(b[1].textContent)`), "Menü: Neue Reise / Vergangene Reise fehlen");
   await shot("nachtragen-weltkarte-plus");
+  // Tipp daneben (auf den Globus) schließt nur das Menü (Ferdinand 09.12.2026, Regel BEWEGUNG.md Block 4 Nr. 3), darunter passiert nichts
+  const gb = await page.locator("#profView #pfMap").boundingBox();
+  await page.mouse.click(gb.x + 40, gb.y + 40); await page.waitForTimeout(300);
+  ok(await rp(`!document.querySelector("#profView .wm-box").classList.contains("addon") && getComputedStyle(document.querySelector("#profView .wm-addm")).pointerEvents==="none" && !$("jpMenu")`), "Tipp auf den Globus schließt das +-Menü nicht (oder löst darunter etwas aus)");
+  ok(await rp(`document.querySelector("#profView .wm-add").getAttribute("aria-expanded")`)==="false", "+-Knopf meldet nach dem Schließen noch offen");
+  await click("#profView .wm-add"); await page.waitForTimeout(250);
+  ok(await rp(`document.querySelector("#profView .wm-box").classList.contains("addon")`), "Menü am +-Knopf öffnet beim zweiten Mal nicht");
   await click("#profView .wm-addm [data-act=rnopen]"); await page.waitForTimeout(450);
   ok(await visible("#rnPop .rn-card"), "Vergangene Reise öffnet „Reise nachtragen“ nicht");
   await rp(`rnClose(); profTab = "mine"; true`);
@@ -7335,6 +7342,13 @@ await test("Navigation zu U-Bahn- und Citi-Bike-Stationen", async () => {
   ok((await page.locator("#card").innerText()).includes("U-Bahn-Station"), "Stations-Pop-up fehlt");
   await click("#card [data-act=navpick]");
   ok(await page.locator("#jpMenu [data-act=navgo]").count()===3, "Menü zur Station sollte Zu Fuß, Citi Bike und Auto bieten");
+  // „Fahrrad“ statt „Leihrad“/Anbieter, Anbieter klein darunter; „In Google Maps öffnen“ als abgesetzte graue Kapsel, nicht verzerrt (Ferdinand 09.12.2026)
+  const nb = await rp(`(function(){ var b = document.querySelector("#jpMenu [data-act=navgo][data-mode=bike]"); return b ? b.querySelector("b").textContent+"|"+(b.querySelector("small")||{}).textContent : ""; })()`);
+  ok(/^Fahrrad\|Citi Bike · /.test(nb), "Fahrrad-Eintrag falsch: "+nb);
+  const gm = await page.evaluate(() => { const a = document.querySelector("#jpMenu a.np-ext"), cs = a && getComputedStyle(a), sv = a && a.querySelector("svg").getBoundingClientRect(), r = a && a.getBoundingClientRect(), pr = a && a.previousElementSibling.getBoundingClientRect();
+    return a && {d:cs.display, u:cs.textDecorationLine, h:r.height, gap:r.top - pr.bottom, rad:parseFloat(cs.borderTopLeftRadius), bg:cs.backgroundColor, sw:sv.width, sh:sv.height, one:r.height < 50, txt:a.textContent}; });
+  ok(gm && gm.d==="flex" && gm.u==="none" && gm.h >= 40 && gm.h <= 48 && gm.gap >= 6 && gm.rad >= 20 && gm.bg!=="rgba(0, 0, 0, 0)" && Math.abs(gm.sw - 17) < 1 && Math.abs(gm.sh - 17) < 1 && gm.txt==="In Google Maps öffnen", "Google-Maps-Kapsel falsch: "+JSON.stringify(gm));
+  await shot("routen-menue");
   await page.waitForSelector("#jpMenu [data-act=navgo][data-mode=walk]"); await rp(`document.querySelector("#jpMenu [data-act=navgo][data-mode=walk]").click()`);
   await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:5000}).catch(() => {});
   ok(await rp(`NAV && /Bleecker/.test(NAV.tgt.n) && !!NAV.pts`), "Navigation zur U-Bahn-Station startet nicht");
@@ -12318,7 +12332,13 @@ await test("Leiste antippen: Glaslinse wie iOS 26 (Kapsel bläht sich auf, gleit
   ok(L.on && L.dx < 3, "Linse nicht unter dem gedrückten Punkt: "+JSON.stringify(L));
   ok(L.k > 1.1, "Linse nicht aufgebläht: "+L.k.toFixed(2));
   ok(+L.glas > .9, "Glasschicht der Linse nicht sichtbar");
-  await page.mouse.up(); await page.waitForTimeout(900);
+  // doppelt so langsam (Ferdinand 09.12.2026): Aufblähen 0,6 s, nach dem Loslassen schrumpft sie ebenfalls in 0,6 s
+  const durIn = await page.evaluate(() => getComputedStyle(document.getElementById("tbPill")).transitionDuration);
+  ok(/^0\.6s/.test(durIn), "Aufblähen nicht 0,6 s: "+durIn);
+  await page.mouse.up(); await page.waitForTimeout(300);
+  const durOut = await page.evaluate(() => ({cls:document.getElementById("tabbar").classList.contains("tlout"), d:getComputedStyle(document.getElementById("tbPill")).transitionDuration}));
+  ok(durOut.cls && /^0\.6s/.test(durOut.d), "Schrumpfen nicht 0,6 s: "+JSON.stringify(durOut));
+  await page.waitForTimeout(600);
   ok(await rp(`profOpen && !$("tabbar").classList.contains("tlens")`), "Nach dem Loslassen: Profil nicht offen oder Linse bleibt");
   await page.waitForFunction(() => { const p = document.getElementById("tbPill"), bar = document.getElementById("tabbar"); return Math.abs(p.getBoundingClientRect().width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth) - 1) < .02; }, null, {timeout:3000}).catch(() => {});
   const k1 = await page.evaluate(() => { const p = document.getElementById("tbPill"), bar = document.getElementById("tabbar"); return {k:p.getBoundingClientRect().width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth), s:getComputedStyle(p).getPropertyValue("--s"), cls:bar.className, tr:getComputedStyle(p).transform, btr:getComputedStyle(bar).transform}; });
