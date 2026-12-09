@@ -52,7 +52,8 @@ function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date
   var y = new Date(n); y.setDate(n.getDate()-1); if(d.toDateString()===y.toDateString()) return "Gestern"+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : "");
   return d.toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : ""); }
 function chUnread(c){ var me = acct.user && acct.user.uid, L = c.last || {}; return !!(L.at && L.from && L.from!==me && L.at > chMyRead(c)); }
-function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ var U = CH.list.filter(function(c){ return chUnread(c) && !chMuted(c); }); pushAppBadge(U.length); pushBadgeSw(U.map(function(c){ return c.id; })); pushSweepSoon(); } }
+var CHBN = -1;
+function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(n!==CHBN && CH.got){ if(CHBN > -1) bdgLog("B", CHBN+"→"+n+" "+CH.list.filter(chUnread).map(function(c){ return c.id.slice(0, 6); }).join(",")); CHBN = n; } if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ var U = CH.list.filter(function(c){ return chUnread(c) && !chMuted(c); }); pushAppBadge(U.length); pushBadgeSw(U.map(function(c){ return c.id; })); pushSweepSoon(); } }
 function chWatch(){
   if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
   if(!chUnReg){ chUnReg = true; frUnsub.push(function(){ if(chUn){ chUn(); chUn = null; } chUnReg = false; }); }
@@ -61,6 +62,7 @@ function chWatch(){
     qs.docChanges().forEach(function(ch){
       var c = ch.doc.data(), L = c.last || {}; if(!first && ch.type!=="removed") chEvSeen(ch.doc.id, c, me);   // Reaktion/Stimme auf eigene Nachricht (08c-chat-hinweis.js)
       if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
+      if((CHTOAST[ch.doc.id]||0) < L.at) bdgLog("N", ch.doc.id.slice(0, 6)+(qs.metadata && qs.metadata.fromCache ? " cache" : ""));
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
       chFresh(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
@@ -1155,6 +1157,7 @@ function chFwdTo(u){ var f = chFwd; closeCatPop(); chFwd = null; if(!f || !u || 
 function chSend(){
   var me = acct.user && acct.user.uid, inp = $("chIn"), txt = inp ? inp.value.trim().slice(0, 4000) : "";
   // Diagnose auch in der Home-Bildschirm-App (dort geht ?kbdiag nicht): „/kbdiag“ senden schaltet das Tastatur-Protokoll ein/aus, wird nicht verschickt
+  if(txt==="/zaehler"){ inp.value = ""; try { inp.blur(); } catch(e){} bdgShow(); return; }   // Diagnose Zahl am Chat-Reiter (08c-lesen.js)
   if(txt==="/kbdiag"){ try { if(localStorage.getItem("rp-kbdiag")) localStorage.removeItem("rp-kbdiag"); else localStorage.setItem("rp-kbdiag", "1"); } catch(e){} inp.value = ""; location.reload(); return; }
   if(me && chNewOn && !chOpen && (txt || chDraft)){ toast("Gib zuerst oben den Namen eines Freundes ein", false); var ni = $("chNewIn"); if(ni) try { ni.focus({preventScroll:true}); } catch(e){} return; }
   if(!me || !chOpen || chSending || (!txt && !chDraft) || chGone(chPartner(chOpen))) return;
@@ -1619,7 +1622,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
     if(under) under.style.setProperty("--d", Math.max(0, 1 - dx / innerWidth).toFixed(3)); }
   document.addEventListener("touchmove", onMove, {passive:false, capture:true});
-  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = !cancel && wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung
+  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = cancel ? dx > w * WISCH.half : wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung; touchcancel von iOS nach Weg (wie Seitenwischen, Punkt 2)
     var c = conv, u = under; if(!c){ reset(); return; }
     c.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; c.style.translate = (go ? w : 0)+"px 0"; if(u) u.style.setProperty("--d", go ? "0" : "1");
     setTimeout(function(){ if(go){ chSwOn = false; conv = under = null; chBackToList(false, true); } else reset(); }, 230); }

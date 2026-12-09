@@ -14779,6 +14779,27 @@ await test("Seitenwischen (Punkt 2): voller Wisch Chats → Suche bleibt auf der
   await rp(`openChPage(); true`); await page.waitForTimeout(800);
   await swipe(40, 120, 4, "touchCancel");
   ok(await rp(`swpNow()`)==="tbChat", "Kurzer Zug mit touchcancel wechselt die Seite");
+  // gleiche Regel beim Rauswischen aus dem Chat und beim Zurückwischen (Chat-Info): touchcancel nach vollem Wisch = zurück
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await rp(`chiOpen(); true`); await page.waitForTimeout(650);
+  await swipe(40, 370, 10, "touchCancel"); await page.waitForTimeout(400);
+  ok(await rp(`!CHI && chOpen==="u1_u_me"`), "Chat-Info: voller Wisch mit touchcancel springt zurück");
+  await page.waitForTimeout(300); await swipe(40, 370, 10, "touchCancel"); await page.waitForTimeout(400);
+  ok(await rp(`!chOpen && chPage`), "Chat: voller Rauswisch mit touchcancel springt zurück: "+await rp(`chOpen`));
+  await rp(`closeChPage(); true`);
+});
+
+await test("Diagnose Zahl am Chat-Reiter (Punkt 6): „/zaehler“ im Chat zeigt Änderungen der Zahl mit Grund, wird nicht verschickt", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; BDGLOG.length = 0; CHBN = -1; var t = Date.now();
+    CH.list = [{id:"dg1abc", members:["u_me","u_x"], last:{at:t, from:"u_x"}}]; CH.byId = {dg1abc:CH.list[0]}; CH.got = true; chBadge();
+    RDME.dg1abc = t + 1; chBadge(); true`);
+  ok(await rp(`BDGLOG.some(function(l){ return / B 1→0 /.test(l); })`), "Sinken der Zahl nicht protokolliert: " + await rp(`JSON.stringify(BDGLOG)`));
+  await rp(`openChPage(); true`); await page.waitForTimeout(400);
+  await rp(`window.__sent = 0; chOpen = "dg1abc"; var i = $("chIn"); if(!i){ i = document.createElement("textarea"); i.id = "chIn"; document.body.appendChild(i); } i.value = "/zaehler"; chSend(); true`);
+  ok(await rp(`!!document.querySelector(".bdgdiag pre") && /B 1→0/.test(document.querySelector(".bdgdiag pre").textContent) && $("chIn").value===""`), "Protokoll erscheint nicht");
+  await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; CH.list = []; CH.byId = {}; CH.got = false; delete RDME.dg1abc; true`);
 });
 
 srv.close();

@@ -8227,6 +8227,11 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 
 /* Halten in der Tagesleiste markiert keinen Text (Ferdinand 09.12.2026 19:37) – auch nicht beim Ziehen über andere Texte */
 #kvPlan,#kvLine,body.kvdrag,body.kvdrag *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* Diagnose Zahl am Chat-Reiter („/zaehler“, 08c-lesen.js) */
+.bdgdiag{position:fixed;inset:calc(env(safe-area-inset-top) + 12px) 10px auto;max-height:70vh;overflow:auto;z-index:9999;background:rgba(20,20,24,.92);color:#fff;border-radius:14px;padding:10px 12px}
+.bdgdiag pre{margin:0;font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
+.bdgdiag small{display:block;margin-top:6px;opacity:.6;font-size:11px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -12773,7 +12778,8 @@ function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date
   var y = new Date(n); y.setDate(n.getDate()-1); if(d.toDateString()===y.toDateString()) return "Gestern"+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : "");
   return d.toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : ""); }
 function chUnread(c){ var me = acct.user && acct.user.uid, L = c.last || {}; return !!(L.at && L.from && L.from!==me && L.at > chMyRead(c)); }
-function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ var U = CH.list.filter(function(c){ return chUnread(c) && !chMuted(c); }); pushAppBadge(U.length); pushBadgeSw(U.map(function(c){ return c.id; })); pushSweepSoon(); } }
+var CHBN = -1;
+function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(n!==CHBN && CH.got){ if(CHBN > -1) bdgLog("B", CHBN+"→"+n+" "+CH.list.filter(chUnread).map(function(c){ return c.id.slice(0, 6); }).join(",")); CHBN = n; } if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ var U = CH.list.filter(function(c){ return chUnread(c) && !chMuted(c); }); pushAppBadge(U.length); pushBadgeSw(U.map(function(c){ return c.id; })); pushSweepSoon(); } }
 function chWatch(){
   if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
   if(!chUnReg){ chUnReg = true; frUnsub.push(function(){ if(chUn){ chUn(); chUn = null; } chUnReg = false; }); }
@@ -12782,6 +12788,7 @@ function chWatch(){
     qs.docChanges().forEach(function(ch){
       var c = ch.doc.data(), L = c.last || {}; if(!first && ch.type!=="removed") chEvSeen(ch.doc.id, c, me);   // Reaktion/Stimme auf eigene Nachricht (08c-chat-hinweis.js)
       if(first || ch.type==="removed" || !L.at || L.from===me || L.at < chStart) return;
+      if((CHTOAST[ch.doc.id]||0) < L.at) bdgLog("N", ch.doc.id.slice(0, 6)+(qs.metadata && qs.metadata.fromCache ? " cache" : ""));
       if(chPage && chOpen===ch.doc.id) return; if(chMuted(c)) return;   // stumm: kein Hinweis
       if((CHTOAST[ch.doc.id]||0) >= L.at) return; CHTOAST[ch.doc.id] = L.at;   // Tippen, Reaktionen o. Ä. ändern den Chat, aber keine neue Nachricht
       chFresh(ch.doc.id); if(!ntOn("chat")) return;   // Einstellungen › Mitteilungen: Chat aus
@@ -13876,6 +13883,7 @@ function chFwdTo(u){ var f = chFwd; closeCatPop(); chFwd = null; if(!f || !u || 
 function chSend(){
   var me = acct.user && acct.user.uid, inp = $("chIn"), txt = inp ? inp.value.trim().slice(0, 4000) : "";
   // Diagnose auch in der Home-Bildschirm-App (dort geht ?kbdiag nicht): „/kbdiag“ senden schaltet das Tastatur-Protokoll ein/aus, wird nicht verschickt
+  if(txt==="/zaehler"){ inp.value = ""; try { inp.blur(); } catch(e){} bdgShow(); return; }   // Diagnose Zahl am Chat-Reiter (08c-lesen.js)
   if(txt==="/kbdiag"){ try { if(localStorage.getItem("rp-kbdiag")) localStorage.removeItem("rp-kbdiag"); else localStorage.setItem("rp-kbdiag", "1"); } catch(e){} inp.value = ""; location.reload(); return; }
   if(me && chNewOn && !chOpen && (txt || chDraft)){ toast("Gib zuerst oben den Namen eines Freundes ein", false); var ni = $("chNewIn"); if(ni) try { ni.focus({preventScroll:true}); } catch(e){} return; }
   if(!me || !chOpen || chSending || (!txt && !chDraft) || chGone(chPartner(chOpen))) return;
@@ -14340,7 +14348,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
     if(under) under.style.setProperty("--d", Math.max(0, 1 - dx / innerWidth).toFixed(3)); }
   document.addEventListener("touchmove", onMove, {passive:false, capture:true});
-  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = !cancel && wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung
+  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = cancel ? dx > w * WISCH.half : wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung; touchcancel von iOS nach Weg (wie Seitenwischen, Punkt 2)
     var c = conv, u = under; if(!c){ reset(); return; }
     c.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; c.style.translate = (go ? w : 0)+"px 0"; if(u) u.style.setProperty("--d", go ? "0" : "1");
     setTimeout(function(){ if(go){ chSwOn = false; conv = under = null; chBackToList(false, true); } else reset(); }, 230); }
@@ -14809,11 +14817,22 @@ function rdSet(on){
   fbDb.collection("profiles").doc(acct.user.uid).set({pv:pv}, {merge:true}).catch(function(){ PROF = Object.assign({}, PROF, {pv:old}); refreshSettings(); rdOthersWatch(chOpen, true); toast("Ändern fehlgeschlagen", false); });
 }
 // eigene gelesene Stelle: chread (neu) oder alter Eintrag im Chat-Dokument
+/* Diagnose Zahl am Chat-Reiter (Punkt 6, Ferdinand 09.12.2026: „die 1 verschwindet, wenn die Mitteilung erscheint“, nur iPhone):
+   merkt sich die letzten 40 Änderungen (Zahl, gelesen markiert, eigene Lesestelle vom Server) mit Aufrufer; „/zaehler“ im Chat senden zeigt sie. */
+var BDGLOG = (function(){ try { return JSON.parse(localStorage.getItem("rp-bdglog") || "[]"); } catch(e){ return []; } })();
+function bdgLog(k, txt){ var st = "";
+  try { st = String(new Error().stack || "").split("\n").slice(2, 7).map(function(l){ var m = /at (?:Object\.)?([\w$.]+)/.exec(l) || /^([\w$.]+)@/.exec(l.trim()); return m ? m[1] : ""; }).filter(Boolean).join("<"); } catch(e){}
+  var d = new Date(), z = function(n){ return (n < 10 ? "0" : "")+n; };
+  BDGLOG.push(z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds())+"."+String(d.getMilliseconds()).padStart(3, "0")+" "+k+" "+txt+" ["+st+"] "+(chPage ? "chat:"+(chOpen ? chOpen.slice(0, 6) : "liste") : "seite")+(document.visibilityState==="hidden" ? " verdeckt" : ""));
+  if(BDGLOG.length > 40) BDGLOG.splice(0, BDGLOG.length - 40); try { localStorage.setItem("rp-bdglog", JSON.stringify(BDGLOG)); } catch(e){} }
+function bdgShow(){ var el = document.createElement("div"); el.className = "bdgdiag"; el.setAttribute("role", "dialog");
+  el.innerHTML = "<pre>"+esc(BDGLOG.slice().reverse().join("\n") || "noch nichts")+"</pre><small>Tippen schließt</small>"; el.addEventListener("click", function(){ el.remove(); }); document.body.appendChild(el);
+  try { navigator.clipboard.writeText(BDGLOG.join("\n")).catch(function(){}); } catch(e){} }
 function chMyRead(c){ var me = acct.user && acct.user.uid; if(!c) return 0; return Math.max(RDME[c.id] || 0, ((c.read || {})[me]) || 0); }
 function rdmeWatch(){
   if(rdmeUn || !fbDb || !acct.user) return; var me = acct.user.uid;
   try { rdmeUn = fbDb.collection("chread").doc(me).onSnapshot(function(d){
-    RDME_OK = true; var m = (d.exists && d.data().m) || {}; Object.keys(m).forEach(function(k){ if((m[k]||0) > (RDME[k]||0)) RDME[k] = m[k]; }); RDME_GOT = true;
+    RDME_OK = true; var m = (d.exists && d.data().m) || {}; Object.keys(m).forEach(function(k){ if((m[k]||0) > (RDME[k]||0)){ if(RDME_GOT) bdgLog("S", k.slice(0, 6)+" "+(d.metadata && d.metadata.hasPendingWrites ? "lokal" : "server")); RDME[k] = m[k]; } }); RDME_GOT = true;
     if(typeof chBadge==="function") chBadge(); if(chPage && !chOpen) renderCh(); rdMigrate();
   }, function(){ RDME_GOT = true; }); } catch(e){ return; }
   if(typeof rdmeUn!=="function"){ rdmeUn = null; return; }
@@ -14835,7 +14854,7 @@ function rdShare(cid, at){ var me = acct.user && acct.user.uid; if(!me || !fbDb)
 // Chat gelesen: eigene Stelle (privat) + geteilte Stelle (sehen andere nur, wenn beide Lesebestätigungen an haben)
 function chMarkRead(cid){
   var me = acct.user && acct.user.uid, c = CH.byId[cid]; if(!me || !c || !fbDb) return;
-  var at = Math.max(Date.now(), (c.last || {}).at || 0); if(at <= (RDME[cid] || 0)) return; RDME[cid] = at;
+  var at = Math.max(Date.now(), (c.last || {}).at || 0); if(at <= (RDME[cid] || 0)) return; RDME[cid] = at; bdgLog("R", cid.slice(0, 6));
   var o = {}; o[cid] = at;
   // Regeln (10) noch nicht veröffentlicht: alte Stelle im Chat-Dokument weiter nutzen, sonst wäre der Chat nach dem Neuladen wieder ungelesen
   rdTry(function(){ return fbDb.collection("chread").doc(me).set({m:o}, {merge:true}).catch(function(e){ if(e && e.code==="permission-denied"){ var u = {}; u["read."+me] = at; return fbDb.collection("chats").doc(cid).update(u); } }); });
@@ -31462,7 +31481,7 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
   // REGEL Wisch-Schwelle (R6-4): halber Weg oder Schwung; Tempo aus den letzten 100 ms (Finger stand still → 0)
   function end(cancel){ if(mode!==1){ mode = 0; L = null; return; } var w = innerWidth, a = P[0], z = P[P.length - 1];
     var v = a && z && z[0] > a[0] && Date.now() - z[0] < 120 ? (z[1] - a[1]) / (z[0] - a[0]) : 0;
-    finish(!cancel && wischGo(dx, w, v)); }
+    finish(cancel ? dx > w * WISCH.half : wischGo(dx, w, v)); }   // touchcancel von iOS: nach Weg entscheiden (Punkt 2, 09.12.)
   function onEnd(e){ if(e.__swb) return; e.__swb = 1; tgOff(); if(mode===1 && e.cancelable) e.preventDefault(); end(false); }
   function onCancel(e){ if(e.__swb) return; e.__swb = 1; tgOff(); end(true); }
   document.addEventListener("touchend", onEnd, {passive:false, capture:true}); document.addEventListener("touchcancel", onCancel, {capture:true});

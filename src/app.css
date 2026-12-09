@@ -8204,3 +8204,8 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 
 /* Halten in der Tagesleiste markiert keinen Text (Ferdinand 09.12.2026 19:37) – auch nicht beim Ziehen über andere Texte */
 #kvPlan,#kvLine,body.kvdrag,body.kvdrag *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* Diagnose Zahl am Chat-Reiter („/zaehler“, 08c-lesen.js) */
+.bdgdiag{position:fixed;inset:calc(env(safe-area-inset-top) + 12px) 10px auto;max-height:70vh;overflow:auto;z-index:9999;background:rgba(20,20,24,.92);color:#fff;border-radius:14px;padding:10px 12px}
+.bdgdiag pre{margin:0;font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
+.bdgdiag small{display:block;margin-top:6px;opacity:.6;font-size:11px}

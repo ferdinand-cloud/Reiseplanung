@@ -97,7 +97,7 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
   // REGEL Wisch-Schwelle (R6-4): halber Weg oder Schwung; Tempo aus den letzten 100 ms (Finger stand still → 0)
   function end(cancel){ if(mode!==1){ mode = 0; L = null; return; } var w = innerWidth, a = P[0], z = P[P.length - 1];
     var v = a && z && z[0] > a[0] && Date.now() - z[0] < 120 ? (z[1] - a[1]) / (z[0] - a[0]) : 0;
-    finish(!cancel && wischGo(dx, w, v)); }
+    finish(cancel ? dx > w * WISCH.half : wischGo(dx, w, v)); }   // touchcancel von iOS: nach Weg entscheiden (Punkt 2, 09.12.)
   function onEnd(e){ if(e.__swb) return; e.__swb = 1; tgOff(); if(mode===1 && e.cancelable) e.preventDefault(); end(false); }
   function onCancel(e){ if(e.__swb) return; e.__swb = 1; tgOff(); end(true); }
   document.addEventListener("touchend", onEnd, {passive:false, capture:true}); document.addEventListener("touchcancel", onCancel, {capture:true});
