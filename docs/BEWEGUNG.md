@@ -142,6 +142,7 @@ Bereich von oben: `fbOpen`/`fbClose`/Wischen in `27-filterbereich.js` (`FBV` = 1
 5. **Fotos mehrfach auswählen:** Das Foto schrumpft auf 88 %, und eine blaue Reihenfolge-Nummer ploppt oben rechts.
 6. **Hochladen:** Die Vorschau ist sofort da, aber blass. Ein feiner weißer Ring füllt sich, fertig heißt kräftig mit Haken.
 7. **Story veröffentlicht:** Sie schrumpft und fliegt in den eigenen Kreis der Stories-Leiste, dort dreht der Ring bis zum Hochladen, dann wird er farbig.
+8. **Vollbild im Entdecken (Ferdinand 09.12.2026, Punkt 7):** Dezenter Knopf oben rechts auf dem Foto. Griff, Stories und Leiste unten verschwinden, Foto und Aktionen bleiben, man scrollt weiter durch die Beiträge. Der Feed gleitet von seiner alten an die neue Lage (0,35 s, Apple-Kurve, nur transform), derselbe Beitrag bleibt stehen. **Verlassen nur über denselben Knopf,** kein Wischen (Seitenwischen ist im Vollbild aus; das ist keine Foto-Vollansicht im Sinne von Nr. 2).
 
 **Im Code:** Foto-Flug `phIn`/`phOut` in `01-grund.js`; Schließen `phPull`/`pullDown`/`dragDownClose` in `19-start-rueckblick.js` (neue Foto-Ansichten immer daran anschließen); `noPinch` in `09c-highlights.js`; Upload `UPFX`, Story `STUP` in `26-effekte.js`.
 

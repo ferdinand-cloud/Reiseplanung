@@ -90,7 +90,7 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
   function swpFinishNow(){ var g = SWP.g; if(g && g.done) g.done(); }
   SWP.finishNow = swpFinishNow;
 
-  document.addEventListener("touchstart", function(e){ if(s && s.g){ settle(false, 0); } s = null; if(e.touches.length!==1 || desktop.matches) return;
+  document.addEventListener("touchstart", function(e){ if(s && s.g){ settle(false, 0); } s = null; if(e.touches.length!==1 || desktop.matches || document.body.classList.contains("dcfull")) return;   // Entdecken-Vollbild: raus nur per Knopf (Punkt 7)
     var t = e.touches[0], tg = e.target;
     // noch in Fahrt: erst zu Ende bringen, dann die neue Geste – auf der Seite, die jetzt unter dem Finger liegt
     if(SWP.g){ swpFinishNow(); tg = document.elementFromPoint(t.clientX, t.clientY) || tg; } if(!tg || !tg.closest || SWB.g || swbTop(tg))return;
