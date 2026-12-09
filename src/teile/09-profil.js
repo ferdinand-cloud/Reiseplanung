@@ -654,7 +654,8 @@ setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTime
   var bar = $("tabbar"); if(!bar) return; var g = null, eat = 0;
   var tabs = function(){ return Array.prototype.filter.call(bar.querySelectorAll(".tb"), function(b){ return b.offsetWidth && getComputedStyle(b).visibility!=="hidden"; }); };
   var at = function(x){ var best = null, bd = 1e9; tabs().forEach(function(b){ var r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width/2 - x); if(d < bd){ bd = d; best = b; } }); return best; };
-  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), w = pill.offsetWidth || 44, L = Math.max(4, Math.min(br.width - w - 4, x - br.left - w/2));
+  // Leiste kann per transform verkleinert sein (Telefon hoch, klein): Bildschirm-px in Leisten-px umrechnen
+  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), bw = bar.offsetWidth || br.width, k = br.width / bw || 1, w = pill.offsetWidth || 44, L = Math.max(4, Math.min(bw - w - 4, (x - br.left) / k - w/2));
     pill.style.setProperty("--x", L+"px"); var h = at(x); tabs().forEach(function(b){ b.classList.toggle("hov", b===h); }); };
   bar.addEventListener("pointerdown", function(e){ if(e.button > 0) return; g = {x:e.clientX, id:e.pointerId, drag:false}; });
   bar.addEventListener("pointermove", function(e){ if(!g || e.pointerId!==g.id) return;

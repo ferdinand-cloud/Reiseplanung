@@ -5,6 +5,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Leiste unten: Kleinwerden flüssig, Großwerden springt (Ferdinand 15:06 UTC)
+
+**Meldung:** Die untere Navigationsleiste wird beim Scrollen klein (nach unten) und groß (nach oben). Kleinwerden läuft weich, Großwerden springt.
+
+**Ursache (Bild für Bild gemessen, rAF-Messung der Lage von Leiste, Pille und Symbol):** Klein/groß lief als CSS-Übergang auf `max-width` (270 ↔ 440 px), `padding`, `height` und Symbolgröße, also Layout-Eigenschaften (Verstoß gegen BEWEGUNG.md Block 1 Nr. 5). Die echte Breite der Leiste endet auf dem Telefon aber bei ~362 px (Bildschirm minus Rand), nicht bei 440. Beim Großwerden ist 362 schon nach gut der Hälfte des Wegs 270→440 erreicht, und die Kurve Ruhig legt diesen Teil in den ersten Bildern zurück: Messung 270 → 311 → 349 → 362 px in drei Bildern (~50 ms), danach Stillstand. Beim Kleinwerden liegt das sichtbare Stück 362→270 dagegen im langsamen Ende der Kurve und wirkt weich. Zusätzlich sprang die Auswahl-Pille in der Höhe (38 → 44 px im ersten Bild) und lief mit eigener Feder-Kurve hinter der Breite her (ResizeObserver setzte sie jedes Bild neu).
+
+**Lösung:** Die Leiste behält immer ihre volle Größe im Layout; klein ist nur noch `transform: scale(.8)` von der Unterkante aus (0,3 s, Kurve Ruhig). Pille und Symbole skalieren mit, nichts wird nachgerechnet; Unterbrechen läuft von der sichtbaren Lage weiter. Ziehen auf der verkleinerten Leiste rechnet Bildschirm-px in Leisten-px um (`place` in 09-profil.js). Regel BEWEGUNG.md Block 6 Nr. 7. Kleine Leiste jetzt ~290 statt 270 px breit (Symbole 19 px wie vorher). Version v944.
+
+**Test:** „Regel BEWEGUNG.md Block 6: Leiste unten wird beim Scrollen klein und groß gleich flüssig …“ (beide Richtungen Bild für Bild: kein Bild mit mehr als 25 % des Wegs, Layout-Breite fest, Unterkante fest, Pille springt nicht).
+
 ## 2026-12-09 · Herunterziehen: Chats zucken, in Entdecken fehlt der Kreisel manchmal
 
 **Meldung (Ferdinand, 09.12. 16:04 MEZ):** „Bei Entdecken … der Ladekreis wird nicht immer angezeigt. Bei Chats funktioniert es mit dem Runterziehen auch, aber es springt dann total, es zuckt. Das ist bei Mitteilungen nicht der Fall.“
