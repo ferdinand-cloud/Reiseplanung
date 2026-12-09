@@ -9199,6 +9199,20 @@ await test("Suche nach unten wegwischen (Kartenansicht): schließt sauber, sprin
   ok(await rp(`sheetState`)===st0, via+": Tagesplan öffnet sich nach dem Wegwischen ("+st0+" → "+await rp(`sheetState`)+") "+log.join(" "));
   }
 }, {safe:{top:47, bottom:34}});
+await test("Kompakter Plan aufgeklappt › „Ort hinzufügen“ öffnet die Suche wie das Plus der eingeklappten Linie: Plan zu, Suche gleitet gleich hoch (Punkt 1)", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(700);
+  const run = async (sel, pre) => {
+    await rp(`closeSearch(); setSheet("min"); kvPlanClose(); true`); await page.waitForTimeout(800);
+    if(pre){ await click(pre); await page.waitForTimeout(600); ok(await visible("#kvPlan"), "Plan nicht aufgeklappt"); }
+    await page.evaluate(() => { window.__L = []; const t0 = performance.now(); const f = () => { __L.push(Math.round(document.getElementById("sheet").getBoundingClientRect().top)); if(performance.now() - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await click(sel); await page.waitForTimeout(1000);
+    return page.evaluate(() => ({L:__L, plan:!document.getElementById("kvPlan").hidden, kvp:document.body.classList.contains("kvp-on"), f:(document.activeElement||{}).id, end:Math.round(document.getElementById("sheet").getBoundingClientRect().top)}));
+  };
+  const a = await run("#kvLine .kv-add"), b = await run("#kvPlan .kvp-add", "#kvLine .kv-st");
+  ok(!b.plan && !b.kvp, "Plan bleibt über der Suche offen: "+JSON.stringify(b));
+  ok(b.f==="srchIn" && a.f==="srchIn", "Suchfeld nicht fokussiert: "+JSON.stringify([a.f, b.f]));
+  ok(Math.abs(a.end - b.end) <= 2 && Math.min(...b.L) >= b.end - 2, "Suche landet anders oder schießt über die Endlage: "+JSON.stringify({a:a.end, b:b.end, min:Math.min(...b.L)}));
+});
 await test("Standort setzen im Design Entwurf A „Kartenausschnitt“ (Punkt 3): kleine Karte mit Punkt, Schildchen, Kapsel-Felder, Tageskreis im Knopf; mit Tastatur Kartenstreifen und Feld + Knopf frei", async () => {
   await seed(); await rp(`setSheet("min"); camWhere = function(){ return Promise.resolve({la:40.7306, lo:-73.9973, acc:20}); }; true`); await page.waitForTimeout(500);
   await click("#k2add"); await page.waitForTimeout(400); await click("#addMenu.kvfan [data-act=locset]"); await page.waitForTimeout(900);

@@ -5,6 +5,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Kompakter Plan aufgeklappt › „Ort hinzufügen“: Suche schießt hoch und springt zurück
+
+**Meldung:** Ferdinand 15:35 UTC (Punkt 1): Ist die Tageslinie links als kompakter Plan aufgeklappt und man tippt unten „Ort hinzufügen“, gehen Suche und Tastatur gleichzeitig auf, die Suche schießt über den oberen Rand und springt zurück. Über das Plus der eingeklappten Linie läuft es harmonisch.
+
+**Ursache:** Beide Wege rufen `dayadd` → `openSearch(true)`. `dayadd` schloss mit `closeMenus()` aber nicht den kompakten Plan (`#kvPlan`, z 24, hält beim Öffnen den Fokus auf dem ersten Stopp). Gemessen (rAF, Chromium iPhone-Format): Plan blieb über der Suche offen (`kvp-on`), Fokus sprang aus dem Plan in das Suchfeld eines noch gleitenden Bereichs. Auf dem iPhone scrollt iOS dabei die Seite zum Feld (nur am Gerät sichtbar) – das Hochschießen. Beim Plus ist der Plan zu, daher ruhig.
+
+**Lösung:** `dayadd` gibt den Fokus aus dem Plan ab und schließt ihn (`kvPlanClose`) vor `openSearch` – danach läuft alles wie beim Plus (gleiche Bahn Bild für Bild).
+
+**Version:** v951. **Test:** „Kompakter Plan aufgeklappt › „Ort hinzufügen“ …“. Am iPhone noch zu bestätigen.
+
 ## 09.12.2026 · Emoji-Tastatur in Bereichen/Pop-ups: Feld weicht aus und geht wieder zurück
 
 **Meldung:** Ferdinand 13:36 UTC im Chat („weicht kurz aus und geht dann wieder zurück“). Der Tastatur-Umbau v940 hatte dasselbe Vorgehen für alle übrigen Ebenen übernommen (Hinweis Chat-Thread 15:36).

@@ -29100,7 +29100,10 @@ document.addEventListener("click", function(e){
     case "wparked": wParkedOpen = !wParkedOpen; lsSet("rp-wpark", wParkedOpen ? "1" : "0"); renderSheet(); break;
     case "wpark": setPark(t.getAttribute("data-pid") || id || sel, true); break;
     case "wunpark": setPark(t.getAttribute("data-pid") || id || sel, false); break;
-    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus(); openSearch(true, cur); break;
+    case "dayadd": srch.src = "neu"; lsSet("rp-sr-src", "neu"); closeAddMenu(); closeMenus();
+      // aus dem aufgeklappten kompakten Plan: Plan erst zu (gab den Fokus ab, lag sonst über der Suche) – dann wie beim Plus der eingeklappten Linie (Ferdinand 09.12.2026, Punkt 1)
+      if(typeof kvPlanClose==="function" && !$("kvPlan").hidden){ var kpa = document.activeElement; if(kpa && $("kvPlan").contains(kpa)) kpa.blur(); kvPlanClose(); }
+      openSearch(true, cur); break;
     case "srslot": var sdk = srch.day || cur; closeSearch(); slotOpenNew(sdk); break; // Platzhalter aus „Ort hinzufügen“
     case "srchopen": if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
     case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
