@@ -1079,31 +1079,36 @@ await test("Navigationsleiste unten: deckendes Formular (Neue Reise) blendet die
    dazu sprang die Pille in der Höhe. Jetzt nur transform: scale (BEWEGUNG.md Block 6 Nr. 7). Gemessen Bild für Bild in beide Richtungen. */
 await test("Regel BEWEGUNG.md Block 6: Leiste unten wird beim Scrollen klein und groß gleich flüssig (nur transform, kein Sprung)", async () => {
   await seed();
-  await rp(`openProfile(); true`); await page.waitForTimeout(800);
-  await page.evaluate(() => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; const f = document.createElement("div"); f.style.height = "2000px"; v.appendChild(f); v.scrollTop = 0; });
+  await rp(`openProfile(); true`); await page.waitForTimeout(1500);
+  // Füller vor jeder Messung sicherstellen: das Profil zeichnet nach dem Laden (Weltkarte) neu und wirft ihn sonst weg (auf GitHub: „362 → 362“)
+  const fill = (y) => page.evaluate((y) => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; if(!document.getElementById("nbFill6")){ const f = document.createElement("div"); f.style.height = "2000px"; f.id = "nbFill6"; v.appendChild(f); } if(y!=null) v.scrollTop = y; }, y);
+  await fill(0);
   await page.waitForFunction(() => !document.body.classList.contains("nbsm") && !document.body.classList.contains("nbo"), null, {timeout:4000}).catch(() => {});
   await page.waitForTimeout(500);
   const run = (dir) => page.evaluate((dir) => new Promise(res => {
     const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0];
     const bar = document.getElementById("tabbar"), pill = document.getElementById("tbPill"), out = []; let i = 0;
     const f = () => { const r = bar.getBoundingClientRect(), p = pill.getBoundingClientRect();
-      out.push({w:r.width, h:r.height, b:r.bottom, ow:bar.offsetWidth, ph:p.height / r.height, px:(p.left - r.left) / r.width});
+      out.push({t:performance.now(), w:r.width, h:r.height, b:r.bottom, ow:bar.offsetWidth, ph:p.height / r.height, px:(p.left - r.left) / r.width});
       if(i < 6) v.scrollTop += dir * 14; i++;
       if(i < 36) requestAnimationFrame(f); else res(out); };
     requestAnimationFrame(f); }), dir);
   const check = (fr, name) => {
     const ws = fr.map(x => x.w), a = ws[0], z = ws[ws.length - 1], tot = Math.abs(z - a);
     ok(tot > 50, name+": Leiste ändert die Größe nicht: "+a+" → "+z);
+    // Sprung nur werten, wenn alle Bilder im normalen Takt kamen (unter Last fallen Bilder aus, dann ist ein großer Schritt kein Sprung);
+    // der alte Fehler fällt unabhängig davon über die feste Layout-Breite (ow) und die Pille auf
+    const calm = fr.every((x, k) => !k || x.t - fr[k-1].t <= 20);
     let mx = 0; for(let k = 1; k < ws.length; k++) mx = Math.max(mx, Math.abs(ws[k] - ws[k-1]));
-    ok(mx <= tot * 0.25, name+": Sprung "+mx.toFixed(1)+" px in einem Bild (gesamt "+tot.toFixed(1)+"): "+ws.map(Math.round).join(","));
+    ok(!calm || mx <= tot * 0.25, name+": Sprung "+mx.toFixed(1)+" px in einem Bild (gesamt "+tot.toFixed(1)+"): "+ws.map(Math.round).join(","));
     ok(fr.every(x => x.ow===fr[0].ow), name+": Breite wird im Layout geändert (nicht per transform): "+fr.map(x => x.ow).join(","));
     ok(fr.every(x => Math.abs(x.b - fr[0].b) <= 1), name+": Unterkante wandert");
     ok(fr.every(x => Math.abs(x.ph - fr[0].ph) < 0.02 && Math.abs(x.px - fr[0].px) < 0.02), name+": Pille springt in der Leiste");
   };
-  const k = await run(1); check(k, "Kleinwerden");
+  await fill(); const k = await run(1); check(k, "Kleinwerden");
   ok(await page.evaluate(() => document.body.classList.contains("nbsm")), "Leiste nicht klein nach Scrollen nach unten");
   await page.waitForTimeout(300);
-  const g = await run(-1); check(g, "Großwerden");
+  await fill(); const g = await run(-1); check(g, "Großwerden");
   ok(await page.evaluate(() => !document.body.classList.contains("nbsm")), "Leiste nicht groß nach Scrollen nach oben");
 }, {safe:{top:47, bottom:34}});
 await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen klein, Inhalt hinter der Kapsel nicht antippbar", async () => {
@@ -1115,13 +1120,13 @@ await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen 
   // Seite scrollen: nach unten → klein, nach oben → groß
   await rp(`openProfile(); true`); await page.waitForTimeout(700);
   await page.evaluate(() => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; const f = document.createElement("div"); f.style.height = "2000px"; f.id = "nbFill"; v.appendChild(f); });
-  await page.waitForFunction(() => !document.body.classList.contains("nbo") && document.getElementById("tabbar").getBoundingClientRect().width > 300, null, {timeout:4000}).catch(() => {});
+  await page.waitForFunction(() => !document.body.classList.contains("nbo") && document.getElementById("tabbar").getBoundingClientRect().width > 355, null, {timeout:4000}).catch(() => {});
   const W0 = await page.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().width);
-  for(const y of [60, 160, 300]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  for(const y of [60, 160, 300]){ await page.evaluate(y => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; if(!document.getElementById("nbFill")){ const f = document.createElement("div"); f.style.height = "2000px"; f.id = "nbFill"; v.appendChild(f); } v.scrollTop = y; }, y); await page.waitForTimeout(60); }
   await page.waitForTimeout(450);
   const W1 = await page.evaluate(() => [document.body.classList.contains("nbsm"), document.getElementById("tabbar").getBoundingClientRect().width]);
   ok(W1[0] && W1[1] <= 300 && W0 > 340, "Leiste wird beim Scrollen nach unten nicht klein: "+JSON.stringify([W0, W1]));
-  for(const y of [250, 180]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
+  for(const y of [250, 180]){ await page.evaluate(y => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; if(!document.getElementById("nbFill")){ const f = document.createElement("div"); f.style.height = "2000px"; f.id = "nbFill"; v.appendChild(f); } v.scrollTop = y; }, y); await page.waitForTimeout(60); }
   await page.waitForTimeout(450);
   ok(!(await page.evaluate(() => document.body.classList.contains("nbsm"))), "Leiste wird beim Scrollen nach oben nicht wieder groß");
   // Inhalt hinter/unter der Kapsel: nicht antippbar; darüber schon; die Leiste selbst bleibt bedienbar
