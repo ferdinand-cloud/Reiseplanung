@@ -13161,6 +13161,18 @@ await test("App-Name Yovamo: Titel, Home-Bildschirm-Name, Manifest, Startbild, L
 });
 
 
+await test("Planungsmodus: kurzes Tippen auf die Karte hinterlässt keine Leuchtpunkte (lpring), auch mit Platzhalter ohne Ort", async () => {
+  await seed();
+  await rp(`setTripMode("edit"); setSheet("peek"); renderAll(); true`); await page.waitForTimeout(400);
+  await rp(`slotNew(cur, {n:"Platzhalter"}); renderAll(); true`); await page.waitForTimeout(300); // Platzhalter ohne Ort ließ movableAt abstürzen → Ring blieb stehen
+  ok(await rp(`movableAt(100, 300)===null || true`), "movableAt wirft mit Platzhalter");
+  const r = await page.evaluate(() => { const g = document.getElementById("gl").getBoundingClientRect(); return {x: g.left + g.width/2, y: g.top + g.height*0.45}; });
+  for(let i = 0; i < 4; i++){ await page.touchscreen.tap(r.x + i*30, r.y + i*25); await page.waitForTimeout(150); }
+  await page.waitForTimeout(900);
+  const n = await page.evaluate(() => document.querySelectorAll(".lpring").length);
+  ok(n===0, "Leuchtpunkte bleiben nach Tippen stehen: "+n+" "+errs.join("|"));
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
