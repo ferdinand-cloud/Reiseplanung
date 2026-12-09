@@ -10168,6 +10168,33 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50); await rp(`CHKB.fb = 1200; true`);
 });
 
+await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe nur einmal, Eingabe und Verlauf gleiten gemeinsam nur per transform (Ferdinand 09.12.)", async () => {
+  await seed();
+  await rp(`var t0 = Date.now()-400000; window.__M = []; for(var i = 0; i < 60; i++) __M.push({id:"k"+i, from:i%2 ? "u1" : "u_me", t:"Nachricht "+i, at:t0+i*1000}); window.__gets = []; ${CHMOCK} CHOLD = {}; try { localStorage.removeItem("rp-chkb"); } catch(e){} if(typeof KBPRED!=="undefined") KBPRED = true; CHKB.fb = 60000; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===60`), null, {timeout:4000});
+  await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:12}); true`);
+  await page.waitForTimeout(600);
+  // je Bild: Lage der Eingabe, Abstand letzte Nachricht → Eingabe, und wie oft --chh (Layout-Höhe) geändert wurde
+  const run = (act) => page.evaluate(async (act) => { const v = document.getElementById("chView"), c = v.querySelector(".ch-comp"), last = () => [...document.querySelectorAll("#chMsgs .ch-msg")].pop();
+    let n = 0, hv = v.style.getPropertyValue("--chh"); const mo = new MutationObserver(() => { const x = v.style.getPropertyValue("--chh"); if(x !== hv){ n++; hv = x; } }); mo.observe(v, {attributes:true, attributeFilter:["style"]});
+    const fr = () => { const a = c.getBoundingClientRect(), b = last().getBoundingClientRect(); return {y:Math.round(a.top), gap:Math.round(a.top - b.bottom)}; };
+    const s = [fr()]; if(act==="focus") document.getElementById("chIn").focus(); else document.activeElement.blur();
+    const t0 = performance.now(), dt = []; while(performance.now() - t0 < 700){ const t = performance.now(); await new Promise(r => requestAnimationFrame(r)); dt.push(performance.now() - t); s.push(fr()); }
+    mo.disconnect(); return {s, n, slow:dt.filter(d => d > 60).length > 2}; }, act);
+  for(const act of ["focus", "blur"]){
+    const r = await run(act), ys = r.s.map(f => f.y), g0 = r.s[0].gap, a = ys[0], z = ys[ys.length - 1];
+    ok(Math.abs(z - a) > 100, act+": Eingabe bewegt sich nicht: "+ys.join(","));
+    ok(r.n <= (act==="blur" ? 2 : 1), act+": Höhe (--chh) wird "+r.n+"-mal geändert statt einmal – Layout je Bild ruckelt auf dem iPhone");
+    const bad = r.s.filter(f => Math.abs(f.gap - g0) > 3);
+    ok(!bad.length, act+": letzte Nachricht gleitet nicht mit der Eingabe (Abstand "+g0+" → "+bad.map(f => f.gap).slice(0, 8).join(",")+")");
+    if(!r.slow){ const dir = Math.sign(z - a); let mono = true, mid = 0; for(let i = 1; i < ys.length; i++){ if(Math.sign(ys[i] - ys[i-1]) === -dir && Math.abs(ys[i] - ys[i-1]) > 1) mono = false; if(Math.abs(ys[i] - a) > 8 && Math.abs(ys[i] - z) > 8) mid++; }
+      ok(mono && mid >= 2 && Math.abs(ys[1] - a) <= 40, act+": Eingabe springt statt zu gleiten: "+ys.join(",")); }
+    ok(await rp(`var b = $("chMsgs"); !b.style.transform.replace("translate3d(0px, 0px, 0px)","") && !b.style.marginTop && b.scrollHeight - b.scrollTop - b.clientHeight < 5`), act+": Verlauf nach der Bewegung nicht sauber am Ende");
+    await page.waitForTimeout(200);
+  }
+  await rp(`CHKB.fb = 1200; true`);
+});
+
 await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);

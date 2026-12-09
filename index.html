@@ -13829,26 +13829,40 @@ function chKbSave(h){ try { var o = JSON.parse(localStorage.getItem("rp-chkb") |
 var chSbEl = null;
 function chSafeB(){ if(!chSbEl){ chSbEl = document.createElement("div"); chSbEl.style.cssText = "position:fixed;bottom:0;left:0;width:0;height:var(--sab);visibility:hidden;pointer-events:none"; document.body.appendChild(chSbEl); } return chSbEl.offsetHeight; }
 function chTyping(){ var el = $("chView"), ae = document.activeElement; return !!(el && chPage && (chOpen || chNewOn) && ae && el.contains(ae) && isTypeField(ae)); }
-/* Höhe des Chat-Inhalts setzen – gleitend wie die iOS-Tastatur statt in einem Sprung. Beim ersten Antippen steht die Zielhöhe
-   im selben Moment fest (iOS misst das Feld beim Fokus und verschiebt die Seite nur, wenn es unter der Tastatur läge);
-   gezeichnet wird ab dem nächsten Bild die Bewegung von der alten zur neuen Höhe. */
-function chSetH(el, h, dur, done, pre){ cancelAnimationFrame(CHKB.raf); CHKB.anim = false; CHKB.shOn = false;
-  var box = $("chMsgs"), end = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 80, from = CHKB.cur || (el.clientHeight - chSafeB());
-  var put = function(v){ CHKB.cur = v; el.style.setProperty("--chh", Math.round(v)+"px"); if(box && end) box.scrollTop = box.scrollHeight; };
-  if(pre || !dur) put(h);   // pre: Zielhöhe sofort festlegen (für die Messung von iOS), gezeichnet wird trotzdem ab der alten
-  if(!dur || Math.abs(from - h) < 2 || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){ put(h); if(done) done(); return; }
-  var t0 = 0, ease = function(x){ return 1 - Math.pow(1 - x, 3); };
-  CHKB.anim = true;
-  CHKB.raf = requestAnimationFrame(function step(ts){ if(!t0){ t0 = ts; put(from); }
-    var k = Math.min(1, (ts - t0) / dur); put(from + (h - from) * ease(k));
-    if(k < 1) CHKB.raf = requestAnimationFrame(step); else { CHKB.anim = false; if(done) done(); } }); }
+/* Höhe des Chat-Inhalts setzen – gleitend wie die iOS-Tastatur, aber OHNE die Höhe Bild für Bild zu ändern (Ferdinand 09.12.2026:
+   „ruckelt beim Öffnen/Schließen der Tastatur“). Ursache war: Höhe per rAF in jedem Bild neu → jedes Bild Neuaufbau des ganzen
+   Verlaufs (Layout + Unschärfe-Kopf) und scrollTop – auf dem iPhone läuft das hinter der Tastatur her. REGEL TASTATUR-FLÜSSIG:
+   Endlage SOFORT einmal setzen (Höhe, Ende des Verlaufs), dann nur per transform von der alten sichtbaren Lage gleiten (FLIP),
+   Dauer/Kurve wie die Tastatur (--kbease). Läuft schon eine Bewegung, geht es von der gerade sichtbaren Lage weiter. */
+function chMvEls(conv, box){ var kids = [].slice.call(conv.children), i = kids.indexOf(box); return kids.slice(i + 1).filter(function(x){ return !x.hidden && x.getClientRects().length; }); }
+function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); CHKB.shOn = false;
+  var conv = el.querySelector(".ch-conv"), box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
+  var end = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  var all = conv ? chMvEls(conv, box) : []; if(end) all.push(box);
+  var b0 = all.map(function(x){ return x.getBoundingClientRect().bottom; });   // sichtbare Lage vorher (mit laufender Verschiebung)
+  all.concat(box ? [box] : []).forEach(function(x){ x.style.transition = "none"; x.style.transform = ""; }); if(box) box.style.marginTop = "";
+  if(apply) apply();   // Klassen/Verschiebung (offsetTop) erst NACH der Messung ändern
+  CHKB.cur = h; el.style.setProperty("--chh", Math.round(h)+"px"); if(end) box.scrollTop = box.scrollHeight;   // Endlage: einmal Layout
+  var fin = function(){ all.forEach(function(x){ x.style.transition = ""; x.style.transform = ""; });
+    if(box && box.style.marginTop){ box.style.marginTop = ""; if(end) box.scrollTop = box.scrollHeight; } CHKB.anim = false; if(done) done(); };
+  if(!conv || !dur || reduceMotion || !all.length){ fin(); return; }
+  var b1 = all.map(function(x){ return x.getBoundingClientRect().bottom; });
+  // Verlauf wird kürzer (Tastatur geht auf) und steht am Ende: oben vorübergehend verlängern, damit er mitgleiten kann, ohne oben eine Lücke zu zeigen
+  if(end){ var db = b0[b0.length-1] - b1[b1.length-1]; if(db > 1){ box.style.marginTop = (-db).toFixed(1)+"px"; box.scrollTop = box.scrollHeight; b1[b1.length-1] = box.getBoundingClientRect().bottom; } }
+  var mv = false; all.forEach(function(x, k){ var d = b0[k] - b1[k]; if(Math.abs(d) >= 1) mv = true; x.style.transform = "translate3d(0,"+d.toFixed(1)+"px,0)"; });
+  if(!mv){ fin(); return; }
+  void conv.offsetWidth;
+  all.forEach(function(x){ x.style.transition = "transform "+dur+"ms var(--kbease,cubic-bezier(.38,.7,.125,1))"; x.style.transform = "translate3d(0,0,0)"; });
+  CHKB.anim = true;   // „in Bewegung“ (Abfrage alle 200 ms wartet, Tests warten darauf)
+  CHKB.st = setTimeout(fin, dur + 40); }
 function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualViewport, de = document.documentElement;
   var typ = chTyping() && !!vv;
-  if(!typ){ if(!CHKB.on) return; CHKB.on = false; clearTimeout(CHKB.t); de.style.removeProperty("--chtop"); document.body.classList.remove("chkb"); el.style.setProperty("--cht", "0px");
+  if(!typ){ if(!CHKB.on) return; CHKB.on = false; clearTimeout(CHKB.t);
+    var unt = function(){ de.style.removeProperty("--chtop"); document.body.classList.remove("chkb"); el.style.setProperty("--cht", "0px"); };
     var off = function(){ if(CHKB.on) return; CHKB.cur = 0; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); };
     // Tastatur geht zu: Eingabe gleitet mit ihr nach unten
     // Ziel = volle Höhe minus unterem Sicherheitsrand: dann steht die Eingabe am Ende genau dort, wo sie ohne Tastatur steht (kein Nachrücken)
-    if(chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, el.clientHeight - chSafeB(), 260, off); else { cancelAnimationFrame(CHKB.raf); off(); }
+    if(chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, el.clientHeight - chSafeB(), 250, off, unt); else { cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); unt(); off(); }
     return; }
   var first = !CHKB.on;
   if(first){ CHKB.on = true; CHKB.h0 = el.clientHeight || innerHeight; CHKB.got = vv.height < CHKB.h0 - 120; clearTimeout(CHKB.t);
@@ -13857,25 +13871,11 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   if(!CHKB.got && vv.height < CHKB.h0 - 120){ CHKB.got = true; }
   var h = CHKB.got ? vv.height : Math.min(vv.height, chKbGuess()), t = CHKB.got ? Math.max(0, vv.offsetTop) : 0;
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
-  el.classList.add("kbt"); document.body.classList.add("chkb");
-  el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px");
-  if(Math.abs((CHKB.cur || 0) - h) >= 1){ if(first || (CHKB.anim && !CHKB.shOn) || !CHKB.cur) chSetH(el, h, first ? 300 : 200, null, first); else chShift(el, h); }
+  var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");
+    el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px"); };
+  if(Math.abs((CHKB.cur || 0) - h) >= 1) chSetH(el, h, first ? 300 : 260, null, put); else put();
   if(el.scrollTop) el.scrollTop = 0; }
-/* Tastatur ändert bei offener Eingabe ihre Höhe (Emoji-/Genmoji-Tastatur, Wortvorschläge): Höhe sofort setzen und die untere Leiste
-   (Eingabe, Antwort-/Vorschlagsleisten, bei Verlauf am Ende auch die Nachrichten) nur per transform weich nachführen – kein Neuaufbau
-   des Verlaufs in jedem Bild, das hat auf dem iPhone gezuckt (Ferdinand 07.12.2026). Kommt mitten in der Bewegung eine neue Höhe,
-   geht es von der gerade sichtbaren Lage aus weiter. */
-function chShift(el, h){ var from = CHKB.cur, d = from - h, box = $("chMsgs"), conv = el.querySelector(".ch-conv"); if(!conv) return;
-  var end = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 80, kids = [].slice.call(conv.children), i = kids.indexOf(box);
-  var els = kids.slice(i + 1).filter(function(x){ return !x.hidden; }); if(end) els.push(box);
-  var cur = els.map(function(x){ try { return new DOMMatrix(getComputedStyle(x).transform).m42 || 0; } catch(e){ return 0; } });
-  CHKB.cur = h; el.style.setProperty("--chh", Math.round(h)+"px"); if(end) box.scrollTop = box.scrollHeight;
-  if(reduceMotion || Math.abs(d) < 2){ els.forEach(function(x){ x.style.transition = ""; x.style.transform = ""; }); return; }
-  els.forEach(function(x, k){ x.style.transition = "none"; x.style.transform = "translate3d(0,"+(d + cur[k]).toFixed(1)+"px,0)"; });
-  void conv.offsetWidth;
-  els.forEach(function(x){ x.style.transition = "transform .28s cubic-bezier(.25,.8,.3,1)"; x.style.transform = ""; });
-  CHKB.anim = CHKB.shOn = true;   // „in Bewegung“ (Abfrage alle 200 ms wartet, Tests warten darauf)
-  clearTimeout(CHKB.st); CHKB.st = setTimeout(function(){ els.forEach(function(x){ x.style.transition = ""; }); if(CHKB.shOn){ CHKB.shOn = false; CHKB.anim = false; } }, 320); }
+/* Tastatur ändert bei offener Eingabe ihre Höhe (Emoji-/Genmoji-Tastatur, Wortvorschläge): läuft ebenfalls über chSetH (nur transform). */
 // iOS scrollt beim Fokus auch Behälter mit overflow:hidden, um das Feld zu zeigen – die Chat-Fläche selbst bleibt immer oben
 document.addEventListener("scroll", function(e){ var el = e.target; if(el && el.id==="chView" && el.classList.contains("conv") && el.scrollTop) el.scrollTop = 0; }, true);
 if(window.visualViewport){ ["resize", "scroll"].forEach(function(n){ window.visualViewport.addEventListener(n, function(){ if(CHKB.on) chVV(); }); }); }
