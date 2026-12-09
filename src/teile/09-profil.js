@@ -1125,7 +1125,30 @@ function avFull(src){
 document.addEventListener("click", function(e){ var t = e.target.closest && e.target.closest(AVTAP); if(!t || !t.getAttribute("src")) return; e.preventDefault(); e.stopPropagation(); avFull(t.getAttribute("src")); }, true);
 document.addEventListener("change", function(e){ if(e.target.id==="avIn" && e.target.files && e.target.files[0]){ setAvatar(e.target.files[0]); e.target.value = ""; } });
 // Neuaufbau bei offenem Fenster (z. B. neue Daten): gleiche Ansicht ohne erneutes Aufklappen und ohne Sprung nach oben
-function accPageHTML(v){ return v==="main" ? accMainHTML() : accSubHTML(v); }
+function accPageHTML(v){ return accTidy(v==="main" ? accMainHTML() : accSubHTML(v), v); }
+/* Einstellungen im Entwurf A „Ruhige Inseln“ (Ferdinand 09.12.2026): großer Titel unter dem Zurück-Knopf (klein im Kopf erst beim Scrollen),
+   kurze, gleich hohe Zeilen. Erklärungen von Schaltern, Auswahl und Unterseiten stehen als leise Fußnote unter der Insel (.ag-fn);
+   kurze Werte (z. B. Benutzername) rechts in der Zeile (.ag-val). Hauptseite: Zeilen ohne Unterzeile. Nachbearbeitung des fertigen HTML,
+   damit jede Unterseite automatisch passt – neue Zeilen brauchen nichts Eigenes. */
+function accTidy(html, v){
+  var t = document.createElement("template"); t.innerHTML = html; var c = t.content.querySelector(".ag-card.ag-pg"); if(!c) return html;
+  var top = c.querySelector(":scope > .ag-pgtop"), tt = top && top.querySelector(".chi-tt"), nm = v==="main" ? "Einstellungen" : tt ? tt.textContent : "";
+  if(tt){ tt.textContent = nm; var big = document.createElement("h2"); big.className = "ag-big"; big.textContent = nm; top.after(big); }
+  [].forEach.call(c.querySelectorAll(".ag-grp:not(.ag-out)"), function(g){ accTidyGrp(g, v); });
+  return t.innerHTML; }
+function accTidyGrp(g, v){ var fn = [];
+    [].forEach.call(g.querySelectorAll(":scope > .ag-row"), function(r){ var sm = r.querySelector(":scope > span:not(.ag-ic) > small"); if(!sm) return;
+      var nav = r.classList.contains("ag-nav") || !!r.querySelector(":scope > .chev"), sw = r.getAttribute("role")==="switch" || !!r.querySelector(".ag-seg");
+      if(!nav && !sw) return;
+      if(nav && v==="main"){ sm.remove(); return; }
+      var tx = sm.textContent.trim(), b = r.querySelector(":scope > span:not(.ag-ic) > b");
+      if(nav && tx.length <= 22){ var val = document.createElement("span"); val.className = "ag-val"; val.textContent = tx; sm.remove(); var ch = r.querySelector(":scope > .chev"); if(ch) ch.before(val); else r.appendChild(val); return; }
+      sm.remove(); if(tx) fn.push([b ? b.textContent.trim() : "", tx]); });
+    if(fn.length){ var p = document.createElement("p"); p.className = "ag-fn";
+      p.innerHTML = fn.map(function(f){ return fn.length > 1 && f[0] ? "<span><b>"+esc(f[0])+":</b> "+esc(f[1])+"</span>" : "<span>"+esc(f[1])+"</span>"; }).join("");
+      g.after(p); g.classList.add("ag-hasfn"); } }
+// Großer Titel → klein im Kopf, sobald er beim Scrollen unter dem Kopf verschwindet
+document.addEventListener("scroll", function(e){ var c = e.target; if(!c || c.nodeType!==1 || !c.matches(".ag-card.ag-pg")) return; var on = c.scrollTop > 34; if(c.classList.contains("ag-scr")!==on) c.classList.toggle("ag-scr", on); }, {capture:true, passive:true});
 // Kopie der Konto-Ebene für Übergänge (ohne IDs, nicht bedienbar, gleiche Scrollstelle)
 function accGhost(el, cls){ var gh = el.cloneNode(true); gh.removeAttribute("id"); gh.removeAttribute("hidden"); gh.classList.remove("fx-in", "fx-fade"); gh.className += " acpg-gh "+cls; gh.setAttribute("aria-hidden", "true"); gh.inert = true;
   [].forEach.call(gh.querySelectorAll("[id],[for]"), function(n){ n.removeAttribute("id"); n.removeAttribute("for"); }); var oc = el.querySelector(":scope > .ag-card"), sc = oc ? oc.scrollTop : 0;

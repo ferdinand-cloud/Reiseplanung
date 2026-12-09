@@ -11434,7 +11434,7 @@ await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm /
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__pb = pushBrauchtHome; window.__db0 = fbDb; window.__ps = [];
     PUSH.cfg = true; PUSH.vapid = ""; PUSH.on = false; closeMenus(); accView = "s-mitt"; openSettings(); true`); await page.waitForTimeout(700);
-  const row = () => rp(`($("pushRows") || {}).textContent || ""`);
+  const row = () => rp(`(function(){ var e = $("pushRows"); if(!e) return ""; var n = e.nextElementSibling; return e.textContent+(n && n.classList.contains("ag-fn") ? " "+n.textContent : ""); })()`);   // Entwurf A: Erklärung als Fußnote
   ok(/Sperrbildschirm/.test(await row()) && /noch nicht verfügbar/.test(await row()), "Ohne Schlüssel nicht als „noch nicht verfügbar“: "+await row());
   // Schlüssel da, aber Safari-Tab auf dem iPhone → Hinweis Home-Bildschirm
   await rp(`PUSH.vapid = "BOz"; pushBrauchtHome = function(){ return true; }; refreshPushRows(); true`);
@@ -11625,7 +11625,7 @@ await test("Konto-Seite: von rechts herein, Zurück nach rechts weg, Profil bear
   ok(await rp(`var c = document.querySelector("#acctPop > .ag-card.ag-pg"); $("acctPop").classList.contains("acpg") && !!c && getComputedStyle(c).animationName==="acpgIn"`), "Konto kommt nicht als Seite von rechts");
   await page.waitForTimeout(800);
   ok(await rp(`var r = document.querySelector("#acctPop > .ag-card").getBoundingClientRect(); r.left===0 && r.top===0 && Math.round(r.width)===innerWidth && Math.round(r.height)===innerHeight`), "Konto-Seite füllt nicht den Bildschirm");
-  ok(await rp(`var t = document.querySelector("#acctPop .ag-pgtop"); !!t && !!t.querySelector("[data-act=acctclose] svg") && /Konto/.test(t.textContent) && !document.querySelector("#acctPop .ag-x")`), "Kopf mit Zurück-Pfeil und Titel fehlt (oder altes × noch da)");
+  ok(await rp(`var t = document.querySelector("#acctPop .ag-pgtop"); !!t && !!t.querySelector("[data-act=acctclose] svg") && /Einstellungen/.test(t.textContent) && !document.querySelector("#acctPop .ag-x")`), "Kopf mit Zurück-Pfeil und Titel fehlt (oder altes × noch da)");
   ok(!(await rp(`!!document.querySelector("#acctPop .ag-edit")`)), "Stift neben dem Namen ist noch da");
   ok(await rp(`["s-konto","s-priv","s-daten","s-hilfe"].every(function(v){ return !!document.querySelector('#acctPop .ag-nav[data-v="'+v+'"]'); }) && !document.querySelector("#acctPop [data-act=errsend]")`), "Hauptseite zeigt nicht die kurzen Bereichszeilen (Entwurf B)");
   await shot("konto-seite");
@@ -11883,6 +11883,19 @@ await test("Schalter wie iOS (09.12.): 51 × 31, nur der Schalter reagiert (Zeil
   ok(s1.on!==was && s1.an.indexOf("transform") > -1 && s1.an.indexOf("background-color") > -1 && /switch/.test(s1.log), "Knopf gleitet nach dem Neuzeichnen nicht per CSS-Übergang: "+JSON.stringify(s1));
   // Dehnen beim Drücken: Mitte als Ursprung, kein Wechsel beim Umschalten
   ok(await rp(`getComputedStyle(document.querySelector('#acctPop .sw-mini'), "::after").transformOrigin.indexOf("13.5px") === 0`), "Knopf dehnt sich nicht aus der Mitte");
+});
+
+await test("Einstellungen Entwurf A (09.12.): großer Titel, Zeilen einzeilig, Erklärung als Fußnote unter der Insel, Überschriften ohne Großbuchstaben, Titel im Kopf erst beim Scrollen", async () => {
+  await seed(); await rp(`PROF = {name:"ich"}; accView = "main"; openSettings(); true`); await page.waitForTimeout(700);
+  const m = await rp(`(function(){ var c = document.querySelector("#acctPop .ag-card.ag-pg"); return {big:(c.querySelector(".ag-big")||{}).textContent, sm:c.querySelectorAll(".ag-navg small").length, ttop:getComputedStyle(c.querySelector(".chi-tt")).opacity}; })()`);
+  ok(m.big==="Einstellungen" && m.sm===0 && m.ttop==="0", "Hauptseite nicht im Entwurf A: "+JSON.stringify(m));
+  await rp(`accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
+  const r = await rp(`(function(){ var c = document.querySelector("#acctPop .ag-card.ag-pg"), row = c.querySelector("[data-act=recshare]"), g = row.closest(".ag-grp"), fn = g.nextElementSibling, lb = c.querySelector(".ag-lbl");
+    return {small:!!row.querySelector("small"), h:Math.round(row.getBoundingClientRect().height), fn:!!fn && fn.classList.contains("ag-fn") && /Entdecken/.test(fn.textContent), tt:getComputedStyle(lb).textTransform}; })()`);
+  ok(!r.small && r.h <= 56 && r.fn && r.tt==="none", "Unterseite nicht im Entwurf A: "+JSON.stringify(r));
+  await rp(`var c = document.querySelector("#acctPop .ag-card.ag-pg"); c.scrollTop = 200; true`); await page.waitForTimeout(400);
+  ok(await rp(`getComputedStyle(document.querySelector("#acctPop .chi-tt")).opacity==="1"`), "Titel erscheint beim Scrollen nicht im Kopf");
+  await shot("einstellungen-a");
 });
 
 await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto einmal, Freunde nie einzeln gezählt, Liste für den Creator", async () => {

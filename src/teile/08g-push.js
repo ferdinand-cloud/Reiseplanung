@@ -82,7 +82,8 @@ function pushRowsHTML(){
   if(on) h += "<div class=\"ag-row ag-theme\" id=\"pushPv\"><span class=\"ag-ic\">"+ic("eye")+"</span><span><b>Vorschau</b><small>Was auf dem Sperrbildschirm steht</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Vorschau\">"+[["text","Text"],["name","Nur Name"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"pushpv\" data-v=\""+o[0]+"\" aria-checked=\""+(pushPv()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>";
   return h+"</div>";
 }
-function refreshPushRows(){ var el = $("pushRows"); if(el) el.outerHTML = pushRowsHTML(); }
+function refreshPushRows(){ var el = $("pushRows"); if(!el) return; var fn = el.nextElementSibling; if(fn && fn.classList.contains("ag-fn")) fn.remove();
+  el.outerHTML = pushRowsHTML(); el = $("pushRows"); if(el && el.closest(".ag-pg") && typeof accTidyGrp==="function") accTidyGrp(el, "s-mitt"); }   // Einstellungen Entwurf A: Erklärung als Fußnote
 /* Tipp auf eine Mitteilung: der Service Worker meldet die Unterhaltung (offene App) oder öffnet …/?chat=ID */
 function pushOpenChat(cid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || ""))) return; var n = 0;
   (function tryOpen(){ if(acct.user && typeof CH!=="undefined" && CH.got && CH.byId[cid]){ openChPage(cid); return; } if(++n < 120) setTimeout(tryOpen, 250); })(); }
