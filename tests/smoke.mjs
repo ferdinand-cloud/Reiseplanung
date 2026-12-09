@@ -3450,7 +3450,8 @@ await test("ÖPNV nach Kartenausschnitt: Zeitlimit und Fehler statt endlosem Lad
   await page.waitForFunction(() => window.__rp("vtStat().load===0 && vtStat().err > 0 && DEST.st.nb==='err'"), null, {timeout:30000});
   ok(n >= 4, "Ersatzserver wird nicht versucht ("+n+" Abfragen)");
   ok(await rp(`Object.keys(VT.fail).some(function(k){ return VT.fail[k] > VTBACK.length; })`), "Ausgelasteter Server wird nicht mit Pause erneut gefragt");
-  ok(await page.locator("#lTrDyn [data-act=dretry]").isVisible() && await rp(`!$("nbErr").hidden && !!$("nbErr").querySelector("[data-act=dretry]")`), "Fehlermeldung mit „Erneut versuchen“ fehlt"); // #nbErr: im Karten-Menü hinter dem ÖPNV-Bereich
+  ok(await page.locator("#lTrDyn [data-act=dretry]").isVisible(), "Fehlermeldung mit „Erneut versuchen“ im ÖPNV-Bereich fehlt");
+  ok(await rp(`!$("nbErr") && !/kamen nicht an/.test($("layers").textContent)`), "Bezirke-Fehlerhinweis steht wieder im Karten-Menü (Ferdinand 09.12.2026: keine Meldung)");
   await shot("ziel-fehler");
   // abgebrochene Abfrage mit unvollständigen Daten: Fehler, nichts gespeichert
   mode = "remark"; await click("#lTrDyn [data-act=dretry]");
@@ -5811,6 +5812,19 @@ await test("Karte bleibt stehen: Reise-Menü › Planer/Einstellungen öffnen un
     ok(dz < 0.01 && dl < 1e-6, act+": Karte bewegt sich beim Öffnen/Schließen (Zoom ±"+dz.toFixed(3)+", Mitte ±"+dl.toExponential(1)+")");
     ok(await visible("#tripMenu"), act+": Reise-Menü nach dem Schließen nicht wieder offen");
   }
+});
+
+await test("Karten-Menü öffnet ruhig: kein Bezirke-Hinweis, Menü springt nicht, wenn das Laden der Bezirke scheitert (Ferdinand 09.12.2026)", async () => {
+  await seed();
+  await click("#layersBtn"); await page.waitForTimeout(1500);
+  ok(await visible("#layers"), "Karten-Menü öffnet nicht");
+  // Lage der Oberkante Bild für Bild, während das Laden der Bezirke scheitert
+  const tops = await page.evaluate(() => new Promise(res => { const el = document.getElementById("layers"), a = []; let n = 0;
+    (function f(){ a.push(el.getBoundingClientRect().top); if(n++===3) window.__rp(`var o = DEST; DEST = {n:"Lissabon", nb:null, st:{nb:"err"}}; try { applyNb(); } finally { DEST = o; } true`); if(n < 40) requestAnimationFrame(f); else res(a); })(); }));
+  const d = Math.max(...tops) - Math.min(...tops);
+  ok(d < 0.5, "Karten-Menü verschiebt sich um "+d.toFixed(1)+" px, wenn das Laden der Bezirke scheitert");
+  ok(await rp(`!/kamen nicht an|Erneut versuchen/.test($("layers").textContent) && !$("layers").querySelector("[data-act=dretry]")`), "Meldung oder „Erneut versuchen“ im Karten-Menü");
+  await rp(`applyNb(); closeMenus(); true`);
 });
 
 await test("Reise löschen über Reisekachel › Reise-Einstellungen; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {

@@ -6,6 +6,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Karten-Menü (Knopf rechts unten) springt nach dem Öffnen kurz nach oben
+
+**Meldung:** Ferdinand 16:48 UTC (Punkt 2): Das Menü mit ÖPNV, Besuchte, Fotospots … springt nach dem Öffnen kurz nach oben, vermutlich wegen des Hinweises unter „Bezirk hervorheben“ („Viele Bezirke von Lissabon kamen nicht an …“ + „Erneut versuchen“).
+
+**Ursache:** `#layers` ist auf dem Telefon unten verankert (`bottom:0`, Höhe nach Inhalt). `applyNb` blendete `#nbErr` ein, sobald das Laden der Bezirke scheiterte – das passiert oft erst nach dem Öffnen. Der Hinweis machte das Menü höher, die Oberkante sprang nach oben. Gemessen (rAF): ohne Hinweis steht die Oberkante nach dem Einfahren fest.
+
+**Lösung:** `#nbErr` samt „Erneut versuchen“ entfernt (Ferdinand: keine Meldung), im Auswahlfeld steht bei Fehler „Keine Bezirke gefunden“ statt „Nicht geladen“. Der Schalter „Bezirk hervorheben“ bleibt.
+
+**Version:** v960. **Test:** „Karten-Menü öffnet ruhig …“ (Oberkante Bild für Bild, während das Laden scheitert).
+
 ## 09.12.2026 · Reise-Menü › Planer oder Reiseeinstellungen schließen: Globus zoomt heraus und wieder hinein
 
 **Meldung:** Ferdinand 16:48 UTC (Punkt 1): Oben in der Kartenansicht Reise antippen → Reise-Menü → Reiseeinstellungen (× oben rechts) oder Planer schließen: der Globus zoomt aus der Reise heraus und wieder hinein. Die Karte soll stehen bleiben (auch nach Änderungen im Planer, Entscheidung 16:50).

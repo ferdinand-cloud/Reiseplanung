@@ -8262,7 +8262,6 @@ body.k2e #dcView .dc-end{padding:20px 16px calc(var(--nbs) + 20px)}
   <label><input type="checkbox" id="lNb"><span class="sw" style="background:repeating-linear-gradient(90deg,var(--hi) 0 4px,transparent 4px 7px)"></span>Bezirke</label>
   <h4 style="margin-top:4px">Bezirk hervorheben</h4>
   <select id="nbAdd" aria-label="Bezirk hervorheben"></select>
-  <p class="note dnote" id="nbErr" hidden></p>
   <div class="hl-list" id="nbList"></div>
 </div>
 <div class="laysub" id="laySub" hidden role="dialog" aria-labelledby="lsT"><div class="ls-hd"><span class="ls-grip" aria-hidden="true"></span><button type="button" class="ls-bk" data-act="lsback" aria-label="Zurück" title="Zurück" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg></button><button type="button" class="ls-x" data-act="lsback" aria-label="Schließen" title="Schließen">×</button><b id="lsT"></b><span></span></div><span class="ls-h" id="lsH"></span><div class="ls-b" id="lsB"></div></div>
@@ -20638,9 +20637,9 @@ function saveNb(){ lsSet(NBKEY, JSON.stringify(Object.keys(nbHi))); }
 function applyNb(){
   var on = {}; nbActive().forEach(function(n){ on[n] = 1; });
   if(mapReady){ var f = ["in", ["get","n"], ["literal", Object.keys(on)]]; map.setFilter("nb-fill", f); map.setFilter("nb-hi", f); if(typeof applyPoi==="function") applyPoi(); }
-  var d = typeof DEST!=="undefined" && DEST, opts = "<option value=\"\">"+(d && !d.nb ? (d.st.nb==="err" ? "Nicht geladen" : d.st.nb==="off" ? "Bezirke laden, sobald du online bist" : "Bezirke werden geladen …") : d && !NB.length ? "Keine Bezirke gefunden" : "Bezirk wählen …")+"</option>";
-  var ne = $("nbErr"), nm = d && !d.nb && d.st.nb==="err";
-  ne.hidden = !nm; ne.innerHTML = nm ? "Bezirke von "+esc(d.n || "diesem Ziel")+" kamen nicht an (Server ausgelastet oder zu viele Daten). <button type=\"button\" class=\"btn g s\" data-act=\"dretry\" data-p=\"nb\">Erneut versuchen</button>" : "";
+  var d = typeof DEST!=="undefined" && DEST, opts = "<option value=\"\">"+(d && !d.nb ? (d.st.nb==="err" ? "Keine Bezirke gefunden" : d.st.nb==="off" ? "Bezirke laden, sobald du online bist" : "Bezirke werden geladen …") : d && !NB.length ? "Keine Bezirke gefunden" : "Bezirk wählen …")+"</option>";
+  // Kein Hinweis „Bezirke kamen nicht an“ + „Erneut versuchen“ mehr unter „Bezirk hervorheben“: er kam nach dem Öffnen dazu und schob das
+  // unten verankerte Karten-Menü nach oben (Ferdinand 09.12.2026: „Menü öffnet sich ruhig, klappt das Laden nicht, erscheint keine Meldung“)
   var grp = d ? NB.map(function(x){ return x.b; }).filter(function(b, i, a){ return a.indexOf(b)===i; }) : ["Manhattan","Brooklyn","Queens"];
   grp.forEach(function(b){
     var o = NB.filter(function(x){ return x.b===b; }).map(function(x){ return x.n; }).sort(natCmp).map(function(n){ return "<option value=\""+esc(n)+"\""+(nbHi[n]?" disabled":"")+">"+esc(n)+"</option>"; }).join("");
