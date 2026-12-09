@@ -7749,3 +7749,17 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .ch-vw i{transition:opacity .15s,background-color .15s}
 /* Effekte Schritt 5 – Karte: Leinwand für Route zeichnen / Punkte ploppen / Nadel (über der Grafikkarte, unter dem SVG-Overlay) */
 .fx-map{position:absolute;left:0;top:0;pointer-events:none;z-index:1}
+/* Effekte Schritt 6 – Schalter wie iOS 26 (R3-7): Fläche blau, Knopf gleitet federnd, beim Drücken dehnt er sich zur hellen Glaslinse */
+.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw,.an-tgl.on,.frl-sw[aria-checked="true"]{background:var(--accent)}
+.sw-mini,.sw2,.nw-zt .sw,.an-tgl,.frl-sw{transition:background-color .3s ease}
+.sw-mini::after,.sw2::after,.nw-zt .sw::after,.an-tgl i,.frl-sw i{transition:transform .42s cubic-bezier(.3,1.25,.5,1),scale .25s cubic-bezier(.3,1.25,.5,1),background-color .2s,box-shadow .2s;transform-origin:0 50%}
+:is(.sw-mini.on,.tf-opt[aria-checked="true"] .sw2,.lo-list [aria-checked="true"] .sw2,.nw-zt[aria-checked=true] .sw)::after,:is(.an-tgl.on,.frl-sw[aria-checked="true"]) i{transform-origin:100% 50%}
+:is([role=switch],.tf-opt,.frl-sw,.an-tgl):active :is(.sw-mini,.sw2,.sw)::after,:is([role=switch],.an-tgl,.frl-sw):active i,.frl-sw:active i,.an-tgl:active i{scale:1.28 1;background-color:rgba(255,255,255,.72);box-shadow:0 0 0 .5px rgba(255,255,255,.9) inset,0 2px 8px rgba(0,0,0,.22)}
+@media (prefers-reduced-motion:reduce){.sw-mini::after,.sw2::after,.nw-zt .sw::after,.an-tgl i,.frl-sw i{transition:none}}
+/* Effekte Schritt 6 – Kopiert-Haken (R3-2), Fehlerfeld (R2-3) */
+.fx-ok{color:var(--accent) !important}
+.fx-bad{box-shadow:0 0 0 1.5px #C4584F !important;border-color:#C4584F !important}
+.gi-row:has(.fx-bad){box-shadow:inset 0 0 0 1.5px #C4584F}
+.gi-row .fx-bad{box-shadow:none !important}
+/* Effekte Schritt 6 – weich überblenden (View Transitions): Dauer je Anlass über --vtd */
+::view-transition-old(root),::view-transition-new(root){animation-duration:var(--vtd,.3s);animation-timing-function:ease}

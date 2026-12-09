@@ -734,6 +734,42 @@ await test("Effekte: Ortskarte seitlich wischen – links nächster, rechts vori
   ok(await rp(`(function(){ var a = fxFling(400, 5), b = fxFling(400, 0); return a < b && a >= .16; })()`), "Schwung verkürzt die Fahrt nicht");
 });
 
+await test("Effekte: Schalter gleitet federnd auch nach Neuzeichnen (blau), Kopiert = Haken im Knopf statt Meldung, Fehler lässt das Feld schütteln und rot umrandet bis zur Korrektur", async () => {
+  await seed(); await page.waitForTimeout(300);
+  await rp(`(function(){ var d = document.createElement("div"); d.id = "fxT"; d.style.cssText = "position:fixed;left:20px;top:200px;z-index:99999;background:#fff;padding:10px";
+    d.innerHTML = '<button type="button" role="switch" data-act="fxtsw" aria-checked="false" style="display:flex;gap:8px;padding:8px"><span>Test</span><em class="sw-mini"></em></button>' +
+      '<button type="button" id="fxCp" class="btn g s"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor"><path d="M5 5h10v10H5z"/></svg></button>' +
+      '<form id="fxF"><input id="fxIn" value="x"></form>';
+    document.body.appendChild(d);
+    // Schalter wird beim Antippen neu gezeichnet (wie die Einstellungen)
+    d.addEventListener("click", function(e){ var b = e.target.closest("[data-act=fxtsw]"); if(!b) return; var on = b.getAttribute("aria-checked")!=="true";
+      b.outerHTML = '<button type="button" role="switch" data-act="fxtsw" aria-checked="'+on+'" style="display:flex;gap:8px;padding:8px"><span>Test</span><em class="sw-mini'+(on ? ' on' : '')+'"></em></button>'; });
+    return true; })()`);
+  await rp(`FXLOG.length = 0; true`);
+  await page.tap("#fxT [data-act=fxtsw]");
+  await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("switch") > -1`), null, {timeout:2000}).catch(() => {});
+  const sw = await rp(`(function(){ var t = document.querySelector("#fxT .sw-mini"); return {log:FXLOG.join(), on:t.classList.contains("on"), anim:t.getAnimations({subtree:true}).length, bg:getComputedStyle(t).backgroundColor, acc:getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()}; })()`);
+  ok(/switch/.test(sw.log) && sw.on && sw.anim > 0, "Schalter springt nach dem Neuzeichnen: "+JSON.stringify(sw));
+  await page.waitForFunction(() => window.__rp(`!document.querySelector("#fxT .sw-mini").getAnimations({subtree:true}).length`), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(400);
+  ok(await rp(`(function(){ var t = document.querySelector("#fxT .sw-mini"), c = getComputedStyle(t).backgroundColor, x = document.createElement("i"); x.style.color = "var(--accent)"; document.body.appendChild(x); var a = getComputedStyle(x).color; x.remove(); return c===a; })()`), "Fläche des Schalters an nicht blau");
+  // Kopiert: Haken im gedrückten Knopf, keine Meldung, nach ~1,5 s wieder das Symbol
+  await page.tap("#fxCp"); await rp(`toast("Link kopiert", false); true`);
+  const cp = await rp(`({ok:$("fxCp").classList.contains("fx-ok"), chk:!!$("fxCp").querySelector(".fx-oksvg"), toast:!!($("toast") && !$("toast").hidden && /kopiert/.test($("toast").textContent) && getComputedStyle($("toast")).visibility!=="hidden" && $("toast").classList.contains("on"))})`);
+  ok(cp.ok && cp.chk && !cp.toast, "Kopiert nicht als Haken im Knopf: "+JSON.stringify(cp));
+  await page.waitForTimeout(1650);
+  ok(await rp(`!$("fxCp").classList.contains("fx-ok") && !$("fxCp").querySelector(".fx-oksvg") && !!$("fxCp").querySelector("svg path[d^='M5']")`), "Symbol kommt nicht zurück");
+  // ohne Knopf bleibt die Meldung
+  await rp(`FXLB = null; FXLOG.length = 0; toast("Kopiert", false); true`);
+  ok(await rp(`FXLOG.indexOf("copied") < 0`), "Ohne Knopf trotzdem Haken statt Meldung");
+  // Fehlerzeile: Feld davor schüttelt und bleibt rot umrandet bis zur Eingabe
+  await rp(`FXLOG.length = 0; $("fxF").insertAdjacentHTML("beforeend", '<p class="err" role="alert">Bitte einen Namen eingeben</p>'); true`);
+  await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("shake") > -1`), null, {timeout:2000}).catch(() => {});
+  ok(await rp(`$("fxIn").classList.contains("fx-bad") && FXLOG.indexOf("shake") > -1`), "Feld schüttelt nicht / nicht rot umrandet");
+  await page.focus("#fxIn"); await page.keyboard.type("a");
+  ok(await rp(`!$("fxIn").classList.contains("fx-bad")`), "Rote Umrandung bleibt nach der Korrektur");
+  await rp(`$("fxT").remove(); true`);
+});
+
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   let c = await symCheck();
@@ -12171,12 +12207,14 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
   await click("#layersBtn"); await layK2();
   await laySet("lTr", true); await page.waitForTimeout(150);
-  const r0 = await page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join(); });
+  const r0 = await page.evaluate(() => { const l = document.getElementById("layers"); return [l.offsetLeft, l.offsetTop, l.offsetWidth].join(); });
   await page.locator("#lKbs [data-k=tr]").click(); await page.waitForTimeout(150);
   await page.evaluate(() => Promise.all(document.getElementById("laySub").getAnimations().map(a => a.finished.catch(() => {}))));
-  // Ferdinand 08.12. (IMG_3285): Karten-Menü dahinter bleibt genau so stehen (nicht schmaler, nicht verschoben)
-  const r1 = await page.evaluate(() => { const l = document.getElementById("layers"), r = l.getBoundingClientRect(); return [r.left, r.top, r.width].map(Math.round).join()+"|"+getComputedStyle(l).transform; });
-  ok(r1===r0+"|none", "Karten-Menü verändert sich beim Öffnen des Filter-Bereichs: "+r0+" → "+r1);
+  // Ferdinand 08.12. (IMG_3285): Karten-Menü dahinter bleibt an seinem Platz (Aufbau nicht schmaler, nicht verschoben);
+  // seit 09.12. (Effekte R6-7) tritt es als Stapel leicht zurück (~93 %, etwas höher, dunkler) – nur optisch, der Aufbau bleibt gleich
+  await page.waitForFunction(() => window.__rp(`$("layers").hasAttribute("data-stk")`), null, {timeout:2000}).catch(() => {});
+  const r1 = await page.evaluate(() => { const l = document.getElementById("layers"); return [l.offsetLeft, l.offsetTop, l.offsetWidth].join()+"|"+l.hasAttribute("data-stk"); });
+  ok(r1===r0+"|true", "Karten-Menü verändert sich beim Öffnen des Filter-Bereichs (oder tritt nicht als Stapel zurück): "+r0+" → "+r1);
   const g = await page.evaluate(() => { const s = document.getElementById("laySub"), r = s.getBoundingClientRect(), l = document.getElementById("layers").getBoundingClientRect();
     return {vis:!s.hidden && r.height > 0, t:document.getElementById("lsT").textContent, inS:s.contains(document.getElementById("lTrGrp")), b:Math.round(r.bottom), H:innerHeight, top:Math.round(r.top), lt:Math.round(l.top), lay:!document.getElementById("layers").hidden,
       hl:[...document.querySelectorAll("#lKbs .lyk.sub [data-k]")].map(e => e.getAttribute("data-k"))}; });
@@ -12201,7 +12239,8 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   // Wünsche: Kategorien im Bereich; Tipp aufs Karten-Menü dahinter schließt nur den Bereich (schaltet nichts um)
   await laySet("lWish", true); await laySet("lPoi", true); await page.waitForTimeout(150);
   // Ferdinand 08.12.: auch bei Wünsche/Cafés bleibt das Karten-Menü stehen (zugeklappte Kategorien nehmen keinen Platz ein)
-  const lay = () => page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return [r.top, r.height].map(Math.round).join(); });
+  // Aufbau ohne Transform messen: als Stapel tritt das Menü hinter dem zweiten Bereich nur optisch zurück (Effekte R6-7)
+  const lay = () => page.evaluate(() => { const l = document.getElementById("layers"), r = l.getBoundingClientRect(); return [l.offsetTop, l.offsetHeight].join(); });
   ok(await page.evaluate(() => ["wishCats","poiCats"].every(id => document.getElementById(id).getBoundingClientRect().height===0)), "zugeklappte Kategorien nehmen im Karten-Menü Platz ein");
   // erst messen, wenn das Karten-Menü zur Ruhe gekommen ist (Hinweise wie „Bezirke werden geladen“ kommen asynchron – unter Last im Volltest später)
   const still = async () => { let a = await lay(); for(let i = 0; i < 10; i++){ await page.waitForTimeout(150); const b = await lay(); if(a===b) return a; a = b; } return a; };

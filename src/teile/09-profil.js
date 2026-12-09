@@ -695,8 +695,8 @@ function tripColor(id){ var c = coverSet(id); if(c && c.col) return cvPastel(c.c
 function coverSave(id, v){
   if(isViewerOf(id)){ if(v) lsSet("rp-cover-"+id, JSON.stringify(v)); else try { localStorage.removeItem("rp-cover-"+id); } catch(e){} }
   else { var t = S.trips[id]; if(!t) return; if(v) t.cover = v; else delete t.cover; save(); }
-  if(profOpen) renderProfile();
-  if(PL.open && /^set/.test(PL.v)) plRender();
+  fxXfade(function(){ if(profOpen) renderProfile();
+    if(PL.open && /^set/.test(PL.v)) plRender(); }, 300);   // neues Titelbild blendet weich über (R4-7)
 }
 var CVP = null;
 function openCoverPick(id, mode){
@@ -1047,7 +1047,7 @@ function avMenu(){
   askChoice("Profilbild", "", [{lbl:"Ausschnitt bearbeiten", fn:avEdit}, {lbl:"Anderes Bild wählen", fn:pick}, {lbl:"Entfernen", cls:"del", fn:function(){ askConfirm("Profilbild entfernen?", "", "Entfernen", avDel); }}]);
 }
 function avSave(d){
-  fbDb.collection("profiles").doc(acct.user.uid).set({photo:d}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {photo:d}); navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild gespeichert", false); },
+  fbDb.collection("profiles").doc(acct.user.uid).set({photo:d}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {photo:d}); fxXfade(function(){ navAv(); refreshSettings(); if(profOpen) renderProfile(); }, 300); toast("Profilbild gespeichert", false); },
     function(e){ toast("Profilbild nicht gespeichert: "+(e && e.message), false); });
 }
 function avCrop(im, url){

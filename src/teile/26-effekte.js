@@ -474,3 +474,66 @@ function cardSwList(){ var id = sel, dk = id && dayOf(id); if(!dk) return null; 
   document.addEventListener("touchend", end, {capture:true, passive:true}); document.addEventListener("touchcancel", end, {capture:true, passive:true});
   document.addEventListener("click", function(e){ if(Date.now() < NOCL && $("card") && $("card").contains(e.target)){ e.preventDefault(); e.stopPropagation(); } }, true);
 })();
+
+/* ---------- Schalter (R3-7): wird der Schalter nach dem Antippen neu gezeichnet, gleitet der Knopf trotzdem federnd von der alten Seite herüber
+   und die Fläche wechselt weich die Farbe (sonst springt er). Knopf je Bauart: Pseudo-Element ::after oder <i>. ---------- */
+var SWK = [[".sw-mini", "::after"], [".frl-sw", "i"], [".an-tgl", "i"], [".sw2", "::after"], [".nw-zt .sw", "::after"]];
+function swTrack(b){ for(var i = 0; i < SWK.length; i++){ var t = b.matches(SWK[i][0]) ? b : b.querySelector(SWK[i][0]); if(t) return {t:t, k:SWK[i][1]}; } return null; }
+function swOn(b, t){ return b.getAttribute("aria-checked")==="true" || t.classList.contains("on") || t.getAttribute("aria-checked")==="true"; }
+document.addEventListener("click", function(e){ if(reduceMotion) return; var b = e.target.closest && e.target.closest("[role=switch],.tf-opt,.frl-sw,.an-tgl"); if(!b) return; var T0 = swTrack(b); if(!T0) return;
+  var q = b.hasAttribute("data-act") ? "[data-act=\""+b.getAttribute("data-act")+"\"]" : null; if(q) ["data-v", "data-f", "data-k", "data-id"].forEach(function(a){ var v = b.getAttribute(a); if(v) q += "["+a+"=\""+v.replace(/"/g, "\\\"")+"\"]"; });
+  var was = swOn(b, T0.t), bg = getComputedStyle(T0.t).backgroundColor;
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ var nb = b.isConnected ? b : q && document.querySelector(q); if(!nb || nb===b) return;   // nicht neu gezeichnet: CSS-Übergang genügt
+    var T = swTrack(nb); if(!T) return; var on = swOn(nb, T.t); if(on===was) return;
+    var tr = T.t.getBoundingClientRect(), kn = T.k==="i" ? T.t.querySelector("i") : null, kw, inset;
+    if(kn){ var kr = kn.getBoundingClientRect(); kw = kr.width; inset = Math.min(kr.left - tr.left, tr.right - kr.right); } else { var cs = getComputedStyle(T.t, "::after"); kw = parseFloat(cs.width) || 22; inset = parseFloat(cs.left) || 2; }
+    var D = Math.max(0, tr.width - kw - 2 * inset), from = (on ? -D : D)+"px 0", o = {duration:420, easing:"cubic-bezier(.3,1.25,.5,1)"};
+    fxLog("switch"); try { (kn || T.t).animate([{translate:from}, {translate:"0 0"}], kn ? o : Object.assign({pseudoElement:"::after"}, o)); } catch(x){}
+    T.t.animate([{backgroundColor:bg}, {backgroundColor:getComputedStyle(T.t).backgroundColor}], {duration:300, easing:"ease"}); }); }); }, true);
+
+/* ---------- Kopiert / Link geteilt (R3-2): keine Meldung – das Symbol im gedrückten Knopf wird ~1,5 s zum blauen Haken.
+   Ohne passenden Knopf (z. B. Menü schon zu) bleibt die Meldung. ---------- */
+var FXLB = null, FXOK = "<svg class=\"fx-oksvg\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 10.4l3.6 3.6 7.4-8\"/></svg>";
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("button,[role=button]"); if(b) FXLB = {el:b, t:Date.now()}; }, true);
+function fxCopied(b){ var svg = b && b.querySelector("svg"); if(!svg || b.classList.contains("fx-ok")) return !!(b && b.classList.contains("fx-ok"));
+  fxLog("copied"); var old = svg, ok = document.createElement("span"); ok.innerHTML = FXOK; var ns = ok.firstChild;
+  ns.setAttribute("width", old.getAttribute("width") || ""); ns.style.width = old.getBoundingClientRect().width+"px"; ns.style.height = old.getBoundingClientRect().height+"px";
+  old.replaceWith(ns); b.classList.add("fx-ok"); var lb = b.getAttribute("aria-label"); b.setAttribute("aria-label", "Kopiert");
+  if(!reduceMotion){ ns.animate([{transform:"scale(.4)", opacity:0}, {transform:"scale(1)", opacity:1}], {duration:380, easing:EASE.pop}); var p = ns.querySelector("path"); p.setAttribute("pathLength", "1"); p.animate([{strokeDasharray:"1", strokeDashoffset:1}, {strokeDasharray:"1", strokeDashoffset:0}], {duration:300, delay:60, easing:EASE.std, fill:"backwards"}); }
+  setTimeout(function(){ if(ns.isConnected) ns.replaceWith(old); b.classList.remove("fx-ok"); if(lb!=null) b.setAttribute("aria-label", lb); else b.removeAttribute("aria-label"); }, 1500); return true; }
+(function(){ var t0 = toast; toast = function(msg, undo){
+  if(!undo && typeof msg==="string" && /(^|\s)(kopiert|Kopiert)$|^Link geteilt$|^Geteilt$/.test(msg.trim())){ var b = FXLB && Date.now() - FXLB.t < 3000 && FXLB.el.isConnected && FXLB.el.getClientRects().length ? FXLB.el : null;
+    if(b && fxCopied(b)) return; }
+  return t0.apply(this, arguments); }; })();
+
+/* ---------- Fehler im Feld (R2-3): Feld schüttelt kurz (wie die iOS-Code-Eingabe) und bleibt gedämpft rot umrandet, bis man es korrigiert; der Satz steht darunter.
+   Greift für jede Fehlerzeile (p.err[role=alert]) – das Feld davor im selben Formular – und für die Anmeldung. ---------- */
+function fxBad(inp){ if(!inp) return; fxLog("shake"); inp.classList.add("fx-bad"); var box = inp.closest(".gi-row,label,.tf-f,.fld") || inp;
+  if(!reduceMotion) box.animate([{translate:"0 0"}, {translate:"-8px 0"}, {translate:"7px 0"}, {translate:"-5px 0"}, {translate:"3px 0"}, {translate:"0 0"}], {duration:420, easing:"ease-out"});
+  var off = function(){ inp.classList.remove("fx-bad"); inp.removeEventListener("input", off); }; inp.addEventListener("input", off); }
+function fxErrField(p){ var root = p.closest("form,.tf,.sh-card,.pop,.acctpop,.ag-card,#gate") || p.parentElement, L = root ? [].slice.call(root.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea")) : [], best = null;
+  L.forEach(function(i){ if(i.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING) best = i; }); return best || L[0] || null; }
+new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType!==1) return; var L = n.matches("p.err[role=alert]") ? [n] : [].slice.call(n.querySelectorAll ? n.querySelectorAll("p.err[role=alert]") : []);
+  L.forEach(function(p){ var k = p.textContent, now = Date.now(); if(fxErrField.k===k && now - fxErrField.t < 2500) return; fxErrField.k = k; fxErrField.t = now; fxBad(fxErrField(p)); }); }); }); }).observe(document.body, {childList:true, subtree:true});
+(function(){ var s0 = setAcct; setAcct = function(st, msg){ var r = s0.apply(this, arguments);
+  if(typeof msg==="string" && msg && !acct.user && /stimmt nicht|eingeben|ungültig|zu kurz|nicht gefunden|vergeben|existiert/i.test(msg)){ var pw = /Passwort/.test(msg), ml = /E-Mail/.test(msg);
+    if(ml || !pw) fxBad($("acMail")); if(pw) fxBad($("acPw")); } return r; }; })();
+
+/* ---------- Weich überblenden (View Transitions, Safari 18+): Hell/Dunkel 0,4 s (R2-16, die Karte blendet mit, sobald sie neu gezeichnet ist),
+   nach dem Anmelden in die Startseite 0,4 s (R4-5), neues Profil-/Titelbild 0,3 s (R4-7). Ohne Unterstützung: sofort. ---------- */
+// Achtung: die Änderung läuft dabei ein Bild später (View Transition). In den Klicktests aus (FXVT.on), dort sofort.
+var FXVT = {on:!/[?&]rptest\b/.test(location.search)};
+function fxXfade(fn, ms, wait){ if(!FXVT.on || reduceMotion || !document.startViewTransition || document.hidden){ fn(); return; }
+  fxLog("xfade"); var de = document.documentElement; de.style.setProperty("--vtd", (ms || 300)+"ms");
+  try { var vt = document.startViewTransition(function(){ fn(); return wait ? wait() : null; }); vt.finished.then(function(){ de.style.removeProperty("--vtd"); }, function(){ de.style.removeProperty("--vtd"); }); }
+  catch(e){ fn(); } }
+// Karte nach Stilwechsel: bis zu 900 ms warten, bis sie wieder steht (sonst blendet ein leerer Hintergrund ein)
+function fxMapIdle(){ return new Promise(function(res){ if(!map || !map.once){ res(); return; } var t = setTimeout(res, 900); map.once("idle", function(){ clearTimeout(t); res(); }); }); }
+(function(){ var t0 = themeApply; themeApply = function(){ var a = arguments, self = this, dk = isDark();
+  fxXfade(function(){ t0.apply(self, a); }, 400, function(){ return isDark()!==dk ? fxMapIdle() : null; }); }; })();
+// Anmelden: verschwindet die Anmeldeseite, blendet eine Kopie von ihr 0,4 s über der Startseite aus (sofort, ohne Warten auf ein Bild)
+(function(){ var g0 = renderGate; renderGate = function(){ var g = $("gate"), was = !!(g && !g.hidden && document.body.classList.contains("gated")), cl = was && FXVT.on && !reduceMotion ? g.cloneNode(true) : null, r = g0.apply(this, arguments);
+  if(cl && (g.hidden || !document.body.classList.contains("gated"))){ fxLog("login-fade"); cl.removeAttribute("id"); cl.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); cl.hidden = false; cl.setAttribute("aria-hidden", "true"); cl.classList.add("fx-away");
+    var rc = g.getBoundingClientRect(); cl.style.cssText += ";position:fixed;inset:0;z-index:2147483000;pointer-events:none"; document.body.appendChild(cl);
+    var a = cl.animate([{opacity:1}, {opacity:0}], {duration:400, easing:"ease", fill:"forwards"}); a.onfinish = function(){ cl.remove(); }; setTimeout(function(){ cl.remove(); }, 900); }
+  return r; }; })();
