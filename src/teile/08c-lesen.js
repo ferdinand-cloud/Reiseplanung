@@ -17,11 +17,22 @@ function rdSet(on){
   fbDb.collection("profiles").doc(acct.user.uid).set({pv:pv}, {merge:true}).catch(function(){ PROF = Object.assign({}, PROF, {pv:old}); refreshSettings(); rdOthersWatch(chOpen, true); toast("Ändern fehlgeschlagen", false); });
 }
 // eigene gelesene Stelle: chread (neu) oder alter Eintrag im Chat-Dokument
+/* Diagnose Zahl am Chat-Reiter (Punkt 6, Ferdinand 09.12.2026: „die 1 verschwindet, wenn die Mitteilung erscheint“, nur iPhone):
+   merkt sich die letzten 40 Änderungen (Zahl, gelesen markiert, eigene Lesestelle vom Server) mit Aufrufer; „/zaehler“ im Chat senden zeigt sie. */
+var BDGLOG = (function(){ try { return JSON.parse(localStorage.getItem("rp-bdglog") || "[]"); } catch(e){ return []; } })();
+function bdgLog(k, txt){ var st = "";
+  try { st = String(new Error().stack || "").split("\n").slice(2, 7).map(function(l){ var m = /at (?:Object\.)?([\w$.]+)/.exec(l) || /^([\w$.]+)@/.exec(l.trim()); return m ? m[1] : ""; }).filter(Boolean).join("<"); } catch(e){}
+  var d = new Date(), z = function(n){ return (n < 10 ? "0" : "")+n; };
+  BDGLOG.push(z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds())+"."+String(d.getMilliseconds()).padStart(3, "0")+" "+k+" "+txt+" ["+st+"] "+(chPage ? "chat:"+(chOpen ? chOpen.slice(0, 6) : "liste") : "seite")+(document.visibilityState==="hidden" ? " verdeckt" : ""));
+  if(BDGLOG.length > 40) BDGLOG.splice(0, BDGLOG.length - 40); try { localStorage.setItem("rp-bdglog", JSON.stringify(BDGLOG)); } catch(e){} }
+function bdgShow(){ var el = document.createElement("div"); el.className = "bdgdiag"; el.setAttribute("role", "dialog");
+  el.innerHTML = "<pre>"+esc(BDGLOG.slice().reverse().join("\n") || "noch nichts")+"</pre><small>Tippen schließt</small>"; el.addEventListener("click", function(){ el.remove(); }); document.body.appendChild(el);
+  try { navigator.clipboard.writeText(BDGLOG.join("\n")).catch(function(){}); } catch(e){} }
 function chMyRead(c){ var me = acct.user && acct.user.uid; if(!c) return 0; return Math.max(RDME[c.id] || 0, ((c.read || {})[me]) || 0); }
 function rdmeWatch(){
   if(rdmeUn || !fbDb || !acct.user) return; var me = acct.user.uid;
   try { rdmeUn = fbDb.collection("chread").doc(me).onSnapshot(function(d){
-    RDME_OK = true; var m = (d.exists && d.data().m) || {}; Object.keys(m).forEach(function(k){ if((m[k]||0) > (RDME[k]||0)) RDME[k] = m[k]; }); RDME_GOT = true;
+    RDME_OK = true; var m = (d.exists && d.data().m) || {}; Object.keys(m).forEach(function(k){ if((m[k]||0) > (RDME[k]||0)){ if(RDME_GOT) bdgLog("S", k.slice(0, 6)+" "+(d.metadata && d.metadata.hasPendingWrites ? "lokal" : "server")); RDME[k] = m[k]; } }); RDME_GOT = true;
     if(typeof chBadge==="function") chBadge(); if(chPage && !chOpen) renderCh(); rdMigrate();
   }, function(){ RDME_GOT = true; }); } catch(e){ return; }
   if(typeof rdmeUn!=="function"){ rdmeUn = null; return; }
@@ -43,7 +54,7 @@ function rdShare(cid, at){ var me = acct.user && acct.user.uid; if(!me || !fbDb)
 // Chat gelesen: eigene Stelle (privat) + geteilte Stelle (sehen andere nur, wenn beide Lesebestätigungen an haben)
 function chMarkRead(cid){
   var me = acct.user && acct.user.uid, c = CH.byId[cid]; if(!me || !c || !fbDb) return;
-  var at = Math.max(Date.now(), (c.last || {}).at || 0); if(at <= (RDME[cid] || 0)) return; RDME[cid] = at;
+  var at = Math.max(Date.now(), (c.last || {}).at || 0); if(at <= (RDME[cid] || 0)) return; RDME[cid] = at; bdgLog("R", cid.slice(0, 6));
   var o = {}; o[cid] = at;
   // Regeln (10) noch nicht veröffentlicht: alte Stelle im Chat-Dokument weiter nutzen, sonst wäre der Chat nach dem Neuladen wieder ungelesen
   rdTry(function(){ return fbDb.collection("chread").doc(me).set({m:o}, {merge:true}).catch(function(e){ if(e && e.code==="permission-denied"){ var u = {}; u["read."+me] = at; return fbDb.collection("chats").doc(cid).update(u); } }); });

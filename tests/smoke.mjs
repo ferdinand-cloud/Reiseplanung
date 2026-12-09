@@ -14737,6 +14737,18 @@ await test("Seitenwischen (Punkt 2): voller Wisch Chats → Suche bleibt auf der
   ok(await rp(`swpNow()`)==="tbChat", "Kurzer Zug mit touchcancel wechselt die Seite");
 });
 
+await test("Diagnose Zahl am Chat-Reiter (Punkt 6): „/zaehler“ im Chat zeigt Änderungen der Zahl mit Grund, wird nicht verschickt", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; BDGLOG.length = 0; CHBN = -1; var t = Date.now();
+    CH.list = [{id:"dg1abc", members:["u_me","u_x"], last:{at:t, from:"u_x"}}]; CH.byId = {dg1abc:CH.list[0]}; CH.got = true; chBadge();
+    RDME.dg1abc = t + 1; chBadge(); true`);
+  ok(await rp(`BDGLOG.some(function(l){ return / B 1→0 /.test(l); })`), "Sinken der Zahl nicht protokolliert: " + await rp(`JSON.stringify(BDGLOG)`));
+  await rp(`openChPage(); true`); await page.waitForTimeout(400);
+  await rp(`window.__sent = 0; chOpen = "dg1abc"; var i = $("chIn"); if(!i){ i = document.createElement("textarea"); i.id = "chIn"; document.body.appendChild(i); } i.value = "/zaehler"; chSend(); true`);
+  ok(await rp(`!!document.querySelector(".bdgdiag pre") && /B 1→0/.test(document.querySelector(".bdgdiag pre").textContent) && $("chIn").value===""`), "Protokoll erscheint nicht");
+  await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; CH.list = []; CH.byId = {}; CH.got = false; delete RDME.dg1abc; true`);
+});
+
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);
