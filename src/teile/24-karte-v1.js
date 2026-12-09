@@ -50,9 +50,13 @@ function kvLegMins(a, b){
   return {m:m, min:s ? Math.max(1, Math.round(s/60)) : 0};
 }
 function kvModeIco(m){ return m==="bike" ? LMBIKE : m==="walk" ? LMWALK : m==="ferry" ? LMFERRY : m==="car" ? LMCAR : LMSUB; }
+// Ferdinand 09.12.2026: Die Linie sprang beim Wechsel Suche ⇄ Gemerkt um ~9 px – bei Gemerkt/Plan ist der KI-Knopf versteckt, dann galt ein
+// geschätzter Abstand statt seiner Lage. Jetzt: Lage des KI-Knopfs (Abstand zum unteren Rand) merken und auch bei verstecktem Knopf nehmen.
+var kvAiB = 0;
 function kvSpace(){ // Platz zwischen Kopfleiste und KI-Knopf
   var t = $("kvTop"), a = $("k2ai"), H = window.innerHeight;
-  var top = t && t.offsetHeight ? t.getBoundingClientRect().bottom : 60, bot = a && a.offsetHeight ? a.getBoundingClientRect().top : H - 140;
+  if(a && a.offsetHeight && !document.body.classList.contains("kb")){ var ar = a.getBoundingClientRect(), tr = getComputedStyle(a).transform; if(!tr || tr==="none") kvAiB = Math.round(H - ar.top); }
+  var top = t && t.offsetHeight ? t.getBoundingClientRect().bottom : 60, bot = H - (kvAiB || 140);
   return {top:top, bot:bot};
 }
 function kvLineRender(){
@@ -134,9 +138,18 @@ function kvWhich(){ // welcher der drei Bereiche ist offen?
   if(sheetState!=="min" && !desktop.matches) return sheetTab==="wish" ? "w" : "d";
   return "";
 }
+// Tastatur für ein Feld in Suche oder Gemerkt/Plan: Bereich bleibt in der hohen Stufe, Kopfleiste und Auswahl bleiben stehen
+function kvKbIn(){ var a = document.activeElement; return !!(a && a.closest && kvCapOn() && (a.closest("#srchPop") || a.closest("#sheet"))); }
+/* Abdunkeln (Ferdinand 09.12.2026, gewählt „Nur ganz hoch abdunkeln“): halbhoch bleibt die Karte bei Suche, Gemerkt und Plan klar,
+   in der hohen Stufe liegt bei allen dreien derselbe leichte Schleier (#kvDim) über der Karte – unter Tageslinie, Kartenknöpfen, Kopfleiste und Bereich. */
+function kvDimSync(w){
+  var on = !!w && kvCapOn() && !document.body.classList.contains("profopen") && !document.body.classList.contains("navon") && (w==="s" ? $("srchPop").classList.contains("kv-hi") : sheetState==="full");
+  var d = $("kvDim"); if(!d){ if(!on) return; d = document.createElement("div"); d.id = "kvDim"; d.className = "kvdim"; d.setAttribute("aria-hidden", "true"); document.body.appendChild(d); }
+  if(d.classList.contains("on")!==on) d.classList.toggle("on", on);
+}
 function kvSelRender(){
-  var el = $("kvSel"); if(!el) return; var w = kv() ? kvWhich() : "";
-  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || bc.contains("kb") || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
+  var el = $("kvSel"); if(!el) return; var w = kv() ? kvWhich() : ""; kvDimSync(w);
+  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || (bc.contains("kb") && !kvKbIn()) || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
   if(document.body.classList.contains("kvsel-on")===hide) document.body.classList.toggle("kvsel-on", !hide);
   if(hide){ if(!el.hidden){ el.hidden = true; } return; }
   var canW = !zsOn() && !noTrip() && !isRO(), it = function(k, ico, lbl){ var on = w===k; return "<button type=\"button\" role=\"tab\" data-act=\"kvsel\" data-k=\""+k+"\" aria-selected=\""+on+"\" aria-label=\""+lbl+"\""+(on ? " class=\"on\"" : "")+">"+ico+(on ? "<span>"+lbl+"</span>" : "")+"</button>"; };
@@ -329,14 +342,18 @@ function kvPoiAt(x, y){ if(!kvBase()) return null;
 function kvRender(){ if(!kv()) return; kvCapSync(); kvTopRender(); kvBarRender(); kvLineRender(); kvSelRender(); }
 // Ferdinand 08.12. 22:15: höchste Stufe von Plan, Wunschliste und Suche = direkt unter der Auswahl, die unter der Kopfleiste schwebt (nie höher)
 function kvCapOn(){ return kv() && !desktop.matches && !quer.matches && !!$("kvTop"); }
-function kvMaxTop(){ var t = $("kvTop"), s = $("kvSel"), tb = t && t.offsetHeight ? t.getBoundingClientRect().bottom : safeTop() + 52, sh = s && s.offsetHeight ? s.offsetHeight : 52; return Math.round(tb + 8 + sh + 10); }
+// Höhe der Auswahl merken: ist sie kurz versteckt (Umschalten), galt sonst 52 statt 50 → Suche und Blatt landeten 2 px versetzt (Ferdinand 09.12.2026)
+var kvSelH = 0;
+function kvMaxTop(){ var t = $("kvTop"), s = $("kvSel"), tb = t && t.offsetHeight ? t.getBoundingClientRect().bottom : safeTop() + 52; if(s && s.offsetHeight) kvSelH = s.offsetHeight; return Math.round(tb + 8 + (kvSelH || 50) + 10); }
 function kvCapSync(){ var on = kvCapOn(), bc = document.body.classList; if(bc.contains("kvcap")!==on) bc.toggle("kvcap", on);
   // Suche und Blatt mit derselben Bildschirmhöhe rechnen (iPhone: 100dvh ≠ innerHeight → Suche saß 3 pt höher als Gemerkt/Plan)
   var vh = on ? window.innerHeight+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvh")!==vh){ if(vh) document.documentElement.style.setProperty("--kvh", vh); else document.documentElement.style.removeProperty("--kvh"); }
   var hd = on ? Math.max(.15, Math.min(.6, (window.innerHeight*.5 - kvMaxTop()) / UPV)).toFixed(3)+"s" : ""; if(document.documentElement.style.getPropertyValue("--kvhd")!==hd){ if(hd) document.documentElement.style.setProperty("--kvhd", hd); else document.documentElement.style.removeProperty("--kvhd"); } // Suche halbhoch ⇄ hoch mit Einheitsgeschwindigkeit
   var v = on ? kvMaxTop()+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvmt")!==v){ if(v) document.documentElement.style.setProperty("--kvmt", v); else document.documentElement.style.removeProperty("--kvmt"); } }
 // Suche: wer ins Feld tippt, bekommt die hohe Stufe – und behält sie bis zum Schließen (kein Springen beim Antippen von Filtern danach)
-document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); } });
+// Gemerkt/Plan genauso (Ferdinand 09.12.2026): Feld antippen = hohe Stufe; vorher sprang das Blatt bei Tastatur ganz nach oben unter die Statusleiste (kb-sheet)
+document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); }
+  else if(kvCapOn() && isTypeField(e.target) && e.target.closest && e.target.closest("#sheet") && (sheetState==="mid" || (sheetPx && sheetState!=="min"))){ setSheet("full"); kvLoop(); } });
 function kvPlace(){ if(!kv()) return; kvCapSync(); kvLinePlace(); kvSelRender(); if(kvWhich()) kvLoop(); if(!$("kvPlan").hidden) kvPlanRender();
   var tm = $("tripMenu"); if(!tm.hidden){ var t = $("kvTop"); if(t && t.offsetHeight) tm.style.top = Math.round(t.getBoundingClientRect().bottom + 8)+"px"; } }
 document.addEventListener("click", function(e){

@@ -24,7 +24,7 @@ function applySheet(){
   sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
   sheet.style.transitionTimingFunction = d ? EASE.sheet : "";
   sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
-  var pb = "calc("+(off+28)+"px + var(--sab))";
+  var pb = "calc("+(off+28)+"px + var(--sab) + var(--kvkb,0px))"; // --kvkb: Tastatur über dem Blatt in der Kartenansicht (09-profil upd)
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
 function setSheet(s, px){ if(s==="peek" && !desktop.matches) s = "min"; // nur noch zwei Höhen: die frühere kleine Stufe klappt ein

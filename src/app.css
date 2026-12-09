@@ -7847,3 +7847,18 @@ img[data-ph]{transition:opacity .35s ease}
 .ai-av.sm .tavi-ic{width:26px;height:26px}
 .ai-empty .ai-av .tavi-ic{width:52px;height:52px}
 @media (prefers-reduced-motion: reduce){ .ai-av.ai-fig img{animation:none !important} }
+/* Suche, Gemerkt und Plan angeglichen (Ferdinand 09.12.2026, Suche = Maßstab):
+   - Suche rechnet mit dem festen Abstand zur Leiste (--nbs) wie das Blatt, nicht mit --nbx (fällt bei Tastatur auf 0 → Oberkante sprang 92 px runter und glitt wieder hoch).
+     Die Tastatur verlängert nur den Innenabstand unten (--shkb abzüglich dieses Abstands); Oberkante, Feld und × bleiben stehen.
+   - Kopfleiste und Auswahl bleiben bei Tastatur über dem hohen Bereich (kein Wegspringen). */
+@media (max-width:700px){
+  body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{margin-bottom:var(--nbs) !important;height:calc(var(--kvh,100dvh) - var(--kvmt,150px) - var(--nbs)) !important;max-height:none !important}
+  body.k2e.kvcap:not(.kb) #srchPop.sh-on:not(.kv-hi) > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh)*.5 - var(--nbs)) !important}
+  body.k2e.kvcap #srchPop .ag-card.srch.sh-card.sh-kb[style*="--shkb"]{padding-bottom:max(0px,calc(var(--shkb) - var(--nbs))) !important}
+  body.kvcap.srch-open.kb:not(.profopen):not(.navon):not(.mapspace) .kvtop{visibility:visible}
+}
+/* Abdunkeln nur in der hohen Stufe, bei Suche, Gemerkt und Plan gleich (Ferdinand 09.12.2026): ein Schleier #kvDim über der Karte; die Suche selbst dunkelt nicht mehr ab */
+.kvdim{position:fixed;inset:0;z-index:14;background:rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .3s ease}
+.kvdim.on{opacity:1}
+body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:transparent !important}
+@media (prefers-reduced-motion: reduce){ .kvdim{transition:none} }
