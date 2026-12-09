@@ -55,7 +55,7 @@
 - **Zoomen im Highlight verzerrt die Seite, App stürzt ab** · *falsch:* Safari-`gesture*` nicht abgefangen, ganze Seite gezoomt · *richtig:* `noPinch(el)`, sehr große Fotos auf 2048 px · v742.
 
 ## 8 Laden und Rückmeldung
-- **Zahlen zählen beim Öffnen hoch (Profil-Weltkarte, Reiseseite)** · *falsch:* Zähler beim Öffnen auf „0“ gesetzt, damit sie hochrollen (`ROLLV`, `rollTo`) · *richtig:* Zahl sofort hinschreiben, keine Roll-Animation → Regel 8 Nr. 2 · Test „Regel BEWEGUNG.md Block 8 Nr. 2 …“ · v967
+- **Zahlen zählen beim Öffnen hoch (Profil-Weltkarte, Reiseseite)** · *falsch:* Zähler beim Öffnen auf „0“ gesetzt, damit sie hochrollen (`ROLLV`, `rollTo`) · *richtig:* Zahl sofort hinschreiben, keine Roll-Animation → Regel 8 Nr. 2 · Test „Regel BEWEGUNG.md Block 8 Nr. 2 …“ · v968
 
 ## 9 Listen, Chat, Karte
 - **Neue Zeilen gleiten aus falscher Lage** · *falsch:* FLIP gemessen, während der Inhalt verschoben ist (Ziehen) · *richtig:* FLIP aussetzen, solange gezogen wird → siehe 6.
