@@ -1106,7 +1106,7 @@ function phCol(tid){ return tripRef(tid || S.cur).collection("photos"); }
    Laden NUR über getBlob (Storage-Regeln prüfen Rolle in der Reise und privat/shareTo),
    NIE Download-Links (getDownload…URL): solche Links sind öffentlich und gelten dauerhaft.
    ST_ON schaltet das Hochladen neuer Fotos nach Storage ein; Lesen von st-Fotos geht immer. */
-var ST_ON = false, fstInst = null;
+var ST_ON = true, fstInst = null; // an seit 09.12.2026 (Storage us-central1, Regeln (1), CORS eingerichtet)
 function fstGet(){
   if(fstInst) return fstInst;
   if(!fb || !window.rpStorage) return null;
