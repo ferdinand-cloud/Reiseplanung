@@ -7187,15 +7187,13 @@ body:has(#card:not([hidden])) #stsBox{opacity:0;pointer-events:none}
 body.k2e{--nbx:calc(var(--sab) + 58px);--nbs:calc(var(--sab) + 58px);--nbr:26px}
 body.k2e .top{top:auto;bottom:calc(var(--sab) + 2px);padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));z-index:30;gap:0}
 body.k2e .top::before{display:none !important}
-body.k2e .tabbar{max-width:440px;transition:max-width .28s cubic-bezier(.2,.8,.2,1),padding .28s cubic-bezier(.2,.8,.2,1)}
-body.k2e .tabbar .tb{transition:height .28s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.3,1.4,.5,1)}
-body.k2e .tabbar .tb svg{transition:width .28s,height .28s}
+body.k2e .tabbar{max-width:440px;transform-origin:50% 100%;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 body.k2e.nbo .top{z-index:130}
-body.k2e:is(.nbo,.nbsm) .tabbar{max-width:270px;padding:3px}
-body.k2e:is(.nbo,.nbsm) .tabbar .tb,body.k2e:is(.nbo,.nbsm) .tbpill{height:38px}
-body.k2e:is(.nbo,.nbsm) .tbpill{top:3px}
-body.k2e:is(.nbo,.nbsm) .tabbar .tb svg{width:19px;height:19px}
-body.k2e:is(.nbo,.nbsm) .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
+/* Klein (Bereich offen oder nach unten gescrollt): nur per transform verkleinert (BEWEGUNG.md Block 1 Nr. 5, Block 6 Nr. 7).
+   Vorher liefen max-width/padding/height als Übergang: Beim Großwerden war die Breite schon nach ~60 ms fast fertig
+   (max-width 270→440, echte Breite nur bis 362 → Großteil des Wegs im ersten Stück der Kurve) und die Pille sprang in der Höhe. */
+body.k2e:is(.nbo,.nbsm) .tabbar{transform:scale(.8)}
+@media (prefers-reduced-motion: reduce){ body.k2e .tabbar{transition:none} }
 /* Liquid Glass (Ferdinand 08.12. 13:39): durchscheinend, Inhalt dahinter verschwommen sichtbar, helle Lichtkante oben, feine Symbole */
 body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.26)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;border:.5px solid rgba(255,255,255,.7) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 0 .5px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06) !important}
 body.k2e .top .tabbar::before{background:radial-gradient(120% 140% at 15% -40%,rgba(255,255,255,.55),transparent 55%),radial-gradient(80% 120% at 95% 150%,rgba(255,255,255,.3),transparent 60%)}
@@ -12572,8 +12570,9 @@ function chRefresh(){
       var fin = false, done = function(){ if(!fin){ fin = true; res(); } }; setTimeout(done, 2500);
       chQ(cid).get({source:"server"}).then(function(qs){ if(chOpen===cid){ chMsgs = CHMC[cid] = chMerge(cid, chRows(qs)); chMsgErr = false; renderChMsgs(false); } done(); }, done);
       return; }
-    chWatch(); renderCh();
-    setTimeout(res, 700);
+    // Übersicht kommt live (onSnapshot): nur neu verbinden, wenn die Verbindung fehlt. chWatch leert CH.list → Liste verschwand kurz und kam wieder (Zucken beim Ziehen, 09.12.)
+    if(!chUn){ chWatch(); renderCh(); }
+    setTimeout(res, 300);
   });
 }
 // Herunterziehen zum Aktualisieren: gemeinsamer Kreisel ptrAdd (26-effekte.js, BEWEGUNG.md Block 6 Nr. 6)
@@ -15596,7 +15595,8 @@ setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTime
   var bar = $("tabbar"); if(!bar) return; var g = null, eat = 0;
   var tabs = function(){ return Array.prototype.filter.call(bar.querySelectorAll(".tb"), function(b){ return b.offsetWidth && getComputedStyle(b).visibility!=="hidden"; }); };
   var at = function(x){ var best = null, bd = 1e9; tabs().forEach(function(b){ var r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width/2 - x); if(d < bd){ bd = d; best = b; } }); return best; };
-  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), w = pill.offsetWidth || 44, L = Math.max(4, Math.min(br.width - w - 4, x - br.left - w/2));
+  // Leiste kann per transform verkleinert sein (Telefon hoch, klein): Bildschirm-px in Leisten-px umrechnen
+  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), bw = bar.offsetWidth || br.width, k = br.width / bw || 1, w = pill.offsetWidth || 44, L = Math.max(4, Math.min(bw - w - 4, (x - br.left) / k - w/2));
     pill.style.setProperty("--x", L+"px"); var h = at(x); tabs().forEach(function(b){ b.classList.toggle("hov", b===h); }); };
   bar.addEventListener("pointerdown", function(e){ if(e.button > 0) return; g = {x:e.clientX, id:e.pointerId, drag:false}; });
   bar.addEventListener("pointermove", function(e){ if(!g || e.pointerId!==g.id) return;
@@ -32387,7 +32387,7 @@ function fxAccA(a){ var c = getComputedStyle(document.documentElement).getProper
 function fxNew(el){ if(!el || reduceMotion) return; fxLog("new");
   el.animate([{boxShadow:"inset 0 0 0 999px "+fxAccA(.13)}, {boxShadow:"inset 0 0 0 999px "+fxAccA(.13), offset:.25}, {boxShadow:"inset 0 0 0 999px "+fxAccA(0)}], {duration:2000, easing:"ease-out"}); }
 // Liste neu zeichnen mit Gleiten (FLIP) + neue Zeilen zart blau; root() liefert den Listenbehälter
-function fxListWrap(get, set, root, isNew){ var f = get(); if(typeof f!=="function") return; set(function(){ var R = root(), s0 = R && R.isConnected && R.getClientRects().length ? flipSnap(R) : null;
+function fxListWrap(get, set, root, isNew){ var f = get(); if(typeof f!=="function") return; set(function(){ var R = root(), s0 = !PTR.g && R && R.isConnected && R.getClientRects().length ? flipSnap(R) : null;
   var r = f.apply(this, arguments); if(!s0 || !s0.ks.length) return r;
   try { var R2 = root(); if(!R2) return r; flipPlay(R2, s0); R2.querySelectorAll("[data-flip]").forEach(function(e){ var k = e.getAttribute("data-flip"); if((!s0.m[k] && isNew(k, true)) || (s0.m[k] && isNew(k, false))) fxNew(e); }); } catch(e){} return r; }); }
 // Mitteilungen: neue Zeilen (noch ungelesen) leuchten kurz
@@ -32398,7 +32398,7 @@ var CHLSAT = {}, CHLSNEW = {};
 function chLsMark(){ var me = acct.user && acct.user.uid; CHLSNEW = {};
   (CH.list || []).forEach(function(c){ var L = c.last || {}, o = CHLSAT[c.id]; if(o != null && (L.at||0) > o && L.from && L.from!==me) CHLSNEW[c.id] = 1; CHLSAT[c.id] = L.at || 0; }); }
 (function(){ var put0 = chLsPut;
-  chLsPut = function(el, force){ var R = !chLsQ && !chOpen && el.querySelector(":scope > .ch-page > .ch-res"), s0 = R && R.getClientRects().length && !reduceMotion ? flipSnap(R) : null; chLsMark();
+  chLsPut = function(el, force){ var R = !chLsQ && !chOpen && !PTR.g && el.querySelector(":scope > .ch-page > .ch-res"), s0 = R && R.getClientRects().length && !reduceMotion ? flipSnap(R) : null; chLsMark();
     var r = put0.apply(this, arguments); if(!r || !s0 || !s0.ks.length || chLsQ) return r;
     try { var R2 = el.querySelector(":scope > .ch-page > .ch-res"); if(!R2) return r; flipPlay(R2, s0); R2.querySelectorAll("[data-flip]").forEach(function(e){ if(CHLSNEW[e.getAttribute("data-flip").slice(3)]) fxNew(e); }); } catch(e){} return r; }; })();
 
@@ -32895,7 +32895,7 @@ function ptrInd(){ if(PTR.el && PTR.el.isConnected) return PTR.el; var old = doc
 // Weg des Fingers → Verschiebung des Inhalts (gebremst, ab der Schwelle stärker)
 function ptrShift(d){ var T = PTR.TH; return d <= 0 ? 0 : Math.min(150, d < T ? d * .62 : T * .62 + (d - T) * .28); }
 function ptrDraw(){ PTR.raf = 0; var g = PTR.g; if(!g) return; var ind = ptrInd(), t = g.o.tgt();
-  if(t!==g.t){ if(g.t && g.t.isConnected){ g.t.style.transform = ""; g.t.style.transition = ""; } g.t = t; if(t && g.tr) t.style.transition = g.tr; }
+  if(t!==g.t){ if(g.t && g.t.isConnected){ g.t.style.transform = ""; g.t.style.transition = ""; } g.t = t; if(t) t.style.transition = ""; }   // neu gezeichneter Inhalt: sofort an dieselbe Lage, nicht von 0 hergleiten
   if(g.t) g.t.style.transform = g.off > .5 ? "translate3d(0,"+g.off.toFixed(1)+"px,0)" : "";
   var spin = g.spin, p = Math.min(1, g.prog), s = spin ? 1 : .6 + .4 * p;
   ind.style.transform = "translate3d(-50%,"+(g.top0 + Math.max(0, g.off / 2) - 14).toFixed(1)+"px,0) scale("+s.toFixed(3)+")";
@@ -32937,11 +32937,11 @@ function ptrEnd(){ var g = PTR.g; if(!g) return; if(g.t && g.t.isConnected){ g.t
 // Chats (Übersicht und offener Chat) – wie bisher
 ptrAdd({root:function(){ return $("chView"); }, on:function(){ return chPage && !chSwOn && !($("chPick") && !$("chPick").hidden); },
   sc:function(){ return chOpen ? $("chMsgs") : $("chView"); }, tgt:function(){ return chOpen ? $("chMsgs") : $("chView").querySelector(".pf"); },
-  refresh:function(){ return chRefresh(); }, skip:".ch-comp,textarea,input,.ch-pick"});
+  refresh:function(){ return chRefresh(); }, after:function(){ if(chPage && !chOpen) renderCh(); }, skip:".ch-comp,textarea,input,.ch-pick"});
 // Entdecken: alles kommt ohnehin live (onSnapshot) – Ziehen holt nichts doppelt (keine zusätzlichen Lesekosten), zeigt nur den neuesten Stand
 ptrAdd({root:function(){ return $("dcView"); }, on:function(){ return dcPage && !$("dcView").hidden; },
   sc:function(){ return $("dcFeed") || $("dcView"); }, tgt:function(){ return $("dcFeed") || $("dcView").firstElementChild; },
-  refresh:function(){ try { dcLoad(); pubLoad(); } catch(e){} return null; }, after:function(){ if(dcPage) renderDc(); }, skip:"input,textarea,.dc-ph"});
+  refresh:function(){ try { dcLoad(); pubLoad(); } catch(e){} return null; }, after:function(){ if(dcPage) renderDc(); }, skip:"input,textarea"});   // Fotos (.dc-ph) füllen die ganze Karte: Ziehen auch dort (seitlich wischen erkennt dx)
 // Mitteilungen
 ptrAdd({root:function(){ return $("ntView"); }, on:function(){ return ntPage && !$("ntView").hidden; },
   sc:function(){ return $("ntView"); }, tgt:function(){ return $("ntView").querySelector(".nt-page"); },

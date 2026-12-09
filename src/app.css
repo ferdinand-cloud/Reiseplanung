@@ -7164,15 +7164,13 @@ body:has(#card:not([hidden])) #stsBox{opacity:0;pointer-events:none}
 body.k2e{--nbx:calc(var(--sab) + 58px);--nbs:calc(var(--sab) + 58px);--nbr:26px}
 body.k2e .top{top:auto;bottom:calc(var(--sab) + 2px);padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));z-index:30;gap:0}
 body.k2e .top::before{display:none !important}
-body.k2e .tabbar{max-width:440px;transition:max-width .28s cubic-bezier(.2,.8,.2,1),padding .28s cubic-bezier(.2,.8,.2,1)}
-body.k2e .tabbar .tb{transition:height .28s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.3,1.4,.5,1)}
-body.k2e .tabbar .tb svg{transition:width .28s,height .28s}
+body.k2e .tabbar{max-width:440px;transform-origin:50% 100%;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 body.k2e.nbo .top{z-index:130}
-body.k2e:is(.nbo,.nbsm) .tabbar{max-width:270px;padding:3px}
-body.k2e:is(.nbo,.nbsm) .tabbar .tb,body.k2e:is(.nbo,.nbsm) .tbpill{height:38px}
-body.k2e:is(.nbo,.nbsm) .tbpill{top:3px}
-body.k2e:is(.nbo,.nbsm) .tabbar .tb svg{width:19px;height:19px}
-body.k2e:is(.nbo,.nbsm) .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
+/* Klein (Bereich offen oder nach unten gescrollt): nur per transform verkleinert (BEWEGUNG.md Block 1 Nr. 5, Block 6 Nr. 7).
+   Vorher liefen max-width/padding/height als Übergang: Beim Großwerden war die Breite schon nach ~60 ms fast fertig
+   (max-width 270→440, echte Breite nur bis 362 → Großteil des Wegs im ersten Stück der Kurve) und die Pille sprang in der Höhe. */
+body.k2e:is(.nbo,.nbsm) .tabbar{transform:scale(.8)}
+@media (prefers-reduced-motion: reduce){ body.k2e .tabbar{transition:none} }
 /* Liquid Glass (Ferdinand 08.12. 13:39): durchscheinend, Inhalt dahinter verschwommen sichtbar, helle Lichtkante oben, feine Symbole */
 body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.26)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;border:.5px solid rgba(255,255,255,.7) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 0 .5px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06) !important}
 body.k2e .top .tabbar::before{background:radial-gradient(120% 140% at 15% -40%,rgba(255,255,255,.55),transparent 55%),radial-gradient(80% 120% at 95% 150%,rgba(255,255,255,.3),transparent 60%)}

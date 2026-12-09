@@ -261,7 +261,7 @@ await test("Navigationsleiste unten: Kapsel über dem Home-Balken, Bereiche ende
   // Tagesplan halbhoch: kleine Kapsel, Bereich endet darüber, dazwischen Karte
   await click("#sheetOpen"); await page.waitForTimeout(900);
   tb = await box("#tabbar");
-  ok(await page.evaluate(() => document.body.classList.contains("nbo")) && tb.w <= 272, "Kapsel bei offenem Bereich nicht klein: "+JSON.stringify(tb));
+  ok(await page.evaluate(() => document.body.classList.contains("nbo")) && tb.w <= 300, "Kapsel bei offenem Bereich nicht klein: "+JSON.stringify(tb));
   const lift = await rp(`nbLift()`);
   const gap = await page.evaluate(([y1, y2]) => { const a = document.elementFromPoint(innerWidth/2, y1), b = document.elementFromPoint(innerWidth/2, y2);
     return {gap:!!a && !a.closest("#sheet"), in:!!b && !!b.closest("#sheet")}; }, [H - lift + 4, H - lift - 12]);
@@ -1074,6 +1074,38 @@ await test("Navigationsleiste unten: deckendes Formular (Neue Reise) blendet die
   ok(await visible("#tripPop #tForm"), "Neue Reise nicht offen");
   ok(await page.evaluate(() => document.body.classList.contains("nbh") && getComputedStyle(document.querySelector(".top")).visibility==="hidden"), "Leiste über dem Formular Neue Reise sichtbar");
 });
+/* Ferdinand 09.12.2026: Leiste unten wird beim Scrollen flüssig klein, aber das Großwerden sprang. Ursache: max-width/padding/height liefen
+   als Übergang; beim Großwerden max-width 270→440, die echte Breite endet aber bei ~362 → fast der ganze Weg in den ersten 3 Bildern,
+   dazu sprang die Pille in der Höhe. Jetzt nur transform: scale (BEWEGUNG.md Block 6 Nr. 7). Gemessen Bild für Bild in beide Richtungen. */
+await test("Regel BEWEGUNG.md Block 6: Leiste unten wird beim Scrollen klein und groß gleich flüssig (nur transform, kein Sprung)", async () => {
+  await seed();
+  await rp(`openProfile(); true`); await page.waitForTimeout(800);
+  await page.evaluate(() => { const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0]; const f = document.createElement("div"); f.style.height = "2000px"; v.appendChild(f); v.scrollTop = 0; });
+  await page.waitForFunction(() => !document.body.classList.contains("nbsm") && !document.body.classList.contains("nbo"), null, {timeout:4000}).catch(() => {});
+  await page.waitForTimeout(500);
+  const run = (dir) => page.evaluate((dir) => new Promise(res => {
+    const v = [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0];
+    const bar = document.getElementById("tabbar"), pill = document.getElementById("tbPill"), out = []; let i = 0;
+    const f = () => { const r = bar.getBoundingClientRect(), p = pill.getBoundingClientRect();
+      out.push({w:r.width, h:r.height, b:r.bottom, ow:bar.offsetWidth, ph:p.height / r.height, px:(p.left - r.left) / r.width});
+      if(i < 6) v.scrollTop += dir * 14; i++;
+      if(i < 36) requestAnimationFrame(f); else res(out); };
+    requestAnimationFrame(f); }), dir);
+  const check = (fr, name) => {
+    const ws = fr.map(x => x.w), a = ws[0], z = ws[ws.length - 1], tot = Math.abs(z - a);
+    ok(tot > 50, name+": Leiste ändert die Größe nicht: "+a+" → "+z);
+    let mx = 0; for(let k = 1; k < ws.length; k++) mx = Math.max(mx, Math.abs(ws[k] - ws[k-1]));
+    ok(mx <= tot * 0.25, name+": Sprung "+mx.toFixed(1)+" px in einem Bild (gesamt "+tot.toFixed(1)+"): "+ws.map(Math.round).join(","));
+    ok(fr.every(x => x.ow===fr[0].ow), name+": Breite wird im Layout geändert (nicht per transform): "+fr.map(x => x.ow).join(","));
+    ok(fr.every(x => Math.abs(x.b - fr[0].b) <= 1), name+": Unterkante wandert");
+    ok(fr.every(x => Math.abs(x.ph - fr[0].ph) < 0.02 && Math.abs(x.px - fr[0].px) < 0.02), name+": Pille springt in der Leiste");
+  };
+  const k = await run(1); check(k, "Kleinwerden");
+  ok(await page.evaluate(() => document.body.classList.contains("nbsm")), "Leiste nicht klein nach Scrollen nach unten");
+  await page.waitForTimeout(300);
+  const g = await run(-1); check(g, "Großwerden");
+  ok(await page.evaluate(() => !document.body.classList.contains("nbsm")), "Leiste nicht groß nach Scrollen nach oben");
+}, {safe:{top:47, bottom:34}});
 await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen klein, Inhalt hinter der Kapsel nicht antippbar", async () => {
   await seed();
   const g = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById("tabbar")); const p = document.querySelector("#tbMap svg path");
@@ -1088,7 +1120,7 @@ await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen 
   for(const y of [60, 160, 300]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
   await page.waitForTimeout(450);
   const W1 = await page.evaluate(() => [document.body.classList.contains("nbsm"), document.getElementById("tabbar").getBoundingClientRect().width]);
-  ok(W1[0] && W1[1] <= 272 && W0 > 300, "Leiste wird beim Scrollen nach unten nicht klein: "+JSON.stringify([W0, W1]));
+  ok(W1[0] && W1[1] <= 300 && W0 > 340, "Leiste wird beim Scrollen nach unten nicht klein: "+JSON.stringify([W0, W1]));
   for(const y of [250, 180]){ await page.evaluate(y => { [].filter.call(document.querySelectorAll(".profview"), p => !p.hidden)[0].scrollTop = y; }, y); await page.waitForTimeout(60); }
   await page.waitForTimeout(450);
   ok(!(await page.evaluate(() => document.body.classList.contains("nbsm"))), "Leiste wird beim Scrollen nach oben nicht wieder groß");
@@ -2113,6 +2145,49 @@ await test("Regel BEWEGUNG.md Block 6: Herunterziehen zum Aktualisieren – geme
   // Sprung = Tempo je Bild (px/ms), damit langsame Bilder unter Last nicht als Sprung zählen; Finger 12 px je 16 ms → ~0,5 px/ms
   let jump = 0; for(let i = 1; i < pm.length; i++) jump = Math.max(jump, Math.abs(pm[i].c - pm[i-1].c) / Math.max(8, pm[i].t - pm[i-1].t)); ok(jump < 1.2, "Inhalt springt: "+jump.toFixed(2)+" px/ms");
   ok(await rp(`$("ntView").querySelector(".nt-page").style.transform===""`), "Verschiebung bleibt am Inhalt hängen");
+});
+
+await test("Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.): Chats-Übersicht zuckt beim Herunterziehen nicht (Liste bleibt stehen, keine neue Verbindung), Entdecken zieht auch auf Fotos", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Bis morgen", from:"u1", at:3000}}, u2_u_me:{id:"u2_u_me", members:["u2","u_me"], at:2000, last:{t:"Ok", from:"u_me", at:2000}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me]; CH.got = true; window.__fb0 = fbDb; var mk = function(){ var o = {collection:mk, doc:mk, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      set:function(){ return Promise.resolve(); }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }}; return o; };
+    fbDb = Object.assign(mk(), {runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }}); window.__chUn0 = chUn; chUn = function(){};
+    window.__cw = 0; window.__cw0 = chWatch; chWatch = function(){ __cw++; }; openChPage(); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chView .ch-res [data-flip]").length===2`), null, {timeout:3000});
+  const cdp = await page.context().newCDPSession(page);
+  const pull = async (x, y0) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+    for(let i = 1; i <= 12; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i * 12}]}); await page.waitForTimeout(16); } };
+  await rp(`window.__pm = []; (function m(){ var t = $("chView").querySelector(".pf"), r = $("chView").querySelector(".ch-res [data-flip]");
+    __pm.push({t:performance.now(), c:t ? t.getBoundingClientRect().top : null, r:r ? r.getBoundingClientRect().top : null, n:$("chView").querySelectorAll(".ch-res [data-flip]").length});
+    if(__pm.length < 400) requestAnimationFrame(m); })(); true`);
+  const x = 200, y0 = 260; await pull(x, y0);
+  ok(await rp(`!!PTR.g && PTR.g.spin`), "Chats: Kreisel dreht nach der Schwelle nicht");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000}); await page.waitForTimeout(150);
+  const pm = JSON.parse(await rp(`JSON.stringify(__pm)`)), base = pm[0].r;
+  ok(await rp(`__cw`)===0, "Ziehen verbindet die Übersicht neu (Liste wird geleert und kommt wieder)");
+  ok(pm.every(f => f.n===2), "Liste verschwindet beim Ziehen kurz: "+pm.map(f => f.n).join(","));
+  let jump = 0; for(let i = 1; i < pm.length; i++) if(pm[i].r!=null && pm[i-1].r!=null) jump = Math.max(jump, Math.abs(pm[i].r - pm[i-1].r) / Math.max(8, pm[i].t - pm[i-1].t));
+  ok(jump < 1.2, "Chats: Zeilen springen: "+jump.toFixed(2)+" px/ms");
+  ok(Math.max.apply(null, pm.map(f => f.r - base)) > 40, "Chats: Inhalt folgt dem Finger nicht");
+  ok(Math.abs(pm[pm.length - 1].r - base) < 1, "Chats: Inhalt nicht zurück");
+  await rp(`chWatch = __cw0; chUn = __chUn0; fbDb = __fb0; true`);
+  // Entdecken: Fotos füllen die ganze Karte – Ziehen muss auch dort starten
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); save();
+    var mk2 = function(k, by, fn, n, la, lo){ return {key:by+"/"+k, by:by, fname:fn, n:n, c:"essen", la:la, lo:lo, rating:1, photos:[PHC.ph_a, PHC.ph_b], note:"", cm:[], at:Date.now()}; };
+    DC.items = [mk2("a", "u_anna", "anna", "Kiosk Zett", 40.7223, -73.9874)]; DC.byKey = {}; DC.items.forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now();
+    dcSrc = "friends"; dcScope = "here"; PUB.items = []; window.__dl0 = [dcLoad, pubLoad]; dcLoad = function(){}; pubLoad = function(){}; openDcPage(); true`);
+  await page.waitForTimeout(400);
+  const ph = await page.locator("#dcView .dc-reel .dc-ph").boundingBox();
+  ok(ph && ph.height > 200, "Entdecken: Foto fehlt");
+  await pull(ph.x + ph.width / 2, ph.y + 30);
+  ok(await rp(`!!PTR.g && PTR.g.spin && $("chPtr").classList.contains("spin") && +getComputedStyle($("chPtr")).opacity > .5`), "Entdecken: Kreisel erscheint beim Ziehen auf dem Foto nicht");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000});
+  await rp(`dcLoad = __dl0[0]; pubLoad = __dl0[1]; true`);
 });
 
 await test("Mitteilungen: nach rechts wischen = gelesen, nach links = löschen mit Rückgängig", async () => {
