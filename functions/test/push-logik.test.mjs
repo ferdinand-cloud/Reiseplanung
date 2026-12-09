@@ -88,7 +88,8 @@ test("nachricht: Declarative Web Push (Apple-Format), klein genug, Tipp öffnet 
   assert.equal(m.notification.navigate, "https://ferdinand-cloud.github.io/Reiseplanung/?chat=g1");
   assert.deepEqual(m.notification.data, { cid: "g1", wer: "Max", grp: 1, gname: "Tokio" });
   assert.equal(typeof m.notification.silent, "boolean");
-  assert.ok(!("app_badge" in m.notification) && !("tag" in m.notification)); // nichts, was der strenge Parser ablehnen könnte
+  assert.ok(!("app_badge" in m.notification)); // nichts, was der strenge Parser ablehnen könnte
+  assert.match(m.notification.tag, /^chat-g1-[a-z0-9]+$/); // zum Wegräumen (pushSweep) wiederfindbar
   const gross = nachricht({ title: "x", body: "y".repeat(5000), cid: "c", wer: "z" });
   assert.ok(Buffer.byteLength(gross) <= MAX_NUTZLAST);
 });

@@ -10722,6 +10722,20 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   ok(await rp(`window.__ak[window.__ak.length-1]===0 && !PUSHAKT.tm`), "Beim Verlassen kein akt=0: " + await rp(`JSON.stringify(window.__ak)`));
   await page.evaluate(() => { delete document.visibilityState; });
   await rp(`pushRef = window.__rf; fbDb = window.__db3; PUSH.on = false; clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; true`);
+  // Echter push-Ablauf im Service Worker: iOS liefert bei Declarative Web Push (mutable) e.data = null und den Inhalt in
+  // e.notification (Fehler 09.12.2026: „Yovamo · Neue Nachricht“ ohne Absender/Text)
+  const pe = await page.evaluate(async (src) => {
+    const H = {}, shown = [];
+    const self = { addEventListener: (t, f) => { H[t] = f; }, registration: { scope: "https://x/app/", showNotification: (t, o) => { shown.push({ t, b: o.body, nav: o.navigate, cid: o.data && o.data.cid }); return Promise.resolve(); }, getNotifications: () => Promise.resolve([]) }, navigator: {}, clients: {}, skipWaiting: () => {} };
+    new Function("self", "caches", "fetch", src)(self, {}, () => Promise.reject());
+    const run = async (ev) => { let w; ev.waitUntil = (p) => { w = p; }; H.push(ev); await w; };
+    await run({ data: null, notification: { title: "Max in Tokio", body: "Hallo zusammen", navigate: "https://x/app/?chat=g1", data: { cid: "g1", wer: "Max", grp: 1, gname: "Tokio" } } });
+    await run({ data: { json: () => ({ title: "Lena", body: "Hi", cid: "a_b", wer: "Lena" }) } });
+    await run({ data: { json: () => { throw new Error("kaputt"); } } });
+    return shown; }, sw);
+  ok(pe[0] && pe[0].t === "Max in Tokio" && pe[0].b === "Hallo zusammen" && pe[0].cid === "g1" && /\?chat=g1$/.test(pe[0].nav), "Declarative (e.notification) nicht gelesen: " + JSON.stringify(pe[0]));
+  ok(pe[1] && pe[1].t === "Lena" && pe[1].b === "Hi", "Klassischer Push (e.data) nicht gelesen: " + JSON.stringify(pe[1]));
+  ok(pe[2] && pe[2].b === "Neue Nachricht", "Kaputter Push zeigt keine Ersatz-Mitteilung: " + JSON.stringify(pe[2]));
   // Zahl am App-Symbol = ungelesene, nicht stumme Chats
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__bd = []; window.__sab = navigator.setAppBadge; window.__cab = navigator.clearAppBadge;
     navigator.setAppBadge = function(n){ window.__bd.push(n); return Promise.resolve(); }; navigator.clearAppBadge = function(){ window.__bd.push(0); return Promise.resolve(); };
