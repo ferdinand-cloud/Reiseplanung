@@ -182,6 +182,10 @@ async function click(sel){
     else { await rp(`openDayMore(cur, $("k2h").querySelector(".k2x")); true`); await page.waitForTimeout(150); sel = "#jpMenu [data-act="+km[1]+"]"; }
   }
   const n = await page.locator(sel).count(); ok(n > 0, "Element fehlt: "+sel); try { await page.locator(sel).first().click(); } catch(e){ throw new Error((process.env.FULLERR ? (e.message||String(e)).split("\n").slice(0,14).join(" | ") : (e.message||String(e)).split("\n")[0])+" ("+sel+")"); } await page.waitForTimeout(250); }
+// Filterbereich oben (Punkt 4, 09.12.2026): Liste/Entdecken haben oben nur den feinen Griff; Reise, Darstellung und Filter stehen im Bereich von oben
+async function fbAuf(ctx){ if(!(await visible("#fbPanel"))) await click("#"+(ctx==="dc" ? "dcView" : "lsView")+" .fb-grip");
+  await page.waitForFunction(() => { const p = document.getElementById("fbPanel"); return p && !p.hidden && Math.abs(p.getBoundingClientRect().top) < 1; }, null, {timeout:3000}); }
+async function fbZu(){ if(await visible("#fbPanel")) await page.locator("#fbPanel [data-act=fbclose]").click(); await page.waitForFunction(() => { const p = document.getElementById("fbPanel"); return !p || p.hidden; }, null, {timeout:3000}); }
 // „Auf der Karte“ (Aufbau 2E, Entwurf B): runde Knöpfe statt Kästchen – Tests schalten über den Knopf, sonst über das Kästchen
 async function lfZurueck(){ if(await page.evaluate(() => { const l = document.getElementById("laySub"); return !!l && !l.hidden && l.hasAttribute("data-pg"); })){ await page.locator("#laySub .ls-x").click(); await page.waitForTimeout(200); } } // Filter-Bereich: von der Linien-Seite zurück zur Verkehrsmittel-Liste
 async function layK2(){ const k = await page.evaluate(() => document.body.classList.contains("k2e")); if(k) await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {})))); return k; }
@@ -2587,7 +2591,7 @@ await test("Entdecken: Reels-Feed mit Auswahl Reise/Ziel/Inspiration, Like, Übe
   const fd = await page.evaluate(() => { const f = document.getElementById("dcFeed"), r = f.querySelector(".dc-reel").getBoundingClientRect(), b = f.getBoundingClientRect();
     return {snap:getComputedStyle(f).scrollSnapType, h:r.height, fh:b.height, bottom:b.bottom, vh:innerHeight}; });
   ok(fd.snap.includes("y") && fd.h >= fd.fh - 1 && fd.fh > 500, "Kein Vollbild-Feed: "+JSON.stringify(fd));
-  ok(await page.evaluate(() => document.querySelector("#dcView .dc-tgt").getBoundingClientRect().right <= document.querySelector("#dcView .dc-src").getBoundingClientRect().left), "Auswahl Reise/Ziel steht nicht links");
+  ok((await page.locator("#dcView .fb-grip").innerText()).includes("Für Testreise"), "Griff oben zeigt die Reise nicht");
   ok(fd.bottom <= fd.vh - 8, "Feed reicht bis an den unteren Rand: "+JSON.stringify(fd));
   ok(await page.locator("#dcView .dc-reel .dc-ph img").count()===2, "Fotos des sichtbaren Vorschlags fehlen");
   ok((await page.locator("#dcView .dc-avg").innerText()).includes("Must Have"), "Durchschnittsbewertung falsch (Outstanding + Nice ≈ Must Have)");
@@ -2613,24 +2617,20 @@ await test("Entdecken: Reels-Feed mit Auswahl Reise/Ziel/Inspiration, Like, Übe
   ok(rt.includes("@anna") && rt.includes("@Ludwig") && rt.includes("Outstanding") && rt.includes("Nice") && rt.includes("Stimmt!") && rt.includes("Teuer"), "Einzelbewertungen/Kommentare fehlen: "+rt);
   await shot("entdecken-bewertungen");
   await rp(`closeCatPop(); $("toast").hidden = true; true`);
-  await click("#dcView [data-act=dctgt]");
-  ok((await page.locator("#jpMenu").innerText()).includes("Inspiration") && await page.locator("#jpMenu [data-act=scopepop][data-k=z]").count()===1, "Auswahl ohne Inspiration oder Ziele-Knopf");
-  await click("#jpMenu [data-act=scopepop][data-k=z]");
-  await page.locator("#catPop [data-act=scopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(250);
+  await fbAuf("dc");
+  ok((await page.locator("#fbPanel").innerText()).includes("Inspiration") && await page.locator("#fbPanel [data-act=fbtab][data-k=z]").count()===1, "Bereich ohne Inspiration oder Ziele-Reiter");
+  await click("#fbPanel [data-act=fbtab][data-k=z]");
+  await page.locator("#fbPanel .fb-tile", {hasText:"Lissabon"}).click(); await page.waitForTimeout(250); await fbZu();
   ok((await page.locator("#dcView .dc-reel").innerText()).includes("Time Out") && await page.locator("#dcView .dc-reel").count()===1, "Ziel-Filter greift nicht");
   await click("#dcView [data-act=dctake]"); await page.waitForTimeout(150);
   ok(await rp(`Object.keys(S.trips[zielIds()[0]].places).some(function(k){ return S.trips[zielIds()[0]].places[k].n==="Time Out Market"; })`), "Nicht ins gewählte Ziel übernommen");
   await rp(`$("toast").hidden = true; true`);
-  await click("#dcView [data-act=dctgt]");
-  // Design „Ruhige Glasliste“ (08.12.2026): Sammlungen ohne Kasten/Rahmen, gewählt = graue Fläche + Name in Akzentfarbe
-  const gl = await page.evaluate(() => { const m = document.getElementById("jpMenu"), b = [...m.querySelectorAll(".sc-btns button")], on = m.querySelector(".sc-btns button.on"), cs = (e) => getComputedStyle(e);
-    return {n:b.length, off:b.filter(x => !x.classList.contains("on")).map(x => cs(x).backgroundColor), bw:b.map(x => cs(x).borderTopWidth), fw:b.map(x => cs(x).fontWeight), bt:cs(m.querySelector(".sc-btns")).borderTopWidth,
-      onBg:on && cs(on).backgroundColor, cur:on && on.querySelector("small.sc-cur") && on.querySelector("small.sc-cur").textContent, curC:on && on.querySelector("small.sc-cur") && cs(on.querySelector("small.sc-cur")).color, rad:cs(m).borderTopLeftRadius}; });
-  ok(gl.n >= 1 && gl.off.every(c => c==="rgba(0, 0, 0, 0)") && gl.bw.every(w => w==="0px") && gl.fw.every(w => w==="500") && gl.bt==="0px" && gl.rad==="22px", "Entdecken-Menü nicht als Ruhige Glasliste: "+JSON.stringify(gl));
-  ok(gl.onBg && gl.onBg!=="rgba(0, 0, 0, 0)" && gl.cur==="Lissabon" && gl.curC!=="rgb(28, 28, 30)", "Gewählte Sammlung ohne graue Fläche/Namen in Akzentfarbe: "+JSON.stringify(gl));
-  await shot("entdecken-menue-glasliste");
-  await page.locator("#jpMenu [data-act=dcscopeset][data-v=all]").click(); await page.waitForTimeout(250);
-  ok(await page.locator("#dcView .dc-reel").count()===2 && (await page.locator("#dcView .dc-tgt").innerText()).includes("Inspiration"), "Inspiration zeigt nicht alle Vorschläge");
+  await fbAuf("dc");
+  ok(await page.locator("#fbPanel .fb-tile.on", {hasText:"Lissabon"}).count()===1 && await page.locator("#fbPanel .fb-tile.on .fb-ck").count()===1, "Gewähltes Ziel nicht als Kachel mit Haken markiert");
+  await shot("entdecken-filterbereich");
+  await click("#fbPanel [data-act=fbtab][data-k=now]");
+  await page.locator("#fbPanel [data-act=dcscopeset][data-v=all]").click(); await page.waitForTimeout(250); await fbZu();
+  ok(await page.locator("#dcView .dc-reel").count()===2 && (await page.locator("#dcView .fb-grip").innerText()).includes("Inspiration"), "Inspiration zeigt nicht alle Vorschläge");
   await rp(`document.getElementById("dcFeed").scrollTop = document.getElementById("dcFeed").clientHeight; true`); await page.waitForTimeout(300);
   ok(await rp(`DCI===1`), "Feed rastet nicht auf den nächsten Vorschlag");
   await rp(`dcSrc = "all"; DCSIG = ""; renderDc(); true`); await page.waitForTimeout(200);
@@ -2663,30 +2663,25 @@ await test("Entdecken: nach Kategorien filtern (Mehrfachauswahl, kombinierbar mi
   await page.waitForTimeout(300);
   ok(await page.locator("#dcView .dc-reel").count()===3, "Ohne Filter nicht alle Vorschläge der Reise");
   await page.waitForFunction(() => { const v = document.getElementById("dcView"); return !v.getAnimations({subtree:true}).some(a => a.playState==="running"); }, null, {timeout:3000}).catch(() => {});
-  const bar = await page.evaluate(() => { const b = document.querySelector("#dcView .dc-bar").getBoundingClientRect(), c = document.querySelector("#dcView .dc-cat").getBoundingClientRect(), s = document.querySelector("#dcView .dc-src").getBoundingClientRect(), t = document.querySelector("#dcView .dc-tgt").getBoundingClientRect();
-    return {t:[t.left,t.right], c:[c.left,c.right], s:[s.left,s.right], b:b.right, ok: s.left >= t.right - 1 && c.left >= s.right - 1 && c.right <= innerWidth - 8 && b.right <= innerWidth + 1, h: b.height}; });
-  ok(bar.ok && bar.h <= 64, "Kategorie-Knopf passt nicht in die Leiste: "+JSON.stringify(bar));
-  ok(await rp(`document.querySelector("#dcView .dc-cat path").getAttribute("d")==="M3 5h14M5.5 10h9M8 15h4"`), "Kategorie-Knopf ohne Filter-Symbol");
-  await click("#dcView [data-act=dccatpick]");
-  const mt = await page.locator("#jpMenu").innerText();
-  ok(mt.includes("Alle Kategorien") && mt.includes("Café") && mt.includes("Restaurant") && mt.includes("Sehenswürdigkeit") && !mt.includes("Bar"), "Kategorie-Menü zeigt nicht nur vorhandene Kategorien: "+mt);
-  await click("#jpMenu [data-act=dccat][data-v=cafe]");
-  ok(await page.locator("#jpMenu").count()===1, "Menü schließt nach einer Auswahl (Mehrfachauswahl)");
+  await fbAuf("dc");
+  const mt = await page.locator("#fbPanel .fb-cats").innerText();
+  ok(mt.includes("Alle") && mt.includes("Café") && mt.includes("Restaurant") && mt.includes("Sehenswürdigkeit") && !mt.includes("Bar"), "Kategorien zeigen nicht nur vorhandene: "+mt);
+  await click("#fbPanel [data-act=dccat][data-v=cafe]"); await page.waitForTimeout(150);
+  ok(await visible("#fbPanel"), "Bereich schließt nach einer Auswahl (Mehrfachauswahl)");
   ok(await page.locator("#dcView .dc-reel").count()===1 && (await page.locator("#dcView .dc-reel").innerText()).includes("Café Lalo"), "Kategorie-Filter greift nicht");
-  await click("#jpMenu [data-act=dccat][data-v=sight]");
-  ok(await page.locator("#dcView .dc-reel").count()===2 && await page.locator("#dcView .dc-cat.on i").innerText()==="2", "Zweite Kategorie nicht kombiniert oder Anzahl fehlt");
-  ok(await page.locator("#jpMenu [data-act=dccat][aria-checked=true]").count()===2, "Gewählte Kategorien nicht abgehakt");
+  await click("#fbPanel [data-act=dccat][data-v=sight]"); await page.waitForTimeout(150);
+  ok(await page.locator("#dcView .dc-reel").count()===2, "Zweite Kategorie nicht kombiniert");
+  ok(await page.locator("#fbPanel [data-act=dccat].on").count()===2, "Gewählte Kategorien nicht markiert");
   await shot("entdecken-kategorien");
-  await rp(`closeJpMore(); true`);
+  await fbZu();
   ok(await rp(`lsGet("rp-dccat")==="cafe,sight"`), "Kategorie-Auswahl nicht gemerkt");
   // kombiniert mit Inspiration: Café in Lissabon kommt dazu
   await rp(`dcSetScope("all"); true`); await page.waitForTimeout(200);
   ok(await page.locator("#dcView .dc-reel").count()===3 && (await page.locator("#dcView .dc-feed").innerText()).includes("Pastéis"), "Kategorie-Filter nicht mit Inspiration kombinierbar");
-  ok(await page.evaluate(() => { const s = document.querySelector("#dcView .dc-src").getBoundingClientRect(), c = document.querySelector("#dcView .dc-cat").getBoundingClientRect(); return c.right <= innerWidth - 8 && s.right <= c.left + 1; }), "Leiste ragt bei „Inspiration“ über den Rand");
   await rp(`dcCatSet(""); dcCatSet("bar"); renderDc(); true`); await page.waitForTimeout(200);
   ok(await page.locator("#dcView .dc-reel").count()===0 && (await page.locator("#dcView .dc-end").innerText()).includes("Kategorie „Bar“"), "Leerer Filter ohne Hinweis");
   await click("#dcView .dc-end [data-act=dccat]");
-  ok(await page.locator("#dcView .dc-reel").count()===4 && await page.locator("#dcView .dc-cat.on").count()===0, "„Alle Kategorien“ setzt Filter nicht zurück");
+  ok(await page.locator("#dcView .dc-reel").count()===4 && await rp(`dcCatSel().length===0`), "„Alle Kategorien“ setzt Filter nicht zurück");
   await rp(`dcScope = "here"; lsSet("rp-dcscope", "here"); closeDcPage(); true`);
 });
 
@@ -2738,12 +2733,12 @@ await test("Symbole: gleiche Funktion = gleiches Symbol (Schicken, Karte, Merken
   // Foto-Vollbild und Entdecken-Leiste nutzen dieselben Symbole
   ok(await rp(`var h = dcSideHTML(DC.byKey["u_anna/x"]); h.indexOf(IC.like) > -1 && h.indexOf(IC.save) > -1 && h.indexOf(IC.comment) > -1 && h.indexOf(IC.more) > -1`), "Entdecken-Leiste nutzt nicht die zentralen Symbole");
   await rp(`closeJpMore(); openLsPage(); true`); await page.waitForTimeout(250);
-  await rp(`document.querySelector("#lsView [data-act=lsartpick]").click(); true`); await page.waitForTimeout(150);
-  const tabs = await page.evaluate(() => [...document.querySelectorAll("#jpMenu [data-act=lstab]")].map(b => { const s = b.querySelector("svg"); return s ? s.innerHTML : ""; }));
-  ok(tabs.length===3 && tabs[0]===await norm(IC.pin) && tabs[1]===await norm(IC.star) && tabs[2]===await norm(IC.camera), "Liste: Umschalter Orte/Highlights/Fotos ohne passende Symbole");
-  ok(await page.evaluate(() => [...document.querySelectorAll("#jpMenu [data-act=lstab]")].every(b => b.scrollWidth <= b.clientWidth + 1)), "Liste: Umschalter-Text abgeschnitten");
+  await fbAuf("ls");
+  const tabs = await page.evaluate(() => [...document.querySelectorAll("#fbPanel [data-act=lstab]")].map(b => b.textContent.trim()));
+  ok(tabs.join(",")==="Alle,Orte,Highlights,Fotos", "Liste: Darstellung Alle/Orte/Highlights/Fotos fehlt: "+tabs);
+  ok(await page.evaluate(() => [...document.querySelectorAll("#fbPanel [data-act=lstab]")].every(b => b.scrollWidth <= b.clientWidth + 1)), "Liste: Umschalter-Text abgeschnitten");
   await shot("symbole-liste-umschalter");
-  await rp(`closeLsPage(); true`);
+  await fbZu(); await rp(`closeLsPage(); true`);
   ok(await rp(`[MAPICO, MAPGO].every(function(s){ return s===ic("map"); }) && visIco("pub")===ic("friends") && visIco("all")===ic("globe") && visIco("trip")===ic("trip")`), "Karten-/Sichtbarkeits-Symbole uneinheitlich");
 });
 
@@ -3031,9 +3026,9 @@ await test("Abgeschlossene Reise: Ansicht wie Beobachter, „Reise bearbeiten“
   // Liste: Moduswechsel in der Reise-Auswahl, keine Leiste
   await rp(`S.trips.t_mal.fin = 0; openLsPage(); true`); await page.waitForTimeout(200);
   ok(await page.locator("#lsView .finbar").count()===0, "Leiste „Reise bearbeiten“ steht noch in der Liste");
-  await click("#lsView [data-act=lstrippick]");
-  ok(await page.locator("#tripMenu .tm-mode").count()===0 && await rp(`var c = $("tripMenu").querySelector(".tm-head"); !!c && c.textContent.indexOf("Testreise") > -1`), "Reise-Auswahl der Liste nicht wie auf der Karte (Kopf mit Reise, kein Umschalter)");
-  await rp(`closeMenus(); true`);
+  await fbAuf("ls");
+  ok(await page.locator("#fbPanel .tm-mode").count()===0 && await page.locator("#fbPanel .fb-tile.on", {hasText:"Testreise"}).count()===1, "Reise-Auswahl der Liste zeigt die Reise nicht (oder alten Umschalter)");
+  await fbZu();
   // aktive Reise: startet im Bearbeiten, Ansicht wählbar (ohne Tagebuch-Umbau)
   await rp(`T().fin = 0; finEd = ""; finM = ""; renderAll(); true`);
   ok(await rp(`tripMode()==="edit" && !isRO()`), "Aktive Reise startet nicht im Bearbeitungsmodus");
@@ -7102,44 +7097,41 @@ await test("Tagesplan: Hotel verschieben – Ziele nach dem Hotel, Vorlage zurü
 await test("Liste: besuchte Orte nach Sichtbarkeit filtern", async () => {
   await seed();
   // gestern besucht: p4, p5; p4 privat, p5 für Freunde; dazu heute p1 besucht (Reise)
-  await rp(`T().done.p1 = 1; T().privP = {p4:1}; T().pubP = {p5:1}; openLsPage();`); await page.waitForTimeout(250);
-  const rows = async () => page.evaluate(() => [...document.querySelectorAll(".ls-row[data-pid]")].map(e => e.getAttribute("data-pid")).join(","));
-  ok(await page.locator("#lsView .ls-dd:not(.ls-tripdd), .ls-vfilt, .ls-filt, [data-act=lsvispick]").count()===0 && await page.locator("#lsView [data-act=lsfiltpick]").count()===1, "Filter sollen in einem Knopf stecken");
-  const vis = async (v) => { if(!await page.locator("#jpMenu [data-act=lsvis]").count()) await click("[data-act=lsfiltpick]"); await click("#jpMenu [data-act=lsvis][data-v="+v+"]"); await page.waitForTimeout(150); };
+  await rp(`T().done.p1 = 1; T().privP = {p4:1}; T().pubP = {p5:1}; lsTab = "places"; lsFilter = "all"; lsVis = "all"; openLsPage();`); await page.waitForTimeout(250);
+  const rows = async () => page.evaluate(() => [...document.querySelectorAll("#lsView .ls-row[data-pid]")].map(e => e.getAttribute("data-pid")).join(","));
+  ok(await page.locator("#lsView .ls-dd:not(.ls-tripdd), .ls-vfilt, .ls-filt, [data-act=lsvispick], #lsView [data-act=lsfiltpick]").count()===0, "Filter sollen im Bereich von oben stecken, nicht im Kopf");
+  const vis = async (v) => { await fbAuf("ls"); await click("#fbPanel [data-act=lsvis][data-v="+v+"]"); await page.waitForTimeout(150); };
   ok((await rows()).split(",").length===3, "Ohne Filter nicht alle besuchten Orte: "+await rows());
-  await click("[data-act=lsfiltpick]"); ok(await page.locator("#jpMenu [data-act=lsvis]").count()===4 && await page.locator("#jpMenu [data-act=lsfilt]").count()===2, "Filtermenü unvollständig"); await shot("liste-sichtbarkeit");
-  await click("#jpMenu [data-act=lsvis][data-v=priv]"); await page.waitForTimeout(150);
-  ok(await page.locator("#jpMenu [data-act=lsvis][data-v=priv][aria-checked=true]").count()===1, "Menü bleibt nicht offen oder zeigt Auswahl nicht");
-  ok((await page.locator("#lsView .ls-fn").innerText())==="1", "Filterknopf zählt aktive Filter nicht");
+  await fbAuf("ls"); ok(await page.locator("#fbPanel [data-act=lsvis]").count()===4 && await page.locator("#fbPanel [data-act=lsfilt]").count()===2, "Filter im Bereich unvollständig"); await shot("liste-sichtbarkeit");
+  await click("#fbPanel [data-act=lsvis][data-v=priv]"); await page.waitForTimeout(150);
+  ok(await page.locator("#fbPanel [data-act=lsvis][data-v=priv].on").count()===1, "Bereich bleibt nicht offen oder zeigt Auswahl nicht");
   ok(await rows()==="p4", "Filter Privat zeigt falsche Orte: "+await rows());
   await vis("pub");
   ok(await rows()==="p5", "Filter Freunde zeigt falsche Orte: "+await rows());
   await vis("trip");
   ok(await rows()==="p1", "Filter Reise zeigt falsche Orte: "+await rows());
   // kombinierbar mit „Noch nicht bewertet“
-  await rp(`closeJpMore(); T().rating = {p1:3}; renderLs();`); await page.waitForTimeout(100);
-  await click("[data-act=lsfiltpick]"); await click("#jpMenu [data-act=lsfilt][data-v=unrated]"); await page.waitForTimeout(150);
-  ok(await rows()==="" && (await page.locator(".nt-empty").first().innerText()).includes("Reise"), "Kombination mit „Noch nicht bewertet“ falsch");
-  ok((await page.locator("#lsView .ls-fn").innerText())==="2", "Filterknopf zählt zwei aktive Filter nicht");
+  await fbZu(); await rp(`T().rating = {p1:3}; renderLs();`); await page.waitForTimeout(100);
+  await fbAuf("ls"); await click("#fbPanel [data-act=lsfilt][data-v=unrated]"); await page.waitForTimeout(150);
+  ok(await rows()==="" && (await page.locator("#lsView .nt-empty").first().innerText()).includes("Reise"), "Kombination mit „Noch nicht bewertet“ falsch");
+  ok(await page.locator("#fbPanel .fb-chip.on[data-act=lsfilt][data-v=unrated]").count()===1 && await page.locator("#fbPanel .fb-chip.on[data-act=lsvis][data-v=trip]").count()===1, "Zwei aktive Filter nicht markiert");
   await vis("all");
   ok((await rows()).split(",").sort().join(",")==="p4,p5", "Filter Alle setzt nicht zurück: "+await rows());
+  await click("#fbPanel [data-act=lsfilt][data-v=all]"); await fbZu();
 });
 
-await test("Liste: Kopf in einer Zeile, ruhige Zeilen, Karte/Sichtbarkeit durch Wischen (Entwurf A1)", async () => {
+await test("Liste: Kopf nur feiner Griff mit Reisename (Entwurf E), ruhige Zeilen, Karte/Sichtbarkeit durch Wischen (Entwurf A1)", async () => {
   await seed();
   await rp(`T().done.p1 = 1; T().done.p2 = 1; T().privP = {p2:1}; T().rating = {p1:3}; S.trips.t_zwei = newTripObj({id:"t_zwei", name:"Rom", start:"2027-05-01", end:"2027-05-05"}); openLsPage();`);
-  // warten, bis die Seite fertig hereingeglitten ist (Position zweimal gleich)
-  await page.waitForFunction(() => { const e = document.querySelector("#lsView [data-act=lsfiltpick]"); if(!e) return false; const r = Math.round(e.getBoundingClientRect().right); const ok = window.__lsR===r; window.__lsR = r; return ok && r <= innerWidth; }, null, {timeout:3000, polling:100}).catch(() => {});
-  // eine Zeile: Reise, Art, Filter
-  const tops = await page.evaluate(() => ["#lsView .ls-tripdd", "#lsView [data-act=lsartpick]", "#lsView [data-act=lsfiltpick]"].map(q => { var r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.top + r.height/2), Math.round(r.height), Math.round(r.right)]; }));
-  ok(tops.every(x => Math.abs(x[0] - tops[0][0]) < 3), "Reise, Art und Filter nicht in einer Zeile: "+JSON.stringify(tops));
-  ok(tops.every(x => x[1] <= 46) && tops[2][2] <= await page.evaluate(() => innerWidth), "Kopf zu hoch oder ragt hinaus: "+JSON.stringify(tops));
-  ok(await page.locator("#lsView [role=tablist], #lsView .pf-seg").count()===0, "Alter Reiter-Umschalter steht noch im Kopf");
-  // Art wählen
-  await click("#lsView [data-act=lsartpick]"); ok(await page.locator("#jpMenu [data-act=lstab]").count()===3, "Art-Menü unvollständig");
-  await click("#jpMenu [data-act=lstab][data-v=photos]"); await page.waitForTimeout(150);
-  ok((await page.locator("#lsView [data-act=lsartpick]").innerText()).includes("Fotos") && await page.locator("#lsView [data-act=lsfiltpick]").isHidden(), "Wechsel auf Fotos klappt nicht");
-  await rp(`lsTab = "places"; renderLs(); true`); await page.waitForTimeout(100);
+  await page.waitForFunction(() => { const e = document.querySelector("#lsView .fb-grip"); if(!e) return false; const r = Math.round(e.getBoundingClientRect().left); const ok = window.__lsR===r; window.__lsR = r; return ok; }, null, {timeout:3000, polling:100}).catch(() => {});
+  // eingeklappt: nur Griff + Reisename in kleiner Schrift, keine Kapseln/Knöpfe
+  const g = await page.evaluate(() => { const e = document.querySelector("#lsView .fb-grip"), r = e.getBoundingClientRect(), v = document.getElementById("lsView").getBoundingClientRect(), n = e.querySelector(".fb-gn"); return {h:Math.round(r.height), t:n.textContent, fs:parseFloat(getComputedStyle(n).fontSize), mid:Math.round(r.left + r.width/2 - (v.left + v.width/2))}; });
+  ok(g.t==="Testreise" && g.h <= 40 && g.fs <= 13 && Math.abs(g.mid) <= 2, "Griff oben nicht dezent mittig mit Reisename: "+JSON.stringify(g));
+  ok(await page.locator("#lsView [data-act=lsartpick], #lsView [data-act=lsfiltpick], #lsView .ls-tripdd, #lsView [role=tablist], #lsView .pf-seg").count()===0, "Alte Kapseln/Umschalter stehen noch im Kopf");
+  // Darstellung wählen: Fotos, dann zurück auf Orte
+  await fbAuf("ls"); await click("#fbPanel [data-act=lstab][data-v=photos]"); await page.waitForTimeout(150);
+  ok(await rp(`lsTab==="photos"`) && await page.locator("#lsView .ls-grid").count() > 0 && await page.locator("#fbPanel [data-act=lsfilt]").count()===0, "Wechsel auf Fotos klappt nicht (oder Filter bleiben)");
+  await click("#fbPanel [data-act=lstab][data-v=places]"); await page.waitForTimeout(150); await fbZu();
   // Zeile: keine farbige Bewertung, keine Knöpfe in der Zeile, Bewertung als Text, Privat-Symbol, Tageskreis
   ok(await page.locator("#lsView .ls-row .ls-go, #lsView .ls-row .ls-vis, #lsView .ls-row i[style]").count()===0, "Zeile hat noch Knöpfe oder farbige Bewertung");
   ok((await page.locator('#lsView .ls-row[data-pid=p1]').innerText()).includes("Nice"), "Bewertung fehlt in der Zeile");
@@ -9628,7 +9620,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`var c = document.querySelectorAll("#dcView #stRowBox .st-c"); c.length===3 && c[0].classList.contains("st-me") && c[1].querySelector("[data-u=u1]") && !c[1].classList.contains("seen") && c[2].classList.contains("seen")`),
     "Leiste falsch: "+await rp(`$("stRowBox").innerHTML.slice(0, 400)`));
   ok(await rp(`$("stRowBox").textContent.indexOf("Deine Story") > -1 && !!document.querySelector("#stRowBox [data-act=stnew]")`), "„Deine Story“ mit Plus fehlt");
-  ok(await rp(`var b = $("stRowBox").getBoundingClientRect(), f = $("dcFeed").getBoundingClientRect(), h = document.querySelector("#dcView .dc-bar").getBoundingClientRect(); b.top >= h.bottom - 1 && f.top >= b.bottom - 1`), "Leiste nicht zwischen Kopfzeile und Feed");
+  ok(await rp(`var b = $("stRowBox").getBoundingClientRect(), f = $("dcFeed").getBoundingClientRect(), h = document.querySelector("#dcView .fb-one").getBoundingClientRect(); b.top >= h.bottom - 1 && f.top >= b.bottom - 1`), "Leiste nicht zwischen Kopfzeile und Feed");
   await shot("stories-leiste");
   // Ansehen: Antippen öffnet Vollbild mit Balken, Ort, Antwortfeld (Freund)
   await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
@@ -11457,17 +11449,55 @@ await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto e
   await shot("abonnenten-liste");
   await rp(`closeCatPop(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRREADY = false; aboReady = false; PROF = null; true`);
 });
-await test("Entdecken-Leiste im Stil der Liste: graue Kapseln Reise (zweizeilig) · Quelle „Alle ⌄“ · runder Filter, gleiche Höhe wie in der Liste", async () => {
+await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur feiner Griff, Tippen klappt Bereich von oben auf (Suche, Reiter, Kacheln, Knöpfe, Darstellung), wegwischen nach oben", async () => {
   await seed();
   await click("#tbList"); await page.waitForTimeout(600);
-  const L = await rp(`(function(){ var a = document.querySelector("#lsView .ls-trip1, #lsView .ls-tripdd").getBoundingClientRect(), f = document.querySelector("#lsView .ls-fbtn"); return JSON.stringify({h:Math.round(a.height), bg:getComputedStyle(f).backgroundColor}); })()`).then(JSON.parse);
+  const gl = await rp(`(function(){ var g = document.querySelector("#lsView .fb-grip"), r = g.getBoundingClientRect(); return JSON.stringify({h:Math.round(r.height), t:g.textContent, bg:getComputedStyle(g).backgroundColor}); })()`).then(JSON.parse);
+  ok(gl.t==="Testreise" && gl.h <= 40 && /rgba\(0, 0, 0, 0\)/.test(gl.bg), "Liste: Griff nicht dezent: "+JSON.stringify(gl));
+  // Öffnen: fährt von oben herein (Lage oben < 0 am Anfang), Tempo 1050 px/s, Dauer = Höhe / 1050
+  await page.locator("#lsView .fb-grip").click().catch(e => { throw new Error("Griff Liste: "+e.message.split("\n").slice(0, 8).join(" | ")); });
+  const mv = await page.evaluate(() => new Promise(res => { const p = document.getElementById("fbPanel"), out = []; let n = 0; (function f(){ out.push(Math.round(p.getBoundingClientRect().top)); if(++n < 40) requestAnimationFrame(f); else res({tops:out, h:p.offsetHeight, tr:p.style.transition}); })(); }));
+  ok(mv.tops[0] < -100 && mv.tops[mv.tops.length - 1]===0 && mv.tops.every((t, i) => i===0 || t >= mv.tops[i-1] - 1), "Bereich fährt nicht gleichmäßig von oben herein: "+JSON.stringify(mv.tops));
+  const dur = parseFloat(/transform ([\d.]+)s/.exec(mv.tr)[1]);
+  ok(Math.abs(dur - Math.min(1.4, Math.max(.18, mv.h/1050))) < .02 && /cubic-bezier\(0?\.32, ?0?\.72, ?0, ?1\)/.test(mv.tr), "Tempo/Kurve nicht nach BEWEGUNG.md: "+mv.tr+" h="+mv.h);
+  const L = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {q:!!p.querySelector("input.fb-qi"), x:!!p.querySelector("[data-act=fbclose]"), tabs:[...p.querySelectorAll("[data-act=fbtab]")].map(b => b.firstChild.textContent).join("|"),
+    tiles:[...p.querySelectorAll(".fb-tile")].map(b => b.querySelector("b").textContent), on:(p.querySelector(".fb-tile.on b")||{}).textContent, acts:[...p.querySelectorAll(".tm-rb .l")].map(b => b.textContent).join("|"),
+    seg:[...p.querySelectorAll("[data-act=lstab]")].map(b => b.textContent).join("|"), fertig:/Fertig/.test(p.textContent), dim:getComputedStyle(document.getElementById("fbDim")).backgroundColor}; });
+  ok(L.q && L.x && L.tabs==="Aktuell|Ziele|Vergangen|Beobachtet" && L.on==="Testreise" && L.tiles.includes("Stöbern"), "Kopf/Reiter/Kacheln fehlen: "+JSON.stringify(L));
+  ok(/Planer\|Einstellungen\|Reisechat/.test(L.acts) && L.seg==="Alle|Orte|Highlights|Fotos" && !L.fertig, "Knöpfe oder Darstellung falsch (oder „Fertig“): "+JSON.stringify(L));
+  await shot("filterbereich-liste-auf");
+  // Suche filtert die Kacheln über alle Reiter
+  await rp(`S.trips.t_rom = newTripObj({id:"t_rom", name:"Rom", start:"2027-05-01", end:"2027-05-05"}); true`);
+  await page.locator("#fbPanel .fb-qi").fill("ro"); await page.waitForTimeout(150);
+  ok((await page.locator("#fbPanel .fb-tiles").innerText()).includes("Rom") && await page.locator("#fbPanel .fb-tile", {hasText:"Testreise"}).count()===0 && await page.locator("#fbPanel .fb-tabs").isHidden(), "Suche filtert die Kacheln nicht");
+  await page.locator("#fbPanel .fb-qi").fill(""); await page.locator("#fbPanel .fb-qi").blur();
+  // „Alle“ zeigt Orte und Fotos je Tag, sofort ohne Fertig
+  await rp(`T().done.p4 = 1; true`); await click("#fbPanel [data-act=lstab][data-v=all]"); await page.waitForTimeout(150);
+  ok(await rp(`lsTab==="all"`) && await page.locator("#lsView .ls-row[data-pid=p4]").count()===1 && await page.locator("#lsView .ls-all-ph .ls-ph").count() > 0 && await visible("#fbPanel"), "„Alle“ zeigt nicht Orte und Fotos zusammen");
+  // Antippen daneben schließt nur den Bereich
+  await page.mouse.click(195, 800); await page.waitForFunction(() => document.getElementById("fbPanel").hidden, null, {timeout:3000});
+  ok(await rp(`lsPage && lsTab==="all"`), "Tippen daneben löst etwas darunter aus");
+  await shot("filterbereich-liste-alle");
+  // Nach oben wegwischen
+  await fbAuf("ls");
+  const bx = await page.locator("#fbPanel .fb-dh").boundingBox();
+  await page.evaluate(([x, y]) => { const el = document.querySelector("#fbPanel .fb-dh"); const T = (yy) => new Touch({identifier:1, target:el, clientX:x, clientY:yy});
+    el.dispatchEvent(new TouchEvent("touchstart", {touches:[T(y)], bubbles:true, cancelable:true}));
+    for(let i = 1; i <= 6; i++) el.dispatchEvent(new TouchEvent("touchmove", {touches:[T(y - i*50)], bubbles:true, cancelable:true}));
+    el.dispatchEvent(new TouchEvent("touchend", {touches:[], changedTouches:[T(y - 300)], bubbles:true, cancelable:true})); }, [bx.x + 20, bx.y + 5]);
+  await page.waitForFunction(() => document.getElementById("fbPanel").hidden, null, {timeout:3000}).catch(() => {});
+  ok(await rp(`$("fbPanel").hidden`), "Wischen nach oben schließt nicht");
+  await rp(`lsTab = "places"; renderLs(); true`);
+  // Entdecken: gleicher Griff „Für …“, Inspiration zuerst, Darstellung Alle/Freunde/Abos
   await click("#tbDisc"); await page.waitForTimeout(800);
-  const D = await rp(`(function(){ var t = document.querySelector("#dcView .dc-tgt"), s = document.querySelector("#dcView .dc-src"), c = document.querySelector("#dcView .dc-cat"), rt = t.getBoundingClientRect(), rs = s.getBoundingClientRect(), rc = c.getBoundingClientRect();
-    return JSON.stringify({h:[Math.round(rt.height), Math.round(rs.height), Math.round(rc.height)], bg:[getComputedStyle(t).backgroundColor, getComputedStyle(s).backgroundColor, getComputedStyle(c).backgroundColor], sh:getComputedStyle(t).boxShadow, sub:(t.querySelector("small")||{}).textContent||"", src:s.textContent.trim(), order:rt.right <= rs.left + 1 && rs.right <= rc.left + 1, seg:!!document.querySelector("#dcView .pf-seg")}); })()`).then(JSON.parse);
-  ok(D.h.every(h => Math.abs(h - L.h) <= 1), "Höhe weicht von der Liste ab: "+JSON.stringify({L, D}));
-  ok(D.bg.every(b => b===L.bg) && D.sh==="none", "Kapseln nicht grau wie in der Liste: "+JSON.stringify({L, D}));
-  ok(/Aktuell/.test(D.sub) && D.src==="Alle" && D.order && !D.seg, "Aufbau falsch: "+JSON.stringify(D));
-  await shot("entdecken-leiste-wie-liste");
+  ok((await page.locator("#dcView .fb-grip").innerText()).includes("Für Testreise") && await page.locator("#dcView .dc-src, #dcView .dc-cat, #dcView .dc-tgt").count()===0, "Entdecken: Griff fehlt oder alte Kapseln");
+  await fbAuf("dc");
+  const D = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {first:(p.querySelector(".fb-tile b")||{}).textContent, seg:[...p.querySelectorAll("[data-act=dcsrc]")].map(b => b.textContent).join("|")}; });
+  ok(D.first==="Inspiration" && D.seg==="Alle|Freunde|Abos", "Entdecken-Bereich falsch: "+JSON.stringify(D));
+  await shot("filterbereich-entdecken-auf");
+  // Seitenwechsel schließt den Bereich ohne Rest
+  await rp(`openLsPage(); true`); ok(await rp(`$("fbPanel").hidden && $("fbDim").hidden`), "Bereich bleibt beim Seitenwechsel offen");
+  await rp(`closeLsPage(); true`);
 });
 await test("Entdecken: Aktionen rechts ohne hinterlegte Knöpfe – nur Symbol und Zahl wie in der Foto-Ansicht (Punkt 9)", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
@@ -11492,20 +11522,18 @@ await test("Entdecken: Abos | Freunde | Alle – nicht abonnierte Freunde ersche
     dcScope = "all"; dcSrc = "friends"; DCSIG = ""; openDcPage(); true`);
   await page.waitForTimeout(300);
   const names = () => rp(`[].map.call(document.querySelectorAll("#dcView .dc-reel"), function(e){ return e.getAttribute("data-k"); }).sort().join()`);
-  // Quelle als Kapsel „Freunde ⌄“ wie in der Liste (08.12.2026), Auswahl in kleiner Glasliste
-  ok((await page.locator("#dcView .dc-src").innerText()).trim()==="Freunde", "Kapsel zeigt nicht die gewählte Quelle");
-  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250);
-  ok(await rp(`[].map.call(document.querySelectorAll("#jpMenu [data-act=dcsrc] b"), function(b){ return b.textContent.trim(); }).join("|")==="Abos|Freunde|Alle"`), "Auswahl nicht Abos | Freunde | Alle");
-  await tapS('#jpMenu [data-act=dcsrc][data-v="friends"]'); await page.waitForTimeout(250);
+  // Quelle im Bereich von oben (Punkt 4, 09.12.2026): Darstellung Alle | Freunde | Abos, wirkt sofort
+  await fbAuf("dc");
+  ok(await rp(`[].map.call(document.querySelectorAll("#fbPanel [data-act=dcsrc]"), function(b){ return b.textContent.trim(); }).join("|")==="Alle|Freunde|Abos"`), "Auswahl nicht Alle | Freunde | Abos");
+  ok(await page.locator("#fbPanel [data-act=dcsrc][data-v=friends].on").count()===1, "Gewählte Quelle nicht markiert");
   ok(await names()==="u_anna/a", "Freunde zeigt nicht nur abonnierte Freunde: "+await names());
-  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250); await tapS('#jpMenu [data-act=dcsrc][data-v="abos"]'); await page.waitForTimeout(250);
-  ok(await rp(`!$("jpMenu") || $("jpMenu").hidden`), "Auswahl bleibt nach Wahl offen");
+  await tapS('#fbPanel [data-act=dcsrc][data-v="abos"]'); await page.waitForTimeout(250);
   ok(await names()==="u_c/c", "Abos zeigt nicht nur Creator: "+await names());
   await shot("entdecken-abos");
-  await tapS('#dcView [data-act=dcsrcpick]'); await page.waitForTimeout(250); await tapS('#jpMenu [data-act=dcsrc][data-v="all"]'); await page.waitForTimeout(250);
+  await tapS('#fbPanel [data-act=dcsrc][data-v="all"]'); await page.waitForTimeout(250);
   ok(await names()==="u_anna/a,u_fremd/q", "Alle zeigt nicht abonnierte Freunde oder zu wenig: "+await names());
-  const w = await rp(`var s = document.querySelector("#dcView .dc-bar").getBoundingClientRect(), b = document.querySelectorAll("#dcView .dc-src, #dcView .dc-tgt"); [].every.call(b, function(e){ var r = e.getBoundingClientRect(); return r.right <= s.right + 1 && e.scrollWidth <= e.clientWidth + 1; })`);
-  ok(w, "Reiter passen nicht in die Leiste: "+await rp(`JSON.stringify([].map.call(document.querySelectorAll("#dcView .dc-bar > *, #dcView [data-act=dcsrc]"), function(e){ var r = e.getBoundingClientRect(); return [e.className || e.textContent, Math.round(r.left), Math.round(r.right), e.scrollWidth, e.clientWidth]; }))`));
+  ok(await page.evaluate(() => [...document.querySelectorAll("#fbPanel [data-act=dcsrc]")].every(e => e.scrollWidth <= e.clientWidth + 1)), "Reiter passen nicht");
+  await fbZu();
   await rp(`closeDcPage(); dcSrc = "all"; lsSet("rp-dcsrc", "all"); FR.friends = []; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; ABP.items = []; true`);
 });
 await test("Follower-Seite: Unterfenster (Leute suchen, Gruppen, Gruppe, neue Follower, Gruppe zuordnen) führen beim Schließen zurück", async () => {
@@ -11673,31 +11701,28 @@ await test("Liste: Reise-Auswahl = dasselbe Reise-Menü von unten wie auf der Ka
   await rp(`(function(){ var N = ["Lissabon","Tokio","New York","Rom","Paris"]; for(var i = 0; i < 30; i++){ var y = i < 20 ? 2000 + i : 2007 + i, nm = i < 5 ? N[i] : "Reise "+(i+1);
       var t = newTripObj({id:"t_r"+i, name:nm, start:y+"-05-01", end:y+"-05-08", hotels:[], orte:[]}); S.trips[t.id] = t; } save(); openLsPage(); return true; })()`);
   await page.waitForTimeout(300);
-  ok(await page.locator("#lsView .ls-tripdd").count()===1, "Dropdown für die Reise fehlt");
-  ok((await page.locator("#lsView .ls-tripdd").innerText()).includes("Testreise"), "Dropdown zeigt die aktuelle Reise nicht");
-  const bb = await page.locator("#lsView .ls-tripdd").boundingBox(); ok(bb.height < 50, "Dropdown zu hoch: "+bb.height);
-  await page.tap("#lsView .ls-tripdd"); await page.waitForTimeout(400);
-  // Ferdinand 07.12.: wie auf der Karte – das Reise-Menü als Bereich von unten, über der Liste
-  ok(await visible("#tripMenu") && await page.locator("#jpMenu").count()===0, "Reise-Menü von unten geht in der Liste nicht auf");
-  ok(await rp(`document.body.classList.contains("k2tm") && !$("lsView").hidden`), "Abdunklung fehlt oder Liste wird geschlossen");
-  const tb = await page.locator("#tripMenu").boundingBox(); ok(tb.y + tb.height >= 840 - await LIFT() && tb.y > 40, "Reise-Menü sitzt nicht unten: "+JSON.stringify(tb));
-  ok(await rp(`document.elementFromPoint(195, 600).closest("#tripMenu") !== null`), "Reise-Menü liegt unter der Liste");
-  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(200);
-  ok(await page.locator("#tripMenu .tm-q").count()===1 && await page.locator("#tripMenu [data-act=tmtab][data-k=now][aria-selected=true]").count()===1, "Suche/Reiter „Aktuell“ fehlen");
-  ok(await page.locator("#tripMenu [data-act=trip][data-trip=t_r1]").count()===0, "Vergangene Reise steht im Reiter „Aktuell“");
-  ok((await page.locator("#tripMenu [data-act=tmtab][data-k=past]").innerText()).includes("20"), "Reiter „Vergangen“ ohne Anzahl");
-  await page.locator("#tripMenu .tm-q").fill("reise 25"); await page.waitForTimeout(100);
-  const vis = await page.evaluate(() => [].slice.call(document.querySelectorAll("#tripMenu [data-act=trip]")).filter(b => !b.hidden).map(b => b.getAttribute("data-trip")));
+  ok((await page.locator("#lsView .fb-grip").innerText()).includes("Testreise"), "Griff zeigt die aktuelle Reise nicht");
+  await page.tap("#lsView .fb-grip"); await page.waitForTimeout(500);
+  // Punkt 4 (09.12.2026): Reise wählen im Bereich von oben (Entwurf O3) – Suchfeld, Reiter, Reisen als Kacheln
+  ok(await visible("#fbPanel") && await rp(`!$("lsView").hidden`), "Bereich von oben geht in der Liste nicht auf");
+  ok(await rp(`document.elementFromPoint(195, 300).closest("#fbPanel") !== null`), "Bereich liegt unter der Liste");
+  ok(await page.locator("#fbPanel .fb-qi").count()===1 && await page.locator("#fbPanel [data-act=fbtab][data-k=now][aria-selected=true]").count()===1, "Suche/Reiter „Aktuell“ fehlen");
+  ok(await page.locator("#fbPanel [data-act=trip][data-trip=t_r1]").count()===0, "Vergangene Reise steht im Reiter „Aktuell“");
+  ok((await page.locator("#fbPanel [data-act=fbtab][data-k=past]").innerText()).includes("20"), "Reiter „Vergangen“ ohne Anzahl");
+  await page.locator("#fbPanel .fb-qi").fill("reise 25"); await page.waitForTimeout(100);
+  const vis = await page.evaluate(() => [].slice.call(document.querySelectorAll("#fbPanel [data-act=trip]")).map(b => b.getAttribute("data-trip")));
   ok(vis.length===1 && vis[0]==="t_r24", "Suche findet nicht nur „Reise 25“: "+vis.join(","));
-  await page.locator("#tripMenu .tm-q").fill(""); await page.waitForTimeout(100);   // beim Tippen sind die Reiter weg (Treffer aller Reiter, Entwurf B)
-  await click("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(150);
-  ok(await page.locator("#tripMenu [data-act=trip]").count()===20, "Reiter „Vergangen“ zeigt nicht alle vergangenen Reisen: "+await page.locator("#tripMenu [data-act=trip]").count());
-  await page.locator("#tripMenu .tm-q").fill("tok"); await page.waitForTimeout(100);
+  await page.locator("#fbPanel .fb-qi").fill(""); await page.waitForTimeout(100);
+  await click("#fbPanel [data-act=fbtab][data-k=past]"); await page.waitForTimeout(150);
+  ok(await page.locator("#fbPanel [data-act=trip]").count()===20, "Reiter „Vergangen“ zeigt nicht alle vergangenen Reisen: "+await page.locator("#fbPanel [data-act=trip]").count());
+  ok(await page.evaluate(() => { const t = document.querySelector("#fbPanel .fb-tiles"); return t.scrollWidth > t.clientWidth && getComputedStyle(t).overflowX==="auto"; }), "Kacheln nicht waagerecht scrollbar");
+  await page.locator("#fbPanel .fb-qi").fill("tok"); await page.waitForTimeout(100);
   await shot("liste-reise-menue");
-  await page.locator("#tripMenu [data-trip=t_r1]").click(); await page.waitForTimeout(300);
+  await page.locator("#fbPanel [data-trip=t_r1]").click(); await page.waitForTimeout(300);
   ok(await rp(`S.cur`)==="t_r1", "Auswahl wechselt die Reise nicht");
-  ok(await rp(`$("tripMenu").hidden && !$("lsView").hidden`), "Menü bleibt offen oder Liste schließt");
-  ok((await page.locator("#lsView .ls-tripdd").innerText()).includes("Tokio"), "Dropdown zeigt die neue Reise nicht");
+  ok(await rp(`!$("lsView").hidden`) && (await page.locator("#lsView .fb-grip").innerText()).includes("Tokio"), "Liste schließt oder Griff zeigt die neue Reise nicht");
+  ok(await page.locator("#fbPanel .fb-tile.on", {hasText:"Tokio"}).count()===1, "Bereich zeigt die neue Auswahl nicht");
+  await fbZu();
 });
 
 await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop-up), vergangene Reisen nicht direkt gelistet", async () => {
@@ -11735,33 +11760,33 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
   await rp(`select(null); true`);
   // Liste: dasselbe Ziel, Auswahl über das Dropdown
   await rp(`openLsPage(); true`); await page.waitForTimeout(250);
-  ok((await page.locator("#lsView .ls-tripdd").innerText()).includes("Rom") && (await page.locator("#lsView").innerText()).includes("Kolosseum"), "Liste zeigt das Ziel nicht");
-  await page.tap("#lsView .ls-tripdd"); await page.waitForTimeout(300); await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
-  ok(await page.locator("#tripMenu [data-act=trip][data-trip=t_rom]").count()===0 && await page.locator("#tripMenu [data-act=tmtab][data-k=z]").count()===1, "Listen-Reisemenü: vergangene Reise direkt oder Reiter „Ziele“ fehlt");
-  await click("#tripMenu [data-act=tmtab][data-k=z]"); await page.waitForTimeout(150);
-  await page.locator("#tripMenu [data-act=scopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(300);
-  ok((await page.locator("#lsView .ls-tripdd").innerText()).includes("Lissabon") && (await page.locator("#lsView").textContent()).includes("Gemerkt · 0"), "Liste wechselt nicht aufs gewählte Ziel");
-  await page.tap("#lsView .ls-tripdd"); await page.waitForTimeout(300); await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
-  ok(await page.locator("#tripMenu [data-act=tmtab][data-k=z][aria-selected=true]").count()===1, "Bei gewähltem Ziel soll der Reiter „Ziele“ offen sein");
-  await click("#tripMenu [data-act=tmtab][data-k=now]"); await page.waitForTimeout(150);
-  await click("#tripMenu [data-act=trip][data-trip=t_test]"); await page.waitForTimeout(200);
-  ok(await rp(`!zsOn() && S.cur==="t_test"`) && (await page.locator("#lsView .ls-tripdd").innerText()).includes("Testreise"), "Zurück zur Reise klappt nicht");
+  ok((await page.locator("#lsView .fb-grip").innerText()).includes("Rom") && (await page.locator("#lsView").innerText()).includes("Kolosseum"), "Liste zeigt das Ziel nicht");
+  await fbAuf("ls");
+  ok(await page.locator("#fbPanel [data-act=trip][data-trip=t_rom]").count()===0 && await page.locator("#fbPanel [data-act=fbtab][data-k=z]").count()===1, "Listen-Bereich: vergangene Reise direkt oder Reiter „Ziele“ fehlt");
+  await click("#fbPanel [data-act=fbtab][data-k=z]"); await page.waitForTimeout(150);
+  await page.locator("#fbPanel [data-act=scopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(300);
+  ok((await page.locator("#lsView .fb-grip").innerText()).includes("Lissabon") && (await page.locator("#lsView").textContent()).includes("Gemerkt · 0"), "Liste wechselt nicht aufs gewählte Ziel");
+  await fbZu(); await fbAuf("ls");
+  ok(await page.locator("#fbPanel [data-act=fbtab][data-k=z][aria-selected=true]").count()===1, "Bei gewähltem Ziel soll der Reiter „Ziele“ offen sein");
+  await click("#fbPanel [data-act=fbtab][data-k=now]"); await page.waitForTimeout(150);
+  await click("#fbPanel [data-act=trip][data-trip=t_test]"); await page.waitForTimeout(200);
+  ok(await rp(`!zsOn() && S.cur==="t_test"`) && (await page.locator("#lsView .fb-grip").innerText()).includes("Testreise"), "Zurück zur Reise klappt nicht");
   // vergangene Reise über den Reiter „Vergangen“ öffnen
-  await page.tap("#lsView .ls-tripdd"); await page.waitForTimeout(300); await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
-  await click("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(150);
-  await click("#tripMenu [data-act=trip][data-trip=t_rom]"); await page.waitForTimeout(200);
+  await click("#fbPanel [data-act=fbtab][data-k=past]"); await page.waitForTimeout(150);
+  await click("#fbPanel [data-act=trip][data-trip=t_rom]"); await page.waitForTimeout(200);
   ok(await rp(`S.cur==="t_rom"`), "Vergangene Reise lässt sich nicht öffnen");
-  await rp(`closeLsPage(); S.cur = "t_test"; save(); renderAll(); true`);
-  // Entdecken: Reisen direkt, Ziele und vergangene Reisen über Knöpfe
+  await fbZu(); await rp(`closeLsPage(); S.cur = "t_test"; save(); renderAll(); true`);
+  // Entdecken: Reisen im Reiter „Aktuell“, Ziele und vergangene Reisen in eigenen Reitern
   await rp(`openDcPage(); true`); await page.waitForTimeout(300);
-  await click("#dcView [data-act=dctgt]");
-  const dm = await page.locator("#jpMenu").innerText();
+  await fbAuf("dc");
+  const dm = await page.locator("#fbPanel .fb-tiles").innerText();
   await shot("entdecken-auswahl");
-  ok(dm.includes("Testreise") && !dm.includes("Rom 2020") && !dm.includes("Lissabon"), "Entdecken-Auswahl listet Ziele/vergangene Reisen direkt: "+dm);
-  ok(await page.locator("#jpMenu [data-act=scopepop][data-k=z]").count()===1 && await page.locator("#jpMenu [data-act=scopepop][data-k=past]").count()===1, "Knöpfe fehlen in Entdecken");
-  await click("#jpMenu [data-act=scopepop][data-k=z]");
-  await page.locator("#catPop [data-act=scopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(300);
-  ok(await rp(`S.trips[dcScope] && S.trips[dcScope].name==="Lissabon"`) && (await page.locator("#dcView .dc-tgt").innerText()).includes("Lissabon"), "Entdecken übernimmt das Ziel nicht");
+  ok(dm.includes("Testreise") && dm.includes("Inspiration") && !dm.includes("Rom") && !dm.includes("Lissabon"), "Entdecken-Auswahl listet Ziele/vergangene Reisen direkt: "+dm);
+  ok(await page.locator("#fbPanel [data-act=fbtab][data-k=z]").count()===1 && await page.locator("#fbPanel [data-act=fbtab][data-k=past]").count()===1, "Reiter fehlen in Entdecken");
+  await click("#fbPanel [data-act=fbtab][data-k=z]");
+  await page.locator("#fbPanel [data-act=dcscopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(300);
+  ok(await rp(`S.trips[dcScope] && S.trips[dcScope].name==="Lissabon"`) && (await page.locator("#dcView .fb-grip").innerText()).includes("Lissabon"), "Entdecken übernimmt das Ziel nicht");
+  await fbZu();
   ok(await rp(`!zsOn()`), "Auswahl in Entdecken ändert die Karte");
 });
 

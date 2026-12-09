@@ -377,7 +377,7 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
 var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
 function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); dcLoad(); }
-function closeDcPage(){ if(!dcPage) return; dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
+function closeDcPage(){ if(!dcPage) return; if(FB.ctx==="dc") fbClose(true); dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
 /* Entdecken live (Ferdinand 07.12.2026: Hochgeladenes ist ohne Neuladen für alle da): Abfragen bleiben als Zuhörer offen statt
    alle 2 Minuten neu zu laden. LQ[name] = {key, un, res}. Kosten: Start wie get, danach nur geänderte/neue Beiträge.
    Ist der Feed gerade nach unten gescrollt, wird erst neu gezeichnet, wenn man wieder oben ist (nichts springt beim Ansehen). */
@@ -670,14 +670,8 @@ function dcFill(){
 function renderDc(){
   var el = $("dcView"); if(!el || (SWP.keep==="dcView" && el.firstChild)) return;
   var tg = dcTgt(), tc = tg ? tripColor(tg.id) : "var(--accent)";
-  /* Leiste wie in der Liste (Ferdinand 08.12.2026, Vorschlag freigegeben): graue Kapseln – Reisefeld zweizeilig, „Alle ⌄“ für die Quelle, runder Filter rechts */
-  var tt = tg && tg.t, tsub = !tg ? "aus aller Welt" : tg.z ? "Ziel" : tt.opt || !tt.start ? esc(TSTAT[tripStatus(tt)]) : esc(shortD(tt.start)+"–"+shortD(tt.end))+" · "+tstatHTML(tt);
-  var SRCN = {abos:"Abos", friends:"Freunde", all:"Alle"};
-  var head = "<div class=\"dc-bar ls-one\"><div class=\"ls-dds ls-tripdds\"><button type=\"button\" class=\"ls-dd ls-tripdd dc-tgt\" data-act=\"dctgt\" aria-haspopup=\"menu\" aria-label=\"Vorschläge für: "+esc(dcTgtName(tg))+"\">"+
-      (!tg ? "<span class=\"dc-tz\">"+ic("compass")+"</span>" : tg.z ? "<span class=\"dc-tz\">"+ZBM+"</span>" : "")+
-      "<span class=\"ls-ddg\"><span class=\"ls-ddn dc-tgn\">"+esc(dcTgtName(tg))+"</span>"+(tsub ? "<small>"+tsub+"</small>" : "")+"</span>"+CHEV+"</button></div>"+
-    "<button type=\"button\" class=\"ls-cap dc-src\" data-act=\"dcsrcpick\" aria-haspopup=\"menu\" aria-label=\"Quelle: "+SRCN[dcSrc]+"\">"+ic("friends", "ii")+"<span>"+SRCN[dcSrc]+"</span>"+CHEV+"</button>"+
-    (function(){ var cs = dcCatSel(); return "<button type=\"button\" class=\"ls-fbtn dc-cat"+(cs.length ? " on" : "")+"\" data-act=\"dccatpick\" aria-haspopup=\"menu\" aria-label=\"Kategorien: "+esc(!cs.length ? "alle" : cs.map(function(k){ return CATNAME[k]; }).join(", "))+"\" title=\"Nach Kategorien filtern\">"+(cs.length===1 ? icon(cs[0]) : ic("filter"))+(cs.length > 1 ? "<i>"+cs.length+"</i>" : "")+"</button>"; })()+"</div>";
+  /* Kopf = nur der feine Griff „Für <Reise>“ (Punkt 4, Ferdinand 09.12.2026, Entwurf E). Reise, Quelle und Kategorien im Bereich von oben (27-filterbereich.js) */
+  var head = "<div class=\"dc-bar fb-one\">"+fbGripHTML("dc")+"</div>";
   if(!acct.user){ DCSIG = ""; el.innerHTML = "<div class=\"dc-page\">"+head+"<p class=\"note nt-empty\">Melde dich an, um Vorschläge zu sehen.</p></div>"; return; }
   if(dcSrc==="all") pubLoad(); if(dcSrc==="abos") abpLoad(); stLoad();
   var list = dcList(), busy = dcSrc==="abos" ? ABP.busy : DC.busy || (dcSrc==="all" && PUB.busy), err = dcSrc==="all" ? PUB.err : dcSrc==="abos" ? ABP.err : "";

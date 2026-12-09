@@ -49,7 +49,7 @@ function rvSection(p){
 /* ---------- Listenansicht: besuchte Orte, Highlights und Fotos einer Reise ---------- */
 var lsPage = false, lsTab = "places", lsFilter = "all", lsVis = "all";
 function openLsPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeDcPage(); lsPage = true; renderLs(); $("lsView").hidden = false; navActive(); }
-function closeLsPage(){ if(!lsPage) return; lsPage = false; $("lsView").hidden = true; navActive(); }
+function closeLsPage(){ if(!lsPage) return; if(FB.ctx==="ls") fbClose(true); lsPage = false; $("lsView").hidden = true; navActive(); }
 function lsGoMap(pid){
   closeLsPage(); var p = P(pid); if(!p) return;
   var dk = dayOf(pid); if(dk) cur = dk; tab = dk ? "day" : "wish"; renderAll(); select(pid);
@@ -98,14 +98,13 @@ function renderLs(){
   var t = T(), ds = days(), ids = liveIds().filter(function(id){ return !isViewerOf(id); }); // nur eigene Reisen, keine beobachteten
   var h = "<div class=\"pf ls-page\"><div class=\"ls-head\">";
   if(!ids.length){ el.innerHTML = h+"</div><p class=\"note nt-empty\">„Besucht“ gibt es für deine eigenen Reisen. Du hast noch keine.</p></div>"; return; }
-  if(zsOn() && !brwOn()){ h += lsTripDD(zSel); el.innerHTML = h+"</div>"+zsListHTML(zSel, "ls")+"</div>"; return; }
+  if(zsOn() && !brwOn()){ h += fbGripHTML("ls"); el.innerHTML = h+"</div>"+zsListHTML(zSel, "ls")+"</div>"; return; }
   if(isViewerOf(S.cur)){
-    h += lsTripDD(null);
+    h += fbGripHTML("ls");
     el.innerHTML = h+"</div><p class=\"note nt-empty\">„Besucht“ gibt es nur für deine eigenen Reisen. Wähle oben eine aus.</p></div>"; return;
   }
-  h += "<div class=\"ls-one\">";
-  if(ids.length > 1 || zielIds().length) h += lsTripDD(S.cur);
-  else h += "<p class=\"ls-trip1\"><b>"+esc(t.name||"Reise")+"</b><small>"+(!t.opt && t.start && t.end ? shortD(t.start)+"–"+shortD(t.end)+" · " : "")+tstatHTML(t)+"</small></p>";
+  // Kopf = nur der feine Griff mit dem Reisenamen (Punkt 4, Ferdinand 09.12.2026, Entwurf E); Reise und Darstellung im Bereich von oben (27-filterbereich.js)
+  h += "<div class=\"ls-one fb-one\">"+fbGripHTML("ls");
   // besuchte Orte je Tag
   var visited = [], nPh = 0;
   ds.forEach(function(D){ (t.order[D.key]||[]).forEach(function(id){ var p = P(id); if(p && t.done[id] && p.k!=="hotel") visited.push({id:id, D:D}); }); });
@@ -119,9 +118,7 @@ function renderLs(){
   var vc = {priv:0, trip:0, pub:0}; (lsFilter==="unrated" ? unr0 : visited).forEach(function(v){ vc[visOf(v.id)]++; });
   LSCNT = {all:visited.length, unrated:unr0.length, vis:vc, art:LSART};
   var la = LSART[lsTab] || LSART.places, nF = (lsFilter!=="all" ? 1 : 0) + (canPriv() && lsVis!=="all" ? 1 : 0);
-  h += "<button type=\"button\" class=\"ls-cap ls-art\" data-act=\"lsartpick\" aria-haspopup=\"menu\" aria-label=\"Anzeigen: "+la[0]+"\">"+la[2]+"<span>"+la[0]+"</span><small>"+la[1]+"</small>"+CHEV+"</button>";
-  h += edPen("ls-pen"); // Stift im Ansichtsmodus
-  h += "<button type=\"button\" class=\"ls-fbtn"+(nF ? " on" : "")+"\" data-act=\"lsfiltpick\" aria-haspopup=\"menu\" aria-label=\"Filter"+(nF ? " ("+nF+" aktiv)" : "")+"\""+(lsTab==="places" && visited.length ? "" : " hidden")+">"+ic("filter")+(nF ? "<b class=\"ls-fn\">"+nF+"</b>" : "")+"</button></div>";
+  h += edPen("ls-pen")+"</div>"; // Stift im Ansichtsmodus
   h += "</div>";
   // Zeile nach Designsprache: Foto oder graues Symbol, Bewertung grau, rechts nur ›; Karte und Sichtbarkeit durch Wischen nach links
   var row = function(id, sub, nosw){ var p = P(id), r = rateDef(rateOf(id)), ph = photosAll(id), v = privSee() && p.k!=="hotel" ? visOf4(id) : "trip";
@@ -132,7 +129,20 @@ function renderLs(){
     var acts = (hasLoc(p) ? "<button type=\"button\" class=\"ls-sa\" data-act=\"lsgo\" data-pid=\""+id+"\" aria-label=\"Auf der Karte zeigen\"><i>"+MAPGO+"</i><span>Karte</span></button>" : "")+
       (canPriv() && privSee() && p.k!=="hotel" ? "<button type=\"button\" class=\"ls-sa\" data-act=\"placevispick\" data-pid=\""+id+"\" aria-haspopup=\"menu\" aria-label=\"Sichtbarkeit: "+VISLBL[visOf4(id)]+"\"><i>"+visIco(visOf4(id))+"</i><span>"+VISLBL[visOf4(id)]+"</span></button>" : "");
     return acts ? "<div class=\"ls-sw\" data-pid=\""+id+"\" style=\"--swn:"+(acts.split("class=\"ls-sa\"").length - 1)+"\"><span class=\"ls-swa\">"+acts+"</span>"+b+"</div>" : b; };
-  if(lsTab==="places"){
+  if(lsTab==="all"){
+    // „Alle“ (Punkt 4, Ferdinand 09.12.2026): je Tag besuchte Orte (Highlights markiert) und darunter die Fotos des Tages
+    var hlIds = {}; hls.forEach(function(x){ if(x.id) hlIds[x.id] = 1; }); tops.forEach(function(v){ hlIds[v.id] = 1; });
+    var nAll = 0, sec = function(D, vs, hx, ps){
+      var n = vs.length + hx.length + (ps.length ? 1 : 0); if(!n) return ""; nAll += n;
+      var o = D ? "<div class=\"nt-sec ls-dh\"><i class=\"ls-dn\" style=\"background:"+dayColor(D)+"\">"+D.n+"</i><span class=\"ls-dt\">Tag "+D.n+" <small>· "+esc(D.lbl)+"</small></span><small class=\"ls-dc\">"+n+(n===1 ? " Eintrag" : " Einträge")+"</small>"+(vs.length ? "<button type=\"button\" class=\"ls-dmap\" data-act=\"lsday\" data-day=\""+D.key+"\" aria-label=\"Tag "+D.n+" auf der Karte zeigen\">"+MAPGO+"</button>" : "")+"</div>" : "<div class=\"nt-sec\">Ohne Tag</div>";
+      if(vs.length || hx.length) o += "<div class=\"ag-grp ls-list\">"+vs.map(function(v){ var p = P(v.id); return row(v.id, (hlIds[v.id] ? "Highlight · " : "")+[timeOf(v.id), CATNAME[p.c]].filter(Boolean).join(" · ")); }).join("")+
+        hx.map(function(x){ return "<div class=\"ls-row\"><span class=\"ls-th ico\">"+icf("star")+"</span><span class=\"ls-t\"><b>"+esc(x.n)+"</b><small>Highlight des Tages</small></span></div>"; }).join("")+"</div>";
+      if(ps.length) o += "<div class=\"ls-grid ls-all-ph\">"+ps.map(function(x){ return "<button type=\"button\" class=\"ls-ph\" data-act=\"lsph\" data-pid=\""+x.id+"\" data-ph=\""+x.ph+"\" aria-label=\"Foto von "+esc(P(x.id).n)+"\"><img data-ph=\""+x.ph+"\" alt=\"\"></button>"; }).join("")+"</div>";
+      return o; };
+    ds.forEach(function(D){ h += sec(D, visited.filter(function(v){ return v.D===D; }), hls.filter(function(x){ return x.D===D && !x.id; }), phs.filter(function(x){ return x.D===D; })); });
+    h += sec(null, [], [], phs.filter(function(x){ return !x.D; }));
+    if(!nAll) h += "<p class=\"note nt-empty\">"+emIc("pin")+"Noch nichts erlebt. Abgehakte Stopps, Highlights und Fotos erscheinen hier.</p>";
+  } else if(lsTab==="places"){
     var unr = unr0;
     var shownV = lsFilter==="unrated" ? unr : visited, vOn = canPriv() && lsVis!=="all";
     if(vOn) shownV = shownV.filter(function(v){ return visOf(v.id)===lsVis; });
