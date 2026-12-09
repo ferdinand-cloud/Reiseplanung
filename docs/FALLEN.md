@@ -67,6 +67,7 @@
 ## 9 Listen, Chat, Karte
 - **Neue Zeilen gleiten aus falscher Lage** · *falsch:* FLIP gemessen, während der Inhalt verschoben ist (Ziehen) · *richtig:* FLIP aussetzen, solange gezogen wird → siehe 6.
 - **Planer/Einstellungen schließen: Globus zoomt heraus und wieder hinein** · *falsch:* Karte hinter dem verdeckenden Planer auf alle Ziele geflogen, beim Schließen `fitDay` und danach Rückflug zum alten Ausschnitt · *richtig:* verdeckte Karte nie bewegen (`PLMAP`), kam man von der Karte, nur `pgBack` → Regel 3 Nr. 4 · Test „Karte bleibt stehen: Reise-Menü › Planer …“ · v958.
+- **Ort beim Hineinziehen in die Tagesleiste folgt dem Finger nicht, springt von Lücke zu Lücke** · *falsch:* schwebende Karte an der Lücke eingerastet (mit 0,16-s-Übergang) und an die Listenkante geklemmt · *richtig:* Karte 1:1 am Finger, nur die Einträge gleiten (wie Sortieren im Tagesplan) · Test „Tagesleiste (Punkte 4+5 …“ · v977.
 - **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)

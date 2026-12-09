@@ -442,6 +442,50 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
   ok(await rp(`$("toast").hidden`), "Nach dem Ablegen erscheint eine Meldung (soll nicht, Aufleuchten reicht)");
   await cdp.detach();
 });
+await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 1:1; Ort gedrückt halten, verschieben, herausziehen fragt Gemerkt/Löschen", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  const ids = async () => rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()`);
+  const o0 = await ids(); ok(o0.split(",").length >= 3, "Zu wenige Stopps im Test: "+o0);
+  // Punkt 4: Karte folgt dem Finger (kvDropHint direkt), auch ohne Wechsel der Ablagestelle
+  await rp(`kvPlanOpen(true); kvDragOn(true); true`); await page.waitForTimeout(300);
+  const r0 = await rp(`(function(){ var r = $("kvPlan").getBoundingClientRect(); return [r.left + 60, r.top + 40 + KVLIFT]; })()`);
+  const ys = [];
+  for(let k = 0; k < 8; k++){ ys.push(await rp(`(function(){ kvDropHint(${r0[0]}, ${r0[1]} + ${k*3}, "${o0.split(",")[0]}"); var c = $("kvLift"); return c ? new DOMMatrix(c.style.transform).m42 : null; })()`)); }
+  ok(ys.every(v => v!=null), "Keine schwebende Karte");
+  ok(ys.every((v, k) => !k || Math.abs((v - ys[k-1]) - 3) <= 1), "Karte folgt dem Finger nicht 1:1 (springt): "+ys.join(","));
+  ok(await rp(`getComputedStyle($("kvLift")).transitionDuration.split(",").every(function(d){ return parseFloat(d)===0; })`), "Karte gleitet hinter dem Finger her (Übergang)");
+  ok(await rp(`parseFloat(getComputedStyle(document.querySelector("#kvPlan .kvp > li")).transitionDuration) > 0`), "Einträge gleiten nicht sanft beiseite");
+  await rp(`kvDropOff(); kvDragOn(false); true`); await page.waitForTimeout(200);
+  // Punkt 5: mit dem Finger (CDP) gedrückt halten → anheben → an den Anfang verschieben
+  const cdp = await page.context().newCDPSession(page);
+  const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y, id:1}]});
+  const rowAt = async (i) => rp(`(function(){ var b = document.querySelectorAll("#kvPlan .kvp-r")[${i}].getBoundingClientRect(); return [b.left + 70, b.top + b.height/2]; })()`);
+  if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
+  const last = o0.split(",").length - 1, a = await rowAt(last), top = await rowAt(0), id = o0.split(",")[last];
+  await T("touchStart", a[0], a[1]); await page.waitForTimeout(650);
+  ok(await rp(`!!KVRD && KVRD.id==="${id}"`), "Gedrückt halten hebt den Ort nicht an");
+  for(let k = 1; k <= 10; k++){ await T("touchMove", a[0], a[1] + (top[1] - 14 + 52 - a[1])*k/10); await page.waitForTimeout(20); }
+  await page.waitForTimeout(150);
+  ok(await rp(`$("kvPlan").classList.contains("kvdrop") && !!$("kvLift")`), "Beim Verschieben keine Ablage-Stelle/Karte");
+  await T("touchEnd"); await page.waitForTimeout(400);
+  ok((await ids()).split(",")[0]===id, "Ort nicht an den Anfang verschoben: "+await ids());
+  ok(await rp(`!KVRD && !$("kvLift")`), "Verschieben endet nicht sauber");
+  // herausziehen → Rückfrage mit Gemerkt / Löschen
+  if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
+  const b = await rowAt(1), id2 = (await ids()).split(",")[1];
+  await T("touchStart", b[0], b[1]); await page.waitForTimeout(650);
+  const out = await rp(`(function(){ var r = $("kvPlan").getBoundingClientRect(); return [Math.min(innerWidth - 10, r.right + 110), r.bottom + 120]; })()`);
+  for(let k = 1; k <= 10; k++){ await T("touchMove", b[0] + (out[0] - b[0])*k/10, b[1] + (out[1] - b[1])*k/10); await page.waitForTimeout(20); }
+  await page.waitForTimeout(150);
+  ok(await rp(`!!$("kvLift") && $("kvLift").classList.contains("kvl-out")`), "Herausgezogen: Karte zeigt nicht „Entfernen“");
+  await T("touchEnd"); await page.waitForTimeout(300);
+  ok(await visible("#cfPop .cf-card"), "Keine Rückfrage nach dem Herausziehen");
+  ok(await rp(`/Nach Gemerkt/.test($("cfPop").textContent) && /Löschen/.test($("cfPop").textContent)`), "Rückfrage ohne Gemerkt/Löschen: "+await rp(`$("cfPop").textContent`));
+  ok(await rp(`ord(cur).indexOf("${id2}") > -1`), "Ort schon vor der Bestätigung entfernt");
+  await click("#cfPop [data-ci=\"0\"]"); await page.waitForTimeout(300);
+  ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
+  await cdp.detach();
+});
 await test("Kartenansicht V1: Unterwegs zeigt im kleinen Plan Etappen mit Routenoptionen und startet die Navigation je Stopp", async () => {
   await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
   await click("#kvTop [data-act=tripmode][data-v=view]"); await page.waitForTimeout(400);

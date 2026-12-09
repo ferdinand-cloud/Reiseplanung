@@ -176,7 +176,7 @@ Bereich von oben: `fbPrep`/`fbOpen`/`fbClose`/Wischen (nach oben zu, am Griff `F
 
 *Fallen dazu: `docs/FALLEN.md` Abschnitt 9.*
 
-1. **Listen: alles gleitet.** Eine gezogene Zeile hebt sich mit Schatten an, die anderen gleiten aus. Gelöschtes faltet sich zusammen, Neues gleitet herein.
+1. **Listen: alles gleitet.** Eine gezogene Zeile hebt sich mit Schatten an, die anderen gleiten aus. Gelöschtes faltet sich zusammen, Neues gleitet herein. **Tagesleiste auf der Karte (Ferdinand 09.12.2026, Punkte 4+5):** Ein hineingezogener Ort schwebt als Karte über dem Finger und folgt ihm 1:1, ohne Einrasten; nur die Einträge gleiten an der passenden Stelle sanft beiseite (mit Ruhezone, kein Hin und Her). Orte in der offenen Leiste hebt man wie Kartenpunkte an: 0,3 s halten, Leuchtring unter dem Finger, dann gleiches Schweben und Beiseitegleiten. Aus der Leiste herausgezogen zeigt die Karte gedämpft rot „Loslassen zum Entfernen“; Loslassen fragt „Nach Gemerkt“ oder „Löschen“ (Abbrechen lässt alles, wie es war).
 2. **Neues von anderen** ist kurz zart blau hinterlegt und verblasst in 2 s.
 3. **Zeile wischen:** Die Fläche dahinter färbt sich gedämpft (rot löschen, blau gelesen), das Symbol bleibt gleich groß.
 4. **Chat wie iMessage:** Die eigene Blase steigt aus dem Eingabefeld auf, fremde gleiten weich herein, „Tippt“ = drei hüpfende Punkte, eine Reaktion ploppt leicht federnd.
@@ -190,7 +190,7 @@ Bereich von oben: `fbPrep`/`fbOpen`/`fbClose`/Wischen (nach oben zu, am Griff `F
 12. **Profil-Weltkarte:** Die Länder färben sich nacheinander (Reihenfolge der Reisen, ~1,5 s), die Zähler stehen sofort da.
 13. **Profil-Weltkarte, Fotokreis antippen** (Entwurf A Fotokreise, Ferdinand 09.12.2026): Der Kreis wächst leicht federnd (~0,3 s) und bekommt einen blauen Rand, die Glas-Karte der Reise gleitet unten in der Karte ein (0,3 s, Apple-Kurve). Sammelkreis antippen: Die Karte zoomt hinein (0,65 s), bis die Reisen einzeln stehen.
 
-**Im Code:** `flipSnap`/`flipPlay`, `fxNew`, `fxListWrap`, Chat `chFxSnap`/`chFxPlay`/`chCommit`/`CHFAIL`, Karte `mfxIntro`/`mkiNeedle`/`fxMapPatch`/`FXFLY`/`fxB3dGrow`/`frlGlide`/`mfxPlanFx`, Ortskarte `cardSwList`, Weltkarte `WMFX` in `26-effekte.js` (färbt die Länder-Ebenen `wml`/`wmlp` und die Fotokreise `wmc` nacheinander), Antippen `wmSel` in `09j-weltkarte.js`. In Klicktests (`?rptest`) sind `MFX.on` und `FXFLY.on` aus, eigene Tests schalten sie ein.
+**Im Code:** Tagesleiste `kvDropHint`/`kvDropAt` (Karte `#kvLift` ohne Übergang), Halten/Verschieben/Herausziehen `KVLP`/`KVRD` in `24-karte-v1.js` (Test „Tagesleiste (Punkte 4+5 …“); `flipSnap`/`flipPlay`, `fxNew`, `fxListWrap`, Chat `chFxSnap`/`chFxPlay`/`chCommit`/`CHFAIL`, Karte `mfxIntro`/`mkiNeedle`/`fxMapPatch`/`FXFLY`/`fxB3dGrow`/`frlGlide`/`mfxPlanFx`, Ortskarte `cardSwList`, Weltkarte `WMFX` in `26-effekte.js` (färbt die Länder-Ebenen `wml`/`wmlp` und die Fotokreise `wmc` nacheinander), Antippen `wmSel` in `09j-weltkarte.js`. In Klicktests (`?rptest`) sind `MFX.on` und `FXFLY.on` aus, eigene Tests schalten sie ein.
 
 ---
 
