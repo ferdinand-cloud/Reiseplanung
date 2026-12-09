@@ -480,6 +480,7 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   ok(await rp(`!!$("kvLift") && $("kvLift").classList.contains("kvl-out")`), "Herausgezogen: Karte zeigt nicht „Entfernen“");
   await T("touchEnd"); await page.waitForTimeout(300);
   ok(await visible("#cfPop .cf-card"), "Keine Rückfrage nach dem Herausziehen");
+  await shot("tagesleiste-entfernen");
   ok(await rp(`/Nach Gemerkt/.test($("cfPop").textContent) && /Löschen/.test($("cfPop").textContent)`), "Rückfrage ohne Gemerkt/Löschen: "+await rp(`$("cfPop").textContent`));
   ok(await rp(`ord(cur).indexOf("${id2}") > -1`), "Ort schon vor der Bestätigung entfernt");
   await click("#cfPop [data-ci=\"0\"]"); await page.waitForTimeout(300);
