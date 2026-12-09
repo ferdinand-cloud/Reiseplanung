@@ -10154,13 +10154,18 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); }, VH);
   for(let i = 0; i < 30 && Math.abs((await pos()).inp.b - VH) > 1; i++) await page.waitForTimeout(50);
   p = await pos(); ok(Math.abs(p.inp.b - VH) <= 1, "Eingabe kehrt nach Rückwechsel zur normalen Tastatur nicht zurück: "+JSON.stringify(p.inp));
-  // 4c) Wechsel mit Ereignis: Eingabe gleitet weich (kein Sprung, kein Zucken hin und her) zur neuen Lage (Ferdinand 07.12.2026)
-  const em = await page.evaluate(async (h) => { const c = document.querySelector("#chView .ch-comp"), ys = [Math.round(c.getBoundingClientRect().bottom)];
+  // 4c) Wechsel auf die HÖHERE Emoji-Tastatur: Eingabe steht SOFORT über der neuen Tastatur und bleibt dort (kein Gleiten: sonst läge
+  //     das Feld kurz unter der Tastatur, iOS schiebt die Seite selbst hoch und der Chat zittert – ?kbdiag am iPhone 09.12.2026);
+  //     zurück zur niedrigeren Tastatur gleitet sie weich nach unten (dort verdeckt nichts das Feld)
+  const emv = (h) => page.evaluate(async (h) => { const c = document.querySelector("#chView .ch-comp"), ys = [Math.round(c.getBoundingClientRect().bottom)];
     Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize"));
-    for(let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(c.getBoundingClientRect().bottom)); } return ys; }, VH - 60);
-  { const a = em[0], z = VH - 60; let mono = true, mid = 0; for(let i = 1; i < em.length; i++){ if(em[i] > em[i-1] + 1) mono = false; if(Math.abs(em[i] - a) > 6 && Math.abs(em[i] - z) > 6) mid++; }
-    ok(Math.abs(em[1] - a) <= 30 && mono && mid >= 2 && Math.abs(em[em.length-1] - z) <= 1, "Emoji-Tastatur: Eingabe springt oder zuckt statt zu gleiten: "+em.join(",")); }
-  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(400);
+    for(let i = 0; i < 45; i++){ await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(c.getBoundingClientRect().bottom)); } return ys; }, h);
+  const em = await emv(VH - 60);
+  ok(em.slice(1).every(y => Math.abs(y - (VH - 60)) <= 1), "Emoji-Tastatur: Eingabe steht nicht sofort und ruhig über der höheren Tastatur: "+em.join(","));
+  await page.waitForTimeout(100);
+  { const ed = await emv(VH), a = ed[0], z = VH; let mono = true, mid = 0; for(let i = 1; i < ed.length; i++){ if(ed[i] < ed[i-1] - 1) mono = false; if(Math.abs(ed[i] - a) > 6 && Math.abs(ed[i] - z) > 6) mid++; }
+    ok(Math.abs(ed[1] - a) <= 30 && mono && mid >= 2 && Math.abs(ed[ed.length-1] - z) <= 1, "Zurück zur normalen Tastatur: Eingabe springt oder zuckt statt zu gleiten: "+ed.join(",")); }
+  await page.waitForTimeout(400);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
   ok(await page.evaluate(() => window.__md), "Senden-Knopf nimmt dem Feld den Fokus (Tastatur ginge zu)");

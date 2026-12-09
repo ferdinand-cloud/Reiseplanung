@@ -13882,7 +13882,11 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");
     el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px"); };
-  if(Math.abs((CHKB.cur || 0) - h) >= 1) chSetH(el, h, CHKBT, null, put); else put();
+  // Tastatur wird bei offener Eingabe HÖHER (Wechsel auf Emoji/Genmoji): sofort an die Endlage, nicht gleiten. Sonst steht das Feld
+  // (sichtbare Lage samt transform) in dem Moment unter der neuen Tastatur, iOS schiebt die ganze Seite selbst hoch, um es zu zeigen,
+  // und das Gegenrechnen (offsetTop) kämpft dagegen → ganzer Chat zittert (?kbdiag am iPhone 09.12.: vT 14/23/6/16/5/7/0 in 250 ms).
+  var grow = !first && CHKB.cur && h < CHKB.cur - 1;
+  if(Math.abs((CHKB.cur || 0) - h) >= 1) chSetH(el, h, grow ? 0 : CHKBT, null, put); else put();
   if(el.scrollTop) el.scrollTop = 0; }
 /* Tastatur ändert bei offener Eingabe ihre Höhe (Emoji-/Genmoji-Tastatur, Wortvorschläge): läuft ebenfalls über chSetH (nur transform). */
 // iOS scrollt beim Fokus auch Behälter mit overflow:hidden, um das Feld zu zeigen – die Chat-Fläche selbst bleibt immer oben
