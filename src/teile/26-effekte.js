@@ -224,11 +224,17 @@ var UNDER_X = .3, UNDER_B = .88;
 // oberste sichtbare Ebene unter einem Element (direktes Kind von body), z. B. Profilseite, Chat-Übersicht oder Karte
 function underLayer(over){ var L = document.elementsFromPoint(innerWidth * .25, innerHeight * .5);
   for(var i = 0; i < L.length; i++){ var e = L[i]; if(e===document.documentElement || e===document.body) continue; if(over && (over===e || over.contains(e))) continue;
-    if(e.closest(".swb-dim,.swb-gh,.ch-ghost,.chi-gh.over,.acpg-gh,.fx-conf,#toast,.offline")) continue;
+    if(e.closest(".swb-dim,.swb-gh,.ch-ghost,.chi-gh.over,.acpg-gh,.fx-conf,#toast,.offline,.fx-udim")) continue;
     while(e.parentElement && e.parentElement!==document.body) e = e.parentElement; if(over && (e===over || e.contains(over))) continue; return e; }
   return null; }
-function underAnim(el, toBack, ms){ if(!el || reduceMotion) return null; var a = {translate:"0 0", filter:"brightness(1)"}, b = {translate:(-UNDER_X * 100)+"% 0", filter:"brightness("+UNDER_B+")"};
-  return el.animate(toBack ? [b, a] : [a, b], {duration:ms || 500, easing:EASE.sheet}); }
+// Nachgeschärft 09.12. (Zucken): nur translate bewegen (läuft auf der Grafikkarte); das Abdunkeln übernimmt eine eigene schwarze Schicht
+// mit opacity direkt über der Seite – filter:brightness auf einer ganzen Seite (samt Karte) zwang WebKit, jedes Bild neu zu malen.
+function underAnim(el, toBack, ms){ if(!el || reduceMotion) return null; var d = ms || 500, a = {translate:"0 0"}, b = {translate:(-UNDER_X * 100)+"% 0"};
+  try { var p = el.parentNode, dm = document.createElement("div"), z = getComputedStyle(el).zIndex; dm.className = "fx-udim"; dm.setAttribute("aria-hidden", "true");
+    dm.style.zIndex = z==="auto" ? "0" : z; p.insertBefore(dm, el.nextSibling);
+    var o0 = {opacity:0}, o1 = {opacity:+(1 - UNDER_B).toFixed(3)}, da = dm.animate(toBack ? [o1, o0] : [o0, o1], {duration:d, easing:EASE.sheet, fill:"forwards"});
+    var rm = function(){ if(dm.parentNode) dm.parentNode.removeChild(dm); }; da.onfinish = rm; setTimeout(rm, d + 200); } catch(e){}
+  return el.animate(toBack ? [b, a] : [a, b], {duration:d, easing:EASE.sheet}); }
 // Hereinschieben: Konto-Seiten (acpgIn) – darunter liegt die echte App bzw. bei Unterseiten die Kopie der vorigen Seite
 document.addEventListener("animationstart", function(e){ if(e.animationName!=="acpgIn") return; var pop = e.target.closest(".acctpop"); if(!pop) return;
   var bg = pop.querySelector(":scope > .acpg-bg"); underAnim(bg && bg.offsetParent ? bg : underLayer(pop), false, parseFloat(getComputedStyle(e.target).animationDuration) * 1000 || 500); }, true);
@@ -255,15 +261,21 @@ function stkAbove(a, b){ function chain(e){ var L = []; for(; e && e!==document.
   function z(L){ for(var k = i; k < L.length; k++){ var cs = getComputedStyle(L[k]); if(cs.zIndex!=="auto" && cs.position!=="static") return +cs.zIndex; } return 0; }
   var za = z(A), zb = z(B); if(za!==zb) return za > zb;
   return !!(A[i].compareDocumentPosition(B[i]) & Node.DOCUMENT_POSITION_PRECEDING); }
-function stkSet(el, on, s){ fxLog(on ? "stk-on" : "stk-off"); el.style.setProperty("--stkd", (s || .38).toFixed(3)+"s"); el.setAttribute("data-stkt", ""); if(on) el.setAttribute("data-stk", ""); else el.removeAttribute("data-stk");
+function stkDim(el){ var d = el.querySelector(":scope > .fx-stkdim"); if(d) return d; d = document.createElement("i"); d.className = "fx-stkdim"; d.setAttribute("aria-hidden", "true");
+  if(getComputedStyle(el).position==="static") el.style.position = "relative"; el.appendChild(d); void d.offsetWidth; return d; }
+function stkSet(el, on, s){ fxLog(on ? "stk-on" : "stk-off"); el.style.setProperty("--stkd", (s || .38).toFixed(3)+"s"); if(on) stkDim(el); el.setAttribute("data-stkt", ""); if(on) el.setAttribute("data-stk", ""); else el.removeAttribute("data-stk");
   clearTimeout(el.__stkT); el.__stkT = setTimeout(function(){ el.removeAttribute("data-stkt"); }, (s || .38) * 1000 + 60); }
 function stkWatch(){ if(stkWatch.on) return; stkWatch.on = 1;
   (function tick(){ STK = STK.filter(function(k){
       // neu gezeichnet (Element ersetzt oder Attribut verloren): Zustand ohne Übergang wiederherstellen
       if(!k.u.isConnected && k.id && document.getElementById(k.id)) k.u = document.getElementById(k.id);
-      if(stkVis(k.t) && stkVis(k.u)){ if(!k.u.hasAttribute("data-stk")) k.u.setAttribute("data-stk", ""); return true; }
+      if(stkVis(k.t) && stkVis(k.u)){ stkDim(k.u); if(!k.u.hasAttribute("data-stk")) k.u.setAttribute("data-stk", ""); return true; }
       stkSet(k.u, false, .38); return false; });
-    if(STK.length) setTimeout(tick, 120); else stkWatch.on = 0; })(); }
+    if(STK.length) stkWatch.t = setTimeout(tick, 120); else { stkWatch.on = 0; if(stkWatch.mo) stkWatch.mo.disconnect(); } })();
+  // Schließt der obere Bereich, kommt der untere im selben Bild zurück (vorher bis zu 120 ms Verzögerung, dann Sprung)
+  if(!stkWatch.mo && window.MutationObserver) stkWatch.mo = new MutationObserver(function(){ if(!STK.length) return; cancelAnimationFrame(stkWatch.r);
+    stkWatch.r = requestAnimationFrame(function(){ if(!stkWatch.on) return; clearTimeout(stkWatch.t); stkWatch.on = 0; stkWatch(); }); });
+  if(stkWatch.mo) stkWatch.mo.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["hidden", "class"]}); }
 
 /* ---------- Neues von anderen live (R3-8): kurz zart blau hinterlegt, verblasst in 2 s ---------- */
 function fxAccA(a){ var c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#007AFF", m = /^#([0-9a-f]{6})$/i.exec(c);

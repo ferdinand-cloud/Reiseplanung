@@ -117,7 +117,16 @@ var FX = (function(){
     if(el.id==="pvLayer") return "photo";
     return ""; }
   function layer(){ var l = document.getElementById("fxL"); if(!l){ l = document.createElement("div"); l.id = "fxL"; l.setAttribute("aria-hidden", "true"); l.inert = true; document.body.appendChild(l); } return l; }
-  function later(el, cls, ms){ clearTimeout(el["_fx"+cls]); el["_fx"+cls] = setTimeout(function(){ el.classList.remove(cls); }, ms); }
+  function later(el, cls, ms){ clearTimeout(el["_fx"+cls]); el["_fx"+cls] = setTimeout(function(){ settle(el, cls); }, ms); }
+  /* Einblend-Klasse entfernen, ohne dass eine andere Animation neu startet (Ferdinand 09.12.: „zuckt beim Öffnen“): .fx-in überschreibt die
+     Grund-Animation (z. B. .addmenu → amin). Fällt die Klasse weg, wechselt animation-name zurück und der Browser spielt die Grund-Animation
+     ein zweites Mal ab – das Menü blendete nach 0,38 s erneut ein. Daher: wechselt der Name beim Entfernen, bleibt das Element ruhig
+     (animation:none), bis es das nächste Mal geöffnet wird (unrest). */
+  function anOf(n){ return getComputedStyle(n).animationName; }
+  function settle(el, cls){ if(!el.classList.contains(cls)) return; var L = [el].concat(Array.prototype.slice.call(el.children, 0, 6)), b = L.map(anOf);
+    el.classList.remove(cls);
+    L.forEach(function(n, i){ var a = anOf(n); if(a!=="none" && a!==b[i]){ n.style.setProperty("animation", "none", "important"); n.setAttribute("data-fxrest", ""); } }); }
+  function unrest(el){ if(!el || !el.querySelectorAll) return; [el].concat(Array.prototype.slice.call(el.querySelectorAll(":scope > [data-fxrest]"))).forEach(function(n){ if(n.hasAttribute("data-fxrest")){ n.style.removeProperty("animation"); n.removeAttribute("data-fxrest"); } }); }
   // Kopie zum Ausblenden: Eingaben, Haken und Scrollstellen wie im Original, keine IDs (sonst fände $() die Kopie)
   function ghost(el, deep){
     var g = el.cloneNode(deep), all = deep ? el.querySelectorAll("*") : [];
@@ -158,6 +167,7 @@ var FX = (function(){
     s.setProperty("--fxdx", "0px"); s.setProperty("--fxdy", "0px"); s.setProperty("--fxs", ".42");
   }
   function into(el, k){
+    unrest(el);
     if(off()) return;
     if(k==="page"){
       // vorher offene Seite (wurde gerade geschlossen) oder sonst der aktive Reiter, meist die Karte
@@ -168,8 +178,10 @@ var FX = (function(){
       if(Date.now() - prevPg.t < 120 && prevPg.g){ if(prevPg.g.parentNode) prevPg.g.parentNode.removeChild(prevPg.g); prevPg.g = null; el.classList.add("fx-pgc"); later(el, "fx-pgc", 420); }
       else { el.classList.add("fx-pg"); later(el, "fx-pg", 420); }
       return; }
-    if(k==="menu"){ from(el, true); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
+    if(k==="menu"){ if(UPANIM[getComputedStyle(el).animationName]) return;   // Menü als Bereich von unten (z. B. Etappen-Menü .lm-sheet): fährt selbst von unten ein, nicht zusätzlich aus dem Knopf
+      from(el, true); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
     var c = el.firstElementChild;
+    if(c && k==="ov") Promise.resolve().then(function(){ upPre(el.firstElementChild); });   // nach dem Aufbau des Inhalts, vor dem ersten Bild
     // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
     if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
     // Bereich von unten mit .sh-card (Platzhalter, Story-Archiv, Highlight, Reise bearbeiten …): ebenso von unten statt Zoom in der Mitte (08.12.2026)
@@ -333,7 +345,7 @@ var FX = (function(){
   var api = {
     out:function(el){ try { var k = kind(el) || (el.classList && el.classList.contains("addmenu") ? "menu" : "ov"); out(el, k); } catch(e){} },   // vor remove() aufrufen
     into:function(el){ try { into(el, kind(el) || "ov"); } catch(e){} },
-    off:off, last:null,
+    off:off, last:null, unrest:unrest,
     hold:function(d){ hold = Math.max(0, hold + d); },
     // Reiter-Wischen und Zurückwischen (swb): nach rechts gewischt und links gibt es noch einen Reiter → der Reiter gewinnt; sonst Zurück
     tabPrev:function(){ return !!(sg && sg.i > 0); },
@@ -347,8 +359,13 @@ var FX = (function(){
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
    Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s; 08.12.2026 nochmals 25 % schneller (Ferdinand) → 1050 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
 var UPV = 1050, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+/* Nachgeschärft 09.12. (Zucken): Dauer und Apple-Kurve schon setzen, bevor das erste Bild gemalt ist – dann läuft der Bereich von Anfang an
+   gleichmäßig statt im ersten Bild mit der steilen CSS-Kurve vorzuschnellen und danach umzuschalten. */
+function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; var f = UPANIM[getComputedStyle(el).animationName]; if(f!==1) return; var h = el.offsetHeight; if(!(h > 0)) return;
+  el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, h/UPV)).toFixed(3)+"s", "important");
+  el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important"); }
 /* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
-function shIn(el){ if(!el || reduceMotion) return; el.classList.add("sh-in"); clearTimeout(el.__shi);
+function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); clearTimeout(el.__shi);
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
   el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
 /* Frühere Pop-ups in der Mitte als Bereich von unten (Ferdinand 08.12.2026, Analyse Punkt 7). Eigene Fläche .pop.bu-top (liegt wie cfPop
@@ -358,14 +375,29 @@ function buPop(id, onBg){ var el = $(id); if(!el){ el = document.createElement("
     el.addEventListener("click", function(e){ if(e.target===el && onBg) onBg(); }); } return el; }
 function buShow(el, html){ var was = el.hidden; el.innerHTML = html; el.hidden = false; if(was) shIn(el.firstElementChild); }
 function buHead(title, closeAttr){ return "<div class=\"pop-head\"><h4>"+title+"</h4><button type=\"button\" class=\"x\" "+closeAttr+" aria-label=\"Schließen\">×</button></div>"; }
+/* Kurven-Rechner für cubic-bezier (wie im Browser): Wert y zu Zeitanteil x und umgekehrt (Zeitanteil zu gegebenem Wert) */
+var BZK = {"linear":[0,0,1,1], "ease":[.25,.1,.25,1], "ease-in":[.42,0,1,1], "ease-out":[0,0,.58,1], "ease-in-out":[.42,0,.58,1]};
+function bzOf(s){ s = String(s || "ease").trim(); if(BZK[s]) return BZK[s]; var m = /cubic-bezier\(([^)]+)\)/.exec(s); if(!m) return null; var v = m[1].split(",").map(parseFloat); return v.length===4 && v.every(isFinite) ? v : null; }
+function bzAt(b, x){ if(x <= 0) return 0; if(x >= 1) return 1; var lo = 0, hi = 1, t = x;
+  for(var i = 0; i < 30; i++){ t = (lo + hi)/2; var bx = 3*b[0]*t*(1-t)*(1-t) + 3*b[2]*t*t*(1-t) + t*t*t; if(bx < x) lo = t; else hi = t; }
+  return 3*b[1]*t*(1-t)*(1-t) + 3*b[3]*t*t*(1-t) + t*t*t; }
+function bzInv(b, y){ if(y <= 0) return 0; if(y >= 1) return 1; var lo = 0, hi = 1, x = y; for(var i = 0; i < 30; i++){ x = (lo + hi)/2; if(bzAt(b, x) < y) lo = x; else hi = x; } return x; }
 document.addEventListener("animationstart", function(e){
-  var f = UPANIM[e.animationName], el = e.target; if(!f || !el || !el.getBoundingClientRect) return;
+  var f = UPANIM[e.animationName], el = e.target, nm = e.animationName; if(!f || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
   (function set(n){ var h = el.getBoundingClientRect().height;
     if(!(h > 0)){ if(n < 30) requestAnimationFrame(function(){ set(n + 1); }); return; }
-    el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, f*h/UPV)).toFixed(3)+"s", "important");
+    // Nachgeschärft 09.12. (Zucken): Die Animation läuft schon (mit Dauer/Kurve aus dem CSS). Dauer und Kurve jetzt umzustellen, ließ den
+    // Bereich im zweiten Bild zurück- oder vorspringen. Darum die laufende Stelle merken und nach dem Umstellen genau dort weiterfahren.
+    var an = null; try { an = el.getAnimations().filter(function(a){ return a.animationName===nm; })[0] || null; } catch(err){}
+    var tm0 = an && an.effect ? an.effect.getComputedTiming() : null, d0 = tm0 ? +tm0.duration : 0, c0 = an ? +an.currentTime : 0, b0 = an ? bzOf(an.effect.getTiming().easing==="linear" ? getComputedStyle(el).animationTimingFunction : an.effect.getTiming().easing) : null;
+    var dur = Math.max(.18, Math.min(1.4, f*h/UPV));
+    el.style.setProperty("animation-duration", dur.toFixed(3)+"s", "important");
     // Effekte (09.12.2026): ganz von unten immer mit der Apple-Kurve – schnell los, weich ankommen, nie über die Unterkante federn
-    if(f===1) el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important"); })(0);
+    if(f===1) el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important");
+    if(an && d0 > 0 && c0 > 0 && c0 < d0){ try { getComputedStyle(el).animationDuration;
+      var b1 = f===1 ? [.32,.72,0,1] : bzOf(getComputedStyle(el).animationTimingFunction), y = b0 ? bzAt(b0, c0/d0) : c0/d0, x1 = b1 ? bzInv(b1, y) : c0/d0;
+      an.currentTime = x1 * dur * 1000; } catch(err){} } })(0);
 }, true);
 /* iOS-Fehler beim Fortsetzen der Home-Bildschirm-App (Ferdinand 08.12.2026, IMG_3353): Holt man die App aus dem Multitasking zurück, legt iOS
    (26/27) die Seite manchmal so an, als gäbe es kein viewport-fit=cover – die Webansicht beginnt erst unter der Statusleiste und alle

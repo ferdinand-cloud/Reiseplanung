@@ -90,6 +90,9 @@ function k2Place(){
     // Kartenansicht V1: Suche wie Gemerkt/Plan – Kartenknöpfe stehen über dem Bereich statt dahinter (Ferdinand 08.12.2026, Entwurf A)
     var sq = kv() && $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(sc){ var sr = sc.getBoundingClientRect(); if(sr.height) jb = Math.max(jb, Math.round(H - sr.top)); cb = Math.max(cb, jb); }
     var nb = Math.round(Math.max(sv, cb) + 10), ob = parseFloat(c.style.bottom) || 0;
+    // Bereich ganz hoch (sheetfull): Knöpfe blenden per CSS aus – an ihrer Stelle, statt erst nach oben zu springen und dort auszublenden (Zucken, 09.12.)
+    var fullHide = document.body.classList.contains("sheetfull") && !matchMedia("(min-width:900px), (orientation:landscape) and (max-height:500px)").matches;
+    if(fullHide && ob) nb = ob;
     c.style.top = "auto"; c.style.bottom = nb+"px";
     // nur wenn sich die Ortskarte geändert hat (Öffnen, Schließen, kleine Stufe): Knöpfe gleiten mit, sonst sofort (Bereich ziehen)
     var ck = (cv ? "c"+cd.offsetHeight : "-")+(jw ? "j"+jw.offsetHeight : ""); if(c._ck!==undefined && c._ck!==ck && ob && ob!==nb && !reduceMotion && !c._drag){ try { c.animate([{transform:"translateY("+(nb - ob)+"px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.2,1)"}); } catch(e){} }
