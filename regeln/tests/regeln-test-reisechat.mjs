@@ -1,0 +1,31 @@
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import fs from "fs";
+import { doc, setDoc, updateDoc, arrayUnion, getDoc } from "firebase/firestore";
+const env = await initializeTestEnvironment({projectId:"demo-rp", firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085}});
+const trip = {owner:"own", members:["own","mem","mem2","vw"], viewers:["vw"], admins:[], memberEmails:{}, invites:[], json:"{}"};
+const chat = {grp:true, trip:"t_Ab1", name:"", members:["own","mem"], admin:"own", names:{}, at:1, last:{t:"x"}};
+const reset = async (withChat) => { await env.clearFirestore(); await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), "trips/t_Ab1"), trip); if(withChat) await setDoc(doc(c.firestore(), "chats/gttab1"), chat); }); };
+const db = (u) => env.authenticatedContext(u, {email:u+"@t.de"}).firestore();
+const R = []; const chk = async (name, wc, p, ok) => { await reset(wc); try { await (ok ? assertSucceeds(p()) : assertFails(p())); R.push("✓ "+name); } catch(e){ R.push("✗ "+name+" "+e.message.slice(0,160)); } };
+const C = (u, id="gttab1") => doc(db(u), "chats/"+id);
+await chk("Mitreisende/r erstellt Reisechat", false, () => setDoc(C("mem"), Object.assign({}, chat, {admin:"mem", members:["own","mem","mem2"]})), true);
+await chk("mit Beobachter (verboten)", false, () => setDoc(C("own"), Object.assign({}, chat, {members:["own","mem","vw"]})), false);
+await chk("Beobachter erstellt (verboten)", false, () => setDoc(C("vw"), Object.assign({}, chat, {admin:"vw", members:["vw","own"]})), false);
+await chk("Fremde/r erstellt (verboten)", false, () => setDoc(C("x"), Object.assign({}, chat, {admin:"x", members:["x","own"]})), false);
+await chk("falsche Kennung (verboten)", false, () => setDoc(C("own", "gtfalsch"), chat), false);
+await chk("Fremde in Mitglieder (verboten)", false, () => setDoc(C("own"), Object.assign({}, chat, {members:["own","mem","x"]})), false);
+await chk("Gruppe mit gt-Kennung ohne Reise (verboten)", false, () => setDoc(C("own", "gtabc"), {grp:true, name:"", members:["own","mem","mem2"], admin:"own"}), false);
+await chk("Nicht-Mitglied mem2 nimmt sich auf", true, () => updateDoc(C("mem2"), {members:arrayUnion("mem2"), "names.mem2":"M"}), true);
+await chk("Mitglied gleicht ab (mem2 rein)", true, () => updateDoc(C("own"), {members:["own","mem","mem2"]}), true);
+await chk("Beobachter nimmt sich auf (verboten)", true, () => updateDoc(C("vw"), {members:arrayUnion("vw")}), false);
+await chk("Mitreisende/n entfernen (verboten)", true, () => updateDoc(C("own"), {members:["own"]}), false);
+await chk("Mitglied liest", true, () => getDoc(C("mem")), true);
+await chk("Nicht-Mitglied liest (verboten)", true, () => getDoc(C("mem2")), false);
+await chk("Nachricht schreiben", true, () => setDoc(doc(db("mem"), "chats/gttab1/msgs/m1"), {from:"mem", t:"hi", at:1}), true);
+await chk("Umbenennen", true, () => updateDoc(C("mem"), {name:"X", at:2}), true);
+await chk("trip ändern (verboten)", true, () => updateDoc(C("own"), {trip:"t_other"}), false);
+// Abgleich: Beobachter/Ausgetretene entfernen
+await env.clearFirestore();
+await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), "trips/t_Ab1"), Object.assign({}, trip, {members:["own","mem","vw"]})); await setDoc(doc(c.firestore(), "chats/gttab1"), Object.assign({}, chat, {members:["own","mem","mem2","vw"]})); });
+try { await assertSucceeds(updateDoc(C("mem"), {members:["own","mem"]})); R.push("✓ Abgleich entfernt Ausgetretene + Beobachter"); } catch(e){ R.push("✗ Abgleich "+e.message.slice(0,160)); }
+console.log(R.join("\n")); await env.cleanup();

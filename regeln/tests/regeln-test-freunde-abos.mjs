@@ -1,0 +1,44 @@
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import fs from "fs";
+import { doc, setDoc, updateDoc, getDoc, deleteDoc, writeBatch, runTransaction } from "firebase/firestore";
+const env = await initializeTestEnvironment({projectId:"demo-rp", firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085}});
+const db = (u) => env.authenticatedContext(u, {email:u+"@t.de"}).firestore();
+const seed = async (docs) => { await env.clearFirestore(); await env.withSecurityRulesDisabled(async c => { for(const [p, v] of Object.entries(docs)) await setDoc(doc(c.firestore(), p), v); }); };
+const R = []; const chk = async (name, docs, p, ok) => { await seed(docs); try { await (ok ? assertSucceeds(p()) : assertFails(p())); R.push("✓ "+name); } catch(e){ R.push("✗ "+name+" "+e.message.slice(0,200)); } };
+const F = (a, b, st) => [ "follows/"+a+"_"+b, Object.assign({from:a, to:b, at:1}, st ? {st} : {}) ];
+const o = (...l) => Object.fromEntries(l);
+// Annehmen: Anfrage a→me req; me setzt a_me ok + legt me_a ok an
+await chk("Annehmen (beide Richtungen)", o(F("a","me","req")), () => { const D = db("me"), b = writeBatch(D); b.update(doc(D, "follows/a_me"), {st:"ok"}); b.set(doc(D, "follows/me_a"), {from:"me", to:"a", at:2, st:"ok"}); return b.commit(); }, true);
+await chk("Annehmen altes einseitiges ok", o(F("a","me")), () => setDoc(doc(db("me"), "follows/me_a"), {from:"me", to:"a", at:2, st:"ok"}), true);
+await chk("Eigene Richtung ok ohne Gegenrichtung (verboten)", {}, () => setDoc(doc(db("me"), "follows/me_a"), {from:"me", to:"a", at:2, st:"ok"}), false);
+await chk("Eigene Richtung ok, Gegenrichtung nur req (verboten)", o(F("a","me","req")), () => setDoc(doc(db("me"), "follows/me_a"), {from:"me", to:"a", at:2, st:"ok"}), false);
+await chk("Beide offen: me nimmt an (eigene req→ok + fremde req→ok)", o(F("a","me","req"), F("me","a","req")), () => { const D = db("me"), b = writeBatch(D); b.update(doc(D, "follows/a_me"), {st:"ok"}); b.update(doc(D, "follows/me_a"), {st:"ok", at:3}); return b.commit(); }, true);
+await chk("Eigene req→ok ohne Gegenrichtung (verboten)", o(F("me","a","req")), () => updateDoc(doc(db("me"), "follows/me_a"), {st:"ok"}), false);
+await chk("Anfrage senden req", {}, () => setDoc(doc(db("me"), "follows/me_a"), {from:"me", to:"a", at:2, st:"req"}), true);
+await chk("Freundschaft beenden (beide löschen)", o(F("a","me"), F("me","a")), () => { const D = db("me"), b = writeBatch(D); b.delete(doc(D, "follows/a_me")); b.delete(doc(D, "follows/me_a")); return b.commit(); }, true);
+// abos
+await chk("abos: eigenes schreiben", {}, () => setDoc(doc(db("me"), "abos/me"), {c:["x"], off:[], cnt:[], at:1}), true);
+await chk("abos: fremdes lesen (verboten)", o(["abos/a", {c:[]}]), () => getDoc(doc(db("me"), "abos/a")), false);
+// subs
+const prof = (c) => ["profiles/cr", {name:"cr", nameLower:"cr", creator:c}];
+const inc = (u) => () => { const D = db(u); return runTransaction(D, async tx => { const s = doc(D, "subs/cr"), m = doc(D, "subs/cr/by/"+u); const sd = await tx.get(s); await tx.get(m); tx.set(s, {n:(sd.exists() ? sd.data().n : 0) + 1}, {merge:true}); tx.set(m, {at:1}); }); };
+const dec = (u) => () => { const D = db(u); return runTransaction(D, async tx => { const s = doc(D, "subs/cr"), m = doc(D, "subs/cr/by/"+u); const sd = await tx.get(s); await tx.get(m); tx.set(s, {n:sd.data().n - 1}, {merge:true}); tx.delete(m); }); };
+await chk("subs: Creator abonnieren (neu)", o(prof(true)), inc("me"), true);
+await chk("subs: Creator abonnieren (n=5)", o(prof(true), ["subs/cr", {n:5}]), inc("me"), true);
+await chk("subs: kein Creator (verboten)", o(prof(false)), inc("me"), false);
+await chk("subs: doppelt (verboten)", o(prof(true), ["subs/cr", {n:1}], ["subs/cr/by/me", {at:1}]), inc("me"), false);
+await chk("subs: abmelden", o(prof(true), ["subs/cr", {n:3}], ["subs/cr/by/me", {at:1}]), dec("me"), true);
+await chk("subs: abmelden auch ohne Creator mehr", o(prof(false), ["subs/cr", {n:3}], ["subs/cr/by/me", {at:1}]), dec("me"), true);
+await chk("subs: Zahl +2 (verboten)", o(prof(true), ["subs/cr", {n:3}]), () => { const D = db("me"), b = writeBatch(D); b.set(doc(D, "subs/cr"), {n:5}); b.set(doc(D, "subs/cr/by/me"), {at:1}); return b.commit(); }, false);
+await chk("subs: Merker fremd lesen (verboten)", o(prof(true), ["subs/cr/by/a", {at:1}]), () => getDoc(doc(db("me"), "subs/cr/by/a")), false);
+await chk("subs: Creator liest Merker", o(prof(true), ["subs/cr/by/a", {at:1}]), () => getDoc(doc(db("cr"), "subs/cr/by/a")), true);
+await chk("subs: Dritte lesen Merker (verboten)", o(prof(true), ["subs/cr/by/a", {at:1}]), () => getDoc(doc(db("x"), "subs/cr/by/a")), false);
+await chk("subs: Zahl lesen", o(["subs/cr", {n:3}]), () => getDoc(doc(db("x"), "subs/cr")), true);
+await chk("subs: Creator schreibt f (neu)", {}, () => setDoc(doc(db("cr"), "subs/cr"), {f:4}, {merge:true}), true);
+await chk("subs: Creator schreibt f (vorhanden)", o(["subs/cr", {n:3, f:1}]), () => setDoc(doc(db("cr"), "subs/cr"), {f:4}, {merge:true}), true);
+await chk("subs: Creator ändert n (verboten)", o(["subs/cr", {n:3, f:1}]), () => setDoc(doc(db("cr"), "subs/cr"), {n:30}, {merge:true}), false);
+await chk("subs: Fremde ändern f (verboten)", o(["subs/cr", {n:3, f:1}]), () => setDoc(doc(db("x"), "subs/cr"), {f:9}, {merge:true}), false);
+await chk("subs: abonnieren behält f", o(prof(true), ["subs/cr", {n:3, f:2}]), inc("me"), true);
+await chk("profil: creator setzen", o(["profiles/me", {name:"me", nameLower:"me"}]), () => setDoc(doc(db("me"), "profiles/me"), {creator:true}, {merge:true}), true);
+await chk("profil: creator kein bool (verboten)", o(["profiles/me", {name:"me", nameLower:"me"}]), () => setDoc(doc(db("me"), "profiles/me"), {creator:"ja"}, {merge:true}), false);
+console.log(R.join("\n")); await env.cleanup();
