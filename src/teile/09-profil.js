@@ -1200,7 +1200,7 @@ function kbPredH(){ var q = innerWidth > innerHeight ? 1 : 0; return KBVH[q] || 
 // Die App-Seite selbst scrollt nie. Schiebt iOS sie für die Tastatur hoch, sofort zurück – sonst rutschen Leiste und Köpfe aus dem Bild.
 // Ausnahme KBFREE: Wechselt die Tastatur bei offenem Feld die Höhe (Emoji), scrollt iOS die Seite selbst ein Stück, um das Feld zu zeigen.
 // Sofort zurücksetzen hieße gegen die laufende iOS-Bewegung arbeiten → iOS setzt neu an, die Seite schaukelt (?kbdiag IMG_3390:
-// sY kurz 4–5, vT 11/16/5/11/8/14/4/5/0). Dann iOS ausrollen lassen; danach übernimmt der Chat die Lage ohne sichtbaren Rücksprung (chKbAdopt).
+// sY kurz 4–5, vT 11/16/5/11/8/14/4/5/0). Dann iOS ausrollen lassen; danach übernimmt der Chat die Lage ohne sichtbaren Rücksprung (chKbAdopt, seit v960 bleibt die Seite im Chat bis zum Schließen verschoben).
 var KBRS = {n:0, v:0};
 window.addEventListener("scroll", function(){ if(window.scrollY > 0 || window.pageYOffset > 0){ if(Date.now() < KBFREE) return; KBRS.n++; KBRS.v = window.scrollY; window.scrollTo(0, 0); } }, {passive:true});
 function isTypeField(el){ if(!el || !el.tagName) return false; var tg = el.tagName; if(tg==="TEXTAREA" || tg==="SELECT") return true; if(tg!=="INPUT") return false; return !/^(checkbox|radio|button|submit|range|file|color|hidden)$/.test(el.type); }
