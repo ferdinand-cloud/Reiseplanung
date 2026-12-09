@@ -175,6 +175,7 @@ function stSet(on){
 /* ---------- Kartenpunkte auf der Grafikkarte: Stopps, Wünsche, Hotels, Fotos und ihre Beschriftungen als MapLibre-Symbole.
    Jedes Aussehen wird einmal auf eine Leinwand gezeichnet (Bildname = Aussehen), danach verschiebt/zoomt/dreht die Grafikkarte nur noch.
    Daten werden nur neu gesetzt, wenn sich Punkte ändern; Tipp-Positionen (MK, ZSMK, PHMK …) rechnet drawOverlay weiter selbst. ---------- */
+var MKCV = {}; // gezeichnete Bilder je Name (für Effekte über der Karte, z. B. Punkte ploppen)
 var MKF = [], MKKEY = "", MKIM = {}, MKDPR = Math.min(3, Math.max(1, window.devicePixelRatio || 1)), MKCOL = {}, MKPH = new Map(), MKPHN = 0;
 function mkCol(c){ c = String(c||""); if(/^#[0-9a-f]{3,8}$/i.test(c)) return c; var k = c+(isDark() ? "|d" : ""); if(MKCOL[k]) return MKCOL[k];
   var e = document.createElement("i"); e.style.cssText = "position:absolute;visibility:hidden"; e.style.color = c; document.body.appendChild(e); var v = getComputedStyle(e).color; e.remove(); return (MKCOL[k] = v || c); }
@@ -184,7 +185,7 @@ function mkImg(name, w, h, draw){
   if(MKIM[name]) return name;
   var c = document.createElement("canvas"); c.width = Math.ceil(w*MKDPR); c.height = Math.ceil(h*MKDPR);
   var g = c.getContext("2d"); g.scale(MKDPR, MKDPR); draw(g, w/2, h/2);
-  try { if(map.hasImage(name)) map.removeImage(name); map.addImage(name, g.getImageData(0, 0, c.width, c.height), {pixelRatio:MKDPR}); MKIM[name] = 1; } catch(e){}
+  try { if(map.hasImage(name)) map.removeImage(name); map.addImage(name, g.getImageData(0, 0, c.width, c.height), {pixelRatio:MKDPR}); MKIM[name] = 1; MKCV[name] = c; } catch(e){}
   return name;
 }
 /* ÖPNV-Plaketten wie Apple Karten, bei Bedarf gezeichnet (Bildname = Inhalt):
@@ -310,6 +311,19 @@ function mkiStop(t, fill, txt, R, op, nl, spot){
     if(nl){ var bx = x + R*.78, by = y - R*.78; mkC(g, bx, by, 7.4, "#fff"); mkC(g, bx, by, 5.8, "#C9772F"); mkT(g, bx, by + 3.2, "?", 9, "#fff", 800); }
     if(spot){ mkC(g, x + R*.72, y + R*.72, 5.2, "#fff"); mkC(g, x + R*.72, y + R*.72, 3.3, "#007AFF"); } });
 }
+/* Gewählter Stopp (R2-17, wie Apple Karten): Ballon mit Nummer steht auf einem feinen Stiel über dem Ort, kleiner Schatten am Fuß.
+   Bildmitte = Ort (Stiel endet dort), daher kein eigener Anker nötig. NDL.L = Stiellänge, Ballon-Mitte liegt NDL.L + R über dem Ort. */
+var NDL = {L:14};
+function mkiNeedle(t, fill, txt, R, nl, spot){
+  var L = NDL.L, h = L + 2*R + 10, w = R + 10;
+  return mkImg("needle|"+t+"|"+mkCol(fill)+"|"+txt+"|"+R+"|"+(nl?1:0)+(spot?1:0), 2*w, 2*h, function(g, x, y){ var cy = y - L - R;
+    g.save(); g.globalAlpha = .28; g.fillStyle = "#0b1219"; g.beginPath(); g.ellipse(x, y, 5, 1.8, 0, 0, 2*Math.PI); g.fill(); g.restore();
+    g.strokeStyle = "#fff"; g.lineCap = "round"; g.lineWidth = 3.4; g.beginPath(); g.moveTo(x, cy + R); g.lineTo(x, y); g.stroke();
+    g.strokeStyle = fill; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, cy + R); g.lineTo(x, y - .6); g.stroke();
+    mkS(g, x, cy, R + 1.5); mkC(g, x, cy, R + 2.6, "#fff"); mkC(g, x, cy, R, fill); mkT(g, x, cy + R*.36, t, R*1.12, txt);
+    if(nl){ var bx = x + R*.78, by = cy - R*.78; mkC(g, bx, by, 7.4, "#fff"); mkC(g, bx, by, 5.8, "#C9772F"); mkT(g, bx, by + 3.2, "?", 9, "#fff", 800); }
+    if(spot){ mkC(g, x + R*.72, cy + R*.72, 5.2, "#fff"); mkC(g, x + R*.72, cy + R*.72, 3.3, "#007AFF"); } });
+}
 /* Foto-Marker: Ring, weißer Rand, Bild rund beschnitten; optional Nummer-Plakette. Das Bild lädt nach und wird dann ersetzt. */
 function mkiPhoto(th, r, ring, op, num, txt){
   var id = MKPH.get(th); if(!id){ id = "f"+(++MKPHN); MKPH.set(th, id); }
@@ -328,9 +342,9 @@ function mkiPhoto(th, r, ring, op, num, txt){
   im.src = th;
   return name;
 }
-function mkPt(p, img, z){ MKF.push({type:"Feature", properties:{t:"m", i:img, z:z}, geometry:{type:"Point", coordinates:[Math.round(p.lo*1e6)/1e6, Math.round(p.la*1e6)/1e6]}}); }
+function mkPt(p, img, z){ MKF.push({type:"Feature", properties:{t:"m", i:img, z:z, id:(p && p.id) || ""}, geometry:{type:"Point", coordinates:[Math.round(p.lo*1e6)/1e6, Math.round(p.la*1e6)/1e6]}}); }
 /* Beschriftung als Glas-Pille rechts neben dem Punkt; pri ≥ 9 (Auswahl) immer sichtbar, sonst wichtigste zuerst ohne Überlappung */
-function mkLbl(p, txt, dx, strong, pri){
+function mkLbl(p, txt, dx, strong, pri, dy){
   var t = String(txt || ""); if(!t) return; if(t.length > 26) t = t.slice(0, 25)+"…";
   var name = "lbl|"+(isDark() ? "d" : "h")+(strong ? 1 : 0)+"|"+t;
   if(!MKIM[name]){ var cv = document.createElement("canvas").getContext("2d"), f = mkFont(strong ? 600 : 600, strong ? 11.5 : 11, "--f-body"); cv.font = f;
@@ -338,7 +352,7 @@ function mkLbl(p, txt, dx, strong, pri){
     mkImg(name, w + 2, 22, function(g){ g.fillStyle = mkCol(token("--glass-hi") || "rgba(255,255,255,.86)"); g.strokeStyle = mkCol(token("--hair") || "rgba(0,0,0,.09)"); g.lineWidth = .5;
       g.beginPath(); g.roundRect(1, 1, w, 20, 10); g.fill(); g.stroke();
       g.font = f; g.fillStyle = mkCol(token("--ink") || "#17212c"); g.globalAlpha = strong ? 1 : .82; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(t, 9, 11.5); }); }
-  MKF.push({type:"Feature", properties:{t:pri >= 9 ? "ls" : "l", i:name, z:100 - pri, o:[dx - 1, 0]}, geometry:{type:"Point", coordinates:[Math.round(p.lo*1e6)/1e6, Math.round(p.la*1e6)/1e6]}});
+  MKF.push({type:"Feature", properties:{t:pri >= 9 ? "ls" : "l", i:name, z:100 - pri, o:[dx - 1, dy || 0]}, geometry:{type:"Point", coordinates:[Math.round(p.lo*1e6)/1e6, Math.round(p.la*1e6)/1e6]}});
 }
 function mkSet(){
   var src = mapReady && map.getSource("mk"); if(!src) return;
@@ -568,10 +582,11 @@ function drawOverlay(){
     if(!hasLoc(p) || mapHid(id) || CLSKIP[id]) return;
     var q = pt(p); MK.push({x0:q[0]-15, y0:q[1]-15, x1:q[0]+15, y1:q[1]+15});
     var done = !!T().done[id], isSel = sel===id, fill = done ? "#7d8a96" : col, txt = yl && !done ? "#17212c" : "#fff", th = firstThumb(id), op = done && !isSel ? .82 : 1;
-    if(isSel && onScreen(q, 40)) s += "<circle class=\"halo\" cx=\""+f1(q[0])+"\" cy=\""+f1(q[1])+"\" r=\"26\" fill=\""+col+"\" opacity=\".18\"/>";
+    var ndl = isSel && !th;   // gewählt ohne Foto: Nadel (Ballon auf Stiel) statt Lichthof
+    if(isSel && th && onScreen(q, 40)) s += "<circle class=\"halo\" cx=\""+f1(q[0])+"\" cy=\""+f1(q[1])+"\" r=\"26\" fill=\""+col+"\" opacity=\".18\"/>";
     var r = th ? (isSel ? 18 : 15.5) : (isSel ? 15.5 : 13);
-    mkPt(p, th ? mkiPhoto(th, r, fill, op, done ? "✓" : String(n), txt) : mkiStop(done ? "✓" : String(n), fill, txt, r, op, !!p.nl, p.k==="spot"), isSel ? 21 : 5);
-    if(zoomed || isSel) mkLbl(p, p.n, th ? r + 12 : r + 9, true, isSel ? 10 : 3);
+    mkPt(p, th ? mkiPhoto(th, r, fill, op, done ? "✓" : String(n), txt) : ndl ? mkiNeedle(done ? "✓" : String(n), fill, txt, r, !!p.nl, p.k==="spot") : mkiStop(done ? "✓" : String(n), fill, txt, r, op, !!p.nl, p.k==="spot"), isSel ? 21 : 5);
+    if(zoomed || isSel) mkLbl(p, p.n, th ? r + 12 : r + 9, true, isSel ? 10 : 3, ndl ? -(NDL.L + r) : 0);
   }); });
   // Fotos aller anderen Punkte (andere Tage, ausgeblendete erledigte Stopps): kleine Foto-Marker, damit Erinnerungen immer auf der Karte sind
   PHMK = [];

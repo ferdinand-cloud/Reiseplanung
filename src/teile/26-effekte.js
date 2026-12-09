@@ -316,3 +316,129 @@ function chFxPlay(S0, box){ if(!S0 || reduceMotion) return; var me = acct.user &
 // „tippt …“: die Blase mit den drei hüpfenden Punkten ploppt weich auf
 (function(){ var t0 = chTypUpd; chTypUpd = function(){ var box = $("chMsgs"), had = !!(box && box.querySelector(".ch-typ")); var r = t0.apply(this, arguments);
   var el = !had && !reduceMotion && box && box.querySelector(".ch-typ"); if(el){ fxLog("typ-in"); el.style.transformOrigin = "0 100%"; el.animate([{transform:"scale(.6)", opacity:0}, {transform:"none", opacity:1}], {duration:320, easing:EASE.spring}); } return r; }; })();
+
+/* ---------- Karte lebendig nur beim Wechsel (R1-7): bei Tages-/Reisewechsel zeichnet sich die Route entlang, die Punkte ploppen
+   nacheinander auf, sobald die Linie sie erreicht. Beim Schieben/Zoomen bleibt alles ruhig. Gezeichnet auf einer Leinwand über der Karte
+   (Punkte und Wege liegen sonst auf der Grafikkarte); die echten Ebenen sind so lange unsichtbar und blenden am Ende weich ein.
+   Gewählter Stopp (R2-17): wächst federnd zur Nadel, schrumpft beim Abwählen zurück. Jedes Bild wird je Bild neu projiziert – die Karte darf sich bewegen. ---------- */
+// In den Klicktests (?rptest) aus (Tests wechseln Reise/Tag ständig und prüfen sofort Punkte/Wege); der eigene Test schaltet MFX.on ein
+var MFX = {cv:null, raf:0, job:null, key:"", sv:[], sel:null, on:!/[?&]rptest\b/.test(location.search)};
+var MFX_RT = ["rt-case", "rt-line", "rt-dot", "rt-hdot", "rt-dash"], MFX_MK = ["mk", "mk-lbl", "mk-lbl-sel"];
+function mfxCtx(){ var box = map.getContainer(), c = MFX.cv, d = Math.min(2, devicePixelRatio || 1), w = box.clientWidth, h = box.clientHeight;
+  if(!c || c.parentNode!==box){ c = MFX.cv = document.createElement("canvas"); c.className = "fx-map"; c.setAttribute("aria-hidden", "true"); box.appendChild(c); }
+  if(c.width!==Math.round(w * d) || c.height!==Math.round(h * d)){ c.width = Math.round(w * d); c.height = Math.round(h * d); c.style.width = w+"px"; c.style.height = h+"px"; }
+  c.style.opacity = "1"; var g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); return g; }
+// Ebenen-Eigenschaft vorübergehend setzen (ohne Übergang), später zurück (mit kurzem Einblenden)
+function mfxSet(id, prop, v){ if(!map.getLayer(id)) return; var o = map.getPaintProperty(id, prop);
+  if(!MFX.sv.some(function(x){ return x[0]===id && x[1]===prop; })) MFX.sv.push([id, prop, o]);
+  map.setPaintProperty(id, prop+"-transition", {duration:0, delay:0}); map.setPaintProperty(id, prop, v); }
+function mfxRestore(ms){ MFX.sv.forEach(function(x){ try { if(!map.getLayer(x[0])) return; map.setPaintProperty(x[0], x[1]+"-transition", {duration:ms || 0, delay:0}); map.setPaintProperty(x[0], x[1], x[2]===undefined ? null : x[2]); } catch(e){} }); MFX.sv = []; }
+function mfxStop(fade){ cancelAnimationFrame(MFX.raf); MFX.raf = 0; MFX.job = null; mfxRestore(fade ? 180 : 0);
+  var ovE = MFX.ov; if(ovE){ MFX.ov = null; ovE.style.transition = fade ? "opacity .18s" : "none"; ovE.style.opacity = ""; setTimeout(function(){ ovE.style.transition = ""; }, 220); }
+  var c = MFX.cv; if(c){ if(fade){ c.style.transition = "opacity .18s"; c.style.opacity = "0"; clearTimeout(c.__t); c.__t = setTimeout(function(){ if(!MFX.raf) c.getContext("2d").clearRect(0, 0, c.width, c.height); c.style.transition = ""; }, 200); }
+    else c.getContext("2d").clearRect(0, 0, c.width, c.height); } }
+function mfxRun(job){ if(MFX.job) mfxStop(false); MFX.job = job; job.t0 = performance.now();
+  (function fr(t){ if(MFX.job!==job) return; var k = t - job.t0, g; try { g = mfxCtx(); if(job.draw(g, k)===false){ mfxStop(true); return; } } catch(e){ MFX.err = e && e.message; mfxStop(false); return; }
+    MFX.raf = requestAnimationFrame(fr); })(job.t0); }
+function mfxImg(g, name, lng, lat, s, a){ var c = MKCV[name]; if(!c || s <= .01) return; var q = map.project([lng, lat]), w = c.width / MKDPR, h = c.height / MKDPR;
+  g.save(); g.globalAlpha = a==null ? 1 : a; g.translate(q.x, q.y); g.scale(s, s); g.drawImage(c, -w / 2, -h / 2, w, h); g.restore(); }
+function mfxSpring(x){ if(x >= 1) return 1; if(x <= 0) return 0; return 1 - Math.cos(x * Math.PI * 1.1) * Math.exp(-4.6 * x) * (1 - x * .1); } // leichte Feder (~8 % Überschwingen)
+function mfxEase(x){ x = Math.max(0, Math.min(1, x)); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+function mfxEaseInv(y){ var a = 0, b = 1; for(var i = 0; i < 18; i++){ var m = (a + b) / 2; if(mfxEase(m) < y) a = m; else b = m; } return (a + b) / 2; }
+function mfxIntro(){ if(!MFX.on || reduceMotion || !map || !mapReady) return; var R = RTF.slice(), M = MKF.filter(function(f){ return f.properties.t==="m"; }); if(!R.length && !M.length) return;
+  fxLog("map-intro");
+  // Weg in Bildschirm-Längen (Stand jetzt) → Anteil je Stück, damit die Linie gleichmäßig wächst
+  var segs = [], tot = 0; R.forEach(function(f){ var co = f.geometry.coordinates, L = [0]; for(var i = 1; i < co.length; i++){ var a = map.project(co[i-1]), b = map.project(co[i]); L.push(L[i-1] + Math.hypot(b.x - a.x, b.y - a.y)); }
+    segs.push({f:f, L:L, s:tot}); tot += L[L.length-1]; });
+  var D = Math.max(650, Math.min(1300, 450 + tot * .9));
+  // Punkt ploppt, wenn die Linie ihn erreicht (nächster Wegpunkt ≤ 26 px), sonst kurz nacheinander
+  var pins = M.map(function(f, i){ var q = map.project(f.geometry.coordinates), best = null, bd = 26;
+    segs.forEach(function(sg){ var co = sg.f.geometry.coordinates; for(var j = 0; j < co.length; j++){ var p = map.project(co[j]), d = Math.hypot(p.x - q.x, p.y - q.y); if(d < bd){ bd = d; best = sg.s + sg.L[j]; } } });
+    return {f:f, t:best!=null && tot ? D * mfxEaseInv(best / tot) : 60 + i * 55}; });
+  pins.sort(function(a, b){ return a.t - b.t; }); pins.forEach(function(p, i){ p.t = Math.max(p.t, i * 45); });
+  var end = Math.max(D, pins.length ? pins[pins.length-1].t + 380 : 0) + 30;
+  MFX_RT.forEach(function(id){ mfxSet(id, "line-opacity", 0); }); MFX_MK.forEach(function(id){ mfxSet(id, "icon-opacity", 0); });
+  // Plaketten und Haltestellen der Wege (SVG darüber) erscheinen erst mit der fertigen Linie
+  var ovE = document.getElementById("ov"); if(ovE){ ovE.style.transition = "none"; ovE.style.opacity = "0"; MFX.ov = ovE; }
+  var land = token("--land") || "#fff"; MFX.hid = {rt:map.getPaintProperty("rt-line", "line-opacity"), mk:map.getPaintProperty("mk", "icon-opacity")};   // für Tests
+  mfxRun({draw:function(g, k){ var z = map.getZoom(), zf = ovAt(OV.rt.zf, z), prog = mfxEase(k / D) * tot;
+    // Rand (hell) und Linie je Stück bis zum aktuellen Fortschritt
+    [0, 1].forEach(function(pass){ segs.forEach(function(sg){ if(prog <= sg.s) return; var co = sg.f.geometry.coordinates, P0 = sg.f.properties, lim = prog - sg.s, W = P0.w * zf;
+      g.save(); g.lineCap = "round"; g.lineJoin = "round";
+      if(pass===0){ g.strokeStyle = land; g.globalAlpha = OV.rt.caseOp * P0.o; g.lineWidth = (P0.w + OV.rt.case) * zf; }
+      else { g.strokeStyle = P0.c; g.globalAlpha = P0.o; g.lineWidth = W; var dd = P0.d==="1 6" ? [.34, 2] : P0.d==="2 7" ? [.57, 2] : P0.d==="6 6" ? [1.34, 1.34] : null; if(dd) g.setLineDash([dd[0] * W, dd[1] * W]); }
+      g.beginPath(); var a = map.project(co[0]); g.moveTo(a.x, a.y);
+      for(var j = 1; j < co.length; j++){ var b = map.project(co[j]); if(sg.L[j] <= lim){ g.lineTo(b.x, b.y); a = b; continue; }
+        var f = (lim - sg.L[j-1]) / Math.max(.001, sg.L[j] - sg.L[j-1]); g.lineTo(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); break; }
+      g.stroke(); g.restore(); }); });
+    pins.forEach(function(p){ var x = (k - p.t) / 360; if(x <= 0) return; var c = p.f.geometry.coordinates; mfxImg(g, p.f.properties.i, c[0], c[1], .25 + .75 * mfxSpring(x), Math.min(1, x * 3)); });
+    return k < end; }});
+}
+// Wechsel erkennen: Reise, gezeigte Tage oder „Alle Tage“ – nicht beim ersten Zeichnen, nicht weit rausgezoomt
+(function(){ var ms = mkSet; mkSet = function(){ var r = ms.apply(this, arguments);
+  try { var key = (S && S.cur || "")+"|"+mapDays().join(",")+"|"+(typeof farOn==="function" && farOn() ? "far" : ""), old = MFX.key; MFX.key = key;
+    if(old && key!==old && !/\|far$/.test(key) && !/\|far$/.test(old) && !(typeof NAV!=="undefined" && NAV && NAV.pts)) mfxIntro();
+    mfxSelFx(); } catch(e){} return r; }; })();
+// Nadel: gewählter Stopp wächst federnd aus dem Punkt (Ballon steigt auf den Stiel), Abwählen schrumpft ihn zurück
+function mfxSelFx(){ var f = MKF.filter(function(x){ return x.properties.t==="m" && x.properties.id && x.properties.id===sel; })[0], nm = f ? f.properties.i : "", was = MFX.sel;
+  MFX.sel = f ? {id:sel, i:nm, c:f.geometry.coordinates} : null;
+  if(!MFX.on || reduceMotion || MFX.job && !MFX.job.sel) return;
+  if(f && (!was || was.id!==sel || was.i.indexOf("needle|")!==0) && nm.indexOf("needle|")===0){ fxLog("needle-grow"); var c = f.geometry.coordinates;
+    mfxRestore(0); mfxSet("mk", "icon-opacity", ["case", ["==", ["get", "id"], sel], 0, 1]);
+    mfxRun({sel:1, draw:function(g, k){ var x = k / 420, s = .45 + .55 * mfxSpring(x); mfxImg(g, nm, c[0], c[1], s, 1); return x < 1; }}); return; }
+  if(was && was.i.indexOf("needle|")===0 && (!f || f.properties.id!==was.id)){ fxLog("needle-shrink"); var w0 = was;
+    mfxRun({sel:1, draw:function(g, k){ var x = Math.min(1, k / 200); mfxImg(g, w0.i, w0.c[0], w0.c[1], 1 - .55 * mfxEase(x), 1 - x); return x < 1; }}); } }
+
+/* ---------- Kartenflug nach Entfernung (R3-1): bis 50 km gleiten 0,8 s; bis 2.000 km im Bogen 1,5 s; darüber über den Globus 2,5 s.
+   Kleine Wege (< 1 km, z. B. Punkt sichtbar halten) bleiben, wie sie sind. Kippen 2D↔3D (R5-3): weich ~0,6 s, Gebäude wachsen dabei aus dem Boden.
+   In den Klicktests (?rptest) aus – viele Tests warten feste Zeiten auf die Kamera; der eigene Test schaltet es mit FXFLY.on ein. ---------- */
+var FXFLY = {on:!/[?&]rptest\b/.test(location.search), last:""};
+function fxMapPatch(m){ if(!m || m.__fxf) return; m.__fxf = 1; var E = m.easeTo, F = m.flyTo;
+  m.easeTo = function(o, ed){ return fxCam(m, o, ed, E, F, false); };
+  m.flyTo = function(o, ed){ return fxCam(m, o, ed, E, F, true); }; }
+function fxCam(m, o, ed, E, F, fly){ var orig = fly ? F : E;
+  if(!FXFLY.on || reduceMotion || !o || o.duration===0 || o.animate===false) return orig.call(m, o, ed);
+  try {
+    // Kippen: Gebäude wachsen mit (nur hin zu 3D), einheitlich 0,6 s ohne Feder
+    var p0 = m.getPitch(); if(o.pitch!=null && !o.center && Math.abs(o.pitch - p0) > 20){ var n0 = Object.assign({}, o, {duration:600}); if(o.pitch > p0) fxB3dGrow(m, 600); FXFLY.last = "tilt"; fxLog("tilt"); return E.call(m, n0, ed); }
+    if(!o.center) return orig.call(m, o, ed);
+    var c = maplibregl.LngLat.convert(o.center), km = m.getCenter().distanceTo(c) / 1000, n = Object.assign({}, o); delete n.speed; delete n.curve;
+    if(km < 1 || (!fly && km <= 50)) return orig.call(m, o, ed);
+    if(km <= 50){ n.duration = 800; FXFLY.last = "glide"; fxLog("fly-glide"); return E.call(m, n, ed); }
+    if(km <= 2000){ n.duration = 1500; FXFLY.last = "arc"; fxLog("fly-arc"); return F.call(m, n, ed); }
+    n.duration = 2500; n.minZoom = Math.min(n.minZoom == null ? 2 : n.minZoom, 2); FXFLY.last = "globe"; fxLog("fly-globe"); return F.call(m, n, ed);
+  } catch(e){ return orig.call(m, o, ed); } }
+function fxB3dGrow(m, ms){ if(!m.getLayer("b3d")) return; var h = m.getPaintProperty("b3d", "fill-extrusion-height"); if(h==null) return;
+  try { m.setPaintProperty("b3d", "fill-extrusion-height-transition", {duration:0, delay:0}); m.setPaintProperty("b3d", "fill-extrusion-height", 0);
+    requestAnimationFrame(function(){ try { m.setPaintProperty("b3d", "fill-extrusion-height-transition", {duration:ms, delay:0}); m.setPaintProperty("b3d", "fill-extrusion-height", h); } catch(e){} }); } catch(e){} }
+
+/* ---------- Standorte gleiten (R2-15, wie „Wo ist?“): neue Position eines Freundes gleitet ~1 s dorthin, keine Spur; große Sprünge (> 50 km) sofort ---------- */
+var FRLG = {};
+function frlAt(g, now){ var e = mfxEase(Math.min(1, (now - g.t0) / 1000)); return [g.a[0] + (g.b[0] - g.a[0]) * e, g.a[1] + (g.b[1] - g.a[1]) * e]; }
+function frlGlide(v){ var la = +v.la, lo = +v.lo, g = FRLG[v.uid], now = performance.now(); if(!(la===la && lo===lo)) return v;
+  if(!g || reduceMotion){ FRLG[v.uid] = {a:[la, lo], b:[la, lo], t0:0}; return v; }
+  if(g.b[0]!==la || g.b[1]!==lo){ var c0 = frlAt(g, now), far = Math.abs(c0[0] - la) + Math.abs(c0[1] - lo) > .5;
+    g.a = far ? [la, lo] : c0; g.b = [la, lo]; g.t0 = now; if(!far){ fxLog("frl-glide"); frlTick(); } }
+  var c = frlAt(g, now); return c[0]===la && c[1]===lo ? v : Object.assign({}, v, {la:c[0], lo:c[1]}); }
+function frlTick(){ if(frlTick.on) return; frlTick.on = 1;
+  (function f(){ var now = performance.now(), act = Object.keys(FRLG).some(function(k){ return now - FRLG[k].t0 < 1000; }); try { scheduleOverlay(); } catch(e){}
+    if(act) requestAnimationFrame(f); else frlTick.on = 0; })(); }
+
+/* ---------- Seite → Karte (R6-10, „Auf der Karte zeigen“): die Seite gleitet nach rechts weg, die Karte fliegt zum Ort (R3-1),
+   der Punkt wächst zur Nadel (R2-17), die Ortskarte fährt hoch. Die Seite schließt wie bisher sofort; gleiten tut eine Kopie. ---------- */
+function fxPageSnap(){ if(reduceMotion) return null; var L = document.elementsFromPoint(innerWidth / 2, innerHeight / 2), top = null;
+  for(var i = 0; i < L.length && !top; i++){ var e = L[i]; if(e===document.body || e===document.documentElement) continue;
+    while(e.parentElement && e.parentElement!==document.body) e = e.parentElement; top = e; }
+  if(!top || top.id==="map" || top.id==="gl" || top.contains(document.getElementById("gl"))) return null;
+  var r = top.getBoundingClientRect(); if(r.width < innerWidth * .9 || r.height < innerHeight * .8) return null;
+  var all = top.querySelectorAll("*"), sc = []; if(top.scrollTop) sc.push([-1, top.scrollTop]);
+  for(var j = 0; j < all.length; j++) if(all[j].scrollTop) sc.push([j, all[j].scrollTop]);
+  return {el:top, cl:top.cloneNode(true), r:r, sc:sc}; }
+function fxPageAway(S0){ if(!S0) return; var el = S0.el; if(el.isConnected && !el.hidden && el.getClientRects().length && getComputedStyle(el).visibility!=="hidden"){ var r2 = el.getBoundingClientRect(); if(r2.width >= innerWidth * .9) return; }
+  var g = S0.cl; g.removeAttribute("id"); g.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); g.hidden = false; g.setAttribute("aria-hidden", "true"); g.classList.add("fx-away");
+  g.style.cssText += ";position:fixed;left:"+S0.r.left+"px;top:"+S0.r.top+"px;width:"+S0.r.width+"px;height:"+S0.r.height+"px;margin:0;z-index:2147483000;pointer-events:none;display:block";
+  document.body.appendChild(g); var all = g.querySelectorAll("*"); S0.sc.forEach(function(x){ var t = x[0] < 0 ? g : all[x[0]]; if(t) t.scrollTop = x[1]; });
+  fxLog("page-away"); var a = g.animate([{transform:"translateX(0)", boxShadow:"0 0 30px rgba(0,0,0,.18)"}, {transform:"translateX(100%)", boxShadow:"0 0 30px rgba(0,0,0,0)"}], {duration:420, easing:EASE.sheet, fill:"forwards"});
+  a.onfinish = function(){ g.remove(); }; setTimeout(function(){ g.remove(); }, 900); }
+function fxToMap(fn){ return function(){ var s0 = fxPageSnap(), r = fn.apply(this, arguments); try { fxPageAway(s0); } catch(e){} return r; }; }
+chShowPl = fxToMap(chShowPl); lsGoMap = fxToMap(lsGoMap);

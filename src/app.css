@@ -7747,3 +7747,5 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .ch-tm.ch-failt{color:#C4584F}
 .ch-msg:not(.me) .ch-vw i.on{background:var(--accent)}
 .ch-vw i{transition:opacity .15s,background-color .15s}
+/* Effekte Schritt 5 – Karte: Leinwand für Route zeichnen / Punkte ploppen / Nadel (über der Grafikkarte, unter dem SVG-Overlay) */
+.fx-map{position:absolute;left:0;top:0;pointer-events:none;z-index:1}

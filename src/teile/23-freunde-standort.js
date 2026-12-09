@@ -153,7 +153,7 @@ function frlDraw(){
   if(!FRL) return ""; FRLMK = [];
   if(!frlShow() || !FRL.list.length) return "";
   var now = Date.now(), pts = [];
-  frlVisible().forEach(function(v){ var q = pt(v); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });
+  frlVisible().forEach(function(v){ var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
   pts.sort(function(a, b){ return b.v.at - a.v.at; });
   var cl = [];
   pts.forEach(function(p){ var c = cl.filter(function(c){ return Math.hypot(c.x - p.x, c.y - p.y) < 40; })[0];

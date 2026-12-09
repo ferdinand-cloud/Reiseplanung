@@ -661,6 +661,52 @@ await test("Effekte: Chat – Übersicht gleitet und Neues leuchtet, eigene Blas
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; delete CHMC.u1_u_me; CHFAIL = {}; true`);
 });
 
+await test("Effekte: Karte – Tageswechsel zeichnet die Route und lässt Punkte nacheinander ploppen, danach echte Ebenen sichtbar; gewählter Stopp wächst zur Nadel und schrumpft beim Abwählen", async () => {
+  await seed(); await page.waitForTimeout(400);
+  const D = await rp(`(function(){ var ds = days(), k = ds.map(function(d){ return d.key; }); return {Y:k.filter(function(x){ return ord(x).length; })[0], H:cur}; })()`);
+  await rp(`MFX.on = true; setSheet("min"); fitDay(); true`); await page.waitForTimeout(900);
+  await rp(`cur = "${D.Y}"; renderAll(); true`); await page.waitForTimeout(1600);
+  await rp(`FXLOG.length = 0; cur = "${D.H}"; renderAll(); true`);
+  await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("map-intro") > -1`), null, {timeout:2000}).catch(() => {});
+  await page.waitForTimeout(300); await shot("effekte-karte-route-mitte");
+  const mid = await rp(`({err:MFX.err, log:FXLOG.join(), hid:MFX.hid, cv:!!document.querySelector("#map .fx-map")})`);
+  ok(/map-intro/.test(mid.log) && !mid.err && mid.hid && mid.hid.rt===0 && mid.hid.mk===0 && mid.cv, "Route zeichnet sich nicht / Punkte nicht verdeckt: "+JSON.stringify(mid));
+  await page.waitForFunction(() => window.__rp(`!MFX.job`), null, {timeout:3000}).catch(() => {});
+  await page.waitForTimeout(250); await shot("effekte-karte-route-ende");
+  const end = await rp(`({job:!!MFX.job, op:JSON.stringify(map.getPaintProperty("rt-line", "line-opacity")), mk:map.getPaintProperty("mk", "icon-opacity"), sv:MFX.sv.length})`);
+  ok(!end.job && end.op!=="0" && end.mk===undefined && end.sv===0, "Echte Ebenen danach nicht wieder sichtbar: "+JSON.stringify(end));
+  // Nadel
+  await rp(`map.jumpTo({center:[P("p2").lo, P("p2").la], zoom:14.6}); true`); await page.waitForTimeout(300);
+  await rp(`FXLOG.length = 0; select("p2"); true`);
+  await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("needle-grow") > -1`), null, {timeout:2000}).catch(() => {});
+  await page.waitForTimeout(120); await shot("effekte-karte-nadel-mitte");
+  const n1 = await rp(`({log:FXLOG.join(), img:(MKF.filter(function(f){ return f.properties.id==="p2" && f.properties.t==="m"; })[0] || {properties:{}}).properties.i})`);
+  ok(/needle-grow/.test(n1.log) && /^needle\|/.test(n1.img || ""), "Gewählter Stopp wird keine Nadel: "+JSON.stringify(n1));
+  await page.waitForFunction(() => window.__rp(`!MFX.job`), null, {timeout:2000}).catch(() => {}); await page.waitForTimeout(250); await shot("effekte-karte-nadel");
+  ok(await rp(`map.getPaintProperty("mk", "icon-opacity")===undefined`), "Nadel bleibt verdeckt");
+  await rp(`FXLOG.length = 0; select(null); true`);
+  await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("needle-shrink") > -1`), null, {timeout:2000}).catch(() => {});
+  ok(await rp(`FXLOG.indexOf("needle-shrink") > -1`), "Abwählen schrumpft die Nadel nicht");
+  // Flug nach Entfernung (in Tests sonst aus): nah gleiten, mittel Bogen, weit über den Globus; kleine Wege unverändert
+  const fl = await rp(`(function(){ FXFLY.on = true; var out = [], c = map.getCenter();
+    [[c.lng + .001, c.lat], [c.lng + .2, c.lat], [-87.63, 41.88], [13.4, 52.52]].forEach(function(q){ FXFLY.last = ""; map.flyTo({center:q, zoom:12, duration:900}); out.push(FXFLY.last || "-"); map.jumpTo({center:c}); });
+    map.stop(); map.jumpTo({center:c}); FXFLY.on = false; return out.join(); })()`);
+  ok(fl==="-,glide,arc,globe", "Flug passt nicht zur Entfernung: "+fl);
+  // Standort eines Freundes gleitet ~1 s zur neuen Position
+  const gl = await rp(`(function(){ FRLG = {}; frlGlide({uid:"ux", la:40.70, lo:-74.0}); var a = frlGlide({uid:"ux", la:40.72, lo:-74.0}); return a.la; })()`);
+  await page.waitForTimeout(1150);
+  const gl2 = await rp(`frlGlide({uid:"ux", la:40.72, lo:-74.0}).la`);
+  ok(gl < 40.705 && Math.abs(gl2 - 40.72) < 1e-6, "Standort springt statt zu gleiten: "+gl+" → "+gl2);
+  // Auf der Karte zeigen (aus dem Chat): Seite gleitet als Kopie nach rechts weg, Ort wird gewählt
+  await rp(`acct.user = acct.user || {uid:"u_me"}; CH.byId = {}; CH.list = []; CH.got = true; openChPage(); true`); await page.waitForTimeout(400);
+  await rp(`FXLOG.length = 0; chShowPl({n:P("p3").n, la:P("p3").la, lo:P("p3").lo, c:P("p3").c}); true`);
+  const aw = await rp(`({log:FXLOG.join(), ghost:!!document.querySelector(".fx-away"), chat:chPage})`);
+  ok(/page-away/.test(aw.log) && aw.ghost && !aw.chat, "Seite gleitet nicht weg: "+JSON.stringify(aw));
+  await page.waitForTimeout(950);
+  ok(await rp(`!document.querySelector(".fx-away")`), "Kopie der Seite bleibt liegen");
+  await rp(`MFX.on = false; true`);
+});
+
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   let c = await symCheck();
