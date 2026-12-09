@@ -31479,10 +31479,17 @@ function stkVis(el){ return el && el.isConnected && !el.closest("[hidden]") && e
 function stkSheets(){ var L = []; (typeof WEG!=="undefined" ? WEG : []).forEach(function(w){ document.querySelectorAll(w.m).forEach(function(e){ if(stkVis(e) && L.indexOf(e) < 0) L.push(e); }); }); return L; }
 document.addEventListener("animationstart", function(e){ if(UPANIM[e.animationName]!==1 || reduceMotion) return; var top = e.target;
   var L = stkSheets(), under = null; if(L.indexOf(top) < 0 || STK.some(function(x){ return x.t===top || x.u===top; })) return;
-  L.forEach(function(s){ if(s!==top && !s.contains(top) && !top.contains(s) && !STK.some(function(x){ return x.u===s; })) under = s; }); if(!under) return;
+  L.forEach(function(s){ if(s!==top && !s.contains(top) && !top.contains(s) && !STK.some(function(x){ return x.u===s; }) && stkAbove(top, s)) under = s; }); if(!under) return;
   var r = under.getBoundingClientRect(); if(r.bottom < innerHeight * .8) return;   // nur Bereiche, die unten liegen (über der Leiste-Kapsel endet die Karte etwas höher)
   // Zustand als Attribut (übersteht Neuzeichnen und abgebrochene Animationen), Übergang per CSS
   stkSet(under, true, parseFloat(getComputedStyle(top).animationDuration) || .42); STK.push({t:top, u:under, id:under.id}); stkWatch(); }, true);
+// liegt a sichtbar über b? (fährt ein Bereich nur neu ein, der schon unter einem anderen liegt, tritt nicht der obere zurück)
+function stkAbove(a, b){ function chain(e){ var L = []; for(; e && e!==document.body; e = e.parentElement) L.unshift(e); return L; }
+  var A = chain(a), B = chain(b), i = 0; while(i < A.length && i < B.length && A[i]===B[i]) i++;
+  if(i >= A.length || i >= B.length) return true;
+  function z(L){ for(var k = i; k < L.length; k++){ var cs = getComputedStyle(L[k]); if(cs.zIndex!=="auto" && cs.position!=="static") return +cs.zIndex; } return 0; }
+  var za = z(A), zb = z(B); if(za!==zb) return za > zb;
+  return !!(A[i].compareDocumentPosition(B[i]) & Node.DOCUMENT_POSITION_PRECEDING); }
 function stkSet(el, on, s){ fxLog(on ? "stk-on" : "stk-off"); el.style.setProperty("--stkd", (s || .38).toFixed(3)+"s"); el.setAttribute("data-stkt", ""); if(on) el.setAttribute("data-stk", ""); else el.removeAttribute("data-stk");
   clearTimeout(el.__stkT); el.__stkT = setTimeout(function(){ el.removeAttribute("data-stkt"); }, (s || .38) * 1000 + 60); }
 function stkWatch(){ if(stkWatch.on) return; stkWatch.on = 1;
@@ -31863,7 +31870,9 @@ function fxRateFx(){ var f = FXRT, o = FXRP && Date.now() - FXRP.t < 30000 ? FXR
   L.forEach(function(b){ var cs = getComputedStyle(b);
     if(o && (o.bg!==cs.backgroundColor || o.col!==cs.color)) b.animate([{backgroundColor:o.bg, color:o.col}, {backgroundColor:cs.backgroundColor, color:cs.color}], {duration:360, easing:EASE.std});
     [].slice.call(b.children).forEach(function(c){ c.animate([{transform:"translateY(7px)", opacity:.2}, {transform:"none", opacity:1}], {duration:380, easing:EASE.spring}); });
-    if(f.shim){ fxLog("shimmer"); b.classList.remove("fx-shim"); void b.offsetWidth; b.classList.add("fx-shim"); clearTimeout(b._shT); b._shT = setTimeout(function(){ b.classList.remove("fx-shim"); }, 1300); } }); }
+    // Schimmer auf der Form des Knopfs (runder Kreis über der Beschriftung), nicht als Rechteck über Kreis und Text
+    var sh = [].slice.call(b.children).filter(function(c){ var r = getComputedStyle(c).borderTopLeftRadius; return c.offsetWidth > 24 && r && r!=="0px"; })[0] || b;
+    if(f.shim){ fxLog("shimmer"); sh.classList.remove("fx-shim"); void sh.offsetWidth; sh.classList.add("fx-shim"); clearTimeout(sh._shT); sh._shT = setTimeout(function(){ sh.classList.remove("fx-shim"); }, 1300); } }); }
 
 /* ---------- Reise-Fortschritt (R3-9): Ring in der Statuszeile der Reiseseite füllt sich beim Öffnen, die Zahl rollt hoch.
    Läuft: Tag x von n · Geplant: Anteil geplanter Tage (Zahl = Tage bis zur Abreise) · Abgeschlossen: voll. ---------- */

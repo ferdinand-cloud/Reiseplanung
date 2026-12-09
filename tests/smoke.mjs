@@ -801,11 +801,11 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   // Bewerten (R2-14): gleitet, bei Must Have Schimmer
   await rp(`openJPop("p5", dayOf("p5")); true`); await page.waitForTimeout(350);
   await click("#jPop [data-act=ratepick]"); await page.waitForTimeout(200); await rp(`FXLOG.length = 0; true`);
-  await click("#jpMenu [data-act=rate][data-v=\"2\"]"); await page.waitForTimeout(120);
-  ok(await rp(`FXLOG.indexOf("rate-glide") > -1 && FXLOG.indexOf("shimmer") > -1 && !!document.querySelector("#jPop [data-act=ratepick].fx-shim")`), "Bewertung gleitet nicht / kein Schimmer bei Must Have: "+await rp(`FXLOG.join()`));
+  await click("#jpMenu [data-act=rate][data-v=\"2\"]"); await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("shimmer") > -1`), null, {timeout:2000}).catch(()=>{});
+  ok(await rp(`FXLOG.indexOf("rate-glide") > -1 && FXLOG.indexOf("shimmer") > -1 && !!document.querySelector("#jPop [data-act=ratepick].fx-shim, #jPop [data-act=ratepick] .fx-shim")`), "Bewertung gleitet nicht / kein Schimmer bei Must Have: "+await rp(`FXLOG.join()`));
   await click("#jPop [data-act=ratepick]"); await page.waitForTimeout(200); await rp(`FXLOG.length = 0; true`);
-  await click("#jpMenu [data-act=rate][data-v=\"4\"]"); await page.waitForTimeout(120);
-  ok(await rp(`FXLOG.indexOf("rate-glide") > -1 && FXLOG.indexOf("shimmer") < 0`), "Bei Okay darf kein Schimmer laufen");
+  await click("#jpMenu [data-act=rate][data-v=\"4\"]"); await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("rate-glide") > -1`), null, {timeout:2000}).catch(()=>{}); await page.waitForTimeout(120);
+  ok(await rp(`FXLOG.indexOf("rate-glide") > -1 && FXLOG.indexOf("shimmer") < 0`), "Bei Okay darf kein Schimmer laufen: "+await rp(`FXLOG.join()`));
   await rp(`closeJPop(); true`); await page.waitForTimeout(300);
   // Fortschrittsring (R3-9) auf der Reiseseite: füllt sich beim Öffnen, Zahl rollt
   await rp(`var t = T(), d = new Date(); t.start = dKey(new Date(d.getTime() - 864e5)); t.end = dKey(new Date(d.getTime() + 3*864e5)); save(); FXLOG.length = 0; rspOpen(S.cur); true`); await page.waitForTimeout(120);
@@ -4803,18 +4803,18 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   await seed();
   await rp(`(function(){ var t = T(); t.groups = {g1:{n:"Brooklyn Bridge"}, g2:{n:"Central Park"}}; t.places.p1.g = "g2"; save(); })()`);
   await rp(`openJPop("p1", dayOf("p1"))`); await page.waitForTimeout(400);
-  const geo = () => rp(`(function(){ var c = document.querySelector(".pop:not([hidden]) > .pop-card"); if(!c) return null; var r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), h = c.querySelector(".pop-head h4"), hr = h.getBoundingClientRect();
+  const geo = () => rp(`(function(){ var c = [].filter.call(document.querySelectorAll(".pop:not([hidden]) > .pop-card"), function(e){ return !e.closest("[data-stk]") && e.querySelector(".pop-head .x"); })[0]; if(!c) return null; var r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), h = c.querySelector(".pop-head h4"), hr = h.getBoundingClientRect();
     var big = [].filter.call(c.querySelectorAll("svg"), function(s){ var b = s.getBoundingClientRect(); return b.width > 40 && !s.closest(".gp-rb"); }).length;
     var green = [].filter.call(c.querySelectorAll("button"), function(b){ return /rgb\\(11, 138, 75\\)/.test(getComputedStyle(b).backgroundColor); }).length;
     return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, xl:Math.round(x.left - r.left), mid:Math.round(Math.abs((hr.left + hr.right)/2 - (r.left + r.right)/2)), ta:getComputedStyle(h).textAlign, big:big, green:green, an:getComputedStyle(c).animationName, cls:c.className}); })()`).then(JSON.parse);
   for(const [name, open] of [["Route", `openGo("p1")`], ["Gruppen", `openGrpPop("p1")`], ["Spots gruppieren", `openDgPop(dayOf("p1"), "", "p1")`], ["Kategorie", `openCatPop()`]]){
     await rp(open);
     await page.waitForTimeout(60);
-    const g0 = await geo(); ok(g0, name+": Pop-up fehlt");
+    const g0 = await geo(); ok(g0, name+": Pop-up fehlt "+await rp(`JSON.stringify([].map.call(document.querySelectorAll(".pop:not([hidden]) > .pop-card"), function(e){ var s = e.closest("[data-stk]"); return [e.parentNode.id, s ? s.id||s.className : "", !!e.querySelector(".pop-head .x")]; }).concat(STK.map(function(k){ return [k.t.id||k.t.className, k.u.id||k.u.className]; })))`));
     ok(g0.an==="srup", name+": fährt nicht von unten ein: "+JSON.stringify(g0));
     await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
     const g = await geo();
-    ok(dockOk(g.b, g.w, g.iw, await LIFT()), name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
+    ok(dockOk(g.b, g.w, g.iw, await LIFT()), name+": nicht unten bündig über volle Breite: "+JSON.stringify(g)+await rp(`JSON.stringify(STK.map(function(k){ return [k.t.id||k.t.className, k.u.id||k.u.className]; }))`));
     ok(g.xl > g.w - 60 && g.mid <= 2 && g.ta==="center", name+": × nicht rechts (Regel 08.12.) / Titel nicht mittig: "+JSON.stringify(g));
     ok(g.big===0, name+": zu große Symbole: "+JSON.stringify(g));
     ok(g.green===0, name+": grüne Knöpfe: "+JSON.stringify(g));
@@ -4831,8 +4831,9 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   ok(!(await rp(`!!$("catPop").querySelector(".glist form")`)), "Bearbeiten öffnet noch in der Liste");
   ok(await rp(`getComputedStyle($("catPop").querySelector(".ge-sh")).animationName==="srup"`), "„Gruppe bearbeiten“ fährt nicht von unten ein");
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
-  const ge = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".ge-sh"), r = c.getBoundingClientRect(), L = $("catPop").querySelector(".pop-card:not(.ge-sh)").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, t:c.querySelector(".pop-head h4").textContent, v:$("grpRenIn").value, lb:Math.round(innerHeight - L.bottom), del:!!c.querySelector("[data-act=grpdel]"), kind:!!c.querySelector(".gkind")}); })()`));
-  ok(dockOk(ge.b, ge.w, ge.iw, await LIFT()) && ge.lb===ge.b, "„Gruppe bearbeiten“ nicht unten über dem Gruppen-Menü: "+JSON.stringify(ge));
+  const ge = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".ge-sh"), r = c.getBoundingClientRect(), L = $("catPop").querySelector(".pop-card:not(.ge-sh)").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, t:c.querySelector(".pop-head h4").textContent, v:$("grpRenIn").value, lb:Math.round(innerHeight - L.bottom), stk:!!$("catPop").querySelector(".pop-card:not(.ge-sh)").closest("[data-stk]"), del:!!c.querySelector("[data-act=grpdel]"), kind:!!c.querySelector(".gkind")}); })()`));
+  // Gruppen-Menü darunter tritt leicht zurück (R6-7: Bereich auf Bereich)
+  ok(dockOk(ge.b, ge.w, ge.iw, await LIFT()) && ge.stk && ge.lb > ge.b, "„Gruppe bearbeiten“ nicht unten über dem Gruppen-Menü / Menü darunter tritt nicht zurück: "+JSON.stringify(ge));
   ok(ge.t==="Gruppe bearbeiten" && ge.v==="Central Park" && ge.del && ge.kind, "Inhalt „Gruppe bearbeiten“ falsch: "+JSON.stringify(ge));
   await shot("von-unten-gruppe-bearbeiten");
   await page.fill("#grpRenIn", "Central Park Süd"); await click("#catPop .ge-ok");
@@ -11406,6 +11407,9 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   await page.waitForTimeout(60);
   const mid = await page.evaluate(() => { const c = document.getElementById("gsView"), n = document.getElementById("chView"), p = document.getElementById("tbPill");
     return {c:c.getBoundingClientRect().left, n:n.hidden ? null : n.getBoundingClientRect().left, px:parseFloat(p.style.getPropertyValue("--x")), a:document.getElementById("tbSearch").offsetLeft, b:document.getElementById("tbChat").offsetLeft}; });
+  // über die Hälfte weiterziehen (Regel R6-4: über die Hälfte ODER Schwung), dann ruhig loslassen
+  for(const x of [80, 60, 50]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(40); }
+  await page.waitForTimeout(80);
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
   ok(mid.c < -165 && mid.c > -205 && mid.n!==null && Math.abs(mid.n - mid.c - W) < 2, "Seiten folgen dem Finger nicht 1:1: "+JSON.stringify(mid));
   ok(mid.px > mid.a + 2 && mid.px < mid.b - 2, "Auswahl in der Leiste gleitet nicht mit: "+JSON.stringify(mid));
