@@ -32534,7 +32534,9 @@ var KVRIDE = null;
 function kvRideTr(){ return sheet.getAnimations ? sheet.getAnimations().filter(function(x){ return x.transitionProperty==="transform" && x.playState==="running"; })[0] : null; }
 function kvRideOn(){ return !!KVRIDE && (performance.now() < KVRIDE.end || !!kvRideTr()); }
 function kvRideAnim(el, dy){ if(!KVRIDE || Math.abs(dy) < 1 || !el.animate) return;
-  var a = el.animate([{transform:"translate3d(0,"+dy.toFixed(1)+"px,0)"}, {transform:"translate3d(0,0,0)"}], {duration:KVRIDE.dur*1000, easing:EASE.sheet});
+  // über „translate“, nicht „transform“: die Kapsel ist per transform:translateX(-50%) mittig – ein transform-Keyframe ersetzte das,
+  // sie fuhr rechtsbündig mit und sprang am Ende in die Mitte (Ferdinand 09.12.2026 20:57, v983–v991)
+  var a = el.animate([{translate:"0 "+dy.toFixed(1)+"px"}, {translate:"0 0"}], {duration:KVRIDE.dur*1000, easing:EASE.sheet});
   el._ra = a; var R = KVRIDE, tr = kvRideTr();   // gleiche Startzeit wie die Fahrt des Bereichs
   if(tr && tr.ready) tr.ready.then(function(){ try { if(tr.startTime!=null){ R.end = Math.max(R.end, tr.startTime + R.dur*1000 + 40); if(a.playState==="running") a.startTime = tr.startTime; } } catch(e){} }, function(){}); }
 (function(){ var a0 = applySheet; applySheet = function(){ var r = a0.apply(this, arguments);
