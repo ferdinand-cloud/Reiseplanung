@@ -1367,7 +1367,8 @@ function chTyping(){ var el = $("chView"), ae = document.activeElement; return !
 // Dauer wie die iPhone-Tastatur: Kurve (.38,.7,.125,1) über 0,5 s (Apple-Entwicklerforum 48088: Tastatur-Kurve mit doppelter Dauer;
 // Ferdinand 09.12.: mit 0,3/0,25 s lief der Chat der Tastatur auf beiden Wegen voraus)
 var CHKBT = 500;
-var KBFREE = 0;   // bis zu dieser Zeit darf iOS die Seite selbst scrollen (Tastatur wechselt die Höhe), siehe 09-profil.js
+var KBFREE = 0;
+var KBDLOG = null;   // ?kbdiag: Protokollzeile schreiben (09-profil.js)   // bis zu dieser Zeit darf iOS die Seite selbst scrollen (Tastatur wechselt die Höhe), siehe 09-profil.js
 /* Tastatur wird bei offener Eingabe HÖHER (Wechsel auf Emoji/Genmoji). iOS scrollt dann die Seite selbst, um das Feld freizuräumen –
    und genau das ist die Bewegung nach oben (gleichmäßig, von iOS). Gelernt am iPhone (?kbdiag IMG_3388–3390, Ferdinand 09.12.):
    - Gleitet die App das Feld selbst (transform), liegt es im ersten Moment unter der Tastatur → iOS scrollt trotzdem.
@@ -1384,11 +1385,13 @@ function chKbAdopt(){ clearTimeout(CHKB.ht); if(!CHKB.pend) return; CHKB.pend = 
   var end = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 80, head = conv.querySelector(".ch-head");
   var all = chMvEls(conv, box); if(end) all.push(box); if(head) all.push(head);
   var vis = function(x){ return x.getBoundingClientRect().top - (vv.offsetTop || 0); }, b0 = all.map(vis);
+  CHKB.asY = window.scrollY || 0; CHKB.avT = vv.offsetTop || 0;
   if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0);
   var t = Math.max(0, vv.offsetTop || 0); CHKB.tl = t;
   chSetH(el, vv.height, 0, null, function(){ el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px"); });
   if(end) box.scrollTop = box.scrollHeight;
-  var b1 = all.map(vis); if(reduceMotion) return;
+  var b1 = all.map(vis); if(KBDLOG) KBDLOG("adopt", " s"+Math.round(CHKB.asY)+" t"+Math.round(CHKB.avT)+" d"+(all.length ? Math.round(b0[0] - b1[0]) : "-")+" w"+(Date.now() - CHKB.pt0));   // ?kbdiag
+  if(reduceMotion) return;
   all.forEach(function(x, i){ var d = b0[i] - b1[i]; if(Math.abs(d) < 1 || !x.animate) return;
     x.animate([{transform:"translate3d(0,"+d.toFixed(1)+"px,0)"}, {transform:"translate3d(0,0,0)"}], {duration:250, easing:"cubic-bezier(.38,.7,.125,1)"}); }); }
 function chMvEls(conv, box){ var kids = [].slice.call(conv.children), i = kids.indexOf(box); return kids.slice(i + 1).filter(function(x){ return !x.hidden && x.getClientRects().length; }); }
@@ -1430,7 +1433,7 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   // Tastatur wird bei offener Eingabe höher (Emoji): iOS bewegt, die App wartet (chKbAdopt, siehe oben)
   var grow = !first && CHKB.cur && h < CHKB.cur - 1;
   if(grow || CHKB.pend){
-    if(grow){ if(!CHKB.pend){ CHKB.pend = 1; CHKB.pdl = Date.now() + 1100; KBFREE = CHKB.pdl + 100; } chKbWait(160); return; }
+    if(grow){ if(!CHKB.pend){ CHKB.pend = 1; CHKB.pt0 = Date.now(); if(KBDLOG) KBDLOG("emoji", ""); CHKB.pdl = Date.now() + 1100; KBFREE = CHKB.pdl + 100; } chKbWait(160); return; }
     if(h > CHKB.cur + 1){ chKbAdopt(); }   // während des Wartens wieder kleiner geworden: Lage übernehmen, dann normal gleiten
     else { chKbWait(130); return; } }   // iOS scrollt noch (Ereignisse): weiter warten, bis Ruhe ist
   if(!first && CHKB.tl != null && CHKB.got) t = Math.max(0, vv.offsetTop);

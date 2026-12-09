@@ -1379,10 +1379,11 @@ function ensureVis(el){
 if(/[?&]kbdiag/.test(location.search)) (function(){ var vv = window.visualViewport, box = document.createElement("pre"), L = [], f0 = Date.now();
   box.style.cssText = "position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:99999;margin:0;padding:4px 6px;max-width:72vw;font:10px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.72);border-radius:6px;pointer-events:none;white-space:pre";
   document.body.appendChild(box);
-  function log(ev){ var ae = document.activeElement, r = ae && ae!==document.body && ae.getBoundingClientRect ? ae.getBoundingClientRect() : null, vt = vv ? vv.offsetTop : 0;
+  function log(ev, x){ var ae = document.activeElement, r = ae && ae!==document.body && ae.getBoundingClientRect ? ae.getBoundingClientRect() : null, vt = vv ? vv.offsetTop : 0;
     if(ev==="focusin") f0 = Date.now();
-    L.push(((Date.now() - f0)+"").padStart(5)+" "+ev.padEnd(8)+" iH"+innerHeight+" vH"+(vv ? Math.round(vv.height) : "-")+" vT"+Math.round(vt)+" sY"+Math.round(scrollY)+(r ? " f"+Math.round(r.top - vt)+"–"+Math.round(r.bottom - vt) : "")+(document.body.classList.contains("chkb") ? " c"+(document.documentElement.style.getPropertyValue("--chtop") || "-").replace("px","")+(typeof CHKB!=="undefined" && CHKB.rs ? " R"+CHKB.rs+"/"+Math.round(CHKB.rsv) : "") : "")+(KBRS.n ? " W"+KBRS.n+"/"+Math.round(KBRS.v) : "")+(Date.now() < KBFREE ? " F" : ""));
+    L.push(((Date.now() - f0)+"").padStart(5)+" "+ev.padEnd(8)+" iH"+innerHeight+" vH"+(vv ? Math.round(vv.height) : "-")+" vT"+Math.round(vt)+" sY"+Math.round(scrollY)+(r ? " f"+Math.round(r.top - vt)+"–"+Math.round(r.bottom - vt) : "")+(document.body.classList.contains("chkb") ? " c"+(document.documentElement.style.getPropertyValue("--chtop") || "-").replace("px","")+(typeof CHKB!=="undefined" && CHKB.rs ? " R"+CHKB.rs+"/"+Math.round(CHKB.rsv) : "") : "")+(KBRS.n ? " W"+KBRS.n+"/"+Math.round(KBRS.v) : "")+(Date.now() < KBFREE ? " F" : "")+(x || ""));
     if(L.length > 18) L.shift(); box.textContent = L.join("\n"); }
+  KBDLOG = log;
   ["focusin", "focusout"].forEach(function(n){ document.addEventListener(n, function(){ log(n); }, true); });
   window.addEventListener("scroll", function(){ log("wscroll"); }, {passive:true});
   document.addEventListener("scroll", function(e){ if(e.target && e.target.id==="chView") log("chscr"); }, true);
