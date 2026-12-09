@@ -5,6 +5,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Emoji-Tastatur in Bereichen/Pop-ups: Feld weicht aus und geht wieder zurück
+
+**Meldung:** Ferdinand 13:36 UTC im Chat („weicht kurz aus und geht dann wieder zurück“). Der Tastatur-Umbau v940 hatte dasselbe Vorgehen für alle übrigen Ebenen übernommen (Hinweis Chat-Thread 15:36).
+
+**Ursache:** `upd` in `09-profil.js` setzte bei höherer Tastatur sofort die Endlage (Layout, ohne Gleiten), während iOS die Seite selbst hochscrollte, und holte die Seite nach 680 ms per `kbSettle` weich zurück. Dadurch lag das Feld erst zu hoch und ging dann wieder runter (gleiches Muster wie im Chat v938).
+
+**Lösung:** Wie `chKbAdopt` im Chat: Solange iOS scrollt, fasst die App nichts an (`KBFREE`, kein Layout). Erst wenn 130–160 ms Ruhe ist (höchstens 1,1 s), setzt `kbAdopt` die Seite auf 0 und die Endlage im selben Bild. Die Lage wird an der sichtbaren Position gemessen (`kbFlip` mit `vis`) und mit 250 ms ausgeglichen, sodass nichts sichtbar zurückgeht. `kbSettle` und das Einfrieren von offsetTop sind entfernt.
+
+**Version:** v947. **Test:** „Tastatur wird höher (Emoji) in Bereichen …“ (Layout in den ersten 100 ms unverändert, danach Feld über der Emoji-Tastatur, kein Rücksprung). Am iPhone noch unbestätigt.
+
 ## 09.12.2026 · Leiste unten: Kleinwerden flüssig, Großwerden springt (Ferdinand 15:06 UTC)
 
 **Meldung:** Die untere Navigationsleiste wird beim Scrollen klein (nach unten) und groß (nach oben). Kleinwerden läuft weich, Großwerden springt.

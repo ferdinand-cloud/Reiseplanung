@@ -16109,12 +16109,13 @@ function kbFlip(list, change, o){ o = o || {};
   var sc = []; els.forEach(function(el){ kbScrollers(el).forEach(function(s){ if(sc.indexOf(s) < 0 && els.indexOf(s) < 0) sc.push(s); }); });
   var rows = []; sc.forEach(function(s){ [].forEach.call(s.children, function(r){ rows.push(r); }); });
   var all = els.concat(rows), k0 = els.map(kbLay).concat(sc.map(function(s){ return s.clientHeight+"/"+s.scrollTop; }));
-  var r0 = all.map(function(el){ return el.getBoundingClientRect().top; }), h0 = sc.map(function(s){ return s.clientHeight; });
+  var vo = function(){ return o.vis && window.visualViewport ? visualViewport.offsetTop : 0; };   // vis: sichtbare Lage (Seiten-Scroll von iOS zählt mit)
+  var r0 = all.map(function(el){ return el.getBoundingClientRect().top - vo(); }), h0 = sc.map(function(s){ return s.clientHeight; });
   var end = sc.map(function(s){ return s.scrollHeight > s.clientHeight + 1 && s.scrollHeight - s.scrollTop - s.clientHeight < 40; });
   var now = els.concat(sc); kbNow(now, true); var late = KBLATE = [];
   try { change(); } finally { KBLATE = null; }
   var k1 = els.map(kbLay).concat(sc.map(function(s){ return s.clientHeight+"/"+s.scrollTop; }));
-  var moved = k0.some(function(k, i){ return k!==k1[i]; });
+  var moved = !!o.vis || k0.some(function(k, i){ return k!==k1[i]; });
   if(!moved){ void b.offsetHeight; kbNow(now, false); late.forEach(function(f){ f(); }); return false; }   // nichts geändert: laufende Bewegung läuft weiter
   kbRunLate(); kbNow(now, true);   // Verlängerungen der letzten Bewegung erst jetzt weg (sichtbare Lage ist schon gemessen)
   all.forEach(function(el){ if(el._kbA){ el._kbA.cancel(); el._kbA = null; } });
@@ -16125,7 +16126,7 @@ function kbFlip(list, change, o){ o = o || {};
     if(els.map(kbLay).join()!==k || s.clientHeight < h0[i] - 1){ s.style.marginBottom = mb; s.style.paddingBottom = pb; if(end[i]) s.scrollTop = s.scrollHeight; return; }   // lässt sich nicht verlängern (keine flexible Höhe): wie es ist
     late.push(function(){ var st = s.scrollTop; s.style.marginBottom = mb; s.style.paddingBottom = pb; s.scrollTop = st; }); });
   else sc.forEach(function(s, i){ if(end[i]) s.scrollTop = s.scrollHeight; });
-  var r1 = all.map(function(el){ return el.getBoundingClientRect().top; });
+  var r1 = all.map(function(el){ return el.getBoundingClientRect().top - vo(); });
   void b.offsetHeight; kbNow(now, false);
   if(!dur){ late.forEach(function(f){ f(); }); return true; }
   KBRUN.late = KBRUN.late.concat(late); KBRUN.els = now; KBRUN.n++;
@@ -16177,19 +16178,25 @@ function ensureVis(el){
     var tm = document.getElementById("tripMenu"); if(tm && !tm.hidden && tm.querySelector(".tm-q")) add(tm);
     L.slice().forEach(function(c){ c.querySelectorAll(".sh-foot,.pop-foot,.ai-foot,.jp-cmf,.tf-foot").forEach(add); });
     return L; }
-  /* Abgleich: Endlage einmal setzen, sichtbare Bewegung per transform (kbFlip). Wird die Tastatur bei offener Eingabe HÖHER (Emoji/Genmoji):
-     sofort an die Endlage – sonst läge das Feld kurz unter der neuen Tastatur und iOS schöbe die Seite selbst (Zittern, Regel 5b). Während eines
-     Höhenwechsels folgt die Lage 0,5 s lang nicht den Zwischenwerten, mit denen iOS die Seite kurz selbst verschiebt (offsetTop, Regel 5c). */
-  var VT = 0, KBP = {h:0, ae:null, hc:0, t:0};
-  function kbSettle(){ var sy = window.scrollY || window.pageYOffset || 0; if(sy < 1) return; var L = kbEls(document.activeElement); window.scrollTo(0, 0); if(reduceMotion) return;
-    L.forEach(function(el){ for(var p = el.parentElement; p; p = p.parentElement) if(L.indexOf(p) > -1) return; if(el.animate) el.animate([{transform:"translate3d(0,"+(-sy).toFixed(1)+"px,0)"}, {transform:"translate3d(0,0,0)"}], {duration:250, easing:KBEASE}); }); }
-  function upd(){ var ae = document.activeElement, kbh = kbHNow(), open = kbh > 120 && isTypeField(ae), now = Date.now();
+  /* Abgleich: Endlage einmal setzen, sichtbare Bewegung per transform (kbFlip).
+     Wird die Tastatur bei offener Eingabe HÖHER (Emoji/Genmoji), scrollt iOS die Seite selbst, um das Feld freizuräumen – das ist die
+     Bewegung (BEWEGUNG.md Block 5 Nr. 4, wie chKbAdopt im Chat). Solange iOS scrollt: nichts anfassen (KBFREE, kein Layout, keine
+     Zwischenwerte von offsetTop). Erst bei Ruhe (130–160 ms ohne Ereignis, höchstens 1,1 s) Seite auf 0 und Endlage im selben Bild,
+     gemessen an der SICHTBAREN Lage und per FLIP ausgeglichen – das Feld bleibt stehen, nichts geht sichtbar zurück. */
+  var VT = 0, KBP = {h:0, ae:null, pend:0, pdl:0, t:0};
+  function kbWait(ms){ clearTimeout(KBP.t); var r = KBP.pdl - Date.now(); KBP.t = setTimeout(kbAdopt, Math.max(0, Math.min(ms, r))); }
+  function kbAdopt(){ clearTimeout(KBP.t); if(!KBP.pend) return; KBP.pend = 0;
+    if(!(typeof CHKB!=="undefined" && CHKB.pend)) KBFREE = 0;
+    var ae = document.activeElement, kbh = kbHNow(), open = kbh > 120 && isTypeField(ae);
+    VT = vv ? Math.max(0, vv.offsetTop) : 0; KBP.h = open ? kbh : 0; KBP.ae = open ? ae : null;
+    kbFlip(kbEls(ae), function(){ if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); VT = vv ? Math.max(0, vv.offsetTop) : 0; updNow(); }, {dur:250, vis:true}); }
+  function upd(){ var ae = document.activeElement, kbh = kbHNow(), open = kbh > 120 && isTypeField(ae);
     var same = open && KBP.ae===ae && KBP.h > 120, grow = same && kbh > KBP.h + 1;
-    // wie im Chat (v938): iOS scrollt beim Höhenwechsel die Seite kurz selbst – nicht dagegen arbeiten (KBFREE), danach einmal weich zurück
-    if(same && Math.abs(kbh - KBP.h) >= 1){ KBP.hc = now; KBFREE = Math.max(KBFREE, now + 650); clearTimeout(KBP.t); KBP.t = setTimeout(function(){ KBFREE = 0; kbSettle(); upd(); }, 680); }
-    VT = same && KBP.hc && now - KBP.hc < 660 ? VT : (vv ? vv.offsetTop : 0);
+    if(grow){ if(!KBP.pend){ KBP.pend = 1; KBP.pdl = Date.now() + 1100; KBFREE = Math.max(KBFREE, KBP.pdl + 100); } kbWait(160); return; }
+    if(KBP.pend){ if(same && kbh >= KBP.h - 1){ kbWait(130); return; } kbAdopt(); if(!document.contains(ae)) return; }   // iOS scrollt noch → warten; sonst (kleiner/Feld weg) übernehmen, dann normal
+    VT = vv ? vv.offsetTop : 0;
     KBP.h = open ? kbh : 0; KBP.ae = open ? ae : null;
-    kbFlip(kbEls(ae), updNow, {dur:grow ? 0 : KBT}); }
+    kbFlip(kbEls(ae), updNow, {dur:KBT}); }
   function updNow(){
     if(vv){ de.style.setProperty("--vvh", vv.height+"px"); de.style.setProperty("--vvt", vv.offsetTop+"px"); }
     // Tastaturhöhe gegen die volle Höhe ohne Tastatur messen. Nicht nur innerHeight: iOS verkleinert innerHeight teils mit,
