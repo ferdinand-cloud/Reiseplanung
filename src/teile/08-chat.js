@@ -451,8 +451,8 @@ function chPlaceCard(pl, key, draft){
 var chNewMk = null;
 function chMsgsHTML(){
   var me = acct.user && acct.user.uid, h = "", lastDay = "", mk = chNewMk && chNewMk.cid===chOpen ? chNewMk : null, grp = chIsGrp(chOpen);
-  if(!chMsgs.length) return "<p class=\"note ch-empty\">Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
-  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; });
+  if(!chMsgs.length && !chFails().length) return "<p class=\"note ch-empty\">Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
+  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chFails());
   if(!L.length) return "<p class=\"note ch-empty\">Keine Nachrichten.</p>";
   L.forEach(function(m, i){
     var d = new Date(m.at||0).toDateString(); if(d!==lastDay){ lastDay = d; h += "<div class=\"ch-day\">"+esc(new Date(m.at||0).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</div>"; }
@@ -460,9 +460,10 @@ function chMsgsHTML(){
     if(m.sys){ h += "<div class=\"ch-sys\">"+esc(chSysText(m))+"</div>"; return; }
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
-    h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
+    h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
       (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
-      chRxHTML(m)+(tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
+      chRxHTML(m)+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
+        tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
   });
   return h;
 }
@@ -498,7 +499,7 @@ function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(
   var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "");
   // Entwurf wie WhatsApp: statt der letzten Nachricht „Entwurf: …“
   var dr = pv0 == null && chDrGet(c.id); if(dr && dr.t && dr.t.trim()){ pre = ""; pv = "<span class=\"ch-drl\">Entwurf:</span> "+esc(dr.t.replace(/\s+/g, " ").trim().slice(0, 140)); }
-  return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : "<span class=\"ch-avw\">"+chAv(u, "ch-av")+presDotHTML(u)+"</span>")+
+  return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-flip=\"ch:"+esc(c.id)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : "<span class=\"ch-avw\">"+chAv(u, "ch-av")+presDotHTML(u)+"</span>")+
     "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : chName(u))+"</b><small class=\"ch-when\">"+chTime(L.at)+"</small></span>"+
     "<span class=\"ch-l2\"><small class=\"ch-pv\">"+(pv0 == null && !(dr && dr.t && dr.t.trim()) && L.at && L.at <= chClrAt(c) ? "" : (pv0 != null || !pre ? "" : "<span class=\"ch-who\">"+esc(pre)+"</span>")+pv)+"</small>"+(chMuted(c) || un ? "<span class=\"ch-ind\">"+(chMuted(c) ? "<i class=\"ch-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+(un ? "<i class=\"ch-dot\" aria-label=\"Ungelesen\"></i>" : "")+"</span>" : "")+"</span></span></button>"; }
 // Treffer im Text hervorheben (norm() ändert die Länge nicht, nur Akzente fallen weg) – langer Text: Ausschnitt um den Treffer
@@ -836,7 +837,7 @@ function chPollHTML(m){ var P0 = m.poll, me = acct.user && acct.user.uid, pv = m
   var SL = P0.ph ? rcSlotState(P0) : undefined, lead = -1; if(SL && !SL.ro && max > 0 && cnt.filter(function(x){ return x===max; }).length===1) lead = cnt.indexOf(max);
   return "<div class=\"ch-poll"+(P0.ph ? " rc-poll" : "")+"\"><div class=\"ch-pollh\">"+ic("poll", "ii")+"<b>"+esc(P0.q)+"</b></div>"+(P0.ph ? "<small class=\"rc-pollk\">Platzhalter im Tagesplan · Übernehmen nur von Hand</small>" : "")+
     P0.o.map(function(o, i){ var pc = voters ? Math.round(cnt[i]/voters*100) : 0, on = mine.indexOf(i) > -1, key = m.id+"~p"+i; if(o.pl) CHPL[key] = o.pl;
-      return "<div class=\"ch-pollr"+(on ? " on" : "")+(end && cnt[i]===max && max ? " win" : "")+"\"><button type=\"button\" class=\"ch-pollb\""+(end || gone ? " disabled" : " data-act=\"chvote\" data-k=\""+k+"\" data-i=\""+i+"\"")+" aria-pressed=\""+on+"\" style=\"--p:"+pc+"%\"><span class=\"ch-pollck\">"+(on ? "✓" : "")+"</span><span class=\"ch-pollt\">"+(o.pl ? "<span class=\"cic\" style=\"--cc:"+catCol(o.pl.c)+"\">"+icon(o.pl.c)+"</span>" : "")+esc(o.t)+"</span>"+(who[i].length ? "<span class=\"ch-pollav\" aria-hidden=\"true\">"+who[i].slice(0, 3).map(function(u){ return u===me ? chAv(u, "ch-av xs me") : chAv(u, "ch-av xs"); }).join("")+"</span>" : "")+"<span class=\"ch-polln\">"+cnt[i]+"</span></button>"+
+      return "<div class=\"ch-pollr"+(on ? " on" : "")+(end && cnt[i]===max && max ? " win" : "")+"\"><button type=\"button\" class=\"ch-pollb\""+(end || gone ? " disabled" : " data-act=\"chvote\" data-k=\""+k+"\" data-i=\""+i+"\"")+" aria-pressed=\""+on+"\" style=\"--p:"+pc+"%\"><span class=\"ch-pollck\">"+(on ? "✓" : "")+"</span><span class=\"ch-pollt\">"+(o.pl ? "<span class=\"cic\" style=\"--cc:"+catCol(o.pl.c)+"\">"+icon(o.pl.c)+"</span>" : "")+esc(o.t)+"</span>"+(who[i].length ? "<span class=\"ch-pollav\" aria-hidden=\"true\">"+who[i].slice(0, 3).map(function(u){ return u===me ? chAv(u, "ch-av xs me") : chAv(u, "ch-av xs"); }).join("")+"</span>" : "")+"<span class=\"ch-polln\" data-roll=\"poll:"+k+":"+i+"\">"+cnt[i]+"</span></button>"+
         (o.pl ? "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+esc(key)+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button>"+(isRO() || P0.ph || chMatch(o.pl) ? "" : "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chplan\" data-k=\""+esc(key)+"\" aria-label=\""+esc(o.t)+" einplanen\" title=\"Einplanen\">"+ic("cal")+"</button>") : "")+
         (P0.ph && SL && SL.pick===o.pid ? "<span class=\"rc-took\">"+ic("ok")+"Übernommen</span>" : P0.ph && i===lead && SL.pick!==o.pid ? "<button type=\"button\" class=\"rc-take\" data-act=\"rcslottake\" data-k=\""+k+"\" data-i=\""+i+"\" >„"+esc(o.t)+"“ übernehmen</button>" : "")+
         "</div>"; }).join("")+
@@ -1168,14 +1169,24 @@ function chSend(){
   chNewDone(u);
   var now = Date.now(), msg = {from:me, t:txt, at:now}, pl = chDraft, isPh = chIsPhoto(pl); if(pl){ if(isPh) msg.photo = pl; else if(chIsDay(pl)) msg.day = pl; else msg.place = pl; }
   var re = chRe; if(re) msg.re = re;
-  var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u);
-  var read = {}; read[me] = now; var typ = {}; typ[me] = 0; CHTYP.at = 0;
-  var cref = fbDb.collection("chats").doc(chOpen), b = fbDb.batch();
-  b.set(cref, chDocSet(chOpen, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:pl ? chLastPl(pl) : "", ph:isPh}, typ:typ}), {merge:true});
-  b.set(cref.collection("msgs").doc(), msg);
-  chSending = true; var keepT = txt, keepP = chDraft; if(inp){ inp.value = ""; chGrow(); } chDraft = null; chCompUpd(); renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
-  b.commit().then(function(){ chSending = false; if(chMsgErr && chOpen){ var dr = chDraft; chOpenConv(chOpen); chDraft = dr; renderChDraft(); } }, function(e){ chSending = false; if(inp && !inp.value){ inp.value = keepT; chCompUpd(); } chDraft = keepP; renderChDraft(); if(re && !chRe){ chRe = re; renderChRe(); } chDrSave(); toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln für Chats ergänzen?)" : (e && e.message) || ""), false); });
+  var cid0 = chOpen; CHTYP.at = 0;
+  chSending = true; if(inp){ inp.value = ""; chGrow(); } chDraft = null; chCompUpd(); renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
+  chCommit(chOpen, msg).then(function(){ chSending = false; if(chMsgErr && chOpen){ var dr = chDraft; chOpenConv(chOpen); chDraft = dr; renderChDraft(); } }, function(e){ chSending = false; chFailAdd(cid0, msg, e); });
 }
+// Nachricht schreiben (Chat-Dokument + Verlauf in einem Schritt)
+function chCommit(cid, msg){ if(!fbDb) return Promise.reject({code:"unavailable"}); var me = msg.from, pl = msg.photo || msg.day || msg.place || null, isPh = !!msg.photo, read = {}, typ = {}; read[me] = msg.at; typ[me] = 0;
+  var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
+  b.set(cref, chDocSet(cid, {at:msg.at, last:{t:(msg.t||"").slice(0, 140), from:me, at:msg.at, place:pl ? chLastPl(pl) : "", ph:isPh}, typ:typ}), {merge:true});
+  b.set(cref.collection("msgs").doc(), msg); return b.commit(); }
+/* Nicht gesendet (R5-2, wie iMessage): Blase bleibt blasser stehen, rotes ! daneben; Antippen sendet erneut. Nur für diese Sitzung. */
+var CHFAIL = {};
+function chFailAdd(cid, msg, e){ if(!cid) return; (CHFAIL[cid] = CHFAIL[cid] || []).push({k:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2, 6), msg:msg});
+  if((e && e.code)==="permission-denied") toast("Nicht gesendet: keine Berechtigung (Firestore-Regeln für Chats ergänzen?)", false);
+  if(chOpen===cid) renderChMsgs(true); }
+function chFails(){ return (CHFAIL[chOpen] || []).map(function(f){ var m = Object.assign({}, f.msg); m.id = "fail-"+f.k; m.fail = f.k; return m; }); }
+function chRetry(k){ var cid = chOpen, L = CHFAIL[cid] || [], f = L.filter(function(x){ return x.k===k; })[0]; if(!f || !acct.user) return;
+  L.splice(L.indexOf(f), 1); var msg = Object.assign({}, f.msg, {at:Date.now()}); renderChMsgs(true);
+  chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); }
 function chGrow(){ var i = $("chIn"); if(!i) return; i.style.height = "auto"; i.style.height = Math.min(120, i.scrollHeight)+"px"; chCompUpd(); }
 function chNewDone(u){ if(!chNewOn) return; chNewOn = false; chNewQ = ""; var hd = document.querySelector("#chView .ch-head"); if(hd) hd.innerHTML = chHeadIn(u); var nr = $("chNewRes"); if(nr) nr.remove(); }
 /* ---------- Sprachnachrichten ----------

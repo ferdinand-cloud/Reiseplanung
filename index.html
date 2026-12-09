@@ -7761,6 +7761,15 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 [data-stkt]{transition:scale var(--stkd,.4s) cubic-bezier(.32,.72,0,1),translate var(--stkd,.4s) cubic-bezier(.32,.72,0,1),filter var(--stkd,.4s) ease !important}
 [data-stk]{scale:.93 !important;translate:0 -14px !important;filter:brightness(.88) !important;transform-origin:50% 0}
 @media (prefers-reduced-motion: reduce){ [data-stk]{scale:none !important;translate:none !important} }
+/* Effekte Schritt 5 – Chat (R1-8, R3-3, R3-4, R5-2) */
+.ch-pollb::before{transition:width .55s cubic-bezier(.32,.72,0,1)}
+.ch-msg.fail{position:relative;padding-right:32px}
+.ch-msg.fail>:not(.ch-fail):not(.ch-tm){opacity:.55}
+.ch-fail{all:unset;box-sizing:border-box;position:absolute;right:0;bottom:20px;width:22px;height:22px;border-radius:50%;background:#C4584F;color:#fff;font:700 14px/22px var(--f-body);text-align:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.ch-fail::after{content:"";position:absolute;inset:-11px}
+.ch-tm.ch-failt{color:#C4584F}
+.ch-msg:not(.me) .ch-vw i.on{background:var(--accent)}
+.ch-vw i{transition:opacity .15s,background-color .15s}
 /*@@ ende @@*/
 </style>
 </head>
@@ -10433,7 +10442,7 @@ var NTIC = {mention:"<circle cx=\"10\" cy=\"10\" r=\"3\"/><path d=\"M13 10v1.2a2
   join:"<circle cx=\"7\" cy=\"7\" r=\"2.6\"/><circle cx=\"13.5\" cy=\"7.5\" r=\"2.2\"/><path d=\"M2 16c.5-2.6 2.4-4 5-4s4.5 1.4 5 4M12.5 12c2.3 0 4 1.1 4.5 3.5\"/>"};
 /* eine Zeile; dahinter liegen die Wisch-Flächen: nach rechts = gelesen/ungelesen, nach links = löschen (mit Rückgängig) */
 function ntRow(x, cls){
-  return "<div class=\"nt-sw\" data-id=\""+esc(x.id)+"\"><span class=\"nt-swl\" aria-hidden=\"true\">"+(x.read ? "<i class=\"nt-swdot\"></i>" : ic("ok"))+"</span><span class=\"nt-swr\" aria-hidden=\"true\">"+ic("del")+"</span>"+
+  return "<div class=\"nt-sw\" data-id=\""+esc(x.id)+"\" data-flip=\"nt:"+esc(x.id)+"\"><span class=\"nt-swl\" aria-hidden=\"true\">"+(x.read ? "<i class=\"nt-swdot\"></i>" : ic("ok"))+"</span><span class=\"nt-swr\" aria-hidden=\"true\">"+ic("del")+"</span>"+
     "<button type=\"button\" class=\"ag-row nt"+cls+(x.read ? "" : " new")+"\" data-act=\"ntgo\" data-v=\""+esc(x.id)+"\"><span class=\"nt-ic\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+(NTIC[x.type]||NTIC.comment)+"</svg></span>"+
     "<span class=\"nt-t\"><b>"+esc(x.text)+"</b>"+(x.sub ? "<q>"+esc(x.sub)+"</q>" : "")+"<small>"+ntAgo(x.at)+"</small></span>"+(x.read ? "" : "<i class=\"nt-dot\" aria-label=\"neu\"></i>")+"</button></div>";
 }
@@ -12618,8 +12627,8 @@ function chPlaceCard(pl, key, draft){
 var chNewMk = null;
 function chMsgsHTML(){
   var me = acct.user && acct.user.uid, h = "", lastDay = "", mk = chNewMk && chNewMk.cid===chOpen ? chNewMk : null, grp = chIsGrp(chOpen);
-  if(!chMsgs.length) return "<p class=\"note ch-empty\">Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
-  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; });
+  if(!chMsgs.length && !chFails().length) return "<p class=\"note ch-empty\">Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
+  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chFails());
   if(!L.length) return "<p class=\"note ch-empty\">Keine Nachrichten.</p>";
   L.forEach(function(m, i){
     var d = new Date(m.at||0).toDateString(); if(d!==lastDay){ lastDay = d; h += "<div class=\"ch-day\">"+esc(new Date(m.at||0).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</div>"; }
@@ -12627,9 +12636,10 @@ function chMsgsHTML(){
     if(m.sys){ h += "<div class=\"ch-sys\">"+esc(chSysText(m))+"</div>"; return; }
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
-    h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
+    h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
       (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
-      chRxHTML(m)+(tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
+      chRxHTML(m)+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
+        tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
   });
   return h;
 }
@@ -12665,7 +12675,7 @@ function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(
   var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "");
   // Entwurf wie WhatsApp: statt der letzten Nachricht „Entwurf: …“
   var dr = pv0 == null && chDrGet(c.id); if(dr && dr.t && dr.t.trim()){ pre = ""; pv = "<span class=\"ch-drl\">Entwurf:</span> "+esc(dr.t.replace(/\s+/g, " ").trim().slice(0, 140)); }
-  return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : "<span class=\"ch-avw\">"+chAv(u, "ch-av")+presDotHTML(u)+"</span>")+
+  return "<button type=\"button\" class=\"ls-row"+(un?" un":"")+"\" style=\"--i:"+Math.min(i, 10)+"\" data-flip=\"ch:"+esc(c.id)+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\">"+(c.grp ? chGrpAv(c, "ch-av") : "<span class=\"ch-avw\">"+chAv(u, "ch-av")+presDotHTML(u)+"</span>")+
     "<span class=\"ls-t\"><span class=\"ch-l1\"><b>"+esc(c.grp ? chGrpName(c) : chName(u))+"</b><small class=\"ch-when\">"+chTime(L.at)+"</small></span>"+
     "<span class=\"ch-l2\"><small class=\"ch-pv\">"+(pv0 == null && !(dr && dr.t && dr.t.trim()) && L.at && L.at <= chClrAt(c) ? "" : (pv0 != null || !pre ? "" : "<span class=\"ch-who\">"+esc(pre)+"</span>")+pv)+"</small>"+(chMuted(c) || un ? "<span class=\"ch-ind\">"+(chMuted(c) ? "<i class=\"ch-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+(un ? "<i class=\"ch-dot\" aria-label=\"Ungelesen\"></i>" : "")+"</span>" : "")+"</span></span></button>"; }
 // Treffer im Text hervorheben (norm() ändert die Länge nicht, nur Akzente fallen weg) – langer Text: Ausschnitt um den Treffer
@@ -13003,7 +13013,7 @@ function chPollHTML(m){ var P0 = m.poll, me = acct.user && acct.user.uid, pv = m
   var SL = P0.ph ? rcSlotState(P0) : undefined, lead = -1; if(SL && !SL.ro && max > 0 && cnt.filter(function(x){ return x===max; }).length===1) lead = cnt.indexOf(max);
   return "<div class=\"ch-poll"+(P0.ph ? " rc-poll" : "")+"\"><div class=\"ch-pollh\">"+ic("poll", "ii")+"<b>"+esc(P0.q)+"</b></div>"+(P0.ph ? "<small class=\"rc-pollk\">Platzhalter im Tagesplan · Übernehmen nur von Hand</small>" : "")+
     P0.o.map(function(o, i){ var pc = voters ? Math.round(cnt[i]/voters*100) : 0, on = mine.indexOf(i) > -1, key = m.id+"~p"+i; if(o.pl) CHPL[key] = o.pl;
-      return "<div class=\"ch-pollr"+(on ? " on" : "")+(end && cnt[i]===max && max ? " win" : "")+"\"><button type=\"button\" class=\"ch-pollb\""+(end || gone ? " disabled" : " data-act=\"chvote\" data-k=\""+k+"\" data-i=\""+i+"\"")+" aria-pressed=\""+on+"\" style=\"--p:"+pc+"%\"><span class=\"ch-pollck\">"+(on ? "✓" : "")+"</span><span class=\"ch-pollt\">"+(o.pl ? "<span class=\"cic\" style=\"--cc:"+catCol(o.pl.c)+"\">"+icon(o.pl.c)+"</span>" : "")+esc(o.t)+"</span>"+(who[i].length ? "<span class=\"ch-pollav\" aria-hidden=\"true\">"+who[i].slice(0, 3).map(function(u){ return u===me ? chAv(u, "ch-av xs me") : chAv(u, "ch-av xs"); }).join("")+"</span>" : "")+"<span class=\"ch-polln\">"+cnt[i]+"</span></button>"+
+      return "<div class=\"ch-pollr"+(on ? " on" : "")+(end && cnt[i]===max && max ? " win" : "")+"\"><button type=\"button\" class=\"ch-pollb\""+(end || gone ? " disabled" : " data-act=\"chvote\" data-k=\""+k+"\" data-i=\""+i+"\"")+" aria-pressed=\""+on+"\" style=\"--p:"+pc+"%\"><span class=\"ch-pollck\">"+(on ? "✓" : "")+"</span><span class=\"ch-pollt\">"+(o.pl ? "<span class=\"cic\" style=\"--cc:"+catCol(o.pl.c)+"\">"+icon(o.pl.c)+"</span>" : "")+esc(o.t)+"</span>"+(who[i].length ? "<span class=\"ch-pollav\" aria-hidden=\"true\">"+who[i].slice(0, 3).map(function(u){ return u===me ? chAv(u, "ch-av xs me") : chAv(u, "ch-av xs"); }).join("")+"</span>" : "")+"<span class=\"ch-polln\" data-roll=\"poll:"+k+":"+i+"\">"+cnt[i]+"</span></button>"+
         (o.pl ? "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+esc(key)+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button>"+(isRO() || P0.ph || chMatch(o.pl) ? "" : "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chplan\" data-k=\""+esc(key)+"\" aria-label=\""+esc(o.t)+" einplanen\" title=\"Einplanen\">"+ic("cal")+"</button>") : "")+
         (P0.ph && SL && SL.pick===o.pid ? "<span class=\"rc-took\">"+ic("ok")+"Übernommen</span>" : P0.ph && i===lead && SL.pick!==o.pid ? "<button type=\"button\" class=\"rc-take\" data-act=\"rcslottake\" data-k=\""+k+"\" data-i=\""+i+"\" >„"+esc(o.t)+"“ übernehmen</button>" : "")+
         "</div>"; }).join("")+
@@ -13335,14 +13345,24 @@ function chSend(){
   chNewDone(u);
   var now = Date.now(), msg = {from:me, t:txt, at:now}, pl = chDraft, isPh = chIsPhoto(pl); if(pl){ if(isPh) msg.photo = pl; else if(chIsDay(pl)) msg.day = pl; else msg.place = pl; }
   var re = chRe; if(re) msg.re = re;
-  var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u);
-  var read = {}; read[me] = now; var typ = {}; typ[me] = 0; CHTYP.at = 0;
-  var cref = fbDb.collection("chats").doc(chOpen), b = fbDb.batch();
-  b.set(cref, chDocSet(chOpen, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:pl ? chLastPl(pl) : "", ph:isPh}, typ:typ}), {merge:true});
-  b.set(cref.collection("msgs").doc(), msg);
-  chSending = true; var keepT = txt, keepP = chDraft; if(inp){ inp.value = ""; chGrow(); } chDraft = null; chCompUpd(); renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
-  b.commit().then(function(){ chSending = false; if(chMsgErr && chOpen){ var dr = chDraft; chOpenConv(chOpen); chDraft = dr; renderChDraft(); } }, function(e){ chSending = false; if(inp && !inp.value){ inp.value = keepT; chCompUpd(); } chDraft = keepP; renderChDraft(); if(re && !chRe){ chRe = re; renderChRe(); } chDrSave(); toast("Senden fehlgeschlagen: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln für Chats ergänzen?)" : (e && e.message) || ""), false); });
+  var cid0 = chOpen; CHTYP.at = 0;
+  chSending = true; if(inp){ inp.value = ""; chGrow(); } chDraft = null; chCompUpd(); renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
+  chCommit(chOpen, msg).then(function(){ chSending = false; if(chMsgErr && chOpen){ var dr = chDraft; chOpenConv(chOpen); chDraft = dr; renderChDraft(); } }, function(e){ chSending = false; chFailAdd(cid0, msg, e); });
 }
+// Nachricht schreiben (Chat-Dokument + Verlauf in einem Schritt)
+function chCommit(cid, msg){ if(!fbDb) return Promise.reject({code:"unavailable"}); var me = msg.from, pl = msg.photo || msg.day || msg.place || null, isPh = !!msg.photo, read = {}, typ = {}; read[me] = msg.at; typ[me] = 0;
+  var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
+  b.set(cref, chDocSet(cid, {at:msg.at, last:{t:(msg.t||"").slice(0, 140), from:me, at:msg.at, place:pl ? chLastPl(pl) : "", ph:isPh}, typ:typ}), {merge:true});
+  b.set(cref.collection("msgs").doc(), msg); return b.commit(); }
+/* Nicht gesendet (R5-2, wie iMessage): Blase bleibt blasser stehen, rotes ! daneben; Antippen sendet erneut. Nur für diese Sitzung. */
+var CHFAIL = {};
+function chFailAdd(cid, msg, e){ if(!cid) return; (CHFAIL[cid] = CHFAIL[cid] || []).push({k:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2, 6), msg:msg});
+  if((e && e.code)==="permission-denied") toast("Nicht gesendet: keine Berechtigung (Firestore-Regeln für Chats ergänzen?)", false);
+  if(chOpen===cid) renderChMsgs(true); }
+function chFails(){ return (CHFAIL[chOpen] || []).map(function(f){ var m = Object.assign({}, f.msg); m.id = "fail-"+f.k; m.fail = f.k; return m; }); }
+function chRetry(k){ var cid = chOpen, L = CHFAIL[cid] || [], f = L.filter(function(x){ return x.k===k; })[0]; if(!f || !acct.user) return;
+  L.splice(L.indexOf(f), 1); var msg = Object.assign({}, f.msg, {at:Date.now()}); renderChMsgs(true);
+  chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); }
 function chGrow(){ var i = $("chIn"); if(!i) return; i.style.height = "auto"; i.style.height = Math.min(120, i.scrollHeight)+"px"; chCompUpd(); }
 function chNewDone(u){ if(!chNewOn) return; chNewOn = false; chNewQ = ""; var hd = document.querySelector("#chView .ch-head"); if(hd) hd.innerHTML = chHeadIn(u); var nr = $("chNewRes"); if(nr) nr.remove(); }
 /* ---------- Sprachnachrichten ----------
@@ -28128,6 +28148,7 @@ document.addEventListener("click", function(e){
     case "chpolladd": chPollKeep(); if(CHPOLL && CHPOLL.o.length < 6){ CHPOLL.o.push(""); chPollRender(false); } break;
     case "chpollsend": chPollSend(); break;
     case "chpollmu": if(CHPOLL){ chPollKeep(); CHPOLL.mu = !CHPOLL.mu; t.setAttribute("aria-checked", CHPOLL.mu); t.querySelector(".sw-mini").classList.toggle("on", CHPOLL.mu); t.querySelector("small").textContent = CHPOLL.mu ? "An – jeder kann mehrere Antworten wählen" : "Aus – jeder wählt eine Antwort"; } break;
+    case "chretry": chRetry(t.getAttribute("data-v")); break;
     case "chvote": chVote(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
     case "chpollend": chPollEnd(t.getAttribute("data-k")); break;
     case "chpollwho": chPollWho(t.getAttribute("data-k")); break;
@@ -31348,6 +31369,65 @@ function stkWatch(){ if(stkWatch.on) return; stkWatch.on = 1;
       if(stkVis(k.t) && stkVis(k.u)){ if(!k.u.hasAttribute("data-stk")) k.u.setAttribute("data-stk", ""); return true; }
       stkSet(k.u, false, .38); return false; });
     if(STK.length) setTimeout(tick, 120); else stkWatch.on = 0; })(); }
+
+/* ---------- Neues von anderen live (R3-8): kurz zart blau hinterlegt, verblasst in 2 s ---------- */
+function fxAccA(a){ var c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#007AFF", m = /^#([0-9a-f]{6})$/i.exec(c);
+  if(!m) return "rgba(0,122,255,"+a+")"; var n = parseInt(m[1], 16); return "rgba("+(n >> 16)+","+((n >> 8) & 255)+","+(n & 255)+","+a+")"; }
+function fxNew(el){ if(!el || reduceMotion) return; fxLog("new");
+  el.animate([{boxShadow:"inset 0 0 0 999px "+fxAccA(.13)}, {boxShadow:"inset 0 0 0 999px "+fxAccA(.13), offset:.25}, {boxShadow:"inset 0 0 0 999px "+fxAccA(0)}], {duration:2000, easing:"ease-out"}); }
+// Liste neu zeichnen mit Gleiten (FLIP) + neue Zeilen zart blau; root() liefert den Listenbehälter
+function fxListWrap(get, set, root, isNew){ var f = get(); if(typeof f!=="function") return; set(function(){ var R = root(), s0 = R && R.isConnected && R.getClientRects().length ? flipSnap(R) : null;
+  var r = f.apply(this, arguments); if(!s0 || !s0.ks.length) return r;
+  try { var R2 = root(); if(!R2) return r; flipPlay(R2, s0); R2.querySelectorAll("[data-flip]").forEach(function(e){ var k = e.getAttribute("data-flip"); if((!s0.m[k] && isNew(k, true)) || (s0.m[k] && isNew(k, false))) fxNew(e); }); } catch(e){} return r; }); }
+// Mitteilungen: neue Zeilen (noch ungelesen) leuchten kurz
+fxListWrap(function(){ return renderNt; }, function(f){ renderNt = f; }, function(){ return document.querySelector("#ntView .nt-page"); },
+  function(k, born){ if(!born) return false; var id = k.slice(3), it = NT.items.filter(function(x){ return x.id===id; })[0]; return !!(it && !it.read); });
+// Chat-Übersicht: neue Nachricht von anderen → Zeile gleitet nach oben und leuchtet kurz (nicht während der Suche)
+var CHLSAT = {}, CHLSNEW = {};
+function chLsMark(){ var me = acct.user && acct.user.uid; CHLSNEW = {};
+  (CH.list || []).forEach(function(c){ var L = c.last || {}, o = CHLSAT[c.id]; if(o != null && (L.at||0) > o && L.from && L.from!==me) CHLSNEW[c.id] = 1; CHLSAT[c.id] = L.at || 0; }); }
+(function(){ var put0 = chLsPut;
+  chLsPut = function(el, force){ var R = !chLsQ && !chOpen && el.querySelector(":scope > .ch-page > .ch-res"), s0 = R && R.getClientRects().length && !reduceMotion ? flipSnap(R) : null; chLsMark();
+    var r = put0.apply(this, arguments); if(!r || !s0 || !s0.ks.length || chLsQ) return r;
+    try { var R2 = el.querySelector(":scope > .ch-page > .ch-res"); if(!R2) return r; flipPlay(R2, s0); R2.querySelectorAll("[data-flip]").forEach(function(e){ if(CHLSNEW[e.getAttribute("data-flip").slice(3)]) fxNew(e); }); } catch(e){} return r; }; })();
+
+/* ---------- Chat wie iMessage (R1-8, R3-3, R5-2) ----------
+   Eigene Blase steigt aus dem Eingabefeld auf, fremde gleiten weich herein; Reaktion ploppt; Abstimmungsbalken wachsen weich,
+   eigene Wahl: Haken ploppt; nicht gesendet: Blase wackelt kurz, rotes ! ploppt. Der Verlauf wird jedes Mal neu gezeichnet –
+   daher vorher merken (je Nachricht), nachher vergleichen. Erstes Zeichnen eines Chats und ältere Nachrichten: keine Bewegung. */
+var CHFX = {cid:null};
+function chFxSnap(box){ var m = {}, last = null;
+  box.querySelectorAll(".ch-msg[data-mid]").forEach(function(e){ var k = e.getAttribute("data-mid"), rx = e.querySelector(".ch-rxs");
+    m[k] = {rx:rx ? rx.textContent : "", p:[].map.call(e.querySelectorAll(".ch-pollb"), function(b){ return b.style.getPropertyValue("--p"); }),
+      on:[].map.call(e.querySelectorAll(".ch-pollr"), function(r){ return r.classList.contains("on"); })}; last = k; });
+  return {m:m, last:last}; }
+function chFxIn(e, mine){ var b = e.getBoundingClientRect(), comp = document.querySelector("#chView .ch-comp"), c = comp && comp.getBoundingClientRect();
+  if(mine){ fxLog("ch-rise"); var dy = c && c.height ? Math.max(18, Math.min(90, c.bottom - b.bottom)) : 40;   // von der Höhe des Eingabefelds nach oben
+    e.style.transformOrigin = "100% 100%";
+    e.animate([{transform:"translateY("+dy+"px) scale(.86)", opacity:.4}, {opacity:1, offset:.35}, {transform:"none", opacity:1}], {duration:420, easing:EASE.sheet}); }
+  else { fxLog("ch-in"); e.style.transformOrigin = "0 100%";
+    e.animate([{transform:"translateY(10px) scale(.92)", opacity:0}, {transform:"none", opacity:1}], {duration:360, easing:EASE.spring}); } }
+function chFxFail(e){ fxLog("ch-fail");
+  (e.querySelector(".ch-bub") || e).animate([{transform:"translateX(0)"}, {transform:"translateX(-7px)"}, {transform:"translateX(6px)"}, {transform:"translateX(-4px)"}, {transform:"translateX(2px)"}, {transform:"translateX(0)"}], {duration:420, easing:"ease-out"});
+  var x = e.querySelector(".ch-fail"); if(x) x.animate([{transform:"scale(0)"}, {transform:"scale(1)"}], {duration:380, delay:260, easing:EASE.pop, fill:"backwards"}); }
+function chFxPlay(S0, box){ if(!S0 || reduceMotion) return; var me = acct.user && acct.user.uid, M = box.querySelectorAll(".ch-msg[data-mid]"), seenLast = false, fresh = [];
+  [].forEach.call(M, function(e){ var k = e.getAttribute("data-mid"), o = S0.m[k];
+    if(!o){ if(seenLast || !S0.last) fresh.push(e); return; }
+    if(k===S0.last) seenLast = true;
+    // Reaktion neu/geändert: ploppt
+    var rx = e.querySelector(".ch-rxs"); if(rx && rx.textContent!==o.rx){ fxLog("rx-pop"); rx.animate([{transform:"scale(.3)", opacity:0}, {transform:"scale(1)", opacity:1}], {duration:380, easing:EASE.pop}); }
+    // Abstimmung: Balken wachsen von der alten Breite (Übergang in app.css), Haken der eigenen Wahl ploppt
+    e.querySelectorAll(".ch-pollb").forEach(function(b, i){ var nv = b.style.getPropertyValue("--p"), ov = o.p[i]; if(ov==null || ov===nv) return; fxLog("poll-grow");
+      b.style.setProperty("--p", ov); void getComputedStyle(b, "::before").width; requestAnimationFrame(function(){ b.style.setProperty("--p", nv); }); });
+    e.querySelectorAll(".ch-pollr").forEach(function(r, i){ if(r.classList.contains("on") && o.on[i]===false){ var ck = r.querySelector(".ch-pollck"); if(ck) fxPop(ck); } });
+  });
+  if(fresh.length > 4) return;   // viele auf einmal (z. B. Verlauf nachgeladen): ruhig
+  fresh.forEach(function(e){ if(e.classList.contains("fail")) chFxFail(e); else chFxIn(e, e.classList.contains("me")); }); }
+(function(){ var r0 = renderChMsgs; renderChMsgs = function(){ var box = $("chMsgs"), S0 = box && CHFX.cid===chOpen && box.querySelector(".ch-msg[data-mid]") ? chFxSnap(box) : null;
+  var r = r0.apply(this, arguments); CHFX.cid = chOpen; try { if(S0 && box && box.isConnected) chFxPlay(S0, box); } catch(e){} return r; }; })();
+// „tippt …“: die Blase mit den drei hüpfenden Punkten ploppt weich auf
+(function(){ var t0 = chTypUpd; chTypUpd = function(){ var box = $("chMsgs"), had = !!(box && box.querySelector(".ch-typ")); var r = t0.apply(this, arguments);
+  var el = !had && !reduceMotion && box && box.querySelector(".ch-typ"); if(el){ fxLog("typ-in"); el.style.transformOrigin = "0 100%"; el.animate([{transform:"scale(.6)", opacity:0}, {transform:"none", opacity:1}], {duration:320, easing:EASE.spring}); } return r; }; })();
 /*@@ ende @@*/
 })();
 </script>

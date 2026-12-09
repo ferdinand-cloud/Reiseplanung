@@ -614,6 +614,53 @@ await test("Effekte: Bereich auf Bereich – Ortskarte tritt hinter Ort-Details 
   await rp(`select(null); true`);
 });
 
+await test("Effekte: Chat – Übersicht gleitet und Neues leuchtet, eigene Blase steigt auf, fremde gleitet herein, Reaktion ploppt, Abstimmung wächst, tippt ploppt, nicht gesendet = rotes ! und erneut senden", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Bis morgen", from:"u1", at:3000}}, u2_u_me:{id:"u2_u_me", members:["u2","u_me"], at:2000, last:{t:"Ok", from:"u_me", at:2000}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me]; CH.got = true;
+    CHMC.u1_u_me = [{id:"m1", from:"u1", t:"Hallo", at:2500}, {id:"m2", from:"u1", t:"Bis morgen", at:3000}];
+    chSubMsgs = function(cid){ chMsgs = (CHMC[cid] || []).slice(); renderChMsgs(true); };
+    openChPage(); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chView .ch-res [data-flip]").length===2`), null, {timeout:3000});
+  // neue Nachricht von bert: Zeile gleitet nach oben und leuchtet kurz blau
+  await rp(`FXLOG.length = 0; CH.byId.u2_u_me.last = {t:"Neu!", from:"u2", at:5000}; CH.byId.u2_u_me.at = 5000; CH.list = [CH.byId.u2_u_me, CH.byId.u1_u_me]; renderCh(); true`);
+  const ls = await rp(`({log:FXLOG.join(), first:document.querySelector("#chView .ch-res [data-flip]").getAttribute("data-flip"), anim:document.querySelector('#chView [data-flip="ch:u2_u_me"]').getAnimations().length})`);
+  ok(ls.first==="ch:u2_u_me" && /flip-move/.test(ls.log) && /(^|,)new(,|$)/.test(ls.log) && ls.anim > 0, "Übersicht: Zeile gleitet nicht/leuchtet nicht: "+JSON.stringify(ls));
+  // Chat öffnen: erstes Zeichnen ohne Bewegung
+  await rp(`FXLOG.length = 0; chOpenConv("u1_u_me"); true`); await page.waitForTimeout(400);
+  ok(await rp(`FXLOG.indexOf("ch-in") < 0 && FXLOG.indexOf("ch-rise") < 0`), "Verlauf bewegt sich schon beim Öffnen");
+  // fremde Nachricht gleitet herein, eigene steigt aus dem Eingabefeld auf
+  await rp(`chMsgs.push({id:"m3", from:"u1", t:"Neu von Anna", at:Date.now()}); renderChMsgs(); true`);
+  await rp(`chMsgs.push({id:"m4", from:"u_me", t:"Meine Antwort", at:Date.now()}); renderChMsgs(); true`);
+  const r1 = await rp(`({log:FXLOG.join(), a:document.querySelector('#chMsgs .ch-msg[data-mid="m4"]').getAnimations().length})`);
+  ok(/ch-in/.test(r1.log) && /ch-rise/.test(r1.log) && r1.a > 0, "Blasen ohne Bewegung: "+JSON.stringify(r1));
+  // Reaktion ploppt
+  await rp(`chMsgs[2].rx = {u_me:"❤️"}; renderChMsgs(false); true`);
+  ok(await rp(`FXLOG.indexOf("rx-pop") > -1`), "Reaktion ploppt nicht");
+  // „tippt …“ ploppt auf
+  await rp(`CH.byId.u1_u_me.typ = {u1:Date.now()}; chTypUpd(); true`);
+  ok(await rp(`FXLOG.indexOf("typ-in") > -1 && !!document.querySelector("#chMsgs .ch-typ")`), "Tippt-Blase ploppt nicht");
+  await rp(`CH.byId.u1_u_me.typ = {}; chTypUpd(); true`);
+  // Abstimmung: Balken wachsen von der alten Breite, Haken ploppt
+  await rp(`chMsgs.push({id:"p1", from:"u1", at:Date.now(), poll:{q:"Wohin?", o:[{t:"Strand"}, {t:"Berge"}]}, pv:{u1:[1]}}); renderChMsgs(); FXLOG.length = 0;
+    chMsgs[chMsgs.length-1].pv = {u1:[1], u_me:[0]}; renderChMsgs(false); true`);
+  const pl = await rp(`(function(){ var b = document.querySelectorAll('#chMsgs .ch-msg[data-mid="p1"] .ch-pollb')[0]; return {log:FXLOG.join(), p:b.style.getPropertyValue("--p")}; })()`);
+  ok(/poll-grow/.test(pl.log) && /pop/.test(pl.log), "Abstimmung: Balken/Haken ohne Bewegung: "+JSON.stringify(pl));
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll('#chMsgs .ch-msg[data-mid="p1"] .ch-pollb')[0].style.getPropertyValue("--p")==="50%"`), null, {timeout:2000}).catch(() => {});
+  const pv2 = await rp(`document.querySelectorAll('#chMsgs .ch-msg[data-mid="p1"] .ch-pollb')[0].style.getPropertyValue("--p")`); ok(pv2==="50%", "Balken endet nicht beim neuen Wert: "+pv2);
+  // nicht gesendet: Blase bleibt blasser, wackelt, rotes ! – Antippen sendet erneut
+  await rp(`window.__sent = []; chCommit = function(cid, m){ window.__sent.push(m.t); return Promise.reject({code:"unavailable"}); }; FXLOG.length = 0; $("chIn").value = "Geht das?"; chSend(); true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#chMsgs .ch-msg.fail .ch-fail")`), null, {timeout:3000}).catch(() => {});
+  const f = await rp(`({log:FXLOG.join(), inp:$("chIn").value, t:document.querySelector("#chMsgs .ch-msg.fail").innerText})`);
+  ok(/ch-fail/.test(f.log) && f.inp==="" && /Geht das\?/.test(f.t) && /Nicht gesendet/.test(f.t), "Nicht gesendet falsch angezeigt: "+JSON.stringify(f));
+  await rp(`chCommit = function(cid, m){ window.__sent.push(m.t); return Promise.resolve(); }; true`);
+  await page.tap("#chMsgs .ch-fail"); await page.waitForTimeout(200);
+  const rs = await rp(`JSON.stringify({s:window.__sent, f:!!document.querySelector("#chMsgs .ch-msg.fail"), c:CHFAIL, act:document.activeElement && document.activeElement.className})`);
+  ok(/^\{"s":\["Geht das\?","Geht das\?"\],"f":false/.test(rs), "Antippen sendet nicht erneut: "+rs);
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; delete CHMC.u1_u_me; CHFAIL = {}; true`);
+});
+
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   let c = await symCheck();

@@ -257,3 +257,62 @@ function stkWatch(){ if(stkWatch.on) return; stkWatch.on = 1;
       if(stkVis(k.t) && stkVis(k.u)){ if(!k.u.hasAttribute("data-stk")) k.u.setAttribute("data-stk", ""); return true; }
       stkSet(k.u, false, .38); return false; });
     if(STK.length) setTimeout(tick, 120); else stkWatch.on = 0; })(); }
+
+/* ---------- Neues von anderen live (R3-8): kurz zart blau hinterlegt, verblasst in 2 s ---------- */
+function fxAccA(a){ var c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#007AFF", m = /^#([0-9a-f]{6})$/i.exec(c);
+  if(!m) return "rgba(0,122,255,"+a+")"; var n = parseInt(m[1], 16); return "rgba("+(n >> 16)+","+((n >> 8) & 255)+","+(n & 255)+","+a+")"; }
+function fxNew(el){ if(!el || reduceMotion) return; fxLog("new");
+  el.animate([{boxShadow:"inset 0 0 0 999px "+fxAccA(.13)}, {boxShadow:"inset 0 0 0 999px "+fxAccA(.13), offset:.25}, {boxShadow:"inset 0 0 0 999px "+fxAccA(0)}], {duration:2000, easing:"ease-out"}); }
+// Liste neu zeichnen mit Gleiten (FLIP) + neue Zeilen zart blau; root() liefert den Listenbehälter
+function fxListWrap(get, set, root, isNew){ var f = get(); if(typeof f!=="function") return; set(function(){ var R = root(), s0 = R && R.isConnected && R.getClientRects().length ? flipSnap(R) : null;
+  var r = f.apply(this, arguments); if(!s0 || !s0.ks.length) return r;
+  try { var R2 = root(); if(!R2) return r; flipPlay(R2, s0); R2.querySelectorAll("[data-flip]").forEach(function(e){ var k = e.getAttribute("data-flip"); if((!s0.m[k] && isNew(k, true)) || (s0.m[k] && isNew(k, false))) fxNew(e); }); } catch(e){} return r; }); }
+// Mitteilungen: neue Zeilen (noch ungelesen) leuchten kurz
+fxListWrap(function(){ return renderNt; }, function(f){ renderNt = f; }, function(){ return document.querySelector("#ntView .nt-page"); },
+  function(k, born){ if(!born) return false; var id = k.slice(3), it = NT.items.filter(function(x){ return x.id===id; })[0]; return !!(it && !it.read); });
+// Chat-Übersicht: neue Nachricht von anderen → Zeile gleitet nach oben und leuchtet kurz (nicht während der Suche)
+var CHLSAT = {}, CHLSNEW = {};
+function chLsMark(){ var me = acct.user && acct.user.uid; CHLSNEW = {};
+  (CH.list || []).forEach(function(c){ var L = c.last || {}, o = CHLSAT[c.id]; if(o != null && (L.at||0) > o && L.from && L.from!==me) CHLSNEW[c.id] = 1; CHLSAT[c.id] = L.at || 0; }); }
+(function(){ var put0 = chLsPut;
+  chLsPut = function(el, force){ var R = !chLsQ && !chOpen && el.querySelector(":scope > .ch-page > .ch-res"), s0 = R && R.getClientRects().length && !reduceMotion ? flipSnap(R) : null; chLsMark();
+    var r = put0.apply(this, arguments); if(!r || !s0 || !s0.ks.length || chLsQ) return r;
+    try { var R2 = el.querySelector(":scope > .ch-page > .ch-res"); if(!R2) return r; flipPlay(R2, s0); R2.querySelectorAll("[data-flip]").forEach(function(e){ if(CHLSNEW[e.getAttribute("data-flip").slice(3)]) fxNew(e); }); } catch(e){} return r; }; })();
+
+/* ---------- Chat wie iMessage (R1-8, R3-3, R5-2) ----------
+   Eigene Blase steigt aus dem Eingabefeld auf, fremde gleiten weich herein; Reaktion ploppt; Abstimmungsbalken wachsen weich,
+   eigene Wahl: Haken ploppt; nicht gesendet: Blase wackelt kurz, rotes ! ploppt. Der Verlauf wird jedes Mal neu gezeichnet –
+   daher vorher merken (je Nachricht), nachher vergleichen. Erstes Zeichnen eines Chats und ältere Nachrichten: keine Bewegung. */
+var CHFX = {cid:null};
+function chFxSnap(box){ var m = {}, last = null;
+  box.querySelectorAll(".ch-msg[data-mid]").forEach(function(e){ var k = e.getAttribute("data-mid"), rx = e.querySelector(".ch-rxs");
+    m[k] = {rx:rx ? rx.textContent : "", p:[].map.call(e.querySelectorAll(".ch-pollb"), function(b){ return b.style.getPropertyValue("--p"); }),
+      on:[].map.call(e.querySelectorAll(".ch-pollr"), function(r){ return r.classList.contains("on"); })}; last = k; });
+  return {m:m, last:last}; }
+function chFxIn(e, mine){ var b = e.getBoundingClientRect(), comp = document.querySelector("#chView .ch-comp"), c = comp && comp.getBoundingClientRect();
+  if(mine){ fxLog("ch-rise"); var dy = c && c.height ? Math.max(18, Math.min(90, c.bottom - b.bottom)) : 40;   // von der Höhe des Eingabefelds nach oben
+    e.style.transformOrigin = "100% 100%";
+    e.animate([{transform:"translateY("+dy+"px) scale(.86)", opacity:.4}, {opacity:1, offset:.35}, {transform:"none", opacity:1}], {duration:420, easing:EASE.sheet}); }
+  else { fxLog("ch-in"); e.style.transformOrigin = "0 100%";
+    e.animate([{transform:"translateY(10px) scale(.92)", opacity:0}, {transform:"none", opacity:1}], {duration:360, easing:EASE.spring}); } }
+function chFxFail(e){ fxLog("ch-fail");
+  (e.querySelector(".ch-bub") || e).animate([{transform:"translateX(0)"}, {transform:"translateX(-7px)"}, {transform:"translateX(6px)"}, {transform:"translateX(-4px)"}, {transform:"translateX(2px)"}, {transform:"translateX(0)"}], {duration:420, easing:"ease-out"});
+  var x = e.querySelector(".ch-fail"); if(x) x.animate([{transform:"scale(0)"}, {transform:"scale(1)"}], {duration:380, delay:260, easing:EASE.pop, fill:"backwards"}); }
+function chFxPlay(S0, box){ if(!S0 || reduceMotion) return; var me = acct.user && acct.user.uid, M = box.querySelectorAll(".ch-msg[data-mid]"), seenLast = false, fresh = [];
+  [].forEach.call(M, function(e){ var k = e.getAttribute("data-mid"), o = S0.m[k];
+    if(!o){ if(seenLast || !S0.last) fresh.push(e); return; }
+    if(k===S0.last) seenLast = true;
+    // Reaktion neu/geändert: ploppt
+    var rx = e.querySelector(".ch-rxs"); if(rx && rx.textContent!==o.rx){ fxLog("rx-pop"); rx.animate([{transform:"scale(.3)", opacity:0}, {transform:"scale(1)", opacity:1}], {duration:380, easing:EASE.pop}); }
+    // Abstimmung: Balken wachsen von der alten Breite (Übergang in app.css), Haken der eigenen Wahl ploppt
+    e.querySelectorAll(".ch-pollb").forEach(function(b, i){ var nv = b.style.getPropertyValue("--p"), ov = o.p[i]; if(ov==null || ov===nv) return; fxLog("poll-grow");
+      b.style.setProperty("--p", ov); void getComputedStyle(b, "::before").width; requestAnimationFrame(function(){ b.style.setProperty("--p", nv); }); });
+    e.querySelectorAll(".ch-pollr").forEach(function(r, i){ if(r.classList.contains("on") && o.on[i]===false){ var ck = r.querySelector(".ch-pollck"); if(ck) fxPop(ck); } });
+  });
+  if(fresh.length > 4) return;   // viele auf einmal (z. B. Verlauf nachgeladen): ruhig
+  fresh.forEach(function(e){ if(e.classList.contains("fail")) chFxFail(e); else chFxIn(e, e.classList.contains("me")); }); }
+(function(){ var r0 = renderChMsgs; renderChMsgs = function(){ var box = $("chMsgs"), S0 = box && CHFX.cid===chOpen && box.querySelector(".ch-msg[data-mid]") ? chFxSnap(box) : null;
+  var r = r0.apply(this, arguments); CHFX.cid = chOpen; try { if(S0 && box && box.isConnected) chFxPlay(S0, box); } catch(e){} return r; }; })();
+// „tippt …“: die Blase mit den drei hüpfenden Punkten ploppt weich auf
+(function(){ var t0 = chTypUpd; chTypUpd = function(){ var box = $("chMsgs"), had = !!(box && box.querySelector(".ch-typ")); var r = t0.apply(this, arguments);
+  var el = !had && !reduceMotion && box && box.querySelector(".ch-typ"); if(el){ fxLog("typ-in"); el.style.transformOrigin = "0 100%"; el.animate([{transform:"scale(.6)", opacity:0}, {transform:"none", opacity:1}], {duration:320, easing:EASE.spring}); } return r; }; })();

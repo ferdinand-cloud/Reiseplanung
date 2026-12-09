@@ -7738,3 +7738,12 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 [data-stkt]{transition:scale var(--stkd,.4s) cubic-bezier(.32,.72,0,1),translate var(--stkd,.4s) cubic-bezier(.32,.72,0,1),filter var(--stkd,.4s) ease !important}
 [data-stk]{scale:.93 !important;translate:0 -14px !important;filter:brightness(.88) !important;transform-origin:50% 0}
 @media (prefers-reduced-motion: reduce){ [data-stk]{scale:none !important;translate:none !important} }
+/* Effekte Schritt 5 – Chat (R1-8, R3-3, R3-4, R5-2) */
+.ch-pollb::before{transition:width .55s cubic-bezier(.32,.72,0,1)}
+.ch-msg.fail{position:relative;padding-right:32px}
+.ch-msg.fail>:not(.ch-fail):not(.ch-tm){opacity:.55}
+.ch-fail{all:unset;box-sizing:border-box;position:absolute;right:0;bottom:20px;width:22px;height:22px;border-radius:50%;background:#C4584F;color:#fff;font:700 14px/22px var(--f-body);text-align:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.ch-fail::after{content:"";position:absolute;inset:-11px}
+.ch-tm.ch-failt{color:#C4584F}
+.ch-msg:not(.me) .ch-vw i.on{background:var(--accent)}
+.ch-vw i{transition:opacity .15s,background-color .15s}

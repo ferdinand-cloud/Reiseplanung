@@ -235,7 +235,7 @@ var NTIC = {mention:"<circle cx=\"10\" cy=\"10\" r=\"3\"/><path d=\"M13 10v1.2a2
   join:"<circle cx=\"7\" cy=\"7\" r=\"2.6\"/><circle cx=\"13.5\" cy=\"7.5\" r=\"2.2\"/><path d=\"M2 16c.5-2.6 2.4-4 5-4s4.5 1.4 5 4M12.5 12c2.3 0 4 1.1 4.5 3.5\"/>"};
 /* eine Zeile; dahinter liegen die Wisch-Flächen: nach rechts = gelesen/ungelesen, nach links = löschen (mit Rückgängig) */
 function ntRow(x, cls){
-  return "<div class=\"nt-sw\" data-id=\""+esc(x.id)+"\"><span class=\"nt-swl\" aria-hidden=\"true\">"+(x.read ? "<i class=\"nt-swdot\"></i>" : ic("ok"))+"</span><span class=\"nt-swr\" aria-hidden=\"true\">"+ic("del")+"</span>"+
+  return "<div class=\"nt-sw\" data-id=\""+esc(x.id)+"\" data-flip=\"nt:"+esc(x.id)+"\"><span class=\"nt-swl\" aria-hidden=\"true\">"+(x.read ? "<i class=\"nt-swdot\"></i>" : ic("ok"))+"</span><span class=\"nt-swr\" aria-hidden=\"true\">"+ic("del")+"</span>"+
     "<button type=\"button\" class=\"ag-row nt"+cls+(x.read ? "" : " new")+"\" data-act=\"ntgo\" data-v=\""+esc(x.id)+"\"><span class=\"nt-ic\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+(NTIC[x.type]||NTIC.comment)+"</svg></span>"+
     "<span class=\"nt-t\"><b>"+esc(x.text)+"</b>"+(x.sub ? "<q>"+esc(x.sub)+"</q>" : "")+"<small>"+ntAgo(x.at)+"</small></span>"+(x.read ? "" : "<i class=\"nt-dot\" aria-label=\"neu\"></i>")+"</button></div>";
 }

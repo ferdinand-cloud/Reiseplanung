@@ -437,6 +437,7 @@ document.addEventListener("click", function(e){
     case "chpolladd": chPollKeep(); if(CHPOLL && CHPOLL.o.length < 6){ CHPOLL.o.push(""); chPollRender(false); } break;
     case "chpollsend": chPollSend(); break;
     case "chpollmu": if(CHPOLL){ chPollKeep(); CHPOLL.mu = !CHPOLL.mu; t.setAttribute("aria-checked", CHPOLL.mu); t.querySelector(".sw-mini").classList.toggle("on", CHPOLL.mu); t.querySelector("small").textContent = CHPOLL.mu ? "An – jeder kann mehrere Antworten wählen" : "Aus – jeder wählt eine Antwort"; } break;
+    case "chretry": chRetry(t.getAttribute("data-v")); break;
     case "chvote": chVote(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
     case "chpollend": chPollEnd(t.getAttribute("data-k")); break;
     case "chpollwho": chPollWho(t.getAttribute("data-k")); break;
