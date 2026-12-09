@@ -8146,6 +8146,23 @@ body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}
 :root[data-theme="dark"] .fb-panel{background:rgba(28,28,30,.86);box-shadow:0 14px 40px rgba(0,0,0,.5)}
 :root[data-theme="dark"] :is(.fb-gb,.fb-pull){background:rgba(235,235,245,.3)}
 :root[data-theme="dark"] .fb-ck{box-shadow:0 0 0 2px #1C1C1E}
+
+/* ===== Entdecken randlos (Punkt 6, Ferdinand 09.12.2026: „Foto beginnt unter Stories“): Kacheln bis an den linken, rechten und unteren Rand wie Reels;
+   Stories bleiben oben auf hellem Grund, darunter blendet das Foto weich ein (feste Verlaufsschicht unter der Stories-Leiste, bewegt sich nicht) ===== */
+body.k2e #dcView{--dcbg:#F6F7F8;padding-left:0;padding-right:0;padding-bottom:0;background:var(--dcbg)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #dcView{--dcbg:#1C1C1E} }
+:root[data-theme="dark"] body.k2e #dcView{--dcbg:#1C1C1E}
+body.k2e #dcView .dc-page{max-width:none;gap:0}
+body.k2e #dcView .dc-bar.fb-one{margin:0 16px 4px}
+body.k2e #stRowBox{margin:0;position:relative;z-index:3;background:var(--dcbg)}
+body.k2e #stRowBox::after{content:"";position:absolute;left:0;right:0;top:100%;height:56px;background:linear-gradient(180deg,var(--dcbg),color-mix(in srgb,var(--dcbg) 55%,transparent) 45%,transparent);pointer-events:none}
+body.k2e #dcView .dc-feed{border-radius:0}
+body.k2e #dcView .dc-card.dc-reel{padding:0}
+body.k2e #dcView .dc-rc{border-radius:0}
+body.k2e #dcView .dc-pn{top:62px}
+body.k2e #dcView .dc-info{bottom:calc(var(--nbs) + 16px);left:16px}
+body.k2e #dcView .dc-side{bottom:calc(var(--nbs) + 16px)}
+body.k2e #dcView .dc-end{padding:20px 16px calc(var(--nbs) + 20px)}
 /*@@ ende @@*/
 </style>
 </head>

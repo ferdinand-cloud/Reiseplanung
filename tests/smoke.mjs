@@ -2592,7 +2592,7 @@ await test("Entdecken: Reels-Feed mit Auswahl Reise/Ziel/Inspiration, Like, Übe
     return {snap:getComputedStyle(f).scrollSnapType, h:r.height, fh:b.height, bottom:b.bottom, vh:innerHeight}; });
   ok(fd.snap.includes("y") && fd.h >= fd.fh - 1 && fd.fh > 500, "Kein Vollbild-Feed: "+JSON.stringify(fd));
   ok((await page.locator("#dcView .fb-grip").innerText()).includes("Für Testreise"), "Griff oben zeigt die Reise nicht");
-  ok(fd.bottom <= fd.vh - 8, "Feed reicht bis an den unteren Rand: "+JSON.stringify(fd));
+  ok(fd.bottom >= fd.vh - 1, "Feed reicht nicht randlos bis an den unteren Rand (Punkt 6): "+JSON.stringify(fd));
   ok(await page.locator("#dcView .dc-reel .dc-ph img").count()===2, "Fotos des sichtbaren Vorschlags fehlen");
   ok((await page.locator("#dcView .dc-avg").innerText()).includes("Must Have"), "Durchschnittsbewertung falsch (Outstanding + Nice ≈ Must Have)");
   await page.waitForTimeout(300);
@@ -11475,6 +11475,17 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
   // Seitenwechsel schließt den Bereich ohne Rest
   await rp(`openLsPage(); true`); ok(await rp(`$("fbPanel").hidden && $("fbDim").hidden`), "Bereich bleibt beim Seitenwechsel offen");
   await rp(`closeLsPage(); true`);
+});
+await test("Entdecken randlos (Punkt 6): Kacheln bis an linken, rechten und unteren Rand, Stories oben auf hellem Grund mit weichem Übergang, Infos über der Leiste", async () => {
+  await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
+  await click("#tbDisc"); await page.waitForTimeout(900);
+  const R = await page.evaluate(() => { const c = document.querySelector("#dcView .dc-reel .dc-rc"), r = c.getBoundingClientRect(), st = document.getElementById("stRowBox"), sr = st.getBoundingClientRect(), af = getComputedStyle(st, "::after"),
+    nb = document.querySelector(".tabbar").getBoundingClientRect(), inf = c.querySelector(".dc-info").getBoundingClientRect(), sd = c.querySelector(".dc-side").getBoundingClientRect();
+    return {l:Math.round(r.left), rr:Math.round(innerWidth - r.right), b:Math.round(innerHeight - r.bottom), rad:getComputedStyle(c).borderTopLeftRadius, top:Math.round(r.top), stB:Math.round(sr.bottom), grad:af.backgroundImage, gh:parseFloat(af.height), nbTop:Math.round(nb.top), inf:Math.round(inf.bottom), sd:Math.round(sd.bottom)}; });
+  ok(R.l===0 && R.rr===0 && R.b<=0 && R.rad==="0px", "Kachel nicht randlos: "+JSON.stringify(R));
+  ok(R.top >= R.stB - 1 && /gradient/.test(R.grad) && R.gh >= 40, "Kein weicher Übergang unter den Stories: "+JSON.stringify(R));
+  ok(R.inf <= R.nbTop - 4 && R.sd <= R.nbTop - 4, "Infos/Aktionen liegen unter der Leiste: "+JSON.stringify(R));
+  await shot("entdecken-randlos");
 });
 await test("Entdecken: Aktionen rechts ohne hinterlegte Knöpfe – nur Symbol und Zahl wie in der Foto-Ansicht (Punkt 9)", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
