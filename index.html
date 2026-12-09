@@ -7569,7 +7569,7 @@ body.kvover .mvghost{opacity:0}
   box-shadow:0 10px 24px rgba(0,0,0,.16);overflow:hidden;animation:kvLiftIn .18s cubic-bezier(.3,1.4,.5,1)}
 @keyframes kvLiftIn{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
 .kvlift .kvl-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--dc,#8DA4D0);color:#fff;font:600 14px/1 var(--f-body)}
-.kvlift.kvl-on{transition:transform .16s cubic-bezier(.22,.8,.3,1)}
+.kvlift.kvl-on{transition:none} /* folgt dem Finger 1:1 (Punkt 4, 09.12.2026) */
 .kvlift::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--dc,#8DA4D0)}
 .kvlift .kvl-n svg{width:15px;height:15px}
 .kvlift .kvl-t{display:grid;gap:1px;min-width:0}
@@ -8190,7 +8190,10 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
   box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px rgba(0,0,0,.08),0 8px 22px rgba(0,0,0,.18)}
 :root[data-theme="dark"] .tbpill::after{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.4)}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tbpill::after{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.4)} }
-.tabbar.tlens .tbpill{--s:1.18;transition:transform .3s cubic-bezier(.34,1.3,.64,1),opacity .2s}
+/* Doppelt so langsam (Ferdinand 09.12.2026, „Effekt blitzt nur kurz auf“): Aufblähen und Schrumpfen je 0,6 s, Glasschicht 0,4 s. Schrumpfen = .tlout (lensOff) */
+.tabbar.tlens .tbpill{--s:1.18;transition:transform .6s cubic-bezier(.34,1.3,.64,1),opacity .2s}
+.tabbar.tlout .tbpill{transition:transform .6s cubic-bezier(.34,1.3,.64,1),width .6s cubic-bezier(.34,1.3,.64,1),opacity .2s}
+.tabbar:is(.tlens,.tlout) .tbpill::after{transition-duration:.4s}
 .tabbar.tlens .tbpill::after{opacity:1}
 @media (prefers-reduced-motion: reduce){ .tabbar.tlens .tbpill{--s:1} }
 .tabbar.drag.tlens .tbpill{--s:1.16;transition:width .2s,opacity .2s}
@@ -8212,6 +8215,18 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 #catPop .dprc.off,.dkb[data-act=recap][aria-disabled=true],.rc-days button.rc-off,.rc-next.rc-off{opacity:.38}
 /* Umschaltleiste Suche · Gemerkt · Plan verschiebt sich nie (Ferdinand 09.12.2026, Punkt 1) – Tippen bleibt, iOS darf hier nichts schieben */
 #kvSel{touch-action:none}
+/* Tagesleiste: Ort gedrückt halten (0,3 s, Leuchtring wie auf der Karte) hebt ihn an (Punkt 5, 09.12.2026); herausgezogen = Entfernen (gedämpft rot) */
+.kvlift.kvl-out{box-shadow:0 10px 24px rgba(0,0,0,.16),0 0 0 1.5px color-mix(in srgb,var(--del,#C4584F) 55%,transparent)}
+.kvlift.kvl-out .kvl-t small{color:var(--del,#C4584F)}
+.kvlift.kvl-out .kvl-n{background:var(--del,#C4584F)}
+
+/* Routen-Menü „Navigieren zu“: „In Google Maps öffnen“ als abgesetzte graue Kapsel unter der Liste (Ferdinand 09.12.2026: „etwas abgesetzt als Kapsel“).
+   Vorher ein ungestalteter Link (blau, unterstrichen, Symbol verzerrt), weil die Menü-Gestaltung nur für Knöpfe galt. */
+#jpMenu > a.np-ext{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;margin:8px 4px 4px;padding:0 16px;border-radius:999px;background:var(--fill);color:var(--ink);font:500 15px/1 var(--f-body);text-decoration:none;white-space:nowrap}
+#jpMenu > a.np-ext svg{width:17px;height:17px;flex:0 0 17px;color:var(--muted)}
+
+/* Halten in der Tagesleiste markiert keinen Text (Ferdinand 09.12.2026 19:37) – auch nicht beim Ziehen über andere Texte */
+#kvPlan,#kvLine,body.kvdrag,body.kvdrag *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -14111,7 +14126,7 @@ function chKbAdopt(){ clearTimeout(CHKB.ht); if(!CHKB.pend) return;
   var el = $("chView"), vv = window.visualViewport;
   if(!CHKB.on || !el || !vv || !chTyping()){ CHKB.pend = 0; return; }
   var t = Math.max(0, vv.offsetTop || 0), z = CHKB.hk + t;
-  if(CHKB.pend===1) chPanSave(Math.max(0, t - (CHKB.pt || 0)));   // so weit hat iOS beim Wechsel zusätzlich verschoben   // so weit hat iOS beim Wechsel verschoben – nächstes Mal gleich so rechnen
+  if(CHKB.pend===1 && !(CHKB.room < 1e9 && t - (CHKB.pt || 0) >= CHKB.room - 1)) chPanSave(Math.max(0, t - (CHKB.pt || 0)));   // durch den Seitenrand begrenzt: nichts lernen   // so weit hat iOS beim Wechsel zusätzlich verschoben   // so weit hat iOS beim Wechsel verschoben – nächstes Mal gleich so rechnen
   if(KBDLOG) KBDLOG("adopt", " t"+Math.round(t)+" p"+Math.round(CHKB.p || 0)+" d"+Math.round(z - CHKB.cur)+" w"+(Date.now() - CHKB.pt0));   // ?kbdiag
   CHKB.pend = 0; CHKB.p = t;
   if(Math.abs(z - CHKB.cur) >= 1) chSetH(el, z, 250); }
@@ -14163,8 +14178,12 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   if(grow){ var pg = chPanGet(); CHKB.pend = 1; wait(); KBFREE = Date.now() + 864e5;   // iOS verschiebt selbst: nicht zurücksetzen, bis die Tastatur zugeht
     // erwartete Verschiebung = schon bestehende + ZUWACHS (gemerkt, sonst Schätzung nach IMG_3394: 46 von 60). Beim zweiten Wechsel steht die Seite
     // noch vom ersten verschoben da (Ferdinand 09.12. 18:06: erster Wechsel perfekt, Text → Emoji erneut zuckte) – iOS schiebt von dort weiter.
-    CHKB.pt = CHKB.tl || 0; CHKB.p = CHKB.pt + (pg===null ? Math.round((CHKB.hk - h) * 0.77) : pg);
-    z = h + CHKB.p; if(KBDLOG) KBDLOG("emoji", " p"+CHKB.p+(pg===null ? "?" : "")); }
+    // Schiebt iOS die Seite selbst (Home-Bildschirm-App: innerHeight schrumpft mit, sY = offsetTop, ?kbdiag IMG_3397), kann es nur so weit, wie die
+    // Seite noch Platz hat – steht sie schon ganz unten (schnelles Hin- und Herwechseln, sY 376), schiebt iOS gar nicht (Ferdinand 09.12. 19:09)
+    var se = document.scrollingElement || de, room = innerHeight < CHKB.h0 - 120 ? Math.max(0, se.scrollHeight - innerHeight - (window.scrollY || 0)) : 1e9;
+    var inc = pg===null ? Math.round((CHKB.hk - h) * 0.77) : pg; CHKB.room = room;
+    CHKB.pt = CHKB.tl || 0; CHKB.p = CHKB.pt + Math.min(inc, room);
+    z = h + CHKB.p; if(KBDLOG) KBDLOG("emoji", " p"+CHKB.p+(pg===null ? "?" : "")+(room < 1e9 ? " r"+Math.round(room) : "")); }
   else if(shrink){ CHKB.p = t; z = h + t; if(panned){ CHKB.pend = 2; wait(); } }   // Tastatur wird niedriger: gleiten, bei Ruhe angleichen
   else if(CHKB.pend===1) z = CHKB.cur;   // iOS verschiebt gerade: Eingabe fährt von selbst mit, nur der Kopf folgt
   else if(!first && Math.abs(t - (CHKB.p || 0)) >= 1){ if(panned){ CHKB.pend = 2; wait(); z = CHKB.cur; } else { CHKB.p = t; z = h + t; inst = true; } }
@@ -16443,10 +16462,12 @@ function ensureVis(el){
       if((oy==="auto" || oy==="scroll") && n.scrollHeight > n.clientHeight + 1){ if(dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true; return false; }
       if(cs.overflowX!=="visible" && cs.overflowX!=="hidden" && n.scrollWidth > n.clientWidth + 1) return true; } // seitliche Leisten
     return false; }
-  document.addEventListener("touchstart", function(e){ KBPAN = e.touches.length===1 && kbPanOpen() ? {y:e.touches[0].clientY, t:e.target} : null; }, {passive:true, capture:true});
+  document.addEventListener("touchstart", function(e){ KBPAN = e.touches.length===1 && kbPanOpen() ? {x:e.touches[0].clientX, y:e.touches[0].clientY, t:e.target} : null; }, {passive:true, capture:true});
   document.addEventListener("touchmove", function(e){ if(!KBPAN || !e.cancelable || e.defaultPrevented) return; if(e.touches.length!==1){ KBPAN = null; return; }
-    var t = KBPAN.t; if(isTypeField(t) && t===document.activeElement) return; // Textauswahl/Lupe im Feld
-    var dy = e.touches[0].clientY - KBPAN.y; if(!dy) return; if(!kbPanCan(t, dy)) e.preventDefault(); }, {passive:false});
+    var t = KBPAN.t, dy = e.touches[0].clientY - KBPAN.y, dx = e.touches[0].clientX - KBPAN.x;
+    // im Textfeld (Ferdinand 09.12.2026 19:28): senkrechtes Ziehen verschiebt die Ansicht nie; waagerecht bleibt frei (langen Text im Feld bewegen, Cursor)
+    if(t && t.tagName==="INPUT" && Math.abs(dx) > Math.abs(dy)) return;
+    if(!dy) return; if(!kbPanCan(t, dy)) e.preventDefault(); }, {passive:false});
   function kbHNow(){ if(!vv) return 0; var q = innerWidth > innerHeight ? 1 : 0, base = isTypeField(document.activeElement) && VVBASE[q] ? VVBASE[q] : Math.max(VVBASE[q], vv.height); return Math.max(0, Math.max(window.innerHeight, base) - vv.height); }
   /* Was sich mit der Tastatur bewegt (für kbFlip): Bereiche/Karten, ihre festen Fußzeilen, angedockte Eingaben, schwebende Menüs, Reise-Suche */
   function kbEls(ae){ var L = [], add = function(n){ if(n && L.indexOf(n) < 0) L.push(n); }, tf = ae && isTypeField(ae) && ae.closest;
@@ -23509,7 +23530,7 @@ document.addEventListener("change", function(e){ if((e.target.id==="impFile" || 
 function tripFit(){ var b = $("tripBtn"); if(!b) return; b.classList.remove("nod"); var n = b.querySelector("b"); if(n && n.scrollWidth > n.clientWidth) b.classList.add("nod"); }
 window.addEventListener("resize", function(){ tripFit(); });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ tripFit(); });
-function closeMenus(){ if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); var tmW = tmSq || tmQ || (tmTab && tmTab!==tmTabOf(scopeCur("map"))); tmPick = false; tmQ = ""; tmSq = false; if(tmW){ tmTab = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); } }
+function closeMenus(){ document.querySelectorAll(".wm-box.addon").forEach(function(w){ w.classList.remove("addon"); var a = w.querySelector(".wm-add"); if(a) a.setAttribute("aria-expanded", "false"); }); if(typeof LF!=="undefined" && LF.k) lfClose(); closeAddMenu(); $("mainMenu").hidden = true; $("menuBtn").setAttribute("aria-expanded","false"); $("layers").hidden = true; $("layersBtn").setAttribute("aria-expanded","false"); $("tripMenu").hidden = true; $("tripBtn").setAttribute("aria-expanded","false"); if($("k2trip")) $("k2trip").setAttribute("aria-expanded","false"); document.body.classList.remove("k2tm", "k2lay"); var tmW = tmSq || tmQ || (tmTab && tmTab!==tmTabOf(scopeCur("map"))); tmPick = false; tmQ = ""; tmSq = false; if(tmW){ tmTab = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); } }
 
 function tap(x, y){
   closeMenus();
@@ -24948,10 +24969,10 @@ function navPick(tg, btn, ext){
   var d = me ? dist(me, NAVPICK) : null;
   var h = "<div class=\"vp-h\">Navigieren zu „"+esc(NAVPICK.n)+"“</div>"+
     row("walk", LMWALK, "Zu Fuß", d!=null ? "ca. "+navMins(d*1.25/1.33)+" Min. · "+fmtDist(d*1.25) : "")+
-    (cbState()==="nosys" ? "" : row("bike", LMBIKE, esc(cbName()), "Station holen, fahren, abgeben"))+
+    (cbState()==="nosys" ? "" : row("bike", LMBIKE, "Fahrrad", (cbName()!=="Leihrad" ? esc(cbName())+" · " : "")+"Station holen, fahren, abgeben"))+
     row("car", LMCAR, "Auto", "Fahrweg mit Abbiegehinweisen")+
     (ext==="nosub" ? "" : row("oepnv", LMSUB, "U-Bahn & Bus", "")+row("ferry", LMFERRY, "Fähre", "NYC Ferry, Staten Island Ferry …"));
-  if(ext!=="noext") h += "<a role=\"menuitem\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&destination="+NAVPICK.la+","+NAVPICK.lo+"&travelmode=walking\"><span class=\"ai lmi\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4h5v5M16 4l-7 7M14 11v5H4V6h5\"/></svg></span><span class=\"cm-t\"><b>In Google Maps öffnen</b></span></a>";
+  if(ext!=="noext") h += "<a class=\"np-ext\" role=\"menuitem\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&destination="+NAVPICK.la+","+NAVPICK.lo+"&travelmode=walking\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4h5v5M16 4l-7 7M14 11v5H4V6h5\"/></svg><span>In Google Maps öffnen</span></a>";   // abgesetzte Kapsel (Ferdinand 09.12.2026)
   jpPopover("nav", btn, h, "navpick");
 }
 // Navigation starten ist eine abgeschlossene Aktion: alle Pop-ups, Detail- und Listenansichten schließen, damit die Navigation sichtbar ist
@@ -29287,7 +29308,7 @@ function endViaPick(){ viaPick = null; legSel = -1; $("pick").hidden = true; $("
    der ganze Tipp wird verschluckt (pointer/touch/mouse/click, auch der Fokus-Abfang der Tastaturlogik), erst der nächste wirkt darunter.
    Am window in der Capture-Phase – läuft damit vor allen document-Abfängen. Pop-ups mit eigenem Hintergrund fangen den Tipp selbst. */
 (function(){
-  var MENUS = "#jpMenu,#mainMenu,#tripMenu,#layers,#laySub,#addMenu", ABOVE = "#dmSpot";   // ABOVE: Ebenen über dem Menü (Demo-Hinweis „Zurück zur Demo“)
+  var MENUS = "#jpMenu,#mainMenu,#tripMenu,#layers,#laySub,#addMenu,.wm-box.addon .wm-addm", ABOVE = "#dmSpot";   // ABOVE: Ebenen über dem Menü (Demo-Hinweis „Zurück zur Demo“)
   var on = false, ended = false, until = 0;
   function open(){ return [].slice.call(document.querySelectorAll(MENUS)).filter(function(m){ return !m.hidden && m.isConnected; }); }
   function eat(e){ e.stopImmediatePropagation(); if(e.cancelable && !/^(touchstart|pointerdown|touchmove|pointermove)$/.test(e.type)) e.preventDefault(); }   // Bewegen nicht verhindern: Wischen scrollt weiter
@@ -31719,9 +31740,11 @@ function sbSync(){
    Keine Vibration (Regel 1 Nr. 9). */
 (function(){
   var bar = $("tabbar"); if(!bar) return; var pid = null, offT = 0;
-  function lensOff(){ clearTimeout(offT); offT = setTimeout(function(){ bar.classList.remove("tlens"); if(typeof tbPillSync==="function") tbPillSync(); }, 140); }
+  var outT = 0;   // .tlout: Schrumpfen läuft wie das Aufblähen 0,6 s (Ferdinand 09.12.2026: „Alles doppelt so langsam“)
+  function lensOff(){ clearTimeout(offT); offT = setTimeout(function(){ clearTimeout(outT); bar.classList.add("tlout"); bar.classList.remove("tlens"); if(typeof tbPillSync==="function") tbPillSync();
+    outT = setTimeout(function(){ bar.classList.remove("tlout"); }, 650); }, 140); }
   bar.addEventListener("pointerdown", function(e){ if(e.button > 0 || reduceMotion) return; var b = e.target.closest && e.target.closest(".tb"), pill = $("tbPill");
-    if(!b || !pill || !pill.classList.contains("ready")) return; pid = e.pointerId; clearTimeout(offT);
+    if(!b || !pill || !pill.classList.contains("ready")) return; pid = e.pointerId; clearTimeout(offT); clearTimeout(outT); bar.classList.remove("tlout");
     pill.style.width = b.offsetWidth+"px"; pill.style.setProperty("--x", b.offsetLeft+"px"); bar.classList.add("tlens"); });
   var up = function(e){ if(pid===null || e.pointerId!==pid) return; pid = null; lensOff(); };
   bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
@@ -32326,15 +32349,15 @@ function kvDropHint(x, y, id){
   var lis = sc ? Array.prototype.slice.call(sc.children) : [], from = lis.length;
   if(g < it.length){ var li = it[g].b, k = lis.indexOf(li); if(k > 0 && lis[k-1].classList.contains("kvp-leg")) k--; from = k; }
   lis.forEach(function(e, i){ var dy = i >= from ? KVGAP : 0; if(+(e.getAttribute("data-kvdy") || 0)!==dy){ if(dy){ e.setAttribute("data-kvdy", dy); e.style.transform = "translateY("+dy+"px)"; } else { e.removeAttribute("data-kvdy"); e.style.transform = ""; } } });
-  var c = kvLiftCard(id), lr = sc ? sc.getBoundingClientRect() : d.r;
+  var c = kvLiftCard(id);
   // B „Tagesfarbe“ (Ferdinand 08.12. 22:23): Plan zart in der Tagesfarbe, die Karte zeigt die künftige Nummer
   var ks = kvStops(), dc = ks ? dayColor(ks.d) : ""; if(dc && P0.style.getPropertyValue("--dc")!==dc){ P0.style.setProperty("--dc", dc); c.style.setProperty("--dc", dc); }
   var nn = c.querySelector(".kvl-n"), sm = c.querySelector(".kvl-t small"), nt = String(g + 1); if(nn && nn.textContent!==nt){ nn.textContent = nt; if(sm) sm.textContent = "wird Stopp "+nt; }
   c.style.left = Math.round(d.r.left + 6)+"px"; c.style.width = Math.round(d.r.width - 12)+"px";
-  // Karte rastet in der Lücke ein (sanft, .kvlift-Übergang) statt halb über dem Eintrag davor zu hängen
-  var gy = yl - 22; if(sc){ var sb = sc.getBoundingClientRect(), base = sb.top + (sc.clientTop || 0) - sc.scrollTop;
-    gy = from < lis.length ? base + lis[from].offsetTop + 1 : (lis.length ? base + lis[lis.length - 1].offsetTop + lis[lis.length - 1].offsetHeight + 1 : yl - 22); }
-  c.style.transform = "translate3d(0,"+Math.round(Math.max(lr.top - 8, Math.min(lr.bottom - 20, gy)))+"px,0)";
+  // Karte folgt dem Finger 1:1 (Ferdinand 09.12.2026, Punkt 4: vorher rastete sie in der Lücke ein und sprang erst beim Wechsel der Stelle);
+  // nur die Einträge gleiten an der passenden Stelle sanft beiseite (wie beim Sortieren im Tagesplan-Bereich)
+  var gy = yl - 22;
+  c.style.transform = "translate3d(0,"+Math.round(Math.max(d.r.top - 30, Math.min(d.r.bottom - 14, gy)))+"px,0)"; // nur grob in der Leiste halten (ganze Fläche, nicht nur die Liste)
   if(!c.classList.contains("kvl-on")) requestAnimationFrame(function(){ c.classList.add("kvl-on"); });
 }
 function kvDropAt(x, y, id){
@@ -32366,6 +32389,56 @@ document.addEventListener("pointerdown", function(e){ if(kvAutoT && e.target.clo
 function kvPoiAt(x, y){ if(!kvBase()) return null;
   if(sel==="poi" && poiSel && hasLoc(poiSel)){ var q = pt(poiSel); if(Math.hypot(q[0]-x, q[1]-y) < 26){ kvPoi = poiSel; return "poi"; } }
   var f = typeof poiAt==="function" ? poiAt(x, y) : null; if(f && f.n){ kvPoi = f; return "poi"; } return null; }
+
+/* ---- Orte in der offenen Tagesleiste verschieben (Ferdinand 09.12.2026, Punkt 5) ----
+   Gedrückt halten (KVLP) hebt den Ort an; er schwebt dann genau wie beim Hineinziehen von der Karte als Karte über dem Finger (kvDropHint),
+   die anderen Einträge gleiten an der passenden Stelle sanft beiseite. Loslassen in der Leiste = neue Stelle. Aus der Leiste herausgezogen
+   zeigt die Karte „Loslassen zum Entfernen“; Loslassen fragt: nach Gemerkt oder löschen (Ferdinand: „Nachfragen, welches“). */
+var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 300 ms, Ferdinand 09.12.2026)
+(function(){
+  var lp = null, eat = 0;
+  function row(t){ if(!t || !t.closest || !kvBase() || t.closest(".kvp-go,.kvp-x,.kvp-add,.kvp-lb,.kvp-seg")) return null;
+    var r = t.closest("#kvPlan .kvp-r[data-id]"); return r && kvCanPlan(r.getAttribute("data-id")) ? r : null; }
+  function lpStop(){ if(lp){ clearTimeout(lp.tm); if(lp.ring) lp.ring.remove(); } lp = null; }
+  // gleiche Rückmeldung wie beim Halten eines Kartenpunkts: Leuchtring unter dem Finger (.lpring.mvring)
+  function lpStart(r, x, y, pid){ lpStop(); var ring = document.createElement("div"); ring.className = "lpring mvring"; ring.style.left = x+"px"; ring.style.top = y+"px"; document.body.appendChild(ring);
+    lp = {r:r, x:x, y:y, pid:pid, ring:ring, sc:(r.closest(".kvp") || {}).scrollTop || 0};
+    lp.tm = setTimeout(function(){ var L = lp; lpStop(); if(!L || ((L.r.closest(".kvp") || {}).scrollTop || 0)!==L.sc) return; lift(L.r, L.x, L.y, L.pid); }, KVLP); }
+  function lift(r, x, y, pid){ var id = r.getAttribute("data-id"); clearTimeout(kvAutoT); kvAutoT = 0;
+    try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
+    KVRD = {id:id, pid:pid, x:x, y:y, out:false}; eat = Date.now() + 600; kvDragOn(true); noSel(); move(x, y); }
+  function outCard(x, y){ var c = kvLiftCard(KVRD.id), d = kvDropRect(); c.classList.add("kvl-out"); c.classList.add("kvl-on");
+    var sm = c.querySelector(".kvl-t small"); if(sm && sm.textContent!=="Loslassen zum Entfernen") sm.textContent = "Loslassen zum Entfernen";
+    var w = d ? d.r.width - 12 : 260; c.style.width = Math.round(w)+"px"; c.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, x - w/2)))+"px";
+    c.style.transform = "translate3d(0,"+Math.round(y - KVLIFT - 22)+"px,0)"; }
+  function move(x, y){ if(!KVRD) return; KVRD.x = x; KVRD.y = y; var d = kvDropRect(), on = kvIn(d, x, y);
+    if(on){ var c0 = $("kvLift"); if(c0 && KVRD.out){ c0.classList.remove("kvl-out"); c0.removeAttribute("data-id"); } KVRD.out = false; kvDropHint(x, y, KVRD.id); }
+    else { if(!KVRD.out){ kvGapClear(); [$("kvPlan")].forEach(function(e){ if(e) e.classList.remove("kvdrop"); }); var dr = document.querySelector("#kvPlan .kvp-r[data-id=\""+KVRD.id+"\"]"); if(dr) dr.classList.add("kv-dragged"); }
+      KVRD.out = true; kvG = null; outCard(x, y); } }
+  function end(cancel){ var R = KVRD; if(!R) return; KVRD = null; kvDragOn(false); eat = Date.now() + 600;
+    if(cancel){ kvDropOff(); return; }
+    if(!R.out){ kvDropAt(R.x, R.y, R.id); kvDropOff(); if(!$("kvPlan").hidden) kvPlanRender(); return; }
+    kvDropOff(); var p = P(R.id), D = dayByKey(dayOf(R.id) || cur); if(!p) return;
+    askChoice("„"+(p.n || "Ort")+"“ aus "+(D ? "Tag "+D.n : "dem Tag")+" entfernen?", "", [
+      {lbl:"Nach Gemerkt", sub:"Bleibt in der Reise", fn:function(){ unplan(R.id); renderAll(); }},
+      {lbl:"Löschen", sub:"Aus der Reise entfernen", cls:"del", fn:function(){ deletePlace(R.id); }}]); }
+
+  document.addEventListener("click", function(e){ if(Date.now() < eat && e.target.closest && e.target.closest("#kvPlan")){ e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("contextmenu", function(e){ if((lp || KVRD) && e.target.closest && e.target.closest("#kvPlan")) e.preventDefault(); });
+  document.addEventListener("selectstart", function(e){ if(lp || KVRD) e.preventDefault(); }, true); // iOS: Halten soll nicht markieren
+  function noSel(){ try { var g = window.getSelection && window.getSelection(); if(g && g.rangeCount) g.removeAllRanges(); } catch(e){} }
+  document.addEventListener("touchstart", function(e){ if(e.touches.length!==1 || KVRD){ lpStop(); return; } var r = row(e.target); if(r) lpStart(r, e.touches[0].clientX, e.touches[0].clientY, "t"); }, {passive:true});
+  document.addEventListener("touchmove", function(e){ var t = e.touches[0];
+    if(KVRD && KVRD.pid==="t"){ if(e.cancelable) e.preventDefault(); move(t.clientX, t.clientY); return; }
+    if(lp && (Math.abs(t.clientX - lp.x) > 8 || Math.abs(t.clientY - lp.y) > 8)) lpStop(); }, {passive:false});
+  document.addEventListener("touchend", function(){ lpStop(); if(KVRD && KVRD.pid==="t") end(false); });
+  document.addEventListener("touchcancel", function(){ lpStop(); if(KVRD && KVRD.pid==="t") end(true); });
+  document.addEventListener("pointerdown", function(e){ if(e.pointerType==="touch" || e.button>0) return; var r = row(e.target); if(r) lpStart(r, e.clientX, e.clientY, e.pointerId); });
+  document.addEventListener("pointermove", function(e){ if(e.pointerType==="touch") return; if(KVRD && KVRD.pid===e.pointerId){ move(e.clientX, e.clientY); return; }
+    if(lp && lp.pid===e.pointerId && (Math.abs(e.clientX - lp.x) > 8 || Math.abs(e.clientY - lp.y) > 8)) lpStop(); });
+  document.addEventListener("pointerup", function(e){ if(e.pointerType==="touch") return; lpStop(); if(KVRD && KVRD.pid===e.pointerId) end(false); });
+  document.addEventListener("scroll", function(e){ if(lp && e.target && e.target.closest && e.target.closest("#kvPlan")) lpStop(); }, true);
+})();
 
 /* ---- Zusammenspiel ---- */
 function kvRender(){ if(!kv()) return; kvCapSync(); kvTopRender(); kvBarRender(); kvLineRender(); kvSelRender(); }
@@ -32411,7 +32484,7 @@ setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==k
 window.addEventListener("resize", function(){ if(kv()){ kvLineRender(); kvPlace(); } });
 // Tipp neben den kompakten Plan schließt ihn (der Tipp wirkt dann nicht weiter)
 document.addEventListener("pointerdown", function(e){ var P0 = $("kvPlan"); if(!P0 || P0.hidden || !e.target.closest) return;
-  if(e.target.closest("#kvPlan,#kvLine,#jpMenu,#lmScrim")) return; kvPlanClose(); }, true);
+  if(e.target.closest("#kvPlan,#kvLine,#jpMenu,#lmScrim,#cfPop")) return; kvPlanClose(); }, true);
 k2Bar();
 /*@@ src/teile/25-symbole-fein.js @@*/
 /* ---------- REGEL Symbole filigran (Ferdinand 08.12.2026, regel-symbole-filigran):

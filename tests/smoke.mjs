@@ -442,6 +442,52 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
   ok(await rp(`$("toast").hidden`), "Nach dem Ablegen erscheint eine Meldung (soll nicht, Aufleuchten reicht)");
   await cdp.detach();
 });
+await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 1:1; Ort gedrückt halten, verschieben, herausziehen fragt Gemerkt/Löschen", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  const ids = async () => rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()`);
+  const o0 = await ids(); ok(o0.split(",").length >= 3, "Zu wenige Stopps im Test: "+o0);
+  // Punkt 4: Karte folgt dem Finger (kvDropHint direkt), auch ohne Wechsel der Ablagestelle
+  await rp(`kvPlanOpen(true); kvDragOn(true); true`); await page.waitForTimeout(300);
+  const r0 = await rp(`(function(){ var r = $("kvPlan").getBoundingClientRect(); return [r.left + 60, r.top + 40 + KVLIFT]; })()`);
+  const ys = [];
+  for(let k = 0; k < 8; k++){ ys.push(await rp(`(function(){ kvDropHint(${r0[0]}, ${r0[1]} + ${k*3}, "${o0.split(",")[0]}"); var c = $("kvLift"); return c ? new DOMMatrix(c.style.transform).m42 : null; })()`)); }
+  ok(ys.every(v => v!=null), "Keine schwebende Karte");
+  ok(ys.every((v, k) => !k || Math.abs((v - ys[k-1]) - 3) <= 1), "Karte folgt dem Finger nicht 1:1 (springt): "+ys.join(","));
+  ok(await rp(`getComputedStyle($("kvLift")).transitionDuration.split(",").every(function(d){ return parseFloat(d)===0; })`), "Karte gleitet hinter dem Finger her (Übergang)");
+  ok(await rp(`parseFloat(getComputedStyle(document.querySelector("#kvPlan .kvp > li")).transitionDuration) > 0`), "Einträge gleiten nicht sanft beiseite");
+  await rp(`kvDropOff(); kvDragOn(false); true`); await page.waitForTimeout(200);
+  // Punkt 5: mit dem Finger (CDP) gedrückt halten → anheben → an den Anfang verschieben
+  const cdp = await page.context().newCDPSession(page);
+  const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y, id:1}]});
+  const rowAt = async (i) => rp(`(function(){ var b = document.querySelectorAll("#kvPlan .kvp-r")[${i}].getBoundingClientRect(); return [b.left + 70, b.top + b.height/2]; })()`);
+  if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
+  const last = o0.split(",").length - 1, a = await rowAt(last), top = await rowAt(0), id = o0.split(",")[last];
+  await T("touchStart", a[0], a[1]); await page.waitForTimeout(650);
+  ok(await rp(`!!KVRD && KVRD.id==="${id}"`), "Gedrückt halten hebt den Ort nicht an");
+  ok(await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-t b")).webkitUserSelect==="none" && getComputedStyle(document.body).webkitUserSelect==="none"`), "Halten/Ziehen in der Tagesleiste kann Text markieren");
+  for(let k = 1; k <= 10; k++){ await T("touchMove", a[0], a[1] + (top[1] - 14 + 52 - a[1])*k/10); await page.waitForTimeout(20); }
+  await page.waitForTimeout(150);
+  ok(await rp(`$("kvPlan").classList.contains("kvdrop") && !!$("kvLift")`), "Beim Verschieben keine Ablage-Stelle/Karte");
+  await T("touchEnd"); await page.waitForTimeout(400);
+  ok((await ids()).split(",")[0]===id, "Ort nicht an den Anfang verschoben: "+await ids());
+  ok(await rp(`!KVRD && !$("kvLift")`), "Verschieben endet nicht sauber");
+  // herausziehen → Rückfrage mit Gemerkt / Löschen
+  if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
+  const b = await rowAt(1), id2 = (await ids()).split(",")[1];
+  await T("touchStart", b[0], b[1]); await page.waitForTimeout(650);
+  const out = await rp(`(function(){ var r = $("kvPlan").getBoundingClientRect(); return [Math.min(innerWidth - 10, r.right + 110), r.bottom + 120]; })()`);
+  for(let k = 1; k <= 10; k++){ await T("touchMove", b[0] + (out[0] - b[0])*k/10, b[1] + (out[1] - b[1])*k/10); await page.waitForTimeout(20); }
+  await page.waitForTimeout(150);
+  ok(await rp(`!!$("kvLift") && $("kvLift").classList.contains("kvl-out")`), "Herausgezogen: Karte zeigt nicht „Entfernen“");
+  await T("touchEnd"); await page.waitForTimeout(300);
+  ok(await visible("#cfPop .cf-card"), "Keine Rückfrage nach dem Herausziehen");
+  await shot("tagesleiste-entfernen");
+  ok(await rp(`/Nach Gemerkt/.test($("cfPop").textContent) && /Löschen/.test($("cfPop").textContent)`), "Rückfrage ohne Gemerkt/Löschen: "+await rp(`$("cfPop").textContent`));
+  ok(await rp(`ord(cur).indexOf("${id2}") > -1`), "Ort schon vor der Bestätigung entfernt");
+  await click("#cfPop [data-ci=\"0\"]"); await page.waitForTimeout(300);
+  ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
+  await cdp.detach();
+});
 await test("Kartenansicht V1: Unterwegs zeigt im kleinen Plan Etappen mit Routenoptionen und startet die Navigation je Stopp", async () => {
   await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
   await click("#kvTop [data-act=tripmode][data-v=view]"); await page.waitForTimeout(400);
@@ -5179,6 +5225,13 @@ await test("Reise nachtragen: Kapsel neben Neue Reise, Name zuerst, Städte/Regi
   ok(await rp(`document.querySelector("#profView .wm-box").classList.contains("addon") && getComputedStyle(document.querySelector("#profView .wm-addm")).opacity==="1"`), "Menü am +-Knopf öffnet nicht");
   ok(await rp(`var b = document.querySelectorAll("#profView .wm-addm button"); b.length===2 && /Neue Reise/.test(b[0].textContent) && /Vergangene Reise/.test(b[1].textContent)`), "Menü: Neue Reise / Vergangene Reise fehlen");
   await shot("nachtragen-weltkarte-plus");
+  // Tipp daneben (auf den Globus) schließt nur das Menü (Ferdinand 09.12.2026, Regel BEWEGUNG.md Block 4 Nr. 3), darunter passiert nichts
+  const gb = await page.locator("#profView #pfMap").boundingBox();
+  await page.mouse.click(gb.x + 40, gb.y + 40); await page.waitForTimeout(300);
+  ok(await rp(`!document.querySelector("#profView .wm-box").classList.contains("addon") && getComputedStyle(document.querySelector("#profView .wm-addm")).pointerEvents==="none" && !$("jpMenu")`), "Tipp auf den Globus schließt das +-Menü nicht (oder löst darunter etwas aus)");
+  ok(await rp(`document.querySelector("#profView .wm-add").getAttribute("aria-expanded")`)==="false", "+-Knopf meldet nach dem Schließen noch offen");
+  await click("#profView .wm-add"); await page.waitForTimeout(250);
+  ok(await rp(`document.querySelector("#profView .wm-box").classList.contains("addon")`), "Menü am +-Knopf öffnet beim zweiten Mal nicht");
   await click("#profView .wm-addm [data-act=rnopen]"); await page.waitForTimeout(450);
   ok(await visible("#rnPop .rn-card"), "Vergangene Reise öffnet „Reise nachtragen“ nicht");
   await rp(`rnClose(); profTab = "mine"; true`);
@@ -5307,6 +5360,8 @@ await test("Suche groß mit Tastatur (Punkte 1+2, 09.12.): Umschaltleiste und Ko
   ok(await drag("#kvSel", 40)===true, "Umschaltleiste: Ziehen nach unten verschiebt die Seite (nicht abgefangen)");
   ok(await drag("#kvSel", -40)===true, "Umschaltleiste: Ziehen nach oben verschiebt die Seite (nicht abgefangen)");
   ok(await rp(`getComputedStyle($("kvSel")).touchAction==="none"`), "Umschaltleiste ohne touch-action:none");
+  ok(await drag("#srchPop input[type=search]", 40)===true, "Textfeld: Ziehen nach unten verschiebt die Ansicht (nicht abgefangen)");
+  ok(await drag("#srchPop input[type=search]", -40)===true, "Textfeld: Ziehen nach oben verschiebt die Ansicht (nicht abgefangen)");
   // Liste mit Inhalt, mittendrin gescrollt: Ziehen bleibt normales Scrollen
   const L = await page.evaluate(() => { const c = document.querySelector("#sheet #body"); const f = document.createElement("div"); f.id = "kbpFill"; f.style.height = "2000px"; c.appendChild(f); c.scrollTop = 200; return c.scrollTop; });
   ok(L > 100, "Liste scrollt im Test nicht: "+L);
@@ -7288,6 +7343,13 @@ await test("Navigation zu U-Bahn- und Citi-Bike-Stationen", async () => {
   ok((await page.locator("#card").innerText()).includes("U-Bahn-Station"), "Stations-Pop-up fehlt");
   await click("#card [data-act=navpick]");
   ok(await page.locator("#jpMenu [data-act=navgo]").count()===3, "Menü zur Station sollte Zu Fuß, Citi Bike und Auto bieten");
+  // „Fahrrad“ statt „Leihrad“/Anbieter, Anbieter klein darunter; „In Google Maps öffnen“ als abgesetzte graue Kapsel, nicht verzerrt (Ferdinand 09.12.2026)
+  const nb = await rp(`(function(){ var b = document.querySelector("#jpMenu [data-act=navgo][data-mode=bike]"); return b ? b.querySelector("b").textContent+"|"+(b.querySelector("small")||{}).textContent : ""; })()`);
+  ok(/^Fahrrad\|Citi Bike · /.test(nb), "Fahrrad-Eintrag falsch: "+nb);
+  const gm = await page.evaluate(() => { const a = document.querySelector("#jpMenu a.np-ext"), cs = a && getComputedStyle(a), sv = a && a.querySelector("svg").getBoundingClientRect(), r = a && a.getBoundingClientRect(), pr = a && a.previousElementSibling.getBoundingClientRect();
+    return a && {d:cs.display, u:cs.textDecorationLine, h:r.height, gap:r.top - pr.bottom, rad:parseFloat(cs.borderTopLeftRadius), bg:cs.backgroundColor, sw:sv.width, sh:sv.height, one:r.height < 50, txt:a.textContent}; });
+  ok(gm && gm.d==="flex" && gm.u==="none" && gm.h >= 40 && gm.h <= 48 && gm.gap >= 6 && gm.rad >= 20 && gm.bg!=="rgba(0, 0, 0, 0)" && Math.abs(gm.sw - 17) < 1 && Math.abs(gm.sh - 17) < 1 && gm.txt==="In Google Maps öffnen", "Google-Maps-Kapsel falsch: "+JSON.stringify(gm));
+  await shot("routen-menue");
   await page.waitForSelector("#jpMenu [data-act=navgo][data-mode=walk]"); await rp(`document.querySelector("#jpMenu [data-act=navgo][data-mode=walk]").click()`);
   await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:5000}).catch(() => {});
   ok(await rp(`NAV && /Bleecker/.test(NAV.tgt.n) && !!NAV.pts`), "Navigation zur U-Bahn-Station startet nicht");
@@ -10572,6 +10634,21 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
     for(let i = 0; i < 40 && (await rp(`CHKB.anim`)); i++) await page.waitForTimeout(50);
     const c2 = await page.evaluate(() => getComputedStyle(document.getElementById("chIn")).caretColor);
     ok(/rgba\(0, 0, 0, 0\)|transparent/.test(c) && !/rgba\(0, 0, 0, 0\)|transparent/.test(c2), "Caret während des Gleitens nicht ausgeblendet oder danach nicht zurück: "+c+" → "+c2); }
+  // 4f) Home-Bildschirm-App (?kbdiag IMG_3397): innerHeight schrumpft mit, die Seite steht schon ganz unten verschoben (sY = offsetTop = 376).
+  //     Schneller Wechsel auf Emoji (Zuwachs nur 14 wie im Protokoll): iOS KANN nicht weiter schieben → die App darf nicht mit der gemerkten Verschiebung rechnen (Feld sonst unter der Tastatur, dann hoch)
+  { await rp(`chPanSave(46); true`);
+    const r = await page.evaluate(async ([h, hk, T]) => { const c = document.querySelector("#chView .ch-comp"), ys = [], se = document.scrollingElement;
+      const def = (o, k, v) => Object.defineProperty(o, k, {configurable:true, get:() => v}), dIH = Object.getOwnPropertyDescriptor(window, "innerHeight"), dSY = Object.getOwnPropertyDescriptor(window, "scrollY");
+      def(window, "innerHeight", hk); def(window, "scrollY", T); def(se, "scrollHeight", hk + T); def(visualViewport, "height", hk); def(visualViewport, "offsetTop", T);
+      visualViewport.dispatchEvent(new Event("resize")); for(let i = 0; i < 30 && window.__rp("CHKB.anim || CHKB.pend"); i++) await new Promise(r => setTimeout(r, 50));
+      const look = () => ys.push(Math.round(c.getBoundingClientRect().bottom - T)); look();
+      def(visualViewport, "height", h); visualViewport.dispatchEvent(new Event("resize"));
+      for(let i = 0; i < 45; i++){ await new Promise(r => requestAnimationFrame(r)); look(); }
+      for(let i = 0; i < 30 && window.__rp("CHKB.anim || CHKB.pend"); i++) await new Promise(r => setTimeout(r, 50)); look();
+      const out = {ys, cur:window.__rp("CHKB.cur"), pan:window.__rp("chPanGet()")};
+      Object.defineProperty(window, "innerHeight", dIH); Object.defineProperty(window, "scrollY", dSY); delete se.scrollHeight; def(visualViewport, "offsetTop", 0); return out; }, [VH - 14, VH, 376]);
+    ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && Math.abs(r.ys[r.ys.length-1] - (VH - 14)) <= 1 && r.cur === VH - 14 + 376 && r.pan === 46,
+      "Schneller Emoji-Wechsel bei ganz unten verschobener Seite: App rechnet mit iOS-Verschiebung, die nicht kommen kann: "+JSON.stringify(r)); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(700);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
@@ -12256,7 +12333,13 @@ await test("Leiste antippen: Glaslinse wie iOS 26 (Kapsel bläht sich auf, gleit
   ok(L.on && L.dx < 3, "Linse nicht unter dem gedrückten Punkt: "+JSON.stringify(L));
   ok(L.k > 1.1, "Linse nicht aufgebläht: "+L.k.toFixed(2));
   ok(+L.glas > .9, "Glasschicht der Linse nicht sichtbar");
-  await page.mouse.up(); await page.waitForTimeout(900);
+  // doppelt so langsam (Ferdinand 09.12.2026): Aufblähen 0,6 s, nach dem Loslassen schrumpft sie ebenfalls in 0,6 s
+  const durIn = await page.evaluate(() => getComputedStyle(document.getElementById("tbPill")).transitionDuration);
+  ok(/^0\.6s/.test(durIn), "Aufblähen nicht 0,6 s: "+durIn);
+  await page.mouse.up(); await page.waitForTimeout(300);
+  const durOut = await page.evaluate(() => ({cls:document.getElementById("tabbar").classList.contains("tlout"), d:getComputedStyle(document.getElementById("tbPill")).transitionDuration}));
+  ok(durOut.cls && /^0\.6s/.test(durOut.d), "Schrumpfen nicht 0,6 s: "+JSON.stringify(durOut));
+  await page.waitForTimeout(600);
   ok(await rp(`profOpen && !$("tabbar").classList.contains("tlens")`), "Nach dem Loslassen: Profil nicht offen oder Linse bleibt");
   await page.waitForFunction(() => { const p = document.getElementById("tbPill"), bar = document.getElementById("tabbar"); return Math.abs(p.getBoundingClientRect().width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth) - 1) < .02; }, null, {timeout:3000}).catch(() => {});
   const k1 = await page.evaluate(() => { const p = document.getElementById("tbPill"), bar = document.getElementById("tabbar"); return {k:p.getBoundingClientRect().width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth), s:getComputedStyle(p).getPropertyValue("--s"), cls:bar.className, tr:getComputedStyle(p).transform, btr:getComputedStyle(bar).transform}; });

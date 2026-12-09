@@ -114,9 +114,11 @@ function sbSync(){
    Keine Vibration (Regel 1 Nr. 9). */
 (function(){
   var bar = $("tabbar"); if(!bar) return; var pid = null, offT = 0;
-  function lensOff(){ clearTimeout(offT); offT = setTimeout(function(){ bar.classList.remove("tlens"); if(typeof tbPillSync==="function") tbPillSync(); }, 140); }
+  var outT = 0;   // .tlout: Schrumpfen läuft wie das Aufblähen 0,6 s (Ferdinand 09.12.2026: „Alles doppelt so langsam“)
+  function lensOff(){ clearTimeout(offT); offT = setTimeout(function(){ clearTimeout(outT); bar.classList.add("tlout"); bar.classList.remove("tlens"); if(typeof tbPillSync==="function") tbPillSync();
+    outT = setTimeout(function(){ bar.classList.remove("tlout"); }, 650); }, 140); }
   bar.addEventListener("pointerdown", function(e){ if(e.button > 0 || reduceMotion) return; var b = e.target.closest && e.target.closest(".tb"), pill = $("tbPill");
-    if(!b || !pill || !pill.classList.contains("ready")) return; pid = e.pointerId; clearTimeout(offT);
+    if(!b || !pill || !pill.classList.contains("ready")) return; pid = e.pointerId; clearTimeout(offT); clearTimeout(outT); bar.classList.remove("tlout");
     pill.style.width = b.offsetWidth+"px"; pill.style.setProperty("--x", b.offsetLeft+"px"); bar.classList.add("tlens"); });
   var up = function(e){ if(pid===null || e.pointerId!==pid) return; pid = null; lensOff(); };
   bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
