@@ -14775,7 +14775,7 @@ await test("Kartenansicht (Punkt 1): Suche und Tagesplan öffnen flüssig – Au
   for(const sel of ["#sheetOpen", "#kvSrch", "#sheetOpen", "#kvSrch"]){
     await rp(`closeMenus(); if(typeof closeSearch==="function") closeSearch(true); setSheet("min"); 1`); await page.waitForTimeout(1200);
     const r = await page.evaluate(async (sel) => { const st = []; const sh = document.getElementById("sheet"), ks = document.getElementById("kvSel"), c = document.getElementById("ctrl");
-      const f = () => ({s:sh.getBoundingClientRect().top, k:ks.hidden ? null : ks.getBoundingClientRect().top, kh:ks.offsetHeight, c:c.style.visibility==="hidden" ? null : c.getBoundingClientRect().bottom, ca:c.getAnimations().length});
+      const f = () => ({s:sh.getBoundingClientRect().top, k:ks.hidden ? null : ks.getBoundingClientRect().top, kc:ks.hidden ? null : Math.round(ks.getBoundingClientRect().left + ks.getBoundingClientRect().width/2 - innerWidth/2), kh:ks.offsetHeight, c:c.style.visibility==="hidden" ? null : c.getBoundingClientRect().bottom, ca:c.getAnimations().length});
       const f0 = f(); document.querySelector(sel).click(); st.push(f());
       for(let i = 0; i < 50; i++){ await new Promise(r => requestAnimationFrame(r)); st.push(f()); } return {f0, st}; }, sel);
     const S = r.st, moving = S.filter((x, i) => i && Math.abs(x.s - S[i-1].s) > 0.5);
@@ -14785,6 +14785,9 @@ await test("Kartenansicht (Punkt 1): Suche und Tagesplan öffnen flüssig – Au
     // Auswahl-Kapsel: fester Abstand zur Oberkante des Bereichs in jedem Bild (fährt mit, hinkt nicht)
     const gaps = S.filter(x => x.k!=null).map(x => Math.round(x.s - x.k - x.kh));
     ok(gaps.length > 10 && Math.max(...gaps) - Math.min(...gaps) <= 2, sel+": Kapsel hält keinen festen Abstand zum Bereich: "+gaps.join(" "));
+    // Kapsel bleibt in jedem Bild mittig (Fehler v983: transform der Fahrt ersetzte translateX(-50%) → rechtsbündig, Sprung am Ende)
+    const offc = S.filter(x => x.kc!=null && Math.abs(x.kc) > 2).map(x => x.kc);
+    ok(!offc.length, sel+": Kapsel nicht mittig während der Fahrt: "+offc.slice(0, 8).join(" "));
   }
   await shot("kartenansicht-oeffnen-mitlaeufer");
 });
