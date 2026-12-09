@@ -278,8 +278,10 @@ await test("Navigationsleiste unten: Kapsel über dem Home-Balken, Bereiche ende
   ok(!(await page.evaluate(() => document.body.classList.contains("nbo"))), "Kapsel bleibt nach dem Schließen klein");
   // Suche (Bereich in eigener Fläche) und Kategorie wählen (Pop-up mit Kopf): enden über der Kapsel mit 8 px Rand
   await rp(`openSearch(false); true`);
-  await page.waitForFunction(([H, lift]) => { const r = document.querySelector("#srchPop > .ag-card").getBoundingClientRect(); return Math.abs(r.bottom - (H - lift)) <= 2; }, [H, lift], {timeout:5000}).catch(() => {});
-  let c = await box("#srchPop > .ag-card");
+  // Neubau 09.12.: in der Kartenansicht ist die Suche Inhalt des Bereichs #sheet – dessen Unterkante (ohne Verschiebung) zählt
+  const KS = await rp(`$("srchPop").classList.contains("kvsr")`);
+  if (!KS) await page.waitForFunction(([H, lift]) => { const r = document.querySelector("#srchPop > .ag-card").getBoundingClientRect(); return Math.abs(r.bottom - (H - lift)) <= 2; }, [H, lift], {timeout:5000}).catch(() => {});
+  let c = KS ? await page.evaluate(() => { const s = document.getElementById("sheet"), r = s.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(s).transform); return {t:Math.round(r.top), b:Math.round(r.bottom - m.m42), l:Math.round(r.left), r:Math.round(r.right), w:Math.round(r.width)}; }) : await box("#srchPop > .ag-card");
   ok(Math.abs(c.b - (H - lift)) <= 2 && c.l===8, "Suche endet nicht über der Kapsel: "+JSON.stringify(c)+" lift "+lift);
   ok(await page.evaluate(() => getComputedStyle(document.getElementById("tabbar")).opacity)==="1", "Kapsel bei offener Suche unsichtbar");
   await rp(`closeSearch(); true`); await page.waitForTimeout(600);
@@ -5630,7 +5632,7 @@ await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, 
 await test("Hohe Stufe über der Leiste: Pop-ups (Tag wählen, Reise, Ort hinzufügen) liegen trotzdem über dem Bereich", async () => {
   await seed();
   await rp(`setTripMode("edit"); tab = "day"; renderSheet(); setSheet("full"); true`); await page.waitForTimeout(1300);
-  for(const [name, open, sel] of [["Tag wählen", `openDayPop(); true`, "#catPop .pop-card"], ["Reise", `document.querySelector("#k2trip").click(); true`, "#tripMenu"], ["Ort hinzufügen", `openSearch(true, cur); true`, "#srchPop"]]){
+  for(const [name, open, sel] of [["Tag wählen", `openDayPop(); true`, "#catPop .pop-card"], ["Reise", `document.querySelector("#k2trip").click(); true`, "#tripMenu"], ["Ort hinzufügen", `openSearch(true, cur); true`, "#srchPop .ag-card"]]){
     await rp(open); await page.waitForTimeout(1000);
     const r = await rp(`(function(){ var el = document.querySelector(${JSON.stringify(sel)}); if(!el || !el.offsetWidth) return "nicht offen"; var b = el.getBoundingClientRect(), e = document.elementFromPoint(b.left + b.width/2, b.top + b.height/2); return e && el.contains(e) ? "ok" : "verdeckt von "+(e && ((e.closest("[id]")||{}).id)+" "+getComputedStyle(el).zIndex+" "+Math.round(b.top)+" "+Math.round(b.height)); })()`);
     ok(r==="ok", name+": "+r);
