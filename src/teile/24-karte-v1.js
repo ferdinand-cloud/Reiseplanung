@@ -368,6 +368,8 @@ function kvPoiAt(x, y){ if(!kvBase()) return null;
    Gedrückt halten (KVLP) hebt den Ort an; er schwebt dann genau wie beim Hineinziehen von der Karte als Karte über dem Finger (kvDropHint),
    die anderen Einträge gleiten an der passenden Stelle sanft beiseite. Loslassen in der Leiste = neue Stelle. Aus der Leiste herausgezogen
    zeigt die Karte „Loslassen zum Entfernen“; Loslassen fragt: nach Gemerkt oder löschen (Ferdinand: „Nachfragen, welches“). */
+var KVRM = null; // offenes Menü an der Zeile (Rückfrage Entfernen)
+function kvRmClose(){ var M = KVRM; KVRM = null; if(!M) return; document.removeEventListener("keydown", M.key, true); M.el.remove(); if(M.r) M.r.classList.remove("kvrm-src"); if(M.back) M.back(); }
 var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 300 ms, Ferdinand 09.12.2026)
 (function(){
   var lp = null, eat = 0;
@@ -392,13 +394,36 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
   function end(cancel){ var R = KVRD; if(!R) return; KVRD = null; kvDragOn(false); eat = Date.now() + 600;
     if(cancel){ kvDropOff(); return; }
     if(!R.out){ kvDropAt(R.x, R.y, R.id); kvDropOff(); if(!$("kvPlan").hidden) kvPlanRender(); return; }
-    kvDropOff(); kvRowAsk(R.id); }
-  // gleiche Rückfrage für Herausziehen und Wischen von rechts nach links (Ferdinand 09.12.2026: Löschen = überall rechts→links)
-  function kvRowAsk(id, back){ var p = P(id), D = dayByKey(dayOf(id) || cur); if(!p){ if(back) back(); return; }
-    askChoice("„"+(p.n || "Ort")+"“ aus "+(D ? "Tag "+D.n : "dem Tag")+" entfernen?", "", [
-      {lbl:"Nach Gemerkt", sub:"Bleibt in der Reise", fn:function(){ unplan(id); renderAll(); }},
-      {lbl:"Löschen", sub:"Aus der Reise entfernen", cls:"del", fn:function(){ deletePlace(id); }}]);
-    if(back){ var cf = $("cfPop"), mo = new MutationObserver(function(){ if(cf.hidden){ mo.disconnect(); back(); } }); mo.observe(cf, {attributes:true, attributeFilter:["hidden"]}); } }
+    kvDropOff(); kvRowAsk(R.id, null, {y:R.y}); }
+  /* gleiche Rückfrage für Herausziehen und Wischen von rechts nach links (Ferdinand 09.12.2026: Löschen = überall rechts→links).
+     Aussehen = Entwurf C „Menü an der Zeile“ (Ferdinand 09.12.2026): die Zeile hebt sich an ihrer Stelle an (aus der Lage, an der sie
+     losgelassen/hingewischt wurde, federnd auf 108 % mit Schatten), der Rest wird dunkler, das Glas-Menü federt direkt darunter
+     (oder darüber, wenn unten kein Platz ist) aus der Zeile. Schließen sofort (BEWEGUNG 1 Nr. 4). from: {y} Finger beim Loslassen, {dx} Wischweg. */
+  function kvRowAsk(id, back, from){ var p = P(id), D = dayByKey(dayOf(id) || cur); if(!p){ if(back) back(); return; }
+    kvRmClose(); var r = document.querySelector("#kvPlan .kvp-r[data-id=\""+id+"\"]"), st = r && r.querySelector(".kvp-st");
+    var rr = st ? st.getBoundingClientRect() : null; if(st && from && from.dx) rr = r.getBoundingClientRect();
+    if(!rr || !rr.width){ var w0 = Math.min(330, innerWidth - 24); rr = {left:(innerWidth - w0)/2, width:w0, height:42, top:Math.max(80, Math.min(innerHeight - 260, ((from && from.y) || innerHeight/2) - 21))}; }
+    var el = document.createElement("div"); el.id = "kvRm"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    var ttl = "Aus "+(D ? "Tag "+D.n : "dem Tag")+" entfernen"; el.setAttribute("aria-label", "„"+(p.n || "Ort")+"“ aus "+(D ? "Tag "+D.n : "dem Tag")+" entfernen?");
+    var it = function(k, t, sub, icn, cls){ return "<button type=\"button\" class=\"kvrm-i"+(cls ? " "+cls : "")+"\" data-k=\""+k+"\"><span>"+esc(t)+(sub ? "<small>"+esc(sub)+"</small>" : "")+"</span>"+(icn ? ic(icn) : "")+"</button>"; };
+    el.innerHTML = "<div class=\"kvrm-dim\"></div><div class=\"kvrm-lift\" aria-hidden=\"true\"></div><div class=\"kvrm-m\"><p class=\"kvrm-t\">"+esc(ttl)+"</p>"+
+      it("gm", "Nach Gemerkt", "Bleibt in der Reise", "save")+"<i class=\"kvrm-sep\"></i>"+it("del", "Löschen", "Aus der Reise entfernen", "del", "del")+"<i class=\"kvrm-gap\"></i>"+it("no", "Abbrechen", "", "", "no")+"</div>";
+    var lf = el.querySelector(".kvrm-lift");
+    if(st){ var cl = st.cloneNode(true); cl.removeAttribute("data-act"); cl.removeAttribute("style"); cl.style.setProperty("--dc", st.style.getPropertyValue("--dc")); cl.setAttribute("tabindex", "-1"); lf.appendChild(cl); }
+    else lf.innerHTML = "<span class=\"kvp-st\" style=\"--dc:"+(D ? dayColor(D) : "#3b6fd8")+"\"><span class=\"kvp-n\">·</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b></span></span>";
+    lf.style.left = Math.round(rr.left)+"px"; lf.style.top = Math.round(rr.top)+"px"; lf.style.width = Math.round(rr.width)+"px";
+    lf.style.setProperty("--kx", Math.round(-((from && from.dx) || 0))+"px");
+    lf.style.setProperty("--ky", Math.round(from && from.y!=null && !from.dx ? from.y - (rr.top + rr.height/2) : 0)+"px");
+    document.body.appendChild(el); if(r) r.classList.add("kvrm-src");
+    var m = el.querySelector(".kvrm-m"), mh = m.offsetHeight, mw = m.offsetWidth, g = rr.height * .04 + 8, sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0;
+    var below = rr.top + rr.height + g + mh <= innerHeight - sab - 10, top = below ? rr.top + rr.height + g : Math.max(10, rr.top - g - mh);
+    m.style.left = Math.round(Math.max(10, Math.min(innerWidth - mw - 10, rr.left + 6)))+"px"; m.style.top = Math.round(top)+"px"; if(!below) m.classList.add("up");
+    KVRM = {id:id, el:el, r:r, back:back, key:function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); kvRmClose(); } }};
+    document.addEventListener("keydown", KVRM.key, true);
+    el.addEventListener("click", function(ev){ ev.stopPropagation(); var b = ev.target.closest(".kvrm-i"), k = b && b.getAttribute("data-k");
+      if(!b && ev.target.closest(".kvrm-m")) return; kvRmClose();
+      if(k==="gm"){ unplan(id); renderAll(); } else if(k==="del") deletePlace(id); });
+    el.setAttribute("tabindex", "-1"); try { el.focus({preventScroll:true}); } catch(e){} }
   /* Wischen von rechts nach links auf einem Ort der Leiste: Zeile folgt dem Finger, dahinter gedämpft rot „Entfernen“; über die Wisch-Schwelle
      (Hälfte oder Schwung, wischGo) → Rückfrage; Abbrechen oder Entscheidung → Zeile gleitet zurück. Nach rechts passiert nichts. */
   var sw = null;
@@ -408,7 +433,8 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
   function swEnd(){ var S0 = sw; sw = null; if(!S0 || !S0.on) return; eat = Date.now() + 400;
     var back = function(){ S0.st.style.transition = "transform .3s "+EASE.sheet; S0.st.style.transform = ""; S0.r.classList.remove("far");
       setTimeout(function(){ S0.st.style.transition = ""; S0.r.classList.remove("kvsw"); }, 320); };
-    if(wischGo(S0.dx, S0.r.offsetWidth, S0.v)){ S0.st.style.transition = "transform .2s "+EASE.sheet; S0.st.style.transform = "translate3d("+(-S0.r.offsetWidth)+"px,0,0)"; kvRowAsk(S0.r.getAttribute("data-id"), back); }
+    if(wischGo(S0.dx, S0.r.offsetWidth, S0.v)){ var dx = S0.dx; S0.st.style.transition = "none"; S0.st.style.transform = ""; S0.r.classList.remove("far", "kvsw"); void S0.st.offsetWidth; S0.st.style.transition = "";
+      kvRowAsk(S0.r.getAttribute("data-id"), null, {dx:dx}); }
     else back(); }
 
   document.addEventListener("click", function(e){ if(Date.now() < eat && e.target.closest && e.target.closest("#kvPlan")){ e.stopPropagation(); e.preventDefault(); } }, true);
@@ -474,5 +500,5 @@ setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==k
 window.addEventListener("resize", function(){ if(kv()){ kvLineRender(); kvPlace(); } });
 // Tipp neben den kompakten Plan schließt ihn (der Tipp wirkt dann nicht weiter)
 document.addEventListener("pointerdown", function(e){ var P0 = $("kvPlan"); if(!P0 || P0.hidden || !e.target.closest) return;
-  if(e.target.closest("#kvPlan,#kvLine,#jpMenu,#lmScrim,#cfPop")) return; kvPlanClose(); }, true);
+  if(e.target.closest("#kvPlan,#kvLine,#jpMenu,#lmScrim,#cfPop,#kvRm")) return; kvPlanClose(); }, true);
 k2Bar();
