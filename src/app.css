@@ -8171,12 +8171,12 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 /* ===== Entdecken: Videos (Punkt 8, Ferdinand 09.12.2026) – Tippen = Pause/Weiter, Symbol kurz in der Mitte, Ton-Knopf darunter ===== */
 .dc-reel .dc-ph .dc-vid{position:relative;flex:0 0 100%;width:100%;height:100%;scroll-snap-align:center;background:#000;-webkit-tap-highlight-color:transparent}
 .dc-vid video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.dc-vsym{position:absolute;left:50%;top:calc(50% - 24px);width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+.dc-vsym{position:absolute;left:50%;top:calc(var(--vy,40%) - 34px);width:68px;height:68px;margin-left:-34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
   background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transform:scale(.8);pointer-events:none}
 .dc-vsym svg{width:30px;height:30px}
 .dc-vsym.show{animation:dcVsym .75s cubic-bezier(.32,.72,0,1) both}
 @keyframes dcVsym{0%{opacity:0;transform:scale(.8)}18%{opacity:1;transform:scale(1)}65%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
-.dc-vsnd{position:absolute;left:50%;top:calc(50% + 26px);width:36px;height:36px;margin-left:-18px;border:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+.dc-vsnd{position:absolute;left:50%;top:calc(var(--vy,40%) + 42px);width:36px;height:36px;margin-left:-18px;border:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
   color:#fff;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dc-vsnd svg{width:19px;height:19px}
 .dc-vsnd:active{transform:scale(.92)}

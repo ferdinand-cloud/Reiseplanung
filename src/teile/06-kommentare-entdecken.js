@@ -630,6 +630,7 @@ function dcFs(on, now){
   [].forEach.call(document.querySelectorAll("#dcView .dc-fs"), function(x){ x.setAttribute("aria-label", on ? "Vollbild beenden" : "Vollbild"); });
   if(!f) return;
   f.scrollTop = i * f.clientHeight; DCI = i;   // derselbe Beitrag bleibt stehen
+  dcVidPlace();
   var d = y0 - f.getBoundingClientRect().top;
   if(now || !d || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   // Feed gleitet von seiner alten Lage an die neue (nur transform, BEWEGUNG.md Block 1 Nr. 5)
@@ -690,6 +691,9 @@ function dcVidSync(){
     if(on && v.paused){ var p = v.play(); if(p && p.catch) p.catch(function(){}); }
     else if(!on && !v.paused) v.pause(); });
 }
+// Symbol + Ton-Knopf mittig in der FREIEN Fotofläche (zwischen Oberkante und Text unten), nicht in der Mitte der ganzen Karte – sonst liegt der Knopf auf dem Text
+function dcVidPlace(){ var f = $("dcFeed"); if(!f) return; f.querySelectorAll(".dc-vid").forEach(function(w){ var inf = w.closest(".dc-rc").querySelector(".dc-info"), a = w.getBoundingClientRect(); if(!inf || !a.height) return;
+  var free = Math.min(a.height, inf.getBoundingClientRect().top - a.top); w.style.setProperty("--vy", Math.max(44, Math.round(free/2 - 22))+"px"); }); }
 function dcVidSym(w, kind){ var s = w.querySelector(".dc-vsym"); s.innerHTML = DCVI[kind]; s.classList.remove("show"); void s.offsetWidth; s.classList.add("show"); }
 function dcVidTap(w){ var el = w.closest(".dc-reel"), k = el && el.getAttribute("data-k"), v = w.querySelector("video"); if(!k) return;
   if(v.paused){ DCVP[k] = 0; v.muted = !DCSND; var p = v.play(); if(p && p.catch) p.catch(function(){}); dcVidSym(w, "play"); }
@@ -699,7 +703,7 @@ function dcVidSnd(b){ DCSND = !DCSND; var f = $("dcFeed"); if(f) f.querySelector
 document.addEventListener("visibilitychange", function(){ if(typeof dcVidSync==="function") dcVidSync(); });
 function dcReelEl(key){ var f = $("dcFeed"); if(!f) return null; var a = f.querySelectorAll(".dc-reel"); for(var i = 0; i < a.length; i++) if(a[i].getAttribute("data-k")===key) return a[i]; return null; }
 function dcReelRefresh(key){ if(!dcPage) return; var el = dcReelEl(key), r = DCL.filter(function(x){ return x.key===key; })[0]; if(!el || !r) return;
-  el.querySelector(".dc-side").innerHTML = dcSideHTML(r); var inf = el.querySelector(".dc-info"); inf.innerHTML = dcInfoHTML(r); inf.classList.toggle("open", !!DCX[key]); dcClampChk(el); }
+  el.querySelector(".dc-side").innerHTML = dcSideHTML(r); var inf = el.querySelector(".dc-info"); inf.innerHTML = dcInfoHTML(r); inf.classList.toggle("open", !!DCX[key]); dcClampChk(el); if(el.querySelector(".dc-vid")) dcVidPlace(); }
 // nur der sichtbare Vorschlag und seine Nachbarn tragen Fotos (Speicher auf dem iPhone)
 function dcFill(){
   var f = $("dcFeed"); if(!f) return; var h = Math.max(1, f.clientHeight), idx = Math.round(f.scrollTop / h); DCI = idx;
@@ -708,7 +712,7 @@ function dcFill(){
     else if(!near && ph.hasAttribute("data-on")){ ph.innerHTML = ""; ph.removeAttribute("data-on"); } });
   f.querySelectorAll(".dc-reel").forEach(function(el, i){ if(Math.abs(i - idx) <= 1) dcClampChk(el); });
   [idx, idx+1].forEach(function(i){ if(DCL[i]) spotLoad(DCL[i]); });
-  dcVidSync();
+  dcVidPlace(); dcVidSync();
 }
 function renderDc(){
   var el = $("dcView"); if(!el || (SWP.keep==="dcView" && el.firstChild)) return;

@@ -11578,8 +11578,10 @@ await test("Entdecken Videos (Punkt 8): Beispielvideo läuft stumm nur im sichtb
   await page.waitForFunction(() => { const v = document.querySelector("#dcView .dc-vid video"); return v && !v.paused && v.currentTime > 0.2; }, null, {timeout:6000}).catch(() => {});
   let s = await st(); ok(s && !s.p && s.m, "Video läuft nicht stumm im sichtbaren Beitrag: "+JSON.stringify(s));
   const L = await page.evaluate(() => { const w = document.querySelector("#dcView .dc-vid").getBoundingClientRect(), b = document.querySelector("#dcView .dc-vsnd").getBoundingClientRect(), y = document.querySelector("#dcView .dc-vsym").getBoundingClientRect();
-    return {bx:Math.round(b.left + b.width/2 - (w.left + w.width/2)), below:Math.round(b.top - y.bottom), bw:Math.round(b.width), sym:Math.round(y.left + y.width/2 - (w.left + w.width/2))}; });
+    const inf = document.querySelector("#dcView .dc-vid").closest(".dc-rc").querySelector(".dc-info").getBoundingClientRect();
+    return {bx:Math.round(b.left + b.width/2 - (w.left + w.width/2)), below:Math.round(b.top - y.bottom), bw:Math.round(b.width), sym:Math.round(y.left + y.width/2 - (w.left + w.width/2)), gap:Math.round(inf.top - b.bottom), top:Math.round(y.top - w.top)}; });
   ok(Math.abs(L.bx) <= 2 && Math.abs(L.sym) <= 2 && L.below >= 4 && L.below <= 30 && L.bw <= 40, "Ton-Knopf nicht mittig unter dem Symbol: "+JSON.stringify(L));
+  ok(L.gap >= 8 && L.top >= 8, "Symbol/Ton-Knopf nicht in der freien Fotofläche (liegt auf dem Text): "+JSON.stringify(L));
   // Tippen pausiert, Symbol erscheint kurz und verschwindet wieder
   await page.locator("#dcView .dc-vid").first().click({position:{x:120, y:200}}); await page.waitForTimeout(150);
   s = await st(); ok(s.p, "Tippen pausiert nicht");
