@@ -13196,6 +13196,26 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   await rp(`closeSearch()`);
 });
 
+await test("Regel BEWEGUNG.md Block 3: Seite darunter einheitlich 12 % dunkler (Pfeil, Zurückwischen, Chat), Chat-Zurückwischen mit gemeinsamer Wisch-Schwelle", async () => {
+  const a = await rp(`(function(){ var r = {}; var d = document.createElement("div"); d.className = "swb-dim"; document.body.appendChild(d);
+    r.swb = getComputedStyle(d).backgroundColor; d.remove();
+    var u = document.createElement("div"); u.className = "ch-under"; u.style.setProperty("--d", "1"); var i = document.createElement("i"); i.className = "ch-udim"; u.appendChild(i); document.body.appendChild(u);
+    r.ch = +getComputedStyle(i).opacity; r.chf = getComputedStyle(u).filter; u.remove();
+    r.under = 1 - UNDER_B; r.ws = wischGo(200, 390, .1) && !wischGo(150, 390, .1) && wischGo(40, 390, .5); return JSON.stringify(r); })()`);
+  const r = JSON.parse(a);
+  ok(/0\.12\)$/.test(r.swb), "Zurückwischen dunkelt nicht 12 %: "+r.swb);
+  ok(Math.abs(r.ch - .12) < .005, "Chat-Unterlage dunkelt nicht 12 %: "+r.ch);
+  ok(r.chf==="none", "Chat-Unterlage nutzt filter: "+r.chf);
+  ok(Math.abs(r.under - .12) < .005, "Seite von rechts: darunter nicht 12 % dunkler: "+r.under);
+  ok(r.ws, "wischGo: halber Weg / Schwung stimmt nicht");
+});
+
+await test("Regel BEWEGUNG.md Block 8: Lade-Zeichen atmen ruhig statt zu kreiseln (Anmelden, Standort)", async () => {
+  const a = await rp(`(function(){ var L = []; ["<i class='ldspin'></i>", "<p class='loc-st'><i class='spin'></i></p>"].forEach(function(h){ var d = document.createElement("div"); d.innerHTML = h; document.body.appendChild(d);
+    var i = d.querySelector("i"), cs = getComputedStyle(i); L.push(cs.animationName+"|"+cs.borderTopWidth); d.remove(); }); return L.join(","); })()`);
+  ok(a.split(",").every(x => x==="skBreath|0px"), "Lade-Zeichen drehen noch: "+a);
+});
+
 await test("Regel: Zurückwischen auf Vollbildseiten – Chat-Info und Unterseite, fremdes Profil, Reiseseite, Konto und Unterseite, Planer und Unterseite; Seite darunter weicht ~30 % aus und kommt mit dem Finger zurück, Abbruch stellt wieder her", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);

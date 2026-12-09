@@ -5928,7 +5928,7 @@ html,body{-webkit-tap-highlight-color:transparent}
 body.swb-q *,body.swb-q *::before,body.swb-q *::after{transition:none!important;animation:none!important}
 .swb-gh{position:fixed;pointer-events:none!important;will-change:translate;box-shadow:-10px 0 28px rgba(0,0,0,.22)}
 .swb-gh.swb-end{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}
-.swb-dim{position:fixed;inset:0;background:rgba(0,0,0,.14);pointer-events:none}
+.swb-dim{position:fixed;inset:0;background:rgba(0,0,0,.12);pointer-events:none}
 .swb-dim.swb-end{transition:opacity .22s ease}
 /* Chat aus dem Profil: darunter liegt das Profil (Bild, chUnder), beim Zurück schiebt sich der Chat über dem Profil nach rechts weg */
 .ch-under.ch-unpf{padding:0}
@@ -6381,9 +6381,9 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 .ch-send svg.ch-plane{transform:translate(-1px,1px)}
 /* Seite unter dem Chat: kein filter (sonst keine Glas-Unschärfe im Kopf), Abdunkeln über .ch-udim (chUDim) */
 .ch-under,.ch-under.ch-slund{filter:none!important;animation:none}
-.ch-under>.ch-udim{position:fixed;inset:0;z-index:5;background:#000;opacity:calc(var(--d,1) * .14);pointer-events:none}
+.ch-under>.ch-udim{position:fixed;inset:0;z-index:5;background:#000;opacity:calc(var(--d,1) * .12);pointer-events:none}
 .ch-under.ch-slund>.ch-udim{animation:chUDim var(--slide,.5s) ease both}
-@keyframes chUDim{from{opacity:0}to{opacity:.14}}
+@keyframes chUDim{from{opacity:0}to{opacity:.12}}
 .ch-under.ch-unmap>.ch-udim{display:none}
 /* ---------- Zielseite (07-ziele-suche.js, statt Ziel-Pop-up): Aufbau der Reiseseite ---------- */
 .chi.rsp.zsp{z-index:62}
@@ -7998,6 +7998,9 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
   body.k2e.kvcap #body > .wtop .search input{padding-left:44px}
   body.k2e.kvcap #body > .wtop .search input:focus,body.k2e.kvcap #body > .wtop .search input:focus-visible{outline:none;box-shadow:none}
 }
+/* BEWEGUNG.md Block 8 Nr. 1 (Ferdinand 09.12.2026): Laden ohne Kreisel – die kleinen Lade-Zeichen („Lade deine Reisen …“, Standort, Speicher)
+   atmen ruhig wie das Skelett (skBreath 1,6 s) statt sich zu drehen. */
+.ldspin,.loc-st .spin{border:0 !important;border-radius:50% !important;background:color-mix(in srgb,currentColor 38%,transparent) !important;opacity:1 !important;animation:skBreath 1.6s ease-in-out infinite alternate !important}
 /*@@ ende @@*/
 </style>
 </head>
@@ -14031,7 +14034,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
     if(under) under.style.setProperty("--d", Math.max(0, 1 - dx / innerWidth).toFixed(3)); }
   document.addEventListener("touchmove", onMove, {passive:false, capture:true});
-  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = !cancel && (dx > w * 0.33 || (v > 0.45 && dx > 50));
+  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = !cancel && wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung
     var c = conv, u = under; if(!c){ reset(); return; }
     c.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; c.style.translate = (go ? w : 0)+"px 0"; if(u) u.style.setProperty("--d", go ? "0" : "1");
     setTimeout(function(){ if(go){ chSwOn = false; conv = under = null; chBackToList(false, true); } else reset(); }, 230); }

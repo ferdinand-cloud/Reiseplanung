@@ -39,7 +39,6 @@ So ist die Datei aufgebaut:
 10. **Zucken wird gemessen, nicht geraten:** Bewegung Bild für Bild aufzeichnen (rAF-Messung der Lage je Element), dann beheben. „Fertig“ erst nach Prüfung im iPhone-Format auf der Live-Seite.
 
 **Im Code:** Kurven `EASE` in `26-effekte.js`; `reduceMotion`; `settle()`/`unrest()` und `upPre` in `01-grund.js`. Neue Namen in `26-effekte.js` vorher mit `grep -n "var NAME\|function NAME" src/teile/*.js` prüfen (Kollisionen). Endlose Animationen filtern Tests über `iterations===Infinity`.
-**Offen:** Beim Rauswischen aus dem offenen Chat dunkelt die Seite darunter noch per `filter:brightness` ab (`.ch-under` in `app.css`), entgegen Regel 5. Umbau auf eine Schicht mit `opacity` steht aus.
 
 ---
 
@@ -70,7 +69,7 @@ So ist die Datei aufgebaut:
 8. **Reise öffnen:** Die Kachel wächst zur Reiseseite und schrumpft beim Schließen zurück. Ein Profil, das man aus einem Profilbild öffnet, kommt nur von rechts (kein fliegendes Bild).
 9. **Bewusst kein Wischen:** im Chat nicht zum nächsten Chat (links = antworten, rechts = zurück) und im Tagesplan nicht zum nächsten Tag. Der Tageswechsel geht per Tipp, dann schiebt der Tag aus seiner Richtung herein (Folgetag von rechts).
 
-**Im Code:** `swbAdd` in `21-zurueckwischen.js` (neue Vollbildseiten dort eintragen + Test „Regel: Zurückwischen auf Vollbildseiten …“); Verlauf `pgFrom`/`pgBack`, `RETW`, `mapSnap` (neue Bereiche über `[hidden]` direkt unter `body`, dann greift `RETW`); Seitenwischen `21b-seitenwischen.js` (neue Leisten-Seite: `SWP_PG` + `SWP_R`, Zeichenfunktion prüft `SWP.keep`); Seite darunter `underAnim`/`UNDER_X` in `26-effekte.js`; Schwelle `wischGo`/`WISCH` in `26-effekte.js`.
+**Im Code:** `swbAdd` in `21-zurueckwischen.js` (neue Vollbildseiten dort eintragen + Test „Regel: Zurückwischen auf Vollbildseiten …“); Verlauf `pgFrom`/`pgBack`, `RETW`, `mapSnap` (neue Bereiche über `[hidden]` direkt unter `body`, dann greift `RETW`); Seitenwischen `21b-seitenwischen.js` (neue Leisten-Seite: `SWP_PG` + `SWP_R`, Zeichenfunktion prüft `SWP.keep`); Seite darunter `underAnim`/`UNDER_X`/`UNDER_B` in `26-effekte.js`, beim Zurückwischen `.swb-dim`, im Chat `.ch-udim` (alle 12 %, Test „Regel BEWEGUNG.md Block 3 …“); Schwelle `wischGo`/`WISCH` in `26-effekte.js`.
 
 ---
 
@@ -147,8 +146,7 @@ So ist die Datei aufgebaut:
 12. **Glas:** fester, feiner heller Glanz an der Oberkante, ohne Bewegung.
 13. **Wetter-Symbole** (falls die App einmal Wetter zeigt) bewegen sich nur einmal beim Erscheinen.
 
-**Im Code:** `skel()`, `IMGSEEN`, `data-roll`, `tbFill`, `netIsland`, `FXT`, `fxCopied`, `fxBad`/`fxErrField`, `confetti`/`sparks`/`fxMilestones`, `emIc`, `fxXfade`/`FXVT`, `fxRateFx`, `rspRing`, `fxExpand` in `26-effekte.js`; Laden nach Anmeldung `bootWait`/`GATELOAD` in `09-profil.js`.
-**Offen (beschlossen 09.12.2026):** Zwei alte Kreisel (`.ldspin` bei „Lade deine Reisen …“ und `.loc-st .spin` beim Standort) werden durch ruhiges Atmen ersetzt.
+**Im Code:** `skel()`, `IMGSEEN`, `data-roll`, `tbFill`, `netIsland`, `FXT`, `fxCopied`, `fxBad`/`fxErrField`, `confetti`/`sparks`/`fxMilestones`, `emIc`, `fxXfade`/`FXVT`, `fxRateFx`, `rspRing`, `fxExpand` in `26-effekte.js`; Laden nach Anmeldung `bootWait`/`GATELOAD` in `09-profil.js`. Kleine Lade-Zeichen (`.ldspin`, `.loc-st .spin`) atmen mit `skBreath` statt zu drehen (Test „Regel BEWEGUNG.md Block 8 …“).
 
 ---
 
