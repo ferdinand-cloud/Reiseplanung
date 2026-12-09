@@ -95,7 +95,8 @@ function k2Place(){
     if(fullHide && ob) nb = ob;
     c.style.top = "auto"; c.style.bottom = nb+"px";
     // nur wenn sich die Ortskarte geändert hat (Öffnen, Schließen, kleine Stufe): Knöpfe gleiten mit, sonst sofort (Bereich ziehen)
-    var ck = (cv ? "c"+cd.offsetHeight : "-")+(jw ? "j"+jw.offsetHeight : ""); if(c._ck!==undefined && c._ck!==ck && ob && ob!==nb && !reduceMotion && !c._drag){ try { c.animate([{transform:"translateY("+(nb - ob)+"px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.2,1)"}); } catch(e){} }
+    var ck = (cv ? "c"+cd.offsetHeight : "-")+(jw ? "j"+jw.offsetHeight : ""); if(ob && ob!==nb && !reduceMotion && !c._drag && typeof kvRideOn==="function" && kvRideOn()) kvRideAnim(c, nb - ob);   // fährt mit dem Bereich (Punkt 1, 09.12.)
+    else if(c._ck!==undefined && c._ck!==ck && ob && ob!==nb && !reduceMotion && !c._drag){ try { c.animate([{transform:"translateY("+(nb - ob)+"px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.2,1)"}); } catch(e){} }
     c._ck = ck;
     // Bereich fast ganz offen: kein Platz über ihm → Kartenknöpfe ausblenden statt unter die Leiste oben zu rutschen
     var tb0 = topEdge(), ch = c.offsetHeight, hide = H - Math.max(sv, jb) - 10 - ch < tb0 + 8;

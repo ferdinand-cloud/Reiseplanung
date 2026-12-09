@@ -13646,7 +13646,7 @@ await test("Kartenknöpfe rechts sitzen immer über der Ortskarte (groß, klein,
   const pos = () => page.evaluate(() => { const c = document.getElementById("ctrl"), d = document.getElementById("card"), r = c.getBoundingClientRect(), q = d.getBoundingClientRect();
     return {cb:r.bottom, ct:r.top, vis:getComputedStyle(c).visibility, op:getComputedStyle(c).opacity, dt:d.hidden ? null : q.top, mini:d.classList.contains("cmini")}; });
   const settle = async () => { await page.waitForTimeout(200); await page.waitForFunction(() => { const c = document.getElementById("card"), k = document.getElementById("ctrl"); return !c.style.transform && !k.style.transform && c.getAnimations().every(a => a.playState!=="running") && k.getAnimations().every(a => a.playState!=="running"); }, null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(100); };
-  await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(400); await settle();   // Knöpfe fahren mit dem Bereich (Punkt 1): erst nach der Fahrt messen
   const p0 = await pos();
   await rp(`select("p1")`); await settle();
   const g = await pos(); ok(g.vis!=="hidden", "Kartenknöpfe ausgeblendet");
@@ -14584,6 +14584,25 @@ await test("Neue Gruppe (Punkt 9): mit offener Tastatur tippen und Freunde wähl
   await rp(`document.activeElement.blur(); 1`); await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(900);
   ok(await rp(`(function(){ var c = document.querySelector("#catPop .ch-grpc"); return !c.dataset.kbhold && !c.style.minHeight && !c.classList.contains("sh-kb"); })()`), "Bereich behält die Tastatur-Höhe nach dem Schließen");
   await rp(`closeCatPop(); 1`);
+});
+
+await test("Kartenansicht (Punkt 1): Suche und Tagesplan öffnen flüssig – Auswahl-Kapsel und Kartenknöpfe fahren per transform mit dem Bereich (gleiche Dauer, Kurve, Startzeit), Knöpfe springen nicht vorab an die Endlage", async () => {
+  await seed(); await page.waitForTimeout(1200);
+  for(const sel of ["#sheetOpen", "#kvSrch", "#sheetOpen", "#kvSrch"]){
+    await rp(`closeMenus(); if(typeof closeSearch==="function") closeSearch(true); setSheet("min"); 1`); await page.waitForTimeout(1200);
+    const r = await page.evaluate(async (sel) => { const st = []; const sh = document.getElementById("sheet"), ks = document.getElementById("kvSel"), c = document.getElementById("ctrl");
+      const f = () => ({s:sh.getBoundingClientRect().top, k:ks.hidden ? null : ks.getBoundingClientRect().top, kh:ks.offsetHeight, c:c.style.visibility==="hidden" ? null : c.getBoundingClientRect().bottom, ca:c.getAnimations().length});
+      const f0 = f(); document.querySelector(sel).click(); st.push(f());
+      for(let i = 0; i < 50; i++){ await new Promise(r => requestAnimationFrame(r)); st.push(f()); } return {f0, st}; }, sel);
+    const S = r.st, moving = S.filter((x, i) => i && Math.abs(x.s - S[i-1].s) > 0.5);
+    ok(moving.length > 0 && S[S.length-1].s < r.f0.s - 100, sel+": Bereich fährt nicht ein");
+    // Kartenknöpfe: im ersten Bild noch an der alten Stelle (kein Sprung an die Endlage), gleiten per transform
+    if(r.f0.c!=null && S[0].c!=null) ok(Math.abs(S[0].c - r.f0.c) < 2 && S.some(x => x.ca > 0), sel+": Kartenknöpfe springen sofort an die Endlage: "+JSON.stringify([r.f0.c, S[0].c, S[S.length-1].c]));
+    // Auswahl-Kapsel: fester Abstand zur Oberkante des Bereichs in jedem Bild (fährt mit, hinkt nicht)
+    const gaps = S.filter(x => x.k!=null).map(x => Math.round(x.s - x.k - x.kh));
+    ok(gaps.length > 10 && Math.max(...gaps) - Math.min(...gaps) <= 2, sel+": Kapsel hält keinen festen Abstand zum Bereich: "+gaps.join(" "));
+  }
+  await shot("kartenansicht-oeffnen-mitlaeufer");
 });
 
 srv.close();

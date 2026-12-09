@@ -31211,7 +31211,8 @@ function k2Place(){
     if(fullHide && ob) nb = ob;
     c.style.top = "auto"; c.style.bottom = nb+"px";
     // nur wenn sich die Ortskarte geändert hat (Öffnen, Schließen, kleine Stufe): Knöpfe gleiten mit, sonst sofort (Bereich ziehen)
-    var ck = (cv ? "c"+cd.offsetHeight : "-")+(jw ? "j"+jw.offsetHeight : ""); if(c._ck!==undefined && c._ck!==ck && ob && ob!==nb && !reduceMotion && !c._drag){ try { c.animate([{transform:"translateY("+(nb - ob)+"px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.2,1)"}); } catch(e){} }
+    var ck = (cv ? "c"+cd.offsetHeight : "-")+(jw ? "j"+jw.offsetHeight : ""); if(ob && ob!==nb && !reduceMotion && !c._drag && typeof kvRideOn==="function" && kvRideOn()) kvRideAnim(c, nb - ob);   // fährt mit dem Bereich (Punkt 1, 09.12.)
+    else if(c._ck!==undefined && c._ck!==ck && ob && ob!==nb && !reduceMotion && !c._drag){ try { c.animate([{transform:"translateY("+(nb - ob)+"px)"}, {transform:"none"}], {duration:260, easing:"cubic-bezier(.2,.8,.2,1)"}); } catch(e){} }
     c._ck = ck;
     // Bereich fast ganz offen: kein Platz über ihm → Kartenknöpfe ausblenden statt unter die Leiste oben zu rutschen
     var tb0 = topEdge(), ch = c.offsetHeight, hide = H - Math.max(sv, jb) - 10 - ch < tb0 + 8;
@@ -32161,8 +32162,31 @@ function kvSelRender(){
   if(el.hidden) el.hidden = false;
   kvSelPlace();
 }
+/* Mitläufer des Bereichs (Ferdinand 09.12.2026, Punkt 1 „Suche und Tagesplan öffnen ruckelt“): Auswahl-Kapsel und Kartenknöpfe folgten dem
+   einfahrenden Bereich Bild für Bild per top/bottom (Hauptfaden, hinkt dem per transform fahrenden Bereich hinterher), die Kartenknöpfe sprangen
+   sogar sofort an die Endlage. Jetzt: Endlage einmal setzen und per transform mit derselben Dauer, Kurve und Startzeit wie der Bereich gleiten
+   (BEWEGUNG.md Block 1 Nr. 5/6, Block 2 Nr. 1). KVRIDE gilt, solange der Bereich nach einem setSheet fährt (nicht beim Ziehen mit dem Finger). */
+var KVRIDE = null;
+// Mitfahrt gilt, solange die Fahrt des Bereichs WIRKLICH läuft: nach langem ersten Bild beginnt sie später als geplant (Ende = Startzeit der Transition + Dauer)
+function kvRideTr(){ return sheet.getAnimations ? sheet.getAnimations().filter(function(x){ return x.transitionProperty==="transform" && x.playState==="running"; })[0] : null; }
+function kvRideOn(){ return !!KVRIDE && (performance.now() < KVRIDE.end || !!kvRideTr()); }
+function kvRideAnim(el, dy){ if(!KVRIDE || Math.abs(dy) < 1 || !el.animate) return;
+  var a = el.animate([{transform:"translate3d(0,"+dy.toFixed(1)+"px,0)"}, {transform:"translate3d(0,0,0)"}], {duration:KVRIDE.dur*1000, easing:EASE.sheet});
+  el._ra = a; var R = KVRIDE, tr = kvRideTr();   // gleiche Startzeit wie die Fahrt des Bereichs
+  if(tr && tr.ready) tr.ready.then(function(){ try { if(tr.startTime!=null){ R.end = Math.max(R.end, tr.startTime + R.dur*1000 + 40); if(a.playState==="running") a.startTime = tr.startTime; } } catch(e){} }, function(){}); }
+(function(){ var a0 = applySheet; applySheet = function(){ var r = a0.apply(this, arguments);
+  if(kv() && !desktop.matches && !reduceMotion){ var dur = parseFloat(sheet.style.transitionDuration) || 0, m = /,\s*(-?[\d.]+)px/.exec(sheet.style.transform);
+    if(dur > 0 && m){ var cs = getComputedStyle(sheet).transform, m42 = 0; try { m42 = cs && cs!=="none" ? new DOMMatrix(cs).m42 : 0; } catch(e){}
+      KVRIDE = {end:performance.now() + dur*1000 + 40, dur:dur, top:sheet.getBoundingClientRect().top - m42 + parseFloat(m[1])}; } }
+  return r; }; })();
 function kvSelPlace(){
   var el = $("kvSel"); if(!el || el.hidden) return; var w = kvWhich(), top = 0;
+  if(w && w!=="s" || KVSR) if(kvRideOn()){ var ye = Math.max(Math.round(safeTop() + 6), Math.round(KVRIDE.top - el.offsetHeight - 10));
+    if(el._ry===KVRIDE && el._y===ye) return;
+    var yc = Math.round($("sheet").getBoundingClientRect().top - el.offsetHeight - 10); el._ry = KVRIDE;
+    if(el.classList.contains("kv-no")) el.classList.remove("kv-no");
+    if(el._y!==ye){ el._y = ye; el.style.top = ye+"px"; } kvRideAnim(el, yc - ye); return; }
+  if(el._ra){ try { el._ra.cancel(); } catch(e){} el._ra = null; el._ry = null; }   // Mitfahrt vorbei: nie Rest-transform über neuer Lage
   if(w==="s" && !KVSR){ var c = $("srchPop").querySelector(".ag-card"); top = c ? c.getBoundingClientRect().top : 0; }
   else if(w){ top = $("sheet").getBoundingClientRect().top; }
   var y = Math.round(top - el.offsetHeight - 10), lim = Math.round(safeTop() + 6);
