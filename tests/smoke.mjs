@@ -505,6 +505,40 @@ const symCheck = () => page.evaluate(() => { const W = {t:1, l:1.1, g:1.25, f:1.
     const px = parseFloat(getComputedStyle(el).strokeWidth) * parseFloat(getComputedStyle(s).width) / s.viewBox.baseVal.width;
     n[s.dataset.sw] = (n[s.dataset.sw]||0) + 1; if(Math.abs(px - W[s.dataset.sw]) > .06) bad.push((s.parentElement.id||s.parentElement.className)+" "+s.dataset.sw+" "+px.toFixed(2)); });
   return {bad, n}; });
+await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile grau, Symbol blasser), Wisch-Schwelle halber Weg oder Schwung, Bereiche von unten mit Apple-Kurve", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  const w = await rp(`[wischGo(201,400,0), wischGo(190,400,0), wischGo(40,400,.6), wischGo(300,400,-.4), wischGo(8,400,.9)]`);
+  ok(JSON.stringify(w)==="[true,false,true,false,false]", "Wisch-Schwelle: "+JSON.stringify(w));
+  // runder Knopf: drückt auf ~92 % (eigene Eigenschaft scale), federt beim Loslassen zurück
+  const sel = "#k2add";
+  ok(await rp(`(fxpKind(document.querySelector("${sel}"))||{}).k`)==="s", "Plus ist kein runder Knopf: "+await rp(`JSON.stringify(fxpKind(document.querySelector("${sel}")))`));
+  const b = await page.locator(sel).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(180);
+  const sc = await page.evaluate(s => getComputedStyle(document.querySelector(s)).scale, sel);
+  ok(Math.abs(parseFloat(sc) - .92) < .02, "Gedrückt nicht ~92 %: "+sc);
+  await page.mouse.move(b.x + b.width / 2 + 40, b.y - 60); await page.waitForTimeout(80);   // weggezogen = kein Tipp
+  await page.mouse.up(); await page.waitForTimeout(450);
+  ok(["none", "1"].includes(await page.evaluate(s => getComputedStyle(document.querySelector(s)).scale, sel)), "Knopf federt nicht zurück");
+  // Listenzeile auf einer Seite: grau hinterlegt, kein Größenwechsel
+  await rp(`openSettings(); true`); await page.waitForTimeout(700);
+  const row = await rp(`(function(){ var c = [].slice.call(document.querySelectorAll("button,[data-act]")).filter(function(e){ var k = e.offsetParent && fxpKind(e), r = e.getBoundingClientRect(); return k && k.k==="r" && r.top > 120 && r.bottom < innerHeight - 120; });
+    var e = c[0]; if(!e) return null; e.setAttribute("data-fxpt", "1"); var r = e.getBoundingClientRect(); return {x:r.x + r.width / 2, y:r.y + r.height / 2}; })()`);
+  ok(row, "Keine Listenzeile auf der Konto-Seite erkannt");
+  await page.mouse.move(row.x, row.y); await page.mouse.down(); await page.waitForTimeout(150);
+  const bs = await page.evaluate(() => getComputedStyle(document.querySelector("[data-fxpt]")).boxShadow);
+  ok(/inset/.test(bs) && /rgba\(118, 118, 128|rgba\(160, 160, 170/.test(bs), "Zeile nicht grau hinterlegt: "+bs);
+  await page.mouse.move(row.x, row.y + 80); await page.mouse.up(); await page.waitForTimeout(400);
+  ok(!/inset 0px 0px 0px 999px/.test(await page.evaluate(() => getComputedStyle(document.querySelector("[data-fxpt]")).boxShadow)), "Grau bleibt stehen");
+  await rp(`document.querySelector("[data-fxpt]").removeAttribute("data-fxpt"); closeProfile && closeProfile(); true`);
+  // keine alten :active-Verkleinerungen mehr (sonst doppelt)
+  const old = await page.evaluate(() => { let n = []; for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; } for(const r of rs){ if(r.selectorText && /:active/.test(r.selectorText) && /scale\(\.9/.test(r.cssText) && !/lt-c|lyk-c|chi-c|cha-rx|rc-mo|rc-strip/.test(r.selectorText)) n.push(r.selectorText); } } return n; });
+  ok(!old.length, "Alte :active-Verkleinerung: "+old.join(" | "));
+  // Bereich von unten: Apple-Kurve
+  await rp(`openSearch()`); await page.waitForTimeout(120);
+  ok(/cubic-bezier\(0\.32, 0\.72, 0, 1\)/.test(await page.evaluate(() => getComputedStyle(document.querySelector("#srchPop .ag-card.srch")).animationTimingFunction)), "Suche fährt nicht mit der Apple-Kurve ein");
+  await rp(`closeSearch(); true`);
+});
+
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   let c = await symCheck();

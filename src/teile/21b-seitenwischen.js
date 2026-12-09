@@ -122,7 +122,7 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
     var a = s.v[0], b = s.v[s.v.length - 1], dt = b[0] - a[0], v = dt > 10 ? (b[1] - a[1]) / dt : 0;   // px/ms, negativ = nach links
     if(e.timeStamp - b[0] > 120) v = 0;   // Finger stand vor dem Loslassen still
     var g = s.g, w = g.w, along = -g.dir * v, proj = Math.max(0, -g.dir * (s.fx || 0)) + along * 200;   // Weg in Richtung des Ziels inkl. Schwung
-    var go = !cancel && !!g.to && (along > 0.3 ? Math.abs(lastDx) > 24 : proj > w * 0.45) && along > -0.2;
+    var go = !cancel && !!g.to && wischGo(Math.abs(lastDx), w, along);   // REGEL Wisch-Schwelle (R6-4): halber Weg oder Schwung
     SWP.last = {go:go, dx:Math.round(lastDx), v:+v.toFixed(2), to:g.to ? g.to.id : ""};   // für Tests
     settle(go, v); }
   document.addEventListener("touchend", function(e){ end(e, false); }, {passive:false, capture:true});

@@ -352,7 +352,9 @@ document.addEventListener("animationstart", function(e){
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
   (function set(n){ var h = el.getBoundingClientRect().height;
     if(!(h > 0)){ if(n < 30) requestAnimationFrame(function(){ set(n + 1); }); return; }
-    el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, f*h/UPV)).toFixed(3)+"s", "important"); })(0);
+    el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, f*h/UPV)).toFixed(3)+"s", "important");
+    // Effekte (09.12.2026): ganz von unten immer mit der Apple-Kurve – schnell los, weich ankommen, nie über die Unterkante federn
+    if(f===1) el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important"); })(0);
 }, true);
 /* iOS-Fehler beim Fortsetzen der Home-Bildschirm-App (Ferdinand 08.12.2026, IMG_3353): Holt man die App aus dem Multitasking zurück, legt iOS
    (26/27) die Seite manchmal so an, als gäbe es kein viewport-fit=cover – die Webansicht beginnt erst unter der Statusleiste und alle

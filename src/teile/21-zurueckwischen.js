@@ -52,7 +52,7 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
   snap:function(){ var s = {v:PL.v, from:PL.from, q:PL.q, ir:PL.ir, leg:PL.leg}, st = $("plView").scrollTop;
     return function(){ if(!PL.open) plOpen(s.v); Object.assign(PL, s); plRender(); $("plView").scrollTop = st; }; }});
 
-(function(){ var G = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, L = null, edge = false;
+(function(){ var G = null, x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, L = null, edge = false, P = [];
   var standalone = function(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; };
   // Geste beginnt: Kopie über die Seite legen, darunter still eine Ebene zurück
   function begin(){ var el = L.el(), b = swbBtn(L); if(!b) return false;
@@ -71,7 +71,7 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
     if(swbBlocked(e.target, L.el(), edge)){ mode = -1; L = null; return; }
     // Safari-Rand: Safaris eigene Zurück-Geste verschöbe die Seite darunter mit – dort selbst wischen (außer auf Knöpfen, sonst ginge das Antippen verloren)
     if(edge && !standalone() && e.cancelable && !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
-    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; tgOn(e.target); }, {passive:false, capture:true});
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; P = []; tgOn(e.target); }, {passive:false, capture:true});
   // Das Zurück baut die Seite um – der berührte Knoten ist danach losgelöst und seine Ereignisse erreichen document nicht mehr.
   // Darum hängen die Handler zusätzlich direkt am berührten Element (doppelte Ereignisse werden übersprungen).
   var tg = null;
@@ -84,10 +84,13 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
       if(!edge && FX.tabPrev()){ mode = -1; return; }   // Reiter links daneben: Reiter wechseln statt zurück
       FX.tabStop(); if(!begin()){ mode = -1; return; } mode = 1; x0 = t.clientX; }
     if(e.cancelable) e.preventDefault();
-    dx = Math.max(0, t.clientX - x0); move(dx); }
+    dx = Math.max(0, t.clientX - x0); move(dx);
+    var now = Date.now(); P.push([now, dx]); while(P.length > 2 && now - P[0][0] > 100) P.shift(); }
   document.addEventListener("touchmove", onMove, {passive:false, capture:true});
-  function end(cancel){ if(mode!==1){ mode = 0; L = null; return; } var w = innerWidth, v = dx / Math.max(1, Date.now() - t0);
-    finish(!cancel && (dx > w * 0.33 || (v > 0.45 && dx > 50))); }
+  // REGEL Wisch-Schwelle (R6-4): halber Weg oder Schwung; Tempo aus den letzten 100 ms (Finger stand still → 0)
+  function end(cancel){ if(mode!==1){ mode = 0; L = null; return; } var w = innerWidth, a = P[0], z = P[P.length - 1];
+    var v = a && z && z[0] > a[0] && Date.now() - z[0] < 120 ? (z[1] - a[1]) / (z[0] - a[0]) : 0;
+    finish(!cancel && wischGo(dx, w, v)); }
   function onEnd(e){ if(e.__swb) return; e.__swb = 1; tgOff(); if(mode===1 && e.cancelable) e.preventDefault(); end(false); }
   function onCancel(e){ if(e.__swb) return; e.__swb = 1; tgOff(); end(true); }
   document.addEventListener("touchend", onEnd, {passive:false, capture:true}); document.addEventListener("touchcancel", onCancel, {capture:true});

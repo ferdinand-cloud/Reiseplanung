@@ -92,8 +92,9 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
     if(!G) return; var g = G; G = null; if(g.on!==1 || !g.h) return;
     if(Math.abs(g.dy) > 6) NOCLICK = Date.now() + 400;
     var a = g.pts[0], b = g.pts[g.pts.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms, + = nach unten
-    var shut = v > -.1 && (g.dy > Math.min(140, g.h * .35) || (v > .5 && g.dy > 14));
     var el = g.el, dim = g.dim, w = g.s.w;
+    // REGEL Wisch-Schwelle (R6-4): halber Weg oder Schwung (wischGo). Mit kleiner Stufe rastet schon ein kürzerer Zug dort ein (nächste Stufe).
+    var shut = wischGo(g.dy, g.h, v) || (v > -.1 && w.mini && !(w.isMini && w.isMini(el)) && g.dy > Math.min(140, g.h * .35));
     // kleine Stufe: aus „klein“ nach oben → wieder groß; aus „groß“ nach unten → erst klein (weites Ziehen über die kleine Stufe hinaus schließt)
     if(w.isMini && w.isMini(el) && (g.dy < -24 || (v < -.3 && g.dy < -6))){
       clear(el, dim); ctrlFollow(el, 0); w.setMini(el, false); var hf = el.offsetHeight, off = Math.max(0, hf - g.h);
@@ -116,7 +117,7 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
       var done = false, fin = function(){ if(done) return; done = true;
         try { g.s.w.close(el); } catch(e){}
         var still = el.isConnected && !el.hidden && el.getClientRects().length && !el.closest("[hidden]");
-        if(still){ el.style.setProperty("transition", "transform .3s cubic-bezier(.2,.8,.2,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); if(dim) dim.style.opacity = "";
+        if(still){ el.style.setProperty("transition", "transform .32s cubic-bezier(.32,.72,0,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); if(dim) dim.style.opacity = "";
           setTimeout(function(){ clear(el, dim); }, 340); }
         else clear(el, dim); };
       if(!dur){ fin(); return; }
@@ -126,7 +127,7 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
       el.addEventListener("transitionend", function te(e){ if(e.target===el){ el.removeEventListener("transitionend", te); fin(); } });
       setTimeout(fin, dur * 1000 + 80);
     } else {
-      el.style.setProperty("transition", "transform .3s cubic-bezier(.2,.8,.2,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform .3s cubic-bezier(.2,.8,.2,1)");
+      el.style.setProperty("transition", "transform .32s cubic-bezier(.32,.72,0,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform .32s cubic-bezier(.32,.72,0,1)");
       if(dim){ dim.style.transition = "opacity .3s"; dim.style.opacity = ""; }
       setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, 340);
     }
