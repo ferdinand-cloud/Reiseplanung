@@ -709,11 +709,14 @@ document.addEventListener("pointerdown", function(e){ FXTAPEL = {el:e.target && 
 function rspTileOf(id){ var e = FXTAPEL.el; if(!FXGROW.on || !e || Date.now() - FXTAPEL.t > 1200 || e.getAttribute("data-trip")!==id || !e.isConnected || e.closest("#rspView")) return null;
   var r = e.getBoundingClientRect(); return r.width >= 60 && r.height >= 40 && r.bottom > 0 && r.top < innerHeight ? {el:e, r:r} : null; }
 function rspClipOf(r){ return "inset("+r.top+"px "+(innerWidth - r.right)+"px "+(innerHeight - r.bottom)+"px "+r.left+"px round 18px)"; }
-function rspGrow(el, r, back){ var inn = el.querySelector(".chi-in"), k = r.width / Math.max(1, el.clientWidth), y0 = r.top + (back ? 0 : 0);
-  var c0 = rspClipOf(r), c1 = "inset(0px 0px 0px 0px round 0px)", t0 = "translate("+r.left+"px,"+(y0 + el.scrollTop * k - el.scrollTop)+"px) scale("+k+")";
+// Nachgeschärft 09.12. (Zucken): früher clip-path (Rand) + transform (Inhalt). WebKit rechnet clip-path auf dem Hauptfaden, transform auf der
+// Grafikkarte – ist der Hauptfaden beim Aufbau der Reiseseite beschäftigt, laufen Rand und Inhalt auseinander. Jetzt nur transform + opacity
+// (wie der Zoom-Übergang von iOS 18): die Seite wächst aus der Kachel und blendet dabei ein; beim Zurück umgekehrt.
+function rspGrow(el, r, back){ var k = r.width / Math.max(1, el.clientWidth), t0 = "translate("+r.left.toFixed(1)+"px,"+r.top.toFixed(1)+"px) scale("+k.toFixed(4)+")";
   var o = {duration:back ? 420 : 500, easing:EASE.sheet, fill:back ? "forwards" : "none"};
-  var a = el.animate([{clipPath:back ? c1 : c0}, {clipPath:back ? c0 : c1}], o);
-  if(inn){ inn.style.transformOrigin = "0 "+el.scrollTop+"px"; inn.animate([{transform:back ? "none" : t0}, {transform:back ? t0 : "none"}], o); }
+  el.style.transformOrigin = "0 0"; el.style.borderRadius = Math.round(18 / Math.max(.2, k))+"px";
+  var a = el.animate(back ? [{transform:"none", opacity:1}, {opacity:1, offset:.6}, {transform:t0, opacity:0}] : [{transform:t0, opacity:0}, {opacity:1, offset:.35}, {transform:"none", opacity:1}], o);
+  var end = function(){ el.style.borderRadius = ""; el.style.transformOrigin = ""; }; a.addEventListener("finish", end); a.addEventListener("cancel", end);
   return a; }
 (function(){
   var o0 = rspOpen; rspOpen = function(id){ var T0 = reduceMotion ? null : rspTileOf(id), el = rspEl();

@@ -873,8 +873,9 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   await rp(`FXGROW.on = true; var t = T(), d = new Date(); t.start = dKey(new Date(d.getTime() - 864e5)); t.end = dKey(new Date(d.getTime() + 3*864e5)); save(); openProfile(); true`); await page.waitForTimeout(700);
   await rp(`FXLOG.length = 0; true`);
   await page.tap("#profView .pf-trip[data-trip=t_test]"); await page.waitForTimeout(80);
-  const g = await rp(`({log:FXLOG.join(), clip:$("rspView").getAnimations().map(function(a){ return a.effect.getKeyframes()[0].clipPath || ""; }).join("|")})`);
-  ok(/tile-grow/.test(g.log) && /inset\(/.test(g.clip), "Kachel wächst nicht zur Reiseseite: "+JSON.stringify(g));
+  // nur transform + opacity (läuft auf der Grafikkarte), kein clip-path (WebKit rechnet das auf dem Hauptfaden → Rand und Inhalt liefen auseinander)
+  const g = await rp(`({log:FXLOG.join(), tf:$("rspView").getAnimations().map(function(a){ return a.effect.getKeyframes()[0].transform || ""; }).join("|"), clip:$("rspView").getAnimations({subtree:true}).some(function(a){ return a.effect.getKeyframes().some(function(f){ return f.clipPath; }); })})`);
+  ok(/tile-grow/.test(g.log) && /scale\(0\./.test(g.tf) && !g.clip, "Kachel wächst nicht zur Reiseseite: "+JSON.stringify(g));
   await page.waitForTimeout(700); ok(await rp(`!$("rspView").hidden && $("rspView").getBoundingClientRect().left < 2`), "Reiseseite nach dem Wachsen nicht voll da");
   // Scrollkopf (R1-12): Parallaxe, Titel tritt zurück, Glas-Kopf mit kleinem Titel
   await rp(`var el = $("rspView"); el.querySelector(".chi-in").style.minHeight = "2400px"; el.scrollTop = 120; true`); await page.waitForTimeout(150);
