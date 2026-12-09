@@ -10570,6 +10570,21 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
     for(let i = 0; i < 40 && (await rp(`CHKB.anim`)); i++) await page.waitForTimeout(50);
     const c2 = await page.evaluate(() => getComputedStyle(document.getElementById("chIn")).caretColor);
     ok(/rgba\(0, 0, 0, 0\)|transparent/.test(c) && !/rgba\(0, 0, 0, 0\)|transparent/.test(c2), "Caret während des Gleitens nicht ausgeblendet oder danach nicht zurück: "+c+" → "+c2); }
+  // 4f) Home-Bildschirm-App (?kbdiag IMG_3397): innerHeight schrumpft mit, die Seite steht schon ganz unten verschoben (sY = offsetTop = 376).
+  //     Schneller Wechsel auf Emoji (Zuwachs nur 14 wie im Protokoll): iOS KANN nicht weiter schieben → die App darf nicht mit der gemerkten Verschiebung rechnen (Feld sonst unter der Tastatur, dann hoch)
+  { await rp(`chPanSave(46); true`);
+    const r = await page.evaluate(async ([h, hk, T]) => { const c = document.querySelector("#chView .ch-comp"), ys = [], se = document.scrollingElement;
+      const def = (o, k, v) => Object.defineProperty(o, k, {configurable:true, get:() => v}), dIH = Object.getOwnPropertyDescriptor(window, "innerHeight"), dSY = Object.getOwnPropertyDescriptor(window, "scrollY");
+      def(window, "innerHeight", hk); def(window, "scrollY", T); def(se, "scrollHeight", hk + T); def(visualViewport, "height", hk); def(visualViewport, "offsetTop", T);
+      visualViewport.dispatchEvent(new Event("resize")); for(let i = 0; i < 30 && window.__rp("CHKB.anim || CHKB.pend"); i++) await new Promise(r => setTimeout(r, 50));
+      const look = () => ys.push(Math.round(c.getBoundingClientRect().bottom - T)); look();
+      def(visualViewport, "height", h); visualViewport.dispatchEvent(new Event("resize"));
+      for(let i = 0; i < 45; i++){ await new Promise(r => requestAnimationFrame(r)); look(); }
+      for(let i = 0; i < 30 && window.__rp("CHKB.anim || CHKB.pend"); i++) await new Promise(r => setTimeout(r, 50)); look();
+      const out = {ys, cur:window.__rp("CHKB.cur"), pan:window.__rp("chPanGet()")};
+      Object.defineProperty(window, "innerHeight", dIH); Object.defineProperty(window, "scrollY", dSY); delete se.scrollHeight; def(visualViewport, "offsetTop", 0); return out; }, [VH - 14, VH, 376]);
+    ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && Math.abs(r.ys[r.ys.length-1] - (VH - 14)) <= 1 && r.cur === VH - 14 + 376 && r.pan === 46,
+      "Schneller Emoji-Wechsel bei ganz unten verschobener Seite: App rechnet mit iOS-Verschiebung, die nicht kommen kann: "+JSON.stringify(r)); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(700);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
