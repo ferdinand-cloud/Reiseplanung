@@ -115,7 +115,7 @@ function wmGcHTML(tid){ var t = S.trips[tid], cov = tripCover(tid), x = tripStat
     "<div class=\"wm-gcn\">"+n(x.days || "–", "Tag", "Tage")+n(x.cities, "Stadt", "Städte")+n(x.photos, "Foto", "Fotos")+"</div>"+
     "<button type=\"button\" class=\"an-main wm-gco\" data-act=\"wmgo\" data-trip=\""+esc(tid)+"\">Reise öffnen</button>"; }
 /* Länder sind da (laender.json oder Photon): nur Zahlen und Länderliste neu, Karte und Glas-Karte bleiben stehen (kein Neuaufbau des Profils → nichts springt) */
-function wmSoft(){ var w = document.querySelector("#profView .wm"); if(!w || profTab!=="welt"){ if(profOpen) renderProfile(); return; }
+function wmSoft(){ var w = document.querySelector("#profView .wm"); if(!w || profTab!=="welt"){ if(profOpen) wmHdr(); return; }   // anderer Reiter: nur Länderzahl, kein Neuzeichnen (sonst springt Scrollstand)
   var tmp = document.createElement("div"); tmp.innerHTML = wmHTML(); var nw = tmp.firstChild; if(!nw) return;
   var os = w.querySelector(".wm-stats"), ns = nw.querySelector(".wm-stats"); if(os && ns) os.replaceWith(ns);
   [].slice.call(w.children).forEach(function(c){ if(!c.classList.contains("wm-box")) c.remove(); });
