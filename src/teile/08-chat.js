@@ -1403,23 +1403,27 @@ function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearT
   if(apply) apply();   // Klassen/Verschiebung (offsetTop) erst NACH der Messung ändern
   CHKB.cur = h; el.style.setProperty("--chh", Math.round(h)+"px"); if(end) box.scrollTop = box.scrollHeight;   // Endlage: einmal Layout
   var fin = function(){ all.forEach(function(x){ x.style.transition = ""; x.style.transform = ""; });
-    if(box && box.style.marginTop){ box.style.marginTop = ""; if(end) box.scrollTop = box.scrollHeight; } CHKB.anim = false; if(done) done(); };
+    if(box && box.style.marginTop){ box.style.marginTop = ""; if(end) box.scrollTop = box.scrollHeight; } CHKB.anim = false; el.classList.remove("kbmv"); if(done) done(); };
   if(!conv || !dur || reduceMotion || !all.length){ fin(); return; }
-  var t1 = vt(), b1 = all.map(function(x){ return x.getBoundingClientRect().bottom - t1; });
+  // gleiche Verschiebung vorher/nachher abziehen: ändert iOS offsetTop (z. B. Tastatur geht zu und iOS nimmt seine Verschiebung zurück), läuft das
+  // außerhalb von JavaScript gleichzeitig mit – nie per scrollTo vorwegnehmen (Ferdinand 09.12. 18:58: Schließen aus Emoji blieb stehen, sprang dann)
+  var t1 = t0, b1 = all.map(function(x){ return x.getBoundingClientRect().bottom - t1; });
   // Verlauf wird kürzer (Tastatur geht auf) und steht am Ende: oben vorübergehend verlängern, damit er mitgleiten kann, ohne oben eine Lücke zu zeigen
   if(end){ var db = b0[b0.length-1] - b1[b1.length-1]; if(db > 1){ box.style.marginTop = (-db).toFixed(1)+"px"; box.scrollTop = box.scrollHeight; b1[b1.length-1] = box.getBoundingClientRect().bottom - t1; } }
   var mv = false; all.forEach(function(x, k){ var d = b0[k] - b1[k]; if(Math.abs(d) >= 1) mv = true; x.style.transform = "translate3d(0,"+d.toFixed(1)+"px,0)"; });
   if(!mv){ fin(); return; }
   void conv.offsetWidth;
   all.forEach(function(x){ x.style.transition = "transform "+dur+"ms var(--kbease,cubic-bezier(.38,.7,.125,1))"; x.style.transform = "translate3d(0,0,0)"; });
+  // iOS zeichnet den Schreib-Strich (Caret) selbst an der Endlage und folgt keinem transform → während des Gleitens unsichtbar (Ferdinand 09.12. 18:59)
+  el.classList.add("kbmv");
   CHKB.anim = true;   // „in Bewegung“ (Abfrage alle 200 ms wartet, Tests warten darauf)
   CHKB.st = setTimeout(fin, dur + 40); }
 function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualViewport, de = document.documentElement;
   var typ = chTyping() && !!vv;
   if(!typ){ if(!CHKB.on) return; CHKB.on = false; clearTimeout(CHKB.t);
-    CHKB.pend = 0; clearTimeout(CHKB.ht); KBFREE = 0;
-    var unt = function(){ if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); de.style.removeProperty("--chtop"); document.body.classList.remove("chkb"); el.style.setProperty("--cht", "0px"); };
-    var off = function(){ if(CHKB.on) return; CHKB.cur = 0; CHKB.hk = 0; CHKB.p = 0; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); };
+    CHKB.pend = 0; clearTimeout(CHKB.ht);   // KBFREE bleibt bis zum Ende: iOS nimmt seine Verschiebung beim Schließen selbst zurück
+    var unt = function(){ de.style.removeProperty("--chtop"); document.body.classList.remove("chkb"); el.style.setProperty("--cht", "0px"); };
+    var off = function(){ if(CHKB.on) return; KBFREE = 0; if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); CHKB.cur = 0; CHKB.hk = 0; CHKB.p = 0; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); };
     // Tastatur geht zu: Eingabe gleitet mit ihr nach unten
     // Ziel = volle Höhe minus unterem Sicherheitsrand: dann steht die Eingabe am Ende genau dort, wo sie ohne Tastatur steht (kein Nachrücken)
     if(chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, el.clientHeight - chSafeB(), CHKBT, off, unt); else { cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); unt(); off(); }
