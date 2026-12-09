@@ -25484,10 +25484,13 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
       var rest = Math.max(0, g.h + 12 - g.dy), dur = fxFling(rest, v);
       var done = false, fin = function(){ if(done) return; done = true;
         try { g.s.w.close(el); } catch(e){}
-        var still = el.isConnected && !el.hidden && el.getClientRects().length && !el.closest("[hidden]");
-        if(still){ el.style.setProperty("transition", "transform .32s cubic-bezier(.32,.72,0,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); if(dim) dim.style.opacity = "";
-          setTimeout(function(){ clear(el, dim); }, 340); }
-        else clear(el, dim); };
+        // Schließen kann kurz verzögert sein (Tipp-Schutz in 19-start-rueckblick.js baut bis 380 ms nach dem Abheben nichts neu auf, z. B. Ortskarte
+        // nach schnellem Wisch): unten draußen warten, bis sie wirklich zu ist – erst wenn sie dann noch offen ist, zurückfedern
+        // (Ferdinand 09.12.2026: „springt erst wieder nach oben und schließt sich danach“)
+        var still = function(){ return el.isConnected && !el.hidden && el.getClientRects().length && !el.closest("[hidden]"); }, t0 = Date.now();
+        (function wait(){ if(!still()){ clear(el, dim); return; } if(Date.now() - t0 < 700){ setTimeout(wait, 40); return; }
+          el.style.setProperty("transition", "transform .32s cubic-bezier(.32,.72,0,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); if(dim) dim.style.opacity = "";
+          ctrlFollow(el, 0, "transform .32s cubic-bezier(.32,.72,0,1)"); setTimeout(function(){ clear(el, dim); }, 340); })(); };
       if(!dur){ fin(); return; }
       el.style.setProperty("transition", "transform "+dur.toFixed(3)+"s "+EASE.sheet, "important");
       el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important"); ctrlFollow(el, g.h + 12, "transform "+dur.toFixed(3)+"s "+EASE.sheet);
