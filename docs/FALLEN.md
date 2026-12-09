@@ -43,6 +43,8 @@
 - **Lücke über der Tastatur** · *falsch:* Home-Balken-Abstand zusätzlich zur Tastaturhöhe · *richtig:* `var(--shsab,var(--sab))` · v887.
 - **Emoji-Wechsel: Feld schaukelt / geht hoch und wieder runter / zuckt** · *falsch:* iOS-Zwischenwerte per `transform` nachgeführt; Seiten-Wächter setzte iOS-Scroll sofort zurück; Endlage gesetzt, während iOS selbst scrollte (Feld schießt um die Verschiebung über); iOS-Verschiebung live per `--cht` am ganzen Chat ausgeglichen (hinkt ein Bild nach) · *richtig:* Verschiebung mitnutzen: Chat-Höhe = sichtbare Höhe + offsetTop, nur Kopf zurück, Rest gleiten, Verschiebung als ZUWACHS merken (`rp-chkbp`; beim zweiten Wechsel steht die Seite schon verschoben, v964) → Regel 5 Nr. 4 · *Test:* „Tastatur im Chat: Leiste und Kopf bleiben …“ 4d · v938–v960.
 
+- **Neue Gruppe: Suchfeld springt beim Tippen nach unten, Auswahl schließt die Tastatur** · *falsch:* Treffer neu gezeichnet → unten angedockter Bereich schrumpft (−152 px); Auswahl zeichnete das ganze Pop-up neu (Feld ersetzt → Fokus weg) · *richtig:* `kbHold` (Höhe halten bis Tastatur zu), nur Teile tauschen (`chGrpPatch`), Knöpfe ohne Fokus (`mousedown`) · Test „Neue Gruppe (Punkt 9) …“ · v974
+
 ## 6 Scrollen und Köpfe
 - **Fester Kopf wackelt beim Überscrollen oben** · *falsch:* Kopf per Scroll-Ereignis zurückgeschoben (läuft iOS hinterher) · *richtig:* `overscroll-behavior-y:none`, `ovMark` · v833.
 - **Herunterziehen in Chats zuckt** · *falsch:* Ziehen verband die Liste neu (`chWatch` leerte sie kurz) und FLIP lief gegen das Ziehen · *richtig:* nur neu zeichnen, während des Ziehens nichts leeren und kein FLIP (`!PTR.g`) · v943.

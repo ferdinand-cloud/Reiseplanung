@@ -5305,6 +5305,8 @@ await test("Tastatur überall flüssig: Bereiche, Pop-ups, Foto-Kommentar, Menü
     ["Anderen Ort (Menü)", `openSearch()`, "#srLocQ", `closeMenus(); if($("jpMenu")) closeJpMore(); closeSearch()`, async () => { await page.waitForTimeout(300); await click("#srchPop [data-act=srlocpick]"); }],
     ["Reise-Suche", `closeProfile(); closeNtPage()`, "#tripMenu .tm-q", `closeMenus()`, async () => { await click("#k2trip"); await page.waitForTimeout(400); await settle(); await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(100); await rp(`document.activeElement.blur(); 1`); }],
     ["Anmeldung", `acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true)`, "#acMail", `acct.user = {uid:"u_me", email:"me@test.de"}; acct.state = "ok"; renderGate()`],
+    ["Neue Gruppe Name", `FR.friends = [{uid:"u_a", email:"a@x.de", name:"Anna"}, {uid:"u_b", email:"b@x.de", name:"Ben"}, {uid:"u_c", email:"c@x.de", name:"Clara"}]; chGrpNew()`, "#grpN", `closeCatPop()`],
+    ["Neue Gruppe Suche", `FR.friends = [{uid:"u_a", email:"a@x.de", name:"Anna"}, {uid:"u_b", email:"b@x.de", name:"Ben"}, {uid:"u_c", email:"c@x.de", name:"Clara"}]; chGrpNew()`, "#catPop .frs-in", `closeCatPop()`],
     ["Foto-Kommentar", PH, "#pvLayer .pv-panel input[type=text], #pvLayer .pv-panel textarea", `closeMenus()`, async () => { await page.waitForSelector("#pvLayer [data-act=pvcm]"); await click("#pvLayer .pv-side [data-act=pvcm]"); await page.waitForSelector("#pvLayer .pv-panel #pvCm"); }],
   ];
   // je Bild: sichtbare Lage des Felds und seine Layout-Lage (ohne transform, inkl. Höhe der Fläche); Layout darf sich je Vorgang nur wenige Male ändern
@@ -14496,6 +14498,31 @@ await test("Filtergriff (Punkt 4 Runde 2): eingeklappt auf Liste und Entdecken g
   await page.waitForFunction(() => { const p = document.getElementById("fbPanel"); return !p.hidden && Math.abs(p.getBoundingClientRect().top) < 1; }, null, {timeout:3000}).catch(async () => { throw new Error("Warten W3: "+await rp(`JSON.stringify({h:$("fbPanel").hidden, top:Math.round($("fbPanel").getBoundingClientRect().top), tr:$("fbPanel").style.transform, ctx:FBR.ctx, g:FBG})`)); });
   ok(await rp(`FBR.ctx==="ls"`), "Liste: Wischen öffnet nicht");
   await fbZu();
+});
+
+await test("Neue Gruppe (Punkt 9): mit offener Tastatur tippen und Freunde wählen – Suchfeld bleibt stehen, Fokus und Tastatur bleiben, Chips gleiten statt zu springen, beim Schließen gibt der Bereich die Höhe wieder frei", async () => {
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; KBPRED = true; 1`);
+  const VH = page.viewportSize().height - 336;
+  await rp(`FR.friends = "Anna Ben Clara David Emil Frieda Jonas Lena".split(" ").map(function(n, i){ return {uid:"u_"+i, email:n.toLowerCase()+"@x.de", name:n}; }); FR.friends.forEach(function(f){ CHPROF[f.uid] = {name:f.name}; }); chGrpNew(); 1`);
+  await page.waitForTimeout(1200);
+  await page.locator("#catPop .frs-in").tap(); await page.evaluate((vh) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => vh}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(900);
+  const pos = () => rp(`(function(){ var f = document.querySelector("#catPop .frs-in"); return {y:Math.round(f.getBoundingClientRect().top), foc:document.activeElement===f, same:f===window.__grpF}; })()`);
+  await rp(`window.__grpF = document.querySelector("#catPop .frs-in"); 1`);
+  const p0 = await pos(); ok(p0.foc && p0.y + 46 <= VH, "Suchfeld nicht über der Tastatur: "+JSON.stringify(p0));
+  for(const k of ["A", "n", "n"]){ await page.keyboard.type(k); await page.waitForTimeout(120); const p = await pos(); ok(p.foc && Math.abs(p.y - p0.y) <= 1, "Tippen „"+k+"“: Suchfeld springt "+JSON.stringify({p0, p})); }
+  // Freund wählen: Feld bleibt dasselbe Element im Fokus, Chips erscheinen, Suche gleitet (kein Sprung in einem Bild)
+  const fr = await page.evaluate(async () => { const f = document.querySelector("#catPop .frs-in"), ys = [Math.round(f.getBoundingClientRect().top)];
+    document.querySelector("#catPop .frs-row").dispatchEvent(new MouseEvent("mousedown", {bubbles:true, cancelable:true})); document.querySelector("#catPop .frs-row").click();
+    for(let i = 0; i < 24; i++){ await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(f.getBoundingClientRect().top)); } return ys; });
+  const p1 = await pos(); ok(p1.foc && p1.same && await page.locator("#catPop .frs-chip").count()===1, "Nach dem Wählen Fokus/Feld weg oder kein Chip: "+JSON.stringify(p1));
+  const steps = fr.slice(1).map((y, i) => Math.abs(y - fr[i])), tot = Math.abs(fr[fr.length-1] - fr[0]);
+  ok(tot < 8 || Math.max(...steps) < tot * .6, "Suche springt beim Wählen statt zu gleiten: "+fr.join(" "));
+  ok(p1.y + 46 <= VH, "Suchfeld nach dem Wählen unter der Tastatur: "+JSON.stringify(p1));
+  await shot("neue-gruppe-tastatur-gewaehlt");
+  // Tastatur zu: Höhe wird freigegeben
+  await rp(`document.activeElement.blur(); 1`); await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(900);
+  ok(await rp(`(function(){ var c = document.querySelector("#catPop .ch-grpc"); return !c.dataset.kbhold && !c.style.minHeight && !c.classList.contains("sh-kb"); })()`), "Bereich behält die Tastatur-Höhe nach dem Schließen");
+  await rp(`closeCatPop(); 1`);
 });
 
 srv.close();
