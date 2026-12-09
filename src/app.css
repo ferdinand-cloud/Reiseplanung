@@ -8409,6 +8409,8 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .cp-ttl{display:none;font:600 16px/1 var(--f-ui,inherit);color:var(--ink)}
 .cp.ttr .cp-seg{display:none}
 .cp.ttr .cp-ttl{display:block}
+.cp-ct .ch-av{margin:0 2px}
+.ch-ct .ch-pln .ch-av{flex:0 0 32px}
 .ch-tr .ch-plimg{aspect-ratio:16/9;object-fit:cover}
 .ch-trr{display:block;margin-top:2px;color:var(--accent)!important;font-weight:500}
 .ch-trv .ch-trvimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:4px 0 10px}

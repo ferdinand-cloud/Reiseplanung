@@ -10920,6 +10920,28 @@ await test("Reise teilen im Chat (Ferdinand 09.12.2026): Auswahl der eigenen Rei
   ok(await rp(`document.querySelectorAll("#cfPop [data-ci]").length===1 && /befreundet/.test($("cfPop").textContent)`), "Ohne Freundschaft wird eingeladen");
   await rp(`$("cfPop").querySelector(".cf-no").click(); cxClose(true); chCommit = window.__cc0; closeChPage(); delete META.t_test; true`);
 });
+await test("Kontakt teilen im Chat (Ferdinand 09.12.2026): Freunde + Suche nach allen Yovamo-Namen, Tipp schickt die Profilkarte, Karte öffnet das Profil", async () => {
+  await seed();
+  await rp(`(function(){ FR.friends = [{uid:"u_anna", email:"a@x.de", name:"anna"}, {uid:"u_ben", email:"b@x.de", name:"ben"}];
+    cxCtQuery = function(q){ window.__cq = q; return Promise.resolve([{uid:"u_ben", name:"ben"}, {uid:"u_zoe", name:"zoe_reist"}]); };
+    CH.byId.c1 = {id:"c1", members:["u_me","u_anna"], names:{u_anna:"anna"}}; CH.list = [CH.byId.c1]; openChPage("c1"); window.__sent = []; window.__cc0 = chCommit; chCommit = function(cid, m){ window.__sent.push(m); return Promise.resolve(); }; return true; })()`);
+  await page.waitForTimeout(900);
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(600);
+  await page.locator("#cpOpts [data-cp=contact]").click(); await page.waitForTimeout(700);
+  ok(await rp(`CX.st===2 && $("cpTtl").textContent==="Kontakt teilen" && document.querySelectorAll("#cpCl [data-cp=sendct]").length===2 && /Freunde/.test($("cpCl").textContent)`), "Kontakt: Freundesliste fehlt");
+  await shot("kontakt-teilen");
+  await page.locator("#cpCq").click(); await page.waitForTimeout(700);
+  ok(await rp(`CX.st===3`), "Suche: Panel geht nicht ganz hoch (Tastatur verdeckt sonst die Liste)");
+  await page.locator("#cpCq").fill("zo"); await page.waitForTimeout(600);
+  ok(await rp(`window.__cq==="zo" && !!document.querySelector("#cpCl [data-u=u_zoe]") && document.querySelectorAll("#cpCl [data-u=u_ben]").length===0 && /Auf Yovamo/.test($("cpCl").textContent)`), "Suche nach allen Yovamo-Namen fehlt oder Freunde doppelt: "+await rp(`$("cpCl").textContent`));
+  await rp(`document.activeElement.blur(); true`);
+  await page.locator("#cpCl [data-u=u_zoe]").click(); await page.waitForTimeout(700);
+  ok(await rp(`var m = window.__sent[0]; !!m && m.ct && m.ct.u==="u_zoe" && m.ct.n==="zoe_reist" && !CX.on && chLastPl(m.ct)==="Kontakt · zoe_reist"`), "Kontakt nicht geschickt: "+await rp(`JSON.stringify(window.__sent)`));
+  await rp(`CHCT.mc1 = window.__sent[0].ct; $("chMsgs").insertAdjacentHTML("beforeend", "<div class=\\"ch-msg\\" data-mid=\\"mc1\\">"+chCtCard(CHCT.mc1, "mc1")+"</div>"); window.__pfo = ""; pfoOpen = function(u){ window.__pfo = u; }; true`);
+  await page.locator("[data-mid=mc1] [data-act=chct]").click(); await page.waitForTimeout(200);
+  ok(await rp(`window.__pfo==="u_zoe"`), "Karte öffnet das Profil nicht");
+  await rp(`cxClose(true); chCommit = window.__cc0; closeChPage(); FR.friends = []; true`);
+});
 await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);

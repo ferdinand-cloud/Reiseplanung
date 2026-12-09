@@ -22,13 +22,14 @@ function cxEls(){ var p = $("chPlus"); if(p) return p;
   p.innerHTML = "<div class=\"cp-grip\" aria-hidden=\"true\"></div>"+
     "<div class=\"cp-opts\" id=\"cpOpts\">"+CXOPT.map(function(o){ return "<button type=\"button\" class=\"cp-o\" data-cp=\""+o[0]+"\"><span class=\"cp-oc\">"+cxIc(o[2])+"</span><span class=\"cp-ot\">"+o[1]+"</span></button>"; }).join("")+"</div>"+
     "<div class=\"cp-head\" id=\"cpHead\"><div class=\"cp-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-cp=\"tab-ph\">Fotos</button><button type=\"button\" role=\"tab\" data-cp=\"tab-pl\">Orte</button><i aria-hidden=\"true\"></i></div>"+
-      "<b class=\"cp-ttl\">Reise teilen</b><button type=\"button\" class=\"cp-x\" data-cp=\"x\" aria-label=\"Schließen\">×</button></div>"+
+      "<b class=\"cp-ttl\" id=\"cpTtl\">Reise teilen</b><button type=\"button\" class=\"cp-x\" data-cp=\"x\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"cp-body\" id=\"cpBody\"></div><input type=\"file\" id=\"cpCam\" accept=\"image/*\" capture=\"environment\" hidden>";
   // fester Rahmen (Abstand zum Rand wie WhatsApp, unten abgerundet): schneidet das Panel unten ab, das Panel gleitet darin nur per transform
   var cl = document.createElement("div"); cl.id = "cpClip"; cl.className = "cp-clip"; cl.appendChild(p); document.body.appendChild(cl);
   p.addEventListener("click", cxClick); d.addEventListener("click", cxDimTap);
   p.addEventListener("touchstart", cxTs, {passive:true}); p.addEventListener("touchmove", cxTm, {passive:false}); p.addEventListener("touchend", cxTe); p.addEventListener("touchcancel", cxTe);
-  p.addEventListener("input", function(e){ if(e.target && e.target.id==="cpQ"){ CX.q = e.target.value; cxList(); } });
+  p.addEventListener("input", function(e){ if(e.target && e.target.id==="cpQ"){ CX.q = e.target.value; cxList(); } if(e.target && e.target.id==="cpCq"){ CX.cq = e.target.value; cxCtList(); } });
+  p.addEventListener("focusin", function(e){ if(e.target && e.target.id==="cpCq" && CX.on && CX.st < 3) cxSet(3); });   // Suche mit Tastatur: ganz hoch, damit nichts verdeckt ist
   $("cpCam").addEventListener("change", function(e){ var fs = [].slice.call(e.target.files || []); e.target.value = ""; if(fs.length){ cxClose(); chAlPick(fs); } });
   return p; }
 // Höhen der Stufen: 1 = Optionen + gut eine Reihe Vorschau, 2 = ab ~40 % der Bildschirmhöhe, 3 = bis unter die Statusleiste
@@ -63,7 +64,7 @@ function cxSet(st, opt){ opt = opt || {}; var p = cxEls();
   if(st===3) $("cpBody").scrollTop = 0; }
 function cxOpen(){ if(CX.on || !(chOpen || chNewOn)) return; var p = cxEls(), el = $("chView");
   if(chDraft && chDraft.al){ toast("Erst die gewählten Fotos schicken oder entfernen", false); return; }
-  CX.q = ""; CX.tab = CX.tab && CX.tab!=="tr" ? CX.tab : "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure(); cxPr(0, 0);
+  CX.q = ""; CX.tab = CX.tab==="pl" ? "pl" : "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure(); cxPr(0, 0);
   var typ = chTyping(); CX.on = true; CX.st = 1; document.body.classList.add("cp-on");
   // Tastatur offen: Panel steht sofort an seiner Stelle, die Tastatur fährt darüber weg (wie WhatsApp); sonst fährt es mit 1050 px/s hoch
   cxPut(typ ? cxY(1) : cxY(0), 0); void p.offsetWidth; if(!typ) cxPut(cxY(1), cxDur(CX.h[1]));
@@ -88,8 +89,9 @@ function cxDimTap(e){ var i = $("chIn"), r = i && i.getBoundingClientRect(), inF
 /* ---------- Inhalt ---------- */
 function cxFill(){ var p = $("chPlus"); if(!p) return;
   p.querySelectorAll(".cp-seg [role=tab]").forEach(function(b){ b.setAttribute("aria-selected", String(b.getAttribute("data-cp")==="tab-"+CX.tab)); });
-  p.classList.toggle("tpl", CX.tab==="pl"); p.classList.toggle("ttr", CX.tab==="tr");
+  p.classList.toggle("tpl", CX.tab==="pl"); p.classList.toggle("ttr", CX.tab==="tr" || CX.tab==="ct"); $("cpTtl").textContent = CX.tab==="ct" ? "Kontakt teilen" : "Reise teilen";
   if(CX.tab==="tr"){ $("cpBody").innerHTML = cxTripsHTML(); CX.ftab = "tr"; cxThumbs(); return; }
+  if(CX.tab==="ct"){ $("cpBody").innerHTML = cxCtBox(); CX.ftab = "ct"; cxCtList(); return; }
   $("cpBody").innerHTML = CX.tab==="pl" ? (p.classList.contains("st3") ? "<div class=\"cp-q\"><span class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"cpQ\" placeholder=\"Orte in deinen Reisen suchen\" autocomplete=\"off\" value=\""+esc(CX.q)+"\"></span></div>" : "")+"<div id=\"cpList\"></div>" : cxPhotosHTML();
   CX.ftab = CX.tab; if(CX.tab==="pl") cxList(); else cxThumbs(); }
 // Fotos: nur laden, was im Panel sichtbar ist (bzw. gleich darunter), und erst nach dem Hochfahren; dekodiert wird abseits des
@@ -152,7 +154,9 @@ function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); 
   if(a==="live"){ cxClose(true); cxLive(); return; }
   if(a==="trip"){ cxSet(2, {tab:"tr"}); return; }
   if(a==="sendtr"){ cxTripAsk(t.getAttribute("data-trip")); return; }
-  if(a==="contact" || a==="doc"){ toast(({contact:"Kontakt teilen", doc:"Dokumente schicken"})[a]+" ist noch nicht verfügbar", false); return; } }
+  if(a==="contact"){ CX.cq = ""; CX.cres = []; cxSet(2, {tab:"ct"}); return; }
+  if(a==="sendct"){ cxCtSend(t.getAttribute("data-u"), t.getAttribute("data-n")); return; }
+  if(a==="doc"){ toast("Dokumente schicken ist noch nicht verfügbar", false); return; } }
 /* ---------- Reise teilen (Ferdinand 09.12.2026): alle Reisen, in denen ich mitreise; beim Teilen wählen: nur ansehen · als Beobachter · als Mitreisende einladen.
    Nur ansehen = Momentaufnahme ohne Privates (pubOf) in der Nachricht; Einladen nutzt die vorhandenen Einladungen (invites/viewInvites, Regeln wie in den
    Reise-Einstellungen: Beobachter darf jede Mitreisende einladen, Mitreisende nur Besitzer/Admins). */
@@ -226,6 +230,26 @@ function chTripView(tr){ var cp = $("catPop");
     ((tr.dy||[]).length ? (tr.dy).map(function(d){ return "<div class=\"ch-trvd\"><b>"+esc(d.l)+"</b><ol>"+d.p.map(function(p){ return "<li><span class=\"cic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span>"+esc(p.n)+"</li>"; }).join("")+"</ol></div>"; }).join("") : "<p class=\"note\">Noch keine Orte im Tagesplan.</p>")+
     "</div>";
   cp.hidden = false; }
+/* ---------- Kontakt teilen (Ferdinand 09.12.2026): eigene Freunde, dazu Suche nach allen Yovamo-Namen; die Karte im Chat öffnet das Profil ---------- */
+function cxCtBox(){ return "<div class=\"cp-q\"><span class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"cpCq\" placeholder=\"Name oder @Benutzername\" autocomplete=\"off\" value=\""+esc(CX.cq || "")+"\"></span></div><div id=\"cpCl\"></div>"; }
+function cxCtRow(u, n, sub){ return "<button type=\"button\" class=\"cp-pl cp-ct\" data-cp=\"sendct\" data-u=\""+esc(u)+"\" data-n=\""+esc(n)+"\">"+chAv(u, "ch-av sm")+"<span class=\"cp-plt\"><b>"+esc(n)+"</b><small>"+esc(sub)+"</small></span></button>"; }
+// Suche über alle Profile (gleiche Abfrage wie „Leute suchen“), versteckte und blockierte bleiben draußen
+function cxCtQuery(q){ if(!fbDb || !acct.user) return Promise.resolve([]);
+  return fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"").orderBy("nameLower").limit(8).get().then(function(qs){
+    return qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted && srchOk(d.id, d.data()); }).map(function(d){ return {uid:d.id, name:d.data().name || d.data().nameLower}; }); }, function(){ return []; }); }
+function cxCtList(){ var box = $("cpCl"); if(!box) return; var q = norm((CX.cq || "").trim().replace(/^@/, "")), fr = (FR.friends || []).slice().sort(function(a, b){ return String(a.name).localeCompare(b.name); });
+  var fl = q ? fr.filter(function(f){ return norm(f.name || "").indexOf(q) > -1; }) : fr, h = "";
+  if(fl.length) h += "<div class=\"cp-h\">Freunde</div><div class=\"cp-isl\">"+fl.map(function(f){ return cxCtRow(f.uid, f.name || "?", "Freund"); }).join("")+"</div>";
+  var more = (CX.cres || []).filter(function(r){ return !fr.some(function(f){ return f.uid===r.uid; }); });
+  if(q.length >= 2 && more.length) h += "<div class=\"cp-h\">Auf Yovamo</div><div class=\"cp-isl\">"+more.map(function(r){ return cxCtRow(r.uid, r.name, "@"+r.name); }).join("")+"</div>";
+  if(!h) h = "<p class=\"note cp-none\">"+(q.length >= 2 ? (CX.cbusy ? "Suche …" : "Niemand gefunden.") : "Noch keine Freunde. Such oben nach einem Namen.")+"</p>";
+  box.innerHTML = h;
+  if(q.length >= 2 && CX.cqd!==q){ CX.cqd = q; CX.cbusy = true; clearTimeout(CX.ct); CX.ct = setTimeout(function(){ cxCtQuery(q).then(function(L){ if(CX.cqd!==q) return; CX.cres = L; CX.cbusy = false; cxCtList(); }); }, 250); } }
+function cxCtSend(u, n){ var me = acct.user && acct.user.uid, cid = chOpen; if(!me || !cid || !u) return; cxClose();
+  var msg = {from:me, t:"", at:Date.now(), ct:{u:u, n:String(n || "").slice(0, 80)}}; chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); }
+var CHCT = {};
+function chCtCard(ct, key){ return "<div class=\"ch-pl ch-ct\"><div class=\"ch-plb\"><div class=\"ch-pln\">"+chAv(ct.u, "ch-av sm")+"<b>"+esc(ct.n || chName(ct.u))+"</b></div><small>Yovamo-Profil</small>"+
+  "<div class=\"ch-pla\"><button type=\"button\" class=\"btn s\" data-act=\"chct\" data-k=\""+key+"\">Profil ansehen</button></div></div></div>"; }
 // Reisechat: Abstimmung über eine Frage oder über die Alternativen eines Platzhalters
 function rcSlotPollAsk(){ var b = document.querySelector("#chView .ch-att"); jpPopover("chplus", b, "<button type=\"button\" data-act=\"chpoll\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Neue Abstimmung</span></button><button type=\"button\" data-act=\"rcslots\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Platzhalter abstimmen</span></button>", "chplus"); }
 // Live-Standort: in die Kartenansicht, Karten-Menü mit „Freunde auf der Karte“ › „Mein Standort teilen“ (Funktion seit v839)
