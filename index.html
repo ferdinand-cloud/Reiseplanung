@@ -8190,6 +8190,20 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .tabbar.tlens .tbpill::after{opacity:1}
 @media (prefers-reduced-motion: reduce){ .tabbar.tlens .tbpill{--s:1} }
 .tabbar.drag.tlens .tbpill{--s:1.16;transition:width .2s,opacity .2s}
+
+/* ===== Entdecken: Videos (Punkt 8, Ferdinand 09.12.2026) – Tippen = Pause/Weiter, Symbol kurz in der Mitte, Ton-Knopf darunter ===== */
+.dc-reel .dc-ph .dc-vid{position:relative;flex:0 0 100%;width:100%;height:100%;scroll-snap-align:center;background:#000;-webkit-tap-highlight-color:transparent}
+.dc-vid video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.dc-vsym{position:absolute;left:50%;top:calc(50% - 24px);width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+  background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transform:scale(.8);pointer-events:none}
+.dc-vsym svg{width:30px;height:30px}
+.dc-vsym.show{animation:dcVsym .75s cubic-bezier(.32,.72,0,1) both}
+@keyframes dcVsym{0%{opacity:0;transform:scale(.8)}18%{opacity:1;transform:scale(1)}65%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
+.dc-vsnd{position:absolute;left:50%;top:calc(50% + 26px);width:36px;height:36px;margin-left:-18px;border:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dc-vsnd svg{width:19px;height:19px}
+.dc-vsnd:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.dc-vsym.show{animation-duration:.01s}}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11047,8 +11061,8 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
 
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
 var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
-function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); dcLoad(); }
-function closeDcPage(){ if(!dcPage) return; if(FBR.ctx==="dc") fbClose(true); if(document.body.classList.contains("dcfull")) dcFs(false, true); dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
+function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); dcLoad(); dcVidSync(); }
+function closeDcPage(){ if(!dcPage) return; if(FBR.ctx==="dc") fbClose(true); if(document.body.classList.contains("dcfull")) dcFs(false, true); dcPage = false; $("dcView").hidden = true; dcVidSync(); closeJpMore(); navActive(); }
 /* Entdecken live (Ferdinand 07.12.2026: Hochgeladenes ist ohne Neuladen für alle da): Abfragen bleiben als Zuhörer offen statt
    alle 2 Minuten neu zu laden. LQ[name] = {key, un, res}. Kosten: Start wie get, danach nur geänderte/neue Beiträge.
    Ist der Feed gerade nach unten gescrollt, wird erst neu gezeichnet, wenn man wieder oben ist (nichts springt beim Ansehen). */
@@ -11262,7 +11276,7 @@ function dcDemo(){
     var ph = []; for(var j = 0; j < p[6]; j++) ph.push(dcDemoPh(p[0].replace(/[&'<>]/g, " ")+(p[6] > 1 ? " · "+(j+1) : ""), p[5][j % 2], p[5][(j+1) % 2]));
     p[9].forEach(function(v, k){
       var by = "demo_"+v[0].toLowerCase(), cm = (v[4]||[]).map(function(c){ return {name:"Beispiel_"+c[0], text:c[1], at:now}; });
-      out.push({key:by+"/d"+i, by:by, fname:"Beispiel_"+v[0], n:p[0], c:p[1], la:p[2], lo:p[3], addr:p[4], rating:v[1], hl:v[1]===1 && k===0, note:v[2], cm:cm, trip:"Beispiel", photos:k===0 ? ph : [], at:now - (i*3 + k)*D, pub:v[3] ? 1 : 0, demo:1, dl:p[7], da:p[8]});
+      out.push({key:by+"/d"+i, by:by, fname:"Beispiel_"+v[0], n:p[0], c:p[1], la:p[2], lo:p[3], addr:p[4], rating:v[1], hl:v[1]===1 && k===0, note:v[2], cm:cm, trip:"Beispiel", photos:k===0 ? ph : [], video:k===0 && i===3 ? "beispiel/video-1.mp4" : "", at:now - (i*3 + k)*D, pub:v[3] ? 1 : 0, demo:1, dl:p[7], da:p[8]});
     });
   });
   return (DCDEMO = out);
@@ -11342,7 +11356,32 @@ function dcTxtHTML(r){
 // „mehr anzeigen“ auch dann, wenn der Text auf dem Gerät über 2 Zeilen hinausgeht
 function dcClampChk(el){ var n = el && el.querySelector(".dc-info:not(.open) .dc-note"), b = el && el.querySelector(".dc-more"); if(n && b && b.hidden && n.scrollHeight > n.clientHeight + 2) b.hidden = false; }
 function dcToggleX(key){ DCX[key] = !DCX[key]; var el = dcReelEl(key); if(el) el.querySelector(".dc-info").classList.toggle("open", !!DCX[key]); dcReelRefresh(key); }
-function dcPhHTML(r){ return (r.photos||[]).slice(-6).map(function(u, i, a){ return "<img src=\""+u+"\" alt=\"\" decoding=\"async\" draggable=\"false\">"; }).join(""); }
+function dcPhHTML(r){ return (r.video ? dcVidHTML(r) : "")+(r.photos||[]).slice(r.video ? -5 : -6).map(function(u, i, a){ return "<img src=\""+u+"\" alt=\"\" decoding=\"async\" draggable=\"false\">"; }).join(""); }
+/* Videos im Entdecken (Punkt 8, Ferdinand 09.12.2026): Tippen pausiert/startet, in der Mitte kurz ein dezentes Play-/Pause-Symbol,
+   darunter der Ton-Knopf. iOS: nur stumm + playsinline startet von selbst; Ton erst nach Tippen auf den Knopf (Nutzergeste), gilt dann für alle Videos.
+   Nur das Video des sichtbaren Beitrags läuft (dcVidSync), alle anderen stehen; weit entfernte Beiträge tragen gar kein Video (dcFill). */
+var DCSND = false, DCVP = {};
+var DCVI = {play:"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5.5v13l10.5-6.5z\" fill=\"currentColor\"/></svg>",
+  pause:"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z\" fill=\"currentColor\"/></svg>",
+  on:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 9.5h3.5L12 5.5v13l-4.5-4H4z\"/><path d=\"M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11\"/></svg>",
+  off:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 9.5h3.5L12 5.5v13l-4.5-4H4z\"/><path d=\"M16 9.5l5 5M21 9.5l-5 5\"/></svg>"};
+function dcVidHTML(r){ return "<div class=\"dc-vid\" data-act=\"dcvtap\"><video src=\""+esc(r.video)+"\" muted playsinline webkit-playsinline loop preload=\"metadata\" disablepictureinpicture></video>"+
+  "<span class=\"dc-vsym\" aria-hidden=\"true\"></span><button type=\"button\" class=\"dc-vsnd\" data-act=\"dcvsnd\" aria-label=\""+(DCSND ? "Ton aus" : "Ton an")+"\">"+(DCSND ? DCVI.on : DCVI.off)+"</button></div>"; }
+function dcVidSync(){
+  var f = $("dcFeed"); if(!f) return; var vis = dcPage && !document.hidden && !!f.getClientRects().length;
+  f.querySelectorAll(".dc-reel").forEach(function(el, i){ var w = el.querySelector(".dc-vid"); if(!w) return; var v = w.querySelector("video"), ph = w.parentNode, k = el.getAttribute("data-k");
+    var on = vis && i===DCI && Math.round(ph.scrollLeft / Math.max(1, ph.clientWidth))===0 && !DCVP[k];
+    v.muted = !DCSND;
+    if(on && v.paused){ var p = v.play(); if(p && p.catch) p.catch(function(){}); }
+    else if(!on && !v.paused) v.pause(); });
+}
+function dcVidSym(w, kind){ var s = w.querySelector(".dc-vsym"); s.innerHTML = DCVI[kind]; s.classList.remove("show"); void s.offsetWidth; s.classList.add("show"); }
+function dcVidTap(w){ var el = w.closest(".dc-reel"), k = el && el.getAttribute("data-k"), v = w.querySelector("video"); if(!k) return;
+  if(v.paused){ DCVP[k] = 0; v.muted = !DCSND; var p = v.play(); if(p && p.catch) p.catch(function(){}); dcVidSym(w, "play"); }
+  else { DCVP[k] = 1; v.pause(); dcVidSym(w, "pause"); } }
+function dcVidSnd(b){ DCSND = !DCSND; var f = $("dcFeed"); if(f) f.querySelectorAll(".dc-vsnd").forEach(function(x){ x.innerHTML = DCSND ? DCVI.on : DCVI.off; x.setAttribute("aria-label", DCSND ? "Ton aus" : "Ton an"); });
+  var w = b.closest(".dc-vid"), v = w && w.querySelector("video"); if(v){ v.muted = !DCSND; if(DCSND && v.paused && !DCVP[w.closest(".dc-reel").getAttribute("data-k")]){ var p = v.play(); if(p && p.catch) p.catch(function(){}); } } }
+document.addEventListener("visibilitychange", function(){ if(typeof dcVidSync==="function") dcVidSync(); });
 function dcReelEl(key){ var f = $("dcFeed"); if(!f) return null; var a = f.querySelectorAll(".dc-reel"); for(var i = 0; i < a.length; i++) if(a[i].getAttribute("data-k")===key) return a[i]; return null; }
 function dcReelRefresh(key){ if(!dcPage) return; var el = dcReelEl(key), r = DCL.filter(function(x){ return x.key===key; })[0]; if(!el || !r) return;
   el.querySelector(".dc-side").innerHTML = dcSideHTML(r); var inf = el.querySelector(".dc-info"); inf.innerHTML = dcInfoHTML(r); inf.classList.toggle("open", !!DCX[key]); dcClampChk(el); }
@@ -11354,6 +11393,7 @@ function dcFill(){
     else if(!near && ph.hasAttribute("data-on")){ ph.innerHTML = ""; ph.removeAttribute("data-on"); } });
   f.querySelectorAll(".dc-reel").forEach(function(el, i){ if(Math.abs(i - idx) <= 1) dcClampChk(el); });
   [idx, idx+1].forEach(function(i){ if(DCL[i]) spotLoad(DCL[i]); });
+  dcVidSync();
 }
 function renderDc(){
   var el = $("dcView"); if(!el || (SWP.keep==="dcView" && el.firstChild)) return;
@@ -11370,7 +11410,7 @@ function renderDc(){
   DCSIG = sig;
   var h = "<div class=\"dc-page\">"+head+"<div id=\"stRowBox\">"+stRowHTML()+"</div><div class=\"dc-feed\" id=\"dcFeed\">"+(typeof anDcHTML==="function" ? anDcHTML(dcSrc) : "");
   list.forEach(function(r){
-    var n = Math.min(6, (r.photos||[]).length);
+    var n = Math.min(6, (r.photos||[]).length + (r.video ? 1 : 0));
     h += "<article class=\"dc-card dc-reel\" data-k=\""+esc(r.key)+"\"><div class=\"dc-rc"+(n ? "" : " noph")+"\" style=\"--cc:"+catCol(r.c)+"\">"+
       (n ? "<div class=\"dc-ph\"></div>"+(n > 1 ? "<span class=\"dc-pn\">1/"+n+"</span>" : "") : "<div class=\"dc-big\">"+icon(r.c)+"</div>")+DCFSB+
       "<div class=\"dc-grad\"></div><div class=\"dc-info"+(DCX[r.key] ? " open" : "")+"\">"+dcInfoHTML(r)+"</div><div class=\"dc-side\">"+dcSideHTML(r)+"</div></div></article>";
@@ -11388,7 +11428,7 @@ function renderDc(){
   if(keep) f.scrollTop = keep;
   var tmr = 0; f.addEventListener("scroll", function(){ clearTimeout(tmr); tmr = setTimeout(dcFill, 70); }, {passive:true});
   // Fotozähler beim seitlichen Wischen
-  f.addEventListener("scroll", function(e){ var ph = e.target; if(!ph.classList || !ph.classList.contains("dc-ph")) return; var c = ph.parentNode.querySelector(".dc-pn"); if(c) c.textContent = (Math.round(ph.scrollLeft / Math.max(1, ph.clientWidth)) + 1)+"/"+ph.children.length; }, {capture:true, passive:true});
+  f.addEventListener("scroll", function(e){ var ph = e.target; if(!ph.classList || !ph.classList.contains("dc-ph")) return; var c = ph.parentNode.querySelector(".dc-pn"); if(c) c.textContent = (Math.round(ph.scrollLeft / Math.max(1, ph.clientWidth)) + 1)+"/"+ph.children.length; if(ph.querySelector(".dc-vid")) dcVidSync(); }, {capture:true, passive:true});
   dcFill();
 }
 function dcTgtMenu(btn){
@@ -29382,6 +29422,8 @@ document.addEventListener("click", function(e){
     case "dccatpick": jpPopover("dcc", t, dcCatMenu(), "dccat"); break;
     case "dccat": dcCatSet(t.getAttribute("data-v")); var dcf = $("dcFeed"); if(dcf) dcf.scrollTop = 0; renderDc(); var dcm = $("jpMenu"); if(dcm && dcm.getAttribute("data-kind")==="dccat") dcm.innerHTML = dcCatMenu(); break;
     case "dcscopeset": dcSetScope(t.getAttribute("data-v")); break;
+    case "dcvtap": dcVidTap(t); break;
+    case "dcvsnd": dcVidSnd(t); break;
     case "dcfs": dcFs(!document.body.classList.contains("dcfull")); break;
     case "dcplanm": var dpk = t.getAttribute("data-k"); setTimeout(function(){ var b = dcMoreBtn(dpk); if(b) jpPopover("dc", b, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dpk)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); }, 0); break;
     case "dcsend": var dsk = t.getAttribute("data-k"); setTimeout(function(){ dcSendMenu(dsk); }, 0); break;
