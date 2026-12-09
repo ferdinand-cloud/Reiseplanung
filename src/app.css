@@ -7717,7 +7717,6 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .sk-row:nth-child(2) i{animation-delay:.12s}.sk-row:nth-child(3) i{animation-delay:.24s}.sk-row:nth-child(4) i{animation-delay:.36s}
 @keyframes skBreath{from{opacity:.55}to{opacity:1}}
 /* Zähler rollen (R1-11) */
-.rl{display:inline-block}
 /* Leiste unten: gewähltes Symbol füllt sich weich, kein Hüpfen (R1-11) */
 .tabbar .tb.on:not(#tbSearch) svg :is(path,circle,rect,polygon,ellipse){animation:tbFill .28s ease both}
 @keyframes tbFill{from{fill-opacity:0}to{fill-opacity:1}}
@@ -8156,3 +8155,29 @@ body.dcfull #dcView .dc-fs{top:calc(env(safe-area-inset-top,0px) + 8px)}
 body.dcfull #dcView .dc-pn{top:calc(env(safe-area-inset-top,0px) + 12px)}
 body.dcfull #dcView .dc-info,body.dcfull #dcView .dc-side{bottom:calc(var(--sab) + 16px)}
 body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
+
+/* Leiste antippen: Auswahl-Kapsel wird zur Glaslinse (Ferdinand 09.12.2026, Punkt 4, wie iOS 26 / WhatsApp). Linse = eigene Glasschicht (::after)
+   per opacity, Größe per transform (--s) mit der Feder-Kurve; Lage gleitet mit der Apple-Kurve. Regel BEWEGUNG.md Block 4 Nr. 4. */
+.tbpill::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.32)),color-mix(in srgb,var(--ink) 5%,transparent);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px rgba(0,0,0,.08),0 8px 22px rgba(0,0,0,.18)}
+:root[data-theme="dark"] .tbpill::after{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.4)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tbpill::after{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.4)} }
+.tabbar.tlens .tbpill{--s:1.18;transition:transform .3s cubic-bezier(.34,1.3,.64,1),opacity .2s}
+.tabbar.tlens .tbpill::after{opacity:1}
+@media (prefers-reduced-motion: reduce){ .tabbar.tlens .tbpill{--s:1} }
+.tabbar.drag.tlens .tbpill{--s:1.16;transition:width .2s,opacity .2s}
+
+/* ===== Entdecken: Videos (Punkt 8, Ferdinand 09.12.2026) – Tippen = Pause/Weiter, Symbol kurz in der Mitte, Ton-Knopf darunter ===== */
+.dc-reel .dc-ph .dc-vid{position:relative;flex:0 0 100%;width:100%;height:100%;scroll-snap-align:center;background:#000;-webkit-tap-highlight-color:transparent}
+.dc-vid video{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.dc-vsym{position:absolute;left:50%;top:calc(var(--vy,40%) - 34px);width:68px;height:68px;margin-left:-34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;
+  background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transform:scale(.8);pointer-events:none}
+.dc-vsym svg{width:30px;height:30px}
+.dc-vsym.show{animation:dcVsym .75s cubic-bezier(.32,.72,0,1) both}
+@keyframes dcVsym{0%{opacity:0;transform:scale(.8)}18%{opacity:1;transform:scale(1)}65%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
+.dc-vsnd{position:absolute;left:50%;top:calc(var(--vy,40%) + 42px);width:36px;height:36px;margin-left:-18px;border:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dc-vsnd svg{width:19px;height:19px}
+.dc-vsnd:active{transform:scale(.92)}
+@media (prefers-reduced-motion:reduce){.dc-vsym.show{animation-duration:.01s}}

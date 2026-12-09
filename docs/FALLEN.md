@@ -14,7 +14,7 @@
 - **Bereich fährt eckig nach, Kante springt** · *falsch:* `clip-path`, `height`, `filter` oder Abstände je Bild bewegt (WebKit rechnet das auf dem Hauptfaden, `transform` läuft getrennt, beides gerät aus dem Takt) · *richtig:* nur `transform`/`opacity`, Abschneiden über einen festen Rahmen mit `overflow:hidden` → Regel 1 Nr. 5 · v952.
 - **Menü startet doppelt (läuft zweimal ein)** · *falsch:* Klasse `.fx-in` entfernt, dadurch startet die Grund-Animation neu · *richtig:* `settle()`/`unrest()` in `01-grund.js` · Test „Effekte flüssig (09.12.)“ · v921.
 - **Bewegung ruckt beim Umstellen von Dauer/Kurve** · *falsch:* Dauer nach dem ersten Bild geändert, Bewegung beginnt neu · *richtig:* `upPre` + Kurven-Rechner `bzAt`/`bzInv`, an derselben Stelle weiter → Regel 1 Nr. 6 · v921.
-- **Neue Funktion bricht einen anderen Teil (z. B. ÖPNV)** · *falsch:* Name in `26-effekte.js` doppelt vergeben (`SCH`) · *richtig:* vorher `grep -n "var NAME\|function NAME" src/teile/*.js`.
+- **Neue Funktion bricht einen anderen Teil (z. B. ÖPNV, Feedback-Formular)** · *falsch:* Name in `26-effekte.js` doppelt vergeben (`SCH`), in `27-filterbereich.js` `FB` (09.12., gehörte schon dem Feedback) · *richtig:* vorher `grep -n "var NAME\|function NAME" src/teile/*.js`.
 - **Zucken „repariert“, aber am iPhone noch da** · *falsch:* geraten · *richtig:* Bild für Bild messen (rAF-Sampler, Lage je Element, Tempo in px/ms statt px je Bild, sonst schlagen langsame Testbilder an) → Regel 1 Nr. 10.
 
 ## 2 Bereiche von unten
@@ -27,6 +27,7 @@
 - **Ortskarte springt nach schnellem Wegwischen erst hoch, dann zu** · *falsch:* nach dem Wegfahren sofort geprüft, ob der Bereich zu ist (Tipp-Schutz verzögert `renderCard` bis 380 ms nach dem Abheben) und zurückgefedert · *richtig:* unten draußen warten, bis er zu ist (`fin` in `15c-wegwischen.js`) · Test „Ortskarte klein, schnell nach unten gewischt …“ · v963.
 - **Karten-Menü springt nach dem Öffnen nach oben** · *falsch:* Hinweis (Bezirke nicht geladen) kam nach dem Öffnen in den unten verankerten Bereich und machte ihn höher · *richtig:* nach dem Öffnen nichts nachschieben, was die Höhe ändert (Hinweis entfernt) · Test „Karten-Menü öffnet ruhig …“ · v961.
 - **Karte springt beim Umschalten Suche ⇄ Gemerkt/Plan** · *falsch:* `globePad` kannte die Suche nicht · *richtig:* alle Bereiche zählen (`kvSrchTop`) · v901.
+- **Meldung (Glasinsel) liegt über/unter dem falschen Rand** · *falsch:* Ebene in einen Rahmen gepackt (`#sheetClip`), `tPlace` sah nur direkte `body`-Kinder; nur während der Fahrt gemessen · *richtig:* Ebene in `TBOT`, Rahmen in `TSKIP`, `tPlace` bei `transitionend` · Test „Meldungen: Glasinsel …“.
 
 ## 3 Seiten von rechts, Zurück, Wischen
 - **Beim Rauswischen aus dem Chat erscheint die Übersicht doppelt** · *falsch:* iOS-Zurück-Geste (wegen `pushState`) lief gleichzeitig mit dem App-Wischen · *richtig:* Rand < 24 px per `preventDefault` abfangen, auch in der Home-Bildschirm-App → Regel 3 Nr. 10 · v938.
@@ -47,13 +48,14 @@
 - **Herunterziehen in Chats zuckt** · *falsch:* Ziehen verband die Liste neu (`chWatch` leerte sie kurz) und FLIP lief gegen das Ziehen · *richtig:* nur neu zeichnen, während des Ziehens nichts leeren und kein FLIP (`!PTR.g`) · v943.
 - **Kreisel in Entdecken erscheint nur manchmal** · *falsch:* Fotos in der Ausnahmeliste `skip`, sie füllen aber die ganze Karte · *richtig:* Ziehen überall starten, seitliches Wischen erkennt der erste Zug · v943.
 - **Leiste unten springt beim Großwerden** · *falsch:* `max-width`/`height`/`padding` animiert (echte Breite endet früher als der Zielwert) · *richtig:* volle Größe im Layout, klein nur per `scale` → Regel 6 Nr. 7 · v944.
+- **Profil verliert Scrollstand, Leiste unten wird nicht klein (Profil-Reiter, kurz nach dem Öffnen)** · *falsch:* nachgeladene Daten (Länderformen der Weltkarte) riefen `renderProfile()` auf, auch wenn ein anderer Reiter offen war · *richtig:* nur den betroffenen Teil nachziehen (`wmSoft`/`wmHdr`), nie die ganze Seite neu zeichnen · Test „Regel BEWEGUNG.md Block 6: Leiste unten …“ · v949.
 - **Reiter-Zeile im Profil lässt Inhalt durchscheinen** · *falsch:* `sticky; top:0` rechnet ab dem Innenabstand · *richtig:* Abstand messen (`pfStick`), randbündig · v785/v791.
 
 ## 7 Fotos und Stories
 - **Zoomen im Highlight verzerrt die Seite, App stürzt ab** · *falsch:* Safari-`gesture*` nicht abgefangen, ganze Seite gezoomt · *richtig:* `noPinch(el)`, sehr große Fotos auf 2048 px · v742.
 
 ## 8 Laden und Rückmeldung
-- (noch kein Eintrag)
+- **Zahlen zählen beim Öffnen hoch (Profil-Weltkarte, Reiseseite)** · *falsch:* Zähler beim Öffnen auf „0“ gesetzt, damit sie hochrollen (`ROLLV`, `rollTo`) · *richtig:* Zahl sofort hinschreiben, keine Roll-Animation → Regel 8 Nr. 2 · Test „Regel BEWEGUNG.md Block 8 Nr. 2 …“ · v969
 
 ## 9 Listen, Chat, Karte
 - **Neue Zeilen gleiten aus falscher Lage** · *falsch:* FLIP gemessen, während der Inhalt verschoben ist (Ziehen) · *richtig:* FLIP aussetzen, solange gezogen wird → siehe 6.

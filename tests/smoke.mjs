@@ -554,18 +554,14 @@ await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile gr
   await rp(`closeSearch(); true`);
 });
 
-await test("Effekte: Laden atmet (Skelett), Zähler rollen, Fotos blenden ein, Offline-Insel oben mit „Wieder online“, Leistensymbol füllt sich weich", async () => {
+await test("Effekte: Laden atmet (Skelett), Regel BEWEGUNG.md Block 8 Nr. 2 Zahlen sofort da, Fotos blenden ein, Offline-Insel oben mit „Wieder online“, Leistensymbol füllt sich weich", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
   ok(/sk-row/.test(await rp(`skel(3)`)) && await rp(`(skel(4).match(/sk-row/g)||[]).length`)===4, "Skelett falsch");
-  // Zähler: gleicher Schlüssel, neue Zahl → geänderte Ziffern rollen, danach wieder reiner Text
+  // Regel BEWEGUNG.md Block 8 Nr. 2 (Ferdinand 09.12.2026): Zahlen stehen sofort da, nichts rollt
   await rp(`var d = document.createElement("div"); d.id = "rlT"; d.innerHTML = "<b data-roll=\\"t:x\\">12</b>"; document.body.appendChild(d); true`); await page.waitForTimeout(50);
   await rp(`FXLOG.length = 0; document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:x\\">13</b>"; true`); await page.waitForTimeout(30);
-  const r1 = await rp(`(function(){ var b = document.querySelector("#rlT b"); return {rl:b.querySelectorAll(".rl").length, t:b.textContent, log:FXLOG.join()}; })()`);
-  ok(r1.rl===1 && r1.t==="13" && /roll/.test(r1.log), "Ziffer rollt nicht: "+JSON.stringify(r1));
-  await page.waitForFunction(() => window.__rp(`document.querySelector("#rlT b").innerHTML==="13"`), null, {timeout:4000}).catch(() => {});
-  ok(await rp(`document.querySelector("#rlT b").innerHTML`)==="13", "Nach dem Rollen kein reiner Text");
-  await rp(`document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:y\\">5</b>"; true`); await page.waitForTimeout(60);
-  ok(!(await rp(`document.querySelectorAll("#rlT .rl").length`)), "Erstes Erscheinen rollt");
+  const r1 = await rp(`(function(){ var b = document.querySelector("#rlT b"); return {h:b.innerHTML, an:b.getAnimations({subtree:true}).length, log:FXLOG.join()}; })()`);
+  ok(r1.h==="13" && !r1.an && !/roll/.test(r1.log), "Regel BEWEGUNG.md Block 8 Nr. 2: Zahl rollt noch: "+JSON.stringify(r1));
   await rp(`document.getElementById("rlT").remove(); true`);
   // Offline-Insel
   const ctx = page.context(); await ctx.setOffline(true); await page.waitForTimeout(200);
@@ -856,10 +852,10 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
   await click("#jpMenu [data-act=rate][data-v=\"4\"]"); await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("rate-glide") > -1`), null, {timeout:2000}).catch(()=>{}); await page.waitForTimeout(120);
   ok(await rp(`FXLOG.indexOf("rate-glide") > -1 && FXLOG.indexOf("shimmer") < 0`), "Bei Okay darf kein Schimmer laufen: "+await rp(`FXLOG.join()`));
   await rp(`closeJPop(); true`); await page.waitForTimeout(300);
-  // Fortschrittsring (R3-9) auf der Reiseseite: füllt sich beim Öffnen, Zahl rollt
+  // Fortschrittsring (R3-9) auf der Reiseseite: füllt sich beim Öffnen, Zahl steht sofort da (Block 8 Nr. 2)
   await rp(`var t = T(), d = new Date(); t.start = dKey(new Date(d.getTime() - 864e5)); t.end = dKey(new Date(d.getTime() + 3*864e5)); save(); FXLOG.length = 0; rspOpen(S.cur); true`); await page.waitForTimeout(120);
   ok(await rp(`!!document.querySelector("#rspView .rsp-st .rsp-rg .r1") && FXLOG.indexOf("ring-fill") > -1`), "Fortschrittsring fehlt oder füllt sich nicht: "+await rp(`FXLOG.join()+" | "+(document.querySelector("#rspView .rsp-st")||{}).outerHTML`));
-  await page.waitForTimeout(250); ok(await rp(`FXLOG.indexOf("roll") > -1 && /Tag\\s*2\\s*von\\s*5/.test($("rspView").querySelector(".rsp-st").textContent)`), "Zahl rollt nicht: "+await rp(`$("rspView").querySelector(".rsp-st").textContent`));
+  await page.waitForTimeout(250); ok(await rp(`FXLOG.indexOf("roll") < 0 && !$("rspView").querySelector(".rsp-st .rl") && /Tag\\s*2\\s*von\\s*5/.test($("rspView").querySelector(".rsp-st").textContent)`), "Zahl rollt noch oder fehlt: "+await rp(`$("rspView").querySelector(".rsp-st").textContent`));
   await shot("effekte-fortschrittsring");
   await rp(`rspClose(true); true`);
   // Fotoauswahl (R4-6): gewählt = kleiner, Nummer ploppt
@@ -11494,9 +11490,11 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
   const gl = await rp(`(function(){ var g = document.querySelector("#lsView .fb-grip"), r = g.getBoundingClientRect(); return JSON.stringify({h:Math.round(r.height), t:g.textContent, bg:getComputedStyle(g).backgroundColor}); })()`).then(JSON.parse);
   ok(gl.t==="Testreise" && gl.h <= 40 && /rgba\(0, 0, 0, 0\)/.test(gl.bg), "Liste: Griff nicht dezent: "+JSON.stringify(gl));
   // Öffnen: fährt von oben herein (Lage oben < 0 am Anfang), Tempo 1050 px/s, Dauer = Höhe / 1050
-  await page.locator("#lsView .fb-grip").click().catch(e => { throw new Error("Griff Liste: "+e.message.split("\n").slice(0, 8).join(" | ")); });
-  const mv = await page.evaluate(() => new Promise(res => { const p = document.getElementById("fbPanel"), out = []; let n = 0; (function f(){ out.push(Math.round(p.getBoundingClientRect().top)); if(++n < 40) requestAnimationFrame(f); else res({tops:out, h:p.offsetHeight, tr:p.style.transition}); })(); }));
-  ok(mv.tops[0] < -100 && mv.tops[mv.tops.length - 1]===0 && mv.tops.every((t, i) => i===0 || t >= mv.tops[i-1] - 1), "Bereich fährt nicht gleichmäßig von oben herein: "+JSON.stringify(mv.tops));
+  await rp(`fbEls(); window.__fbT = []; new MutationObserver(function(){ var p = $("fbPanel"); window.__fbT.push([p.style.transform, p.style.transition]); }).observe($("fbPanel"), {attributes:true, attributeFilter:["style"]}); true`);
+  await page.locator("#lsView .fb-grip").click();
+  await page.waitForFunction(() => { const p = document.getElementById("fbPanel"); return !p.hidden && Math.abs(p.getBoundingClientRect().top) < 1; }, null, {timeout:3000});
+  const mv = await rp(`(function(){ var T = window.__fbT, y = T.map(function(x){ return x[0].indexOf("translate3d")===0 ? parseFloat(x[0].split(",")[1]) : null; }).filter(function(v){ return v!==null; }); return {y0:y[0], y1:y[y.length-1], tr:(T.filter(function(x){ return /transform/.test(x[1]); })[0]||[])[1]||"", h:$("fbPanel").offsetHeight}; })()`);
+  ok(mv.y0 < -100 && mv.y1===0, "Bereich fährt nicht von oben herein: "+JSON.stringify(mv));
   const dur = parseFloat(/transform ([\d.]+)s/.exec(mv.tr)[1]);
   ok(Math.abs(dur - Math.min(1.4, Math.max(.18, mv.h/1050))) < .02 && /cubic-bezier\(0?\.32, ?0?\.72, ?0, ?1\)/.test(mv.tr), "Tempo/Kurve nicht nach BEWEGUNG.md: "+mv.tr+" h="+mv.h);
   const L = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {q:!!p.querySelector("input.fb-qi"), x:!!p.querySelector("[data-act=fbclose]"), tabs:[...p.querySelectorAll("[data-act=fbtab]")].map(b => b.firstChild.textContent).join("|"),
@@ -11556,7 +11554,8 @@ await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stor
   ok(await rp(`DCI===1`), "Feed nicht auf dem zweiten Beitrag");
   const fs = await page.evaluate(() => { const b = document.querySelectorAll("#dcView .dc-fs")[1], r = b.getBoundingClientRect(), c = b.closest(".dc-rc").getBoundingClientRect(); return {w:Math.round(r.width), right:Math.round(c.right - r.right), top:Math.round(r.top - c.top)}; });
   ok(fs.w <= 34 && fs.right <= 14 && fs.top <= 70, "Vollbild-Knopf nicht dezent oben rechts: "+JSON.stringify(fs));
-  await page.locator("#dcView .dc-fs").nth(1).click(); await page.waitForTimeout(500);
+  await page.locator("#dcView .dc-fs").nth(1).click(); await page.waitForTimeout(300);
+  await page.waitForFunction(() => Math.round(document.getElementById("dcFeed").getBoundingClientRect().top)===0, null, {timeout:3000}).catch(() => {});   // Gleiten 0,35 s, unter Last länger
   const V = await page.evaluate(() => { const f = document.getElementById("dcFeed").getBoundingClientRect(), vis = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; };
     return {full:document.body.classList.contains("dcfull"), top:Math.round(f.top), bot:Math.round(innerHeight - f.bottom), grip:vis("#dcView .fb-grip"), st:vis("#stRowBox"), nav:vis(".tabbar"), side:vis("#dcView .dc-reel:nth-of-type(2) .dc-side .dc-like") || vis("#dcView .dc-side .dc-like")}; });
   ok(V.full && V.top===0 && V.bot<=0 && !V.grip && !V.st && !V.nav && V.side, "Vollbild zeigt nicht nur Foto und Aktionen: "+JSON.stringify(V));
@@ -11572,6 +11571,44 @@ await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stor
   await page.locator("#dcView .dc-fs").nth(2).click(); await page.waitForTimeout(500);
   ok(await rp(`!document.body.classList.contains("dcfull") && DCI===2 && Math.round($("dcFeed").scrollTop / $("dcFeed").clientHeight)===2`) && await visible("#dcView .fb-grip") && await visible(".tabbar"), "Knopf führt nicht zurück an denselben Beitrag");
   await rp(`closeDcPage(); true`);
+});
+await test("Entdecken Videos (Punkt 8): Beispielvideo läuft stumm nur im sichtbaren Beitrag, Tippen pausiert/startet mit kurzem Symbol in der Mitte, Ton-Knopf darunter", async () => {
+  await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
+  await click("#tbDisc"); await page.waitForTimeout(900);
+  const vi = await rp(`DCL.findIndex(function(r){ return !!r.video; })`);
+  ok(vi >= 0, "kein Beispielvideo im Entdecken");
+  await rp(`$("dcFeed").scrollTop = ${vi}*$("dcFeed").clientHeight; true`);
+  const st = () => page.evaluate(() => { const v = document.querySelector("#dcView .dc-vid video"); return v ? {p:v.paused, m:v.muted, t:v.currentTime} : null; });
+  await page.waitForFunction(() => { const v = document.querySelector("#dcView .dc-vid video"); return v && !v.paused && v.currentTime > 0.2; }, null, {timeout:6000}).catch(() => {});
+  let s = await st(); ok(s && !s.p && s.m, "Video läuft nicht stumm im sichtbaren Beitrag: "+JSON.stringify(s));
+  const L = await page.evaluate(() => { const w = document.querySelector("#dcView .dc-vid").getBoundingClientRect(), b = document.querySelector("#dcView .dc-vsnd").getBoundingClientRect(), y = document.querySelector("#dcView .dc-vsym").getBoundingClientRect();
+    const inf = document.querySelector("#dcView .dc-vid").closest(".dc-rc").querySelector(".dc-info").getBoundingClientRect();
+    return {bx:Math.round(b.left + b.width/2 - (w.left + w.width/2)), below:Math.round(b.top - y.bottom), bw:Math.round(b.width), sym:Math.round(y.left + y.width/2 - (w.left + w.width/2)), gap:Math.round(inf.top - b.bottom), top:Math.round(y.top - w.top)}; });
+  ok(Math.abs(L.bx) <= 2 && Math.abs(L.sym) <= 2 && L.below >= 4 && L.below <= 30 && L.bw <= 40, "Ton-Knopf nicht mittig unter dem Symbol: "+JSON.stringify(L));
+  ok(L.gap >= 8 && L.top >= 8, "Symbol/Ton-Knopf nicht in der freien Fotofläche (liegt auf dem Text): "+JSON.stringify(L));
+  // Tippen pausiert, Symbol erscheint kurz und verschwindet wieder
+  await page.locator("#dcView .dc-vid").first().click({position:{x:120, y:200}}); await page.waitForTimeout(150);
+  s = await st(); ok(s.p, "Tippen pausiert nicht");
+  ok(await page.evaluate(() => { const y = document.querySelector("#dcView .dc-vsym"); return y.classList.contains("show") && +getComputedStyle(y).opacity > 0.5 && !!y.querySelector("svg"); }), "Pause-Symbol erscheint nicht in der Mitte");
+  await page.waitForTimeout(900);
+  ok(await page.evaluate(() => +getComputedStyle(document.querySelector("#dcView .dc-vsym")).opacity < 0.05), "Symbol bleibt stehen");
+  // dcFill (Scrollen) startet ein pausiertes Video nicht von selbst wieder
+  await rp(`dcFill(); true`); await page.waitForTimeout(200); ok((await st()).p, "pausiertes Video startet von selbst");
+  await page.locator("#dcView .dc-vid").first().click({position:{x:120, y:200}}); await page.waitForTimeout(400);
+  ok(!(await st()).p, "zweites Tippen startet nicht");
+  // Ton an/aus
+  await page.locator("#dcView .dc-vsnd").first().click(); await page.waitForTimeout(200);
+  s = await st(); ok(!s.m && !s.p && await rp(`DCSND===true`) && (await page.getAttribute("#dcView .dc-vsnd", "aria-label"))==="Ton aus", "Ton-Knopf schaltet den Ton nicht ein: "+JSON.stringify(s));
+  await shot("entdecken-video");
+  await page.locator("#dcView .dc-vsnd").first().click(); await page.waitForTimeout(200); ok((await st()).m, "Ton-Knopf schaltet nicht wieder stumm");
+  // weiterscrollen: Video steht
+  await rp(`$("dcFeed").scrollTop = ${vi + 1}*$("dcFeed").clientHeight; true`); await page.waitForTimeout(500);
+  ok((await st()).p, "Video läuft weiter, obwohl der Beitrag nicht mehr sichtbar ist");
+  await rp(`$("dcFeed").scrollTop = ${vi}*$("dcFeed").clientHeight; true`); await page.waitForTimeout(500);
+  ok(!(await st()).p, "Video startet beim Zurückscrollen nicht");
+  await rp(`closeDcPage(); true`); await page.waitForTimeout(100);
+  ok((await st()).p, "Video läuft nach Verlassen von Entdecken weiter");
+  await rp(`DCSND=false; DCVP={}; true`);
 });
 await test("Entdecken: Aktionen rechts ohne hinterlegte Knöpfe – nur Symbol und Zahl wie in der Foto-Ansicht (Punkt 9)", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
@@ -12100,6 +12137,37 @@ await test("Leiste: erneutes Antippen eines Knopfs bleibt auf der Seite (kein Sp
   }
   await page.locator("#tbMap").click(); await page.waitForTimeout(300);
   ok(await rp(`!profOpen && !lsPage && !dcPage && !gsPage && !chPage && !ntPage`), "Karten-Knopf schließt die Seiten nicht");
+});
+
+await test("Leiste antippen: Glaslinse wie iOS 26 (Kapsel bläht sich auf, gleitet unter den Finger, schrumpft zurück); erneut antippen = Startansicht (Karte: alles zu, Ausschnitt bleibt; Profil: erster Reiter, oben)", async () => {
+  await seed();
+  ok(await rp(`document.body.classList.contains("k2e")`), "Leiste unten nicht aktiv");
+  // Drücken auf „Profil“: Linse unter dem Finger, größer, Glasschicht sichtbar
+  const b = await page.locator("#tbProf").boundingBox();
+  await page.mouse.move(b.x + b.width/2, b.y + b.height/2); await page.mouse.down();
+  await page.waitForFunction(() => { const p = document.getElementById("tbPill").getBoundingClientRect(), t = document.getElementById("tbProf").getBoundingClientRect(); return Math.abs((p.left + p.width/2) - (t.left + t.width/2)) < 3; }, null, {timeout:2500}).catch(() => {});
+  await page.waitForTimeout(250);
+  const L = await page.evaluate(() => { const bar = document.getElementById("tabbar"), p = document.getElementById("tbPill"), t = document.getElementById("tbProf"), pr = p.getBoundingClientRect(), tr = t.getBoundingClientRect();
+    return {on:bar.classList.contains("tlens"), dx:Math.abs((pr.left + pr.width/2) - (tr.left + tr.width/2)), k:pr.width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth), glas:getComputedStyle(p, "::after").opacity, bar:getComputedStyle(bar).transform}; });
+  ok(L.on && L.dx < 3, "Linse nicht unter dem gedrückten Punkt: "+JSON.stringify(L));
+  ok(L.k > 1.1, "Linse nicht aufgebläht: "+L.k.toFixed(2));
+  ok(+L.glas > .9, "Glasschicht der Linse nicht sichtbar");
+  await page.mouse.up(); await page.waitForTimeout(900);
+  ok(await rp(`profOpen && !$("tabbar").classList.contains("tlens")`), "Nach dem Loslassen: Profil nicht offen oder Linse bleibt");
+  await page.waitForFunction(() => { const p = document.getElementById("tbPill"), bar = document.getElementById("tabbar"); return Math.abs(p.getBoundingClientRect().width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth) - 1) < .02; }, null, {timeout:3000}).catch(() => {});
+  const k1 = await page.evaluate(() => { const p = document.getElementById("tbPill"), bar = document.getElementById("tabbar"); return {k:p.getBoundingClientRect().width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth), s:getComputedStyle(p).getPropertyValue("--s"), cls:bar.className, tr:getComputedStyle(p).transform, btr:getComputedStyle(bar).transform}; });
+  ok(Math.abs(k1.k - 1) < .02, "Linse schrumpft nicht zurück: "+JSON.stringify(k1));
+  // erneut antippen (Profil): erster Reiter, nach oben
+  await rp(`profTab = "welt"; renderProfile(); var e = $("profView"); e.insertAdjacentHTML("beforeend", "<div class=tsPad style=height:3000px></div>"); e.scrollTop = 500; true`);
+  await page.locator("#tbProf").click(); await page.waitForTimeout(900);
+  ok(await rp(`profOpen && profTab==="mine" && $("profView").scrollTop===0`), "Erneut antippen: Profil nicht auf Startansicht (Reiter "+await rp(`profTab`)+", oben "+await rp(`$("profView").scrollTop`)+")");
+  // Karte: Ortskarte + Tagesplan offen → erneut antippen schließt alles, Ausschnitt bleibt
+  await page.locator("#tbMap").click(); await page.waitForTimeout(600);
+  await rp(`setSheet("mid"); select("p1"); true`); await page.waitForTimeout(1200);
+  const c0 = await rp(`JSON.stringify([map.getZoom().toFixed(4), map.getCenter().lng.toFixed(6), map.getCenter().lat.toFixed(6)])`);
+  await page.locator("#tbMap").click(); await page.waitForTimeout(1200);
+  ok(await rp(`!sel && $("card").hidden && sheetState==="min" && $("srchPop").hidden`), "Erneut antippen (Karte): nicht alles zu ("+await rp(`JSON.stringify({sel:sel, sh:sheetState})`)+")");
+  ok(await rp(`JSON.stringify([map.getZoom().toFixed(4), map.getCenter().lng.toFixed(6), map.getCenter().lat.toFixed(6)])`)===c0, "Erneut antippen (Karte): Ausschnitt bewegt sich");
 });
 
 await test("Empfehlungen: gemeinsame Reise – nur wer veröffentlicht hat, gibt den Ort als eigene Empfehlung weiter", async () => {

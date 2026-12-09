@@ -106,3 +106,26 @@ function sbSync(){
   var ed = document.createElement("div"); ed.id = "nbEdge"; ed.setAttribute("aria-hidden", "true"); var shw = sheet.closest(".sheetclip") || sheet; shw.parentNode.insertBefore(ed, shw);
   nbSync();
 })();
+
+/* Leiste antippen (Ferdinand 09.12.2026, Punkt 4, Entwurf „Glaslinse wie iOS 26“): Beim Drücken bläht sich die Auswahl-Kapsel (#tbPill) zur
+   Glaslinse auf und gleitet federnd unter den gedrückten Punkt; beim Loslassen schrumpft sie zurück. Ist der Punkt schon offen, pulst die Linse
+   an Ort und Stelle. Nur transform/opacity (Regel 1 Nr. 5), nie transform auf .tabbar selbst (dort liegt scale(.8) für klein, Regel 6 Nr. 7).
+   Keine Vibration (Regel 1 Nr. 9). */
+(function(){
+  var bar = $("tabbar"); if(!bar) return; var pid = null, offT = 0;
+  function lensOff(){ clearTimeout(offT); offT = setTimeout(function(){ bar.classList.remove("tlens"); if(typeof tbPillSync==="function") tbPillSync(); }, 140); }
+  bar.addEventListener("pointerdown", function(e){ if(e.button > 0 || reduceMotion) return; var b = e.target.closest && e.target.closest(".tb"), pill = $("tbPill");
+    if(!b || !pill || !pill.classList.contains("ready")) return; pid = e.pointerId; clearTimeout(offT);
+    pill.style.width = b.offsetWidth+"px"; pill.style.setProperty("--x", b.offsetLeft+"px"); bar.classList.add("tlens"); });
+  var up = function(e){ if(pid===null || e.pointerId!==pid) return; pid = null; lensOff(); };
+  bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
+  bar.addEventListener("pointerleave", up);
+})();
+/* Erneutes Antippen eines offenen Punkts (Ferdinand 09.12.2026): zur Startansicht dieses Bereichs und nach oben scrollen.
+   Karte: alles Offene schließen (Ortskarte, Tagesplan-Bereich, Suche, Menüs), der Kartenausschnitt bleibt stehen (Entscheidung „Alles zu, Karte bleibt“).
+   Seiten: offene Menüs und den Filterbereich oben schließen, Profil zurück auf den ersten Reiter, dann nach oben (pageTop). */
+function tbHome(v){
+  closeMenus(); if(typeof fbClose==="function") fbClose(true);
+  if(v==="map"){ if(sel) select(null); if(!$("srchPop").hidden) closeSearch(); if(!desktop.matches && sheetState!=="min") setSheet("min"); return; }
+  if(v==="profView"){ if(typeof rspClose==="function" && RSP) rspClose(true); if(profTab!=="mine"){ profTab = "mine"; renderProfile(); } }
+  pageTop(v); }

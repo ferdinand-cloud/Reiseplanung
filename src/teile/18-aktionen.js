@@ -38,7 +38,7 @@ function tShow(o){
 /* Lage: über dem untersten Bedienstreifen. Kandidaten = sichtbare, breite (≥ 40 %) Flächen, die unten anliegen (Unterkante in der unteren Hälfte,
    Oberkante unterhalb von 40 % der Höhe); darauf gestapelte breite Teile (z. B. Umschalter Suche·Gemerkt·Plan über dem Bereich) zählen mit.
    Hohe Bereiche (fast Vollbild) zählen nicht – dann liegt die Meldung über der Leiste unten. Tastatur offen: über der Tastatur. */
-var TBOT = ".ch-comp,.ag-card,.pop-card,.dp-sh,#k2dock,#kvSel,.cbn", TSKIP = "#toast,#attr,#nbEdge,#map,#chPtr,#stProbe";
+var TBOT = ".ch-comp,.ag-card,.pop-card,.dp-sh,#k2dock,#kvSel,.cbn,#sheet", TSKIP = "#toast,#attr,#nbEdge,#map,#chPtr,#stProbe,#sheetClip"; // #sheet liegt seit v952 im Rahmen #sheetClip (nicht mehr direkt unter body)
 function tPlace(){
   var el = $("toast"); if(!el || el.hidden) return;
   var vv = window.visualViewport, kb = document.body.classList.contains("kb"), H = vv ? vv.height + vv.offsetTop : innerHeight, W = innerWidth;
@@ -80,6 +80,8 @@ function tCtrl(){
       if(tTap > (el._t0 || 0) && Date.now() - tTap < 1500 && tOver().some(function(e){ return (el._ov || []).indexOf(e) < 0; })){ el.hidden = true; return; }
       tPlace(); }); })
     .observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["hidden","class"]});
+  // Bereich/Auswahl unten angekommen (#sheet im Rahmen #sheetClip seit v952, #kvSel blendet ein): Meldung an die Endlage – während der Fahrt gemessen lag sie sonst falsch
+  document.addEventListener("transitionend", function(e){ var x = e.target; if(el.hidden || !x || !x.matches || x===el) return; if(x.parentNode===document.body || x.matches(TBOT)) tPlace(); });
   window.addEventListener("resize", tPlace); if(window.visualViewport) visualViewport.addEventListener("resize", tPlace);
   // nach unten wischen schließt (folgt dem Finger, sonst zurückfedern)
   var y0 = null, dy = 0;
@@ -364,8 +366,8 @@ document.addEventListener("click", function(e){
       openSearch(true, cur); break;
     case "srslot": var sdk = srch.day || cur; closeSearch(); slotOpenNew(sdk); break; // Platzhalter aus „Ort hinzufügen“
     case "srchopen": if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
-    case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
-    case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
+    case "navmap": if(!profOpen && !ntPage && !lsPage && !dcPage && !gsPage && !chPage && !PL.open){ tbHome("map"); break; } closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
+    case "navchat": if(chPage && !chOpen && !chNewOn) tbHome("chView"); else openChPage(); break;
     case "cbnsend": chBanSend(); break;
     case "chopen": chOpenConv(t.getAttribute("data-v")); break;
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
@@ -464,7 +466,7 @@ document.addEventListener("click", function(e){
     case "chphfull": chPhFull(t.getAttribute("data-k")); break;
     case "chplph": chPlGal(t.getAttribute("data-k")); break;
     case "chshareto": chShareTo(t.getAttribute("data-uid"), t.getAttribute("data-pid")); break;
-    case "navsrch": if(gsPage) pageTop("gsView"); else openGsPage(); break;
+    case "navsrch": if(gsPage) tbHome("gsView"); else openGsPage(); break;
     case "gstrip": closeGsPage(); var gtr = t.getAttribute("data-trip"); if(S.trips[gtr] && gtr!==S.cur){ grpSel = ""; S.cur = gtr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "gsplace": closeGsPage(); closeProfile(); var gpt = t.getAttribute("data-trip"), gpp = t.getAttribute("data-pid");
       if(S.trips[gpt] && gpt!==S.cur){ grpSel = ""; S.cur = gpt; save(); tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); }
@@ -472,7 +474,7 @@ document.addEventListener("click", function(e){
     case "gsrec": closeGsPage(); openDcPage(); break;
     case "rvopen": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel){ poiRv = poiRv===rvTab ? "" : rvTab; renderCard(); break; } if(sel && P(sel)){ openJPop(sel, dayOf(sel) || ""); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"start", behavior: reduceMotion ? "auto" : "smooth"}); }, 120); } break;
     case "rvtab": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel && !(jp && $("jPop") && !$("jPop").hidden)){ poiRv = rvTab; renderCard(); break; } renderJPop(); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"nearest"}); }, 0); break;
-    case "navdisc": if(dcPage) pageTop("dcView"); else openDcPage(); break;
+    case "navdisc": if(dcPage) tbHome("dcView"); else openDcPage(); break;
     case "dcsrc": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); closeJpMore(); renderDc(); break;
     case "dcsrcpick": dcSrcMenu(t); break;
     case "dcreport": dcReport(t.getAttribute("data-k")); break;
@@ -488,6 +490,8 @@ document.addEventListener("click", function(e){
     case "dccatpick": jpPopover("dcc", t, dcCatMenu(), "dccat"); break;
     case "dccat": dcCatSet(t.getAttribute("data-v")); var dcf = $("dcFeed"); if(dcf) dcf.scrollTop = 0; renderDc(); var dcm = $("jpMenu"); if(dcm && dcm.getAttribute("data-kind")==="dccat") dcm.innerHTML = dcCatMenu(); break;
     case "dcscopeset": dcSetScope(t.getAttribute("data-v")); break;
+    case "dcvtap": dcVidTap(t); break;
+    case "dcvsnd": dcVidSnd(t); break;
     case "dcfs": dcFs(!document.body.classList.contains("dcfull")); break;
     case "dcplanm": var dpk = t.getAttribute("data-k"); setTimeout(function(){ var b = dcMoreBtn(dpk); if(b) jpPopover("dc", b, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dpk)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); }, 0); break;
     case "dcsend": var dsk = t.getAttribute("data-k"); setTimeout(function(){ dcSendMenu(dsk); }, 0); break;
@@ -563,7 +567,7 @@ document.addEventListener("click", function(e){
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); if(ntk==="chat") pushPrefSave(); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
-    case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
+    case "navlist": if(lsPage) tbHome("lsView"); else openLsPage(); break;
     case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
     case "lsttab": lsTmTab = t.getAttribute("data-k"); lsTmQ = ""; lsTmRefresh(); break;
     case "scopepop": scopePop(t.getAttribute("data-k"), t.getAttribute("data-ctx")); break;
@@ -586,7 +590,7 @@ document.addEventListener("click", function(e){
     case "lsopen": var lop = t.getAttribute("data-pid"); if(P(lop)) openJPop(lop, dayOf(lop) || ""); break;
     case "lsday": closeLsPage(); var lsd = t.getAttribute("data-day"); if(dayByKey(lsd)){ cur = lsd; tab = "day"; renderAll(); fitDay(); } break;
     case "lsph": var lpid = t.getAttribute("data-pid"); if(P(lpid)){ openJPop(lpid, dayOf(lpid) || "", t.getAttribute("data-ph")); if(jp) jp.ret = "list"; } break;
-    case "navprof": if(profOpen) pageTop("profView"); else openProfile(); break;
+    case "navprof": if(profOpen) tbHome("profView"); else openProfile(); break;
     case "navpick":
       var npT = null, npX = "";
       if(t.hasAttribute("data-sub")){ var nst = TRANSIT.stations[+t.getAttribute("data-sub")]; if(nst){ npT = subLL(nst); npT.n = nst[0]; npX = "nosub"; } }

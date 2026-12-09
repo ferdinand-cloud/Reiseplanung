@@ -6,6 +6,15 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Volltest: Feedback-Formular teilte Zustand mit dem Filterbereich, Meldung lag zu tief, App-Demo fand Entdecken-Knopf nicht
+
+**Meldung:** Koordinator/Nachbar-Thread 18:12–18:19 MEZ nach dem Volllauf auf 0d07d37: „App-Demo … #dcView .dc-tgt nicht gefunden“, „Meldungen: Glasinsel … Meldung liegt über dem Bereich/Umschalter“, dazu Hinweis auf doppeltes `var FB`.
+
+**Ursache:** (1) `27-filterbereich.js` (Punkt 4, v954) legte `var FB` an – denselben Namen hat das Feedback-Formular in `09-profil.js` (eine IIFE, der spätere überschreibt). Name vorher nicht mit grep geprüft. (2) Die App-Demo zeigt auf `#dcView .dc-tgt`, das es seit dem Griff (Punkt 4) nicht mehr gibt. (3) `tPlace` sucht unten liegende Ebenen unter den direkten Kindern von `body`; seit v952 liegt `#sheet` im Rahmen `#sheetClip` (oben 0 bis unten), der als Ganzes nicht mehr passt. Außerdem wurde die Lage nur während der Fahrt gemessen, nicht bei der Ankunft.
+
+**Lösung:** Zustand heißt `FBR`. Demo zeigt auf `#dcView .fb-grip`. `TBOT` enthält `#sheet`, `#sheetClip` steht in `TSKIP`; `tPlace` läuft zusätzlich bei `transitionend` der unteren Ebenen (Bereich angekommen, Auswahl eingeblendet).
+
+**Version:** v966. **Test:** „Meldungen: Glasinsel …“, „App-Demo: jeder Schritt …“, „Hilfe und Feedback …“; Filterbereich-Test misst die Fahrt jetzt über die gesetzten Lagen (unter Last stabil).
 ## 09.12.2026 · Ortskarte klein, schnell nach unten gewischt: springt erst hoch, schließt dann
 
 **Meldung:** Ferdinand 16:48 UTC (Punkt 3): Zieht man eine Ortskarte aus der kleinen Ansicht schnell nach unten, folgt sie dem Finger, springt dann aber erst wieder nach oben und schließt sich danach.

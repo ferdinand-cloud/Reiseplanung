@@ -49,7 +49,7 @@ function rvSection(p){
 /* ---------- Listenansicht: besuchte Orte, Highlights und Fotos einer Reise ---------- */
 var lsPage = false, lsTab = "places", lsFilter = "all", lsVis = "all";
 function openLsPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeDcPage(); lsPage = true; renderLs(); $("lsView").hidden = false; navActive(); }
-function closeLsPage(){ if(!lsPage) return; if(FB.ctx==="ls") fbClose(true); lsPage = false; $("lsView").hidden = true; navActive(); }
+function closeLsPage(){ if(!lsPage) return; if(FBR.ctx==="ls") fbClose(true); lsPage = false; $("lsView").hidden = true; navActive(); }
 function lsGoMap(pid){
   closeLsPage(); var p = P(pid); if(!p) return;
   var dk = dayOf(pid); if(dk) cur = dk; tab = dk ? "day" : "wish"; renderAll(); select(pid);

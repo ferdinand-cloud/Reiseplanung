@@ -91,7 +91,7 @@ function kvLineRender(){
 function kvLinePlace(){
   var el = $("kvLine"); if(!el || el.hidden) return; var sp = kvSpace(), hh = el.offsetHeight;
   var y = Math.round((sp.top + sp.bot)/2 - hh/2); y = Math.max(Math.round(sp.top + 8), y);
-  if(el._y!==y){ el._y = y; el.style.top = y+"px"; }
+  if(el._y!==y){ el._y = y; el.style.top = y+"px"; var tt = $("toast"); if(tt && !tt.hidden && typeof tPlace==="function") tPlace(); }   // sichtbare Meldung rückt mit der Auswahl mit
 }
 
 /* ---- Kompakter Plan (Tipp auf die Linie) ---- */
