@@ -1,0 +1,31 @@
+rules_version = '2';
+// Storage-Regeln Stand (1) 09.12.2026: Reisefotos in trips/{reise}/fotos/{fotoId}.
+// Lesen: Mitreisende immer; Beobachter nur, wenn das Foto-Dokument trips/{reise}/photos/{fotoId}
+// nicht privat ist oder sie in shareTo stehen (gleiche Logik wie die Firestore-Regel der Fotos).
+// Schreiben/Löschen: nur Mitreisende (keine Beobachter), nur JPEG bis 2 MB.
+// Alles andere ist gesperrt. Es gibt keine öffentlichen Links (die App nutzt getBlob, nie getDownloadURL).
+// Pro Prüfung höchstens 2 Firestore-Lesungen (Reise + Foto) – Grenze laut Firebase-Doku.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /trips/{tripId}/fotos/{photoId} {
+      function signedIn() { return request.auth != null; }
+      function trip()     { return firestore.get(/databases/(default)/documents/trips/$(tripId)).data; }
+      function member()   { return signedIn() && request.auth.uid in trip().members; }
+      function editor()   { return member() && !(request.auth.uid in trip().get('viewers', [])); }
+      function photo()    { return firestore.get(/databases/(default)/documents/trips/$(tripId)/photos/$(photoId)).data; }
+      function visible()  { return !photo().get('priv', false) || request.auth.uid in photo().get('shareTo', []); }
+      function okFile()   { return photoId.matches('[A-Za-z0-9_-]{1,80}')
+                              && request.resource.contentType == 'image/jpeg'
+                              && request.resource.size > 0
+                              && request.resource.size < 2 * 1024 * 1024; }
+
+      allow get: if editor() || (member() && visible());
+      allow list: if false;
+      allow create, update: if editor() && okFile();
+      allow delete: if editor();
+    }
+    match /{rest=**} {
+      allow read, write: if false;
+    }
+  }
+}

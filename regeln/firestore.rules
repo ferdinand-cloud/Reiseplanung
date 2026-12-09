@@ -1,0 +1,690 @@
+rules_version = '2';
+// Stand 09.12.2026 (17): Push – push/{uid} zusätzlich akt (Zahl, Lebenszeichen „App gerade offen“, dann schickt der Server keinen Push); (16): Standort mit Freunden teilen – fl/{empfänger}/von/{absender} (eigene Kopie je Freund: la, lo, g genau/Stadt, city, at = Serverzeit, ex = Ablauf ≤ 25 Std.; schreiben nur der Absender, solange er selbst teilt und befreundet/nicht blockiert ist; lesen nur der Empfänger und NUR, solange er selbst teilt (flcfg.on); löschen Absender oder Empfänger) und flcfg/{uid} (eigene Einstellungen, nur die Person selbst); (15): Push-Mitteilungen – push/{uid} (Einstellungen off.chat, pv) und push/{uid}/subs/{gerät} (Web-Push-Abo ep, k.p256dh, k.auth) nur die Person selbst; srv/* (privater VAPID-Schlüssel, Ratenbremse, Notbremse) ohne jeden Zugriff aus der App, nur der Server; (14): Altlasten – frühere Freundschaftsanfragen zählen nicht mehr als Freundschaft (oldFriend entfernt, spart bis zu 4 Lesevorgänge je Prüfung), Umwandlung friendReqs → follows (migFol, fmig) beendet, friendReqs nur noch lesen und löschen; Live-Standorte loc/{uid} einer Reise darf zusätzlich der Besitzer löschen (Reise endgültig löschen); (13): Chat-Einstellungen privat – stumm/geleert/gelöscht/ausgeblendet/Chat-Design je Person neu in chcfg/{uid}/c/{chatId} (nur die Person selbst), im Chat-Dokument sind mute/clr/del/hide/look.* nur noch löschbar (und nur der eigene Eintrag); Gruppen: verlässt der Admin die Gruppe, gibt er die Admin-Rolle an ein verbleibendes Mitglied weiter, eine Gruppe ohne Admin (Admin kein Mitglied mehr) darf ein Mitglied übernehmen; (12): Ankündigung ohne Mitteilung – planIn-Kopie darf zusätzlich nt (bool, false = keine Mitteilung) enthalten; (11): neu Online-Status – pres/{uid} = {t, v}; lesen andere nur, wenn BEIDE profiles.pv.on nicht false haben, es einen Zweier-Chat zwischen ihnen gibt und niemand blockiert ist; (10): neu Lesebestätigungen – gelesene Stelle je Person in chats/{id}/rd/{uid} (andere lesen sie nur, wenn BEIDE profiles.pv.rd nicht false haben = gegenseitig), eigene Stelle privat in chread/{uid}, im Chat-Dokument ist read.* nur noch löschbar; (9): neu Kontakt und Blockieren – blocks/{ich}_{person}; Chat 1:1 auch mit Nicht-Freunden, wenn deren profiles.pv.msg == 'a'; Blockierte: kein Chat, keine Nachricht, keine Anfrage, kein Abo, kein Profil (get); (8): neu Hilfe und Feedback feedback/{id} (anlegen alle Angemeldeten, lesen/erledigen/löschen nur Besitzer von usernames/ferdinand); (7): neu Stories (stories/{owner}/items mit img und v, stidx/{owner}); (6): neu Reise ankündigen + Tipps (planIn/{empfänger}/items, planTips/{reisender}/items; eigene Ankündigung unter users/{uid}/plans); (5): neu eigene Highlights hls/{owner}/items (lv 'f' = Freunde, lv 'a' = alle Angemeldeten); (4): Creator liest seine Abonnenten (subs/{creator}/by), Abonnenten-Zahl = Freunde (subs.f) + Abos ohne Freundschaft (subs.n); (3): neu Freunde vs. Abonnieren (follows: Annehmen macht beide Richtungen 'ok'; abos privat; subs = Abonnenten-Zahl der Creator); davor Reisechats (chats/gt…); davor Rollen in Reisen (admins: Admin-Rechte, normale Mitreisende laden nur Beobachter ein, Verlassen inkl. admins); davor 06.12. vlinks/vreqs
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // Freunde = beide folgen sich gegenseitig (follows/{von}_{an}, angenommen: st fehlt oder 'ok'; st == 'req' = offene Anfrage zum Folgen).
+    function follows(a, b) {
+      return exists(/databases/$(database)/documents/follows/$(a + '_' + b))
+          && get(/databases/$(database)/documents/follows/$(a + '_' + b)).data.get('st', 'ok') == 'ok';
+    }
+    function isFriendOf(other) {
+      return follows(request.auth.uid, other) && follows(other, request.auth.uid);
+    }
+    // NEU (Kontakt und Blockieren): blocks/{a}_{b} = a hat b blockiert
+    function blocks(a, b) { return exists(/databases/$(database)/documents/blocks/$(a + '_' + b)); }
+    function blockedEither(other) { return blocks(other, request.auth.uid) || blocks(request.auth.uid, other); }
+    // Nachrichten von allen erlaubt (profiles/{u}.pv.msg == 'a'); Standard: nur Freunde
+    function msgAll(u) { return get(/databases/$(database)/documents/profiles/$(u)).data.get('pv', {}).get('msg', 'f') == 'a'; }
+
+    // Gemeinsame Reisen: Mitreisende bearbeiten, Beobachter lesen und kommentieren,
+    // Besitzer und Admins vergeben Rollen und entfernen andere; Eingeladene dürfen nur sich selbst aufnehmen
+    match /trips/{tripId} {
+      function uid()       { return request.auth.uid; }
+      function isMember()  { return signedIn() && uid() in resource.data.members; }
+      function isViewer()  { return isMember() && uid() in resource.data.get('viewers', []); }
+      function isEditor()  { return isMember() && !(uid() in resource.data.get('viewers', [])); }
+      function isOwner()   { return signedIn() && resource.data.owner == uid(); }
+      function myEmail()   { return request.auth.token.email.lower(); }
+      function isInvited() { return signedIn() && request.auth.token.email != null && myEmail() in resource.data.invites; }
+      function changed()   { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function nd()        { return request.resource.data; }
+      // Rollen (07.12.2026): admins = Mitreisende mit Admin-Rechten. Admins verwalten Personen wie der Besitzer,
+      // löschen aber nicht die Reise und lassen Besitzer und andere Admins unangetastet.
+      function admins()    { return resource.data.get('admins', []); }
+      function isAdmin()   { return isEditor() && uid() in admins(); }
+      function editorWrite() { return isEditor() && !changed().hasAny(['owner', 'members', 'viewers', 'admins', 'invites', 'viewInvites', 'memberEmails']); }
+      function adminWrite() { return isAdmin()
+                               && changed().hasOnly(['members', 'viewers', 'admins', 'invites', 'viewInvites', 'memberEmails'])
+                               && resource.data.members.hasAll(nd().members)
+                               && resource.data.owner in nd().members
+                               && nd().get('admins', []).hasAll(admins())
+                               && nd().members.hasAll(nd().get('admins', []))
+                               && resource.data.get('viewers', []).hasAll(nd().get('viewers', []))
+                               && !nd().get('viewers', []).hasAny(nd().get('admins', [])); }
+      // normale Mitreisende laden nur Beobachter ein (und ziehen nur Beobachter-Einladungen zurück)
+      function addInv()    { return nd().get('invites', []).removeAll(resource.data.get('invites', [])); }
+      function remInv()    { return resource.data.get('invites', []).removeAll(nd().get('invites', [])); }
+      function viewerInvite() { return isEditor() && changed().hasOnly(['invites', 'viewInvites'])
+                               && nd().get('viewInvites', []).hasAll(addInv())
+                               && resource.data.get('viewInvites', []).hasAll(remInv())
+                               && nd().get('viewInvites', []).removeAll(resource.data.get('viewInvites', [])).removeAll(addInv()).size() == 0
+                               && resource.data.get('viewInvites', []).removeAll(nd().get('viewInvites', [])).removeAll(remInv()).size() == 0; }
+      function selfLeave() { return isMember() && changed().hasOnly(['members', 'memberEmails', 'viewers', 'admins'])
+                               && request.resource.data.members == resource.data.members.removeAll([uid()])
+                               && request.resource.data.get('viewers', []) == resource.data.get('viewers', []).removeAll([uid()])
+                               && nd().get('admins', []) == admins().removeAll([uid()]); }
+      function acceptInvite() { return isInvited()
+                               && changed().hasOnly(['members', 'invites', 'memberEmails', 'viewers', 'viewInvites'])
+                               && request.resource.data.members.removeAll(resource.data.members).hasOnly([uid()])
+                               && resource.data.members.removeAll(request.resource.data.members).size() == 0
+                               && request.resource.data.get('viewers', []).removeAll(resource.data.get('viewers', [])).hasOnly([uid()])
+                               && resource.data.get('viewers', []).removeAll(request.resource.data.get('viewers', [])).size() == 0
+                               && (myEmail() in resource.data.get('viewInvites', [])) == (uid() in request.resource.data.get('viewers', [])); }
+      function declineInvite() { return isInvited() && changed().hasOnly(['invites', 'viewInvites']); }
+
+      // Mitgliedschaft aus dem Reise-Dokument (für Unterordner wie Fotos, Kommentare, Privates)
+      function trip()       { return get(/databases/$(database)/documents/trips/$(tripId)).data; }
+      function tripMember() { return signedIn() && uid() in trip().members; }
+      function tripEditor() { return tripMember() && !(uid() in trip().get('viewers', [])); }
+
+      allow read: if resource == null || isMember() || isInvited();
+      allow create: if signedIn() && request.resource.data.owner == uid()
+                    && uid() in request.resource.data.members;
+      allow update: if isOwner() || editorWrite() || adminWrite() || viewerInvite() || selfLeave() || acceptInvite() || declineInvite();
+      allow delete: if isOwner();
+
+      // Kommentare: alle Mitglieder (auch Beobachter)
+      match /comments/{docId} {
+        allow read, write: if tripMember();
+      }
+
+      // Kommentare zu privaten Inhalten: nur Besitzer und Mitreisende
+      match /pcomments/{docId} {
+        allow read, write: if tripEditor();
+      }
+
+      // Fotos: alle Mitglieder sehen sie; private Fotos nur Besitzer, Mitreisende
+      // und die Beobachter, denen sie einzeln freigegeben wurden (shareTo);
+      // hochladen und ändern nur Besitzer und Mitreisende
+      match /photos/{docId} {
+        allow read: if tripMember()
+          && (resource == null || !resource.data.get('priv', false) || tripEditor()
+              || request.auth.uid in resource.data.get('shareTo', []));
+        allow write: if tripEditor();
+      }
+
+      // Private Inhalte (Orte, Notizen, Fotos-Zuordnung): nur Besitzer und Mitreisende, keine Beobachter
+      match /priv/{docId} {
+        allow read, write: if tripEditor();
+      }
+
+      // Freigaben privater Inhalte für einzelne Beobachter:
+      // jeder Beobachter liest nur sein eigenes Dokument, schreiben dürfen Besitzer und Mitreisende
+      match /share/{viewerId} {
+        allow read: if signedIn() && request.auth.uid == viewerId && tripMember();
+        allow write: if tripEditor();
+      }
+
+      // Live-Standort: alle Mitglieder sehen ihn, jeder schreibt und löscht nur seinen eigenen;
+      // der Besitzer darf beim endgültigen Löschen der Reise auch die der anderen löschen (14)
+      match /loc/{userId} {
+        allow read: if tripMember();
+        allow write: if tripMember() && request.auth.uid == userId;
+        allow delete: if signedIn() && trip().owner == request.auth.uid;
+      }
+    }
+
+    // Benutzernamen: öffentlich lesbar (für die Suche), nur eigener Eintrag schreibbar
+    // Mitverfolgen per Link: vlinks/{Schlüssel} = {trip, owner, name, at}. Nur wer den Schlüssel kennt, kann ihn lesen (kein Auflisten).
+    // Anlegen und Löschen nur durch den Besitzer der Reise.
+    match /vlinks/{key} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+                    && get(/databases/$(database)/documents/trips/$(request.resource.data.trip)).data.owner == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+    // Anfragen zum Mitverfolgen: vreqs/{Reise}_{Person}. Anlegen nur für sich selbst und nur mit gültigem Link dieser Reise;
+    // lesen und löschen die anfragende Person und der Besitzer. Beobachter wird man erst, wenn der Besitzer die Reise ändert.
+    match /vreqs/{id} {
+      allow create: if signedIn()
+                    && request.resource.data.from == request.auth.uid
+                    && id == request.resource.data.trip + '_' + request.auth.uid
+                    && exists(/databases/$(database)/documents/vlinks/$(request.resource.data.key))
+                    && get(/databases/$(database)/documents/vlinks/$(request.resource.data.key)).data.trip == request.resource.data.trip
+                    && get(/databases/$(database)/documents/vlinks/$(request.resource.data.key)).data.owner == request.resource.data.owner;
+      allow read, delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.owner == request.auth.uid);
+    }
+
+    // creator (true/false): Creator-Konto, selbst umschaltbar
+    match /profiles/{uid} {
+      // Einzelabruf: nicht für Blockierte; Liste (Namenssuche) filtert die App
+      allow get: if signedIn() && !blocks(uid, request.auth.uid);
+      allow list: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid
+                   && (!('name' in request.resource.data)
+                       || request.resource.data.nameLower == request.resource.data.name.lower())
+                   && (!('creator' in request.resource.data) || request.resource.data.creator is bool)
+                   && (!('hide' in request.resource.data) || request.resource.data.hide is bool)
+                   && (!('pv' in request.resource.data) || (request.resource.data.pv is map
+                       && request.resource.data.pv.keys().hasOnly(['msg', 'inv', 'rd', 'on'])
+                       && request.resource.data.pv.get('rd', true) is bool
+                       && request.resource.data.pv.get('on', true) is bool
+                       && request.resource.data.pv.get('msg', 'f') in ['f', 'a']
+                       && request.resource.data.pv.get('inv', 'a') in ['f', 'a']));
+    }
+    // NEU: Blockieren. Nur die Person selbst liest, legt an und löscht ihre Einträge.
+    match /blocks/{bid} {
+      allow read: if signedIn() && resource.data.by == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid
+                    && request.resource.data.keys().hasOnly(['by', 'to', 'at', 'name'])
+                    && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+                    && bid == request.auth.uid + '_' + request.resource.data.to
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+    match /usernames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && name == name.lower();
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Frühere Freundschaftsanfragen (ersetzt durch Folgen, Umwandlung beendet (14)): nur noch lesen und löschen (Konto löschen räumt sie weg)
+    match /friendReqs/{reqId} {
+      allow read: if signedIn() && (resource == null
+                  || request.auth.uid == resource.data.from || request.auth.uid == resource.data.to);
+      allow delete: if signedIn() && (request.auth.uid == resource.data.from || request.auth.uid == resource.data.to);
+    }
+
+    // NEU: Folgen mit Anfrage. follows/{von}_{an}: jeder legt nur sein eigenes Folgen an, immer als Anfrage (st == 'req');
+    // nur wem gefolgt werden soll, nimmt an (st → 'ok') oder lehnt ab (löschen). Entfolgen/Zurückziehen: der Follower löscht;
+    // Follower entfernen: wem gefolgt wird, löscht. Lesen nur die beiden Beteiligten.
+    // fromEmail (für Reise-Einladungen) setzt nur der Follower selbst.
+    // 'mig' (Kennung der früheren Freundschaftsanfrage) steht noch in umgewandelten Dokumenten; neu anlegen damit ist seit (14) nicht mehr möglich.
+    match /follows/{fid} {
+      function okFol(d) {
+        return d.keys().hasOnly(['from', 'to', 'at', 'fromEmail', 'mig', 'st'])
+          && (!('st' in d) || d.st in ['req', 'ok'])
+          && d.from is string && d.to is string && d.from != d.to
+          && fid == d.from + '_' + d.to
+          && d.at is number
+          && (!('fromEmail' in d) || (d.fromEmail is string && d.fromEmail.size() <= 200));
+      }
+      allow read: if signedIn() && (resource == null
+                  || request.auth.uid == resource.data.from || request.auth.uid == resource.data.to);
+      // NEU (Freunde vs. Abonnieren): Wer eine Freundschaftsanfrage annimmt, legt im selben Schreibvorgang auch die eigene
+      // Richtung mit st 'ok' an (oder setzt sie auf 'ok') – nur erlaubt, wenn die andere Person danach angenommen hat.
+      function backOk(d) {
+        let r = /databases/$(database)/documents/follows/$(d.to + '_' + d.from);
+        return existsAfter(r) && getAfter(r).data.get('st', 'ok') == 'ok';
+      }
+      allow create: if signedIn() && okFol(request.resource.data)
+                    && ((request.resource.data.from == request.auth.uid && !('mig' in request.resource.data)
+                         && !blockedEither(request.resource.data.to)
+                         && (request.resource.data.get('st', '') == 'req'
+                             || (request.resource.data.get('st', '') == 'ok' && backOk(request.resource.data)))));
+      allow update: if signedIn() && okFol(request.resource.data)
+                    && ((resource.data.from == request.auth.uid
+                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fromEmail']))
+                        || (resource.data.from == request.auth.uid && request.resource.data.get('st', '') == 'ok'
+                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'fromEmail'])
+                         && backOk(request.resource.data))
+                        || (resource.data.to == request.auth.uid && resource.data.get('st', 'ok') == 'req'
+                         && request.resource.data.st == 'ok'
+                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])));
+      allow delete: if signedIn() && (request.auth.uid == resource.data.from || request.auth.uid == resource.data.to);
+    }
+
+    // fmig (Merker der Umwandlung) entfällt seit (14): kein Zugriff mehr (Standard: verboten).
+
+    // Chats: Zweier-Chats nur zwischen Freunden (Kennung = beide Konto-IDs sortiert, mit „_“ verbunden).
+    // NEU (v412): Gruppenchats, Kennung „g“ + Kleinbuchstaben/Ziffern (ohne „_“), Felder grp, name, members (3–32), admin (Ersteller).
+    // Gruppe: jedes Mitglied schreibt Nachrichten und ändert Name/letzte Nachricht/Gelesen; nur der Ersteller fügt hinzu (einzeln, nur eigene Freunde)
+    // oder entfernt; jeder darf sich selbst entfernen (verlassen).
+    // NEU (07.12.2026): Reisechats, Kennung „gt“ + Reise-ID (klein, nur a-z0-9), Feld trip = Reise-ID. Mitglieder = nur Mitreisende der Reise
+    // (ohne Beobachter), mindestens 2. Jede/r Mitreisende darf die Mitgliederliste mit der Reise abgleichen (Mitreisende aufnehmen,
+    // Nicht-mehr-Mitreisende entfernen) – auch sich selbst aufnehmen. Hinzufügen von Hand (Freunde) gibt es dort nicht.
+    match /chats/{chatId} {
+      function isGrp()   { return chatId.matches('^g[a-z0-9]+$'); }
+      function isTrip()  { return chatId.matches('^gt[a-z0-9]+$'); }
+      function tripD(t)  { return get(/databases/$(database)/documents/trips/$(t)).data; }
+      function mates(t)  { return tripD(t).members.removeAll(tripD(t).get('viewers', [])); }
+      function inChat()  { return signedIn() && request.auth.uid in chatId.split('_'); }
+      function other()   { return chatId.split('_')[0] == request.auth.uid ? chatId.split('_')[1] : chatId.split('_')[0]; }
+      function inGrp()   { return signedIn() && request.auth.uid in resource.data.members; }
+      function chg()     { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function newM()    { return request.resource.data.members; }
+      function oldM()    { return resource.data.members; }
+      // Lesebestätigungen (10): read.* (früher offen sichtbare gelesene Stelle) darf nur noch gelöscht, nicht angelegt/geändert werden
+      function readOk()  { return !chg().hasAny(['read'])
+                                  || (request.resource.data.get('read', {}).keys().hasOnly(resource.data.get('read', {}).keys())
+                                      && request.resource.data.get('read', {}).diff(resource.data.get('read', {})).changedKeys().size() == 0); }
+      // NEU (13): persönliche Einstellungen je Person liegen privat in chcfg; hier nur noch den eigenen alten Eintrag löschen (Übernahme)
+      function ownDelOnly(k) { return !chg().hasAny([k])
+                                  || (request.resource.data.get(k, {}).diff(resource.data.get(k, {})).addedKeys().size() == 0
+                                      && request.resource.data.get(k, {}).diff(resource.data.get(k, {})).changedKeys().size() == 0
+                                      && request.resource.data.get(k, {}).diff(resource.data.get(k, {})).removedKeys().hasOnly([request.auth.uid])); }
+      function privOk()  { return ownDelOnly('mute') && ownDelOnly('clr') && ownDelOnly('del') && ownDelOnly('hide') && ownDelOnly('look'); }
+      allow read: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
+      allow create: if !request.resource.data.keys().hasAny(['read', 'mute', 'clr', 'del', 'hide', 'look']) && ((!isGrp() && inChat() && chatId.split('_').size() == 2
+                        && request.resource.data.members.hasOnly(chatId.split('_'))
+                        && request.resource.data.members.size() == 2
+                        && !blockedEither(other())
+                        && (msgAll(other()) || isFriendOf(other())))
+                    || (isTrip() && signedIn()
+                        && request.resource.data.grp == true
+                        && request.resource.data.trip is string
+                        && chatId == 'gt' + request.resource.data.trip.lower().replace('[^a-z0-9]', '')
+                        && request.resource.data.admin == request.auth.uid
+                        && request.auth.uid in request.resource.data.members
+                        && request.auth.uid in mates(request.resource.data.trip)
+                        && request.resource.data.members.hasOnly(mates(request.resource.data.trip))
+                        && request.resource.data.members.size() >= 2
+                        && request.resource.data.members.size() <= 32)
+                    || (isGrp() && !isTrip() && signedIn()
+                        && request.resource.data.grp == true
+                        && request.resource.data.admin == request.auth.uid
+                        && request.auth.uid in request.resource.data.members
+                        && request.resource.data.members.size() >= 3
+                        && request.resource.data.members.size() <= 32));
+      allow update: if readOk() && privOk() && ((!isGrp() && inChat() && request.resource.data.members == resource.data.members)
+                    || (isTrip() && signedIn() && chg().hasOnly(['members', 'names'])
+                        && request.auth.uid in mates(resource.data.trip)
+                        && newM().hasOnly(mates(resource.data.trip))
+                        && !oldM().removeAll(newM()).hasAny(mates(resource.data.trip))
+                        && newM().size() >= 1 && newM().size() <= 32)
+                    || (isGrp() && inGrp() && (
+                          !chg().hasAny(['members', 'admin', 'grp', 'trip'])
+                          || (!isTrip() && resource.data.admin == request.auth.uid && !chg().hasAny(['admin', 'grp', 'trip'])
+                              && request.auth.uid in newM() && newM().size() <= 32
+                              && ((newM().hasAll(oldM()) && newM().size() == oldM().size() + 1 && isFriendOf(newM().removeAll(oldM())[0])
+                                   && !blocks(newM().removeAll(oldM())[0], request.auth.uid))
+                                  || oldM().hasAll(newM())))
+                          || (chg().hasOnly(['members']) && newM() == oldM().removeAll([request.auth.uid]))
+                          // NEU (13): Admin verlässt die Gruppe und gibt die Rolle an ein verbleibendes Mitglied weiter
+                          || (!isTrip() && chg().hasOnly(['members', 'admin']) && resource.data.admin == request.auth.uid
+                              && newM() == oldM().removeAll([request.auth.uid]) && request.resource.data.admin in newM())
+                          // NEU (13): Gruppe ohne Admin (Admin ist kein Mitglied mehr): ein Mitglied übernimmt selbst
+                          || (!isTrip() && chg().hasOnly(['admin']) && !(resource.data.admin in oldM())
+                              && request.resource.data.admin == request.auth.uid))));
+      allow delete: if false;
+
+      // NEU (10): Lesebestätigungen. rd/{uid} = {r: Zeitpunkt} = bis wohin diese Person den Chat gelesen hat.
+      // Schreiben nur die Person selbst (als Mitglied). Lesen: die Person selbst immer; andere Mitglieder nur, wenn
+      // beide Lesebestätigungen an haben (profiles/{x}.pv.rd != false; ohne Profil = an). Abfragen über die Sammlung gibt es nicht.
+      match /rd/{u} {
+        function rdMember() {
+          return signedIn() && ((!isGrp() && request.auth.uid in chatId.split('_'))
+              || (isGrp() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members));
+        }
+        function rdOn(x) {
+          return !exists(/databases/$(database)/documents/profiles/$(x))
+              || get(/databases/$(database)/documents/profiles/$(x)).data.get('pv', {}).get('rd', true) != false;
+        }
+        allow get: if rdMember() && (request.auth.uid == u || (rdOn(u) && rdOn(request.auth.uid)));
+        allow list: if false;
+        allow create, update: if rdMember() && request.auth.uid == u
+                      && request.resource.data.keys().hasOnly(['r']) && request.resource.data.r is int;
+        allow delete: if signedIn() && request.auth.uid == u;
+      }
+
+      match /msgs/{msgId} {
+        function member() {
+          return signedIn() && ((!isGrp() && request.auth.uid in chatId.split('_'))
+              || (isGrp() && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members));
+        }
+        function onlyOwn(k) {
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly([k])
+              && request.resource.data.get(k, {}).diff(resource.data.get(k, {})).affectedKeys().hasOnly([request.auth.uid]);
+        }
+        allow read: if member();
+        allow create: if member() && request.resource.data.from == request.auth.uid && (isGrp() || !blockedEither(other()));
+        allow delete: if signedIn() && resource.data.from == request.auth.uid;
+        // eigene Nachricht ändern; Reaktionen (rx) und Stimmen in Abstimmungen (pv, NEU v412) darf jedes Mitglied setzen, aber nur den eigenen Eintrag
+        allow update: if signedIn() && (resource.data.from == request.auth.uid
+                      || (member() && (onlyOwn('rx') || onlyOwn('pv'))));
+      }
+    }
+
+    // NEU: Abos – privat. abos/{uid} = {c: abonnierte Creator, off: nicht abonnierte Freunde, cnt: wo ich mitgezählt bin, at}.
+    // Nur die Person selbst liest und schreibt; Freunde sehen nie, wen man abonniert hat.
+    match /abos/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // NEU: Abonnenten-Zahl je Creator = f + n. subs/{creator} = {n, f}: n = Abonnenten ohne Freundschaft (je Konto ein Merker
+    // subs/{creator}/by/{uid}, Zahl und Merker nur gemeinsam ±1), f = Anzahl Freunde (Freunde gelten immer als Abonnenten, schreibt nur der Creator).
+    // Merker lesen nur die Person selbst und der Creator (Abonnenten-Liste). Neu mitzählen nur bei Creator-Konten; Abmelden geht immer.
+    match /subs/{cid} {
+      function byDoc() { return /databases/$(database)/documents/subs/$(cid)/by/$(request.auth.uid); }
+      function okN()   { return request.resource.data.keys().hasOnly(['n', 'f']) && request.resource.data.get('n', 0) is int && request.resource.data.get('n', 0) >= 0
+                           && request.resource.data.get('f', 0) is int && request.resource.data.get('f', 0) >= 0; }
+      function nOld()  { return resource.data.get('n', 0); }
+      function nNew()  { return request.resource.data.get('n', 0); }
+      allow read: if signedIn();
+      allow create: if signedIn() && okN()
+                    && ((cid != request.auth.uid && request.resource.data.keys().hasOnly(['n']) && nNew() == 1 && !exists(byDoc()) && existsAfter(byDoc()))
+                        || (cid == request.auth.uid && nNew() == 0));
+      allow update: if signedIn() && okN()
+                    && ((cid != request.auth.uid && request.resource.data.get('f', 0) == resource.data.get('f', 0)
+                         && ((nNew() == nOld() + 1 && !exists(byDoc()) && existsAfter(byDoc()))
+                             || (nNew() == nOld() - 1 && exists(byDoc()) && !existsAfter(byDoc()))))
+                        || (cid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['f'])));
+      allow delete: if false;
+
+      match /by/{u} {
+        function sub() { return /databases/$(database)/documents/subs/$(cid); }
+        function n0()  { return exists(sub()) ? get(sub()).data.get('n', 0) : 0; }
+        allow read: if signedIn() && (request.auth.uid == u || request.auth.uid == cid);
+        allow create: if signedIn() && request.auth.uid == u && u != cid
+                      && request.resource.data.keys().hasOnly(['at'])
+                      && get(/databases/$(database)/documents/profiles/$(cid)).data.get('creator', false) == true
+                      && !blocks(cid, u)
+                      && getAfter(sub()).data.get('n', 0) == n0() + 1;
+        allow delete: if signedIn() && request.auth.uid == u
+                      && getAfter(sub()).data.get('n', 0) == n0() - 1;
+        allow update: if false;
+      }
+    }
+
+    // Empfehlungen: jeder schreibt nur seine eigenen, lesen dürfen nur Freunde (gegenseitiges Folgen)
+    match /recs/{owner}/items/{docId} {
+      allow read: if signedIn() && (request.auth.uid == owner || isFriendOf(owner));
+      allow write: if signedIn() && request.auth.uid == owner;
+    }
+
+    // NEU: Öffentliche Empfehlungen (nur bewusst auf „Alle“ gestellte, besuchte Orte).
+    // Lesen: alle angemeldeten Nutzer. Schreiben und löschen: nur der Verfasser, Kennung beginnt mit seiner Konto-ID.
+    match /pub/{docId} {
+      function okPub() {
+        let d = request.resource.data;
+        return d.by == request.auth.uid
+          && docId.split('_')[0] == request.auth.uid
+          && d.keys().hasOnly(['by', 'name', 'n', 'c', 'la', 'lo', 'gh', 'addr', 'rating', 'hl', 'note', 'photos', 'at'])
+          && d.n is string && d.n.size() <= 200
+          && d.la is number && d.lo is number
+          && d.gh is string && d.gh.size() <= 12
+          && d.photos is list && d.photos.size() <= 4
+          && (!('note' in d) || (d.note is string && d.note.size() <= 3000));
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && okPub();
+      allow update: if signedIn() && resource.data.by == request.auth.uid && okPub();
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+
+    // NEU: Meldungen zu öffentlichen Empfehlungen: jeder darf melden (je Beitrag einmal),
+    // lesen und bearbeiten nur du in der Firebase-Konsole
+    match /reports/{docId} {
+      allow create: if signedIn()
+                    && request.resource.data.by == request.auth.uid
+                    && docId == request.auth.uid + '_' + request.resource.data.target
+                    && request.resource.data.keys().hasOnly(['by', 'target', 'owner', 'reason', 'n', 'at'])
+                    && request.resource.data.reason is string && request.resource.data.reason.size() <= 80;
+      allow read, update, delete: if false;
+    }
+
+    // NEU (Entdecken): Likes und Übernahmen je Ort. spots/{id} enthält nur die beiden Zähler (Kennung = Hash, ohne Ort/Namen).
+    // Jedes Konto setzt je Ort höchstens einen Like-Merker (likes/{uid}) und einen Übernahme-Merker (adds/{uid});
+    // beide lassen sich wieder entfernen (Like zurücknehmen, Übernahme rückgängig).
+    // Zähler und Merker ändern sich nur gemeinsam (in einem Batch) und nur um genau 1.
+    // Wer geliked hat, sieht niemand außer einem selbst.
+    match /spots/{spotId} {
+      function likeDoc() { return /databases/$(database)/documents/spots/$(spotId)/likes/$(request.auth.uid); }
+      function addDoc()  { return /databases/$(database)/documents/spots/$(spotId)/adds/$(request.auth.uid); }
+      function okShape() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['likes', 'adds'])
+          && d.get('likes', 0) is int && d.get('adds', 0) is int
+          && d.get('likes', 0) >= 0 && d.get('adds', 0) >= 0;
+      }
+      function step(l0, a0) {
+        let dl = request.resource.data.get('likes', 0) - l0;
+        let da = request.resource.data.get('adds', 0) - a0;
+        return (da == 0 && dl == 1 && !exists(likeDoc()) && existsAfter(likeDoc()))
+            || (da == 0 && dl == -1 && exists(likeDoc()) && !existsAfter(likeDoc()))
+            || (dl == 0 && da == 1 && !exists(addDoc()) && existsAfter(addDoc()))
+            || (dl == 0 && da == -1 && exists(addDoc()) && !existsAfter(addDoc()));
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && spotId.matches('s[0-9a-z]{4,16}') && okShape() && step(0, 0);
+      allow update: if signedIn() && okShape() && step(resource.data.get('likes', 0), resource.data.get('adds', 0));
+      allow delete: if false;
+
+      match /likes/{u} {
+        function spot()      { return /databases/$(database)/documents/spots/$(spotId); }
+        function likesNow()  { return exists(spot()) ? get(spot()).data.get('likes', 0) : 0; }
+        allow read: if signedIn() && request.auth.uid == u;
+        allow create: if signedIn() && request.auth.uid == u
+                      && request.resource.data.keys().hasOnly(['at'])
+                      && getAfter(spot()).data.get('likes', 0) == likesNow() + 1;
+        allow delete: if signedIn() && request.auth.uid == u
+                      && getAfter(spot()).data.get('likes', 0) == likesNow() - 1;
+        allow update: if false;
+      }
+      match /adds/{u} {
+        function spot()     { return /databases/$(database)/documents/spots/$(spotId); }
+        function addsNow()  { return exists(spot()) ? get(spot()).data.get('adds', 0) : 0; }
+        allow read: if signedIn() && request.auth.uid == u;
+        allow create: if signedIn() && request.auth.uid == u
+                      && request.resource.data.keys().hasOnly(['at'])
+                      && getAfter(spot()).data.get('adds', 0) == addsNow() + 1;
+        allow delete: if signedIn() && request.auth.uid == u
+                      && getAfter(spot()).data.get('adds', 0) == addsNow() - 1;
+        allow update: if false;
+      }
+    }
+
+    // App-Einstellungen für alle angemeldeten Nutzer (z. B. Transitland-Schlüssel der ÖPNV-Karte in config/transit, Feld tlkey);
+    // ändern nur in der Firebase-Konsole
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Fehlerprotokoll der App (Fehlerfänger, seit SW v558): nur anlegen, lesen nur in der Firebase-Konsole
+    match /errors/{docId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['by', 'at', 'v', 'msg', 'stack', 'ctx', 'ua'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.msg is string && request.resource.data.msg.size() < 2000
+        && request.resource.data.stack is string && request.resource.data.stack.size() < 4000
+        && request.resource.data.ctx is string && request.resource.data.ctx.size() < 1000
+        && request.resource.data.ua is string && request.resource.data.ua.size() < 1000;
+      allow read, update, delete: if false;
+    }
+
+    // NEU 07.12.2026 (8): Hilfe und Feedback. Alle Angemeldeten legen an; lesen, Stand (st) ändern und löschen nur Ferdinand
+    // (wer den Benutzernamen „ferdinand“ besitzt).
+    match /feedback/{docId} {
+      function isFbAdmin() { return signedIn()
+        && get(/databases/$(database)/documents/usernames/ferdinand).data.uid == request.auth.uid; }
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['by', 'name', 'kind', 'text', 'at', 'v', 'ua', 'st'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.kind in ['frage', 'fehler', 'idee']
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 3000
+        && request.resource.data.name is string && request.resource.data.name.size() < 100
+        && request.resource.data.v is string && request.resource.data.v.size() < 100
+        && request.resource.data.ua is string && request.resource.data.ua.size() < 400
+        && request.resource.data.st == 'neu';
+      allow read, delete: if isFbAdmin();
+      allow update: if isFbAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
+        && request.resource.data.st in ['neu', 'ok'];
+    }
+
+    // NEU 07.12.2026: eigene Highlights, veröffentlichte Kopie mit Vorschaubildern (Original privat unter users/{uid}/hls).
+    // {id}_f (lv 'f'): nur Freunde; {id}_a (lv 'a'): alle Angemeldeten. Fotos darin sind schon im Original für diese Stufe freigegeben.
+    match /hls/{owner}/items/{docId} {
+      allow read: if signedIn() && (request.auth.uid == owner
+                   || resource.data.lv == 'a'
+                   || (resource.data.lv == 'f' && isFriendOf(owner)));
+      allow create, update: if signedIn() && request.auth.uid == owner
+                   && request.resource.data.by == owner
+                   && request.resource.data.lv in ['f', 'a'];
+      allow delete: if signedIn() && request.auth.uid == owner;
+    }
+
+    // NEU 07.12.2026 (6): Reise ankündigen, Tipps sammeln. Die eigene Ankündigung liegt privat unter users/{uid}/plans (Regel unten).
+    // Je Empfänger eine Kopie planIn/{empfänger}/items/{reisender}_{id}: nur Ziel, Zeitraum, Nachricht. Anlegen nur der Reisende selbst und nur
+    // für Freunde oder eigene Abonnenten; lesen nur Empfänger und Reisender; löschen Empfänger oder Reisender (auch wenn schon weg).
+    match /planIn/{rcp}/items/{docId} {
+      function d() { return request.resource.data; }
+      function mine() { return docId.matches('^' + request.auth.uid + '_[A-Za-z0-9]+$'); }
+      function okIn() {
+        return d().keys().hasOnly(['by', 'byn', 'pid', 'z', 'o', 'from', 'to', 'msg', 'until', 'at', 'nt'])
+          && d().get('nt', true) is bool
+          && d().by == request.auth.uid && docId == request.auth.uid + '_' + d().pid
+          && d().z is string && d().z.size() <= 200 && d().get('msg', '') is string && d().get('msg', '').size() <= 300
+          && d().get('o', []) is list && d().get('o', []).size() <= 5;
+      }
+      allow read: if signedIn() && (request.auth.uid == rcp || resource.data.by == request.auth.uid);
+      allow create, update: if signedIn() && mine() && rcp != request.auth.uid && okIn()
+                    && (isFriendOf(rcp) || exists(/databases/$(database)/documents/subs/$(request.auth.uid)/by/$(rcp)));
+      allow delete: if signedIn() && (request.auth.uid == rcp || mine());
+    }
+
+    // Tipps an den Reisenden: planTips/{reisender}/items/{id}. Schicken darf nur, wer die Ankündigung bekommen hat (planIn-Kopie vorhanden);
+    // lesen nur Reisender und Absender (andere Tippgeber sehen sie nie); der Reisende ändert nur den Zustand st ('' neu, 'm' gemerkt, 'h' ausgeblendet).
+    match /planTips/{owner}/items/{tid} {
+      function d() { return request.resource.data; }
+      function okTip() {
+        return d().keys().hasOnly(['from', 'fromN', 'pid', 'kind', 'n', 'c', 'la', 'lo', 'addr', 'rate', 'note', 'at', 'st'])
+          && d().from == request.auth.uid && d().st == '' && d().kind in ['p', 't']
+          && d().get('note', '') is string && d().get('note', '').size() <= 600
+          && d().get('n', '') is string && d().get('n', '').size() <= 80;
+      }
+      allow read: if signedIn() && (request.auth.uid == owner || resource.data.from == request.auth.uid);
+      allow create: if signedIn() && request.auth.uid != owner && okTip()
+                    && exists(/databases/$(database)/documents/planIn/$(request.auth.uid)/items/$(owner + '_' + d().pid));
+      allow update: if signedIn() && request.auth.uid == owner
+                    && d().diff(resource.data).affectedKeys().hasOnly(['st']) && d().st in ['', 'm', 'h'];
+      allow delete: if signedIn() && (request.auth.uid == owner || resource.data.from == request.auth.uid);
+    }
+
+    // NEU 07.12.2026 (7): Stories. stidx/{owner} = Verzeichnis der laufenden Stories {l:[{s, exp, lv}]}: lesen Freunde und Abonnenten (Merker subs/{owner}/by).
+    // stories/{owner}/items/{sid} = {by, lv 'f' Freunde | 'a' Freunde + Abonnenten | 'g' nur Konten in to, exp (Zeitstempel), …}:
+    // andere lesen nur bis Ablauf und nur in ihrer Stufe, danach nur der Besitzer (privates Archiv). Ablauf höchstens 49 h nach dem Anlegen.
+    // img/0 = großes Bild (gleiche Lesebedingung), v/{uid} = gesehen/Herz (schreibt nur die Person selbst, liest der Besitzer).
+    function storyFan(owner) {
+      return isFriendOf(owner) || exists(/databases/$(database)/documents/subs/$(owner)/by/$(request.auth.uid));
+    }
+    function storySee(owner, d) {
+      return d.exp > request.time && (
+             (d.lv == 'f' && isFriendOf(owner))
+          || (d.lv == 'a' && storyFan(owner))
+          || (d.lv == 'g' && request.auth.uid in d.get('to', [])));
+    }
+    match /stidx/{owner} {
+      allow read: if signedIn() && (request.auth.uid == owner || storyFan(owner));
+      allow write: if signedIn() && request.auth.uid == owner;
+    }
+    match /stories/{owner}/items/{sid} {
+      function story() { return get(/databases/$(database)/documents/stories/$(owner)/items/$(sid)).data; }
+      allow read: if signedIn() && (request.auth.uid == owner || storySee(owner, resource.data));
+      allow create: if signedIn() && request.auth.uid == owner
+                    && request.resource.data.by == owner
+                    && request.resource.data.lv in ['f', 'a', 'g']
+                    && request.resource.data.exp is timestamp
+                    && request.resource.data.exp <= request.time + duration.value(49, 'h');
+      allow update: if signedIn() && request.auth.uid == owner && request.resource.data.by == owner
+                    && request.resource.data.lv in ['f', 'a', 'g'] && request.resource.data.exp == resource.data.exp;
+      allow delete: if signedIn() && request.auth.uid == owner;
+      match /img/{n} {
+        allow read: if signedIn() && (request.auth.uid == owner || storySee(owner, story()));
+        allow write: if signedIn() && request.auth.uid == owner;
+      }
+      match /v/{vid} {
+        allow read: if signedIn() && (request.auth.uid == owner || request.auth.uid == vid);
+        allow create, update: if signedIn() && request.auth.uid == vid && vid != owner
+                    && request.resource.data.keys().hasOnly(['at', 'name', 'lk'])
+                    && storySee(owner, story());
+        allow delete: if signedIn() && (request.auth.uid == vid || request.auth.uid == owner);
+      }
+    }
+
+    // NEU (11): Online-Status. pres/{uid} = {t: letztes Lebenszeichen (ms), v: App sichtbar}. Schreiben nur die Person selbst.
+    // Lesen: die Person selbst; andere nur, wenn beide den Status an haben (profiles/{x}.pv.on != false; ohne Profil = an),
+    // es einen Zweier-Chat zwischen beiden gibt (Kennung = beide IDs sortiert mit „_“) und keiner den anderen blockiert hat.
+    match /pres/{u} {
+      function onOn(x) {
+        return !exists(/databases/$(database)/documents/profiles/$(x))
+            || get(/databases/$(database)/documents/profiles/$(x)).data.get('pv', {}).get('on', true) != false;
+      }
+      function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+      allow get: if signedIn() && (request.auth.uid == u
+                    || (onOn(u) && onOn(request.auth.uid)
+                        && exists(/databases/$(database)/documents/chats/$(pairId(request.auth.uid, u)))
+                        && !blockedEither(u)));
+      allow list: if false;
+      allow create, update: if signedIn() && request.auth.uid == u
+                    && request.resource.data.keys().hasOnly(['t', 'v'])
+                    && request.resource.data.t is int && request.resource.data.v is bool;
+      allow delete: if signedIn() && request.auth.uid == u;
+    }
+
+    // NEU (10): eigene gelesene Stelle je Chat (Ungelesen-Punkt), nur die Person selbst: chread/{uid} = {m: {chatId: Zeitpunkt}}
+    match /chread/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // NEU (13): persönliche Chat-Einstellungen, nur die Person selbst: chcfg/{uid}/c/{chatId} = {mute, clr, del, hide, look}
+    match /chcfg/{uid}/c/{cid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // NEU (15): Push-Mitteilungen, nur die Person selbst. push/{uid} = {off:{chat}, pv:'text'|'name', at, akt}
+    // (17): akt = Zeitpunkt des letzten Lebenszeichens der offenen App (0 = nicht offen) – solange frisch, schickt der Server keinen Push
+    match /push/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['off', 'pv', 'at', 'akt'])
+        && (!('akt' in request.resource.data) || request.resource.data.akt is number)
+        && (!('pv' in request.resource.data) || request.resource.data.pv in ['text', 'name'])
+        && (!('off' in request.resource.data) || (request.resource.data.off is map && request.resource.data.off.keys().hasOnly(['chat'])));
+      // ein Eintrag je Gerät: {ep (https-Adresse des Push-Dienstes), k:{p256dh, auth}, at, ua}; höchstens die ersten 5 nutzt der Server
+      match /subs/{sid} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['ep', 'k', 'at', 'ua'])
+          && request.resource.data.ep is string && request.resource.data.ep.size() < 1000 && request.resource.data.ep.matches('https://.+')
+          && request.resource.data.k is map && request.resource.data.k.keys().hasOnly(['p256dh', 'auth'])
+          && request.resource.data.k.p256dh is string && request.resource.data.k.p256dh.size() < 200
+          && request.resource.data.k.auth is string && request.resource.data.k.auth.size() < 100
+          && (!('ua' in request.resource.data) || (request.resource.data.ua is string && request.resource.data.ua.size() <= 200));
+      }
+    }
+    // NEU (15): srv/* nur für den Server (privater VAPID-Schlüssel, Ratenbremse, Notbremse) – aus der App weder lesen noch schreiben
+    match /srv/{docId} {
+      allow read, write: if false;
+    }
+
+    // NEU (16): Standort mit Freunden teilen (Briefkasten je Empfänger, Konzept standort-freunde/konzept.md).
+    // flcfg/{uid} = eigene Einstellungen {on, dur, bis, pause, nf, je:{uid:'e'|'c'|'off'}, show, hid:{uid:bool}, at} – nur die Person selbst.
+    function flOn(u) {
+      return exists(/databases/$(database)/documents/flcfg/$(u))
+          && get(/databases/$(database)/documents/flcfg/$(u)).data.get('on', false) == true
+          && (get(/databases/$(database)/documents/flcfg/$(u)).data.get('bis', null) == null
+              || get(/databases/$(database)/documents/flcfg/$(u)).data.bis > request.time);
+    }
+    match /flcfg/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['on', 'dur', 'bis', 'pause', 'nf', 'je', 'show', 'hid', 'at'])
+        && (!('on' in request.resource.data) || request.resource.data.on is bool)
+        && (!('bis' in request.resource.data) || request.resource.data.bis == null || request.resource.data.bis is timestamp)
+        && (!('pause' in request.resource.data) || request.resource.data.pause == null || request.resource.data.pause is timestamp)
+        && (!('je' in request.resource.data) || (request.resource.data.je is map && request.resource.data.je.size() <= 2000))
+        && (!('hid' in request.resource.data) || (request.resource.data.hid is map && request.resource.data.hid.size() <= 2000));
+    }
+    // fl/{to}/von/{from} = letzte Position von {from} für {to}: {la, lo, g:'e'|'c', city, at, ex}.
+    // Bei 'c' (Stadt) sind die Koordinaten auf 0,05° gerundet. Zeitstempel vom Server (nicht fälschbar), Ablauf ex höchstens 25 Std. (TTL-Feld).
+    match /fl/{to}/von/{from} {
+      function okPos(d) {
+        return d.keys().hasOnly(['la', 'lo', 'g', 'city', 'at', 'ex']) && d.keys().hasAll(['la', 'lo', 'g', 'at', 'ex'])
+            && d.la is number && d.lo is number && d.la >= -90 && d.la <= 90 && d.lo >= -180 && d.lo <= 180
+            && d.g in ['e', 'c']
+            && (d.g == 'e' || (math.abs(d.la * 20 - math.round(d.la * 20)) < 0.001 && math.abs(d.lo * 20 - math.round(d.lo * 20)) < 0.001))
+            && (!('city' in d) || (d.city is string && d.city.size() <= 120))
+            && d.at == request.time
+            && d.ex is timestamp && d.ex <= request.time + duration.value(25, 'h');
+      }
+      // Nur wer selbst teilt, sieht (auch die Liste des eigenen Briefkastens)
+      allow read: if signedIn() && request.auth.uid == to && flOn(to);
+      allow delete: if signedIn() && (request.auth.uid == to || request.auth.uid == from);
+      allow create, update: if signedIn() && request.auth.uid == from && from != to
+        && flOn(from) && isFriendOf(to) && !blockedEither(to)
+        && okPos(request.resource.data);
+    }
+
+    // früherer Speicherort (nur noch zum einmaligen Übernehmen)
+    match /users/{uid}/{collection}/{docId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}

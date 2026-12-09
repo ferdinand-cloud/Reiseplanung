@@ -13259,7 +13259,7 @@ await test("Alte Neu-Seite entfernt: kein neu/-Ordner, Service Worker räumt alt
   const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
   ok(!fs.existsSync(path.join(ROOT, "neu")), "neu/ existiert noch");
   ok(!sw.includes("reiseplan-neu-") && !sw.includes("./neu/"), "sw.js verweist noch auf die Neu-Seite");
-  ok(/k !== VERSION && k !== TILES && k !== CITY && !k.startsWith\("reiseplan-offline-"\)\)/.test(sw), "Aufräumen behält fremde Speicher");
+  ok(/k !== VERSION && k !== TILES && k !== CITY && (k !== BADGE && )?!k.startsWith\("reiseplan-offline-"\)\)/.test(sw), "Aufräumen behält fremde Speicher");
 });
 
 await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch · +, Reise ⌄ | Tag ⌄ | × im Bereich, Werkzeug-Menü, Lupe = Kartensuche", async () => {

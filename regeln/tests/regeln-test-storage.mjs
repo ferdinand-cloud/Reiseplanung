@@ -1,0 +1,45 @@
+// Test der Storage-Regeln im Emulator: firebase emulators:exec --only firestore,storage "node regeln-test-storage.mjs"
+import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebase/rules-unit-testing";
+import fs from "fs";
+import { doc, setDoc } from "firebase/firestore";
+import { ref, uploadBytes, getBytes, deleteObject, listAll, getDownloadURL } from "firebase/storage";
+const env = await initializeTestEnvironment({projectId:"demo-rp",
+  firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085},
+  storage:{rules:fs.readFileSync(new URL("../storage.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:9199}});
+const st = (u) => (u ? env.authenticatedContext(u, {email:u+"@t.de"}) : env.unauthenticatedContext()).storage();
+const JPG = new Uint8Array([0xFF,0xD8,0xFF,0xE0,1,2,3,4,0xFF,0xD9]), JM = {contentType:"image/jpeg"};
+const TRIP = ["trips/t1", {owner:"own", members:["own","ed","vw"], viewers:["vw"], json:"{}"}];
+const PH = (priv, shareTo) => ["trips/t1/photos/p1", {by:"own", priv:!!priv, shareTo:shareTo||[], place:"x", trip:"t1"}];
+const seed = async (docs, file) => { await env.clearFirestore(); await env.clearStorage();
+  await env.withSecurityRulesDisabled(async c => { for(const [p, v] of docs) await setDoc(doc(c.firestore(), p), v);
+    if(file) await uploadBytes(ref(c.storage(), "trips/t1/fotos/p1"), JPG, JM); }); };
+const R = []; let bad = 0;
+const chk = async (name, docs, file, p, ok) => { await seed(docs, file); try { await (ok ? assertSucceeds(p()) : assertFails(p())); R.push("✓ "+name); } catch(e){ bad++; R.push("✗ "+name+" "+String(e.message).slice(0,200)); } };
+const P = "trips/t1/fotos/p1";
+await chk("Mitreisender lädt JPEG hoch", [TRIP], false, () => uploadBytes(ref(st("ed"), P), JPG, JM), true);
+await chk("Besitzer lädt JPEG hoch", [TRIP], false, () => uploadBytes(ref(st("own"), P), JPG, JM), true);
+await chk("Beobachter lädt hoch (verboten)", [TRIP], false, () => uploadBytes(ref(st("vw"), P), JPG, JM), false);
+await chk("Fremder lädt hoch (verboten)", [TRIP], false, () => uploadBytes(ref(st("x"), P), JPG, JM), false);
+await chk("Ohne Anmeldung hochladen (verboten)", [TRIP], false, () => uploadBytes(ref(st(null), P), JPG, JM), false);
+await chk("PNG hochladen (verboten)", [TRIP], false, () => uploadBytes(ref(st("ed"), P), JPG, {contentType:"image/png"}), false);
+await chk("HTML hochladen (verboten)", [TRIP], false, () => uploadBytes(ref(st("ed"), P), JPG, {contentType:"text/html"}), false);
+await chk("Über 2 MB hochladen (verboten)", [TRIP], false, () => uploadBytes(ref(st("ed"), P), new Uint8Array(2*1024*1024+1), JM), false);
+await chk("Fremder Pfad hochladen (verboten)", [TRIP], false, () => uploadBytes(ref(st("ed"), "x/y.jpg"), JPG, JM), false);
+await chk("Ungültiger Name (verboten)", [TRIP], false, () => uploadBytes(ref(st("ed"), "trips/t1/fotos/a.b"), JPG, JM), false);
+await chk("Reise gibt es nicht (verboten)", [], false, () => uploadBytes(ref(st("ed"), P), JPG, JM), false);
+await chk("Mitreisender liest privates Foto", [TRIP, PH(true)], true, () => getBytes(ref(st("ed"), P)), true);
+await chk("Mitreisender liest Foto ohne Foto-Dokument", [TRIP], true, () => getBytes(ref(st("ed"), P)), true);
+await chk("Beobachter liest öffentliches Foto", [TRIP, PH(false)], true, () => getBytes(ref(st("vw"), P)), true);
+await chk("Beobachter liest privates Foto (verboten)", [TRIP, PH(true)], true, () => getBytes(ref(st("vw"), P)), false);
+await chk("Beobachter liest privates, freigegebenes Foto", [TRIP, PH(true, ["vw"])], true, () => getBytes(ref(st("vw"), P)), true);
+await chk("Beobachter liest Foto ohne Foto-Dokument (verboten)", [TRIP], true, () => getBytes(ref(st("vw"), P)), false);
+await chk("Fremder liest öffentliches Foto (verboten)", [TRIP, PH(false)], true, () => getBytes(ref(st("x"), P)), false);
+await chk("Ohne Anmeldung lesen (verboten)", [TRIP, PH(false)], true, () => getBytes(ref(st(null), P)), false);
+await chk("Fremder holt Download-Link (verboten)", [TRIP, PH(false)], true, () => getDownloadURL(ref(st("x"), P)), false);
+await chk("Ordner auflisten (verboten)", [TRIP], true, () => listAll(ref(st("ed"), "trips/t1/fotos")), false);
+await chk("Mitreisender löscht", [TRIP], true, () => deleteObject(ref(st("ed"), P)), true);
+await chk("Beobachter löscht (verboten)", [TRIP], true, () => deleteObject(ref(st("vw"), P)), false);
+await chk("Fremder löscht (verboten)", [TRIP], true, () => deleteObject(ref(st("x"), P)), false);
+await chk("Ehemaliger Mitreisender liest (verboten)", [["trips/t1", {owner:"own", members:["own"], viewers:[], json:"{}"}], PH(false)], true, () => getBytes(ref(st("ed"), P)), false);
+console.log(R.join("\n")); console.log(bad ? bad+" FEHLER" : "Alle "+R.length+" bestanden");
+await env.cleanup(); process.exit(bad ? 1 : 0);

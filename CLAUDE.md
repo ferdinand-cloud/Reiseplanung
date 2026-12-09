@@ -18,3 +18,5 @@
   - Merge-Konflikte: in `src/` lösen, dann `node tools/bauen.mjs --erzwingen` (index.html immer neu erzeugen, nie von Hand mergen).
   - GitHub Action „Bauen“ prüft `node tools/bauen.mjs --pruefen` (index.html = Bau aus src/), TypeScript (`npm run pruefen`) und den Vite-Bau für die iPhone-App (`npm run bauen` → `native/www`).
   - Neue Dateien, die die App zur Laufzeit nachlädt, in `vite.config.mjs` → `STATIC` eintragen.
+- **Datenmodell: `docs/DATENMODELL.md`** (Vertrag für Web- und iPhone-App: Sammlungen, Felder, Rechte). Wer ein Feld, eine Sammlung oder ein Format ändert, passt die Datei im selben Commit an.
+- **Regeln (Firestore/Storage) liegen in `regeln/`** (seit 09.12.2026, nicht mehr als Projektdatei). Änderung immer mit Test in `regeln/tests/` (`cd regeln && npm ci && npm test`). Veröffentlichen nur per Action „Firebase Functions“ › Aufgabe `regeln-veroeffentlichen` mit Ferdinands Freigabe – nie Regeltext zum Kopieren in die Konsole schicken.

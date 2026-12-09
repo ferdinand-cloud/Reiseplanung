@@ -1,0 +1,152 @@
+# Datenmodell (Vertrag zwischen Web-App und iPhone-App)
+
+Stand: 09.12.2026 · Firestore-Regeln Stand 17 · Storage-Regeln Stand 1 · App v998
+
+Diese Datei beschreibt, **was wo in Firebase liegt, wer es lesen und schreiben darf und in welcher Form**.
+Beide Apps (Web-Prototyp und native SwiftUI-App) halten sich daran. Maßgeblich für die Rechte sind die
+Regeln in `regeln/` – diese Datei erklärt sie. Wer ein Feld, eine Sammlung oder ein Format ändert,
+passt diese Datei **im selben Commit** an (zusammen mit Regeln und Regeltests).
+
+## Grundsätze
+
+- **Konto-ID (uid)** = Firebase-Auth-ID. Zeitpunkte sind, wo nicht anders genannt, **Millisekunden seit 1970** (`Date.now()`), keine Firestore-Timestamps. Ausnahmen: `stories.exp`, `fl.at/ex`, `flcfg.bis/pause` (Timestamp).
+- **Freunde** = gegenseitiges Folgen (`follows/{a}_{b}` und `follows/{b}_{a}`, beide `st` fehlt oder `'ok'`).
+- **Blockiert** = `blocks/{ich}_{person}` existiert. Blockierte sehen kein Profil, keinen Chat, keine Anfrage.
+- **Privat ist privat:** Was Beobachter nicht sehen dürfen, steht nie im Reise-Dokument selbst, sondern nur in `trips/{id}/priv/data` (siehe Reise). Diese Trennung macht heute **die App** (`pubOf` in `src/teile/04-konto-freunde.js`). Jede App, die Reisen schreibt, muss sie genauso anwenden – bis sie in Schritt 4 auf den Server wandert.
+- **Bilder** liegen in Cloud Storage (Reisefotos seit 09.12.2026). Nie `getDownloadURL` verwenden (das wäre ein dauerhaft öffentlicher Link), sondern laden über die Regeln (`getBlob` im Web, `getData`/`Reference.data` in Swift).
+- Kennungen mit festem Aufbau (z. B. `{a}_{b}`) prüfen die Regeln. Wer sie anders bildet, bekommt „permission-denied“.
+
+## Reisen
+
+### `trips/{tripId}` – Reise (öffentlicher Teil)
+
+| Feld | Art | Bedeutung |
+|---|---|---|
+| `json` | Text | **Die ganze Reise als JSON-Text** (Inhalt siehe unten), ohne private Teile (`pubOf`). Leer bei gelöschter Reise. |
+| `name` | Text | Reisename (Kopie aus `json`, für Listen) |
+| `updatedAt` | Zahl | letzte Änderung (ms) |
+| `deleted` | bool | gelöscht (Inhalt geleert) |
+| `owner` | uid | Besitzer (legt an, löscht) |
+| `members` | uid[] | alle Mitglieder (Mitreisende **und** Beobachter) |
+| `viewers` | uid[] | davon Beobachter (nur lesen und kommentieren) |
+| `admins` | uid[] | Mitreisende mit Admin-Rechten (Personen verwalten) |
+| `invites` | E-Mail[] | offene Einladungen (klein geschrieben) |
+| `viewInvites` | E-Mail[] | davon Einladungen als Beobachter |
+| `memberEmails` | Map uid→E-Mail | Anzeige der Mitglieder |
+| `vlink` | Text | Schlüssel des Mitverfolgen-Links (`vlinks/{key}`) |
+
+Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den Personenfeldern; Besitzer und Admins verwalten Personen; Mitreisende laden nur Beobachter ein; jeder darf sich selbst entfernen und eine Einladung annehmen/ablehnen. Löschen nur der Besitzer.
+
+**Inhalt von `json`** (ein Objekt, wichtigste Schlüssel):
+
+| Schlüssel | Inhalt |
+|---|---|
+| `id`, `name`, `start`, `end` | Kennung, Name, Zeitraum (`JJJJ-MM-TT`) |
+| `arr`, `dep`, `flights` | Anreise, Abreise, Flüge |
+| `hotels`, `stayB` | Unterkünfte; `stayB` = Buchungsdaten (**privat**) |
+| `orte`, `ziel` | Ziele der Reise; `ziel` = Eintrag ist ein Ziel statt einer Reise |
+| `places` | Map Ort-ID → Ort `{n, la, lo, c, addr, …, of}` (`of` = Unterort von) |
+| `order` | Map Tag → Ort-ID[] (Tagesplan) |
+| `done`, `times`, `notes`, `rating`, `overrated` | je Ort: erledigt, Uhrzeit, Notiz, Bewertung |
+| `rateU`, `overU` | Bewertung je Person (uid → Ort-ID → Wert) |
+| `journal` | Map Tag → `{text, hl}` (Tagebuch, Highlight) |
+| `photos`, `capt` | Map Ort-ID → Foto-ID[]; Bildunterschriften je Foto-ID |
+| `cover` | Titelbild `{ph}` |
+| `lists`, `groups` | Listen (Gemerkt) und Gruppen von Orten |
+| `legMode`, `legAlt`, `legOpt`, `legLine`, `via` | Wege zwischen zwei Orten (Schlüssel enthält beide Ort-IDs) |
+| `akt` | letzte Aktivitäten |
+| `opt`, `fin`, `reo`, `arch` | Option, abgeschlossen, wieder geöffnet, archiviert |
+| `privP`, `privN`, `privPh`, `privTo` | **privat** markierte Orte, Notizen, Fotos; Freigaben je Beobachter |
+| `tickets`, `flB` | Tickets, Flugbuchungen (**privat**) |
+
+Die Liste ist nicht abschließend (die Web-App ergänzt Schlüssel). Unbekannte Schlüssel **unverändert mitschreiben**, nie weglassen – sonst gehen Daten anderer Geräte verloren. Mehrere Geräte führen Stände per Dreiwege-Abgleich zusammen (`merge3`, Grundlage = zuletzt gelesener Stand).
+
+### Unter `trips/{tripId}/…`
+
+| Pfad | Felder | lesen | schreiben |
+|---|---|---|---|
+| `priv/data` | `json` (vollständige Reise **mit** privaten Teilen), `updatedAt` | Mitreisende | Mitreisende |
+| `photos/{fotoId}` | `st: 1` (Bild liegt in Storage) **oder** alt `data` (Base64, nur noch Rückfall), `place`, `trip`, `by`, `at`, `priv` (bool), `shareTo` (uid[]) | Mitglieder; private nur Mitreisende und `shareTo` | Mitreisende |
+| `comments/{id}` | `pid` (Ort; `lk:{fotoId}` = Gefällt mir am Foto, `lc:{kommentarId}` = Herz am Kommentar mit `cby`, `on`), `text`, `by`, `email`, `at`, `mentions`, `replyTo`, `replyToUid`, `share` | Mitglieder | Mitglieder |
+| `pcomments/{id}` | wie `comments`, zu privaten Inhalten | Mitreisende | Mitreisende |
+| `share/{beobachterUid}` | `json` (für diesen Beobachter freigegebene private Teile), `updatedAt` | nur dieser Beobachter | Mitreisende |
+| `loc/{uid}` | Live-Standort der Person in dieser Reise | Mitglieder | nur die Person; Besitzer darf löschen |
+
+### Storage: `trips/{tripId}/fotos/{fotoId}`
+
+JPEG, größer 0 und kleiner 2 MB, `contentType image/jpeg`, Foto-ID nur Buchstaben, Ziffern, `_` und `-`.
+Lesen wie das Foto-Dokument (Mitreisende; Beobachter nur, wenn das Foto nicht privat oder ihnen freigegeben ist). Schreiben und löschen nur Mitreisende. Auflisten ist verboten. Alles andere im Bucket ist gesperrt.
+Reihenfolge beim Hochladen: **erst Datei, dann** Dokument `photos/{fotoId}` mit `st: 1`. Beim Löschen: erst Datei, dann Dokument.
+
+### Mitverfolgen per Link
+
+- `vlinks/{key}` = `{trip, owner, name, at}` – nur Einzelabruf (wer den Schlüssel kennt), anlegen/löschen nur der Besitzer der Reise.
+- `vreqs/{tripId}_{uid}` = `{trip, owner, from, key, name, email, tname, at}` – Anfrage, Beobachter zu werden.
+
+## Personen
+
+| Pfad | Felder | Rechte |
+|---|---|---|
+| `profiles/{uid}` | `name`, `nameLower` (= `name` klein, für die Suche), `photo` (Profilbild, heute Base64), `creator` (bool), `hide` (bool), `pv` `{msg: 'f'\|'a', inv: 'f'\|'a', rd: bool, on: bool}`, `nFr`, `deleted`, `at` | alle Angemeldeten (außer Blockierte); schreiben nur die Person |
+| `usernames/{name}` | `uid` (Name klein, eindeutig) | alle Angemeldeten lesen; nur eigener Eintrag |
+| `follows/{von}_{an}` | `from`, `to`, `at`, `st` (`'req'` Anfrage, `'ok'`/fehlt = angenommen), `fromEmail` | nur die beiden |
+| `blocks/{ich}_{person}` | `by`, `to`, `at`, `name` | nur `by` |
+| `abos/{uid}` | `c` (abonnierte Creator), `off`, `cnt`, `at` | nur die Person (privat) |
+| `subs/{creator}` | `n` (Abonnenten ohne Freundschaft), `f` (Freunde) | alle lesen; Änderung nur ±1 zusammen mit `subs/{creator}/by/{uid}` = `{at}` |
+| `pres/{uid}` | `t` (Lebenszeichen ms, Ganzzahl), `v` (App sichtbar) | siehe Regeln (nur bei Zweier-Chat, beide Online-Status an) |
+| `friendReqs/{id}` | **Altlast**: nur noch lesen und löschen | |
+
+## Chat
+
+| Pfad | Felder |
+|---|---|
+| `chats/{chatId}` | `members` (uid[]), `names` (uid → Name), `at`, `last {t, from, at, place, ph}`, `typ`; Gruppen zusätzlich `grp: true`, `name`, `admin`; Reisechat zusätzlich `trip`; `pin`, `ev` |
+| `chats/{chatId}/msgs/{id}` | `from`, `at`, `t` (Text) und je nach Art: `al` (Fotos), `img`, `photo`, `place`, `day`, `poll`, `sys {k, n}`, `re` (Antwort auf), `fwd`, `rx` (Reaktionen je uid), `pv` (Stimmen je uid) |
+| `chats/{chatId}/rd/{uid}` | `r` (gelesen bis, ms, Ganzzahl) – Lesebestätigung, nur gegenseitig sichtbar |
+| `chread/{uid}` | `m` (chatId → gelesen bis) – privat |
+| `chcfg/{uid}/c/{chatId}` | `mute`, `clr`, `del`, `hide`, `look` – persönliche Einstellungen, privat |
+
+Kennungen: Zweier-Chat = beide uid sortiert mit `_` (`{a}_{b}`), Gruppe = `g` + Kleinbuchstaben/Ziffern, Reisechat = `gt` + Reise-ID (klein, nur a–z0–9).
+Im Chat-Dokument sind `read`, `mute`, `clr`, `del`, `hide`, `look` **Altlasten** (nur noch löschbar).
+Chat-Bilder und Sprachnachrichten liegen heute noch als Base64 in den Nachrichten (später Storage).
+
+## Teilen und Entdecken
+
+| Pfad | Felder | Rechte |
+|---|---|---|
+| `recs/{uid}/items/{id}` | Empfehlungen der Person | Freunde lesen, nur die Person schreibt |
+| `pub/{uid}_{…}` | `by`, `name`, `n`, `c`, `la`, `lo`, `gh` (Geohash ≤ 12), `addr`, `rating`, `hl`, `note` (≤ 3000), `photos` (≤ 4), `at` | alle Angemeldeten lesen; nur Verfasser |
+| `spots/s{hash}` | `likes`, `adds` (Zähler) + `likes/{uid}`, `adds/{uid}` = `{at}` | Zähler nur ±1 zusammen mit dem Merker |
+| `reports/{uid}_{ziel}` | `by`, `target`, `owner`, `reason` (≤ 80), `n`, `at` | nur anlegen |
+| `hls/{uid}/items/{id}_f\|_a` | `by`, `lv` (`'f'` Freunde, `'a'` alle), `n`, `ph`, `at`, `upd`, `name` | Kopie zum Zeigen; Original privat unter `users/{uid}/hls` |
+| `stidx/{uid}` | `l: [{s, exp, lv}]` (laufende Stories) | Freunde und Abonnenten |
+| `stories/{uid}/items/{sid}` | `by`, `lv` (`'f'`, `'a'`, `'g'` + `to`), `exp` (Timestamp, ≤ 49 h) + `img/{n}` (Bild, Base64) + `v/{uid}` `{at, name, lk}` | bis Ablauf in der Stufe, danach nur Besitzer |
+| `planIn/{empfänger}/items/{uid}_{pid}` | `by`, `byn`, `pid`, `z`, `o` (≤ 5), `from`, `to`, `msg` (≤ 300), `until`, `at`, `nt` | Reise ankündigen (Kopie je Empfänger) |
+| `planTips/{uid}/items/{id}` | `from`, `fromN`, `pid`, `kind` (`'p'`/`'t'`), `n`, `c`, `la`, `lo`, `addr`, `rate`, `note` (≤ 600), `at`, `st` (`''`, `'m'`, `'h'`) | Tipps an den Reisenden |
+
+## Standort mit Freunden
+
+- `flcfg/{uid}` = `{on, dur, bis, pause, nf, je {uid: 'e'|'c'|'off'}, show, hid, at}` – privat.
+- `fl/{empfänger}/von/{absender}` = `{la, lo, g: 'e'|'c', city, at (Serverzeit), ex (≤ 25 h, TTL)}` – bei `'c'` auf 0,05° gerundet. Lesen nur der Empfänger, solange er selbst teilt.
+
+## Mitteilungen
+
+- `push/{uid}` = `{off {chat}, pv: 'text'|'name', at, akt}` (`akt` = App gerade offen, dann kein Push).
+- `push/{uid}/subs/{gerät}` = Web-Push-Abo `{ep, k {p256dh, auth}, at, ua}`. Für die iPhone-App kommt hier ein APNs/FCM-Token hinzu (Schritt 6, Regeln dann erweitern).
+
+## Privat je Konto: `users/{uid}/…`
+
+Nur die Person selbst. Inhalt: `trips` (früherer Speicherort der Reisen, nur noch Übernahme), `fgroups/{id}` `{n, m, at}` (Freundesgruppen), `hls/{id}` (eigene Highlights), `plans/{id}` (eigene Ankündigungen), `cfg/story` `{dur}`.
+
+## Nur Server oder Konsole
+
+- `config/{id}` – App-Einstellungen (z. B. `config/transit`, `config/push`, `config/esri`), lesen alle Angemeldeten, ändern nur in der Konsole.
+- `srv/*` – privater VAPID-Schlüssel, Ratenbremse, Notbremse: kein Zugriff aus Apps.
+- `errors/{id}` `{by, at, v, msg, stack, ctx, ua}` und `feedback/{id}` `{by, name, kind, text, at, v, ua, st}` – nur anlegen; Feedback liest nur der Besitzer von `usernames/ferdinand`.
+
+## Bekannte Altlasten (Schritt 2)
+
+- `friendReqs`, `fmig`, im Chat-Dokument `read`/`mute`/`clr`/`del`/`hide`/`look`.
+- `users/{uid}/trips` (früherer Speicherort der Reisen).
+- Base64-Bilder in Firestore: Profilbild (`profiles.photo`), Stories (`img`), Chat-Bilder/Sprachnachrichten, `pub.photos`, `recs`.
+- Die ganze Reise als ein JSON-Text (`json`): Gleichzeitiges Bearbeiten hängt am Abgleich in der App; Aufteilen in Felder wird nach Schritt 4 entschieden.
