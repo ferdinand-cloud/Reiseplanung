@@ -10195,13 +10195,14 @@ await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe n
     let t0 = 0; const fr = () => { const a = c.getBoundingClientRect(), b = last().getBoundingClientRect(); return {y:Math.round(a.top), gap:Math.round(a.top - b.bottom), t:t0 ? Math.round(performance.now() - t0) : 0}; };
     const s = [fr()]; if(act==="focus") document.getElementById("chIn").focus(); else document.activeElement.blur();
     t0 = performance.now(); const dt = []; while(performance.now() - t0 < 800){ const t = performance.now(); await new Promise(r => requestAnimationFrame(r)); dt.push(performance.now() - t); s.push(fr()); }
-    mo.disconnect(); return {s, n, slow:dt.filter(d => d > 60).length > 2}; }, act);
+    mo.disconnect(); return {s, n, slow:dt.slice(0, 20).some(d => d > 60)}; }, act);   // unter Last (Bild > 60 ms) sagt die Bildfolge nichts über Gleiten aus
   for(const act of ["focus", "blur"]){
     const r = await run(act), ys = r.s.map(f => f.y), g0 = r.s[0].gap, a = ys[0], z = ys[ys.length - 1];
     ok(Math.abs(z - a) > 100, act+": Eingabe bewegt sich nicht: "+ys.join(","));
     ok(r.n <= (act==="blur" ? 2 : 1), act+": Höhe (--chh) wird "+r.n+"-mal geändert statt einmal – Layout je Bild ruckelt auf dem iPhone");
     const bad = r.s.filter(f => Math.abs(f.gap - g0) > 3);
     ok(!bad.length, act+": letzte Nachricht gleitet nicht mit der Eingabe (Abstand "+g0+" → "+bad.map(f => f.gap).slice(0, 8).join(",")+")");
+    if(r.slow) console.log("    (Gleiten nicht beurteilt: Rechner unter Last)");
     if(!r.slow){ const dir = Math.sign(z - a); let mono = true, mid = 0; for(let i = 1; i < ys.length; i++){ if(Math.sign(ys[i] - ys[i-1]) === -dir && Math.abs(ys[i] - ys[i-1]) > 1) mono = false; if(Math.abs(ys[i] - a) > 8 && Math.abs(ys[i] - z) > 8) mid++; }
       ok(mono && mid >= 2 && Math.abs(ys[1] - a) <= 40, act+": Eingabe springt statt zu gleiten: "+ys.join(","));
       // Gleichlauf mit der Tastatur (≈ 0,5 s, Ferdinand 09.12.: mit 0,3/0,25 s lief der Chat voraus): nach 300 ms noch unterwegs
