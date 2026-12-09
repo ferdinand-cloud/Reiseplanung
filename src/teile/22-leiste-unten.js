@@ -7,7 +7,7 @@
    Tastatur offen (body.kb), offenes Chat-Gespräch und Planer: keine Leiste (CSS).
    Oberkante für Knöpfe/Menüs ist dort nur noch die Statusleiste: topEdge() statt .top.getBoundingClientRect().bottom.
    NEUE Bereiche von unten: in WEG (15c-wegwischen.js) eintragen – dann enden sie automatisch über der Kapsel. */
-var NB_ADD = 58, NB_COVER = "#tripPop,#askPop,#anPop";
+var NB_ADD = 58, NB_COVER = "#tripPop,#askPop,#anPop,#rnPop";
 // Bekannte Bereiche: Lage fest per CSS (app.css, gleicher Selektor) – gleich im ersten Bild richtig breit (Textfelder messen sonst falsch)
 var NB_STATIC = "#card,#tripMenu,#layers,#laySub,#jpMenu,#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,.sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)";
 function nbOn(){ return document.body.classList.contains("k2e"); }

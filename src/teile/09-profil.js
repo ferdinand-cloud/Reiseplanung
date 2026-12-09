@@ -765,7 +765,7 @@ function wmData(){
   Object.keys(S.trips).forEach(function(tid){
     var t = S.trips[tid]; if(!t || isViewerOf(tid) || t.arch || (t.starter && t.seed)) return; // gelöschte Reisen (unter „Gelöschte Reisen“) und Beispielreise nicht zeigen, auch nicht zählen
     if(t.ziel){ (t.orte||[]).filter(hasLoc).forEach(function(o){ zs.push({la:+o.la, lo:+o.lo, n:t.name, tid:tid}); }); return; }
-    var past = t.start && (!tk || t.start <= tk);
+    var past = t.nach || (t.start && (!tk || t.start <= tk)); // nachgetragene Reisen (09i) zählen als besucht
     Object.keys(t.places||{}).forEach(function(pid){ var p = t.places[pid]; if(!p || !(t.done||{})[pid]) return; var q = p.of ? t.places[p.of] || p : p; if(hasLoc(q) && q.k!=="photo") vis.push({la:+q.la, lo:+q.lo, n:q.n, tid:tid}); });
     var os = (t.orte||[]).filter(hasLoc).concat((t.hotels||[]).filter(hasLoc).slice(0, 1));
     if(past){ trips++; (t.orte||[]).filter(hasLoc).forEach(function(o){ cities[norm(o.n||t.name)] = {la:+o.la, lo:+o.lo, n:o.n||t.name, tid:tid}; }); if(!(t.orte||[]).some(hasLoc) && os[0]) cities[norm(t.name)] = {la:+os[0].la, lo:+os[0].lo, n:t.name, tid:tid}; }
@@ -793,7 +793,7 @@ function tripStats(t){
 /* Summe über alle eigenen, begonnenen Reisen (wie die Weltkarte: ohne Beobachtete, Gelöschte, Ziele, Beispielreise) */
 function allStats(){
   var tk = todayKeySafe(), o = {trips:0, days:0, km:0, flights:0, flKm:0, photos:0};
-  Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed) || !t.start || (tk && t.start > tk)) return;
+  Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed) || (!t.start && !t.nach) || (tk && t.start > tk)) return;
     var x = tripStats(t), d = x.days;
     if(tk && t.end && t.end > tk){ var a = parseD(t.start), b = parseD(tk); if(a && b) d = Math.max(0, Math.round((b - a)/864e5) + 1); } // laufende Reise: nur bisherige Tage
     o.trips++; o.days += d; o.km += x.km + x.flKm; o.flights += x.flights; o.flKm += x.flKm; o.photos += x.photos; });
@@ -820,6 +820,8 @@ function wmHTML(){
   var h = "<div class=\"wm\"><div class=\"wm-box"+(WMFULL ? " full" : "")+"\"><div class=\"wm-map\" id=\"pfMap\" role=\"img\" aria-label=\"Weltkarte deiner Reisen\"></div>"+
     "<div class=\"wm-stats\"><div><b data-roll=\"wm:co\">"+(cn.length || "–")+"</b><span>"+(cn.length===1 ? "Land" : "Länder")+"</span></div><div><b data-roll=\"wm:ci\">"+D.cities.length+"</b><span>"+(D.cities.length===1 ? "Stadt" : "Städte")+"</span></div><div><b data-roll=\"wm:or\">"+D.vis.length+"</b><span>Orte</span></div></div>"+
     "<button type=\"button\" class=\"wm-fs\" data-act=\"wmfull\" aria-pressed=\""+WMFULL+"\" aria-label=\""+(WMFULL ? "Vollbild verlassen" : "Karte im Vollbild")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+FS+"</svg></button>"+
+    "<button type=\"button\" class=\"wm-add\" data-act=\"wmadd\" aria-haspopup=\"menu\" aria-expanded=\"false\" aria-label=\"Reise hinzufügen\">"+ic("plus")+"</button>"+
+    "<div class=\"wm-addm\" role=\"menu\"><button type=\"button\" role=\"menuitem\" data-act=\"pfnew\">"+ic("plus")+"<span>Neue Reise</span></button><button type=\"button\" role=\"menuitem\" data-act=\"rnopen\" data-v=\"welt\">"+ic("again")+"<span>Vergangene Reise</span></button></div>"+
     "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>besucht</span><span><i class=\"wm-d p\"></i>geplant</span><span><i class=\"wm-d z\"></i>gemerkt</span></div></div>";
   var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+kmN(AS.km) : "–")+"</b><span>"+uLbl()+"</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";
   var YR = yrYear(); if(YR) h += "<button type=\"button\" class=\"wm-yr\" data-act=\"yrstory\" data-v=\""+YR+"\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg><span><b>Dein Reisejahr "+YR+"</b><small>Alle Reisen des Jahres als Story</small></span></button>";
@@ -978,8 +980,8 @@ function renderProfile(){
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
   // Zeitleiste: Unterwegs · Geplant (nächste zuerst) · Ohne Termin · vergangene Jahre (neueste zuerst)
   var grp = function(id){ var t = S.trips[id], st = tripStatus(t); return st==="now" ? 0 : st==="plan" && t.start ? 1 : st==="done" ? 3 : 2; },
-      gLbl = function(id){ var g = grp(id), t = S.trips[id]; return g===0 ? "Unterwegs" : g===1 ? "Geplant" : g===2 ? "Ohne Termin" : String(t.start||t.end||"").slice(0, 4) || "Abgeschlossen"; };
-  list.sort(function(a, b){ var ga = grp(a), gb = grp(b), sa = (S.trips[a]||{}).start||"", sb = (S.trips[b]||{}).start||""; return ga - gb || (ga===1 ? sa.localeCompare(sb) : sb.localeCompare(sa)); });
+      gLbl = function(id){ var g = grp(id), t = S.trips[id]; return g===0 ? "Unterwegs" : g===1 ? "Geplant" : g===2 ? "Ohne Termin" : String(t.start||t.end||rnKey(t)||"").slice(0, 4) || "Abgeschlossen"; };
+  list.sort(function(a, b){ var ga = grp(a), gb = grp(b), sa = (S.trips[a]||{}).start||rnKey(S.trips[a])||"", sb = (S.trips[b]||{}).start||rnKey(S.trips[b])||""; return ga - gb || (ga===1 ? sa.localeCompare(sb) : sb.localeCompare(sa)); });
   PFSTCNT = {}; list.forEach(function(id){ var k = tripStatus(S.trips[id]); PFSTCNT[k] = (PFSTCNT[k]||0) + 1; });
   var stSel = profTab==="mine" ? pfStatSel() : [];
   if(stSel.length) list = list.filter(function(id){ return pfStat[tripStatus(S.trips[id])]; });
@@ -994,12 +996,12 @@ function renderProfile(){
       h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-trip"+(id===S.cur?" cur":"")+"\" data-act=\"pfopen\" data-trip=\""+esc(id)+"\">"+
            "<span class=\"pf-cov"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+"</span>"+
            "<span class=\"pf-bdg\"><em class=\"pf-st pfs-"+tripStatus(t)+"\">"+TSTAT[tripStatus(t)]+"</em>"+(id===S.cur ? "<em class=\"pf-act\">Aktiv</em>" : "")+"</span>"+
-           "<span class=\"pf-tt\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small></span></button></div>";
+           "<span class=\"pf-tt\"><b>"+esc(t.name||"Reise")+"</b><small>"+esc([t.opt ? "ohne Termin" : t.nach && !t.start ? rnTripLbl(t) : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small></span></button></div>";
     });
-    if(profTab==="mine" && all0) h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-new\" data-act=\"pfnew\"><span class=\"pf-plus\" aria-hidden=\"true\">＋</span><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button></div>";
+    if(profTab==="mine" && all0) h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-new\" data-act=\"pfnew\"><span class=\"pf-plus\" aria-hidden=\"true\">＋</span><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button></div><div class=\"pf-tw\"><button type=\"button\" class=\"pf-new pf-nach\" data-act=\"rnopen\"><span class=\"pf-plus\" aria-hidden=\"true\">"+ic("again")+"</span><b>Reise nachtragen</b><small>Vergangene Reise</small></button></div>";
     h += "</div>";
   } else if(list.length || (profTab==="mine" && all0)){ var yr = null;
-    h += "<div class=\"pfo-tl pf-tl\">"+(profTab==="mine" ? "<button type=\"button\" class=\"pfo-ti pf-new\" data-act=\"pfnew\"><b>Neue Reise</b><small>Ziel, Zeitraum, Hotel</small></button>" : "");
+    h += "<div class=\"pfo-tl pf-tl\">"+(profTab==="mine" ? "<div class=\"pf-newrow\"><button type=\"button\" class=\"pf-new pf-cap\" data-act=\"pfnew\">"+ic("plus")+"<b>Neue Reise</b></button><button type=\"button\" class=\"pf-cap pf-nach\" data-act=\"rnopen\">"+ic("again")+"<b>Reise nachtragen</b></button></div>" : "");
     list.forEach(function(id){
       var t = S.trips[id], m = META[id], n = m ? (m.members||[]).length : 1, own = m && acct.user && m.owner===acct.user.uid, vw = isViewerOf(id), st = tripStatus(t);
       var role = vw ? "Beobachter" : own || !m ? (n > 1 ? "mit "+(n-1)+(n===2?" Person":" Personen") : "Privat") : "Mitreisende/r";
@@ -1008,7 +1010,7 @@ function renderProfile(){
       var P = tripPhotos(id), cov = tripCover(id); if(cov){ P = P.filter(function(x){ return x!==cov; }); P.push(cov); }
       var strip = P.length ? "<span class=\"pfo-strip\">"+P.slice(-3).reverse().map(function(x){ return "<span><img data-ph=\""+esc(x)+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>" : "";
       h += "<button type=\"button\" class=\"pfo-ti pf-trip pft-"+st+(id===S.cur ? " cur" : "")+"\" data-act=\"pfopen\" data-trip=\""+esc(id)+"\"><b>"+esc(t.name||"Reise")+"</b>"+
-           "<small>"+esc([t.opt ? "ohne Termin" : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small>"+strip+"</button>";   // ⋯ entfällt: alles steht auf der Reiseseite (09g-reiseseite.js)
+           "<small>"+esc([t.opt ? "ohne Termin" : t.nach && !t.start ? rnTripLbl(t) : t.start && t.end ? shortD(t.start)+"–"+shortD(t.end) : "", role].filter(Boolean).join(" · "))+"</small>"+strip+"</button>";   // ⋯ entfällt: alles steht auf der Reiseseite (09g-reiseseite.js)
     });
     h += "</div>"; }
   var nArch = profTab==="mine" ? archIds().filter(canDelTrip).length : 0;

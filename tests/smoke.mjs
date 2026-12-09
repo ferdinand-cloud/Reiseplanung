@@ -4961,6 +4961,103 @@ await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × li
   await cdp.detach();
 });
 
+await test("Reise nachtragen: Kapsel neben Neue Reise, Name zuerst, Städte/Regionen/Länder, Zeit je Stadt in einer Insel, Mehrere auf einmal, Freigabe Privat/Freunde/Alle (B1–B3, B6)", async () => {
+  await seed();
+  await rp(`PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(300);
+  // Einstieg: Kapsel direkt neben „Neue Reise“
+  ok(await rp(`var r = document.querySelector("#profView .pf-tl .pf-newrow"); !!r && r.children.length===2 && r.children[0].getAttribute("data-act")==="pfnew" && r.children[1].getAttribute("data-act")==="rnopen" && /Reise nachtragen/.test(r.children[1].textContent)`), "Kapsel „Reise nachtragen“ steht nicht neben „Neue Reise“");
+  ok(await rp(`[].every.call(document.querySelectorAll("#profView .pf-newrow b"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Beschriftung der Kapseln abgeschnitten");
+  await shot("nachtragen-profil-kapseln");
+  await click("#profView .pf-newrow [data-act=rnopen]"); await page.waitForTimeout(500);
+  ok(await visible("#rnPop .rn-card"), "Bereich „Reise nachtragen“ öffnet nicht");
+  ok(await rp(`var l = [].map.call(document.querySelectorAll("#rnPop .rn-lb span"), function(x){ return x.textContent; }); l[0]==="Name der Reise" && l[1]==="Besuchte Städte" && l[2]==="Wann?"`), "Reihenfolge Name → Städte → Wann stimmt nicht");
+  ok(await rp(`!document.querySelector("#rnPop").textContent.match(/War schon|Geplant/)`), "Umschalter Geplant/War schon darf es nicht geben");
+  ok(await rp(`/Regionen, Länder/.test(document.querySelector("#rnPop").textContent)`), "Hinweis auf Regionen/Länder fehlt");
+  ok(await rp(`!!document.querySelector("#rnPop .sh-head .sh-x[data-act=rnclose]") && document.querySelector("#rnPop .rn-main").textContent==="Reise anlegen"`), "× oder Hauptaktion fehlt");
+  await shot("nachtragen-erstes-fenster");
+  // ohne Name: nichts anlegen
+  const n0 = await rp(`Object.keys(S.trips).length`);
+  await click("#rnPop [data-act=rnsave]"); await page.waitForTimeout(200);
+  ok(await rp(`Object.keys(S.trips).length`)===n0 && await visible("#rnPop .rn-card"), "Ohne Namen wurde trotzdem angelegt");
+  await page.fill("#rnName", "Portugal 2015");
+  // Städte (Photon im Test nicht erreichbar): Treffer wie aus der Suche einsetzen, ein Land dabei
+  await rp(`RN.res = [{n:"Lissabon", sub:"Stadt · Portugal", ty:"Stadt", la:38.72, lo:-9.14, cc:"PT", land:"Portugal"}, {n:"Portugal", sub:"Land", ty:"Land", la:39.6, lo:-8, cc:"PT", land:"Portugal"}]; RN.q = "x"; rnPick(0); RN.res = [{n:"Porto", sub:"Stadt · Portugal", ty:"Stadt", la:41.15, lo:-8.61, cc:"PT", land:"Portugal"}]; RN.q = "x"; rnPick(0); true`);
+  await page.waitForTimeout(150);
+  ok(await page.locator("#rnPop .rn-chip").count()===2, "Gewählte Städte erscheinen nicht als Kapseln");
+  await click('#rnPop .rn-yr[data-v="2015"]'); await page.waitForTimeout(150);
+  // eine Insel: Ganze Reise oben, Städte eingerückt darunter
+  ok(await rp(`var t = document.querySelector("#rnPop .rn-tree"); !!t && t.querySelectorAll(".rn-all").length===1 && t.querySelectorAll(".rn-sub .rn-city").length===2`), "Ganze Reise + Städte nicht in einer Insel");
+  ok(await rp(`var a = document.querySelector("#rnPop .rn-tree .rn-all .rn-rt").getBoundingClientRect(), c = document.querySelector("#rnPop .rn-tree .rn-city .rn-rt").getBoundingClientRect(), i = document.querySelector("#rnPop .rn-tree").getBoundingClientRect(), s = document.querySelector("#rnPop .rn-tree .rn-sub").getBoundingClientRect(); Math.abs(c.left - a.left) <= 2 && s.left > i.left + 20`), "Städte sind nicht unter „Ganze Reise“ eingerückt");
+  // Zeit je Stadt: Lissabon Juli, Porto August → Ganze Reise Juli – Aug. 2015
+  await click('#rnPop .rn-city[data-i="0"]'); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="time" && /Lissabon/.test(document.querySelector("#rnPop .sh-t h2").textContent)`), "Zeit je Stadt öffnet nicht");
+  ok(await page.locator("#rnPop .rn-seg [data-act=rntab]").count()===3, "Genauer: Jahreszeit/Monate/Zeitraum fehlen");
+  await click('#rnPop [data-act=rntab][data-v="m"]'); await click('#rnPop [data-act=rnmon][data-v="7"]'); await page.waitForTimeout(100);
+  await shot("nachtragen-zeit-stadt");
+  await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(150);
+  await click('#rnPop .rn-city[data-i="1"]'); await click('#rnPop [data-act=rntab][data-v="m"]'); await click('#rnPop [data-act=rnmon][data-v="8"]'); await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelector("#rnPop .rn-tree .rn-all .rn-v").textContent`)==="Juli – Aug. 2015", "Ganze Reise wird nicht aus den Städten berechnet: "+await rp(`document.querySelector("#rnPop .rn-tree .rn-all .rn-v").textContent`));
+  ok(await rp(`document.querySelector("#rnPop .rn-city[data-i='0'] .rn-v").textContent==="Juli 2015" && document.querySelector("#rnPop .rn-city[data-i='1'] .rn-v").textContent==="August 2015"`), "Zeit je Stadt wird nicht angezeigt");
+  ok(await rp(`document.querySelector("#rnPop .ag-card").scrollWidth <= document.querySelector("#rnPop .ag-card").clientWidth + 1`), "Bereich lässt sich seitlich verschieben");
+  await shot("nachtragen-zeit-je-stadt");
+  // Jahreszeit-Label
+  ok(await rp(`rnLbl({y:2015, s:"so"})==="Sommer 2015" && rnLbl({y:2015, m:[7]})==="Juli 2015" && rnLbl({y:2015, a:"2015-07-12", b:"2015-07-19"})==="12.–19. Juli 2015"`), "Zeit-Beschriftung stimmt nicht");
+  await click("#rnPop [data-act=rnsave]"); await page.waitForTimeout(300);
+  const nid = await rp(`RN && RN.newId`);
+  ok(!!nid && await rp(`var t = S.trips[RN.newId]; t.nach===1 && t.fin===true && tripStatus(t)==="done" && t.name==="Portugal 2015" && t.orte.length===2 && t.orte[0].pz.m[0]===7 && t.pz.y===2015 && t.pz.m.join()==="7,8" && !t.frei`), "Nachgetragene Reise falsch gespeichert: "+await rp(`JSON.stringify(S.trips[RN.newId] && {pz:S.trips[RN.newId].pz, o:S.trips[RN.newId].orte})`));
+  ok(await rp(`/Reise angelegt/.test(document.querySelector("#rnPop .sh-t h2").textContent) && document.querySelector("#rnPop .rn-frei [data-v=p]").classList.contains("on")`), "Bestätigung mit vorgewähltem „Privat“ fehlt");
+  await shot("nachtragen-angelegt");
+  // Freigabe (B6): Freunde gibt alle Orte frei, ein privater Ort bleibt privat; später nachgetragene Orte folgen
+  await rp(`var t = S.trips[RN.newId]; t.places.q1 = {id:"q1", n:"Belém", c:"sight", la:38.69, lo:-9.2, list:"l_main"}; t.places.q2 = {id:"q2", n:"Geheimtipp", c:"sight", la:38.71, lo:-9.13, list:"l_main"}; t.privP = {q2:1}; true`);
+  await click("#rnPop .rn-frei [data-v=f]"); await page.waitForTimeout(200);
+  ok(await rp(`var t = S.trips[RN.newId]; t.frei==="f" && !!t.pubP.q1 && !t.pubP.q2 && !t.pubA.q1`), "Freigabe für Freunde setzt die Orte nicht (oder hebt privat auf)");
+  await rp(`var c0 = S.cur; S.cur = RN.newId; var t = T(); t.places.q3 = {id:"q3", n:"Café", c:"sight", la:38.7, lo:-9.15, list:"l_main"}; save(); S.cur = c0; true`);
+  ok(await rp(`var t = S.trips[RN.newId]; !!t.pubP.q3 && t.done.q3===true`), "Später nachgetragener Ort folgt der Freigabe nicht");
+  await click("#rnPop .rn-frei [data-v=p]"); await page.waitForTimeout(200);
+  ok(await rp(`var t = S.trips[RN.newId]; !t.frei && !t.pubP.q1 && !t.pubP.q3`), "Zurück auf Privat nimmt die Freigabe nicht zurück");
+  await click("#rnPop .rn-main[data-act=rnclose]"); await page.waitForTimeout(400);
+  ok(!(await visible("#rnPop .rn-card")), "Fertig schließt nicht");
+  // Profil: Reise in der Zeitleiste mit „ca. Juli – Aug. 2015“ unter dem Jahr 2015
+  await rp(`renderProfile(); true`); await page.waitForTimeout(200);
+  ok(await rp(`var b = document.querySelector("#profView .pf-tl .pf-trip[data-trip='${nid}']"); !!b && /ca\. Juli – Aug\. 2015/.test(b.textContent) && [].some.call(document.querySelectorAll("#profView .pfo-yr"), function(y){ return y.textContent==="2015"; })`), "Nachgetragene Reise fehlt in der Zeitleiste (mit Zeit und Jahr)");
+  ok(await rp(`wmData().cities.some(function(c){ return c.n==="Lissabon"; }) && allStats().trips >= 1`), "Weltkarte/Zahlen zählen die nachgetragene Reise nicht");
+  // Reiseseite zeigt „ca. …“ und die Freigabe
+  await click(`#profView .pf-trip[data-trip='${nid}']`); await page.waitForTimeout(500);
+  ok(await rp(`/ca\. Juli – Aug\. 2015/.test(document.querySelector("#rspView .rsp-tt").textContent) && !!document.querySelector("#rspView [data-act=rnfreiopen]")`), "Reiseseite: Zeit oder „Wer sieht die Reise“ fehlt");
+  await click("#rspView [data-act=rnfreiopen]"); await page.waitForTimeout(400);
+  ok(await rp(`/Wer sieht die Reise/.test(document.querySelector("#rnPop .sh-t h2").textContent) && !document.querySelector("#rnPop [data-act=rnagain]")`), "Freigabe von der Reiseseite öffnet nicht");
+  await click("#rnPop .rn-main[data-act=rnclose]"); await page.waitForTimeout(300);
+  await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600);
+  // Mehrere auf einmal: feste Regeln
+  ok(await rp(`var r = rnParse("Lissabon 2015\\nSommer 2018 Kroatien\\nRoadtrip USA 2024\\nPorto mit Anna"); r.length===4 && r[0].place==="Lissabon" && r[0].y===2015 && r[1].s==="so" && r[1].y===2018 && r[1].place==="Kroatien" && r[2].place==="" && r[2].y===2024 && r[2].name==="Roadtrip USA 2024" && r[3].place==="Porto" && !r[3].y && !r[3].on`), "Zeilenregeln stimmen nicht: "+await rp(`JSON.stringify(rnParse("Lissabon 2015\\nSommer 2018 Kroatien\\nRoadtrip USA 2024\\nPorto mit Anna"))`));
+  await rp(`openProfile(); true`); await page.waitForTimeout(200);
+  await click("#profView .pf-newrow [data-act=rnopen]"); await page.waitForTimeout(450);
+  await click("#rnPop [data-act=rnlist]"); await page.waitForTimeout(200);
+  ok(await rp(`!!document.querySelector("#rnPop #rnL") && !!document.querySelector("#rnPop [data-act=rntavi] .rn-soon") && document.querySelector("#rnPop [data-act=rnprev]").disabled`), "Bildschirm „Mehrere Reisen“ unvollständig");
+  await page.fill("#rnL", "Lissabon 2015\nSommer 2018 Kroatien\nRoadtrip USA 2024\nPorto mit Anna");
+  await shot("nachtragen-mehrere");
+  await click("#rnPop [data-act=rnprev]"); await page.waitForTimeout(200);
+  ok(await page.locator("#rnPop .rn-pr").count()===4 && /4 Zeilen gelesen/.test(await rp(`document.querySelector("#rnPop .sh-t h2").textContent`)), "Vorschau zeigt nicht 4 Zeilen");
+  ok(await rp(`document.querySelector("#rnPop [data-act=rnmulti]").textContent`)==="3 Reisen anlegen", "Zeile ohne Jahr ist vorgewählt");
+  await click('#rnPop .rn-pr:nth-child(4) [data-act=rnryear][data-v="2020"]'); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelector("#rnPop [data-act=rnmulti]").textContent`)==="4 Reisen anlegen", "Jahr in der Zeile wählen hakt nicht an");
+  await shot("nachtragen-vorschau");
+  const n1 = await rp(`Object.keys(S.trips).length`);
+  await click("#rnPop [data-act=rnmulti]"); await page.waitForTimeout(400);
+  ok(await rp(`Object.keys(S.trips).length`)===n1 + 4 && await rp(`Object.keys(S.trips).map(function(k){ return S.trips[k]; }).filter(function(t){ return t.nach && t.name==="Sommer 2018 Kroatien" && t.pz.s==="so" && t.orte[0].n==="Kroatien"; }).length===1`), "Mehrere Reisen nicht angelegt");
+  ok(!(await visible("#rnPop .rn-card")) && await visible("#profView"), "Nach dem Anlegen nicht zurück im Profil");
+  // Weltkarte: nur ein runder +-Knopf mit Menü Neue Reise / Vergangene Reise
+  await rp(`profTab = "welt"; renderProfile(); true`); await page.waitForTimeout(300);
+  ok(await page.locator("#profView .wm-box .wm-add").count()===1 && await page.locator("#profView .wm-box .pf-nach, #profView .wm .pf-newrow").count()===0, "Weltkarte: +-Knopf fehlt oder Kapsel steht dort");
+  await click("#profView .wm-add"); await page.waitForTimeout(250);
+  ok(await rp(`document.querySelector("#profView .wm-box").classList.contains("addon") && getComputedStyle(document.querySelector("#profView .wm-addm")).opacity==="1"`), "Menü am +-Knopf öffnet nicht");
+  ok(await rp(`var b = document.querySelectorAll("#profView .wm-addm button"); b.length===2 && /Neue Reise/.test(b[0].textContent) && /Vergangene Reise/.test(b[1].textContent)`), "Menü: Neue Reise / Vergangene Reise fehlen");
+  await shot("nachtragen-weltkarte-plus");
+  await click("#profView .wm-addm [data-act=rnopen]"); await page.waitForTimeout(450);
+  ok(await visible("#rnPop .rn-card"), "Vergangene Reise öffnet „Reise nachtragen“ nicht");
+  await rp(`rnClose(); profTab = "mine"; true`);
+});
+
 await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt Musterantwort mit „Beispiel“, freie Frage nur „kommt bald“ (A1), Tavi mit Zuständen (A4)", async () => {
   await seed();
   const lagen = JSON.parse(await rp(`(function(){ var o = stsPick, r = {}; ["welt","reise","tag"].forEach(function(m){ stsPick = function(){ return {mode:m, id:""}; }; r[m] = {s:aiSugg().map(function(x){ return x[0]; }), w:aiWelcome()}; }); stsPick = o; return JSON.stringify(r); })()`));

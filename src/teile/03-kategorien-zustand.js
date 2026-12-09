@@ -167,6 +167,7 @@ function save(){
     setTimeout(function(){ dirty(); renderAll(); }, 0);
   }
   defVisApply();
+  rnFreiKeep(); // Reise nachtragen/Freigabe (09i-nachtragen.js)
   aktScan(); // Letzte Aktivitäten (09h-aktivitaeten.js)
   var js = JSON.stringify(S);
   if(!lsSet(KEY, js)){

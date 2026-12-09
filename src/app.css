@@ -7847,3 +7847,110 @@ img[data-ph]{transition:opacity .35s ease}
 .ai-av.sm .tavi-ic{width:26px;height:26px}
 .ai-empty .ai-av .tavi-ic{width:52px;height:52px}
 @media (prefers-reduced-motion: reduce){ .ai-av.ai-fig img{animation:none !important} }
+/* ---------- Reise nachtragen (09i-nachtragen.js, Entwurf A2 + Zeit je Stadt Variante 2, Ferdinand 09.12.2026) ---------- */
+#rnPop{z-index:70} /* über Profil, Reiseseite (66) und Zielseite */
+#rnPop.sh-on > .ag-card.sh-card{animation:none !important;height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
+#rnPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+.rn-card .sh-t p{font:400 13.5px/1.35 var(--f-body);color:var(--muted);margin-top:2px}
+.rn-b{padding:2px 2px 4px}
+.rn-lb{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 6px 8px;font:600 12.5px var(--f-body);color:var(--muted)}
+.rn-lb small{font:400 12.5px var(--f-body);color:var(--muted);opacity:.85;text-align:right}
+.rn-b > .rn-lb:first-child{margin-top:6px}
+.rn-f{display:flex;align-items:center;gap:9px;min-height:46px;border-radius:23px;background:var(--chip);padding:0 16px;color:var(--muted);box-sizing:border-box}
+.rn-f > svg{width:16px;height:16px;flex:0 0 16px}
+.rn-f input{all:unset;flex:1;min-width:0;font:400 16px var(--f-body);color:var(--ink)}
+.rn-f input::placeholder{color:var(--muted)}
+.rn-f.rn-err{animation:rnShake .32s}
+@keyframes rnShake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.rn-chips{flex-wrap:wrap;gap:6px;padding:6px 6px 6px 6px}
+.rn-chip{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 4px 0 13px;border-radius:17px;background:var(--sheet);color:var(--ink);font:500 15px var(--f-body);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.rn-chip button{all:unset;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;color:var(--muted);cursor:pointer}
+.rn-chip button svg{width:12px;height:12px}
+.rn-qw{display:flex;align-items:center;gap:8px;flex:1;min-width:120px;padding:0 8px;height:34px}
+.rn-qw svg{width:16px;height:16px;flex:0 0 16px}
+.rn-qw input{all:unset;flex:1;min-width:0;font:400 16px var(--f-body);color:var(--ink)}
+.rn-res:empty{display:none}
+.rn-res{margin-top:8px}
+.rn-hint{margin:8px 8px 0;font:400 13.5px var(--f-body);color:var(--muted)}
+.rn-yrs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -2px;padding:0 2px 2px}
+.rn-yrs::-webkit-scrollbar{display:none}
+.rn-yr{all:unset;box-sizing:border-box;flex:0 0 auto;scroll-snap-align:center;height:40px;min-width:68px;padding:0 14px;border-radius:20px;background:var(--chip);color:var(--ink);font:500 15.5px/40px var(--f-body);text-align:center;cursor:pointer}
+.rn-yr.on{background:var(--accent);color:var(--onac,#fff)}
+.rn-isl{margin-top:12px;border-radius:16px;background:var(--chip);overflow:hidden}
+.rn-isl .rn-ri{background:var(--sheet)}
+.rn-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:9px 14px;cursor:pointer}
+.rn-row + .rn-row{border-top:.5px solid rgba(60,60,67,.14)}
+.rn-ri{width:34px;height:34px;border-radius:50%;flex:0 0 34px;display:grid;place-items:center;background:var(--chip);color:var(--muted)}
+.rn-ri svg{width:17px;height:17px}
+.rn-rt{flex:1;min-width:0}
+.rn-rt b{display:block;font:500 15.5px/1.25 var(--f-body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn-rt small{display:block;font:400 13.5px/1.3 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn-rt small.warn{color:var(--accent)}
+.rn-v{font:500 15px var(--f-body);color:var(--ink);white-space:nowrap;text-align:right}
+.rn-v.lo{color:var(--muted);font-weight:400}
+.rn-chev{display:grid;place-items:center;color:var(--muted);font-style:normal;flex:0 0 auto}
+.rn-chev svg{width:14px;height:14px}
+.rn-soon{font:500 11.5px var(--f-body);font-style:normal;color:var(--muted);background:var(--chip);border-radius:10px;padding:4px 8px;white-space:nowrap}
+/* Zeit je Stadt (Variante 2): eine Insel – „Ganze Reise“ kräftiger oben, die Städte eingerückt, kleiner, ohne eigenen Kreis, mit feiner Linie vom Kalender */
+.rn-tree .rn-all .rn-rt b{font-weight:600}
+.rn-tree .rn-all .rn-v{font-weight:600}
+.rn-tree .rn-sub{position:relative;margin-left:31px;border-top:.5px solid rgba(60,60,67,.14)}
+.rn-tree .rn-sub::before{content:"";position:absolute;left:0;top:-11px;bottom:25px;width:1px;background:rgba(60,60,67,.22)}
+.rn-city{min-height:50px;padding:7px 14px 7px 29px;position:relative}
+.rn-city .rn-dot{position:absolute;left:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(60,60,67,.35);background:var(--sheet)}
+.rn-city .rn-rt b{font-size:15px}
+.rn-city .rn-rt small{font-size:12.5px}
+.rn-city .rn-v{font-size:14.5px}
+.rn-priv{display:flex;gap:10px;align-items:flex-start;margin:16px 8px 0;font:400 13.5px/1.4 var(--f-body);color:var(--muted)}
+.rn-priv svg{width:15px;height:15px;flex:0 0 15px;margin-top:2px}
+.rn-priv b{font-weight:500;color:var(--ink)}
+.rn-card .rn-main{margin:18px 0 0;width:100%}
+.rn-alt{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin-top:6px;font:500 15px var(--f-body);color:var(--ink);cursor:pointer}
+.rn-alt svg{width:16px;height:16px;color:var(--muted)}
+.rn-alt.rn-del{color:var(--muted)}
+.rn-seg{display:flex;gap:2px;padding:2px;border-radius:12px;background:var(--chip)}
+.rn-seg button{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;border-radius:10px;font:500 14px var(--f-body);color:var(--muted);cursor:pointer}
+.rn-seg button svg{width:15px;height:15px}
+.rn-seg button.on{background:var(--sheet);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.rn-grid{display:grid;gap:8px;margin-top:12px}
+.rn-grid.g4{grid-template-columns:repeat(4,1fr)}
+.rn-gb{all:unset;box-sizing:border-box;height:40px;border-radius:20px;background:var(--chip);color:var(--ink);font:500 14.5px/40px var(--f-body);text-align:center;cursor:pointer}
+.rn-gb.on{background:var(--accent);color:var(--onac,#fff)}
+.rn-dts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rn-dts label{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border-radius:16px;background:var(--chip)}
+.rn-dts small{font:400 12px var(--f-body);color:var(--muted)}
+.rn-dts input{all:unset;font:500 15.5px var(--f-body);color:var(--ink);min-height:22px}
+.rn-sum{margin:14px 6px 0;text-align:center;font:400 13.5px var(--f-body);color:var(--muted)}
+.rn-sum b{font-weight:500;color:var(--ink)}
+.rn-card textarea#rnL{width:100%;box-sizing:border-box;border:0;border-radius:18px;background:var(--chip);padding:14px;font:400 16px/1.5 var(--f-body);color:var(--ink);resize:none;display:block;margin-top:6px}
+.rn-pill{all:unset;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;margin-top:10px;border-radius:17px;background:var(--chip);font:500 14px var(--f-body);color:var(--ink);cursor:pointer}
+.rn-pill svg{width:15px;height:15px;color:var(--muted)}
+.rn-tavi{display:flex}
+.rn-tv{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center}
+.rn-tv .tavi-ic{width:36px;height:36px}
+.rn-prev .rn-pr + .rn-pr{border-top:.5px solid rgba(60,60,67,.14)}
+.rn-prev .rn-yrs{padding:0 12px 10px;margin:0}
+.rn-prev .rn-yr{height:34px;min-width:60px;line-height:34px;font-size:14.5px}
+.rn-ini{width:40px;height:40px;border-radius:10px;flex:0 0 40px;display:grid;place-items:center;background:var(--cc);color:#fff;font:600 14px var(--f-body)}
+.rn-hero{margin-top:4px}
+.rn-note{margin:8px 8px 0;font:400 12.5px/1.4 var(--f-body);color:var(--muted)}
+/* Profil: „Reise nachtragen“ direkt neben „Neue Reise“ (Zeitleiste) */
+#profView .pf-tl .pf-newrow{display:flex;gap:8px;margin:0 0 18px -22px}
+#profView .pf-tl .pf-newrow .pf-cap{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 12px;border-radius:21px;background:var(--pg-btn,var(--chip));color:var(--ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+#profView .pf-tl .pf-newrow .pf-cap b{font:500 14.5px var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#profView .pf-tl .pf-newrow .pf-cap svg{width:16px;height:16px;flex:0 0 16px}
+#profView .pf-tl .pf-newrow .pf-cap.pf-nach{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent)}
+#profView .pf-tl .pf-newrow .pf-cap.pf-nach b{color:var(--accent)}
+#profView .pf-tl .pf-newrow .pf-cap::before{content:none}
+.pf-new.pf-nach .pf-plus svg{width:22px;height:22px}
+/* Weltkarte: nur ein runder +-Knopf, Antippen öffnet ein kleines Menü Neue Reise / Vergangene Reise */
+.wm-add{position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:50%;border:.5px solid var(--glass-bd,var(--line));background:var(--glass-hi,var(--sheet));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14);z-index:3;transition:transform .2s}
+.wm-add svg{width:20px;height:20px}
+.wm-box.addon .wm-add{transform:rotate(45deg)}
+.wm-addm{position:absolute;right:12px;bottom:64px;z-index:3;display:flex;flex-direction:column;padding:6px;border-radius:16px;background:var(--glass-hi,var(--sheet));-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 8px 28px rgba(0,0,0,.16);border:.5px solid var(--glass-bd,var(--line));opacity:0;transform:translateY(6px) scale(.96);transform-origin:bottom right;pointer-events:none;transition:opacity .16s,transform .16s}
+.wm-box.addon .wm-addm{opacity:1;transform:none;pointer-events:auto}
+.wm-addm button{all:unset;display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border-radius:11px;font:500 15px var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.wm-addm button + button{margin-top:2px}
+.wm-addm button svg{width:17px;height:17px;color:var(--muted)}
+.wm-box.full .wm-add{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+.wm-box.full .wm-addm{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}

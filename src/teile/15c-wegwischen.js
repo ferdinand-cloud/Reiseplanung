@@ -24,6 +24,7 @@ var WEG = [
   {m:"#acctPop.bupop > .ag-card", close:function(el){ wegAct(el, "acctclose"); }},
   {m:"#askPop.sh-on > .ag-card", close:function(){ askClose(); }},
   {m:"#anPop.sh-on > .ag-card", close:function(){ anClose(); }},
+  {m:"#rnPop.sh-on > .ag-card", close:function(){ rnClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
   {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
   {m:"#aiPop > .ai-chat", close:function(){ var a = $("aiPop"); if(a && !a.hidden) a.click(); }},   // Klick auf die Fläche selbst schließt die KI

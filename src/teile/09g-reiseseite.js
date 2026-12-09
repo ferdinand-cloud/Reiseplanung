@@ -28,7 +28,7 @@ function rspHTML(){
   var row = function(act, icn, tt, sub, val, extra){ return "<button type=\"button\" class=\"rsp-row\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(extra||"")+"><span class=\"rsp-ri\">"+icn+"</span><span class=\"rsp-rt\"><b>"+tt+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+(val||"")+chev+"</button>"; };
   var btn = function(act, icn, l, on, bdg, extra){ return "<button type=\"button\" class=\"rsp-b"+(on ? " on" : "")+"\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(extra||"")+"><span>"+icn+(bdg ? "<i class=\"rsp-bdg\"></i>" : "")+"</span>"+l+"</button>"; };
   // Kopf: Titelbild (oder Buchstaben), Zurück, Zahnrad, Name, Zeitraum
-  var when = [t.opt ? "ohne Termin" : t.start && t.end ? rangeLabel(t.start, t.end) : "", DS.length ? DS.length+(DS.length===1 ? " Tag" : " Tage") : ""].filter(Boolean).join(" · ");
+  var when = [t.opt ? "ohne Termin" : t.nach && !t.start ? rnTripLbl(t) : t.start && t.end ? rangeLabel(t.start, t.end) : "", DS.length ? DS.length+(DS.length===1 ? " Tag" : " Tage") : ""].filter(Boolean).join(" · ");
   // Zurück und Zahnrad stehen VOR dem Titelbild und kleben oben (bleiben beim Scrollen sichtbar, Ferdinand 08.12.2026)
   var h = "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\"rspclose\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+
     "<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"rspgo\" data-v=\"set\" data-trip=\""+esc(id)+"\" aria-label=\"Reise-Einstellungen\" title=\"Reise-Einstellungen\">"+PLGEAR+"</button></div>"+
@@ -53,6 +53,8 @@ function rspHTML(){
     if(chat) B.push(btn("rspchat", ic("comment"), "Reisechat", false, un));
     B.push(btn("rspgo", ic("useradd"), "Einladen", false, false, " data-v=\"seti\"")); }
   h += "<div class=\"rsp-bs\">"+B.join("")+"</div>";
+  // Nachgetragene Reise (09i): Freigabe je Reise – Privat · Freunde · Alle (B6)
+  if(!vw && t.nach && canManage(id)){ var fr = t.frei || "p"; h += "<div class=\"rsp-isl\">"+row("rnfreiopen", ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock"), "Wer sieht die Reise", fr==="a" ? "Alle" : fr==="f" ? "Deine Freunde" : "Nur du", "")+"</div>"; }
   // Geplant: Ankündigen oben
   if(!vw && st!=="done" && typeof anCanFor==="function" && anCanFor(id)){ var ab = anBtnInfo(id);
     h += "<div class=\"rsp-isl\">"+(ab.on || ab.old ? row("antips", ic("bulb"), ab.on ? "Tipps zu deiner Ankündigung" : "Tipps aus deiner Ankündigung", ab.n ? ab.n+(ab.n===1 ? " neuer Tipp" : " neue Tipps") : ab.on ? "Angekündigt" : "Ankündigung beendet", ab.n ? "<i class=\"rsp-dot\"></i>" : "", " data-v=\""+esc(ab.id)+"\"")
