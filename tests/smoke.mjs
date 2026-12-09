@@ -13855,7 +13855,7 @@ await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur ho
   // Tastatur: Feld antippen → einmal hoch, dann steht alles (auch wenn die Tastatur erst nach dem ersten Abgleich da ist)
   const sa = await rp(`safeTop()`);
   for (const k of ["w","s"]) {
-    if (k==="w") await click("#kvWish"); else { await rp(`$("srchPop").classList.remove("kv-hi"); true`); await click('#kvSel [data-k="s"]'); }
+    if (k==="w") await click("#kvWish"); else await click("#kvSrch");
     await page.waitForTimeout(1000);
     const fs = k==="s" ? "#srchIn" : "#wSearch";
     await page.evaluate(fs => { window.__S = []; const f = document.querySelector(fs), t0 = performance.now(), card = () => f.closest(".ag-card") || document.getElementById("sheet");
@@ -13870,9 +13870,23 @@ await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur ho
     ok(kb.every(r => Math.abs(r[0] - mt) <= 2), k+": mit Tastatur nicht in der hohen Stufe ("+mt+"): "+[...new Set(kb.map(r => r[0]))].join(","));
     ok(kb.every(r => r[1] > sa + 40 && r[2] > 0), k+": Feld unter der Statusleiste oder Auswahl verschwindet: "+JSON.stringify(kb.slice(-1)));
     ok(await rp(`getComputedStyle($("kvTop")).visibility==="visible"`), k+": Kopfleiste verschwindet bei Tastatur");
-    await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(700);
+    // Feld wie in der Suche: kein Rahmen beim Antippen, Lupe 19 px, Text ab derselben Stelle (Ferdinand 11:19)
+    const fd = await page.evaluate(fs => { const f = document.querySelector(fs), c = getComputedStyle(f), sv = f.parentElement.querySelector("svg").getBoundingClientRect(), r = document.createRange();
+      return {ol:c.outlineStyle, sh:c.boxShadow, lupe:Math.round(sv.width), tx:Math.round(f.getBoundingClientRect().left + parseFloat(c.paddingLeft))}; }, fs);
+    ok(fd.ol==="none" && fd.sh==="none" && fd.lupe===19 && Math.abs(fd.tx - 70) <= 1, k+": Feld anders als die Suche: "+JSON.stringify(fd));
+    // mit offener Tastatur am Griff nach unten ziehen: Bereich folgt und rastet halbhoch ein, Tastatur geht gleichzeitig weg (IMG_3386)
+    const cdp = await page.context().newCDPSession(page);
+    const g = await page.evaluate(k => { const e = k==="s" ? document.querySelector("#srchPop .sh-grip") : document.getElementById("grab"), r = e.getBoundingClientRect(); return {x:r.left + r.width/2, y:r.top + Math.min(8, r.height/2)}; }, k);
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:g.x, y:g.y, id:1}]});
+    for (let i = 1; i <= 10; i++) { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:g.x, y:g.y + 30*i, id:1}]}); await page.waitForTimeout(16); if (i===3) ok(!(await rp(`isTypeField(document.activeElement)`)), k+": Tastatur bleibt beim Ziehen offen"); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+    await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(1200);
+    const hm = await rp(`Math.round(innerHeight*.5)`), ct = await page.evaluate(fs => Math.round((document.querySelector(fs).closest(".ag-card") || document.getElementById("sheet")).getBoundingClientRect().top), fs);
+    ok(Math.abs(ct - hm) <= 2, k+": nach dem Ziehen nicht halbhoch: "+ct+" / "+hm);
+    await rp(`closeSearch(); setSheet("min"); true`); await page.waitForTimeout(700);
   }
 }, {safe:{top:47,bottom:34}});
+
 
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

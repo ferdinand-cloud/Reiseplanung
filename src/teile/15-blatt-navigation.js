@@ -126,7 +126,7 @@ function sheetSnap(from, vis, v){
   grab.addEventListener("pointermove", function(e){
     if(!g || e.pointerId!==pid) return;
     move(e.clientY);
-    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} }
+    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} if(typeof kbAway==="function") kbAway(sheet); } // Ziehen: Tastatur geht mit weg
   });
   function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.type==="pointercancel" ? g.last : e.clientY, !onTab); } // abgebrochen: letzte bekannte Fingerposition
   grab.addEventListener("pointerup", pend); grab.addEventListener("pointercancel", pend);

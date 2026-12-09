@@ -52,12 +52,14 @@ function cardMiniSync(){ var el = $("card"); if(!el || !el.classList.contains("c
   el.classList.remove("cmini"); var mh = cardMiniH(el); if(mh){ el.style.setProperty("--cmh", mh+"px"); el.classList.add("cmini"); } }
 document.addEventListener("click", function(e){ var el = $("card"); if(!el || !el.classList.contains("cmini") || !el.contains(e.target)) return;
   if(e.target.closest("button,a,label,input,select,textarea,[data-act]")) return; cardMini(el, false); }, false);
+function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a) && typeof isTypeField==="function" && isTypeField(a)) a.blur(); }
 (function(){
   var G = null, NOCLICK = 0, LASTT = 0;
   function spec(t){ if(!t || !t.closest) return null;
     for(var i = 0; i < WEG.length; i++){ var w = WEG[i], el = t.closest(w.m); if(!el || el.hidden || (w.ok && !w.ok())) continue;
       // nur, solange der Bereich wirklich unten anliegt (nicht bei offener Tastatur, nicht als schwebende Karte am Laptop)
-      var r = el.getBoundingClientRect(); if(r.height < 40 || (Math.abs(r.bottom - window.innerHeight) > 6 && Math.abs(r.bottom - (window.innerHeight - nbLift())) > 6)) return null;
+      // Kartenansicht: die Suche endet auch bei offener Tastatur über der Leiste (fester Abstand sheetLift) – auch dann ziehbar (Ferdinand 09.12.2026, IMG_3386)
+      var r = el.getBoundingClientRect(); if(r.height < 40 || (Math.abs(r.bottom - window.innerHeight) > 6 && Math.abs(r.bottom - (window.innerHeight - nbLift())) > 6 && !(document.body.classList.contains("kvcap") && Math.abs(r.bottom - (window.innerHeight - sheetLift())) <= 6))) return null;
       return {w:w, el:el}; }
     return null; }
   function scrolled(t, el){ for(var n = t; n && n.nodeType===1; n = n.parentElement){
@@ -71,7 +73,8 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
     var s = spec(t); if(!s || blocked(t)) return;
     if(mouse && y - s.el.getBoundingClientRect().top > 44 && !t.closest(".tm-grip,.sh-grip,.sh-head")) return;
     G = {s:s, el:s.el, x0:x, y0:y, dy:0, on:mouse ? 1 : 0, sc:scrolled(t, s.el), t:t, pts:[[performance.now(), y]], mouse:mouse}; }
-  function take(){ var el = G.el; G.on = 1;
+  // Ziehen beginnt: Tastatur geht gleichzeitig mit weg (Ferdinand 09.12.2026 – „Tastaturen müssen immer gleichmäßig mit weggehen“)
+  function take(){ var el = G.el; G.on = 1; kbAway(el);
     try { el.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}   // Einfahr-Animation (fill) würde transform überdecken
     el.style.setProperty("transition", "none", "important"); el.style.setProperty("will-change", "transform");
     G.h = el.offsetHeight || el.getBoundingClientRect().height; G.dim = G.s.w.dim && G.s.w.dim(); }

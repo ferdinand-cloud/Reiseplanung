@@ -7969,3 +7969,9 @@ img[data-ph]{transition:opacity .35s ease}
 .kvdim.on{opacity:1}
 body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:transparent !important}
 @media (prefers-reduced-motion: reduce){ .kvdim{transition:none} }
+/* Feld in Gemerkt = Feld der Suche (Ferdinand 09.12.2026): gleiche Lupe (19 px, Text ab derselben Stelle), kein blauer Rahmen beim Antippen */
+@media (max-width:700px){
+  body.k2e.kvcap #body > .wtop .search svg{width:19px;height:19px;left:16px}
+  body.k2e.kvcap #body > .wtop .search input{padding-left:44px}
+  body.k2e.kvcap #body > .wtop .search input:focus,body.k2e.kvcap #body > .wtop .search input:focus-visible{outline:none;box-shadow:none}
+}
