@@ -8209,3 +8209,8 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .bdgdiag{position:fixed;inset:calc(env(safe-area-inset-top) + 12px) 10px auto;max-height:70vh;overflow:auto;z-index:9999;background:rgba(20,20,24,.92);color:#fff;border-radius:14px;padding:10px 12px}
 .bdgdiag pre{margin:0;font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
 .bdgdiag small{display:block;margin-top:6px;opacity:.6;font-size:11px}
+/* Tagesleiste: Wischen von rechts nach links = Entfernen (Ferdinand 09.12.2026, wie überall), dahinter gedämpft rot, über der Schwelle kräftiger */
+#kvPlan .kvp-r.kvsw{overflow:hidden;border-radius:12px}
+#kvPlan .kvp-r.kvsw::before{content:"Entfernen";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;border-radius:12px;background:rgba(118,118,128,.16);color:var(--muted);font:600 13px/1 var(--f-body);transition:background-color .22s ease,color .22s ease}
+#kvPlan .kvp-r.kvsw.far::before{background:#C4584F;color:#fff}
+#kvPlan .kvp-r.kvsw .kvp-st{position:relative;z-index:1;background:var(--sheet,#fff)}

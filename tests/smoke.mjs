@@ -488,6 +488,33 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
   await cdp.detach();
 });
+await test("Wischrichtung einheitlich (09.12.): Tagesleiste rechts→links fragt Gemerkt/Löschen (wie überall), nach rechts nichts", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
+  const ids = async () => rp(`ord(cur).filter(function(x){ return !isHStop(x); }).join()`);
+  const cdp = await page.context().newCDPSession(page);
+  const T = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x, y, id:1}]});
+  const swipe = async (x0, y, dxs) => { await T("touchStart", x0, y); for(const d of dxs){ await T("touchMove", x0 + d, y + 1); await page.waitForTimeout(16); } };
+  await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300);
+  const o0 = (await ids()).split(","), id1 = o0[0];
+  const r = await rp(`(function(){ var b = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]").getBoundingClientRect(); return [b.right - 20, b.top + b.height/2, b.width]; })()`);
+  // nach rechts: nichts
+  await swipe(r[0] - 140, r[1], [12, 40, 80, 120]); await T("touchEnd"); await page.waitForTimeout(400);
+  ok(await rp(`$("cfPop") ? $("cfPop").hidden : true`) && (await ids())===o0.join(), "Tagesleiste: Wischen nach rechts löst etwas aus");
+  // nach links über die Hälfte: Rückfrage, erst nach Bestätigung entfernt
+  await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]);
+  ok(await rp(`document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]").classList.contains("kvsw")`), "Tagesleiste: Zeile folgt dem Wischen nicht");
+  await T("touchEnd"); await page.waitForTimeout(400);
+  ok(await visible("#cfPop .cf-card") && await rp(`/Nach Gemerkt/.test($("cfPop").textContent) && /Löschen/.test($("cfPop").textContent)`), "Tagesleiste: keine Rückfrage nach dem Wischen");
+  ok((await ids()).split(",").indexOf(id1) > -1, "Tagesleiste: schon vor der Bestätigung entfernt");
+  await shot("tagesleiste-wischen-rueckfrage");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(450);
+  ok((await ids())===o0.join() && await rp(`(function(){ var r = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id1}\\"]"); return !r || !r.classList.contains("kvsw"); })()`), "Tagesleiste: Abbrechen lässt den Ort nicht stehen/Zeile nicht zurück");
+  await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]); await T("touchEnd"); await page.waitForTimeout(400);
+  await click("#cfPop [data-ci=\"1\"]"); await page.waitForTimeout(400);
+  ok(!(await rp(`!!P("${id1}")`)), "Tagesleiste: „Löschen“ löscht den Ort nicht");
+  await rp(`kvPlanClose(); true`);
+  await cdp.detach();
+}, {safe:{top:47, bottom:34}});
 await test("Kartenansicht V1: Unterwegs zeigt im kleinen Plan Etappen mit Routenoptionen und startet die Navigation je Stopp", async () => {
   await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
   await click("#kvTop [data-act=tripmode][data-v=view]"); await page.waitForTimeout(400);

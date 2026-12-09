@@ -8232,6 +8232,11 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .bdgdiag{position:fixed;inset:calc(env(safe-area-inset-top) + 12px) 10px auto;max-height:70vh;overflow:auto;z-index:9999;background:rgba(20,20,24,.92);color:#fff;border-radius:14px;padding:10px 12px}
 .bdgdiag pre{margin:0;font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
 .bdgdiag small{display:block;margin-top:6px;opacity:.6;font-size:11px}
+/* Tagesleiste: Wischen von rechts nach links = Entfernen (Ferdinand 09.12.2026, wie überall), dahinter gedämpft rot, über der Schwelle kräftiger */
+#kvPlan .kvp-r.kvsw{overflow:hidden;border-radius:12px}
+#kvPlan .kvp-r.kvsw::before{content:"Entfernen";position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;border-radius:12px;background:rgba(118,118,128,.16);color:var(--muted);font:600 13px/1 var(--f-body);transition:background-color .22s ease,color .22s ease}
+#kvPlan .kvp-r.kvsw.far::before{background:#C4584F;color:#fff}
+#kvPlan .kvp-r.kvsw .kvp-st{position:relative;z-index:1;background:var(--sheet,#fff)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -32474,21 +32479,37 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
   function end(cancel){ var R = KVRD; if(!R) return; KVRD = null; kvDragOn(false); eat = Date.now() + 600;
     if(cancel){ kvDropOff(); return; }
     if(!R.out){ kvDropAt(R.x, R.y, R.id); kvDropOff(); if(!$("kvPlan").hidden) kvPlanRender(); return; }
-    kvDropOff(); var p = P(R.id), D = dayByKey(dayOf(R.id) || cur); if(!p) return;
+    kvDropOff(); kvRowAsk(R.id); }
+  // gleiche Rückfrage für Herausziehen und Wischen von rechts nach links (Ferdinand 09.12.2026: Löschen = überall rechts→links)
+  function kvRowAsk(id, back){ var p = P(id), D = dayByKey(dayOf(id) || cur); if(!p){ if(back) back(); return; }
     askChoice("„"+(p.n || "Ort")+"“ aus "+(D ? "Tag "+D.n : "dem Tag")+" entfernen?", "", [
-      {lbl:"Nach Gemerkt", sub:"Bleibt in der Reise", fn:function(){ unplan(R.id); renderAll(); }},
-      {lbl:"Löschen", sub:"Aus der Reise entfernen", cls:"del", fn:function(){ deletePlace(R.id); }}]); }
+      {lbl:"Nach Gemerkt", sub:"Bleibt in der Reise", fn:function(){ unplan(id); renderAll(); }},
+      {lbl:"Löschen", sub:"Aus der Reise entfernen", cls:"del", fn:function(){ deletePlace(id); }}]);
+    if(back){ var cf = $("cfPop"), mo = new MutationObserver(function(){ if(cf.hidden){ mo.disconnect(); back(); } }); mo.observe(cf, {attributes:true, attributeFilter:["hidden"]}); } }
+  /* Wischen von rechts nach links auf einem Ort der Leiste: Zeile folgt dem Finger, dahinter gedämpft rot „Entfernen“; über die Wisch-Schwelle
+     (Hälfte oder Schwung, wischGo) → Rückfrage; Abbrechen oder Entscheidung → Zeile gleitet zurück. Nach rechts passiert nichts. */
+  var sw = null;
+  function swMove(x, y){ var dx = x - sw.x; if(!sw.on){ if(Math.abs(dx) < 8 && Math.abs(y - sw.y) < 8) return false; if(Math.abs(dx) <= Math.abs(y - sw.y)){ sw = null; return false; } sw.on = true; lpStop(); sw.r.classList.add("kvsw"); sw.st.style.transition = "none"; }
+    var now = performance.now(); sw.v = (sw.lx - x) / Math.max(1, now - sw.lt); sw.lx = x; sw.lt = now;
+    sw.dx = Math.max(0, -dx); sw.st.style.transform = "translate3d("+(-sw.dx).toFixed(1)+"px,0,0)"; sw.r.classList.toggle("far", sw.dx > sw.r.offsetWidth * WISCH.half); return true; }
+  function swEnd(){ var S0 = sw; sw = null; if(!S0 || !S0.on) return; eat = Date.now() + 400;
+    var back = function(){ S0.st.style.transition = "transform .3s "+EASE.sheet; S0.st.style.transform = ""; S0.r.classList.remove("far");
+      setTimeout(function(){ S0.st.style.transition = ""; S0.r.classList.remove("kvsw"); }, 320); };
+    if(wischGo(S0.dx, S0.r.offsetWidth, S0.v)){ S0.st.style.transition = "transform .2s "+EASE.sheet; S0.st.style.transform = "translate3d("+(-S0.r.offsetWidth)+"px,0,0)"; kvRowAsk(S0.r.getAttribute("data-id"), back); }
+    else back(); }
 
   document.addEventListener("click", function(e){ if(Date.now() < eat && e.target.closest && e.target.closest("#kvPlan")){ e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener("contextmenu", function(e){ if((lp || KVRD) && e.target.closest && e.target.closest("#kvPlan")) e.preventDefault(); });
   document.addEventListener("selectstart", function(e){ if(lp || KVRD) e.preventDefault(); }, true); // iOS: Halten soll nicht markieren
   function noSel(){ try { var g = window.getSelection && window.getSelection(); if(g && g.rangeCount) g.removeAllRanges(); } catch(e){} }
-  document.addEventListener("touchstart", function(e){ if(e.touches.length!==1 || KVRD){ lpStop(); return; } var r = row(e.target); if(r) lpStart(r, e.touches[0].clientX, e.touches[0].clientY, "t"); }, {passive:true});
+  document.addEventListener("touchstart", function(e){ sw = null; if(e.touches.length!==1 || KVRD){ lpStop(); return; } var r = row(e.target); if(!r) return; var t = e.touches[0];
+    lpStart(r, t.clientX, t.clientY, "t"); sw = {r:r, st:r.querySelector(".kvp-st"), x:t.clientX, y:t.clientY, lx:t.clientX, lt:performance.now(), v:0, dx:0, on:false}; if(!sw.st) sw = null; }, {passive:true});
   document.addEventListener("touchmove", function(e){ var t = e.touches[0];
     if(KVRD && KVRD.pid==="t"){ if(e.cancelable) e.preventDefault(); move(t.clientX, t.clientY); return; }
+    if(sw && swMove(t.clientX, t.clientY)){ if(e.cancelable) e.preventDefault(); return; }
     if(lp && (Math.abs(t.clientX - lp.x) > 8 || Math.abs(t.clientY - lp.y) > 8)) lpStop(); }, {passive:false});
-  document.addEventListener("touchend", function(){ lpStop(); if(KVRD && KVRD.pid==="t") end(false); });
-  document.addEventListener("touchcancel", function(){ lpStop(); if(KVRD && KVRD.pid==="t") end(true); });
+  document.addEventListener("touchend", function(){ lpStop(); swEnd(); if(KVRD && KVRD.pid==="t") end(false); });
+  document.addEventListener("touchcancel", function(){ lpStop(); if(sw){ sw.dx = 0; sw.v = 0; swEnd(); } if(KVRD && KVRD.pid==="t") end(true); });
   document.addEventListener("pointerdown", function(e){ if(e.pointerType==="touch" || e.button>0) return; var r = row(e.target); if(r) lpStart(r, e.clientX, e.clientY, e.pointerId); });
   document.addEventListener("pointermove", function(e){ if(e.pointerType==="touch") return; if(KVRD && KVRD.pid===e.pointerId){ move(e.clientX, e.clientY); return; }
     if(lp && lp.pid===e.pointerId && (Math.abs(e.clientX - lp.x) > 8 || Math.abs(e.clientY - lp.y) > 8)) lpStop(); });
