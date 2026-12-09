@@ -8360,3 +8360,51 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .rseg button[aria-pressed="true"],.tseg button[aria-selected="true"],.lm button[aria-pressed="true"],.seg button[aria-pressed="true"],.pf-seg button[aria-selected="true"],
 .pdf-opt .seg2 button[aria-pressed=true],.vis-seg button[aria-checked="true"],.lo-seg button[aria-checked="true"],.dm-role button[aria-selected="true"],
 .ag-seg button[aria-checked="true"],.gkind button[aria-checked=true]{background:var(--seg-on)}
+/* ===== Plus-Panel im Chat (Ferdinand 09.12.2026, Aufbau nach WhatsApp, Bilder chat-plus-panel/final2-*.png): Glas von unten, drei Stufen.
+   Das Panel ist immer so hoch wie Stufe 3 und wird nur per transform verschoben (08j-chat-plus.js); Stufe 1 = Optionen + Vorschau,
+   ab Stufe 2 Kopfzeile (Umschalter Mitte, × rechts) und Inhalt randlos, Stufe 3 scrollbar. */
+.cp{--cpsat:env(safe-area-inset-top,0px);position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:640px;margin:0 auto;border-radius:24px 24px 0 0;overflow:hidden;
+  background:var(--pg-sheet);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:0 -.5px 0 rgba(255,255,255,.7) inset,0 -6px 30px rgba(0,0,0,.08);
+  will-change:transform;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.cp[hidden]{display:none}
+.cp-dim{position:fixed;inset:0;z-index:39;background:rgba(28,28,30,.13);opacity:0;transition:opacity .4s cubic-bezier(.2,.8,.2,1)}
+.cp-dim.dk{opacity:1}
+.cp-dim[hidden]{display:none}
+.cp-grip{position:absolute;top:7px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(118,118,128,.32);transition:opacity .2s}
+.cp-opts{display:grid;grid-template-columns:repeat(4,1fr);row-gap:12px;padding:24px 0 12px;transition:opacity .2s}
+.cp-o{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-ui,inherit)}
+.cp-oc{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--pg-btn);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05)}
+.cp-oc svg{width:24px;height:24px}
+.cp-ot{max-width:100%;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-head{position:absolute;top:0;left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.cp-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:196px;height:34px;padding:2px;border-radius:17px;background:var(--fill);box-sizing:border-box}
+.cp-seg button{position:relative;z-index:1;border:0;background:none;color:var(--muted);font:500 14px/1 var(--f-ui,inherit)}
+.cp-seg button[aria-selected=true]{color:var(--ink);font-weight:600}
+.cp-seg i{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:15px;background:var(--pg-top,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.cp.tpl .cp-seg i{transform:translateX(100%)}
+.cp-x{position:absolute;right:14px;top:15px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);font:400 20px/30px var(--f-ui,inherit)}
+.cp-body{position:absolute;left:0;right:0;top:var(--cpot,240px);bottom:0;overflow:hidden;padding-bottom:var(--sab)}
+.cp.up .cp-opts,.cp.up .cp-grip{opacity:0;pointer-events:none}
+.cp.up .cp-head{opacity:1;pointer-events:auto}
+.cp.up .cp-body{top:60px}
+.cp.st3 .cp-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.cp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.cp-ph{display:block;aspect-ratio:1;padding:0;border:0;background:var(--fill2);overflow:hidden}
+.cp-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.cp-h{padding:14px 16px 4px;font:600 12.5px/1.2 var(--f-ui,inherit);color:var(--muted)}
+.cp-isl{display:flex;flex-direction:column}
+.cp-pl{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:0 16px;border:0;background:none;text-align:left;color:var(--ink)}
+.cp-pt{flex:0 0 44px;width:44px;height:44px;border-radius:10px;overflow:hidden;background:var(--fill);display:grid;place-items:center;color:var(--muted)}
+.cp-pt img{width:100%;height:100%;object-fit:cover}
+.cp-pt.ico svg{width:20px;height:20px}
+.cp-plt{flex:1;min-width:0;display:grid;gap:1px;align-self:stretch;align-content:center;box-shadow:0 -.5px 0 var(--hair) inset}
+.cp-plt b{font:500 15.5px/1.25 var(--f-ui,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-plt small{font:400 13.5px/1.25 var(--f-ui,inherit);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-gem{flex:0 0 18px;color:var(--accent)}
+.cp-gem svg{width:18px;height:18px}
+.cp-q{padding:2px 16px 6px}
+.cp-q .gs-box{height:42px;border-radius:21px}
+.cp-q input{flex:1;min-width:0;border:0;background:none;font:400 16px/1 var(--f-ui,inherit);color:var(--ink);outline:0}
+.cp-none{padding:18px 20px;text-align:center}
+#chView .ch-att.on{color:var(--accent)}
+@media (prefers-reduced-motion: reduce){ .cp,.cp-body,.cp-dim,.cp-opts,.cp-head,.cp-seg i{transition:none!important} }

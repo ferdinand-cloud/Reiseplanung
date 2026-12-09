@@ -10790,6 +10790,80 @@ await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe n
   await rp(`CHKB.fb = 1200; true`);
 });
 
+await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur weg, Panel von unten mit 1050 px/s, drei Stufen, Optionen weichen ab Stufe 2, Fotos/Orte, Tippen sendet, Tippen außerhalb schließt", async () => {
+  await seed();
+  await rp(`CH.byId.c1 = {id:"c1", members:["u_me","u_anna"], names:{u_anna:"anna"}}; CH.list = [CH.byId.c1]; openChPage("c1"); window.__sent = []; window.__cc0 = chCommit; chCommit = function(cid, m){ window.__sent.push(m); return Promise.resolve(); };
+    try { localStorage.removeItem("rp-plseen"); } catch(e){} CX.tab = "ph"; true`);
+  await page.waitForTimeout(900);
+  const H = page.viewportSize().height;
+  const geo = () => rp(`(function(){ var p = $("chPlus"), c = document.querySelector("#chView .ch-comp"), r = p && !p.hidden ? p.getBoundingClientRect() : null;
+    return {on:CX.on, st:CX.st, top:r ? Math.round(r.top) : null, comp:Math.round(c.getBoundingClientRect().bottom), h:CX.h, up:!!p && p.classList.contains("up"), st3:!!p && p.classList.contains("st3"),
+      opt:p ? getComputedStyle($("cpOpts")).opacity : null, head:p ? getComputedStyle($("cpHead")).opacity : null, dim:!!$("cpDim") && !$("cpDim").hidden, dk:!!$("cpDim") && $("cpDim").classList.contains("dk")}; })()`);
+  const c0 = (await geo()).comp;
+  // 1) Plus antippen: Panel fährt mit 1050 px/s (Apple-Kurve) hoch, Nachrichtenfeld gleitet direkt darüber
+  await page.locator("#chView .ch-att").click();
+  const tr = await rp(`$("chPlus").style.transition`);
+  const du = parseFloat((/transform (\d+)ms/.exec(tr) || [0, 0])[1]);
+  const still = () => page.waitForFunction(() => !document.getAnimations().some(a => a.playState==="running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#chPlus, #chView .ch-comp")), null, {timeout:4000}).catch(() => {});
+  await page.waitForTimeout(400); await still();
+  let g = await geo();
+  ok(g.on && g.st===1 && Math.abs(g.top - (H - g.h[1])) <= 1, "Stufe 1: Panel steht nicht auf seiner Höhe: "+JSON.stringify(g));
+  ok(Math.abs(g.h[1] / du * 1000 - 1050) < 60 && /cubic-bezier\(0?\.32, ?0?\.72, ?0, ?1\)/.test(tr), "Panel fährt nicht mit 1050 px/s und Apple-Kurve ein: "+tr+" Höhe "+g.h[1]);
+  ok(Math.abs(g.comp - g.top) <= 2, "Nachrichtenfeld sitzt nicht direkt über dem Panel: Feld "+g.comp+", Panel "+g.top);
+  ok(await rp(`document.querySelectorAll("#cpOpts .cp-o").length`)===8, "Nicht acht Optionen im Raster");
+  ok(await rp(`[].map.call(document.querySelectorAll("#cpOpts .cp-ot"), function(e){ return e.textContent; }).join(",")`)==="Fotos,Kamera,Ort teilen,Live-Standort,Abstimmung,Reise teilen,Kontakt,Dokument", "Optionen falsch benannt");
+  ok(await rp(`[].every.call(document.querySelectorAll("#cpOpts .cp-ot"), function(e){ return e.scrollWidth <= e.clientWidth + 1; })`), "Beschriftung einer Option abgeschnitten");
+  ok(g.opt==="1" && g.head==="0" && g.dim && !g.dk, "Stufe 1: Optionen/Kopfzeile/Abdunkeln falsch: "+JSON.stringify(g));
+  ok(await rp(`document.querySelectorAll("#cpBody .cp-ph").length`)===3, "Vorschau zeigt nicht die drei Reisefotos");
+  await shot("plus-panel-1");
+  // 2) Tipp auf „Fotos“: Stufe 2, Optionen weichen der Kopfzeile, Panel liegt über dem Nachrichtenfeld
+  await page.locator("#cpOpts [data-cp=ph]").click(); await page.waitForTimeout(800);
+  g = await geo();
+  ok(g.st===2 && g.up && Math.abs(g.top - (H - g.h[2])) <= 1 && Math.abs(g.top - H * 0.4) <= 2, "Stufe 2 nicht bei ~40 % der Höhe: "+JSON.stringify(g));
+  ok(g.opt==="0" && g.head==="1" && g.dk && g.top < g.comp, "Stufe 2: Optionen nicht weg, Kopfzeile fehlt oder Feld nicht verdeckt: "+JSON.stringify(g));
+  ok(await rp(`getComputedStyle($("cpBody")).overflowY`)==="hidden", "Stufe 2 scrollt schon");
+  await shot("plus-panel-2");
+  // 3) Hochziehen am Kopf: folgt dem Finger, rastet auf Stufe 3 (bis unter die Statusleiste), jetzt scrollbar
+  const cdp = await page.context().newCDPSession(page);
+  const drag = async (y0, y1, n) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:y0}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + (y1 - y0) * i / n}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
+  await drag(g.top + 40, g.top - 200, 16); await page.waitForTimeout(900);
+  g = await geo();
+  ok(g.st===3 && g.st3 && Math.abs(g.top - (H - g.h[3])) <= 1, "Hochziehen bringt nicht Stufe 3: "+JSON.stringify(g));
+  ok(await rp(`getComputedStyle($("cpBody")).overflowY`)==="auto", "Stufe 3 nicht scrollbar");
+  // 4) Reiter Orte: zuletzt angesehen + Gemerkt, in Stufe 3 mit Suche; Tippen auf einen Ort schickt ihn sofort
+  await rp(`cxSeen("t_test", "p3"); true`);
+  await page.locator("#cpHead [data-cp=tab-pl]").click(); await page.waitForTimeout(200);
+  ok(await rp(`!!$("cpQ") && /Zuletzt angesehen/.test($("cpList").textContent) && /MoMA/.test($("cpList").textContent) && /Gemerkt/.test($("cpList").textContent)`), "Orte: Suche, „Zuletzt angesehen“ oder „Gemerkt“ fehlt: "+await rp(`$("cpBody").textContent.slice(0, 200)`));
+  await shot("plus-panel-orte-3");
+  await page.locator("#cpQ").fill("pizza"); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#cpList .cp-pl").length===1 && /Joe/.test($("cpList").textContent)`), "Suche filtert die Orte nicht");
+  await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(100);
+  await page.locator("#cpList .cp-pl").first().click(); await page.waitForTimeout(900);
+  g = await geo();
+  ok(!g.on && await rp(`window.__sent.length===1 && !!window.__sent[0].place && /Joe/.test(window.__sent[0].place.n) && !window.__sent[0].t`), "Ort wurde nicht sofort geschickt oder Panel blieb offen: "+await rp(`JSON.stringify(window.__sent).slice(0, 200)`));
+  ok(Math.abs(g.comp - c0) <= 1, "Nachrichtenfeld nach dem Schließen nicht wieder unten: "+g.comp+" statt "+c0);
+  // 5) Foto antippen schickt es (Text im Feld bleibt stehen)
+  await page.locator("#chIn").fill("Hallo"); await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(600);
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
+  await rp(`CX.tab = "ph"; cxFill(); true`);
+  await page.locator("#cpBody .cp-ph").first().click(); await page.waitForTimeout(800);
+  ok(await rp(`window.__sent.length===2 && !!window.__sent[1].photo && !window.__sent[1].t && $("chIn").value==="Hallo"`), "Foto nicht geschickt oder Text im Feld verloren: "+await rp(`JSON.stringify(window.__sent[1] || {}).slice(0, 120)+" / "+$("chIn").value`));
+  // 6) Tippen außerhalb (auf den Chat) schließt nur das Panel; Ziehen nach unten aus Stufe 1 schließt ebenfalls
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
+  await page.mouse.click(200, 200); await page.waitForTimeout(700);
+  g = await geo(); ok(!g.on && !g.dim && Math.abs(g.comp - c0) <= 1, "Tipp außerhalb schließt das Panel nicht: "+JSON.stringify(g));
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
+  g = await geo(); await drag(g.top + 30, g.top + 300, 12); await page.waitForTimeout(800);
+  g = await geo(); ok(!g.on && Math.abs(g.comp - c0) <= 1, "Nach unten wischen schließt das Panel nicht: "+JSON.stringify(g));
+  // 7) Mit offener Tastatur: Plus nimmt den Fokus nicht selbst, Panel steht sofort, Tastatur geht zu, Feld landet über dem Panel
+  await page.locator("#chIn").focus(); await page.waitForTimeout(700);
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(900);
+  g = await geo(); ok(g.on && g.st===1 && Math.abs(g.comp - g.top) <= 2 && await rp(`document.activeElement!==$("chIn")`), "Mit Tastatur: Panel/Feld falsch oder Tastatur bleibt offen: "+JSON.stringify(g));
+  await rp(`cxClose(true); chCommit = window.__cc0; closeChPage(); true`);
+});
+
 await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);

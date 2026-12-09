@@ -114,7 +114,7 @@ function openChPage(cid, after, force){
   chPage0(cid, force); if(after) after(); }
 var chLsFx = false;   // Übersicht frisch geöffnet: Zeilen sanft nacheinander einblenden
 function chPage0(cid, force){ closeMenus(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); if($("jPop") && !$("jPop").hidden) closeJPop(); chPage = true; $("chView").hidden = false; navActive(); if(cid) chOpenConv(cid, force); else { chCloseConv(); chLsQ = "";   /* Übersicht ohne Einblenden (Ferdinand 07.12.) */ renderCh(); } }
-function closeChPage(){ CHBK = null; if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); presListSync(); closeJpMore(); navActive(); }
+function closeChPage(){ CHBK = null; if(typeof CX!=="undefined" && CX.on) cxClose(true); if(!chPage) return; chPage = false; chCloseConv(); $("chView").hidden = true; chSideUpd(); presListSync(); closeJpMore(); navActive(); }
 function chOpenConv(cid, force){
   if(!force && !CHMC[cid] && fbDb && acct.user){ if(chPendId===cid) return; chPendId = cid; chLdMark(cid, true);
     chPre(cid).then(function(){ chLdMark(cid, false); if(chPendId!==cid || !chPage) return; chPendId = null; chOpenConv(cid, true); }); return; }
@@ -1439,7 +1439,7 @@ function chHdLoop(ms){ CHKB.hdTill = Math.max(CHKB.hdTill || 0, Date.now() + ms)
     CHKB.hdRaf = requestAnimationFrame(step); };
   CHKB.hdRaf = requestAnimationFrame(step); }
 function chMvEls(conv, box){ var kids = [].slice.call(conv.children), i = kids.indexOf(box); return kids.slice(i + 1).filter(function(x){ return !x.hidden && x.getClientRects().length; }); }
-function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); CHKB.shOn = false;
+function chSetH(el, h, dur, done, apply, ease){ cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); CHKB.shOn = false;
   var conv = el.querySelector(".ch-conv"), box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
   var end = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;
   var all = conv ? chMvEls(conv, box) : []; if(end) all.push(box);
@@ -1459,7 +1459,7 @@ function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearT
   var mv = false; all.forEach(function(x, k){ var d = b0[k] - b1[k]; if(Math.abs(d) >= 1) mv = true; x.style.transform = "translate3d(0,"+d.toFixed(1)+"px,0)"; });
   if(!mv){ fin(); return; }
   void conv.offsetWidth;
-  all.forEach(function(x){ x.style.transition = "transform "+dur+"ms var(--kbease,cubic-bezier(.38,.7,.125,1))"; x.style.transform = "translate3d(0,0,0)"; });
+  all.forEach(function(x){ x.style.transition = "transform "+dur+"ms "+(ease || "var(--kbease,cubic-bezier(.38,.7,.125,1))"); x.style.transform = "translate3d(0,0,0)"; });
   // iOS zeichnet den Schreib-Strich (Caret) selbst an der Endlage und folgt keinem transform → während des Gleitens unsichtbar (Ferdinand 09.12. 18:59)
   el.classList.add("kbmv");
   CHKB.anim = true;   // „in Bewegung“ (Abfrage alle 200 ms wartet, Tests warten darauf)
@@ -1472,7 +1472,9 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
     var off = function(){ if(CHKB.on) return; KBFREE = 0; if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); CHKB.cur = 0; CHKB.hk = 0; CHKB.p = 0; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); };
     // Tastatur geht zu: Eingabe gleitet mit ihr nach unten
     // Ziel = volle Höhe minus unterem Sicherheitsrand: dann steht die Eingabe am Ende genau dort, wo sie ohne Tastatur steht (kein Nachrücken)
-    if(chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, el.clientHeight - chSafeB(), CHKBT, off, unt); else { cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); unt(); off(); }
+    // Plus-Panel geht auf (08j-chat-plus.js): Nachrichtenfeld fährt mit der Tastatur nur bis aufs Panel, bleibt also „oben“ (kbt, --chh)
+    if(CX.on && chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, cxCompH(), CHKBT, function(){ KBFREE = 0; if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); CHKB.hk = 0; CHKB.p = 0; if(!CX.on) cxComp(false, 250); }, function(){ unt(); el.classList.add("kbt"); });
+    else if(chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, el.clientHeight - chSafeB(), CHKBT, off, unt); else { cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); unt(); off(); }
     return; }
   var first = !CHKB.on;
   if(first){ CHKB.on = true; CHKB.h0 = el.clientHeight || innerHeight; CHKB.got = vv.height < CHKB.h0 - 120; clearTimeout(CHKB.t);

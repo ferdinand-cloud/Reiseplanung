@@ -610,6 +610,7 @@ function journalBlock(D, solo){
 /* Pop-up je Punkt: Bewertung, Notiz, Fotos */
 var jp = null;
 function openJPop(pid, dk, view){
+  if(pid && S.cur) cxSeen(S.cur, pid);   // „Zuletzt angesehen“ im Plus-Panel des Chats
   jp = {pid:pid, dk:dk || dayOf(pid) || "", view:view||null};
   renderJPop();
 }

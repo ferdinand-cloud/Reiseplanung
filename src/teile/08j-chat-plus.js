@@ -1,0 +1,165 @@
+/* ---------- Plus im Chat: Panel von unten wie WhatsApp (Ferdinand 09.12.2026, Entwürfe chat-plus-panel/final2-*.png) ----------
+   Plus links neben dem Nachrichtenfeld → die Tastatur geht zu, ein abgerundetes Glas-Panel schiebt sich von unten hoch, Tippen außerhalb schließt.
+   Drei Stufen: (1) Optionen als 4×2-Raster + darunter randlos die Vorschau (Fotos oder zuletzt gewählter Reiter), Nachrichtenfeld direkt
+   über dem Panel; (2) hochgezogen bis ~40 % der Höhe: Optionen weichen einer Kopfzeile (Umschalter Fotos | Orte, × rechts), das Panel
+   legt sich über das Nachrichtenfeld, noch kein Scrollen; (3) bis unter die Statusleiste, jetzt scrollbar, bei Orte mit Suche.
+   Fotos = neueste Fotos aus den eigenen Jovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
+   Ein Tipp schickt Foto bzw. Ort sofort. Bewegung nach docs/BEWEGUNG.md: nur transform, 1050 px/s mit Apple-Kurve, Ziehen folgt dem Finger,
+   Wisch-Schwelle wischGo. Das Nachrichtenfeld gleitet über chSetH (FLIP) auf das Panel, wie bei der Tastatur. */
+var CX = {on:false, st:0, tab:"ph", q:"", h:[0, 0, 0, 0], y:0, drag:null, t:0};
+var CXIC = {
+  ph:"<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2.2\"/><circle cx=\"7.4\" cy=\"8.2\" r=\"1.4\"/><path d=\"M3.5 14.2l4-3.6 3 2.6 2.4-2 3.6 3\"/>",
+  live:"<circle cx=\"10\" cy=\"10\" r=\"1.6\"/><path d=\"M6.6 6.6a4.8 4.8 0 0 0 0 6.8M13.4 6.6a4.8 4.8 0 0 1 0 6.8M4.2 4.2a8.2 8.2 0 0 0 0 11.6M15.8 4.2a8.2 8.2 0 0 1 0 11.6\"/>",
+  doc:"<path d=\"M5.5 2.8h6l3.5 3.6v10.2a.9.9 0 0 1-.9.9H5.5a.9.9 0 0 1-.9-.9V3.7a.9.9 0 0 1 .9-.9z\"/><path d=\"M11.4 2.9v3.7h3.5M7.5 10.5h5M7.5 13.5h5\"/>",
+  contact:"<circle cx=\"10\" cy=\"10\" r=\"7.2\"/><circle cx=\"10\" cy=\"8.4\" r=\"2.4\"/><path d=\"M5.4 15.3c1-2 2.7-3 4.6-3s3.6 1 4.6 3\"/>"
+};
+function cxIc(k){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+(CXIC[k] || IC[k] || "")+"</svg>"; }
+var CXOPT = [["ph", "Fotos", "ph"], ["cam", "Kamera", "camera"], ["pl", "Ort teilen", "pin"], ["live", "Live-Standort", "live"],
+  ["poll", "Abstimmung", "poll"], ["trip", "Reise teilen", "trip"], ["contact", "Kontakt", "contact"], ["doc", "Dokument", "doc"]];
+function cxEls(){ var p = $("chPlus"); if(p) return p;
+  var d = document.createElement("div"); d.id = "cpDim"; d.className = "cp-dim"; d.hidden = true; document.body.appendChild(d);
+  p = document.createElement("div"); p.id = "chPlus"; p.className = "cp"; p.hidden = true; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Anhängen");
+  p.innerHTML = "<div class=\"cp-grip\" aria-hidden=\"true\"></div>"+
+    "<div class=\"cp-opts\" id=\"cpOpts\">"+CXOPT.map(function(o){ return "<button type=\"button\" class=\"cp-o\" data-cp=\""+o[0]+"\"><span class=\"cp-oc\">"+cxIc(o[2])+"</span><span class=\"cp-ot\">"+o[1]+"</span></button>"; }).join("")+"</div>"+
+    "<div class=\"cp-head\" id=\"cpHead\"><div class=\"cp-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-cp=\"tab-ph\">Fotos</button><button type=\"button\" role=\"tab\" data-cp=\"tab-pl\">Orte</button><i aria-hidden=\"true\"></i></div>"+
+      "<button type=\"button\" class=\"cp-x\" data-cp=\"x\" aria-label=\"Schließen\">×</button></div>"+
+    "<div class=\"cp-body\" id=\"cpBody\"></div><input type=\"file\" id=\"cpCam\" accept=\"image/*\" capture=\"environment\" hidden>";
+  document.body.appendChild(p);
+  p.addEventListener("click", cxClick); d.addEventListener("click", cxDimTap);
+  p.addEventListener("touchstart", cxTs, {passive:true}); p.addEventListener("touchmove", cxTm, {passive:false}); p.addEventListener("touchend", cxTe); p.addEventListener("touchcancel", cxTe);
+  p.addEventListener("input", function(e){ if(e.target && e.target.id==="cpQ"){ CX.q = e.target.value; cxList(); } });
+  $("cpCam").addEventListener("change", function(e){ var fs = [].slice.call(e.target.files || []); e.target.value = ""; if(fs.length){ cxClose(); chAlPick(fs); } });
+  return p; }
+// Höhen der Stufen: 1 = Optionen + gut eine Reihe Vorschau, 2 = ab ~40 % der Bildschirmhöhe, 3 = bis unter die Statusleiste
+function cxMeasure(){ var p = cxEls(), H = innerHeight, o = $("cpOpts"), sat = parseFloat(getComputedStyle(p).getPropertyValue("--cpsat")) || 0;
+  var oh = o.offsetTop + o.offsetHeight, row = Math.round(p.clientWidth / 4);
+  p.style.setProperty("--cpot", oh+"px"); CX.oh = oh; CX.h = [0, Math.min(Math.round(oh + row * 1.45), H - 160), Math.round(H * 0.6), Math.round(H - sat)];
+  p.style.height = CX.h[3]+"px"; }
+function cxY(st){ return CX.h[3] - (st ? CX.h[st] : 0); }   // Verschiebung des Panels nach unten (Panel ist immer so hoch wie Stufe 3)
+function cxPut(y, dur){ var p = $("chPlus"); CX.y = y; p.style.transition = dur ? "transform "+dur+"ms "+EASE.sheet : "none"; p.style.transform = "translate3d(0,"+y.toFixed(1)+"px,0)"; }
+function cxDur(dist){ return Math.round(Math.max(180, Math.min(1400, Math.abs(dist) / 1050 * 1000))); }
+function cxDimSet(st){ var d = $("cpDim"); d.hidden = false; d.classList.toggle("dk", st >= 2); }
+// Aufbau je Stufe (einmal setzen): Stufe 1 = Optionen sichtbar, Inhalt darunter; ab Stufe 2 Kopfzeile, Inhalt rückt hoch (FLIP per transform)
+function cxLayout(st, dur){ var p = $("chPlus"), b = $("cpBody"), up = st >= 2, was = p.classList.contains("up");
+  if(up===was && p.classList.contains("st3")===(st===3)) return;
+  var y0 = b.getBoundingClientRect().top - p.getBoundingClientRect().top;
+  p.classList.toggle("up", up); p.classList.toggle("st3", st===3);
+  if(up!==was || CX.tab==="pl") cxFill();
+  var y1 = b.offsetTop; if(!dur || reduceMotion || Math.abs(y0 - y1) < 1) return;
+  b.style.transition = "none"; b.style.transform = "translate3d(0,"+(y0 - y1).toFixed(1)+"px,0)"; void b.offsetWidth;
+  b.style.transition = "transform "+dur+"ms "+EASE.sheet; b.style.transform = "translate3d(0,0,0)"; }
+function cxSet(st, opt){ opt = opt || {}; var p = cxEls();
+  if(opt.tab) CX.tab = opt.tab;
+  if(!st){ cxClose(); return; }
+  var from = CX.on ? CX.y : CX.h[3], to = cxY(st), dur = opt.now ? 0 : cxDur(to - from);
+  CX.st = st; cxLayout(st, dur); if(opt.tab || !p.classList.contains("up")) cxFill();
+  cxPut(to, dur); cxDimSet(st);
+  if(st===3) $("cpBody").scrollTop = 0; }
+function cxOpen(){ if(CX.on || !(chOpen || chNewOn)) return; var p = cxEls(), el = $("chView");
+  if(chDraft && chDraft.al){ toast("Erst die gewählten Fotos schicken oder entfernen", false); return; }
+  CX.q = ""; CX.tab = CX.tab || "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure();
+  var typ = chTyping(); CX.on = true; CX.st = 1; document.body.classList.add("cp-on");
+  // Tastatur offen: Panel steht sofort an seiner Stelle, die Tastatur fährt darüber weg (wie WhatsApp); sonst fährt es mit 1050 px/s hoch
+  cxPut(typ ? cxY(1) : CX.h[3], 0); void p.offsetWidth; if(!typ) cxPut(cxY(1), cxDur(CX.h[1]));
+  cxDimSet(1); var bt = el.querySelector(".ch-att"); if(bt){ bt.classList.add("on"); bt.setAttribute("aria-expanded", "true"); }
+  if(typ){ try { document.activeElement.blur(); } catch(e){} }   // chVV fährt das Nachrichtenfeld beim Schließen der Tastatur aufs Panel (cpCompH)
+  else cxComp(true, cxDur(CX.h[1])); }
+// Nachrichtenfeld direkt über dem Panel (Stufe 1) bzw. zurück nach unten – gleitet per FLIP (chSetH), Höhe einmal gesetzt
+function cxCompH(){ var el = $("chView"); return el.clientHeight - CX.h[1]; }
+function cxComp(on, dur){ var el = $("chView"); if(!el || !el.querySelector(".ch-conv")) return;
+  if(on){ chSetH(el, cxCompH(), dur, null, function(){ el.classList.add("kbt"); el.style.setProperty("--cht", "0px"); }, EASE.sheet); return; }
+  if(!el.classList.contains("kbt") || CHKB.on) return;
+  chSetH(el, el.clientHeight - chSafeB(), dur, function(){ if(CX.on || CHKB.on) return; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); CHKB.cur = 0; }, null, EASE.sheet); }
+function cxClose(now){ if(!CX.on) return; var p = $("chPlus"), d = $("cpDim"), dur = now || reduceMotion ? 0 : cxDur(CX.h[3] - CX.y);
+  CX.on = false; CX.st = 0; CX.drag = null; document.body.classList.remove("cp-on"); d.hidden = true; d.classList.remove("dk");
+  var bt = document.querySelector("#chView .ch-att"); if(bt){ bt.classList.remove("on"); bt.setAttribute("aria-expanded", "false"); }
+  var ae = document.activeElement; if(ae && p.contains(ae)) try { ae.blur(); } catch(e){}
+  cxPut(CX.h[3], dur); clearTimeout(CX.t); CX.t = setTimeout(function(){ if(!CX.on){ p.hidden = true; p.classList.remove("up", "st3"); } }, dur + 40);
+  cxComp(false, Math.max(180, cxDur(CX.h[1]))); }
+// Tipp außerhalb: schließt nur das Panel; Tipp aufs Nachrichtenfeld öffnet gleich die Tastatur (Stufe 1, das Feld ist sichtbar)
+function cxDimTap(e){ var i = $("chIn"), r = i && i.getBoundingClientRect(), inF = CX.st===1 && r && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6 && e.clientX >= r.left && e.clientX <= r.right;
+  e.stopPropagation(); cxClose(); if(inF) try { i.focus({preventScroll:true}); } catch(x){} }
+/* ---------- Inhalt ---------- */
+function cxFill(){ var p = $("chPlus"); if(!p) return;
+  p.querySelectorAll(".cp-seg [role=tab]").forEach(function(b){ b.setAttribute("aria-selected", String(b.getAttribute("data-cp")==="tab-"+CX.tab)); });
+  p.classList.toggle("tpl", CX.tab==="pl");
+  $("cpBody").innerHTML = CX.tab==="pl" ? (p.classList.contains("st3") ? "<div class=\"cp-q\"><span class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"cpQ\" placeholder=\"Orte in deinen Reisen suchen\" autocomplete=\"off\" value=\""+esc(CX.q)+"\"></span></div>" : "")+"<div id=\"cpList\"></div>" : cxPhotosHTML();
+  if(CX.tab==="pl") cxList(); fillPhotos($("cpBody")); }
+// neueste Fotos aller eigenen Reisen (Foto-IDs tragen ihre Entstehungszeit: "ph" + Date.now() zur Basis 36); private Fotos/Orte nie anbieten
+function cxPhotos(){ var L = [];
+  Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || isViewerOf(tid)) return; var ps = t.photos || {};
+    Object.keys(ps).forEach(function(pid){ var p = t.places && t.places[pid]; if(!p || (t.privP||{})[pid]) return;
+      (ps[pid]||[]).forEach(function(ph){ if((t.privPh||{})[ph]) return; var at = parseInt(String(ph).slice(2, 10), 36) || 0; L.push({tid:tid, pid:pid, ph:ph, at:at}); }); }); });
+  return L.sort(function(a, b){ return b.at - a.at; }).slice(0, 160); }
+function cxPhotosHTML(){ var L = cxPhotos();
+  if(!L.length) return "<p class=\"note cp-none\">Noch keine Fotos in deinen Reisen. Neue Fotos nimmst du mit der Kamera auf.</p>";
+  return "<div class=\"cp-grid\">"+L.map(function(x){ return "<button type=\"button\" class=\"cp-ph\" data-cp=\"sendph\" data-trip=\""+esc(x.tid)+"\" data-ph=\""+esc(x.ph)+"\" aria-label=\"Foto schicken\"><img data-ph=\""+esc(x.ph)+"\" alt=\"\"></button>"; }).join("")+"</div>"; }
+// zuletzt angesehene Orte (nur auf diesem Gerät): Ortskarte oder Ort-Detail geöffnet → vorne in die Liste
+function cxSeen(tid, pid){ if(!tid || !pid) return; try { var L = JSON.parse(localStorage.getItem("rp-plseen") || "[]").filter(function(x){ return !(x.t===tid && x.p===pid); });
+  L.unshift({t:tid, p:pid}); localStorage.setItem("rp-plseen", JSON.stringify(L.slice(0, 30))); } catch(e){} }
+function cxOkP(tid, pid){ var t = S.trips[tid], p = t && t.places && t.places[pid]; return !!(p && !p.of && p.k!=="hotel" && p.k!=="slot" && hasLoc(p) && !(t.privP||{})[pid]) && p; }
+function cxRow(tid, pid, gem){ var t = S.trips[tid], p = t.places[pid], phs = ((t.photos||{})[pid]||[]).filter(function(x){ return !(t.privPh||{})[x]; });
+  return "<button type=\"button\" class=\"cp-pl\" data-cp=\"sendpl\" data-trip=\""+esc(tid)+"\" data-pid=\""+esc(pid)+"\">"+
+    (phs.length ? "<span class=\"cp-pt\"><img data-ph=\""+esc(phs[phs.length-1])+"\" alt=\"\"></span>" : "<span class=\"cp-pt ico\">"+icon(p.c)+"</span>")+
+    "<span class=\"cp-plt\"><b>"+esc(p.n)+"</b><small>"+esc([CATNAME[p.c], t.name].filter(Boolean).join(" · "))+"</small></span>"+(gem ? "<span class=\"cp-gem\" aria-label=\"Gemerkt\">"+ic("save", "", "currentColor")+"</span>" : "")+"</button>"; }
+function cxList(){ var box = $("cpList"); if(!box) return; var q = norm((CX.q || "").trim()), h = "";
+  if(q){ var all = []; Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; Object.keys(t.places||{}).forEach(function(pid){ var p = cxOkP(tid, pid);
+      if(p && norm([p.n, p.addr, CATNAME[p.c], t.name].join(" ")).indexOf(q) > -1) all.push([tid, pid, tid===S.cur]); }); });
+    all.sort(function(a, b){ return (b[2] - a[2]) || String(S.trips[a[0]].places[a[1]].n).localeCompare(S.trips[b[0]].places[b[1]].n); });
+    h = all.length ? "<div class=\"cp-isl\">"+all.slice(0, 60).map(function(x){ return cxRow(x[0], x[1]); }).join("")+"</div>" : "<p class=\"note cp-none\">Keine Orte gefunden.</p>"; }
+  else { var seen = []; try { seen = JSON.parse(localStorage.getItem("rp-plseen") || "[]"); } catch(e){}
+    seen = seen.filter(function(x){ return cxOkP(x.t, x.p); }).slice(0, 12);
+    var gem = S.cur && S.trips[S.cur] ? wishes().filter(function(p){ return cxOkP(S.cur, p.id); }).slice(0, 40) : [];
+    if(seen.length) h += "<div class=\"cp-h\">Zuletzt angesehen</div><div class=\"cp-isl\">"+seen.map(function(x){ return cxRow(x.t, x.p); }).join("")+"</div>";
+    if(gem.length) h += "<div class=\"cp-h\">Gemerkt</div><div class=\"cp-isl\">"+gem.map(function(p){ return cxRow(S.cur, p.id, true); }).join("")+"</div>";
+    if(!h) h = "<p class=\"note cp-none\">Noch keine Orte angesehen oder gemerkt. Zieh das Panel hoch, um in deinen Reisen zu suchen.</p>"; }
+  box.innerHTML = h; fillPhotos(box); }
+/* ---------- Senden: Foto bzw. Ort sofort als eigene Nachricht (ohne den Text im Feld anzutasten) ---------- */
+function cxSendObj(o){ if(!o) return; var inp = $("chIn"), txt = inp ? inp.value : "", dr = chDraft;
+  if(inp) inp.value = ""; chDraft = o; chSend();
+  if(chDraft===o) chDraft = dr; else chDraft = dr;   // chSend leert chDraft; der vorherige Entwurf (z. B. ein Ort) bleibt erhalten
+  if(inp && txt){ inp.value = txt; chGrow(); } renderChDraft(); chCompUpd(); chDrSave(); }
+function cxPhotoObj(tid, ph){ var t = S.trips[tid], pid = "", ps = (t && t.photos) || {}; Object.keys(ps).forEach(function(k){ if((ps[k]||[]).indexOf(ph) > -1) pid = k; });
+  var p = pid && t.places[pid]; if(!p) return Promise.resolve(null);
+  var o = {ph:ph, pid:pid, gid:gidFor(tid), n:p.n, c:p.c, trip:t.name||""};
+  return recThumb(ph).then(function(th){ if(th) o.th = th; return o; }, function(){ return o; }); }
+function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); if(!t) return; var a = t.getAttribute("data-cp");
+  if(a==="x"){ cxClose(); return; }
+  if(a==="tab-ph" || a==="tab-pl"){ var k = a.slice(4); if(k!==CX.tab){ CX.tab = k; cxFill(); } return; }
+  if(a==="sendph"){ cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
+  if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); chPlaceFrom(tid, pid).then(function(o){ if(!o){ toast("Ort nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
+  if(a==="ph" || a==="pl"){ cxSet(2, {tab:a}); return; }
+  if(a==="cam"){ $("cpCam").click(); return; }
+  if(a==="poll"){ var rc = CH.byId[chOpen] && CH.byId[chOpen].trip; cxClose(); if(rc) rcSlotPollAsk(); else chPollNew(); return; }
+  if(a==="live"){ cxClose(true); cxLive(); return; }
+  if(a==="trip" || a==="contact" || a==="doc"){ toast(({trip:"Reise teilen", contact:"Kontakt teilen", doc:"Dokumente schicken"})[a]+" ist noch nicht verfügbar", false); return; } }
+// Reisechat: Abstimmung über eine Frage oder über die Alternativen eines Platzhalters
+function rcSlotPollAsk(){ var b = document.querySelector("#chView .ch-att"); jpPopover("chplus", b, "<button type=\"button\" data-act=\"chpoll\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Neue Abstimmung</span></button><button type=\"button\" data-act=\"rcslots\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Platzhalter abstimmen</span></button>", "chplus"); }
+// Live-Standort: in die Kartenansicht, Karten-Menü mit „Freunde auf der Karte“ › „Mein Standort teilen“ (Funktion seit v839)
+function cxLive(){ var tm = $("tbMap"); if(tm) tm.click();
+  setTimeout(function(){ if(!FRL || !acct.user){ toast("Melde dich an, um deinen Standort zu teilen", false); return; }
+    if($("layers").hidden) $("layersBtn").click();
+    lfOpen("frl"); LF.pg = {kind:"frl", k:"frl-teilen", t:"Mein Standort teilen"}; $("lsB")._frl = ""; frlUi(); $("laySub").scrollTop = 0; }, 380); }
+/* ---------- Ziehen: folgt dem Finger 1:1, Einrasten auf die nächste Stufe (Wisch-Schwelle wie überall), ganz runter = schließen ---------- */
+function cxTs(e){ if(!CX.on || e.touches.length!==1) return; var b = $("cpBody"), inB = b.contains(e.target), tg = e.target;
+  if(tg && tg.closest && tg.closest("input")) return;
+  CX.drag = {y0:e.touches[0].clientY, x0:e.touches[0].clientX, b:CX.y, t:Date.now(), v:0, ly:e.touches[0].clientY, lt:Date.now(), go:false, inB:inB, sc:inB && CX.st===3 ? b.scrollTop : 0}; }
+function cxTm(e){ var d = CX.drag; if(!d) return; var y = e.touches[0].clientY, dy = y - d.y0, now = Date.now();
+  if(!d.go){ if(Math.abs(dy) < 6) return; if(Math.abs(e.touches[0].clientX - d.x0) > Math.abs(dy)){ CX.drag = null; return; }
+    // Stufe 3: Inhalt scrollt, solange er nicht oben am Anfang steht oder nach oben gewischt wird
+    if(d.inB && CX.st===3 && (d.sc > 0 || dy < 0)){ CX.drag = null; return; }
+    d.go = true; d.y0 = y; dy = 0; $("chPlus").classList.add("drag"); }
+  e.preventDefault();
+  var y1 = d.b + dy, top = 0; if(y1 < top) y1 = top - Math.min(28, (top - y1) * 0.25);   // über Stufe 3 hinaus: Gummiband
+  if(now > d.lt){ d.v = (y - d.ly) / (now - d.lt) * 0.6 + d.v * 0.4; } d.ly = y; d.lt = now;
+  cxPut(y1, 0); }
+function cxTe(){ var d = CX.drag; CX.drag = null; if(!d || !d.go) return; $("chPlus").classList.remove("drag");
+  var y = CX.y, hs = CX.h, cur = CX.h[3] - y, v = -d.v;   // v > 0 = nach oben
+  var st = [1, 2, 3].reduce(function(b, s){ return Math.abs(hs[s] - cur) < Math.abs(hs[b] - cur) ? s : b; }, 1);
+  if(Math.abs(v) > (typeof WISCH!=="undefined" ? WISCH.flick : .35)){ var from = CX.st; st = v > 0 ? Math.min(3, Math.max(from, [1, 2, 3].filter(function(s){ return hs[s] > cur + 4; })[0] || 3)) : ([3, 2, 1].filter(function(s){ return hs[s] < cur - 4; })[0] || 0); }
+  else if(cur < hs[1] * 0.5) st = 0;   // unter die halbe Höhe von Stufe 1 gezogen: schließen
+  if(!st){ cxClose(); return; }
+  cxSet(st); }
+/* Anbindung: Plus nimmt dem Feld den Fokus nicht selbst (sonst schließt die Tastatur, bevor das Panel weiß, dass es aufgeht) */
+document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-att") && chTyping()) e.preventDefault(); }, true);
+window.addEventListener("resize", function(){ if(CX.on && !CX.drag && !CHKB.on){ cxMeasure(); cxPut(cxY(CX.st), 0); } });
