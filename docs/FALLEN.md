@@ -64,7 +64,7 @@
 - **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)
-- **Filtergriff springt beim Wechsel Liste ⇄ Entdecken (8 px tiefer, „Für“ breiter)** · *falsch:* jede Seite eigener Kopf-Abstand (`.ls-head` margin -6 px, `.dc-bar` ohne) · *richtig:* Entdecken per `margin-top` auf die Lage der Liste, nur Reisename · Test „Filtergriff (Punkt 4 Runde 2) …“ vergleicht beide Rechtecke · v
+- **Filtergriff springt beim Wechsel Liste ⇄ Entdecken (8 px tiefer, „Für“ breiter)** · *falsch:* jede Seite eigener Kopf-Abstand (`.ls-head` margin -6 px, `.dc-bar` ohne) · *richtig:* Entdecken per `margin-top` auf die Lage der Liste, nur Reisename · Test „Filtergriff (Punkt 4 Runde 2) …“ vergleicht beide Rechtecke · v973
 - **Unten leerer Balken in der Home-Bildschirm-App** · *falsch:* iOS gibt bei `black-translucent` eine zu kurze Fläche · *richtig:* `html` mindestens bildschirmhoch · v859.
 - **Oben unscharf (Name, Profilbild)** · nicht die App: iOS 26 „scroll pocket“, im Web nicht abschaltbar · Ferdinand akzeptiert (08.12.) · App-Ebenen dagegen abzuschalten war ein Irrweg (v867/v874).
 - **Nach App-Wechsel Chat verschoben, Eingabe auf dem Home-Balken** · *falsch:* iOS meldet Ränder 0 · *richtig:* `saCheck`, `--sab` statt `env()` direkt · v886.
