@@ -117,6 +117,7 @@ var FX = (function(){
     if(el.id==="pvLayer") return "photo";
     return ""; }
   function layer(){ var l = document.getElementById("fxL"); if(!l){ l = document.createElement("div"); l.id = "fxL"; l.setAttribute("aria-hidden", "true"); l.inert = true; document.body.appendChild(l); } return l; }
+  function tabTap(){ return Date.now() - tap.t < 700 && !!(tap.el && tap.el.closest && tap.el.closest(".tabbar,#tabbar")); }
   function later(el, cls, ms){ clearTimeout(el["_fx"+cls]); el["_fx"+cls] = setTimeout(function(){ settle(el, cls); }, ms); }
   /* Einblend-Klasse entfernen, ohne dass eine andere Animation neu startet (Ferdinand 09.12.: „zuckt beim Öffnen“): .fx-in überschreibt die
      Grund-Animation (z. B. .addmenu → amin). Fällt die Klasse weg, wechselt animation-name zurück und der Browser spielt die Grund-Animation
@@ -148,6 +149,7 @@ var FX = (function(){
   function out(el, k){
     if(k==="page") prevPg = {i:tbIdx(PAGES[el.id]), t:Date.now()};
     if(off() || !el.isConnected || !el.offsetWidth || !el.animate) return;
+    if(k==="page" && tabTap()) return;   // R6-1: Reiterwechsel sofort, ohne ausblendende Fläche
     if(k==="page"){   // nur die leere Fläche blendet aus, darunter erscheint die Karte (folgt gleich eine andere Seite, entfällt sie)
       var p = ghost(el, false); if(!p) return; p.classList.add("fx-pgbg"); prevPg.g = p;
       p.animate([{opacity:1}, {opacity:0}], {duration:240, easing:"ease-out", fill:"forwards"}); done(p, 260); return; }
@@ -170,6 +172,8 @@ var FX = (function(){
     unrest(el);
     if(off()) return;
     if(k==="page"){
+      // R6-1 (Ferdinand 09.12.): Reiter in der Leiste antippen = SOFORT wie iOS, nur die Auswahl gleitet (Schieben nur beim Wischen)
+      if(tabTap()){ if(prevPg.g && prevPg.g.parentNode) prevPg.g.parentNode.removeChild(prevPg.g); prevPg.g = null; return; }
       // vorher offene Seite (wurde gerade geschlossen) oder sonst der aktive Reiter, meist die Karte
       var a = Date.now() - prevPg.t < 120 ? prevPg.i : Array.prototype.indexOf.call(document.querySelectorAll("#tabbar .tb"), document.querySelector("#tabbar .tb.on")),
           b = tbIdx(PAGES[el.id]), dir = a < 0 || b < 0 || a===b ? 0 : (b > a ? 1 : -1);
