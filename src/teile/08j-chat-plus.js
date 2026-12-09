@@ -6,7 +6,7 @@
    Fotos = neueste Fotos aus den eigenen Jovamo-Reisen (die Mediathek darf eine Web-App nicht lesen), Orte = zuletzt angesehen + Gemerkt.
    Ein Tipp schickt Foto bzw. Ort sofort. Bewegung nach docs/BEWEGUNG.md: nur transform, 1050 px/s mit Apple-Kurve, Ziehen folgt dem Finger,
    Wisch-Schwelle wischGo. Das Nachrichtenfeld gleitet über chSetH (FLIP) auf das Panel, wie bei der Tastatur. */
-var CX = {on:false, st:0, tab:"ph", q:"", h:[0, 0, 0, 0], y:0, drag:null, t:0};
+var CX = {on:false, st:0, tab:"ph", q:"", h:[0, 0, 0, 0], y:0, drag:null, t:0, gap:8, oh:0, pr:0};   // gap = Abstand zum Rand links/rechts/unten (wie WhatsApp)
 var CXIC = {
   ph:"<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2.2\"/><circle cx=\"7.4\" cy=\"8.2\" r=\"1.4\"/><path d=\"M3.5 14.2l4-3.6 3 2.6 2.4-2 3.6 3\"/>",
   live:"<circle cx=\"10\" cy=\"10\" r=\"1.6\"/><path d=\"M6.6 6.6a4.8 4.8 0 0 0 0 6.8M13.4 6.6a4.8 4.8 0 0 1 0 6.8M4.2 4.2a8.2 8.2 0 0 0 0 11.6M15.8 4.2a8.2 8.2 0 0 1 0 11.6\"/>",
@@ -24,7 +24,8 @@ function cxEls(){ var p = $("chPlus"); if(p) return p;
     "<div class=\"cp-head\" id=\"cpHead\"><div class=\"cp-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-cp=\"tab-ph\">Fotos</button><button type=\"button\" role=\"tab\" data-cp=\"tab-pl\">Orte</button><i aria-hidden=\"true\"></i></div>"+
       "<button type=\"button\" class=\"cp-x\" data-cp=\"x\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"cp-body\" id=\"cpBody\"></div><input type=\"file\" id=\"cpCam\" accept=\"image/*\" capture=\"environment\" hidden>";
-  document.body.appendChild(p);
+  // fester Rahmen (Abstand zum Rand wie WhatsApp, unten abgerundet): schneidet das Panel unten ab, das Panel gleitet darin nur per transform
+  var cl = document.createElement("div"); cl.id = "cpClip"; cl.className = "cp-clip"; cl.appendChild(p); document.body.appendChild(cl);
   p.addEventListener("click", cxClick); d.addEventListener("click", cxDimTap);
   p.addEventListener("touchstart", cxTs, {passive:true}); p.addEventListener("touchmove", cxTm, {passive:false}); p.addEventListener("touchend", cxTe); p.addEventListener("touchcancel", cxTe);
   p.addEventListener("input", function(e){ if(e.target && e.target.id==="cpQ"){ CX.q = e.target.value; cxList(); } });
@@ -33,48 +34,53 @@ function cxEls(){ var p = $("chPlus"); if(p) return p;
 // Höhen der Stufen: 1 = Optionen + gut eine Reihe Vorschau, 2 = ab ~40 % der Bildschirmhöhe, 3 = bis unter die Statusleiste
 function cxMeasure(){ var p = cxEls(), H = innerHeight, o = $("cpOpts"), sat = parseFloat(getComputedStyle(p).getPropertyValue("--cpsat")) || 0;
   var oh = o.offsetTop + o.offsetHeight, row = Math.round(p.clientWidth / 4);
-  p.style.setProperty("--cpot", oh+"px"); CX.oh = oh; CX.h = [0, Math.min(Math.round(oh + row * 1.45), H - 160), Math.round(H * 0.6), Math.round(H - sat)];
+  p.style.setProperty("--cpot", oh+"px"); CX.oh = oh; var g = CX.gap; CX.h = [0, Math.min(Math.round(oh + row * 1.45), H - 160 - g), Math.round(H * 0.6) - g, Math.round(H - sat - g)];
   p.style.height = CX.h[3]+"px"; }
-function cxY(st){ return CX.h[3] - (st ? CX.h[st] : 0); }   // Verschiebung des Panels nach unten (Panel ist immer so hoch wie Stufe 3)
+function cxY(st){ return st ? CX.h[3] - CX.h[st] : CX.h[3] + CX.gap + 24; }   // Verschiebung des Panels nach unten (Panel ist immer so hoch wie Stufe 3)
 function cxPut(y, dur){ var p = $("chPlus"); CX.y = y; p.style.transition = dur ? "transform "+dur+"ms "+EASE.sheet : "none"; p.style.transform = "translate3d(0,"+y.toFixed(1)+"px,0)"; }
 function cxDur(dist){ return Math.round(Math.max(180, Math.min(1400, Math.abs(dist) / 1050 * 1000))); }
-function cxDimSet(st){ var d = $("cpDim"); d.hidden = false; d.classList.toggle("dk", st >= 2); }
-// Aufbau je Stufe (einmal setzen): Stufe 1 = Optionen sichtbar, Inhalt darunter; ab Stufe 2 Kopfzeile, Inhalt rückt hoch (FLIP per transform)
-function cxLayout(st, dur){ var p = $("chPlus"), b = $("cpBody"), up = st >= 2, was = p.classList.contains("up");
-  if(up===was && p.classList.contains("st3")===(st===3)) return;
-  var y0 = b.getBoundingClientRect().top - p.getBoundingClientRect().top;
-  p.classList.toggle("up", up); p.classList.toggle("st3", st===3);
+function cxDimSet(st){ var d = $("cpDim"); if(d.hidden){ d.hidden = false; d.style.transition = "none"; d.style.opacity = String(CX.pr); } d.classList.toggle("dk", st >= 2); }
+// Übergang Stufe 1 ⇄ 2 als Fortschritt pr (0 = Optionen, 1 = Kopfzeile): Optionen blenden aus, Kopfzeile ein, der Inhalt rückt per transform
+// von unter den Optionen (--cpot) an die Kopfzeile (60 px). Beim Ziehen folgt pr dem Finger (keine Übergänge), sonst gleitet es mit dem Panel.
+// (Vorher sprang der Aufbau erst beim Loslassen um – Ferdinand 09.12.2026: „hakelig beim Ziehen zwischen Stufe 1 und 2“.)
+function cxPr(pr, dur){ var p = $("chPlus"), b = $("cpBody"), o = $("cpOpts"), hd = $("cpHead"), gr = p.querySelector(".cp-grip"), d = $("cpDim");
+  pr = Math.max(0, Math.min(1, pr)); CX.pr = pr;
+  var tr = dur ? "transform "+dur+"ms "+EASE.sheet+",opacity "+Math.min(dur, 260)+"ms ease" : "none", oo = String(Math.max(0, 1 - pr * 1.8)), ho = String(Math.max(0, (pr - .45) / .55));
+  [b, o, hd, gr].forEach(function(e){ e.style.transition = tr; });
+  b.style.transform = "translate3d(0,"+((1 - pr) * Math.max(0, CX.oh - 60)).toFixed(1)+"px,0)"; o.style.opacity = oo; gr.style.opacity = oo; hd.style.opacity = ho;
+  if(d && !d.hidden){ d.style.transition = dur ? "opacity "+Math.max(dur, 200)+"ms ease" : "none"; d.style.opacity = String(pr); } }
+function cxPrAt(y){ var h = CX.h, cur = h[3] - y; return (cur - h[1]) / Math.max(1, h[2] - h[1]); }
+function cxLayout(st, dur){ var p = $("chPlus");
+  p.classList.toggle("up", st >= 2); p.classList.toggle("st3", st===3);
   if(CX.tab==="pl" && !!$("cpQ")!==(st===3)) cxFill();
-  var y1 = b.offsetTop; if(!dur || reduceMotion || Math.abs(y0 - y1) < 1) return;
-  b.style.transition = "none"; b.style.transform = "translate3d(0,"+(y0 - y1).toFixed(1)+"px,0)"; void b.offsetWidth;
-  b.style.transition = "transform "+dur+"ms "+EASE.sheet; b.style.transform = "translate3d(0,0,0)"; }
+  cxPr(st >= 2 ? 1 : 0, reduceMotion ? 0 : dur); }
 function cxSet(st, opt){ opt = opt || {}; var p = cxEls();
   if(opt.tab) CX.tab = opt.tab;
   if(!st){ cxClose(); return; }
-  var from = CX.on ? CX.y : CX.h[3], to = cxY(st), dur = opt.now ? 0 : cxDur(to - from);
+  var from = CX.on ? CX.y : cxY(0), to = cxY(st), dur = opt.now ? 0 : cxDur(to - from);
   CX.st = st; if(opt.tab && opt.tab!==CX.ftab) cxFill(); cxLayout(st, dur);
   cxPut(to, dur); cxDimSet(st);
   if(st===3) $("cpBody").scrollTop = 0; }
 function cxOpen(){ if(CX.on || !(chOpen || chNewOn)) return; var p = cxEls(), el = $("chView");
   if(chDraft && chDraft.al){ toast("Erst die gewählten Fotos schicken oder entfernen", false); return; }
-  CX.q = ""; CX.tab = CX.tab || "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure();
+  CX.q = ""; CX.tab = CX.tab || "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure(); cxPr(0, 0);
   var typ = chTyping(); CX.on = true; CX.st = 1; document.body.classList.add("cp-on");
   // Tastatur offen: Panel steht sofort an seiner Stelle, die Tastatur fährt darüber weg (wie WhatsApp); sonst fährt es mit 1050 px/s hoch
-  cxPut(typ ? cxY(1) : CX.h[3], 0); void p.offsetWidth; if(!typ) cxPut(cxY(1), cxDur(CX.h[1]));
+  cxPut(typ ? cxY(1) : cxY(0), 0); void p.offsetWidth; if(!typ) cxPut(cxY(1), cxDur(CX.h[1]));
   cxDimSet(1); var bt = el.querySelector(".ch-att"); if(bt){ bt.classList.add("on"); bt.setAttribute("aria-expanded", "true"); }
   if(typ){ try { document.activeElement.blur(); } catch(e){} }   // chVV fährt das Nachrichtenfeld beim Schließen der Tastatur aufs Panel (cpCompH)
   else cxComp(true, cxDur(CX.h[1])); }
 // Nachrichtenfeld direkt über dem Panel (Stufe 1) bzw. zurück nach unten – gleitet per FLIP (chSetH), Höhe einmal gesetzt
-function cxCompH(){ var el = $("chView"); return el.clientHeight - CX.h[1]; }
+function cxCompH(){ var el = $("chView"); return el.clientHeight - CX.h[1] - CX.gap; }
 function cxComp(on, dur){ var el = $("chView"); if(!el || !el.querySelector(".ch-conv")) return;
   if(on){ chSetH(el, cxCompH(), dur, null, function(){ el.classList.add("kbt"); el.style.setProperty("--cht", "0px"); }, EASE.sheet); return; }
   if(!el.classList.contains("kbt") || CHKB.on) return;
   chSetH(el, el.clientHeight - chSafeB(), dur, function(){ if(CX.on || CHKB.on) return; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); CHKB.cur = 0; }, null, EASE.sheet); }
-function cxClose(now){ if(!CX.on) return; var p = $("chPlus"), d = $("cpDim"), dur = now || reduceMotion ? 0 : cxDur(CX.h[3] - CX.y);
-  CX.on = false; CX.st = 0; CX.drag = null; document.body.classList.remove("cp-on"); d.hidden = true; d.classList.remove("dk");
+function cxClose(now){ if(!CX.on) return; var p = $("chPlus"), d = $("cpDim"), dur = now || reduceMotion ? 0 : cxDur(cxY(0) - CX.y);
+  CX.on = false; CX.st = 0; CX.drag = null; document.body.classList.remove("cp-on"); d.hidden = true; d.classList.remove("dk"); d.style.opacity = "0";
   var bt = document.querySelector("#chView .ch-att"); if(bt){ bt.classList.remove("on"); bt.setAttribute("aria-expanded", "false"); }
   var ae = document.activeElement; if(ae && p.contains(ae)) try { ae.blur(); } catch(e){}
-  cxPut(CX.h[3], dur); clearTimeout(CX.t); CX.t = setTimeout(function(){ if(!CX.on){ p.hidden = true; p.classList.remove("up", "st3"); } }, dur + 40);
+  cxPut(cxY(0), dur); clearTimeout(CX.t); CX.t = setTimeout(function(){ if(!CX.on){ p.hidden = true; p.classList.remove("up", "st3"); } }, dur + 40);
   cxComp(false, Math.max(180, cxDur(CX.h[1]))); }
 // Tipp außerhalb: schließt nur das Panel; Tipp aufs Nachrichtenfeld öffnet gleich die Tastatur (Stufe 1, das Feld ist sichtbar)
 function cxDimTap(e){ var i = $("chIn"), r = i && i.getBoundingClientRect(), inF = CX.st===1 && r && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6 && e.clientX >= r.left && e.clientX <= r.right;
@@ -163,7 +169,7 @@ function cxTm(e){ var d = CX.drag; if(!d) return; var y = e.touches[0].clientY, 
   e.preventDefault();
   var y1 = d.b + dy, top = 0; if(y1 < top) y1 = top - Math.min(28, (top - y1) * 0.25);   // über Stufe 3 hinaus: Gummiband
   if(now > d.lt){ d.v = (y - d.ly) / (now - d.lt) * 0.6 + d.v * 0.4; } d.ly = y; d.lt = now;
-  cxPut(y1, 0); }
+  cxPut(y1, 0); if(CX.st < 3 || cxPrAt(y1) < 1) cxPr(cxPrAt(y1), 0); }
 function cxTe(){ var d = CX.drag; CX.drag = null; if(!d || !d.go) return; $("chPlus").classList.remove("drag");
   var y = CX.y, hs = CX.h, cur = CX.h[3] - y, v = -d.v;   // v > 0 = nach oben
   var st = [1, 2, 3].reduce(function(b, s){ return Math.abs(hs[s] - cur) < Math.abs(hs[b] - cur) ? s : b; }, 1);

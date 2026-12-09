@@ -8361,7 +8361,8 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 /* ===== Plus-Panel im Chat (Ferdinand 09.12.2026, Aufbau nach WhatsApp, Bilder chat-plus-panel/final2-*.png): Glas von unten, drei Stufen.
    Das Panel ist immer so hoch wie Stufe 3 und wird nur per transform verschoben (08j-chat-plus.js); Stufe 1 = Optionen + Vorschau,
    ab Stufe 2 Kopfzeile (Umschalter Mitte, × rechts) und Inhalt randlos, Stufe 3 scrollbar. */
-.cp{--cpsat:env(safe-area-inset-top,0px);position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:640px;margin:0 auto;border-radius:24px 24px 0 0;overflow:hidden;
+.cp-clip{position:fixed;left:8px;right:8px;top:0;bottom:8px;z-index:40;max-width:624px;margin:0 auto;overflow:hidden;border-radius:0 0 40px 40px;pointer-events:none}
+.cp{--cpsat:env(safe-area-inset-top,0px);position:absolute;left:0;right:0;bottom:0;pointer-events:auto;border-radius:34px 34px 0 0;overflow:hidden;
   background:color-mix(in srgb,var(--sheet) 94%,var(--ink));box-shadow:0 -.5px 0 rgba(255,255,255,.7) inset,0 -6px 30px rgba(0,0,0,.08);
   will-change:transform;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .cp[hidden]{display:none}
@@ -8373,7 +8374,7 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .cp-o{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:0;border:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-ui,inherit)}
 .cp-oc{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--pg-btn);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05)}
 .cp-oc svg{width:24px;height:24px}
-.cp-ot{max-width:100%;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-ot{font-size:12px;letter-spacing:-.15px;white-space:nowrap}
 .cp-head{position:absolute;top:0;left:0;right:0;height:60px;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
 .cp-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:196px;height:34px;padding:2px;border-radius:17px;background:var(--fill);box-sizing:border-box}
 .cp-seg button{position:relative;z-index:1;border:0;background:none;color:var(--muted);font:500 14px/1 var(--f-ui,inherit)}
@@ -8381,10 +8382,9 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .cp-seg i{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:15px;background:var(--pg-top,#fff);box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .3s cubic-bezier(.32,.72,0,1)}
 .cp.tpl .cp-seg i{transform:translateX(100%)}
 .cp-x{position:absolute;right:14px;top:15px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);font:400 20px/30px var(--f-ui,inherit)}
-.cp-body{position:absolute;left:0;right:0;top:var(--cpot,240px);bottom:0;overflow:hidden;padding-bottom:var(--sab)}
-.cp.up .cp-opts,.cp.up .cp-grip{opacity:0;pointer-events:none}
-.cp.up .cp-head{opacity:1;pointer-events:auto}
-.cp.up .cp-body{top:60px}
+.cp-body{position:absolute;left:0;right:0;top:60px;bottom:0;will-change:transform;overflow:hidden;padding-bottom:var(--sab)}
+.cp.up .cp-opts,.cp.up .cp-grip{pointer-events:none}
+.cp.up .cp-head{pointer-events:auto}
 .cp.st3 .cp-body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 .cp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
 .cp-ph{display:block;aspect-ratio:1;padding:0;border:0;background:var(--fill2);overflow:hidden}

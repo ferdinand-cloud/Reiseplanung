@@ -10807,7 +10807,7 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
   const still = () => page.waitForFunction(() => !document.getAnimations().some(a => a.playState==="running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#chPlus, #chView .ch-comp")), null, {timeout:4000}).catch(() => {});
   await page.waitForTimeout(400); await still();
   let g = await geo();
-  ok(g.on && g.st===1 && Math.abs(g.top - (H - g.h[1])) <= 1, "Stufe 1: Panel steht nicht auf seiner Höhe: "+JSON.stringify(g));
+  ok(g.on && g.st===1 && Math.abs(g.top - (H - 8 - g.h[1])) <= 1, "Stufe 1: Panel steht nicht auf seiner Höhe: "+JSON.stringify(g));
   ok(Math.abs(g.h[1] / du * 1000 - 1050) < 60 && /cubic-bezier\(0?\.32, ?0?\.72, ?0, ?1\)/.test(tr), "Panel fährt nicht mit 1050 px/s und Apple-Kurve ein: "+tr+" Höhe "+g.h[1]);
   ok(Math.abs(g.comp - g.top) <= 2, "Nachrichtenfeld sitzt nicht direkt über dem Panel: Feld "+g.comp+", Panel "+g.top);
   ok(await rp(`document.querySelectorAll("#cpOpts .cp-o").length`)===8, "Nicht acht Optionen im Raster");
@@ -10820,7 +10820,7 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
   await rp(`$("cpBody").firstElementChild.__k = 1; true`);
   await page.locator("#cpOpts [data-cp=ph]").click(); await page.waitForTimeout(800);
   g = await geo();
-  ok(g.st===2 && g.up && Math.abs(g.top - (H - g.h[2])) <= 1 && Math.abs(g.top - H * 0.4) <= 2, "Stufe 2 nicht bei ~40 % der Höhe: "+JSON.stringify(g));
+  ok(g.st===2 && g.up && Math.abs(g.top - (H - 8 - g.h[2])) <= 1 && Math.abs(g.top - H * 0.4) <= 2, "Stufe 2 nicht bei ~40 % der Höhe: "+JSON.stringify(g));
   ok(g.opt==="0" && g.head==="1" && g.dk && g.top < g.comp, "Stufe 2: Optionen nicht weg, Kopfzeile fehlt oder Feld nicht verdeckt: "+JSON.stringify(g));
   ok(await rp(`$("cpBody").firstElementChild.__k===1 && /none/.test(getComputedStyle($("chPlus")).backdropFilter || getComputedStyle($("chPlus")).webkitBackdropFilter || "none") && document.querySelectorAll("#cpBody img[decoding=async]").length===3`), "Flüssig (Ferdinand „hakelig“): Stufenwechsel baut die Fotos neu, Panel mit Weichzeichner oder Bilder nicht asynchron dekodiert");
   ok(await rp(`getComputedStyle($("cpBody")).overflowY`)==="hidden", "Stufe 2 scrollt schon");
@@ -10832,7 +10832,7 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); };
   await drag(g.top + 40, g.top - 200, 16); await page.waitForTimeout(900);
   g = await geo();
-  ok(g.st===3 && g.st3 && Math.abs(g.top - (H - g.h[3])) <= 1, "Hochziehen bringt nicht Stufe 3: "+JSON.stringify(g));
+  ok(g.st===3 && g.st3 && Math.abs(g.top - (H - 8 - g.h[3])) <= 1, "Hochziehen bringt nicht Stufe 3: "+JSON.stringify(g));
   ok(await rp(`getComputedStyle($("cpBody")).overflowY`)==="auto", "Stufe 3 nicht scrollbar");
   // 4) Reiter Orte: zuletzt angesehen + Gemerkt, in Stufe 3 mit Suche; Tippen auf einen Ort schickt ihn sofort
   await rp(`cxSeen("t_test", "p3"); true`);
@@ -10859,6 +10859,21 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
   g = await geo(); await drag(g.top + 30, g.top + 300, 12); await page.waitForTimeout(800);
   g = await geo(); ok(!g.on && Math.abs(g.comp - c0) <= 1, "Nach unten wischen schließt das Panel nicht: "+JSON.stringify(g));
+  // 6b) Ziehen zwischen Stufe 1 und 2 (Ferdinand 09.12.2026 „hakelig“): Optionen blenden mit dem Finger aus, Inhalt rückt mit, alles ohne Übergang;
+  //     Panel mit Abstand zum Rand wie WhatsApp (8 px links/rechts/unten, unten abgerundet)
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
+  g = await geo();
+  ok(await rp(`(function(){ var r = $("chPlus").getBoundingClientRect(), cs = getComputedStyle($("cpClip")), cr = $("cpClip").getBoundingClientRect(); return Math.round(cr.bottom)===innerHeight - 8 && getComputedStyle($("cpClip")).overflow==="hidden" && Math.round(r.left)===8 && Math.round(innerWidth - r.right)===8 && parseFloat(cs.borderBottomLeftRadius) >= 30 && [].every.call(document.querySelectorAll("#cpOpts .cp-ot"), function(e){ var q = e.getBoundingClientRect(); return q.left >= r.left + 2 && q.right <= r.right - 2; }); })()`), "Panel ohne Randabstand/Rundung wie WhatsApp oder Beschriftung ragt heraus");
+  const mid = g.top - (g.h[2] - g.h[1]) / 2;
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:g.top + 20}]});
+  for(let i = 1; i <= 12; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:g.top + 20 + (mid - g.top) * i / 12}]}); await page.waitForTimeout(16); }
+  const m = await rp(`({pr:CX.pr, o:+$("cpOpts").style.opacity, h:+$("cpHead").style.opacity, tr:$("cpBody").style.transform, trn:$("cpBody").style.transition, ty:new DOMMatrix(getComputedStyle($("cpBody")).transform).m42, oh:CX.oh})`);
+  ok(m.pr > .3 && m.pr < .7 && m.o < 1 && m.trn==="none" && m.ty > 5 && m.ty < m.oh - 65, "Ziehen zwischen Stufe 1 und 2 springt erst beim Loslassen um: "+JSON.stringify(m));
+  for(let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:mid - (g.h[2] - g.h[1]) * .3 * i / 6}]}); await page.waitForTimeout(40); }
+  await page.waitForTimeout(120);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(900);
+  g = await geo(); ok(g.st===2 && await rp(`CX.pr===1 && +$("cpOpts").style.opacity===0 && new DOMMatrix(getComputedStyle($("cpBody")).transform).m42===0`), "Nach dem Loslassen nicht sauber in Stufe 2: "+JSON.stringify(g));
+  await rp(`cxClose(true); true`); await page.waitForTimeout(300);
   // 7) Mit offener Tastatur: Plus nimmt den Fokus nicht selbst, Panel steht sofort, Tastatur geht zu, Feld landet über dem Panel
   await page.locator("#chIn").focus(); await page.waitForTimeout(700);
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(900);
