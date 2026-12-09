@@ -8464,6 +8464,7 @@ await test("Profil: Weltkarte ohne gelöschte Reisen; Fotokreis antippen → Kre
   if(real) await page.mouse.click(pt[0], pt[1]); else await rp(`wmSel("t_lis"); true`);
   await page.waitForTimeout(450);
   ok(await visible("#profView .wm-box .wm-gc"), "Glas-Karte der Reise erscheint nicht");
+  await page.waitForFunction(() => { const g = document.querySelector("#profView .wm-gc"); return !!g && !g.getAnimations().some((x) => x.playState==="running"); }, null, {timeout:3000}).catch(() => {});
   const gt = await page.locator("#profView .wm-gc").innerText();
   ok(gt.includes("Lissabon") && !gt.includes("Tokio") && /Tage/.test(gt) && /Städte|Stadt/.test(gt) && /Fotos?/.test(gt) && /Reise öffnen/.test(gt), "Glas-Karte zeigt falsche Reise oder Zahlen fehlen: "+gt.replace(/\s+/g, " "));
   ok(await rp(`WMSEL==="t_lis" && JSON.stringify(PFMAP.getLayoutProperty("wmc", "icon-image")).indexOf("t_lis") > -1`), "Gewählter Kreis wird nicht größer gezeichnet");
