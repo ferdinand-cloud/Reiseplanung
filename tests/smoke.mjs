@@ -14953,7 +14953,10 @@ await test("Neue Gruppe (Punkt 9): mit offener Tastatur tippen und Freunde wähl
     for(let i = 0; i < 24; i++){ await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(f.getBoundingClientRect().top)); } return ys; });
   const p1 = await pos(); ok(p1.foc && p1.same && await page.locator("#catPop .chg-avi").count()===1, "Nach dem Wählen Fokus/Feld weg oder kein Chip: "+JSON.stringify(p1));
   const steps = fr.slice(1).map((y, i) => Math.abs(y - fr[i])), tot = Math.abs(fr[fr.length-1] - fr[0]);
-  ok(tot < 8 || Math.max(...steps) < tot * .6, "Suche springt beim Wählen statt zu gleiten: "+fr.join(" "));
+  // Gleiten statt Springen: im ersten Bild noch an der alten Stelle, danach mindestens ein Zwischenstand (unabhängig von der Bildrate – unter Last im Volllauf
+  // sind die Bilder länger, ein Schritt kann dann groß sein; v994 Profilbild-Reihe ist höher als die alten Chips)
+  const lo = Math.min(fr[0], fr[fr.length-1]) + 2, hi = Math.max(fr[0], fr[fr.length-1]) - 2;
+  ok(tot < 8 || (Math.abs(fr[1] - fr[0]) <= 2 && fr.some(y => y > lo && y < hi)), "Suche springt beim Wählen statt zu gleiten: "+fr.join(" "));
   ok(p1.y + 46 <= VH, "Suchfeld nach dem Wählen unter der Tastatur: "+JSON.stringify(p1));
   await shot("neue-gruppe-tastatur-gewaehlt");
   // Tastatur zu: Höhe wird freigegeben
