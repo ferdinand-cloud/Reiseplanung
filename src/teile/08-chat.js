@@ -1448,7 +1448,7 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   if(el.scrollTop) el.scrollTop = 0; }
 /* Tastatur ändert bei offener Eingabe ihre Höhe (Emoji-/Genmoji-Tastatur, Wortvorschläge): läuft ebenfalls über chSetH (nur transform). */
 // iOS scrollt beim Fokus auch Behälter mit overflow:hidden, um das Feld zu zeigen – die Chat-Fläche selbst bleibt immer oben
-document.addEventListener("scroll", function(e){ var el = e.target; if(el && el.id==="chView" && el.classList.contains("conv") && el.scrollTop) el.scrollTop = 0; }, true);
+document.addEventListener("scroll", function(e){ var el = e.target; if(el && el.id==="chView" && el.classList.contains("conv") && el.scrollTop){ CHKB.rs = (CHKB.rs || 0) + 1; CHKB.rsv = el.scrollTop; el.scrollTop = 0; } }, true);   // rs/rsv: ?kbdiag
 if(window.visualViewport){ ["resize", "scroll"].forEach(function(n){ window.visualViewport.addEventListener(n, function(){ if(CHKB.on) chVV(); }); }); }
 /* Tastaturwechsel (z. B. auf Emoji/Genmoji, die höher sind): iOS meldet die neue sichtbare Höhe nicht immer per Ereignis.
    Solange im Chat getippt wird, prüft die App deshalb zusätzlich regelmäßig die sichtbare Höhe und führt die Eingabe nach. */
