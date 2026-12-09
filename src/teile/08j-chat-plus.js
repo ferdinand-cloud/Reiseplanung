@@ -44,7 +44,7 @@ function cxLayout(st, dur){ var p = $("chPlus"), b = $("cpBody"), up = st >= 2, 
   if(up===was && p.classList.contains("st3")===(st===3)) return;
   var y0 = b.getBoundingClientRect().top - p.getBoundingClientRect().top;
   p.classList.toggle("up", up); p.classList.toggle("st3", st===3);
-  if(up!==was || CX.tab==="pl") cxFill();
+  if(CX.tab==="pl" && !!$("cpQ")!==(st===3)) cxFill();
   var y1 = b.offsetTop; if(!dur || reduceMotion || Math.abs(y0 - y1) < 1) return;
   b.style.transition = "none"; b.style.transform = "translate3d(0,"+(y0 - y1).toFixed(1)+"px,0)"; void b.offsetWidth;
   b.style.transition = "transform "+dur+"ms "+EASE.sheet; b.style.transform = "translate3d(0,0,0)"; }
@@ -52,7 +52,7 @@ function cxSet(st, opt){ opt = opt || {}; var p = cxEls();
   if(opt.tab) CX.tab = opt.tab;
   if(!st){ cxClose(); return; }
   var from = CX.on ? CX.y : CX.h[3], to = cxY(st), dur = opt.now ? 0 : cxDur(to - from);
-  CX.st = st; cxLayout(st, dur); if(opt.tab || !p.classList.contains("up")) cxFill();
+  CX.st = st; if(opt.tab && opt.tab!==CX.ftab) cxFill(); cxLayout(st, dur);
   cxPut(to, dur); cxDimSet(st);
   if(st===3) $("cpBody").scrollTop = 0; }
 function cxOpen(){ if(CX.on || !(chOpen || chNewOn)) return; var p = cxEls(), el = $("chView");
@@ -84,16 +84,27 @@ function cxFill(){ var p = $("chPlus"); if(!p) return;
   p.querySelectorAll(".cp-seg [role=tab]").forEach(function(b){ b.setAttribute("aria-selected", String(b.getAttribute("data-cp")==="tab-"+CX.tab)); });
   p.classList.toggle("tpl", CX.tab==="pl");
   $("cpBody").innerHTML = CX.tab==="pl" ? (p.classList.contains("st3") ? "<div class=\"cp-q\"><span class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"cpQ\" placeholder=\"Orte in deinen Reisen suchen\" autocomplete=\"off\" value=\""+esc(CX.q)+"\"></span></div>" : "")+"<div id=\"cpList\"></div>" : cxPhotosHTML();
-  if(CX.tab==="pl") cxList(); fillPhotos($("cpBody")); }
+  CX.ftab = CX.tab; if(CX.tab==="pl") cxList(); else cxThumbs(); }
+// Fotos: nur laden, was im Panel sichtbar ist (bzw. gleich darunter), und erst nach dem Hochfahren; dekodiert wird abseits des
+// Hauptfadens (decoding=async). Vorher: alle 160 Fotos sofort und bei jedem Stufenwechsel neu → Panel hakelig (Ferdinand 09.12.2026)
+var cxIO = null;
+function cxImg(im){ var id = im.getAttribute("data-cvth"); if(CVTH[id]){ im.src = CVTH[id]; return; }
+  phGet(id).then(function(d){ if(d && im.isConnected) im.src = d; else if(im.isConnected) im.classList.add("missing"); }); }
+function cxThumbs(){ var b = $("cpBody"); if(!b) return; if(cxIO) cxIO.disconnect();
+  var imgs = b.querySelectorAll("img[data-cvth]");
+  var go = function(){ if(!("IntersectionObserver" in window)){ imgs.forEach(cxImg); return; }
+    cxIO = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && !e.target.getAttribute("src")){ cxImg(e.target); cxIO.unobserve(e.target); } }); }, {root:b, rootMargin:"0px 0px 160px 0px"});
+    imgs.forEach(function(im){ if(!im.getAttribute("src")) cxIO.observe(im); }); };
+  clearTimeout(CX.tt); CX.tt = setTimeout(go, CX.on ? 60 : 420); }
 // neueste Fotos aller eigenen Reisen (Foto-IDs tragen ihre Entstehungszeit: "ph" + Date.now() zur Basis 36); private Fotos/Orte nie anbieten
 function cxPhotos(){ var L = [];
   Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || isViewerOf(tid)) return; var ps = t.photos || {};
     Object.keys(ps).forEach(function(pid){ var p = t.places && t.places[pid]; if(!p || (t.privP||{})[pid]) return;
       (ps[pid]||[]).forEach(function(ph){ if((t.privPh||{})[ph]) return; var at = parseInt(String(ph).slice(2, 10), 36) || 0; L.push({tid:tid, pid:pid, ph:ph, at:at}); }); }); });
-  return L.sort(function(a, b){ return b.at - a.at; }).slice(0, 160); }
+  return L.sort(function(a, b){ return b.at - a.at; }).slice(0, 120); }
 function cxPhotosHTML(){ var L = cxPhotos();
   if(!L.length) return "<p class=\"note cp-none\">Noch keine Fotos in deinen Reisen. Neue Fotos nimmst du mit der Kamera auf.</p>";
-  return "<div class=\"cp-grid\">"+L.map(function(x){ return "<button type=\"button\" class=\"cp-ph\" data-cp=\"sendph\" data-trip=\""+esc(x.tid)+"\" data-ph=\""+esc(x.ph)+"\" aria-label=\"Foto schicken\"><img data-ph=\""+esc(x.ph)+"\" alt=\"\"></button>"; }).join("")+"</div>"; }
+  return "<div class=\"cp-grid\">"+L.map(function(x){ return "<button type=\"button\" class=\"cp-ph\" data-cp=\"sendph\" data-trip=\""+esc(x.tid)+"\" data-ph=\""+esc(x.ph)+"\" aria-label=\"Foto schicken\"><img data-cvth=\""+esc(x.ph)+"\" alt=\"\" decoding=\"async\"></button>"; }).join("")+"</div>"; }
 // zuletzt angesehene Orte (nur auf diesem Gerät): Ortskarte oder Ort-Detail geöffnet → vorne in die Liste
 function cxSeen(tid, pid){ if(!tid || !pid) return; try { var L = JSON.parse(localStorage.getItem("rp-plseen") || "[]").filter(function(x){ return !(x.t===tid && x.p===pid); });
   L.unshift({t:tid, p:pid}); localStorage.setItem("rp-plseen", JSON.stringify(L.slice(0, 30))); } catch(e){} }

@@ -10817,10 +10817,12 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
   ok(await rp(`document.querySelectorAll("#cpBody .cp-ph").length`)===3, "Vorschau zeigt nicht die drei Reisefotos");
   await shot("plus-panel-1");
   // 2) Tipp auf „Fotos“: Stufe 2, Optionen weichen der Kopfzeile, Panel liegt über dem Nachrichtenfeld
+  await rp(`$("cpBody").firstElementChild.__k = 1; true`);
   await page.locator("#cpOpts [data-cp=ph]").click(); await page.waitForTimeout(800);
   g = await geo();
   ok(g.st===2 && g.up && Math.abs(g.top - (H - g.h[2])) <= 1 && Math.abs(g.top - H * 0.4) <= 2, "Stufe 2 nicht bei ~40 % der Höhe: "+JSON.stringify(g));
   ok(g.opt==="0" && g.head==="1" && g.dk && g.top < g.comp, "Stufe 2: Optionen nicht weg, Kopfzeile fehlt oder Feld nicht verdeckt: "+JSON.stringify(g));
+  ok(await rp(`$("cpBody").firstElementChild.__k===1 && /none/.test(getComputedStyle($("chPlus")).backdropFilter || getComputedStyle($("chPlus")).webkitBackdropFilter || "none") && document.querySelectorAll("#cpBody img[decoding=async]").length===3`), "Flüssig (Ferdinand „hakelig“): Stufenwechsel baut die Fotos neu, Panel mit Weichzeichner oder Bilder nicht asynchron dekodiert");
   ok(await rp(`getComputedStyle($("cpBody")).overflowY`)==="hidden", "Stufe 2 scrollt schon");
   await shot("plus-panel-2");
   // 3) Hochziehen am Kopf: folgt dem Finger, rastet auf Stufe 3 (bis unter die Statusleiste), jetzt scrollbar
