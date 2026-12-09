@@ -8014,3 +8014,39 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
 .wm-box.full .wm-gc{bottom:calc(var(--sab,0px) + 16px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .wm-box{background:radial-gradient(120% 90% at 50% 45%,#2C2C2E 0%,#1F1F21 60%,#161618 100%)}}
 :root[data-theme=dark] .wm-box{background:radial-gradient(120% 90% at 50% 45%,#2C2C2E 0%,#1F1F21 60%,#161618 100%)}
+
+/* ---------- „Standort setzen“ Entwurf A „Kartenausschnitt“ (Ferdinand 09.12.2026, Punkt 3) ----------
+   Kleine Karte (Ecken 16) mit Punkt + Genauigkeitskreis, Glas-Schildchen; Felder graue Kapseln 46 px; Knopf mit Tageskreis.
+   Mit Tastatur (.sh-kb, Endlage einmal gesetzt, Gleiten macht kbFlip) wird die Karte ein 64-px-Streifen und der Kommentar einzeilig. */
+.loc-card #locStat{margin:2px 0 2px}
+.loc-map{position:relative;height:132px;border-radius:16px;overflow:hidden;background:#EEF0F2;box-shadow:0 0 0 .5px rgba(60,60,67,.14)}
+.loc-map .loc-gl{position:absolute;inset:0}
+.loc-map .loc-gl canvas{outline:none}
+.loc-acc{position:absolute;left:50%;top:50%;width:calc(var(--r) * 2);height:calc(var(--r) * 2);margin:calc(var(--r) * -1) 0 0 calc(var(--r) * -1);border-radius:50%;background:rgba(79,116,179,.16);box-shadow:0 0 0 1px rgba(79,116,179,.35);pointer-events:none}
+.loc-dot{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent,#4F74B3);box-shadow:0 0 0 3px #fff,0 1px 6px rgba(0,0,0,.25);pointer-events:none}
+.loc-map .loc-chip,.loc-map .loc-okc{position:absolute;margin:0;display:flex;align-items:center;gap:7px;border-radius:16px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(60,60,67,.14);font:400 13.5px/1 var(--f-body);color:var(--ink);white-space:nowrap;max-width:calc(100% - 20px)}
+.loc-map .loc-where{left:10px;bottom:10px;height:32px;padding:0 13px 0 10px}
+.loc-map .loc-where b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.loc-map .loc-where i{font-style:normal;color:var(--muted)}
+.loc-map .loc-where svg{width:15px;height:15px;flex:none;color:var(--accent,#4F74B3)}
+.loc-map .loc-okc{right:10px;top:10px;height:28px;padding:0 11px 0 8px;gap:5px;color:var(--muted);font-weight:400}
+.loc-map .loc-okc svg{width:15px;height:15px;color:var(--accent,#4F74B3)}
+.loc-map.wait{display:grid;place-items:center}
+.loc-map.wait .loc-chip{position:static;height:32px;padding:0 13px;color:var(--muted)}
+.loc-card .locform{gap:0}
+.loc-card .locform label span{font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:14px 4px 7px}
+.loc-card .locform input,.loc-card .locform textarea{height:46px;border:0;border-radius:23px;background:rgba(118,118,128,.12);padding:0 18px;font:500 16px/1.35 var(--f-body);color:var(--ink);box-shadow:none}
+.loc-card .locform textarea{height:84px;padding:13px 18px;resize:none;display:block}
+.loc-card .locform input:focus,.loc-card .locform textarea:focus{outline:0;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1.5px var(--accent,#4F74B3)}
+.loc-card .locform .btn{margin-top:16px;height:50px;border-radius:25px;gap:10px;font:600 16px/1 var(--f-body);background:var(--accent,#4F74B3);color:#fff}
+.loc-card .locform .btn .loc-db{display:inline-block;width:28px;min-width:28px;height:28px;padding:0;margin:0 10px 0 0;border-radius:50%;color:#fff;font:600 14px/28px var(--f-body);text-align:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.85);flex:none}
+.loc-card.sh-kb .loc-map{height:64px}
+.loc-card.sh-kb .loc-map .loc-okc{display:none}
+.loc-card.sh-kb .loc-map .loc-where{bottom:16px}
+.loc-card.sh-kb .locform textarea{height:46px;padding-top:12px;padding-bottom:0;overflow:hidden}
+.loc-card.sh-kb .locform textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loc-card.sh-kb .locform label span{margin-top:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .loc-map{background:#2C2C2E} :root:not([data-theme=light]) .loc-map :is(.loc-chip,.loc-okc){background:rgba(44,44,46,.78)} :root:not([data-theme=light]) .loc-card .locform :is(input,textarea):focus{background:rgba(255,255,255,.08)}}
+:root[data-theme=dark] .loc-map{background:#2C2C2E}
+:root[data-theme=dark] .loc-map :is(.loc-chip,.loc-okc){background:rgba(44,44,46,.78)}
+:root[data-theme=dark] .loc-card .locform :is(input,textarea):focus{background:rgba(255,255,255,.08)}

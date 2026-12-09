@@ -256,7 +256,7 @@ function openDayPop(forId, mv){
   if(b){ try { b.focus({preventScroll:true}); } catch(e){ b.focus(); }
     var sc = cp.querySelector(".dp-b"); if(sc && b.classList.contains("dp-r")){ var r = b.getBoundingClientRect(), rs = sc.getBoundingClientRect(); if(r.bottom > rs.bottom - 8) sc.scrollTop += r.top - rs.top - rs.height/3; } }
 }
-function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; }
+function closeCatPop(){ chPlsStop(); locMapOff(); ZI = null; $("catPop").hidden = true; locSt = null; }
 function endPick(){ pick = null; $("pick").hidden = true; if(viaPick) endViaPick(); if(vmPick) endVmPick(); }
 /* Wegpunkt per Karte einer Strecke zuordnen: die beiden Punkte antippen, zwischen denen er liegen soll */
 var vmPick = null;

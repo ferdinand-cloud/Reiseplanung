@@ -9199,6 +9199,27 @@ await test("Suche nach unten wegwischen (Kartenansicht): schließt sauber, sprin
   ok(await rp(`sheetState`)===st0, via+": Tagesplan öffnet sich nach dem Wegwischen ("+st0+" → "+await rp(`sheetState`)+") "+log.join(" "));
   }
 }, {safe:{top:47, bottom:34}});
+await test("Standort setzen im Design Entwurf A „Kartenausschnitt“ (Punkt 3): kleine Karte mit Punkt, Schildchen, Kapsel-Felder, Tageskreis im Knopf; mit Tastatur Kartenstreifen und Feld + Knopf frei", async () => {
+  await seed(); await rp(`setSheet("min"); camWhere = function(){ return Promise.resolve({la:40.7306, lo:-73.9973, acc:20}); }; true`); await page.waitForTimeout(500);
+  await click("#k2add"); await page.waitForTimeout(400); await click("#addMenu.kvfan [data-act=locset]"); await page.waitForTimeout(900);
+  const a = await page.evaluate(() => { const c = document.getElementById("locCard"), m = c.querySelector(".loc-map"), f = document.getElementById("locName"), b = c.querySelector("#locForm button[type=submit]"), d = b.querySelector(".loc-db");
+    return {map:m && Math.round(m.getBoundingClientRect().height), gl:!!c.querySelector("#locMap"), dot:!!c.querySelector(".loc-dot"), ok:(c.querySelector(".loc-okc")||{}).textContent, where:(c.querySelector(".loc-where")||{}).textContent,
+      fr:getComputedStyle(f).borderTopLeftRadius, fh:Math.round(f.getBoundingClientRect().height), d:d && Math.round(d.getBoundingClientRect().width), dn:d && d.textContent}; });
+  ok(a.map===132 && a.gl && a.dot && /Standort gefunden/.test(a.ok||"") && /±20 m/.test(a.where||""), "Kartenausschnitt fehlt: "+JSON.stringify(a));
+  ok(a.fh===46 && parseFloat(a.fr) >= 22 && a.d===28 && a.dn, "Felder/Tageskreis nicht nach Entwurf: "+JSON.stringify(a));
+  await shot("standort-entwurf-a");
+  const H = await page.evaluate(() => innerHeight), VH = H - 336;
+  await page.locator("#locName").tap(); await page.waitForTimeout(450);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(900);
+  const k = await page.evaluate(() => { const c = document.getElementById("locCard"), r = e => e.getBoundingClientRect();
+    return {kb:c.classList.contains("sh-kb"), map:Math.round(r(c.querySelector(".loc-map")).height), f:Math.round(r(document.getElementById("locName")).bottom), b:Math.round(r(c.querySelector("#locForm button[type=submit]")).bottom), top:Math.round(r(c).top)}; });
+  ok(k.kb && k.map===64, "Mit Tastatur kein Kartenstreifen: "+JSON.stringify(k));
+  ok(k.f <= VH && k.b <= VH + 1 && k.top >= 47, "Feld oder Knopf unter der Tastatur / oben abgeschnitten: "+JSON.stringify({k, VH}));
+  await shot("standort-entwurf-a-tastatur");
+  await page.fill("#locName", "Testpunkt"); await click("#locForm button[type=submit]"); await page.waitForTimeout(500);
+  ok(await rp(`!LOCMAP && $("catPop").hidden`), "Karte bleibt nach dem Speichern bestehen");
+}, {safe:{top:47, bottom:34}});
 await test("Tastatur: keine Lücke über der Tastatur – Suchtreffer reichen bis an die Tastatur, Home-Balken-Abstand entfällt (alle Bereiche von unten, Fehler 08.12., IMG_3358)", async () => {
   // iPhone mit Home-Balken (safe-area unten 34): die Tastatur deckt den Balken ab – früher kamen 18 px + 34 pt zusätzlich zur Tastaturhöhe dazu (Lücke)
   await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; closeMenus(); true`);
