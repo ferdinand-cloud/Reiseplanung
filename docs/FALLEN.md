@@ -47,6 +47,7 @@
 - **Herunterziehen in Chats zuckt** · *falsch:* Ziehen verband die Liste neu (`chWatch` leerte sie kurz) und FLIP lief gegen das Ziehen · *richtig:* nur neu zeichnen, während des Ziehens nichts leeren und kein FLIP (`!PTR.g`) · v943.
 - **Kreisel in Entdecken erscheint nur manchmal** · *falsch:* Fotos in der Ausnahmeliste `skip`, sie füllen aber die ganze Karte · *richtig:* Ziehen überall starten, seitliches Wischen erkennt der erste Zug · v943.
 - **Leiste unten springt beim Großwerden** · *falsch:* `max-width`/`height`/`padding` animiert (echte Breite endet früher als der Zielwert) · *richtig:* volle Größe im Layout, klein nur per `scale` → Regel 6 Nr. 7 · v944.
+- **Profil verliert Scrollstand, Leiste unten wird nicht klein (Profil-Reiter, kurz nach dem Öffnen)** · *falsch:* nachgeladene Daten (Länderformen der Weltkarte) riefen `renderProfile()` auf, auch wenn ein anderer Reiter offen war · *richtig:* nur den betroffenen Teil nachziehen (`wmSoft`/`wmHdr`), nie die ganze Seite neu zeichnen · Test „Regel BEWEGUNG.md Block 6: Leiste unten …“ · v949.
 - **Reiter-Zeile im Profil lässt Inhalt durchscheinen** · *falsch:* `sticky; top:0` rechnet ab dem Innenabstand · *richtig:* Abstand messen (`pfStick`), randbündig · v785/v791.
 
 ## 7 Fotos und Stories
