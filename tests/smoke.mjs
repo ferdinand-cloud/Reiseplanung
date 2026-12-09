@@ -50,7 +50,8 @@ const srv = http.createServer((q, r) => {
   let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0])); if(f.endsWith("/")) f += "index.html";
   fs.readFile(f, (e, d) => { if(e){ r.writeHead(404); r.end(); return; } r.writeHead(200, {"content-type": TYPES[path.extname(f)] || "application/octet-stream"}); r.end(d); });
 }).listen(0);
-const URL0 = `http://127.0.0.1:${srv.address().port}/index.html?rptest`;
+// LIVE=1: dieselben Tests gegen die Live-Seite (GitHub Pages) – für die Prüfung „live im iPhone-Format“ vor dem Fertigmelden
+const URL0 = process.env.LIVE ? "https://ferdinand-cloud.github.io/Reiseplanung/index.html?rptest" : `http://127.0.0.1:${srv.address().port}/index.html?rptest`;
 
 const { exe, args } = await chromePath();
 let browser = null;
@@ -60,10 +61,11 @@ let page, errs = [], OSRMREQ = [];
 async function newPage(vp, safe){
   // je Test ein frischer Browser (das mitgelieferte Chromium läuft als ein Prozess; mehrere Karten-Seiten nacheinander blockieren sonst)
   // Wischen nach rechts darf im Test nicht die Browser-Zurück-Geste auslösen (Seite → about:blank; iOS hat diese Geste mitten im Bild nicht)
-  browser = await pw.launch({ executablePath: exe, args: [...args, "--overscroll-history-navigation=0"], headless: true });
-  const ctx = await browser.newContext({ viewport: vp || {width:VP0[0], height:VP0[1]}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "de-DE", timezoneId: "America/New_York" });
+  browser = await pw.launch({ executablePath: exe, args: [...args, "--overscroll-history-navigation=0"], headless: true, ...(process.env.LIVE && process.env.HTTPS_PROXY ? {proxy:{server:process.env.HTTPS_PROXY}} : {}) });
+  const ctx = await browser.newContext({ viewport: vp || {width:VP0[0], height:VP0[1]}, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "de-DE", timezoneId: "America/New_York", ...(process.env.LIVE ? {ignoreHTTPSErrors:true} : {}) });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => {
     const u = rt.request().url();
+    if(process.env.LIVE && u.startsWith("https://ferdinand-cloud.github.io/")) return rt.continue();
     if(u.includes("gbfs.lyft.com") && u.includes("station_information")) return rt.fulfill({ contentType: "application/json", headers: {"access-control-allow-origin":"*"}, body: JSON.stringify({data:{stations:[
       {station_id:"S1", name:"Ludlow St & E Houston St", lat:40.7226, lon:-73.9881, capacity:30},
       {station_id:"S2", name:"Washington Sq E", lat:40.7311, lon:-73.9966, capacity:40},
@@ -5346,7 +5348,9 @@ await test("Tag wählen: zukünftiger Tag zeigt „Rückblick“ ausgegraut (kei
     const r = JSON.parse(b);
     ok(r && r.t==="Rückblick" && r.off && r.dis==="true" && r.op < 0.6, "Zukünftiger Tag: Rückblick nicht ausgegraut oder heißt noch Vorschau: "+b);
     ok(!(await rp(`/Vorschau/.test($("catPop").textContent)`)), "„Vorschau“ steht noch im Tagesmenü");
+    await shot("rueckblick-zukunft");
     await page.evaluate(() => document.querySelector("#catPop .dprc").click()); await page.waitForTimeout(300); // aria-disabled: Playwright-Klick wartet sonst
+    await shot("rueckblick-zukunft-hinweis");
     ok(!(await visible("#rc")), "Zukünftiger Tag: Rückblick öffnet trotzdem");
     ok(await rp(`!$("toast").hidden && $("toast").textContent.indexOf(RCFUT) > -1`), "Kein Hinweis „"+await rp(`RCFUT`)+"“");
     // heute: antippbar, heißt „Heute bisher“
