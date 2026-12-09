@@ -10883,6 +10883,43 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
   await rp(`cxClose(true); chCommit = window.__cc0; closeChPage(); true`);
 });
 
+await test("Reise teilen im Chat (Ferdinand 09.12.2026): Auswahl der eigenen Reisen im Plus-Panel, beim Teilen wählen (ansehen/Beobachter/Mitreisende), Momentaufnahme ohne Privates, Einladung über invites, Karte im Chat", async () => {
+  await seed();
+  await rp(`(function(){ window.firebase = window.firebase || {}; window.firebase.firestore = window.firebase.firestore || {}; window.firebase.firestore.FieldValue = {arrayUnion:function(){ return {u:[].slice.call(arguments)}; }, arrayRemove:function(){ return {r:[].slice.call(arguments)}; }};
+    window.__ups = []; tripRef = function(id){ return {update:function(u){ window.__ups.push({id:id, u:u}); return Promise.resolve(); }}; };
+    META.t_test = {owner:"u_me", members:["u_me"], admins:[], invites:[], viewInvites:[]}; FR.friends = [{uid:"u_anna", email:"Anna@x.de", name:"anna"}];
+    var t = S.trips.t_test, ks = Object.keys(t.order||{}).filter(function(k){ return (t.order[k]||[]).length > 1; }); window.__priv = ks.length ? t.places[t.order[ks[0]][0]].n : ""; if(ks.length){ t.privP = t.privP || {}; t.privP[t.order[ks[0]][0]] = 1; }
+    CH.byId.c1 = {id:"c1", members:["u_me","u_anna"], names:{u_anna:"anna"}}; CH.list = [CH.byId.c1]; openChPage("c1"); window.__sent = []; window.__cc0 = chCommit; chCommit = function(cid, m){ window.__sent.push(m); return Promise.resolve(); }; return true; })()`);
+  await page.waitForTimeout(900);
+  ok(!!(await rp(`window.__priv`)), "Testreise hat keinen Tag mit Orten");
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(600);
+  await page.locator("#cpOpts [data-cp=trip]").click(); await page.waitForTimeout(700);
+  ok(await rp(`CX.st===2 && $("chPlus").classList.contains("ttr") && getComputedStyle(document.querySelector("#cpHead .cp-ttl")).display!=="none" && !!document.querySelector("#cpBody [data-cp=sendtr][data-trip=t_test]")`), "Reise teilen zeigt keine Reiseliste"); await shot("reise-teilen-liste");
+  await page.locator("#cpBody [data-cp=sendtr]").first().click(); await page.waitForTimeout(300);
+  ok(await rp(`[].map.call(document.querySelectorAll("#cfPop [data-ci]"), function(b){ return b.firstChild.textContent; }).join("|")`)==="Nur ansehen|Als Beobachter einladen|Als Mitreisende einladen", "Wahl beim Teilen falsch: "+await rp(`$("cfPop").textContent`));
+  await page.locator("#cfPop [data-ci='0']").click(); await page.waitForTimeout(700);
+  const v = await rp(`JSON.stringify(window.__sent[0] || {})`);
+  ok(await rp(`var m = window.__sent[0]; !!m && !!m.trip && m.trip.role==="view" && m.trip.n==="Testreise" && m.trip.dy.length > 0 && JSON.stringify(m.trip).indexOf(window.__priv) < 0 && !CX.on && window.__ups.length===0`), "Nur ansehen: Momentaufnahme falsch, Privates enthalten oder Einladung verschickt: "+v.slice(0, 300));
+  // Karte im Chat: „Ansehen“ öffnet den Bereich von unten mit dem Tagesplan
+  await rp(`chCommit = window.__cc0; var m = Object.assign({id:"mt1", from:"u_anna"}, window.__sent[0]); CHTR.mt1 = m.trip; $("chMsgs").insertAdjacentHTML("beforeend", "<div class=\\"ch-msg\\" data-mid=\\"mt1\\">"+chTripCard(m.trip, "mt1")+"</div>"); chCommit = function(cid, m){ window.__sent.push(m); return Promise.resolve(); }; true`);
+  ok(await rp(`/Öffnen|Ansehen/.test(document.querySelector("[data-mid=mt1] [data-act=chtrip]").textContent)`), "Karte ohne Knopf");
+  await rp(`chTripView(CHTR.mt1); true`); await page.waitForTimeout(400);
+  ok(await rp(`!$("catPop").hidden && /Testreise/.test($("catPop").textContent) && document.querySelectorAll("#catPop .ch-trvd li").length > 0 && $("catPop").textContent.indexOf(window.__priv) < 0`), "Ansicht der geteilten Reise falsch"); await shot("reise-teilen-ansicht"); await rp(`closeCatPop(); true`); await shot("reise-teilen-karte");
+  await rp(`closeCatPop(); true`);
+  // Als Beobachter einladen: invites + viewInvites mit der E-Mail der Freundin, Karte mit Rolle
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(600);
+  await page.locator("#cpOpts [data-cp=trip]").click(); await page.waitForTimeout(600);
+  await page.locator("#cpBody [data-cp=sendtr]").first().click(); await page.waitForTimeout(300);
+  await page.locator("#cfPop [data-ci='1']").click(); await page.waitForTimeout(800);
+  ok(await rp(`var u = (window.__ups[0] || {}).u || {}; window.__ups.length===1 && window.__ups[0].id==="t_test" && JSON.stringify(u.invites)==='{"u":["anna@x.de"]}' && JSON.stringify(u.viewInvites)==='{"u":["anna@x.de"]}' && window.__sent[1] && window.__sent[1].trip.role==="viewer" && !window.__sent[1].trip.dy && META.t_test.invites.indexOf("anna@x.de") > -1`), "Beobachter-Einladung falsch: "+await rp(`JSON.stringify(window.__ups)+" "+JSON.stringify((window.__sent[1]||{}).trip||{}).slice(0, 120)`));
+  // Nicht Admin: nur ansehen und Beobachter; ohne Freundschaft nur ansehen
+  await rp(`META.t_test.owner = "u_x"; true`);
+  await rp(`cxTripAsk("t_test"); true`); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#cfPop [data-ci]").length===2 && /nur Admins/.test($("cfPop").textContent)`), "Ohne Admin-Recht wird „Mitreisende einladen“ angeboten");
+  await rp(`$("cfPop").querySelector(".cf-no").click(); FR.friends = []; cxTripAsk("t_test"); true`); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#cfPop [data-ci]").length===1 && /befreundet/.test($("cfPop").textContent)`), "Ohne Freundschaft wird eingeladen");
+  await rp(`$("cfPop").querySelector(".cf-no").click(); cxClose(true); chCommit = window.__cc0; closeChPage(); delete META.t_test; true`);
+});
 await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);

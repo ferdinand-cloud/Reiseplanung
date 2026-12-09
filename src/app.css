@@ -8406,6 +8406,19 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .cp-q input{flex:1;min-width:0;border:0;background:none;font:400 16px/1 var(--f-ui,inherit);color:var(--ink);outline:0}
 .cp-none{padding:18px 20px;text-align:center}
 #chView .ch-att.on{color:var(--accent)}
+.cp-ttl{display:none;font:600 16px/1 var(--f-ui,inherit);color:var(--ink)}
+.cp.ttr .cp-seg{display:none}
+.cp.ttr .cp-ttl{display:block}
+.ch-tr .ch-plimg{aspect-ratio:16/9;object-fit:cover}
+.ch-trr{display:block;margin-top:2px;color:var(--accent)!important;font-weight:500}
+.ch-trv .ch-trvimg{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;margin:4px 0 10px}
+.ch-trvm{margin:0;font:600 14px/1.3 var(--f-ui,inherit);color:var(--ink)}
+.ch-trvz{margin:2px 0 8px;font:400 13.5px/1.3 var(--f-ui,inherit);color:var(--muted)}
+.ch-trvd{padding:10px 0 2px;box-shadow:0 -.5px 0 var(--hair) inset}
+.ch-trvd b{font:600 13px/1.2 var(--f-ui,inherit);color:var(--muted)}
+.ch-trvd ol{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:6px}
+.ch-trvd li{display:flex;align-items:center;gap:8px;font:400 15px/1.25 var(--f-ui,inherit)}
+.ch-trvd .cic{flex:0 0 22px;width:22px;height:22px}
 @media (prefers-reduced-motion: reduce){ .cp,.cp-body,.cp-dim,.cp-opts,.cp-head,.cp-seg i{transition:none!important} }
 
 /* Profil › Freunde im Design „Helles Glas“ (Ferdinand 09.12.2026): Kopf = Hinzufügen links · Umschalter Freunde | Gruppen mittig · × rechts,

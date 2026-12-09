@@ -22,7 +22,7 @@ function cxEls(){ var p = $("chPlus"); if(p) return p;
   p.innerHTML = "<div class=\"cp-grip\" aria-hidden=\"true\"></div>"+
     "<div class=\"cp-opts\" id=\"cpOpts\">"+CXOPT.map(function(o){ return "<button type=\"button\" class=\"cp-o\" data-cp=\""+o[0]+"\"><span class=\"cp-oc\">"+cxIc(o[2])+"</span><span class=\"cp-ot\">"+o[1]+"</span></button>"; }).join("")+"</div>"+
     "<div class=\"cp-head\" id=\"cpHead\"><div class=\"cp-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-cp=\"tab-ph\">Fotos</button><button type=\"button\" role=\"tab\" data-cp=\"tab-pl\">Orte</button><i aria-hidden=\"true\"></i></div>"+
-      "<button type=\"button\" class=\"cp-x\" data-cp=\"x\" aria-label=\"Schließen\">×</button></div>"+
+      "<b class=\"cp-ttl\">Reise teilen</b><button type=\"button\" class=\"cp-x\" data-cp=\"x\" aria-label=\"Schließen\">×</button></div>"+
     "<div class=\"cp-body\" id=\"cpBody\"></div><input type=\"file\" id=\"cpCam\" accept=\"image/*\" capture=\"environment\" hidden>";
   // fester Rahmen (Abstand zum Rand wie WhatsApp, unten abgerundet): schneidet das Panel unten ab, das Panel gleitet darin nur per transform
   var cl = document.createElement("div"); cl.id = "cpClip"; cl.className = "cp-clip"; cl.appendChild(p); document.body.appendChild(cl);
@@ -63,7 +63,7 @@ function cxSet(st, opt){ opt = opt || {}; var p = cxEls();
   if(st===3) $("cpBody").scrollTop = 0; }
 function cxOpen(){ if(CX.on || !(chOpen || chNewOn)) return; var p = cxEls(), el = $("chView");
   if(chDraft && chDraft.al){ toast("Erst die gewählten Fotos schicken oder entfernen", false); return; }
-  CX.q = ""; CX.tab = CX.tab || "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure(); cxPr(0, 0);
+  CX.q = ""; CX.tab = CX.tab && CX.tab!=="tr" ? CX.tab : "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure(); cxPr(0, 0);
   var typ = chTyping(); CX.on = true; CX.st = 1; document.body.classList.add("cp-on");
   // Tastatur offen: Panel steht sofort an seiner Stelle, die Tastatur fährt darüber weg (wie WhatsApp); sonst fährt es mit 1050 px/s hoch
   cxPut(typ ? cxY(1) : cxY(0), 0); void p.offsetWidth; if(!typ) cxPut(cxY(1), cxDur(CX.h[1]));
@@ -88,7 +88,8 @@ function cxDimTap(e){ var i = $("chIn"), r = i && i.getBoundingClientRect(), inF
 /* ---------- Inhalt ---------- */
 function cxFill(){ var p = $("chPlus"); if(!p) return;
   p.querySelectorAll(".cp-seg [role=tab]").forEach(function(b){ b.setAttribute("aria-selected", String(b.getAttribute("data-cp")==="tab-"+CX.tab)); });
-  p.classList.toggle("tpl", CX.tab==="pl");
+  p.classList.toggle("tpl", CX.tab==="pl"); p.classList.toggle("ttr", CX.tab==="tr");
+  if(CX.tab==="tr"){ $("cpBody").innerHTML = cxTripsHTML(); CX.ftab = "tr"; cxThumbs(); return; }
   $("cpBody").innerHTML = CX.tab==="pl" ? (p.classList.contains("st3") ? "<div class=\"cp-q\"><span class=\"gs-box\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"cpQ\" placeholder=\"Orte in deinen Reisen suchen\" autocomplete=\"off\" value=\""+esc(CX.q)+"\"></span></div>" : "")+"<div id=\"cpList\"></div>" : cxPhotosHTML();
   CX.ftab = CX.tab; if(CX.tab==="pl") cxList(); else cxThumbs(); }
 // Fotos: nur laden, was im Panel sichtbar ist (bzw. gleich darunter), und erst nach dem Hochfahren; dekodiert wird abseits des
@@ -149,7 +150,82 @@ function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); 
   if(a==="cam"){ $("cpCam").click(); return; }
   if(a==="poll"){ var rc = CH.byId[chOpen] && CH.byId[chOpen].trip; cxClose(); if(rc) rcSlotPollAsk(); else chPollNew(); return; }
   if(a==="live"){ cxClose(true); cxLive(); return; }
-  if(a==="trip" || a==="contact" || a==="doc"){ toast(({trip:"Reise teilen", contact:"Kontakt teilen", doc:"Dokumente schicken"})[a]+" ist noch nicht verfügbar", false); return; } }
+  if(a==="trip"){ cxSet(2, {tab:"tr"}); return; }
+  if(a==="sendtr"){ cxTripAsk(t.getAttribute("data-trip")); return; }
+  if(a==="contact" || a==="doc"){ toast(({contact:"Kontakt teilen", doc:"Dokumente schicken"})[a]+" ist noch nicht verfügbar", false); return; } }
+/* ---------- Reise teilen (Ferdinand 09.12.2026): alle Reisen, in denen ich mitreise; beim Teilen wählen: nur ansehen · als Beobachter · als Mitreisende einladen.
+   Nur ansehen = Momentaufnahme ohne Privates (pubOf) in der Nachricht; Einladen nutzt die vorhandenen Einladungen (invites/viewInvites, Regeln wie in den
+   Reise-Einstellungen: Beobachter darf jede Mitreisende einladen, Mitreisende nur Besitzer/Admins). */
+function cxTrips(){ var me = acct.user && acct.user.uid;
+  return Object.keys(S.trips).filter(function(id){ var t = S.trips[id], m = META[id]; return t && !t.ziel && !t.seed && !isViewerOf(id) && !(m && m.deleted) && !(m && me && (m.members||[]).indexOf(me) < 0); })
+    .sort(function(a, b){ return (b===S.cur) - (a===S.cur) || String(S.trips[b].start||"").localeCompare(String(S.trips[a].start||"")); }); }
+function cxTripSub(t){ return [parseD(t.start) && parseD(t.end) ? rangeLabel(t.start, t.end) : "", (t.orte||[]).map(function(o){ return o.n; }).slice(0, 3).join(", ")].filter(Boolean).join(" · "); }
+function cxTripsHTML(){ var L = cxTrips();
+  if(!L.length) return "<p class=\"note cp-none\">Noch keine Reise zum Teilen.</p>";
+  return "<div class=\"cp-isl\">"+L.map(function(id){ var t = S.trips[id], cv = cxCoverPh(id);
+    return "<button type=\"button\" class=\"cp-pl\" data-cp=\"sendtr\" data-trip=\""+esc(id)+"\">"+(cv ? "<span class=\"cp-pt\"><img data-cvth=\""+esc(cv)+"\" alt=\"\" decoding=\"async\"></span>" : "<span class=\"cp-pt ico\">"+ic("trip")+"</span>")+
+      "<span class=\"cp-plt\"><b>"+esc(t.name || "Reise")+"</b><small>"+esc(cxTripSub(t) || "Ohne Datum")+"</small></span></button>"; }).join("")+"</div>"; }
+// Titelbild nur, wenn es nicht privat ist
+function cxCoverPh(id){ var t = S.trips[id], ph = tripCover(id); if(!ph || !t) return null; var pv = pubOf(t), ok = false;
+  Object.keys(pv.photos||{}).forEach(function(k){ if((pv.photos[k]||[]).indexOf(ph) > -1) ok = true; }); return ok ? ph : null; }
+// Empfänger des offenen Chats mit E-Mail (nur Freunde haben eine) – null, wenn einer fehlt
+function cxRcpts(){ var me = acct.user && acct.user.uid, c = CH.byId[chOpen], us = c && c.members ? c.members : [chPartner(chOpen)];
+  us = us.filter(function(u){ return u && u!==me; }); if(!us.length) return null;
+  var out = us.map(function(u){ var f = (FR.friends||[]).filter(function(x){ return x.uid===u; })[0]; return f && f.email ? {uid:u, mail:String(f.email).toLowerCase()} : null; });
+  return out.every(Boolean) ? out : null; }
+function cxTripAsk(tid){ var t = S.trips[tid]; if(!t) return; var m = META[tid], me = acct.user && acct.user.uid, rc = cxRcpts();
+  var ed = !!(m && me && !isViewerOf(tid)), adm = !!(m && me && (m.owner===me || isAdminOf(tid)));
+  var opts = [{lbl:"Nur ansehen", sub:"Titelbild, Daten, Ziele und Tagesplan, ohne Privates", fn:function(){ cxTripSend(tid, "view"); }}];
+  if(ed && rc) opts.push({lbl:"Als Beobachter einladen", sub:"Sieht die Reise und kann kommentieren", fn:function(){ cxTripSend(tid, "viewer"); }});
+  if(adm && rc) opts.push({lbl:"Als Mitreisende einladen", sub:"Kann die Reise mitplanen", fn:function(){ cxTripSend(tid, "member"); }});
+  var why = !m ? "" : !rc ? "Einladen geht nur, wenn alle in diesem Chat mit dir befreundet sind." : !adm ? "Als Mitreisende einladen können nur Admins der Reise." : "";
+  askChoice("„"+(t.name || "Reise")+"“ teilen", why, opts); }
+// Momentaufnahme ohne Privates: Name, Zeitraum, Ziele, Tage mit Orten (nur bei „ansehen“), Titelbild klein
+function cxTripObj(tid, role){ var t = S.trips[tid], pv = pubOf(t), o = {id:gidFor(tid), n:t.name || "Reise", role:role};
+  if(parseD(t.start) && parseD(t.end)) o.rg = rangeLabel(t.start, t.end);
+  o.ot = (t.orte||[]).map(function(x){ return x.n; }).filter(Boolean).slice(0, 8);
+  var dy = [], k = t.start, i = 0;
+  if(parseD(t.start) && parseD(t.end)) while(k <= t.end && i < 40){ var d = parseD(k), L = ((pv.order||{})[k] || []).map(function(pid){ return (pv.places||{})[pid]; }).filter(function(p){ return p && p.n; });
+    dy.push({l:"Tag "+(i+1)+" · "+WD[d.getUTCDay()]+" "+shortD(k), p:L.slice(0, 15).map(function(p){ return {n:String(p.n).slice(0, 80), c:p.c || ""}; })}); k = addD(k, 1); i++; }
+  o.nd = dy.length; o.np = Object.keys(pv.places||{}).filter(function(pid){ var p = pv.places[pid]; return p && p.k!=="hotel" && p.k!=="slot" && !p.of; }).length;
+  if(role==="view") o.dy = dy.filter(function(x){ return x.p.length; });
+  var cv = cxCoverPh(tid); return cv ? recThumb(cv).then(function(th){ if(th) o.th = th; return o; }, function(){ return o; }) : Promise.resolve(o); }
+function cxTripSend(tid, role){ var m = META[tid], me = acct.user && acct.user.uid, cid = chOpen; if(!me || !cid) return;
+  var inv = Promise.resolve();
+  if(role!=="view"){ var rc = cxRcpts() || [], mails = rc.filter(function(r){ return !m || (m.members||[]).indexOf(r.uid) < 0; }).map(function(r){ return r.mail; });
+    if(mails.length && window.firebase && window.firebase.firestore){ var FV = window.firebase.firestore.FieldValue, u = {invites:FV.arrayUnion.apply(FV, mails)};
+      u.viewInvites = role==="viewer" ? FV.arrayUnion.apply(FV, mails) : FV.arrayRemove.apply(FV, mails);
+      inv = tripRef(gidFor(tid)).update(u).then(function(){ if(m){ m.invites = (m.invites||[]).concat(mails.filter(function(x){ return (m.invites||[]).indexOf(x) < 0; }));
+        m.viewInvites = (m.viewInvites||[]).filter(function(x){ return mails.indexOf(x) < 0; }).concat(role==="viewer" ? mails : []); } }); } }
+  inv.then(function(){ return cxTripObj(tid, role); }).then(function(o){ cxClose(); var msg = {from:me, t:"", at:Date.now(), trip:o};
+    chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); },
+    function(e){ toast("Einladen fehlgeschlagen: "+((e && e.message) || "keine Berechtigung"), false); }); }
+/* Karte im Chat + Antippen */
+var CHTR = {};
+function chTripCard(tr, key){ var me = acct.user && acct.user.uid, lid = chTripLocal(tr), inv = tr.role==="viewer" || tr.role==="member";
+  var lbl = lid && !(inv && chTripInv(tr)) ? "Öffnen" : inv ? "Einladung ansehen" : "Ansehen";
+  return "<div class=\"ch-pl ch-tr\">"+(tr.th ? "<img class=\"ch-plimg\" src=\""+esc(tr.th)+"\" alt=\"\">" : "")+
+    "<div class=\"ch-plb\"><div class=\"ch-pln\"><span class=\"cic\">"+ic("trip")+"</span><b>"+esc(tr.n || "Reise")+"</b></div>"+
+    "<small>"+esc([tr.rg, tr.nd ? tr.nd+(tr.nd===1 ? " Tag" : " Tage") : "", (tr.ot||[]).slice(0, 3).join(", ")].filter(Boolean).join(" · "))+"</small>"+
+    (inv ? "<small class=\"ch-trr\">"+(tr.role==="member" ? "Einladung zum Mitplanen" : "Einladung als Beobachter")+"</small>" : "")+
+    "<div class=\"ch-pla\"><button type=\"button\" class=\"btn s\" data-act=\"chtrip\" data-k=\""+key+"\">"+lbl+"</button></div></div></div>"; }
+function chTripLocal(tr){ return Object.keys(S.trips).filter(function(id){ return id===tr.id || gidFor(id)===tr.id; })[0] || ""; }
+function chTripInv(tr){ return (typeof INVITES!=="undefined" ? INVITES : []).filter(function(x){ return x.id===tr.id; })[0] || null; }
+function chTripTap(k){ var tr = CHTR[k]; if(!tr) return; var lid = chTripLocal(tr), iv = chTripInv(tr);
+  if(iv && tr.role!=="view"){ askChoice("Einladung zu „"+(tr.n || "Reise")+"“", iv.viewer ? "Als Beobachter siehst du die Reise und kannst kommentieren." : "Als Mitreisende planst du die Reise mit.",
+    [{lbl:"Annehmen", fn:function(){ invAccept(tr.id); }}, {lbl:"Ablehnen", cls:"cf-del", fn:function(){ invDecline(tr.id); }}]); return; }
+  if(lid){ chiTrip(lid); return; }
+  if(tr.dy || tr.role==="view"){ chTripView(tr); return; }
+  toast("Diese Einladung gilt nicht mehr", false); }
+// „Nur ansehen“: Bereich von unten mit der Momentaufnahme
+function chTripView(tr){ var cp = $("catPop");
+  cp.innerHTML = "<div class=\"pop-card ch-trv\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise\"><div class=\"pop-head\"><h4>"+esc(tr.n || "Reise")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
+    (tr.th ? "<img class=\"ch-trvimg\" src=\""+esc(tr.th)+"\" alt=\"\">" : "")+
+    "<p class=\"ch-trvm\">"+esc([tr.rg, tr.nd ? tr.nd+(tr.nd===1 ? " Tag" : " Tage") : "", tr.np ? tr.np+(tr.np===1 ? " Ort" : " Orte") : ""].filter(Boolean).join(" · "))+"</p>"+
+    ((tr.ot||[]).length ? "<p class=\"ch-trvz\">"+esc(tr.ot.join(" · "))+"</p>" : "")+
+    ((tr.dy||[]).length ? (tr.dy).map(function(d){ return "<div class=\"ch-trvd\"><b>"+esc(d.l)+"</b><ol>"+d.p.map(function(p){ return "<li><span class=\"cic\" style=\"--cc:"+catCol(p.c)+"\">"+icon(p.c)+"</span>"+esc(p.n)+"</li>"; }).join("")+"</ol></div>"; }).join("") : "<p class=\"note\">Noch keine Orte im Tagesplan.</p>")+
+    "</div>";
+  cp.hidden = false; }
 // Reisechat: Abstimmung über eine Frage oder über die Alternativen eines Platzhalters
 function rcSlotPollAsk(){ var b = document.querySelector("#chView .ch-att"); jpPopover("chplus", b, "<button type=\"button\" data-act=\"chpoll\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Neue Abstimmung</span></button><button type=\"button\" data-act=\"rcslots\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Platzhalter abstimmen</span></button>", "chplus"); }
 // Live-Standort: in die Kartenansicht, Karten-Menü mit „Freunde auf der Karte“ › „Mein Standort teilen“ (Funktion seit v839)

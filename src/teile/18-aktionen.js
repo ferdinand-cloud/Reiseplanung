@@ -1135,6 +1135,7 @@ document.addEventListener("click", function(e){
     case "catpop": openCatPop(); break;
     case "dcat": draft.c = t.getAttribute("data-cat"); closeCatPop(); renderSheet(); var cb = document.querySelector("[data-act=catpop]"); if(cb) cb.focus(); break;
     case "catclose": closeCatPop(); break;
+    case "chtrip": chTripTap(t.getAttribute("data-k")); break;
     case "viaedit": closeCatPop(); startViaPick(parseInt(t.getAttribute("data-leg"), 10)); break;
     case "viaclear": closeCatPop(); var vlp = dayLegs(cur)[parseInt(t.getAttribute("data-leg"), 10)]; if(vlp){ setLegVia(vlp[0], vlp[1], []); renderSheet(); scheduleOverlay(); toast("Wegpunkte entfernt", false); } break;
     case "viamovepick": openViaMove2(parseInt(t.getAttribute("data-leg"), 10), parseInt(t.getAttribute("data-vi"), 10)); break;

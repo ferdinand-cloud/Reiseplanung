@@ -101,7 +101,7 @@ Reihenfolge beim Hochladen: **erst Datei, dann** Dokument `photos/{fotoId}` mit 
 | Pfad | Felder |
 |---|---|
 | `chats/{chatId}` | `members` (uid[]), `names` (uid → Name), `at`, `last {t, from, at, place, ph}`, `typ`; Gruppen zusätzlich `grp: true`, `name`, `admin`; Reisechat zusätzlich `trip`; `pin`, `ev` |
-| `chats/{chatId}/msgs/{id}` | `from`, `at`, `t` (Text) und je nach Art: `al` (Fotos), `img`, `photo`, `place`, `day`, `poll`, `sys {k, n}`, `re` (Antwort auf), `fwd`, `rx` (Reaktionen je uid), `pv` (Stimmen je uid) |
+| `chats/{chatId}/msgs/{id}` | `from`, `at`, `t` (Text) und je nach Art: `al` (Fotos), `img`, `photo`, `place`, `day`, `poll`, `trip` (geteilte Reise: `id`, `n`, `role` view/viewer/member, `rg`, `ot`, `nd`, `np`, `th`, bei view `dy` [{l, p:[{n, c}]}] ohne Privates; Einladung selbst über `trips.invites`), `sys {k, n}`, `re` (Antwort auf), `fwd`, `rx` (Reaktionen je uid), `pv` (Stimmen je uid) |
 | `chats/{chatId}/rd/{uid}` | `r` (gelesen bis, ms, Ganzzahl) – Lesebestätigung, nur gegenseitig sichtbar |
 | `chread/{uid}` | `m` (chatId → gelesen bis) – privat |
 | `chcfg/{uid}/c/{chatId}` | `mute`, `clr`, `del`, `hide`, `look` – persönliche Einstellungen, privat |
