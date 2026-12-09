@@ -12093,6 +12093,37 @@ await test("Leiste: erneutes Antippen eines Knopfs bleibt auf der Seite (kein Sp
   ok(await rp(`!profOpen && !lsPage && !dcPage && !gsPage && !chPage && !ntPage`), "Karten-Knopf schließt die Seiten nicht");
 });
 
+await test("Leiste antippen: Glaslinse wie iOS 26 (Kapsel bläht sich auf, gleitet unter den Finger, schrumpft zurück); erneut antippen = Startansicht (Karte: alles zu, Ausschnitt bleibt; Profil: erster Reiter, oben)", async () => {
+  await seed();
+  ok(await rp(`document.body.classList.contains("k2e")`), "Leiste unten nicht aktiv");
+  // Drücken auf „Profil“: Linse unter dem Finger, größer, Glasschicht sichtbar
+  const b = await page.locator("#tbProf").boundingBox();
+  await page.mouse.move(b.x + b.width/2, b.y + b.height/2); await page.mouse.down();
+  await page.waitForFunction(() => { const p = document.getElementById("tbPill").getBoundingClientRect(), t = document.getElementById("tbProf").getBoundingClientRect(); return Math.abs((p.left + p.width/2) - (t.left + t.width/2)) < 3; }, null, {timeout:2500}).catch(() => {});
+  await page.waitForTimeout(250);
+  const L = await page.evaluate(() => { const bar = document.getElementById("tabbar"), p = document.getElementById("tbPill"), t = document.getElementById("tbProf"), pr = p.getBoundingClientRect(), tr = t.getBoundingClientRect();
+    return {on:bar.classList.contains("tlens"), dx:Math.abs((pr.left + pr.width/2) - (tr.left + tr.width/2)), k:pr.width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth), glas:getComputedStyle(p, "::after").opacity, bar:getComputedStyle(bar).transform}; });
+  ok(L.on && L.dx < 3, "Linse nicht unter dem gedrückten Punkt: "+JSON.stringify(L));
+  ok(L.k > 1.1, "Linse nicht aufgebläht: "+L.k.toFixed(2));
+  ok(+L.glas > .9, "Glasschicht der Linse nicht sichtbar");
+  await page.mouse.up(); await page.waitForTimeout(900);
+  ok(await rp(`profOpen && !$("tabbar").classList.contains("tlens")`), "Nach dem Loslassen: Profil nicht offen oder Linse bleibt");
+  await page.waitForFunction(() => { const p = document.getElementById("tbPill"), bar = document.getElementById("tabbar"); return Math.abs(p.getBoundingClientRect().width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth) - 1) < .02; }, null, {timeout:3000}).catch(() => {});
+  const k1 = await page.evaluate(() => { const p = document.getElementById("tbPill"), bar = document.getElementById("tabbar"); return {k:p.getBoundingClientRect().width / p.offsetWidth / (bar.getBoundingClientRect().width / bar.offsetWidth), s:getComputedStyle(p).getPropertyValue("--s"), cls:bar.className, tr:getComputedStyle(p).transform, btr:getComputedStyle(bar).transform}; });
+  ok(Math.abs(k1.k - 1) < .02, "Linse schrumpft nicht zurück: "+JSON.stringify(k1));
+  // erneut antippen (Profil): erster Reiter, nach oben
+  await rp(`profTab = "welt"; renderProfile(); var e = $("profView"); e.insertAdjacentHTML("beforeend", "<div class=tsPad style=height:3000px></div>"); e.scrollTop = 500; true`);
+  await page.locator("#tbProf").click(); await page.waitForTimeout(900);
+  ok(await rp(`profOpen && profTab==="mine" && $("profView").scrollTop===0`), "Erneut antippen: Profil nicht auf Startansicht (Reiter "+await rp(`profTab`)+", oben "+await rp(`$("profView").scrollTop`)+")");
+  // Karte: Ortskarte + Tagesplan offen → erneut antippen schließt alles, Ausschnitt bleibt
+  await page.locator("#tbMap").click(); await page.waitForTimeout(600);
+  await rp(`setSheet("mid"); select("p1"); true`); await page.waitForTimeout(1200);
+  const c0 = await rp(`JSON.stringify([map.getZoom().toFixed(4), map.getCenter().lng.toFixed(6), map.getCenter().lat.toFixed(6)])`);
+  await page.locator("#tbMap").click(); await page.waitForTimeout(1200);
+  ok(await rp(`!sel && $("card").hidden && sheetState==="min" && $("srchPop").hidden`), "Erneut antippen (Karte): nicht alles zu ("+await rp(`JSON.stringify({sel:sel, sh:sheetState})`)+")");
+  ok(await rp(`JSON.stringify([map.getZoom().toFixed(4), map.getCenter().lng.toFixed(6), map.getCenter().lat.toFixed(6)])`)===c0, "Erneut antippen (Karte): Ausschnitt bewegt sich");
+});
+
 await test("Empfehlungen: gemeinsame Reise – nur wer veröffentlicht hat, gibt den Ort als eigene Empfehlung weiter", async () => {
   await seed();
   // Mitreisende(r) in einer fremden Reise: Ort p4 von „u_owner“ veröffentlicht, p5 von mir, p1 alt (1) → zählt für den Besitzer

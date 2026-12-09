@@ -8179,6 +8179,18 @@ body.dcfull #dcView .dc-fs{top:calc(env(safe-area-inset-top,0px) + 8px)}
 body.dcfull #dcView .dc-pn{top:calc(env(safe-area-inset-top,0px) + 12px)}
 body.dcfull #dcView .dc-info,body.dcfull #dcView .dc-side{bottom:calc(var(--sab) + 16px)}
 body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
+
+/* Leiste antippen: Auswahl-Kapsel wird zur Glaslinse (Ferdinand 09.12.2026, Punkt 4, wie iOS 26 / WhatsApp). Linse = eigene Glasschicht (::after)
+   per opacity, Größe per transform (--s) mit der Feder-Kurve; Lage gleitet mit der Apple-Kurve. Regel BEWEGUNG.md Block 4 Nr. 4. */
+.tbpill::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .2s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,.32)),color-mix(in srgb,var(--ink) 5%,transparent);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 2px rgba(0,0,0,.08),0 8px 22px rgba(0,0,0,.18)}
+:root[data-theme="dark"] .tbpill::after{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.4)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .tbpill::after{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px rgba(0,0,0,.4)} }
+.tabbar.tlens .tbpill{--s:1.18;transition:transform .3s cubic-bezier(.34,1.3,.64,1),opacity .2s}
+.tabbar.tlens .tbpill::after{opacity:1}
+@media (prefers-reduced-motion: reduce){ .tabbar.tlens .tbpill{--s:1} }
+.tabbar.drag.tlens .tbpill{--s:1.16;transition:width .2s,opacity .2s}
 /*@@ ende @@*/
 </style>
 </head>
@@ -29243,8 +29255,8 @@ document.addEventListener("click", function(e){
       openSearch(true, cur); break;
     case "srslot": var sdk = srch.day || cur; closeSearch(); slotOpenNew(sdk); break; // Platzhalter aus „Ort hinzufügen“
     case "srchopen": if(!$("srchPop").hidden){ closeSearch(); break; } closeMenus(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); openSearch(); break;
-    case "navmap": closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
-    case "navchat": if(chPage && !chOpen && !chNewOn) pageTop("chView"); else openChPage(); break;
+    case "navmap": if(!profOpen && !ntPage && !lsPage && !dcPage && !gsPage && !chPage && !PL.open){ tbHome("map"); break; } closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus(); break;
+    case "navchat": if(chPage && !chOpen && !chNewOn) tbHome("chView"); else openChPage(); break;
     case "cbnsend": chBanSend(); break;
     case "chopen": chOpenConv(t.getAttribute("data-v")); break;
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
@@ -29343,7 +29355,7 @@ document.addEventListener("click", function(e){
     case "chphfull": chPhFull(t.getAttribute("data-k")); break;
     case "chplph": chPlGal(t.getAttribute("data-k")); break;
     case "chshareto": chShareTo(t.getAttribute("data-uid"), t.getAttribute("data-pid")); break;
-    case "navsrch": if(gsPage) pageTop("gsView"); else openGsPage(); break;
+    case "navsrch": if(gsPage) tbHome("gsView"); else openGsPage(); break;
     case "gstrip": closeGsPage(); var gtr = t.getAttribute("data-trip"); if(S.trips[gtr] && gtr!==S.cur){ grpSel = ""; S.cur = gtr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "gsplace": closeGsPage(); closeProfile(); var gpt = t.getAttribute("data-trip"), gpp = t.getAttribute("data-pid");
       if(S.trips[gpt] && gpt!==S.cur){ grpSel = ""; S.cur = gpt; save(); tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); }
@@ -29351,7 +29363,7 @@ document.addEventListener("click", function(e){
     case "gsrec": closeGsPage(); openDcPage(); break;
     case "rvopen": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel){ poiRv = poiRv===rvTab ? "" : rvTab; renderCard(); break; } if(sel && P(sel)){ openJPop(sel, dayOf(sel) || ""); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"start", behavior: reduceMotion ? "auto" : "smooth"}); }, 120); } break;
     case "rvtab": rvTab = t.getAttribute("data-v"); if(sel==="poi" && poiSel && !(jp && $("jPop") && !$("jPop").hidden)){ poiRv = rvTab; renderCard(); break; } renderJPop(); setTimeout(function(){ var r = document.querySelector("#jPop .rvsec"); if(r) r.scrollIntoView({block:"nearest"}); }, 0); break;
-    case "navdisc": if(dcPage) pageTop("dcView"); else openDcPage(); break;
+    case "navdisc": if(dcPage) tbHome("dcView"); else openDcPage(); break;
     case "dcsrc": dcSrc = t.getAttribute("data-v"); lsSet("rp-dcsrc", dcSrc); closeJpMore(); renderDc(); break;
     case "dcsrcpick": dcSrcMenu(t); break;
     case "dcreport": dcReport(t.getAttribute("data-k")); break;
@@ -29442,7 +29454,7 @@ document.addEventListener("click", function(e){
     case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); if(ntk==="chat") pushPrefSave(); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
-    case "navlist": if(lsPage) pageTop("lsView"); else openLsPage(); break;
+    case "navlist": if(lsPage) tbHome("lsView"); else openLsPage(); break;
     case "lstrippick": if(k2() && $("tripMenu")){ var lsto = $("tripMenu").hidden; closeJpMore(); closeMenus(); if(lsto){ tmPick = false; tmQ = ""; $("tripMenu").innerHTML = tmHTML(); tmPh(); $("tripMenu").hidden = false; t.setAttribute("aria-expanded", "true"); placeFloating(); } } else lsTripMenu(t); break; // wie auf der Karte: dasselbe Reise-Menü als Bereich von unten (Ferdinand 07.12.)
     case "lsttab": lsTmTab = t.getAttribute("data-k"); lsTmQ = ""; lsTmRefresh(); break;
     case "scopepop": scopePop(t.getAttribute("data-k"), t.getAttribute("data-ctx")); break;
@@ -29465,7 +29477,7 @@ document.addEventListener("click", function(e){
     case "lsopen": var lop = t.getAttribute("data-pid"); if(P(lop)) openJPop(lop, dayOf(lop) || ""); break;
     case "lsday": closeLsPage(); var lsd = t.getAttribute("data-day"); if(dayByKey(lsd)){ cur = lsd; tab = "day"; renderAll(); fitDay(); } break;
     case "lsph": var lpid = t.getAttribute("data-pid"); if(P(lpid)){ openJPop(lpid, dayOf(lpid) || "", t.getAttribute("data-ph")); if(jp) jp.ret = "list"; } break;
-    case "navprof": if(profOpen) pageTop("profView"); else openProfile(); break;
+    case "navprof": if(profOpen) tbHome("profView"); else openProfile(); break;
     case "navpick":
       var npT = null, npX = "";
       if(t.hasAttribute("data-sub")){ var nst = TRANSIT.stations[+t.getAttribute("data-sub")]; if(nst){ npT = subLL(nst); npT.n = nst[0]; npX = "nosub"; } }
@@ -31588,6 +31600,29 @@ function sbSync(){
   var ed = document.createElement("div"); ed.id = "nbEdge"; ed.setAttribute("aria-hidden", "true"); var shw = sheet.closest(".sheetclip") || sheet; shw.parentNode.insertBefore(ed, shw);
   nbSync();
 })();
+
+/* Leiste antippen (Ferdinand 09.12.2026, Punkt 4, Entwurf „Glaslinse wie iOS 26“): Beim Drücken bläht sich die Auswahl-Kapsel (#tbPill) zur
+   Glaslinse auf und gleitet federnd unter den gedrückten Punkt; beim Loslassen schrumpft sie zurück. Ist der Punkt schon offen, pulst die Linse
+   an Ort und Stelle. Nur transform/opacity (Regel 1 Nr. 5), nie transform auf .tabbar selbst (dort liegt scale(.8) für klein, Regel 6 Nr. 7).
+   Keine Vibration (Regel 1 Nr. 9). */
+(function(){
+  var bar = $("tabbar"); if(!bar) return; var pid = null, offT = 0;
+  function lensOff(){ clearTimeout(offT); offT = setTimeout(function(){ bar.classList.remove("tlens"); if(typeof tbPillSync==="function") tbPillSync(); }, 140); }
+  bar.addEventListener("pointerdown", function(e){ if(e.button > 0 || reduceMotion) return; var b = e.target.closest && e.target.closest(".tb"), pill = $("tbPill");
+    if(!b || !pill || !pill.classList.contains("ready")) return; pid = e.pointerId; clearTimeout(offT);
+    pill.style.width = b.offsetWidth+"px"; pill.style.setProperty("--x", b.offsetLeft+"px"); bar.classList.add("tlens"); });
+  var up = function(e){ if(pid===null || e.pointerId!==pid) return; pid = null; lensOff(); };
+  bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
+  bar.addEventListener("pointerleave", up);
+})();
+/* Erneutes Antippen eines offenen Punkts (Ferdinand 09.12.2026): zur Startansicht dieses Bereichs und nach oben scrollen.
+   Karte: alles Offene schließen (Ortskarte, Tagesplan-Bereich, Suche, Menüs), der Kartenausschnitt bleibt stehen (Entscheidung „Alles zu, Karte bleibt“).
+   Seiten: offene Menüs und den Filterbereich oben schließen, Profil zurück auf den ersten Reiter, dann nach oben (pageTop). */
+function tbHome(v){
+  closeMenus(); if(typeof fbClose==="function") fbClose(true);
+  if(v==="map"){ if(sel) select(null); if(!$("srchPop").hidden) closeSearch(); if(!desktop.matches && sheetState!=="min") setSheet("min"); return; }
+  if(v==="profView"){ if(typeof rspClose==="function" && RSP) rspClose(true); if(profTab!=="mine"){ profTab = "mine"; renderProfile(); } }
+  pageTop(v); }
 /*@@ src/teile/23-freunde-standort.js @@*/
 /* ---------- Standort mit Freunden teilen (Ferdinand 08.12.2026, Bauauftrag Projektdatei standort-freunde/konzept.md) ----------
    Freunde erscheinen auf der HAUPTKARTE (keine eigene Seite): Knopf „Freunde“ in der Werkzeug-Zeile des Karten-Menüs (k2Tools),
