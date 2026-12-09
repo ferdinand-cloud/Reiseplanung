@@ -39,7 +39,7 @@
 - **Eingabe springt erst nach der Tastatur nach unten** · *falsch:* auf die Höhenmeldung von iOS gewartet (kommt erst am Ende) · *richtig:* beim Verlassen des Felds sofort mitfahren · v836, heute über `kbFlip` · v940.
 - **Feld liegt unter der Tastatur (KI)** · *falsch:* erster Abgleich 320 ms nach Fokus nahm `sh-kb` weg, weil die Tastatur noch nicht offen war · *richtig:* `upd` setzt `sh-kb` selbst, Höhe gemessen; Tests Tastatur erst nach ~450 ms öffnen · v831.
 - **Lücke über der Tastatur** · *falsch:* Home-Balken-Abstand zusätzlich zur Tastaturhöhe · *richtig:* `var(--shsab,var(--sab))` · v887.
-- **Emoji-Wechsel: Feld schaukelt / geht hoch und wieder runter** · *falsch:* iOS-Zwischenwerte per `transform` nachgeführt; Seiten-Wächter setzte iOS-Scroll sofort zurück; Endlage gesetzt, während iOS selbst scrollte · *richtig:* iOS nicht stören (`KBFREE`), live ausgleichen, bei Ruhe im selben Bild übernehmen → Regel 5, Lehre dort · v938–v955.
+- **Emoji-Wechsel: Feld schaukelt / geht hoch und wieder runter / zuckt** · *falsch:* iOS-Zwischenwerte per `transform` nachgeführt; Seiten-Wächter setzte iOS-Scroll sofort zurück; Endlage gesetzt, während iOS selbst scrollte (Feld schießt um die Verschiebung über); iOS-Verschiebung live per `--cht` am ganzen Chat ausgeglichen (hinkt ein Bild nach) · *richtig:* Verschiebung mitnutzen: Chat-Höhe = sichtbare Höhe + offsetTop, nur Kopf zurück, Rest gleiten, Verschiebung merken (`rp-chkbp`) → Regel 5 Nr. 4 · *Test:* „Tastatur im Chat: Leiste und Kopf bleiben …“ 4d · v938–v960.
 
 ## 6 Scrollen und Köpfe
 - **Fester Kopf wackelt beim Überscrollen oben** · *falsch:* Kopf per Scroll-Ereignis zurückgeschoben (läuft iOS hinterher) · *richtig:* `overscroll-behavior-y:none`, `ovMark` · v833.

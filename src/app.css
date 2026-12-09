@@ -2128,7 +2128,9 @@ form.gnew{position:relative}
   body.mouse.chwide #chSide .ls-row.cur{background:var(--fill)}
 }
 /* Tippen: #chView bleibt bildschirmfüllend, nur der Inhalt folgt dem sichtbaren Bereich (Höhe/Oberkante aus chVV) */
-.chview.conv.kbt .ch-conv{flex:0 0 auto;height:var(--chh,100%);transform:translateY(var(--cht,0px))}
+/* --chh = sichtbare Höhe + iOS-Verschiebung (offsetTop): die Eingabe fährt mit der iOS-Verschiebung von selbst mit, nur Kopf/Angeheftet bleiben per --cht stehen (v960) */
+.chview.conv.kbt .ch-conv{flex:0 0 auto;height:var(--chh,100%)}
+.chview.conv.kbt .ch-conv>.ch-head,.chview.conv.kbt .ch-pin{translate:0 var(--cht,0px)}
 .chview.conv.kbt .ch-comp{padding-bottom:8px}
 body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-conv{--chhd:calc(env(safe-area-inset-top,0px) + 72px);position:relative;display:flex;flex-direction:column;height:100%;max-width:640px;width:100%;margin:0 auto;box-sizing:border-box}
@@ -2138,9 +2140,9 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-conv>.ch-head::before{content:"";position:absolute;left:0;right:0;bottom:-18px;top:calc(-1 * var(--chhd));z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   -webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
 .ch-conv>.ch-msgs,.ch-conv>.ch-newres{padding-top:calc(var(--chhd) + 60px);
-  -webkit-mask-image:linear-gradient(transparent calc(var(--chhd) + 6px),rgba(0,0,0,.2) calc(var(--chhd) + 36px),#000 calc(var(--chhd) + 62px));mask-image:linear-gradient(transparent calc(var(--chhd) + 6px),rgba(0,0,0,.2) calc(var(--chhd) + 36px),#000 calc(var(--chhd) + 62px))}
+  -webkit-mask-image:linear-gradient(transparent calc(var(--chhd) + var(--cht,0px) + 6px),rgba(0,0,0,.2) calc(var(--chhd) + var(--cht,0px) + 36px),#000 calc(var(--chhd) + var(--cht,0px) + 62px));mask-image:linear-gradient(transparent calc(var(--chhd) + var(--cht,0px) + 6px),rgba(0,0,0,.2) calc(var(--chhd) + var(--cht,0px) + 36px),#000 calc(var(--chhd) + var(--cht,0px) + 62px))}
 .ch-conv>.ch-newres + .ch-msgs{padding-top:10px;-webkit-mask-image:none;mask-image:none}
-.ch-conv>.ch-newres[hidden] + .ch-msgs{padding-top:calc(var(--chhd) + 60px);-webkit-mask-image:linear-gradient(transparent calc(var(--chhd) + 6px),rgba(0,0,0,.2) calc(var(--chhd) + 36px),#000 calc(var(--chhd) + 62px));mask-image:linear-gradient(transparent calc(var(--chhd) + 6px),rgba(0,0,0,.2) calc(var(--chhd) + 36px),#000 calc(var(--chhd) + 62px))}
+.ch-conv>.ch-newres[hidden] + .ch-msgs{padding-top:calc(var(--chhd) + 60px);-webkit-mask-image:linear-gradient(transparent calc(var(--chhd) + var(--cht,0px) + 6px),rgba(0,0,0,.2) calc(var(--chhd) + var(--cht,0px) + 36px),#000 calc(var(--chhd) + var(--cht,0px) + 62px));mask-image:linear-gradient(transparent calc(var(--chhd) + var(--cht,0px) + 6px),rgba(0,0,0,.2) calc(var(--chhd) + var(--cht,0px) + 36px),#000 calc(var(--chhd) + var(--cht,0px) + 62px))}
 .ch-conv .ch-back,.ch-conv .ch-to{background:color-mix(in srgb,var(--sheet) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.08)}
 .ch-conv .ch-back{width:40px;height:40px;flex-basis:40px}
 .ch-conv>.ch-head b{text-shadow:0 0 12px var(--sheet),0 0 4px var(--sheet)}
