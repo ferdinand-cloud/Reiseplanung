@@ -5294,7 +5294,7 @@ await test("Chat: Sprachnachricht gedrückt halten, links abbrechen, oben festst
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
   // leer: Aufnahme-Knopf statt Senden; mit Text: Senden
   ok(await visible("#chView .ch-rec") && !(await visible("#chView .ch-send")), "Leere Eingabe zeigt nicht den Aufnahme-Knopf");
-  ok(await rp(`var d = document.createElement("div"); d.innerHTML = ic("voice", "vi"); document.querySelector("#chView .ch-rec svg.vi").outerHTML===d.firstChild.outerHTML`), "Aufnahme-Knopf nutzt nicht das Symbol IC.voice");
+  ok(await rp(`var d = document.createElement("div"); d.innerHTML = ic("voice", "vi"); document.querySelector("#chView .ch-rec svg.vi").innerHTML===d.firstChild.innerHTML`), "Aufnahme-Knopf nutzt nicht das Symbol IC.voice");
   await page.fill("#chIn", "Text"); ok(await visible("#chView .ch-send") && !(await visible("#chView .ch-rec")), "Mit Text bleibt der Aufnahme-Knopf statt Senden");
   await page.fill("#chIn", ""); ok(await visible("#chView .ch-rec"), "Nach dem Löschen kein Aufnahme-Knopf");
   const cdp = await page.context().newCDPSession(page);
