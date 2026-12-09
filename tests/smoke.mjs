@@ -5352,6 +5352,8 @@ await test("Suche groß mit Tastatur (Punkte 1+2, 09.12.): Umschaltleiste und Ko
   ok(await drag("#kvSel", 40)===true, "Umschaltleiste: Ziehen nach unten verschiebt die Seite (nicht abgefangen)");
   ok(await drag("#kvSel", -40)===true, "Umschaltleiste: Ziehen nach oben verschiebt die Seite (nicht abgefangen)");
   ok(await rp(`getComputedStyle($("kvSel")).touchAction==="none"`), "Umschaltleiste ohne touch-action:none");
+  ok(await drag("#srchPop input[type=search]", 40)===true, "Textfeld: Ziehen nach unten verschiebt die Ansicht (nicht abgefangen)");
+  ok(await drag("#srchPop input[type=search]", -40)===true, "Textfeld: Ziehen nach oben verschiebt die Ansicht (nicht abgefangen)");
   // Liste mit Inhalt, mittendrin gescrollt: Ziehen bleibt normales Scrollen
   const L = await page.evaluate(() => { const c = document.querySelector("#sheet #body"); const f = document.createElement("div"); f.id = "kbpFill"; f.style.height = "2000px"; c.appendChild(f); c.scrollTop = 200; return c.scrollTop; });
   ok(L > 100, "Liste scrollt im Test nicht: "+L);
