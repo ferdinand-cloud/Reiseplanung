@@ -11321,7 +11321,7 @@ await test("Bewegung: Pop-up geht am Knopf auf, schließt sofort ohne Zucken, Se
   await click("#card [data-act=planpick]");
   ok(await rp(`!$("planPop").classList.contains("fx-in")`), "Bewegung trotz „Bewegung reduzieren“");
   await click("#planPop [data-act=plancancel]");
-  ok(await page.evaluate(() => document.getElementById("fxL").children.length)===0, "Kopie trotz „Bewegung reduzieren“");
+  ok(await page.evaluate(() => (document.getElementById("fxL") || {children:[]}).children.length)===0, "Kopie trotz „Bewegung reduzieren“");
 });
 
 await test("Bewegung: Foto fliegt aus dem Vorschaubild ins Vollbild und zurück, Ränder mit weichem Foto", async () => {
