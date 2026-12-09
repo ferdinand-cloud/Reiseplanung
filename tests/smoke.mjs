@@ -5827,6 +5827,23 @@ await test("Karten-Menü öffnet ruhig: kein Bezirke-Hinweis, Menü springt nich
   await rp(`applyNb(); closeMenus(); true`);
 });
 
+await test("Ortskarte klein, schnell nach unten gewischt: schließt direkt, ohne erst wieder hochzuspringen (Ferdinand 09.12.2026)", async () => {
+  await seed();
+  await rp(`select("p1")`); await page.waitForTimeout(1200);
+  await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(400);
+  // schneller Wisch im Seitenkontext (fester Takt), Oberkante Bild für Bild bis zum Schließen
+  const a = await page.evaluate(async () => { const c = document.getElementById("card"), rec = []; let on = true;
+    (function f(){ if(!on) return; rec.push(c.hidden ? null : c.getBoundingClientRect().top); requestAnimationFrame(f); })();
+    const y0 = c.getBoundingClientRect().top + 20, t = document.elementFromPoint(200, y0) || c, mk = (y) => new Touch({identifier:7, target:t, clientX:200, clientY:y});
+    const fire = (type, y) => t.dispatchEvent(new TouchEvent(type, {bubbles:true, cancelable:true, touches: type==="touchend" ? [] : [mk(y)], changedTouches:[mk(y)]}));
+    fire("touchstart", y0); for(let i = 1; i <= 4; i++){ await new Promise(r => setTimeout(r, 12)); fire("touchmove", y0 + 60*i/4); } fire("touchend", y0 + 60);
+    await new Promise(r => setTimeout(r, 1300)); on = false; return rec; });
+  ok(await rp(`$("card").hidden`), "Schneller Wisch schließt die kleine Ortskarte nicht");
+  const vis = a.filter(v => v!==null); let mx = -1e9, back = 0;
+  for(const v of vis){ mx = Math.max(mx, v); back = Math.max(back, mx - v); }
+  ok(back < 3, "Ortskarte springt vor dem Schließen um "+back.toFixed(0)+" px nach oben zurück");
+});
+
 await test("Reise löschen über Reisekachel › Reise-Einstellungen; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {
   await seed();
   const id = await rp(`S.cur`), nm = await rp(`T().name`);

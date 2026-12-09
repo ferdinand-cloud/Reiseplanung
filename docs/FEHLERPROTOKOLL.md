@@ -6,6 +6,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Ortskarte klein, schnell nach unten gewischt: springt erst hoch, schließt dann
+
+**Meldung:** Ferdinand 16:48 UTC (Punkt 3): Zieht man eine Ortskarte aus der kleinen Ansicht schnell nach unten, folgt sie dem Finger, springt dann aber erst wieder nach oben und schließt sich danach.
+
+**Ursache:** Gemessen (rAF, schneller Wisch): Karte fährt in ~0,2 s nach unten, dann ruft `WEG` → `close` → `select(null)`. `renderCard` läuft aber durch den Tipp-Schutz (`guard` in `19-start-rueckblick.js`), der bis 380 ms nach dem Abheben kein Neuaufbauen aus Timern zulässt – die Karte blieb noch sichtbar. `fin` in `15c-wegwischen.js` hielt sie deshalb für „nicht geschlossen“ und federte sie zurück nach oben (191 px), ~320 ms später versteckte der Tipp-Schutz sie.
+
+**Lösung:** `fin` wartet unten draußen (bis 700 ms), bis der Bereich wirklich zu ist, und federt nur zurück, wenn er dann noch offen ist. Gilt für alle Bereiche in `WEG`.
+
+**Version:** v963. **Test:** „Ortskarte klein, schnell nach unten gewischt …“ (Oberkante Bild für Bild).
+
 ## 09.12.2026 · Karten-Menü (Knopf rechts unten) springt nach dem Öffnen kurz nach oben
 
 **Meldung:** Ferdinand 16:48 UTC (Punkt 2): Das Menü mit ÖPNV, Besuchte, Fotospots … springt nach dem Öffnen kurz nach oben, vermutlich wegen des Hinweises unter „Bezirk hervorheben“ („Viele Bezirke von Lissabon kamen nicht an …“ + „Erneut versuchen“).
