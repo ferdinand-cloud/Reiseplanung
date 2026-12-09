@@ -145,7 +145,7 @@
 <div class="acctpop" id="jPop" hidden></div>
 <input type="file" id="impFileG" accept="application/json,.json" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
 <input type="file" id="ziFile" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
-<section class="sheet" id="sheet" aria-label="Planung">
+<div class="sheetclip" id="sheetClip"><section class="sheet" id="sheet" aria-label="Planung">
   <div class="grab" id="grab">
     <div class="handle"></div>
     <div class="k2h" id="k2h" role="group" aria-label="Reise und Tag"></div>
@@ -156,7 +156,7 @@
     </div>
   </div>
   <div class="body" id="body"></div>
-</section>
+</section></div>
 <div class="k2dock" id="k2dock"><button type="button" class="k2r" id="k2ai" data-act="navai" aria-haspopup="dialog" aria-label="Tavi, KI-Assistent" title="Tavi"><img class="tavi-ic" src="icons/tavi.png" alt="" aria-hidden="true" draggable="false"></button><div class="kvbar" id="kvBar"><button type="button" class="kv-s" id="kvSrch" data-act="kvsrch" aria-label="Suchen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><span>Suchen</span></button><button type="button" class="kv-w" id="kvWish" data-act="kvwish" aria-label="Gemerkt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5h8a2 2 0 0 1 2 2v13.6a1 1 0 0 1-1.6.8L12 16.2l-4.4 3.7a1 1 0 0 1-1.6-.8V5.5a2 2 0 0 1 2-2z"/></svg><b id="kvWn" hidden></b></button><button type="button" id="sheetOpen" aria-label="Tagebuch öffnen"></button></div><button type="button" class="k2r" id="k2add" data-act="addpop" aria-haspopup="dialog" aria-label="Hinzufügen: Ort, Foto oder Standort" title="Hinzufügen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button></div>
 
 <script>

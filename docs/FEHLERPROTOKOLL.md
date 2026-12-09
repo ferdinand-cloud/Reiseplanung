@@ -5,6 +5,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Bereich unten (Suche · Gemerkt · Plan): Unterkante läuft beim Ziehen mit und springt
+
+**Meldung:** Ferdinand 15:35 UTC (Punkt 2): Beim Hochziehen klein → groß und zurück bewegt sich die Unterkante mit und springt; sie soll stehen bleiben.
+
+**Ursache:** Der Bereich `#sheet` fährt per `transform` und wurde unten je Bild per `clip-path: inset(… off px …)` (`sheetClip` in `22-leiste-unten.js`) abgeschnitten, CSS-Übergang auf `transform, clip-path`. WebKit rechnet `clip-path` auf dem Hauptfaden, `transform` auf dem Compositor (WebKit 185816) – beide laufen am iPhone nicht im Gleichschritt, die Kante wandert und springt. Verstößt gegen BEWEGUNG.md Block 1 Nr. 5.
+
+**Lösung:** Fester Rahmen `#sheetClip` (Telefon hoch: `position:fixed`, Unterkante = `--nbs`, `overflow:hidden`, untere Ecken rund), `#sheet` liegt absolut darin und gleitet nur per `transform`. `sheetClip()` setzt kein `clip-path` mehr, z-index sitzt am Rahmen.
+
+**Version:** v952. **Test:** „Bereich unten …: Unterkante steht beim Hoch- und Runterziehen fest …“ (rAF-Messung der Kante). Am iPhone noch zu bestätigen.
+
 ## 09.12.2026 · Kompakter Plan aufgeklappt › „Ort hinzufügen“: Suche schießt hoch und springt zurück
 
 **Meldung:** Ferdinand 15:35 UTC (Punkt 1): Ist die Tageslinie links als kompakter Plan aufgeklappt und man tippt unten „Ort hinzufügen“, gehen Suche und Tastatur gleichzeitig auf, die Suche schießt über den oberen Rand und springt zurück. Über das Plus der eingeklappten Linie läuft es harmonisch.
