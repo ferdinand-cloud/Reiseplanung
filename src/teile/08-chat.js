@@ -84,8 +84,9 @@ function chRefresh(){
       var fin = false, done = function(){ if(!fin){ fin = true; res(); } }; setTimeout(done, 2500);
       chQ(cid).get({source:"server"}).then(function(qs){ if(chOpen===cid){ chMsgs = CHMC[cid] = chMerge(cid, chRows(qs)); chMsgErr = false; renderChMsgs(false); } done(); }, done);
       return; }
-    chWatch(); renderCh();
-    setTimeout(res, 700);
+    // Übersicht kommt live (onSnapshot): nur neu verbinden, wenn die Verbindung fehlt. chWatch leert CH.list → Liste verschwand kurz und kam wieder (Zucken beim Ziehen, 09.12.)
+    if(!chUn){ chWatch(); renderCh(); }
+    setTimeout(res, 300);
   });
 }
 // Herunterziehen zum Aktualisieren: gemeinsamer Kreisel ptrAdd (26-effekte.js, BEWEGUNG.md Block 6 Nr. 6)

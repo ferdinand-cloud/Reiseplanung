@@ -5,6 +5,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 2026-12-09 · Herunterziehen: Chats zucken, in Entdecken fehlt der Kreisel manchmal
+
+**Meldung (Ferdinand, 09.12. 16:04 MEZ):** „Bei Entdecken … der Ladekreis wird nicht immer angezeigt. Bei Chats funktioniert es mit dem Runterziehen auch, aber es springt dann total, es zuckt. Das ist bei Mitteilungen nicht der Fall.“
+
+**Ursache Chats:** `chRefresh` rief für die Übersicht `chWatch()` auf. Das setzt `CH = {list:[]}` zurück und verbindet neu → `renderCh` zeichnete mitten im Ziehen kurz die leere Liste/Laden, danach kam die Liste wieder (Zucken). Dazu lief das Gleiten neuer Zeilen (FLIP in `chLsPut`) gegen die Verschiebung des Ziehens. Mitteilungen zeichnen nur neu, darum dort ruhig.
+
+**Ursache Entdecken:** Die Fotos `.dc-ph` füllen die ganze Karte (`inset:0`) und standen in der Ausnahmeliste `skip` – Ziehen auf einem Foto startete den Kreisel gar nicht, nur auf Kopf/Rand.
+
+**Lösung:** Übersicht kommt ohnehin live (onSnapshot): Ziehen verbindet nur neu, wenn keine Verbindung besteht, und zeichnet danach neu (wie Mitteilungen). Während des Ziehens kein FLIP (`!PTR.g`), ausgetauschter Inhalt springt sofort an dieselbe Lage statt von 0 herzugleiten. `.dc-ph` aus `skip` entfernt (seitliches Wischen erkennt der erste Zug). Regel in BEWEGUNG.md Block 6 ergänzt.
+
+**Version:** v943. **Test:** „Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.) …“ (schlägt mit altem Stand fehl).
+
 ## 2026-12-08 · Filter-Bereiche im Karten-Menü: Kopf als altes Band, Menü scheint durch
 
 **Meldung (Ferdinand, 08.12. 16:27, IMG_3331):** „Hier sind noch welche im falschen Design vorhanden.“ Der Kopf „Freunde auf der Karte“ sitzt als eigenes, abgesetztes Band über dem Bereich; dahinter scheint die Zeile „Auf der Karte“ des Karten-Menüs durch.

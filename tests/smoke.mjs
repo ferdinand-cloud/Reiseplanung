@@ -2115,6 +2115,49 @@ await test("Regel BEWEGUNG.md Block 6: Herunterziehen zum Aktualisieren – geme
   ok(await rp(`$("ntView").querySelector(".nt-page").style.transform===""`), "Verschiebung bleibt am Inhalt hängen");
 });
 
+await test("Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.): Chats-Übersicht zuckt beim Herunterziehen nicht (Liste bleibt stehen, keine neue Verbindung), Entdecken zieht auch auf Fotos", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Bis morgen", from:"u1", at:3000}}, u2_u_me:{id:"u2_u_me", members:["u2","u_me"], at:2000, last:{t:"Ok", from:"u_me", at:2000}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me]; CH.got = true; window.__fb0 = fbDb; var mk = function(){ var o = {collection:mk, doc:mk, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      set:function(){ return Promise.resolve(); }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }}; return o; };
+    fbDb = Object.assign(mk(), {runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }}); window.__chUn0 = chUn; chUn = function(){};
+    window.__cw = 0; window.__cw0 = chWatch; chWatch = function(){ __cw++; }; openChPage(); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chView .ch-res [data-flip]").length===2`), null, {timeout:3000});
+  const cdp = await page.context().newCDPSession(page);
+  const pull = async (x, y0) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+    for(let i = 1; i <= 12; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i * 12}]}); await page.waitForTimeout(16); } };
+  await rp(`window.__pm = []; (function m(){ var t = $("chView").querySelector(".pf"), r = $("chView").querySelector(".ch-res [data-flip]");
+    __pm.push({t:performance.now(), c:t ? t.getBoundingClientRect().top : null, r:r ? r.getBoundingClientRect().top : null, n:$("chView").querySelectorAll(".ch-res [data-flip]").length});
+    if(__pm.length < 400) requestAnimationFrame(m); })(); true`);
+  const x = 200, y0 = 260; await pull(x, y0);
+  ok(await rp(`!!PTR.g && PTR.g.spin`), "Chats: Kreisel dreht nach der Schwelle nicht");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000}); await page.waitForTimeout(150);
+  const pm = JSON.parse(await rp(`JSON.stringify(__pm)`)), base = pm[0].r;
+  ok(await rp(`__cw`)===0, "Ziehen verbindet die Übersicht neu (Liste wird geleert und kommt wieder)");
+  ok(pm.every(f => f.n===2), "Liste verschwindet beim Ziehen kurz: "+pm.map(f => f.n).join(","));
+  let jump = 0; for(let i = 1; i < pm.length; i++) if(pm[i].r!=null && pm[i-1].r!=null) jump = Math.max(jump, Math.abs(pm[i].r - pm[i-1].r) / Math.max(8, pm[i].t - pm[i-1].t));
+  ok(jump < 1.2, "Chats: Zeilen springen: "+jump.toFixed(2)+" px/ms");
+  ok(Math.max.apply(null, pm.map(f => f.r - base)) > 40, "Chats: Inhalt folgt dem Finger nicht");
+  ok(Math.abs(pm[pm.length - 1].r - base) < 1, "Chats: Inhalt nicht zurück");
+  await rp(`chWatch = __cw0; chUn = __chUn0; fbDb = __fb0; true`);
+  // Entdecken: Fotos füllen die ganze Karte – Ziehen muss auch dort starten
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var z = zielNew("Lissabon", {id:"o1", n:"Lissabon", la:38.72, lo:-9.14, r:20000}); save();
+    var mk2 = function(k, by, fn, n, la, lo){ return {key:by+"/"+k, by:by, fname:fn, n:n, c:"essen", la:la, lo:lo, rating:1, photos:[PHC.ph_a, PHC.ph_b], note:"", cm:[], at:Date.now()}; };
+    DC.items = [mk2("a", "u_anna", "anna", "Kiosk Zett", 40.7223, -73.9874)]; DC.byKey = {}; DC.items.forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now();
+    dcSrc = "friends"; dcScope = "here"; PUB.items = []; window.__dl0 = [dcLoad, pubLoad]; dcLoad = function(){}; pubLoad = function(){}; openDcPage(); true`);
+  await page.waitForTimeout(400);
+  const ph = await page.locator("#dcView .dc-reel .dc-ph").boundingBox();
+  ok(ph && ph.height > 200, "Entdecken: Foto fehlt");
+  await pull(ph.x + ph.width / 2, ph.y + 30);
+  ok(await rp(`!!PTR.g && PTR.g.spin && $("chPtr").classList.contains("spin") && +getComputedStyle($("chPtr")).opacity > .5`), "Entdecken: Kreisel erscheint beim Ziehen auf dem Foto nicht");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000});
+  await rp(`dcLoad = __dl0[0]; pubLoad = __dl0[1]; true`);
+});
+
 await test("Mitteilungen: nach rechts wischen = gelesen, nach links = löschen mit Rückgängig", async () => {
   await seed();
   await rp(`NT.items = [{id:"nt_a", type:"like", trip:S.cur, pid:"p4", text:"@anna gefällt dein Foto", at:Date.now()},
