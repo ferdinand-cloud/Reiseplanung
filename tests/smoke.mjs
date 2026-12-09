@@ -868,7 +868,7 @@ await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, le
     var o = {log:FXLOG.join(), y:Math.round(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42), s:sheet.style.transform};
     g.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, clientX:r.left + 20, clientY:r.top + 4, pointerId:7, pointerType:"touch", isPrimary:true})); o`);
   await page.waitForTimeout(600);
-  ok(/grab/.test(gr.log) && new RegExp(",\\s*"+gr.y+"(\\.\\d+)?px").test(gr.s), "Fahrender Bereich lässt sich nicht greifen (bleibt nicht unter dem Finger stehen): "+JSON.stringify(gr));
+  ok(/grab/.test(gr.log) && Math.abs(parseFloat((gr.s.match(/,\s*(-?[\d.]+)px/) || [])[1]) - gr.y) <= 1, "Fahrender Bereich lässt sich nicht greifen (bleibt nicht unter dem Finger stehen): "+JSON.stringify(gr));
   // Wisch-Fläche (R3-6): erst neutral, ab der Schwelle gedämpft gefärbt, Symbol gleich groß
   const sw = {}; await rp(`var d = document.createElement("div"); d.innerHTML = "<div class=\\"nt-sw swr-on\\"><span class=\\"nt-swl\\"></span><span class=\\"nt-swr\\"><svg></svg></span></div>"; document.body.appendChild(d);
     d.id = "fxSw"; var w = d.firstChild; window.__swa = getComputedStyle(w.querySelector(".nt-swr")).backgroundColor; w.classList.add("far"); true`); await page.waitForTimeout(350);
@@ -5588,6 +5588,8 @@ await test("Etappen-Menü: Start wählbar – vorheriger Ort oder Mein Standort"
   const prevName = await rp(`dayLegs(cur)[${li}][0].n`);
   ok((await page.locator("#jpMenu .lm-from [data-from=prev]").innerText()).includes(prevName), "Name des vorherigen Orts fehlt im Umschalter");
   const t0 = await page.locator("#jpMenu .lm-body").innerText();
+  // erst messen, wenn der Bereich fertig eingefahren ist (Apple-Kurve läuft lange aus)
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const y0 = await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
   await page.locator("#jpMenu .lm-from [data-from=me]").click(); await page.waitForTimeout(200);
   ok(await visible("#jpMenu"), "Menü schließt beim Wechsel des Starts");
@@ -5595,7 +5597,8 @@ await test("Etappen-Menü: Start wählbar – vorheriger Ort oder Mein Standort"
   ok((await page.locator("#jpMenu .lm-tt small").innerText()).startsWith("Mein Standort →"), "Kopf zeigt nicht Mein Standort → Ziel");
   const t1 = await page.locator("#jpMenu .lm-body").innerText();
   ok(t1.includes("Min.") && t1!==t0, "Routeninfos nicht ab Standort: "+t0+" / "+t1);
-  ok(await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top))===y0, "Umschalter springt beim Wechsel des Starts");
+  const y1 = await page.evaluate(() => Math.round(document.querySelector("#jpMenu .lm-seg").getBoundingClientRect().top));
+  ok(y1===y0, "Umschalter springt beim Wechsel des Starts: "+y0+" → "+y1+" "+await rp(`JSON.stringify({an:document.getAnimations().filter(function(a){ return a.playState==="running"; }).map(function(a){ return (a.animationName||a.transitionProperty||a.id||"waapi")+":"+(a.effect&&a.effect.target&&(a.effect.target.id||a.effect.target.className)); }).slice(0,8), log:FXLOG.slice(-8)})`));
   await shot("etappen-menue-ab-standort");
   // Routenart wechseln: Start bleibt Mein Standort
   await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(200);

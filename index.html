@@ -31624,7 +31624,9 @@ function mfxIntro(){ if(!MFX.on || reduceMotion || !map || !mapReady) return; va
     var ids = MKF.filter(function(x){ return x.properties.t==="m" && x.properties.id; }).map(function(x){ return x.properties.id; }), was = MFX.ids; MFX.ids = ids;
     if(was && old===key){ var nw = ids.filter(function(i){ return was.indexOf(i) < 0 && i!==sel; }); if(nw.length && nw.length <= 3 && ids.length > nw.length) mfxPlanFx(nw); }
     mfxSelFx(); } catch(e){ MFX.err = e && e.message; } return r; }; })();
-function mfxPlanFx(L){ if(!MFX.on || reduceMotion || !map || !mapReady || MFX.job) return; var F = MKF.filter(function(x){ return x.properties.t==="m" && L.indexOf(x.properties.id) > -1; }); if(!F.length) return;
+function mfxPlanFx(L, n){ if(!MFX.on || reduceMotion || !map || !mapReady) return;   // läuft gerade noch ein Karten-Effekt: kurz danach ploppen statt gar nicht
+  if(MFX.job){ if((n || 0) < 12) setTimeout(function(){ mfxPlanFx(L, (n || 0) + 1); }, 50); return; }
+  var F = MKF.filter(function(x){ return x.properties.t==="m" && L.indexOf(x.properties.id) > -1; }); if(!F.length) return;
   fxLog("plan-pop"); mfxRestore(0); MFX.plan = L.slice(); var hide = ["case", ["in", ["get", "id"], ["literal", L]], 0, 1];
   mfxSet("mk", "icon-opacity", hide); mfxSet("mk-lbl", "icon-opacity", hide);
   mfxRun({draw:function(g, k){ var x = Math.min(1, k / 520);
