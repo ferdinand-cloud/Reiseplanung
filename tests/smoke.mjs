@@ -599,13 +599,49 @@ await test("Effekte: Abhaken – Haken zeichnet sich, Zeile gleitet an ihre Stel
   ok(await rp(`document.querySelectorAll(".fx-spark").length`) > 3, "Keine Funken");
 });
 
+await test("Effekte flüssig (09.12.): Menü fährt nur einmal auf, Bereiche von unten laufen ohne Rücksprung, unterer Bereich kommt ohne Sprung und sofort zurück, Kartenknöpfe springen nicht vor dem Ausblenden, kein filter beim Zurücktreten", async () => {
+  await seed(); await page.waitForTimeout(400);
+  // Bildfolge eines Elements: je Bild Oberkante (y) und Breite (w)
+  await page.evaluate(() => { window.__fr = (sel, ms) => new Promise(res => { const out = [], t0 = performance.now(); (function f(){ const e = document.querySelector(sel);
+    if(e && e.getClientRects().length){ const r = e.getBoundingClientRect(); out.push([Math.round(performance.now() - t0), Math.round(r.top*10)/10, Math.round(r.width*10)/10, +getComputedStyle(e).opacity]); } else out.push([Math.round(performance.now() - t0), null]);
+    if(performance.now() - t0 < ms) requestAnimationFrame(f); else res(out); })(); });
+    window.__as = []; document.addEventListener("animationstart", e => { if(e.target.id==="jpMenu") window.__as.push(e.animationName); }, true); });
+  const mono = (L, i) => { const v = L.filter(x => x[1]!==null).map(x => x[i]); let up = 0, dn = 0; for(let k = 1; k < v.length; k++){ const d = v[k] - v[k-1]; if(d > 1.5) up++; if(d < -1.5) dn++; } return {up, dn, v:v.slice(0, 14)}; };
+  // 1) Ortskarte von unten: fährt nur nach oben, nie zurück
+  const p1 = page.evaluate(() => window.__fr("#jPop .jp-wrap", 800)); await page.waitForTimeout(20); await rp(`openJPop("p1", dayOf("p1")); true`);
+  const m1 = mono(await p1, 1); ok(m1.up===0 && m1.dn > 3, "Ortskarte fährt nicht gleichmäßig hoch (springt zurück): "+JSON.stringify(m1));
+  // 2) ⋯-Menü: genau eine Einblend-Animation (vorher startete nach 0,38 s die Grund-Animation „amin“ ein zweites Mal)
+  await page.evaluate(() => { window.__as.length = 0; }); await page.tap("#jPop [data-act=jpmore]"); await page.waitForTimeout(900);
+  const as = await page.evaluate(() => window.__as.slice()); ok(as.length===1, "Menü fährt mehrfach auf: "+as.join(","));
+  await page.touchscreen.tap(30, 120); await page.waitForTimeout(400);
+  // 3) Bereich auf Bereich: unterer tritt ohne filter zurück, kommt beim Schließen sofort und ohne Sprung zurück
+  await rp(`openGo("p1"); true`); await page.waitForFunction(() => window.__rp(`STK.length===1`), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(500);
+  const f3 = await rp(`(function(){ var w = document.querySelector("#jPop .jp-wrap"); return {stk:w.hasAttribute("data-stk"), f:getComputedStyle(w).filter, dim:!!w.querySelector(":scope > .fx-stkdim")}; })()`);
+  ok(f3.stk && f3.f==="none" && f3.dim, "Zurücktreten nutzt filter oder dunkelt nicht ab: "+JSON.stringify(f3));
+  // gezählt in Bildern (nicht ms), damit der Test unter Last nicht wackelt: vorher lag bis zu 120 ms (≈ 7 Bilder) dazwischen
+  await page.evaluate(() => { const w = document.querySelector("#jPop .jp-wrap"); window.__fk = 0; window.__fkOff = -1; (function c(){ window.__fk++; if(window.__fk < 60) requestAnimationFrame(c); })();
+    new MutationObserver((m, o) => { if(!w.hasAttribute("data-stk")){ window.__fkOff = window.__fk; o.disconnect(); } }).observe(w, {attributes:true, attributeFilter:["data-stk"]}); });
+  const p3 = page.evaluate(() => window.__fr("#jPop .jp-wrap", 700)); await page.waitForTimeout(20); const fk0 = await page.evaluate(() => { window.__rp(`closeCatPop()`); return window.__fk; });
+  const L3 = (await p3).filter(x => x[1]!==null), fkOff = await page.evaluate(() => window.__fkOff);
+  const m3 = mono(L3, 1); ok(fkOff > -1 && fkOff - fk0 <= 2, "Unterer Bereich kommt verzögert zurück (Bilder): "+fk0+" → "+fkOff);
+  ok(!(m3.up && m3.dn) && Math.max(...L3.slice(1).map((x, k) => Math.abs(x[1] - L3[k][1]))) < 12, "Unterer Bereich springt beim Zurückkommen: "+JSON.stringify(m3));
+  await rp(`closeJPop(); true`); await page.waitForTimeout(400);
+  // 4) Bereich ganz hoch: Kartenknöpfe blenden an Ort und Stelle aus (springen nicht vorher nach oben)
+  await rp(`setSheet("half"); true`); await page.waitForTimeout(600);
+  const c0 = await page.evaluate(() => Math.round(document.getElementById("ctrl").getBoundingClientRect().top));
+  const p4 = page.evaluate(() => window.__fr("#ctrl", 400)); await page.waitForTimeout(20); await rp(`setSheet("full"); true`);
+  const L4 = (await p4).filter(x => x[1]!==null && x[3] > .3);
+  ok(L4.every(x => Math.abs(x[1] - c0) < 3), "Kartenknöpfe springen beim Hochziehen, bevor sie ausblenden: "+c0+" "+JSON.stringify(L4.slice(0, 6)));
+  await rp(`setSheet("min"); true`);
+});
+
 await test("Effekte: Bereich auf Bereich – Ortskarte tritt hinter Ort-Details zurück und kommt beim Schließen wieder; Reiter-Inhalt schiebt sich herein", async () => {
   await seed(); await rp(`setSheet("min"); select("p1"); true`); await page.waitForTimeout(700);
   ok(await visible("#card"), "Ortskarte nicht offen");
   await rp(`openJPop("p1", dayOf("p1")); true`);
   await page.waitForFunction(() => window.__rp(`STK.length===1 && Math.abs(parseFloat(getComputedStyle($("card")).scale) - .93) < .01`), null, {timeout:4000}).catch(() => {});
-  const st = await rp(`(function(){ var c = $("card"), cs = getComputedStyle(c); return {sc:cs.scale, f:cs.filter, stk:STK.length}; })()`);
-  ok(st.stk===1 && Math.abs(parseFloat(st.sc) - .93) < .01 && /brightness/.test(st.f), "Ortskarte tritt nicht zurück: "+JSON.stringify(st)+await rp(`JSON.stringify({card:stkVis($("card")), cls:$("jPop").className, sh:stkSheets().map(function(e){ return e.id || e.className; }), an:getComputedStyle(document.querySelector("#jPop .jp-wrap")||document.body).animationName, stk:STK.map(function(k){ return [k.u.id, k.u.isConnected, k.u.hasAttribute("data-stk"), k.u===$("card"), k.t.className, getComputedStyle(k.u).scale]; }), cst:$("card").getAttribute("style"), cr:$("card").getBoundingClientRect().bottom, H:innerHeight})`));
+  const st = await rp(`(function(){ var c = $("card"), cs = getComputedStyle(c); var d = c.querySelector(":scope > .fx-stkdim"); return {sc:cs.scale, f:cs.filter, dim:d ? +getComputedStyle(d).opacity : -1, stk:STK.length}; })()`);
+  ok(st.stk===1 && Math.abs(parseFloat(st.sc) - .93) < .01 && st.f==="none" && st.dim > .05, "Ortskarte tritt nicht zurück: "+JSON.stringify(st)+await rp(`JSON.stringify({card:stkVis($("card")), cls:$("jPop").className, sh:stkSheets().map(function(e){ return e.id || e.className; }), an:getComputedStyle(document.querySelector("#jPop .jp-wrap")||document.body).animationName, stk:STK.map(function(k){ return [k.u.id, k.u.isConnected, k.u.hasAttribute("data-stk"), k.u===$("card"), k.t.className, getComputedStyle(k.u).scale]; }), cst:$("card").getAttribute("style"), cr:$("card").getBoundingClientRect().bottom, H:innerHeight})`));
   await shot("effekte-bereich-auf-bereich");
   await rp(`closeJPop(); true`);
   await page.waitForFunction(() => window.__rp(`!STK.length && ["none","1"].indexOf(getComputedStyle($("card")).scale) > -1`), null, {timeout:4000}).catch(() => {});
@@ -5646,7 +5682,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwind
   const d1 = await v("#srchPop .ag-card.srch"); ok(near(d1), "Suche: "+d1+" px/s "+await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card.srch"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" "+cs.animationName+" "+cs.animationDuration+" "+cs.animationPlayState+" "+e.getAnimations().length+" "+document.querySelector("#srchPop").className; }));
   await rp(`closeSearch()`); await page.waitForTimeout(200);
   await rp(`select("p1")`); await page.waitForTimeout(400);
-  const d2 = await v("#card"); ok(near(d2), "Ortskarte: "+d2+" px/s");
+  const d2 = await v("#card"); ok(near(d2), "Ortskarte: "+d2+" px/s "+await page.evaluate(() => { const e = document.getElementById("card"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" h="+e.getBoundingClientRect().height+" "+cs.animationName+" "+cs.animationDuration; }));
   await rp(`select(null); legsList = true; setSheet("full"); renderSheet();`); await page.waitForTimeout(200);
   await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await page.waitForTimeout(400);
   const d4 = await v("#jpMenu.lm-sheet"); ok(near(d4), "Etappen-Menü: "+d4+" px/s");
