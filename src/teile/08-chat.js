@@ -1622,7 +1622,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
     if(under) under.style.setProperty("--d", Math.max(0, 1 - dx / innerWidth).toFixed(3)); }
   document.addEventListener("touchmove", onMove, {passive:false, capture:true});
-  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = !cancel && wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung
+  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = cancel ? dx > w * WISCH.half : wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung; touchcancel von iOS nach Weg (wie Seitenwischen, Punkt 2)
     var c = conv, u = under; if(!c){ reset(); return; }
     c.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; c.style.translate = (go ? w : 0)+"px 0"; if(u) u.style.setProperty("--d", go ? "0" : "1");
     setTimeout(function(){ if(go){ chSwOn = false; conv = under = null; chBackToList(false, true); } else reset(); }, 230); }

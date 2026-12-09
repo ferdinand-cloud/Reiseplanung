@@ -14735,6 +14735,15 @@ await test("Seitenwischen (Punkt 2): voller Wisch Chats → Suche bleibt auf der
   await rp(`openChPage(); true`); await page.waitForTimeout(800);
   await swipe(40, 120, 4, "touchCancel");
   ok(await rp(`swpNow()`)==="tbChat", "Kurzer Zug mit touchcancel wechselt die Seite");
+  // gleiche Regel beim Rauswischen aus dem Chat und beim Zurückwischen (Chat-Info): touchcancel nach vollem Wisch = zurück
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me"`), null, {timeout:4000});
+  await rp(`chiOpen(); true`); await page.waitForTimeout(650);
+  await swipe(40, 370, 10, "touchCancel"); await page.waitForTimeout(400);
+  ok(await rp(`!CHI && chOpen==="u1_u_me"`), "Chat-Info: voller Wisch mit touchcancel springt zurück");
+  await page.waitForTimeout(300); await swipe(40, 370, 10, "touchCancel"); await page.waitForTimeout(400);
+  ok(await rp(`!chOpen && chPage`), "Chat: voller Rauswisch mit touchcancel springt zurück: "+await rp(`chOpen`));
+  await rp(`closeChPage(); true`);
 });
 
 await test("Diagnose Zahl am Chat-Reiter (Punkt 6): „/zaehler“ im Chat zeigt Änderungen der Zahl mit Grund, wird nicht verschickt", async () => {
