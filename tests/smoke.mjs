@@ -11554,7 +11554,8 @@ await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stor
   ok(await rp(`DCI===1`), "Feed nicht auf dem zweiten Beitrag");
   const fs = await page.evaluate(() => { const b = document.querySelectorAll("#dcView .dc-fs")[1], r = b.getBoundingClientRect(), c = b.closest(".dc-rc").getBoundingClientRect(); return {w:Math.round(r.width), right:Math.round(c.right - r.right), top:Math.round(r.top - c.top)}; });
   ok(fs.w <= 34 && fs.right <= 14 && fs.top <= 70, "Vollbild-Knopf nicht dezent oben rechts: "+JSON.stringify(fs));
-  await page.locator("#dcView .dc-fs").nth(1).click(); await page.waitForTimeout(500);
+  await page.locator("#dcView .dc-fs").nth(1).click(); await page.waitForTimeout(300);
+  await page.waitForFunction(() => Math.round(document.getElementById("dcFeed").getBoundingClientRect().top)===0, null, {timeout:3000}).catch(() => {});   // Gleiten 0,35 s, unter Last länger
   const V = await page.evaluate(() => { const f = document.getElementById("dcFeed").getBoundingClientRect(), vis = (q) => { const e = document.querySelector(q); return !!e && e.getClientRects().length > 0; };
     return {full:document.body.classList.contains("dcfull"), top:Math.round(f.top), bot:Math.round(innerHeight - f.bottom), grip:vis("#dcView .fb-grip"), st:vis("#stRowBox"), nav:vis(".tabbar"), side:vis("#dcView .dc-reel:nth-of-type(2) .dc-side .dc-like") || vis("#dcView .dc-side .dc-like")}; });
   ok(V.full && V.top===0 && V.bot<=0 && !V.grip && !V.st && !V.nav && V.side, "Vollbild zeigt nicht nur Foto und Aktionen: "+JSON.stringify(V));
@@ -11570,6 +11571,42 @@ await test("Entdecken Vollbild (Punkt 7): dezenter Knopf oben rechts, Griff/Stor
   await page.locator("#dcView .dc-fs").nth(2).click(); await page.waitForTimeout(500);
   ok(await rp(`!document.body.classList.contains("dcfull") && DCI===2 && Math.round($("dcFeed").scrollTop / $("dcFeed").clientHeight)===2`) && await visible("#dcView .fb-grip") && await visible(".tabbar"), "Knopf führt nicht zurück an denselben Beitrag");
   await rp(`closeDcPage(); true`);
+});
+await test("Entdecken Videos (Punkt 8): Beispielvideo läuft stumm nur im sichtbaren Beitrag, Tippen pausiert/startet mit kurzem Symbol in der Mitte, Ton-Knopf darunter", async () => {
+  await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
+  await click("#tbDisc"); await page.waitForTimeout(900);
+  const vi = await rp(`DCL.findIndex(function(r){ return !!r.video; })`);
+  ok(vi >= 0, "kein Beispielvideo im Entdecken");
+  await rp(`$("dcFeed").scrollTop = ${vi}*$("dcFeed").clientHeight; true`);
+  const st = () => page.evaluate(() => { const v = document.querySelector("#dcView .dc-vid video"); return v ? {p:v.paused, m:v.muted, t:v.currentTime} : null; });
+  await page.waitForFunction(() => { const v = document.querySelector("#dcView .dc-vid video"); return v && !v.paused && v.currentTime > 0.2; }, null, {timeout:6000}).catch(() => {});
+  let s = await st(); ok(s && !s.p && s.m, "Video läuft nicht stumm im sichtbaren Beitrag: "+JSON.stringify(s));
+  const L = await page.evaluate(() => { const w = document.querySelector("#dcView .dc-vid").getBoundingClientRect(), b = document.querySelector("#dcView .dc-vsnd").getBoundingClientRect(), y = document.querySelector("#dcView .dc-vsym").getBoundingClientRect();
+    return {bx:Math.round(b.left + b.width/2 - (w.left + w.width/2)), below:Math.round(b.top - y.bottom), bw:Math.round(b.width), sym:Math.round(y.left + y.width/2 - (w.left + w.width/2))}; });
+  ok(Math.abs(L.bx) <= 2 && Math.abs(L.sym) <= 2 && L.below >= 4 && L.below <= 30 && L.bw <= 40, "Ton-Knopf nicht mittig unter dem Symbol: "+JSON.stringify(L));
+  // Tippen pausiert, Symbol erscheint kurz und verschwindet wieder
+  await page.locator("#dcView .dc-vid").first().click({position:{x:120, y:200}}); await page.waitForTimeout(150);
+  s = await st(); ok(s.p, "Tippen pausiert nicht");
+  ok(await page.evaluate(() => { const y = document.querySelector("#dcView .dc-vsym"); return y.classList.contains("show") && +getComputedStyle(y).opacity > 0.5 && !!y.querySelector("svg"); }), "Pause-Symbol erscheint nicht in der Mitte");
+  await page.waitForTimeout(900);
+  ok(await page.evaluate(() => +getComputedStyle(document.querySelector("#dcView .dc-vsym")).opacity < 0.05), "Symbol bleibt stehen");
+  // dcFill (Scrollen) startet ein pausiertes Video nicht von selbst wieder
+  await rp(`dcFill(); true`); await page.waitForTimeout(200); ok((await st()).p, "pausiertes Video startet von selbst");
+  await page.locator("#dcView .dc-vid").first().click({position:{x:120, y:200}}); await page.waitForTimeout(400);
+  ok(!(await st()).p, "zweites Tippen startet nicht");
+  // Ton an/aus
+  await page.locator("#dcView .dc-vsnd").first().click(); await page.waitForTimeout(200);
+  s = await st(); ok(!s.m && !s.p && await rp(`DCSND===true`) && (await page.getAttribute("#dcView .dc-vsnd", "aria-label"))==="Ton aus", "Ton-Knopf schaltet den Ton nicht ein: "+JSON.stringify(s));
+  await shot("entdecken-video");
+  await page.locator("#dcView .dc-vsnd").first().click(); await page.waitForTimeout(200); ok((await st()).m, "Ton-Knopf schaltet nicht wieder stumm");
+  // weiterscrollen: Video steht
+  await rp(`$("dcFeed").scrollTop = ${vi + 1}*$("dcFeed").clientHeight; true`); await page.waitForTimeout(500);
+  ok((await st()).p, "Video läuft weiter, obwohl der Beitrag nicht mehr sichtbar ist");
+  await rp(`$("dcFeed").scrollTop = ${vi}*$("dcFeed").clientHeight; true`); await page.waitForTimeout(500);
+  ok(!(await st()).p, "Video startet beim Zurückscrollen nicht");
+  await rp(`closeDcPage(); true`); await page.waitForTimeout(100);
+  ok((await st()).p, "Video läuft nach Verlassen von Entdecken weiter");
+  await rp(`DCSND=false; DCVP={}; true`);
 });
 await test("Entdecken: Aktionen rechts ohne hinterlegte Knöpfe – nur Symbol und Zahl wie in der Foto-Ansicht (Punkt 9)", async () => {
   await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
