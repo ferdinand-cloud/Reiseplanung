@@ -8219,11 +8219,16 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .kvlift.kvl-out{box-shadow:0 10px 24px rgba(0,0,0,.16),0 0 0 1.5px color-mix(in srgb,var(--del,#C4584F) 55%,transparent)}
 .kvlift.kvl-out .kvl-t small{color:var(--del,#C4584F)}
 .kvlift.kvl-out .kvl-n{background:var(--del,#C4584F)}
+<<<<<<< Updated upstream
 
 /* Routen-Menü „Navigieren zu“: „In Google Maps öffnen“ als abgesetzte graue Kapsel unter der Liste (Ferdinand 09.12.2026: „etwas abgesetzt als Kapsel“).
    Vorher ein ungestalteter Link (blau, unterstrichen, Symbol verzerrt), weil die Menü-Gestaltung nur für Knöpfe galt. */
 #jpMenu > a.np-ext{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;margin:8px 4px 4px;padding:0 16px;border-radius:999px;background:var(--fill);color:var(--ink);font:500 15px/1 var(--f-body);text-decoration:none;white-space:nowrap}
 #jpMenu > a.np-ext svg{width:17px;height:17px;flex:0 0 17px;color:var(--muted)}
+=======
+/* Halten in der Tagesleiste markiert keinen Text (Ferdinand 09.12.2026 19:37) – auch nicht beim Ziehen über andere Texte */
+#kvPlan,#kvLine,body.kvdrag,body.kvdrag *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+>>>>>>> Stashed changes
 /*@@ ende @@*/
 </style>
 </head>
@@ -32379,7 +32384,7 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
     lp.tm = setTimeout(function(){ var L = lp; lpStop(); if(!L || ((L.r.closest(".kvp") || {}).scrollTop || 0)!==L.sc) return; lift(L.r, L.x, L.y, L.pid); }, KVLP); }
   function lift(r, x, y, pid){ var id = r.getAttribute("data-id"); clearTimeout(kvAutoT); kvAutoT = 0;
     try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
-    KVRD = {id:id, pid:pid, x:x, y:y, out:false}; eat = Date.now() + 600; kvDragOn(true); move(x, y); }
+    KVRD = {id:id, pid:pid, x:x, y:y, out:false}; eat = Date.now() + 600; kvDragOn(true); noSel(); move(x, y); }
   function outCard(x, y){ var c = kvLiftCard(KVRD.id), d = kvDropRect(); c.classList.add("kvl-out"); c.classList.add("kvl-on");
     var sm = c.querySelector(".kvl-t small"); if(sm && sm.textContent!=="Loslassen zum Entfernen") sm.textContent = "Loslassen zum Entfernen";
     var w = d ? d.r.width - 12 : 260; c.style.width = Math.round(w)+"px"; c.style.left = Math.round(Math.max(6, Math.min(innerWidth - w - 6, x - w/2)))+"px";
@@ -32398,6 +32403,8 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
 
   document.addEventListener("click", function(e){ if(Date.now() < eat && e.target.closest && e.target.closest("#kvPlan")){ e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener("contextmenu", function(e){ if((lp || KVRD) && e.target.closest && e.target.closest("#kvPlan")) e.preventDefault(); });
+  document.addEventListener("selectstart", function(e){ if(lp || KVRD) e.preventDefault(); }, true); // iOS: Halten soll nicht markieren
+  function noSel(){ try { var g = window.getSelection && window.getSelection(); if(g && g.rangeCount) g.removeAllRanges(); } catch(e){} }
   document.addEventListener("touchstart", function(e){ if(e.touches.length!==1 || KVRD){ lpStop(); return; } var r = row(e.target); if(r) lpStart(r, e.touches[0].clientX, e.touches[0].clientY, "t"); }, {passive:true});
   document.addEventListener("touchmove", function(e){ var t = e.touches[0];
     if(KVRD && KVRD.pid==="t"){ if(e.cancelable) e.preventDefault(); move(t.clientX, t.clientY); return; }
