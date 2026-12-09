@@ -2087,7 +2087,7 @@ await test("Regel BEWEGUNG.md Block 6: Herunterziehen zum Aktualisieren – geme
   ok(await rp(`PTR.L.length >= 3 && !!PTR.L.filter(function(o){ return o.root()===$("ntView"); })[0]`), "Mitteilungen nicht am gemeinsamen Kreisel");
   const cdp = await page.context().newCDPSession(page);
   // Messung je Bild: Lage des Inhalts und des Kreisels, und ob style.top je gesetzt wird
-  await rp(`window.__pm = []; (function m(){ var t = $("ntView").querySelector(".nt-page"), i = $("chPtr"); if(t && i) __pm.push({c:t.getBoundingClientRect().top, k:i.getBoundingClientRect().top, o:+getComputedStyle(i).opacity, top:i.style.top});
+  await rp(`window.__pm = []; (function m(){ var t = $("ntView").querySelector(".nt-page"), i = $("chPtr"); if(t && i) __pm.push({t:performance.now(), c:t.getBoundingClientRect().top, k:i.getBoundingClientRect().top, o:+getComputedStyle(i).opacity, top:i.style.top});
     if(__pm.length < 400) requestAnimationFrame(m); })(); true`);
   const x = 200, y0 = 200; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
   for(let i = 1; i <= 12; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i * 12}]}); await page.waitForTimeout(16); }
@@ -2101,7 +2101,8 @@ await test("Regel BEWEGUNG.md Block 6: Herunterziehen zum Aktualisieren – geme
   ok(r.ntr >= 1, "Mitteilungen nicht neu gezeichnet");
   // nach dem Ende: Inhalt wieder oben, Kreisel unsichtbar; beim Zurückgleiten kein Sprung > 24 px je Bild
   const last = pm[pm.length - 1]; ok(Math.abs(last.c - base) < 1 && last.o < .05, "Ende: Inhalt/Kreisel nicht zurück: "+JSON.stringify(last));
-  let jump = 0; for(let i = 1; i < pm.length; i++) jump = Math.max(jump, Math.abs(pm[i].c - pm[i-1].c)); ok(jump < 24, "Inhalt springt: "+jump+" px in einem Bild");
+  // Sprung = Tempo je Bild (px/ms), damit langsame Bilder unter Last nicht als Sprung zählen; Finger 12 px je 16 ms → ~0,5 px/ms
+  let jump = 0; for(let i = 1; i < pm.length; i++) jump = Math.max(jump, Math.abs(pm[i].c - pm[i-1].c) / Math.max(8, pm[i].t - pm[i-1].t)); ok(jump < 1.2, "Inhalt springt: "+jump.toFixed(2)+" px/ms");
   ok(await rp(`$("ntView").querySelector(".nt-page").style.transform===""`), "Verschiebung bleibt am Inhalt hängen");
 });
 
