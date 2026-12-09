@@ -8157,6 +8157,8 @@ body.k2e #dcView{--dcbg:#F6F7F8;padding-left:0;padding-right:0;padding-bottom:0;
 :root[data-theme="dark"] body.k2e #dcView{--dcbg:#1C1C1E}
 body.k2e #dcView .dc-page{max-width:none;gap:0}
 body.k2e #dcView .dc-bar.fb-one{margin:0 16px 4px}
+/* Eingeklappter Filtergriff: Liste und Entdecken gleich in Größe, Höhe und Lage (Ferdinand 09.12.2026, Punkt 4 Runde 2) – Maß ist die Liste */
+body.k2e #dcView .dc-bar.fb-one{margin-top:var(--fbtop,-8px)}
 body.k2e #stRowBox{margin:0;position:relative;z-index:3;background:var(--dcbg)}
 body.k2e #stRowBox::after{content:"";position:absolute;left:0;right:0;top:100%;height:56px;background:linear-gradient(180deg,var(--dcbg),color-mix(in srgb,var(--dcbg) 55%,transparent) 45%,transparent);pointer-events:none}
 body.k2e #dcView .dc-feed{border-radius:0}
@@ -33234,7 +33236,7 @@ ptrAdd({root:function(){ return $("chView"); }, on:function(){ return chPage && 
 // Entdecken: alles kommt ohnehin live (onSnapshot) – Ziehen holt nichts doppelt (keine zusätzlichen Lesekosten), zeigt nur den neuesten Stand
 ptrAdd({root:function(){ return $("dcView"); }, on:function(){ return dcPage && !$("dcView").hidden; },
   sc:function(){ return $("dcFeed") || $("dcView"); }, tgt:function(){ return $("dcFeed") || $("dcView").firstElementChild; },
-  refresh:function(){ try { dcLoad(); pubLoad(); } catch(e){} return null; }, after:function(){ if(dcPage) renderDc(); }, skip:"input,textarea"});   // Fotos (.dc-ph) füllen die ganze Karte: Ziehen auch dort (seitlich wischen erkennt dx)
+  refresh:function(){ try { dcLoad(); pubLoad(); } catch(e){} return null; }, after:function(){ if(dcPage) renderDc(); }, skip:"input,textarea,.fb-grip"});   // Fotos (.dc-ph) füllen die ganze Karte: Ziehen auch dort (seitlich wischen erkennt dx)
 // Mitteilungen
 ptrAdd({root:function(){ return $("ntView"); }, on:function(){ return ntPage && !$("ntView").hidden; },
   sc:function(){ return $("ntView"); }, tgt:function(){ return $("ntView").querySelector(".nt-page"); },
@@ -33249,7 +33251,7 @@ ptrAdd({root:function(){ return $("ntView"); }, on:function(){ return ntPage && 
 var FBR = {ctx:"", tab:"", q:"", busy:0};
 var FBV = 1050, FBEASE = "cubic-bezier(.32,.72,0,1)";
 function fbName(ctx){
-  if(ctx==="dc"){ var tg = dcTgt(); return tg ? "Für "+dcTgtName(tg) : "Inspiration"; }
+  if(ctx==="dc"){ var tg = dcTgt(); return tg ? dcTgtName(tg) : "Inspiration"; /* nur Reisename wie in der Liste, ohne „Für“ (Ferdinand 09.12.2026) */ }
   var zs = zsOn(); if(zs===BRW) return "Stöbern"; var z = zs && S.trips[zs]; if(z) return z.name || "Ziel";
   var t = S.trips[S.cur]; return t ? t.name || "Reise" : "Reise wählen"; }
 function fbGripHTML(ctx){ var nm = fbName(ctx);
@@ -33326,13 +33328,16 @@ function fbRender(keepScroll){
   if(sl!=null) tl.scrollLeft = sl; else { var on = tl.querySelector(".fb-tile.on"); if(on) tl.scrollLeft = Math.max(0, on.offsetLeft - 16); }
   fbGripSync(); }
 function fbGripSync(){ [].forEach.call(document.querySelectorAll(".fb-grip"), function(g){ g.setAttribute("aria-expanded", String(!!FBR.ctx && g.getAttribute("data-ctx")===FBR.ctx)); }); }
-function fbOpen(ctx){
-  var E = fbEls(), p = E.p, d = E.d; if(FBR.ctx===ctx && !p.hidden) return;
+// Bereich oben außerhalb bereitlegen (gezeichnet, unsichtbar über dem Rand) – fürs Öffnen per Tippen und per Herunterwischen am Griff
+function fbPrep(ctx){
+  var E = fbEls(), p = E.p, d = E.d; clearTimeout(FBR.busy);
   closeJpMore(); FBR.ctx = ctx; FBR.q = ""; FBR.tab = fbTabOf(ctx, fbCur(ctx)); if(ctx==="dc" && fbCur(ctx)==="all") FBR.tab = "now";
   p.hidden = false; d.hidden = false; p.style.transition = "none"; d.style.transition = "none";
   fbRender(false);
-  var h = p.offsetHeight, rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  p.style.transform = "translate3d(0,"+(-h - 12)+"px,0)"; d.style.opacity = "0"; void p.offsetWidth;
+  var h = p.offsetHeight; p.style.transform = "translate3d(0,"+(-h - 12)+"px,0)"; d.style.opacity = "0"; void p.offsetWidth; return h; }
+function fbOpen(ctx){
+  var E = fbEls(), p = E.p, d = E.d; if(FBR.ctx===ctx && !p.hidden) return;
+  var h = fbPrep(ctx), rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(rm){ p.style.transform = ""; d.style.opacity = ""; return; }
   requestAnimationFrame(function(){ p.style.transition = "transform "+fbDur(h)+"s "+FBEASE; d.style.transition = "opacity .4s ease"; p.style.transform = "translate3d(0,0,0)"; d.style.opacity = "1"; });
 }
@@ -33380,6 +33385,30 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
     var block = function(ev){ if(!s.p.contains(ev.target)) return; ev.stopPropagation(); ev.preventDefault(); document.removeEventListener("click", block, true); };   // nur der Klick aus dem Wischen selbst
     document.addEventListener("click", block, true); setTimeout(function(){ document.removeEventListener("click", block, true); }, 350); }
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+})();
+// Herunterwischen am Griff öffnet (Ferdinand 09.12.2026, Punkt 4): Bereich folgt dem Finger 1:1 von oben, Schwelle (Hälfte) oder Schwung
+// (> 0,35 px/ms, letzte 100 ms) öffnet ganz, sonst fährt er zurück nach oben (Block 3 Nr. 3). Nur senkrecht nach unten; seitlich bleibt Seitenwischen.
+var FBG = null;
+(function(){
+  document.addEventListener("touchstart", function(e){ FBG = null; var g = e.target && e.target.closest && e.target.closest(".fb-grip"), p = $("fbPanel");
+    if(!g || e.touches.length!==1 || (p && !p.hidden && FBR.ctx)) return; var t = e.touches[0];
+    FBG = {ctx:g.getAttribute("data-ctx"), x:t.clientX, y:t.clientY, dy:0, on:false, h:0, S:[[e.timeStamp, t.clientY]]}; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", function(e){ var s = FBG; if(!s) return; var t = e.touches[0], dy = t.clientY - s.y, dx = t.clientX - s.x;
+    if(!s.on){ if(Math.abs(dy) < 8 && Math.abs(dx) < 8) return; if(dy <= 0 || Math.abs(dx) > Math.abs(dy)){ FBG = null; return; }
+      s.on = true; s.y0 = t.clientY; s.h = fbPrep(s.ctx) + 12; fbGripSync(); }
+    if(e.cancelable) e.preventDefault(); e.stopPropagation();
+    s.dy = Math.max(0, Math.min(s.h, t.clientY - s.y0)); s.S.push([e.timeStamp, t.clientY]); if(s.S.length > 8) s.S.shift();
+    $("fbPanel").style.transform = "translate3d(0,"+(s.dy - s.h).toFixed(1)+"px,0)"; $("fbDim").style.opacity = (s.dy / s.h).toFixed(3); }, {passive:false, capture:true});
+  function end(e){ var s = FBG; FBG = null; if(!s || !s.on) return; var p = $("fbPanel"), d = $("fbDim");
+    var S = s.S.filter(function(x){ return e.timeStamp - x[0] <= 100; }), v = S.length > 1 ? (S[S.length-1][1] - S[0][1]) / Math.max(1, S[S.length-1][0] - S[0][0]) : 0;
+    var open = s.dy > s.h/2 || v > .35, rest = open ? s.h - s.dy : s.dy;
+    p.style.transition = "transform "+fbDur(Math.max(1, rest))+"s "+FBEASE; d.style.transition = "opacity .4s ease";
+    if(open){ p.style.transform = "translate3d(0,0,0)"; d.style.opacity = "1"; }
+    else { p.style.transform = "translate3d(0,"+(-s.h)+"px,0)"; d.style.opacity = "0"; FBR.ctx = ""; fbGripSync();
+      FBR.busy = setTimeout(function(){ if(FBR.ctx) return; p.hidden = true; d.hidden = true; p.style.transition = "none"; p.style.transform = ""; }, fbDur(Math.max(1, rest))*1000 + 30); }
+    var block = function(ev){ if(!(ev.target.closest && ev.target.closest(".fb-grip,#fbPanel"))) return; ev.stopPropagation(); ev.preventDefault(); document.removeEventListener("click", block, true); };   // nur der Klick aus dem Wischen selbst (öffnet sonst noch einmal)
+    document.addEventListener("click", block, true); setTimeout(function(){ document.removeEventListener("click", block, true); }, 350); }
+  document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
 })();
 /*@@ ende @@*/
 })();

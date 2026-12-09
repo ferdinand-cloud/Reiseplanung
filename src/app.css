@@ -8134,6 +8134,8 @@ body.k2e #dcView{--dcbg:#F6F7F8;padding-left:0;padding-right:0;padding-bottom:0;
 :root[data-theme="dark"] body.k2e #dcView{--dcbg:#1C1C1E}
 body.k2e #dcView .dc-page{max-width:none;gap:0}
 body.k2e #dcView .dc-bar.fb-one{margin:0 16px 4px}
+/* Eingeklappter Filtergriff: Liste und Entdecken gleich in Größe, Höhe und Lage (Ferdinand 09.12.2026, Punkt 4 Runde 2) – Maß ist die Liste */
+body.k2e #dcView .dc-bar.fb-one{margin-top:var(--fbtop,-8px)}
 body.k2e #stRowBox{margin:0;position:relative;z-index:3;background:var(--dcbg)}
 body.k2e #stRowBox::after{content:"";position:absolute;left:0;right:0;top:100%;height:56px;background:linear-gradient(180deg,var(--dcbg),color-mix(in srgb,var(--dcbg) 55%,transparent) 45%,transparent);pointer-events:none}
 body.k2e #dcView .dc-feed{border-radius:0}
