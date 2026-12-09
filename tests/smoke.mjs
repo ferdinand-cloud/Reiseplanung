@@ -10433,19 +10433,24 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   // 4d) Wechsel auf Emoji, iOS verschiebt dabei selbst den sichtbaren Bereich (offsetTop 0→46 in ~150 ms, ?kbdiag IMG_3394/3395).
   //     v960: Die App bekämpft das nicht (kein Zurücksetzen, kein Nachführen der Eingabe), sondern rechnet die gemerkte Verschiebung gleich
   //     ein: sichtbar geht die Eingabe nur nach oben und endet genau über der Tastatur, der Kopf bleibt stehen, bei Ruhe kein zweites Gleiten.
-  { await rp(`chPanSave(46); true`);
-    const r = await page.evaluate(async (h) => { const c = document.querySelector("#chView .ch-comp"), hd = document.querySelector("#chView .ch-head"), ys = [], hy = [];
+  //     Zweiter Wechsel (Text → Emoji erneut): Seite steht noch vom ersten verschoben (46), iOS schiebt von dort weiter (Ferdinand 09.12. 18:06).
+  await rp(`chPanSave(46); true`);
+  const emPan = (b) => page.evaluate(async ([h, b]) => { const c = document.querySelector("#chView .ch-comp"), hd = document.querySelector("#chView .ch-head"), ys = [], hy = [];
       const set = (hh, t) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => hh}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => t}); };
       const look = () => { const t = visualViewport.offsetTop; ys.push(Math.round(c.getBoundingClientRect().bottom - t)); hy.push(Math.round(hd.getBoundingClientRect().top - t)); };
-      look(); set(h, 0); visualViewport.dispatchEvent(new Event("resize"));
-      for(const t of [11, 19, 25, 33, 38, 42, 45, 46]){ await new Promise(r => requestAnimationFrame(r)); look(); set(h, t); visualViewport.dispatchEvent(new Event("scroll")); window.dispatchEvent(new Event("scroll")); }
+      look(); set(h, b); visualViewport.dispatchEvent(new Event("resize"));
+      for(const t of [11, 19, 25, 33, 38, 42, 45, 46]){ await new Promise(r => requestAnimationFrame(r)); look(); set(h, b + t); visualViewport.dispatchEvent(new Event("scroll")); window.dispatchEvent(new Event("scroll")); }
       for(let i = 0; i < 40; i++){ await new Promise(r => requestAnimationFrame(r)); look(); }
       const cur = window.__rp("CHKB.cur"); await new Promise(r => setTimeout(r, 500));
-      return {ys, hy, cur, cur2:window.__rp("CHKB.cur"), free:window.__rp("KBFREE > Date.now()"), pan:window.__rp("chPanGet()")}; }, VH - 60);
-    const yEnd = (await pos()).inp.b;
-    ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && Math.abs(yEnd - (VH - 60)) <= 1, "Emoji-Wechsel mit iOS-Verschiebung: Eingabe geht nicht nur nach oben auf die Tastaturkante: "+JSON.stringify(r.ys)+" Ende "+yEnd);
-    ok(r.hy.every(y => Math.abs(y - r.hy[0]) <= 1), "Emoji-Wechsel mit iOS-Verschiebung: Chat-Kopf wackelt: "+JSON.stringify(r.hy));
-    ok(r.free && r.cur === r.cur2 && r.cur === VH - 60 + 46 && r.pan === 46, "Emoji-Wechsel: iOS-Verschiebung nicht mitgenutzt (Seite zurückgesetzt, zweites Gleiten oder nicht gemerkt): "+JSON.stringify({cur:r.cur, cur2:r.cur2, free:r.free, pan:r.pan})); }
+      return {ys, hy, cur, cur2:window.__rp("CHKB.cur"), free:window.__rp("KBFREE > Date.now()"), pan:window.__rp("chPanGet()")}; }, [VH - 60, b]);
+  for(const [b, w] of [[0, "1. Wechsel"], [46, "2. Wechsel"]]){
+    if(b){ await page.evaluate(([h, t]) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => t}); visualViewport.dispatchEvent(new Event("resize")); }, [VH, b]);
+      for(let i = 0; i < 40 && (await rp(`CHKB.anim || CHKB.pend`)); i++) await page.waitForTimeout(50); await page.waitForTimeout(100);
+      ok(Math.abs((await pos()).inp.b - VH) <= 1, w+": zurück zur Texttastatur nicht an der Kante: "+JSON.stringify((await pos()).inp)); }
+    const r = await emPan(b), yEnd = (await pos()).inp.b;
+    ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && Math.abs(yEnd - (VH - 60)) <= 1, w+" mit iOS-Verschiebung: Eingabe geht nicht nur nach oben auf die Tastaturkante: "+JSON.stringify(r.ys)+" Ende "+yEnd);
+    ok(r.hy.every(y => Math.abs(y - r.hy[0]) <= 1), w+" mit iOS-Verschiebung: Chat-Kopf wackelt: "+JSON.stringify(r.hy));
+    ok(r.free && r.cur === r.cur2 && r.cur === VH - 60 + b + 46 && r.pan === 46, w+": iOS-Verschiebung nicht mitgenutzt (Seite zurückgesetzt, zweites Gleiten oder falsch gemerkt): "+JSON.stringify({cur:r.cur, cur2:r.cur2, free:r.free, pan:r.pan})); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(700);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
