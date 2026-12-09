@@ -1240,7 +1240,9 @@ function ensureVis(el){
   function upd(){ var ae = document.activeElement, kbh = kbHNow(), open = kbh > 120 && isTypeField(ae), now = Date.now();
     var same = open && KBP.ae===ae && KBP.h > 120, grow = same && kbh > KBP.h + 1;
     // wie im Chat (v938): iOS scrollt beim Höhenwechsel die Seite kurz selbst – nicht dagegen arbeiten (KBFREE), danach einmal weich zurück
-    if(same && Math.abs(kbh - KBP.h) >= 1){ KBP.hc = now; KBFREE = Math.max(KBFREE, now + 650); clearTimeout(KBP.t); KBP.t = setTimeout(function(){ KBFREE = 0; kbSettle(); upd(); }, 680); }
+    // Chat hat eigene Logik (chVV/chKbAdopt in 08-chat.js): hier nicht eingreifen – sonst setzt dieser Zeitgeber mitten im Ausgleich des
+    // Chats die Seite zurück und KBFREE auf 0 → Feld zuckt (v955, Ferdinand 09.12. 17:43)
+    if(same && Math.abs(kbh - KBP.h) >= 1 && !(ae.closest && ae.closest("#chView"))){ KBP.hc = now; KBFREE = Math.max(KBFREE, now + 650); clearTimeout(KBP.t); KBP.t = setTimeout(function(){ KBFREE = 0; kbSettle(); upd(); }, 680); }
     VT = same && KBP.hc && now - KBP.hc < 660 ? VT : (vv ? vv.offsetTop : 0);
     KBP.h = open ? kbh : 0; KBP.ae = open ? ae : null;
     kbFlip(kbEls(ae), updNow, {dur:grow ? 0 : KBT}); }
