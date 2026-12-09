@@ -1364,16 +1364,27 @@ function locStart(){
     renderLocPop(true);
   });
 }
+/* „Standort setzen“ im Design Entwurf A „Kartenausschnitt“ (Ferdinand 09.12.2026, Punkt 3): kleine Karte mit Punkt und Genauigkeitskreis,
+   darauf Glas-Schildchen „Standort gefunden“ und Viertel · ±m; Felder als graue Kapseln; Knopf mit Tageskreis. Mit Tastatur (sh-kb) wird die Karte ein Streifen. */
+var LOCMAP = null;
+function locMapOff(){ if(LOCMAP){ try { LOCMAP.remove(); } catch(e){} LOCMAP = null; } }
+function locMapOn(){ var L = locSt && locSt.loc, el = $("locMap"); if(!L || !el || !window.maplibregl) return; locMapOff();
+  try { LOCMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:[L.lo, L.la], zoom:16, interactive:false, attributionControl:false, fadeDuration:0, maxTileCacheSize:24}); } catch(e){ LOCMAP = null; } }
+function locAccR(L){ var mpp = 156543.03 * Math.cos(L.la * Math.PI / 180) / Math.pow(2, 16); return Math.round(Math.max(14, Math.min(58, (L.acc || 15) / mpp))); }
 function locStHtml(){
-  var L = locSt.loc;
-  return locSt.err ? "<p class=\"note loc-err\">"+esc(locSt.err)+"</p>" : L ? "<p class=\"loc-st ok\">"+IPIN+"<span>Standort gefunden"+(L.acc ? " · ±"+Math.round(L.acc)+" m" : "")+(nbOf({la:L.la, lo:L.lo}) ? " · "+esc(nbOf({la:L.la, lo:L.lo})) : "")+"</span></p>" : "<p class=\"loc-st\"><i class=\"spin\"></i><span>Standort wird bestimmt …</span></p>";
+  var L = locSt.loc, nb = L && nbOf({la:L.la, lo:L.lo}), CHK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg>";
+  if(locSt.err) return "<p class=\"note loc-err\">"+esc(locSt.err)+"</p>";
+  if(!L) return "<div class=\"loc-map wait\"><p class=\"loc-st loc-chip\"><i class=\"spin\"></i><span>Standort wird bestimmt …</span></p></div>";
+  return "<div class=\"loc-map\"><div class=\"loc-gl\" id=\"locMap\" aria-hidden=\"true\"></div><i class=\"loc-acc\" style=\"--r:"+locAccR(L)+"px\" aria-hidden=\"true\"></i><i class=\"loc-dot\" aria-hidden=\"true\"></i>"+
+    "<p class=\"loc-st ok loc-okc\">"+CHK+"<span>Standort gefunden</span></p>"+
+    "<p class=\"loc-chip loc-where\">"+IPIN+"<b>"+esc(nb || "Mein Standort")+"</b>"+(L.acc ? "<i>· ±"+Math.round(L.acc)+" m</i>" : "")+"</p></div>";
 }
 function renderLocPop(keep){
   if(!locSt) return;
   var D = dayByKey(todayKey()), L = locSt.loc, card = $("locCard");
   // Aktualisieren (Standort gefunden): nur Zeile und Knopf tauschen – Eingaben, Fokus und Bereich bleiben stehen, nichts fährt neu ein
   if(keep && card && !$("catPop").hidden){
-    $("locStat").innerHTML = locStHtml();
+    locMapOff(); $("locStat").innerHTML = locStHtml(); locMapOn();
     var ni = $("locName"); if(ni) ni.placeholder = locSt.def || "Mein Standort";
     var sb = card.querySelector("button[type=submit]"); if(sb) sb.disabled = !L;
     return;
@@ -1381,9 +1392,9 @@ function renderLocPop(keep){
   var h = "<div class=\"pop-card loc-card\" id=\"locCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Standort setzen\"><div class=\"pop-head\"><h4>Standort setzen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<div id=\"locStat\">"+locStHtml()+"</div>"+
     "<form id=\"locForm\" class=\"locform\"><label><span>Name</span><input type=\"text\" id=\"locName\" maxlength=\"80\" autocomplete=\"off\" placeholder=\""+esc(locSt.def || "Mein Standort")+"\" value=\""+esc(locSt.name||"")+"\"></label>"+
-    "<label><span>Kommentar</span><textarea id=\"locNote\" rows=\"3\" maxlength=\"5000\" placeholder=\"Was ist hier? Woran willst du dich erinnern?\">"+esc(locSt.note||"")+"</textarea></label>"+
-    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "Zu "+esc(D.lbl)+" hinzufügen" : "Merken")+"</button></form></div>";
-  $("catPop").innerHTML = h; $("catPop").hidden = false;
+    "<label><span>Kommentar</span><textarea id=\"locNote\" rows=\"2\" maxlength=\"5000\" placeholder=\"Was ist hier? Woran willst du dich erinnern?\">"+esc(locSt.note||"")+"</textarea></label>"+
+    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "<span class=\"loc-db\" style=\"background:"+dayColor(D)+"\">"+D.n+"</span>Zu "+esc(D.lbl)+" hinzufügen" : "Merken")+"</button></form></div>";
+  locMapOff(); $("catPop").innerHTML = h; $("catPop").hidden = false; locMapOn();
 }
 function locSave(){
   if(!locSt || !locSt.loc) return;

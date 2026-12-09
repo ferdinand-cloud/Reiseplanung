@@ -8037,6 +8037,42 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
 .wm-box.full .wm-gc{bottom:calc(var(--sab,0px) + 16px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .wm-box{background:radial-gradient(120% 90% at 50% 45%,#2C2C2E 0%,#1F1F21 60%,#161618 100%)}}
 :root[data-theme=dark] .wm-box{background:radial-gradient(120% 90% at 50% 45%,#2C2C2E 0%,#1F1F21 60%,#161618 100%)}
+
+/* ---------- „Standort setzen“ Entwurf A „Kartenausschnitt“ (Ferdinand 09.12.2026, Punkt 3) ----------
+   Kleine Karte (Ecken 16) mit Punkt + Genauigkeitskreis, Glas-Schildchen; Felder graue Kapseln 46 px; Knopf mit Tageskreis.
+   Mit Tastatur (.sh-kb, Endlage einmal gesetzt, Gleiten macht kbFlip) wird die Karte ein 64-px-Streifen und der Kommentar einzeilig. */
+.loc-card #locStat{margin:2px 0 2px}
+.loc-map{position:relative;height:132px;border-radius:16px;overflow:hidden;background:#EEF0F2;box-shadow:0 0 0 .5px rgba(60,60,67,.14)}
+.loc-map .loc-gl{position:absolute;inset:0}
+.loc-map .loc-gl canvas{outline:none}
+.loc-acc{position:absolute;left:50%;top:50%;width:calc(var(--r) * 2);height:calc(var(--r) * 2);margin:calc(var(--r) * -1) 0 0 calc(var(--r) * -1);border-radius:50%;background:rgba(79,116,179,.16);box-shadow:0 0 0 1px rgba(79,116,179,.35);pointer-events:none}
+.loc-dot{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent,#4F74B3);box-shadow:0 0 0 3px #fff,0 1px 6px rgba(0,0,0,.25);pointer-events:none}
+.loc-map .loc-chip,.loc-map .loc-okc{position:absolute;margin:0;display:flex;align-items:center;gap:7px;border-radius:16px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 0 0 .5px rgba(60,60,67,.14);font:400 13.5px/1 var(--f-body);color:var(--ink);white-space:nowrap;max-width:calc(100% - 20px)}
+.loc-map .loc-where{left:10px;bottom:10px;height:32px;padding:0 13px 0 10px}
+.loc-map .loc-where b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.loc-map .loc-where i{font-style:normal;color:var(--muted)}
+.loc-map .loc-where svg{width:15px;height:15px;flex:none;color:var(--accent,#4F74B3)}
+.loc-map .loc-okc{right:10px;top:10px;height:28px;padding:0 11px 0 8px;gap:5px;color:var(--muted);font-weight:400}
+.loc-map .loc-okc svg{width:15px;height:15px;color:var(--accent,#4F74B3)}
+.loc-map.wait{display:grid;place-items:center}
+.loc-map.wait .loc-chip{position:static;height:32px;padding:0 13px;color:var(--muted)}
+.loc-card .locform{gap:0}
+.loc-card .locform label span{font:600 12.5px/1.2 var(--f-body);color:var(--muted);margin:14px 4px 7px}
+.loc-card .locform input,.loc-card .locform textarea{height:46px;border:0;border-radius:23px;background:rgba(118,118,128,.12);padding:0 18px;font:500 16px/1.35 var(--f-body);color:var(--ink);box-shadow:none}
+.loc-card .locform textarea{height:84px;padding:13px 18px;resize:none;display:block}
+.loc-card .locform input:focus,.loc-card .locform textarea:focus{outline:0;background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1.5px var(--accent,#4F74B3)}
+.loc-card .locform .btn{margin-top:16px;height:50px;border-radius:25px;gap:10px;font:600 16px/1 var(--f-body);background:var(--accent,#4F74B3);color:#fff}
+.loc-card .locform .btn .loc-db{display:inline-block;width:28px;min-width:28px;height:28px;padding:0;margin:0 10px 0 0;border-radius:50%;color:#fff;font:600 14px/28px var(--f-body);text-align:center;box-shadow:0 0 0 1.5px rgba(255,255,255,.85);flex:none}
+.loc-card.sh-kb .loc-map{height:64px}
+.loc-card.sh-kb .loc-map .loc-okc{display:none}
+.loc-card.sh-kb .loc-map .loc-where{bottom:16px}
+.loc-card.sh-kb .locform textarea{height:46px;padding-top:12px;padding-bottom:0;overflow:hidden}
+.loc-card.sh-kb .locform textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loc-card.sh-kb .locform label span{margin-top:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .loc-map{background:#2C2C2E} :root:not([data-theme=light]) .loc-map :is(.loc-chip,.loc-okc){background:rgba(44,44,46,.78)} :root:not([data-theme=light]) .loc-card .locform :is(input,textarea):focus{background:rgba(255,255,255,.08)}}
+:root[data-theme=dark] .loc-map{background:#2C2C2E}
+:root[data-theme=dark] .loc-map :is(.loc-chip,.loc-okc){background:rgba(44,44,46,.78)}
+:root[data-theme=dark] .loc-card .locform :is(input,textarea):focus{background:rgba(255,255,255,.08)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -26720,16 +26756,27 @@ function locStart(){
     renderLocPop(true);
   });
 }
+/* „Standort setzen“ im Design Entwurf A „Kartenausschnitt“ (Ferdinand 09.12.2026, Punkt 3): kleine Karte mit Punkt und Genauigkeitskreis,
+   darauf Glas-Schildchen „Standort gefunden“ und Viertel · ±m; Felder als graue Kapseln; Knopf mit Tageskreis. Mit Tastatur (sh-kb) wird die Karte ein Streifen. */
+var LOCMAP = null;
+function locMapOff(){ if(LOCMAP){ try { LOCMAP.remove(); } catch(e){} LOCMAP = null; } }
+function locMapOn(){ var L = locSt && locSt.loc, el = $("locMap"); if(!L || !el || !window.maplibregl) return; locMapOff();
+  try { LOCMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:[L.lo, L.la], zoom:16, interactive:false, attributionControl:false, fadeDuration:0, maxTileCacheSize:24}); } catch(e){ LOCMAP = null; } }
+function locAccR(L){ var mpp = 156543.03 * Math.cos(L.la * Math.PI / 180) / Math.pow(2, 16); return Math.round(Math.max(14, Math.min(58, (L.acc || 15) / mpp))); }
 function locStHtml(){
-  var L = locSt.loc;
-  return locSt.err ? "<p class=\"note loc-err\">"+esc(locSt.err)+"</p>" : L ? "<p class=\"loc-st ok\">"+IPIN+"<span>Standort gefunden"+(L.acc ? " · ±"+Math.round(L.acc)+" m" : "")+(nbOf({la:L.la, lo:L.lo}) ? " · "+esc(nbOf({la:L.la, lo:L.lo})) : "")+"</span></p>" : "<p class=\"loc-st\"><i class=\"spin\"></i><span>Standort wird bestimmt …</span></p>";
+  var L = locSt.loc, nb = L && nbOf({la:L.la, lo:L.lo}), CHK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg>";
+  if(locSt.err) return "<p class=\"note loc-err\">"+esc(locSt.err)+"</p>";
+  if(!L) return "<div class=\"loc-map wait\"><p class=\"loc-st loc-chip\"><i class=\"spin\"></i><span>Standort wird bestimmt …</span></p></div>";
+  return "<div class=\"loc-map\"><div class=\"loc-gl\" id=\"locMap\" aria-hidden=\"true\"></div><i class=\"loc-acc\" style=\"--r:"+locAccR(L)+"px\" aria-hidden=\"true\"></i><i class=\"loc-dot\" aria-hidden=\"true\"></i>"+
+    "<p class=\"loc-st ok loc-okc\">"+CHK+"<span>Standort gefunden</span></p>"+
+    "<p class=\"loc-chip loc-where\">"+IPIN+"<b>"+esc(nb || "Mein Standort")+"</b>"+(L.acc ? "<i>· ±"+Math.round(L.acc)+" m</i>" : "")+"</p></div>";
 }
 function renderLocPop(keep){
   if(!locSt) return;
   var D = dayByKey(todayKey()), L = locSt.loc, card = $("locCard");
   // Aktualisieren (Standort gefunden): nur Zeile und Knopf tauschen – Eingaben, Fokus und Bereich bleiben stehen, nichts fährt neu ein
   if(keep && card && !$("catPop").hidden){
-    $("locStat").innerHTML = locStHtml();
+    locMapOff(); $("locStat").innerHTML = locStHtml(); locMapOn();
     var ni = $("locName"); if(ni) ni.placeholder = locSt.def || "Mein Standort";
     var sb = card.querySelector("button[type=submit]"); if(sb) sb.disabled = !L;
     return;
@@ -26737,9 +26784,9 @@ function renderLocPop(keep){
   var h = "<div class=\"pop-card loc-card\" id=\"locCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Standort setzen\"><div class=\"pop-head\"><h4>Standort setzen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<div id=\"locStat\">"+locStHtml()+"</div>"+
     "<form id=\"locForm\" class=\"locform\"><label><span>Name</span><input type=\"text\" id=\"locName\" maxlength=\"80\" autocomplete=\"off\" placeholder=\""+esc(locSt.def || "Mein Standort")+"\" value=\""+esc(locSt.name||"")+"\"></label>"+
-    "<label><span>Kommentar</span><textarea id=\"locNote\" rows=\"3\" maxlength=\"5000\" placeholder=\"Was ist hier? Woran willst du dich erinnern?\">"+esc(locSt.note||"")+"</textarea></label>"+
-    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "Zu "+esc(D.lbl)+" hinzufügen" : "Merken")+"</button></form></div>";
-  $("catPop").innerHTML = h; $("catPop").hidden = false;
+    "<label><span>Kommentar</span><textarea id=\"locNote\" rows=\"2\" maxlength=\"5000\" placeholder=\"Was ist hier? Woran willst du dich erinnern?\">"+esc(locSt.note||"")+"</textarea></label>"+
+    "<button type=\"submit\" class=\"btn\""+(L ? "" : " disabled")+">"+(D ? "<span class=\"loc-db\" style=\"background:"+dayColor(D)+"\">"+D.n+"</span>Zu "+esc(D.lbl)+" hinzufügen" : "Merken")+"</button></form></div>";
+  locMapOff(); $("catPop").innerHTML = h; $("catPop").hidden = false; locMapOn();
 }
 function locSave(){
   if(!locSt || !locSt.loc) return;
@@ -28951,7 +28998,7 @@ function openDayPop(forId, mv){
   if(b){ try { b.focus({preventScroll:true}); } catch(e){ b.focus(); }
     var sc = cp.querySelector(".dp-b"); if(sc && b.classList.contains("dp-r")){ var r = b.getBoundingClientRect(), rs = sc.getBoundingClientRect(); if(r.bottom > rs.bottom - 8) sc.scrollTop += r.top - rs.top - rs.height/3; } }
 }
-function closeCatPop(){ chPlsStop(); ZI = null; $("catPop").hidden = true; locSt = null; }
+function closeCatPop(){ chPlsStop(); locMapOff(); ZI = null; $("catPop").hidden = true; locSt = null; }
 function endPick(){ pick = null; $("pick").hidden = true; if(viaPick) endViaPick(); if(vmPick) endVmPick(); }
 /* Wegpunkt per Karte einer Strecke zuordnen: die beiden Punkte antippen, zwischen denen er liegen soll */
 var vmPick = null;
