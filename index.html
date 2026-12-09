@@ -13847,11 +13847,29 @@ function chTyping(){ var el = $("chView"), ae = document.activeElement; return !
 // Ferdinand 09.12.: mit 0,3/0,25 s lief der Chat der Tastatur auf beiden Wegen voraus)
 var CHKBT = 500;
 var KBFREE = 0;   // bis zu dieser Zeit darf iOS die Seite selbst scrollen (Tastatur wechselt die Höhe), siehe 09-profil.js
-// nach dem Höhenwechsel: hat iOS die Seite ein Stück gescrollt, einmal zurück – sichtbar weich (Inhalt startet um den Betrag höher und gleitet)
-function chKbSettle(){ var s = window.scrollY || window.pageYOffset || 0; if(s < 1) return; window.scrollTo(0, 0);
-  var conv = document.querySelector("#chView .ch-conv"); if(!conv || reduceMotion || !conv.animate) return;
-  var c = parseFloat(getComputedStyle($("chView")).getPropertyValue("--cht")) || 0;
-  conv.animate([{transform:"translateY("+(c - s).toFixed(1)+"px)"}, {transform:"translateY("+c+"px)"}], {duration:250, easing:"cubic-bezier(.38,.7,.125,1)"}); }
+/* Tastatur wird bei offener Eingabe HÖHER (Wechsel auf Emoji/Genmoji). iOS scrollt dann die Seite selbst, um das Feld freizuräumen –
+   und genau das ist die Bewegung nach oben (gleichmäßig, von iOS). Gelernt am iPhone (?kbdiag IMG_3388–3390, Ferdinand 09.12.):
+   - Gleitet die App das Feld selbst (transform), liegt es im ersten Moment unter der Tastatur → iOS scrollt trotzdem.
+   - Folgt die App den Zwischenwerten (offsetTop) oder setzt den Seiten-Scroll zurück, schaukeln App und iOS sich auf.
+   - Holt die App die Seite danach weich zurück, geht das Feld erst zu hoch und dann wieder runter („weicht aus und geht zurück“).
+   Darum: In der Phase nichts anfassen (KBFREE, kein Layout, kein Gegenrechnen). Erst wenn iOS fertig ist (keine Scroll-Ereignisse mehr),
+   Seite zurück auf 0 und Layout auf die neue Höhe – im selben Bild, gemessen und per transform ausgeglichen (FLIP), so dass das Feld
+   sichtbar stehen bleibt. Was dabei doch abweicht (z. B. der mit hochgeschobene Kopf), gleitet weich an seinen Platz. */
+function chKbWait(ms){ clearTimeout(CHKB.ht); CHKB.ht = setTimeout(chKbAdopt, Date.now() + ms > CHKB.pdl ? Math.max(0, CHKB.pdl - Date.now()) : ms); }
+function chKbAdopt(){ clearTimeout(CHKB.ht); if(!CHKB.pend) return; CHKB.pend = 0; KBFREE = 0;
+  var el = $("chView"), conv = el && el.querySelector(".ch-conv"), vv = window.visualViewport, de = document.documentElement;
+  if(!CHKB.on || !conv || !vv || !chTyping()){ if(window.scrollY > 0) window.scrollTo(0, 0); return; }
+  var box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
+  var end = !!box && box.scrollHeight - box.scrollTop - box.clientHeight < 80, head = conv.querySelector(".ch-head");
+  var all = chMvEls(conv, box); if(end) all.push(box); if(head) all.push(head);
+  var vis = function(x){ return x.getBoundingClientRect().top - (vv.offsetTop || 0); }, b0 = all.map(vis);
+  if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0);
+  var t = Math.max(0, vv.offsetTop || 0); CHKB.tl = t;
+  chSetH(el, vv.height, 0, null, function(){ el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px"); });
+  if(end) box.scrollTop = box.scrollHeight;
+  var b1 = all.map(vis); if(reduceMotion) return;
+  all.forEach(function(x, i){ var d = b0[i] - b1[i]; if(Math.abs(d) < 1 || !x.animate) return;
+    x.animate([{transform:"translate3d(0,"+d.toFixed(1)+"px,0)"}, {transform:"translate3d(0,0,0)"}], {duration:250, easing:"cubic-bezier(.38,.7,.125,1)"}); }); }
 function chMvEls(conv, box){ var kids = [].slice.call(conv.children), i = kids.indexOf(box); return kids.slice(i + 1).filter(function(x){ return !x.hidden && x.getClientRects().length; }); }
 function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); CHKB.shOn = false;
   var conv = el.querySelector(".ch-conv"), box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
@@ -13888,21 +13906,18 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
     CHKB.t = setTimeout(function(){ if(CHKB.on && !CHKB.got){ CHKB.got = true; chVV(); } }, CHKB.fb); }
   if(!CHKB.got && vv.height < CHKB.h0 - 120){ CHKB.got = true; }
   var h = CHKB.got ? vv.height : Math.min(vv.height, chKbGuess()), t = CHKB.got ? Math.max(0, vv.offsetTop) : 0;
-  // Tastatur wechselt bei offener Eingabe die Höhe (Emoji): iOS verschiebt die Seite dabei kurz selbst (offsetTop 11/19/14/23/4/0 in
-  // ~300 ms, ?kbdiag IMG_3388/3389). Folgt die App jedem Zwischenwert per transform, bewegt sie das Feld, iOS rechnet neu nach → beide
-  // schaukeln sich auf (Zittern). Daher: in dieser Phase die Verschiebung NICHT nachführen, erst wenn iOS fertig ist einmal übernehmen.
-  var now = Date.now();
-  if(!first && CHKB.cur && Math.abs(CHKB.cur - h) >= 1){ CHKB.hc = now; KBFREE = now + 650; clearTimeout(CHKB.ht); CHKB.ht = setTimeout(function(){ KBFREE = 0; CHKB.lv = ""; if(CHKB.on){ chKbSettle(); chVV(); } else if(window.scrollY > 0) window.scrollTo(0, 0); }, 680); }
-  if(!first && CHKB.hc && now - CHKB.hc < 660) t = CHKB.tl || 0;
+  // Tastatur wird bei offener Eingabe höher (Emoji): iOS bewegt, die App wartet (chKbAdopt, siehe oben)
+  var grow = !first && CHKB.cur && h < CHKB.cur - 1;
+  if(grow || CHKB.pend){
+    if(grow){ if(!CHKB.pend){ CHKB.pend = 1; CHKB.pdl = Date.now() + 1100; KBFREE = CHKB.pdl + 100; } chKbWait(160); return; }
+    if(h > CHKB.cur + 1){ chKbAdopt(); }   // während des Wartens wieder kleiner geworden: Lage übernehmen, dann normal gleiten
+    else { chKbWait(130); return; } }   // iOS scrollt noch (Ereignisse): weiter warten, bis Ruhe ist
+  if(!first && CHKB.tl != null && CHKB.got) t = Math.max(0, vv.offsetTop);
   CHKB.tl = t;
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");
     el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px"); };
-  // Tastatur wird bei offener Eingabe HÖHER (Wechsel auf Emoji/Genmoji): sofort an die Endlage, nicht gleiten. Sonst steht das Feld
-  // (sichtbare Lage samt transform) in dem Moment unter der neuen Tastatur, iOS schiebt die ganze Seite selbst hoch, um es zu zeigen,
-  // und das Gegenrechnen (offsetTop) kämpft dagegen → ganzer Chat zittert (?kbdiag am iPhone 09.12.: vT 14/23/6/16/5/7/0 in 250 ms).
-  var grow = !first && CHKB.cur && h < CHKB.cur - 1;
-  if(Math.abs((CHKB.cur || 0) - h) >= 1) chSetH(el, h, grow ? 0 : CHKBT, null, put); else put();
+  if(Math.abs((CHKB.cur || 0) - h) >= 1) chSetH(el, h, CHKBT, null, put); else put();
   if(el.scrollTop) el.scrollTop = 0; }
 /* Tastatur ändert bei offener Eingabe ihre Höhe (Emoji-/Genmoji-Tastatur, Wortvorschläge): läuft ebenfalls über chSetH (nur transform). */
 // iOS scrollt beim Fokus auch Behälter mit overflow:hidden, um das Feld zu zeigen – die Chat-Fläche selbst bleibt immer oben
@@ -16055,7 +16070,7 @@ function kbPredH(){ var q = innerWidth > innerHeight ? 1 : 0; return KBVH[q] || 
 // Die App-Seite selbst scrollt nie. Schiebt iOS sie für die Tastatur hoch, sofort zurück – sonst rutschen Leiste und Köpfe aus dem Bild.
 // Ausnahme KBFREE: Wechselt die Tastatur bei offenem Feld die Höhe (Emoji), scrollt iOS die Seite selbst ein Stück, um das Feld zu zeigen.
 // Sofort zurücksetzen hieße gegen die laufende iOS-Bewegung arbeiten → iOS setzt neu an, die Seite schaukelt (?kbdiag IMG_3390:
-// sY kurz 4–5, vT 11/16/5/11/8/14/4/5/0). Dann iOS ausrollen lassen; der Chat holt die Seite danach einmal weich zurück (chKbSettle).
+// sY kurz 4–5, vT 11/16/5/11/8/14/4/5/0). Dann iOS ausrollen lassen; danach übernimmt der Chat die Lage ohne sichtbaren Rücksprung (chKbAdopt).
 var KBRS = {n:0, v:0};
 window.addEventListener("scroll", function(){ if(window.scrollY > 0 || window.pageYOffset > 0){ if(Date.now() < KBFREE) return; KBRS.n++; KBRS.v = window.scrollY; window.scrollTo(0, 0); } }, {passive:true});
 function isTypeField(el){ if(!el || !el.tagName) return false; var tg = el.tagName; if(tg==="TEXTAREA" || tg==="SELECT") return true; if(tg!=="INPUT") return false; return !/^(checkbox|radio|button|submit|range|file|color|hidden)$/.test(el.type); }

@@ -10160,8 +10160,11 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   const emv = (h) => page.evaluate(async (h) => { const c = document.querySelector("#chView .ch-comp"), ys = [Math.round(c.getBoundingClientRect().bottom)];
     Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize"));
     for(let i = 0; i < 45; i++){ await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(c.getBoundingClientRect().bottom)); } return ys; }, h);
+  // (iOS selbst scrollt dabei die Seite hoch; die App wartet, bis iOS fertig ist, und übernimmt dann ohne Rücksprung – im Test ohne
+  //  iOS-Scrollen gleitet sie nach kurzer Wartezeit hoch). Nie nach unten, am Ende genau über der Tastatur.
   const em = await emv(VH - 60);
-  ok(em.slice(1).every(y => Math.abs(y - (VH - 60)) <= 1), "Emoji-Tastatur: Eingabe steht nicht sofort und ruhig über der höheren Tastatur: "+em.join(","));
+  for(let i = 0; i < 20 && Math.abs((await pos()).inp.b - (VH - 60)) > 1; i++) await page.waitForTimeout(50);
+  ok(em.every((y, i) => !i || y <= em[i-1] + 1) && Math.abs((await pos()).inp.b - (VH - 60)) <= 1, "Emoji-Tastatur: Eingabe geht nicht gleichmäßig nach oben auf die Endlage: "+em.join(","));
   await page.waitForTimeout(100);
   { const ed = await emv(VH), a = ed[0], z = VH; let mono = true, mid = 0; for(let i = 1; i < ed.length; i++){ if(ed[i] < ed[i-1] - 1) mono = false; if(Math.abs(ed[i] - a) > 6 && Math.abs(ed[i] - z) > 6) mid++; }
     ok(Math.abs(ed[1] - a) <= 30 && mono && mid >= 2 && Math.abs(ed[ed.length-1] - z) <= 1, "Zurück zur normalen Tastatur: Eingabe springt oder zuckt statt zu gleiten: "+ed.join(",")); }
@@ -10176,7 +10179,8 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
       const free = window.__rp("KBFREE > Date.now()"); await new Promise(r => setTimeout(r, 800)); return {ys, ct, free, free2:window.__rp("KBFREE > Date.now()"), end:document.documentElement.style.getPropertyValue("--chtop")}; }, VH - 60);
     // iOS darf die Seite während des Wechsels selbst scrollen (kein Zurücksetzen gegen die laufende Bewegung), danach nicht mehr
     ok(r.free && !r.free2, "Emoji-Wechsel: Seiten-Zurücksetzen nicht kurz ausgesetzt (KBFREE): "+JSON.stringify(r));
-    ok(r.ys.every(y => Math.abs(y - (VH - 60)) <= 1) && r.ct.every(v => !v || v==="0px") && (!r.end || r.end==="0px"), "Emoji-Wechsel: Chat folgt dem kurzen Verschieben durch iOS (Zittern): "+JSON.stringify(r)); }
+    const yEnd = (await pos()).inp.b;
+    ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && r.ct.every(v => !v || v==="0px") && (!r.end || r.end==="0px") && Math.abs(yEnd - (VH - 60)) <= 1, "Emoji-Wechsel: Chat folgt dem kurzen Verschieben durch iOS oder geht wieder runter: "+JSON.stringify(r)+" Ende "+yEnd); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(700);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
