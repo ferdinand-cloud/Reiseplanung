@@ -4924,7 +4924,7 @@ await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × li
   await cdp.detach();
 });
 
-await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt Musterantwort mit „Beispiel“, freie Frage nur „kommt bald“ (A1)", async () => {
+await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt Musterantwort mit „Beispiel“, freie Frage nur „kommt bald“ (A1), Tavi mit Zuständen (A4)", async () => {
   await seed();
   const lagen = JSON.parse(await rp(`(function(){ var o = stsPick, r = {}; ["welt","reise","tag"].forEach(function(m){ stsPick = function(){ return {mode:m, id:""}; }; r[m] = {s:aiSugg().map(function(x){ return x[0]; }), w:aiWelcome()}; }); stsPick = o; return JSON.stringify(r); })()`));
   ok(lagen.welt.s.includes("Was haben meine Freunde in Lissabon gemacht?") && lagen.welt.s.includes("Leg mir eine Reise fürs Wochenende an"), "Zu Hause fehlen soziale Vorschläge: "+lagen.welt.s);
@@ -4940,6 +4940,14 @@ await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt
   await shot("ki-beispiel");
   await page.fill("#aiTa", "Wie wird das Wetter?"); await page.locator("#aiSendBtn").click();
   ok(await page.waitForFunction(() => window.__rp(`var b = document.querySelectorAll("#aiLogBox .ai-bot"); var l = b[b.length-1]; b.length >= 3 && !l.classList.contains("streaming") && !l.querySelector(".ai-ex") && /nächsten Updates/.test(l.textContent)`), null, {timeout:6000}).then(() => true).catch(() => false), "Freie Frage bekommt nicht nur „kommt bald“");
+  // Tavi (A4): Name im Kopf, Figur denkt beim Antworten nach und freut sich danach, Avatare und Kartenknopf zeigen Tavi
+  ok(await rp(`$("aiT").textContent==="Tavi" && /KI-Assistent/.test($("aiHead").textContent) && !!document.querySelector("#aiLogBox .ai-av.sm img.tavi-ic") && /Hallo, ich bin Tavi/.test($("aiLogBox").textContent)`), "Tavi fehlt in Kopf/Antworten/Begrüßung");
+  await page.fill("#aiTa", "Schlag mir einen Tagesplan vor"); await page.locator("#aiSendBtn").click();
+  ok(await page.waitForFunction(() => window.__rp(`$("aiFig").getAttribute("data-st")==="think"`), null, {timeout:3000}).then(() => true).catch(() => false), "Tavi denkt beim Antworten nicht nach");
+  ok(await page.waitForFunction(() => window.__rp(`$("aiFig").getAttribute("data-st")==="happy"`), null, {timeout:8000}).then(() => true).catch(() => false), "Tavi freut sich nach der Antwort nicht");
+  ok(await page.waitForFunction(() => window.__rp(`$("aiFig").getAttribute("data-st")==="main"`), null, {timeout:4000}).then(() => true).catch(() => false), "Tavi kehrt nicht in Ruhe zurück");
+  ok(await rp(`!!document.querySelector("#aiBtn img.tavi-ic") && document.querySelector("#aiBtn img.tavi-ic").naturalWidth > 0`), "Kartenknopf zeigt Tavi nicht");
+  await shot("ki-tavi");
   await rp(`var a = $("aiPop"); if(a && !a.hidden) a.click(); 1`);
 });
 
@@ -12403,10 +12411,10 @@ await test("Karten-Menü: Filter (ÖPNV, Wünsche, Cafés) als zweiter Bereich v
   ok(!(await visible("#laySub")) && !(await visible("#layers")) && await page.evaluate(() => document.getElementById("layers").contains(document.getElementById("poiCats")) && !document.body.classList.contains("k2sub")), "closeMenus lässt den Filter-Bereich offen");
 });
 
-await test("Kartenknöpfe Aufbau 2E: KI rund mit Funken unten links, rechts nur Werkzeug und Standort als runde Glasknöpfe (hell und dunkel)", async () => {
+await test("Kartenknöpfe Aufbau 2E: KI rund mit Tavi unten links, rechts nur Werkzeug und Standort als runde Glasknöpfe (hell und dunkel)", async () => {
   await seed(); await rp(`setSheet("min")`); await page.waitForTimeout(350);
-  ok((await page.locator("#k2ai svg.ai-spark").count())===1 && !/KI/.test(await page.locator("#k2ai").innerText()) && await visible("#k2ai"), "KI-Knopf unten ist kein Funken-Symbol");
-  ok((await page.locator('#navTools [data-act=navai] svg.ai-spark').count())===1, "KI in der Navigation ohne Funken");
+  ok((await page.locator("#k2ai img.tavi-ic").count())===1 && !/KI/.test(await page.locator("#k2ai").innerText()) && await visible("#k2ai"), "KI-Knopf unten zeigt nicht Tavi");
+  ok((await page.locator('#navTools [data-act=navai] img.tavi-ic').count())===1, "KI in der Navigation ohne Tavi");
   const mess = () => page.evaluate(() => [...document.querySelectorAll("#ctrl .cg")].filter(g => g.getBoundingClientRect().width).map(g => { const cs = getComputedStyle(g), r = g.getBoundingClientRect();
     return {w:Math.round(r.width), h:Math.round(r.height), rad:parseFloat(cs.borderTopLeftRadius), bg:cs.backgroundColor, bf:cs.backdropFilter, btn:[...g.querySelectorAll("button")].filter(b => b.getBoundingClientRect().width).map(b => b.id)}; }));
   for(const th of ["light", "dark", null]){

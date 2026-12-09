@@ -1225,7 +1225,7 @@ var AI_SUGG_L = {
 function aiSugg(){ return AI_SUGG_L[aiLage()]; }
 function aiExFor(t){ var r = ""; Object.keys(AI_SUGG_L).forEach(function(k){ AI_SUGG_L[k].forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); }); return r; }
 var AI_WELC_L = {
-  welt:["Ich bin dein KI-Assistent. Bald kenne ich die Reisen und Tipps deiner Freunde und der Creators, denen du folgst, und helfe dir, daraus eigene Reisen zu machen:",
+  welt:["Bald kenne ich die Reisen und Tipps deiner Freunde und der Creators, denen du folgst, und helfe dir, daraus eigene Reisen zu machen:",
     ["<b>Freunde fragen</b> – „Was haben meine Freunde in Lissabon gemacht?“", "<b>Creator-Tipps</b> – „Zeig mir Creator-Tipps für Rom“", "<b>Reisen anlegen</b> – „Leg mir eine Reise fürs Wochenende an“", "<b>Aus Gemerkt planen</b> – ich schlage eine begründete Auswahl vor", "<b>Erinnern</b> – Rückblick und Highlights aus Fotos und Orten"]],
   reise:["Deine nächste Reise steht bald an. Ich helfe dir beim Planen, mit Tipps deiner Freunde:",
     ["<b>Tagesplan</b> – „Schlag mir einen Tagesplan vor“", "<b>Platzhalter füllen</b> – mit Empfehlungen deiner Freunde", "<b>Gemerkt sortieren</b> – was passt in diese Reise?", "<b>Tipps bündeln</b> – aus deiner Ankündigung"]],
@@ -1233,10 +1233,15 @@ var AI_WELC_L = {
     ["<b>Dein Tag</b> – „Was steht heute an?“", "<b>In der Nähe</b> – was Freunde hier empfehlen", "<b>Wege</b> – zum nächsten Stopp", "<b>Reisechat</b> – Zusammenfassung nur auf Abruf"]]
 };
 function aiWelcome(){ var w = AI_WELC_L[aiLage()];
-  return "<p>Hallo! "+w[0]+"</p><ul>"+w[1].map(function(x){ return "<li>"+x+"</li>"; }).join("")+"<li><b>Sprechen statt tippen</b> – per Diktat oder Sprachchat</li></ul>"+
+  return "<p>Hallo, ich bin Tavi! "+w[0]+"</p><ul>"+w[1].map(function(x){ return "<li>"+x+"</li>"; }).join("")+"<li><b>Sprechen statt tippen</b> – per Diktat oder Sprachchat</li></ul>"+
     "<p>Ich sehe nur, was du selbst sehen darfst. Ich schlage vor, du entscheidest – meine Texte sind Entwürfe, die du vor dem Speichern bearbeitest.</p>"+
     "<p class=\"ai-na\">In der aktuellen Version bin ich noch nicht verfügbar. Tipp auf einen Vorschlag, um ein Beispiel zu sehen.</p>"; }
 var AI_REPLY = "<p>Das kann ich in dieser Version leider noch nicht beantworten. Der KI-Assistent kommt mit einem der nächsten Updates – dann bekommst du hier direkt deine Antwort.</p>";
+/* Tavi (A4, Ferdinand 09.12.2026): Figur des KI-Assistenten, überall plastisch; Zustände hört zu / denkt nach / freut sich, sonst ruhig. Bilder icons/tavi*.svg (Quelle Projektdateien ki-figur/quelle/figuren.js) */
+var TAVI_IMG = "<img class=\"tavi-ic\" src=\"icons/tavi.svg\" alt=\"\" draggable=\"false\">";
+var aiFigT = null;
+function aiFig(st){ var f = $("aiFig"); if(!f) return; clearTimeout(aiFigT); st = st || "main"; if(f.getAttribute("data-st")!==st){ f.setAttribute("data-st", st); f.src = "icons/tavi-"+st+".svg"; }
+  if(st==="happy") aiFigT = setTimeout(function(){ aiFig("main"); }, 1800); }
 var AI_KEY = "reiseplan-ki-chats";
 var aiTimer = null, aiBusy = false, aiView = "chat";
 var aiReduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1264,8 +1269,8 @@ function aiWhen(ts){
 }
 function aiRowHtml(m, i){
   if(m.who==="me") return "<div class=\"ai-row me\"><div class=\"ai-me\">"+esc(m.text)+"</div></div>";
-  if(m.who==="typing") return "<div class=\"ai-row\"><span class=\"ai-av sm\">"+AI_SPARK+"</span><span class=\"ai-typing\" aria-label=\"KI schreibt\"><i></i><i></i><i></i></span></div>";
-  return "<div class=\"ai-row\"><span class=\"ai-av sm\">"+AI_SPARK+"</span><div class=\"ai-bot\" data-i=\""+i+"\">"+(m.done ? m.html : "")+"</div></div>";
+  if(m.who==="typing") return "<div class=\"ai-row\"><span class=\"ai-av sm\">"+TAVI_IMG+"</span><span class=\"ai-typing\" aria-label=\"KI schreibt\"><i></i><i></i><i></i></span></div>";
+  return "<div class=\"ai-row\"><span class=\"ai-av sm\">"+TAVI_IMG+"</span><div class=\"ai-bot\" data-i=\""+i+"\">"+(m.done ? m.html : "")+"</div></div>";
 }
 function aiRenderHead(){
   var h = $("aiHead"); if(!h) return;
@@ -1276,7 +1281,7 @@ function aiRenderHead(){
     "<div class=\"ai-tt\"><b id=\"aiT\">Verlauf</b><small class=\"plain\">"+(aiChats.length ? aiChats.length+(aiChats.length===1?" Chat":" Chats")+" auf diesem Gerät" : "Noch keine Chats")+"</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
-  else h.innerHTML = "<span class=\"ai-av\">"+AI_SPARK+"</span><div class=\"ai-tt\"><b id=\"aiT\">KI-Assistent</b><small>Vorschau</small></div>"+
+  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.svg\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>KI-Assistent · Vorschau</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"hist\" aria-label=\"Chat-Verlauf\" title=\"Verlauf\">"+AI_IC_HIST+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
@@ -1297,13 +1302,14 @@ function aiRender(){
       var cur = c.id===aiCur.id;
       return "<div class=\"ai-hi"+(cur?" cur":"")+"\"><button type=\"button\" class=\"ai-ho\" data-ai=\"open\" data-id=\""+c.id+"\"><b>"+esc(aiTitle(c))+"</b><small>"+aiWhen(c.ts)+(cur ? " · geöffnet" : "")+"</small></button>"+
         "<button type=\"button\" class=\"ai-ib sm\" data-ai=\"del\" data-id=\""+c.id+"\" aria-label=\"Chat löschen\">"+AI_IC_DEL+"</button></div>";
-    }).join("")+"</div>" : "<div class=\"ai-empty\"><span class=\"ai-av\">"+AI_SPARK+"</span><p>Noch keine Chats.<br>Deine Unterhaltungen mit der KI erscheinen hier.</p></div>";
+    }).join("")+"</div>" : "<div class=\"ai-empty\"><span class=\"ai-av\">"+TAVI_IMG+"</span><p>Noch keine Chats.<br>Deine Unterhaltungen mit der KI erscheinen hier.</p></div>";
     log.scrollTop = 0; return;
   }
   log.innerHTML = aiCur.msgs.map(aiRowHtml).join("");
   log.scrollTop = log.scrollHeight;
   var i = aiCur.msgs.findIndex(function(m){ return m.who==="bot" && !m.done; });
   if(i >= 0) aiStream(i);
+  else if(aiCur.msgs.some(function(m){ return m.who==="typing"; })) aiFig("think");
 }
 /* Text Wort für Wort aufbauen: HTML in Tags und Wörter zerlegen, schrittweise einsetzen */
 function aiStream(i){
@@ -1312,7 +1318,7 @@ function aiStream(i){
   aiBusy = true; aiSyncSend();
   if(aiReduced){ m.done = true; box.innerHTML = m.html; aiBusy = false; aiSyncSend(); aiSave(); return; }
   var toks = m.html.match(/<[^>]+>|[^<\s]+\s*|\s+/g) || [], n = 0, out = "";
-  box.classList.add("streaming"); clearTimeout(aiTimer);
+  box.classList.add("streaming"); clearTimeout(aiTimer); if(i > 0) aiFig("think");
   var step = function(){
     if(!document.body.contains(box) || chat!==aiCur){ m.done = true; aiBusy = false; return; }
     var words = 0;
@@ -1320,7 +1326,7 @@ function aiStream(i){
     box.innerHTML = out;
     if(log.scrollHeight - log.scrollTop - log.clientHeight < 80) log.scrollTop = log.scrollHeight;
     if(n < toks.length) aiTimer = setTimeout(step, 28);
-    else { m.done = true; box.classList.remove("streaming"); aiBusy = false; aiSyncSend(); aiSave(); }
+    else { m.done = true; box.classList.remove("streaming"); aiBusy = false; aiSyncSend(); aiSave(); aiFig(i > 0 ? "happy" : "main"); }
   };
   step();
 }
@@ -1337,7 +1343,7 @@ function aiDictate(){
   var base = ta.value.trim() ? ta.value.trim()+" " : "";
   var rec = new SR(); aiRec = rec;
   rec.lang = "de-DE"; rec.interimResults = true; rec.continuous = false;
-  var setOn = function(on){ var m = document.querySelector(".ai-mic"); if(m){ m.classList.toggle("on", on); m.setAttribute("aria-pressed", on); } var t = $("aiTa"); if(t) t.placeholder = on ? "Ich höre zu …" : "Frag die KI …"; };
+  var setOn = function(on){ aiFig(on ? "listen" : "main"); var m = document.querySelector(".ai-mic"); if(m){ m.classList.toggle("on", on); m.setAttribute("aria-pressed", on); } var t = $("aiTa"); if(t) t.placeholder = on ? "Ich höre zu …" : "Frag die KI …"; };
   rec.onresult = function(ev){ var t = $("aiTa"); if(!t) return; var txt = ""; for(var i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript; t.value = base + txt; t.dispatchEvent(new Event("input")); };
   rec.onerror = function(ev){ if(ev.error==="not-allowed" || ev.error==="service-not-allowed"){ var t = $("aiTa"); if(t){ t.placeholder = "Mikrofon nicht erlaubt – 🎤 der Tastatur nutzen"; t.focus(); } } };
   rec.onend = function(){ if(aiRec===rec) aiRec = null; setOn(false); var t = $("aiTa"); if(t && t.placeholder==="Ich höre zu …") t.placeholder = "Frag die KI …"; };

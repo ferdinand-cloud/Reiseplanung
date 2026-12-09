@@ -7829,3 +7829,15 @@ img[data-ph]{transition:opacity .35s ease}
 .chi.rsp.hdr .rsp-top::before{opacity:1}
 .chi.rsp.hdr .rsp-top .chi-x{box-shadow:none}
 .rsp-hero > img,.rsp-hero > i{will-change:transform}
+/* Tavi – Figur des KI-Assistenten (A4, 09.12.2026): plastisch überall, ersetzt den Funken; Fläche hinter der Figur bleibt frei */
+.tavi-ic{display:block;width:30px;height:30px;pointer-events:none;user-select:none;-webkit-user-drag:none}
+#aiBtn .tavi-ic,#k2ai .tavi-ic{width:32px;height:32px}
+.navtools [data-act=navai] .tavi-ic{width:26px;height:26px}
+.ai-av.ai-fig,.ai-av:has(> .tavi-ic){background:none;box-shadow:none;border-radius:0}
+.ai-av.ai-fig{width:46px;height:46px;margin:-4px 0 -4px -4px}
+.ai-av.ai-fig img{width:100%;height:100%;display:block;pointer-events:none}
+.ai-av.ai-fig img[data-st=happy]{animation:taviHop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes taviHop{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-4px) scale(1.06)}100%{transform:none}}
+.ai-av.sm .tavi-ic{width:26px;height:26px}
+.ai-empty .ai-av .tavi-ic{width:52px;height:52px}
+@media (prefers-reduced-motion: reduce){ .ai-av.ai-fig img{animation:none !important} }
