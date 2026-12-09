@@ -259,7 +259,7 @@ function frSearchRes(key){
     "</div>";
 }
 document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("frs-in")) return;
-  var k = q.getAttribute("data-frs"), o = FRS[k]; if(!o) return; o.q = q.value; var r = q.closest(".frs").querySelector(".frs-res"); if(r) r.innerHTML = frSearchRes(k); });
+  var k = q.getAttribute("data-frs"), o = FRS[k]; if(!o) return; o.q = q.value; var r = q.closest(".frs").querySelector(".frs-res"); if(r) kbHold(q, function(){ r.innerHTML = frSearchRes(k); }); });
 function frSearchDone(key){ if(FRS[key]) FRS[key].q = ""; }
 /* Freunde hinzufügen als eigenes Fenster: Suchfeld oben, darunter alle Treffer in einem hohen, scrollbaren Bereich.
    build() liefert jeweils aktuelle Kandidaten, damit Eingeladene nach dem Antippen verschwinden */
@@ -852,7 +852,27 @@ function chGrpNewRender(first){ if(!CHGN) return; var n = Object.keys(CHGN.sel).
     (n ? "<div class=\"frs-sel\">"+Object.keys(CHGN.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"chgrppick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+esc(chName(u))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
     frSearchHTML("grpn", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chgrppick", "", CHGN.sel, true)+
     "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"chgrpmk\""+(ok ? "" : " disabled")+">"+(n >= 2 ? "Gruppe mit "+n+" Freunden erstellen" : "Mindestens 2 Freunde auswählen")+"</button></div></div>";
-  if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h); }
+  if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else chGrpPatch(h); }
+/* Neu zeichnen ohne die Felder zu ersetzen (Ferdinand 09.12.2026, Punkt 9 „Neue Gruppe springt“): Name und Suchfeld bleiben dieselben Elemente,
+   damit Fokus und Tastatur offen bleiben; nur Gruppen, Chips, Treffer und Knopf werden getauscht. Bereich wird mit Tastatur nie kleiner (kbHold). */
+// Antippen von Freund, Gruppe oder Chip lässt die Tastatur offen (wie beim Senden im Chat): kein Fokuswechsel auf den Knopf
+document.addEventListener("mousedown", function(e){ var b = e.target && e.target.closest && e.target.closest("#catPop .ch-grpc button:not(.x):not([data-act=chgrpmk])"), ae = document.activeElement;
+  if(b && ae && isTypeField(ae) && b.closest(".ch-grpc").contains(ae)) e.preventDefault(); }, true);
+function chGrpPatch(h){ var cp = $("catPop"), old = cp.querySelector(".ch-grpc"); if(!old){ catKeep(h); return; }
+  var tmp = document.createElement("div"); tmp.innerHTML = h; var nw = tmp.firstChild, ae = document.activeElement;
+  var fr0 = old.querySelector(":scope > .frs"), y0 = fr0 ? fr0.getBoundingClientRect().top : 0;
+  kbHold(ae && old.contains(ae) ? ae : old.querySelector("input"), function(){
+    var rs = old.querySelector(".frs-big"), st = rs ? rs.scrollTop : 0;
+    [].slice.call(old.children).forEach(function(c){ if(c.id!=="grpN" && !c.classList.contains("frs") && !c.classList.contains("pop-head")) c.remove(); });
+    // behaltene Knoten (Kopf, Name, Suche) nie verschieben – ein bewegtes Feld verliert den Fokus; Neues hinter dem jeweils letzten einsetzen
+    var cur = null, keep = function(c){ return c.id==="grpN" ? old.querySelector("#grpN") : c.classList.contains("pop-head") ? old.querySelector(":scope > .pop-head") : c.classList.contains("frs") ? old.querySelector(":scope > .frs") : null; };
+    [].slice.call(nw.children).forEach(function(c){ var k = keep(c);
+      if(k){ if(k.classList.contains("frs")){ var r0 = k.querySelector(".frs-res"), r1 = c.querySelector(".frs-res"); if(r0 && r1) r0.innerHTML = r1.innerHTML; } cur = k; return; }
+      if(cur) cur.after(c); else old.insertBefore(c, old.firstChild); cur = c; });
+    var rs2 = old.querySelector(".frs-big"); if(rs2) rs2.scrollTop = st; });
+  // Chips kommen dazu/gehen weg: Suche und Liste gleiten an die neue Stelle (0,3 s, Kurve Ruhig, nur transform), statt zu springen
+  var dy = fr0 && fr0.isConnected ? y0 - fr0.getBoundingClientRect().top : 0;
+  if(Math.abs(dy) > 1 && !reduceMotion) for(var n = fr0; n; n = n.nextElementSibling) n.animate([{transform:"translate3d(0,"+dy.toFixed(1)+"px,0)"}, {transform:"none"}], {duration:300, easing:EASE.std}); }
 function chGrpCreate(){ chGrpKeep(); if(!CHGN || !fbDb || !acct.user) return; var me = acct.user.uid, us = Object.keys(CHGN.sel); if(us.length < 2) return;
   var cid = uid("g").toLowerCase().replace(/[^a-z0-9]/g, ""), now = Date.now(), members = [me].concat(us), names = {}, read = {}; read[me] = now;
   members.forEach(function(u){ names[u] = u===me ? ((PROF && PROF.name) || "") : chName(u); });

@@ -1197,6 +1197,11 @@ var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==
 // erwartete sichtbare Höhe bei offener Tastatur: vom letzten Öffnen, sonst vorsichtig geschätzt (lieber zu klein als zu groß)
 var KBFLOAT = "#jpMenu, .addmenu, .tripmenu";
 function kbPredH(){ var q = innerWidth > innerHeight ? 1 : 0; return KBVH[q] || Math.round(innerHeight * (q ? 0.4 : 0.5)); }
+/* Inhalt eines Bereichs mit offener Tastatur ändern (Tippen filtert Treffer, Auswahl ändert Chips): Bereich nie kleiner werden lassen,
+   sonst wandert das aktive Feld bei jedem Buchstaben nach unten (unten angedockt, Ferdinand 09.12.2026 „Neue Gruppe springt“). Die Höhe bleibt
+   als min-height stehen, bis die Tastatur zugeht – das Zurücksetzen läuft im selben Schritt wie sh-kb (updNow), also gleitet es mit (kbFlip). */
+function kbHold(el, fn){ var c = el && el.closest && el.closest(".pop-card.sh-kb,.sh-card.sh-kb"), h = c ? c.offsetHeight : 0; fn();
+  if(c && c.isConnected && document.body.classList.contains("kb") && c.offsetHeight < h - 1){ c.style.minHeight = h+"px"; c.dataset.kbhold = "1"; } }
 // Die App-Seite selbst scrollt nie. Schiebt iOS sie für die Tastatur hoch, sofort zurück – sonst rutschen Leiste und Köpfe aus dem Bild.
 // Ausnahme KBFREE: Wechselt die Tastatur bei offenem Feld die Höhe (Emoji), scrollt iOS die Seite selbst ein Stück, um das Feld zu zeigen.
 // Sofort zurücksetzen hieße gegen die laufende iOS-Bewegung arbeiten → iOS setzt neu an, die Seite schaukelt (?kbdiag IMG_3390:
@@ -1289,7 +1294,7 @@ function ensureVis(el){
     var sha = kb && shKbCard(ae); if(sha) sha.classList.add("sh-kb");
     document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb").forEach(function(c){
       if(kb && c.contains(ae)) c.style.setProperty("--shkb", shKbH(c, kbh)+"px");
-      else if(!kbo){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu, sobald die Tastatur zugeht (gleitet mit ihr)
+      else if(!kbo){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); if(c.dataset.kbhold){ c.style.minHeight = ""; delete c.dataset.kbhold; } } });   // zu, sobald die Tastatur zugeht (gleitet mit ihr)
     // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
     var fm = ae && isTypeField(ae) && ae.closest && ae.closest(KBFLOAT);
     if(kb && fm) kbFloat(fm, VT, vv ? vv.height : window.innerHeight);

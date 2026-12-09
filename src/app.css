@@ -7546,7 +7546,7 @@ body.kvover .mvghost{opacity:0}
   box-shadow:0 10px 24px rgba(0,0,0,.16);overflow:hidden;animation:kvLiftIn .18s cubic-bezier(.3,1.4,.5,1)}
 @keyframes kvLiftIn{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
 .kvlift .kvl-n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--dc,#8DA4D0);color:#fff;font:600 14px/1 var(--f-body)}
-.kvlift.kvl-on{transition:transform .16s cubic-bezier(.22,.8,.3,1)}
+.kvlift.kvl-on{transition:none} /* folgt dem Finger 1:1 (Punkt 4, 09.12.2026) */
 .kvlift::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--dc,#8DA4D0)}
 .kvlift .kvl-n svg{width:15px;height:15px}
 .kvlift .kvl-t{display:grid;gap:1px;min-width:0}
@@ -8189,3 +8189,7 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 #catPop .dprc.off,.dkb[data-act=recap][aria-disabled=true],.rc-days button.rc-off,.rc-next.rc-off{opacity:.38}
 /* Umschaltleiste Suche · Gemerkt · Plan verschiebt sich nie (Ferdinand 09.12.2026, Punkt 1) – Tippen bleibt, iOS darf hier nichts schieben */
 #kvSel{touch-action:none}
+/* Tagesleiste: Ort gedrückt halten (0,3 s, Leuchtring wie auf der Karte) hebt ihn an (Punkt 5, 09.12.2026); herausgezogen = Entfernen (gedämpft rot) */
+.kvlift.kvl-out{box-shadow:0 10px 24px rgba(0,0,0,.16),0 0 0 1.5px color-mix(in srgb,var(--del,#C4584F) 55%,transparent)}
+.kvlift.kvl-out .kvl-t small{color:var(--del,#C4584F)}
+.kvlift.kvl-out .kvl-n{background:var(--del,#C4584F)}
