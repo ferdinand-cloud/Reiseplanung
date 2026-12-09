@@ -5,7 +5,8 @@
 # - Fremd-Actions per Commit-Hash festgenagelt, firebase-tools mit fester Version.
 # Startet nur bei Änderungen in functions/ auf main oder von Hand.
 # Von Hand zusätzlich: Fotos nach Storage umziehen (tools/fotos-umzug, Plan „Fotos nach Storage“ 09.12.2026) –
-#   fotos-zaehlen = nur lesen; fotos-kopieren = Dateien nach Storage, Bild bleibt in Firestore. Gelöscht wird nichts.
+#   fotos-zaehlen = nur lesen; fotos-kopieren = Dateien nach Storage, Bild bleibt in Firestore;
+#   fotos-aufraeumen = Bild aus Firestore entfernen, nur wenn die Storage-Datei gleich ist; fotos-zurueckholen = Notfall rückwärts.
 #   Läuft hier, weil die schlüssellose Anmeldung nur für diese Datei gilt; auch das wartet auf Ferdinands Freigabe.
 name: Firebase Functions
 on:
@@ -18,7 +19,7 @@ on:
         description: "Was soll passieren?"
         type: choice
         default: functions-hochladen
-        options: [functions-hochladen, fotos-zaehlen, fotos-kopieren]
+        options: [functions-hochladen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen]
 concurrency:
   group: firebase-functions
   cancel-in-progress: false
