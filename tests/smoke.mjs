@@ -5793,6 +5793,26 @@ await test("Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankün
   ok(!(await visible("#tripMenu")), "Reise-Menü springt über die Profilseite auf");
 });
 
+await test("Karte bleibt stehen: Reise-Menü › Planer/Einstellungen öffnen und schließen zoomt nicht heraus und wieder hinein (Ferdinand 09.12.2026)", async () => {
+  await seed();
+  const settle = () => page.waitForTimeout(1300);
+  for(const act of ["plopen", "plsetopen"]){
+    await rp(`closeMenus(); select(null); tab = "day"; renderSheet(); setSheet("full"); true`); await settle();
+    await tapS(await visible("#sheet [data-act=k2trip]") ? "#sheet [data-act=k2trip]" : "#kvTrip"); await settle();
+    ok(await visible("#tripMenu"), "Reise-Menü öffnet nicht");
+    // Kamera Bild für Bild mitschreiben (Zoom und Mitte), während Planer auf- und zugeht
+    await rp(`window.__cam = []; window.__camOn = true; (function f(){ if(!window.__camOn) return; var c = map.getCenter(); window.__cam.push([map.getZoom(), c.lng, c.lat]); requestAnimationFrame(f); })(); true`);
+    await page.locator("#tripMenu [data-act="+act+"]").first().tap(); await settle();
+    ok(await rp(`PL.open`), act+": Planer öffnet nicht");
+    await page.locator("#plView [data-act=plclose]").first().tap(); await settle();
+    const cam = await rp(`window.__camOn = false; window.__cam`);
+    ok(cam.length > 10, act+": keine Kamera-Bilder");
+    const z0 = cam[0][0], dz = Math.max(...cam.map(c => Math.abs(c[0] - z0))), dl = Math.max(...cam.map(c => Math.abs(c[1] - cam[0][1]) + Math.abs(c[2] - cam[0][2])));
+    ok(dz < 0.01 && dl < 1e-6, act+": Karte bewegt sich beim Öffnen/Schließen (Zoom ±"+dz.toFixed(3)+", Mitte ±"+dl.toExponential(1)+")");
+    ok(await visible("#tripMenu"), act+": Reise-Menü nach dem Schließen nicht wieder offen");
+  }
+});
+
 await test("Reise löschen über Reisekachel › Reise-Einstellungen; „Gelöschte Reisen“ unten im Profil mit Wiederherstellen und Namen im Dialog", async () => {
   await seed();
   const id = await rp(`S.cur`), nm = await rp(`T().name`);
