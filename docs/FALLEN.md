@@ -24,7 +24,7 @@
 - **× und Knöpfe bleiben stehen, während der Bereich fährt** · *falsch:* nur die Karte animiert, nicht ihre Hülle `.jp-wrap` · *richtig:* die ganze Hülle fährt und wird weggewischt · v779.
 - **Unterer Bereich rutscht unter die Leiste** · *falsch:* Raster-Zeile nach Inhalt bemessen (`max-height` in % zählt dort nicht) · *richtig:* `grid-template-rows:minmax(0,1fr)` · v848.
 - **Ort-Menü fährt neu ein und hebt das Route-Menü an** · *falsch:* Stapel auch, wenn der neue Bereich gar nicht oben liegt · *richtig:* `stkAbove` prüft z-index/DOM · v917.
-- **Karten-Menü springt nach dem Öffnen nach oben** · *falsch:* Hinweis (Bezirke nicht geladen) kam nach dem Öffnen in den unten verankerten Bereich und machte ihn höher · *richtig:* nach dem Öffnen nichts nachschieben, was die Höhe ändert (Hinweis entfernt) · Test „Karten-Menü öffnet ruhig …“ · v960.
+- **Karten-Menü springt nach dem Öffnen nach oben** · *falsch:* Hinweis (Bezirke nicht geladen) kam nach dem Öffnen in den unten verankerten Bereich und machte ihn höher · *richtig:* nach dem Öffnen nichts nachschieben, was die Höhe ändert (Hinweis entfernt) · Test „Karten-Menü öffnet ruhig …“ · v961.
 - **Karte springt beim Umschalten Suche ⇄ Gemerkt/Plan** · *falsch:* `globePad` kannte die Suche nicht · *richtig:* alle Bereiche zählen (`kvSrchTop`) · v901.
 
 ## 3 Seiten von rechts, Zurück, Wischen

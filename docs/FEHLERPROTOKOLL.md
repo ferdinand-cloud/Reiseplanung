@@ -14,7 +14,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Lösung:** `#nbErr` samt „Erneut versuchen“ entfernt (Ferdinand: keine Meldung), im Auswahlfeld steht bei Fehler „Keine Bezirke gefunden“ statt „Nicht geladen“. Der Schalter „Bezirk hervorheben“ bleibt.
 
-**Version:** v960. **Test:** „Karten-Menü öffnet ruhig …“ (Oberkante Bild für Bild, während das Laden scheitert).
+**Version:** v961. **Test:** „Karten-Menü öffnet ruhig …“ (Oberkante Bild für Bild, während das Laden scheitert).
 
 ## 09.12.2026 · Reise-Menü › Planer oder Reiseeinstellungen schließen: Globus zoomt heraus und wieder hinein
 
