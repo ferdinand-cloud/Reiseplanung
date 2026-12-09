@@ -7452,7 +7452,7 @@ body.ro .kv-st.nx{box-shadow:0 0 0 3px var(--sheet,#fff),0 0 0 5px var(--dc)}
 .kv-more{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--sheet,#fff);color:var(--muted);font:700 11.5px/1 var(--f-body);box-shadow:inset 0 0 0 1.4px color-mix(in srgb,var(--ink) 22%,transparent);cursor:pointer}
 .kv-add{width:30px;height:30px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted);cursor:pointer}
 .kv-add svg{width:16px;height:16px}
-body.profopen .kvline,body.navon .kvline,body.sheetfull .kvline,body.srch-open .kvline,body.k2tm .kvline,body.mapspace .kvline,body.kvp-on .kvline{visibility:hidden}
+body.profopen .kvline,body.navon .kvline,body.sheetfull .kvline,body.srch-open .kvline,body.k2tm .kvline,body.mapspace .kvline,body.kvp-on .kvline{visibility:hidden;opacity:0}
 /* Kompakter Plan: nur Orte und Etappen */
 body.k2e .kvplan:not([hidden]){display:flex;flex-direction:column;position:fixed;z-index:24;left:max(12px,env(safe-area-inset-left,0px));width:min(262px,calc(100vw - 90px));padding:10px 8px 8px;border-radius:22px;isolation:isolate;
   background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh),0 18px 50px rgba(0,0,0,.14);animation:kvIn .22s cubic-bezier(.2,.8,.2,1)}
@@ -7608,8 +7608,8 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
 .kvplan .kvp{position:relative}
 
 /* Kartenansicht V1: Suche ohne Tastatur auf derselben Höhe wie Plan/Wunschliste halbhoch; Umschalten ohne Einfahren (kv-sw) */
-@media (max-width:700px){ body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{height:calc(100dvh - var(--kvmt,150px) - var(--nbx)) !important}
-  body.k2e.kvcap:not(.kb) #srchPop.sh-on:not(.kv-hi) > .ag-card.srch.sh-card{height:calc(50dvh - var(--nbx)) !important} }
+@media (max-width:700px){ body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh) - var(--kvmt,150px) - var(--nbx)) !important}
+  body.k2e.kvcap:not(.kb) #srchPop.sh-on:not(.kv-hi) > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh)*.5 - var(--nbx)) !important} }
 /* Kopfleiste bleibt über dem hohen Bereich sichtbar (er endet unter der Auswahl) */
 body.kvcap.sheetfull:not(.profopen):not(.navon):not(.mapspace):not(.srch-open) .kvtop,body.kvcap.srch-open:not(.kb):not(.profopen):not(.navon):not(.mapspace) .kvtop{visibility:visible}
 body.k2e.kvcap.sheetfull .sheet{padding-top:0;border-radius:var(--nbr) !important}
@@ -7662,7 +7662,7 @@ body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
   body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta > span:first-child{color:var(--ink);font-weight:500;font-size:14px}
   body.k2e.kvcap #body.hd-scr > .wtop,body.k2e.kvcap #body.hd-scr :is(.k2plan,.jflow) > .k2meta{background:color-mix(in srgb,var(--sheet) 94%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
   /* Suche wie Gemerkt und Plan: Tageslinie links bleibt (nur ganz hoch weicht sie, wie beim Bereich) */
-  body.k2e.kvcap.srch-open:not(.profopen):not(.navon):not(.sheetfull):not(.k2tm):not(.mapspace):not(.kvp-on):not(:has(#srchPop.kv-hi)) .kvline{visibility:visible}
+  body.k2e.kvcap.srch-open:not(.profopen):not(.navon):not(.sheetfull):not(.k2tm):not(.mapspace):not(.kvp-on):not(:has(#srchPop.kv-hi)) .kvline{visibility:visible;opacity:1}
 }
 
 /* ===== REGEL Symbole filigran (Ferdinand 08.12.2026, regel-symbole-filigran) =====
@@ -7676,3 +7676,56 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 :is(#tbMap,#tbDisc).on svg > :nth-child(2){fill:var(--pg-top,#fff);stroke:var(--pg-top,#fff)}
 #tbMap.on svg > :nth-child(2){fill:none}
 
+/* Gemerkt und Plan wie die Suche (Ferdinand 09.12.2026 01:06, IMG_3378/3379: „Der Master ist Suchen“): gleiche Glasfläche, gleiche Lage oben,
+   Feld als runde Kapsel 46 px (Schrift 17), + und × als runde 46-px-Knöpfe in derselben Füllung, × an derselben Stelle (18 px vom Rand, 25 px unter der Oberkante). */
+@media (max-width:700px){
+  body.k2e.kvcap #sheet{--sr-fill:rgba(118,118,128,.12);background:var(--pg-sheet);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%)}
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e.kvcap #sheet{--sr-fill:rgba(118,118,128,.24)} }
+  :root[data-theme="dark"] body.k2e.kvcap #sheet{--sr-fill:rgba(118,118,128,.24)}
+  body.k2e.kvcap #k2h{top:24px;right:18px}
+  body.k2e.kvcap #k2h .k2x{width:46px;height:46px;flex:0 0 46px;border:0;background:var(--sr-fill);color:var(--ink);display:grid;place-items:center;padding:0}
+  body.k2e.kvcap #k2h .k2x svg{width:15px;height:15px}
+  body.k2e.kvcap #body > .wtop{padding:1px 74px 6px 18px;min-height:53px;gap:10px}
+  body.k2e.kvcap #body > .wtop .search{height:46px}
+  body.k2e.kvcap #body > .wtop .search input{height:46px;border-radius:23px;background:var(--sr-fill);font-size:17px;padding:0 14px 0 43px;border:0}
+  body.k2e.kvcap #body > .wtop .search svg{left:16px;width:18px;height:18px;color:var(--muted)}
+  body.k2e.kvcap #body > .wtop .wadd{width:46px;height:46px;flex:0 0 46px;border:0;background:var(--sr-fill);color:var(--ink)}
+  body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta{padding:1px 74px 6px 22px;min-height:53px}
+  body.k2e.kvcap #body.hd-scr > .wtop,body.k2e.kvcap #body.hd-scr :is(.k2plan,.jflow) > .k2meta{background:var(--pg-sheet)}
+}
+/* Übergang klein ⇄ groß wie Apple Karten (Ferdinand 09.12.2026 01:00): Bereich gleitet mit Einheitsgeschwindigkeit, die Auswahl fährt mit der Oberkante
+   (kvLoop), die Karte bleibt stehen (globePad rechnet in der Kartenansicht immer mit halbhoch); Tageslinie und Kartenknöpfe blenden weich aus/ein. */
+@media (max-width:700px){
+  body.k2e.kvcap .kvline{transition:opacity .22s ease,visibility .22s}
+  body.k2e #ctrl{transition:opacity .22s ease,visibility .22s}
+  body.k2e #ctrl[style*="visibility: hidden"]{opacity:0}
+  body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{transition:height var(--kvhd,.28s) cubic-bezier(.3,.6,.5,1)}
+  body.k2e.kvcap #srchPop.kv-nt > .ag-card.srch.sh-card{transition:none}
+}
+
+/* ---------- Meldungen als Glasinsel unten (Ferdinand 09.12.2026, Entwurf B, meldungen-design/) ----------
+   Lage (bottom) setzt tPlace() in 18-aktionen.js; Einfahren von unten (≈ 1050 px/s bei ~200 px Weg), Restzeit-Strich unten. */
+#toast.tg{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;max-width:520px;margin:0 auto;transform:none;top:auto;
+  min-height:62px;border-radius:31px;padding:9px 6px 9px 10px;gap:11px;display:flex;align-items:center;overflow:hidden;z-index:120;
+  background:var(--glass-hi);color:var(--ink);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);
+  border:.5px solid var(--glass-bd) !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.55),0 12px 32px rgba(0,0,0,.16) !important;
+  font-weight:400;animation:tIn .2s cubic-bezier(.2,.8,.2,1);touch-action:none;transition:translate .2s ease-out}
+#toast.tg[hidden]{display:none}
+@keyframes tIn{from{translate:0 140px;opacity:.4}to{translate:0 0;opacity:1}}
+#toast.tg .t-ic{width:42px;height:42px;border-radius:50%;background:var(--fill);display:grid;place-items:center;flex:none;color:var(--ink)}
+#toast.tg .t-ic svg{width:20px;height:20px}
+#toast.tg.t-err .t-ic{color:var(--del)}
+#toast.tg .t-tx{flex:1;min-width:0;cursor:default}
+#toast.tg .t-tx[data-act]{cursor:pointer}
+#toast.tg .t-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:15px;line-height:1.3}
+#toast.tg .t-tx small{display:block;font-size:13.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.tg button{flex:none;height:42px;border-radius:21px;padding:0 14px;border:0;background:none;color:var(--accent);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap}
+#toast.tg button:active{background:var(--fill)}
+#toast.tg .t-pr{position:absolute;left:26px;right:26px;bottom:0;height:2px;border-radius:1px;background:var(--accent);opacity:.7;transform-origin:left;animation:tPr linear forwards}
+@keyframes tPr{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#toast.tg.t-sm{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);min-height:52px;border-radius:26px;padding:5px 20px 5px 6px}
+#toast.tg.t-sm .t-ic{width:40px;height:40px}
+#toast.tg.t-sm .t-tx b{font-weight:600}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #toast.tg{box-shadow:inset 0 .5px 0 rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.45) !important} }
+:root[data-theme="dark"] #toast.tg{box-shadow:inset 0 .5px 0 rgba(255,255,255,.08),0 12px 32px rgba(0,0,0,.45) !important}
+#ctrl{transition:opacity .2s ease,translate .2s ease-out}body.navon #ctrl{transition:top .3s ease,translate .2s ease-out}

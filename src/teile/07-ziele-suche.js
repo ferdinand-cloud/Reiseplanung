@@ -75,9 +75,7 @@ function zielMerk(zid, q, neu){
   if(profOpen) renderProfile(); if(dcPage) renderDc(); if(sel==="poi" && poiSel) renderCard(); if(chOpen) renderChMsgs(false);
 }
 function zToast(msg, ref){
-  zLast = ref; var el = $("toast");
-  el.innerHTML = "<span>"+esc(msg)+"</span><button type=\"button\" data-act=\"zchg\">Ändern</button>";
-  el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.hidden = true; }, 6000);
+  zLast = ref; tShow({msg:msg, ic:"mark", btn:"<button type=\"button\" data-act=\"zchg\">Ändern</button>", ms:6000});
 }
 // gemerkten Ort in ein anderes oder neues Ziel verschieben
 function zChoose(){
@@ -156,8 +154,7 @@ function zOffer(tid){
 function zOfferHint(tid){
   var it = zOfferItems(tid); if(!it.length) return;
   var zs = []; it.forEach(function(x){ if(zs.indexOf(x.zid) < 0) zs.push(x.zid); });
-  var el = $("toast"); el.innerHTML = "<span>"+esc(it.length+(it.length===1 ? " gemerkter Ort" : " gemerkte Orte")+" aus "+zs.map(function(z){ return "„"+S.trips[z].name+"“"; }).join(", "))+"</span><button type=\"button\" data-act=\"zofferhint\" data-tid=\""+esc(tid)+"\">Übernehmen</button>";
-  el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.hidden = true; }, 9000);
+  tShow({msg:it.length+(it.length===1 ? " gemerkter Ort" : " gemerkte Orte")+" aus "+zs.map(function(z){ return "„"+S.trips[z].name+"“"; }).join(", "), ic:"mark", btn:"<button type=\"button\" data-act=\"zofferhint\" data-tid=\""+esc(tid)+"\">Übernehmen</button>", ms:9000});
 }
 function zTake(tid, it){
   var t = S.trips[tid]; if(!t) return;

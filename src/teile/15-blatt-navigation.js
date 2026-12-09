@@ -60,7 +60,7 @@ function placeFloating(){
   $("mainMenu").style.top = (topB + 6)+"px"; $("mainMenu").style.left = desktop.matches ? (sideOpen ? Math.round(sheet.getBoundingClientRect().right + 12)+"px" : "calc(env(safe-area-inset-left,0px) + 34px)") : "";
   $("tripMenu").style.left = $("mainMenu").style.left;
   $("pick").style.top = (topB + 10)+"px";
-  $("toast").style.top = (topB + 10)+"px";
+  if(typeof tPlace==="function") tPlace();
   $("offline").style.top = (topB + 10)+"px";
   $("mapnote").style.bottom = (sv + 34)+"px";
   var bell = $("bellBtn"), railTop = topB + 10;

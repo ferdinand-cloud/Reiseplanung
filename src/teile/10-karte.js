@@ -198,8 +198,9 @@ function globePad(z, after){
     var k = Math.max(0, Math.min(1, (SPACEZ - z)/(SPACEZ - 4)));
     if(k > 0){ var H = window.innerHeight, dk = document.querySelector(".k2dock"), dr = dk && dk.offsetParent && document.body.classList.contains("sheetmin") ? dk.getBoundingClientRect() : null;
       // Suche (Kartenansicht V1) zählt wie der Bereich: sonst springt die Karte beim Umschalten Suche ⇄ Gemerkt/Plan (Ferdinand 08.12. 23:37)
-      var sst = typeof kvSrchTop==="function" ? kvSrchTop() : 0;
-      var bot = Math.min(H - nbLift(), sst ? sst : dr ? dr.top - 8 - stsLift() : H - sheetVisible()), d = (topEdge() + bot)/2 - H/2;
+      // Übergang wie Apple Karten (09.12.): solange Suche/Gemerkt/Plan offen ist, gilt immer die Oberkante „halbhoch“ → kein Versatz beim Hochziehen oder Umschalten
+      var kvo = typeof kvWhich==="function" && kv() && kvWhich() ? Math.round(H - sheetMidH()) : 0, sst = !kvo && typeof kvSrchTop==="function" ? kvSrchTop() : 0;
+      var bot = Math.min(H - nbLift(), kvo || sst || (dr ? dr.top - 8 - stsLift() : H - sheetVisible())), d = (topEdge() + bot)/2 - H/2;
       if(d < 0) b = Math.round(-2*d*k); else t = Math.round(2*d*k); } }
   // Vergleich mit dem tatsächlichen Versatz der Karte (nicht mit einem gemerkten Wert): eine abgebrochene Fahrt heilt sich so beim nächsten Aufruf selbst.
   var pc = map.getPadding(), same = Math.abs((pc.top||0) - t) < 1 && Math.abs((pc.bottom||0) - b) < 1; globePadV = t+"|"+b;
@@ -881,9 +882,10 @@ function lpInit(){
     var tg = e.target; if(!tg || !(tg.closest("#gl") || tg.id==="ov" || tg.closest("#ov"))) return;
     var p = xy(e); if(!p) return; lpCancel(); if(mv) return;
     var ring = document.createElement("div"); ring.className = "lpring"; ring.style.left = p[0]+"px"; ring.style.top = p[1]+"px"; document.body.appendChild(ring);
-    var gr = $("gl").getBoundingClientRect(), mid = movableAt(p[0] - gr.left, p[1] - gr.top);
+    lp = {x:p[0], y:p[1], ring:ring, mid:null, t:0}; // sofort merken: wirft unten etwas, räumt lpCancel den Ring trotzdem weg (sonst blieben Leuchtpunkte stehen, Ferdinand 09.12.2026)
+    var mid = null; try { var gr = $("gl").getBoundingClientRect(); mid = movableAt(p[0] - gr.left, p[1] - gr.top); } catch(err){ mid = null; }
     if(mid) ring.classList.add("mvring");
-    lp = {x:p[0], y:p[1], ring:ring, mid:mid, t:setTimeout(mid ? function(){ mvStart(mid); } : lpFire, mid ? (kv() ? 300 : 420) : LP_MS)};
+    lp.mid = mid; lp.t = setTimeout(mid ? function(){ mvStart(mid); } : lpFire, mid ? (kv() ? 300 : 420) : LP_MS);
   }
   function endT(e){ if(e.__rpLp) return; e.__rpLp = 1; if(mv){ mvEnd(false); return; } lpCancel(); }
   function cancelT(e){ if(e.__rpLp) return; e.__rpLp = 1; if(mv){ mvEnd(true); return; } lpCancel(); }
@@ -902,7 +904,7 @@ function canMove(p){ return !!p && !isRO() && hasLoc(p) && (p.own || p.k==="phot
 function movableAt(x, y){
   if(pick || vmPick || viaPick || isRO() || !map || zsOn()) return null;
   var best = null, bd = 26, D = dayByKey(cur);
-  function test(id){ var r = rootOf(id), p = P(r), kp = kv() && kvCanPlan(id); if(!canMove(p) && !kp) return; /* Vorschlag 1: Punkte lassen sich in die Tageslinie ziehen (dann die Besuchs-id) */ var q = pt(P(id)), d = Math.hypot(q[0]-x, q[1]-y); if(d < bd){ best = kp ? id : r; bd = d; } }
+  function test(id){ if(!hasLoc(P(id))) return; /* Platzhalter ohne Ort: nichts zu greifen (sonst wirft map.project) */ var r = rootOf(id), p = P(r), kp = kv() && kvCanPlan(id); if(!canMove(p) && !kp) return; /* Vorschlag 1: Punkte lassen sich in die Tageslinie ziehen (dann die Besuchs-id) */ var q = pt(P(id)), d = Math.hypot(q[0]-x, q[1]-y); if(d < bd){ best = kp ? id : r; bd = d; } }
   mapDays().forEach(function(dk){ ord(dk).forEach(test); });
   if(wishOn()) mapWishes().forEach(function(w){ test(w.id); });
   PHMK.forEach(test);
@@ -961,7 +963,7 @@ function lpPhotoSpot(code){
   if(dk){ ord(dk).push(pid); t.done[pid] = true; doneMove(pid, dk); if(dk===todayKey()){ t.times = t.times || {}; t.times[pid] = tm; } }
   save(); dirty(); select(pid); renderAll(); setTimeout(function(){ if(P(pid)) grpAskNear(pid); }, 2500); return pid;
 }
-function lpCancel(){ if(!lp) return; clearTimeout(lp.t); if(lp.ring) lp.ring.remove(); lp = null; }
+function lpCancel(){ document.querySelectorAll(".lpring").forEach(function(r){ if(!lp || r!==lp.ring) r.remove(); }); /* Reste früherer Fehler mit wegräumen */ if(!lp) return; clearTimeout(lp.t); if(lp.ring) lp.ring.remove(); lp = null; }
 function lpFire(){
   var x = lp.x, y = lp.y; lpCancel(); lpAt = Date.now();
   try { navigator.vibrate && navigator.vibrate(30); } catch(e){}

@@ -300,6 +300,5 @@ function grpNearOf(p){ if(!p || !hasLoc(p) || gidsOf(p).length) return "";
   return best; }
 function grpAskNear(pid){
   var p = P(pid), gid = grpNearOf(p); if(!gid || isRO()) return false;
-  var el = $("toast"); el.innerHTML = "<span>"+esc(p.n)+" zu „"+esc(grpName(gid))+"“ hinzufügen?</span><button type=\"button\" data-act=\"grpaskyes\" data-g=\""+gid+"\" data-pid=\""+pid+"\">Ja</button>";
-  el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.hidden = true; }, 7000); return true;
+  tShow({msg:"„"+p.n+"“ zu „"+grpName(gid)+"“ hinzufügen?", ic:"ask", btn:"<button type=\"button\" data-act=\"grpaskyes\" data-g=\""+gid+"\" data-pid=\""+pid+"\">Hinzufügen</button>", ms:7000}); return true;
 }
