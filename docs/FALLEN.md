@@ -1,0 +1,65 @@
+# Fallen – behobene Fehler, die nie wiederkommen dürfen
+
+**Wozu:** Hier steht zu jedem Block von `docs/BEWEGUNG.md` kurz, was schon einmal schiefging, warum, und wie es richtig gebaut ist. Wer etwas baut, liest vorher den passenden Abschnitt und baut die falsche Lösung nicht wieder ein.
+
+**Pflege (Pflicht):**
+1. Vor dem Bauen den Abschnitt zum Thema lesen (gleiche Nummern wie in `BEWEGUNG.md`, dazu 11 Darstellung).
+2. Wer einen Fehler bei Bewegung, Effekt oder Darstellung behebt, trägt ihn hier **im selben Commit** ein: eine Zeile, nicht mehr.
+3. Form: **Symptom** · *falsch:* Ursache · *richtig:* Lösung · Test · Version. Die ausführliche Geschichte steht im Fehlerprotokoll (`docs/FEHLERPROTOKOLL.md`, zeitlich). Hier nur die Lehre.
+4. Kurz halten: Ist eine Lehre zur Regel geworden, steht sie in `BEWEGUNG.md`, und hier bleibt nur der Verweis „→ Regel x Nr. y“.
+
+---
+
+## 1 Grundsätze
+- **Bereich fährt eckig nach, Kante springt** · *falsch:* `clip-path`, `height`, `filter` oder Abstände je Bild bewegt (WebKit rechnet das auf dem Hauptfaden, `transform` läuft getrennt, beides gerät aus dem Takt) · *richtig:* nur `transform`/`opacity`, Abschneiden über einen festen Rahmen mit `overflow:hidden` → Regel 1 Nr. 5 · v952.
+- **Menü startet doppelt (läuft zweimal ein)** · *falsch:* Klasse `.fx-in` entfernt, dadurch startet die Grund-Animation neu · *richtig:* `settle()`/`unrest()` in `01-grund.js` · Test „Effekte flüssig (09.12.)“ · v921.
+- **Bewegung ruckt beim Umstellen von Dauer/Kurve** · *falsch:* Dauer nach dem ersten Bild geändert, Bewegung beginnt neu · *richtig:* `upPre` + Kurven-Rechner `bzAt`/`bzInv`, an derselben Stelle weiter → Regel 1 Nr. 6 · v921.
+- **Neue Funktion bricht einen anderen Teil (z. B. ÖPNV)** · *falsch:* Name in `26-effekte.js` doppelt vergeben (`SCH`) · *richtig:* vorher `grep -n "var NAME\|function NAME" src/teile/*.js`.
+- **Zucken „repariert“, aber am iPhone noch da** · *falsch:* geraten · *richtig:* Bild für Bild messen (rAF-Sampler, Lage je Element, Tempo in px/ms statt px je Bild, sonst schlagen langsame Testbilder an) → Regel 1 Nr. 10.
+
+## 2 Bereiche von unten
+- **Unterkante läuft beim Hoch-/Runterziehen mit und springt** · *falsch:* `#sheet` per `clip-path` je Bild abgeschnitten · *richtig:* fester Rahmen `#sheetClip`, Bereich gleitet nur per `transform` · Test „Bereich unten …: Unterkante steht …“ · v952.
+- **Bereich fuhr immer 0,28 s statt 1050 px/s** · *falsch:* Regex in `applySheet` erkannte die Dauer nicht · *richtig:* repariert, Tempo aus der Strecke · v942.
+- **Suche schießt hoch und springt zurück („Ort hinzufügen“ aus dem aufgeklappten Plan)** · *falsch:* Plan blieb offen und behielt den Fokus, Fokus sprang in ein noch gleitendes Feld, iOS scrollte zum Feld · *richtig:* erst Fokus abgeben und Plan schließen, dann Suche öffnen (wie beim Plus) · v951.
+- **× und Knöpfe bleiben stehen, während der Bereich fährt** · *falsch:* nur die Karte animiert, nicht ihre Hülle `.jp-wrap` · *richtig:* die ganze Hülle fährt und wird weggewischt · v779.
+- **Unterer Bereich rutscht unter die Leiste** · *falsch:* Raster-Zeile nach Inhalt bemessen (`max-height` in % zählt dort nicht) · *richtig:* `grid-template-rows:minmax(0,1fr)` · v848.
+- **Ort-Menü fährt neu ein und hebt das Route-Menü an** · *falsch:* Stapel auch, wenn der neue Bereich gar nicht oben liegt · *richtig:* `stkAbove` prüft z-index/DOM · v917.
+- **Karte springt beim Umschalten Suche ⇄ Gemerkt/Plan** · *falsch:* `globePad` kannte die Suche nicht · *richtig:* alle Bereiche zählen (`kvSrchTop`) · v901.
+
+## 3 Seiten von rechts, Zurück, Wischen
+- **Beim Rauswischen aus dem Chat erscheint die Übersicht doppelt** · *falsch:* iOS-Zurück-Geste (wegen `pushState`) lief gleichzeitig mit dem App-Wischen · *richtig:* Rand < 24 px per `preventDefault` abfangen, auch in der Home-Bildschirm-App → Regel 3 Nr. 10 · v938.
+- **Seite darunter wird beim Wischen grau/ruckelt** · *falsch:* Abdunkeln per `filter` · *richtig:* eigene dunkle Schicht mit `opacity` (12 %) → Regel 1 Nr. 5 · v921/v937.
+
+## 4 Kleine Menüs, Pop-ups, Tippen
+- **Zwei Tipp-Effekte gleichzeitig** · *falsch:* alte `:active`-scale-Regeln neben dem neuen Tippen-Effekt stehen lassen · *richtig:* nur `fxp*` per WAAPI, alte Regeln entfernt · v906.
+
+## 5 Tastatur
+- **Chat ruckelt beim Öffnen/Schließen der Tastatur** · *falsch:* Höhe `--chh` je Bild per rAF geändert · *richtig:* Endlage einmal setzen, per `transform` gleiten (FLIP), 0,5 s wie die Tastatur → Regel 5 · v931/v933.
+- **Eingabe springt erst nach der Tastatur nach unten** · *falsch:* auf die Höhenmeldung von iOS gewartet (kommt erst am Ende) · *richtig:* beim Verlassen des Felds sofort mitfahren · v836, heute über `kbFlip` · v940.
+- **Feld liegt unter der Tastatur (KI)** · *falsch:* erster Abgleich 320 ms nach Fokus nahm `sh-kb` weg, weil die Tastatur noch nicht offen war · *richtig:* `upd` setzt `sh-kb` selbst, Höhe gemessen; Tests Tastatur erst nach ~450 ms öffnen · v831.
+- **Lücke über der Tastatur** · *falsch:* Home-Balken-Abstand zusätzlich zur Tastaturhöhe · *richtig:* `var(--shsab,var(--sab))` · v887.
+- **Emoji-Wechsel: Feld schaukelt / geht hoch und wieder runter** · *falsch:* iOS-Zwischenwerte per `transform` nachgeführt; Seiten-Wächter setzte iOS-Scroll sofort zurück; Endlage gesetzt, während iOS selbst scrollte · *richtig:* iOS nicht stören (`KBFREE`), live ausgleichen, bei Ruhe im selben Bild übernehmen → Regel 5, Lehre dort · v938–v955.
+
+## 6 Scrollen und Köpfe
+- **Fester Kopf wackelt beim Überscrollen oben** · *falsch:* Kopf per Scroll-Ereignis zurückgeschoben (läuft iOS hinterher) · *richtig:* `overscroll-behavior-y:none`, `ovMark` · v833.
+- **Herunterziehen in Chats zuckt** · *falsch:* Ziehen verband die Liste neu (`chWatch` leerte sie kurz) und FLIP lief gegen das Ziehen · *richtig:* nur neu zeichnen, während des Ziehens nichts leeren und kein FLIP (`!PTR.g`) · v943.
+- **Kreisel in Entdecken erscheint nur manchmal** · *falsch:* Fotos in der Ausnahmeliste `skip`, sie füllen aber die ganze Karte · *richtig:* Ziehen überall starten, seitliches Wischen erkennt der erste Zug · v943.
+- **Leiste unten springt beim Großwerden** · *falsch:* `max-width`/`height`/`padding` animiert (echte Breite endet früher als der Zielwert) · *richtig:* volle Größe im Layout, klein nur per `scale` → Regel 6 Nr. 7 · v944.
+- **Reiter-Zeile im Profil lässt Inhalt durchscheinen** · *falsch:* `sticky; top:0` rechnet ab dem Innenabstand · *richtig:* Abstand messen (`pfStick`), randbündig · v785/v791.
+
+## 7 Fotos und Stories
+- **Zoomen im Highlight verzerrt die Seite, App stürzt ab** · *falsch:* Safari-`gesture*` nicht abgefangen, ganze Seite gezoomt · *richtig:* `noPinch(el)`, sehr große Fotos auf 2048 px · v742.
+
+## 8 Laden und Rückmeldung
+- (noch kein Eintrag)
+
+## 9 Listen, Chat, Karte
+- **Neue Zeilen gleiten aus falscher Lage** · *falsch:* FLIP gemessen, während der Inhalt verschoben ist (Ziehen) · *richtig:* FLIP aussetzen, solange gezogen wird → siehe 6.
+- **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
+
+## 11 Darstellung (Layout, Glas, Statusleiste)
+- **Unten leerer Balken in der Home-Bildschirm-App** · *falsch:* iOS gibt bei `black-translucent` eine zu kurze Fläche · *richtig:* `html` mindestens bildschirmhoch · v859.
+- **Oben unscharf (Name, Profilbild)** · nicht die App: iOS 26 „scroll pocket“, im Web nicht abschaltbar · Ferdinand akzeptiert (08.12.) · App-Ebenen dagegen abzuschalten war ein Irrweg (v867/v874).
+- **Nach App-Wechsel Chat verschoben, Eingabe auf dem Home-Balken** · *falsch:* iOS meldet Ränder 0 · *richtig:* `saCheck`, `--sab` statt `env()` direkt · v886.
+- **Kartenknöpfe hinter der Ortskarte** · *falsch:* Lage nur über dem Tagesplan gerechnet · *richtig:* `k2Place` rechnet mit allem, was offen ist · v846.
+- **Glas: Menü darunter scheint durch** · *richtig:* darunterliegenden Inhalt ausblenden, solange der zweite Bereich offen ist (`body.k2sub`).

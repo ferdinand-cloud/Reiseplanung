@@ -1,6 +1,7 @@
 # Fehlerprotokoll
 
 Regel (Ferdinand, 01.11.2026): Erst herausfinden, **warum** ein Fehler aufgetreten ist, und die Ursache hier festhalten. Danach beheben und die Lösung dazuschreiben.
+Lehre daraus zusätzlich in einer Zeile in `docs/FALLEN.md` (Bewegung, Effekte, Darstellung), im selben Commit.
 Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Beleg) · Lösung · Commit/Version · Test.
 
 ---
