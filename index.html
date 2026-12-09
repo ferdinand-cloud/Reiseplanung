@@ -14040,7 +14040,7 @@ function chKbAdopt(){ clearTimeout(CHKB.ht); if(!CHKB.pend) return;
   var el = $("chView"), vv = window.visualViewport;
   if(!CHKB.on || !el || !vv || !chTyping()){ CHKB.pend = 0; return; }
   var t = Math.max(0, vv.offsetTop || 0), z = CHKB.hk + t;
-  if(CHKB.pend===1) chPanSave(t);   // so weit hat iOS beim Wechsel verschoben – nächstes Mal gleich so rechnen
+  if(CHKB.pend===1) chPanSave(Math.max(0, t - (CHKB.pt || 0)));   // so weit hat iOS beim Wechsel zusätzlich verschoben   // so weit hat iOS beim Wechsel verschoben – nächstes Mal gleich so rechnen
   if(KBDLOG) KBDLOG("adopt", " t"+Math.round(t)+" p"+Math.round(CHKB.p || 0)+" d"+Math.round(z - CHKB.cur)+" w"+(Date.now() - CHKB.pt0));   // ?kbdiag
   CHKB.pend = 0; CHKB.p = t;
   if(Math.abs(z - CHKB.cur) >= 1) chSetH(el, z, 250); }
@@ -14086,7 +14086,9 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   var grow = !first && CHKB.hg && CHKB.hk && h < CHKB.hk - 1, shrink = !first && CHKB.hk && h > CHKB.hk + 1, panned = Date.now() < KBFREE, z = h + (CHKB.p || 0), inst = false;
   var wait = function(){ CHKB.pend = CHKB.pend || 2; CHKB.pt0 = Date.now(); CHKB.pdl = Date.now() + 1100; };
   if(grow){ var pg = chPanGet(); CHKB.pend = 1; wait(); KBFREE = Date.now() + 864e5;   // iOS verschiebt selbst: nicht zurücksetzen, bis die Tastatur zugeht
-    CHKB.p = Math.max(t, pg===null ? Math.round((CHKB.hk - h) * 0.77) : pg);   // erwartete Verschiebung (gemerkt, sonst Schätzung nach IMG_3394: 46 von 60)
+    // erwartete Verschiebung = schon bestehende + ZUWACHS (gemerkt, sonst Schätzung nach IMG_3394: 46 von 60). Beim zweiten Wechsel steht die Seite
+    // noch vom ersten verschoben da (Ferdinand 09.12. 18:06: erster Wechsel perfekt, Text → Emoji erneut zuckte) – iOS schiebt von dort weiter.
+    CHKB.pt = CHKB.tl || 0; CHKB.p = CHKB.pt + (pg===null ? Math.round((CHKB.hk - h) * 0.77) : pg);
     z = h + CHKB.p; if(KBDLOG) KBDLOG("emoji", " p"+CHKB.p+(pg===null ? "?" : "")); }
   else if(shrink){ CHKB.p = t; z = h + t; if(panned){ CHKB.pend = 2; wait(); } }   // Tastatur wird niedriger: gleiten, bei Ruhe angleichen
   else if(CHKB.pend===1) z = CHKB.cur;   // iOS verschiebt gerade: Eingabe fährt von selbst mit, nur der Kopf folgt
