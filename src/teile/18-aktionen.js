@@ -416,6 +416,7 @@ document.addEventListener("click", function(e){
     case "chgrpnew": chGrpNew(); break;
     case "chgrppick": var gpu = t.getAttribute("data-uid"); if(CHGN){ chGrpKeep(); if(CHGN.sel[gpu]) delete CHGN.sel[gpu]; else CHGN.sel[gpu] = 1; chGrpNewRender(); } break;
     case "chgrpmk": chGrpCreate(); break;
+    case "chgrptab": if(CHGN){ chGrpKeep(); CHGN.tab = t.getAttribute("data-t")==="g" ? "g" : "f"; chGrpNewRender(); } break;
     case "chgrpfg": var cfg = fgGet(t.getAttribute("data-g")); if(cfg && CHGN){ chGrpKeep(); var cfu = cfg.m.filter(function(u){ return FR.friends.some(function(f){ return f.uid===u; }); }), cfon = cfu.every(function(u){ return CHGN.sel[u]; }); cfu.forEach(function(u){ if(cfon) delete CHGN.sel[u]; else CHGN.sel[u] = 1; }); chGrpNewRender(); } break;
     case "chgrpinfo": chGrpInfo(); break;
     case "chinfo": chiOpen(); break;

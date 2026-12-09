@@ -14772,7 +14772,7 @@ await test("Neue Gruppe (Punkt 9): mit offener Tastatur tippen und Freunde wähl
   const fr = await page.evaluate(async () => { const f = document.querySelector("#catPop .frs-in"), ys = [Math.round(f.getBoundingClientRect().top)];
     document.querySelector("#catPop .frs-row").dispatchEvent(new MouseEvent("mousedown", {bubbles:true, cancelable:true})); document.querySelector("#catPop .frs-row").click();
     for(let i = 0; i < 24; i++){ await new Promise(r => requestAnimationFrame(r)); ys.push(Math.round(f.getBoundingClientRect().top)); } return ys; });
-  const p1 = await pos(); ok(p1.foc && p1.same && await page.locator("#catPop .frs-chip").count()===1, "Nach dem Wählen Fokus/Feld weg oder kein Chip: "+JSON.stringify(p1));
+  const p1 = await pos(); ok(p1.foc && p1.same && await page.locator("#catPop .chg-avi").count()===1, "Nach dem Wählen Fokus/Feld weg oder kein Chip: "+JSON.stringify(p1));
   const steps = fr.slice(1).map((y, i) => Math.abs(y - fr[i])), tot = Math.abs(fr[fr.length-1] - fr[0]);
   ok(tot < 8 || Math.max(...steps) < tot * .6, "Suche springt beim Wählen statt zu gleiten: "+fr.join(" "));
   ok(p1.y + 46 <= VH, "Suchfeld nach dem Wählen unter der Tastatur: "+JSON.stringify(p1));
@@ -14781,6 +14781,32 @@ await test("Neue Gruppe (Punkt 9): mit offener Tastatur tippen und Freunde wähl
   await rp(`document.activeElement.blur(); 1`); await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(900);
   ok(await rp(`(function(){ var c = document.querySelector("#catPop .ch-grpc"); return !c.dataset.kbhold && !c.style.minHeight && !c.classList.contains("sh-kb"); })()`), "Bereich behält die Tastatur-Höhe nach dem Schließen");
   await rp(`closeCatPop(); 1`);
+});
+
+await test("Neue Gruppe (Punkt 8, Entwurf B): Gewählte als Profilbilder oben, Umschalter Freunde | Gruppen, Gruppe wählt alle Mitglieder, × entfernt", async () => {
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; 1`);
+  await rp(`FR.friends = "Anna Ben Clara David Emil".split(" ").map(function(n, i){ return {uid:"u_"+i, email:n.toLowerCase()+"@x.de", name:n}; }); FR.friends.forEach(function(f){ CHPROF[f.uid] = {name:f.name}; });
+    window.__fg0 = FG; FG = [{id:"g1", n:"Familie", m:["u_0","u_1","u_2"]}, {id:"g2", n:"Nachbarn", m:["u_3","u_4"]}]; chGrpNew(); 1`);
+  await page.waitForTimeout(700);
+  ok(await rp(`!document.querySelector("#catPop .fg-q, #catPop .frs-chip") && document.querySelectorAll("#catPop .chg-seg [data-act=chgrptab]").length===2 && document.querySelector("#catPop .chg-seg .on").textContent==="Freunde" && document.querySelectorAll("#catPop .frs-row .chg-ck").length===5`), "Aufbau Freunde-Reiter falsch");
+  ok(await rp(`!document.querySelector("#catPop .chg-avr")`), "Profilbild-Reihe ohne Auswahl sichtbar");
+  await page.tap('#catPop .frs-row[data-uid="u_1"]'); await page.waitForTimeout(400);
+  ok(await rp(`document.querySelectorAll("#catPop .chg-avi").length===1 && document.querySelector("#catPop .chg-n").textContent==="1 gewählt" && document.querySelector('#catPop .frs-row[data-uid="u_1"]').classList.contains("on")`), "Auswahl erscheint nicht als Profilbild");
+  await page.tap('#catPop .chg-seg [data-t=g]'); await page.waitForTimeout(400);
+  ok(await rp(`!document.querySelector("#catPop .frs") && document.querySelectorAll("#catPop .chg-gl .chg-row").length===2 && document.querySelector("#catPop .chg-seg .on").textContent==="Gruppen" && document.querySelector('#catPop .chg-row[data-g="g1"] small').textContent==="Anna, Ben, Clara" && document.querySelector('#catPop .chg-row[data-g="g1"] .chg-more').textContent==="+2"`), "Gruppen-Reiter falsch: "+await rp(`$("catPop").textContent.slice(0, 200)`));
+  await shot("neue-gruppe-B-gruppen-leer");
+  await page.tap('#catPop .chg-row[data-g="g1"]'); await page.waitForTimeout(400);
+  ok(await rp(`document.querySelectorAll("#catPop .chg-avi").length===3 && document.querySelector('#catPop .chg-row[data-g="g1"]').classList.contains("on") && !document.querySelector("#catPop [data-act=chgrpmk]").disabled && document.querySelector("#catPop [data-act=chgrpmk]").textContent==="Gruppe mit 3 Freunden erstellen"`), "Gruppe wählt nicht alle Mitglieder");
+  await shot("neue-gruppe-B-gruppen");
+  await page.tap('#catPop .chg-avi[data-uid="u_0"]'); await page.waitForTimeout(400);
+  ok(await rp(`document.querySelectorAll("#catPop .chg-avi").length===2 && !document.querySelector('#catPop .chg-row[data-g="g1"]').classList.contains("on")`), "× am Profilbild entfernt nicht");
+  await page.tap('#catPop .chg-seg [data-t=f]'); await page.waitForTimeout(400);
+  ok(await rp(`document.querySelectorAll("#catPop .frs-row.on").length===2`), "Freunde-Reiter zeigt Auswahl nicht");
+  await shot("neue-gruppe-B-freunde");
+  // Ohne Gruppen kein Umschalter
+  await rp(`closeCatPop(); FG = []; chGrpNew(); 1`); await page.waitForTimeout(500);
+  ok(await rp(`!document.querySelector("#catPop .chg-seg") && !!document.querySelector("#catPop .frs-in")`), "Umschalter ohne Gruppen sichtbar");
+  await rp(`closeCatPop(); FG = window.__fg0 || []; 1`);
 });
 
 await test("Kartenansicht (Punkt 1): Suche und Tagesplan öffnen flüssig – Auswahl-Kapsel und Kartenknöpfe fahren per transform mit dem Bereich (gleiche Dauer, Kurve, Startzeit), Knöpfe springen nicht vorab an die Endlage", async () => {

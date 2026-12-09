@@ -8310,3 +8310,36 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 #kvRm .kvrm-sep{display:block;height:1px;margin:2px 12px;background:var(--line,rgba(0,0,0,.07))}
 #kvRm .kvrm-gap{display:block;height:7px;margin:4px -6px;background:rgba(118,118,128,.08)}
 #kvPlan .kvp-r.kvrm-src{visibility:hidden}
+/* Neue Gruppe – Entwurf B (Ferdinand 09.12.2026, Punkt 8): Profilbild-Reihe, Umschalter Freunde | Gruppen, Insel mit Kreis-Häkchen */
+.ch-grpc .chg-avr{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.ch-grpc .chg-avs{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding:3px 2px 0}
+.ch-grpc .chg-avs::-webkit-scrollbar{display:none}
+.ch-grpc .chg-avi{position:relative;flex:none;width:60px;border:0;background:none;padding:0;text-align:center;color:var(--ink);font:inherit;cursor:pointer}
+.ch-grpc .chg-av{width:44px;height:44px;border-radius:50%;margin:0 auto;display:grid;place-items:center;object-fit:cover;font:600 17px/1 var(--f-body)}
+.ch-grpc .chg-av.init,.ch-grpc .chg-sav.init,.ch-grpc .frs-av.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.ch-grpc .chg-avi i{position:absolute;top:-2px;right:1px;width:20px;height:20px;border-radius:50%;background:#fff;color:#5E6068;box-shadow:0 0 0 .5px rgba(60,60,67,.2),0 1px 3px rgba(0,0,0,.12);display:grid;place-items:center}
+.ch-grpc .chg-avi i svg{width:9px;height:9px}
+.ch-grpc .chg-avi em{display:block;font-style:normal;font-size:12.5px;font-weight:500;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-grpc .chg-n{flex:none;font-size:12.5px;font-weight:600;color:var(--muted);padding-right:4px}
+.ch-grpc .chg-seg{display:flex;height:36px;border-radius:18px;background:var(--fill,rgba(118,118,128,.12));padding:2px;margin:0 0 12px}
+.ch-grpc .chg-seg button{flex:1;border:0;background:none;border-radius:16px;font:500 14px/1 var(--f-body);color:var(--muted);cursor:pointer}
+.ch-grpc .chg-seg button.on{background:var(--sheet,#fff);color:var(--ink);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.04)}
+.ch-grpc .frs-big,.ch-grpc .chg-isl{display:block;gap:0;padding:0;border-radius:16px;background:var(--sheet,#fff);box-shadow:0 0 0 .5px var(--line);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ch-grpc .chg-isl{max-height:min(44vh,380px)}
+.ch-grpc .frs-row,.ch-grpc .chg-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ch-grpc .chg-row{height:64px}
+.ch-grpc .frs-row+.frs-row::before,.ch-grpc .chg-row+.chg-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--line)}
+.ch-grpc .chg-row+.chg-row::before{left:83px}
+.ch-grpc .frs-row b{font-weight:500;font-size:15.5px}
+.ch-grpc .frs-av{width:40px;height:40px;flex:0 0 40px;font-size:16px}
+.ch-grpc .chg-stk{display:flex;flex:none;width:57px}
+.ch-grpc .chg-sav{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;object-fit:cover;font:600 13px/1 var(--f-body);box-shadow:0 0 0 1.5px var(--sheet,#fff)}
+.ch-grpc .chg-sav+.chg-sav{margin-left:-7px}
+.ch-grpc .chg-more{background:var(--chip);color:var(--muted);font-size:12px}
+.ch-grpc .chg-t{flex:1;min-width:0}
+.ch-grpc .chg-t b,.ch-grpc .chg-t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-grpc .chg-t b{font-weight:500;font-size:15.5px}
+.ch-grpc .chg-t small{font-size:13.5px;color:var(--muted);margin-top:2px}
+.ch-grpc .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:#fff}
+.ch-grpc .chg-ck svg{width:13px;height:13px}
+.ch-grpc .on .chg-ck{background:var(--accent);box-shadow:none}

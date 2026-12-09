@@ -257,7 +257,7 @@ function frSearchRes(key){
   if(!hit.length) return "<p class=\"note frs-none\">Kein Freund mit diesem Namen.</p>";
   hit.sort(function(a, b){ var x = norm(a.name||"").indexOf(q), y = norm(b.name||"").indexOf(q); return (x===0 ? 0 : 1) - (y===0 ? 0 : 1) || String(a.name).localeCompare(b.name); });
   return "<div class=\""+(o.big ? "frs-big" : "frs-dd")+"\" role=\"listbox\">"+hit.map(function(f){ var on = o.sel && o.sel[f.uid];
-    return "<button type=\"button\" class=\"frs-row"+(on ? " on" : "")+"\" data-act=\""+o.act+"\" data-uid=\""+esc(f.uid||"")+"\" data-mail=\""+esc(f.email||"")+"\" data-name=\""+esc(f.name||"")+"\""+o.attrs+" aria-pressed=\""+!!on+"\">"+(f.uid ? chAv(f.uid, "frs-av") : "<span class=\"frs-av\">"+esc((f.name||"?")[0].toUpperCase())+"</span>")+"<b>"+esc(f.name)+"</b><span class=\"frs-add\">"+(on ? "✓" : FRSADD)+"</span></button>"; }).join("")+
+    return "<button type=\"button\" class=\"frs-row"+(on ? " on" : "")+"\" data-act=\""+o.act+"\" data-uid=\""+esc(f.uid||"")+"\" data-mail=\""+esc(f.email||"")+"\" data-name=\""+esc(f.name||"")+"\""+o.attrs+" aria-pressed=\""+!!on+"\">"+(f.uid ? chAv(f.uid, "frs-av") : "<span class=\"frs-av\">"+esc((f.name||"?")[0].toUpperCase())+"</span>")+"<b>"+esc(f.name)+"</b>"+(o.ck ? "<span class=\"chg-ck\">"+(on ? CHGCK : "")+"</span>" : "<span class=\"frs-add\">"+(on ? "✓" : FRSADD)+"</span>")+"</button>"; }).join("")+
     "</div>";
 }
 document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("frs-in")) return;
@@ -845,14 +845,25 @@ function chGrpAv(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||
   return "<span class=\""+cls+" ch-gav\">"+chAv(us[0], "ch-gav1")+chAv(us[1], "ch-gav2")+"</span>"; }
 function chSysText(m){ var s = m.sys || {}, me = acct.user && acct.user.uid, who = m.from===me ? "Du" : chName(m.from), us = (s.u||[]).map(function(u){ return u===me ? "dich" : chName(u); }).join(", ");
   return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
-function chGrpNew(){ if(!acct.user) return; if(FR.friends.length < 2){ toast("Für eine Gruppe brauchst du mindestens zwei Freunde", false); return; } CHGN = {n:"", sel:{}}; if(FRS.grpn) FRS.grpn.q = ""; chGrpNewRender(true); }
+function chGrpNew(){ if(!acct.user) return; if(FR.friends.length < 2){ toast("Für eine Gruppe brauchst du mindestens zwei Freunde", false); return; } CHGN = {n:"", sel:{}, tab:"f"}; if(FRS.grpn) FRS.grpn.q = ""; chGrpNewRender(true); }
 function chGrpKeep(){ var i = $("grpN"); if(i && CHGN) CHGN.n = i.value; }
-function chGrpNewRender(first){ if(!CHGN) return; var n = Object.keys(CHGN.sel).length, ok = n >= 2 && n < CHGMAX;
+/* Entwurf B (Ferdinand 09.12.2026, Punkt 8): Gewählte als runde Profilbilder oben (× zum Entfernen, „n gewählt“), Umschalter Freunde | Gruppen,
+   darunter eine Insel: Freunde mit Suche und Kreis-Häkchen, Gruppen mit Bildern, Mitgliedernamen und Kreis-Häkchen (ganze Gruppe an/ab). */
+var CHGCK = "<svg viewBox=\"0 0 13 13\" aria-hidden=\"true\"><path d=\"M2.6 6.9l2.6 2.6 5.2-5.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  CHGX = "<svg viewBox=\"0 0 9 9\" aria-hidden=\"true\"><path d=\"M1.2 1.2l6.6 6.6M7.8 1.2L1.2 7.8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg>";
+function chGrpGroups(){ var ok = {}; FR.friends.forEach(function(f){ if(f.uid) ok[f.uid] = 1; });
+  return FG.map(function(g){ return {g:g, u:(g.m||[]).filter(function(u){ return ok[u]; })}; }).filter(function(x){ return x.u.length; }); }
+function chGrpGroupsHTML(gs){ return "<div class=\"chg-isl chg-gl\" role=\"list\">"+gs.map(function(x){ var on = x.u.every(function(u){ return CHGN.sel[u]; }), k = x.u.length;
+    return "<button type=\"button\" class=\"chg-row"+(on ? " on" : "")+"\" data-act=\"chgrpfg\" data-g=\""+esc(x.g.id)+"\" aria-pressed=\""+on+"\"><span class=\"chg-stk\">"+chAv(x.u[0], "chg-sav")+
+      (k > 2 ? "<span class=\"chg-sav chg-more\">+"+(k-1)+"</span>" : k===2 ? chAv(x.u[1], "chg-sav") : "")+"</span><span class=\"chg-t\"><b>"+esc(x.g.n)+"</b><small>"+esc(x.u.map(function(u){ return chName(u); }).join(", "))+"</small></span><span class=\"chg-ck\">"+(on ? CHGCK : "")+"</span></button>"; }).join("")+"</div>"; }
+function chGrpNewRender(first){ if(!CHGN) return; var us = Object.keys(CHGN.sel), n = us.length, ok = n >= 2 && n < CHGMAX, gs = chGrpGroups();
+  if(!gs.length) CHGN.tab = "f";
+  FRS.grpn = FRS.grpn || {q:""}; FRS.grpn.ck = 1;
   var h = "<div class=\"pop-card ask-card ch-grpc\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Neue Gruppe\"><div class=\"pop-head\"><h4>Neue Gruppe</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
     "<input type=\"text\" id=\"grpN\" class=\"poll-q\" maxlength=\"60\" placeholder=\"Name der Gruppe (optional)\" value=\""+esc(CHGN.n)+"\">"+
-    fgQuickHTML(FR.friends, "chgrpfg", CHGN.sel)+
-    (n ? "<div class=\"frs-sel\">"+Object.keys(CHGN.sel).map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"chgrppick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+esc(chName(u))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
-    frSearchHTML("grpn", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chgrppick", "", CHGN.sel, true)+
+    (n ? "<div class=\"chg-avr\"><div class=\"chg-avs\">"+us.map(function(u){ return "<button type=\"button\" class=\"chg-avi\" data-act=\"chgrppick\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+chAv(u, "chg-av")+"<i>"+CHGX+"</i><em>"+esc(chName(u))+"</em></button>"; }).join("")+"</div><span class=\"chg-n\">"+n+" gewählt</span></div>" : "")+
+    (gs.length ? "<div class=\"chg-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-act=\"chgrptab\" data-t=\"f\" class=\""+(CHGN.tab!=="g" ? "on" : "")+"\" aria-selected=\""+(CHGN.tab!=="g")+"\">Freunde</button><button type=\"button\" role=\"tab\" data-act=\"chgrptab\" data-t=\"g\" class=\""+(CHGN.tab==="g" ? "on" : "")+"\" aria-selected=\""+(CHGN.tab==="g")+"\">Gruppen</button></div>" : "")+
+    (CHGN.tab==="g" ? chGrpGroupsHTML(gs) : frSearchHTML("grpn", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "chgrppick", "", CHGN.sel, true))+
     "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"chgrpmk\""+(ok ? "" : " disabled")+">"+(n >= 2 ? "Gruppe mit "+n+" Freunden erstellen" : "Mindestens 2 Freunde auswählen")+"</button></div></div>";
   if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else chGrpPatch(h); }
 /* Neu zeichnen ohne die Felder zu ersetzen (Ferdinand 09.12.2026, Punkt 9 „Neue Gruppe springt“): Name und Suchfeld bleiben dieselben Elemente,
@@ -862,14 +873,15 @@ document.addEventListener("mousedown", function(e){ var b = e.target && e.target
   if(b && ae && isTypeField(ae) && b.closest(".ch-grpc").contains(ae)) e.preventDefault(); }, true);
 function chGrpPatch(h){ var cp = $("catPop"), old = cp.querySelector(".ch-grpc"); if(!old){ catKeep(h); return; }
   var tmp = document.createElement("div"); tmp.innerHTML = h; var nw = tmp.firstChild, ae = document.activeElement;
-  var fr0 = old.querySelector(":scope > .frs"), y0 = fr0 ? fr0.getBoundingClientRect().top : 0;
+  var fr0 = old.querySelector(":scope > .chg-seg") || old.querySelector(":scope > .frs"), y0 = fr0 ? fr0.getBoundingClientRect().top : 0;
   kbHold(ae && old.contains(ae) ? ae : old.querySelector("input"), function(){
     var rs = old.querySelector(".frs-big"), st = rs ? rs.scrollTop : 0;
-    [].slice.call(old.children).forEach(function(c){ if(c.id!=="grpN" && !c.classList.contains("frs") && !c.classList.contains("pop-head")) c.remove(); });
+    var nwFrs = !!nw.querySelector(":scope > .frs"), nwSeg = nw.querySelector(":scope > .chg-seg");
+    [].slice.call(old.children).forEach(function(c){ if(c.id!=="grpN" && !(c.classList.contains("frs") && nwFrs) && !(c.classList.contains("chg-seg") && nwSeg) && !c.classList.contains("pop-head")) c.remove(); });
     // behaltene Knoten (Kopf, Name, Suche) nie verschieben – ein bewegtes Feld verliert den Fokus; Neues hinter dem jeweils letzten einsetzen
-    var cur = null, keep = function(c){ return c.id==="grpN" ? old.querySelector("#grpN") : c.classList.contains("pop-head") ? old.querySelector(":scope > .pop-head") : c.classList.contains("frs") ? old.querySelector(":scope > .frs") : null; };
+    var cur = null, keep = function(c){ return c.id==="grpN" ? old.querySelector("#grpN") : c.classList.contains("pop-head") ? old.querySelector(":scope > .pop-head") : c.classList.contains("frs") ? old.querySelector(":scope > .frs") : c.classList.contains("chg-seg") ? old.querySelector(":scope > .chg-seg") : null; };
     [].slice.call(nw.children).forEach(function(c){ var k = keep(c);
-      if(k){ if(k.classList.contains("frs")){ var r0 = k.querySelector(".frs-res"), r1 = c.querySelector(".frs-res"); if(r0 && r1) r0.innerHTML = r1.innerHTML; } cur = k; return; }
+      if(k){ if(k.classList.contains("chg-seg")) k.innerHTML = c.innerHTML; if(k.classList.contains("frs")){ var r0 = k.querySelector(".frs-res"), r1 = c.querySelector(".frs-res"); if(r0 && r1) r0.innerHTML = r1.innerHTML; } cur = k; return; }
       if(cur) cur.after(c); else old.insertBefore(c, old.firstChild); cur = c; });
     var rs2 = old.querySelector(".frs-big"); if(rs2) rs2.scrollTop = st; });
   // Chips kommen dazu/gehen weg: Suche und Liste gleiten an die neue Stelle (0,3 s, Kurve Ruhig, nur transform), statt zu springen
