@@ -7992,6 +7992,12 @@ img[data-ph]{transition:opacity .35s ease}
 .kvdim.on{opacity:1}
 body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:transparent !important}
 @media (prefers-reduced-motion: reduce){ .kvdim{transition:none} }
+/* Feld in Gemerkt = Feld der Suche (Ferdinand 09.12.2026): gleiche Lupe (19 px, Text ab derselben Stelle), kein blauer Rahmen beim Antippen */
+@media (max-width:700px){
+  body.k2e.kvcap #body > .wtop .search svg{width:19px;height:19px;left:16px}
+  body.k2e.kvcap #body > .wtop .search input{padding-left:44px}
+  body.k2e.kvcap #body > .wtop .search input:focus,body.k2e.kvcap #body > .wtop .search input:focus-visible{outline:none;box-shadow:none}
+}
 /*@@ ende @@*/
 </style>
 </head>
@@ -23940,7 +23946,7 @@ function sheetSnap(from, vis, v){
   grab.addEventListener("pointermove", function(e){
     if(!g || e.pointerId!==pid) return;
     move(e.clientY);
-    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} }
+    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} if(typeof kbAway==="function") kbAway(sheet); } // Ziehen: Tastatur geht mit weg
   });
   function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.type==="pointercancel" ? g.last : e.clientY, !onTab); } // abgebrochen: letzte bekannte Fingerposition
   grab.addEventListener("pointerup", pend); grab.addEventListener("pointercancel", pend);
@@ -24935,12 +24941,14 @@ function cardMiniSync(){ var el = $("card"); if(!el || !el.classList.contains("c
   el.classList.remove("cmini"); var mh = cardMiniH(el); if(mh){ el.style.setProperty("--cmh", mh+"px"); el.classList.add("cmini"); } }
 document.addEventListener("click", function(e){ var el = $("card"); if(!el || !el.classList.contains("cmini") || !el.contains(e.target)) return;
   if(e.target.closest("button,a,label,input,select,textarea,[data-act]")) return; cardMini(el, false); }, false);
+function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a) && typeof isTypeField==="function" && isTypeField(a)) a.blur(); }
 (function(){
   var G = null, NOCLICK = 0, LASTT = 0;
   function spec(t){ if(!t || !t.closest) return null;
     for(var i = 0; i < WEG.length; i++){ var w = WEG[i], el = t.closest(w.m); if(!el || el.hidden || (w.ok && !w.ok())) continue;
       // nur, solange der Bereich wirklich unten anliegt (nicht bei offener Tastatur, nicht als schwebende Karte am Laptop)
-      var r = el.getBoundingClientRect(); if(r.height < 40 || (Math.abs(r.bottom - window.innerHeight) > 6 && Math.abs(r.bottom - (window.innerHeight - nbLift())) > 6)) return null;
+      // Kartenansicht: die Suche endet auch bei offener Tastatur über der Leiste (fester Abstand sheetLift) – auch dann ziehbar (Ferdinand 09.12.2026, IMG_3386)
+      var r = el.getBoundingClientRect(); if(r.height < 40 || (Math.abs(r.bottom - window.innerHeight) > 6 && Math.abs(r.bottom - (window.innerHeight - nbLift())) > 6 && !(document.body.classList.contains("kvcap") && Math.abs(r.bottom - (window.innerHeight - sheetLift())) <= 6))) return null;
       return {w:w, el:el}; }
     return null; }
   function scrolled(t, el){ for(var n = t; n && n.nodeType===1; n = n.parentElement){
@@ -24954,7 +24962,8 @@ document.addEventListener("click", function(e){ var el = $("card"); if(!el || !e
     var s = spec(t); if(!s || blocked(t)) return;
     if(mouse && y - s.el.getBoundingClientRect().top > 44 && !t.closest(".tm-grip,.sh-grip,.sh-head")) return;
     G = {s:s, el:s.el, x0:x, y0:y, dy:0, on:mouse ? 1 : 0, sc:scrolled(t, s.el), t:t, pts:[[performance.now(), y]], mouse:mouse}; }
-  function take(){ var el = G.el; G.on = 1;
+  // Ziehen beginnt: Tastatur geht gleichzeitig mit weg (Ferdinand 09.12.2026 – „Tastaturen müssen immer gleichmäßig mit weggehen“)
+  function take(){ var el = G.el; G.on = 1; kbAway(el);
     try { el.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}   // Einfahr-Animation (fill) würde transform überdecken
     el.style.setProperty("transition", "none", "important"); el.style.setProperty("will-change", "transform");
     G.h = el.offsetHeight || el.getBoundingClientRect().height; G.dim = G.s.w.dim && G.s.w.dim(); }
@@ -26610,7 +26619,7 @@ function renderWish(){
   // Kopf: Suche + Hinzufügen, darunter eine Zeile Filter-Chips; Details jeweils im Auswahlfenster
   var gs = groups();
   if(wView==="grp" && !gs.length) wView = "cat";
-  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Gemerkt")+" durchsuchen …")+"\" aria-label=\"Gemerkt durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
+  var h = (k2() ? dayKbs(dayByKey(cur), "wish") : "")+"<div class=\"wtop\"><div class=\"search\" role=\"search\">"+SRLUPE+"<input type=\"search\" id=\"wSearch\" value=\""+esc(wishQuery)+"\" placeholder=\""+(k2() ? "In Gemerkt suchen …" : (activeList==="stay" ? "Unterkünfte" : "Gemerkt")+" durchsuchen …")+"\" aria-label=\"Gemerkt durchsuchen\" autocomplete=\"off\" enterkeyhint=\"search\">"+(wishQuery?"<button type=\"button\" data-act=\"sclear\" aria-label=\"Suche leeren\">×</button>":"")+"</div>"+
     "<button type=\"button\" class=\"wadd\" data-act=\"newwish\" aria-label=\""+(activeList==="stay" ? "Unterkunft" : "Ort")+" hinzufügen\" title=\""+(activeList==="stay" ? "Unterkunft" : "Ort")+" hinzufügen\">+</button></div>";
   var ck = catKeys();
   var catLbl = catFilter._none ? "Keine Kategorie" : !ck.length ? "Kategorie" : ck.length===1 ? CATNAME[ck[0]] : ck.length+" Kategorien";
@@ -31496,7 +31505,7 @@ function kvDimSync(w){
 }
 function kvSelRender(){
   var el = $("kvSel"); if(!el) return; var w = kv() ? kvWhich() : ""; kvDimSync(w);
-  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || (bc.contains("kb") && !kvKbIn()) || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
+  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || (bc.contains("kb") && isTypeField(document.activeElement) && !kvKbIn()) || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
   if(document.body.classList.contains("kvsel-on")===hide) document.body.classList.toggle("kvsel-on", !hide);
   if(hide){ if(!el.hidden){ el.hidden = true; } return; }
   var canW = !zsOn() && !noTrip() && !isRO(), it = function(k, ico, lbl){ var on = w===k; return "<button type=\"button\" role=\"tab\" data-act=\"kvsel\" data-k=\""+k+"\" aria-selected=\""+on+"\" aria-label=\""+lbl+"\""+(on ? " class=\"on\"" : "")+">"+ico+(on ? "<span>"+lbl+"</span>" : "")+"</button>"; };

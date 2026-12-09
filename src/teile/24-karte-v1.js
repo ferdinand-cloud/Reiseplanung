@@ -149,7 +149,7 @@ function kvDimSync(w){
 }
 function kvSelRender(){
   var el = $("kvSel"); if(!el) return; var w = kv() ? kvWhich() : ""; kvDimSync(w);
-  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || (bc.contains("kb") && !kvKbIn()) || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
+  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || (bc.contains("kb") && isTypeField(document.activeElement) && !kvKbIn()) || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
   if(document.body.classList.contains("kvsel-on")===hide) document.body.classList.toggle("kvsel-on", !hide);
   if(hide){ if(!el.hidden){ el.hidden = true; } return; }
   var canW = !zsOn() && !noTrip() && !isRO(), it = function(k, ico, lbl){ var on = w===k; return "<button type=\"button\" role=\"tab\" data-act=\"kvsel\" data-k=\""+k+"\" aria-selected=\""+on+"\" aria-label=\""+lbl+"\""+(on ? " class=\"on\"" : "")+">"+ico+(on ? "<span>"+lbl+"</span>" : "")+"</button>"; };
