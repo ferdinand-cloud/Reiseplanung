@@ -134,6 +134,7 @@ function kvBarRender(){
   var bl = kvDayLbl()+" öffnen"; if(b.getAttribute("aria-label")!==bl){ b.setAttribute("aria-label", bl); b.title = kvDayLbl(); }
 }
 function kvWhich(){ // welcher der drei Bereiche ist offen?
+  if(KVSR) return sheetState!=="min" && !desktop.matches ? "s" : "";
   if(!$("srchPop").hidden && $("srchPop").classList.contains("srsh")) return "s";
   if(sheetState!=="min" && !desktop.matches) return sheetTab==="wish" ? "w" : "d";
   return "";
@@ -143,7 +144,7 @@ function kvKbIn(){ var a = document.activeElement; return !!(a && a.closest && k
 /* Abdunkeln (Ferdinand 09.12.2026, gewählt „Nur ganz hoch abdunkeln“): halbhoch bleibt die Karte bei Suche, Gemerkt und Plan klar,
    in der hohen Stufe liegt bei allen dreien derselbe leichte Schleier (#kvDim) über der Karte – unter Tageslinie, Kartenknöpfen, Kopfleiste und Bereich. */
 function kvDimSync(w){
-  var on = !!w && kvCapOn() && !document.body.classList.contains("profopen") && !document.body.classList.contains("navon") && (w==="s" ? $("srchPop").classList.contains("kv-hi") : sheetState==="full");
+  var on = !!w && kvCapOn() && !document.body.classList.contains("profopen") && !document.body.classList.contains("navon") && (w==="s" && !KVSR ? $("srchPop").classList.contains("kv-hi") : sheetState==="full");
   var d = $("kvDim"); if(!d){ if(!on) return; d = document.createElement("div"); d.id = "kvDim"; d.className = "kvdim"; d.setAttribute("aria-hidden", "true"); document.body.appendChild(d); }
   if(d.classList.contains("on")!==on) d.classList.toggle("on", on);
 }
@@ -160,7 +161,7 @@ function kvSelRender(){
 }
 function kvSelPlace(){
   var el = $("kvSel"); if(!el || el.hidden) return; var w = kvWhich(), top = 0;
-  if(w==="s"){ var c = $("srchPop").querySelector(".ag-card"); top = c ? c.getBoundingClientRect().top : 0; }
+  if(w==="s" && !KVSR){ var c = $("srchPop").querySelector(".ag-card"); top = c ? c.getBoundingClientRect().top : 0; }
   else if(w){ top = $("sheet").getBoundingClientRect().top; }
   var y = Math.round(top - el.offsetHeight - 10), lim = Math.round(safeTop() + 6);
   // kein Platz über dem Bereich (ganz hoch gezogen): Kapsel tritt zurück statt Inhalt zu verdecken
@@ -170,9 +171,9 @@ function kvSelPlace(){
 var kvRaf = 0;
 // Suche wie Gemerkt/Plan (Entwurf A, Ferdinand 08.12.2026): Kartenknöpfe folgen der Oberkante der Suche (auch beim Einfahren/Ziehen), ohne Platz weichen sie
 function kvSrMini(el){ var p = el.parentNode; if(!kv() || !p.classList.contains("kv-hi")) return 0; p.classList.remove("kv-hi"); var h = el.offsetHeight; p.classList.add("kv-hi"); return h; }
-function kvSrchTop(){ var sq = $("srchPop"), sc = kv() && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!sc) return 0; var r = sc.getBoundingClientRect(); return r.height ? r.top : 0; }
+function kvSrchTop(){ var sq = $("srchPop"), sc = kv() && !KVSR && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!sc) return 0; var r = sc.getBoundingClientRect(); return r.height ? r.top : 0; }
 function kvCtrlSync(){
-  var c = $("ctrl"), sq = $("srchPop"), sc = sq && !sq.hidden && sq.querySelector(".ag-card"); if(!c || !sc || document.body.classList.contains("navon")) return;
+  var c = $("ctrl"), sq = $("srchPop"), sc = !KVSR && sq && !sq.hidden && sq.querySelector(".ag-card"); if(!c || !sc || document.body.classList.contains("navon")) return;
   var r = sc.getBoundingClientRect(); if(!r.height) return;
   if(map && typeof globePad==="function") globePad(map.getZoom()); // Globus-Versatz nach der Oberkante der Suche (sonst springt die Karte beim Umschalten)
   var H = window.innerHeight, nb = Math.round(Math.max(sheetVisible(), H - r.top) + 10), hide = H - nb - c.offsetHeight < topEdge() + 8;
@@ -188,10 +189,12 @@ function kvLoop(){ // folgt dem Bereich beim Ziehen/Einfahren (nur solange einer
 function kvSheetNow(s){ sheet.style.transition = "none"; setSheet(s); void sheet.offsetHeight; sheet.style.transition = ""; }
 function kvOpen(k){
   var from = kvWhich(), sw = !!from && from!==k, sp = $("srchPop"), hi = from==="s" ? sp.classList.contains("kv-hi") : sheetState==="full"; // Höhe beim Umschalten mitnehmen
-  if(k==="s"){ if(from==="s") return; closeMenus(); sp.classList.toggle("kv-sw", sw); sp.classList.toggle("kv-hi", sw && hi); // bleiben bis zum Schließen (Entfernen würde die Einfahr-Animation neu starten)
+  if(k==="s"){ if(from==="s") return; closeMenus();
+    if(kvCapOn()){ openSearch(false); kvLoop(); return; } // Suche im selben Bereich: Höhe bleibt, nur der Inhalt wechselt
+    sp.classList.toggle("kv-sw", sw); sp.classList.toggle("kv-hi", sw && hi); // bleiben bis zum Schließen (Entfernen würde die Einfahr-Animation neu starten)
     if(sheetState!=="min"){ if(sw) kvSheetNow("min"); else setSheet("min"); } openSearch(false); }
   else {
-    if(!sp.hidden) closeSearch();
+    if(!sp.hidden) closeSearch(true);
     tab = k==="w" ? "wish" : "day"; if(tab==="day" && typeof setDView==="function" && dViewOf()==="j" && !isRO()) setDView("p");
     renderSheet(); if(sheetState==="min" || sheetState==="peek"){ if(sw) kvSheetNow(hi ? "full" : "mid"); else setSheet("mid"); }
   }
@@ -352,7 +355,7 @@ function kvCapSync(){ var on = kvCapOn(), bc = document.body.classList; if(bc.co
   var v = on ? kvMaxTop()+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvmt")!==v){ if(v) document.documentElement.style.setProperty("--kvmt", v); else document.documentElement.style.removeProperty("--kvmt"); } }
 // Suche: wer ins Feld tippt, bekommt die hohe Stufe – und behält sie bis zum Schließen (kein Springen beim Antippen von Filtern danach)
 // Gemerkt/Plan genauso (Ferdinand 09.12.2026): Feld antippen = hohe Stufe; vorher sprang das Blatt bei Tastatur ganz nach oben unter die Statusleiste (kb-sheet)
-document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); }
+document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && !KVSR && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); }
   else if(kvCapOn() && isTypeField(e.target) && e.target.closest && e.target.closest("#sheet") && (sheetState==="mid" || (sheetPx && sheetState!=="min"))){ setSheet("full"); kvLoop(); } });
 function kvPlace(){ if(!kv()) return; kvCapSync(); kvLinePlace(); kvSelRender(); if(kvWhich()) kvLoop(); if(!$("kvPlan").hidden) kvPlanRender();
   var tm = $("tripMenu"); if(!tm.hidden){ var t = $("kvTop"); if(t && t.offsetHeight) tm.style.top = Math.round(t.getBoundingClientRect().bottom + 8)+"px"; } }
@@ -364,7 +367,7 @@ document.addEventListener("click", function(e){
     $("tripMenu").hidden = false; $("tripBtn").setAttribute("aria-expanded", true); placeFloating(); kvTopRender(); }
   else if(a==="kvplan"){ if($("kvPlan").hidden) kvPlanOpen(); else kvPlanClose(); }
   else if(a==="kvplanx") kvPlanClose();
-  else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }
+  else if(a==="kvfull"){ kvPlanClose(); closeMenus(); if(!$("srchPop").hidden) closeSearch(true); tab = "day"; sheetTab = "day"; renderSheet(); setSheet("mid"); kvLoop(); }
   else if(a==="kvshift"){ kvOff = parseInt(t.getAttribute("data-to"), 10) || 0; kvLineRender(); }
   else if(a==="kvlegm"){ var lgi = parseInt(t.getAttribute("data-leg"), 10); kvPlanClose(); setTimeout(function(){ openLegModes(lgi, $("kvLine") || $("kvBar")); }, 0); } // als Bereich von unten (Anker nur fürs Pop-up)
   else if(a==="kvnav"){ var gid = t.getAttribute("data-id"); kvPlanClose(); if(P(gid)) openGo(gid); }
@@ -375,7 +378,7 @@ document.addEventListener("click", function(e){
   else if(a==="kvsel"){ var k = t.getAttribute("data-k"); if(kvWhich()!==k) kvOpen(k); }
 }, true);
 // Tagebuch-Knopf (#sheetOpen) öffnet den Tag (nicht die Wunschliste, falls die zuletzt offen war)
-$("sheetOpen").addEventListener("click", function(){ if(!kv()) return; if(sheetTab==="wish"){ tab = "day"; renderSheet(); } kvLoop(); }, true);
+$("sheetOpen").addEventListener("click", function(){ if(!kv()) return; if(KVSR) closeSearch(true); if(sheetTab==="wish"){ tab = "day"; renderSheet(); } kvLoop(); }, true);
 // Wechsel des Tages/der Reise: Linie wieder um den nächsten Stopp
 var kvCur0 = "";
 setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==kvCur0){ kvCur0 = k; kvOff = null; kvLegOpen = -1; kvLineRender(); } }, 500);
