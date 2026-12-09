@@ -245,9 +245,7 @@ var ntUndo = null, ntUndoT = null;
 function ntDel(id){
   var i = -1; NT.items.forEach(function(x, k){ if(x.id===id) i = k; }); if(i < 0) return;
   ntUndo = {it:NT.items[i], i:i}; NT.items.splice(i, 1); ntSave(); ntRefresh();
-  var el = $("toast"); el.innerHTML = "<span>Mitteilung gelöscht</span><button type=\"button\" data-act=\"ntundo\">Rückgängig</button>";
-  el.hidden = false; clearTimeout(toastTimer); clearTimeout(ntUndoT);
-  toastTimer = ntUndoT = setTimeout(function(){ el.hidden = true; ntUndo = null; }, 5000);
+  clearTimeout(ntUndoT); tShow({msg:"Mitteilung gelöscht", btn:"<button type=\"button\" data-act=\"ntundo\">Rückgängig</button>", ms:5000, end:function(){ ntUndo = null; }});
 }
 function ntUndoDel(){
   var u = ntUndo; ntUndo = null; $("toast").hidden = true; if(!u || NT.items.some(function(x){ return x.id===u.it.id; })) return;

@@ -1,23 +1,99 @@
 /* ---------- Aktionen ---------- */
 function snapshot(){ return JSON.stringify(S); }
 function frToast(msg, act, v){
-  var el = $("toast");
   var da = " data-act=\""+(act||"openfriends")+"\""+(v?" data-v=\""+esc(v)+"\"":"");
-  el.innerHTML = "<span class=\"tmsg\""+da+">"+esc(msg)+"</span><button type=\"button\" class=\"tgo\""+da+">Ansehen</button>";
-  el.hidden = false; clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.hidden = true; }, 7000);
+  tShow({msg:msg, ic:"person", tap:da, btn:"<button type=\"button\" class=\"tgo\""+da+">Ansehen</button>", ms:7000});
 }
+/* ---------- Meldungen als Glasinsel unten (Ferdinand 09.12.2026, Entwurf B „Glasinsel unten“, Projektdateien meldungen-design/) ----------
+   Eine Meldung erscheint unten über dem, was dort liegt (Suchleiste/Planungsreihe, Bereich von unten, Leiste, Chat-Eingabe), nie über der Kopfzeile.
+   Links Symbol im grauen Kreis (Fehler gedämpft rot), Text bis zwei Zeilen (+ leise zweite Zeile), rechts eine Aktion in Blau,
+   feiner Strich unten = Restzeit. Fährt von unten ein, nach unten wischen schließt. Kartenknöpfe rechts weichen solange nach oben aus.
+   tShow({msg, sub, btn (HTML eines Knopfs mit data-act), ms, ic, tap (data-Attribute für Tipp auf den Text), end}) – alle Meldungen laufen hierüber. */
+var TIC = {
+  trash:'<path d="M4 6.5h16"/><path d="M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7"/><path d="M6 6.5l.9 12.6c.1 1 .9 1.9 2 1.9h6.2c1.1 0 1.9-.9 2-1.9L18 6.5"/><path d="M10 10.5v6.5M14 10.5v6.5"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16.2 9.5"/>',
+  err:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.3v.2"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.7v.2"/>',
+  person:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.8 20c.8-3.6 3.7-5.8 7.2-5.8s6.4 2.2 7.2 5.8"/>',
+  mark:'<path d="M7 3.8h10c.6 0 1 .4 1 1v15.4l-6-4.2-6 4.2V4.8c0-.6.4-1 1-1z"/>',
+  ask:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 16.9v.2"/>'
+};
+function tKind(msg){
+  if(/fehlgeschlagen|nicht möglich|nicht gespeichert|nicht gesendet|nicht gelesen|beschädigt|konnte nicht|Fehler/i.test(msg)) return "err";
+  if(/gelöscht|entfernt/i.test(msg)) return "trash";
+  if(/gemerkt/i.test(msg)) return "mark";
+  if(/gespeichert|eingeplant|hinzugefügt|gesendet|kopiert|angepasst|ist jetzt|verschoben|übernommen|eingeladen|aktualisiert|veröffentlicht|erstellt|angelegt|geteilt|verteilt/i.test(msg)) return "ok";
+  return "info";
+}
+function tShow(o){
+  var el = $("toast"), k = o.ic || tKind(o.msg), ms = o.ms || 5000;
+  el.className = "toast tg"+(k==="err" ? " t-err" : "")+(o.btn || o.sub ? "" : " t-sm");
+  el.innerHTML = "<span class=\"t-ic\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\">"+TIC[k]+"</svg></span>"+
+    "<span class=\"t-tx tmsg\""+(o.tap || "")+"><b>"+esc(o.msg)+"</b>"+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</span>"+(o.btn || "")+
+    (o.btn ? "<i class=\"t-pr\" style=\"animation-duration:"+ms+"ms\"></i>" : "");
+  el.setAttribute("role", k==="err" ? "alert" : "status");
+  el._t0 = Date.now(); el._ov = tOver(); el.hidden = false; el.style.translate = ""; tPlace(); requestAnimationFrame(tPlace); setTimeout(tPlace, 260); clearTimeout(toastTimer); // nach renderAll/Übergängen nochmals messen
+  toastTimer = setTimeout(function(){ el.hidden = true; if(o.end) o.end(); }, ms);
+}
+/* Lage: über dem untersten Bedienstreifen. Kandidaten = sichtbare, breite (≥ 40 %) Flächen, die unten anliegen (Unterkante in der unteren Hälfte,
+   Oberkante unterhalb von 40 % der Höhe); darauf gestapelte breite Teile (z. B. Umschalter Suche·Gemerkt·Plan über dem Bereich) zählen mit.
+   Hohe Bereiche (fast Vollbild) zählen nicht – dann liegt die Meldung über der Leiste unten. Tastatur offen: über der Tastatur. */
+var TBOT = ".ch-comp,.ag-card,.pop-card,.dp-sh,#k2dock,#kvSel,.cbn", TSKIP = "#toast,#attr,#nbEdge,#map,#chPtr,#stProbe";
+function tPlace(){
+  var el = $("toast"); if(!el || el.hidden) return;
+  var vv = window.visualViewport, kb = document.body.classList.contains("kb"), H = vv ? vv.height + vv.offsetTop : innerHeight, W = innerWidth;
+  var base = H - (kb ? 0 : safeBottom()) - 8, all = [];
+  [].slice.call(document.body.children).concat([].slice.call(document.querySelectorAll(TBOT))).forEach(function(e){
+    if(e.hidden || e.matches(TSKIP) || e.closest("[hidden]")) return; var r = e.getBoundingClientRect(); if(r.width < W*0.4 || r.height < 8) return;
+    var cs = getComputedStyle(e); if(cs.visibility==="hidden" || +cs.opacity < 0.05 || cs.display==="none") return;
+    all.push(r); });
+  var top = base;
+  all.forEach(function(r){ if(r.bottom >= H*0.5 && r.top >= H*0.4 && r.top < top) top = r.top; });
+  for(var i = 0; i < 4; i++) all.forEach(function(r){ if(r.top < top && r.bottom >= top - 24 && r.top >= H*0.3) top = r.top; });
+  el.style.top = "auto"; el.style.bottom = Math.round(innerHeight - top + 10)+"px";
+  tCtrl();
+}
+var tTap = 0;
+// sichtbare Ebenen über (fast) dem ganzen Bildschirm: Pop-ups, Menüs, Seiten
+function tOver(){ var H = innerHeight, W = innerWidth;
+  return [].filter.call(document.body.children, function(e){ if(e.hidden || e.id==="toast" || e.id==="map") return false; var r = e.getBoundingClientRect();
+    if(r.height < H*0.9 || r.width < W*0.9) return false; var cs = getComputedStyle(e); return cs.display!=="none" && cs.visibility!=="hidden" && +cs.opacity > 0.05; }); }
+// Kartenknöpfe rechts (Ebenen, Standort) rutschen nach oben, solange die Meldung sie verdecken würde
+function tCtrl(){
+  var c = $("ctrl"), el = $("toast"); if(!c) return;
+  if(el.hidden){ c.style.translate = ""; return; }
+  var cr = {width:c.offsetWidth, top:c.offsetTop, bottom:c.offsetTop + c.offsetHeight}, tb = innerHeight - (parseFloat(el.style.bottom) || 0), tt = tb - el.offsetHeight; // Endlage, nicht die Lage mitten im Einfahren
+  c.style.translate = cr.width && cr.bottom > tt - 8 && cr.top < tb ? "0 "+(-Math.round(cr.bottom - tt + 10))+"px" : "";
+}
+(function(){
+  var el = $("toast"); if(!el) return;
+  new MutationObserver(function(){ if(el.hidden) tCtrl(); }).observe(el, {attributes:true, attributeFilter:["hidden"]});
+  // geht unten etwas auf oder zu (Bereich, Auswahl, Tastatur), rückt die Meldung mit – nur solange sie zu sehen ist
+  // nur was die Person selbst öffnet (Tippen nach der Meldung), nicht was die App von sich aus zeigt
+  document.addEventListener("pointerdown", function(e){ if(!el.contains(e.target)) tTap = Date.now(); }, true);
+  // öffnet sich danach etwas Neues über dem ganzen Bildschirm (Menü, Auswahl, Seite), ist die Meldung erledigt (wie bei iOS) – sie verdeckt sonst dessen Knöpfe
+  var tq = 0; new MutationObserver(function(){ if(el.hidden || tq) return; tq = requestAnimationFrame(function(){ tq = 0; if(el.hidden) return;
+      if(tTap > (el._t0 || 0) && Date.now() - tTap < 1500 && tOver().some(function(e){ return (el._ov || []).indexOf(e) < 0; })){ el.hidden = true; return; }
+      tPlace(); }); })
+    .observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["hidden","class"]});
+  window.addEventListener("resize", tPlace); if(window.visualViewport) visualViewport.addEventListener("resize", tPlace);
+  // nach unten wischen schließt (folgt dem Finger, sonst zurückfedern)
+  var y0 = null, dy = 0;
+  el.addEventListener("touchstart", function(e){ if(e.target.closest("button")) return; y0 = e.touches[0].clientY; dy = 0; el.style.transition = "none"; }, {passive:true});
+  el.addEventListener("touchmove", function(e){ if(y0==null) return; dy = Math.max(0, e.touches[0].clientY - y0); el.style.translate = "0 "+dy+"px"; if(dy > 4) e.preventDefault(); }, {passive:false});
+  el.addEventListener("touchend", function(){ if(y0==null) return; y0 = null; el.style.transition = "";
+    if(dy > 28){ el.style.transition = "translate .16s ease-in, opacity .16s"; el.style.translate = "0 "+(dy + 80)+"px"; el.style.opacity = "0";
+      setTimeout(function(){ el.hidden = true; el.style.translate = ""; el.style.opacity = ""; el.style.transition = ""; }, 170); }
+    else { el.style.transition = "translate .2s ease-out"; el.style.translate = ""; } });
+})();
 /* undoLater(fn): fn läuft erst, wenn „Rückgängig“ nicht mehr möglich ist (Hinweis abgelaufen oder vom nächsten ersetzt), bei Rückgängig nie */
 var UNDOQ = [];
 function undoCommit(){ var q = UNDOQ; UNDOQ = []; q.forEach(function(fn){ try { fn(); } catch(e){} }); }
 function undoLater(fn){ UNDOQ.push(fn); }
-function toast(msg, undo){
-  var el = $("toast");
+function toast(msg, undo, sub){
   undoCommit();
   if(kvMute){ undoSnap = null; return; } // Ziehen in den Plan der Kartenansicht: keine Meldung (Aufleuchten reicht)
-  el.innerHTML = "<span>"+esc(msg)+"</span>"+(undo?"<button type=\"button\" data-act=\"undo\">Rückgängig</button>":"");
-  el.hidden = false; clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ el.hidden = true; undoSnap = null; undoCommit(); }, 5000);
+  tShow({msg:msg, sub:sub, btn:undo ? "<button type=\"button\" data-act=\"undo\">Rückgängig</button>" : "", ms:5000, end:function(){ undoSnap = null; undoCommit(); }});
 }
 function plan(id, k, at){
   var p = P(id); if(!p || dayOf(id) || !dayByKey(k)) return;

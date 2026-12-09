@@ -609,6 +609,45 @@ await test("Suche: mehrere Arten gleichzeitig wählbar (Mehrfachauswahl)", async
   await click("#srCats [data-v=\"\"]"); await page.waitForTimeout(150);
   ok(await rp(`srch.cat===""`), "„Alle“ setzt nicht zurück");
 });
+await test("Meldungen: Glasinsel unten über Suchleiste bzw. Bereich, Symbol, Name als zweite Zeile, Restzeit, Kartenknöpfe weichen aus, Wischen schließt", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
+  const box = (sel) => page.evaluate(s => { const e = document.querySelector(s); if(!e) return null; const r = e.getBoundingClientRect(); return {t:Math.round(r.top), b:Math.round(r.bottom), l:Math.round(r.left), r:Math.round(r.right)}; }, sel);
+  // Ort löschen → „Ort gelöscht“, Name in „…“ als zweite Zeile, Rückgängig + Restzeit-Strich
+  const tSettle = () => page.evaluate(() => Promise.all(document.getElementById("toast").getAnimations().filter(a => a.animationName!=="tPr").map(a => a.finished.catch(() => {}))));
+  await rp(`deletePlace("p3"); true`); await page.waitForTimeout(300); await tSettle();
+  ok(await visible("#toast.tg .t-ic svg") && await visible("#toast [data-act=undo]") && await visible("#toast .t-pr"), "Glasinsel ohne Symbol/Rückgängig/Restzeit");
+  ok(await rp(`$("toast").querySelector(".t-tx b").textContent==="Ort gelöscht" && $("toast").querySelector(".t-tx small").textContent==="„MoMA“"`), "Titel/zweite Zeile falsch: "+await rp(`$("toast").textContent`));
+  let t = await box("#toast"), dk = await box("#k2dock"), kt = await box("#kvTop");
+  const dbg = await page.evaluate(() => { const e = document.getElementById("k2dock"), cs = getComputedStyle(e); return [e.hidden, cs.opacity, cs.visibility, cs.display, document.body.className, document.getElementById("toast").style.bottom, innerHeight].join(" | "); });
+  ok(t.b <= dk.t - 6 && t.b >= dk.t - 16, "Meldung nicht direkt über der Suchleiste: "+JSON.stringify([t, dk])+dbg);
+  ok(!kt || t.t > kt.b + 100, "Meldung oben bei der Kopfzeile");
+  const c = await box("#ctrl"); ok(c.b <= t.t, "Kartenknöpfe verdeckt: "+JSON.stringify([c, t]));
+  // Bereich halbhoch: Meldung über dem Bereich (und dem Umschalter darüber), Kartenknöpfe gehen zurück, sobald sie weg ist
+  await rp(`setSheet("half"); true`); await page.waitForTimeout(500); await rp(`tPlace(); true`); await page.waitForTimeout(250); await tSettle();
+  t = await box("#toast"); const sh = await box("#sheet"), sel = await box("#kvSel");
+  ok(t.b <= Math.min(sh.t, sel ? sel.t : 1e9) + 1, "Meldung liegt über dem Bereich/Umschalter: "+JSON.stringify([t, sh, sel]));
+  // Fehler: Symbol gedämpft rot, Info ohne Knopf schmal und mittig
+  await rp(`toast("Senden fehlgeschlagen: offline"); true`); await page.waitForTimeout(250); await tSettle();
+  ok(await rp(`$("toast").classList.contains("t-err") && $("toast").classList.contains("t-sm")`), "Fehler nicht als schmale rote Meldung");
+  t = await box("#toast"); ok(Math.abs((t.l + t.r)/2 - 195) <= 2, "Info nicht mittig: "+JSON.stringify(t));
+  // nach unten wischen schließt
+  await rp(`frToast("Anna hat deine Anfrage angenommen"); true`); await page.waitForTimeout(300); await tSettle();
+  t = await box("#toast"); const x = (t.l + t.r)/2 - 60, y = (t.t + t.b)/2;
+  await page.evaluate(([x, y]) => { const el = document.getElementById("toast"), mk = (yy) => [new Touch({identifier:1, target:el, clientX:x, clientY:yy})];
+    el.dispatchEvent(new TouchEvent("touchstart", {touches:mk(y), bubbles:true, cancelable:true}));
+    el.dispatchEvent(new TouchEvent("touchmove", {touches:mk(y + 50), bubbles:true, cancelable:true}));
+    el.dispatchEvent(new TouchEvent("touchend", {touches:[], bubbles:true, cancelable:true})); }, [x, y]);
+  await page.waitForTimeout(300);
+  ok(await rp(`$("toast").hidden`), "Nach unten wischen schließt die Meldung nicht");
+  ok(await rp(`!$("ctrl").style.translate`), "Kartenknöpfe bleiben verschoben");
+  // Rückgängig nach dem Löschen bringt den Ort zurück
+  await rp(`deletePlace("p2"); true`); await page.waitForTimeout(200); await click("#toast [data-act=undo]"); await page.waitForTimeout(200);
+  ok(await rp(`!!P("p2") && $("toast").hidden`), "Rückgängig wirkt nicht");
+  // öffnet sich danach etwas über dem ganzen Bildschirm (hier Konto/Einstellungen), verschwindet die Meldung – sie verdeckte sonst dessen Knöpfe
+  await rp(`toast("Titelbild gespeichert"); true`); await page.waitForTimeout(450);
+  await page.evaluate(() => document.body.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true}))); await rp(`accView = "main"; openSettings(); true`); await page.waitForTimeout(300);
+  ok(await rp(`$("toast").hidden`), "Meldung bleibt über einer neu geöffneten Seite stehen");
+});
 await test("Navigationsleiste unten: deckendes Formular (Neue Reise) blendet die Leiste aus, quer bleibt sie oben", async () => {
   await seed(); await rp(`openProfile(); true`); await page.waitForTimeout(250);
   await click("#profView [data-act=pfnew]"); await page.waitForTimeout(800);

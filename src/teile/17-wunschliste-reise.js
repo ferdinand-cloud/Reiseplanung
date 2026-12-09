@@ -469,7 +469,7 @@ function deletePlace(id){
   undoSnap = snapshot();
   var ph = placePurge(T(), id);
   if(sel===id) sel = null; confirmKey = null;
-  save(); toast(p.n+" gelöscht", true); undoLater(function(){ phPurge(ph); }); renderAll();
+  save(); toast("Ort gelöscht", true, "„"+p.n+"“"); undoLater(function(){ phPurge(ph); }); renderAll();
 }
 /* Wunschliste: nach links wischen zeigt „Löschen“, weit wischen löscht direkt */
 (function(){
