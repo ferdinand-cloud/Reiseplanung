@@ -68,8 +68,9 @@ So ist die Datei aufgebaut:
 7. **Reiter innerhalb einer Seite** schieben, auch per Wisch 1:1, die Kapsel gleitet mit. Am ersten Reiter wirkt ein Wisch nach rechts als Zurück.
 8. **Reise öffnen:** Die Kachel wächst zur Reiseseite und schrumpft beim Schließen zurück. Ein Profil, das man aus einem Profilbild öffnet, kommt nur von rechts (kein fliegendes Bild).
 9. **Bewusst kein Wischen:** im Chat nicht zum nächsten Chat (links = antworten, rechts = zurück) und im Tagesplan nicht zum nächsten Tag. Der Tageswechsel geht per Tipp, dann schiebt der Tag aus seiner Richtung herein (Folgetag von rechts).
+10. **Eigenes Wischen vom linken Rand fängt die Zurück-Geste von iOS ab** (Safari und Home-Bildschirm-App, Rand < 24 px, außer auf Knöpfen). Sonst laufen zwei Gesten gleichzeitig: iOS schiebt sein Bild der vorigen Seite mit, und die Seite erscheint doppelt (Ferdinand 09.12.2026, IMG_3391). Gilt für jede Seite mit eigenem Zurückwischen.
 
-**Im Code:** `swbAdd` in `21-zurueckwischen.js` (neue Vollbildseiten dort eintragen + Test „Regel: Zurückwischen auf Vollbildseiten …“); Verlauf `pgFrom`/`pgBack`, `RETW`, `mapSnap` (neue Bereiche über `[hidden]` direkt unter `body`, dann greift `RETW`); Seitenwischen `21b-seitenwischen.js` (neue Leisten-Seite: `SWP_PG` + `SWP_R`, Zeichenfunktion prüft `SWP.keep`); Seite darunter `underAnim`/`UNDER_X`/`UNDER_B` in `26-effekte.js`, beim Zurückwischen `.swb-dim`, im Chat `.ch-udim` (alle 12 %, Test „Regel BEWEGUNG.md Block 3 …“); Schwelle `wischGo`/`WISCH` in `26-effekte.js`.
+**Im Code:** Rand-Abfang in `21-zurueckwischen.js` (touchstart) und im Chat-Wischen (`08-chat.js`); `swbAdd` in `21-zurueckwischen.js` (neue Vollbildseiten dort eintragen + Test „Regel: Zurückwischen auf Vollbildseiten …“); Verlauf `pgFrom`/`pgBack`, `RETW`, `mapSnap` (neue Bereiche über `[hidden]` direkt unter `body`, dann greift `RETW`); Seitenwischen `21b-seitenwischen.js` (neue Leisten-Seite: `SWP_PG` + `SWP_R`, Zeichenfunktion prüft `SWP.keep`); Seite darunter `underAnim`/`UNDER_X`/`UNDER_B` in `26-effekte.js`, beim Zurückwischen `.swb-dim`, im Chat `.ch-udim` (alle 12 %, Test „Regel BEWEGUNG.md Block 3 …“); Schwelle `wischGo`/`WISCH` in `26-effekte.js`.
 
 ---
 
@@ -111,8 +112,7 @@ So ist die Datei aufgebaut:
 5. **Listen und Suchergebnisse** blenden beim Öffnen alle zusammen weich ein, nicht gestaffelt. Treffer beim Tippen erscheinen sofort, ohne Bewegung.
 6. **Herunterziehen zum Aktualisieren** zeigt den iOS-Kreisel, einheitlich in Chats, Entdecken und Mitteilungen.
 
-**Im Code:** fester Kopf `OVSTK`/`ovMark`/`.ov-fest` (neue Köpfe dort aufnehmen, Test „Regel: fester Kopf oben wackelt …“); Scrollkopf `schApply`; seitlich Test „Regel: keine Seite lässt sich seitlich verschieben“ (neue Seiten ergänzen); Kreisel `#chPtr` in `08-chat.js`.
-**Offen (beschlossen 09.12.2026):** Der Kreisel ist Ferdinand noch zu unflüssig. Er wird gemessen und flüssig gemacht und danach in Entdecken und Mitteilungen eingebaut (bisher nur in Chats).
+**Im Code:** fester Kopf `OVSTK`/`ovMark`/`.ov-fest` (neue Köpfe dort aufnehmen, Test „Regel: fester Kopf oben wackelt …“); Scrollkopf `schApply`; seitlich Test „Regel: keine Seite lässt sich seitlich verschieben“ (neue Seiten ergänzen); Kreisel: gemeinsame Funktion `ptrAdd` in `26-effekte.js` (Kreisel und Inhalt nur per `transform`, einmal je Bild, beim Loslassen gemeinsam mit der Apple-Kurve; neu gezeichneter Inhalt behält während des Ladens seine Lage). Neue Seiten mit Herunterziehen dort anschließen. Entdecken und Mitteilungen laden dabei nichts doppelt (alles kommt ohnehin live), sie zeichnen nur neu.
 
 ---
 

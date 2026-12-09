@@ -2901,7 +2901,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .vm2-leg{height:10px;margin:-2px 0 -2px 27px;border-left:2px dotted color-mix(in srgb,var(--ink) 25%,transparent)}
 .vm2-leg.hi{border-left:3px solid #FF9F0A}
 
-#chPtr{position:fixed;left:50%;top:0;z-index:30;width:28px;height:28px;opacity:0;transform:translateX(-50%);pointer-events:none;color:var(--muted)}
+#chPtr{position:fixed;left:50%;top:0;z-index:30;width:28px;height:28px;opacity:0;transform:translate3d(-50%,-40px,0);pointer-events:none;color:var(--muted);will-change:transform,opacity}
 #chPtr svg{width:28px;height:28px;display:block;fill:currentColor}
 #chPtr rect{opacity:0;transition:opacity .08s}
 #chPtr.spin svg{animation:ptrspin .8s steps(8) infinite}
@@ -12540,35 +12540,7 @@ function chRefresh(){
     setTimeout(res, 700);
   });
 }
-(function(){
-  var el = $("chView"); if(!el) return;
-  var ind = document.createElement("div"); ind.id = "chPtr";
-  var sp = ""; for(var k = 0; k < 8; k++) sp += "<rect x=\"11\" y=\"2\" width=\"2.4\" height=\"6.4\" rx=\"1.2\" transform=\"rotate("+(k*45)+" 12.2 12)\" style=\"--k:"+k+"\"/>";
-  ind.innerHTML = "<svg viewBox=\"0 0 24.4 24\" aria-hidden=\"true\">"+sp+"</svg>"; document.body.appendChild(ind);
-  var y0 = null, d = 0, busy = false, tgt = null, top0 = 0, TH = 64, HOLD = 54;
-  var box = function(){ return chOpen ? $("chMsgs") : el.querySelector(".pf") ; };
-  var sc = function(){ var m = chOpen ? $("chMsgs") : el; return m ? m.scrollTop : 0; };
-  var shift = function(dd){ return dd <= 0 ? 0 : Math.min(150, dd < TH ? dd*.62 : TH*.62 + (dd - TH)*.28); };
-  var paint = function(off, prog, spin){
-    if(tgt){ tgt.style.transform = off ? "translate3d(0,"+off.toFixed(1)+"px,0)" : ""; }
-    ind.style.top = (top0 + Math.max(0, off/2) - 14).toFixed(1)+"px";
-    ind.style.opacity = spin ? 1 : Math.min(1, prog*1.4);
-    var n = spin ? 8 : Math.max(0, Math.min(8, Math.ceil(prog*8)));
-    ind.querySelectorAll("rect").forEach(function(r, i){ r.style.opacity = spin ? "" : (i < n ? (0.25 + 0.75*(i+1)/8) : 0); });
-    ind.classList.toggle("spin", !!spin); ind.style.transform = "translateX(-50%) scale("+(spin ? 1 : (0.6 + 0.4*Math.min(1, prog)))+")";
-  };
-  var settle = function(off, done){ if(tgt){ tgt.style.transition = "transform .38s cubic-bezier(.2,.9,.25,1)"; } paint(off, off ? 1 : 0, !!off && busy); setTimeout(function(){ if(tgt) tgt.style.transition = ""; if(done) done(); }, 400); };
-  el.addEventListener("touchstart", function(e){ if(busy || !chPage || e.touches.length!==1 || ($("chPick") && !$("chPick").hidden)) return; if(e.target.closest && e.target.closest(".ch-comp,textarea,input,.ch-pick")) return;
-    if(sc() > 0){ y0 = null; return; } y0 = e.touches[0].clientY; d = 0; tgt = box(); if(tgt){ tgt.style.transition = ""; top0 = tgt.getBoundingClientRect().top; } }, {passive:true});
-  el.addEventListener("touchmove", function(e){ if(y0==null) return; if(chSwOn){ y0 = null; paint(0, 0); return; } d = e.touches[0].clientY - y0; if(d <= 0){ paint(0, 0); if(sc() > 0) y0 = null; return; }
-    if(e.cancelable) e.preventDefault(); paint(shift(d), d/TH); }, {passive:false});
-  var end = function(){ if(y0==null) return; y0 = null;
-    if(d > TH){ busy = true; settle(HOLD); var t0 = Date.now();
-      chRefresh().then(function(){ setTimeout(function(){ busy = false; settle(0, function(){ ind.style.opacity = 0; ind.classList.remove("spin"); tgt = null; }); }, Math.max(0, 600 - (Date.now() - t0))); }); }
-    else settle(0, function(){ ind.style.opacity = 0; tgt = null; });
-    d = 0; };
-  el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
-})();
+// Herunterziehen zum Aktualisieren: gemeinsamer Kreisel ptrAdd (26-effekte.js, BEWEGUNG.md Block 6 Nr. 6)
 function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; chBadge(); }
 function openChPage(cid, after, force){
   if(cid) pushClear(cid);
@@ -14003,6 +13975,10 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
   document.addEventListener("touchstart", function(e){ chActRel = 0; mode = 0; var el = $("chView"), t = e.touches[0];
     if(e.touches.length!==1 || !chPage || !(chOpen || chNewOn) || !el || !el.classList.contains("conv") || !el.contains(e.target)) { mode = -1; return; }
     if(e.target.closest && e.target.closest(".ch-comp,.ch-pick,.ch-draft,textarea,input")){ mode = -1; return; }
+    // iOS-Rand (IMG_3391, BEWEGUNG.md Block 3 Nr. 10): Öffnen des Chats legt einen Verlaufseintrag an – am linken Rand startete dann zusätzlich
+    // die Zurück-Geste von iOS (Safari und Home-Bildschirm-App) und schob ihr Bild der Übersicht mit: zwei Gesten gleichzeitig, Übersicht doppelt.
+    // Am Rand darum selbst wischen (außer auf Knöpfen, sonst ginge das Antippen verloren).
+    if(t.clientX < 24 && e.cancelable && !e.target.closest("button,a,[data-act],[role=button]")) e.preventDefault();
     rm = null; var mm = chOpen && !chGone(chPartner(chOpen)) && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
     if(mm){ rmine = mm.classList.contains("me"); if(rmine || t.clientX >= 28) rm = mm; }
     lpStop(); lpOn = false; var lm = chOpen && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
@@ -30792,7 +30768,8 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
     L = swbTop(e.target); if(!L){ mode = -1; return; } edge = t.clientX < 24;
     if(swbBlocked(e.target, L.el(), edge)){ mode = -1; L = null; return; }
     // Safari-Rand: Safaris eigene Zurück-Geste verschöbe die Seite darunter mit – dort selbst wischen (außer auf Knöpfen, sonst ginge das Antippen verloren)
-    if(edge && !standalone() && e.cancelable && !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
+    if(edge && e.cancelable &&   /* auch in der Home-Bildschirm-App: iOS hat die Zurück-Geste dort ebenfalls (IMG_3391) */
+       !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
     x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; P = []; tgOn(e.target); }, {passive:false, capture:true});
   // Das Zurück baut die Seite um – der berührte Knoten ist danach losgelöst und seine Ereignisse erreichen document nicht mehr.
   // Darum hängen die Handler zusätzlich direkt am berührten Element (doppelte Ereignisse werden übersprungen).
@@ -32615,6 +32592,74 @@ function schApply(el){ var y = el.scrollTop, sc = y > 4; if(el.classList.contain
 document.addEventListener("scroll", function(e){ var el = e.target; if(!el || !el.classList || !el.classList.contains("chi")) return; SCHK.el = el;
   if(!SCHK.raf) SCHK.raf = requestAnimationFrame(function(){ SCHK.raf = 0; if(SCHK.el) schApply(SCHK.el); }); }, true);
 (function(){ var r0 = rspRender; rspRender = function(){ var res = r0.apply(this, arguments), el = $("rspView"); if(el && !el.hidden) schApply(el); return res; }; })();
+
+/* ---------- Herunterziehen zum Aktualisieren (BEWEGUNG.md Block 6 Nr. 6; Ferdinand 09.12.2026: einheitlich in Chats, Entdecken,
+   Mitteilungen – der alte Kreisel im Chat war „zu unflüssig“). Ein gemeinsamer iOS-Kreisel für alle Seiten.
+   Ursachen beim alten Kreisel: Lage per style.top (Layout in jedem Bild), Zeichnen in jedem touchmove statt einmal je Bild, beim Loslassen
+   glitt nur der Inhalt (Kreisel sprang/verschwand hart), neu gezeichneter Inhalt verlor während des Ladens seine Verschiebung (Sprung).
+   Jetzt (Block 1 Nr. 5): Kreisel und Inhalt nur per transform, einmal je Bild (rAF), beim Loslassen beide mit derselben Apple-Kurve,
+   Kreisel blendet mit dem Inhalt aus; wird der Inhalt während des Ladens neu gezeichnet, bekommt das neue Element sofort dieselbe Lage.
+   ptrAdd({root(), on(), sc(), tgt(), refresh() → Promise, skip}) – neue Seiten hier anschließen. ---------- */
+var PTR = {L:[], g:null, el:null, rs:null, n:-1, raf:0, TH:64, HOLD:54, MIN:600, DUR:420};
+function ptrAdd(o){ PTR.L.push(o); }
+function ptrInd(){ if(PTR.el && PTR.el.isConnected) return PTR.el; var old = document.getElementById("chPtr"); if(old) old.remove();
+  var ind = document.createElement("div"); ind.id = "chPtr"; var sp = "";
+  for(var k = 0; k < 8; k++) sp += "<rect x=\"11\" y=\"2\" width=\"2.4\" height=\"6.4\" rx=\"1.2\" transform=\"rotate("+(k*45)+" 12.2 12)\" style=\"--k:"+k+"\"/>";
+  ind.innerHTML = "<svg viewBox=\"0 0 24.4 24\" aria-hidden=\"true\">"+sp+"</svg>"; document.body.appendChild(ind); PTR.el = ind; PTR.rs = ind.querySelectorAll("rect"); PTR.n = -1; return ind; }
+// Weg des Fingers → Verschiebung des Inhalts (gebremst, ab der Schwelle stärker)
+function ptrShift(d){ var T = PTR.TH; return d <= 0 ? 0 : Math.min(150, d < T ? d * .62 : T * .62 + (d - T) * .28); }
+function ptrDraw(){ PTR.raf = 0; var g = PTR.g; if(!g) return; var ind = ptrInd(), t = g.o.tgt();
+  if(t!==g.t){ if(g.t && g.t.isConnected){ g.t.style.transform = ""; g.t.style.transition = ""; } g.t = t; if(t && g.tr) t.style.transition = g.tr; }
+  if(g.t) g.t.style.transform = g.off > .5 ? "translate3d(0,"+g.off.toFixed(1)+"px,0)" : "";
+  var spin = g.spin, p = Math.min(1, g.prog), s = spin ? 1 : .6 + .4 * p;
+  ind.style.transform = "translate3d(-50%,"+(g.top0 + Math.max(0, g.off / 2) - 14).toFixed(1)+"px,0) scale("+s.toFixed(3)+")";
+  ind.style.opacity = g.hide ? "0" : spin ? "1" : Math.min(1, p * 1.4).toFixed(3);
+  var n = spin ? 8 : Math.max(0, Math.min(8, Math.ceil(p * 8)));
+  if(n!==PTR.n || spin!==PTR.sp){ PTR.n = n; PTR.sp = spin; Array.prototype.forEach.call(PTR.rs, function(r, i){ r.style.opacity = spin ? "" : i < n ? (.25 + .75 * (i + 1) / 8).toFixed(3) : "0"; }); }
+  ind.classList.toggle("spin", !!spin);
+  if(g.busy) PTR.raf = requestAnimationFrame(ptrDraw); }   // während des Ladens: neu gezeichneten Inhalt sofort an dieselbe Lage
+function ptrPaint(){ if(!PTR.raf) PTR.raf = requestAnimationFrame(ptrDraw); }
+// Loslassen/Ende: Inhalt und Kreisel gleiten gemeinsam (Apple-Kurve) an die Halte-Lage bzw. zurück
+function ptrSettle(off, done){ var g = PTR.g; if(!g) return; var ind = ptrInd(), d = reduceMotion ? 0 : PTR.DUR;
+  g.tr = d ? "transform "+d+"ms "+EASE.sheet : ""; if(g.t) g.t.style.transition = g.tr;
+  ind.style.transition = d ? "transform "+d+"ms "+EASE.sheet+",opacity "+Math.round(d * .7)+"ms ease" : "";
+  g.off = off; g.prog = off ? 1 : 0; g.spin = !!off; g.hide = !off; cancelAnimationFrame(PTR.raf); PTR.raf = 0; ptrDraw();
+  clearTimeout(g.st); g.st = setTimeout(function(){ if(PTR.g!==g) return; g.tr = ""; if(g.t) g.t.style.transition = ""; ind.style.transition = ""; if(done) done(); }, d + 30); }
+function ptrEnd(){ var g = PTR.g; if(!g) return; if(g.t && g.t.isConnected){ g.t.style.transform = ""; g.t.style.transition = ""; } PTR.g = null; }
+(function(){
+  var cur = null, y0 = 0, x0 = 0, d = 0, mode = 0;
+  document.addEventListener("touchstart", function(e){ cur = null; mode = 0; if(PTR.g || e.touches.length!==1) return; var t = e.target;
+    for(var i = 0; i < PTR.L.length; i++){ var o = PTR.L[i], r = o.root(); if(!r || !r.contains(t) || !o.on()) continue;
+      if(o.skip && t.closest && t.closest(o.skip)) return; var sc = o.sc(); if(!sc || sc.scrollTop > 0) return; cur = o; break; }
+    if(!cur) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; d = 0; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", function(e){ if(!cur || mode < 0) return; var tt = e.touches[0], dy = tt.clientY - y0, dx = tt.clientX - x0;
+    // Entscheidung beim ersten Zug: senkrecht nach unten oben am Anfang = Ziehen (sofort, sonst beginnt iOS selbst zu federn); sonst nichts tun
+    if(!mode){ if(!dx && !dy) return; if(dy <= 0 || Math.abs(dx) > dy || !cur.on() || cur.sc().scrollTop > 0){ mode = -1; return; }
+      mode = 1; var t = cur.tgt(); if(!t){ mode = -1; return; } ptrInd();
+      PTR.g = {o:cur, t:t, top0:t.getBoundingClientRect().top, off:0, prog:0, spin:false, hide:false, busy:false, tr:""}; t.style.transition = ""; PTR.el.style.transition = ""; y0 = tt.clientY; }
+    var g = PTR.g; if(!g || g.busy) return; if(!cur.on()){ mode = -1; ptrSettle(0, ptrEnd); return; }
+    d = tt.clientY - y0; if(e.cancelable) e.preventDefault();
+    g.off = ptrShift(d); g.prog = d / PTR.TH; g.spin = d > PTR.TH; g.hide = false; ptrPaint(); }, {passive:false, capture:true});
+  function end(cancel){ var o = cur; cur = null; if(mode!==1){ mode = 0; return; } mode = 0; var g = PTR.g; if(!g || g.busy) return;
+    if(!cancel && d > PTR.TH){ g.busy = true; ptrSettle(PTR.HOLD); var t0 = Date.now(), fin = function(){ setTimeout(function(){ if(PTR.g!==g) return; g.busy = false;
+        ptrSettle(0, function(){ ptrEnd(); if(o.after) o.after(); }); }, Math.max(0, PTR.MIN - (Date.now() - t0))); };
+      var p = null; try { p = o.refresh(); } catch(err){} if(p && p.then) p.then(fin, fin); else fin(); }
+    else ptrSettle(0, ptrEnd);
+    d = 0; }
+  document.addEventListener("touchend", function(){ end(false); }, true); document.addEventListener("touchcancel", function(){ end(true); }, true);
+})();
+// Chats (Übersicht und offener Chat) – wie bisher
+ptrAdd({root:function(){ return $("chView"); }, on:function(){ return chPage && !chSwOn && !($("chPick") && !$("chPick").hidden); },
+  sc:function(){ return chOpen ? $("chMsgs") : $("chView"); }, tgt:function(){ return chOpen ? $("chMsgs") : $("chView").querySelector(".pf"); },
+  refresh:function(){ return chRefresh(); }, skip:".ch-comp,textarea,input,.ch-pick"});
+// Entdecken: alles kommt ohnehin live (onSnapshot) – Ziehen holt nichts doppelt (keine zusätzlichen Lesekosten), zeigt nur den neuesten Stand
+ptrAdd({root:function(){ return $("dcView"); }, on:function(){ return dcPage && !$("dcView").hidden; },
+  sc:function(){ return $("dcFeed") || $("dcView"); }, tgt:function(){ return $("dcFeed") || $("dcView").firstElementChild; },
+  refresh:function(){ try { dcLoad(); pubLoad(); } catch(e){} return null; }, after:function(){ if(dcPage) renderDc(); }, skip:"input,textarea,.dc-ph"});
+// Mitteilungen
+ptrAdd({root:function(){ return $("ntView"); }, on:function(){ return ntPage && !$("ntView").hidden; },
+  sc:function(){ return $("ntView"); }, tgt:function(){ return $("ntView").querySelector(".nt-page"); },
+  refresh:function(){ try { ntSyncTrips(); } catch(e){} return null; }, after:function(){ if(ntPage) renderNt(); }, skip:"input,textarea"});
 /*@@ ende @@*/
 })();
 </script>

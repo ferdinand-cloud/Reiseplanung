@@ -2878,7 +2878,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .vm2-leg{height:10px;margin:-2px 0 -2px 27px;border-left:2px dotted color-mix(in srgb,var(--ink) 25%,transparent)}
 .vm2-leg.hi{border-left:3px solid #FF9F0A}
 
-#chPtr{position:fixed;left:50%;top:0;z-index:30;width:28px;height:28px;opacity:0;transform:translateX(-50%);pointer-events:none;color:var(--muted)}
+#chPtr{position:fixed;left:50%;top:0;z-index:30;width:28px;height:28px;opacity:0;transform:translate3d(-50%,-40px,0);pointer-events:none;color:var(--muted);will-change:transform,opacity}
 #chPtr svg{width:28px;height:28px;display:block;fill:currentColor}
 #chPtr rect{opacity:0;transition:opacity .08s}
 #chPtr.spin svg{animation:ptrspin .8s steps(8) infinite}

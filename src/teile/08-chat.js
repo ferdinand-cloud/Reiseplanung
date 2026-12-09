@@ -88,35 +88,7 @@ function chRefresh(){
     setTimeout(res, 700);
   });
 }
-(function(){
-  var el = $("chView"); if(!el) return;
-  var ind = document.createElement("div"); ind.id = "chPtr";
-  var sp = ""; for(var k = 0; k < 8; k++) sp += "<rect x=\"11\" y=\"2\" width=\"2.4\" height=\"6.4\" rx=\"1.2\" transform=\"rotate("+(k*45)+" 12.2 12)\" style=\"--k:"+k+"\"/>";
-  ind.innerHTML = "<svg viewBox=\"0 0 24.4 24\" aria-hidden=\"true\">"+sp+"</svg>"; document.body.appendChild(ind);
-  var y0 = null, d = 0, busy = false, tgt = null, top0 = 0, TH = 64, HOLD = 54;
-  var box = function(){ return chOpen ? $("chMsgs") : el.querySelector(".pf") ; };
-  var sc = function(){ var m = chOpen ? $("chMsgs") : el; return m ? m.scrollTop : 0; };
-  var shift = function(dd){ return dd <= 0 ? 0 : Math.min(150, dd < TH ? dd*.62 : TH*.62 + (dd - TH)*.28); };
-  var paint = function(off, prog, spin){
-    if(tgt){ tgt.style.transform = off ? "translate3d(0,"+off.toFixed(1)+"px,0)" : ""; }
-    ind.style.top = (top0 + Math.max(0, off/2) - 14).toFixed(1)+"px";
-    ind.style.opacity = spin ? 1 : Math.min(1, prog*1.4);
-    var n = spin ? 8 : Math.max(0, Math.min(8, Math.ceil(prog*8)));
-    ind.querySelectorAll("rect").forEach(function(r, i){ r.style.opacity = spin ? "" : (i < n ? (0.25 + 0.75*(i+1)/8) : 0); });
-    ind.classList.toggle("spin", !!spin); ind.style.transform = "translateX(-50%) scale("+(spin ? 1 : (0.6 + 0.4*Math.min(1, prog)))+")";
-  };
-  var settle = function(off, done){ if(tgt){ tgt.style.transition = "transform .38s cubic-bezier(.2,.9,.25,1)"; } paint(off, off ? 1 : 0, !!off && busy); setTimeout(function(){ if(tgt) tgt.style.transition = ""; if(done) done(); }, 400); };
-  el.addEventListener("touchstart", function(e){ if(busy || !chPage || e.touches.length!==1 || ($("chPick") && !$("chPick").hidden)) return; if(e.target.closest && e.target.closest(".ch-comp,textarea,input,.ch-pick")) return;
-    if(sc() > 0){ y0 = null; return; } y0 = e.touches[0].clientY; d = 0; tgt = box(); if(tgt){ tgt.style.transition = ""; top0 = tgt.getBoundingClientRect().top; } }, {passive:true});
-  el.addEventListener("touchmove", function(e){ if(y0==null) return; if(chSwOn){ y0 = null; paint(0, 0); return; } d = e.touches[0].clientY - y0; if(d <= 0){ paint(0, 0); if(sc() > 0) y0 = null; return; }
-    if(e.cancelable) e.preventDefault(); paint(shift(d), d/TH); }, {passive:false});
-  var end = function(){ if(y0==null) return; y0 = null;
-    if(d > TH){ busy = true; settle(HOLD); var t0 = Date.now();
-      chRefresh().then(function(){ setTimeout(function(){ busy = false; settle(0, function(){ ind.style.opacity = 0; ind.classList.remove("spin"); tgt = null; }); }, Math.max(0, 600 - (Date.now() - t0))); }); }
-    else settle(0, function(){ ind.style.opacity = 0; tgt = null; });
-    d = 0; };
-  el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
-})();
+// Herunterziehen zum Aktualisieren: gemeinsamer Kreisel ptrAdd (26-effekte.js, BEWEGUNG.md Block 6 Nr. 6)
 function chStopAll(){ if(chMsgUnsub){ chMsgUnsub(); chMsgUnsub = null; } CH = {list:[], byId:{}, got:false}; CHMC = {}; CHPRE = {}; chPendId = null; chOpen = null; chBadge(); }
 function openChPage(cid, after, force){
   if(cid) pushClear(cid);
@@ -1551,6 +1523,10 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
   document.addEventListener("touchstart", function(e){ chActRel = 0; mode = 0; var el = $("chView"), t = e.touches[0];
     if(e.touches.length!==1 || !chPage || !(chOpen || chNewOn) || !el || !el.classList.contains("conv") || !el.contains(e.target)) { mode = -1; return; }
     if(e.target.closest && e.target.closest(".ch-comp,.ch-pick,.ch-draft,textarea,input")){ mode = -1; return; }
+    // iOS-Rand (IMG_3391, BEWEGUNG.md Block 3 Nr. 10): Öffnen des Chats legt einen Verlaufseintrag an – am linken Rand startete dann zusätzlich
+    // die Zurück-Geste von iOS (Safari und Home-Bildschirm-App) und schob ihr Bild der Übersicht mit: zwei Gesten gleichzeitig, Übersicht doppelt.
+    // Am Rand darum selbst wischen (außer auf Knöpfen, sonst ginge das Antippen verloren).
+    if(t.clientX < 24 && e.cancelable && !e.target.closest("button,a,[data-act],[role=button]")) e.preventDefault();
     rm = null; var mm = chOpen && !chGone(chPartner(chOpen)) && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
     if(mm){ rmine = mm.classList.contains("me"); if(rmine || t.clientX >= 28) rm = mm; }
     lpStop(); lpOn = false; var lm = chOpen && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");

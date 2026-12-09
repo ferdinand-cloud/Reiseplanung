@@ -2079,6 +2079,32 @@ await test("Rückblick: Foto nach unten wegziehen schließt und bleibt im Rückb
   ok(await visible("#rc"), "Nach dem Wegziehen nicht im Rückblick");
 });
 
+await test("Regel BEWEGUNG.md Block 6: Herunterziehen zum Aktualisieren – gemeinsamer Kreisel in Mitteilungen, flüssig (nur transform, Kreisel und Inhalt gleiten gemeinsam zurück)", async () => {
+  await seed();
+  await rp(`NT.items = [{id:"nt_a", type:"like", trip:S.cur, pid:"p4", text:"@anna gefällt dein Foto", at:Date.now()}]; ntUid = ntUid || "u_nt"; ntSave(); ntBadge(); openNtPage(); window.__ntr = 0;
+    var r0 = renderNt; renderNt = function(){ window.__ntr++; return r0.apply(this, arguments); }; true`);
+  await page.waitForTimeout(400);
+  ok(await rp(`PTR.L.length >= 3 && !!PTR.L.filter(function(o){ return o.root()===$("ntView"); })[0]`), "Mitteilungen nicht am gemeinsamen Kreisel");
+  const cdp = await page.context().newCDPSession(page);
+  // Messung je Bild: Lage des Inhalts und des Kreisels, und ob style.top je gesetzt wird
+  await rp(`window.__pm = []; (function m(){ var t = $("ntView").querySelector(".nt-page"), i = $("chPtr"); if(t && i) __pm.push({c:t.getBoundingClientRect().top, k:i.getBoundingClientRect().top, o:+getComputedStyle(i).opacity, top:i.style.top});
+    if(__pm.length < 400) requestAnimationFrame(m); })(); true`);
+  const x = 200, y0 = 200; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+  for(let i = 1; i <= 12; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i * 12}]}); await page.waitForTimeout(16); }
+  ok(await rp(`!!PTR.g && PTR.g.spin && $("chPtr").classList.contains("spin")`), "Kreisel dreht nach der Schwelle nicht");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await page.waitForFunction(() => window.__rp(`!PTR.g`), null, {timeout:4000});
+  await page.waitForTimeout(150);
+  const r = JSON.parse(await rp(`JSON.stringify({pm:__pm, ntr:__ntr})`)), pm = r.pm, base = pm[0].c;
+  ok(pm.every(f => !f.top), "Kreisel wird per style.top bewegt (Layout je Bild)");
+  ok(Math.max.apply(null, pm.map(f => f.c - base)) > 40, "Inhalt folgt dem Finger nicht");
+  ok(r.ntr >= 1, "Mitteilungen nicht neu gezeichnet");
+  // nach dem Ende: Inhalt wieder oben, Kreisel unsichtbar; beim Zurückgleiten kein Sprung > 24 px je Bild
+  const last = pm[pm.length - 1]; ok(Math.abs(last.c - base) < 1 && last.o < .05, "Ende: Inhalt/Kreisel nicht zurück: "+JSON.stringify(last));
+  let jump = 0; for(let i = 1; i < pm.length; i++) jump = Math.max(jump, Math.abs(pm[i].c - pm[i-1].c)); ok(jump < 24, "Inhalt springt: "+jump+" px in einem Bild");
+  ok(await rp(`$("ntView").querySelector(".nt-page").style.transform===""`), "Verschiebung bleibt am Inhalt hängen");
+});
+
 await test("Mitteilungen: nach rechts wischen = gelesen, nach links = löschen mit Rückgängig", async () => {
   await seed();
   await rp(`NT.items = [{id:"nt_a", type:"like", trip:S.cur, pid:"p4", text:"@anna gefällt dein Foto", at:Date.now()},
@@ -13210,6 +13236,20 @@ await test("Regel BEWEGUNG.md Block 3: Seite darunter einheitlich 12 % dunkler (
   ok(r.chf==="none", "Chat-Unterlage nutzt filter: "+r.chf);
   ok(Math.abs(r.under - .12) < .005, "Seite von rechts: darunter nicht 12 % dunkler: "+r.under);
   ok(r.ws, "wischGo: halber Weg / Schwung stimmt nicht");
+});
+
+await test("Regel BEWEGUNG.md Block 3 Nr. 10: Wischen am linken Rand im offenen Chat fängt die iOS-Zurück-Geste ab (sonst Übersicht doppelt, IMG_3391)", async () => {
+  await seed();
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && $("chView").classList.contains("conv")`), null, {timeout:4000});
+  await page.waitForTimeout(600);
+  const r = await rp(`(function(){ var m = $("chMsgs"), b = m.getBoundingClientRect(), y = b.top + b.height/2;
+    function fire(x){ var tc = new Touch({identifier:Date.now(), target:m, clientX:x, clientY:y}), ev = new TouchEvent("touchstart", {touches:[tc], targetTouches:[tc], changedTouches:[tc], bubbles:true, cancelable:true});
+      m.dispatchEvent(ev); var te = new TouchEvent("touchend", {touches:[], changedTouches:[tc], bubbles:true, cancelable:true}); m.dispatchEvent(te); return ev.defaultPrevented; }
+    return JSON.stringify({rand:fire(8), mitte:fire(200)}); })()`);
+  const o = JSON.parse(r);
+  ok(o.rand, "Rand: iOS-Zurück-Geste wird nicht abgefangen");
+  ok(!o.mitte, "Mitte: Berührung wird unnötig abgefangen");
 });
 
 await test("Regel BEWEGUNG.md Block 8: Lade-Zeichen atmen ruhig statt zu kreiseln (Anmelden, Standort)", async () => {

@@ -76,7 +76,8 @@ swbAdd({id:"planer", el:function(){ return $("plView"); }, on:function(){ return
     L = swbTop(e.target); if(!L){ mode = -1; return; } edge = t.clientX < 24;
     if(swbBlocked(e.target, L.el(), edge)){ mode = -1; L = null; return; }
     // Safari-Rand: Safaris eigene Zurück-Geste verschöbe die Seite darunter mit – dort selbst wischen (außer auf Knöpfen, sonst ginge das Antippen verloren)
-    if(edge && !standalone() && e.cancelable && !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
+    if(edge && e.cancelable &&   /* auch in der Home-Bildschirm-App: iOS hat die Zurück-Geste dort ebenfalls (IMG_3391) */
+       !(e.target.closest && e.target.closest("button,a,[data-act],[role=button]"))) e.preventDefault();
     x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); dx = 0; P = []; tgOn(e.target); }, {passive:false, capture:true});
   // Das Zurück baut die Seite um – der berührte Knoten ist danach losgelöst und seine Ereignisse erreichen document nicht mehr.
   // Darum hängen die Handler zusätzlich direkt am berührten Element (doppelte Ereignisse werden übersprungen).
