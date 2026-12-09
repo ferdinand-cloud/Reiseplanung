@@ -38,6 +38,7 @@
 - **Beim Rauswischen aus dem Chat erscheint die Übersicht doppelt** · *falsch:* iOS-Zurück-Geste (wegen `pushState`) lief gleichzeitig mit dem App-Wischen · *richtig:* Rand < 24 px per `preventDefault` abfangen, auch in der Home-Bildschirm-App → Regel 3 Nr. 10 · v938.
 - **Seite darunter wird beim Wischen grau/ruckelt** · *falsch:* Abdunkeln per `filter` · *richtig:* eigene dunkle Schicht mit `opacity` (12 %) → Regel 1 Nr. 5 · v921/v937.
 - **Voller Wisch zur Nachbarseite: Seite erscheint und springt zurück** · *falsch:* `touchcancel` hieß immer „zurück“ (iOS beendet lange Gesten oft mit touchcancel) · *richtig:* bei touchcancel nach Weg entscheiden (halbe Breite), ohne Schwung · Test „Seitenwischen (Punkt 2) …“ · v985; gleich beim Rauswischen aus dem Chat (`08-chat.js`) und beim Zurückwischen (`21-zurueckwischen.js`) v987.
+- **Freunde-Bereich: Inhalt schiebt und blasst beim Reiterwechsel, obwohl Ferdinand sofortigen Wechsel will** · *falsch:* allgemeines `slideIn` aller Reiter auch im Freunde-Bereich · *richtig:* Ausnahme `still(box)` (`[data-fr]`), nur `pill` gleitet → Regel 3 Nr. 7 · Test „Freunde-Bereich (10.12.) …“ · v1009.
 
 ## 4 Kleine Menüs, Pop-ups, Tippen
 - **Plus-Menü am Globus (Profil) schließt beim Tipp daneben nicht** · *falsch:* Menü nur per Klasse `.addon` geöffnet und nicht in `MENUS` eingetragen · *richtig:* `.wm-box.addon .wm-addm` in `MENUS`, `closeMenus` nimmt `.addon` weg · Test „Reise nachtragen …“ · v980.

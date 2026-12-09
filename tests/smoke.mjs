@@ -11945,15 +11945,17 @@ await test("Freunde-Bereich (09.12.): Design Helles Glas (Hinzufügen · Umschal
   ok(await rp(`$("acctPop").hidden && !document.body.classList.contains("nbu") && getComputedStyle(document.querySelector(".top")).opacity==="1"`), "Leiste kommt nach dem Schließen nicht wieder");
 });
 
-await test("Freunde-Bereich (10.12.): feste Höhe beim Umschalten Freunde · Abos · Anfragen · Gruppen, Griff bleibt beim Scrollen im festen Kopf", async () => {
+await test("Freunde-Bereich (10.12.): Inhalt wechselt sofort (nur Kapsel gleitet), feste Höhe beim Umschalten Freunde · Abos · Anfragen · Gruppen, Griff bleibt beim Scrollen im festen Kopf", async () => {
   await seed(); await rp(`PROF = {name:"ich"}; FR.friends = "abcdefghijklmnop".split("").map(function(c){ return {uid:"u"+c, name:"Person "+c}; }); openProfile(); true`); await page.waitForTimeout(500);
   await page.locator("#profView [data-act=openfriends]").first().click();
   await page.waitForFunction(() => window.__rp(`!$("acctPop").hidden && !document.querySelector("#acctPop .ag-card").getAnimations().length`), null, {timeout:4000}).catch(() => {});
   const top = () => rp(`Math.round(document.querySelector("#acctPop .ag-card").getBoundingClientRect().top)`);
-  const t0 = await top(), tops = [];
+  const t0 = await top(), tops = [], moved = [];
   for(const sel of ["[data-act=frtab][data-v=ing]", "[data-act=frtab][data-v=req]", "[data-act=frmain][data-v=grp]", "[data-act=frmain][data-v=fol]"]){
     await page.locator("#acctPop "+sel).first().click(); await page.waitForTimeout(30); tops.push(await top());
+    moved.push(...await rp(`document.querySelector("#acctPop .ag-card").getAnimations({subtree:true}).filter(function(a){ var t = a.effect && a.effect.target; return t && !t.classList.contains("fx-pill") && !(window.CSSTransition && a instanceof CSSTransition && /color|shadow/.test(a.transitionProperty)); }).map(function(a){ var t = a.effect.target; return (t.className||t.tagName)+":"+(a.transitionProperty||a.animationName||"js"); })`));
   }
+  ok(!moved.length, "Inhalt bewegt sich beim Umschalten (soll sofort wechseln, nur die Kapsel gleitet): "+moved);
   ok(tops.every(t => t===t0), "Oberkante springt beim Umschalten: "+t0+" → "+tops);
   await page.locator("#acctPop [data-act=frtab][data-v=fol]").first().click(); await page.waitForTimeout(200);
   await rp(`document.querySelector("#acctPop .ag-card").scrollTop = 400; true`); await page.waitForTimeout(200);

@@ -284,7 +284,9 @@ var FX = (function(){
   function boxOf(el){ var b = el && el.closest && el.closest(BOX); if(!b) return null; if(b.closest("#chView.conv,#sheet,#pvLayer,#fxL")) return null; return b; }
   // Effekte R6-6: neuer Inhalt schiebt sich aus der Richtung des Reiters herein (nach einem Wisch von dort, wo er neben dem alten lag)
   var slide0 = null;
-  function slideIn(box, dir){ if(off() || !dir) return; var T = tabsIn(box); if(!T) return; var x0 = slide0!=null ? slide0 : dir * Math.min(innerWidth, 520) * .45; slide0 = null;
+  // Freunde-Bereich (Ferdinand 10.12.2026): Inhalt wechselt sofort, ohne Bewegung; nur die Kapsel gleitet
+  function still(box){ return box.matches("[data-fr]"); }
+  function slideIn(box, dir){ if(off() || !dir || still(box)) return; var T = tabsIn(box); if(!T) return; var x0 = slide0!=null ? slide0 : dir * Math.min(innerWidth, 520) * .45; slide0 = null;
     below(box, T).forEach(function(n){ n.animate([{transform:"translateX("+x0.toFixed(1)+"px)", opacity:.35}, {transform:"none", opacity:1}], {duration:360, easing:"cubic-bezier(.32,.72,0,1)"}); }); }
   // angetippt oder gewischt: nach dem Neuzeichnen hereingleiten lassen
   document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[role=tab][data-act]"), box = b && boxOf(b); if(!box) return;
@@ -317,7 +319,7 @@ var FX = (function(){
     var nxt = sg.i + (dx < 0 ? 1 : -1), edge = nxt < 0 || nxt >= sg.T.tabs.length;
     sg.dx = edge ? dx*.18 : dx;   // folgt dem Finger 1:1 (Effekte R6-6); am Rand nur ein kleiner Gummiband-Zug
     var now = Date.now(); sg.v.push([now, dx]); while(sg.v.length > 2 && now - sg.v[0][0] > 100) sg.v.shift();
-    if(!off()) sg.els.forEach(function(n){ n.style.transition = "none"; n.style.transform = "translateX("+sg.dx+"px)"; n.style.opacity = String(1 - Math.min(.35, Math.abs(sg.dx)/innerWidth*.6)); });
+    if(!off() && !still(sg.box)) sg.els.forEach(function(n){ n.style.transition = "none"; n.style.transform = "translateX("+sg.dx+"px)"; n.style.opacity = String(1 - Math.min(.35, Math.abs(sg.dx)/innerWidth*.6)); });
   }, {passive:false});
   function swEnd(cancel){ var g = sg; sg = null; if(!g || g.mode!==1) return;
     var dx = g.dx, nxt = g.i + (dx < 0 ? 1 : -1), a = g.v[0], z = g.v[g.v.length - 1], v = a && z && z[0] > a[0] && Date.now() - z[0] < 120 ? Math.abs(z[1] - a[1]) / (z[0] - a[0]) * (((z[1] - a[1]) < 0) === (dx < 0) ? 1 : -1) : 0;
