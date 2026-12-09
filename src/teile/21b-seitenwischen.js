@@ -100,6 +100,8 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
       s = {x:t.clientX, y:t.clientY, from:from, mode:0, map:true, v:[[e.timeStamp, t.clientX]]};
       e.stopPropagation(); swpPrep(15000); return; }   // die Karte bekommt diese Berührung nicht (sie würde sonst mitwandern)
     if(!root.contains(tg) || swpBlocked(tg, root))return;
+    // Chat-Übersicht: Zeilen haben eigene Gesten (Ungelesen, Mehr, Archivieren) → Seitenwechsel dort nur vom Rand (Ferdinand 09.12.2026, Punkt 7)
+    if(tg.closest(".ch-list .ls-row, .chf-row") && t.clientX >= SWP_RAND && t.clientX <= innerWidth - SWP_RAND) return;
     if(t.clientX < 18 && !standalone()) return;   // linker Rand gehört Safari
     s = {x:t.clientX, y:t.clientY, from:from, mode:0, v:[[e.timeStamp, t.clientX]]}; }, {passive:true, capture:true});
   document.addEventListener("touchmove", function(e){ if(!s) return; if(e.touches.length!==1){ if(s.g) settle(false, 0); s = null; return; }

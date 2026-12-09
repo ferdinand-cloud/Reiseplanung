@@ -370,6 +370,23 @@ document.addEventListener("click", function(e){
     case "navchat": if(chPage && !chOpen && !chNewOn) tbHome("chView"); else openChPage(); break;
     case "cbnsend": chBanSend(); break;
     case "chopen": chOpenConv(t.getAttribute("data-v")); break;
+    // Chat-Übersicht wie WhatsApp (08i-chat-gesten.js)
+    case "charc": chArcOpen(); break;
+    case "charcx": chArcClose(); break;
+    case "chswunr": var cu = t.getAttribute("data-v"); chRowClose(); chUnrSet(cu, !chUnread(CH.byId[cu] || {})); break;
+    case "chswmore": chMoreOpen(t.getAttribute("data-v")); break;
+    case "chswarc": var ca = t.getAttribute("data-v"); chRowClose(); chArcSet(ca, !chArc(CH.byId[ca] || {})); break;
+    case "chmmute": var cm = CH.byId[t.getAttribute("data-v")]; closeCatPop(); if(cm) chMuteSet(cm, null, cfgChanged); break;
+    case "chminfo": chInfoFor(t.getAttribute("data-v")); break;
+    case "chmpin": var cp1 = t.getAttribute("data-v"); closeCatPop(); chFixSet(cp1, !chPinAt(CH.byId[cp1] || {})); break;
+    case "chmclr": var cc = t.getAttribute("data-v"); closeCatPop(); chClrDel(cc, false); break;
+    case "chmdel": var cd0 = t.getAttribute("data-v"); closeCatPop(); chClrDel(cd0, true); break;
+    case "chpvgo": var cg = t.getAttribute("data-v"); chPvClose(); chOpenConv(cg); break;
+    case "chpvunr": var cpu = t.getAttribute("data-v"); chPvClose(); chUnrSet(cpu, !chUnread(CH.byId[cpu] || {})); break;
+    case "chpvpin": var cpp = t.getAttribute("data-v"); chPvClose(); chFixSet(cpp, !chPinAt(CH.byId[cpp] || {})); break;
+    case "chpvmute": var cpm = CH.byId[t.getAttribute("data-v")]; chPvClose(); if(cpm) chMuteSet(cpm, null, cfgChanged); break;
+    case "chpvarc": var cpa = t.getAttribute("data-v"); chPvClose(); chArcSet(cpa, !chArc(CH.byId[cpa] || {})); break;
+    case "chpvdel": var cpd = t.getAttribute("data-v"); chPvClose(); chClrDel(cpd, true); break;
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
     case "chlsx": var chsi = document.activeElement; if(chsi && chsi.classList.contains("ch-sin")) chsi.blur(); chLsSet(""); break;
     case "chnew": chNewPick(t.getAttribute("data-uid")); break;

@@ -53,7 +53,7 @@ function chTime(at, long){ if(!at) return ""; var d = new Date(at), n = new Date
   return d.toLocaleDateString("de-DE", {day:"numeric", month:"short"})+(long ? ", "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}) : ""); }
 function chUnread(c){ var me = acct.user && acct.user.uid, L = c.last || {}; return !!(L.at && L.from && L.from!==me && L.at > chMyRead(c)); }
 var CHBN = -1;
-function chBadge(){ var n = CH.list.filter(chUnread).length, b = $("chBadge"); if(n!==CHBN && CH.got){ if(CHBN > -1) bdgLog("B", CHBN+"→"+n+" "+CH.list.filter(chUnread).map(function(c){ return c.id.slice(0, 6); }).join(",")); CHBN = n; } if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ var U = CH.list.filter(function(c){ return chUnread(c) && !chMuted(c); }); pushAppBadge(U.length); pushBadgeSw(U.map(function(c){ return c.id; })); pushSweepSoon(); } }
+function chBadge(){ var n = CH.list.filter(function(c){ return chUnread(c) && !chArc(c); }).length, b = $("chBadge"); if(n!==CHBN && CH.got){ if(CHBN > -1) bdgLog("B", CHBN+"→"+n+" "+CH.list.filter(chUnread).map(function(c){ return c.id.slice(0, 6); }).join(",")); CHBN = n; } if(b){ b.hidden = !n; b.textContent = n > 9 ? "9+" : n; } if(CH.got){ var U = CH.list.filter(function(c){ return chUnread(c) && !chMuted(c) && !chArc(c); }); pushAppBadge(U.length); pushBadgeSw(U.map(function(c){ return c.id; })); pushSweepSoon(); } }
 function chWatch(){
   if(!fbDb || !acct.user) return; var me = acct.user.uid; chStart = Date.now(); rdmeWatch(); cfgWatch(); presStart(); if(chUn){ chUn(); chUn = null; } CH = {list:[], byId:{}, got:false};
   if(!chUnReg){ chUnReg = true; frUnsub.push(function(){ if(chUn){ chUn(); chUn = null; } chUnReg = false; }); }
@@ -503,7 +503,7 @@ function chListBody(){ var me = acct.user && acct.user.uid, h = "";
   if(!me) return "<p class=\"note nt-empty\">Melde dich an, um mit Freunden zu chatten.</p>";
   var q = norm(chLsQ.trim().replace(/^@/, "")); if(q) return chSearchHTML(q);
   if(CH.list.length){
-    h += "<div class=\"ls-list ch-list\">"+CH.list.filter(function(c){ return !chDelHid(c); }).map(function(c, i){ return chListRow(c, i); }).join("")+"</div>";
+    h += chPinsHTML()+chArcRowHTML()+"<div class=\"ls-list ch-list\">"+chMainList().map(function(c, i){ return chListRow(c, i); }).join("")+"</div>";   // fixiert/archiviert: 08i-chat-gesten.js
   } else if(CH.got) h += "<div class=\"ch-none\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg><b>Noch keine Chats</b><small>Tippe auf Plus, um mit einem Freund zu schreiben.</small></div>";
   if(!FR.friends.length) h += "<p class=\"note nt-empty\">Chatten kannst du mit Freunden.</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"openfriends\">Leute finden</button></div>";
   return h; }

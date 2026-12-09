@@ -2052,7 +2052,7 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   // Fixieren: Leiste oben, Antippen springt hin; erneut = lösen
   await hold("m25"); await cha("pin"); await page.waitForTimeout(250);
   ok(await rp(`var u = __upd[__upd.length-1]; u[0]==="u1_u_me" && u[1].pin && u[1].pin.id==="m25" && !$("chPinBox").hidden && $("chPinBox").textContent.includes("Nachricht 25")`), "Fixieren zeigt keine Leiste");
-  await shot("chat-fixiert");
+  await page.waitForTimeout(1500); await shot("chat-fixiert");
   await page.evaluate(() => { const b = document.getElementById("chMsgs"); b.scrollTop = b.scrollHeight; });
   // Vollbild-Chat: der Hinweis „Fixiert“ liegt kurz über der Leiste – erst abwarten
   await page.waitForFunction(() => { const b = document.getElementById("chPinBox").getBoundingClientRect(), e = document.elementFromPoint(b.left+b.width/2, b.top+b.height/2); return e && e.closest("#chPinBox"); }, null, {timeout:8000}).catch(() => {});
@@ -14757,6 +14757,70 @@ await test("Diagnose Zahl am Chat-Reiter (Punkt 6): „/zaehler“ im Chat zeigt
   ok(await rp(`!!document.querySelector(".bdgdiag pre") && /B 1→0/.test(document.querySelector(".bdgdiag pre").textContent) && $("chIn").value===""`), "Protokoll erscheint nicht");
   await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; CH.list = []; CH.byId = {}; CH.got = false; delete RDME.dg1abc; true`);
 });
+
+await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, links = Mehr/Archivieren, Mehr als Bereich von unten, voller Wisch archiviert, Archiv von rechts, Fixierte als runde Bilder (max. 3), Gedrückthalten = Vorschau ohne Lesen, Seitenwechsel nur vom Rand", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cfg = [];
+    window.__cs0 = cfgSet; cfgSet = function(cid, o){ var cur = Object.assign({}, CFG[cid] || {}); Object.keys(o).forEach(function(k){ var v = o[k]; if(v && v.isEqual || v===null) delete cur[k]; else cur[k] = v; }); CFG[cid] = cur; window.__cfg.push([cid, Object.keys(o).join()]); return Promise.resolve(); };
+    window.__mr0 = chMarkRead; chMarkRead = function(cid){ window.__cfg.push([cid, "read"]); RDME[cid] = Date.now() + 5; chBadge(); };
+    CFG = {}; CH.list = ["a1","a2","a3","a4","a5"].map(function(id, i){ return {id:"u"+i+"_u_me", members:["u_me","u"+i], last:{at:t - i*60000, from:i===0 ? "u0" : "u_me", t:"Hallo "+i}}; });
+    CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true; CHMC["u1_u_me"] = [{id:"m1", from:"u1", t:"Vorschau-Text", at:t - 70000}, {id:"m2", from:"u_me", t:"Antwort", at:t - 60000}];
+    openChPage(); true`); await page.waitForTimeout(700);
+  const cdp = await page.context().newCDPSession(page);
+  const rowBox = (cid) => page.evaluate((cid) => { const r = document.querySelector('#chView .ch-list > .ls-row[data-v="'+cid+'"]'); if(!r) return null; const b = r.getBoundingClientRect(); return {x:b.left, y:b.top + b.height/2, w:b.width}; }, cid);
+  const swipe = async (x0, x1, y, n, wait) => { await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x0 + (x1-x0)*i/n, y:y + i*0.3}]}); await page.waitForTimeout(16); }
+    if(wait) await wait(); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450); };
+  // rechts wischen (kurz) → Knopf „Ungelesen“, antippen markiert
+  let b = await rowBox("u1_u_me"); await swipe(60, 150, b.y, 6);
+  ok(await rp(`!!document.querySelector("#chView .ch-swbg.l .ch-swb.unr") && /Ungelesen/.test(document.querySelector("#chView .ch-swb.unr").textContent)`), "Knopf Ungelesen erscheint nicht");
+  await shot("chat-wischen-rechts");
+  await page.locator("#chView .ch-swb.unr").click(); await page.waitForTimeout(500);
+  ok(await rp(`!!CFG["u1_u_me"].unr && chUnread(CH.byId["u1_u_me"]) && $("chBadge").textContent==="2"`), "Als ungelesen markieren wirkt nicht: "+await rp(`JSON.stringify([CFG["u1_u_me"], $("chBadge").textContent])`));
+  // voller Wisch nach rechts auf ungelesenem Chat → gelesen
+  b = await rowBox("u0_u_me"); await swipe(40, 360, b.y, 10); await page.waitForTimeout(300);
+  ok(await rp(`!chUnread(CH.byId["u0_u_me"]) && window.__cfg.some(function(x){ return x[0]==="u0_u_me" && x[1]==="read"; })`), "Voller Wisch nach rechts markiert nicht als gelesen");
+  // links wischen → Mehr + Archivieren (wie IMG_3398)
+  b = await rowBox("u2_u_me"); await swipe(330, 200, b.y, 6);
+  ok(await rp(`var r = document.querySelector("#chView .ch-swbg.r"); !!r && /Mehr/.test(r.textContent) && /Archivieren/.test(r.textContent)`), "Mehr/Archivieren erscheinen nicht");
+  await shot("chat-wischen-links");
+  await page.locator("#chView .ch-swb.more").click(); await page.waitForTimeout(700);
+  ok(await rp(`var c = document.querySelector("#catPop .chm-card"); !!c && !$("catPop").hidden && /Stumm/.test(c.textContent) && /Kontaktinfo/.test(c.textContent) && /Fixieren/.test(c.textContent) && /Chat leeren/.test(c.textContent) && !!c.querySelector(".chm-row.red")`), "Bereich Mehr fehlt oder unvollständig");
+  await shot("chat-mehr-bereich");
+  await page.locator("#catPop [data-act=chmpin]").click(); await page.waitForTimeout(500);
+  ok(await rp(`!!CFG["u2_u_me"].pin && !!document.querySelector('#chView .chf-row .chf-it[data-v="u2_u_me"]') && !document.querySelector('#chView .ch-list > .ls-row[data-v="u2_u_me"]')`), "Fixieren zeigt den Chat nicht oben als rundes Bild");
+  // höchstens 3 fixierte
+  await rp(`chFixSet("u3_u_me", true); chFixSet("u4_u_me", true); chFixSet("u1_u_me", true); true`); await page.waitForTimeout(300);
+  ok(await rp(`document.querySelectorAll("#chView .chf-row .chf-it").length===3 && !CFG["u1_u_me"].pin`), "Mehr als 3 fixierte möglich");
+  await page.waitForTimeout(1500); await shot("chat-fixiert");
+  await rp(`chFixSet("u4_u_me", false); true`); await page.waitForTimeout(300);
+  // voller Wisch nach links → archiviert, Zeile „Archiviert“ oben
+  b = await rowBox("u1_u_me"); await swipe(360, 30, b.y, 10); await page.waitForTimeout(400);
+  ok(await rp(`chArc(CH.byId["u1_u_me"]) && !!document.querySelector("#chView .ch-arcrow") && !document.querySelector('#chView .ch-list > .ls-row[data-v="u1_u_me"]')`), "Voller Wisch nach links archiviert nicht");
+  ok(await rp(`$("chBadge").hidden`), "Archivierter Chat zählt noch am Reiter");
+  await page.locator("#chView .ch-arcrow").click(); await page.waitForTimeout(250);
+  ok(await rp(`CHARC && !!document.querySelector("#chView .ch-arcgh")`), "Archiv kommt nicht als Seite von rechts");
+  await page.waitForTimeout(500);
+  ok(await rp(`!!document.querySelector('#chView .ch-arclist .ls-row[data-v="u1_u_me"]') && !document.querySelector("#chView .ch-arcgh")`), "Archiv zeigt den Chat nicht");
+  await shot("chat-archiv");
+  await page.locator("#chView [data-act=charcx]").click(); await page.waitForTimeout(700);
+  ok(await rp(`!CHARC && !!document.querySelector("#chView .ch-arcrow")`), "Zurück aus dem Archiv geht nicht");
+  // Gedrückthalten → Vorschau ohne Lesen, Menü darunter; Hochschieben verkleinert die Vorschau
+  await rp(`chArcSet("u1_u_me", false); chFixSet("u3_u_me", false); chUnrSet("u1_u_me", true); true`); await page.waitForTimeout(400);
+  b = await rowBox("u1_u_me"); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:b.y}]}); await page.waitForTimeout(650);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450);
+  ok(await rp(`!!CHPV && !$("chPv").hidden && /Vorschau-Text/.test($("chPv").textContent) && !!$("chPv").querySelector("[data-act=chpvunr]") && chOpen===null && chUnread(CH.byId["u1_u_me"])`), "Vorschau fehlt, öffnet den Chat oder markiert gelesen: "+await rp(`JSON.stringify([!!CHPV, $("chPv") && $("chPv").hidden, chOpen, chUnread(CH.byId["u1_u_me"]), $("chPv") && $("chPv").textContent.slice(0,80)])`));
+  await shot("chat-vorschau");
+  const sc = await rp(`var s = $("chPv").querySelector(".chpv-sc"); s.scrollTop = 200; s.dispatchEvent(new Event("scroll")); $("chPv").querySelector(".chpv-card").style.transform`);
+  ok(/scale\(0\.[5-9]/.test(sc), "Vorschau wird beim Hochschieben nicht kleiner: "+sc);
+  await rp(`chPvClose(); true`); await page.waitForTimeout(400);
+  // Seitenwechsel: auf einer Zeile nicht, vom Rand ja
+  b = await rowBox("u1_u_me"); await swipe(330, 60, b.y, 8); await rp(`chRowClose(true); true`);
+  ok(await rp(`swpNow()`)==="tbChat", "Wischen auf einer Zeile wechselt die Seite");
+  await swipe(innerW(page) - 6, 40, b.y, 10).catch(() => {});
+  await rp(`cfgSet = window.__cs0; chMarkRead = window.__mr0; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
+});
+function innerW(){ return 390; }
 
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

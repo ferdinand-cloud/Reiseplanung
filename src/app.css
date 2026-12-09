@@ -8209,3 +8209,79 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .bdgdiag{position:fixed;inset:calc(env(safe-area-inset-top) + 12px) 10px auto;max-height:70vh;overflow:auto;z-index:9999;background:rgba(20,20,24,.92);color:#fff;border-radius:14px;padding:10px 12px}
 .bdgdiag pre{margin:0;font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
 .bdgdiag small{display:block;margin-top:6px;opacity:.6;font-size:11px}
+
+/* ---------- Chat-Übersicht wie WhatsApp (Punkt 7, 08i-chat-gesten.js) ---------- */
+/* fixierte Chats: eine Reihe runder Profilbilder (wie Apple Nachrichten, etwas kleiner) */
+.chf-row{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,112px));justify-content:center;gap:6px;margin:0 -8px 10px;padding:2px 0 8px}
+.chf-it{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:4px 2px;color:var(--ink);cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.chf-av{position:relative;width:68px;height:68px}
+.chf-av .ch-av,.chf-av .ch-gav{width:68px !important;height:68px !important;flex-basis:68px;font-size:26px}
+.chf-it small{font-size:12px;line-height:1.25;color:var(--muted,#6b6b70);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chf-it.un small{color:var(--ink);font-weight:600}
+.chf-dot{position:absolute;top:1px;left:1px;width:15px;height:15px;border-radius:50%;background:var(--accent);border:2.5px solid var(--sheet)}
+.chf-mu{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);color:var(--muted,#8e8e93)}
+.chf-mu svg{width:13px;height:13px}
+/* Zeile „Archiviert“ */
+.ch-arcrow{display:flex;align-items:center;gap:14px;width:calc(100% + 16px);margin:0 -8px 2px;padding:8px 8px;border:0;background:none;border-radius:14px;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.ch-arcrow i{flex:0 0 54px;display:grid;place-items:center;color:var(--muted,#8e8e93)}
+.ch-arcrow i svg{width:22px;height:22px;stroke-width:1.25}
+.ch-arcrow b{flex:1;font-size:16px;font-weight:500}
+.ch-arcrow small{font-size:14px;color:var(--muted,#8e8e93)}
+.ch-arcrow small.un{color:var(--accent);font-weight:600}
+.ch-arch{padding-top:0;margin-top:-6px}
+.ch-arctop{position:static;padding-left:0;padding-right:0;background:none !important}
+.ch-arcnote{margin:0 0 10px;font-size:13px;color:var(--muted,#8e8e93);text-align:center}
+.ch-arcgh{position:absolute;left:0;right:0;pointer-events:none;background:var(--sheet)}
+.ch-arcdim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+/* Zeilen wischen: Knöpfe liegen hinter der Zeile, die Zeile folgt dem Finger */
+.ch-list{position:relative}
+.ch-list > .ls-row{touch-action:pan-y;-webkit-touch-callout:none}
+.ch-list > .ls-row.chsw{z-index:1;background:var(--sheet);border-radius:0}
+.ch-list > .ls-row.chsw::before{opacity:0}
+.ch-swbg{position:absolute;left:0;right:0;z-index:0;display:flex;justify-content:space-between;overflow:hidden}
+.ch-swl,.ch-swr{display:flex;height:100%}
+.ch-swbg.l .ch-swr,.ch-swbg.r .ch-swl{visibility:hidden}
+.ch-swb{width:76px;height:100%;border:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;font:500 13px/1.1 var(--f-body);cursor:pointer;transition:flex-basis .2s}
+.ch-swb svg{width:22px;height:22px;stroke-width:1.6}
+.ch-swb.unr{background:var(--accent)}
+.ch-swb.more{background:#8E8E93}
+.ch-swb.arc{background:#4E8F68}
+/* voller Wisch: der äußere Knopf füllt die Fläche */
+.ch-swbg.full.l .ch-swl{flex:1}.ch-swbg.full.l .ch-swb.unr{width:100%}
+.ch-swbg.full.r .ch-swr{flex:1;justify-content:flex-end}.ch-swbg.full.r .ch-swb.more{width:0;overflow:hidden}.ch-swbg.full.r .ch-swb.arc{width:100%}
+.ch-swbg.l{justify-content:flex-start}.ch-swbg.r{justify-content:flex-end}
+/* Bereich „Mehr“ (IMG_3399) */
+.chm-head{display:flex;align-items:center;gap:12px;justify-content:flex-start !important;text-align:left}
+.chm-head .chm-av{width:44px;height:44px;flex:0 0 44px;border-radius:50%;object-fit:cover;font-size:18px}
+.chm-head h4{flex:1;margin:0;text-align:left !important;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chm-grp{margin:0 0 12px;padding:0;overflow:hidden}
+.chm-row{display:flex;align-items:center;gap:16px;width:100%;min-height:54px;border:0;background:none;padding:0 16px;font:inherit;font-size:17px;color:var(--ink);text-align:left;cursor:pointer}
+.chm-row + .chm-row{box-shadow:inset 0 .5px 0 var(--sep,var(--line))}
+.chm-row i{display:grid;place-items:center;width:24px}
+.chm-row svg{width:22px;height:22px;stroke-width:1.25}
+.chm-row.red{color:#D0443F}
+/* Gedrückt halten: Vorschau + Menü */
+#chPv{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.18);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);opacity:0;transition:opacity .22s ease}
+#chPv.on{opacity:1}
+#chPv[hidden]{display:none}
+.chpv-sc{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 40vh);box-sizing:border-box}
+.chpv-card{transform-origin:50% 0;border-radius:22px;overflow:hidden;background:var(--sheet);box-shadow:0 12px 40px rgba(0,0,0,.22);height:min(54vh,460px);display:flex;flex-direction:column;will-change:transform;cursor:pointer}
+#chPv.on .chpv-card{animation:chPvIn .32s cubic-bezier(.32,.72,0,1)}
+@keyframes chPvIn{from{transform:scale(.92);opacity:.4}}
+.chpv-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;box-shadow:0 .5px 0 var(--sep,var(--line))}
+.chpv-hd .chpv-av{width:34px;height:34px;flex:0 0 34px;border-radius:50%;object-fit:cover;font-size:14px}
+.chpv-hd b{font-size:16px}
+.chpv-msgs{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:10px 12px 12px}
+.chpv-b{max-width:78%;align-self:flex-start;padding:7px 11px;border-radius:17px;background:color-mix(in srgb,var(--ink) 7%,var(--sheet));font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.chpv-b.me{align-self:flex-end;background:var(--accent);color:#fff}
+.chpv-b b{display:block;font-size:12px;font-weight:600;opacity:.7}
+.chpv-b .ii{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.chpv-none{margin:auto;color:var(--muted,#8e8e93);font-size:14px}
+.chpv-menu{margin:12px auto 0;width:min(270px,78%);border-radius:16px;overflow:hidden;background:color-mix(in srgb,var(--sheet) 88%,transparent);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+#chPv.on .chpv-menu{animation:chPvIn .32s cubic-bezier(.32,.72,0,1)}
+.chpv-menu .chm-row{justify-content:space-between;min-height:46px;font-size:16px}
+.chpv-menu .chm-row svg{width:20px;height:20px}
+.chm-row{justify-content:flex-start !important}
+.chm-row > span{flex:1;text-align:left}
+.chpv-menu .chm-row > span{order:0}.chpv-menu .chm-row > i{order:1}
+.chm-head .chm-av{margin:0 4px 0 0 !important}
