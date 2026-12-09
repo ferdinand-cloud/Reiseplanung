@@ -804,10 +804,12 @@ function wmCC(){ if(!WMCC){ try { WMCC = JSON.parse(lsGet("rp-cc") || "{}") || {
 function wmCKey(p){ return (+p.la).toFixed(1)+","+(+p.lo).toFixed(1); }
 function wmCountry(p){
   var C = wmCC(), k = wmCKey(p); if(C[k]) return C[k];
+  var pc = typeof wmPip==="function" ? wmPip(p) : ""; if(pc) return {c:wmCName(pc), cc:pc};   // lokal aus laender.json (09j), ohne Netz
+  if(!WMLAND && typeof wmLandLoad==="function") wmLandLoad().then(function(){ if(profOpen){ clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && !WMFULL) wmSoft(); }, 250); } }).catch(function(){});
   if(WMQ[k] || !navigator.onLine) return null; WMQ[k] = 1;
   fetch("https://photon.komoot.io/reverse?lat="+p.la+"&lon="+p.lo+"&lang=de&limit=1").then(function(r){ return r.json(); }).then(function(j){
     var pr = (j && j.features && j.features[0] || {}).properties || {}; if(!pr.country) return;
-    C[k] = {c:pr.country, cc:String(pr.countrycode||"").toUpperCase().slice(0, 2)}; lsSet("rp-cc", JSON.stringify(C)); if(profOpen){ clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && !WMFULL) renderProfile(); }, 250); }
+    C[k] = {c:pr.country, cc:String(pr.countrycode||"").toUpperCase().slice(0, 2)}; lsSet("rp-cc", JSON.stringify(C)); if(profOpen){ clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && !WMFULL) wmSoft(); }, 250); }
   }).catch(function(){});
   return null;
 }
@@ -822,7 +824,7 @@ function wmHTML(){
     "<button type=\"button\" class=\"wm-fs\" data-act=\"wmfull\" aria-pressed=\""+WMFULL+"\" aria-label=\""+(WMFULL ? "Vollbild verlassen" : "Karte im Vollbild")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+FS+"</svg></button>"+
     "<button type=\"button\" class=\"wm-add\" data-act=\"wmadd\" aria-haspopup=\"menu\" aria-expanded=\"false\" aria-label=\"Reise hinzufügen\">"+ic("plus")+"</button>"+
     "<div class=\"wm-addm\" role=\"menu\"><button type=\"button\" role=\"menuitem\" data-act=\"pfnew\">"+ic("plus")+"<span>Neue Reise</span></button><button type=\"button\" role=\"menuitem\" data-act=\"rnopen\" data-v=\"welt\">"+ic("again")+"<span>Vergangene Reise</span></button></div>"+
-    "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>besucht</span><span><i class=\"wm-d p\"></i>geplant</span><span><i class=\"wm-d z\"></i>gemerkt</span></div></div>";
+    "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>bereist</span><span><i class=\"wm-d p wm-dp\"></i>geplant</span></div></div>";
   var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+kmN(AS.km) : "–")+"</b><span>"+uLbl()+"</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";
   var YR = yrYear(); if(YR) h += "<button type=\"button\" class=\"wm-yr\" data-act=\"yrstory\" data-v=\""+YR+"\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg><span><b>Dein Reisejahr "+YR+"</b><small>Alle Reisen des Jahres als Story</small></span></button>";
   if(cn.length) h += "<div class=\"ag-grp ls-list wm-co\">"+cn.map(function(c){ return "<div class=\"ls-row\"><span class=\"ls-th wm-fl\">"+wmFlag(co[c].cc)+"</span><span class=\"ls-t\"><b>"+esc(c)+"</b><small>"+esc(co[c].n.join(", "))+"</small></span></div>"; }).join("")+"</div>";
@@ -837,35 +839,43 @@ function wmFull(on){ WMFULL = on; var b = document.querySelector("#profView .wm-
   b.classList.toggle("full", on); document.body.classList.toggle("wmfull", on);
   var fb = b.querySelector(".wm-fs"); if(fb){ fb.setAttribute("aria-pressed", on); fb.setAttribute("aria-label", on ? "Vollbild verlassen" : "Karte im Vollbild");
     fb.querySelector("svg").innerHTML = on ? "<path d=\"M8 3.5v4.5H3.5M12 3.5v4.5h4.5M8 16.5V12H3.5M12 16.5V12h4.5\"/>" : "<path d=\"M3.5 8V3.5H8M16.5 8V3.5H12M3.5 12v4.5H8M16.5 12v4.5H12\"/>"; }
-  if(PFMAP) setTimeout(function(){ try { PFMAP.resize(); } catch(e){} }, 30); }
-function wmStop(){ if(WMFULL){ WMFULL = false; document.body.classList.remove("wmfull"); } if(PFMAP){ try { PFMAP.remove(); } catch(e){} } PFMAP = null; PFMAPEL = null; }
+  if(PFMAP) setTimeout(function(){ try { PFMAP.resize(); if(GLOBE){ var z = wmGlobeZ(PFMAP.getContainer()); PFMAP.setMinZoom(z); if(!on && PFMAP.getZoom() < z + .01) PFMAP.easeTo({zoom:z, duration:0}); } } catch(e){} }, 30); }
+function wmStop(){ WMSEL = ""; if(WMFULL){ WMFULL = false; document.body.classList.remove("wmfull"); } if(PFMAP){ try { PFMAP.remove(); } catch(e){} } PFMAP = null; PFMAPEL = null; }
 function wmMount(){
   var el = $("pfMap"); if(!el || !window.maplibregl) return;
-  if(PFMAP && PFMAPEL){ el.replaceWith(PFMAPEL); try { PFMAP.resize(); } catch(e){} wmFill(); return; } // Karte beim Neuzeichnen des Profils behalten
-  var D = wmData(), all = D.vis.concat(D.cities, D.plan, D.zs);
-  var b = all.length ? all.reduce(function(a, p){ return [Math.min(a[0], p.lo), Math.min(a[1], p.la), Math.max(a[2], p.lo), Math.max(a[3], p.la)]; }, [180, 90, -180, -90]) : [-150, -50, 170, 70];
+  if(PFMAP && PFMAPEL){ el.replaceWith(PFMAPEL); try { PFMAP.resize(); } catch(e){} wmFill(); if(WMSEL) wmSel(S.trips[WMSEL] ? WMSEL : ""); return; } // Karte beim Neuzeichnen des Profils behalten (gewählte Reise bleibt gewählt)
+  // Globus wie die Hauptkarte (Entwurf A Fotokreise, 09j-weltkarte.js); ganze Kugel im Rahmen, Mitte über den Reisen
+  var L = wmTrips(), z0 = wmGlobeZ(el), c0 = wmCenter(L); WMSEL = "";
   try {
-    PFMAP = new maplibregl.Map({container:el, style:STYLE_URL, bounds:[[b[0], b[1]], [b[2], b[3]]], fitBoundsOptions:{padding:40, maxZoom:4}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:true, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
+    PFMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:c0, zoom:GLOBE ? z0 : Math.max(0, z0 - .6), minZoom:GLOBE ? z0 : 0, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:!GLOBE, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
   } catch(e){ PFMAP = null; return; }
-  PFMAPEL = el;
-  PFMAP.on("load", function(){ try { PFMAP.resize(); } catch(e){} wmFill(); });
-  PFMAP.on("click", function(e){ wmTap(e.point); });
-  WMLY.forEach(function(l){ PFMAP.on("mouseenter", l, function(){ PFMAP.getCanvas().style.cursor = "pointer"; }); PFMAP.on("mouseleave", l, function(){ PFMAP.getCanvas().style.cursor = ""; }); });
-  setTimeout(function(){ if(PFMAP) try { PFMAP.resize(); } catch(e){} }, 60);
+  PFMAPEL = el; var m = PFMAP;
+  m.on("styleimagemissing", function(e){ wmMissing(m, e.id); });
+  m.on("style.load", function(){ if(GLOBE){ try { m.setProjection({type:"globe"}); } catch(e){} try { m.setSky({"atmosphere-blend":isDark() ? .6 : 0}); } catch(e){} } });
+  m.on("load", function(){ try { m.resize(); } catch(e){} wmFill(); });
+  m.on("click", function(e){ wmTap(e.point); });
+  WMLY.forEach(function(l){ m.on("mouseenter", l, function(){ m.getCanvas().style.cursor = "pointer"; }); m.on("mouseleave", l, function(){ m.getCanvas().style.cursor = ""; }); });
+  if(!WMLAND) wmLandLoad().then(function(){ if(PFMAP===m) wmFill(); clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && profTab==="welt" && !WMFULL) wmSoft(); }, 250); }).catch(function(){});
+  setTimeout(function(){ if(PFMAP===m) try { m.resize(); } catch(e){} }, 60);
 }
 function wmFill(){
   var m = PFMAP; if(!m || !m.isStyleLoaded || !m.isStyleLoaded()) return; var D = wmData();
   if(!m.getSource("fl")) flAddLayers(m); var fsrc = m.getSource("fl"); if(fsrc) fsrc.setData(flGeo(D.fl, function(){ return true; }));
-  [["wmz", D.zs, "#AF52DE", 4, 0], ["wmp", D.plan, "#007AFF", 5, 0], ["wmc", D.cities, "#5E9970", 7, .35], ["wmv", D.vis, "#5E9970", 3.5, .9]].forEach(function(x){
-    var src = m.getSource(x[0]); if(src){ src.setData(wmGeo(x[1])); return; }
-    m.addSource(x[0], {type:"geojson", data:wmGeo(x[1])});
-    m.addLayer({id:x[0], type:"circle", source:x[0], paint:{"circle-radius":x[3], "circle-color":x[2], "circle-opacity":x[4] || .9, "circle-stroke-color":"#fff", "circle-stroke-width":x[0]==="wmv" ? 0 : 1.5}});
-  });
+  wmLayers(m, D);
 }
 /* Punkt der Weltkarte antippen: kleines Pop-up am Punkt mit den Reisen dort; „Reise öffnen“ → Planungskarte, dorthin gezoomt */
-var WMLY = ["wmv", "wmc", "wmp", "wmz"];
+var WMLY = ["wmc", "wmv", "wmz"];
 function wmTap(pt){
   var m = PFMAP; if(!m) return; var fs = [];
+  var hc = []; try { hc = m.queryRenderedFeatures([[pt.x - 6, pt.y - 6], [pt.x + 6, pt.y + 6]], {layers:["wmc"].filter(function(l){ return m.getLayer(l); })}); } catch(e){ hc = []; }
+  if(hc.length){ var f0 = hc[0], pr = f0.properties || {};
+    if(pr.cluster || pr.point_count){ var src = m.getSource("wmt"), cc = f0.geometry.coordinates; wmSel("");
+      var go = function(z){ m.easeTo({center:cc, zoom:Math.min((z || m.getZoom() + 2) + .3, 14), duration:reduceMotion ? 0 : 650}); };
+      try { var r = src.getClusterExpansionZoom(pr.cluster_id); if(r && r.then) r.then(go).catch(function(){ go(); }); else if(typeof r==="number") go(r); else src.getClusterExpansionZoom(pr.cluster_id, function(e, z){ go(e ? 0 : z); }); } catch(e){ go(); }
+      return; }
+    if(pr.tid){ closeJpMore(); wmSel(WMSEL===pr.tid ? "" : pr.tid); return; } }
+  try { var hv = m.queryRenderedFeatures([[pt.x - 8, pt.y - 8], [pt.x + 8, pt.y + 8]], {layers:["wmv"].filter(function(l){ return m.getLayer(l); })}); if(hv.length && hv[0].properties.tid){ closeJpMore(); wmSel(hv[0].properties.tid); return; } } catch(e){}
+  if(WMSEL){ wmSel(""); return; }
   var fpr = flAt(m, pt.x, pt.y), fx = fpr && S.trips[fpr.tid], ff = fx && (fx.flights||[]).filter(function(q){ return q.id===fpr.id; })[0];
   if(ff && !m.queryRenderedFeatures([[pt.x - 10, pt.y - 10], [pt.x + 10, pt.y + 10]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}).length){ flPop(ff, fpr.tid, pt.x, pt.y, m.getContainer()); return; }
   try { fs = m.queryRenderedFeatures([[pt.x - 14, pt.y - 14], [pt.x + 14, pt.y + 14]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}); } catch(e){ fs = []; }
@@ -874,6 +884,7 @@ function wmTap(pt){
   fs.forEach(function(f){ var tid = f.properties && f.properties.tid, t = tid && S.trips[tid]; if(!t || seen[tid]) return; seen[tid] = 1;
     var c = f.geometry.coordinates; rows.push({tid:tid, t:t, lo:c[0], la:c[1], ly:f.layer.id}); });
   if(!rows.length){ closeJpMore(); return; }
+  rows = rows.filter(function(x){ return x.ly==="wmz"; }); if(!rows.length) return;   // Reisen öffnen die Glas-Karte (oben), hier nur gemerkte Ziele
   rows = rows.slice(0, 5);
   var r = m.getContainer().getBoundingClientRect(), a = $("wmAnc");
   if(!a){ a = document.createElement("i"); a.id = "wmAnc"; a.setAttribute("aria-hidden", "true"); a.style.cssText = "position:fixed;width:2px;height:2px;pointer-events:none;"; document.body.appendChild(a); }
@@ -954,6 +965,7 @@ function renderProfile(){
   // Eigenes Profil im Aufbau der fremden Profilseite (Ferdinand 07.12.2026, D1): Bild links, Name, Zahlen, Knöpfe für den Inhaber,
   // eigene Highlights, Symbol-Reiter Reisen · Tipps · Fotos · Karte. Im Reiter Reisen nur für dich: alle Reisen, Beobachtet, Ziele. Tipps/Fotos = deine veröffentlichten Orte (wie andere sie sehen).
   var cr = PROF && PROF.creator===true, me = acct.user.uid, pfCo = pfCountries(); pfmLoad();
+  if(!WMLAND) wmLandLoad().then(function(){ if(profOpen && profTab!=="welt") wmHdr(); }).catch(function(){});   // Länder ohne Netz (09j)
   var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b data-roll=\"me:"+act+":"+(v || id || "")+"\""+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
   h += "<div class=\"pf-head pfo-hd pf-me\">"+avHTML("pf-av pfo-av")+
        "<div class=\"pf-side pfo-id\"><b class=\"pfo-nm\">"+(PROF && PROF.name ? esc(PROF.name) : "Kein Benutzername")+"</b>"+

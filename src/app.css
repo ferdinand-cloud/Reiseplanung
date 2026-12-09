@@ -7988,3 +7988,29 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
   body.k2e.kvcap #srchPop.kvsr .srloc{margin-top:6px}
   body.k2e.kvcap #srchPop.kvsr #srchRes{overflow:visible;flex:none;min-height:0}
 }
+/* ---------- Profil-Weltkarte als Globus, Entwurf A „Fotokreise“ (09j-weltkarte.js, Ferdinand 09.12.2026) ---------- */
+.wm-box{background:radial-gradient(120% 90% at 50% 45%,#F4F6F9 0%,#E9EDF2 60%,#DFE4EA 100%)}
+.wm-box .maplibregl-canvas{outline:none}
+.wm-d.v{background:#86B496}
+.wm-d.p.wm-dp{background:transparent;box-sizing:border-box;border:1.4px dashed var(--accent)}
+.wm-gc{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;padding:12px;border-radius:20px;background:var(--glass-hi,rgba(255,255,255,.72));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:.5px solid var(--glass-bd,rgba(255,255,255,.6));box-shadow:0 10px 30px rgba(0,0,0,.16);animation:wmGcIn .3s cubic-bezier(.32,.72,0,1) both}
+@keyframes wmGcIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.wm-gch{display:flex;align-items:center;gap:11px}
+.wm-gcth{width:46px;height:46px;flex:0 0 46px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--cc)}
+.wm-gcth img{width:100%;height:100%;object-fit:cover;display:block}
+.wm-gcth i{font:600 16px var(--f-body);font-style:normal;color:#fff}
+.wm-gct{flex:1;min-width:0}
+.wm-gct b{display:block;font:600 16px/1.25 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wm-gct small{display:block;font:400 13px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wm-gcx{all:unset;width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:rgba(118,118,128,.14);color:var(--muted);cursor:pointer;align-self:flex-start}
+.wm-gcx svg{width:13px;height:13px}
+.wm-gcn{display:flex;margin-top:10px;padding:7px 0;border-radius:14px;background:rgba(118,118,128,.1)}
+.wm-gcn span{flex:1;text-align:center}
+.wm-gcn span + span{border-left:.5px solid rgba(60,60,67,.16)}
+.wm-gcn b{display:block;font:600 16px/1.2 var(--f-body);color:var(--ink)}
+.wm-gcn small{font:400 12px var(--f-body);color:var(--muted)}
+.wm-gc .wm-gco{margin:10px 0 0;width:100%;height:46px}
+.wm-box:has(.wm-gc) .wm-leg,.wm-box:has(.wm-gc) .wm-add,.wm-box:has(.wm-gc) .wm-addm{opacity:0;pointer-events:none}
+.wm-box.full .wm-gc{bottom:calc(var(--sab,0px) + 16px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .wm-box{background:radial-gradient(120% 90% at 50% 45%,#2C2C2E 0%,#1F1F21 60%,#161618 100%)}}
+:root[data-theme=dark] .wm-box{background:radial-gradient(120% 90% at 50% 45%,#2C2C2E 0%,#1F1F21 60%,#161618 100%)}

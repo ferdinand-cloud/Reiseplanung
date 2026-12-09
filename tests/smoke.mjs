@@ -8369,44 +8369,38 @@ await test("Jahresrückblick: Profil › Karte „Dein Reisejahr“ startet Stor
   ok(!(await visible("#trs")), "Jahres-Story schließt nicht");
 });
 
-await test("Profil: Weltkarte ohne gelöschte Reisen; Punkt antippen → Pop-up → Reise öffnen zoomt die Planungskarte dorthin", async () => {
+await test("Profil: Weltkarte ohne gelöschte Reisen; Fotokreis antippen → Kreis wächst, Glas-Karte → Reise öffnen (Reiseseite)", async () => {
   await seed();
   // zweite Reise (Lissabon, vergangen) und eine gelöschte (Tokio, unter „Gelöschte Reisen“)
   await rp(`var a = newTripObj({id:"t_lis", name:"Lissabon", start:"2025-05-01", end:"2025-05-05", orte:[{id:"o1", n:"Lissabon", la:38.7223, lo:-9.1393, from:"2025-05-01", to:"2025-05-05"}]});
     a.places.q1 = {id:"q1", n:"Belém", c:"sight", la:38.6916, lo:-9.2160, list:"l_main", note:""}; a.done = {q1:1}; S.trips.t_lis = a;
     var d = newTripObj({id:"t_tok", name:"Tokio", start:"2025-03-01", end:"2025-03-05", orte:[{id:"o1", n:"Tokio", la:35.6762, lo:139.6503, from:"2025-03-01", to:"2025-03-05"}]});
     d.places.q1 = {id:"q1", n:"Shibuya", c:"sight", la:35.6595, lo:139.7005, list:"l_main", note:""}; d.done = {q1:1}; d.arch = Date.now(); S.trips.t_tok = d; renderAll(); true`);
-  ok(await rp(`var D = wmData(), all = D.vis.concat(D.cities, D.plan, D.zs); !all.some(function(p){ return p.tid==="t_tok"; }) && all.some(function(p){ return p.tid==="t_lis"; }) && D.cities.length===2 && D.vis.length===3`),
+  ok(await rp(`var D = wmData(), all = D.vis.concat(D.cities, D.plan, D.zs); !all.some(function(p){ return p.tid==="t_tok"; }) && all.some(function(p){ return p.tid==="t_lis"; }) && D.cities.length===2 && D.vis.length===3 && !wmTrips().some(function(x){ return x.tid==="t_tok"; })`),
     "Gelöschte Reise noch auf der Weltkarte/in den Zahlen: "+await rp(`JSON.stringify(wmData())`));
   await rp(`openProfile(); profTab = "welt"; renderProfile(); true`);
   await page.waitForFunction(() => window.__rp(`!!PFMAP && PFMAP.isStyleLoaded() && !!PFMAP.getLayer("wmc")`), null, {timeout:8000}).catch(() => {});
   const st = await page.locator("#profView .wm-stats").innerText();
   ok(/2\s*Städte/.test(st) && /3\s*Orte/.test(st), "Zahlen zählen die gelöschte Reise mit: "+st.replace(/\s+/g, " "));
-  // Lissabon (Stadtpunkt) antippen: echte Ebene, wenn die Karte geladen ist; sonst direkt über wmTap
-  await rp(`PFMAP.jumpTo({center:[-9.1393, 38.7223], zoom:5}); true`); await page.waitForTimeout(400);
+  // Lissabon (Fotokreis) antippen: echte Ebene, wenn die Karte geladen ist; sonst direkt über wmSel
+  await rp(`PFMAP.jumpTo({center:[-9.1393, 38.7223], zoom:5}); true`); await page.waitForTimeout(500);
   const pt = await rp(`var r = PFMAP.getContainer().getBoundingClientRect(), q = PFMAP.project([-9.1393, 38.7223]); [r.left + q.x, r.top + q.y]`);
-  const real = await rp(`!!PFMAP.getLayer("wmc") && PFMAP.queryRenderedFeatures({layers:["wmc"]}).length > 0`);
-  if(real) await page.mouse.click(pt[0], pt[1]);
-  else await rp(`(function(){ var q = PFMAP.project([-9.1393, 38.7223]); var x = {la:38.7223, lo:-9.1393}; jpPopover("", document.body, "<button type=\\"button\\" data-act=\\"wmopen\\" data-trip=\\"t_lis\\" data-la=\\"38.7223\\" data-lo=\\"-9.1393\\" data-z=\\"12\\"><span class=\\"cm-t\\"><b>Lissabon</b></span></button>", "wmpt"); return true; })()`);
-  await page.waitForTimeout(300);
-  ok(await visible("#jpMenu[data-kind=wmpt]"), "Kein Pop-up am Punkt");
-  const mt = await page.locator("#jpMenu").innerText();
-  ok(mt.includes("Lissabon") && !mt.includes("Tokio"), "Pop-up zeigt falsche Reise: "+mt);
-  if(real){ const mb = await page.locator("#jpMenu").boundingBox(); ok(Math.abs(mb.y - pt[1]) < 80 || Math.abs(mb.y + mb.height - pt[1]) < 80, "Pop-up sitzt nicht am Punkt"); }
-  await shot("weltkarte-punkt-popup");
-  ok(await page.locator("#jpMenu [data-act=wmshare]").count()===1 && await page.locator("#jpMenu [data-act=wmmates]").count()===1 && await page.locator("#jpMenu [data-act=wmjour]").count()===1, "Symbol-Knöpfe Teilen/Mitreisende/Tagebuch fehlen");
-  // Gestaltung: kompakt, Aktionen als gleichmäßige Reihe über die ganze Breite (gleich breit, gleiche Abstände, eine Zeile)
-  const lay = await rp(`var m = $("jpMenu"), r = m.getBoundingClientRect(), bs = [].slice.call(m.querySelectorAll(".wmc-a button")).map(function(b){ return b.getBoundingClientRect(); }), row = m.querySelector(".wmc-a").getBoundingClientRect();
-    ({w:r.width, n:bs.length, ws:bs.map(function(b){ return Math.round(b.width); }), tops:bs.map(function(b){ return Math.round(b.top); }), gaps:bs.slice(1).map(function(b, i){ return Math.round(b.left - bs[i].right); }), fill:Math.round(bs[bs.length-1].right - bs[0].left - row.width)})`);
-  ok(lay.w <= 280 && lay.n===4 && Math.max(...lay.ws) - Math.min(...lay.ws) <= 1 && new Set(lay.tops).size===1 && Math.max(...lay.gaps) <= 8 && Math.abs(lay.fill) <= 1, "Aktionsreihe ungleichmäßig: "+JSON.stringify(lay));
-  if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(150); await shot("weltkarte-punkt-popup-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
-  await click("#jpMenu [data-act=wmopen]");
-  ok(await rp(`!profOpen && S.cur==="t_lis"`), "Reise nicht geöffnet bzw. Profil noch offen");
-  await page.waitForFunction(() => window.__rp(`!map.isMoving() && map.getZoom() > 10`), null, {timeout:5000}).catch(() => {});
-  // Lissabon liegt in der freien Kartenfläche (zwischen Kopf und Blatt), nicht darunter
-  const fr = await rp(`var q = map.project([-9.1393, 38.7223]), ins = insets(); [q.x, q.y, ins.top, H - ins.bottom, map.getZoom()]`);
-  ok(fr[4] > 10 && fr[1] > fr[2] && fr[1] < fr[3] && fr[0] > 20 && fr[0] < 370, "Planungskarte nicht dorthin gezoomt bzw. Punkt verdeckt: "+JSON.stringify(fr));
-  await shot("weltkarte-reise-geoeffnet");
+  const real = await rp(`PFMAP.queryRenderedFeatures({layers:["wmc"]}).some(function(f){ return f.properties.tid==="t_lis"; })`);
+  if(real) await page.mouse.click(pt[0], pt[1]); else await rp(`wmSel("t_lis"); true`);
+  await page.waitForTimeout(450);
+  ok(await visible("#profView .wm-box .wm-gc"), "Glas-Karte der Reise erscheint nicht");
+  const gt = await page.locator("#profView .wm-gc").innerText();
+  ok(gt.includes("Lissabon") && !gt.includes("Tokio") && /Tage/.test(gt) && /Städte|Stadt/.test(gt) && /Fotos?/.test(gt) && /Reise öffnen/.test(gt), "Glas-Karte zeigt falsche Reise oder Zahlen fehlen: "+gt.replace(/\s+/g, " "));
+  ok(await rp(`WMSEL==="t_lis" && JSON.stringify(PFMAP.getLayoutProperty("wmc", "icon-image")).indexOf("t_lis") > -1`), "Gewählter Kreis wird nicht größer gezeichnet");
+  ok(await rp(`var g = document.querySelector("#profView .wm-gc").getBoundingClientRect(), b = document.querySelector("#profView .wm-box").getBoundingClientRect(); g.left >= b.left && g.right <= b.right && g.bottom <= b.bottom + 1`), "Glas-Karte ragt aus der Karte");
+  await shot("weltkarte-glaskarte");
+  if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(150); await shot("weltkarte-glaskarte-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
+  await click("#profView .wm-gc [data-act=wmselx]"); await page.waitForTimeout(150);
+  ok(!(await rp(`!!document.querySelector("#profView .wm-gc")`)) && await rp(`WMSEL===""`), "× schließt die Glas-Karte nicht");
+  await rp(`wmSel("t_lis"); true`); await page.waitForTimeout(200);
+  await click("#profView .wm-gc [data-act=wmgo]"); await page.waitForTimeout(600);
+  ok(await visible("#rspView") && await rp(`RSP && RSP.id==="t_lis"`), "Reise öffnen führt nicht zur Reiseseite");
+  await rp(`rspClose(true); true`); await page.waitForTimeout(300);
   // Teilen: nur eingeplante/besuchte Orte, private nie
   await rp(`var a = S.trips.t_lis; a.places.q2 = {id:"q2", n:"Geheimtipp", c:"sight", la:38.71, lo:-9.14, list:"l_main"}; a.done.q2 = 1; a.privP = {q2:1};
     a.places.q3 = {id:"q3", n:"Nur Wunsch", c:"sight", la:38.72, lo:-9.15, list:"l_main"}; window.__sh = null;
@@ -11419,6 +11413,41 @@ await test("Freunde: gegenseitiges Folgen = Freunde, einseitiges Folgen = Anfrag
   await page.waitForTimeout(150);
   ok(await rp(`frState("u_k")==="inc" && frState("u_l")==="requested" && FR.friends.length===1 && !__w.some(function(w){ return /follows\\/u_(k|l)/.test(w[1]); })`), "Einseitiges Folgen nicht als Anfrage: "+await rp(`JSON.stringify([FR, __w])`));
   await rp(`frStop(); fbDb = null; true`);
+});
+
+await test("Profil-Weltkarte Globus (Entwurf A Fotokreise): Länder getönt, geplant gestrichelt, Fotokreis je Reise, nachgetragen blasser, Sammelkreis zoomt hinein", async () => {
+  await seed();
+  await rp(`(function(){ function mk(id, n, s, e, la, lo, o){ var t = newTripObj({id:id, name:n, start:s, end:e, orte:[{id:"o1", n:n, la:la, lo:lo, from:s, to:e}]}); Object.assign(t, o || {}); S.trips[id] = t; }
+    mk("g_lis", "Lissabon", "2024-05-01", "2024-05-07", 38.72, -9.14); mk("g_bcn", "Barcelona", "2021-03-01", "2021-03-05", 41.39, 2.17); mk("g_rom", "Rom", "2023-09-01", "2023-09-06", 41.9, 12.5);
+    mk("g_jp", "Japan", "2024-04-04", "2024-04-19", 35.68, 139.69); mk("g_no", "Norwegen", "2099-06-01", "2099-06-10", 59.91, 10.75); mk("g_pt", "Portugal 2015", "", "", 41.15, -8.61, {nach:1, fin:true, pz:{y:2015, s:"so"}});
+    GLOBE = true; openProfile(); profTab = "welt"; renderProfile(); return true; })()`);
+  await page.waitForFunction(() => window.__rp(`!!PFMAP && PFMAP.isStyleLoaded() && !!PFMAP.getLayer("wmc") && !!WMLAND && PFMAP.getSource("wmland")._data && PFMAP.getSource("wmland")._data.features && PFMAP.getSource("wmland")._data.features.length > 0`), null, {timeout:15000}).catch(() => {});
+  await page.waitForTimeout(1800); // Einfärben nacheinander (~1,5 s, BEWEGUNG.md Block 9 Nr. 12)
+  ok(await rp(`var p = PFMAP.getProjection && PFMAP.getProjection(); !!p && p.type==="globe"`), "Profil-Weltkarte ist kein Globus");
+  const land = await rp(`var f = (PFMAP.getSource("wmland")._data.features || []); JSON.stringify({v:f.filter(function(x){ return x.properties.v; }).map(function(x){ return x.properties.cc; }).sort(), p:f.filter(function(x){ return !x.properties.v; }).map(function(x){ return x.properties.cc; })})`);
+  const L = JSON.parse(land);
+  ok(["ES", "IT", "JP", "PT", "US"].every(function(c){ return L.v.includes(c); }) && L.p.includes("NO") && !L.v.includes("NO"), "Länder falsch getönt: "+land);
+  ok(await rp(`!!PFMAP.getLayer("wml") && !!PFMAP.getLayer("wmlp") && PFMAP.getPaintProperty("wmlp", "line-dasharray").length===2`), "Ebenen bereist (Fläche) / geplant (gestrichelt) fehlen");
+  ok(await rp(`var T = wmTrips(), s = {}; T.forEach(function(x){ s[x.tid] = x.s; }); s.g_lis==="v" && s.g_no==="p" && s.g_pt==="n" && T.length===7`), "Art der Fotokreise falsch: "+await rp(`JSON.stringify(wmTrips())`));
+  // Länder ohne Netz (Punkt-in-Fläche) und Namen auf Deutsch
+  ok(await rp(`wmPip({la:38.72, lo:-9.14})==="PT" && wmPip({la:35.68, lo:139.69})==="JP" && wmPip({la:0, lo:-30})==="" && wmCName("PT")==="Portugal"`), "Land aus den Koordinaten falsch");
+  await shot("weltkarte-globus");
+  if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await page.waitForTimeout(300); await shot("weltkarte-globus-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
+  // Sammelkreis: Lissabon + Portugal 2015 liegen nah → rausgezoomt gebündelt; Antippen zoomt hinein
+  await rp(`PFMAP.jumpTo({center:[-8.9, 40], zoom:wmGlobeZ(PFMAP.getContainer())}); true`);
+  await page.waitForFunction(() => window.__rp(`PFMAP.loaded() && PFMAP.queryRenderedFeatures({layers:["wmc"]}).some(function(x){ return x.properties.point_count; })`), null, {timeout:5000}).catch(() => {});
+  const cl = await rp(`var f = PFMAP.queryRenderedFeatures({layers:["wmc"]}).filter(function(x){ return x.properties.point_count; }); f.length ? JSON.stringify([f[0].geometry.coordinates, f[0].properties.point_count]) : ""`);
+  ok(!!cl, "Kein Sammelkreis beim Rauszoomen");
+  if(cl){ const c = JSON.parse(cl)[0], z0 = await rp(`PFMAP.getZoom()`);
+    await rp(`wmTap(PFMAP.project([${c[0]}, ${c[1]}])); true`);
+    await page.waitForFunction((z) => window.__rp(`!PFMAP.isMoving() && PFMAP.getZoom() > ${z} + .5`), z0, {timeout:4000}).catch(() => {});
+    ok(await rp(`PFMAP.getZoom()`) > z0 + .5, "Sammelkreis antippen zoomt nicht hinein"); }
+  // gezeichnete Kreise: nachgetragen blasser (weniger Farbsättigung) als bereist; geplant mit gestricheltem Umriss (Mitte durchscheinend)
+  const px = await rp(`(function(){ var m = PFMAP, sat = function(n){ var im = m.style.imageManager.getImage(n); if(!im) return -1; var d = im.data.data, w = im.data.width, h = im.data.height, s = 0, k = 0;
+      for(var y = Math.round(h*.3); y < h*.7; y += 2) for(var x = Math.round(w*.3); x < w*.7; x += 2){ var i = (y*w + x)*4, mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]); s += mx - mn; k++; } return s/k; };
+    ["wmi|g_lis|v", "wmi|g_pt|n"].forEach(function(n){ wmMissing(m, n); }); return JSON.stringify([sat("wmi|g_lis|v"), sat("wmi|g_pt|n")]); })()`);
+  const S2 = JSON.parse(px); ok(S2[0] > 0 && S2[1] >= 0 && S2[1] < S2[0], "Nachgetragene Reise nicht blasser: "+px);
+  await rp(`GLOBE = false; wmStop(); profTab = "mine"; closeProfile(); true`);
 });
 
 const wmFullTest = async (n, vp) => {

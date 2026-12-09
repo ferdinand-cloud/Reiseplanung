@@ -745,7 +745,7 @@ function fxLift(el){ if(!el || reduceMotion) return; fxLog("lift");
 
 /* ---------- Profil-Weltkarte (R3-5): beim ersten Zeigen erscheinen die Orte nacheinander in der Reihenfolge der Reisen (~1,5 s),
    die Zähler (Länder, Städte, Orte) rollen von 0 hoch. Die Karte zeigt Punkte statt Ländergrenzen → die Punkte färben sich nacheinander. ---------- */
-var WMFX = {run:0, raf:0};
+var WMFX = {run:0, raf:0}, WMBASEF = {wml:["==", ["get", "v"], 1], wmlo:["==", ["get", "v"], 1], wmlp:["==", ["get", "v"], 0]};   // Grundfilter der Länder-Ebenen (09j)
 function wmRank(){ var L = Object.keys(S.trips).filter(function(k){ return S.trips[k]; }).sort(function(a, b){ return String(S.trips[a].start || "9").localeCompare(String(S.trips[b].start || "9")); }), o = {};
   L.forEach(function(k, i){ o[k] = i + 1; }); return o; }
 (function(){
@@ -753,10 +753,10 @@ function wmRank(){ var L = Object.keys(S.trips).filter(function(k){ return S.tri
   var m0 = wmMount; wmMount = function(){ var fresh = !PFMAP; if(fresh && !reduceMotion){ ["wm:co", "wm:ci", "wm:or"].forEach(function(k){ ROLLV[k] = "0"; }); WMFX.run = 1; } return m0.apply(this, arguments); };
   var f0 = wmFill; wmFill = function(){ var res = f0.apply(this, arguments), m = PFMAP; if(!WMFX.run || !m || !m.getLayer || !m.getLayer("wmv")) return res; WMFX.run = 0;
     var mx = 0; Object.keys(wmRank()).length && (mx = Object.keys(wmRank()).length); if(!mx) return res; fxLog("wm-seq");
-    var L = ["wmv", "wmc", "wmp", "wmz"].filter(function(l){ return m.getLayer(l); }), t0 = performance.now(), D = 1500;
+    var L = ["wml", "wmlo", "wmlp", "wmc", "wmv", "wmz"].filter(function(l){ return m.getLayer(l); }), t0 = performance.now(), D = 1500;
     cancelAnimationFrame(WMFX.raf);
     (function step(now){ if(PFMAP!==m) return; var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 2), th = e * mx;
-      L.forEach(function(l){ try { m.setFilter(l, k >= 1 ? null : ["<=", ["get", "i"], th]); } catch(x){} });
+      L.forEach(function(l){ try { m.setFilter(l, k >= 1 ? (WMBASEF[l] || null) : ["all", WMBASEF[l] || true, ["any", ["has", "point_count"], ["<=", ["coalesce", ["get", "i"], 0], th]]]); } catch(x){} });
       if(k < 1) WMFX.raf = requestAnimationFrame(step); })(t0);
     return res; };
 })();

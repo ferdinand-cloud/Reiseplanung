@@ -163,8 +163,9 @@ So ist die Datei aufgebaut:
 10. **Unterwegs:** Die zurückgelegte Strecke wird blass/grau, die Linie bleibt sonst ruhig.
 11. **Ortskarte seitlich wischen** = nächster/voriger Stopp des Tages, die Karte gleitet mit. Der Wisch auf der Ortskarte gewinnt gegen das Seitenwischen vom Rand. **„Auf Karte zeigen“:** Die Seite gleitet weg, die Karte fliegt zum Ort, der Punkt wird zur Nadel, die Ortskarte fährt hoch.
 12. **Profil-Weltkarte:** Die Länder färben sich nacheinander (Reihenfolge der Reisen, ~1,5 s), die Zähler rollen.
+13. **Profil-Weltkarte, Fotokreis antippen** (Entwurf A Fotokreise, Ferdinand 09.12.2026): Der Kreis wächst leicht federnd (~0,3 s) und bekommt einen blauen Rand, die Glas-Karte der Reise gleitet unten in der Karte ein (0,3 s, Apple-Kurve). Sammelkreis antippen: Die Karte zoomt hinein (0,65 s), bis die Reisen einzeln stehen.
 
-**Im Code:** `flipSnap`/`flipPlay`, `fxNew`, `fxListWrap`, Chat `chFxSnap`/`chFxPlay`/`chCommit`/`CHFAIL`, Karte `mfxIntro`/`mkiNeedle`/`fxMapPatch`/`FXFLY`/`fxB3dGrow`/`frlGlide`/`mfxPlanFx`, Ortskarte `cardSwList`, Weltkarte `WMFX` in `26-effekte.js`. In Klicktests (`?rptest`) sind `MFX.on` und `FXFLY.on` aus, eigene Tests schalten sie ein.
+**Im Code:** `flipSnap`/`flipPlay`, `fxNew`, `fxListWrap`, Chat `chFxSnap`/`chFxPlay`/`chCommit`/`CHFAIL`, Karte `mfxIntro`/`mkiNeedle`/`fxMapPatch`/`FXFLY`/`fxB3dGrow`/`frlGlide`/`mfxPlanFx`, Ortskarte `cardSwList`, Weltkarte `WMFX` in `26-effekte.js` (färbt die Länder-Ebenen `wml`/`wmlp` und die Fotokreise `wmc` nacheinander), Antippen `wmSel` in `09j-weltkarte.js`. In Klicktests (`?rptest`) sind `MFX.on` und `FXFLY.on` aus, eigene Tests schalten sie ein.
 
 ---
 
