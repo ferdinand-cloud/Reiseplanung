@@ -10177,9 +10177,9 @@ await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe n
   // je Bild: Lage der Eingabe, Abstand letzte Nachricht → Eingabe, und wie oft --chh (Layout-Höhe) geändert wurde
   const run = (act) => page.evaluate(async (act) => { const v = document.getElementById("chView"), c = v.querySelector(".ch-comp"), last = () => [...document.querySelectorAll("#chMsgs .ch-msg")].pop();
     let n = 0, hv = v.style.getPropertyValue("--chh"); const mo = new MutationObserver(() => { const x = v.style.getPropertyValue("--chh"); if(x !== hv){ n++; hv = x; } }); mo.observe(v, {attributes:true, attributeFilter:["style"]});
-    const fr = () => { const a = c.getBoundingClientRect(), b = last().getBoundingClientRect(); return {y:Math.round(a.top), gap:Math.round(a.top - b.bottom)}; };
+    let t0 = 0; const fr = () => { const a = c.getBoundingClientRect(), b = last().getBoundingClientRect(); return {y:Math.round(a.top), gap:Math.round(a.top - b.bottom), t:t0 ? Math.round(performance.now() - t0) : 0}; };
     const s = [fr()]; if(act==="focus") document.getElementById("chIn").focus(); else document.activeElement.blur();
-    const t0 = performance.now(), dt = []; while(performance.now() - t0 < 700){ const t = performance.now(); await new Promise(r => requestAnimationFrame(r)); dt.push(performance.now() - t); s.push(fr()); }
+    t0 = performance.now(); const dt = []; while(performance.now() - t0 < 800){ const t = performance.now(); await new Promise(r => requestAnimationFrame(r)); dt.push(performance.now() - t); s.push(fr()); }
     mo.disconnect(); return {s, n, slow:dt.filter(d => d > 60).length > 2}; }, act);
   for(const act of ["focus", "blur"]){
     const r = await run(act), ys = r.s.map(f => f.y), g0 = r.s[0].gap, a = ys[0], z = ys[ys.length - 1];
@@ -10188,7 +10188,9 @@ await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe n
     const bad = r.s.filter(f => Math.abs(f.gap - g0) > 3);
     ok(!bad.length, act+": letzte Nachricht gleitet nicht mit der Eingabe (Abstand "+g0+" → "+bad.map(f => f.gap).slice(0, 8).join(",")+")");
     if(!r.slow){ const dir = Math.sign(z - a); let mono = true, mid = 0; for(let i = 1; i < ys.length; i++){ if(Math.sign(ys[i] - ys[i-1]) === -dir && Math.abs(ys[i] - ys[i-1]) > 1) mono = false; if(Math.abs(ys[i] - a) > 8 && Math.abs(ys[i] - z) > 8) mid++; }
-      ok(mono && mid >= 2 && Math.abs(ys[1] - a) <= 40, act+": Eingabe springt statt zu gleiten: "+ys.join(",")); }
+      ok(mono && mid >= 2 && Math.abs(ys[1] - a) <= 40, act+": Eingabe springt statt zu gleiten: "+ys.join(","));
+      // Gleichlauf mit der Tastatur (≈ 0,5 s, Ferdinand 09.12.: mit 0,3/0,25 s lief der Chat voraus): nach 300 ms noch unterwegs
+      const m = r.s.filter(f => f.t >= 280 && f.t <= 340); ok(!m.length || m.every(f => Math.abs(f.y - z) > 3), act+": Bewegung schon nach 300 ms fertig – schneller als die Tastatur: "+r.s.map(f => f.t+":"+f.y).join(" ")); }
     ok(await rp(`var b = $("chMsgs"); !b.style.transform.replace("translate3d(0px, 0px, 0px)","") && !b.style.marginTop && b.scrollHeight - b.scrollTop - b.clientHeight < 5`), act+": Verlauf nach der Bewegung nicht sauber am Ende");
     await page.waitForTimeout(200);
   }

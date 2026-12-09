@@ -1391,6 +1391,9 @@ function chTyping(){ var el = $("chView"), ae = document.activeElement; return !
    Verlaufs (Layout + Unschärfe-Kopf) und scrollTop – auf dem iPhone läuft das hinter der Tastatur her. REGEL TASTATUR-FLÜSSIG:
    Endlage SOFORT einmal setzen (Höhe, Ende des Verlaufs), dann nur per transform von der alten sichtbaren Lage gleiten (FLIP),
    Dauer/Kurve wie die Tastatur (--kbease). Läuft schon eine Bewegung, geht es von der gerade sichtbaren Lage weiter. */
+// Dauer wie die iPhone-Tastatur: Kurve (.38,.7,.125,1) über 0,5 s (Apple-Entwicklerforum 48088: Tastatur-Kurve mit doppelter Dauer;
+// Ferdinand 09.12.: mit 0,3/0,25 s lief der Chat der Tastatur auf beiden Wegen voraus)
+var CHKBT = 500;
 function chMvEls(conv, box){ var kids = [].slice.call(conv.children), i = kids.indexOf(box); return kids.slice(i + 1).filter(function(x){ return !x.hidden && x.getClientRects().length; }); }
 function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); CHKB.shOn = false;
   var conv = el.querySelector(".ch-conv"), box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
@@ -1419,7 +1422,7 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
     var off = function(){ if(CHKB.on) return; CHKB.cur = 0; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); };
     // Tastatur geht zu: Eingabe gleitet mit ihr nach unten
     // Ziel = volle Höhe minus unterem Sicherheitsrand: dann steht die Eingabe am Ende genau dort, wo sie ohne Tastatur steht (kein Nachrücken)
-    if(chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, el.clientHeight - chSafeB(), 250, off, unt); else { cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); unt(); off(); }
+    if(chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, el.clientHeight - chSafeB(), CHKBT, off, unt); else { cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); unt(); off(); }
     return; }
   var first = !CHKB.on;
   if(first){ CHKB.on = true; CHKB.h0 = el.clientHeight || innerHeight; CHKB.got = vv.height < CHKB.h0 - 120; clearTimeout(CHKB.t);
@@ -1430,7 +1433,7 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");
     el.style.setProperty("--cht", Math.round(t)+"px"); de.style.setProperty("--chtop", Math.round(t)+"px"); };
-  if(Math.abs((CHKB.cur || 0) - h) >= 1) chSetH(el, h, first ? 300 : 260, null, put); else put();
+  if(Math.abs((CHKB.cur || 0) - h) >= 1) chSetH(el, h, CHKBT, null, put); else put();
   if(el.scrollTop) el.scrollTop = 0; }
 /* Tastatur ändert bei offener Eingabe ihre Höhe (Emoji-/Genmoji-Tastatur, Wortvorschläge): läuft ebenfalls über chSetH (nur transform). */
 // iOS scrollt beim Fokus auch Behälter mit overflow:hidden, um das Feld zu zeigen – die Chat-Fläche selbst bleibt immer oben
