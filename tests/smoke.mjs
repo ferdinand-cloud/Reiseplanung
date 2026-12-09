@@ -10658,7 +10658,7 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   // iOS-Regeln im Service Worker: Ersatz-Mitteilung bei Fehlern, getNotifications mit Zeitgrenze, navigate für den Tipp
   ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw), "iOS-Regeln im Service Worker fehlen");
   // Abo von iOS still gelöscht → beim Start still neu anmelden (war an diesem Gerät an)
-  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__re = []; window.__db2 = fbDb; var nx = function(){ var o = {}; o.collection = o.doc = o.where = o.orderBy = o.limit = function(){ return nx(); }; o.onSnapshot = function(){ return function(){}; }; o.get = function(){ return Promise.resolve({exists:false, docs:[], data:function(){ return {}; }}); }; o.set = o.update = o.delete = function(){ return Promise.resolve(); }; return o; }; fbDb = fbDb || nx(); window.__pr = pushReg; window.__pc = pushCfgLoad; window.__psv = pushSave;
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__re = []; window.__db2 = fbDb; var nx = function(){ var o = {}; o.collection = o.doc = o.where = o.orderBy = o.limit = function(){ return nx(); }; o.onSnapshot = function(){ return function(){}; }; o.get = function(){ return Promise.resolve({exists:false, docs:[], data:function(){ return {}; }}); }; o.set = o.update = o.delete = o.runTransaction = function(){ return Promise.resolve(); }; o.batch = function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }; return o; }; window.__nx = nx; fbDb = fbDb || nx(); window.__pr = pushReg; window.__pc = pushCfgLoad; window.__psv = pushSave;
     Object.defineProperty(Notification, "permission", {configurable:true, get:function(){ return "granted"; }});
     pushCfgLoad = function(){ PUSH.vapid = "BOzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"; PUSH.cfg = true; return Promise.resolve(); };
     pushReg = function(){ return Promise.resolve({pushManager:{getSubscription:function(){ return Promise.resolve(null); }, subscribe:function(o){ window.__re.push("sub"); return Promise.resolve({endpoint:"https://web.push.apple.com/neu"}); }}}); };
@@ -10669,6 +10669,22 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   await rp(`window.__re = []; lsSet("rp-pushsid", ""); pushStart(); true`); await page.waitForTimeout(300);
   ok(await rp(`window.__re.length===0`), "Ohne früheres Einschalten trotzdem angemeldet");
   await rp(`pushReg = window.__pr; pushCfgLoad = window.__pc; pushSave = window.__psv; fbDb = window.__db2; delete Notification.permission; PUSH.on = false; PUSH.vapid = ""; PUSH.cfg = false; lsSet("rp-pushuid", ""); true`);
+  // Mitteilungen gelesener Chats werden geschlossen (iOS: nach 31 s nachfassen); App offen → akt-Lebenszeichen, beim Verlassen 0
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__cl = []; window.__pr2 = pushReg; window.__sd = pushSwda; pushSwda = function(){ return true; };
+    var mk = function(tag, data){ return {tag:tag, data:data, close:function(){ window.__cl.push(tag); }}; };
+    pushReg = function(){ return Promise.resolve({getNotifications:function(){ return Promise.resolve([mk("chat-c1-abc", {cid:"c1"}), mk("chat-c2-abd", {}), mk("chat-c3-abe", {cid:"c3"}), mk("rp-x", {})]); }}); };
+    var t = Date.now(); CH.list = [{id:"c1", members:["u_me","u_x"], last:{at:t, from:"u_x"}}, {id:"c2", members:["u_me","u_y"], last:{at:t, from:"u_me"}}, {id:"c3", members:["u_me","u_z"], last:{at:t, from:"u_z"}}];
+    CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true; pushSweep("c1"); true`);
+  await page.waitForFunction(() => window.__rp(`window.__cl.length >= 2`), null, { timeout: 3000 }).catch(() => {});
+  ok(await rp(`window.__cl.sort().join(",")==="chat-c1-abc,chat-c2-abd"`), "Falsche Mitteilungen geschlossen (erwartet: geöffneter c1 + gelesener c2 per tag): " + await rp(`JSON.stringify(window.__cl)`));
+  ok(await rp(`!!PUSHSW`), "Kein Nachfassen nach 31 s geplant (iOS lehnt close() für junge Mitteilungen ab)");
+  await rp(`clearTimeout(PUSHSW); PUSHSW = 0; pushReg = window.__pr2; pushSwda = window.__sd; window.__ak = []; window.__rf = pushRef; window.__db3 = fbDb; fbDb = fbDb || window.__nx(); PUSH.on = true;
+    pushRef = function(){ return {set:function(o){ window.__ak.push(o.akt); return Promise.resolve(); }}; }; PUSHAKT.last = -1; pushAktBeat(); true`);
+  ok(await rp(`window.__ak.length===1 && window.__ak[0] > Date.now() - 5000 && !!PUSHAKT.tm`), "App offen meldet kein Lebenszeichen: " + await rp(`JSON.stringify(window.__ak)`));
+  await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
+  ok(await rp(`window.__ak[window.__ak.length-1]===0 && !PUSHAKT.tm`), "Beim Verlassen kein akt=0: " + await rp(`JSON.stringify(window.__ak)`));
+  await page.evaluate(() => { delete document.visibilityState; });
+  await rp(`pushRef = window.__rf; fbDb = window.__db3; PUSH.on = false; clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; true`);
   // Zahl am App-Symbol = ungelesene, nicht stumme Chats
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__bd = []; window.__sab = navigator.setAppBadge; window.__cab = navigator.clearAppBadge;
     navigator.setAppBadge = function(n){ window.__bd.push(n); return Promise.resolve(); }; navigator.clearAppBadge = function(){ window.__bd.push(0); return Promise.resolve(); };

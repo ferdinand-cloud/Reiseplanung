@@ -145,3 +145,12 @@ export function nachricht(o, basis = ABSENDER) {
   if (Buffer.byteLength(j) > MAX_NUTZLAST) { m.notification.body = String(m.notification.body).slice(0, 100); j = JSON.stringify(m); }
   return j;
 }
+
+/** Person nutzt die App gerade (push/{uid}.akt = Lebenszeichen alle 40 s, solange die App sichtbar ist; 0 beim Verlassen).
+    Dann keinen Push schicken – die offene App zeigt ihren eigenen Hinweis. iOS verlangt zu jedem Push eine sichtbare
+    Mitteilung, darum muss der Server entscheiden, nicht der Service Worker (Ferdinand 09.12.2026). */
+export const AKTIV_MS = 60 * 1000;
+export function aktiv(pref, jetzt = Date.now()) {
+  const t = pref && pref.akt;
+  return typeof t === "number" && t > 0 && jetzt - t < AKTIV_MS && t <= jetzt + 60000;
+}
