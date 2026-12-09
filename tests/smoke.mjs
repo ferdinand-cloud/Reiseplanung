@@ -10372,8 +10372,8 @@ await test("Chat: Abstimmung – Plus-Menü, Frage und nummerierte Antworten get
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===1`), null, {timeout:4000});
   await page.tap("#chView [data-act=chplus]"); await page.waitForTimeout(200);
-  ok(await rp(`["chpick", "chphpick", "chpoll"].every(function(a){ return !!document.querySelector("#jpMenu [data-act="+a+"]"); })`), "Plus-Menü unvollständig");
-  await page.tap("#jpMenu [data-act=chpoll]"); await page.waitForTimeout(200);
+  ok(await rp(`["ph", "pl", "poll"].every(function(a){ return !!document.querySelector("#cpOpts [data-cp="+a+"]"); })`), "Plus-Panel unvollständig");   // seit v1000 Plus-Panel wie WhatsApp
+  await page.tap("#cpOpts [data-cp=poll]"); await page.waitForTimeout(500);
   ok(await rp(`!$("catPop").hidden && document.activeElement===$("pollQ") && document.querySelector("#catPop [data-act=chpollsend]").disabled`), "Abstimmungs-Fenster falsch");
   ok(await rp(`var l = [].map.call(document.querySelectorAll("#catPop .poll-lb"), function(e){ return e.textContent; }).join("|"), n = [].map.call(document.querySelectorAll("#catPop .poll-ol .poll-no"), function(e){ return e.textContent; }).filter(Boolean).join(); l==="Frage|Antworten" && n==="1,2" && $("pollQ").getBoundingClientRect().bottom + 12 < document.querySelectorAll("#catPop .poll-lb")[1].getBoundingClientRect().top`), "Frage und Antworten nicht klar getrennt");
   await page.fill("#pollQ", "Wohin heute Abend?");
@@ -10526,7 +10526,8 @@ await test("Reisechat: Abstimmung über die Alternativen eines Platzhalters, Üb
   ok(await rp(`var s = P(__sid); !!s.pick && rootOf(s.pick)==="w2" && ord(days()[2].key).indexOf(s.pick) > -1 && ord(days()[2].key).indexOf(__sid) < 0`), "Übernehmen setzt den Ort nicht in den Plan");
   ok(await rp(`!!document.querySelector("#chMsgs .rc-took") && !document.querySelector("#chMsgs [data-act=rcslottake]") && __sets.some(function(x){ return x.sys && x.sys.k==="slot" && x.sys.a==="Sushi Zwei"; })`), "Anzeige „Übernommen“/Systemzeile fehlt");
   // Plus-Menü im Reisechat bietet „Platzhalter abstimmen“
-  await page.tap("#chView [data-act=chplus]"); await page.waitForTimeout(200);
+  await page.tap("#chView [data-act=chplus]"); await page.waitForTimeout(500);
+  await page.tap("#cpOpts [data-cp=poll]"); await page.waitForTimeout(300);   // Plus-Panel › Abstimmung → Auswahl im Reisechat
   ok(await page.locator("#jpMenu [data-act=rcslots]").count()===1, "„Platzhalter abstimmen“ fehlt im Plus-Menü");
   await rp(`closeJpMore(); closeChPage(); delete META.t_test; acct.user = null; CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
