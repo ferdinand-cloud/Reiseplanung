@@ -14287,6 +14287,17 @@ function chKbAdopt(){ clearTimeout(CHKB.ht); if(!CHKB.pend) return;
   if(KBDLOG) KBDLOG("adopt", " t"+Math.round(t)+" p"+Math.round(CHKB.p || 0)+" d"+Math.round(z - CHKB.cur)+" w"+(Date.now() - CHKB.pt0));   // ?kbdiag
   CHKB.pend = 0; CHKB.p = t;
   if(Math.abs(z - CHKB.cur) >= 1) chSetH(el, z, 250); }
+/* Kopf fest beim Emoji-Wechsel (Ferdinand 09.12.2026 21:11: „Kopfzeile rutscht kurz hoch und wieder runter“). iOS verschiebt den sichtbaren Bereich
+   Bild für Bild (offsetTop), meldet das aber nicht zuverlässig per Ereignis, und die Abfrage alle 200 ms ruht während des Gleitens (CHKB.anim) →
+   der Kopf fuhr mit der Seite hoch und kam erst bis zu 0,5 s später zurück. Darum liest die App während jedes Tastatur-Wechsels JEDES BILD
+   (requestAnimationFrame, vor dem Zeichnen) die Verschiebung und setzt --cht/--chtop nur, wenn sie sich geändert hat (nur translate, kein Layout). */
+function chHdLoop(ms){ CHKB.hdTill = Math.max(CHKB.hdTill || 0, Date.now() + ms); if(CHKB.hdRaf) return;
+  var step = function(){ CHKB.hdRaf = 0; if(!CHKB.on || !CHKB.got || Date.now() > CHKB.hdTill) return;
+    var el = $("chView"), vv = window.visualViewport;
+    if(el && vv && el.classList.contains("kbt")){ var t = Math.max(0, Math.round(vv.offsetTop || 0)), v = t+"px";
+      if(el.style.getPropertyValue("--cht")!==v){ el.style.setProperty("--cht", v); document.documentElement.style.setProperty("--chtop", v); CHKB.hdN = (CHKB.hdN || 0) + 1; } }
+    CHKB.hdRaf = requestAnimationFrame(step); };
+  CHKB.hdRaf = requestAnimationFrame(step); }
 function chMvEls(conv, box){ var kids = [].slice.call(conv.children), i = kids.indexOf(box); return kids.slice(i + 1).filter(function(x){ return !x.hidden && x.getClientRects().length; }); }
 function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); CHKB.shOn = false;
   var conv = el.querySelector(".ch-conv"), box = $("chMsgs"); if(box && !conv.contains(box)) box = null;
@@ -14345,7 +14356,8 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   else if(CHKB.pend===1) z = CHKB.cur;   // iOS verschiebt gerade: Eingabe fährt von selbst mit, nur der Kopf folgt
   else if(!first && Math.abs(t - (CHKB.p || 0)) >= 1){ if(panned){ CHKB.pend = 2; wait(); z = CHKB.cur; } else { CHKB.p = t; z = h + t; inst = true; } }
   else if(first) CHKB.p = t, z = h + t;
-  if(CHKB.pend) chKbWait(CHKB.pend===1 ? 300 : 160);   // iOS-Verschiebung läuft ~150 ms Bild für Bild: erst nach deutlicher Ruhe angleichen
+  if(CHKB.pend) chKbWait(CHKB.pend===1 ? 300 : 160);
+  if(grow || shrink || CHKB.pend) chHdLoop(1500);   // Kopf je Bild an der iOS-Verschiebung halten, solange iOS schiebt   // iOS-Verschiebung läuft ~150 ms Bild für Bild: erst nach deutlicher Ruhe angleichen
   CHKB.hk = h; CHKB.hg = CHKB.got; CHKB.tl = t;
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");

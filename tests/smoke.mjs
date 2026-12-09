@@ -10737,6 +10737,22 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
     ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && Math.abs(r.ys[r.ys.length-1] - (VH - 14)) <= 1 && r.cur === VH - 14 + 376 && r.pan === 46,
       "Schneller Emoji-Wechsel bei ganz unten verschobener Seite: App rechnet mit iOS-Verschiebung, die nicht kommen kann: "+JSON.stringify(r)); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(700);
+  // 4g) Kopf fest beim Emoji-Wechsel (Ferdinand 09.12.2026 21:11: Kopfzeile rutschte kurz hoch und wieder runter): iOS verschiebt Bild für Bild,
+  //     meldet das aber nicht immer per Ereignis – der Kopf muss trotzdem in JEDEM Bild stehen bleiben (nicht erst nach der 200-ms-Abfrage/dem Gleiten)
+  { await rp(`chPanSave(46); true`);
+    const r = await page.evaluate(async (h) => { const hd = document.querySelector("#chView .ch-head"), hy = [];
+      const set = (k, v) => Object.defineProperty(visualViewport, k, {configurable:true, get:() => v});
+      const look = () => hy.push(Math.round(hd.getBoundingClientRect().top - visualViewport.offsetTop));
+      set("offsetTop", 0); look(); set("height", h); visualViewport.dispatchEvent(new Event("resize"));
+      let slow = 0, tp = performance.now(); const fr = async () => { await new Promise(r => requestAnimationFrame(r)); const n = performance.now(); if(n - tp > 150) slow++; tp = n; };
+      for(const t of [6, 14, 22, 30, 37, 42, 45, 46]){ set("offsetTop", t); await fr(); look(); }   // still: KEIN resize/scroll-Ereignis
+      for(let i = 0; i < 20; i++){ await fr(); look(); }
+      return {hy, slow}; }, VH - 60);
+    if(r.slow) console.log("    (Kopf beim stillen Emoji-Wechsel: Bildfolge nicht beurteilt: Rechner unter Last)");
+    else ok(r.hy.every(y => Math.abs(y - r.hy[0]) <= 1), "Emoji-Wechsel ohne Ereignis: Chat-Kopf rutscht mit der iOS-Verschiebung (Bild für Bild): "+JSON.stringify(r.hy));
+    for(let i = 0; i < 40 && (await rp(`CHKB.anim || CHKB.pend`)); i++) await page.waitForTimeout(50);
+    await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => 0}); visualViewport.dispatchEvent(new Event("resize")); visualViewport.dispatchEvent(new Event("scroll")); }, VH);
+    await page.waitForTimeout(700); }
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });
   ok(await page.evaluate(() => window.__md), "Senden-Knopf nimmt dem Feld den Fokus (Tastatur ginge zu)");
