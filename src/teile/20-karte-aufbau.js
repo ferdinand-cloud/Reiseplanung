@@ -27,7 +27,7 @@ function k2Head(){
   if(all) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\"Alle Tage – Tag wechseln\"><span class=\"k2b ab\" style=\"--dc:"+allDc()+"\"></span><b>Alle Tage</b>"+CHEV+"</button>";
   else if(d) h += "<button type=\"button\" class=\"k2f k2day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b"+yel(d)+"\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(k2DayLbl(d))+"</b>"+CHEV+"</button>";
   if(!zs && !noTrip()) h += edToggle("k2m k2pen"); // Wechsel Ansicht/Bearbeiten nur noch hier (Ferdinand 08.12.): Stift in der Ansicht, Auge beim Bearbeiten
-  h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">×</button></div>";
+  h += "<button type=\"button\" class=\"k2x\" data-act=\"k2close\" aria-label=\"Schließen\" title=\"Schließen\">"+(kv() ? SHX : "×")+"</button></div>";
   // Vergleich mit dem zuletzt geschriebenen HTML (nicht innerHTML): das Titelbild bekommt src nachträglich, sonst würde jeder Aufruf neu schreiben und laden
   if(el._k2h!==h || !el.firstChild){ el._k2h = h; el.innerHTML = h; fillPhotos(el); }
 }
