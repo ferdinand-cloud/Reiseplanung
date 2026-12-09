@@ -14,7 +14,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Lösung:** Die App schickt bei jeder Änderung ihre Liste ungelesener, nicht stummer Chats an den Service Worker (`pushBadgeSw`, Nachricht `rpBadge`, gespeichert im Cache `reiseplan-badge`). Ein Push zählt seinen Chat dazu und setzt die Zahl; der Service Worker löscht nie. Kleiner wird die Zahl nur in der App (Chat geöffnet).
 
-**Chat-Reiter in der App:** Ursache noch nicht gefunden (die Zahl unten ändert nur `chBadge()`, kleiner nur über `chMarkRead` oder die eigene Lesestelle `chread/{uid}` vom Server). Ferdinand 20:08 MEZ: nur das iPhone angemeldet (kein zweites Gerät). Ohne Nachstellung keine Vermutung als Fix: Diagnose eingebaut – „/zaehler“ im Chat senden zeigt die letzten 40 Änderungen (N neue Nachricht, B Zahl alt→neu mit Aufrufer, R als gelesen markiert, S eigene Lesestelle vom Server), v1.
+**Chat-Reiter in der App:** Ursache noch nicht gefunden (die Zahl unten ändert nur `chBadge()`, kleiner nur über `chMarkRead` oder die eigene Lesestelle `chread/{uid}` vom Server). Ferdinand 20:08 MEZ: nur das iPhone angemeldet (kein zweites Gerät). Ohne Nachstellung keine Vermutung als Fix: Diagnose eingebaut – „/zaehler“ im Chat senden zeigt die letzten 40 Änderungen (N neue Nachricht, B Zahl alt→neu mit Aufrufer, R als gelesen markiert, S eigene Lesestelle vom Server), v986.
 
 **Version:** v984. **Test:** „Zahl am App-Symbol (Punkt 6) …“.
 
