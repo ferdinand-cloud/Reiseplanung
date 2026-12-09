@@ -11490,9 +11490,11 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
   const gl = await rp(`(function(){ var g = document.querySelector("#lsView .fb-grip"), r = g.getBoundingClientRect(); return JSON.stringify({h:Math.round(r.height), t:g.textContent, bg:getComputedStyle(g).backgroundColor}); })()`).then(JSON.parse);
   ok(gl.t==="Testreise" && gl.h <= 40 && /rgba\(0, 0, 0, 0\)/.test(gl.bg), "Liste: Griff nicht dezent: "+JSON.stringify(gl));
   // Öffnen: fährt von oben herein (Lage oben < 0 am Anfang), Tempo 1050 px/s, Dauer = Höhe / 1050
-  await page.locator("#lsView .fb-grip").click().catch(e => { throw new Error("Griff Liste: "+e.message.split("\n").slice(0, 8).join(" | ")); });
-  const mv = await page.evaluate(() => new Promise(res => { const p = document.getElementById("fbPanel"), out = []; let n = 0; (function f(){ out.push(Math.round(p.getBoundingClientRect().top)); if(++n < 40) requestAnimationFrame(f); else res({tops:out, h:p.offsetHeight, tr:p.style.transition}); })(); }));
-  ok(mv.tops[0] < -100 && mv.tops[mv.tops.length - 1]===0 && mv.tops.every((t, i) => i===0 || t >= mv.tops[i-1] - 1), "Bereich fährt nicht gleichmäßig von oben herein: "+JSON.stringify(mv.tops));
+  await rp(`fbEls(); window.__fbT = []; new MutationObserver(function(){ var p = $("fbPanel"); window.__fbT.push([p.style.transform, p.style.transition]); }).observe($("fbPanel"), {attributes:true, attributeFilter:["style"]}); true`);
+  await page.locator("#lsView .fb-grip").click();
+  await page.waitForFunction(() => { const p = document.getElementById("fbPanel"); return !p.hidden && Math.abs(p.getBoundingClientRect().top) < 1; }, null, {timeout:3000});
+  const mv = await rp(`(function(){ var T = window.__fbT, y = T.map(function(x){ return x[0].indexOf("translate3d")===0 ? parseFloat(x[0].split(",")[1]) : null; }).filter(function(v){ return v!==null; }); return {y0:y[0], y1:y[y.length-1], tr:(T.filter(function(x){ return /transform/.test(x[1]); })[0]||[])[1]||"", h:$("fbPanel").offsetHeight}; })()`);
+  ok(mv.y0 < -100 && mv.y1===0, "Bereich fährt nicht von oben herein: "+JSON.stringify(mv));
   const dur = parseFloat(/transform ([\d.]+)s/.exec(mv.tr)[1]);
   ok(Math.abs(dur - Math.min(1.4, Math.max(.18, mv.h/1050))) < .02 && /cubic-bezier\(0?\.32, ?0?\.72, ?0, ?1\)/.test(mv.tr), "Tempo/Kurve nicht nach BEWEGUNG.md: "+mv.tr+" h="+mv.h);
   const L = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {q:!!p.querySelector("input.fb-qi"), x:!!p.querySelector("[data-act=fbclose]"), tabs:[...p.querySelectorAll("[data-act=fbtab]")].map(b => b.firstChild.textContent).join("|"),

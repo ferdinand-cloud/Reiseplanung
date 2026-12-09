@@ -4,14 +4,14 @@
    Reisen als waagerechte Fotokacheln (Liste: + Stöbern, Entdecken: Inspiration zuerst), die vier Knöpfe wie im Reise-Menü der Karte
    (Planer · Einstellungen · Reisechat · Ankündigen) und darunter die Darstellung. Auswahl wirkt sofort, kein „Fertig“.
    Bewegung: BEWEGUNG.md Block 2 Nr. 8 (von oben, 1050 px/s, Apple-Kurve, nach oben wegwischen). */
-var FB = {ctx:"", tab:"", q:"", busy:0};
+var FBR = {ctx:"", tab:"", q:"", busy:0};
 var FBV = 1050, FBEASE = "cubic-bezier(.32,.72,0,1)";
 function fbName(ctx){
   if(ctx==="dc"){ var tg = dcTgt(); return tg ? "Für "+dcTgtName(tg) : "Inspiration"; }
   var zs = zsOn(); if(zs===BRW) return "Stöbern"; var z = zs && S.trips[zs]; if(z) return z.name || "Ziel";
   var t = S.trips[S.cur]; return t ? t.name || "Reise" : "Reise wählen"; }
 function fbGripHTML(ctx){ var nm = fbName(ctx);
-  return "<button type=\"button\" class=\"fb-grip\" data-act=\"fbopen\" data-ctx=\""+ctx+"\" aria-haspopup=\"dialog\" aria-expanded=\""+(FB.ctx===ctx)+"\" aria-label=\"Reise und Darstellung: "+esc(nm)+"\">"+
+  return "<button type=\"button\" class=\"fb-grip\" data-act=\"fbopen\" data-ctx=\""+ctx+"\" aria-haspopup=\"dialog\" aria-expanded=\""+(FBR.ctx===ctx)+"\" aria-label=\"Reise und Darstellung: "+esc(nm)+"\">"+
     "<i class=\"fb-gb\" aria-hidden=\"true\"></i><span class=\"fb-gn\">"+esc(nm)+"</span></button>"; }
 // Reise, auf die sich Kacheln und Knöpfe beziehen
 function fbCur(ctx){ if(ctx==="dc"){ var tg = dcTgt(); return tg ? tg.id : "all"; } return zsOn() || S.cur; }
@@ -29,15 +29,15 @@ function fbSpecial(ctx, cur){
   if(ctx==="dc"){ var on = cur==="all"; return "<button type=\"button\" class=\"fb-tile fb-sp"+(on ? " on" : "")+"\" data-act=\"dcscopeset\" data-v=\"all\" aria-current=\""+on+"\"><span class=\"fb-ti\" aria-hidden=\"true\">"+ic("globe")+"</span><span class=\"fb-tn\"><b>Inspiration</b><small>aus aller Welt</small></span>"+(on ? "<i class=\"fb-ck\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
   var b = zsOn()===BRW; return "<button type=\"button\" class=\"fb-tile fb-sp"+(b ? " on" : "")+"\" data-act=\"brw\" aria-current=\""+b+"\"><span class=\"fb-ti\" aria-hidden=\"true\">"+ic("globe")+"</span><span class=\"fb-tn\"><b>Stöbern</b><small>ohne Reise</small></span>"+(b ? "<i class=\"fb-ck\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
 function fbTilesHTML(ctx){
-  var cur = fbCur(ctx), L = fbLists(ctx), q = FB.q.trim().toLowerCase(), h = "";
+  var cur = fbCur(ctx), L = fbLists(ctx), q = FBR.q.trim().toLowerCase(), h = "";
   if(q){ var seen = {};
     ["now", "z", "past", "obs"].forEach(function(k){ (L[k]||[]).forEach(function(id){ if(seen[id] || !S.trips[id] || tmFrn(id, k).indexOf(q) < 0) return; seen[id] = 1; h += fbTile(ctx, id, k, cur); }); });
     return h || "<p class=\"fb-none\">Nichts gefunden</p>"; }
-  var ids = L[FB.tab] || [];
-  if(ctx==="dc" && FB.tab==="now") h += fbSpecial(ctx, cur);
-  h += ids.map(function(id){ return fbTile(ctx, id, FB.tab, cur); }).join("");
-  if(ctx!=="dc" && FB.tab==="now" && k2()) h += fbSpecial(ctx, cur);
-  return h || "<p class=\"fb-none\">"+(FB.tab==="z" ? "Noch keine Ziele" : FB.tab==="past" ? "Noch keine vergangenen Reisen" : FB.tab==="obs" ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise")+"</p>"; }
+  var ids = L[FBR.tab] || [];
+  if(ctx==="dc" && FBR.tab==="now") h += fbSpecial(ctx, cur);
+  h += ids.map(function(id){ return fbTile(ctx, id, FBR.tab, cur); }).join("");
+  if(ctx!=="dc" && FBR.tab==="now" && k2()) h += fbSpecial(ctx, cur);
+  return h || "<p class=\"fb-none\">"+(FBR.tab==="z" ? "Noch keine Ziele" : FBR.tab==="past" ? "Noch keine vergangenen Reisen" : FBR.tab==="obs" ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise")+"</p>"; }
 function fbSeg(act, items, val){ return "<div class=\"fb-seg\" role=\"radiogroup\">"+items.map(function(x){ var on = x[0]===val;
   return "<button type=\"button\" role=\"radio\" data-act=\""+act+"\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\""+(on ? " class=\"on\"" : "")+">"+x[1]+"</button>"; }).join("")+"</div>"; }
 function fbChip(act, v, lbl, on, ico){ return "<button type=\"button\" class=\"fb-chip"+(on ? " on" : "")+"\" data-act=\""+act+"\" data-v=\""+v+"\" aria-pressed=\""+on+"\">"+(ico||"")+"<span>"+lbl+"</span></button>"; }
@@ -63,9 +63,9 @@ function fbHTML(ctx){
   var L = fbLists(ctx), TB = [["now", "Aktuell"], ["z", "Ziele"], ["past", "Vergangen"], ["obs", "Beobachtet"]], ph = "Reisen und Ziele suchen";
   var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
   var acts = fbActsHTML(ctx);
-  return "<div class=\"fb-in\"><div class=\"fb-sr\"><label class=\"fb-q\">"+SQ+"<input type=\"search\" class=\"fb-qi\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(FB.q)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
+  return "<div class=\"fb-in\"><div class=\"fb-sr\"><label class=\"fb-q\">"+SQ+"<input type=\"search\" class=\"fb-qi\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(FBR.q)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
     "<button type=\"button\" class=\"fb-x\" data-act=\"fbclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<div class=\"fb-tabs\" role=\"tablist\""+(FB.q.trim() ? " hidden" : "")+">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"fbtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===FB.tab)+"\">"+x[1]+"<small>"+(L[x[0]]||[]).length+"</small></button>"; }).join("")+"</div>"+
+    "<div class=\"fb-tabs\" role=\"tablist\""+(FBR.q.trim() ? " hidden" : "")+">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"fbtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===FBR.tab)+"\">"+x[1]+"<small>"+(L[x[0]]||[]).length+"</small></button>"; }).join("")+"</div>"+
     "<div class=\"fb-tiles\">"+fbTilesHTML(ctx)+"</div>"+(acts ? acts : "")+"<div class=\"fb-sep\" aria-hidden=\"true\"></div><div class=\"fb-view\">"+fbViewHTML(ctx)+"</div>"+
     "<i class=\"fb-pull\" aria-hidden=\"true\"></i></div>"; }
 function fbEls(){
@@ -77,16 +77,16 @@ function fbEls(){
   return {p:$("fbPanel"), d:$("fbDim")}; }
 function fbDur(h){ return Math.min(1.4, Math.max(.18, h/FBV)); }
 function fbRender(keepScroll){
-  var E = fbEls(), p = E.p; if(p.hidden || !FB.ctx) return;
+  var E = fbEls(), p = E.p; if(p.hidden || !FBR.ctx) return;
   var tl = p.querySelector(".fb-tiles"), sl = keepScroll && tl ? tl.scrollLeft : null;
-  p.innerHTML = fbHTML(FB.ctx); if(typeof fillPhotos==="function") fillPhotos(p);
+  p.innerHTML = fbHTML(FBR.ctx); if(typeof fillPhotos==="function") fillPhotos(p);
   tl = p.querySelector(".fb-tiles");
   if(sl!=null) tl.scrollLeft = sl; else { var on = tl.querySelector(".fb-tile.on"); if(on) tl.scrollLeft = Math.max(0, on.offsetLeft - 16); }
   fbGripSync(); }
-function fbGripSync(){ [].forEach.call(document.querySelectorAll(".fb-grip"), function(g){ g.setAttribute("aria-expanded", String(!!FB.ctx && g.getAttribute("data-ctx")===FB.ctx)); }); }
+function fbGripSync(){ [].forEach.call(document.querySelectorAll(".fb-grip"), function(g){ g.setAttribute("aria-expanded", String(!!FBR.ctx && g.getAttribute("data-ctx")===FBR.ctx)); }); }
 function fbOpen(ctx){
-  var E = fbEls(), p = E.p, d = E.d; if(FB.ctx===ctx && !p.hidden) return;
-  closeJpMore(); FB.ctx = ctx; FB.q = ""; FB.tab = fbTabOf(ctx, fbCur(ctx)); if(ctx==="dc" && fbCur(ctx)==="all") FB.tab = "now";
+  var E = fbEls(), p = E.p, d = E.d; if(FBR.ctx===ctx && !p.hidden) return;
+  closeJpMore(); FBR.ctx = ctx; FBR.q = ""; FBR.tab = fbTabOf(ctx, fbCur(ctx)); if(ctx==="dc" && fbCur(ctx)==="all") FBR.tab = "now";
   p.hidden = false; d.hidden = false; p.style.transition = "none"; d.style.transition = "none";
   fbRender(false);
   var h = p.offsetHeight, rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,14 +95,14 @@ function fbOpen(ctx){
   requestAnimationFrame(function(){ p.style.transition = "transform "+fbDur(h)+"s "+FBEASE; d.style.transition = "opacity .4s ease"; p.style.transform = "translate3d(0,0,0)"; d.style.opacity = "1"; });
 }
 function fbClose(now){
-  var E = fbEls(), p = E.p, d = E.d; if(p.hidden){ FB.ctx = ""; return; }
+  var E = fbEls(), p = E.p, d = E.d; if(p.hidden){ FBR.ctx = ""; return; }
   var a = document.activeElement; if(a && p.contains(a)) a.blur();
-  FB.ctx = ""; FB.q = ""; fbGripSync(); clearTimeout(FB.busy);
+  FBR.ctx = ""; FBR.q = ""; fbGripSync(); clearTimeout(FBR.busy);
   if(now || matchMedia("(prefers-reduced-motion: reduce)").matches){ p.hidden = true; d.hidden = true; p.style.transform = ""; d.style.opacity = ""; return; }
   var r = p.getBoundingClientRect(), dist = r.bottom + 12;   // von der laufenden Lage aus (Block 1 Nr. 6)
   p.style.transition = "transform "+fbDur(dist)+"s "+FBEASE; d.style.transition = "opacity .4s ease";
   p.style.transform = "translate3d(0,"+(-p.offsetHeight - 12)+"px,0)"; d.style.opacity = "0";
-  FB.busy = setTimeout(function(){ if(FB.ctx) return; p.hidden = true; d.hidden = true; p.style.transition = "none"; p.style.transform = ""; }, fbDur(dist)*1000 + 30);
+  FBR.busy = setTimeout(function(){ if(FBR.ctx) return; p.hidden = true; d.hidden = true; p.style.transition = "none"; p.style.transform = ""; }, fbDur(dist)*1000 + 30);
 }
 // Knöpfe, die eine andere Ebene öffnen (Planer, Einstellungen, Chat, Ankündigen, Stöbern): Bereich vorher ohne Bewegung zu
 var FB_AWAY = {plopen:1, plsetopen:1, rcopen:1, anopen:1, antips:1, opentrip:1, brw:1, roedit:1, roview:1};
@@ -112,15 +112,15 @@ document.addEventListener("click", function(e){
   if(a==="fbopen"){ e.stopPropagation(); fbOpen(t.getAttribute("data-ctx")); return; }
   var p = $("fbPanel"); if(!p || p.hidden || !p.contains(t)) return;
   if(a==="fbclose"){ e.stopPropagation(); fbClose(); return; }
-  if(a==="fbtab"){ e.stopPropagation(); FB.tab = t.getAttribute("data-k"); var tl = p.querySelector(".fb-tiles"); tl.innerHTML = fbTilesHTML(FB.ctx); tl.scrollLeft = 0; if(typeof fillPhotos==="function") fillPhotos(tl);
+  if(a==="fbtab"){ e.stopPropagation(); FBR.tab = t.getAttribute("data-k"); var tl = p.querySelector(".fb-tiles"); tl.innerHTML = fbTilesHTML(FBR.ctx); tl.scrollLeft = 0; if(typeof fillPhotos==="function") fillPhotos(tl);
     [].forEach.call(p.querySelectorAll("[data-act=fbtab]"), function(b){ b.setAttribute("aria-selected", String(b===t)); }); return; }
   if(FB_AWAY[a]){ fbClose(true); return; }
   // Auswahl wirkt sofort; danach Inhalt des offenen Bereichs neu (Liste/Entdecken darunter zeichnen die Aktionen selbst)
-  var ctx = FB.ctx; setTimeout(function(){ if(FB.ctx!==ctx) return; if(ctx==="ls" && lsPage) renderLs(); fbRender(true); }, 0);
+  var ctx = FBR.ctx; setTimeout(function(){ if(FBR.ctx!==ctx) return; if(ctx==="ls" && lsPage) renderLs(); fbRender(true); }, 0);
 }, true);
 document.addEventListener("input", function(e){ var q = e.target; if(!q.classList || !q.classList.contains("fb-qi")) return;
-  FB.q = q.value; var p = $("fbPanel"), tl = p.querySelector(".fb-tiles"), tb = p.querySelector(".fb-tabs");
-  tl.innerHTML = fbTilesHTML(FB.ctx); tl.scrollLeft = 0; if(tb) tb.hidden = !!FB.q.trim(); if(typeof fillPhotos==="function") fillPhotos(tl); });
+  FBR.q = q.value; var p = $("fbPanel"), tl = p.querySelector(".fb-tiles"), tb = p.querySelector(".fb-tabs");
+  tl.innerHTML = fbTilesHTML(FBR.ctx); tl.scrollLeft = 0; if(tb) tb.hidden = !!FBR.q.trim(); if(typeof fillPhotos==="function") fillPhotos(tl); });
 // Nach oben wegwischen (wie Wegwischen nach unten, Block 2 Nr. 3 gespiegelt): folgt dem Finger, Schwelle oder Schwung schließt, sonst zurückfedern
 (function(){
   var g = null;

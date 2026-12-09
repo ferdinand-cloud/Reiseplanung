@@ -14,7 +14,7 @@
 - **Bereich fährt eckig nach, Kante springt** · *falsch:* `clip-path`, `height`, `filter` oder Abstände je Bild bewegt (WebKit rechnet das auf dem Hauptfaden, `transform` läuft getrennt, beides gerät aus dem Takt) · *richtig:* nur `transform`/`opacity`, Abschneiden über einen festen Rahmen mit `overflow:hidden` → Regel 1 Nr. 5 · v952.
 - **Menü startet doppelt (läuft zweimal ein)** · *falsch:* Klasse `.fx-in` entfernt, dadurch startet die Grund-Animation neu · *richtig:* `settle()`/`unrest()` in `01-grund.js` · Test „Effekte flüssig (09.12.)“ · v921.
 - **Bewegung ruckt beim Umstellen von Dauer/Kurve** · *falsch:* Dauer nach dem ersten Bild geändert, Bewegung beginnt neu · *richtig:* `upPre` + Kurven-Rechner `bzAt`/`bzInv`, an derselben Stelle weiter → Regel 1 Nr. 6 · v921.
-- **Neue Funktion bricht einen anderen Teil (z. B. ÖPNV)** · *falsch:* Name in `26-effekte.js` doppelt vergeben (`SCH`) · *richtig:* vorher `grep -n "var NAME\|function NAME" src/teile/*.js`.
+- **Neue Funktion bricht einen anderen Teil (z. B. ÖPNV, Feedback-Formular)** · *falsch:* Name in `26-effekte.js` doppelt vergeben (`SCH`), in `27-filterbereich.js` `FB` (09.12., gehörte schon dem Feedback) · *richtig:* vorher `grep -n "var NAME\|function NAME" src/teile/*.js`.
 - **Zucken „repariert“, aber am iPhone noch da** · *falsch:* geraten · *richtig:* Bild für Bild messen (rAF-Sampler, Lage je Element, Tempo in px/ms statt px je Bild, sonst schlagen langsame Testbilder an) → Regel 1 Nr. 10.
 
 ## 2 Bereiche von unten
@@ -27,6 +27,7 @@
 - **Ortskarte springt nach schnellem Wegwischen erst hoch, dann zu** · *falsch:* nach dem Wegfahren sofort geprüft, ob der Bereich zu ist (Tipp-Schutz verzögert `renderCard` bis 380 ms nach dem Abheben) und zurückgefedert · *richtig:* unten draußen warten, bis er zu ist (`fin` in `15c-wegwischen.js`) · Test „Ortskarte klein, schnell nach unten gewischt …“ · v963.
 - **Karten-Menü springt nach dem Öffnen nach oben** · *falsch:* Hinweis (Bezirke nicht geladen) kam nach dem Öffnen in den unten verankerten Bereich und machte ihn höher · *richtig:* nach dem Öffnen nichts nachschieben, was die Höhe ändert (Hinweis entfernt) · Test „Karten-Menü öffnet ruhig …“ · v961.
 - **Karte springt beim Umschalten Suche ⇄ Gemerkt/Plan** · *falsch:* `globePad` kannte die Suche nicht · *richtig:* alle Bereiche zählen (`kvSrchTop`) · v901.
+- **Meldung (Glasinsel) liegt über/unter dem falschen Rand** · *falsch:* Ebene in einen Rahmen gepackt (`#sheetClip`), `tPlace` sah nur direkte `body`-Kinder; nur während der Fahrt gemessen · *richtig:* Ebene in `TBOT`, Rahmen in `TSKIP`, `tPlace` bei `transitionend` · Test „Meldungen: Glasinsel …“.
 
 ## 3 Seiten von rechts, Zurück, Wischen
 - **Beim Rauswischen aus dem Chat erscheint die Übersicht doppelt** · *falsch:* iOS-Zurück-Geste (wegen `pushState`) lief gleichzeitig mit dem App-Wischen · *richtig:* Rand < 24 px per `preventDefault` abfangen, auch in der Home-Bildschirm-App → Regel 3 Nr. 10 · v938.

@@ -38,7 +38,7 @@ function tShow(o){
 /* Lage: über dem untersten Bedienstreifen. Kandidaten = sichtbare, breite (≥ 40 %) Flächen, die unten anliegen (Unterkante in der unteren Hälfte,
    Oberkante unterhalb von 40 % der Höhe); darauf gestapelte breite Teile (z. B. Umschalter Suche·Gemerkt·Plan über dem Bereich) zählen mit.
    Hohe Bereiche (fast Vollbild) zählen nicht – dann liegt die Meldung über der Leiste unten. Tastatur offen: über der Tastatur. */
-var TBOT = ".ch-comp,.ag-card,.pop-card,.dp-sh,#k2dock,#kvSel,.cbn", TSKIP = "#toast,#attr,#nbEdge,#map,#chPtr,#stProbe";
+var TBOT = ".ch-comp,.ag-card,.pop-card,.dp-sh,#k2dock,#kvSel,.cbn,#sheet", TSKIP = "#toast,#attr,#nbEdge,#map,#chPtr,#stProbe,#sheetClip"; // #sheet liegt seit v952 im Rahmen #sheetClip (nicht mehr direkt unter body)
 function tPlace(){
   var el = $("toast"); if(!el || el.hidden) return;
   var vv = window.visualViewport, kb = document.body.classList.contains("kb"), H = vv ? vv.height + vv.offsetTop : innerHeight, W = innerWidth;
@@ -80,6 +80,8 @@ function tCtrl(){
       if(tTap > (el._t0 || 0) && Date.now() - tTap < 1500 && tOver().some(function(e){ return (el._ov || []).indexOf(e) < 0; })){ el.hidden = true; return; }
       tPlace(); }); })
     .observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["hidden","class"]});
+  // Bereich/Auswahl unten angekommen (#sheet im Rahmen #sheetClip seit v952, #kvSel blendet ein): Meldung an die Endlage – während der Fahrt gemessen lag sie sonst falsch
+  document.addEventListener("transitionend", function(e){ var x = e.target; if(el.hidden || !x || !x.matches || x===el) return; if(x.parentNode===document.body || x.matches(TBOT)) tPlace(); });
   window.addEventListener("resize", tPlace); if(window.visualViewport) visualViewport.addEventListener("resize", tPlace);
   // nach unten wischen schließt (folgt dem Finger, sonst zurückfedern)
   var y0 = null, dy = 0;

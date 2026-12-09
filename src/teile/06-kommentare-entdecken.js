@@ -377,7 +377,7 @@ function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
 /* ---------- Entdecken: Empfehlungen von Freunden am Reiseziel ---------- */
 var dcPage = false, dcScope = lsGet("rp-dcscope") || "here", dcSrc = /^(abos|friends|all)$/.test(lsGet("rp-dcsrc") || "") ? lsGet("rp-dcsrc") : "all", dcCat = dcCatLoad(), DC = {items:[], byKey:{}, at:0, busy:false, err:""};
 function openDcPage(){ closeMenus(); closeChPage(); closeGsPage(); closeProfile(); closeNtPage(); closeLsPage(); dcPage = true; renderDc(); $("dcView").hidden = false; navActive(); dcLoad(); }
-function closeDcPage(){ if(!dcPage) return; if(FB.ctx==="dc") fbClose(true); if(document.body.classList.contains("dcfull")) dcFs(false, true); dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
+function closeDcPage(){ if(!dcPage) return; if(FBR.ctx==="dc") fbClose(true); if(document.body.classList.contains("dcfull")) dcFs(false, true); dcPage = false; $("dcView").hidden = true; closeJpMore(); navActive(); }
 /* Entdecken live (Ferdinand 07.12.2026: Hochgeladenes ist ohne Neuladen für alle da): Abfragen bleiben als Zuhörer offen statt
    alle 2 Minuten neu zu laden. LQ[name] = {key, un, res}. Kosten: Start wie get, danach nur geänderte/neue Beiträge.
    Ist der Feed gerade nach unten gescrollt, wird erst neu gezeichnet, wenn man wieder oben ist (nichts springt beim Ansehen). */
