@@ -2132,6 +2132,8 @@ form.gnew{position:relative}
 .chview.conv.kbt .ch-conv{flex:0 0 auto;height:var(--chh,100%)}
 .chview.conv.kbt .ch-conv>.ch-head,.chview.conv.kbt .ch-pin{translate:0 var(--cht,0px)}
 .chview.conv.kbt .ch-comp{padding-bottom:8px}
+/* Caret zeichnet iOS an der Endlage, nicht mit dem transform – während des Gleitens ausblenden (v971+) */
+.chview.kbmv .ch-comp textarea,.chview.kbmv .ch-comp input{caret-color:transparent}
 body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-conv{--chhd:calc(env(safe-area-inset-top,0px) + 72px);position:relative;display:flex;flex-direction:column;height:100%;max-width:640px;width:100%;margin:0 auto;box-sizing:border-box}
 /* Kopf ohne Balken (wie Instagram): Verlauf läuft unter Leiste und Kopf durch, wird dort weich unscharf und blendet aus; Knöpfe als einzelne Glas-Kreise */
@@ -8185,3 +8187,5 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 @media (prefers-reduced-motion:reduce){.dc-vsym.show{animation-duration:.01s}}
 /* Rückblick erst ab dem Tag selbst (Ferdinand 09.12.2026, Punkt 3): zukünftige Tage ausgegraut, Antippen zeigt nur einen Hinweis */
 #catPop .dprc.off,.dkb[data-act=recap][aria-disabled=true],.rc-days button.rc-off,.rc-next.rc-off{opacity:.38}
+/* Umschaltleiste Suche · Gemerkt · Plan verschiebt sich nie (Ferdinand 09.12.2026, Punkt 1) – Tippen bleibt, iOS darf hier nichts schieben */
+#kvSel{touch-action:none}

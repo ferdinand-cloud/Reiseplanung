@@ -5286,6 +5286,47 @@ await test("Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur na
   }
 });
 
+await test("Suche groß mit Tastatur (Punkte 1+2, 09.12.): Umschaltleiste und Kopf verschieben die Seite nicht, Liste scrollt; Griff nach oben = Gummiband, Tastatur bleibt offen", async () => {
+  await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
+  await rp(`openSearch(false); true`); await page.waitForTimeout(800);
+  ok(await rp(`$("srchPop").classList.contains("kvsr")`), "Suche nicht im Bereich der Kartenansicht");
+  await rp(`setSheet("full"); true`); await page.waitForTimeout(1000);
+  const H = await page.evaluate(() => innerHeight), VH = H - 336;
+  await page.evaluate(() => { const f = document.querySelector("#srchPop input[type=search]"); f.focus(); });
+  await page.waitForTimeout(450);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(700);
+  // künstliches Ziehen (TouchEvent) – fängt die App es ab (preventDefault), kann iOS die Seite nicht verschieben
+  const drag = (sel, dy) => page.evaluate(([sel, dy]) => { const el = typeof sel==="string" ? document.querySelector(sel) : null; if(!el) return "fehlt "+sel;
+    const r = el.getBoundingClientRect(), x = r.left + Math.min(30, r.width/2), y = r.top + Math.min(12, r.height/2);
+    const mk = (yy) => new Touch({identifier:7, target:el, clientX:x, clientY:yy});
+    el.dispatchEvent(new TouchEvent("touchstart", {bubbles:true, cancelable:true, touches:[mk(y)], targetTouches:[mk(y)], changedTouches:[mk(y)]}));
+    const ev = new TouchEvent("touchmove", {bubbles:true, cancelable:true, touches:[mk(y + dy)], targetTouches:[mk(y + dy)], changedTouches:[mk(y + dy)]});
+    el.dispatchEvent(ev); el.dispatchEvent(new TouchEvent("touchend", {bubbles:true, cancelable:true, touches:[], targetTouches:[], changedTouches:[mk(y + dy)]}));
+    return ev.defaultPrevented; }, [sel, dy]);
+  ok(await drag("#kvSel", 40)===true, "Umschaltleiste: Ziehen nach unten verschiebt die Seite (nicht abgefangen)");
+  ok(await drag("#kvSel", -40)===true, "Umschaltleiste: Ziehen nach oben verschiebt die Seite (nicht abgefangen)");
+  ok(await rp(`getComputedStyle($("kvSel")).touchAction==="none"`), "Umschaltleiste ohne touch-action:none");
+  // Liste mit Inhalt, mittendrin gescrollt: Ziehen bleibt normales Scrollen
+  const L = await page.evaluate(() => { const c = document.querySelector("#sheet #body"); const f = document.createElement("div"); f.id = "kbpFill"; f.style.height = "2000px"; c.appendChild(f); c.scrollTop = 200; return c.scrollTop; });
+  ok(L > 100, "Liste scrollt im Test nicht: "+L);
+  ok(await drag("#kbpFill", 40)===false, "Liste: Scrollen mit Tastatur wird blockiert");
+  ok(await rp(`document.activeElement && document.activeElement.type==="search"`), "Tastatur (Fokus) ging beim Ziehen verloren");
+  await page.evaluate(() => { const f = document.getElementById("kbpFill"); if(f) f.remove(); });
+  // Griff nach oben: leichter Gummiband-Zug (höchstens SHRB px), Fokus bleibt; beim Loslassen zurück
+  const g = await page.evaluate(() => new Promise(res => { const gr = document.querySelector("#sheet .grab"), s = document.getElementById("sheet"), r = gr.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + 6;
+    const m0 = new DOMMatrix(getComputedStyle(s).transform).m42, pe = (t, yy) => gr.dispatchEvent(new PointerEvent(t, {bubbles:true, cancelable:true, pointerId:11, pointerType:"touch", isPrimary:true, clientX:x, clientY:yy}));
+    pe("pointerdown", y); let i = 0, out = [];
+    const f = () => { i++; pe("pointermove", y - i * 25); requestAnimationFrame(() => { out.push(new DOMMatrix(getComputedStyle(s).transform).m42); if(i < 10) f(); else { const foc = document.activeElement && document.activeElement.type==="search"; pe("pointerup", y - i * 25); setTimeout(() => res({m0, out, foc, end:new DOMMatrix(getComputedStyle(s).transform).m42}), 900); } }); };
+    f(); }));
+  const pulled = Math.max(...g.out.map(v => g.m0 - v));
+  ok(pulled > 3 && pulled <= 29, "Gummiband nach oben fehlt oder zu stark: "+JSON.stringify(g));
+  ok(g.out.every((v, k) => !k || v <= g.out[k-1] + 0.5), "Bereich zittert beim Hochziehen (Lage springt zurück): "+g.out.map(v => v.toFixed(1)).join(","));
+  ok(g.foc, "Hochziehen am Griff schließt die Tastatur");
+  ok(Math.abs(g.end - g.m0) <= 1.5, "Nach dem Loslassen nicht zurückgefedert: "+JSON.stringify(g));
+  await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+  await rp(`closeSearch(); true`);
+}, {safe:{top:47, bottom:34}});
 await test("Tastatur überall flüssig: Bereiche, Pop-ups, Foto-Kommentar, Menüs, Reise-Suche und Anmeldung setzen die Endlage nur einmal und gleiten per transform (0,5 s, Ferdinand 09.12.)", async () => {
   // REGEL TASTATUR-FLÜSSIG (docs/BEWEGUNG.md): nie Höhe/Abstand Bild für Bild ändern (jedes Bild Layout → ruckelt auf dem iPhone), sondern
   // Endlage einmal setzen und sichtbar per transform gleiten, auf und zu gleich lang wie die Tastatur (≈ 0,5 s).
@@ -10511,6 +10552,26 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
     ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && Math.abs(yEnd - (VH - 60)) <= 1, w+" mit iOS-Verschiebung: Eingabe geht nicht nur nach oben auf die Tastaturkante: "+JSON.stringify(r.ys)+" Ende "+yEnd);
     ok(r.hy.every(y => Math.abs(y - r.hy[0]) <= 1), w+" mit iOS-Verschiebung: Chat-Kopf wackelt: "+JSON.stringify(r.hy));
     ok(r.free && r.cur === r.cur2 && r.cur === VH - 60 + b + 46 && r.pan === 46, w+": iOS-Verschiebung nicht mitgenutzt (Seite zurückgesetzt, zweites Gleiten oder falsch gemerkt): "+JSON.stringify({cur:r.cur, cur2:r.cur2, free:r.free, pan:r.pan})); }
+  // 4e) Schließen aus der verschobenen Emoji-Lage (Ferdinand 09.12. 18:58: blieb auf halbem Weg stehen und sprang dann den Rest): iOS nimmt seine
+  //     Verschiebung beim Schließen selbst zurück – Eingabe fährt sichtbar nur nach unten bis zur Ruhelage, kein Halt mit Sprung
+  { const r = await page.evaluate(async ([h, H]) => { const c = document.querySelector("#chView .ch-comp"), ys = [], t0 = visualViewport.offsetTop; let slow = 0, tp = performance.now();
+      const set = (hh, t) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => hh}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => t}); };
+      const look = () => ys.push(Math.round(c.getBoundingClientRect().bottom - visualViewport.offsetTop));
+      look(); document.activeElement.blur();
+      for(let i = 1; i <= 30; i++){ await new Promise(r => requestAnimationFrame(r)); const n = performance.now(); if(n - tp > 150) slow++; tp = n; const k = Math.min(1, i / 15);
+        set(h + (H - h) * k, Math.round(t0 * (1 - k))); visualViewport.dispatchEvent(new Event("resize")); visualViewport.dispatchEvent(new Event("scroll")); look(); }
+      for(let i = 0; i < 30; i++){ await new Promise(r => requestAnimationFrame(r)); look(); }
+      return {ys, slow, t0}; }, [VH - 60, H]);
+    for(let i = 0; i < 40 && (await rp(`CHKB.anim`)); i++) await page.waitForTimeout(50);
+    const pe = await pos(); ok(Math.abs(pe.inp.b - p0.inp.b) <= 1, "Schließen aus Emoji: Eingabe nicht wieder unten: "+JSON.stringify(pe.inp)+" statt "+p0.inp.b);
+    if(r.slow) console.log("    (Schließen aus Emoji: Bildfolge nicht beurteilt: Rechner unter Last)");
+    else { const z = r.ys.findIndex(y => Math.abs(y - p0.inp.b) <= 1), seg = z > 0 ? r.ys.slice(0, z + 1) : r.ys;
+      ok(r.t0 > 0 && seg.every((y, i) => !i || y >= seg[i-1] - 1) && Math.abs(r.ys[r.ys.length-1] - p0.inp.b) <= 1, "Schließen aus Emoji: Eingabe fährt nicht gleichmäßig nach unten: "+JSON.stringify(r)); } }
+  // Schreib-Strich (Caret) während des Gleitens unsichtbar – iOS zeichnet ihn sonst schon an der Endlage über dem Feld (Ferdinand 09.12. 18:59)
+  { const c = await page.evaluate(async () => { const i = document.getElementById("chIn"); i.focus(); await new Promise(r => requestAnimationFrame(r)); return getComputedStyle(i).caretColor; });
+    for(let i = 0; i < 40 && (await rp(`CHKB.anim`)); i++) await page.waitForTimeout(50);
+    const c2 = await page.evaluate(() => getComputedStyle(document.getElementById("chIn")).caretColor);
+    ok(/rgba\(0, 0, 0, 0\)|transparent/.test(c) && !/rgba\(0, 0, 0, 0\)|transparent/.test(c2), "Caret während des Gleitens nicht ausgeblendet oder danach nicht zurück: "+c+" → "+c2); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(700);
   // 5) Senden lässt die Tastatur offen (Fokus bleibt im Feld)
   await page.evaluate(() => { const b = document.querySelector("#chView .ch-send"); const ev = new MouseEvent("mousedown", {bubbles:true, cancelable:true}); b.dispatchEvent(ev); window.__md = ev.defaultPrevented; });

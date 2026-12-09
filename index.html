@@ -2155,6 +2155,8 @@ form.gnew{position:relative}
 .chview.conv.kbt .ch-conv{flex:0 0 auto;height:var(--chh,100%)}
 .chview.conv.kbt .ch-conv>.ch-head,.chview.conv.kbt .ch-pin{translate:0 var(--cht,0px)}
 .chview.conv.kbt .ch-comp{padding-bottom:8px}
+/* Caret zeichnet iOS an der Endlage, nicht mit dem transform – während des Gleitens ausblenden (v971+) */
+.chview.kbmv .ch-comp textarea,.chview.kbmv .ch-comp input{caret-color:transparent}
 body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-conv{--chhd:calc(env(safe-area-inset-top,0px) + 72px);position:relative;display:flex;flex-direction:column;height:100%;max-width:640px;width:100%;margin:0 auto;box-sizing:border-box}
 /* Kopf ohne Balken (wie Instagram): Verlauf läuft unter Leiste und Kopf durch, wird dort weich unscharf und blendet aus; Knöpfe als einzelne Glas-Kreise */
@@ -8208,6 +8210,8 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 @media (prefers-reduced-motion:reduce){.dc-vsym.show{animation-duration:.01s}}
 /* Rückblick erst ab dem Tag selbst (Ferdinand 09.12.2026, Punkt 3): zukünftige Tage ausgegraut, Antippen zeigt nur einen Hinweis */
 #catPop .dprc.off,.dkb[data-act=recap][aria-disabled=true],.rc-days button.rc-off,.rc-next.rc-off{opacity:.38}
+/* Umschaltleiste Suche · Gemerkt · Plan verschiebt sich nie (Ferdinand 09.12.2026, Punkt 1) – Tippen bleibt, iOS darf hier nichts schieben */
+#kvSel{touch-action:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -14122,23 +14126,27 @@ function chSetH(el, h, dur, done, apply){ cancelAnimationFrame(CHKB.raf); clearT
   if(apply) apply();   // Klassen/Verschiebung (offsetTop) erst NACH der Messung ändern
   CHKB.cur = h; el.style.setProperty("--chh", Math.round(h)+"px"); if(end) box.scrollTop = box.scrollHeight;   // Endlage: einmal Layout
   var fin = function(){ all.forEach(function(x){ x.style.transition = ""; x.style.transform = ""; });
-    if(box && box.style.marginTop){ box.style.marginTop = ""; if(end) box.scrollTop = box.scrollHeight; } CHKB.anim = false; if(done) done(); };
+    if(box && box.style.marginTop){ box.style.marginTop = ""; if(end) box.scrollTop = box.scrollHeight; } CHKB.anim = false; el.classList.remove("kbmv"); if(done) done(); };
   if(!conv || !dur || reduceMotion || !all.length){ fin(); return; }
-  var t1 = vt(), b1 = all.map(function(x){ return x.getBoundingClientRect().bottom - t1; });
+  // gleiche Verschiebung vorher/nachher abziehen: ändert iOS offsetTop (z. B. Tastatur geht zu und iOS nimmt seine Verschiebung zurück), läuft das
+  // außerhalb von JavaScript gleichzeitig mit – nie per scrollTo vorwegnehmen (Ferdinand 09.12. 18:58: Schließen aus Emoji blieb stehen, sprang dann)
+  var t1 = t0, b1 = all.map(function(x){ return x.getBoundingClientRect().bottom - t1; });
   // Verlauf wird kürzer (Tastatur geht auf) und steht am Ende: oben vorübergehend verlängern, damit er mitgleiten kann, ohne oben eine Lücke zu zeigen
   if(end){ var db = b0[b0.length-1] - b1[b1.length-1]; if(db > 1){ box.style.marginTop = (-db).toFixed(1)+"px"; box.scrollTop = box.scrollHeight; b1[b1.length-1] = box.getBoundingClientRect().bottom - t1; } }
   var mv = false; all.forEach(function(x, k){ var d = b0[k] - b1[k]; if(Math.abs(d) >= 1) mv = true; x.style.transform = "translate3d(0,"+d.toFixed(1)+"px,0)"; });
   if(!mv){ fin(); return; }
   void conv.offsetWidth;
   all.forEach(function(x){ x.style.transition = "transform "+dur+"ms var(--kbease,cubic-bezier(.38,.7,.125,1))"; x.style.transform = "translate3d(0,0,0)"; });
+  // iOS zeichnet den Schreib-Strich (Caret) selbst an der Endlage und folgt keinem transform → während des Gleitens unsichtbar (Ferdinand 09.12. 18:59)
+  el.classList.add("kbmv");
   CHKB.anim = true;   // „in Bewegung“ (Abfrage alle 200 ms wartet, Tests warten darauf)
   CHKB.st = setTimeout(fin, dur + 40); }
 function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualViewport, de = document.documentElement;
   var typ = chTyping() && !!vv;
   if(!typ){ if(!CHKB.on) return; CHKB.on = false; clearTimeout(CHKB.t);
-    CHKB.pend = 0; clearTimeout(CHKB.ht); KBFREE = 0;
-    var unt = function(){ if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); de.style.removeProperty("--chtop"); document.body.classList.remove("chkb"); el.style.setProperty("--cht", "0px"); };
-    var off = function(){ if(CHKB.on) return; CHKB.cur = 0; CHKB.hk = 0; CHKB.p = 0; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); };
+    CHKB.pend = 0; clearTimeout(CHKB.ht);   // KBFREE bleibt bis zum Ende: iOS nimmt seine Verschiebung beim Schließen selbst zurück
+    var unt = function(){ de.style.removeProperty("--chtop"); document.body.classList.remove("chkb"); el.style.setProperty("--cht", "0px"); };
+    var off = function(){ if(CHKB.on) return; KBFREE = 0; if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); CHKB.cur = 0; CHKB.hk = 0; CHKB.p = 0; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); };
     // Tastatur geht zu: Eingabe gleitet mit ihr nach unten
     // Ziel = volle Höhe minus unterem Sicherheitsrand: dann steht die Eingabe am Ende genau dort, wo sie ohne Tastatur steht (kein Nachrücken)
     if(chPage && (chOpen || chNewOn) && el.classList.contains("kbt")) chSetH(el, el.clientHeight - chSafeB(), CHKBT, off, unt); else { cancelAnimationFrame(CHKB.raf); clearTimeout(CHKB.st); unt(); off(); }
@@ -16426,6 +16434,19 @@ function ensureVis(el){
 }
 (function(){ var vv = window.visualViewport, de = document.documentElement, body = document.body;
   /* Tastaturhöhe (gegen die volle Höhe ohne Tastatur, wie in updNow) */
+  /* Bei offener Tastatur lässt iOS die ganze Seite verschieben, sobald man auf einer Fläche ohne eigenes Scrollen zieht (z. B. Umschaltleiste
+     Suche · Gemerkt · Plan); sie federt zurück, und der Wächter „Seite scrollt nie“ setzt dagegen → Zittern (Ferdinand 09.12.2026, Punkte 1+2).
+     Darum: mit Tastatur wird jedes Ziehen abgefangen, das kein Inhalt selbst scrollen kann. Listen scrollen weiter, Textfelder bleiben bedienbar. */
+  var KBPAN = null;
+  function kbPanOpen(){ return isTypeField(document.activeElement) && kbHNow() > 120; }
+  function kbPanCan(t, dy){ for(var n = t; n && n.nodeType===1 && n!==document.body; n = n.parentElement){ var cs = getComputedStyle(n), oy = cs.overflowY;
+      if((oy==="auto" || oy==="scroll") && n.scrollHeight > n.clientHeight + 1){ if(dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true; return false; }
+      if(cs.overflowX!=="visible" && cs.overflowX!=="hidden" && n.scrollWidth > n.clientWidth + 1) return true; } // seitliche Leisten
+    return false; }
+  document.addEventListener("touchstart", function(e){ KBPAN = e.touches.length===1 && kbPanOpen() ? {y:e.touches[0].clientY, t:e.target} : null; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", function(e){ if(!KBPAN || !e.cancelable || e.defaultPrevented) return; if(e.touches.length!==1){ KBPAN = null; return; }
+    var t = KBPAN.t; if(isTypeField(t) && t===document.activeElement) return; // Textauswahl/Lupe im Feld
+    var dy = e.touches[0].clientY - KBPAN.y; if(!dy) return; if(!kbPanCan(t, dy)) e.preventDefault(); }, {passive:false});
   function kbHNow(){ if(!vv) return 0; var q = innerWidth > innerHeight ? 1 : 0, base = isTypeField(document.activeElement) && VVBASE[q] ? VVBASE[q] : Math.max(VVBASE[q], vv.height); return Math.max(0, Math.max(window.innerHeight, base) - vv.height); }
   /* Was sich mit der Tastatur bewegt (für kbFlip): Bereiche/Karten, ihre festen Fußzeilen, angedockte Eingaben, schwebende Menüs, Reise-Suche */
   function kbEls(ae){ var L = [], add = function(n){ if(n && L.indexOf(n) < 0) L.push(n); }, tf = ae && isTypeField(ae) && ae.closest;
@@ -24462,6 +24483,7 @@ function sheetSnap(from, vis, v){
   var c = [["min", 0], ["mid", M], ["full", F]].sort(function(a, b){ return Math.abs(vis - a[1]) - Math.abs(vis - b[1]); });
   return c[0][0];
 }
+var SHRB = 28; // Gummiband über der hohen Stufe (px, höchstens)
 (function(){
   /* Ziehen am Blatt: über Griff und Reiter (Maus/Finger) und aus der Liste heraus (Finger) */
   var g = null, raf = 0, nextY = 0, noClick = 0;
@@ -24478,7 +24500,9 @@ function sheetSnap(from, vis, v){
     if(!g) return;
     var dy = y - g.y; if(Math.abs(dy) > 10) g.moved = true;
     var now = performance.now(), dt = now - g.lt; if(dt > 0){ g.v = .7*((y - g.last)/dt) + .3*g.v; g.last = y; g.lt = now; }
-    nextY = Math.max(Math.max(0, g.hh - (sheetFullH() - g.lf)), Math.min(g.hh, g.t0 + dy)); // nur bis „fast Vollbild“, nach unten bis ganz weg
+    // nur bis „fast Vollbild“, nach unten bis ganz weg. Darüber hinaus leichter Gummiband-Zug (Ferdinand 09.12.2026: zäh, höchstens ~28 px, federt beim Loslassen zurück)
+    var top = Math.max(0, g.hh - (sheetFullH() - g.lf)), raw = g.t0 + dy;
+    nextY = raw < top ? top - SHRB * (1 - Math.exp(-(top - raw) / 90)) : Math.min(g.hh, raw);
     if(!raf) raf = requestAnimationFrame(paint);
   }
   function end(y, tapToggles){
@@ -24504,7 +24528,10 @@ function sheetSnap(from, vis, v){
   grab.addEventListener("pointermove", function(e){
     if(!g || e.pointerId!==pid) return;
     move(e.clientY);
-    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} if(typeof kbAway==="function") kbAway(sheet); } // Ziehen: Tastatur geht mit weg
+    if(g && g.moved && !g.cap){ g.cap = true; try{ grab.setPointerCapture(e.pointerId); }catch(_){} }
+    // Nur Ziehen NACH UNTEN nimmt die Tastatur mit (BEWEGUNG.md 5 Nr. 5). Nach oben bleibt sie offen: vorher ging sie auch beim Hochziehen zu,
+    // der Bereich wurde mitten im Ziehen neu gesetzt (kbFlip) → Zittern (Ferdinand 09.12.2026, Punkt 2)
+    if(g && g.moved && !g.kbz && e.clientY - g.y > 10){ g.kbz = true; if(typeof kbAway==="function") kbAway(sheet); }
   });
   function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.type==="pointercancel" ? g.last : e.clientY, !onTab); } // abgebrochen: letzte bekannte Fingerposition
   grab.addEventListener("pointerup", pend); grab.addEventListener("pointercancel", pend);
