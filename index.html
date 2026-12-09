@@ -7899,7 +7899,8 @@ img[data-ph]{transition:opacity .35s ease}
 .rn-yrs::-webkit-scrollbar{display:none}
 .rn-yr{all:unset;box-sizing:border-box;flex:0 0 auto;scroll-snap-align:center;height:40px;min-width:68px;padding:0 14px;border-radius:20px;background:var(--chip);color:var(--ink);font:500 15.5px/40px var(--f-body);text-align:center;cursor:pointer}
 .rn-yr.on{background:var(--accent);color:var(--onac,#fff)}
-.rn-isl{margin-top:12px;border-radius:16px;background:var(--pg-isl,var(--chip));overflow:hidden}
+.rn-isl{margin-top:12px;border-radius:16px;background:var(--chip);overflow:hidden}
+.rn-isl .rn-ri{background:var(--sheet)}
 .rn-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:9px 14px;cursor:pointer}
 .rn-row + .rn-row{border-top:.5px solid rgba(60,60,67,.14)}
 .rn-ri{width:34px;height:34px;border-radius:50%;flex:0 0 34px;display:grid;place-items:center;background:var(--chip);color:var(--muted)}
@@ -7919,7 +7920,7 @@ img[data-ph]{transition:opacity .35s ease}
 .rn-tree .rn-sub{position:relative;margin-left:31px;border-top:.5px solid rgba(60,60,67,.14)}
 .rn-tree .rn-sub::before{content:"";position:absolute;left:0;top:-11px;bottom:25px;width:1px;background:rgba(60,60,67,.22)}
 .rn-city{min-height:50px;padding:7px 14px 7px 29px;position:relative}
-.rn-city .rn-dot{position:absolute;left:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(60,60,67,.35);background:var(--pg-isl,var(--sheet))}
+.rn-city .rn-dot{position:absolute;left:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;box-sizing:border-box;border:1.5px solid rgba(60,60,67,.35);background:var(--sheet)}
 .rn-city .rn-rt b{font-size:15px}
 .rn-city .rn-rt small{font-size:12.5px}
 .rn-city .rn-v{font-size:14.5px}
@@ -7976,6 +7977,21 @@ img[data-ph]{transition:opacity .35s ease}
 .wm-addm button svg{width:17px;height:17px;color:var(--muted)}
 .wm-box.full .wm-add{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
 .wm-box.full .wm-addm{bottom:calc(env(safe-area-inset-bottom,0px) + 68px)}
+/* Suche, Gemerkt und Plan angeglichen (Ferdinand 09.12.2026, Suche = Maßstab):
+   - Suche rechnet mit dem festen Abstand zur Leiste (--nbs) wie das Blatt, nicht mit --nbx (fällt bei Tastatur auf 0 → Oberkante sprang 92 px runter und glitt wieder hoch).
+     Die Tastatur verlängert nur den Innenabstand unten (--shkb abzüglich dieses Abstands); Oberkante, Feld und × bleiben stehen.
+   - Kopfleiste und Auswahl bleiben bei Tastatur über dem hohen Bereich (kein Wegspringen). */
+@media (max-width:700px){
+  body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{margin-bottom:var(--nbs) !important;height:calc(var(--kvh,100dvh) - var(--kvmt,150px) - var(--nbs)) !important;max-height:none !important}
+  body.k2e.kvcap:not(.kb) #srchPop.sh-on:not(.kv-hi) > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh)*.5 - var(--nbs)) !important}
+  body.k2e.kvcap #srchPop .ag-card.srch.sh-card.sh-kb[style*="--shkb"]{padding-bottom:max(0px,calc(var(--shkb) - var(--nbs))) !important}
+  body.kvcap.srch-open.kb:not(.profopen):not(.navon):not(.mapspace) .kvtop{visibility:visible}
+}
+/* Abdunkeln nur in der hohen Stufe, bei Suche, Gemerkt und Plan gleich (Ferdinand 09.12.2026): ein Schleier #kvDim über der Karte; die Suche selbst dunkelt nicht mehr ab */
+.kvdim{position:fixed;inset:0;z-index:14;background:rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .3s ease}
+.kvdim.on{opacity:1}
+body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:transparent !important}
+@media (prefers-reduced-motion: reduce){ .kvdim{transition:none} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -16066,7 +16082,11 @@ function ensureVis(el){
     var dk = ae && isTypeField(ae) && ae.closest && ae.closest(".kbdock");
     if(kb && dk){ body.classList.add("kb-dock"); de.style.setProperty("--dkkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px"); }
     else if((!dk && !kbo) || (ae && isTypeField(ae) && !dk)){ if(KBSHUT && body.classList.contains("kb-dock")) document.querySelectorAll(".kbdock,.pv-panel").forEach(kbGl); body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // sobald die Tastatur zugeht
-    body.classList.toggle("kb-sheet", kb && !!(ae && ae.closest && ae.closest(".sheet")));
+    // Kartenansicht (kvcap): das Blatt bleibt in seiner hohen Stufe, nur der Inhalt bekommt unten Platz für die Tastatur (--kvkb) – kein Sprung unter die Statusleiste
+    var kvs = kb && body.classList.contains("kvcap") && !!(ae && ae.closest && ae.closest(".sheet"));
+    body.classList.toggle("kb-sheet", kb && !kvs && !!(ae && ae.closest && ae.closest(".sheet")));
+    var kvkb = kvs ? Math.max(0, Math.round(window.innerHeight - (typeof sheetLift==="function" ? sheetLift() : 0) - ((vv ? vv.offsetTop + vv.height : window.innerHeight)))) + "px" : "";
+    if(kvkb || !kbo){ if(de.style.getPropertyValue("--kvkb")!==kvkb){ if(kvkb) de.style.setProperty("--kvkb", kvkb); else de.style.removeProperty("--kvkb"); } }
     if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
   }
   // Bereich von unten (angedockt), in dem ein Feld liegt – gleiche Auswahl beim Antippen (kbPin) und bei jedem Abgleich (upd)
@@ -16150,7 +16170,7 @@ function ensureVis(el){
   // auch Textfelder in Pop-ups: deren Lage regelt kbPin/kbPlace (Karte knapp über der Tastatur), iOS muss nichts verschieben.
   // Nur Texteingaben – Auswahl- und Datumsfelder öffnen ihren iOS-Wähler nur beim echten Antippen.
   function textish(el){ return el.tagName==="TEXTAREA" || (el.tagName==="INPUT" && !/^(date|time|datetime-local|month|week|color|range|file|checkbox|radio|button|submit|hidden)$/.test(el.type)); }
-  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || el.classList.contains("ch-sin") || el.id==="chsIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop, .kbdock, #jpMenu, .addmenu, .tripmenu")))); }
+  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || el.classList.contains("ch-sin") || el.id==="chsIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop, .kbdock, #jpMenu, .addmenu, .tripmenu")) || (el.closest && el.closest("#sheet") && document.body.classList.contains("kvcap")))); }
   document.addEventListener("touchstart", function(e){ var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, {passive:true, capture:true});
   document.addEventListener("touchmove", function(e){ var t = e.touches[0]; if(Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true; }, {passive:true, capture:true});
   document.addEventListener("touchend", function(e){ var el = e.target;
@@ -23814,7 +23834,7 @@ function applySheet(){
   sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
   sheet.style.transitionTimingFunction = d ? EASE.sheet : "";
   sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
-  var pb = "calc("+(off+28)+"px + var(--sab))";
+  var pb = "calc("+(off+28)+"px + var(--sab) + var(--kvkb,0px))"; // --kvkb: Tastatur über dem Blatt in der Kartenansicht (09-profil upd)
   if(body.style.paddingBottom !== pb) body.style.paddingBottom = pb;
 }
 function setSheet(s, px){ if(s==="peek" && !desktop.matches) s = "min"; // nur noch zwei Höhen: die frühere kleine Stufe klappt ein
@@ -31373,9 +31393,13 @@ function kvLegMins(a, b){
   return {m:m, min:s ? Math.max(1, Math.round(s/60)) : 0};
 }
 function kvModeIco(m){ return m==="bike" ? LMBIKE : m==="walk" ? LMWALK : m==="ferry" ? LMFERRY : m==="car" ? LMCAR : LMSUB; }
+// Ferdinand 09.12.2026: Die Linie sprang beim Wechsel Suche ⇄ Gemerkt um ~9 px – bei Gemerkt/Plan ist der KI-Knopf versteckt, dann galt ein
+// geschätzter Abstand statt seiner Lage. Jetzt: Lage des KI-Knopfs (Abstand zum unteren Rand) merken und auch bei verstecktem Knopf nehmen.
+var kvAiB = 0;
 function kvSpace(){ // Platz zwischen Kopfleiste und KI-Knopf
   var t = $("kvTop"), a = $("k2ai"), H = window.innerHeight;
-  var top = t && t.offsetHeight ? t.getBoundingClientRect().bottom : 60, bot = a && a.offsetHeight ? a.getBoundingClientRect().top : H - 140;
+  if(a && a.offsetHeight && !document.body.classList.contains("kb")){ var ar = a.getBoundingClientRect(), tr = getComputedStyle(a).transform; if(!tr || tr==="none") kvAiB = Math.round(H - ar.top); }
+  var top = t && t.offsetHeight ? t.getBoundingClientRect().bottom : 60, bot = H - (kvAiB || 140);
   return {top:top, bot:bot};
 }
 function kvLineRender(){
@@ -31457,9 +31481,18 @@ function kvWhich(){ // welcher der drei Bereiche ist offen?
   if(sheetState!=="min" && !desktop.matches) return sheetTab==="wish" ? "w" : "d";
   return "";
 }
+// Tastatur für ein Feld in Suche oder Gemerkt/Plan: Bereich bleibt in der hohen Stufe, Kopfleiste und Auswahl bleiben stehen
+function kvKbIn(){ var a = document.activeElement; return !!(a && a.closest && kvCapOn() && (a.closest("#srchPop") || a.closest("#sheet"))); }
+/* Abdunkeln (Ferdinand 09.12.2026, gewählt „Nur ganz hoch abdunkeln“): halbhoch bleibt die Karte bei Suche, Gemerkt und Plan klar,
+   in der hohen Stufe liegt bei allen dreien derselbe leichte Schleier (#kvDim) über der Karte – unter Tageslinie, Kartenknöpfen, Kopfleiste und Bereich. */
+function kvDimSync(w){
+  var on = !!w && kvCapOn() && !document.body.classList.contains("profopen") && !document.body.classList.contains("navon") && (w==="s" ? $("srchPop").classList.contains("kv-hi") : sheetState==="full");
+  var d = $("kvDim"); if(!d){ if(!on) return; d = document.createElement("div"); d.id = "kvDim"; d.className = "kvdim"; d.setAttribute("aria-hidden", "true"); document.body.appendChild(d); }
+  if(d.classList.contains("on")!==on) d.classList.toggle("on", on);
+}
 function kvSelRender(){
-  var el = $("kvSel"); if(!el) return; var w = kv() ? kvWhich() : "";
-  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || bc.contains("kb") || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
+  var el = $("kvSel"); if(!el) return; var w = kv() ? kvWhich() : ""; kvDimSync(w);
+  var bc = document.body.classList, hide = !w || bc.contains("profopen") || bc.contains("navon") || (bc.contains("kb") && !kvKbIn()) || (w==="d" && tab==="trip") || !$("catPop").hidden || !$("tripPop").hidden || !$("acctPop").hidden || !$("jPop").hidden || !$("card").hidden || (w==="d" && bc.contains("sheetfull") && !bc.contains("kvcap"));
   if(document.body.classList.contains("kvsel-on")===hide) document.body.classList.toggle("kvsel-on", !hide);
   if(hide){ if(!el.hidden){ el.hidden = true; } return; }
   var canW = !zsOn() && !noTrip() && !isRO(), it = function(k, ico, lbl){ var on = w===k; return "<button type=\"button\" role=\"tab\" data-act=\"kvsel\" data-k=\""+k+"\" aria-selected=\""+on+"\" aria-label=\""+lbl+"\""+(on ? " class=\"on\"" : "")+">"+ico+(on ? "<span>"+lbl+"</span>" : "")+"</button>"; };
@@ -31652,14 +31685,18 @@ function kvPoiAt(x, y){ if(!kvBase()) return null;
 function kvRender(){ if(!kv()) return; kvCapSync(); kvTopRender(); kvBarRender(); kvLineRender(); kvSelRender(); }
 // Ferdinand 08.12. 22:15: höchste Stufe von Plan, Wunschliste und Suche = direkt unter der Auswahl, die unter der Kopfleiste schwebt (nie höher)
 function kvCapOn(){ return kv() && !desktop.matches && !quer.matches && !!$("kvTop"); }
-function kvMaxTop(){ var t = $("kvTop"), s = $("kvSel"), tb = t && t.offsetHeight ? t.getBoundingClientRect().bottom : safeTop() + 52, sh = s && s.offsetHeight ? s.offsetHeight : 52; return Math.round(tb + 8 + sh + 10); }
+// Höhe der Auswahl merken: ist sie kurz versteckt (Umschalten), galt sonst 52 statt 50 → Suche und Blatt landeten 2 px versetzt (Ferdinand 09.12.2026)
+var kvSelH = 0;
+function kvMaxTop(){ var t = $("kvTop"), s = $("kvSel"), tb = t && t.offsetHeight ? t.getBoundingClientRect().bottom : safeTop() + 52; if(s && s.offsetHeight) kvSelH = s.offsetHeight; return Math.round(tb + 8 + (kvSelH || 50) + 10); }
 function kvCapSync(){ var on = kvCapOn(), bc = document.body.classList; if(bc.contains("kvcap")!==on) bc.toggle("kvcap", on);
   // Suche und Blatt mit derselben Bildschirmhöhe rechnen (iPhone: 100dvh ≠ innerHeight → Suche saß 3 pt höher als Gemerkt/Plan)
   var vh = on ? window.innerHeight+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvh")!==vh){ if(vh) document.documentElement.style.setProperty("--kvh", vh); else document.documentElement.style.removeProperty("--kvh"); }
   var hd = on ? Math.max(.15, Math.min(.6, (window.innerHeight*.5 - kvMaxTop()) / UPV)).toFixed(3)+"s" : ""; if(document.documentElement.style.getPropertyValue("--kvhd")!==hd){ if(hd) document.documentElement.style.setProperty("--kvhd", hd); else document.documentElement.style.removeProperty("--kvhd"); } // Suche halbhoch ⇄ hoch mit Einheitsgeschwindigkeit
   var v = on ? kvMaxTop()+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvmt")!==v){ if(v) document.documentElement.style.setProperty("--kvmt", v); else document.documentElement.style.removeProperty("--kvmt"); } }
 // Suche: wer ins Feld tippt, bekommt die hohe Stufe – und behält sie bis zum Schließen (kein Springen beim Antippen von Filtern danach)
-document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); } });
+// Gemerkt/Plan genauso (Ferdinand 09.12.2026): Feld antippen = hohe Stufe; vorher sprang das Blatt bei Tastatur ganz nach oben unter die Statusleiste (kb-sheet)
+document.addEventListener("focusin", function(e){ var sp = $("srchPop"); if(kv() && e.target && e.target.tagName==="INPUT" && sp && !sp.hidden && sp.contains(e.target) && !sp.classList.contains("kv-hi")){ sp.classList.add("kv-hi"); kvLoop(); }
+  else if(kvCapOn() && isTypeField(e.target) && e.target.closest && e.target.closest("#sheet") && (sheetState==="mid" || (sheetPx && sheetState!=="min"))){ setSheet("full"); kvLoop(); } });
 function kvPlace(){ if(!kv()) return; kvCapSync(); kvLinePlace(); kvSelRender(); if(kvWhich()) kvLoop(); if(!$("kvPlan").hidden) kvPlanRender();
   var tm = $("tripMenu"); if(!tm.hidden){ var t = $("kvTop"); if(t && t.offsetHeight) tm.style.top = Math.round(t.getBoundingClientRect().bottom + 8)+"px"; } }
 document.addEventListener("click", function(e){

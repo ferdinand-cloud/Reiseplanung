@@ -10819,6 +10819,20 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   ok(await rp(`window.__ak[window.__ak.length-1]===0 && !PUSHAKT.tm`), "Beim Verlassen kein akt=0: " + await rp(`JSON.stringify(window.__ak)`));
   await page.evaluate(() => { delete document.visibilityState; });
   await rp(`pushRef = window.__rf; fbDb = window.__db3; PUSH.on = false; clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; true`);
+  // Echter push-Ablauf im Service Worker: iOS liefert bei Declarative Web Push (mutable) e.data = null und den Inhalt in
+  // e.notification (Fehler 09.12.2026: „Yovamo · Neue Nachricht“ ohne Absender/Text)
+  const pe = await page.evaluate(async (src) => {
+    const H = {}, shown = [];
+    const self = { addEventListener: (t, f) => { H[t] = f; }, registration: { scope: "https://x/app/", showNotification: (t, o) => { shown.push({ t, b: o.body, nav: o.navigate, cid: o.data && o.data.cid }); return Promise.resolve(); }, getNotifications: () => Promise.resolve([]) }, navigator: {}, clients: {}, skipWaiting: () => {} };
+    new Function("self", "caches", "fetch", src)(self, {}, () => Promise.reject());
+    const run = async (ev) => { let w; ev.waitUntil = (p) => { w = p; }; H.push(ev); await w; };
+    await run({ data: null, notification: { title: "Max in Tokio", body: "Hallo zusammen", navigate: "https://x/app/?chat=g1", data: { cid: "g1", wer: "Max", grp: 1, gname: "Tokio" } } });
+    await run({ data: { json: () => ({ title: "Lena", body: "Hi", cid: "a_b", wer: "Lena" }) } });
+    await run({ data: { json: () => { throw new Error("kaputt"); } } });
+    return shown; }, sw);
+  ok(pe[0] && pe[0].t === "Max in Tokio" && pe[0].b === "Hallo zusammen" && pe[0].cid === "g1" && /\?chat=g1$/.test(pe[0].nav), "Declarative (e.notification) nicht gelesen: " + JSON.stringify(pe[0]));
+  ok(pe[1] && pe[1].t === "Lena" && pe[1].b === "Hi", "Klassischer Push (e.data) nicht gelesen: " + JSON.stringify(pe[1]));
+  ok(pe[2] && pe[2].b === "Neue Nachricht", "Kaputter Push zeigt keine Ersatz-Mitteilung: " + JSON.stringify(pe[2]));
   // Zahl am App-Symbol = ungelesene, nicht stumme Chats
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__bd = []; window.__sab = navigator.setAppBadge; window.__cab = navigator.clearAppBadge;
     navigator.setAppBadge = function(n){ window.__bd.push(n); return Promise.resolve(); }; navigator.clearAppBadge = function(){ window.__bd.push(0); return Promise.resolve(); };
@@ -11418,7 +11432,7 @@ await test("Bewegung: Pop-up geht am Knopf auf, schließt sofort ohne Zucken, Se
   await click("#card [data-act=planpick]");
   ok(await rp(`!$("planPop").classList.contains("fx-in")`), "Bewegung trotz „Bewegung reduzieren“");
   await click("#planPop [data-act=plancancel]");
-  ok(await page.evaluate(() => document.getElementById("fxL").children.length)===0, "Kopie trotz „Bewegung reduzieren“");
+  ok(await page.evaluate(() => (document.getElementById("fxL") || {children:[]}).children.length)===0, "Kopie trotz „Bewegung reduzieren“");
 });
 
 await test("Bewegung: Foto fliegt aus dem Vorschaubild ins Vollbild und zurück, Ränder mit weichem Foto", async () => {
@@ -13780,6 +13794,54 @@ await test("Planungsmodus: kurzes Tippen auf die Karte hinterlässt keine Leucht
   const n = await page.evaluate(() => document.querySelectorAll(".lpring").length);
   ok(n===0, "Leuchtpunkte bleiben nach Tippen stehen: "+n+" "+errs.join("|"));
 });
+
+/* Ferdinand 09.12.2026 („Suche, Gemerkt und Plan angleichen“, Suche = Maßstab): (1) Abdunkeln einheitlich – halbhoch klar, hoch bei allen dreien derselbe Schleier;
+   (2) Feld antippen (Suche, Gemerkt): Bereich gleitet einmal in die hohe Stufe und bleibt dort, wenn die Tastatur kommt – kein Sprung runter/hoch, nicht unter die Statusleiste;
+   (3) Feld und × bei Suche und Gemerkt an derselben Stelle; (4) Tageslinie links bleibt beim Umschalten Suche ⇄ Gemerkt ⇄ Plan stehen. */
+await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur hoch, Feld/× gleich, Tageslinie steht, Tastatur ohne Springen)", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
+  const st = () => page.evaluate(() => { const q = s => document.querySelector(s), R = e => e ? e.getBoundingClientRect() : null, vis = e => e && e.offsetParent!==null;
+    const sp = q("#srchPop"), so = !sp.hidden, f = [...document.querySelectorAll(so ? "#srchPop .srch input" : "#body .wtop input")].filter(vis)[0];
+    const x = [...document.querySelectorAll(so ? "#srchPop .sr-x" : "#k2h .k2x")].filter(vis)[0], d = q("#kvDim");
+    return {line:Math.round(R(q("#kvLine")).top), dim:!!d && getComputedStyle(d).opacity, spBg:so ? getComputedStyle(sp).backgroundColor : "", f:f ? [Math.round(R(f).top), Math.round(R(f).height)] : null,
+      x:x ? [Math.round(R(x).left), Math.round(R(x).top), Math.round(R(x).width)] : null, card:Math.round(R(so ? sp.querySelector(".ag-card") : q("#sheet")).top)}; });
+  const z0 = await st(), seen = {};
+  await click("#kvSrch"); await page.waitForTimeout(900);
+  for (const k of ["s","w","d","s","d","w","s"]) { if (k!=="s" || seen.s) { await click('#kvSel [data-k="'+k+'"]'); await page.waitForTimeout(900); } const a = await st(); seen[k] = a;
+    ok(a.line===z0.line, "Tageslinie springt bei "+k+": "+z0.line+" → "+a.line);
+    ok(a.dim==="0" || a.dim===false, "Halbhoch abgedunkelt bei "+k+": "+a.dim);
+    ok(!a.spBg || a.spBg==="rgba(0, 0, 0, 0)", "Suche dunkelt selbst ab: "+a.spBg);
+    ok(Math.abs(a.card - seen.s.card) <= 1, "Bereich "+k+" nicht auf Höhe der Suche: "+a.card+" / "+seen.s.card); }
+  ok(seen.s.f && seen.w.f && Math.abs(seen.s.f[0] - seen.w.f[0]) <= 1 && seen.s.f[1]===seen.w.f[1], "Feld Suche/Gemerkt verschieden: "+JSON.stringify([seen.s.f, seen.w.f]));
+  ok(seen.s.x && seen.w.x && seen.s.x.every((v, i) => Math.abs(v - seen.w.x[i]) <= 1) && seen.d.x && seen.d.x.every((v, i) => Math.abs(v - seen.w.x[i]) <= 1), "× verschieden: "+JSON.stringify([seen.s.x, seen.w.x, seen.d.x]));
+  // hohe Stufe: alle drei gleich abgedunkelt
+  await rp(`$("srchPop").classList.add("kv-hi"); kvLoop(); true`); await page.waitForTimeout(900);
+  const hs = await st(); ok(hs.dim==="1", "Suche hoch nicht abgedunkelt: "+hs.dim);
+  for (const k of ["w","d"]) { await click('#kvSel [data-k="'+k+'"]'); await page.waitForTimeout(900); const a = await st();
+    ok(a.dim==="1" && Math.abs(a.card - hs.card) <= 1, k+" hoch: "+JSON.stringify(a)+" / Suche "+hs.card+" "+await rp(`[kvMaxTop(), getComputedStyle(document.documentElement).getPropertyValue("--kvmt"), sheet.offsetHeight, sheetVisible(), sheetLift(), sheet.style.transform, $("kvTop").getBoundingClientRect().bottom, $("kvSel").offsetHeight].join()`)); }
+  await rp(`setSheet("min"); true`); await page.waitForTimeout(900);
+  ok((await st()).dim==="0", "Schleier bleibt nach dem Schließen");
+  // Tastatur: Feld antippen → einmal hoch, dann steht alles (auch wenn die Tastatur erst nach dem ersten Abgleich da ist)
+  const sa = await rp(`safeTop()`);
+  for (const k of ["w","s"]) {
+    if (k==="w") await click("#kvWish"); else { await rp(`$("srchPop").classList.remove("kv-hi"); true`); await click('#kvSel [data-k="s"]'); }
+    await page.waitForTimeout(1000);
+    const fs = k==="s" ? "#srchIn" : "#wSearch";
+    await page.evaluate(fs => { window.__S = []; const f = document.querySelector(fs), t0 = performance.now(), card = () => f.closest(".ag-card") || document.getElementById("sheet");
+      (function lp(){ const s = document.getElementById("kvSel"); window.__S.push([Math.round(card().getBoundingClientRect().top), Math.round(f.getBoundingClientRect().top), s.hidden ? -1 : Math.round(s.getBoundingClientRect().top), document.body.classList.contains("kb") ? 1 : 0]); if(performance.now() - t0 < 1700) requestAnimationFrame(lp); })(); }, fs);
+    const b = await page.locator(fs).boundingBox(); await page.touchscreen.tap(b.x + 30, b.y + b.height/2);
+    await page.waitForTimeout(450);
+    await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => innerHeight - 380}); visualViewport.dispatchEvent(new Event("resize")); });
+    await page.waitForTimeout(1350);
+    const S = await page.evaluate(() => window.__S), kb = S.filter(r => r[3]), mt = await rp(`kvMaxTop()`);
+    ok(kb.length > 5, k+": Tastatur nicht erkannt");
+    ok(S.every((r, i) => !i || r[0] <= S[i-1][0] + 1), k+": Bereich springt beim Antippen/Tastatur nach unten: "+S.map(r => r[0]).filter((v, i, a) => !i || v!==a[i-1]).join(","));
+    ok(kb.every(r => Math.abs(r[0] - mt) <= 2), k+": mit Tastatur nicht in der hohen Stufe ("+mt+"): "+[...new Set(kb.map(r => r[0]))].join(","));
+    ok(kb.every(r => r[1] > sa + 40 && r[2] > 0), k+": Feld unter der Statusleiste oder Auswahl verschwindet: "+JSON.stringify(kb.slice(-1)));
+    ok(await rp(`getComputedStyle($("kvTop")).visibility==="visible"`), k+": Kopfleiste verschwindet bei Tastatur");
+    await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(700);
+  }
+}, {safe:{top:47,bottom:34}});
 
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

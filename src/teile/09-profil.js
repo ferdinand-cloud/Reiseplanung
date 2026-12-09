@@ -1181,7 +1181,11 @@ function ensureVis(el){
     var dk = ae && isTypeField(ae) && ae.closest && ae.closest(".kbdock");
     if(kb && dk){ body.classList.add("kb-dock"); de.style.setProperty("--dkkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px"); }
     else if((!dk && !kbo) || (ae && isTypeField(ae) && !dk)){ if(KBSHUT && body.classList.contains("kb-dock")) document.querySelectorAll(".kbdock,.pv-panel").forEach(kbGl); body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // sobald die Tastatur zugeht
-    body.classList.toggle("kb-sheet", kb && !!(ae && ae.closest && ae.closest(".sheet")));
+    // Kartenansicht (kvcap): das Blatt bleibt in seiner hohen Stufe, nur der Inhalt bekommt unten Platz für die Tastatur (--kvkb) – kein Sprung unter die Statusleiste
+    var kvs = kb && body.classList.contains("kvcap") && !!(ae && ae.closest && ae.closest(".sheet"));
+    body.classList.toggle("kb-sheet", kb && !kvs && !!(ae && ae.closest && ae.closest(".sheet")));
+    var kvkb = kvs ? Math.max(0, Math.round(window.innerHeight - (typeof sheetLift==="function" ? sheetLift() : 0) - ((vv ? vv.offsetTop + vv.height : window.innerHeight)))) + "px" : "";
+    if(kvkb || !kbo){ if(de.style.getPropertyValue("--kvkb")!==kvkb){ if(kvkb) de.style.setProperty("--kvkb", kvkb); else de.style.removeProperty("--kvkb"); } }
     if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
   }
   // Bereich von unten (angedockt), in dem ein Feld liegt – gleiche Auswahl beim Antippen (kbPin) und bei jedem Abgleich (upd)
@@ -1265,7 +1269,7 @@ function ensureVis(el){
   // auch Textfelder in Pop-ups: deren Lage regelt kbPin/kbPlace (Karte knapp über der Tastatur), iOS muss nichts verschieben.
   // Nur Texteingaben – Auswahl- und Datumsfelder öffnen ihren iOS-Wähler nur beim echten Antippen.
   function textish(el){ return el.tagName==="TEXTAREA" || (el.tagName==="INPUT" && !/^(date|time|datetime-local|month|week|color|range|file|checkbox|radio|button|submit|hidden)$/.test(el.type)); }
-  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || el.classList.contains("ch-sin") || el.id==="chsIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop, .kbdock, #jpMenu, .addmenu, .tripmenu")))); }
+  function mine(el){ return !!(el && isTypeField(el) && textish(el) && !el.disabled && !el.readOnly && (el.id==="chIn" || el.id==="chNewIn" || el.classList.contains("ch-sin") || el.id==="chsIn" || (el.closest && el.closest("#gate, .pop, .acctpop, .supop, .kbdock, #jpMenu, .addmenu, .tripmenu")) || (el.closest && el.closest("#sheet") && document.body.classList.contains("kvcap")))); }
   document.addEventListener("touchstart", function(e){ var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, {passive:true, capture:true});
   document.addEventListener("touchmove", function(e){ var t = e.touches[0]; if(Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true; }, {passive:true, capture:true});
   document.addEventListener("touchend", function(e){ var el = e.target;

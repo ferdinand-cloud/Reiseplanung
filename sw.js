@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v925";
+const VERSION = "reiseplan-v928";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.png", "./icons/tavi-main.png", "./icons/tavi-listen.png", "./icons/tavi-think.png", "./icons/tavi-happy.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -123,7 +123,13 @@ function pushZiel(cid) { return new URL("./" + (cid ? "?chat=" + encodeURICompon
 self.addEventListener("push", (e) => {
   const reg = self.registration;
   let d = {};
-  try { d = pushLesen(e.data ? e.data.json() : {}); } catch (err) { d = { body: "Neue Nachricht" }; }
+  // Declarative Web Push mit mutable (iOS 18.4+): e.data ist null, der vorgeschlagene Inhalt steckt in e.notification
+  // (title, body, data, navigate). Fehler 09.12.2026: nur e.data gelesen → „Yovamo · Neue Nachricht“ ohne Name/Text.
+  try {
+    const pn = e.notification;
+    if (pn && (pn.title || pn.body)) d = pushLesen({ notification: { title: pn.title, body: pn.body, data: pn.data, navigate: pn.navigate } });
+    else d = pushLesen(e.data ? e.data.json() : {});
+  } catch (err) { d = { body: "Neue Nachricht" }; }
   const cid = /^[A-Za-z0-9_-]{1,80}$/.test(String(d.cid || "")) ? d.cid : "";
   const zeigen = (m) => reg.showNotification(m.title, {
     body: m.body,

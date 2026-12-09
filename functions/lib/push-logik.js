@@ -136,6 +136,8 @@ export function nachricht(o, basis = ABSENDER) {
       lang: "de",
       dir: "auto",
       navigate: basis + (o.cid ? "?chat=" + encodeURIComponent(o.cid) : ""),
+      // tag nur zum Wiederfinden (iOS ersetzt damit nichts; getNotifications() liefert bei Declarative kein data mit)
+      tag: (o.cid ? "chat-" + o.cid : "rp") + "-" + Date.now().toString(36),
       silent: false,
       mutable: true,
       data,
