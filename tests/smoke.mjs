@@ -4968,6 +4968,8 @@ await test("Reise nachtragen: Kapsel neben Neue Reise, Name zuerst, Städte/Regi
   ok(await rp(`var r = document.querySelector("#profView .pf-tl .pf-newrow"); !!r && r.children.length===2 && r.children[0].getAttribute("data-act")==="pfnew" && r.children[1].getAttribute("data-act")==="rnopen" && /Reise nachtragen/.test(r.children[1].textContent)`), "Kapsel „Reise nachtragen“ steht nicht neben „Neue Reise“");
   ok(await rp(`[].every.call(document.querySelectorAll("#profView .pf-newrow b"), function(b){ return b.scrollWidth <= b.clientWidth + 1; })`), "Beschriftung der Kapseln abgeschnitten");
   await shot("nachtragen-profil-kapseln");
+  // neues Konto ohne Reise: auch hier nachtragen (nicht nur „Erste Reise anlegen“)
+  ok(await rp(`var s0 = S; S = fresh(); renderProfile(); var b = document.querySelector("#profView .pf-acts [data-act=rnopen]"); S = s0; renderProfile(); !!b`), "Ohne Reise fehlt „Vergangene Reise nachtragen“");
   await click("#profView .pf-newrow [data-act=rnopen]"); await page.waitForTimeout(500);
   ok(await visible("#rnPop .rn-card"), "Bereich „Reise nachtragen“ öffnet nicht");
   ok(await rp(`var l = [].map.call(document.querySelectorAll("#rnPop .rn-lb span"), function(x){ return x.textContent; }); l[0]==="Name der Reise" && l[1]==="Besuchte Städte" && l[2]==="Wann?"`), "Reihenfolge Name → Städte → Wann stimmt nicht");

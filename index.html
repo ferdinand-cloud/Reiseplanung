@@ -15888,7 +15888,7 @@ function renderProfile(){
   if(stSel.length) list = list.filter(function(id){ return pfStat[tripStatus(S.trips[id])]; });
   if(profTab==="mine" && pfCo.length && !stSel.length) h += pfPassHTML(pfCo);
   if(all0 && !list.length) h += "<p class=\"note pf-empty\">Keine Reisen mit diesem Status.</p>";
-  if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button></div>" : "");
+  if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button><button type=\"button\" class=\"btn g pf-nach0\" data-act=\"rnopen\">Vergangene Reise nachtragen</button></div>" : "");
   if(pfView()==="grid" && (list.length || (profTab==="mine" && all0))){
     h += "<div class=\"pf-grid\">";
     list.forEach(function(id){
