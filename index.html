@@ -14082,7 +14082,7 @@ function chVV(){ var el = $("chView"); if(!el) return; var vv = window.visualVie
   else if(CHKB.pend===1) z = CHKB.cur;   // iOS verschiebt gerade: Eingabe fährt von selbst mit, nur der Kopf folgt
   else if(!first && Math.abs(t - (CHKB.p || 0)) >= 1){ if(panned){ CHKB.pend = 2; wait(); z = CHKB.cur; } else { CHKB.p = t; z = h + t; inst = true; } }
   else if(first) CHKB.p = t, z = h + t;
-  if(CHKB.pend) chKbWait(160);
+  if(CHKB.pend) chKbWait(CHKB.pend===1 ? 300 : 160);   // iOS-Verschiebung läuft ~150 ms Bild für Bild: erst nach deutlicher Ruhe angleichen
   CHKB.hk = h; CHKB.hg = CHKB.got; CHKB.tl = t;
   if(CHKB.got && vv.height < CHKB.h0 - 120) chKbSave(vv.height);
   var put = function(){ el.classList.add("kbt"); document.body.classList.add("chkb");
