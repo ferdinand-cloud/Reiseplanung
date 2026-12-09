@@ -1238,9 +1238,9 @@ function aiWelcome(){ var w = AI_WELC_L[aiLage()];
     "<p class=\"ai-na\">In der aktuellen Version bin ich noch nicht verfügbar. Tipp auf einen Vorschlag, um ein Beispiel zu sehen.</p>"; }
 var AI_REPLY = "<p>Das kann ich in dieser Version leider noch nicht beantworten. Der KI-Assistent kommt mit einem der nächsten Updates – dann bekommst du hier direkt deine Antwort.</p>";
 /* Tavi (A4, Ferdinand 09.12.2026): Figur des KI-Assistenten, überall plastisch; Zustände hört zu / denkt nach / freut sich, sonst ruhig. Bilder icons/tavi*.svg (Quelle Projektdateien ki-figur/quelle/figuren.js) */
-var TAVI_IMG = "<img class=\"tavi-ic\" src=\"icons/tavi.svg\" alt=\"\" draggable=\"false\">";
+var TAVI_IMG = "<img class=\"tavi-ic\" src=\"icons/tavi.png\" alt=\"\" draggable=\"false\">";
 var aiFigT = null;
-function aiFig(st){ var f = $("aiFig"); if(!f) return; clearTimeout(aiFigT); st = st || "main"; if(f.getAttribute("data-st")!==st){ f.setAttribute("data-st", st); f.src = "icons/tavi-"+st+".svg"; }
+function aiFig(st){ var f = $("aiFig"); if(!f) return; clearTimeout(aiFigT); st = st || "main"; if(f.getAttribute("data-st")!==st){ f.setAttribute("data-st", st); f.src = "icons/tavi-"+st+".png"; }
   if(st==="happy") aiFigT = setTimeout(function(){ aiFig("main"); }, 1800); }
 var AI_KEY = "reiseplan-ki-chats";
 var aiTimer = null, aiBusy = false, aiView = "chat";
@@ -1281,7 +1281,7 @@ function aiRenderHead(){
     "<div class=\"ai-tt\"><b id=\"aiT\">Verlauf</b><small class=\"plain\">"+(aiChats.length ? aiChats.length+(aiChats.length===1?" Chat":" Chats")+" auf diesem Gerät" : "Noch keine Chats")+"</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
-  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.svg\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>KI-Assistent · Vorschau</small></div>"+
+  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.png\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>KI-Assistent · Vorschau</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"hist\" aria-label=\"Chat-Verlauf\" title=\"Verlauf\">"+AI_IC_HIST+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
