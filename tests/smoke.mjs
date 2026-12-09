@@ -1111,6 +1111,18 @@ await test("Regel BEWEGUNG.md Block 6: Leiste unten wird beim Scrollen klein und
   await fill(); const g = await run(-1); check(g, "Großwerden");
   ok(await page.evaluate(() => !document.body.classList.contains("nbsm")), "Leiste nicht groß nach Scrollen nach oben");
 }, {safe:{top:47, bottom:34}});
+await test("Regel BEWEGUNG.md Block 6 Nr. 7: Scrollen in der Tagesleiste (Fenster in der Seite) bewegt die Leiste unten nicht", async () => {
+  await seed(); await rp(`closeMenus(); setSheet("min"); true`); await page.waitForTimeout(300);
+  await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(400);
+  ok(await rp(`!$("kvPlan").hidden`), "Tagesleiste geht nicht auf");
+  await page.evaluate(() => { const sc = document.querySelector("#kvPlan .kvp"); const f = document.createElement("li"); f.style.height = "1500px"; f.id = "nbFillKv"; sc.appendChild(f); sc.style.maxHeight = "300px"; sc.style.overflowY = "auto"; });
+  await page.evaluate(() => document.body.classList.remove("nbsm"));
+  for (const y of [40, 120, 260, 400]) { await page.evaluate(y => { document.querySelector("#kvPlan .kvp").scrollTop = y; }, y); await page.waitForTimeout(60); }
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.querySelector("#kvPlan .kvp").scrollTop > 100), "Tagesleiste scrollt im Test nicht");
+  ok(await page.evaluate(() => !document.body.classList.contains("nbsm")), "Leiste unten wird beim Scrollen in der Tagesleiste klein");
+  await rp(`kvPlanClose(); true`);
+}, {safe:{top:47, bottom:34}});
 await test("Navigationsleiste unten: Liquid Glass, feine Symbole, beim Scrollen klein, Inhalt hinter der Kapsel nicht antippbar", async () => {
   await seed();
   const g = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById("tabbar")); const p = document.querySelector("#tbMap svg path");

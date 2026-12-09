@@ -31618,9 +31618,10 @@ function sbSync(){
     WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER)) return; try { w.close(el); } catch(_){} }); });
   }, true);
   // Beim Scrollen nach unten wird die Kapsel klein (body.nbsm, gleiche Größe wie bei offenem Bereich), beim Scrollen nach oben wieder groß
-  var lastY = new WeakMap();
+  // Fenster IN einer Seite (Ferdinand 09.12.2026, Punkt 6): Scrollen dort bewegt die Leiste nicht, nur ganze Seiten. Neue Fenster hier eintragen.
+  var lastY = new WeakMap(), NB_WIN = "#kvPlan,#kvLine";
   document.addEventListener("scroll", function(e){
-    var t = e.target===document ? document.scrollingElement : e.target; if(!t || t.nodeType!==1) return;
+    var t = e.target===document ? document.scrollingElement : e.target; if(!t || t.nodeType!==1 || (t.closest && t.closest(NB_WIN))) return;
     var y = t.scrollTop, p = lastY.get(t) || 0; lastY.set(t, y); // erstes Ereignis: von 0 aus gerechnet (Ereignisse kommen je Bild nur einmal)
     if(!nbOn() || document.body.classList.contains("nbo")) return;
     var d = y - p; if(Math.abs(d) < 3) return;
