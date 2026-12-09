@@ -174,8 +174,9 @@ document.addEventListener("click", function(e){ var b = e.target.closest && e.ta
   requestAnimationFrame(function(){ requestAnimationFrame(fxAfterToggle); }); }, true);
 function fxtOn(b){ return b.getAttribute("aria-pressed")==="true" || b.classList.contains("on"); }
 function fxAfterToggle(){ var f = FXT; if(!f || Date.now() - f.t > 1500) return;
-  var b = null; if(f.row){ var r = document.querySelector("[data-id=\""+f.row+"\"]:not(.flip-gone)"); b = r && r.querySelector(f.q); }
-  if(!b) b = document.querySelector(f.q) || (f.old.isConnected ? f.old : null); if(!b) return;
+  // Zeile mit derselben id kann mehrfach vorkommen (z. B. Kartenpunkt mit data-id) → die Zeile nehmen, die den Knopf enthält
+  var b = null; if(f.row){ var R = document.querySelectorAll("[data-id=\""+f.row+"\"]:not(.flip-gone)"); for(var i = 0; i < R.length && !b; i++) b = R[i].querySelector(f.q); }
+  if(!b) b = f.old.isConnected ? f.old : (f.row ? null : document.querySelector(f.q)); if(!b) return;
   var on = fxtOn(b); if(on===f.was) return; FXT = null; if(!on || reduceMotion) return;
   if(f.act==="done"){ fxCheck(b); var row = b.closest("li.st"); if(row){ var sc = row.querySelector(".stc") || row; sc.animate([{opacity:1}, {opacity:getComputedStyle(sc).opacity}], {duration:450, easing:"ease-out"}); } fxDoneParty(f.row); setTimeout(fxMilestones, 300); return; }
   fxPop(b.querySelector("svg") || b); }

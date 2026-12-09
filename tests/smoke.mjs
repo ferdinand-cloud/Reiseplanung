@@ -573,9 +573,11 @@ await test("Effekte: Abhaken – Haken zeichnet sich, Zeile gleitet an ihre Stel
   const ids = await rp(`ord(cur).filter(function(x){ var p = P(x); return p && p.k!=="slot" && p.k!=="hotel"; })`);
   ok(ids.length >= 3, "zu wenig Stopps: "+ids.length);
   const id = ids[1];
-  // Abhaken über den echten Knopf in der Zeile
+  // Abhaken über den echten Knopf in der Zeile; Köder davor: Kartenpunkt mit gleicher data-id und ein verborgener fremder Abhaken-Knopf (live: Haken fehlte)
+  await rp(`(function(){ var d = document.createElement("div"); d.id = "fxDecoy"; d.style.display = "none"; d.innerHTML = '<button data-id="${id}"></button><button data-act="done" aria-pressed="false"></button>'; document.body.insertBefore(d, document.body.firstChild); return true; })()`);
   await rp(`FXLOG.length = 0; (function(){ var b = document.querySelector('#sheet li.st[data-id="${id}"] [data-act=done]'); b.click(); return true; })()`);
   await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("check") > -1 && FXLOG.indexOf("flip-move") > -1`), null, {timeout:3000}).catch(() => {});
+  await rp(`(function(){ var d = document.getElementById("fxDecoy"); if(d) d.remove(); return true; })()`);
   const r = await rp(`(function(){ var li = document.querySelector('#sheet li.st[data-id="${id}"]'), b = li && li.querySelector("[data-act=done]"), i = b && (b.querySelector("i") || b);
     var anyMove = [].slice.call(document.querySelectorAll("#sheet li.st")).some(function(e){ return e.getAnimations().some(function(a){ return /translateY/.test(JSON.stringify(a.effect.getKeyframes())); }); });
     return {on:b && b.getAttribute("aria-pressed"), pop:FXLOG.indexOf("check") > -1 ? 1 : 0, move:anyMove || FXLOG.indexOf("flip-move") > -1, td:li ? getComputedStyle(li.querySelector(".nm") || li).textDecorationLine : ""}; })()`);
