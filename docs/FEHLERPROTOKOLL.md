@@ -5,6 +5,28 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 09.12.2026 · Leiste unten: Kleinwerden flüssig, Großwerden springt (Ferdinand 15:06 UTC)
+
+**Meldung:** Die untere Navigationsleiste wird beim Scrollen klein (nach unten) und groß (nach oben). Kleinwerden läuft weich, Großwerden springt.
+
+**Ursache (Bild für Bild gemessen, rAF-Messung der Lage von Leiste, Pille und Symbol):** Klein/groß lief als CSS-Übergang auf `max-width` (270 ↔ 440 px), `padding`, `height` und Symbolgröße, also Layout-Eigenschaften (Verstoß gegen BEWEGUNG.md Block 1 Nr. 5). Die echte Breite der Leiste endet auf dem Telefon aber bei ~362 px (Bildschirm minus Rand), nicht bei 440. Beim Großwerden ist 362 schon nach gut der Hälfte des Wegs 270→440 erreicht, und die Kurve Ruhig legt diesen Teil in den ersten Bildern zurück: Messung 270 → 311 → 349 → 362 px in drei Bildern (~50 ms), danach Stillstand. Beim Kleinwerden liegt das sichtbare Stück 362→270 dagegen im langsamen Ende der Kurve und wirkt weich. Zusätzlich sprang die Auswahl-Pille in der Höhe (38 → 44 px im ersten Bild) und lief mit eigener Feder-Kurve hinter der Breite her (ResizeObserver setzte sie jedes Bild neu).
+
+**Lösung:** Die Leiste behält immer ihre volle Größe im Layout; klein ist nur noch `transform: scale(.8)` von der Unterkante aus (0,3 s, Kurve Ruhig). Pille und Symbole skalieren mit, nichts wird nachgerechnet; Unterbrechen läuft von der sichtbaren Lage weiter. Ziehen auf der verkleinerten Leiste rechnet Bildschirm-px in Leisten-px um (`place` in 09-profil.js). Regel BEWEGUNG.md Block 6 Nr. 7. Kleine Leiste jetzt ~290 statt 270 px breit (Symbole 19 px wie vorher). Version v944.
+
+**Test:** „Regel BEWEGUNG.md Block 6: Leiste unten wird beim Scrollen klein und groß gleich flüssig …“ (beide Richtungen Bild für Bild: kein Bild mit mehr als 25 % des Wegs, Layout-Breite fest, Unterkante fest, Pille springt nicht).
+
+## 2026-12-09 · Herunterziehen: Chats zucken, in Entdecken fehlt der Kreisel manchmal
+
+**Meldung (Ferdinand, 09.12. 16:04 MEZ):** „Bei Entdecken … der Ladekreis wird nicht immer angezeigt. Bei Chats funktioniert es mit dem Runterziehen auch, aber es springt dann total, es zuckt. Das ist bei Mitteilungen nicht der Fall.“
+
+**Ursache Chats:** `chRefresh` rief für die Übersicht `chWatch()` auf. Das setzt `CH = {list:[]}` zurück und verbindet neu → `renderCh` zeichnete mitten im Ziehen kurz die leere Liste/Laden, danach kam die Liste wieder (Zucken). Dazu lief das Gleiten neuer Zeilen (FLIP in `chLsPut`) gegen die Verschiebung des Ziehens. Mitteilungen zeichnen nur neu, darum dort ruhig.
+
+**Ursache Entdecken:** Die Fotos `.dc-ph` füllen die ganze Karte (`inset:0`) und standen in der Ausnahmeliste `skip` – Ziehen auf einem Foto startete den Kreisel gar nicht, nur auf Kopf/Rand.
+
+**Lösung:** Übersicht kommt ohnehin live (onSnapshot): Ziehen verbindet nur neu, wenn keine Verbindung besteht, und zeichnet danach neu (wie Mitteilungen). Während des Ziehens kein FLIP (`!PTR.g`), ausgetauschter Inhalt springt sofort an dieselbe Lage statt von 0 herzugleiten. `.dc-ph` aus `skip` entfernt (seitliches Wischen erkennt der erste Zug). Regel in BEWEGUNG.md Block 6 ergänzt.
+
+**Version:** v943. **Test:** „Regel BEWEGUNG.md Block 6 (Nachbesserung 09.12.) …“ (schlägt mit altem Stand fehl).
+
 ## 2026-12-08 · Filter-Bereiche im Karten-Menü: Kopf als altes Band, Menü scheint durch
 
 **Meldung (Ferdinand, 08.12. 16:27, IMG_3331):** „Hier sind noch welche im falschen Design vorhanden.“ Der Kopf „Freunde auf der Karte“ sitzt als eigenes, abgesetztes Band über dem Bereich; dahinter scheint die Zeile „Auf der Karte“ des Karten-Menüs durch.
@@ -833,3 +855,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Nachtrag 12:37 (IMG_3388, ?kbdiag): Wechsel Tastatur → Emoji zittert, zurück nicht. Protokoll: vH 384 → 324, danach 250 ms lang wscroll/vscroll mit vT 14/23/6/16/5/7/0. Ursache: Das Feld gleitet per transform erst nach oben, liegt also im ersten Moment sichtbar unter der höheren Emoji-Tastatur; iOS schiebt deshalb die ganze Seite selbst hoch (offsetTop), und das Gegenrechnen --cht kämpft dagegen. Zurück (Tastatur kleiner) verdeckt nichts → kein Problem. Lösung v934: Wird die Tastatur bei offener Eingabe höher, steht der Chat sofort an der Endlage (kein Gleiten); kleiner werden gleitet weiter. Test im Chat-Tastatur-Test (4c).
 - Nachtrag 12:53 (IMG_3389, v934): Zittern bleibt, obwohl das Feld jetzt sofort über der Emoji-Tastatur steht (f276–316 bei vH 324). iOS verschiebt die Seite trotzdem (vT 11/19/14/23/4/4/0, innerHeight sinkt gleich mit). Offizieller Stand: Safari hat kein interactive-widget=resizes-content (nur im WebKit-Quellcode, Bramus 11.09.2026) und keine VirtualKeyboard-API; Standard ist visualViewport (Tastatur verkleinert nur den sichtbaren Bereich, iOS darf ihn verschieben). Ursache des Schaukelns: Die App führt jeden Zwischenwert per transform nach (--cht/--chtop), damit wandert das Feld sichtbar, iOS rechnet neu, usw. Lösung v935: Während ein Höhenwechsel bei offener Tastatur läuft (500 ms), folgt der Chat offsetTop nicht, danach einmal. ?kbdiag zeigt jetzt zusätzlich c = gesetzte Gegenverschiebung. Test 4d.
 - Nachtrag 13:29 (IMG_3390, v936): Kein „chscr“ und c0 → weder die Chat-Fläche noch die Gegenverschiebung sind es. Aber zwischendurch sY 4–5: iOS scrollt beim Wechsel die ganze SEITE ein Stück, um das Feld freizuräumen, und der Seiten-Wächter in 09-profil.js („App-Seite scrollt nie“) setzt jedes Mal sofort auf 0 zurück. iOS setzt neu an → vT/innerHeight schaukeln 11/16/5/11/8/14/4/5/0 (wscroll-Zeilen zeigen sY0, weil der Wächter vor dem Protokoll läuft). Lösung v938: Während eines Höhenwechsels bei offener Tastatur (650 ms, KBFREE) setzt der Wächter nicht zurück; danach holt chKbSettle die Seite einmal zurück und lässt den Chat dabei weich nachgleiten. ?kbdiag zeigt W (Rücksetzer Anzahl/Wert) und F (Pause aktiv).
+
+## 09.12.2026 – Rauswischen aus dem Chat: Chat-Übersicht erscheint doppelt (Ferdinand 13:31, IMG_3391)
+- Meldung: Beim Wischen aus einem Chat zurück steht links eine um ~30 % verschobene Übersicht, daneben eine zweite als Karte mit runden Ecken, darüber der Chat.
+- Ursache: Zwei Gesten gleichzeitig. Das Öffnen eines Chats legt einen Verlaufseintrag an (history.pushState, damit Safaris Zurück zur Übersicht führt). Dadurch bietet iOS am linken Rand seine eigene Zurück-Geste an: iOS schiebt sein Bild der vorigen Seite (Übersicht, um ~30 % versetzt) und die aktuelle Seite als Karte mit runden Ecken, während die App gleichzeitig ihr eigenes Chat-Rauswischen (Unterlage = Übersicht) ausführt. Das Chat-Wischen (08-chat.js) fing den Rand nicht ab; das Zurückwischen der Vollbildseiten (21-zurueckwischen.js) tat es nur im Safari-Browser, nicht in der Home-Bildschirm-App.
+- Lösung (v938): Am linken Rand (< 24 px, außer auf Knöpfen) touchstart per preventDefault abfangen (iOS 13.4+ blockiert damit die Navigationsgeste, pqina.nl „Blocking Navigation Gestures On iOS Safari“) – im Chat und auf allen Vollbildseiten, auch in der Home-Bildschirm-App. Regel in docs/BEWEGUNG.md Block 3 Nr. 10. Test „Regel BEWEGUNG.md Block 3 Nr. 10 …“.

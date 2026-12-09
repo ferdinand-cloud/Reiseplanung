@@ -1128,8 +1128,9 @@ function renderSheet(){
   if(ae && (body.contains(ae) || tp.contains(ae)) && ae.id && /INPUT|TEXTAREA/.test(ae.tagName)){ fk = {id:ae.id, v:ae.value, a:ae.selectionStart, b:ae.selectionEnd}; }
   applyRO();
   var zsv = zsOn(); document.body.classList.toggle("zsel", !!zsv);
-  body.innerHTML = zsv===BRW ? brwHTML() : zsv ? zsListHTML(zsv, "map") : noTrip() ? noTripHTML() : sheetTab==="wish" ? renderWish() : renderDay();
-  body.scrollTop = st;
+  if(typeof kvSrOn==="function" && kvSrOn()) srMount(); // Suche im Bereich (Kartenansicht): Inhalt bleibt die Suche
+  else { body.innerHTML = zsv===BRW ? brwHTML() : zsv ? zsListHTML(zsv, "map") : noTrip() ? noTripHTML() : sheetTab==="wish" ? renderWish() : renderDay();
+  body.scrollTop = st; }
   fillPhotos(body);
   // Reise-Ansicht als eigenes Fenster
   if(tab==="trip" && !pick){

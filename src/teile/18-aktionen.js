@@ -327,7 +327,7 @@ document.addEventListener("click", function(e){
   if(e.target.id==="acctPop"){ accBack(); return; }
   if(e.target.id==="suPop"){ closeSignup(); return; }
   if(e.target.id==="tripPop"){ if(!tdraft) closeTrip(); return; } // Formular: nur × oder Abbrechen schließen, ein Fehltipp verwirft keine Eingaben
-  if(e.target.id==="srchPop"){ closeSearch(); return; }
+  if(e.target.id==="srchPop"){ if(!KVSR) closeSearch(); return; }
   if(e.target.id==="jPop"){ closeJPop(); return; }
   var t = e.target.closest("[data-act],[data-tab]");
   if(!t) return;
@@ -633,6 +633,8 @@ document.addEventListener("click", function(e){
     case "pfview": lsSet("rp-pfview", t.getAttribute("data-v")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
     case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": rnAct(act, t); break;
+    case "wmselx": wmSel(""); break;
+    case "wmgo": var wgt = t.getAttribute("data-trip"); if(rspOk(wgt)){ wmSel(""); if(WMFULL) wmFull(false); rspOpen(wgt); } break;
     case "wmadd": var wa = t.closest(".wm-box"); if(wa) wa.classList.toggle("addon"); t.setAttribute("aria-expanded", wa && wa.classList.contains("addon") ? "true" : "false"); break;
     case "pfopen": var pfo2 = t.getAttribute("data-trip"); if(rspOk(pfo2)){ rspOpen(pfo2); break; } closeProfile(); var pft = t.getAttribute("data-trip"); if(S.trips[pft]){ closeSettings(); grpSel = ""; S.cur = pft; save(); closeMenus(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
     case "demo": openDemo(); break;

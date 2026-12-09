@@ -654,7 +654,8 @@ setTimeout(tbPillSync, 400); window.addEventListener("load", function(){ setTime
   var bar = $("tabbar"); if(!bar) return; var g = null, eat = 0;
   var tabs = function(){ return Array.prototype.filter.call(bar.querySelectorAll(".tb"), function(b){ return b.offsetWidth && getComputedStyle(b).visibility!=="hidden"; }); };
   var at = function(x){ var best = null, bd = 1e9; tabs().forEach(function(b){ var r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width/2 - x); if(d < bd){ bd = d; best = b; } }); return best; };
-  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), w = pill.offsetWidth || 44, L = Math.max(4, Math.min(br.width - w - 4, x - br.left - w/2));
+  // Leiste kann per transform verkleinert sein (Telefon hoch, klein): Bildschirm-px in Leisten-px umrechnen
+  var place = function(x){ var pill = $("tbPill"), br = bar.getBoundingClientRect(), bw = bar.offsetWidth || br.width, k = br.width / bw || 1, w = pill.offsetWidth || 44, L = Math.max(4, Math.min(bw - w - 4, (x - br.left) / k - w/2));
     pill.style.setProperty("--x", L+"px"); var h = at(x); tabs().forEach(function(b){ b.classList.toggle("hov", b===h); }); };
   bar.addEventListener("pointerdown", function(e){ if(e.button > 0) return; g = {x:e.clientX, id:e.pointerId, drag:false}; });
   bar.addEventListener("pointermove", function(e){ if(!g || e.pointerId!==g.id) return;
@@ -804,10 +805,12 @@ function wmCC(){ if(!WMCC){ try { WMCC = JSON.parse(lsGet("rp-cc") || "{}") || {
 function wmCKey(p){ return (+p.la).toFixed(1)+","+(+p.lo).toFixed(1); }
 function wmCountry(p){
   var C = wmCC(), k = wmCKey(p); if(C[k]) return C[k];
+  var pc = typeof wmPip==="function" ? wmPip(p) : ""; if(pc) return {c:wmCName(pc), cc:pc};   // lokal aus laender.json (09j), ohne Netz
+  if(!WMLAND && typeof wmLandLoad==="function") wmLandLoad().then(function(){ if(profOpen){ clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && !WMFULL) wmSoft(); }, 250); } }).catch(function(){});
   if(WMQ[k] || !navigator.onLine) return null; WMQ[k] = 1;
   fetch("https://photon.komoot.io/reverse?lat="+p.la+"&lon="+p.lo+"&lang=de&limit=1").then(function(r){ return r.json(); }).then(function(j){
     var pr = (j && j.features && j.features[0] || {}).properties || {}; if(!pr.country) return;
-    C[k] = {c:pr.country, cc:String(pr.countrycode||"").toUpperCase().slice(0, 2)}; lsSet("rp-cc", JSON.stringify(C)); if(profOpen){ clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && !WMFULL) renderProfile(); }, 250); }
+    C[k] = {c:pr.country, cc:String(pr.countrycode||"").toUpperCase().slice(0, 2)}; lsSet("rp-cc", JSON.stringify(C)); if(profOpen){ clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && !WMFULL) wmSoft(); }, 250); }
   }).catch(function(){});
   return null;
 }
@@ -822,7 +825,7 @@ function wmHTML(){
     "<button type=\"button\" class=\"wm-fs\" data-act=\"wmfull\" aria-pressed=\""+WMFULL+"\" aria-label=\""+(WMFULL ? "Vollbild verlassen" : "Karte im Vollbild")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+FS+"</svg></button>"+
     "<button type=\"button\" class=\"wm-add\" data-act=\"wmadd\" aria-haspopup=\"menu\" aria-expanded=\"false\" aria-label=\"Reise hinzufügen\">"+ic("plus")+"</button>"+
     "<div class=\"wm-addm\" role=\"menu\"><button type=\"button\" role=\"menuitem\" data-act=\"pfnew\">"+ic("plus")+"<span>Neue Reise</span></button><button type=\"button\" role=\"menuitem\" data-act=\"rnopen\" data-v=\"welt\">"+ic("again")+"<span>Vergangene Reise</span></button></div>"+
-    "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>besucht</span><span><i class=\"wm-d p\"></i>geplant</span><span><i class=\"wm-d z\"></i>gemerkt</span></div></div>";
+    "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>bereist</span><span><i class=\"wm-d p wm-dp\"></i>geplant</span></div></div>";
   var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+kmN(AS.km) : "–")+"</b><span>"+uLbl()+"</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";
   var YR = yrYear(); if(YR) h += "<button type=\"button\" class=\"wm-yr\" data-act=\"yrstory\" data-v=\""+YR+"\"><svg viewBox=\"0 0 12 12\" width=\"11\" height=\"11\" aria-hidden=\"true\"><path d=\"M2.5 1.2l8 4.8-8 4.8z\" fill=\"currentColor\"/></svg><span><b>Dein Reisejahr "+YR+"</b><small>Alle Reisen des Jahres als Story</small></span></button>";
   if(cn.length) h += "<div class=\"ag-grp ls-list wm-co\">"+cn.map(function(c){ return "<div class=\"ls-row\"><span class=\"ls-th wm-fl\">"+wmFlag(co[c].cc)+"</span><span class=\"ls-t\"><b>"+esc(c)+"</b><small>"+esc(co[c].n.join(", "))+"</small></span></div>"; }).join("")+"</div>";
@@ -837,35 +840,43 @@ function wmFull(on){ WMFULL = on; var b = document.querySelector("#profView .wm-
   b.classList.toggle("full", on); document.body.classList.toggle("wmfull", on);
   var fb = b.querySelector(".wm-fs"); if(fb){ fb.setAttribute("aria-pressed", on); fb.setAttribute("aria-label", on ? "Vollbild verlassen" : "Karte im Vollbild");
     fb.querySelector("svg").innerHTML = on ? "<path d=\"M8 3.5v4.5H3.5M12 3.5v4.5h4.5M8 16.5V12H3.5M12 16.5V12h4.5\"/>" : "<path d=\"M3.5 8V3.5H8M16.5 8V3.5H12M3.5 12v4.5H8M16.5 12v4.5H12\"/>"; }
-  if(PFMAP) setTimeout(function(){ try { PFMAP.resize(); } catch(e){} }, 30); }
-function wmStop(){ if(WMFULL){ WMFULL = false; document.body.classList.remove("wmfull"); } if(PFMAP){ try { PFMAP.remove(); } catch(e){} } PFMAP = null; PFMAPEL = null; }
+  if(PFMAP) setTimeout(function(){ try { PFMAP.resize(); if(GLOBE){ var z = wmGlobeZ(PFMAP.getContainer()); PFMAP.setMinZoom(z); if(!on && PFMAP.getZoom() < z + .01) PFMAP.easeTo({zoom:z, duration:0}); } } catch(e){} }, 30); }
+function wmStop(){ WMSEL = ""; if(WMFULL){ WMFULL = false; document.body.classList.remove("wmfull"); } if(PFMAP){ try { PFMAP.remove(); } catch(e){} } PFMAP = null; PFMAPEL = null; }
 function wmMount(){
   var el = $("pfMap"); if(!el || !window.maplibregl) return;
-  if(PFMAP && PFMAPEL){ el.replaceWith(PFMAPEL); try { PFMAP.resize(); } catch(e){} wmFill(); return; } // Karte beim Neuzeichnen des Profils behalten
-  var D = wmData(), all = D.vis.concat(D.cities, D.plan, D.zs);
-  var b = all.length ? all.reduce(function(a, p){ return [Math.min(a[0], p.lo), Math.min(a[1], p.la), Math.max(a[2], p.lo), Math.max(a[3], p.la)]; }, [180, 90, -180, -90]) : [-150, -50, 170, 70];
+  if(PFMAP && PFMAPEL){ el.replaceWith(PFMAPEL); try { PFMAP.resize(); } catch(e){} wmFill(); if(WMSEL) wmSel(S.trips[WMSEL] ? WMSEL : ""); return; } // Karte beim Neuzeichnen des Profils behalten (gewählte Reise bleibt gewählt)
+  // Globus wie die Hauptkarte (Entwurf A Fotokreise, 09j-weltkarte.js); ganze Kugel im Rahmen, Mitte über den Reisen
+  var L = wmTrips(), z0 = wmGlobeZ(el), c0 = wmCenter(L); WMSEL = "";
   try {
-    PFMAP = new maplibregl.Map({container:el, style:STYLE_URL, bounds:[[b[0], b[1]], [b[2], b[3]]], fitBoundsOptions:{padding:40, maxZoom:4}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:true, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
+    PFMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:c0, zoom:GLOBE ? z0 : Math.max(0, z0 - .6), minZoom:GLOBE ? z0 : 0, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:!GLOBE, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
   } catch(e){ PFMAP = null; return; }
-  PFMAPEL = el;
-  PFMAP.on("load", function(){ try { PFMAP.resize(); } catch(e){} wmFill(); });
-  PFMAP.on("click", function(e){ wmTap(e.point); });
-  WMLY.forEach(function(l){ PFMAP.on("mouseenter", l, function(){ PFMAP.getCanvas().style.cursor = "pointer"; }); PFMAP.on("mouseleave", l, function(){ PFMAP.getCanvas().style.cursor = ""; }); });
-  setTimeout(function(){ if(PFMAP) try { PFMAP.resize(); } catch(e){} }, 60);
+  PFMAPEL = el; var m = PFMAP;
+  m.on("styleimagemissing", function(e){ wmMissing(m, e.id); });
+  m.on("style.load", function(){ if(GLOBE){ try { m.setProjection({type:"globe"}); } catch(e){} try { m.setSky({"atmosphere-blend":isDark() ? .6 : 0}); } catch(e){} } });
+  m.on("load", function(){ try { m.resize(); } catch(e){} wmFill(); });
+  m.on("click", function(e){ wmTap(e.point); });
+  WMLY.forEach(function(l){ m.on("mouseenter", l, function(){ m.getCanvas().style.cursor = "pointer"; }); m.on("mouseleave", l, function(){ m.getCanvas().style.cursor = ""; }); });
+  if(!WMLAND) wmLandLoad().then(function(){ if(PFMAP===m) wmFill(); clearTimeout(wmCountry.t); wmCountry.t = setTimeout(function(){ if(profOpen && profTab==="welt" && !WMFULL) wmSoft(); }, 250); }).catch(function(){});
+  setTimeout(function(){ if(PFMAP===m) try { m.resize(); } catch(e){} }, 60);
 }
 function wmFill(){
   var m = PFMAP; if(!m || !m.isStyleLoaded || !m.isStyleLoaded()) return; var D = wmData();
   if(!m.getSource("fl")) flAddLayers(m); var fsrc = m.getSource("fl"); if(fsrc) fsrc.setData(flGeo(D.fl, function(){ return true; }));
-  [["wmz", D.zs, "#AF52DE", 4, 0], ["wmp", D.plan, "#007AFF", 5, 0], ["wmc", D.cities, "#5E9970", 7, .35], ["wmv", D.vis, "#5E9970", 3.5, .9]].forEach(function(x){
-    var src = m.getSource(x[0]); if(src){ src.setData(wmGeo(x[1])); return; }
-    m.addSource(x[0], {type:"geojson", data:wmGeo(x[1])});
-    m.addLayer({id:x[0], type:"circle", source:x[0], paint:{"circle-radius":x[3], "circle-color":x[2], "circle-opacity":x[4] || .9, "circle-stroke-color":"#fff", "circle-stroke-width":x[0]==="wmv" ? 0 : 1.5}});
-  });
+  wmLayers(m, D);
 }
 /* Punkt der Weltkarte antippen: kleines Pop-up am Punkt mit den Reisen dort; „Reise öffnen“ → Planungskarte, dorthin gezoomt */
-var WMLY = ["wmv", "wmc", "wmp", "wmz"];
+var WMLY = ["wmc", "wmv", "wmz"];
 function wmTap(pt){
   var m = PFMAP; if(!m) return; var fs = [];
+  var hc = []; try { hc = m.queryRenderedFeatures([[pt.x - 6, pt.y - 6], [pt.x + 6, pt.y + 6]], {layers:["wmc"].filter(function(l){ return m.getLayer(l); })}); } catch(e){ hc = []; }
+  if(hc.length){ var f0 = hc[0], pr = f0.properties || {};
+    if(pr.cluster || pr.point_count){ var src = m.getSource("wmt"), cc = f0.geometry.coordinates; wmSel("");
+      var go = function(z){ m.easeTo({center:cc, zoom:Math.min((z || m.getZoom() + 2) + .3, 14), duration:reduceMotion ? 0 : 650}); };
+      try { var r = src.getClusterExpansionZoom(pr.cluster_id); if(r && r.then) r.then(go).catch(function(){ go(); }); else if(typeof r==="number") go(r); else src.getClusterExpansionZoom(pr.cluster_id, function(e, z){ go(e ? 0 : z); }); } catch(e){ go(); }
+      return; }
+    if(pr.tid){ closeJpMore(); wmSel(WMSEL===pr.tid ? "" : pr.tid); return; } }
+  try { var hv = m.queryRenderedFeatures([[pt.x - 8, pt.y - 8], [pt.x + 8, pt.y + 8]], {layers:["wmv"].filter(function(l){ return m.getLayer(l); })}); if(hv.length && hv[0].properties.tid){ closeJpMore(); wmSel(hv[0].properties.tid); return; } } catch(e){}
+  if(WMSEL){ wmSel(""); return; }
   var fpr = flAt(m, pt.x, pt.y), fx = fpr && S.trips[fpr.tid], ff = fx && (fx.flights||[]).filter(function(q){ return q.id===fpr.id; })[0];
   if(ff && !m.queryRenderedFeatures([[pt.x - 10, pt.y - 10], [pt.x + 10, pt.y + 10]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}).length){ flPop(ff, fpr.tid, pt.x, pt.y, m.getContainer()); return; }
   try { fs = m.queryRenderedFeatures([[pt.x - 14, pt.y - 14], [pt.x + 14, pt.y + 14]], {layers:WMLY.filter(function(l){ return m.getLayer(l); })}); } catch(e){ fs = []; }
@@ -874,6 +885,7 @@ function wmTap(pt){
   fs.forEach(function(f){ var tid = f.properties && f.properties.tid, t = tid && S.trips[tid]; if(!t || seen[tid]) return; seen[tid] = 1;
     var c = f.geometry.coordinates; rows.push({tid:tid, t:t, lo:c[0], la:c[1], ly:f.layer.id}); });
   if(!rows.length){ closeJpMore(); return; }
+  rows = rows.filter(function(x){ return x.ly==="wmz"; }); if(!rows.length) return;   // Reisen öffnen die Glas-Karte (oben), hier nur gemerkte Ziele
   rows = rows.slice(0, 5);
   var r = m.getContainer().getBoundingClientRect(), a = $("wmAnc");
   if(!a){ a = document.createElement("i"); a.id = "wmAnc"; a.setAttribute("aria-hidden", "true"); a.style.cssText = "position:fixed;width:2px;height:2px;pointer-events:none;"; document.body.appendChild(a); }
@@ -954,6 +966,7 @@ function renderProfile(){
   // Eigenes Profil im Aufbau der fremden Profilseite (Ferdinand 07.12.2026, D1): Bild links, Name, Zahlen, Knöpfe für den Inhaber,
   // eigene Highlights, Symbol-Reiter Reisen · Tipps · Fotos · Karte. Im Reiter Reisen nur für dich: alle Reisen, Beobachtet, Ziele. Tipps/Fotos = deine veröffentlichten Orte (wie andere sie sehen).
   var cr = PROF && PROF.creator===true, me = acct.user.uid, pfCo = pfCountries(); pfmLoad();
+  if(!WMLAND) wmLandLoad().then(function(){ if(profOpen && profTab!=="welt") wmHdr(); }).catch(function(){});   // Länder ohne Netz (09j)
   var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b data-roll=\"me:"+act+":"+(v || id || "")+"\""+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
   h += "<div class=\"pf-head pfo-hd pf-me\">"+avHTML("pf-av pfo-av")+
        "<div class=\"pf-side pfo-id\"><b class=\"pfo-nm\">"+(PROF && PROF.name ? esc(PROF.name) : "Kein Benutzername")+"</b>"+
@@ -1116,6 +1129,58 @@ function openSettings(){ if(accView==="profile") accView = "s-konto"; if($("acct
   el.setAttribute("data-v", accView); el.classList.toggle("agtop", accView==="profile" || accView==="search"); el.hidden = false; document.body.classList.add("glass");
   // Freunde, Reisen, Leute suchen: Bereich von unten statt Pop-up in der Mitte (Ferdinand 08.12.2026); fährt nur beim Öffnen ein
   var BUV = /^(search|friends|trips)$/, bu = BUV.test(accView); el.classList.toggle("bupop", bu); if(bu && (wasHid || !BUV.test(prevV || "") || prevV===accView && !c0)) shIn(c1); }
+/* REGEL TASTATUR-FLÜSSIG (Ferdinand 09.12.2026, docs/BEWEGUNG.md „Tastatur“) – gilt für ALLES, was sich mit der Tastatur bewegt
+   (Bereiche von unten, Pop-ups, angedockte Eingaben, schwebende Menüs, Reise-Suche, Anmeldung; der Chat hat dieselbe Logik in chSetH):
+   1. Endlage SOFORT einmal setzen (ein Layout – iOS misst das Feld dann gleich richtig), nie Höhe/Abstand Bild für Bild.
+   2. Sichtbar nur per transform von der alten Lage auf 0 gleiten (FLIP), 0,5 s auf UND zu, Kurve wie die iPhone-Tastatur.
+   3. Läuft schon eine Bewegung, geht es von der gerade sichtbaren Lage weiter (getBoundingClientRect enthält das laufende transform).
+   4. Listen, die kürzer werden, bleiben bis zum Ende der Bewegung unten verlängert (sonst ginge über der noch fahrenden Tastatur eine
+      Lücke auf); stand die Liste am Ende, fährt ihr Inhalt mit der Eingabe hoch. Erst danach wird die Verlängerung (unsichtbar) entfernt.
+   kbFlip(Elemente, Änderung, {dur}) erledigt das für alle Stellen; Spätes (Verlängerung weg, endgültige Höhe) über kbLate(fn). */
+var KBT = 500, KBEASE = "cubic-bezier(.38,.7,.125,1)", KBLATE = null, KBRUN = {late:[], t:0, n:0};
+function kbLate(fn){ if(KBLATE) KBLATE.push(fn); else fn(); }
+// Lage ohne transform (Layout): ändert sie sich nicht, bleibt eine laufende Bewegung unberührt
+function kbLay(el){ var y = 0; for(var n = el; n; n = n.offsetParent) y += n.offsetTop; return Math.round(y)+"/"+el.offsetHeight; }
+function kbScrollers(c){ var out = []; [].forEach.call(c.querySelectorAll("*"), function(n){ if(n.clientHeight < 60 || !n.firstElementChild) return; for(var i = 0; i < out.length; i++) if(out[i].contains(n)) return;
+  var oy = getComputedStyle(n).overflowY; if(oy==="auto" || oy==="scroll") out.push(n); }); return out; }
+// .kbnow = Übergänge kurz aus (die Endlage wird sofort gesetzt, nie per transition auf Höhe/Abstand)
+// Läuft an einer Fläche gerade ein anderer Übergang (z. B. Suche halbhoch → hoch beim Antippen), bleibt er unberührt.
+function kbNow(els, on){ els.forEach(function(el){ if(on && el.getAnimations && el.getAnimations().some(function(a){ return window.CSSTransition && a instanceof CSSTransition; })) return; el.classList.toggle("kbnow", on); }); }
+function kbRunLate(){ clearTimeout(KBRUN.t); var l = KBRUN.late; KBRUN.late = []; if(!l.length) return; var e = KBRUN.els || []; kbNow(e, true); l.forEach(function(f){ try { f(); } catch(x){} }); void document.body.offsetHeight; kbNow(e, false); }
+function kbFlip(list, change, o){ o = o || {};
+  var b = document.body, els = [];
+  (list || []).forEach(function(el){ if(el && el.isConnected && els.indexOf(el) < 0 && el.getClientRects().length) els.push(el); });
+  var sc = []; els.forEach(function(el){ kbScrollers(el).forEach(function(s){ if(sc.indexOf(s) < 0 && els.indexOf(s) < 0) sc.push(s); }); });
+  var rows = []; sc.forEach(function(s){ [].forEach.call(s.children, function(r){ rows.push(r); }); });
+  var all = els.concat(rows), k0 = els.map(kbLay).concat(sc.map(function(s){ return s.clientHeight+"/"+s.scrollTop; }));
+  var r0 = all.map(function(el){ return el.getBoundingClientRect().top; }), h0 = sc.map(function(s){ return s.clientHeight; });
+  var end = sc.map(function(s){ return s.scrollHeight > s.clientHeight + 1 && s.scrollHeight - s.scrollTop - s.clientHeight < 40; });
+  var now = els.concat(sc); kbNow(now, true); var late = KBLATE = [];
+  try { change(); } finally { KBLATE = null; }
+  var k1 = els.map(kbLay).concat(sc.map(function(s){ return s.clientHeight+"/"+s.scrollTop; }));
+  var moved = k0.some(function(k, i){ return k!==k1[i]; });
+  if(!moved){ void b.offsetHeight; kbNow(now, false); late.forEach(function(f){ f(); }); return false; }   // nichts geändert: laufende Bewegung läuft weiter
+  kbRunLate(); kbNow(now, true);   // Verlängerungen der letzten Bewegung erst jetzt weg (sichtbare Lage ist schon gemessen)
+  all.forEach(function(el){ if(el._kbA){ el._kbA.cancel(); el._kbA = null; } });
+  var dur = o.dur==null ? KBT : o.dur; if(reduceMotion) dur = 0;
+  // Listen, die kürzer werden: unten verlängern, bis die Tastatur angekommen ist; stand sie am Ende, Inhalt mit hochfahren
+  if(dur) sc.forEach(function(s, i){ var d = h0[i] - s.clientHeight; if(d < 1) return; var k = els.map(kbLay).join(), mb = s.style.marginBottom, pb = s.style.paddingBottom, cpb = parseFloat(getComputedStyle(s).paddingBottom) || 0;
+    s.style.marginBottom = (-d)+"px"; if(end[i]){ s.style.paddingBottom = (cpb + d)+"px"; s.scrollTop = s.scrollHeight; }
+    if(els.map(kbLay).join()!==k || s.clientHeight < h0[i] - 1){ s.style.marginBottom = mb; s.style.paddingBottom = pb; if(end[i]) s.scrollTop = s.scrollHeight; return; }   // lässt sich nicht verlängern (keine flexible Höhe): wie es ist
+    late.push(function(){ var st = s.scrollTop; s.style.marginBottom = mb; s.style.paddingBottom = pb; s.scrollTop = st; }); });
+  else sc.forEach(function(s, i){ if(end[i]) s.scrollTop = s.scrollHeight; });
+  var r1 = all.map(function(el){ return el.getBoundingClientRect().top; });
+  void b.offsetHeight; kbNow(now, false);
+  if(!dur){ late.forEach(function(f){ f(); }); return true; }
+  KBRUN.late = KBRUN.late.concat(late); KBRUN.els = now; KBRUN.n++;
+  var d = all.map(function(el, i){ return r0[i] - r1[i]; });
+  all.forEach(function(el, i){ var di = d[i]; for(var p = el.parentElement; p; p = p.parentElement){ var j = all.indexOf(p); if(j > -1){ di -= d[j]; break; } }
+    if(Math.abs(di) < 1 || !el.animate) return;
+    var base = getComputedStyle(el).transform; base = base==="none" ? "" : " "+base;
+    el._kbA = el.animate([{transform:"translate3d(0,"+di.toFixed(1)+"px,0)"+base}, {transform:"translate3d(0,0,0)"+base}], {duration:dur, easing:KBEASE});
+    var a = el._kbA; a.onfinish = a.oncancel = function(){ if(el._kbA===a) el._kbA = null; }; });
+  KBRUN.t = setTimeout(kbRunLate, dur + 30);
+  return true; }
 /* Tastatur: alles am sichtbaren Bereich ausrichten und das aktive Feld im Blick halten */
 var KBSHUT = false;   // Tastatur geht gerade zu (Feld verlassen)
 var KBPRED = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints > 1), KBVH = [0, 0], VVBASE = [0, 0];
@@ -1145,7 +1210,31 @@ function ensureVis(el){
   if(c.scrollTo && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) c.scrollTo({top:to, behavior:"smooth"}); else c.scrollTop = to;
 }
 (function(){ var vv = window.visualViewport, de = document.documentElement, body = document.body;
-  function upd(){
+  /* Tastaturhöhe (gegen die volle Höhe ohne Tastatur, wie in updNow) */
+  function kbHNow(){ if(!vv) return 0; var q = innerWidth > innerHeight ? 1 : 0, base = isTypeField(document.activeElement) && VVBASE[q] ? VVBASE[q] : Math.max(VVBASE[q], vv.height); return Math.max(0, Math.max(window.innerHeight, base) - vv.height); }
+  /* Was sich mit der Tastatur bewegt (für kbFlip): Bereiche/Karten, ihre festen Fußzeilen, angedockte Eingaben, schwebende Menüs, Reise-Suche */
+  function kbEls(ae){ var L = [], add = function(n){ if(n && L.indexOf(n) < 0) L.push(n); }, tf = ae && isTypeField(ae) && ae.closest;
+    document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb,.kbfl").forEach(add);
+    document.querySelectorAll(".kbpin").forEach(function(ov){ add(ov._kbc); });
+    if(tf){ add(shKbCard(ae)); add(ae.closest(KBFLOAT)); var ov = ae.closest(".pop,.acctpop,.supop,.cfpop"); if(ov){ var c = ae; while(c.parentElement && c.parentElement!==ov) c = c.parentElement; if(c.parentElement===ov) add(c); } }
+    if(body.classList.contains("kb-dock") || (tf && ae.closest(".kbdock"))) document.querySelectorAll(".kbdock,.pv-panel").forEach(add);
+    var tm = document.getElementById("tripMenu"); if(tm && !tm.hidden && tm.querySelector(".tm-q")) add(tm);
+    L.slice().forEach(function(c){ c.querySelectorAll(".sh-foot,.pop-foot,.ai-foot,.jp-cmf,.tf-foot").forEach(add); });
+    return L; }
+  /* Abgleich: Endlage einmal setzen, sichtbare Bewegung per transform (kbFlip). Wird die Tastatur bei offener Eingabe HÖHER (Emoji/Genmoji):
+     sofort an die Endlage – sonst läge das Feld kurz unter der neuen Tastatur und iOS schöbe die Seite selbst (Zittern, Regel 5b). Während eines
+     Höhenwechsels folgt die Lage 0,5 s lang nicht den Zwischenwerten, mit denen iOS die Seite kurz selbst verschiebt (offsetTop, Regel 5c). */
+  var VT = 0, KBP = {h:0, ae:null, hc:0, t:0};
+  function kbSettle(){ var sy = window.scrollY || window.pageYOffset || 0; if(sy < 1) return; var L = kbEls(document.activeElement); window.scrollTo(0, 0); if(reduceMotion) return;
+    L.forEach(function(el){ for(var p = el.parentElement; p; p = p.parentElement) if(L.indexOf(p) > -1) return; if(el.animate) el.animate([{transform:"translate3d(0,"+(-sy).toFixed(1)+"px,0)"}, {transform:"translate3d(0,0,0)"}], {duration:250, easing:KBEASE}); }); }
+  function upd(){ var ae = document.activeElement, kbh = kbHNow(), open = kbh > 120 && isTypeField(ae), now = Date.now();
+    var same = open && KBP.ae===ae && KBP.h > 120, grow = same && kbh > KBP.h + 1;
+    // wie im Chat (v938): iOS scrollt beim Höhenwechsel die Seite kurz selbst – nicht dagegen arbeiten (KBFREE), danach einmal weich zurück
+    if(same && Math.abs(kbh - KBP.h) >= 1){ KBP.hc = now; KBFREE = Math.max(KBFREE, now + 650); clearTimeout(KBP.t); KBP.t = setTimeout(function(){ KBFREE = 0; kbSettle(); upd(); }, 680); }
+    VT = same && KBP.hc && now - KBP.hc < 660 ? VT : (vv ? vv.offsetTop : 0);
+    KBP.h = open ? kbh : 0; KBP.ae = open ? ae : null;
+    kbFlip(kbEls(ae), updNow, {dur:grow ? 0 : KBT}); }
+  function updNow(){
     if(vv){ de.style.setProperty("--vvh", vv.height+"px"); de.style.setProperty("--vvt", vv.offsetTop+"px"); }
     // Tastaturhöhe gegen die volle Höhe ohne Tastatur messen. Nicht nur innerHeight: iOS verkleinert innerHeight teils mit,
     // dann wäre die Differenz 0 und die Tastatur bliebe unerkannt. Grundwert = größte sichtbare Höhe ohne aktives Feld (je Ausrichtung);
@@ -1157,7 +1246,7 @@ function ensureVis(el){
     // Tastatur geht zu (Feld verlassen, kein neues): alles fährt SOFORT mit ihr nach unten, nicht erst, wenn sie ganz weg ist (Ferdinand 08.12.2026, allgemeine Regel)
     if(!(kbh > 120) || isTypeField(ae)) KBSHUT = false;
     var kbo = kbh > 120 && !KBSHUT;
-    body.classList.toggle("kb", kb); de.style.setProperty("--kbh", (kb ? Math.max(0, kbh - (vv ? vv.offsetTop : 0)) : 0)+"px");
+    body.classList.toggle("kb", kb); de.style.setProperty("--kbh", (kb ? Math.max(0, kbh - VT) : 0)+"px");
     if(kb && vv) KBVH[innerWidth > innerHeight ? 1 : 0] = vv.height;   // für die Vorhersage beim nächsten Antippen
     // iOS schiebt die ganze Seite hoch, wenn das Feld sonst unter der Tastatur läge: dann rutschen die Hauptleiste und Köpfe aus dem Bild.
     // Die App-Seite selbst scrollt nie – also sofort zurück; Pop-ups und Chat sitzen ohnehin über der Tastatur.
@@ -1167,7 +1256,7 @@ function ensureVis(el){
       // Feld verlassen: festhalten, bis die Tastatur wirklich zu ist – dann Lage und Größe in EINER Bewegung zurück
       var open = kbo, inOv = ae && ov.contains(ae) && isTypeField(ae), other = ae && isTypeField(ae) && !inOv;
       if(!card || card.parentElement!==ov || other || (!inOv && !open)){ kbMove(ov, card, function(){ ov.classList.remove("kbpin"); }); return; }
-      if(kb) kbPlace(ov, card, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
+      if(kb) kbPlace(ov, card, VT, vv ? vv.height : window.innerHeight);
     });
     // Bereich von unten mit aktivem Feld: Zustand hier (wieder) setzen, nicht nur beim Antippen. iOS fährt die Tastatur langsamer aus, als der
     // erste Abgleich nach dem Fokus kommt (320 ms) – der sah noch keine Tastatur, nahm sh-kb wieder weg, und danach fand die Schleife unten
@@ -1175,20 +1264,20 @@ function ensureVis(el){
     var sha = kb && shKbCard(ae); if(sha) sha.classList.add("sh-kb");
     document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb").forEach(function(c){
       if(kb && c.contains(ae)) c.style.setProperty("--shkb", shKbH(c, kbh)+"px");
-      else if(!kbo){ if(KBSHUT) kbGl(c); c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu, sobald die Tastatur zugeht (gleitet mit ihr)
+      else if(!kbo){ c.classList.remove("sh-kb"); c.style.removeProperty("--shkb"); } });   // zu, sobald die Tastatur zugeht (gleitet mit ihr)
     // Schwebende Menüs mit Textfeld (z. B. „Anderen Ort suchen“ in der Suche): Feld und Vorschläge immer über der Tastatur (Ferdinand 07.12.2026, allgemeine Regel)
     var fm = ae && isTypeField(ae) && ae.closest && ae.closest(KBFLOAT);
-    if(kb && fm) kbFloat(fm, vv ? vv.offsetTop : 0, vv ? vv.height : window.innerHeight);
+    if(kb && fm) kbFloat(fm, VT, vv ? vv.height : window.innerHeight);
     document.querySelectorAll(".kbfl").forEach(function(m){ if(m!==fm && !(kbo && m.contains(ae))) kbFloatOff(m); });
     if(!kbo && fm && !kb) kbFloatOff(fm);
     // Eingabebereiche, die unten an einer Vollbild-Ebene kleben (.kbdock, z. B. Kommentare in der Foto-Ansicht): Unterkante an die Tastatur
     var dk = ae && isTypeField(ae) && ae.closest && ae.closest(".kbdock");
-    if(kb && dk){ body.classList.add("kb-dock"); de.style.setProperty("--dkkb", Math.max(0, kbh - (vv ? vv.offsetTop : 0))+"px"); }
-    else if((!dk && !kbo) || (ae && isTypeField(ae) && !dk)){ if(KBSHUT && body.classList.contains("kb-dock")) document.querySelectorAll(".kbdock,.pv-panel").forEach(kbGl); body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // sobald die Tastatur zugeht
+    if(kb && dk){ body.classList.add("kb-dock"); de.style.setProperty("--dkkb", Math.max(0, kbh - VT)+"px"); }
+    else if((!dk && !kbo) || (ae && isTypeField(ae) && !dk)){ body.classList.remove("kb-dock"); de.style.removeProperty("--dkkb"); }   // sobald die Tastatur zugeht
     // Kartenansicht (kvcap): das Blatt bleibt in seiner hohen Stufe, nur der Inhalt bekommt unten Platz für die Tastatur (--kvkb) – kein Sprung unter die Statusleiste
     var kvs = kb && body.classList.contains("kvcap") && !!(ae && ae.closest && ae.closest(".sheet"));
     body.classList.toggle("kb-sheet", kb && !kvs && !!(ae && ae.closest && ae.closest(".sheet")));
-    var kvkb = kvs ? Math.max(0, Math.round(window.innerHeight - (typeof sheetLift==="function" ? sheetLift() : 0) - ((vv ? vv.offsetTop + vv.height : window.innerHeight)))) + "px" : "";
+    var kvkb = kvs ? Math.max(0, Math.round(window.innerHeight - (typeof sheetLift==="function" ? sheetLift() : 0) - ((vv ? VT + vv.height : window.innerHeight)))) + "px" : "";
     if(kvkb || !kbo){ if(de.style.getPropertyValue("--kvkb")!==kvkb){ if(kvkb) de.style.setProperty("--kvkb", kvkb); else de.style.removeProperty("--kvkb"); } }
     if(kb) setTimeout(function(){ ensureVis(document.activeElement); }, 60);
   }
@@ -1198,7 +1287,7 @@ function ensureVis(el){
   /* Wie weit die Fläche innen wachsen muss: von ihrer Unterkante (= Unterkante der Ebene) bis zur Unterkante des sichtbaren Bereichs. Gemessen statt
      angenommen: verkleinert iOS die Seite für die Tastatur selbst (fixe Ebenen enden dann schon über ihr), braucht es nichts mehr; sonst Tastaturhöhe
      abzüglich Verschiebung (offsetTop). */
-  function shKbH(c, kbh){ var vt = vv ? vv.offsetTop : 0, vb = vt + (vv ? vv.height : window.innerHeight), p = c.parentElement, est = Math.max(0, kbh - vt);
+  function shKbH(c, kbh){ var vt = VT, vb = vt + (vv ? vv.height : window.innerHeight), p = c.parentElement, est = Math.max(0, kbh - vt);
     if(!p) return est; var b = p.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0);
     return Math.round(Math.max(0, Math.min(est, b - vb))); }
   if(vv){ vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); }
@@ -1206,26 +1295,22 @@ function ensureVis(el){
   function safeTop(){ if(!satEl){ satEl = document.createElement("div"); satEl.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; body.appendChild(satEl); } return satEl.offsetHeight; }
   /* Schwebendes Menü (position:fixed, oben am Knopf) bei offener Tastatur: passt es an seiner Stelle über die Tastatur, bleibt es;
      sonst rückt es nach oben (höchstens bis unter die Statusleiste) und scrollt innen. Wächst der Inhalt (Vorschläge kommen), wird neu gerechnet. */
-  // gleitet mit der Tastatur zurück (gleiche Dauer/Kurve wie die iOS-Tastatur, --kbdur/--kbease in app.css)
-  // Element gleitet beim Zugehen der Tastatur mit ihr (Klasse kb-gl, nur kurz – andere Übergänge, z. B. Seitenwechsel, bleiben unberührt)
-  function kbGl(el){ if(!el || !el.classList) return; el.classList.add("kb-gl"); clearTimeout(el._kbgl); el._kbgl = setTimeout(function(){ el.classList.remove("kb-gl"); }, 400); }
-  function kbGlide(m, prop){ if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; m.style.transition = prop+" var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease)"; clearTimeout(m._kbg); m._kbg = setTimeout(function(){ m.style.transition = ""; }, 420); }
   function kbFloat(m, vt, vh){
     // Reise-Menü als Bereich von unten: Lage bei Tastatur regelt CSS (Suche fährt nach oben, Unterkante an der Tastatur, --kbh)
     if(m.id==="tripMenu" && body.classList.contains("k2e")) return;
     if(!m.classList.contains("kbfl")){ m.classList.add("kbfl"); m.dataset.kbt0 = parseFloat(m.style.top) || m.getBoundingClientRect().top;
       if(window.ResizeObserver && !m._kbro){ m._kbro = new ResizeObserver(function(){ if(m.classList.contains("kbfl")) upd(); }); m._kbro.observe(m.firstElementChild || m); [].forEach.call(m.children, function(c){ m._kbro.observe(c); }); } }
-    var t0 = +m.dataset.kbt0, bot = vt + vh - 10, minT = vt + safeTop() + 8;
+    var t0 = +m.dataset.kbt0, bot = vt + vh - 10, minT = vt + safeTop() + 8, h0 = m.offsetHeight;
     m.style.maxHeight = ""; var need = m.scrollHeight;
     var top = Math.max(minT, Math.min(t0, bot - need)); m.style.top = Math.round(top)+"px"; m.style.maxHeight = Math.max(120, Math.round(bot - top))+"px"; m.style.overflowY = "auto";
     // Platz reicht nicht: Feld nach oben ins Menü holen, damit darunter möglichst viele Vorschläge sichtbar sind
     var f = document.activeElement; if(f && m.contains(f) && m.scrollHeight > m.clientHeight + 1){ var fr = f.getBoundingClientRect(), mr = m.getBoundingClientRect(), want = fr.top - mr.top - 8; if(Math.abs(want) > 2) m.scrollTop += want; }
+    // wird das Menü kürzer: bis die Tastatur angekommen ist in alter Höhe lassen (unten läge sonst kurz eine Lücke über der fahrenden Tastatur)
+    var mh = m.style.maxHeight; if(KBLATE && m.offsetHeight < h0 - 1){ var ext = h0+"px"; m.style.maxHeight = ext; kbLate(function(){ if(m.style.maxHeight===ext) m.style.maxHeight = mh; }); }
   }
-  function kbFloatOff(m){ if(!m.classList.contains("kbfl")) return; m.classList.remove("kbfl"); kbGlide(m, "top"); if(m.dataset.kbt0) m.style.top = Math.round(+m.dataset.kbt0)+"px"; m.style.maxHeight = ""; m.style.overflowY = ""; delete m.dataset.kbt0; }
-  // Karte gleitet an die neue Stelle, statt zu springen
-  function kbMove(ov, card, change){ var a = card && card.parentElement===ov ? card.getBoundingClientRect().top : null; change();
-    if(a===null || !card.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-    var d = a - card.getBoundingClientRect().top; if(Math.abs(d) > 1) card.animate([{transform:"translateY("+d+"px)"}, {transform:"none"}], {duration:body.classList.contains("kb-shut") ? 250 : 240, easing:body.classList.contains("kb-shut") ? "cubic-bezier(.38,.7,.125,1)" : "cubic-bezier(.2,.8,.2,1)"}); }
+  function kbFloatOff(m){ if(!m.classList.contains("kbfl")) return; m.classList.remove("kbfl"); if(m.dataset.kbt0) m.style.top = Math.round(+m.dataset.kbt0)+"px"; m.style.maxHeight = ""; m.style.overflowY = ""; delete m.dataset.kbt0; }
+  // Karte an die neue Stelle: die sichtbare Bewegung macht kbFlip (transform, Tastatur-Tempo)
+  function kbMove(ov, card, change){ change(); }
   /* Karte bei offener Tastatur platzieren. Alles in BILDSCHIRM-Koordinaten des sichtbaren Bereichs (visualViewport):
      iOS verschiebt die Seite beim Fokus oft um offsetTop nach oben – die Karte wird um genau diesen Betrag gegengerechnet.
      Regel: passt die Karte an ihrer bisherigen Stelle über die Tastatur, bleibt sie dort. Sonst sitzt ihre Unterkante knapp über
@@ -1234,8 +1319,10 @@ function ensureVis(el){
     var top0 = +ov.dataset.pin0 || 0, bot = vh - 10, need = card.scrollHeight + card.offsetHeight - card.clientHeight, minS = safeTop() + 8;
     var S = top0 + need <= bot ? top0 : Math.max(minS, Math.min(top0, bot - need));
     var pint = Math.round(S + vt), pmax = Math.max(80, Math.round(bot - S));
-    if(Math.abs(pint - (parseFloat(ov.style.getPropertyValue("--pint")) || 0)) > 1 || Math.abs(pmax - (parseFloat(ov.style.getPropertyValue("--pmax")) || 0)) > 1)
-      kbMove(ov, card, function(){ ov.style.setProperty("--pint", pint+"px"); ov.style.setProperty("--pmax", pmax+"px"); });
+    if(Math.abs(pint - (parseFloat(ov.style.getPropertyValue("--pint")) || 0)) > 1 || Math.abs(pmax - (parseFloat(ov.style.getPropertyValue("--pmax")) || 0)) > 1){
+      var h0 = card.offsetHeight; ov.style.setProperty("--pint", pint+"px"); ov.style.setProperty("--pmax", pmax+"px");
+      // Karte wird kürzer: bis die Tastatur angekommen ist in alter Höhe lassen (keine Lücke über der fahrenden Tastatur)
+      if(KBLATE && card.offsetHeight < h0 - 1){ var ext = h0+"px"; ov.style.setProperty("--pmax", ext); kbLate(function(){ if(ov.style.getPropertyValue("--pmax")===ext) ov.style.setProperty("--pmax", pmax+"px"); }); } }
     return pmax;
   }
   // Pop-up beim Antippen eines Felds an seiner jetzigen Stelle festhalten, damit es beim Öffnen der Tastatur nicht springt
@@ -1261,9 +1348,9 @@ function ensureVis(el){
       var rel = el.getBoundingClientRect().top - card.getBoundingClientRect().top, fh = Math.min(el.offsetHeight, 140);
       var si = stickyInsets(card, el), lo = pmax - 16 - si.bot, hi = 8 + si.top;
       if(rel + fh > lo) card.scrollTop += rel + fh - lo; else if(rel < hi) card.scrollTop += rel - hi; } }
-  document.addEventListener("focusin", function(e){ if(!isTypeField(e.target)) return; KBSHUT = false; var el = e.target; kbPin(el); setTimeout(function(){ upd(); ensureVis(el); }, 320); setTimeout(function(){ ensureVis(el); }, 700); });
+  document.addEventListener("focusin", function(e){ if(!isTypeField(e.target)) return; KBSHUT = false; var el = e.target; kbFlip(kbEls(el), function(){ kbPin(el); }); setTimeout(function(){ upd(); ensureVis(el); }, 320); setTimeout(function(){ ensureVis(el); }, 700); });
   // Feld verlassen: steht danach kein Feld im Fokus (auch nicht beim Wechsel zum nächsten), geht die Tastatur zu – gleich mitfahren
-  document.addEventListener("focusout", function(){ setTimeout(function(){ if(!isTypeField(document.activeElement)){ KBSHUT = true; body.classList.add("kb-shut"); document.querySelectorAll(".sh-kb,.kbdock,.pv-panel").forEach(kbGl);   /* vor dem Abgleich: upd misst zwischendurch (erzwingt Neuberechnung), sonst sprängen z. B. Abstand zur Leiste (--nbx) und Höhe ohne Übergang */ setTimeout(function(){ body.classList.remove("kb-shut"); }, 400); } upd(); }, 0); });
+  document.addEventListener("focusout", function(){ setTimeout(function(){ if(!isTypeField(document.activeElement)){ KBSHUT = true; } upd(); }, 0); });
   upd(); })();
 /* Felder auf der Anmeldeseite und die Chat-Eingabe selbst fokussieren, ohne dass iOS die Seite verschiebt. Gemessen am iPhone
    (?kbdiag): beim Wechsel E-Mail → Passwort schob iOS die Seite um 48 pt hoch (innerHeight 714→666, offsetTop 48) und 30 ms später
@@ -1441,28 +1528,40 @@ function giFit(vis, shrinkOnly){
   if(shrinkOnly && g.dataset.giBot!=null && bot >= +g.dataset.giBot) return;
   g.dataset.giBot = bot; g.style.setProperty("--gi-kbart", a+"px"); g.classList.toggle("gi-kb0", !a); g.classList.toggle("gi-kbh", noHead);
 }
-var giFlipT = null;
-function giFlipEnd(g){ clearTimeout(giFlipT); giFlipT = null; [].forEach.call(g.querySelectorAll(".gi-logo, .gi-head h1"), function(el){ el.style.transition = el.style.transform = el.style.transformOrigin = ""; }); }
+/* Anmeldung mit Tastatur (REGEL TASTATUR-FLÜSSIG): Endlage (kleineres Bild, Logo + Name als Zeile, Felder höher) wird sofort einmal gesetzt,
+   sichtbar gleitet alles nur per transform aus der alten Lage – Bild und Hintergrund schrumpfen per scale von oben, Logo/Name/Felder per
+   translate, 0,5 s, Kurve der iPhone-Tastatur. Keine Übergänge auf Höhe/Abstand mehr (die liefen Bild für Bild über das Layout).
+   Der Name wird nur verschoben, nie skaliert; WAAPI hinterlässt keine Inline-Stile (am iPhone blieb der Name sonst angeschnitten stehen, v855). */
+function giFlip(change, dur){
+  var g = $("gate"), c = g && g.querySelector(".gate-in"); if(!c){ change(); return; }
+  var art = c.querySelector(".gi-art"), bgd = g.querySelector(".gi-bgd"), head = c.querySelector(".gi-head");
+  var els = [art, bgd, c.querySelector(".gi-logo"), c.querySelector(".gi-head h1"), c.querySelector(".gi-head .sub")].concat([].filter.call(c.children, function(n){ return n!==art && n!==head; })).filter(Boolean);
+  var r0 = els.map(function(el){ return el.getBoundingClientRect(); }), k0 = els.map(kbLay).join(), now = els.concat(head ? [head] : []);
+  kbNow(now, true); change(); var k1 = els.map(kbLay).join();
+  if(k1===k0){ void g.offsetHeight; kbNow(now, false); return; }   // nichts geändert: laufende Bewegung läuft weiter
+  els.forEach(function(el){ if(el._kbA){ el._kbA.cancel(); el._kbA = null; } });
+  var r1 = els.map(function(el){ return el.getBoundingClientRect(); }); void g.offsetHeight; kbNow(now, false);
+  if(dur==null) dur = KBT; if(reduceMotion || !dur) return;
+  var lead = null;
+  els.forEach(function(el, i){ var a = r0[i], z = r1[i]; if(!z.width || !el.animate) return;
+    // erscheint erst jetzt (Untertitel, „Noch kein Konto?“): fährt mit dem Element davor mit und blendet dabei ein, statt fest an der Endlage zu stehen
+    if(!a.width){ if(!lead) return; el._kbA = el.animate([{transform:"translate("+lead[0].toFixed(1)+"px,"+lead[1].toFixed(1)+"px)", opacity:0}, {transform:"translate(0,0)", opacity:1}], {duration:dur, easing:KBEASE}); return; }
+    var dx = a.left - z.left, dy = a.top - z.top, sc = "", org = "0 0"; if(el!==art && el!==bgd) lead = [dx, dy];
+    if(el===art || el===bgd){ if(!z.height || !a.height) return; var s = a.height/z.height; dx = 0; org = "50% 0"; sc = el===art ? " scale("+s.toFixed(4)+")" : " scaleY("+s.toFixed(4)+")"; if(Math.abs(s - 1) < .002) sc = ""; }
+    else if(el.classList.contains("gi-logo") && z.height) sc = Math.abs(a.height/z.height - 1) < .002 ? "" : " scale("+(a.height/z.height).toFixed(4)+")";
+    if(Math.abs(dx) < .5 && Math.abs(dy) < .5 && !sc) return;
+    el._kbA = el.animate([{transform:"translate("+dx.toFixed(1)+"px,"+dy.toFixed(1)+"px)"+sc, transformOrigin:org}, {transform:"translate(0,0)", transformOrigin:org}], {duration:dur, easing:KBEASE}); });
+}
 function giKb(on){
   var g = $("gate"); if(!g || !g.querySelector(".gate-in") || g.classList.contains("gi-kb")===on) return;
-  giFlipEnd(g);
-  var hid = g.classList.contains("gi-kbh"), els = [].slice.call(g.querySelectorAll(".gi-logo, .gi-head h1")), r0 = els.map(function(el){ return el.getBoundingClientRect(); });
-  if(on){ g.dataset.giFull = g.querySelector(".gi-art").getBoundingClientRect().height; delete g.dataset.giBot; giFit(KBPRED || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches) ? kbPredH() : innerHeight); }
-  g.classList.toggle("gi-kb", on); if(!on) g.classList.remove("gi-kb0", "gi-kbh");
-  // Kopfzeile ausgeblendet (wenig Platz) – vorher oder nachher: sie blendet nur ein/aus, kein Nachfahren
-  if(hid || g.classList.contains("gi-kbh") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-  // Logo und Name wechseln zwischen mittig (groß) und Zeile (klein): Weg per Transform nachfahren, damit nichts springt.
-  // Der Name wird nur verschoben, nie skaliert, und alle Inline-Stile werden danach entfernt (am iPhone blieb der Name sonst unten angeschnitten stehen, v855).
-  els.forEach(function(el, i){ var r1 = el.getBoundingClientRect(); if(!r1.width || !r0[i].width) return; el.style.transition = "none"; el.style.transformOrigin = "0 0";
-    el.style.transform = "translate("+(r0[i].left - r1.left)+"px,"+(r0[i].top - r1.top)+"px)"+(el.tagName==="H1" ? "" : " scale("+(r0[i].height/r1.height)+")"); });
-  void g.offsetWidth;
-  els.forEach(function(el){ el.style.transition = "transform var(--kbdur,.25s) var(--kbease,ease)"; el.style.transform = ""; });
-  giFlipT = setTimeout(function(){ giFlipEnd(g); }, 450);
+  giFlip(function(){
+    if(on){ g.dataset.giFull = g.querySelector(".gi-art").getBoundingClientRect().height; delete g.dataset.giBot; giFit(KBPRED || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches) ? kbPredH() : innerHeight); }
+    g.classList.toggle("gi-kb", on); if(!on) g.classList.remove("gi-kb0", "gi-kbh"); });
 }
 document.addEventListener("focusin", function(e){ if(e.target && e.target.closest && e.target.closest("#acForm") && isTypeField(e.target)) giKb(true); });
 document.addEventListener("focusout", function(){ setTimeout(function(){ var a = document.activeElement; if(!(a && a.closest && a.closest("#acForm") && isTypeField(a))) giKb(false); }, 0); });
 // echte Tastatur höher als vorhergesagt: Bild weiter verkleinern (nie wieder vergrößern, solange das Feld aktiv ist – sonst springen die Felder)
-if(window.visualViewport) visualViewport.addEventListener("resize", function(){ var g = $("gate"); if(g && g.classList.contains("gi-kb") && visualViewport.height < innerHeight - 100) giFit(visualViewport.height, true); });
+if(window.visualViewport) visualViewport.addEventListener("resize", function(){ var g = $("gate"); if(g && g.classList.contains("gi-kb") && visualViewport.height < innerHeight - 100) giFlip(function(){ giFit(visualViewport.height, true); }, 0); });   // Tastatur höher als gedacht: sofort (Feld nie unter der Tastatur, Regel 5b)
 function openSignup(){
   var g = $("gate"); if(!g) return; var old = $("suPop"); if(old) old.remove();
   var d = document.createElement("div"); d.className = "supop"; d.id = "suPop";

@@ -862,7 +862,7 @@ body.pvfull.rc-on #rc{visibility:hidden}
 #pvLayer .pvi.warn{color:#ff8a80}
 #pvLayer .pv-save.hot{background:#fff;color:#111}
 /* Kommentare im Foto: Bereich von unten wie Instagram (Griff, × links, Titel mittig), Herz je Kommentar, Antworten eingerückt */
-.pv-panel{position:absolute;left:0;right:0;bottom:0;z-index:4;height:62%;max-height:calc(100% - env(safe-area-inset-top,0px) - 64px);display:flex;flex-direction:column;padding:0 0 var(--sab);border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink);box-shadow:0 -8px 30px rgba(0,0,0,.3);animation:shup .32s cubic-bezier(.2,.8,.2,1);transition:height .3s cubic-bezier(.2,.8,.2,1),padding-bottom .25s cubic-bezier(.2,.8,.2,1)}
+.pv-panel{position:absolute;left:0;right:0;bottom:0;z-index:4;height:62%;max-height:calc(100% - env(safe-area-inset-top,0px) - 64px);display:flex;flex-direction:column;padding:0 0 var(--sab);border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink);box-shadow:0 -8px 30px rgba(0,0,0,.3);animation:shup .32s cubic-bezier(.2,.8,.2,1);transition:height .3s cubic-bezier(.2,.8,.2,1)}
 .pv-panel.full{height:calc(100% - env(safe-area-inset-top,0px) - 64px)}
 .pv-grip{width:38px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 2px;flex:0 0 auto}
 .pv-ph{display:grid;grid-template-columns:32px 1fr 32px;align-items:center;padding:2px 14px 8px;touch-action:none}
@@ -903,7 +903,6 @@ body.pvfull.rc-on #rc{visibility:hidden}
 .pv-send svg{width:18px;height:18px}
 /* Tastatur offen: angedockte Eingabebereiche (.kbdock) bleiben unten angedockt und wachsen um die Tastaturhöhe – Inhalt sitzt direkt
    über der Tastatur, darunter (hinter Tastatur, Safari-Leiste und Formular-Pfeilen) nur die Fläche, kein Foto. Oben höchstens bis unter das × */
-.kbdock{transition:padding-bottom .25s cubic-bezier(.2,.8,.2,1)}
 body.kb-dock .kbdock{padding-bottom:calc(12px + var(--dkkb,0px))}
 body.kb-dock .pv-panel{height:calc(62% + var(--dkkb,0px));padding-bottom:var(--dkkb,0px)}
 body.kb-dock .pv-panel.full{height:calc(100% - env(safe-area-inset-top,0px) - 64px)}
@@ -985,7 +984,7 @@ img.loading{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 :root[data-theme="light"] .sh-card .nw-seg button[aria-checked=true]{background:var(--sheet)}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   .trippop.sh-on{place-items:end stretch;padding:calc(env(safe-area-inset-top) + 40px) 0 0}
-  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;height:calc(100vh - env(safe-area-inset-top) - 40px);height:calc(100dvh - env(safe-area-inset-top) - 40px);max-height:none;border-radius:22px 22px 0 0;padding-bottom:calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px));transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1);animation:shup .32s cubic-bezier(.2,.8,.2,1)}
+  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;height:calc(100vh - env(safe-area-inset-top) - 40px);height:calc(100dvh - env(safe-area-inset-top) - 40px);max-height:none;border-radius:22px 22px 0 0;padding-bottom:calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px));animation:shup .32s cubic-bezier(.2,.8,.2,1)}
 } }
 @keyframes shup{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 .acctpop{inset:0}
@@ -2878,7 +2877,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .vm2-leg{height:10px;margin:-2px 0 -2px 27px;border-left:2px dotted color-mix(in srgb,var(--ink) 25%,transparent)}
 .vm2-leg.hi{border-left:3px solid #FF9F0A}
 
-#chPtr{position:fixed;left:50%;top:0;z-index:30;width:28px;height:28px;opacity:0;transform:translateX(-50%);pointer-events:none;color:var(--muted)}
+#chPtr{position:fixed;left:50%;top:0;z-index:30;width:28px;height:28px;opacity:0;transform:translate3d(-50%,-40px,0);pointer-events:none;color:var(--muted);will-change:transform,opacity}
 #chPtr svg{width:28px;height:28px;display:block;fill:currentColor}
 #chPtr rect{opacity:0;transition:opacity .08s}
 #chPtr.spin svg{animation:ptrspin .8s steps(8) infinite}
@@ -4940,7 +4939,7 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
 #jPop.jpsh .cmlist .cm-hrt.on{color:#C4584F}
 #jPop.jpsh .cmlist .cm-more{border:0;background:none;padding:4px 0 4px 44px;font:600 12.5px/1.3 var(--f-body);color:var(--muted);cursor:pointer}
 /* Kommentarfeld fest unten */
-#jPop.jpsh .jp-cmf{position:relative;flex:none;margin:0;padding:8px 14px calc(10px + var(--shkb,0px));border-top:.5px solid var(--jh);background:color-mix(in srgb,var(--jsh) 70%,transparent);transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+#jPop.jpsh .jp-cmf{position:relative;flex:none;margin:0;padding:8px 14px calc(10px + var(--shkb,0px));border-top:.5px solid var(--jh);background:color-mix(in srgb,var(--jsh) 70%,transparent)}
 #jPop.jpsh .jp-cmsh{display:inline-flex;align-items:center;gap:5px;margin:0 0 7px 4px;padding:0;border:0;background:none;color:var(--muted);font:400 12.5px/1.2 var(--f-body);cursor:pointer}
 #jPop.jpsh .jp-cmsh svg{width:14px;height:14px}
 #jPop.jpsh .jp-cmsh > svg:last-child{width:11px;height:11px}
@@ -6785,7 +6784,7 @@ body:has(#rspView.on:not([hidden])) #jPop{z-index:67}
    Gilt für alle Pop-ups in #catPop/#zPop/#wishPop (Route zu …, Gruppen für …, Spots gruppieren, Kategorie, Wegpunkt …): unten bündig, helles Glas,
    Griff, × links, Titel mittig; fährt beim Öffnen mit UPV ein (shIn → .sh-in, srup), nach unten wegwischbar (WEG), Tastatur: wächst um --shkb. ===== */
 .pop:has(> .pop-card > .pop-head){align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
-.pop > .pop-card:has(> .pop-head){box-sizing:border-box;width:100% !important;max-width:520px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 16px calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:color-mix(in srgb,var(--sheet) 90%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+.pop > .pop-card:has(> .pop-head){box-sizing:border-box;width:100% !important;max-width:520px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 16px calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:color-mix(in srgb,var(--sheet) 90%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important}
 .pop > .pop-card.sh-in:has(> .pop-head){animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
 .pop > .pop-card:has(> .pop-head)::before{display:none !important}
 /* Tastatur: Fläche bleibt unten angedockt (nicht wie zentrierte Karten hochschieben/festhalten), sie wächst innen um --shkb */
@@ -6902,7 +6901,7 @@ li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2p
    Griff, × links; fährt beim Öffnen mit UPV ein (shIn), nach unten wegwischbar (WEG), Tastatur: Fläche bleibt angedockt, Eingabe wandert um --shkb hoch */
 #aiPop{align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important}
-#aiPop > .pop-card.ai-chat{box-sizing:border-box;width:100% !important;max-width:520px;height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:radial-gradient(90% 30% at 0% 0%,rgba(79,116,179,.08),transparent 70%),color-mix(in srgb,var(--sheet) 94%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;padding-bottom:var(--shkb,0px) !important;transition:padding-bottom .3s cubic-bezier(.2,.8,.2,1)}
+#aiPop > .pop-card.ai-chat{box-sizing:border-box;width:100% !important;max-width:520px;height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:radial-gradient(90% 30% at 0% 0%,rgba(79,116,179,.08),transparent 70%),color-mix(in srgb,var(--sheet) 94%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;padding-bottom:var(--shkb,0px) !important}
 #aiPop > .pop-card.ai-chat.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
 #aiPop > .ai-chat::after{left:50%;right:auto;top:6px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);opacity:1}
 #aiPop .ai-top{padding-top:20px}
@@ -7165,15 +7164,13 @@ body:has(#card:not([hidden])) #stsBox{opacity:0;pointer-events:none}
 body.k2e{--nbx:calc(var(--sab) + 58px);--nbs:calc(var(--sab) + 58px);--nbr:26px}
 body.k2e .top{top:auto;bottom:calc(var(--sab) + 2px);padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));z-index:30;gap:0}
 body.k2e .top::before{display:none !important}
-body.k2e .tabbar{max-width:440px;transition:max-width .28s cubic-bezier(.2,.8,.2,1),padding .28s cubic-bezier(.2,.8,.2,1)}
-body.k2e .tabbar .tb{transition:height .28s cubic-bezier(.2,.8,.2,1),transform .25s cubic-bezier(.3,1.4,.5,1)}
-body.k2e .tabbar .tb svg{transition:width .28s,height .28s}
+body.k2e .tabbar{max-width:440px;transform-origin:50% 100%;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 body.k2e.nbo .top{z-index:130}
-body.k2e:is(.nbo,.nbsm) .tabbar{max-width:270px;padding:3px}
-body.k2e:is(.nbo,.nbsm) .tabbar .tb,body.k2e:is(.nbo,.nbsm) .tbpill{height:38px}
-body.k2e:is(.nbo,.nbsm) .tbpill{top:3px}
-body.k2e:is(.nbo,.nbsm) .tabbar .tb svg{width:19px;height:19px}
-body.k2e:is(.nbo,.nbsm) .tabbar :is(.tbav,.tbimg){width:24px !important;height:24px !important;font-size:11px}
+/* Klein (Bereich offen oder nach unten gescrollt): nur per transform verkleinert (BEWEGUNG.md Block 1 Nr. 5, Block 6 Nr. 7).
+   Vorher liefen max-width/padding/height als Übergang: Beim Großwerden war die Breite schon nach ~60 ms fast fertig
+   (max-width 270→440, echte Breite nur bis 362 → Großteil des Wegs im ersten Stück der Kurve) und die Pille sprang in der Höhe. */
+body.k2e:is(.nbo,.nbsm) .tabbar{transform:scale(.8)}
+@media (prefers-reduced-motion: reduce){ body.k2e .tabbar{transition:none} }
 /* Liquid Glass (Ferdinand 08.12. 13:39): durchscheinend, Inhalt dahinter verschwommen sichtbar, helle Lichtkante oben, feine Symbole */
 body.k2e .top .tabbar{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.26)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;backdrop-filter:blur(10px) saturate(160%) brightness(1.06) !important;border:.5px solid rgba(255,255,255,.7) !important;box-shadow:inset 0 1px .5px rgba(255,255,255,.9),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 0 .5px rgba(0,0,0,.04),0 6px 22px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06) !important}
 body.k2e .top .tabbar::before{background:radial-gradient(120% 140% at 15% -40%,rgba(255,255,255,.55),transparent 55%),radial-gradient(80% 120% at 95% 150%,rgba(255,255,255,.3),transparent 60%)}
@@ -7272,11 +7269,11 @@ div.frl-li{cursor:default}
 .frl-ch{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);display:grid;place-items:center;cursor:pointer}
 .frl-ch svg{width:18px;height:18px}
 .frl-t small,.frl-lt small{white-space:normal;overflow:visible;text-overflow:clip}
-/* REGEL (Ferdinand 08.12.2026): Tastatur geht zu → Eingabefelder und Flächen fahren GLEICHZEITIG mit ihr nach unten, überall.
-   kb-gl (von upd beim Zugehen gesetzt, ~400 ms) nur an den Flächen, die sich bewegen; Dauer/Kurve wie die iOS-Tastatur. */
-:root{--kbdur:.25s;--kbease:cubic-bezier(.38,.7,.125,1)}
-.kb-gl,.kb-gl :is(.sh-foot,.pop-foot,.ai-foot,.jp-cmf,.jp-body){transition:padding-bottom var(--kbdur) var(--kbease),height var(--kbdur) var(--kbease),max-height var(--kbdur) var(--kbease),bottom var(--kbdur) var(--kbease),margin-bottom var(--kbdur) var(--kbease) !important}
-@media (prefers-reduced-motion: reduce){ .kb-gl,.kb-gl :is(.sh-foot,.pop-foot,.ai-foot,.jp-cmf,.jp-body){transition:none !important} }
+/* REGEL TASTATUR-FLÜSSIG (Ferdinand 08.12./09.12.2026, docs/BEWEGUNG.md): Tastatur auf/zu → Flächen fahren GLEICHZEITIG mit ihr, überall.
+   Endlage wird sofort gesetzt (kein Übergang auf Höhe/Abstand – .kbnow schaltet Übergänge dafür kurz aus), die sichtbare Bewegung macht
+   kbFlip (09-profil.js) nur per transform: 0,5 s auf und zu, Kurve --kbease wie die iPhone-Tastatur. */
+:root{--kbease:cubic-bezier(.38,.7,.125,1)}
+.kbnow{transition:none !important}
 /* Ortskarte: zweite, kleine Stufe (Ferdinand 08.12.2026) – nur Kopf, Tag/Reise und Knopfleiste; Rest abgeschnitten, unten angedockt (15c-wegwischen.js cardMini) */
 #card.cmini{max-height:var(--cmh) !important;overflow:hidden !important}
 #card.cmini > .cpw,#card.cmini > .cisl{visibility:hidden}
@@ -7297,12 +7294,12 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gi-fr{fill:var(--gi-fr)}
 .gate:has(> .gate-in){background:var(--gi-bg);display:block;padding:0;--gi-arth:min(292px,38vh)}
 .gate.gi-kb:has(> .gate-in){--gi-arth:var(--gi-kbart,0px)}
-.gi-bgd{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + var(--gi-arth) + 84px);overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(180deg,#000 48%,transparent);mask:linear-gradient(180deg,#000 48%,transparent);transition:height var(--kbdur,.25s) var(--kbease,ease)}
+.gi-bgd{position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + var(--gi-arth) + 84px);overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(180deg,#000 48%,transparent);mask:linear-gradient(180deg,#000 48%,transparent)}
 .gi-bgd::before{content:"";position:absolute;inset:0;background:linear-gradient(45deg,#6FAE8B,#6F93CC);opacity:var(--gi-wash)}
 .gi-map{position:absolute;inset:0;width:100%;height:100%;display:block}
 .gi-map path{stroke:var(--gi-ml)}
 .gate-card.gate-in{position:relative;width:min(430px,100%);min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:0;padding:calc(env(safe-area-inset-top,0px) + 4px) max(20px,env(safe-area-inset-right,0px)) calc(24px + var(--sab)) max(20px,env(safe-area-inset-left,0px));font-family:var(--f-body);color:var(--ink)}
-.gi-art{height:var(--gi-arth);flex:none;margin:0 -20px;overflow:hidden;opacity:1;transition:height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease}
+.gi-art{height:var(--gi-arth);flex:none;margin:0 -20px;overflow:hidden;opacity:1}
 .gi-art svg{display:block;width:100%;height:100%}
 .gi-art text{font-family:var(--f-body)}
 .gi-route{fill:none;stroke:url(#giRt);stroke-width:3.5;stroke-dasharray:1 9;stroke-linecap:round}
@@ -7313,7 +7310,7 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gi-bubt{fill:var(--ink)}
 .gi-catc{fill:rgba(118,118,128,.14)}
 .gi-cat path{fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.gi-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:8px 4px 20px;max-height:190px;transition:max-height var(--kbdur,.25s) var(--kbease,ease),opacity var(--kbdur,.25s) ease,margin var(--kbdur,.25s) var(--kbease,ease)}
+.gi-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:8px 4px 20px;max-height:190px}
 .gi-logo{width:68px;height:68px;flex:none;border-radius:19px;box-shadow:0 8px 22px rgba(79,116,150,.28);display:grid;place-items:center}
 .gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink);display:inline-block}
 .gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted)}
@@ -7597,11 +7594,11 @@ body.ro:not(.rovw) #jpMenu [data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-a
 body.ro:not(.rovw) #jpMenu .lm-row[data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:flex !important}
 /* Reise-Menü: Suche überdeckt den oberen Teil (Entwurf B, Ferdinand 08.12.2026 23:40, IMG_3372). Sobald das Suchfeld offen ist, treten Reisekopf,
    runde Knöpfe und Stöbern zurück, der Bereich reicht bis unter die Statusleiste; bei offener Tastatur endet er knapp über ihr (--kbh),
-   beim Tippen stehen Treffer aller Reiter nach Gruppen untereinander (Filterzeile weg). Gleitet mit der Tastatur (--kbdur/--kbease). */
+   beim Tippen stehen Treffer aller Reiter nach Gruppen untereinander (Filterzeile weg). Gleitet mit der Tastatur (kbFlip, nur transform). */
 html body #tripMenu:has(.tm-q) :is(.tm-top,.tm-acts,.tm-sep,.tm-brw){display:none !important}
 #tripMenu:has(.tm-q) .tm-swh{margin-top:8px}
 #tripMenu:has(.tm-res.tm-typing) .tm-ft{display:none !important}
-body.k2e #tripMenu:has(.tm-q){top:calc(env(safe-area-inset-top,0px) + 8px) !important;max-height:none !important;transition:bottom var(--kbdur,.25s) var(--kbease,ease)}
+body.k2e #tripMenu:has(.tm-q){top:calc(env(safe-area-inset-top,0px) + 8px) !important;max-height:none !important}
 body.k2e.kb #tripMenu:has(.tm-q){bottom:calc(var(--kbh,0px) + 8px) !important}
 body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
 #tripMenu .tm-res{display:flex;flex-direction:column;flex:none}
@@ -7826,8 +7823,6 @@ img[data-ph]{transition:opacity .35s ease}
 #chAct{background:rgba(0,0,0,.3) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 /* Route unterwegs (R2-18): Zurückgelegtes blass/grau (navSvg), die Linie sonst ruhig – keine wandernden Punkte */
 .nv-flow{animation:none !important}
-/* Tastatur (R6-14): angedockte Eingaben gleiten im Tastatur-Tempo (iOS-Kurve wie .kb-gl) */
-.kbdock{transition:padding-bottom var(--kbdur,.25s) var(--kbease,cubic-bezier(.38,.7,.125,1))}
 /* Scrollkopf (R1-12): Glas im Kopf erst beim Scrollen; Reiseseite mit kleinem Titel im Glas-Kopf, sobald das Titelbild weg ist */
 .chi.sc:not(.rsp):not(.main) > .chi-in > .chi-top,.chi.sc:not(.rsp):not(.main) > .chi-top{background:color-mix(in srgb,color-mix(in srgb,var(--ink) 4%,var(--sheet)) 74%,transparent) !important;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 .5px 0 var(--line,rgba(60,60,67,.18));transition:background-color .2s ease,box-shadow .2s ease}
 .chi.rsp .rsp-top > *{position:relative;z-index:1}
@@ -7978,3 +7973,42 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
 /* BEWEGUNG.md Block 8 Nr. 1 (Ferdinand 09.12.2026): Laden ohne Kreisel – die kleinen Lade-Zeichen („Lade deine Reisen …“, Standort, Speicher)
    atmen ruhig wie das Skelett (skBreath 1,6 s) statt sich zu drehen. */
 .ldspin,.loc-st .spin{border:0 !important;border-radius:50% !important;background:color-mix(in srgb,currentColor 38%,transparent) !important;opacity:1 !important;animation:skBreath 1.6s ease-in-out infinite alternate !important}
+
+/* Suche auf Gemerkt-Grundlage (Ferdinand 09.12.2026, „Suche neu aufbauen, Gemerkt als Grundlage“): In der Kartenansicht (kvcap) läuft die Suche
+   im selben Bereich #sheet wie Gemerkt und Plan (KVSR, #srchPop.kvsr in #body). Keine eigene Ebene, Höhe, Animation oder Tastaturlogik mehr.
+   Kopfzeile .sr-top genau wie .wtop von Gemerkt (sticky, Feld 46 neben dem × des Bereichs); Abstand Feld → Filter wie bisher (12 px). */
+@media (max-width:700px){
+  body.k2e.kvcap #srchPop.kvsr:not([hidden]){display:contents;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+  body.k2e.kvcap #srchPop.kvsr > .ag-card.srch{position:static;display:block;flex:none !important;height:auto !important;max-height:none !important;min-height:0;margin:0 -16px;padding:0 18px !important;background:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;border:0 !important;box-shadow:none !important;border-radius:0;overflow:visible !important;animation:none !important;transform:none !important;width:auto;max-width:none}
+  body.k2e.kvcap #srchPop.kvsr .sh-grip,body.k2e.kvcap #srchPop.kvsr .sr-x{display:none !important}
+  body.k2e.kvcap #srchPop.kvsr .sr-top{position:sticky;top:0;z-index:3;margin:0 -18px;padding:1px 74px 6px 18px;min-height:53px;box-sizing:border-box;gap:10px;transition:background-color .2s}
+  body.k2e.kvcap #body.hd-scr #srchPop.kvsr .sr-top{background:var(--pg-sheet)}
+  body.k2e.kvcap #srchPop.kvsr .srloc{margin-top:6px}
+  body.k2e.kvcap #srchPop.kvsr #srchRes{overflow:visible;flex:none;min-height:0}
+}
+/* ---------- Profil-Weltkarte als Globus, Entwurf A „Fotokreise“ (09j-weltkarte.js, Ferdinand 09.12.2026) ---------- */
+.wm-box{background:radial-gradient(120% 90% at 50% 45%,#F4F6F9 0%,#E9EDF2 60%,#DFE4EA 100%)}
+.wm-box .maplibregl-canvas{outline:none}
+.wm-d.v{background:#86B496}
+.wm-d.p.wm-dp{background:transparent;box-sizing:border-box;border:1.4px dashed var(--accent)}
+.wm-gc{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;padding:12px;border-radius:20px;background:var(--glass-hi,rgba(255,255,255,.72));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:.5px solid var(--glass-bd,rgba(255,255,255,.6));box-shadow:0 10px 30px rgba(0,0,0,.16);animation:wmGcIn .3s cubic-bezier(.32,.72,0,1) both}
+@keyframes wmGcIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.wm-gch{display:flex;align-items:center;gap:11px}
+.wm-gcth{width:46px;height:46px;flex:0 0 46px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--cc)}
+.wm-gcth img{width:100%;height:100%;object-fit:cover;display:block}
+.wm-gcth i{font:600 16px var(--f-body);font-style:normal;color:#fff}
+.wm-gct{flex:1;min-width:0}
+.wm-gct b{display:block;font:600 16px/1.25 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wm-gct small{display:block;font:400 13px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wm-gcx{all:unset;width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;background:rgba(118,118,128,.14);color:var(--muted);cursor:pointer;align-self:flex-start}
+.wm-gcx svg{width:13px;height:13px}
+.wm-gcn{display:flex;margin-top:10px;padding:7px 0;border-radius:14px;background:rgba(118,118,128,.1)}
+.wm-gcn span{flex:1;text-align:center}
+.wm-gcn span + span{border-left:.5px solid rgba(60,60,67,.16)}
+.wm-gcn b{display:block;font:600 16px/1.2 var(--f-body);color:var(--ink)}
+.wm-gcn small{font:400 12px var(--f-body);color:var(--muted)}
+.wm-gc .wm-gco{margin:10px 0 0;width:100%;height:46px}
+.wm-box:has(.wm-gc) .wm-leg,.wm-box:has(.wm-gc) .wm-add,.wm-box:has(.wm-gc) .wm-addm{opacity:0;pointer-events:none}
+.wm-box.full .wm-gc{bottom:calc(var(--sab,0px) + 16px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .wm-box{background:radial-gradient(120% 90% at 50% 45%,#2C2C2E 0%,#1F1F21 60%,#161618 100%)}}
+:root[data-theme=dark] .wm-box{background:radial-gradient(120% 90% at 50% 45%,#2C2C2E 0%,#1F1F21 60%,#161618 100%)}

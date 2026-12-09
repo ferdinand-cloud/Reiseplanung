@@ -283,7 +283,7 @@ function fxAccA(a){ var c = getComputedStyle(document.documentElement).getProper
 function fxNew(el){ if(!el || reduceMotion) return; fxLog("new");
   el.animate([{boxShadow:"inset 0 0 0 999px "+fxAccA(.13)}, {boxShadow:"inset 0 0 0 999px "+fxAccA(.13), offset:.25}, {boxShadow:"inset 0 0 0 999px "+fxAccA(0)}], {duration:2000, easing:"ease-out"}); }
 // Liste neu zeichnen mit Gleiten (FLIP) + neue Zeilen zart blau; root() liefert den Listenbehälter
-function fxListWrap(get, set, root, isNew){ var f = get(); if(typeof f!=="function") return; set(function(){ var R = root(), s0 = R && R.isConnected && R.getClientRects().length ? flipSnap(R) : null;
+function fxListWrap(get, set, root, isNew){ var f = get(); if(typeof f!=="function") return; set(function(){ var R = root(), s0 = !PTR.g && R && R.isConnected && R.getClientRects().length ? flipSnap(R) : null;
   var r = f.apply(this, arguments); if(!s0 || !s0.ks.length) return r;
   try { var R2 = root(); if(!R2) return r; flipPlay(R2, s0); R2.querySelectorAll("[data-flip]").forEach(function(e){ var k = e.getAttribute("data-flip"); if((!s0.m[k] && isNew(k, true)) || (s0.m[k] && isNew(k, false))) fxNew(e); }); } catch(e){} return r; }); }
 // Mitteilungen: neue Zeilen (noch ungelesen) leuchten kurz
@@ -294,7 +294,7 @@ var CHLSAT = {}, CHLSNEW = {};
 function chLsMark(){ var me = acct.user && acct.user.uid; CHLSNEW = {};
   (CH.list || []).forEach(function(c){ var L = c.last || {}, o = CHLSAT[c.id]; if(o != null && (L.at||0) > o && L.from && L.from!==me) CHLSNEW[c.id] = 1; CHLSAT[c.id] = L.at || 0; }); }
 (function(){ var put0 = chLsPut;
-  chLsPut = function(el, force){ var R = !chLsQ && !chOpen && el.querySelector(":scope > .ch-page > .ch-res"), s0 = R && R.getClientRects().length && !reduceMotion ? flipSnap(R) : null; chLsMark();
+  chLsPut = function(el, force){ var R = !chLsQ && !chOpen && !PTR.g && el.querySelector(":scope > .ch-page > .ch-res"), s0 = R && R.getClientRects().length && !reduceMotion ? flipSnap(R) : null; chLsMark();
     var r = put0.apply(this, arguments); if(!r || !s0 || !s0.ks.length || chLsQ) return r;
     try { var R2 = el.querySelector(":scope > .ch-page > .ch-res"); if(!R2) return r; flipPlay(R2, s0); R2.querySelectorAll("[data-flip]").forEach(function(e){ if(CHLSNEW[e.getAttribute("data-flip").slice(3)]) fxNew(e); }); } catch(e){} return r; }; })();
 
@@ -745,7 +745,7 @@ function fxLift(el){ if(!el || reduceMotion) return; fxLog("lift");
 
 /* ---------- Profil-Weltkarte (R3-5): beim ersten Zeigen erscheinen die Orte nacheinander in der Reihenfolge der Reisen (~1,5 s),
    die Zähler (Länder, Städte, Orte) rollen von 0 hoch. Die Karte zeigt Punkte statt Ländergrenzen → die Punkte färben sich nacheinander. ---------- */
-var WMFX = {run:0, raf:0};
+var WMFX = {run:0, raf:0}, WMBASEF = {wml:["==", ["get", "v"], 1], wmlo:["==", ["get", "v"], 1], wmlp:["==", ["get", "v"], 0]};   // Grundfilter der Länder-Ebenen (09j)
 function wmRank(){ var L = Object.keys(S.trips).filter(function(k){ return S.trips[k]; }).sort(function(a, b){ return String(S.trips[a].start || "9").localeCompare(String(S.trips[b].start || "9")); }), o = {};
   L.forEach(function(k, i){ o[k] = i + 1; }); return o; }
 (function(){
@@ -753,10 +753,10 @@ function wmRank(){ var L = Object.keys(S.trips).filter(function(k){ return S.tri
   var m0 = wmMount; wmMount = function(){ var fresh = !PFMAP; if(fresh && !reduceMotion){ ["wm:co", "wm:ci", "wm:or"].forEach(function(k){ ROLLV[k] = "0"; }); WMFX.run = 1; } return m0.apply(this, arguments); };
   var f0 = wmFill; wmFill = function(){ var res = f0.apply(this, arguments), m = PFMAP; if(!WMFX.run || !m || !m.getLayer || !m.getLayer("wmv")) return res; WMFX.run = 0;
     var mx = 0; Object.keys(wmRank()).length && (mx = Object.keys(wmRank()).length); if(!mx) return res; fxLog("wm-seq");
-    var L = ["wmv", "wmc", "wmp", "wmz"].filter(function(l){ return m.getLayer(l); }), t0 = performance.now(), D = 1500;
+    var L = ["wml", "wmlo", "wmlp", "wmc", "wmv", "wmz"].filter(function(l){ return m.getLayer(l); }), t0 = performance.now(), D = 1500;
     cancelAnimationFrame(WMFX.raf);
     (function step(now){ if(PFMAP!==m) return; var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 2), th = e * mx;
-      L.forEach(function(l){ try { m.setFilter(l, k >= 1 ? null : ["<=", ["get", "i"], th]); } catch(x){} });
+      L.forEach(function(l){ try { m.setFilter(l, k >= 1 ? (WMBASEF[l] || null) : ["all", WMBASEF[l] || true, ["any", ["has", "point_count"], ["<=", ["coalesce", ["get", "i"], 0], th]]]); } catch(x){} });
       if(k < 1) WMFX.raf = requestAnimationFrame(step); })(t0);
     return res; };
 })();
@@ -774,3 +774,71 @@ function schApply(el){ var y = el.scrollTop, sc = y > 4; if(el.classList.contain
 document.addEventListener("scroll", function(e){ var el = e.target; if(!el || !el.classList || !el.classList.contains("chi")) return; SCHK.el = el;
   if(!SCHK.raf) SCHK.raf = requestAnimationFrame(function(){ SCHK.raf = 0; if(SCHK.el) schApply(SCHK.el); }); }, true);
 (function(){ var r0 = rspRender; rspRender = function(){ var res = r0.apply(this, arguments), el = $("rspView"); if(el && !el.hidden) schApply(el); return res; }; })();
+
+/* ---------- Herunterziehen zum Aktualisieren (BEWEGUNG.md Block 6 Nr. 6; Ferdinand 09.12.2026: einheitlich in Chats, Entdecken,
+   Mitteilungen – der alte Kreisel im Chat war „zu unflüssig“). Ein gemeinsamer iOS-Kreisel für alle Seiten.
+   Ursachen beim alten Kreisel: Lage per style.top (Layout in jedem Bild), Zeichnen in jedem touchmove statt einmal je Bild, beim Loslassen
+   glitt nur der Inhalt (Kreisel sprang/verschwand hart), neu gezeichneter Inhalt verlor während des Ladens seine Verschiebung (Sprung).
+   Jetzt (Block 1 Nr. 5): Kreisel und Inhalt nur per transform, einmal je Bild (rAF), beim Loslassen beide mit derselben Apple-Kurve,
+   Kreisel blendet mit dem Inhalt aus; wird der Inhalt während des Ladens neu gezeichnet, bekommt das neue Element sofort dieselbe Lage.
+   ptrAdd({root(), on(), sc(), tgt(), refresh() → Promise, skip}) – neue Seiten hier anschließen. ---------- */
+var PTR = {L:[], g:null, el:null, rs:null, n:-1, raf:0, TH:64, HOLD:54, MIN:600, DUR:420};
+function ptrAdd(o){ PTR.L.push(o); }
+function ptrInd(){ if(PTR.el && PTR.el.isConnected) return PTR.el; var old = document.getElementById("chPtr"); if(old) old.remove();
+  var ind = document.createElement("div"); ind.id = "chPtr"; var sp = "";
+  for(var k = 0; k < 8; k++) sp += "<rect x=\"11\" y=\"2\" width=\"2.4\" height=\"6.4\" rx=\"1.2\" transform=\"rotate("+(k*45)+" 12.2 12)\" style=\"--k:"+k+"\"/>";
+  ind.innerHTML = "<svg viewBox=\"0 0 24.4 24\" aria-hidden=\"true\">"+sp+"</svg>"; document.body.appendChild(ind); PTR.el = ind; PTR.rs = ind.querySelectorAll("rect"); PTR.n = -1; return ind; }
+// Weg des Fingers → Verschiebung des Inhalts (gebremst, ab der Schwelle stärker)
+function ptrShift(d){ var T = PTR.TH; return d <= 0 ? 0 : Math.min(150, d < T ? d * .62 : T * .62 + (d - T) * .28); }
+function ptrDraw(){ PTR.raf = 0; var g = PTR.g; if(!g) return; var ind = ptrInd(), t = g.o.tgt();
+  if(t!==g.t){ if(g.t && g.t.isConnected){ g.t.style.transform = ""; g.t.style.transition = ""; } g.t = t; if(t) t.style.transition = ""; }   // neu gezeichneter Inhalt: sofort an dieselbe Lage, nicht von 0 hergleiten
+  if(g.t) g.t.style.transform = g.off > .5 ? "translate3d(0,"+g.off.toFixed(1)+"px,0)" : "";
+  var spin = g.spin, p = Math.min(1, g.prog), s = spin ? 1 : .6 + .4 * p;
+  ind.style.transform = "translate3d(-50%,"+(g.top0 + Math.max(0, g.off / 2) - 14).toFixed(1)+"px,0) scale("+s.toFixed(3)+")";
+  ind.style.opacity = g.hide ? "0" : spin ? "1" : Math.min(1, p * 1.4).toFixed(3);
+  var n = spin ? 8 : Math.max(0, Math.min(8, Math.ceil(p * 8)));
+  if(n!==PTR.n || spin!==PTR.sp){ PTR.n = n; PTR.sp = spin; Array.prototype.forEach.call(PTR.rs, function(r, i){ r.style.opacity = spin ? "" : i < n ? (.25 + .75 * (i + 1) / 8).toFixed(3) : "0"; }); }
+  ind.classList.toggle("spin", !!spin);
+  if(g.busy) PTR.raf = requestAnimationFrame(ptrDraw); }   // während des Ladens: neu gezeichneten Inhalt sofort an dieselbe Lage
+function ptrPaint(){ if(!PTR.raf) PTR.raf = requestAnimationFrame(ptrDraw); }
+// Loslassen/Ende: Inhalt und Kreisel gleiten gemeinsam (Apple-Kurve) an die Halte-Lage bzw. zurück
+function ptrSettle(off, done){ var g = PTR.g; if(!g) return; var ind = ptrInd(), d = reduceMotion ? 0 : PTR.DUR;
+  g.tr = d ? "transform "+d+"ms "+EASE.sheet : ""; if(g.t) g.t.style.transition = g.tr;
+  ind.style.transition = d ? "transform "+d+"ms "+EASE.sheet+",opacity "+Math.round(d * .7)+"ms ease" : "";
+  g.off = off; g.prog = off ? 1 : 0; g.spin = !!off; g.hide = !off; cancelAnimationFrame(PTR.raf); PTR.raf = 0; ptrDraw();
+  clearTimeout(g.st); g.st = setTimeout(function(){ if(PTR.g!==g) return; g.tr = ""; if(g.t) g.t.style.transition = ""; ind.style.transition = ""; if(done) done(); }, d + 30); }
+function ptrEnd(){ var g = PTR.g; if(!g) return; if(g.t && g.t.isConnected){ g.t.style.transform = ""; g.t.style.transition = ""; } PTR.g = null; }
+(function(){
+  var cur = null, y0 = 0, x0 = 0, d = 0, mode = 0;
+  document.addEventListener("touchstart", function(e){ cur = null; mode = 0; if(PTR.g || e.touches.length!==1) return; var t = e.target;
+    for(var i = 0; i < PTR.L.length; i++){ var o = PTR.L[i], r = o.root(); if(!r || !r.contains(t) || !o.on()) continue;
+      if(o.skip && t.closest && t.closest(o.skip)) return; var sc = o.sc(); if(!sc || sc.scrollTop > 0) return; cur = o; break; }
+    if(!cur) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; d = 0; }, {passive:true, capture:true});
+  document.addEventListener("touchmove", function(e){ if(!cur || mode < 0) return; var tt = e.touches[0], dy = tt.clientY - y0, dx = tt.clientX - x0;
+    // Entscheidung beim ersten Zug: senkrecht nach unten oben am Anfang = Ziehen (sofort, sonst beginnt iOS selbst zu federn); sonst nichts tun
+    if(!mode){ if(!dx && !dy) return; if(dy <= 0 || Math.abs(dx) > dy || !cur.on() || cur.sc().scrollTop > 0){ mode = -1; return; }
+      mode = 1; var t = cur.tgt(); if(!t){ mode = -1; return; } ptrInd();
+      PTR.g = {o:cur, t:t, top0:t.getBoundingClientRect().top, off:0, prog:0, spin:false, hide:false, busy:false, tr:""}; t.style.transition = ""; PTR.el.style.transition = ""; y0 = tt.clientY; }
+    var g = PTR.g; if(!g || g.busy) return; if(!cur.on()){ mode = -1; ptrSettle(0, ptrEnd); return; }
+    d = tt.clientY - y0; if(e.cancelable) e.preventDefault();
+    g.off = ptrShift(d); g.prog = d / PTR.TH; g.spin = d > PTR.TH; g.hide = false; ptrPaint(); }, {passive:false, capture:true});
+  function end(cancel){ var o = cur; cur = null; if(mode!==1){ mode = 0; return; } mode = 0; var g = PTR.g; if(!g || g.busy) return;
+    if(!cancel && d > PTR.TH){ g.busy = true; ptrSettle(PTR.HOLD); var t0 = Date.now(), fin = function(){ setTimeout(function(){ if(PTR.g!==g) return; g.busy = false;
+        ptrSettle(0, function(){ ptrEnd(); if(o.after) o.after(); }); }, Math.max(0, PTR.MIN - (Date.now() - t0))); };
+      var p = null; try { p = o.refresh(); } catch(err){} if(p && p.then) p.then(fin, fin); else fin(); }
+    else ptrSettle(0, ptrEnd);
+    d = 0; }
+  document.addEventListener("touchend", function(){ end(false); }, true); document.addEventListener("touchcancel", function(){ end(true); }, true);
+})();
+// Chats (Übersicht und offener Chat) – wie bisher
+ptrAdd({root:function(){ return $("chView"); }, on:function(){ return chPage && !chSwOn && !($("chPick") && !$("chPick").hidden); },
+  sc:function(){ return chOpen ? $("chMsgs") : $("chView"); }, tgt:function(){ return chOpen ? $("chMsgs") : $("chView").querySelector(".pf"); },
+  refresh:function(){ return chRefresh(); }, after:function(){ if(chPage && !chOpen) renderCh(); }, skip:".ch-comp,textarea,input,.ch-pick"});
+// Entdecken: alles kommt ohnehin live (onSnapshot) – Ziehen holt nichts doppelt (keine zusätzlichen Lesekosten), zeigt nur den neuesten Stand
+ptrAdd({root:function(){ return $("dcView"); }, on:function(){ return dcPage && !$("dcView").hidden; },
+  sc:function(){ return $("dcFeed") || $("dcView"); }, tgt:function(){ return $("dcFeed") || $("dcView").firstElementChild; },
+  refresh:function(){ try { dcLoad(); pubLoad(); } catch(e){} return null; }, after:function(){ if(dcPage) renderDc(); }, skip:"input,textarea"});   // Fotos (.dc-ph) füllen die ganze Karte: Ziehen auch dort (seitlich wischen erkennt dx)
+// Mitteilungen
+ptrAdd({root:function(){ return $("ntView"); }, on:function(){ return ntPage && !$("ntView").hidden; },
+  sc:function(){ return $("ntView"); }, tgt:function(){ return $("ntView").querySelector(".nt-page"); },
+  refresh:function(){ try { ntSyncTrips(); } catch(e){} return null; }, after:function(){ if(ntPage) renderNt(); }, skip:"input,textarea"});
