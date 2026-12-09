@@ -1,0 +1,3 @@
+pdfjs-dist 6.5.438 (legacy build), Apache-2.0 – PDF-Anzeige für Dokumente im Chat (08j-chat-plus.js), wird erst beim Öffnen eines PDF geladen.
+Dateien von .mjs in .js umbenannt (gleicher Inhalt), damit jeder Server sie als JavaScript ausliefert.
+Dazu standard_fonts/ und cmaps/ aus demselben Paket (nur bei Bedarf geladen).

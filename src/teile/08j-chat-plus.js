@@ -23,13 +23,14 @@ function cxEls(){ var p = $("chPlus"); if(p) return p;
     "<div class=\"cp-opts\" id=\"cpOpts\">"+CXOPT.map(function(o){ return "<button type=\"button\" class=\"cp-o\" data-cp=\""+o[0]+"\"><span class=\"cp-oc\">"+cxIc(o[2])+"</span><span class=\"cp-ot\">"+o[1]+"</span></button>"; }).join("")+"</div>"+
     "<div class=\"cp-head\" id=\"cpHead\"><div class=\"cp-seg\" role=\"tablist\"><button type=\"button\" role=\"tab\" data-cp=\"tab-ph\">Fotos</button><button type=\"button\" role=\"tab\" data-cp=\"tab-pl\">Orte</button><i aria-hidden=\"true\"></i></div>"+
       "<b class=\"cp-ttl\" id=\"cpTtl\">Reise teilen</b><button type=\"button\" class=\"cp-x\" data-cp=\"x\" aria-label=\"Schließen\">×</button></div>"+
-    "<div class=\"cp-body\" id=\"cpBody\"></div><input type=\"file\" id=\"cpCam\" accept=\"image/*\" capture=\"environment\" hidden>";
+    "<div class=\"cp-body\" id=\"cpBody\"></div><input type=\"file\" id=\"cpCam\" accept=\"image/*\" capture=\"environment\" hidden><input type=\"file\" id=\"cpDoc\" accept=\"application/pdf,.pdf\" hidden>";
   // fester Rahmen (Abstand zum Rand wie WhatsApp, unten abgerundet): schneidet das Panel unten ab, das Panel gleitet darin nur per transform
   var cl = document.createElement("div"); cl.id = "cpClip"; cl.className = "cp-clip"; cl.appendChild(p); document.body.appendChild(cl);
   p.addEventListener("click", cxClick); d.addEventListener("click", cxDimTap);
   p.addEventListener("touchstart", cxTs, {passive:true}); p.addEventListener("touchmove", cxTm, {passive:false}); p.addEventListener("touchend", cxTe); p.addEventListener("touchcancel", cxTe);
   p.addEventListener("input", function(e){ if(e.target && e.target.id==="cpQ"){ CX.q = e.target.value; cxList(); } if(e.target && e.target.id==="cpCq"){ CX.cq = e.target.value; cxCtList(); } });
   p.addEventListener("focusin", function(e){ if(e.target && e.target.id==="cpCq" && CX.on && CX.st < 3) cxSet(3); });   // Suche mit Tastatur: ganz hoch, damit nichts verdeckt ist
+  $("cpDoc").addEventListener("change", function(e){ var f = (e.target.files || [])[0]; e.target.value = ""; if(f){ cxClose(); cxDocSend(f); } });
   $("cpCam").addEventListener("change", function(e){ var fs = [].slice.call(e.target.files || []); e.target.value = ""; if(fs.length){ cxClose(); chAlPick(fs); } });
   return p; }
 // Höhen der Stufen: 1 = Optionen + gut eine Reihe Vorschau, 2 = ab ~40 % der Bildschirmhöhe, 3 = bis unter die Statusleiste
@@ -156,7 +157,7 @@ function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); 
   if(a==="sendtr"){ cxTripAsk(t.getAttribute("data-trip")); return; }
   if(a==="contact"){ CX.cq = ""; CX.cres = []; cxSet(2, {tab:"ct"}); return; }
   if(a==="sendct"){ cxCtSend(t.getAttribute("data-u"), t.getAttribute("data-n")); return; }
-  if(a==="doc"){ toast("Dokumente schicken ist noch nicht verfügbar", false); return; } }
+  if(a==="doc"){ $("cpDoc").click(); return; } }
 /* ---------- Reise teilen (Ferdinand 09.12.2026): alle Reisen, in denen ich mitreise; beim Teilen wählen: nur ansehen · als Beobachter · als Mitreisende einladen.
    Nur ansehen = Momentaufnahme ohne Privates (pubOf) in der Nachricht; Einladen nutzt die vorhandenen Einladungen (invites/viewInvites, Regeln wie in den
    Reise-Einstellungen: Beobachter darf jede Mitreisende einladen, Mitreisende nur Besitzer/Admins). */
@@ -250,6 +251,52 @@ function cxCtSend(u, n){ var me = acct.user && acct.user.uid, cid = chOpen; if(!
 var CHCT = {};
 function chCtCard(ct, key){ return "<div class=\"ch-pl ch-ct\"><div class=\"ch-plb\"><div class=\"ch-pln\">"+chAv(ct.u, "ch-av sm")+"<b>"+esc(ct.n || chName(ct.u))+"</b></div><small>Yovamo-Profil</small>"+
   "<div class=\"ch-pla\"><button type=\"button\" class=\"btn s\" data-act=\"chct\" data-k=\""+key+"\">Profil ansehen</button></div></div></div>"; }
+/* ---------- Dokument (Ferdinand 10.12.2026: nur PDF bis 10 MB). Datei liegt in Storage chats/{chatId}/docs/{id} (Regeln Stand 2: nur Mitglieder,
+   nur PDF, metadata.by = eigene uid), die Nachricht trägt msg.doc {id, n, sz}. Anzeige in der App mit PDF.js (pdfjs/, erst beim Öffnen geladen),
+   weil iOS in der Home-Bildschirm-App ein geöffnetes PDF ohne Zurück zeigt (WebKit-Fehler 290847). ---------- */
+var CXDOC_MAX = 10 * 1024 * 1024;
+function cxDocRef(cid, id){ var s = typeof fstGet==="function" ? fstGet() : null; return s && cid && id ? window.rpStorage.ref(s, "chats/"+cid+"/docs/"+id) : null; }
+function cxDocSend(f){ var me = acct.user && acct.user.uid, cid = chOpen; if(!me || !cid) return;
+  var pdf = f.type==="application/pdf" || /\.pdf$/i.test(f.name || "");
+  if(!pdf){ toast("Nur PDF-Dateien können geschickt werden", false); return; }
+  if(f.size > CXDOC_MAX - 1){ toast("Das PDF ist größer als 10 MB", false); return; }
+  var id = "d"+Date.now().toString(36)+Math.random().toString(36).slice(2, 8), r = cxDocRef(cid, id);
+  if(!r){ toast("Dokumente gehen nur mit Anmeldung und Internet", false); return; }
+  toast("PDF wird hochgeladen …", false);
+  window.rpStorage.uploadBytes(r, f, {contentType:"application/pdf", customMetadata:{by:me}}).then(function(){
+    var msg = {from:me, t:"", at:Date.now(), doc:{id:id, n:String(f.name || "Dokument.pdf").slice(0, 120), sz:f.size}};
+    return chCommit(cid, msg).catch(function(e){ chFailAdd(cid, msg, e); }); },
+    function(e){ toast("Hochladen fehlgeschlagen"+((e && e.code)==="storage/unauthorized" ? " (keine Berechtigung)" : ""), false); }); }
+function cxSize(b){ return b >= 1048576 ? (b / 1048576).toFixed(1).replace(".", ",")+" MB" : Math.max(1, Math.round(b / 1024))+" KB"; }
+var CHDOC = {};
+function chDocCard(d, key){ return "<button type=\"button\" class=\"ch-pl ch-doc\" data-act=\"chdoc\" data-k=\""+key+"\"><span class=\"ch-doci\">"+cxIc("doc")+"<em>PDF</em></span>"+
+  "<span class=\"ch-plb\"><b>"+esc(d.n || "Dokument.pdf")+"</b><small>PDF · "+cxSize(d.sz || 0)+"</small></span></button>"; }
+// Anzeige: Bereich von unten (fast Vollbild), Seiten als Bilder, nur sichtbare werden gezeichnet; Teilen-Knopf links neben × (Sichern in Dateien usw.)
+var CXPDF = {lib:null, doc:null, blob:null, n:"", io:null};
+function cxPdfBase(){ return location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, ""); }
+function cxPdfLib(){ if(CXPDF.lib) return Promise.resolve(CXPDF.lib); var base = cxPdfBase();
+  return import(/* @vite-ignore */ base+"pdfjs/pdf.min.js").then(function(m){ m.GlobalWorkerOptions.workerSrc = base+"pdfjs/pdf.worker.min.js"; CXPDF.lib = m; return m; }); }
+function chDocLoad(cid, d){ var r = cxDocRef(cid, d.id); if(!r) return Promise.reject(new Error("offline")); return window.rpStorage.getBlob(r, CXDOC_MAX); }
+function chDocOpen(k){ var d = CHDOC[k], cid = chOpen; if(!d || !cid) return; var cp = $("catPop");
+  cp.innerHTML = "<div class=\"pop-card ch-pdf\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Dokument\"><div class=\"pop-head\"><button type=\"button\" class=\"ch-pdfsh\" data-act=\"chdocshare\" aria-label=\"Teilen oder sichern\" disabled>"+ic("share")+"</button><h4>"+esc(d.n || "Dokument")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<div class=\"ch-pdfb\" id=\"chPdfB\"><p class=\"note cp-none\">PDF wird geladen …</p></div></div>";
+  cp.hidden = false; CXPDF.n = d.n || "Dokument.pdf"; CXPDF.blob = null;
+  Promise.all([chDocLoad(cid, d), cxPdfLib()]).then(function(a){ CXPDF.blob = a[0]; var sb = cp.querySelector(".ch-pdfsh"); if(sb) sb.disabled = false;
+    return a[0].arrayBuffer().then(function(buf){ return a[1].getDocument({data:new Uint8Array(buf), isEvalSupported:false, standardFontDataUrl:cxPdfBase()+"pdfjs/standard_fonts/", cMapUrl:cxPdfBase()+"pdfjs/cmaps/", cMapPacked:true}).promise; }); }).then(function(pdf){ CXPDF.doc = pdf; cxPdfPages(pdf); },
+    function(e){ var b = $("chPdfB"); if(b) b.innerHTML = "<p class=\"note cp-none\">Das PDF konnte nicht geladen werden"+((e && e.code)==="storage/object-not-found" ? " (gelöscht)" : "")+".</p>"; }); }
+function cxPdfPages(pdf){ var b = $("chPdfB"); if(!b) return; var w = Math.min(b.clientWidth || innerWidth, 900), h = "";
+  for(var i = 1; i <= pdf.numPages; i++) h += "<div class=\"ch-pdfp\" data-pg=\""+i+"\" style=\"aspect-ratio:1/1.414\"><canvas></canvas></div>";
+  b.innerHTML = h; if(CXPDF.io) CXPDF.io.disconnect();
+  var draw = function(el){ var n = +el.getAttribute("data-pg"); if(el.__d) return; el.__d = 1;
+    pdf.getPage(n).then(function(pg){ var v1 = pg.getViewport({scale:1}), sc = w / v1.width, dpr = Math.min(2, window.devicePixelRatio || 1), v = pg.getViewport({scale:sc * dpr}), c = el.querySelector("canvas");
+      el.style.aspectRatio = v1.width+"/"+v1.height; c.width = Math.round(v.width); c.height = Math.round(v.height);
+      return pg.render({canvasContext:c.getContext("2d"), viewport:v}).promise; }).catch(function(){}); };
+  if(!("IntersectionObserver" in window)){ b.querySelectorAll(".ch-pdfp").forEach(draw); return; }
+  CXPDF.io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) draw(e.target); }); }, {root:b, rootMargin:"400px 0px"});
+  b.querySelectorAll(".ch-pdfp").forEach(function(el){ CXPDF.io.observe(el); }); }
+function chDocShare(){ if(!CXPDF.blob) return; var f = null; try { f = new File([CXPDF.blob], CXPDF.n, {type:"application/pdf"}); } catch(e){}
+  if(f && navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f], title:CXPDF.n}).catch(function(){}); return; }
+  var u = URL.createObjectURL(CXPDF.blob), a = document.createElement("a"); a.href = u; a.download = CXPDF.n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 60000); }
 // Reisechat: Abstimmung über eine Frage oder über die Alternativen eines Platzhalters
 function rcSlotPollAsk(){ var b = document.querySelector("#chView .ch-att"); jpPopover("chplus", b, "<button type=\"button\" data-act=\"chpoll\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Neue Abstimmung</span></button><button type=\"button\" data-act=\"rcslots\" role=\"menuitem\"><span class=\"ai\">"+ic("poll")+"</span><span>Platzhalter abstimmen</span></button>", "chplus"); }
 // Live-Standort: in die Kartenansicht, Karten-Menü mit „Freunde auf der Karte“ › „Mein Standort teilen“ (Funktion seit v839)

@@ -8410,6 +8410,21 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .cp.ttr .cp-seg{display:none}
 .cp.ttr .cp-ttl{display:block}
 .cp-ct .ch-av{margin:0 2px}
+.ch-doc{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;text-align:left;color:var(--ink);background:var(--pg-isl,#fff)}
+.ch-doci{position:relative;flex:0 0 40px;width:40px;height:48px;display:grid;place-items:center;color:#c0453b}
+.ch-doci svg{width:40px;height:48px;stroke-width:1.1}
+.ch-doci em{position:absolute;bottom:9px;font:700 8.5px/1 var(--f-ui,inherit);font-style:normal;letter-spacing:.3px}
+.ch-doc .ch-plb{padding:0;display:grid;gap:2px;min-width:0}
+.ch-doc .ch-plb b{font:500 15px/1.25 var(--f-ui,inherit);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-doc .ch-plb small{color:var(--muted)}
+#catPop .ch-pdf{height:calc(100% - var(--sat,0px) - 12px);max-height:none;display:flex;flex-direction:column;padding-bottom:0}
+.ch-pdf .pop-head h4{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pop > .pop-card.ch-pdf > .pop-head .ch-pdfsh{grid-column:1;grid-row:1;width:36px;height:36px;border:0;border-radius:50%;background:var(--chip);color:var(--ink);display:grid;place-items:center;padding:0}
+.ch-pdf .ch-pdfsh:disabled{opacity:.35}
+.ch-pdf .ch-pdfsh svg{width:18px;height:18px}
+.ch-pdfb{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin:0 -16px;padding:8px 12px calc(16px + var(--sab));background:var(--fill2,#eee);display:grid;gap:10px;align-content:start}
+.ch-pdfp{width:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.ch-pdfp canvas{display:block;width:100%;height:100%}
 .ch-ct .ch-pln .ch-av{flex:0 0 32px}
 .ch-tr .ch-plimg{aspect-ratio:16/9;object-fit:cover}
 .ch-trr{display:block;margin-top:2px;color:var(--accent)!important;font-weight:500}

@@ -10942,6 +10942,35 @@ await test("Kontakt teilen im Chat (Ferdinand 09.12.2026): Freunde + Suche nach 
   ok(await rp(`window.__pfo==="u_zoe"`), "Karte öffnet das Profil nicht");
   await rp(`cxClose(true); chCommit = window.__cc0; closeChPage(); FR.friends = []; true`);
 });
+await test("Dokument im Chat (Ferdinand 10.12.2026: nur PDF bis 10 MB): Auswahl, Upload nach chats/{chat}/docs mit by, Karte im Chat, Anzeige in der App mit PDF.js, Teilen", async () => {
+  await seed();
+  // kleines, gültiges PDF (eine Seite mit Text)
+  const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    null, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"];
+  const stream = "BT /F1 36 Tf 40 300 Td (Ticket) Tj ET"; objs[3] = "<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream";
+  let pdf = "%PDF-1.4\n", offs = []; objs.forEach((o, i) => { offs.push(pdf.length); pdf += (i+1)+" 0 obj\n"+o+"\nendobj\n"; });
+  const xref = pdf.length; pdf += "xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+offs.map(o => String(o).padStart(10, "0")+" 00000 n \n").join("")+"trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+  await rp(`(function(){ window.__pdf = ${JSON.stringify(pdf)}; window.__upl = []; fstGet = function(){ return {}; };
+    window.rpStorage = {ref:function(s, p){ return {p:p}; }, uploadBytes:function(r, f, m){ window.__upl.push({p:r.p, m:m, sz:f.size, ty:f.type}); return Promise.resolve(); }, getBlob:function(r){ return Promise.resolve(new Blob([window.__pdf], {type:"application/pdf"})); }};
+    CH.byId.c1 = {id:"c1", members:["u_me","u_anna"], names:{u_anna:"anna"}}; CH.list = [CH.byId.c1]; openChPage("c1"); window.__sent = []; window.__cc0 = chCommit; chCommit = function(cid, m){ window.__sent.push(m); return Promise.resolve(); }; return true; })()`);
+  await page.waitForTimeout(900);
+  await page.locator("#chView .ch-att").click(); await page.waitForTimeout(600);
+  ok(await rp(`$("cpDoc").accept==="application/pdf,.pdf"`), "Dateiauswahl nicht auf PDF beschränkt");
+  await page.setInputFiles("#cpDoc", {name:"Bild.png", mimeType:"image/png", buffer:Buffer.from("x")}); await page.waitForTimeout(300);
+  ok(await rp(`window.__upl.length===0`), "Nicht-PDF wurde hochgeladen");
+  await rp(`cxOpen(); true`); await page.waitForTimeout(500);
+  await page.setInputFiles("#cpDoc", {name:"Ticket.pdf", mimeType:"application/pdf", buffer:Buffer.from(pdf)}); await page.waitForTimeout(600);
+  ok(await rp(`var u = window.__upl[0], m = window.__sent[0]; !!u && u.p.indexOf("chats/c1/docs/d")===0 && u.m.contentType==="application/pdf" && u.m.customMetadata.by==="u_me" && !!m && m.doc && m.doc.n==="Ticket.pdf" && m.doc.sz > 100 && u.p.split("/").pop()===m.doc.id && !CX.on`), "Upload/Nachricht falsch: "+await rp(`JSON.stringify([window.__upl, window.__sent])`));
+  await rp(`CHDOC.md1 = window.__sent[0].doc; $("chMsgs").insertAdjacentHTML("beforeend", "<div class=\\"ch-msg me\\" data-mid=\\"md1\\">"+chDocCard(CHDOC.md1, "md1")+"</div>"); true`);
+  ok(await rp(`/Ticket\.pdf/.test(document.querySelector("[data-mid=md1] .ch-doc").textContent) && /PDF · [0-9]/.test(document.querySelector("[data-mid=md1] .ch-doc").textContent)`), "Karte im Chat falsch");
+  await shot("dokument-karte");
+  await page.locator("[data-mid=md1] .ch-doc").click();
+  await page.waitForFunction(() => window.__rp(`(function(){ var c = document.querySelector("#chPdfB canvas"); if(!c || c.width < 100) return false; var d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, dark = 0; for(var i = 0; i < d.length; i += 4) if(d[i] < 100 && d[i+3] > 0) dark++; return dark > 50; })()`), null, {timeout:10000}).catch(() => {});
+  ok(await rp(`(function(){ var c = document.querySelector("#chPdfB canvas"); if(!c || c.width < 100) return false; var d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, dark = 0; for(var i = 0; i < d.length; i += 4) if(d[i] < 100 && d[i+3] > 0) dark++; return dark > 50; })()`), "PDF wird nicht angezeigt: "+await page.evaluate(() => window.__rp(`CXPDF.doc.getPage(1).then(function(pg){ var c = document.createElement("canvas"), v = pg.getViewport({scale:1}); c.width = v.width; c.height = v.height; return pg.render({canvasContext:c.getContext("2d"), viewport:v}).promise.then(function(){ return "render ok"; }); }).catch(function(e){ return "ERR "+e.message; })`)));
+  ok(await rp(`!$("catPop").hidden && !document.querySelector("#catPop .ch-pdfsh").disabled && document.querySelector("#catPop .pop-head").lastElementChild.getAttribute("data-act")==="catclose"`), "Teilen fehlt oder × nicht rechts");
+  await shot("dokument-ansicht");
+  await rp(`closeCatPop(); cxClose(true); chCommit = window.__cc0; closeChPage(); true`);
+});
 await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);

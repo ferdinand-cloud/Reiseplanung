@@ -1,6 +1,6 @@
 # Datenmodell (Vertrag zwischen Web-App und iPhone-App)
 
-Stand: 09.12.2026 · Firestore-Regeln Stand 17 · Storage-Regeln Stand 1 · App v998
+Stand: 09.12.2026 · Firestore-Regeln Stand 17 · Storage-Regeln Stand 2 · App v998
 
 Diese Datei beschreibt, **was wo in Firebase liegt, wer es lesen und schreiben darf und in welcher Form**.
 Beide Apps (Web-Prototyp und native SwiftUI-App) halten sich daran. Maßgeblich für die Rechte sind die
@@ -78,6 +78,12 @@ JPEG, größer 0 und kleiner 2 MB, `contentType image/jpeg`, Foto-ID nur Buchsta
 Lesen wie das Foto-Dokument (Mitreisende; Beobachter nur, wenn das Foto nicht privat oder ihnen freigegeben ist). Schreiben und löschen nur Mitreisende. Auflisten ist verboten. Alles andere im Bucket ist gesperrt.
 Reihenfolge beim Hochladen: **erst Datei, dann** Dokument `photos/{fotoId}` mit `st: 1`. Beim Löschen: erst Datei, dann Dokument.
 
+### Storage: `chats/{chatId}/docs/{docId}` (seit Storage-Regeln Stand 2, 10.12.2026)
+
+Dokumente im Chat: nur PDF (`contentType application/pdf`), größer 0 und kleiner 10 MB, `customMetadata.by` = eigene uid, Doc-ID nur Buchstaben, Ziffern, `_` und `-`.
+Lesen und hochladen: Mitglieder des Chats (Zweierchat = beide uids in der Kennung, Gruppe/Reisechat `g…` = `members` im Chat-Dokument). Überschreiben verboten, löschen nur die eigene Datei, auflisten verboten.
+Reihenfolge: **erst Datei, dann** Nachricht mit `doc {id, n, sz}` (id = Dateiname im Ordner).
+
 ### Mitverfolgen per Link
 
 - `vlinks/{key}` = `{trip, owner, name, at}` – nur Einzelabruf (wer den Schlüssel kennt), anlegen/löschen nur der Besitzer der Reise.
@@ -101,7 +107,7 @@ Reihenfolge beim Hochladen: **erst Datei, dann** Dokument `photos/{fotoId}` mit 
 | Pfad | Felder |
 |---|---|
 | `chats/{chatId}` | `members` (uid[]), `names` (uid → Name), `at`, `last {t, from, at, place, ph}`, `typ`; Gruppen zusätzlich `grp: true`, `name`, `admin`; Reisechat zusätzlich `trip`; `pin`, `ev` |
-| `chats/{chatId}/msgs/{id}` | `from`, `at`, `t` (Text) und je nach Art: `al` (Fotos), `img`, `photo`, `place`, `day`, `poll`, `trip` (geteilte Reise: `id`, `n`, `role` view/viewer/member, `rg`, `ot`, `nd`, `np`, `th`, bei view `dy` [{l, p:[{n, c}]}] ohne Privates; Einladung selbst über `trips.invites`), `ct {u, n}` (geteilter Kontakt = Yovamo-Profil), `sys {k, n}`, `re` (Antwort auf), `fwd`, `rx` (Reaktionen je uid), `pv` (Stimmen je uid) |
+| `chats/{chatId}/msgs/{id}` | `from`, `at`, `t` (Text) und je nach Art: `al` (Fotos), `img`, `photo`, `place`, `day`, `poll`, `trip` (geteilte Reise: `id`, `n`, `role` view/viewer/member, `rg`, `ot`, `nd`, `np`, `th`, bei view `dy` [{l, p:[{n, c}]}] ohne Privates; Einladung selbst über `trips.invites`), `ct {u, n}` (geteilter Kontakt = Yovamo-Profil), `doc {id, n, sz}` (PDF in Storage `chats/{chatId}/docs/{id}`), `sys {k, n}`, `re` (Antwort auf), `fwd`, `rx` (Reaktionen je uid), `pv` (Stimmen je uid) |
 | `chats/{chatId}/rd/{uid}` | `r` (gelesen bis, ms, Ganzzahl) – Lesebestätigung, nur gegenseitig sichtbar |
 | `chread/{uid}` | `m` (chatId → gelesen bis) – privat |
 | `chcfg/{uid}/c/{chatId}` | `mute`, `clr`, `del`, `hide`, `look` – persönliche Einstellungen, privat |

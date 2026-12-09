@@ -25,7 +25,7 @@ function chOlder(){ var cid = chOpen; if(!cid || chNewOn || CHOLD[cid]===false |
     var have = {}; chMsgs.forEach(function(m){ have[m.id] = 1; }); rows = rows.filter(function(m){ return !have[m.id]; }); if(!rows.length) return;
     chMsgs = CHMC[cid] = rows.concat(chMsgs); renderChMsgs(false); }, function(){ chOldBusy = false; var b = $("chMsgs"); if(b) b.classList.remove("ch-oldld"); }); }
 document.addEventListener("scroll", function(e){ var b = e.target; if(b && b.id==="chMsgs" && b.scrollTop < 300) chOlder(); }, true);
-function chRows(qs){ return qs.docs.map(function(d){ var m = d.data(); m.id = d.id; chNorm(m); if(m.photo) CHPH[m.id] = m.photo; if(m.place) CHPL[m.id] = m.place; if(m.day) CHDY[m.id] = m.day; if(m.trip) CHTR[m.id] = m.trip; if(m.ct) CHCT[m.id] = m.ct; return m; }); }
+function chRows(qs){ return qs.docs.map(function(d){ var m = d.data(); m.id = d.id; chNorm(m); if(m.photo) CHPH[m.id] = m.photo; if(m.place) CHPL[m.id] = m.place; if(m.day) CHDY[m.id] = m.day; if(m.trip) CHTR[m.id] = m.trip; if(m.ct) CHCT[m.id] = m.ct; if(m.doc) CHDOC[m.id] = m.doc; return m; }); }
 function chPre(cid){
   if(CHMC[cid] || !fbDb || !acct.user) return Promise.resolve(); if(CHPRE[cid]) return CHPRE[cid];
   return (CHPRE[cid] = new Promise(function(res){ var ok = false, fin = function(){ if(ok) return; ok = true; delete CHPRE[cid]; res(); };
@@ -436,7 +436,7 @@ function chMsgsHTML(){
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
     h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
-      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
+      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
       chRxHTML(m)+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
         tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
   });
@@ -1019,7 +1019,7 @@ function chDrSave(){ var me = acct.user && acct.user.uid, cid = chOpen, i = $("c
 function chDrLoad(cid){ var d = chDrGet(cid), i = $("chIn"); if(!d || !i || chOpen!==cid) return;
   if(!i.value && d.t){ i.value = d.t; chGrow(); }
   if(d.re && !chRe && !chGone(chPartner(cid))){ chRe = d.re; renderChRe(); } }
-function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.trip ? "Reise · "+(m.trip.n||"") : m.ct ? "Kontakt · "+(m.ct.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
+function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.trip ? "Reise · "+(m.trip.n||"") : m.ct ? "Kontakt · "+(m.ct.n||"") : m.doc ? "PDF · "+(m.doc.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
 function chReWho(u, mine){ var me = acct.user && acct.user.uid; return u===me ? (mine ? "dir selbst" : "dir") : chName(u); }
 function chReSet(id){ var m = chMsgs.filter(function(x){ return x.id===id; })[0]; if(!m || !chOpen || chGone(chPartner(chOpen))) return;
   var box = $("chMsgs"), atEnd = box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;
@@ -1184,7 +1184,7 @@ function chSend(){
   chCommit(chOpen, msg).then(function(){ chSending = false; if(chMsgErr && chOpen){ var dr = chDraft; chOpenConv(chOpen); chDraft = dr; renderChDraft(); } }, function(e){ chSending = false; chFailAdd(cid0, msg, e); });
 }
 // Nachricht schreiben (Chat-Dokument + Verlauf in einem Schritt)
-function chCommit(cid, msg){ if(!fbDb) return Promise.reject({code:"unavailable"}); var me = msg.from, pl = msg.photo || msg.day || msg.place || msg.trip || msg.ct || null, isPh = !!msg.photo, read = {}, typ = {}; read[me] = msg.at; typ[me] = 0;
+function chCommit(cid, msg){ if(!fbDb) return Promise.reject({code:"unavailable"}); var me = msg.from, pl = msg.photo || msg.day || msg.place || msg.trip || msg.ct || msg.doc || null, isPh = !!msg.photo, read = {}, typ = {}; read[me] = msg.at; typ[me] = 0;
   var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
   b.set(cref, chDocSet(cid, {at:msg.at, last:{t:(msg.t||"").slice(0, 140), from:me, at:msg.at, place:pl ? chLastPl(pl) : "", ph:isPh}, typ:typ}), {merge:true});
   b.set(cref.collection("msgs").doc(), msg); return b.commit(); }
@@ -1684,7 +1684,7 @@ function chShowPl(chpl){ if(!chpl) return; var chm = chMatch(chpl); closeChPage(
         if(P(chm.pid)){ var chdk = dayOf(chm.pid); if(chdk) cur = chdk; tab = chdk ? "day" : "wish"; renderAll(); select(chm.pid); revealPoint(P(chm.pid), 16, true); } }
       else { poiSel = {n:chpl.n, cls:"", sub:"", c:chpl.c || "sight", la:chpl.la, lo:chpl.lo, addr:chpl.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:chpl.la, lo:chpl.lo}, 16, true); } }
 // Kurztext für die Chat-Liste (last.place)
-function chLastPl(pl){ return pl && pl.role && pl.id ? "Reise · "+pl.n : pl && pl.u && !pl.id ? "Kontakt · "+pl.n : chIsPhoto(pl) ? "Foto · "+pl.n : chIsDay(pl) ? (pl.gn ? "Gruppe · "+pl.gn : "Tag "+pl.dn+" · "+pl.dt) : pl.n; }
+function chLastPl(pl){ return pl && pl.role && pl.id ? "Reise · "+pl.n : pl && pl.u && !pl.id ? "Kontakt · "+pl.n : pl && pl.sz && pl.id ? "PDF · "+pl.n : chIsPhoto(pl) ? "Foto · "+pl.n : chIsDay(pl) ? (pl.gn ? "Gruppe · "+pl.gn : "Tag "+pl.dn+" · "+pl.dt) : pl.n; }
 /* ---------- Tag im Chat teilen: Tagesplan als Karte (day = {dn, dt, trip, km, st:[Stopps]}); Empfänger übernimmt ihn auf einen eigenen Tag ---------- */
 function chIsDay(o){ return !!(o && o.st && o.st.length); }
 // gleicher Ort in der aktuellen Reise (wie chMatch, aber nur hier)

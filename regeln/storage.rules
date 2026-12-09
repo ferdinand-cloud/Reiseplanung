@@ -1,5 +1,5 @@
 rules_version = '2';
-// Storage-Regeln Stand (1) 09.12.2026: Reisefotos in trips/{reise}/fotos/{fotoId}.
+// Storage-Regeln Stand (2) 10.12.2026: Reisefotos in trips/{reise}/fotos/{fotoId}; NEU (2): PDF-Dokumente im Chat in chats/{chatId}/docs/{docId}.
 // Lesen: Mitreisende immer; Beobachter nur, wenn das Foto-Dokument trips/{reise}/photos/{fotoId}
 // nicht privat ist oder sie in shareTo stehen (gleiche Logik wie die Firestore-Regel der Fotos).
 // Schreiben/Löschen: nur Mitreisende (keine Beobachter), nur JPEG bis 2 MB.
@@ -23,6 +23,26 @@ service firebase.storage {
       allow list: if false;
       allow create, update: if editor() && okFile();
       allow delete: if editor();
+    }
+    // (2) Dokumente im Chat (Ferdinand 10.12.2026: nur PDF bis 10 MB). Lesen: Mitglieder des Chats (Zweierchat = beide in der Kennung,
+    // Gruppe/Reisechat „g…“ = members im Chat-Dokument, 1 Firestore-Lesung). Hochladen: Mitglied, PDF, < 10 MB, metadata.by = eigene uid.
+    // Ändern verboten, Löschen nur die eigene Datei.
+    match /chats/{chatId}/docs/{docId} {
+      function signedIn() { return request.auth != null; }
+      function isGrp()    { return chatId.matches('^g[a-z0-9]+$'); }
+      function member()   { return signedIn() && (isGrp() ? request.auth.uid in firestore.get(/databases/(default)/documents/chats/$(chatId)).data.members
+                                                          : request.auth.uid in chatId.split('_')); }
+      function okFile()   { return docId.matches('[A-Za-z0-9_-]{1,80}')
+                              && request.resource.contentType == 'application/pdf'
+                              && request.resource.size > 0
+                              && request.resource.size < 10 * 1024 * 1024
+                              && request.resource.metadata.by == request.auth.uid; }
+
+      allow get: if member();
+      allow list: if false;
+      allow create: if member() && okFile() && resource == null;
+      allow update: if false;
+      allow delete: if member() && resource.metadata.by == request.auth.uid;
     }
     match /{rest=**} {
       allow read, write: if false;
