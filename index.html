@@ -1320,6 +1320,7 @@ mark{background:var(--hi-fill);color:inherit;border-radius:3px;padding:0 1px}
 .ai-bot li{position:relative;padding-left:16px}
 .ai-bot li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:2px;background:var(--ai-g)}
 .ai-bot .ai-na{font-size:13.5px;color:var(--muted)}
+.ai-bot .ai-ex{display:inline-block;font-size:12.5px;font-weight:600;color:var(--muted);background:rgba(118,118,128,.12);border-radius:999px;padding:2px 9px}
 .ai-bot.streaming > :last-child::after,.ai-bot.streaming:empty::after{content:"";display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;background:var(--ai-g);vertical-align:1px;animation:aiPulse .8s ease-in-out infinite}
 @keyframes aiPulse{50%{opacity:.35;transform:scale(.75)}}
 .ai-me{max-width:82%;padding:9px 14px;border-radius:20px 20px 6px 20px;background:var(--ai-g);color:#fff;font-size:15.5px;line-height:1.4;word-wrap:break-word;box-shadow:0 4px 14px rgba(123,92,255,.25)}
@@ -22147,15 +22148,45 @@ var AI_IC_BACK = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor
 var AI_IC_DEL = ic("del");
 var AI_IC_MIC = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"7\" y=\"2.5\" width=\"6\" height=\"10\" rx=\"3\"/><path d=\"M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5\"/></svg>";
 var AI_IC_WAVE = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M3 8.5v3M6.5 5.5v9M10 3v14M13.5 6.5v7M17 8.5v3\"/></svg>";
-var AI_SUGG = ["Hintergrundinfos zum Flatiron Building", "Zeig mir alle Fährverbindungen", "Wie komme ich zum Hotel?", "Cafés in der Nähe", "Was steht morgen an?"];
-var AI_WELCOME = "<p>Hallo! Ich bin der KI-Assistent für deine Reise. Bald kannst du mir hier sagen, was du auf der Karte sehen willst, oder mich zu Orten fragen:</p>"+
-  "<ul><li><b>Verbindungen filtern</b> – „Zeig mir alle Fähren nach Staten Island“, alles andere wird ausgeblendet</li>"+
-  "<li><b>Wege finden</b> – „Wie komme ich am schnellsten zum Hotel?“</li>"+
-  "<li><b>Orte entdecken</b> – „Frühstückscafés in der Nähe meines nächsten Stopps“</li>"+
-  "<li><b>Infos zu Orten</b> – „Gib mir Hintergrundinfos zum Flatiron Building“, die Antwort kommt direkt hier in den Chat</li>"+
-  "<li><b>Fragen zur Reise</b> – „Was steht morgen auf dem Plan?“</li>"+
-  "<li><b>Sprachchat</b> – einfach sprechen statt tippen, die KI antwortet mit Stimme</li></ul>"+
-  "<p class=\"ai-na\">In der aktuellen Version bin ich noch nicht verfügbar.</p>";
+/* Vorschläge je Lage (A1, Ferdinand 09.12.2026): zu Hause = Freunde/Creator/Reise anlegen, vor der Reise (≤ 14 Tage) = planen, auf Reise = vor Ort.
+   Ein Vorschlag bekommt eine feste Musterantwort (als Beispiel gekennzeichnet, erfundene Musterfreunde/-orte), frei getippte Fragen nur „kommt bald“. */
+function aiLage(){ var p = null; try { p = typeof stsPick==="function" ? stsPick() : null; } catch(e){} return p && p.mode==="tag" ? "tag" : p && p.mode==="reise" ? "reise" : "welt"; }
+function aiEx(intro, items, tail){ return "<p class=\"ai-ex\">Beispiel</p><p>"+intro+"</p><ul>"+items.map(function(x){ return "<li>"+x+"</li>"; }).join("")+"</ul>"+(tail ? "<p>"+tail+"</p>" : "")+
+  "<p class=\"ai-na\">So könnte die Antwort aussehen. Der KI-Assistent kommt bald.</p>"; }
+var AI_SUGG_L = {
+  welt:[
+    ["Was haben meine Freunde in Lissabon gemacht?", aiEx("Zwei deiner Freunde waren schon in Lissabon:", ["<b>Lena</b> (Mai 2025): Pastéis de Belém, Sonnenuntergang am Miradouro da Senhora do Monte – „Must Have“", "<b>Jonas</b> (Okt. 2024): Tram 28 früh morgens, Time Out Market, Ausflug nach Sintra"], "Soll ich dir ihre Lieblingsorte merken?")],
+    ["Zeig mir Creator-Tipps für Rom", aiEx("Creators, denen du folgst, empfehlen in Rom:", ["<b>@reiselust.anna</b>: Trastevere am Abend, Supplì bei einem kleinen Imbiss", "<b>@citywalks</b>: Aventin-Schlüsselloch, Gianicolo-Hügel zum Sonnenaufgang"], "Ich kann daraus eine Liste „Rom“ in deinen gemerkten Orten anlegen.")],
+    ["Leg mir eine Reise fürs Wochenende an", aiEx("Ein Entwurf für dein Wochenende:", ["<b>Ziel</b>: Kopenhagen, Fr–So", "<b>Tempo</b>: entspannt, 3–4 Orte am Tag", "<b>Start</b>: Nyhavn, Designmuseum, Streetfood auf Reffen"], "Du kannst alles ändern, bevor ich die Reise anlege.")],
+    ["Mach aus meinen gemerkten Orten eine Reise", aiEx("Ich frage dich zuerst nach Tagen, Tempo und Anzahl der Orte. Dann schlage ich eine Auswahl vor:", ["<b>12 von 30</b> gemerkten Orten passen zu 3 Tagen", "Begründung je Ort, z. B. „liegt nah am Hotel“, „von Lena empfohlen“", "Der Rest bleibt in „Gemerkt“"])],
+    ["Erstell mir einen Rückblick meiner letzten Reise", aiEx("Aus Fotos und Orten deiner letzten Reise:", ["<b>Highlight</b>: Sonnenuntergang am Strand (14 Fotos)", "<b>Lieblingsort</b>: kleines Café am Markt, 2-mal besucht", "<b>Text-Entwurf</b> für deinen Rückblick zum Bearbeiten"])]],
+  reise:[
+    ["Schlag mir einen Tagesplan vor", aiEx("Ein Vorschlag für Tag 1:", ["<b>Vormittag</b>: Altstadt zu Fuß, Kaffee am Markt", "<b>Mittag</b>: Platzhalter „Mittagessen“ mit 3 Tipps deiner Freunde", "<b>Abend</b>: Aussichtspunkt zum Sonnenuntergang"], "Du entscheidest, was in den Plan übernommen wird.")],
+    ["Füll meine Platzhalter mit Tipps von Freunden", aiEx("Für deine Platzhalter habe ich passende Tipps gefunden:", ["<b>Mittagessen Tag 2</b>: 2 Lokale, von Jonas empfohlen", "<b>Café Tag 3</b>: 1 Café aus Lenas Reise"])],
+    ["Welche gemerkten Orte passen in meine Reise?", aiEx("Von deinen gemerkten Orten liegen <b>8</b> im Reisegebiet:", ["<b>5</b> passen gut zu Tagen, an denen noch Zeit ist", "<b>3</b> liegen weiter weg – lieber fürs nächste Mal"])],
+    ["Fass die Tipps zu meiner Ankündigung zusammen", aiEx("Zu deiner Ankündigung kamen 9 Tipps von 5 Freunden:", ["<b>Essen</b>: 4 Tipps, zweimal dasselbe Lokal", "<b>Sehenswertes</b>: 3 Tipps", "<b>Allgemein</b>: „Unbedingt früh los, sonst voll“"])],
+    ["Wer von meinen Freunden war schon dort?", aiEx("Drei Freunde waren schon an deinem Ziel:", ["<b>Lena</b> – 2025, 12 Orte bewertet", "<b>Jonas</b> – 2023, 5 Orte", "<b>Mia</b> – 2022, nur Fotos"], "Soll ich sie um Tipps fragen?")]],
+  tag:[
+    ["Was steht heute an?", aiEx("Dein Tag heute:", ["<b>10:00</b> Museum (gebucht)", "<b>13:00</b> Mittagessen – Platzhalter, 3 Tipps", "<b>17:30</b> Aussichtspunkt"], "Zwischen den Stopps sind es zusammen etwa 4 km zu Fuß.")],
+    ["Was empfehlen Freunde hier in der Nähe?", aiEx("In deiner Nähe haben Freunde bewertet:", ["<b>Kleines Café</b> – Lena: „Must Have“, 300 m", "<b>Buchladen mit Dachterrasse</b> – Jonas: „Very Good“, 650 m"])],
+    ["Wie komme ich zum nächsten Stopp?", aiEx("Zum nächsten Stopp:", ["<b>Zu Fuß</b>: 18 Min.", "<b>ÖPNV</b>: 9 Min., Linie 2, 3 Stationen"])],
+    ["Fass den Reisechat zusammen", aiEx("Nur auf deinen Wunsch, aus den letzten 40 Nachrichten:", ["Abendessen: Mehrheit für das Lokal am Hafen", "Treffpunkt morgen 9:30 am Hotel", "Offen: wer bucht die Bootstour?"])],
+    ["Cafés in der Nähe, die Freunde mögen", aiEx("Drei Cafés in der Nähe, die Freunde gut bewertet haben:", ["<b>Café am Markt</b> – 2 Freunde, „Must Have“", "<b>Rösterei</b> – Lena, „Very Good“", "<b>Bäckerei an der Ecke</b> – Jonas, „Nice“"])]]
+};
+function aiSugg(){ return AI_SUGG_L[aiLage()]; }
+function aiExFor(t){ var r = ""; Object.keys(AI_SUGG_L).forEach(function(k){ AI_SUGG_L[k].forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); }); return r; }
+var AI_WELC_L = {
+  welt:["Ich bin dein KI-Assistent. Bald kenne ich die Reisen und Tipps deiner Freunde und der Creators, denen du folgst, und helfe dir, daraus eigene Reisen zu machen:",
+    ["<b>Freunde fragen</b> – „Was haben meine Freunde in Lissabon gemacht?“", "<b>Creator-Tipps</b> – „Zeig mir Creator-Tipps für Rom“", "<b>Reisen anlegen</b> – „Leg mir eine Reise fürs Wochenende an“", "<b>Aus Gemerkt planen</b> – ich schlage eine begründete Auswahl vor", "<b>Erinnern</b> – Rückblick und Highlights aus Fotos und Orten"]],
+  reise:["Deine nächste Reise steht bald an. Ich helfe dir beim Planen, mit Tipps deiner Freunde:",
+    ["<b>Tagesplan</b> – „Schlag mir einen Tagesplan vor“", "<b>Platzhalter füllen</b> – mit Empfehlungen deiner Freunde", "<b>Gemerkt sortieren</b> – was passt in diese Reise?", "<b>Tipps bündeln</b> – aus deiner Ankündigung"]],
+  tag:["Du bist unterwegs. Ich helfe dir vor Ort:",
+    ["<b>Dein Tag</b> – „Was steht heute an?“", "<b>In der Nähe</b> – was Freunde hier empfehlen", "<b>Wege</b> – zum nächsten Stopp", "<b>Reisechat</b> – Zusammenfassung nur auf Abruf"]]
+};
+function aiWelcome(){ var w = AI_WELC_L[aiLage()];
+  return "<p>Hallo! "+w[0]+"</p><ul>"+w[1].map(function(x){ return "<li>"+x+"</li>"; }).join("")+"<li><b>Sprechen statt tippen</b> – per Diktat oder Sprachchat</li></ul>"+
+    "<p>Ich sehe nur, was du selbst sehen darfst. Ich schlage vor, du entscheidest – meine Texte sind Entwürfe, die du vor dem Speichern bearbeitest.</p>"+
+    "<p class=\"ai-na\">In der aktuellen Version bin ich noch nicht verfügbar. Tipp auf einen Vorschlag, um ein Beispiel zu sehen.</p>"; }
 var AI_REPLY = "<p>Das kann ich in dieser Version leider noch nicht beantworten. Der KI-Assistent kommt mit einem der nächsten Updates – dann bekommst du hier direkt deine Antwort.</p>";
 var AI_KEY = "reiseplan-ki-chats";
 var aiTimer = null, aiBusy = false, aiView = "chat";
@@ -22163,7 +22194,7 @@ var aiReduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce
 /* Chats liegen vorerst nur auf diesem Gerät (localStorage); jeder Chat: id, Zeitpunkt, Nachrichten */
 var aiChats = (function(){ try { var a = JSON.parse(localStorage.getItem(AI_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } })();
 var aiCur = aiNewChatObj();
-function aiNewChatObj(){ return {id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts:Date.now(), msgs:[{who:"bot", html:AI_WELCOME, done:false}]}; }
+function aiNewChatObj(){ return {id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts:Date.now(), msgs:[{who:"bot", html:aiWelcome(), done:false}]}; }
 function aiHasUser(c){ return c.msgs.some(function(m){ return m.who==="me"; }); }
 function aiTitle(c){ var u = c.msgs.find(function(m){ return m.who==="me"; }); var t = u ? u.text : "Neuer Chat"; return t.length > 46 ? t.slice(0,45)+"…" : t; }
 function aiSave(){
@@ -22275,7 +22306,7 @@ function aiSend(){
   aiTimer = setTimeout(function(){
     if(chat!==aiCur) return;
     aiCur.msgs = aiCur.msgs.filter(function(m){ return m.who!=="typing"; });
-    aiCur.msgs.push({who:"bot", html:AI_REPLY, done:false});
+    aiCur.msgs.push({who:"bot", html:aiExFor(t) || AI_REPLY, done:false});
     aiRender();
   }, aiReduced ? 0 : 750);
 }
@@ -22294,7 +22325,7 @@ function openAiChat(){
   el.innerHTML = "<div class=\"pop-card ai-chat\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"aiT\">"+
     "<div class=\"ai-top\" id=\"aiHead\"></div>"+
     "<div class=\"ai-log\" id=\"aiLogBox\" aria-live=\"polite\"></div>"+
-    "<div class=\"ai-foot\"><div class=\"ai-sugg\">"+AI_SUGG.map(function(q){ return "<button type=\"button\" data-q=\""+esc(q)+"\">"+AI_SPARK+esc(q)+"</button>"; }).join("")+"</div>"+
+    "<div class=\"ai-foot\"><div class=\"ai-sugg\">"+aiSugg().map(function(x){ var q = x[0]; return "<button type=\"button\" data-q=\""+esc(q)+"\">"+AI_SPARK+esc(q)+"</button>"; }).join("")+"</div>"+
     "<form class=\"ai-in\" id=\"aiForm\"><textarea id=\"aiTa\" rows=\"1\" placeholder=\"Frag die KI …\" aria-label=\"Nachricht an den KI-Assistenten\" enterkeyhint=\"send\"></textarea>"+
     "<button type=\"button\" class=\"ai-mic\" data-ai=\"dictate\" aria-label=\"Diktieren\" aria-pressed=\"false\" title=\"Diktieren\">"+AI_IC_MIC+"</button>"+
     "<button type=\"button\" class=\"ai-voice\" data-ai=\"voice\" aria-label=\"Sprachchat mit der KI\" title=\"Sprachchat\">"+AI_IC_WAVE+"</button>"+

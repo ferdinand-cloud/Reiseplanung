@@ -4924,6 +4924,25 @@ await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × li
   await cdp.detach();
 });
 
+await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt Musterantwort mit „Beispiel“, freie Frage nur „kommt bald“ (A1)", async () => {
+  await seed();
+  const lagen = JSON.parse(await rp(`(function(){ var o = stsPick, r = {}; ["welt","reise","tag"].forEach(function(m){ stsPick = function(){ return {mode:m, id:""}; }; r[m] = {s:aiSugg().map(function(x){ return x[0]; }), w:aiWelcome()}; }); stsPick = o; return JSON.stringify(r); })()`));
+  ok(lagen.welt.s.includes("Was haben meine Freunde in Lissabon gemacht?") && lagen.welt.s.includes("Leg mir eine Reise fürs Wochenende an"), "Zu Hause fehlen soziale Vorschläge: "+lagen.welt.s);
+  ok(lagen.reise.s.includes("Schlag mir einen Tagesplan vor") && lagen.tag.s.includes("Was steht heute an?"), "Vorschläge wechseln nicht mit der Lage");
+  ok(!JSON.stringify(lagen).includes("Flatiron") && !JSON.stringify(lagen).includes("Fähr"), "Noch NYC-Vorschläge");
+  ok(lagen.welt.w !== lagen.tag.w && lagen.welt.w.includes("nur, was du selbst sehen darfst"), "Begrüßung nicht je Lage / ohne Hinweis Sichtbarkeit");
+  await rp(`openAiChat()`); await page.waitForTimeout(100);
+  const n = await page.locator("#aiPop .ai-sugg button").count();
+  ok(n === 5, "Nicht 5 Vorschläge: "+n);
+  await page.locator("#aiPop .ai-sugg button").first().click();
+  await page.locator("#aiSendBtn").click();
+  ok(await page.waitForFunction(() => window.__rp(`var b = document.querySelectorAll("#aiLogBox .ai-bot"); var l = b[b.length-1]; !!(l && !l.classList.contains("streaming") && l.querySelector(".ai-ex") && /kommt bald/.test(l.textContent))`), null, {timeout:6000}).then(() => true).catch(() => false), "Vorschlag zeigt keine Musterantwort mit „Beispiel“");
+  await shot("ki-beispiel");
+  await page.fill("#aiTa", "Wie wird das Wetter?"); await page.locator("#aiSendBtn").click();
+  ok(await page.waitForFunction(() => window.__rp(`var b = document.querySelectorAll("#aiLogBox .ai-bot"); var l = b[b.length-1]; b.length >= 3 && !l.classList.contains("streaming") && !l.querySelector(".ai-ex") && /nächsten Updates/.test(l.textContent)`), null, {timeout:6000}).then(() => true).catch(() => false), "Freie Frage bekommt nicht nur „kommt bald“");
+  await rp(`var a = $("aiPop"); if(a && !a.hidden) a.click(); 1`);
+});
+
 await test("Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst nach dem ersten Abgleich offen ist (KI und alle Bereiche von unten, Fehler 08.12.)", async () => {
   // iOS: Tastatur fährt langsamer aus, als der erste Abgleich nach dem Fokus kommt (320 ms). Der nahm früher den Tastatur-Zustand der Fläche wieder weg –
   // die KI-Eingabe blieb unter der Tastatur. Zusätzlich: iOS verkleinert teils die Seite selbst (fixe Ebenen enden über der Tastatur) oder verschiebt sie.
