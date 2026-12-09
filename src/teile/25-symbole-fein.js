@@ -7,7 +7,7 @@
    die Breite kommt aus dem berechneten Stil (Animationen mit transform verfälschen sie nicht). ---------- */
 var SYM_PX = {t:1, l:1.1, g:1.25, f:1.8};
 // Fotos, Stories, Highlights, Entdecken-Vollbild: weiße Symbole mit Schatten bleiben kräftiger
-var SYM_FOTO = "#pvLayer,#stV,#hlSt,.dcv,.pv-iv,.dhi.ph,.ms-b";
+var SYM_FOTO = "#pvLayer,#stV,#hlSt,.dcv,.dc-side,.pv-iv,.dhi.ph,.ms-b";
 // immer „größer“, auch wenn die Leiste klein wird (kleine Kapsel, Symbole 19 px)
 var SYM_G = ".tabbar";
 // keine Bedien-Symbole: Navigation unterwegs (Abbiegepfeile), Demo-Bilder

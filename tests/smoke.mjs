@@ -11414,6 +11414,18 @@ await test("Entdecken-Leiste im Stil der Liste: graue Kapseln Reise (zweizeilig)
   ok(/Aktuell/.test(D.sub) && D.src==="Alle" && D.order && !D.seg, "Aufbau falsch: "+JSON.stringify(D));
   await shot("entdecken-leiste-wie-liste");
 });
+await test("Entdecken: Aktionen rechts ohne hinterlegte Knöpfe – nur Symbol und Zahl wie in der Foto-Ansicht (Punkt 9)", async () => {
+  await seed(); await rp(`lsSet("rp-dcdemo","1"); DCSIG=""; true`);
+  await click("#tbDisc"); await page.waitForTimeout(900);
+  const R = await page.evaluate(() => [...document.querySelectorAll("#dcView .dc-reel .dc-sb")].slice(0, 4).map(b => { const s = b.querySelector("svg"), cs = getComputedStyle(s), cb = getComputedStyle(b), sp = b.querySelector("span");
+    return {bg:cs.backgroundColor, bb:cb.backgroundColor, pad:cs.paddingTop, bf:cs.backdropFilter||cs.webkitBackdropFilter||"none", w:Math.round(s.getBoundingClientRect().width), sw:getComputedStyle(s).getPropertyValue("--sw")||s.style.getPropertyValue("--sw"), n:sp ? sp.textContent : ""}; }));
+  ok(R.length===4, "nicht vier Aktionen: "+JSON.stringify(R));
+  ok(R.every(r => /rgba\(0, 0, 0, 0\)|transparent/.test(r.bg) && /rgba\(0, 0, 0, 0\)|transparent/.test(r.bb) && r.pad==="0px" && r.bf==="none"), "Aktionen haben noch eine Fläche: "+JSON.stringify(R));
+  ok(R.every(r => r.w >= 26 && r.w <= 30), "Symbole nicht wie in der Foto-Ansicht (28 px): "+JSON.stringify(R));
+  ok(R[0].n && R[1].n, "Zahl fehlt bei Liken/Merken: "+JSON.stringify(R));
+  await shot("entdecken-aktionen-ohne-knopf");
+});
+
 await test("Entdecken: Abos | Freunde | Alle – nicht abonnierte Freunde erscheinen nirgends", async () => {
   await seed();
   await rp(`fbDb = null; acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_ludwig", name:"Ludwig"}];

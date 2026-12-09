@@ -2488,11 +2488,13 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .dc-reel .dc-cm{margin:0;font-size:13.5px;line-height:1.35;color:rgba(255,255,255,.92)}
 .dc-reel .dc-also{margin:0;color:rgba(255,255,255,.8);font-size:12.5px}.dc-reel .dc-also b{color:#9fe0b0}
 .dc-side{position:absolute;right:10px;bottom:14px;z-index:3;display:flex;flex-direction:column;gap:12px;align-items:center}
-.dc-sb{width:46px;border:0;padding:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:600 12px/1 var(--f-body);text-shadow:0 1px 3px rgba(0,0,0,.5)}
-.dc-sb svg{width:24px;height:24px;box-sizing:content-box;padding:10px;border-radius:50%;background:rgba(30,30,30,.4);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 2px 10px rgba(0,0,0,.25);transition:transform .15s ease,background .15s ease}
+.dc-sb{width:52px;min-height:44px;border:0;padding:2px 0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:600 12.5px/1.2 var(--f-body);text-shadow:0 0 3px rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.6);
+  filter:drop-shadow(0 0 2px rgba(0,0,0,.5)) drop-shadow(0 1px 12px rgba(0,0,0,.6)) drop-shadow(0 0 20px rgba(0,0,0,.25))}
+/* Ferdinand 09.12.2026 (Punkt 9): Aktionen rechts ohne hinterlegte Knöpfe – nur Symbol und Zahl, wie in der Foto-Ansicht (#pvLayer .pvi) */
+.dc-sb svg{width:28px;height:28px;transition:transform .15s ease}
 .dc-sb span:empty{display:none}
-.dc-like.on svg{color:#FF3B5C}
-.dc-take.on svg{background:rgba(52,199,89,.85)}
+.dc-like.on svg{color:#FF5A5F}
+.dc-take.on svg{color:#fff}
 .dc-end{height:100%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
 .dc-feed > .dc-end:only-child{height:auto;justify-content:flex-start;padding-top:20px}
 .dc-end .pf-acts{flex-direction:column;align-items:stretch;width:min(320px,100%)}
@@ -2513,7 +2515,7 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .dc-rv > small{display:block;margin:3px 0 0 34px;color:var(--muted);font-size:12px}
 .dc-rv p{margin:6px 0 0 34px;font-size:14px;line-height:1.4;white-space:pre-line}
 .dc-rv p.dc-rcm{font-size:13.5px;color:var(--ink)}
-@media (max-height:520px){ .dc-side{gap:6px;bottom:8px} .dc-sb svg{width:20px;height:20px;padding:7px} .dc-info{bottom:8px;gap:3px} .dc-reel .dc-note{-webkit-line-clamp:1} .dc-reel .dc-also{display:none} .dc-reel .dc-name b{font-size:18px} }
+@media (max-height:520px){ .dc-side{gap:6px;bottom:8px} .dc-sb svg{width:24px;height:24px} .dc-info{bottom:8px;gap:3px} .dc-reel .dc-note{-webkit-line-clamp:1} .dc-reel .dc-also{display:none} .dc-reel .dc-name b{font-size:18px} }
 .zmk.on{color:var(--sheet);background:var(--accent)}
 .zmk.on svg path{fill:currentColor}
 /* Ziele im Profil */
