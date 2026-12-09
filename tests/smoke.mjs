@@ -4880,16 +4880,19 @@ await test("Plus auf der Karte: Menü geht einmal auf und zuckt danach nicht ern
   ok(!st.cls && st.anim==="none" && st.run===0, "Menü startet nach dem Aufgehen eine zweite Einblendung: "+JSON.stringify(st));
 });
 
-await test("Suche: Kategorien lassen sich direkt nach dem Öffnen (Tastatur offen) wischen", async () => {
+await test("Suche: Filter-Kacheln scrollen nativ mit Schwung und Zurückfedern wie andere Leisten (Ferdinand 09.12.2026)", async () => {
   await seed();
-  await rp(`openSearch(true); true`); await page.waitForTimeout(150);
+  await rp(`openSearch(true); true`); await page.waitForTimeout(1000);
   ok(await rp(`document.activeElement && document.activeElement.id==="srchIn"`), "Eingabefeld nicht aktiv");
-  // iOS nimmt das Wischen hier teils nicht an – dann wischt die App selbst. Nachgestellt mit Touch-Ereignissen ohne eigenes Scrollen des Browsers.
-  const l = await rp(`(function(){ var el = document.getElementById("srCats"), r = el.getBoundingClientRect(), y = r.top + r.height/2, x0 = r.right - 30;
-    function ev(type, x){ var t = new Touch({identifier:1, target:el, clientX:x, clientY:y}); el.dispatchEvent(new TouchEvent(type, {touches: type==="touchend" ? [] : [t], changedTouches:[t], bubbles:true, cancelable:true})); }
-    el.scrollLeft = 0; ev("touchstart", x0); for(var i = 1; i <= 10; i++) ev("touchmove", x0 - i*15); ev("touchend", x0 - 150);
-    return el.scrollLeft; })()`);
-  ok(l > 60, "Kategorien lassen sich nicht wischen: scrollLeft "+l);
+  const cs = await rp(`(function(){ var c = getComputedStyle($("srCats")); return {ox:c.overflowX, ob:c.overscrollBehaviorX, sw:$("srCats").scrollWidth > $("srCats").clientWidth}; })()`);
+  ok(cs.ox==="auto" && cs.ob==="contain" && cs.sw, "Leiste scrollt nicht nativ wie andere Leisten: "+JSON.stringify(cs));
+  // Waagerechtes Wischen (auch leicht schräg, Tastatur offen): niemand darf die Bewegung abfangen oder selbst scrollen – das übernimmt iOS (Schwung, Gummiband)
+  const r = await rp(`(function(){ var el = $("srCats"), b = el.querySelector("[data-v=essen] i") || el, rc = el.getBoundingClientRect(), y = rc.top + rc.height/2, x0 = rc.right - 30, prev = 0;
+    function ev(type, x, yy){ var t = new Touch({identifier:1, target:b, clientX:x, clientY:yy}); var e = new TouchEvent(type, {touches: type==="touchend" ? [] : [t], changedTouches:[t], bubbles:true, cancelable:true}); b.dispatchEvent(e); if(e.defaultPrevented) prev++; }
+    el.scrollLeft = 0; ev("touchstart", x0, y); for(var i = 1; i <= 12; i++) ev("touchmove", x0 - i*15, y + (i % 3) - 1); ev("touchend", x0 - 180, y);
+    return {prev:prev, l:el.scrollLeft}; })()`);
+  ok(r.prev===0, "Wischen in der Leiste wird abgefangen ("+r.prev+"×) – iOS kann nicht selbst scrollen");
+  ok(r.l===0, "App scrollt die Leiste selbst (scrollLeft "+r.l+") statt nativ");
   ok(await rp(`document.activeElement && document.activeElement.id==="srchIn"`), "Wischen nimmt der Eingabe den Fokus");
 });
 

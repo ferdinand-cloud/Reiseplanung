@@ -848,25 +848,13 @@ function renderSearch(focus){
   if(focus){ var i = $("srchIn"); if(i){ i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch(e){} } }
 }
 /* iOS: Eine waagrechte Leiste in einem Pop-up, das beim Öffnen gleich die Tastatur holt (Einblend-Animation + Verschieben über der
-   Tastatur), nimmt das Wischen teils erst an, nachdem die Tastatur einmal zu war. Darum: Scrollbereich nach dem Einblenden neu
-   anmelden und, falls iOS trotzdem nicht scrollt, selbst wischen (mit Auslauf). Scrollt iOS selbst, bleibt alles unberührt. */
+   Tastatur), nimmt das Wischen teils erst an, nachdem die Tastatur einmal zu war. Darum: Scrollbereich nach dem Einblenden neu anmelden.
+   Gescrollt wird immer nativ (Schwung, Zurückfedern) wie bei allen seitlichen Leisten – nie selbst per scrollLeft nachbauen: das griff
+   mitten in iOS' eigenes Scrollen ein (scrollLeft kommt auf iOS verzögert an) und ließ die Leiste ruckartig hängen (Ferdinand 09.12.2026). */
 function hsFix(el){
   if(!el || el._hs) return; el._hs = 1;
-  var s = null, raf = 0;
   function renew(){ if(!document.contains(el)) return; el.style.overflowX = "hidden"; void el.offsetWidth; el.style.overflowX = ""; }
   setTimeout(renew, 450); setTimeout(renew, 900);
-  el.addEventListener("touchstart", function(e){ cancelAnimationFrame(raf); if(e.touches.length!==1){ s = null; return; } var t = e.touches[0];
-    s = {x:t.clientX, y:t.clientY, l:el.scrollLeft, mode:null, man:false, lx:t.clientX, lt:Date.now(), v:0}; }, {passive:true});
-  el.addEventListener("touchmove", function(e){ if(!s || e.touches.length!==1) return; var t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
-    if(!s.mode){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; s.mode = Math.abs(dx) > Math.abs(dy) ? "h" : "v"; }
-    if(s.mode!=="h") return;
-    if(!s.man){ if(!e.cancelable || el.scrollLeft!==s.l){ s = null; return; }   // iOS scrollt selbst
-      if(Math.abs(dx) < 14) return; s.man = true; s.x = t.clientX; s.l = el.scrollLeft; dx = 0; }
-    e.preventDefault(); el.scrollLeft = s.l - dx;
-    var now = Date.now(), dt = Math.max(1, now - s.lt); s.v = s.v*0.4 + ((t.clientX - s.lx)/dt)*0.6; s.lx = t.clientX; s.lt = now; }, {passive:false});
-  function end(){ var s0 = s; s = null; if(!s0 || !s0.man || Date.now() - s0.lt > 80) return; var v = s0.v*16, last = performance.now();
-    (function step(now){ var k = Math.min(3, (now - last)/16); last = now; v *= Math.pow(0.95, k); if(Math.abs(v) < 0.4) return; var b = el.scrollLeft; el.scrollLeft -= v*k; if(el.scrollLeft===b) return; raf = requestAnimationFrame(step); })(last); }
-  el.addEventListener("touchend", end); el.addEventListener("touchcancel", function(){ s = null; });
 }
 function hlq(txt, q){ var t = esc(txt), w = norm(q).split(/\s+/).filter(Boolean)[0]; if(!w) return t; var i = norm(txt).indexOf(w); if(i < 0) return t; return esc(txt.slice(0,i))+"<mark>"+esc(txt.slice(i, i+w.length))+"</mark>"+esc(txt.slice(i+w.length)); }
 /* Zuletzt gesucht: die letzten 5 gewählten Treffer, nur auf diesem Gerät */

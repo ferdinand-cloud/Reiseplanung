@@ -1234,7 +1234,9 @@ function ensureVis(el){
      Darum: mit Tastatur wird jedes Ziehen abgefangen, das kein Inhalt selbst scrollen kann. Listen scrollen weiter, Textfelder bleiben bedienbar. */
   var KBPAN = null;
   function kbPanOpen(){ return isTypeField(document.activeElement) && kbHNow() > 120; }
-  function kbPanCan(t, dy){ for(var n = t; n && n.nodeType===1 && n!==document.body; n = n.parentElement){ var cs = getComputedStyle(n), oy = cs.overflowY;
+  function kbPanCan(t, dy, dx){ for(var n = t; n && n.nodeType===1 && n!==document.body; n = n.parentElement){ var cs = getComputedStyle(n), oy = cs.overflowY;
+      // waagerechter Zug in einer seitlichen Leiste: immer nativ scrollen lassen (sonst zählt ein Pixel Höhen-Überstand als senkrechter Scrollbereich)
+      if(Math.abs(dx) > Math.abs(dy) && cs.overflowX!=="visible" && cs.overflowX!=="hidden" && n.scrollWidth > n.clientWidth + 1) return true;
       if((oy==="auto" || oy==="scroll") && n.scrollHeight > n.clientHeight + 1){ if(dy > 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return true; return false; }
       if(cs.overflowX!=="visible" && cs.overflowX!=="hidden" && n.scrollWidth > n.clientWidth + 1) return true; } // seitliche Leisten
     return false; }
@@ -1243,7 +1245,7 @@ function ensureVis(el){
     var t = KBPAN.t, dy = e.touches[0].clientY - KBPAN.y, dx = e.touches[0].clientX - KBPAN.x;
     // im Textfeld (Ferdinand 09.12.2026 19:28): senkrechtes Ziehen verschiebt die Ansicht nie; waagerecht bleibt frei (langen Text im Feld bewegen, Cursor)
     if(t && t.tagName==="INPUT" && Math.abs(dx) > Math.abs(dy)) return;
-    if(!dy) return; if(!kbPanCan(t, dy)) e.preventDefault(); }, {passive:false});
+    if(!dy) return; if(!kbPanCan(t, dy, dx)) e.preventDefault(); }, {passive:false});
   function kbHNow(){ if(!vv) return 0; var q = innerWidth > innerHeight ? 1 : 0, base = isTypeField(document.activeElement) && VVBASE[q] ? VVBASE[q] : Math.max(VVBASE[q], vv.height); return Math.max(0, Math.max(window.innerHeight, base) - vv.height); }
   /* Was sich mit der Tastatur bewegt (für kbFlip): Bereiche/Karten, ihre festen Fußzeilen, angedockte Eingaben, schwebende Menüs, Reise-Suche */
   function kbEls(ae){ var L = [], add = function(n){ if(n && L.indexOf(n) < 0) L.push(n); }, tf = ae && isTypeField(ae) && ae.closest;

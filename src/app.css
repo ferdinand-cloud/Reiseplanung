@@ -2890,7 +2890,7 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 #chPtr.spin rect{opacity:calc(.25 + .75 * (var(--k) + 1) / 8)}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
 
-.srcats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px -16px 4px;padding:0 16px 2px;-webkit-overflow-scrolling:touch}
+.srcats{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;margin:10px -16px 4px;padding:0 16px 2px;-webkit-overflow-scrolling:touch}
 .srcats::-webkit-scrollbar{display:none}
 .srcats button{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:7px 12px;background:var(--fill);color:var(--ink);font:600 13px/1.1 var(--f-body);cursor:pointer;white-space:nowrap}
 .srcats button svg{width:14px;height:14px;color:var(--cc,var(--ink))}
