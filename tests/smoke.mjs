@@ -5681,6 +5681,21 @@ await test("Planung lässt sich mit der Maus hochziehen, auch mit schneller Bewe
   ok(v1 > v0 + 150, "Planung lässt sich mit der Maus nicht hochziehen: "+v0+" → "+v1);
 });
 
+await test("Bereich unten (Suche · Gemerkt · Plan): Unterkante steht beim Hoch- und Runterziehen fest, nur transform, kein clip-path (Punkt 2)", async () => {
+  await seed(); await rp(`setSheet("mid"); true`); await page.waitForTimeout(1000);
+  const g = await page.evaluate(() => { const r = document.querySelector("#sheet .grab").getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2]; });
+  const edge = () => page.evaluate(() => { const c = document.getElementById("sheetClip"), s = document.getElementById("sheet"); return {b:Math.round(c.getBoundingClientRect().bottom), cp:getComputedStyle(s).clipPath, ov:getComputedStyle(c).overflow, top:Math.round(s.getBoundingClientRect().top)}; });
+  const e0 = await edge(); ok(e0.cp==="none" && e0.ov==="hidden", "Bereich schneidet noch per clip-path ab: "+JSON.stringify(e0));
+  await page.evaluate(() => { window.__E = []; const t0 = performance.now(); const f = () => { __E.push(Math.round(document.getElementById("sheetClip").getBoundingClientRect().bottom)); if(performance.now() - t0 < 2600) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  const cdp = await page.context().newCDPSession(page);
+  const T = (type, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type==="touchEnd" ? [] : [{x:g[0], y, id:1}]});
+  await T("touchStart", g[1]); for(let i = 1; i <= 8; i++){ await T("touchMove", g[1] - i*30); await page.waitForTimeout(30); } await T("touchEnd"); await page.waitForTimeout(900);
+  const up = await edge(); ok(up.top < e0.top - 100, "Bereich nicht hochgezogen: "+JSON.stringify({e0, up}));
+  const g2 = await page.evaluate(() => { const r = document.querySelector("#sheet .grab").getBoundingClientRect(); return r.top + r.height/2; });
+  await T("touchStart", g2); for(let i = 1; i <= 8; i++){ await T("touchMove", g2 + i*30); await page.waitForTimeout(30); } await T("touchEnd"); await page.waitForTimeout(900);
+  const E = await page.evaluate(() => __E);
+  ok(E.length > 20 && E.every(b => Math.abs(b - e0.b) <= 1), "Unterkante bewegt sich: "+JSON.stringify([...new Set(E)]));
+});
 await test("Tagesplan-Bereich hat nur zwei feste Höhen: halbhoch beim Öffnen, hochwischen = ganz oben über der Leiste, runter = Stufe zurück bzw. schließen", async () => {
   await seed();
   const H = await rp(`window.innerHeight`);

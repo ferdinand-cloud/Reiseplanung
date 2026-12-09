@@ -7188,7 +7188,7 @@ body.k2e.sheetmin .k2dock{bottom:calc(var(--sab) + 70px)}
 body.k2e .profview:not(.conv){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(var(--sab) + 84px)}
 /* Tagesplan-Bereich: endet über der Kapsel (Höhe = Bildschirm minus Abstand), hohe Stufe reicht bis ganz oben */
 body.k2e.kb{--nbx:0px}
-body.k2e .sheet{bottom:var(--nbs);height:calc(100% - var(--nbs));left:8px;right:8px;border-radius:var(--nbr) !important;transition-property:transform,clip-path}
+body.k2e .sheet{bottom:var(--nbs);height:calc(100% - var(--nbs));left:8px;right:8px;border-radius:var(--nbr) !important;transition-property:transform}
 body.k2e.sheetfull .sheet{border-radius:0 0 var(--nbr) var(--nbr) !important}
 /* feste Bereiche von unten */
 body.k2e #card,body.k2e #tripMenu,body.k2e #layers.layers,body.k2e #laySub:not([hidden]),body.k2e #jpMenu.lm-sheet{bottom:var(--nbx) !important;left:8px !important;right:8px !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important}
@@ -8050,3 +8050,12 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
 :root[data-theme=dark] .loc-map{background:#2C2C2E}
 :root[data-theme=dark] .loc-map :is(.loc-chip,.loc-okc){background:rgba(44,44,46,.78)}
 :root[data-theme=dark] .loc-card .locform :is(input,textarea):focus{background:rgba(255,255,255,.08)}
+
+/* ---------- Bereich unten (Suche · Gemerkt · Plan): Unterkante steht fest (Ferdinand 09.12.2026, Punkt 2) ----------
+   Fester Rahmen #sheetClip schneidet per overflow ab (kein clip-path, läuft auf dem iPhone nicht mit transform mit); der Bereich gleitet nur per transform.
+   Ohne Telefon hoch (kein k2e) ist der Rahmen unsichtbar (display:contents). z-index sitzt am Rahmen (eigener Stapelkontext). */
+.sheetclip{display:contents}
+body.k2e .sheetclip{display:block;position:fixed;left:8px;right:8px;top:0;bottom:var(--nbs);overflow:hidden;border-radius:0 0 var(--nbr) var(--nbr);z-index:16;pointer-events:none}
+body.k2e .sheetclip > .sheet{position:absolute;left:0;right:0;bottom:0;height:100%;pointer-events:auto}
+body.k2e.sheetfull .sheetclip,body.k2e.sheetover .sheetclip{z-index:23}
+body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}

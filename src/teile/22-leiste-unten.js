@@ -19,7 +19,10 @@ function nbLift(){ return nbOn() && !document.body.classList.contains("kb") ? sa
 // Tagesplan-Bereich: endet immer über der Kapsel (eingeklappt ganz abgeschnitten)
 function sheetLift(){ return nbOn() ? safeBottom() + NB_ADD : 0; } // unabhängig von der Tastatur (sonst verrutscht der Bereich beim Tippen)
 // Der Bereich fährt per translate; alles, was dabei unter seine Endkante (über der Kapsel) rutscht, wird abgeschnitten
-function sheetClip(off){ sheet.style.clipPath = nbOn() ? "inset(-40px 0 "+Math.max(0, Math.round(off))+"px 0 round 0 0 26px 26px)" : ""; }
+/* Unterkante steht fest (Ferdinand 09.12.2026, Punkt 2): früher clip-path je Bild – WebKit rechnet clip-path auf dem Hauptfaden, transform auf dem
+   Compositor, die Unterkante lief deshalb mit und sprang (BEWEGUNG.md Block 1 Nr. 5). Jetzt schneidet der feste Rahmen #sheetClip (overflow:hidden,
+   Unterkante über der Kapsel) ab, der Bereich gleitet nur per transform darin. sheetClip bleibt als leere Hülle für alte Aufrufe. */
+function sheetClip(){ if(sheet.style.clipPath) sheet.style.clipPath = ""; }
 var NBU = {els:[], busy:false};
 function nbVis(el){ if(!el || el.hidden || !el.isConnected || el.closest("[hidden]")) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility!=="hidden"; }
 function nbSync(){
@@ -100,6 +103,6 @@ function sbSync(){
   // Kapsel wird kleiner/größer (Übergang): Pille danach neu setzen
   bar.addEventListener("transitionend", function(e){ if(e.target===bar && typeof tbPillSync==="function") tbPillSync(); });
   // Schatten unter der Endkante des Tagesplan-Bereichs (der Bereich selbst ist abgeschnitten und kann keinen Schatten werfen)
-  var ed = document.createElement("div"); ed.id = "nbEdge"; ed.setAttribute("aria-hidden", "true"); sheet.parentNode.insertBefore(ed, sheet);
+  var ed = document.createElement("div"); ed.id = "nbEdge"; ed.setAttribute("aria-hidden", "true"); var shw = sheet.closest(".sheetclip") || sheet; shw.parentNode.insertBefore(ed, shw);
   nbSync();
 })();
