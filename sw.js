@@ -1,7 +1,7 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
 const VERSION = "reiseplan-v920";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./firebase.js", "./pmtiles.js",
-  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
+  "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.svg", "./icons/tavi-main.svg", "./icons/tavi-listen.svg", "./icons/tavi-think.svg", "./icons/tavi-happy.svg", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
 const MAX_TILES = 3000;
 const CITY = "reiseplan-stadt"; // Stadtpakete (ÖPNV Berlin, Paris, London)
