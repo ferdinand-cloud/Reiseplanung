@@ -451,7 +451,7 @@ function zielsHTML(){
       "<span class=\"pf-tt\"><b>"+esc(z.name)+"</b><small>"+esc([n+" gemerkt", v ? v+" besucht" : "", META[zid] && (META[zid].members||[]).length > 1 ? "geteilt" : ""].filter(Boolean).join(" · "))+"</small></span></button></div>"; });
   h += "<div class=\"pf-tw\"><button type=\"button\" class=\"pf-new\" data-act=\"znew\"><span class=\"pf-plus\" aria-hidden=\"true\">＋</span><b>Neues Ziel</b><small>Stadt, Region oder Land</small></button></div>"+
     "<div class=\"pf-tw\"><label class=\"pf-new\" for=\"ziFile\" data-act=\"zimp\" data-z=\"\"><span class=\"pf-plus\" aria-hidden=\"true\">"+ic("imp")+"</span><b>Liste importieren</b><small>Google Maps, KML, GPX, CSV</small></label></div></div>";
-  if(!ids.length) h += "<p class=\"note pf-empty\">Merke dir Orte für später, auch ohne geplante Reise: Tippe auf der Karte, in Entdecken oder im Chat auf das Merken-Zeichen. Der Ort landet automatisch im passenden Ziel. Legst du später eine Reise dorthin an, bietet die App die gemerkten Orte an.</p>";
+  if(!ids.length) h += "<p class=\"note pf-empty\">"+emIc("save")+"Merke dir Orte für später, auch ohne geplante Reise: Tippe auf der Karte, in Entdecken oder im Chat auf das Merken-Zeichen. Der Ort landet automatisch im passenden Ziel. Legst du später eine Reise dorthin an, bietet die App die gemerkten Orte an.</p>";
   return h;
 }
 function zRow(zid, p, st){

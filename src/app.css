@@ -7763,3 +7763,68 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .gi-row .fx-bad{box-shadow:none !important}
 /* Effekte Schritt 6 – weich überblenden (View Transitions): Dauer je Anlass über --vtd */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:var(--vtd,.3s);animation-timing-function:ease}
+
+/* ---------- Effekte Schritt 6b (Ferdinand 09.12.) ---------- */
+/* Leere Bereiche (R2-8): feines Symbol schwebt langsam auf und ab */
+.em-ic{display:block;width:44px;height:44px;margin:4px auto 12px;color:var(--muted);opacity:.62;animation:emFloat 3.2s ease-in-out infinite}
+.em-ic svg{width:100%;height:100%;display:block}
+p:has(> .em-ic){text-align:center}
+.leg.dempty p:has(> .em-ic){display:block}
+.ch-none > svg,.ai-empty .ai-av{animation:emFloat 3.2s ease-in-out infinite}
+@keyframes emFloat{0%,100%{translate:0 0}50%{translate:0 -6px}}
+/* Foto-Upload (R2-13): blass, Ring füllt sich, fertig = kräftig + Haken */
+img.fx-upl{opacity:.5;transition:opacity .35s ease}
+img[data-ph]{transition:opacity .35s ease}
+.fx-upr{position:absolute;display:grid;place-items:center;pointer-events:none;z-index:2;transition:opacity .3s ease}
+.fx-upr svg{width:min(34px,60%);height:auto;aspect-ratio:1;overflow:visible;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+.fx-upr circle{fill:none;stroke-width:2.2}
+.fx-upr .u0{stroke:rgba(255,255,255,.35)}
+.fx-upr .u1{stroke:#fff;stroke-linecap:round;stroke-dasharray:1 1;stroke-dashoffset:1;transform:rotate(-90deg);transform-origin:center;animation:upFill 9s cubic-bezier(.12,.62,.2,1) forwards}
+.fx-upr .uk{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:1}
+.fx-upr.done .u1{animation:upDone .28s ease-out forwards}
+.fx-upr.done .uk{animation:upCheck .3s ease-out .2s forwards}
+.fx-upr.out{opacity:0}
+@keyframes upFill{to{stroke-dashoffset:.1}}
+@keyframes upDone{to{stroke-dashoffset:0}}
+@keyframes upCheck{to{stroke-dashoffset:0}}
+/* Bewerten (R2-14): kurzer Schimmer bei Outstanding, Must Have, Highlight */
+.fx-shim{position:relative;overflow:hidden}
+.fx-shim::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,transparent 25%,rgba(255,255,255,.7) 50%,transparent 75%);transform:translateX(-110%);animation:fxShim 1s cubic-bezier(.3,.1,.3,1) .12s forwards}
+@keyframes fxShim{to{transform:translateX(110%)}}
+/* Reise-Fortschritt (R3-9) */
+.rsp-st .rsp-rg{width:18px;height:18px;flex:none;margin-left:-3px}
+.rsp-rg circle{fill:none;stroke-width:2.4}
+.rsp-rg .r0{stroke:rgba(118,118,128,.22)}
+.rsp-rg .r1{stroke:var(--muted);stroke-linecap:round}
+.rsps-now .rsp-rg .r1{stroke:var(--accent)}
+.rsps-done .rsp-rg .r1{stroke:var(--c2)}
+.rsp-st .rsp-n{font-weight:600;display:inline-block}
+/* Fotos mehrfach auswählen (R4-6): gewählt = leicht kleiner, Nummer blau */
+.hl-ph img,[data-pubph] img{transition:none}
+.hl-ph.on img,[data-pubph].on img{scale:.88;border-radius:4px;opacity:1}
+/* Story (R5-6, R2-20): Ring dreht sich beim Hochladen und beim Laden */
+#stPop.fx-stgone{opacity:0;pointer-events:none;transition:opacity .22s ease}
+.st-me.fx-up .st-ring,.stv-av.fx-ld{position:relative}
+.st-me.fx-up .st-ring::after,.stv-av.fx-ld::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 18%,var(--accent,#4F74B3) 60%,#BF5AF2 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 2.4px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 2.4px));animation:stSpin .9s linear infinite;pointer-events:none}
+.stv-av.fx-ld::after{inset:0;background:conic-gradient(from 0deg,transparent 0 25%,#fff 100%)}
+@keyframes stSpin{to{rotate:360deg}}
+@media (prefers-reduced-motion: reduce){ .em-ic,.ch-none > svg,.ai-empty .ai-av,.st-me.fx-up .st-ring::after,.stv-av.fx-ld::after{animation:none} .fx-upr .u1{animation-duration:.01s} .fx-shim::after{display:none} }
+/* Zeile wischen (R3-6): Fläche dahinter erst neutral, färbt sich ab der Schwelle gedämpft (blau gelesen, rot löschen); Symbol bleibt gleich groß */
+.nt-sw > .nt-swl,.nt-sw > .nt-swr,li.st > .swl,li.st > .swr{background:rgba(118,118,128,.16) !important;color:var(--muted) !important;transition:background-color .22s ease,color .22s ease}
+.nt-sw.far > .nt-swl,li.st.far > .swl{background:var(--accent,#4F74B3) !important;color:#fff !important}
+.nt-sw.far > .nt-swr,li.st.far > .swr{background:#C4584F !important;color:#fff !important}
+.nt-sw.far .nt-swl svg,.nt-sw.far .nt-swr svg,.nt-sw.far .nt-swdot{transform:none}
+.nt-swdot{background:currentColor}
+/* Langes Drücken (R2-4): Rest nur abgedunkelt, keine Unschärfe; die Nachricht hebt sich an (fxLift) */
+#chAct{background:rgba(0,0,0,.3) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+/* Route unterwegs (R2-18): Zurückgelegtes blass/grau (navSvg), die Linie sonst ruhig – keine wandernden Punkte */
+.nv-flow{animation:none !important}
+/* Tastatur (R6-14): angedockte Eingaben gleiten im Tastatur-Tempo (iOS-Kurve wie .kb-gl) */
+.kbdock{transition:padding-bottom var(--kbdur,.25s) var(--kbease,cubic-bezier(.38,.7,.125,1))}
+/* Scrollkopf (R1-12): Glas im Kopf erst beim Scrollen; Reiseseite mit kleinem Titel im Glas-Kopf, sobald das Titelbild weg ist */
+.chi.sc:not(.rsp):not(.main) > .chi-in > .chi-top,.chi.sc:not(.rsp):not(.main) > .chi-top{background:color-mix(in srgb,color-mix(in srgb,var(--ink) 4%,var(--sheet)) 74%,transparent) !important;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 .5px 0 var(--line,rgba(60,60,67,.18));transition:background-color .2s ease,box-shadow .2s ease}
+.chi.rsp .rsp-top > *{position:relative;z-index:1}
+.chi.rsp .rsp-top::before{content:attr(data-t);position:absolute;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 56px);box-sizing:border-box;padding:0 64px 14px;display:flex;align-items:flex-end;justify-content:center;font:600 17px/1.2 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--sheet) 74%,transparent);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:0 .5px 0 var(--line,rgba(60,60,67,.18));opacity:0;transition:opacity .2s ease}
+.chi.rsp.hdr .rsp-top::before{opacity:1}
+.chi.rsp.hdr .rsp-top .chi-x{box-shadow:none}
+.rsp-hero > img,.rsp-hero > i{will-change:transform}

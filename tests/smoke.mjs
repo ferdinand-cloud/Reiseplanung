@@ -769,6 +769,115 @@ await test("Effekte: Schalter gleitet federnd auch nach Neuzeichnen (blau), Kopi
   ok(await rp(`!$("fxIn").classList.contains("fx-bad")`), "Rote Umrandung bleibt nach der Korrektur");
   await rp(`$("fxT").remove(); true`);
 });
+await test("Effekte: kleine Effekte – „Alle anzeigen“ klappt weich auf, leere Bereiche mit schwebendem Symbol, Glocke wackelt, Lesezeichen ploppt, Upload-Ring, Bewerten gleitet mit Schimmer, Fortschrittsring, Fotoauswahl schrumpft, Story-Ring, Menü wächst aus dem Knopf", async () => {
+  await seed(); await page.waitForTimeout(300);
+  // „Alle anzeigen“ (R5-4): Höhe gleitet ~0,3 s
+  await rp(`var z = zielNew("New York", {id:"o1", n:"New York", la:40.73, lo:-73.99, r:30000}); for(var i = 0; i < 6; i++) zielMerk(z, {n:"Ort "+i, c:"sight", la:40.70 + i/100, lo:-73.99}, false); save(); openZiele(); true`); await page.waitForTimeout(500);
+  await page.tap("#profView .pf-trip.zt"); await page.waitForTimeout(650);
+  await rp(`FXLOG.length = 0; true`);
+  await click("#zsView [data-act=zall]"); await page.waitForTimeout(60);
+  ok(await rp(`FXLOG.indexOf("expand") > -1`), "„Alle anzeigen“ klappt nicht weich auf");
+  ok(await rp(`FXEXP.h1 > FXEXP.h0 + 40`), "Behälter gleitet nicht in der Höhe: "+await rp(`JSON.stringify(FXEXP)`));
+  await page.waitForTimeout(400); ok(await page.locator("#zsView .zrow").count()===6, "Aufklappen zeigt nicht alle");
+  await rp(`zCloseUser(); closeProfile(); true`); await page.waitForTimeout(400);
+  // Leere Bereiche (R2-8): Symbol schwebt
+  ok(await rp(`var h = chMsgsHTML ? "" : ""; var d = document.createElement("div"); d.innerHTML = "<p class=\\"note nt-empty\\">"+emIc("bell")+"Noch keine</p>"; document.body.appendChild(d); var e = d.querySelector(".em-ic"), an = getComputedStyle(e).animationName, ta = getComputedStyle(d.firstChild).textAlign; d.remove(); an==="emFloat" && ta==="center"`), "Leeres Symbol schwebt nicht oder Text nicht mittig");
+  // Glocke (R2-11) wackelt bei neuer Mitteilung
+  await rp(`FXLOG.length = 0; NTBN = 0; acct.user = acct.user || null; NT.items.unshift({id:"fx1", t:"comment", at:Date.now(), read:false, tx:"x"}); ntBadge(); true`);
+  ok(await rp(`$("bellBtn").hidden || FXLOG.indexOf("bell") > -1`), "Glocke wackelt nicht bei neuer Mitteilung");
+  await rp(`NT.items = NT.items.filter(function(x){ return x.id!=="fx1"; }); ntBadge(); true`);
+  // Lesezeichen ploppt beim Merken
+  await rp(`FXLOG.length = 0; var b = document.createElement("button"); b.setAttribute("data-act", "pmerk"); b.id = "fxMk"; b.style.cssText = "position:fixed;left:40px;top:300px;z-index:99999"; b.innerHTML = ZBM.replace("<svg", '<svg width="22" height="22"'); b.addEventListener("click", function(e){ e.stopPropagation(); }); document.body.appendChild(b); true`);
+  await page.tap("#fxMk"); await page.waitForTimeout(80);
+  ok(await rp(`FXLOG.indexOf("bookmark") > -1 && !!document.querySelector("svg.fx-gh[fill=currentColor]")`), "Lesezeichen füllt sich nicht mit Ploppen: "+await rp(`FXLOG.join()+"|"+document.elementFromPoint(45,305).outerHTML.slice(0,120)`));
+  await rp(`$("fxMk").remove(); true`);
+  // Upload-Ring (R2-13): blass + Ring, fertig = Haken
+  await rp(`UPFX.on = true; UPFX.force = true; var d = document.createElement("div"); d.id = "fxUp"; d.style.cssText = "position:fixed;left:40px;top:320px;z-index:99999"; d.innerHTML = "<img data-ph=\\"phFX\\" style=\\"width:90px;height:90px;display:block\\">"; document.body.appendChild(d);
+    var q = phQueue(); q.up.push("phFX"); phSaveQ(q); true`); await page.waitForFunction(() => !!document.querySelector("#fxUp .fx-upr"), null, {timeout:3000}).catch(()=>{}); await page.waitForTimeout(450);
+  ok(await rp(`var im = document.querySelector("#fxUp img"); im.classList.contains("fx-upl") && !!document.querySelector("#fxUp .fx-upr[data-up=phFX]") && +getComputedStyle(im).opacity < .8`), "Upload: Vorschau nicht blass oder Ring fehlt: "+await rp(`JSON.stringify(UPFX)+"|"+JSON.stringify(phQueue())+"|"+$("fxUp").innerHTML.slice(0,200)+"|"+getComputedStyle(document.querySelector("#fxUp img")).opacity`));
+  await rp(`var q = phQueue(); q.up = q.up.filter(function(x){ return x!=="phFX"; }); phSaveQ(q); true`); await page.waitForTimeout(100);
+  ok(await rp(`!!document.querySelector("#fxUp .fx-upr.done") && !document.querySelector("#fxUp img").classList.contains("fx-upl")`), "Upload fertig: Ring schließt nicht / Foto nicht kräftig");
+  await rp(`$("fxUp").remove(); UPFX.on = false; UPFX.force = false; true`);
+  // Bewerten (R2-14): gleitet, bei Must Have Schimmer
+  await rp(`openJPop("p5", dayOf("p5")); true`); await page.waitForTimeout(350);
+  await click("#jPop [data-act=ratepick]"); await page.waitForTimeout(200); await rp(`FXLOG.length = 0; true`);
+  await click("#jpMenu [data-act=rate][data-v=\"2\"]"); await page.waitForTimeout(120);
+  ok(await rp(`FXLOG.indexOf("rate-glide") > -1 && FXLOG.indexOf("shimmer") > -1 && !!document.querySelector("#jPop [data-act=ratepick].fx-shim")`), "Bewertung gleitet nicht / kein Schimmer bei Must Have: "+await rp(`FXLOG.join()`));
+  await click("#jPop [data-act=ratepick]"); await page.waitForTimeout(200); await rp(`FXLOG.length = 0; true`);
+  await click("#jpMenu [data-act=rate][data-v=\"4\"]"); await page.waitForTimeout(120);
+  ok(await rp(`FXLOG.indexOf("rate-glide") > -1 && FXLOG.indexOf("shimmer") < 0`), "Bei Okay darf kein Schimmer laufen");
+  await rp(`closeJPop(); true`); await page.waitForTimeout(300);
+  // Fortschrittsring (R3-9) auf der Reiseseite: füllt sich beim Öffnen, Zahl rollt
+  await rp(`var t = T(), d = new Date(); t.start = dKey(new Date(d.getTime() - 864e5)); t.end = dKey(new Date(d.getTime() + 3*864e5)); save(); FXLOG.length = 0; rspOpen(S.cur); true`); await page.waitForTimeout(120);
+  ok(await rp(`!!document.querySelector("#rspView .rsp-st .rsp-rg .r1") && FXLOG.indexOf("ring-fill") > -1`), "Fortschrittsring fehlt oder füllt sich nicht: "+await rp(`FXLOG.join()+" | "+(document.querySelector("#rspView .rsp-st")||{}).outerHTML`));
+  await page.waitForTimeout(250); ok(await rp(`FXLOG.indexOf("roll") > -1 && /Tag\\s*2\\s*von\\s*5/.test($("rspView").querySelector(".rsp-st").textContent)`), "Zahl rollt nicht: "+await rp(`$("rspView").querySelector(".rsp-st").textContent`));
+  await shot("effekte-fortschrittsring");
+  await rp(`rspClose(true); true`);
+  // Fotoauswahl (R4-6): gewählt = kleiner, Nummer ploppt
+  await rp(`var d = document.createElement("div"); d.id = "fxHl"; d.style.cssText = "position:fixed;left:40px;top:300px;width:120px;z-index:99999"; document.body.appendChild(d);
+    var draw = function(on){ d.innerHTML = "<button type=\\"button\\" class=\\"hl-ph"+(on ? " on" : "")+"\\" data-act=\\"hlpick\\" data-k=\\"fx1\\" aria-pressed=\\""+on+"\\"><img alt=\\"\\" style=\\"background:#9EC5E8\\"><i class=\\"hl-sel\\">"+(on ? 1 : "")+"</i></button>"; };
+    draw(false); d.addEventListener("click", function(e){ e.stopPropagation(); draw(true); }); FXLOG.length = 0; true`);
+  await rp(`document.querySelector("#fxHl .hl-ph").click(); true`); await page.waitForTimeout(450);
+  ok(await rp(`FXLOG.indexOf("pick") > -1 && getComputedStyle(document.querySelector("#fxHl img")).scale==="0.88"`), "Gewähltes Foto schrumpft nicht / Nummer ploppt nicht: "+await rp(`FXLOG.join()+"|"+getComputedStyle(document.querySelector("#fxHl img")).scale+"|"+document.querySelector("#fxHl").innerHTML.slice(0,140)`));
+  await rp(`$("fxHl").remove(); true`);
+  // Story: Ring dreht beim Hochladen (R5-6)
+  ok(await rp(`var d = document.createElement("div"); d.id = "stRowBox"; d.innerHTML = "<div class=\\"st-c st-me\\"><button class=\\"st-ring\\"><em></em></button></div>"; document.body.appendChild(d); STUP = {t:1}; stRowRender(); var c = document.querySelector("#stRowBox .st-me"), on = !c || c.classList.contains("fx-up"); STUP = null; d.remove(); on`), "Eigener Story-Ring dreht nicht beim Hochladen");
+  // Menü wächst aus dem Knopf (R3-10): Ursprung am Tippunkt
+  await rp(`openJPop("p5", dayOf("p5")); true`); await page.waitForTimeout(350);
+  await page.waitForTimeout(300);
+  await page.tap("#jPop [data-act=ratepick]"); await page.waitForTimeout(30);
+  const o = await rp(`var m = $("jpMenu"), b = document.querySelector("#jPop [data-act=ratepick]").getBoundingClientRect(), o = (m.style.transformOrigin||"").split(" ").map(parseFloat);
+    JSON.stringify({fxs:m.style.getPropertyValue("--fxs"), dx:Math.round(parseFloat(m.style.left) + o[0] - (b.left + b.width/2)), dy:Math.round(parseFloat(m.style.top) + o[1] - (b.top + b.height/2))})`);
+  const O = JSON.parse(o);
+  ok(O.fxs===".42" && Math.abs(O.dx) < 4 && Math.abs(O.dy) < 4, "Menü wächst nicht aus dem Knopf: "+o);
+  await rp(`closeJpMore(); closeJPop(); true`);
+});await test("Effekte: Reise-Kachel wächst zur Reiseseite und schrumpft zurück, Scrollkopf mit Glas und Parallaxe, Einplanen ploppt auf der Karte, Bereich jederzeit greifbar, Wisch-Fläche färbt sich gedämpft, Route und Tastatur ruhig", async () => {
+  await seed(); await page.waitForTimeout(300);
+  // Kachel wächst (R2-2)
+  await rp(`FXGROW.on = true; var t = T(), d = new Date(); t.start = dKey(new Date(d.getTime() - 864e5)); t.end = dKey(new Date(d.getTime() + 3*864e5)); save(); openProfile(); true`); await page.waitForTimeout(700);
+  await rp(`FXLOG.length = 0; true`);
+  await page.tap("#profView .pf-trip[data-trip=t_test]"); await page.waitForTimeout(80);
+  const g = await rp(`({log:FXLOG.join(), clip:$("rspView").getAnimations().map(function(a){ return a.effect.getKeyframes()[0].clipPath || ""; }).join("|")})`);
+  ok(/tile-grow/.test(g.log) && /inset\(/.test(g.clip), "Kachel wächst nicht zur Reiseseite: "+JSON.stringify(g));
+  await page.waitForTimeout(700); ok(await rp(`!$("rspView").hidden && $("rspView").getBoundingClientRect().left < 2`), "Reiseseite nach dem Wachsen nicht voll da");
+  // Scrollkopf (R1-12): Parallaxe, Titel tritt zurück, Glas-Kopf mit kleinem Titel
+  await rp(`var el = $("rspView"); el.querySelector(".chi-in").style.minHeight = "2400px"; el.scrollTop = 120; true`); await page.waitForTimeout(150);
+  ok(await rp(`var el = $("rspView"), im = el.querySelector(".rsp-hero > img, .rsp-hero > i"); el.classList.contains("sc") && /translate3d\\(0(px)?, ?54/.test(im.style.transform) && +el.querySelector(".rsp-tt").style.opacity < 1`), "Parallaxe/Titel beim Scrollen fehlt: "+await rp(`$("rspView").className+" "+($("rspView").querySelector(".rsp-hero > img, .rsp-hero > i")||{style:{}}).style.transform`));
+  await rp(`$("rspView").scrollTop = 600; true`); await page.waitForTimeout(350);
+  ok(await rp(`var el = $("rspView"), t = el.querySelector(".rsp-top"); el.classList.contains("hdr") && getComputedStyle(t, "::before").opacity==="1" && t.getAttribute("data-t")===T().name`), "Glas-Kopf mit kleinem Titel erscheint nicht");
+  await shot("effekte-scrollkopf");
+  await rp(`$("rspView").scrollTop = 0; true`); await page.waitForTimeout(200);
+  // Zurück-Pfeil: schrumpft zur Kachel
+  await rp(`FXLOG.length = 0; true`); await page.tap("#rspView [data-act=rspclose]"); await page.waitForTimeout(80);
+  ok(await rp(`FXLOG.indexOf("tile-shrink") > -1`), "Zurück schrumpft nicht zur Kachel");
+  await page.waitForTimeout(700); ok(await rp(`$("rspView").hidden && !$("rspView").style.transform`), "Reiseseite nach dem Schrumpfen nicht sauber zu");
+  await rp(`FXGROW.on = false; closeProfile(); true`); await page.waitForTimeout(400);
+  // Einplanen (R4-2): neuer Stopp am selben Tag ploppt und färbt sich ein
+  await rp(`MFX.on = true; setSheet("min"); fitDay(); true`); await page.waitForTimeout(900);
+  await page.waitForFunction(() => window.__rp(`!MFX.job`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(200);
+  await rp(`FXLOG.length = 0; var o = ord(cur), p0 = P(o[0]), id = "pFX"; T().places[id] = {id:id, n:"FX Ort", c:"sight", la:p0.la + .002, lo:p0.lo + .002, list:"l_main", note:"", addr:""}; T().order[cur] = o.concat([id]); save(); renderAll(); true`);
+  await page.waitForFunction(() => window.__rp(`FXLOG.indexOf("plan-pop") > -1`), null, {timeout:2000}).catch(() => {});
+  ok(await rp(`FXLOG.indexOf("plan-pop") > -1 && !MFX.err`), "Neuer Stopp ploppt nicht auf der Karte: "+await rp(`FXLOG.join()+" "+MFX.err+" ids="+JSON.stringify(MFX.ids)+" key="+MFX.key+" job="+!!MFX.job+" ready="+mapReady`));
+  await page.waitForFunction(() => window.__rp(`!MFX.job`), null, {timeout:3000}).catch(() => {});
+  ok(await rp(`map.getPaintProperty("mk", "icon-opacity")===undefined && MFX.sv.length===0`), "Kartenpunkte nach dem Ploppen nicht wieder normal");
+  await rp(`MFX.on = false; true`);
+  // Greifbar (R6-11): Bereich fährt hoch, Antippen hält ihn an der Stelle fest
+  await rp(`setSheet("mid"); true`); await page.waitForTimeout(700);
+  await rp(`FXLOG.length = 0; setSheet("full"); true`); await page.waitForTimeout(90);
+  const gr = await rp(`var g = $("grab"), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true, clientX:r.left + 20, clientY:r.top + 4, pointerId:7, pointerType:"touch", isPrimary:true}));
+    var o = {log:FXLOG.join(), y:Math.round(new DOMMatrixReadOnly(getComputedStyle(sheet).transform).m42), s:sheet.style.transform};
+    g.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, clientX:r.left + 20, clientY:r.top + 4, pointerId:7, pointerType:"touch", isPrimary:true})); o`);
+  await page.waitForTimeout(600);
+  ok(/grab/.test(gr.log) && new RegExp(",\\s*"+gr.y+"(\\.\\d+)?px").test(gr.s), "Fahrender Bereich lässt sich nicht greifen (bleibt nicht unter dem Finger stehen): "+JSON.stringify(gr));
+  // Wisch-Fläche (R3-6): erst neutral, ab der Schwelle gedämpft gefärbt, Symbol gleich groß
+  const sw = {}; await rp(`var d = document.createElement("div"); d.innerHTML = "<div class=\\"nt-sw swr-on\\"><span class=\\"nt-swl\\"></span><span class=\\"nt-swr\\"><svg></svg></span></div>"; document.body.appendChild(d);
+    d.id = "fxSw"; var w = d.firstChild; window.__swa = getComputedStyle(w.querySelector(".nt-swr")).backgroundColor; w.classList.add("far"); true`); await page.waitForTimeout(350);
+  Object.assign(sw, await rp(`var d = $("fxSw"), w = d.firstChild, o = {a:__swa, b:getComputedStyle(w.querySelector(".nt-swr")).backgroundColor, sv:getComputedStyle(w.querySelector(".nt-swr svg")).transform}; d.remove(); o`));
+  ok(/rgba\(118, 118, 128/.test(sw.a) && /rgb\(196, 88, 79\)/.test(sw.b) && sw.sv==="none", "Wisch-Fläche färbt sich nicht gedämpft: "+JSON.stringify(sw));
+  // Route unterwegs ruhig (R2-18) und Tastatur-Kurve (R6-14)
+  ok(await rp(`var d = document.createElement("div"); d.innerHTML = "<svg><path class=\\"nv-flow\\" d=\\"M0 0L9 9\\"/></svg><div class=\\"kbdock\\"></div>"; document.body.appendChild(d); var an = getComputedStyle(d.querySelector(".nv-flow")).animationName, tf = getComputedStyle(d.querySelector(".kbdock")).transitionTimingFunction; d.remove(); an==="none" && /0\\.38, 0\\.7, 0\\.125, 1/.test(tf)`), "Route wandert noch oder Tastatur-Kurve fehlt");
+});
+
 
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
@@ -1068,7 +1177,7 @@ await test("Wunsch-Pop-up → Zur Planung: Tagesauswahl vollständig im Bild", a
   ok(await visible("#card"), "Orts-Pop-up nicht sichtbar");
   await click("#card [data-act=planpick]");
   ok(await visible("#planPop"), "Einplanen-Pop-up nicht sichtbar");
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // fährt von unten ein (08.12.2026)
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));   // fährt von unten ein (08.12.2026)
   ok(await insideViewport("#planPop .plan-card"), "Einplanen-Pop-up ragt aus dem Bild");
   await shot("einplanen");
   await click("#planPop [data-act=plancancel]");
@@ -1082,7 +1191,7 @@ await test("Tag wählen: „Alle Tage anzeigen“ zeigt die gesamte Reise auf de
   ok(await visible("#catPop .dayall"), "Knopf „Alle Tage anzeigen“ fehlt");
   ok(await rp(`$("catPop").querySelector(".dp-b button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
   await shot("alle-tage-pop");
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})))); await click("#catPop .dayall"); // Pop-up erst fertig einblenden lassen
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {})))); await click("#catPop .dayall"); // Pop-up erst fertig einblenden lassen
   ok(await rp(`allOn()`), "Gesamtansicht nicht aktiv");
   ok(!(await visible("#catPop")), "Pop-up bleibt offen");
   ok(await rp(`$("k2h").textContent.indexOf("Alle") > -1`), "Tageskreis zeigt nicht „Alle“");
@@ -1742,11 +1851,13 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   await hold("m28");
   const L = await page.evaluate(() => { const a = document.getElementById("chAct"); if(!a) return null; const r = (s) => a.querySelector(s).getBoundingClientRect();
     return {on:a.classList.contains("on"), n:a.querySelectorAll(".cha-rx button").length, rxB:r(".cha-rx").bottom, mT:r(".cha-msg").top, mB:r(".cha-msg").bottom, mnT:r(".cha-menu").top, mnB:r(".cha-menu").bottom, H:innerHeight,
-      menu:a.querySelector(".cha-menu").textContent, hid:document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').style.visibility, blur:getComputedStyle(a).backdropFilter}; });
+      menu:a.querySelector(".cha-menu").textContent, hid:document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').style.visibility, blur:getComputedStyle(a).backdropFilter, bg:getComputedStyle(a).backgroundColor}; });
   ok(L && L.on && L.n===7, "Reaktionsleiste fehlt: "+JSON.stringify(L));
   ok(L.rxB <= L.mT + 12 && L.mnT >= L.mB - 2 && L.mnB <= L.H, "Leiste/Menü nicht über/unter der Nachricht: "+JSON.stringify(L));
   ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Für dich löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen: "+L.menu);
-  ok(L.hid==="hidden" && /blur/.test(L.blur), "Original nicht ausgeblendet oder Hintergrund nicht unscharf");
+  // Effekte R2-4 (09.12.2026): Rest nur abgedunkelt, keine Unschärfe; die Nachricht hebt sich an
+  ok(L.hid==="hidden" && !/blur/.test(L.blur) && /rgba\(0, 0, 0/.test(L.bg), "Original nicht ausgeblendet oder Hintergrund nicht nur abgedunkelt: "+L.blur+" "+L.bg);
+  ok(await rp(`FXLOG.indexOf("lift") > -1`), "Nachricht hebt sich beim langen Drücken nicht an");
   await shot("chat-gedrueckt-halten");
   // keine iOS-Textauswahl: Verlauf, Menü und (solange offen) die ganze Seite nicht markierbar, Auswahlbeginn wird verhindert
   ok(await rp(`var us = function(q){ var e = document.querySelector(q); return getComputedStyle(e).webkitUserSelect || getComputedStyle(e).userSelect; };
@@ -4701,7 +4812,7 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
     await page.waitForTimeout(60);
     const g0 = await geo(); ok(g0, name+": Pop-up fehlt");
     ok(g0.an==="srup", name+": fährt nicht von unten ein: "+JSON.stringify(g0));
-    await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+    await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
     const g = await geo();
     ok(dockOk(g.b, g.w, g.iw, await LIFT()), name+": nicht unten bündig über volle Breite: "+JSON.stringify(g));
     ok(g.xl > g.w - 60 && g.mid <= 2 && g.ta==="center", name+": × nicht rechts (Regel 08.12.) / Titel nicht mittig: "+JSON.stringify(g));
@@ -4711,7 +4822,7 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
     await rp(`closeCatPop()`); await page.waitForTimeout(200);
   }
   // Gruppe antippen zeichnet neu, ohne erneut einzufahren
-  await rp(`openGrpPop("p1")`); await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await rp(`openGrpPop("p1")`); await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   await click(`#catPop [data-act=grpset][data-g=g1]`);
   ok(await rp(`T().places.p1.g.length===2`), "Gruppe nicht zugeordnet");
   ok((await geo()).an==="none", "Neuzeichnen fährt erneut ein (springt)");
@@ -4719,7 +4830,7 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   await click(`#catPop [data-act=grpedit][data-g=g2]`);
   ok(!(await rp(`!!$("catPop").querySelector(".glist form")`)), "Bearbeiten öffnet noch in der Liste");
   ok(await rp(`getComputedStyle($("catPop").querySelector(".ge-sh")).animationName==="srup"`), "„Gruppe bearbeiten“ fährt nicht von unten ein");
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const ge = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".ge-sh"), r = c.getBoundingClientRect(), L = $("catPop").querySelector(".pop-card:not(.ge-sh)").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, t:c.querySelector(".pop-head h4").textContent, v:$("grpRenIn").value, lb:Math.round(innerHeight - L.bottom), del:!!c.querySelector("[data-act=grpdel]"), kind:!!c.querySelector(".gkind")}); })()`));
   ok(dockOk(ge.b, ge.w, ge.iw, await LIFT()) && ge.lb===ge.b, "„Gruppe bearbeiten“ nicht unten über dem Gruppen-Menü: "+JSON.stringify(ge));
   ok(ge.t==="Gruppe bearbeiten" && ge.v==="Central Park" && ge.del && ge.kind, "Inhalt „Gruppe bearbeiten“ falsch: "+JSON.stringify(ge));
@@ -4732,7 +4843,7 @@ await test("Pop-ups mit Kopf als Bereich von unten (Route zu …, Gruppen für �
   await rp(`closeCatPop(); openGo("p1")`); await page.waitForTimeout(100);
   ok(await rp(`$("catPop").querySelectorAll(".gp-nav .gp-rb").length===5`), "Runde Knöpfe der Verkehrsmittel fehlen");
   // nach unten wegwischen schließt
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const cdp = await page.context().newCDPSession(page);
   const t0 = await rp(`$("catPop").querySelector(".pop-card").getBoundingClientRect().top`);
   await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + 20}]});
@@ -4750,7 +4861,7 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
     var xr = x ? x.getBoundingClientRect() : null, gr = go ? go.getBoundingClientRect() : null;
     return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, x:xr ? Math.round((xr.left + xr.right)/2 - (r.left + r.right)/2) : null,
       go:gr ? {w:Math.round(gr.width), cw:Math.round(r.width), bot:Math.round(r.bottom - gr.bottom), bg:getComputedStyle(go).backgroundColor} : null, acc:getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()}); })()`).then(JSON.parse);
-  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const cases = [
     ["PDF", `pdfAsk()`, "#pdfPop > .pop-card", true, `$("pdfPop").hidden = true`],
     ["Passwort", `pwOpen("")`, "#pwPop > .pop-card", true, `pwClose()`],
@@ -4788,7 +4899,7 @@ await test("KI-Assistent als Bereich von unten: unten bündig, fährt ein, × li
   await seed();
   await rp(`openAiChat()`); await page.waitForTimeout(60);
   ok(await rp(`getComputedStyle($("aiPop").querySelector(".ai-chat")).animationName==="srup"`), "KI fährt nicht von unten ein");
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const g = JSON.parse(await rp(`(function(){ var c = $("aiPop").querySelector(".ai-chat"), r = c.getBoundingClientRect(), x = c.querySelector("[data-ai=close]").getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, top:Math.round(r.top), xl:Math.round(x.left - r.left)}); })()`));
   ok(dockOk(g.b, g.w, g.iw, await LIFT()) && g.top > 30, "KI nicht unten bündig über volle Breite: "+JSON.stringify(g));
   ok(g.xl > g.w - 60, "× nicht rechts (Regel 08.12.): "+JSON.stringify(g));
@@ -4818,7 +4929,7 @@ await test("Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst n
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; 1`);
   const vp0 = page.viewportSize(), H = vp0.height, VH = H - 380;
-  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const cases = [
     ["KI", `openAiChat()`, "#aiPop > .pop-card", "#aiTa", `var a = $("aiPop"); if(a && !a.hidden) a.click()`],
     ["Passwort", `pwOpen("")`, "#pwPop > .pop-card", "#pwNew2", `pwClose()`],
@@ -4856,7 +4967,7 @@ await test("Tastatur schließen: Eingabe fährt gleichzeitig mit der Tastatur na
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; 1`);
   const H = page.viewportSize().height, VH = H - 380;
-  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const cases = [
     ["KI", `openAiChat()`, "#aiTa", `var a = $("aiPop"); if(a && !a.hidden) a.click()`],
     ["Passwort", `pwOpen("")`, "#pwNew2", `pwClose()`],
@@ -4893,7 +5004,7 @@ await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündi
   await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dp-sh"), "Bereich „Tag wählen“ fehlt");
   ok(await rp(`getComputedStyle($("catPop").querySelector(".dp-sh")).animationName==="srup"`), "Fährt nicht von unten ein (srup)");
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const g = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".dp-sh"), r = c.getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, h:!!c.querySelector(".sh-head .sh-x[data-act=catclose]"), t:c.querySelector(".sh-t h2").textContent, all:!!c.querySelector(".dp-acts .dayall .dp-rb"), rc:!!c.querySelector(".dp-acts .dprc"), n:c.querySelectorAll(".dp-tl .dp-r").length, nd:days().length, sel:(c.querySelector(".dp-r[aria-pressed=true]")||{}).getAttribute && c.querySelector(".dp-r[aria-pressed=true]").getAttribute("data-day"), bar:(c.querySelector(".dp-r[data-day='${k.A}'] .dp-bar i")||{style:{}}).style.width}); })()`));
   ok(dockOk(g.b, g.w, g.iw, await LIFT()), "Nicht unten bündig über volle Breite: "+JSON.stringify(g));
   ok(g.h && g.t==="Tag wählen", "Kopf mit × links und Titel fehlt: "+JSON.stringify(g));
@@ -4913,7 +5024,7 @@ await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündi
   // Tag wählen funktioniert weiter (der Tipp direkt nach dem Wischen wird 0,4 s lang verschluckt)
   await page.waitForTimeout(450);
   for(let i = 0; i < 3 && !(await visible("#catPop .dp-sh")); i++){ await click("#k2h [data-act=daypop]"); await page.waitForTimeout(300); }
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   await click("#catPop [data-act=daypick][data-day='"+k.B+"']");
   ok(await rp(`cur`)===k.B && !(await visible("#catPop")), "Tag wählen wechselt den Tag nicht");
   // Verschieben: gleicher Bereich, eigener Titel, ohne Knöpfe
@@ -5982,7 +6093,7 @@ await test("Rauszoomen: Sammelkreise wie Apple Karten (Ring in Tagesfarben, Anza
   ok(await rp(`(function(){ var c = dayColor(cur).toLowerCase(); return CLMK.some(function(m){ return m.parts.some(function(p){ return String(p.c).toLowerCase()===c && !p.g; }); }); })()`), "Ring zeigt die Tagesfarbe nicht");
   ok(await rp(`(function(){ var p = clParts([{col:"#B9BBC2", g:1}, {col:"#D69189", g:0}, {col:"#B9BBC2", g:1}]), a = mkiClu(p, 3, 16, null); return p.length===2 && p[0].c==="#D69189" && p[1].n===2 && /^cl[|].*[|]$/.test(a) && map.hasImage(a); })()`), "Sammelkreis ohne Foto: zwei Ringteile, Tage zuerst, kein Foto");
   // gezeichnet auf der Grafikkarte (Ebene mk), nicht als SVG: je Kreis ein Kartenbild, nichts davon in #ov (v862, Karte hing sonst beim Verschieben)
-  ok(await rp(`CLMK.length > 0 && CLMK.every(function(m){ return MKF.some(function(f){ return f.properties.i===m.img; }); }) && !document.querySelector("#ov .clu, #ov image")`), "Sammelkreise nicht als Kartenbild gezeichnet");
+  ok(await rp(`CLMK.length > 0 && CLMK.every(function(m){ return MKF.some(function(f){ return f.properties.i===m.img; }); }) && !document.querySelector("#ov .clu, #ov image")`), "Sammelkreise nicht als Kartenbild gezeichnet: "+await rp(`JSON.stringify(CLMK.map(function(m){ return [m.img, MKF.some(function(f){ return f.properties.i===m.img; })]; }))+" ov="+!!document.querySelector("#ov .clu, #ov image")+" mk="+MKF.length`));
   ok(await rp(`(function(){ var c0 = CLC, k0 = CLC.key, c = map.getCenter(); map.jumpTo({center:[c.lng + 0.01, c.lat + 0.004]}); drawOverlay(); var same = CLC===c0 && CLC.key===k0; map.jumpTo({center:[c.lng, c.lat]}); drawOverlay(); return same; })()`), "Beim Verschieben wird neu gebündelt (soll nur beim Zoomen geschehen)");
   ok(await rp(`clRad(30) > clRad(3) && clRad(2, true) >= 18`), "Kreis wächst nicht mit der Zahl der Orte");
   ok(await rp(noLap), "Sammelkreise überlappen (Stufe 1)");
@@ -8515,7 +8626,7 @@ await test("Tastatur auf der Seite Konto › Benutzername: Feld bleibt sichtbar,
 await test("Tastatur im Bereich von unten (Passwort ändern): bleibt unten angedockt, Feld über der Tastatur und unter dem Kopf", async () => {
   await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; pwOpen(""); true`); await page.waitForTimeout(300);
   await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(200); await kbSettle();   // Feld erst nach dem automatischen Fokus verlassen (wie: Tastatur zu, dann neu antippen)
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const H = await page.evaluate(() => innerHeight), VH = H - 380;
   await page.tap("#pwPop #pwNew2"); await page.waitForTimeout(80);
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
@@ -8528,7 +8639,7 @@ await test("Tastatur im Bereich von unten (Passwort ändern): bleibt unten anged
 });
 await test("Tastatur im Bereich von unten (Neues Ziel): bleibt unten angedockt, Feld über der Tastatur und unter dem Kopf", async () => {
   await seed(); await rp(`openZiele(); zEdit = zEditFrom(""); zRenderEdit(true); true`); await page.waitForTimeout(300); await kbSettle();
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const H = await page.evaluate(() => innerHeight), VH = H - 380;
   await page.tap("#catPop input[type=text]"); await page.waitForTimeout(80);
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
@@ -11667,7 +11778,7 @@ await test("Detail-Pop-up passt mit vielen Fotos ins Fenster, × erreichbar (sch
 await test("Reise bearbeiten: öffnet als Bereich von unten (Griff, × rechts, Titel mittig, Sichern unten über die volle Breite)", async () => {
   await seed();
   await rp(`acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me"], roles:{u_me:"owner"}}; tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); true`); await page.waitForTimeout(500);
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // Einfahren (1050 px/s ≈ 0,75 s) abwarten – unter Last reichten 500 ms nicht
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));   // Einfahren (1050 px/s ≈ 0,75 s) abwarten – unter Last reichten 500 ms nicht
   ok(await visible("#tripPop .sh-head") && await page.locator("#tripPop .ag-x").count()===0, "Kopf fehlt oder doppeltes ×");
   const st = await page.evaluate(() => { const c = document.querySelector("#tripPop .ag-card").getBoundingClientRect(), x = document.querySelector("#tripPop .sh-head [data-act=tcancel]").getBoundingClientRect(), g = document.querySelector("#tripPop .sh-foot [type=submit]").getBoundingClientRect(), h = getComputedStyle(document.querySelector("#tripPop .sh-head"));
     return {bot:Math.round(innerHeight - c.bottom), w:Math.round(c.width), W:innerWidth, xl:x.left > c.right - c.width/3, gr:g.width > c.width - 40 && c.bottom - g.bottom < 60, pos:h.position, foot:document.querySelectorAll("#tripPop .tf-foot").length}; });
@@ -12643,7 +12754,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   ok(await rp(`tripMode()==="edit"`) && await page.locator("#k2h [data-act=roview]").count()===1, "Auge fehlt bei geplanter Reise im Tagesplan-Kopf");
   // am Griff nach unten ziehen schließt
   await click("#k2trip"); await page.waitForTimeout(250);
-  await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));   // fährt seit 08.12. mit 1050 px/s ein (länger als vorher)
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));   // fährt seit 08.12. mit 1050 px/s ein (länger als vorher)
   const gr = await page.locator("#tripMenu .tm-grip").boundingBox();
   await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up();
   await page.waitForFunction(() => document.getElementById("tripMenu").hidden, null, {timeout:2000}).catch(() => {});
@@ -13031,7 +13142,7 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   // Ziel: Kachel „Ankündigen“, Datum optional (ohne Datum: bleibt bis zum Beenden)
   await rp(`anClose(); S.trips.z1 = newTripObj({id:"z1", name:"Porto", start:"", end:"", orte:[{id:"oz", n:"Porto", la:41.15, lo:-8.61, r:30000}]}); S.trips.z1.ziel = 1; true`);
   ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");
-  await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
+  await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   // erst nach dem Einfahren messen (vorher lag die Karte noch in der Bewegung tiefer); voll wäre top ≈ 40 (max-height 100dvh − 40 px)
   const anTop = await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top`); ok(anTop > 70, "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm): top "+anTop);
   ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("Datum mitschicken") > -1`), "Ziel: Datumsfelder fehlen");

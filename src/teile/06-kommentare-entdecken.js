@@ -292,7 +292,7 @@ function ntUndoDel(){
 })();
 function notifsHTML(){
   var h = "<div class=\"ag-card nt-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitteilungen\"><button type=\"button\" class=\"ag-x\" data-act=\"acctclose\" aria-label=\"Schließen\">×</button><h3 class=\"ag-title\">Mitteilungen</h3>";
-  if(!NT.items.length) return h+"<p class=\"note\">Noch keine Mitteilungen. Hier erscheinen Kommentare in gemeinsamen Reisen, neue Follower, Einladungen und neue Mitreisende.</p></div>";
+  if(!NT.items.length) return h+"<p class=\"note nt-empty\">"+emIc("bell")+"Noch keine Mitteilungen. Hier erscheinen Kommentare in gemeinsamen Reisen, neue Follower, Einladungen und neue Mitreisende.</p></div>";
   h += "<div class=\"ag-grp nt-list\">";
   NT.items.forEach(function(x){ h += ntRow(x, ""); });
   h += "</div><div class=\"nt-foot\">"+(ntUnread() ? "<button type=\"button\" class=\"btn g s\" data-act=\"ntread\">Alle als gelesen markieren</button>" : "")+"<button type=\"button\" class=\"btn g s\" data-act=\"ntclear\">Alle entfernen</button></div></div>";

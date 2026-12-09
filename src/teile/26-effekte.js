@@ -378,7 +378,17 @@ function mfxIntro(){ if(!MFX.on || reduceMotion || !map || !mapReady) return; va
 (function(){ var ms = mkSet; mkSet = function(){ var r = ms.apply(this, arguments);
   try { var key = (S && S.cur || "")+"|"+mapDays().join(",")+"|"+(typeof farOn==="function" && farOn() ? "far" : ""), old = MFX.key; MFX.key = key;
     if(old && key!==old && !/\|far$/.test(key) && !/\|far$/.test(old) && !(typeof NAV!=="undefined" && NAV && NAV.pts)) mfxIntro();
-    mfxSelFx(); } catch(e){} return r; }; })();
+    // Ort einplanen (R4-2): neuer Stopp am selben Tag → Punkt färbt sich fließend in die Tagesfarbe, Nummer ploppt
+    var ids = MKF.filter(function(x){ return x.properties.t==="m" && x.properties.id; }).map(function(x){ return x.properties.id; }), was = MFX.ids; MFX.ids = ids;
+    if(was && old===key){ var nw = ids.filter(function(i){ return was.indexOf(i) < 0 && i!==sel; }); if(nw.length && nw.length <= 3 && ids.length > nw.length) mfxPlanFx(nw); }
+    mfxSelFx(); } catch(e){ MFX.err = e && e.message; } return r; }; })();
+function mfxPlanFx(L){ if(!MFX.on || reduceMotion || !map || !mapReady || MFX.job) return; var F = MKF.filter(function(x){ return x.properties.t==="m" && L.indexOf(x.properties.id) > -1; }); if(!F.length) return;
+  fxLog("plan-pop"); mfxRestore(0); MFX.plan = L.slice(); var hide = ["case", ["in", ["get", "id"], ["literal", L]], 0, 1];
+  mfxSet("mk", "icon-opacity", hide); mfxSet("mk-lbl", "icon-opacity", hide);
+  mfxRun({draw:function(g, k){ var x = Math.min(1, k / 520);
+    F.forEach(function(f){ var c = f.geometry.coordinates, s = .5 + .5 * mfxSpring(x);
+      if("filter" in g){ g.filter = "grayscale("+(1 - mfxEase(Math.min(1, x * 1.6))).toFixed(2)+")"; } mfxImg(g, f.properties.i, c[0], c[1], s, 1); if("filter" in g) g.filter = "none"; });
+    return x < 1; }}); }
 // Nadel: gewählter Stopp wächst federnd aus dem Punkt (Ballon steigt auf den Stiel), Abwählen schrumpft ihn zurück
 function mfxSelFx(){ var f = MKF.filter(function(x){ return x.properties.t==="m" && x.properties.id && x.properties.id===sel; })[0], nm = f ? f.properties.i : "", was = MFX.sel;
   MFX.sel = f ? {id:sel, i:nm, c:f.geometry.coordinates} : null;
@@ -537,3 +547,204 @@ function fxMapIdle(){ return new Promise(function(res){ if(!map || !map.once){ r
     var rc = g.getBoundingClientRect(); cl.style.cssText += ";position:fixed;inset:0;z-index:2147483000;pointer-events:none"; document.body.appendChild(cl);
     var a = cl.animate([{opacity:1}, {opacity:0}], {duration:400, easing:"ease", fill:"forwards"}); a.onfinish = function(){ cl.remove(); }; setTimeout(function(){ cl.remove(); }, 900); }
   return r; }; })();
+
+/* ======================= Schritt 6b: kleine Effekte ======================= */
+
+/* ---------- „mehr“ / „Alle anzeigen“ (R5-4): weich aufklappen ~0,3 s, Inhalt darunter gleitet mit, der Knopf blendet über.
+   Greift für jede Aktion in FXEXP_ACT: Höhe des Behälters vor und nach dem Neuzeichnen messen und dazwischen gleiten. ---------- */
+var FXEXP_ACT = {dcx:1, zall:1, aktall:1}, FXEXP = {h0:0, h1:0};
+function fxExpQ(b){ var q = "[data-act=\""+b.getAttribute("data-act")+"\"]";
+  ["data-k", "data-trip"].forEach(function(a){ var v = b.getAttribute(a); if(v) q += "["+a+"=\""+v.replace(/"/g, "\\\"")+"\"]"; }); return q; }
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-act]"); if(!b || !FXEXP_ACT[b.getAttribute("data-act")] || reduceMotion) return;
+  var box = b.parentElement, h0 = box ? box.getBoundingClientRect().height : 0, q = fxExpQ(b); if(!h0) return;
+  Promise.resolve().then(function(){ setTimeout(function(){ fxExpand(q, h0); }, 0); }); }, true);
+function fxExpand(q, h0){ var L = document.querySelectorAll(q), b = null; for(var i = 0; i < L.length && !b; i++) if(L[i].getClientRects().length) b = L[i];
+  if(!b) return; var box = b.parentElement, h1 = box.getBoundingClientRect().height; if(Math.abs(h1 - h0) < 3) return; fxLog("expand"); FXEXP = {h0:Math.round(h0), h1:Math.round(h1)};
+  var ov = box.style.overflow; box.style.overflow = "hidden";
+  var a = box.animate([{height:h0+"px"}, {height:h1+"px"}], {duration:300, easing:EASE.sheet}); a.onfinish = a.oncancel = function(){ box.style.overflow = ov; };
+  b.animate([{opacity:0}, {opacity:1}], {duration:260, easing:"ease"}); }
+
+/* ---------- Leere Bereiche (R2-8): feines Linien-Symbol schwebt langsam (~3 s) auf und ab, darunter Satz (+ Knopf).
+   emIc(Name) vor den Satz setzen; die Chatliste (.ch-none) und der KI-Verlauf (.ai-empty) schweben ebenso. ---------- */
+function emIc(n){ return "<span class=\"em-ic\" aria-hidden=\"true\">"+ic(n)+"</span>"; }
+
+/* ---------- Animierte Symbole (R2-11): Glocke wackelt bei neuer Mitteilung, Papierflieger zischt beim Senden ab,
+   Lesezeichen füllt sich beim Merken mit kleinem Ploppen (R4-1, die Zahl am Gemerkt-Knopf rollt per data-roll). ---------- */
+var NTBN = null;
+(function(){ var b0 = ntBadge; ntBadge = function(){ var r = b0.apply(this, arguments), n = acct.user ? ntUnread() : 0, b = $("bellBtn");
+  if(NTBN!==null && n > NTBN && b && !b.hidden && !reduceMotion){ var s = b.querySelector("svg"); if(s){ fxLog("bell");
+    s.animate([{rotate:"0deg"}, {rotate:"16deg"}, {rotate:"-13deg"}, {rotate:"9deg"}, {rotate:"-5deg"}, {rotate:"2deg"}, {rotate:"0deg"}], {duration:760, easing:"ease-out"}); } }
+  NTBN = n; return r; }; })();
+function fxGhostOf(el){ var r = el.getBoundingClientRect(); if(!r.width) return null; var g = el.cloneNode(true);
+  g.style.cssText = "position:fixed;left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;margin:0;z-index:2147483000;pointer-events:none;color:"+getComputedStyle(el).color;
+  g.classList.add("fx-gh"); document.body.appendChild(g); return g; }
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("#chView .ch-send"); if(!b || reduceMotion) return;
+  var inp = $("chIn"), s = b.querySelector("svg"); if(!s || !inp || !inp.value.trim()) return; fxLog("plane");
+  var g = fxGhostOf(s); if(g){ var a = g.animate([{transform:"none", opacity:1}, {transform:"translate(22px,-26px) scale(.7)", opacity:0}], {duration:340, easing:"cubic-bezier(.5,0,.75,0)"}); a.onfinish = function(){ g.remove(); }; }
+  s.animate([{opacity:0, transform:"translate(-12px,12px) scale(.6)"}, {opacity:0, transform:"translate(-12px,12px) scale(.6)", offset:.45}, {opacity:1, transform:"translate(-1px,1px)"}], {duration:620, easing:EASE.spring}); }, true);
+var FXMERK = "[data-act=poimerk],[data-act=poiadd][data-to=wish],[data-act=pmerk],[data-act=dctake]:not(.on),[data-act=dcvwish],[data-act=chwish],[data-act=lpmerk],[data-act=slotwish][aria-pressed=false],[data-act=antipst][data-st=m]";
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest(FXMERK); if(!b || reduceMotion) return;
+  var s = b.querySelector("svg"); if(!s) return; var g = fxGhostOf(s); if(!g) return; fxLog("bookmark");
+  g.setAttribute("fill", "currentColor"); g.style.color = "var(--accent)";
+  var a = g.animate([{transform:"scale(1)", opacity:1}, {transform:"scale(1.4)", opacity:1, offset:.38}, {transform:"scale(1)", opacity:1, offset:.7}, {transform:"scale(1)", opacity:0}], {duration:620, easing:EASE.spring});
+  a.onfinish = function(){ g.remove(); }; }, true);
+
+/* ---------- Foto-Upload (R2-13): Vorschau sofort blass, feiner weißer Ring füllt sich; fertig = kräftig + Haken.
+   Firestore meldet keinen Fortschritt → der Ring läuft gebremst auf ~90 % zu und schließt, sobald das Foto aus der Warteschlange ist.
+   Nur angemeldet (sonst lädt nichts hoch). UPFX.on: in den Klicktests aus, der eigene Test schaltet ein. ---------- */
+var UPFX = {on:!/[?&]rptest\b/.test(location.search), q:{}, t:{}};
+function upfxIds(){ if(!UPFX.on || (!acct.user && !UPFX.force)) return {}; var o = {}; try { phQueue().up.forEach(function(id){ o[id] = 1; }); } catch(e){} return o; }
+function upfxMark(root){ var Q = UPFX.q; if(!Object.keys(Q).length || !root.querySelectorAll) return;
+  var L = root.matches && root.matches("img[data-ph]") ? [root] : [].slice.call(root.querySelectorAll("img[data-ph]"));
+  L.forEach(function(im){ var id = im.getAttribute("data-ph"); if(!Q[id] || im.classList.contains("fx-upl")) return; requestAnimationFrame(function(){ upfxRing(im, id); }); }); }
+function upfxRing(im, id){ if(!im.isConnected || im.offsetWidth < 36 || !im.parentElement || im.classList.contains("fx-upl")) return;
+  im.classList.add("fx-upl"); var p = im.parentElement, o = document.createElement("span"), el = Date.now() - (UPFX.t[id] || Date.now());
+  if(getComputedStyle(p).position==="static" && getComputedStyle(im).position==="static"){ o.style.left = im.offsetLeft+"px"; o.style.top = im.offsetTop+"px"; }
+  else { o.style.left = im.offsetLeft+"px"; o.style.top = im.offsetTop+"px"; }
+  o.style.width = im.offsetWidth+"px"; o.style.height = im.offsetHeight+"px"; o.className = "fx-upr"; o.setAttribute("data-up", id); o.setAttribute("aria-hidden", "true");
+  o.innerHTML = "<svg viewBox=\"0 0 36 36\"><circle class=\"u0\" cx=\"18\" cy=\"18\" r=\"14\"/><circle class=\"u1\" cx=\"18\" cy=\"18\" r=\"14\" pathLength=\"1\" style=\"animation-delay:-"+el+"ms\"/><path class=\"uk\" d=\"M12.5 18.4l3.6 3.6 7.4-7.6\" pathLength=\"1\"/></svg>";
+  im.insertAdjacentElement("afterend", o); }
+function upfxSync(){ var N = upfxIds(), O = UPFX.q; UPFX.q = N;
+  Object.keys(N).forEach(function(id){ if(!UPFX.t[id]) UPFX.t[id] = Date.now(); });
+  Object.keys(O).forEach(function(id){ if(N[id]) return; delete UPFX.t[id]; fxLog("upload-done");
+    document.querySelectorAll(".fx-upr[data-up=\""+id+"\"]").forEach(function(o){ o.classList.add("done"); setTimeout(function(){ o.classList.add("out"); setTimeout(function(){ o.remove(); }, 320); }, 900); });
+    document.querySelectorAll("img.fx-upl[data-ph=\""+id+"\"]").forEach(function(im){ im.classList.remove("fx-upl"); }); });
+  upfxMark(document.body); }
+(function(){ var s0 = phSaveQ; phSaveQ = function(){ var r = s0.apply(this, arguments); try { upfxSync(); } catch(e){} return r; }; })();
+new MutationObserver(function(ms){ if(!Object.keys(UPFX.q).length) return; ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType===1) upfxMark(n); }); }); }).observe(document.documentElement, {childList:true, subtree:true});
+setTimeout(upfxSync, 0);
+
+/* ---------- Bewerten (R2-14): die Bewertung gleitet zur neuen Stufe (Farbe und Text), bei Outstanding, Must Have und Highlight
+   läuft einmal ein kurzer Schimmer darüber. Das Menü schließt sofort (Regel), der Effekt spielt am Bewerten-Knopf. ---------- */
+var FXRP = null, FXRT = null;
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-act=ratepick]");
+  if(b){ var cs = getComputedStyle(b); FXRP = {bg:cs.backgroundColor, col:cs.color, t:Date.now()}; return; }
+  var r = e.target.closest && e.target.closest("#jpMenu [data-act=rate],#jpMenu [data-act=rateover],#jpMenu [data-act=jphl]"); if(!r || reduceMotion) return;
+  var m = r.closest("#jpMenu"), act = r.getAttribute("data-act"), on = r.getAttribute("aria-checked")!=="true";
+  FXRT = {id:m.getAttribute("data-id"), shim:on && (act==="jphl" || (act==="rate" && /^(1|2)$/.test(r.getAttribute("data-v")))), t:Date.now()};
+  requestAnimationFrame(function(){ requestAnimationFrame(fxRateFx); }); }, true);
+function fxRateFx(){ var f = FXRT, o = FXRP && Date.now() - FXRP.t < 30000 ? FXRP : null; FXRT = null; if(!f) return;
+  var L = [].slice.call(document.querySelectorAll("[data-act=ratepick]")).filter(function(b){ return b.getClientRects().length; }); if(!L.length) return; fxLog("rate-glide");
+  L.forEach(function(b){ var cs = getComputedStyle(b);
+    if(o && (o.bg!==cs.backgroundColor || o.col!==cs.color)) b.animate([{backgroundColor:o.bg, color:o.col}, {backgroundColor:cs.backgroundColor, color:cs.color}], {duration:360, easing:EASE.std});
+    [].slice.call(b.children).forEach(function(c){ c.animate([{transform:"translateY(7px)", opacity:.2}, {transform:"none", opacity:1}], {duration:380, easing:EASE.spring}); });
+    if(f.shim){ fxLog("shimmer"); b.classList.remove("fx-shim"); void b.offsetWidth; b.classList.add("fx-shim"); clearTimeout(b._shT); b._shT = setTimeout(function(){ b.classList.remove("fx-shim"); }, 1300); } }); }
+
+/* ---------- Reise-Fortschritt (R3-9): Ring in der Statuszeile der Reiseseite füllt sich beim Öffnen, die Zahl rollt hoch.
+   Läuft: Tag x von n · Geplant: Anteil geplanter Tage (Zahl = Tage bis zur Abreise) · Abgeschlossen: voll. ---------- */
+function rspRing(k){ k = Math.max(0, Math.min(1, k)); return "<svg class=\"rsp-rg\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle class=\"r0\" cx=\"10\" cy=\"10\" r=\"7.6\"/><circle class=\"r1\" cx=\"10\" cy=\"10\" r=\"7.6\" pathLength=\"1\" style=\"stroke-dasharray:"+k.toFixed(3)+" 1\" transform=\"rotate(-90 10 10)\"/></svg>"; }
+(function(){ var o0 = rspOpen; rspOpen = function(id){ ROLLV["rsp:n"] = "0"; var r = o0.apply(this, arguments), el = $("rspView");
+  var c = el && !el.hidden && el.querySelector(".rsp-rg .r1"); if(c && !reduceMotion){ fxLog("ring-fill"); var k = (c.style.strokeDasharray || "0").split(/[ ,]+/)[0];
+    c.animate([{strokeDasharray:"0 1"}, {strokeDasharray:k+" 1"}], {duration:900, delay:260, easing:EASE.sheet, fill:"backwards"}); }
+  return r; }; })();
+
+/* ---------- Fotos mehrfach auswählen (R4-6): gewähltes Foto schrumpft leicht (~0,88), die blaue Nummer der Reihenfolge ploppt oben rechts. ---------- */
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-act=hlpick],[data-pubph]"); if(!b || reduceMotion) return;
+  var q = b.hasAttribute("data-pubph") ? "[data-pubph=\""+b.getAttribute("data-pubph")+"\"]" : "[data-act=hlpick][data-k=\""+b.getAttribute("data-k").replace(/"/g, "\\\"")+"\"]", was = b.getAttribute("aria-pressed")==="true";
+  setTimeout(function(){ var n = document.querySelector(q) || b; if(!n.isConnected) return; var on = n.getAttribute("aria-pressed")==="true"; if(on===was) return; fxLog(on ? "pick" : "unpick");
+    var im = n.querySelector("img"); if(im) im.animate([{scale:on ? "1" : ".88"}, {scale:on ? ".88" : "1"}], {duration:320, easing:EASE.spring});
+    var s = n.querySelector(".hl-sel,i"); if(s && on) s.animate([{transform:"scale(.3)"}, {transform:"scale(1.18)", offset:.55}, {transform:"scale(1)"}], {duration:380, easing:EASE.spring}); }, 0); }, true);
+
+/* ---------- Story (R5-6, R2-20): Teilen → die Story schrumpft und fliegt in den eigenen Kreis der Stories-Leiste, der Ring dreht sich,
+   bis das Hochladen fertig ist, dann ist er farbig. Fehler: die Story kommt zurück. Beim Öffnen einer Story dreht sich der Ring am Profilbild,
+   bis das ganze Bild geladen ist. ---------- */
+var STUP = null;
+function stRingUp(on){ var c = document.querySelector("#stRowBox .st-me"); if(c) c.classList.toggle("fx-up", !!on); }
+(function(){
+  var p0 = stPost; stPost = function(){ var el = $("stPop"), pv = el && el.querySelector(".st-prev img"), r = pv && pv.getBoundingClientRect(), src = pv && pv.src;
+    var res = p0.apply(this, arguments);
+    if(STED && STED.busy && pv && r && r.width && !reduceMotion){ STUP = {t:Date.now()}; fxLog("story-fly"); el.classList.add("fx-stgone"); stRingUp(true);
+      var tg = document.querySelector("#stRowBox .st-me .st-ring"), tr = tg && tg.getBoundingClientRect(), g = document.createElement("img");
+      if(!tr || !tr.width || tr.bottom < 0 || tr.top > innerHeight) tr = {left:innerWidth/2 - 30, top:60, width:60, height:60};
+      g.src = src; g.className = "fx-gh"; g.style.cssText = "position:fixed;left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px;object-fit:cover;border-radius:18px;z-index:2147483000;pointer-events:none;transform-origin:0 0";
+      document.body.appendChild(g); var sx = tr.width / r.width, sy = tr.height / r.height;
+      var a = g.animate([{transform:"none", borderRadius:"18px", opacity:1}, {transform:"translate("+(tr.left - r.left)+"px,"+(tr.top - r.top)+"px) scale("+sx+","+sy+")", borderRadius:(r.width/2)+"px "+(r.height/2)+"px", opacity:.9}],
+        {duration:560, easing:EASE.sheet}); a.onfinish = function(){ g.remove(); }; }
+    return res; };
+  var r0 = stRender; stRender = function(){ var res = r0.apply(this, arguments), el = $("stPop");
+    if(el && el.classList.contains("fx-stgone") && STED && !STED.busy){ el.classList.remove("fx-stgone"); STUP = null; stRingUp(false); } return res; };
+  var c0 = stEdClose; stEdClose = function(){ var el = $("stPop"), up = !!STUP; STUP = null; var res = c0.apply(this, arguments);
+    if(el) setTimeout(function(){ el.classList.remove("fx-stgone"); }, 600);
+    if(up) setTimeout(function(){ var c = document.querySelector("#stRowBox .st-me .st-ring"); stRingUp(false); if(c && !reduceMotion){ fxLog("story-done"); c.animate([{transform:"scale(.9)"}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring}); } }, 0);
+    return res; };
+  var w0 = stRowRender; stRowRender = function(){ var res = w0.apply(this, arguments); if(STUP) stRingUp(true); return res; };
+  var s0 = stShow; stShow = function(){ var res = s0.apply(this, arguments), el = $("stV"), seq = STV && STV.seq, av = el && el.querySelector(".stv-av"), t0 = Date.now();
+    if(!av || reduceMotion) return res;
+    var chk = function(){ if(!STV || STV.seq!==seq || !av.isConnected){ av.classList.remove("fx-ld"); return; }
+      var im = el.querySelector(".stv-img img:not(.stv-th)"); if(im && im.complete){ av.classList.remove("fx-ld"); return; }
+      if(Date.now() - t0 > 140 && !av.classList.contains("fx-ld")){ av.classList.add("fx-ld"); fxLog("story-load"); }
+      if(Date.now() - t0 < 20000) setTimeout(chk, 80); else av.classList.remove("fx-ld"); };
+    setTimeout(chk, 0); return res; };
+})();
+
+/* ======================= Schritt 6c ======================= */
+
+/* ---------- Reise öffnen (R2-2): die angetippte Reise-Kachel wächst zur Reiseseite (wie App Store), der Zurück-Pfeil lässt sie
+   zur Kachel zurückschrumpfen. Zurückwischen bleibt wie gehabt (Seite folgt dem Finger). Ohne Kachel: von rechts wie bisher. ---------- */
+var FXTAPEL = {el:null, t:0}, RSPT = null, FXGROW = {on:!/[?&]rptest\b/.test(location.search)};   // in den Klicktests aus (feste Wartezeiten), eigener Test schaltet ein
+document.addEventListener("pointerdown", function(e){ FXTAPEL = {el:e.target && e.target.closest ? e.target.closest("[data-trip]") : null, t:Date.now()}; }, true);
+function rspTileOf(id){ var e = FXTAPEL.el; if(!FXGROW.on || !e || Date.now() - FXTAPEL.t > 1200 || e.getAttribute("data-trip")!==id || !e.isConnected || e.closest("#rspView")) return null;
+  var r = e.getBoundingClientRect(); return r.width >= 60 && r.height >= 40 && r.bottom > 0 && r.top < innerHeight ? {el:e, r:r} : null; }
+function rspClipOf(r){ return "inset("+r.top+"px "+(innerWidth - r.right)+"px "+(innerHeight - r.bottom)+"px "+r.left+"px round 18px)"; }
+function rspGrow(el, r, back){ var inn = el.querySelector(".chi-in"), k = r.width / Math.max(1, el.clientWidth), y0 = r.top + (back ? 0 : 0);
+  var c0 = rspClipOf(r), c1 = "inset(0px 0px 0px 0px round 0px)", t0 = "translate("+r.left+"px,"+(y0 + el.scrollTop * k - el.scrollTop)+"px) scale("+k+")";
+  var o = {duration:back ? 420 : 500, easing:EASE.sheet, fill:back ? "forwards" : "none"};
+  var a = el.animate([{clipPath:back ? c1 : c0}, {clipPath:back ? c0 : c1}], o);
+  if(inn){ inn.style.transformOrigin = "0 "+el.scrollTop+"px"; inn.animate([{transform:back ? "none" : t0}, {transform:back ? t0 : "none"}], o); }
+  return a; }
+(function(){
+  var o0 = rspOpen; rspOpen = function(id){ var T0 = reduceMotion ? null : rspTileOf(id), el = rspEl();
+    if(T0){ el.getAnimations({subtree:true}).forEach(function(a){ a.cancel(); }); el.style.transition = "none"; el.style.transform = ""; }
+    var res = o0.apply(this, arguments);
+    if(T0 && RSP && RSP.id===id){ fxLog("tile-grow"); RSPT = {id:id, el:T0.el}; var a = rspGrow(el, T0.r, false); a.onfinish = a.oncancel = function(){ el.style.transition = ""; }; }
+    else { RSPT = null; el.style.transition = ""; }
+    return res; };
+  var BK = 0; document.addEventListener("click", function(e){ if(e.target.closest && e.target.closest("#rspView [data-act=rspclose]")) BK = Date.now(); }, true);
+  var c0 = rspClose; rspClose = function(now){ var el = $("rspView"), T0 = RSPT, back = !now && T0 && Date.now() - BK < 400 && !reduceMotion && el && !el.hidden;
+    RSPT = null; var tile = back && T0.el.isConnected ? T0.el : back ? document.querySelector("[data-trip=\""+T0.id+"\"]:not(#rspView *)") : null, r = tile && tile.getBoundingClientRect();
+    if(!(r && r.width >= 40 && r.bottom > 0 && r.top < innerHeight)) return c0.apply(this, arguments);
+    fxLog("tile-shrink"); el.style.transition = "none"; el.style.transform = "none"; var res = c0.apply(this, arguments);
+    rspGrow(el, r, true); setTimeout(function(){ el.getAnimations({subtree:true}).forEach(function(a){ a.cancel(); }); el.style.transform = ""; el.style.transition = ""; }, 560);
+    return res; };
+})();
+
+/* ---------- Langes Drücken (R2-4): Element drückt kurz ein und hebt sich ~108 % mit Schatten, der Rest wird dunkler (keine Unschärfe),
+   das Menü federt daneben auf. Greift für die Chat-Blase (Reaktionen) – die Kopie im Vordergrund hebt sich an. ---------- */
+function fxLift(el){ if(!el || reduceMotion) return; fxLog("lift");
+  el.style.transformOrigin = el.style.transformOrigin || "center";
+  el.animate([{scale:"1", boxShadow:"0 0 0 rgba(0,0,0,0)"}, {scale:".96", offset:.25}, {scale:"1.08", boxShadow:"0 14px 36px rgba(0,0,0,.22)"}],
+    {duration:380, easing:EASE.spring, fill:"forwards"}); }
+(function(){ var a0 = chActOpen; chActOpen = function(el){ var res = a0.apply(this, arguments), m = chActM && chActM.a && chActM.a.querySelector(".cha-msg");
+  if(m){ m.style.transformOrigin = (el && el.classList.contains("me") ? "right" : "left")+" center"; fxLift(m); } return res; }; })();
+
+/* ---------- Profil-Weltkarte (R3-5): beim ersten Zeigen erscheinen die Orte nacheinander in der Reihenfolge der Reisen (~1,5 s),
+   die Zähler (Länder, Städte, Orte) rollen von 0 hoch. Die Karte zeigt Punkte statt Ländergrenzen → die Punkte färben sich nacheinander. ---------- */
+var WMFX = {run:0, raf:0};
+function wmRank(){ var L = Object.keys(S.trips).filter(function(k){ return S.trips[k]; }).sort(function(a, b){ return String(S.trips[a].start || "9").localeCompare(String(S.trips[b].start || "9")); }), o = {};
+  L.forEach(function(k, i){ o[k] = i + 1; }); return o; }
+(function(){
+  var g0 = wmGeo; wmGeo = function(list){ var r = g0.apply(this, arguments), R = wmRank(); r.features.forEach(function(f){ f.properties.i = R[f.properties.tid] || 0; }); return r; };
+  var m0 = wmMount; wmMount = function(){ var fresh = !PFMAP; if(fresh && !reduceMotion){ ["wm:co", "wm:ci", "wm:or"].forEach(function(k){ ROLLV[k] = "0"; }); WMFX.run = 1; } return m0.apply(this, arguments); };
+  var f0 = wmFill; wmFill = function(){ var res = f0.apply(this, arguments), m = PFMAP; if(!WMFX.run || !m || !m.getLayer || !m.getLayer("wmv")) return res; WMFX.run = 0;
+    var mx = 0; Object.keys(wmRank()).length && (mx = Object.keys(wmRank()).length); if(!mx) return res; fxLog("wm-seq");
+    var L = ["wmv", "wmc", "wmp", "wmz"].filter(function(l){ return m.getLayer(l); }), t0 = performance.now(), D = 1500;
+    cancelAnimationFrame(WMFX.raf);
+    (function step(now){ if(PFMAP!==m) return; var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 2), th = e * mx;
+      L.forEach(function(l){ try { m.setFilter(l, k >= 1 ? null : ["<=", ["get", "i"], th]); } catch(x){} });
+      if(k < 1) WMFX.raf = requestAnimationFrame(step); })(t0);
+    return res; };
+})();
+
+/* ---------- Scrollkopf (R1-12, wie iOS mit Titelbild): Vollbildseiten bekommen erst beim Scrollen Glas im Kopf (.sc);
+   Reiseseite: Titelbild zieht langsamer mit (Parallaxe), der große Titel tritt zurück und erscheint klein mittig im Glas-Kopf.
+   Regel „fester Kopf wackelt nie“ bleibt: nur Farbe/Deckkraft im Kopf ändern sich, nichts verschiebt sich. ---------- */
+var SCHK = {raf:0, el:null};
+function schApply(el){ var y = el.scrollTop, sc = y > 4; if(el.classList.contains("sc")!==sc) el.classList.toggle("sc", sc);
+  if(!el.classList.contains("rsp")) return; var hero = el.querySelector(".rsp-hero"); if(!hero) return; var H = hero.offsetHeight, top = el.querySelector(".rsp-top");
+  var im = hero.querySelector(":scope > img, :scope > i"); if(im && !reduceMotion) im.style.transform = y > 0 && y < H ? "translate3d(0,"+(y * .45).toFixed(1)+"px,0)" : y >= H ? "translate3d(0,"+(H * .45).toFixed(1)+"px,0)" : "";
+  var tt = hero.querySelector(".rsp-tt"); if(tt && !reduceMotion){ var k = Math.max(0, Math.min(1, y / Math.max(1, H * .6))); tt.style.opacity = (1 - k).toFixed(3); tt.style.transform = k ? "scale("+(1 - k * .08).toFixed(3)+")" : ""; tt.style.transformOrigin = "0 100%"; }
+  var hd = y > H - 64 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0); if(el.classList.contains("hdr")!==hd){ el.classList.toggle("hdr", hd); if(hd) fxLog("hdr-glass"); }
+  if(top && !top.hasAttribute("data-t")){ var b = hero.querySelector(".rsp-tt b"); if(b) top.setAttribute("data-t", b.textContent); } }
+document.addEventListener("scroll", function(e){ var el = e.target; if(!el || !el.classList || !el.classList.contains("chi")) return; SCHK.el = el;
+  if(!SCHK.raf) SCHK.raf = requestAnimationFrame(function(){ SCHK.raf = 0; if(SCHK.el) schApply(SCHK.el); }); }, true);
+(function(){ var r0 = rspRender; rspRender = function(){ var res = r0.apply(this, arguments), el = $("rspView"); if(el && !el.hidden) schApply(el); return res; }; })();

@@ -215,7 +215,7 @@ function stRender(){
   }
   if(U.tab==="trip" && !has){
     var A = hlAll(), cur = "";
-    if(!A.length) h += "<p class=\"note hl-empty\">Noch keine Fotos in deinen Reisen.</p>";
+    if(!A.length) h += "<p class=\"note hl-empty\">"+emIc("camera")+"Noch keine Fotos in deinen Reisen.</p>";
     A.slice(0, 240).forEach(function(x){ if(x.t!==cur){ if(cur) h += "</div>"; cur = x.t; var t = S.trips[x.t]; h += "<div class=\"hl-sec\"><b>"+esc(x.tn)+"</b><small>"+esc(rangeLabel(t.start, t.end) || "")+"</small></div><div class=\"hl-g3\">"; }
       h += "<button type=\"button\" class=\"hl-ph\" data-act=\"sttrippick\" data-k=\""+esc(hlKey(x))+"\" aria-label=\""+esc(x.n)+"\"><img data-cvth=\""+esc(x.ph)+"\" alt=\"\"><small>"+esc(x.n)+"</small></button>"; });
     if(cur) h += "</div>";
@@ -271,7 +271,7 @@ function stArClose(){ STAR = false; var el = $("stArPop"); if(el){ el.hidden = t
 function stArRender(){ var el = $("stArPop"); if(!el){ el = document.createElement("div"); el.id = "stArPop"; el.className = "acctpop trippop hlpop stpop"; document.body.appendChild(el); }
   var L = ST.own.slice().sort(function(a, b){ return b.at - a.at; });
   var h = shHead(shBtn("starclose"), "Story-Archiv", "Nur für dich sichtbar", "")+
-    (!L.length ? "<p class=\"note hl-empty\">Noch keine Stories. Neue Stories erstellst du im Entdecken über „Deine Story“.</p>" :
+    (!L.length ? "<p class=\"note hl-empty\">"+emIc("camera")+"Noch keine Stories. Neue Stories erstellst du im Entdecken über „Deine Story“.</p>" :
       "<div class=\"hl-g3 st-ar\">"+L.map(function(x){ return "<button type=\"button\" class=\"hl-ph\" data-act=\"starshow\" data-v=\""+esc(x.id)+"\" aria-label=\"Story vom "+esc(new Date(x.at).toLocaleDateString("de-DE"))+"\">"+(x.th ? "<img src=\""+x.th+"\" alt=\"\">" : "")+"<small>"+esc(new Date(x.at).toLocaleDateString("de-DE", {day:"numeric", month:"short"}))+(stLive(x) ? " · läuft" : "")+"</small></button>"; }).join("")+"</div>");
   el.innerHTML = "<div class=\"ag-card sh-card hl-card st-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Story-Archiv\">"+h+"</div>";
   el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); }

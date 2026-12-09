@@ -451,7 +451,7 @@ function chPlaceCard(pl, key, draft){
 var chNewMk = null;
 function chMsgsHTML(){
   var me = acct.user && acct.user.uid, h = "", lastDay = "", mk = chNewMk && chNewMk.cid===chOpen ? chNewMk : null, grp = chIsGrp(chOpen);
-  if(!chMsgs.length && !chFails().length) return "<p class=\"note ch-empty\">Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
+  if(!chMsgs.length && !chFails().length) return "<p class=\"note ch-empty\">"+emIc("comment")+"Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
   var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chFails());
   if(!L.length) return "<p class=\"note ch-empty\">Keine Nachrichten.</p>";
   L.forEach(function(m, i){

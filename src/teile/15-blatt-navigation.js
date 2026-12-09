@@ -89,6 +89,9 @@ function sheetSnap(from, vis, v){
   var g = null, raf = 0, nextY = 0, noClick = 0;
   function start(y){
     var hh = sheet.offsetHeight, lf = sheetLift(), off = Math.max(0, hh - (sheetVisible() - lf));
+    // R6-11 jederzeit greifbar: fährt das Blatt noch, bleibt es unter dem Finger stehen und folgt ab dort (statt zum Ziel zu springen)
+    var ct = getComputedStyle(sheet).transform, cy = null; try { if(ct && ct!=="none") cy = new DOMMatrixReadOnly(ct).m42; } catch(e){}
+    if(cy!=null && Math.abs(cy - off) > 2){ off = Math.max(0, cy); sheet.style.transitionDuration = "0s"; sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off); if(typeof fxLog==="function") fxLog("grab"); }
     g = {y:y, t0:off, hh:hh, lf:lf, moved:false, last:y, lt:performance.now(), v:0, from:sheetState==="full" ? "full" : "mid"};
     sheet.classList.add("dragging");
   }

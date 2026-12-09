@@ -259,7 +259,7 @@ function anTipsHTML(){
   var who = x.aud==="fr" ? "Alle Freunde" : (x.rcp||[]).length+((x.rcp||[]).length===1 ? " Person" : " Personen");
   h += "<div class=\"ag-grp hl-isl an-isl\">"+(act ? "<button type=\"button\" class=\"hl-row1\" data-act=\"anedit\" data-v=\""+esc(x.id)+"\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Angekündigt"+(x.from ? " · "+esc(anWhen(x)) : "")+"<small>"+esc(who)+(x.subs ? " · Abonnenten" : "")+" · "+(x.until ? "endet am "+esc(shortD(x.until)) : "bis du sie beendest")+"</small></span>"+ic("chev")+"</button>"
     : "<div class=\"hl-row1\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Ankündigung beendet<small>Erhaltene Tipps bleiben hier</small></span></div>")+"</div>";
-  if(!vis.length) h += "<p class=\"note an-none\">"+(L.length ? "Alle Tipps ausgeblendet." : "Noch keine Tipps. Sobald dir jemand etwas schickt, steht es hier.")+"</p>";
+  if(!vis.length) h += "<p class=\"note an-none\">"+(L.length ? "Alle Tipps ausgeblendet." : emIc("bulb")+"Noch keine Tipps. Sobald dir jemand etwas schickt, steht es hier.")+"</p>";
   var by = {}, ord = [];
   vis.forEach(function(t){ if(!by[t.from]){ by[t.from] = []; ord.push(t.from); } by[t.from].push(t); });
   ord.forEach(function(u){ var T0 = by[u], n = T0.filter(function(t){ return !t.st; }).length;

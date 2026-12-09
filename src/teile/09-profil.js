@@ -136,7 +136,7 @@ function renderLs(){
     var unr = unr0;
     var shownV = lsFilter==="unrated" ? unr : visited, vOn = canPriv() && lsVis!=="all";
     if(vOn) shownV = shownV.filter(function(v){ return visOf(v.id)===lsVis; });
-    if(!visited.length) h += "<p class=\"note nt-empty\">Noch keine besuchten Orte. Abgehakte Stopps erscheinen hier.</p>";
+    if(!visited.length) h += "<p class=\"note nt-empty\">"+emIc("pin")+"Noch keine besuchten Orte. Abgehakte Stopps erscheinen hier.</p>";
     else if(vOn && !shownV.length) h += "<p class=\"note nt-empty\">Keine "+(lsFilter==="unrated" ? "unbewerteten " : "")+"Orte mit Sichtbarkeit „"+VISLBL[lsVis]+"“.</p>";
     else if(!shownV.length) h += "<p class=\"note nt-empty\">Alle besuchten Orte sind bewertet. 🎉</p>";
     var lastD = null;
@@ -218,7 +218,7 @@ function renderNt(){
     return "<button type=\"button\" role=\"tab\" data-act=\"ntkind\" data-v=\""+k[0]+"\" aria-selected=\""+(ntKind===k[0])+"\">"+k[1]+(cnt[k[0]] ? " <b>"+cnt[k[0]]+"</b>" : "")+"</button>"; }).join("")+"</div>";
   var list = items.filter(function(x){ return ntKind==="all" || x.type===ntKind; });
   if(!list.length){
-    h += "<p class=\"note nt-empty\">"+(items.length ? "Keine Mitteilungen dieser Art." : "Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende.")+"</p>";
+    h += "<p class=\"note nt-empty\">"+(items.length ? "Keine Mitteilungen dieser Art." : emIc("bell")+"Noch keine Mitteilungen. Hier erscheinen Kommentare und Likes in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende.")+"</p>";
   } else {
     var today = new Date(); today.setHours(0,0,0,0); var t0 = today.getTime(), t1 = t0 - 86400000, t7 = t0 - 6*86400000, grp = "";
     list.forEach(function(x){
@@ -818,7 +818,7 @@ function wmHTML(){
   var cn = Object.keys(co).sort(function(a, b){ return co[b].n.length - co[a].n.length || a.localeCompare(b); });
   var FS = WMFULL ? "<path d=\"M8 3.5v4.5H3.5M12 3.5v4.5h4.5M8 16.5V12H3.5M12 16.5V12h4.5\"/>" : "<path d=\"M3.5 8V3.5H8M16.5 8V3.5H12M3.5 12v4.5H8M16.5 12v4.5H12\"/>";
   var h = "<div class=\"wm\"><div class=\"wm-box"+(WMFULL ? " full" : "")+"\"><div class=\"wm-map\" id=\"pfMap\" role=\"img\" aria-label=\"Weltkarte deiner Reisen\"></div>"+
-    "<div class=\"wm-stats\"><div><b>"+(cn.length || "–")+"</b><span>"+(cn.length===1 ? "Land" : "Länder")+"</span></div><div><b>"+D.cities.length+"</b><span>"+(D.cities.length===1 ? "Stadt" : "Städte")+"</span></div><div><b>"+D.vis.length+"</b><span>Orte</span></div></div>"+
+    "<div class=\"wm-stats\"><div><b data-roll=\"wm:co\">"+(cn.length || "–")+"</b><span>"+(cn.length===1 ? "Land" : "Länder")+"</span></div><div><b data-roll=\"wm:ci\">"+D.cities.length+"</b><span>"+(D.cities.length===1 ? "Stadt" : "Städte")+"</span></div><div><b data-roll=\"wm:or\">"+D.vis.length+"</b><span>Orte</span></div></div>"+
     "<button type=\"button\" class=\"wm-fs\" data-act=\"wmfull\" aria-pressed=\""+WMFULL+"\" aria-label=\""+(WMFULL ? "Vollbild verlassen" : "Karte im Vollbild")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+FS+"</svg></button>"+
     "<div class=\"wm-leg\"><span><i class=\"wm-d v\"></i>besucht</span><span><i class=\"wm-d p\"></i>geplant</span><span><i class=\"wm-d z\"></i>gemerkt</span></div></div>";
   var AS = allStats(); if(AS.trips) h += "<div class=\"wm-nums\"><div><b>"+fmtN(AS.days)+"</b><span>"+(AS.days===1 ? "Tag" : "Tage")+" unterwegs</span></div><div><b>"+(AS.km ? "≈ "+kmN(AS.km) : "–")+"</b><span>"+uLbl()+"</span></div><div><b>"+AS.flights+"</b><span>"+(AS.flights===1 ? "Flug" : "Flüge")+"</span></div></div>";

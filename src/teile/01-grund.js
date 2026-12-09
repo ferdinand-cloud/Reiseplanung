@@ -104,7 +104,7 @@ function icf(n, cls){ return ic(n, cls, "currentColor"); }
 var FX = (function(){
   var RM = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
   var tap = {x:0, y:0, t:0};
-  document.addEventListener("pointerdown", function(e){ tap = {x:e.clientX, y:e.clientY, t:Date.now()}; }, true);
+  document.addEventListener("pointerdown", function(e){ tap = {x:e.clientX, y:e.clientY, t:Date.now(), el:e.target && e.target.closest ? e.target.closest("button,[role=button],[data-act]") : null}; }, true);
   // Seiten der Leiste → Reiter (für die Richtung beim Wechsel)
   var PAGES = {lsView:"tbList", dcView:"tbDisc", gsView:"tbSearch", chView:"tbChat", ntView:"bellBtn", profView:"tbProf"};
   var hold = 0;   // > 0: Übergänge kurz aus (Zurückwischen stellt Seiten ohne Bewegung um, siehe swbQuiet)
@@ -145,11 +145,17 @@ var FX = (function(){
     // Pop-ups und Menüs schließen sofort: eine ausblendende Kopie tauchte auf dem iPhone nach dem Verschwinden kurz wieder auf
     // (Zucken – neue Ebene, Bilder neu dekodiert, Stile über IDs fehlten). Ferdinand, 27.10.2026.
   }
-  function from(card){   // Startpunkt der Öffnung: der gerade angetippte Knopf (sonst leicht von unten)
+  function from(card, menu){   // Startpunkt der Öffnung: der gerade angetippte Knopf (sonst leicht von unten)
     var s = card.style;
     if(Date.now() - tap.t > 900){ s.setProperty("--fxdx", "0px"); s.setProperty("--fxdy", "14px"); s.setProperty("--fxs", ".94"); return; }
-    var r = card.getBoundingClientRect(), dx = tap.x - (r.left + r.width/2), dy = tap.y - (r.top + r.height/2);
-    s.setProperty("--fxdx", Math.round(dx*.42)+"px"); s.setProperty("--fxdy", Math.round(dy*.42)+"px"); s.setProperty("--fxs", ".78");
+    var r = card.getBoundingClientRect();
+    if(!menu){ var dx = tap.x - (r.left + r.width/2), dy = tap.y - (r.top + r.height/2);
+      s.setProperty("--fxdx", Math.round(dx*.42)+"px"); s.setProperty("--fxdy", Math.round(dy*.42)+"px"); s.setProperty("--fxs", ".78"); return; }
+    // R3-10: kleine Menüs wachsen als Ganzes federnd aus dem Knopf (Ursprung = Tippunkt, kein Versatz)
+    var b = tap.el && tap.el.isConnected ? tap.el.getBoundingClientRect() : null, x = b && b.width ? b.left + b.width/2 : tap.x, y = b && b.height ? b.top + b.height/2 : tap.y;
+    var L = getComputedStyle(card).position==="fixed" ? card.offsetLeft : r.left, T0 = getComputedStyle(card).position==="fixed" ? card.offsetTop : r.top;   // ohne laufende Verwandlung messen
+    s.transformOrigin = Math.round(x - L)+"px "+Math.round(y - T0)+"px";
+    s.setProperty("--fxdx", "0px"); s.setProperty("--fxdy", "0px"); s.setProperty("--fxs", ".42");
   }
   function into(el, k){
     if(off()) return;
@@ -162,7 +168,7 @@ var FX = (function(){
       if(Date.now() - prevPg.t < 120 && prevPg.g){ if(prevPg.g.parentNode) prevPg.g.parentNode.removeChild(prevPg.g); prevPg.g = null; el.classList.add("fx-pgc"); later(el, "fx-pgc", 420); }
       else { el.classList.add("fx-pg"); later(el, "fx-pg", 420); }
       return; }
-    if(k==="menu"){ from(el); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
+    if(k==="menu"){ from(el, true); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
     var c = el.firstElementChild;
     // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
     if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
@@ -321,7 +327,9 @@ var FX = (function(){
   }});
   // neu angelegte Pop-ups (beim ersten Öffnen ohne hidden-Wechsel, z. B. Rückfrage, Einplanen, Konto erstellen)
   try { new MutationObserver(function(ms){ ms.forEach(function(m){ Array.prototype.forEach.call(m.addedNodes, function(n){
-    if(n.nodeType===1 && !n.hidden && n.parentNode===document.body && kind(n)==="ov") into(n, "ov"); }); }); }).observe(document.body || document.documentElement, {childList:true}); } catch(e){}
+    if(n.nodeType!==1 || n.hidden || n.parentNode!==document.body) return; var k = kind(n);
+    if(k==="ov") into(n, "ov");
+    else if(k==="menu" && Date.now() - tap.t < 600) into(n, "menu"); /* R3-10: neu angelegte Menüs am Knopf (jpMenu …) wachsen aus dem Knopf */ }); }); }).observe(document.body || document.documentElement, {childList:true}); } catch(e){}
   var api = {
     out:function(el){ try { var k = kind(el) || (el.classList && el.classList.contains("addmenu") ? "menu" : "ov"); out(el, k); } catch(e){} },   // vor remove() aufrufen
     into:function(el){ try { into(el, kind(el) || "ov"); } catch(e){} },

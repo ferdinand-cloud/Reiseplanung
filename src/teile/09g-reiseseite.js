@@ -35,9 +35,13 @@ function rspHTML(){
     "<div class=\"rsp-hero"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+
     "<div class=\"rsp-tt\"><b>"+esc(t.name||"Reise")+"</b>"+(when ? "<small>"+esc(when)+"</small>" : "")+"</div></div>";
   // Status + Personen
-  var stl = st==="now" && di ? "Läuft · Tag "+di.n+" von "+DS.length : st==="done" ? "Abgeschlossen" : st==="opt" ? "Option" : t.start && t.start > tk ? "Geplant · in "+Math.round((parseD(t.start) - parseD(tk)) / 864e5)+" Tagen" : TSTAT[st];
+  var inD = t.start && t.start > tk ? Math.round((parseD(t.start) - parseD(tk)) / 864e5) : 0, nR = function(n){ return "<b class=\"rsp-n\" data-roll=\"rsp:n\">"+n+"</b>"; };
+  var stl = st==="now" && di ? "Läuft · Tag "+nR(di.n)+" von "+DS.length : st==="done" ? "Abgeschlossen" : st==="opt" ? "Option" : inD ? "Geplant · in "+nR(inD)+(inD===1 ? " Tag" : " Tagen") : esc(TSTAT[st]);
+  // Fortschritt (R3-9): läuft = Tag x von n, geplant = Anteil geplanter Tage, abgeschlossen = voll
+  var nPl = DS.filter(function(d){ return ((t.order||{})[d.key]||[]).some(function(p){ return t.places && t.places[p] && t.places[p].k!=="hotel"; }); }).length;
+  var rk = st==="now" && di ? di.n / DS.length : st==="done" ? 1 : inD && DS.length ? nPl / DS.length : -1;
   var ms = rspMates(id), who = ms.length ? "Du, "+ms.slice(0, 2).map(function(u){ return esc(rsName(gidFor(id), u)); }).join(", ")+(ms.length > 2 ? " +"+(ms.length-2) : "") : "Nur du";
-  h += "<div class=\"rsp-in\"><div class=\"rsp-meta\"><span class=\"rsp-st rsps-"+st+"\"><i></i>"+esc(stl)+"</span>"+
+  h += "<div class=\"rsp-in\"><div class=\"rsp-meta\"><span class=\"rsp-st rsps-"+st+"\""+(inD && DS.length ? " title=\""+nPl+" von "+DS.length+" Tagen geplant\"" : "")+">"+(rk >= 0 ? rspRing(rk) : "<i></i>")+"<span>"+stl+"</span></span>"+
     (vw ? "<span class=\"rsp-st rsp-obs\">"+ic("eye")+"Beobachter</span>" : "<button type=\"button\" class=\"rsp-who\" data-act=\"rspgo\" data-v=\"setm\" data-trip=\""+esc(id)+"\">"+ic("friends")+"<span>"+who+"</span></button>")+"</div>";
   // Runde Knöpfe: Hauptaktion blau je nach Zeitpunkt
   var chat = !vw && acct.user && META[gidFor(id)] && rcMates(gidFor(id)).length > 1, rc = chat && rcFor(id), un = !!(rc && chUnread(rc));

@@ -333,7 +333,7 @@ function dayKbs(D, where){
     var nW = wishes().length;
     return "<div class=\"dkbs k2row k2pg\" role=\"group\" aria-label=\"Plan oder Gemerkt\"><div class=\"k2seg\">"+
       sg("data-act=\"dview\" data-v=\"p\" aria-pressed=\""+!inW+"\"", !inW, "Plan")+
-      sg("data-tab=\"wish\" aria-label=\"Gemerkt: "+nW+"\" aria-pressed=\""+inW+"\"", inW, "Gemerkt"+(nW ? " · "+nW : ""))+"</div></div>";
+      sg("data-tab=\"wish\" aria-label=\"Gemerkt: "+nW+"\" aria-pressed=\""+inW+"\"", inW, "Gemerkt"+(nW ? " · <span data-roll=\"gm:n\">"+nW+"</span>" : ""))+"</div></div>";
   }
   var rcs = D ? rcStops(D.key) : {all:[]}, k2m = k2() && D && !inW && dayMoreItems(D.key, sIds.length).length;
   return "<div class=\"dkbs\" role=\"group\" aria-label=\"Funktionen des Tages\">"+
@@ -458,7 +458,7 @@ function renderDay(){
   // Weg zum Hotel auch dann mit Details (Linien, Verkehrsmittel), wenn alle Stopps erledigt und ausgeblendet sind
   if(shown){ if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); h += hidLi; }
   else { h += hidLi; if(homeLeg) h += legLi(lastL[0], HT, LG.length-1); }
-  if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : K2P ? "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p></li>" : "<li class=\"leg dempty\"><p>Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Gemerkt</button>" : "")+"</div></li>";
+  if(!ids.length) h += isRO() ? "<li class=\"leg\">Noch keine Stopps.</li>" : K2P ? "<li class=\"leg dempty\"><p>"+emIc("pin")+"Noch keine Stopps an diesem Tag.</p></li>" : "<li class=\"leg dempty\"><p>"+emIc("pin")+"Noch keine Stopps an diesem Tag.</p><div class=\"dempty-b\"><button type=\"button\" class=\"btn s\" data-act=\"dayadd\">"+ic("plus","ii")+" Ort hinzufügen</button><button type=\"button\" class=\"btn g s\" data-act=\"slotnew\" data-day=\""+cur+"\">"+ic("plus","ii")+" Platzhalter</button>"+(wishes().length ? "<button type=\"button\" class=\"btn g s\" data-tab=\"wish\">"+ic("save","ii")+" Aus Gemerkt</button>" : "")+"</div></li>";
   if(HT) h += hRow("@he", hOne ? "Start und Ziel" : "Ziel");
   FB.forEach(function(f){ h += flRow(f, cur, false); });
   h += "</ol>"+(K2P ? "<button type=\"button\" class=\"k2add\" data-act=\"dayadd\">"+ic("plus")+"Ort hinzufügen</button>" : "")+"</div>";
@@ -955,7 +955,12 @@ function pvInit(vi){
   var Z = null, lastTap = 0;
   // gilt auch für Fotos aus dem Chat (#chPhView, Ferdinand 07.12.2026: dort ließ sich nicht zoomen)
   function slideOf(t){ return t && t.closest ? t.closest(".pv-slide, #chPhView .chpv-sl") : null; }
-  function apply(z, anim){ z.img.style.transition = anim ? "transform .2s ease" : "none"; z.img.style.transform = z.s > 1.001 ? "translate("+z.tx+"px,"+z.ty+"px) scale("+z.s+")" : ""; z.track.classList.toggle("zoomed", z.s > 1.001); }
+  // R5-5: an der Grenze gebremst (Gummiband wie die Fotos-App), beim Loslassen weich zurück (Apple-Kurve, kein Nachschwingen)
+  function rb(x, d){ return (1 - 1 / (Math.abs(x) * .55 / d + 1)) * d * (x < 0 ? -1 : 1); }
+  function soft(z){ var mx = z.w*(Math.max(1, z.s)-1)/2, my = z.h*(Math.max(1, z.s)-1)/2;
+    if(z.tx > mx) z.tx = mx + rb(z.tx - mx, z.w); else if(z.tx < -mx) z.tx = -mx + rb(z.tx + mx, z.w);
+    if(z.ty > my) z.ty = my + rb(z.ty - my, z.h); else if(z.ty < -my) z.ty = -my + rb(z.ty + my, z.h); }
+  function apply(z, anim){ z.img.style.transition = anim ? "transform .42s cubic-bezier(.32,.72,0,1)" : "none"; z.img.style.transform = Math.abs(z.s - 1) > .001 || z.tx || z.ty ? "translate("+z.tx+"px,"+z.ty+"px) scale("+z.s+")" : ""; z.track.classList.toggle("zoomed", z.s > 1.001); }
   function clamp(z){ var mx = z.w*(z.s-1)/2, my = z.h*(z.s-1)/2; z.tx = Math.max(-mx, Math.min(mx, z.tx)); z.ty = Math.max(-my, Math.min(my, z.ty)); }
   function rel(z, x, y){ return [x - (z.r.left + z.w/2), y - (z.r.top + z.h/2)]; }
   function ctx(sl){
@@ -990,17 +995,19 @@ function pvInit(vi){
     if(z.p && e.touches.length===2){
       e.preventDefault();
       var a = e.touches[0], b = e.touches[1], d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY), c = rel(z, (a.clientX+b.clientX)/2, (a.clientY+b.clientY)/2);
-      var s2 = Math.max(1, Math.min(5, z.p.s * d / z.p.d)), k = s2 / z.p.s;
-      z.s = s2; z.tx = c[0] - (z.p.c[0] - z.p.tx)*k; z.ty = c[1] - (z.p.c[1] - z.p.ty)*k; clamp(z); apply(z, false);
+      var raw = z.p.s * d / z.p.d, s2 = raw < 1 ? 1 - rb(1 - raw, 1.2) * .5 : raw > 5 ? 5 + rb(raw - 5, 6) * .5 : raw, k = s2 / z.p.s;
+      z.s = s2; z.tx = c[0] - (z.p.c[0] - z.p.tx)*k; z.ty = c[1] - (z.p.c[1] - z.p.ty)*k; if(s2 >= 1) soft(z); apply(z, false);
     } else if(z.pan && e.touches.length===1 && z.s > 1.001){
       e.preventDefault();
-      var t = e.touches[0]; z.tx = z.pan.tx + t.clientX - z.pan.x; z.ty = z.pan.ty + t.clientY - z.pan.y; clamp(z); apply(z, false);
+      var t = e.touches[0]; z.tx = z.pan.tx + t.clientX - z.pan.x; z.ty = z.pan.ty + t.clientY - z.pan.y; soft(z); apply(z, false);
     }
   }, {passive:false});
   function end(e){
     if(!Z) return;
     if(e.touches && e.touches.length===1 && Z.p){ var t = e.touches[0]; Z.p = null; Z.pan = {x:t.clientX, y:t.clientY, tx:Z.tx, ty:Z.ty}; }
-    if(!e.touches || !e.touches.length){ Z.p = null; Z.pan = null; if(Z.s < 1.05) reset(true); }
+    if(!e.touches || !e.touches.length){ Z.p = null; Z.pan = null; if(Z.s < 1.05){ reset(true); return; }
+      var s0 = Z.s, x0 = Z.tx, y0 = Z.ty; if(Z.s > 5){ var k5 = 5 / Z.s; Z.s = 5; Z.tx *= k5; Z.ty *= k5; } clamp(Z);
+      if(Z.s!==s0 || Z.tx!==x0 || Z.ty!==y0){ if(typeof fxLog==="function") fxLog("zoom-back"); apply(Z, true); } }
   }
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
   // Safari: Seitenzoom per Geste über dem Foto unterbinden

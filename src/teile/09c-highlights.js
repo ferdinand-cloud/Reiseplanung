@@ -78,7 +78,7 @@ function hlRender(){
     h += "<div class=\"hl-chips\" role=\"group\" aria-label=\"Filter\"><button type=\"button\" class=\"hl-chip"+(U.trip ? " on" : "")+"\" data-act=\"hltrippick\" aria-haspopup=\"menu\">"+ic("trip")+"<span>"+esc(U.trip ? (S.trips[U.trip]||{}).name || "Reise" : "Alle Reisen")+"</span>"+CHEV+"</button>"+
       "<button type=\"button\" class=\"hl-chip"+(U.top ? " on" : "")+"\" data-act=\"hltop\" aria-pressed=\""+U.top+"\">"+icf("star")+"<span>Top</span></button>"+
       cats.map(function(k){ return "<button type=\"button\" class=\"hl-chip"+(U.cat===k ? " on" : "")+"\" data-act=\"hlcat\" data-v=\""+k+"\" aria-pressed=\""+(U.cat===k)+"\"><span>"+esc(CATNAME[k])+"</span></button>"; }).join("")+"</div>";
-    if(!A.length) h += "<p class=\"note hl-empty\">Noch keine Fotos in deinen Reisen. Füge Orten Fotos hinzu, dann kannst du sie hier zu Highlights sammeln.</p>";
+    if(!A.length) h += "<p class=\"note hl-empty\">"+emIc("camera")+"Noch keine Fotos in deinen Reisen. Füge Orten Fotos hinzu, dann kannst du sie hier zu Highlights sammeln.</p>";
     else if(!F.length) h += "<p class=\"note hl-empty\">Keine Fotos für diesen Filter.</p>";
     var cur = "", priv = false;
     F.forEach(function(x){ var k = hlKey(x), i = U.sel.indexOf(k), lv = hlLv(x.t, x.p, x.ph);
