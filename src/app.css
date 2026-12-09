@@ -7726,3 +7726,11 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .offline.isl small{font-size:11px;font-weight:500;opacity:.85}
 .offline.isl.back{background:color-mix(in srgb,#3f7f5a 78%,transparent)}
 @media (prefers-reduced-motion: reduce){ .sk-row i,.tabbar .tb.on svg *{animation:none !important} }
+/* Abhaken (R4-3): kein Durchstreichen, Zeile wird nur blasser */
+.st.done .nm{text-decoration:none !important}
+.flip-gone{pointer-events:none !important;overflow:hidden}
+/* Feiern (R1-10) */
+.fx-conf{position:fixed;inset:0;width:100%;height:100%;z-index:9900;pointer-events:none}
+.fx-spark{position:fixed;width:6px;height:6px;border-radius:50%;z-index:9900;pointer-events:none;box-shadow:0 0 6px rgba(255,240,200,.9)}
+/* Listen beim Öffnen alle zusammen weich einblenden, nicht gestaffelt (R2-19) */
+.chview.ch-fx .ch-list .ls-row{animation-delay:0s !important;animation-duration:.3s !important}

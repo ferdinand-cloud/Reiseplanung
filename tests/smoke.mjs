@@ -566,6 +566,34 @@ await test("Effekte: Laden atmet (Skelett), Zähler rollen, Fotos blenden ein, O
   await click("#tbMap"); await page.waitForTimeout(300);
 });
 
+await test("Effekte: Abhaken – Haken zeichnet sich, Zeile gleitet an ihre Stelle, ohne Durchstreichen; Löschen faltet zusammen; Tag erledigt Funken, Reise geschafft Konfetti", async () => {
+  await seed(); await rp(`(function(){ tab = "day"; T().done = {}; doneShow = true; setTripMode("edit"); setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(400);
+  const ids = await rp(`ord(cur).filter(function(x){ var p = P(x); return p && p.k!=="slot" && p.k!=="hotel"; })`);
+  ok(ids.length >= 3, "zu wenig Stopps: "+ids.length);
+  const id = ids[1];
+  // Abhaken über den echten Knopf in der Zeile
+  await rp(`(function(){ var b = document.querySelector('#sheet li.st[data-id="${id}"] [data-act=done]'); b.click(); return true; })()`); await page.waitForTimeout(60);
+  const r = await rp(`(function(){ var li = document.querySelector('#sheet li.st[data-id="${id}"]'), b = li && li.querySelector("[data-act=done]"), i = b && (b.querySelector("i") || b);
+    var anyMove = [].slice.call(document.querySelectorAll("#sheet li.st")).some(function(e){ return e.getAnimations().some(function(a){ return /translateY/.test(JSON.stringify(a.effect.getKeyframes())); }); });
+    return {on:b && b.getAttribute("aria-pressed"), pop:i ? i.getAnimations().length : -1, move:anyMove, td:li ? getComputedStyle(li.querySelector(".nm") || li).textDecorationLine : ""}; })()`);
+  ok(r.on==="true" && r.pop > 0, "Haken zeichnet sich nicht: "+JSON.stringify(r));
+  ok(r.move, "Abgehakte Zeile springt statt zu gleiten: "+JSON.stringify(r));
+  ok(!/line-through/.test(r.td), "Abgehakt wird durchgestrichen");
+  await page.waitForTimeout(500);
+  // Löschen: alte Zeile faltet sich zusammen
+  await rp(`(function(){ var o = ord(cur), i = o.indexOf("${ids[2]}"); o.splice(i, 1); renderSheet(); return true; })()`); await page.waitForTimeout(40);
+  ok(await rp(`document.querySelectorAll("#sheet .flip-gone").length`)===1, "Gelöschte Zeile faltet sich nicht zusammen");
+  await page.waitForTimeout(700);
+  ok(await rp(`document.querySelectorAll("#sheet .flip-gone").length`)===0, "Gefaltete Zeile bleibt stehen");
+  // Konfetti
+  await rp(`confetti(); true`); await page.waitForTimeout(100);
+  ok(await rp(`!!document.querySelector(".fx-conf")`), "Kein Konfetti");
+  await page.waitForTimeout(1700);
+  ok(await rp(`!document.querySelector(".fx-conf")`), "Konfetti bleibt stehen");
+  await rp(`sparks(document.querySelector("#sheet li.st")); true`); await page.waitForTimeout(50);
+  ok(await rp(`document.querySelectorAll(".fx-spark").length`) > 3, "Keine Funken");
+});
+
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   let c = await symCheck();

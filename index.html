@@ -7749,6 +7749,14 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .offline.isl small{font-size:11px;font-weight:500;opacity:.85}
 .offline.isl.back{background:color-mix(in srgb,#3f7f5a 78%,transparent)}
 @media (prefers-reduced-motion: reduce){ .sk-row i,.tabbar .tb.on svg *{animation:none !important} }
+/* Abhaken (R4-3): kein Durchstreichen, Zeile wird nur blasser */
+.st.done .nm{text-decoration:none !important}
+.flip-gone{pointer-events:none !important;overflow:hidden}
+/* Feiern (R1-10) */
+.fx-conf{position:fixed;inset:0;width:100%;height:100%;z-index:9900;pointer-events:none}
+.fx-spark{position:fixed;width:6px;height:6px;border-radius:50%;z-index:9900;pointer-events:none;box-shadow:0 0 6px rgba(255,240,200,.9)}
+/* Listen beim Öffnen alle zusammen weich einblenden, nicht gestaffelt (R2-19) */
+.chview.ch-fx .ch-list .ls-row{animation-delay:0s !important;animation-duration:.3s !important}
 /*@@ ende @@*/
 </style>
 </head>
@@ -31192,6 +31200,98 @@ function netIslandOut(el){ if(el.hidden || el.classList.contains("off")) return;
   var done = function(){ if(!el.classList.contains("off")){ el.hidden = true; el.classList.remove("back"); } };
   if(reduceMotion){ done(); return; }
   var a = el.animate([{translate:"0 0", opacity:1}, {translate:"0 -160%", opacity:0}], {duration:320, easing:"cubic-bezier(.32,.72,0,1)"}); a.onfinish = done; }
+
+/* ---------- Listen gleiten (R1-6, R4-3): gleiche Zeilen gleiten an ihre neue Stelle (FLIP), Gelöschtes faltet sich zusammen,
+   Neues klappt auf. Zeilen werden über data-id (Tagesplan) bzw. data-flip erkannt – auch wenn die Liste komplett neu gezeichnet wird.
+   Wechsel auf eine ganz andere Liste (anderer Tag/Reiter: weniger als die Hälfte gleich) bewegt nichts. ---------- */
+var FLIP_ROW = "li.st[data-id],[data-flip]";
+function flipKey(e){ return e.getAttribute("data-flip") || e.getAttribute("data-id"); }
+function flipSc(e){ for(var p = e.parentElement; p && p!==document.body; p = p.parentElement){ var o = getComputedStyle(p).overflowY; if((o==="auto" || o==="scroll") && p.scrollHeight > p.clientHeight) return p; } return null; }
+function flipRel(e, sc){ var r = e.getBoundingClientRect(); return sc ? r.top - sc.getBoundingClientRect().top + sc.scrollTop : r.top + scrollY; }
+function flipSnap(root){ var m = {}, ks = []; if(!root || reduceMotion) return {m:m, ks:ks};
+  root.querySelectorAll(FLIP_ROW).forEach(function(e){ var k = flipKey(e); if(!k || m[k] || e.closest(".skel")) return; var r = e.getBoundingClientRect(); if(!r.height) return;
+    var sc = flipSc(e); m[k] = {el:e, y:flipRel(e, sc), h:r.height, sc:sc}; ks.push(k); });
+  return {m:m, ks:ks}; }
+function flipPlay(root, S0){
+  if(!root || reduceMotion || !S0 || !S0.ks.length || S0.ks.length > 80) return;
+  var now = flipSnap(root); if(!now.ks.length) return;
+  var same = S0.ks.filter(function(k){ return now.m[k]; }); if(same.length < Math.max(1, S0.ks.length * .5)) return;
+  var gone = S0.ks.filter(function(k){ return !now.m[k]; }), born = now.ks.filter(function(k){ return !S0.m[k]; });
+  if(gone.length > 6 || born.length > 6) return;
+  if(!gone.length && !born.length){   // nur umsortiert: gleiten
+    same.forEach(function(k){ var o = S0.m[k], n = now.m[k], dy = o.y - n.y; if(Math.abs(dy) < 1) return;
+      n.el.animate([{transform:"translateY("+dy+"px)"}, {transform:"none"}], {duration:380, easing:EASE.std}); });
+    return; }
+  // Gelöschtes faltet sich an seiner alten Stelle zusammen (die alte Zeile kommt kurz zurück, ohne Bedienung)
+  gone.forEach(function(k){ var o = S0.m[k], i = S0.ks.indexOf(k), nx = null, pv = null;
+    for(var j = i + 1; j < S0.ks.length && !nx; j++) if(now.m[S0.ks[j]]) nx = now.m[S0.ks[j]].el;
+    for(var j2 = i - 1; j2 >= 0 && !pv; j2--) if(now.m[S0.ks[j2]]) pv = now.m[S0.ks[j2]].el;
+    var g = o.el; if(!(nx || pv)) return; g.classList.add("flip-gone"); g.setAttribute("aria-hidden", "true"); g.removeAttribute("data-id"); g.removeAttribute("data-flip");
+    if(nx) nx.parentNode.insertBefore(g, nx); else pv.parentNode.insertBefore(g, pv.nextSibling);
+    var cs = getComputedStyle(g), a = g.animate([{height:o.h+"px", opacity:1, marginTop:cs.marginTop, marginBottom:cs.marginBottom, transform:"none"},
+      {height:"0px", opacity:0, marginTop:"0px", marginBottom:"0px", transform:"scale(.96)"}], {duration:340, easing:EASE.sheet});
+    a.onfinish = function(){ g.remove(); }; setTimeout(function(){ g.remove(); }, 600); });
+  // Neues klappt auf und blendet ein
+  born.forEach(function(k){ var n = now.m[k], cs = getComputedStyle(n.el);
+    n.el.animate([{height:"0px", opacity:0, marginTop:"0px", marginBottom:"0px", overflow:"hidden"}, {height:n.h+"px", opacity:1, marginTop:cs.marginTop, marginBottom:cs.marginBottom, overflow:"hidden"}], {duration:360, easing:EASE.sheet}); });
+}
+// renderSheet (Tagesplan, Gemerkt) umhüllen: vorher merken, nachher gleiten lassen
+(function(){ var rs = renderSheet; renderSheet = function(){ var root = document.getElementById("sheet"), s0 = root && !root.hidden ? flipSnap(root) : null;
+  var r = rs.apply(this, arguments); if(s0) try { flipPlay(document.getElementById("sheet"), s0); fxAfterToggle(); } catch(e){} return r; }; })();
+
+/* ---------- Umschalten mit Rückmeldung (R1-9, R4-3, R2-11): Haken zeichnet sich im blauen Kreis, Zeile wird sanft blasser,
+   Herz ploppt leicht federnd. Gemerkt wird beim Tipp; nach dem Neuzeichnen wird das neue Element derselben Aktion gefunden. ---------- */
+var FXT = null;
+var FXT_SEL = "[data-act=done],[data-act=dclike],[data-act=cmlike],[data-act=phlike],[data-act=lkwish],#stV .stv-lk";
+document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest(FXT_SEL); if(!b) return;
+  var li = b.closest("[data-id]"), q = b.hasAttribute("data-act") ? "[data-act=\""+b.getAttribute("data-act")+"\"]" : "#stV .stv-lk";
+  ["data-id", "data-v", "data-cid", "data-pid", "data-k"].forEach(function(a){ var v = b.getAttribute(a); if(v) q += "["+a+"=\""+v.replace(/"/g, "\\\"")+"\"]"; });
+  FXT = {q:q, row:li ? li.getAttribute("data-id") : "", was:fxtOn(b), t:Date.now(), old:b, act:b.getAttribute("data-act")};
+  requestAnimationFrame(function(){ requestAnimationFrame(fxAfterToggle); }); }, true);
+function fxtOn(b){ return b.getAttribute("aria-pressed")==="true" || b.classList.contains("on"); }
+function fxAfterToggle(){ var f = FXT; if(!f || Date.now() - f.t > 1500) return;
+  var b = null; if(f.row){ var r = document.querySelector("[data-id=\""+f.row+"\"]:not(.flip-gone)"); b = r && r.querySelector(f.q); }
+  if(!b) b = document.querySelector(f.q) || (f.old.isConnected ? f.old : null); if(!b) return;
+  var on = fxtOn(b); if(on===f.was) return; FXT = null; if(!on || reduceMotion) return;
+  if(f.act==="done"){ fxCheck(b); var row = b.closest("li.st"); if(row){ var sc = row.querySelector(".stc") || row; sc.animate([{opacity:1}, {opacity:getComputedStyle(sc).opacity}], {duration:450, easing:"ease-out"}); } fxDoneParty(f.row); setTimeout(fxMilestones, 300); return; }
+  fxPop(b.querySelector("svg") || b); }
+function fxPop(el){ el.animate([{transform:"scale(1)"}, {transform:"scale(1.28)", offset:.4}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring}); }
+function fxCheck(b){ var i = b.querySelector("i") || b.querySelector("svg") || b;
+  i.animate([{transform:"scale(.55)"}, {transform:"scale(1)"}], {duration:420, easing:EASE.spring});
+  var p = b.querySelector("svg path:last-of-type");
+  if(p){ p.setAttribute("pathLength", "1"); p.animate([{strokeDasharray:"1", strokeDashoffset:1}, {strokeDasharray:"1", strokeDashoffset:0}], {duration:320, delay:80, easing:EASE.std, fill:"backwards"}); }
+  else i.animate([{clipPath:"inset(0 100% 0 0)"}, {clipPath:"inset(0 0 0 0)"}], {duration:300, delay:60, easing:EASE.std, fill:"backwards"}); }
+
+/* ---------- Feiern (R1-10): Konfetti in Pastell-Tagesfarben (~1,5 s) nur bei großen Momenten (Reise geschafft, neues Land, erste Reise);
+   „Tag erledigt“ = sanfter Schimmer über dem Tag + wenige Funken. ---------- */
+var CONF_COL = ["#9EC5E8", "#F4C9A8", "#C9B6E4", "#A8D8C0", "#F2B8C6", "#F3DFA2"];
+function confetti(){ if(reduceMotion || document.querySelector(".fx-conf")) return;
+  var c = document.createElement("canvas"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; c.className = "fx-conf"; c.width = W * dpr; c.height = H * dpr; c.setAttribute("aria-hidden", "true");
+  document.body.appendChild(c); var x = c.getContext("2d"); x.scale(dpr, dpr);
+  var P = []; for(var i = 0; i < 110; i++){ var fromL = i % 2===0; P.push({x:fromL ? -10 : W + 10, y:H * (.35 + Math.random() * .25), vx:(fromL ? 1 : -1) * (3 + Math.random() * 6), vy:-(8 + Math.random() * 8), r:Math.random() * 6.28, vr:(Math.random() - .5) * .3, w:6 + Math.random() * 5, h:4 + Math.random() * 4, c:CONF_COL[i % CONF_COL.length]}); }
+  var t0 = performance.now(), D = 1500;
+  (function fr(t){ var k = (t - t0) / D; x.clearRect(0, 0, W, H);
+    P.forEach(function(p){ p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.globalAlpha = Math.max(0, 1 - Math.max(0, k - .7) / .3); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); x.restore(); });
+    if(k < 1) requestAnimationFrame(fr); else c.remove(); })(t0);
+}
+function sparks(el){ if(reduceMotion || !el) return; var r = el.getBoundingClientRect(), col = getComputedStyle(el).getPropertyValue("--dc").trim() || "#F3DFA2";
+  el.animate([{backgroundImage:"linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%)", backgroundSize:"250% 100%", backgroundPosition:"120% 0"},
+    {backgroundImage:"linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%)", backgroundSize:"250% 100%", backgroundPosition:"-20% 0"}], {duration:900, easing:"ease-in-out"});
+  for(var i = 0; i < 7; i++){ var s = document.createElement("i"); s.className = "fx-spark"; s.style.left = (r.left + r.width * (.15 + Math.random() * .7))+"px"; s.style.top = (r.top + r.height / 2)+"px"; s.style.background = i % 2 ? col : "#fff8d6";
+    document.body.appendChild(s); var a = Math.random() * 6.28, d = 18 + Math.random() * 22;
+    s.animate([{transform:"translate(-50%,-50%) scale(1)", opacity:1}, {transform:"translate(calc(-50% + "+(Math.cos(a) * d).toFixed(1)+"px),calc(-50% + "+(Math.sin(a) * d - 8).toFixed(1)+"px)) scale(.2)", opacity:0}], {duration:650 + Math.random() * 250, delay:i * 30, easing:"cubic-bezier(.2,.8,.2,1)", fill:"backwards"}).onfinish = (function(n){ return function(){ n.remove(); }; })(s); } }
+function fxDoneParty(id){ var k = id && dayOf(id); if(!k) return; var t = T(), o = (t.order[k] || []).filter(function(x){ var p = t.places[x]; return p && p.k!=="slot"; });
+  if(!o.length || !o.every(function(x){ return t.done[x]; })) return;
+  var all = days().every(function(d){ var L = (t.order[d.key] || []).filter(function(x){ var p = t.places[x]; return p && p.k!=="slot"; }); return !L.length || L.every(function(x){ return t.done[x]; }); });
+  if(all){ confetti(); return; }   // letzter Tag geschafft = Reise geschafft
+  setTimeout(function(){ sparks(document.querySelector("#sheet .dhd, #sheet .dh, #sheet .rd-day") || document.querySelector("#sheet li.st[data-id=\""+id+"\"]")); }, 120); }
+// neues Land / erste Reise: Stand wird still gemerkt, Feiern nur bei echtem Zuwachs
+function fxMilestones(){ try { if(!acct || !acct.user || typeof pfCountries!=="function") return;
+  var cc = pfCountries().map(function(c){ return c.cc || c.c; }), nT = liveIds().filter(function(id){ return !isViewerOf(id); }).length, key = "rp-fx-ms-"+acct.user.uid, o = JSON.parse(localStorage.getItem(key) || "null");
+  localStorage.setItem(key, JSON.stringify({cc:cc, n:nT}));
+  if(!o) return; if((o.n===0 && nT===1) || cc.some(function(c){ return o.cc.indexOf(c) < 0; })) confetti(); } catch(e){} }
+(function(){ var st = saveTrip; saveTrip = function(){ var r = st.apply(this, arguments); if(!r) setTimeout(fxMilestones, 400); return r; }; })();
+setTimeout(fxMilestones, 4000);
 /*@@ ende @@*/
 })();
 </script>
