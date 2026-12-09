@@ -8183,3 +8183,5 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .dc-vsnd svg{width:19px;height:19px}
 .dc-vsnd:active{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){.dc-vsym.show{animation-duration:.01s}}
+/* Rückblick erst ab dem Tag selbst (Ferdinand 09.12.2026, Punkt 3): zukünftige Tage ausgegraut, Antippen zeigt nur einen Hinweis */
+#catPop .dprc.off,.dkb[data-act=recap][aria-disabled=true],.rc-days button.rc-off,.rc-next.rc-off{opacity:.38}

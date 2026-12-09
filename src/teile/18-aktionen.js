@@ -232,7 +232,7 @@ function openDayPop(forId, mv){
   var tk = todayKey(), ao = allOn(), h = "<div class=\"pop-card dp-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\">"+shHead(shBtn("catclose"), esc(tt), "", "")+"<div class=\"dp-b\">";
   if(!dayPopFor){
     h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span></span><span class=\"dp-l\">Alle Tage</span></button>";
-    if(k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcp = rcStops(cur); h += "<button type=\"button\" class=\"dprc\" data-act=\"recap\" data-day=\""+cur+"\" aria-label=\""+(rcp.pre ? "Vorschau des Tages" : "Rückblick des Tages")+"\"><span class=\"dp-rb\">"+ic("play")+"</span><span class=\"dp-l\">"+(rcp.pre ? "Vorschau" : "Rückblick")+"</span></button>"; } // früher im ⋯ des Tages
+    if(k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcf = rcFut(cur); h += "<button type=\"button\" class=\"dprc"+(rcf ? " off" : "")+"\" data-act=\"recap\" data-day=\""+cur+"\""+(rcf ? " aria-disabled=\"true\"" : "")+" aria-label=\"Rückblick des Tages"+(rcf ? " – "+RCFUT : "")+"\"><span class=\"dp-rb\">"+ic("play")+"</span><span class=\"dp-l\">Rückblick</span></button>"; } // früher im ⋯ des Tages
     // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher)
     if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("send")+"</span><span class=\"dp-l\">Teilen</span></button>";
     h += "</div>";
@@ -845,7 +845,7 @@ document.addEventListener("click", function(e){
     case "wreset": catFilter = {}; grpSel = ""; wZiel = ""; activeList = "open"; wishQuery = ""; nbSel = {}; applyNb(); renderSheet(); scheduleOverlay(); break;
     case "wview": var wv = t.getAttribute("data-v"); if(wv==="dist" && wView==="dist"){ wDistDir = wDistDir==="asc" ? "desc" : "asc"; lsSet("rp-wdir", wDistDir); } wView = wv; lsSet("rp-wview", wView); renderSheet(); break;
     case "dview": if(tab==="wish") tab = "day"; setDView(t.getAttribute("data-v")); renderSheet(); var bdv = $("body"); if(bdv) bdv.scrollTop = 0; break;
-    case "recap": closeJpMore(); closeCatPop(); openRecap(t.getAttribute("data-day") || cur); break;
+    case "recap": if(rcFut(t.getAttribute("data-day") || cur)){ rcFutHint(); break; } closeJpMore(); closeCatPop(); openRecap(t.getAttribute("data-day") || cur); break;
     case "jopen": var jop = t.getAttribute("data-pid"), jod = t.getAttribute("data-day");
       // Karte zum Punkt bewegen (bei einem anderen Tag auch dessen Tagesroute zeigen)
       if(jod && jod!==cur && dayByKey(jod)){ cur = jod; renderAll(); }

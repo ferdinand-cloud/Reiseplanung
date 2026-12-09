@@ -345,7 +345,7 @@ function dayKbs(D, where){
     (RO ? "" : kb("data-tab=\"wish\" aria-label=\"Gemerkt\" aria-pressed=\""+inW+"\"", inW, ic("save"), "Gemerkt"))+
     (RO || !D ? "" : kb("data-act=\"sugtoggle\" aria-expanded=\""+(!inW && sugOpen)+"\" title=\""+sugT+"\" aria-label=\""+sugT+": "+sug.length+" Vorschläge\"", !inW && sugOpen, SUGICO, "Vorschläge", sug.length ? "<b class=\"dkn\">"+sug.length+"</b>" : ""))+
     (RO || inW || dv==="j" ? "" : kb("data-act=\"rtoggle\" role=\"switch\" aria-checked=\""+routeAnyVisible()+"\" aria-label=\"Alle Etappen auf der Karte ein- oder ausblenden\"", false, routeAnyVisible() ? EYE : EYEOFF, "Karte"))+
-    (!inW && rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\"", false, ic("play"), rcs.pre ? "Vorschau" : "Rückblick") : "")+
+    (!inW && rcs.all.length ? kb("data-act=\"recap\" data-day=\""+D.key+"\""+(rcFut(D.key) ? " aria-disabled=\"true\"" : ""), false, ic("play"), "Rückblick") : "")+
     (k2m ? kb("data-act=\"daymore\" data-day=\""+D.key+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu diesem Tag\"", false, ic("more"), "Mehr") : "")+
     "</div>";
 }
