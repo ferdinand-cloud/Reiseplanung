@@ -71,3 +71,54 @@ document.addEventListener("pointercancel", function(){ fxpEnd(false); }, true);
 document.addEventListener("scroll", function(){ fxpEnd(false); }, true);
 // iOS setzt :active/Pointer-Ereignisse beim Tippen nur zuverlässig, wenn ein touchstart-Lauscher da ist
 document.addEventListener("touchstart", function(){}, {passive:true});
+
+/* ---------- Laden (R1-5): Umriss der kommenden Zeilen atmet ruhig (~1,6 s), kein Glanzstreifen, kein Kreisel ---------- */
+function skel(n, kind){ var h = "<div class=\"skel"+(kind ? " sk-"+kind : "")+"\" role=\"status\" aria-label=\"Lädt\">";
+  for(var i = 0; i < (n || 3); i++) h += "<div class=\"sk-row\"><i class=\"sk-av\"></i><span><i></i><i></i></span></div>";
+  return h+"</div>"; }
+
+/* Fotos blenden weich ein (R1-5): nur beim ersten Laden einer Adresse in dieser Sitzung (Neuzeichnen blendet nicht erneut).
+   Einzelner Startwert opacity 0 → endet beim eigenen Wert des Bilds (auch wenn es absichtlich blass/versteckt ist). */
+var IMGSEEN = new Set();
+document.addEventListener("load", function(e){ var im = e.target; if(!im || im.tagName!=="IMG") return; var src = im.currentSrc || im.src; if(!src || IMGSEEN.has(src)) return; IMGSEEN.add(src);
+  if(reduceMotion || im.closest(".tabbar,.sp-logo,.maplibregl-ctrl,[data-nofx]") || im.width < 28) return;
+  try { im.animate([{opacity:0, offset:0}], {duration:320, easing:"ease-out"}); } catch(err){} }, true);
+
+/* ---------- Zähler (R1-11, R4-1): Ziffern rollen federnd zur neuen Zahl. Element mit data-roll="Schlüssel":
+   Ändert sich die Zahl unter demselben Schlüssel (auch wenn das Element neu gezeichnet wurde), rollen die geänderten Ziffern
+   von unten (mehr) bzw. von oben (weniger) herein. Erstes Erscheinen und „–“ → Zahl rollt nicht. ---------- */
+var ROLLV = {};
+function rollNum(t){ var m = /-?\d[\d.,]*/.exec(t || ""); return m ? parseFloat(m[0].replace(/\./g, "").replace(",", ".")) : NaN; }
+function rollTo(el, from, to){
+  var up = rollNum(to) >= rollNum(from), a = String(from), b = String(to), off = b.length - a.length, h = "";
+  for(var i = 0; i < b.length; i++){ var c = b.charAt(i), o = a.charAt(i - off), ch = /\d/.test(c) && c!==o;
+    h += ch ? "<span class=\"rl\" style=\"--rd:"+(up ? 1 : -1)+"\">"+esc(c)+"</span>" : esc(c); }
+  el.innerHTML = h; var n = 0;
+  el.querySelectorAll(".rl").forEach(function(s, k){ n++; s.animate([{transform:"translateY(calc(var(--rd) * 70%))", opacity:0, filter:"blur(2px)"}, {transform:"none", opacity:1, filter:"none"}], {duration:420, delay:k * 30, easing:EASE.spring, fill:"backwards"}); });
+  clearTimeout(el._rlT); el._rlT = setTimeout(function(){ if(el.isConnected && el.textContent===b) el.textContent = b; }, 520 + n * 30); }
+function rollScan(root){
+  var L = root.matches && root.matches("[data-roll]") ? [root] : [];
+  if(root.querySelectorAll) L = L.concat([].slice.call(root.querySelectorAll("[data-roll]")));
+  L.forEach(function(el){ var k = el.getAttribute("data-roll"), t = el.textContent.trim(), o = ROLLV[k]; ROLLV[k] = t;
+    if(o==null || o===t || reduceMotion || isNaN(rollNum(o)) || isNaN(rollNum(t))) return;
+    rollTo(el, o, t); });
+}
+new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++){ var m = ms[i];
+  if(m.target.nodeType===1 && m.target.closest && m.target.closest("[data-roll]") && !(m.target.classList && m.target.classList.contains("rl"))){ var r = m.target.closest("[data-roll]"); if(!r.querySelector(".rl")) rollScan(r); }
+  for(var j = 0; j < m.addedNodes.length; j++){ var nd = m.addedNodes[j]; if(nd.nodeType===1 && !(nd.classList && nd.classList.contains("rl"))) rollScan(nd); } } }).observe(document.documentElement, {childList:true, subtree:true});
+
+/* ---------- Kein Internet (R5-1): kleine graue Glasinsel oben unter der Statusleiste; zurück online kurz „Wieder online“, dann weg ---------- */
+var NETI;   // netUi läuft schon beim Start (vor diesem Teil) → hier nichts voraussetzen
+function netIsland(el, on, sub){
+  if(!NETI) NETI = {tm:0}; clearTimeout(NETI.tm);
+  if(on){ if(el.hidden) return; if(!el.classList.contains("off")){ return; }
+    el.classList.remove("off"); el.classList.add("back"); el.innerHTML = "<b>Wieder online</b>";
+    NETI.tm = setTimeout(function(){ netIslandOut(el); }, 1600); return; }
+  el.classList.remove("back"); el.classList.add("off", "isl");
+  el.innerHTML = "<b>Offline</b>"+(sub ? "<small>"+esc(sub)+"</small>" : "");
+  if(el.hidden){ el.hidden = false; if(!reduceMotion) el.animate([{translate:"0 -160%", scale:".86", opacity:0}, {translate:"0 0", scale:"1", opacity:1}], {duration:520, easing:"cubic-bezier(.34,1.3,.64,1)"}); }
+}
+function netIslandOut(el){ if(el.hidden || el.classList.contains("off")) return;
+  var done = function(){ if(!el.classList.contains("off")){ el.hidden = true; el.classList.remove("back"); } };
+  if(reduceMotion){ done(); return; }
+  var a = el.animate([{translate:"0 0", opacity:1}, {translate:"0 -160%", opacity:0}], {duration:320, easing:"cubic-bezier(.32,.72,0,1)"}); a.onfinish = done; }

@@ -2,9 +2,10 @@
 function setNet(on){ netUi(); if(on) spotGeo(); }
 /* Hinweis oben: offline geht Plan, GPS und Fotospots weiter; wartende Fotos zählen */
 function netUi(){
-  var el = $("offline"); if(!el) return; var on = navigator.onLine; el.hidden = on; if(on) return;
+  // Kleine Glasinsel oben (Effekte R5-1, 09.12.2026): „Offline“, darunter klein, was weitergeht; zurück online kurz „Wieder online“
+  var el = $("offline"); if(!el) return; var on = navigator.onLine; if(on){ netIsland(el, true); return; }
   var n = phQueue().up.length;
-  el.textContent = "Offline · GPS und Fotospots gehen weiter"+(n ? " · "+n+(n===1 ? " Foto wartet" : " Fotos warten")+" aufs Hochladen" : "")+(S.cur && offMeta(S.cur) ? "" : " · neue Kartenbereiche erst mit Netz");
+  netIsland(el, false, "GPS und Fotospots gehen weiter"+(n ? " · "+n+(n===1 ? " Foto wartet" : " Fotos warten") : ""));
 }
 /* offline gesetzte Fotospots bekommen ihre Adresse, sobald wieder Internet da ist */
 var spotBusy = false;

@@ -896,7 +896,7 @@ function subListRender(first){
   var cp = $("catPop"); if(!first && (cp.hidden || !cp.querySelector(".sub-pop"))) return;
   var n = SUBN[acct.user.uid] ? SUBN[acct.user.uid].n : null;
   var h = "<div class=\"pop-card fr-pop sub-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Abonnenten\"><div class=\"pop-head\"><h4>Abonnenten"+(n!=null ? " · "+fmtCount(n) : "")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
-  if(SUBL.busy && !SUBL.list.length) h += "<p class=\"note\">Lädt …</p>";
+  if(SUBL.busy && !SUBL.list.length) h += skel(4);
   else if(SUBL.err) h += "<p class=\"note\">"+esc(SUBL.err)+"</p>";
   else if(!SUBL.list.length) h += "<p class=\"note\">Noch niemand hat dich abonniert.</p>";
   else h += "<div class=\"ag-grp\">"+SUBL.list.map(function(r){ var st = frState(r.uid);

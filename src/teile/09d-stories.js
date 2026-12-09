@@ -164,7 +164,7 @@ function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) r
     STVW.L = qs.docs.map(function(d){ var v = d.data()||{}; return {u:d.id, at:+v.at||0, n:v.name||"", lk:!!v.lk}; }).sort(function(a, b){ return b.at - a.at; }); stViewsRender(); }, function(){ if(STVW){ STVW.L = []; stViewsRender(); } }); }
 function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; if(STVW.k==="hl"){ stHlRender(); return; } var L = STVW.L;
   box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>"+ic("eye")+(L ? L.length+" gesehen" : "Gesehen")+"</b><button type=\"button\" class=\"stv-x ac\" data-sv=\"hl\" aria-label=\"Zu Highlight hinzufügen\">"+ic("plus")+"</button></div>"+
-    (!L ? "<p class=\"note\">Lädt …</p>" : !L.length ? "<p class=\"note\">Noch hat niemand deine Story gesehen.</p>" :
+    (!L ? skel(3) : !L.length ? "<p class=\"note\">Noch hat niemand deine Story gesehen.</p>" :
       "<div class=\"ag-grp hl-isl st-vl\">"+L.map(function(v){ return "<div class=\"hl-row1\"><span class=\"hl-ri\">"+chAv(v.u, "st-av")+"</span><span class=\"hl-rt\">"+esc(v.n || chName(v.u))+"<small>"+esc(stAgo(v.at))+"</small></span>"+(v.lk ? "<em class=\"st-lk\">"+icf("like")+"</em>" : "")+"</div>"; }).join("")+"</div>"); }
 function stViewsClose(){ var b = document.querySelector("#stV .stv-vw"); if(b) b.remove(); STVW = null; if(STV) STV.pause = false; }
 // Zu Highlight hinzufügen: vorhandenes Highlight wählen oder neues anlegen (Story-Einträge im Highlight: {t:"st", p:sid, ph:sid})

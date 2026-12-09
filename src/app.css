@@ -7704,3 +7704,25 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .pop.fx-in > *,.acctpop.fx-in > *,.supop.fx-in > *{animation-duration:.34s !important}
 .tripmenu.fx-in,.addmenu.fx-in,.layers.fx-in{animation-duration:.3s !important}
 * {-webkit-tap-highlight-color:transparent}
+/* Laden: Umriss atmet ruhig (R1-5) */
+.skel{display:flex;flex-direction:column;gap:14px;padding:14px 16px}
+.sk-row{display:flex;align-items:center;gap:12px}
+.sk-row > .sk-av{flex:none;width:40px;height:40px;border-radius:50%}
+.sk-row > span{flex:1;display:flex;flex-direction:column;gap:7px}
+.sk-row > span > i{height:11px;border-radius:6px;width:62%}
+.sk-row > span > i + i{width:38%;height:9px}
+.sk-row i{display:block;background:color-mix(in srgb,var(--ink) 9%,transparent);animation:skBreath 1.6s ease-in-out infinite alternate}
+.sk-row:nth-child(2) i{animation-delay:.12s}.sk-row:nth-child(3) i{animation-delay:.24s}.sk-row:nth-child(4) i{animation-delay:.36s}
+@keyframes skBreath{from{opacity:.55}to{opacity:1}}
+/* Zähler rollen (R1-11) */
+.rl{display:inline-block}
+/* Leiste unten: gewähltes Symbol füllt sich weich, kein Hüpfen (R1-11) */
+.tabbar .tb.on:not(#tbSearch) svg :is(path,circle,rect,polygon,ellipse){animation:tbFill .28s ease both}
+@keyframes tbFill{from{fill-opacity:0}to{fill-opacity:1}}
+/* Kein Internet: kleine graue Glasinsel oben (R5-1) */
+.offline.isl{top:calc(env(safe-area-inset-top,0px) + 6px);z-index:9600;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 16px 8px;border-radius:20px;
+  background:color-mix(in srgb,#6b6b73 72%,transparent);color:#fff;border:.5px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:13px;font-weight:600;line-height:1.25;text-align:center;pointer-events:none}
+.offline.isl small{font-size:11px;font-weight:500;opacity:.85}
+.offline.isl.back{background:color-mix(in srgb,#3f7f5a 78%,transparent)}
+@media (prefers-reduced-motion: reduce){ .sk-row i,.tabbar .tb.on svg *{animation:none !important} }

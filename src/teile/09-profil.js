@@ -952,7 +952,7 @@ function renderProfile(){
   // Eigenes Profil im Aufbau der fremden Profilseite (Ferdinand 07.12.2026, D1): Bild links, Name, Zahlen, Knöpfe für den Inhaber,
   // eigene Highlights, Symbol-Reiter Reisen · Tipps · Fotos · Karte. Im Reiter Reisen nur für dich: alle Reisen, Beobachtet, Ziele. Tipps/Fotos = deine veröffentlichten Orte (wie andere sie sehen).
   var cr = PROF && PROF.creator===true, me = acct.user.uid, pfCo = pfCountries(); pfmLoad();
-  var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b"+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
+  var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b data-roll=\"me:"+act+":"+(v || id || "")+"\""+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
   h += "<div class=\"pf-head pfo-hd pf-me\">"+avHTML("pf-av pfo-av")+
        "<div class=\"pf-side pfo-id\"><b class=\"pfo-nm\">"+(PROF && PROF.name ? esc(PROF.name) : "Kein Benutzername")+"</b>"+
        "<small>"+esc([PROF && PROF.nameLower ? "@"+PROF.nameLower : "", cr ? "Creator" : ""].filter(Boolean).join(" · "))+"</small>"+

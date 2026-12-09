@@ -539,6 +539,33 @@ await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile gr
   await rp(`closeSearch(); true`);
 });
 
+await test("Effekte: Laden atmet (Skelett), Zähler rollen, Fotos blenden ein, Offline-Insel oben mit „Wieder online“, Leistensymbol füllt sich weich", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  ok(/sk-row/.test(await rp(`skel(3)`)) && await rp(`(skel(4).match(/sk-row/g)||[]).length`)===4, "Skelett falsch");
+  // Zähler: gleicher Schlüssel, neue Zahl → geänderte Ziffern rollen, danach wieder reiner Text
+  await rp(`var d = document.createElement("div"); d.id = "rlT"; d.innerHTML = "<b data-roll=\\"t:x\\">12</b>"; document.body.appendChild(d); true`); await page.waitForTimeout(50);
+  await rp(`document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:x\\">13</b>"; true`); await page.waitForTimeout(60);
+  const r1 = await rp(`(function(){ var b = document.querySelector("#rlT b"); return {rl:b.querySelectorAll(".rl").length, t:b.textContent, a:b.querySelector(".rl") ? b.querySelector(".rl").getAnimations().length : 0}; })()`);
+  ok(r1.rl===1 && r1.t==="13" && r1.a===1, "Ziffer rollt nicht: "+JSON.stringify(r1));
+  await page.waitForTimeout(700);
+  ok(await rp(`document.querySelector("#rlT b").innerHTML`)==="13", "Nach dem Rollen kein reiner Text");
+  await rp(`document.getElementById("rlT").innerHTML = "<b data-roll=\\"t:y\\">5</b>"; true`); await page.waitForTimeout(60);
+  ok(!(await rp(`document.querySelectorAll("#rlT .rl").length`)), "Erstes Erscheinen rollt");
+  await rp(`document.getElementById("rlT").remove(); true`);
+  // Offline-Insel
+  const ctx = page.context(); await ctx.setOffline(true); await page.waitForTimeout(200);
+  const isl = await page.evaluate(() => { const e = document.getElementById("offline"), r = e.getBoundingClientRect(), cs = getComputedStyle(e); return {v:!e.hidden, cls:e.className, t:e.innerText, top:r.top, w:r.width, bf:cs.backdropFilter || cs.webkitBackdropFilter}; });
+  ok(isl.v && /isl/.test(isl.cls) && /^Offline/.test(isl.t) && /GPS/.test(isl.t) && isl.top < 60 && isl.w < 360 && /blur/.test(isl.bf), "Offline-Insel: "+JSON.stringify(isl));
+  await shot("effekte-offline-insel");
+  await ctx.setOffline(false); await page.waitForTimeout(250);
+  ok(/Wieder online/.test(await page.locator("#offline").innerText()), "Kein „Wieder online“");
+  await page.waitForFunction(() => document.getElementById("offline").hidden, null, {timeout:4000});
+  // Leiste: gewählter Reiter füllt sich mit einer Einblendung
+  await click("#tbChat"); await page.waitForTimeout(60);
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#tbChat svg path")).animationName)==="tbFill", "Leistensymbol füllt sich nicht weich");
+  await click("#tbMap"); await page.waitForTimeout(300);
+});
+
 await test("Regel Symbole filigran: feste Strichstärke je Größe, gewählter Reiter gefüllt, Fotos kräftiger", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   let c = await symCheck();
@@ -7427,6 +7454,8 @@ await test("Offline-Modus: Fotospot ohne Netz setzen, Fotos warten, Adresse komm
   await ctx.setOffline(false);
   await page.waitForFunction(id => !window.__rp(`P("${id}").geo`), pid, {timeout:5000});
   ok(await rp(`P("${pid}").n==="Fotospot Flatiron Building" && P("${pid}").addr==="5th Ave 175, New York"`), "Adresse nicht nachgetragen: "+await rp(`P("${pid}").n+" | "+P("${pid}").addr`));
+  ok(/Wieder online/.test(await page.locator("#offline").innerText().catch(() => "")) || !(await visible("#offline")), "Kein „Wieder online“");
+  await page.waitForFunction(() => document.getElementById("offline").hidden, null, {timeout:4000}).catch(() => {});
   ok(!(await visible("#offline")), "Offline-Hinweis bleibt online stehen");
 });
 

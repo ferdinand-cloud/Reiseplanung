@@ -48,7 +48,7 @@ function pfmLoad(force){ var me = acct.user && acct.user.uid; if(!me || !fbDb) r
     PFME.items = qs.docs.map(function(d){ var v = Object.assign({}, d.data()); v.id = d.id; v.src = "recs"; v.key = "pfo:"+me+"/"+d.id; v.fname = v.name || (PROF && PROF.name) || ""; v.cm = v.cm || []; v.photos = v.photos || []; DC.byKey[v.key] = v; return v; });
     PFME.busy = false; PFME.at = Date.now(); if(profOpen) renderProfile(); },   // auch Reiter Reisen: Zahl „Tipps“ im Kopf
     function(){ if(PFME){ PFME.busy = false; PFME.items = PFME.items || []; PFME.err = true; } if(profOpen) renderProfile(); }); }
-function pfmPubHTML(tab){ if(!PFME || !PFME.items) return fbDb ? "<p class=\"note chi-none\">Lädt …</p>" : chiEmpty("Ohne Verbindung lassen sich deine veröffentlichten Orte nicht laden.");
+function pfmPubHTML(tab){ if(!PFME || !PFME.items) return fbDb ? skel(3) : chiEmpty("Ohne Verbindung lassen sich deine veröffentlichten Orte nicht laden.");
   if(!PFME.items.length) return chiEmpty(PFME.err ? "Inhalte konnten nicht geladen werden." : "Du hast noch keine Orte veröffentlicht. Veröffentlichte Orte (Freunde oder Alle) erscheinen hier so, wie andere sie sehen.");
   var keep = PFO; PFO = PFME; try { return "<div class=\"pfo-body\">"+(tab==="ph" ? pfoPhHTML() : pfoTipsHTML())+"</div>"; } finally { PFO = keep; } }
 // Reisen der Person: Orte nach Reisename gruppiert (öffentliche Orte ohne Reisenamen → eine Gruppe „Weitere Orte“)
@@ -73,7 +73,7 @@ function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = es
   return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(canMsg(u, PFO && PFO.prof) ? pfoPill("comment", "Nachricht", "pfochat") : cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
 function pfoNum(n){ return typeof fmtCount==="function" ? fmtCount(n) : n >= 10000 ? (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd." : n.toLocaleString("de-DE"); }
 function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; }); // G: Anzahl Reisen im Kopf
-  var cnt = function(n, l){ return "<span class=\"pfo-n\"><b>"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
+  var cnt = function(n, l){ return "<span class=\"pfo-n\"><b data-roll=\"pfo:"+esc(u)+":"+l+"\">"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
   var nc = PFO.busy ? 0 : pfoCountries().length;
   var first = cr ? cnt(PFO.subs==null ? null : pfoNum(PFO.subs), "Abonnenten") : cnt(typeof p.nFr==="number" ? pfoNum(p.nFr) : null, "Freunde");
   var stl = st==="requested" || st==="following" ? "Anfrage gesendet" : st==="inc" ? "Möchte mit dir befreundet sein" : "";
@@ -122,7 +122,7 @@ function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
   if(chGone(u)) return chiEmpty("Dieses Konto wurde gelöscht.");
   if(tab==="gem" && !pfoIsFriend(u)) tab = PFO.tab = "trips";
   h += pfoTabs();
-  if(PFO.busy) return h+"<p class=\"note chi-none\">Lädt …</p>";
+  if(PFO.busy) return h+skel(3);
   if(PFO.err) return h+chiEmpty(PFO.err);
   var hint = PFO.src==="pub" ? "<p class=\"note pfo-hint\">"+ic("globe")+"<span>Nur öffentliche Orte."+(pfoIsFriend(u) ? "" : " Werdet Freunde, um mehr zu sehen.")+"</span></p>" : "";
   if(tab==="gem") return h+"<div class=\"pfo-body\">"+pfoGemHTML()+"</div>";

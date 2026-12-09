@@ -7727,6 +7727,28 @@ symbol [stroke="currentColor"]{stroke-width:var(--sw,2)}
 .pop.fx-in > *,.acctpop.fx-in > *,.supop.fx-in > *{animation-duration:.34s !important}
 .tripmenu.fx-in,.addmenu.fx-in,.layers.fx-in{animation-duration:.3s !important}
 * {-webkit-tap-highlight-color:transparent}
+/* Laden: Umriss atmet ruhig (R1-5) */
+.skel{display:flex;flex-direction:column;gap:14px;padding:14px 16px}
+.sk-row{display:flex;align-items:center;gap:12px}
+.sk-row > .sk-av{flex:none;width:40px;height:40px;border-radius:50%}
+.sk-row > span{flex:1;display:flex;flex-direction:column;gap:7px}
+.sk-row > span > i{height:11px;border-radius:6px;width:62%}
+.sk-row > span > i + i{width:38%;height:9px}
+.sk-row i{display:block;background:color-mix(in srgb,var(--ink) 9%,transparent);animation:skBreath 1.6s ease-in-out infinite alternate}
+.sk-row:nth-child(2) i{animation-delay:.12s}.sk-row:nth-child(3) i{animation-delay:.24s}.sk-row:nth-child(4) i{animation-delay:.36s}
+@keyframes skBreath{from{opacity:.55}to{opacity:1}}
+/* Zähler rollen (R1-11) */
+.rl{display:inline-block}
+/* Leiste unten: gewähltes Symbol füllt sich weich, kein Hüpfen (R1-11) */
+.tabbar .tb.on:not(#tbSearch) svg :is(path,circle,rect,polygon,ellipse){animation:tbFill .28s ease both}
+@keyframes tbFill{from{fill-opacity:0}to{fill-opacity:1}}
+/* Kein Internet: kleine graue Glasinsel oben (R5-1) */
+.offline.isl{top:calc(env(safe-area-inset-top,0px) + 6px);z-index:9600;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 16px 8px;border-radius:20px;
+  background:color-mix(in srgb,#6b6b73 72%,transparent);color:#fff;border:.5px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:13px;font-weight:600;line-height:1.25;text-align:center;pointer-events:none}
+.offline.isl small{font-size:11px;font-weight:500;opacity:.85}
+.offline.isl.back{background:color-mix(in srgb,#3f7f5a 78%,transparent)}
+@media (prefers-reduced-motion: reduce){ .sk-row i,.tabbar .tb.on svg *{animation:none !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -9343,7 +9365,7 @@ function subListRender(first){
   var cp = $("catPop"); if(!first && (cp.hidden || !cp.querySelector(".sub-pop"))) return;
   var n = SUBN[acct.user.uid] ? SUBN[acct.user.uid].n : null;
   var h = "<div class=\"pop-card fr-pop sub-pop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Abonnenten\"><div class=\"pop-head\"><h4>Abonnenten"+(n!=null ? " · "+fmtCount(n) : "")+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
-  if(SUBL.busy && !SUBL.list.length) h += "<p class=\"note\">Lädt …</p>";
+  if(SUBL.busy && !SUBL.list.length) h += skel(4);
   else if(SUBL.err) h += "<p class=\"note\">"+esc(SUBL.err)+"</p>";
   else if(!SUBL.list.length) h += "<p class=\"note\">Noch niemand hat dich abonniert.</p>";
   else h += "<div class=\"ag-grp\">"+SUBL.list.map(function(r){ var st = frState(r.uid);
@@ -12106,7 +12128,7 @@ function renderSug(first){
   else if(SUG.tab==="pub" && SUG.err) h += "<p class=\"note nt-empty\">"+esc(SUG.err)+"</p><div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"sugretry\">Nochmal versuchen</button></div>";
   else if(SUG.tab==="fr" && !acct.user) h += "<p class=\"note nt-empty\">Melde dich an, um Empfehlungen deiner Freunde zu sehen.</p>";
   else if(SUG.tab==="fr" && !FR.friends.length) h += "<p class=\"note nt-empty\">Schick Freundschaftsanfragen – die besuchten und gut bewerteten Orte deiner Freunde erscheinen dann hier.</p>";
-  else if(SUG.tab==="fr" && DC.busy && !DC.items.length) h += "<p class=\"note nt-empty\">Lädt Empfehlungen deiner Freunde …</p>";
+  else if(SUG.tab==="fr" && DC.busy && !DC.items.length) h += skel(3);
   else if(!list.length) h += "<p class=\"note nt-empty\">"+(SUG.tab==="fr" ? "Deine Freunde haben entlang dieses Wegs noch nichts empfohlen." : SUG.tab==="wish" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : SUG.tab==="zl" ? "Keine gemerkten Orte"+(SUG.cat ? " dieser Kategorie" : "")+" in der Nähe dieses Wegs." : "Keine öffentlichen Orte"+(SUG.cat ? " dieser Kategorie" : "")+" direkt am Weg gefunden.")+"</p>";
   else h += "<ul class=\"srlist\">"+list.slice(0, 60).map(function(r, i){
       return "<li class=\"sug-row\"><button type=\"button\" class=\"srow\" data-act=\"sugmap\" data-i=\""+i+"\"><span class=\"sric\" style=\"color:"+catCol(r.c)+"\">"+icon(r.c)+"</span><span class=\"srt\"><b>"+esc(r.n)+"</b><small>"+esc([Math.round(r.d/10)*10+" m vom Weg", CATNAME[r.c], r.sub].filter(Boolean).join(" · "))+"</small></span></button>"+
@@ -15497,7 +15519,7 @@ function renderProfile(){
   // Eigenes Profil im Aufbau der fremden Profilseite (Ferdinand 07.12.2026, D1): Bild links, Name, Zahlen, Knöpfe für den Inhaber,
   // eigene Highlights, Symbol-Reiter Reisen · Tipps · Fotos · Karte. Im Reiter Reisen nur für dich: alle Reisen, Beobachtet, Ziele. Tipps/Fotos = deine veröffentlichten Orte (wie andere sie sehen).
   var cr = PROF && PROF.creator===true, me = acct.user.uid, pfCo = pfCountries(); pfmLoad();
-  var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b"+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
+  var n1 = function(act, v, n, l, id){ return "<button type=\"button\" class=\"pfo-n\" data-act=\""+act+"\""+(v ? " data-v=\""+v+"\"" : "")+"><b data-roll=\"me:"+act+":"+(v || id || "")+"\""+(id ? " id=\""+id+"\"" : "")+">"+n+"</b><span"+(id ? " id=\"pfSubL\"" : "")+">"+l+"</span></button>"; };
   h += "<div class=\"pf-head pfo-hd pf-me\">"+avHTML("pf-av pfo-av")+
        "<div class=\"pf-side pfo-id\"><b class=\"pfo-nm\">"+(PROF && PROF.name ? esc(PROF.name) : "Kein Benutzername")+"</b>"+
        "<small>"+esc([PROF && PROF.nameLower ? "@"+PROF.nameLower : "", cr ? "Creator" : ""].filter(Boolean).join(" · "))+"</small>"+
@@ -16156,7 +16178,7 @@ function pfmLoad(force){ var me = acct.user && acct.user.uid; if(!me || !fbDb) r
     PFME.items = qs.docs.map(function(d){ var v = Object.assign({}, d.data()); v.id = d.id; v.src = "recs"; v.key = "pfo:"+me+"/"+d.id; v.fname = v.name || (PROF && PROF.name) || ""; v.cm = v.cm || []; v.photos = v.photos || []; DC.byKey[v.key] = v; return v; });
     PFME.busy = false; PFME.at = Date.now(); if(profOpen) renderProfile(); },   // auch Reiter Reisen: Zahl „Tipps“ im Kopf
     function(){ if(PFME){ PFME.busy = false; PFME.items = PFME.items || []; PFME.err = true; } if(profOpen) renderProfile(); }); }
-function pfmPubHTML(tab){ if(!PFME || !PFME.items) return fbDb ? "<p class=\"note chi-none\">Lädt …</p>" : chiEmpty("Ohne Verbindung lassen sich deine veröffentlichten Orte nicht laden.");
+function pfmPubHTML(tab){ if(!PFME || !PFME.items) return fbDb ? skel(3) : chiEmpty("Ohne Verbindung lassen sich deine veröffentlichten Orte nicht laden.");
   if(!PFME.items.length) return chiEmpty(PFME.err ? "Inhalte konnten nicht geladen werden." : "Du hast noch keine Orte veröffentlicht. Veröffentlichte Orte (Freunde oder Alle) erscheinen hier so, wie andere sie sehen.");
   var keep = PFO; PFO = PFME; try { return "<div class=\"pfo-body\">"+(tab==="ph" ? pfoPhHTML() : pfoTipsHTML())+"</div>"; } finally { PFO = keep; } }
 // Reisen der Person: Orte nach Reisename gruppiert (öffentliche Orte ohne Reisenamen → eine Gruppe „Weitere Orte“)
@@ -16181,7 +16203,7 @@ function pfoBtns(u, st){ if(chGone(u)) return ""; var cr = pfoCreator(), nm = es
   return sub+pfoPill("useradd", cr ? "Freund +" : "Anfragen", "pfofol", cr ? "" : "on", " data-name=\""+nm+"\"")+(canMsg(u, PFO && PFO.prof) ? pfoPill("comment", "Nachricht", "pfochat") : cr ? "" : pfoPill("comment", "Nachricht", "pfochat", "off"))+more; }
 function pfoNum(n){ return typeof fmtCount==="function" ? fmtCount(n) : n >= 10000 ? (Math.round(n/100)/10).toLocaleString("de-DE")+" Tsd." : n.toLocaleString("de-DE"); }
 function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = chName(u) || p.name || "", cr = pfoCreator(), G = pfoTrips().filter(function(g){ return g.n; }); // G: Anzahl Reisen im Kopf
-  var cnt = function(n, l){ return "<span class=\"pfo-n\"><b>"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
+  var cnt = function(n, l){ return "<span class=\"pfo-n\"><b data-roll=\"pfo:"+esc(u)+":"+l+"\">"+(n==null ? "–" : esc(String(n)))+"</b>"+l+"</span>"; };
   var nc = PFO.busy ? 0 : pfoCountries().length;
   var first = cr ? cnt(PFO.subs==null ? null : pfoNum(PFO.subs), "Abonnenten") : cnt(typeof p.nFr==="number" ? pfoNum(p.nFr) : null, "Freunde");
   var stl = st==="requested" || st==="following" ? "Anfrage gesendet" : st==="inc" ? "Möchte mit dir befreundet sein" : "";
@@ -16230,7 +16252,7 @@ function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
   if(chGone(u)) return chiEmpty("Dieses Konto wurde gelöscht.");
   if(tab==="gem" && !pfoIsFriend(u)) tab = PFO.tab = "trips";
   h += pfoTabs();
-  if(PFO.busy) return h+"<p class=\"note chi-none\">Lädt …</p>";
+  if(PFO.busy) return h+skel(3);
   if(PFO.err) return h+chiEmpty(PFO.err);
   var hint = PFO.src==="pub" ? "<p class=\"note pfo-hint\">"+ic("globe")+"<span>Nur öffentliche Orte."+(pfoIsFriend(u) ? "" : " Werdet Freunde, um mehr zu sehen.")+"</span></p>" : "";
   if(tab==="gem") return h+"<div class=\"pfo-body\">"+pfoGemHTML()+"</div>";
@@ -16708,7 +16730,7 @@ function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) r
     STVW.L = qs.docs.map(function(d){ var v = d.data()||{}; return {u:d.id, at:+v.at||0, n:v.name||"", lk:!!v.lk}; }).sort(function(a, b){ return b.at - a.at; }); stViewsRender(); }, function(){ if(STVW){ STVW.L = []; stViewsRender(); } }); }
 function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; if(STVW.k==="hl"){ stHlRender(); return; } var L = STVW.L;
   box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>"+ic("eye")+(L ? L.length+" gesehen" : "Gesehen")+"</b><button type=\"button\" class=\"stv-x ac\" data-sv=\"hl\" aria-label=\"Zu Highlight hinzufügen\">"+ic("plus")+"</button></div>"+
-    (!L ? "<p class=\"note\">Lädt …</p>" : !L.length ? "<p class=\"note\">Noch hat niemand deine Story gesehen.</p>" :
+    (!L ? skel(3) : !L.length ? "<p class=\"note\">Noch hat niemand deine Story gesehen.</p>" :
       "<div class=\"ag-grp hl-isl st-vl\">"+L.map(function(v){ return "<div class=\"hl-row1\"><span class=\"hl-ri\">"+chAv(v.u, "st-av")+"</span><span class=\"hl-rt\">"+esc(v.n || chName(v.u))+"<small>"+esc(stAgo(v.at))+"</small></span>"+(v.lk ? "<em class=\"st-lk\">"+icf("like")+"</em>" : "")+"</div>"; }).join("")+"</div>"); }
 function stViewsClose(){ var b = document.querySelector("#stV .stv-vw"); if(b) b.remove(); STVW = null; if(STV) STV.pause = false; }
 // Zu Highlight hinzufügen: vorhandenes Highlight wählen oder neues anlegen (Story-Einträge im Highlight: {t:"st", p:sid, ph:sid})
@@ -22171,9 +22193,10 @@ function drawMe(){
 function setNet(on){ netUi(); if(on) spotGeo(); }
 /* Hinweis oben: offline geht Plan, GPS und Fotospots weiter; wartende Fotos zählen */
 function netUi(){
-  var el = $("offline"); if(!el) return; var on = navigator.onLine; el.hidden = on; if(on) return;
+  // Kleine Glasinsel oben (Effekte R5-1, 09.12.2026): „Offline“, darunter klein, was weitergeht; zurück online kurz „Wieder online“
+  var el = $("offline"); if(!el) return; var on = navigator.onLine; if(on){ netIsland(el, true); return; }
   var n = phQueue().up.length;
-  el.textContent = "Offline · GPS und Fotospots gehen weiter"+(n ? " · "+n+(n===1 ? " Foto wartet" : " Fotos warten")+" aufs Hochladen" : "")+(S.cur && offMeta(S.cur) ? "" : " · neue Kartenbereiche erst mit Netz");
+  netIsland(el, false, "GPS und Fotospots gehen weiter"+(n ? " · "+n+(n===1 ? " Foto wartet" : " Fotos warten") : ""));
 }
 /* offline gesetzte Fotospots bekommen ihre Adresse, sobald wieder Internet da ist */
 var spotBusy = false;
@@ -31118,6 +31141,57 @@ document.addEventListener("pointercancel", function(){ fxpEnd(false); }, true);
 document.addEventListener("scroll", function(){ fxpEnd(false); }, true);
 // iOS setzt :active/Pointer-Ereignisse beim Tippen nur zuverlässig, wenn ein touchstart-Lauscher da ist
 document.addEventListener("touchstart", function(){}, {passive:true});
+
+/* ---------- Laden (R1-5): Umriss der kommenden Zeilen atmet ruhig (~1,6 s), kein Glanzstreifen, kein Kreisel ---------- */
+function skel(n, kind){ var h = "<div class=\"skel"+(kind ? " sk-"+kind : "")+"\" role=\"status\" aria-label=\"Lädt\">";
+  for(var i = 0; i < (n || 3); i++) h += "<div class=\"sk-row\"><i class=\"sk-av\"></i><span><i></i><i></i></span></div>";
+  return h+"</div>"; }
+
+/* Fotos blenden weich ein (R1-5): nur beim ersten Laden einer Adresse in dieser Sitzung (Neuzeichnen blendet nicht erneut).
+   Einzelner Startwert opacity 0 → endet beim eigenen Wert des Bilds (auch wenn es absichtlich blass/versteckt ist). */
+var IMGSEEN = new Set();
+document.addEventListener("load", function(e){ var im = e.target; if(!im || im.tagName!=="IMG") return; var src = im.currentSrc || im.src; if(!src || IMGSEEN.has(src)) return; IMGSEEN.add(src);
+  if(reduceMotion || im.closest(".tabbar,.sp-logo,.maplibregl-ctrl,[data-nofx]") || im.width < 28) return;
+  try { im.animate([{opacity:0, offset:0}], {duration:320, easing:"ease-out"}); } catch(err){} }, true);
+
+/* ---------- Zähler (R1-11, R4-1): Ziffern rollen federnd zur neuen Zahl. Element mit data-roll="Schlüssel":
+   Ändert sich die Zahl unter demselben Schlüssel (auch wenn das Element neu gezeichnet wurde), rollen die geänderten Ziffern
+   von unten (mehr) bzw. von oben (weniger) herein. Erstes Erscheinen und „–“ → Zahl rollt nicht. ---------- */
+var ROLLV = {};
+function rollNum(t){ var m = /-?\d[\d.,]*/.exec(t || ""); return m ? parseFloat(m[0].replace(/\./g, "").replace(",", ".")) : NaN; }
+function rollTo(el, from, to){
+  var up = rollNum(to) >= rollNum(from), a = String(from), b = String(to), off = b.length - a.length, h = "";
+  for(var i = 0; i < b.length; i++){ var c = b.charAt(i), o = a.charAt(i - off), ch = /\d/.test(c) && c!==o;
+    h += ch ? "<span class=\"rl\" style=\"--rd:"+(up ? 1 : -1)+"\">"+esc(c)+"</span>" : esc(c); }
+  el.innerHTML = h; var n = 0;
+  el.querySelectorAll(".rl").forEach(function(s, k){ n++; s.animate([{transform:"translateY(calc(var(--rd) * 70%))", opacity:0, filter:"blur(2px)"}, {transform:"none", opacity:1, filter:"none"}], {duration:420, delay:k * 30, easing:EASE.spring, fill:"backwards"}); });
+  clearTimeout(el._rlT); el._rlT = setTimeout(function(){ if(el.isConnected && el.textContent===b) el.textContent = b; }, 520 + n * 30); }
+function rollScan(root){
+  var L = root.matches && root.matches("[data-roll]") ? [root] : [];
+  if(root.querySelectorAll) L = L.concat([].slice.call(root.querySelectorAll("[data-roll]")));
+  L.forEach(function(el){ var k = el.getAttribute("data-roll"), t = el.textContent.trim(), o = ROLLV[k]; ROLLV[k] = t;
+    if(o==null || o===t || reduceMotion || isNaN(rollNum(o)) || isNaN(rollNum(t))) return;
+    rollTo(el, o, t); });
+}
+new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++){ var m = ms[i];
+  if(m.target.nodeType===1 && m.target.closest && m.target.closest("[data-roll]") && !(m.target.classList && m.target.classList.contains("rl"))){ var r = m.target.closest("[data-roll]"); if(!r.querySelector(".rl")) rollScan(r); }
+  for(var j = 0; j < m.addedNodes.length; j++){ var nd = m.addedNodes[j]; if(nd.nodeType===1 && !(nd.classList && nd.classList.contains("rl"))) rollScan(nd); } } }).observe(document.documentElement, {childList:true, subtree:true});
+
+/* ---------- Kein Internet (R5-1): kleine graue Glasinsel oben unter der Statusleiste; zurück online kurz „Wieder online“, dann weg ---------- */
+var NETI;   // netUi läuft schon beim Start (vor diesem Teil) → hier nichts voraussetzen
+function netIsland(el, on, sub){
+  if(!NETI) NETI = {tm:0}; clearTimeout(NETI.tm);
+  if(on){ if(el.hidden) return; if(!el.classList.contains("off")){ return; }
+    el.classList.remove("off"); el.classList.add("back"); el.innerHTML = "<b>Wieder online</b>";
+    NETI.tm = setTimeout(function(){ netIslandOut(el); }, 1600); return; }
+  el.classList.remove("back"); el.classList.add("off", "isl");
+  el.innerHTML = "<b>Offline</b>"+(sub ? "<small>"+esc(sub)+"</small>" : "");
+  if(el.hidden){ el.hidden = false; if(!reduceMotion) el.animate([{translate:"0 -160%", scale:".86", opacity:0}, {translate:"0 0", scale:"1", opacity:1}], {duration:520, easing:"cubic-bezier(.34,1.3,.64,1)"}); }
+}
+function netIslandOut(el){ if(el.hidden || el.classList.contains("off")) return;
+  var done = function(){ if(!el.classList.contains("off")){ el.hidden = true; el.classList.remove("back"); } };
+  if(reduceMotion){ done(); return; }
+  var a = el.animate([{translate:"0 0", opacity:1}, {translate:"0 -160%", opacity:0}], {duration:320, easing:"cubic-bezier(.32,.72,0,1)"}); a.onfinish = done; }
 /*@@ ende @@*/
 })();
 </script>
