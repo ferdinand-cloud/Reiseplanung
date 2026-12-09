@@ -9901,10 +9901,32 @@ function acctStart(){
     window.firebase.auth().onAuthStateChanged(authApply);
   });
 }
+/* Gestaltete E-Mails von noreply@yovamo.com (Ferdinand 09.12.2026, Entwurf A, Versand über Brevo): die Server-Funktion
+   (functions/index.js mailBestaetigen/mailPasswort, aufgerufen nach dem Callable-Protokoll) erzeugt den echten Firebase-Link
+   und verschickt die Mail. Ist sie noch nicht eingerichtet oder nicht erreichbar, nimmt die App wie bisher die Firebase-Mail.
+   Nur „zu viele“ (Ratenbremse) wird nicht umgangen. */
+var MAILFN = "https://europe-west1-reiseplan-849ef.cloudfunctions.net/";
+function mailFn(name, data, tok){
+  var h = {"Content-Type":"application/json"}; if(tok) h.Authorization = "Bearer "+tok;
+  var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
+  return fetch(MAILFN+name, {method:"POST", headers:h, body:JSON.stringify({data:data||{}}), signal: ctl ? ctl.signal : undefined}).then(function(r){
+    clearTimeout(tm);
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      if(r.ok && j && j.result) return j.result;
+      var e = new Error((j && j.error && j.error.message) || ("HTTP "+r.status)); e.code = (j && j.error && j.error.status) || ("http-"+r.status); throw e;
+    });
+  }, function(e){ clearTimeout(tm); throw e; });
+}
+function mailZuViel(e){ if(e && e.code==="RESOURCE_EXHAUSTED"){ var x = new Error("too-many"); x.code = "auth/too-many-requests"; throw x; } }
 // E-Mail muss bestätigt sein, bevor das Konto genutzt wird
 function sendVerify(u){
   u = u || window.firebase.auth().currentUser; if(!u) return Promise.reject(new Error("no user"));
-  return u.sendEmailVerification({url: appURL()}).catch(function(e){ if(/continue-uri|unauthorized/.test(e && e.code || "")) return u.sendEmailVerification(); throw e; });
+  var alt = function(){ return u.sendEmailVerification({url: appURL()}).catch(function(e){ if(/continue-uri|unauthorized/.test(e && e.code || "")) return u.sendEmailVerification(); throw e; }); };
+  return u.getIdToken().then(function(tok){ return mailFn("mailBestaetigen", {url: appURL()}, tok); }).then(function(){}, function(e){ mailZuViel(e); return alt(); });
+}
+function sendReset(mail){
+  var alt = function(){ return window.firebase.auth().sendPasswordResetEmail(mail); };
+  return mailFn("mailPasswort", {email: mail, url: appURL()}).then(function(){}, function(e){ mailZuViel(e); return alt(); });
 }
 var verifyTimer = null;
 function verifyCheck(manual){
@@ -30714,7 +30736,7 @@ document.addEventListener("click", function(e){
     case "vresend": sendVerify().then(function(){ acct.vmsg = "Neue E-Mail ist unterwegs."; renderGate(true); }, function(e){ acct.vmsg = /too-many/.test(e && e.code || "") ? "Gerade erst gesendet – bitte ein paar Minuten warten." : acctErr(e); renderGate(true); }); break;
     case "vout": pushAusDann(function(){ window.firebase.auth().signOut(); }); break;
     case "acforgot": var cf = acctCreds(); if(!cf.email){ setAcct("off", "Bitte zuerst die E-Mail eingeben."); break; }
-      window.firebase.auth().sendPasswordResetEmail(cf.email).then(function(){ setAcct("off", "Wir haben dir einen Link zum Zurücksetzen geschickt. Danach hier mit dem neuen Passwort anmelden."); }, function(e){ setAcct("off", acctErr(e)); });
+      sendReset(cf.email).then(function(){ setAcct("off", "Wir haben dir einen Link zum Zurücksetzen geschickt. Danach hier mit dem neuen Passwort anmelden."); }, function(e){ setAcct("off", acctErr(e)); });
       break;
     case "acout": closeSettings(); pushAusDann(function(){ window.firebase.auth().signOut().then(function(){
         // Gerät freigeben: lokale Kopie entfernen, sie liegt im Konto

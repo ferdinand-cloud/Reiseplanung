@@ -15154,6 +15154,35 @@ await test("Kontrast Dunkelmodus: Schrift auf Akzent (eigene Chat-Blase, Haken, 
   const bad = (css.match(/[^{}]+\{[^{}]*\}/g) || []).filter(r => /background:var\(--accent[^;}]*\)/.test(r) && !/background:color-mix/.test(r) && /(^|[;{])color:(#fff\b|#ffffff\b|white\b)/i.test(r));
   ok(!bad.length, "Weiß fest auf Akzent (im Dunkelmodus hell) – var(--onac) nehmen: "+bad.map(r => r.split("{")[0].trim()).slice(0, 5).join(" | "));
 }, {safe:{top:47, bottom:34}});
+await test("E-Mails über Yovamo-Server (Brevo): Passwort- und Bestätigungs-Mail rufen die Funktion, Rückfall auf Firebase, Ratenbremse ohne Rückfall", async () => {
+  const rufe = [];
+  let antwort = {status:200, body:{result:{ok:true}}};
+  await page.route("https://europe-west1-reiseplan-849ef.cloudfunctions.net/**", async (r) => {
+    rufe.push({url: r.request().url(), body: JSON.parse(r.request().postData() || "{}"), auth: r.request().headers()["authorization"] || ""});
+    await r.fulfill({status: antwort.status, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify(antwort.body)});
+  });
+  await rp(`window.__fbAlt = window.firebase; window.__alt = [];
+    var fu = {getIdToken: function(){ return Promise.resolve("TOK"); }, sendEmailVerification: function(){ window.__alt.push("v"); return Promise.resolve(); }};
+    window.firebase = {auth: function(){ return {currentUser: fu, sendPasswordResetEmail: function(m){ window.__alt.push("p:"+m); return Promise.resolve(); }}; }}; true`);
+  try {
+    await rp(`sendReset("max@example.com")`);
+    await rp(`sendVerify()`);
+    ok(rufe.length === 2, "Funktion nicht 2× gerufen: "+rufe.length);
+    ok(/\/mailPasswort$/.test(rufe[0].url) && rufe[0].body.data.email === "max@example.com" && !rufe[0].auth, "Passwort-Aufruf falsch: "+JSON.stringify(rufe[0]));
+    ok(/\/mailBestaetigen$/.test(rufe[1].url) && rufe[1].auth === "Bearer TOK" && /^http/.test(rufe[1].body.data.url), "Bestätigen-Aufruf falsch: "+JSON.stringify(rufe[1]));
+    ok((await rp(`window.__alt.length`)) === 0, "Firebase-Mail trotz Erfolg verschickt");
+    antwort = {status:503, body:{error:{status:"UNAVAILABLE", message:"kein-schluessel"}}};
+    await rp(`sendReset("max@example.com")`); await rp(`sendVerify()`);
+    ok((await rp(`window.__alt.join(",")`)) === "p:max@example.com,v", "Rückfall auf Firebase fehlt: "+await rp(`window.__alt.join(",")`));
+    antwort = {status:429, body:{error:{status:"RESOURCE_EXHAUSTED", message:"stunde"}}};
+    const code = await rp(`sendVerify().then(function(){ return "ok"; }, function(e){ return e.code; })`);
+    ok(code === "auth/too-many-requests", "Ratenbremse nicht gemeldet: "+code);
+    ok((await rp(`window.__alt.length`)) === 2, "Ratenbremse mit Firebase umgangen");
+  } finally {
+    await rp(`window.firebase = window.__fbAlt; delete window.__fbAlt; true`);
+    await page.unroute("https://europe-west1-reiseplan-849ef.cloudfunctions.net/**");
+  }
+});
 
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }

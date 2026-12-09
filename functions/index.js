@@ -1,6 +1,7 @@
 /* Yovamo – Server-Teil (Firebase Cloud Functions, 2. Generation)
    1) pushChat: neue Chat-Nachricht → Web-Push an die anderen Mitglieder (Home-Bildschirm-App, iOS 16.4+)
    2) notbremse: Budget-Meldung über Pub/Sub → Stufe 1 Push aus, Stufe 2 Abrechnung trennen
+   3) mailBestaetigen / mailPasswort: gestaltete E-Mails von noreply@yovamo.com über Brevo (statt Firebase-Standardmails)
 
    Kostenbremsen im Code: wenige Instanzen (maxInstances), kleiner Speicher, keine Wiederholung bei Fehlern,
    höchstens MAX_EMPF Empfänger und MAX_GERAETE Geräte je Person, alte Ereignisse werden übersprungen.
@@ -10,9 +11,12 @@ import { getFirestore } from "firebase-admin/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { getAuth } from "firebase-admin/auth";
 import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
+import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER } from "./lib/mail-logik.js";
 import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv } from "./lib/push-logik.js";
 
 initializeApp();
@@ -26,6 +30,8 @@ setGlobalOptions({ region: REGION, maxInstances: 2, memory: "256MiB", timeoutSec
 // push-chat: nur Firestore · notbremse: Abrechnung des Projekts trennen + Firestore srv/bremse (functions/einrichten.sh legt beide an)
 const SA_PUSH = `push-chat@${PROJ}.iam.gserviceaccount.com`;
 const SA_BREMSE = `notbremse@${PROJ}.iam.gserviceaccount.com`;
+// mail-versand: Firestore (srv/brevo, Ratenbremse) + Firebase Auth (Links erzeugen), sonst nichts
+const SA_MAIL = `mail-versand@${PROJ}.iam.gserviceaccount.com`;
 
 /* ---------- 1) Push bei neuer Chat-Nachricht ---------- */
 // VAPID-Anmeldung (JWT) je Push-Dienst höchstens einmal pro Stunde neu erzeugen (Apple: zu häufig neue Tokens → Ablehnung),
@@ -148,4 +154,79 @@ export const notbremse = onMessagePublished({ topic: "budget-notbremse", retry: 
   await billing.updateProjectBillingInfo({ name, projectBillingInfo: { billingAccountName: "" } });
   await ref.set({ abrechnung: "getrennt", atAbr: Date.now() }, { merge: true });
   logger.error("NOTBREMSE Stufe 2: Abrechnung getrennt", info);
+});
+
+/* ---------- 3) E-Mails über Brevo (Ferdinand 09.12.2026: Entwurf A „Ruhiges Glas“, Versand über Brevo) ----------
+   Firebase erlaubt beim Bestätigen keinen eigenen Text, deshalb erzeugt der Server den echten Firebase-Link
+   (Admin SDK) und verschickt die gestaltete Mail selbst. Schlüssel nur in Firestore srv/brevo = {key} (Regeln: srv/* gesperrt),
+   nie im Repo. Fehlt der Schlüssel oder streikt Brevo, antwortet die Funktion „unavailable“ und die App nimmt die
+   bisherige Firebase-Mail (nichts geht verloren).
+   Missbrauchsschutz: je Konto bzw. je Adresse 3 Mails/Stunde, alle zusammen 250/Tag, Passwort-Mail verrät nie,
+   ob es die Adresse gibt. */
+let BREVO = { at: 0, key: "" };
+async function brevoKey() {
+  if (Date.now() - BREVO.at < 300e3) return BREVO.key;
+  const d = await db.doc("srv/brevo").get();
+  BREVO = { at: Date.now(), key: d.exists && typeof d.data().key === "string" ? d.data().key.trim() : "" };
+  return BREVO.key;
+}
+async function bremseMail(id) {
+  return db.runTransaction(async (tx) => {
+    const rRef = db.doc("srv/ml_" + id), tRef = db.doc("srv/mail_tag");
+    const [r, t] = await Promise.all([tx.get(rRef), tx.get(tRef)]);
+    const a = rateMail(r.exists ? r.data() : null), b = tagOk(t.exists ? t.data() : null);
+    if (!a.ok || !b.ok) return a.ok ? "tag" : "stunde";
+    tx.set(rRef, a.neu); tx.set(tRef, b.neu);
+    return "";
+  });
+}
+async function senden(an, m, art) {
+  const key = await brevoKey();
+  if (!key) throw new HttpsError("unavailable", "kein-schluessel");
+  const r = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": key, "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ sender: ABSENDER, to: [{ email: an }], subject: m.betreff, htmlContent: m.html, textContent: m.text, tags: [art] }),
+    signal: AbortSignal.timeout(10000)
+  }).catch((e) => ({ ok: false, status: 0, text: async () => String(e && e.message) }));
+  if (!r.ok) {
+    logger.error("Brevo lehnt ab", { art, status: r.status, grund: String(await r.text().catch(() => "")).slice(0, 300) });
+    throw new HttpsError("unavailable", "versand");
+  }
+}
+async function profilName(uid) {
+  const pf = await db.doc("profiles/" + uid).get().catch(() => null);
+  return pf && pf.exists && typeof pf.data().name === "string" ? pf.data().name : "";
+}
+const MAIL_OPT = { serviceAccount: SA_MAIL, maxInstances: 2, concurrency: 1, timeoutSeconds: 20 };
+
+export const mailBestaetigen = onCall(MAIL_OPT, async (req) => {
+  const a = req.auth;
+  const an = adresse(a && a.token && a.token.email);
+  if (!a || !an) throw new HttpsError("unauthenticated", "anmelden");
+  if (a.token.email_verified) return { ok: true, schon: true };
+  if (!(await brevoKey())) throw new HttpsError("unavailable", "kein-schluessel");
+  const zu = await bremseMail(kennung("u:" + a.uid));
+  if (zu) throw new HttpsError("resource-exhausted", zu);
+  const z = ziel(req.data && req.data.url);
+  const link = await getAuth().generateEmailVerificationLink(an, z ? { url: z } : undefined);
+  await senden(an, mail("bestaetigen", link, await profilName(a.uid)), "bestaetigen");
+  logger.info("Mail bestätigen verschickt", { uid: a.uid });
+  return { ok: true };
+});
+
+export const mailPasswort = onCall(MAIL_OPT, async (req) => {
+  const an = adresse(req.data && req.data.email);
+  if (!an) throw new HttpsError("invalid-argument", "adresse");
+  if (!(await brevoKey())) throw new HttpsError("unavailable", "kein-schluessel");
+  const zu = await bremseMail(kennung("m:" + an));
+  if (zu) throw new HttpsError("resource-exhausted", zu);
+  let u = null;
+  try { u = await getAuth().getUserByEmail(an); } catch (e) { u = null; }
+  if (!u || u.disabled) { logger.info("Passwort-Mail: Adresse unbekannt (keine Mail)"); return { ok: true }; } // nichts verraten
+  const z = ziel(req.data && req.data.url);
+  const link = await getAuth().generatePasswordResetLink(an, z ? { url: z } : undefined);
+  await senden(an, mail("passwort", link, await profilName(u.uid)), "passwort");
+  logger.info("Mail Passwort verschickt", { uid: u.uid });
+  return { ok: true };
 });
