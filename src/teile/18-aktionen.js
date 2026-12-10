@@ -696,7 +696,7 @@ document.addEventListener("click", function(e){
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
     case "pfview": lsSet("rp-pfview", segFlip(t, pfView(), "tl", "grid")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
-    case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": case "rnphopen": case "rnphtg": case "rnphok": case "rnphback": rnAct(act, t); break;
+    case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": case "rnphopen": case "rnphtg": case "rnphok": case "rnphback": case "rnpedit": case "rnrate": case "rnratev": case "rnrateok": case "rnrateskip": case "rnplopen": case "rnpladd": case "rnpltx": case "rnplfile": case "rnpltog": case "rnplsave": case "rnplback": case "rntavigap": rnAct(act, t); break;
     case "wmselx": wmSel(""); break;
     case "pfwselx": pfwSel(""); break;
     case "pfwgo": var pwg = PFWG[+t.getAttribute("data-i")]; if(pwg && PFO){ pfwSel(""); pfoGo(pwg.n); } break;

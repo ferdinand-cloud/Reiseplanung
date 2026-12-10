@@ -59,6 +59,9 @@ function rnEl(){ var el = $("rnPop"); if(!el){ el = document.createElement("div"
     el.addEventListener("input", function(e){ var t = e.target; if(!RN || !t) return;
       if(t.id==="rnName") RN.name = t.value;
       else if(t.id==="rnQ"){ RN.q = t.value; rnSearch(); }
+      else if(t.id==="rnpQ"){ RN.pq = t.value; rnpSearch(); }
+      else if(t.id==="rnpTx"){ RN.ptx = t.value; var bx = el.querySelector("[data-act=rnpltx]"); if(bx) bx.disabled = !RN.ptx.trim(); }
+      else if(t.id==="rnTip") RN.rt = t.value;
       else if(t.id==="rnL"){ RN.txt = t.value; var b = el.querySelector("[data-act=rnprev]"); if(b) b.disabled = !RN.txt.trim(); }
     });
     // Datum erst bei „change“ übernehmen (iOS: Neuzeichnen während der Auswahl würde den Kalender schließen)
@@ -77,7 +80,7 @@ function rnRender(first){
   if(!RN) return; var el = rnEl(), card = el.querySelector(".ag-card"), same = card && !first && card.getAttribute("data-st")===RN.step;
   var st = same ? card.scrollTop : 0, ae = document.activeElement, kf = same && ae && ae.id && el.contains(ae) ? ae.id : "", ss = kf && ae.selectionStart;
   var ysl = same ? [].map.call(card.querySelectorAll(".rn-yrs"), function(r){ return r.scrollLeft; }) : [];   // Jahr-Leisten springen beim Neuzeichnen nicht zurück
-  var h = /^ph/.test(RN.step) ? rnPhHTML() : RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
+  var h = /^ph/.test(RN.step) ? rnPhHTML() : RN.step==="rate" ? rnpRateHTML() : /^pl/.test(RN.step) ? rnpPlHTML() : RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
   if(card && !first){ card.innerHTML = h; card.setAttribute("data-st", RN.step); }
   else el.innerHTML = "<div class=\"ag-card sh-card ask-card rn-card\" data-st=\""+RN.step+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise nachtragen\">"+h+"</div>";
   var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el);
@@ -94,7 +97,7 @@ function rnYears(sel, act, extra){ var h = "", y0 = rnNowY();
 function rnLb(l, r){ return "<div class=\"rn-lb\"><span>"+l+"</span>"+(r ? "<small>"+r+"</small>" : "")+"</div>"; }
 function rnPriv(){ return "<p class=\"rn-priv\">"+RNLOCK+"<span><b>Erst nur für dich sichtbar.</b> Freigeben kannst du später – je Reise.</span></p>"; }
 function rnMainHTML(){
-  var R = RN, h = shHead(shBtn("rnclose"), "Reise nachtragen", "", "<span class=\"sh-sp\"></span>"), y = R.pz && R.pz.y;
+  var R = RN, h = shHead(shBtn("rnclose"), R.editId ? "Reise bearbeiten" : "Reise nachtragen", "", "<span class=\"sh-sp\"></span>"), y = R.pz && R.pz.y;
   h += "<div class=\"rn-b\">"+rnLb("Name der Reise", "z. B. Roadtrip USA 2024")+
     "<label class=\"rn-f\">"+ic("edit")+"<input id=\"rnName\" type=\"text\" maxlength=\"60\" value=\""+esc(R.name)+"\" placeholder=\"z. B. Roadtrip USA 2024\" autocomplete=\"off\" enterkeyhint=\"next\" aria-label=\"Name der Reise\"></label>";
   h += rnLb("Besuchte Städte", "optional · auch Regionen, Länder")+
@@ -108,7 +111,8 @@ function rnMainHTML(){
   else { h += "<div class=\"rn-isl rn-tree\"><button type=\"button\" class=\"rn-row rn-all\" data-act=\"rntime\" data-i=\"-1\"><span class=\"rn-ri\">"+RNCAL+"</span><span class=\"rn-rt\"><b>Ganze Reise</b><small>"+(R.man ? "von Hand" : tz && tz.auto ? "aus den Städten" : y ? String(y) : "Zeit wählen")+"</small></span><span class=\"rn-v\">"+(tl && (R.man || (tz && tz.auto)) ? esc(tl) : "Genauer")+"</span><em class=\"rn-chev\">"+ic("chev")+"</em></button>";
     h += "<div class=\"rn-sub\">"+R.orte.map(function(o, i){ var l = o.pz && rnHas(o.pz) ? rnLbl(Object.assign({}, o.pz, {y:o.pz.y || (o.pz.a ? 0 : y)})) : "";
       return "<button type=\"button\" class=\"rn-row rn-city\" data-act=\"rntime\" data-i=\""+i+"\"><i class=\"rn-dot\" aria-hidden=\"true\"></i><span class=\"rn-rt\"><b>"+esc(o.n)+"</b>"+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</span><span class=\"rn-v"+(l ? "" : " lo")+"\">"+(l ? esc(l) : "Zeit wählen")+"</span><em class=\"rn-chev\">"+ic("chev")+"</em></button>"; }).join("")+"</div></div>"; }
-  h += rnPriv()+"<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnsave\">Reise anlegen</button>"+
+  if(R.editId) h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnsave\">Sichern</button></div>";
+  else h += rnPriv()+"<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnsave\">Reise anlegen</button>"+
     "<button type=\"button\" class=\"rn-alt\" data-act=\"rnlist\">"+ic("stops")+"<span>Mehrere auf einmal</span></button></div>";
   return h;
 }
@@ -160,7 +164,7 @@ function rnTimeOk(){ var R = RN, z = R.tz, i = R.ti; Object.keys(z).forEach(func
   R.step = "main"; rnRender(); }
 
 /* Anlegen */
-function rnMkOrte(list, base){ return list.map(function(o){ var x = {id:uid("o"), n:String(o.n||"").slice(0, 60), from:"", to:""};
+function rnMkOrte(list, base){ return list.map(function(o){ var x = {id:o.id || uid("o"), n:String(o.n||"").slice(0, 60), from:"", to:""};
   if(hasLoc(o)){ x.la = o.la; x.lo = o.lo; } if(o.cc) x.cc = o.cc; if(o.land) x.land = o.land; if(o.ty && o.ty!=="Stadt" && o.ty!=="Ort") x.ty = o.ty;
   if(o.pz && rnHas(o.pz)){ x.pz = Object.assign({}, o.pz); if(!x.pz.y && !x.pz.a && base) x.pz.y = base; if(x.pz.a && x.pz.b){ x.from = x.pz.a; x.to = x.pz.b; } }
   return x; }); }
@@ -179,7 +183,7 @@ function rnGeo(tid){ var t = S.trips[tid]; if(!t || !navigator.onLine) return;
       var x = (t2.orte||[]).filter(function(q){ return q.id===o.id; })[0]; if(!x || hasLoc(x)) return; x.la = +c[1]; x.lo = +c[0];
       var p = f.properties || {}; if(p.countrycode) x.cc = String(p.countrycode).toUpperCase().slice(0, 2); if(p.country) x.land = p.country;
       save(); if(profOpen) renderProfile(); }).catch(function(){}); }); }
-function rnSave(){ var R = RN, name = (R.name||"").trim();
+function rnSave(){ var R = RN, name = (R.name||"").trim(); if(R.editId){ rnpEditSave(); return; }
   if(!name){ var f = $("rnName"); if(f){ f.parentNode.classList.remove("rn-err"); void f.offsetWidth; f.parentNode.classList.add("rn-err"); try { f.focus(); } catch(e){} } toast("Bitte gib der Reise einen Namen.", false); return; }
   var t = rnMake(name, rnMkOrte(R.orte, R.pz && R.pz.y), rnTripPz()); save(); rnGeo(t.id);
   R.step = "done"; R.newId = t.id; R.edit = false; rnRender(); if(profOpen) renderProfile(); }
@@ -261,6 +265,7 @@ function rnAct(a, el){
   if(a==="rnfreiopen"){ rnOpen({id:el.getAttribute("data-trip")}); return; }
   if(a==="rnphopen"){ rnPhStart(el.getAttribute("data-trip")); return; }
   if(a.indexOf("rnph")===0){ rnPhAct(a, el); return; }
+  if(rnpAct(a, el)) return;
   if(!RN) return; var i = el ? +el.getAttribute("data-i") : -1, v = el ? el.getAttribute("data-v") : "";
   switch(a){
     case "rnclose": rnClose(); break;

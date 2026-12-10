@@ -8968,3 +8968,45 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 /* Zeile mit den Kapseln Alle · Beobachtet · Ziele ist immer gleich hoch, mit und ohne Umschalter (Ferdinand 10.12.2026: Kapseln dürfen nicht rutschen) */
 #profView .pf-chrow{box-sizing:border-box;min-height:52px}
 @media (prefers-reduced-motion: reduce){ .seg-sl > .seg-k{transition:background-color .2s} }
+/* ---------- Reiseseite nachgetragener Reisen (09m-reiseseite-nach.js, Entwurf A „Checkliste“ + Orte je Stadt, 11.12.2026) ---------- */
+.rnp-meta{margin-bottom:18px;justify-content:flex-start}
+.rnp-sp{flex:1}
+.rnp-map{all:unset;box-sizing:border-box;width:30px;height:30px;border-radius:15px;display:grid;place-items:center;background:rgba(118,118,128,.12);color:var(--ink);cursor:pointer;flex:none}
+.rnp-map svg{width:15px;height:15px}
+.rnp-tag{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;background:rgba(118,118,128,.12);font:500 13.5px var(--f-body);color:var(--ink);white-space:nowrap}
+.rnp-tag svg{width:15px;height:15px;color:var(--muted)}
+.rnp-vis{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border-radius:15px;background:rgba(118,118,128,.12);font:500 13.5px var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.rnp-vis svg{width:15px;height:15px;color:var(--muted)}
+.rnp-vis .rnp-dn{width:12px;height:12px;transform:rotate(90deg)}
+.rnp-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.rnp-hd small{font:400 12.5px var(--f-body);color:var(--muted)}
+.rnp-ok{display:flex;flex-wrap:wrap;gap:6px 16px;padding:11px 16px 12px;font:400 13.5px var(--f-body);color:var(--muted);position:relative}
+.rnp-erg .rsp-row + .rnp-ok::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:rgba(60,60,67,.14)}
+.rnp-ok button{all:unset;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.rnp-ok b{font-weight:600;color:var(--ink)}
+.rnp-ok svg{width:13px;height:13px;stroke-width:1.25;color:var(--ink)}
+.rnp-tavi{display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;font:inherit}
+.rnp-tavi b{flex:1;font:500 15.5px var(--f-body)}
+.rnp-add{all:unset;display:inline-flex;align-items:center;gap:5px;font:500 14px var(--f-body);color:var(--accent);cursor:pointer}
+.rnp-add svg{width:14px;height:14px}
+.rnp-city{display:flex;align-items:baseline;gap:8px;margin:4px 6px 7px;font:400 12.5px var(--f-body);color:var(--muted)}
+.rnp-city b{font:600 14px var(--f-body);color:var(--ink)}
+.rnp-city em{margin-left:auto;font-style:normal}
+.rnp-th{width:40px;height:40px;border-radius:10px;overflow:hidden;flex:none;background:var(--chip)}
+.rnp-th img{display:block;width:100%;height:100%;object-fit:cover}
+.rnp-rt{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:28px;line-height:28px;display:inline-block;box-sizing:border-box;padding:0 11px;border-radius:14px;background:rgba(118,118,128,.12);font:500 13px var(--f-body);color:var(--ink)}
+.rnp-rt0{display:inline-flex;line-height:1;align-items:center;gap:4px;background:none;box-shadow:inset 0 0 0 1px rgba(60,60,67,.2);color:var(--accent)}
+.rnp-rt0 svg{width:13px;height:13px;stroke-width:1.25}
+.rnp-pl .rsp-chev{display:none}
+.rnp-empty{margin:0 6px 20px;font:400 14px/1.4 var(--f-body);color:var(--muted)}
+.rnp-sc{display:flex;flex-wrap:wrap;gap:8px}
+.rnp-sb{all:unset;box-sizing:border-box;height:38px;padding:0 15px;border-radius:19px;background:var(--chip);font:500 14.5px/38px var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.rnp-sb.on{background:var(--accent);color:var(--onac,#fff)}
+.rnp-tip{align-items:flex-start;padding-top:13px;padding-bottom:12px;border-radius:18px}
+.rnp-tip > svg{margin-top:3px}
+.rnp-tip textarea,.rnp-tx{all:unset;flex:1;min-width:0;font:400 16px/1.35 var(--f-body);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.rnp-tx{display:block;box-sizing:border-box;width:100%;min-height:84px;padding:12px 16px;border-radius:18px;background:var(--chip)}
+.rnp-tip textarea::placeholder,.rnp-tx::placeholder{color:var(--muted)}
+.rnp-dots{display:flex;justify-content:center;gap:6px;margin:18px 0 2px}
+.rnp-dots i{width:6px;height:6px;border-radius:3px;background:rgba(118,118,128,.3)}
+.rnp-dots i.on{width:16px;background:var(--accent)}

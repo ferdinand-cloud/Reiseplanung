@@ -8991,6 +8991,48 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 /* Zeile mit den Kapseln Alle · Beobachtet · Ziele ist immer gleich hoch, mit und ohne Umschalter (Ferdinand 10.12.2026: Kapseln dürfen nicht rutschen) */
 #profView .pf-chrow{box-sizing:border-box;min-height:52px}
 @media (prefers-reduced-motion: reduce){ .seg-sl > .seg-k{transition:background-color .2s} }
+/* ---------- Reiseseite nachgetragener Reisen (09m-reiseseite-nach.js, Entwurf A „Checkliste“ + Orte je Stadt, 11.12.2026) ---------- */
+.rnp-meta{margin-bottom:18px;justify-content:flex-start}
+.rnp-sp{flex:1}
+.rnp-map{all:unset;box-sizing:border-box;width:30px;height:30px;border-radius:15px;display:grid;place-items:center;background:rgba(118,118,128,.12);color:var(--ink);cursor:pointer;flex:none}
+.rnp-map svg{width:15px;height:15px}
+.rnp-tag{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;background:rgba(118,118,128,.12);font:500 13.5px var(--f-body);color:var(--ink);white-space:nowrap}
+.rnp-tag svg{width:15px;height:15px;color:var(--muted)}
+.rnp-vis{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border-radius:15px;background:rgba(118,118,128,.12);font:500 13.5px var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.rnp-vis svg{width:15px;height:15px;color:var(--muted)}
+.rnp-vis .rnp-dn{width:12px;height:12px;transform:rotate(90deg)}
+.rnp-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.rnp-hd small{font:400 12.5px var(--f-body);color:var(--muted)}
+.rnp-ok{display:flex;flex-wrap:wrap;gap:6px 16px;padding:11px 16px 12px;font:400 13.5px var(--f-body);color:var(--muted);position:relative}
+.rnp-erg .rsp-row + .rnp-ok::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:rgba(60,60,67,.14)}
+.rnp-ok button{all:unset;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.rnp-ok b{font-weight:600;color:var(--ink)}
+.rnp-ok svg{width:13px;height:13px;stroke-width:1.25;color:var(--ink)}
+.rnp-tavi{display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;font:inherit}
+.rnp-tavi b{flex:1;font:500 15.5px var(--f-body)}
+.rnp-add{all:unset;display:inline-flex;align-items:center;gap:5px;font:500 14px var(--f-body);color:var(--accent);cursor:pointer}
+.rnp-add svg{width:14px;height:14px}
+.rnp-city{display:flex;align-items:baseline;gap:8px;margin:4px 6px 7px;font:400 12.5px var(--f-body);color:var(--muted)}
+.rnp-city b{font:600 14px var(--f-body);color:var(--ink)}
+.rnp-city em{margin-left:auto;font-style:normal}
+.rnp-th{width:40px;height:40px;border-radius:10px;overflow:hidden;flex:none;background:var(--chip)}
+.rnp-th img{display:block;width:100%;height:100%;object-fit:cover}
+.rnp-rt{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:28px;line-height:28px;display:inline-block;box-sizing:border-box;padding:0 11px;border-radius:14px;background:rgba(118,118,128,.12);font:500 13px var(--f-body);color:var(--ink)}
+.rnp-rt0{display:inline-flex;line-height:1;align-items:center;gap:4px;background:none;box-shadow:inset 0 0 0 1px rgba(60,60,67,.2);color:var(--accent)}
+.rnp-rt0 svg{width:13px;height:13px;stroke-width:1.25}
+.rnp-pl .rsp-chev{display:none}
+.rnp-empty{margin:0 6px 20px;font:400 14px/1.4 var(--f-body);color:var(--muted)}
+.rnp-sc{display:flex;flex-wrap:wrap;gap:8px}
+.rnp-sb{all:unset;box-sizing:border-box;height:38px;padding:0 15px;border-radius:19px;background:var(--chip);font:500 14.5px/38px var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
+.rnp-sb.on{background:var(--accent);color:var(--onac,#fff)}
+.rnp-tip{align-items:flex-start;padding-top:13px;padding-bottom:12px;border-radius:18px}
+.rnp-tip > svg{margin-top:3px}
+.rnp-tip textarea,.rnp-tx{all:unset;flex:1;min-width:0;font:400 16px/1.35 var(--f-body);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.rnp-tx{display:block;box-sizing:border-box;width:100%;min-height:84px;padding:12px 16px;border-radius:18px;background:var(--chip)}
+.rnp-tip textarea::placeholder,.rnp-tx::placeholder{color:var(--muted)}
+.rnp-dots{display:flex;justify-content:center;gap:6px;margin:18px 0 2px}
+.rnp-dots i{width:6px;height:6px;border-radius:3px;background:rgba(118,118,128,.3)}
+.rnp-dots i.on{width:16px;background:var(--accent)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -19987,7 +20029,7 @@ function rspHTML(){
   var row = function(act, icn, tt, sub, val, extra){ return "<button type=\"button\" class=\"rsp-row\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(extra||"")+"><span class=\"rsp-ri\">"+icn+"</span><span class=\"rsp-rt\"><b>"+tt+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+(val||"")+chev+"</button>"; };
   var btn = function(act, icn, l, on, bdg, extra){ return "<button type=\"button\" class=\"rsp-b"+(on ? " on" : "")+"\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(extra||"")+"><span>"+icn+(bdg ? "<i class=\"rsp-bdg\"></i>" : "")+"</span>"+l+"</button>"; };
   // Kopf: Titelbild (oder Buchstaben), Zurück, Zahnrad, Name, Zeitraum
-  var when = [t.opt ? "ohne Termin" : t.nach && !t.start ? rnTripLbl(t) : t.start && t.end ? rangeLabel(t.start, t.end) : "", DS.length ? DS.length+(DS.length===1 ? " Tag" : " Tage") : ""].filter(Boolean).join(" · ");
+  var when = [t.opt ? "ohne Termin" : t.nach && !t.start ? rnTripLbl(t) : t.start && t.end ? rangeLabel(t.start, t.end) : "", DS.length ? DS.length+(DS.length===1 ? " Tag" : " Tage") : "", t.nach ? (t.orte||[]).map(function(o){ return o.n; }).filter(Boolean).slice(0, 3).join(", ")+((t.orte||[]).length > 3 ? " …" : "") : ""].filter(Boolean).join(" · ");
   // Zurück und Zahnrad stehen VOR dem Titelbild und kleben oben (bleiben beim Scrollen sichtbar, Ferdinand 08.12.2026)
   var h = "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\"rspclose\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+
     "<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"rspgo\" data-v=\"set\" data-trip=\""+esc(id)+"\" aria-label=\"Reise-Einstellungen\" title=\"Reise-Einstellungen\">"+PLGEAR+"</button></div>"+
@@ -20000,7 +20042,8 @@ function rspHTML(){
   var nPl = DS.filter(function(d){ return ((t.order||{})[d.key]||[]).some(function(p){ return t.places && t.places[p] && t.places[p].k!=="hotel"; }); }).length;
   var rk = st==="now" && di ? di.n / DS.length : st==="done" ? 1 : inD && DS.length ? nPl / DS.length : -1;
   var ms = rspMates(id), who = ms.length ? "Du, "+ms.slice(0, 2).map(function(u){ return esc(rsName(gidFor(id), u)); }).join(", ")+(ms.length > 2 ? " +"+(ms.length-2) : "") : "Nur du";
-  h += "<div class=\"rsp-in\"><div class=\"rsp-meta\"><span class=\"rsp-st rsps-"+st+"\""+(inD && DS.length && !vw ? " title=\""+nPl+" von "+DS.length+" Tagen geplant\"" : "")+">"+(rk >= 0 ? rspRing(rk) : "<i></i>")+"<span>"+stl+"</span></span>"+
+  var NP = !vw && typeof rnpOk==="function" && rnpOk(id);   // eigene nachgetragene Reise: Entwurf A „Checkliste“ (09m-reiseseite-nach.js)
+  h += "<div class=\"rsp-in\">"; if(!NP) h += "<div class=\"rsp-meta\"><span class=\"rsp-st rsps-"+st+"\""+(inD && DS.length && !vw ? " title=\""+nPl+" von "+DS.length+" Tagen geplant\"" : "")+">"+(rk >= 0 ? rspRing(rk) : "<i></i>")+"<span>"+stl+"</span></span>"+
     (vw ? "<span class=\"rsp-st rsp-obs\">"+ic("eye")+"Beobachter</span>" : "<button type=\"button\" class=\"rsp-who\" data-act=\"rspgo\" data-v=\"setm\" data-trip=\""+esc(id)+"\">"+ic("friends")+"<span>"+who+"</span></button>")+"</div>";
   // Runde Knöpfe: Hauptaktion blau je nach Zeitpunkt
   var chat = !vw && acct.user && META[gidFor(id)] && rcMates(gidFor(id)).length > 1, rc = chat && rcFor(id), un = !!(rc && chUnread(rc));
@@ -20011,9 +20054,10 @@ function rspHTML(){
   else { var pl = st!=="now"; B.push(btn("rspmap", ic("map"), "Karte", !pl)); B.push(btn("rspgo", ic("cal"), "Planer", pl, false, " data-v=\"plan\""));
     if(chat) B.push(btn("rspchat", ic("comment"), "Reisechat", false, un));
     B.push(btn("rspgo", ic("useradd"), "Einladen", false, false, " data-v=\"seti\"")); }
-  h += "<div class=\"rsp-bs\">"+B.join("")+"</div>";
+  if(!NP) h += "<div class=\"rsp-bs\">"+B.join("")+"</div>";
   // Nachgetragene Reise (09i): Freigabe je Reise – Privat · Freunde · Alle (B6)
-  if(!vw && t.nach && canManage(id)){ var fr = t.frei || "p"; h += "<div class=\"rsp-isl\">"+row("rnfreiopen", ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock"), "Wer sieht die Reise", fr==="a" ? "Alle" : fr==="f" ? "Deine Freunde" : "Nur du", "")+
+  if(NP) h += rnpHTML(id, row);
+  else if(!vw && t.nach && canManage(id)){ var fr = t.frei || "p"; h += "<div class=\"rsp-isl\">"+row("rnfreiopen", ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock"), "Wer sieht die Reise", fr==="a" ? "Alle" : fr==="f" ? "Deine Freunde" : "Nur du", "")+
     row("rnphopen", ic("camera"), "Fotos zuordnen", (function(){ var n = tripPhotos(id).length; return n ? n+(n===1 ? " Foto" : " Fotos")+" · weitere nach Aufnahmezeit" : "nach Aufnahmezeit"; })(), "")+"</div>"; }
   // Geplant: Ankündigen oben
   if(!vw && st!=="done" && typeof anCanFor==="function" && anCanFor(id)){ var ab = anBtnInfo(id);
@@ -20030,7 +20074,7 @@ function rspHTML(){
         : "<span class=\"rsp-stp more\">Für heute ist noch nichts geplant</span>")+"</button>"; }
   // Reise
   var np = Object.keys(t.places||{}).filter(function(k){ return t.places[k] && t.places[k].k!=="hotel"; }).length, nh = (t.hotels||[]).length;
-  if(!vw){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Gemerkt", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
+  if(!vw && !NP){ h += "<div class=\"rsp-hd\"><span>Reise</span></div><div class=\"rsp-isl\">"+row("rspls", ic("pin"), "Orte & Gemerkt", np ? np+(np===1 ? " Ort" : " Orte") : "Noch keine Orte", "", " data-v=\"places\"")+
       (st!=="done" ? row("rspgo", ic("hotel"), "Unterkünfte", nh ? nh+(nh===1 ? " Unterkunft" : " Unterkünfte") : "Noch keine Unterkunft", "", " data-v=\"stay\"") : "")+
       (st!=="done" ? row("rspoff", ic("download"), "Offline-Karte", "Karte und Orte ohne Netz", "") : "")+"</div>"; }
   // Erinnerungen
@@ -20204,6 +20248,9 @@ function rnEl(){ var el = $("rnPop"); if(!el){ el = document.createElement("div"
     el.addEventListener("input", function(e){ var t = e.target; if(!RN || !t) return;
       if(t.id==="rnName") RN.name = t.value;
       else if(t.id==="rnQ"){ RN.q = t.value; rnSearch(); }
+      else if(t.id==="rnpQ"){ RN.pq = t.value; rnpSearch(); }
+      else if(t.id==="rnpTx"){ RN.ptx = t.value; var bx = el.querySelector("[data-act=rnpltx]"); if(bx) bx.disabled = !RN.ptx.trim(); }
+      else if(t.id==="rnTip") RN.rt = t.value;
       else if(t.id==="rnL"){ RN.txt = t.value; var b = el.querySelector("[data-act=rnprev]"); if(b) b.disabled = !RN.txt.trim(); }
     });
     // Datum erst bei „change“ übernehmen (iOS: Neuzeichnen während der Auswahl würde den Kalender schließen)
@@ -20222,7 +20269,7 @@ function rnRender(first){
   if(!RN) return; var el = rnEl(), card = el.querySelector(".ag-card"), same = card && !first && card.getAttribute("data-st")===RN.step;
   var st = same ? card.scrollTop : 0, ae = document.activeElement, kf = same && ae && ae.id && el.contains(ae) ? ae.id : "", ss = kf && ae.selectionStart;
   var ysl = same ? [].map.call(card.querySelectorAll(".rn-yrs"), function(r){ return r.scrollLeft; }) : [];   // Jahr-Leisten springen beim Neuzeichnen nicht zurück
-  var h = /^ph/.test(RN.step) ? rnPhHTML() : RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
+  var h = /^ph/.test(RN.step) ? rnPhHTML() : RN.step==="rate" ? rnpRateHTML() : /^pl/.test(RN.step) ? rnpPlHTML() : RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
   if(card && !first){ card.innerHTML = h; card.setAttribute("data-st", RN.step); }
   else el.innerHTML = "<div class=\"ag-card sh-card ask-card rn-card\" data-st=\""+RN.step+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise nachtragen\">"+h+"</div>";
   var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el);
@@ -20239,7 +20286,7 @@ function rnYears(sel, act, extra){ var h = "", y0 = rnNowY();
 function rnLb(l, r){ return "<div class=\"rn-lb\"><span>"+l+"</span>"+(r ? "<small>"+r+"</small>" : "")+"</div>"; }
 function rnPriv(){ return "<p class=\"rn-priv\">"+RNLOCK+"<span><b>Erst nur für dich sichtbar.</b> Freigeben kannst du später – je Reise.</span></p>"; }
 function rnMainHTML(){
-  var R = RN, h = shHead(shBtn("rnclose"), "Reise nachtragen", "", "<span class=\"sh-sp\"></span>"), y = R.pz && R.pz.y;
+  var R = RN, h = shHead(shBtn("rnclose"), R.editId ? "Reise bearbeiten" : "Reise nachtragen", "", "<span class=\"sh-sp\"></span>"), y = R.pz && R.pz.y;
   h += "<div class=\"rn-b\">"+rnLb("Name der Reise", "z. B. Roadtrip USA 2024")+
     "<label class=\"rn-f\">"+ic("edit")+"<input id=\"rnName\" type=\"text\" maxlength=\"60\" value=\""+esc(R.name)+"\" placeholder=\"z. B. Roadtrip USA 2024\" autocomplete=\"off\" enterkeyhint=\"next\" aria-label=\"Name der Reise\"></label>";
   h += rnLb("Besuchte Städte", "optional · auch Regionen, Länder")+
@@ -20253,7 +20300,8 @@ function rnMainHTML(){
   else { h += "<div class=\"rn-isl rn-tree\"><button type=\"button\" class=\"rn-row rn-all\" data-act=\"rntime\" data-i=\"-1\"><span class=\"rn-ri\">"+RNCAL+"</span><span class=\"rn-rt\"><b>Ganze Reise</b><small>"+(R.man ? "von Hand" : tz && tz.auto ? "aus den Städten" : y ? String(y) : "Zeit wählen")+"</small></span><span class=\"rn-v\">"+(tl && (R.man || (tz && tz.auto)) ? esc(tl) : "Genauer")+"</span><em class=\"rn-chev\">"+ic("chev")+"</em></button>";
     h += "<div class=\"rn-sub\">"+R.orte.map(function(o, i){ var l = o.pz && rnHas(o.pz) ? rnLbl(Object.assign({}, o.pz, {y:o.pz.y || (o.pz.a ? 0 : y)})) : "";
       return "<button type=\"button\" class=\"rn-row rn-city\" data-act=\"rntime\" data-i=\""+i+"\"><i class=\"rn-dot\" aria-hidden=\"true\"></i><span class=\"rn-rt\"><b>"+esc(o.n)+"</b>"+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</span><span class=\"rn-v"+(l ? "" : " lo")+"\">"+(l ? esc(l) : "Zeit wählen")+"</span><em class=\"rn-chev\">"+ic("chev")+"</em></button>"; }).join("")+"</div></div>"; }
-  h += rnPriv()+"<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnsave\">Reise anlegen</button>"+
+  if(R.editId) h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnsave\">Sichern</button></div>";
+  else h += rnPriv()+"<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnsave\">Reise anlegen</button>"+
     "<button type=\"button\" class=\"rn-alt\" data-act=\"rnlist\">"+ic("stops")+"<span>Mehrere auf einmal</span></button></div>";
   return h;
 }
@@ -20305,7 +20353,7 @@ function rnTimeOk(){ var R = RN, z = R.tz, i = R.ti; Object.keys(z).forEach(func
   R.step = "main"; rnRender(); }
 
 /* Anlegen */
-function rnMkOrte(list, base){ return list.map(function(o){ var x = {id:uid("o"), n:String(o.n||"").slice(0, 60), from:"", to:""};
+function rnMkOrte(list, base){ return list.map(function(o){ var x = {id:o.id || uid("o"), n:String(o.n||"").slice(0, 60), from:"", to:""};
   if(hasLoc(o)){ x.la = o.la; x.lo = o.lo; } if(o.cc) x.cc = o.cc; if(o.land) x.land = o.land; if(o.ty && o.ty!=="Stadt" && o.ty!=="Ort") x.ty = o.ty;
   if(o.pz && rnHas(o.pz)){ x.pz = Object.assign({}, o.pz); if(!x.pz.y && !x.pz.a && base) x.pz.y = base; if(x.pz.a && x.pz.b){ x.from = x.pz.a; x.to = x.pz.b; } }
   return x; }); }
@@ -20324,7 +20372,7 @@ function rnGeo(tid){ var t = S.trips[tid]; if(!t || !navigator.onLine) return;
       var x = (t2.orte||[]).filter(function(q){ return q.id===o.id; })[0]; if(!x || hasLoc(x)) return; x.la = +c[1]; x.lo = +c[0];
       var p = f.properties || {}; if(p.countrycode) x.cc = String(p.countrycode).toUpperCase().slice(0, 2); if(p.country) x.land = p.country;
       save(); if(profOpen) renderProfile(); }).catch(function(){}); }); }
-function rnSave(){ var R = RN, name = (R.name||"").trim();
+function rnSave(){ var R = RN, name = (R.name||"").trim(); if(R.editId){ rnpEditSave(); return; }
   if(!name){ var f = $("rnName"); if(f){ f.parentNode.classList.remove("rn-err"); void f.offsetWidth; f.parentNode.classList.add("rn-err"); try { f.focus(); } catch(e){} } toast("Bitte gib der Reise einen Namen.", false); return; }
   var t = rnMake(name, rnMkOrte(R.orte, R.pz && R.pz.y), rnTripPz()); save(); rnGeo(t.id);
   R.step = "done"; R.newId = t.id; R.edit = false; rnRender(); if(profOpen) renderProfile(); }
@@ -20406,6 +20454,7 @@ function rnAct(a, el){
   if(a==="rnfreiopen"){ rnOpen({id:el.getAttribute("data-trip")}); return; }
   if(a==="rnphopen"){ rnPhStart(el.getAttribute("data-trip")); return; }
   if(a.indexOf("rnph")===0){ rnPhAct(a, el); return; }
+  if(rnpAct(a, el)) return;
   if(!RN) return; var i = el ? +el.getAttribute("data-i") : -1, v = el ? el.getAttribute("data-v") : "";
   switch(a){
     case "rnclose": rnClose(); break;
@@ -21016,6 +21065,174 @@ function rnPhAct(a, el){ if(!RN) return false; var i = el ? +el.getAttribute("da
     var n = RN.ph.items.filter(function(q){ return q.on; }).length, b = document.querySelector("#rnPop [data-act=rnphok]"); if(b){ b.disabled = !n; b.textContent = n===1 ? "1 Foto übernehmen" : n+" Fotos übernehmen"; } return true; }
   if(a==="rnphok"){ rnPhApply(); return true; }
   if(a==="rnphback"){ if(RN.step==="phsave") return true; RN.ph = null; if(RN.phOnly) rnClose(); else { RN.step = "done"; rnRender(); } return true; }
+  return false; }
+/*@@ src/teile/09m-reiseseite-nach.js @@*/
+/* ---------- Reiseseite für nachgetragene Reisen (Paket B9 mit B8 Vollständigkeit, B5 Bewerten, B4b Orte nachtragen) ----------
+   Ferdinand 10.12.2026 23:42: Entwurf A „Checkliste“ (reise-nachtragen/b9/A-checkliste.png), Orte-Liste je Stadt gruppiert wie B.
+   Gilt für eigene nachgetragene Reisen (t.nach, nicht Beobachter, canManage); andere sehen die gewohnte Reiseseite.
+   - Kopf wie bisher (Titelbild, Name, „ca. Sommer 2015 · Lissabon, Porto“), darunter Kapsel „Nachgetragen“ und rechts die Sichtbarkeit (rnfreiopen).
+   - Insel „Ergänzen · x von n vollständig“: je Lücke eine Zeile mit Sprung, darunter Erledigtes als ruhige Haken-Zeile (RNP_CRIT).
+   - Tavi „Lücken füllen“ (Kommt bald).
+   - „Orte“ je Stadt (Stadt + Zeit + Fotos), Bewertung als Kapsel rechts oder „Bewerten“; „+ Ort nachtragen“.
+   - Bewerten (B5): Bereich von unten (#rnPop, Schritt "rate"): Skala als Kapseln, Tipp-Feld, „Sichern und weiter“, „Überspringen“.
+   - Orte nachtragen (B4b): Bereich von unten (Schritt "pl"): Suche, Links einfügen (Google/Apple), Datei (Google Takeout, KML, GPX, CSV) → Vorschau mit Haken. */
+var RNP_CRIT = ["zeit", "staedte", "orte", "fotos", "bew"];
+function rnpOk(id){ var t = S.trips[id]; return !!(t && t.nach && !isViewerOf(id) && canManage(id)); }
+// Orte der Reise ohne Unterkünfte, Unterorte und Sammel-Fotospots
+function rnpPlaces(t){ return Object.keys(t.places||{}).map(function(k){ return t.places[k]; }).filter(function(p){ return p && p.k!=="hotel" && !(p.of && t.places[p.of]) && !(p.k==="photo" && p.rnc); }); }
+function rnpCityOf(t, p){ if(p.rnc) return p.rnc==="*" ? "" : p.rnc; if(!hasLoc(p)) return "";
+  var best = "", bd = Infinity; (t.orte||[]).forEach(function(o){ if(!hasLoc(o)) return; var r = o.ty==="Land" ? 900000 : /Region|Insel/.test(o.ty||"") ? 250000 : 60000, d = dist(o, p); if(d < r && d < bd){ bd = d; best = o.id; } }); return best; }
+function rnpTimeOk(t){ var z = t.pz || {}; if(z.a || (z.m && z.m.length)) return true;
+  var os = t.orte||[]; return os.length > 0 && os.every(function(o){ return o.pz && (o.pz.a || (o.pz.m && o.pz.m.length)); }); }
+function rnpPhotoN(t){ var n = 0; Object.keys(t.photos||{}).forEach(function(k){ n += (t.photos[k]||[]).length; }); return n; }
+// Stand der Vollständigkeit: [{k, ok, …}]
+function rnpState(id){ var t = S.trips[id], ps = rnpPlaces(t), nr = ps.filter(function(p){ return rateOfT(t, id, p.id); }).length, nph = rnpPhotoN(t), no = (t.orte||[]).length;
+  var all = {zeit:{k:"zeit", ok:rnpTimeOk(t)}, staedte:{k:"staedte", ok:no > 0, n:no}, orte:{k:"orte", ok:ps.length > 0, n:ps.length}, fotos:{k:"fotos", ok:nph > 0, n:nph}, bew:{k:"bew", ok:ps.length > 0 && nr===ps.length, n:nr, of:ps.length}};
+  return RNP_CRIT.map(function(k){ return all[k]; }).filter(Boolean); }
+function rnpHTML(id, row){ var t = S.trips[id], st = rnpState(id), ok = st.filter(function(x){ return x.ok; }), miss = st.filter(function(x){ return !x.ok; }), fr = t.frei || "p";
+  var h = "<div class=\"rsp-meta rnp-meta\"><span class=\"rnp-tag\">"+ic("clock")+"<span>Nachgetragen</span></span>"+
+    "<span class=\"rnp-sp\"></span><button type=\"button\" class=\"rnp-map\" data-act=\"rspmap\" data-trip=\""+esc(id)+"\" aria-label=\"Auf der Karte\" title=\"Auf der Karte\">"+ic("map")+"</button><button type=\"button\" class=\"rnp-vis\" data-act=\"rnfreiopen\" data-trip=\""+esc(id)+"\" aria-label=\"Wer sieht die Reise\">"+ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock")+"<span>"+(fr==="a" ? "Alle" : fr==="f" ? "Freunde" : "Privat")+"</span>"+ic("chev", "rnp-dn")+"</button></div>";
+  // Ergänzen (B8)
+  h += "<div class=\"rsp-hd rnp-hd\"><span>"+(miss.length ? "Ergänzen" : "Vollständig")+"</span><small>"+ok.length+" von "+st.length+" vollständig</small></div><div class=\"rsp-isl rnp-erg\">";
+  miss.forEach(function(x){
+    if(x.k==="bew") h += row("rnrate", ic("star"), "Orte bewerten", x.n+" von "+x.of+" bewertet", "");
+    else if(x.k==="fotos") h += row("rnphopen", ic("camera"), "Fotos zuordnen", "nach Aufnahmezeit", "");
+    else if(x.k==="zeit") h += row("rnpedit", ic("cal"), "Genaue Zeit", rnLbl(t.pz) ? "Bisher: ca. "+esc(rnLbl(t.pz)) : "Monat oder Zeitraum", "", " data-v=\"zeit\"");
+    else if(x.k==="staedte") h += row("rnpedit", RNPIN, "Städte ergänzen", "Wo du warst – auch Regionen, Länder", "", " data-v=\"staedte\"");
+    else if(x.k==="orte") h += row("rnplopen", ic("pin"), "Orte nachtragen", "Suchen, Links oder Google-Liste", ""); });
+  // Erledigtes als ruhige Haken-Zeile; jeder Haken führt trotzdem zum Ändern/Ergänzen
+  var chk = function(act, l, v){ return "<button type=\"button\" data-act=\""+act+"\" data-trip=\""+esc(id)+"\""+(v ? " data-v=\""+v+"\"" : "")+">"+ic("ok")+l+"</button>"; }, L = [];
+  ok.forEach(function(x){ if(x.k==="staedte") L.push(chk("rnpedit", "<b>"+x.n+"</b> "+(x.n===1 ? "Stadt" : "Städte"), "staedte")); else if(x.k==="orte") L.push(chk("rnplopen", "<b>"+x.n+"</b> "+(x.n===1 ? "Ort" : "Orte"))); else if(x.k==="fotos") L.push(chk("rnphopen", "<b>"+x.n+"</b> "+(x.n===1 ? "Foto" : "Fotos")));
+    else if(x.k==="zeit") L.push(chk("rnpedit", esc(rnLbl(t.pz) || "Zeit"), "zeit")); else if(x.k==="bew") L.push(chk("rnrate", "bewertet", "")); });
+  if(L.length) h += "<div class=\"rnp-ok\">"+L.join("")+"</div>";
+  h += "</div>";
+  h += "<button type=\"button\" class=\"rsp-isl rnp-tavi\" data-act=\"rntavigap\">"+"<span class=\"rn-tv\">"+TAVI_IMG+"</span><b>Lücken füllen mit Tavi</b><em class=\"rn-soon\">Kommt bald</em></button>";
+  // Orte je Stadt
+  var ps = rnpPlaces(t), gs = (t.orte||[]).map(function(o){ return {o:o, l:[]}; }), rest = [];
+  ps.forEach(function(p){ var c = rnpCityOf(t, p), g = gs.filter(function(x){ return x.o.id===c; })[0]; (g ? g.l : rest).push(p); });
+  var phOf = function(cid){ var n = 0; Object.keys(t.places||{}).forEach(function(k){ var q = t.places[k]; if(q && rnpCityOf(t, q)===cid) n += ((t.photos||{})[k]||[]).length; }); return n; };
+  h += "<div class=\"rsp-hd rnp-hd\"><span>Orte</span><button type=\"button\" class=\"rnp-add\" data-act=\"rnplopen\" data-trip=\""+esc(id)+"\">"+ic("plus")+"<span>Ort nachtragen</span></button></div>";
+  var prow = function(p){ var v = rateOfT(t, id, p.id), d = v && rateDef(v), ph = ((t.photos||{})[p.id]||[]).slice(-1)[0];
+    return "<button type=\"button\" class=\"rsp-row rnp-pl\" data-act=\"rnrate\" data-trip=\""+esc(id)+"\" data-v=\""+esc(p.id)+"\">"+(ph ? "<span class=\"rnp-th\"><img data-ph=\""+ph+"\" alt=\"\"></span>" : "<span class=\"rsp-ri\">"+icon(p.c)+"</span>")+
+      "<span class=\"rsp-rt\"><b>"+esc(p.n||"Ort")+"</b><small>"+esc([CATNAME[p.c] || "", t.notes && t.notes[p.id] ? "„"+String(t.notes[p.id]).split("\n")[0].slice(0, 40)+"“" : ""].filter(Boolean).join(" · "))+"</small></span>"+
+      (d ? "<span class=\"rnp-rt\">"+esc(d[1])+"</span>" : "<span class=\"rnp-rt rnp-rt0\">"+ic("star")+"Bewerten</span>")+"</button>"; };
+  var any = false;
+  gs.forEach(function(g){ var n = phOf(g.o.id); if(!g.l.length && !n) return; any = true; var z = g.o.pz && rnHas(g.o.pz) ? rnLbl(Object.assign({}, g.o.pz, {y:g.o.pz.y || (t.pz && t.pz.y)})) : "";
+    h += "<div class=\"rnp-city\"><b>"+esc(g.o.n)+"</b>"+(z ? "<small>"+esc(z)+"</small>" : "")+"<em>"+(n ? n+(n===1 ? " Foto" : " Fotos") : "")+"</em></div>"+
+      (g.l.length ? "<div class=\"rsp-isl\">"+g.l.map(prow).join("")+"</div>" : ""); });
+  if(rest.length){ any = true; h += (gs.length ? "<div class=\"rnp-city\"><b>Weitere Orte</b></div>" : "")+"<div class=\"rsp-isl\">"+rest.map(prow).join("")+"</div>"; }
+  if(!any) h += "<p class=\"rnp-empty\">Noch keine Orte. Trag ein, was du besucht hast – bewerten kannst du danach.</p>";
+  return h; }
+
+/* ---------- Reise bearbeiten (Name, Städte, Zeit) im Bereich „Reise nachtragen“ ---------- */
+function rnpEdit(id, v){ var t = S.trips[id]; if(!t) return; rnOpen({});
+  RN.editId = id; RN.name = t.name || ""; RN.orte = (t.orte||[]).map(function(o){ var x = {id:o.id, n:o.n, ty:o.ty, cc:o.cc, land:o.land}; if(hasLoc(o)){ x.la = o.la; x.lo = o.lo; } if(o.pz) x.pz = JSON.parse(JSON.stringify(o.pz)); return x; });
+  var z = JSON.parse(JSON.stringify(t.pz || {})); RN.pz = z; RN.man = !!(z.s || (z.m||[]).length || z.a);
+  if(v==="zeit"){ rnTimeOpen(-1); return; } rnRender(); }
+function rnpEditSave(){ var R = RN, t = S.trips[R.editId], name = (R.name||"").trim(); if(!t) return;
+  if(!name){ toast("Bitte gib der Reise einen Namen.", false); return; }
+  t.name = name.slice(0, 60); t.orte = rnMkOrte(R.orte, R.pz && R.pz.y);
+  var pz = rnTripPz(); if(pz && rnHas(pz)){ t.pz = Object.assign({}, pz); delete t.pz.auto; } else delete t.pz;
+  var A = t.pz && parseD(t.pz.a), B = t.pz && parseD(t.pz.b); if(A && B && (B - A)/864e5 <= 59){ t.start = t.pz.a; t.end = t.pz.b; } else { t.start = ""; t.end = ""; }
+  save(); rnGeo(t.id); var id = t.id; rnClose(); toast("Reise gesichert", false); if(profOpen) renderProfile(); if(RSP && RSP.id===id) rspRender(); }
+
+/* ---------- B5 Orte schnell bewerten ---------- */
+function rnpRateOpen(id, pid){ var t = S.trips[id]; if(!t) return; var ps = rnpPlaces(t);
+  var q = pid ? [pid] : ps.filter(function(p){ return !rateOfT(t, id, p.id); }).map(function(p){ return p.id; }); if(!q.length) q = ps.map(function(p){ return p.id; }); if(!q.length){ toast("Noch keine Orte zum Bewerten", false); return; }
+  rnOpen({}); RN.rateId = id; RN.rq = q; RN.ri = 0; rnpRateLoad(); RN.step = "rate"; rnRender(true); }
+function rnpRateLoad(){ var t = S.trips[RN.rateId], pid = RN.rq[RN.ri]; RN.rv = rateOfT(t, RN.rateId, pid) || 0; RN.rt = (t.notes||{})[pid] || ""; }
+function rnpRateHTML(){ var id = RN.rateId, t = S.trips[id], pid = RN.rq[RN.ri], p = t && t.places[pid]; if(!p) return shHead("<span class=\"sh-sp\"></span>", "Bewerten", "", shBtn("rnclose"));
+  var o = (t.orte||[]).filter(function(x){ return x.id===rnpCityOf(t, p); })[0], z = o && o.pz && rnHas(o.pz) ? rnLbl(Object.assign({}, o.pz, {y:o.pz.y || (t.pz && t.pz.y)})) : rnLbl(t.pz), many = RN.rq.length > 1;
+  var h = shHead("<span class=\"sh-sp\"></span>", esc(p.n||"Ort"), esc([CATNAME[p.c] || "", o ? o.n : "", z].filter(Boolean).join(" · ")), shBtn("rnclose"));
+  h += "<div class=\"rn-b\">"+rnLb("Wie war es?", "optional")+"<div class=\"rnp-sc\" role=\"radiogroup\" aria-label=\"Bewertung\">"+RATES.map(function(r){ var on = RN.rv===r[0];
+      return "<button type=\"button\" role=\"radio\" class=\"rnp-sb"+(on ? " on" : "")+"\" aria-checked=\""+on+"\" data-act=\"rnratev\" data-v=\""+r[0]+"\">"+esc(r[1])+"</button>"; }).join("")+"</div>";
+  h += rnLb("Dein Tipp", "optional")+"<label class=\"rn-f rnp-tip\">"+ic("edit")+"<textarea id=\"rnTip\" rows=\"2\" maxlength=\"400\" placeholder=\"Was sollte man wissen?\" aria-label=\"Dein Tipp\">"+esc(RN.rt)+"</textarea></label>";
+  if(many) h += "<div class=\"rnp-dots\" aria-hidden=\"true\">"+RN.rq.map(function(x, i){ return "<i"+(i===RN.ri ? " class=\"on\"" : "")+"></i>"; }).join("")+"</div>";
+  h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnrateok\">"+(many && RN.ri < RN.rq.length-1 ? "Sichern und weiter" : "Sichern")+"</button>"+
+    (many ? "<button type=\"button\" class=\"rn-alt\" data-act=\"rnrateskip\"><span>Überspringen</span></button>" : "")+"</div>";
+  return h; }
+function rnpRateSave(){ var id = RN.rateId, t = S.trips[id], pid = RN.rq[RN.ri]; if(!t || !t.places[pid]) return;
+  var tx = ($("rnTip") ? $("rnTip").value : RN.rt).trim();
+  if(RN.rv && RN.rv!==rateOfT(t, id, pid)) rateSet(t, pid, "rateU", RN.rv);
+  t.notes = t.notes || {}; if(tx) t.notes[pid] = tx.slice(0, 400); else delete t.notes[pid];
+  save(); }
+function rnpRateNext(skip){ if(!skip) rnpRateSave(); if(RN.ri < RN.rq.length-1){ RN.ri++; rnpRateLoad(); rnRender(); var c = document.querySelector("#rnPop .ag-card"); if(c) c.scrollTop = 0; return; }
+  var id = RN.rateId; rnClose(); if(!skip) toast("Gesichert", false); if(RSP && RSP.id===id) rspRender(); }
+
+/* ---------- B4b Orte nachtragen: Suche, Links, Datei → Vorschau ---------- */
+function rnpPlOpen(id){ var t = S.trips[id]; if(!t) return; rnOpen({}); RN.plId = id; RN.pq = ""; RN.pres = []; RN.pl = null; RN.ptx = ""; RN.step = "pl"; rnRender(true); }
+function rnpBias(t){ var c = (t.orte||[]).filter(hasLoc)[0]; return c ? "&lat="+(+c.la).toFixed(3)+"&lon="+(+c.lo).toFixed(3) : ""; }
+function rnpCat(pr){ var v = pr.osm_value || ""; return /restaurant|fast_food|biergarten/.test(v) ? "essen" : /cafe|ice_cream/.test(v) ? "cafe" : /bar|pub/.test(v) ? "bar" : (CATNAME[POICLASS[v]] ? POICLASS[v] : "sight"); }
+function rnpHit(f){ var pr = f.properties || {}, c = f.geometry && f.geometry.coordinates; if(!c) return null;
+  return {n:pr.name || "", c:rnpCat(pr), la:+(+c[1]).toFixed(6), lo:+(+c[0]).toFixed(6), addr:[[pr.street, pr.housenumber].filter(Boolean).join(" "), pr.city].filter(Boolean).join(", "), sub:[pr.city || pr.county, pr.country].filter(Boolean).join(", ")}; }
+function rnpSearch(){ clearTimeout(rnpSearch.t); var q = RN && RN.pq.trim(), box = $("rnpRes"); if(!q || q.length < 2){ if(RN) RN.pres = []; if(box) box.innerHTML = rnpResHTML(); return; }
+  RN.pbusy = true; if(box && !RN.pres.length) box.innerHTML = rnpResHTML();
+  rnpSearch.t = setTimeout(function(){ var t = S.trips[RN && RN.plId]; if(!t) return;
+    fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit=6&lang=de"+rnpBias(t)).then(function(r){ return r.json(); }).then(function(j){ if(!RN || RN.pq.trim()!==q) return;
+      RN.pres = ((j && j.features) || []).map(rnpHit).filter(function(x){ return x && x.n; }); RN.pbusy = false; var b = $("rnpRes"); if(b) b.innerHTML = rnpResHTML(); })
+    .catch(function(){ if(!RN) return; RN.pbusy = false; var b = $("rnpRes"); if(b) b.innerHTML = "<p class=\"rn-hint\">Suche gerade nicht möglich (offline?)</p>"; }); }, 280); }
+function rnpResHTML(){ if(!RN || !RN.pq.trim()) return ""; if(!RN.pres.length) return "<p class=\"rn-hint\">"+(RN.pbusy ? "Suche …" : "Nichts gefunden")+"</p>";
+  return "<div class=\"rn-isl\">"+RN.pres.map(function(r, i){ return "<button type=\"button\" class=\"rn-row rn-hit\" data-act=\"rnpladd\" data-i=\""+i+"\"><span class=\"rn-ri\">"+icon(r.c)+"</span><span class=\"rn-rt\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub)+"</small></span><em class=\"rn-chev\">"+ic("plus")+"</em></button>"; }).join("")+"</div>"; }
+function rnpPlHTML(){ var t = S.trips[RN.plId];
+  if(RN.step==="plprev") return rnpPrevHTML();
+  var h = shHead(shBtn("rnclose"), "Orte nachtragen", esc(t ? t.name : ""), "<span class=\"sh-sp\"></span>");
+  h += "<div class=\"rn-b\">"+rnLb("Suchen", "Café, Museum, Strand …")+"<label class=\"rn-f\">"+ic("compass")+"<input id=\"rnpQ\" type=\"search\" value=\""+esc(RN.pq)+"\" placeholder=\"Ort suchen\" autocomplete=\"off\" spellcheck=\"false\" enterkeyhint=\"search\" aria-label=\"Ort suchen\"></label><div id=\"rnpRes\">"+rnpResHTML()+"</div>";
+  h += rnLb("Links oder Namen", "eine Zeile je Ort")+"<textarea id=\"rnpTx\" class=\"rnp-tx\" rows=\"3\" maxlength=\"20000\" placeholder=\"Link aus Google Maps oder Apple Karten&#10;oder einfach der Name\" aria-label=\"Links oder Namen, eine Zeile je Ort\">"+esc(RN.ptx)+"</textarea>"+
+    "<button type=\"button\" class=\"rn-pill\" data-act=\"rnpltx\""+(RN.ptx.trim() ? "" : " disabled")+">"+ic("ok")+"<span>Erkennen</span></button>";
+  h += rnLb("Liste aus einer Datei")+"<div class=\"rn-isl\"><button type=\"button\" class=\"rn-row\" data-act=\"rnplfile\"><span class=\"rn-ri\">"+ic("imp")+"</span><span class=\"rn-rt\"><b>Datei wählen</b><small>Google Takeout (Listen, markierte Orte), KML, GPX, CSV</small></span><em class=\"rn-chev\">"+ic("chev")+"</em></button></div>"+
+    "<p class=\"rn-note\">Apple Karten bietet keinen Export. Einzelne Orte: in Apple Karten „Teilen“ › „Kopieren“ und oben einfügen.</p></div>";
+  return h; }
+function rnpAddPlace(t, r, src){ var pid = uid("w"), p = {id:pid, n:String(r.n||"Ort").slice(0, 80), c:r.c || "sight", addr:r.addr || "", list:(t.lists && t.lists[0] || {}).id || null};
+  if(hasLoc(r)){ p.la = r.la; p.lo = r.lo; } if(r.src) p.src = r.src; if(src) p.imp = src; t.places[pid] = p; t.done = t.done || {}; t.done[pid] = true;
+  if(r.note){ t.notes = t.notes || {}; t.notes[pid] = r.note; } return pid; }
+function rnpDup(t, r){ return rnpPlaces(t).some(function(p){ return norm(p.n||"")===norm(r.n||"") && (!hasLoc(p) || !hasLoc(r) || dist(p, r) < 300); }); }
+function rnpAddHit(i){ var r = RN.pres[i], t = S.trips[RN.plId]; if(!r || !t) return; if(rnpDup(t, r)){ toast("„"+r.n+"“ ist schon in der Reise", false); return; }
+  rnpAddPlace(t, r, ""); save(); RN.pq = ""; RN.pres = []; toast("„"+r.n+"“ nachgetragen", false); rnRender(); if(RSP && RSP.id===RN.plId) rspRender();
+  var q = $("rnpQ"); if(q) try { q.focus({preventScroll:true}); } catch(e){} }
+// Zeilen (Links/Namen) und Dateien → Vorschau; Orte ohne Lage per Suche nahe der Städte der Reise
+function rnpPrevStart(items, src){ var t = S.trips[RN.plId]; if(!items.length){ toast("Keine Orte erkannt", false); return; }
+  items.forEach(function(it){ if(it.st==="ok" && rnpDup(t, it)){ it.dup = 1; it.on = false; } });
+  RN.pl = {src:src || "", items:items.slice(0, 300)}; RN.step = "plprev"; rnRender(); rnpFind(); }
+function rnpFind(){ var P = RN && RN.pl; if(!P) return; var it = P.items.filter(function(x){ return x.st==="find"; })[0]; if(!it){ rnRender(); return; }
+  var t = S.trips[RN.plId]; it.st = "busy";
+  fetch("https://photon.komoot.io/api/?q="+encodeURIComponent([it.n, it.addr].filter(Boolean).join(", "))+"&limit=3&lang=de"+rnpBias(t)).then(function(r){ return r.json(); }).then(function(j){ if(!RN || RN.pl!==P) return;
+    var h = ((j && j.features) || []).map(rnpHit).filter(Boolean)[0];
+    if(h){ it.la = h.la; it.lo = h.lo; it.sub = h.sub; if(!it.addr) it.addr = h.addr; if(it.c==="sight") it.c = h.c; it.st = "ok"; if(rnpDup(t, it)){ it.dup = 1; it.on = false; } } else { it.st = "miss"; it.on = false; }
+    rnRender(); setTimeout(rnpFind, 120); })
+  .catch(function(){ if(!RN || RN.pl!==P) return; P.items.forEach(function(x){ if(x.st==="find" || x.st==="busy"){ x.st = "miss"; x.on = false; } }); P.off = 1; rnRender(); }); }
+function rnpTxItems(txt){ return String(txt||"").split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean).slice(0, 300).map(function(l){ var r = zLinkParse(l);
+  return ziItem({n:r.n, url:r.src, la:r.la, lo:r.lo}); }).filter(Boolean); }
+function rnpPrevHTML(){ var P = RN.pl, its = P.items, nOn = its.filter(function(x){ return x.on && x.st==="ok"; }).length, nF = its.filter(function(x){ return x.st==="find" || x.st==="busy"; }).length;
+  var h = shHead(shBtn("rnplback", true), its.length+(its.length===1 ? " Ort erkannt" : " Orte erkannt"), esc(P.src || "Antippen zum An- oder Abwählen"), shBtn("rnclose"));
+  h += "<div class=\"rn-b\">"+(nF ? "<p class=\"rn-hint\">Lage wird gesucht … noch "+nF+"</p>" : "")+"<div class=\"rn-isl rn-prev\">"+its.map(function(it, i){ var dis = it.st!=="ok" || it.dup;
+    var sub = it.dup ? "schon in der Reise" : it.st==="miss" ? "nicht gefunden"+(P.off ? " (offline?)" : "") : it.st==="ok" ? (it.sub || it.addr || CATNAME[it.c] || "") : "Lage wird gesucht …";
+    return "<button type=\"button\" class=\"rn-row\" data-act=\"rnpltog\" data-i=\""+i+"\" aria-pressed=\""+!!it.on+"\""+(dis ? " disabled" : "")+"><span class=\"rn-ri\">"+icon(it.c)+"</span><span class=\"rn-rt\"><b>"+esc(it.n)+"</b><small>"+esc(sub)+"</small></span><span class=\"ak-ck"+(it.on ? " on" : "")+"\" aria-hidden=\"true\">"+(it.on ? ic("ok") : "")+"</span></button>"; }).join("")+"</div>";
+  h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnplsave\""+(nOn ? "" : " disabled")+">"+(nOn===1 ? "1 Ort nachtragen" : nOn ? nOn+" Orte nachtragen" : "Nichts ausgewählt")+"</button></div>";
+  return h; }
+function rnpPlSave(){ var P = RN.pl, t = S.trips[RN.plId]; if(!P || !t) return; var n = 0;
+  P.items.forEach(function(it){ if(it.on && it.st==="ok" && !it.dup){ rnpAddPlace(t, it, P.src); n++; } }); if(!n) return;
+  var id = RN.plId; save(); rnClose(); toast(n===1 ? "1 Ort nachgetragen" : n+" Orte nachgetragen", false); if(RSP && RSP.id===id) rspRender(); if(profOpen) renderProfile(); }
+function rnpFileIn(){ var i = $("rnpFile"); if(!i){ i = document.createElement("input"); i.type = "file"; i.id = "rnpFile"; i.hidden = true; i.accept = ".csv,.json,.geojson,.kml,.gpx,.txt,text/csv,application/json,application/geo+json,application/vnd.google-earth.kml+xml,application/gpx+xml";
+    i.addEventListener("change", function(){ var f = i.files && i.files[0]; try { i.value = ""; } catch(e){} if(!f || !RN || !RN.plId) return;
+      f.text().then(function(txt){ var r = ziParse(f.name, txt); if(r.err){ toast(r.err, false); return; } r.items.forEach(function(it){ it.dup = 0; it.on = it.st==="ok" || it.st==="find"; }); rnpPrevStart(r.items, r.src); }); });
+    document.body.appendChild(i); } return i; }
+
+function rnpAct(a, el){ var id = el && el.getAttribute("data-trip"), v = el ? el.getAttribute("data-v") : "", i = el ? +el.getAttribute("data-i") : -1;
+  switch(a){
+    case "rnpedit": rnpEdit(id, v); return true;
+    case "rnrate": rnpRateOpen(id || (RN && RN.rateId), v || ""); return true;
+    case "rnratev": if(!RN) return true; var tx = $("rnTip"); if(tx) RN.rt = tx.value; RN.rv = RN.rv===+v ? 0 : +v; rnRender(); return true;
+    case "rnrateok": if(RN) rnpRateNext(false); return true;
+    case "rnrateskip": if(RN) rnpRateNext(true); return true;
+    case "rnplopen": rnpPlOpen(id); return true;
+    case "rnpladd": rnpAddHit(i); return true;
+    case "rnpltx": if(!RN) return true; var tx2 = $("rnpTx"); if(tx2) RN.ptx = tx2.value; rnpPrevStart(rnpTxItems(RN.ptx), ""); return true;
+    case "rnplfile": rnpFileIn().click(); return true;
+    case "rnpltog": var it = RN && RN.pl && RN.pl.items[i]; if(it && it.st==="ok" && !it.dup){ it.on = !it.on; rnRender(); } return true;
+    case "rnplsave": rnpPlSave(); return true;
+    case "rnplback": if(RN){ RN.pl = null; RN.step = "pl"; rnRender(); } return true;
+    case "rntavigap": toast("Kommt bald: Tavi schaut, was der Reise noch fehlt, und fragt nach – du bestätigst.", false); return true;
+  }
   return false; }
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
@@ -32683,7 +32900,7 @@ document.addEventListener("click", function(e){
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
     case "pfview": lsSet("rp-pfview", segFlip(t, pfView(), "tl", "grid")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
-    case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": case "rnphopen": case "rnphtg": case "rnphok": case "rnphback": rnAct(act, t); break;
+    case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": case "rnphopen": case "rnphtg": case "rnphok": case "rnphback": case "rnpedit": case "rnrate": case "rnratev": case "rnrateok": case "rnrateskip": case "rnplopen": case "rnpladd": case "rnpltx": case "rnplfile": case "rnpltog": case "rnplsave": case "rnplback": case "rntavigap": rnAct(act, t); break;
     case "wmselx": wmSel(""); break;
     case "pfwselx": pfwSel(""); break;
     case "pfwgo": var pwg = PFWG[+t.getAttribute("data-i")]; if(pwg && PFO){ pfwSel(""); pfoGo(pwg.n); } break;
