@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (15)
+## Zu testen am iPhone (14)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -21,17 +21,17 @@ _nichts_
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Suchfeld unter „Chats“ findet Name, Gruppe, Mitglied und Nachrichten; Treffer springt zur Nachricht · v633
 - [3D-Ansicht sperren (Schloss)](zu-testen/2026-12-08-3d-ansicht-sperren-schloss.md) – Schloss im Karten-Menü – Karte kippt nie (Zoom, zwei Finger, Navigation) · v891
 - [Chat nach App-Wechsel verschoben](zu-testen/2026-12-08-chat-nach-app-wechsel-verschoben.md) – Home-Bildschirm-App, Chat offen, App wechseln und zurück – nichts verschoben, Ränder stimmen · v886
-- [Eigenes Profil wie fremdes Profil](zu-testen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – Zahlen, Kapseln, Reisepass, Umschalter Zeitleiste/Kacheln · v814
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 
 ## In Arbeit (0)
 
 _nichts_
 
-## Als Nächstes (11, in dieser Reihenfolge)
+## Als Nächstes (12, in dieser Reihenfolge)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
+- [Eigenes Profil wie fremdes Profil](offen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – nicht ok: 2026-12-10 – Tippt man die Kapsel „Ziele“ an, rutschen alle Kapseln leicht nach oben, vermutlich weil das Feld „Link oder Name einfügen“ mit erscheint. Kapseln sollen stehen bleiben. Zahlen (linksbündige Beschriftung ist richtig so) und Umschalter Zeitleiste/Kacheln passen; Schiebeschalter-Wunsch separat in offen/2026-12-10-modus-umschalter-als-schiebeschalter.md.
 - [Standort mit Freunden teilen](offen/2026-12-08-standort-mit-freunden-teilen.md) – nicht ok: 2026-12-10 – Ferdinand und ein Freund haben den Standort gegenseitig geteilt, sehen sich aber gegenseitig nicht. Stufe: „Genau“. Weder auf der Karte noch auf dem Globus sichtbar.
 - [Zwischen den Hauptseiten wischen](offen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – nicht ok: 2026-12-10 – Beim Wischen zwischen den Hauptseiten erscheint eine Fehlermeldung, nicht nur Chat → Lupe, auch an anderen Stellen. Laut Ferdinand nur beim Wechsel von der linken zur rechten Seite, nie von rechts nach links. Hängt vermutlich mit „Effekte der App“ zusammen. Thread: Ferdinand zuerst fragen, wo genau – er schickt Screenshots in den Chat.
 - [Effekte der App (Runden 1–6)](offen/2026-12-09-effekte-der-app-runden-1-6.md) – nicht ok: 2026-12-10 – Einiges unstimmig. Beispiel: Vom Chat nach links zur Seite mit der Lupe wischen zeigt eine Fehlermeldung. Thread: Ferdinand zuerst fragen, was genau nicht passt – er schickt Screenshots in den Chat.
