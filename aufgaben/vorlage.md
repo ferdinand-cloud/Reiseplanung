@@ -12,5 +12,6 @@ Version: –
 ## Protokoll
 
 - Übernommen: –
+- Entschieden: – (Datum – Ferdinands Wahl, je Entscheidung eine Zeile)
 - Fertig gebaut: – (Datum · App-Version · Commit)
 - Getestet ok: –

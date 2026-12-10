@@ -3,6 +3,10 @@
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten._
 App-Version bei der letzten Aktualisierung: **v1059**
 
+## Wartet auf dich (0)
+
+_nichts – keine Entscheidung offen_
+
 ## Wo die App steht
 
 **Yovamo**: Reiseplanung + soziales Netzwerk + guter Chat, alle drei gleich wichtig. Ziel ist eine große Plattform. Die Web-App (Home-Bildschirm-App am iPhone, Firebase) ist der Prototyp, eine native SwiftUI-App wird später das Produkt (gleiches Firebase).

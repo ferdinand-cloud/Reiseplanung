@@ -37,6 +37,7 @@ const link = (a) => `[${a.titel}](${a.ordner}/${encodeURI(a.f)})`;
 const thr = (a) => (/^https?:\/\//.test(a.thread) ? ` · [Thread](${a.thread})` : "");
 const liste = (arr, fn, leer) => (arr.length ? arr.map(fn).join("\n") : `_${leer}_`);
 
+const wartet = dateien("wartet-auf-dich");
 const offen = dateien("offen");
 const arbeit = dateien("in-arbeit");
 const testen = dateien("zu-testen");
@@ -51,6 +52,10 @@ const md = `# Projektstand
 
 _Automatisch erzeugt aus den Ordnern in \`aufgaben/\` (tools/stand.mjs) – nicht von Hand bearbeiten._
 App-Version bei der letzten Aktualisierung: **${version || "?"}**
+
+## Wartet auf dich (${wartet.length})
+
+${liste(wartet, (a) => `- ${link(a)}${a.stand ? ` – ${a.stand}` : ""}${thr(a)}`, "nichts – keine Entscheidung offen")}
 
 ## Wo die App steht
 
@@ -78,4 +83,4 @@ ${liste(spaeter, (a) => `- ${link(a)}`, "nichts")}
 `;
 
 writeFileSync(join(A, "STAND.md"), md);
-console.log(`aufgaben/STAND.md: ${arbeit.length} in Arbeit, ${testen.length} zu testen, ${erledigt.length} erledigt, ${offen.length} offen, ${spaeter.length} später`);
+console.log(`aufgaben/STAND.md: ${wartet.length} wartet auf dich, ${arbeit.length} in Arbeit, ${testen.length} zu testen, ${erledigt.length} erledigt, ${offen.length} offen, ${spaeter.length} später`);

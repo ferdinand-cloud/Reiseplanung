@@ -10,12 +10,13 @@ Ferdinand legt Aufträge hier ab, meist über Claude im Sprachchat. Der Projektk
 | Ordner | Bedeutung |
 | --- | --- |
 | `offen/` | Dran, noch nicht begonnen. Reihenfolge = Dateiname |
-| `in-arbeit/` | Ein Thread baut daran oder wartet auf Ferdinands Antwort/Auswahl |
+| `wartet-auf-dich/` | Ferdinand muss etwas entscheiden oder auswählen (steht in `STAND.md` ganz oben) |
+| `in-arbeit/` | Ein Thread baut daran |
 | `zu-testen/` | Fertig gebaut und live, wartet auf Ferdinands Test am iPhone |
 | `erledigt/` | Von Ferdinand getestet (oder ohne Test abgeschlossen, siehe unten) |
 | `spaeter/` | Bewusst zurückgestellt, nicht dran |
 
-Weg: `offen → in-arbeit → zu-testen → erledigt`; `spaeter` ↔ `offen` jederzeit.
+Weg: `offen → in-arbeit → zu-testen → erledigt`; `in-arbeit` ↔ `wartet-auf-dich` so oft wie nötig; `spaeter` ↔ `offen` jederzeit.
 Verschoben wird immer mit `git mv` (Geschichte bleibt erhalten). Aufgaben werden nie gelöscht.
 
 ## Dateiname und Reihenfolge
@@ -37,10 +38,13 @@ Siehe `vorlage.md`. Oben stehen die Kopfzeilen (`Stand:`, `Thread:`, `Version:`)
 3. Zurückgegebene Aufgaben (Test nicht ok) gehen bevorzugt an den Thread, der sie gebaut hat (`Thread:`).
 4. Neue Aufträge, die im Projektchat entstehen, bekommen ebenfalls eine Datei in `offen/` (bzw. gleich `in-arbeit/`). Sonst fehlt die Arbeit im Stand.
 5. Testet Ferdinand im Projektchat, trägt der Koordinator (oder der Thread) das Ergebnis wie der Sprachchat ein (siehe unten).
+6. Bei jedem Blick in die Aufgaben auch `in-arbeit/` auf `Stand: Entschieden …` prüfen (Entscheidung kam über den Sprachchat) und die Aufgabe an denselben Thread geben (`Thread:`).
 
 **Thread (baut)**
 1. Erster Commit: Datei `offen/ → in-arbeit/`, `Thread:` (Link) und `Übernommen:` eintragen.
 2. Während der Arbeit `Stand:` aktuell halten und Wichtiges ins Protokoll (Rückfragen, Entscheidungen Ferdinands mit Datum).
+   - Braucht der Thread eine Entscheidung oder Auswahl von Ferdinand: wie bisher im Thread fragen (Entscheidungskarte) **und** die Datei `in-arbeit/ → wartet-auf-dich/` schieben. `Stand:` sagt kurz, was zu entscheiden ist und wo die Vorschläge liegen („Bitte Entwurf A, B oder C wählen – Bilder in projekt-dateien/xyz/“). Der Thread arbeitet am empfohlenen Weg weiter, wo das möglich ist.
+   - Antwortet Ferdinand im Thread: Wahl ins Protokoll (`Entschieden: Datum – …`), Datei zurück nach `in-arbeit/`.
 3. Fertig gebaut und live geprüft: im **selben Commit wie der Code** `Version:`, `Fertig gebaut:` (Datum · App-Version · Commit) und eine Zeile, was umgesetzt wurde bzw. bewusst nicht. Datei `in-arbeit/ → zu-testen/`.
 4. Gibt es am iPhone nichts zu prüfen (Dokumente, Analysen, Regeln, Werkzeuge): direkt nach `erledigt/` mit Vermerk „ohne iPhone-Test“.
 5. Teile, die nicht umgesetzt oder verschoben werden: im Protokoll vermerken und Ferdinand fragen, ob daraus eine neue Datei in `offen/` oder `spaeter/` wird.
@@ -49,7 +53,8 @@ Siehe `vorlage.md`. Oben stehen die Kopfzeilen (`Stand:`, `Thread:`, `Version:`)
 - Neue Aufgabe: Datei nach `vorlage.md` in `offen/`, Zurückgestelltes direkt in `spaeter/`.
 - Test ok: Datei `zu-testen/ → erledigt/`, Protokoll `Getestet ok: Datum`.
 - Test nicht ok: dieselbe Datei `zu-testen/ → offen/` (Name bleibt, steht damit weit vorn), `Stand:` „Test nicht ok: …“ und im Protokoll `Test nicht ok: Datum – was nicht passt`. Thread und ursprünglicher Auftrag stehen bereits in der Datei.
-- Überblick: `STAND.md` lesen, Details in der jeweiligen Aufgabendatei.
+- Entscheidung zu einer Aufgabe in `wartet-auf-dich/`: Wahl ins Protokoll (`Entschieden: Datum – …`), `Stand:` „Entschieden: … – an Thread geben“, Datei zurück nach `in-arbeit/`. Ferdinand danach im Projektchat kurz „Schau in die Aufgaben“ sagen lassen, damit der Koordinator den Thread weckt (von selbst merkt das niemand).
+- Überblick: `STAND.md` lesen (ganz oben: was auf Ferdinand wartet), Details in der jeweiligen Aufgabendatei.
 
 ## Parallele Arbeit
 
