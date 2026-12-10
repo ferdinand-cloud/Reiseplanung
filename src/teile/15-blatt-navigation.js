@@ -23,8 +23,8 @@ function applySheet(){
   var vt = m ? (off < parseFloat(m[1]) ? -SHEETV : SHEETV) : 0; SHEETV = 0;
   // gleiche Stelle (d = 0, z. B. zweiter Abgleich direkt nach setSheet): laufende Fahrt nicht auf die CSS-Grundwerte (.28 s) zurücksetzen – sonst fuhren
   // Suche/Gemerkt/Plan beim Öffnen aus der Kartenansicht nicht mit Einheitstempo und Apple-Kurve (gefunden 09.12. beim Neubau der Suche)
-  if(d || !m){ sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
-  sheet.style.transitionTimingFunction = d ? EASE.sheet : ""; }
+  if(d || !m){ sheet.style.transitionDuration = d ? fxFling(d, vt).toFixed(3)+"s" : "";
+  sheet.style.transitionTimingFunction = d ? fxEase(d, vt) : ""; }   // Feder wie Apple Karten (10.12.2026)
   sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
   // --kvkb: Tastatur über dem Blatt in der Kartenansicht (09-profil upd). Mit Tastatur reicht der Inhalt bis direkt an sie heran (kein Home-Balken-Abstand, IMG_3358 – wie früher die Suche)
   var pb = "calc("+off+"px + max(28px + var(--sab), var(--kvkb,0px)))";

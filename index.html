@@ -130,7 +130,7 @@ button{cursor:pointer}
 
 /* Blatt */
 .sheet{position:fixed;left:0;right:0;bottom:0;height:92%;z-index:16;background:var(--sheet);border-radius:18px 18px 0 0;box-shadow:0 -4px 22px var(--scrim);display:flex;flex-direction:column;transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
-.sheet.dragging{transition:none}
+.sheet.dragging{transition:none !important}   /* beim Ziehen nie nachlaufen – auch nicht über body.k2e .sheet{transition-property} (Feder 10.12.2026) */
 .grab{touch-action:none;padding:8px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));cursor:grab}
 .handle{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px;position:relative}
 .handle::before{content:"";position:absolute;left:-40px;right:-40px;top:-10px;bottom:-8px}
@@ -6710,6 +6710,8 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #jPop.jpsh .jp-grid{display:grid;gap:6px;height:198px}
 #jPop.jpsh .jp-grid.g1{grid-template-columns:1fr}
 #jPop.jpsh .jp-grid.g2{grid-template-columns:1fr 1fr}
+/* Fotos nur NEBENEINANDER, nie als Streifen untereinander (Ferdinand 10.12.2026, IMG_3411) */
+#jPop.jpsh .jp-grid.g3{grid-template-columns:1fr 1fr 1fr}
 #jPop.jpsh .jp-grid > button{position:relative;display:block;width:100%;height:100%;min-height:0;padding:0;margin:0;border:0;border-radius:14px;overflow:hidden;background:var(--jf)}
 #jPop.jpsh .jp-grid img{width:100%;height:100%;object-fit:cover;display:block}
 #jPop.jpsh .jp-grid > button > i{position:absolute;top:6px;left:6px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff}
@@ -9080,11 +9082,21 @@ var FX = (function(){
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
    Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s; 08.12.2026 nochmals 25 % schneller (Ferdinand) → 1050 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
 var UPV = 1050, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+/* FAHRPROFIL WIE APPLE KARTEN (Ferdinand 10.12.2026, ersetzt 1050 px/s): Bereiche von unten (und der Bereich von oben) fahren mit einer Feder
+   ohne Nachschwingen (kritisch gedämpft, Ansprechzeit UPSPR.r), fast gleiche Dauer (UPSPR.T) egal wie weit, weicher Start, langer sanfter Auslauf.
+   Beim Loslassen übernimmt die Feder das Fingertempo (upEase(v) mit v = Anteil der Reststrecke je Sekunde), höchstens so viel, dass nichts überschießt.
+   Als CSS-Kurve linear(…) (Safari ab 17.2); ohne Unterstützung bleibt die Apple-Kurve. */
+var UPSPR = {r:.55, T:.65}, UPLIN = (function(){ try { return !!(window.CSS && CSS.supports("transition-timing-function", "linear(0, 1)")); } catch(e){ return false; } })();
+function upEase(vf){ if(!UPLIN) return "cubic-bezier(.32,.72,0,1)"; var w = 2 * Math.PI / UPSPR.r, v = Math.max(0, Math.min(+vf || 0, w)), T = UPSPR.T, N = 26, pts = [];
+  var x = function(t){ return 1 - (1 + (w - v) * t) * Math.exp(-w * t); }, xe = x(T);
+  for(var i = 0; i <= N; i++){ var u = i / N, tt = T * u * u; pts.push((x(tt) / xe).toFixed(4)+" "+(u * u * 100).toFixed(2)+"%"); }   // dichter am Anfang (dort ändert sich am meisten)
+  return "linear("+pts.join(", ")+")"; }
+function upDur(){ return UPSPR.T; }
 /* Nachgeschärft 09.12. (Zucken): Dauer und Apple-Kurve schon setzen, bevor das erste Bild gemalt ist – dann läuft der Bereich von Anfang an
    gleichmäßig statt im ersten Bild mit der steilen CSS-Kurve vorzuschnellen und danach umzuschalten. */
 function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; var f = UPANIM[getComputedStyle(el).animationName]; if(f!==1) return; var h = el.offsetHeight; if(!(h > 0)) return;
-  el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, h/UPV)).toFixed(3)+"s", "important");
-  el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important"); }
+  el.style.setProperty("animation-duration", upDur().toFixed(3)+"s", "important");
+  el.style.setProperty("animation-timing-function", upEase(0), "important"); }
 /* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
 function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); clearTimeout(el.__shi);
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
@@ -9112,10 +9124,10 @@ document.addEventListener("animationstart", function(e){
     // Bereich im zweiten Bild zurück- oder vorspringen. Darum die laufende Stelle merken und nach dem Umstellen genau dort weiterfahren.
     var an = null; try { an = el.getAnimations().filter(function(a){ return a.animationName===nm; })[0] || null; } catch(err){}
     var tm0 = an && an.effect ? an.effect.getComputedTiming() : null, d0 = tm0 ? +tm0.duration : 0, c0 = an ? +an.currentTime : 0, b0 = an ? bzOf(an.effect.getTiming().easing==="linear" ? getComputedStyle(el).animationTimingFunction : an.effect.getTiming().easing) : null;
-    var dur = Math.max(.18, Math.min(1.4, f*h/UPV));
+    var dur = f===1 ? upDur() : Math.max(.18, Math.min(1.4, f*h/UPV));
     el.style.setProperty("animation-duration", dur.toFixed(3)+"s", "important");
     // Effekte (09.12.2026): ganz von unten immer mit der Apple-Kurve – schnell los, weich ankommen, nie über die Unterkante federn
-    if(f===1) el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important");
+    if(f===1) el.style.setProperty("animation-timing-function", upEase(0), "important");
     if(an && d0 > 0 && c0 > 0 && c0 < d0){ try { getComputedStyle(el).animationDuration;
       var b1 = f===1 ? [.32,.72,0,1] : bzOf(getComputedStyle(el).animationTimingFunction), y = b0 ? bzAt(b0, c0/d0) : c0/d0, x1 = b1 ? bzInv(b1, y) : c0/d0;
       an.currentTime = x1 * dur * 1000; } catch(err){} } })(0);
@@ -18036,11 +18048,17 @@ function pfoMap(){ var el = $("pfoMap"), L = (PFO.items||[]).filter(function(r){
   } catch(e){ el.remove(); } }
 // Ort antippen (Ferdinand 10.12.2026): Ortskarte in Stufe Mittel über der Profilseite – man bleibt auf dem Profil, keine Kartenansicht.
 // Fotos stehen in der Karte (Antippen = Vollbild wie bisher), × / Wegwischen / Tipp daneben schließt nur die Karte.
+// Ort aus einer eigenen Reise (auch als Mitreisende): dieselbe Ortskarte wie auf der Karte (Ferdinand 10.12.2026, IMG_3409/3410)
+function pfoOwn(r){ var k = String((r && r.id) || ""); if(!k) return null; var hit = null;
+  Object.keys(S.trips).some(function(tid){ var c = tid.replace(/[^A-Za-z0-9_-]/g, ""), t = S.trips[tid], pid = c && k.indexOf(c+"_")===0 ? k.slice(c.length+1) : "";
+    if(pid && t && t.places && t.places[pid]){ hit = {tid:tid, pid:pid}; return true; } return false; }); return hit; }
 function pfoItem(k){ var r = DC.byKey[k]; if(!r) return;
+  var own = pfoOwn(r);
+  if(own){ if(own.tid!==S.cur) tripSwitch(own.tid); document.body.classList.add("pfcard"); select(own.pid); return; }
   poiSel = {n:r.n, cls:"", sub:"", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || "", rk:k, ph:(r.photos || []).slice()};
   document.body.classList.add("pfcard"); sel = null; select("poi"); }
 // Karte über dem Profil schließen (Profil zu, Seitenwechsel)
-function pfCardOff(){ if(!document.body.classList.contains("pfcard")) return; document.body.classList.remove("pfcard"); if(sel==="poi"){ sel = null; poiSel = null; renderCard(); } }
+function pfCardOff(){ if(!document.body.classList.contains("pfcard")) return; document.body.classList.remove("pfcard"); if(sel){ if(jp && !$("jPop").hidden) closeJPop(); sel = null; poiSel = null; renderCard(); } }
 // Tipp auf das Profil daneben schließt nur die Karte (BEWEGUNG.md Block 4 Nr. 3)
 document.addEventListener("click", function(e){ if(!document.body.classList.contains("pfcard") || !e.target.closest || !e.target.closest("#profView,#pfoView")) return;
   var c = $("card"); if(!c || c.hidden) return; e.stopPropagation(); e.preventDefault(); wegAct(c, "close"); }, true);
@@ -25161,7 +25179,7 @@ function renderCardBt(){ var el = $("card"); if(!el || el.hidden) return;
   w.className = ch ? "cbt" : "ctop"; if(ch) ch.appendChild(w); else el.insertBefore(w, el.firstChild); bs.sort(function(a, b){ return (a.classList.contains("x") ? 1 : 0) - (b.classList.contains("x") ? 1 : 0); }).forEach(function(b){ w.appendChild(b); }); } // Stift/Auge links, × rechts
 function renderCardIn(){
   var el = $("card");
-  if(sel!=="poi") document.body.classList.remove("pfcard");   // Karte über dem Profil (09b) ist zu
+  if(!sel) document.body.classList.remove("pfcard");   // Karte über dem Profil (09b) ist zu
   if(!sel){ var was = !el.hidden; el.hidden = true; if(was) placeFloating(); return; }
   if(sel==="poi" && poiSel){ el.innerHTML = poiCard(); el.hidden = false; placeFloating(); return; }
   if(sel.indexOf("cb:")===0){ el.innerHTML = cbCard(sel.slice(3)); el.hidden = false; placeFloating(); return; }
@@ -25391,8 +25409,8 @@ function applySheet(){
   var vt = m ? (off < parseFloat(m[1]) ? -SHEETV : SHEETV) : 0; SHEETV = 0;
   // gleiche Stelle (d = 0, z. B. zweiter Abgleich direkt nach setSheet): laufende Fahrt nicht auf die CSS-Grundwerte (.28 s) zurücksetzen – sonst fuhren
   // Suche/Gemerkt/Plan beim Öffnen aus der Kartenansicht nicht mit Einheitstempo und Apple-Kurve (gefunden 09.12. beim Neubau der Suche)
-  if(d || !m){ sheet.style.transitionDuration = d ? fxFling(d, vt, Math.max(.18, Math.min(1.2, d/UPV))).toFixed(3)+"s" : "";
-  sheet.style.transitionTimingFunction = d ? EASE.sheet : ""; }
+  if(d || !m){ sheet.style.transitionDuration = d ? fxFling(d, vt).toFixed(3)+"s" : "";
+  sheet.style.transitionTimingFunction = d ? fxEase(d, vt) : ""; }   // Feder wie Apple Karten (10.12.2026)
   sheet.style.transform = "translate3d(0,"+off+"px,0)"; sheetClip(off);
   // --kvkb: Tastatur über dem Blatt in der Kartenansicht (09-profil upd). Mit Tastatur reicht der Inhalt bis direkt an sie heran (kein Home-Balken-Abstand, IMG_3358 – wie früher die Suche)
   var pb = "calc("+off+"px + max(28px + var(--sab), var(--kvkb,0px)))";
@@ -26561,7 +26579,7 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
       if(!off || reduceMotion){ ctrlFollow(el, null); return; }
       el.style.setProperty("transition", "none", "important"); el.style.setProperty("transform", "translateY("+off+"px)", "important"); el.offsetHeight;
       ctrlFollow(el, off); $("ctrl").offsetHeight;
-      var du = fxFling(off, -v), tr = "transform "+du.toFixed(3)+"s "+EASE.sheet;   // Einrasten mit Schwung (R6-9)
+      var du = fxFling(off, -v), tr = "transform "+du.toFixed(3)+"s "+fxEase(off, -v);   // Einrasten mit Schwung (R6-9)
       el.style.setProperty("transition", tr, "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, tr);
       setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, du * 1000 + 80); return; }
     var mh = shut && w.mini && !(w.isMini && w.isMini(el)) ? w.mini(el) : 0;
@@ -26569,8 +26587,9 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
       var off2 = g.h - mh, d2 = fxFling(off2 - g.dy, v), dn2 = false;
       var fin2 = function(){ if(dn2) return; dn2 = true; w.setMini(el, true); clear(el, dim); };
       if(!d2){ fin2(); return; }
-      el.style.setProperty("transition", "transform "+d2.toFixed(3)+"s "+EASE.sheet, "important");
-      el.style.setProperty("transform", "translateY("+off2+"px)", "important"); ctrlFollow(el, off2, "transform "+d2.toFixed(3)+"s "+EASE.sheet);
+      var e2 = fxEase(off2 - g.dy, v);
+      el.style.setProperty("transition", "transform "+d2.toFixed(3)+"s "+e2, "important");
+      el.style.setProperty("transform", "translateY("+off2+"px)", "important"); ctrlFollow(el, off2, "transform "+d2.toFixed(3)+"s "+e2);
       el.addEventListener("transitionend", function te2(e){ if(e.target===el){ el.removeEventListener("transitionend", te2); fin2(); } });
       setTimeout(fin2, d2 * 1000 + 80); return; }
     if(shut){
@@ -26582,18 +26601,19 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
         // (Ferdinand 09.12.2026: „springt erst wieder nach oben und schließt sich danach“)
         var still = function(){ return el.isConnected && !el.hidden && el.getClientRects().length && !el.closest("[hidden]"); }, t0 = Date.now();
         (function wait(){ if(!still()){ clear(el, dim); return; } if(Date.now() - t0 < 700){ setTimeout(wait, 40); return; }
-          el.style.setProperty("transition", "transform .32s cubic-bezier(.32,.72,0,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); if(dim) dim.style.opacity = "";
-          ctrlFollow(el, 0, "transform .32s cubic-bezier(.32,.72,0,1)"); setTimeout(function(){ clear(el, dim); }, 340); })(); };
+          el.style.setProperty("transition", "transform "+upDur()+"s "+upEase(0), "important"); el.style.setProperty("transform", "translateY(0px)", "important"); if(dim) dim.style.opacity = "";
+          ctrlFollow(el, 0, "transform "+upDur()+"s "+upEase(0)); setTimeout(function(){ clear(el, dim); }, upDur() * 1000 + 20); })(); };
       if(!dur){ fin(); return; }
-      el.style.setProperty("transition", "transform "+dur.toFixed(3)+"s "+EASE.sheet, "important");
-      el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important"); ctrlFollow(el, g.h + 12, "transform "+dur.toFixed(3)+"s "+EASE.sheet);
+      var e3 = fxEase(rest, v);
+      el.style.setProperty("transition", "transform "+dur.toFixed(3)+"s "+e3, "important");
+      el.style.setProperty("transform", "translateY("+(g.h + 12)+"px)", "important"); ctrlFollow(el, g.h + 12, "transform "+dur.toFixed(3)+"s "+e3);
       if(dim){ dim.style.transition = "opacity "+dur.toFixed(3)+"s linear"; dim.style.opacity = "0"; }
       el.addEventListener("transitionend", function te(e){ if(e.target===el){ el.removeEventListener("transitionend", te); fin(); } });
       setTimeout(fin, dur * 1000 + 80);
     } else {
-      el.style.setProperty("transition", "transform .32s cubic-bezier(.32,.72,0,1)", "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform .32s cubic-bezier(.32,.72,0,1)");
+      el.style.setProperty("transition", "transform "+upDur()+"s "+upEase(0), "important"); el.style.setProperty("transform", "translateY(0px)", "important"); ctrlFollow(el, 0, "transform "+upDur()+"s "+upEase(0));
       if(dim){ dim.style.transition = "opacity .3s"; dim.style.opacity = ""; }
-      setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, 340);
+      setTimeout(function(){ if(!G || G.el!==el) clear(el, dim); }, upDur() * 1000 + 20);
     }
   }
   document.addEventListener("touchstart", function(e){ if(e.touches.length!==1){ G = null; return; } var p = e.touches[0]; begin(e.target, p.clientX, p.clientY, false); }, {capture:true, passive:true});
@@ -26708,9 +26728,9 @@ function ogMove(p){ if(!OG) return; ogSet(p < 0 ? 0 : p > 1 ? 1 : p); }
 function ogEnd(v){ if(!OG) return; var p = OG.p, to = v < -WISCH.flick ? 1 : v > WISCH.flick ? 0 : p >= .5 ? 1 : 0; ogTo(to, to===1 ? -v : v); }
 function ogTo(to, v){ if(!OG) return; var o = OG, p0 = o.p, du = fxFling(Math.abs(to - p0) * ogDist(), v || 0);
   if(!du || Math.abs(to - p0) < .002){ ogDone(to); return; }
-  var N = 10, steps = []; for(var i = 0; i <= N; i++) steps.push(ogStyles(p0 + (to - p0) * i / N));
+  var ez = fxEase(Math.abs(to - p0) * ogDist(), v || 0), N = 10, steps = []; for(var i = 0; i <= N; i++) steps.push(ogStyles(p0 + (to - p0) * i / N));
   var A = []; steps[0].forEach(function(s, j){ var kf = steps.map(function(st, i){ var f = {offset:i / N}; if(st[j][1]!==null) f.transform = st[j][1]; if(st[j][2]!==null) f.opacity = String(st[j][2]); return f; });
-    try { A.push(s[0].animate(kf, {duration:du * 1000, easing:EASE.sheet, fill:"forwards"})); } catch(e){} });
+    try { A.push(s[0].animate(kf, {duration:du * 1000, easing:ez, fill:"forwards"})); } catch(e){} });
   ogSet(to); o.anim = A; var done = false, fin = function(){ if(done) return; done = true; ogDone(to); };
   if(A.length) A[0].finished.then(fin, fin); setTimeout(fin, du * 1000 + 120); }
 function ogClean(keepPop){ var o = OG; if(!o) return;
@@ -33327,7 +33347,7 @@ function kvRideOn(){ return !!KVRIDE && (performance.now() < KVRIDE.end || !!kvR
 function kvRideAnim(el, dy){ if(!KVRIDE || Math.abs(dy) < 1 || !el.animate) return;
   // über „translate“, nicht „transform“: die Kapsel ist per transform:translateX(-50%) mittig – ein transform-Keyframe ersetzte das,
   // sie fuhr rechtsbündig mit und sprang am Ende in die Mitte (Ferdinand 09.12.2026 20:57, v983–v991)
-  var a = el.animate([{translate:"0 "+dy.toFixed(1)+"px"}, {translate:"0 0"}], {duration:KVRIDE.dur*1000, easing:EASE.sheet});
+  var a = el.animate([{translate:"0 "+dy.toFixed(1)+"px"}, {translate:"0 0"}], {duration:KVRIDE.dur*1000, easing:($("sheet") && $("sheet").style.transitionTimingFunction) || EASE.sheet});   // gleiche Kurve wie der Bereich (Feder, 10.12.)
   el._ra = a; var R = KVRIDE, tr = kvRideTr();   // gleiche Startzeit wie die Fahrt des Bereichs
   if(tr && tr.ready) tr.ready.then(function(){ try { if(tr.startTime!=null){ R.end = Math.max(R.end, tr.startTime + R.dur*1000 + 40); if(a.playState==="running") a.startTime = tr.startTime; } } catch(e){} }, function(){}); }
 (function(){ var a0 = applySheet; applySheet = function(){ var r = a0.apply(this, arguments);
@@ -33625,7 +33645,7 @@ function kvMaxTop(){ var t = $("kvTop"), s = $("kvSel"), tb = t && t.offsetHeigh
 function kvCapSync(){ var on = kvCapOn(), bc = document.body.classList; if(bc.contains("kvcap")!==on) bc.toggle("kvcap", on);
   // Suche und Blatt mit derselben Bildschirmhöhe rechnen (iPhone: 100dvh ≠ innerHeight → Suche saß 3 pt höher als Gemerkt/Plan)
   var vh = on ? window.innerHeight+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvh")!==vh){ if(vh) document.documentElement.style.setProperty("--kvh", vh); else document.documentElement.style.removeProperty("--kvh"); }
-  var hd = on ? Math.max(.15, Math.min(.6, (window.innerHeight*.5 - kvMaxTop()) / UPV)).toFixed(3)+"s" : ""; if(document.documentElement.style.getPropertyValue("--kvhd")!==hd){ if(hd) document.documentElement.style.setProperty("--kvhd", hd); else document.documentElement.style.removeProperty("--kvhd"); } // Suche halbhoch ⇄ hoch mit Einheitsgeschwindigkeit
+  var hd = on ? upDur().toFixed(3)+"s" : ""; if(document.documentElement.style.getPropertyValue("--kvhd")!==hd){ if(hd) document.documentElement.style.setProperty("--kvhd", hd); else document.documentElement.style.removeProperty("--kvhd"); } // Suche halbhoch ⇄ hoch mit Einheitsgeschwindigkeit
   var v = on ? kvMaxTop()+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvmt")!==v){ if(v) document.documentElement.style.setProperty("--kvmt", v); else document.documentElement.style.removeProperty("--kvmt"); } }
 // Suche: wer ins Feld tippt, bekommt die hohe Stufe – und behält sie bis zum Schließen (kein Springen beim Antippen von Filtern danach)
 // Gemerkt/Plan genauso (Ferdinand 09.12.2026): Feld antippen = hohe Stufe; vorher sprang das Blatt bei Tastatur ganz nach oben unter die Statusleiste (kb-sheet)
@@ -34194,7 +34214,9 @@ chShowPl = fxToMap(chShowPl); lsGoMap = fxToMap(lsGoMap);
 
 /* ---------- Einrasten mit Schwung (R6-9): übernimmt das Fingertempo beim Loslassen und bremst weich an der Stufe (Apple-Kurve, kein Nachschwingen).
    dist = Reststrecke (px), v = Tempo in Zielrichtung (px/ms), base = Regel-Dauer (s, sonst 1050 px/s). Anfangstempo der Apple-Kurve = 2,25 × Strecke/Dauer. ---------- */
-function fxFling(dist, v, base){ dist = Math.abs(dist || 0); if(reduceMotion) return 0;
+// Feder wie Apple Karten (10.12.2026): ohne eigene Regel-Dauer gilt die Federdauer; das Fingertempo steckt in der Kurve (fxEase)
+function fxEase(dist, v){ dist = Math.abs(dist || 0); return upEase(v > 0 && dist > 0 ? v * 1000 / dist : 0); }
+function fxFling(dist, v, base){ dist = Math.abs(dist || 0); if(reduceMotion) return 0; if(base == null) return upDur();
   var d = base != null ? base : Math.max(.12, Math.min(1.4, dist / UPV));
   if(v > .25 && dist > 0){ d = Math.max(.16, Math.min(d, dist * 2.25 / v / 1000)); fxLog("fling"); } return d; }
 
@@ -34577,7 +34599,7 @@ ptrAdd({root:function(){ return $("ntView"); }, on:function(){ return ntPage && 
    (Planer · Einstellungen · Reisechat · Ankündigen) und darunter die Darstellung. Auswahl wirkt sofort, kein „Fertig“.
    Bewegung: BEWEGUNG.md Block 2 Nr. 8 (von oben, 1050 px/s, Apple-Kurve, nach oben wegwischen). */
 var FBR = {ctx:"", tab:"", q:"", busy:0};
-var FBV = 1050, FBEASE = "cubic-bezier(.32,.72,0,1)";
+var FBV = 1050, FBEASE = upEase(0);   // Feder wie Apple Karten (10.12.2026)
 function fbName(ctx){
   if(ctx==="dc"){ var tg = dcTgt(); return tg ? dcTgtName(tg) : "Inspiration"; /* nur Reisename wie in der Liste, ohne „Für“ (Ferdinand 09.12.2026) */ }
   var zs = zsOn(); if(zs===BRW) return "Stöbern"; var z = zs && S.trips[zs]; if(z) return z.name || "Ziel";
@@ -34647,7 +34669,7 @@ function fbEls(){
     d.addEventListener("click", function(e){ e.stopPropagation(); fbClose(); });
   }
   return {p:$("fbPanel"), d:$("fbDim")}; }
-function fbDur(h){ return Math.min(1.4, Math.max(.18, h/FBV)); }
+function fbDur(h){ return upDur(); }
 function fbRender(keepScroll){
   var E = fbEls(), p = E.p; if(p.hidden || !FBR.ctx) return;
   var tl = p.querySelector(".fb-tiles"), sl = keepScroll && tl ? tl.scrollLeft : null;
@@ -34709,7 +34731,7 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
     g.p.style.transform = "translate3d(0,"+g.dy+"px,0)"; $("fbDim").style.opacity = String(Math.max(0, 1 + Math.min(0, g.dy)/g.h)); }, {passive:false});
   function end(){ var s = g; g = null; if(!s || !s.on) return; var v = s.dy/Math.max(1, Date.now() - s.t);
     if(s.dy < -s.h/2 || v < -.35) fbClose();
-    else { s.p.style.transition = "transform .35s "+FBEASE; s.p.style.transform = "translate3d(0,0,0)"; $("fbDim").style.transition = "opacity .35s ease"; $("fbDim").style.opacity = "1"; }
+    else { s.p.style.transition = "transform "+upDur()+"s "+FBEASE; s.p.style.transform = "translate3d(0,0,0)"; $("fbDim").style.transition = "opacity .35s ease"; $("fbDim").style.opacity = "1"; }
     var block = function(ev){ if(!s.p.contains(ev.target)) return; ev.stopPropagation(); ev.preventDefault(); document.removeEventListener("click", block, true); };   // nur der Klick aus dem Wischen selbst
     document.addEventListener("click", block, true); setTimeout(function(){ document.removeEventListener("click", block, true); }, 350); }
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);

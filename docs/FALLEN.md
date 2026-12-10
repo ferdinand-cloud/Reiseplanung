@@ -36,6 +36,7 @@
 - **Plus bei offener Tastatur: Panel erscheint erst, wenn die Tastatur ganz weg ist** · *falsch:* Panel sofort fest an seiner Stelle hinter die Tastatur gesetzt (am iPhone erst sichtbar, wenn sie weg ist) · *richtig:* Panel startet unten und fährt los, wenn die Tastatur gut ein Drittel weg ist (`CX.kt`, CHKBT·0,35 = 175 ms, Ferdinand: 30 % früher als halb) · Test „Plus-Panel im Chat …“ 6a · v1014, 175 ms v1015
 - **Freunde-Bereich springt beim Umschalten der Reiter in der Höhe, Griff scrollt weg** · *falsch:* Kartenhöhe `auto` nach Inhalt (Oberkante wandert mit der Listenlänge), Griff als `::before` der scrollenden Karte · *richtig:* feste Höhe, Griff als `::before` des festen Kopfs `.fr-head` → Regel 2 Nr. 10 · Test „Freunde-Bereich (10.12.) …“ · v1006.
 - **Ortskarte Mittel → Groß: Kapsel hinter den Knöpfen bleibt beim Hochziehen bis zum Ende stehen** · *falsch:* Hintergrund per Klasse ausgeschaltet, eine `!important`-Regel der Ortskarte gewann, der Geist blendete, die echte Kapsel blieb · *richtig:* Hintergrund inline mit `!important` aus, Geist weicht schon im ersten Fünftel (`ogStyles`) · Test „Ortskarte Mittel ⇄ Groß …“ · v1016.
+- **Bereich (Suche/Gemerkt/Plan) folgt dem Finger nur halb, läuft beim Ziehen nach** · *falsch:* `.sheet.dragging{transition:none}` wurde von `body.k2e .sheet{transition-property:transform}` überstimmt; mit der Feder (weicher Start) sichtbar · *richtig:* `.sheet.dragging{transition:none !important}` · Test „Regel: Menüs von unten lassen sich nach unten wegwischen …“ · v1017.
 
 ## 3 Seiten von rechts, Zurück, Wischen
 - **Beim Rauswischen aus dem Chat erscheint die Übersicht doppelt** · *falsch:* iOS-Zurück-Geste (wegen `pushState`) lief gleichzeitig mit dem App-Wischen · *richtig:* Rand < 24 px per `preventDefault` abfangen, auch in der Home-Bildschirm-App → Regel 3 Nr. 10 · v938.
@@ -76,6 +77,7 @@
 ## 7 Fotos und Stories
 - **Zoomen im Highlight verzerrt die Seite, App stürzt ab** · *falsch:* Safari-`gesture*` nicht abgefangen, ganze Seite gezoomt · *richtig:* `noPinch(el)`, sehr große Fotos auf 2048 px · v742.
 - **Leiste unten bleibt über dem Foto-Vollbild sichtbar (Foto aus der Ortskarte)** · *falsch:* Leiste bei offenem Bereich von unten (`body.nbo`) auf z-index 130 gehoben, Vollbild (`#pvLayer`) liegt mit 68 darunter · *richtig:* offenes Vollbild aus `NB_FULL` setzt `body.nbh` (Leiste ganz weg) → Regel 7 Nr. 10 · Test „Foto-Vollbild aus der Ortskarte …“ · v997.
+- **Ort-Details (Groß): drei Fotos als breite Streifen untereinander** · *falsch:* `.jp-grid.g3` ohne Spalten-Regel (Raster mit einer Spalte) · *richtig:* Fotos NUR nebeneinander (Ferdinand 10.12.2026: untereinander verboten), g3 = drei Spalten · Test „Profil: Ort aus eigener Reise … Fotos in Groß nur nebeneinander“ · v1017.
 
 ## 8 Laden und Rückmeldung
 - **Zahlen zählen beim Öffnen hoch (Profil-Weltkarte, Reiseseite)** · *falsch:* Zähler beim Öffnen auf „0“ gesetzt, damit sie hochrollen (`ROLLV`, `rollTo`) · *richtig:* Zahl sofort hinschreiben, keine Roll-Animation → Regel 8 Nr. 2 · Test „Regel BEWEGUNG.md Block 8 Nr. 2 …“ · v969
@@ -97,5 +99,6 @@
 - **Unten leerer Balken in der Home-Bildschirm-App** · *falsch:* iOS gibt bei `black-translucent` eine zu kurze Fläche · *richtig:* `html` mindestens bildschirmhoch · v859.
 - **Oben unscharf (Name, Profilbild)** · nicht die App: iOS 26 „scroll pocket“, im Web nicht abschaltbar · Ferdinand akzeptiert (08.12.) · App-Ebenen dagegen abzuschalten war ein Irrweg (v867/v874).
 - **Nach App-Wechsel Chat verschoben, Eingabe auf dem Home-Balken** · *falsch:* iOS meldet Ränder 0 · *richtig:* `saCheck`, `--sab` statt `env()` direkt · v886.
+- **Ort im Profil zeigt eine andere Ortskarte als auf der Karte (nur Route/Mehr, kein Tag, keine Bewertung, kein Details/Stift)** · *falsch:* jeder Profil-Ort als fremder Ort (`poiCard`) gezeigt · *richtig:* Ort aus eigener Reise (`pfoOwn`, Schlüssel Reise_Ort) öffnet `select(pid)` = dieselbe Ortskarte samt Groß; nur fremde Orte als `poiCard` · gleicher Test · v1017.
 - **Kartenknöpfe hinter der Ortskarte** · *falsch:* Lage nur über dem Tagesplan gerechnet · *richtig:* `k2Place` rechnet mit allem, was offen ist · v846.
 - **Glas: Menü darunter scheint durch** · *richtig:* darunterliegenden Inhalt ausblenden, solange der zweite Bereich offen ist (`body.k2sub`).

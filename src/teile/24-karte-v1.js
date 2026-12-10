@@ -170,7 +170,7 @@ function kvRideOn(){ return !!KVRIDE && (performance.now() < KVRIDE.end || !!kvR
 function kvRideAnim(el, dy){ if(!KVRIDE || Math.abs(dy) < 1 || !el.animate) return;
   // über „translate“, nicht „transform“: die Kapsel ist per transform:translateX(-50%) mittig – ein transform-Keyframe ersetzte das,
   // sie fuhr rechtsbündig mit und sprang am Ende in die Mitte (Ferdinand 09.12.2026 20:57, v983–v991)
-  var a = el.animate([{translate:"0 "+dy.toFixed(1)+"px"}, {translate:"0 0"}], {duration:KVRIDE.dur*1000, easing:EASE.sheet});
+  var a = el.animate([{translate:"0 "+dy.toFixed(1)+"px"}, {translate:"0 0"}], {duration:KVRIDE.dur*1000, easing:($("sheet") && $("sheet").style.transitionTimingFunction) || EASE.sheet});   // gleiche Kurve wie der Bereich (Feder, 10.12.)
   el._ra = a; var R = KVRIDE, tr = kvRideTr();   // gleiche Startzeit wie die Fahrt des Bereichs
   if(tr && tr.ready) tr.ready.then(function(){ try { if(tr.startTime!=null){ R.end = Math.max(R.end, tr.startTime + R.dur*1000 + 40); if(a.playState==="running") a.startTime = tr.startTime; } } catch(e){} }, function(){}); }
 (function(){ var a0 = applySheet; applySheet = function(){ var r = a0.apply(this, arguments);
@@ -468,7 +468,7 @@ function kvMaxTop(){ var t = $("kvTop"), s = $("kvSel"), tb = t && t.offsetHeigh
 function kvCapSync(){ var on = kvCapOn(), bc = document.body.classList; if(bc.contains("kvcap")!==on) bc.toggle("kvcap", on);
   // Suche und Blatt mit derselben Bildschirmhöhe rechnen (iPhone: 100dvh ≠ innerHeight → Suche saß 3 pt höher als Gemerkt/Plan)
   var vh = on ? window.innerHeight+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvh")!==vh){ if(vh) document.documentElement.style.setProperty("--kvh", vh); else document.documentElement.style.removeProperty("--kvh"); }
-  var hd = on ? Math.max(.15, Math.min(.6, (window.innerHeight*.5 - kvMaxTop()) / UPV)).toFixed(3)+"s" : ""; if(document.documentElement.style.getPropertyValue("--kvhd")!==hd){ if(hd) document.documentElement.style.setProperty("--kvhd", hd); else document.documentElement.style.removeProperty("--kvhd"); } // Suche halbhoch ⇄ hoch mit Einheitsgeschwindigkeit
+  var hd = on ? upDur().toFixed(3)+"s" : ""; if(document.documentElement.style.getPropertyValue("--kvhd")!==hd){ if(hd) document.documentElement.style.setProperty("--kvhd", hd); else document.documentElement.style.removeProperty("--kvhd"); } // Suche halbhoch ⇄ hoch mit Einheitsgeschwindigkeit
   var v = on ? kvMaxTop()+"px" : ""; if(document.documentElement.style.getPropertyValue("--kvmt")!==v){ if(v) document.documentElement.style.setProperty("--kvmt", v); else document.documentElement.style.removeProperty("--kvmt"); } }
 // Suche: wer ins Feld tippt, bekommt die hohe Stufe – und behält sie bis zum Schließen (kein Springen beim Antippen von Filtern danach)
 // Gemerkt/Plan genauso (Ferdinand 09.12.2026): Feld antippen = hohe Stufe; vorher sprang das Blatt bei Tastatur ganz nach oben unter die Statusleiste (kb-sheet)

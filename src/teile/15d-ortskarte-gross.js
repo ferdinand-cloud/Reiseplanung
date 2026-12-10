@@ -87,9 +87,9 @@ function ogMove(p){ if(!OG) return; ogSet(p < 0 ? 0 : p > 1 ? 1 : p); }
 function ogEnd(v){ if(!OG) return; var p = OG.p, to = v < -WISCH.flick ? 1 : v > WISCH.flick ? 0 : p >= .5 ? 1 : 0; ogTo(to, to===1 ? -v : v); }
 function ogTo(to, v){ if(!OG) return; var o = OG, p0 = o.p, du = fxFling(Math.abs(to - p0) * ogDist(), v || 0);
   if(!du || Math.abs(to - p0) < .002){ ogDone(to); return; }
-  var N = 10, steps = []; for(var i = 0; i <= N; i++) steps.push(ogStyles(p0 + (to - p0) * i / N));
+  var ez = fxEase(Math.abs(to - p0) * ogDist(), v || 0), N = 10, steps = []; for(var i = 0; i <= N; i++) steps.push(ogStyles(p0 + (to - p0) * i / N));
   var A = []; steps[0].forEach(function(s, j){ var kf = steps.map(function(st, i){ var f = {offset:i / N}; if(st[j][1]!==null) f.transform = st[j][1]; if(st[j][2]!==null) f.opacity = String(st[j][2]); return f; });
-    try { A.push(s[0].animate(kf, {duration:du * 1000, easing:EASE.sheet, fill:"forwards"})); } catch(e){} });
+    try { A.push(s[0].animate(kf, {duration:du * 1000, easing:ez, fill:"forwards"})); } catch(e){} });
   ogSet(to); o.anim = A; var done = false, fin = function(){ if(done) return; done = true; ogDone(to); };
   if(A.length) A[0].finished.then(fin, fin); setTimeout(fin, du * 1000 + 120); }
 function ogClean(keepPop){ var o = OG; if(!o) return;

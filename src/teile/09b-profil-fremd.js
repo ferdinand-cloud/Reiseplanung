@@ -155,11 +155,17 @@ function pfoMap(){ var el = $("pfoMap"), L = (PFO.items||[]).filter(function(r){
   } catch(e){ el.remove(); } }
 // Ort antippen (Ferdinand 10.12.2026): Ortskarte in Stufe Mittel über der Profilseite – man bleibt auf dem Profil, keine Kartenansicht.
 // Fotos stehen in der Karte (Antippen = Vollbild wie bisher), × / Wegwischen / Tipp daneben schließt nur die Karte.
+// Ort aus einer eigenen Reise (auch als Mitreisende): dieselbe Ortskarte wie auf der Karte (Ferdinand 10.12.2026, IMG_3409/3410)
+function pfoOwn(r){ var k = String((r && r.id) || ""); if(!k) return null; var hit = null;
+  Object.keys(S.trips).some(function(tid){ var c = tid.replace(/[^A-Za-z0-9_-]/g, ""), t = S.trips[tid], pid = c && k.indexOf(c+"_")===0 ? k.slice(c.length+1) : "";
+    if(pid && t && t.places && t.places[pid]){ hit = {tid:tid, pid:pid}; return true; } return false; }); return hit; }
 function pfoItem(k){ var r = DC.byKey[k]; if(!r) return;
+  var own = pfoOwn(r);
+  if(own){ if(own.tid!==S.cur) tripSwitch(own.tid); document.body.classList.add("pfcard"); select(own.pid); return; }
   poiSel = {n:r.n, cls:"", sub:"", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || "", rk:k, ph:(r.photos || []).slice()};
   document.body.classList.add("pfcard"); sel = null; select("poi"); }
 // Karte über dem Profil schließen (Profil zu, Seitenwechsel)
-function pfCardOff(){ if(!document.body.classList.contains("pfcard")) return; document.body.classList.remove("pfcard"); if(sel==="poi"){ sel = null; poiSel = null; renderCard(); } }
+function pfCardOff(){ if(!document.body.classList.contains("pfcard")) return; document.body.classList.remove("pfcard"); if(sel){ if(jp && !$("jPop").hidden) closeJPop(); sel = null; poiSel = null; renderCard(); } }
 // Tipp auf das Profil daneben schließt nur die Karte (BEWEGUNG.md Block 4 Nr. 3)
 document.addEventListener("click", function(e){ if(!document.body.classList.contains("pfcard") || !e.target.closest || !e.target.closest("#profView,#pfoView")) return;
   var c = $("card"); if(!c || c.hidden) return; e.stopPropagation(); e.preventDefault(); wegAct(c, "close"); }, true);

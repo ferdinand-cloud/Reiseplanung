@@ -863,8 +863,9 @@ await test("Effekte: Ortskarte seitlich wischen – links nächster, rechts vori
   // rechts: zurück zum ersten
   await swipe([[60, y], [120, y + 1], [200, y + 2], [280, y + 2], [330, y + 2]]); await page.waitForTimeout(700);
   ok(await rp(`sel==="${ids[0]}"`), "Wischen nach rechts zeigt nicht den vorigen Stopp");
-  // Bereich rastet mit Schwung ein: schneller Wisch → kürzere Fahrt als nach Regel-Tempo
-  ok(await rp(`(function(){ var a = fxFling(400, 5), b = fxFling(400, 0); return a < b && a >= .16; })()`), "Schwung verkürzt die Fahrt nicht");
+  // Bereich rastet mit Schwung ein (Feder wie Apple Karten, 10.12.2026): gleiche Dauer, aber die Kurve übernimmt das Fingertempo (steiler Anfang)
+  ok(await rp(`(function(){ var s = function(e){ var q = String(e).split(",")[1] || ""; q = q.trim().split(" "); return parseFloat(q[0]) / parseFloat(q[1]) || 0; };
+    return fxFling(400, 5)===fxFling(400, 0) && s(fxEase(400, 2)) > s(fxEase(400, 0)) * 3; })()`), "Schwung steckt nicht in der Federkurve: "+await rp(`fxEase(400, 2).slice(0, 60)+" / "+fxEase(400, 0).slice(0, 60)`));
 });
 
 await test("Effekte: Schalter gleitet federnd auch nach Neuzeichnen (blau), Kopiert = Haken im Knopf statt Meldung, Fehler lässt das Feld schütteln und rot umrandet bis zur Korrektur", async () => {
@@ -6228,29 +6229,30 @@ await test("Etappen-Menü: Start wählbar – vorheriger Ort oder Mein Standort"
   await rp(`watchId = null; lmSetFrom("prev"); setLegMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], "oepnv"); closeJpMore(); true`);
 });
 
-await test("Regel: alles, was von unten erscheint, fährt mit gleicher Geschwindigkeit ein (Dauer = Höhe / 1050 px/s)", async () => {
+await test("Regel: alles, was von unten erscheint, fährt mit der Feder wie Apple Karten ein (gleiche Dauer, Federkurve)", async () => {
   await seed();
   // Dauer und Höhe im Moment des Einfahrens; Geschwindigkeit = Strecke / Dauer
   const v = async (sel) => { await page.waitForFunction(sel => { const e = document.querySelector(sel); return e && /animation-duration/.test(e.getAttribute("style")||""); }, sel, {timeout:2000}).catch(() => {}); return await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return "fehlt"; const cs = getComputedStyle(e); if(cs.animationName==="none") return "keine";
-    const f = {lmUp:1, srup:1, cardup:1, shup:.4}[cs.animationName] || 1; return Math.round(f*e.getBoundingClientRect().height / parseFloat(cs.animationDuration)); }, sel); };
-  const near = (x) => typeof x==="number" && Math.abs(x - 1050) < 55;
+    return /^linear\(/.test(cs.animationTimingFunction) ? parseFloat(cs.animationDuration) : "Kurve "+cs.animationTimingFunction; }, sel); };
+  // Fahrprofil wie Apple Karten (Ferdinand 10.12.2026): Feder ohne Nachschwingen, Dauer UPSPR.T unabhängig von der Strecke
+  const T = await rp(`UPSPR.T`), near = (x) => typeof x==="number" && Math.abs(x - T) < .03;
   if (await rp(`kvCapOn()`)) { // Neubau 09.12.: Suche fährt als Inhalt des Bereichs #sheet ein – Strecke / Dauer der Bereichsfahrt
     const ty = `parseFloat(/,\\s*(-?[\\d.]+)px/.exec($("sheet").style.transform)[1])`;
     await rp(`setSheet("min"); true`); await page.waitForTimeout(900); const a0 = await rp(ty);
     await rp(`openSearch()`); const du = parseFloat(await rp(`$("sheet").style.transitionDuration`)); await page.waitForTimeout(1300);
-    const sv = Math.round(Math.abs(a0 - await rp(ty)) / du); ok(near(sv) || (du >= 1.19 && sv < 1050), "Suche (im Bereich): "+sv+" px/s, Dauer "+du);
+    const ez = await rp(`$("sheet").style.transitionTimingFunction`); ok(near(du) && /^linear\(/.test(ez), "Suche (im Bereich): Dauer "+du+" Kurve "+ez);
   } else {
   await rp(`openSearch()`); await page.waitForTimeout(400);
   const d1 = await v("#srchPop .ag-card.srch"); ok(near(d1), "Suche: "+d1+" px/s "+await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card.srch"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" "+cs.animationName+" "+cs.animationDuration+" "+cs.animationPlayState+" "+e.getAnimations().length+" "+document.querySelector("#srchPop").className; }));
   }
   await rp(`closeSearch()`); await page.waitForTimeout(200);
   await rp(`select("p1")`); await page.waitForTimeout(400);
-  const d2 = await v("#card"); ok(near(d2), "Ortskarte: "+d2+" px/s "+await page.evaluate(() => { const e = document.getElementById("card"), cs = getComputedStyle(e); return (e.getAttribute("style")||"-")+" h="+e.getBoundingClientRect().height+" "+cs.animationName+" "+cs.animationDuration; }));
+  const d2 = await v("#card"); ok(near(d2), "Ortskarte: "+d2+" "+await page.evaluate(() => (document.getElementById("card").getAttribute("style")||"-").slice(0, 120)));
   await rp(`select(null); legsList = true; setSheet("full"); renderSheet();`); await page.waitForTimeout(200);
   await page.locator(`[data-act=lmpick][data-leg="1"]`).click(); await page.waitForTimeout(400);
   const d4 = await v("#jpMenu.lm-sheet"); ok(near(d4), "Etappen-Menü: "+d4+" px/s");
   const h = await page.evaluate(() => [document.querySelector("#jpMenu.lm-sheet").getBoundingClientRect().height, parseFloat(getComputedStyle(document.querySelector("#jpMenu.lm-sheet")).animationDuration)]);
-  ok(h[1] > .25 && h[1] < .7, "Etappen-Menü-Dauer unplausibel: "+h.join(" px / ")+" s");
+  ok(h[1] > .25 && h[1] < .8, "Etappen-Menü-Dauer unplausibel: "+h.join(" px / ")+" s");
   // „Tipps holen“ und „Neue Reise“ (Zielseite): ganz von unten (srup), gleiches Glas wie die Suche, kein erneutes Einfahren beim Neuzeichnen
   await rp(`closeJpMore && closeJpMore(); FR.friends = [{uid:"u_anna", email:"a@x.de"}]; var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(400);
   await page.locator("#zsView [data-act=askopen]").click(); await page.waitForTimeout(60);
@@ -9390,7 +9392,7 @@ await test("Suche als Bereich von unten (Design Ruhig · Glas): kein Titel, Feld
   let f0 = await page.locator("#srchIn").boundingBox();
   await page.locator("#srchIn").focus();
   // Kartenansicht V1: Antippen des Felds hebt die Suche auf die hohe Stufe (unter der Auswahl) – ab dort darf die Tastatur nichts mehr bewegen
-  let bk = b0; if (await rp(`document.body.classList.contains("kvcap")`)) { await page.waitForTimeout(500); bk = await page.locator(card).boundingBox(); f0 = await page.locator("#srchIn").boundingBox(); }
+  let bk = b0; if (await rp(`document.body.classList.contains("kvcap")`)) { await page.waitForTimeout(800); bk = await page.locator(card).boundingBox(); f0 = await page.locator("#srchIn").boundingBox(); }
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
   await page.waitForTimeout(650); await kbSettle();
   const b1 = await page.locator(card).boundingBox(), f1 = await page.locator("#srchIn").boundingBox(), r1 = await page.locator("#srchRes").boundingBox();
@@ -12072,7 +12074,7 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
   const mv = await rp(`(function(){ var T = window.__fbT, y = T.map(function(x){ return x[0].indexOf("translate3d")===0 ? parseFloat(x[0].split(",")[1]) : null; }).filter(function(v){ return v!==null; }); return {y0:y[0], y1:y[y.length-1], tr:(T.filter(function(x){ return /transform/.test(x[1]); })[0]||[])[1]||"", h:$("fbPanel").offsetHeight}; })()`);
   ok(mv.y0 < -100 && mv.y1===0, "Bereich fährt nicht von oben herein: "+JSON.stringify(mv));
   const dur = parseFloat(/transform ([\d.]+)s/.exec(mv.tr)[1]);
-  ok(Math.abs(dur - Math.min(1.4, Math.max(.18, mv.h/1050))) < .02 && /cubic-bezier\(0?\.32, ?0?\.72, ?0, ?1\)/.test(mv.tr), "Tempo/Kurve nicht nach BEWEGUNG.md: "+mv.tr+" h="+mv.h);
+  ok(Math.abs(dur - await rp(`UPSPR.T`)) < .02 && /linear\(/.test(mv.tr), "Tempo/Kurve nicht nach BEWEGUNG.md: "+mv.tr+" h="+mv.h);
   const L = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {q:!!p.querySelector("input.fb-qi"), x:!!p.querySelector("[data-act=fbclose]"), tabs:[...p.querySelectorAll("[data-act=fbtab]")].map(b => b.firstChild.textContent).join("|"),
     tiles:[...p.querySelectorAll(".fb-tile")].map(b => b.querySelector("b").textContent), on:(p.querySelector(".fb-tile.on b")||{}).textContent, acts:[...p.querySelectorAll(".tm-rb .l")].map(b => b.textContent).join("|"),
     seg:[...p.querySelectorAll("[data-act=lstab]")].map(b => b.textContent).join("|"), fertig:/Fertig/.test(p.textContent), dim:getComputedStyle(document.getElementById("fbDim")).backgroundColor}; });
@@ -14230,6 +14232,25 @@ await test("Profil: Ort antippen öffnet die Ortskarte (Mittel) über dem Profil
   const b = await rp(`JSON.stringify({card:$("card").hidden, prof:!$("profView").hidden, pf:document.body.classList.contains("pfcard")})`);
   ok(b==='{"card":true,"prof":true,"pf":false}', "Tipp daneben schließt nicht nur die Karte "+b);
 });
+await test("Profil: Ort aus eigener Reise öffnet dieselbe Ortskarte wie auf der Karte (Tag, Details, Stift) samt Übergang zu Groß; Fotos in Groß nur nebeneinander", async () => {
+  await seed();
+  await rp(`openProfile(); var c = S.cur.replace(/[^A-Za-z0-9_-]/g, ""); DC.byKey["k2"] = {key:"pfo:me/"+c+"_p1", id:c+"_p1", n:P("p1").n, c:P("p1").c, la:P("p1").la, lo:P("p1").lo, photos:[]}; true`); await page.waitForTimeout(400);
+  await rp(`pfoItem("k2"); true`);
+  await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
+  const a = await rp(`JSON.stringify({sel:sel, prof:!$("profView").hidden, pf:document.body.classList.contains("pfcard"), vis:getComputedStyle($("card")).visibility, h3:($("card").querySelector(".cht h3")||{}).textContent, det:!!$("card").querySelector("[data-act=jpedit]"), n:P("p1").n})`);
+  const A = JSON.parse(a);
+  ok(A.sel==="p1" && A.prof && A.pf && A.vis==="visible" && A.h3===A.n && A.det, "Profil zeigt nicht die echte Ortskarte "+a);
+  await page.locator("#card [data-act=jpedit]").first().click();
+  ok(await page.waitForFunction(() => { const j = document.getElementById("jPop"); return j && !j.hidden && !j.getAnimations({subtree:true}).some(x => x.playState==="running"); }, null, {timeout:4000}).then(() => true).catch(() => false), "Details öffnen Groß nicht");
+  const top = await page.evaluate(() => { const r = document.querySelector("#jPop .jp-wrap").getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width/2, r.top + 60); return !!(e && e.closest("#jPop")); });
+  ok(top, "Groß liegt nicht über dem Profil");
+  // drei Fotos: nebeneinander, nie untereinander (Ferdinand 10.12.2026)
+  await rp(`closeJPop(); T().photos.p1 = ["ph_a","ph_b","ph_c"]; openJPop("p1"); true`); await page.waitForTimeout(500);
+  const g = await page.evaluate(() => [...document.querySelectorAll("#jPop .jp-grid > button")].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }));
+  ok(g.length===3 && g.every(x => Math.abs(x[1] - g[0][1]) < 2) && g[1][0] > g[0][0] && g[2][0] > g[1][0], "Fotos in Groß nicht nebeneinander "+JSON.stringify(g));
+  await rp(`closeJPop(); pfCardOff(); true`); await page.waitForTimeout(300);
+  ok(await rp(`$("card").hidden && !$("profView").hidden`), "Schließen lässt Karte offen oder Profil zu");
+});
 await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopfleiste, Karte oben frei), öffnet immer groß, weiteres Ziehen schließt", async () => {
   await seed();
   const cdp = await page.context().newCDPSession(page);
@@ -14289,14 +14310,14 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:t0 + dy}]});
   for(const d of [12, 30, 50, 60]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:t0 + dy + d}]}); await page.waitForTimeout(60); }
   const fol = await top(SC); ok(fol - t0 > 30, "Bereich folgt dem Finger nicht: "+(fol - t0));
-  await page.waitForTimeout(150); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(450);
+  await page.waitForTimeout(150); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(800);   // Feder 0,65 s
   ok(await rp(`!$("srchPop").hidden`), "Kurzer Zug schließt die Suche");
   ok(Math.abs(await top(SC) - t0) < 2, "Suche federt nicht zurück");
   // langer Zug schließt; Wegfahren mit 1050 px/s
   await swipe(200, t0 + 30, t0 + 330, 10, 16);
   const tr = await page.evaluate(() => { const e = document.querySelector("#srchPop .ag-card"); return e ? [e.style.transition, e.offsetHeight] : null; });
   ok(await gone(`$("srchPop").hidden`), "Langer Zug schließt die Suche nicht");
-  if(tr && /transform ([\d.]+)s/.test(tr[0])){ const dur = parseFloat(/transform ([\d.]+)s/.exec(tr[0])[1]), exp = Math.max(.12, (tr[1] + 12 - 300)/1050); ok(Math.abs(dur - exp) < .05, "Wegfahren nicht mit 840 px/s: "+dur+" s statt "+exp.toFixed(3)); }
+  if(tr && /transform ([\d.]+)s/.test(tr[0])){ const dur = parseFloat(/transform ([\d.]+)s/.exec(tr[0])[1]), exp = await rp(`UPSPR.T`); ok(Math.abs(dur - exp) < .05, "Wegfahren nicht mit der Federdauer: "+dur+" s statt "+exp.toFixed(3)); }
   // schneller kurzer Wisch (Schwung) schließt die Ortskarte
   await rp(`select("p1")`); await still("#card"); t0 = await top("#card");
   const ch = await page.evaluate(() => document.getElementById("card").offsetHeight);
@@ -14954,7 +14975,7 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   ok(!/anna|Clara|Ludwig/.test(await page.evaluate(() => document.getElementById("ov").textContent)), "Name auf der Karte sichtbar"); await shot("freunde-4-karte");
   // Antippen des Bündels → Liste von unten „Hier · 2“ + „Weitere“
   const g = mk.find(m => m.uids.length===2);
-  await rp(`tap(${g.x}, ${g.y}); true`); await page.waitForTimeout(400);
+  await rp(`tap(${g.x}, ${g.y}); true`); await page.waitForTimeout(800);
   ok(await visible("#frlPop .pop-card"), "Liste öffnet nicht");
   const lt = await page.locator("#frlPop").innerText();
   ok(/Hier · 2/.test(lt) && /Weitere/.test(lt) && /Ludwig/.test(lt) && /vor 4 Min\./.test(lt), "Liste unvollständig: "+lt);

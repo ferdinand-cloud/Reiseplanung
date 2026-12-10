@@ -457,7 +457,9 @@ chShowPl = fxToMap(chShowPl); lsGoMap = fxToMap(lsGoMap);
 
 /* ---------- Einrasten mit Schwung (R6-9): übernimmt das Fingertempo beim Loslassen und bremst weich an der Stufe (Apple-Kurve, kein Nachschwingen).
    dist = Reststrecke (px), v = Tempo in Zielrichtung (px/ms), base = Regel-Dauer (s, sonst 1050 px/s). Anfangstempo der Apple-Kurve = 2,25 × Strecke/Dauer. ---------- */
-function fxFling(dist, v, base){ dist = Math.abs(dist || 0); if(reduceMotion) return 0;
+// Feder wie Apple Karten (10.12.2026): ohne eigene Regel-Dauer gilt die Federdauer; das Fingertempo steckt in der Kurve (fxEase)
+function fxEase(dist, v){ dist = Math.abs(dist || 0); return upEase(v > 0 && dist > 0 ? v * 1000 / dist : 0); }
+function fxFling(dist, v, base){ dist = Math.abs(dist || 0); if(reduceMotion) return 0; if(base == null) return upDur();
   var d = base != null ? base : Math.max(.12, Math.min(1.4, dist / UPV));
   if(v > .25 && dist > 0){ d = Math.max(.16, Math.min(d, dist * 2.25 / v / 1000)); fxLog("fling"); } return d; }
 

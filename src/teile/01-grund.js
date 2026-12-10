@@ -365,11 +365,21 @@ var FX = (function(){
 /* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
    Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s; 08.12.2026 nochmals 25 % schneller (Ferdinand) → 1050 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
 var UPV = 1050, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+/* FAHRPROFIL WIE APPLE KARTEN (Ferdinand 10.12.2026, ersetzt 1050 px/s): Bereiche von unten (und der Bereich von oben) fahren mit einer Feder
+   ohne Nachschwingen (kritisch gedämpft, Ansprechzeit UPSPR.r), fast gleiche Dauer (UPSPR.T) egal wie weit, weicher Start, langer sanfter Auslauf.
+   Beim Loslassen übernimmt die Feder das Fingertempo (upEase(v) mit v = Anteil der Reststrecke je Sekunde), höchstens so viel, dass nichts überschießt.
+   Als CSS-Kurve linear(…) (Safari ab 17.2); ohne Unterstützung bleibt die Apple-Kurve. */
+var UPSPR = {r:.55, T:.65}, UPLIN = (function(){ try { return !!(window.CSS && CSS.supports("transition-timing-function", "linear(0, 1)")); } catch(e){ return false; } })();
+function upEase(vf){ if(!UPLIN) return "cubic-bezier(.32,.72,0,1)"; var w = 2 * Math.PI / UPSPR.r, v = Math.max(0, Math.min(+vf || 0, w)), T = UPSPR.T, N = 26, pts = [];
+  var x = function(t){ return 1 - (1 + (w - v) * t) * Math.exp(-w * t); }, xe = x(T);
+  for(var i = 0; i <= N; i++){ var u = i / N, tt = T * u * u; pts.push((x(tt) / xe).toFixed(4)+" "+(u * u * 100).toFixed(2)+"%"); }   // dichter am Anfang (dort ändert sich am meisten)
+  return "linear("+pts.join(", ")+")"; }
+function upDur(){ return UPSPR.T; }
 /* Nachgeschärft 09.12. (Zucken): Dauer und Apple-Kurve schon setzen, bevor das erste Bild gemalt ist – dann läuft der Bereich von Anfang an
    gleichmäßig statt im ersten Bild mit der steilen CSS-Kurve vorzuschnellen und danach umzuschalten. */
 function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; var f = UPANIM[getComputedStyle(el).animationName]; if(f!==1) return; var h = el.offsetHeight; if(!(h > 0)) return;
-  el.style.setProperty("animation-duration", Math.max(.18, Math.min(1.4, h/UPV)).toFixed(3)+"s", "important");
-  el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important"); }
+  el.style.setProperty("animation-duration", upDur().toFixed(3)+"s", "important");
+  el.style.setProperty("animation-timing-function", upEase(0), "important"); }
 /* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
 function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); clearTimeout(el.__shi);
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
@@ -397,10 +407,10 @@ document.addEventListener("animationstart", function(e){
     // Bereich im zweiten Bild zurück- oder vorspringen. Darum die laufende Stelle merken und nach dem Umstellen genau dort weiterfahren.
     var an = null; try { an = el.getAnimations().filter(function(a){ return a.animationName===nm; })[0] || null; } catch(err){}
     var tm0 = an && an.effect ? an.effect.getComputedTiming() : null, d0 = tm0 ? +tm0.duration : 0, c0 = an ? +an.currentTime : 0, b0 = an ? bzOf(an.effect.getTiming().easing==="linear" ? getComputedStyle(el).animationTimingFunction : an.effect.getTiming().easing) : null;
-    var dur = Math.max(.18, Math.min(1.4, f*h/UPV));
+    var dur = f===1 ? upDur() : Math.max(.18, Math.min(1.4, f*h/UPV));
     el.style.setProperty("animation-duration", dur.toFixed(3)+"s", "important");
     // Effekte (09.12.2026): ganz von unten immer mit der Apple-Kurve – schnell los, weich ankommen, nie über die Unterkante federn
-    if(f===1) el.style.setProperty("animation-timing-function", "cubic-bezier(.32,.72,0,1)", "important");
+    if(f===1) el.style.setProperty("animation-timing-function", upEase(0), "important");
     if(an && d0 > 0 && c0 > 0 && c0 < d0){ try { getComputedStyle(el).animationDuration;
       var b1 = f===1 ? [.32,.72,0,1] : bzOf(getComputedStyle(el).animationTimingFunction), y = b0 ? bzAt(b0, c0/d0) : c0/d0, x1 = b1 ? bzInv(b1, y) : c0/d0;
       an.currentTime = x1 * dur * 1000; } catch(err){} } })(0);

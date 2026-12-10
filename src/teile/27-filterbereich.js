@@ -5,7 +5,7 @@
    (Planer · Einstellungen · Reisechat · Ankündigen) und darunter die Darstellung. Auswahl wirkt sofort, kein „Fertig“.
    Bewegung: BEWEGUNG.md Block 2 Nr. 8 (von oben, 1050 px/s, Apple-Kurve, nach oben wegwischen). */
 var FBR = {ctx:"", tab:"", q:"", busy:0};
-var FBV = 1050, FBEASE = "cubic-bezier(.32,.72,0,1)";
+var FBV = 1050, FBEASE = upEase(0);   // Feder wie Apple Karten (10.12.2026)
 function fbName(ctx){
   if(ctx==="dc"){ var tg = dcTgt(); return tg ? dcTgtName(tg) : "Inspiration"; /* nur Reisename wie in der Liste, ohne „Für“ (Ferdinand 09.12.2026) */ }
   var zs = zsOn(); if(zs===BRW) return "Stöbern"; var z = zs && S.trips[zs]; if(z) return z.name || "Ziel";
@@ -75,7 +75,7 @@ function fbEls(){
     d.addEventListener("click", function(e){ e.stopPropagation(); fbClose(); });
   }
   return {p:$("fbPanel"), d:$("fbDim")}; }
-function fbDur(h){ return Math.min(1.4, Math.max(.18, h/FBV)); }
+function fbDur(h){ return upDur(); }
 function fbRender(keepScroll){
   var E = fbEls(), p = E.p; if(p.hidden || !FBR.ctx) return;
   var tl = p.querySelector(".fb-tiles"), sl = keepScroll && tl ? tl.scrollLeft : null;
@@ -137,7 +137,7 @@ document.addEventListener("input", function(e){ var q = e.target; if(!q.classLis
     g.p.style.transform = "translate3d(0,"+g.dy+"px,0)"; $("fbDim").style.opacity = String(Math.max(0, 1 + Math.min(0, g.dy)/g.h)); }, {passive:false});
   function end(){ var s = g; g = null; if(!s || !s.on) return; var v = s.dy/Math.max(1, Date.now() - s.t);
     if(s.dy < -s.h/2 || v < -.35) fbClose();
-    else { s.p.style.transition = "transform .35s "+FBEASE; s.p.style.transform = "translate3d(0,0,0)"; $("fbDim").style.transition = "opacity .35s ease"; $("fbDim").style.opacity = "1"; }
+    else { s.p.style.transition = "transform "+upDur()+"s "+FBEASE; s.p.style.transform = "translate3d(0,0,0)"; $("fbDim").style.transition = "opacity .35s ease"; $("fbDim").style.opacity = "1"; }
     var block = function(ev){ if(!s.p.contains(ev.target)) return; ev.stopPropagation(); ev.preventDefault(); document.removeEventListener("click", block, true); };   // nur der Klick aus dem Wischen selbst
     document.addEventListener("click", block, true); setTimeout(function(){ document.removeEventListener("click", block, true); }, 350); }
   document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);

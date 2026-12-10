@@ -737,7 +737,7 @@ function renderCardBt(){ var el = $("card"); if(!el || el.hidden) return;
   w.className = ch ? "cbt" : "ctop"; if(ch) ch.appendChild(w); else el.insertBefore(w, el.firstChild); bs.sort(function(a, b){ return (a.classList.contains("x") ? 1 : 0) - (b.classList.contains("x") ? 1 : 0); }).forEach(function(b){ w.appendChild(b); }); } // Stift/Auge links, × rechts
 function renderCardIn(){
   var el = $("card");
-  if(sel!=="poi") document.body.classList.remove("pfcard");   // Karte über dem Profil (09b) ist zu
+  if(!sel) document.body.classList.remove("pfcard");   // Karte über dem Profil (09b) ist zu
   if(!sel){ var was = !el.hidden; el.hidden = true; if(was) placeFloating(); return; }
   if(sel==="poi" && poiSel){ el.innerHTML = poiCard(); el.hidden = false; placeFloating(); return; }
   if(sel.indexOf("cb:")===0){ el.innerHTML = cbCard(sel.slice(3)); el.hidden = false; placeFloating(); return; }
